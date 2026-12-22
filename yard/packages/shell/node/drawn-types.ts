@@ -13,6 +13,8 @@ export type See = (text: string, where: string) => void;
 export type Run = {
   readonly seed: number;
   readonly difficulty: "regular" | "hard";
+  /** The first run of somebody new; every other is played by who played the last, with what those runs opened. */
+  readonly fresh: boolean;
   /** The keys a player takes from a state. */
   readonly next: (s: State) => readonly string[];
   /**

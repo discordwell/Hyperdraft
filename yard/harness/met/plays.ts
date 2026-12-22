@@ -22,7 +22,7 @@ import { finder, picturesFrom, saidIn } from "./seen.ts";
  * nobody helps, which is lost as runs are. `any`: whatever is offered.
  */
 export type Who = "whole" | "fights" | "plain" | "any";
-export type Job = { readonly who: Who; readonly seed: number; readonly difficulty: "regular" | "hard" };
+export type Job = { readonly who: Who; readonly seed: number; readonly difficulty: "regular" | "hard"; readonly fresh: boolean };
 /** What one run showed: each line by its place in the list, and how many times it came; the pictures its pages held, and those the rules only named to a page. */
 export type Shown = Job & Omit<DrawnRun, "end"> & { readonly end: DrawnRun["end"] | "stopped"; readonly why: string | null; readonly lines: readonly (readonly [line: number, times: number])[]; readonly pictures: readonly string[]; readonly named: readonly string[] };
 
@@ -45,6 +45,8 @@ export type Played = {
 type Given = { readonly met: true; readonly manifest: Manifest; readonly texts: readonly string[]; readonly pictures: readonly string[]; readonly runs: number; readonly next: SharedArrayBuffer; readonly until: number };
 type Told = { readonly run: Shown } | { readonly done: { readonly standing: readonly number[]; readonly pictures: readonly string[]; readonly tooShort: readonly number[]; readonly ran: readonly string[]; readonly undrawn: readonly (readonly [string, string])[]; readonly by: string } };
 
+/** One run in so many is somebody's first: a game may open otherwise for a newcomer, and offer more to who has won. */
+const NEWCOMER = 10;
 /** A run longer than this is going round in circles. */
 const CAP = 6_000;
 /** The turns after which a whole run on core keeps one foe only: a game whose foes do not die at no health would go on for long. */
@@ -142,7 +144,7 @@ async function work(g: Given): Promise<void> {
   for (;;) {
     const i = Atomics.add(next, 0, 1);
     if (i >= g.runs || Date.now() > g.until) break;
-    const job: Job = { who: player.jobs[i % player.jobs.length]!, seed: i + 1, difficulty: i % 2 === 0 ? "regular" : "hard" };
+    const job: Job = { who: player.jobs[i % player.jobs.length]!, seed: i + 1, difficulty: i % 2 === 0 ? "regular" : "hard", fresh: i % NEWCOMER === 0 };
     const times = new Map<number, number>();
     const seen = new Set<string>();
     const named = new Set<string>();
@@ -153,7 +155,7 @@ async function work(g: Given): Promise<void> {
     let end: DrawnRun | null = null;
     let why: string | null = null;
     try {
-      end = drawing.run({ ...play, seed: job.seed, difficulty: job.difficulty, until: performance.now() + Math.max(0, g.until - Date.now()), cap: CAP }, (text, where) => {
+      end = drawing.run({ ...play, ...job, until: performance.now() + Math.max(0, g.until - Date.now()), cap: CAP }, (text, where) => {
         if (where === "the state" || where === "fight, told" || where === "the log") for (const p of shown.named(text)) named.add(p);
         if (where === "the state") return;
         if (where !== "the log" && where !== "fight, told") page++;
@@ -169,7 +171,7 @@ async function work(g: Given): Promise<void> {
     }
     say({ run: { ...job, actions: end?.actions ?? 0, pages: end?.pages ?? page, fights: end?.fights ?? 0, end: end?.end ?? "stopped", why, lines: [...times], pictures: [...seen], named: [...named].filter((p) => !seen.has(p)) } });
   }
-  say({ done: { standing: [...standing], pictures: [...pictures], tooShort: [...none], ran: ran(), undrawn: [...drawing.failed], by: player.said } });
+  say({ done: { standing: [...standing], pictures: [...pictures], tooShort: [...none], ran: ran(), undrawn: [...drawing.failed], by: `${player.said}; one run in ${NEWCOMER} is a newcomer's first` } });
 }
 
 if (!isMainThread && (workerData as Given | null)?.met === true) await work(workerData as Given);

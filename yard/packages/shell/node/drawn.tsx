@@ -46,13 +46,26 @@ const strings = (x: unknown, out: string[] = [], depth = 0): string[] => {
   return out;
 };
 
+/**
+ * Every string of an observation that is not where it stood, by its names, in the run's first: core hands each page whole
+ * tables of a game's words (`words`, `run.flagMeanings`), whichever of them the page shows. A list that has changed is taken whole.
+ */
+const news = (x: unknown, first: unknown): string[] => {
+  if (typeof x === "string") return x === first ? [] : [x];
+  if (Array.isArray(x)) return JSON.stringify(x) === JSON.stringify(first) ? [] : strings(x);
+  if (typeof x !== "object" || x === null) return [];
+  return Object.entries(x).flatMap(([k, v]) => news(v, typeof first === "object" && first !== null ? (first as Readonly<Record<string, unknown>>)[k] : undefined));
+};
+
 export class Drawing implements Drawer {
   readonly game: Game;
   readonly failed = new Map<string, string>();
   private readonly phoned = new Set<string>();
+  private profile: GameShape["profile"];
 
   constructor(game: Game) {
     this.game = game;
+    this.profile = game.engine.profiles.fresh;
     setGameTerms(game.words.terms, game.words.title);
     setThingPages(game.wiki?.thingPage);
   }
@@ -62,8 +75,8 @@ export class Drawing implements Drawer {
     const { engine } = this.game;
     const heard: typeof engine = {
       ...engine,
-      newRun(setup, profile) {
-        const s = engine.newRun(setup, profile);
+      newRun: (setup) => {
+        const s = engine.newRun(setup, this.profile);
         kept(s);
         return s;
       },
@@ -181,15 +194,18 @@ export class Drawing implements Drawer {
   }
 
   run(o: Run, see: See): DrawnRun {
+    const { engine } = this.game;
+    if (o.fresh) this.profile = engine.profiles.fresh;
     let state: State = null;
     const store = this.opened((s) => (state = s));
     store.newRun(o.difficulty, { seed: o.seed, intro: false });
     store.settleNow();
-    const { engine } = this.game;
+    this.profile = engine.profiles.started(this.profile, state);
     let actions = 0;
     let pages = 0;
     let fights = 0;
     let fighting = false;
+    const firstObs: unknown = store.getSnapshot().obs;
     const show = (): void => {
       const kind = this.kindOf(store);
       const fight = kind === "fight";
@@ -198,7 +214,7 @@ export class Drawing implements Drawer {
       if (fight) {
         // What its canvas shows is not in the markup: what the rules tell the page of it is.
         const { obs, legal } = store.getSnapshot();
-        see([...strings(obs), ...(obs === null ? [] : legal.slice(0, 80).map((l) => engine.name(obs, l.key)))].join(" \n "), "fight, told");
+        see([...news(obs, firstObs), ...(obs === null ? [] : legal.slice(0, 80).map((l) => engine.name(obs, l.key)))].join(" \n "), "fight, told");
       } else see(strings(store.getSnapshot().obs).join(" \n "), "the state");
       if (this.draw(store, kind, see)) pages++;
     };
@@ -245,7 +261,9 @@ export class Drawing implements Drawer {
           open(state);
         }
         const ended = press(key);
-        if (ended !== null) return { end: ended, actions, pages, fights };
+        if (ended === null) continue;
+        this.profile = engine.profiles.afterRun(this.profile, state, ended);
+        return { end: ended, actions, pages, fights };
       }
       if (actions >= o.cap || performance.now() > o.until) return { end: "cut", actions, pages, fights };
     }
