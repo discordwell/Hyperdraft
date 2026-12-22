@@ -116,13 +116,13 @@ describe("the Thing in the White Room's day", () => {
     expect(drawn(page(press(g).after), "data-due")).toEqual([{ v: "next", then: false }]);
   });
 
-  it("stands over the last Kennel Dog of a pack too", () => {
+  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("stands over the last Kennel Dog of a pack too, on %s", (_, w, h) => {
     const near = { key: "kennel_dog", fright: 19 } as const;
     const f = foeFight([near, near], ["hello"], { bars: 40 });
-    expect(drawn(page(f, 0), "data-due")).toEqual([{ v: "tomorrow", then: true }]);
+    const due = (g: FoeFight, held: number | null = null) => tagged(page(g, held, w, h), "data-due-of").map((x) => [g.things.indexOf(Number(x.v)), x.then, / data-due="([a-z]+)"/.exec(x.tag)![1]]);
+    expect([due(f), due(f, 0)]).toEqual([[], [[1, true, "tomorrow"]]]);
     const g = playIn(f, 0);
-    expect(tagged(page(g), "data-due-of").map(({ v }) => Number(v))).toEqual([f.things[1]]);
-    expect(drawn(page(press(g).after), "data-due")).toEqual([{ v: "next", then: false }]);
+    expect([due(g), due(press(g).after)]).toEqual([[[1, false, "tomorrow"]], [[1, false, "next"]]]);
   });
 
   // Regression (2026-12-22): its rule let no Fright panic it any more, and its hover still said that more Fright was panic.

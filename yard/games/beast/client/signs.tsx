@@ -357,6 +357,20 @@ export function Misses(props: { readonly who: string; readonly uid: number; read
   );
 }
 
+/** Over a thing that waits a day by its own rule (mechanics/cage/foes/tomorrow.ts): when it runs in, now or as the card held would leave it. Nothing over any other. */
+export function Due(props: { readonly x: CageThing; readonly after: ThingAfter | null; readonly at: Rect; readonly u: number }) {
+  const { x, after } = props;
+  const now = dueOf(x);
+  const due = now ?? after?.due ?? null;
+  if (due === null) return null;
+  const tip = { title: due === "tomorrow" ? "It waits until tomorrow" : "It runs in with your next card", line: due === "tomorrow" ? `It stays out of the cage today, and runs in with your next turn's first card. It will push with ${x.push}.` : `It runs in as the next card you play is done, whatever the card is. It will push with ${x.push}.` };
+  return (
+    <Said tip={tip} attrs={{ "data-due": due, "data-due-of": String(x.uid), ...(now !== null ? {} : { "data-preview": "" }) }} at={props.at} style={{ display: "flex", justifyContent: "center" }}>
+      <Tag faint={now === null} u={props.u}>{DUE_WORDS[due]}</Tag>
+    </Said>
+  );
+}
+
 /** The things the card held misses whole, of the signs of its play. */
 export const missedBy = (does: readonly FoeSign[]): readonly number[] => does.flatMap((s) => (s.kind === "misses" && "thing" in s.on ? [s.on.thing] : []));
 
@@ -445,7 +459,9 @@ export function Signs(props: SignsProps) {
         // On the other side of its next move from what is typed on it; over that move where a raised hand or the room's edge leaves no place beside it; and under the typed slip in the cage.
         const edge = props.stage.x + props.stage.w - 116 * u;
         const beside = !handUp(t.x) && t.head.x + 44 * u <= edge;
-        const at = t.x.inCage ? { x: t.box.x + t.box.w / 2 - 56 * u, y: t.box.y + t.box.h * 0.3 + 36 * u } : beside ? { x: t.head.x + 44 * u, y: t.head.y - 32 * u } : { x: Math.min(t.head.x - 56 * u, edge), y: t.head.y - 72 * u };
+        // Over the tag that says when it runs in, where it wears one (2026-12-22: the last of three dogs hid it).
+        const over = (dueOf(t.x) ?? t.after?.due) === undefined ? 72 : 112;
+        const at = t.x.inCage ? { x: t.box.x + t.box.w / 2 - 56 * u, y: t.box.y + t.box.h * 0.3 + 36 * u } : beside ? { x: t.head.x + 44 * u, y: t.head.y - 32 * u } : { x: Math.min(t.head.x - 56 * u, edge), y: t.head.y - over * u };
         const tip = { title: `${barks.n ?? 0} more from the barking`, line: "The Kennel Dog barks along, so this card's noise lands that much harder on this one. The card is no louder for it." };
         return [
           <Said key={`barks-${t.x.uid}`} tip={tip} attrs={{ "data-barks-on": String(t.x.uid), "data-barks-n": String(barks.n ?? 0), "data-preview": "" }} at={{ ...at, w: 112 * u, h: 32 * u }} style={{ display: "flex", justifyContent: "center" }}>
@@ -471,17 +487,7 @@ export function Signs(props: SignsProps) {
           </Said>
         );
       })}
-      {loose.map((t) => {
-        const due = dueOf(t.x) ?? (t.after?.due === undefined ? null : t.after.due);
-        if (due === null) return null;
-        const now = dueOf(t.x) !== null;
-        const tip = { title: due === "tomorrow" ? "It waits until tomorrow" : "It runs in with your next card", line: due === "tomorrow" ? `It stays out of the cage today, and runs in with your next turn's first card. It will push with ${t.x.push}.` : `It runs in as the next card you play is done, whatever the card is. It will push with ${t.x.push}.` };
-        return (
-          <Said key={t.x.uid} tip={tip} attrs={{ "data-due": due, "data-due-of": String(t.x.uid), ...(now ? {} : { "data-preview": "" }) }} at={tagAt(t, props.stage, u)} style={{ display: "flex", justifyContent: "center" }}>
-            <Tag faint={!now} u={u}>{DUE_WORDS[due]}</Tag>
-          </Said>
-        );
-      })}
+      {loose.map((t) => <Due key={t.x.uid} x={t.x} after={t.after} at={tagAt(t, props.stage, u)} u={u} />)}
     </>
   );
 }
