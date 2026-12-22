@@ -11,13 +11,13 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import { App } from "../../src/shared/app/App.tsx";
 import { ASK_WORDS } from "../../src/shared/app/frame.tsx";
-import { BETWEEN } from "../../src/shared/app/parts.ts";
+import { BETWEEN, FIGHT } from "../../src/shared/app/parts.ts";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import type { Store } from "../../src/shared/app/store.ts";
 import { initAssets } from "../../src/shared/assets/resolve.ts";
 import { testStore } from "./store-runs.ts";
 
-await BETWEEN.load();
+await Promise.all([BETWEEN.load(), FIGHT.load()]);
 
 beforeAll(() => initAssets(noir.content));
 

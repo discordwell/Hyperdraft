@@ -141,6 +141,8 @@ class BedLayer {
       gain.gain.setValueAtTime(gain.gain.value, at);
       gain.gain.linearRampToValueAtTime(1, at + fade);
     };
+    // A bed is a third of a megabyte or more: it lets the scene it plays under come first, and one already passed by is
+    // never fetched.
     if (file.meta.play === "element") {
       const start = (el: HTMLAudioElement) => {
         cur.el = el;
@@ -154,8 +156,6 @@ class BedLayer {
         );
       };
       if (parked !== undefined) start(parked.el);
-      // A streamed bed is over a megabyte: it lets the scene it plays under come first, and one already passed by is never
-      // fetched.
       else void ahead.settled().then(() => {
         if (this.current !== cur || this.stopped) return;
         const el = this.engine.mediaElement(file.url);
@@ -170,8 +170,8 @@ class BedLayer {
         start(el);
       });
     } else {
-      void this.engine.load(file.url).then((l) => {
-        if (this.current !== cur) return;
+      void ahead.settled().then(() => (this.current === cur && !this.stopped ? this.engine.load(file.url) : null)).then((l) => {
+        if (l === null || this.current !== cur) return;
         if (!l.ok) {
           cur.error = l.error;
           this.engine.noteBedError(id, l.error);

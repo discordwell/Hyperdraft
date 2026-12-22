@@ -77,7 +77,7 @@ type Feet = { readonly x: number; readonly y: number };
 
 const read = new Map<string, Body | null>();
 const asked = new Map<string, Promise<Body | null>>();
-/** Everyone's rest first: a blow's body waits until whoever stands in the room can be seen. */
+/** Everyone's rest first: a blow's body waits until whoever stands in the room can be seen, and the hand is painted. */
 let rests: Promise<unknown> = Promise.resolve();
 
 export const bodyOf = (file: string): Body | null => read.get(file) ?? null;
@@ -92,12 +92,14 @@ export function bodyState(file: string): "ready" | "coming" | "none" {
 export function loadBody(file: string, feet: Feet): Promise<Body | null> {
   let p = asked.get(file);
   if (p === undefined) {
+    // Regression (the owner's line, 2026-12-22): Augie's fifteen other poses are 1.3 MB, and the opening and the hand's
+    // pictures waited for them.
     const get = () => ahead.hold(fetchBody(file, feet)).catch((e: unknown) => (console.error(`no body for ${file}:`, e), null));
     if (!made.has(file)) p = Promise.resolve(null);
     else if (file.endsWith(".idle")) {
       p = get();
       rests = Promise.all([rests, p]);
-    } else p = Promise.resolve().then(() => rests).then(get);
+    } else p = Promise.resolve().then(() => rests).then(() => ahead.settled()).then(get);
     p = p.then((b) => {
       read.set(file, b);
       return b;
