@@ -8,7 +8,7 @@
 import type { EnemyDef } from "@yard/core";
 import { andList, caseSlots, hasEnergyPool, pluralOf, relicWord, wordsOf } from "@yard/core";
 import type { Part, Sentence } from "../behaviour.ts";
-import { plainSentence } from "../behaviour.ts";
+import { plainSentence, traitLines } from "../behaviour.ts";
 import type { CaseFacts, FlagFacts } from "../cases.ts";
 import { hasSteps, healthSaid, kitKinds, onMap, roleSaid, tierSaid } from "../cases.ts";
 import type { CheckResult } from "../checks.ts";
@@ -118,10 +118,10 @@ function partsOf(model: Model, from: string, parts: readonly OwnPart[]): string 
   return parts.map((p) => `\n<h2>${esc(p.title)}</h2>\n${p.lines.map((l) => `<p>${rich(l, ro(model, from))}</p>`).join("")}`).join("");
 }
 
-/** A foe's traits as a part of its page, each its name and what it says, as its hover in a fight has them; none for a foe with none. */
+/** A foe's traits as a part of its page; none for a foe with none. */
 function traitsPart(d: EnemyDef): readonly OwnPart[] {
-  const traits = d.traits ?? [];
-  return traits.length === 0 ? [] : [{ title: "Traits", lines: traits.map((t) => `${t.name}: ${t.says}${/[.!?]$/.test(t.says) ? "" : "."}`) }];
+  const lines = traitLines(d);
+  return lines.length === 0 ? [] : [{ title: "Traits", lines }];
 }
 
 /** A foe's health as the game names it, as a heading: "HP", or the game's word with a capital (cases.ts `healthSaid`). */

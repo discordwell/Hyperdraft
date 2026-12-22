@@ -59,13 +59,25 @@ describe("the ask file of a game the shell draws", () => {
   it("says each foe's move once, names a rule that makes a term as a rule, says no line twice and leaves out a status nobody meets", async () => {
     const m = readManifest("stub");
     const f = (await askFor(m))!;
-    expect(f.pages.find((p) => p.id === "e:scaffold_dummy")!.text).toBe("Health 30.\nSwing 6\nBrace: 3 damage and gains 4 Block");
+    expect(f.pages.find((p) => p.id === "e:scaffold_dummy")!.text).toBe("Health 30.\nIts moves go in order: Swing, then Brace, then round again.\nSwing 6\nBrace: 3 damage and gains 4 Block");
     const pack = await packGame(m);
     const block = { ...terms.terms[0]!, page: [terms.terms[0]!.short, terms.terms[0]!.short, "A hit takes Block before health."], makes: [...terms.terms[0]!.makes, { kind: "rule" as const, id: "case.spend" }] };
     const g = shellAskFile(pack, "stub", m.title, { ...terms, terms: [block, ...terms.terms.slice(1)] });
     const text = g.pages.find((p) => p.id === "t:block")!.text.split("\n");
     expect(text).toEqual([block.short, "A hit takes Block before health.", "Makes it: Scaffold Guard, Scaffold Brace, Scaffold Dummy.", "Made by the rule Spend."]);
     expect(g.pages.filter((p) => p.kind === "term").map((p) => p.id)).toEqual(["t:block", "t:drunk"]);
+  });
+
+  // Regression (2026-12-22): the Beast's Grey Man has a card discarded for every second one played, which his hover and the
+  // hosted page said; his page in the game and the ask file, which the ask box answers from, gave his moves alone.
+  it("says a foe's own rules after its moves", async () => {
+    const m = readManifest("stub");
+    const pack = await packGame(m);
+    const [id, dummy] = Object.entries(pack.content.enemies)[0]!;
+    const field = { id: "field", name: "Antimemetic field", says: "Every second card you play discards another" };
+    const g = { ...pack, content: { ...pack.content, enemies: { ...pack.content.enemies, [id]: { ...dummy, traits: [field] } } } };
+    const page = shellAskFile(g, "stub", m.title, terms).pages.find((p) => p.id === `e:${id}`)!;
+    expect(page.text.split("\n").at(-1)).toBe("Antimemetic field: Every second card you play discards another.");
   });
 
   // The wiki-data verifier of 2026-12-19: a page that named a card holding a term's word linked the term too ("Behind the
