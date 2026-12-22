@@ -151,6 +151,26 @@ def key(w: World) -> tuple:
             w.seats[1 - w.me].hp, w.seats[1 - w.me].oil, s.hp, w.ask, w.fog, w.shift, s.out)
 
 
+def sensible(w: World) -> list[tuple]:
+    """The moves worth a thought. Left out are those another is never worse than: a wall behind a free square, a
+    building before one, and a torch at home against a deck without monsters."""
+    grid, seat = w.grid[w.me], w.me
+    front = {n: next((q for q in (n, n + 3, n + 6) if not grid[q]), None) for n in range(3)}
+    back = {n: next((q for q in (n + 6, n + 3, n) if not grid[q]), None) for n in range(3)}
+    out = []
+    for act in C.legal(w):
+        if act[0] == "craft" and act[2] and act[2][0] == "s":
+            q = int(act[2][2:])
+            if act[1] == "wall" and front[q % 3] != q or act[1] == "torch" and not w.prowls[1 - seat]:
+                continue
+        elif act[0] == "play" and act[2] and act[2][:2] == "sq":
+            spec, q = w.card(act[1]), int(act[2][2:])
+            if (front if spec.kind == BLOCK else back)[q % 3] != q and "glows" not in spec.keys:
+                continue
+        out.append(act)
+    return out
+
+
 @dataclass(frozen=True)
 class Level:
     beam: int
@@ -177,7 +197,7 @@ def ranked(world: World, seat: int, level: Level, rng: random.Random) -> list[li
     for _ in range(24):
         grown = []
         for v0, line, w in beam:
-            for act in C.legal(w):
+            for act in sensible(w):
                 if act[0] == "end":
                     done.append((v0, line + (act,), w))
                     continue
@@ -224,7 +244,7 @@ def answer(w: World) -> None:
         if w.over is not None or w.me != seat:
             return
         best, act_, after = now, None, None
-        for act in C.legal(w):
+        for act in sensible(w):
             if act[0] == "end":
                 continue
             c = w.copy()
