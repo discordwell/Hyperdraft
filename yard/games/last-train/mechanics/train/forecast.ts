@@ -113,9 +113,10 @@ export type TurnAhead = {
   readonly next: { readonly draw: number; readonly energy: number; readonly block: number };
   /** The flatcars a card off the top of the draw pile couples on by then: which card it is nobody knows, so what it would do is in no number here. */
   readonly fromPile: readonly number[];
-  /** The Drag then, and the flatcars whose cars sit out the pass for it. */
+  /** The Drag then, and the flatcars whose cars sit out the pass for it. `rests`: those whose cars miss their turn in it for having been told to (a `sitOut`, a foe's `freeze`). */
   readonly drag: number;
   readonly sitsOut: readonly number[];
+  readonly rests: readonly number[];
   /** The fight is won by it. */
   readonly won: boolean;
   /** The working: what each car does, in order, each foe's act, and the cows that climb aboard. */
@@ -196,6 +197,7 @@ type Read = {
   readonly fromPile: readonly number[];
   readonly drag: number;
   readonly sitsOut: readonly number[];
+  readonly rests: readonly number[];
   readonly won: boolean;
   readonly cars: readonly CarWork[];
   readonly acts: readonly FoeWork[];
@@ -249,6 +251,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw): Read
   const cows: CowsClimb[] = [];
   const arrives: { readonly foe: number; readonly key: string }[] = [];
   const gone: Write<Omit<Gone, "sure">>[] = [];
+  const rests: number[] = [];
   const next = { draw: 0, energy: 0, block: 0 };
   let burned = 0;
   let when: When = "laid";
@@ -346,6 +349,9 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw): Read
         return;
       case "build":
         if (act !== null) act.builds = true;
+        return;
+      case "rest":
+        if (when === "pass" && flatcar !== null) rests.push(flatcar);
         return;
       case "freeze":
         if (act !== null) act.rests = flatcar;
@@ -484,6 +490,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw): Read
     fromPile: coupled.filter((f) => blind.includes(s.cars[at(f)]!)),
     drag: s.drag,
     sitsOut: s.drag <= 0 ? [] : coupled.slice(-s.drag),
+    rests,
     won: es.enc.outcome === "victory",
     cars,
     acts,
@@ -534,10 +541,11 @@ function turnsOnTheDraw(game: Game, state: GameState, payload: string): boolean 
   const { deck } = state.run;
   const train = enc.mech?.[TRAIN] as unknown as TrainState | undefined;
   const cars = [...Object.values(train?.cars ?? {}), ...(train?.laid ?? []).map((l) => l.card), ...payloadsOf(game).cards(payload)];
+  // At its own tier and, for one something may have tuned, upgraded too.
   const sides = cars.flatMap((uid): readonly Act[] => {
     const c = deck[uid as CardUid];
     const def = c === undefined ? undefined : game.content.cards[c.card];
-    return (def === undefined ? undefined : cardData(def)?.coupled[tierOf(c!.tier)]) ?? [];
+    return (def === undefined ? undefined : cardData(def)?.coupled.slice(tierOf(c!.tier)).flat()) ?? [];
   });
   const acts = flatActs([...sides, ...boltedOf(game, state.run).flatMap((b) => b.rules)]);
   if (acts.some(readsTheHand)) return true;
@@ -584,6 +592,7 @@ export function turnAhead(game: Game, state: GameState, payload: string): TurnAh
     fromPile: r.fromPile,
     drag: r.drag,
     sitsOut: r.sitsOut,
+    rests: r.rests,
     won: r.won,
     cars: r.cars,
     acts: r.acts,
@@ -641,6 +650,7 @@ function over(state: GameState, stood: readonly number[], hp: number): TurnAhead
     fromPile: [],
     drag: s?.drag ?? 0,
     sitsOut: [],
+    rests: [],
     won: !falls,
     cars: [],
     acts: [],

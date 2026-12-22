@@ -23,8 +23,8 @@ describe("the Firebox's cards", () => {
     },
     firebox_blast: { says: "Play: Spend all your Heat. Deal # damage for each. Couple: Spend half your Heat. Deal # damage for each.", grows: [SCALE_COUNTS.heat] },
     stokers_pride: {
-      says: "Play: Activate every carriage that made Heat in the last pass. Couple: Your carriages generate twice as much Heat.",
-      plus: "Play: Activate every carriage that made Heat in the last pass twice. Couple: Your carriages generate three times as much Heat.",
+      says: "Play: Every carriage that made Heat in the last pass activates. Couple: Your carriages generate twice as much Heat.",
+      plus: "Play: Every carriage that made Heat in the last pass activates twice. Couple: Your carriages generate three times as much Heat.",
     },
     runaway_boiler: {
       says: "Play or couple: Double your Heat. Take # damage for every # Heat remaining at end of turn.",

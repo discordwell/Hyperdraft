@@ -80,7 +80,7 @@ const UPGRADED: Readonly<Partial<Record<CardKey, string>>> = {
   double_shift: "Activate the preceding carriage twice more.",
   dead_mans_switch: "When this carriage is destroyed, activate every other carriage twice.",
   runaway_boiler: "Triple your Heat. Take 1 damage for every 5 Heat remaining at end of turn.",
-  coupling_rod: "Swap two carriages. Activate both, then the one nearer the front again.",
+  coupling_rod: "Swap two carriages. Activate both, then the one ahead again.",
   dining_car: "Whenever you draw your third or ninth card this turn, gain 1 energy.",
 };
 

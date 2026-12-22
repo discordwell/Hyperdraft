@@ -49,7 +49,7 @@ import {
 } from "../../../../packages/core/src/index.ts";
 import type { Act, Bolted, By, Drew, FoeView, HandCard, Hears, StandingName, TrainCtx, TrainPort, TrainState } from "../types.ts";
 import { TRAIN, carsNamed, flatActs, hearsOf } from "../types.ts";
-import { CINDER } from "../../content/keys.ts";
+import { BOXCAR, CINDER } from "../../content/keys.ts";
 import { ashTuning } from "../ash/tuning.ts";
 import { boltedOf } from "./bolted.ts";
 import { cardData, dataOf, foeDataOf } from "./data.ts";
@@ -188,6 +188,8 @@ export function portOf(es: EncSim): TrainPort {
     es.log.emit({ e: "energy", delta, after: es.enc.player.energy });
   };
   const isCinder = (uid: CardUid): boolean => es.run.deck[uid]?.card === CINDER;
+  /** A boxcar is no card to hold: off the train it stays where every coupled card's is, out of the piles, and nothing brings it back. */
+  const isBoxcar = (uid: number): boolean => es.run.deck[uid as CardUid]?.card === BOXCAR;
   /** A new card of a kind in the hand for this fight, as core's own ops give one. */
   const newInHand = (def: CardDef, tier: number) => {
     const uid = createCard(es.run, def.id, tier, "encounter", gainPlace(es.state));
@@ -253,7 +255,7 @@ export function portOf(es: EncSim): TrainPort {
     },
     copies: (uid, n) => {
       const c = es.run.deck[uid as CardUid];
-      if (c !== undefined) for (let i = 0; i < n; i++) newInHand(defOf(es.game, es.run, c.uid), c.tier);
+      if (c !== undefined && !isBoxcar(uid)) for (let i = 0; i < n; i++) newInHand(defOf(es.game, es.run, c.uid), c.tier);
     },
     gainEnergy: (n) => energy(Math.max(0, n)),
     spendEnergy: (n) => energy(-Math.min(es.enc.player.energy, Math.max(0, n))),
@@ -271,8 +273,8 @@ export function portOf(es: EncSim): TrainPort {
       es.log.emit({ e: "gold", delta, after: es.run.gold });
     },
     couple: (uid) => toExhausted(es, uid as CardUid),
-    toHand: (uid, place) => toHandOrDiscard(es, uid as CardUid, place),
-    toDiscard: (uid) => toDiscard(es, uid as CardUid),
+    toHand: (uid, place) => void (isBoxcar(uid) || toHandOrDiscard(es, uid as CardUid, place)),
+    toDiscard: (uid) => void (isBoxcar(uid) || toDiscard(es, uid as CardUid)),
     burn: (uid) => toExhausted(es, uid as CardUid),
     flag: (foe, n) => stacks(foe, "takesMore", n),
     rattle: (foe, n) => stacks(foe, "dealsLess", n),
@@ -291,7 +293,8 @@ export function portOf(es: EncSim): TrainPort {
         const def = defOf(es.game, es.run, uid);
         return cardLabel({ name: def.name, tierMark: tierMark(es.game, def, es.run.deck[uid]!.tier) });
       };
-      const say = card === undefined || es.run.deck[card as CardUid] === undefined ? undefined : () => trainTell(a === undefined ? { by: TRAIN, ev, n } : { by: TRAIN, ev, n, about: a }, wordsOf(es.game), named(card as CardUid));
+      // A boxcar is said as the carriage it is: no card of hers couples, or goes to her discard pile.
+      const say = card === undefined || es.run.deck[card as CardUid] === undefined || isBoxcar(card) ? undefined : () => trainTell(a === undefined ? { by: TRAIN, ev, n } : { by: TRAIN, ev, n, about: a }, wordsOf(es.game), named(card as CardUid));
       emitMech(es, TRAIN, ev, n, say, a);
     },
     foeHit: (foe, n, flags) => dealHit(es, { src: "enemy", enemy: foe as EnemyUid }, enemy(foe), player, n, true, flags),

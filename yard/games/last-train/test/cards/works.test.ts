@@ -18,7 +18,7 @@ describe("the Works' cards", () => {
     },
     coupling_rod: {
       says: "Play: Swap your front and back carriages and activate both. Couple: Swap two carriages. Activate both.",
-      plus: "Play: Swap your front and back carriages and activate both, then the front one again. Couple: Swap two carriages. Activate both, then the one nearer the front again.",
+      plus: "Play: Swap your front and back carriages and activate both, then the front one again. Couple: Swap two carriages. Activate both, then the one ahead again.",
     },
     flywheel: { says: "Play: Deal # damage, and # more for each repeat this turn. Couple: Deal # damage for each repeat this turn.", grows: [SCALE_COUNTS.repeats] },
   });
