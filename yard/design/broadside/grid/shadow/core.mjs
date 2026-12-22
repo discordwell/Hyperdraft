@@ -33,7 +33,7 @@ export const CARDS = { // Anchor, Fighters and Bombers go out once a fight: what
   hands: { count: (s, c, b) => [0, 1, 2].filter((i) => s.bays[(b < 3 ? 3 : 0) + i]).length },
   echo: { copies: 1, count: (s, c, b) => { const q = b % 3 && s.bays[b - 1]; return q && CARDS[q.card].count ? CARDS[q.card].count(s, q, b - 1) : 0 } },
   roll: { count: (s, c, b) => (fullSide(s, b - (b % 3)) ? 3 : 0) },
-  escort: { count: (s) => 1 + s.boats.length + s.torps.filter((p) => p.mine).length + s.tugs.filter(Boolean).length },
+  escort: { count: (s) => 2 + s.boats.length + s.torps.filter((p) => p.mine).length + s.tugs.filter(Boolean).length },
   gust: { count: () => 1, pushes: 3 },
   hook: { count: () => 1, holds: 2 },
   shutter: { takes: 2 },
