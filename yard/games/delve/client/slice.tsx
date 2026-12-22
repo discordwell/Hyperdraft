@@ -124,8 +124,9 @@ export function nightOf(step: Pick<Committed<Shape>, "before" | "after" | "actio
   const card = (o: Committed<Shape>["before"]) => o.inner.run.deck.find((c) => String(c.uid) === uid);
   const was = card(step.before);
   const is = card(step.after);
-  if (on === "sit" && is !== undefined) return { on, uid: is.uid as unknown as number, tier: is.tier };
-  return on === "burn" && was !== undefined ? { on, card: was } : null;
+  const tiles = forgeTiles(step.before, step.before.legal).length;
+  if (on === "sit" && is !== undefined) return { on, tiles, uid: is.uid as unknown as number, tier: is.tier };
+  return on === "burn" && was !== undefined ? { on, tiles, card: was } : null;
 }
 
 /**
