@@ -275,8 +275,8 @@ export class Drawing implements Drawer {
   }
 }
 
-/** Whether an action ends a turn: core's `endTurn`, or the act of a fight with rules of its own (`FightAct.kind`). */
+/** Whether an action ends a turn: core's `endTurn`, by itself or inside a game's own (`inner`), or the act of a fight with rules of its own (`FightAct.kind`). */
 const endsTurn = (action: unknown): boolean => {
-  const a = action as { readonly t?: unknown; readonly fight?: { readonly kind?: unknown } | null } | null;
-  return a?.t === "endTurn" || a?.fight?.kind === "end";
+  const a = action as { readonly t?: unknown; readonly action?: unknown; readonly fight?: { readonly kind?: unknown } | null } | null | undefined;
+  return a != null && (a.t === "endTurn" || a.fight?.kind === "end" || endsTurn(a.action));
 };
