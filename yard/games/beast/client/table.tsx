@@ -34,7 +34,7 @@ import type { Dress } from "./dress.tsx";
 import type { BeastObs, CageThing, CageTurn, EncounterOf, Fallen, GlyphName, Layout, LayoutOf, Model, Placed, SceneOf, ThingStand } from "./shape.tsx";
 import { HERO, SCENE_FIGURE, thingFigure } from "./shape.tsx";
 import type { Floor, Lain } from "./fallen.tsx";
-import { fallenCarried, fallenFigures, fallenPlaces, fallenShares } from "./fallen.tsx";
+import { fallenCarried, fallenColumn, fallenFigures, fallenLaid, fallenPlaces, fallenShares } from "./fallen.tsx";
 import { lastRoom, rowRoom, sharesOf } from "./shares.ts";
 import { phoneFightLayout } from "./phone/fight.tsx";
 
@@ -352,7 +352,10 @@ export type LayoutInput = {
  * the cage as wide as it reaches, as tall as its share holds it whole. The cage is as tall as what stands in it, between
  * half his height and a little over his whole.
  */
-export function layoutFrom(i: LayoutInput): FightLayout {
+export const layoutFrom = (i: LayoutInput): FightLayout => deskFight(i).layout;
+
+/** The desk's fight, and its floor as it stands for the whole fight, which the phone's fallen are laid on (`layoutWith`). */
+function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly floor: Floor } {
   const { w: W, h: H } = i.box.size;
   const bar: Rect = { x: 0, y: 0, w: W, h: i.framed?.bar ?? BAR_H };
   const win: Rect = i.framed?.window ?? { x: 0, y: bar.h, w: W, h: H - bar.h };
@@ -396,7 +399,10 @@ export function layoutFrom(i: LayoutInput): FightLayout {
   // figure narrower than its box (`BOX_HALF`) was held under its height in a share it was given whole: the Tall Thing,
   // "as tall as the floodlight poles", stood at 0.72 of the Beast and the Thing up the Flagpole at 0.72.
   const wants = row.map((uid) => 2 * Math.max(size(uid).reach, BOX_HALF) * styled(uid) + GAP);
-  const widths = sharesOf(to - from + GAP, wants, PLATE_LEAST + GAP, row.map((uid) => size(uid).keep === true));
+  // The fallen lie past the last home (`fallenColumn`); none in the last rooms, whose far end is the desk's (`lastRoom`).
+  const rowW = to - from + GAP;
+  const column = i.fallen.length === 0 || spots.size > 0 ? 0 : fallenColumn(heroH, rowW, row.length * (PLATE_LEAST + GAP), wants.reduce((a, x) => a + x, 0));
+  const widths = sharesOf(rowW - column, wants, PLATE_LEAST + GAP, row.map((uid) => size(uid).keep === true));
   const starts = widths.map((_, k) => from - GAP / 2 + widths.slice(0, k).reduce((a, b) => a + b, 0));
   const stands = new Map<FigureId, Stand>([[HERO, hero]]);
   const lines = new Map<number, Rect>();
@@ -496,16 +502,15 @@ export function layoutFrom(i: LayoutInput): FightLayout {
   const plate: Rect = { x: Math.round(cage.x + (cage.w - plateW) / 2), y: ground + UNDER_FEET, w: Math.round(plateW), h: PILL_H };
   // By his plate, right of his camera on the floor (a count never stands over the dress's drawing).
   const camera = cameraSpot(win, ground, hero);
-  // The fallen lie on the fight's whole floor: clear of him, his camera, every home and the open cage at its largest
-  // (fallen.tsx `fallenPlaces`), or carried from the reference floor (`fallenCarried`).
+  // The fight's whole floor: him, his camera, every home and the open cage at its largest.
   const cageMost = Math.round(heroH * CAGE_MOST);
   const floor: Floor = { stage, ground, tall: heroH, standing: [boxOf(hero, 0.32), camera, ...homes], cage: { x: Math.round(cageFrom), y: ground + 2 - cageMost, w: Math.round(cageTo - cageFrom), h: cageMost } };
-  const fallen = i.fallenShares === undefined ? fallenPlaces(i.fallen, floor) : fallenCarried(i.fallen, floor, i.fallenShares);
+  const fallen = fallenLaid(i.fallen, floor, { right: to + GAP / 2, w: column });
   const handW = w - HAND_X - END_COLUMN;
   const endsX = win.x + w - END_COLUMN;
   const countsX = Math.max(heroPlate.x, camera.w > 24 ? camera.x + camera.w + 6 : heroPlate.x);
   const counts: Rect = { x: countsX, y: heroPlate.y - 34, w: Math.max(PLATE_LEAST, heroPlate.x + heroPlate.w - countsX), h: 30 };
-  return {
+  const layout: FightLayout = {
     size: { w: W, h: H },
     bar,
     window: win,
@@ -538,6 +543,7 @@ export function layoutFrom(i: LayoutInput): FightLayout {
     camera,
     slots: (count) => handSlots(count, handW, slot),
   };
+  return { layout, floor };
 }
 
 /**
@@ -560,13 +566,13 @@ function sizesOf(m: Pick<Model, "obs" | "shown" | "view">): ReadonlyMap<number, 
 /** The fallen on the page's floor (shape.tsx `BeastObs.fallen`): the presented observation's, the room the page draws. */
 export const fallenOf = (m: Pick<Model, "obs" | "shown">): readonly Fallen[] => pageObs(m)?.fallen ?? [];
 
-/** The floor the fallen are laid on first, whatever the window: the grid's middle size (`fallenShares`). */
+/** The floor a phone's fallen are laid on first, whatever its window: the desk's at the grid's middle size (`fallenShares`). */
 const FALLEN_FLOOR = boxFor({ w: 1440, h: 900 });
 
 /**
- * The layout of the model's fight in a dress (none: the whole page under a plain bar), or null off a fight. The fallen
- * are laid clear of what stands on the reference floor and carried to this one by their shares of the stage, so a body
- * moves with the window as the fighters do (fallen.tsx `fallenShares`).
+ * The layout of the model's fight in a dress (none: the whole page under a plain bar), or null off a fight. A
+ * phone's fallen are laid clear of what stands on the reference floor and carried to this one by their shares of the
+ * stage, so a body moves with the window as the fighters do (fallen.tsx `fallenShares`).
  */
 export function layoutWith(dress: Dress | null): LayoutOf {
   return (m, box) => {
@@ -575,11 +581,12 @@ export function layoutWith(dress: Dress | null): LayoutOf {
     const roster = rosterOf(m);
     const aside = sceneAsideOf(gameAt(o), encounterOf(o)!.case.id as string);
     const input: LayoutInput = { box, framed: framedOf(dress, box, o), roster, sizes: sizesOf(m), stands: new Map(roster.map((uid) => [uid, standOf(m, uid)])), cells: cellGroups(m), fallen: fallenOf(m), aside };
+    if (box.form !== "phone") return layoutFrom(input);
     // A phone's box lays the same parts out for a finger (phone/fight.tsx), the fallen carried from the desk's floor.
-    const laid = box.form === "phone" ? (x: LayoutInput) => phoneFightLayout(x, (floor) => (x.fallenShares === undefined ? fallenPlaces(x.fallen, floor) : fallenCarried(x.fallen, floor, x.fallenShares))) : layoutFrom;
+    const laid = (x: LayoutInput) => phoneFightLayout(x, (floor) => (x.fallenShares === undefined ? fallenPlaces(x.fallen, floor) : fallenCarried(x.fallen, floor, x.fallenShares)));
     if (input.fallen.length === 0 || !FALLEN_FLOOR.ok) return laid(input);
-    const ref = layoutFrom({ ...input, box: FALLEN_FLOOR.box, framed: framedOf(dress, FALLEN_FLOOR.box, o) });
-    return laid({ ...input, fallenShares: fallenShares(ref.fallen, { stage: ref.stage, ground: ref.ground, tall: ref.stands.get(HERO)!.height }) });
+    const { floor } = deskFight({ ...input, box: FALLEN_FLOOR.box, framed: framedOf(dress, FALLEN_FLOOR.box, o), fallen: [] });
+    return laid({ ...input, fallenShares: fallenShares(fallenPlaces(input.fallen, floor), floor) });
   };
 }
 
