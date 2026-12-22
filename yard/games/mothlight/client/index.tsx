@@ -31,7 +31,8 @@ export const clientWith = (dress: Dress | null): GameClient<Shape> => ({
   ...(dress === null ? {} : { frame: dress.frame }),
 });
 
-const READ_FIRST: ReadonlySet<string> = new Set(["takeCard", "takeRelic", "buyCard", "removeCard", "upgrade"]);
+const READ_FIRST: ReadonlySet<string> = new Set(["takeCard", "takeRelic", "buyCard", "buyRelic", "removeCard", "upgrade", "travel"]);
+const onPhone = (): boolean => globalThis.document?.querySelector?.('[data-region="app"][data-form="phone"]') != null;
 
 const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   id,
@@ -43,7 +44,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     intro: INTRO,
     title: env["VITE_YARD_TITLE"] ?? "Mothlight",
     hook: env["VITE_YARD_HOOK"] ?? null,
-    drawers: { deck: "Deck", map: "Map" },
+    drawers: { deck: "Deck" },
     keywords: {
       ...statusHelp,
       Block: "Absorbs damage before you lose health. Clears at the start of your turn.",
@@ -70,11 +71,15 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     const a = l.action;
     if (a.t === "play") return { kind: "drag", from: `[data-card-uid="${a.card}"][data-card-zone="hand"]`, to: `[data-drop="${a.target === null ? "stage" : `e${a.target}`}"]` };
     if (a.t === "endTurn" && l.key === endTurnKey(obs.legal.map((x) => ({ key: x.key as never, action: x.action })))) return { kind: "click", at: '[data-control="end-turn"]' };
+    const at = `[data-action-key="${l.key}"]`;
+    // An answer that burns a card is asked for first, then the card.
+    const [, answer] = a.t === "mech" ? (/^(\w+):\d+$/.exec(a.payload) ?? []) : [];
+    const first = a.t === "removeCard" ? ['[data-control="burn"]'] : answer !== undefined ? [`[data-control="ask-${answer}"]`] : [];
     // On a phone a card asked for is lifted first, and then goes at the page's own button.
-    if (a.t === "chooseCard") return { kind: "click", at: `[data-action-key="${l.key}"]`, via: [`[data-card-uid="${a.card}"][data-card-zone="hand"]`] };
+    if (a.t === "chooseCard") return { kind: "click", at, via: [`[data-card-uid="${a.card}"][data-card-zone="hand"]`] };
     // On a phone what is offered is read before it is taken: a tap on it brings the button that takes it (phone/sheet.tsx).
-    if (READ_FIRST.has(a.t)) return { kind: "click", at: `[data-action-key="${l.key}"]`, via: [`[data-opens="${l.key}"]`] };
-    return { kind: "click", at: `[data-action-key="${l.key}"]` };
+    if (onPhone() && (READ_FIRST.has(a.t) || answer !== undefined)) return { kind: "click", at, via: [...first, `[data-opens="${l.key}"]`] };
+    return first.length === 0 ? { kind: "click", at } : { kind: "click", at, via: first };
   },
   frames,
   facts,

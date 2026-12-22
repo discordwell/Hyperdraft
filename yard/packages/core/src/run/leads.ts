@@ -1,7 +1,7 @@
 // Leads (rules 112-122, 147-149). Unit: run layer (U5).
 
 import type { CaseId, FlagId, LeadId } from "../ids.ts";
-import type { ActDef, CaseDef, CaseTier, ColdOutcome, Content, GoldRange, LeadDef } from "../content.ts";
+import type { ActDef, CaseDef, CaseTier, ColdOutcome, Content, GoldRange, LeadDef, StopPay } from "../content.ts";
 import { goldRange } from "../content.ts";
 import { SYMBOLS } from "../symbols.ts";
 import type { Sym } from "../symbols.ts";
@@ -662,8 +662,11 @@ export function joinsTake(kase: Pick<CaseDef, "tier">, soured: boolean): boolean
   return kase.tier === "elite" && !soured;
 }
 
-/** Rules 100, 118: what a case pays by its tier and its own close; a soured lead pays no card, but its take still comes. */
-export function rewardOf(game: Game, run: RunState, kase: Pick<CaseDef, "tier" | "onClose" | "goldTimes">, soured: boolean): LeadPay {
+/**
+ * Rules 100, 118: what a case pays by its tier and its own close; a soured lead pays no card, but its take still comes.
+ * `stop`: what the map's stop pays in the tier's place (content `StopPay`).
+ */
+export function rewardOf(game: Game, run: RunState, kase: Pick<CaseDef, "tier" | "onClose" | "goldTimes">, soured: boolean, stop?: StopPay): LeadPay {
   let joined = false;
   // Each take keeps what it offers: a power first (trunk check B: the lead had called it rares).
   const takes = kase.onClose.flatMap((op): TakePay[] => {
@@ -673,7 +676,7 @@ export function rewardOf(game: Game, run: RunState, kase: Pick<CaseDef, "tier" |
     return [{ tier: op.grant.tier, slots: offerSlots(game, run, op.grant.tier, joins ? kase.tier : undefined) }];
   });
   // The tier's range however the game states it (content `goldRange`): a `gold` that is a range, or a flat one and its spread.
-  const { lo, hi } = goldRange(game.content.economy, kase.tier, kase.goldTimes);
+  const { lo, hi } = goldRange(game.content.economy, kase.tier, kase.goldTimes, stop?.gold);
   const gold: GoldRange = { min: lo, max: hi };
   return { gold: goldMid(gold), ...(lo === hi ? {} : { goldRange: gold }), relic: paysRelic(game, kase.tier), card: !soured && !joined, takes };
 }
@@ -692,8 +695,8 @@ function takeText(slots: readonly OfferSlot[]): string {
  * game's modules pay in their own words, run/map.ts `modulePays`) after the card and before a take. A tier whose gold is
  * drawn from a range (`Economy.goldSpread`) says the range, "10 to 20 gold", never its middle alone (only-skating T4 r4).
  */
-export function rewardText(game: Game, run: RunState, kase: Pick<CaseDef, "tier" | "onClose" | "goldTimes">, soured: boolean, more: readonly string[] = []): string {
-  const pay = rewardOf(game, run, kase, soured);
+export function rewardText(game: Game, run: RunState, kase: Pick<CaseDef, "tier" | "onClose" | "goldTimes">, soured: boolean, more: readonly string[] = [], stop?: StopPay): string {
+  const pay = rewardOf(game, run, kase, soured, stop);
   // The game's own words for its money and its relic, "gold" and "relic" where it gives none (ask beast T4-money-words).
   const w = wordsOf(game);
   const parts = [`${goldText(pay.goldRange ?? pay.gold)} ${moneyWord(w)}`, ...(pay.relic ? [article(relicWord(w))] : []), ...(pay.card ? ["a card"] : []), ...more, ...pay.takes.map((t) => takeText(t.slots))];

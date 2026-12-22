@@ -50,7 +50,7 @@ function walk(seed: number, most: number, held: boolean): Step[] {
   }
   return steps;
 }
-const steps = [walk(12, 2500, true), walk(2, 400, false)].flat();
+const steps = [walk(5, 2500, true), walk(2, 400, false)].flat();
 const sounds = (s: Step) => s.heard.map((h) => h.sound);
 const NOTES: Readonly<Record<string, number>> = { "note.low": hz("F4"), "note.mid": hz("D5"), "note.high": hz("C6") };
 /** How many semitones over C a note is struck, or null for a sound that is no note. */
@@ -161,6 +161,7 @@ describe("a turn of many plays", () => {
     state.run.deck[uid] = { uid, card: "moth_chorus" as never, tier: 0, lifetime: "run", origin: "900" as never };
     state.screen.enc.piles.hand.push({ uid, paired: false });
     state.screen.enc.player.energy = 9;
+    state.screen.enc.enemies.splice(1);
     state.screen.enc.enemies[0]!.hp = 400;
     const laid = act(state, "play:900")!;
     const drawn = act(laid.to, "endTurn:")!.heard.filter((h) => h.sound === "blow.stray" || h.sound === "blow.held");
