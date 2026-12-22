@@ -8,8 +8,8 @@
 // the small office things from the Hall Moth and the Office Chair, the Hard rooms' things from the Hall Monitor and
 // the Thing with a Thousand Eyes, and O-5 from the Counting Man (68/23 with two moths -> 96/28 with two guards,
 // her room's nerve 138 against Act 1's 84 times one and a half, 126). A room's first turn hits no harder than its
-// opening hand can answer: no thing's first move is past 10 alone, and the boss's, the Head of the Table's and SCP-914's
-// first moves call one more in and hit nothing. Every number is a draft's; A6 tunes them.
+// opening hand can answer: no thing's first move is past 10 alone, the boss's and the Head of the Table's first moves
+// call one more in and hit nothing, and SCP-914's hits nothing. Every number is a draft's; A6 tunes them.
 //
 // A4 r3, the fixer (2026-12-21; LN746): O-5 and the three Hard rooms' SCPs are sized past a drawing deck's big turn
 // (`BIG_TURN`), not from Act 1: O-5 200/30, SCP-914 155/20, SCP-049 160/24, SCP-106 170/30. The Hard tuning (2026-12-22)
@@ -22,9 +22,9 @@
 // SCPs! ... Obviously these should scale in power"): three entries of the SCP Wiki (credited in bible/story.ts
 // `strings`), each with what it is known for as its rule. SCP-914, the one before the middle room (LN729), is the
 // smallest room:
-// - SCP-914, the Clockworks: a machine with a dial, Rough, Coarse, 1:1, Fine, Very Fine. It is found on 1:1, and its first
-//   move puts out a wrong copy of him (a call); then its dial turns one setting a move, in that order, round and round.
-//   On 1:1 again it rebuilds itself (a mend): a 1:1 copy of what is in it. Safe, as the wiki has it.
+// - SCP-914, the Clockworks: a machine with a dial, Rough, Coarse, 1:1, Fine, Very Fine. It is found on 1:1, and its dial
+//   turns one setting a move, in that order, round and round. On 1:1 it copies what is put to it: a card he aims at it
+//   that turn puts out a wrong copy of him (a call), and left alone it rebuilds itself (a mend). Safe, as the wiki has it.
 // - SCP-049, the Plague Doctor: he cures what he calls the Pestilence, and the cured get up as his patients. His second
 //   move cures one more, who comes into the fight; his touch is his big hit. Euclid.
 // - SCP-106, the Old Man: everything he touches rots, the cage's bars too. Every move he makes cuts bars off the cage,
@@ -33,6 +33,7 @@
 // Patterns. Each thing moves in a fixed order the screen shows (no move fires on a turn's number, nothing counts down):
 // an opener once, then a cycle. A thing that calls one more in calls in its opener only, so its intent never says
 // "calls one more in" on a turn it calls nothing (mechanics/cage/index.ts `call`: each of the case's calls comes once).
+// SCP-914 calls by its rule instead, as often as he aims at it on 1:1 (the case's `again`).
 // Every move that hits says how it lands (core `HowDone`); a move that only calls has none.
 //
 // The cage's enemy words: `cut` (bars down: SCP-914 on Coarse, SCP-106's rot), bounded by the starter's bars
@@ -132,16 +133,16 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   white: { name: "The Thing in the White Room", role: "regular", nerve: 12, push: 20, cls: "keter", moves: [hit("Scratch a Mark", "reach", 5), hit("Pace", "fist", 3, 2), hit("Stare at the Door", "reach", 9)] },
   // The thing that eats every sound: it eats his noise on its own side of the bars (mechanics/cage/foes/quiet.ts).
   quiet: { name: "The Quiet Thing", role: "regular", nerve: 24, push: 9, cls: "euclid", moves: [hit("Eat the Noise", "reach", 4), hit("Hush", "reach", 9)] },
-  // SCP-914 (LN703), the Hard room before the middle: found on 1:1, it puts out a wrong copy of him; then its dial turns
-  // one setting a move, Fine, Very Fine, Rough, Coarse and 1:1, round and round. On Coarse it takes the cage apart; on
-  // 1:1 again it rebuilds itself. 0 on the first turn (its copy hits), then 9, 12, 8, 4 and nothing.
+  // SCP-914 (LN703), the Hard room before the middle: found on 1:1, and its dial turns one setting a move, Fine, Very
+  // Fine, Rough, Coarse and 1:1, round and round. On Coarse it takes the cage apart; on 1:1 it rebuilds itself, or puts
+  // out a wrong copy of him where he aimed at it (mechanics/cage/foes/scp_914.ts). 0 on the first turn, then 9, 12, 8, 4.
   // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN.elite`): 40/15 to 155/20, the smallest Hard room of the act.
   // 2026-12-22, the Hard tuning: 155 to 137 (151 on Hard, just past that turn), hits 14, 10 and 5 to 12, 8 and 4.
   // 50 arrivals: 86% won to 90%, 18 health lost to 17.
   scp_914: {
     name: "SCP-914", role: "elite", nerve: 137, push: 20, cls: "safe",
-    opener: [calls("1:1", 0)],
-    moves: [hit("Fine", "knife", 3, 3), hit("Very Fine", "knife", 12), hit("Rough", "club", 8), cuts("Coarse", "club", 4, 3), { name: "1:1", how: null, hit: 0, times: 1, mend: 8 }],
+    moves: [{ name: "1:1", how: null, hit: 0, times: 1, mend: 8 }, hit("Fine", "knife", 3, 3), hit("Very Fine", "knife", 12), hit("Rough", "club", 8), cuts("Coarse", "club", 4, 3)],
+    apart: [calls("A Wrong Copy", 0)],
   },
   // A wrong copy of the Beast, out of SCP-914: it has his catchphrase wrong and his prize wrong. Either hits with half of
   // his biggest scare of the turn (mechanics/cage/foes/copy.ts), so 4, the least it does, is all that is written here

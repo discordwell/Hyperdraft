@@ -75,7 +75,7 @@ function writtenOf(es: EncSim, waiting: readonly string[]): number {
   // (gate.ts), so `progress` never falls as they come in, walked away from or not.
   const gate = gateOf(es) === undefined ? 0 : GATE_WRITTEN;
   const data = caseDataOf(es.game, es.enc.caseId);
-  return es.enc.enemies.length + c.waves.reduce((n, w) => n + w.enemies.length, 0) + (data.queue === true ? waiting.length : (data.calls?.length ?? 0)) + gate;
+  return es.enc.enemies.length + c.waves.reduce((n, w) => n + w.enemies.length, 0) + (data.queue === true ? waiting.length : data.again === true ? 0 : (data.calls?.length ?? 0)) + gate;
 }
 
 /**
@@ -252,7 +252,8 @@ function holdRefusal(es: EncSim): string {
 /**
  * A boss calls a thing in (12.4; the arrival path of 13.4): the case's call list's `n`th thing comes in through core's
  * `addEnemy` and acts a turn later, noted with the turn it came in. Each place on the list comes in at most once a
- * fight (they are `written` from the start), so a place called again, or past the list, brings no one. At the front gate
+ * fight (they are `written` from the start), so a place called again, or past the list, brings no one, but where the case
+ * says `again`: there each call brings one, and it is written as it comes. At the front gate
  * its list stands in the line, so a call there (SCP-049's, walked past) lets in the first in line. Regression (the Hard
  * tuning, 2026-12-22): it brought the gate's guard in, and the line brought the same guard again.
  */
@@ -260,8 +261,9 @@ function call(es: EncSim, s: CageState, n: number): void {
   const data = caseDataOf(es.game, es.enc.caseId);
   if (data.queue === true) return open(es, s, OPEN_MOST);
   const enemy = (data.calls ?? [])[n];
-  if (enemy === undefined || s.called.includes(n)) return;
-  s.called.push(n);
+  if (enemy === undefined || (s.called.includes(n) && data.again !== true)) return;
+  if (data.again === true) s.written++;
+  if (!s.called.includes(n)) s.called.push(n);
   const id = enemyId(enemy);
   const uid = addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null });
   s.arrived[key(uid)] = es.enc.turn;

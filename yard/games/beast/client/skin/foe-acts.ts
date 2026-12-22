@@ -162,6 +162,10 @@ export const STANCES = {
   holds: (t: number): FoePose => ({ spin: 2.5 * ease(t, 0, 360), tip: -0.16 * ease(t, 60, 360), attack: 0.55 * ease(t, 100, 420) + 0.08 * sin(t / 260) }),
   // The Little Bear squeezes the one it hugs, and sways with it.
   hugs: (t: number): FoePose => ({ attack: 0.75 * ease(t, 0, 360) + 0.12 * sin(t / 300), tip: 0.14 * sin(t / 620) + 0.08 * ease(t, 0, 360), tall: 1 + 0.03 * sin(t / 300) }),
+  // SCP-914 stands on 1:1 (2026-12-22): it shivers, and its output door stands open a crack; once he has aimed at it, wide, for
+  // the copy (the door is elites2.ts's). It shuts as the dial turns on.
+  ajar: (t: number): FoePose => ({ tall: 1 + 0.035 * ease(t, 0, 300) + 0.008 * sin(t / 70) }),
+  gapes: (t: number): FoePose => ({ tall: 1 + 0.06 * ease(t, 0, 240) + 0.014 * sin(t / 45), wide: 1 + 0.02 * ease(t, 0, 240) }),
   // The Head of the Table sits up with its gavel in the air until everyone else is in (its arm is act2.ts's).
   waits: (t: number): FoePose => ({ tall: 1 + 0.05 * ease(t, 0, 300) }),
 } as const;

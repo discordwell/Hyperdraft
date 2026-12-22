@@ -78,6 +78,8 @@ export type Piece = {
   readonly then?: { readonly things: NonEmpty<ActTwoThingKey>; readonly via: Way };
   /** What the first wave's callers call in, in the order their moves call them (the case's `mech.cage.calls`). */
   readonly calls?: NonEmpty<ActTwoThingKey>;
+  /** Its calls bring one in each time they are made, or never (`CaseData.again`). */
+  readonly again?: true;
   /** The things that hide in it beside any that hide by their own data (synthesis 10). */
   readonly hides?: readonly ActTwoThingKey[];
   /** The things that ask nothing of their own in it (mechanics/types.ts `CaseData.plain`). */
@@ -139,8 +141,9 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   { key: "a2_burned", scene: "a2-burned", kind: "fight", things: ["specimen", "masked", "specimen"] },
   // The Hard rooms (A4 r3, 2026-12-21; LN703, LN729, LN730): three famous SCPs, one before the middle room and two after
   // it, by their own rows (content/map.ts `PLAN.counts.hard.before`).
-  // Before it (the bible's day 4, own row 3): SCP-914 and the wrong copy walking out of it; on 1:1 it puts out one more.
-  { key: "a2_clockworks", scene: "a2-clockworks", kind: "hard", things: ["scp_914", "copy"], calls: ["copy"] },
+  // Before it (the bible's day 4, own row 3): SCP-914 and the wrong copy walking out of it. 2026-12-22: on 1:1 it puts out
+  // one more only where he aimed at it that turn (mechanics/cage/foes/scp_914.ts); one came on turn 1 whatever he played.
+  { key: "a2_clockworks", scene: "a2-clockworks", kind: "hard", things: ["scp_914", "copy"], calls: ["copy"], again: true },
   // After it (row 7): SCP-049 and one of his patients; his second move cures one more, who joins the fight.
   { key: "a2_surgery", scene: "a2-surgery", kind: "hard", things: ["scp_049", "patient"], calls: ["patient"] },
   // SCP-106, alone, rotting the bars off the cage.
@@ -194,6 +197,7 @@ function caseOf(p: Piece): CaseDef {
     ...(p.hides === undefined ? {} : { hides: p.hides.map(actTwoThingId) }),
     ...(p.plain === undefined ? {} : { plain: p.plain.map(actTwoThingId) }),
     ...(p.calls === undefined ? {} : { calls: p.calls.map(actTwoThingId) }),
+    ...(p.again === undefined ? {} : { again: p.again }),
     ...(step === undefined ? {} : { step: cageStep(step, actTwoThingId) }),
   };
   const marks = marksOf(p);

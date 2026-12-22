@@ -28,6 +28,7 @@ import { game } from "../content/index.ts";
 import { BAG, COUNTED } from "../content/keys.ts";
 import { cageOps, thingDataOf } from "../mechanics/cage/data.ts";
 import { keyOf } from "../mechanics/cage/foes/index.ts";
+import { COPIES, EVEN } from "../mechanics/cage/foes/scp_914.ts";
 import { numberWord } from "../mechanics/cage/words.ts";
 import { DARE } from "../mechanics/types.ts";
 import type { AmountNow } from "../mechanics/cage/now.ts";
@@ -685,6 +686,10 @@ export function sceneWith(dress: Dress | null): SceneOf {
           return x.inCage ? "lies" : null;
         case "head":
           return x.waits === true ? "waits" : null;
+        case "scp_914": {
+          const move = enc.enemies.find((e) => e.uid === uid)?.intent;
+          return move == null || move.hesitate ? null : move.name === EVEN ? "ajar" : move.name === COPIES ? "gapes" : null;
+        }
         // They hold the next loose one behind them, and the bear whoever pushes hardest in there with it.
         case "hands":
           return !x.inCage && row.slice(row.indexOf(x) + 1).some((y) => !y.inCage) ? "holds" : null;
