@@ -10,7 +10,7 @@ export const WHERE = given.where.paragraphs
 export const FIGHTS = Object.fromEntries(given.lineups.map((l) => [l.id, l]))
 export const NOTES = given.notes
 export const WORDS = {
-  title: given.title, hull: 'lights', hullOne: 'light', first: given.first, turn: given.turn,
+  title: given.title, hull: 'lights', hullOne: 'light', first: given.first, offer: given.offer, turn: given.turn,
   decks: Object.fromEntries(given.decks.map((d) => [d.id, d.name])), about: Object.fromEntries(given.decks.map((d) => [d.id, d.text])),
   cards: {
     charge: card('charge', RED), double: card('doubleCharge', RED, { short: 'Double' }), breath: card('heldBreath', RED, { short: 'Breath' }), hands: card('allHands', GOLD, { short: 'Hands' }),
@@ -22,7 +22,7 @@ export const WORDS = {
   parts: given.parts,
   kinds: {
     her: { name: 'She', text: 'Three bays a side. None at her ends.' },
-    toll: foe('tollBoat', { piece: 'layer' }) /* five fighters cannot be seen at this height */, chaser: foe('chaser'), freighter: foe('freighter'), laden: foe('laden'), ferry: foe('chainFerry', { piece: 'corvette' }), depot: foe('depotShip'),
+    toll: foe('tollBoat', { piece: 'layer' }) /* five fighters cannot be seen at this height */, chaser: foe('chaser'), freighter: foe('freighter'), laden: foe('laden'), icebreaker: foe('icebreaker'), ferry: foe('chainFerry', { piece: 'corvette' }), depot: foe('depotShip'),
     torpedo: { name: given.cards.torpedo.name, text: given.things.theirTorpedo.text, piece: 'torpedo' },
     tug: { name: given.cards.tug.name, text: given.cards.tug.text, piece: 'tugs' }, bombers: { name: given.cards.bombers.name, text: given.cards.bombers.text, piece: 'bomber' },
   },
