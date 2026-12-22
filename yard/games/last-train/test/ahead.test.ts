@@ -302,7 +302,8 @@ describe("what the page promises, played", () => {
       s = done(game, s, `${first}@4:hb`).state;
       const [cinder, mail, hopper] = ["cinder", "mail_car", "ash_hopper"].map((k) => handOf(s).find((u) => keyOf(s, u) === k));
       if (cinder === undefined || mail === undefined || hopper === undefined) continue;
-      const payload = `${cinder}@1,${mail}@2,${hopper}@3`;
+      // The Chair strikes the third carriage on the second turn.
+      const payload = `${mail}@1,${hopper}@2,${cinder}@3`;
       const d = done(game, s, payload);
       if (hold(`seed ${n}`, turnAhead(game, s, payload)!, d) === false && flat(d.events).some((e) => e.e === "mech" && e.ev === "burned" && (e.about?.card as number) === cinder)) burned++;
     }
