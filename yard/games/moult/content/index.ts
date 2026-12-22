@@ -7,6 +7,7 @@ import { EVENTS } from "./events.ts";
 import { economy, road } from "./road.ts";
 import { withTracks } from "./tracks.ts";
 import { cards } from "./cards/index.ts";
+import { offerWeight } from "./cards/offers.ts";
 import { beasts1, fights1 } from "./foes/act1.ts";
 import { favors, jarCards, jars } from "./potions.ts";
 import { WEDGE, relics } from "./relics.ts";
@@ -56,4 +57,4 @@ const content: Content = {
   },
 };
 
-export const game: Game = { content, anyBuild: true, rules: { ...rules, mechanics: { defining: withTracks(withRoad(withThings({ ...withBeasts(moultRule), check: (g) => roadFaults(g, EVENTS), hub: roadHub(EVENTS) }, { start: WEDGE, jars })), OPENERS) } }, statuses, words };
+export const game: Game = { content, anyBuild: true, rules: { ...rules, mechanics: { defining: withTracks(withRoad(withThings({ ...withBeasts(moultRule), offerWeight, check: (g) => roadFaults(g, EVENTS), hub: roadHub(EVENTS) }, { start: WEDGE, jars })), OPENERS) } }, statuses, words };
