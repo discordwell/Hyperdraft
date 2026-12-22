@@ -460,8 +460,9 @@ export const VALUE = {
   /** The cards he can still play this turn, under a deal that sets how many (fight.tsx `playsLeft`). */
   playsLeft: "plays-left",
   exhausted: "exhausted",
-  /** Cards in the Cardboard Box until his next turn. */
+  /** Cards in the Cardboard Box until his next turn, and the cards he starts that turn with. */
   box: "box",
+  nextHand: "next-hand",
   /** The cage (2.4, 2.9): its bars, what everything in it pushes with, the bars short; Hype; the big noise; the Stick of Chalk. */
   bars: "bars",
   push: "push",

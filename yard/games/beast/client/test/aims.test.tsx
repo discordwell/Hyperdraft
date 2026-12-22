@@ -84,6 +84,22 @@ describe("three hits are seen as three", () => {
     expect(said("shout_out", 0)).toEqual([["scare", "5", null], ["hype", "1", null], ["hype", "2×", "mark"]]);
     expect(said("prize", 1)).toEqual([["gift", "", null], ["scare", "", "hit"]]);
   });
+
+  // The nine cards rebuilt (2026-12-22): each sign on the face stands for a clause of it, the better one's own among them.
+  it.each([
+    ["take_cover", [["block", "7", null]], [["block", "7", null], ["block", "½×", "block"]]],
+    ["wait_for_it", [["hype", "2", null], ["hype", "2×", "deck"], ["box", "", null]], [["hype", "2", null], ["hype", "3×", "deck"], ["box", "", null]]],
+    ["lean_on_it", [["block", "1×", "played"], ["bars", "1×", "played"]], [["block", "1×", "played"], ["bars", "1×", "played"], ["played", "2×", "quiet"]]],
+    ["cage_match", [["bars", "6", null], ["block", "", null]], [["bars", "6", null], ["block", "", null]]],
+    ["check_locks", [["draw", "1×", "cell"], ["bars", "3×", "draw"]], [["draw", "1×", "cell"], ["bars", "5×", "draw"]]],
+    ["tally_marks", [["bars", "6", null], ["bars", "1/5", "cell"]], [["bars", "6", null], ["bars", "1/5", "cell"], ["bars", "", "cell"]]],
+    ["there_there", [["calm", "", null]], [["calm", "", null], ["push", "½×", null]]],
+    ["not_you", [["bars", "4", null], ["bars", "1×", "push"]], [["bars", "4", null], ["bars", "1×", "push"]]],
+    ["behind", [["block", "4", null], ["block", "1/2", "bars"]], [["block", "4", null], ["block", "1×", "bars"]]],
+  ] as const)("%s wears what it does at both faces", (k, base, better) => {
+    const said = (tier: number) => cardNumbers(null, { card: kindId(k), tier } as never).map((x) => [x.glyph, chipNumber(x), x.per ?? null]);
+    expect([said(0), said(1)]).toEqual([base, better]);
+  });
 });
 
 const CARDS: readonly KindKey[] = ["over_shoulder", "peekaboo", "got_you", "shout_out", "creepy_mask", "never_seen", "prize", "house", "last_one", "lose_count", "selfie", "short_circuit", "free_samples"];
