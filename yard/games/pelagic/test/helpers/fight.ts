@@ -1,13 +1,17 @@
 // Fights through the engine: a fresh fight of a case with a deck, keepsakes, health and the kit as a run's stops would
-// leave them; a step by an action's key; the fall's state. `test/helpers/hunt.ts` makes up a hunt, `test/helpers/water.ts`
-// plays the pack's cards on a made-up floor, and `table` below plays cards made in the test from their rule's text.
+// leave them; a step by an action's key; the fall's state. `packWith` makes cards and keepsakes from the text of their
+// rules, beside every card there is; `test/helpers/water.ts` then sets them on a floor of the test's own in one call
+// (`new Water({ floor, hand, deck, food, kin, hunt }, packWith({ ... }))`), and `test/helpers/hunt.ts` makes up a hunt.
 
 import type { EncSim, EventBlock, Game, GameEvent, GameState, Json, LogEntry, RunState } from "../../../../packages/core/src/index.ts";
-import { SCHEMA, caseId, cardId, cloneState, contentHash, createLog, encSim, finishEncounter, initialRun, legalAction, relicId, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
+import { SCHEMA, caseId, cardId, cloneState, contentHash, createLog, encSim, finishEncounter, indexById, initialRun, legalAction, relicId, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
+import { NAMED_CARDS } from "../../content/cards.ts";
+import { game } from "../../content/index.ts";
+import { NAMED_KEEPSAKES } from "../../content/keepsakes.ts";
+import { cardDefOf, idOf } from "../../mechanics/fall/data.ts";
 import { fallOf, fallRunOf, NEW_RUN } from "../../mechanics/state.ts";
-import type { FallRun, FallState } from "../../mechanics/types.ts";
+import type { Ask, Colour, Face, FallPayload, FallRun, FallState, Keyword, ManaCost } from "../../mechanics/types.ts";
 import { FALL, payloadText } from "../../mechanics/types.ts";
-import type { FallPayload } from "../../mechanics/types.ts";
 
 export type FightOpts = {
   readonly seed?: number;
@@ -22,6 +26,32 @@ export type FightOpts = {
   /** Played as the run's act this fight is in (the hand's late limit from Act 3). */
   readonly act?: 1 | 2 | 3;
 };
+
+/** A card of a test's own: a follower where it has a body, else a trick. Free where no cost is given. */
+export type MadeCard = {
+  readonly body?: readonly [power: number, toughness: number];
+  readonly cost?: ManaCost;
+  readonly keywords?: readonly Keyword[];
+  readonly rule?: readonly string[];
+  readonly ask?: Ask;
+  readonly actAsk?: Ask;
+};
+/** The game with every card and keepsake there is, those of later steps too, and a test's own: cards by key, keepsakes by their rule. */
+export function packWith(made: Readonly<Record<string, MadeCard>> = {}, keepsakes: Readonly<Record<string, string>> = {}): Game {
+  const defs = [
+    ...Object.entries(NAMED_CARDS).map(([key, c]) => cardDefOf(key, c)),
+    ...Object.entries(made).map(([key, { body, cost, ...c }]) => {
+      const face: Face = { text: "", rule: [], keywords: [], cost: cost ?? { generic: 0, pips: {} }, ...(body === undefined ? {} : { body: { power: body[0], toughness: body[1] } }), ...c };
+      return cardDefOf(key, { name: key, rarity: "common", data: { kind: body === undefined ? "trick" : "follower", colours: Object.keys(face.cost.pips) as Colour[], faces: [face, face], builds: [] } });
+    }),
+  ];
+  const like = Object.values(game.content.relics)[0]!;
+  const relics = [
+    ...Object.entries(NAMED_KEEPSAKES).map(([key, k]) => ({ key, name: k.name, mech: k.data })),
+    ...Object.entries(keepsakes).map(([key, rule]) => ({ key, name: key, mech: { text: "", rule } })),
+  ].map(({ key, name, mech }) => ({ ...like, id: relicId(idOf(key)), name, mech: mech as unknown as Json }));
+  return { ...game, content: { ...game.content, cards: { ...indexById(defs), ...game.content.cards }, relics: { ...indexById(relics), ...game.content.relics } } };
+}
 
 /** A fresh fight of `game`: its case by key, the deck by card key, as the sim's encounter setup builds one. */
 export function fightOf(game: Game, key: string, deck: readonly string[], opts: FightOpts = {}): GameState {
