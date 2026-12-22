@@ -102,8 +102,8 @@ export function namesOn(m: Pick<Model, "obs" | "shown">): Names {
 }
 
 /**
- * How each kind is drawn. `ground`: on the block itself, under what lies there. `tag`: a glyph and its number on the
- * thing. `range`: along the blocks from `block` to `to`. `rank`: which mark a thing with two wears, the highest. `good`:
+ * How each kind is drawn. `ground`: on the block itself, under what lies there, a pick or a Hound by its own picture
+ * alone (foe-things.tsx). `tag`: a glyph and its number on the thing. `range`: along the blocks from `block` to `to`. `rank`: which mark a thing with two wears, the highest. `good`:
  * it is to her gain, so its tag is in her own green, never the foes' rose. `blow`: each one lands by itself, so a thing
  * two land on shows both.
  */
@@ -130,8 +130,8 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   gives: { as: "tag", glyph: "loosed", title: "Yours again", rank: 12, good: true },
   stone: { as: "ground", glyph: "boulder", title: "Stone", rank: 45 },
   frost: { as: "ground", glyph: "frozen", title: "Will freeze", rank: 44 },
-  "laid-pick": { as: "tag", glyph: "foe-pick", title: "Pick", rank: 25 },
-  waits: { as: "tag", glyph: "jaws", title: "Waits", rank: 24 },
+  "laid-pick": { as: "ground", glyph: "foe-pick", title: "Pick", rank: 25 },
+  waits: { as: "ground", glyph: "jaws", title: "Waits", rank: 24 },
   hangs: { as: "ground", glyph: "crawler", title: "Hangs here", rank: 22 },
   lamp: { as: "ground", glyph: "lit", title: "Lit next turn", rank: 4 },
   lit: { as: "ground", glyph: "lit", title: "In the lamplight", rank: 5 },
@@ -236,7 +236,7 @@ export function SignTag(props: { readonly sign: Sign; readonly n?: string | unde
   const t = TAG[props.phone ? "phone" : "desk"];
   const k = props.k ?? 1;
   return (
-    <span data-sign={sign.kind} data-sign-n={n ?? undefined} aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 3 * k, boxSizing: "border-box", height: t.h * k, minWidth: t.h * k, padding: `0 ${t.pad * k}px`, fontSize: t.px * k, lineHeight: 1, whiteSpace: "nowrap", background: s.good === true ? INK.moss : INK.rose, color: INK.coal, border: `${props.phone ? 1.5 : 2}px solid ${INK.coal}`, borderRadius: props.phone ? 5 : 7, pointerEvents: "none", ...(sign.kind === "waits" || sign.kind === "laid-pick" ? { opacity: 0.65 } : {}), ...props.style }}>
+    <span data-sign={sign.kind} data-sign-n={n ?? undefined} aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 3 * k, boxSizing: "border-box", height: t.h * k, minWidth: t.h * k, padding: `0 ${t.pad * k}px`, fontSize: t.px * k, lineHeight: 1, whiteSpace: "nowrap", background: s.good === true ? INK.moss : INK.rose, color: INK.coal, border: `${props.phone ? 1.5 : 2}px solid ${INK.coal}`, borderRadius: props.phone ? 5 : 7, pointerEvents: "none", ...props.style }}>
       <Glyph name={s.glyph} size={t.glyph * k} />
       {n !== null && <span>{n}</span>}
     </span>
