@@ -231,8 +231,9 @@ CEREBRAL_RELAY = make_anomaly(
 
 HONEYPOT_CELL = make_anomaly(
     "SCP-4011 Honeypot Cell", 4, 0, trap=True, cost=1,
-    text="TRAP. Dressed as a fat Euclid; on access, deal 3 damage.",
+    text="TRAP. On access, deal 3 damage.",
     on_access=_trap_heavy_bite)
+HONEYPOT_CELL.flavor = "Dressed as a fat Euclid."
 
 
 # ===========================================================================

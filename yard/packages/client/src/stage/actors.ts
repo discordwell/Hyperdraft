@@ -19,7 +19,7 @@ import type { ManifestPerson } from "../shared/assets/catalog.ts";
 import { AUGIE_POSES, BOSS_POSES, ENEMY_POSES } from "../shared/assets/catalog.ts";
 import type { RowFigure } from "../shared/layout/encounter.ts";
 import { HEAD } from "../shared/layout/encounter.ts";
-import { pixiColor, skin } from "../shared/theme/skin.ts";
+import { SOFT_LIGHT, pixiColor, skin } from "../shared/theme/skin.ts";
 import type { Rig } from "./director.ts";
 import type { Spot } from "./effects.ts";
 import { towardMatrix } from "./effects.ts";
@@ -186,6 +186,11 @@ export function posesOf(id: string, role: string): readonly string[] {
   return [...(role === "boss" ? BOSS_POSES : ENEMY_POSES), ...morePoses(id)];
 }
 
+/** The file of a figure's painting in `pose`, without its ending. */
+export function paintingFile(id: string, role: string, pose: string): string {
+  return role === "person" ? `person.${id}` : `char.${artIdOf(id)}.${pose}`;
+}
+
 const INK = pixiColor(skin.color.ink);
 const SHADOW = pixiColor(skin.stage.shadow);
 const shades = new Map<string, ColorMatrixFilter>();
@@ -201,7 +206,7 @@ function shadeFilter(id: string): ColorMatrixFilter {
 }
 
 /** A waiting figure's rim, in the design box's pixels: thin, as ui-v2 D12 draws it. */
-const RIM_PX = 1.6;
+export const RIM_PX = 1.6;
 
 /**
  * The body's mesh (notes/motion-design.md 4.3): a 4 by 16 grid over the painting, 64 vertices, under Pixi's 100 that
@@ -245,6 +250,22 @@ export function inRow(r: Rig): boolean {
 }
 /** Floor ellipses are drawn this big and scaled down, so their edges stay smooth (a unit ellipse is tessellated as a polygon). */
 const UNIT = 200;
+
+/** A disc of light, whole at its middle and gone at its edge: light on a floor has no rim. */
+let disc: Texture | null = null;
+function softDisc(): Texture {
+  if (disc !== null || typeof document === "undefined") return disc ?? Texture.EMPTY;
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const g = c.getContext("2d");
+  if (g === null) return Texture.EMPTY;
+  const light = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  for (const [at, colour] of SOFT_LIGHT) light.addColorStop(at, colour);
+  g.fillStyle = light;
+  g.fillRect(0, 0, 128, 128);
+  disc = Texture.from(c);
+  return disc;
+}
 /** A lean this far (radians: a man's blow as it lands at light) stretches the shadow by its whole `SHADOW_WIDEN` toward it. */
 const SHADOW_LEAN = (6 * Math.PI) / 180;
 const SHADOW_WIDEN = 0.25;
@@ -263,6 +284,31 @@ const FALL_STRETCH = 1.5;
 const RETURN_SHEAR = (8 * Math.PI) / 180;
 const RETURN_STRETCH = 0.25;
 
+/**
+ * How a figure's painting stands this frame, for the 3D stage (standing.ts): the place, scale, lean and breath `draw`
+ * gives its sprite, so a figure stands and moves the same in both.
+ */
+export type Stance = {
+  readonly id: string;
+  /** The painting's file without its ending (`char.goon.idle`, `person.bridget`), which its relief is named by. */
+  readonly file: string;
+  readonly art: PoseArt;
+  /** The feet's middle in the painting, in its pixels. */
+  readonly ax: number;
+  readonly ay: number;
+  /** The feet on the canvas, and the floor under them. */
+  readonly x: number;
+  readonly y: number;
+  readonly ground: number;
+  /** The canvas's pixels per pixel of the painting, across and up. */
+  readonly sx: number;
+  readonly sy: number;
+  /** The lean about the feet and the turn in the picture's plane, radians, positive to the screen's right. */
+  readonly lean: number;
+  readonly turn: number;
+  readonly body: Body | null;
+};
+
 /** The top middle of a painting's head (the alpha's top), from its feet, at `k` of its pixels: `x` toward the screen's right, `up` above the feet. */
 function headOf(a: PoseArt, k: number): { readonly x: number; readonly up: number } {
   const ax = a.placed?.anchor ?? a.feetX;
@@ -277,7 +323,7 @@ export class ActorView {
   private mesh: MeshPlane | null = null;
   /** On the floor layer, under every figure: the lamp's pool, then the ink shadow. */
   readonly floor = new Container();
-  private readonly pool = new Graphics();
+  private readonly pool = new Sprite(softDisc());
   private readonly shadow = new Graphics();
   private readonly drainMask = new Graphics();
   /** The body and its rim, which an opening clips (ui-v2 D12: a figure at the glass of a window or a doorway). */
@@ -290,7 +336,6 @@ export class ActorView {
   private idle: PoseArt | null = null;
   private shown: PoseArt | null = null;
   private filter: "none" | "flash" | "ink" | "shade" | "tie" = "none";
-  private poolColor = -1;
   id = "";
   act = 1;
   /** The enemies' row scale this frame (layout/encounter.ts `rowFit`), 1 for Augie. */
@@ -301,6 +346,7 @@ export class ActorView {
   constructor() {
     this.fig.addChild(this.body);
     this.root.addChild(this.fig);
+    this.pool.anchor.set(0.5);
     this.floor.addChild(this.pool, this.shadow);
     this.shadow.ellipse(0, 0, UNIT, UNIT).fill({ color: SHADOW, alpha: skin.stage.shadowAlpha });
     this.body.visible = false;
@@ -456,17 +502,15 @@ export class ActorView {
     this.shadow.alpha = 1 - s.drain * 0.5;
     this.shadow.position.set(s.x + Math.sign(lean) * shadowW * (widen - 1), s.ground);
     this.shadow.scale.set((shadowW * widen) / UNIT, Math.max(3, shadowW * 0.12) / UNIT);
-    if (poolColor !== this.poolColor) {
-      this.poolColor = poolColor;
-      this.pool.clear().ellipse(0, 0, UNIT, UNIT).fill({ color: poolColor, alpha: skin.stage.poolAlpha });
-    }
+    this.pool.tint = poolColor;
+    this.pool.alpha = skin.stage.poolAlpha;
     this.pool.visible = s.pool > 0.01;
     if (this.pool.visible) {
       // At rest a figure's pool reaches past its shadow; the lamp widens it.
       const pw = shadowW * (1 + 1.25 * s.pool);
       this.pool.position.set(s.x, s.ground);
       // Deep enough that the half behind the feet shows above the plates that cover the floor in front.
-      this.pool.scale.set(pw / UNIT, Math.max(6, pw * 0.22) / UNIT);
+      this.pool.setSize(2 * pw, 2 * Math.max(6, pw * 0.22));
     }
   }
 
@@ -620,6 +664,36 @@ export class ActorView {
       this.root.addChild(this.drainMask);
       this.body.mask = this.drainMask;
     }
+  }
+
+  /** Whether its paintings are still on their way: the 3D stage shows no one in their place. */
+  awaiting(): boolean {
+    return this.idle === null;
+  }
+
+  /** How its painting stands this frame, or null until it loads. */
+  stance(r: Rig, s: Sample): Stance | null {
+    const pose = this.arts.has(s.pose) ? s.pose : "idle";
+    const art = this.arts.get(pose) ?? this.idle;
+    const k = this.scaleOf(r);
+    if (art === null || k === 0) return null;
+    const ks = k * art.poseScale;
+    const back = this.returning(s, art, k);
+    return {
+      id: this.id,
+      file: paintingFile(this.id, r.role, pose),
+      art,
+      ax: art.placed?.anchor ?? art.feetX,
+      ay: art.placed?.baseline ?? art.bottom,
+      x: s.x + back.dx,
+      y: s.y,
+      ground: s.ground,
+      sx: ks * s.sx,
+      sy: ks * s.sy * back.sy,
+      lean: s.skew + back.lean,
+      turn: s.rotation,
+      body: s.drain > 0 ? null : s.body,
+    };
   }
 
   /** Where the figure stands this frame, for the marks drawn over it. */

@@ -21,14 +21,17 @@
 // `cardWorth` and `relicWorth`: what one play of a card and a part a fight are worth, from each one's own numbers and a
 // fight of the probe pack (`A_FIGHT`). A3 and T5 measure the fight; these are the draft's.
 
-import type { CardId, EncSim, EnemyUid, Game, RelicId } from "../../../../packages/core/src/index.ts";
+import type { CardId, CardUid, EncSim, EnemyUid, Game, RelicId } from "../../../../packages/core/src/index.ts";
 import { caseDef, defOf, enemyDef, enemyMaxHp, faceOf } from "../../../../packages/core/src/index.ts";
 import type { PartKey } from "../../content/keys.ts";
 import { PART_KEYS } from "../../content/keys.ts";
 import type { Bar, BarRead, Kind, LineState, LineTuning } from "../types.ts";
 import { KINDS, emptyBar } from "../types.ts";
 import { decayOf, spinTimes } from "./bar.ts";
-import { cardLineOf, isPlain, symbolsAt } from "./data.ts";
+import { cardFxOf, cardLineOf, isPlain, symbolsAt } from "./data.ts";
+import { lineOf } from "../state.ts";
+import type { Prices } from "./effects.ts";
+import { ACTS, COUNTS, fxWorth } from "./effects.ts";
 import { landingOf } from "./landing.ts";
 import { landable } from "./payload.ts";
 import { closingHit, lineKeepsBlock } from "./ride.ts";
@@ -194,7 +197,7 @@ export function lineProgress(es: EncSim, s: LineState): number {
  * A fight of the probe pack, as the parts and cards read it: her turns; landings and rides (she rides on 37% of turn
  * ends, 2.4); tricks a turn; the trick points and spins a landing holds; spins and grinds played; Ultimates and
  * three-kind landings; rides paid for before a landing; blessings awake; the share of a spin's landings it helps to a
- * 720; how often a kind sits beside a lead of four; Block she holds. The draft's reading; A3 and T5 measure it.
+ * 720; Block she holds. The draft's reading; A3 and T5 measure it.
  */
 export const A_FIGHT = {
   turns: 4,
@@ -203,6 +206,11 @@ export const A_FIGHT = {
   tricks: 2,
   line: 20,
   spins: 1.5,
+  /** Symbols a landing's bar holds, and its kinds (LN665's additions read both). */
+  symbols: 3,
+  kinds: 2,
+  /** The share of a symbol's plays that put a new kind on the bar. */
+  newKind: 0.4,
   spinsPlayed: 3,
   grindsPlayed: 2,
   ultimates: 0.3,
@@ -210,14 +218,18 @@ export const A_FIGHT = {
   paidRides: 0.4,
   blessings: 1,
   seven20Share: 0.25,
-  beside: 0.2,
   block: 6,
   /** A fight's chance of a wipe-out (Death Grip). */
   wipeOuts: 0.5,
 } as const;
 
-/** Spin's multiplier at a fight's usual spins, as a landing reads trick points. */
-const usualTimes = (t: LineTuning): number => spinTimes(t, t.bargain, A_FIGHT.spins, false);
+/** The line's multiplier at a fight's usual landing, as it reads trick points: spin's figure and the additions (LN665). */
+const usualTimes = (t: LineTuning): number =>
+  spinTimes(t, t.bargain, A_FIGHT.spins, false) + t.adds.perTrick * A_FIGHT.symbols + (t.adds.kinds[A_FIGHT.kinds] ?? 0);
+
+/** What one symbol adds through the additions (LN665), in foe health: its quarter, and its share of a new kind's step. */
+const mixWorth = (t: LineTuning): number =>
+  A_FIGHT.line * (t.adds.perTrick + A_FIGHT.newKind * ((t.adds.kinds[A_FIGHT.kinds + 1] ?? 0) - (t.adds.kinds[A_FIGHT.kinds] ?? 0)));
 
 /** One spin symbol on a landing, in foe health: spin's step on the line, and its share of the 720's jump. */
 function spinWorth(t: LineTuning): number {
@@ -229,45 +241,79 @@ function spinWorth(t: LineTuning): number {
 /** A Grip in health: the wipe-out it saves on the share of turns she rides (energy at a card's worth). */
 const gripHp = (t: LineTuning): number => RIDE_SHARE * (t.wipeOut.hp + t.wipeOut.energy * CARD_HP);
 
-/** One symbol of a kind on a landing, in foe health: its job (spin's step, grind's kept Block, a Grip, a save) and the signature line's fifth beside a lead. */
+/** One symbol of a kind on a landing, in foe health: its job (spin's step, grind's kept Block, a Grip, a save). */
 function symbolWorth(t: LineTuning, k: Kind): number {
-  const signature = t.signature.arm === "off" ? 0 : A_FIGHT.beside * t.signature.step * A_FIGHT.line * usualTimes(t);
-  if (k === "spin") return spinWorth(t);
-  if (k === "grind") return signature + (RIDE_SHARE * A_FIGHT.block * BLOCK_HP) / (t.seven20 * FOE_HP);
-  if (k === "hands") return signature + gripHp(t) / FOE_HP;
-  return signature + (RIDE_SHARE * spinWorth(t)) / 2;
+  const mix = mixWorth(t);
+  if (k === "spin") return mix + spinWorth(t);
+  if (k === "grind") return mix + (RIDE_SHARE * A_FIGHT.block * BLOCK_HP) / (t.seven20 * FOE_HP);
+  if (k === "hands") return mix + gripHp(t) / FOE_HP;
+  return mix + (RIDE_SHARE * spinWorth(t)) / 2;
 }
 
-/** What a reader's count is at a landing of the deck it is meant for: about one and a half of its kind beside it, two kinds, a paid ride in three, the Block of the grind tricks in the line, a blessing, a debt let go. */
-const COUNT_AT_LANDING = { otherSpins: 1.5, otherGrinds: 1.5, otherFlips: 1.5, handsWithGrip: 1, kinds: 2, paidRides: 0.4, grindBlock: A_FIGHT.block, blessings: A_FIGHT.blessings, debtsLetGo: 1 } as const;
+/** What each thing an act gives is worth in foe health (`effects.ts` `ACTS` prices itself by these), from a fight of the pack. */
+const pricesOf = (t: LineTuning): Prices => ({
+  point: usualTimes(t),
+  block: BLOCK_HP / FOE_HP,
+  grip: gripHp(t) / FOE_HP,
+  draw: CARD_HP / FOE_HP,
+  energy: CARD_HP / FOE_HP,
+  health: 1 / FOE_HP,
+  symbol: (k) => symbolWorth(t, k),
+  wipeOut: (A_FIGHT.wipeOuts * (t.wipeOut.hp + t.wipeOut.energy * CARD_HP)) / FOE_HP,
+  blockHeld: (A_FIGHT.block * BLOCK_HP) / FOE_HP,
+  windUp: 0.5 * spinWorth(t),
+});
 
 /**
  * What one play of a card does through the line, in foe health: the unit the run policy weighs a face's damage in (its
  * `misc` weight is `dmg`'s), since what a trick adds the landing deals. A trick's points at a landing's usual spin, a
- * plain card's after it; each symbol it prints at its kind's worth; a reader at its count in its route's landing; a card
- * act at what it saves. Block, draws and energy on its face are core's, which the policy weighs as any face's.
+ * plain card's after it; each symbol it prints at its kind's worth; a reader at its count in its route's landing; its
+ * clauses and acts as the registry prices them (`effects.ts` `fxWorth`), a Style's over a fight. Block, draws and energy
+ * on its face are core's, which the policy weighs as any face's.
  */
 export function lineCardWorth(game: Game, card: CardId, upgraded: boolean): number {
   const def = game.content.cards[card];
   if (def === undefined) return 0;
-  const d = cardLineOf(game, def);
-  if (d === null) return 0;
   const t = lineTuning(game);
   const tier = upgraded ? 1 : 0;
+  const prices = pricesOf(t);
+  let worth = fxWorth(cardFxOf(def)?.fx[tier] ?? [], def.type === "habit", prices);
+  const d = cardLineOf(game, def);
+  if (d === null) return worth;
   const times = usualTimes(t);
-  let worth = isPlain(d, tier) ? d.points[tier] : d.points[tier] * times;
+  worth += isPlain(d, tier) ? d.points[tier] : d.points[tier] * times;
   const s = symbolsAt(d, tier);
   for (const k of KINDS) worth += s[k] * symbolWorth(t, k);
   if (d.reader !== undefined) {
-    const read = d.reader.per[tier] * COUNT_AT_LANDING[d.reader.count];
+    const read = d.reader.per[tier] * COUNTS[d.reader.count].usual;
     worth += d.reader.pays === "points" ? read * times : (read * BLOCK_HP) / FOE_HP;
   }
-  for (const act of d.acts ?? []) {
-    if (act === "windUp") worth += 0.5 * spinWorth(t);
-    else if (act === "scabOver") worth += (A_FIGHT.block * BLOCK_HP) / FOE_HP;
-    else if (act === "deathGrip") worth += (A_FIGHT.wipeOuts * (t.wipeOut.hp + t.wipeOut.energy * CARD_HP)) / FOE_HP;
-  }
+  for (const act of d.acts ?? []) worth += ACTS[act].worth(1, prices, { act, n: 1 });
   return worth;
+}
+
+/**
+ * How much of a Style's worth over a fight the player counts on. Fitted on the engines' decks (players/engines.ts, Act 1 on
+ * Hard and its boss): at 1 and 0.6 she plays one into fights that end before it pays, half a health a fight worse; at 0.3
+ * the boss goes the same.
+ */
+const STYLE_SHARE = 0.3;
+
+/**
+ * What a Style in hand is worth in play for the rest of the fight, in health (core `habitWorth`): its clauses at the
+ * registry's prices, a fight's worth of them by the turns still to come after this one. Those are the foes' health over
+ * what a new line of a likely hand lands for.
+ */
+export function lineHabitWorth(es: EncSim, card: CardUid): number {
+  const def = defOf(es.game, es.run, card);
+  if (def.type !== "habit") return 0;
+  const t = lineTuning(es.game);
+  const tier = (es.run.deck[card]?.tier ?? 0) > 0 ? 1 : 0;
+  const s = lineOf(es);
+  if (s === null) return 0;
+  const lands = landsNext(es, freshOf(s, t), 0, 0, emptyBar(), nextHand(es, es.game.content.economy.energy));
+  const left = Math.min(2 * A_FIGHT.turns, Math.max(0, standing(es) / Math.max(1, lands) - 1));
+  return (STYLE_SHARE * FOE_HP * fxWorth(cardFxOf(def)?.fx[tier] ?? [], true, pricesOf(t)) * left) / A_FIGHT.turns;
 }
 
 // ---- the parts ---------------------------------------------------------------------------------------------------------
@@ -279,8 +325,9 @@ function partsWorth(t: LineTuning): Readonly<Record<PartKey, number>> {
   const times = usualTimes(t);
   const symbol = (k: Kind): number => symbolWorth(t, k) * FOE_HP;
   return {
-    // The first spin trick each turn puts more spin: on about half her turns, landed in a landing's share of them.
-    bell_metal_bearings: f.turns * 0.5 * p.bellMetal * spinWorth(t) * FOE_HP * (f.landings / f.turns),
+    // The second trick of a kind each turn puts one more of it (LN663): on about two turns in five, a symbol of the
+    // kinds' mean worth, landed in a landing's share of them.
+    bell_metal_bearings: f.turns * 0.4 * p.bellMetal * (KINDS.reduce((n, k) => n + symbol(k), 0) / KINDS.length) * (f.landings / f.turns),
     folded_deck: f.rides * p.foldedDeck * symbol("spin"),
     slate_tape: p.slateTape * gripHp(t),
     organ_trucks: f.grindsPlayed * p.organTrucks * BLOCK_HP,

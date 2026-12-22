@@ -1,4 +1,4 @@
-// A run to Act 2's cold open (seed 71, Regular, verify-4a/hand-run-seed71.txt) replayed through
+// A run to Act 2's first day (seed 71, Regular, verify-4a/hand-run-seed71.txt) replayed through
 // step, narration and the text screen: the text defects the verifier's
 // hand-played run found (T1-T4), rule 101 after the boss (D3), and the screen
 // additions for its surprises. Rule 129's keyed draws (2026-12-03, review R3
@@ -49,9 +49,9 @@ function replay(): { narration: string[]; screens: string[]; state: GameState } 
 describe("the seed 71 run, replayed", () => {
   const { narration, screens, state } = replay();
 
-  it("closes Act 1 after a boss relic choice (D3), then rule 186: Act 1's closing, Act 2's card with no quoted line and its opening, then its cold open", () => {
+  it("closes Act 1 after a boss relic choice (D3), then rule 186: Act 1's closing, Act 2's card with no quoted line and its opening, then its board", () => {
     expect(state.run.act).toBe(2);
-    expect(state.screen.screen).toBe("encounter");
+    expect([state.screen.screen, state.run.day]).toEqual(["board", 1]);
     // The words table's seams (BUILD-WORDS W1 and W2, 2026-12-09): Augie's one line on Act 1's closing panel 3, Ida's
     // and Dot's opening Act 2; every other panel a picture. The act's name is the table's to cut (W3).
     const at = narration.indexOf("[panel.a1.book]");
@@ -87,8 +87,8 @@ describe("the seed 71 run, replayed", () => {
     expect(narration.some((l) => /^“.+” goes cold/.test(l))).toBe(true);
   });
   it("T3: the encounter start shuffles your deck; only a later shuffle is the discard pile's", () => {
-    // 9 encounters, Act 2's cold open the last; the first starts inside newRun, before any step is narrated.
-    expect(narration.filter((l) => l.startsWith("Your deck is shuffled")).length).toBe(8);
+    // 7 encounters; the first starts inside newRun, before any step is narrated.
+    expect(narration.filter((l) => l.startsWith("Your deck is shuffled")).length).toBe(7);
     expect(narration.some((l) => l.startsWith("The discard pile is shuffled"))).toBe(true);
   });
   it("T4: intents print their numbers once, and a 0-hit attack shows no intent", () => {

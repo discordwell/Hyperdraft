@@ -2,14 +2,16 @@
 // picture by its catalog key (`<img data-art="card/haymaker">`) and never a file; this resolves every key exactly as the
 // game does (src/shared/assets/resolve.ts: real art, else its parent's, else the skin's stand-in, else the drawing made
 // in code), so the wiki shows what the game shows, from the game's own art folder by a relative path. A drawing is
-// written beside the wiki as an SVG file. Run by `pnpm client:build` after vite; the hosted site serves the same files.
+// written beside the wiki as an SVG file, with the names of the paintings that would take its place (wiki-paint.js), since
+// the hosted site's art folder is only there when it runs. Run by `pnpm client:build` after vite; the hosted site serves the same files.
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { noir } from "@yard/content-noir";
 import { catalogRow, initAssets, resolveAsset } from "../src/shared/assets/resolve.ts";
 import { skin } from "../src/shared/theme/skin.ts";
+import { paintOf } from "./paint-names.ts";
 
 const client = join(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = join(client, "dist");
@@ -63,15 +65,19 @@ function fileOf(key: string): string | null {
   return file;
 }
 
+copyFileSync(join(client, "scripts/wiki-paint.js"), join(wiki, "assets/paint.js"));
+
 let pages = 0;
 for (const page of htmlFiles(wiki)) {
   const html = readFileSync(page, "utf8");
   if (!html.includes("data-art=")) continue;
-  const up = relative(dirname(page), dist).split("\\").join("/");
-  const filled = html.replace(/<img data-art="([^"]+)"/g, (all, key: string) => {
-    const file = fileOf(key);
-    return file === null ? all : `<img src="${up === "" ? "" : `${up}/`}${file}" data-art="${key}"`;
-  });
+  const up = `${relative(dirname(page), dist).split("\\").join("/")}/`;
+  const filled = html
+    .replace(/<img data-art="([^"]+)"/g, (all, key: string) => {
+      const file = fileOf(key);
+      return file === null ? all : `<img src="${up}${file}" data-art="${key}"${paintOf(key)}`;
+    })
+    .replace("</body>", `<script src="${up}wiki/assets/paint.js" data-art="${up}art/${skin.art}/"></script>\n</body>`);
   writeFileSync(page, filled);
   pages++;
 }

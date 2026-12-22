@@ -2,13 +2,7 @@
 
 Implements the FinanceModeAdapter, liquidity (mana-crystal) management,
 Dark Pool zone helpers, Derivatives Desk helpers, structure-count helpers,
-and the four system interceptor registrations described in docs/games/finance.md.
-
-Parallel agents are writing:
-  - src/engine/finance_combat.py  (FinanceCombatManager, overflow, SBAs)
-  - src/engine/finance_turn.py    (FinanceTurnManager, 5-phase run_turn)
-  - src/ai/finance_adapter.py     (FinanceAIAdapter, 3 difficulty tiers)
-Those modules must NOT be edited here.
+and the Finance system interceptors (``FinanceModeAdapter.register_system_interceptors``).
 """
 
 from __future__ import annotations
@@ -19,7 +13,6 @@ from .types import (
     CardType,
     Event,
     EventType,
-    GameObject,
     GameState,
     Interceptor,
     InterceptorAction,
@@ -29,26 +22,6 @@ from .types import (
     ZoneType,
     new_id,
 )
-
-# ---------------------------------------------------------------------------
-# Optional sibling imports — wrapped so this module loads even when the
-# parallel-agent files don't exist yet (same pattern as depths_adapter.py).
-# ---------------------------------------------------------------------------
-
-_HAS_FINANCE_COMBAT = False
-try:
-    import importlib as _il
-    _il.util.find_spec("src.engine.finance_combat")  # noqa: E501 — probe only
-    _HAS_FINANCE_COMBAT = True
-except Exception:
-    pass
-
-_HAS_FINANCE_TURN = False
-try:
-    _il.util.find_spec("src.engine.finance_turn")
-    _HAS_FINANCE_TURN = True
-except Exception:
-    pass
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -80,7 +53,7 @@ def ensure_finance_state(state: GameState, player_id: str) -> None:
 def setup_finance_player(game, player: Player) -> None:
     """Initialise a Player for a Finance game.
 
-    Should be called by FinanceModeAdapter.on_game_start for every player.
+    Called through Game.setup_finance_player for every player.
     """
     player.life = STARTING_CAPITAL
     player.max_life = STARTING_CAPITAL
@@ -122,6 +95,56 @@ def get_dark_pool(state: GameState) -> Optional[str]:
 def set_dark_pool(state: GameState, obj_id: Optional[str]) -> None:
     """Place obj_id in the Dark Pool, or clear it (obj_id=None)."""
     state.turn_data["finance_dark_pool"] = obj_id
+
+
+def _to_owners_graveyard(obj_id: str, reason: str) -> Event:
+    """The ZONE_CHANGE that takes a card waiting face-down (in EXILE, in no
+    zone's list) to its owner's graveyard."""
+    return Event(
+        type=EventType.ZONE_CHANGE,
+        payload={
+            "object_id": obj_id,
+            "from_zone": "exile",
+            "from_zone_type": ZoneType.EXILE,
+            "to_zone_type": ZoneType.GRAVEYARD,
+            "reason": reason,
+        },
+        source=obj_id,
+    )
+
+
+def stage_dark_pool_order(state: GameState, card_id: str) -> list[Event]:
+    """Stage ``card_id``, a Dark Pool Order in its controller's hand, face-down
+    in the shared Dark Pool slot, and count it in ``fin_dp_played_<controller>``.
+
+    The card leaves the hand and waits in EXILE, in no zone's list, until it
+    fires. Returns the events the caller emits: the ZONE_CHANGE that takes the
+    card it pushed out of the slot, if any, to its owner's graveyard.
+    """
+    obj = state.objects[card_id]
+    pushed_out = get_dark_pool(state)
+    hand = state.zones.get(f"hand_{obj.controller}")
+    if hand is not None and card_id in hand.objects:
+        hand.objects.remove(card_id)
+    obj.zone = ZoneType.EXILE
+    set_dark_pool(state, card_id)
+    key = f"fin_dp_played_{obj.controller}"
+    state.turn_data[key] = state.turn_data.get(key, 0) + 1
+    if pushed_out is None or pushed_out not in state.objects:
+        return []
+    return [_to_owners_graveyard(pushed_out, "dark_pool_pushed_out")]
+
+
+def retire_fired_dark_pool_order(state: GameState, staged_before: Optional[str]) -> list[Event]:
+    """The card ``staged_before`` (in the slot when the Trading Session began)
+    fired at its start. If it did not stage itself again, it goes to its
+    owner's graveyard: returns that ZONE_CHANGE for the caller to emit."""
+    if staged_before is None or get_dark_pool(state) == staged_before:
+        return []
+    obj = state.objects.get(staged_before)
+    if obj is None or obj.zone != ZoneType.EXILE:
+        return []
+    return [_to_owners_graveyard(staged_before, "dark_pool_fired")]
 
 
 # =============================================================================
@@ -220,6 +243,32 @@ def _register_dark_pool_trigger(game) -> None:
         source="FIN_SYSTEM",
         controller="SYSTEM",
         priority=InterceptorPriority.REACT,
+        filter=_filter,
+        handler=_handler,
+        duration="forever",
+    ))
+
+
+def _register_damage_prevention(game) -> None:
+    """TRANSFORM on DAMAGE: no damage is dealt to an object a card shielded
+    this turn (``fin_damage_prevented_<id>``, a turn flag: Efficient Frontier)."""
+
+    def _filter(event: Event, state: GameState) -> bool:
+        return (
+            event.type == EventType.DAMAGE
+            and bool(state.turn_data.get(f"fin_damage_prevented_{event.payload.get('target')}"))
+        )
+
+    def _handler(event: Event, state: GameState) -> InterceptorResult:
+        prevented = event.copy()
+        prevented.payload["amount"] = 0
+        return InterceptorResult(action=InterceptorAction.TRANSFORM, transformed_event=prevented)
+
+    game.register_interceptor(Interceptor(
+        id=new_id(),
+        source="FIN_SYSTEM",
+        controller="SYSTEM",
+        priority=InterceptorPriority.TRANSFORM,
         filter=_filter,
         handler=_handler,
         duration="forever",
@@ -562,20 +611,12 @@ class FinanceModeAdapter:
         return int(getattr(player, "max_life", None) or STARTING_CAPITAL)
 
     def create_combat_manager(self, state):
-        try:
-            from .finance_combat import FinanceCombatManager
-            return FinanceCombatManager(state)
-        except ImportError:
-            # finance_combat.py not yet written — fall back to None so the
-            # turn manager can handle combat inline.
-            return None
+        from .finance_combat import FinanceCombatManager
+        return FinanceCombatManager(state)
 
     def create_turn_manager(self, state):
-        try:
-            from .finance_turn import FinanceTurnManager
-            return FinanceTurnManager(state)
-        except ImportError:
-            return None
+        from .finance_turn import FinanceTurnManager
+        return FinanceTurnManager(state)
 
     async def setup_starting_hands(self, game, player_ids):
         for player_id in player_ids:
@@ -590,9 +631,6 @@ class FinanceModeAdapter:
 
     def shuffle_turn_order(self, player_ids):
         return player_ids
-
-    def includes_game_log_in_state(self):
-        return True
 
     def extra_player_zone_types(self):
         return []
@@ -627,32 +665,9 @@ class FinanceModeAdapter:
     # Finance-specific lifecycle hooks
     # -----------------------------------------------------------------------
 
-    def on_game_start(self, game) -> None:
-        """Initialise every player and register system interceptors."""
-        for pid in game.state.turn_order:
-            player = game.state.players.get(pid)
-            if player:
-                setup_finance_player(game, player)
-        self.register_system_interceptors(game)
-
-    def on_turn_start(self, game, player_id: str) -> None:
-        """Called by the engine at the start of each player's turn.
-
-        Increments and refills the Liquidity pool (mana-crystal ramp).
-        """
-        reset_liquidity_for_turn(game.state, player_id)
-
     def register_ai_player(self, game, player_id: str) -> None:
-        try:
-            from src.ai.finance_adapter import FinanceAIAdapter
-            adapter = FinanceAIAdapter(difficulty="medium")
-            if hasattr(game, "finance_turn_manager") and game.finance_turn_manager:
-                game.finance_turn_manager.set_ai_handler(player_id, adapter)
-            elif hasattr(game, "turn_manager") and hasattr(game.turn_manager, "set_ai_player"):
-                game.turn_manager.set_ai_player(player_id)
-        except ImportError:
-            # FinanceAIAdapter not yet available — silently defer.
-            pass
+        # The bot itself is registered by the server mode (set_ai_handler).
+        game.turn_manager.set_ai_player(player_id)
 
     def register_system_interceptors(self, game) -> None:
         """Register the Finance system interceptors on game start."""
@@ -664,6 +679,7 @@ class FinanceModeAdapter:
         # attached Derivatives return to the Derivatives Desk (or, for
         # HFPM-flagged hosts, die with the host).
         _register_derivative_host_death_cleanup(game)
+        _register_damage_prevention(game)
 
     # -----------------------------------------------------------------------
     # Damage / loss hooks (standard MTG-style defaults are fine for Finance)

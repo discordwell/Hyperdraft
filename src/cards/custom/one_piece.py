@@ -59,41 +59,6 @@ def make_enchantment_with_subtypes(name: str, mana_cost: str, colors: set, text:
 # ONE PIECE KEYWORD HELPERS
 # =============================================================================
 
-def make_devil_fruit_restriction(source_obj: GameObject) -> Interceptor:
-    """
-    Devil Fruit restriction - enchanted creature can't block creatures with islandwalk.
-    Represents the inability to swim after eating a Devil Fruit.
-    """
-    def block_filter(event: Event, state: GameState) -> bool:
-        if event.type != EventType.BLOCK_DECLARED:
-            return False
-        blocker_id = event.payload.get('blocker_id')
-        # Check if blocker is the enchanted creature
-        enchanted_id = source_obj.state.attached_to if source_obj.state else None
-        if blocker_id != enchanted_id:
-            return False
-        # Check if attacker has islandwalk
-        attacker_id = event.payload.get('attacker_id')
-        attacker = state.objects.get(attacker_id)
-        if not attacker:
-            return False
-        abilities = attacker.characteristics.abilities or []
-        return 'islandwalk' in abilities
-
-    def block_handler(event: Event, state: GameState) -> InterceptorResult:
-        return InterceptorResult(action=InterceptorAction.PREVENT)
-
-    return Interceptor(
-        id=new_id(),
-        source=source_obj.id,
-        controller=source_obj.controller,
-        priority=InterceptorPriority.PREVENT,
-        filter=block_filter,
-        handler=block_handler,
-        duration='while_on_battlefield'
-    )
-
-
 def _self_kw(keywords):
     """Self-keyword granter: this creature grants itself the listed keywords.
 
@@ -159,23 +124,6 @@ def make_conquerors_haki_attack(source_obj: GameObject) -> Interceptor:
     def haki_effect(event: Event, state: GameState) -> list[Event]:
         return []  # Targeting system fills this in
     return make_attack_trigger(source_obj, haki_effect)
-
-
-def make_crew_bonus(source_obj: GameObject, captain_name: str, power_bonus: int, toughness_bonus: int) -> list[Interceptor]:
-    """
-    Crew - This creature gets +X/+Y as long as you control a creature named [Captain].
-    """
-    def has_captain(target: GameObject, state: GameState) -> bool:
-        if target.id != source_obj.id:
-            return False
-        # Check if controller has the captain
-        for obj_id, game_obj in state.objects.items():
-            if (game_obj.controller == source_obj.controller and
-                game_obj.zone == ZoneType.BATTLEFIELD and
-                game_obj.name == captain_name):
-                return True
-        return False
-    return make_static_pt_boost(source_obj, power_bonus, toughness_bonus, has_captain)
 
 
 def make_bounty_death(source_obj: GameObject, treasure_count: int = 1) -> Interceptor:
@@ -6454,8 +6402,6 @@ ONE_PIECE_CARDS = {
     "Nico Robin, Mille-Fleurs Investigator": NICO_ROBIN_MILLE_FLEURS,
     "Smoker, Vice-Admiral's Pursuit": SMOKER_VICE_ADMIRAL_PURSUIT,
 }
-
-print(f"Loaded {len(ONE_PIECE_CARDS)} One Piece: Grand Line cards")
 
 
 # =============================================================================

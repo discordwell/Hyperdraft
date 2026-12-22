@@ -11,9 +11,12 @@ import { fedCount, onCourse, rise } from "./ops/counts.ts";
 type DriveOp = Extract<CourseOp, { readonly op: "hitStanding" }>;
 type FoldOp = Extract<CourseOp, { readonly op: "foldMend" }>;
 
-/** Drive Home's hits in sizes as it fires (promise 25): `base + rise(c)`, c its kind standing: 1, 2, 4, 7, 11 for 0 to 4 Cairns. */
+/** Drive Home's hits in sizes as it fires (promise 25): `base + rise(count)`, 1, 2, 4, 7, 11 for 0 to 4 of its kind. */
+export const driveHits = (op: DriveOp, count: number): number => op.base + rise(count);
+
+/** Drive Home's hits by what stands of its kind, outside a Work. */
 export function driveTimes(op: DriveOp, c: CourseState, data: (card: string) => CourseCardData): number {
-  return op.base + rise(fedCount(c, data, op.count));
+  return driveHits(op, fedCount(c, data, op.count));
 }
 
 /**
