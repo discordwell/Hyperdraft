@@ -543,8 +543,8 @@ test("when no ship stands any more the end of the turn is the end of the fight, 
   expect(rules.over(at(["blockship"]))).toBe("take");
   expect(rules.over(at([], { act: 3, rank: "boss" }))).toBe("in");
   expect(rules.over(at([], { act: 2, rank: "boss" }))).toBe("take");
-  // She bleeds to death before it is over: then it says that, whoever stands there.
-  for (const foes of [[], ["picket"]]) expect(rules.over({ ...board({ hand: ["palm"], foes: foes.map((kind) => ({ kind, acts: [] })), blood: 5, wounds: { 1: 9 }, turn: 3 }), act: 3, rank: "boss" } as unknown as Fight)).toBe("lost");
+  // She bleeds to death with a ship still there: then it says that. With none left her wounds do not take the last of her (player seven, 2026-12-22).
+  for (const [foes, over] of [[[], "in"], [["picket"], "lost"]] as const) expect(rules.over({ ...board({ hand: ["palm"], foes: foes.map((kind) => ({ kind, acts: [] })), blood: 5, wounds: { 1: 9 }, turn: 3 }), act: 3, rank: "boss" } as unknown as Fight)).toBe(over);
 });
 
 test("the container a hand is dropped on is the one it takes, wherever in the stacks it lies, and its rib shows before", async () => {
@@ -631,7 +631,8 @@ test("two ships that are caught and come free next turn say so at once, and the 
 
 test("without the long ship its windows are dark, and when nothing can come of them any more they are gone", async () => {
   const last = (more: object): Fight => ({ ...board({ hand: ["palm:3", "palm:3"], foes: [{ kind: "station", acts: [{ t: "shot", n: 13, rib: 1 }] }, { kind: "station", acts: [{ t: "load", in: 1 }] }], turn: 6, city: 5, ...more }), act: 3, rank: "boss" }) as unknown as Fight;
-  for (const [f, over, there] of [[last({}), "in", false], [last({ blood: 5, wounds: { 1: 9 } }), "lost", true]] as const) {
+  // Also when the wounds of that turn are more than her blood: they hung there, and nobody knew that it was over (player seven, 2026-12-22).
+  for (const [f, over, there] of [[last({}), "in", false], [last({ blood: 5, wounds: { 1: 9 } }), "in", false]] as const) {
     const stage = up();
     await lies(stage, f as never);
     frame?.(300); frame?.(316);

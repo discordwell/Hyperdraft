@@ -75,6 +75,15 @@ it("the city fires at the last ship itself, however little it has left, and neve
   expect(end(worn).foes.find((f) => f.id === "f1")?.hull).toBe(4);
 });
 
+// The last ship was gone, two windows hung in the sky, and the button said "This ends us" (player seven, 2026-12-22).
+it("who breaks the last ship is not killed by the wounds of that same turn, whatever windows are left", () => {
+  const s = board({ hand: ["palm:1"], foes: ["everythingInItsPlace", "station", "station"], city: 9, blood: 12, wounds: { 1: 30, 3: 12 } });
+  const worn = { ...s, foes: s.foes.map((f) => (f.kind === "everythingInItsPlace" ? { ...f, hull: 9 } : f)) };
+  const { over, blood } = end(worn);
+  expect({ over, blood }).toEqual({ over: "won", blood: 1 });
+  expect(end(s).over).toBe("lost");
+});
+
 // The Ram said it scraped every turn and did in one of three; it said 43 and 47 came, the city being dark (2026-12-22).
 describe("a ship's line is true however dark the city is", () => {
   const every = Object.keys(KINDS).filter((kind) => /scrapes us for \{graze\} a turn/i.test(KINDS[kind]!.text));
