@@ -55,6 +55,7 @@ def printed(card: Card) -> dict[str, Any]:
 
 class Pokemon(TableGame):
     id, name, port, hand = "pokemon", "Pokémon", PORT, HAND
+    looks = 8  # three coins fall alike one time in four, and a preview would call it sure
 
     def decks(self) -> list[Deck]:
         return [Deck(key, key, LINES[key], picture(CARDS[FACES[key]])) for key in LINES]
