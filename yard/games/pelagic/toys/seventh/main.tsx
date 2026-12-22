@@ -268,18 +268,20 @@ function tick(t: T, s: Scene, dt: number): void {
     if (a === undefined) continue;
     const isNew = !now.seen.has(f.fig);
     seen.set(f.fig, { x: a.x, y: a.y });
-    // Off the end of the six: who makes room, once whoever joins has pushed it there.
+    // Off the end of the six: who makes room, once whoever joins has pushed it there; or one that is the least only until
+    // it has done its thing, as a Ball that grows by the fry it brings.
     const i = line.indexOf(f.id);
-    const goes = going.includes(f.id) && (i < 0 || i >= OFF);
+    const off = i < 0 ? going.includes(f.id) : i >= OFF;
+    const goes = off && going.includes(f.id);
     // Who goes has done with the bubble it came in.
     if (goes) a.fresh = 0;
     if (a.gone || s.past.dead.has(f.fig)) continue;
-    if (s.hand?.id === f.id || (f.order.kind !== "w" && !goes)) {
+    if (s.hand?.id === f.id || (f.order.kind !== "w" && !off)) {
       ask(a, null);
       continue;
     }
     const rises = f0.x.rises.includes(f.id);
-    const to = goes ? edgeAt(m, own(t) ? 0 : Math.max(0, going.indexOf(f.id))) : rises ? hangAt(t.room.at(-1)?.x ?? m.food.x + 250, m) : i < 0 ? null : placeAt(i, m);
+    const to = off ? edgeAt(m, own(t) ? 0 : Math.max(0, going.indexOf(f.id))) : rises ? hangAt(t.room.at(-1)?.x ?? m.food.x + 250, m) : i < 0 ? null : placeAt(i, m);
     if (to === null) {
       ask(a, null);
       continue;
@@ -388,7 +390,7 @@ const sum = (r: Flood) => ({
 });
 
 /** Where what one of hers drops is counted. */
-const tally = (a: Actor, m: Measure): Pt => ({ x: a.x + a.w * 0.5 + (m.phone ? 44 : 24), y: a.y + 2 });
+const tally = (a: Actor, m: Measure): Pt => ({ x: a.x + a.w * 0.5 + (m.phone ? 30 : 14), y: a.y - a.h * 0.5 + 4 });
 
 function over_(g: G, s: Scene, t: T): void {
   const { m, clock } = s;
