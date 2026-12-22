@@ -131,7 +131,7 @@ Core already has the rest: `exhaustFromHand` for Sweep the Spot, `topdeck` for N
 | **Rail Burn** | grind | common | 1, a grind, +4, Block 4 | Ride: lose 2 health and put two grinds on the bar. | and a hand trick | The rail gets longer while she stands on it. |  |
 | **Look, No Hands** | flip | common | 0, a flip, +3 | Spend 1 Grip to gain 1 energy. | Spend all your Grip, 1 energy for each. | Safety for speed. |  |
 | **Layback** | grind | common | 1, a grind and a hand trick, +3, Block 4 | While this is in the line, when you spend a Grip, gain 6 Block. | two hand tricks | Spending Grip stops costing safety. |  |
-| **Tre Flip** | flip | common | 1, a flip, +5 | While this is in the line, every third trick you play in a turn puts two spins on the bar. | a spin for each flip on the bar | A turn of flips lands like a turn of spins. |  |
+| **Tre Flip** | flip | common | 1, a flip, +5 | While this is in the line, every third trick you play in a turn puts two spins on the bar. | a spin for each flip on the bar | The third trick of a turn is the one you play for. |  |
 | **Run It Back** | Hands | rare | 2, a hand trick, +4 | Land: everything but this stays in the line. | costs 1 | Lands the same line twice. | `stays` |
 | **Muscle Memory** | none | rare | Style, 1 | When you shuffle your deck, double everything on the bar. | costs 0 | A deck of twelve goes round twice in a turn. | `shuffle` |
 | **Photo Incentive** | none | common | 1, plain, +6, Snap | Gain 6 coin for each kind on the bar. | 5 coin for each symbol | A sponsor pays for a mixed line. | `coin` |

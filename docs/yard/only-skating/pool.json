@@ -2728,7 +2728,7 @@
   "text": "+5 to the line. A flip. While this is in the line, every third trick you play in a turn puts two spins on the bar.",
   "upgrade": "+5 to the line. A flip. While this is in the line, every third trick you play in a turn puts a spin on the bar for each flip on it.",
   "upgrade_cost": 1,
-  "job": "A turn of flips lands like a turn of spins.",
+  "job": "The third trick of a turn is the one you play for.",
   "enables": [
    "flip",
    "spin"
