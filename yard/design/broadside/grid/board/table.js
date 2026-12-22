@@ -98,14 +98,20 @@ export function mountTable(root, toy, words = {}, given = {}) {
   const bow = (b) => { const f = sc.face(b.face), [cx, cz] = sc.flat(b.at), far = Math.max(...b.cells.map((c) => { const [x, z] = sc.flat(c); return (x - cx) * Math.cos(f) + (z - cz) * Math.sin(f) })); return [cx + Math.cos(f) * far, cz + Math.sin(f) * far, f] }
   const astern = (x, z, t) => { const a = rules.TURNS ? sc.face(V.me.face) + Math.PI : t, d = rules.TURNS ? 1.05 : 0.85; return [x - Math.cos(a) * sc.S * d, z - Math.sin(a) * sc.S * d] } // where the picture turns with her, beside the arrow: behind it stand the marks of her guns
   const outline = (p, cells, color, k, { w = 2.4, dash = 0, wash = 0, y } = {}) => { if (wash) for (const c of cells) p.poly(sc.poly(c), color, wash, y); for (const { cell, face } of sc.rim(cells)) p.line(sc.edge(cell, face), w, color, k, { dash, y }) }
-  let frame = [0, 0, 1, 1] // the part of the page the board has to itself
   const tag = (pos, h, html, cls, rim = false) => { const e = el('div', `tag ${cls}`, html, tags); e.pos = pos; e.h = h; e.rim = rim; place(e); return e }
   /** A label with `rim` never leaves the picture: when its place does, it stands at the rim (data-rim: which one) and --to says which way. */
   const rimmed = (e, [x, y]) => {
-    const [l, t, r, b] = frame, u = Math.max(l, Math.min(r, x)), v = Math.max(t + (phone ? 22 : 10), Math.min(b - (phone ? 14 : 8), y)), off = Math.abs(u - x) + Math.abs(v - y) > 8
-    if (off) { e.dataset.rim = u < x ? 'right' : u > x ? 'left' : v < y ? 'bottom' : 'top'; e.style.setProperty('--to', `${Math.atan2(y - v, x - u).toFixed(3)}rad`) } else delete e.dataset.rim
-    return off ? [u, v] : [x, y]
+    const half = phone ? 13 : 22, [top, low] = free(x), l = phone ? 14 : 24, r = innerWidth - l, u = Math.max(l, Math.min(r, x)), out = u !== x || y < top + half || y > low - half, [t, b] = out ? free(u, phone ? 60 : 90) : [top, low], down = y < innerHeight / 2 ? 1 : -1; let v = Math.max(t + half, Math.min(b - half, y))
+    e.wide ??= e.offsetWidth; if (out) for (const q of tags.children) { if (q === e) break; if (q.stands && Math.abs(q.stands[1] - v) < half * 1.7 && Math.abs(q.stands[0] - u) < (q.wide + e.wide) / 2 + 8) v = q.stands[1] + down * half * 1.8 } // one under the other
+    e.stands = out ? [u, v] : null
+    const way = /west/.test(e.className) ? -1 : /east/.test(e.className) ? 1 : 0, a = x + way * 30, z = a + way * e.wide; e.classList.toggle('tight', !out && !!way && cover.some((q) => q.left < Math.max(a, z) && q.right > Math.min(a, z) && q.top < y + 12 && q.bottom > y - 12)) // a button lies where its words would stand
+    e.classList.toggle('low', !out && y > low - (phone ? 44 : 64)) // no room under it for its words
+    if (out) { e.dataset.rim = x > r ? 'right' : x < l ? 'left' : y > v ? 'bottom' : 'top'; e.style.setProperty('--to', `${Math.atan2(y - v, x - u).toFixed(3)}rad`) } else delete e.dataset.rim
+    return out ? [u, v] : [x, y]
   }
+  /** What lies over the board: the cards, the line over them, the buttons. free(x): from where to where the board is seen there, `wide` to each side. */
+  let cover = []; const grounded = () => { cover = [...root.querySelectorAll('.tb-hand .card, .tb-first:not(:empty), .tb-right, .tb-top, .tb-left, .tb-way.stands, .tb-guide')].map((e) => e.getBoundingClientRect()).filter((q) => q.height && q.width) }
+  const free = (x, wide = 0) => { let t = 0, b = innerHeight; for (const q of cover) if (x + wide > q.left - 8 && x - wide < q.right + 8) { if (q.top + q.bottom < innerHeight) t = Math.max(t, q.bottom); else b = Math.min(b, q.top) } return [t, b] }
   const place = (e) => { const at = sc.px(e.pos, e.h), [x, y] = e.rim ? rimmed(e, at) : at; e.style.transform = `translate(-50%,-50%) translate(${x.toFixed(1)}px,${y.toFixed(1)}px)` }
   const hers = (c) => V.me.cells.some((q) => same(q, c))
   function fly(cell, html, cls) { if (!html) return; const e = tag(sc.flat(cell), hers(cell) ? sc.UP + 20 : 25, `<span>${html}</span>`, `fly ${cls}`); setTimeout(() => e.remove(), cls === 'why' ? 1700 : 1100) }
@@ -139,7 +145,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   }
   const rows = () => six.rows(D, { chosen: chosen(), gaze, helm: V.me.orders.find((o) => o.in === 1)?.text, card: V.me.ordered && cards[V.me.ordered]?.name })
   function draw() {
-    hold()
+    hold(); grounded()
     const { low, high } = sc; low.clear(); high.clear(); tags.querySelectorAll('.tag:not(.fly)').forEach((e) => e.remove()); root.classList.toggle('carrying', !!(drag || lifted))
     if (V.me.sides) { if (busy) { say.innerHTML = ''; root.classList.add('plays'); deck() } else drawSix(); low.done(); high.done(); return }
     if (busy && !drag && !lifted && (!peek || swings)) { options.marks?.(api, null); low.done(); high.done(); return }
@@ -380,7 +386,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     const o = standing.find((q) => keyOf(q) === k); if (o) press(o.key)
   })
 
-  function layout() { const w = innerWidth, h = innerHeight; frame = wide ? (phone ? [126, 28, w - 60, h - 88] : [456, 62, w - 70, h - 176]) : phone ? [118, 30, w - 118, h - (rules.OPEN ? 106 : 92)] : [236, 58, w - 236, h - 178]; sc.resize(w, h, frame); for (const e of tags.children) place(e); if (S) draw() }
+  function layout() { const w = innerWidth, h = innerHeight; sc.resize(w, h, wide ? (phone ? [126, 28, w - 60, h - 88] : [456, 62, w - 70, h - 176]) : rules.OPEN ? (phone ? [118, 24, w - 118, h - 92] : [236, 40, w - 190, h - 202]) : phone ? [118, 30, w - 118, h - 92] : [236, 58, w - 236, h - 178]); for (const e of tags.children) place(e); if (S) draw() }
   addEventListener('resize', layout)
   let t0 = 0; const tick = (t) => { requestAnimationFrame(tick); const dt = Math.min(0.1, (t - t0) / 1000 || 0); t0 = t; if (S && sc.tick(dt)) for (const e of tags.children) place(e) }
   const api = { draw, look: look3, begin, press, keys: () => (rules.over(S) ? [] : rules.legal(S).map((k) => k.key)), undo, skip, menu, open, get state() { return S }, get seen() { return V }, get sides() { return now }, get over() { return peek?.key ?? null }, get busy() { return busy }, get swings() { return swings }, get guided() { return !!guide }, get loud() { return loud }, get voyage() { return trip }, embark, choice, scene: sc, spots, root, tag, fly, outline }
