@@ -14,10 +14,10 @@ import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../pictured.tsx";
 import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
-import { DragLayer } from "../../../../packages/shell/src/ui/DragLayer.tsx";
-import { designRect, startDrag } from "../../../../packages/shell/src/ui/drag.ts";
+import { CardsCell, fullestOf } from "../offer.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { BarItem, RunBar } from "../../../../packages/shell/src/ui/RunBar.tsx";
+import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
@@ -36,15 +36,15 @@ import { CHALK } from "../skin.tsx";
 import { cardNumbers, faceOf, pageObs, pileCards, presentedHand } from "../table.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
-import type { Offer, Offered, TrophyOffered } from "../views.tsx";
-import { MadeMark, madeTip, useStudyPlaces, ENDS_VISIT, OWN_SHELF, bonusTip, KEPT_LINE, NAN_TIP, PILE_EMPTY, deckGroups, NanPicture, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, heldTip, keptWhy, leaveTip, nanSays, notNow, offerWords, owedNow, paidAll, paidLine, paidTitle, TIER_SAID, removalEnds, rewardHeading, rewardParts, shopParts, studyAll, studyHeading, studyLeft, studyParts, takeOutTip, takenOutWords, TAKE_OUT } from "../views.tsx";
+import type { Offer, Offered, TakeOutState, TrophyOffered } from "../views.tsx";
+import { MadeMark, madeTip, useStudyPlaces, ENDS_VISIT, OWN_SHELF, bonusTip, NAN_TIP, PILE_EMPTY, deckGroups, NanPicture, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, heldTip, leaveTip, nanSays, NanTakeOut, notNow, offerWords, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, TIER_SAID, removalEnds, rewardHeading, rewardParts, shopParts, studyAll, studyHeading, studyLeft, studyParts, takeOutOffer, takeOutOfferTip, takenOutWords } from "../views.tsx";
 import type { BonusOffered } from "../views.tsx";
 import { TO_WIKI, thingAttr, trophyPage } from "../wiki.tsx";
 import type { BarNeeds } from "./bar.tsx";
 import { phoneBar } from "./bar.tsx";
 import { TabMarks } from "./marks.tsx";
 import type { Page as Laid } from "./rect.tsx";
-import { DRAWER_TAB, drawerPanel, phonePlanGeometry, phoneRewardLayout, phoneRunLayout, phoneShopLayout, phoneStudyLayout, phoneTakeOutLayout, TROPHY_PIC } from "./pages.tsx";
+import { DRAWER_TAB, drawerPanel, phonePlanGeometry, phoneRewardLayout, phoneRunLayout, phoneShopLayout, phoneStudyLayout, TROPHY_PIC } from "./pages.tsx";
 import type { Listed } from "./parts.tsx";
 import { PhoneSheet, PhoneStyle, box, listedWords } from "./parts.tsx";
 import { TAP, lineH } from "./rect.tsx";
@@ -348,7 +348,8 @@ export function PhoneReward(props: Dressed) {
   const head = rewardHeading(o);
   const opening = o.screen.view === "reward" && o.screen.opening === true;
   const story = close === null ? null : `${close.by} ${close.text}`;
-  const l = phoneRewardLayout(props.box.size, { bonus: parts.bonus.length, bar: barNeedsOf(o, props.dress?.middle !== undefined), cards: parts.cards.length, trophies: parts.trophies.map((t) => `${t.name} ${t.text}`), paid: o.paid !== undefined, story, opening, ways: parts.plain.length, bag: parts.cards.length > 0 ? bagWords(o, 1, true) : null });
+  const shut = fullestOf(o);
+  const l = phoneRewardLayout(props.box.size, { cell: shut.length > 0, bonus: parts.bonus.length, bar: barNeedsOf(o, props.dress?.middle !== undefined), cards: parts.cards.length, trophies: parts.trophies.map((t) => `${t.name} ${t.text}`), paid: o.paid !== undefined, story, opening, ways: parts.plain.length, bag: parts.cards.length > 0 ? bagWords(o, 1, true) : null });
   const shown = parts.cards.find((c) => c.uid === sheet) ?? null;
   return (
     <PhonePage {...props} region="reward">
@@ -361,6 +362,7 @@ export function PhoneReward(props: Dressed) {
           <NanPicture w={rectOf(l, "nan")!.w} h={rectOf(l, "nan")!.h} />
         </div>
       )}
+      {rectOf(l, "cell") !== null && <CardsCell kinds={shut} cards={parts.cards.length} w={rectOf(l, "cell")!.w} h={rectOf(l, "cell")!.h} style={{ position: "absolute", left: rectOf(l, "cell")!.x, top: rectOf(l, "cell")!.y }} />}
       {parts.cards.length > 0 && (
         <div data-zone="reward" style={{ ...box(rectOf(l, "offer") ?? { x: 0, y: 0, w: 0, h: 0 }), overflowX: l.cardsScroll ? "auto" : "visible", overflowY: "hidden" }}>
           {parts.cards.map((c, i) => {
@@ -525,7 +527,6 @@ export function PhoneShop(props: Dressed) {
   const goods = [...parts.cards, ...parts.own];
   const [sheet, setSheet] = useSheet<number>(m.obs);
   const [trophy, setTrophy] = useSheet<string>(m.obs);
-  const [taking, setTaking] = useState(false);
   const [gone, setGone] = useState<string | null>(null);
   if (o === null || o.screen.view !== "fence")
     return (
@@ -535,66 +536,70 @@ export function PhoneShop(props: Dressed) {
     );
   const f = o.screen;
   const nan = nanSays(o);
-  const removal = parts.removal !== null;
-  const l = phoneShopLayout(props.box.size, { bar: barNeedsOf(o, props.dress?.middle !== undefined), cards: goods.length, trophies: parts.trophies.length, removal: removal || f.removalUsed, story: nan !== null });
+  const l = phoneShopLayout(props.box.size, { bar: barNeedsOf(o, props.dress?.middle !== undefined), cards: goods.length, trophies: parts.trophies.length, removal: true, story: nan !== null });
   // A card or a trophy bought takes its sheet with it.
   const shown = goods.find((c) => c.uid === sheet && !c.sold) ?? null;
   const t = parts.trophies.find((x) => x.relic === trophy && !x.sold) ?? null;
   const ends = removalEnds(f, o.run.gold, gameAt(o));
+  const offer = takeOutOffer(f, parts, o.run.gold);
+  const opened = m.removing === true && offer === "open";
   const room = { x: 0, y: PHONE.bar, w: props.box.size.w, h: props.box.size.h - PHONE.bar };
   return (
     <PhonePage {...props} region="fence">
-      {rectOf(l, "nan") !== null && <NanFace r={rectOf(l, "nan")!} />}
-      <PhoneHeading glyph="shop" words="The Shop" r={rectOf(l, "heading")!} />
-      <BagLine o={o} by={1} style={{ ...box(rectOf(l, "bag")!), fontSize: 12, lineHeight: `${lineH(12)}px` }} />
-      {nan !== null && rectOf(l, "story") !== null && <PhoneStory line={nan} r={rectOf(l, "story")!} />}
-      <div data-zone="shop" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
-        {goods.map((c, i) => {
-          const r = rectOf(l, `card ${i + 1}`);
-          const pr = rectOf(l, `price ${i + 1}`);
-          if (r === null) return null;
-          return (
-            <span key={c.uid} style={{ pointerEvents: "auto" }}>
-              {c.sold ? <Sold r={r} what={c.card.name} /> : <FaceTap card={c.card} uid={c.uid} o={o} r={r} zone="shop" open={() => setSheet(c.uid)} faded={c.k === null} label={`Read ${faceOf(c.card, c.uid, o).title}${i < parts.cards.length ? "" : `, ${OWN_SHELF.title}`}`} />}
-              {pr !== null && !c.sold && (
-                <span style={{ ...box(pr), display: "flex", justifyContent: "center", alignItems: "center", fontSize: 12 }}>
-                  <Price n={c.price} full={c.full} />
-                </span>
-              )}
-            </span>
-          );
+      {/* His deck over the hatch puts it out of reach, as on the desk. */}
+      <div inert={opened} style={{ display: "contents" }}>
+        {rectOf(l, "nan") !== null && <NanFace r={rectOf(l, "nan")!} />}
+        <PhoneHeading glyph="shop" words="The Shop" r={rectOf(l, "heading")!} />
+        <BagLine o={o} by={1} style={{ ...box(rectOf(l, "bag")!), fontSize: 12, lineHeight: `${lineH(12)}px` }} />
+        {nan !== null && rectOf(l, "story") !== null && <PhoneStory line={nan} r={rectOf(l, "story")!} />}
+        <div data-zone="shop" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+          {goods.map((c, i) => {
+            const r = rectOf(l, `card ${i + 1}`);
+            const pr = rectOf(l, `price ${i + 1}`);
+            if (r === null) return null;
+            return (
+              <span key={c.uid} style={{ pointerEvents: "auto" }}>
+                {c.sold ? <Sold r={r} what={c.card.name} /> : <FaceTap card={c.card} uid={c.uid} o={o} r={r} zone="shop" open={() => setSheet(c.uid)} faded={c.k === null} label={`Read ${faceOf(c.card, c.uid, o).title}${i < parts.cards.length ? "" : `, ${OWN_SHELF.title}`}`} />}
+                {pr !== null && !c.sold && (
+                  <span style={{ ...box(pr), display: "flex", justifyContent: "center", alignItems: "center", fontSize: 12 }}>
+                    <Price n={c.price} full={c.full} />
+                  </span>
+                )}
+              </span>
+            );
+          })}
+        </div>
+        {parts.trophies.map((x, i) => {
+          const r = rectOf(l, `trophy ${i + 1}`);
+          return r === null ? null : x.sold ? <Sold key={x.relic} r={r} what={x.name} /> : <TrophyShelf key={x.relic} t={x} r={r} open={() => setTrophy(x.relic)} />;
         })}
+        {rectOf(l, "take out") !== null &&
+          (f.removalUsed ? (
+            <span data-taken-out="" className="display" style={{ ...box(rectOf(l, "take out")!), ...SLAB, display: "flex", alignItems: "center", gap: 6, padding: "0 8px", fontSize: 13 }}>
+              <Glyph name="discard" size={18} />
+              <Words text={takenOutWords(gone)} />
+            </span>
+          ) : (
+            <TakeOutOpen r={rectOf(l, "take out")!} n={f.removalPrice} offer={offer} gold={o.run.gold} ends={ends} open={() => props.send({ kind: "local", msg: OPEN_TAKE_OUT })} />
+          ))}
+        <Ways l={l} legal={parts.plain} names={parts.plain.map(() => "leave")} />
+        {shown !== null && (
+          <PhoneSheet
+            room={room}
+            card={shown.card}
+            uid={shown.uid}
+            o={o}
+            close={() => setSheet(null)}
+            act={
+              <SheetAct k={shown.k} reason={notNow(shown.sold, shown.price, o.run.gold)} control={`buy-${shown.uid}`} moveOn="card">
+                <SheetTake words={<>BUY <Price n={shown.price} full={shown.full} /></>} o={o} />
+              </SheetAct>
+            }
+          />
+        )}
+        {t !== null && <TrophySheet t={t} gold={o.run.gold} room={room} close={() => setTrophy(null)} />}
       </div>
-      {parts.trophies.map((x, i) => {
-        const r = rectOf(l, `trophy ${i + 1}`);
-        return r === null ? null : x.sold ? <Sold key={x.relic} r={r} what={x.name} /> : <TrophyShelf key={x.relic} t={x} r={r} open={() => setTrophy(x.relic)} />;
-      })}
-      {rectOf(l, "take out") !== null &&
-        (f.removalUsed ? (
-          <span data-taken-out="" className="display" style={{ ...box(rectOf(l, "take out")!), ...SLAB, display: "flex", alignItems: "center", gap: 6, padding: "0 8px", fontSize: 13 }}>
-            <Glyph name="discard" size={18} />
-            <Words text={takenOutWords(gone)} />
-          </span>
-        ) : (
-          <TakeOutOpen r={rectOf(l, "take out")!} n={parts.removal ?? 0} ends={ends} open={() => setTaking(true)} />
-        ))}
-      <Ways l={l} legal={parts.plain} names={parts.plain.map(() => "leave")} />
-      {shown !== null && (
-        <PhoneSheet
-          room={room}
-          card={shown.card}
-          uid={shown.uid}
-          o={o}
-          close={() => setSheet(null)}
-          act={
-            <SheetAct k={shown.k} reason={notNow(shown.sold, shown.price, o.run.gold)} control={`buy-${shown.uid}`} moveOn="card">
-              <SheetTake words={<>BUY <Price n={shown.price} full={shown.full} /></>} o={o} />
-            </SheetAct>
-          }
-        />
-      )}
-      {t !== null && <TrophySheet t={t} gold={o.run.gold} room={room} close={() => setTrophy(null)} />}
-      {taking && parts.removal !== null && <PhoneTakeOut o={o} n={parts.removal} ends={ends} cards={parts.remove} size={props.box.size} close={() => setTaking(false)} send={props.send} onTaken={(name) => (setGone(name), setTaking(false))} />}
+      {opened && <NanTakeOut o={o} parts={parts} ends={ends} top={PHONE.bar} send={props.send} onTaken={setGone} />}
     </PhonePage>
   );
 }
@@ -684,107 +689,22 @@ function TrophySheet(props: { readonly t: TrophyOffered & { readonly price: numb
   );
 }
 
-/** TAKE A CARD OUT in the column: it opens his deck over the hatch to pick from; its price, and where it ends the visit. */
-function TakeOutOpen(props: { readonly r: Rect; readonly n: number; readonly ends: boolean; readonly open: () => void }) {
-  const tip = useSaid(takeOutTip(null, props.n, props.ends));
+/** TAKE A CARD OUT in the column: it opens his deck over the hatch to pick from; its price, and where it ends the visit. Shut, it says why. */
+function TakeOutOpen(props: { readonly r: Rect; readonly n: number; readonly offer: TakeOutState; readonly gold: number; readonly ends: boolean; readonly open: () => void }) {
+  const tip = useTip(takeOutOfferTip(props.offer, props.n, props.gold, props.ends));
   return (
-    <UiButton control="take-out-open" label={`Take a card out, for ${props.n}`} tip={tip} onClick={props.open} style={{ ...box(props.r), display: "flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: 2, padding: "0 8px", minHeight: TAP, textTransform: "none" }}>
-      <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13 }}>
-        <Glyph name="discard" size={18} />
-        Take a card out
-        <Price n={props.n} />
-      </span>
-      {props.ends && (
-        <span data-removal-ends="true" style={{ fontSize: 11 }}>
-          {ENDS_VISIT}
-        </span>
-      )}
-    </UiButton>
-  );
-}
-
-/**
- * Taking a card out at Nan's hatch, over the page: why some cards stay in, his deck as tabs (a tap picks one, a tap again
- * lets it go; a tab dragged onto TAKE OUT takes it out), and TAKE OUT with its price in the right thumb's corner. The close
- * mark puts the deck away.
- */
-function PhoneTakeOut(props: { readonly o: BeastObs; readonly n: number; readonly ends: boolean; readonly cards: readonly Offered[]; readonly size: { readonly w: number; readonly h: number }; readonly close: () => void; readonly send: Props["send"]; readonly onTaken: (name: string) => void }) {
-  const [picked, setPicked] = useState<number | null>(null);
-  const l = phoneTakeOutLayout(props.size, { cards: props.cards.length, ends: props.ends });
-  const pickedCard = props.cards.find((c) => c.uid === picked) ?? null;
-  const title = pickedCard === null ? null : faceOf(pickedCard.card, pickedCard.uid, props.o).title;
-  const tip = useSaid(takeOutTip(title, props.n, props.ends));
-  const anyOut = props.cards.some((c) => c.k !== null);
-  const g = gameAt(props.o);
-  const kept = props.cards.some((c) => keptWhy(c.card, c.k, anyOut, g) !== null);
-  const sheet = rectOf(l, "sheet")!;
-  const foot = rectOf(l, "take out")!;
-  const first = rectOf(l, "card 1");
-  const tabW = first?.w ?? 128;
-  const cols = Math.max(1, Math.floor((foot.x - 6 - 12 + 6) / (tabW + 6)));
-  const body: Rect = { x: 12, y: sheet.y + TAP + 6, w: foot.x - 6 - 12, h: props.size.h - 4 - (sheet.y + TAP + 6) };
-  return (
-    <div data-region="take-out" role="dialog" aria-label="Take a card out" style={{ position: "absolute", inset: 0, zIndex: "calc(var(--z-dialog) + 1)" }}>
-      <div style={{ ...box(sheet), background: "color-mix(in srgb, var(--ground) 96%, transparent)", color: "var(--paper)" }} />
-      <span className="display" style={{ ...box(rectOf(l, "title")!), fontSize: 16 }}>
-        Take a card out
-      </span>
-      <BagLine o={props.o} by={-1} style={{ ...box(rectOf(l, "bag")!), fontSize: 13, color: "var(--paper)" }} />
-      {kept && (
-        <span data-kept-line="" style={{ ...box(rectOf(l, "kept")!), fontSize: 12, color: "var(--paper)" }}>
-          {KEPT_LINE}
-        </span>
-      )}
-      <button type="button" data-control="sheet-close" aria-label="Close" onClick={props.close} style={{ ...box(rectOf(l, "close")!), minWidth: TAP, minHeight: TAP, padding: 0, fontSize: 22 }}>
-        ×
-      </button>
-      <div data-zone="remove" style={{ ...box(body), overflowY: "auto", overflowX: "hidden" }}>
-        <div style={{ position: "relative", height: Math.ceil(props.cards.length / cols) * (56 + 6) }}>
-          {props.cards.map((c, i) => {
-            const why = keptWhy(c.card, c.k, anyOut, g);
-            const r: Rect = { x: (i % cols) * (tabW + 6), y: Math.floor(i / cols) * (56 + 6), w: tabW, h: 56 };
-            return <PickTab key={c.uid} c={c} o={props.o} r={r} picked={picked === c.uid} why={why} pick={() => setPicked((p) => (p === c.uid ? null : c.uid))} onTaken={props.onTaken} send={props.send} />;
-          })}
-        </div>
-      </div>
-      <div style={{ ...box(foot), display: "flex" }}>
-        <ActionButton actionKey={pickedCard?.k ?? null} reason={anyOut ? "Pick a card of your deck first." : "Not enough prize money."} tip={tip} attrs={{ "data-drop": TAKE_OUT }} control="take-out" onPressed={() => title !== null && props.onTaken(title)} style={{ flex: 1, minHeight: TAP, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: 13, textTransform: "none" }}>
+    <span {...(props.offer === "open" ? {} : { ...tip, "data-not-now": "" })} style={box(props.r)}>
+      <UiButton control={TAKE_OUT.open} label={`Take a card out, for ${props.n}`} tip={tip} disabled={props.offer !== "open"} onClick={props.open} style={{ width: props.r.w, height: props.r.h, boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: 2, padding: "0 8px", minHeight: TAP, textTransform: "none", ...(props.offer === "open" ? {} : { opacity: 0.6 }) }}>
+        <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13 }}>
           <Glyph name="discard" size={18} />
-          <span className="display">{title === null ? "Take out" : `Take out ${title}`}</span>
+          Take a card out
           <Price n={props.n} />
-        </ActionButton>
-      </div>
-      {rectOf(l, "ends visit") !== null && (
-        <span data-removal-ends="true" style={{ ...box(rectOf(l, "ends visit")!), fontSize: 12, color: "var(--paper)", textAlign: "center" }}>
-          {ENDS_VISIT}
         </span>
-      )}
-      <DragLayer
-        faceOf={(uid) => {
-          const c = props.cards.find((x) => x.uid === uid);
-          return c === undefined ? null : faceOf(c.card, c.uid, props.o);
-        }}
-      />
-    </div>
-  );
-}
-
-/** A card of his deck as a tab: its name in two lines at 12 px and its numbers; a tap picks it, a drag takes it to TAKE OUT. */
-function PickTab(props: { readonly c: Offered; readonly o: BeastObs; readonly r: Rect; readonly picked: boolean; readonly why: string | null; readonly pick: () => void; readonly onTaken: (name: string) => void; readonly send: Props["send"] }) {
-  const c = props.c;
-  const face = faceOf(c.card, c.uid, props.o);
-  const tip = useSaid({ title: face.title, line: props.why === null ? face.text : `${props.why} ${face.text}` });
-  return (
-    <span
-      onPointerDown={(e) => {
-        const k = c.k;
-        if (k === null) return;
-        startDrag({ uid: c.uid, from: "remove", event: e.nativeEvent, card: designRect(e.currentTarget), blocked: () => false, onDrop: (_card, target) => (target === TAKE_OUT ? (props.onTaken(face.title), props.send({ kind: "act", key: k }), "taken") : "none") });
-      }}
-      style={{ ...box(props.r), touchAction: "pan-y" }}
-    >
-      <UiButton control={`pick-out:${c.uid}`} label={`Pick ${face.title}`} selected={props.picked} disabled={c.k === null} tip={tip} attrs={{ "data-card-uid": String(c.uid), ...(props.why === null ? {} : { "data-kept": "" }) }} onClick={props.pick} style={{ position: "absolute", left: 0, top: 0, width: props.r.w, height: props.r.h, ...TAB, ...(props.why === null ? {} : { opacity: 0.5 }) }}>
-        <TabBody face={face} card={c.card} o={props.o} w={props.r.w} />
+        {props.ends && (
+          <span data-removal-ends="true" style={{ fontSize: 11 }}>
+            {ENDS_VISIT}
+          </span>
+        )}
       </UiButton>
     </span>
   );
@@ -980,8 +900,6 @@ function PileSection(props: { readonly words: { readonly title: string; readonly
 
 // ---- the ending -----------------------------------------------------------------------------------------------------
 
-/** The share of a scene's window its picture takes on a phone, at its left (the shell's Frame.tsx `PHONE_PICTURE`). */
-export const SCENE_PICTURE = 0.58;
 /** His block's card on a phone: wide enough that "Locked up" stands on one line by its mark; its most height. */
 export const PHONE_BLOCK = { w: BLOCK_W + 40, h: 190, pad: 8 } as const;
 
@@ -999,13 +917,11 @@ export function blockRows(block: BeastObs["block"], h: number): readonly Listed[
  * finger's size), which lists every cell. Regression (the beast-phone verifier, r1): on a phone it stood over the lines'
  * column and "You won the run!", its heading wrapped over its cells, and its heading, cells and "+3" were 28 to 40 px.
  */
-export function PhonePinnedBlock(props: { readonly block: BeastObs["block"]; readonly rect: Rect }) {
-  const r = props.rect;
-  const h = Math.min(PHONE_BLOCK.h, r.h - 2 * PHONE_BLOCK.pad);
+export function PhonePinnedBlock(props: { readonly block: BeastObs["block"]; /** The picture's height. */ readonly h: number }) {
+  const h = Math.min(PHONE_BLOCK.h, props.h - 2 * PHONE_BLOCK.pad);
   const tip = useTip(listedWords(LOCKED_UP, blockRows(props.block, h), "ending-block"), { acts: false });
-  const right = r.x + Math.round(r.w * SCENE_PICTURE) - PHONE_BLOCK.pad;
   return (
-    <div {...tip} role="img" aria-label={LOCKED_UP.title} data-region="ending-block" data-block-read="" style={{ position: "absolute", left: right - PHONE_BLOCK.w, top: r.y + PHONE_BLOCK.pad, width: PHONE_BLOCK.w }}>
+    <div {...tip} role="img" aria-label={LOCKED_UP.title} data-region="ending-block" data-block-read="" style={{ position: "absolute", right: PHONE_BLOCK.pad, top: PHONE_BLOCK.pad, width: PHONE_BLOCK.w }}>
       <div style={{ pointerEvents: "none" }}>
         <BlockCard block={props.block} w={PHONE_BLOCK.w} h={h} />
       </div>

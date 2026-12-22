@@ -1,7 +1,7 @@
 // Leads (rules 112-122, 147-149). Unit: run layer (U5).
 
 import type { CaseId, FlagId, LeadId } from "../ids.ts";
-import type { ActDef, CaseDef, CaseTier, ColdOutcome, Content, GoldRange, LeadDef } from "../content.ts";
+import type { ActDef, CaseDef, CaseTier, ColdOutcome, Content, Gold, GoldRange, LeadDef, StopPay } from "../content.ts";
 import { goldRange } from "../content.ts";
 import { SYMBOLS } from "../symbols.ts";
 import type { Sym } from "../symbols.ts";
@@ -676,9 +676,9 @@ export function joinsTake(kase: Pick<CaseDef, "tier">, soured: boolean): boolean
   return kase.tier === "elite" && !soured;
 }
 
-/** What this act's fights of a tier pay: one number, or a range (content `goldRange`). */
-export function tierGold(game: Game, run: RunState, tier: CaseTier, times = 1): GoldRange {
-  const { lo, hi } = goldRange(game.content.economy, tier, times, game.content.acts.find((a) => a.act === run.act));
+/** What this act's fights of a tier pay: one number, or a range (content `goldRange`). `stop`: the map stop's own gold, in their place. */
+export function tierGold(game: Game, run: RunState, tier: CaseTier, times = 1, stop?: Gold): GoldRange {
+  const { lo, hi } = goldRange(game.content.economy, tier, times, game.content.acts.find((a) => a.act === run.act), stop);
   return { min: lo, max: hi };
 }
 
@@ -686,8 +686,8 @@ export function tierGold(game: Game, run: RunState, tier: CaseTier, times = 1): 
 const goldPay = (g: GoldRange): Pick<LeadPay, "gold" | "goldRange"> => ({ gold: goldMid(g), ...(g.min === g.max ? {} : { goldRange: g }) });
 
 /** Every pay a case can end in: one, by its tier, or one for each of its own ways (content `CaseDef.pays`), in their order. */
-export function rewardsOf(game: Game, run: RunState, kase: PaidCase, soured: boolean): LeadPay[] {
-  const pay = rewardOf(game, run, kase, soured);
+export function rewardsOf(game: Game, run: RunState, kase: PaidCase, soured: boolean, stop?: StopPay): LeadPay[] {
+  const pay = rewardOf(game, run, kase, soured, stop);
   return kase.pays === undefined ? [pay] : kase.pays.map((w) => ({ ...withoutGold(pay), ...goldPay(goldBounds(w.gold)), card: pay.card && w.card, ...(w.owes === undefined ? {} : { owes: favorDef(game.content, w.owes).name }), says: w.says }));
 }
 
@@ -695,8 +695,11 @@ const withoutGold = ({ gold: _gold, goldRange: _range, ...rest }: LeadPay): Omit
 
 type PaidCase = Pick<CaseDef, "tier" | "onClose" | "pays" | "goldTimes">;
 
-/** Rules 100, 118: what a case pays by its tier and its own close; a soured lead pays no card, but its take still comes. */
-export function rewardOf(game: Game, run: RunState, kase: PaidCase, soured: boolean): LeadPay {
+/**
+ * Rules 100, 118: what a case pays by its tier and its own close; a soured lead pays no card, but its take still comes.
+ * `stop`: what the map's stop pays in the tier's place (content `StopPay`).
+ */
+export function rewardOf(game: Game, run: RunState, kase: PaidCase, soured: boolean, stop?: StopPay): LeadPay {
   let joined = false;
   // Each take keeps what it offers: a power first (trunk check B: the lead had called it rares).
   const takes = kase.onClose.flatMap((op): TakePay[] => {
@@ -705,7 +708,7 @@ export function rewardOf(game: Game, run: RunState, kase: PaidCase, soured: bool
     joined ||= joins;
     return [{ tier: op.grant.tier, slots: offerSlots(game, run, op.grant.tier, joins ? kase.tier : undefined) }];
   });
-  return { ...goldPay(tierGold(game, run, kase.tier, kase.goldTimes)), relic: paysRelic(game, kase.tier), card: !soured && !joined, takes };
+  return { ...goldPay(tierGold(game, run, kase.tier, kase.goldTimes, stop?.gold)), relic: paysRelic(game, kase.tier), card: !soured && !joined, takes };
 }
 
 /** A take's one choice in words: "a card of 5: a power, a rare and 3 at elite odds". */
@@ -722,8 +725,8 @@ function takeText(slots: readonly OfferSlot[]): string {
  * game's modules pay in their own words, run/map.ts `modulePays`) after the card and before a take. A tier whose gold is
  * drawn from a range (`Economy.goldSpread`) says the range, "10 to 20 gold", never its middle alone (only-skating T4 r4).
  */
-export function rewardText(game: Game, run: RunState, kase: PaidCase, soured: boolean, more: readonly string[] = []): string {
-  return rewardsOf(game, run, kase, soured).map((p) => (p.says === undefined ? payText(game, p, more) : `${p.says}: ${payText(game, p, more)}`)).join("; ");
+export function rewardText(game: Game, run: RunState, kase: PaidCase, soured: boolean, more: readonly string[] = [], stop?: StopPay): string {
+  return rewardsOf(game, run, kase, soured, stop).map((p) => (p.says === undefined ? payText(game, p, more) : `${p.says}: ${payText(game, p, more)}`)).join("; ");
 }
 
 /** One pay in words, without the way it is for: "12 to 18 gold and a card". */

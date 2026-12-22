@@ -71,7 +71,7 @@ const GROWS: Readonly<Partial<Record<CardKey, readonly CountKey[]>>> = {
   hold_tight: ["handsWithGrip"],
   late_grab: ["handsWithGrip"],
   showboat: ["otherFlips"],
-  long_way_round: ["paidRides"],
+  long_way_round: ["ridden"],
   lean_on_it: ["grindBlock"],
   owe_it: ["blessings"],
   pay_them_back: ["debtsLetGo"],
@@ -106,6 +106,15 @@ const GROWS: Readonly<Partial<Record<CardKey, readonly CountKey[]>>> = {
   crowd_surf: ["foes"],
   look_no_hands: ["spent"],
   tre_flip: ["flips"],
+  hurricane: ["grinds"],
+  axle_stall: ["ridden"],
+  caveman: ["spent"],
+  timber: ["spent"],
+  jersey_barrier: ["block"],
+  method: ["spent"],
+  break_a_leg: ["hands"],
+  roast_beef: ["hands", "onBar"],
+  bomb_the_hill: ["ridden"],
 };
 
 /** Every count a card may name. */

@@ -87,7 +87,7 @@ export function RewardRoom() {
 
 /**
  * ADDENDUM-13 item 3 (2026-12-20): Tansy's place behind her shelves, the house's door and her handcart at night
- * (world.ts `doorstep`). `clear`: the share of the page's width her shelves take, which the door and the cart stand outside.
+ * (world.ts `doorstep`). `clear`: the share of the page's width between the door's side and the cart's.
  */
 export function TraderRoom(props: { readonly clear: number }) {
   return <Behind scene="trader" clear={props.clear} />;
@@ -206,4 +206,6 @@ export const minePhoneStyle = mineStyle.replace(
   [data-form="phone"] .mine-title [data-region=title]>.col{flex:none!important;gap:6px!important}
   [data-form="phone"] .mine-title [data-region=title]>.col:nth-child(2){flex-direction:row!important;flex-wrap:wrap!important;min-width:0!important;gap:8px!important}
   [data-form="phone"] .mine-title button:not([data-deal]){min-width:0!important;padding:0 12px!important;font-size:13px!important;letter-spacing:.08em}
+  /* The shortest phone has no room for his last runs beside a save that was not loaded: the save's line is the one he needs. */
+  @media (max-height:330px){[data-form="phone"] .mine-title [data-region=title]:has([data-save-stale]) [data-region=past]{display:none}}
 `;

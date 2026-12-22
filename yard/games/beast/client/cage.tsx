@@ -50,8 +50,8 @@ import { DiscFace } from "./dress.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { CHALK, PALETTE } from "./skin.tsx";
 import { ENDS_UNDER, countedWhy } from "./table.tsx";
-import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageTurn, CageView, DoorForecast, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, FamilyMark, GlyphName, PlayPreview, SignMark, ThingAfter, ThingLineProps } from "./shape.tsx";
-import { CLASS_GLYPH, CONTROL, FAMILY_GLYPH, HERO, MARK_GLYPH, SIGN_GLYPH, VALUE, WHERE, thingFigure } from "./shape.tsx";
+import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageTurn, CageView, DoorForecast, FoeSign, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, FamilyMark, GlyphName, PlayPreview, SignMark, ThingAfter, ThingLineProps } from "./shape.tsx";
+import { barsDrawn, CLASS_GLYPH, CONTROL, FAMILY_GLYPH, HERO, MARK_GLYPH, SIGN_GLYPH, VALUE, WHERE, thingFigure } from "./shape.tsx";
 import { asksText, signText } from "../mechanics/cage/foes/words.ts";
 
 // ---- words ---------------------------------------------------------------------------------------------------------------
@@ -276,7 +276,9 @@ function pushLine(cage: CagePlateProps["cage"]): string {
 function barsLine(cage: CagePlateProps["cage"]): string {
   const words = cageTrophyText(game, "padlock");
   const lock = cage.padlock ? ` ${TROPHIES.padlock.name}: ${words.charAt(0).toLowerCase()}${words.slice(1)}` : "";
-  return `${says("bars")}${lock}`;
+  const { counted } = cage;
+  const old = counted === undefined ? "" : ` For ${counted.by} only ${counted.bars} of the ${cage.bars} up count: the rest went up this turn.`;
+  return `${says("bars")}${old}${lock}`;
 }
 
 /**
@@ -301,7 +303,7 @@ export function CagePlate(props: CagePlateProps) {
       {...CLEAR}
       style={{ ...at(props.box, { height: undefined, minHeight: props.box.h, transform: `translateY(min(0px, ${props.box.h}px - 100%))` }), display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: "2px 5px", padding: "2px 4px", background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke-hair) solid var(--plate-frame)", borderRadius: Math.min(props.box.h / 2, 18), zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}
     >
-      <Count glyph="bars" n={c.bars} field={VALUE.bars} ghost={ghostOf(c.bars, thenOf(c, pv)?.bars ?? pv?.bars)} tip={{ title: `Bars: ${c.bars}`, line: barsLine(c) }} />
+      <Count glyph="bars" n={barsDrawn(c)} field={VALUE.bars} ghost={ghostOf(barsDrawn(c), thenOf(c, pv)?.bars ?? (pv === null ? null : barsDrawn(pv)))} tip={{ title: `Bars: ${barsDrawn(c)}`, line: barsLine(c) }} />
       <span aria-hidden="true" className="display" style={{ fontSize: 18, opacity: 0.6 }}>
         /
       </span>
@@ -354,6 +356,25 @@ export function signMarks(turn: CageTurn | null, pv: PlayPreview | null, uid: nu
   const signs = pv === null ? (turn?.signs ?? []) : [...pv.does, ...pv.signs];
   const name = (u: number): string => turn?.cage.things.find((x) => x.uid === u)?.name ?? "It";
   return signs.flatMap((s, i) => ("thing" in s.on && s.on.thing === uid ? [{ key: `sign-${i}`, glyph: SIGN_GLYPH[s.kind], n: s.n ?? null, tip: { title: pv !== null && i < pv.does.length ? "With this card" : "As your turn ends", line: signText(s, name, card) } }] : []));
+}
+
+/** The signs of a play that a card says on itself, since they are about it or about its next play (cage/foes/gold.ts). */
+const ON_CARD: readonly FoeSign["kind"][] = ["handsBack", "harder"];
+
+const signLines = (turn: CageTurn | null, signs: readonly FoeSign[], card: (uid: number) => string): string => signs.map((s) => signText(s, (u) => turn?.cage.things.find((x) => x.uid === u)?.name ?? "It", card)).join(" ");
+
+/** What a card in his hand says the things' rules will do as it is played, of the signs all its plays make; "" for nothing. */
+export const cardSays = (turn: CageTurn | null, sure: readonly FoeSign[], card: (uid: number) => string): string => signLines(turn, sure.filter((s) => ON_CARD.includes(s.kind)), card);
+
+/**
+ * What the things' rules do as the card held is played on this thing, for the hover the pointer is on then. Regression
+ * (2026-12-22, looked at on the page): an Office Chair said "Exact break" with 14 of the card's Fright rolling on, and
+ * Left Shoes in the air said only "Click to play it".
+ */
+export function aimSays(turn: CageTurn | null, pv: PlayPreview | null, uid: number, card: (uid: number) => string): { readonly misses: boolean; readonly line: string } {
+  const here = (s: FoeSign): boolean => (s.to !== undefined ? s.to.includes(uid) : s.foe === uid || ("thing" in s.on && s.on.thing === uid));
+  const signs = (pv?.does ?? []).filter((s) => here(s) || ON_CARD.includes(s.kind));
+  return { misses: signs.some((s) => s.kind === "misses" && here(s)), line: signLines(turn, signs, card) };
 }
 
 /** The number a mark's chip draws: its count, for a mark that has one (Spooked, who waits behind the Doorman's doors, what his cards can still take this turn), and the half of a push There, There halved. */

@@ -59,6 +59,8 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   "car-hit": { svg: `${FLATCAR}${line("M6 3l7 7M9 10h4V6")}`, title: "Hits a carriage" },
   guard: { svg: fill("M12 2L21 5.5V12c0 5-4 9-9 10C7 21 3 17 3 12V5.5Z"), title: "Block" },
   grit: { svg: fill("M7 21v-4.5L4 13V8.5l3-1.5V4.5a1.5 1.5 0 0 1 3 0V7h1V3.5a1.5 1.5 0 0 1 3 0V7h1V4.5a1.5 1.5 0 0 1 3 0V7h.5a1.5 1.5 0 0 1 1.5 1.5V13l-3 3.5V21Z"), title: "Strength" },
+  // Flagged: a signal flag on its stick, hung over the foe to hit (the shell names it by the status's id).
+  exposed: { svg: `${line("M6 22V3")}${fill("M7.5 4h12.5l-3.5 4.5L20 13H7.5Z")}`, title: "Flagged" },
   arrive: { svg: line("M21 12H8M13 6l-6 6 6 6M3 4v16"), title: "Arrives" },
   // Left behind: the train never stops, so a beaten foe falls away to the right.
   flee: { svg: line("M3 12h13M11 6l6 6-6 6M21 4v16"), title: "Left behind" },

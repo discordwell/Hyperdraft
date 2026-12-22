@@ -2,7 +2,7 @@
 // blessings, where they are offered and what a debt asks, and the undercity's side road. The blessings, their words and
 // every number are the debt's own (mechanics/debt), and what is shown where is asked of the function that shows it.
 
-import type { ActNo, GameState, MapState, RunState } from "../../../packages/core/src/index.ts";
+import type { ActNo, CaseId, GameState, MapState, RunState } from "../../../packages/core/src/index.ts";
 import { initialRun, makeMap, seed } from "../../../packages/core/src/index.ts";
 import type { OwnPlan } from "../../../packages/wiki/src/plan/core.ts";
 import { numberWord, shareWords } from "../../../packages/wiki/src/plan/core.ts";
@@ -39,20 +39,20 @@ const BLESSINGS: readonly Thing[] = blessingsOf(t.bargain, t).map((b) => ({
   from: asks(b.god),
 }));
 
-/** A run at the one Rest of Act 4, on the map of a seed. */
+/** A run at the one Rest of Act 4, on the map of a seed, with fights of its own behind it (the gods draw by those there). */
 function atThePump(n: number): RunState {
   const act = PUMP_ACT as ActNo;
   const run = { ...initialRun(game, { seed: seed(n), difficulty: "regular" }), act };
   const map = makeMap(game, run, act);
   const rest = map.stops.find((s) => s.kind === "rest")!;
-  return { ...run, map: { ...map, at: rest.id, taken: [rest.id] } };
+  return { ...run, closed: [`run ${n}` as CaseId], map: { ...map, at: rest.id, taken: [rest.id] } };
 }
 /** What the gods show where the run stands, on the map as it is or on another (they draw by the whole of it). */
 const shownTo = (run: RunState, on: MapState = run.map!): readonly string[] => {
   const place = offerPlace(game, run);
   return place === null ? [] : shownAt(game, { ...run, map: on }, debtRunOf(run) ?? debtRunInit(game, run), place).map(blessing);
 };
-/** What the gods show at the pump room over many runs. They draw by the act's map, and Act 4's is the same in every run. */
+/** What the gods show at the pump room over many runs: any of them, since they draw by the fights won on the way there too. */
 const AT_PUMP = [...new Set(Array.from({ length: 200 }, (_, i) => shownTo(atThePump(i + 1))).flat())];
 
 const pool = (ids: readonly string[]): Pool => ({ holds: ids.map((id) => ({ id })) });

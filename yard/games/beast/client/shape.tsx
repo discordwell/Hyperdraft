@@ -105,6 +105,9 @@ export type EndOffer = {
 /** It waits for others, so it has its hand up: at its nerve and kept out of the cage by another, or from the start where it goes in last (mechanics/cage/foes/head.ts). */
 export const handUp = (x: Pick<CageThing, "waits" | "fright" | "nerve" | "foe">): boolean => x.waits === true && x.foe?.n === undefined && (x.fright >= x.nerve || x.foe?.ask === "head");
 
+/** The bars the cage's plate counts: those the door is judged on, which are fewer than are up while the Thing in the Old Wing is in the cage (`CageView.counted`). */
+export const barsDrawn = (c: Pick<CageView, "bars" | "counted">): number => (c.counted?.inside === true ? c.counted.bars : c.bars);
+
 /** The day a thing waits for by its own rule (mechanics/cage/foes/white.ts): "tomorrow" today, then his next card; null for one that waits for none. */
 export const dueOf = (x: Pick<CageThing, "foe">): "tomorrow" | "next" | null => (x.foe?.ask !== "white" || x.foe.n === undefined ? null : x.foe.n > 0 ? "tomorrow" : "next");
 
@@ -118,9 +121,13 @@ export type ThingAfter = { readonly fright: number; readonly panic: number; read
  */
 export type PlayPreview = {
   readonly bars: number;
+  /** Which of the bars count at the door after the play, as `CageView.counted`. */
+  readonly counted?: NonNullable<CageView["counted"]>;
   readonly push: number;
   /** What the cage pays after the play (`CageView.pays`). */
   readonly pays: CageView["pays"];
+  /** The cards a won fight would give after the play, and the cell that wears them (`CageView.offer`). */
+  readonly offer?: CageView["offer"];
   readonly door: DoorForecast;
   readonly block: number;
   /** His health after the play: Final Round holds a short door for some of it (2026-12-22). */
@@ -135,6 +142,8 @@ export type PlayPreview = {
   /** What the things' own rules do as the card plays, and what they would then do as he ends the turn (`CageTurn.signs`). */
   readonly does: readonly FoeSign[];
   readonly signs: readonly FoeSign[];
+  /** The cards an antimemetic field takes from his hand as this play is done (cage/field.ts): how many, never which. */
+  readonly takes: number;
   /** `CageTurn.typed` after the play. */
   readonly typed: Readonly<Record<string, number>>;
   readonly things: Readonly<Record<string, ThingAfter>>;
@@ -165,6 +174,8 @@ export type CageTurn = {
   readonly chalk: number;
   /** What the things' own rules would do as he ends the turn now, to the end of their moves, in order: the signs of the forecast's own copy (mechanics/cage/foes; 2026-12-22). */
   readonly signs: readonly FoeSign[];
+  /** The thing whose antimemetic field takes his cards, by its uid, and whether the next card he plays costs him one of his hand; null with none (cage/field.ts `fieldAhead`). */
+  readonly field: { readonly by: number; readonly next: boolean } | null;
   /** The Fright a Typewriter's noise would give each thing as the turn ends, by uid: his loudest card's, landing once more (foes/typewriter.ts). None without one. */
   readonly typed: Readonly<Record<string, number>>;
 };
@@ -426,9 +437,6 @@ export const CONTROL = {
   videos: "videos",
   book: "book",
   video: "video",
-  /** A5 (LN539): Nan's take-out offer, which opens his deck over her hatch, and the Back that shuts it. */
-  takeOutOpen: "take-out-open",
-  takeOutBack: "take-out-back",
 } as const;
 
 /** The game's drawers (`Views.drawers`), by name: the deck and the plan over any page; G2's past videos and the Site's book, from the cover. */
@@ -468,6 +476,7 @@ export const VALUE = {
   pays: (k: number) => `pays:${k}`,
   paysMost: (k: number) => `pays-most:${k}`,
   cellPays: (i: number) => `cell-pays:${i}`,
+  offerCards: "offer-cards",
   /** A thing's Fright (panic included), its nerve, its panic, what it pushes with, and how many times it got out (its Cornered). */
   fright: (fig: FigureId) => `fright:${fig}`,
   nerve: (fig: FigureId) => `nerve:${fig}`,
@@ -560,11 +569,16 @@ export type SignMark = { readonly key: string; readonly glyph: GlyphName; readon
 export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   slips: "burst",
   stepsOver: "burst",
+  stepsOut: "burst",
+  walksIn: "push",
+  rams: "hit",
   cuts: "hit",
   sits: "lost",
   types: "loud",
   barks: "loud",
   rolls: "scare",
+  handsBack: "draw",
+  harder: "hit",
   misses: "lost",
   forgets: "calm",
   caps: "exact",

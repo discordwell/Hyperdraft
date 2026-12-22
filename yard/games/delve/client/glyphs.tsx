@@ -209,6 +209,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   forge: { svg: miniature(forge()), title: "Forge" },
   // A paper slip: its own marks in the text's ink, so they read on the dark run bar too.
   card: { svg: block(5.4, 2.4, 13.2, 19.2, INK.paper) + flat(8.4, 6, 7.2, 1.6, INK.text) + flat(10.2, 15, 3.6, 3.6, INK.uncommon), title: "Card" },
+  // One for one: an arrow each way.
+  trade: { svg: line("M2.4 7.2H20.4M15 1.8L20.4 7.2L15 12.6", 2.6) + line("M21.6 16.8H3.6M9 11.4L3.6 16.8L9 22.2", 2.6), title: "Traded for" },
   // A4 r3 (2026-12-19; LN469): an event's stop, a stone with a question on it, since which event stands there is drawn as
   // the run comes to it.
   event: { svg: block(3.6, 2.4, 16.8, 19.2, INK.stone) + keyed("M8.4 8.4C8.4 4.8 15.6 4.8 15.6 8.4C15.6 11.4 12 11.4 12 14.4", INK.paper) + flat(10.8, 16.8, 2.4, 2.4, INK.paper), title: "Event" },

@@ -7,15 +7,15 @@
 // card's number is never written down either: a proof measures it in one fight and holds the other fight to it.
 
 import { describe, expect, it } from "vitest";
-import type { ActionDef, CardUid, CaseDef, EnemyDef, EnemyId, EventBlock, Game, GameEvent, GameState, Json, LogEntry, Op, PassPay } from "../../../packages/core/src/index.ts";
-import { actionId, caseId, enemyId, legalAction, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
+import type { Action, ActionDef, CardUid, CaseDef, EnemyDef, EnemyId, EventBlock, Game, GameEvent, GameState, Json, LogEntry, Op, PassPay } from "../../../packages/core/src/index.ts";
+import { actionId, caseId, cloneState, createLog, endDay, enemyId, legalAction, legalActions, makeMap, newRun, observe, rollFenceStock, seed, step } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { CRACKS, RAVENOUS, RISE } from "../content/statuses.ts";
 import { DIG_ON } from "../mechanics/course/digon.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
-import { kindId } from "../mechanics/course/kinds.ts";
+import { STARTER, kindId } from "../mechanics/course/kinds.ts";
 import type { CourseCaseData, CourseFoeData, CourseRun, HitFlag, Place } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
 import type { NoiseView } from "../mechanics/noise/index.ts";
@@ -214,6 +214,39 @@ const lost = (row: string, deck: readonly Card[], setup?: Setup): number => HP -
 const wallHealth = (deck: readonly Card[], row: string, block: number): number => fight(deck).work(row).on(block)!.health;
 /** A seam of the meadow's metal with this much ore. */
 const seam = (ore: number, metal = 2) => ({ metal, ore });
+
+// ---- a stop of the pack's map ------------------------------------------------------------------------------------------
+
+/** Wren at the Trader with the first pack and a Wedge of tier 3, the Trader's cards `shelf`. */
+function atTrader(shelf: readonly KindKey[], gold: number): GameState {
+  const s = structuredClone(newRun(game, { seed: seed(1), difficulty: "regular", deck: [...STARTER, "wedge" as const].map((k) => ({ card: kindId(k), upgraded: false })) }));
+  for (const c of Object.values(s.run.deck)) if (c.card === kindId("wedge")) (c as { tier: number }).tier = 3;
+  s.run.gold = gold;
+  s.run.fenceVisits = 1;
+  const stock = rollFenceStock(game, s.run);
+  stock.cards = shelf.map((k) => ({ offer: { card: kindId(k), tier: 1 }, price: 0, sold: false }));
+  s.screen = { screen: "fence", stock } as GameState["screen"];
+  return s;
+}
+/** Wren come to a Rest of the first act. */
+function atRest(): GameState {
+  const s = cloneState(newRun(game, { seed: seed(5), difficulty: "regular" }));
+  s.screen = { screen: "board" };
+  s.run.act = 1;
+  s.run.day = 5;
+  const map = makeMap(game, s.run, 1);
+  map.at = map.stops.find((x) => x.row === 4 && x.kind !== "bench")!.id;
+  s.run.map = map;
+  endDay({ game, state: s, log: createLog(false) });
+  return s;
+}
+const after = (s: GameState, a: Action): GameState => {
+  const r = step(game, s, a);
+  if (!r.ok) throw new Error(r.rejected.reason);
+  return r.state;
+};
+const cardsOf = (s: GameState): string[] => Object.values(s.run.deck).map((c) => `${c.card}@${c.tier}`).sort();
+const without = (cards: readonly string[], one: string): string[] => cards.filter((_, i) => i !== cards.indexOf(one));
 
 // ---- the proofs --------------------------------------------------------------------------------------------------------
 
@@ -669,6 +702,45 @@ const PROOFS: Readonly<Record<string, Proof>> = {
         f.skip();
         expect([f.hp, f.gold, f.deckSize]).toEqual(before);
       }
+    },
+  },
+  "shop-gives": {
+    says: "fact",
+    shows: "a common of tier 3 pays for a common of the Trader's alone, which comes at tier 3; a starting card pays for it with gold and never without; a keepsake, a card no fight gives and a card taken out each cost gold",
+    play: () => {
+      const s = atTrader(["hone", "raisecourse"], 999);
+      const trades = (at: GameState, from: KindKey) => legalActions(game, at).flatMap(({ action: a }) => (a.t === "tradeCard" && at.run.deck[a.give]!.card === kindId(from) ? [a] : []));
+      const rarity = (k: KindKey) => { const d = game.content.cards[kindId(k)]!; return d.type === "junk" ? null : d.rarity; };
+      expect([rarity("wedge"), rarity("hone")]).toEqual(["common", "common"]);
+      expect(rarity("raisecourse")).toBe("uncommon");
+      expect(trades(s, "wedge").map((a) => a.card)).toEqual([kindId("hone")]);
+      const got = after(s, trades(s, "wedge")[0]!);
+      expect(cardsOf(got)).toEqual([...without(cardsOf(s), `${kindId("wedge")}@3`), `${kindId("hone")}@3`].sort());
+      expect(got.run.gold).toBe(s.run.gold);
+      expect(after(s, trades(s, "pick")[0]!).run.gold).toBeLessThan(s.run.gold);
+      const poor = atTrader(["hone", "raisecourse"], 0);
+      expect([trades(poor, "pick").length, trades(poor, "wedge").length]).toEqual([0, 1]);
+      for (const t of ["buyRelic", "buyCard", "removeCard"] as const) {
+        const one = legalActions(game, s).find((l) => l.action.t === t)!;
+        expect([t, after(s, one.action).run.gold < s.run.gold]).toEqual([t, true]);
+        expect(legalActions(game, poor).some((l) => l.action.t === t), t).toBe(false);
+      }
+    },
+  },
+  "lose-a-card": {
+    says: "fact",
+    shows: "a card traded leaves a deck of the same size with the Trader's in it; one taken out for gold, and one burned at a Rest, leave it a card smaller; asleep the night leaves every card",
+    play: () => {
+      const s = atTrader(["hone"], 999);
+      const wedge = Object.values(s.run.deck).find((c) => c.card === kindId("wedge"))!;
+      const less = without(cardsOf(s), `${wedge.card}@${wedge.tier}`);
+      const on = (t: "tradeCard" | "removeCard") => legalActions(game, s).find(({ action: a }) => (a.t === "tradeCard" && t === a.t && a.give === wedge.uid) || (a.t === "removeCard" && t === a.t && a.card === wedge.uid))!.action;
+      expect(cardsOf(after(s, on("tradeCard")))).toEqual([...less, `${kindId("hone")}@3`].sort());
+      expect(cardsOf(after(s, on("removeCard")))).toEqual(less);
+      const rest = atRest();
+      const burn = legalActions(game, rest).find((l) => l.action.t === "mech" && l.action.payload.startsWith("burn:"))!;
+      expect(cardsOf(after(rest, burn.action)).length).toBe(cardsOf(rest).length - 1);
+      expect(cardsOf(after(rest, { t: "offDuty", what: "rest" }))).toEqual(cardsOf(rest));
     },
   },
   "first-pair": {

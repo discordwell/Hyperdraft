@@ -2,7 +2,7 @@ import { INK as I } from "../skin.tsx";
 import { Model } from "./voxels.ts";
 
 export type Tool = "pick" | "maul" | "trowel" | "mattock" | "chisel" | "horn" | "shield" | "lamp" | "staff" | "spear"
-  | "adze" | "bar" | "hatchet" | "auger" | "rod" | "hammer";
+  | "adze" | "bar" | "hatchet" | "auger" | "rod" | "hammer" | "cudgel";
 
 // The hooked stone wedge has a short square counterweight, a bronze collar
 // and a white cutting tooth. Its long handle passes through the slip socket.
@@ -26,6 +26,15 @@ export function tool(m: Model, kind: Tool, iron: string = I.iron) {
     b(I.brass, -1,14,-1, 4,2,4, "steel");
     b(iron, -1,16,0, 4,4,2, "steel");
     b(I.rime, 0,20,0, 2,4,2, "steel");
+  } else if (kind === "cudgel") {
+    // Thin where it is held and thick at its end, with two iron rings round that and a knot in the wood.
+    b(I.wood, 0,-5,0, 3,8,3, "grain");
+    b(I.bark, 0,-4,-.4, 3,4,3.8, "weave");
+    b(I.oak, -1,3,-1, 5,5,5, "grain");
+    b(I.oak, -2,8,-2, 7,7,7, "grain", -1);
+    b(iron, -2.5,7,-2.5, 8,2,8, "steel");
+    b(iron, -2.5,12,-2.5, 8,2,8, "steel");
+    b(I.bark, -3,10,-1, 1,2,2, "grain");
   } else if (kind === "rod") {
     b(I.wood,0,-5,0, 2,9,2,"grain");
     for (const side of [-1,1]) for (let i = 1; i <= 4; i++)

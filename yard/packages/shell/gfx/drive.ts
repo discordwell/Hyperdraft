@@ -20,9 +20,13 @@ import { ACT_MS, tap } from "./input/finger.ts";
 
 type Win = { __yard: ShellHooks };
 
-/** Waits for the page to be still: no replay and no inert moment. */
+/**
+ * Waits for the page to be still: no replay, no inert moment, and no control still settling.
+ * Regression (2026-12-22): a reward's card pressed as its page came up was a press the page lets go by
+ * (`GameClient.settleMs`), and the page run called the game unplayable for it.
+ */
 export async function still(page: Page, timeout = 30_000): Promise<void> {
-  await page.waitForFunction(() => (window as unknown as Win).__yard.idle(), null, { timeout });
+  await page.waitForFunction(() => ((y) => y.idle() && y.pressable?.() !== false)((window as unknown as Win).__yard), null, { timeout });
 }
 
 /**

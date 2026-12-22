@@ -8,7 +8,7 @@
 
 import type { CardDef, Condition, Count, Effect, HabitFace, Passives } from "@yard/core";
 import { cardId } from "@yard/core";
-import { allEnemies, apply, block, chosen, damage, draw, face, fill, gainEnergy, ifAttacking, ifPaired, player, scry } from "../dsl.ts";
+import { allEnemies, apply, block, chosen, damage, draw, face, fill, gainEnergy, ifAttacking, ifPaired, ifQuiet, player, scry } from "../dsl.ts";
 
 // 2026-12-06, BRIEF 5.10 (narrow conditions): 3, which Snoop's own Scry 3 opens, not 4; the window's size is 2 on extra
 // loose (the file's head).
@@ -43,8 +43,9 @@ export const bridgeCards: readonly CardDef[] = [
   },
   {
     id: cardId("double_cross"), name: "Double Cross", rarity: "uncommon", archetype: "bridge", type: "attack", symbols: ["boot", "key"],
-    base: face(1, [damage(8), ifPaired([damage(8)])]),
-    upgraded: face(1, [damage(11), ifPaired([damage(11)])]),
+    // The handshake, then the sap: a man who Hesitates is not about to attack, so what stops him sets this up.
+    base: face(1, [ifQuiet([damage(16)], [damage(7)])]),
+    upgraded: face(1, [ifQuiet([damage(24)], [damage(11)])]),
   },
   {
     id: cardId("theory"), name: "Theory", rarity: "uncommon", archetype: "bridge", type: "attack", symbols: ["boot", "book"],
