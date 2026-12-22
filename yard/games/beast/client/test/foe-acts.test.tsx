@@ -16,6 +16,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { cueTiming } from "../../../../packages/shell/src/stage/timing.ts";
 import { ACT_THREE_THINGS } from "../../content/act3/things.ts";
 import { game } from "../../content/index.ts";
+import { FOES, keyOf } from "../../mechanics/cage/foes/index.ts";
 import type { SignKind } from "../../mechanics/types.ts";
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
 import { foeFight, playIn, press } from "../../test/helpers/foe-fight.ts";
@@ -26,7 +27,7 @@ import client from "../index.tsx";
 import { castKind, makeCast } from "../skin/cast.ts";
 import { paled } from "../skin/kit.ts";
 import type { Stance } from "../skin/foe-acts.ts";
-import { ANSWERS, DOORMAN_READY, FOE_ACTS, FOE_LEAD, READY, STANCES, foeActOf, stanced, standing, unstanced } from "../skin/foe-acts.ts";
+import { ANSWERS, DOORMAN_READY, FOE_ACTS, FOE_LEAD, READY, STANCES, foeActOf, readyFor, stanced, standing, unstanced } from "../skin/foe-acts.ts";
 import { toldAfter } from "../slice.tsx";
 import { sceneOf } from "../table.tsx";
 
@@ -161,6 +162,15 @@ describe("how a thing stands while its rule holds it so", () => {
     const coming = toldAfter(null, { cue: { t: "block", block: { block: "enemyAct", label: "", children: [] }, edge: "start", within: [] }, beats: [{ beat: "attack", who, at: [HERO], hits: 1, swing: "blow", weight: "medium" }] });
     expect(ready(f, { ...m, told: coming })).toEqual(["spreads", "cocks", null]);
     expect(ready(f, { ...m, told: toldAfter(coming, { cue: hit, beats: [] }) })).toEqual([null, "cocks", null]);
+  });
+
+  it("has a way to stand ready for every blow of every common thing", () => {
+    const missing = Object.entries(game.content.enemies).flatMap(([id, x]) => {
+      const key = keyOf(id);
+      if (!(key in FOES) || key.startsWith("scp_")) return [];
+      return x.pattern.actions.filter((a) => a.effect.some((e) => e.op === "attack") && readyFor(key, a.name) === null).map((a) => `${key} ${a.name}`);
+    });
+    expect(missing).toEqual([]);
   });
 
   it("draws a blow out of the way it stood ready, and never out of a third way", () => {
