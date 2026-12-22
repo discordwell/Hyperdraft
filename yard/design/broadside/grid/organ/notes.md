@@ -14,3 +14,6 @@
 - One sun, low, from behind and to the left of the table. On the open board it turns with the eye, so she is always lit alike.
 - Undo closes the ice of a shot that was taken back.
 - Measured without loudspeakers: under -38 dB in the hush, -27 to -15 dB as five guns climb, peak 0.77, back to -31 dB five seconds in. 170,000 triangles at most, all ships and the ice included.
+- The instrument is tuned a second after the page opens, silent, so that its first note is not late.
+- Heard in both toys, played in real time: a card laid -34 to -41 dB, three guns -24, a hit -20, a volley -19 at its loudest.
+- Her light on the ice follows one round outline (`beside` in `look.js`), has a little noise in it, and goes out beside a dark district.

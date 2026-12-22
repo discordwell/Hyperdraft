@@ -13,7 +13,9 @@ export function build(ctx) {
   const conv = A.createConvolver(); let l0 = 0; conv.buffer = noise(4.5, (t, r) => { const k = Math.exp(-6 * Math.min(1, t * 0.35 + 0.05)); l0 += (r - l0) * (0.12 + k * 0.6); return l0 * Math.exp(-t * 1.25) * (t < 0.03 ? t / 0.03 : 1) }); hall = gain(1); hall.connect(conv); conv.connect(gain(0.75, out))
   for (const [name, h] of [['flute', [1, 0.22, 0.12, 0.03]], ['principal', [1, 0.62, 0.42, 0.28, 0.18, 0.12, 0.08, 0.05]], ['reed', [0.9, 1, 0.92, 0.85, 0.72, 0.62, 0.5, 0.42, 0.34, 0.27, 0.2, 0.16, 0.12, 0.09, 0.06, 0.05]]]) waves[name] = A.createPeriodicWave(new Float32Array(h.length + 1), new Float32Array([0, ...h])); on = true
 }
-export function hear(yes) { on = yes; if (yes && !A) build(new (window.AudioContext || window.webkitAudioContext)()); if (A?.resume) { A.resume(); out.gain.setTargetAtTime(yes ? 0.78 : 0, A.currentTime, 0.03); on = yes } }
+/** The instrument is built before anybody asks for it, or its first note would come late. It stays silent. */
+export function tune() { const C = globalThis.AudioContext ?? globalThis.webkitAudioContext; if (C && !A) { const was = on; build(new C()); on = was; out.gain.value = was ? 0.78 : 0 } }
+export function hear(yes) { on = yes; if (yes) tune(); if (A?.resume) { if (yes) A.resume(); out.gain.setTargetAtTime(yes ? 0.78 : 0, A.currentTime, 0.03); on = yes } }
 function pipe(m, at, dur, k, { w = 'principal', p = 0, attack = 0.05, bright = 2600, wet = 0.6, release = 0.5, air = 0.12 } = {}) {
   const t = A.currentTime + at, f = HZ(m), o = gain(0, pan(p, out)), l = filt('lowpass', bright, 0.4, o); o.connect(gain(wet, hall)); o.gain.setValueAtTime(0, t); o.gain.linearRampToValueAtTime(k, t + attack); o.gain.setTargetAtTime(k * 0.72, t + attack, 0.5); o.gain.setTargetAtTime(0, t + dur, release)
   for (const c of [-2.5, 2.5]) { const s = A.createOscillator(); s.setPeriodicWave(waves[w]); s.frequency.value = f; s.detune.value = c; s.connect(l); s.start(t); s.stop(t + dur + release * 7) }

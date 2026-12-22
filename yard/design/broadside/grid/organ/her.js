@@ -4,7 +4,7 @@ import { Light } from '../pieces/light.js'
 import { build, LAMP, LANTERNS } from './body.js'
 import { clamp, ice, lerp, LIGHTS, SHOTS, smooth, SUN, U } from './look.js'
 import { curtains, splinters } from './stops.js'
-import { voice } from './voice.js'
+import { tune, voice } from './voice.js'
 export { hear } from './voice.js'
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), WARM = '#ffb45e', HOT = '#ffc98a', S = 50
@@ -14,7 +14,7 @@ let space, light, clock = 0, she = null
 /** a low sun, a blue hour, and a floor of ice under the cells */
 export function begin(s) {
   space = s; s.dir.copy(SUN); s.sun.color.set('#ffd9b0'); s.sun.intensity = 3.6; s.scene.children.find((c) => c.isHemisphereLight).color.set('#7d8fc4')
-  light = new Light({ glows: 900, streaks: 600, marks: 60, bits: 1 }); s.scene.add(ice(), curtains(), splinters(), light)
+  light = new Light({ glows: 900, streaks: 600, marks: 60, bits: 1 }); s.scene.add(ice(), curtains(), splinters(), light); globalThis.setTimeout(tune, 900)
 }
 /** The seconds of a side of n guns. A few guns are a short breath; all of them are the hush, the chord and the quiet after it. */
 export const pace = (n, some) => ({ first: some ? lerp(0.4, 0.8, clamp((n - 1) / 4)) : 0.8, span: Math.min(2.6, some ? 0.12 + 0.22 * n : 0.4 + 0.22 * n), rest: 0.5 + 0.16 * Math.min(n, 5), len: -1 })
