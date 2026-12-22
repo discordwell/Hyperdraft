@@ -613,7 +613,7 @@ export const GLYPHS = [
   // orders (3.1) and the round
   "strike", "guard", "eat", "act", "rise", "wait", "fall", "ink", "dies",
   // the hunt's intents and marks (3.2 step 3), and the hunter's three stages
-  "call", "grow", "tail", "swallow", "through", "beckon", "gape", "hidden", "circles", "hunts", "frenzies", "wakes",
+  "call", "grow", "tail", "swallow", "air", "through", "beckon", "gape", "hidden", "circles", "hunts", "frenzies", "wakes",
   // how a creature stands, and her stones
   "new", "tapped", "grown", "stung", "dazzled", "stones",
   // the map's stops, and a Rest's practice

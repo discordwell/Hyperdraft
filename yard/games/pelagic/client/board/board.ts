@@ -62,6 +62,8 @@ export type Fish = {
   readonly strike: { readonly n: number; readonly at: number | "h" } | null;
   /** What it throws at a hunter no hit takes so much from; null where all of it lands. */
   readonly cut: number | null;
+  /** It strikes at one that lies under the mud, and does not find it. */
+  readonly lost: boolean;
   /** What its strike carries past the kin that holds it. */
   readonly past: number;
   readonly parts: readonly StrikePart[];
@@ -171,6 +173,12 @@ function doesOf(e: EnemyView, dazzled: boolean): Does {
 const samePlate = (a: PlateNumbers, b: PlateNumbers): boolean => a.power === b.power && a.toughness === b.toughness;
 const other = (then: PlateNumbers | null | undefined, now: PlateNumbers): PlateNumbers | null => (then === null || then === undefined || samePlate(then, now) ? null : then);
 
+/** What a kin that says it grows is once it has: its numbers rise on it as an eater's do. */
+function growing(e: EnemyView, stopped: boolean, now: PlateNumbers, loses: number): PlateNumbers {
+  const n = stopped || e.intentHidden === true || e.intent?.hesitate === true ? 0 : (e.intent?.parts ?? []).reduce((all, p) => all + (p.part === "mech" && p.ev === "grow" ? (p.n ?? 0) : 0), 0);
+  return n === 0 ? now : { power: now.power + n, toughness: now.toughness + n - loses, powerIs: "more", toughnessIs: "more" };
+}
+
 const isOf = (t: Told, id: number): boolean => t.who !== undefined && "f" in t.who && t.who.f === id;
 
 /** What a run does with a guest that rides now: the first of what it tells of it. One that joins has come off a host that went (mechanics/fall/verbs/join.ts `swimOn`). */
@@ -269,6 +277,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
       takes: a?.takes ?? 0,
       strike: cut ? { n: most, at: "h" } : (a?.strike ?? null),
       cut: cut ? throws : null,
+      lost: (out?.told ?? []).some((x) => x.ev === FALL_EV.unfound && isOf(x, f.id)),
       past: a?.past ?? 0,
       parts: out?.strikers[f.id]?.parts ?? [],
       doubt: a?.doubt === true && !over,
@@ -299,7 +308,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
       view,
       foe: e,
       plate: view.plate,
-      then: gone ? null : other(key?.fall.kin.find((k) => k.uid === uid)?.plate, view.plate),
+      then: gone ? null : other(growing(e, view.dazzled || (a?.dies ?? null) !== null, key?.fall.kin.find((k) => k.uid === uid)?.plate ?? view.plate, a?.loses ?? 0), view.plate),
       does: doesOf(e, view.dazzled),
       tapped: view.tapped,
       dazzled: view.dazzled,

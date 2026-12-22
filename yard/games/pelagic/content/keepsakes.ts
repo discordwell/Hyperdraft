@@ -119,9 +119,9 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   // ---- the bosses' own -------------------------------------------------------------------------------------------
 
   "bill-chip": boss(1, "Bill Chip", "Your first striker each turn has Through, and +1 power for each turn of the fight so far.", "static firststriker: turn"),
-  "torn-sail": boss(1, "Torn Sail", "The first follower to sink each turn comes back to your hand as your next turn starts, and costs 1 less.", "sinks yours once: sail(it)"),
+  "torn-sail": boss(1, "Torn Sail", "The first of your follower cards to sink each turn comes back to your hand as your next turn starts, and costs nothing that turn.", "sinks yours: sail(it)"),
   "scrap-of-glims-light": boss(2, "Scrap of Glim's Light", "The first kin you Dazzle each fight joins you.", "dazzled kin oncefight: takeit(it)"),
-  "glims-rod": boss(2, "Glim's Rod", "The kin block your smallest strikers first.", "static kin_small: 1"),
+  "glims-rod": boss(2, "Glim's Rod", "As your turn starts, Dazzle the biggest kin, or the hunter if it is alone.", "starts: dazzle(big_kin)"),
 };
 
 const here = (w: Waits | undefined): boolean => w === undefined || (w === "home" ? FALL_TUNING.collection : w !== "run" && STEPS_IN.includes(w));

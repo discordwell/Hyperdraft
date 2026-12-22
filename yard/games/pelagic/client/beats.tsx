@@ -83,6 +83,10 @@ const MS = {
   into: { on: 0, off: 0 },
   wakes: { on: 620, off: 200 },
   swallow: { on: 1150, off: 260 },
+  smells: { on: 420, off: 120 },
+  arms: { on: 420, off: 140 },
+  unfound: { on: 760, off: 160 },
+  air: { on: 2100, off: 300 },
   second: { on: 1500, off: 300 },
 } as const;
 type Move = keyof typeof MS;
@@ -329,7 +333,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         const n = through(e);
         if (e.target.unit === "player") return act ? (n > 0 && actor !== null ? [own(lv, "struck", FIG.hero, { to: FIG.foe(actor), n })] : []) : [{ beat: "hit", who: FIG.hero, amount: n > 0 ? n : e.amount, blocked: n <= 0 && e.amount > 0, by: null }];
         // A guard's own blow, back at the kin it stands against.
-        if (act && kids.slice(i + 1, i + 3).some((x) => isEv(x, FALL_EV.blow))) return [own(lv, "back", by, { to: whoOf(e.target), n })];
+        if (act && kids.slice(i + 1, i + 3).some((x) => isEv(x, FALL_EV.blow))) return [own(lv, "back", by, { to: whoOf(e.target), n }, (e.target.uid as number) === hunterOf(at) ? 3.6 : 1)];
         if (hers(i)) return [{ beat: "hit", who: whoOf(e.target), amount: n > 0 ? n : e.amount, blocked: n <= 0 && e.amount > 0, by: null }];
         if (kids.slice(i + 1, i + 4).some((x) => isEv(x, FALL_EV.stung))) return [own(lv, "stung", whoOf(e.target), { n })];
         if (!inked(i)) return [own(lv, "bolt", by, { to: whoOf(e.target), n })];
@@ -362,6 +366,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         if (e.how === "fled" && kids.slice(i).some((x) => isEv(x, FALL_EV.second))) return [own(lv, "into", who, { to: FIG.foe(hunterOf(at) ?? 0) })];
         // By its own rule the hunter itself swims away, and that wins the hunt.
         if (e.how === "fled" && kids.slice(i).some((x) => isEv(x, FALL_EV.away) && mechOf(x)!.about?.foe === e.enemy)) return [own(lv, "away", who)];
+        if (e.how === "fled" && kids.slice(i).some((x) => isEv(x, FALL_EV.air) && mechOf(x)!.about?.foe === e.enemy)) return [own(lv, "air", who)];
         if (e.how === "fled") return [{ beat: "defeat", who, how: "flee", weight: foeWeight(e.enemy as number, at) }];
         return [own(lv, hunterOf(at) === e.enemy ? "fell" : "die", who)];
       }
@@ -454,6 +459,13 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         return foe === undefined ? [] : [own(lv, "ring", FIG.foe(foe), { n: e.n })];
       case FALL_EV.second:
         return foe === undefined ? [] : [own(lv, "second", FIG.foe(foe), { n: e.n })];
+      // The Bottom's: it smells what lies in the fall; an arm more for each that struck; her strike goes into the mud.
+      case FALL_EV.smells:
+        return foe === undefined ? [] : [own(lv, "smells", FIG.foe(foe), { n: e.n })];
+      case FALL_EV.arms:
+        return foe === undefined ? [] : [own(lv, "arms", FIG.foe(foe), { n: e.n })];
+      case FALL_EV.unfound:
+        return fish === null || foe === undefined ? [] : [own(lv, "unfound", fish, { to: FIG.foe(foe) })];
       // A creature that answers stirs, so it is seen whose doing the next thing is.
       case FALL_EV.sounds:
         return cause?.by === "follower" ? [own(lv, "stir", by)] : [];

@@ -25,7 +25,7 @@ import { actWords, playWords } from "./say.ts";
 import { LOOKED, askLooks, costOf, dearest, handOf, kindOf, lies, looked, moveCard, spentOf } from "./verbs/card.ts";
 import { PLAYED } from "./verbs/index.ts";
 import { lay } from "./verbs/ground.ts";
-import { NEXT_FREE, SAILS } from "./verbs/index.ts";
+import { FREE, NEXT_FREE, SAILS } from "./verbs/index.ts";
 import { ROSE_NOW, cheaper, copy, join, rise } from "./verbs/join.ts";
 import { dazzle } from "./verbs/mark.ts";
 import { hit } from "./verbs/strike.ts";
@@ -403,7 +403,7 @@ export function playAside(es: EncSim, s: FallState): void {
     const uid = Number(k.slice(SAILS.length));
     if (lies(es, uid, s) !== "spent") continue;
     moveCard(es, s, uid, "hand");
-    cheaper(es, s, uid, { n: 1, until: null });
+    cheaper(es, s, uid, { n: FREE, until: es.enc.turn });
     tell(es, s, FALL_EV.back, 1, { who: { c: uid }, cause: { by: "keepsake", key: "torn_sail" } });
   }
 }

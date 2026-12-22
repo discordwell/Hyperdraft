@@ -563,7 +563,7 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   }),
   sail: v("x", 1, (c, x) => {
     const uid = cardIn(x);
-    if (uid !== null) c.s.flags[`${SAILS}${uid}`] = 1;
+    if (uid !== null && !Object.keys(c.s.flags).some((k) => k.startsWith(SAILS))) c.s.flags[`${SAILS}${uid}`] = 1;
   }),
   // ---- sources and mana
   mana: v("n colour", 1, (c, n, colour) => gain(c.es, c.s, Math.min(whole(n), 999), c.cause, colour as Colour | undefined)),
@@ -628,14 +628,14 @@ export const VERBS: Readonly<Record<string, Verb>> = {
 };
 
 /** A cost taken off that leaves nothing to pay. */
-const FREE = 99;
+export const FREE = 99;
 /** How often she has played a card this fight that counts it (Jet), by its number: play.ts counts, once the play is over. */
 export const PLAYED = "played ";
 /** The next trick that costs mana costs nothing (Everything She Knows). */
 export const NEXT_FREE = "nextfree";
 /** Mana more each turn, for the fight (Grave Goods). */
 export const MORE_MANA = "moremana";
-/** A card that comes back to her hand as her next turn starts, for 1 less, by its number (Torn Sail). */
+/** The one card that comes back to her hand as her next turn starts and costs nothing that turn, by its number (Torn Sail). */
 export const SAILS = "sail ";
 /** What a card has grown for the rest of the run (Greenland Shark), and for the next fight it joins (Whale Tooth), by its number: the run takes both as the fight closes (state.ts `wonGrowth`). */
 export const RUN_GROW = "rungrow ";

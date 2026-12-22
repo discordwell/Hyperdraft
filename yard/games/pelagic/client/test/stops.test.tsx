@@ -167,7 +167,7 @@ describe("a boss's keepsake (LN2045)", () => {
         expect(button).toContain('data-words="rules"');
         expect(markup).toContain(`data-thing="r:${r.relic}"`);
       }
-      expect(markup).not.toContain(`>${STOP_WORDS.leave}<`);
+      expect(markup).toContain(`>${STOP_WORDS.leave}<`);
     }
   });
 });
