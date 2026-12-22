@@ -7,7 +7,7 @@
 // `--wait`: seconds the title is looked at before NEW RUN. The scene is whole when the stage shows the place's own
 // painting, every figure it stands is drawn, and every picture on the page has come. The server gzips what the site's
 // proxy gzips (caddy.conf) and nothing else. `--mbit 0` holds the line to nothing: what is left is the machine's own
-// time, which is most of it on one that draws in software. `--list` prints every file in the order it was asked for.
+// time. `--list` prints every file in the order it was asked for.
 
 import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import { mkdirSync } from "node:fs";
@@ -81,9 +81,16 @@ const kindOf = (url: string): string => {
 };
 
 async function reading(url: string, wait: number, shots: string | null) {
-  const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--mute-audio"] });
+  const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--mute-audio", ...(shots === null ? ["--disable-gpu-compositing", "--disable-accelerated-2d-canvas"] : [])] });
   try {
     const ctx = await browser.newContext(opt.phone ? { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 } : { viewport: { width: 1728, height: 934 } });
+    // Nothing is drawn but for pictures of the page: a machine that draws in software takes ten seconds over what a
+    // graphics card does in a blink, and that is not the line's time.
+    if (shots === null)
+      await ctx.addInitScript(() => {
+        for (const c of [WebGLRenderingContext, WebGL2RenderingContext] as unknown as { prototype: Record<string, unknown> }[])
+          for (const f of ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced", "drawRangeElements"]) if (f in c.prototype) c.prototype[f] = () => {};
+      });
     // The browser's drawing process is up before the page is asked for, as it is on a machine with a graphics card: in
     // software its first start alone takes seconds.
     const first = await ctx.newPage();
