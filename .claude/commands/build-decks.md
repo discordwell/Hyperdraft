@@ -61,6 +61,13 @@ Print the inferred game in the discovery block so it's visible.
 **Before** spawning the subagent, run discovery yourself (cheap and lets
 you fail fast on a bad `--game` value):
 
+0. **A game with a bot registry.** If `src/ai/<game>/registry.py` exists,
+   its registry holds the game's bots and decks: the served decks are the
+   table its `pairings()` reads (`registry.deck_list(<deck>)` lists a deck's
+   card names), and the evaluator is the ladder, `scripts/ladder.py`, with
+   the registry's strongest bot on both seats (`hard`, else `regular`).
+   Skip step 3, and print `tournament: scripts/ladder.py run --game <game>
+   --a hard --b hard`. Every other game keeps the steps below.
 1. Confirm `src/cards/<game>/` exists. If not, halt: "Game `<game>` has
    no card package."
 2. Skim `src/cards/<game>/__init__.py` to find:
@@ -167,6 +174,22 @@ Use `Agent` tool with `subagent_type=general-purpose`. Brief:
 > JSON.
 
 ### 2. Run the deck tournament
+
+**A game with a bot registry** (pre-flight step 0): on a scratch branch,
+add the candidate decks to the served deck table that `registry.pairings()`
+reads (for Cats, `CATS_DECKS` in `src/cards/cats/CATS/decks.py`), then run
+the ladder's balance mode, one bot on both seats:
+
+```
+PYTHONPATH=. python3 scripts/ladder.py run --game <game> --a hard --b hard \\
+    --pairs 200 --run-seed <s> --out logs/<game>_deck_ladder_<timestamp>.json
+```
+
+Read each deck's win rate from the run's `set_summary`, each pairing's
+games from `matchup`, and the cards the bot never played from
+`fire.hard.never_played`. The run exits 1 on any error. Never commit the
+scratch branch: a deck that holds up goes into the served table by hand,
+with the game's deck tests. Every other game runs its tournament harness:
 
 Invoke the tournament harness discovered in pre-flight. Most harnesses
 follow the same CLI shape (modeled on `mc_deck_tournament.py`):

@@ -30,7 +30,7 @@ from src.cards.hearthstone.warrior import WHIRLWIND
 from src.cards.hearthstone.paladin import CONSECRATION
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 try:
     from src.cards.hearthstone.classic import JUNGLE_PANTHER, STRANGLETHORN_TIGER, WORGEN_INFILTRATOR
