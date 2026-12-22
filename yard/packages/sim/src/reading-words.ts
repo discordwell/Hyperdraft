@@ -438,7 +438,7 @@ const likeStrongest = (f: Facts): boolean => {
 
 /** How the page was read, and what its two words mean. */
 function howLine(f: Facts, { decks, cards }: { readonly decks: Decks | null; readonly cards: Cards | null }): string {
-  const habits = f.players.some((p) => p.who === "habits") ? ` The player with habits is the strongest one made to choose as people do: it improves cards rather than rest, and takes the hard fight and every gift.${likeStrongest(f) ? "" : " It lacks a setting that the strongest one has for this game alone, so the two are not set beside each other."}` : "";
+  const habits = f.players.some((p) => p.who === "habits") ? ` The player with habits is the strongest one made to choose as people do: it improves cards at most rests, takes most hard fights and every gift, passes more cards act by act, and learns a foe's own rule only by meeting it.${likeStrongest(f) ? "" : " It lacks a setting that the strongest one has for this game alone, so the two are not set beside each other."}` : "";
   const unasked = [...(decks === null && f.kinds.length > 1 ? ["kinds of deck"] : []), ...(cards === null ? ["single cards"] : [])];
   const none = cards !== null && cardLines(cards).length === 0 ? ` Of ${cards.pool} cards the ${cards.tried.length} likeliest to matter were tried, and none stands out.` : "";
   return `How: ${runs(f.runs)} on Hard in ${f.minutes} ${f.minutes === 1 ? "minute" : "minutes"}.${unasked.length === 0 ? "" : ` There was no time for ${list(unasked, "or")}.`}${none}${quickly(f.pilot)}${habits} "Sure" is something luck does less than once in 1000, "likely" less than once in 20.${f.before === null ? " It is set beside no earlier build." : ""}`;
