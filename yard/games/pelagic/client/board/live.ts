@@ -288,6 +288,14 @@ class Live {
     s.touched = s.clock;
     this.draw();
   }
+
+  /** The guest the pointer is on, on somebody's back: it comes forward. */
+  look(id: number | null): void {
+    const s = this.scene;
+    if (s === null || s.looked === id) return;
+    s.looked = id;
+    this.draw();
+  }
 }
 
 /** Stands an element's middle at a pin, `k` pixels to a unit. */

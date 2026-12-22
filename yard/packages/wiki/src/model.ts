@@ -4,8 +4,8 @@
 // from the engine's text functions; rule text is the player's (the game's
 // wiki data), numbered and grouped as the bible numbers them (data/rules.json).
 
-import type { ActNo, CardDef, CaseDef, CaseTier, CastRef, EnemyDef, EnemyId, Game, RelicDef, TextCtx, WikiData } from "@yard/core";
-import { actionText, answerSays, caseSlots, cardLabel, cardTextAt, enemiesOfCase, enemyMaxHp, hasEnergyPool, initialRun, inSymbolOrder, insteadOf, mechCardHead, mechCardText, opsIn, relicText, seed, starterTier, tierMark, topTier, upgradeText, withVoice, wordsOf } from "@yard/core";
+import type { ActNo, CardDef, CardSymbol, CaseDef, CaseTier, CastRef, EnemyDef, EnemyId, Game, RelicDef, TextCtx, WikiData } from "@yard/core";
+import { actionText, answerSays, caseSlots, cardLabel, cardTextAt, enemiesOfCase, enemyMaxHp, faceSymbols, hasEnergyPool, initialRun, insteadOf, mechCardHead, mechCardText, opsIn, relicText, seed, starterTier, tierMark, topTier, upgradeText, withVoice, wordsOf } from "@yard/core";
 import type { EnemyLook, GameArt, PersonPicture } from "./art.ts";
 import { foldsFrom, spoilerFoe } from "./ask.ts";
 import type { Behaviour } from "./behaviour.ts";
@@ -26,6 +26,7 @@ import { moveNames } from "./registry.ts";
 import type { NoExample, RuleBook } from "./rules.ts";
 import type { Entity } from "./site/html.ts";
 import { entityMatchers, shadeFilter } from "./site/html.ts";
+import type { WikiLook } from "./site/look.ts";
 
 export type CardFacts = {
   readonly def: CardDef;
@@ -34,6 +35,8 @@ export type CardFacts = {
   /** In energy; null for Junk, and for every card of a game with no energy pool (X4c). */
   readonly cost: number | null;
   readonly upgradedCost: number | null;
+  /** What the upgraded face shows at its foot; most show what the card does. */
+  readonly upgradedSymbols: readonly CardSymbol[];
   /**
    * What its module heads it with at the starting tier and one up, in place of its type and its energy (core
    * `Mechanic.cardHead`: "1 Glow, 1/1 follower"); null for a card no module heads.
@@ -103,6 +106,8 @@ export type Model = {
   readonly foldsFrom: number;
   /** By a foe's id, the foes it comes back as when it falls (pack.ts `PackWikiData.comesBack`); null where the game names none. */
   readonly comesBack: ComesBack | null;
+  /** The game's own look (site/look.ts); null, the site's own. */
+  readonly look: WikiLook | null;
   readonly wiki: WikiData;
   readonly art: GameArt;
   /** What the game's wiki says in its own words: its manual and the lines of its pages (own.ts). */
@@ -113,7 +118,7 @@ export type Model = {
   readonly cards: readonly CardFacts[];
   readonly relics: readonly RelicFacts[];
   readonly enemies: readonly EnemyFacts[];
-  /** The key to the intent chips: every glyph but a status's, harm first. */
+  /** The key to the intent chips: every glyph but a status's, harm first; none for a game that tells its foes itself (own.ts `foe`). */
   readonly intentIcons: readonly IntentIcon[];
   /** The filters of the shades enemies are drawn with, by filter id. */
   readonly shades: Readonly<Record<string, string>>;
@@ -171,7 +176,8 @@ export function cardFacts(game: Game, art: GameArt, terms: readonly Term[], def:
     upgradedCost: pool ? def.upgraded.cost : null,
     head: mechCardHead(game, def, start),
     upgradedHead: up === null ? null : mechCardHead(game, def, up),
-    symbols: def.type === "junk" ? [] : inSymbolOrder(def.symbols),
+    symbols: faceSymbols(def, start),
+    upgradedSymbols: up === null ? [] : faceSymbols(def, up),
     text,
     name: named(start),
     upgraded,
@@ -309,10 +315,17 @@ function intentIcons(art: GameArt, terms: readonly Term[], enemies: readonly Ene
   return [...out.values()].sort((x, y) => FAMILY_ORDER.indexOf(x.family) - FAMILY_ORDER.indexOf(y.family));
 }
 
-export function buildModel(source: { readonly game: Game; readonly wiki: WikiData; readonly art: GameArt; readonly own: WikiOwn; readonly exampleWords?: ExampleWords; readonly exampleStyle?: ExampleStyle; readonly lastAct?: "left out"; readonly foldsFrom?: number; readonly comesBack?: ComesBack }, bible: RuleBook, examples: readonly AnyExample[], noExample: ReadonlyMap<number, NoExample> = new Map()): Model {
+/** The game without the foes its wiki says no fight sends (own.ts `foe`). */
+function metGame(game: Game, own: WikiOwn): Game {
+  const foe = own.foe;
+  if (foe === undefined) return game;
+  return { ...game, content: { ...game.content, enemies: Object.fromEntries(Object.entries(game.content.enemies).filter(([id]) => foe(id) !== null)) } };
+}
+
+export function buildModel(source: { readonly game: Game; readonly wiki: WikiData; readonly art: GameArt; readonly own: WikiOwn; readonly exampleWords?: ExampleWords; readonly exampleStyle?: ExampleStyle; readonly lastAct?: "left out"; readonly foldsFrom?: number; readonly comesBack?: ComesBack; readonly look?: WikiLook }, bible: RuleBook, examples: readonly AnyExample[], noExample: ReadonlyMap<number, NoExample> = new Map()): Model {
   const { wiki, art } = source;
   const leftOut = source.lastAct === "left out" ? leftOutOf(source.game) : null;
-  const game = leftOut === null ? source.game : shownGame(source.game, leftOut);
+  const game = metGame(leftOut === null ? source.game : shownGame(source.game, leftOut), source.own);
   // A wiki that leaves its last act out holds nothing of it to fold.
   const from = leftOut === null ? foldsFrom(source.game, source.foldsFrom) : (source.foldsFrom ?? Infinity);
   const own = leftOut === null || source.own.runParts === undefined ? source.own : { ...source.own, runParts: source.own.runParts.filter((p) => p.act !== leftOut.act) };
@@ -358,6 +371,7 @@ export function buildModel(source: { readonly game: Game; readonly wiki: WikiDat
     game,
     leftOut,
     foldsFrom: from,
+    look: source.look ?? null,
     comesBack: source.comesBack ?? null,
     wiki,
     art,
@@ -367,7 +381,7 @@ export function buildModel(source: { readonly game: Game; readonly wiki: WikiDat
     cards,
     relics,
     enemies,
-    intentIcons: intentIcons(art, terms, enemies),
+    intentIcons: own.foe === undefined ? intentIcons(art, terms, enemies) : [],
     shades,
     people,
     examples: views,

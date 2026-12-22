@@ -3,7 +3,7 @@
 // measurement is read from the actions taken and the events `step` returns.
 
 import type { Action, CardFaceView, CardId, CardUid, CaseId, Difficulty, EventBlock, Game, GameEvent, GameState, RelicId, StepDef } from "@yard/core";
-import { cardsForSale, cardsTaken, facesTaken, legalAction, newRun, observe, payloadsOf, progressSteps, seed, step } from "@yard/core";
+import { cardsForSale, cardsTaken, facesTaken, legalAction, newRun, observe, payloadsOf, progressSteps, relicsOffered, seed, step } from "@yard/core";
 import type { Bot, Decision } from "./bots.ts";
 import { countEvents, flat, tier0Step } from "./bot.ts";
 import { recordStart, recordStep } from "./coverage.ts";
@@ -175,12 +175,12 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
 
     // Choices seen before the step, once each: as the step answers it (a module's act taken on a reward screen answers
     // no choice, and the same offer is seen again after it).
-    const answers = action.t === "takeCard" || action.t === "skipCard" || action.t === "takeRelic" || action.t === "leaveRelic";
+    const answers = action.t === "takeCard" || action.t === "skipCard" || action.t === "takeRelic" || action.t === "leaveRelic" || action.t === "takeThing";
     if (obs.screen.view === "reward" && answers) {
       if (obs.screen.choice.choice === "card") {
         for (const o2 of obs.screen.choice.options) for (const c of cardsTaken<CardFaceView>(o2)) cardStat(stats, c.card).offered++;
       } else {
-        for (const r of obs.screen.choice.options) {
+        for (const r of relicsOffered(obs.screen.choice)) {
           relicStat(stats, r.relic).offered++;
           offeredSince.add(r.relic);
         }

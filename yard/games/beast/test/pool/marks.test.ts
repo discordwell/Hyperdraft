@@ -380,14 +380,14 @@ describe("words, worth and growth", () => {
     expect(textAt("peekaboo", 0)).toBe("Frighten a thing 1 and give it 1 Jittery, three times. Each time counts as a card you aim at it. Quiet.");
     expect(textAt("short_circuit", 1)).toBe("Frighten a thing 5, and 6 more for each Starstruck on any loose thing, then take them all off. Loud 2.");
     expect(textAt("got_you", 0)).toContain("4 more for each time you have already aimed a card at it this turn");
-    expect(textAt("tally_marks", 0)).toBe("Put up 6 bars, and 1 more for every 5 things you have shut in this run. Quiet.");
-    expect(textAt("night_shift", 0)).toBe("For the rest of the fight, draw 1 more card at the start of each turn. Used up. Quiet.");
+    expect(textAt("tally_marks", 0)).toBe("Put up 6 bars, and 1 more for every 5 things shut in this run. Quiet.");
+    expect(textAt("night_shift", 0)).toBe("This fight, draw 1 more card at the start of each turn. Used up. Quiet.");
     expect(textAt("steel_bars", 0)).toBe("Put up 6 bars, and 6 more as your next turn starts. Nothing can cut your bars until then. Quiet.");
     expect(textAt("quiet_set", 1)).toBe("Calm the cage. The next 2 cards you play this turn are quiet. Draw a card, and 1 more for every 8 panic calmed. Quiet.");
-    expect(textAt("found_you", 0)).toBe("Frighten a thing 6, and 4 more for each turn before this one. Find every hiding thing: each shows its intent. Loud 2.");
-    expect(textAt("lose_count", 0)).toBe("Take a thing's Cornered and its whole count off. Frighten it 4. Used up. Quiet.");
-    expect(textAt("free_samples", 0)).toBe("Make every loose thing Starstruck: its hits are a quarter softer until it is caged. Used up. Quiet.");
-    expect(textAt("musical_chairs", 0)).toBe("Give every loose thing 3 Jittery: each card you aim at one frightens it 1 more for each Jittery. Draw a card. Quiet.");
+    expect(textAt("found_you", 0)).toBe("Frighten a thing 6, and 4 more for each turn before this one. Find every hiding thing. Loud 2.");
+    expect(textAt("lose_count", 0)).toBe("Take off a thing's Cornered and count. Frighten it 4. Used up. Quiet.");
+    expect(textAt("free_samples", 0)).toBe("Make every loose thing Starstruck. Used up. Quiet.");
+    expect(textAt("musical_chairs", 0)).toBe("Give every loose thing 3 Jittery. Draw a card. Quiet.");
   });
 
   it("a card of this part that opens as another card of the pack does stays as a plain card and says nothing more of what stays or leaves (page.look-alike)", () => {

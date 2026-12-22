@@ -13,7 +13,8 @@ import { signIn } from "../mechanics/cage/foes/forecast.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { act, flat } from "./helpers/cage-fixture.ts";
 
-const DEALT = ACT_ONE_PIECES.filter((p) => p.kind !== "probe");
+// What stands in a room one hand long is asleep, and hits nobody (test/one-hand.test.ts).
+const DEALT = ACT_ONE_PIECES.filter((p) => p.kind !== "probe" && p.oneHand === undefined);
 
 const enter = (key: string, difficulty: Difficulty): GameState =>
   encounterState(game, { caseId: pieceCaseId({ key }), difficulty, soured: false, deck: STARTER.map((k) => ({ card: kindId(k), upgraded: false, tier: 0 })), relics: [], flags: [], hp: 70 }, 1);
@@ -81,6 +82,21 @@ describe.each(["regular", "hard"] as const)("Cell Nine on %s", (difficulty) => {
     expect(texts[2]![1]).toBe(`Grab and Pull ${blow}`);
     expect(coming.slice(0, 2)).toEqual([0, blow]);
     expect(coming[2]).toBeLessThanOrEqual(20);
+  });
+});
+
+// Regression (the players' runs, 2026-12-22): SCP-106's Pocket Dimension hit for 14 with no more warning than any move has,
+// and in 18 of the 40 turns it came no play kept its loss to 5. He ended 8 of the 33 runs that met him.
+describe.each(["regular", "hard"] as const)("Through the Walls on %s", (difficulty) => {
+  it("has SCP-106 say his big blow a whole turn before it, in a turn that hits nobody", () => {
+    const turns: ReturnType<typeof signs>[number][] = [];
+    let s = enter("a2_rot", difficulty);
+    for (let t = 0; t < 6; t++) {
+      turns.push(signs(s)[0]!);
+      s = endTurn(s);
+    }
+    const blows = turns.flatMap((x, i) => (x.hits > 10 ? [[turns[i - 1]?.hits, turns[i - 1]?.winds, x.hits]] : []));
+    expect(blows).toEqual([[0, 14, 14]]);
   });
 });
 

@@ -192,6 +192,10 @@ export function StatusChip(props: { readonly sym: SymbolName; readonly n: number
   );
 }
 
+/** A gavel coming down on its block. */
+const GAVEL =
+  '<path d="M8.2 2.6 L16.6 7.4 L14.6 10.9 L6.2 6.1 Z M12.6 9.2 L14.7 10.4 L8.2 21 L5.4 19.4 Z"/><path d="M12.4 18.6 H22 V21.8 H12.4 Z"/>';
+
 /**
  * Rule 188's traits drawn in code (Her Mark 4b, K5): a webbed hand for Amphibious, a diving dress's brass helmet for
  * Diving Dress, an arrow up off the floor for one who gets up again, each in the 24-unit box a symbol uses; an unknown trait is a ring. No count: a trait never changes.
@@ -233,6 +237,11 @@ const TRAIT_GLYPH: Readonly<Record<string, string>> = {
   // A shield with only half of it left solid.
   takes_half:
     '<path fill-rule="evenodd" d="M12 1.6 L20.6 4.6 V11.6 C20.6 16.8 17.2 20.6 12 22.4 C6.8 20.6 3.4 16.8 3.4 11.6 V4.6 Z M12 4.2 L5.8 6.4 V11.6 C5.8 15.4 8.2 18.4 12 19.9 Z"/>',
+  // An ear.
+  listens:
+    '<path fill-rule="evenodd" d="M12 1.8 C7.4 1.8 4.6 5 4.6 9.2 H7.4 C7.4 6.4 9.2 4.4 12 4.4 C14.8 4.4 16.6 6.4 16.6 9 C16.6 12.6 12.6 13.4 12.6 17.2 C12.6 18.8 11.8 19.6 10.6 19.6 C9.2 19.6 8.4 18.6 8.4 17.2 H5.6 C5.6 20.2 7.6 22.2 10.6 22.2 C13.6 22.2 15.4 20 15.4 17.2 C15.4 14.4 19.4 13.6 19.4 9 C19.4 4.8 16.6 1.8 12 1.8 Z M12 6.6 C10.2 6.6 9.2 7.8 9.2 9.6 H11.4 C11.4 9 11.6 8.6 12 8.6 C12.6 8.6 13 9 13 9.6 C13 10.8 10.4 11.2 10.4 13.8 H12.6 C12.6 12.4 15.2 12 15.2 9.6 C15.2 7.8 13.8 6.6 12 6.6 Z"/>',
+  hates_long_answers: GAVEL,
+  contempt_of_court: GAVEL,
   // One fist, and the figure 1 cut out of it.
   first_blow:
     '<path fill-rule="evenodd" d="M4 8.6 C4 6.6 5.4 5.2 7.4 5.2 H17 C19 5.2 20.4 6.6 20.4 8.6 V14 C20.4 18 17.8 20.6 13.8 20.6 H10.6 C6.6 20.6 4 18 4 14 Z M9.6 9.8 L12.6 7.6 H13.6 V17.6 H11.2 V10.8 L9.6 11.8 Z"/>',
@@ -242,16 +251,40 @@ const TRAIT_GLYPH: Readonly<Record<string, string>> = {
   // A shut eye, its lashes down.
   asleep:
     '<path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M2.6 9.4 C6 14.6 18 14.6 21.4 9.4 M12 13.4 V18 M6.6 12.2 L4.4 16 M17.4 12.2 L19.6 16"/>',
+  // Two shoe prints, one ahead of the other.
+  steps_off:
+    '<path d="M4 13.4 C3 10.2 4.4 7.6 6.6 7.6 C8.8 7.6 10 10.2 9.2 13.4 Z M4.3 15 H9 C9 17.2 8.4 18.4 6.6 18.4 C4.9 18.4 4.3 17.2 4.3 15 Z"/>' +
+    '<path d="M13.6 9.4 C12.6 6.2 14 3.6 16.2 3.6 C18.4 3.6 19.6 6.2 18.8 9.4 Z M13.9 11 H18.6 C18.6 13.2 18 14.4 16.2 14.4 C14.5 14.4 13.9 13.2 13.9 11 Z"/>',
+  // An envelope with an arrow bent back over it.
+  returned:
+    '<path fill-rule="evenodd" d="M2.4 11 H21.6 V22 H2.4 Z M5.4 13 L12 17.4 L18.6 13 Z"/><path fill="none" stroke="currentColor" stroke-width="2.4" d="M19 9.4 V6.6 C19 5 18 4 16.4 4 H8"/><path d="M9.4 0.4 V7.6 L3.8 4 Z"/>',
+  // A nail going into a lid.
+  on_the_lid:
+    '<path d="M2 17 H22 V21.4 H2 Z M9.4 2.4 H14.6 V5 H13.2 V12 L12 14.6 L10.8 12 V5 H9.4 Z"/>',
+  // A heart: this one is alive.
+  alive: '<path d="M12 21 C6 16.4 2.6 13 2.6 8.8 C2.6 5.6 4.9 3.4 7.7 3.4 C9.5 3.4 11.1 4.4 12 6 C12.9 4.4 14.5 3.4 16.3 3.4 C19.1 3.4 21.4 5.6 21.4 8.8 C21.4 13 18 16.4 12 21 Z"/>',
+  // A shield, and somebody's heart behind it.
+  beside_you:
+    '<path fill-rule="evenodd" d="M12 1.6 L20.6 4.6 V11.6 C20.6 16.8 17.2 20.6 12 22.4 C6.8 20.6 3.4 16.8 3.4 11.6 V4.6 Z M12 17 C15 14.7 16.8 12.9 16.8 10.7 C16.8 9 15.6 7.9 14.2 7.9 C13.3 7.9 12.5 8.4 12 9.2 C11.5 8.4 10.7 7.9 9.8 7.9 C8.4 7.9 7.2 9 7.2 10.7 C7.2 12.9 9 14.7 12 17 Z"/>',
+  // Bars across a window.
+  behind_the_bars:
+    '<path fill-rule="evenodd" d="M2.6 2.6 H21.4 V21.4 H2.6 Z M5 5 V19 H7.2 V5 Z M9.6 5 V19 H11 V5 Z M13 5 V19 H14.4 V5 Z M16.8 5 V19 H19 V5 Z"/>',
+  // A glass with something in it.
+  your_client:
+    '<path fill-rule="evenodd" d="M4 2.4 H20 L18.2 14 C17.8 16.4 15.9 17.6 13.2 17.8 V20 H17 V22.2 H7 V20 H10.8 V17.8 C8.1 17.6 6.2 16.4 5.8 14 Z M6.6 4.6 L7.4 9.4 H16.6 L17.4 4.6 Z"/>',
+  // A microphone on its stand.
+  at_the_microphone:
+    '<path d="M12 1.4 C14.4 1.4 16 3 16 5.4 V10.6 C16 13 14.4 14.6 12 14.6 C9.6 14.6 8 13 8 10.6 V5.4 C8 3 9.6 1.4 12 1.4 Z"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M4.8 10.6 C4.8 15 8 17.6 12 17.6 C16 17.6 19.2 15 19.2 10.6 M12 17.6 V21.4 M7.6 21.6 H16.4"/>',
   keep_her_alive:
     '<path fill-rule="evenodd" d="M12 1.6 A10.4 10.4 0 1 0 12 22.4 A10.4 10.4 0 1 0 12 1.6 Z M12 4 A8 8 0 1 1 12 20 A8 8 0 1 1 12 4 Z"/>' +
     '<path d="M12 17.6 C8.4 14.8 6.6 12.8 6.6 10.6 C6.6 8.8 7.9 7.6 9.4 7.6 C10.5 7.6 11.5 8.2 12 9.2 C12.5 8.2 13.5 7.6 14.6 7.6 C16.1 7.6 17.4 8.8 17.4 10.6 C17.4 12.8 15.6 14.8 12 17.6 Z"/>',
 };
 
 /**
- * Rule 188: a trait an enemy carries, drawn where statuses sit (Her Mark 4b, K5): its glyph and no count, its name and
- * what it means (`says`, the rules' text) its tooltip and its accessible name.
+ * Rule 188: a trait an enemy carries, drawn where statuses sit (Her Mark 4b, K5): its glyph, its number where one
+ * fight's rule counts something on him (core FoeTrait `n`), and its name and what it means (`says`, the rules' text) its tooltip and its accessible name.
  */
-export function TraitChip(props: { readonly id: string; readonly label: string; readonly scale?: number; readonly attrs?: PartAttrs }) {
+export function TraitChip(props: { readonly id: string; readonly n?: number; readonly label: string; readonly scale?: number; readonly attrs?: PartAttrs }) {
   const u = props.scale ?? 1;
   const glyph = TRAIT_GLYPH[props.id] ?? '<circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="2.4"/>';
   const pad = useTapPad(anchored(props.attrs));
@@ -260,6 +293,7 @@ export function TraitChip(props: { readonly id: string; readonly label: string; 
       <svg data-trait-glyph={props.id} width={21 * u} height={21 * u} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "none", color: "var(--glyph)" }}>
         <g fill="currentColor" dangerouslySetInnerHTML={{ __html: glyph }} />
       </svg>
+      {props.n !== undefined && <span style={{ ...NUMBER, fontSize: 19 * u, marginLeft: 3 * u }}>{props.n}</span>}
       {pad.node}
     </span>
   );

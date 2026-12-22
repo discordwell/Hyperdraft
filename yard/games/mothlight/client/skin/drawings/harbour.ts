@@ -1,7 +1,7 @@
 // The foes of the first act, drawn.
 
 import type { Drawing } from "./pencil.ts";
-import { LIT, brass, deep, eye, eyes, gold, group, ink, ivory, limb, line, oval, pair, path, red, repeat, star, turned, weed } from "./pencil.ts";
+import { LIT, brass, deep, eye, eyes, gold, group, ink, ivory, lamp, limb, line, oval, pair, path, red, repeat, star, turned, weed } from "./pencil.ts";
 
 const light = LIT[1];
 
@@ -73,6 +73,20 @@ const snuffer: Drawing = (strike, hurt) =>
   + turned(strike ? -16 : hurt ? 14 : -4, 120, 110, path("M44 116Q58 60 116 36Q124 18 150 24Q170 36 154 54Q182 84 186 118Q116 150 44 116Z", brass, 4) + path("M54 114Q116 92 176 116Q116 138 54 114Z", ink, 2) + eyes(112, 116, 22, strike ? 13 : 11, light, hurt, 16)
     + line("M66 96Q80 66 112 50", ivory, 4) + limb("M150 26q18 -14 22 6q-2 14 -16 12", "#c98a44", 5) + repeat(5, i => oval(70 + i * 24, 102 - (i % 2 ? 8 : i === 2 ? 12 : 3), 3, "#7a2f2c")));
 
+/** An old octopus in a cap too small for it, a lamp in each of the eight arms it holds up out of the water. */
+const master: Drawing = (strike, hurt) => {
+  const held = [[14, 158], [34, 104], [58, 58], [92, 24]] as const, down = hurt ? 26 : 0;
+  const arm = (x: number, y: number, side: number, i: number) => {
+    const at = (q: number) => 128 + side * (128 - q), lash = strike && side > 0 && i === 1, tx = lash ? 8 : at(x), ty = lash ? 84 : y + down;
+    return limb(`M${at(104 - i * 3)} 226Q${at(x - 8)} ${220 - i * 14} ${lash ? 34 : at(x - 6)} ${ty + 6}Q${lash ? 26 : at(x)} ${ty - 14} ${tx + (lash ? 0 : side * 12)} ${ty - 2}`, i % 2 ? "#3fae9c" : "#2c8a86", 11 - i)
+      + path(`M${tx + (lash ? -8 : side * 12 - 8)} ${ty + 2}h16l2 17q-10 7 -20 0Z`, lamp, 3) + line(`M${tx + (lash ? -9 : side * 12 - 9)} ${ty + 1}h18`, gold, 5);
+  };
+  return repeat(4, i => arm(held[3 - i]![0], held[3 - i]![1], 1, 3 - i) + arm(held[3 - i]![0], held[3 - i]![1], -1, 3 - i))
+    + turned(hurt ? 8 : strike ? -7 : 0, 128, 200, path("M78 236Q96 196 88 168Q62 128 78 92Q100 56 140 62Q184 70 184 118Q182 146 168 168Q162 198 182 236Q128 248 78 236Z", deep, 4) + path("M80 236Q98 204 94 178Q128 196 164 176Q162 204 180 236Q128 246 80 236Z", weed, 0)
+      + eye(106, 158, strike ? 17 : 14, light, hurt, 6) + eye(150, 158, strike ? 17 : 14, light, hurt, -6) + pair(path("M128 186Q112 176 100 186Q88 194 84 180Q82 204 104 202Q120 200 128 190Z", ivory, 3))
+      + turned(9, 140, 58, path("M114 66L112 50Q140 42 168 50L166 66Z", "#1d3557", 3) + path("M106 50Q104 30 140 28Q176 30 174 50Q140 42 106 50Z", ivory, 3) + path("M104 68Q116 60 146 66Q138 80 104 68Z", ink, 2) + line("M114 63Q140 56 166 63", gold, 4) + star(138, 50, 9, gold)));
+};
+
 export const harbour: Readonly<Record<string, Drawing>> = {
-  post: bollard, clam, sprat, puff: bellows, seal, port: sidelamp(red, "#ffb09a", 1), star: sidelamp("url(#green)", "#b8ffd0", -1), snuff: snuffer,
+  post: bollard, clam, sprat, puff: bellows, seal, port: sidelamp(red, "#ffb09a", 1), star: sidelamp("url(#green)", "#b8ffd0", -1), snuff: snuffer, master,
 };

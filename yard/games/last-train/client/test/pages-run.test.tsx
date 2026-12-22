@@ -9,7 +9,7 @@ import type { ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Action, EndingPanel, EventBlock, GameEvent, GameState, LogEntry } from "../../../../packages/core/src/index.ts";
-import { legalActions, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
+import { legalActions, newRun, observe, relicsOffered, seed, step } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, GameShape, GlyphSet, Legal, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -197,7 +197,7 @@ describe("the pages between fights", () => {
     expectPage(m, html);
     const o = m.obs!.inner;
     if (o.screen.view !== "reward" || o.screen.choice.choice === "card") throw new Error("not a fittings reward");
-    for (const r of o.screen.choice.options) expect(html).toContain(`data-offer="relic/${r.relic}"`);
+    for (const r of relicsOffered(o.screen.choice)) expect(html).toContain(`data-offer="relic/${r.relic}"`);
   });
 
   it("draws the Cash Cow's shop: her line for the act, every card and fitting at its price, a removal and LEAVE", () => {

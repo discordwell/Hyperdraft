@@ -87,11 +87,11 @@ const SCALES_SAID = {
   // A3 r1's integrator (2026-12-17; the parts' reports): Superfan's "for each Hype it gives" is the Hype a card gives,
   // not your Hype; Going Live and Ringing Ears read a share of the big noise.
   "your Hype": /\bfor each Hype\b(?! it gives)|\bby your Hype\b|\bdouble your Hype\b|\bfor every \d+ Hype\b/i,
-  "the big noise this turn": /\bfor each point of big noise\b|\b(?:half|twice|one and a half times|all|three quarters of|a third of|a quarter of) the big noise this turn\b/i,
-  "loud cards of 3 or more": /\bevery Loud number of 3 or more\b/i,
+  "the big noise this turn": /\bfor each point of big noise\b|\b(?:half|twice|one and a half times|all|three quarters of|a third of|a quarter of) the big noise\b/i,
+  "loud cards of 3 or more": /\beach Loud of 3 or more\b/i,
   "your bars": /\bdouble your bars\b|\btake (?:down )?(?:every bar|half your bars|(?:a quarter|three quarters|\d+%) of your bars)\b|\bfor every \d+ bars\b(?! short)|\bfor each bar up\b/i,
   // 2026-12-22: Double Dare counts by it, and Cage Match pays the weaker one's push.
-  "the push in the cage": /\bthe push in the cage\b|\bfor every \d+ the cage pushes\b|\bthe weaker(?: one)?'s push\b/i,
+  "the push in the cage": /\bthe push in the cage\b|\bthe cage's push\b|\bfor every \d+ the cage pushes\b|\bthe weaker(?: one)?'s push\b/i,
   "things in the cage": /\bfor each thing in the cage\b(?! with no panic)/i,
   "things in the cage with no panic": "for each thing in the cage with no panic",
   "classes in the cage": "for each different class in the cage",
@@ -101,16 +101,16 @@ const SCALES_SAID = {
   "kinds of mark on it": "for each kind of mark on it",
   // A3 r1's integrator (P-crowd's report): Domino Effect's Fright lands on the next loose thing too.
   "its Fright": /\bdouble its Fright\b|\bits Fright lands on\b/i,
-  "cards drawn this turn": "for each card you have drawn this turn after your five",
+  "cards drawn this turn": "for each card drawn after your five",
   // A3 r1's contract (2026-12-17; synthesis 12.2, "Reads"): the pool's new counts, in the words the synthesis gives each
   // reader. A part that words its reader otherwise says so in its report, and the integrator moves the words here.
   // A3 r1's integrator (P-dread's report): Contagious copies all of it; the better faces say "three quarters of".
   "its Creeped Out": /\bfor each Creeped Out on it\b|\b(?:double|twice|half|all|one and a half times|three quarters(?: of)?|a third of|a quarter of|three times) its Creeped Out\b/i,
-  "Creeped Out on what is loose": /\bthe Creeped Out on every loose thing\b|\bturn all Creeped Out into\b/i,
+  "Creeped Out on what is loose": /\bthe Creeped Out on every loose thing\b|\bturn it all into\b|\ball Creeped Out lands\b/i,
   "Fright on what is loose": /\b(?:half|three quarters(?: of)?|a third of|a quarter of) its Fright\b/i,
   // 2026-12-22: Slam the Door's better face reads the heads its own door shut in.
   "heads in the cage": /\bfor each head (?:in the cage|shut in)\b/i,
-  "the push of each runner": /\b(?:half|three quarters|a third of|a quarter of|all|equal to) its push\b/i,
+  "the push of each runner": /\b(?:half|three quarters of|a third of|a quarter of|puts up) its push\b/i,
   // A3 r1's integrator (P-show's report; the fixer's F1): Live Stream reads the stacks on loose things.
   "On Camera things": /\bfor each thing On Camera\b|\bfor each On Camera (?:on a loose thing|out there)\b/i,
   "Starstruck on it": "for each Starstruck on it",
@@ -121,21 +121,21 @@ const SCALES_SAID = {
   "cards used up this fight": /\bfor each card used up this fight\b|\beach time a card is used up\b/i,
   // 2026-12-22, the cards round's 2a (ops/turn.ts).
   "turns before this one": "for each turn before this one",
-  "cards played this turn": "for each card you have played this turn",
-  "cards left in your hand": "for each card left in your hand",
+  "cards played this turn": "for each card played this turn",
+  "cards left in your hand": "for each card left in hand",
   "quiet cards this turn": /\b(?:for each quiet card|for every \d+ quiet cards) played before it this turn\b/i,
   // 2026-12-22, the cards round: Hype Man, Free Samples and Hello, Everybody!; The Front Row; Encore's better face; Part 2e's.
   "loose things": "for each loose thing",
   "Hype you gain": /\beach time you gain Hype\b/i,
-  "the loudest card this turn": "the highest Loud number on a card you have played this turn",
+  "the loudest card this turn": "your loudest card this turn",
   "Special Guests": "for each Special Guest",
   "cells shut this fight": /\bfor each cell shut this fight\b|\bfor each card this draws\b/i,
-  "things shut in this run": "things you have shut in this run",
+  "things shut in this run": "things shut in this run",
   // 2026-12-22: the aims family's.
   "aims at it this turn": "for each time you have already aimed a card at it this turn",
   "points its hits lose": "for each point its hits lose",
   "Starstruck on what is loose": "for each Starstruck on any loose thing",
-  "what its move would have hit for": "all that move would have hit you for",
+  "what its move would have hit for": "its lost move would have hit you for",
 } as const;
 
 /**
@@ -211,7 +211,8 @@ export const plan: Plan = {
     // its fifteen), counted here so the plan and the pack agree.
     enemies: 8 + 10 + 16 + 19,
     // 2026-12-22: Act 1's 30, a run's first fight being one small thing at a time (two rooms more).
-    encounters: 30 + 19 + 17,
+    // 2026-12-22: and the two rooms one hand long, a case an act (content/one-hand.ts).
+    encounters: 30 + 19 + 17 + 2 * 3,
   },
   mechanics: { defining: "cage", risk: "dare" },
   // Section 7, and the pool (A3 r1 synthesis, 2026-12-17): six systems that multiply.
