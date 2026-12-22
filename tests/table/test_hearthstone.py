@@ -222,7 +222,8 @@ def test_every_move_of_every_deck_can_be_made_and_is_told_apart(cls):
             assert done.ok, done.reason
             if picked.kind == "pick" and (card := int(picked.source or (picked.targets or (0,))[0])) in was:
                 # A card chosen to go somewhere is chosen by putting it there: the fire refused it (a stranger, 2026-12-22).
-                assert lies(game, card) in ("", asks.into or was[card]), f"{asks.source}: say where the card goes with into="
+                # What Molten Steel melts is gone, or in the hand where Master of the Forge stands.
+                assert lies(game, card) in ("", asks.into or was[card], "hand" if asks.source == "pour" else ""), f"{asks.source}: say where the card goes with into="
             for s in g.sides:
                 assert s.mana >= 0 and len(s.hearth) <= HEARTH_MAX
             ids = [c.id for s in g.sides for c in (*s.deck, *s.hand, *s.grave, *(x.card for x in s.hearth), *s.board)]
