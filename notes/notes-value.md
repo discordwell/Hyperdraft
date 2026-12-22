@@ -244,3 +244,9 @@ Two copies against two Rockfish in their place, random Act 2 decks of the card's
 - The run of tries.ts needs lifts.ts beside it in /tmp on the worker.
 - Pearlfish's third idea (the lead's): "Whenever its host grows, this grows as much." Rule `grows host if it==host: grow(me,n)`; the condition is needed: a guest's own growth is the creature's, and it would hear itself without end.
 - Queue: now30, now30b (fa97a8f35, w2 and w3, the cards' measure); soft30a.. (ac9b985da, softer Carmine, Broadbill's third strike 2, keepsakes may be left), same places.
+- Pearlfish's third idea measured (gulp decks, seeds 9000 and 11000, 48 pairs each, against two Rockfish, minus is better): +3.1, -0.4 (together +1.4 +-1.8); with the move +1.8 +-1.8; as it stands +0.8 +-1.4. Not landed.
+
+## 23:40 Immortal Jelly and the two pairs of boss's keepsakes, on 2224914ad
+- soft30 (ac9b985da) stopped at the lead's word: the players' thirty there are in. w4 is given back: never call it, and no WORKER=least while it stands in workers.conf (it asks every host).
+- slot.ts / slot.sh / slotread.py: one place of real decks, several cards or keepsakes in it, on the same decks and seeds. carmdecks.py: the decks of 41 real runs as they came to Carmine (hard30, now30), without the cards at home; the slot is their Immortal Jelly (12 decks) or a Rockfish or the weakest. actdecks.py: decks of the middle and the boss of an act (what stood at home is known at the run's end only: half of it is taken away in Act 2).
+- Running: jelly-boss (w2: boss-3, 123 pairs, seeds 20000), jelly-two (w1: a3-wavers and a3-phantom, 82 each); then pairs.sh on w2: sail-mid, sail-boss (22000, 23000), rod-mid, rod-boss (24000, 25000). Rows /tmp/<name>.jsonl.

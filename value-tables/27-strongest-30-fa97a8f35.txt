@@ -1,0 +1,75 @@
+commit fa97a8f35 (the new bosses, Carmine second body 130, and the eight cards of step 4), Hard, strongest player, places 240 to 269
+/tmp/cards30.jsonl: builds ['fa97a8f35'], 30 runs, 19 won
+ lost at: Carmine 6, A Sea Serpent 2, Round Holes 1, Auntie Glim 1, One Long Run 1
+ lowest health of a won run: mean 43, [1, 2, 5, 13, 20, 43, 43, 45, 50, 52, 56, 56, 57, 59, 60, 60, 62, 65, 68]
+ act 1 normal  162 fights (5.4 a run), cost   3.6 +-0.4,  42% free, over 20   1%, 6.6 turns, lost 0; 14% of all health lost
+ act 1 elite     8 fights (0.3 a run), cost   9.9 +-1.9,   0% free, over 20   0%, 9.0 turns, lost 0; 2% of all health lost
+ act 1 boss     30 fights (1.0 a run), cost  10.4 +-2.0,  20% free, over 20  17%, 7.8 turns, lost 0; 8% of all health lost
+ act 2 normal  162 fights (5.4 a run), cost   7.5 +-1.0,  40% free, over 20   9%, 6.4 turns, lost 4; 30% of all health lost
+ act 2 elite    11 fights (0.4 a run), cost  12.5 +-3.7,  27% free, over 20  27%, 7.1 turns, lost 0; 3% of all health lost
+ act 2 boss     26 fights (0.9 a run), cost  11.6 +-3.2,  35% free, over 20  12%, 7.7 turns, lost 1; 7% of all health lost
+ act 3 normal  132 fights (4.4 a run), cost   3.2 +-0.6,  63% free, over 20   4%, 5.6 turns, lost 0; 10% of all health lost
+ act 3 elite    10 fights (0.3 a run), cost  15.7 +-4.9,   0% free, over 20  40%, 7.3 turns, lost 0; 4% of all health lost
+ act 3 boss     25 fights (0.8 a run), cost  33.3 +-6.4,   8% free, over 20  44%, 8.6 turns, lost 6; 21% of all health lost
+   1 A Curtain of Threads          26 fights,   3.4 +-0.8,  50% free, 6.4 turns
+   1 A Mouthful of Fangs           21 fights,   3.9 +-0.9,  33% free, 6.7 turns
+   1 From Above                    21 fights,   3.5 +-1.1,  57% free, 7.4 turns
+   1 From Underneath               23 fights,   2.3 +-0.5,  43% free, 6.7 turns
+   1 I Counted Six                 26 fights,   4.0 +-0.3,   0% free, 6.1 turns
+   1 It Eats Anything              23 fights,   4.3 +-1.6,  61% free, 6.8 turns
+   1 Stragglers                    22 fights,   3.4 +-1.0,  55% free, 6.3 turns
+   1 Blue Shark                     3 fights,   7.7 +-1.3,   0% free, 9.0 turns
+   1 Mind the Tail                  3 fights,  12.0 +-4.2,   0% free, 9.7 turns
+   1 The Closing Ring               2 fights,  10.0 +-5.0,   0% free, 8.0 turns
+   1 Broadbill                     30 fights,  10.4 +-2.0,  20% free, 7.8 turns
+   2 A Little Lamp                 22 fights,   4.8 +-1.3,  50% free, 5.6 turns
+   2 A Sea Serpent                 25 fights,  19.6 +-5.3,  28% free, 7.2 turns
+   2 Cold Squid                    23 fights,   3.7 +-1.0,  48% free, 5.5 turns
+   2 Don't Wake It                 24 fights,   4.6 +-1.7,  54% free, 7.1 turns
+   2 One Long Run                  25 fights,   9.6 +-1.3,  12% free, 7.2 turns
+   2 Round Holes                   22 fights,   5.6 +-1.6,  45% free, 6.0 turns
+   2 Teeth That Don't Fit          21 fights,   2.9 +-0.8,  48% free, 5.7 turns
+   2 A Red Light                    2 fights,   2.5 +-2.5,  50% free, 6.5 turns
+   2 Fangtooth                      2 fights,  21.0 +-6.0,   0% free, 7.0 turns
+   2 How Much Bigger?               4 fights,  15.8 +-7.5,  25% free, 7.0 turns
+   2 Somebody's Inside              2 fights,   1.5 +-1.5,  50% free, 6.5 turns
+   2 The Long Arms                  1 fights,  24.0 +-0.0,   0% free, 10.0 turns
+   2 Auntie Glim                   26 fights,  11.6 +-3.2,  35% free, 7.7 turns
+   3 Frozen Squid                  21 fights,   3.5 +-1.5,  62% free, 5.5 turns
+   3 Hagfish                       21 fights,   3.5 +-1.3,  52% free, 5.5 turns
+   3 It's Carrying Something       18 fights,  -0.1 +-0.7,  83% free, 6.1 turns
+   3 Shell and Legs                21 fights,   0.1 +-0.3,  90% free, 5.5 turns
+   3 Something in the Mud          20 fights,   6.8 +-2.0,  45% free, 5.7 turns
+   3 They Can Smell It             14 fights,   4.9 +-1.8,  50% free, 5.4 turns
+   3 They're Not Waving            17 fights,   4.1 +-1.6,  53% free, 5.8 turns
+   3 Eleven Arms                    3 fights,  12.0 +-9.5,   0% free, 7.7 turns
+   3 Long Legs                      2 fights,   4.0 +-2.0,   0% free, 6.5 turns
+   3 One Breath                     2 fights,  18.5 +-4.5,   0% free, 7.0 turns
+   3 The One That Hasn't Eaten      3 fights,  25.3 +-12.8,   0% free, 7.7 turns
+   3 Carmine                       25 fights,  33.3 +-6.4,   8% free, 8.6 turns
+act 1
+  none yet  in 30 runs: normal 3.7 +-0.3 (137), elite 10.0 +-1.9 (4), boss 16.4 +-3.6 (11); fell 0
+  gulp      in  7 runs: normal 4.0 +-4.0 (7), elite 10.0 +-5.0 (3), boss 4.5 +-3.0 (6); fell 0
+  vent      in  5 runs: normal 0.8 +-0.6 (5), elite 9.0 +-0.0 (1), boss 4.4 +-2.2 (5); fell 0
+  shoal     in  3 runs: normal 0.0 +-0.0 (4), boss 22.0 +-2.0 (2); fell 0
+  bones     in  3 runs: normal 8.0 +-6.1 (3), boss 1.0 +-1.0 (3); fell 0
+  rise      in  2 runs: normal 1.0 +-1.0 (3), boss 17.0 +-6.0 (2); fell 0
+  sting     in  1 runs: normal 2.5 +-2.5 (2); fell 0
+  mixed     in  2 runs: normal 0.0 +-0.0 (1), boss 2.0 +-0.0 (1); fell 0
+act 2
+  gulp      in 11 runs: normal 11.7 +-3.3 (38), elite 7.8 +-5.3 (5), boss 15.2 +-7.1 (8); fell 2
+  mixed     in 14 runs: normal 5.1 +-1.4 (31), elite 19.5 +-4.5 (2), boss 4.2 +-2.0 (9); fell 0
+  vent      in  7 runs: normal 5.5 +-1.4 (31), boss 8.3 +-3.3 (3); fell 0
+  bones     in  8 runs: normal 3.3 +-0.8 (24), boss 11.0 +-5.0 (2); fell 0
+  none yet  in  6 runs: normal 14.4 +-4.5 (16), elite 15.0 +-0.0 (1), boss 18.0 +-0.0 (1); fell 1
+  rise      in  3 runs: normal 6.5 +-3.0 (11), elite 5.0 +-0.0 (1), boss 65.0 +-0.0 (1); fell 1
+  sting     in  4 runs: normal 5.2 +-1.3 (6), elite 36.0 +-0.0 (1), boss 0.0 +-0.0 (1); fell 1
+  shoal     in  3 runs: normal 4.8 +-2.9 (5), elite 3.0 +-0.0 (1), boss 11.0 +-0.0 (1); fell 0
+act 3
+  gulp      in 13 runs: normal 2.1 +-0.7 (55), elite 21.1 +-5.9 (7), boss 30.8 +-9.1 (11); fell 2
+  mixed     in 14 runs: normal 2.9 +-1.2 (32), elite 6.0 +-0.0 (1), boss 34.4 +-13.0 (8); fell 2
+  bones     in  6 runs: normal 5.5 +-2.0 (14), elite 2.0 +-0.0 (1), boss 9.0 +-5.0 (2); fell 0
+  vent      in  4 runs: normal 0.7 +-1.5 (11), boss 80.0 +-0.0 (1); fell 1
+  shoal     in  2 runs: normal 7.0 +-2.9 (9), elite 1.0 +-0.0 (1), boss 10.0 +-0.0 (1); fell 0
+  sting     in  4 runs: normal 5.5 +-3.0 (8), boss 55.0 +-25.0 (2); fell 1
+  none yet  in  1 runs: normal 8.0 +-3.5 (3); fell 0
