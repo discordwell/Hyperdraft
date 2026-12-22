@@ -53,12 +53,12 @@ export function chart(seed, road, gone = []) {
 function filled(kinds, R, die, gone) {
   const trades = range(POOLS.trades), machines = [...range(POOLS.machine.small).map((i) => `small ${i}`), ...range(POOLS.machine.great).map((i) => `great ${i}`)].filter((m) => !gone.includes(m))
   const even = (n) => die.shuffle(range(n).map((i) => i % POOLS.trades)), soft = die.of(trades)
-  const deal = { fight: even(R.holds.fight), hard: die.shuffle(range(POOLS.hard[R.id])), machine: die.shuffle(machines), page: die.shuffle(R.pages), truth: die.shuffle(range(R.holds.hail).map((i) => i >= R.falseLights)) }
+  const deal = { fight: even(R.holds.fight), hard: die.shuffle(range(POOLS.hard[R.id])), machine: die.shuffle(machines), page: die.shuffle(R.pages), truth: die.shuffle(range(R.holds.hail).map((i) => i >= R.falseFlags)) }
   return kinds.map((row, r) => row.map((kind) => {
     if (kind === 'fight') return r === 0 && R.first ? { kind, trade: soft, soft: true } : { kind, trade: deal.fight.pop() }
     if (kind === 'hard') return { kind, who: deal.hard.pop(), machine: deal.machine.pop() }
     if (kind === 'works') return { kind, page: deal.page.pop() }
-    if (kind === 'hail') return { kind, ship: die.of(range(POOLS.ship)), ...(R.falseLights && { mark: 'light', true: deal.truth.pop() }) }
+    if (kind === 'hail') return { kind, ship: die.of(range(POOLS.ship)), ...(R.falseFlags && { mark: 'flag', true: deal.truth.pop() }) }
     return { kind }
   }))
 }
