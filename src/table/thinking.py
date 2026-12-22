@@ -45,6 +45,7 @@ class Weighed:
     won: float = 0.0
     squares: float = 0.0
     sure: bool = False
+    ahead: float = 0.0  # the wins it starts with (``TableGame.trust``)
     looked: int = 0  # deals in which it was asked whether the other side has a win after it that playing on misses
     struck: int = 0  # and has one
 
@@ -55,7 +56,7 @@ class Weighed:
     def mean(self) -> float:
         if self.sure or not self.tries:
             return float(self.sure)
-        return self.won / self.tries * (1 - self.struck / max(1, self.looked))
+        return min(1.0, (self.won + self.ahead) / self.tries) * (1 - self.struck / max(1, self.looked))
 
     @property
     def margin(self) -> float:
@@ -81,13 +82,13 @@ class _Clock:
 
 
 def weigh(rules: TableGame, game: Any, seat: str, lines: Sequence[Line], seed: int, *, until: float = 0.0, tries: int = 0,
-          keep: Sequence[Line] = ()) -> list[Weighed]:
+          keep: Sequence[Line] = (), first: Optional[Line] = None) -> list[Weighed]:
     """The lines, best first, each with how it fared, by ``until`` (time.monotonic) or after about ``tries`` plays in all; by
     ``until`` it stops early after ``rules.enough`` of them, or once one line is clearly ahead of the next.
-    Those in ``keep`` never drop out. ``until`` holds whatever a play-out costs: where one is slow only the first lines
+    Those in ``keep`` never drop out, and ``first`` starts ``rules.trust`` wins ahead. ``until`` holds whatever a play-out costs: where one is slow only the first lines
     are tried, and with no time even for that they come back as they came, as they do from a game that cannot play itself
     out."""
-    fared, alive = [Weighed(line) for line in lines], list(range(len(lines)))
+    fared, alive = [Weighed(line, ahead=rules.trust if line == first else 0.0) for line in lines], list(range(len(lines)))
     clock, deals = _Clock(until), 0
 
     def played_on(i: int) -> Optional[float]:
@@ -172,12 +173,15 @@ def best(rules: TableGame, game: Any, seat: str, deck: str, seconds: float, seed
         ours = [w for w in by.values() if w.line not in [a.line for a in asked]]
         return sorted(asked + ours, key=lambda w: -w.tries)  # a search looks most at what it likes best
     left = began + seconds * SEARCHING - time.monotonic()
-    lines = list(own) + [line for line in rules.lines(game, seat, deck, left, seed) if line not in own]
+    found = rules.lines(game, seat, deck, left, seed)
+    lines = list(own) + [line for line in found if line not in own]
     if not lines:
         return []
+    first = tuple(found[0]) if found else None
     if not rules.at_risk(game, seat):
-        return weigh(rules, game, seat, lines, seed, until=until, keep=own)
-    return look_twice(rules, game, seat, weigh(rules, game, seat, lines, seed, until=until - seconds * AGAIN, keep=own), seed, own=own, until=until)
+        return weigh(rules, game, seat, lines, seed, until=until, keep=own, first=first)
+    fared = weigh(rules, game, seat, lines, seed, until=until - seconds * AGAIN, keep=own, first=first)
+    return look_twice(rules, game, seat, fared, seed, own=own, until=until)
 
 
 def _done(line: Line) -> frozenset:

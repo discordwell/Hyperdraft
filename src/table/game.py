@@ -82,6 +82,8 @@ class TableGame:
     enough: int = 0  # play-outs of all a turn's lines together after which more no longer make better choices (measured)
     asides: frozenset[str] = frozenset()  # kinds of move that are no play (a setting): an AI is not told of them
     lets: frozenset[str] = frozenset()  # kinds of answer that leave a move as it was foreseen: a guest's line goes on after them
+    waves: frozenset[str] = frozenset()  # the ids of such answers, in a game where they are no step of their own
+    trust: float = 0.0  # so many wins ahead does the first of ``lines`` start when they are weighed: few tries do not overturn it
 
     def __init_subclass__(cls) -> None:
         if hasattr(cls, "port") and not hasattr(cls, "hand"):

@@ -111,6 +111,7 @@ class Seat:
         self.weighed: tuple[int, list[Any]] = (-1, [])  # after so many moves of the match, its lines as ``thinking`` weighed them
         self.warned = -1  # after so many moves it was asked whether it means its line
         self.rest: list[str] = []  # the moves of its line that wait for the other side's answer to the last one
+        self.left = 0  # after so many moves of the match they began to wait
 
     # ---------------------------------------------------------------- who and what
     @property
@@ -276,8 +277,8 @@ class Seat:
         line = self._line(moves)
         for n, said in enumerate(line):
             if not self.mine:
-                if match.rules.lets and match.ended is None and not over:
-                    self.rest = line[n:]
+                if (match.rules.lets or match.rules.waves) and match.ended is None and not over:
+                    self.rest, self.left = line[n:], len(match.log)
                     return played, None
                 return played, None if match.ended else f"your turn ended before \"{clean(said, 60)}\""
             here = match.legal(self.seat)
@@ -307,7 +308,8 @@ class Seat:
         self.rest = []
         if not line or self.match.ended is not None:
             return [], None
-        if last.by != "foe" or last.kind not in self.match.rules.lets:
+        waves = self.match.rules.waves
+        if any(m not in waves for m in self.match.log[self.left:]) if waves else last.by != "foe" or last.kind not in self.match.rules.lets:
             return [], f"they answered, so the rest of your line ({', '.join(clean(m, 60) for m in line)}) waits for you to look again"
         return self.make(line)
 

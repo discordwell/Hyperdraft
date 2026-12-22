@@ -802,7 +802,7 @@ class _BlockSolver:
 
         dfs(0)
         return BlockPlan(blocks=best[3], outcome=best[4], score=best[0], cut=cut, leaves=counts["leaves"],
-                         stopped=counts["stopped"], out_of_work=counts["out"])
+                         stopped=bool(counts["stopped"]), out_of_work=bool(counts["out"]))
 
     def _open(self, attacker: str, target: str) -> tuple:
         """``attacker`` unblocked, as ``_compose`` takes a fight."""
@@ -1000,8 +1000,8 @@ def plan_attack(snapshot: Snapshot, score: Score = default_score, work: Optional
     able = [u for u in snapshot.units if u.seat == snapshot.attacker and u.can_attack]
     held: tuple = ()
     if len(able) > MAX_ATTACKERS:
-        order = {u.id: i for i, u in enumerate(able)}
-        keep = {u.id for u in sorted(able, key=lambda u: (-u.power, order[u.id]))[:MAX_ATTACKERS]}
+        place = {u.id: i for i, u in enumerate(able)}
+        keep = {u.id for u in sorted(able, key=lambda u: (-u.power, place[u.id]))[:MAX_ATTACKERS]}
         held = tuple(u.id for u in able if u.id not in keep)
         able = [u for u in able if u.id in keep]
     budget = _Work(work)
