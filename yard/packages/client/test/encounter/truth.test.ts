@@ -33,6 +33,7 @@ import { heartOf, plannedIntent } from "../../src/encounter/plan.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { frameSessions } from "../shared/frames.ts";
 import { BITER, bigStep, caseOf, edit, enemy, gameWith, skill, start } from "../../../protocol/test/truth/helpers.ts";
+import { wayOut } from "../../../content-noir/test/verify/way-out.ts";
 import { assets, frameAt, render, tagsWith } from "./helpers.ts";
 
 /** What the enemy turn did to Augie: every hit on him (before Block) in order, and the HP he lost. */
@@ -304,12 +305,12 @@ async function holdsAtEverySpend(label: string, game: Game, state: GameState): P
 }
 
 /**
- * The Ledger Cage with the page found and the Ragman standing alone: the open beat is his Defeat alone, so a spend holds
+ * The Ledger Cage with a way out after him, the page found and the Ragman standing alone: the open beat is his Defeat alone, so a spend holds
  * its boots and keys for the rag chute (rule 28, ruling 16, 2026-12-04: held only behind a Defeat). No reference state
  * has such a beat open, so held symbols are drawn here.
  */
 function cageBehindTheDefeat(): GameState {
-  return edit(start(noir, { case: "the_ledger_cage", deck: ["jab", "duck", "snoop", "jab", "duck", "case_file", "gumshoe", "jab", "duck", "snoop"] }), (c) => {
+  return edit(start(wayOut, { case: "the_ledger_cage", deck: ["jab", "duck", "snoop", "jab", "duck", "case_file", "gumshoe", "jab", "duck", "snoop"] }), (c) => {
     const e = c.screen.screen === "encounter" ? c.screen.enc : null;
     if (e === null) throw new Error("not an encounter");
     for (const b of e.progress.beats.slice(0, 2)) for (const st of b.steps) Object.assign(st, { filled: true, placed: 3 });
@@ -326,7 +327,7 @@ describe("the screen tells the truth (audit 5.6 item 7)", () => {
   }
 
   it("the Ledger Cage behind the Ragman's Defeat: the same, where a spend holds symbols for the chute", async () => {
-    await holdsAtEverySpend("the cage behind the Defeat", noir, cageBehindTheDefeat());
+    await holdsAtEverySpend("the cage behind the Defeat", wayOut, cageBehindTheDefeat());
   });
 
   it("draws held and lost symbols somewhere among those states' spends", () => {
