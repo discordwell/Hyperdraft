@@ -44,7 +44,7 @@ export const air: Fight = {
       step(TRUNK, "What the divers came for", [symbols(5, "lens", "key")], { at: 0.4, pose: "lens" }),
     ),
     // Open once the first deck is done (mechanics case/rooms/act2/tank.ts).
-    optional: { key: stepKey("blow_the_tanks"), name: "Blow the tanks", goal: symbols(1, "boot", "lens", "lips", "key", "book"), reward: [{ op: "getOut", paid: true }], does: "you come up with what you have" },
+    optional: { key: stepKey("blow_the_tanks"), name: "Blow the tanks", goal: symbols(1, "boot", "lens", "lips", "key", "book"), reward: [{ op: "getOut", paid: true }], does: "you come up with what you have", asked: true },
     rival: null, onClose: [], followUps: [],
     // Beating the divers gets you nothing: what they came for is still down there.
     shut: true,

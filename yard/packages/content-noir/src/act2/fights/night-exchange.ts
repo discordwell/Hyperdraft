@@ -1,9 +1,9 @@
 // The Night Exchange (docs/yard/four-dollars/fights.md, 26): five turns at a switchboard with nobody to fight. Three
 // lines light each turn and go dead as it ends; what you catch is what you are paid, and two of them you had better not miss.
 
-import type { Effect, RewardGrant, Sym } from "@yard/core";
+import type { Count, Effect, RewardGrant, Sym } from "@yard/core";
 import { caseId, leadId, personId } from "@yard/core";
-import { inOrder, says, step, symbols, together } from "../../dsl.ts";
+import { action, attack, cycle, says, step, symbols, together } from "../../dsl.ts";
 import { LOCAL_12, owes } from "../../favors.ts";
 import type { Fight } from "../fight.ts";
 import { RANG_BOSS, RANG_MIDPOINT } from "../flags.ts";
@@ -15,6 +15,10 @@ const OPAL = personId("opal_finch");
 const CROWN_HILL_1 = "crown_hill_the_first_time";
 const CROWN_HILL_2 = "crown_hill_again";
 
+/** What a line you leave ringing does to your ear. */
+const LOUD = 6;
+const ringing: Count = { count: "mech", id: "case", of: "ringing" };
+
 const pay = (grant: RewardGrant): Effect => [{ op: "reward", grant }];
 const gold = (amount: number): Effect => pay({ grant: "gold", amount });
 /** A line on the board: who is on it, what it takes to answer, and what they give you for it. */
@@ -23,7 +27,7 @@ const line = (key: string, name: string, n: number, accepts: [Sym, ...Sym[]], on
 export const nightExchange: Fight = {
   kase: {
     id: NIGHT_EXCHANGE, name: "The Night Exchange", act: 2, tier: "normal", street: false,
-    mech: says("Three lines light each turn and go dead when it ends. Spend a line's symbol to take the call.", "These lines go dead when the turn ends", {
+    mech: says(`Three lines light each turn. Spend a line's symbol to take the call. From turn 2, each one you leave ringing hits you for ${LOUD}.`, `${LOUD} for each line left ringing`, {
       rule: {
         id: "lines",
         rings: { [CROWN_HILL_1]: RANG_MIDPOINT, [CROWN_HILL_2]: RANG_BOSS },
@@ -35,7 +39,7 @@ export const nightExchange: Fight = {
     people: [{ who: OPAL, at: 0.1 }],
     enemies: [],
     waves: [],
-    scene: { name: "Harrow Telephone, Third Floor", pattern: null },
+    scene: { name: "Harrow Telephone, Third Floor", pattern: cycle([], [action("rings_in_your_ear", "Rings in Your Ear", [attack({ base: 0, per: LOUD, of: ringing })], "reach")]) },
     beats: [
       together(
         line("rosa_at_midnight", "Rosa", 1, ["lips"], gold(10)),

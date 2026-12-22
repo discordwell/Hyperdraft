@@ -22,6 +22,7 @@ const pitch = (s: GameState, ...cards: string[]): GameState => {
   return end(noir, s, cards.map((c) => { const at = hand.findIndex((h) => h.card === c); return hand.splice(at, 1)[0]!.uid; }));
 };
 const weak = (s: GameState, enemy: string, hp = 1): GameState => edit(s, (x) => { enc(x).enemies.find((e) => e.enemy === enemy)!.hp = hp; });
+const well = (s: GameState): GameState => edit(s, (x) => { x.run.hp = x.run.maxHp; });
 /** One symbol from full, by the step's place. */
 const nearly = (s: GameState, step: number): GameState =>
   edit(s, (x) => { const st = enc(x).progress.beats[0]!.steps[step]!; const g = st.def.goals[0]!; if (g.goal === "symbols") (st as { placed: number }).placed = g.count - 1; });
@@ -281,23 +282,25 @@ const energyOf = (s: GameState): number => enc(s).player.energy;
 describe("The Roxy", () => {
   const s = start(noir, { case: "the_roxy", deck: Array<string>(12).fill("jab") });
 
-  it("has nobody who can see you but the man you hit, and he only for that turn", () => {
-    const t = end(noir, s);
-    expect(shows(t)).toEqual(Array(4).fill("looks_for_you"));
-    const hit = play(noir, t, view(t).hand[0]!.uid as number, 2);
-    expect(shows(hit)).toEqual(["looks_for_you", "shoots", "looks_for_you", "looks_for_you"]);
-    expect(traits(hit, "roxy_torpedo")).toEqual([]);
-    const next = end(noir, hit);
-    expect(next.run.hp).toBe(hit.run.hp - 12);
+  it("lets a man see you once the picture is down to his number, whatever you have done to him", () => {
+    const long = start(noir, { case: "the_roxy", deck: Array<string>(32).fill("jab") });
+    const left = (x: GameState): number => enc(x).piles.unseen.length + enc(x).piles.window.length;
+    expect([left(long), shows(long)]).toEqual([27, Array(4).fill("looks_for_you")]);
+    expect(shows(play(noir, long, view(long).hand[0]!.uid as number, 2))).toEqual(Array(4).fill("looks_for_you"));
+    // 22, and then 17: the first man's number is 20.
+    const t = end(noir, end(noir, long));
+    expect([left(t), shows(t)]).toEqual([17, ["flashlight", "looks_for_you", "looks_for_you", "looks_for_you"]]);
+    expect([traits(t, "roxy_dick"), traits(t, "roxy_torpedo")]).toEqual([[], ["cant_see_you"]]);
+    expect(end(noir, t).run.hp).toBe(t.run.hp - 10);
   });
 
   it("puts the lights up for good on the draw that takes the last card, though the discards are shuffled in at once", () => {
     // Twelve cards: five, five, and the third hand takes the two that are left.
-    const t = end(noir, end(noir, s));
+    const t = well(end(noir, well(end(noir, s))));
     expect(enc(t).piles.unseen.length + enc(t).piles.window.length).toBeGreaterThan(0);
     expect(shows(t)).toEqual(["flashlight", "shoots", "flashlight", "shoots"]);
     const u = end(noir, t);
-    expect(u.run.hp).toBe(t.run.hp - 48);
+    expect(u.run.hp).toBe(t.run.hp - 40);
     expect(shows(u)).toEqual(shows(t));
   });
 });
@@ -319,6 +322,13 @@ describe("Air", () => {
     expect(enc(t).progress.optional).not.toBeNull();
     const up = accepted(noir, t, { t: "endTurn", payload: `${view(t).hand[0]!.uid as number}:opt` });
     expect(up).toBe(true);
+  });
+
+  it("never comes up on a symbol the wreck has no use for, unless you put it there", () => {
+    const deep = pitch(start(noir, { case: "air", deck: Array<string>(20).fill("roundhouse") }), "roundhouse", "roundhouse");
+    expect(caseShape(deep)).toEqual(["done", "0/4", "0/5"]);
+    const spent = pitch(deep, "roundhouse");
+    expect([caseShape(spent)[1], spent.run.lastEncounter]).toEqual(["0/4", null]);
   });
 
   it("closes nothing when the divers are down", () => {
@@ -407,6 +417,16 @@ describe("The Night Exchange", () => {
     expect(rang(end(noir, t))).toEqual(["crown_hill_rang_for_the_midpoint"]);
   });
 
+  it("hits you for each line left ringing, those of the last turn too", () => {
+    const t = end(noir, s);
+    expect(view(t).incoming.total).toBe(18);
+    expect(end(noir, t, [uidOf(t, "snoop")]).run.hp).toBe(t.run.hp - 12);
+    let u = t;
+    for (let i = 0; i < 3; i++) u = end(noir, well(u));
+    const { hp, maxHp } = end(noir, well(u)).run;
+    expect(hp).toBe(maxHp - 18 + noir.content.economy.healAfterCase.regular);
+  });
+
   it("tells the page which lines went dead", () => {
     const r = step(noir, s, { t: "endTurn", payload: "" });
     if (!r.ok) throw new Error(r.rejected.reason);
@@ -415,7 +435,7 @@ describe("The Night Exchange", () => {
 
   it("is five turns long, whatever you answer", () => {
     let t = s;
-    for (let i = 0; i < 4; i++) t = end(noir, t);
+    for (let i = 0; i < 4; i++) t = well(end(noir, t));
     expect(t.run.lastEncounter).toBeNull();
     expect(end(noir, t).run.lastEncounter?.result).toBe("victory");
   });
@@ -446,6 +466,11 @@ describe("Bread over the Wall", () => {
     const t = pitch(s, "loaf_of_bread", "loaf_of_bread");
     expect([held(t, "loaf_of_bread"), held(t, "jab")]).toEqual([3, 2]);
     expect(enc(t).progress.optional).toBeNull();
+  });
+
+  it("stays open for somebody who comes in with a symbol already spent", () => {
+    const t = start(noir, { case: "bread_over_the_wall", deck: Array<string>(20).fill("jab"), relics: ["press_card"] });
+    expect([t.run.lastEncounter, enc(t).turn]).toEqual([null, 1]);
   });
 
   it("lets you go with three over, and gives what the guard took back when he goes down", () => {

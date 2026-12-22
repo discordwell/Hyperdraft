@@ -1,9 +1,9 @@
-// The Roxy (docs/yard/four-dollars/fights.md, 49): the late show, and four men in the aisles who can't find you while the
-// reel runs. The reel is your draw pile: with it out, the lights come up and they all can.
+// The Roxy (docs/yard/four-dollars/fights.md, 49): the late show, and four men in the aisles. The picture is your draw
+// pile: one more of them can see you as it gets down to his number, and with it out the lights come up and they all can.
 
 import type { ActionDef, EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId } from "@yard/core";
-import { action, attack, says, step, symbols, together, until, untilRuled } from "../../dsl.ts";
+import { action, attack, says, step, symbols, together, untilRuled } from "../../dsl.ts";
 import type { Fight } from "../fight.ts";
 
 const THE_ROXY = caseId("the_roxy");
@@ -11,17 +11,20 @@ const DICK = enemyId("roxy_dick");
 const GUNMAN = enemyId("roxy_torpedo");
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
-/** He walks the aisle with a flashlight until you hit him, or until the lights are up (the room rule `reel`). */
+const looks = action("looks_for_you", "Looks for You", []);
+const flashlight = action("flashlight", "Flashlight", [attack(10)], "club");
+const shoots = action("shoots", "Shoots", [attack(5, 2)], "gun");
+/** He walks the aisle with a flashlight until the picture is down to his number (the room rule `reel`). */
 const looksFor = (id: EnemyId, name: string, finds: ActionDef): EnemyDef =>
-  ({ id, name, acts: [2], role: "gunner", hp: 34, triggers: [], pattern: untilRuled(until("hit", finds, action("looks_for_you", "Looks for You", [])), finds) });
-const flashlight = action("flashlight", "Flashlight", [attack(12)], "club");
-const shoots = action("shoots", "Shoots", [attack(6, 2)], "gun");
+  ({ id, name, acts: [2], role: "gunner", hp: 34, triggers: [], pattern: untilRuled(looks, finds) });
+/** The cards left in your draw pile at which the first of them sees you, the second, and so on along the row. */
+const NUMBERS = [20, 15, 10, 5];
 
 export const theRoxy: Fight = {
   kase: {
     id: THE_ROXY, name: "The Roxy", act: 2, tier: "normal", street: false,
-    mech: says("While you have a draw pile, nobody can see you. Hit a man, and he can. When it runs out, the lights come up.", "Dark while you have a draw pile", {
-      rule: { id: "reel", finds: { [DICK]: flashlight.id, [GUNMAN]: shoots.id } },
+    mech: says("Your draw pile is the picture. Each man can see you once it's down to his number. When it's out, the lights come up.", "Your draw pile is the picture", {
+      rule: { id: "reel", finds: { [DICK]: flashlight.id, [GUNMAN]: shoots.id }, looks: looks.id, under: NUMBERS },
     }),
     // Until the picture house is painted: the hall's rows of seats, from the other side.
     place: { plate: "bg/case/union_hall_thursday_night", mirror: true, ways: [] },
