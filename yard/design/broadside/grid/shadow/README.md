@@ -59,6 +59,36 @@ No Hook is offered. The first deck has the one that matters: without it, it won 
 | Twin Breech | In a full side her middle bay counts 2 more |
 | Grapnels | What a full side hits and does not break cannot fire next turn. A Laden Freighter loses that load of ice |
 
+## The road
+
+The twelve fights of the road are places. `road.mjs` draws each as a map of letters, and says at its top what the letters are. Two things lie on the ice there that no menu fight has.
+
+- **A ridge** is ice pressed up. No foe crosses it and no shot goes through it. She breaks it when she comes over it, and a full side breaks it when it fires through. A Gust against it counts more, as against anything.
+- **Open water** is there from the start and is the same as her wake: whoever fires from it hits past any card.
+
+On turn one a line under the board says which of the two is there. The seed turns port and starboard about and moves the whole place by a space.
+
+What a fight costs of 12 districts, on Hard, for a player who looks three turns ahead with the first deck and two cards more (`node shadow/count.mjs road seeds=20 from=500`, 60 fights each, 22 December):
+
+| Fight | Stands at | The answer | Costs | Turns |
+|---|---|---|---|---|
+| Between Two Ridges (`channel`) | first stop | swing when somebody lies beside her: nobody can step aside | 2.6 | 5.9 |
+| An Old Lane (`old`) | first stop | shots from the open side pass any card, so load the other | 1.5 | 5.0 |
+| A Chaser (`tail`) | first stop | a swing in time leaves the Chaser at her side | 2.9 | 5.1 |
+| One Behind the Other (`row`) | a full side | one full side goes through two | 2.5 | 6.4 |
+| Behind a Ridge (`behind`) | a full side | only a full side goes through a ridge | 2.4 | 7.0 |
+| An Icebreaker (`breaker`) | a full side | a full side of 6, because she cannot crush it | 1.3 | 6.0 |
+| Open Water (`open`) | small ships | only Tugs hold, and in steam any card is one | 1.7 | 5.1 |
+| Five Line Boats (`boats`) | small ships | they go for small ships first | 2.2 | 4.9 |
+| Out of Reach (`reach`) | small ships | a Torpedo, Bombers or the wheel | 0.7 | 6.7 |
+| A Dead End (`pocket`) | under her | nobody gets out past her | 1.7 | 6.4 |
+| A Ferry Line (`ferry`) | under her | swing along its line while she lies across it | 1.1 | 4.5 |
+| Fast in the Ice (`frozen`) | under her | order the wheel a turn early, so that she comes down there | 1.6 | 8.0 |
+
+No fight was lost. Another 60 seeds moved single numbers by up to 1. PARK, which never touches the wheel, pays 4 to 11 for the same fights and loses 60 to 88 of 100 of Out of Reach and of all three under her.
+
+A Chaser that is there from the start costs 3 in every fight, whatever is done. So it comes a turn later, or from farther astern.
+
 ## How it was counted
 
 Counted on 22 December 2026 with `count.mjs`, in fights or voyages won of 100, on Hard, on the rules as they stand. 480 voyages for a number can be 2 off either way, 120 can be 4 off, 40 fights 8. Two sets of 130 and 120 voyages with the same rules and the same player gave 24 and 41, so believe nothing that was counted on fewer than 400.

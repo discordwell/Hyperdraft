@@ -22,6 +22,7 @@
   "words": [
     { "was": "her shadow", "name": "shadow", "means": "Every space she will cover this turn. What is still there when she comes is crushed." },
     { "was": "new", "name": "wake", "means": "Every space she has left. It stays open water, and so does every space an Icebreaker has left. A foe that fires from there hits past any card. Only a Tug stops it." },
+    { "was": "new", "name": "ridge", "means": "Ice pressed up. No foe crosses it and no shot goes through it. She breaks it, and so does a full side." },
     { "was": "bay", "name": "bay", "means": "Some guns that are loaded together. She has three a side: bow, middle, stern. Each holds one card." },
     { "was": "Honk", "name": "fire", "means": "An order. Each loaded bay goes off when a foe comes past, as she moves." },
     { "was": "a full side", "name": "full side", "means": "A card on all three bays of a side. Each counts double and goes through everything." },
