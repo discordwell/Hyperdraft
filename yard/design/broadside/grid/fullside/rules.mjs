@@ -94,6 +94,8 @@ function play(s, uid, place, along) {
 /** Who stands before which side of her: { f3: ['port'] }. Before her bow and her stern she has no guns; on a corner nobody stands before anything. */
 const BEFORE = { L: 'port', R: 'starboard', front: 'bow', back: 'stern' }
 export const before = (s) => Object.fromEntries(s.pieces.filter((p) => p.side === 'foe' && p.kind !== 'torpedo').map((p) => [bodyOf(s, p).id, [BEFORE[zone(p)]].filter(Boolean)]))
+/** Before which gun of that side: { f3: '4' }, a Freighter before three of them: '2 to 4'. (The lead, 2026-12-22: "say the gun as well".) */
+export const gun = (s) => Object.fromEntries(s.pieces.filter((p) => p.side === 'foe' && SIDE[zone(p)]).map((p) => { const g = GUNS.filter((i) => Math.abs(p.f - 2 + i) <= (p.kind === 'breaker' ? 1 : 0)).map((i) => i + 1); return [bodyOf(s, p).id, g.length > 1 ? `${g[0]} to ${g.at(-1)}` : `${g[0]}`] }))
 /** Where a lifted card cannot go, and why. */
 export function refuses(s, uid) {
   const c = s.hand.find((q) => q.uid === uid); if (!c || CARDS[c.id].ship || CARDS[c.id].now) return []

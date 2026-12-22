@@ -2,6 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as rules from './rules.mjs'
+import { inLane, name } from './core.mjs'
 import { lessons, where } from './lessons.mjs'
 import { WORDS } from './words.mjs'
 import { future } from '../board/future.js'
@@ -34,6 +35,9 @@ test('what End turn says it costs is what it costs', () => {
 })
 test('the number on a side is the strength of its shot', () => { // 22 December: a Cross Passage fires a gun of the other side too, and the number left it out
   everyFight((s, key) => { if (!key.startsWith('fire:')) return; const { shot } = rules.step(s, key).events.find((e) => e.t === 'side'); assert.equal(rules.see(s).me.power[key.slice(5)], shot, key) })
+})
+test('the rows at the wheel name the guns that look at a foe', () => { // 22 December: "I could not see before the swing in which row they would arrive"
+  everyFight((s) => { const side = rules.before(s), gun = rules.gun(s); for (const p of s.pieces) if (gun[name(p)] && p.kind !== 'torpedo') { const S = side[name(p)][0] === 'port' ? 'L' : 'R'; const see = [1, 2, 3, 4, 5].filter((g) => inLane(s, S, g - 1).includes(p)); assert.equal(gun[name(p)], see.length > 1 ? `${see[0]} to ${see.at(-1)}` : `${see[0]}`) } })
 })
 test('nobody stands on somebody, nobody leaves the board, and everything has its word', () => {
   everyFight((s) => {
