@@ -33,6 +33,7 @@ class Game:
 
     site: Site
     plays: list[dict[str, int]] = field(default_factory=lambda: [{}, {}])
+    read: Optional[dict[int, float]] = None  # what the thieves make of the laid cards as they lie (``reading``), once somebody asked
 
     def __deepcopy__(self, memo: Any) -> "Game":
         return self.copied()
@@ -271,6 +272,7 @@ class Port:
             plays[key] = plays.get(key, 0) + 1
         s.log = []
         s.do(move)
+        game.read = None
         return Result(True, events=tuple(e["what"] for e in s.log))
 
     def outcome(self, game: Game) -> Optional[Outcome]:
@@ -300,9 +302,10 @@ class Port:
                 "cells": [[c.card, c.heat, c.doors, c.laid, c.moved] for c in s.cells], "over": s.over, "asks": len(s.asks)}
 
 
-def redeal(s: Site, side: int, rng: random.Random) -> None:
+def redeal(s: Site, side: int, rng: random.Random, known: Optional[dict[int, float]] = None) -> None:
     """Deal everything ``side`` cannot see again, in place: the other side's hidden cards among the places they may lie,
-    and the order of both decks. A laid card is a monster as often as the thieves would think so, seeing what they see."""
+    and the order of both decks. A laid card is a monster as often as the thieves would think so, seeing what they see:
+    by ``known``, cell -> chance, where they have read it, else by the quick player's rule of thumb."""
     s.rng = rng.getrandbits(64)
     other = 1 - side
     s.deck[side].sort()
@@ -327,7 +330,7 @@ def redeal(s: Site, side: int, rng: random.Random) -> None:
                     + [s.hand[other][i] for i in hand] + s.deck[other])
     rng.shuffle(hidden)
     pooled = pool(s)
-    chances = [belief(s, p, THIEF, pooled) for p in laid]
+    chances = [known[p] if known is not None and p in known else belief(s, p, THIEF, pooled) for p in laid]
 
     def take(want: Any) -> int:
         for i, c in enumerate(hidden):

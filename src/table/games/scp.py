@@ -12,8 +12,9 @@ from typing import Any, Optional, Sequence
 
 from src.ai.core.port import Action
 from src.ai.scp import quick, registry
-from src.ai.scp.bot import LEVELS, play_on, think
+from src.ai.scp.bot import LEVELS, play_on, reader, think
 from src.ai.scp.port import HAND, PORT, SEATS, card_id, move_of, redeal
+from src.ai.scp.read import reading
 from src.cards.scp.site import CREWS, DECKS, SITES
 from src.engine import scp_core as C
 from src.engine.scp_core import GUARDS, MONSTER, OFFICE, THIEVES
@@ -53,9 +54,22 @@ def unseen(s: Any) -> dict[str, Any]:
         for m, n in sorted(monsters.items(), key=lambda x: (-x[0].worth, -x[0].need, x[0].name))]}
 
 
+def read_now(game: Any) -> dict[int, float]:
+    """Cell -> the chance of a monster in it to somebody who sees what the thieves see, for every laid card."""
+    if game.read is None:
+        game.read = reading(game.site)
+    return game.read
+
+
+def read_by(game: Any, me: int) -> Optional[dict[int, float]]:
+    """What the lines of a guest go by where it cannot see the cells itself."""
+    return read_now(game) if me == THIEVES else None
+
+
 class SCP(TableGame):
     id, name, port, hand = "scp", "SCP", PORT, HAND
-    passing = {"Site.log": None}
+    passing = {"Site.log": None, "Game.read": None}
+    enough = 4000  # Hard with four times its 4000 tries was no better in 108 pairs of matches
 
     def decks(self) -> list[Deck]:
         return [Deck(d.key, d.name, d.line, art(d.boss), "guards" if d.side == GUARDS else "thieves") for d in SITES + CREWS]
@@ -89,11 +103,13 @@ class SCP(TableGame):
         turn = s.to_move()
         if turn is None or turn[0] != me:
             return []
-        _best, worth = think(s, me, rng, replace(LEVELS["hard"], seconds=seconds), time.monotonic)
+        known = read_by(game, me)
+        thief = reader(s, known)
+        _best, worth = think(s, me, rng, replace(LEVELS["hard"], seconds=seconds), time.monotonic, known)
         out = []
         for _value, move in worth[:8]:
             world, line = s.clone(), []
-            redeal(world, me, rng)
+            redeal(world, me, rng, known)
             while len(line) < MOST_IN_A_LINE:
                 line.append(self.hand.action(world, move))
                 if line[-1].chance or move == ("end",):
@@ -101,7 +117,7 @@ class SCP(TableGame):
                 world.do(move)
                 if (turn := world.to_move()) is None or turn[0] != me:
                     break
-                move = quick.pick(world, rng)
+                move = quick.pick(world, rng, quick.GUARD, thief)
             out.append(tuple(line))
         return out
 
@@ -109,14 +125,16 @@ class SCP(TableGame):
         """The line, then up to three turns from now by the quick player and what the bots' net makes of it: that tells more
         than a poor ending. On the rules themselves: the port finds words for every move, which takes longer than playing on."""
         s, me, r = game.site.clone(), SEATS.index(seat), random.Random(seed)
-        redeal(s, me, r)
+        known = read_by(game, me)
+        thief = reader(s, known)
+        redeal(s, me, r, known)
         until = s.turn + 3
         for action in line:
             turn, move = s.to_move(), move_of(action.id)
             if turn is None or turn[0] != me or move not in s.moves():
                 break
             s.do(move)
-        chance = play_on(s, r, until)
+        chance = play_on(s, r, until, thief=thief)
         return chance if me == GUARDS else 1 - chance
 
     def unseen(self, game: Any, seat: str, foe: str) -> dict[str, Any]:
@@ -130,12 +148,11 @@ class SCP(TableGame):
     def odds(self, game: Any, seat: str) -> str:
         """How likely each laid card is a monster to somebody who sees what the thieves see; the guards read how their lies look."""
         s = game.site
-        pooled = quick.pool(s)
-        said = [f"cell {p} {100 * quick.belief(s, p, quick.THIEF, pooled):.0f}%" for p in s.laid() if s.cells[p].card not in s.seen]
+        said = [f"cell {p} {100 * chance:.0f}%" for p, chance in read_now(game).items() if s.cells[p].card not in s.seen]
         if SEATS.index(seat) == GUARDS:
             return f"What the thieves can see says, of a monster: {', '.join(said)}." if said else ""
         if s.hand[GUARDS] and not s.watch[THIEVES]:
-            said.append(f"a card from their hand in the office {100 * pooled[0]:.0f}%")
+            said.append(f"a card from their hand in the office {100 * quick.pool(s)[0]:.0f}%")
         return f"Chance that it is a monster, by what you can see: {', '.join(said)}. The rest are lies." if said else ""
 
     # ---------------------------------------------------------------- what a seat sees
@@ -309,6 +326,8 @@ class _Told:
     def side(self, who: str) -> str:
         p, mine = self.board[who], who == "you"
         names = lambda zone: ", ".join(map(self.name, p[zone])) if isinstance(p[zone], list) else "?"  # noqa: E731
+        piled = lambda zone: ", ".join(f"{n} {name}" if n > 1 else name for name, n in Counter(  # noqa: E731
+            self.name(c).split(" [")[0] for c in p[zone]).items()) if isinstance(p[zone], list) else "?"
         said = [f"{'You' if mine else 'They'} are the {p['side']}: {value(p['score'])} of {value(p['target'])} points, "
                 f"{value(p['money'])} money, {value(p['actions'])} of {value(p['actions_each'])} actions left, "
                 f"{value(p['hand_size'])} cards in hand (keeps {value(p['hand_limit'])}), {value(p['library'])} in the deck"]
@@ -317,7 +336,7 @@ class _Told:
         said.append(f"  leader: {self.name(p['boss'])}" + (f"; on the table: {names('table')}" if p["table"] else ""))
         for zone, word in (("won", "monsters won"), ("graveyard", "thrown away")):
             if p[zone]:
-                said.append(f"  {word}: {names(zone)}")
+                said.append(f"  {word}: {piled(zone)}")
         return "\n".join(said)
 
     def run(self, run: Any) -> str:
