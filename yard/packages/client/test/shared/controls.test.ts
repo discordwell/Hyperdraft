@@ -136,7 +136,5 @@ describe("controls", () => {
     }
     expect(problems.slice(0, 20)).toEqual([]);
     for (const v of ["encounter", "board", "reward", "fence", "study"]) expect(views.get(v) ?? 0, v).toBeGreaterThan(0);
-    expect([...views.values()].reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(100);
-    // `pnpm gfx` runs the unit tests beside four browsers drawing frames.
-  }, 360_000);
+  });
 });

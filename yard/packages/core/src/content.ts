@@ -4,7 +4,7 @@
 
 import type { Json, MechanicId } from "./mechanic.ts";
 import type { ActionId, CardId, CaseId, EnemyId, FavorId, FlagId, JobId, LeadId, PersonId, RelicId, StepKey, WayId } from "./ids.ts";
-import type { Condition, DeckWork, Effect, Passives, RewardGrant, Trigger } from "./ops.ts";
+import type { Amount, Condition, DeckWork, Effect, Passives, RewardGrant, Trigger } from "./ops.ts";
 import type { CardSymbol, NonEmpty, Sym, Symbols } from "./symbols.ts";
 import type { StatusId } from "./statuses.ts";
 import type { Bps } from "./math.ts";
@@ -424,8 +424,8 @@ export function grownStep(def: StepDef, g: StepGrowth, actor: DefeatTarget | nul
  */
 export type Mark = number | { readonly x: number; readonly lift: number };
 
-/** A plate in the art catalog: a case's own background or a district's. */
-export type PlateKey = `bg/case/${string}` | `bg/district/${string}`;
+/** A plate in the art catalog: a case's own background, a district's, or an act's. */
+export type PlateKey = `bg/case/${string}` | `bg/district/${string}` | `bg/act/${ActNo}`;
 
 /** A way into the picture (a window, a door, a drain): where a wave's tell stands and its enemies come in (rule 179). */
 export type Way = {
@@ -663,6 +663,8 @@ export type PayWay = { readonly when: readonly Condition[]; readonly says: strin
   readonly each?: { readonly gold: number; readonly of: Grudges };
   /** What else comes with it. */
   readonly gives?: readonly RewardGrant[];
+  /** Its gold is counted from the room as the case closes (a pot, a bet that shrinks): no less and no more than `gold`, which is what the lead says. */
+  readonly counts?: Amount;
   /** Its gold was in your hand as you took the lead (a kind of lead's own way, `JobDef`), and the case pays none as it closes. */
   readonly upFront?: true };
 

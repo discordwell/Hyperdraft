@@ -57,7 +57,7 @@ import { callerAct, callerNow, wayWords } from "./run/callers.ts";
 import { caseHere, jobDef, jobSays, morePeople } from "./run/jobs.ts";
 import type { LeadCold, LeadPay } from "./run/leads.ts";
 import { bossCase, mustFollow, offDutyBar, offDutyUsable } from "./run/days.ts";
-import { endingPanels, passPay, wayPaid } from "./run/rewards.ts";
+import { endingPanels, passPay, wayPaid, waysNow } from "./run/rewards.ts";
 import { asTraded, keptNames } from "./run/fence.ts";
 import type { MapView } from "./run/map.ts";
 import { actKeepsKit, dealFind } from "./run/kit.ts";
@@ -1794,10 +1794,11 @@ function payingView(es: EncSim): Pick<EncounterView, "paying"> {
   const kase = paidAs(es.game, es.run, caseDef(es.game.content, es.enc.caseId), es.enc.job);
   const now = wayPaid(es);
   if (now === null) return {};
-  const ways = rewardsOf(es.game, es.run, kase, es.enc.soured).map((p): PayingView => ({ ...p, text: payText(es.game, p) }));
+  const counted = kase.pays!.some((w) => w.counts !== undefined);
+  const ways = rewardsOf(es.game, es.run, counted ? { ...kase, pays: waysNow(es) as NonNullable<typeof kase.pays> } : kase, es.enc.soured).map((p): PayingView => ({ ...p, text: payText(es.game, p) }));
   const byDeed = kase.pays!.some((w) => w.when.some((c) => c.cond === "stepDone" || (c.cond === "compare" && c.of.count === "deed")));
-  // One way to pay is said on the lead and has nothing to choose in here.
-  if (ways.length < 2) return {};
+  // One way to pay is said on the lead and has nothing to choose in here, unless what it comes to moves with the fight.
+  if (ways.length < 2 && !counted) return {};
   return { paying: { now: ways[kase.pays!.findIndex((w) => w.says === now.says)]!, ways, ...(byDeed ? { byDeed } : {}) } };
 }
 
