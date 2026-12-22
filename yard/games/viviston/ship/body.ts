@@ -319,7 +319,8 @@ function lamps(S: Sculpt, B: Body, q: number, end: number): void {
   for (const s of [1, -1]) at.slice(0, Math.round(q * at.length)).forEach(([x, phi, z]) => {
     const p = B.at(x, phi * s, 1.035), n = B.frame(x, phi * s, 1).n;
     S.sac(p, n, [0.25, 1, 0], 0.07 * z, 0.2 * z, 0.14 * z, { k: 0.1 });
-    S.sac(add(p, mul(n, 0.1 * z)), n, [0.25, 1, 0], 0.09 * z, 0.14 * z, 0.09 * z, { is: 'wet', glow: 0.9, k: 0.015, layer: LAYER.INNER });
+    S.ring(add(p, mul(n, 0.075 * z)), n, [0.25, 1, 0], 0.115 * z, 0.032 * z, { squash: 1.5, k: 0.03, layer: LAYER.INNER }); // a lid about it
+    S.sac(add(p, mul(n, 0.085 * z)), n, [0.25, 1, 0], 0.075 * z, 0.135 * z, 0.085 * z, { is: 'wet', glow: 0.78, k: 0.012, layer: LAYER.INNER });
   });
 }
 

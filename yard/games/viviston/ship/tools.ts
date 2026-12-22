@@ -142,7 +142,8 @@ export function handAt(g: Pick<Grow, 'S' | 'r'>, w: V3, dir: V3, back: V3, size:
   if (small) S.ball(at(0.26, 0, 0), d, N, 0.34 * size, 0.12 * size, 0.23 * b * size, { u0: u, ...m }); else S.sac(at(0.26, 0.0, 0), d, N, 0.32 * size, (pose === 'fist' ? 0.17 : 0.105) * size, 0.215 * b * size, { k: 0.1 * size, u0: u, u1: u, ...m, ...o.palm });
   bone([at(small ? -0.2 : -0.08, 0, 0), at(0.12, 0.01, 0)], [0.11 * size, 0.12 * size], { k: 0.12 * size, u0: u, u1: u, fine: 2, ...m });
   const finger = (from: V3, way: V3, bendTo: V3, L: number, c: readonly number[], thick: number) => {
-    const P: V3[] = [sub(from, mul(way, 0.16 * size)), from], R = [0.052, 0.068]; let a = 0, q = from;
+    const P: V3[] = [sub(from, add(mul(way, 0.16 * size), mul(N, 0.03 * size))), from], R = [0.03, 0.06]; // it comes up out of the flesh, never lies on it
+    let a = 0, q = from;
     [0.42, 0.33, 0.25].forEach((k, i) => { a += c[i]!; const v = add(mul(way, Math.cos(a)), mul(bendTo, Math.sin(a))), e = add(q, mul(v, k * L * size)); P.push(mix(q, e, 0.5), e); R.push([0.046, 0.04, 0.034][i]!, [0.058, 0.05, 0.012][i]!); q = e; });
     S.thread(P, R.map((v) => v * thick * (shut ? 1.25 : 1) * size), { u0: u, u1: 1, fine: 3, sides: o.alone ? 14 : 8, ...m });
     if (o.alone) { const a = P[P.length - 2]!, b = P[P.length - 1]!, v = unit(sub(b, a)), h = unit(sub(mul(bendTo, -1), mul(v, -dot(bendTo, v)))), w = 0.05 * thick * size; S.ball(add(mix(a, b, 0.42), mul(h, w * 0.72)), v, h, w * 1.25, w * 0.42, w * 0.8, { is: 'bone', ink: 0.55, u0: 1 }); }
@@ -153,7 +154,7 @@ export function handAt(g: Pick<Grow, 'S' | 'r'>, w: V3, dir: V3, back: V3, size:
   for (let i = 0; i < many; i++) {
     const a = (i - (many - 1) / 2) * 0.118 * b * (4 / Math.max(4, many)), L = ([0.86, 1.04, 1.0, 0.78][i % 4] ?? 0.9) * (0.95 + 0.1 * r()), sp = (i - (many - 1) / 2) * 0.16 * J[3] + (r() - 0.5) * 0.05, straight = pose === 'point' && i === 0, k = 0.85 + 0.3 * r();
     const c = straight ? [-0.05, 0.08, 0.06] : [J[0] * k, J[1] * k, J[2] * k], way = unit(add(d, mul(A, sp)));
-    bone([at(0.06, 0.04, a * 0.5), at(0.36, 0.06, a), at(0.47, 0.055, a * 1.08)], [0.04, 0.07 * Math.sqrt(b), 0.06].map((v) => v * size), { k: 0.06 * size, u0: u, u1: u, fine: 3, ...m });
+    bone([at(0.06, 0.04, a * 0.5), at(0.36, 0.06, a), at(0.47, 0.055, a * 1.08), add(at(0.45, 0.05, a * 1.08), mul(way, 0.13 * size))], [0.04, 0.07 * Math.sqrt(b), 0.06, 0.02].map((v) => v * size), { k: 0.06 * size, u0: u, u1: u, fine: 3, ...m });
     finger(at(0.45, 0.05, a * 1.08), way, down, straight ? L * 1.1 : shut ? L * 0.8 : L, c, Math.sqrt(b));
   }
   if (o.alone) return;

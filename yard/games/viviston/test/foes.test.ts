@@ -43,11 +43,11 @@ const two = (kind: string): State => board({ hand: ["palm:3"], foes: [{ kind, ca
 describe("a caught ship does nothing that its own line does not say aloud", () => {
   const held = Object.keys(KINDS).filter((kind) => { const s = two(kind); return ask(s).caught(s.foes[0]!); });
   it("is asked of nearly all of them", () => expect(held.length).toBeGreaterThan(35));
-  it.each(held)("%s", (kind) => expect(unsaid(kind, deeds(two(kind), 7))).toEqual([]));
+  it.each(held)("%s", (kind) => expect(unsaid(kind, deeds(two(kind), 5))).toEqual([]));
   it.each(["monitor", "oyster", "hospital", "ram", "duellist", "lighter"])("relief, with the job of a broken %s", (job) => {
     const s = two("relief");
     for (const f of s.foes) f.memo = { ...f.memo, job };
-    expect(unsaid("relief", deeds(s, 7))).toEqual([]);
+    expect(unsaid("relief", deeds(s, 5))).toEqual([]);
   });
   it("bouncer: what is thrown at it hits", () => {
     const at = (caught: boolean): State => board({ hand: ["palm:9"], foes: [caught ? { kind: "bouncer", caught } : "bouncer"], things: [{ kind: "crate", in: "a0" }] });

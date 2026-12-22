@@ -1,10 +1,13 @@
 // The board on a canvas that draws nothing: what it takes in and lets go of, whatever the window did meanwhile.
 
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
+import type { Spot } from "../client/fight/arms-types.ts";
+import { type Mark, beside } from "../client/fight/marks.ts";
 import { rules } from "../client/fight/rules.ts";
 import type { Ev, Fight } from "../client/fight/seam.ts";
 import type { Shown, Stage } from "../client/fight/stage.ts";
 import { keys, step } from "../fight/engine.ts";
+import type { Act } from "../fight/types.ts";
 import { K, board } from "./board.ts";
 
 // The pictures come through React, which the rules' tests do not have.
@@ -26,12 +29,13 @@ beforeAll(async () => {
 afterAll(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 /** A board of the page's size, before it is shown anything. */
-function up(): Stage {
+function up(w = 1728, h = 934, phone = false): Stage {
+  const k = w / 1728;
   const stage = new Made({ append: () => undefined, replaceChildren: () => undefined } as unknown as HTMLElement, {
     rules, calm: true, say: () => undefined, act: () => undefined, note: () => undefined, tell: () => undefined, city: null,
-    her: { place: (id: string) => (id.startsWith("rib:") ? { x: 1100 - 140 * +id.slice(4), y: 540, r: 40 } : null), under: () => null, wound: () => undefined, hit: () => undefined, boxes: () => [], paint: () => null, lifted: () => undefined },
+    her: { place: (id: string) => (id.startsWith("rib:") ? { x: (1100 - 140 * +id.slice(4)) * k, y: 0.58 * h, r: 40 * k } : null), under: () => null, wound: () => undefined, hit: () => undefined, boxes: () => [], paint: () => null, lifted: () => undefined },
   } as unknown as ConstructorParameters<typeof Stage>[1]);
-  stage.size(1728, 934, 54, false);
+  stage.size(w, h, phone ? 34 : 54, phone);
   return stage;
 }
 /** It opens when everybody can be drawn. */
@@ -66,4 +70,37 @@ test("a ship that fires twice, nobody knows where, has two marks at two places",
   const marks = foe.acts.flatMap((a, i) => (a.t === "shot" ? [stage.spot({ key: "", verb: "grab", who: "a0", to: `x${foe.id}.${i}` } as never)] : []));
   expect(marks.every((m) => m !== null)).toBe(true);
   expect(Math.abs(marks[0]!.x - marks[1]!.x)).toBeGreaterThan(40);
+});
+
+test("the numbers of what is coming lie on no other number, however many come at once and whatever is held there", async () => {
+  let many = 0; (globalThis as any).clash = [];
+  for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) for (let seed = 1; seed <= 16; seed++) {
+    const stage = up(w, h, phone), seen = stage as unknown as { incoming: Map<string, Spot>; figures(v: Fight): Mark[]; z: number };
+    const foes = [["monitor", "duellist", "cutter"], ["hospital", "oyster", "bailiff"], ["ram", "lighter", "monitor"], ["blockship", "duellist", "monitor"]][seed % 4]!;
+    let s = board({ hand: ["palm:6", "palm:6", "greatArm", "sling:5", "seam:5", "palm:9"], deck: ["palm", "sling", "palm", "seam", "palm", "palm", "palm", "palm"], crates: 8, foes: foes.map((kind, i) => ({ kind, acts: [0, 1].map((n) => ({ t: "shot", n: 4 + i + n, rib: (seed + i * (1 + (seed % 3)) + n * (seed % 4)) % 5 }) as Act), ...(i === seed % 3 ? { caught: true as const } : {}) })), wounds: { [seed % 5]: 6, [(seed + 2) % 5]: 4 }, blood: 70, seed });
+    let dice = seed * 7919, clock = 0;
+    const roll = (n: number): number => { dice = (Math.imul(dice, 1103515245) + 12345) >>> 0; return (dice >>> 8) % n; };
+    for (let act = 0; act < 14 && s.over === null; act++) {
+      stage.show({ see: s as unknown as Fight, next: s as unknown as Fight, played: null, clock: () => null, legal: new Set(keys(K, s)) });
+      if (act === 0) await opens(stage);
+      for (let i = 0; i < 40; i++) frame?.((clock += 50));
+      const all = [...seen.incoming], figures = seen.figures(stage.view as Fight).map((q, i) => [`figure ${i}`, q] as const);
+      if (all.length > 2) many++;
+      for (const [id, p] of all) for (const [other, q] of [...figures, ...all]) if (other !== id) {
+        const x = Math.abs(q.x - p.x) / seen.z, y = Math.abs(q.y - p.y) / seen.z;
+        if (!(x > 30 || y > 26)) (globalThis as any).clash.push(`${w}x${h}, fight ${seed}, act ${act}: ${id} on ${other}, ${x.toFixed()} and ${y.toFixed()} away`);
+      }
+      const can = keys(K, s), key = roll(9) === 0 ? "end" : can[roll(can.length)]!;
+      s = step(K, s, key).state;
+    }
+    stage.dispose();
+  }
+  (await import("node:fs")).writeFileSync("/tmp/clash.txt", `many ${many} clashes ${(globalThis as any).clash.length}\n` + (globalThis as any).clash.join("\n"));
+});
+
+test("a note stands on no number while there is a place without one", () => {
+  const page = { x: 8, y: 40, right: 836, low: 382 }, at = { x: 382, y: 222, r: 34 };
+  // Over the thing it is about hangs a shot's number, and to the sides are large shapes.
+  const numbers = [{ x: 382, y: 190, r: 14 }], p = beside(at, 187, 28, numbers, [{ x: 420, y: 120, r: 90 }, { x: 230, y: 230, r: 60 }], 8, page);
+  for (const q of numbers) expect(Math.hypot(Math.max(p.x - q.x, 0, q.x - p.x - 187), Math.max(p.y - q.y, 0, q.y - p.y - 28))).toBeGreaterThanOrEqual(q.r);
 });

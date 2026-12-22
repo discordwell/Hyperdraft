@@ -94,7 +94,7 @@ describe("greatArm", () => {
     expect(end(board({ hand: ["greatArm+own"], deck: [], foes: [POST] })).arms).toHaveLength(1);
   });
   it("metal: squeezes as it grabs, and again as the turn ends", () => {
-    const s = press(board({ hand: ["greatArm+metal"], foes: [POST] }), "grab:a0:f1");
+    const s = press(board({ hand: ["greatArm+metal:7"], foes: [POST] }), "grab:a0:f1");
     expect(s.foes[0]?.hull).toBe(93);
     expect(end(s).foes[0]?.hull).toBe(86);
   });
@@ -111,7 +111,7 @@ describe("thickSkin", () => {
   });
   it("own: a wound that closes in it is a plate, as large as the wound was at its largest", () => {
     // 10, squeezed to 1, hit for 4, and closed.
-    const open = end(press(board({ hand: ["thickSkin+own", "seam"], foes: [shoots(2, 4)], wounds: { 2: 10 } }), "grab:a0:w2", "grab:a1:w2"));
+    const open = end(press(board({ hand: ["thickSkin+own:3", "seam"], foes: [shoots(2, 4)], wounds: { 2: 10 } }), "grab:a0:w2", "grab:a1:w2"));
     expect(open.wounds[2]?.n).toBe(5);
     const shut = end(put(open, []));
     expect(shut.wounds[2]?.n).toBe(0);
@@ -148,7 +148,7 @@ describe("everybodyPull", () => {
 describe("raw", () => {
   const wounds = { 0: 1, 1: 1 };
   it("has 2 more for each wound that no hand is on", () => {
-    const s = board({ hand: ["raw", "palm"], foes: [POST], wounds });
+    const s = board({ hand: ["raw:2", "palm"], foes: [POST], wounds });
     expect(end(press(s, "grab:a0:f1")).foes[0]?.hull).toBe(94);
     expect(end(press(s, "grab:a0:f1", "grab:a1:w0")).foes[0]?.hull).toBe(96);
   });

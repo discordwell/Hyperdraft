@@ -103,7 +103,7 @@ export const takeThis = part({
     flies: (_c, _a, _n, id) => (isWound(id) ? true : undefined),
     again: (_c, _a, _n, id) => isWound(id),
   },
-  own: { name: "And This", grip: 3, text: "The wound stays on her as large as it was.", on: { comesBack: (_c, _a, _n, id) => (isWound(id) ? "there" : undefined) } },
+  own: { name: "And This", grip: 4, text: "The wound stays on her as large as it was.", on: { comesBack: (_c, _a, _n, id) => (isWound(id) ? "there" : undefined) } },
   metal: {
     name: "Yours Now", text: "It opens on the foe instead, and bleeds there.",
     on: {
@@ -202,7 +202,7 @@ export const idleHands = part({
   },
   own: { name: "Contagious", text: "So does every other empty hand.", on: { staysOther: (c, a, _n, b) => waiting(c, a) && b.on === null && !b.acted && !b.limp } },
   metal: {
-    name: "Devil's Work", text: "Can hit a foe with all its grip. Then it is {start} again, and stays.",
+    name: "Devil's Work", grip: 3, n: { start: 3 }, text: "Can hit a foe with all its grip. Then it is {start} again, and stays.",
     on: {
       strike: (c, a, n, id) => {
         const f = c.foe(id);
@@ -301,15 +301,15 @@ const crowd = (c: C, id: string, far: boolean): number => {
   return seen.length;
 };
 export const heaveHo = part({
-  id: "heaveHo", name: "Heave-Ho", family: "grown", rarity: "uncommon", looks: "rib", grip: 2, places: 1, n: { more: 5 },
+  id: "heaveHo", name: "Heave-Ho", family: "grown", rarity: "uncommon", looks: "rib", grip: 3, places: 1, n: { more: 5 },
   text: "What it throws is {more} larger for each hand on it.",
   job: "a crowd into one blow",
   on: {
     weight: (c, a, n, w, id) => (c.holders(id).find((b) => has(b, "heaveHo") && throwing(b))?.id === a.id ? w + n.more * crowd(c, id, has(a, "heaveHo", "own")) : w),
   },
-  own: { name: "Down the Line", grip: 3, text: "Hands that hold those hands count, too." },
+  own: { name: "Down the Line", grip: 4, text: "Hands that hold those hands count, too." },
   metal: {
-    name: "Follow Through", grip: 3, text: "Those hands now hold what it hit.",
+    name: "Follow Through", grip: 4, text: "Those hands now hold what it hit.",
     on: {
       letGo: (c, a, _n, l) => {
         if (l.why !== "throw") return;
@@ -426,7 +426,7 @@ export const phantomLimb = part({
 });
 
 export const tantrum = part({
-  id: "tantrum", name: "Tantrum", family: "grown", rarity: "rare", looks: "arm", grip: 2, places: 1, n: { twice: 2 },
+  id: "tantrum", name: "Tantrum", family: "grown", rarity: "rare", looks: "arm", grip: 3, places: 1, n: { twice: 2 },
   text: "While it holds, everything a hand lets go of is thrown at the weakest foe.",
   job: "every slip is a throw, and nothing can be put down",
   on: {
@@ -439,9 +439,9 @@ export const tantrum = part({
       if (to) c.hurl(l.id, to.id, has(a, "tantrum", "own") && l.why === "slip" ? n.twice : 1);
     },
   },
-  own: { name: "Teeth and All", text: "What slipped hits {twice:times}." },
+  own: { name: "Teeth and All", grip: 5, text: "What slipped hits {twice:times}." },
   metal: {
-    name: "Kick the Furniture", grip: 3, text: "Grabs: so is everything that drifts.",
+    name: "Kick the Furniture", grip: 4, text: "Grabs: so is everything that drifts.",
     on: {
       grab: (c) => {
         for (const x of c.adrift().slice()) {
@@ -557,7 +557,7 @@ export const itStuck = part({
   },
 });
 export const growingPains = part({
-  id: "growingPains", name: "Growing Pains", family: "grown", rarity: "rare", looks: "arm", grip: 2, places: 1, n: {},
+  id: "growingPains", name: "Growing Pains", family: "grown", rarity: "rare", looks: "arm", grip: 3, places: 1, n: {},
   text: "Grabs a hand: for this fight it becomes another of the same.",
   job: "whatever her best hand is, a turn late",
   on: {
@@ -575,9 +575,9 @@ export const growingPains = part({
       if (stuck) c.learn(a, "itStuck", null);
     },
   },
-  own: { name: "It Stuck", grip: 3, text: "If it holds when the fight ends, it stays so for good." },
+  own: { name: "It Stuck", grip: 4, text: "If it holds when the fight ends, it stays so for good." },
   metal: {
-    name: "Borrowed", grip: 3, text: "Can grab a foe so: it fires that foe's shots at the weakest.",
+    name: "Borrowed", grip: 4, text: "Can grab a foe so: it fires that foe's shots at the weakest.",
     on: { foesDone: (c, a) => { for (const id of c.held(a).slice()) { const f = c.foe(id); if (f) c.firesAt(f); } } },
   },
 });

@@ -486,7 +486,7 @@ export const hatStand = part({
     },
   },
   metal: {
-    name: "Left Hanging", text: "When it lets go, that hand still takes none.",
+    name: "Left Hanging", grip: 5, text: "When it lets go, that hand still takes none.",
     on: { letGo: (c, _a, _n, l) => { const b = c.hand(l.id); if (b && b.on !== null) c.memo(b, "free", 1); } },
   },
 });
@@ -503,7 +503,7 @@ export const goodBoots = part({
     tireOther: (c, a, n, t, b) => (c.held(a).includes(b.id) && !has(b, "coldHands") ? n.x : t),
   },
   own: {
-    name: "Double Time", text: "Instead: the hand it holds squeezes again and again, each time with {less} grip less, then slips.",
+    name: "Double Time", grip: 5, text: "Instead: the hand it holds squeezes again and again, each time with {less} grip less, then slips.",
     on: {
       // The last of its grip goes as hands tire: a wreck is still held if the fight ends here.
       after: (c, a, n) => { for (const b of others(c, a)) if (c.held(a).includes(b.id)) while (b.on !== null && b.grip > n.less) { c.grip(b, -n.less); c.squeeze(b); } },
@@ -571,16 +571,16 @@ const tears = (c: C, a: Hand, id: string, x: number): void => {
   else if (wreck !== "" && a.on !== wreck) takes(c, a, wreck);
 };
 export const tinOpener = part({
-  id: "tinOpener", name: "Tin Opener", family: "taken", rarity: "uncommon", looks: "claw", grip: 3, places: 1, n: { x: 6, thrown: 2 },
+  id: "tinOpener", name: "Tin Opener", family: "taken", rarity: "uncommon", looks: "claw", grip: 4, places: 1, n: { x: 8, thrown: 2 },
   text: "Grabs a foe: tears {x} off its hull as a wreck, and holds that.",
   job: "a wreck out of something still alive",
   on: {
     grab: (c, a, n, id) => tears(c, a, id, n.x),
     broke: (c, a, _n, what) => c.memo(a, "wreck", what.wreck ?? ""),
   },
-  own: { name: "Big Tin", grip: 4, text: "As much as its pull, if that is more.", on: { grab: (c, a, n, id) => { const f = c.foe(id); if (f) tears(c, a, id, Math.max(n.x, c.pullOf(f))); } } },
+  own: { name: "Big Tin", grip: 5, text: "As much as its pull, if that is more.", on: { grab: (c, a, n, id) => { const f = c.foe(id); if (f) tears(c, a, id, Math.max(n.x, c.pullOf(f))); } } },
   metal: {
-    name: "Hole in the Side", grip: 4, text: "The next throw at that foe counts {thrown:times}.",
+    name: "Hole in the Side", grip: 5, text: "The next throw at that foe counts {thrown:times}.",
     on: { grab: (c, a, n, id) => { const f = c.foe(id); if (!f) return; c.memo(f, "thrown", n.thrown); tears(c, a, id, n.x); } },
   },
 });
@@ -617,7 +617,7 @@ export const oneWithButtons = part({
   job: "a second end of turn in the middle of this one",
   on: { grab: (c, a) => pressAll(c, a) },
   own: {
-    name: "All of Them", grip: 3, text: "A hand with nothing left to hold may act again.",
+    name: "All of Them", grip: 4, text: "A hand with nothing left to hold may act again.",
     on: {
       grab: (c, a) => {
         const held = others(c, a);

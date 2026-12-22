@@ -7,7 +7,7 @@ import { CARDS } from "../content/cards.ts";
 import { PEOPLE } from "../content/people.ts";
 import { FOLK } from "../ship/folk.ts";
 import { MODELS } from "../ship/kinds.ts";
-import { lifted, paintOf, plan } from "../ship/plan.ts";
+import { another, lifted, paintOf, plan, toneOf } from "../ship/plan.ts";
 import { THINGS } from "../ship/things.ts";
 
 type Looks = Readonly<Record<string, { readonly looks: string }>>;
@@ -36,6 +36,20 @@ describe("the ship", () => {
     const p = plan([box(0), box(1), box(2, 0.97)], 1, new Map(), true);
     expect(p.crates.map((c) => paintOf(c)).every((c) => /^#[0-9a-f]{6}$/.test(c))).toBe(true);
     expect(p.placed.every((q) => p.crates.some((c) => c.part === q.index))).toBe(true);
+  });
+  // on the title's Continue she once stood as she set out, till the body of the run was built
+  it("knows another run's body from her own with a part or two more", () => {
+    const of = (from: number, n: number) => Array.from({ length: n }, (_, i) => ({ id: `card:${from + i}`, kind: "gland", what: "palm" })), box = { id: "box:0", kind: "container" };
+    expect(another(of(0, 9), of(0, 12))).toBe(false);
+    expect(another([...of(0, 9), box], [...of(0, 8), { id: "way", kind: "way", size: 0.5 }])).toBe(false);
+    expect(another(of(0, 9), of(0, 24))).toBe(true);
+    expect(another(of(0, 9), of(20, 9))).toBe(true);
+  });
+  it("darkens with how far she has come, and the way itself is no part of her", () => {
+    const a = { id: "a", kind: "gland", what: "palm", at: 0.47 }, way = (size: number) => ({ id: "way", kind: "way", size });
+    expect(toneOf([a, way(0.1)])).toBeLessThan(toneOf([a, way(0.6)]));
+    expect(toneOf([a, way(0.6)])).toBeLessThan(toneOf([a, way(1)]));
+    expect(plan([way(0.5), a], 1, new Map(), true).placed.map((q) => q.part.id)).toEqual(["a"]);
   });
   // the game is built by loading its modules where there is no page: one that asked for the window as it loaded stopped every build
   it("loads where there is no page", async () => {

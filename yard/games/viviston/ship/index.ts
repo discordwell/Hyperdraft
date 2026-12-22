@@ -2,7 +2,7 @@
 // (field.ts, mesh.ts, worker.ts), block by block, so that a new part costs only the blocks it touches; look.ts gives the skin its light.
 import * as THREE from 'three';
 import type { Block, Placed, Plan } from './plan.ts';
-import { blocks, isWay, lifted, paintOf, plan, stepOf, toneOf } from './plan.ts';
+import { another, blocks, isWay, lifted, paintOf, plan, stepOf, toneOf } from './plan.ts';
 import { MODELS } from './kinds.ts';
 import type { Patch } from './mesh.ts';
 import { Mesher } from './mesh.ts';
@@ -427,8 +427,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     // one part more or less: the rest of her stays as she is, and what it changes in her bearing comes a little after
     const small = !first && !opts.still && hull !== null && Math.abs(hull.plan.g - step) < 0.23 && next.filter((p) => !before.has(p.id)).length + parts.filter((p) => !next.some((q) => q.id === p.id)).length <= 3;
     // another run's body and not this one grown by a part or two: what stands there now is not her, and is not shown while hers is made
-    const thing = (l: readonly Part[]) => l.filter((p) => p.kind !== 'container' && !isWay(p)), now = thing(next), then = thing(parts);
-    const other = first || now.filter((p) => !before.has(p.id)).length + then.filter((p) => !now.some((q) => q.id === p.id)).length > 5;
+    const other = first || another(parts, next);
     if (other) veil(true);
     const h = await build(next, cache, memory, bare, small ? hull!.plan.g : step);
     if (opts.still) await painted;

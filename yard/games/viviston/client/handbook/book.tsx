@@ -35,6 +35,9 @@ function PageOf({ e }: { readonly e: Entry }) {
 /** Whether a page names a ship met in the last act and nowhere before it: such names wait for a press. */
 const inLast = (e: Entry): boolean => e.kind === "foe" && holdsBack(bare(e.id)) === null && actsOf(bare(e.id)).every((a) => a === ACTS.length);
 
+/** The last ship, out of the order of the rest: its place there would tell its name. */
+const hidden = (e: Entry): boolean => e.kind === "foe" && holdsBack(bare(e.id)) === "all";
+
 /** The things of a shelf in one narrow list beside an open page, so that the next one is a press away. */
 function Index({ of }: { readonly of: Entry }) {
   const here = useRef<HTMLElement>(null);
@@ -43,8 +46,9 @@ function Index({ of }: { readonly of: Entry }) {
   const line = (e: Entry): ReactNode => <span key={e.id} aria-current={e.id === of.id ? "page" : undefined} data-rank={e.kind === "foe" ? rankOf(bare(e.id)) : undefined}><To to={e.id} quiet>{e.title}</To></span>;
   return (
     <nav ref={here} className="hb-index" aria-label={BOOK.index}>
-      {list.filter((e) => !inLast(e)).map(line)}
+      {list.filter((e) => !inLast(e) && !hidden(e)).map(line)}
       {of.kind === "foe" && <Shut keep says={SHIPS_SAY.shipsOf(ACTS.at(-1) ?? "")}>{list.filter(inLast).map(line)}</Shut>}
+      {list.filter(hidden).map(line)}
     </nav>
   );
 }
@@ -71,6 +75,8 @@ export function Book({ at, go, back, close }: BookProps) {
   const looking = typed.trim() !== "", on = page === undefined ? shelf : page.shelf;
   const open = useCallback((id: string) => { setTyped(""); go(id); }, [go]);
   useEffect(() => { body.current?.scrollTo?.({ top: 0 }); }, [at, looking, shelf]);
+  // A page reached some other way than from here, by its address or the browser's own back, is not hidden under a search.
+  useEffect(() => { setTyped(""); }, [at]);
   // Only as a page opens: a tab pressed on an open page has to win over it.
   useEffect(() => { if (page !== undefined) setShelf(page.shelf); }, [page]);
   useEffect(() => { root.current?.focus({ preventScroll: true }); }, []);

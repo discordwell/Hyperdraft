@@ -5,6 +5,7 @@ import type { Act, C, FoeKind, SeenFoe } from "../fight/types.ts";
 import { fill } from "../rules/fill.ts";
 import type { Difficulty } from "../rules/types.ts";
 import type { Move, Round, Sheet } from "./shape.ts";
+import { NEVER } from "./shape.ts";
 import { FOE_SAYS, words } from "./words.ts";
 
 /** Turns looked at, the longest round looked for, and the dice thrown to see whether a plan leaves anything to them. */
@@ -111,5 +112,5 @@ export function readSheet(kind: string, k: FoeKind, shares: Readonly<Record<Diff
   const inRounds = out.flatMap((r) => r.moves.map((m) => m.words.hard)).join(" ").toLowerCase();
   // Acts of its own that it only does as an answer to her; one whose number comes with the act has none to say here.
   const own = Object.values(k.does ?? {}).filter((d) => !/\{n\b/.test(d.text)).map((d) => ownSay(d.text, k.n)).filter((line) => !inRounds.includes(line.replace(/\.$/, "").toLowerCase()));
-  return { hull: k.hull, pull: k.pull, wreck: k.wreck, rule: fill(k.text, k.n), rounds: out, tightens: !every.some((t) => t.sized) ? null : every.some((t) => t.once) ? "blast" : "shot", always: [...(k.light === true ? [FOE_SAYS.light] : []), ...(k.meek === true ? [FOE_SAYS.meek] : []), ...own, ...(still.size === 0 ? [] : [FOE_SAYS.still(together([...still]))])] };
+  return { hull: k.hull, pull: k.pull, wreck: k.wreck, rule: fill(k.text, k.n), rounds: out, tightens: !every.some((t) => t.sized) ? null : every.some((t) => t.once) ? "blast" : "shot", always: [...(k.light === true ? [FOE_SAYS.light] : []), ...(k.meek === true ? [FOE_SAYS.meek] : []), ...own, ...(still.size === 0 || k.pull >= NEVER ? [] : [FOE_SAYS.still(together([...still]))])] };
 }

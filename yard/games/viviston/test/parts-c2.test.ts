@@ -236,7 +236,7 @@ describe("The Good Silver", () => {
     expect(hull(cut(""), "f1")).toBe(100 - 3 * (2 + 3) - (2 + 3));
   });
   it("Forty Knives: and more for each before it", () => {
-    expect(hull(cut("+own"), "f1")).toBe(100 - 5 - 7 - 9 - 11);
+    expect(hull(cut("+own:2"), "f1")).toBe(100 - 5 - 7 - 9 - 11);
   });
   it("Carving: each hurt takes one off its pull", () => {
     expect(cut("+metal").foes[0]?.pull).toBe(26);

@@ -19,12 +19,13 @@ import { ENTRIES, PART_IDS, STOPS, entryAt, holdsBack, leadsTo, linesOf, lookUp 
 import { RIBS } from "../wiki/fight.ts";
 import { nameOf as inFight } from "../fight/words.ts";
 import { RULED_ARMS, RULED_PARTS, RULED_PEOPLE } from "../wiki/rulings.ts";
+import { NEVER } from "../wiki/shape.ts";
 import { nameOf, sheetOf, taleOf } from "../wiki/source.ts";
 import { USUAL } from "../wiki/usual.ts";
 import { buildHandbook } from "../wiki/build.ts";
 import { trip, waterOf } from "../wiki/waters.ts";
 import { ARMS_SHOWN, PEOPLE_SAY, QUESTIONS } from "../wiki/words.ts";
-import { begin } from "./quick.ts";
+import { begin, press as play } from "./quick.ts";
 import { K, board, end, press, allowed } from "./board.ts";
 
 const at = (id: string) => entryAt.get(id)!;
@@ -74,10 +75,13 @@ describe("the wiki", () => {
     for (const id of Object.keys(book.foes)) for (const line of sheetOf(id).rule.split(/(?<=[.:])\s+/)) expect(line, id).not.toMatch(/^(Hit|Put|Throw|Take|Catch|Grab|Hold|Keep|Break|Let|Use|Kill)\b|\bfirst\.$/);
   });
 
-  it("says which arms each boss shows, and shows all of them", () => {
-    for (const act of [1, 2]) {
+  it("says which arms each boss always shows, as a run shows them", () => {
+    for (const act of [1, 2]) for (const seed of [1, 2, 3]) {
+      const s = begin(seed), boss = s.chart.stops.find((x) => x.kind === "boss")?.id;
+      const won = play({ ...s, act, been: s.chart.stops.filter((x) => x.kind !== "boss").map((x) => x.id) }, `go:${boss}`, "f:slip");
+      const shown = won.asks.flatMap((a) => (a.ask === "arm" ? a.kinds : []));
       const kinds = Object.keys(book.arms).filter((id) => book.arms[id]?.boss === act);
-      expect(kinds.length, `act ${act}`).toBe(ARMS_SHOWN);
+      expect([...shown].sort(), `act ${act}`).toEqual([...kinds].sort());
       expect(PEOPLE_SAY.armsOf(act, kinds.map(nameOf), ARMS_SHOWN)).toMatch(/always shows/);
     }
   });
@@ -373,6 +377,11 @@ const PLAYED: { readonly [K in (typeof QUESTIONS)[keyof typeof QUESTIONS][number
     const s = board({ hand: ["palm"], foes: [{ kind: "kettle", pull: 1, acts: [{ ...shoots(5), n: 5 }, { t: "graze", n: 3, always: true }] }], on: { a0: "f1" } }), after = end(s);
     expect([after.blood, after.wounds.every((w) => w.n === 0)]).toEqual([s.blood - 3, true]);
     expect(end(board({ hand: [], blood: 3, foes: [{ kind: "kettle", acts: [{ t: "graze", n: 3, always: true }] }] })).over).toBe("lost");
+    // Of every ship that scrapes, on its own first turn: caught, it goes on exactly where its line says so.
+    const blood = (kind: string, caught: boolean): number => { const x = board({ hand: [], foes: [caught ? { kind, caught } : kind] }); return x.foes[0]?.acts.some((a) => a.t === "graze") ? x.blood - end(x).blood : 0; };
+    const scrapers = Object.keys(book.foes).filter((kind) => sheetOf(kind).pull < NEVER && blood(kind, false) > 0 && /scrapes/i.test(sheetOf(kind).rule));
+    expect(scrapers.length).toBeGreaterThan(5);
+    for (const kind of scrapers) expect(blood(kind, true) > 0, kind).toBe(/(even caught|caught or not)/i.test(sheetOf(kind).rule));
   },
   "held-wound": () => {
     const s = board({ hand: ["palm"], foes: [{}], wounds: { 1: 9 }, on: { a0: "w1" } }), left = 9 - (s.arms[0]?.grip ?? 0);

@@ -2,14 +2,14 @@
 // They are put in place before the first run, in this process or thread only.
 
 import { CARDS } from "../content/cards.ts";
-import { FOES, GROUPS } from "../content/foes.ts";
+import { GROUPS, KINDS } from "../content/foes.ts";
 import { NUMBERS } from "../content/numbers.ts";
 import { WORTH } from "../fight/players.ts";
 import { LONG, PROMISES } from "../rules/chart.ts";
 import { SIEGE } from "../rules/siege.ts";
 import { KNOWN } from "./road.ts";
 
-const TABLES: Readonly<Record<string, unknown>> = { CARDS, FOES, GROUPS, KNOWN, LONG, NUMBERS, PROMISES, SIEGE, WORTH };
+const TABLES: Readonly<Record<string, unknown>> = { CARDS, GROUPS, KINDS, KNOWN, LONG, NUMBERS, PROMISES, SIEGE, WORTH };
 
 export function tryOut(json: string): void {
   for (const [path, value] of Object.entries(JSON.parse(json || "{}") as Record<string, unknown>)) {

@@ -151,11 +151,11 @@ describe("Idle Hands", () => {
     const two = night(board({ hand: ["idleHands+own:1", "idleHands+own:1", "palm"], foes: [{}] }));
     expect(two.arms.map((a) => a.grip)).toEqual([1 + more, 1 + more, 3 + more]);
   });
-  it("Devil's Work: hits with all of it, is 1 again, and stays", () => {
-    const s = press(end(board({ hand: ["idleHands+metal:1"], foes: [{}] }), 2), "strike:a0:f1");
-    expect([hull(s), arm(s, "a0")?.grip]).toEqual([100 - (1 + 2 * more), 1]);
-    expect(arm(night(s), "a0")?.grip).toBe(1);
-    expect(arm(end(s, 2), "a0")?.grip).toBe(1 + more);
+  it("Devil's Work: hits with all of it, is what it was again, and stays", () => {
+    const s = press(end(board({ hand: ["idleHands+metal"], foes: [{}] }), 2), "strike:a0:f1");
+    expect([hull(s), arm(s, "a0")?.grip]).toEqual([100 - (3 + 2 * more), 3]);
+    expect(arm(night(s), "a0")?.grip).toBe(3);
+    expect(arm(end(s, 2), "a0")?.grip).toBe(3 + more);
   });
 });
 
@@ -512,7 +512,7 @@ describe("Welcome Aboard", () => {
 describe("Growing Pains", () => {
   it("becomes the hand it grabs, and still holds it; an empty one will do", () => {
     const s = press(board({ hand: ["growingPains", "greatArm+metal"], foes: [{}], on: { a1: "f1" } }), "grab:a0:a1");
-    expect([arm(s, "a0")?.card, arm(s, "a0")?.way, arm(s, "a0")?.grip, arm(s, "a0")?.on]).toEqual(["greatArm", "metal", 7, "a1"]);
+    expect([arm(s, "a0")?.card, arm(s, "a0")?.way, arm(s, "a0")?.grip, arm(s, "a0")?.on]).toEqual(["greatArm", "metal", 8, "a1"]);
     expect(arm(press(board({ hand: ["growingPains", "whip"], foes: [{}] }), "grab:a0:a1"), "a0")?.card).toBe("whip");
   });
   it("comes round as that hand for the rest of the fight, and does not do its grabbing now", () => {

@@ -6,12 +6,13 @@ import { rules } from "../client/fight/rules.ts";
 import type { Ev, Fight, Tried } from "../client/fight/seam.ts";
 import { door } from "../fight/door.ts";
 import { forecast, keys, step } from "../fight/engine.ts";
+import { KINDS } from "../content/foes.ts";
 import type { State } from "../fight/types.ts";
 import { BOOK, K, board } from "./board.ts";
 
 const D = door(BOOK);
 const ends = (s: State): Tried => { const it = forecast(K, s); return { state: it.state as unknown as Fight, events: it.events as readonly Ev[] }; };
-const says = (s: State, id: string): string => { const ask = D.ask(s); return foretell(s as unknown as Fight, id, ends(s), { caught: (f) => ask.caught(f.id), act: (_, a) => `[${a.t}]` }); };
+const says = (s: State, id: string): string => { const ask = D.ask(s); return foretell(s as unknown as Fight, id, ends(s), { caught: (f) => ask.caught(f.id), goesOn: (f) => rules.goesOn(f.kind), act: (_, a) => `[${a.t}]` }); };
 const number = (text: string, before: RegExp): number => { const m = before.exec(text); return m === null ? 0 : Number(m[1]); };
 
 test("a wound of 5 under a hand of 3 bleeds 2, in words too", () => {
@@ -46,4 +47,15 @@ test("whatever has been done, the cards say what the end of the turn then does",
     }
   }
   expect(seen).toBeGreaterThan(1000);
+});
+
+test("a caught ship is said to do nothing only when its own line names nothing it goes on with", () => {
+  let seen = 0;
+  for (const [kind, { text }] of Object.entries(KINDS)) {
+    const s = board({ hand: ["palm:9"], foes: [{ kind, caught: true }], on: { a0: "f1" } });
+    if (!says(s, "f1").includes("does nothing")) continue;
+    expect(text, kind).not.toMatch(/even caught|caught or not/i);
+    seen++;
+  }
+  expect(seen).toBeGreaterThan(10);
 });

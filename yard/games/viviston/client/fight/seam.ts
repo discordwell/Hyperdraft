@@ -29,6 +29,8 @@ export interface Rules {
   /** The grip that catches a foe; null when nothing does. */
   pull(f: Fight, foe: Foe): number | null;
   caught(f: Fight, foe: Foe): boolean;
+  /** Whether its own line names something it goes on with though it is caught. */
+  goesOn(kind: string): boolean;
   /** What stands in front of a rib. */
   front(f: Fight, rib: number): string | null;
   /** The things she would keep if it ended so. */

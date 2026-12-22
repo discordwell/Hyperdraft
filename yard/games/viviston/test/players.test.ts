@@ -26,6 +26,11 @@ describe("the quick player", () => {
       expect(playOut(K, s, PLAYERS.QUICK, seed, 40).over).not.toBeNull();
     }
   });
+  // 2026-12-22: a hand of 5 kept Least Said caught, which shrugs off all over 3, and with two hands free the turn was ended 55 times.
+  it("does something when what it holds does no harm", () => {
+    const s = board({ hand: ["coldHands:5", "sling", "sling"], deck: ["palm", "seam", "palm"], foes: [{ kind: "leastSaid", hull: 9, pull: 4 }], on: { a0: "f1" }, blood: 40, crates: 3, turn: 8 });
+    expect(playOut(K, s, PLAYERS.QUICK, 1, 20).over).toBe("won");
+  });
   // 2026-12-22: no player ever let go of a hand that had acted, though for a dozen parts that is the attack.
   it("lets go where the letting go is the attack", () => {
     let s = press(board({ hand: ["whip"], foes: [{ hull: 3, pull: 9, acts: [{ t: "shot", rib: 2, n: 20 }] }] }), "grab:a0:f1");

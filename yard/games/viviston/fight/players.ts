@@ -45,7 +45,7 @@ export const WORTH = {
   hurry: 0.05,
   /** A thing or a caught foe that stands before a rib. */
   cover: 1.09,
-  /** A turn let go by, with nothing done and nobody on a foe though a hand was free: the board after it looks as good as before, turn after turn. */
+  /** A turn let go by, with nothing done though a hand was free, and no foe the worse for it: the board after it looks as good as before, turn after turn. */
   idle: 6,
 } as const;
 
@@ -122,7 +122,8 @@ function dusk(k: Known, s: State): number {
   f.peek = true;
   f.night();
   if (f.s.over === null) f.late();
-  const slept = f.s.over === null && !s.arms.some((a) => a.acted || s.foes.some((x) => holds(a, x.id))) && s.arms.some((a) => a.on === null && !a.limp && a.stuck === null && a.out <= 0);
+  const all = (of: State): number => of.foes.reduce((n, x) => n + x.hull, 0);
+  const slept = f.s.over === null && !s.arms.some((a) => a.acted) && s.arms.some((a) => a.on === null && !a.limp && a.stuck === null && a.out <= 0) && all(f.s) >= all(s);
   return value(k, f.s) - (slept ? WORTH.idle : 0);
 }
 /** Whether some hand has words for letting go: then a drop may be the best thing to do. */

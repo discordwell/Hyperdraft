@@ -84,7 +84,7 @@ export function ArmPage({ id }: { readonly id: string }) {
       <header className="hb-face-head"><ArmArt id={id} /><div><h1>{nameOf(id)}</h1><p className="hb-does"><Say text={tongue.personWords(id)} own={`a:${id}`} inFight /></p>{forOne(id) && <p><Say text={`${PEOPLE_SAY.armPlace} ${WHICH_HAND}`} own={`a:${id}`} inFight /></p>}</div></header>
       <div className="hb-two"><section className="hb-sources">
         <h2>{PEOPLE_SAY.meetArm}</h2>
-        <p><Say text={`${armsOf(bossOf(id))} ${PEOPLE_SAY.armChoice} ${PEOPLE_SAY.armOnce}`} own={`a:${id}`} /></p>
+        <p><Say text={`${armsOf(bossOf(id))} ${PEOPLE_SAY.armOne} ${PEOPLE_SAY.armOnce}`} own={`a:${id}`} /></p>
         <ul><li><To to="t:boss" className="hb-from-stop"><Mark name="her" size={30} /><b>{ACT_NAMES[bossOf(id) - 1]}</b></To><Chance p={Math.min(1, ARMS_SHOWN / kindsOf(bossOf(id)).length)} /><span>{PEOPLE_SAY.armShown}: {bosses.filter((f) => actsOf(f).includes(bossOf(id))).map(nameOf).join(", ")}</span></li></ul>
         <Exactly line={EXACT_ARMS[id]} more={RULED_ARMS[id]} own={`a:${id}`} />
       </section></div>

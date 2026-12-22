@@ -2,6 +2,9 @@
 
 import type { Difficulty } from "../rules/types.ts";
 
+/** The pull of a ship that slides out of every hand: no grip reaches it. */
+export const NEVER = 99;
+
 /** What a foe does on one turn of its round. */
 export type Move = {
   /** "Turn 1", "Turns 2, 4, 6 and so on". */

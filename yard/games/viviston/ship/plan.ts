@@ -28,6 +28,11 @@ const model = (p: Part) => MODELS[p.kind] ?? MODELS['gland']!;
 const isCrate = (p: Part) => p.kind === 'container' && p.what === undefined;
 /** Not a thing on her but how far she has come, 0 to 1, as its size: `{ id: 'way', kind: 'way', size: 0.4 }`. */
 export const isWay = (p: Part): boolean => p.kind === 'way';
+/** Another run's body, and not this one grown by a part or two: her containers and how far she has come tell nothing of it. */
+export function another(then: readonly Part[], now: readonly Part[]): boolean {
+  const ids = (l: readonly Part[]) => new Set(l.filter((p) => p.kind !== 'container' && !isWay(p)).map((p) => p.id)), a = ids(then), b = ids(now);
+  return [...b].filter((id) => !a.has(id)).length + [...a].filter((id) => !b.has(id)).length > 5;
+}
 /** A container that has been taken out of the hold: it is still hers, but not there. */
 export const lifted = (p: Part): boolean => isCrate(p) && (p.hurt ?? 0) >= 0.95;
 const PAINTS = ['#4d7fae', '#5f8a4e', '#a8403a', '#d8d2c2', '#5b8fb8', '#c9a63c'] as const;

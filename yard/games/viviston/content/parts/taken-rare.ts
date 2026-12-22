@@ -256,7 +256,7 @@ export const goodSilver = part({
   job: "pays for how often, not how hard",
   on: { hurts: (_c, _a, n, x) => (x > 0 ? x + n.x : x) },
   own: {
-    name: "Forty Knives", text: "{more} more again for each hurt before it this turn.",
+    name: "Forty Knives", grip: 3, text: "{more} more again for each hurt before it this turn.",
     now: { text: "The next is {next} more.", n: (c, a, n) => ({ next: n.x + cuts(c, a) * n.more }) },
     on: {
       hurts: (c, a, n, x) => (x > 0 ? x + n.x + cuts(c, a) * n.more : x),

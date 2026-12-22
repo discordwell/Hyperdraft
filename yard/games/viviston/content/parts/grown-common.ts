@@ -94,7 +94,7 @@ export const greatArm = part({
   text: "",
   job: "one great grip that costs two hands",
   own: { name: "Settled In", text: "Takes one place once it has held on for a turn.", on: { places: (_c, a, n, p) => (a.on !== null && a.turns >= 1 ? n.less : p) } },
-  metal: { name: "Wring", text: "Grabs a foe: squeezes it at once.", on: { grab: (c, a, _, id) => { if (c.foe(id)) c.squeeze(a); } } },
+  metal: { name: "Wring", grip: 8, text: "Grabs a foe: squeezes it at once.", on: { grab: (c, a, _, id) => { if (c.foe(id)) c.squeeze(a); } } },
 });
 
 // ---------------------------------------------------------------------------
@@ -122,7 +122,7 @@ export const thickSkin = part({
     grab: (c, a, n, id) => { if (id[0] === "r") c.guard(ribOf(id), n.plate, { in: a }); },
   },
   own: {
-    name: "Scab Over", text: "A wound that closes in it becomes a plate, as large as the wound was.",
+    name: "Scab Over", grip: 4, text: "A wound that closes in it becomes a plate, as large as the wound was.",
     on: {
       closed: (c, a, _, rib, was) => {
         // One wound is one plate, though two such hands are on it.
@@ -154,18 +154,18 @@ export const everybodyPull = part({
 });
 
 export const raw = part({
-  id: "raw", name: "Raw", family: "grown", rarity: "common", looks: "spine", grip: 2, places: 1, n: { each: 2 },
+  id: "raw", name: "Raw", family: "grown", rarity: "common", looks: "spine", grip: 3, places: 1, n: { each: 2 },
   text: "+{each} grip for each open wound.",
   job: "stronger the worse she looks",
   now: { text: "+{sum} now.", n: (c, _, n) => ({ sum: n.each * c.openWounds().length }) },
   on: { power: (c, _, n, g) => g + n.each * c.openWounds().length },
   own: {
-    name: "Tender", grip: 3, text: "Wounds that a hand is on count too.",
+    name: "Tender", grip: 4, text: "Wounds that a hand is on count too.",
     now: { text: "+{sum} now.", n: (c, _, n) => ({ sum: n.each * wounded(c).length }) },
     on: { power: (c, _, n, g) => g + n.each * wounded(c).length },
   },
   metal: {
-    name: "Salt", grip: 3, text: "Whenever a wound opens, it squeezes at once.",
+    name: "Salt", grip: 5, text: "Whenever a wound opens, it squeezes at once.",
     // The whole wound is this hit: there was none before.
     on: { wounded: (c, a, _, rib, x) => { if (a.on !== null && woundAt(c, rib) === x) c.squeeze(a); } },
   },
@@ -355,9 +355,9 @@ export const mother = part({
   text: "A hand it holds has {x:times} the grip.",
   job: "multiplies one hand",
   on: { lend: (c, a, n, g, b) => (c.held(a).includes(b.id) ? g * n.x : g) },
-  own: { name: "Grandmother", grip: 3, text: "So has every hand which that hand holds.", on: { lend: (c, a, n, g, b) => (hangs(c, a, b) ? g * n.x : g) } },
+  own: { name: "Grandmother", grip: 4, text: "So has every hand which that hand holds.", on: { lend: (c, a, n, g, b) => (hangs(c, a, b) ? g * n.x : g) } },
   metal: {
-    name: "Weaned", text: "Lets go: that hand keeps it, once a fight.",
+    name: "Weaned", grip: 4, text: "Lets go: that hand keeps it, once a fight.",
     on: {
       letGo: (c, _, n, l) => {
         const b = c.hand(l.id);

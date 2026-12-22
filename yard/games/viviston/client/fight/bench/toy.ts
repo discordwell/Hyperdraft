@@ -15,6 +15,7 @@ export const toy: Rules & { start: typeof R.start; legal(f: Fight): string[]; st
   gripOn: (f, id) => R.gripOn(f, id),
   pull: (_f, x) => { const p = R.FOES[x.kind]!.pull; return p > 50 ? null : p; },
   caught: (f, x) => R.caught(f, x),
+  goesOn: () => false,
   front: (f, r) => R.front(f, r)?.id ?? null,
   keeps: (f) => R.keeps(f).map((k) => k.id),
   looks: (a) => ({ looks: LOOKS[a.card] ?? "plain", metal: ["vise", "nerve", "great"].includes(a.card) }),

@@ -256,7 +256,7 @@ void main(){
   vec3 ember = mix(C(.62,1.,.86), C(.70,.80,1.), smoothstep(.3,.7,big));
   ember = mix(ember, .5+.5*cos(6.283*(vec3(0.,.33,.67) + floor(vPos.x/.36)*.27)), ink);
   float gl = glow*(.75+.25*sin(time*1.3+vPos.x*4.)) ;
-  col += ember*gl*gl*2.1*(.35+.65*pow(nv,1.4)) + ember*glow*.12;
+  col += mix(ember*ember, vec3(1.), .5*gl*gl)*ember*gl*gl*2.1*(.35+.65*pow(nv,1.4)) + ember*glow*.12;
   col += ember*run*(vein*.55+.05)*(.25+thin)*skin*.35;
   col += C(1.,.62,.62)*(rim*rim*.045+gore*.11)*(.8+.2*sin(time*2.4+vPos.x*3.));
   col += C(1.,.45,.42)*young*(.012+.12*pow(1.-nv,2.5));

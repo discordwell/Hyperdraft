@@ -511,9 +511,14 @@ export class Stage {
     for (const f of v.foes) { const m = this.mark(f); out.push({ ...m, r: 27 * z }, { x: m.x + 58 * z, y: m.y, r: 27 * z }); if (grazes(f) > 0) out.push({ x: m.x, y: m.y + 36 * z, r: 14 * z }); }
     for (const q of v.things) if (q.home === null) out.push({ ...this.p(q.id), r: 27 * z });
     for (const a of v.arms) out.push({ ...this.p(a.id), r: 27 * z });
-    v.wounds.forEach((w, i) => { if (w.n > 0) { const p = this.p(`w${i}`); out.push({ ...p, r: 27 * z }, { x: p.x + 74 * z, y: p.y + 45 * z, r: 26 * z }); } });
+    v.wounds.forEach((w, i) => { if (w.n > 0) { const p = this.p(`w${i}`); out.push({ ...p, r: 27 * z }, { x: p.x + 74 * z, y: p.y + this.loss(v, i) * z, r: 26 * z }); } });
+    out.push(...this.grown.values());
     return out;
   }
+  /** The "+7" beside each open wound that is hit again, as drawn last. */
+  private readonly grown = new Map<number, Mark>();
+  /** How far below a wound's number stands what it bleeds. On a phone, where the hands hang close under her, beside it. */
+  private loss(v: Fight, rib: number): number { return this.phone && handsOn(v, `w${rib}`).length === 0 ? 4 : 45; }
   /** The numbers of what is coming, on top of all: each at the end of its shot, or as near to it as no other number stands (asked for so, 2026-12-22). */
   private readonly incoming = new Map<string, Spot>();
   /** Whether something with a number lies where this ship's name would stand. */
@@ -524,13 +529,14 @@ export class Stage {
   }
   /** Where a note of this size stands beside something without lying on it, and on as little else that is read as can be: its corner. */
   beside(at: Mark, w: number, h: number): Spot {
-    const v = this.view, z = this.z, read: Mark[] = [];
+    const v = this.view, z = this.z, read: Mark[] = [], numbers: Mark[] = [];
     if (v !== null) {
-      read.push(...this.figures(v), ...v.wounds.map((_, i) => ({ ...this.p(`w${i}`), r: 40 * z })), ...[...this.incoming.values()].map((p) => ({ ...p, r: 24 * z })));
+      numbers.push(...this.figures(v), ...[...this.incoming.values()].map((p) => ({ ...p, r: 24 * z })));
+      read.push(...v.wounds.map((_, i) => ({ ...this.p(`w${i}`), r: 40 * z })));
       for (const f of v.foes) { const p = this.p(f.id), r = this.radius(f.id); read.push({ ...p, r: r + 18 * z }); if (this.o.rules.notice(v, f) !== null) read.push({ x: p.x + r + 114 * z, y: p.y - r * 0.3, r: 70 * z }); }
       for (const q of v.things) if (q.home === null) read.push({ ...this.p(q.id), r: 46 * z });
     }
-    return beside(at, w, h, read, 14 * z, { x: 8, y: this.bar + 6, right: this.w - 8, low: this.h - 8 });
+    return beside(at, w, h, numbers, read, 14 * z, { x: 8, y: this.bar + 6, right: this.w - 8, low: this.h - 8 });
   }
   /** Of the playing turn (play.ts). */
   add(fx: Fx): void { if (this.fx.length < 90) this.fx.push(fx); }
@@ -711,12 +717,14 @@ export class Stage {
     write(t, q.n, p.x + j.x, p.y, 34 * z);
     const left = end === null || typeof q.land === "number" ? q.n : (thingOf(end, q.id)?.n ?? 0);
     if (left !== q.n) write(t, left > 0 ? `→${left}` : "✕", p.x + 22 * z, p.y - 2 * z, 26 * z, left > q.n ? C.good : "#ffb3a5", "left", left > 0 ? "serif" : "sans");
-    if (drifts) write(t, end?.over === "won" ? "left behind" : (q.left ?? 0) <= 0 ? "gone this turn" : `gone in ${(q.left ?? 0) + 1} turns`, p.x, p.y + 68 * z, (this.phone ? 11 : 16 * z), end?.over === "won" ? "#ffb3a5" : C.bone, "center", "sans");
+    // Under what is dragged over it, the word at the pointer speaks instead.
+    if (drifts && (this.grab === null || Math.hypot(this.mouse.x - p.x, this.mouse.y - p.y - 60 * z) > 96 * z)) write(t, end?.over === "won" ? "left behind" : (q.left ?? 0) <= 0 ? "gone this turn" : `gone in ${(q.left ?? 0) + 1} turns`, p.x, p.y + 68 * z, (this.phone ? 11 : 16 * z), end?.over === "won" ? "#ffb3a5" : C.bone, "center", "sans");
     if (drifts) for (let i = 0; i <= (q.left ?? 0); i++) { t.fillStyle = C.bone; t.beginPath(); t.arc(p.x + (i - (q.left ?? 0) / 2) * 13 * z, p.y + 48 * z, 3.4 * z, 0, 7); t.fill(); }
     t.restore();
   }
   private wound(t: CanvasRenderingContext2D, v: Fight, r: number, events: readonly Ev[] | null, alpha: number): void {
     const z = this.z, w = v.wounds[r]!, p = this.rib(r), adds = events?.reduce((n, e) => n + (e.t === "wound" && e.rib === r ? (e.n ?? 0) : 0), 0) ?? 0, bleeds = events?.find((e) => e.t === "bleed" && e.rib === r)?.n ?? 0;
+    this.grown.delete(r);
     t.save(); t.globalAlpha = alpha;
     if (w.n > 0) {
       const a = (30 + Math.min(34, w.n * 1.7)) * z, b = (15 + Math.min(20, w.n)) * z, c = t.createRadialGradient(p.x, p.y, 0, p.x, p.y, a);
@@ -726,7 +734,7 @@ export class Stage {
       write(t, w.n, p.x, p.y, 38 * z);
       if (events !== null) {
         // To the right of it, or under the hands where three or more take that room.
-        const many = handsOn(v, `w${r}`).length > 2, x = p.x + (many ? -14 : 50) * z, y = p.y + (many ? 102 : 45) * z;
+        const many = handsOn(v, `w${r}`).length > 2, x = p.x + (many ? -14 : 50) * z, y = p.y + (many ? 102 : this.loss(v, r)) * z;
         if (bleeds > 0) { drop(t, x, y - z, 9 * z); write(t, `−${bleeds}`, x + 14 * z, y, 28 * z, "#ff9384", "left"); if (!this.o.calm && Math.random() < 0.012 * bleeds) this.add({ k: "drops", x: p.x, y: p.y + b, n: 1, from: this.now, life: 0.9 }); }
         else write(t, "shut", x - 4 * z, y, 22 * z, C.good, "left");
       }
@@ -734,7 +742,7 @@ export class Stage {
     if (adds > 0) {
       t.strokeStyle = C.hurt; t.lineWidth = 3.4 * z; t.setLineDash([8 * z, 7 * z]); t.lineDashOffset = this.o.calm ? 0 : -this.now * 14 * z; t.beginPath(); t.ellipse(p.x, p.y, 54 * z, 33 * z, 0, 0, 7); t.stroke(); t.setLineDash([]);
       // Beside the number; above that where the next wound along writes what it bleeds.
-      if (w.n > 0) write(t, `+${adds}`, p.x - 62 * z, p.y + ((v.wounds[r + 1]?.n ?? 0) > 0 ? -38 : 40) * z, 28 * z, "#ffb3a5"); else write(t, `+${adds}`, p.x, p.y, 36 * z, "#ffb3a5");
+      if (w.n > 0) { const at = { x: p.x - 62 * z, y: p.y + ((v.wounds[r + 1]?.n ?? 0) > 0 ? -38 : 40) * z, r: 24 * z }; this.grown.set(r, at); write(t, `+${adds}`, at.x, at.y, 28 * z, "#ffb3a5"); } else write(t, `+${adds}`, p.x, p.y, 36 * z, "#ffb3a5");
     }
     t.restore();
   }

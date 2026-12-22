@@ -7,6 +7,7 @@ import { SIEGE } from "../../rules/siege.ts";
 import { EXACT_FOES } from "../../wiki/exact.ts";
 import { ACTS, actsOf, entryAt, groupsWith, holdsBack, rankOf } from "../../wiki/pages.ts";
 import { besideLast, book, calledBy, nameOf, sheetOf } from "../../wiki/source.ts";
+import { NEVER } from "../../wiki/shape.ts";
 import { standing } from "../../wiki/waters.ts";
 import { SHIPS_SAY, STOPS_SAY, oneIn, percent, words } from "../../wiki/words.ts";
 import { FoeShape, Mark } from "../marks.tsx";
@@ -17,8 +18,7 @@ import { CHARTS, Chance, Crew, Far, FoeArt, Leaf, PersonArt, Say, To, useWaters 
 const { foes, groups, numbers } = book;
 const RANKS: readonly Rank[] = ["fight", "hard", "boss"];
 
-/** Whether any grip can catch it: a ship that slides out of every hand has a pull nobody reaches. */
-const NEVER = 99;
+/** Whether any grip can catch it. */
 const holdable = (id: string): boolean => sheetOf(id).pull < NEVER;
 
 /** One rank of an act's ships. What holds the last way out shows neither name nor picture here. */

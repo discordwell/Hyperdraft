@@ -22,8 +22,8 @@ export function does(f: Foe, a: Act, end: Tried, caught: boolean): boolean {
   const done = DONE[a.t] ?? ((e: Ev) => e.by === f.id && e.t === "act");
   return end.events.some((e) => done(e, f, a));
 }
-/** `caught`: whether the foe is held now. `act`: one act of a foe in the words of the fight. */
-export type Ask = { readonly caught: (f: Foe) => boolean; readonly act: (f: Foe, a: Act) => string };
+/** `caught`: whether the foe is held now. `goesOn`: whether it still does something then, by its own line. `act`: one act of a foe in the words of the fight. */
+export type Ask = { readonly caught: (f: Foe) => boolean; readonly goesOn: (f: Foe) => boolean; readonly act: (f: Foe, a: Act) => string };
 
 /** What happens to this as the turn ends; "": nothing that needs saying. */
 export function foretell(f: Fight, id: string, end: Tried, ask: Ask): string {
@@ -38,7 +38,7 @@ export function foretell(f: Fight, id: string, end: Tried, ask: Ask): string {
       const stops = a.t === "shot" ? sum(of("block", (e) => e.by === foe.id && e.rib === a.rib)) : 0, through = a.t === "shot" ? sum(of("wound", (e) => e.by === foe.id && e.rib === a.rib)) : 0;
       return said([ask.act(foe, a), stops > 0 ? (through > 0 ? `${stops} is stopped, ${through} gets through.` : "It is stopped.") : ""]);
     });
-    return said([breaks ? "Breaks this turn." : loses > 0 ? `Loses ${loses} this turn.` : "", ...acts, acts.length > 0 ? "" : breaks ? "" : caught ? "Caught: it does nothing." : "Does nothing this turn."]);
+    return said([breaks ? "Breaks this turn." : loses > 0 ? `Loses ${loses} this turn.` : "", ...acts, acts.length > 0 ? "" : breaks ? "" : caught ? (ask.goesOn(foe) ? "Caught: it can't fire." : "Caught: it does nothing.") : "Does nothing this turn."]);
   }
   const thing = thingOf(f, id);
   if (thing !== undefined) {

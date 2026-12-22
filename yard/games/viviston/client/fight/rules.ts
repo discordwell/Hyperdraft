@@ -44,6 +44,7 @@ export const rules: Rules = {
   // A foe that nothing holds says so with a pull no hands can reach.
   pull: (f, x) => { const p = ask(f).pull(x.id); return p >= 90 ? null : p; },
   caught: (f, x) => ask(f).caught(x.id),
+  goesOn: (kind) => /even caught|caught or not/i.test(KINDS[kind]?.text ?? ""),
   front: (f, rib) => ask(f).front(rib),
   keeps: (f) => ask(f).keeps(),
   // Two parts of her first body have a hand painted for themselves; the others are drawn by what they look like.
@@ -63,7 +64,7 @@ export const rules: Rules = {
   tell(f, id) {
     const lie = id === "d" ? state(f).deck : id === "o" ? state(f).gone : null;
     if (lie === null) {
-      const it = ask(f).tell(id), will = foretell(f, id, rules.ends(f), { caught: (x) => rules.caught(f, x), act: (x, a) => actOf(f, x, a) }), hand = handOf(f, id), thing = thingOf(f, id);
+      const it = ask(f).tell(id), will = foretell(f, id, rules.ends(f), { caught: (x) => rules.caught(f, x), goesOn: (x) => rules.goesOn(x.kind), act: (x, a) => actOf(f, x, a) }), hand = handOf(f, id), thing = thingOf(f, id);
       const foe = foeOf(f, id.startsWith("x") ? id.slice(1).split(".")[0] : id), pull = foe === undefined ? null : rules.pull(f, foe);
       if (isWound(id)) return { title: it.title, words: "", now: will };
       if (foe !== undefined) return { title: it.title, words: [it.words, pull === null ? "" : `Grip ${pull} catches it.`].filter((q) => q !== "").join(" "), now: will, ...(it.next === undefined ? {} : { next: `Next turn: ${it.next}` }) };

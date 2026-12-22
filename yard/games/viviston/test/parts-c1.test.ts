@@ -454,11 +454,12 @@ describe("taken uncommons", () => {
     expect(t.things.some((x) => x.id === id)).toBe(false);
   });
 
-  it("Tin Opener: tears 6 off and holds that, and the foe goes on", () => {
+  const torn = Number(TAKEN.tinOpener.n.x);
+  it("Tin Opener: tears so much off and holds that, and the foe goes on", () => {
     const s = press(board({ hand: ["tinOpener"], foes: [{ shots: [shot(2, 3)] }] }), "grab:a0:f1");
-    expect(hulls(s)).toEqual([94]);
-    expect(inHand(s, "a0")).toMatchObject({ kind: "wreck", n: 6, of: "post" });
-    expect(hulls(end(s))).toEqual([94]);
+    expect(hulls(s)).toEqual([100 - torn]);
+    expect(inHand(s, "a0")).toMatchObject({ kind: "wreck", n: torn, of: "post" });
+    expect(hulls(end(s))).toEqual([100 - torn]);
     expect(wound(end(s), 2)).toBe(3);
   });
   it("Tin Opener: broken by it, the foe leaves its one real wreck here, whoever held it", () => {
@@ -470,13 +471,13 @@ describe("taken uncommons", () => {
   it("Tin Opener, Big Tin: as much as its pull", () => {
     const s = press(board({ hand: ["tinOpener+own"], foes: [{ pull: 12 }] }), "grab:a0:f1");
     expect([hulls(s), inHand(s, "a0")?.n]).toEqual([[88], 12]);
-    expect(hulls(press(board({ hand: ["tinOpener+own"], foes: [{ pull: 2 }] }), "grab:a0:f1"))).toEqual([94]);
+    expect(hulls(press(board({ hand: ["tinOpener+own"], foes: [{ pull: 2 }] }), "grab:a0:f1"))).toEqual([100 - torn]);
   });
   it("Tin Opener, Hole in the Side: the next throw at that foe hurts it twice over, and only that one", () => {
     const s = press(board({ hand: ["tinOpener+metal", "sling", "sling"], crates: 2, foes: [{}, {}] }), "grab:a0:f1", "grab:a1:c0", "grab:a2:c1");
-    expect(hulls(press(s, "throw:c0:f1"))).toEqual([94 - 14, 100]);
-    expect(hulls(press(s, "throw:c0:f1", "throw:c1:f1"))).toEqual([94 - 14 - 7, 100]);
-    expect(hulls(press(s, "throw:c0:f2", "throw:c1:f1"))).toEqual([94 - 14, 93]);
+    expect(hulls(press(s, "throw:c0:f1"))).toEqual([100 - torn - 14, 100]);
+    expect(hulls(press(s, "throw:c0:f1", "throw:c1:f1"))).toEqual([100 - torn - 14 - 7, 100]);
+    expect(hulls(press(s, "throw:c0:f2", "throw:c1:f1"))).toEqual([100 - torn - 14, 93]);
   });
 
   it("Tea Urn: boils a container away, and no hand tires while it does", () => {
