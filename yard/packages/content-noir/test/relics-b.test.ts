@@ -88,12 +88,12 @@ const scryShown = (s: GameState) => {
 
 describe("text: every relic prints the bible's text", () => {
   const designed: Record<string, string> = {
-    pawn_ticket: "At the start of your turn, if it is turn 1, gain 1 energy.",
+    pawn_ticket: "At the start of each case, gain 1 energy.",
     rabbits_foot: "Whenever the Floor gives you a wild, gain 5 Block.",
-    umbrella: "At the start of each encounter, gain 8 Block.",
-    ashtray: "At the start of your turn, if 3 or more cards are Exhausted this encounter, gain 1 energy.",
+    umbrella: "At the start of each case, gain 8 Block.",
+    ashtray: "At the start of your turn, if 3 or more cards are Exhausted this case, gain 1 energy.",
     telephone_slug: "Whenever a step fills, next turn, gain 1 energy.",
-    ward_bosss_card: "At the start of each encounter, apply 2 Shaken to all enemies.",
+    ward_bosss_card: "At the start of each case, apply 2 Shaken to all enemies.",
     dime_novel: "Whenever the optional step fills, heal 6.",
     rubber_stamp: "The Floor gives you 2 wilds, not 1, if you spent 2 or more cards.",
     getaway_car: "Whenever a step fills, apply 1 Shaken to all enemies.",
@@ -111,9 +111,9 @@ describe("text: every relic prints the bible's text", () => {
     // The words table's name for an off-duty action (noirWords.dayOff, 2026-12-09): the calendar's and the relic's word.
     late_hours: "Gain 1 more energy each turn. You may take 1 fewer day off in each act.",
     violin_case: "Gain 1 more energy each turn. Your spend limit is 1 lower.",
-    blank_check: "Your spend limit is 1 higher. At the start of each encounter, apply 1 Grit to all enemies.",
+    blank_check: "Your spend limit is 1 higher. At the start of each case, apply 1 Grit to all enemies.",
     lamp_pin: "Draw 2 more cards each turn. Your spend limit is 1 lower. Hunch never happens.",
-    float: "You heal no HP when you close a case. At the start of each encounter, Fill 2.",
+    float: "You heal no HP when you close a case. At the start of each case, Fill 2.",
     // The doubled pool (2026-12-19), as the renderer prints it (T4).
     gossip_column: "Whenever the Floor gives you a wild, apply 2 Shaken to all enemies.",
     gold_tooth: "Whenever an enemy is defeated or flees on your turn, Fill 1.",
@@ -330,7 +330,7 @@ describe("8.5 boss relics", () => {
     expect([enc(s).player.energy, encView(s).spendLimit, widestSpend(s)]).toEqual([4, 1, 1]);
   });
 
-  it("Blank Check: a spend limit of 3, and every enemy starts each encounter with 1 Grit", () => {
+  it("Blank Check: a spend limit of 3, and every enemy starts each case with 1 Grit", () => {
     const s = begin("r_three", ["r_boot", "r_lens", "r_lips"], ["blank_check"]);
     expect([encView(s).spendLimit, widestSpend(s)]).toEqual([3, 3]);
     expect(enc(s).enemies.map((e) => e.statuses.grit)).toEqual([1, 1, 1]);
@@ -346,7 +346,7 @@ describe("8.5 boss relics", () => {
     expect(wildsOf(spendAll(setHand(begin("r_post", ["r_five"]), [1]), [1]).events, "hunch")).toBe(2);
   });
 
-  it("Head Start: Fill 2 at the start of each encounter, and no heal when the case closes", () => {
+  it("Head Start: Fill 2 at the start of each case, and no heal when the case closes", () => {
     expect(caseShape(begin("r_post", ["r_boot"], ["float"]))).toEqual(["2/40"]);
     const s = begin("r_three_lips", ["r_lips"], ["float"], 50);
     expect(caseShape(s)).toEqual(["2/3"]);
