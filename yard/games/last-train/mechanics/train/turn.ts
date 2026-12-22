@@ -8,8 +8,8 @@
 //    turn goes.
 //
 // `handDrawn`, once the hand is drawn:
-// 1. What was promised comes: energy and Block, then the cards that couple again. On the fight's first turn the Berths'
-//    cards couple before them. A card that couples now does not activate: the pass is about to come to it.
+// 1. What was promised comes: energy and Block, then the cards that couple again. On the fight's first turn the Berth's
+//    card couples before them. A card that couples now does not activate: the pass is about to come to it.
 // 2. Each card drawn is heard, then the turn's start is.
 // 3. The train makes its pass, unless that was promised away, and the foes are settled.
 
@@ -82,7 +82,7 @@ export function turnStarts(ctx: TrainCtx): void {
 /** The cards of the hand that were not in it as the turn started. */
 const drawnNow = (ctx: TrainCtx): readonly HandCard[] => ctx.port.hand().filter((c) => !ctx.s.turn.kept.includes(c.uid));
 
-/** `berths`: the card each Berth of this fight puts on its carriage. `drew`: what the draw took, off the hand unless given (value.ts, whose copy draws no cards). */
+/** `berths`: the card the Berth puts on its carriage, drawn beside the first hand and no part of it. `drew`: what the draw took, off the hand unless given (value.ts, whose copy draws no cards). */
 export function handDrawn(ctx: TrainCtx, berths: readonly Lay[], drew?: Drew): void {
   const { s, port } = ctx;
   const { energy, block, back, noPass } = s.next;
@@ -91,10 +91,10 @@ export function handDrawn(ctx: TrainCtx, berths: readonly Lay[], drew?: Drew): v
   if (more > 0) port.gainEnergy(more);
   else port.spendEnergy(-more);
   giveBlock(ctx, block);
-  const drawn = drawnNow(ctx);
+  const drawn = drawnNow(ctx).filter((c) => s.berthsDone || !berths.some((b) => b.card === c.uid));
   nobodyKnows(ctx, drawn);
   if (!s.berthsDone) {
-    for (const b of berths) if (drawn.some((c) => c.uid === b.card) && s.cars[at(b.flatcar)] === undefined) {
+    for (const b of berths) if (port.hand().some((c) => c.uid === b.card) && s.cars[at(b.flatcar)] === undefined) {
       couple(ctx, b);
       settleIn(ctx, b.card, 0, startChain());
     }

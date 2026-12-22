@@ -21,7 +21,7 @@
 //   Cut Loose, activates every other carriage);
 // - worked-example (train.run, train.whistle, train.highball: mechanic synthesis section 9's fight as the pack plays it
 //   now, test/example.test.ts's script);
-// - berth-turn-one (train.berth, promise 21: a Berth's card, shuffled to the bottom, starts on top of the draw pile,
+// - berth-turn-one (train.berth, promise 21: the Berth's card, shuffled to the bottom, starts coupled beside a whole first hand,
 //   couples free after the first draw, and its carriage activates in the fight's first pass).
 //
 // Each plays a fight of the pack (content/keys.ts `FIGHTS`, content/fights.ts) on Regular through the real `step`, at the
@@ -647,10 +647,10 @@ export const TRAIN_EXAMPLES: readonly ModuleExample[] = [
   // ---- train.berth (promise 21) -------------------------------------------------------------------------------------
   {
     id: "berth-turn-one",
-    title: "A Coal Shovel chosen for the Berth on carriage 1, shuffled to the bottom of the draw pile, starts the fight on top of it, couples free on carriage 1 after the first draw, and activates in the fight's first pass",
+    title: "A Coal Shovel chosen for the Berth on carriage 1, shuffled to the bottom of the draw pile, starts the fight coupled on carriage 1 beside a whole first hand, and activates in the fight's first pass",
     teaches: [],
     setup: fightOf("a3_drovers", DROVE, [c("Shovel", "coal_shovel"), ...many("Brace", "brace", 5), ...many("Head", "headbutt", 4)], {
-      relics: [fitting("berth_1")],
+      relics: [fitting("first_class_berth")],
       // The deck's uids are its order from 1: the Shovel is card 1.
       mech: { [TRAIN]: { flatcars: START, backCar: "home", berths: { berth_1: 1 } } satisfies TrainRun as unknown as Json },
       shuffles: [["Brace1", "Brace2", "Brace3", "Brace4", "Brace5", "Head1", "Head2", "Head3", "Head4", "Shovel"]],
@@ -662,7 +662,7 @@ export const TRAIN_EXAMPLES: readonly ModuleExample[] = [
           car(2, null),
           seen("heat", SHOVEL),
           { check: "energy", is: ENERGY },
-          { check: "hand", is: ["Brace1", "Brace2", "Brace3", "Brace4"] },
+          { check: "hand", is: ["Brace1", "Brace2", "Brace3", "Brace4", "Brace5"] },
           { check: "pile", pile: "exhausted", is: ["Shovel"] },
         ],
       },

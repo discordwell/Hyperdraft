@@ -432,7 +432,8 @@ export type TrainState = {
  * - `flatcars`: from three, one more for each Pick-up, to the cap (eight).
  * - `backCar`: "taken" from the story's scene The Back Car (Act 1, row 10) until the Hangman Express is beaten: the
  *   train is a flatcar short meanwhile (LN286; promise 23).
- * - `berths`: by the Berth fitting's key, the card chosen for it (null until chosen, between fights).
+ * - `berths`: the card the First-Class Berth holds, by its carriage: `berth_2`, the second. `berthing`: the card picked for it,
+ *   until its carriage is.
  * - `gift`: the three card kinds Buck holds out at the first switch, by key, until one is taken or left; absent otherwise.
  * - `brought`: the card of his that was taken, by uid, until the fight after it closes: that fight's first hand holds it.
  * - `riders`: the riders aboard, by key, in the order picked up. `owed`: what the run owes or is owed, by key, and how long
@@ -444,7 +445,8 @@ export type TrainState = {
 export type TrainRun = {
   readonly flatcars: number;
   readonly backCar: "home" | "taken";
-  readonly berths: Readonly<Record<string, number | null>>;
+  readonly berths: Readonly<Record<string, number>>;
+  readonly berthing?: number;
   readonly gift?: readonly string[];
   readonly brought?: number;
   readonly riders?: readonly string[];

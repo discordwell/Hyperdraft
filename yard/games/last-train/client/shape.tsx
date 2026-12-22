@@ -30,7 +30,6 @@ import type { FoeData, Lay, Lever, Paint, Trouble } from "../mechanics/types.ts"
 import { TRAIN } from "../mechanics/types.ts";
 import type { Riding } from "./rail/parts.ts";
 import { game } from "../content/index.ts";
-import { BERTHS } from "../content/keys.ts";
 import type { StartId } from "../content/starts.ts";
 
 export type { AshView, Lay, Lever, Paint, TrainView, Trouble, TurnAhead };
@@ -142,7 +141,7 @@ export type LtObs = {
   /** The legal actions, in the order the page draws them: the pack's, then the lays, then the lifts. */
   readonly legal: readonly Legal<Shape>[];
   /**
-   * Each Berth fitting's card, where one is set and still in the deck, by the flatcar it rides (the train module's
+   * The Berth's card, where one is set and still in the deck, by the flatcar it rides (the train module's
    * `berthCards`), so the run bar can say which card rides it. Absent: none.
    */
   readonly berths?: readonly Berthed[];
@@ -253,13 +252,13 @@ export function keptDeck<C extends { readonly card: CardFaceView["card"] }>(deck
 }
 
 /**
- * A Berth's act read off its payload (the train module's hub, runstate.ts `trainHub`: `berth_2:14`): its fitting, the
- * flatcar the fitting holds (content keys.ts `BERTHS`) and the card's uid; null for any other payload.
+ * An act of the Berth's read off its payload (the train module's hub, runstate.ts `trainHub`), or null for any other: a card
+ * picked (`berth:14`, no flatcar yet), that card on a flatcar (`berth_2:14`), or another card wanted (`berth:another`, no card).
  */
-export function berthOfPayload(payload: string): { readonly fitting: string; readonly flatcar: number; readonly card: number } | null {
-  const m = /^(berth_[0-9]+):([1-9][0-9]*)$/.exec(payload);
-  const flatcar = m === null ? undefined : BERTHS[m[1] as keyof typeof BERTHS];
-  return m === null || flatcar === undefined ? null : { fitting: m[1]!, flatcar, card: Number(m[2]) };
+export type BerthAct = { readonly card: number | null; readonly flatcar: number | null };
+export function berthOfPayload(payload: string): BerthAct | null {
+  const m = /^berth(?:_([1-9]))?:([1-9][0-9]*|another)$/.exec(payload);
+  return m === null ? null : { card: m[2] === "another" ? null : Number(m[2]), flatcar: m[1] === undefined ? null : Number(m[1]) };
 }
 
 /**

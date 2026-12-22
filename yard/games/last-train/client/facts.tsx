@@ -16,6 +16,7 @@ import type { FactsTable, FrameRecord, FrameSource, Log } from "../../../package
 import { cuesOf, introScreens } from "../../../packages/shell/src/game.ts";
 import { INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { BERTH, fitting } from "../content/keys.ts";
 import { game } from "../content/index.ts";
 import { startState } from "../content/starts.ts";
 import { layPayload } from "../mechanics/train/lays.ts";
@@ -495,7 +496,7 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
         // The shop with Daisy's deck open to take a card off her hands (LN539: it opens only on a press of its control).
         if (what === "fence") push("shop-remove", lt(t.s), [REMOVING_TAG]);
       }
-      // The chart with a Berth's card to pick under it (the Second Berth held, no card in it yet).
+      // The chart with a Berth's card to pick under it (the Berth held, no card in it yet).
       if (!has("run-berth")) push("run-berth", lt(own(withBerth(s))));
     } else if (sc.view === "reward" && sc.choice.choice === "card") {
       // The reward of a fight that hurt her: its page says what she was paid and what she was healed.
@@ -504,8 +505,13 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
       if (!has("reward-berth")) {
         const b = own(withBerth(s));
         push("reward-berth", lt(b), won === null ? [] : [wonTag(won)]);
-        const pick = legalActions(g, b).find((l) => l.action.t === "mech" && l.action.payload.startsWith(`${SECOND_BERTH}:`));
-        const t = pick === undefined ? null : go(g, b, pick.action);
+        const act = (at: GameState, on: string) => legalActions(g, at).find((l) => l.action.t === "mech" && l.action.payload.startsWith(on));
+        const card = act(b, "berth:");
+        const picked = card === undefined ? null : go(g, b, card.action);
+        // The card picked, and the carriages it may ride.
+        if (picked !== null) push("reward-berth-carriage", lt(picked.s), won === null ? [] : [wonTag(won)]);
+        const pick = picked === null ? undefined : act(picked.s, "berth_2:");
+        const t = picked === null || pick === undefined ? null : go(g, picked.s, pick.action);
         const set = t === null || pick === undefined || pick.action.t !== "mech" ? null : berthSetBy(pick.action, { inner: observe(g, t.s) } as LtObs);
         if (t !== null && set !== null) push("reward-berth-set", lt(t.s), [...(won === null ? [] : [wonTag(won)]), berthTag(set)]);
       }
@@ -614,13 +620,10 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
   return out;
 }
 
-/** The Second Berth (content keys.ts `BERTHS`): the frames' Berth, held with no card in it yet. */
-const SECOND_BERTH = "berth_2";
-
-/** The state with the Second Berth bolted on and no card in it: the train's hub then offers it each card of the deck. */
+/** The state with the Berth bolted on and no card in it: the train's hub then offers it each card of the deck. */
 function withBerth(s: GameState): GameState {
   const b = structuredClone(s);
-  if (!b.run.relics.includes(SECOND_BERTH as never)) b.run.relics.push(SECOND_BERTH as never);
+  if (!b.run.relics.includes(fitting(BERTH))) b.run.relics.push(fitting(BERTH));
   return b;
 }
 

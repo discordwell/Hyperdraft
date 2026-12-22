@@ -192,6 +192,7 @@ const PAGES: readonly (readonly [string, string])[] = [
   ["reward", "reward"],
   ["reward-relic", "reward"],
   ["reward-berth", "reward"],
+  ["reward-berth-carriage", "reward"],
   ["shop", "shop"],
   ["shop-remove", "shop"],
   ["shed", "shed"],

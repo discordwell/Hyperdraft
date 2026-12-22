@@ -259,10 +259,10 @@ describe("the act's chart", () => {
     }
   });
 
-  it("draws a Berth's card as a row of the deck's cards, each the control of its act", () => {
-    const s: GameState = { ...ways, run: { ...ways.run, relics: [...ways.run.relics, "berth_2" as never] } };
+  it("draws the Berth's choice as a row of the deck's cards, each the control of its act", () => {
+    const s: GameState = { ...ways, run: { ...ways.run, relics: [...ways.run.relics, "first_class_berth" as never] } };
     const m = modelOf(s);
-    expect(m.legal.some((l) => l.key.startsWith("mech:train:berth_2"))).toBe(true);
+    expect(m.legal.some((l) => l.key.startsWith("mech:train:berth:"))).toBe(true);
     const html = draw(m);
     expectEveryKey(m, html);
     expect(html).toContain('data-region="berth"');

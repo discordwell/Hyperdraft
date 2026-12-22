@@ -13,10 +13,8 @@ import type { StandingName, TrainRun } from "../../types.ts";
 import { TRAIN } from "../../types.ts";
 import type { Family } from "../rows.ts";
 import { alone, numberWord } from "../say.ts";
+import { TURNS } from "../worth.ts";
 import { trainTell } from "../tells.ts";
-
-/** A word of the run holds for all of it: what one turn of it is worth is its worth a fight over the turns a fight has. */
-const TURNS = 5;
 
 export const ROAD: Family<never, never, never, "lastStand" | "noRest" | "restAndWork" | "restUpgrades" | "pickMore" | "shelfMore" | "shopLess" | "knowsUnknown"> = {
   acts: {},

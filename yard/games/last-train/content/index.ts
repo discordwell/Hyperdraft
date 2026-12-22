@@ -61,7 +61,7 @@ const economy: Economy = {
   // The shop stays open until the player leaves it. Regression (two players' looks, 2026-12-21): it shut by itself once
   // nothing on it could be paid for.
   // One of the five hits. Regression (a player's run, 2026-12-22): the first two shops sold ten cards and none did.
-  fence: { cards: 5, relics: 2, halfPrice: 0, stays: "open", attacks: 1 },
+  fence: { cards: 5, relics: 3, halfPrice: 0, stays: "open", attacks: 1 },
   offerOdds: { normal: { common: 6000, uncommon: 3500, rare: 500 }, elite: { common: 4000, uncommon: 4500, rare: 1500 } },
   rarePity: { start: 0, perCommon: 0 },
   upgradedOfferByAct: [0, 2500, 5000],

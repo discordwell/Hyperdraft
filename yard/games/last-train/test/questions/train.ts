@@ -64,8 +64,10 @@ const steers = (block: number): number => Math.floor(block / 2) * actOf("ram", "
 const DINING = actOf("dining_car", "coupled", "on").then.flatMap((a) => (a.do === "energy" ? [a.n] : []))[0]!;
 const MAIL_PLAYED = actOf("mail_car", "played", "draw").n;
 
-/** The carriages Long Siding adds. */
+/** The empty carriages Long Siding adds. */
 const SIDING = FITTINGS.long_siding.rules[0].n;
+/** The carriages Old Flatcar adds. */
+const OLD = FITTINGS.old_flatcar.rules[0].n;
 
 /** What one Runaway Boiler costs with this much Heat left. */
 const boils = (heat: number): number => Math.floor(heat / t.boilerEvery);
@@ -209,7 +211,7 @@ export const PROOFS: Proofs = {
   },
   "carriage-more": {
     says: "fact",
-    shows: `A Pick-up makes ${t.startFlatcars} flatcars ${t.startFlatcars + 1}, in the next fight too. At ${t.cap} it adds none, and Long Siding still adds its ${SIDING}.`,
+    shows: `A Pick-up makes ${t.startFlatcars} flatcars ${t.startFlatcars + 1}, in the next fight too. At ${t.cap} it adds none, and Old Flatcar still adds its ${OLD}. Long Siding adds none to lay on: its ${SIDING} ride behind, taken.`,
     plays: [
       {
         setup: bull([...BLAST, ...spares(7)]),
@@ -219,7 +221,8 @@ export const PROOFS: Proofs = {
         setup: bull([...BLAST, ...spares(7)], { mech: flatcars(t.cap) }),
         script: [now(seen("free", t.cap)), ...blast("Bull"), ...pickUp, now({ check: "carried", id: TRAIN, at: "flatcars", is: t.cap })],
       },
-      { setup: bull(spares(10), { mech: flatcars(t.cap), relics: [fitting("long_siding")] }), script: [now(seen("free", t.cap + SIDING))] },
+      { setup: bull(spares(10), { mech: flatcars(t.cap), relics: [fitting("old_flatcar")] }), script: [now(seen("free", t.cap + OLD))] },
+      { setup: bull(spares(10), { mech: flatcars(t.cap), relics: [fitting("long_siding")] }), script: [now(seen("free", t.cap), { check: "carried", id: TRAIN, at: "flatcars", is: t.cap })] },
     ],
   },
 
@@ -499,10 +502,10 @@ export const PROOFS: Proofs = {
   // ---- the pass ---------------------------------------------------------------------------------------------------------
   "pass-first": {
     says: "yes",
-    shows: "A fight opens with a pass that runs no carriage. With a Coal Shovel in the Second Berth the same first turn starts with its Heat made.",
+    shows: "A fight opens with a pass that runs no carriage. With a Coal Shovel in the Berth the same first turn starts with its Heat made.",
     plays: [
       { setup: bull([...BLAST, ...spares(7)]), script: [now(heatIs(0), seen("free", t.startFlatcars)), ...blast("Bull"), nextFight, now({ check: "turn", is: 1 }, events("run:0"))] },
-      { setup: drovers([c("Shovel", "coal_shovel"), ...spares(9)], { relics: [fitting("berth_2")], mech: berthOn2(t.startFlatcars, 1) }), script: [now({ check: "turn", is: 1 }, car(2, "coal_shovel"), heatIs(SHOVEL))] },
+      { setup: drovers([c("Shovel", "coal_shovel"), ...spares(9)], { relics: [fitting("first_class_berth")], mech: berthOn2(t.startFlatcars, 1) }), script: [now({ check: "turn", is: 1 }, car(2, "coal_shovel"), heatIs(SHOVEL))] },
     ],
   },
   "pass-order": {
@@ -992,7 +995,7 @@ export const PROOFS: Proofs = {
   },
   "drag-build": {
     says: "no",
-    shows: "Of three carriages, 1 Drag holds one out of the pass, 2 hold two and 3 hold all. One Highball clears the 3. No card and no fitting names Drag.",
+    shows: "Of three carriages, 1 Drag holds one out of the pass, 2 hold two and 3 hold all. One Highball clears the 3. No card names Drag, and the one fitting that does keeps it off.",
     plays: [
       {
         setup: gang([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(18)]),
@@ -1015,7 +1018,7 @@ export const PROOFS: Proofs = {
         ],
       },
     ],
-    run: () => expect([...Object.values(KINDS), ...Object.values(FITTINGS)].filter((x) => /drag/i.test(JSON.stringify(x))).map((x) => x.name)).toEqual([]),
+    run: () => expect([...Object.values(KINDS), ...Object.values(FITTINGS)].filter((x) => /drag/i.test(JSON.stringify(x))).map((x) => x.name)).toEqual([FITTINGS.sand_dome.name]),
   },
   "drag-new": {
     says: "fact",

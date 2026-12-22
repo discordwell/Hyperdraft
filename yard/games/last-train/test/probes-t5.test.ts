@@ -160,7 +160,7 @@ describe("finding 5: a carriage sitting out for Drag hears nothing (promise 6)",
   // draw's hearing (index.ts afterDraw) runs on a chain outside the run, so Drag never reaches it.
   it("finding 5: a coupled Dining Car on the back carriage under Drag 1 gains no energy from the opening draw", () => {
     const deck: readonly CardKey[] = ["headbutt", "headbutt", "headbutt", "brace", "brace", "brace", "coal_shovel", "dining_car"];
-    const s = fightOf("first", deck, { fittings: ["berth_1"], run: (r, run) => ({ ...r, berths: { berth_1: uidsOf(run, "dining_car")[0]! } }) });
+    const s = fightOf("first", deck, { fittings: ["first_class_berth"], run: (r, run) => ({ ...r, berths: { berth_1: uidsOf(run, "dining_car")[0]! } }) });
     expect(trainIn(s).cars["1"]).toBe(uidsOf(s.run, "dining_car")[0]);
     const dragged = edit(s, (_es, t) => {
       t.drag = 1;
@@ -284,7 +284,7 @@ describe("finding 9: the train's lines say what happened", () => {
 describe("finding 13: the screen says what the train has and what a foe will do", () => {
   it("finding 13: a Berth's card is named on the run's line once chosen", () => {
     const s = fightOf("first", ["headbutt", "headbutt", "headbutt", "brace", "brace", "steam_hammer"], {
-      fittings: ["berth_2"],
+      fittings: ["first_class_berth"],
       run: (r, run) => ({ ...r, berths: { berth_2: uidsOf(run, "steam_hammer")[0]! } }),
     });
     expect(carriedOf(fixture, s.run).join(" ")).toContain("Berth 2: Steam Hammer");

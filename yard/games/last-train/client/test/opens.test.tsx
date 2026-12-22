@@ -185,7 +185,7 @@ describe("a foe the opening pass fells", () => {
     const s = structuredClone(toChart(firstFight(game, newRun(game, { seed: seed(5), difficulty: "regular" })))) as GameState;
     const berths = ["coal_shovel", "steam_hammer", "double_shift"] as const;
     const uids = berths.map((k) => createCard(s.run, card(k), 1, "run", "start") as unknown as number);
-    s.run.relics.push(...(["berth_1", "berth_2", "berth_3", "brass_bell"] as const).map(fitting));
+    s.run.relics.push(...(["first_class_berth", "brass_bell"] as const).map(fitting));
     const train = s.run.mech!["train" as never] as unknown as Record<string, unknown>;
     train["berths"] = { berth_1: uids[0], berth_2: uids[1], berth_3: uids[2] };
     train["flatcars"] = 5;

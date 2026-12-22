@@ -219,7 +219,7 @@ const boltOf = (i: number) => relicId(`any_bolt_${i + 1}`);
 /** The game with the train's own cards and fittings in it. */
 function gameOf(t: AnyTrain): Game {
   const cards = t.cards.map((c, i) => cardOf(keyOf(i), { name: `Any ${i + 1}`, rarity: "common", cost: c.cost, paint: c.paint, played: c.played, coupled: c.coupled }));
-  const relics = t.fittings.map((rules, i) => ({ ...relicOf("headlamp"), id: boltOf(i), name: `Bolt ${i + 1}`, mech: { rules } as unknown as Json }));
+  const relics = t.fittings.map((rules, i) => ({ ...relicOf("cab_lantern"), id: boltOf(i), name: `Bolt ${i + 1}`, mech: { rules } as unknown as Json }));
   const { content } = pack;
   return { ...pack, content: { ...content, cards: { ...content.cards, ...Object.fromEntries(cards.map((c) => [c.id, c])) }, relics: { ...content.relics, ...Object.fromEntries(relics.map((r) => [r.id, r])) } } };
 }

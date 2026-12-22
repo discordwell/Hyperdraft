@@ -83,7 +83,7 @@ describe("the sim's players answer every stop by what each choice is worth to th
   const takes = (s: GameState): string => runChoice(game, observe(game, s))[0]!.legal.key.replace("mech:train:road:", "");
 
   it("the run policy takes the choice worth most, rolls on from what is worth less than nothing, and asked which card gives the one the deck is best without", () => {
-    const stops = EVENT_KEYS.map((key) => standing("unknown", { act: EVENTS[key].act, stands: key, fittings: ["headlamp"] }));
+    const stops = EVENT_KEYS.map((key) => standing("unknown", { act: EVENTS[key].act, stands: key, fittings: ["cab_lantern"] }));
     for (const s of [...stops, ...([1, 2, 3] as const).flatMap((no) => [standing("pickup", { act: no }), standing("find", { act: no })])]) {
       const ways = stopNow(game, s.run)!.ways.filter((w) => w.can);
       const best = Math.max(...ways.map((w) => w.worth));
@@ -98,7 +98,7 @@ describe("the sim's players answer every stop by what each choice is worth to th
 
   it("a player who has asked which card gives one, and never goes back only to ask again", () => {
     for (const [key, choice] of [["a3-auction", "sell"], ["a3-tent", "repent"], ["a3-wait", "favour"]] as const) {
-      const r = step(game, standing("unknown", { act: 3, stands: key, fittings: ["headlamp"] }), { t: "mech", id: "train", payload: `road:${choice}` }, { events: false });
+      const r = step(game, standing("unknown", { act: 3, stands: key, fittings: ["cab_lantern"] }), { t: "mech", id: "train", payload: `road:${choice}` }, { events: false });
       if (!r.ok) throw new Error(`${choice} not taken`);
       expect(takes(r.state)).toMatch(/^it\//);
       const p4 = new LookaheadBot(game, BOT_DEFAULTS, { ...LOOKAHEAD_DEFAULTS, kinds: ["hub"], rollout: { beam: 2, maxNodes: 4, chanceSamples: 0 } });

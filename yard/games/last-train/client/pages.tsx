@@ -31,10 +31,10 @@ import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import type { BerthItem } from "./chart.tsx";
 import { STRIP } from "./strip.tsx";
-import { BAR_H, BERTH_SET_H, BerthDone, BerthRow, CLOSE_ROW, INK, LAMP, REWARD_AROUND, RunBody, TrainBar, bible, deckRow } from "./chart.tsx";
+import { BAR_H, BERTH_SET_H, BerthDone, BerthRow, CLOSE_ROW, INK, LAMP, REWARD_AROUND, RunBody, TrainBar, berthLay, bible } from "./chart.tsx";
 import { backdropOf } from "./scene.tsx";
 import type { LtObs, Model, Shape, Won } from "./shape.tsx";
-import { BERTHS } from "../content/keys.ts";
+import { BERTH } from "../content/keys.ts";
 import { ACT_CARD, ART, CONTROL, ZONE, berthOfPayload, cardKind, faceOf, keptDeck, pageObs } from "./shape.tsx";
 import { art, hasOwnCar } from "./art.tsx";
 import { DRAWER_GAP, FACE_LEAST, FACE_RATIO, OUT_FACE, SHOP_CARD, SHOP_RELIC, drawerFace } from "./faces.ts";
@@ -183,13 +183,11 @@ const BERTH_FOOT = 14;
  * of a card are told apart where one of them is worked on or sold (a player's look, 2026-12-21).
  */
 export function BerthMark(props: { readonly flatcar: number; readonly name: string; readonly at?: { readonly right: number; readonly bottom: number } }) {
-  const fitting = Object.entries(BERTHS).find(([, n]) => n === props.flatcar)?.[0];
   const tip = useTip({ title: `Rides on carriage ${props.flatcar}`, line: `${props.name} is there in every fight, coupled free from the first turn.` });
-  if (fitting === undefined) return null;
   return (
     <span {...tip} data-berth-mark={props.flatcar} role="img" aria-label={`Rides on carriage ${props.flatcar}`} className="display" style={{ position: "absolute", ...(props.at ?? { right: 6, bottom: 2 - BERTH_FOOT }), height: 24, display: "inline-flex", alignItems: "center", gap: 5, padding: "0 8px 0 0", borderRadius: 12, background: LAMP, color: INK, border: `2px solid ${INK}`, fontSize: 12, whiteSpace: "nowrap", zIndex: 1 }}>
       <span style={{ width: 20, height: 20, borderRadius: "50%", overflow: "hidden", flex: "none" }}>
-        <Art artKey={`relic/${fitting}`} w={20} h={20} fit="cover" alt="" />
+        <Art artKey={`relic/${BERTH}`} w={20} h={20} fit="cover" alt="" />
       </span>
       CARRIAGE {props.flatcar}
     </span>
@@ -275,7 +273,7 @@ export function breaths(by: string, text: string): Said[] {
 export const REWARD_CARD = { w: 188, h: 262 } as const;
 const CARD = REWARD_CARD;
 
-/** A Berth's offers on a page, from the legal actions (the train's hub acts), each with its fitting, flatcar and card. */
+/** The Berth's offers on a page, from the legal actions (the train's hub acts). */
 export function berthOf(m: Model): BerthItem[] {
   return m.legal.flatMap((l) => {
     if (l.action.t !== "inner" || l.action.action.t !== "mech") return [];
@@ -366,7 +364,7 @@ export function Reward(props: Props) {
   const skip = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard")?.key ?? null;
   const leave = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "leaveRelic")?.key ?? null;
   const berth = berthOf(m);
-  const lay = deckRow(berth.length, props.box.size);
+  const lay = berthLay(berth, props.box.size);
   const room = berth.length > 0 ? lay.h : m.berthed !== undefined ? BERTH_SET_H : 0;
   const card = rewardCard(props.box, room);
   const won = m.won ?? null;

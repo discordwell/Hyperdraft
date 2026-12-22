@@ -10,13 +10,19 @@
 // priced on the mean Heat alone, the measuring player took Firebox Blast at every offer and played it on 3% of its draws.
 // The prices are guesses: the run policy's fit (`pnpm sim:fit`) weighs `misc` against what happened, and each card by its own feature.
 
-import type { CardDef, Game } from "../../../../packages/core/src/index.ts";
-import type { Act, Cond, Count } from "../types.ts";
+import type { CardDef, DeckCard, Game, RelicId } from "../../../../packages/core/src/index.ts";
+import { cardDef } from "../../../../packages/core/src/index.ts";
+import { BERTH, fitting } from "../../content/keys.ts";
+import type { Act, Cond, Count, Listen, Rule, StandingName } from "../types.ts";
+import { flatActs, hearsOf } from "../types.ts";
+import { relicRules } from "./bolted.ts";
 import { cardData } from "./data.ts";
 import { actRow, tallyRow } from "./table.ts";
 
 /** One point of each against a point of damage (PRIOR_WEIGHTS over `dmg`). */
 export const PRICE = { block: 0.9, draw: 3, energy: 4, heat: 1, health: 1.5, money: 0.2 } as const;
+/** The turns of a typical fight. */
+export const TURNS = 5;
 /** A carriage's activations in a fight: laid on the second turn or so of a five-turn fight, it activates as it couples and on each later pass. */
 const ACTIVATIONS = 2.5;
 /** A coupled card is out of the draw for the fight: a place freed for a better card, about one point a fight. */
@@ -83,4 +89,67 @@ export function trainCardWorth(_game: Game, card: CardDef, tier: number): number
   if (d === null) return 0;
   const at = tier > 0 ? 1 : 0;
   return Math.max(actsWorth(d.played[at]), actsWorth(d.coupled[at]) * ACTIVATIONS + THINS);
+}
+
+// ---- a fitting ------------------------------------------------------------------------------------------------------
+
+const doing = (...kinds: readonly Act["do"][]) => (a: Act): boolean => kinds.includes(a.do);
+const spendsHeat = (a: Act): boolean => a.do === "spend" && a.what === undefined;
+const cinders = doing("throw", "burn");
+/** What a fitting reads or feeds, by the word that says so: which acts of a card are that, and how many such cards make it worth what its row says. */
+type Wants = readonly [is: (a: Act) => boolean, cards: number];
+const WANTS: Readonly<Partial<Record<Listen["hears"] & string | StandingName | Act["do"], Wants>>> = {
+  repeat: [doing("activate", "swap", "light"), 2],
+  spent: [spendsHeat, 2],
+  heat: [spendsHeat, 2],
+  multiply: [spendsHeat, 2],
+  firstHeat: [(a) => a.do === "heat", 2],
+  boilerEvery: [doing("boiler"), 1],
+  lost: [doing("destroy", "light"), 2],
+  cinderDrawn: [cinders, 2],
+  cinderHeat: [cinders, 2],
+  softCinders: [cinders, 2],
+  spareFires: [doing("light"), 2],
+  fireproof: [doing("light"), 2],
+  stopped: [doing("block"), 6],
+  keepBlock: [doing("block"), 6],
+  cows: [doing("cows"), 2],
+  cowsCount: [doing("cows"), 2],
+  noWideOpen: [doing("light"), 2],
+};
+/** Without what it wants a fitting does a little; with twice as much, twice as much and no more. */
+const LEAST = 0.2;
+const MOST = 2;
+
+/** The words of a rule that want something of the deck: what it hears, what holds, and what it does. */
+const wordsOf = (rule: Rule): readonly string[] => (rule.do === "on" ? [...hearsOf(rule), ...rule.then.map((a) => a.do)] : rule.do === "while" ? [rule.what] : []);
+
+/** A deck's cards, each as every act of its two sides at its tier. */
+const actsOf = (game: Game, deck: readonly DeckCard[]): readonly (readonly Act[])[] =>
+  deck.flatMap(({ card, upgraded }) => {
+    const d = cardData(cardDef(game.content, card));
+    return d === null ? [] : [flatActs([...d.played[upgraded ? 1 : 0], ...d.coupled[upgraded ? 1 : 0]])];
+  });
+
+/** What the First-Class Berth gives a card, in health a fight: it activates in every pass, and costs no draw and no energy. On carriage 1 nothing rides ahead of it. */
+export function berthWorth(card: CardDef, tier: number, on: number | null = null): number {
+  const d = cardData(card);
+  if (d === null) return 0;
+  const acts = d.coupled[tier > 0 ? 1 : 0];
+  const alone = on === 1 && flatActs(acts).some((a) => (a as { readonly who?: unknown }).who === "ahead" || (a.do === "while" && a.what === "mirror"));
+  return ((alone ? 0 : actsWorth(acts)) * TURNS + PRICE.draw + PRICE.energy) / PRICE.health;
+}
+
+/**
+ * What a fitting is worth to a run with this deck, in health a fight (core `Mechanic.relicInDeck`): what each of its rules is
+ * worth in a turn, over a fight's turns, by how many cards of the deck do what it wants. A first guess, as the prices are.
+ */
+export function fittingWorth(game: Game, relic: RelicId, deck: readonly DeckCard[]): number {
+  if (relic === fitting(BERTH)) return Math.max(0, ...deck.map((c) => berthWorth(cardDef(game.content, c.card), c.upgraded ? 1 : 0)));
+  const cards = actsOf(game, deck);
+  const met = (word: string): number => {
+    const wants = (WANTS as Readonly<Record<string, Wants>>)[word];
+    return wants === undefined ? 1 : Math.min(MOST, Math.max(LEAST, cards.filter((acts) => acts.some(wants[0])).length / wants[1]));
+  };
+  return relicRules(game.content.relics[relic]!).reduce((n, rule) => n + (actsWorth([rule]) * TURNS * Math.min(...wordsOf(rule).map(met), MOST)) / PRICE.health, 0);
 }

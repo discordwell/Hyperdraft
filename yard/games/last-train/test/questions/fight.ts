@@ -16,7 +16,7 @@ import { FITTINGS } from "../../content/fittings.ts";
 import { FOES, startOf } from "../../content/foes.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey, FightKey, FittingKey } from "../../content/keys.ts";
-import { CINDER, FIGHTS, FIGHT_KEYS, foe } from "../../content/keys.ts";
+import { BERTH, CINDER, FIGHTS, FIGHT_KEYS, foe } from "../../content/keys.ts";
 import { foeOrder } from "../../../../packages/wiki/src/behaviour.ts";
 import { ashTuning } from "../../mechanics/ash/tuning.ts";
 import { KINDS } from "../../mechanics/train/cards.ts";
@@ -79,10 +79,10 @@ const SHELL = FOES.company_town.data.town!.shell;
 
 // ---- the setups and the checks -----------------------------------------------------------------------------------------
 
-/** A Berth holding the deck's card `uid` (its place in the deck, from 1), the deck dealt in `order` where that is stated. */
-const berthOn = (key: FittingKey, uid: number, order?: readonly string[]): Partial<ExampleSetup> => ({
-  ...bolted(key),
-  mech: { [TRAIN]: { flatcars: t.startFlatcars, backCar: "home", berths: { [key]: uid } } satisfies TrainRun as unknown as Json },
+/** The Berth on carriage 1 holding the deck's card `uid` (its place in the deck, from 1), the deck dealt in `order` where that is stated. */
+const berthOn = (uid: number, order?: readonly string[]): Partial<ExampleSetup> => ({
+  ...bolted(BERTH),
+  mech: { [TRAIN]: { flatcars: t.startFlatcars, backCar: "home", berths: { berth_1: uid } } satisfies TrainRun as unknown as Json },
   ...(order === undefined ? {} : { shuffles: [order] }),
 });
 
@@ -1186,24 +1186,23 @@ export const PROOFS: Proofs = {
   },
   "smoke-see": {
     says: "fact",
-    shows: "The Drovers' intent is hidden until a card hits them, hidden again next turn when nothing does, and shown on a turn a carriage's hit lands in the pass. With Headlamp it shows untouched.",
+    shows: "The Drovers' intent is hidden until a card hits them, hidden again next turn when nothing does, and shown on a turn a carriage's hit lands in the pass.",
     plays: [
       {
         setup: fightOf("a3_drovers", DROVE, [c("Card", "headbutt"), c("Head", "headbutt"), ...spare(18)]),
         script: [now(hidden), play("Card", "Drovers"), now({ check: "incoming", is: blow("drover", 1) }), end(), now(hidden)],
       },
       { setup: fightOf("a3_drovers", DROVE, [c("Card", "headbutt"), c("Head", "headbutt"), ...spare(18)]), script: [end("{Head}@1"), now({ check: "incoming", is: blow("drover", 2) })] },
-      { setup: fightOf("a3_drovers", DROVE, spare(20), bolted("headlamp")), script: [now({ check: "incoming", is: blow("drover", 1) }), end(), now({ check: "incoming", is: blow("drover", 2) })] },
     ],
   },
   // ---- the run ---------------------------------------------------------------------------------------------------------------
   "berth-first": {
     says: "yes",
-    shows: "The Berth's Headbutt, last in the pile, is drawn first, couples on carriage 1 for nothing, and hits the Town in the first pass.",
+    shows: "The Berth's Headbutt, last in the pile, stands coupled on carriage 1 for nothing beside a whole hand, and hits the Town in the first pass.",
     plays: [
       {
-        setup: fightOf("a2_town", TOWN, [c("Head", "headbutt"), ...spare(9)], berthOn("berth_1", 1, [...spare(9), c("Head", "headbutt")].map((d) => d.label))),
-        script: [now({ check: "turn", is: 1 }, car(1, "headbutt"), energy(eco.energy), foeHp("Town", healthOf("company_town") - BUTT), { check: "hand", is: ["Spare1", "Spare2", "Spare3", "Spare4"] })],
+        setup: fightOf("a2_town", TOWN, [c("Head", "headbutt"), ...spare(9)], berthOn(1, [...spare(9), c("Head", "headbutt")].map((d) => d.label))),
+        script: [now({ check: "turn", is: 1 }, car(1, "headbutt"), energy(eco.energy), foeHp("Town", healthOf("company_town") - BUTT), { check: "hand", is: ["Spare1", "Spare2", "Spare3", "Spare4", "Spare5"] })],
       },
     ],
   },
@@ -1212,7 +1211,7 @@ export const PROOFS: Proofs = {
     shows: `The Berth's Headbutt is destroyed on turn 1. Drawn again, it stays in the hand, and costs ${KINDS.headbutt.cost[0]} to lay. The fight won, the next one starts with it coupled.`,
     plays: [
       {
-        setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), ...spare(4)], berthOn("berth_1", 1)),
+        setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), ...spare(4)], berthOn(1)),
         script: [
           now(car(1, "headbutt")),
           end(),
@@ -1225,7 +1224,7 @@ export const PROOFS: Proofs = {
       },
     ],
     run: () => {
-      const s = buildExampleState(game, fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), ...spare(4)], berthOn("berth_1", 1)));
+      const s = buildExampleState(game, fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), ...spare(4)], berthOn(1)));
       expect(fightTrain(s).cars).toEqual({ "1": 1 });
       const lost = take(s, "endTurn:").state;
       expect(fightTrain(lost).cars).toEqual({});
@@ -1234,19 +1233,19 @@ export const PROOFS: Proofs = {
   },
   "berth-sold": {
     says: "fact",
-    shows: "The shop takes the Berth's card out of the deck. The train then offers the Berth to each card left, and the one chosen starts the next fight coupled.",
+    shows: "The shop takes the Berth's card out of the deck. The train then offers the Berth to each card left, and the one chosen starts the next fight coupled on the carriage chosen for it.",
     run: () => {
-      const won = afterFight(HP, { ...berthOn("berth_1", 1), gold: eco.removal.base });
-      const offers = (s: GameState): string[] => Object.values(s.run.deck).flatMap((x) => (x !== undefined && legal(s, `mech:${TRAIN}:berth_1:${x.uid}`) ? [String(x.uid)] : []));
+      const won = afterFight(HP, { ...berthOn(1), gold: eco.removal.base });
+      const offers = (s: GameState): string[] => Object.values(s.run.deck).flatMap((x) => (x !== undefined && legal(s, `mech:${TRAIN}:berth:${x.uid}`) ? [String(x.uid)] : []));
       const shop = stopAt(won, "shop");
       expect(offers(won)).toEqual([]);
       const without = take(shop, "removeCard:1").state;
       const board = without.screen.screen === "fence" ? take(without, "leaveFence").state : without;
       const open = offers(board);
       expect(open.length).toBeGreaterThan(0);
-      const chosen = take(board, `mech:${TRAIN}:berth_1:${open[0]}`).state;
+      const chosen = take(take(board, `mech:${TRAIN}:berth:${open[0]}`).state, `mech:${TRAIN}:berth_2:${open[0]}`).state;
       expect(offers(chosen)).toEqual([]);
-      expect(fightTrain(stopAt(chosen, "fight")).cars).toEqual({ "1": Number(open[0]) });
+      expect(fightTrain(stopAt(chosen, "fight")).cars).toEqual({ "2": Number(open[0]) });
     },
   },
   "water-heal": {
@@ -1265,7 +1264,7 @@ export const PROOFS: Proofs = {
       expect(healed.hard).toBeLessThan(healed.regular);
       for (const difficulty of ["regular", "hard"] as const) {
         const won = winFight(stopAt(afterFight(20, {}, difficulty), LAST_STOP)).state;
-        const next = take(won, "skipCard").state;
+        const next = take(take(won, "leaveRelic").state, "skipCard").state;
         expect([won.run.act, next.run.act]).toEqual([1, 2]);
         const lost = HP - won.run.hp;
         expect(next.run.hp - won.run.hp).toBe(difficulty === "regular" ? lost : Math.floor((lost * eco.bossHealMissing.hard) / 10000));

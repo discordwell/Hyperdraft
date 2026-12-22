@@ -7,17 +7,17 @@ import type { CardUid, Game, GameState, RunState } from "../../../packages/core/
 import { applyHub, carriedOf, createLog, hubOffers, relicId } from "../../../packages/core/src/index.ts";
 import { card } from "../content/keys.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
-import { TRAIN_ACTS, fightFlatcars, takeBackCar, trainCarried, trainHub, trainRunClose, trainRunInit } from "../mechanics/train/runstate.ts";
+import { TRAIN_ACTS, berthCards, fightFlatcars, takeBackCar, trainCarried, trainHub, trainRunClose, trainRunInit } from "../mechanics/train/runstate.ts";
 import { train } from "../mechanics/train/index.ts";
 import type { TrainRun, TrainState } from "../mechanics/types.ts";
-import { berthOffer } from "../mechanics/train/offers.ts";
+import { berthOffer, boardOffer } from "../mechanics/train/offers.ts";
 import { bolted, fittingHolds } from "./helpers/fake-port.ts";
 import { SECTION_9, edit, fightOf, fixture, flat, nextFight, play, read, trainIn, trainRunOf, uidsOf, withTuning } from "./helpers/train-fixture.ts";
 
 const t = TRAIN_TUNING;
 const fresh: TrainRun = { flatcars: t.startFlatcars, backCar: "home", berths: {} };
 /** The carriages Long Siding adds to a fight's train. */
-const SIDING = fittingHolds("long_siding", "moreCars");
+const SIDING = fittingHolds("long_siding", "boxcars");
 
 /** A won fight: every foe at 1 health, then attacks played from the hand until the room is clear. */
 function win(s: GameState, game: Game = fixture): GameState {
@@ -41,7 +41,7 @@ describe("the train in the run", () => {
     expect(trainCarried(fixture, trainRunOf(s))).toBe(`train: ${t.startFlatcars} carriages`);
   });
 
-  it("starts a fight with the run's carriages, Long Siding's past them, and one fewer with Flying Switch", () => {
+  it("starts a fight with the run's carriages, what a fitting adds past them, and one fewer with Flying Switch", () => {
     expect(fightFlatcars(t, { ...fresh, flatcars: 5 }, [])).toBe(5);
     expect(fightFlatcars(t, { ...fresh, flatcars: 5 }, bolted("long_siding"))).toBe(5 + SIDING);
     // Fork flying-switch, closed on `flatcar` by T5 r1: the switch takes a flatcar of its own.
@@ -54,12 +54,6 @@ describe("the train in the run", () => {
     const long = fightOf("first", SECTION_9, { fittings: ["long_siding"] });
     expect(carriedOf(fixture, long.run, read(long))).toEqual([`train: ${t.startFlatcars + SIDING} carriages`]);
     expect(carriedOf(fixture, long.run)).toEqual([`train: ${t.startFlatcars} carriages`]);
-  });
-
-  it("draws one card fewer a turn with Long Siding bolted on", () => {
-    const plain = read(fightOf("first"));
-    const long = read(fightOf("first", SECTION_9, { fittings: ["long_siding"] }));
-    expect(long.enc.piles.hand.length).toBe(plain.enc.piles.hand.length - 1);
   });
 
   it("promise 23: from the scene The Back Carriage until the Hangman Express is beaten, the train is a carriage short", () => {
@@ -96,13 +90,13 @@ describe("the train's acts in the chart's scenes", () => {
     expect(() => trainHub.apply({ game: fixture, state: s, log: createLog(false) }, trainRunOf(s), "whistle")).toThrow(/no act/);
   });
 
-  it("prices a Berth's card and Buck's card above nothing for the sim's players, and leaving his cards at nothing", () => {
+  it("prices Buck's card above nothing for the sim's players, and leaving his cards at nothing", () => {
     const worth = trainHub.leave!.worth!;
-    expect([worth(fixture, "berth_1:3") > 0, worth(fixture, "buck:coal_shovel") > 0, worth(fixture, "buck:pass")]).toEqual([true, true, 0]);
+    expect([worth(fixture, "buck:coal_shovel") > 0, worth(fixture, "buck:pass")]).toEqual([true, 0]);
   });
 
   it("holds Buck's cards out on the board alone, before a Berth asks for its card, and takes no card he does not hold out", () => {
-    const s = onBoard(win(fightOf("first", SECTION_9, { fittings: ["berth_1"] })));
+    const s = onBoard(win(fightOf("first", SECTION_9, { fittings: ["first_class_berth"] })));
     const sim = { game: fixture, state: s, log: createLog(false) };
     applyHub(sim, "train", TRAIN_ACTS.buck);
     const three = trainRunOf(s).gift!;
@@ -110,59 +104,69 @@ describe("the train's acts in the chart's scenes", () => {
     expect(trainRunOf(s).flatcars).toBe(t.startFlatcars + 1);
     const offers = trainHub.menu(fixture, s.run, trainRunOf(s));
     expect(offers.map((o) => [o.payload, o.forced])).toEqual([...three, "pass"].map((k) => [`buck:${k}`, true]));
-    expect(trainHub.menu(fixture, s.run, trainRunOf(s), { screen: "reward", opening: false }).every((o) => o.payload.startsWith("berth_1:"))).toBe(true);
+    expect(trainHub.menu(fixture, s.run, trainRunOf(s), { screen: "reward", opening: false }).every((o) => o.payload.startsWith("berth:"))).toBe(true);
     expect(() => trainHub.apply(sim, trainRunOf(s), "buck:headbutt")).toThrow(/holds out no headbutt/);
     applyHub(sim, "train", `buck:${three[0]}`);
     expect(trainRunOf(s).gift).toBeUndefined();
     // Answered: his cards are taken once, and the Berth asks.
     expect(() => trainHub.apply(sim, trainRunOf(s), `buck:${three[1]}`)).toThrow(/no act/);
-    expect(trainHub.menu(fixture, s.run, trainRunOf(s)).every((o) => o.payload.startsWith("berth_1:"))).toBe(true);
+    expect(trainHub.menu(fixture, s.run, trainRunOf(s)).every((o) => o.payload.startsWith("berth:"))).toBe(true);
   });
 });
 
-describe("the Berths, chosen between fights", () => {
-  /** A run on the board holding a Berth fitting. */
-  function boardWith(fittings: readonly ("berth_1" | "berth_2" | "berth_3")[]): GameState {
-    const s = win(fightOf("first", SECTION_9, { fittings }));
-    return { ...s, screen: { screen: "board" } };
-  }
+describe("the First-Class Berth, its card and carriage chosen between fights", () => {
+  /** A run on the board holding the Berth, open. */
+  const boardWith = (run?: (r: TrainRun) => TrainRun): GameState => onBoard(win(fightOf("first", SECTION_9, { fittings: ["first_class_berth"], ...(run === undefined ? {} : { run }) })));
+  const names = (s: GameState): string[] => hubOffers(fixture, s.run).map((o) => o.offer.name);
+  const take = (s: GameState, payload: string): GameState => {
+    const next = structuredClone(s);
+    applyHub({ game: fixture, state: next, log: createLog(false) }, "train", payload);
+    return next;
+  };
 
-  it("lists each card of the deck for an empty Berth, best first, once a kind; takes one; then lists nothing", () => {
-    let s = boardWith(["berth_2"]);
-    expect(trainRunOf(s).berths).toEqual({ berth_2: null });
-    const offers = hubOffers(fixture, s.run);
-    expect(offers.map((o) => o.offer.name)).toEqual(["Salvage Crew", "Coal Shovel", "Steam Hammer", "Brace", "Headbutt"].map((c) => berthOffer(2, c).name));
+  it("asks for a card, best first, once a kind; then for a carriage of the first three; then nothing", () => {
+    const s = boardWith();
+    expect(trainRunOf(s).berths).toEqual({});
+    expect(names(s)).toEqual(["Salvage Crew", "Coal Shovel", "Steam Hammer", "Brace", "Headbutt"].map((c) => boardOffer(c).name));
     const crew = uidsOf(s.run, "salvage_crew")[0]!;
-    s = structuredClone(s);
-    applyHub({ game: fixture, state: s, log: createLog(false) }, "train", offers[0]!.action.payload);
-    expect(trainRunOf(s).berths).toEqual({ berth_2: crew });
-    expect(hubOffers(fixture, s.run)).toEqual([]);
+    const picked = take(s, `berth:${crew}`);
+    expect(names(picked)).toEqual([...[1, 2, 3].map((n) => berthOffer(n, "Salvage Crew").name), "Pick another card"]);
+    const set = take(picked, `berth_2:${crew}`);
+    expect(trainRunOf(set)).toMatchObject({ berths: { berth_2: crew } });
+    expect(trainRunOf(set).berthing).toBeUndefined();
+    expect(names(set)).toEqual([]);
+    expect(trainCarried(fixture, trainRunOf(set), null, set.run)).toBe(`train: ${t.startFlatcars} carriages; First-Class Berth: Salvage Crew on carriage 2`);
   });
 
-  it("fills the first Berth first, and asks again when its card has left the deck", () => {
-    const s = boardWith(["berth_3", "berth_1"]);
-    const onFlatcar = (n: number) => (o: { readonly payload: string }) => o.payload.startsWith(`berth_${n}:`);
-    expect(trainHub.menu(fixture, s.run, trainRunOf(s)).every(onFlatcar(1))).toBe(true);
-    const shovel = uidsOf(s.run, "coal_shovel")[0]!;
-    const r: TrainRun = { ...trainRunOf(s), berths: { berth_1: shovel, berth_3: null } };
-    expect(trainHub.menu(fixture, s.run, r).every(onFlatcar(3))).toBe(true);
-    expect(trainHub.menu(fixture, s.run, r).some((o) => o.payload === `berth_3:${shovel}`)).toBe(false);
-    const sold: RunState = structuredClone(s.run);
-    delete sold.deck[shovel];
-    expect(trainHub.menu(fixture, sold, r).every(onFlatcar(1))).toBe(true);
+  it("goes back to the cards when another is wanted, and prices the card and each carriage for the sim's players", () => {
+    const s = boardWith();
+    const rod = uidsOf(s.run, "steam_hammer")[0]!;
+    const picked = take(s, `berth:${rod}`);
+    expect(names(take(picked, "berth:another"))).toEqual(names(s));
+    const worth = (x: GameState): (number | undefined)[] => hubOffers(fixture, x.run).map((o) => o.offer.worth);
+    for (const n of worth(s)) expect(n).toBeGreaterThan(0);
+    expect(worth(picked).at(-1)).toBe(0);
+    expect(worth(picked)[0]).toBeGreaterThan(0);
   });
 
-  it("refuses a Berth payload it did not list", () => {
-    const s = boardWith(["berth_1"]);
-    const sim = { game: fixture, state: structuredClone(s), log: createLog(false) };
-    expect(() => trainHub.apply(sim, trainRunOf(s), "berth_2:1")).toThrow(/no act/);
-    expect(() => trainHub.apply(sim, trainRunOf(s), "berth_1:999")).toThrow(/no act/);
+  it("offers only the carriages the train has, and asks again when its card has left the deck", () => {
+    const s = boardWith((r) => ({ ...r, flatcars: 2 }));
+    const crew = uidsOf(s.run, "salvage_crew")[0]!;
+    const picked = take(s, `berth:${crew}`);
+    expect(names(picked)).toHaveLength(3);
+    const set = take(picked, `berth_1:${crew}`);
+    const sold = structuredClone(set);
+    delete sold.run.deck[crew];
+    expect(berthCards(sold.run, trainRunOf(sold))).toEqual([]);
+    expect(names(sold)).toEqual(names(s).filter((n) => !n.startsWith("Salvage Crew")));
   });
 
-  it("lists a Berth the run starts with", () => {
-    const s = fightOf("first", SECTION_9, { fittings: ["berth_3"] });
-    expect(trainRunInit(fixture, s.run).berths).toEqual({ berth_3: null });
-    expect(s.run.relics).toContain(relicId("berth_3"));
+  it("refuses a payload it did not list", () => {
+    const s = boardWith();
+    const crew = uidsOf(s.run, "salvage_crew")[0]!;
+    const picked = take(s, `berth:${crew}`);
+    for (const p of [`berth_1:${crew}`, "berth:999", "berth:another"]) expect(() => take(s, p), p).toThrow(/no act/);
+    for (const p of [`berth_4:${crew}`, "berth_1:1", `berth:${crew}`]) expect(() => take(picked, p), p).toThrow(/no act/);
   });
 });
 

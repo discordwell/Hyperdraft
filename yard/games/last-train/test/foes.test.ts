@@ -324,7 +324,7 @@ describe("promise 15: no rule activates on an announced turn, and no count on th
 
 // ---- promise 19: the smoke -----------------------------------------------------------------------------------------
 
-/** Promise 19 on an intent rule: the Drovers' intent is hidden until something hits them this turn, hidden again the turn after, and the Headlamp lights it always. */
+/** Promise 19 on an intent rule: the Drovers' intent is hidden until something hits them this turn, hidden again the turn after, and always seen with what sees through it (a rider: `noSmoke`). */
 function promise19(hidden: typeof smoked): void {
   const f = fakeFight([
     { key: "drover", hp: 100, at: "alongside" },
@@ -337,12 +337,12 @@ function promise19(hidden: typeof smoked): void {
   expect(hidden(ctx, 100)).toBe(false);
   ctx.s.turn = freshTurn();
   expect(hidden(ctx, 100)).toBe(true);
-  f.fittings.add("headlamp");
+  ctx.s.lasting.push({ rule: { do: "while", what: "noSmoke" }, key: "lamplighter", till: "fight" } as never);
   expect(hidden(ctx, 100)).toBe(false);
 }
 
 describe("promise 19: a hidden intent shows once its foe is hit this turn", () => {
-  it("promise 19: the Drovers in the smoke, before and after a hit; the Headlamp shows them", () => promise19(smoked));
+  it("promise 19: the Drovers in the smoke, before and after a hit; a light shows them", () => promise19(smoked));
 
   it("break: the smoke kept after a hit, caught by promise 19", () => {
     const kept: typeof smoked = (ctx, foe) => smoked({ ...ctx, s: { ...ctx.s, turn: freshTurn() } }, foe);

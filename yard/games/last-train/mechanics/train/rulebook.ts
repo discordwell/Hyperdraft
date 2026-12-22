@@ -47,7 +47,7 @@ export function rulesAt(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING
     { id: "train.wreck", text: `A Wreck has a loose common fitting you can take. Or go under it for ${UNDER.health} health, and choose 1 of ${UNDER.of} better ones.` },
     { id: "train.bill", text: "What the Devil gives you costs a bill of sale. It is nailed to the card whose carriage has activated most so far, among the cards you have added to your deck. If that card leaves your deck, the bill goes to the next. As Act 3 starts, the Devil takes each card with a bill on it, and a carriage for each." },
     { id: "train.sell-back", text: "The shop buys one card from you at each visit, for half its price." },
-    { id: "train.berth", text: "A Berth's card starts each fight on top of your draw pile. After your first draw it couples free on its carriage, so its carriage activates in the fight's first pass. Once that carriage is destroyed, the Berth does no more in that fight." },
+    { id: "train.berth", text: "The First-Class Berth's card starts each fight coupled on its carriage, beside your whole first hand, so its carriage activates in the fight's first pass. Once that carriage is destroyed, the Berth does no more in that fight." },
   ];
 }
 

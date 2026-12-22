@@ -130,7 +130,7 @@ export const terms: GameTerms = {
       short: "A place on your train for one card. Lay a card on an empty one and it couples when you end your turn. It does its Couple line then, and again in every pass.",
       page: [
         `You start a run with ${START}, numbered from the locomotive back. Each Pick-up adds one, up to ${MOST}.`,
-        `${fit("long_siding")} adds ${numberWord(fittingNumber("long_siding", "moreCars"))} more, even past ${MOST}. ${fit("flying_switch")} takes one away.`,
+        `${fit("old_flatcar")} adds ${numberWord(fittingNumber("old_flatcar", "moreCars"))} more, even past ${MOST}. ${fit("flying_switch")} takes one away.`,
         "A loaded carriage costs no more energy. It activates once as its card couples, then once in each pass, unless a foe stands on it or Drag holds it.",
         "The card stays on the train, and out of your draw, until the fight ends or its carriage is destroyed.",
         "It is destroyed when any of a hit on it gets past your Block, when it burns up, when a foe hooks it or pulls it off, or when a card of yours takes it off.",
@@ -460,7 +460,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["draw pile", "(?<=your next )draw(?= pile|\\b)"],
       short: "The cards you have still to draw. When it runs out, your discard pile is shuffled and becomes the new one.",
-      page: [`You draw ${draws} cards at the start of each turn, one fewer with ${fit("long_siding")}, and hold ${numberWord(eco.handCap)} at most.`, "Cinders and a Berth's card go on top of it, so you draw them first.", "A card riding on your train is not in it."],
+      page: [`You draw ${draws} cards at the start of each turn, one more with ${fit("mailbag")}, and hold ${numberWord(eco.handCap)} at most.`, "Cinders go on top of it, so you draw them first.", "A card riding on your train is not in it."],
       rules: ["ash.throw", "train.berth", "train.coupled"],
     }),
     row({
@@ -478,7 +478,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["past your hand"],
       short: `Cards you draw this turn after the ones you start it with. ${card("whistle_stop")} counts them.`,
-      page: [`The ${draws} cards you draw as the turn starts don't count, or ${numberWord(game.content.tuning.draw + fittingNumber("long_siding", "moreDraw"))} with ${fit("long_siding")}. Neither do cards kept from last turn.`, "Every card a card or a carriage draws you after that does."],
+      page: [`The ${draws} cards you draw as the turn starts don't count, or ${numberWord(game.content.tuning.draw + fittingNumber("mailbag", "moreDraw"))} with ${fit("mailbag")}. Neither do cards kept from last turn.`, "Every card a card or a carriage draws you after that does."],
       rules: [],
     }),
     // ---- hits, on you and on the train -------------------------------------------------------------------------------
@@ -699,7 +699,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["[Ss]moke"],
       short: "A foe in the smoke hides its next move. Hit it, and you see the move for the rest of your turn.",
-      page: ["Any hit will do: a carriage's in the pass or a card you play.", `With ${fit("headlamp")} you always see it.`],
+      page: ["Any hit will do: a carriage's in the pass or a card you play."],
       rules: ["train.smoke"],
     }),
     row({
@@ -725,9 +725,9 @@ export const terms: GameTerms = {
       id: T.berth,
       name: "Berth",
       kind: "term",
-      forms: ["Berths?"],
-      short: "A fitting that couples one card of your deck on its carriage, free, at the start of every fight.",
-      page: ["You choose the card when you get the Berth. If that card leaves your deck, you can choose another.", "It starts each fight on top of your draw pile. You draw it, and it couples free before the first pass.", "It is one of the first cards you draw, so your first hand has one fewer to play."],
+      forms: ["(?:First-Class )?Berths?"],
+      short: "A boss's fitting that starts every fight with one card of your deck coupled, free, on a carriage you chose.",
+      page: ["You choose the card and one of your first three carriages when you get the Berth. If that card leaves your deck, you can choose again.", "It stands there before the first pass of every fight, and takes no card from your first hand.", "Once that carriage is destroyed, the Berth does no more in that fight."],
       rules: ["train.berth"],
     }),
     row({

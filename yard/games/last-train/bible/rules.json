@@ -305,7 +305,7 @@
     {
       "id": "train.berth",
       "by": "train",
-      "text": "A Berth's card starts each fight on top of your draw pile. After your first draw it couples free on its carriage, so its carriage activates in the fight's first pass. Once that carriage is destroyed, the Berth does no more in that fight.",
+      "text": "The First-Class Berth's card starts each fight coupled on its carriage, beside your whole first hand, so its carriage activates in the fight's first pass. Once that carriage is destroyed, the Berth does no more in that fight.",
       "kind": "exact",
       "examples": [
         "berth-turn-one"
@@ -556,7 +556,7 @@
     },
     {
       "n": 21,
-      "text": "A Berth's card starts each fight on top of the draw pile and couples free on its carriage after the first draw, so its carriage runs on turn 1.",
+      "text": "The First-Class Berth's card starts each fight coupled on its carriage, beside a whole first hand, so its carriage runs on turn 1.",
       "rules": [
         "train.berth"
       ],

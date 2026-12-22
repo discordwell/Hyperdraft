@@ -107,7 +107,7 @@ describe("the train's check, each fault on a planted definition", () => {
 
   it("break: a fitting whose rules are no rules, or that sets a carriage going, caught by train.check", () => {
     const withRules = (rules: readonly unknown[]): string[] => {
-      const id = fitting("headlamp");
+      const id = fitting("cab_lantern");
       return codes(withContent((c) => ({ ...c, relics: { ...c.relics, [id]: { ...c.relics[id]!, mech: { rules } as unknown as Json } } })));
     };
     expect(withRules([{ do: "on", hears: "lost", then: [{ do: "energy", n: 1 }] }])).toEqual([]);
@@ -157,7 +157,7 @@ describe("the train's check, each fault on a planted definition", () => {
 
   it("break: a fitting the content lacks, caught by train.check", () => {
     const relics: Content["relics"] = { ...fixture.content.relics };
-    delete (relics as Record<string, unknown>)[fitting("headlamp")];
+    delete (relics as Record<string, unknown>)[fitting("cab_lantern")];
     expect(codes(withContent((c) => ({ ...c, relics })))).toEqual(["train.fitting"]);
   });
 

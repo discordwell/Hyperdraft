@@ -45,7 +45,7 @@ export const PROMISES = [
   "Every state a foe can drive the train into has an answer the player always holds: Drag, a highball; a boarder, the train's hits; a carriage lost or burned up, its card comes round again; the hook, its carriage's fall; the Company Town's models, an attack played at the Town.",
   "A hidden intent shows once its foe is hit this turn.",
   "Felling a boss ends the fight, and what it brought leaves with it: the Hangman's Hook Car, the Company Town's models.",
-  "A Berth's card starts each fight on top of the draw pile and couples free on its carriage after the first draw, so its carriage runs on turn 1.",
+  "The First-Class Berth's card starts each fight coupled on its carriage, beside a whole first hand, so its carriage runs on turn 1.",
   "A Pick-up brings one of two riders and one carriage, to the cap of eight; at the cap money comes with her instead.",
   "From the scene The Back Carriage until the Hangman Express is beaten, the train is a carriage short.",
   "The Devil's offer says which card his bill of sale goes on, and what it takes as Act 3 starts, before it is answered.",
@@ -113,7 +113,7 @@ export const plan: Plan = {
   scalesSaid: SCALES_SAID,
   // Section 8.1: four routes.
   archetypes: ["firebox", "works", "dining", "ash"],
-  // 12.1: every service is a stop. Between fights the player stands in the cab (the story's safe place), where a Berth's
+  // 12.1: every service is a stop. Between fights the player stands in the cab (the story's safe place), where the Berth's
   // card is chosen (the train's act between fights).
   hub: ["the cab"],
   promises: [...PROMISES],

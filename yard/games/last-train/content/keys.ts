@@ -11,7 +11,6 @@ import { ACT1_FIGHTS } from "./fights/act1.ts";
 import { ACT2_FIGHTS } from "./fights/act2.ts";
 import { ACT3_FIGHTS } from "./fights/act3.ts";
 import type { FightRow } from "./fights/rows.ts";
-import type { FittingRow } from "./fittings.ts";
 import { FITTINGS } from "./fittings.ts";
 import { ACT1_FOES } from "./foes/act1.ts";
 import { ACT2_FOES } from "./foes/act2.ts";
@@ -46,8 +45,11 @@ export type FittingKey = keyof typeof FITTINGS;
 export const FITTING_KEYS = Object.keys(FITTINGS) as readonly FittingKey[];
 export const fitting = (key: FittingKey): RelicId => relicId(key);
 
-/** A Berth's flatcar, by its fitting. */
-export const BERTHS: Readonly<Partial<Record<FittingKey, number>>> = Object.fromEntries(Object.entries<FittingRow>(FITTINGS).flatMap(([key, { berth }]) => (berth === undefined ? [] : [[key, berth]])));
+/** The fitting that holds a card for a carriage, and the carriages it may be: so many from the front. */
+export const BERTH = "first_class_berth" satisfies FittingKey;
+/** Where its card rides, as the run's state names it: "berth_2" is carriage 2. */
+export type BerthOn = "berth_1" | "berth_2" | "berth_3";
+export const BERTH_CARRIAGES: readonly number[] = Array.from({ length: FITTINGS[BERTH].berth }, (_, i) => i + 1);
 
 // ---- the acts' foes and fights --------------------------------------------------------------------------------------
 

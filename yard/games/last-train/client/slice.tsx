@@ -90,7 +90,7 @@ export function lostBy(shown: Log<LtEvent>): Lost[] {
  */
 export function berthSetBy(a: Action | null, after: Shape["obs"]): BerthSet | null {
   const b = a === null || a.t !== "mech" ? null : berthOfPayload(a.payload);
-  if (b === null) return null;
+  if (b === null || b.flatcar === null) return null;
   const card = after.inner.run.deck.find((c) => (c.uid as unknown as number) === b.card);
   return card === undefined ? null : { flatcar: b.flatcar, name: card.name };
 }

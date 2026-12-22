@@ -30,7 +30,7 @@ import { DIFFICULTIES, asks, changed, choose, firstRun, has, inFight, standing, 
 
 const t = TRAIN_TUNING;
 /** The money, fittings and cards a stop may ask for. */
-const RICH: Run = { money: 200, cards: ["steam_hammer", "cowhand", "coal_shovel", "dead_mans_switch"], fittings: ["headlamp"] };
+const RICH: Run = { money: 200, cards: ["steam_hammer", "cowhand", "coal_shovel", "dead_mans_switch"], fittings: ["cab_lantern"] };
 
 const names = (s: GameState): string[] => deckCards(s.run).map((c) => game.content.cards[c.card]!.name);
 const uidOf = (s: GameState, name: string): CardUid => deckCards(s.run).find((c) => game.content.cards[c.card]!.name === name)!.uid;
@@ -209,11 +209,11 @@ describe("what cannot be paid cannot be taken, and says what it would cost", () 
   });
 
   it("nothing else is on the board until the stop is answered: no way on, no Berth", () => {
-    const s = standing("find", { act: 1, fittings: ["berth_1"] });
+    const s = standing("find", { act: 1, fittings: ["first_class_berth"] });
     expect(legalKeys(s)).toEqual(["mech:train:road:loose", "mech:train:road:under", "mech:train:road:on"]);
     const on = choose(s, "on").state;
     expect(on.run.day).toBe(s.run.day + 1);
-    expect(legalKeys(on).some((k) => k.startsWith("mech:train:berth_1:"))).toBe(true);
+    expect(legalKeys(on).some((k) => k.startsWith("mech:train:berth:"))).toBe(true);
   });
 });
 
@@ -460,9 +460,9 @@ describe("a stop that asks which one", () => {
   it("the Auction buys any fitting for its full price and any card for half, as many as she likes", () => {
     const at = choose(standing("unknown", { ...RICH, act: 3, stands: "a3-auction" }), "sell").state;
     const { relicPrice, cardPrice } = game.content.economy;
-    const lamp = (relicPrice as Record<string, number>)[game.content.relics[relicId("headlamp")]!.rarity]!;
-    expect(wayOf(at, "it/headlamp").gives).toBe(`Get ${lamp} money.`);
-    const one = choose(at, "it/headlamp").state;
+    const lamp = (relicPrice as Record<string, number>)[game.content.relics[relicId("cab_lantern")]!.rarity]!;
+    expect(wayOf(at, "it/cab_lantern").gives).toBe(`Get ${lamp} money.`);
+    const one = choose(at, "it/cab_lantern").state;
     expect(changed(at, one)).toEqual({ fittings: -1, money: lamp });
     const two = choose(one, `it/${uidOf(one, "Dead Man's Switch")}`).state;
     expect(changed(one, two)).toEqual({ cards: -1, money: Math.floor(cardPrice.rare / 2) });
@@ -471,8 +471,8 @@ describe("a stop that asks which one", () => {
 
   it("Death takes a rare card or a fitting for his favour, and nothing else", () => {
     const at = choose(standing("unknown", { ...RICH, act: 3, stands: "a3-wait" }), "favour").state;
-    expect(asks(at).ways.map((w) => w.name)).toEqual(["Give him Dead Man's Switch", "Give him Headlamp", "Go back"]);
-    const after = choose(at, "it/headlamp").state;
+    expect(asks(at).ways.map((w) => w.name)).toEqual(["Give him Dead Man's Switch", "Give him Cab Lantern", "Go back"]);
+    const after = choose(at, "it/cab_lantern").state;
     expect([changed(at, after), runTrain(after).owed]).toEqual([{ fittings: -1 }, { deaths_favour: { run: true } }]);
     // With neither, it is said and cannot be taken.
     const bare = standing("unknown", { act: 3, stands: "a3-wait", cards: ["cowhand"] });

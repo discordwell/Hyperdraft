@@ -21,7 +21,7 @@
 // things.
 
 import type { CSSProperties, ReactNode } from "react";
-import type { Observation } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, UNKNOWN_STOP, goldRange, wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Legal, RunLayer, Send, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
@@ -44,11 +44,11 @@ import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { MarkSaid, foePage, roadPage } from "./wiki.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
-import { BERTHS } from "../content/keys.ts";
+import { BERTH } from "../content/keys.ts";
 import { ROAD_ACT } from "../mechanics/road/stops.ts";
 import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import type { Trouble } from "../mechanics/types.ts";
-import type { BerthSet, GlyphName, LtObs, Model, Shape } from "./shape.tsx";
+import type { BerthAct, BerthSet, GlyphName, LtObs, Model, Shape } from "./shape.tsx";
 import { CONTROL, FIG, VALUE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
 import { FACE_LEAST, FACE_RATIO } from "./faces.ts";
 import { SLOT } from "./layout.tsx";
@@ -324,15 +324,14 @@ export function TrainBar(props: { readonly model: Model; readonly send: Send<Sha
 }
 
 /**
- * A fitting as the bars draw it: its picture, its name and what it does; a Berth with its card names the card it holds
- * ("Second Berth: Armour Plate"). Regression (early slice, verifier r3 finding 4): after a Berth's pick nothing on any
+ * A fitting as the bars draw it: its picture, its name and what it does; the Berth with its card names the card it holds
+ * ("First-Class Berth: Armour Plate"). Regression (early slice, verifier r3 finding 4): after a Berth's pick nothing on any
  * page said which card rode its flatcar.
  */
 export function heldOf(o: Pick<LtObs, "berths" | "inner"> | null, r: { readonly relic: string; readonly name: string; readonly text: string }): Thing {
-  const flatcar = BERTHS[r.relic as keyof typeof BERTHS];
-  const uid = flatcar === undefined ? undefined : o?.berths?.find((b) => b.flatcar === flatcar)?.card;
-  const card = uid === undefined ? undefined : o?.inner.run.deck.find((c) => (c.uid as unknown as number) === uid);
-  return { picture: `relic/${r.relic}`, name: card === undefined ? r.name : `${r.name}: ${card.name}`, text: card === undefined ? r.text : `${card.name} rides on carriage ${flatcar} in every fight. ${r.text}` };
+  const held = r.relic === BERTH ? o?.berths?.[0] : undefined;
+  const card = held === undefined ? undefined : o?.inner.run.deck.find((c) => (c.uid as unknown as number) === held.card);
+  return { picture: `relic/${r.relic}`, name: card === undefined ? r.name : `${r.name}: ${card.name}`, text: card === undefined ? r.text : `${card.name} rides on carriage ${held!.flatcar} in every fight. ${r.text}` };
 }
 
 // ---- what the stop stood on offers ---------------------------------------------------------------------------------
@@ -525,8 +524,8 @@ function WaysRow(props: { readonly ways: readonly WayItem[]; readonly lay: WaysL
 
 // ---- a Berth's card ----------------------------------------------------------------------------------------------------
 
-/** A Berth's offer: the action's key, its fitting, the flatcar the fitting holds and the card of the deck it would take. */
-export type BerthItem = { readonly key: string; readonly fitting: string; readonly flatcar: number; readonly card: number };
+/** One of the Berth's offers: the action's key, and the card and flatcar it is for (shape.tsx `berthOfPayload`). */
+export type BerthItem = { readonly key: string } & BerthAct;
 
 /**
  * The face the deck's cards are drawn at in a row at the page's foot: the hand's, which holds every card's words with its
@@ -539,6 +538,8 @@ const BERTH_GAP = 8;
 const BERTH_AROUND = 16;
 /** The Berth's heading row: its fitting's picture and what it asks. */
 const BERTH_HEAD = 40;
+/** The line under a card that says which carriage it would ride. */
+const BERTH_ON = 24;
 /** A Berth's card set, said in the row's place: its height. */
 export const BERTH_SET_H = BERTH_HEAD + 16;
 /** Room beside rows that may scroll, for a scrollbar the browser draws beside its body. */
@@ -548,7 +549,7 @@ export const CLOSE_ROW = 32;
 /**
  * The reward page's height besides its card: the heading, the fight's closing line and what the fight paid, SKIP, the
  * gaps and the padding. Regression (T7 r1 p1, the gate's screen.covered): with the closing line drawn and the room left
- * as before it, SKIP stood 8 px under the Berth's "Pick a card for carriage 2" at 1024 by 768 and 1280 by 720.
+ * as before it, SKIP stood 8 px under the Berth's heading at 1024 by 768 and 1280 by 720.
  */
 export const REWARD_AROUND = 210 + CLOSE_ROW;
 
@@ -578,57 +579,97 @@ export function deckRow(n: number, size: { readonly w: number; readonly h: numbe
 /** The rows `deckRow` laid, as a grid. */
 const rowsStyle = (lay: DeckRow): CSSProperties => ({ display: "grid", gridTemplateColumns: `repeat(${lay.per}, ${lay.face.w}px)`, gridAutoRows: lay.face.h + lay.foot, justifyContent: "center", alignSelf: "stretch", minHeight: 0, gap: BERTH_GAP, ...(lay.scrolls ? { overflowX: "hidden", overflowY: "auto" } : {}) });
 
-/** The Berth's fitting as the run holds it: its name and its words (the fitting's own), else its key's. */
-export function fittingOf(o: Observation, fitting: string): { readonly name: string; readonly text: string } {
-  return o.run.relics.find((r) => r.relic === fitting) ?? { name: cap(RELIC), text: "" };
+/** The Berth's fitting as the run holds it: its name and its words. */
+export function berthFitting(o: Observation): { readonly name: string; readonly text: string } {
+  return o.run.relics.find((r) => r.relic === BERTH) ?? { name: cap(RELIC), text: "" };
 }
 
-/** A Berth's heading: its fitting's picture and what it asks, the fitting's words behind a hover. */
-export function BerthHead(props: { readonly fitting: string; readonly title: string; readonly line: string; readonly children: ReactNode; readonly style?: CSSProperties }) {
+/** The Berth's heading: its fitting's picture and what it asks, the fitting's words behind a hover. */
+export function BerthHead(props: { readonly title: string; readonly line: string; readonly children: ReactNode; readonly style?: CSSProperties }) {
   const tip = useTip({ title: props.title, line: props.line });
   return (
     <span {...tip} data-region="berth-head" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 10, height: BERTH_HEAD, fontSize: "var(--fs-lg)", whiteSpace: "nowrap", ...props.style }}>
       <span style={{ width: 36, height: 36, flex: "none", borderRadius: "50%", overflow: "hidden", border: "var(--stroke-hair) solid var(--line)" }}>
-        <Art artKey={`relic/${props.fitting}`} w={36} h={36} fit="cover" alt="" />
+        <Art artKey={`relic/${BERTH}`} w={36} h={36} fit="cover" alt="" />
       </span>
       {props.children}
     </span>
   );
 }
 
+const cardAt = (o: Observation, uid: number | null): CardFaceView | undefined => o.run.deck.find((x) => (x.uid as unknown as number) === uid);
+
+/** What the Berth asks now: a card, or the carriage of the one picked. */
+export function berthAsks(berth: readonly BerthItem[], o: Observation): string {
+  const on = berth.find((b) => b.flatcar !== null);
+  return on === undefined ? "Pick a card to ride in every fight" : `Which carriage does ${cardAt(o, on.card)?.name ?? "it"} ride on?`;
+}
+
+/** The cards the Berth may take, or the one picked once for each carriage it may ride, each whole and the control that takes it. */
+export function BerthCards(props: { readonly berth: readonly BerthItem[]; readonly o: Observation; readonly w: number; readonly h: number }) {
+  return (
+    <>
+      {props.berth.map((b) => {
+        const c = cardAt(props.o, b.card);
+        if (c === undefined) return null;
+        const tip = b.flatcar === null ? { title: `Pick ${c.name}`, line: "It starts every fight from now on coupled, free. Next you pick its carriage." } : { title: `Put ${c.name} on carriage ${b.flatcar}`, line: "It rides there in every fight from now on, coupled free from the first turn." };
+        return (
+          <BerthCard key={b.key} actionKey={b.key} tip={tip}>
+            <Card face={faceOf(c)} w={props.w} h={props.h} zone="berth" kindWord={false} />
+            {b.flatcar !== null && (
+              <span className="display" style={{ display: "block", height: BERTH_ON, lineHeight: `${BERTH_ON}px`, fontSize: 14, textAlign: "center" }}>
+                Carriage {b.flatcar}
+              </span>
+            )}
+          </BerthCard>
+        );
+      })}
+    </>
+  );
+}
+
+/** Back to the Berth's cards, while the one picked waits for its carriage. */
+export function BerthAnother(props: { readonly berth: readonly BerthItem[]; readonly style?: CSSProperties }) {
+  const store = useStore();
+  const key = props.berth.find((b) => b.card === null)?.key;
+  return key === undefined ? null : (
+    <ActionButton actionKey={key} {...(props.style === undefined ? {} : { style: props.style })}>
+      {store.nameOf(key)}
+    </ActionButton>
+  );
+}
+
+/** The rows the Berth's cards take at the page's foot. */
+export const berthLay = (berth: readonly BerthItem[], size: { readonly w: number; readonly h: number }): DeckRow =>
+  deckRow(berth.filter((b) => b.card !== null).length, size, berth.some((b) => b.flatcar !== null) ? BERTH_ON : 0);
+
 /**
- * A Berth fitting's choice (the train's act between fights): its heading, the fitting's picture and the flatcar it
- * asks a card for, and each card of the deck it can take, whole, the control that berths it. Drawn under the chart, or
+ * The Berth's choice (the train's act between fights): its heading, the fitting's picture and what it asks, and each card of
+ * the deck it can take, whole, the control that picks it; then that card once for each carriage. Drawn under the chart, or
  * under a reward, so every card offered is in reach at once. Regression (early slice, verifier r3 finding 4): a bed's
  * glyph and three small tiles said nothing of what the row was for.
  */
 export function BerthRow(props: { readonly berth: readonly BerthItem[]; readonly o: Observation; readonly lay: DeckRow; readonly style?: CSSProperties }) {
   const { lay } = props;
-  const first = props.berth[0]!;
-  const fitting = fittingOf(props.o, first.fitting);
+  const fitting = berthFitting(props.o);
   return (
     <div data-region="berth" style={{ position: "absolute", left: PAD, right: PAD, bottom: 8, height: lay.h - 8, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, ...props.style }}>
-      <BerthHead fitting={first.fitting} title={fitting.name} line={fitting.text}>
-        <span>
-          <Words text={`Pick a card for carriage ${first.flatcar}`} />
-        </span>
-      </BerthHead>
+      <div className="row" style={{ gap: 16, alignItems: "center", flexWrap: "nowrap", height: BERTH_HEAD }}>
+        <BerthHead title={fitting.name} line={fitting.text}>
+          <span>
+            <Words text={berthAsks(props.berth, props.o)} />
+          </span>
+        </BerthHead>
+        <BerthAnother berth={props.berth} />
+      </div>
       <div data-zone="berth" style={rowsStyle(lay)}>
-        {props.berth.map((b) => {
-          const c = props.o.run.deck.find((x) => (x.uid as unknown as number) === b.card);
-          const name = c?.name ?? "this card";
-          return (
-            <BerthCard key={b.key} actionKey={b.key} tip={{ title: `Put ${name} on carriage ${b.flatcar}`, line: `It rides there in every fight from now on, coupled free from the first turn.` }}>
-              {c !== undefined && <Card face={faceOf(c)} w={lay.face.w} h={lay.face.h} zone="berth" kindWord={false} />}
-            </BerthCard>
-          );
-        })}
+        <BerthCards berth={props.berth} o={props.o} w={lay.face.w} h={lay.face.h} />
       </div>
     </div>
   );
 }
 
-export function BerthCard(props: { readonly actionKey: string; readonly tip: TipWords; readonly children: ReactNode }) {
+function BerthCard(props: { readonly actionKey: string; readonly tip: TipWords; readonly children: ReactNode }) {
   const tip = useTip(props.tip);
   return (
     <ActionButton actionKey={props.actionKey} tip={tip} attrs={{ "data-way": "berth" }} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, flex: "none", textTransform: "none" }}>
@@ -637,13 +678,12 @@ export function BerthCard(props: { readonly actionKey: string; readonly tip: Tip
   );
 }
 
-/** A Berth's card just set, said in the row's place until the next step: the fitting's picture, the card and its flatcar. */
+/** The Berth's card just set, said in the row's place until the next step: the fitting's picture, the card and its flatcar. */
 export function BerthDone(props: { readonly set: BerthSet; readonly o: Observation; readonly style?: CSSProperties }) {
-  const fitting = Object.entries(BERTHS).find(([, n]) => n === props.set.flatcar)?.[0] ?? "";
-  const f = fittingOf(props.o, fitting);
+  const f = berthFitting(props.o);
   return (
     <div data-region="berth-set" style={{ position: "absolute", left: PAD, right: PAD, bottom: 8, height: BERTH_SET_H - 8, display: "flex", justifyContent: "center", alignItems: "center", ...props.style }}>
-      <BerthHead fitting={fitting} title={`${f.name}: ${props.set.name}`} line={f.text}>
+      <BerthHead title={`${f.name}: ${props.set.name}`} line={f.text}>
         <span>
           <Words text={`${props.set.name} rides on carriage ${props.set.flatcar}`} />
         </span>
@@ -660,7 +700,7 @@ const HEAD_H = 36;
 /** Under the map, bottom up: each part the page draws there, with its height. */
 function underMap(m: Model, o: Observation, parts: RunParts, size: DesignBox["size"]): { readonly h: number; readonly nodes: readonly ReactNode[] } {
   const rows: { readonly h: number; readonly node: (style: CSSProperties) => ReactNode }[] = [];
-  const berth = deckRow(parts.berth.length, size);
+  const berth = berthLay(parts.berth, size);
   const ways = waysLay(parts.ways.length, size.w);
   if (parts.berth.length > 0) rows.push({ h: berth.h, node: (style) => <BerthRow key="berth" berth={parts.berth} o={o} lay={berth} style={style} /> });
   else if (m.berthed !== undefined) rows.push({ h: BERTH_SET_H, node: (style) => <BerthDone key="berth-set" set={m.berthed!} o={o} style={style} /> });

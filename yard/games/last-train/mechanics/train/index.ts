@@ -1,8 +1,8 @@
 // The defining module, `train`: the units' functions as core's `Mechanic`. Its own work is the fight's state, the moments
 // the engine calls, and the acts a player takes inside a turn. Every member works on port.ts `ctxOf`.
 //
-// - `init`: each Berth's card, and the card Buck has just brought, is moved to the top of the draw pile, so the opening
-//   hand holds it (it may order the pile, never change it). Then what the road brings to the fight (mechanics/road/fights.ts).
+// - `init`: the Berth's card, and the card Buck has just brought, is moved to the top of the draw pile, so the opening
+//   draw takes it (it may order the pile, never change it). The Berth's card is drawn beside the hand (`draw`), and couples. Then what the road brings to the fight (mechanics/road/fights.ts).
 // - Between fights the train is the road's: `hub`, `run.settle`, `sees`, `economy`, `earned` (mechanics/road/index.ts).
 // - `hooks.turnStart` and `hooks.afterDraw`: `turn.ts`. The draw (`draw`) is asked by every reader of the coming one, so it
 //   writes nothing: what was promised for it (`next`) is spent after the draw.
@@ -38,7 +38,8 @@ import { carHit, hitLanded, hitWords, keptBlock } from "./hits.ts";
 import { hearWon } from "./hear.ts";
 import { holdsNow } from "./holds.ts";
 import { trainValue } from "./value.ts";
-import { trainCardWorth } from "./worth.ts";
+import { fittingWorth, trainCardWorth } from "./worth.ts";
+import { offersFitting } from "./offers.ts";
 import { TRAIN_COUNTS } from "./counts.ts";
 import { trainRules } from "./rulebook.ts";
 import { trainTell } from "./tells.ts";
@@ -67,7 +68,7 @@ function onTop(es: EncSim, cards: readonly number[]): void {
   es.enc.piles.unseen = [...top, ...pile.filter((uid) => !top.includes(uid))];
 }
 
-/** The Berths that start this fight: those whose flatcar the train has, and stands empty (a boxcar rides on some). */
+/** The Berth's card, where it starts this fight: its carriage is one the train has, and stands empty (a boxcar rides on some). */
 const berthsIn = (es: EncSim, s: TrainState) => berthCards(es.run, runOf(es)).filter((b) => b.flatcar <= s.flatcars && s.cars[at(b.flatcar)] === undefined);
 
 /**
@@ -204,7 +205,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
   intentHidden: (es, s, enemy) => smoked(ctxOf(es, s), enemy),
   fellToWin: (es, s) => endsTheFight(ctxOf(es, s)).map((f) => f.uid as EnemyUid),
   cleared: { most: 1, say: (es, s) => roomEmpties(ctxOf(es, s), es.enc.defeated.map((d) => d.enemy)) },
-  draw: (es, s, chassis) => drawNow(ctxOf(es, s), chassis),
+  draw: (es, s, chassis) => drawNow(ctxOf(es, s), chassis) + (s.berthsDone ? 0 : berthsIn(es, s).length),
   endTurn: {
     none: (es) => payloadsIn(es.game).none(es),
     menu: (es) => payloadsIn(es.game).menu(es),
@@ -260,6 +261,8 @@ const typed: Mechanic<TrainState, TrainRun> = {
     const s = es === null ? null : trainIn(es);
     return cardWords(game, card, tier, held, es === null || s === null ? null : cinderHit(ctxOf(es, s)));
   },
+  offersRelic: offersFitting,
+  relicInDeck: fittingWorth,
   relicText: (game, relic) => relicWords(game, relic),
   scales: (game, card) => trainScales(game, card),
   counts: TRAIN_COUNTS,

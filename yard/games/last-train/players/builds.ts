@@ -3,7 +3,6 @@
 
 import { mix, mixString, unit } from "../../../packages/sim/src/index.ts";
 import { DECK_KINDS } from "../content/deck-kinds.ts";
-import type { FittingRow } from "../content/fittings.ts";
 import { FITTINGS } from "../content/fittings.ts";
 import type { CardKey, FightKey, FittingKey } from "../content/keys.ts";
 import { CARD_KEYS, FITTING_KEYS, STARTER } from "../content/keys.ts";
@@ -35,7 +34,7 @@ const drafted = (kind: string, at: { readonly picks: number; readonly better: nu
     return from.find((k) => (at -= weight(k)) < 0) ?? from.at(-1)!;
   };
   const picks = Array.from({ length: at.picks }, (_, i) => `${one(roll(kind) < 0.75 ? its : every)}${i < at.better ? "+" : ""}` as Build["deck"][number]);
-  const given = FITTING_KEYS.filter((f) => (FITTINGS[f] as FittingRow).given !== false && !f.startsWith("berth") && FITTINGS[f].rarity !== "rare");
+  const given = FITTING_KEYS.filter((f) => FITTINGS[f].rarity === "common" || FITTINGS[f].rarity === "uncommon");
   n = 0;
   const fittings = [...given].sort((a, b) => unit(mix(mixString(a), nth)) - unit(mix(mixString(b), nth))).slice(0, at.fittings);
   return { deck: [...STARTER.slice(Math.ceil(at.gone / 2), STARTER.length - Math.floor(at.gone / 2)), ...picks], flatcars: at.flatcars, fittings };
@@ -53,7 +52,7 @@ const HOPPER_BEST: Build["deck"] = ["headbutt", "headbutt", "brace", "brace", "a
 const FIREBOX_BEST: Build["deck"] = ["headbutt", "headbutt", "brace", "brace", "steam_hammer+", "steam_hammer+", "coal_shovel+", "coal_shovel+", "firebox_blast+", "runaway_boiler", "mail_car+", "mail_car+", "hot_box+", "double_shift+"];
 
 export const SETS: Readonly<Record<string, BuildSet>> = {
-  // An Ash Hopper on the First Berth with Bigger Whistle, and the same train without each.
+  // An Ash Hopper in the First-Class Berth with Bigger Whistle, and the same train without each.
   hopper: {
     fights: ACT3,
     hp: 72,

@@ -117,7 +117,7 @@ const berthed = (r: TrainRun, run: RunState): TrainRun => ({ ...r, berths: { ber
 /** The first turn of a fight with that Berth: where the card was drawn from, where it stands, and what its car did. */
 function berthOnTurnOne(game: Game): { readonly firstDrawn: number | null; readonly shovel: number; readonly onFlatcar2: number | undefined; readonly exhausted: boolean; readonly inHand: boolean; readonly heat: number; readonly energy: number; readonly hand: number } {
   const log = createLog(true);
-  const s = fightOf("first", SECTION_9, { game, fittings: ["berth_2"], run: berthed, log });
+  const s = fightOf("first", SECTION_9, { game, fittings: ["first_class_berth"], run: berthed, log });
   const es = read(s, game);
   const shovel = uidsOf(s.run, "coal_shovel")[0]!;
   const events: GameEvent[] = flat(log.take());
@@ -198,7 +198,7 @@ describe("the train over the fight", () => {
     expect(leavesNothing(lingers(withTrain(hoarding)))).toBe(false);
   });
 
-  it("promise 21: a Berth's card starts each fight on top of the draw pile and couples free on its carriage after the first draw, so its carriage runs on turn 1", () => {
+  it("promise 21: the First-Class Berth's card starts each fight coupled on its carriage, beside a whole first hand, so its carriage runs on turn 1", () => {
     const r = berthOnTurnOne(fixture);
     expect(r.firstDrawn).toBe(r.shovel);
     expect(r.onFlatcar2).toBe(r.shovel);
@@ -206,9 +206,9 @@ describe("the train over the fight", () => {
     expect(r.inHand).toBe(false);
     // Turn 1's run fired it: the shovel's 3 Heat.
     expect(r.heat).toBe(3);
-    // Free: the turn's energy is untouched, and the hand is the other four.
+    // Free: the turn's energy is untouched, and the hand is a whole one.
     expect(r.energy).toBe(fixture.content.economy.energy);
-    expect(r.hand).toBe(fixture.content.tuning.draw - 1);
+    expect(r.hand).toBe(fixture.content.tuning.draw);
   });
 
   // T4 r1 verifier, finding 2: promise 14's Dining Car example drew its third card through a Mail Car from a planted
@@ -216,7 +216,7 @@ describe("the train over the fight", () => {
   // test passed. A hand of five is three cards drawn, so a coupled Dining Car pays every turn.
   it("promise 14: a coupled Dining Car gains 1 energy from the turn's opening draw, through the engine, every turn", () => {
     const deck: readonly CardKey[] = [...SECTION_9, "dining_car"];
-    const s = fightOf("first", deck, { fittings: ["berth_1"], run: (r, run) => ({ ...r, berths: { berth_1: uidsOf(run, "dining_car")[0]! } }) });
+    const s = fightOf("first", deck, { fittings: ["first_class_berth"], run: (r, run) => ({ ...r, berths: { berth_1: uidsOf(run, "dining_car")[0]! } }) });
     const energy = fixture.content.economy.energy;
     expect(trainIn(s).cars["1"]).toBe(uidsOf(s.run, "dining_car")[0]);
     expect(read(s).enc.player.energy).toBe(energy + 1);
@@ -243,7 +243,7 @@ describe("the train over the fight", () => {
 
   it("leaves a Berth's card in the shuffle when the train lacks its carriage", () => {
     const short = (r: TrainRun, run: RunState): TrainRun => ({ ...r, backCar: "taken", berths: { berth_3: uidsOf(run, "coal_shovel")[0]! } });
-    const s = fightOf("first", SECTION_9, { fittings: ["berth_3"], run: short });
+    const s = fightOf("first", SECTION_9, { fittings: ["first_class_berth"], run: short });
     const t = trainIn(s);
     expect(t.flatcars).toBe(TRAIN_TUNING.startFlatcars - 1);
     expect(t.cars).toEqual({});
