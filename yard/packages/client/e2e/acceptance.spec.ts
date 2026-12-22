@@ -421,7 +421,7 @@ for (const size of [WIDE, NARROW]) {
       const id = `S10 ${size.width}`;
       // Audit 5.3 C2: the side column went into the band's end; the optional step is a dashed tile with its pips and the
       // rival's meter its boxes, their words their tooltips.
-      const opt = page.locator("[data-band] [data-optional=true]");
+      const opt = page.locator("[data-band] [data-control=optional-first]");
       const meter = page.locator("[data-band] [data-region=rival]");
       // Screen T0 (core asks 1 and 3): the optional's reward after its tile as a glyph and a number (rewardParts), and the
       // meter's face (meter.by) and, after its chevron, the glyph of what a full meter does (resultParts).
@@ -434,7 +434,10 @@ for (const size of [WIDE, NARROW]) {
       if (first !== undefined && first.action.t === "endTurn") await page.evaluate((u) => (window as unknown as { __yard: { stage(x: readonly number[]): void } }).__yard.stage(u), parseSpendPayload(first.action.payload)!.spend);
       await page.waitForTimeout(100);
       const toggle = page.locator("[data-control=optional-first]");
-      check(id, 'With a card staged that a legal optionalFirst spend allows, the first toggle shows as its glyph with no words, "Fill this first" in its tooltip', first !== undefined && (await toggle.count()) === 1 && (await toggle.locator("[data-sym=first]").count()) === 1 && (await toggle.innerText()).trim() === "" && (await toggle.getAttribute("data-tip")) === "Optional step first", (await toggle.count()) === 1 ? `${await toggle.getAttribute("data-tip")} | ${await toggle.getAttribute("aria-label")}` : "no toggle");
+      await toggle.click();
+      const pressed = await toggle.getAttribute("aria-pressed");
+      await toggle.click();
+      check(id, "The optional step is one control: pressed, it goes first, and pressed again the case does", first !== undefined && (await toggle.count()) === 1 && pressed === "true" && (await toggle.getAttribute("aria-pressed")) === "false", `pressed ${pressed}, then ${await toggle.getAttribute("aria-pressed")}`);
       await shoot(page, "S10-encounter-side", { rest: true });
       check("console", "No console error", errors.length === 0, errors.join("; "));
     }),

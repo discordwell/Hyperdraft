@@ -172,14 +172,17 @@ export function CaseCrop(props: { readonly caseId: string; readonly act: number 
 }
 
 /** The act's day strip at small size (§3.3): twelve cells, the days past struck, today lit, the boss's day marked. */
-export function DayStrip(props: { readonly day: number; readonly style: React.CSSProperties; readonly glow?: boolean }) {
-  const tip = useTip({ page: "t:day", title: `Day ${props.day} of ${DAYS_PER_ACT}`, line: "One lead or one day off a day." });
+export function DayStrip(props: { readonly day: number; readonly style: React.CSSProperties; readonly glow?: boolean; readonly ahead?: AheadView }) {
+  // The days a fight the rules fix takes for itself, ringed as on a wall calendar; the boss's has its star.
+  const due = (props.ahead?.days ?? []).filter((d) => d.kind !== "boss");
+  const says = due.map((d) => d.kind === "late" ? ` Day ${d.day} is “${d.name}”.` : ` “${d.name}” ${d.day <= props.day ? "can't wait another day" : `can wait until day ${d.day}`}.`).join("");
+  const tip = useTip({ page: "t:day", title: `Day ${props.day} of ${DAYS_PER_ACT}`, line: `One lead or one day off a day.${says}` });
   // On a phone the strip is pressed as a tap tall (verify r1); it is placed absolutely, so the pad needs no style.
   const pad = useTapPad(true);
   return (
     <div {...tip} className="day-strip" data-region="day-strip" role="img" aria-label={`Day ${props.day} of ${DAYS_PER_ACT}`} style={props.style}>
       {Array.from({ length: DAYS_PER_ACT }, (_, i) => (
-        <span key={i} data-past={i + 1 < props.day ? "true" : undefined} data-today={i + 1 === props.day ? "true" : undefined} data-glow={props.glow === true && i + 1 === props.day ? "true" : undefined} data-boss={i + 1 === DAYS_PER_ACT ? "true" : undefined}>
+        <span key={i} data-past={i + 1 < props.day ? "true" : undefined} data-today={i + 1 === props.day ? "true" : undefined} data-glow={props.glow === true && i + 1 === props.day ? "true" : undefined} data-boss={i + 1 === DAYS_PER_ACT ? "true" : undefined} data-due={due.some((d) => d.day === i + 1) ? "true" : undefined}>
           {i + 1 === DAYS_PER_ACT ? "✶" : i + 1}
         </span>
       ))}
@@ -305,13 +308,20 @@ export function CityMap(props: { readonly frame: Frame }) {
   const news = dayLine(snap.lastEvents, content);
   // The day line stands at the top left; the pins part round it as round a sign (hub look, defect 13: "Gone sour" covered the midpoint's pin).
   const newsBox = news.length === 0 ? [] : [{ x: 16, y: 44, w: 24 + news.reduce((n, x) => n + 12 * x.title.length + 40, 0), h: 32 }];
+  // So does the day strip at the bottom right, with the days off at its left hand and the boss's face over its end: on a
+  // phone the picture runs under them.
+  const { w: screenW, h: screenH } = props.frame.size;
+  const stripW = Math.min(360, screenW * 0.3);
+  const daysW = 28 + stripW + (board.offDutyUsable > 0 ? 20 + 26 * board.offDutyUsable : 0);
+  const days = [{ x: screenW - daysW, y: screenH - 58, w: daysW, h: 58 }, { x: screenW - 150, y: screenH - 100, w: 150, h: 42 }];
   const at = pinSpots(
     pins.map((p) => onPicture(pic, p.spot)),
-    [...fixed, ...names, ...newsBox],
+    [...fixed, ...names, ...newsBox, ...days],
     // A tag runs a little wider than its box with a long row of days: kept 12 px in from the picture's sides, and on the
     // screen where the picture runs past its foot.
     { x: pic.x + 12, y: Math.max(pic.y, 40), w: pic.w - 24, h: Math.min(pic.y + pic.h, props.frame.size.h) - Math.max(pic.y, 40) - 4 },
     phone,
+    pins.some((p) => p.lead.job !== undefined),
   );
   const city = noirCity.acts[act];
   const rainOn = new Set<CityDistrict>([...city.rain.districts, ...pins.filter((p) => city.rain.whileLead.includes(p.lead.lead)).map((p) => p.district)]);
@@ -333,7 +343,6 @@ export function CityMap(props: { readonly frame: Frame }) {
   // The lead's card over the map: room for its picture with its bringer's face, the title and their speech, which a
   // lead-in lengthens (BUILD-WORDS W5); at 250 x 410 the picture shrank to a strip under a four-line speech.
   const cardW = 264;
-  const stripW = Math.min(360, props.frame.size.w * 0.3);
   const cardH = 456;
   return (
     <div data-region="map" data-hub="map" data-act={act} className="hub">
@@ -424,11 +433,13 @@ export function CityMap(props: { readonly frame: Frame }) {
           ))}
         </div>
       )}
-      <DayStrip day={obs.run.day} glow={first} style={{ right: 16, bottom: 16, width: stripW }} />
+      <DayStrip day={obs.run.day} glow={first} {...(board.ahead === undefined ? {} : { ahead: board.ahead })} style={{ right: 16, bottom: 16, width: stripW }} />
       <AheadFaces ahead={board.ahead} act={act} stripW={stripW} phone={phone} />
-      <div data-region="off-duty" className="day-line-map" style={{ right: 28 + stripW, bottom: 18 }}>
-        <DaysOffPips board={board} />
-      </div>
+      {board.offDutyUsable > 0 && (
+        <div data-region="off-duty" className="day-line-map" style={{ right: 28 + stripW, bottom: 18 }}>
+          <DaysOffPips board={board} />
+        </div>
+      )}
       <button type="button" className="back" data-control="back-office" data-move-on="back" style={{ left: 16, bottom: 16 }} onClick={() => store.goHub({ at: "office" })}>
         THE OFFICE
       </button>

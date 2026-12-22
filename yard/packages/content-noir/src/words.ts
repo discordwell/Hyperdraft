@@ -46,6 +46,7 @@ export const noirWords: Words = {
   hero: "Augie",
   fight: "case",
   encounter: "case",
+  sorts: { elite: "hard", boss: "boss" },
   winFight: "close a case",
   fightBegins: "A case begins",
   fightWon: "Case closed",
