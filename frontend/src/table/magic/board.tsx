@@ -339,7 +339,8 @@ function Half({ who, fight, held }: { who: Who; fight: Combat | null; held: stri
   const now = those(fightOf(board)), drawnThere = those(fight);
   const out = (c: { id: string; ghost: boolean }) => drawnThere.has(c.id) && (now.has(c.id) || c.ghost);
   const comes = fight?.result?.comes?.filter((c) => c.by === who) ?? [];
-  const home = zone(`${who}.creatures`).filter((c) => !out(c));
+  /** Who stands out there now and would come home is only seen here: let go on where it would stand, it goes there. */
+  const home = zone(`${who}.creatures`).filter((c) => !out(c)).map((c) => ({ ...c, ghost: c.ghost || now.has(c.id) }));
   const others = zone(`${who}.others`).filter((c) => !board.cards[c.id]?.on && !out(c));
   const seen = new Map<string, number>(home.map((c, i) => [c.id, i]));
   const kinds = home.map((c) => alike(board.cards[c.id]));
