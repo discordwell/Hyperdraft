@@ -90,7 +90,7 @@ export function enemyOpText(ev: string, n: number): string {
       return "pulls off your carriage that hit hardest last pass, or your front carriage if none hit";
     case "town":
       // The Town's move is one word: the rule's number is read from the draft tuning, as an intent's words take no game.
-      return `builds a model while fewer than ${TRAIN_TUNING.townModels} stand, or shells you and your back carriage for ${n}`;
+      return `builds a model out of its own health, while it can and fewer than ${TRAIN_TUNING.townModels} stand, or shells you and your back carriage for ${n}`;
     case "light:front":
     case "light:hardest":
       return LIGHT_WORDS[word];
@@ -246,11 +246,24 @@ function pull(ctx: TrainCtx): void {
   if (hardest !== null) leave(ctx, hardest, "discard", undefined, "pull");
 }
 
+/**
+ * The health of the model the Town builds on its move, which it pays out of its own; null when it shells instead: `most`
+ * stand, or the model would take the last of it. Paid for, a model felled is always a step towards the Town's fall:
+ * built free, a train whose every hit a model met fought models for thirty turns.
+ */
+export function townBuilds(town: { readonly hp: number; readonly step: number }, built: number, standing: number, health: number, most: number): number | null {
+  const next = town.hp + town.step * built;
+  return standing < most && next < health ? next : null;
+}
+
 function town(ctx: TrainCtx, n: number, by: number | null): void {
   const own = by === null ? undefined : foeData(ctx, by)?.town;
   if (by === null || own === undefined) throw new Error(`the Company Town's word from foe ${by}, which has no town data`);
-  if (byRole(ctx.port.foes(), "model").length < ctx.t.townModels) {
-    ctx.port.addFoe(own.model, own.hp + own.step * ctx.s.built);
+  const foes = ctx.port.foes();
+  const next = townBuilds(own, ctx.s.built, byRole(foes, "model").length, foes.find((f) => f.uid === by)?.hp ?? 0, ctx.t.townModels);
+  if (next !== null) {
+    ctx.port.pay(by, next);
+    ctx.port.addFoe(own.model, next);
     ctx.s.built += 1;
     ctx.port.emit("build", ctx.s.built);
     return;

@@ -28,7 +28,7 @@ import type { CSSProperties, FocusEvent, MouseEvent, PointerEvent, ReactNode } f
 import { useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { PopoutTerms, Words } from "./Words.tsx";
 import { looked, tipLook } from "../app/looks.ts";
-import { swallowReleaseClick } from "./click.ts";
+import { isGuarded, swallowReleaseClick } from "./click.ts";
 import { eventNow, whenHeld } from "./hold.ts";
 import { BoxContext } from "../app/box.ts";
 import { StoreContext } from "../app/context.tsx";
@@ -435,7 +435,8 @@ export class Tips {
    * scroll). Anywhere else it closes the popout, and it is swallowed: it presses nothing under it, not even its click
    * (touch rule 1). Regression (DESIGN 1.1; Tip.tsx before the YARD kit): the tap that closed a pinned tooltip went
    * through, so closing a status chip's words pressed END TURN beneath them. Only a tap on another anchor that only
-   * explains goes on, and opens that one's words: reading the statuses of a row is a tap each.
+   * explains goes on, and opens that one's words: reading the statuses of a row is a tap each. So does a tap on a thing a
+   * game marks `data-tip-through`, whose press can be taken back (a card in a phone's hand, which it only lifts).
    *
    * A mouse's held chain (rule 5): a press on any explanation of the chain is the chain's; any other closes the whole
    * chain and presses nothing, wherever it lands. A right press closes it and goes on, to hold what it lands on or open
@@ -447,6 +448,7 @@ export class Tips {
     const open = this.open;
     this.hide(id);
     const mouse = (e as Partial<globalThis.PointerEvent>).pointerType === "mouse";
+    if (!mouse && t?.closest("[data-tip-through]") != null) return;
     if (mouse && (e as Partial<globalThis.PointerEvent>).button === 2) return;
     const anchor = t?.closest("[data-tip]") ?? null;
     const again = anchor !== null && (anchor === open?.from || anchor === open?.el);
@@ -489,13 +491,14 @@ export class Tips {
   /**
    * A finger lifted: before the hold, on an anchor that only explains, a tap opens its words (touch rule 1); at or past
    * the hold's time from the press, its words open, whether or not its timer has run (a page busy through the hold).
+   * The second of two quick taps, once the first put another page under the finger, opens none (ui/click.ts).
    */
   touchUp(e: TouchAt): void {
     const p = this.pressing;
     if (p === null || p.pointerId !== e.pointerId) return;
     this.dropPress();
     const held = (e.timeStamp ?? eventNow()) - p.at >= TIP_PRESS_MS;
-    if ((p.press.acts || !this.tapsOpen) && !held) return;
+    if ((p.press.acts || !this.tapsOpen || isGuarded(p)) && !held) return;
     if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > TIP_SLOP || !p.press.from.isConnected) return;
     this.take(p.press, e.pointerId);
     this.show(p.press.id, p.press.words(), p.press.el, true, p.press.from);

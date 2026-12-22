@@ -12,7 +12,7 @@
 //
 // ONLY=film- draws only the sheets whose names begin so. The client must have been built once, for the art in public/art.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
@@ -24,7 +24,8 @@ import { artManifest, initAssets } from "../src/shared/assets/resolve.ts";
 const client = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const [out = "sheets", ...ids] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
-const page0 = `<!doctype html><title>wait</title><script>globalThis.__BODIES__=${JSON.stringify(madeBodies())}</script><script type="module" src="/scripts/person-sheet-page.ts"></script>`;
+const paintings = resolve(client, "../../..", (JSON.parse(readFileSync(join(client, "art/paintings.json"), "utf8")) as { folder: string }).folder);
+const page0 = `<!doctype html><title>wait</title><script>globalThis.__BODIES__=${JSON.stringify(madeBodies())};globalThis.__PAINTINGS__=${JSON.stringify(paintings)}</script><script type="module" src="/scripts/person-sheet-page.ts"></script>`;
 const server = await createServer({
   configFile: false,
   root: client,

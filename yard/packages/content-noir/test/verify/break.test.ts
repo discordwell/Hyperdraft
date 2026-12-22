@@ -144,13 +144,13 @@ describe("a kill in the middle of a multi-hit", () => {
     const r = act(g, start(g, { case: "b_dummy_post", deck: deck("bar_brawl") }), { t: "play", card: cardUid(1), target: null });
     expect(enc(r.state).enemies.map((e) => [e.uid, e.hp])).toEqual([[2, 188]]);
   });
-  it("Double Cross's Paired second hit lands on the next enemy once the first puts its target down", () => {
-    let s = setHand(start(g, { case: "b_dummy_post", deck: deck("double_cross") }), [1, 2, 3, 4, 5], [1]);
+  it("Blackjack's Paired hits land on the next enemy once the first puts its target down", () => {
+    let s = setHand(start(g, { case: "b_dummy_post", deck: deck("blackjack") }), [1, 2, 3, 4, 5], [1]);
     s = play(g, s, 1, 1);
-    expect(enc(s).enemies.map((e) => [e.uid, e.hp])).toEqual([[2, 192]]);
+    expect(enc(s).enemies.map((e) => [e.uid, e.hp])).toEqual([[2, 190]]);
   });
-  it("with the re-aim off, Double Cross's Paired second hit does nothing to a dead target", () => {
-    let s = setHand(start(off, { case: "b_dummy_post", deck: deck("double_cross") }), [1, 2, 3, 4, 5], [1]);
+  it("with the re-aim off, Blackjack's later Paired hits do nothing to a dead target", () => {
+    let s = setHand(start(off, { case: "b_dummy_post", deck: deck("blackjack") }), [1, 2, 3, 4, 5], [1]);
     s = play(off, s, 1, 1);
     expect(enc(s).enemies.map((e) => [e.uid, e.hp])).toEqual([[2, 200]]);
   });
