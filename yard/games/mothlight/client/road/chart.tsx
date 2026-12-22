@@ -12,7 +12,7 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../../content/index.ts";
 import type { Lantern } from "../../mechanics/wick.ts";
 import { art } from "../art.tsx";
-import { HIGH, Mark, Painted, Place, paint, pictureOf, wideOf } from "./place.tsx";
+import { HIGH, Mark, Painted, Place, paint, pictureOf, upgradeWord, wideOf } from "./place.tsx";
 import type { Point } from "./skin/chart.ts";
 import { PLACES, chartArt } from "./skin/chart.ts";
 import { night, roadStyle, shadowText, warm } from "./skin/look.ts";
@@ -79,7 +79,7 @@ function wordsOf(s: MapStopView, map: MapView, road: RoadView, act: number): { r
   if (s.kind === LAST_STOP) return { title: foes?.[0] ?? map.kinds[s.kind]!, lines: [act === 3 ? "The last beacon is dark." : "Keeps the beacon dark.", sentence(s.says)] };
   if (s.kind === UNKNOWN_STOP) return { title: map.kinds[s.kind]!, lines: ["A choice, or an ambush.", "A lit lantern shows which."] };
   if (does === "event") return { title: s.name ?? map.kinds[s.kind]!, lines: s.says.split("\n") };
-  if (does === "either") return { title: map.kinds[s.kind]!, lines: ["Rest, or upgrade two cards."] };
+  if (does === "either") return { title: map.kinds[s.kind]!, lines: [`Rest, or ${upgradeWord(game.content.economy.studyUpgrades)}.`] };
   if (does === "fence") return { title: map.kinds[s.kind]!, lines: ["Five cards, three relics, and a fire for a card you are done with."] };
   return { title: foes === undefined ? map.kinds[s.kind]! : `${map.kinds[s.kind]}: ${list(foes)}`, lines: s.says.split("; ").map(sentence) };
 }

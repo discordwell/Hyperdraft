@@ -1,4 +1,4 @@
-// The last page's two pictures: the same water and the same three beacons, answered or dark.
+// The last page's two pictures: the same water and the same three beacons, all answered, or only those the run lit.
 
 import { FLAME, H, Paint, W, nights } from "./kit.ts";
 import { beam, lampOf, shore, tower } from "./places.ts";
@@ -40,14 +40,18 @@ export function won(): string {
   return p.svg();
 }
 
-export function lost(): string {
+/** The beacons of the acts before this one still burn: they are what the run leaves. */
+export function lost(act: number): string {
   const p = new Paint(nights[1], SEA, 21);
   p.sky({ x: 640, y: 130, r: 50 }, 0.5);
-  const far = shore(p, 2) + TOWERS.map(([x, y, h, rock]) => tower(p, x, y, h, false, { rock })).join("");
+  const lamps = TOWERS.slice(0, act - 1).map(([x, y, h]) => [x, lampOf(y, h)] as const);
+  lamps.forEach(([x, y], i) => p.add(beam(p, x, y, [4, 185][i]!, [1300, 900][i]!, 4.5, 0.6)));
+  const far = shore(p, 2) + TOWERS.map(([x, y, h, rock], i) => tower(p, x, y, h, i < lamps.length, { rock })).join("");
   p.add(far);
   p.haze(0.3);
   p.water(far);
   p.glitter(640, 330, 74, p.night.moon, 0.62);
+  lamps.forEach(([x, y], i) => { p.add(p.glow(x, y, [210, 120][i]!, 0.9)); p.glitter(x, [260, 170][i]!, TOWERS[i]![2] * 0.22, FLAME.glow, 0.5, TOWERS[i]![1] + 14); });
   p.add(p.rock(1120, 545, 620, 150, {}));
   // The lantern on its side, one thread of smoke, and a wing.
   p.add(`<g transform="translate(1452 412) rotate(74)">${p.lantern(0, 0, 74, false)}<path d="M-14 -52L-18 -10M15 -52L18 -10" stroke="${p.night.rim}" stroke-opacity=".6" stroke-width="2"/></g>`);

@@ -3,7 +3,7 @@
 import type { ActionKey, DesignBox } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { Place, pictureOf, wideOf } from "./place.tsx";
+import { Place, pictureOf, upgradeWord, wideOf } from "./place.tsx";
 import { night, roadStyle, shadowText } from "./skin/look.ts";
 
 export function Cove(props: { readonly box: DesignBox; readonly act: number; readonly rest: ActionKey | null; readonly study: ActionKey | null; readonly hp: number; readonly most: number; readonly heals: number; readonly upgrades: number }) {
@@ -13,7 +13,7 @@ export function Cove(props: { readonly box: DesignBox; readonly act: number; rea
       <style>{roadStyle}</style>
       <h2 className="display" style={{ position: "absolute", left: 0, right: 0, top: 44, margin: 0, textAlign: "center", fontSize: 50, textShadow: shadowText }}>A quiet cove</h2>
       <Do x={470 * k} actionKey={props.rest} control="rest" name="Rest" does={props.heals > 0 ? `Heal ${props.heals}, to ${props.hp + props.heals} of ${props.most}` : "You are not hurt"} />
-      <Do x={1258 * k} actionKey={props.study} control="study" name="Mend your wings" does={`Upgrade ${props.upgrades} cards`} />
+      <Do x={1258 * k} actionKey={props.study} control="study" name="Mend your wings" does={upgradeWord(props.upgrades, "Upgrade")} />
     </Place>
   );
 }

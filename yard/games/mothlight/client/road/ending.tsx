@@ -27,6 +27,7 @@ export function LastPage(props: { readonly box: DesignBox; readonly won: boolean
   return (
     <Place box={props.box} bare region="ending" picture={pictureOf(won ? "won" : "lost", run.act)} shade={`linear-gradient(180deg, transparent 34%, ${night(0.72)} 56%, ${night(0.92)})`}>
       <style>{roadStyle}</style>
+      <BeatBy size={190} style={{ position: "absolute", right: 64, top: 40, flexDirection: "column", gap: 4, fontSize: 28, textShadow: shadowText }} />
       <div className="road-moving" style={{ position: "absolute", left: 64, right: 64, top: 372, bottom: 34, display: "grid", gridTemplateRows: "auto auto 1fr auto", gap: 16 }}>
         <header style={{ display: "flex", alignItems: "flex-end", gap: 30, textShadow: shadowText }}>
           <div style={{ flex: 1 }}>
@@ -36,7 +37,6 @@ export function LastPage(props: { readonly box: DesignBox; readonly won: boolean
             </p>
           </div>
           <div style={{ display: "grid", justifyItems: "end", gap: 6, fontSize: 18 }}>
-            <BeatBy size={150} style={{ fontSize: 26, gap: 14, flexDirection: "row-reverse" }} />
             <EndLine />
             <LastRuns />
           </div>

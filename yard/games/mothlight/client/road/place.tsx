@@ -11,6 +11,9 @@ import { picture } from "./skin/pictures/index.ts";
 import { ROAD } from "./skin/look.ts";
 
 export const HIGH = 898;
+/** What a cove's work comes to. */
+export const upgradeWord = (cards: number, verb = "upgrade"): string => `${verb} ${cards === 1 ? "a card" : `${cards} cards`}`;
+
 /** A picture: what it is called, and what draws it. */
 export type Picture = { readonly key: string; readonly svg: () => string };
 export const pictureOf = (id: string, act: number): Picture => ({ key: `${id}-${act}`, svg: () => picture(id, act as 1 | 2 | 3) });
