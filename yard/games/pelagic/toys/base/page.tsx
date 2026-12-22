@@ -174,7 +174,9 @@ function Piles(props: { readonly deck: number; readonly spent: number; readonly 
 
 /** The sources laid and the mana they gave, in the shell's cup (client/fight.tsx `Sources`, `ManaCup`); what a held card would take is already out of it. */
 function Mana(props: { readonly table: Table; readonly rect: Rect; readonly size: number; readonly phone: boolean }) {
-  const { table: t, rect, phone, size } = props;
+  const { table: t, rect, phone } = props;
+  // More than a phone's corner has room for are smaller.
+  const size = phone ? Math.min(props.size, Math.floor(rect.w / Math.max(1, t.fight.sources.length)) - 3) : props.size;
   const f = t.held?.run != null && t.held.way?.hint !== true ? t.held.run.f : t.playing?.key === "end" ? t.playing.from : t.fight;
   const now = COLOURS.reduce((n, c) => n + f.mana[c], 0);
   // With no source laid the cup has the corner to itself, and is as a desk's.
