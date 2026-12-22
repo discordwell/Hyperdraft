@@ -375,6 +375,33 @@ describe('a match in the page', () => {
     expect(screen.queryByRole('dialog', { name: 'Choose one' })).toBeNull();
   });
 
+  // On a slow phone the card's sheet opened under a drag, and the drag was lost (2026-12-22).
+  it('a card pulled at once is dragged, however late the page hears of it', async () => {
+    await sit();
+    const bolt = screen.getByLabelText('Bolt'), late: FrameRequestCallback[] = [];
+    const picture = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((then) => late.push(then)); // the next one is long in coming
+    point('pointerdown', bolt, 10, 200, 'touch');
+    await act(() => new Promise((done) => { setTimeout(done, 470); }));
+    under(document.querySelector('.t-board')!);
+    point('pointermove', window, 60, 20, 'touch');
+    picture.mockRestore();
+    act(() => late.forEach((then) => then(performance.now())));
+    expect(document.querySelector('.t-inspect')).toBeNull();
+    expect(bolt.dataset.held).toBe('drag');
+  });
+
+  // A fourth door before a cell slid back without a word (2026-12-22).
+  it('a card let go over a place that will not have it says why', async () => {
+    first = page([step(0, board())], { moves: [...MOVES, move('bolt-fire', { source: 'bolt', placement: 'fire', why_not: 'The fire is full' })] });
+    await sit();
+    under(document.querySelector('[data-place=fire]')!);
+    point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+    point('pointermove', window, 400, 400);
+    point('pointerup', window, 400, 400);
+    expect(await screen.findByText('The fire is full')).toBeInTheDocument();
+    expect(moves()).toEqual([]);
+  });
+
   it('a card let go over nothing it can hit goes back, and nothing is sent', async () => {
     await sit();
     under(screen.getByLabelText('Rock'));
@@ -452,6 +479,56 @@ describe('a match in the page', () => {
       expect(moves()).toEqual(['rock']);
       tapAt(imp, now + 2000);
       await waitFor(() => expect(moves()).toEqual(['rock', 'take-imp']));
+    });
+
+    // "Which of them do you burn?": the second tap on the card put it back, and nothing said how to give the answer (2026-12-22).
+    describe.each(['pick', 'promote'])('a card that answers a question by going somewhere itself (%s)', (kind) => {
+      const tapAt = (el: Element, at: number, type = 'touch') => {
+        under(el);
+        const down = new PointerEvent('pointerdown', { bubbles: true, clientX: 30, clientY: 200, button: 0, pointerType: type, pointerId: 1 });
+        Object.defineProperty(down, 'timeStamp', { value: at });
+        fireEvent(el, down);
+        point('pointerup', window, 30, 200, type);
+      };
+      const asked = async () => {
+        first = page([step(0, board())], { moves: [move('burn-rock', { kind, source: 'rock', placement: 'fire' }), move('burn-bolt', { kind, source: 'bolt', placement: 'fire' })] });
+        render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
+        await waitFor(() => expect(screen.getByLabelText('Rock').dataset.can).toBe('spot'));
+        return screen.getByLabelText('Rock');
+      };
+
+      it.each(['mouse', 'touch'])('is given by a second touch on it, not by two quick ones: %s', async (type) => {
+        const rock = await asked(), now = performance.now();
+        tapAt(rock, now + 1000, type);
+        tapAt(rock, now + 1100, type);
+        expect(moves()).toEqual([]);
+        expect(screen.getByText('burn-rock')).toBeInTheDocument();
+        tapAt(rock, now + 2000, type);
+        await waitFor(() => expect(moves()).toEqual(['burn-rock']));
+      });
+
+      it('is given by a touch on where it goes, which is lit', async () => {
+        const rock = await asked(), fire = document.querySelector('[data-place=fire]')!;
+        tapAt(fire, performance.now() + 900);
+        expect(moves()).toEqual([]);
+        tapAt(rock, performance.now() + 1000);
+        expect(fire).toHaveAttribute('data-can', 'spot');
+        tapAt(fire, performance.now() + 1100);
+        await waitFor(() => expect(moves()).toEqual(['burn-rock']));
+      });
+
+      it('can be dragged there, and let go over the hand it is not given', async () => {
+        const rock = await asked(), fire = document.querySelector('[data-place=fire]')!, hand = screen.getByLabelText('Your hand');
+        hand.getBoundingClientRect = () => new DOMRect(0, 250, 600, 100);
+        for (const [to, y] of [[hand, 300], [fire, 20]] as const) {
+          point('pointerdown', rock, 30, 300);
+          under(to);
+          point('pointermove', window, 300, y);
+          point('pointerup', window, 300, y);
+          if (to === hand) expect(moves()).toEqual([]);
+        }
+        await waitFor(() => expect(moves()).toEqual(['burn-rock']));
+      });
     });
 
     it.each(['Rock', 'Owl'])('%s let go over the hand or where it was goes back; on the table it is played', async (name) => {
@@ -926,6 +1003,27 @@ describe('a match in the page', () => {
     const lines = within(await screen.findByRole('dialog', { name: 'What happened' })).getAllByRole('listitem').map((l) => l.textContent);
     expect(lines).toEqual(expect.arrayContaining(['Beta springs the trap Jaws', expect.stringMatching(/Imp.*2.*1/), expect.stringContaining('Imp')]));
     expect(lines[lines.length - 1]).toContain('Beta');
+  });
+
+  // Asked something in their half of the turn, one's own half was then not called out (Kindling, 2026-12-22).
+  it('calls out your turn also when you had to answer in it before', async () => {
+    vi.mocked(loadGame).mockResolvedValue({ ...small, banner: (b) => (b.you.asked ? null : 'Now you') });
+    first = page([step(0, board({ you: { hand: ['bolt', 'rock'], asked: true } }))]);
+    moved = page([step(1, board())]);
+    await sit();
+    expect(screen.queryByText('Now you')).toBeNull();
+    fireEvent.click(screen.getByText('End turn'));
+    expect(await screen.findByText('Now you')).toBeInTheDocument();
+  });
+
+  // Won by 11 to the face, and the last page told of the creature that was blocked beside it (2026-12-22).
+  it('tells the blow that won, not the one that fell last', async () => {
+    const beats = [
+      { kind: 'blow', says: 'Ant hits them for 9', set: { 'foe.life': 0 } }, { kind: 'blow', says: 'Bee hits Imp for 1', set: { 'imp.health': 1 } },
+    ] as unknown as Beat[];
+    first = page([step(0, board()), step(1, board({}, { life: 0 }), { kind: 'fight', beats }), step(2, board({}, { life: 0 }), { by: null, kind: 'over', label: 'life' })], { turn: null, moves: [], over: { won: true, cause: 'life', turns: 9 } });
+    render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
+    expect(await screen.findByRole('dialog', { name: 'The match is over' }, { timeout: 3000 })).toHaveTextContent('Ant hits them for 9');
   });
 
   it('tells how it ended and deals the same match again', async () => {

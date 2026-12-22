@@ -111,6 +111,8 @@ export interface GameModule<B extends Board = Board> {
   Story?: ComponentType<{ steps: readonly Step<B>[]; onRound: (n: number) => void }>;
   /** Why the match ended, in words: "Warrior's hero fell". `whose` names a side: "Your", "Warrior's". Default: the server's words. */
   cause?: (over: NonNullable<Page['over']>, last: Step<B>, page: Omit<Page<B>, 'steps'>, whose: (side: Who) => string) => string;
+  /** How long the board shows the last blow, in ms, before the last page comes. Default: 1300. */
+  ends?: (steps: readonly Step<B>[]) => number;
   /** What the strip and the banner call this turn. Default: "Turn 4". */
   turnName?: (board: B) => string;
 
