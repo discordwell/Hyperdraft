@@ -210,6 +210,13 @@ def test_whoever_is_attacked_may_call_nobody():
     assert len(s.pick().d.mons(0)) == 1
 
 
+def test_an_empty_field_is_a_place_to_attack():
+    """So a monster dragged to their side strikes there, and is not asked whether it was to turn to defence."""
+    game = DuelGame(Scene(mine=["Luster Dragon"]).d)
+    moves = {m.kind: m.placement for m in HAND.legal(game, HAND.decision(game)) if m.source}
+    assert moves == {"attack": "foe", "turn": "turn"}
+
+
 def test_a_monster_lands_where_the_table_says():
     """The place for attack always lies left of the place for face-down, and that is where the card goes."""
     for standing in range(5):

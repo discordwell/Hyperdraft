@@ -9,17 +9,18 @@ import { MOMENTS, Sign, Spiral, inOrder } from './signs';
 import { Chip, Stone, Top, boxStyle, useCourt } from './Slab';
 import type { DuelBoard, Side, Unseen } from './types';
 
-/** What the other side's monsters can take from this life as the table stands, and with the move that is looked at. */
+/** What the other side's monsters can take from this life as the table stands, and with the move that is looked at; while one of
+ * them attacks, what is still to come after it. */
 function Danger({ side }: { side: Side }) {
   const { board, preview } = usePlay<DuelBoard>(), fight = useFight(), n = board[side].can_lose, change = preview?.change(`${side}.can_lose`);
-  const fallen = !!fight && board[side].monsters.includes(fight.a) === false; // it is being attacked: what that costs stands there instead
-  if ((!n && !change) || fallen) return null;
-  const then = typeof change?.to === 'number' ? change.to : n, left = preview?.change(`${side}.life`)?.to, all = then >= (typeof left === 'number' ? left : board[side].life);
-  const when = side === 'you' && board.active === 'you' ? 'next turn' : 'this turn';
-  const words = side === 'you' ? `Their monsters can take ${n} from you ${when}, as they stand` : `Your monsters can take ${n} from them ${when}, if nothing answers`;
+  const struck = !!fight && !board[side].monsters.includes(fight.a), then = typeof change?.to === 'number' ? change.to : n;
+  if (struck ? !then || side === 'foe' : !n && !change) return null;
+  const left = preview?.change(`${side}.life`)?.to, all = then >= (typeof left === 'number' ? left : board[side].life);
+  const when = struck ? 'still to come' : side === 'you' && board.active === 'you' ? 'next turn' : 'this turn';
+  const words = `${side === 'you' ? 'Their' : 'Your'} monsters can take ${struck ? `${then} more` : n} from ${side === 'you' ? 'you' : 'them'} ${struck ? 'this turn' : when} as they stand, if nothing answers`;
   return (
-    <Chip tone="attack" solid={all} className="yg-danger" title={words}>
-      {all ? <Skull className="yg-sign" /> : <Sign name="blade" />}<Stat of={`${side}.can_lose`} good={side === 'you' ? 'down' : 'up'} floats={false} label={words} /><small>{when}</small>
+    <Chip tone="attack" solid={all} className={`yg-danger ${struck ? 'yg-more' : ''}`} title={words}>
+      {all ? <Skull className="yg-sign" /> : <Sign name="blade" />}{struck ? <b>{then}</b> : <Stat of={`${side}.can_lose`} good={side === 'you' ? 'down' : 'up'} floats={false} label={words} />}<small>{when}</small>
     </Chip>
   );
 }
