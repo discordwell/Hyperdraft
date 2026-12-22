@@ -17,7 +17,9 @@ describe("the foes' blows", () => {
   });
 
   it("begins and ends each blow standing still, so that no foe jumps as it takes its idle picture again", () => {
-    for (const [name, m] of Object.entries(BLOW)) for (const at of [0, 1]) expect(poseAt(m, at, 0, STILL), `${name} at ${at}`).toEqual(STILL);
+    // An arm that has gone round once hangs where it hung.
+    const seen = (b: Blow): Blow => ({ ...b, arm: (b.arm % 360) + 0 });
+    for (const [name, m] of Object.entries(BLOW)) for (const at of [0, 1]) expect(seen(poseAt(m, at, 0, STILL)), `${name} at ${at}`).toEqual(STILL);
   });
 
   it("is at its blow on the frame the hit lands, is drawn back for the next, and stands idle once it is home", () => {

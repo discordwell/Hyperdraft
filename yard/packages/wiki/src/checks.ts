@@ -134,12 +134,14 @@ function swapsTo(b: Behaviour): Map<ActionId, ActionId[]> {
 }
 
 export function claimResults(model: Model, tracks: Tracks): ClaimResults {
-  const check = (b: Behaviour, ts: readonly Track[]) => b.claims.map((c) => checkClaim(c, ts, swapsTo(b), swapsTo({ ...b, swapsBack: b.caseSwaps ?? [] }), b.setByFight));
+  // A second move (content ActionDef.second) stands in the first one's place once you do what he minds.
+  const check = (b: Behaviour, ts: readonly Track[], own?: PatternDef) =>
+    b.claims.map((c) => checkClaim(c, ts, swapsTo(b), swapsTo({ ...b, swapsBack: [...(b.caseSwaps ?? []), ...(own?.actions ?? []).flatMap((a): [ActionId, ActionId][] => (a.second === undefined ? [] : [[a.second.to, a.id]]))] }), b.setByFight));
   return {
-    enemies: new Map(model.enemies.map((e) => [e.def.id, check(e.behaviour, tracks.enemies.get(e.def.id) ?? [])] as const)),
+    enemies: new Map(model.enemies.map((e) => [e.def.id, check(e.behaviour, tracks.enemies.get(e.def.id) ?? [], e.def.pattern)] as const)),
     unsaid: new Map(
       model.enemies.flatMap((e) => {
-        const n = e.behaviour.claims.some((c) => c.kind === "put") ? 0 : (tracks.enemies.get(e.def.id) ?? []).reduce((sum, t) => sum + (t.ruled?.size ?? 0), 0);
+        const n = e.def.pattern.ruled === true || e.behaviour.claims.some((c) => c.kind === "put") ? 0 : (tracks.enemies.get(e.def.id) ?? []).reduce((sum, t) => sum + (t.ruled?.size ?? 0), 0);
         return n === 0 ? [] : [[e.def.id, n] as const];
       }),
     ),
@@ -305,7 +307,8 @@ export function checkPatterns(model: Model, files: ReadonlyMap<string, string>):
       continue;
     }
     const text = moves.map((p) => sectionText(told, headed(p.title)) ?? "").join(" ").trim();
-    missing(e.name, e.pattern, "enemy", text, true);
+    // One told in the game's words alone (own.ts `foe`) prints no move as its plate does; the game's own tests hold what it says.
+    if (model.own.foe === undefined) missing(e.name, e.pattern, "enemy", text, true);
     const lines = moves.flatMap((p) => p.lines);
     for (const line of lines) if (!text.includes(line)) details.push(`${e.name}: its page does not print its own line “${line}”`);
     if (lines.every((line) => e.pattern.actions.some((a) => line.startsWith(`${a.name}: `)))) details.push(`${e.name}: its page lists its moves and says nothing of when it makes them`);
@@ -334,12 +337,11 @@ export function checkPatterns(model: Model, files: ReadonlyMap<string, string>):
   };
 }
 
-/** A card face's behaviour as data: what it does, not what it costs, shows or is called. */
-function effectKey(def: CardDef, upgraded: boolean): string {
-  if (def.type === "junk") return JSON.stringify({ junk: def.leaves });
-  const face = upgraded ? def.upgraded : def.base;
-  const passives = "passives" in face ? face.passives : null;
-  return JSON.stringify({ type: def.type, keywords: [...face.keywords].sort(), effect: face.effect, spent: face.spent ?? [], passives });
+/** A card face's behaviour as data: all it holds but what it costs and shows, so whatever a face learns to do is in it. */
+export function effectKey(def: CardDef, upgraded: boolean): string {
+  if (def.type === "junk") return JSON.stringify({ junk: def.leaves, lastBossAsks: def.lastBossAsks, says: def.says });
+  const { cost: _cost, symbols: _symbols, keywords, ...does } = upgraded ? def.upgraded : def.base;
+  return JSON.stringify([def.type, [...keywords].sort(), Object.entries({ spent: [], ...does }).sort(([a], [b]) => (a < b ? -1 : 1))]);
 }
 
 export type Face = { readonly who: string; readonly text: string; readonly effect: string };
@@ -393,7 +395,6 @@ export function checkTextCollisions(model: Model): CheckResult {
   };
 }
 
-/** Every href and src in the site resolves to a file it holds, and every #anchor to an id on that page. */
 /** Every flag a condition reads anywhere in the content: `{ cond: "flag" }` and a swap `{ swap: "flag" }`, by id. */
 function flagsReadIn(content: Content): ReadonlySet<string> {
   const out = new Set<string>();
@@ -444,6 +445,16 @@ export function checkLeftOut(out: LeftOut, files: ReadonlyMap<string, string>): 
   return { id: "left-out", title: `Act ${act}'s own foes and fights are named nowhere, but behind a press on the page a run is planned from`, ok: details.length === 0, summary: `${names.length} names looked for in ${files.size} files`, details };
 }
 
+/** An address's part with its %-escapes read; as it stands where they are none a browser could read. */
+function decodedOr(s: string): string {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+}
+
+/** Every href and src in the site resolves to a file it holds, and every #anchor to an id on that page. */
 export function checkLinks(files: ReadonlyMap<string, string>, carried: ReadonlySet<string> = new Set()): CheckResult {
   const details: string[] = [];
   let n = 0;
@@ -477,7 +488,8 @@ export function checkLinks(files: ReadonlyMap<string, string>, carried: Readonly
         details.push(`${path}: link to ${raw}, which does not exist`);
         continue;
       }
-      if (frag !== undefined && frag !== "" && !idsOf(resolved).has(frag)) details.push(`${path}: link to ${raw}, whose anchor does not exist`);
+      // As a browser finds it: an id with a colon in it may be written "c%3Apick" in an address.
+      if (frag !== undefined && frag !== "" && !idsOf(resolved).has(frag) && !idsOf(resolved).has(decodedOr(frag))) details.push(`${path}: link to ${raw}, whose anchor does not exist`);
     }
   }
   return { id: "links", title: "Every link points to a page that exists", ok: details.length === 0, summary: `${n} links checked`, details };

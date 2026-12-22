@@ -6,8 +6,8 @@
 // content: step, goal and effect text is the engine's, and the Scene's
 // sentences carry claims the simulator checks like an enemy's.
 
-import type { ActionDef, ActionId, ActNo, CaseDef, CaseId, CaseTier, Condition, Effect, EncounterView, FlagId, Game, Gold, LeadDef, PatternDef, PieceKind, StartFrom, StepKey, Sym } from "@yard/core";
-import { LAST_WAVE_AGAIN, actRulesOf, actionText, andList, article, asClause, bossesOf, capitalize, caseHint, caseSlots, caseSteps, casesOfBoss, clauses, conditionText, enemyCount, favorDef, goesByName, goldRange, goldText, healthWord, lateCasesOf, midSentence, observe, opsIn, passSaid, pluralOf, relicWord, withVoice, wordsOf } from "@yard/core";
+import type { ActionDef, ActionId, ActNo, CaseDef, CaseId, CaseTier, Condition, Effect, EncounterView, EnemyDef, FlagId, Game, Gold, LeadDef, PatternDef, PieceKind, StartFrom, StepKey, Sym } from "@yard/core";
+import { LAST_WAVE_AGAIN, OPENINGS, actRulesOf, actionText, andList, article, asClause, bossesOf, capitalize, caseHint, caseSlots, caseSteps, casesOfBoss, clauses, comesAs, conditionText, enemyCount, favorDef, goesByName, goldRange, goldText, healthWord, lateCasesOf, midSentence, observe, opsIn, orList, passSaid, pluralOf, relicWord, withVoice, wordsOf } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import type { Behaviour, Part, Sentence } from "./behaviour.ts";
 import { aboutPercent, describePattern, pickOdds } from "./behaviour.ts";
@@ -27,6 +27,8 @@ export type StepFacts = {
   readonly startsWith: readonly string[];
   /** Rule 183: the other steps of its beat, open together with it, by name; empty for a step that has its beat alone. */
   readonly together: readonly string[];
+  /** Any one step of its beat is enough (core BeatDef.any). */
+  readonly any: boolean;
 };
 
 export type CaseFacts = {
@@ -51,7 +53,9 @@ export type CaseFacts = {
 };
 
 /** A flag as the flags page tells it: `name` where the game names it as a thing the run holds (FlagDef.name). */
-export type FlagFacts = { readonly id: FlagId; readonly slug: string; readonly meaning: string; readonly name?: string; readonly setBy: readonly string[]; readonly changes: readonly string[]; readonly acts: readonly ActNo[] };
+/** What sets a flag, or what it changes, and the act that is of; null for what no act alone has. */
+export type FlagLine = { readonly says: string; readonly act: ActNo | null };
+export type FlagFacts = { readonly id: FlagId; readonly slug: string; readonly meaning: string; readonly name?: string; readonly setBy: readonly FlagLine[]; readonly changes: readonly FlagLine[]; readonly acts: readonly ActNo[] };
 
 const you = (game: Game) => withVoice({ game, combat: null }, "you");
 const it = (game: Game) => withVoice({ game, combat: null }, "it");
@@ -227,6 +231,8 @@ export function describeWaves(game: Game, c: CaseDef): string[] {
     for (const s of w.enemies) counts.set(s.enemy, (counts.get(s.enemy) ?? 0) + 1);
     const who = andList([...counts].map(([enemy, n]) => enemyCount(tc, enemy as never, n)));
     const flags = w.enemies.flatMap((s) => (s.ifFlag === undefined ? [] : [`the ${enemyName(game, s.enemy)} ${slotWhen(game, s.ifFlag)}`]));
+    const fists = w.enemies.flatMap((s) => (s.ifFists === undefined ? [] : [s.ifFists]));
+    if (fists.length > 0) flags.push(`${fists.length === 1 ? "" : "each "}only if you have closed ${andList(fists.map(String)).replace(" and ", " or ")} ordinary cases by beating everybody`);
     const cap = w.upTo === undefined ? "" : `, none once ${w.upTo} of its kind stand (rule 55)`;
     // Rule 182's growth, where the game has one (Tuning.lastWaveGrows; Her Mark 5): what repeats with no step filled grows.
     const grows = game.content.tuning.lastWaveGrows;
@@ -373,6 +379,11 @@ function reachedBy(game: Game, c: CaseDef): string[] {
   }
   for (const act of content.acts) {
     if (act.opensOn === undefined && act.coldOpens.includes(c.id)) out.push(act.coldOpens.length === 1 ? `Act ${act.act}'s cold open, on day 1.` : `Act ${act.act}'s cold open on day 1, one of ${act.coldOpens.length}: your profile picks one you have not seen first (rule 150).`);
+    const opensOn = act.opensOn ?? [];
+    if (opensOn.some((id) => { const t = content.leads[id]!.target; return t.kind === "case" && t.case === c.id; })) {
+      const titles = opensOn.map((id) => `“${content.leads[id]!.title}”`);
+      out.push(opensOn.length === 1 ? `Act ${act.act}'s first board always has its lead.` : `Act ${act.act} opens on ${titles.length === OPENINGS ? andList(titles) : `two of ${andList(titles)}`}: follow one, and the other goes cold.`);
+    }
     const boss = bossesOf(act).find((b) => casesOfBoss(b).includes(c.id));
     // An act with two bosses deals a run one of them, the one you met longest ago first (core run/deal.ts).
     const dealt = bossesOf(act).length === 1 ? "" : `, one of ${bossesOf(act).length}: the one you have not met first`;
@@ -389,6 +400,8 @@ function reachedBy(game: Game, c: CaseDef): string[] {
     if (boss?.fallback === c.id && kinds === null) out.push(`Act ${act.act}'s boss on day 12${dealt}${boss.variants.length === 0 ? "" : ", when no other boss variant applies"}.`);
     if (lateCasesOf(act).includes(c.id)) out.push(`Act ${act.act}'s late case, on day 11 (rule 107)${lateCasesOf(act).length === 1 ? "" : `, one of ${lateCasesOf(act).length}: the one you have not met first`}.`);
   }
+  const kinds = comesAs(game, c.id);
+  if (kinds.length > 0) out.push(`Its lead can come as ${orList(kinds.map((k) => k.name))}, which says what it pays, risks and changes (the manual, “Kinds of lead”).`);
   if (c.street) out.push("Walking the beat, when no lead is open and no off-duty action is left (rule 111), plays a random street case.");
   if (c.once === true) out.push("It tells one event: once played, it is not offered or walked again while a street case of its act that has not been played is left (rule 122).");
   return out;
@@ -422,6 +435,9 @@ export function openingFlags(game: Game, c: CaseDef): FlagId[] {
   return (Object.keys(game.content.flags) as FlagId[]).filter((f) => !earlier.has(f));
 }
 
+/** Whether the room deals its steps' symbols (its rule's own `symbolsDealt`), so the ones the case is written with are nobody's. */
+const symbolsDealt = (c: CaseDef): boolean => (c.mech?.["case"] as { readonly rule?: { readonly symbolsDealt?: unknown } } | undefined)?.rule?.symbolsDealt === true;
+
 export function caseFacts(game: Game): CaseFacts[] {
   const content = game.content;
   return Object.values(content.cases).map((c): CaseFacts => {
@@ -431,10 +447,11 @@ export function caseFacts(game: Game): CaseFacts[] {
       b.steps.map((s) => ({
         key: s.key,
         name: s.name,
-        text: game.rules.goals.describeStep(game, s),
+        text: symbolsDealt(c) ? game.rules.goals.describeStep(game, s).replace(/ of .+$/, " of the symbol it is dealt as the fight opens") : game.rules.goals.describeStep(game, s),
         onFill: shown.find((v) => v.key === s.key)!.onFill,
         startsWith: [...s.startProgress.map((p) => `starts with ${p.amount} ${flagClause(game, p.flag, true)}`), ...(s.startFrom ?? []).map((from) => startFromText(game, from))],
         together: b.steps.filter((o) => o.key !== s.key).map((o) => o.name),
+        any: b.any === true,
       })),
     );
     const enemies = c.enemies.map((slot) => {
@@ -521,16 +538,15 @@ export function heldThing(meaning: string): string | null {
 
 export function flagFacts(game: Game, own?: Pick<WikiOwn, "enemyParts">): FlagFacts[] {
   const content = game.content;
+  /** The first act a foe is met in. */
+  const met = (e: EnemyDef): ActNo | null => [...e.acts].sort()[0] ?? null;
   return Object.values(content.flags).map((f): FlagFacts => {
     const held = heldThing(f.meaning);
-    const setBy: string[] = [];
-    const changes: string[] = [];
-    const acts = new Set<ActNo>();
+    const setBy: FlagLine[] = [];
+    const changes: FlagLine[] = [];
+    const say = (list: FlagLine[], act: ActNo | null, says: string): void => void list.push({ says: asCited(game, says), act });
     for (const c of Object.values(content.cases)) {
-      const mark = (list: string[], s: string) => {
-        list.push(s);
-        acts.add(c.act);
-      };
+      const mark = (list: FlagLine[], says: string): void => say(list, c.act, says);
       // A map's stop walked past sets its case's flag (core MapRules.passed): the flag is of that case's act (W1 r1,
       // looker-rules F15: every walked-past flag of Acts 2 and 3 stood under "Act 1", for nothing a case does set it).
       if (content.map?.passed?.[c.id] === f.id) mark(setBy, `going past ${c.name}'s stop on the map`);
@@ -564,45 +580,35 @@ export function flagFacts(game: Game, own?: Pick<WikiOwn, "enemyParts">): FlagFa
       // A move whose own words turn on the flag ("unless you have the King's horn") is named, its page saying how (W1 r1
       // p1, looker-rules F14: the horn's and the bucket's entries said nothing of what they change).
       const reads = e.pattern.actions.filter((a) => readsIn(a.effect).includes(f.id)).map((a) => `“${a.name}”`);
-      if (reads.length > 0) {
-        changes.push(`what ${enemySaid(game, e.id)} does in ${andList(reads)}, as its page says`);
-        for (const a of e.acts) acts.add(a);
-      }
+      if (reads.length > 0) say(changes, met(e), `what ${enemySaid(game, e.id)} does in ${andList(reads)}, as its page says`);
       // A foe's own rule, which its game's module plays and no move's effect holds, that names the thing you hold
       // (2026-12-22: the King's call for one more miner went from his move into his rule, and the horn changed nothing).
-      else if (held !== null && (own?.enemyParts?.(e.id) ?? []).some((p) => p.lines.some((l) => l.includes(held)))) {
-        changes.push(`what ${enemySaid(game, e.id)} does in a fight, as its page says`);
-        for (const a of e.acts) acts.add(a);
-      }
+      else if (held !== null && (own?.enemyParts?.(e.id) ?? []).some((p) => p.lines.some((l) => l.includes(held)))) say(changes, met(e), `what ${enemySaid(game, e.id)} does in a fight, as its page says`);
       for (const sw of e.pattern.swaps) {
         if (sw.when.swap !== "flag" || sw.when.flag !== f.id) continue;
         const to = e.pattern.actions.find((a) => a.id === sw.to)!;
         const from = e.pattern.actions.find((a) => a.id === sw.from)!;
-        changes.push(`${enemySaid(game, e.id)} does “${actionText(it(game), to, "enemy")}” instead of “${actionText(it(game), from, "enemy")}” for the whole fight`);
-        for (const a of e.acts) acts.add(a);
+        say(changes, met(e), `${enemySaid(game, e.id)} does “${actionText(it(game), to, "enemy")}” instead of “${actionText(it(game), from, "enemy")}” for the whole fight`);
       }
     }
+    // An exhibit a kind of lead turns up, in whatever case comes as that kind.
+    for (const k of Object.values(content.jobs?.kinds ?? {})) if (k.inKind?.some((g) => g.grant === "exhibit" && g.flag === f.id) === true) say(setBy, null, `closing a case whose lead came as ${k.name}`);
+    // Or one of the things a case pays, if you pick it.
+    for (const c of Object.values(content.cases)) if (c.pays?.some((w) => w.gives?.some((g) => g.grant === "oneOf" && g.of.some((t) => t.gives === "exhibit" && t.flag === f.id))) === true) say(setBy, c.act, `taking it from what ${c.name} pays`);
+    for (const c of content.callers?.list ?? []) if (c.ways.some((w) => w.gets.some((g) => "exhibit" in g && g.exhibit === f.id))) say(setBy, c.act, `an answer to ${c.name}, who calls at the office in Act ${c.act}`);
     for (const lead of Object.values(content.leads)) {
-      if (lead.cold.cold === "consequence" && lead.cold.flag === f.id) {
-        setBy.push(`the lead “${lead.title}” going cold`);
-        acts.add(lead.act);
-      }
-      if (lead.reads.includes(f.id)) changes.push(`the lead “${lead.title}” shows the change on the board before you choose it (rule 105)`);
+      if (lead.cold.cold === "consequence" && lead.cold.flag === f.id) say(setBy, lead.act, `the lead “${lead.title}” going cold`);
+      if (lead.reads.includes(f.id)) say(changes, lead.act, `the lead “${lead.title}” shows the change on the board before you choose it (rule 105)`);
     }
     for (const act of content.acts) {
       // Rule 185: the act's calendar.
-      for (const c of act.calendar ?? []) {
-        if (c.flag !== f.id) continue;
-        setBy.push(`Act ${act.act}'s calendar, as day ${c.from} starts (rule 185)`);
-        acts.add(act.act);
-      }
+      for (const c of act.calendar ?? []) if (c.flag === f.id) say(setBy, act.act, `Act ${act.act}'s calendar, as day ${c.from} starts (rule 185)`);
       for (const b of bossesOf(act)) for (const v of b.variants) {
         if (!v.when.some((c) => c.cond === "flag" && c.flag === f.id)) continue;
-        changes.push(`Act ${act.act}'s boss case is ${content.cases[v.case]?.name ?? v.case}${b.variants.indexOf(v) > 0 ? " unless an earlier variant applies" : ""}`);
-        acts.add(act.act);
+        say(changes, act.act, `Act ${act.act}'s boss case is ${content.cases[v.case]?.name ?? v.case}${b.variants.indexOf(v) > 0 ? " unless an earlier variant applies" : ""}`);
       }
     }
-    return { id: f.id, slug: slugOf(f.id), meaning: f.meaning, ...(f.name === undefined ? {} : { name: f.name }), setBy: setBy.map((x) => asCited(game, x)), changes: changes.map((x) => asCited(game, x)), acts: [...acts].sort() };
+    return { id: f.id, slug: slugOf(f.id), meaning: f.meaning, ...(f.name === undefined ? {} : { name: f.name }), setBy, changes, acts: [...new Set([...setBy, ...changes].flatMap((l) => l.act ?? []))].sort() };
   });
 }
 
@@ -648,7 +654,7 @@ export function paysText(game: Game, c: CaseDef): string {
   }
   // A case that pays by how it ends (CaseDef.pays) says each way in place of its tier's money and card.
   if (c.pays !== undefined) {
-    const ways = c.pays.map((way) => `${way.says}: ${[...money(way.gold), ...(way.card ? [`1 of ${n} cards, ${skip}`] : []), ...(way.owes === undefined ? [] : [`${favorDef(game.content, way.owes).name} owes you one`])].join(" and ") || "nothing"}`);
+    const ways = c.pays.map((way) => `${way.says}: ${[...money(way.gold), ...(way.each === undefined ? [] : [`${way.each.gold} ${gold} for each ordinary case you closed by beating everybody (at least ${way.each.of.atLeast}, at most ${way.each.of.atMost})`]), ...(way.relic === true ? [`1 common ${relicWord(w)}`] : []), ...(way.card ? [`1 of ${n} cards, ${skip}`] : []), ...(way.owes === undefined ? [] : [`${favorDef(game.content, way.owes).name} owes you one`])].join(" and ") || "nothing"}`);
     return `${[...ways, ...heal].join("; ")} (rules 96 and 100)`;
   }
   // One relic offered is one relic, not a choice of one.

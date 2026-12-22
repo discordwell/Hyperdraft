@@ -17,10 +17,12 @@ import { RarityCorner } from "../../../../packages/shell/src/ui/card/rarity.tsx"
 import { useOpenedByPress } from "../../../../packages/shell/src/ui/click.ts";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
+import { Named, namedIn, takeWords } from "../named.tsx";
 import { whyMore } from "../things.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { PLACE_NAMES } from "../../content/fights.ts";
 import { TopBar, kitDoes } from "../bar.tsx";
+import { OFFERS } from "../card.tsx";
 import { KIT_FLAGS } from "../../content/kit.ts";
 import { RunSection, WaysOn, placeOfAct } from "../grid.tsx";
 import { OfferedPair } from "../pair.tsx";
@@ -43,7 +45,7 @@ import { DigPage } from "../dig.tsx";
 import type { Host } from "../views.tsx";
 import { GO_ON } from "../../mechanics/course/events.ts";
 import type { EventChoiceView } from "../event.ts";
-import { Forge, Gain, NextFight, goneWords, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, SoldMark, CARD_BUTTON, CardForGold, WarePrice, dugWords, forgeShort, healedWords, leftOver, paidWords, raisedCard, rewardHeading, TAKE_LINE, rewardKind, rewardParts, runParts, stockLine, wareInk, wonGoldWords } from "../views.tsx";
+import { Forge, Gain, NextFight, goneWords, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, SoldMark, CARD_BUTTON, CardForGold, WarePrice, dugWords, forgeGrid, forgeShort, healedWords, leftOver, paidWords, PHONE_TILE, rewardHeading, TAKE_LINE, rewardKind, rewardParts, runParts, stockLine, wareInk, wonGoldWords } from "../views.tsx";
 import type { Stock } from "../views.tsx";
 import type { Page as Laid } from "./rect.tsx";
 import { GAP } from "./fight.tsx";
@@ -92,11 +94,11 @@ function Ways(props: { readonly l: Laid; readonly keys: readonly (readonly [stri
 }
 
 /** The forge in the column's room `r`: one tile a row, the rest scrolling under them. */
-function ForgeColumn(props: { readonly r: Rect | null; readonly m: Model; readonly o: DelveObs; readonly tiles: Parameters<typeof Forge>[0]["tiles"] }) {
+function ForgeColumn(props: { readonly r: Rect | null; readonly m: Model; readonly o: DelveObs; readonly tiles: Parameters<typeof forgeGrid>[1] }) {
   if (props.r === null) return null;
   return (
     <div data-phone-forge="" style={{ ...at(props.r), ...SLAB, padding: 1, overflowY: "auto", overflowX: "hidden", display: "flex", justifyContent: "center" }}>
-      <Forge phone tiles={props.tiles} raised={raisedCard(props.m, props.o)} at={props.m.raised?.at} o={props.o} cols={1} maxH={props.r.h - 60} kept={props.m.raised?.offers ?? 0} short={forgeShort(props.o)} />
+      <Forge grid={forgeGrid(props.o, props.tiles, props.m.raised, 1, props.r.h - 60, 0, PHONE_TILE)} o={props.o} short={forgeShort(props.o)} />
     </div>
   );
 }
@@ -275,14 +277,14 @@ export function PhoneRest(props: Props) {
 
 /** A keepsake offered on a phone: its picture, its name and words, and the control that takes it. */
 function RelicRow(props: { readonly relic: string; readonly name: string; readonly text: string; readonly k: ActionKey | null; readonly pic: Rect; readonly words: Rect; readonly take: Rect }) {
-  const tip = useTip({ title: `Take ${props.name}`, line: "You keep it for the rest of the run." });
+  const tip = useTip(takeWords(props));
   return (
     <>
       <span style={{ ...at(props.pic), borderRadius: 6, overflow: "hidden" }}>
         <Art artKey={keepsakeArt(props.relic)} w={props.pic.w} h={props.pic.h} fit="contain" />
       </span>
       <span data-relic-words={props.relic} style={{ ...at(props.words), fontSize: 12, lineHeight: 1.32, overflow: "hidden" }}>
-        <b>{props.name}</b> — <Words text={props.text} />
+        <b>{props.name}</b> — <Named text={props.text} />
       </span>
       {props.k !== null && (
         <ActionButton actionKey={props.k} tip={tip} moveOn="relic" style={{ ...at(props.take), minHeight: TAP }}>
@@ -331,7 +333,7 @@ export function PhoneReward(props: Props) {
     return n > 0 ? [{ metal: x.metal, n }] : [];
   });
   const gains: ReactNode[] = [
-    ...(healed > 0 ? [<Gain key="healed" glyph="health" n={healed} size={20} font="16px" says={{ title: "Health", line: healedWords(healed) }} attrs={{ "data-healed": String(healed) }} />] : []),
+    ...(healed > 0 ? [<Gain key="healed" glyph="health" n={healed} size={20} font="16px" says={{ title: "Health", line: healedWords(healed, o.heals ?? healed, o.inner.run.maxHp) }} attrs={{ "data-healed": String(healed) }} />] : []),
     ...(gained !== null && gained.gold > 0 ? [<Gain key="gold" glyph="gold" n={gained.gold} size={20} font="16px" says={{ title: "Gold", line: wonGoldWords(gained.gold) }} attrs={{ "data-won-gold": String(gained.gold) }} />] : []),
     ...dug.map((x) => <Gain key={`dug-${x.metal}`} glyph="ore" n={x.n} size={20} font="16px" metal={x.metal} says={{ title: "Ore", line: dugWords(x.n, x.metal) }} attrs={{ "data-dug": String(x.n), "data-dug-metal": String(x.metal) }} />),
     ...(paid !== null ? [<Gain key="paid" glyph="ore" n={paid.n} size={20} font="16px" metal={paid.metal} says={{ title: "A harder fight", line: paidWords(paid.says) }} attrs={{ "data-harder-paid": "", "data-pay": String(paid.n) }} />] : []),
@@ -383,7 +385,7 @@ export function PhoneReward(props: Props) {
       })}
       {o.face !== undefined && <DigOnButton face={o.face} k={dig} h={PHONE_DIG_ON_H} tight style={at(rectOf(l, "dig on")!)} />}
       {cards.length > 0 && offer !== null && (
-        <div data-zone="reward" data-glide="" style={{ ...at(offer), overflowX: l.cardsScroll ? "auto" : "visible", overflowY: "hidden" }}>
+        <div data-zone="reward" data-glide="" {...OFFERS} style={{ ...at(offer), overflowX: l.cardsScroll ? "auto" : "visible", overflowY: "hidden" }}>
           {cards.map(({ partner, ...c }, i) => {
             if (l.pair !== null && partner !== null) {
               const { w, h } = l.pair.size;
@@ -431,7 +433,7 @@ const shift = (r: Rect, room: Rect): Rect => ({ x: r.x - room.x, y: r.y - room.y
 function PhoneKeepsake(props: { readonly relic: FenceView["relics"][number]; readonly k: ActionKey | null; readonly gold: number; readonly r: Rect; readonly price: Rect }) {
   const r = props.relic;
   const stock: Stock = r.sold ? "sold" : props.k === null ? "short" : "open";
-  const tip = useTip({ title: r.name, line: `${stockLine(stock, r.price, props.gold, "keepsake")} ${r.text}`, ...whyMore(stock === "short", stockLine(stock, r.price, props.gold, "keepsake"), `Buy ${r.name}`) });
+  const tip = useTip({ title: r.name, line: `${stockLine(stock, r.price, props.gold, "keepsake")} ${r.text}`, ...namedIn(r.text), ...whyMore(stock === "short", stockLine(stock, r.price, props.gold, "keepsake"), `Buy ${r.name}`) });
   const costs = props.k === null ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: r.price, on: [props.k as string] });
   const ink = wareInk(stock);
   return (
@@ -444,7 +446,7 @@ function PhoneKeepsake(props: { readonly relic: FenceView["relics"][number]; rea
             </span>
             <span style={{ fontSize: 12, lineHeight: 1.32, textAlign: "left", width: "100%", ...ink.words }}>
               <span className="display" style={{ fontWeight: 700 }}>{r.name}</span> <span data-words="rules">
-                <Words text={r.text} />
+                <Named text={r.text} />
               </span>
             </span>
           </span>
@@ -562,7 +564,7 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
     <PhonePage {...props} region="fence">
       <style>{SHAKE_CSS}</style>
       <div inert={under} aria-hidden={under ? true : undefined} style={{ position: "absolute", inset: 0 }}>
-        <div data-shelves="" style={{ ...at(shop), overflowX: l.shelfScrolls ? "auto" : "visible", overflowY: "hidden" }}>
+        <div data-shelves="" {...OFFERS} style={{ ...at(shop), overflowX: l.shelfScrolls ? "auto" : "visible", overflowY: "hidden" }}>
           <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: l.span, height: 1 }} />
           {line !== null && (
             <h2 className="display" style={{ ...at(shift(line, shop)), width: "max-content", zIndex: 1, margin: 0, background: "var(--back)", fontSize: 12, lineHeight: `${line.h}px`, fontWeight: 400, whiteSpace: "nowrap" }}>
@@ -650,14 +652,14 @@ function PhoneHost(props: { readonly who: Host; readonly r: Rect }) {
 function PhoneChoice(props: { readonly c: EventChoiceView; readonly k: ActionKey | null; readonly w: number }) {
   const c = props.c;
   const line = phoneChoiceLine(c);
-  const tip = useTip({ title: c.label, line: line ?? choiceLine(c) });
+  const tip = useTip({ title: c.label, line: line ?? choiceLine(c), ...namedIn(line ?? "") });
   return (
     <ActionButton actionKey={props.k} reason={c.short ?? undefined} tip={tip} {...(c.walk ? { moveOn: "leave" } : {})} attrs={{ "data-choice": c.payload }} style={{ flex: "none", width: "100%", minHeight: choiceH({ label: c.label, line }, props.w), padding: `${CHOICE.padY}px ${CHOICE.padX}px`, boxSizing: "border-box", textTransform: "none", letterSpacing: "normal", textAlign: "left", justifyContent: "flex-start" }}>
       <span className="col" style={{ alignItems: "flex-start", gap: 0, textAlign: "left" }}>
         <span style={{ fontSize: CHOICE.label, lineHeight: 1.32 }}>{c.label}</span>
         {line !== null && (
           <span data-words="rules" style={{ fontSize: CHOICE.line, lineHeight: 1.32 }}>
-            <Words text={line} />
+            <Named text={line} />
           </span>
         )}
       </span>
@@ -701,7 +703,7 @@ export function PhoneEvent(props: Props) {
         <Art artKey={`event/${ev.id}`} w={pic.w} h={pic.h} fit="cover" />
       </span>
       <p {...(ev.chose === null ? {} : { "data-event-said": "" })} data-words="story" style={{ ...at(rectOf(l, "text")!), margin: 0, fontSize: 13, lineHeight: 1.32, overflowY: l.textScrolls ? "auto" : "visible" }}>
-        {text}
+        <Named text={text} story />
       </p>
       {room !== null && (
         <div data-region="choices" style={{ ...at(room), display: "flex", flexDirection: "column", gap: 6, overflowY: l.choicesScroll ? "auto" : "visible" }}>

@@ -265,7 +265,7 @@ describe("what a first-timer read wrong (first-timer 8, 10, 11, 12, 14)", () => 
   });
 
   it("says Closing in comes with every turn ended without landing, not only a ride", () => {
-    expect(closingWords(4)).toMatch(/^Every turn you end without landing/);
+    expect(closingWords({ next: 4, anyway: false })).toMatch(/^Every turn you end without landing/);
   });
 
   it("names who the boss is on its stop", () => {
@@ -286,10 +286,10 @@ describe("what a first-timer read wrong (first-timer 8, 10, 11, 12, 14)", () => 
   });
 });
 
-// ---- a boss won like any trooper, and the part it gave went into the bar unsaid (2026-12-22) --------------------------------
+// ---- a boss won like any trooper (2026-12-22) -------------------------------------------------------------------------------
 
 describe("a boss beaten", () => {
-  it("is named on the pages the win pays, with the part it gave unasked, its name and what it does", () => {
+  it("is named on the pages the win pays, and gives nothing she did not pick", () => {
     const boss = plantHand(fightOf(game, fight("a1-boss"), STARTER, { act: 1 }), ["ollie", "ollie", "ollie"]);
     const s = edit(game, boss, (es) => {
       for (const e of es.enc.enemies) e.hp = 1;
@@ -298,14 +298,11 @@ describe("a boss beaten", () => {
     const store = storeOf(lined);
     store.send({ kind: "act", key: legalActions(game, lined).find((l) => (l.key as string).startsWith("endTurn:land"))!.key as never });
     store.settleNow();
-    const had = new Set(lined.run.relics as readonly unknown[]);
-    const got = store.getSnapshot().model.obs!.run.relics.filter((r) => !had.has(r.relic));
-    expect(got.length).toBeGreaterThan(0);
+    expect(store.getSnapshot().model.obs!.run.relics.map((r) => r.relic)).toEqual(lined.run.relics);
     for (const box of [desk(1440, 900), phoneBox(844, 390)]) {
       const html = drawn(store, box);
       expect(html, box.form).toContain("The Pay Wagon is down");
       expect(html, box.form).not.toContain("Fight won");
-      for (const r of got) expect(html, `${r.name} ${box.form}`).toContain(`data-gave="${r.relic}"`);
     }
   });
 });

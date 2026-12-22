@@ -21,7 +21,7 @@ import { tiny } from "../../../../packages/shell/test/fixture/game.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { fightId, trophyId } from "../../content/keys.ts";
-import { foeFight, plain } from "../../test/helpers/foe-fight.ts";
+import { foeFight, plain, viewOf } from "../../test/helpers/foe-fight.ts";
 import { pieceCaseId } from "../../content/fights.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
@@ -322,7 +322,7 @@ describe("the cage's parts on a fight", () => {
     expect(t.dare.open[0]).toMatchObject({ now: "open", pays: 10, forfeit: 7, clean: { perHead: 0 } });
     expect(markup).not.toContain(`data-value-of="${VALUE.dareBet(0)}"`);
     const chip = walk(markup).elements.find((a) => a["data-dare"] === "0")!;
-    expect(chip["data-tip"]).toBe("Dare: the next door shuts with no panic in the cage");
+    expect(chip["data-tip"]).toBe("Dare: the next door shuts with no panic");
     expect(chip["data-tip-line"]).toMatch(/^If it does, you get 10 prize money\. If it doesn't, you lose 7 health/);
     for (const tier of [0, 1]) expect([betOf(null, { card: kindId("dont_flinch"), tier }), cardNumbers(null, { card: kindId("dont_flinch"), tier })[0]]).toEqual([null, { glyph: "dare", n: null }]);
   });
@@ -639,6 +639,9 @@ describe("what the cage's parts must show (each held here, as nothing else held 
     const share = out.fright / out.nerve;
     const said = share === 0.5 ? "half" : share === 0.25 ? "a quarter" : `${Math.round(share * 100)}% of`;
     expect(burstClause(1, false)).toContain(`out at ${said} its nerve`);
+    // One that gets out with less each time (the Doorman, 2026-12-22), alone and beside another.
+    expect(burstClause(1, false, "with a quarter of its nerve left")).toContain("it gets out with a quarter of its nerve left, Cornered");
+    expect(burstClause(2, false, "The Doorman with a quarter of its nerve left")).toContain("both get out at half their nerve, The Doorman with a quarter of its nerve left, Cornered");
     const press = turn(short).ends.find((o) => o.payload === "press")!;
     expect(press.does).toBe("burst");
     expect(endLine(press)).toContain(`${said} its nerve`);
@@ -712,10 +715,13 @@ describe("what the cage's parts must show (each held here, as nothing else held 
       const after = stepped(f.s, { t: "endTurn", payload: "press" } as Action);
       expect([cageOf(after).bars, f.s.run.hp - after.run.hp]).toEqual([press.barsLeft, press.hits.afterBlock]);
     }
-    const burst = foeFight([{ key: "scp_079", move: "Out." }, { key: "crawler", in: true }], [], { bars: 5 });
+    // One bar short of what a crawler pushes.
+    const row = [{ key: "scp_079", move: "Out." }, { key: "crawler", in: true }] as const;
+    const short = viewOf(foeFight(row)).push - 1;
+    const burst = foeFight(row, [], { bars: short });
     const press = turn(burst.s).ends.find((o) => o.payload === "press")!;
-    expect([press.does, press.hits.bars]).toEqual(["burst", 5]);
-    expect(endLine(press)).toContain("Getting out, its hits and SCP-079's break 5 bars first");
+    expect([press.does, press.hits.bars]).toEqual(["burst", short]);
+    expect(endLine(press)).toContain(`Getting out, its hits and SCP-079's break ${short} bars first`);
   });
 
   // Regression (ask A3-trophy-client-words, 2026-12-18): The Padded Cage lost its "first" in A3 r1, and every burst lets
@@ -822,6 +828,23 @@ describe("a thing's push chip", () => {
       const line = pushOfLine({ uid: 1, name: "x", cls, nerve: 8, fright: 0, panic: 0, push: 3, inCage: false, out: 0, marks: [], family: [] });
       expect(line, cls).toContain(`class, ${CLASS_NAME[cls]}`);
     }
+  });
+
+  // Regression (a first-time player, 2026-12-22): under Found Footage a caged Lab Rat said "9. That is 7 of its own and 2 for
+  // its panic", and its page that it pushes 5: the trophy's 2 had no name. Each part of any thing's push is said by what
+  // gives it.
+  it("says each part of the push by what gives it", () => {
+    const f = foeFight(["lab_rat"], ["knitted"], { trophies: ["found_footage", "seekers_lamp"] });
+    const [rat] = f.things;
+    expect(pushOfLine(viewOf(f).things[0]!), "before").not.toContain("That is");
+    const x = viewOf({ ...f, s: play(f.s, "knitted", rat) }).things[0]!;
+    const own = x.push - x.pushed!.reduce((a, p) => a + p.n, 0);
+    expect(own, "its page's number").toBe(viewOf(f).things[0]!.push);
+    expect(pushOfLine(x)).toMatch(new RegExp(`with ${x.push}\\. That is ${own} of its own, \\d+ from .+ and \\d+ from .+\\.`));
+    expect(pushOfLine(x)).toContain("from Found Footage");
+    const g = foeFight(["rats"], ["duck"]);
+    const swarm = viewOf({ ...g, s: play(g.s, "duck") }).things[0]!;
+    expect(pushOfLine(swarm)).toMatch(/That is \d+ of its own and 2 by its own rule\./);
   });
 });
 

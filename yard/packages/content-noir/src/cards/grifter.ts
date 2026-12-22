@@ -8,7 +8,7 @@
 
 import type { Amount, CardDef, Condition, Count, Effect, HabitFace, Op, StaticMod, Trigger } from "@yard/core";
 import { cardId } from "@yard/core";
-import { allEnemies, apply, block, chosen, damage, draw, drink, face, ifAttacking, ifQuiet } from "../dsl.ts";
+import { allEnemies, apply, chosen, damage, draw, drink, face, fill, ifAttacking, ifQuiet } from "../dsl.ts";
 
 const shakenOnTarget: Count = { count: "statusStacks", status: "shaken", target: chosen };
 const perShaken = (per: number, base: number): Amount => ({ base, per, of: shakenOnTarget });
@@ -27,6 +27,7 @@ const raise: Op = { op: "spendLimit", delta: 1, lasts: "turn" };
 const freezeTarget: Op = { op: "changeIntent", target: chosen, to: "hesitate" };
 
 const subject = { sel: "subject" } as const;
+const talkedDown: Condition = { cond: "targetAtMost", health: perShaken(10, 0) };
 
 // 2026-12-06, BRIEF 5.10 (the owner: "there's just not enough bleed"; a power that spikes in every deck): the Grifter's
 // Demon Form, Spire's Noxious Fumes. With rule 77's decay of 1 a stack grows by 2 a turn, so a boss carries about 10 as
@@ -51,18 +52,19 @@ export const grifterCards: readonly CardDef[] = [
   },
   {
     id: cardId("get_under_his_skin"), name: "Get Under His Skin", rarity: "common", archetype: "grifter", type: "skill", symbols: ["lips"],
-    base: face(1, [apply("exposed", 3), apply("shaken", 1)]),
-    upgraded: face(1, [apply("exposed", 4), apply("shaken", 2)]),
+    base: face(1, [apply("exposed", 2), { op: "takeGrit", target: chosen }]),
+    upgraded: face(1, [apply("exposed", 2, allEnemies), { op: "takeGrit", target: allEnemies }]),
   },
   {
     id: cardId("cheap_shot"), name: "Cheap Shot", rarity: "common", archetype: "grifter", type: "attack", symbols: ["boot", "wild"],
     base: face(1, [damage(6), apply("bleeding", 3)]),
-    upgraded: face(1, [damage(9), apply("bleeding", 4)]),
+    upgraded: face(0, [damage(6), apply("bleeding", 3)]),
   },
   {
     id: cardId("talk_him_down"), name: "Talk Him Down", rarity: "common", archetype: "grifter", type: "skill", symbols: ["key"],
-    base: face(1, [apply("shaken", 1), block(perShaken(4, 0))]),
-    upgraded: face(1, [apply("shaken", 2), block(perShaken(4, 0))]),
+    // What a pile of Shaken is for: past 10 health for each, he puts the bottle down and walks out, an elite or a boss too.
+    base: face(1, [apply("shaken", 2), { op: "if", cond: talkedDown, then: [{ op: "flee", target: chosen }], else: [] }]),
+    upgraded: face(1, [apply("shaken", 2), { op: "if", cond: talkedDown, then: [{ op: "flee", target: chosen }, fill(2)], else: [] }]),
   },
   {
     // Story v3 (2026-12-08): "Mark" on screen is the title's, so the card is Size Him Up; its id, effect and picture stay.
@@ -73,7 +75,7 @@ export const grifterCards: readonly CardDef[] = [
   {
     id: cardId("every_angle"), name: "Every Angle", rarity: "uncommon", archetype: "grifter", type: "attack", symbols: ["lens", "lips"],
     base: face(1, [damage({ base: 5, per: 5, of: { count: "differentStatusesOn", target: { sel: "chosen" } } })]),
-    upgraded: face(1, [damage({ base: 6, per: 6, of: { count: "differentStatusesOn", target: { sel: "chosen" } } })]),
+    upgraded: face(1, [damage(7, { times: { base: 1, per: 1, of: { count: "differentStatusesOn", target: chosen } } })]),
   },
   {
     // 2026-12-06, BRIEF 5.10 (multipliers that need the base first): Spire's Catalyst, in the slot Cold Feet left when
@@ -88,7 +90,7 @@ export const grifterCards: readonly CardDef[] = [
     // it leaves the Bleeding ticking. The old card (Shaken, and Fill 1 at 4 Shaken) was taken on 0 of 65 offers.
     id: cardId("twist_the_knife"), name: "Twist the Knife", rarity: "uncommon", archetype: "grifter", type: "attack", symbols: ["boot"],
     base: face(1, [apply("bleeding", 3), damage(perBleeding(3, 4))]),
-    upgraded: face(1, [apply("bleeding", 4), damage(perBleeding(4, 4))]),
+    upgraded: face(1, [apply("bleeding", 3), damage(perBleeding(3, 4)), { op: "bleedNow", target: chosen }]),
   },
   {
     id: cardId("mutual_friend"), name: "Mutual Friend", rarity: "uncommon", archetype: "grifter", type: "skill", symbols: ["book"],
@@ -98,7 +100,7 @@ export const grifterCards: readonly CardDef[] = [
   {
     id: cardId("loose_lips"), name: "Loose Lips", rarity: "uncommon", archetype: "grifter", type: "skill", symbols: ["wild"],
     base: { ...face(0, [apply("shaken", 1, allEnemies)]), spent: [apply("exposed", 1, allEnemies)] },
-    upgraded: { ...face(0, [apply("shaken", 2, allEnemies)]), spent: [apply("exposed", 2, allEnemies)] },
+    upgraded: { ...face(0, [apply("shaken", { base: 0, per: 1, of: { count: "enemies" } }, allEnemies)]), spent: [apply("exposed", 1, allEnemies)] },
   },
   {
     id: cardId("con_artist"), name: "Con Artist", rarity: "rare", archetype: "grifter", type: "habit", symbols: ["lips"],
@@ -118,8 +120,8 @@ export const grifterCards: readonly CardDef[] = [
   // 2026-12-19, the owner: "I'd like you to try doubling the number of cards!" The Grifter's 13 of the doubled pool.
   {
     id: cardId("kick_him_when_down"), name: "Kick Him When He's Down", rarity: "common", archetype: "grifter", type: "attack", symbols: ["lips"],
-    base: face(1, [damage(5), { op: "if", cond: atLeast(shakenOnTarget, 1), then: [apply("bleeding", 6)], else: [] }]),
-    upgraded: face(1, [apply("shaken", 1), apply("bleeding", 6), damage(5)]),
+    base: face(1, [damage(6), { op: "if", cond: { cond: "targetHurt" }, then: [damage(6, { times: 2 })], else: [] }]),
+    upgraded: face(1, [damage(6), { op: "if", cond: { cond: "targetHurt" }, then: [damage(6, { times: 2 })], else: [apply("bleeding", 6)] }]),
   },
   {
     id: cardId("bad_alibi"), name: "Bad Alibi", rarity: "common", archetype: "grifter", type: "skill", symbols: ["lips"],
@@ -133,8 +135,9 @@ export const grifterCards: readonly CardDef[] = [
   },
   {
     id: cardId("a_little_pressure"), name: "A Little Pressure", rarity: "common", archetype: "grifter", type: "skill", symbols: ["lips", "key"],
-    base: { ...face(1, [apply("bleeding", 2)]), spent: [apply("shaken", 1, allEnemies)] },
-    upgraded: { ...face(1, [apply("bleeding", 4)]), spent: [apply("shaken", 1, allEnemies), apply("exposed", 1, allEnemies)] },
+    // It never leaves the hand while there is energy: a whole turn on one man, or pitched when the turn is done with it.
+    base: face(1, [apply("bleeding", 3), { op: "comeBack", to: "hand" }]),
+    upgraded: face(1, [apply("bleeding", 3), apply("shaken", 1), { op: "comeBack", to: "hand" }]),
   },
   {
     id: cardId("word_gets_around"), name: "Word Gets Around", rarity: "uncommon", archetype: "grifter", type: "habit", symbols: ["lips"],

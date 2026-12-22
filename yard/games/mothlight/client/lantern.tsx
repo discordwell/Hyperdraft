@@ -2,10 +2,12 @@
 // on the quay between fights (shore.tsx), where the reward's page says what the fight just won did to it.
 
 import type { CSSProperties } from "react";
-import { beaconRule, carryRule, flameOf } from "../mechanics/wick.ts";
+import { KEEP_IT_LIT } from "../deals/keep-it-lit.ts";
+import { beaconRule, carryRule, darkRule, flameOf } from "../mechanics/wick.ts";
 import type { Lantern, WickView } from "../mechanics/wick.ts";
 import { svgUrl } from "../../../packages/shell/src/art/seed.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
@@ -19,8 +21,11 @@ const lights = (n: number): string => `Your lantern: ${n} ${n === 1 ? "light" : 
 export function LanternItem({ lantern }: { readonly lantern: Lantern }) {
   const flame = flameOf(lantern.lit);
   const title = flame === 0 ? "Your lantern is out" : lights(lantern.lit);
-  return <BarItem glyph={flame === 0 ? "lantern-out" : "lantern"} n={flame} valueOf="lantern" label={`${title}. ${flame} Flame carried`} tip={{ title, line: carryRule }} />;
+  return <BarItem glyph={flame === 0 ? "lantern-out" : "lantern"} n={flame} valueOf="lantern" label={`${title}. ${flame} Flame carried`} tip={{ title, line: useCarryRule() }} />;
 }
+
+/** How the lantern stays lit in this run, which a deal may change, and what the dark costs. */
+const useCarryRule = (): string => `${useStore().deal()?.name === KEEP_IT_LIT.name ? KEEP_IT_LIT.face : carryRule} ${darkRule}`;
 
 /** "1", "1 or 2", "0, 1 or 2". */
 export const numbers = (ns: readonly number[]): string => (ns.length < 2 ? ns.join("") : `${ns.slice(0, -1).join(", ")} or ${ns.at(-1)}`);
@@ -28,14 +33,22 @@ export const numbers = (ns: readonly number[]): string => (ns.length < 2 ? ns.jo
 type Won = NonNullable<WickView["won"]>;
 export const keeps = (won: Won): boolean => won.last === "lit" || won.last === "kept" || won.last === "given";
 
-/** What a win on the right energy brings: Flame for the next fight, or the health a beacon gives for the lights it takes. */
-export const stakeSaid = ({ beacon }: WickView, won: Won, lantern: Lantern): string =>
-  beacon > 0 ? `+${keeps(won) ? won.gave : beacon * (lantern.lit + 1)} max health` : `+${flameOf(keeps(won) ? won.lit : lantern.lit + 1)} next fight`;
-
 export function stakeTip(wick: WickView | null, on: string): { readonly title: string; readonly line: string } {
   const won = wick?.won ?? null, kept = won !== null && keeps(won), beacon = (wick?.beacon ?? 0) > 0;
   const pays = won !== null && won.pays > 0 ? ` You pay ${won.pays} gold.` : "";
-  return { title: !kept ? `Win with exactly ${on} energy left` : beacon ? "Win now and the beacon takes your lights" : "Win now and the lantern stays lit", line: `${beacon ? beaconRule : carryRule}${pays}` };
+  return { title: !kept ? `Win with exactly ${on} energy left` : beacon ? "Win now and the beacon takes your lights" : "Win now and the lantern stays lit", line: `${beacon ? beaconRule : `${wick?.everyWin === true ? KEEP_IT_LIT.face : carryRule} ${darkRule}`}${pays}` };
+}
+
+/**
+ * What a win would do, a line for each way it can go, and whether it is the way it would go now: Flame for the next fight
+ * on the right energy (at a beacon, the most health it gives for the lights), or the health the lights give as they go out.
+ * In one order always, so only the light on them moves.
+ */
+export function stakes({ beacon, warms }: WickView, won: Won, lantern: Lantern, on: string): readonly { readonly says: string; readonly glyph?: string; readonly now: boolean }[] {
+  const now = keeps(won), most = now ? won.gave : beacon * (lantern.lit + 1), flame = flameOf(now ? won.lit : lantern.lit + 1);
+  if (warms === 0) return [{ says: now ? "Win now" : `Win on ${on}`, now }, { says: beacon > 0 ? `+${most} max health` : `+${flame} next fight`, now }];
+  const win = `${on.length > 1 ? "On" : "Win on"} ${on}`;
+  return [beacon > 0 ? { says: `${win}: +${most} max`, glyph: "health", now } : { says: `${win}: +${flame}`, glyph: "grit", now }, { says: `If not: heal ${warms}`, now: !now }];
 }
 
 /** By the end of the turn: what winning now would do to the lantern. Nothing for one that is never lit. */
@@ -47,7 +60,14 @@ export function LanternStake({ lantern, wick }: { readonly lantern: Lantern; rea
   return (
     <span {...tip} data-region="lantern" data-lit={kept ? "" : undefined} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 15, lineHeight: 1.2, whiteSpace: "nowrap", color: kept ? "var(--focus)" : "var(--line)" }}>
       <Glyph name={kept ? "lantern" : "lantern-out"} size={30} />
-      <span>{kept ? "Win now" : `Win on ${on}`}<br />{stakeSaid(wick, won, lantern)}</span>
+      <span>
+        {stakes(wick, won, lantern, on).map(({ says, glyph, now }) => (
+          <span key={says} style={{ display: "flex", alignItems: "center", gap: 3, color: now ? "var(--focus)" : "var(--line)" }}>
+            {says}
+            {glyph !== undefined && <Glyph name={glyph} size={15} />}
+          </span>
+        ))}
+      </span>
     </span>
   );
 }
@@ -88,12 +108,12 @@ function Moths({ lit }: { readonly lit: number }) {
 
 type Said = { readonly title: string; readonly line: string };
 
-/** What the reward's page says the fight did to it. */
-function after({ lit, last, gave = 0 }: Lantern): Said | null {
+/** What the reward's page says the fight did to it, and what that brings in the next one. */
+function after({ lit, last, gave = 0, healed = 0 }: Lantern, act: number): Said | null {
   if (last === null) return null;
-  if (last === "given") return { title: "The beacon took your lights", line: `+${gave} max health` };
+  if (last === "given") return { title: "The beacon took your lights", line: `+${gave} max health. One stays lit` };
   if (last === "lit" || (last === "kept" && lit > 0)) return { title: lit === 1 && last === "lit" ? "Your lantern is lit" : "Still lit", line: `+${flameOf(lit)} Flame next fight` };
-  return { title: last === "out" ? "Your lantern went out" : "Your lantern is dark", line: "Win with exactly 1 energy left to light it" };
+  return { title: last === "out" ? "Your lantern went out" : "Your lantern is dark", line: healed > 0 ? `Its light healed you ${healed}` : act > 1 ? "The next foes start with Flame" : "Win with exactly 1 energy left to light it" };
 }
 
 /** The run's own lantern as it stands now. `told`: over a reward, with what the last fight did to it. */
@@ -101,8 +121,8 @@ export function LanternStand({ o, told = false }: { readonly o: MothObs; readonl
   const { lantern } = o;
   const own = o.run.relics.find((r) => lanternArt[r.relic] !== undefined)?.relic ?? null;
   const lit = lantern.lit > 0;
-  const said: Said | null = told ? after(lantern) : lit ? { title: `+${flameOf(lantern.lit)} Flame`, line: "next fight" } : null;
-  const tip = useTip({ title: lit ? lights(lantern.lit) : "Your lantern is dark", line: carryRule });
+  const said: Said | null = told ? after(lantern, o.run.act) : lit ? { title: `+${flameOf(lantern.lit)} Flame`, line: "next fight" } : o.run.act > 1 ? { title: "Your lantern is dark", line: "Foes start with Flame" } : null;
+  const tip = useTip({ title: lit ? lights(lantern.lit) : "Your lantern is dark", line: useCarryRule() });
   return (
     <div className="stand" data-region={told ? "lantern-after" : "lantern-stand"} role="status" data-fire={lanternFire[own ?? ""] ?? "warm"} style={{ "--lit": Math.min(6, lantern.lit) } as CSSProperties}>
       <div className="stand-thing" {...tip}>

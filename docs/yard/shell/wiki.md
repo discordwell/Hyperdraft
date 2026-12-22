@@ -23,16 +23,34 @@ The box answers from the game's own pages at once, with no line to the site. Whe
 after it from the same pages (`src/server/ask.py`; `HYPERDRAFT_YARD_ASK=off` turns it off, its key stands in the server's
 environment alone). It is told which act the player has reached and says nothing of what is held back.
 
+While a name is typed, the pages it may be of are listed. An answer is a place of its own: a page opened under it stands alone,
+and the way back leads to the answer. On a phone the box stands in the panel's head, and lets go of the keyboard once asked.
+
 ## The page to plan from
 
 `packages/wiki/src/plan/`. `plan.ts` is the contract, `odds.ts` works the odds out and rolls nothing, `core.ts` reads a game on
-core, `page.ts` draws it in the game's skin. A game's `test/run-plan.test.ts` holds its odds to ten thousand dealt runs, within
-a point. What a map hides under one word is one stop, and what it may be lies behind a press.
+core, `page.ts` draws it in the game's skin and letters. A game's `test/run-plan.test.ts` holds its odds to ten thousand dealt runs, within
+a point. What a map hides under one word is one stop, and what it may be lies behind a press, each with how likely it is.
+
+Its numbers are Regular's. Its section "On Hard" says what Hard changes, read from the pack and the content (`src/hard.ts`); a
+foe's own page says the same of that foe. What only a shop sells reads "For sale only" and is counted by how often it is seen.
+An address may name a card or a section: `plan.html#c%3Apick`, `plan.html#on-hard`.
+
+What a game adds, each only where its data cannot say it:
+
+| Where | What |
+| --- | --- |
+| `plan.ts`, `own.hard` | A line for each thing the game's own rules change on Hard |
+| `plan.ts`, a fold's `who` | Those behind the press by id and chance: the page gives each once, with a way to its page |
+| `index.ts`, `flagActs` | The act of a flag that gives away somebody met later, where the flag's own words name nobody |
+| `index.ts`, `lines.called` | When a foe makes a move only the fight sets: "While the fall is empty: ". One text, or a function of the foe and its move |
 
 ## Checks
 
     pnpm wiki:check --game <id>        what a page lacks, which words are cut, which claim has no proof
     pnpm wiki:build --game <id>        the pages as files
+
+    vitest run --project 'game*' packages/wiki/test/run-examples.test.ts    each worked example of Harrow, 1931, in two seconds
 
 Its findings are advice. The rules a page keeps to: it says what a thing does in the words of the card, each fact once, no
 advice, nothing of a surprise in the open.

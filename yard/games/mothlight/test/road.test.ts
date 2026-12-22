@@ -1,11 +1,11 @@
 import { expect, it } from "vitest";
-import type { ActNo, GameState, MapStop } from "../../../packages/core/src/index.ts";
+import type { ActNo, GameState, MapStop, Profile, RunSetup } from "../../../packages/core/src/index.ts";
 import { caseAt, createLog, legalAction, makeMap, mapFaults, newRun, observe, relicId, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { cardKey } from "../content/cards.ts";
 import { game } from "../content/index.ts";
 import type { Change } from "../content/road.ts";
-import { AMBUSH_FLAME, choices } from "../content/road.ts";
-import { answersAt, chartDrawn, choiceAt, choiceHere, reachOf, roadOf } from "../mechanics/road.ts";
+import { AMBUSH_FLAME, BED, choices } from "../content/road.ts";
+import { answersAt, carriedWords, chartDrawn, choiceAt, choiceHere, reachOf, roadOf } from "../mechanics/road.ts";
 import type { Lantern } from "../mechanics/wick.ts";
 import { flameOf, lanternOf } from "../mechanics/wick.ts";
 
@@ -65,6 +65,18 @@ it("shows what waits in the dark water as far as the lantern reaches", () => {
   expect(Math.min(...secrets(lit), 99)).toBeGreaterThan(stop.row + 3);
 });
 
+it("names who waits at each fight the lantern shows, and who comes after them, and the beacon's always", () => {
+  const { state } = first(2, s => s.row === 0, 9);
+  const { stops } = observe(game, state).run.map!;
+  const named = (lit: boolean) => stops.filter(s => s.kind === "fight" && (s.name !== undefined) === lit).map(s => s.name);
+  expect(named(false), "a lit lantern leaves no fight of the act unnamed").toEqual([]);
+  expect(new Set(named(true))).toContain("Barnacle, then Wax Acolyte");
+  const dark = observe(game, first(2, s => s.row === 0, 0).state).run.map!.stops;
+  expect(dark.filter(s => s.kind === "fight" && s.row > 0 && s.name !== undefined)).toEqual([]);
+  expect(dark.at(-1)!.name).toBe(stops.at(-1)!.name);
+  expect(dark.at(-1)!.name).toBeTruthy();
+});
+
 it("starts an ambush's foes with the Flame its stop says", () => {
   for (const on of ACTS) {
     const { state, stop } = first(on, s => s.kind === "ambush", 0);
@@ -74,10 +86,10 @@ it("starts an ambush's foes with the Flame its stop says", () => {
     const says = observe(game, fight).run.map!.stops.find(s => s.id === stop.id)!.says;
     if (fight.screen.screen !== "encounter") throw new Error(fight.screen.screen);
     const flames = fight.screen.enc.enemies.map(e => e.statuses.grit ?? 0);
-    // On top of what a foe that stands alone starts with anyway.
-    const alone = (game.content.cases[fight.screen.enc.caseId]!.mech?.["foes"] as { flame: number } | undefined)?.flame ?? 0;
+    // On top of what the dark gives it.
+    const dark = (game.content.cases[fight.screen.enc.caseId]!.mech?.["foes"] as { dark: number } | undefined)?.dark ?? 0;
     expect(says).toContain(`each foe starts with ${AMBUSH_FLAME[on]} more Flame`);
-    expect(new Set(flames)).toEqual(new Set([AMBUSH_FLAME[on] + alone]));
+    expect(new Set(flames)).toEqual(new Set([AMBUSH_FLAME[on] + dark]));
   }
 });
 
@@ -131,6 +143,39 @@ it.each(choices.map(c => [c.name, c] as const))("%s: you may sail on, and nothin
   expect(observe(game, after).legal.every(l => l.key.startsWith("travel:"))).toBe(true);
 });
 
+// Regression (a first player, 2026-12-22): Slack Water had named two cards to upgrade, and offered two others on arrival.
+it("what a stop has named stays named when a card or a relic joins the run on the way", () => {
+  const named = (state: GameState, stop: MapStop, choice: Omit<(typeof choices)[number], "act">) => answersAt(game, state.run, state.run.mech!["wick"]!, stop, choice).map(a => a.lines.map(l => l.text).join());
+  let kept = 0, all = 0;
+  for (const choice of choices.filter(c => c.answers.some(a => a.does.some(d => ["better", "relic"].includes(d.do))))) {
+    const { state, stop } = first(choice.act, (s, st) => choiceAt(st.run, s)?.id === choice.id);
+    const before = named(state, stop, choice);
+    for (const relic of ["honey", "gaff", "kite"]) {
+      const later = structuredClone(state);
+      later.run.relics.push(relicId(`moth_${relic}`));
+      all++;
+      if (JSON.stringify(named(later, stop, choice)) === JSON.stringify(before)) kept++;
+    }
+  }
+  // Another relic stands there only where the one held was the one named.
+  expect(all - kept).toBeLessThan(all / 10);
+});
+
+it("a run meets the fights the last one did not", () => {
+  const pool = Object.values(game.content.cases).filter(c => c.act === 1 && c.tier === "normal").map(c => c.id);
+  // Every other one, so that some of the lighter fights, which alone stand on the first rows, are among those not met.
+  const last = pool.filter((_, i) => i % 2 === 0);
+  const profile: Profile = { runsPlayed: 1, coldOpensSeen: [], met: Object.fromEntries(last.map(c => [c, 1])) };
+  const again = (n: number, before: Pick<RunSetup, "profile">) => {
+    const { run } = newRun(game, { seed: seed(n), difficulty: "hard", ...before });
+    return makeMap(game, run, 1).stops.filter(s => s.row === 0 && s.kind === "fight" && last.includes(s.case!)).map(s => s.case);
+  };
+  const runs = Array.from({ length: 10 }, (_, i) => i + 1);
+  for (const n of runs) expect(again(n, { profile }), `run ${n}: what the last run met, on the first stops`).toEqual([]);
+  // A player's first run deals them there too.
+  expect(runs.flatMap(n => again(n, {})).length).toBeGreaterThan(0);
+});
+
 /** A run standing before a choice, at a stop from which every stop of the next row is in reach, or not. */
 const before = (id: string, all: boolean, lit?: number) => {
   const choice = choices.find(c => c.id === id)!;
@@ -165,6 +210,30 @@ it("a lantern with one light buys no card, relic, upgrade, gold or health for go
     expect(viewOf(three.state, three.stop, choice.id, answer.id).not, `${choice.name}: ${answer.says}`).toBeNull();
   }
   expect(asked).toBeGreaterThan(3);
+});
+
+// Regression (a first player, 2026-12-22): five lights went out at an answer with 55 gold in hand, and the relic that keeps them had said nothing.
+it("Lamplighter's Fee keeps the lantern at an answer that would put it out, and says so", () => {
+  const { state, stop } = first(3, (s, st) => choiceAt(st.run, s)?.id === "slack", 3);
+  const choice = choices.find(c => c.id === "slack")!;
+  const line = (at: GameState) => answersAt(game, at.run, at.run.mech!["wick"]!, stop, choice).find(a => a.id === "wait")!.lines[0]!.text;
+  expect(line(state)).toBe("Your lantern goes out, and its 4 Flame with it");
+  state.run.relics.push(relicId("moth_fee"));
+  expect(line(state)).toBe("Pay 10 gold, and your lantern stays lit");
+  const after = act(structuredClone(state), "mech:wick:wait");
+  expect([lanternOf(after.run).lit, after.run.gold]).toEqual([3, state.run.gold - 10]);
+  state.run.gold = 9;
+  expect(lanternOf(act(state, "mech:wick:wait").run).lit).toBe(0);
+});
+
+// Regression (a first player, 2026-12-22): the Old Shark's card came plain to a lit lantern.
+it("Reading Lamp upgrades the card an answer gives, as the answer says", () => {
+  const { state, stop } = first(3, (s, st) => choiceAt(st.run, s)?.id === "shark", 3);
+  state.run.relics.push(relicId("moth_reading"));
+  const said = answersAt(game, state.run, state.run.mech!["wick"]!, stop, choices.find(c => c.id === "shark")!).find(a => a.id === "tooth")!.lines.find(l => l.card !== undefined)!;
+  const after = act(state, "mech:wick:tooth");
+  const got = Object.values(after.run.deck).find(c => state.run.deck[c.uid] === undefined)!;
+  expect([said.text.endsWith("+"), said.card, got.tier]).toEqual([true, { id: got.card, tier: 1 }, 1]);
 });
 
 it("draws the act's chart from the same number and the same ways before and after an answer opens the next row", () => {
@@ -203,4 +272,31 @@ it("the lantern's line names the Flame the next fight really starts with", () =>
   if (screen.view !== "encounter") throw new Error(screen.view);
   expect(line).toContain(` ${screen.statuses["grit"]} Flame`);
   expect(flameOf(2, game)).toBe(screen.statuses["grit"]);
+});
+
+it("sells a warm bed at a cove in place of its two choices, to someone hurt who can pay", () => {
+  const { state, stop } = first(1, s => s.kind === "cove");
+  state.run.day = stop.row + 1;
+  const keys = (at: GameState) => observe(game, at).legal.map(l => l.key);
+  expect(keys(state)).toContain("mech:wick:bed");
+  const slept = act(structuredClone(state), "mech:wick:bed");
+  expect([slept.run.hp, slept.run.gold]).toEqual([state.run.maxHp, state.run.gold - BED.base]);
+  expect(lanternOf(slept.run).lit).toBe(lanternOf(state.run).lit);
+  expect(keys(slept).every(key => key.startsWith("travel:"))).toBe(true);
+  const at = (change: Partial<GameState["run"]>) => { const s = structuredClone(state); Object.assign(s.run, change); return s; };
+  expect(keys(at({ gold: BED.base - 1 }))).not.toContain("mech:wick:bed");
+  expect(keys(at({ hp: state.run.maxHp }))).not.toContain("mech:wick:bed");
+  const next = structuredClone(state);
+  next.run.mech = { ...next.run.mech, wick: slept.run.mech!["wick"]! };
+  expect(act(next, "mech:wick:bed").run.gold).toBe(state.run.gold - BED.base - BED.step);
+  const warm = act(at({ relics: [relicId("moth_stone")] }), "mech:wick:bed");
+  expect(lanternOf(warm.run).lit).toBe(lanternOf(state.run).lit + 3);
+});
+
+it("counts the fight that is on among those an omen waits in", () => {
+  const omen = (fights: number | "beacon") => ({ road: { ...roadOf(first(1, s => s.kind === "cove").state.run), omens: [{ fights, foes: { flame: 4 }, from: "here", act: 1 }] } }) as never;
+  const said = (fights: number | "beacon", fight?: "beacon" | "before") => carriedWords(omen(fights), fight)[0]!.split(":")[0];
+  expect([1, 2, 3, "beacon" as const].map(n => said(n))).toEqual(["next fight", "next 2 fights", "next 3 fights", "at the beacon"]);
+  expect([1, 2, 3, "beacon" as const].map(n => said(n, "before"))).toEqual(["this fight", "this fight and the next", "this fight and the next 2", "at the beacon"]);
+  expect(said("beacon", "beacon")).toBe("this fight");
 });

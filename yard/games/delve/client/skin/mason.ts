@@ -206,8 +206,8 @@ export class Mason extends Boss {
   /** The course comes along with his heave; and each block his Break runs under is thrown up as it goes by. */
   override shaken(spots: readonly number[], unit: number, now: number): ReadonlyMap<number, Thrown> {
     const thrown = new Map<number, Thrown>(), { hauled, crack } = this;
-    const pull = hauled === null ? 0 : Math.sin(Math.PI*part((now-hauled.t0)/hauled.ms, ...HEAVE));
-    if (pull > 0) spots.forEach((_, i) => thrown.set(i, { up: 1.2*unit*pull, turn: 3.4*pull }));
+    const heave = hauled === null ? 0 : part((now-hauled.t0)/hauled.ms, ...HEAVE), pull = Math.sin(Math.PI*heave);
+    if (heave > 0 && heave < 1) spots.forEach((_, i) => thrown.set(i, { up: 1.2*unit*pull, turn: 3.4*pull }));
     if (crack !== null) spots.forEach((x, i) => {
       const s = part(now, crack.t0+RUNS*part(x, crack.from, crack.to), crack.t0+RUNS*part(x, crack.from, crack.to)+TOSSED);
       if (s > 0 && s < 1) thrown.set(i, { up: 3.4*unit*Math.sin(Math.PI*s), turn: (i%2 ? -1 : 1)*3*Math.sin(Math.PI*s) });

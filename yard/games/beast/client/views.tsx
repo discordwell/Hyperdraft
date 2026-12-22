@@ -27,7 +27,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CardFaceView, EndingPanel, FenceView, Game, Observation } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, andList, wordsOf } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, andList, relicsOffered, wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, Legal, Rect, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
@@ -659,7 +659,7 @@ export function rewardParts(m: Model): { readonly cards: readonly Offered[]; rea
   const legal = m.legal;
   const choice = o?.screen.view === "reward" ? o.screen.choice : null;
   const cards = choice?.choice === "card" ? choice.options.map((f, i) => ({ card: f, uid: 1000 + i, k: keyOf(legal, (a) => a.t === "takeCard" && a.card === f.card) })) : [];
-  const trophies = choice !== null && choice.choice !== "card" ? choice.options.map((r) => ({ relic: r.relic, name: r.name, text: r.text, k: keyOf(legal, (a) => a.t === "takeRelic" && a.relic === r.relic) })) : [];
+  const trophies = choice !== null ? relicsOffered(choice).map((r) => ({ relic: r.relic, name: r.name, text: r.text, k: keyOf(legal, (a) => a.t === "takeRelic" && a.relic === r.relic) })) : [];
   const hub = o?.screen.view === "reward" ? (o.screen.hub ?? []) : [];
   const bonus = hub.map((h) => ({ name: h.name, price: h.price, gives: h.gives ?? null, k: legal.find((l) => (l.key as string) === (h.key as string))?.key ?? null }));
   return { cards, trophies, bonus, plain: leftOver(legal, [...cards.map((c) => c.k), ...trophies.map((t) => t.k), ...bonus.map((b) => b.k)]) };
@@ -728,14 +728,16 @@ export function Heading(props: { readonly glyph: GlyphName; readonly words: stri
 }
 
 /** A reward page's heading by what it offers: a card, a fight's trophy, a boss's, or the Stores' trophy (no fight's). */
-export function rewardHeading(o: (Observation & { readonly wonLast?: string | null }) | null): { readonly glyph: GlyphName; readonly words: string } | null {
+export function rewardHeading(o: (Observation & { readonly wonLast?: string | null; readonly cardsNext?: number }) | null): { readonly glyph: GlyphName; readonly words: string } | null {
   if (o === null || o.screen.view !== "reward") return null;
   // Nan's three things, the run's own first choice (LN125, content `firstChoice`): under the game's words for it, never
   // as a fight's reward or the Stores'.
   const opening = wordsOf(gameAt(o)).opening;
   if (o.screen.opening === true && opening !== undefined) return { glyph: "trophy", words: opening };
   const c = o.screen.choice.choice;
-  if (c === "card") return { glyph: "deck", words: "Pick a card" };
+  // Regression (a first-time player, One Wish, 2026-12-22): its bonus paid a second page of cards, and he read the first as
+  // the bonus not paid.
+  if (c === "card") return { glyph: "deck", words: (o.cardsNext ?? 0) > 0 ? `Pick 1, then ${o.cardsNext} more` : "Pick a card" };
   // One trophy offered is taken or left, not picked (the looker-rules, T7 r4, 2026-12-12: "pick a trophy" over one).
   const one = o.screen.choice.options.length === 1;
   const pick = one ? "a trophy" : "pick a trophy";
@@ -803,10 +805,11 @@ export function paidParts(p: Paid): readonly PaidPart[] {
 
 /** The pay's title: all of it, and each part by what paid it. */
 export function paidTitle(p: Paid): string {
+  const by = p.rungs === true ? "what you shut in" : "your cells";
   const all = paidParts(p);
-  const parts = [`${p.pay} for your cells`, ...all.filter((x) => x.n >= 0).map((x) => `${x.n} for ${x.said}`)];
+  const parts = [`${p.pay} for ${by}`, ...all.filter((x) => x.n >= 0).map((x) => `${x.n} for ${x.said}`)];
   const back = all.filter((x) => x.n < 0).map((x) => `, less ${-x.n} you gave for ${x.said}`).join("");
-  return parts.length === 1 && back === "" ? `${p.pay} prize money for your cells` : `${paidAll(p)} prize money: ${namesOf(parts)}${back}`;
+  return parts.length === 1 && back === "" ? `${p.pay} prize money for ${by}` : `${paidAll(p)} prize money: ${namesOf(parts)}${back}`;
 }
 
 /**
@@ -814,6 +817,7 @@ export function paidTitle(p: Paid): string {
  * its range, and what this fight drew of it (LN540).
  */
 export function paidLine(p: Paid): string {
+  if (p.rungs === true) return cageLine("paidRungs", p.pay)!;
   const each = p.cells.map((c) => `a cell of ${c.heads} pays ${c.pays}`).join(", ");
   const t = p.tier;
   const tier = t === undefined ? "" : t.lo === t.hi ? ` A ${TIER_SAID[t.of].said} pays ${t.n} more.` : ` A ${TIER_SAID[t.of].said} pays ${t.lo} to ${t.hi} more, and this one paid ${t.n}.`;
@@ -849,7 +853,7 @@ export function CellsPaid(props: { readonly paid: Paid }) {
           <span data-value-of={x.field}>{Math.abs(x.n)}</span>
         </span>
       ))}
-      <span>=</span>
+      {(p.cells.length > 0 || parts.length > 0) && <span>=</span>}
       <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: CHALK }}>
         <Glyph name="prize" size={22} />
         <span>+</span>
@@ -1076,7 +1080,7 @@ export function takeOutOfferTip(offer: TakeOutState, n: number, gold: number, go
   const title = `Take a card out: ${n} prize money`;
   if (offer === "used") return { title: takenOutWords(gone), line: "Nan takes one card out a visit, and she has." };
   if (offer === "short") return { title, line: `${notNow(false, n, gold)} Nan takes one card of your deck out for good.` };
-  if (offer === "none") return { title, line: "Nan keeps every card of your deck in: every deck needs them." };
+  if (offer === "none") return { title, line: "There is no card in your deck that Nan can take out." };
   return { title, line: "Opens your deck. Pick the card Nan takes out for good, or go back with nothing taken." };
 }
 
@@ -1162,8 +1166,9 @@ export const TAKE_OUT_WORDS = {
   gone: "It's gone for good.",
   take: "Take it out",
   // The owner, LN169 (1), LN185 (2): "say on the shop page why Duck is not on the take-out list". At rest, and each card
-  // says its own (`keptWhy`).
-  stays: "Greyed cards stay in: every deck needs them.",
+  // says its own (`keptWhy`), at rest no reason that is not every one's. Regression (a first-time player, 2026-12-22): "every deck
+  // needs them" stood over a greyed Buffering, which no deck needs.
+  stays: "Greyed cards stay in.",
 } as const;
 
 /**
@@ -1187,7 +1192,7 @@ export function keptWhy(card: Pick<CardFaceView, "card">, k: ActionKey | null, a
   if (def?.kept !== undefined && def.kept !== false) return KEPT_WHY[card.card as string] ?? "Nan keeps your last one in: every deck needs it.";
   // Core rule 126: never his last card aimed at a thing (the chassis's last Attack).
   if (def?.type === "attack") return "Nan keeps it in your deck: it's the last card you can aim at a thing.";
-  return "Nan keeps it in your deck: every deck needs it.";
+  return "It stays in your deck for good.";
 }
 
 /** What the take-out's offer says once it is done: the card by name where the page saw it go. */
@@ -1195,11 +1200,14 @@ export const takenOutWords = (gone: string | null): string => (gone === null ? "
 
 // ---- Ruth's page (a card made better) -----------------------------------------------------------------------------------
 
-/** Ruth's page: each card of the deck she can make better, drawn as it will be, and done. */
+/** Whether the page takes cards out of his deck in place of making them better, as a room one hand long pays it (core `StudyView.does`). */
+export const takesOut = (o: Observation | null): boolean => o?.screen.view === "study" && o.screen.does === "remove";
+
+/** Ruth's page: each card of the deck she can make better, drawn as it will be, and done; or each card that can go. */
 export function studyParts(m: Model): { readonly cards: readonly Offered[]; readonly plain: readonly Legal<Shape>[] } {
   const o = pageObs(m);
   const legal = m.legal;
-  const cards = o?.screen.view === "study" ? o.screen.upgrades.map((c) => ({ card: c, uid: c.uid, k: keyOf(legal, (a) => a.t === "upgrade" && a.card === c.uid) })) : [];
+  const cards = o?.screen.view === "study" ? o.screen.upgrades.map((c) => ({ card: c, uid: c.uid, k: keyOf(legal, (a) => (a.t === "upgrade" || a.t === "removeCard") && a.card === c.uid) })) : [];
   return { cards, plain: leftOver(legal, cards.map((c) => c.k)) };
 }
 
@@ -1279,18 +1287,19 @@ function Study(props: Dressed) {
   return (
     <Page {...props} region="study">
       {(room, o) => {
-        const reading = ruthHeld(o) ? readingSize(room) : null;
+        const out = takesOut(o);
+        const reading = ruthHeld(o) && !out ? readingSize(room) : null;
         const size = fitCards(places.length, room.w, room.h - 44 - 40 - 3 * GAP - (reading === null ? 0 : reading.h + GAP), DECK_CARD_W);
         return (
           <>
             {reading !== null && <Reading w={reading.w} h={reading.h} n={studyAll(o)} />}
-            <Heading glyph="page" words={studyHeading(studyLeft(o), studyAll(o))} />
+            <Heading glyph={out ? "discard" : "page"} words={studyHeading(studyLeft(o), studyAll(o), out)} />
             <div className="row" data-zone="study" data-glide="" style={{ justifyContent: "center", gap: 8, flex: "none", flexWrap: "wrap", maxWidth: room.w }}>
               {places.map((c) => (
-                <StudyCard key={c.uid} card={c.card} uid={c.uid} o={o} k={c.k} made={c.made} w={size.w} h={size.h} was={wasOf(o, c.uid)} />
+                <StudyCard key={c.uid} card={c.card} uid={c.uid} o={o} k={c.k} made={c.made} w={size.w} h={size.h} was={out ? null : wasOf(o, c.uid)} />
               ))}
             </div>
-            <Plain legal={parts.plain} back={o.screen.view === "study" && o.screen.back === true} finish={finishWords(studyLeft(o), studyAll(o))} />
+            <Plain legal={parts.plain} back={o.screen.view === "study" && o.screen.back === true} finish={finishWords(studyLeft(o), studyAll(o), out)} />
           </>
         );
       }}
@@ -1301,22 +1310,23 @@ function Study(props: Dressed) {
 /** How many cards Ruth's page has left to make better (core `StudyView.left`). */
 export const studyLeft = (o: Observation): number => (o.screen.view === "study" ? o.screen.left : 0);
 
-/** How many the page makes in all: the pack's (economy `studyUpgrades`), or more where a trophy gave more. */
-export const studyAll = (o: Observation): number => Math.max(studyLeft(o), studyCount(o));
+/** How many the page makes in all: the pack's (economy `studyUpgrades`), or more where a trophy gave more; the one a room paid. */
+export const studyAll = (o: Observation): number => (o.screen.view === "study" && o.screen.paid === true ? studyLeft(o) : Math.max(studyLeft(o), studyCount(o)));
 
 /**
  * Ruth's page's heading: how many cards she makes better, then how many are left. Regression (G2 r1 p1, the looker-rules
  * and the first-timer, 2026-12-17): the page said "Make one card better" all three times, so a player who believed it
- * pressed SKIP after the first and gave up two.
+ * pressed SKIP after the first and gave up two. `out`: the page takes cards out of his deck (`takesOut`).
  */
-export const studyHeading = (left: number, all: number): string => (left >= all ? `Make ${cardsWord(all)} better` : `Make ${numberWord(left)} more better`);
+export const studyHeading = (left: number, all: number, out = false): string => (out ? `Take ${cardsWord(left)} out of your deck` : left >= all ? `Make ${cardsWord(all)} better` : `Make ${numberWord(left)} more better`);
 
 /**
  * What the page's finish says once a card is made better: it gives up the rest. Null while none is made, where it is the
  * engine's own skip (or BACK, at a Rest room of one thing or another). Regression (G2 r1 p1, the same lookers): after one
  * card, SKIP still said "Leave without making a card better".
  */
-export function finishWords(left: number, all: number): { readonly label: string; readonly tip: { readonly title: string; readonly line: string } } | null {
+export function finishWords(left: number, all: number, out = false): { readonly label: string; readonly tip: { readonly title: string; readonly line: string } } | null {
+  if (out) return { label: "KEEP THEM ALL", tip: { title: "Keep them all", line: "Go on with your deck as it is." } };
   if (left >= all) return null;
   return { label: "SKIP THE REST", tip: { title: "Skip the rest", line: `Go on without making the last ${left === 1 ? "one" : numberWord(left)} better.` } };
 }
@@ -1332,7 +1342,7 @@ export const STUDY_WORDS_LEAST = 96;
 /** A card on Ruth's page as it will be, the button that makes it so, with what it is now behind its hover; one made better on this visit, in its place, marked. */
 function StudyCard(props: { readonly card: CardFaceView; readonly uid: number; readonly o: Observation; readonly k: ActionKey | null; readonly made: boolean; readonly w: number; readonly h: number; readonly was: { readonly title: string; readonly line: string } | null }) {
   const face = faceOf(props.card, props.uid, props.o);
-  const tip = useTip(props.made ? madeTip(face) : props.was === null ? { title: face.title, line: face.text } : { title: props.was.title, line: `${props.was.line} Made better: ${face.text}` });
+  const tip = useTip(props.made ? madeTip(face) : takesOut(props.o) ? { title: `Take ${face.title} out of your deck`, line: face.text } : props.was === null ? { title: face.title, line: face.text } : { title: props.was.title, line: `${props.was.line} Made better: ${face.text}` });
   const bare = props.w < STUDY_WORDS_LEAST;
   if (props.made)
     return (

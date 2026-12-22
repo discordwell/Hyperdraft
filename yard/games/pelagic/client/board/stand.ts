@@ -7,6 +7,7 @@ import type { StrikeRef } from "../shape.tsx";
 import type { Board, Fish, Kin, Lane } from "./board.ts";
 import type { Measure, Pt, Way } from "./measure.ts";
 import { TOP, along, clamp, inZone, lerp, letter, lifeBox, lifeLeft, reachX, swimway } from "./measure.ts";
+import { placeOn, small } from "./saddle.ts";
 import type { Size } from "./size.ts";
 import { sizeOf } from "./size.ts";
 
@@ -86,8 +87,8 @@ export function berth(i: number | undefined, m: Measure): Pt {
   const at = i === undefined ? undefined : SIX[i];
   if (at === undefined) return { x: m.wait.x, y: m.wait.y };
   const [col, row] = at;
-  // Under the MATH button, which is a finger high on a phone.
-  const top = TOP + (m.phone ? 82 : 48);
+  // With the head of a guest under the water's top; under the MATH button on a desk.
+  const top = TOP + (m.phone ? 66 : 48);
   const high = (m.H - 5 - top) / 3;
   // A body and the numbers under it, in the middle of its share of the column.
   return { x: m.col * (col + 0.5), y: top + row * high + (high - 118) / 2 + 46 };
@@ -110,15 +111,15 @@ export function ghostsAt(b: Pick<Board, "fish" | "ghosts">, spots: Spots, m: Mea
   const six = new Map(placesOfSix(spots, b.fish));
   const stay = b.fish.filter((f) => f.dies !== "now" && !f.leaves).map((f) => f.id);
   take(six, [...stay, ...b.ghosts.filter((g) => !g.goes).map((g) => g.id)]);
+  // With all six taken, one that joins in the hunt's turn has the place of one that is sunk by then.
+  const freed = b.fish.filter((f) => f.dies !== null && six.has(f.id)).map((f) => six.get(f.id)!);
+  for (const g of b.ghosts) if (g.late && !six.has(g.id) && freed.length > 0) six.set(g.id, freed.shift()!);
   let gone = b.fish.filter((f) => f.dies === "now" && f.room).length;
   return new Map(b.ghosts.map((g) => [g.id, g.goes ? edgeAt(m, gone++) : berth(six.get(g.id), m)]));
 }
 
-/** Where a fish told to rise hangs: at the water's foot, over the empty place in the hand that waits for it. */
-export function hangAt(b: Pick<Board, "fish">, id: number, m: Measure): Pt {
-  const i = b.fish.filter((f) => f.order.kind === "r").findIndex((f) => f.id === id);
-  return { x: m.slots[Math.max(0, i)] ?? Math.min(m.food.x + 330 + Math.max(0, i) * 130, m.W - 60), y: m.H - 62 };
-}
+/** Where a fish held over the hand hangs: at the water's foot, over the empty place there that waits for it. */
+export const hangAt = (m: Measure): Pt => ({ x: m.slot ?? Math.min(m.food.x + 330, m.W - 60), y: m.H - 62 });
 
 /** The seabed's two green buttons (the owner, 2026-12-21: "you see two green buttons"): where each stands when it is up. */
 export const buttonAt = (m: Measure, which: "eat" | "act"): Pt & { readonly r: number } => {
@@ -131,6 +132,13 @@ export const grown = (n: number): number => 1 + 0.04 * Math.min(6, n);
 export const fishScale = (f: Pick<Fish, "view" | "ate">): number => grown(f.view.growth) * (f.ate > 0 ? 1 + 0.05 * Math.min(4, f.ate) : 1);
 /** On a phone, whose numbers are written as large as ever, one that waits behind Maren fills its place, so it is more than its numbers. */
 export const roomy = (f: Pick<Fish, "art" | "order" | "pulled">, m: Measure): number => (m.phone && f.order.kind === "w" && f.pulled === null ? Math.min(1.38, (m.col - 8) / fishSize(f).w) : 1);
+
+/** How high over its own back the guests of one stand, in the stage's units. */
+export function rises(f: Pick<Fish, "art" | "riders" | "view" | "ate">, m: Pick<Measure, "phone">): number {
+  const size = fishSize(f);
+  const s = fishScale(f);
+  return Math.max(0, ...f.riders.map((g, i) => (fishSize(g).h * small(m) * s) / 2 - placeOn({ x: 0, y: 0, art: f.art, size, s, rot: 0, f: 1 }, fishSize(g), i, f.riders.length, m).y - (size.h * s) / 2));
+}
 
 /** From how many attackers on they stand in ranks: past this a free crowd's lines run through one another. */
 export const CROWD = 4;
@@ -158,8 +166,9 @@ export function attackers(pack: readonly Fish[], spots: Spots, m: Measure, held:
   if (free.length >= CROWD) {
     const list = free.map((f, i) => ({ f, y: spot(f, i).y, x: spot(f, i).x })).sort((a, b) => a.y - b.y || a.x - b.x);
     const ranks = Math.ceil(list.length / 2);
-    const top = m.zone.t + 46;
-    const pitch = (m.zone.b - m.zone.t - 84) / Math.max(1, ranks - 1);
+    // The first rank's guests keep their heads in the water.
+    const top = Math.max(m.zone.t + 46, ...list.slice(0, 2).map(({ f }) => rises(f, m) + (fishSize(f).h * fishScale(f)) / 2 + 8));
+    const pitch = (m.zone.b - 38 - top) / Math.max(1, ranks - 1);
     const wide = (f: Fish): number => fishSize(f).w * fishScale(f);
     for (let r = 0; r < ranks; r++) {
       // One that is held stands to the left with its kin at its side, so a free one beside it has clear water before it.
@@ -178,20 +187,27 @@ export function attackers(pack: readonly Fish[], spots: Spots, m: Measure, held:
     }
     return out;
   }
-  // Each as it is drawn, what it ate and all, with its numbers under it.
+  // Each as it is drawn, what it ate and all, with its guests over it and its numbers under it.
   const under = (letter(m, 20, 13) / m.k) * 1.5;
-  const at = free.map((f, i) => ({ f, firm: spot(f, i).at, w: fishSize(f).w * fishScale(f) + 12, h: fishSize(f).h * fishScale(f) + under, ...inZone(m, spot(f, i)) })).sort((a, b) => b.firm - a.firm);
+  const at = free.map((f, i) => {
+    const half = (fishSize(f).h * fishScale(f)) / 2;
+    const rise = rises(f, m);
+    const p = inZone(m, spot(f, i));
+    return { f, firm: spot(f, i).at, w: fishSize(f).w * fishScale(f) + 12, up: half + rise, down: half + under, x: p.x, y: Math.max(p.y, half + rise + 4) };
+  }).sort((a, b) => b.firm - a.firm);
   type Body = (typeof at)[number];
-  const kept = (q: Body, x: number, y: number): Pt => ({ x: clamp(x, m.zone.l + 74, m.zone.r - 60), y: clamp(y, m.zone.t + 42, m.zone.b - 40) });
+  const kept = (q: Body, x: number, y: number): Pt => ({ x: clamp(x, m.zone.l + 74, m.zone.r - 60), y: clamp(y, Math.max(m.zone.t + 42, q.up + 4), m.zone.b - 40) });
+  /** How far apart, up and down, two stand that only touch: `q` over `p` (-1) or under it. */
+  const apart = (p: Body, q: Body, side: number): number => (side < 0 ? p.up + q.down : p.down + q.up);
   // How much of one lies over the other, and level with it, where the current of the one behind runs under the one before.
-  const over = (p: Body, q: Body, c: Pt): number => Math.max(0, (p.w + q.w) / 2 - Math.abs(c.x - p.x)) * Math.max(0, (p.h + q.h) / 2 - Math.abs(c.y - p.y)) + 1.2 * Math.max(0, 40 - Math.abs(c.y - p.y));
+  const over = (p: Body, q: Body, c: Pt): number => Math.max(0, (p.w + q.w) / 2 - Math.abs(c.x - p.x)) * Math.max(0, apart(p, q, c.y - p.y) - Math.abs(c.y - p.y)) + 1.2 * Math.max(0, 40 - Math.abs(c.y - p.y));
   // Each in turn takes the nearest place clear of those put there after it.
   for (let i = 1; i < at.length; i++) {
     const q = at[i]!;
     const set = at.slice(0, i);
     const bad = (c: Pt): number => set.reduce((n, p) => n + over(p, q, c), 0);
     if (set.every((p) => over(p, q, q) < 60)) continue;
-    const tries = set.flatMap((p) => [-1, 1].flatMap((s) => [kept(q, p.x + (s * (p.w + q.w)) / 2, q.y), kept(q, q.x, p.y + (s * (p.h + q.h)) / 2), ...set.map((o) => kept(q, p.x + (s * (p.w + q.w)) / 2, o.y)), ...[-1, 1].flatMap((t) => [42, (p.h + q.h) / 2].map((up) => kept(q, p.x + (s * (p.w + q.w)) / 2, p.y + t * up)))]));
+    const tries = set.flatMap((p) => [-1, 1].flatMap((s) => [kept(q, p.x + (s * (p.w + q.w)) / 2, q.y), kept(q, q.x, p.y + s * apart(p, q, s)), ...set.map((o) => kept(q, p.x + (s * (p.w + q.w)) / 2, o.y)), ...[-1, 1].flatMap((t) => [42, apart(p, q, t)].map((up) => kept(q, p.x + (s * (p.w + q.w)) / 2, p.y + t * up)))]));
     const best = tries.map((c) => ({ c, d: bad(c) * 3 + Math.hypot(c.x - q.x, c.y - q.y) })).sort((a, b) => a.d - b.d)[0]!;
     Object.assign(q, best.c);
   }
@@ -254,7 +270,7 @@ export function laneWays(lanes: readonly Lane[], at: ReadonlyMap<number, Pt>, m:
       const d = S.x - E.x;
       const falls = byHunter(lane.ref) ? 74 : 0;
       const way = swimway(S, { x: S.x - d * 0.34, y: S.y + falls }, { x: E.x + d * 0.42, y: E.y }, E);
-      return [lane.ref, { lane, way, wide: width(lane.hidden ? 5 : lane.lands > 0 ? lane.lands : lane.amount, rows), gx: lerp(E.x, m.front - 74, 0.5) + (rows < 3 ? 10 : m.phone ? (row % 2 === 1 ? 92 : -72) : row % 2 === 1 ? 58 : -34), row, rows }];
+      return [lane.ref, { lane, way, wide: width(lane.hidden ? 5 : lane.lands > 0 ? lane.lands : lane.amount, rows), gx: lerp(E.x, m.front - 74, 0.5) + (rows < 2 ? 10 : m.phone ? (row % 2 === 1 ? 92 : -72) : row % 2 === 1 ? 58 : -34), row, rows }];
     }),
   );
 }
@@ -276,8 +292,8 @@ export function hunterTag(b: Pick<Board, "hunter" | "lanes">, m: Measure): numbe
 /** Where the hunter's strikes leave it, across the water. */
 const throwsFrom = (m: Measure, hunter: Size): number => m.hunter.x - Math.min(176, hunter.w * 0.48);
 
-/** How many statuses stand on a life. */
-export const statusesOn = (e: { readonly statuses: object }): number => Object.values(e.statuses).filter((n) => typeof n === "number" && n > 0).length;
+/** How many statuses stand on a foe's life: its Sting hangs off the end of it instead (water.tsx `StungMark`). */
+export const statusesOn = (e: { readonly statuses: object }): number => Object.entries(e.statuses).filter(([id, n]) => id !== "stung" && typeof n === "number" && n > 0).length;
 
 /** Where the `j`th of `n` guards stands in a lane, the first to be met nearest the foe. */
 export function guardSpot(l: LaneWay, j: number, n: number, m: Measure): Pt & { readonly s: number; readonly rot: number } {
@@ -296,12 +312,15 @@ export function guardSpot(l: LaneWay, j: number, n: number, m: Measure): Pt & { 
   return { x: q.x, y: q.y + rank, s, rot: Math.atan2(-q.dy, -q.dx) };
 }
 
-/** Those that eat, round the heap: each on the side it was dropped, the first nearest. */
+/**
+ * Those that eat, round the heap: each on the side it was dropped, the first nearest. One that carries goes to the far
+ * side of it while there is room: on the near side her life stands over its back, and its guests are not seen.
+ */
 export function atTable(fish: readonly Fish[], spots: Spots, m: Measure): ReadonlyMap<number, Pt & { readonly side: 1 | -1 }> {
   const sides: Record<"1" | "-1", Fish[]> = { "-1": [], 1: [] };
   const list = fish.filter((f) => f.order.kind === "e").sort((a, b) => (spots.get(a.id)?.at ?? 0) - (spots.get(b.id)?.at ?? 0));
   for (const f of list) {
-    let side: 1 | -1 = spots.get(f.id)?.side ?? 1;
+    let side: 1 | -1 = f.riders.length > 0 ? 1 : (spots.get(f.id)?.side ?? 1);
     if (sides[`${side}`].length >= (m.phone ? (side < 0 ? 2 : 4) : 3)) side = side === 1 ? -1 : 1;
     sides[`${side}`].push(f);
   }
@@ -344,7 +363,6 @@ export function restOf(b: Board, m: Measure, spots: Spots, held: number | null =
     if (f.dies === "now" && f.room) p = edgeAt(m, gone++);
     else if (b.acting === f.id) p = actsAt(m);
     else if (f.order.kind === "w") p = f.pulled === null ? berth(six.get(f.id), m) : guarding(b, ways, f.id, m) ?? m.wait;
-    else if (f.order.kind === "r") p = hangAt(b, f.id, m);
     else if (f.order.kind === "s") p = packed.get(f.id) ?? { x: m.zone.cx, y: m.zone.cy };
     else if (f.order.kind === "g") p = guarding(b, ways, f.id, m) ?? m.wait;
     else p = table.get(f.id) ?? m.food;

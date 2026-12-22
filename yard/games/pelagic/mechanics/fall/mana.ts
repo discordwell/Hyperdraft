@@ -49,11 +49,20 @@ export const manaNow = (s: FallState): number => s.mana.glow + s.mana.drift + s.
 /** The flags of a fight that a follower and a trick have been cast: the first of each may cost less. */
 export const CAST = { follower: "cast a follower", trick: "cast a trick" } as const;
 
-/** What was taken off this card for a time, as far as it holds this turn. */
+/** How much less a card costs for each time it rose: the word's own, and what The Night Rise adds to it. */
+export const eachRise = (es: EncSim, s: FallState): number => fallTuning(es.game).rise + (s.kept.length > 0 ? keptStatic(es, s, "risesoff") : 0);
+/** What was taken off this card for a time, as far as it holds this turn, and for each time it rose. */
 export function offNow(es: EncSim, s: FallState, uid: number): number {
   const { turn } = es.enc;
-  return (s.memo[String(uid)]?.off ?? []).reduce((n, x) => (x.from <= turn && (x.until === null || x.until >= turn) ? n + x.n : n), 0);
+  const memo = s.memo[String(uid)];
+  if (memo === undefined) return 0;
+  const rose = memo.rose === undefined ? 0 : memo.rose * eachRise(es, s);
+  return (memo.off ?? []).reduce((n, x) => (x.from <= turn && (x.until === null || x.until >= turn) ? n + x.n : n), rose);
 }
+/** Which trick alone costs nothing: the next she plays (`any`), or the next that costs mana (`paid`); null for none. */
+export type NextFree = "any" | "paid" | null;
+export const nextFree = (es: EncSim, s: FallState): NextFree =>
+  s.flags[CAST.trick] === undefined && keepsakeStatic(es, s, "firsttrick_free") > 0 ? "any" : s.flags[NEXT_FREE] !== undefined ? "paid" : null;
 /** How much less this card costs now, for all that says so. */
 function off(es: EncSim, s: FallState, uid: number): number {
   const card = cardByUid(es, uid);
@@ -67,28 +76,29 @@ function off(es: EncSim, s: FallState, uid: number): number {
   }
   n += offNow(es, s, uid);
   if (card.data.kind === "follower") {
-    if (s.kept.length > 0 && keptStatic(es, s, "nightrise") > 0) n += s.ledger.timesjoined[String(uid)] ?? 0;
     if (s.flags[CAST.follower] === undefined) n += keepsakeStatic(es, s, "first_less");
   } else if (card.data.kind === "trick") {
     if (s.ledger.turn.tricks === 0) n += keepsakeStatic(es, s, "trick_less");
-    if (s.flags[NEXT_FREE] !== undefined || (s.flags[CAST.trick] === undefined && keepsakeStatic(es, s, "firsttrick_free") > 0)) n += 99;
+    if (nextFree(es, s) !== null) n += 99;
   }
   return n;
 }
-/** A cost with `n` less to pay: the generic part first, then the coloured. */
-function less(cost: ManaCost, n: number): ManaCost {
+/**
+ * A cost with `n` less to pay: the generic part first, then the coloured. Where a cost of two colours loses some of them and
+ * not all, no rule says which stays, so what is left is mana of any colour. Regression (by hand, 2026-12-22): a Glass Shrimp
+ * that rose asked for the one Drift she had spent, with Glow to spare.
+ */
+export function less(cost: ManaCost, n: number): ManaCost {
   if (n <= 0) return cost;
   const generic = Math.max(0, cost.generic - n);
-  let left = n - (cost.generic - generic);
-  const pips: Partial<Record<Colour, number>> = {};
-  for (const c of COLOURS) {
-    const k = cost.pips[c] ?? 0;
-    const by = Math.min(k, left);
-    left -= by;
-    if (k > by) pips[c] = k - by;
-  }
-  return { generic, pips };
+  const asked = COLOURS.filter((c) => (cost.pips[c] ?? 0) > 0);
+  const pips = asked.reduce((k, c) => k + cost.pips[c]!, 0);
+  const left = Math.max(0, pips - (n - (cost.generic - generic)));
+  if (left === pips) return { generic, pips: cost.pips };
+  if (asked.length > 1) return { generic: left, pips: {} };
+  return { generic: 0, pips: left === 0 ? {} : { [asked[0]!]: left } };
 }
+export const costFree = (c: ManaCost): boolean => c.generic === 0 && COLOURS.every((k) => (c.pips[k] ?? 0) === 0);
 /** What the whole card costs now, every "costs less" counted; `young`: what it costs to cast it young. */
 export function costNow(es: EncSim, s: FallState, uid: number, young = false): ManaCost {
   const card = cardByUid(es, uid);

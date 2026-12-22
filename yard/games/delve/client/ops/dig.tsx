@@ -5,13 +5,13 @@
 
 import { digAt, sizeAt } from "../../mechanics/course/tiers.ts";
 import type { Lines } from "./line.tsx";
-import { g } from "./line.tsx";
+import { REACH, g } from "./line.tsx";
 
 export const DIG_LINES: Lines<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "seamAdd" | "digMore" | "oreExtra" | "oreAgain"> = {
   // Follow the Vein: the next card digs as if on the face.
-  faceAt: () => `${g("seam")}→`,
+  faceAt: (op) => `${g("seam")}${REACH[op.at]}`,
   // Brace: Guard more if the next card digs.
-  guardIfDigs: (op, tier, t) => `${g("seam")}→${g("guard")}+${sizeAt(t, op.size, tier)}`,
+  guardIfDigs: (op, tier, t) => `${g("seam")}${REACH[op.at]}${g("guard")}+${sizeAt(t, op.size, tier)}`,
   // Hammer and Gad: the seam's every ore.
   digAll: () => `${g("seam")}all`,
   // The seam gains d x D ore.

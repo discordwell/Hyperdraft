@@ -2,11 +2,12 @@
 // 2026-12-22): a cell pays its heads squared, and the page said so only on the reward, after every door was shut.
 // And the cards he will choose from, one more than the fullest cell held (`cageOffer`, client/offer.tsx), told the same way.
 
+import type { ReactNode } from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState, LegalAction } from "../../../../packages/core/src/index.ts";
-import { step } from "../../../../packages/core/src/index.ts";
+import { cloneState, step } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -16,13 +17,15 @@ import { pieceCaseId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import { trophyId } from "../../content/keys.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
-import { kindId } from "../../mechanics/cage/cards.ts";
+import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
 import type { TrophyKey } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
-import { OfferFan, fullestOf } from "../offer.tsx";
+import { OfferFan, cellRow, fullestOf } from "../offer.tsx";
+import { Leaving, Mores } from "../one-hand.tsx";
 import { CagePay, payTip } from "../pay.tsx";
 import type { BeastObs, BeastState, CageView, PlayPreview } from "../shape.tsx";
+import { rewardHeading } from "../views.tsx";
 
 const DECK: readonly KindKey[] = [...Array.from({ length: 6 }, () => "surprise" as const), "put_up_bars", "put_up_bars", "put_up_bars", "hello"];
 
@@ -119,12 +122,113 @@ describe("what the cage pays", () => {
     expect(guests, "plays that make a guest of what is in the cage or runs in").toBeGreaterThan(2);
   });
 
+  // The class of the regression above: whatever a card does to what the door will pay, the price ringed before the play is
+  // the price lit after it. Every card of the pool and its better face, on each thing it can go to, with the cage empty,
+  // with all but nothing left to frighten, and with one thing in it; and under the trophies that count heads and classes.
+  it("rings before the play what it lights after it, for every card, on each thing it can go to", () => {
+    const read = (markup: string, mark: string): string =>
+      [...markup.replace(/<title>[^<]*<\/title>/g, "").matchAll(/<span data-rung="(\d+)"([^>]*)>(.*?)(?=<span data-rung|<\/div>)/g)].filter((x) => x[2]!.includes(mark)).map((x) => `${x[1]} pays ${x[3]!.replace(/<[^>]*>/g, "")}`).join();
+    const wrong: string[] = [];
+    let moved = 0;
+    for (const trophies of [[], ["collector_shelf", "mixed_bag"]] as const)
+      for (const kind of Object.keys(KINDS) as KindKey[])
+        for (const upgraded of [false, true]) {
+          const s0 = encounterState(game, { caseId: pieceCaseId({ key: "chairs" }), difficulty: "regular", soured: false, deck: [kind, "surprise", "put_up_bars"].map((k, i) => ({ card: kindId(k as KindKey), upgraded: upgraded && i === 0 })), relics: trophies.map(trophyId), flags: [], hp: 70 }, 3);
+          const all = s0.screen.screen === "encounter" ? [...s0.screen.enc.piles.hand.map((x) => x.uid), ...s0.screen.enc.piles.unseen] : [];
+          const mine = all.find((u) => s0.run.deck[u]!.card === kindId(kind) && s0.run.deck[u]!.tier === (upgraded ? 1 : 0))!;
+          const scare = all.find((u) => u !== mine && s0.run.deck[u]!.card === kindId("surprise"))!;
+          const holding = (s: GameState, hand: readonly number[], left: number | null): GameState => {
+            const next = cloneState(s);
+            if (next.screen.screen !== "encounter") return next;
+            const { enc } = next.screen;
+            enc.piles.hand = hand.map((uid) => ({ uid: uid as typeof mine, paired: false }));
+            enc.piles.unseen = all.filter((u) => !hand.includes(u as unknown as number));
+            if (left !== null) for (const e of enc.enemies) if (e.hp > left) e.hp = left;
+            return next;
+          };
+          const near = holding(s0, [scare as unknown as number], 3);
+          const run = seen(near).legal.find((l) => l.action.t === "play");
+          const one = run === undefined ? null : after(near, run);
+          for (const s of [holding(s0, [mine as unknown as number], null), holding(s0, [mine as unknown as number], 2), ...(one === null || one.screen.screen !== "encounter" ? [] : [holding(one, [mine as unknown as number], null)])]) {
+            const o = seen(s);
+            for (const l of o.legal) {
+              if (l.action.t !== "play") continue;
+              const next = after(s, l);
+              const then = next.screen.screen === "encounter" ? seen(next).turn : null;
+              const preview = o.turn!.previews[l.key as string];
+              if (then === null || preview === undefined) continue;
+              const before = tag(pays(o), preview);
+              const lit = read(tag(then.cage.pays), "data-lit");
+              if (lit !== read(tag(pays(o)), "data-lit")) moved++;
+              const ringed = read(before, "data-preview") || read(before, "data-lit");
+              if (ringed !== lit) wrong.push(`${kind}${upgraded ? "+" : ""} ${trophies.join()} ${l.key}: ringed ${ringed || "none"}, lit ${lit || "none"}`);
+            }
+          }
+        }
+    expect(wrong).toEqual([]);
+    expect(moved).toBeGreaterThan(100);
+  }, 540_000);
+
   it("gives the least and the most where it hangs on which thing runs in", () => {
     const p = pays(seen(start("chairs", 1, ["mixed_bag"])));
     // Two chairs of one class and a guard of another: two of a kind pay 4, a chair with the guard 8.
     expect(p.rungs).toEqual([{ least: 1, most: 1 }, { least: 4, most: 8 }, { least: 18, most: 18 }]);
     expect(payTip(p).line).toContain("2 together pay 4 to 8");
   });
+});
+
+// Regression (the players' count, 2026-12-22): 7 of 19 ended Feeding Time at once and nobody got to three, for nothing on
+// the page said what one more would pay or cost.
+describe("a room one hand long, before he ends the turn", () => {
+  const drawn = (node: ReactNode): string => {
+    const store = new Store({ randomSeed: () => 1, strict: true, game: client as never, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, node));
+  };
+
+  it("has under each thing left out what it would win him and cost him, and by END TURN every prize he would leave", () => {
+    const costs = new Set<string>(), left = new Set<number>();
+    for (const key of ["feeding", "lost", "more"])
+      for (let seed = 1; seed <= 3; seed++)
+        for (const s of played(start(key, seed))) {
+          const cage = s.screen.screen === "encounter" ? seen(s).turn?.cage : undefined;
+          const room = cage?.oneHand;
+          if (cage === undefined || room === undefined) continue;
+          const at = drawn(createElement(Mores, { cage, plays: [], feetOf: () => ({ x: 0, y: 0 }) }));
+          for (const x of room.more) {
+            const sign = at.split(/(?=<div [^>]*(?:data-one-more|data-sleeps-on)=)/).find((d) => new RegExp(`(?:data-one-more|data-sleeps-on)="${x.uid}"`).test(d));
+            expect(sign !== undefined).toBe(x.wins.length > 0);
+            expect(/data-one-more-costs="(\w+)"/.exec(sign ?? "")?.[1]).toBe(sign === undefined || x.costs === 0 ? undefined : String(x.costs ?? "burst"));
+            costs.add(x.costs === 0 ? "nothing" : "health");
+          }
+          const leaves = room.rungs.filter((r) => r.now === undefined).length;
+          expect(/data-leaving="(\d+)"/.exec(drawn(createElement(Leaving, { room })))?.[1]).toBe(leaves === 0 ? undefined : String(leaves));
+          left.add(leaves);
+        }
+    expect([costs.size, left.size > 2]).toEqual([2, true]);
+  });
+
+  // Regression (2026-12-22, a phone in Room for One More): the second of two near together hid what the first would cost.
+  it("stands two signs that would overlap one above the other, and two that would not side by side", () => {
+    const { cage } = seen(start("more", 1)).turn!;
+    const tops = (gap: number): readonly string[] =>
+      [...drawn(createElement(Mores, { cage, plays: [], feetOf: (uid) => ({ x: uid * gap, y: 500 }) })).matchAll(/data-one-more="\d+"[^>]*?top:([\d.]+)px/g)].map((m) => m[1]!);
+    expect(tops(400)).toEqual(["500", "500"]);
+    expect(new Set(tops(60)).size).toBe(2);
+  });
+});
+
+// Regression (a first-time player, One Wish, 2026-12-22): its bonus paid a second page of cards, and nothing on the first said
+// so: he read his bonus as not paid.
+it("says on the first page of cards that a bonus pays a second, and no more once it has come", () => {
+  const s = played(start("moths", 2)).at(-1)!;
+  if (s.screen.screen !== "reward") throw new Error(`the fight ends on ${s.screen.screen}`);
+  expect(rewardHeading(seen(s))?.words).toBe("Pick a card");
+  const paid = cloneState(s);
+  if (paid.screen.screen === "reward") paid.screen.later = [{ choice: "card", key: "a bonus" as never, tier: "normal" }];
+  expect(rewardHeading(seen(paid))?.words).toBe("Pick 1, then 1 more");
+  const next = after(paid, seen(paid).legal.find((l) => l.action.t === "takeCard")!);
+  expect(next.screen.screen).toBe("reward");
+  expect(rewardHeading(seen(next))?.words).toBe("Pick a card");
 });
 
 describe("the cards a won fight gives", () => {
@@ -172,4 +276,23 @@ describe("the cards a won fight gives", () => {
     }
     expect(more).toBeGreaterThan(0);
   });
+});
+
+// Regression (a first-time player, 2026-12-22): over the cards he won, the chairs stood with no eyes and the guards with
+// no caps, cut by the cell's top and its bars.
+it("the cell over the cards he won holds each thing whole, no bar across one, however many it holds", () => {
+  for (const [w, h] of [[648, 150], [864, 150], [1080, 120], [648, 56], [330, 44]] as const)
+    for (let n = 1; n <= 8; n++) {
+      const [rail, post] = [Math.max(5, Math.round(h * 0.1)), Math.max(4, Math.round(h * 0.08))];
+      const { size, bars } = cellRow(n, w, h - 2 * rail, post);
+      const at = `${n} things in ${w} by ${h}`;
+      expect(size, at).toBeLessThanOrEqual(h - 2 * rail);
+      expect(size, at).toBeGreaterThan(20);
+      expect([bars[0], bars.at(-1)], at).toEqual([0, w - post]);
+      for (let i = 0; i < n; i++) {
+        const mid = post / 2 + ((i + 0.5) * (w - post)) / n;
+        expect(bars.filter((x) => x + post > mid - size / 2 + 0.01 && x < mid + size / 2 - 0.01), at).toEqual([]);
+      }
+      for (const [i, x] of bars.entries()) if (i > 0) expect(x - bars[i - 1]!, at).toBeGreaterThanOrEqual(post);
+    }
 });

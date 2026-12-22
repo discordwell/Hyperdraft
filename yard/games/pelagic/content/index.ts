@@ -89,12 +89,13 @@ const economy: Economy = {
   // The owner, 2026-12-22: "that's a pelagic change because when you can swap cards around, there's no downside. I want
   // skip to be a meaningful choice." So a pass pays only where a card taken can be left at home.
   ...(FALL_TUNING.collection ? { passPays: { health: FALL_TUNING.pass.heal, gold: FALL_TUNING.pass.catch } } : {}),
-  // A plain fight offers three cards; a hard fight three at uncommon or better, and a keepsake.
+  // A plain fight offers three cards; a hard fight three at uncommon or better, and one of two keepsakes: with one alone,
+  // four of the five a run was given had nothing to do with its deck (two whole runs by hand, 2026-12-22).
   offerOdds: { normal: { common: 5000, uncommon: 4200, rare: 800 }, elite: { common: 0, uncommon: 7000, rare: 3000 } },
   rarePity: { start: 0, perCommon: 0 },
   upgradedOfferByAct: [0, 0, 0],
   offerSize: 3,
-  eliteRelicOffer: 1,
+  eliteRelicOffer: 2,
   // The lead board's numbers: a run on the map reads none of them (core run/map.ts).
   daysPerAct: 12,
   offDutyPerAct: 0,
@@ -110,6 +111,8 @@ const economy: Economy = {
  * The marks among the statuses do nothing in core's hit (content/statuses.ts): their factors are 1.
  */
 const tuning: PelagicTuning = {
+  // A card played this turn is not dealt again in it: a turn ends for want of cards, whatever takes followers back to the hand.
+  playedStaysOut: true,
   spendLimit: 0,
   draw: 1,
   hunch: { threshold: 99, wilds: 0, allFive: 0 },

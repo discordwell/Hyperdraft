@@ -125,6 +125,7 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   pieceRefused: "silent",
   leadArrived: "silent",
   leadGone: "silent",
+  relicWorn: "silent",
 };
 
 /**
@@ -169,6 +170,7 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   gone: null,
   paid: "cash.register",
   paidMixed: "cash.double",
+  paidRungs: "cash.register",
   // A card word that did nothing: a dud.
   idle: "ui.dud",
   // The trophies that gain Hype are the crowd as any Hype is; the ones that change the noise each have their own.
@@ -189,10 +191,10 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   // A4 r3 (the act-three author; mechanics/cage/gate.ts): the Doorman's keys as he unlocks his own cell; going into
   // SCP-3125's room, the script's lines and the spiders fading are heard as their own beats (the arrival, the captions).
   unlocked: "keys.jingle",
-  // A4 r3 (the act-one author; LN703): SCP-173 kept still by a look loses its move, as a prize's thing does; SCP-096
-  // looked at is its count rising, heard as the status it puts on.
-  watched: "thing.prized",
-  faced: null,
+  // A4 r3 (the act-one author; LN703): SCP-173 kept still by a look loses its move, as a prize's thing does, and so does
+  // SCP-035 as it falls off somebody; SCP-096 looked at comes at him.
+  watched: "thing.prized", fell: "thing.prized",
+  faced: "thing.lunge",
   entered: null,
   script: null,
   derealized: null,
@@ -250,9 +252,10 @@ export function soundOf(e: GameEvent, bosses: ReadonlySet<string> = PACK_BOSSES)
       return e.amount > 0 && through <= 0 ? "hit.blocked" : "hit.beast";
     }
     case "hp":
-      // A thing's Fright is the cage's loss of its nerve (LN36): every one lands as a fright. His own losses are heard
+      // A thing's Fright is the cage's loss of its nerve (LN36): every one lands as a fright, and nerve it came in without
+      // (mechanics/cage/port.ts `nerveGone`) is none. His own losses are heard
       // through what took them (a hit, a held door, a forfeit); a thing's nerve given back through the burst or the calm.
-      if (e.unit.unit === "enemy") return e.delta < 0 ? "fright.land" : null;
+      if (e.unit.unit === "enemy") return e.delta < 0 && e.cause === "bleeding" ? "fright.land" : null;
       return e.cause === "heal" && e.delta > 0 ? "heal" : null;
     case "block":
       return e.unit.unit === "player" && e.delta > 0 ? "block.up" : null;

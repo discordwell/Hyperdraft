@@ -11,6 +11,7 @@ import { DECKS } from "../players/decks.ts";
 import { playFight } from "../players/record.ts";
 import { flagsOf, searcher } from "../players/search.ts";
 import { packWith } from "./helpers/fight.ts";
+import { tuned } from "./helpers/run.ts";
 import type { Given } from "./helpers/water.ts";
 import { Water } from "./helpers/water.ts";
 import type { CardId, RelicId } from "../../../packages/core/src/index.ts";
@@ -48,6 +49,23 @@ describe("a position's worth", () => {
   it("a trick held in an arm that pays each turn is worth something", () => {
     const held = (w: Water): void => void w.s.kept.push({ card: 1, key: idOf("false-bottom"), tier: 0, num: 0 });
     expect(worth({ hand: ["little-fry", "krill"] }, held)).toBeGreaterThan(worth({ hand: ["little-fry", "krill"] }));
+  });
+
+  // Regression (2026-12-22): a body with no card of its own to look up, yet one that lies in the hand once it is up, ended the bot's run.
+  it("reads a position where a Mimic Octopus that joined as a fry may rise, as The Night Rise lets it", () => {
+    const w = new Water({ ...BASE, floor: ["fry"], hand: ["mimic-octopus", "night-rise"], sources: ["source-glow", "source-drift", "source-drift", "source-drift", "source-drift", "source-drift", "source-drift", "source-drift"] }, every);
+    w.cast("mimic-octopus", { name: ["fry"] }).cast("night-rise").end([]);
+    expect(Number.isFinite(fallValue(w.es, w.s, 1))).toBe(true);
+  });
+
+  it("one that rises is worth more by just what a measure says the bot is to like it, and by nothing in the game itself", () => {
+    const after = (likes: number, rises: boolean): number => {
+      const w = new Water({ ...BASE, floor: ["snipe-eel", "rockfish"] }, tuned({ likes: { rise: likes } }, every));
+      if (rises) w.rise("snipe-eel");
+      return fallValue(w.es, w.s, 1);
+    };
+    expect(after(3, true) - after(0, true)).toBeCloseTo(3);
+    expect(after(3, false)).toBeCloseTo(after(0, false));
   });
 
   it("a hunter that will rise again is not nearly dead at 1 health: its second body is still to be felled", () => {

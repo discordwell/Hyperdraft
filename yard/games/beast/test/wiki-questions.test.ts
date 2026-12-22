@@ -33,7 +33,7 @@ const fight = (room: ExampleSetup["case"], enemies: Readonly<Record<string, numb
 const TENANT = (deck: readonly DeckEntry[]): ExampleSetup => fight(pieceCaseId({ key: "tenant" }), { Moth: 1 }, deck);
 /** Four Lab Specimens, which run in one at a time: nerve 9, push 3 and 1 more for each other in the cage, a hit of 3 and then 2 twice. */
 const LAB = (deck: readonly DeckEntry[]): ExampleSetup => fight(pieceCaseId({ key: "a2_lab" }), { S1: 1, S2: 2, S3: 3, S4: 4 }, deck);
-/** Two Clerks, who run in one at a time: nerve 12, push 4. Every card played here is in alphabetical order, so neither cuts him. The room's bonus pays 5 beside the cells where neither got out. */
+/** Two Clerks, who run in one at a time: nerve 12, push 4. Each cuts for 1 for a card left in his hand as the turn ends. The room's bonus pays 5 beside the cells where neither got out. */
 const FILED = 5;
 const CLERKS = (deck: readonly DeckEntry[]): ExampleSetup => fight(pieceCaseId({ key: "a2_filing" }), { C1: 1, C2: 2 }, deck);
 const play = (c: string, target: string | null = null): Step => ({ act: { do: "play", card: c, target } });
@@ -449,7 +449,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "move-order": {
     says: "fact",
-    shows: "The Hall Monitor goes Patrol, Hall Pass, Detention and Patrol again. The Head of the Table opens with a move it never makes again. Every thing of the pack goes round its moves, but one of the last act that the fight sets a move for, a Masked Man, whose rule has him burn a cell open once, and SCP-914, which copies you once you aim at it on 1:1.",
+    shows: "The Hall Monitor goes Patrol, Hall Pass, Detention and Patrol again. The Head of the Table opens with a move it never makes again. Every thing of the pack goes round its moves, but SCP-096, which runs at you once you aim at it, one of the last act that the fight sets a move for, a Masked Man, whose rule has him burn a cell open once, and SCP-914, which copies you once you aim at it on 1:1.",
     plays: [
       { setup: fight(fightId("monitor"), { Big: 1, G: 2 }, some(20, "Quiet", "wait_for_it")), script: [now(intent("Big", "Patrol 11")), end(), now(intent("Big", "Hall Pass 6")), end(), now(intent("Big", "Detention 14")), end(), now(intent("Big", "Patrol 11"))] },
       {
@@ -463,7 +463,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       const windUps = new Set(Object.values(game.content.cases).flatMap((c) => c.enemies.flatMap((slot) => slot.opensWith ?? [])));
       expect(windUps.size, "many wind up").toBeGreaterThan(10);
       const ordered = (e: EnemyDef) => new Set<string>([...e.pattern.opener, ...windUps, ...(e.pattern.then.kind === "cycle" ? e.pattern.then.order : [])]);
-      expect(THINGS.filter((e) => e.pattern.actions.some((a) => !ordered(e).has(a.id))).map((e) => e.name), "things with a move outside their order").toEqual(["Masked Man", "SCP-914", "The Extra Dog", "SCP-682", "Spider Entity"]);
+      expect(THINGS.filter((e) => e.pattern.actions.some((a) => !ordered(e).has(a.id))).map((e) => e.name), "things with a move outside their order").toEqual(["SCP-096", "Masked Man", "SCP-914", "The Extra Dog", "SCP-682", "Spider Entity"]);
       const openers = TOLD.filter((e) => e.pattern.opener.length > 0);
       expect(openers.length, "a few").toBeGreaterThan(2);
       expect(openers.length, "a few").toBeLessThan(TOLD.length / 4);
@@ -534,7 +534,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     plays: [
       { setup: TENANT([...HELLOS, ...some(2, "Duck", "duck")]), script: [play("Hello1"), play("Hello2"), play("Bars1"), end(), now(WON, gold(1))] },
       { setup: CLERKS([...some(3, "Hello", "hello"), ...some(2, "Bars", "put_up_bars")]), script: [play("Hello1"), play("Hello2"), play("Hello3"), play("Bars1"), play("Bars2"), end(), now(WON, gold(4 + FILED))] },
-      { setup: fight(room("a2_typing"), { T1: 1, T2: 2, T3: 3 }, [...some(3, "Hello", "hello"), ...some(2, "Bars", "put_up_bars")]), script: [play("Hello1"), play("Hello2"), play("Hello3"), play("Bars1"), play("Bars2"), end("hold"), now(WON, gold(9))] },
+      { setup: fight(room("a2_typing"), { T1: 1, T2: 2, T3: 3 }, [...some(3, "Hello", "hello"), ...some(2, "Bars", "put_up_bars")]), script: [play("Hello1"), play("Hello2"), play("Hello3"), play("Bars1"), play("Bars2"), end(), now(WON, gold(9))] },
       { setup: CLERKS([card("Dare", "last_to_leave"), ...some(3, "Hello", "hello"), card("Duck", "duck")]), script: [play("Hello1"), play("Hello2"), play("Hello3"), play("Dare"), end(), now(WON, gold(4 + 10 + FILED))] },
     ],
     holds: () => {

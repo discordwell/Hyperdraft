@@ -34,12 +34,13 @@ import { COURSE_SPAN, HAND_STRIP, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, NI
 import { PIECE } from "../facts.tsx";
 import { engine } from "../engine.tsx";
 import type { Refusal } from "../fight.tsx";
-import { AWAY_LINE, LINE_LEAST, afterLine, nextLine, awayWords, dropper, figureBox, foeLineItems, foeWords, handCardBox, lineRoom, openingBox, openingRoom, openingShares, refuser, waitingWords, watchAway } from "../fight.tsx";
+import { AWAY_LINE, LINE_LEAST, READ_SCALE, afterLine, foeLineHeld, nextLine, awayWords, dropper, figureBox, foeLineItems, foeWords, handCardBox, lineRoom, openingBox, openingRoom, openingShares, refuser, waitingWords, watchAway } from "../fight.tsx";
 import type { DragState } from "../../../../packages/shell/src/ui/drag.ts";
 import { DragStore } from "../../../../packages/shell/src/ui/drag.ts";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { workPressed } from "../course.tsx";
-import type { Waiting } from "../table.tsx";
+import type { Mark, Waiting } from "../table.tsx";
+import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { views } from "../views.tsx";
 import { glyphs as glyphTable } from "../glyphs.tsx";
 import { firstFight as startFight, intoFirstFight } from "./first-fight.tsx";
@@ -442,6 +443,10 @@ describe("a card's face", () => {
     }
     expect(faceLine(data("Drystone Wall"), 1, 1, t).split(" ")).toContain("{glyph:wall}10\u00a0+5");
     expect(faceLine(data("Chisel"), 1, 1, t).split(" ").some((g) => /\u00a0far$/.test(g))).toBe(true);
+    // Two acts of one op are two groups. Regression (2026-12-22): held as one, Landslide's stood 98 px wide in the 86 of a
+    // card in Tansy's list, cut at both sides at the smallest type, and Rebuild's 89.
+    expect(faceLine(data("Landslide"), 1, 1, t).split(" ")).toEqual(expect.arrayContaining(["{glyph:topple}{glyph:cairn}", "{glyph:hit}10/30/60\u00a0all"]));
+    expect(faceLine(data("Rebuild"), 1, 1, t).split(" ")).toContain("←{glyph:topple}{glyph:hit}");
   });
 
   // T7 r1 p1 fixer, 2026-12-09 (looker-first-timer F8): Cairn, Read the Grain, Swing Through and Muffle wore one bar
@@ -587,9 +592,9 @@ describe("an arrival coming in during a Work", () => {
   // the noise called in was no foe of the page while the Work played: it stood there at once when the page came to rest,
   // the foes standing jumped to centre the new count while their figures walked after them, and the told wolf at the
   // rim drifted out past the window's edge as it left.
-  /** The first Work from the frame "fell-told" on that brings in an arrival the noise told: the states before and after. */
+  /** The first Work that brings in who waited with the boss: the states before and after. */
   function arrivalStep(): { readonly before: DelveState; readonly after: DelveState; readonly uid: number } {
-    let s = frameState("fell-told");
+    let s = frameState(FRAME.fightWaits);
     for (let i = 0; i < 8; i++) {
       const o = engine.observe(s);
       if (o.turn === null) break;
@@ -607,7 +612,7 @@ describe("an arrival coming in during a Work", () => {
   const modelOf = (obs: DelveObs, shown: DelveObs | null, st: DelveState): Model => ({ obs, shown, view: engine.present(st), legal: obs.legal, aim: null, dug: [], raised: null, shell: { settings: { labels: false } } }) as unknown as Model;
 
   for (const { name, box } of [boxes[0]!, boxes[2]!])
-    it(`walks it in while the Work plays, and moves no foe already standing, at ${name}`, () => {
+    it(`walks him in while the Work plays, in front of the others, who make room for him then, at ${name}`, () => {
       const { before, after, uid } = arrivalStep();
       const ob = engine.observe(before);
       const oa = engine.observe(after);
@@ -618,12 +623,14 @@ describe("an arrival coming in during a Work", () => {
       const fig = foeFigure(uid);
       expect(sceneOf(playing, box)!.figures.map((f) => f.id), "the arrival stands on the stage before the page is at rest").toContain(fig);
       expect(standing(playing).map((e) => e.uid as unknown as number)).toContain(uid);
-      // Every foe standing before the Work and after it stands in one place throughout.
-      const feet = (m: Model) => new Map(layoutOfModel(m, box).figures.map((f) => [f.id, f.feet.x] as const));
-      const [a, b, c] = [feet(rest0), feet(playing), feet(rest1)];
-      for (const [id, x] of a) if (c.has(id)) expect([b.get(id), c.get(id)], id).toEqual([x, x]);
-      expect(b.get(fig)).toBe(c.get(fig));
-      // The told wolf that came in no longer waits past the light while the Work plays.
+      // He steps in front, and every foe stands where the fight goes on once he is in: none keeps the place he takes, and
+      // none is moved again as the page comes to rest. One size throughout.
+      const at = (m: Model) => new Map(layoutOfModel(m, box).figures.map((f) => [f.id, [f.feet.x, f.height]] as const));
+      const [a, b, c] = [at(rest0), at(playing), at(rest1)];
+      expect([...b]).toEqual([...c]);
+      for (const [id, x] of a) if (id !== HERO && c.has(id)) expect(c.get(id), id).toEqual([expect.toSatisfy((to: number) => to > x[0]), x[1]]);
+      expect(b.get(fig)![0]).toBeLessThan(Math.min(...[...a].filter(([id]) => id !== HERO).map(([id]) => b.get(id)![0])));
+      // The wolf that waited and came in no longer waits past the light while the Work plays.
       expect(waitingOf(playing).length).toBe(waitingOf(rest0).length - 1);
       // A waiting figure that leaves slides 30 px (at 1440) toward the window's edge: it stands short of it by that.
       for (const f of layoutOfModel(rest0, box).told) {
@@ -635,18 +642,18 @@ describe("an arrival coming in during a Work", () => {
 
 describe("the press of Work", () => {
   // Regression (G2 r2, looker-screen 2): the layout counted what waits off the newest page, which while a Work plays is
-  // the Work's end. An arrival the Work's own noise told made the foes jump to a smaller line-up at the press, their
+  // the Work's end. An arrival of the Work's own noise made the foes jump to a smaller line-up at the press, their
   // plates, statuses and intents blinking out, before the replay reached the tell.
   const modelOf = (obs: DelveObs, shown: DelveObs | null, st: DelveState): Model => ({ obs, shown, view: engine.present(st), legal: obs.legal, aim: null, dug: [], raised: null, shell: { settings: { labels: false } } }) as unknown as Model;
   /** The Works pressed from seven frames, six from each: the page before each as it stands and at the press. Played once for both sizes. */
-  let works: readonly { readonly where: string; readonly toldMore: boolean; readonly rest: Model; readonly press: Model }[] | null = null;
+  let works: readonly { readonly where: string; readonly woke: boolean; readonly rest: Model; readonly press: Model }[] | null = null;
   const worked = () => (works ??= play());
   function play() {
-    const out: { where: string; toldMore: boolean; rest: Model; press: Model }[] = [];
-    for (const id of ["fight", "fell-lit", "fell-told", "beside", "salt-row", "hall-row", "tor"]) {
+    const out: { where: string; woke: boolean; rest: Model; press: Model }[] = [];
+    for (const id of ["fight", "fell-lit", "fell-woken", "beside", "salt-row", "hall-row", "tor"]) {
       let s = frameState(id);
       for (let i = 0; i < 6; i++) {
-        // Each card laid on the furthest block that takes it, so the seam is dug and its noise tells what comes.
+        // Each card laid on the furthest block that takes it, so the seam is dug and its noise wakes who sleeps by it.
         for (let k = 0; k < 10; k++) {
           const lays = engine.observe(s).legal.filter((l) => l.key.startsWith("lay:"));
           if (lays.length === 0) break;
@@ -661,9 +668,9 @@ describe("the press of Work", () => {
         if (!r.ok) throw new Error(r.reason);
         const oa = engine.observe(r.state);
         if (oa.turn === null) break;
-        const toldMore = (oa.turn.noise?.told.length ?? 0) > (ob.turn.noise?.told.length ?? 0);
+        const woke = ob.turn.noise?.next !== null && oa.turn.noise?.next === null;
         // At the press: the page the Work started on is presented, the newest is the Work's end, nothing folded yet.
-        out.push({ where: `${id} Work ${i + 1}`, toldMore, rest: modelOf(ob, null, s), press: modelOf(oa, ob, s) });
+        out.push({ where: `${id} Work ${i + 1}`, woke, rest: modelOf(ob, null, s), press: modelOf(oa, ob, s) });
         s = r.state;
       }
     }
@@ -678,8 +685,8 @@ describe("the press of Work", () => {
           expect([p?.feet, p?.plate, p?.height], `${w.where}: ${f.id}`).toEqual([f.feet, f.plate, f.height]);
         }
       }
-      // The case the finding names happened: a Work told an arrival the page before it did not.
-      expect(worked().some((w) => w.toldMore)).toBe(true);
+      // The case the finding names happened: a Work woke who slept by the seam.
+      expect(worked().some((w) => w.woke)).toBe(true);
     });
 });
 
@@ -739,27 +746,21 @@ describe("what waits past the light", () => {
 });
 
 describe("a waiting figure's words", () => {
-  const wolf: Waiting = { id: "told0", enemy: "delve_wolf", name: "Starving Wolf", hp: 20, rise: 0, soonest: 1, latest: 2, from: "noise", waited: null, carried: false };
-  // T7 r3 fixer, 2026-12-09 (looker-rules 7): the Woken Bear and the Great Tor opened on a told wolf before any card was
-  // laid, and its chip said only when it comes; the act's count carried in is why. T7 r5 fixer, 2026-12-09
-  // (looker-rules 5): only the arrival the act's noise told says so.
-  it("says the act's noise carried into the fight is why one waits", () => {
-    expect(waitingWords({ ...wolf, carried: true }, false)).toContain("The noise of your earlier fights in this act still carries here.");
-    expect(waitingWords(wolf, false)).not.toContain("earlier fights");
-  });
+  const wolf: Waiting = { id: "told0", enemy: "delve_wolf", name: "Starving Wolf", hp: 20, rise: 0, turns: 1, from: "noise", waited: null };
   // T7 r3 fixer, 2026-12-09 (looker-rules 2): on a row that wins the fight, a told arrival's chip still said it comes in
   // next turn or the turn after; a won fight cancels it (2.10).
-  // 2026-12-22 (noise/waits.ts): what the noise told goes on to the act's boss.
+  // 2026-12-22 (noise/waits.ts): what waits still goes on to the act's boss.
   it("says who a row that ends the fight sends on to the boss, and what waited steps in front of him", () => {
     expect(waitingWords(wolf, true, false, null, false, "the Great Tor")).toBe("The course as laid ends the fight first, so it goes on ahead and waits with the Great Tor, with 20 health.");
     expect(waitingWords({ ...wolf, from: "cleared" }, true, false, null, false, "the Great Tor")).toBe("The course as laid ends the fight, so it never comes in.");
-    expect(waitingWords({ ...wolf, waited: "boss", rise: 2, latest: 1 }, false)).toBe("It has waited here for you, and it steps in front of him next turn, with 20 health, each hit 2 harder.");
-    expect(waitingWords({ ...wolf, waited: "next", latest: 1 }, false)).toBe("It has waited here for you, and it comes in next turn, with 20 health.");
+    expect(waitingWords({ ...wolf, waited: "boss", rise: 2 }, false)).toBe("It has waited here for you, and it steps in front of him next turn, with 20 health, each hit 2 harder.");
+    expect(waitingWords({ ...wolf, waited: "next" }, false)).toBe("It has waited here for you, and it comes in next turn, with 20 health.");
+    expect(waitingWords({ ...wolf, waited: "boss", turns: 2 }, false, false, null, true)).toBe("Held back a turn, it steps in front of him in 2 turns, with 20 health.");
   });
   it("says a row that ends the fight keeps out what waits", () => {
-    for (const w of [wolf, { ...wolf, carried: true }, { ...wolf, id: "wave0", from: "wave" as const }, { ...wolf, id: "wave0", from: "cleared" as const }]) {
+    for (const w of [wolf, { ...wolf, id: "wave0", from: "wave" as const }, { ...wolf, id: "wave0", from: "cleared" as const }]) {
       expect(waitingWords(w, true)).toBe("The course as laid ends the fight, so it never comes in.");
-      expect(waitingWords(w, false)).toMatch(/gets here|comes in/);
+      expect(waitingWords(w, false)).toMatch(/comes in/);
     }
   });
 });
@@ -770,7 +771,7 @@ describe("Names on a foe's plate", () => {
   // the seam's chip: the line's scale counted each glyph and number, not the name printed under it.
   for (const { name, box } of boxes)
     it(`keeps every mark, status, name and after tag inside the plate at ${name}`, () => {
-      for (const id of ["fight", "fell-told", "fell-broken", "tor-stood", "salt-row", "hall-row"]) {
+      for (const id of ["fight", "fell-woken", "fell-broken", "tor-stood", "salt-row", "hall-row"]) {
         const st = frameState(id);
         const o = engine.observe(st);
         const m = { ...modelOfObs(o, st), shell: { settings: { labels: true } } } as unknown as Model;
@@ -935,7 +936,7 @@ describe("a light laid in the Work being replayed", () => {
   // began; its mark said nothing of the light reaching it.
   it("lights the dark foes from its fire on, shows the move it brings to view, and says so before Work", () => {
     // The opening, its first hand holding the starter's Lampstone, a wolf in the dark behind the front one (the frame
-    // "fell-told" of round 7 had it; round 9's lays it on the first Work).
+    // "fell-told", now "fell-woken", of round 7 had it; round 9's lays it on the first Work).
     const told = frameState("fight");
     const o0 = engine.observe(told);
     const lamp = (o0.inner.screen as { readonly hand: readonly { readonly uid: unknown; readonly name: string }[] }).hand.find((h) => h.name === "Lampstone")!;
@@ -1280,7 +1281,7 @@ describe("things beside the course", () => {
   // LN108: the light that grows is never the Lampstone, nor the crystal of Temper or Struck Lode.
   it("draws each built thing as itself, and Light the Room never as the Lampstone", () => {
     const look = (name: string) => lookOfData(cardData(game, Object.values(game.content.cards).find((c) => c.name === name)!.id));
-    expect(["Lampstone", "Light the Room", "Temper", "Struck Lode", "Raise the Fold", "Drystone Wall", "Cairn"].map(look)).toEqual(["lamp", "light-room", "temper", "lode", "wall", "wall", "stands"]);
+    expect(["Lampstone", "Light the Room", "Temper", "Struck Lode", "Raise the Fold", "Drystone Wall", "Turf Wall", "Gate Hurdle", "Cairn"].map(look)).toEqual(["lamp", "light-room", "temper", "lode", "wall", "wall", "turf", "hurdle", "stands"]);
     const glyph = (name: string) => windowGlyph(cardData(game, Object.values(game.content.cards).find((c) => c.name === name)!.id));
     expect(glyph("Light the Room")).toBe("light-room");
     expect(glyph("Lampstone")).toBe("lamp");
@@ -1370,6 +1371,46 @@ function pageOf(store: Store<Shape>): string {
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b })));
 }
 const scripted = frameState;
+
+// Regression (a fresh player, 2026-12-22): the Risen Stone's eight signs and numbers stood in one row at half their size, and
+// could not be read at 1728 by 934.
+describe("a foe's crowded line", () => {
+  const STONE = foeFight([{ key: "stone" }], ["pick", null, null, null], { hard: true, lit: true, meadow: true, before: (es, c) => {
+    const e = es.enc.enemies[0]!;
+    e.statuses = { cracks: 2, rise: 4 } as never;
+    c.foes = { [e.uid]: { ask: "stone", n: 1 } } as never;
+  } });
+  const page = (row: DelveState["row"], w = 1728, h = 934) => {
+    const b = boxFor({ w, h });
+    if (!b.ok) throw new Error("no box");
+    const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: storeOf({ inner: STONE.s, row }) as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
+    const at = html.indexOf(`data-marks-of="${foeFigure(STONE.foes[0]!)}"`);
+    return { html, line: html.slice(at, html.indexOf("</div>", at)) };
+  };
+  const held = (mm: readonly Mark[], over: object, w: number) =>
+    foeLineHeld([{ glyph: "cracks", n: 2, tip: "" }, { glyph: "rise", n: 4, tip: "" }], mm, { hp: 36, block: 0, down: false, lost: false, hit: null, back: [], ...over }, { w, h: 32 }, false);
+  const signs = (["front", "lit", "night", "stuck"] as const).map((glyph): Mark => ({ glyph, n: glyph === "stuck" ? 1 : null, tip: { title: glyph, line: "" } }));
+
+  it("draws every sign while they are read at their size, and leaves those with no number to the hover when they are not", () => {
+    expect(foeLineHeld([], signs, null, { w: 208, h: 32 }, false)).toEqual({ shown: signs, folded: [], u: 0.8 });
+    const all = lineScale(foeLineItems([{ glyph: "cracks", n: 2, tip: "" }, { glyph: "rise", n: 4, tip: "" }], signs, { hp: 36, block: 0, down: false, lost: false, hit: [{ n: 6, times: 1, glyph: "hit" } as never], back: [] }, false), { w: 208, h: 32 });
+    const now = held(signs, { hit: [{ n: 6, times: 1, glyph: "hit" }] }, 208);
+    expect(all).toBeLessThan(READ_SCALE);
+    expect(now.u).toBeGreaterThan(all);
+    expect(now.u).toBeGreaterThanOrEqual(READ_SCALE);
+    expect(now.folded.map((k) => k.glyph)).not.toContain("stuck");
+    expect([...now.shown, ...now.folded].map((k) => k.glyph).sort()).toEqual(signs.map((k) => k.glyph).sort());
+  });
+
+  it("keeps its numbers and what the row laid makes of it, and lists the rest in its hover and in the figure's", () => {
+    const laid = page([{ uid: STONE.uids[0]! as unknown as number, at: 0 }] as never);
+    for (const kept of ['data-mark="stuck"', "→"]) expect(laid.line).toContain(kept);
+    const folded = /data-lists="([^"]*)"[^>]*data-folded/.exec(laid.line)?.[1]?.split(" | ") ?? [];
+    for (const [glyph, mark] of [["front", "The front foe"], ["lit", "Lit"]] as const) expect(laid.line.includes(`data-mark="${glyph}"`) !== folded.includes(mark), mark).toBe(true);
+    const size = /font-size:([\d.]+)px/.exec(laid.line.slice(laid.line.indexOf('data-mark="stuck"')))![1];
+    expect(Number(size)).toBeGreaterThanOrEqual(18 * READ_SCALE);
+  });
+});
 
 describe("a refused lay (ask A1-refusal-stop)", () => {
   // The course words a refusal as a clause, as every refusal in the engine is, and the page drew it as it came: "Mattock

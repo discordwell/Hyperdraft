@@ -276,7 +276,7 @@ export function Theatre(props: StageProps) {
     replay.setReach((who, target) => who === HERO ? 0 : director.reachMs(who, target === HERO_OUT ? HERO : target));
     replay.setGoing((who, how, kill) => director.goingMs(who, how, kill));
     replay.setPlaced(() => stage.placed());
-    const off = replay.subscribe(cue => { stage.cue(cue); draw(); });
+    const off = replay.subscribe(cue => stage.cue(cue), draw);
     place.current();
     latest.current.onApi({ ready: async () => {}, probe: () => facts, draw });
     let last = 0;

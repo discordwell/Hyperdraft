@@ -6,7 +6,7 @@
 
 import type { Observation } from "../../../../packages/core/src/index.ts";
 import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
+import { Named } from "../named.tsx";
 import { keepsakePage } from "../things.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
@@ -121,7 +121,7 @@ function KeepsakeRows(props: { readonly relics: Observation["run"]["relics"] }) 
             <Art artKey={keepsakeArt(r.relic)} w={28} h={28} fit="contain" />
           </span>
           <span>
-            <b>{r.name}</b> <Words text={r.text} />
+            <b>{r.name}</b> <Named text={r.text} />
           </span>
         </li>
       ))}

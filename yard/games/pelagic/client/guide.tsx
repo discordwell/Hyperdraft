@@ -30,8 +30,12 @@ const ordered = (s: Seen, kind: OrderKind): boolean => s.obs?.turn?.draft.orders
 /** The words for a hand that drags, and for the keys. */
 const by = (drag: string, keys: string) => (s: Seen): string => (s.input === "keys" ? keys : drag);
 
-/** Maren, every creature and number in the water, and where a strike may be met: the words never stand on one. */
-const CLEAR = "[data-tip-clear], [data-plate-of], [data-figure-of], [data-lane] [data-tip], [data-zone], [data-drop^='place:g']";
+/**
+ * Maren, every creature and number in the water, where a strike may be met, her own strikes' way to the hunter and the
+ * two ways a card may come in: the words never stand on one. Regression (the player of 2026-12-22): "Now a follower" lay
+ * over the whole and the young, and "Drag a follower up here" over the strike it had just made.
+ */
+const CLEAR = "[data-tip-clear], [data-plate-of], [data-figure-of], [data-lane] [data-tip], [data-zone], [data-drop^='place:g'], [data-drop^='way:'], [data-strikes-way]";
 const place = (drop: string): string => `[data-drop^="${drop}"]`;
 
 export const tutorial: readonly TutorialStep<Shape>[] = [

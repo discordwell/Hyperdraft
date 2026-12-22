@@ -49,7 +49,7 @@ export const GLOW: Cards = {
 
   hatchetfish: follower({
     name: "Hatchetfish", animal: "hatchetfish", rarity: "common", step: 3, builds: ["shoal", "ink"],
-    cost: cost(1, "glow"), body: [2, 1], keywords: ["Shoal"],
+    cost: cost(1, "glow"), body: [2, 2], keywords: ["Shoal"],
     plain: {
       text: "Shoal. On a turn you play a trick, nothing can block it.",
       rule: ["static clear: tricks>0"],
@@ -63,13 +63,13 @@ export const GLOW: Cards = {
 
   moray: follower({
     name: "Moray", animal: "moray", rarity: "common", step: 2, builds: ["rise", "gulp"],
-    cost: cost(2, "glow"), body: [3, 2],
+    cost: cost(2, "glow"), body: [3, 2], keywords: ["Rise"],
     plain: {
-      text: "When it joins, your biggest other follower strikes now.",
+      text: "Rise. When it joins, your biggest other follower strikes now.",
       rule: ["joins: strike(big_other)"],
     },
     practised: {
-      text: "When it joins and each time it strikes, your biggest other follower strikes now.",
+      text: "Rise. When it joins and each time it strikes, your biggest other follower strikes now.",
       rule: ["joins: strike(big_other)", "strikes: strike(big_other)"],
     },
     fact: "Hunts with groupers: one flushes the prey, the other takes it.",
@@ -122,12 +122,12 @@ export const GLOW: Cards = {
     name: "Light Up", rarity: "common", step: 3, builds: ["shoal", "ink"],
     cost: cost(1, "glow"),
     plain: {
-      text: "This turn, all followers have +1 power for each trick you have played, this one too.",
-      rule: ["cast: pumpall(tricks,0)"],
+      text: "This turn, all followers have +1 power for each trick you have played, this one too. Draw a card.",
+      rule: ["cast: pumpall(tricks,0); draw(1)"],
     },
     practised: {
-      text: "This turn, all followers have +1 power for each card you have played, this one too.",
-      rule: ["cast: pumpall(cards,0)"],
+      text: "This turn, all followers have +1 power for each card you have played, this one too. Draw a card.",
+      rule: ["cast: pumpall(cards,0); draw(1)"],
     },
   }),
 
@@ -275,17 +275,16 @@ export const GLOW: Cards = {
 
   "cleaner-shrimp": follower({
     name: "Cleaner Shrimp", animal: "cleaner shrimp", rarity: "uncommon", step: 2, builds: ["rise", "gulp"],
-    cost: cost(1, "glow"), body: [1, 1],
+    cost: cost(1, "glow"), body: [1, 1], keywords: ["Rise"],
     plain: {
-      text: "When it joins, another follower strikes once more this turn.",
+      text: "Rise. When it joins, another follower strikes once more this turn.",
       rule: ["joins: morestrike(aim or big_other,1)"],
       ask: maybe("mine"),
     },
     practised: {
-      text: "Rise. When it joins, another follower strikes once more this turn.",
-      rule: ["joins: morestrike(aim or big_other,1)"],
+      text: "Rise. When it joins, another follower strikes once more this turn, and can still guard.",
+      rule: ["joins: morestrike(aim or big_other,1); wake(aim or big_other)"],
       ask: maybe("mine"),
-      keywords: ["Rise"],
     },
     fact: "Works inside the mouths of fish that could swallow it.",
   }),
@@ -379,11 +378,11 @@ export const GLOW: Cards = {
     name: "Siphonophore", animal: "siphonophore", rarity: "rare", step: 5, builds: ["shoal", "gulp", "sting"],
     cost: cost(2, "glow", "glow"), body: [2, 3],
     plain: {
-      text: "It has every keyword your other followers have, and +1/+1 for each.",
+      text: "It has every keyword your other followers have, and +2/+2 for each.",
       rule: ["static keywords: now"],
     },
     practised: {
-      text: "It has every keyword your other followers have or had this fight, and +1/+1 for each.",
+      text: "It has every keyword your other followers have or had this fight, and +2/+2 for each.",
       rule: ["static keywords: fight"],
     },
     fact: "One animal made of many, each with a single job. Some are longer than a whale.",

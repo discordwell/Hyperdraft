@@ -59,8 +59,10 @@ export function sceneIntent(m: EncounterModel, plan: ScreenPlan | null, intents:
  */
 export function useSceneChips(m: EncounterModel, intent: IntentView | null): { readonly chips: Chip[]; readonly press: () => void } {
   const store = useStore();
+  const snap = useSnap();
   const steps = stepsOf(m.enc.beats);
-  const ctx = { actor: null, you: m.pv.statuses, meter: m.enc.meter, steps };
+  const hp = snap.view?.hp ?? snap.obs?.run.hp;
+  const ctx = { actor: null, you: m.pv.statuses, meter: m.enc.meter, steps, ...(hp === undefined ? {} : { hp }) };
   const extra = patternTip(store.currentSession()?.pattern({ of: "scene" }) ?? null, intent?.action ?? null, Math.min(1, m.layout.u) * 0.8, ctx);
   const chips = intent === null ? [] : intentChips(intent, ctx).map((c) => ({ ...c, tip: { ...c.tip, extra } }));
   return { chips, press: () => store.inspect({ kind: "scene" }) };

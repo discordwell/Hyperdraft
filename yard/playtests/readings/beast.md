@@ -1,10 +1,11 @@
-# Everybody Back In: the build of 22 December 2026, 15:15 (1a6290187), read by 15:42
+# Everybody Back In: the build of 22 December 2026, 19:12 (6d4e1cab6), read by 19:49
 
-- **On Hard our test players win it 9 times in 170 runs.** The strongest player's own choice 3 of 39, so 3 to 20 in 100; the player with a person's habits 3 of 39, the same; the six kinds of deck forced 3 of 92 (the Show 1 of 13, the Volume 1 of 16, the Crowd 1 of 16, Creeped Out, Bars and the Giveaway 0 of 47). Six runs, long ones, were still being played and are left out; long runs are won more often.
-- **It is Act 3 that ends them.** 98 of the 161 lost runs ended there, 53 in Act 2 and 10 in Act 1.
-- **Of the 107 runs that entered Act 3, 33 met The Front Gate,** so 23 to 40 in 100; 9 beat it. It takes 44 of the 50 health they come with, in 8 turns.
-- **The way there wears them out.** They enter Act 3 with 66 health. Its first room, The Loading Dock or Loose Dogs, takes 23, and at the fifth stop they stand at 30. Of the 74 who fell in it before The Front Gate, 64 fell in ordinary rooms, with 10 health left on average: First One Out 18, Over the Fence 11, The Radio Room 11, The Old Watchtower 8, The Kennels 5. Those rooms are not the hard part; a Rest earlier and a cheaper first room are what is missing.
-- **Ordinary rooms that take most:** The Loading Dock 25, The Barricade (Act 1) 22, Loose Dogs 22, The Storm Drains 19, The Typing Pool (Act 2) 18.
-- **Hard rooms that take most:** The Mask 27 (ended 3 of 16), The Machine Room 26 (5 of 25), The Plague Doctor 24 (7 of 42), Through the Walls 20 (4 of 36), One to One 17 (3 of 77).
-- **The last fights of Acts 1 and 2:** The Grey Man 23 health (ended 7 of 167), O-5 26 (25 of 132).
-- How: 170 runs on Hard from forty starts, by test players that see only what a player sees. They choose their decks badly in this game; where runs end and what a room takes is the part to trust.
+- **The build that is live since 19:48 (c44feef2c) has the same fights,** so this page holds for it too. Only the rooms with one hand of cards changed after this reading: some bars stand in them from the start and they pay more.
+- **On Hard the strongest test player won 25 of 38 runs, so 50 to 79 in 100.** From the same starts it won 16 on the build of 17:12. The player with a person's habits won 5 of 40, so 5 to 26 in 100, no more than before.
+- **For the strong player it got easier on the way, not at the end:** 32 of its 38 runs reach the last fight, where 22 of 38 did on the build of 18:01.
+- **The Front Gate, the last fight,** takes 32 health in 8 or 9 turns. Coming with 55 health or more the strong player beat it 19 times in 21, with 45 to 54 twice in 5, with less 4 times in 6. It still ends most of its lost runs (7 of 13).
+- **The player with habits falls earlier:** of its 35 lost runs 9 end in Act 1, 14 in Act 2 and 12 in Act 3; O-5 ended 6, The Grey Man 5, The Plague Doctor 4. Eight of 40 runs saw the last fight.
+- **SCP-096's new room, Don't Look (Act 1, hard),** takes 14 to 18 health. Nobody who came in with 45 or more was lost in it; 3 of the 11 that came with less were.
+- **The Mask (Act 3, hard) is gentle now:** 20 health, 13 met, none ended (12 of 38 on the build of 17:12).
+- **Ordinary rooms that take most:** The Storm Drains (Act 3) 24, The Barricade (Act 1) 17, First One Out (Act 3) 15.
+- How: 78 runs on Hard from forty starts, by test players that see only what a player sees. Two more, both by the strongest, had no end in 25 minutes and are not counted. Kinds of deck were not forced on this build.

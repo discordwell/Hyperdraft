@@ -17,6 +17,7 @@
 // so in the bar's middle, never over the hand, and DONE takes the kicktail's place (L100).
 
 import { capitalize } from "../../../../packages/core/src/index.ts";
+import { Yours } from "../yours.tsx";
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useState, useSyncExternalStore } from "react";
 import { ATTR } from "../../../../packages/shell/src/page.ts";
@@ -34,19 +35,23 @@ import { InPlay } from "../../../../packages/shell/src/ui/InPlay.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { game } from "../../content/index.ts";
-import { AIMED_LOOK, OWN_LAYER, StageTake, choiceSays, costSays, freePlay, lineChips, nothingToPlay, playAt, playsOf, saidLines, openingLines, spokenLines, stageDropLook } from "../fight.tsx";
+import { Chipper, feedOf } from "../chipper.tsx";
+import { CrowdAsk, CrowdSign } from "../crowd.tsx";
+import { AIMED_LOOK, FEED_LINE, OWN_LAYER, StageTake, choiceSays, costSays, freePlay, lineChips, nothingToPlay, playAt, playsOf, saidLines, openingLines, stageDropLook, wholeLine } from "../fight.tsx";
 import { PartPops, SentMark } from "../pops.tsx";
+import { Companion } from "../quits.tsx";
+import { TurnedUp } from "../trace.tsx";
+import { FallenWords, FoePlate } from "../fallen.tsx";
 import { LandingCount } from "../sum.tsx";
-import { LINE_UID, LandMark, SkateMark, Sticker, landRect, landings, lineFace, offWords, skateEnd } from "../line.tsx";
+import { LINE_UID, LandMark, NextIn, SkateMark, Sticker, landRect, landings, lineFace, offWords, skateEnd } from "../line.tsx";
 import { herOf, holdsPart, stampOf } from "../fight.tsx";
 import { HandStamp } from "../line.tsx";
 import type { FightLayout, Shape } from "../shape.tsx";
 import { DROP, VALUE, ZONE, mechOf, pageObs } from "../shape.tsx";
 import type { HandCard } from "../table.tsx";
-import { encounterOf, faceOf, foePlate, heroPlate, inPlayRect, intentOf, laidFoes, nameInSight, nameNeeds, placeIn, presentedHand, standing } from "../table.tsx";
+import { encounterOf, faceOf, foePlate, heroPlate, inPlayRect, intentOf, laidFoes, nameInSight, nameNeeds, overFallen, placeIn, presentedHand, standing } from "../table.tsx";
 import { LETTER } from "../closer.tsx";
 import { PhoneBar } from "./bar.tsx";
-import { SmallCard } from "./card.tsx";
 import { PhoneLine } from "./line.tsx";
 import { BAND_PAD, CARD_W_LEAST, END_W, PILE, RING, RING_ROOM, STICKER_H, WHEEL, phoneCard, phoneHandRow, phoneLayoutOf } from "./table.ts";
 
@@ -134,6 +139,9 @@ function draggedFromHand(): number | null {
   return d !== null && d.from === ZONE.hand ? d.uid : null;
 }
 
+/** The drop a card dragged now is over, or null. */
+const dragOver = (): string | null => drags.get()?.over ?? null;
+
 /** Whether the line is being dragged now (LN503: every foe it can land on is ringed while it is). */
 function draggingLine(): boolean {
   const d = drags.get();
@@ -176,10 +184,10 @@ function AimAt(props: { readonly card: string; readonly foe: string; readonly ac
 
 /**
  * What a finger's tap on a hand card does: picks it up, or puts it back where it is held already; null for a card nothing
- * plays now. A tap never spends a card (the owner, 2026-12-12, BRIEF 5.99): the next one, on the foe or the stage, does.
+ * plays now and the Wood Chipper would not take (`feeds`). A tap never spends a card (the owner, 2026-12-12, BRIEF 5.99): the next one, on the foe or the stage, does.
  */
-export function tapPick(plays: readonly { readonly key: ActionKey; readonly target: number | null }[], aim: number | null, uid: number): { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | null {
-  if (plays.length === 0) return null;
+export function tapPick(plays: readonly { readonly key: ActionKey; readonly target: number | null }[], aim: number | null, uid: number, feeds = false): { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | null {
+  if (plays.length === 0 && !feeds) return null;
   return aim === uid ? { t: "drop" } : { t: "aim", card: uid };
 }
 
@@ -187,12 +195,12 @@ export function tapPick(plays: readonly { readonly key: ActionKey; readonly targ
 export const TAP_LINE = { play: "Tap it, then tap the stage. Or drag it up there.", up: "Now tap the stage to play it, or tap the card again to put it back.", aim: "Tap it, then tap the one it's for. Or drag it onto them.", aimed: "Now tap the one it's for, or tap the card again to put it back.", never: "Nothing plays it. It only takes a place in your hand.", not: "It can't be played now.", pick: "Tap it to pick it." } as const;
 
 /** One card of the phone's hand: the control its plays ask for, its face inside it. */
-function HandControl(props: { readonly card: HandCard; readonly plays: readonly { readonly key: ActionKey; readonly target: number | null }[]; readonly chosen: ActionKey | null; readonly choosing: boolean; readonly aimed: boolean; readonly onPick: () => void; readonly style: CSSProperties; readonly children: ReactNode }) {
+function HandControl(props: { readonly card: HandCard; readonly plays: readonly { readonly key: ActionKey; readonly target: number | null }[]; readonly feeds: boolean; readonly chosen: ActionKey | null; readonly choosing: boolean; readonly aimed: boolean; readonly onPick: () => void; readonly style: CSSProperties; readonly children: ReactNode }) {
   const h = props.card;
   const fan = { "data-fan": "hand" };
   const free = props.plays.find((p) => p.target === null) ?? null;
   const never = h.type === "junk";
-  const how = props.choosing ? TAP_LINE.pick : free !== null ? (props.aimed ? TAP_LINE.up : TAP_LINE.play) : props.plays.length > 0 ? (props.aimed ? TAP_LINE.aimed : TAP_LINE.aim) : never ? TAP_LINE.never : TAP_LINE.not;
+  const how = props.choosing ? TAP_LINE.pick : free !== null ? (props.aimed ? TAP_LINE.up : TAP_LINE.play) : props.plays.length > 0 ? (props.aimed ? TAP_LINE.aimed : TAP_LINE.aim) : props.feeds ? FEED_LINE : never ? TAP_LINE.never : TAP_LINE.not;
   const tip = useTip({ title: h.name, line: h.text === "" ? how : `${h.text} ${how}` });
   if (props.choosing)
     return (
@@ -201,7 +209,7 @@ function HandControl(props: { readonly card: HandCard; readonly plays: readonly 
       </ActionButton>
     );
   // A card that cannot be played now is no control: a tap opens its words, as a disabled button's never would on a phone.
-  if (props.plays.length === 0)
+  if (props.plays.length === 0 && !props.feeds)
     return (
       <span {...tip} {...fan} role="img" aria-label={h.name} style={{ ...props.style, display: "block" }}>
         {props.children}
@@ -270,6 +278,7 @@ export function PhoneFight(props: Props) {
   const [pressed, setPressed] = useState<number | null>(null);
   const dragged = useSyncExternalStore(drags.subscribe, draggedFromHand, draggedFromHand);
   const lineHeld = useSyncExternalStore(drags.subscribe, draggingLine, draggingLine);
+  const over = useSyncExternalStore(drags.subscribe, dragOver, dragOver);
   const o = pageObs(m);
   const enc = encounterOf(o);
   const l = phoneLayoutFor(m, box);
@@ -280,6 +289,9 @@ export function PhoneFight(props: Props) {
   const laid = laidFoes(m) ?? enc;
   const foes = standing(laid, v);
   const mech = mechOf(o);
+  const crowd = mech?.line.crowd ?? null;
+  const chipper = mech?.line.chipper ?? null;
+  const opening = openingLines(enc, mech?.line ?? null);
   const name = (uid: number): string => laid.enemies.find((e) => (e.uid as number) === uid)?.name ?? "one of them";
   const act = (key: ActionKey) => send({ kind: "act", key });
   const blocked = () => m.shell.replayKind === "other";
@@ -299,7 +311,7 @@ export function PhoneFight(props: Props) {
   const choice = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending : null;
   const done = m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null;
   const pick = (uid: number) => {
-    const msg = tapPick(playsOf(m.legal, uid), aim, uid);
+    const msg = tapPick(playsOf(m.legal, uid), aim, uid, feedOf(m.legal, uid) !== null);
     if (msg !== null) send({ kind: "local", msg });
   };
   const drag = (uid: number) => (e: PointerEvent<HTMLDivElement>) => {
@@ -310,6 +322,11 @@ export function PhoneFight(props: Props) {
       card: designRect(e.currentTarget),
       blocked,
       onDrop: (card, target) => {
+        if (target === DROP.chipper) {
+          const feed = feedOf(m.legal, card);
+          if (feed !== null) act(feed);
+          return feed === null ? "none" : "taken";
+        }
         const plays = playsOf(m.legal, card);
         const key = playAt(plays, target);
         if (key !== null) {
@@ -338,6 +355,7 @@ export function PhoneFight(props: Props) {
       <PhoneBar {...props} fight {...(choice === null ? {} : { middle: <ChoicePrompt choice={choice} /> })} />
       <div data-drop={DROP.stage} aria-hidden="true" {...(stageLit ? { "data-drop-lit": "true" } : {})} style={{ ...at(l.stage), pointerEvents: "none", boxSizing: "border-box", ...stageDropLook(stageLit, false) }} />
       <Plate plate={heroPlate(o, enc, v, mech, o.gods, true)} name={game.words?.hero ?? "You"} rect={l.hero.plate} u={PHONE.u} style={{ ...OWN_LAYER, ...onFoot(l.hero.plate, box) }} />
+      {mech !== null && <Yours yours={mech.debt.yours} layout={l} small />}
       {foes.map((e) => {
         const uid = e.uid as number;
         const f = l.foes.find((x) => x.uid === uid);
@@ -355,7 +373,7 @@ export function PhoneFight(props: Props) {
             <IntentRow figure={plate.figure} intent={intentOf(e, enc)} u={PHONE.u} style={{ position: "absolute", left: intentX(f, intentOf(e, enc)?.chips.length ?? 0), top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />
             {mech !== null && <SentMark line={mech.line} foe={uid} name={name} relics={o.run.relics} at={{ x: f.plate.x, y: f.intent.y }} size={24} />}
             <FootStack rect={f.plate} box={box} ring={end !== undefined && legal.has(end.key) && m.shell.replayKind !== "other" && <LandMark end={end} rect={phoneLandRect(f)} foeHp={e.hp} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} phone />}>
-              <Plate plate={aimed} name={name(uid)} u={PHONE.u} actionKey={k} style={{ ...OWN_LAYER, ...(ringed ? AIMED_LOOK : {}), minHeight: f.plate.h }} />
+              <FoePlate fallen={m.fallen ?? null} plate={aimed} name={name(uid)} u={PHONE.u} actionKey={k} style={{ ...OWN_LAYER, ...(ringed ? AIMED_LOOK : {}), minHeight: f.plate.h }} />
             </FootStack>
             {skate !== null && skate.foe === uid && legal.has(skate.key) && m.shell.replayKind !== "other" && <SkateMark end={skate} at={f.land} topLeft={skateAt(l)} />}
           </div>
@@ -363,12 +381,23 @@ export function PhoneFight(props: Props) {
       })}
       {takes !== null && <StageTake card={aimName} actionKey={takes} rect={l.stage} touch />}
       {mech !== null && <PhoneLine line={mech.line} cards={lineChips(mech.line, o)} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} />}
+      {mech !== null && dealt && <NextIn next={mech.line.next} style={{ right: PHONE.edge, top: l.stage.y + PHONE.gap }} />}
+      {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} phone />}
       <PartPops pops={m.pops ?? []} relics={o.run.relics} at={{ x: Math.max(8, l.hero.feet.x - l.hero.height * 0.42), y: l.hero.feet.y - l.hero.height * 1.0 }} />
       <LandingCount landed={m.landed ?? null} obs={o} at={{ x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.66 }} unit={0.62} />
+      <FallenWords fallen={m.fallen ?? null} at={overFallen(l, m.fallen ?? null, 0.6)} size={20} wide={box.size.w} />
       {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone zone={ZONE.inPlay} style={at(inPlayRect(l, box))} />}
       {/* The gods' moment while a step replays, else the fight's own line until her first action (T7 r6, first-timer 2). */}
-      {(m.said != null || (m.greeted !== true && spokenLines(enc.stage.line).length > 0)) && (
-        <SaidBeside lines={m.said != null ? saidLines(m.said, mech) : openingLines(enc, o.run.act)} l={l} box={box} attrs={m.said != null ? { "data-said": m.said.ev } : { "data-spoken": "" }} />
+      {(m.said != null || (m.greeted !== true && opening.length > 0)) && (
+        <SaidBeside lines={m.said != null ? saidLines(m.said, mech) : opening} l={l} box={box} attrs={m.said != null ? { "data-said": m.said.ev } : { "data-spoken": "" }} />
+      )}
+      {chipper !== null && dealt && <Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} picked={dragged === null && aim !== null ? aimName : null} over={over === DROP.chipper} touch />}
+      {crowd !== null && dealt && <CrowdSign crowd={crowd} phone style={{ left: besideHer(l).x, bottom: box.size.h - l.hero.plate.y + 3 }} />}
+      {crowd !== null && dealt && <CrowdAsk crowd={crowd} says={wholeLine(enc.stage.line)} rect={l.stage} phone />}
+      {crowd !== null && dealt && (
+        <div style={{ ...at(l.stage), zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }}>
+          <TurnedUp o={o} w={l.stage.w} h={l.stage.h} side="right" />
+        </div>
       )}
       <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: "var(--ink)", color: "var(--paper)", borderTop: "var(--stroke-base) solid var(--line)" }}>
         <div style={{ position: "absolute", left: PHONE.edge, top: Math.max(0, (bandH - 2 * PILE - 4) / 2), display: "flex", gap: 4, alignItems: "flex-start" }}>
@@ -388,17 +417,21 @@ export function PhoneFight(props: Props) {
             const style = { position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
             const chosen = choice === null ? null : (m.legal.find((x) => x.action.t === "chooseCard" && (x.action.card as number) === h.uid)?.key ?? null);
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
-            const stamp = stampOf(h, mech, holdsPart(o, "locals_only"));
+            const feeds = choice === null && feedOf(m.legal, h.uid) !== null;
+            const says = stampOf(h, mech, holdsPart(o, "locals_only"));
+            // A small card's room is its own signs': the Inspector's stamp goes without its word, for the cost says it.
+            const stamp = says?.glyph === "stamped" ? { ...says, says: null } : says;
+            const drawn = faceOf(h, h.uid, herOf(o, mech));
             const face = (
               <>
-                <SmallCard first="icons" covered={r.inSight < r.w} face={faceOf(h, h.uid, herOf(o, mech))} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} inSight={nameInSight(r, h.name)} marksIn={r.inSight} says={choice === null ? costSays(h, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />
+                <Card spine face={drawn} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} inSight={nameInSight(r, h.name)} marksIn={r.inSight} says={choice === null ? costSays(drawn, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 || feeds ? drag(h.uid) : undefined} />
                 {stamp !== null && <HandStamp stamp={stamp} left={4} top={Math.round(r.h * 0.58)} />}
               </>
             );
             const off = () => setPressed((p) => (p === h.uid ? null : p));
             return (
               <div key={h.uid} style={place} onPointerDown={() => setPressed(h.uid)} onPointerUp={off} onPointerCancel={off} onPointerLeave={off}>
-                <HandControl card={h} plays={plays} chosen={chosen} choosing={choice !== null} aimed={aim === h.uid} onPick={() => pick(h.uid)} style={style}>
+                <HandControl card={h} plays={plays} feeds={feeds} chosen={chosen} choosing={choice !== null} aimed={aim === h.uid} onPick={() => pick(h.uid)} style={style}>
                   {face}
                 </HandControl>
               </div>
@@ -412,7 +445,7 @@ export function PhoneFight(props: Props) {
               Done
             </ActionButton>
           ) : (
-            <Sticker turn={m.obs?.turn ?? null} open={(mech?.line.cards.length ?? 0) > 0} lead={mech?.line.lead ?? null} offWords={offWords(mech?.line ?? null)} over={m.obs?.screen.view !== "encounter"} playing={m.shell.replayKind === "other"} ready={ready} hp={m.obs?.run.hp ?? null} noteBeside={{ right: UNDO_W + 4, gap: Math.max(0, Math.min(4, bandH - PHONE.tap - STICKER_H)), room: END_W - UNDO_W - 4, font: PHONE.text }} />
+            <Sticker turn={m.obs?.turn ?? null} open={(mech?.line.cards.length ?? 0) > 0} lead={mech?.line.lead ?? null} offWords={offWords(mech?.line ?? null, enc.pending !== null)} choosing={enc.pending !== null} over={m.obs?.screen.view !== "encounter"} playing={m.shell.replayKind === "other"} ready={ready} hp={m.obs?.run.hp ?? null} noteBeside={{ right: UNDO_W + 4, gap: Math.max(0, Math.min(4, bandH - PHONE.tap - STICKER_H)), room: END_W - UNDO_W - 4, font: PHONE.text }} />
           )}
         </div>
       </div>

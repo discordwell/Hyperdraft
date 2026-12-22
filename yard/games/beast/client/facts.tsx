@@ -110,6 +110,10 @@ function moveChips(x: EnemyView, turn: BeastObs["turn"]): FigureFacts["intent"] 
   const uid = uidOf(x.uid);
   if (turn !== null && turn.ends.length > 0 && turn.ends.every((e) => e.caught.includes(uid))) return { unread: false, chips: [{ glyph: "cage", n: null, times: 1 }] };
   if (x.intentHidden === true) return { unread: true, chips: [] };
+  // What sleeps in a room one hand long, and what a harder one hits him for (one-hand.tsx `idleSign`).
+  const room = turn?.cage.oneHand;
+  const still = room?.asleep.includes(uid) === true ? "asleep" : room?.behind.includes(uid) === true ? "lost" : null;
+  if (still !== null) return { unread: false, chips: [{ glyph: still, n: null, times: 1 }] };
   const i = x.intent;
   if (i === null) return null;
   if (i.hesitate) return { unread: false, chips: [{ glyph: "lost", n: null, times: 1 }] };
@@ -783,7 +787,8 @@ export function script(variant: string | null = null): { readonly frames: readon
       }
       reward(s);
       if (o.screen.view === "fence") shopFrames(s);
-      else if (o.screen.view === "study") once("study", () => push("study", pastScenes(s)));
+      // Ruth's page, which goes back to the Rest room's choice; a "?" room's prize opens a page of the same view that does not.
+      else if (o.screen.view === "study" && o.screen.back === true) once("study", () => push("study", pastScenes(s)));
       s = press(s, choiceOf(o, route));
     }
     if (s.screen.screen !== "over" && s.run.act === 1) throw new Missed("the run did not end Act 1");
@@ -1057,12 +1062,12 @@ export function script(variant: string | null = null): { readonly frames: readon
     push(FRAME.shelfFight, shelf("fight"));
   });
 
-  // A room of three against synthesis 11's deck, turn by turn, on the real module: each of the first three turns as it opens
+  // A room of four against synthesis 11's deck, turn by turn, on the real module: each of the first three turns as it opens
   // (`example-<n>`) and with its cards laid (`example-<n>-laid`), the first thing run into the open cage as it stands
   // there (`example-1-in`, whichever turn it comes in), turn 4 as it opens, then by `turnBy` to the room's end.
   moment("the worked example", () => {
     let s = enter(fight("room_173"), { variant, seed: EXAMPLE_SEED, deck: [...STARTER, ...EXAMPLE_FINDS] });
-    if (thingsIn(s).length !== 3) throw new Missed(`the example's room holds ${thingsIn(s).length} things`);
+    if (thingsIn(s).length !== 4) throw new Missed(`the example's room holds ${thingsIn(s).length} things`);
     const heads = (x: S): number => cageIn(x)?.door.heads ?? 0;
     let ranIn = false;
     for (let turn = 1; turn <= 3 && inFight(s); turn++) {
@@ -1402,7 +1407,7 @@ function atLastStop(s: S): S {
 }
 
 /**
- * Won: SCP-173's room, with its two moths, played out by `turnBy` with a deck of plain finds that put bars up and give
+ * Won: SCP-173's room, with its three moths, played out by `turnBy` with a deck of plain finds that put bars up and give
  * Block, its cells kept; then the run moved to Act 3 (acts.ts `atAct`) and on to the front gate from the row before it, won as the
  * core closes a won fight (`gateWon`).
  */

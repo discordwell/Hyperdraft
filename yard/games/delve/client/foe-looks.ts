@@ -30,8 +30,12 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
   if (f?.ask === undefined) return null;
   const said = (list: readonly FoeSign[], kind: FoeSign["kind"]): number => list.filter((s) => s.foe === f.uid && s.kind === kind).length;
   switch (f.ask) {
-    // Shut from the first card it stops until the Work is over.
-    case "shell": return said(told.done, "stops") > 0 ? "shut" : null;
+    // Shut from the first card it stops until the Work is over. A ring for each on it, one less as each breaks.
+    case "shell": {
+      const broke = said(told.done, "ring"), rings = (f.n ?? 0) - broke;
+      const shut = broke + said(told.done, "stops") > 0;
+      return rings > 0 ? `${shut ? "shut" : "rings"}-${rings}` : shut ? "shut" : null;
+    }
     case "hornblower": return said(told.will, "calls") > 0 ? "horn" : null;
     case "climber": return told.reaches ? "grab" : null;
     case "crawler": return f.at === undefined ? null : "hangs";
@@ -90,6 +94,8 @@ export const DIGS_SEAM = "digs-seam";
 /** The Great Digger's own moves: into the ground at its own place, once it has struck; and up through the block `n` it cracked, before it strikes. */
 export const GOES_UNDER = "goes-under";
 export const COMES_UP = "comes-up";
+/** Who the noise woke comes up out of the ground at the front (beats.tsx, skin/stage.ts). */
+export const WAKES_UP = "wakes-up";
 /** A Root Gnawer's own move where something of hers has stood longest: to that thing (its block `n`), its teeth in it, and it worries it until it comes down. */
 export const GNAWS = "gnaws";
 /** The Thaw's own move as its turn starts: it draws breath and blows cold down over the course; and the cold on its way to one block, the beat's `n`. */
@@ -104,6 +110,8 @@ export const ROUNDS = "rounds";
 export const LETS_GO = "lets-go";
 export const RUNS_BACK = "runs-back";
 export const HURLS = "hurls";
+/** A stone of a wall of Wren's hits the beat's `who`: it flies out of the block `n`, where the wall stands, and lands as the hit does. */
+export const STONE_FROM = "stone-from";
 /**
  * A boss's own moves (2026-12-22, the coordinator, of The King: "make each of his five moves a thing of its own that is read
  * without words"; of the other two: "Each of their moves a thing of its own that reads without a word"). Each beat only

@@ -41,8 +41,9 @@
 // the cards that gave it so the parts add up to the share of the whole.
 
 import type { CountDef, EncSim, Json } from "../../../../../packages/core/src/index.ts";
+import { faceOf } from "../../../../../packages/core/src/index.ts";
 import type { CageState, CagePort, PoolCardEv, RuleCtx, ScalesCount, ThingView, TrophyKey } from "../../types.ts";
-import { POOL_WORDS, key } from "../../types.ts";
+import { CAGE, POOL_WORDS, key } from "../../types.ts";
 import { BAR, FOE_HP } from "../value.ts";
 import type { CardFight } from "../value.ts";
 import type { Said, Who } from "../words.ts";
@@ -405,7 +406,11 @@ const at: Points = {
     if (p.ctx.r.glow_stick) give(p, p.th.uid, DREAD_TROPHY.glow, NONE, "glow");
   },
   // Found Footage's price: a Creeped Out thing pushes more in the cage.
-  push: ({ s, ctx, th, push }) => (ctx.r.found_footage && creepOf(s, th.uid) > 0 ? push + DREAD_TROPHY.footagePush : push),
+  push: ({ s, ctx, th, push, told }) => {
+    if (!ctx.r.found_footage || creepOf(s, th.uid) <= 0) return push;
+    told?.("found_footage", DREAD_TROPHY.footagePush);
+    return push + DREAD_TROPHY.footagePush;
+  },
 };
 
 // ---- the words -------------------------------------------------------------------------------------------------------------
@@ -436,8 +441,8 @@ function shareWord(n: number): string {
   }
 }
 
-/** What a cash-in turns Creeped Out into, for its clause and the sentence that joins it to a stack (words.ts `cageCardText`): "three times as much Fright". */
-export const asFright = (k: number): string => `${k === 100 ? "" : `${shareWord(k).replace(/ of$/, "")} `}as much Fright`;
+/** What a cash-in turns Creeped Out into: "three times the Fright". */
+const asFright = (k: number): string => (k >= 200 ? `${shareWord(k)} the Fright` : `${k === 100 ? "" : `${shareWord(k).replace(/ of$/, "")} `}as much Fright`);
 
 /** A word's clause on a card, lower case; an aimed word said of `who`. */
 function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): string {
@@ -453,12 +458,11 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "doubleCreep":
       return a ? "double a thing's Creeped Out" : "double its Creeped Out";
     case "haunt":
-      return `for the rest of the fight, every loose thing gains Creeped Out ${num} with your first card each turn, before it lands`;
+      return `this fight, every loose thing gains Creeped Out ${num} with your first card each turn, before it lands`;
     case "hauntTwo":
-      return `for the rest of the fight, every loose thing gains Creeped Out ${num} with each of your first 2 cards each turn`;
+      return `this fight, every loose thing gains Creeped Out ${num} with each of your first 2 cards each turn`;
     case "tickNow":
-      // A3 r1 fixer (page.look-alike): "and is gone" read as the card leaving, beside Cold Spot's same opening.
-      return `turn the Creeped Out on every loose thing into ${asFright(k)}`;
+      return `turn all Creeped Out into ${asFright(k)}`;
     case "scareByCreep":
       return k === 100 ? `frighten ${who} 1 for each Creeped Out on it` : `frighten ${who} by ${shareWord(k)} its Creeped Out`;
     case "creepByFright":
@@ -468,15 +472,15 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "copyCreep":
       return `copy ${shareWord(k)} ${a ? "a thing's" : "its"} Creeped Out onto every other loose thing`;
     case "contagion":
-      return `for the rest of the fight, each thing that runs in copies ${shareWord(k)} its Creeped Out onto every loose thing`;
+      return `this fight, what runs in copies ${shareWord(k)} its Creeped Out onto every loose thing`;
     case "creepOnDoor":
-      return `for the rest of the fight, each door that shuts gives every loose thing Creeped Out ${num}`;
+      return `this fight, each door that shuts gives every loose thing Creeped Out ${num}`;
     case "doubleTick":
-      return "for the rest of the fight, the Creeped Out on every loose thing frightens it once more each turn";
+      return "this fight, all Creeped Out lands once more each turn";
     case "creepLooseByNoise":
-      return `every loose thing gains Creeped Out equal to ${shareWord(k)} the big noise this turn`;
+      return `every loose thing gains Creeped Out equal to ${shareWord(k)} the big noise`;
     case "barsOnOwnRun":
-      return `what this card runs in puts up bars equal to ${k === 100 ? "" : `${shareWord(k)} `}its push`;
+      return `what runs in puts up ${k === 100 ? "" : `${shareWord(k)} `}its push in bars`;
     default:
       return ev;
   }
@@ -604,6 +608,15 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
 const SHORT = 0.5;
 
 /**
+ * The most a cash-in kept in his hand (Lights Flicker) lands of a stack, in percent; 0 with none. Counted at the leaf with
+ * the landings the stack still has, so a search keeps the card until it runs a thing in (2026-12-22).
+ */
+function cashHeld(es: EncSim): number {
+  const at = es.enc.piles.hand.flatMap((h) => faceOf(es.game, es.run, h.uid)?.effect ?? []);
+  return Math.max(0, ...at.map((o) => (o.op === "mech" && o.id === CAGE && o.ev === "tickNow" && typeof o.n === "number" ? o.n : 0)));
+}
+
+/**
  * The family's state at a search's leaf, in health (value.ts `cageValue`; judge-buildable 5): the next two landings on
  * each loose thing, as far as its nerve left (Overnight Challenge's gives first, Double Feature's and Blackout Curtains'
  * landings more), less the panic the next landing puts past its nerve (none under Night Light, nor under Found Footage
@@ -618,6 +631,7 @@ function value(es: EncSim, s: CageState, ctx: RuleCtx): number {
   const loose = es.enc.enemies.filter((e) => !s.inCage.includes(e.uid));
   if (loose.length === 0) return 0;
   const haunt = d.haunt.reduce((a, h) => a + h.n, 0);
+  const cash = cashHeld(es);
   let v = 0;
   let most = 0;
   for (const e of loose) {
@@ -625,7 +639,7 @@ function value(es: EncSim, s: CageState, ctx: RuleCtx): number {
     most = Math.max(most, stack);
     const spooks = ctx.r.blackout ? s.spooked.filter((u) => u === e.uid).length : 0;
     const lands = (2 * stack + 3 * haunt) * (1 + spooks + d.doubleTick.length);
-    v += FOE_HP * Math.min(lands, e.hp);
+    v += FOE_HP * Math.min(lands + share(stack, cash), e.hp);
     const first = (stack + haunt) * (1 + spooks + d.doubleTick.length);
     const spills = ctx.r.night_light || (ctx.r.found_footage && loose.length > 1);
     if (!spills && first > e.hp) v -= BAR * (first - e.hp) * SHORT;
@@ -743,6 +757,13 @@ export const dread: Family = {
   worth,
   now,
   grows: GROWS,
+  // Contagious's Creeped Out now, said of the loose things its rule has just named.
+  joins: (ev, k, q, last, said) =>
+    ev === "creepLoose" && last.ev === "contagion"
+      ? `${last.text}. Each gains ${q(() => "")} now`
+      : (ev === "creepByFright" || ev === "creepLooseByNoise") && last.ev === "creepLoose"
+        ? `${last.text}. ${text(ev, k, q, "it", said).replace("every loose thing", "Each")}`
+        : null,
   line,
   counts,
   value,

@@ -1,10 +1,10 @@
 // The cage's data on content, read at the boundary (types.ts `ThingData`, `CardData`, `CaseData`), the trophies the run
 // holds, and the module's `check` (synthesis 13.1). Owned by the T4 unit "cage": the signatures are the architect's.
 
-import type { CardDef, CardFace, CaseDef, CaseId, EncSim, EnemyDef, EnemyId, Game, Json, MechFault, Op, StatusDef } from "../../../../packages/core/src/index.ts";
-import { statusTableOf } from "../../../../packages/core/src/index.ts";
+import type { CardDef, CardFace, CaseDef, CaseId, EncSim, EnemyDef, EnemyId, Game, Json, MechFault, Op, RngKey, RunState, StatusDef } from "../../../../packages/core/src/index.ts";
+import { rollBelow, seed, statusTableOf } from "../../../../packages/core/src/index.ts";
 import { BAG, CORNERED, COUNTED, STARSTRUCK, trophyId } from "../../content/keys.ts";
-import type { CageCardEv, CageEnemyEv, CageStep, CardData, CardGroup, CaseData, GateData, Route, RouteRole, RuleCtx, StepJudge, StepPay, ThingClass, ThingData, Trophies, TrophyKey } from "../types.ts";
+import type { CageCardEv, CageEnemyEv, CageStep, CardData, CardGroup, CaseData, GateData, OneHand, Route, RouteRole, RuleCtx, StepJudge, StepPay, ThingClass, ThingData, Trophies, TrophyKey } from "../types.ts";
 import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, CAGE_ENEMY_EVS, CARD_GROUPS, CLASSES, DARE, POWER_EVS, ROUTES, ROUTE_ROLES, STEP_JUDGES, STEP_PAYS, TROPHY_KEYS } from "../types.ts";
 import { kindId } from "./cards.ts";
 import type { KindKey } from "./cards.ts";
@@ -23,39 +23,36 @@ const ROLES: readonly RouteRole[] = ROUTE_ROLES;
 
 /**
  * A thing's `mech.cage`, or why it does not parse: a push of 0 or more, a class, `hides` true, `counts` a whole number,
- * `still` true, `shy` a whole number, and nothing else.
+ * and nothing else.
  */
 export function readThing(raw: Json | undefined): ThingData | string {
   if (!isObj(raw)) return "is missing: every thing has a push and a class";
-  const bad = extra(raw, ["push", "cls", "hides", "counts", "still", "shy", "aside", "field", "allOne", "parts", "bag"]);
+  const bad = extra(raw, ["push", "cls", "hides", "counts", "aside", "field", "allOne", "parts", "bag", "wanes"]);
   if (bad !== null) return bad;
   if (!isCount(raw["push"])) return "has no push of 0 or more, a whole number";
   const cls = raw["cls"];
   if (typeof cls !== "string" || !CLASSES.includes(cls as ThingClass)) return `has no class the cage knows (${CLASSES.join(", ")})`;
   if (raw["hides"] !== undefined && raw["hides"] !== true) return "says hides with something other than true";
   if (raw["counts"] !== undefined && !isCount(raw["counts"])) return "counts by something other than a whole number of 0 or more";
-  if (raw["still"] !== undefined && raw["still"] !== true) return "says still with something other than true";
-  if (raw["shy"] !== undefined && !isCount(raw["shy"])) return "is shy by something other than a whole number of 0 or more";
   if (raw["aside"] !== undefined && raw["aside"] !== true) return "says aside with something other than true";
   // A4 r3 (the integrator): the antimemetic field's strength, the cards played in a turn to each card it discards.
   if (raw["field"] !== undefined && (!isCount(raw["field"]) || (raw["field"] as number) < 1)) return "has a field of something other than a whole number of 1 or more";
   if (raw["allOne"] !== undefined && (!isCount(raw["allOne"]) || (raw["allOne"] as number) < 1)) return "is one with what it lets in by something other than a whole number of 1 or more";
   if (raw["parts"] !== undefined && (!isCount(raw["parts"]) || (raw["parts"] as number) < 2)) return "has its nerve in parts by something other than a whole number of 2 or more";
   if (raw["bag"] !== undefined && !isCount(raw["bag"])) return "checks his bag with a free share that is no whole number";
+  if (raw["wanes"] !== undefined && raw["wanes"] !== true) return "says wanes with something other than true";
   const counts = raw["counts"] as number | undefined;
-  const shy = raw["shy"] as number | undefined;
   return {
     push: raw["push"],
     cls: cls as ThingClass,
     ...(raw["hides"] === true ? { hides: true as const } : {}),
     ...(counts === undefined || counts === 0 ? {} : { counts }),
-    ...(raw["still"] === true ? { still: true as const } : {}),
-    ...(shy === undefined || shy === 0 ? {} : { shy }),
     ...(raw["aside"] === true ? { aside: true as const } : {}),
     ...(raw["field"] === undefined ? {} : { field: raw["field"] as number }),
     ...(raw["allOne"] === undefined ? {} : { allOne: raw["allOne"] as number }),
     ...(raw["parts"] === undefined ? {} : { parts: raw["parts"] as number }),
     ...(raw["bag"] === undefined ? {} : { bag: raw["bag"] as number }),
+    ...(raw["wanes"] === true ? { wanes: true as const } : {}),
   };
 }
 
@@ -90,7 +87,7 @@ export function readCard(raw: Json | undefined): CardData | string {
 export function readCase(raw: Json | undefined): CaseData | string {
   if (raw === undefined) return {};
   if (!isObj(raw)) return "is not a record";
-  const bad = extra(raw, ["plain", "hides", "calls", "again", "queue", "waited", "step", "gate"]);
+  const bad = extra(raw, ["oneHand", "plain", "hides", "calls", "again", "queue", "waited", "step", "gate"]);
   if (bad !== null) return bad;
   for (const k of ["plain", "hides", "calls"] as const) if (raw[k] !== undefined && !isIds(raw[k])) return `says ${k} with something other than a list of enemy ids`;
   if (raw["again"] !== undefined && (raw["again"] !== true || raw["calls"] === undefined || raw["queue"] === true)) return "says again with something other than true, or where nothing is called in";
@@ -98,9 +95,12 @@ export function readCase(raw: Json | undefined): CaseData | string {
   if (raw["waited"] !== undefined && (!isCount(raw["waited"]) || (raw["waited"] as number) > 99 || raw["queue"] !== true)) return "says waited with something other than a percent under 100 of a queue's";
   const step = raw["step"] === undefined ? undefined : readStep(raw["step"]);
   if (typeof step === "string") return `has a step that ${step}`;
+  const oneHand = raw["oneHand"] === undefined ? undefined : readOneHand(raw["oneHand"]);
+  if (typeof oneHand === "string") return `is one hand long and ${oneHand}`;
   const gate = raw["gate"] === undefined ? undefined : readGate(raw["gate"]);
   if (typeof gate === "string") return `has a front gate that ${gate}`;
   return {
+    ...(oneHand === undefined ? {} : { oneHand }),
     ...(raw["plain"] === undefined ? {} : { plain: raw["plain"] as readonly string[] }),
     ...(raw["hides"] === undefined ? {} : { hides: raw["hides"] as readonly string[] }),
     ...(raw["calls"] === undefined ? {} : { calls: raw["calls"] as readonly string[] }),
@@ -110,6 +110,23 @@ export function readCase(raw: Json | undefined): CaseData | string {
     ...(step === undefined ? {} : { step }),
     ...(gate === undefined ? {} : { gate }),
   };
+}
+
+/** A one-hand room's bars and rungs (types.ts `OneHand`), or why they do not parse: a count of bars, and at least one rung, each reached by how many or by which, all of them the one way, and paying what the cage knows. */
+function readOneHand(raw: Json): OneHand | string {
+  if (!isObj(raw)) return "is not a record";
+  const rungs = raw["rungs"];
+  if (extra(raw, ["bars", "inside", "rungs"]) !== null || !isCount(raw["bars"]) || !(raw["inside"] === undefined || isCount(raw["inside"])) || !Array.isArray(rungs) || rungs.length === 0) return "has something other than its bars and a list of rungs";
+  for (const r of rungs as readonly Json[]) {
+    if (!isObj(r) || extra(r, ["at", "pays"]) !== null || !isObj(r["pays"])) return "has a rung with something other than what it asks and what it pays";
+    const { at } = r;
+    const push = isObj(at) && extra(at, ["push"]) === null ? at["push"] : at;
+    if (typeof at !== typeof (rungs[0] as Obj)["at"] || !((isCount(push) && push > 0) || (typeof at === "string" && at !== ""))) return "has rungs that do not all ask how many, all which, or all how much push";
+    const { pays, n, of } = r["pays"];
+    if (typeof pays !== "string" || !["money", "page", "off", "trophy"].includes(pays)) return "has a rung that pays what the cage does not know";
+    if ((pays === "money" && !(isCount(n) && n > 0)) || (pays === "trophy" && !(isCount(of) && of > 0))) return `has a rung that pays no number of ${pays}`;
+  }
+  return raw as unknown as OneHand;
 }
 
 /** The keys of the front gate's chain (types.ts `GateData`; A4 r3, the act-three author): each an id, as a string. */
@@ -182,20 +199,34 @@ export function cageOps(effect: readonly Op[]): readonly { readonly ev: CageCard
   return effect.flatMap((o) => (o.op === "mech" && o.id === CAGE ? [{ ev: o.ev, n: typeof o.n === "number" ? o.n : Number.NaN, aimed: o.target?.sel === "chosen" }] : []));
 }
 
+/** One newly walked past takes one of the first this many places in the gate's line (`queueOf`). */
+const NEAR_THE_FRONT = 4;
+
 /**
  * The front gate's queue for a run (`CaseData.queue`; story 6.2): for each Hard room it walked past, that room's first
- * thing, at its own act's size, the last walked past first (the coordinator, 2026-12-22: "newest first"; oldest first, a
- * run met Act 1's things alone). The flags stand in the order walking past set them (content `MapRules.passed`). Empty
- * for a game with no plan, or a run that took every Hard room it met.
+ * thing, at its own act's size. The flags stand in the order walking past set them (content `MapRules.passed`), and each
+ * newly walked past takes one of the first NEAR_THE_FRONT places, those behind it moving down one. Which one is read
+ * from the flags so far, so the page, which has no seed, says the same line. Empty for a game with no plan, or a run
+ * that took every Hard room it met.
+ *
+ * 2026-12-22 (the coordinator: "each thing walked past in one of the first four places"): the last walked past was the
+ * first in, and those are nearly always The Reptile and The Mask, so SCP-682 came in first in 21 of 32 fights. With the
+ * oldest first a run met Act 1's things alone.
  */
 export function queueOf(game: Game, flags: readonly string[]): readonly string[] {
   const passed = game.content.map?.passed ?? {};
   const roomByFlag = new Map(Object.entries(passed).map(([kase, flag]) => [flag as string, kase]));
-  return [...flags].reverse().flatMap((f) => {
+  const line: string[] = [];
+  const walked: string[] = [];
+  for (const f of flags) {
     const kase = roomByFlag.get(f);
     const first = kase === undefined ? undefined : casesOf(game)[kase]?.enemies[0]?.enemy;
-    return first === undefined ? [] : [first as string];
-  });
+    if (first === undefined) continue;
+    walked.push(f);
+    const near = Math.min(line.length + 1, NEAR_THE_FRONT);
+    line.splice(rollBelow(seed(0), walked.join(" ") as RngKey, 0, near), 0, first as string);
+  }
+  return line;
 }
 
 /** The enemy ids of a case's room: its first wave's, every written wave's, and what its boss can call in. */
@@ -217,6 +248,17 @@ export function hidersIn(game: Game, caseId: CaseId | string): ReadonlySet<strin
  * simulated fights (2026-12-20) had about two thirds of a fight's time here, making the same ids again.
  */
 let trophyIds: readonly (readonly [TrophyKey, string])[] | null = null;
+/**
+ * The run's row the run stands on, which a cell is chalked with (types.ts `Cell`): every row of the acts before this one,
+ * each act's boss on a row of its own, then the plan's row plus one; 0 off the plan. Regression (a first-time player,
+ * 2026-12-22): the boss of an act and the first fight of the next stood on one row, so that fight's page added his cell
+ * to its own and said +7 for the 3 it paid.
+ */
+export function runRow(game: Game, run: Pick<RunState, "act" | "map">): number {
+  const stop = run.map?.stops.find((x) => x.id === run.map!.at);
+  return stop === undefined ? 0 : (run.act - 1) * ((game.content.map?.rows ?? 0) + 1) + stop.row + 1;
+}
+
 /** The last answer, by the trophies it was of: a search asks for the same ones at every play (2026-12-22). */
 let lastTrophies: { readonly of: string; readonly held: Trophies } | null = null;
 

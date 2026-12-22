@@ -9,8 +9,10 @@ import { cardKey } from "./cards.ts";
 
 export const enemies: EnemyDef[] = [];
 
-/** How much harder the foes of an act hit than their moves were first written: a foe that stands must be felt. */
-const HARDER: Readonly<Partial<Record<ActNo, number>>> = { 2: 1.25, 3: 1.4 };
+type Role = "regular" | "elite" | "boss";
+/** How much harder the foes of an act hit, and how much more they stand, than they were first written: a foe that stands must be felt, and one hand must not settle a hard fight. */
+const HARDER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1, elite: 1.2, boss: 1.4 }, 2: { regular: 1.1, elite: 1.25, boss: 1.3 }, 3: { regular: 1.25, elite: 1.35, boss: 1.45 } };
+const STOUTER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1, elite: 1.2, boss: 1.25 }, 2: { regular: 1, elite: 1.15, boss: 1.1 }, 3: { regular: 1, elite: 1.15, boss: 1.1 } };
 const hit = (amount: number, times = 1): Op => ({ op: "attack", amount, times });
 const block = (amount: number): Op => ({ op: "gainBlock", amount, target: { sel: "self" } });
 const shield = (amount: number): Op => ({ op: "gainBlock", amount, target: { sel: "leftOfSelf" } });
@@ -27,11 +29,12 @@ type Either = { readonly after: Move; readonly attack: Move };
 /** The rules that read the foe's own moves are named alone here, and `foe` finds the moves. */
 type Rule = Exclude<Trait, { readonly is: "cornered" | "asleep" | "answers" }> | { readonly is: "cornered" } | { readonly is: "asleep" } | { readonly is: "answers" };
 
-function foe(act: ActNo, key: string, name: string, role: "regular" | "elite" | "boss", hp: number, rules: readonly Rule[], ...moves: readonly (Move | Either)[]): EnemyId {
+function foe(act: ActNo, key: string, name: string, role: Role, written: number, rules: readonly Rule[], ...moves: readonly (Move | Either)[]): EnemyId {
   const id = enemyId(`moth_${act}_${key}`);
+  const hp = Math.round(written * (STOUTER[act]?.[role] ?? 1));
   const actions = [] as unknown as [ActionDef, ...ActionDef[]];
   const softer = (op: Op): Op => (op.op === "attack" && typeof op.amount === "number" && typeof op.times === "number" ? { ...op, amount: op.amount - Math.floor((act - 1) / op.times) } : op);
-  const harder = (op: Op): Op => (op.op === "attack" && typeof op.amount === "number" ? { ...op, amount: Math.round(op.amount * (HARDER[act] ?? 1)) } : op);
+  const harder = (op: Op): Op => (op.op === "attack" && typeof op.amount === "number" ? { ...op, amount: Math.round(op.amount * (HARDER[act]?.[role] ?? 1)) } : op);
   const move = ([label, ...written]: Move): ActionId => {
     const effect = written.map(harder);
     const made = actionId(`${id}_${actions.length}`);
@@ -71,20 +74,28 @@ const returns = (says: string, ...then: readonly Rise[]): Rule => ({ is: "return
 
 // ---- Act 1, Glass Harbour: one plain question each ----
 
+/** The Harbour Master's, each with a lamp of the quay. */
+const ARMS = 8;
+
 const harbour = {
-  bottlecap: foe(1, "crab", "Bottlecap", "regular", 49, [], ["Pincer", hit(7)], ["Tuck in", block(4), hit(4)], ["Scuttle", hit(4, 2)]),
-  dewbell: foe(1, "jelly", "Dewbell", "regular", 27, [], ["Pulse", hit(4)], ["Sting", on("bleeding"), hit(2)]),
+  // The cap turns with every card: to hold the last energy back leaves its claw raised, and to spend it brings the soft side round.
+  bottlecap: foe(1, "crab", "Bottlecap", "regular", 49, [{ is: "dial" }], ["Tuck in", block(4), hit(3)], ["Scuttle", hit(4, 2)], ["Pincer", hit(10)]),
+  dewbell: foe(1, "jelly", "Dewbell", "regular", 27, [{ is: "mourns", n: 2 }], ["Pulse", hit(4)], ["Sting", on("bleeding"), hit(2)]),
   thief: foe(1, "gull", "Bread Thief", "regular", 54, [{ is: "thief" }], ["Screech", on("exposed"), hit(3)], ["Snatch", steal, hit(6)], ["Dive", hit(14)]),
   bollard: foe(1, "post", "Bollard", "regular", 40, [{ is: "guard" }], ["Lean", hit(4)], ["Stand fast", block(6), hit(3)]),
   clam: foe(1, "clam", "Penny Clam", "regular", 40, [{ is: "shut", n: 2 }], ["Snap", hit(10)], ["Spit", hit(3, 2)]),
   sprat: foe(1, "sprat", "Sprat", "regular", 13, [{ is: "shoal", n: 1 }], ["Nip", hit(2)], ["Dart", hit(3)]),
   bellows: foe(1, "puff", "Bellows", "regular", 42, [{ is: "swells", n: 3 }], ["Blow", hit(6)], ["Gulp", block(5), hit(5)]),
-  seal: foe(1, "seal", "Harbour Seal", "regular", 60, [{ is: "flinches", n: 16 }], ["Slap", hit(9)], ["Belly flop", hit(18)], ["Bark", on("shaken", 1), hit(5)]),
-  ray: foe(1, "ray", "Velvet Ray", "elite", 101, [], ["Undertow", hit(10), on("shaken")], ["Breach", hit(6, 2)], ["Sink", block(9), hit(7)]),
+  seal: foe(1, "seal", "Harbour Seal", "regular", 60, [{ is: "flinches", n: 22 }], ["Slap", hit(9)], ["Belly flop", hit(18)], ["Bark", on("shaken", 1), hit(5)]),
+  ray: foe(1, "ray", "Velvet Ray", "elite", 101, [{ is: "answers" }],
+    { after: ["Undertow", hit(8), on("shaken")], attack: ["Breach", hit(7, 2)] }, { after: ["Sink", block(12), hit(5)], attack: ["Lash", hit(15)] }),
   port: foe(1, "port", "Port", "elite", 48, [{ is: "twin", n: 18 }], ["Red glare", hit(8)], ["Swing", hit(5), block(5)]),
   starboard: foe(1, "star", "Starboard", "elite", 48, [{ is: "twin", n: 18 }], ["Green glare", hit(3, 2)], ["Swing", hit(9)]),
   snuffer: foe(1, "snuff", "Old Snuffer", "elite", 98, [{ is: "drinks", n: 3 }], ["Pinch", hit(10)], ["Smother", block(8), hit(7)], ["Snuff", hit(13)]),
   king: foe(1, "boss", "The Buoy King", "boss", 145, [{ is: "rights", n: 35 }], ["Black tide", hit(10), block(5)], ["Shipwreck", hit(5, 2)], ["Low water", block(5), hit(6)], ["High water", hit(16)]),
+  // Two hard turns, then three light ones that leave you worse off for the next two: waiting him out costs more each round.
+  master: foe(1, "master", "The Harbour Master", "boss", 160, [{ is: "arms", n: ARMS }],
+    ["Harbour dues", hit(2, ARMS)], ["All hands", hit(3, ARMS)], ["Ink", on("shaken", 1), hit(1, ARMS)], ["Batten down", block(8), hit(1, ARMS)], ["Roll call", hit(1, ARMS), flame(1)]),
 };
 
 // ---- Act 2, the Drowned Choir: a shell, a hide, and foes who listen to what you play ----
@@ -109,12 +120,12 @@ const bell = foe(2, "bell", "The Great Bell", "boss", 150, [{ is: "swells", n: 2
 // A keeper who comes back grows while you wait, or fills your deck: felling the first shape is your choice, and Flame comes
 // to you every quiet turn, so without it the safe way was to sit still for good (a reading, 2026-12-22: a hundred turns).
 const mother = foe(2, "boss", "Mother of Bells", "boss", 140, [
-  { is: "answers" }, returns("When it falls her choir rises. When they fall, the Great Bell.", [choir.chorister, choir.chorister, choir.chorister], [bell])],
+  { is: "answers" }, returns("When it falls her choir rises and sings at once. When they fall, the Great Bell.", [choir.chorister, choir.chorister, choir.chorister], [bell])],
   { after: ["Refrain", hit(7, 2)], attack: ["Toll", hit(17)] }, { after: ["Undersong", block(12), flame(1), hit(9)], attack: ["Final chord", hit(22)] });
 const organist = foe(2, "organist", "The Organist", "boss", 140, [{ is: "dial" }], ["Bass", hit(24)], ["Rest", block(14)], ["Trill", hit(6, 3)]);
 const eel = foe(2, "pipe", "Pipe Eel", "boss", 38, [{ is: "shoal", n: 2 }], ["Blast", hit(5)], ["Wheeze", hit(3), on("shaken", 1)]);
 const organ = foe(2, "organ", "The Drowned Organ", "boss", 145, [
-  { is: "counts", every: 5, hit: 8 }, returns("When it falls its pipes swim free. When they fall, the Organist.", [eel, eel, eel], [organist])],
+  { is: "counts", every: 5, hit: 8 }, returns("When it falls its pipes swim free and strike at once. When they fall, the Organist.", [eel, eel, eel], [organist])],
   ["Prelude", hit(16)], ["Stops out", hit(7, 2)], ["Swell", block(10), flame(2), hit(12)]);
 
 // ---- Act 3, Midnight Sound: the same questions with more at stake ----
@@ -133,11 +144,11 @@ const sound = {
   mourner: foe(3, "mourner", "The Mourner", "elite", 190, [{ is: "mourns", n: 4 }], ["Veil", block(12), hit(13)], ["Lament", hit(22)], ["Wail", hit(10, 2)]),
 };
 const moon = foe(3, "jelly", "Moon Drop", "regular", 88, [{ is: "falls", into: sound.droplet, count: 2, name: "Droplet" }], ["Moonburn", on("bleeding"), hit(11)], ["Falling stars", hit(5, 3)]);
-const last = foe(3, "last", "The Last Dark", "boss", 200, [{ is: "fears" }], ["Nightfall", hit(40)], ["No stars", hit(17, 2)], ["Hush of the sea", block(18), hit(28)]);
+const last = foe(3, "last", "The Last Dark", "boss", 200, [{ is: "dims" }], ["Nightfall", hit(27)], ["No stars", hit(12, 2)], ["Hush of the sea", block(18), hit(19)]);
 const ring = foe(3, "ring", "The Diamond Ring", "boss", 185, [{ is: "spines", n: 2 }], ["Glitter", hit(6, 4)], ["Flare", hit(26)]);
 const total = foe(3, "total", "Totality", "boss", 175, [{ is: "hide", n: 5 }], ["Black noon", hit(30)], ["Cold wind", hit(12, 2)]);
 const eclipse = foe(3, "boss", "The Last Eclipse", "boss", 215, [
-  returns("When it falls: the Diamond Ring if you still hold energy, Totality if you hold none. Then the Last Dark.", { held: [ring], spent: [total] }, [last])],
+  returns("When it falls, the Diamond Ring comes if you still hold energy: it has spines. If you hold none, Totality comes: it has a hide. Then the Last Dark, who puts out Flame.", { held: [ring], spent: [total] }, [last])],
   ["Black tide", hit(22), on("bleeding")], ["Penumbra", hit(9, 3), shadow], ["Waxing dark", flame(2), block(15), hit(12)]);
 const lit = foe(3, "lit", "The Dead Light, Lit", "boss", 205, [{ is: "drinks", n: 8 }], ["Beam", hit(35)], ["Sweep", hit(18, 2)]);
 const keeper = foe(3, "keeper", "The Keeper", "boss", 190, [{ is: "cornered" }], ["Bare claw", hit(19)], ["Scrabble", hit(10, 2)]);

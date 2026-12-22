@@ -19,6 +19,7 @@ import { FALL, FALL_EV, payloadText } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import type { OrderChoice, PgObs, PgState } from "../shape.tsx";
 import { KEY, mechOf, readKey } from "../shape.tsx";
+import { shownStrikes } from "../../mechanics/fall/block.ts";
 import { ahead, orderOf, outcomeOf, putAt, quiet, sameOrder, withOrder } from "../turn.tsx";
 import { loose } from "./loose.ts";
 import { seedTaking } from "./runs.ts";
@@ -57,7 +58,9 @@ const wild = Array.from({ length: 30 }, (_, i) => [...loose(i + 1, 5)]).flat();
 const turns = [...states, ...wild].filter((s) => !s.spending && engine.observe(s).turn !== null);
 
 /** Turns with food in the fall where each of hers can strike or eat and still guard, as a trick lets the Grouper. */
-const awake = turns.filter((s) => (fallOf(quiet(s.inner))?.followers ?? []).some((f) => !f.isNew)).slice(-12).map((s): PgState => {
+const stood = turns.filter((s) => (fallOf(quiet(s.inner))?.followers ?? []).some((f) => !f.isNew));
+const twice = stood.filter((s) => shownStrikes(quiet(s.inner)).some((x) => x.ref === "h2"));
+const awake = [...new Set([...stood.slice(-12), ...twice.slice(-4)])].map((s): PgState => {
   const inner = cloneState(s.inner);
   const fall = fallOf(quiet(inner))!;
   for (const f of fall.followers) f.wake = true;
@@ -143,7 +146,7 @@ describe("a follower's orders", () => {
       expect(sameOrder(orderOf((has ? s : go(s, c.key).state).draft!, Number(id)), c.order), c.key).toBe(true);
       met.add(kind);
     }
-    for (const kind of ["s", "e", "g>h", "g>h2", "g>kin", "r", "w", "s>h", "s>h2", "e>h"]) expect([...met], kind).toContain(kind);
+    for (const kind of ["s", "e", "g>h", "g>h2", "g>kin", "w", "s>h", "s>h2", "e>h"]) expect([...met], kind).toContain(kind);
   });
 
   it("put where it does a second thing, one that can strike or eat and still guard does both; any other does the one", () => {
@@ -165,14 +168,14 @@ describe("a follower's orders", () => {
     expect(both).toBeGreaterThan(0);
   });
 
-  it("of one that joined this turn and is not Quick are a guard, a Rise and a wait alone", () => {
+  it("of one that joined this turn and is not Quick are a guard and a wait alone", () => {
     let n = 0;
     for (const s of turns) {
       const t = engine.observe(s).turn!;
       for (const f of fallOf(quiet(s.inner))?.followers ?? []) {
         if (!f.isNew || ready(quiet(s.inner), fallOf(quiet(s.inner))!, f)) continue;
         const kinds = (t.choices[f.id] ?? []).filter((c) => c.key !== null).map((c) => c.order.kind);
-        expect(kinds.every((k) => k === "g" || k === "r" || k === "w")).toBe(true);
+        expect(kinds.every((k) => k === "g" || k === "w")).toBe(true);
         expect(kinds).toContain("w");
         n++;
       }

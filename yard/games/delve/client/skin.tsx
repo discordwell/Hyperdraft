@@ -125,6 +125,7 @@ function addRound(fonts: FontFaceSet): void {
 
 /** The words' face: Avenir Next, the composed screens' face for names and words. */
 export const SANS = { family: "Avenir Next", fallbacks: ["Avenir", "Seravek", "Segoe UI", "Trebuchet MS", "sans-serif"] } as const;
+const DISPLAY = `"${ROUND.family}", "Arial Rounded MT Bold", "Nunito", "Varela Round", "${SANS.family}", sans-serif`;
 
 export const voxel: Skin = {
   id: "voxel",
@@ -152,7 +153,9 @@ export const voxel: Skin = {
     stage: { keyline: null, flash: INK.rime, pool: INK.lamp, dark: INK.unread, rim: INK.bluesilver, shade: INK.key },
   },
   fonts: {
-    faces: { display: `"${ROUND.family}", "Arial Rounded MT Bold", "Nunito", "Varela Round", "${SANS.family}", sans-serif`, body: `"${SANS.family}", ${SANS.fallbacks.map((f) => (f === "sans-serif" ? f : `"${f}"`)).join(", ")}`, mono: "Menlo, Consolas, monospace" },
+    // One face for a card's rules wherever it stands (2026-12-22): they took the button's in an offer and the page's in the
+    // hand. The rounded one: at a card's 9 to 13 px its numbers hold beside the drawn signs, where the thin ones fade.
+    faces: { display: DISPLAY, body: `"${SANS.family}", ${SANS.fallbacks.map((f) => (f === "sans-serif" ? f : `"${f}"`)).join(", ")}`, card: DISPLAY, mono: "Menlo, Consolas, monospace" },
     load: (fonts) => {
       addRound(fonts);
       return loadFaces(fonts, [`400 20px "${ROUND.family}"`, `700 20px "${ROUND.family}"`, `400 16px "${SANS.family}"`, `600 16px "${SANS.family}"`]);

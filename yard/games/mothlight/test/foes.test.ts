@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { ActNo, EnemyView, Game, GameState } from "../../../packages/core/src/index.ts";
 import { cardUid, caseId, createLog, encounterKey, legalAction, newRun, observe, relicId, rngKeys, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { renderObservation } from "../../../packages/protocol/src/index.ts";
 import { cardKey } from "../content/cards.ts";
 import { block, card, draw, energy, grit, habit, hit, kill, next, oil, plays, scale, sweep, turnStart, when } from "../content/cards/kit.ts";
 import { game as built } from "../content/index.ts";
 import type { FoesView } from "../mechanics/foes.ts";
+import * as laid from "./table.ts";
 
 /** Plain cards of the tests' own, so that no change to the pool moves a number here. */
 const PLAIN = [
@@ -21,7 +23,8 @@ const PLAIN = [
 ];
 const game: Game = { ...built, content: { ...built.content, cards: { ...built.content.cards, ...Object.fromEntries(PLAIN.map((c) => [c.id, c])) } } };
 
-type Setup = { readonly hp?: number; readonly foes?: readonly number[] };
+/** `lit`: the lights in the lantern; dark, a foe of Act 2 or 3 starts with Flame. */
+type Setup = { readonly hp?: number; readonly foes?: readonly number[]; readonly lit?: number };
 
 /** A Hard fight with this hand, in this order, then what lies under it. */
 function fight(room: string, deck: readonly string[], set: Setup = {}): GameState {
@@ -31,6 +34,7 @@ function fight(room: string, deck: readonly string[], set: Setup = {}): GameStat
     forced: { [rngKeys.shuffle(encounterKey(id, null), 1)]: { forced: "order", uids: deck.map((_, i) => cardUid(i + 1)) } },
   });
   state.run.act = Number(room[0]) as ActNo;
+  if (set.lit !== undefined) state.run.mech = { ...state.run.mech, wick: { lit: set.lit, last: "lit" } };
   startEncounter({ game, state, log: createLog(false) }, { caseId: id, soured: false, street: null });
   if (state.screen.screen !== "encounter") throw new Error(room);
   if (set.hp !== undefined) state.run.maxHp = state.run.hp = set.hp;
@@ -54,13 +58,14 @@ function page(state: GameState) {
   if (s.view !== "encounter") throw new Error(s.view);
   return s;
 }
-const foesOf = (state: GameState): { hp: number }[] => (state.screen as { enc: { enemies: { hp: number }[] } }).enc.enemies;
+type Stood = { hp: number; statuses: { bleeding: number } };
+const foesOf = (state: GameState): Stood[] => (state.screen as unknown as { enc: { enemies: Stood[] } }).enc.enemies;
 const foes = (state: GameState): readonly EnemyView[] => page(state).enemies;
 const hps = (state: GameState): number[] => foes(state).map((e) => e.hp);
 const names = (state: GameState): string[] => foes(state).map((e) => e.name);
 /** Each foe's marks by name, with their numbers. */
 const marks = (state: GameState, i = 0): Record<string, number | null> =>
-  Object.fromEntries(((page(state).mech as { foes: FoesView }).foes.foes[foes(state)[i]!.uid] ?? []).map((m) => [m.id, m.n]));
+  Object.fromEntries(((page(state).mech as { foes: FoesView }).foes.foes[foes(state)[i]!.uid] ?? []).filter((m) => m.id !== "next").map((m) => [m.id, m.n]));
 /** What a foe's move would take from someone with no Block: the number on its plate. */
 const shown = (e: EnemyView): number => (e.intent?.parts ?? []).reduce((n, p) => n + (p.part === "hit" ? p.perHit * p.hits : 0), 0);
 /** Ends the turn, and holds the fight to the numbers it showed. */
@@ -162,20 +167,20 @@ describe("what your cards do to its blow", () => {
   });
 
   it("Flinches once it has lost enough in your turn, and not from what it lost before", () => {
-    const s = fight("1_steps", ["diver", "flash", "fold", "fold", "fold", ...FILL]);
+    const s = fight("1_steps", ["diver", "diver", "fold", "fold", "fold", ...FILL]);
     const near = play(s, "play:1:e1");
-    expect(marks(near)).toEqual({ flinches: 4 });
+    expect(marks(near)).toEqual({ flinches: 10 });
     expect(shown(foes(near)[0]!)).toBeGreaterThan(0);
     const over = play(near, "play:2:e1");
     expect(foes(over)[0]!.intent!.hesitate).toBe(true);
     const next = end(over);
     expect(next.run.hp).toBe(s.run.hp);
-    expect(marks(next)).toEqual({ flinches: 16 });
+    expect(marks(next)).toEqual({ flinches: 22 });
     expect(foes(next)[0]!.intent!.hesitate).toBe(false);
   });
 
   it("one drinks the light you hold and the other fears it", () => {
-    const s = fight("2_font", ["fold", "fold", "fold", "fold", "fold", ...FILL]);
+    const s = fight("2_font", ["fold", "fold", "fold", "fold", "fold", ...FILL], { lit: 1 });
     const at = (state: GameState) => foes(state).map(shown);
     const none = play(s, "play:1", "play:2", "play:3");
     expect(at(s)).toEqual([at(none)[0]! + 12, Math.ceil(at(none)[1]! / 2)]);
@@ -201,6 +206,25 @@ describe("what your cards do to its blow", () => {
     // The fifth card is a Fold: its 6 Block is there before the hit of 6 comes, and is spent on it.
     expect([blocked.run.hp, page(blocked).block]).toEqual([200, 0]);
     expect(marks(end(four))).toEqual({ counts: 1 });
+  });
+
+  it("the Harbour Master hits once with each arm that is up, and each hit on it sends one under until your next turn", () => {
+    const s = fight("1_quay", ["spark", "flash", "sweep", "chorus", "fold", ...FILL], { hp: 200 });
+    const blows = (state: GameState) => foes(state)[0]!.intent!.parts.flatMap((p) => (p.part === "hit" ? [p.hits] : []));
+    expect([marks(s), blows(s)]).toEqual([{ arms: 8 }, [8]]);
+    const three = play(s, "play:1:e1");
+    expect([marks(three), blows(three)]).toEqual([{ arms: 5 }, [5]]);
+    expect(shown(foes(three)[0]!)).toBe((shown(foes(s)[0]!) / 8) * 5);
+    // Block is no hit, and one great blow is one hit.
+    expect(marks(play(three, "play:5"))).toEqual({ arms: 5 });
+    expect(marks(play(three, "play:3"))).toEqual({ arms: 4 });
+    expect(marks(end(three))).toEqual({ arms: 8 });
+    // A Power that hits as your turn starts has sent one under by then.
+    expect(marks(end(play(three, "play:4")))).toEqual({ arms: 7 });
+    // With every arm under, nothing is left to hit you with.
+    const under = play(fight("1_quay", ["echo", "spark", "spark", "fold", "fold", ...FILL], { hp: 200 }), "play:1:e1", "play:2:e1", "play:3:e1");
+    expect([marks(under), blows(under)]).toEqual([{ arms: 0 }, [0]]);
+    expect(end(under).run.hp).toBe(under.run.hp);
   });
 
   it("Spines prick for each hit", () => {
@@ -283,22 +307,26 @@ describe("what it takes from you", () => {
 
   it("the Noon Eater takes Flame with a hit that hurts, and none through Block", () => {
     const s = fight("3_deep", ["tonight", "fold", "fold", "fold", "fold", "fold", "fold", "fold", "fold", "fold"], { hp: 200 });
-    const lit = play(s, "play:1", "endTurn:");
+    const lit = play(s, "play:1", "endTurn:"), had = foes(lit)[0]!.statuses["grit"]!;
     expect(page(lit).statuses["grit"]).toBe(3);
     const eaten = play(lit, "endTurn:");
     expect(page(eaten).statuses["grit"]).toBe(0);
-    expect(foes(eaten)[0]!.statuses["grit"]).toBe(3);
+    expect(foes(eaten)[0]!.statuses["grit"]).toBe(had + 3);
   });
 });
 
-describe("a foe that stands alone in Acts 2 and 3", () => {
-  it("starts with Flame, which its first blow shows and lands with", () => {
-    const alone = fight("2_shore", FILL), pair = fight("2_nave", FILL);
-    expect(foes(alone)[0]!.statuses["grit"]).toBe(4);
-    expect(foes(pair).map((e) => e.statuses["grit"] ?? 0)).toEqual([0, 0]);
+describe("the dark in Acts 2 and 3", () => {
+  const flames = (s: GameState) => foes(s).map((e) => e.statuses["grit"] ?? 0);
+  it("gives every foe Flame, and a lit lantern none", () => {
+    const rooms = ["1_shore", "2_shore", "2_nave", "2_deep", "2_beacon", "3_shore", "3_kelp", "3_wake", "3_light"];
+    expect(rooms.map((r) => flames(fight(r, FILL)))).toEqual([[0], [5], [3, 3], [3], [3], [8], [4, 4], [4, 4], [4]]);
+    expect(rooms.flatMap((r) => flames(fight(r, FILL, { lit: 1 }))).every((n) => n === 0)).toBe(true);
+  });
+  it("shows in a foe's first blow, which lands with it", () => {
+    const alone = fight("2_shore", FILL);
     const before = alone.run.hp, after = end(alone);
     expect(before - after.run.hp).toBe(shown(foes(alone)[0]!));
-    expect(foes(after)[0]!.statuses["grit"]).toBe(4);
+    expect(foes(after)[0]!.statuses["grit"]).toBe(5);
   });
 });
 
@@ -340,8 +368,22 @@ describe("what comes of felling it", () => {
     expect(play(fight("2_window", ["diver", ...FILL], { foes: [12] }), "play:1:e1").screen.screen).not.toBe("encounter");
   });
 
+  it("the Rose Window breaks by Bleeding too, before it can strike", () => {
+    const s = fight("2_window", [...FILL, ...FILL], { foes: [90] });
+    foesOf(s)[0]!.statuses.bleeding = 10;
+    expect(page(s).incoming.afterBlock).toBe(0);
+    const next = play(s, "endTurn:");
+    expect(names(next)).toEqual(["Pane", "Pane"]);
+    expect(hps(next)).toEqual([80, 80]);
+    expect(next.run.hp).toBe(s.run.hp);
+  });
+
   it("a Moon Drop leaves two Droplets", () => {
     expect(names(play(fight("3_pool", ["flash", ...FILL], { foes: [5] }), "play:1:e1")).sort()).toEqual(["Droplet", "Droplet", "Moon Drop"]);
+    // They come out of its fall, so there is no winning before them: the text page counts them with those to beat.
+    const says = (state: GameState) => renderObservation(observe(game, state));
+    expect(says(fight("3_pool", ["flash", ...FILL]))).toContain("Beat the 2 standing, and the 4 that come as they fall, to win the fight.");
+    expect(says(play(fight("3_pool", ["flash", ...FILL], { foes: [5] }), "play:1:e1"))).toContain("Beat the 3 standing, and the 2 that come as they fall, to win the fight.");
   });
 
   it("the fewer the Sprats, the softer each one hits", () => {
@@ -351,9 +393,10 @@ describe("what comes of felling it", () => {
   });
 
   it("the Mourner burns for each that falls beside it, and the Precentor's choir leaves with him", () => {
-    const wake = fight("3_wake", ["flash", ...FILL], { foes: [190, 5] });
+    const wake = fight("3_wake", ["flash", ...FILL], { foes: [190, 5], lit: 1 });
     expect(foes(play(wake, "play:1:e2"))[0]!.statuses["grit"]).toBe(4);
-    expect(play(fight("2_stalls", ["flash", ...FILL], { foes: [5] }), "play:1:e1").screen.screen).not.toBe("encounter");
+    const choir = fight("2_stalls", ["flash", ...FILL], { foes: [5] }), there = foes(choir).map((e) => e.uid);
+    expect(foes(play(choir, "play:1:e1")).filter((e) => there.includes(e.uid))).toEqual([]);
   });
 });
 
@@ -376,8 +419,19 @@ describe("a boss in its shapes", () => {
     expect(names(play(sweep, "play:4"))).toEqual(["The Great Bell"]);
   });
 
+  // Regression (a first player, 2026-12-22): Dawn Chorus felled two forms of the last boss while the hand was still being drawn.
+  it("is not hurt by what lands as your next turn begins, or as you draw", () => {
+    const s = laid.play(laid.fight(["chorus", "beam", ...FILL, ...FILL, ...FILL], { room: "2_beacon", foes: [1], relics: ["owl"] }), "play:1", "play:2:e1");
+    const risen = laid.page(s).enemies.map((e) => e.hp);
+    expect(names(s)).toEqual(["Chorister", "Chorister", "Chorister"]);
+    const next = laid.play(s, "endTurn:");
+    expect(laid.hand(next)).toHaveLength(6);
+    expect(laid.page(next).enemies.map((e) => e.hp)).toEqual(risen);
+    expect(marks(next)).not.toHaveProperty("rising");
+  });
+
   // A reading's player (2026-12-22) left Mother of Bells at 1 health for a hundred turns behind three Cocoons: she never grew, and Pip's Flame did.
-  it.each(["2_beacon", "2_organ", "3_beacon", "3_light"])("cannot be waited out before it changes: %s", (room) => {
+  it.each(["1_quay", "2_beacon", "2_organ", "3_beacon", "3_light"])("cannot be waited out: %s", (room) => {
     let state = fight(room, FILL, { hp: 9999 });
     const shadows = () => page(state).hand.filter((c) => c.card === cardKey("shadow")).length;
     const turns = Array.from({ length: 24 }, () => {
@@ -394,6 +448,23 @@ describe("a boss in its shapes", () => {
     expect(names(play(s, "play:1:e1"))).toEqual(["The Diamond Ring"]);
     expect(names(play(s, "play:3", "play:4", "play:5", "play:1:e1"))).toEqual(["Totality"]);
   });
+  it("the Last Dark puts out half your Flame as each of your turns starts, and its plate says how much", () => {
+    /** One blow fells the shape that stands. */
+    const fell = (state: GameState): GameState => {
+      foesOf(state)[0]!.hp = 1;
+      const flash = page(state).hand.find((c) => c.name === "Flash")!.uid;
+      return play(state, observe(game, state).legal.map((l) => l.key).find((k) => k.startsWith(`play:${flash}:`))!);
+    };
+    const flashes = Array.from({ length: 10 }, () => "flash");
+    const ring = play(fell(fight("3_beacon", [...flashes, ...FILL, ...FILL], { hp: 900, lit: 7 })), "endTurn:");
+    const dark = fell(ring);
+    expect(names(dark)).toEqual(["The Last Dark"]);
+    const had = page(dark).statuses["grit"]!;
+    expect(had).toBeGreaterThan(4);
+    expect(marks(dark)).toMatchObject({ dims: Math.floor(had / 2) });
+    // The Jar keeps every energy, so the wick does not light on the way.
+    expect(page(play(dark, "endTurn:")).statuses["grit"]).toBe(had - Math.floor(had / 2));
+  });
 });
 
 it("no foe stands in more than a third of a coast's fights", () => {
@@ -403,4 +474,49 @@ it("no foe stands in more than a third of a coast's fights", () => {
     for (const f of fights) for (const e of new Set(f.enemies.map((x) => x.enemy as string))) often.set(e, (often.get(e) ?? 0) + 1);
     for (const [e, n] of often) expect(n * 3, e).toBeLessThanOrEqual(fights.length);
   }
+});
+
+describe("a second wave", () => {
+  const plate = (state: GameState, i = 0): Record<string, string> =>
+    Object.fromEntries(((page(state).mech as { foes: FoesView }).foes.foes[foes(state)[i]!.uid] ?? []).map((m) => [m.id, m.says]));
+  const down = (state: GameState): GameState => { for (const e of foesOf(state)) e.hp = 1; return state; };
+
+  // Three first players of three felled the foes that stood alone before those had moved (2026-12-22).
+  it("comes once the first has fallen, as its plate said, unhurt until your next turn, and in an ordinary fight makes no move before it", () => {
+    const s = down(fight("2_shore", Array.from({ length: 10 }, () => "flash")));
+    expect(plate(s)["next"]).toMatch(/^When it falls, the Wax Acolyte \(\d+ health\) comes\. Nothing hurts/);
+    const after = play(s, "play:1:e1");
+    expect(names(after)).toEqual(["Wax Acolyte"]);
+    expect(plate(s)["next"]).toContain(`(${foes(after)[0]!.maxHp} health)`);
+    expect(hps(play(after, "play:2:e2", "play:3:e2"))).toEqual(hps(after));
+    const next = play(after, "endTurn:");
+    expect(next.run.hp).toBe(after.run.hp);
+    expect(plate(next)["next"]).toBeUndefined();
+    expect(hps(play(next, "play:6:e2"))[0]).toBeLessThan(hps(next)[0]!);
+  });
+
+  it("strikes at once in a hard fight, and says so before", () => {
+    const s = down(fight("2_deep", ["flash", "flash", "flash", "flash", "flash", ...FILL]));
+    expect(plate(s)["next"]).toMatch(/^When it falls, the Choir Gull \(\d+ health\) comes, and strikes at once\./);
+    const after = play(s, "play:1:e1");
+    expect(names(after)).toEqual(["Choir Gull"]);
+    expect(end(after).run.hp).toBeLessThan(after.run.hp);
+  });
+
+  it("comes though those before it left with the one who led them", () => {
+    const s = down(fight("2_stalls", ["flash", "flash", "flash", "flash", "flash", ...FILL]));
+    expect(plate(s)["next"]).toMatch(/^When the last of these falls, 3 more Choristers \(\d+ health each\) come, and strike at once\./);
+    const after = play(s, "play:1:e1");
+    expect(names(after)).toEqual(["Chorister", "Chorister", "Chorister"]);
+    expect(plate(after)["rising"]).toContain("Nothing hurts it");
+  });
+
+  it("comes with Flame while your lantern is dark, as those before it did", () => {
+    const flame = (lit: number): number[] => {
+      const s = down(fight("2_mast", ["flash", "flash", "flash", "flash", "flash", ...FILL], { lit }));
+      return [s, play(s, "play:1:e1")].map((x) => foes(x)[0]!.statuses["grit"] ?? 0);
+    };
+    expect(flame(0)).toEqual([5, 5]);
+    expect(flame(2)).toEqual([0, 0]);
+  });
 });

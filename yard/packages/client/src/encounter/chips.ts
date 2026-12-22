@@ -14,7 +14,7 @@ import { STATUSES, SYMBOLS, orList } from "@yard/core";
 import type { ChipFamily } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import type { SymbolName } from "../shared/theme/symbols.ts";
-import { STATUS_SYMBOL, SYMBOL_PAGE, partSymbol, words } from "../shared/theme/symbols.ts";
+import { STATUS_SYMBOL, SYMBOL_PAGE, mechNumber, partSymbol, words } from "../shared/theme/symbols.ts";
 
 export type { TipWords };
 
@@ -62,6 +62,8 @@ export type IntentContext = {
   readonly meter: EncounterView["meter"];
   /** The case's steps as they stand, for a Rewrite's name and count. */
   readonly steps: readonly StepView[];
+  /** Your health now, for changing places with somebody. */
+  readonly hp?: number;
 };
 
 /**
@@ -83,7 +85,7 @@ export function rewriteDelta(p: Extract<PartView, { readonly part: "rewrite" }>,
  * `who` names the enemy a Defeat way of the new step names.
  */
 export function rewriteLine(p: Extract<PartView, { readonly part: "rewrite" }>, now: string, who: (enemy: EnemyId, cast: string | null) => string): string {
-  const asks = p.goals.map((g) => (g.goal === "symbols" ? `${g.count} of ${orList(SYMBOLS.filter((s) => g.accepts.includes(s)))}` : `defeat ${who(g.enemy, g.cast)}`)).join(", or ");
+  const asks = p.goals.map((g) => (g.goal === "symbols" ? `${g.count} of ${orList(SYMBOLS.filter((s) => g.accepts.includes(s)))}` : g.goal === "deed" ? g.says : `defeat ${who(g.enemy, g.cast)}`)).join(", or ");
   return words("rewrite", { change: now === p.name ? `"${now}" now asks ${asks}.` : `"${now}" turns into "${p.name}" (${asks}).` }).line;
 }
 
@@ -209,6 +211,10 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
       case "cuff":
         out.push(plain("harm", p.n > 1 ? "2" : "1", { title: `${i.name} · ${p.n > 1 ? "The second cuff" : "A cuff"}`, line: `${words("cuff").line} ${p.n > 1 ? "It is the second: you sleep in the cell, and nothing is paid." : "With one on you, you spend one card a turn."}` }));
         break;
+      case "trade":
+        // Red where his is less than you have, so the colour says which way it goes before the number is read.
+        out.push(plain(p.n < (ctx.hp ?? p.n) ? "harm" : "case", String(p.n), { title: `${i.name} · You get ${p.n}`, line: `After everyone has swung, his health is yours, ${p.n}, and yours is his.` }));
+        break;
       case "energy":
         out.push(plain("case", `+${p.n}`, { title: `${i.name} · ${p.n} energy`, line: p.n === 0 ? "Your next card costs nothing, so there is nothing in it for you." : `You have ${p.n} more energy next turn.` }));
         break;
@@ -218,6 +224,9 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         break;
       case "untag":
         out.push(plain("case", null, { title: i.name, line: "Every tag comes off your relics." }));
+        break;
+      case "giveBack":
+        out.push(plain("case", p.n === 0 ? null : String(p.n), { title: i.name, line: p.n === 0 ? "Whatever he holds of yours comes back to your hand. It stays there, free, till you use it." : `${p.n === 1 ? "The card he holds comes" : `The ${p.n} cards he holds come`} back to your hand. ${p.n === 1 ? "It stays" : "They stay"} there, free, till you use ${p.n === 1 ? "it" : "them"}.` }));
         break;
       case "flees":
         out.push(plain("board", p.who === "self" || p.count <= 1 ? null : String(p.count), { title: `${i.name} · Leaves`, line: p.who === "self" ? "Walks out of the fight." : `${p.count} walk out of the fight.` }));
@@ -256,7 +265,9 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         const to = p.goals.find((g) => g.goal === "symbols");
         const counts = d === null || to === undefined || to.goal !== "symbols" ? "" : ` It will need ${to.count} symbols instead of ${step?.size ?? 0}.`;
         const said = rewriteLine(p, step?.name ?? p.name, (_e, cast) => cast ?? "this one");
-        out.push(plain("case", d === null ? null : signed(d), { title: `${i.name} · Rewrite`, line: said + counts }));
+        // Two who each make it longer by 1 say 1 each; the step's own tile has the sum.
+        const own = p.grows ?? d;
+        out.push(plain("case", own === null ? null : signed(own), { title: `${i.name} · Rewrite`, line: said + counts }));
         break;
       }
       case "swap":
@@ -273,6 +284,9 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         break;
       case "mend":
         out.push({ ...plain("self", `+${p.amount}`, { title: `${i.name} · mends ${p.amount}`, line: p.who === "self" ? `Gets back ${p.amount} health.` : `Gives ${p.name} back ${p.amount} health.` }), faces: p.who === "self" ? [] : [p.who] });
+        break;
+      case "mech":
+        out.push(plain("case", mechNumber(p.ev, p.n), { title: i.name, line: `${p.text.charAt(0).toUpperCase()}${p.text.slice(1)}.` }));
         break;
       case "heal":
         out.push(plain("case", `+${p.amount}`, { title: `${i.name} · Heal ${p.amount}`, line: `Heals ${p.amount}.` }));
@@ -292,8 +306,9 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
  * owner's rule, BRIEF 5.4; the frame checks found it on the Crowd's case), so it stays in the tooltip.
  */
 export function comingChip(i: IntentView): Chip {
-  const due = i.action.startsWith("interest_due_") ? (i.text.split(" ").at(-1) ?? null) : null;
-  const line = due !== null ? `In ${due} ${due === "1" ? "turn" : "turns"} the Ragman starts gaining 2 Grit every turn.` : i.text === i.name ? words("clock").line : i.text;
+  // A move whose name ends in how many turns are left shows the number on its clock.
+  const due = /_(?:due|in)_\d+$/.test(i.action) ? (i.text.split(" ").at(-1) ?? null) : null;
+  const line = due !== null && !i.action.startsWith("interest_due_") ? `${i.text}.` : due !== null ? `In ${due} ${due === "1" ? "turn" : "turns"} the Ragman starts gaining 2 Grit every turn.` : i.text === i.name ? words("clock").line : i.text;
   return { family: "board", sym: "clock", times: null, n: due, byThen: null, nothing: false, riders: [], faces: [], tip: { title: due !== null ? i.text : i.name, line, page: "t:intent" }, hit: null };
 }
 

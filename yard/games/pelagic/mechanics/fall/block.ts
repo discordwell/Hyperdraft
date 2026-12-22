@@ -15,6 +15,7 @@ import type { BlockWhy, Ev, FallState, FallTuning, Follower, KinBlock, Order, St
 import { FALL_EV } from "../types.ts";
 import { FALL_SOURCE, acts, fallIntentHidden, foeCause, foeData, foeTakes, ruleCause, showMarks, shownAction } from "./foes.ts";
 import { anyStatic, byId, canBlock, causeOf, floorStatic, foeMark, foeRead, has, isKin, keepsakeStatic, kinBySize, kinPower, leftOf, powerOf, sizeOf, staticOf, strikesOf, theHunter, topOf, toughnessOf } from "./floor.ts";
+import { ownHears } from "./own.ts";
 import { ordersTaken } from "./payload.ts";
 import { bearerId, happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { setOut, strikersOf } from "./round.ts";
@@ -44,6 +45,8 @@ const STRUCK = "turn.struck ";
 const STRUCK_SUNK = "turn.strucksunk";
 export const setsForth = (s: FallState, f: Follower): void => void (s.flags[STRUCK + bearerId(s, topOf(s, f))] = 1);
 export const hasSunk = (s: FallState, f: Follower): void => void (s.flags[STRUCK + bearerId(s, f)] === 1 && (s.flags[STRUCK_SUNK] = (s.flags[STRUCK_SUNK] ?? 0) + 1));
+/** Whether it has set out on a strike this turn. */
+export const hasStruck = (s: FallState, f: Follower): boolean => s.flags[STRUCK + bearerId(s, topOf(s, f))] === 1;
 /** How many of the others strike this turn: those that have, one gone since too, and those told to. */
 function othersStrike(es: EncSim, s: FallState, f: Follower): number {
   const who = new Set(Object.keys(s.flags).filter((k) => k.startsWith(STRUCK)).map((k) => k.slice(STRUCK.length)));
@@ -159,13 +162,18 @@ function saving(es: EncSim, s: FallState, clear: readonly Striker[], all: readon
 /** A copy of the fight, to try things on. */
 const copyOf = (es: EncSim): EncSim => encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) });
 
-/** Reads a copy of the fight as the strikers have set out on these orders: the eaters have eaten, the strikers gulped and done what they do as they strike. */
-function asTheyStrike<T>(es: EncSim, s: FallState, orders: readonly Order[], read: (es: EncSim, s: FallState, strikers: readonly Follower[]) => T): T | null {
+/**
+ * Reads a copy of the fight as the strikers have set out on these orders: the eaters have eaten, the strikers gulped and
+ * done what they do as they strike. `known`: the id the screen knows one by, which is another's on the copy once it has
+ * left and joined again.
+ */
+function asTheyStrike<T>(es: EncSim, s: FallState, orders: readonly Order[], read: (es: EncSim, s: FallState, strikers: readonly Follower[], known: (f: Follower) => number) => T): T | null {
   if (!ordersTaken(es, s, orders).some((o) => o.kind === "s")) return null;
   const at = copyOf(es);
   const copy = fallOf(at)!;
   setOut(at, copy, orders);
-  return at.enc.outcome === null ? read(at, copy, strikersOf(copy)) : null;
+  const ids = new Map(s.followers.map((f) => [bearerId(s, f), f.id]));
+  return at.enc.outcome === null ? read(at, copy, strikersOf(copy), (f) => ids.get(bearerId(copy, f)) ?? f.id) : null;
 }
 
 /** How many were told to strike together, one that has sunk since too. */
@@ -174,15 +182,15 @@ export const together = (s: FallState): number => s.orders.filter((o) => o.kind 
 /** The blocks as they will be for these orders: what the screen draws before END TURN and the round does. Pure. */
 export function kinBlocks(es: EncSim, s: FallState, orders: readonly Order[]): readonly KinBlock[] {
   if (!kinBySize(es, s).some((e) => canBlock(s, e))) return [];
-  return asTheyStrike(es, s, orders, (at, copy, strikers) => blocksNow(at, copy, strikers, { together: together(copy) })) ?? [];
+  return asTheyStrike(es, s, orders, (at, copy, strikers, known) => blocksNow(at, copy, strikers, { together: together(copy) }).map((b) => ({ ...b, striker: known(byId(copy, b.striker)!) }))) ?? [];
 }
 
 /** Each striker as it sets out on these orders: its power and toughness, and its strike by its parts. */
 export type StrikerAhead = { readonly striker: number; readonly power: number; readonly toughness: number; readonly parts: readonly StrikePart[] };
 export function strikesAhead(es: EncSim, s: FallState, orders: readonly Order[]): readonly StrikerAhead[] {
   return (
-    asTheyStrike(es, s, orders, (at, copy, strikers) =>
-      strikers.map((f) => ({ striker: f.id, power: powerOf(at, copy, f), toughness: toughnessOf(at, copy, f), parts: strikeParts(at, copy, f) })),
+    asTheyStrike(es, s, orders, (at, copy, strikers, known) =>
+      strikers.map((f) => ({ striker: known(f), power: powerOf(at, copy, f), toughness: toughnessOf(at, copy, f), parts: strikeParts(at, copy, f) })),
     ) ?? []
   );
 }
@@ -300,6 +308,7 @@ function meets(es: EncSim, s: FallState, e: EnemyState, g: Follower, n: number, 
     if (o.threads > 0) sting(es, s, g, o.threads, cause, foe);
   });
   delete s.flags["gape"];
+  if (!kin && es.enc.outcome === null) ownHears(es, s, "met", g);
   return o.through === null ? 0 : Math.max(0, n - shell - room - o.through);
 }
 

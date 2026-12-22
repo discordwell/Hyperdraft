@@ -28,7 +28,7 @@ export type PoolTag = DelveArchetype | "starter" | "neutral";
 export type DeckTag = DelveArchetype | "any" | "ahead" | "answer" | "dark" | "rise";
 
 /** A card field beyond its ops that its shape holds (types.ts `CourseCardData`, `WallData`). */
-export type CardField = "feedsAs" | "footing" | "onBuild" | "deep" | "onFace" | "forgeStep" | "edgesAs" | "comesBack" | "fall" | "bites" | "guards" | "healthPer";
+export type CardField = "feedsAs" | "onBuild" | "deep" | "onFace" | "forgeStep" | "edgesAs" | "comesBack" | "fall" | "bites" | "guards" | "healthPer";
 
 /** One card of the decided pool. */
 export type CardSkeleton = {
@@ -78,7 +78,7 @@ export const POOL = {
   pick: { name: "Pick", part: "P-rules", arch: "starter", rarity: "starter", width: 1, kind: "edge", type: "attack", shape: ["hit"], digs: true, for: ["any"], decided: "hit(front, M); digs 1. As built." },
   mattock: { name: "Mattock", part: "P-rules", arch: "starter", rarity: "starter", width: 2, kind: "edge", type: "attack", shape: ["hit"], digs: true, for: ["any"], decided: "hit(front, 2M+2); digs 2. As built." },
   chisel: { name: "Chisel", part: "P-rules", arch: "starter", rarity: "starter", width: 1, kind: "edge", type: "attack", shape: ["hit", "tier"], for: ["any"], decided: "hit(farthest, M), tier(next, 1). As built; keeps its tier (B14)." },
-  brace: { name: "Brace", part: "P-rules", arch: "starter", rarity: "starter", width: 1, kind: "move", type: "skill", shape: ["guard", "guardIfDigs"], for: ["any"], decided: "guard(M+1). 2026-12-22: and guardIfDigs(next, M+1): the first deck's order to find." },
+  brace: { name: "Brace", part: "P-rules", arch: "starter", rarity: "starter", width: 1, kind: "move", type: "skill", shape: ["guard", "guardIfDigs"], for: ["any"], decided: "guard(M+1). 2026-12-22: and guardIfDigs(next, M+1), paid as that card digs ore: the first deck's order to find." },
   wall: { name: "Drystone Wall", part: "P-rules", arch: "mason", rarity: "starter", width: 1, kind: "stands", type: "skill", shape: [], feeds: "wall", wall: true, for: ["mason"], decided: "wall(2M, M); feeds wall. As built; the bench makes it." },
   lamp: { name: "Lampstone", part: "P-rules", arch: "lamplight", rarity: "starter", width: 1, kind: "stands", type: "skill", shape: ["light"], beside: true, fields: ["onBuild"], for: ["lamplight"], decided: "light; beside the course after its Work. As built; the bench makes it. 2026-12-22: as you lay it, status(front, blinded, 0/0/1/2/3)." },
   drive: { name: "Drive Home", part: "P-cairn", arch: "cairn", rarity: "uncommon", width: 1, kind: "move", type: "attack", shape: ["hitStanding"], seed: true, for: ["cairn"], decided: "hitStanding(front, M, cairn, base 1): 1 + rise(c) separate hits of M, each on the front foe as it stands (B2, S22; P-roads builds the separate hits); a first-morning seed." },
@@ -89,21 +89,21 @@ export const POOL = {
   wedgecairn: { name: "Wedge Cairn", part: "P-cairn", arch: "cairn", rarity: "common", width: 1, kind: "stands", type: "skill", shape: ["status"], feeds: "cairn", for: ["cairn", "quarry"], decided: "A4 r3 (LN467): status(front, cracks, M) at every Work; feeds cairn: a Cairn that cracks the front foe, Standing Stone's shape with Cracks in place of Guard." },
   heaped: { name: "Heaped Cairn", part: "P-cairn", arch: "cairn", rarity: "common", width: 1, kind: "stands", type: "skill", shape: ["tier"], feeds: "cairn", fields: ["feedsAs"], for: ["cairn"], decided: "tier(next, 1); counts as two Cairns (feedsAs 2, S10). 2026-12-22: tier(next, 1/1/2/3/4)." },
   guide: { name: "Guide Stone", part: "P-cairn", arch: "cairn", rarity: "rare", width: 1, kind: "stands", type: "skill", shape: ["twice", "tier"], feeds: "cairn", for: ["cairn"], decided: "twice(next); feeds cairn. 2026-12-22: and tier(next, LIFT)." },
-  foot: { name: "Set the Foot", part: "P-cairn", arch: "cairn", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["tier"], fields: ["footing"], for: ["cairn"], decided: "a footing: for the Work it is laid in it counts as a Cairn, and so does everything else standing (S14); the next card gains the forge's tiers (the cards round, 2026-12-22)." },
+  foot: { name: "Rocking Stone", part: "P-cairn", arch: "cairn", rarity: "common", width: 1, kind: "stands", type: "skill", shape: ["hitPer"], feeds: "cairn", fields: ["onBuild"], for: ["cairn"], decided: "2026-12-22: as you lay it, widen(1); hitPer(front, cairn, M) at every Work; feeds cairn: a Cairn that brings its own block and hits. It was Set the Foot, a footing (S14) for one Work." },
   capstone: { name: "Capstone", part: "P-cairn", arch: "cairn", rarity: "uncommon", width: 1, kind: "stands", type: "skill", shape: ["tierPer", "tier"], for: ["cairn"], decided: "tierPer(right, cairn, 1): every card to its right fires a tier higher for each Cairn standing; not itself a Cairn. 2026-12-22: and tier(next, LIFT)." },
   landslide: { name: "Landslide", part: "P-cairn", arch: "cairn", rarity: "rare", width: 1, kind: "move", type: "attack", shape: ["cairnfall"], for: ["cairn"], decided: "cairnfall(every, 2M): throws down every Cairn standing; every foe takes rise(c) separate hits of 2M; the Cairns go to the discard pile and free their blocks (S23)." },
   behindstones: { name: "Stand Behind the Stones", part: "P-cairn", arch: "cairn", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["guardRise"], for: ["cairn"], decided: "guardRise(cairn, M, base 1): Guard M x (1 + rise(c))." },
   counting: { name: "Counting Stones", part: "P-cairn", arch: "cairn", rarity: "uncommon", width: 1, kind: "stands", type: "skill", shape: ["countLaid"], feeds: "cairn", for: ["cairn"], decided: "countLaid(every fourth, 2 times at stone); feeds cairn (the cards round, 2026-12-22)." },
   readstones: { name: "Read the Stones", part: "P-cairn", arch: "cairn", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["tier", "tierPer", "tier"], for: ["cairn"], decided: "tier(right, 1), tierPer(next, cairn, 1) (A6 r1, LN749: every card to its right a tier first). 2026-12-22: and tier(next, LIFT)." },
   fold: { name: "Raise the Fold", part: "P-mason", arch: "mason", rarity: "rare", width: 1, kind: "spike", type: "skill", shape: ["foldMend"], wall: true, spike: "counts", seed: true, for: ["mason"], decided: "as built: foldMend(front, wall, from 2), wall(2M, M), rings; every Fold standing counts (cap 5, P-roads); its numbers stay until its decks are measured (LN140); a first-morning seed." },
-  turf: { name: "Turf Wall", part: "P-mason", arch: "mason", rarity: "common", width: 1, kind: "stands", type: "skill", shape: [], feeds: "wall", wall: true, fields: ["fall"], for: ["mason"], decided: "wall(M, M); at no health it lies flat, keeps its block and stands again at its next fire (S16 fall \"flat\"); feeds wall." },
-  hurdle: { name: "Gate Hurdle", part: "P-mason", arch: "mason", rarity: "uncommon", width: 1, kind: "stands", type: "skill", shape: [], feeds: "wall", wall: true, fields: ["bites"], for: ["mason"], decided: "wall(M+2, M); a foe whose hit it takes is Blinded 1 (S16 bites); feeds wall." },
+  turf: { name: "Turf Wall", part: "P-mason", arch: "mason", rarity: "common", width: 1, kind: "stands", type: "skill", shape: ["strikeOff"], feeds: "wall", wall: true, fields: ["fall"], for: ["mason"], decided: "wall(M, M); at no health it lies flat, keeps its block and stands again at its next fire (S16 fall \"flat\"); strikeOff: a card beside it that hits has it hit for its health and lose half; feeds wall." },
+  hurdle: { name: "Gate Hurdle", part: "P-mason", arch: "mason", rarity: "uncommon", width: 1, kind: "stands", type: "skill", shape: ["strikeOff"], feeds: "wall", wall: true, fields: ["bites"], for: ["mason"], decided: "wall(M+2, M); a foe whose hit it takes is Blinded 1 (S16 bites); strikeOff, as Turf Wall; feeds wall." },
   rampart: { name: "Rampart", part: "P-mason", arch: "mason", rarity: "rare", width: 1, kind: "stands", type: "skill", shape: [], feeds: "wall", wall: true, fields: ["guards"], for: ["mason"], decided: "wall(3M, M); Wren gains Guard equal to each of its mends (S16 guards; LN141 reads it); feeds wall." },
   buttress: { name: "Buttress", part: "P-mason", arch: "mason", rarity: "uncommon", width: 1, kind: "stands", type: "skill", shape: ["hitBack"], for: ["mason"], decided: "hitBack(right, 2M): each hit a wall to its right takes hits the foe back; not a wall (the cards round, 2026-12-22)." },
   gatepost: { name: "Gatepost", part: "P-mason", arch: "mason", rarity: "common", width: 1, kind: "stands", type: "skill", shape: ["mendWalls", "unbatter"], for: ["mason", "answer"], decided: "mendWalls(right, D) at each Work; unbatter(right): batter on the walls to its right is a plain hit, and reach meets them; not a wall (the cards round, 2026-12-22)." },
   topple: { name: "Topple", part: "P-mason", arch: "mason", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["hit", "topple"], for: ["mason"], decided: "hit(front, M), then topple(front, LIFT): throws down every wall to its left, but not the Fold, and each hits for the health of them all (2026-12-22; it was one hit for their sum), the last once more for each step of a raise." },
   rebuild: { name: "Rebuild", part: "P-mason", arch: "mason", rarity: "uncommon", width: 1, kind: "stands", type: "skill", shape: ["rebuild"], for: ["mason"], decided: "rebuild(1 at stone): while it stands a wall or Cairn that falls comes back to the hand next turn, higher for the fight; not a wall (the cards round, 2026-12-22)." },
-  raisecourse: { name: "Raise a Course", part: "P-mason", arch: "mason", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["mendWalls"], for: ["mason"], decided: "mendWalls(all, own): every wall mends its own mend now." },
+  raisecourse: { name: "Raise a Course", part: "P-mason", arch: "mason", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["mendWalls"], for: ["mason"], decided: "mendWalls(all, own): every wall mends its own mend now." },
   behindwall: { name: "Rob the Walls", part: "P-mason", arch: "mason", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["robWalls"], for: ["mason"], decided: "2026-12-22: robWalls(front, M): each wall loses half its health, and one hit for M and all they lost. It was Behind the Wall, guardFrom(frontWall): Guard equal to that health (LN141)." },
   staggered: { name: "Staggered Stones", part: "P-mason", arch: "mason", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["stagger"], for: ["mason"], decided: "stagger(M): left to right, each wall gains the health of the one before it, and M (the cards round, 2026-12-22)." },
   penin: { name: "Pen Them In", part: "P-mason", arch: "mason", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["statusPer", "status"], for: ["mason"], decided: "statusPer(every, blinded, wall, 1): Blinded 1 on every foe for each wall standing. 2026-12-22: and 0/0/1/2/3 more." },
@@ -387,7 +387,7 @@ export const RUN_POOL = {
   seedsDraw: 3,
   // 2026-12-22 (BRIEF 5.95): the cards that feed each scaler, one of which the run lays out with it.
   partners: {
-    drive: ["heaped", "waymark", "cairn"],
+    drive: ["foot", "wedgecairn", "cairn"],
     fold: ["turf", "hurdle", "raisecourse"],
     temper: ["hatchet", "drawedge", "adze"],
     lightroom: ["glowworm", "ineyes", "dazzle"],
@@ -502,11 +502,11 @@ export const PARTS: Readonly<Record<Part, PartSkeleton>> = {
       "yard/games/delve/test/pool/rules.test.ts",
     ],
     builds:
-      "the run's rules the pool sets: the starter's kinds at rarity starter (LN77), caps 2 and 9 (the hand's ten, plays a turn), B12's distinct-reward draw (drawPerFound), the offers, the rare's pity and a boss's rares (B5.14-rarity-boss), Keld's bench, the seeds until ask A3-seeds, Pack Saddle's offerSize, the keepsakes wired into the content (relics) and the course's call of each keepsake hook (../keepsakes.ts), a footing and a Rubble's draw, the forge's forgeStep and forgeFree, and the players' fit and decks for the pool (LN166)",
+      "the run's rules the pool sets: the starter's kinds at rarity starter (LN77), caps 2 and 9 (the hand's ten, plays a turn), B12's distinct-reward draw (drawPerFound), the offers, the rare's pity and a boss's rares (B5.14-rarity-boss), Keld's bench, the seeds until ask A3-seeds, Pack Saddle's offerSize, the keepsakes wired into the content (relics) and the course's call of each keepsake hook (../keepsakes.ts), a Rubble's draw, the forge's forgeStep and forgeFree, and the players' fit and decks for the pool (LN166)",
   },
   "P-counts": {
     paths: ["yard/games/delve/mechanics/course/ops/counts.ts", "yard/games/delve/client/ops/counts.tsx", "yard/games/delve/test/pool/counts.test.ts"],
-    builds: "every count the pool reads (S10 lights set this fight, on the course and beside it; feedsAs; S12 countDouble; S14 footings; oreBeyond, marks, foes, statuses, kinds, cracksFront) and the ops tierPer, countDouble, guardPer, guardRise",
+    builds: "every count the pool reads (S10 lights set this fight, on the course and beside it; feedsAs; S12 countDouble; oreBeyond, marks, foes, statuses, kinds, cracksFront) and the ops tierPer, countDouble, guardPer, guardRise",
   },
   "P-cairn": {
     paths: ["yard/games/delve/content/pool/cairn.ts", "yard/games/delve/mechanics/course/ops/stones.ts", "yard/games/delve/client/ops/stones.tsx", "yard/games/delve/test/pool/cairn.test.ts"],
@@ -514,7 +514,7 @@ export const PARTS: Readonly<Record<Part, PartSkeleton>> = {
   },
   "P-mason": {
     paths: ["yard/games/delve/content/pool/mason.ts", "yard/games/delve/mechanics/course/ops/walls.ts", "yard/games/delve/client/ops/walls.tsx", "yard/games/delve/test/pool/mason.test.ts"],
-    builds: "the mason road's cards and the ops mendWalls, robWalls, unbatter, hitBack, rebuild and stagger (S17 to S19; the cards round of 2026-12-22)",
+    builds: "the mason road's cards and the ops mendWalls, robWalls, unbatter, hitBack, strikeOff, rebuild and stagger (S17 to S19; the cards round of 2026-12-22)",
   },
   "P-edge": {
     paths: ["yard/games/delve/content/pool/edge.ts", "yard/games/delve/mechanics/course/ops/edges.ts", "yard/games/delve/client/ops/edges.tsx", "yard/games/delve/test/pool/edge.test.ts"],

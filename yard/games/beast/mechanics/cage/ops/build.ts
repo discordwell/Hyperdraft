@@ -369,7 +369,11 @@ const points: Points = {
   },
   barsPut: ({ s, card, n }) => barsPut({ s, card, n }),
   // May fall under 0 here: a family after this one may add to a push, and rules.ts `pushOf` stops the sum at 0.
-  push: ({ s, th, push }) => push - (s.fam?.build?.off[key(th.uid)] ?? 0),
+  push: ({ s, th, push, told }) => {
+    const off = s.fam?.build?.off[key(th.uid)] ?? 0;
+    if (off > 0) told?.("cage_match", -off);
+    return push - off;
+  },
 };
 
 // ---- the words --------------------------------------------------------------------------------------------------------
@@ -382,18 +386,18 @@ function text(ev: PoolCardEv, k: number, q: (noun: (n: number) => string) => str
     case "cheapHold":
       return `this turn, holding the door costs ${num} health for each bar short`;
     case "spareHalf":
-      return `this turn, a shut door leaves up every bar it did not need, and ${k === 50 ? "half" : `${k}%`} of those it did, rounded down`;
+      return k === 50 ? "this turn, a shut door takes only half the bars it needs, rounded up" : `this turn, a shut door leaves up every bar it did not need, and ${k}% of those it did, rounded down`;
     // On a face it is said in `scaffold`'s sentence (words.ts).
     case "scaffoldMore":
       return `a shut door puts up ${q((m) => (m === 1 ? "more bar" : "more bars"))}`;
     case "halfHold":
       return `this turn, holding the door costs 1 health for every ${num} bars short`;
     case "releaseOne":
-      return "the thing in the cage that pushes least goes back out at half its nerve";
+      return "the cage's weakest pusher gets out at half its nerve";
     case "releaseNear":
-      return `the thing in the cage that pushes least goes back out ${num} short of its nerve`;
+      return `the cage's weakest pusher gets out ${num} short of its nerve`;
     case "brawl":
-      return `the cage's two hardest pushers fight: take the weaker's push off both this turn and gain it as ${said.block}`;
+      return `the two hardest pushers fight: take the weaker's push off both as your ${said.block}`;
     case "brawlOn":
       return `${text("brawl", k, q, who, said)}. Again while two push`;
     case "drawByCells":
@@ -403,13 +407,13 @@ function text(ev: PoolCardEv, k: number, q: (noun: (n: number) => string) => str
     case "barsByDrew":
       return `put up ${q((m) => (m === 1 ? "bar" : "bars"))} for each card this draws`;
     case "barsByCaught":
-      return `put up a bar for every ${num} things you have shut in this run`;
+      return `put up a bar for every ${num} things shut in this run`;
     case "barsByCaughtAgain":
-      return `put up a bar for every ${num} things you have shut in this run. Count them again for each cell shut this fight`;
+      return `put up a bar for every ${num} things shut in this run. Count them again for each cell shut this fight`;
     case "blockToBars":
       return `turn ${shareBefore(k, "your Block")} into bars`;
     case "barsUp":
-      return `for the rest of the fight, every card that puts up bars puts up ${liftWords(k)}`;
+      return `this fight, every card that puts up bars puts up ${liftWords(k)}`;
     // A3 r2 (judge-true-text, minor): the number, as Brace Yourself and Spare Key print theirs.
     case "holdNow":
       return `shut the door now. If the bars are short, you hold it and lose ${k > 0 ? k : said.doorPrice} health for each bar short`;

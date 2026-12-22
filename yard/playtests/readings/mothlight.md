@@ -1,11 +1,12 @@
-# Mothlight: the build of 22 December 2026, 15:10 (5febbdd30), read by 15:33
+# Mothlight: the build of 22 December 2026, 20:02 (27695b2f9), read by 20:23
 
-- **On Hard the strongest test player won 49 of 60 runs, so 70 to 89 in 100**; the player with a person's habits 22 of 30, so 56 to 86. On Regular the strongest won 27 of 30. Hard is far too easy now: on 78a46cd22, the page before last, the strongest won 2 of 40.
-- **Why it turned: the cards were raised, and our player's list of what each card is worth was measured anew on them.** It now takes Burn the Boats (36 of 46 times it is offered, none of 42 before), Moth Swarm, Daybreak, Letters Home, Paper Boat and Comet Tail. So part of the jump is our player learning what the cards do, and not the game growing softer.
-- **Ordinary fights hardly ask anything:** of a hundred in Acts 1, 2 and 3, 31, 31, 40 are over on turn 1, 90, 86, 89 by turn 2, and 83, 65, 60 cost no health at all.
-- **In Act 1 the first deck does it:** Afterglow and First Light deal two thirds of the damage in the fights that end on turn 1. In Act 3 it is Daybreak first, then Afterglow and Firefly.
-- **What still ends a run is mostly the last fight** (of those that met it): Call Them Home 7 of 46, The Light That Walks 4 of 36, Cold Mooring 2 of 18, Organ Pit 1 of 54. The strongest comes to the three bosses with 57, 50 and 37 of about 62 health and pays 2, 8 and 10.
-- The dearest ordinary fights are Cold Mooring, Last Pier and The Nave, 6 health each.
-- The new map (a shop, a dark stop or an ambush can now stand before the last fight) changed little: the older cards with this map won 17 of 29 runs, without it 14.
-- Its maker is lowering Letters Home, Burn the Boats and Daybreak, and gives the foes of Acts 2 and 3 more health next.
-- How: the strongest's runs are of 758295fe0, whose rules are this build's; test players that see only what a player sees, in their quick form. Kinds of deck were not played.
+- **The build that is live since 20:22 (e48b4e671) is a little kinder:** there a win that puts the lantern out heals 3 for each light. All else on this page holds for it.
+- **On Hard the strongest test player won 9 of 30 runs, so 17 to 48 in 100;** the game's lead counted 25 of 80 with it. From the same thirty starts it won 10 on the build of 19:32. **On Regular it won 18 of 30, so 42 to 75.**
+- **Expect it to be easier than that for a person who finds the cards that double.** They were cut on this build after people won six of six with them; the test player plans one turn at a time and never could play them, so it does not feel the cut either.
+- **Act 1 loses nobody much:** one run of thirty; its hard fights cost 10 health, its bosses 7, its ordinary fights 1.
+- **Act 2's bosses got dearer:** 15 health where they cost 10, All the Stops 17. An ordinary fight there costs 5, a hard one 14.
+- **Act 3 ends most runs (13 of 21 lost):** ordinary fights cost 9, hard ones 14, the last boss 18. Noon Hole, The Still Point and The Wake ended two runs each.
+- **Light carried from fight to fight matters:** with that rule switched off the same player won 4 of 30.
+- **The three deals make it harder, none hopeless** (twenty runs each; 9 won without a deal): Keep It Lit 7, Two Moons 6, Nothing Overboard 4.
+- **The Dark Lantern** was taken in 8 of the 30 Hard runs and won one of them.
+- How: 150 runs by a test player that sees only what a player sees, in its quick form. The player with a person's habits was not played on this build.

@@ -29,6 +29,7 @@ import { answerOf, answeringCards, answersTo } from "./engine/answer.ts";
 import { secondOf } from "./engine/second.ts";
 import type { ActorForecast, TurnForecast } from "./engine/forecast.ts";
 import { forecastTurn, intentAction } from "./engine/forecast.ts";
+import { isFoundOut } from "./engine/public-sample.ts";
 import { caseDef, encSim, enemyByUid, enemyDef } from "./engine/lookup.ts";
 import { actionDef, effectiveAction, intentHidden } from "./engine/intents.ts";
 import { cloneState } from "./engine/clone.ts";
@@ -49,6 +50,7 @@ import { andList, capitalize, enemyCount, midSentence, orList } from "./text/gra
 import { answerSays, secondWhen, wordsOf } from "./text/words.ts";
 import type { Sym } from "./symbols.ts";
 import { inSymbolOrder } from "./symbols.ts";
+import { caseHere } from "./run/jobs.ts";
 
 /** One step the spend puts symbols or wilds on: how many, and its count after. */
 export type StepLanding = { readonly step: StepKey; readonly optional: boolean; readonly adds: number; readonly after: number };
@@ -75,7 +77,7 @@ export type SpendLanding = {
   readonly lost: SymbolPool;
   /** Rule 28 (ruling 10): the symbols and wilds held for later steps once the spend is placed, those held before it included. */
   readonly held: SymbolPool;
-  /** False when a card you have not seen, drawn or shuffled at the end of your turn, decides some of it. */
+  /** False when a card you have not seen, drawn or shuffled at the end of your turn, or something a rule keeps from you, decides some of it. */
   readonly certain: boolean;
 };
 
@@ -84,7 +86,9 @@ export type PlanUnknown =
   /** V34f (Smoked Glasses): the enemies' intents are hidden, so their hits are left out. */
   | { readonly why: "hiddenIntents" }
   /** An end-of-turn effect draws or shuffles cards you have not seen, so what follows may differ. */
-  | { readonly why: "unseenCard" };
+  | { readonly why: "unseenCard" }
+  /** A rule of the room keeps something from you that ending the turn tells (Knock Three Times: what the door wants). */
+  | { readonly why: "foundOut" };
 
 /**
  * An enemy the end of your turn brings in, just in (rule 54): the wave it comes with (null for a summon), where its figure waits now
@@ -149,6 +153,11 @@ export type EndTurnPlan = {
   readonly mech?: readonly MechEvent[];
 };
 
+/** Every hit an end of turn brings you, and what gets past your Block: the ones that land as your turn ends (a car hitting something) and the ones that come after. */
+export function coming(p: Pick<EndTurnPlan, "total" | "afterBlock" | "early">): { readonly total: number; readonly afterBlock: number } {
+  return { total: p.total + (p.early?.total ?? 0), afterBlock: p.afterBlock + (p.early?.afterBlock ?? 0) };
+}
+
 /**
  * An intent as shown, its numbers read as the actor comes to act (rule 47):
  * what it does part by part, and its sentence for the log. Rule 155 (the
@@ -171,12 +180,14 @@ export function intentView(now: EncSim, f: ActorForecast): IntentView | null {
   return { action: def.id, name: def.name, text, hesitate: f.intent.hesitate, nothing: f.nothing, ...(held === null ? {} : { heldBy: held }), parts: f.nothing === null ? parts : zeroed(parts), ...(answer === null ? {} : { answer }), ...(second === null ? {} : { second }) };
 }
 
+const butNames = (game: Game, but: readonly EnemyId[] | undefined): string | undefined => (but === undefined || but.length === 0 ? undefined : orList(but.map((e) => enemyDef(game.content, e).name)));
+
 /** The end of an action's words where he has a second move (engine/second.ts): "; hit him and it is Shovel 9 instead". */
 export function insteadOf(game: Game, kase: CaseId | null, pattern: PatternDef, def: ActionDef, who: "scene" | "enemy"): string {
   if (def.second === undefined) return "";
-  const { when, to } = def.second;
+  const { when, to, but } = def.second;
   const step = typeof when === "object" && kase !== null ? orList(caseSteps(caseDef(game.content, kase)).filter((s) => when.reach.includes(s.key)).map((s) => s.name)) : null;
-  return `; ${secondWhen(typeof when === "object" ? "reach" : when, step)} and it is ${midSentence(actionText({ game, combat: null }, actionDef(pattern, to), who))} instead`;
+  return `; ${secondWhen(typeof when === "object" ? "reach" : when, step, butNames(game, but))} and it is ${midSentence(actionText({ game, combat: null }, actionDef(pattern, to), who))} instead`;
 }
 
 /** What this enemy does instead of the move he shows now (engine/second.ts), its numbers as they would land. */
@@ -191,7 +202,7 @@ function secondView(now: EncSim, f: ActorForecast): SecondView | null {
   const step = openSteps(now.enc.progress).find((x) => guards.includes(x.key))?.def.name ?? null;
   return {
     when: typeof s.when === "object" ? "reach" : s.when,
-    step,
+    step, ...(s.but.length === 0 ? {} : { but: butNames(now.game, s.but)! }),
     name: s.does.name, text: actionText({ game: f.at.game, combat: { es: f.at, ctx } }, s.does, f.actor.actor), parts: partsOf({ es: f.at, ctx, how: s.does.how ?? null, now }, s.does.effect),
   };
 }
@@ -203,7 +214,7 @@ function answerView(now: EncSim, f: ActorForecast): AnswerView | null {
   const a = e === undefined ? null : answerOf(now, e);
   if (e === undefined || a === null) return null;
   const open = answersTo(now, e).length > 0;
-  return "gold" in a ? { symbol: null, gold: a.gold, cards: [], open } : { symbol: a.symbol, gold: null, cards: answeringCards(now, a), open };
+  return "gold" in a ? { symbol: null, gold: a.gold, afford: now.run.gold >= a.gold, cards: answeringCards(now, a), open } : { symbol: a.symbol, ...(a.does === undefined ? {} : { does: a.does }), gold: null, cards: answeringCards(now, a), open };
 }
 
 /**
@@ -231,7 +242,7 @@ function waveSlot(origin: string): { readonly wave: number; readonly slot: numbe
 
 /** The actors of a forecast as the screen draws them, and what of them cannot be known. `es` is the state now. */
 export function planOf(es: EncSim, fc: TurnForecast): { readonly actors: readonly PlanActor[]; readonly unknown: readonly PlanUnknown[] } {
-  const kase = caseDef(es.game.content, es.enc.caseId);
+  const kase = caseHere(es);
   const waiting = waitingSlots(
     kase,
     es.enc.waves.map((w) => w.came),
@@ -263,6 +274,7 @@ export function planOf(es: EncSim, fc: TurnForecast): { readonly actors: readonl
   // Only the hits of enemies that act are left out; one just in lands nothing in the coming enemy turn (rule 54).
   if (board.some((a) => a.unknown && !a.justIn)) unknown.push({ why: "hiddenIntents" });
   if (fc.drew) unknown.push({ why: "unseenCard" });
+  if (fc.foundOut) unknown.push({ why: "foundOut" });
   return { actors: [...board, ...arrivals, scene], unknown };
 }
 
@@ -290,7 +302,7 @@ export function tellView(es: EncSim, comes: readonly EnemyId[]): TellView | null
     if (at === -1) arrivals.push({ enemy, name: enemyDef(es.game.content, enemy).name, count: 1 });
     else arrivals[at] = { ...arrivals[at]!, count: arrivals[at]!.count + 1 };
   }
-  const kase = caseDef(es.game.content, es.enc.caseId);
+  const kase = caseHere(es);
   const cap = kase.waves[wave]!.upTo;
   const standing = (enemy: EnemyId) => hereOf(es, enemy);
   const cuts = cap !== undefined && (comes.length < slots.length || arrivals.some((a) => standing(a.enemy) + a.count > cap));
@@ -303,7 +315,7 @@ export function tellView(es: EncSim, comes: readonly EnemyId[]): TellView | null
 
 /** Rule 176 (ruling 27): wave `i`'s own effect the first time it comes in, as the case's, or null (none, or it has come). */
 function onInOf(es: EncSim, i: number): { readonly effect: Effect; readonly ctx: EffectCtx } | null {
-  const effect = caseDef(es.game.content, es.enc.caseId).waves[i]?.onIn;
+  const effect = caseHere(es).waves[i]?.onIn;
   if (effect === undefined || effect.length === 0 || es.enc.waves[i]!.came > 0) return null;
   return { effect, ctx: { source: { src: "case" }, target: null, subject: null, paired: false } };
 }
@@ -345,17 +357,13 @@ export function endTurnPlan(game: Game, state: GameState, payload: string): EndT
   let held: SymbolPool = { symbols: [...es.enc.progress.held.symbols], wilds: es.enc.progress.held.wilds };
   let certain = true;
   const mech: MechEvent[] = [];
-  const early = { total: 0, afterBlock: 0 };
   const fc = forecastTurn(es, {
     payload,
     listen(e, enemyTurn) {
       if (enemyTurn) return;
-      if (e.e === "hit" && e.target.unit === "player") {
-        early.total += e.amount;
-        early.afterBlock += e.amount - (e.taken ?? 0) - e.absorbed;
-      }
       // Ask T3-plan-about: what each is about, as the log's events keep it, so a screen draws who runs and who is caught.
-      if (e.e === "mech") mech.push(e.about === undefined ? { by: e.by, ev: e.ev, n: e.n } : { by: e.by, ev: e.ev, n: e.n, about: e.about });
+      if (isFoundOut(e)) certain = false;
+      else if (e.e === "mech") mech.push(e.about === undefined ? { by: e.by, ev: e.ev, n: e.n } : { by: e.by, ev: e.ev, n: e.n, about: e.about });
       else if (e.e === "placed") {
         if (afterFloor) floorPlaced += e.n;
         let s = steps.find((x) => x.step === e.step && x.optional === e.optional);
@@ -379,7 +387,7 @@ export function endTurnPlan(game: Game, state: GameState, payload: string): EndT
     },
   });
   const { actors, unknown } = planOf(es, fc);
-  return { landing: { steps, filled, hunch, floor, floorPlaced: Math.min(floor, floorPlaced), lost: { symbols: inSymbolOrder(lostSymbols), wilds: lostWilds }, held, certain }, closes: fc.closes, actors, total: fc.hits, afterBlock: fc.pastBlock, ...((xs) => (xs.length === 0 ? {} : { fromHand: xs }))(fc.fromHand.filter((x) => x.hits > 0).map((x) => ({ card: x.card, hits: x.hits }))), ...(fc.taken === 0 ? {} : { taken: fc.taken }), ...(early.total === 0 ? {} : { early }), unknown, kept: fc.kept, bleedNext: fc.bleedNext, ...(mech.length === 0 ? {} : { mech }) };
+  return { landing: { steps, filled, hunch, floor, floorPlaced: Math.min(floor, floorPlaced), lost: { symbols: inSymbolOrder(lostSymbols), wilds: lostWilds }, held, certain }, closes: fc.closes, actors, total: fc.hits, afterBlock: fc.pastBlock, ...((xs) => (xs.length === 0 ? {} : { fromHand: xs }))(fc.fromHand.filter((x) => x.hits > 0).map((x) => ({ card: x.card, hits: x.hits }))), ...(fc.taken === 0 ? {} : { taken: fc.taken }), ...(fc.early.hits === 0 ? {} : { early: { total: fc.early.hits, afterBlock: fc.early.pastBlock } }), unknown, kept: fc.kept, bleedNext: fc.bleedNext, ...(mech.length === 0 ? {} : { mech }) };
 }
 
 /** One move of an enemy's pattern: what it is, its printed words, and what it does part by part (its glyphs). */

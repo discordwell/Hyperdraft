@@ -45,7 +45,7 @@ export function undoWords(depth: number, key: string | null, name: string | null
 }
 
 /** The mark of what a fish was sent to do: the sign its place in the water wears (board/skin-paint.ts `sign`). */
-const DID: Readonly<Record<keyof typeof VERB, GlyphName>> = { s: "strike", g: "guard", e: "eat", r: "rise", w: "wait" };
+const DID: Readonly<Record<keyof typeof VERB, GlyphName>> = { s: "strike", g: "guard", e: "eat", w: "wait" };
 
 /**
  * What a press takes back, short enough to stand whole on UNDO's face: whose step it was, and for a fish the mark of what
@@ -60,6 +60,7 @@ export function undoFace(key: string, name: string): { readonly who: string; rea
   if (/^mech:fall:ink:/.test(key)) return { who: "Ink", did: null };
   if (/^mech:fall:stones:/.test(key)) return { who: "Stones", did: null };
   if (/^mech:fall:act:/.test(key)) return { who: said.split(" acts")[0]!, did: "act" };
+  if (/^mech:fall:rise:/.test(key)) return { who: said.split(" rises")[0]!, did: "rise" };
   return { who: said.replace(/^Play /, "").replace(/ (?:young|aboard|on|with)\b.*$/, ""), did: null };
 }
 
@@ -72,24 +73,26 @@ function Arrow(props: { readonly size: number }) {
   );
 }
 
-export function UndoControl(props: { readonly rect: Rect; readonly phone: boolean; readonly kept: Kept | null }) {
+export function UndoControl(props: { readonly rect: Rect; readonly phone: boolean; readonly kept: Kept | null; /** The card given to her arms last, where a press takes that back. */ readonly given: string | null }) {
   const store = useStore();
   const snap = useSnap();
-  const depth = snap.shell.undoDepth;
-  const session = depth > 0 ? store.currentSession() : null;
+  const { given } = props;
+  const steps = snap.shell.undoDepth;
+  const depth = given === null ? steps : steps + 1;
+  const session = given === null && steps > 0 ? store.currentSession() : null;
   const name = session?.undoName() ?? null;
   const key = session?.undoKey() ?? null;
-  const face = key === null || name === null ? null : undoFace(key, name);
+  const face = given !== null ? { who: given, did: null } : key === null || name === null ? null : undoFace(key, name);
   const kept = depth === 0 && props.kept !== null && props.kept !== "turn" ? props.kept : null;
   // A tap is UNDO's own, on or off, and a hold reads it. Regression (the undo check, 2026-12-21): on a phone one press
   // too many opened its card, and that card took the next touch, a card's drag or END TURN.
-  const tip = useTip({ title: "Undo", line: undoWords(depth, key, name, kept), key: undoKey() }, { acts: true });
+  const tip = useTip({ title: "Undo", line: given !== null ? `Takes ${given} back out of her arms.` : undoWords(depth, key, name, kept), key: undoKey() }, { acts: true });
   const { phone } = props;
   const style: CSSProperties = {
     ...at(props.rect),
     minWidth: 0,
     minHeight: 0,
-    padding: 2,
+    padding: phone ? 2 : 0,
     boxSizing: "border-box",
     display: "flex",
     flexDirection: "column",
@@ -119,9 +122,10 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
           </span>
           {/* What a press takes back, by its card's or its fish's own name (the owner's page, 2026-12-21); its tooltip says it whole. */}
           {face !== null && (
-            <span data-words="undo-name" data-did={face.did ?? undefined} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 3, maxWidth: props.rect.w - 6 }}>
-              <span style={{ fontSize: phone ? 11 : 12, lineHeight: 1.05, textAlign: "center", textTransform: "none", letterSpacing: 0, whiteSpace: "normal" }}>{face.who}</span>
-              {face.did !== null && <Glyph name={face.did} size={phone ? 12 : 14} style={{ flex: "none" }} />}
+            <span data-words="undo-name" data-did={face.did ?? undefined} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: phone ? 3 : 2, maxWidth: props.rect.w - (phone ? 6 : 3) }}>
+              {/* One line on a desk: "Swimming Cucumber" on two lay on the button's edge (the player of 2026-12-22). */}
+              <span style={{ fontSize: phone || face.who.length > 14 ? 11 : 12, lineHeight: 1.05, textAlign: "center", textTransform: "none", letterSpacing: 0, whiteSpace: phone ? "normal" : "nowrap" }}>{face.who}</span>
+              {face.did !== null && <Glyph name={face.did} size={phone || face.who.length > 14 ? 12 : 14} style={{ flex: "none" }} />}
             </span>
           )}
         </>

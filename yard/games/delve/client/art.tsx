@@ -15,6 +15,7 @@ import { vignette } from "./skin/cards.ts";
 import { stillOf } from "./skin/stills.ts";
 import { panel } from "./skin/story.ts";
 import { host } from "./skin/portraits.ts";
+import { den } from "./skin/den.ts";
 import { keepsake } from "./skin/keepsakes.ts";
 import { construction } from "./skin/equipment.ts";
 import { cached } from "./skin/voxels.ts";
@@ -71,6 +72,8 @@ export const art: ArtTable = {
   figure: (key, pose) => poseUrl(`${key}:${pose}`),
   hero: HERO_ART,
   standIn: (key) => {
+    // A card's still not drawn yet: nothing, over the ground its window has meanwhile (card.tsx `STILL_CSS`).
+    if (key.startsWith("card/")) return (size) => svg(size, "");
     if (key === "hero" || key.startsWith("enemy/")) return size => figure(key).svg(size, "xMidYMax meet");
     const place = placeOfKey(key);
     if (place !== null) return backdrop(place);
@@ -122,6 +125,7 @@ export const look: Look = {
     }
     return svg(size, body, `0 0 ${n(size.w)} ${n(size.h)}`, "none");
   },
+  den: (d) => (size) => den(d).svg(size, "xMinYMax meet"),
   figureArt: (enemy) => `enemy/${enemy}`,
   backdrop: (place) => PLATE[place].replaceAll(".", "/"),
   cardArt: (card) => stillOf(`card/${card}`) === null ? null : `card/${card}`,

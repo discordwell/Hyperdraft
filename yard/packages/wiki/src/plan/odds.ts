@@ -8,7 +8,7 @@
 import type { Draw, Held as HeldThing, Luck, Offer, Rarity, Route, RunPlan, Stop, StopId } from "./plan.ts";
 
 /** Whether an offer's things are wares: seen by him, and his only once he pays, in money or with a card of his. */
-const isWare = (o: Offer): boolean => o.how === "buy" || o.how === "trade";
+export const isWare = (o: Offer): boolean => o.how === "buy" || o.how === "trade";
 
 /** How things stand after one stop: of all runs that go this way, the share that has met the thing. */
 export type Point = {

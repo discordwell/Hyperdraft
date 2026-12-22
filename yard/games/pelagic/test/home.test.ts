@@ -41,6 +41,18 @@ describe("a card taken", () => {
     expect(deckCards(s.run).filter((c) => c.card === gone!.card).length).toBeGreaterThan(1);
   });
 
+  it("sends home the cheaper of those cast alike, so a dear card is not the first to go for being cast seldom", () => {
+    const s = taking(g, cast(start, { wreckfish: 1, nip: 1 }), ["lanternfish"]);
+    expect(runOf(s).home).toEqual([uidOf(s, "nip")]);
+  });
+
+  it("sends home what she started with before what she chose, however seldom she has cast that", () => {
+    const chosen = taking(g, start, ["strawberry-squid", "lanternfish", "glass-shrimp"]);
+    const s = taking(g, cast(chosen, { "strawberry-squid": 0, grouper: 0, scraps: 2 }), ["punch"]);
+    expect(down(g, s)).toEqual(expect.arrayContaining([id("strawberry-squid"), id("grouper"), id("punch")]));
+    expect(runOf(s).home).toContain(uidOf(s, "scraps"));
+  });
+
   it("says which card stays at home for it", () => {
     const at = offered(cast(start, { scraps: 1 }), ["lanternfish"], ["lanternfish"]);
     const r = step(g, at, legalAction(g, at, `takeCard:${id("lanternfish")}`)!.action, { events: true });
@@ -72,7 +84,7 @@ describe("the deck", () => {
     const r = step(g, more, way.action);
     if (!r.ok || r.state.screen.screen !== "encounter") throw new Error("no fight on the first row");
     const piles = r.state.screen.enc.piles;
-    const all = [...piles.window, ...piles.unseen, ...piles.hand, ...piles.discard, ...piles.exhausted];
+    const all = [...piles.window, ...piles.unseen, ...piles.hand.map((h) => h.uid), ...piles.discard, ...piles.exhausted];
     expect(all).not.toContain(home);
     expect(all).toContain(uidOf(more, "lanternfish"));
     // Nor is it changed while the fight is on.

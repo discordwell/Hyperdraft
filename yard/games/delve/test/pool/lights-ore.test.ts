@@ -21,16 +21,31 @@ const at = <T>(f: (t: number) => T): T[] => TIERS.map(f);
 const RICH = { metal: 0, ore: 5000 };
 
 describe("Brace: Guard M+1, and M+1 more if the next card digs", () => {
-  const guard = (t: number, next: KindKey, row = "0@0 1@1") => fight([["brace", t], next], { seam: RICH }).work(row).guard;
-  it("gives it twice before a Pick, on the face or off it, and once before a card that does not dig, or none", () => {
-    expect(at((t) => guard(t, "pick"))).toEqual(at((t) => 2 * (M(t) + 1)));
-    expect(at((t) => guard(t, "pick", "0@2 1@3"))).toEqual(at((t) => 2 * (M(t) + 1)));
-    expect(at((t) => guard(t, "chisel"))).toEqual(at((t) => M(t) + 1));
-    expect(at((t) => guard(t, "pick", "0@0"))).toEqual(at((t) => M(t) + 1));
+  type Row = { readonly tier?: number; readonly next?: Card; readonly row?: string; readonly seam?: typeof RICH; readonly relics?: readonly string[] };
+  /** A Brace, the card after it, and a Pick; blocks from 0 on a course of six, whose seam's face is block 5. */
+  const brace = ({ tier = 1, next = "pick", row = "0@4 1@5", seam = RICH, relics = [] }: Row): Fight =>
+    fight([["brace", tier], next, "pick"], { seam, relics }).change((c) => void (c.len = 6)).work(row);
+  const ore = (f: Fight): number => f.course.dug;
+
+  it("gives it twice before a card that digs ore, on the face or from any block", () => {
+    expect(at((tier) => brace({ tier }).guard)).toEqual(at((t) => 2 * (M(t) + 1)));
+    for (const [next, row] of [["mattock", "0@3 1@4"], ["gad", "0@0 1@1"], ["claimcairn", "0@0 1@1"]] as const) expect([next, brace({ next, row }).guard]).toEqual([next, 12]);
+  });
+  // Regression (2026-12-22, the owner's fresh player): a Brace before a Mattock on blocks 4 and 5, the seam at block 6, gave 18
+  // Guard for a Mattock that hit and dug nothing.
+  it("gives it once before a digger that digs nothing: off the face, at a seam dug out or too hard, or one that digs no more", () => {
+    for (const r of [{ next: "mattock", row: "0@2 1@3" }, { row: "0@2 1@3" }, { seam: { metal: 0, ore: 0 } }, { seam: { metal: 5, ore: 9 } }, { relics: ["delve_stamp"] }] as const) {
+      const f = brace(r);
+      expect([f.guard, ore(f)], JSON.stringify(r)).toEqual([6, 0]);
+    }
+  });
+  it("gives it once before a card that does not dig, or none", () => {
+    expect(at((tier) => brace({ tier, next: "chisel" }).guard)).toEqual(at((t) => M(t) + 1));
+    expect(brace({ row: "0@4" }).guard).toBe(6);
   });
   it("asks the card in the next block, not one after a gap or before it, and says nothing of an empty block", () => {
-    expect([guard(1, "pick", "0@0 1@2"), guard(1, "pick", "1@0 0@1")]).toEqual([6, 6]);
-    expect(fight(["brace"]).work("0@0").events(0)).toEqual([]);
+    expect([brace({ row: "0@3 1@5" }), brace({ row: "1@0 0@1 2@5" })].map((f) => [f.guard, ore(f) > 0])).toEqual([[6, true], [6, true]]);
+    expect(brace({ row: "0@0" }).events(0)).toEqual([]);
   });
 });
 

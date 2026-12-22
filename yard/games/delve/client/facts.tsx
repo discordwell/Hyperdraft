@@ -573,9 +573,9 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
 
   // The opening's hand with every block taken: the wall, the Lampstone, and a Pick on the seam's face that digs. The
   // Lampstone lights the dark and the third wolf shies as it comes in; the Lampstone goes beside the course. The next
-  // Work digs the seam out with the Mattock and the noise tells of an arrival, while a Brace keeps the wall standing.
-  // Later the wall breaks, and the told wolf comes in under the light and shies, so it loses its first move. The fight
-  // is won, and the reward offers the forge for the ore dug: the first reward drawn, the one the resize sweep drags.
+  // Work digs the seam out with the Mattock and wakes the wolf that sleeps beside it, while a Brace keeps the wall
+  // standing: it stands in front, under the light. Later the wall breaks. The fight is won, and the reward offers the
+  // forge for the ore dug: the first reward drawn, the one the resize sweep drags.
   moment("the full row", () => {
     let s = layRow(firstFight(), "Drystone Wall", "Lampstone", "Pick", "Pick");
     push("fell-row", s, [composeTag("meadow")]);
@@ -583,20 +583,13 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     if (!heard(lit.log, "shied")) throw new Missed("no night thing shied from the Lampstone");
     if ((courseOf(lit.s)?.beside.length ?? 0) === 0) throw new Missed("the Lampstone did not go beside the course");
     push("fell-lit", lit.s);
-    s = press(lay(lay(lit.s, "Brace", 1), "Mattock", 2), KEY.work);
-    if ((look(s).turn?.noise?.told.length ?? 0) === 0) throw new Missed("the dig told of no arrival");
-    if (courseOf(s)?.blocks.some((b) => b.stands?.wall === true) !== true) throw new Missed("the wall fell before the arrival was told");
-    push("fell-told", s);
-    let came = false;
-    for (let i = 0; i < 6 && inFight(s) && !came; i++) {
-      const w = pressed(fill(s), KEY.work);
-      s = w.s;
-      came = heard(w.log, "arrived");
-    }
-    if (!came || !inFight(s)) throw new Missed("the told wolf never came in");
-    if (courseOf(s)?.blocks.some((b) => b.stands?.wall === true) !== false) throw new Missed("the drystone wall never broke");
-    const o = look(s).inner.screen;
-    if (o.view !== "encounter" || !o.enemies.some((x) => x.intent?.hesitate === true)) throw new Missed("the told wolf did not shy from the light");
+    const woke = pressed(lay(lay(lit.s, "Brace", 1), "Mattock", 2), KEY.work);
+    s = woke.s;
+    if (!heard(woke.log, "arrived")) throw new Missed("the dig woke nothing");
+    if (courseOf(s)?.blocks.some((b) => b.stands?.wall === true) !== true) throw new Missed("the wall fell in the Work that woke the wolf");
+    push("fell-woken", s);
+    for (let i = 0; i < 6 && inFight(s) && courseOf(s)?.blocks.some((b) => b.stands?.wall === true) === true; i++) s = press(fill(s), KEY.work);
+    if (!inFight(s) || courseOf(s)?.blocks.some((b) => b.stands?.wall === true) !== false) throw new Missed("the drystone wall never broke");
     push("fell-broken", s);
     s = fightOut(s, 12);
     if (s.inner.screen.screen !== "reward") throw new Missed(`the fight ended on ${s.inner.screen.screen}, not the reward`);

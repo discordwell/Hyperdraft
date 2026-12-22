@@ -54,7 +54,10 @@ export const RUN_CSS = `
 .count-pips { display: inline-flex; gap: 6px; align-items: center; flex: none; }
 .count-pip { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--paper); }
 .count-pip[data-on="true"] { background: var(--paper); }
-.count-pip[data-on="out"] { border-style: dashed; opacity: 0.6; }
+/* One that goes if today is spent another way. */
+.count-pip[data-on="goes"] { background: var(--paper); border-color: var(--ground); outline: 3px solid var(--spot); }
+[data-anim="on"] .count-pip[data-on="goes"] { animation: pip-goes 1.1s ease-in-out infinite alternate; }
+@keyframes pip-goes { to { background: transparent; } }
 .count-pips:focus-visible { outline: 2px solid var(--paper); outline-offset: 3px; }
 
 /* The calendar (SPEC §7.1): a day's number, a past day's picture or symbol, the leads' pictures on their last days. */
@@ -105,9 +108,15 @@ export const RUN_CSS = `
 .pencil { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .lead-hook { display: block; flex: none; font-family: var(--font-type); font-size: var(--fs-md); line-height: 1.35; }
 .lead-facts { flex: none; display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; padding-top: 7px; border-top: var(--stroke-hair) solid var(--ink); min-height: 34px; }
+/* The kind of lead it is, stamped on its picture, and what that changes, under what was said. */
+.job-stamp { position: absolute; right: 6px; bottom: 7px; z-index: 1; padding: 2px 7px 1px; transform: rotate(-4deg); background: var(--paper); color: var(--mark); border: 2px solid var(--mark); border-radius: 2px; font-family: var(--font-display); font-size: 17px; line-height: 1.1; text-transform: uppercase; letter-spacing: var(--track-display); pointer-events: none; }
+.lead-job { flex: none; font-family: var(--font-body); font-size: 15px; line-height: 1.25; }
 /* How ready a hard case is, over its facts. */
 .lead-ready { flex: none; display: flex; align-items: center; gap: 2px 8px; flex-wrap: wrap; font-family: var(--font-body); font-size: 15px; }
 .lead-pays, .pay { display: inline-flex; align-items: center; gap: 6px; }
+/* More than one way to be paid: a line each, the way it comes about on the left and what it pays on the right. */
+.lead-pays[data-ways="true"] { flex: 1 0 100%; flex-direction: column; align-items: stretch; gap: 2px; }
+.lead-pays[data-ways="true"] .pay-way:first-child { margin-right: auto; }
 .pay-way { font-size: 13px; margin-right: 4px; }
 .pay-or { display: inline-block; width: 2px; height: 18px; background: var(--ink); transform: skewX(-18deg); margin: 0 3px; }
 .hint-disc { display: inline-flex; flex: none; }
@@ -193,7 +202,7 @@ button.ware-remove { color: var(--paper); }
 .dialog .price, .dialog .fact { --cut: var(--ground); }
 .pick { padding: 0; min-height: 0; min-width: 0; border: var(--stroke) solid transparent; background: transparent; text-transform: none; text-align: left; letter-spacing: normal; font-family: var(--font-body); font-size: var(--fs-md); }
 .pick[data-selected="true"] { border-color: var(--spot); background: var(--spot); }
-.pick:disabled, .pick[aria-disabled="true"] { border: var(--stroke-hair) dashed var(--paper); opacity: 0.5; }
+.pick:disabled, .pick[data-stays="true"] { border: var(--stroke-hair) dashed var(--paper); opacity: 0.5; }
 
 /* Study (SPEC §7.5, screen R4): each card once, its upgrade marked on it; the card is the button. */
 .study-head { align-items: center; gap: 18px; padding: 12px 16px; border-bottom: var(--stroke-hair) solid var(--paper); flex-wrap: nowrap; }
@@ -325,9 +334,6 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 /* Title rain (SPEC §7.9). */
 .run-screen [data-coming] { animation: yard-coming 700ms ease-in-out infinite alternate; }
 @keyframes yard-coming { to { opacity: 0.55; } }
-.rain line { stroke: var(--paper); stroke-width: 1.5; stroke-linecap: round; }
-.rain g { animation: yard-rain 900ms linear infinite; }
-@keyframes yard-rain { from { transform: translate(0, -120px); } to { transform: translate(-18px, 0); } }
 
 /* One-shot effects for a step's cues (SPEC §8): a lead pinned, the day's page turned, a lead lifted as it is followed. */
 @keyframes yard-pin { from { transform: translateY(-36px) rotate(-2deg); opacity: 0; } 60% { opacity: 1; } to { transform: none; opacity: 1; } }
@@ -337,7 +343,6 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-anim="on"] .cal-day[data-today="true"][data-turned="true"] { animation: yard-turn var(--t-beat) var(--ease-out) both; transform-origin: top; }
 [data-anim="on"] .lead[data-lifting="true"] { transform: translateY(-14px) scale(1.04); transition: transform var(--t-slow) var(--ease-out); z-index: 2; }
 [data-anim="on"] .rise { animation: yard-rise var(--t-slow) var(--ease-out) both; }
-[data-anim="off"] .rain g { animation: none; }
 
 /* A rare offered is a find (shared/ui/card/rarity.tsx Find; the owner, 2026-12-06, BRIEF 5.14): gold rays behind the
    card and, once as the screen opens, a glint across it. */

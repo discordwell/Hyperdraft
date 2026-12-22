@@ -15,10 +15,11 @@ import { coursePort } from "../mechanics/course/port.ts";
 import { payloadOf, rowName, rowOf, rowProblem } from "../mechanics/course/row.ts";
 import { countEdges, edgesOn, onBlocks } from "../mechanics/course/ops/edges.ts";
 import { driveHits, foldCounted, foldGives, temperTiers } from "../mechanics/course/standing.ts";
-import { kindCount } from "../mechanics/course/ops/counts.ts";
+import { fedCount } from "../mechanics/course/ops/counts.ts";
 import { heldCards } from "../mechanics/course/foes/holds.ts";
 import { handStays } from "../mechanics/course/ops/row.ts";
 import { stepsAt } from "../mechanics/course/tiers.ts";
+import { harmsNone } from "../mechanics/course/deals.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { work } from "../mechanics/course/work.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
@@ -81,7 +82,7 @@ export function groundOf(game: Game, inner: GameState, row: readonly Laid[]): Gr
   const width = (uid: number): number => view.hand.find((h) => h.uid === uid)?.width ?? 1;
   const under = new Set(row.flatMap((l) => Array.from({ length: width(l.uid) }, (_, i) => l.at + i)));
   const stands = (x: number): boolean => c.built.some((b) => b.at >= 0 && b.at <= x && x < b.at + b.width);
-  return { len: view.len, width, closed: (x) => !under.has(x) && (view.free[x] !== true || stands(x)) };
+  return { len: view.len, width, closed: (x) => !under.has(x) && (view.free[x] !== true || stands(x)), ...(view.one === true ? { one: true as const } : {}) };
 }
 
 /** The row with `uid` put on block `at` by hand, the others making room (rearrange.ts `putInto`), or null where none is made. */
@@ -190,6 +191,8 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
   // A move counted from her row reads as the foes' turn after this row lands it (2026-12-22): `after` alone would be
   // counted again, from a Work with nothing laid.
   const countsRow = new Set((before.screen.view === "encounter" ? (before.screen.mech?.[COURSE] as CourseView | undefined) : undefined)?.foes.filter((x) => x.counts === true).map((x) => x.uid));
+  // Who flees as the boss falls (2026-12-22, a first player: the tag said 0, and the log that the wolf flees).
+  const ran = fledIn(f);
   const foes = was.map((e) => {
     const now = enc?.enemies.find((x) => x.uid === e.uid);
     const down = now === undefined || now.hp <= 0;
@@ -199,7 +202,7 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
     const seen = !down && e.intentHidden === true && now !== undefined && now.intentHidden !== true ? now.intent : null;
     const counts = countsRow.has(e.uid as number);
     const planned = !counts || down || lost || e.justIn === true ? undefined : plan?.actors.find((a) => a.uid === e.uid)?.intent;
-    return { uid: e.uid as number, ...(planned == null ? {} : { counted: planned }), hp: now?.hp ?? 0, block: now?.block ?? 0, down, lost, hit: !counts && !down && !lost && was1 !== null && is1 !== null && !sameHits(is1, was1) ? is1 : null, back: then.hits.filter((h) => h.by === "wall" && h.foe === (e.uid as number)).map((h) => h.amount), guarded: then.hits.reduce((a, h) => (h.by === "guard" && h.foe === (e.uid as number) ? a + h.amount : a), 0), seen, bite: then.bites.reduce((n, b) => (b.foe === (e.uid as number) ? n + b.n : n), 0) };
+    return { uid: e.uid as number, ...(planned == null ? {} : { counted: planned }), hp: now?.hp ?? 0, block: now?.block ?? 0, down, ...(ran.has(e.uid as number) ? { flees: true as const } : {}), lost, hit: !counts && !down && !lost && was1 !== null && is1 !== null && !sameHits(is1, was1) ? is1 : null, back: then.hits.filter((h) => h.by === "wall" && h.foe === (e.uid as number)).map((h) => h.amount), ...(harmsNone(game) ? { sent: true as const } : {}), guarded: then.hits.reduce((a, h) => (h.by === "guard" && h.foe === (e.uid as number) ? a + h.amount : a), 0), seen, bite: then.bites.reduce((n, b) => (b.foe === (e.uid as number) ? n + b.n : n), 0) };
   });
   const won = after.screen.screen === "encounter" && after.screen.enc.outcome === "victory";
   // The walls as the Work leaves them (T7 r2 fixer, 2026-12-09, looker-rules 5: a standing wall's mend, at the tier the
@@ -250,6 +253,7 @@ function cameIn(inner: GameState, f: Preview | null, was: readonly number[]): Ou
   const enc = f.after.screen.enc;
   const fell = flat(f.events).flatMap((e) => (e.e === "defeated" ? [e.enemy as unknown as number] : []));
   const fallen = enc.defeated.slice(inner.screen.enc.defeated.length);
+  const ran = fledIn(f);
   const kindOf = new Map<number, string>(fell.map((uid, k) => [uid, fallen[k]?.enemy as string]));
   for (const e of enc.enemies) kindOf.set(e.uid as unknown as number, e.enemy as string);
   const struck = new Map<number, number>();
@@ -260,9 +264,12 @@ function cameIn(inner: GameState, f: Preview | null, was: readonly number[]): Ou
     const kind = kindOf.get(uid);
     if (kind === undefined) return [];
     const now = enc.enemies.find((e) => (e.uid as unknown as number) === uid);
-    return [{ uid, enemy: kind, hp: now?.hp ?? 0, block: now?.block ?? 0, down: now === undefined || now.hp <= 0, struck: struck.get(uid) ?? 0 }];
+    return [{ uid, enemy: kind, hp: now?.hp ?? 0, block: now?.block ?? 0, down: now === undefined || now.hp <= 0, ...(ran.has(uid) ? { flees: true as const } : {}), struck: struck.get(uid) ?? 0 }];
   });
 }
+
+/** Who flees in the Work, by uid. */
+const fledIn = (f: Preview | null): ReadonlySet<number> => new Set(f === null ? [] : flat(f.events).flatMap((x) => (x.e === "defeated" && x.how === "fled" ? [x.enemy as unknown as number] : [])));
 
 /** Every event of a log, depth first. */
 const flat = (entries: readonly LogEntry[]): GameEvent[] => entries.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
@@ -409,7 +416,7 @@ const scaleOpOf = (d: CourseCardData | null): ScaleOp | undefined => d?.ops.find
  * Work fires the card or leaves the course, so no rule of a count is copied here:
  *
  * - Drive Home: the Cairns standing as it fires (those built to its left this Work count, those to its right do not
- *   yet, and what a Set the Foot to its left has count as one), and its hits in sizes (`driveHits`);
+ *   yet), and its hits in sizes (`driveHits`);
  * - Raise the Fold: the other walls standing once the Work is done (`foldCounted`), and what it gives (`foldGives`);
  * - Temper: its tiers, the lift the Work gave it as it fired it (its number, promise 29), and the edges it read
  *   for that lift (`temperTiers`: every one from beside the course, those to its right from its block);
@@ -440,8 +447,8 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
   if (scalers.size === 0) return {};
   const edgesLaid = edgeSlots(c, r, laid);
   const out: Record<number, Scale> = {};
-  const drive = (op: Extract<ScaleOp, { readonly op: "hitStanding" }>, end: number): Scale => {
-    const count = kindCount({ c, row: laid, r }, op.count, { end });
+  const drive = (op: Extract<ScaleOp, { readonly op: "hitStanding" }>): Scale => {
+    const count = fedCount(c, r.data, op.count);
     return { op: "hitStanding", count, times: driveHits(op, count) };
   };
   const rang = new Set<number>();
@@ -459,7 +466,7 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
       },
       fired: (_at, uid) => {
         const s = scalers.get(uid);
-        if (s?.op.op === "hitStanding" && out[uid] === undefined) out[uid] = drive(s.op, s.end);
+        if (s?.op.op === "hitStanding" && out[uid] === undefined) out[uid] = drive(s.op);
         firedNow.add(uid);
       },
     },
@@ -471,7 +478,7 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
     switch (op.op) {
       case "hitStanding":
         // A Drive Home the Work never reaches, the fight over first, reads the course where the Work stopped.
-        out[uid] ??= drive(op, s.end);
+        out[uid] ??= drive(op);
         break;
       case "countLaid": {
         const b = c.built.find((x) => x.uid === uid);
@@ -479,15 +486,15 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
         break;
       }
       case "foldMend":
-        out[uid] = { op: "foldMend", count: foldCounted(op, c, r.data), gives: foldGives(op, c, r.data, r.t), counts: r.t.foldCopies === "add" || only("foldMend") || rang.has(uid) };
+        out[uid] = { op: "foldMend", count: foldCounted(op, c, r.data), gives: foldGives(op, c, r.data, r.t), counts: r.t.foldCopies === "add" || only("foldMend") || rang.has(uid), ...(op.who === null ? { hitsNone: true as const } : {}) };
         break;
       case "edgeTier": {
         // The Work's own lift: a Temper it fired holds it as its number. The count is the one the Work makes for that lift,
         // by the one function it reads (2026-12-22: a Sledge counts as two and a Draw the Edge makes one of any card, so a
         // count got back from the lift no longer names the cards).
         const lift = firedNow.has(uid) ? (c.built.find((b) => b.uid === uid)?.n ?? null) : null;
-        const count = countEdges(edgesLaid, s.end, r.t, r.starterTier, c.seam.metal);
-        out[uid] = { op: "edgeTier", count, tiers: lift ?? temperTiers(r.t, count, s.laid), counts: r.t.temperCopies === "add" || only("edgeTier") || rang.has(uid) };
+        const count = countEdges(edgesLaid, s.end, r.t, r.starterTier, c.seam.metal, op.at);
+        out[uid] = { op: "edgeTier", count, tiers: lift ?? temperTiers(r.t, count, s.laid), counts: r.t.temperCopies === "add" || only("edgeTier") || rang.has(uid), ...(op.at === "next" ? { next: true as const } : {}) };
         break;
       }
     }

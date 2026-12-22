@@ -49,12 +49,14 @@ import { encSim, enemyByUid, enemyDef, faceOf } from "./lookup.ts";
 import { HESITATE, actionDef, patternOf } from "./intents.ts";
 import { hasStatic } from "./triggers.ts";
 import type { PayloadFire } from "../mechanic.ts";
-import { mechHidesIntent, payloadsOf, runTurnStart } from "../mechanic.ts";
+import { mechHidesIntent, mechTurnAhead, payloadsOf, runTurnStart } from "../mechanic.ts";
 import type { ActWatch } from "./enemy-turn.ts";
 import { endTurnThroughEnemyTurn, runTurnEnd } from "./turn.ts";
-import { SCREEN_SEED, redrawPiles } from "./public-sample.ts";
+import { SCREEN_SEED, isFoundOut, redrawPiles } from "./public-sample.ts";
 import { toldWave } from "./waves.ts";
 import { hereOf } from "./down.ts";
+import { isAbout, nobodyComes } from "../run/worn.ts";
+import { caseHere } from "../run/jobs.ts";
 import { decayStatuses, overTimeStacks } from "./statuses.ts";
 import { statusTableOf } from "../statuses.ts";
 
@@ -65,8 +67,10 @@ const UNHURT = 1_000_000_000;
 
 /** Rule 55: how many of this summon would arrive now. */
 export function arriving(es: EncSim, op: SummonOp): number {
-  if (op.upTo === null) return op.count;
-  return Math.max(0, Math.min(op.count, op.upTo - hereOf(es, op.enemy)));
+  if (nobodyComes(es.game, es.run) && !isAbout(caseHere(es), op.enemy)) return 0;
+  const room = op.upTo === null ? op.count : op.upTo - hereOf(es, op.enemy);
+  const left = op.inAll === undefined ? op.count : op.inAll - es.enc.arrived.filter((o) => o.includes(`/${op.enemy}#`)).length;
+  return Math.max(0, Math.min(op.count, room, left));
 }
 
 /**
@@ -131,8 +135,12 @@ export type TurnForecast = {
   readonly bySource: readonly { readonly actor: EnemyUid | null; readonly hits: number; readonly pastBlock: number }[];
   /** What the cards you still hold do to you as your turn ends (engine/held.ts), in hand order: part of `hits` and `pastBlock`. */
   readonly fromHand: readonly { readonly card: CardUid; readonly hits: number; readonly pastBlock: number }[];
+  /** The hits on you as your turn ends, before any enemy comes to act, that no held card deals (a module's own: the car in Taken for a Ride, the beast's Third Chair): not in `hits` or `pastBlock`. */
+  readonly early: { readonly hits: number; readonly pastBlock: number };
   /** The copy met a card the player has not seen (a draw or a shuffle at the end of the turn), so what lands may differ from it. */
   readonly drew: boolean;
+  /** A rule came to something the player finds out only by ending the turn (public-sample.ts foundOutLater). */
+  readonly foundOut: boolean;
   /** Rule 39 (or a pass, rule 181): the encounter was won at the end of your turn, before anyone acted. */
   readonly closes: boolean;
   /** The hand cards still in your hand when the enemy turn starts (rule 19's exceptions: Pocket, endOfTurnKeep). */
@@ -200,7 +208,9 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
   const comes: EnemyId[] = [];
   const bySource: { actor: EnemyUid | null; hits: number; pastBlock: number }[] = [];
   const fromHand: { card: CardUid; hits: number; pastBlock: number }[] = [];
+  const early = { hits: 0, pastBlock: 0 };
   let drew = false;
+  let foundOut = false;
   let met = false;
   let closes = false;
   let bleedNext = 0;
@@ -212,6 +222,8 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
   if (plays) {
     const state = cloneState(es.state);
     redrawPiles(state, SCREEN_SEED);
+    // As much health missing as he really lacks, so a move that heals him (Bishop Carrow's) does here what it will do.
+    state.run.maxHp += UNHURT - state.run.hp;
     state.run.hp = UNHURT;
     let acting: Entry | null = null;
     let events = 0;
@@ -241,15 +253,19 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
         }
         if (e.e === "cardMoved" && !enemyTurn && e.from === "hand" && e.to === "exhausted" && faceOf(es.game, sim.run, e.card)?.held !== undefined) fromHand.push({ card: e.card, hits: 0, pastBlock: 0 });
         const goesOff = fromHand[fromHand.length - 1];
-        if (e.e === "hit" && e.target.unit === "player" && !enemyTurn && goesOff !== undefined) {
+        if (e.e === "hit" && e.target.unit === "player" && !enemyTurn) {
           const past = e.amount - (e.taken ?? 0) - e.absorbed;
-          hits += e.amount;
-          pastBlock += past;
-          taken += e.taken ?? 0;
-          goesOff.hits += e.amount;
-          goesOff.pastBlock += past;
+          const by = goesOff ?? early;
+          by.hits += e.amount;
+          by.pastBlock += past;
+          if (goesOff !== undefined) {
+            hits += e.amount;
+            pastBlock += past;
+            taken += e.taken ?? 0;
+          }
         }
         if ((e.e === "cardMoved" && e.from === "unseen") || e.e === "shuffled") drew = true;
+        if (isFoundOut(e)) foundOut = true;
         if (e.e === "arrived" && !enemyTurn) brought.set(e.enemy, e.from);
         if (e.e === "waveIn") wave = e.wave === told;
         else if (e.e === "arrived" && wave) comes.push(e.def);
@@ -278,7 +294,9 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
         // intent is shown: it does nothing here, so every number after it is what is known, a floor.
         const unknown = arrived && e !== null && (hidden(at, actor.uid) || pickedLast(at, actor.uid));
         if (unknown && e !== null) e.intent = null;
-        const intent = actor.actor === "scene" ? at.enc.scene.intent : unknown ? null : (e?.intent ?? null);
+        const shows = actor.actor === "scene" ? at.enc.scene.intent : unknown ? null : (e?.intent ?? null);
+        // The move he makes now, kept as it is: his own swing may turn him to the next man (Both Sides of the Street).
+        const intent = shows === null ? null : { ...shows };
         const arrival = arrived && e !== null ? { origin: e.origin, from: brought.get(actor.uid) ?? null } : null;
         const snapshot: Entry = { actor, intent, at: encSim({ game: at.game, state: cloneState(at.state), log: quiet }), ran: false, didNothing: false, justIn: false, arrival, unknown, hits: 0, pastBlock: 0, came: true };
         // A move the end of the turn itself takes from it (a module's word on how she ended it): the intent stays the move it
@@ -316,6 +334,7 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
     if (sim.enc.outcome === null) {
       const later = encSim({ game: sim.game, state: cloneState(sim.state), log: quiet });
       decayStatuses(later, "player");
+      mechTurnAhead(later);
       for (const e of sim.enc.enemies) {
         const entry = enemies.get(e.uid);
         if (entry !== undefined && entry.justIn) {
@@ -346,8 +365,10 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
     // Rule 49: the Scene shows an intent every turn, an action with no effect by its name alone (teeth, 2026-12-07: the
     // loft's "Interest due in 3" counts down to the interest; BRIEF 5.10, the owner reads a fight by eye). An enemy's
     // action that never does anything is no intent at all.
-    // One that would do something else if you did what he minds (engine/second.ts) is shown too: it is a warning.
-    const named = x.intent !== null && (x.actor.actor === "scene" || intentAction(x.at, x.actor, x.intent).def.second !== undefined);
+    // One that would do something else if you did what he minds (engine/second.ts) is shown too: it is a warning. So is
+    // one that waits for an answer (engine/answer.ts), or nobody would know he can be given one.
+    const does = x.intent === null ? null : intentAction(x.at, x.actor, x.intent).def;
+    const named = does !== null && (x.actor.actor === "scene" || does.second !== undefined || does.answer !== undefined);
     const visible = x.intent !== null && !(x.actor.actor === "enemy" && hidden(x.at, x.actor.uid)) && (hesitates || something || named);
     return { actor: x.actor, intent: x.intent, at: x.at, shown: visible, nothing: visible && !hesitates && something && x.stopped !== true ? nothingWhy(x) : null, justIn: x.justIn, arrival: x.arrival, unknown: x.unknown, hits: x.hits, pastBlock: x.pastBlock, came: x.came };
   };
@@ -376,7 +397,9 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
     comes,
     bySource,
     fromHand,
+    early,
     drew: met,
+    foundOut,
     closes,
     kept,
     bleedNext,

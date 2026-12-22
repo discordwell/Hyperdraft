@@ -72,6 +72,11 @@ describe("what the foes have on the course", () => {
     expect(seen(c, none, [{ foe: 8, kind: "pick", on: { block: 1 }, n: 12 }]).map((t) => t[0])).toEqual(["crawler", "crawler"]);
   });
 
+  it("has a Miner's pick behind the wall he digs under, so the wall's health is read over it", () => {
+    expect(seen(course([{ uid: 8, ask: "household", at: 1, mines: 5 }]))).toEqual([["pick", 1, "behind"]]);
+    expect(seen(course([{ uid: 8, ask: "household", at: 1, mines: "next" }]))).toEqual([["pick", 1, "front"]]);
+  });
+
   // Regression (a first player, 2026-12-22): a Crawler sat on the figures over its block, the tier a card fires at among them.
   it("hangs a Crawler inside its cell, under the marks over the block and the chips of what stands there, at every size and length of course", () => {
     const sizes = [...SIZE_GRID.map(([w, h]) => ({ w, h, form: "desk" as const })), { w: 1728, h: 934, form: "desk" as const }, ...PHONE_SIZES.map((s) => ({ ...s, form: "phone" as const }))];
@@ -87,6 +92,7 @@ describe("what the foes have on the course", () => {
           const cell = cellAt(l.course, 1), where = `${w}x${h}, ${len} blocks, ${stands === null ? "nothing stands" : "a wall"}`;
           expect(top, where).toBeGreaterThanOrEqual(cell.y + (stands === null ? 0 : CHIPS_H) - 0.01);
           expect(top + tall, where).toBeLessThanOrEqual(cell.y + cell.h + 0.01);
+          expect(tall, where).toBeGreaterThan(12);
         }
   });
 
@@ -413,7 +419,7 @@ describe("what a foe holds or does on the stage", () => {
     const [o0, o1, o2] = [before, after, later].map((s) => engine.observe(s)), [v0, v1] = [before, after].map((s) => engine.present(s));
     const [caller, called] = [foeFigure(v0!.inner.encounter!.enemies[0]!.uid as unknown as number), foeFigure(v1!.inner.encounter!.enemies[0]!.uid as unknown as number)];
     expect(called).not.toBe(caller);
-    expect(places({ obs: o1!, shown: o0!, view: v0! })).toEqual([HERO, caller, called]);
+    expect(places({ obs: o1!, shown: o0!, view: v0! }), "the caller keeps his place until then").toEqual([HERO, caller]);
     expect(places({ obs: o1!, shown: o0!, view: v1! })).toEqual([HERO, called, caller]);
     expect(places({ obs: o1!, shown: null, view: v1! })).toEqual([HERO, called, caller]);
     expect(places({ obs: o2!, shown: o1!, view: v1! }).slice(0, 3)).toEqual([HERO, called, caller]);

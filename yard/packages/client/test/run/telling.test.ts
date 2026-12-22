@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActNo, FlagId, LeadId } from "@yard/core";
-import { newRun, seed } from "@yard/core";
+import { newRun, nobodyCalls, seed } from "@yard/core";
 import type { Told } from "@yard/content-noir";
 import { A1_3, A1_4, A1_6, A1_8, BIG_SAL_OFFICE, CABLE_STREET_SCHOOL, DOWN_NUMBER_NINE, INTRO_VERSION, SOMEBODYS_BEEN_IN_HER_ROOM, WATER_TOWER, noir, noirStory, tell } from "@yard/content-noir";
 import { legalOf } from "../../src/shared/app/legal.ts";
@@ -33,6 +33,7 @@ function boardAfter(told: Told, place: string, leads: readonly LeadId[]) {
   s.run.day = 3;
   s.run.leads = leads.map((lead) => ({ lead, lastDay: 6, soured: false }));
   s.run.offered = [...leads];
+  nobodyCalls(noir, s.run);
   const t = testStore();
   const entry = { key: "takeCard:x", name: "take", t: "takeCard" as const, act: 1 as ActNo, day: 2, caseName: null, lines: [], told, place };
   t.store.load(new Session(noir, s, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE, journal: [entry] }));

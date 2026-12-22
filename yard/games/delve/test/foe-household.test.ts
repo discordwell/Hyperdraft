@@ -9,6 +9,7 @@ import { act3FightId } from "../content/act3/fights.ts";
 import { RISE } from "../content/statuses.ts";
 import { game } from "../content/index.ts";
 import { rowView } from "../mechanics/course/data.ts";
+import { hasOf } from "../mechanics/course/foes/index.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
 import { courseIn, edit, read } from "./helpers/course-fixture.ts";
@@ -18,6 +19,9 @@ import { asShown, foeFight, headOf, press, stateOfFoe } from "./helpers/foe-figh
 const MINER = { key: "household" } as const;
 const fight = (row: Row, opts: { readonly hard?: boolean; readonly foes?: readonly FoePut[] } = {}) => foeFight(opts.foes ?? [MINER], row, { hard: opts.hard !== false, len: 6 });
 type Said = { readonly signs: readonly { readonly kind: string; readonly on: object; readonly n?: number }[] };
+/** The row as given in the Old Country, where he digs under a wall on her second turn. */
+const hall = (row: Row, turn = 2, foes: readonly FoePut[] = [MINER]) =>
+  foeFight(foes, row, { hard: true, len: 6, before: (es, c) => { es.enc.turn = turn; Object.assign(c, { place: "hall" }); } });
 const picks = (t: Said) => t.signs.filter((s) => s.kind === "pick").map((s) => [(s.on as { block: number }).block + 1, s.n]);
 
 describe("the King's Miner lays his pick on her course", () => {
@@ -113,6 +117,59 @@ describe("the King's Miner lays his pick on her course", () => {
     expect(headOf(full.f)?.name).toBe("Strike");
   });
 
+  // 2026-12-22, asked for Act 3's rooms that cost nothing: "one thing its foes do that changes what she lays on turn two or three".
+  describe("in the Old Country he digs under a wall of hers on her second turn, and on no other", () => {
+    const thick = { stands: { kind: "wall", tier: 4, health: 60 } } as const, thin = { stands: { kind: "wall", health: 9 } } as const;
+    const his = (f: ReturnType<typeof hall>) => { const me = stateOfFoe(f.s, f.foes[0]!); return [me?.at, me?.mines]; };
+
+    it("under the thickest, which does not meet his pick; her Guard and every other wall do", () => {
+      const f = hall([null, thick]);
+      expect(his(f)).toEqual([1, f.uids[1]]);
+      const c = courseIn(f.s, game);
+      expect([hasOf(read(f.s, game), c, f.foes[0]!), rowView(read(f.s, game), c).free]).toEqual(["His pick is under your Drystone Wall, which does not meet it.", [true, false, true, true, true, true]]);
+      const t = asShown(f);
+      expect([picks(t), t.lost, courseIn(t.next, game).built.map((b) => b.health >= 60)]).toEqual([[[2, 18]], 18, [true]]);
+      expect(asShown(hall([{ kind: "brace", tier: 4 }, thick])).lost, "Guard laid before it").toBe(0);
+      expect(asShown(hall([null, thick, thin])).lost, "a thin wall beside it").toBe(9);
+    });
+
+    it("the turn before he says so, and on every other turn he lays it on a free block, which every wall meets", () => {
+      let f = hall([null, thick], 1);
+      for (const [turn, at, mines] of [[1, 3, "next"], [2, 1, f.uids[1]], [3, 4, undefined], [4, 3, undefined], [5, 2, undefined]] as const) {
+        expect(his(f), `turn ${turn}`).toEqual([at, mines]);
+        if (mines === "next") expect(hasOf(read(f.s, game), courseIn(f.s, game), f.foes[0]!)).toBe("Next turn he digs under your thickest wall.");
+        const t = asShown({ ...f, payload: "" });
+        expect(t.lost, `turn ${turn}`).toBe(typeof mines === "number" ? 18 : 0);
+        f = { ...f, s: t.next, payload: "" };
+      }
+    });
+
+    it("where two open a fight he lays none on turn 2, says nothing of it before, and makes his move; with one of them down he digs", () => {
+      const two = [MINER, MINER] as const;
+      let f = hall([null, thick], 1, two);
+      for (const [turn, at, move] of [[1, 3, "household_4"], [2, undefined, "household_2"], [3, 4, "household_4"], [4, undefined, "household_1"]] as const) {
+        expect([his(f), read(f.s, game).enc.enemies[0]!.intent!.action], `turn ${turn}`).toEqual([[at, undefined], move]);
+        const t = asShown({ ...f, payload: "" });
+        expect(picks(t).length, `turn ${turn}`).toBe(at === undefined ? 0 : 1);
+        f = { ...f, s: t.next, payload: "" };
+      }
+      const one = hall([null, thick, "pick"], 1, [MINER, { ...MINER, hp: 1 }]);
+      const next = press({ ...one, s: edit(one.s, (es) => void (es.enc.enemies = es.enc.enemies.slice(0, 1)), game) }).next;
+      expect(his({ ...one, s: next })).toEqual([1, one.uids[1]]);
+    });
+
+    it("of two as thick the one further right; with none standing, block 3", () => {
+      const two = hall([thick, null, thick]);
+      expect(his(two)).toEqual([2, two.uids[2]]);
+      expect([his(hall([])), his(hall(["cairn"]))]).toEqual([[2, undefined], [2, undefined]]);
+    });
+
+    it("felled before the Work comes to it, he strikes nothing; and in the caves he digs under none", () => {
+      expect(picks(asShown(hall(["pick", null, thick], 2, [{ ...MINER, hp: 1 }, { key: "tender", stilled: true }])))).toEqual([]);
+      expect(asShown(foeFight([MINER], [null, thick], { hard: true, len: 6, before: (es) => void (es.enc.turn = 2) })).lost).toBe(0);
+    });
+  });
+
   it("a fight saved before he had one gives him his pick as the next turn starts", () => {
     const f = fight([]);
     const old = edit(f.s, (_es, c) => void delete c.foes, game);
@@ -128,6 +185,6 @@ describe("the King's Miner lays his pick on her course", () => {
     };
     expect(line(s)).toEqual([["Pick", "Pick", undefined], [null, null, 2], [null, null, 0]]);
     const lit = press({ ...fight(["lamp"], { foes: [MINER, MINER, { key: "tender" }] }), s }).next;
-    expect(line(lit)).toEqual([["Pick", "Pick", undefined], ["Strike", null, 0], ["Hammer", null, 1]]);
+    expect(line(lit)).toEqual([["Two Blows", null, 1], ["Strike", null, 0], ["Hammer", null, 1]]);
   });
 });

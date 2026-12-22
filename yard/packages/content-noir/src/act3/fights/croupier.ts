@@ -3,9 +3,10 @@
 
 import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId } from "@yard/core";
+import type { CaseRules } from "@yard/mechanics";
 import { eliteTake } from "../../act1/cases.ts";
 import type { Fight } from "../../act2/fight.ts";
-import { action, attack, cycle, defeat, says, step, symbols, together, wave } from "../../dsl.ts";
+import { action, attack, cycle, defeat, onHard, saysOnHard, step, symbols, together, wave } from "../../dsl.ts";
 import { USHER } from "../enemies.ts";
 
 const CASE = caseId("the_croupier");
@@ -13,16 +14,17 @@ const ORR = enemyId("valentine_orr");
 
 /** What each energy on the card is worth to him on red. */
 const AN_ENERGY = 18;
+const AN_ENERGY_ON_HARD = 21;
+const rule = (each: number): CaseRules => ({ says: { line: `On red, what your next card costs hits you, ${each} an energy. On black, it's yours.`, short: `Red, ${each} an energy. Black, it's yours` } });
 const topCost = (per: number) => ({ base: 0, per, of: { count: "topCost" } }) as const;
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 
 const people: readonly EnemyDef[] = [
   {
-    // 165 on Hard.
     id: ORR, name: "Valentine Orr", named: true, acts: [3], role: "elite", hp: 150, getsUp: { after: 2, healthBps: 5000 }, triggers: [],
     pattern: cycle([], [
-      action("comes_up_red", "Red: You Pay", [attack(topCost(AN_ENERGY))], "hook"),
+      onHard([attack(topCost(AN_ENERGY_ON_HARD))], action("comes_up_red", "Red: You Pay", [attack(topCost(AN_ENERGY))], "hook")),
       action("comes_up_black", "Black: You Collect", [{ op: "nextEnergy", n: topCost(1) }]),
     ]),
   },
@@ -31,18 +33,17 @@ const people: readonly EnemyDef[] = [
 export const croupier: Fight = {
   kase: {
     id: CASE, name: "The Croupier", act: 3, tier: "elite", street: false,
-    mech: says(`On red, what your next card costs hits you, ${AN_ENERGY} an energy. On black, it's yours.`, `Red, ${AN_ENERGY} an energy. Black, it's yours`),
-    place: { plate: "bg/case/last_call_at_the_gilded_bell", mirror: true, ways: [] },
+    mech: saysOnHard(rule(AN_ENERGY), rule(AN_ENERGY_ON_HARD)),
+    place: { plate: "bg/case/the_croupier", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: ORR }, says: "Place your bets, Mr. Sloane. Oh. You already have." },
     people: [],
     enemies: [slot(ORR)],
-    waves: [wave([slot(USHER)], 4), wave([slot(USHER)], 6)],
+    waves: [wave([slot(USHER)], 3), wave([slot(USHER)], 5)],
     scene: { name: "The Members' Room", pattern: null },
     faceUp: 1,
     beats: [
       together(
-        // 5 on Hard.
-        step("the_wheel", "The wheel", [symbols(4, "lens", "key")], { at: 0.2, pose: "lens" }),
+        step("the_wheel", "The wheel", [symbols(4, "lens", "key")], { at: 0.36, pose: "lens", subject: { thing: "the wheel", at: 0.47 } }),
         step("the_house_book", "The house book", [symbols(4, "lips", "book")], { at: 0.28, pose: "book" }),
         step("defeat_orr", "Defeat Valentine Orr", [defeat(ORR)], { at: 0.36, pose: "boot", names: ORR }),
       ),
@@ -59,9 +60,9 @@ export const croupier: Fight = {
       story: { channel: "phone" },
     },
   ],
-  spot: { district: "crown_hill", spot: [0.44, 0.36] },
+  spot: { district: "crown_hill", spot: [0.65, 0.16] },
   story: {
-    speaker: "bust/cobbler", knows: ["flats"],
+    speaker: "bust/cobbler", head: "bust/valentine_orr", knows: ["flats"],
     cracked: ["I got the shop back. He even stamped the deed for me. It was my stamp."],
     hands: {},
   },

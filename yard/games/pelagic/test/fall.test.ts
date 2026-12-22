@@ -30,6 +30,7 @@ const pack = packWith(
     spring: { body: [1, 9], rule: ["drops: drop(1)"] },
     echo: { body: [1, 9], rule: ["drops: hit(hunter,1); drop(1)"] },
     loud: { body: [1, 9], rule: Array(40).fill("drops: drop(1)") as string[] },
+    hydra: { body: [1, 9], rule: ["sinks yours: copyjoin(me,0)"] },
     frantic: { body: [1, 9], rule: Array(20).fill("strikes: strike(me,clear=1)") as string[] },
     goad: { rule: ["cast: strike(aim)"], ask: mine },
     // moves itself
@@ -78,14 +79,18 @@ describe("one thing after another", () => {
     const both = at({ floor: ["spring", "echo"], hand: ["spill"] }).cast("spill");
     expect([both.dealt, both.food]).toEqual([99, 2 + 99 + 99]);
   });
-  it("those that set each other off do it ninety-nine times together, twins and copies too, and the log says that it has ended", () => {
+  it("those that set each other off do it ninety-nine times together, copies too, and the log says that it has ended", () => {
+    // Each makes a copy of itself as another joins, and room for it by sinking one, which joins again.
+    const three = at({ floor: ["hydra", "hydra", "hydra", ...FULL.slice(3)], hand: ["krill+"], turn: { joined: 1 } });
+    const said = saidAs(three, () => three.cast("krill+"));
+    expect([three.floor.length, three.s.ledger.turn.joined < 200]).toEqual([6, true]);
+    expect(said.filter((x) => x.includes("the most in one turn"))).toHaveLength(1);
+  });
+  it("a Beaked Whale and its twin have the others join again once each, and no more", () => {
     const twins = at({ hand: ["beaked-whale"], keepsakes: ["twin-pearl"] });
     const said = saidAs(twins, () => twins.cast("beaked-whale"));
-    expect([twins.floor, twins.s.ledger.turn.joined]).toEqual([["beaked-whale 5/5", "beaked-whale 5/5"], 2 + 99]);
-    expect(said.filter((x) => x.includes("the most in one turn"))).toHaveLength(1);
-    // Each makes a copy of itself as another joins, and room for it by sinking one, which joins again.
-    const three = at({ floor: ["coelacanth+", "coelacanth+", "coelacanth+", ...FULL.slice(3)], hand: ["krill+"], turn: { joined: 1 }, fight: { mysunk: 3, allsunk: 3 } }).cast("krill+");
-    expect([three.floor.length, three.s.ledger.turn.joined < 200]).toEqual([6, true]);
+    expect([twins.floor, twins.s.ledger.turn.joined]).toEqual([["beaked-whale 5/5", "beaked-whale 5/5"], 2 + 2]);
+    expect(said.filter((x) => x.includes("the most in one turn"))).toEqual([]);
   });
   it("a chain too long, or too deep, is answered no more: what she played stands, and the log says so", () => {
     const wide = at({ floor: ["loud"], hand: ["spill"] });
@@ -198,6 +203,15 @@ describe("mana", () => {
     const uid = w.es.enc.piles.hand[0]!.uid;
     expect(costNow(w.es, w.s, uid)).toEqual({ generic: 4, pips: {} });
     expect(w.cast("wreckfish", { young: true }).paid).toBe(1);
+  });
+  it("a cost of two colours that has lost one of them is paid with any mana", () => {
+    // By hand, 2026-12-22: a Glass Shrimp that rose asked for the one Drift she had spent, with Glow to spare.
+    const w = at({ floor: ["glass-shrimp", "nautilus"] });
+    const uids = ["glass-shrimp", "nautilus"].map((k) => w.follower(k).card!);
+    const costs = () => uids.map((uid) => costNow(w.es, w.s, uid));
+    expect(costs()).toEqual([{ generic: 0, pips: { glow: 1, drift: 1 } }, { generic: 1, pips: { glow: 1, drift: 1 } }]);
+    w.rise("glass-shrimp").rise("nautilus");
+    expect(costs()).toEqual([{ generic: 1, pips: {} }, { generic: 0, pips: { glow: 1, drift: 1 } }]);
   });
 });
 

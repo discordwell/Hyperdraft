@@ -7,7 +7,7 @@ import type { MotionLevel } from "../../../../packages/shell/src/game.ts";
 import type { Rig } from "../../../../packages/shell/src/stage/director.ts";
 import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { RETURN_MS } from "../../../../packages/shell/src/stage/timing.ts";
-import { BOSS_FALLS, COLD_TO, COMES_UP, CRACKS_ON, GETS_UP, GOES_UNDER, ROUNDS, SPILLS, STOPPED } from "../foe-looks.ts";
+import { BOSS_FALLS, COLD_TO, COMES_UP, CRACKS_ON, GETS_UP, GOES_UNDER, ROUNDS, SPILLS, STONE_FROM, STOPPED, WAKES_UP } from "../foe-looks.ts";
 import { bossOf, ontoOf, planOf, rowOf, runOf, spotsOf, yardOf, type BossKey } from "../plan.ts";
 import { HERO, HERO_OUT, foeFigure } from "../shape.tsx";
 import type { Lighting } from "../skin.tsx";
@@ -20,7 +20,7 @@ import { King } from "./king.ts";
 import { Mason } from "./mason.ts";
 import { fallingAt, lastPieces, swimmingAt, overAt, type Her, type Last } from "./last.ts";
 import { buried, contact, drawFigure, shadow, surface } from "./paint.ts";
-import { clods, coldBreath, cracksOn, drawPieces, looseOre, type Clods, type Cold, type RunsOn, type Spilt, type View } from "./pieces.ts";
+import { clods, coldBreath, cracksOn, drawPieces, flungStone, looseOre, type Clods, type Cold, type Flung, type RunsOn, type Spilt, type View } from "./pieces.ts";
 import { room, unitOf } from "./rooms.ts";
 import { Model, cached } from "./voxels.ts";
 import { wren, type Body, type Hands } from "./wren.ts";
@@ -54,6 +54,9 @@ const ofWren = (d: StageCue): StageCue => ({ ...d, beats: d.beats.map(b => b.bea
 /** One that is felled shows the blow for so long (ms) before it does what it does as it falls. */
 const STRUCK = 90;
 
+/** What a wall's stone leaves behind it hangs so long (ms) after it has landed. */
+const SCATTERS = 260;
+
 /** A felled foe's plate and marks are gone this long (ms) after it leaves its place. */
 const MARKS = 160;
 
@@ -82,7 +85,9 @@ export class FightStage {
   /** The Standing Stones on their way to a new place in the ring, the struck one behind the others to its back. The page has them there a moment later. */
   private readonly ring = new Map<string, { readonly from: number; readonly to: number; readonly t0: number; readonly t1: number; readonly back: boolean }>();
   /** The Great Diggers on their way into the ground or out of it, and the earth each throws up. */
-  private readonly digging = new Map<string, Clods & { readonly rises: boolean }>();
+  private readonly digging = new Map<string, Clods & { readonly rises: boolean; /** Out of the bare ground: no hole of its own was there. */ readonly bare?: boolean }>();
+  /** Who the noise woke, until the page has it on the stage: from when it comes up, and for how long. */
+  private readonly waking = new Map<string, { readonly t: number; readonly ms: number }>();
   /** What foes do as they fall: each is drawn so from its fall on, and no more as it stood. */
   private readonly lasts = new Map<string, Last>();
   /** What felled foes had on their backs, on its way to her. */
@@ -91,6 +96,8 @@ export class FightStage {
   private cold: Cold[] = [];
   /** The Cracks of fallen foes, on their way to the next. */
   private running: RunsOn[] = [];
+  /** The stones out of her walls, on their way to the foes they hit. */
+  private flung: Flung[] = [];
   private scene: StageScene;
   private background: HTMLCanvasElement | null = null;
   private behind = "";
@@ -134,6 +141,7 @@ export class FightStage {
     this.level = level;
     const { director, time } = this.driver, he = director.present(time.now()).find(who => this.boss.is(who));
     this.driver.place(scene, level === "off", playing);
+    if (level !== "off" && !snap) this.wakeUp();
     // As one of his steps in, a boss makes room beside him, and his plate goes with him: his bar has just dropped, and must be seen (2026-12-22).
     const his = he === undefined ? undefined : director.rigs.get(he);
     if (playing && his !== undefined && his.leaveAt === null && !his.slot.still(time.now())) {
@@ -172,10 +180,12 @@ export class FightStage {
     this.rising.clear();
     this.ring.clear();
     this.digging.clear();
+    this.waking.clear();
     this.lasts.clear();
     this.spilt = [];
     this.cold = [];
     this.running = [];
+    this.flung = [];
   }
 
   /** A cue of the replay: the director's figures take its beats, and Wren her acts. */
@@ -189,6 +199,11 @@ export class FightStage {
     const { t, dur } = driver.time.of(d);
     for (const b of d.beats) {
       if (b.beat === "own" && b.move === GETS_UP) this.rising.set(b.who, { t0: t, t1: t+dur });
+      if (b.beat === "own" && b.move === WAKES_UP) {
+        this.waking.set(b.who, { t, ms: dur });
+        this.wakeUp();
+        continue;
+      }
       const own = b.beat === "own" ? OWN_MOVES[b.move] : undefined;
       if (b.beat === "own" && own !== undefined) this.foes.takes(b.who, own.blow, t, own.ms ?? dur/own.held, b.n === undefined ? undefined : this.wayTo(b.who, b.n, own));
       if (b.beat === "own" && b.move === ROUNDS) this.turnRing(b.who, t+RING.after);
@@ -201,6 +216,7 @@ export class FightStage {
       if (b.beat === "own" && b.move === BOSS_FALLS && his !== undefined) this.boss.goesDown({ who: b.who, art: his.art, x: his.slot.final(), y: his.feetY, height: his.height }, t);
       if (b.beat === "arrive" && this.boss.here && !this.boss.is(b.who)) this.boss.enters(b.who, t, dur);
       if (b.beat === "own" && b.move === SPILLS) this.spill(b.who, b.n ?? 0, t, dur);
+      if (b.beat === "own" && b.move === STONE_FROM && b.n !== undefined) this.fling(b.who, b.n, t, dur);
       if (b.beat === "own" && b.move === CRACKS_ON && b.n !== undefined) this.runOn(b.who, foeFigure(b.n), t, dur);
       if ((b.beat !== "attack" && b.beat !== "hit") || b.who === HERO) continue;
       const rig = driver.director.rigs.get(b.who);
@@ -309,11 +325,31 @@ export class FightStage {
   }
 
   /** `who` digs himself in at his own place, once he is home from his blow, or comes up where his act has him now. */
-  private digs(who: string, rises: boolean, t: number, ms: number) {
+  private digs(who: string, rises: boolean, t: number, ms: number, bare = false) {
     const rig = this.driver.director.rigs.get(who);
     if (rig === undefined) return;
     const off = rises ? this.foes.off(rig.who, t) : { x: 0, y: 0 };
-    this.digging.set(who, { x: rig.slot.final()+off.x, y: rig.feetY+off.y, t0: rises ? t : t+ms*.46, t1: rises ? t+ms*.62 : t+ms, rises });
+    this.digging.set(who, { x: rig.slot.final()+off.x, y: rig.feetY+off.y, t0: rises ? t : t+ms*.46, t1: rises ? t+ms*.62 : t+ms, rises, ...(bare ? { bare } : {}) });
+  }
+  /** Whether who the noise woke is still on its way out of the ground. */
+  comesUp(who: string): boolean {
+    const d = this.digging.get(who);
+    return this.waking.has(who) || (d?.bare === true && this.driver.time.now() < d.t1);
+  }
+  /** The figures in their places, whose plates and moves are shown: one that comes up out of the ground once it is out. */
+  present(): ReturnType<StageDriver["director"]["present"]> {
+    return this.driver.director.present(this.driver.time.now()).filter(who => !this.comesUp(who));
+  }
+  /** Who the noise woke and the page has standing by now comes up where it stands; its beat may come before the page has it, or after. */
+  private wakeUp() {
+    for (const [who, { t, ms }] of this.waking) {
+      const rig = this.driver.director.rigs.get(who);
+      if (rig === undefined) continue;
+      this.waking.delete(who);
+      rig.alpha.place(1);
+      this.foes.takes(who, OWN_MOVES[WAKES_UP]!.blow, t, ms);
+      this.digs(who, true, t, ms, true);
+    }
   }
   /** How much of one who digs is in the ground now, and of the earth over his hole is there; null for any other. */
   private dugIn(rig: Rig, now: number): { readonly man: number; readonly heap: number } | null {
@@ -321,13 +357,19 @@ export class FightStage {
     // One who is up is up, whether or not the page has him so yet.
     if (d === undefined || (now >= d.t1 && (!d.rises || rig.art === plain(rig.art)))) return null;
     const u = Math.min(1, Math.max(0, (now-d.t0)/(d.t1-d.t0)));
-    return d.rises ? { man: (1-u)**1.6, heap: Math.max(0, 1-u*2.5) } : { man: u**1.4, heap: Math.min(1, u*1.3) };
+    return d.rises ? { man: (1-u)**1.6, heap: d.bare === true ? 0 : Math.max(0, 1-u*2.5) } : { man: u**1.4, heap: Math.min(1, u*1.3) };
   }
 
   /** Cold from `who`'s mouth to the block `n`: it blows once its breath is drawn. */
   private breathe(who: string, n: number, t: number, ms: number) {
     const rig = this.driver.director.rigs.get(who), to = spotsOf(this.scene)[n];
     if (rig !== undefined && to !== undefined) this.cold.push({ x: rig.slot.final()-rig.height*figureAspect(rig.art)*.5, y: rig.feetY-rig.height*.3, to, t0: t+ms*.5, t1: t+ms*1.15 });
+  }
+
+  /** The wall on the block `n` hits `who`: a stone of it is there as the blow lands. */
+  private fling(who: string, n: number, t: number, ms: number) {
+    const rig = this.driver.director.rigs.get(who), x = spotsOf(this.scene)[n];
+    if (rig !== undefined && x !== undefined) this.flung.push({ x, from: rowOf(this.scene), to: this.placeOf(rig)-rig.height*figureAspect(rig.art)*.12, y: rig.feetY-rig.height*.5, t0: t, t1: t+ms, gone: t+ms+SCATTERS });
   }
 
   /** `who` is felled, by the blow that lands at `t` or, `down`, by then, and what it does as it falls lands at `lands`, on Wren or on the foe `onto`. One that lies there for a Mender only falls. */
@@ -360,7 +402,7 @@ export class FightStage {
   /** Whether anything on the stage moves, or may still. */
   moving(): boolean {
     const t = this.driver.time.now();
-    return this.driver.director.moving(t) || this.actor.moving(t) || this.foes.moving() || this.boss.moving(t) || this.ring.size > 0 || [...this.lasts.values()].some(l => t < overAt(l)) || [...this.spilt, ...this.cold, ...this.running].some(o => t < o.t1) || [...this.digging.values()].some(o => t < o.t1+DUST) || [...this.rising.values()].some(r => t < r.t1);
+    return this.driver.director.moving(t) || this.actor.moving(t) || this.foes.moving() || this.boss.moving(t) || this.ring.size > 0 || [...this.lasts.values()].some(l => t < overAt(l)) || [...this.spilt, ...this.cold, ...this.running].some(o => t < o.t1) || this.flung.some(o => t < o.gone) || [...this.digging.values()].some(o => t < o.t1+DUST) || [...this.rising.values()].some(r => t < r.t1);
   }
   /** Whether every figure stands in its own place. */
   placed(): boolean {
@@ -474,12 +516,14 @@ export class FightStage {
       for (const o of this.digging.values()) if (now < o.t1+DUST) clods(view, o);
       this.cold = this.cold.filter(o => now < o.t1);
       for (const o of this.cold) coldBreath(view, o);
+      this.flung = this.flung.filter(o => now < o.gone);
+      for (const o of this.flung) flungStone(view, o);
       this.spilt = this.spilt.filter(o => now < o.t1);
       for (const o of this.spilt) looseOre(view, o, acting ? actor.x(now) : hero?.slot.final() ?? 0, view.floor-(hero?.height ?? 300)*.42);
     }
     return {
       facts: { t: now, acting: director.lit(), figures, moving: director.moving(now) || lively, renders: ++this.renders },
-      ids: director.present(now),
+      ids: this.present(),
     };
   }
 

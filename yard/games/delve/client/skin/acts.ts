@@ -111,7 +111,7 @@ export const ACTS: Readonly<Record<string, Row>> = {
   delve_capstone: ["stack", "block", in_("slab", 1), null, cairn(4, in_("slab", 1)), dust, along],
   delve_claimcairn: ["stack", "block", in_("ore", 1.1), null, cairn(3, in_("ore", 1.1))],
   delve_throughstone: ["build", "block", in_("slab", .9), null, wall(2, undefined, I.slateLight)],
-  delve_foot: ["brace", "block", null, null, { of: "prop", item: in_("stone", 1.9) }, dust, along],
+  delve_foot: ["plant", "block", in_("stone", 1.9), null, { of: "prop", item: in_("stone", 1.9) }, dust],
   delve_drive: ["tap", "foe", in_("maul", 1.3), in_("spike", 1.1), dust],
   delve_landslide: ["topple", "block", null, null, { of: "fall", what: "stones" }, dust],
   delve_behindstones: ["brace", "block", null, null, cairn(5)],

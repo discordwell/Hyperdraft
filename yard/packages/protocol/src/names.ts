@@ -4,8 +4,8 @@
 // Names are built from the Observation alone, so a player is never told a
 // name for something it cannot see.
 
-import type { Action, CardFaceView, CardUid, Game, GameState, HubView, LegalAction, Observation, SettingView, StatusTable, TypedAt, Words } from "@yard/core";
-import { CHASSIS_WORDS, CLASSIC_STATUSES, actionKey, cardLabel, cardUid, cardsForSale, endTurnNames, enemyUid, facesTaken, moneyWord, observe, passSaid, playNames, ruleCited, studyBackWord } from "@yard/core";
+import type { Action, CardFaceView, CardUid, Game, GameState, HubView, LegalAction, Observation, SettingView, StatusTable, Words, TypedAt } from "@yard/core";
+import { actionKey, cardLabel, cardsForSale, cardUid, CHASSIS_WORDS, CLASSIC_STATUSES, endTurnNames, facesTaken, moneyWord, observe, passSaid, playNames, relicsOffered, ruleCited, studyBackWord, thingSaid, enemyUid } from "@yard/core";
 
 /** The words and statuses an observation names things by: the game's, or the chassis's for one built by hand. */
 export type Vocabulary = { readonly words: Words; readonly statuses: StatusTable };
@@ -102,10 +102,17 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
     }
     case "leaveRelic":
       // A prize of one relic is left as one (HP check: "leave them" over one trophy).
-      return screen.view === "reward" && screen.choice.choice !== "card" && screen.choice.options.length === 1 ? "leave it" : "leave them";
+      return screen.view === "reward" && relicsOffered(screen.choice).length === 1 ? "leave it" : "leave them";
     case "takeRelic": {
-      const relic = screen.view === "reward" && screen.choice.choice !== "card" ? screen.choice.options.find((r) => r.relic === a.relic) : undefined;
+      const relic = screen.view === "reward" ? relicsOffered(screen.choice).find((r) => r.relic === a.relic) : undefined;
       return `take ${relic?.name ?? a.relic}`;
+    }
+    case "takeThing": {
+      const thing = screen.view === "reward" && screen.choice.choice === "thing" ? screen.choice.options[a.at] : undefined;
+      if (thing?.gives === "card") return `take ${cardLabel(thing.card)}`;
+      if (thing?.gives === "relic" || thing?.gives === "exhibit") return `take ${thing.name}`;
+      if (thing?.gives === "lead") return `have ${thing.lead.title} come next`;
+      return thing === undefined ? `take the ${a.at + 1}th` : thing.gives === "gold" ? `take ${thingSaid(thing, w)}` : `have ${thingSaid(thing, w)}`;
     }
     case "buyCard": {
       // Either shelf's card (core `cardsForSale`, LN538): no card is on both.
@@ -217,8 +224,10 @@ function unlistedAnswer(obs: Observation, key: string): LegalAction | null {
  * label, with no number; a target by the name the screen gives it, with its number only where another foe standing has
  * the same name. The text game keeps `actionNames`, whose names a player types back (the HG cold read, 2026-12-09: the
  * client template spoke the typed names, "play Scaffold Strike #2 -> Scaffold Dummy 1", on every shell game).
+ * `called`: the name a game gives a foe for the whole of its fight, as `narrate`'s `foeName`, so the control and the log
+ * call it the same; null names it as above.
  */
-export function spokenName(obs: Observation, key: string): string {
+export function spokenName(obs: Observation, key: string, called?: (uid: number) => string | null): string {
   const legal = obs.legal.find((l) => (l.key as string) === key) ?? unlistedAnswer(obs, key);
   if (legal === null) return key;
   const cards = new Map(obs.run.deck.map((c) => [c.uid as number, cardLabel(c)]));
@@ -227,6 +236,8 @@ export function spokenName(obs: Observation, key: string): string {
   const look: Lookup = {
     card: (uid) => cards.get(uid) ?? "a card",
     enemy: (uid) => {
+      const own = called?.(uid) ?? null;
+      if (own !== null) return own;
       const e = enemies.find((x) => x.uid === uid);
       if (e === undefined) return "a foe";
       return enemies.some((x) => x.uid !== uid && enemyName(x) === enemyName(e)) ? `${enemyName(e)} ${uid}` : enemyName(e);
