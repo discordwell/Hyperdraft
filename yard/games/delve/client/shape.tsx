@@ -416,6 +416,8 @@ export type DelveView = {
    * it, in order (2026-12-22, for what stands on the course while it happens: foe-things.tsx). Absent: nothing.
    */
   readonly signs?: readonly FoeSign[];
+  /** How many of a turn's signs have been told, the Work's and then the foes' turn's: the marks of the first `n` on its page are done with (signs.tsx `signsOf`). */
+  readonly signed?: { readonly turn: number; readonly n: number };
 };
 
 export type Local = {

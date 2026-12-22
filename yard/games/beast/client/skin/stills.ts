@@ -14,10 +14,9 @@ import { shotOf, type Put, type Shot } from "./shots.ts";
 
 // Each card's picture: a still of his act for it (shots.ts), drawn by the game itself the first time the card is shown.
 // One is drawn at a time, a piece of the work in each idle moment, on a canvas of its own, and kept for the page's life.
-// Where the page draws no 3D nothing is drawn and the card keeps its sign.
+// The canvas is kept too: a browser makes one only once the graphics card is done with all it was given, so each new one
+// is a wait in the middle of a fight. Where the page draws no 3D nothing is drawn and the card keeps its sign.
 
-/** How long the canvas is kept after the last picture that was waited for (ms): a reward's cards come soon after a hand's. */
-const KEPT_MS = 20_000;
 const { sin, cos } = Math;
 
 // ---- what is in it ---------------------------------------------------------------------------------------------------------
@@ -151,11 +150,10 @@ const idle = (): Promise<void> => new Promise((then) => {
   else setTimeout(then, 40);
 });
 
-/** What each piece of the work took (ms), for a page that measures it. */
-export const spent: { readonly what: string; readonly at: number; readonly ms: number }[] = [];
+/** Does a piece of the work and marks on the page's timeline what it took (`still:canvas`, `still:pose`). */
 function timed<T>(what: string, work: () => T): T {
-  const began = performance.now(), made = work();
-  spent.push({ what, at: began, ms: performance.now() - began });
+  const start = performance.now(), made = work();
+  performance.measure(`still:${what}`, { start });
   return made;
 }
 
@@ -163,6 +161,8 @@ async function open(): Promise<Studio> {
   await idle();
   const renderer = timed("canvas", () => {
     const made = new THREE.WebGLRenderer({ alpha: true });
+    // Asking after a shader's faults is one more wait on the graphics card.
+    made.debug.checkShaderErrors = false;
     made.setClearColor(0x000000, 0);
     made.setSize(1, 1, false);
     return made;
@@ -219,11 +219,10 @@ export function drawnPicture(name: string): string | null {
 export function makePictures(shotOf: (card: string) => Shot): Stills {
   const drawn = new Map<string, Still>();
   const waiting = new Map<string, { readonly tells: Set<() => void>; readonly over: () => void }>();
-  let set: Studio | null = null, busy = false, closing: ReturnType<typeof setTimeout> | undefined;
+  let set: Studio | null = null, busy = false;
 
   async function work(): Promise<void> {
     busy = true;
-    clearTimeout(closing);
     for (let card = waiting.keys().next().value; card !== undefined; card = waiting.keys().next().value) {
       let still: Still = "none";
       try {
@@ -241,7 +240,6 @@ export function makePictures(shotOf: (card: string) => Shot): Stills {
       for (const tell of tells) tell();
     }
     busy = false;
-    closing = setTimeout(() => { set?.renderer.dispose(); set?.renderer.forceContextLoss(); set = null; }, KEPT_MS);
   }
 
   return {

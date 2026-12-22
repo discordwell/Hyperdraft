@@ -2,7 +2,7 @@
 // work-order, width, next-empty, tier-stacks (played twice: two lifts on one card, then the next Work back at its own
 // tier), stands, beside, full-course, wall-falls, fold-flat, guard-first, face-dig, face-too-soft, face-covered, draw,
 // found-draw (A3 r1, B12), draw-shuffle (the draw across a shuffle), first-hand, first-hand-shuffle (the first hand from
-// a second shuffle's order), used-up, hand-stays, hand-fires, sand, snap, snap-walled. Which rule each plays is bible/rules.json's.
+// a second shuffle's order), used-up, hand-stays, hand-fires, sand, stone, snap, snap-walled. Which rule each plays is bible/rules.json's.
 //
 // Each plays a fight of the pack (content/fights.ts) through the real `step`, at the pack's numbers: M is 5 at stone, 8
 // at bluesilver, 12 at lake-iron and 24 at roots-metal, then 10 more a tier; D is 2 at stone and 3 at bluesilver
@@ -11,7 +11,7 @@
 // at random has each move it makes stated.
 
 import type { ActionId, DeckEntry, ExampleSetup, ModuleExample } from "../../../packages/core/src/index.ts";
-import { actionId } from "../../../packages/core/src/index.ts";
+import { actionId, caseId } from "../../../packages/core/src/index.ts";
 import { fightId } from "../content/fights.ts";
 import { RISE } from "../content/statuses.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
@@ -274,28 +274,26 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
     id: "guard-first",
     title: "Each hit meets Guard first, then the wall nearer the foes, then Wren, while a reach passes the walls and a batter strikes them twice as hard",
     teaches: [],
-    // The Mason (A4, 2026-12-18): Set a Stone (Guard 16 and Rise 3), Break (a batter of 31, 34 with the Rise), Spear (a
-    // reach of 14 twice, 17 with the Rise), then Call the Watch.
-    setup: fight(14, [card("WallA", "wall"), card("WallB", "wall"), card("BraceA", "brace")], { enemies: { Mason: 1 } }),
+    // The Lamp-thief: Snatch (a reach of 9, three times), Cosh (a batter of 22), then Slip Away (a blow of 8).
+    setup: fight(306, [card("WallA", "wall"), card("WallB", "wall"), card("BraceA", "brace")], { enemies: { Thief: 1 } }),
     script: [
-      // He sets his stone and strikes nothing; the walls stand at 10 each.
+      // The Snatch's three reaches of 9: Guard 6 meets the first, and all pass the walls, which keep 10 each.
       work("{WallA}@0,{WallB}@1,{BraceA}@2"),
-      { expect: [{ check: "hp", is: 70 }, seen("blocks.0.stands.health", 10), seen("blocks.1.stands.health", 10)] },
-      // The walls mend to 15. The Break of 34: Guard 6, then 28 battering WallB's 15 and WallA's 15 down at twice the
-      // strike (8 of it each), and 12 on Wren.
-      work("{BraceA}@2"),
+      { expect: [{ check: "hp", is: 49 }, seen("blocks.0.stands.health", 10), seen("blocks.1.stands.health", 10)] },
+      // The walls mend to 15. The Cosh of 22, and no Guard: it batters WallB's 15 and WallA's 15 down at twice the strike
+      // (8 of it each), and 6 land on Wren.
+      work(""),
       {
         expect: [
-          events("fired:1@0/WallA", "mended:5@0/WallA", "fired:1@1/WallB", "mended:5@1/WallB", "fired:1@2/BraceA", "walled:15@1/WallB", "broke:1@1/WallB", "walled:15@0/WallA", "broke:1@0/WallA"),
-          { check: "hp", is: 58 },
+          events("fired:1@0/WallA", "mended:5@0/WallA", "fired:1@1/WallB", "mended:5@1/WallB", "walled:15@1/WallB", "broke:1@1/WallB", "walled:15@0/WallA", "broke:1@0/WallA"),
+          { check: "hp", is: 43 },
           seen("blocks.0.stands", null),
           seen("blocks.1.stands", null),
         ],
       },
-      // The walls built again. The Spear's two reaches of 17: Guard 6 meets the first, and both pass the walls, which
-      // keep 10 each.
+      // The walls built again. The blow of 8 as he slips away: Guard 6, then 2 on WallB.
       work("{WallA}@0,{WallB}@1,{BraceA}@2"),
-      { expect: [{ check: "hp", is: 30 }, seen("blocks.0.stands.health", 10), seen("blocks.1.stands.health", 10)] },
+      { expect: [{ check: "hp", is: 43 }, seen("blocks.0.stands.health", 10), seen("blocks.1.stands.health", 8)] },
     ],
   },
 
@@ -318,7 +316,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
     id: "face-too-soft",
     title: "A stone Pick is too soft for the caves' seam and hits instead, and lifted a tier by a Read the Grain, as the second card to its right, it digs",
     teaches: [],
-    // The Shell-Beast: the stone Pick is the first to strike it, so its hit gets in.
+    // The Shell-Beast: the stone Pick is the first card laid to strike it, so its hit gets in.
     setup: fight(9, [card("PickA", "pick"), card("Grain", "grain"), card("BraceA", "brace")], { enemies: { Shell: 1 } }),
     script: [
       { expect: [seen("blocks.4.face", true), seen("seam.metal", 3), seen("seam.ore", 6)] },
@@ -535,6 +533,21 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
       { expect: [events("fired:1@0/Salt", "fired:1@1/BraceA", "sanded:3"), seen("blocks.0.sand", 2), seen("blocks.2.sand", 2), seen("blocks.3.sand", 2)] },
       work("{PickA}@1,{Mattock}@2"),
       { expect: [events("fired:1@1/PickA", "snapped:6", "fired:3@2/Mattock", "dug:4@2/Mattock")] },
+    ],
+  },
+
+  // ---- course.stone (2026-12-22) ------------------------------------------------------------------------------------
+  {
+    id: "stone",
+    title: "The Hod-carrier drops a stone on every block left empty: next turn a Mattock breaks two and digs, and a Brace breaks one and does not fire",
+    teaches: [],
+    setup: { ...fight(9, [card("PickA", "pick"), card("BraceA", "brace"), card("Mattock", "mattock", 2)], { enemies: { Watch: 1, Hod: 2 } }), case: caseId("delve_a2_scaffold") },
+    script: [
+      work("{PickA}@0"),
+      { expect: [seen("blocks.1.stone", true), seen("blocks.4.stone", true)] },
+      work("{BraceA}@1,{Mattock}@3"),
+      // The Mattock digs in the Stair Watch's lamplight and draws his spear of 8.
+      { expect: [events("sign:1@1", "sign:1/BraceA", "sign:1@3", "sign:1@4", "fired:2@3/Mattock", "dug:6@3/Mattock", "sign:8/Mattock", "sign:1@2", "sign:1@0"), seen("blocks.0.stone", true), seen("blocks.2.stone", true)] },
     ],
   },
 

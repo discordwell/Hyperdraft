@@ -9,7 +9,7 @@ import { actionText, caseSlots, cardLabel, cardTextAt, enemiesOfCase, enemyMaxHp
 import type { EnemyLook, GameArt, PersonPicture } from "./art.ts";
 import { spoilerFoe } from "./ask.ts";
 import type { Behaviour } from "./behaviour.ts";
-import { describeEnemy } from "./behaviour.ts";
+import { describeEnemy, movesOf } from "./behaviour.ts";
 import type { AnyExample, ExampleStyle, ExampleView, ExampleWords } from "./examples.ts";
 import { viewExample } from "./examples.ts";
 import type { CaseFacts, FlagFacts } from "./cases.ts";
@@ -184,7 +184,7 @@ function enemyTiers(game: Game): Map<EnemyId, Set<CaseTier>> {
 function enemyFacts(game: Game, art: GameArt, terms: readonly Term[], tiers: ReadonlySet<CaseTier>, def: EnemyDef): EnemyFacts {
   const behaviour = describeEnemy(game, def);
   const itc = withVoice({ game, combat: null }, "it");
-  const intents = def.pattern.actions.map((act) => ({ name: act.name, text: actionText(itc, act, "enemy"), chips: actionChips(game.content, act, art.mechChips, art.hitGlyph) }));
+  const intents = movesOf(def.pattern).map((act) => ({ name: act.name, text: actionText(itc, act, "enemy"), chips: actionChips(game.content, act, art.mechChips, art.hitGlyph) }));
   const hard = initialRun(game, { seed: seed(0), difficulty: "hard", forced: {} });
   const met: CaseTier[] = tiers.size === 0 ? ["normal"] : (["normal", "elite", "boss"] as const).filter((t) => tiers.has(t));
   const byHp = new Map<number, CaseTier[]>();

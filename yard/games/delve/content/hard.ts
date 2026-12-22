@@ -75,22 +75,12 @@ const GROWS: Partial<Record<FoeKey, Growth>> = {
   // ---- act two: a strong deck lost no health in three plain fights of four, or to either harder foe. A foe whose turn
   // was only its Guard now rises as it holds, so a fight a player draws out gets worse and not safer (LN563: Muffle with
   // Shake Loose dug ore for as long as a slow foe let them).
-  hod: { hits: 1.6, health: 1.15 },
-  climber: { hits: 1.6, health: 1.15 },
-  serpent: { hits: 1.6, health: 1.2, rise: 3 },
-  // His Drive breaks walls and his Sweep comes over them, so neither a row of walls nor Guard alone holds him: at 1.55
-  // with a plain Sweep he ended 0 of 43 runs that met him.
-  foreman: { hits: 1.6, health: 1.2, rise: 3, moves: { Sweep: { reach: true } } },
-  // First written at 1.45, 1.12 and 3, where he ended 25% of the 150 confirm runs that met him and the act more runs
-  // than the third.
-  maren: { hits: 1.42, health: 1.1, rise: 2 },
 
   // ---- act three. Its dark hides every foe's next move until a light stands, so no blow takes more than about half of
   // Wren's 70 health past her walls (2026-12-22, a rule asked for; test/hard.test.ts holds it). As first grown, the King's
   // Great Blow took 67 past them on his second turn, the Lamp-thief's Snatch 42 on its first and the Lamp-eater's Grasp
   // 38: a loss nobody could explain. Half of the Great Blow now meets the walls (act3/foes.ts): 29 past them and 40 at them
   // on that turn. What these foes gave up they have in the hits that walls and Guard answer.
-  hornblower: { hits: 1.5, health: 1.12 },
 };
 
 function grown(ops: readonly Op[], g: Growth, gain: MoveGain): Op[] {
