@@ -27,7 +27,8 @@ import { payloadText } from "../../mechanics/types.ts";
 import { engine, redraft } from "../engine.tsx";
 import type { OrderChoice, PgObs, PgState, Shape } from "../shape.tsx";
 import { KEY, readKey } from "../shape.tsx";
-import { orderOf, quiet, sameOrder } from "../turn.tsx";
+import { orderOf, outcomeOf, quiet, sameOrder, winsOf } from "../turn.tsx";
+import { theHunter } from "../../mechanics/fall/floor.ts";
 import { seedTaking } from "./runs.ts";
 
 const GAME = { id: "pelagic", engine, ns: namespaceOf("pelagic") };
@@ -39,6 +40,19 @@ function go(s: PgState, key: string): { readonly state: PgState; readonly log: L
   const r = engine.step(s, key as ActionKey);
   if (!r.ok) throw new Error(`${key} was refused: ${r.reason}`);
   return { state: r.state, log: r.log };
+}
+
+/** The state with its hand two cards past its limit, dealt from the draw pile or copied from the hand. */
+function overLimit(s: PgState): PgState {
+  const inner = structuredClone(s.inner) as unknown as { run: { deck: Record<string, { uid: number }> }; screen: { enc: { piles: { hand: { uid: number; paired: boolean }[] } } } };
+  const { hand } = inner.screen.enc.piles;
+  const first = Object.values(inner.run.deck)[0]!;
+  let uid = Math.max(...Object.keys(inner.run.deck).map(Number)) + 1;
+  while (hand.length < 10) {
+    inner.run.deck[String(uid)] = { ...structuredClone(first), uid };
+    hand.push({ uid: uid++, paired: false });
+  }
+  return { ...s, inner: inner as unknown as PgState["inner"] };
 }
 
 const keysOf = (s: PgState): string[] => engine.legal(engine.observe(s)).map((l) => l.key);
@@ -170,6 +184,24 @@ describe("the legal actions", () => {
     }
   });
 
+  it("ask for no card on a turn that wins, and take its end; on any other the spend step comes first", () => {
+    // Regression (Pelagic's screen, 2026-12-22): with YOU WIN on the page, END TURN answered SPEND 2 CARDS.
+    const wins = { yes: 0, no: 0 };
+    for (const s of turns) {
+      const over = overLimit(s);
+      const t = engine.observe(over).turn;
+      if (t === null || t.spend === null || t.spend.open) continue;
+      const won = winsOf(t.outcome, theHunter(quiet(over.inner)));
+      wins[won ? "yes" : "no"]++;
+      expect(t.end.key).toBe(won ? KEY.endTurn(t.draft) : KEY.spendOpen);
+      expect(engine.step(over, won ? KEY.spendOpen : KEY.endTurn(t.draft)).ok).toBe(false);
+      const after = go(over, t.end.key).state;
+      if (won) expect(engine.observe(after).screen.view).not.toBe("encounter");
+    }
+    expect(wins.yes).toBeGreaterThan(0);
+    expect(wins.no).toBeGreaterThan(20);
+  });
+
   it("refuse on a turn any end of the turn but END TURN's, and a client key off one", () => {
     const s = turns.find((x) => {
       const t = engine.observe(x).turn!;
@@ -185,6 +217,30 @@ describe("the legal actions", () => {
 });
 
 describe("the draft", () => {
+  it("hands no follower on to a new turn in an order it would die of, and lets go of no other", () => {
+    // Regression (Pelagic's screen, 2026-12-22): a Rockfish that had struck the hunter opened the next turn held by a kin
+    // and dying, and END TURN alone would have killed it.
+    let turns_ = 0;
+    let freed = 0;
+    for (const { state, key } of played.flat()) {
+      if (!key.startsWith("endTurn:") || state.draft === null) continue;
+      const next = go(state, key).state;
+      const o = engine.observe(next);
+      if (o.turn === null || o.turn.outcome === null || next.draft === null) continue;
+      turns_++;
+      if (winsOf(o.turn.outcome, theHunter(quiet(next.inner)))) continue;
+      for (const x of next.draft.orders) if (x.kind !== "w") expect(o.turn.outcome.dies.followers, `${key}: ${x.follower} ${x.kind}`).not.toContain(x.follower);
+      // What was let go is only what some order carried on would have killed.
+      const carried = redraft({ ...state.draft, spend: [], ink: false }, next.inner)!;
+      const gone = carried.orders.filter((x) => x.kind !== "w" && !next.draft!.orders.some((y) => y.follower === x.follower && y.kind === x.kind));
+      if (gone.length === 0) expect(next.draft.orders).toEqual(carried.orders);
+      else expect(outcomeOf(next.inner, carried)!.dies.followers.length, key).toBeGreaterThan(0);
+      freed += gone.length;
+    }
+    expect(turns_).toBeGreaterThan(20);
+    expect(freed).toBeGreaterThan(0);
+  });
+
   it("stays where the player put it: through a play of the turn, and into the next turn while the follower stands and may still act there", () => {
     let kept = 0;
     let stayed = 0;
@@ -211,10 +267,8 @@ describe("the draft", () => {
         const has = orderOf(next.draft!, Number(id));
         if (!sameOrder(has, was)) expect(has.kind).toBe("w");
         if (sameOrder(has, was)) expect(cs.some((c) => c.key !== null && sameOrder(c.order, was))).toBe(true);
-        if (was.kind === "s" && cs.some((c) => c.key !== null && c.order.kind === "s")) {
-          expect(has.kind).toBe("s");
-          stayed++;
-        }
+        // One it would die of comes home (`safely`, the test above); every other stays.
+        if (was.kind === "s" && has.kind === "s") stayed++;
       }
       if (kept >= 30) break;
     }

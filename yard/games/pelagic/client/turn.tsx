@@ -95,10 +95,21 @@ function choicesFor(es: EncSim, d: FallPayload, f: Follower, refs: readonly Stri
 
 const END_WORDS = { end: "End turn", done: "Done" } as const;
 
-/** END TURN's key and name: the spend step's door while the hand is over its limit and the step is shut, else the pack's end of the draft. */
-export function endOf(extra: number, s: Pick<PgState, "spending">, d: FallPayload): TurnView["end"] {
-  if (extra > 0 && !s.spending) return { key: KEY.spendOpen, name: END_WORDS.end };
+/**
+ * END TURN's key and name: the spend step's door while the hand is over its limit and the step is shut, else the pack's
+ * end of the draft. On a turn that wins (`won`) no card is asked for: the fight is over before one is missed (Pelagic's
+ * screen, 2026-12-22: with YOU WIN on the page, END TURN answered SPEND 2 CARDS).
+ */
+export function endOf(extra: number, s: Pick<PgState, "spending">, d: FallPayload, won = false): TurnView["end"] {
+  if (extra > 0 && !s.spending && !won) return { key: KEY.spendOpen, name: END_WORDS.end };
   return { key: KEY.endTurn(d), name: s.spending ? END_WORDS.done : END_WORDS.end };
+}
+
+/** Whether a turn is won for certain: the hunter dies as it ends, or in the hunt's turn with nothing dark to change it. */
+export function winsOf(o: Outcome | null, hunter: number | null): boolean {
+  const a = o?.after ?? null;
+  const dies = a === null || hunter === null ? null : (a.foes[hunter]?.dies ?? null);
+  return a !== null && a.hp > 0 && (dies === "end" || (dies === "hunt" && !a.hidden));
 }
 
 /** The turn's controls: the turn view without what is read ahead of END TURN (the kin's blocks, the outcome). */
@@ -164,7 +175,9 @@ export function blocksOf(inner: GameState, draft: FallPayload): readonly KinBloc
 export function turnOf(inner: GameState, s: Pick<PgState, "draft" | "spending">): TurnView | null {
   const t = turnKeysOf(inner, s);
   if (t === null) return null;
-  const view: TurnView = { ...t, blocks: blocksOf(inner, t.draft), outcome: outcomeOf(inner, t.draft) };
+  const outcome = outcomeOf(inner, t.draft);
+  const es = quiet(inner);
+  const view: TurnView = { ...t, blocks: blocksOf(inner, t.draft), outcome, end: endOf(handExtra(es), s, t.draft, winsOf(outcome, theHunter(es))) };
   behind.set(view, inner);
   return view;
 }

@@ -13,7 +13,8 @@
 //
 // Each follower stays where the player put it (`redraft`), through the turn's plays and into the next turn, while it still
 // stands and may still act there; where it may not, it waits, and so does one that has just joined. The game gives no
-// order of its own (the owner, 2026-12-21: the game never acts for the player). A client step's log
+// order of its own (the owner, 2026-12-21: the game never acts for the player), so none it hands on to a new turn is one
+// its follower dies of there, but on a turn that wins (`safely`). A client step's log
 // is one empty block labelled with its key: nothing replays (the presented view is the pack's), and the narration says
 // it from the label.
 
@@ -24,12 +25,14 @@ import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../p
 import { game } from "../content/index.ts";
 import { handExtra } from "../mechanics/fall/hand.ts";
 import { fallTierWord } from "../mechanics/fall/words.ts";
+import { theHunter } from "../mechanics/fall/floor.ts";
 import { fallOf } from "../mechanics/state.ts";
 import type { FallPayload, Order, StrikeRef } from "../mechanics/types.ts";
 import { payloadText } from "../mechanics/types.ts";
 import type { ClientKey, Kept, PgAction, PgObs, PgState, Shape } from "./shape.tsx";
 import { KEY, draftOf, mechOf, readKey } from "./shape.tsx";
-import { NO_DRAFT, drafting, gangOf, newest, onTurn, orderOf, planned, played, problemIn, quiet, sameFight, turnKeys, turnKeysOf, turnOf, withOrder } from "./turn.tsx";
+import type { TurnKeys } from "./turn.tsx";
+import { NO_DRAFT, drafting, gangOf, newest, onTurn, orderOf, outcomeOf, planned, played, problemIn, quiet, sameFight, turnKeys, turnKeysOf, turnOf, winsOf, withOrder } from "./turn.tsx";
 
 const STATUSES = statusTableOf(game);
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
@@ -64,6 +67,25 @@ export function redraft(prev: FallPayload | null, inner: GameState): FallPayload
   }
   const d: FallPayload = { ...NO_DRAFT, orders: kept.sort((a, b) => a.follower - b.follower) };
   return prev.ink && problemIn(es, { ...d, ink: true }) === null ? { ...d, ink: true } : d;
+}
+
+/**
+ * A new turn's draft with each order carried into it that its follower would now die of let go: it comes home and waits,
+ * and dies there only where she sends it again. Regression (Pelagic's screen, 2026-12-22): a Rockfish that had struck the
+ * hunter opened the next turn held by a kin and dying, and END TURN alone would have killed it. One let go frees the kin
+ * that held it, so the rest are read again. A turn that wins as it stands is left as it stands.
+ */
+export function safely(d: FallPayload | null, inner: GameState): FallPayload | null {
+  let now = d;
+  for (;;) {
+    if (now === null || now.orders.length === 0) return now;
+    const outcome = outcomeOf(inner, now);
+    if (winsOf(outcome, theHunter(quiet(inner)))) return now;
+    const dies = outcome?.dies.followers ?? [];
+    const left: Order[] = now.orders.filter((o) => o.kind === "w" || !dies.includes(o.follower));
+    if (left.length === now.orders.length) return now;
+    now = { ...now, orders: left };
+  }
 }
 
 /** A state of the pack's as this engine holds it: every follower waiting, no spend step. */
@@ -146,7 +168,13 @@ function packStep(s: PgState, a: Action): Stepped<Shape> | { readonly ok: false;
   const r = step(played(s.inner), s.inner, a);
   if (!r.ok) return { ok: false, reason: (r.rejected.reason === "illegal" && r.rejected.why) || REFUSED };
   const carried = s.draft !== null && sameFight(s.inner, r.state) ? { ...s.draft, spend: [], ink: s.draft.ink && a.t !== "endTurn" } : null;
-  return { ok: true, state: { inner: r.state, draft: redraft(carried, r.state), spending: false }, action: { t: "pack", action: a }, log: r.events as unknown as Log<GameEvent> };
+  const draft = redraft(carried, r.state);
+  return { ok: true, state: { inner: r.state, draft: a.t === "endTurn" ? safely(draft, r.state) : draft, spending: false }, action: { t: "pack", action: a }, log: r.events as unknown as Log<GameEvent> };
+}
+
+/** END TURN's key as the page offers it: on a turn that wins, the end of it, with the hand over its limit too (turn.tsx `endOf`). Only that case asks for the forecast. */
+function endNow(s: PgState, t: TurnKeys): ActionKey {
+  return t.end.key === KEY.spendOpen && winsOf(outcomeOf(s.inner, t.draft), theHunter(quiet(s.inner))) ? KEY.endTurn(t.draft) : t.end.key;
 }
 
 /**
@@ -157,7 +185,7 @@ function stepOf(s: PgState, key: ActionKey): Stepped<Shape> | { readonly ok: fal
   const t = turnKeysOf(s.inner, s);
   const k = readKey(key);
   if (t !== null) {
-    if (key === t.end.key) return k !== null ? { ok: true, state: clientStep(s, t.draft, k), action: clientAction(k), log: draftLog(key) } : packStep(s, { t: "endTurn", payload: key.slice(END.length) });
+    if (key === (key === KEY.spendOpen || key.startsWith(END) ? endNow(s, t) : t.end.key)) return k !== null ? { ok: true, state: clientStep(s, t.draft, k), action: clientAction(k), log: draftLog(key) } : packStep(s, { t: "endTurn", payload: key.slice(END.length) });
     if (k !== null) {
       const hand = s.inner.screen.screen === "encounter" ? s.inner.screen.enc.piles.hand.map((h) => h.uid as number) : [];
       return turnKeys(t, hand).includes(key) ? { ok: true, state: clientStep(s, t.draft, k), action: clientAction(k), log: draftLog(key) } : { ok: false, reason: REFUSED };
@@ -170,7 +198,8 @@ function stepOf(s: PgState, key: ActionKey): Stepped<Shape> | { readonly ok: fal
 
 // ---- the names -----------------------------------------------------------------------------------------------------
 
-const VERB = { s: "strikes", g: "guards", e: "eats", t: "tends", w: "waits" } as const;
+/** What a follower does by its order, as UNDO, the log and a key's name say it. */
+export const VERB = { s: "strikes", g: "guards", e: "eats", t: "tends", w: "waits" } as const;
 
 /** A follower by the name the floor shows it under. */
 const followerName = (o: Observation, id: number): string => mechOf(o)?.fall.followers.find((f) => f.id === id)?.name ?? "A follower";
@@ -250,12 +279,12 @@ function turnRoute(start: PgState, target: FallPayload): { readonly keys: readon
   const d = () => q.draft ?? NO_DRAFT;
   if (d().ink && !target.ink) take(KEY.ink(false));
   if (!d().ink && target.ink) take(KEY.ink(true));
-  if (handExtra(quiet(q.inner)) > 0) {
-    take(KEY.spendOpen);
+  if (handExtra(quiet(q.inner)) > 0 && take(KEY.spendOpen)) {
     for (const c of d().spend) if (!target.spend.includes(c)) take(KEY.spend(c));
     for (const c of target.spend) if (!d().spend.includes(c)) take(KEY.spend(c));
   }
-  const end = turnKeysOf(q.inner, q)?.end.key;
+  const last = turnKeysOf(q.inner, q);
+  const end = last === null ? undefined : endNow(q, last);
   if (end !== undefined && !take(end)) out.push(end);
   return { keys: out, state: q };
 }
