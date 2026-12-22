@@ -4,11 +4,13 @@
 // column that holds the control is 156 wide, and on one line the money ran off the page's edge. The two lines take the
 // control's own padding (its margin), so they stand in the middle of a finger's height.
 
-import type { PassPay } from "../../../core/src/index.ts";
 import { useForm } from "../app/box.ts";
 import { Glyph } from "./Glyph.tsx";
 
-export function PassPays(props: { readonly label: string; readonly pay: PassPay; readonly health: string; readonly money: string }) {
+/** What the press pays, as core's `PassPay` has it: the shell takes no type of the engine's (test/no-game.test.ts). */
+export type Pay = { readonly health: number; readonly gold: number };
+
+export function PassPays(props: { readonly label: string; readonly pay: Pay; readonly health: string; readonly money: string }) {
   const phone = useForm() === "phone";
   const size = phone ? 16 : 18;
   const sign = (glyph: string, n: number) =>
