@@ -2031,11 +2031,14 @@ STEP_ANSWER = {"trigger": _trigger_target, "order": _order_answer, "cleanup": _c
 
 
 def new_game(lists: tuple[list[str], list[str]], seed: int) -> Game:
-    """Deal two lists of card names; seat 0 plays first. Stands at the first opening hand."""
+    """Deal two lists of card names; seat 0 plays first. Stands at the first opening hand. Which id a card has is drawn by
+    lot: a move that names a hidden card by its id must not say which card it is to somebody who knows the lists."""
     g = Game(seed)
+    ids = [new_id(g) for names in lists for _ in names]
+    random.Random(f"ids {seed}").shuffle(ids)
     for seat, names in enumerate(lists):
         for name in names:
-            oid = new_id(g)
+            oid = ids.pop()
             g.obj[oid] = Obj(oid, card_named(name), seat, "lib")
             g.lib[seat].append(oid)
         shuffle(g, seat)
