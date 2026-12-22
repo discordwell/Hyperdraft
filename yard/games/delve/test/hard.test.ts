@@ -6,17 +6,19 @@ import { describe, expect, it } from "vitest";
 import type { ActionId, CaseDef, Difficulty, EnemyDef, GameState, Op } from "../../../packages/core/src/index.ts";
 import { actionDef, cloneState, enemyMaxHp, initialRun, seed } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
+import { MINERS_PICK } from "../content/act3/foes.ts";
 import { ENEMIES } from "../content/foes.ts";
+import { onEither } from "../content/hard.ts";
 import { game } from "../content/index.ts";
 import { RISE } from "../content/statuses.ts";
-import { FOES } from "../mechanics/course/foes/index.ts";
+import { FOES, shutBlocks } from "../mechanics/course/foes/index.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../mechanics/course/kinds.ts";
 import { allOps } from "../mechanics/course/ops/counts.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import type { CourseCaseData } from "../mechanics/types.ts";
 import { COURSE, placeIndex } from "../mechanics/types.ts";
-import { flat, read, work } from "./helpers/course-fixture.ts";
+import { courseIn, flat, read, work } from "./helpers/course-fixture.ts";
 
 const run = (difficulty: Difficulty) => initialRun(game, { seed: seed(1), difficulty, forced: {} });
 
@@ -36,13 +38,16 @@ const foesOf = (c: CaseDef): EnemyDef[] => [...c.enemies, ...c.waves.flatMap((w)
  * 2026-12-22): the row, the sack or the lifts it counts at the most they can be. A foe whose head counts and whose number
  * only ever stays as its move says has an empty row.
  */
-const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise: number) => number>>>> = {
+const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise: number, on: Difficulty) => number>>>> = {
   // One hit, for each block of the caves' five.
   eel: { Shock: (n, rise) => 5 * n + rise },
   // One more blow for each card over or under his number, three at most.
   foreman: { Drive: (n, rise) => 3 * (n + rise), Sweep: (n, rise) => 3 * (n + rise), Bellow: (n, rise) => 3 * (n + rise) },
   // One for each light in the sack, four at most.
   thief: { Snatch: (n, rise) => 4 * (n + rise) },
+  // Lifted by her row to the most it can be, his Rise in it.
+  household: { Pick: (_n, _rise, on) => onEither(MINERS_PICK.most, on) },
+  hound: {},
 };
 
 type Blow = { readonly name: string; readonly turn: number; readonly past: number; readonly at: number };
@@ -61,7 +66,7 @@ function blows(e: EnemyDef, difficulty: Difficulty): Blow[] {
       for (const op of ops) {
         if (op.op === "if") play(op.else);
         else if (op.op === "applyStatus" && op.status === RISE && op.target.sel === "self") rise += Number(op.stacks);
-        else if (op.op === "attack") blow[op.flags?.includes("reach") === true ? "past" : "at"] += counted === undefined ? (Number(op.amount) + rise) * Number(op.times) : counted(Number(op.amount), rise);
+        else if (op.op === "attack") blow[op.flags?.includes("reach") === true ? "past" : "at"] += counted === undefined ? (Number(op.amount) + rise) * Number(op.times) : counted(Number(op.amount), rise, difficulty);
       }
     };
     play(effect);
@@ -70,7 +75,9 @@ function blows(e: EnemyDef, difficulty: Difficulty): Blow[] {
   const next = e.pattern.then;
   if (next.kind === "cycle") {
     const { opener } = e.pattern;
-    return Array.from({ length: 6 }, (_, i) => land(opener[i] ?? next.order[(i - opener.length) % next.order.length]!, i + 1));
+    const order = Array.from({ length: 6 }, (_, i) => land(opener[i] ?? next.order[(i - opener.length) % next.order.length]!, i + 1));
+    // A move its own rule makes is in no order, so it may come on any turn: here with the Rise of the sixth.
+    return [...order, ...e.pattern.actions.filter((a) => ![...opener, ...next.order].includes(a.id)).map((a) => land(a.id, 6))];
   }
   let raised = 0;
   const each = (turn: number): Blow[] =>
@@ -185,14 +192,18 @@ describe("the first turn of a fight on Hard", () => {
 
   /** The worst row a climb finds: rows by lot, then the worst of them changed a card at a time while it gets no better for her. */
   function worst(s: GameState, len: number, roll: (n: number) => number): { readonly lost: number; readonly row: readonly (number | null)[] } {
+    const shut = shutBlocks(courseIn(s, game));
     const fits = (row: readonly (number | null)[]): (number | null)[] => {
       const out: (number | null)[] = [];
       let at = 0;
-      for (const i of row) {
-        const width = i === null ? 1 : CARDS[i]!.width;
-        if (at + width > len || (i !== null && out.includes(i))) continue;
+      const put = (i: number | null, width: number): void => {
         out.push(i);
         at += width;
+      };
+      for (const i of row) {
+        while (shut.has(at)) put(null, 1);
+        const width = i === null ? 1 : CARDS[i]!.width;
+        if (at + width <= len && !(i !== null && out.includes(i)) && !Array.from({ length: width }, (_, b) => at + b).some((b) => shut.has(b))) put(i, width);
       }
       return out;
     };
