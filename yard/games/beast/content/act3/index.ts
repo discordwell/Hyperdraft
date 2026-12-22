@@ -300,7 +300,7 @@ function caseOf(p: Piece): CaseDef {
   // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, for the cage to judge, show and pay.
   const step = ACT_THREE_STEPS.find((x) => x.piece === p.key);
   const own: CaseData = {
-    ...(p.oneHand === undefined ? {} : oneHandData(p.oneHand, p.things.map(foeId))),
+    ...(p.oneHand === undefined ? {} : oneHandData(p.oneHand, p.things.map(foeId), 3)),
     ...(p.hides === undefined ? {} : { hides: p.hides.map(foeId) }),
     ...(p.calls === undefined ? {} : { calls: p.calls.map(foeId) }),
     ...(step === undefined ? {} : { step: cageStep(step, foeId) }),

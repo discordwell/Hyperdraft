@@ -137,6 +137,8 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   { key: "a2_white_room", scene: "a2-white-room", kind: "odd", things: ["white", "specimen"] },
   // One hand long: three asleep on the post.
   { key: "a2_post", scene: "a2-post", kind: "odd", oneHand: "lost", things: ["clerk", "lab_rat", "head"] },
+  // One hand long (content/lift.ts): three asleep before the goods lift's doors.
+  { key: "a2_lift", scene: "a2-lift", kind: "odd", oneHand: "lift", things: ["lab_rat", "white", "security"] },
   // Row 4. The typewriters on her row, and a clerk filing what they type.
   { key: "a2_desk", scene: "a2-desk", kind: "odd", things: ["typewriter", "clerk", "typewriter"] },
   // What eats every sound, and two of Lab Four's small things hiding behind it.
@@ -209,7 +211,7 @@ function caseOf(p: Piece): CaseDef {
   // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, for the cage to judge, show and pay.
   const step = ACT_TWO_STEPS.find((x) => x.piece === p.key);
   const data: CaseData = {
-    ...(p.oneHand === undefined ? {} : oneHandData(p.oneHand, p.things.map(actTwoThingId))),
+    ...(p.oneHand === undefined ? {} : oneHandData(p.oneHand, p.things.map(actTwoThingId), 2)),
     ...(p.hides === undefined ? {} : { hides: p.hides.map(actTwoThingId) }),
     ...(p.plain === undefined ? {} : { plain: p.plain.map(actTwoThingId) }),
     ...(p.calls === undefined ? {} : { calls: p.calls.map(actTwoThingId) }),

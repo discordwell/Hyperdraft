@@ -12,8 +12,9 @@ import type { CageState } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 
 const ROOMS = ONE_HAND.flat();
-/** The rooms he walks into with nothing in the cage yet; the others are one-more.test.ts's. */
-const EMPTY = ROOMS.filter((c) => oneHandOf(game, c)!.inside === undefined);
+const BY_PUSH = (c: CaseId): boolean => typeof oneHandOf(game, c)!.rungs[0]!.at === "object";
+/** The rooms that ask how many or which, he walks into with nothing in the cage yet; the others are one-more.test.ts's and lift.test.ts's. */
+const EMPTY = ROOMS.filter((c) => oneHandOf(game, c)!.inside === undefined && !BY_PUSH(c));
 
 /** The room as he walks in on the plan's first row, with a fight already won (so no run's first choice follows it). */
 function enter(id: CaseId, n = 1): GameState {
@@ -83,7 +84,7 @@ describe("a room one hand long", () => {
     expect(["reward", "study", "over"]).not.toContain(screen.screen);
   });
 
-  it.each(ROOMS)("%s: shows each sign's pay before the first card, and pays just that for what it asks", (id) => {
+  it.each(ROOMS.filter((c) => !BY_PUSH(c)))("%s: shows each sign's pay before the first card, and pays just that for what it asks", (id) => {
     for (const [i, sign] of cageOf(enter(id)).oneHand!.rungs.entries()) {
       const s = enter(id);
       const gold = s.run.gold;
