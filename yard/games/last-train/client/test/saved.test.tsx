@@ -1,7 +1,8 @@
 // A run saved by one build and opened by the next (packages/shell/src/game.ts `openEnvelope`). Regression (the lead of
 // the harness, 2026-12-22): Last Train had no `migrateSave`, so every new build refused the run its player was in the
 // middle of, several times a day. The runs in saves/ are ones the build of 22 December 2026 (f66d3a9a5) wrote in a
-// browser, played by mouse: a later build must go on with them, so they stay as they were written.
+// browser, played by mouse: a later build must go on with them, so they stay as they were written. The older ones are of
+// that day's 18:00 (the trunk at 4ceb03594), whose engine played runs by random steps, its player's health kept full.
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -24,7 +25,7 @@ function left(name: string, change: (s: LtState) => LtState = (s) => s): string 
 }
 
 describe("a run an earlier build saved", () => {
-  it.each([["map", "board"], ["cards", "reward"], ["fight", "encounter"], ["burnt", "encounter"]])("is opened where it stands: %s", (name, screen) => {
+  it.each([["map", "board"], ["cards", "reward"], ["fight", "encounter"], ["burnt", "encounter"], ["older-fight-1", "encounter"], ["older-fight-2", "encounter"], ["older-fight-3", "encounter"], ["older-off-duty", "study"]])("is opened where it stands: %s", (name, screen) => {
     const o = openEnvelope<Shape>(left(name), now);
     expect(o.kind).toBe("ok");
     if (o.kind !== "ok") return;
