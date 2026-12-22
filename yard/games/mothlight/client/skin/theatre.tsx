@@ -1,0 +1,225 @@
+// Mothlight's own stage: the shell's figure motion (stage/driver.ts) played in the night of night.ts, lit by the state of
+// the fight. Where a screen has no graphics for it, the shell's painted stage takes its place.
+
+import { useLayoutEffect, useRef, useState } from "react";
+import { useDesignBox } from "../../../../packages/shell/src/app/box.ts";
+import { unavailable } from "../../../../packages/shell/src/cinema/available.ts";
+import type { StageCue, StageProbe, StageProps } from "../../../../packages/shell/src/game.ts";
+import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
+import { StandardStage } from "../../../../packages/shell/src/stage/Stage.tsx";
+import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
+import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
+import type { Mood } from "./light.ts";
+import { beaconAt, eclipseOf } from "./light.ts";
+import type { Lights, Stand } from "./show.ts";
+import { makeShow } from "./show.ts";
+
+/** How long a shown page waits for graphics the browser took away, and the most one frame of the wait counts, in ms. */
+const AWAY_MS = 4000, FRAME_MS = 100;
+
+/** A number that moves to where it is sent and rests there. */
+class Drift {
+  private from: number;
+  private t0 = 0;
+  private ms = 1;
+  to: number;
+  constructor(at: number) { this.from = this.to = at; }
+  at(t: number): number {
+    const u = Math.min(1, Math.max(0, (t - this.t0) / this.ms));
+    return this.from + (this.to - this.from) * u * u * (3 - 2 * u);
+  }
+  send(t: number, to: number, ms: number) {
+    if (to === this.to) return;
+    this.from = ms === 0 ? to : this.at(t);
+    [this.to, this.t0, this.ms] = [to, t, Math.max(1, ms)];
+  }
+  still(t: number) { return t >= this.t0 + this.ms || this.from === this.to; }
+}
+
+const NEVER = -1e9;
+
+/** The light over a fight's course: the scene's numbers, each eased, and the moments cues bring. */
+function makeWeather(first: Mood) {
+  const flame = new Drift(first.flame), caught = new Drift(first.energy === 1 ? 1 : 0), alive = new Drift(1), dark = new Drift(0);
+  let mood = first, caughtAt = NEVER, keptAt = NEVER, beaconFrom = NEVER;
+  return {
+    mood: () => mood,
+    set(t: number, next: Mood, still: boolean) {
+      const catches = next.energy === 1 && mood.energy !== 1;
+      flame.send(t, next.flame, still ? 0 : 420);
+      caught.send(t, next.energy === 1 ? 1 : 0, still ? 0 : next.energy === 1 ? 180 : 260);
+      if (catches && !still) caughtAt = t;
+      mood = next;
+    },
+    cue(t: number, pose: string, still: boolean) {
+      if (pose === "lantern:kept") keptAt = t;
+      if (pose === "lantern:out" || pose === "dark") alive.send(t + (still ? 0 : 160), 0, still ? 0 : 420);
+      if (pose === "dark") dark.send(t, 1, still ? 0 : 900);
+      if (pose === "beacon") beaconFrom = still ? t - 9999 : t;
+    },
+    lights(t: number, time: number): Omit<Lights, "blows" | "rings" | "knock" | "calm" | "blood"> {
+      const beacon = beaconFrom === NEVER ? { lamp: 0, beam: 0, fog: 1, turn: 0 } : beaconAt(t - beaconFrom);
+      const gutter = alive.still(t) ? 1 : 0.55 + 0.45 * Math.sin(t * 0.09) * Math.sin(t * 0.031);
+      return {
+        time, flame: flame.at(t), caught: caught.at(t) * alive.at(t), catching: t - caughtAt < 1500 ? t - caughtAt : -1, alive: alive.at(t) * gutter,
+        afloat: mood.lit + (keptAt === NEVER ? 0 : 1), newest: keptAt === NEVER ? 1 : Math.min(1, Math.max(0, (t - keptAt) / 420)), waiting: mood.waiting,
+        cover: eclipseOf(mood.act, mood.tier) * (1 - beacon.beam), beacon, dark: dark.at(t),
+      };
+    },
+    /** Something of it still moving at `t`. */
+    moving: (t: number) => !flame.still(t) || !caught.still(t) || !alive.still(t) || !dark.still(t) || t - caughtAt < 1500 || t - keptAt < 500 || t - beaconFrom < 4200,
+  };
+}
+
+const PLAIN: Mood = { act: 1, tier: 0, flame: 0, energy: -1, lit: 0, beacons: 0, waiting: 0 };
+
+export function Crossing(props: StageProps) {
+  const latest = useRef(props);
+  latest.current = props;
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [failed, fail] = useState(unavailable);
+  const update = useRef<() => void>(() => {});
+  const { rect, backdrop } = props.scene;
+  useLayoutEffect(() => {
+    const surface = canvas.current;
+    if (failed || surface === null) return;
+    const { clock, replay, table } = latest.current;
+    const driver = new StageDriver(clock, replay, { poses: table.poses, looks: table.looks, pictured: () => true });
+    const director = driver.director;
+    director.enters = true;
+    const moodNow = (): Mood => ({ ...PLAIN, ...latest.current.scene.mood });
+    const weather = makeWeather(moodNow());
+    let show: ReturnType<typeof makeShow>;
+    try { show = makeShow(surface, moodNow().act, moodNow().beacons); }
+    catch (error) { console.warn("Using illustrated stage", error); fail(true); return; }
+    let active = true, presented = "", renders = 0, previous = -100;
+    let facts: StageProbe;
+
+    function draw() {
+      const now = latest.current, level = levelOf(now.motion()), reduced = level === "off", idle = !now.frozen && !reduced;
+      const stamp = driver.time.now(), time = idle ? stamp / 1000 : 0;
+      const { w, h } = now.scene.rect, unit = 5 / h;
+      director.level = reduced ? "light" : level;
+      director.prune(stamp);
+      show.size(now.scale, now.form ?? "desk");
+      const stands: Stand[] = [];
+      let feet = h * 0.65;
+      const figures = [...director.rigs.values()].map((rig) => {
+        if (Number.isNaN(rig.born)) rig.born = stamp;
+        feet = rig.feetY;
+        const pose = director.sampleOf(rig, stamp, { now: stamp, reduced, idles: idle, level, scale: w / 1440 });
+        const rise = (pose.body?.rise ?? 0) * rig.height;
+        const attack = reduced ? 0 : Math.min(1, Math.abs(rig.lunge.at(stamp)) / (rig.height * 0.62) + (pose.pose === "attack" ? 0.45 : pose.pose === "play" ? 0.32 : 0));
+        let hit = pose.flash ? 1 : 0;
+        for (const fx of director.fx) if (!reduced && fx.who === rig.who && fx.kind === "impact" && stamp >= fx.t0) hit = Math.max(hit, (fx.t1 - stamp) / (fx.t1 - fx.t0));
+        const size = rig.height * 0.92, down = rig.kind === "down";
+        stands.push({
+          id: rig.who, art: rig.art, size: size * unit, attack, hit, alpha: pose.alpha,
+          x: (pose.x - w / 2 + director.punchAt(stamp)) * unit,
+          y: (h / 2 - pose.y + rig.height * 0.53 + rise - director.punchDownAt(stamp)) * unit - (down ? size * unit * 0.24 : 0),
+          sx: pose.sx, sy: pose.sy * (down ? 0.52 : 1), turn: -pose.rotation - pose.skew * 0.45,
+        });
+        return {
+          id: rig.who, pose: pose.pose, x: pose.x, y: pose.y, skew: pose.skew, rotation: pose.rotation, rise, flash: pose.flash, alpha: pose.alpha,
+          box: { x: pose.x - size * 0.5, y: pose.y - size, w: size, h: size },
+        };
+      });
+      const ground = (h / 2 - feet) * unit - 0.09;
+      show.draw(stands, ground, { ...weather.lights(stamp, time), calm: 0, blood: 0, blows: [], rings: [], knock: [0, 0] }, () => {});
+      facts = { t: stamp, acting: director.lit(), figures, moving: director.moving(stamp) || weather.moving(stamp), renders: ++renders };
+      const ids = director.present(stamp);
+      if (presented !== ids.join("|")) { presented = ids.join("|"); now.onPresent(ids); }
+    }
+
+    update.current = () => {
+      const now = latest.current, still = levelOf(now.motion()) === "off";
+      driver.place(now.scene, still, replay.progress() !== null);
+      weather.set(driver.time.now(), moodNow(), still);
+      if (now.frozen && !now.holding?.()) director.snap();
+      draw();
+    };
+    // A phone takes the page's graphics away while another app is in front, and gives them back as the page returns; the
+    // painted stage takes over only where they stay away (cinema/stage.tsx tells of the loss that taught this).
+    let away = -1, seen = clock.now();
+    const lost = () => { away = 0; };
+    const back = () => { away = -1; draw(); };
+    surface.addEventListener("webglcontextlost", lost);
+    surface.addEventListener("webglcontextrestored", back);
+    replay.setReach((who, target) => director.reachMs(who, target));
+    replay.setGoing((who, how, kill) => director.goingMs(who, how, kill));
+    replay.setPlaced(() => director.placed(driver.time.now()));
+    const unsubscribe = replay.subscribe((cue: StageCue) => {
+      const { t } = driver.time.of(cue), still = cue.snap || levelOf(latest.current.motion()) === "off";
+      for (const b of cue.beats) if (b.beat === "pose") weather.cue(t, b.pose, still);
+      driver.onCue(cue);
+      draw();
+    });
+    update.current();
+    latest.current.onApi({ ready: async () => {}, probe: () => facts, draw });
+    clock.loop(() => {
+      if (!active) return false;
+      // Frames shown without the graphics, and not the time the page stood behind another app.
+      const now = clock.now();
+      if (away >= 0 && (away += Math.min(now - seen, FRAME_MS)) > AWAY_MS) { fail(true); return false; }
+      seen = now;
+      const stamp = driver.time.now(), moving = facts.moving || director.moving(stamp) || weather.moving(stamp);
+      if (moving || (!latest.current.frozen && levelOf(latest.current.motion()) !== "off" && now - previous >= 32)) {
+        draw();
+        previous = now;
+      }
+      return true;
+    });
+    return () => {
+      active = false;
+      surface.removeEventListener("webglcontextlost", lost);
+      surface.removeEventListener("webglcontextrestored", back);
+      unsubscribe();
+      replay.setReach(null);
+      replay.setGoing(null);
+      replay.setPlaced(null);
+      latest.current.onApi(null);
+      update.current = () => {};
+      show.destroy();
+    };
+  }, [failed, backdrop]);
+  useLayoutEffect(() => { update.current(); }, [props.scene, props.scale, props.form]);
+  if (failed) return <StandardStage {...props} />;
+  return <div data-region="stage" aria-hidden="true" style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, overflow: "hidden" }}>
+    <canvas ref={canvas} data-cinema="fight" data-coast={backdrop} style={{ display: "block", width: "100%", height: "100%" }} />
+  </div>;
+}
+
+/** The harbour before a run: every beacon dark, and Pip's lantern the one light on the water. */
+export function Harbour({ still }: { still: boolean }) {
+  const surface = useRef<HTMLCanvasElement>(null);
+  // The box the title is drawn in, for its resolution, as the fight's stage reads it.
+  const box = useDesignBox();
+  const fit = useRef({ scale: 1, form: "desk" as Form });
+  fit.current = { scale: box?.scale ?? 1, form: box?.form ?? "desk" };
+  const redraw = useRef<() => void>(() => {});
+  useLayoutEffect(() => {
+    const canvas = surface.current;
+    if (canvas === null || unavailable()) return;
+    let show: ReturnType<typeof makeShow>;
+    try { show = makeShow(canvas, 1, 0, 2); } catch { return; }
+    let frame = 0, previous = -100;
+    const weather = makeWeather({ ...PLAIN, flame: 5 });
+    const draw = (ms: number) => {
+      show.size(fit.current.scale, fit.current.form);
+      const time = still ? 0 : ms / 1000;
+      show.draw([{ id: "hero", art: "hero", x: show.half() * 0.5, y: -0.05, size: 2.5, sx: -1, sy: 1, turn: 0.02 * Math.sin(time * 0.6), attack: 0, hit: 0, alpha: 1 }], -1.5, { ...weather.lights(1e6, time), calm: 0, blood: 0, blows: [], rings: [], knock: [0, 0] }, () => {});
+    };
+    const tick = (ms: number) => {
+      if (ms - previous >= 32) { draw(ms); previous = ms; }
+      if (!still) frame = requestAnimationFrame(tick);
+    };
+    tick(0);
+    redraw.current = () => draw(previous);
+    const resize = new ResizeObserver(() => draw(previous));
+    resize.observe(canvas);
+    return () => { cancelAnimationFrame(frame); resize.disconnect(); redraw.current = () => {}; show.destroy(); };
+  }, [still]);
+  // A new scale or form leaves the canvas's own size as it was, so no resize is seen: drawn again at its resolution.
+  useLayoutEffect(() => { redraw.current(); }, [fit.current.scale, fit.current.form]);
+  return <canvas ref={surface} aria-hidden="true" data-cinema="title" style={{ position: "absolute", inset: 0, pointerEvents: "none", width: "100%", height: "100%", display: "block" }} />;
+}

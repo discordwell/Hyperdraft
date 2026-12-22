@@ -627,6 +627,11 @@ export type StageScene = {
    * brackets round each where it stands, on every stage and its fallback (stage/marks.tsx). Absent: none.
    */
   readonly marked?: readonly FigureId[];
+  /**
+   * How the fight stands, as numbers under the game's own names, for a stage of the game's own (`Theatre`) that shows it
+   * in the picture: its light, its weather. The shell's stage reads none of them.
+   */
+  readonly mood?: Readonly<Record<string, number>>;
 };
 
 /** How a figure takes a hit: a flash toward the skin's stage flash, or none. */

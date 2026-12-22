@@ -1,0 +1,283 @@
+// One frame of a fight, drawn: the night behind, the figures before it, and what passes between them. The theatre
+// (theatre.tsx) says where everyone stands and what the light is; nothing here keeps time or reads the game.
+
+import * as THREE from "three";
+import { release } from "../../../../packages/shell/src/cinema/scene.tsx";
+import { stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
+import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
+import { burnOf, reachOf } from "./light.ts";
+import type { Frame, Glow, Ring } from "./night.ts";
+import { HORIZON, makeNight } from "./night.ts";
+import type { Pen } from "./pen.ts";
+import { makePen, tint } from "./pen.ts";
+import { makePip } from "./pip.ts";
+import { makeFoe } from "./foes.ts";
+
+/** Where one figure stands this frame, on the glass: its middle, its size, and how it moves. */
+export type Stand = {
+  readonly id: string; readonly art: string;
+  readonly x: number; readonly y: number; readonly size: number;
+  readonly sx: number; readonly sy: number; readonly turn: number;
+  readonly attack: number; readonly hit: number; readonly alpha: number;
+};
+
+/** What the lantern and the sky say this frame. */
+export type Lights = {
+  readonly time: number;
+  /** Eased, so a Flame gained is seen to be gained. */
+  readonly flame: number;
+  /** 0 to 1: one energy left, and the wick has caught. */
+  readonly caught: number;
+  /** Ms since it caught, or -1. */
+  readonly catching: number;
+  /** 1 the lantern burns, 0 it is out. */
+  readonly alive: number;
+  /** Lights carried in with a streak, afloat round Pip; the last of them coming alight by `newest`. */
+  readonly afloat: number; readonly newest: number;
+  readonly waiting: number;
+  readonly cover: number;
+  readonly beacon: Frame["beacon"];
+  readonly calm: number; readonly blood: number; readonly dark: number;
+  /** What a blow under way adds: light on the figures and the sea, and rings where it struck. */
+  readonly blows: readonly Glow[];
+  readonly rings: readonly Ring[];
+  /** How far the picture is knocked, in the glass's units. */
+  readonly knock: readonly [x: number, y: number];
+};
+
+export const WARM = tint("#ffc766"), GOLD = tint("#ffdf9c"), PALE = tint("#fff1cf"), INK = tint("#02060f");
+const WARMTH = new THREE.Color("#ffb75a"), HOT = new THREE.Color("#ffe3ad");
+const TAU = Math.PI * 2;
+/** Most Flame drawn as sparks of its own; past it the lantern only burns brighter. */
+const SPARKS = 40;
+
+type Eye = { readonly at: THREE.Vector3; readonly color: THREE.Color; readonly size: number };
+
+/** Where a foe's own light comes from: the brightest spots of its body, found in its shape so a new creature has them too. */
+function eyesOf(root: THREE.Object3D): readonly { readonly part: THREE.Object3D; readonly eye: Eye }[] {
+  const spots: { part: THREE.Object3D; sum: THREE.Vector3; color: THREE.Color; n: number; low: THREE.Vector3; high: THREE.Vector3 }[] = [];
+  const v = new THREE.Vector3(), c = new THREE.Color();
+  root.traverse((node) => {
+    if (!(node instanceof THREE.Mesh)) return;
+    const finish = node.geometry.getAttribute("finish"), at = node.geometry.getAttribute("position"), color = node.geometry.getAttribute("color");
+    if (finish === undefined || color === undefined) return;
+    for (let i = 0; i < finish.count; i++) {
+      if (finish.getZ(i) < 0.9) continue;
+      v.fromBufferAttribute(at, i);
+      let s = spots.find((o) => o.part === node && v.distanceTo(o.sum.clone().divideScalar(o.n)) < 9);
+      if (s === undefined) spots.push((s = { part: node, sum: new THREE.Vector3(), color: new THREE.Color(0, 0, 0), n: 0, low: v.clone(), high: v.clone() }));
+      s.sum.add(v);
+      s.low.min(v);
+      s.high.max(v);
+      c.fromBufferAttribute(color, i);
+      s.color.add(c);
+      s.n++;
+    }
+  });
+  return spots.sort((a, b) => b.n - a.n).slice(0, 4).map(({ part, sum, color, n, low, high }) => ({
+    part, eye: { at: sum.divideScalar(n), color: color.multiplyScalar(1 / n), size: Math.min(22, high.distanceTo(low)) },
+  }));
+}
+
+function actor(art: string) {
+  const group = new THREE.Group();
+  const pip = art === "hero" ? makePip() : null;
+  const model = pip ?? makeFoe(art.replace(/^enemy\//, ""));
+  group.add(model.root);
+  return { group, model, art, pip, eyes: pip === null ? eyesOf(model.root) : [] };
+}
+
+export type Show = ReturnType<typeof makeShow>;
+
+export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number, unlit = 0) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  renderer.autoClear = false;
+  const night = makeNight(act, beacons, unlit);
+  const scene = new THREE.Scene(), stage = new THREE.Group();
+  scene.add(stage);
+  const camera = new THREE.OrthographicCamera(-1, 1, 2.5, -2.5, 0.01, 50);
+  camera.position.z = 10;
+  const moon = new THREE.DirectionalLight(night.night.moon, 3);
+  moon.position.set(night.night.at[0] * 3, 5, -5);
+  const sky = new THREE.HemisphereLight(new THREE.Color("#9fc4ff"), new THREE.Color("#1c2a4c"), 1);
+  const lantern = new THREE.PointLight(WARMTH.clone(), 0, 8, 1), blow = new THREE.PointLight("#ffffff", 0, 7, 1);
+  stage.add(moon, moon.target, sky, lantern, blow);
+  const air: Pen = makePen(), float: Pen = makePen(320, 60);
+  stage.add(air.root);
+  const afloat = new THREE.Scene();
+  afloat.add(float.root);
+  const cast = new Map<string, ReturnType<typeof actor>>();
+  const at = new THREE.Vector3();
+  let half = 4, width = 0, height = 0;
+
+  function size(scale: number, form: Form, share = 1) {
+    const ratio = stageResolution(devicePixelRatio || 1, scale, form, "three", canvas.clientWidth) * share;
+    const w = Math.max(1, Math.round(canvas.clientWidth * ratio)), h = Math.max(1, Math.round(canvas.clientHeight * ratio));
+    if (w === width && h === height) return;
+    [width, height] = [w, h];
+    renderer.setSize(w, h, false);
+    night.size(w, h);
+    half = (2.5 * w) / h;
+    camera.left = -half;
+    camera.right = half;
+    camera.updateProjectionMatrix();
+  }
+
+  /** A point of the sea, `out` toward you from the line the figures stand on, as it is seen on the glass; and how large. */
+  function onWater(x: number, out: number, ground: number, sway: number): readonly [x: number, y: number, k: number] {
+    const k = 5 / (5 - out);
+    return [sway + (x - sway) * k, HORIZON + (ground - HORIZON) * k, k];
+  }
+
+  /** `strike` puts down the blows under way, once the figures have their places; `spots` is where they are. */
+  function draw(stands: readonly Stand[], ground: number, l: Lights, strike: (pen: Pen, spots: Spots) => void) {
+    const { time, flame, caught, alive } = l;
+    const here = new Set(stands.map((s) => s.id));
+    for (const [id, a] of cast) if (!here.has(id)) {
+      release(a.group);
+      cast.delete(id);
+    }
+    const flick = 1 + 0.035 * Math.sin(time * 11.3) + 0.03 * Math.sin(time * 17.9 + 1);
+    const flash = l.catching < 0 ? 0 : Math.max(0, 1 - Math.abs(l.catching - 130) / (l.catching < 130 ? 130 : 520));
+    const reach = reachOf(flame, caught) * alive, burn = (burnOf(flame, caught) * flick + flash * 0.9) * alive;
+    air.start(time);
+    float.start(time);
+
+    let lamp: { x: number; y: number } | null = null;
+    const spots: Spot[] = [], foes: { x: number; wide: number }[] = [], eyes: Glow[] = [];
+    for (const s of stands) {
+      let a = cast.get(s.id);
+      if (a?.art !== s.art) {
+        if (a !== undefined) release(a.group);
+        a = actor(s.art);
+        stage.add(a.group);
+        cast.set(s.id, a);
+      }
+      const { group } = a, shown = Math.sqrt(Math.max(0, s.alpha));
+      group.visible = s.alpha > 0.01;
+      group.position.set(s.x, s.y + 0.02 * Math.sin(time * (a.pip === null ? 2.2 : 3.6) + s.x) * s.size, s.attack * 0.75);
+      group.scale.set(s.size * shown * s.sx, s.size * shown * s.sy, s.size * shown);
+      group.rotation.z = s.turn;
+      a.pip?.light(burn);
+      a.model.animate(time, s.attack, s.hit);
+      group.updateWorldMatrix(true, true);
+      const spot: Spot = { id: s.id, x: s.x, y: s.y, size: s.size, foe: a.pip === null };
+      spots.push(spot);
+      if (a.pip !== null) {
+        a.pip.lamp.getWorldPosition(at);
+        lamp = { x: at.x, y: at.y };
+      } else if (group.visible) {
+        foes.push({ x: s.x, wide: s.size * 0.62 * shown });
+        for (const { part, eye } of a.eyes) {
+          at.copy(eye.at);
+          part.localToWorld(at);
+          const wide = eye.size * part.getWorldScale(new THREE.Vector3()).x * shown;
+          const c: readonly [number, number, number] = [0.4 + 0.6 * eye.color.r, 0.4 + 0.6 * eye.color.g, 0.4 + 0.6 * eye.color.b];
+          air.put("dot", at.x, at.y, wide * 3.4, wide * 3.4, 0, c, (0.3 + 0.25 * l.cover + 0.35 * s.attack) * s.alpha, 1, 0, 2.2);
+          if (eyes.length < 4) eyes.push({ x: at.x, y: at.y, z: 0.6, reach: 0.9 + wide, power: (0.34 + 0.5 * s.attack) * s.alpha, color: eye.color });
+        }
+      }
+      air.put("dot", s.x, ground + 0.02, s.size * 1.25, s.size * 0.16, 0, INK, 0.5 * s.alpha, 0, 0, -2.5);
+    }
+
+    if (lamp !== null) {
+      const { x, y } = lamp;
+      // The lantern: its halo as wide as it throws, a flame that leaps as the wick catches, a spark round it for each Flame.
+      const lift = 1 + 0.05 * Math.sqrt(flame) + caught * 0.75 + flash * 1.5;
+      air.put("dot", x, y, reach * 1.7, reach * 1.7, 0, WARM, 0.20 * Math.min(1.3, burn), 1, 0, -2);
+      air.put("dot", x, y, 0.5 + reach * 0.36, 0.5 + reach * 0.36, 0, GOLD, 0.62 * Math.min(1.25, burn), 1, 0, 2.4);
+      air.put("flame", x, y + 0.055 * lift, 0.105 * (0.8 + 0.2 * lift), 0.17 * lift, 0, PALE, Math.min(1, burn * 2.2), 0.35, time * 0.8, 2.6);
+      if (caught > 0) air.put("star", x, y + 0.03, 0.9 * caught + flash * 2.6, 0.42 * caught + flash * 0.9, 0, GOLD, (0.55 + 0.1 * Math.sin(time * 5)) * caught + flash * 0.5, 1, 0, 2.7);
+      if (flash > 0) air.put("ring", x, y, 0.5 + l.catching / 190, 0.5 + l.catching / 190, 0, GOLD, flash * 0.45, 1, 0.35, 2.7);
+      if (l.catching >= 0 && l.catching < 900) for (let i = 0; i < 26; i++) {
+        const a = i * 2.399, go = l.catching / 900, far = (0.25 + ((i * 37) % 11) / 9) * (1 - (1 - go) ** 3);
+        air.put("ember", x + Math.cos(a) * far, y + Math.sin(a) * far * 0.8 + go * 0.5 - go * go * 0.35, 0.035, 0.035, a, GOLD, (1 - go) * 0.9, 1, 0, 2.8);
+      }
+      const sparks = Math.min(SPARKS, flame);
+      for (let i = 0; i < Math.ceil(sparks); i++) {
+        const come = Math.min(1, sparks - i), ring = Math.floor(i / 8);
+        const a = time * (0.9 - ring * 0.13) * (ring % 2 ? -1 : 1) + i * 0.785 + ring * 0.4, r = (0.2 + ring * 0.105) * (0.4 + 0.6 * come);
+        const near = 0.75 + 0.25 * Math.sin(a), px = x + Math.cos(a) * r * 1.12, py = y + Math.sin(a) * r * 0.5 + 0.02 * Math.sin(time * 3 + i);
+        air.put("star", px, py, 0.115 * near, 0.115 * near, 0, GOLD, come * alive * near, 1, 0, Math.sin(a) > 0 ? -1 : 2.5);
+      }
+      // What drifts in its light, seen only as far as the light goes.
+      for (let i = 0; i < 90; i++) {
+        const f = i * 33.113, mx = x + ((((i * 0.618034) % 1) * 2 - 1) * 4.6) + 0.17 * Math.sin(f + time), my = ((i * 0.613 + time * (0.05 + (i % 5) * 0.016)) % 3.2) + ground - 0.1;
+        const near = 1 - Math.hypot(mx - x, my - y) / Math.max(0.01, reach * 1.05);
+        if (near > 0) air.put("dot", mx, my, 0.05 + 0.03 * (i % 3), 0.05 + 0.03 * (i % 3), 0, GOLD, Math.min(1, near * 1.6) * 0.62 * Math.min(1, burn), 1, 0, i % 2 ? -1.5 : 2.3);
+      }
+      // One light on the water for every fight the lantern was carried through.
+      const lights = Math.min(14, Math.ceil(l.afloat));
+      for (let i = 0; i < lights; i++) {
+        const mine = (i === Math.ceil(l.afloat) - 1 ? l.newest : 1) * alive;
+        const side = i % 2 ? 1 : -1, row = Math.floor(i / 2);
+        const [fx, fy, k] = onWater(x - 0.4 + side * (0.42 + row * 0.36) + 0.05 * Math.sin(time * 0.5 + i * 2), 0.34 + ((i * 0.37) % 1) * 0.75 + (row % 2) * 0.24, ground, 0);
+        const y0 = fy + 0.012 * Math.sin(time * 1.3 + i * 1.7) * k, s = k * (0.8 + 0.12 * Math.sin(time * 7 + i * 3));
+        float.put("dot", fx, y0 - 0.16 * k, 0.13 * k, 0.62 * k, 0, WARM, 0.5 * mine, 1);
+        float.put("dot", fx, y0, 0.95 * s, 0.34 * s, 0, WARM, 0.5 * mine, 1);
+        float.put("dot", fx, y0 + 0.05 * k, 0.42 * s, 0.42 * s, 0, GOLD, 0.6 * mine, 1);
+        float.put("flame", fx, y0 + 0.075 * k, 0.055 * k, 0.11 * s, 0, PALE, mine, 0.4, time * 0.7 + i);
+      }
+    }
+    // What is set to come hangs in the sky until it does.
+    for (let i = 0; i < Math.min(5, l.waiting); i++) {
+      const wx = -0.32 + i * 0.36, wy = 1.62 + 0.1 * Math.sin(i * 2.3), beat = 0.82 + 0.18 * Math.sin(time * 2.1 + i);
+      air.put("star", wx, wy, 0.5 * beat, 0.5 * beat, 0, PALE, 0.9, 1, 0, -2.6);
+      air.put("dot", wx, wy, 0.5, 0.5, 0, tint("#a9d4ff"), 0.4 * beat, 1, 0, -2.7);
+    }
+    strike(air, { list: spots, lamp: lamp ?? { x: -2.4, y: 0 }, ground, half, time });
+    air.end();
+    float.end();
+
+    const glows: Glow[] = [{ x: lamp?.x ?? 0, y: lamp?.y ?? 0, z: 0.55, reach: Math.max(0.05, reach * 1.15), power: burn, color: WARMTH.clone().lerp(HOT, Math.min(1, caught * 0.5 + flash)) }, ...l.blows.slice(0, 2), ...eyes];
+    const sway = 0.09 * Math.sin(time * 0.13);
+    night.set({
+      time, half, ground, sway, glows, foes, rings: l.rings, beacon: l.beacon, cover: l.cover, calm: l.calm, blood: l.blood, dark: l.dark,
+      catching: { x: lamp?.x ?? 0, z: 0.3, r: Math.max(0, l.catching) / 145, power: l.catching < 0 ? 0 : Math.max(0, 1 - l.catching / 1500) },
+    });
+    const seen = (1 - 0.9 * l.cover) * (1 - l.dark), dawn = l.beacon.beam;
+    moon.intensity = 3.4 * night.night.shine * seen;
+    sky.intensity = 0.38 + 0.62 * seen + 0.5 * dawn;
+    lantern.position.set(lamp?.x ?? 0, (lamp?.y ?? 0) + 0.1, 1.5);
+    lantern.distance = Math.max(0.1, 1.2 + reach * 1.55);
+    lantern.intensity = 9 * burn;
+    lantern.color.copy(glows[0]!.color);
+    const b = l.blows[0];
+    blow.intensity = b === undefined ? 0 : b.power * 9;
+    if (b !== undefined) {
+      blow.position.set(b.x, b.y, 1.6);
+      blow.distance = b.reach * 2;
+      blow.color.copy(b.color);
+    }
+    camera.position.set(-l.knock[0], -l.knock[1], 10);
+
+    night.reflect(renderer, ground, () => {
+      stage.scale.y = -1;
+      stage.position.y = ground * 2;
+      air.mirror(true);
+      renderer.render(scene, camera);
+      air.mirror(false);
+      stage.scale.y = 1;
+      stage.position.y = 0;
+    });
+    renderer.setClearColor(0x000000, 1);
+    renderer.clear();
+    night.draw(renderer);
+    renderer.clearDepth();
+    renderer.render(afloat, camera);
+    renderer.render(scene, camera);
+  }
+
+  return {
+    size, draw, half: () => half,
+    destroy() {
+      for (const s of [scene, afloat, night.scene]) release(s);
+      for (const m of Object.values(night.maps)) m.dispose();
+      night.destroy();
+      renderer.dispose();
+    },
+  };
+}
+
+export type Spot = { readonly id: string; readonly x: number; readonly y: number; readonly size: number; readonly foe: boolean };
+export type Spots = { readonly list: readonly Spot[]; readonly lamp: { readonly x: number; readonly y: number }; readonly ground: number; readonly half: number; readonly time: number };
