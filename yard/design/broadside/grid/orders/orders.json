@@ -165,7 +165,7 @@
       ],
       "begun": [
         "That is us.",
-        "Listen. That's all of them. That's every one.",
+        "Listen. That's her.",
         { "who": "orr", "says": "Every glass in the ship is singing." },
         { "who": "hale", "says": "There goes all the dust. Good." },
         { "who": "kit", "says": "I saw it run down the whole length of you. Here comes the sound.", "if": { "out": true } }
