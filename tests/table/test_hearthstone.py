@@ -184,6 +184,15 @@ def test_a_stone_played_from_the_hearth_is_taken_back_and_played():
     assert HAND.facts(game) == HAND.facts(by_steps)
 
 
+def test_one_of_two_like_stones_played_at_once_is_named_once():
+    """It read "Take back Five Stars no. 1 and play itPlay Five Stars" (2026-12-22)."""
+    game, me, foe = table("Shaman")
+    lay(game, me, *["five_stars"] * 2, *["old_river"] * 6)
+    game.core.sides[me].mana = 9
+    said = [a.label for a in HAND.legal(game, HAND.decision(game)) if a.id.startswith("back+") and "Five Stars" in a.label]
+    assert said == ["Take back Five Stars no. 1 and play it", "Take back Five Stars no. 2 and play it"]
+
+
 @pytest.mark.parametrize("cls", CLASSES)
 def test_every_move_of_every_deck_can_be_made_and_is_told_apart(cls):
     """Whole matches of any legal moves: no card fails, no two moves read the same, no card is lost or doubled."""

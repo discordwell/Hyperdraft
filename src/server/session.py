@@ -34,6 +34,7 @@ from .models import (
     PendingTriggerData,
     DivideAllocationData, TargetGroupMetadataData,
 )
+from .bot_room import give_way
 from .modes import get_server_mode_adapter
 
 if TYPE_CHECKING:
@@ -168,6 +169,10 @@ class GameSession:
     # Callbacks
     on_state_change: Optional[Callable[[str, dict], Any]] = None
 
+    # The event loop this game is played on when it is not the server's own (bot against bot, bot_room.py): whoever
+    # reads or changes the game goes through ``bot_room.at(session.home, ...)``.
+    home: Optional[asyncio.AbstractEventLoop] = None
+
     # Pending human action
     _state_seq: int = 0
     _pending_action_future: Optional[asyncio.Future] = None
@@ -246,6 +251,12 @@ class GameSession:
         self._state_seq += 1
         return self._state_seq
 
+    def next_state(self, player_id: Optional[str] = None) -> GameStateResponse:
+        """The state as ``player_id`` sees it now, numbered as the next one sent."""
+        state = self.get_client_state(player_id)
+        state.state_seq = self.next_state_seq()
+        return state
+
     async def _on_action_processed(self, action: Optional[PlayerAction] = None):
         """
         Called when an action is fully processed by the game loop.
@@ -275,6 +286,7 @@ class GameSession:
                 should_delay = False
             if should_delay:
                 await asyncio.sleep(self.spectator_delay_ms / 1000.0)
+        await give_way(self)
 
     def add_player(self, name: str, is_ai: bool = False) -> str:
         """Add a player to the session."""

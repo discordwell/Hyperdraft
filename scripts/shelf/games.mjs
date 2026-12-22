@@ -21,7 +21,7 @@ export const RECIPES = {
   draft: { pick: 'pack3' },
   finance: { pick: 'turn8', decks: { deck: 'The Deep End', foe_deck: 'Bull Run' } },
   kindling: { seed: 5, decks: { deck: 'tent', foe_deck: 'orchard' }, pick: 'turn4' },
-  clankers: { seed: 5, decks: { deck: 'forge', foe_deck: 'mirth' } },
+  clankers: { seed: 7, decks: { deck: 'ethos', foe_deck: 'forge' }, pick: 'turn5' },
   scp: { seed: 11, decks: { deck: 'graves', foe_deck: 'nightshift' }, turns: [2, 3, 4], unready: '.scp-light:not([data-lit])' },
   minecraft: { pick: 'turn4', unready: '.mc:not([data-ready])' },
 };
