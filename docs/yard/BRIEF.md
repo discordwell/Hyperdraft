@@ -4855,3 +4855,17 @@ is Pelagic today, and nowhere else. Everywhere else the pass is worth what
 it saves the deck. The aim is the same in both: **to pass is a real
 choice**. A game in which a middling card costs nothing to add has a fault
 to look at, and pay for passing does not mend it.
+
+### 5.102 The space game is a grand spaceship; the student driver waits (2026-12-22)
+
+> I'm kind of going for a spaceship theme. I don't know, I just have
+> Gothic Armada on my brain. I'm kind of going for a grand spaceship theme
+> and not like a "you're a student battleship driver" although that is a
+> completely legitimate game concept and maybe we will do that at some
+> point
+
+Read as: 5.100 holds in all it says of the board, the feeling and earned
+mobility; its world changes. Grand, and played straight. The driving test
+is kept whole on GitHub (tags `student-driver-main-2026-12-22` and
+`student-driver-toys-2026-12-22`) for a game of its own one day. The look
+and the names are our own (5.93).
