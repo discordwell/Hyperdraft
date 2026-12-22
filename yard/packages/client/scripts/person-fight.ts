@@ -57,6 +57,8 @@ const site = spawn("node", ["e2e/serve.ts", String(port)], { cwd: client, stdio:
 const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--mute-audio"] });
 try {
   const page = await browser.newPage({ viewport: { width, height } });
+  // A worker that is drawing for others too takes its time over a picture.
+  page.setDefaultTimeout(180_000);
   page.on("pageerror", (e) => console.log("page:", e.message));
   const url = `http://127.0.0.1:${port}/play/yard-noir/index.html?hooks=1`;
   for (let i = 0; !(await fetch(url).then((r) => r.ok, () => false)); i++) {
