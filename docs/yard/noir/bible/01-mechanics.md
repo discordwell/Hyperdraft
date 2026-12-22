@@ -79,6 +79,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 37. A step with two ways, such as "Defeat the Ragpicker, or 3 of lips or book", fills when either is complete, and one way is always symbols.
 38. **Fill N** puts N wilds on the case at once, placed like spent symbols, except that a Fill as your turn ends and before your symbols are placed (rule 21) adds its wilds to them.
 39. **Victory:** the encounter ends the moment the last step fills and its own on-fill effect has happened, or the case is passed (rule 181), and nothing else happens after that, not even a "when any step fills" reaction or the rest of the effect that filled it.
+194. **A case ends with its man:** when the elite or boss that a step of the last beat asks you to beat is down for good, everybody else runs, what is left of the beat is over, and the case closes. One who gets up does it once, and not at all when the beat's other steps are filled. A case that goes on without him says so on its page.
 40. **(order)** The game checks for victory after every hit, every step that fills and every enemy that is defeated or flees, and then whether the room is cleared (rule 180).
 41. An **optional step** sits beside the case, never has to be filled, pays something small when it fills, and disappears when the encounter ends.
 42. The optional step gets symbols only if you choose to fill it first, and then it takes as many of this turn's symbols and wilds as it can, chosen to leave the case the most it can use, and the rest go to the case as usual.

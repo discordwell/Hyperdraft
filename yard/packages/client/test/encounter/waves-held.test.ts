@@ -8,7 +8,7 @@
 // tray emptied at the press because it read the newest observation, not the replay.
 
 import { describe, expect, it } from "vitest";
-import type { CardSymbol, GameState } from "@yard/core";
+import type { CardSymbol, Game, GameState } from "@yard/core";
 import { legalActions, parseSpendPayload } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { EncounterFx } from "../../src/encounter/fx/fx.ts";
@@ -18,19 +18,20 @@ import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import type { Rect } from "../../src/shared/layout/screens.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { edit, enc, start } from "../../../protocol/test/truth/helpers.ts";
+import { wayOut } from "../../../content-noir/test/verify/way-out.ts";
 import { tellChip } from "../../src/encounter/chips.ts";
 import { assets, frameAt, render, tagsWith } from "./helpers.ts";
 
-function storeOn(state: GameState, speed: "normal" | "instant" = "normal") {
+function storeOn(state: GameState, speed: "normal" | "instant" = "normal", game: Game = noir) {
   const t = testStore();
   t.store.setSettings({ speed });
-  t.store.load(new Session(noir, state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+  t.store.load(new Session(game, state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
   t.clock.advance(400);
   return t;
 }
 
-const keyOf = (state: GameState, pred: (a: ReturnType<typeof legalActions>[number]["action"]) => boolean): string => {
-  const l = legalActions(noir, state).find((x) => pred(x.action));
+const keyOf = (state: GameState, pred: (a: ReturnType<typeof legalActions>[number]["action"]) => boolean, game: Game = noir): string => {
+  const l = legalActions(game, state).find((x) => pred(x.action));
   if (l === undefined) throw new Error("no such legal action");
   return l.key;
 };
@@ -62,7 +63,7 @@ describe("held symbols a kill's open beat takes", () => {
     await assets();
     // The Ledger Cage with every step but the Ragman done and the rag chute's two held (game2-check's case; the chute
     // asks 2 since tune-fights, 2026-12-06).
-    const s = edit(start(noir, { case: "the_ledger_cage", deck: Array<string>(10).fill("jab") }), (c) => {
+    const s = edit(start(wayOut, { case: "the_ledger_cage", deck: Array<string>(10).fill("jab") }), (c) => {
       const e = enc(c);
       for (const b of e.progress.beats.slice(0, 2)) for (const st of b.steps) Object.assign(st, { filled: true, placed: 3 });
       Object.assign(e.progress.beats[2]!.steps.find((st) => st.key === "dots_page")!, { filled: true, placed: 3 });
@@ -71,15 +72,15 @@ describe("held symbols a kill's open beat takes", () => {
       ragman.hp = 1;
       e.enemies = [ragman];
     });
-    const t = storeOn(s);
+    const t = storeOn(s, "normal", wayOut);
     const asked: string[] = [];
     const fx = new EncounterFx(t.store, (sel): Rect => (asked.push(sel), sel === "[data-held]" ? { x: 40, y: 600, w: 60, h: 24 } : { x: 300, y: 40, w: 120, h: 60 }));
     const ragman = enc(s).enemies[0]!.uid;
     // The tray holds the three as the kill is played, from the presented View: the newest observation's is already empty.
-    const before = encounterModel(t.store.getSnapshot(), frameAt(1440, 900), noir.content)!;
+    const before = encounterModel(t.store.getSnapshot(), frameAt(1440, 900), wayOut.content)!;
     expect(before.pv.held).toEqual({ symbols: ["boot", "key"], wilds: 0 });
-    expect(t.store.press(keyOf(s, (a) => a.t === "play" && a.target === ragman))).toBeNull();
-    const during = encounterModel(t.store.getSnapshot(), frameAt(1440, 900), noir.content)!;
+    expect(t.store.press(keyOf(s, (a) => a.t === "play" && a.target === ragman, wayOut))).toBeNull();
+    const during = encounterModel(t.store.getSnapshot(), frameAt(1440, 900), wayOut.content)!;
     expect(during.pv.held.symbols).toEqual(["boot", "key"]);
     const flown = new Map<string, { sym: CardSymbol; from: Rect; step: string | null }>();
     for (let i = 0; i < 400 && t.store.timeline.busy(); i++) {
@@ -89,7 +90,7 @@ describe("held symbols a kill's open beat takes", () => {
         else if (it.kind === "token" && it.step !== null) flown.get(it.id)!.step = it.step;
     }
     expect(asked).toContain("[data-held]");
-    expect(encounterModel(t.store.getSnapshot(), frameAt(1440, 900), noir.content)?.pv.held ?? { symbols: [], wilds: 0 }).toEqual({ symbols: [], wilds: 0 });
+    expect(encounterModel(t.store.getSnapshot(), frameAt(1440, 900), wayOut.content)?.pv.held ?? { symbols: [], wilds: 0 }).toEqual({ symbols: [], wilds: 0 });
     const tokens = [...flown.values()];
     expect(tokens.map((x) => x.sym).sort()).toEqual(["boot", "key"]);
     // Out of the tray, onto the rag chute.
@@ -105,16 +106,16 @@ describe("held symbols a kill's open beat takes", () => {
     await assets();
     // The Ledger Cage with the page found and the Ragman standing: the open beat is his Defeat alone, so two Jabs' boots
     // are held for the rag chute (rule 28) and go into the tray.
-    const cage = edit(start(noir, { case: "the_ledger_cage", deck: Array<string>(10).fill("jab") }), (c) => {
+    const cage = edit(start(wayOut, { case: "the_ledger_cage", deck: Array<string>(10).fill("jab") }), (c) => {
       const e = enc(c);
       for (const b of e.progress.beats.slice(0, 2)) for (const st of b.steps) Object.assign(st, { filled: true, placed: 3 });
       Object.assign(e.progress.beats[2]!.steps.find((st) => st.key === "dots_page")!, { filled: true, placed: 3 });
       e.enemies = e.enemies.filter((x) => x.enemy === "ragman");
     });
-    const t = storeOn(cage);
+    const t = storeOn(cage, "normal", wayOut);
     const tray = { x: 40, y: 600, w: 60, h: 24 };
     const fx = new EncounterFx(t.store, (sel): Rect => (sel === "[data-held]" || sel === "[data-region=clip-rows]" ? tray : { x: 300, y: 40, w: 120, h: 60 }));
-    expect(t.store.press(keyOf(cage, (a) => a.t === "endTurn" && parseSpendPayload(a.payload)!.spend.length === 2))).toBeNull();
+    expect(t.store.press(keyOf(cage, (a) => a.t === "endTurn" && parseSpendPayload(a.payload)!.spend.length === 2, wayOut))).toBeNull();
     const ended = new Map<string, { sym: CardSymbol; to: Rect }>();
     for (let i = 0; i < 600 && t.store.timeline.busy(); i++) {
       t.clock.advance(16);

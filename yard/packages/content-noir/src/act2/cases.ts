@@ -225,6 +225,7 @@ export const deaconsFurnace: CaseDef = {
   mech: says(`Put nothing on the pages in a turn, and one more burns. It asks 1 more, up to ${BURNS}.`, "Leave the pages, and one burns", { rule: { id: "burning", step: PAGES, most: BURNS } }),
   // His Sermon grows his choir as it is: with the act's whole growth on him too he cost half as much again as the other hard cases.
   grows: { days: [2, 9], healthBps: [9000, 15000] },
+  goesOn: "Coyle's fall doesn't end it: the plant is on fire, and you still have to get out.",
   place: furnace,
   opening: { who: { by: "enemy", enemy: COYLE }, says: "Put every page in the fire, boys." },
   people: [],

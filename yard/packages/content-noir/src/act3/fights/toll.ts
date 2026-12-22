@@ -62,8 +62,8 @@ export const toll: Fight = {
   ],
   spot: { district: "crown_hill", spot: [0.82, 0.78] },
   story: {
-    speaker: "augie", knows: ["hill"],
-    cracked: [], passed: [],
+    speaker: "bust/fulton_kid", knows: ["hill"],
+    cracked: ["You still got your name? Say it. Go on, say it."],
     hands: {},
   },
 };

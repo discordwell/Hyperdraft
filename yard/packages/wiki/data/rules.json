@@ -69,6 +69,7 @@
         37,
         38,
         39,
+        194,
         40,
         41,
         42,
@@ -2011,6 +2012,16 @@
       "cites": [
         139
       ]
+    },
+    {
+      "n": 194,
+      "section": "2.4",
+      "text": "**A case ends with its man:** when the elite or boss that a step of the last beat asks you to beat is down for good, everybody else runs, what is left of the beat is over, and the case closes. One who gets up does it once, and not at all when the beat's other steps are filled. A case that goes on without him says so on its page.",
+      "order": false,
+      "terms": [
+        "A case ends with its man"
+      ],
+      "cites": []
     }
   ]
 }
