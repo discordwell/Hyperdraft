@@ -3,7 +3,10 @@ from __future__ import annotations
 
 import pytest
 
-from src.engine.types import EventType, Interceptor, InterceptorPriority
+from src.ai.core.fork import fork
+from src.ai.mtg.port import PORT
+from src.engine.steady import steady
+from src.engine.types import EventType, Interceptor, InterceptorPriority, ZoneType
 from tests.table.mtg_table import Passer, do, labels, names, table
 
 
@@ -271,3 +274,18 @@ def test_a_land_too_many_is_not_tapped():
     match = table({"board": ["Forest", "Llanowar Elves", "Badgermole Cub"], "hand": ["Bear Cub", "Llanowar Elves"]}, {})
     do(match, "Cast Bear Cub")
     assert "Cast Llanowar Elves" in labels(match)
+
+
+def test_a_copy_made_while_the_moves_are_listed_does_not_take_the_answers_along():
+    """What was worked out for one listing stayed in a match that was copied meanwhile: spells could be cast there
+    without the mana from then on, and the match could not be loaded again."""
+    game = table({"board": ["Forest"], "hand": ["Llanowar Elves"]}, {}).game
+
+    def may_cast(game) -> bool:
+        return any(a.label.startswith("Cast Llanowar Elves") for a in PORT.legal(game, PORT.decision(game)))
+
+    with steady(game.state):
+        assert may_cast(game)
+        copy = fork(game)
+        next(o for o in copy.state.objects.values() if o.name == "Forest" and o.zone == ZoneType.BATTLEFIELD).state.tapped = True
+        assert may_cast(game) and not may_cast(copy)
