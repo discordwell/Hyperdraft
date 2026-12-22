@@ -202,3 +202,10 @@ All in ~/coordinator/value-tools; whole measures go to w2 (mine) or w1, never to
 - swap.ts named its filter of cards `--steps`, and players/search.ts reads the same flag as the most engine steps a decision may take. `--steps 4` left the bot four steps: 1332 of 1344 fights lost, 1 to 4 cards cast in ten turns. The first s4-a1 and s4-a2 (20:22) are worthless; nothing was reported from them. The filter is `--of-steps` now; the same three seeds with it: 3 of 3 won. What gave it away: 1344 fights in a minute.
 - unc-a2 (16:25, `--steps 2,3`) ran with no bound at all (NaN) and played as it should: 9.6 cards a fight, 10 of 205 lost.
 - Rule for a new tool: no flag called beam, nodes or steps; and read lost, turns and cards cast before the table.
+
+## 20:48 The strong player's 30 Hard runs (152a02963, value-tables/24): 22 of 29 won
+- Place 267 has no row: the search answered a look differently once its steps were spent and then played a card it had not taken. No fault of the game (its list did not offer the card). Mended by players in a7b351c10, in pelagic/screen since 0d3ac68fd.
+- Health lost by act: 32% in Act 1, 38% in Act 2, 30% in Act 3; plain fights 55%, hard 9%, bosses 36%. She takes a hard fight 0.9 times a run.
+- What is lost is healed again: she comes to a boss at 76 to 80. Four of seven losses began at 55 to 80 with no wearing down before (Carmine, Broadbill, Hagfish from 80; Mind the Tail from 55).
+- Coelacanth stands in 9 of 25 decks at the end of Act 3 (4 with one, 4 with two, 1 with three), 7 of 27 at the end of Act 2, 4 of 29 at the end of Act 1. The 28 of 36 was run-decks.json: my bold bot's decks, older and drawn from a smaller pool. No card stands in more than half: Snipe Eel, Giant Squid, Tripod Fish 40%.
+- run-decks.json must be made anew from these before the next measure on decks of runs.

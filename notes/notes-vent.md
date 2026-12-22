@@ -83,3 +83,10 @@ From the lane "value", 20:16, the same in Act 2 (nine starter cards, a nip and t
 - Dud: Trench Amphipod put in +3.8 +-3.1. Vent Shrimp +2.0 +-2.7, Yeti Crab -0.2 +-3.0.
 - THE LIST (which cards a page kept for Vent may hold; nothing on the page shows it): out go Carry Stones, Same Again, Leave It to Wait, Eight Arms (tricks of Maren's arms that burn nothing), Barreleye, Flapjack; in come Swimming Cucumber, Sea Spider, Barrel Shrimp, Immortal Jelly (bodies that leave food or come back, two of them Heat and Drift). offers.ts, 100 a build: Vent on 75 of 100 pages in Act 1 (62 before, Bones 77), 5.1 of its cards as Act 2 begins (4.3; Bones 5.3), 10.1 as Act 3 begins (8.9; Bones 10.9).
 - Four cards, no more: Giant Tube Worm, Eelpout, Ventworm, Spout. On the branch, tests 915 of 915 in four files. Next: r1 on w2 (m-four: all of it in Act 2, five kinds of deck), r2 on w3 (Act 3; b-three is its before).
+## 20:48 c98bccbec: the rules' suite 1373 of 1373 on w4.
+- ACT 3 (its hunts and Carmine, 27 fights a build, decks a forced player holds): Vent BEFORE 55.8 +-5.5 (15 won), AFTER 30.9 +-5.5 (23 won); Bones 28.6 -> 25.0 (23, 24), Shoal 29.2 -> 29.6, Gulp 24.7 -> 20.6. So in Act 3 Vent stands with Shoal, 6 behind Bones.
+- ACT 2 (40): Vent 23.5 -> 19.9 +-3.3 (36 -> 38 won), Bones 12.7, Shoal 20.2, Gulp 14.0, free 5.1. With the first list it was 16.3: whether the new list (bodies in, Maren's tricks out) helps is not shown yet: 120 more fights before, after and without the list (x-before, x-after, x-nolist).
+- What costs Vent most in Act 2 is Fangtooth (53 of 80; Bones 25): its rakes sink shrimps, fry and pups.
+## 21:01 LANDED on pelagic/screen 62533bf6e (read back on origin): lean, list, four cards. Suite 1394 of 1394 (w3, on 855908289; after it only two lines of skin/scenes came in), typechecks of the rules, the client and the skin clean.
+- Long measure of Act 2 (seeds from 41): BEFORE Vent 21.4 +-1.9 (n 118; plain 14.2, hard 32.7), Bones 13.6 +-1.8 (plain 8.3, hard 21.5). AFTER so far Vent 16.8 +-2.2 (n 39; plain 10.8, hard 26.5), Bones 15.8.
+- Left: the floor on turn 4 is still 4.2 to Bones' 4.9.
