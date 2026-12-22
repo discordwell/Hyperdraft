@@ -15,11 +15,12 @@ import type { WordsSeen } from "../../../harness/checks/page/look-alike.check.ts
 import { wordsAlike } from "../../../harness/checks/page/look-alike.check.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 import { game as pack } from "../content/index.ts";
+import { pieceCaseId } from "../content/fights.ts";
 import { fightId } from "../content/keys.ts";
 import { cage } from "../mechanics/cage/index.ts";
 import type { KindKey, KindOp } from "../mechanics/cage/cards.ts";
 import { CARDS as SKELETON } from "../content/pool/skeleton.ts";
-import { KINDS, PREFIX, cardDefOf, kindId } from "../mechanics/cage/cards.ts";
+import { KINDS, KIND_KEYS, PREFIX, cardDefOf, kindId } from "../mechanics/cage/cards.ts";
 import { burstFright } from "../mechanics/cage/rules.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import type { CageView, DoorForecast } from "../mechanics/cage/words.ts";
@@ -27,6 +28,8 @@ import { CAGE_RULES, REFUSED, burstRounding, cageCardText, cageLine, cageNarrate
 import type { CagePort, CageState, RuleCtx, ThingView, Trophies } from "../mechanics/types.ts";
 import { thingDataOf } from "../mechanics/cage/data.ts";
 import { BUILT_CARD_EVS, CAGE, CAGE_EVENTS, DARE, TROPHY_KEYS } from "../mechanics/types.ts";
+import { act, flat } from "./helpers/cage-fixture.ts";
+import { foeFight } from "./helpers/foe-fight.ts";
 
 const KEYS = Object.keys(KINDS) as KindKey[];
 
@@ -425,9 +428,7 @@ function board(things: readonly ThingView[], health = 70): CagePort {
     row: () => 1,
     emit: () => {},
     sign: () => {},
-    strike: () => {},
     strikeFlat: () => {},
-    blowOf: (_uid, amount) => amount,
     card: () => null,
     loseNerveFrom: () => 0,
     setStars: () => {},
@@ -591,9 +592,9 @@ describe("the cage's words at the chassis's every face", () => {
 
 // ---- on the probe pack, through the engine (the reading every screen and the text game make) ---------------------
 
-/** A fight of the cold open (three hall moths) on the pack, with a deck of these kinds in this order. */
-function fightOn(deck: readonly KindKey[]): GameState {
-  return encounterState(pack, { caseId: fightId("moths"), difficulty: "regular", soured: false, deck: deck.map((k) => ({ card: kindId(k), upgraded: false })), relics: [], flags: [], hp: pack.content.economy.maxHp }, 1);
+/** A fight of the pack with a deck of these kinds in this order: three Hall Moths, or the room named. */
+function fightOn(deck: readonly KindKey[], room = fightId("moths")): GameState {
+  return encounterState(pack, { caseId: room, difficulty: "regular", soured: false, deck: deck.map((k) => ({ card: kindId(k), upgraded: false })), relics: [], flags: [], hp: pack.content.economy.maxHp }, 1);
 }
 
 /** Play the first card of this kind in hand, on the first loose thing where it is aimed. */
@@ -618,8 +619,8 @@ describe("on the probe pack, through the engine", () => {
     expect(wordsAlike(seen(pack, 1, PROBE))).toEqual([]);
   });
 
-  it("a moth frightened into an empty cage: the control's names are payloadName's, and say the burst and the held door's price", () => {
-    let s = fightOn(["surprise", "surprise", "surprise", "surprise", "surprise", "surprise", "surprise", "surprise", "surprise", "surprise"]);
+  it("a thing frightened into an empty cage: the control's names are payloadName's, and say the burst and the held door's price", () => {
+    let s = fightOn(["surprise", "surprise", "surprise", "surprise", "surprise", "surprise", "surprise", "surprise", "surprise", "surprise"], pieceCaseId({ key: "a2_lab" }));
     s = playKind(s, "surprise");
     s = playKind(s, "surprise");
     const es = encSim({ game: pack, state: s, log: createLog(false) });
@@ -634,7 +635,7 @@ describe("on the probe pack, through the engine", () => {
     for (const l of keys) expect([l.key, names[l.key]]).toEqual([l.key, payloadName((l.action as { readonly payload: string }).payload, es)]);
     expect(Object.values(names)).toContain("End turn: the cage bursts (1 gets out)");
     if (v.door.hold !== null) expect(Object.values(names)).toContain(`End turn: hold the door (take ${v.door.hold})`);
-    expect(screen.mechLines?.[0]).toMatch(/^Cage: Hall Moth \d, pushing \d+ against 0 bars: \d+ short\.$/);
+    expect(screen.mechLines?.[0]).toMatch(/^Cage: Lab Specimen \d, pushing \d+ against 0 bars: \d+ short\.$/);
   });
 
   it("the cage's events reach the log in its own words, each a sentence and never a code", () => {
@@ -657,5 +658,20 @@ describe("on the probe pack, through the engine", () => {
     for (const t of told) expect([t.ev, t.told]).toEqual([t.ev, expect.stringMatching(/^[A-Z].*\.$/)]);
     // The port tells each event with the board in hand: the thing by its name, and a count with its new total.
     expect(told.find((t) => t.ev === "ran")?.told).toMatch(/^Hall Moth( \d)? runs into the cage\.$/);
+  });
+
+  // Regression (the fresh player, 2026-12-22): Over Your Shoulder's second hit was read aloud as "Cage: aims:again 0."
+  it("no card's play, and no turn's end after it, reads out the name of an event", () => {
+    const wordless = new Set<string>();
+    for (const k of KIND_KEYS) for (const tier of [0, 1]) {
+      const f = foeFight([{ key: "grey", fright: 3 }, { key: "moth", fright: 2 }, { key: "moth", in: true }], [[k, tier], "surprise", "duck"], { bars: 9 });
+      const plays = legalActions(f.game, f.s).filter((l) => l.action.t === "play" && l.action.card === f.hand[0]);
+      for (const l of plays) {
+        const played = act(f.s, l.key, f.game);
+        const ends = legalActions(f.game, played.state).find((x) => x.action.t === "endTurn");
+        for (const e of flat([...played.events, ...(ends === undefined ? [] : act(played.state, ends.key, f.game).events)])) if (e.e === "mech" && e.told === undefined) wordless.add(`${e.by} ${e.ev} (${k})`);
+      }
+    }
+    expect([...wordless]).toEqual([]);
   });
 });

@@ -27,11 +27,12 @@ import { cardData } from "../mechanics/course/data.ts";
 import { signIn, startsFire } from "../mechanics/course/forecast.ts";
 import { goesBeside } from "../mechanics/course/standing.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
+import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
-import { GETS_UP } from "./foe-looks.ts";
+import { GETS_UP, TAKES_TOLL } from "./foe-looks.ts";
 import { playOf } from "./plays.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
-import { HERO, ZONE, foeFigure } from "./shape.tsx";
+import { HERO, ZONE, foeFigure, turnIn } from "./shape.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 type EventCue = Extract<Cue<DelveEvent>, { readonly t: "event" }>;
@@ -68,6 +69,8 @@ const HOLD = {
   moves: 340,
   /** A Mender gets a fallen foe up (2026-12-22). */
   up: 640,
+  /** The Toll-taker's hand goes out, and the card into his box (2026-12-22). */
+  toll: 720,
 } as const;
 
 /** The stamp a foe takes when it loses its next move: turned to stone, or shying from a light. */
@@ -260,6 +263,19 @@ function hitBeat(e: Of<"hit">): Beat {
   return { beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null };
 }
 
+/** The foe whose sign of `kind` on the card `uid` is told next, before any other sign; null where there is none. */
+function signNext(cue: EventCue, kind: FoeSign["kind"], uid: number): number | null {
+  const { list, i } = placeOf(cue);
+  const next = list.slice(i + 1).find((x) => !isBlock(x) && isMech(x, COURSE, "sign"));
+  const sign = next === undefined || isBlock(next) || next.e !== "mech" ? null : signIn(next);
+  return sign !== null && sign.kind === kind && "card" in sign.on && sign.on.card === uid ? sign.foe : null;
+}
+/** The foe that gave the card `uid` back in the turn before the one that starts now. */
+const givenLast = (view: At["view"], uid: number): number | null =>
+  (view.signs ?? []).find((s) => s.turn === turnIn(view) - 1 && s.sign.kind === "gives" && "card" in s.sign.on && s.sign.on.card === uid)?.sign.foe ?? null;
+/** The foe that takes a card as it leaves her hand. */
+const takerNext = (cue: EventCue, uid: number): number | null => signNext(cue, "takes", uid);
+
 /** A card moving between the chassis's zones. A laid card leaves the hand from its block; one that stands does not fly. */
 function cardBeats(e: Of<"cardMoved">, cue: EventCue, at: At): readonly Beat[] {
   const laid = e.from === "hand" ? at.view.row.find((l) => l.uid === e.card) : undefined;
@@ -268,6 +284,14 @@ function cardBeats(e: Of<"cardMoved">, cue: EventCue, at: At): readonly Beat[] {
     const to = e.to === "resolving" ? (restOfFire(cue).some((x) => isMech(x, COURSE, "built")) ? undefined : ZONE.exhausted) : ZONE_OF[e.to];
     return to === undefined ? [] : [{ beat: "card", uid: e.card, from: ZONE.block(laid.at), to }];
   }
+  // What a foe takes from her hand goes to him, and what one who falls had comes from where he fell as she draws (2026-12-22).
+  const uid = e.card as unknown as number;
+  const taker = e.from === "hand" ? takerNext(cue, uid) : null;
+  if (taker !== null) return [{ beat: "own", move: TAKES_TOLL, who: foeFigure(taker), ms: HOLD.toll }, { beat: "card", uid: e.card, from: ZONE.hand, to: ZONE.box(taker) }];
+  // By way of the piles, which is how the rules hand it back and nothing to be seen.
+  if (e.from !== "hand" && signNext(cue, "gives", uid) !== null) return [];
+  const giver = e.from === "window" && e.to === "hand" ? givenLast(at.view, uid) : null;
+  if (giver !== null) return [{ beat: "card", uid: e.card, from: ZONE.box(giver), to: ZONE.hand }];
   const from = ZONE_OF[e.from];
   const to = ZONE_OF[e.to];
   return from === undefined || to === undefined || from === to ? [] : [{ beat: "card", uid: e.card, from, to }];

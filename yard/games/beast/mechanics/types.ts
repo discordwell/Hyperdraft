@@ -420,7 +420,7 @@ export const POWER_EVS: readonly CageCardEv[] = [
 ];
 
 /**
- * An enemy's word to the cage (13.1 `enemyOp`, n a whole number): `cut` (a guard's Cut the Bars: n bars down), `call`
+ * An enemy's word to the cage (13.1 `enemyOp`, n a whole number): `cut` (n bars down), `call`
  * (a boss calls a thing in: core `addEnemy`, just in, n the index of the case's `mech.cage` call list; built at T4 for
  * the arrival path, 13.4), `open` (the gate's After you: the next thing waiting at the gate comes through while
  * fewer than n things are on the board; `CaseData.queue`) and `forget` (SCP-3125: on a turn no card was aimed at it, n
@@ -769,12 +769,8 @@ export type CagePort = {
   readonly emit: (ev: CageEvent, n: number, foe?: number) => void;
   /** A thing does what its own rule says (cage/foes), told once: the event `sign`. */
   readonly sign: (sign: FoeSign) => void;
-  /** A thing hits him now, in his own turn or as it ends: a hit as any of its moves lands one, so Block stops it. */
-  readonly strike: (by: number, amount: number) => void;
   /** A thing hits him now for `amount`, always: Block stops it, and nothing on it or on him makes it harder or softer (Cornered, Starstruck). */
   readonly strikeFlat: (by: number, amount: number) => void;
-  /** What a hit of `amount` by a thing comes to now, before his Block: what is on it makes it harder or softer. */
-  readonly blowOf: (by: number, amount: number) => number;
 
   // ---- the pool's verbs (A3 r1 contract) ----
   /** The card this port is made for, or null (the turn's end and start, an enemy's word). */
@@ -913,6 +909,8 @@ export type OutKind = (typeof OUT_KINDS)[number];
 
 /** What else a thing does by a rule of its own, one a line; its words are in cage/foes/words.ts. */
 export const ACT_KINDS = [
+  "follows",
+  "cutsBars",
   "walksIn",
   "rams",
   "cuts",

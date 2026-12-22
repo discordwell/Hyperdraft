@@ -5,6 +5,8 @@
 // card a page draws in its peek (peek.tsx `Peekable`, here a stand-in that marks what it wraps). Each page is drawn as the shell draws it, over
 // the scripted frames (facts.tsx `script`).
 
+import { WAY_BACK } from "../../../../packages/shell/src/page.ts";
+import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import type { ReactNode } from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -38,7 +40,7 @@ import { slice } from "../slice.tsx";
 import { runCounts } from "../stats.tsx";
 import { facts } from "../facts.tsx";
 import { deskPair } from "../pair.tsx";
-import { AGAIN_WORDS, CREDITS, ENDING, OPENING_RULE, OPENING_STORY, OPEN_REMOVAL, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgeRaises, forgeTiles, mapBox, rewardParts, route, tookWren } from "../views.tsx";
+import { AGAIN_WORDS, CREDITS, ENDING, OPENING_RULE, OPENING_STORY, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgeRaises, forgeTiles, mapBox, rewardParts, route, tookWren } from "../views.tsx";
 
 // The peek is the bar unit's (peek.tsx). Here it is a stand-in that marks each card it wraps, so a page is read for
 // whether every card it draws stands in one.
@@ -280,7 +282,7 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
     expect(store.getSnapshot().model.rested).toBe(nights.heals);
   });
 
-  it("opens each list over the page, every card of it a control beside its better face, and shuts it with the night unspent", () => {
+  it("opens each list over the page, every card of it a control, and shuts it with the night unspent", () => {
     for (const work of ["sit", "burn"] as const) {
       const store = bunk();
       const picks = nightsAt(store.obs())!.cards[work];
@@ -289,9 +291,13 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
       expect(pageOf(store)).not.toContain('data-region="night-list"');
       store.send({ kind: "local", msg: { t: "night", open: work } });
       const open = pageOf(store);
-      for (const p of picks) expect(open, p.key).toContain(`data-action-key="${html(p.key)}"`);
-      expect(open).toContain(`data-control="${CONTROL.nightBack}"`);
-      expect(open.includes(`data-pane-tier="${picks[0]!.to?.tier}"`)).toBe(work === "sit");
+      // A card burned is picked first, as every card taken out of the deck is; a press spends Keld's night on a card.
+      for (const p of picks) {
+        expect(open.includes(`data-action-key="${html(p.key)}"`), p.key).toBe(work === "sit");
+        expect(open.includes(`data-control="${TAKE_OUT.pick(p.card.uid as unknown as number)}"`), p.key).toBe(work === "burn");
+      }
+      expect(open).toContain(`data-control="${work === "sit" ? CONTROL.nightBack : WAY_BACK}"`);
+      expect(open.includes("data-pane-tier=")).toBe(work === "sit");
       const shut = slice.cancel!({ ...slice.init(), night: work });
       expect(shut?.night).toBeNull();
     }
@@ -548,8 +554,8 @@ describe("a keepsake offered", () => {
 
 describe("the trader's page", () => {
   // A4 r4 fixer (2026-12-20; LN34, B5.21-words): her page at rest holds the service page's budget (facts.tsx
-  // `budgets.service`) whatever her line says. Her second shelf (ADDENDUM-12) set "Half price", "Only at Tansy's", three
-  // keepsakes and her removal's offer beside the line, and the graphics loop's frame `trader` held 32 words of 30.
+  // `budgets.service`) whatever her line says. Her second shelf (ADDENDUM-12) set "Only at Tansy's", three keepsakes and
+  // her removal beside the line, and the graphics loop's frame `trader` held 32 words of 30.
   it("keeps its words at rest inside the service page's budget, with her removal in reach, used or out of reach", () => {
     const s = frame(FRAME.trader);
     const o = engine.observe(s);
@@ -560,7 +566,7 @@ describe("the trader's page", () => {
     const over: string[] = [];
     for (const [name, at] of [["in reach", s], ["used", used], ["out of reach", short]] as const) {
       const page = pageOf(storeOf(at));
-      expect(drawn(page), name).toContain("Buy a card");
+      expect(drawn(page), name).toContain("Drag a card of yours onto one of hers.");
       const words = wordsAtRest(page);
       if (words.length > facts.budgets.service!) over.push(`${name} (${words.length}): ${words.join(" ").replaceAll("&#x27;", "'")}`);
     }
@@ -680,16 +686,12 @@ describe("every card a page draws stands in its peek (L118: any card anywhere sh
     expect(peeks(pageOf(storeOf(s)))).toBe(cards.length + forgeTiles(o, o.legal).length);
   });
 
-  it("on the trader: each card she sells and each she would take out", () => {
+  it("on the trader: each card she trades or sells, and each card of the pack", () => {
     const s = frame(FRAME.trader);
     const o = engine.observe(s);
     const fence = o.inner.screen.view === "fence" ? o.inner.screen : null;
-    const removals = o.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "removeCard");
-    // ADDENDUM-12 (2026-12-19; LN538, LN539): both her shelves, and her deck once it is opened for her removal.
-    expect(peeks(pageOf(storeOf(s)))).toBe(cardsForSale(fence!).length);
-    const opened = storeOf(s);
-    opened.send({ kind: "local", msg: OPEN_REMOVAL });
-    expect(peeks(pageOf(opened))).toBe(cardsForSale(fence!).length + removals.length);
+    // Her opened deck's cards are the shell's to raise (ui/TakeOut.tsx).
+    expect(peeks(pageOf(storeOf(s)))).toBe(cardsForSale(fence!).length + o.inner.run.deck.length);
   });
 
   it("in the deck's drawer: every card of the deck", () => {

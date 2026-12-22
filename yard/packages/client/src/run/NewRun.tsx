@@ -22,18 +22,16 @@ import { RECORD_NOTICE } from "@yard/protocol";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { givesUpWords } from "../shared/session/past.ts";
 import { slotEnvelope } from "../shared/session/save.ts";
-import { skin } from "../shared/theme/skin.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
+import { Words } from "../shared/ui/Words.tsx";
+import { openWiki } from "../shared/wiki/store.ts";
 import { Fact } from "./parts.tsx";
 import { Tally } from "./Streak.tsx";
 import { NightCover } from "./Title.tsx";
 
-/** The wiki's difficulty page, beside the wiki's index (a theme token). */
-export const DIFFICULTY_HREF = `${skin.wikiHref.replace(/index\.html$/, "")}rules/difficulty.html`;
-
 /** One variant on the new-run screen: its title, its sentence as a tooltip, lit when chosen. */
 function VariantOption(props: { readonly name: TuningName; readonly title: string; readonly about: string; readonly chosen: boolean; readonly onChoose: () => void }) {
-  const tip = useTip({ title: props.title, line: props.about });
+  const tip = useTip({ page: null, title: props.title, line: props.about });
   return (
     <button
       type="button"
@@ -73,20 +71,20 @@ export function NewRun() {
   const game = snap.variant === null ? store.pageGame : withNamedTuning(store.pageGame, snap.variant);
   const economy = game.content.economy;
   const deck = game.content.starterDeck.length;
-  const hard = useTip({ title: "Hard", line: "Enemies come in a turn earlier, and you have to follow the first lead ringed in red.", below: true });
+  const hard = useTip({ page: "t:hard", title: "Hard", line: "Enemies come in a turn earlier, and you have to follow the first lead ringed in red.", below: true });
   const option = { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, padding: "12px 18px", textAlign: "left", fontSize: "calc(var(--fs-xl) * 1.3)" } as const;
   return (
     <NightCover region="new-run">
       <div className="col" style={{ gap: 14, marginTop: "auto", maxWidth: 400 }}>
         {/* What the run starts with, over the choice that starts it. */}
         <div className="row new-run-start" style={{ gap: 18, alignItems: "center" }}>
-          <Fact sym="heart" n={economy.maxHp} tone="paper" size={24} tip={{ title: `${economy.maxHp} HP`, line: "" }} />
+          <Fact sym="heart" n={economy.maxHp} tone="paper" size={24} tip={{ page: "t:hp", title: `${economy.maxHp} HP`, line: "" }} />
           <Fact sym="coin" n={economy.startGold} tone="paper" size={24} tip={{ title: `${economy.startGold} gold`, line: "" }} />
-          <Fact sym="deck" n={deck} tone="paper" size={24} tip={{ title: `${deck} cards`, line: "" }} />
+          <Fact sym="deck" n={deck} tone="paper" size={24} tip={{ page: "t:deck", title: `${deck} cards`, line: "" }} />
         </div>
         {env !== null && (
           <Replaces>
-            A new run throws away the one you're on: Act {env.state.run.act}, day {env.state.run.day}, HP {env.state.run.hp} of {env.state.run.maxHp}.{costs === null ? "" : ` ${costs}`}
+            <Words text={`A new run throws away the one you're on: Act ${env.state.run.act}, day ${env.state.run.day}, HP ${env.state.run.hp} of ${env.state.run.maxHp}.${costs === null ? "" : ` ${costs}`}`} />
           </Replaces>
         )}
         {/* A saved run this build can't open is still in the slot, and the new run takes its place (the hosted phone build,
@@ -109,9 +107,9 @@ export function NewRun() {
             <Tally n={snap.past.streaks.hard.now} />
           </button>
           {/* "?" and not RULES: the variants' two buttons took NEW RUN to 41 words, over its 40 (words.ts RUN_TARGETS). */}
-          <a href={DIFFICULTY_HREF} target="_blank" rel="noreferrer" className="link" aria-label="The difficulty page" title="The wiki's difficulty page" style={{ fontSize: "var(--fs-lg)", display: "flex", alignItems: "center", padding: "0 10px" }}>
-            ? ↗
-          </a>
+          <button type="button" data-control="hard-rules" aria-label="What Hard changes" onClick={() => openWiki("t:hard")} style={{ flex: "none" }}>
+            ?
+          </button>
         </div>
         {/* Once, before this profile's first run, where the page records (docs/yard/site/DESIGN.md 4.4; BUILD-WORDS W10). */}
         {/* Its room is kept on later visits, hidden, so the buttons stand where they stood: the words build's screen look
