@@ -23,8 +23,11 @@ const nearlyDone = (s: GameState): GameState =>
 describe("nobody swings on turn 1", () => {
   it.each(Object.values(noir.content.cases).map((c) => [c.name, c.id] as const))("%s", (_name, id) => {
     const s = at(id, DUCKS);
-    expect(see(s).incoming.total).toBe(0);
-    expect(end(noir, s, []).run.hp).toBe(70);
+    // A card that hurts whoever holds it is no swing: it is in your hand to be played first (The Powder Shed's Lit Stick).
+    const { total, fromHand = [] } = see(s).incoming;
+    const held = fromHand.reduce((n, x) => n + x.total, 0);
+    expect(total - held).toBe(0);
+    expect(end(noir, s, []).run.hp).toBe(70 - held);
   });
 
   it("shows what they will do on turn 2, and they do it then", () => {

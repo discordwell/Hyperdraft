@@ -174,8 +174,9 @@ describe("what a case pays", () => {
     const elites = facts.filter((c) => c.def.tier === "elite");
     expect(new Set(elites.map((c) => c.def.act))).toEqual(new Set([1, 2, 3]));
     const normal = facts.find((c) => c.def.tier === "normal")!;
-    const elite = `${goldText(eco.gold.elite)} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); a choice of ${eco.eliteRelicOffer} relics`;
-    for (const c of elites) expect(c.pays, c.def.name).toBe(`${elite}; its take, 1 of 5 cards (a power, a rare and 3 at elite odds), or skip (rules 96 and 100)`);
+    // Acts 2 and 3 pay their own gold (content ActDef `gold`).
+    const elite = (act: number) => `${goldText(noir.content.acts.find((a) => a.act === act)?.gold?.elite ?? eco.gold.elite)} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); a choice of ${eco.eliteRelicOffer} relics`;
+    for (const c of elites) expect(c.pays, c.def.name).toBe(`${elite(c.def.act)}; its take, 1 of 5 cards (a power, a rare and 3 at elite odds), or skip (rules 96 and 100)`);
     expect(normal.pays).toBe(`${goldText(eco.gold.normal)} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); 1 of 3 cards, or skip (rules 96 and 100)`);
   });
 

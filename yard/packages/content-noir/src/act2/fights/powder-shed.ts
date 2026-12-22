@@ -18,9 +18,9 @@ const TWO_FROM = 3;
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 
-const stick = face(1, [damage(BLAST)], ["exhaust"], [damage(BLAST, { target: player })]);
+const stick = (thrown: number) => face(1, [damage(thrown)], ["exhaust"], [damage(BLAST, { target: player })]);
 const cards: readonly CardDef[] = [
-  { id: LIT_STICK, name: "Lit Stick", rarity: "special", archetype: "neutral", type: "attack", symbols: ["boot"], base: stick, upgraded: stick },
+  { id: LIT_STICK, name: "Lit Stick", rarity: "special", archetype: "neutral", type: "attack", symbols: ["boot"], base: stick(BLAST), upgraded: stick(24) },
 ];
 
 const people: readonly EnemyDef[] = [

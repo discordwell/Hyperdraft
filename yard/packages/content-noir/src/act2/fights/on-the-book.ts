@@ -23,9 +23,9 @@ const FLOUR = 15;
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 
-const credit = face(0, [gainEnergy(ENERGY), book(1)], ["exhaust"], []);
+const credit = (energy: number) => face(0, [gainEnergy(energy), book(1)], ["exhaust"], []);
 const cards: readonly CardDef[] = [
-  { id: CREDIT, name: "Company Credit", rarity: "special", archetype: "neutral", type: "skill", symbols: ["book"], base: credit, upgraded: credit },
+  { id: CREDIT, name: "Company Credit", rarity: "special", archetype: "neutral", type: "skill", symbols: ["book"], base: credit(ENERGY), upgraded: credit(ENERGY + 1) },
 ];
 
 const people: readonly EnemyDef[] = [
