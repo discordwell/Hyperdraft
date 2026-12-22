@@ -34,7 +34,7 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   eatsOutside: ({ who }) => `${who} eats the noise, so nothing loose hears it.`,
   stepsIn: ({ who, on }) => `${who} steps in front of ${on} and takes the card.`,
   swells: ({ on, n }) => `${on} swells: it pushes ${n} harder this turn.`,
-  copies: ({ who, n }) => `${who} copies your scare: half of it is ${n}, and that is its hit.`,
+  copies: ({ who, n }) => `${who} copies your card, and pushes ${n} harder from now on.`,
   winds: ({ who, n }) => `${who} winds up, and hits for ${n} next turn.`,
   windsLong: ({ who, n }) => `${who} winds up, and hits for ${n} the turn after next.`,
   tomorrow: ({ who }) => `${who} waits until tomorrow. It runs in with your next turn's first card.`,

@@ -644,9 +644,10 @@ function sizesOf(m: Pick<Model, "obs" | "shown" | "view">): ReadonlyMap<number, 
   );
 }
 
-/** How much bigger than it was the Rat Swarm stands, by the push his cards have given it this turn (2026-12-22). */
+/** What grows as his cards make it push harder, and how much at most (2026-12-22): the Rat Swarm's heap, and the Wrong Copy, bigger for every card it has copied. */
+const GROWS: Readonly<Record<string, number>> = { rats: 0.4, copy: 0.25 };
 const grown = (x: CageThing | null, enemy: string, g: Game): number =>
-  x === null || keyOf(enemy) !== "rats" ? 1 : 1 + Math.min(0.4, 0.04 * Math.max(0, x.push - x.panic - (thingDataOf(g, enemy)?.push ?? x.push)));
+  1 + (x === null ? 0 : Math.min(GROWS[keyOf(enemy)] ?? 0, 0.04 * Math.max(0, x.push - x.panic - (thingDataOf(g, enemy)?.push ?? x.push))));
 
 /** The fallen on the page's floor (shape.tsx `BeastObs.fallen`): the presented observation's, the room the page draws. */
 export const fallenOf = (m: Pick<Model, "obs" | "shown">): readonly Fallen[] => pageObs(m)?.fallen ?? [];
@@ -740,6 +741,9 @@ export function sceneWith(dress: Dress | null): SceneOf {
         // He cuts for what is in the hand now.
         case "clerk":
           return turn?.signs.some((s) => s.kind === "cuts" && s.foe === uid) === true ? "snaps" : null;
+        // It has an eye on his hand while there is a card in it to copy.
+        case "copy":
+          return Object.values(turn?.previews ?? {}).some((p) => p.does.some((s) => s.kind === "copies" && s.foe === uid)) ? "apes" : null;
         // One more card, and the bars up are too few for it.
         case "rats":
           return x.inCage && cage.push + SWELL > cage.bars ? "strains" : null;

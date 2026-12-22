@@ -122,6 +122,9 @@ describe("how a thing stands while its rule holds it so", () => {
     // The Clerk's stapler goes while there is a card left to cut for.
     const desk = foeFight(["clerk"], ["duck"]);
     expect([desk, playIn(desk, 0)].map((g) => stance(g)[0])).toEqual(["snaps", null]);
+    // The Wrong Copy has him in its eye while he holds a card he can aim at another.
+    const mirror = foeFight(["copy", "scp_914"], ["surprise", "duck"]);
+    expect([mirror, playIn(mirror, 0, 1), foeFight(["copy"], ["surprise"])].map((g) => stance(g)[0])).toEqual(["apes", null, null]);
     // The swarm climbs the bars once one more card is more than they hold.
     const heap = foeFight([{ key: "rats", in: true }, "monitor"], ["duck", "duck"], { bars: 6 });
     expect([heap, playIn(heap, 0), playIn(playIn(heap, 0), 1)].map((g) => stance(g)[0])).toEqual([null, null, "strains"]);
