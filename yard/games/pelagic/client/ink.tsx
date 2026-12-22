@@ -38,9 +38,12 @@ export function inkPlaces(u: Measure, takes: number, wild: boolean, takesNone = 
   const arms: Rect = { x: l, y: top, w: z.x + z.w * 0.62 - l, h: body.y + 10 - top };
   if (!wild) return [{ drop: DROP.maren, rect: arms }, { drop: DROP.maren, rect: body }];
   const orbs = orbsAt(armSlot(takes, u, 0), u);
-  const [from, to] = [Math.min(arms.x, body.x, orbs[0]!.x - orbs[0]!.r), Math.max(arms.x + arms.w, body.x + body.w, orbs[2]!.x + orbs[2]!.r)];
-  const cuts = [from, (orbs[0]!.x + orbs[1]!.x) / 2, (orbs[1]!.x + orbs[2]!.x) / 2, to];
-  return orbs.map((o, i) => ({ drop: DROP.pearl(o.c), rect: { x: cuts[i]!, y: 0, w: cuts[i + 1]! - cuts[i]!, h: body.y + body.h } }));
+  const mid = (i: number): number => (orbs[i]!.x + orbs[i + 1]!.x) / 2;
+  const cuts = [Math.min(l, orbs[0]!.x - orbs[0]!.r), mid(0), mid(1), Math.max(l + arms.w, orbs[2]!.x + orbs[2]!.r + 6)];
+  return [
+    ...orbs.map((o, i) => ({ drop: DROP.pearl(o.c), rect: { x: cuts[i]!, y: 0, w: cuts[i + 1]! - cuts[i]!, h: arms.y + arms.h } })),
+    ...orbs.map((o, i) => ({ drop: DROP.pearl(o.c), rect: { ...body, x: body.x + (i * body.w) / 3, w: body.w / 3 } })),
+  ];
 }
 
 type Props = {
@@ -140,7 +143,7 @@ export function Ink(props: Props) {
       {props.planning && <div {...tip} data-region="ink" data-ink={done ? "done" : out === 0 && arms.length === 0 ? "few" : "open"} role="img" aria-label={done ? "Ink: she has inked this turn" : `Ink: Maren takes ${cards}`} style={{ ...at(scaled(u, stage, places[0]!.rect)), pointerEvents: held === null ? "auto" : "none" }} />}
       {props.planning && places.map((p, i) => (
         <div key={i} data-drop={p.drop} style={{ ...at(scaled(u, stage, p.rect)), pointerEvents: held === null || props.onPress === null ? "none" : "auto" }}>
-          {held !== null && props.onPress !== null && <UiButton control={p.drop === DROP.maren && i === 0 && places.length > 1 ? "ink:arms" : `ink:${p.drop}`} label={`Give ${name} to Maren${colourAt(p.drop) == null ? "" : `, as ${colourAt(p.drop)}`}`} onClick={() => props.onPress!(p.drop)} attrs={{ tabIndex: "-1" }} style={{ position: "absolute", inset: 0, padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "none", outline: "none", boxShadow: "none", cursor: "pointer" }}>{null}</UiButton>}
+          {held !== null && props.onPress !== null && <UiButton control={i < places.length / 2 && places.length > 1 ? `ink-up:${p.drop}` : `ink:${p.drop}`} label={`Give ${name} to Maren${colourAt(p.drop) == null ? "" : `, as ${colourAt(p.drop)}`}`} onClick={() => props.onPress!(p.drop)} attrs={{ tabIndex: "-1" }} style={{ position: "absolute", inset: 0, padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "none", outline: "none", boxShadow: "none", cursor: "pointer" }}>{null}</UiButton>}
         </div>
       ))}
       {props.planning && arms.map((c, i) => {

@@ -240,7 +240,7 @@ function ManaCup(props: { readonly fall: FallView; readonly then: number | null;
  * and the mana are one anchor of words a finger finds (LN4011: each token and each count was under a tap), its line
  * saying each source and the pool; on a desk each part has its own.
  */
-function Sources(props: { readonly fall: FallView; readonly rect: Rect; readonly size: number; /** Those the held card can name, and those it has. */ readonly lit: ReadonlySet<number>; readonly marked: ReadonlySet<number>; readonly over: string | null; readonly name: string; readonly onPick: ((uid: number) => void) | null; /** What is left to spend after the play she holds. */ readonly then: number | null }) {
+function Sources(props: { readonly fall: FallView; readonly rect: Rect; readonly size: number; /** Those the held card can name, and those it has. */ readonly lit: ReadonlySet<number>; readonly marked: ReadonlySet<number>; readonly over: string | null; readonly name: string; readonly onPick: ((uid: number) => void) | null; /** What is left to spend after the play she holds. */ readonly then: number | null; /** A source is held: it may be let go here too. */ readonly asks: boolean }) {
   const { fall } = props;
   const phone = useForm() === "phone";
   const stones = fall.stones.colours ?? [];
@@ -253,7 +253,7 @@ function Sources(props: { readonly fall: FallView; readonly rect: Rect; readonly
   const step = phone && n > 1 ? Math.min(3, (props.rect.w - n * props.size) / (n - 1)) : 3;
   const cupH = Math.max(phone ? 28 : 36, Math.min(Math.round(props.rect.w * 0.6), props.rect.h - rows * (props.size + 3) - 4));
   return (
-    <div {...(phone ? tip : {})} data-zone={ZONE.sources} className="col" style={{ ...at(props.rect), gap: 4, justifyContent: "flex-end", alignItems: "center" }}>
+    <div {...(phone ? tip : {})} data-zone={ZONE.sources} data-drop={DROP.pool} className="col" style={{ ...(props.asks ? { outline: "2px dashed var(--game-glow)", outlineOffset: 4, borderRadius: 14 } : {}), ...at(props.rect), gap: 4, justifyContent: "flex-end", alignItems: "center" }}>
       <div className="row" style={{ gap: phone ? 0 : 3, flexWrap: phone ? "nowrap" : "wrap", alignItems: "center", justifyContent: "center" }}>
         {fall.sources.map((s, i) => (
           <span key={s.card} style={{ display: "inline-flex", flex: "none", marginLeft: phone && i > 0 ? step : 0 }}>
@@ -768,7 +768,7 @@ export function Fight(props: Props) {
       )}
 
       {/* ---- the right column */}
-      <Sources fall={fall} rect={l.sources} size={phone ? 16 : 28} lit={new Set(goes?.view.aims.sources ?? [])} marked={new Set((goes?.was?.things ?? []).flatMap((x) => (x.t === "s" ? [x.id] : [])))} over={aiming?.over ?? null} name={aimName} onPick={goes === null || aim === null ? null : (uid) => press(DROP.source(uid))} then={after?.fall.manaNow ?? null} />
+      <Sources fall={fall} rect={l.sources} size={phone ? 16 : 28} lit={new Set(goes?.view.aims.sources ?? [])} marked={new Set((goes?.was?.things ?? []).flatMap((x) => (x.t === "s" ? [x.id] : [])))} over={aiming?.over ?? null} name={aimName} onPick={goes === null || aim === null ? null : (uid) => press(DROP.source(uid))} then={after?.fall.manaNow ?? null} asks={onWater && goes?.view.kind === "source"} />
       {l.verdict !== null && !board.playing && <Verdict verdict={board.verdict} doubt={board.doubt} rect={l.verdict} />}
       <UndoControl rect={l.undo} phone={phone} kept={m.local.kept ?? null} />
       <div className="row" style={{ position: "absolute", left: l.endTurn.x, top: l.endTurn.y, width: l.endTurn.w, height: l.endTurn.h }}>
