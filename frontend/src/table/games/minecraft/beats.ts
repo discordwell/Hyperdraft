@@ -91,7 +91,7 @@ export function beat(raw: Record<string, unknown>, board: McBoard, step: Step<Mc
     case 'step': return { kind: 'step', set: { ...without(board, id), ...into(board, id, board.cards[id]?.side ?? 'foe', `lane${lane}`) } };
     case 'torch': return { kind: 'light', good: true, set: { [`lanes.${lane}.torch`]: true, [`lanes.${lane}.lit`]: !board.clock.fog } };
     case 'gain': return {
-      kind: 'gain', targets: [step.kind === 'work' && step.source ? step.source : figure(side)], words: words(log.mats ?? {}), good: true,
+      kind: 'gain', targets: [step.kind === 'work' && step.source ? step.source : figure(side)], words: /mine|work/.test(step.kind) ? undefined : words(log.mats ?? {}), good: true, // what is dug flies out of the ground
       set: { ...(step.kind === 'mine' ? { [`${side}.stands`]: step.board[side].stands } : {}), [`${side}.materials`]: step.board[side].materials },
     };
     case 'wear': return { kind: 'wear', targets: [figure(side)], words: log.name, good: true, set: { [`${side}.gear`]: step.board[side].gear } };

@@ -367,3 +367,5 @@
 .t-table[data-game=kindling]:has(.kin[data-does='foe feed']) .t-announce-card { left: 62%; top: 34%; width: calc(120 * var(--u, 1px)); translate: -50% -50%; }
 .t-table[data-game=kindling]:has(.kin[data-does='foe feed']) .t-announce-words { display: none; }
 .t-table[data-game=kindling]:has(.kin[data-does='foe feed'][data-beats]) .t-announce-card { visibility: hidden; }
+.kin-tools .t-reminder { bottom: calc(100% - 6px); max-width: none; padding: 2px 8px; white-space: nowrap; }
+@media (max-width: 700px) { .kin-tools .t-reminder { font-size: 11.5px; } }
