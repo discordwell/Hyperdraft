@@ -375,7 +375,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
       // What is held is given to what is touched (a finger is shown first). Where nothing is held, the first only points it out.
       const second = s.hold && !touch ? true : (s.hold ? s.aim : s.mark) === spot;
       const marks = !s.hold && s.asked.spots.get(spot)!.every(marksOnly);
-      if (marks || (second && (s.hold || at - markedAt.current > TWICE_MS))) give(spot);
+      const asks = s.hold && spot !== TABLE && answer(s.moves, s.hold, spot, nowhere)?.kind === 'ways'; // nothing to show yet: which of them is asked at once
+      if (marks || asks || (second && (s.hold || at - markedAt.current > TWICE_MS))) give(spot);
       else if (s.hold || at > askedAt.current) { // one on its way before the question was seen is no answer to it
         setAim(spot);
         if (s.hold) return;
@@ -397,7 +398,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (why) note(why, thing(id!));
       else if (id !== null && touch && !s.hold) look(id, true);
     }
-  }, [drop, give, make, pick, keep, note, look, spotAt, athome]);
+  }, [drop, give, make, pick, keep, note, look, spotAt, athome, nowhere]);
 
   // What was clicked early has its turn, one at a time.
   const { yours } = table;

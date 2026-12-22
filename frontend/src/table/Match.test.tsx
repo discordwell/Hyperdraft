@@ -581,6 +581,16 @@ describe('a match in the page', () => {
     await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
   });
 
+  it('on a phone the first tap on a target asks which, where there are several ways to do it', async () => {
+    first = page([step(0, board())], { moves: [1, 2].map((x) => move(`bolt-${x}`, { source: 'bolt', targets: ['imp'], x })) });
+    await sit();
+    const tap = (el: Element) => { under(el); point('pointerdown', el, 5, 5, 'touch'); point('pointerup', window, 5, 5, 'touch'); };
+    tap(screen.getByLabelText('Bolt'));
+    tap(screen.getByLabelText('Imp'));
+    expect(await screen.findByLabelText('bolt-2')).toBeTruthy();
+    expect(moves()).toEqual([]);
+  });
+
   it('what a held thing cannot be aimed at says why, held over it and let go there', async () => {
     first = page([step(0, board({}, { units: ['imp', 'wall'] }))], {
       moves: [move('bolt-wall', { source: 'bolt', targets: ['wall'] }), move('bolt-imp', { source: 'bolt', targets: ['imp'], why_not: 'Wall stands in the way' }), MOVES[2]],
