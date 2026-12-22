@@ -246,7 +246,7 @@ About a third of the relics give something in every fight and ask for nothing. T
 
 ## Relics from bosses
 
-Coral Crown gives its Flame and asks for nothing. The others give something every turn, and most take something for it.
+Three of the seven give energy, so an offer of three nearly always holds one: with no fourth energy a run on Hard was nearly lost (7 of 12 won with the North Star as Act 3 began, 1 of 12 without, 2026-12-22). Each takes something else for it.
 
 | Name | Text | What it asks for | Plans | Rules |
 | --- | --- | --- | --- | --- |
@@ -254,7 +254,7 @@ Coral Crown gives its Flame and asks for nothing. The others give something ever
 | **Star Chart** `chart` | Draw 2 more cards each turn. Every fight you win puts a Soot in your deck. | More cards, and more bad ones | the Ash, the Wings | small |
 | **Tide Clock** `clock` | 2 more energy each turn. Draw 1 fewer card each turn. | Dear cards, few of them | the Tide, the Wall |  |
 | **Black Candle** `candle` | The first card each turn that brings you to 1 energy happens twice. Draw 1 fewer card each turn. | Every turn has one right last card | the Wick | 2, 10, 14 |
-| **Coral Crown** `crown` | 1 more energy each turn. On turn 1, every foe gains 3 Flame. | Nothing | all six |  |
+| **Coral Crown** `crown` | 1 more energy each turn. On turn 1, every foe gains 3 Flame. | Block, or short fights | all six |  |
 | **Drowned Bell** `bell` | On turn 1, apply 3 Bleeding to every foe. Marks on foes never fade. | Every mark stays | the Brine | 13 |
 | **Storm Glass** `coat` | Your hand stays when your turn ends. | Build the turn you want | the Tide, the Wick |  |
 
