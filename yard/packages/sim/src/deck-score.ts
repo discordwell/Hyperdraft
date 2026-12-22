@@ -13,7 +13,7 @@ import { playMeasuredRun } from "./harness.ts";
 import { newStats } from "./metrics.ts";
 import type { Overrides } from "./overrides.ts";
 import { NO_OVERRIDES, applyOverrides } from "./overrides.ts";
-import type { FightEnd, Walk } from "./route-chain.ts";
+import type { Walk } from "./route-chain.ts";
 import { boardWalk, chainEconomy, mapWalk, routeChain, startAt } from "./route-chain.ts";
 import { RouteLoss } from "./route-loss.ts";
 import type { BotSpec, GameRef } from "./task.ts";
@@ -58,7 +58,7 @@ const ASKS_MOST = 8;
 const UNFINISHED_MOST = 4;
 
 /** What a trial costs in health, one not won at the rate it had cost so far: half the foes' health gone for all of it, twice that. */
-function unfinished(r: TrialResult): FightEnd {
+export function unfinished(r: TrialResult): number {
   if (r.end === "won") return r.hpLost;
   const spent = r.end === "lost" ? r.maxHp : Math.max(1, r.hpLost);
   return Math.min(UNFINISHED_MOST * r.maxHp, spent / Math.max(1e-9, 1 - r.foesLeft));
