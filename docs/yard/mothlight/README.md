@@ -75,3 +75,5 @@ The seed deals each act its boss, and the one the last run met goes to the botto
 Set on the same decks, the hard fights of Acts 2 and 3 cost 10 to 14 of about 50 health and the dearest ordinary ones 9 to 10.
 
 The bosses of Acts 2 and 3 against the decks that won runs held as they met them: the quickest quarter of those decks took 3.8 to 5.0 turns on average and lost 11 to 13 of about 50 health.
+
+The two bosses of Act 1 ask the same of a run. Against the decks that 60 runs on Hard brought to them, each took about 2.7 turns and 1.6 to 1.7 health. Against decks with only three cards found, played looking one card ahead, each took 5.8 to 6.0 turns and about 11.
