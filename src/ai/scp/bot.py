@@ -21,11 +21,12 @@ from src.engine.scp_core import GUARDS, Site
 @dataclass(frozen=True)
 class Budget:
     tries: int  # plays of the next turns, over all moves
-    ahead: int  # turns played out after this one
+    ahead: tuple[int, int]  # turns played out after this one, for guards and thieves; -1 stops when this move or break-in is over
     seconds: float = 3.0  # at the table no move takes longer
 
 
-LEVELS = {"regular": Budget(120, 0, 1.0), "hard": Budget(4000, 2)}
+# A guard who sees no further than his own turn and a thief who sees no further than this break-in are an even match.
+LEVELS = {"regular": Budget(120, (0, -1), 1.0), "hard": Budget(4000, (2, 2))}
 MOST_STEPS = 220
 
 
@@ -90,7 +91,7 @@ def think(s: Site, seat: int, r: random.Random, budget: Budget,
     tries = {m: 0 for m in left}
     rounds = max(1, len(left).bit_length() - 1)
     each = max(1, budget.tries // rounds)
-    until = s.turn + 1 + budget.ahead
+    until = s.turn + 1 + budget.ahead[seat]
     order = left[:]
     start, done = clock() if clock else 0.0, 0
     while True:
