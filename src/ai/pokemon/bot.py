@@ -1,8 +1,8 @@
 """The Pokémon bots. ``Bot(seat, level, rng)`` answers ``decide(game, decision, port)`` for any decision of its seat.
 
-It plays the few moves that ``Policy`` finds worth a look on, in many deals of what it cannot see (``think.weigh``),
-and makes the one that fares best. Hard looks past the other side's answer, with a policy that was taught by what its
-moves led to over the whole match. Regular sees to the end of its own turn, and so did the one who taught it.
+Hard plays the few moves that ``Policy`` finds worth a look on, in many deals of what it cannot see (``think.weigh``), past
+the other side's answer, and makes the one that fares best. Regular goes by the same policy at a glance, which was taught by
+what its moves led to over the whole match, and spends no card for nothing (``Bot.wasted``).
 """
 from __future__ import annotations
 
@@ -12,18 +12,17 @@ from typing import Any, Callable, Optional
 from src.ai.core.fork import fork_for_seat
 from src.ai.core.port import Action, Decision, GamePort
 from src.ai.core.seeds import bot_rng
-from src.ai.pokemon.policy import ROWS, Policy, kept
+from src.ai.pokemon.policy import Policy
 from src.ai.pokemon.port import PORT, SEATS, Move
 from src.ai.pokemon.think import Effort, Tried, comes_to, likely, line, options, weigh
 from src.ai.pokemon.value import Value
 from src.engine.pokemon_core import ITEM, SUPPORTER, Game
 
 EFFORTS = {
-    "regular": Effort(wide=4, deals=6, ahead=0),
+    "regular": Effort(wide=1, deals=0, ahead=0),
     "hard": Effort(wide=8, deals=40, ahead=2),
 }
-TAUGHT = {"regular": ROWS.with_name("policy_regular.bin"), "hard": ROWS}
-CEILING_S = {"regular": 1.0, "hard": 3.0}  # with a clock only: a person is waiting
+CEILING_S = 3.0  # with a clock only: a person is waiting
 
 
 class Bot:
@@ -31,7 +30,7 @@ class Bot:
                  policy: Optional[Policy] = None, value: Optional[Value] = None):
         self.seat, self.me, self.level, self.rng = seat, SEATS.index(seat), level, rng
         self.budget = effort or EFFORTS[level]
-        self.policy, self.value = policy or Policy(kept(TAUGHT[level])), value or Value()
+        self.policy, self.value = policy or Policy(), value or Value()
         self.clock: Optional[Callable[[], float]] = None
         self.nodes = 0  # turns played on
         self.tried: list[Tried] = []  # what it weighed for its last move; nothing where it did not have to think
@@ -45,16 +44,21 @@ class Bot:
         if len(moves) == 1:
             return moves[0]
         tried = self.weighed(game)
-        return next((t.move for t in tried if not self.wasted(game, t.move)), tried[0].move)
+        if self.level == "regular":
+            return next((t.move for t in tried if not self.wasted(game, t.move)), tried[0].move)
+        return tried[0].move
 
     def wasted(self, game: Game, move: Move) -> bool:
-        """A card spent for nothing: one that finds nothing, or that pulls up a Pokémon nobody then attacks. A look at a
-        few turns alone does not see it, for the card is not missed before later."""
-        if move[0] != "play" or game.cards[move[1]].kind not in (ITEM, SUPPORTER):
+        """A card spent for nothing: one that finds nothing, a Technical Machine nobody then attacks with, or one that pulls
+        up a Pokémon nobody then attacks. At a glance that is not seen; Hard weighs it (and may pull one up to make time)."""
+        if move[0] != "play":
+            return False
+        card = game.cards[move[1]]
+        if card.kind not in (ITEM, SUPPORTER) and not card.attacks:
             return False
         does, attacks = comes_to(game, self.me, move, self.policy, self.rng)
-        pulls = len(move) > 2 and game.owner(move[2]) != self.me
-        return not does or (pulls and attacks < 0.5)
+        for_an_attack = bool(card.attacks) or len(move) > 2 and game.owner(move[2]) != self.me
+        return not does or (for_an_attack and attacks < 0.5)
 
     def weighed(self, game: Game) -> list[Tried]:
         """The moves, best first."""
@@ -62,7 +66,7 @@ class Bot:
             return likely(self.policy, game, self.me, options(game))
         late = None
         if self.clock is not None:
-            clock, until = self.clock, self.clock() + CEILING_S[self.level]
+            clock, until = self.clock, self.clock() + CEILING_S
             late = lambda: clock() > until  # noqa: E731
         tried, plays = weigh(game, self.me, self.policy, self.value, self.budget, self.rng, late)
         self.nodes += plays

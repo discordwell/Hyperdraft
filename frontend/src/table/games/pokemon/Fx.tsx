@@ -215,7 +215,7 @@ function Fly({ from, to, beat, big = false }: { from: string; to: string; beat: 
 
 /** Cards the other side takes, shows or throws away: held up between the two for a moment. */
 function Shown({ beat }: { beat: PkBeat }) {
-  const word = { look: 'The top of your deck: nothing to take', find: 'Takes', recover: 'Takes back', discard: 'Throws away', mulligan: 'No Basic Pokémon: seven new cards' }[beat.kind as 'find'];
+  const word = { look: beat.missed ? 'The top of your deck: nothing to take' : 'The top of your deck', find: 'Takes', recover: 'Takes back', discard: 'Throws away', mulligan: 'No Basic Pokémon: seven new cards' }[beat.kind as 'find'];
   const arts = beat.arts ?? [];
   return (
     <div className="pk-shown" data-kind={beat.kind}>
