@@ -381,6 +381,12 @@ export const TEXT_SIZES = [16, 15, 14, 13, 12, 11] as const;
  */
 export const PHONE_TEXT_SIZES: readonly number[] = TEXT_SIZES.filter((n) => n >= PHONE.rules);
 /**
+ * The sizes under the least, for words that fit at no size with the whole window gone: small words can be read, cut ones
+ * cannot. Not on a phone, whose words keep to `PHONE.rules`. Regression (the Beast's fresh player, 2026-12-22): at 1280 by
+ * 800 Thumbnail Face+, Mosh Pit+ and Cage Match+ lost their last line in the hand, its Loud number with it.
+ */
+export const TEXT_LAST = [10, 9] as const;
+/**
  * Past 11 px, the picture window gives the text its height, down to this share of its own, and last all of it: the words
  * are never cut while the window holds room (ask T7-names-fit-room, the second game's slice, 2026-12-11: with Names on,
  * False Dawn's five marks did not fit an eight-card hand at 1024 by 768 and 1280 by 720 with the window cut to a strip).
@@ -389,7 +395,7 @@ export const ART_STEPS = [1, 0.75, 0.5, 0.25, 0] as const;
 /** The text's line box, with the picture window whole and once it gives the text its height. */
 const LINE = { whole: 1.22, cut: 1.15 } as const;
 
-/** `tall`: how many steps of `TALL_STEPS` a whole picture window is drawn taller. */
+/** How a face is drawn: the step of its title, of its text (past the last of its sizes, of `TEXT_LAST`) and of its window; `tall`, how many steps of `TALL_STEPS` a whole window is drawn taller. */
 type Fit = { readonly name: number; readonly text: number; readonly art: number; readonly tall: number; readonly names: NamesOnFace };
 
 /**
@@ -406,9 +412,12 @@ export const FACE_ASPECT = 3 / 4;
  * 2026-12-10): the window was half the face's width, so a two-block face's was twice as tall and its words got a thin
  * strip, the laid Mattock's numbers at 10.84 px beside 13.9 to 15.9 px on the one-block cards of its course; on the
  * bench, a laid Heavy's words were 11 px beside a laid Guard's 16.
+ * `least`: a window lower than this is none at all, its height the words'. Regression (the Beast's fresh player,
+ * 2026-12-22): under a long text a face with a glyph for a picture kept a dark strip too low to draw it in.
  */
-export function windowHeight(artW: number, h: number, pad: number, step: number): number {
-  return Math.round((windowAcross(artW, h, pad) / 2) * ART_STEPS[step]!);
+export function windowHeight(artW: number, h: number, pad: number, step: number, least = 0): number {
+  const tall = Math.round((windowAcross(artW, h, pad) / 2) * ART_STEPS[step]!);
+  return tall < least ? 0 : tall;
 }
 
 /** The width a picture window's height is read from: its own, and no more than a 3 by 4 face's of this height. */
@@ -490,8 +499,9 @@ export function wordsPast(text: HTMLElement, sides: "all" | "across" = "all"): n
  * `least` (CardProps.textLeast) keeps the words at that size or over: the window is cut before the words go under it.
  * Words that do not fit at that size with the whole window gone are fitted as if it had not been asked. Regression
  * (delve's Landslide+, 2026-12-22): a line too wide at 14 px on any window lost its picture and was drawn at 13 all the same.
+ * Words that fit at none of the sizes are drawn at the first of `under` that holds them, with the window gone.
  */
-export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: number) => number, sizes: readonly number[] = TEXT_SIZES, least = 0): Pick<Fit, "text" | "art"> & { readonly fits: boolean; readonly free: number } {
+export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: number) => number, sizes: readonly number[] = TEXT_SIZES, least = 0, under: readonly number[] = []): Pick<Fit, "text" | "art"> & { readonly fits: boolean; readonly free: number } {
   const was = { size: text.style.fontSize, line: text.style.lineHeight, h: pic.style.height, gap: pic.style.marginBottom };
   const last = sizes.length - 1;
   const kept = least === 0 ? last : Math.max(0, sizes.filter((n) => n >= least).length - 1);
@@ -510,8 +520,13 @@ export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: nu
         if (wordsFit(text)) return { text: i, art, fits: true, free: text.clientHeight - wordsTall(text) };
       }
     }
-    if (kept < last) return fitText(text, pic, windowAt, sizes);
-    return { text: last, art: ART_STEPS.length - 1, fits: false, free: 0 };
+    if (kept < last) return fitText(text, pic, windowAt, sizes, 0, under);
+    // The window stands at its last step, and the lines close, from the loop above.
+    for (let i = 0; i < under.length; i++) {
+      text.style.fontSize = `${under[i]}px`;
+      if (wordsFit(text)) return { text: last + 1 + i, art: ART_STEPS.length - 1, fits: true, free: text.clientHeight - wordsTall(text) };
+    }
+    return { text: last + under.length, art: ART_STEPS.length - 1, fits: false, free: 0 };
   } finally {
     text.style.fontSize = was.size;
     text.style.lineHeight = was.line;
@@ -528,6 +543,8 @@ export const windowGap = (height: number): number => (height === 0 ? 0 : 6);
 
 /** The smallest a face's own glyph is drawn in its picture window. */
 const GLYPH_LEAST = 16;
+/** The lowest window that holds one, with its air: a face with a glyph for a picture has this much window or none. */
+export const GLYPH_WINDOW = GLYPH_LEAST + 6;
 
 /** A face narrower than this (px of the page's design) is narrow: its title's steps start smaller (name.ts `nameSteps`), its padding and marks too. */
 export const NARROW_UNDER = 136;
@@ -660,6 +677,8 @@ export function Card(props: CardProps) {
   // On a phone no step of the text is under 12 px nor of the title under 11 (`PHONE`).
   const phone = useForm() === "phone";
   const sizes: readonly number[] = phone ? PHONE_TEXT_SIZES : TEXT_SIZES;
+  const under: readonly number[] = phone ? [] : TEXT_LAST;
+  const windowLeast = f.art === null && f.glyph !== null ? GLYPH_WINDOW : 0;
   const startPx = Math.max(props.textLeast ?? 0, f.text.length > 90 ? 11 : narrow ? 12 : 13);
   const start: Fit = { name: 0, text: Math.max(0, sizes.indexOf(phone ? Math.max(startPx, PHONE.rules) : startPx)), art: 0, tall: 0, names: "under" };
   const words = f.title.trim().includes(" ");
@@ -687,10 +706,10 @@ export function Card(props: CardProps) {
     let next: Fit = now;
     if (!nameFits(name) && now.name < names.length - 1) next = { ...next, name: now.name + 1 };
     // The text, fitted to the box as drawn now; a title that steps to two lines draws again and is fitted again.
-    const t = fitText(text, pic, (step) => windowHeight(w - 2 * pad, h, pad, step), sizes, props.textLeast);
+    const t = fitText(text, pic, (step) => windowHeight(w - 2 * pad, h, pad, step, windowLeast), sizes, props.textLeast, under);
     const tall = grows && t.art === 0 ? tallStep(w - 2 * pad, h, pad, t.free) : 0;
-    // Names under the glyphs that fit at no size: written after them instead, and fitted again.
-    if (!t.fits && labels && now.names === "under" && text.querySelector("[data-label-of]") !== null) next = { ...next, names: "after", text: 0, art: 0, tall: 0 };
+    // Names under the glyphs that fit at none of the face's sizes: written after them instead, and fitted again.
+    if ((!t.fits || t.text >= sizes.length) && labels && now.names === "under" && text.querySelector("[data-label-of]") !== null) next = { ...next, names: "after", text: 0, art: 0, tall: 0 };
     else if (t.text !== now.text || t.art !== now.art || tall !== now.tall) next = { ...next, text: t.text, art: t.art, tall };
     if (next !== now || fit.key !== fitKey) setFit({ key: fitKey, fit: next });
     // A title still stepping down gives the words more room yet, and so do names not yet written after their glyphs.
@@ -709,9 +728,9 @@ export function Card(props: CardProps) {
   const lay = phone && given !== null && f.art !== null ? spineLay(given, marksIn - 2 * pad, h - underName - pad) : null;
   const picture = lay === null ? 0 : lay.picture + SPINE_PICTURE.gap;
   const nameStep = names[now.name]!;
-  const textSize = sizes[now.text] ?? sizes[sizes.length - 1]!;
+  const textSize = sizes[now.text] ?? under[now.text - sizes.length] ?? sizes[sizes.length - 1]!;
   const artW = w - 2 * pad;
-  const artH = now.tall > 0 ? tallWindow(artW, h, pad, now.tall) : windowHeight(artW, h, pad, now.art);
+  const artH = now.tall > 0 ? tallWindow(artW, h, pad, now.tall) : windowHeight(artW, h, pad, now.art, windowLeast);
   // A card's picture is twice as wide as tall, a painting or its stand-in, and a taller window cuts its sides: a stand-in
   // drawn at the window's own shape was stretched to it where its game draws one on a grid of fixed cells.
   const pictureW = Math.max(artW, 2 * artH);
@@ -787,7 +806,7 @@ export function Card(props: CardProps) {
         </div>
         <div ref={windowRef} className="card-window" style={{ position: "relative", height: artH, flex: "none", marginBottom: windowGap(artH), overflow: "hidden", borderRadius: 2, ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
           {/* A window cut too short for its glyph draws none, never a glyph cut by its edge (ask T7-names-width). */}
-          {f.art !== null ? <Art artKey={f.art} w={pictureW} h={Math.round(pictureW / 2)} /> : f.glyph !== null && artH - 6 >= GLYPH_LEAST && <Glyph name={f.glyph} size={Math.min(artH - 6, 48)} />}
+          {f.art !== null ? <Art artKey={f.art} w={pictureW} h={Math.round(pictureW / 2)} /> : f.glyph !== null && artH >= GLYPH_WINDOW && <Glyph name={f.glyph} size={Math.min(artH - 6, 48)} />}
           {props.kindWord !== false && (
             <span {...(kindLine === undefined ? {} : kindTip)} className="display card-kind" data-at={slots?.kind}>
               {f.kind}

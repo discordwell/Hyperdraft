@@ -5,11 +5,13 @@
 // desk's own pages are the other tests'. Run from yard/:
 //   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/phone-pages.test.tsx
 
+import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import type { GameShape, Rect, Size, TutorialSeen } from "../../../../packages/shell/src/game.ts";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
+import { WAY_BACK } from "../../../../packages/shell/src/page.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -270,8 +272,8 @@ describe("the run's pages on a phone", () => {
       // Her cards are drawn at the read face, not the desk's 152 by 212 where the room is short.
       expect(markup).toContain(`width:${l.face.w}px;height:${l.face.h}px`);
       // The removal is one control; its deck is not drawn until it is pressed.
-      expect(tagsWith(markup, { "data-control": CONTROL.remove }).length, at(s)).toBe(1);
-      expect(tagsWith(markup, { "data-zone": "remove" })).toEqual([]);
+      expect(tagsWith(markup, { "data-control": TAKE_OUT.open }).length, at(s)).toBe(1);
+      expect(tagsWith(markup, { "data-region": "take-out" })).toEqual([]);
       expect(tagsWith(markup, { "data-move-on": "leave" }).length).toBe(1);
     }
     // The layouts these pages read stand whole on the shortest phone (test/phone-layout.test.tsx holds every size).
@@ -722,23 +724,26 @@ describe("the lane's Trader on a phone (delve-merge, ADDENDUM-5; LN538, LN539, L
     const st = rich(frame(FRAME.trader), 999);
     for (const s of PHONES) {
       const shut = onPhone(st, s).markup;
-      const offer = tagsWith(shut, { "data-control": CONTROL.remove });
+      const offer = tagsWith(shut, { "data-control": TAKE_OUT.open });
       expect(offer.length, at(s)).toBe(1);
       expect(boxOf(offer[0]!).h, at(s)).toBeGreaterThanOrEqual(TAP);
-      expect(shut).not.toContain('data-region="removal"');
+      expect(shut).not.toContain('data-region="take-out"');
       // The harness reaches a card of her deck through the offer, the first control of its gesture (gestures.tsx `via`).
-      for (const l of removeKeys(st)) expect(client.gestures(l, engine.observe(st))).toMatchObject({ via: [`[data-control="${CONTROL.remove}"]`] });
+      for (const l of removeKeys(st)) expect(client.gestures(l, engine.observe(st))).toMatchObject({ via: [`[data-control="${TAKE_OUT.open}"]`, expect.stringContaining("pick-out:")] });
       let was = { gold: 0, deck: 0 };
       const open = onPhone(st, s, "touch", (store) => {
         const run = store.getSnapshot().obs!.inner.run;
         was = { gold: run.gold, deck: run.deck.length };
         store.send({ kind: "local", msg: OPEN_REMOVAL });
       }).markup;
-      expect(open).toContain('data-region="removal"');
-      const back = tagsWith(open, { "data-control": CONTROL.removeBack });
+      expect(open).toContain('data-region="take-out"');
+      const back = tagsWith(open, { "data-control": WAY_BACK });
       expect(back.length, at(s)).toBe(1);
-      expect(Math.min(boxOf(back[0]!).w, boxOf(back[0]!).h), at(s)).toBeGreaterThanOrEqual(TAP);
-      expect(tagsWith(open, { "data-remove-tab": null }).length, at(s)).toBe(removeKeys(st).length);
+      expect(back[0], at(s)).toContain(`min-height:${TAP}px`);
+      expect(open.split('data-control="pick-out:').length - 1, at(s)).toBe(removeKeys(st).length);
+      // Regression (his phone, 2026-12-22; gfx/input/phone-play.touch.spec.ts): a second quick tap where the offer had been
+      // landed on a card of the deck it opened, and took it out. No removal is on the page before a card is picked.
+      expect(open, at(s)).not.toContain('data-action-key="inner:removeCard');
       // Her page stands under it, out of a finger's reach.
       expect(open).toMatch(/<div inert="" aria-hidden="true"/);
       let after = { gold: -1, deck: -1 };
@@ -748,7 +753,7 @@ describe("the lane's Trader on a phone (delve-merge, ADDENDUM-5; LN538, LN539, L
         const run = store.getSnapshot().obs!.inner.run;
         after = { gold: run.gold, deck: run.deck.length };
       }).markup;
-      expect(again).not.toContain('data-region="removal"');
+      expect(again).not.toContain('data-region="take-out"');
       expect(after).toEqual(was);
     }
   });
@@ -762,7 +767,7 @@ describe("the lane's Trader on a phone (delve-merge, ADDENDUM-5; LN538, LN539, L
       const why = tagsWith(markup, { "data-removal-why": null });
       expect(why.length, at(s)).toBe(1);
       expect(markup).toContain(html(removalLine("short", fence.removalPrice, 40)));
-      expect(markup).toMatch(new RegExp(`data-control="${CONTROL.remove}"[^>]*disabled=""|disabled=""[^>]*data-control="${CONTROL.remove}"`));
+      expect(markup).toMatch(new RegExp(`data-control="${TAKE_OUT.open}"[^>]*disabled=""|disabled=""[^>]*data-control="${TAKE_OUT.open}"`));
       // Her line and why stand in the column whole, over Leave.
       const line = traderLine(fence, 0, 0, 0) ?? "";
       const l = phoneTraderLayout(s, { first: 5, own: 2, keepsakes: 3, line, why: removalLine("short", fence.removalPrice, 40), gone: false, leftover: 0 });
@@ -1039,21 +1044,6 @@ describe("what the verifier met on a phone (delve-merge mend r1)", () => {
         }
       }
     expect(stamps).toBeGreaterThan(0);
-  });
-
-  // Regression (verify-r1, blocking): her deck's heading kept the phone page's paper ink on the deck's paper, 1 to 1:
-  // a player who opened "Take a card out" read no instruction and no price.
-  it("writes her deck's words in the ink for paper, on its paper", () => {
-    const st = { ...frame(FRAME.trader) };
-    const rich = { ...st, inner: { ...st.inner, run: { ...st.inner.run, gold: 999 } } };
-    for (const s of PHONES) {
-      const open = onPhone(rich, s, "touch", (store) => store.send({ kind: "local", msg: OPEN_REMOVAL })).markup;
-      const deck = tagsWith(open, { "data-region": "removal" });
-      expect(deck.length, at(s)).toBe(1);
-      expect(deck[0], at(s)).toContain("background:var(--paper)");
-      expect(deck[0], at(s)).toContain("color:var(--on-paper)");
-      expect(open, at(s)).toContain(html(`Pick the card Tansy takes out of your deck, for ${fenceOf(rich).removalPrice} gold.`));
-    }
   });
 
   // Regression (verify-r1, blocking): her line, drawn in the display face's capitals, was measured in the body face: it

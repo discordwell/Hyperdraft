@@ -26,7 +26,7 @@ import { cardData, frontOf, isNight, metalOf, widthOf } from "./data.ts";
 import { counted, driveTimes, foldSteps, temperTiers } from "./standing.ts";
 import { drawLength } from "./foes/holds.ts";
 import { foesOwn, shutBlocks, foesPush } from "./foes/index.ts";
-import { countAtLeaf, fedCount, feedWeight, isLight, isOtherWall, lightStands, onCourse, rise } from "./ops/counts.ts";
+import { countAtLeaf, fedCount, feedWeight, isLight, isOtherWall, lightStands, onCourse, rise, works as isWorking } from "./ops/counts.ts";
 import { keptData } from "./keepsakes.ts";
 import { lodeTerm } from "./ops/dig.ts";
 import { isPoolOp, poolWorth } from "./ops/index.ts";
@@ -562,7 +562,11 @@ function foesHold(es: EncSim, r: Reading, turns: number, foeHp: number): number 
   return v;
 }
 
-export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf = LEAF): number {
+export function courseValue(es: EncSim, now: CourseState, oreShare = 1, leaf: Leaf = LEAF): number {
+  // What lies under a foe's shield works again once he turns it or falls, so it is priced as it stands without him, less
+  // the next Work, in which it does nothing.
+  const under = new Set(now.built.filter((x) => !isWorking(x)).map((x) => x.uid));
+  const c: CourseState = under.size === 0 ? now : { ...now, built: now.built.map(({ under: _under, ...x }) => x) };
   const t = courseTuning(es.game);
   const ore = orePrice(es.game, es.run, c.place, t);
   const going = es.enc.outcome === null;
@@ -610,7 +614,7 @@ export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf
     const kept = d.wall === undefined ? (c.kept?.[String(thing.uid)] ?? 0) : 0;
     const honed = d.wall === undefined ? (c.honed?.[String(thing.uid)] ?? 0) : 0;
     // Each later Work k: a spike's number is n + k x grows by then. The light is priced once below (`lightWorth`).
-    for (let k = 1; k <= whole + 1; k++) {
+    for (let k = under.has(thing.uid) ? 2 : 1; k <= whole + 1; k++) {
       const share = k <= whole ? 1 : part;
       const then = kept + honed * (k - 1);
       if (share > 0) stands += share * workYield(r, then === 0 ? thing : { ...thing, tier: thing.tier + then }, thing.n + k * grows);
