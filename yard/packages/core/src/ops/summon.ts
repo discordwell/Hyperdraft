@@ -42,7 +42,8 @@ export const summon: OpModule<"summon"> = {
     // Reflection arrives, up to Ashworth's Reflection" said its name twice (the Her Mark 4c look, finding 7).
     const oneOfAKind = !enemyCount(tc, op.enemy, 1).startsWith("1 ");
     const cap = now === null && op.upTo !== null ? (oneOfAKind && op.upTo === 1 ? ", unless already in the fight" : `, up to ${enemyCount(tc, op.enemy, op.upTo)}`) : "";
-    return `${who} ${verb}${cap}`;
+    const inAll = now === null && op.inAll !== undefined ? `, ${op.inAll} a fight` : "";
+    return `${who} ${verb}${cap}${inAll}`;
   },
 };
 
