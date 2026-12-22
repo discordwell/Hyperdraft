@@ -1,9 +1,9 @@
 // How drivers choose their courses. They know where your last drive can carry you without a card, the straight way
 // first, and spread their guns over those places. They never know what you will steer.
 
-import { abeam, ahead, beside, type Drive, drive, newDrive, r3, RAD, rim, sideOf } from "./geo.ts";
+import { abeam, ahead, beside, bit, type Drive, drive, newDrive, norm, r3, RAD, rim } from "./geo.ts";
 import { K } from "./numbers.ts";
-import type { Fight, Foe, Gun, Kind } from "./state.ts";
+import type { Fight, Foe, Gun, Kind, Plan } from "./state.ts";
 
 /** Places the wheel can reach without a card: [slowest, as now, fastest], a share of the most it bends, and how much it counts. */
 const FAN: readonly (readonly [0 | 1 | 2, number, number])[] = [[1, 0, 2], [1, 0.55, 1], [1, -0.55, 1], [1, 1, 1], [1, -1, 1], [2, 0, 1], [2, 0.6, 0.8], [2, -0.6, 0.8], [2, 1, 0.6], [2, -1, 0.6], [0, 0, 1], [0, 0.7, 0.8], [0, -0.7, 0.8]];
@@ -19,15 +19,32 @@ export const PARTS: readonly Drive[] = Array.from({ length: 8 }, newDrive);
 
 export type Wheel = { reach(s: Fight): { readonly lo: number; readonly hi: number }; most(s: Fight, len: number): number };
 
-const covers = (b: Drive, u: Gun, i: number): boolean => {
+/** Whether a gun hits a ship of that size at a place, when its driver drives so. */
+export function covers(b: Drive, r: number, u: Gun, x: number, y: number, size: number): boolean {
   const far = u.reach ?? 0;
-  const ex = GX[i]! - b.x[0]!;
-  const ey = GY[i]! - b.y[0]!;
-  const w = b.n * b.ds + far + 1.5;
-  if (ex * ex + ey * ey > w * w || u.side === "touch") return false;
-  if (u.side === "bow") return ahead(b.x[b.n]!, b.y[b.n]!, b.h[b.n]!, GX[i]!, GY[i]!, K.BODY, far) > 0;
-  return abeam(b, GX[i]!, GY[i]!) >= 0 && beside.side === (u.side === "port" ? 0 : 1) && beside.gap - K.BODY <= far;
-};
+  const ex = x - b.x[0]!;
+  const ey = y - b.y[0]!;
+  const w = b.n * b.ds + far + size + 1;
+  if (ex * ex + ey * ey > w * w) return false;
+  if (u.side === "touch") {
+    for (let i = 1; i <= b.n; i++) if (Math.hypot(b.x[i]! - x, b.y[i]! - y) < r + size) return true;
+    return false;
+  }
+  if (u.side === "round") return Math.hypot(b.x[b.n]! - x, b.y[b.n]! - y) - size <= far;
+  if (u.side === "bow") return ahead(b.x[b.n]!, b.y[b.n]!, b.h[b.n]!, x, y, size, far) > 0;
+  return abeam(b, x, y) >= 0 && beside.side === (u.side === "port" ? 0 : 1) && beside.gap - size <= far;
+}
+/** The guns of a driver that can honk this turn. */
+export const bearing = (f: Foe, k: Kind): readonly Gun[] => (f.open === 0 ? [] : k.guns.filter((u) => u.side === "touch" || (u.side === "round" ? f.mute === 0 : (f.mute & bit(u.side)) === 0)));
+
+/** The course of a driver that follows: flat out, on the bend that leads to a place. */
+export function chase(f: Foe, k: Kind, x: number, y: number): Plan {
+  const d = Math.hypot(x - f.x, y - f.y) || 1;
+  const a = norm(Math.atan2(y - f.y, x - f.x) / RAD - f.h);
+  const len = Math.min(k.run[1], f.len + 2);
+  const turn = Math.abs(a) > 90 ? Math.sign(a) * k.turn : ((2 * Math.sin(a * RAD)) / d) * len / RAD;
+  return { len: r3(len), turn: Math.round(Math.max(-k.turn, Math.min(k.turn, turn))) + 0 };
+}
 
 export function plot(s: Fight, kinds: Readonly<Record<string, Kind>>, wheel: Wheel): void {
   const straight = drive(MINE, s.me.x, s.me.y, s.me.h, s.me.len, 0);
@@ -42,22 +59,31 @@ export function plot(s: Fight, kinds: Readonly<Record<string, Kind>>, wheel: Whe
   SEEN.fill(0);
   const kindOf = (f: Foe): Kind => kinds[f.kind] as Kind;
   const chain = s.foes.filter((f) => kindOf(f).chain);
-  chain.forEach((f, i) => void (f.open = i === 0 || (i + s.turn) % 2 === 0 ? 1 : 0));
+  chain.forEach((f, i) => void (f.open = !kindOf(f).shuts || i === 0 || (i + s.turn) % 2 === 0 ? 1 : 0));
   const done = new Map<string, { x: number; y: number }>();
   for (const f of s.foes) {
     const k = kindOf(f);
-    f.mute = 0;
+    f.mute = k.swaps ? bit(s.turn % 2 === 1 ? "starboard" : "port") : 0;
     if (k.chain && f !== chain[0]) {
       f.plan = { len: 0, turn: 0 };
       continue;
     }
-    const lead = k.chain === true;
+    if (k.parks && f.open === 1) {
+      f.plan = { len: 0, turn: 0 };
+      done.set(f.id, { x: f.x, y: f.y });
+      continue;
+    }
+    if (k.wish === "follow") {
+      f.plan = chase(f, k, g.x, g.y);
+      continue;
+    }
+    const lead = k.chain !== undefined;
     // A long ship quickens as it loses its parts.
-    const lost = lead ? 6 - chain.length : 0;
+    const lost = k.chain ? k.chain - chain.length : 0;
     const most = k.run[1] + 0.5 * lost;
     const lo = Math.max(k.run[0] + 0.4 * lost, f.len - 2);
     const hi = Math.max(lo, Math.min(most, f.len + 2));
-    const hits = (b: Drive, i: number): boolean => (lead ? chain.some((part, c) => part.open === 1 && kindOf(part).guns.some((u) => covers(PARTS[c]!, u, i))) : k.guns.some((u) => covers(b, u, i)));
+    const hits = (b: Drive, i: number): boolean => (lead ? chain.some((part, c) => bearing(part, kindOf(part)).some((u) => covers(PARTS[c]!, kindOf(part).r, u, GX[i]!, GY[i]!, K.BODY))) : bearing(f, k).some((u) => covers(b, k.r, u, GX[i]!, GY[i]!, K.BODY)));
     let best = -1e9;
     let plan = { len: lo, turn: 0 };
     for (let li = 0; li < (hi > lo ? 3 : 1); li++) {
@@ -94,7 +120,7 @@ function like(s: Fight, kinds: Readonly<Record<string, Kind>>, f: Foe, k: Kind, 
   const out = rim(ex, ey);
   if (out > 0.85) v -= (out - 0.85) * 25;
   if (chain) tow(b, chain);
-  if (k.wish !== "cut" && k.wish !== "hit") for (let i = 0; i < N; i++) if (hits(b, i)) v += FAN[i]![2] * (SEEN[i] === 1 ? 0.6 : 3);
+  if (k.wish !== "cut" && k.wish !== "park") for (let i = 0; i < N; i++) if (hits(b, i)) v += FAN[i]![2] * (SEEN[i] === 1 ? 0.6 : 3);
   if (k.wish === "point") v += 4 * facing - Math.abs(d - want) * (want > 5 ? 0.5 : 0.9);
   else if (k.wish === "pass") v += (d > 5 ? 3 * facing : 0) - Math.abs(d - want) * 0.9 + 1.5 * Math.abs(g.c * ec + g.s * es);
   else if (k.wish === "cut") {
@@ -103,12 +129,11 @@ function like(s: Fight, kinds: Readonly<Record<string, Kind>>, f: Foe, k: Kind, 
     let m = 99;
     for (let i = 2; i <= b.n; i++) m = Math.min(m, Math.hypot(b.x[i]! - px, b.y[i]! - py));
     v += 8 - m * 1.6 - (d < 2.2 ? 4 : 0);
-  } else if (k.wish === "hit") {
-    let m = 99;
-    for (let i = 0; i <= b.n; i++) m = Math.min(m, Math.hypot(b.x[i]! - g.x, b.y[i]! - g.y));
-    v += m < k.r + K.BODY ? 12 : -m * 1.2 + 2 * facing;
+  } else if (k.wish === "park") {
+    // Where you would be a turn later, for that is when its sides are open.
+    v -= Math.hypot(g.x + g.c * s.me.len - ex, g.y + g.s * s.me.len - ey) * 1.2;
   } else if (k.wish === "curl") v += -Math.abs(d - want) * 0.8 - (d < 1.8 ? 6 : 0);
-  if (d < k.r + K.BODY + 0.3 && k.wish !== "hit") v -= 8;
+  if (d < k.r + K.BODY + 0.3) v -= 8;
   for (const o of s.foes) {
     if (o === f) continue;
     const ok = kinds[o.kind] as Kind;
@@ -163,5 +188,3 @@ export function tow(b: Drive, chain: readonly Foe[]): void {
     lead = p;
   }
 }
-
-export { sideOf };

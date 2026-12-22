@@ -1,9 +1,9 @@
 // frames.js: the pictures of the look. Each frame: { id, name, act, wide, phone (board units across), aim, pitch, yaw, build(stage) -> tick(t, camera) }
 import * as T from 'three'
-import { U, rng, lerp, clamp, smooth, clearFlashes, flash, many, Geo, col } from './kit.js'
-import * as S from './ships.js'
-import { film, Paint, PAINT, put, curve, along, offset, cones, trafficLight, streetLamps, lot, roundabout, paintRoundabout, gantry, guardRail, cliff, headland } from './road.js'
-import { Fx, honk, struck, smoke, scrape, crash, dying, burning, thrust, heave, honkTime } from './effects.js'
+import { U, rng, lerp, clamp, smooth, clearFlashes, flash, many, Geo, col } from '../../../../games/broadside/client/board/look/kit.js'
+import * as S from '../../../../games/broadside/client/board/look/ships.js'
+import { film, Paint, PAINT, put, curve, along, offset, cones, trafficLight, streetLamps, lot, roundabout, paintRoundabout, gantry, guardRail, cliff, headland } from '../../../../games/broadside/client/board/look/road.js'
+import { Fx, honk, struck, smoke, scrape, crash, dying, burning, thrust, heave, honkTime } from '../../../../games/broadside/client/board/look/effects.js'
 
 const V = (x, y, z) => new T.Vector3(x, y, z)
 const blink = (t, on = 1) => on * (Math.sin(t * 7.5) > -0.2 ? 1 : 0.05)

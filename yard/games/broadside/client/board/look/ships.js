@@ -44,7 +44,7 @@ export class Ship extends T.Group {
     this.state = { head: 0, brake: 0, left: 0, right: 0, beacon: 0, red: 0, engine: 0.5, home: 1 }
     this.body = many(o.body.isBufferGeometry ? o.body : o.body.bake(o.bake), 1); this.body.name = 'body'; this.bodies = [this.body]; this.sway.add(this.body)
     for (const k in this.parts) if (!this.parts[k].parent) this.sway.add(this.parts[k])
-    this.guns = []; this.sets = []; this.count = { left: 0, right: 0 }
+    this.guns = []; this.sets = []; this.count = { left: 0, right: 0, front: 0 }
     this.addGuns(this.sway, o.guns ?? [], o.gunKind)
     this.plates = []; this.addPlates(this.sway, o.plates ?? [])
     this.lampSets = []; this.addLamps(this.sway, o.lamps ?? [])
@@ -53,9 +53,11 @@ export class Ship extends T.Group {
   addGuns(parent, list, kind = 'horn') {
     if (!list.length) return
     const m = many(horn(kind), list.length); m.name = 'guns'; parent.add(m)
-    list.forEach((q, i) => { const side = q.side < 0 ? 'left' : 'right', G = { m, i, side, n: this.count[side]++, p: X(q.x, q.y, q.z), q: new T.Quaternion().setFromEuler(new T.Euler(0, (q.side < 0 ? Math.PI : 0) + (q.yaw ?? 0), 0)), s: q.s ?? 1, parent }; this.guns.push(G); this.setGun(G, 0, 0) })
+    list.forEach((q, i) => { const side = q.side === 0 ? 'front' : q.side < 0 ? 'left' : 'right', G = { m, i, side, n: this.count[side]++, p: X(q.x, q.y, q.z), q: new T.Quaternion().setFromEuler(new T.Euler(0, (q.side === 0 ? Math.PI / 2 : q.side < 0 ? Math.PI : 0) + (q.yaw ?? 0), 0)), s: q.s ?? 1, parent }; this.guns.push(G); this.setGun(G, 0, 0) })
     return m
   }
+  /** other horns than the ones she was built with. side: -1 left, 1 right, 0 the front */
+  refit(list, kind) { for (const m of new Set(this.guns.map((g) => g.m))) m.parent.remove(m); this.guns = []; this.count = { left: 0, right: 0, front: 0 }; this.addGuns(this.sway, list, kind); return this }
   setGun(G, recoil, heat) {
     const M = new T.Matrix4().compose(G.p.clone().add(X(0, 0, -0.42 * recoil * G.s).applyQuaternion(G.q)), G.q, X(G.s, G.s, G.s))
     G.m.setMatrixAt(G.i, M); G.m.instanceMatrix.needsUpdate = true; G.m.state.setX(G.i, 1 - clamp(heat)); G.m.state.needsUpdate = true
@@ -271,7 +273,8 @@ export function sundayDriver({ a = '#ffb3cd', b = '#fff0e0', ribbon = '#8d6bd8' 
 
 // ---------------------------------------------------------------- Big Rig: a cab and two trailers of tiny containers, jointed
 const BOXES = ['#2c62dc', '#ffffff', '#e2304a', '#8ad8c8', '#ffc31f', '#8d6bd8', '#5fa8ff', '#ff9dbd', '#dfe3f6']
-export function bigRig({ hull = '#2558d2', stripe = '#ffffff' } = {}) {
+/** only: 'cab' or 'trailer' gives that part as a ship of its own, standing on its own middle */
+export function bigRig({ hull = '#2558d2', stripe = '#ffffff', only } = {}) {
   const r = rng(41), g = new Geo(), W = 1.6
   g.ink('#43305f').prism(rect(-1.9, 2.1, -1.3, 1.3), 0.08, 0.6, { bb: 0.16, bev: 0 })
   const nose = [[2.55, -0.85], [2.55, 0.85], [2.2, 1.12], [0.6, 1.2], [0.6, -1.2], [2.2, -1.12]]
@@ -285,7 +288,8 @@ export function bigRig({ hull = '#2558d2', stripe = '#ffffff' } = {}) {
   const bumper = new T.Group(); bumper.add(part(B.bake({ maxEdge: 0 }))); bumper.position.set(2.5, 0.3, -1.6)
   const lamps = [], P = (kind, p, r, dir, shape) => lamps.push({ kind, p, r, dir, shape })
   for (const s of [-1, 1]) { const k = s < 0 ? 'left' : 'right'; P('head', [2.52, 1.25, s * 0.98], 0.25); P(k, [2.3, 1.68, s * 1.12], 0.18, [0.7, 0.3, s * 0.6]); P(k, [0.7, 2.86, s * 1.36], [0.12, 0.14, 0.14], [0.5, 1, 0]); P('beacon', [0.75, 2.95, s * 0.5], 0.08, [0, 1, 0]) } P('beacon', [0.75, 2.95, 0], 0.08, [0, 1, 0])
-  const trailer = (last) => {
+  if (only === 'cab') return new Ship('cab', { len: 5.2, mid: 0.3, wid: 3.4, high: 3.6, body: g, lamps, parts: { bumper }, funnels: [X(-1.4, 4.2, -1.68), X(-1.4, 4.2, 1.68)], outline: [[[2.95, -1.2], [2.95, 1.2], [2.2, 1.45], [0.7, 1.7], [-2.1, 1.7], [-2.1, -1.7], [0.7, -1.7], [2.2, -1.45]]], hue: hull })
+  const trailer = (last, bare) => {
     const t = new Geo(), x0 = -5.1, x1 = -0.25
     t.ink('#43305f').prism(rect(x0 + 0.2, x1 - 0.2, -1.35, 1.35), 0.08, 0.5, { bb: 0.14, bev: 0 }); t.ink('#2f2350').prism(rect(x0 + 0.1, x1 - 0.1, -1.42, 1.42), 0.45, 1.05, { bev: 0 }); for (const s of [-1, 1]) t.windows([x0 + 0.3, 0.52, s * 1.43], [4.2, 0, 0], [0, 0.45, 0], [0, 0, s], 28, 3, { rand: r, lit: 0.4, warm: ['#ff9db0', '#ffe9b0'] })
     t.ink(hull, { r: 0.32 }).prism(round(x0, x1, -W, W, 0.2, 2), 1.02, 1.34, { bev: 0.08, bb: 0.05, top: { c: '#8fb0ff' } }); t.ink(chrome.c, chrome).at(x1, 0.95, 0, [0, 0, -1.5708], () => t.tube(0, -0.2, 0, 0.16, 0.75))
@@ -293,7 +297,12 @@ export function bigRig({ hull = '#2558d2', stripe = '#ffffff' } = {}) {
     for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) { const n = 3 + Math.floor(r() * 3.4), x = x0 + 0.42 + i * 0.505, z = -1.36 + j * 0.34; for (let k = Math.max(0, i % 8 === 0 || j % 8 === 0 ? 0 : n - 2); k < n; k++) t.with(BOXES[Math.floor(r() * BOXES.length)], { r: 0.55, d: 0 }, () => t.box(x, 1.34 + k * 0.235, z, 0.475, 0.225, 0.31, { bev: 0 })) }
     t.with('#f6f0ff', { d: 0 }, () => { for (const x of [x0 + 0.1, x1 - 0.1]) { t.sides((s) => t.bar([x, 1.3, s * 1.5], [x, 2.75, s * 1.5], 0.05, 4)); t.bar([x, 2.75, -1.5], [x, 2.75, 1.5], 0.05, 4) } })
     if (last) { t.sides((s) => { tyre(t, x0 + 0.1, 0.72, s * 0.8, 0.52, 0.7) }); t.with('#fff4e2', { d: 0 }, () => t.box(x0 - 0.02, 1.1, 0, 0.06, 0.2, 2.9, { bev: 0 })) }
-    const G = new T.Group(); G.add(many(t.bake({ maxEdge: 0.9 }), 1)); return G
+    if (bare) return t.bake({ maxEdge: 0.9 }).translate(2.675, 0, 0); const G = new T.Group(); G.add(many(t.bake({ maxEdge: 0.9 }), 1)); return G
+  }
+  if (only === 'trailer') {
+    const gs = [], ps = [], ls = [], paint = [hull, '#5b86f0', '#ffffff', '#3b6fe6', hull]
+    for (const s of [-1, 1]) { for (let i = 0; i < 4; i++) gs.push({ side: s, x: 1.7 - i * 1.12, y: 1.18, z: s * 1.5 }); for (let i = 0; i < 5; i++) ps.push({ side: s, x: 1.9 - i * 0.95, y: 0.74, z: s * 1.5, w: 0.9, h: 0.5, d: 0.15, c: paint[i] }); ls.push({ kind: 'brake', p: [-2.5, 1.2, s * 1.2], r: 0.2, dir: [-1, 0, 0] }, { kind: s < 0 ? 'left' : 'right', p: [-2.5, 1.2, s * 0.75], r: 0.16, dir: [-1, 0, 0] }) }
+    return new Ship('trailer', { len: 5, wid: 3.4, high: 3, body: trailer(true, true), guns: gs, plates: ps, lamps: ls, outline: [[[2.45, -1.7], [2.45, 1.7], [-2.5, 1.7], [-2.5, -1.7]]], hue: hull })
   }
   const one = trailer(false), two = trailer(true); one.position.set(-1.75, 0, 0); two.position.set(-5.35, 0, 0); one.add(two)
   const ship = new Ship('bigRig', { len: 14.4, mid: -4.5, wid: 3.4, high: 3.6, body: g, lamps, parts: { bumper, one, two }, funnels: [X(-1.4, 4.2, -1.68), X(-1.4, 4.2, 1.68)], outline: [], hue: hull })
@@ -379,6 +388,64 @@ export function schoolBus({ hull = '#ffc21a' } = {}) {
   /** 0 folded along the side, 1 swung out: whoever still moves will pay */
   ship.stop = (k) => { arm.rotation.y = lerp(Math.PI * 0.99, Math.PI / 2, smooth(0, 1, k)); ship.lamps({ red: k }); const p = [[7.3, -1.4], [7.3, 1.4], [6.6, 1.8], [4, 2.1], [-7, 2.1], [-7.6, 1.6], [-7.6, -1.6], [-7, -2.1]], z = -2.1 - 2.5 * smooth(0, 1, k); if (k > 0.3) p.push([2.8, -2.1], [2.8, -2.6], [2.3, z + 1.5], [2.3, z + 0.4], [2.8, z], [3.0, z], [3.5, z + 0.4], [3.5, z + 1.5], [3.0, -2.6], [3.0, -2.1]); p.push([4, -2.1], [6.6, -1.8]); ship.outline = [p]; return ship }
   return ship.stop(0)
+}
+
+// ---------------------------------------------------------------- Paper Boy: a round little tub under a bag much bigger than itself. It throws from one side a turn
+export function paperBoy({ hull = '#ff8a1f', bag = '#fff4dc' } = {}) {
+  const g = new Geo(), r = rng(83), plan = [[2.9, -0.3], [2.9, 0.3], [2.1, 1.05], [-1.3, 1.25], [-2.3, 0.8], [-2.3, -0.8], [-1.3, -1.25], [2.1, -1.05]]
+  g.ink('#43305f').prism(inset(plan, 0.18), 0.1, 0.5, { bb: 0.14, bev: 0 }); g.ink('#2f2350').prism(inset(plan, 0.08), 0.42, 0.8, { bev: 0 }); for (const s of [-1, 1]) g.windows([-1.2, 0.45, s * 1.18], [2.9, 0, -s * 0.14], [0, 0.28, 0], [0, 0, s], 20, 2, { rand: r, lit: 0.5 })
+  g.ink(hull, { r: 0.26 }).prism(plan, 0.76, 1.42, { bev: 0.12, bb: 0.06, top: { c: '#ffe0b0' } })
+  // a cap for a bridge, with its peak to the front, and handlebars
+  g.with('#3a4fb8', { r: 0.6 }, () => { g.at(1.35, 1.4, 0, () => g.lathe([[0.72, 0], [0.76, 0.3], [0.66, 0.66], [0.34, 0.86], [0, 0.9]], 20)); g.prism([[2.45, -0.42], [2.45, 0.42], [1.5, 0.66], [1.5, -0.66]], 1.5, 1.6, { bev: 0.03 }) }); g.with('#ffd23c', { d: 0 }, () => g.at(1.35, 2.29, 0, () => g.lathe([[0.1, 0], [0.1, 0.09], [0, 0.12]], 8)))
+  g.with(chrome.c, chrome, () => g.sides((s) => { g.bar([2.2, 1.35, 0], [2.0, 1.75, s * 0.85], 0.06, 6); g.bar([2.0, 1.75, s * 0.85], [1.75, 1.76, s * 1.3], 0.06, 6) }))
+  // the bag: canvas, sagging over both sides, a strap over it, stuffed with rolled papers
+  g.with(bag, { r: 0.85, d: 0.3 }, () => g.prism(round(-2.55, 0.55, -1.72, 1.72, 0.6, 4), 1.2, 2.75, { bev: 0.34, bb: 0.4, top: { c: '#fff9ea' } })); g.with(hull, { r: 0.6, d: 0 }, () => { g.box(-1.0, 1.32, 0, 0.42, 1.47, 3.52, { bev: 0.04 }); g.sides((s) => g.box(-1.0, 1.7, s * 1.74, 1.5, 0.62, 0.06, { bev: 0.02 })) })
+  for (let i = 0; i < 26; i++) { const x = -2.2 + (i % 7) * 0.38 + r() * 0.12, z = -1.25 + Math.floor(i / 7) * 0.78 + r() * 0.2; g.with(i % 5 ? '#ffffff' : '#cfd6ea', { d: 0, r: 0.8 }, () => g.at(x, 2.68, z, [r() * 0.7 - 0.35, 0, r() * 0.7 - 0.35], () => { g.tube(0, 0, 0, 0.13, 0.62, { seg: 7 }); g.with('#e2304a', { d: 0 }, () => g.tube(0, 0.25, 0, 0.137, 0.07, { seg: 7, open: true })) })) }
+  tyre(g, -2.3, 0.8, 0, 0.5, 0.8); village(g, 1.7, 2.5, -0.6, 0.6, 1.42, 3, r, 0.8); crowd(g, 5, 0.6, 2.4, -0.7, 0.7, 1.42, r)
+  const lamps = [], P = (kind, p, q, dir, shape) => lamps.push({ kind, p, r: q, dir, shape }); lampRing(g, 2.78, 1.12, 0, 0.27); P('head', [2.8, 1.12, 0], 0.28)
+  for (const s of [-1, 1]) { const k = s < 0 ? 'left' : 'right'; P(k, [2.02, 1.78, s * 0.95], 0.2, [1, 0.5, s * 0.5]); P(k, [-2.3, 1.2, s * 0.95], 0.2, [-1, 0.2, s * 0.4]); P('brake', [-2.35, 1.2, s * 0.5], 0.2, [-1, 0, 0]) } P('engine', [-2.95, 0.8, 0], 0.2, [-1, 0, 0])
+  const guns = [], plates = []; for (const s of [-1, 1]) { for (let i = 0; i < 3; i++) guns.push({ side: s, x: 1.25 - i * 0.95, y: 1.08, z: s * 1.05, s: 1.0 }); for (let i = 0; i < 4; i++) plates.push({ side: s, x: 1.55 - i * 0.92, y: 0.72, z: s * (1.12 + i * 0.03), w: 0.86, h: 0.36, d: 0.12, c: i % 2 ? hull : '#ffb35c' }) }
+  return new Ship('paperBoy', { len: 5.4, wid: 3.5, high: 3.4, body: g, guns, plates, lamps, parts: {}, funnels: [funnel(g, 0.72, 1.4, -0.78, 0.13, 0.7, { rake: 0, c: hull, band: '#ffffff' })], outline: [[[2.95, -0.35], [2.95, 0.35], [2.1, 1.35], [0.6, 1.3], [0.4, 1.75], [-2.4, 1.75], [-2.7, 1.2], [-2.7, -1.2], [-2.4, -1.75], [0.4, -1.75], [0.6, -1.3], [2.1, -1.35]]], hue: hull })
+}
+
+// ---------------------------------------------------------------- Milk Truck: a white cab and a flat bed of bottles as tall as houses. No horns: it drops what it carries
+export function milkTruck({ hull = '#39c6ff', cap = '#ff4fa0' } = {}) {
+  const g = new Geo(), r = rng(89), W = 1.5, plan = round(-3.0, 2.9, -W, W, 0.45, 3)
+  g.ink('#43305f').prism(inset(plan, 0.2), 0.1, 0.5, { bb: 0.16, bev: 0 }); g.ink('#2f2350').prism(inset(plan, 0.1), 0.45, 0.85, { bev: 0 }); for (const s of [-1, 1]) g.windows([-2.7, 0.48, s * 1.42], [5.2, 0, 0], [0, 0.3, 0], [0, 0, s], 34, 2, { rand: r, lit: 0.45 })
+  g.ink(hull, { r: 0.3 }).prism(plan, 0.8, 1.3, { bev: 0.1, bb: 0.06, top: { c: '#eaf6ff' } }); g.ink('#ffffff', { r: 0.35 }).prism(round(1.05, 2.85, -1.42, 1.42, 0.5, 4), 1.28, 2.7, { bev: 0.3, bb: 0.03, top: { c: '#f3faff' } })
+  g.with(hull, { d: 0, r: 0.4 }, () => g.sides((s) => g.box(1.9, 1.5, s * 1.43, 1.15, 0.26, 0.05, { bev: 0.02 }))); g.ink('#8fc4ff', { r: 0.06, m: 0.3, d: 0, g: 0.5 }).face([[2.88, 1.75, -1.05], [2.88, 1.75, 1.05], [2.8, 2.4, 0.95], [2.8, 2.4, -0.95]], [1, 0, 0])
+  // splashes of black on the cab, as on the cow it comes from
+  for (const [x, z, a] of [[1.6, -0.6, 0.4], [2.2, 0.55, 0.3], [1.5, 0.75, 0.24]]) g.with('#3a3350', { d: 0, r: 0.6 }, () => g.at(x, 2.71, z, () => g.lathe([[a, 0], [a * 0.9, 0.02], [0, 0.025]], 9)))
+  // the bottles, in a crate
+  g.with('#c98a4b', { r: 0.8, d: 0 }, () => { for (const y of [1.45, 1.82]) { g.sides((s) => g.box(-1.05, y, s * 1.36, 3.7, 0.2, 0.09, { bev: 0.02 })); for (const x of [-2.88, 0.78]) g.box(x, y, 0, 0.09, 0.2, 2.72, { bev: 0.02 }) } })
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const x = -2.42 + i * 0.92, z = -0.9 + j * 0.9; g.with('#ffffff', { r: 0.12, d: 0.1 }, () => g.at(x, 1.28, z, () => g.lathe([[0.36, 0], [0.38, 0.08], [0.38, 0.92], [0.3, 1.12], [0.17, 1.32], [0.16, 1.56], [0.2, 1.6]], 14))); g.with((i + j) % 2 ? cap : hull, { r: 0.2, m: 0.4, d: 0 }, () => g.at(x, 2.84, z, () => g.lathe([[0.22, 0], [0.22, 0.13], [0.1, 0.18], [0, 0.18]], 12))) }
+  g.sides((s) => { tyre(g, -2.95, 0.8, s * 0.75, 0.5, 0.7); lampRing(g, 2.88, 1.05, s * 0.98, 0.24); mirrors(g, 2.5, 2.1, s * 1.42, s, hull, 0.8) }); village(g, 1.3, 2.6, -0.9, 0.9, 2.7, 3, r, 0.8); crowd(g, 6, -2.8, 0.7, -1.2, 1.2, 1.32, r)
+  const lamps = [], P = (kind, p, q, dir, shape) => lamps.push({ kind, p, r: q, dir, shape })
+  for (const s of [-1, 1]) { const k = s < 0 ? 'left' : 'right'; P('head', [2.9, 1.05, s * 0.98], 0.25); P(k, [2.72, 1.5, s * 1.2], 0.18, [0.8, 0, s * 0.6]); P(k, [-3.0, 1.35, s * 1.25], 0.2, [-1, 0, s * 0.5]); P('brake', [-3.02, 1.05, s * 1.2], 0.2, [-1, 0, 0]); P('engine', [-3.62, 0.8, s * 0.75], 0.2, [-1, 0, 0]) }
+  const plates = [-1, 1].flatMap((s) => Array.from({ length: 5 }, (_, i) => ({ side: s, x: 2.1 - i * 1.02, y: 0.72, z: s * 1.46, w: 0.95, h: 0.4, d: 0.13, c: i % 2 ? hull : '#ffffff' })))
+  return new Ship('milkTruck', { len: 6.2, wid: 3.1, high: 3.2, body: g, guns: [], plates, lamps, parts: {}, funnels: [funnel(g, 0.9, 1.3, -1.2, 0.13, 1.5, { rake: 0, c: hull, band: '#ffffff' })], outline: [round(-3.4, 3.05, -1.6, 1.6, 0.5, 3)], hue: hull })
+}
+
+// ---------------------------------------------------------------- the School Bus as the fight has it: a front, and rows of back seats that follow it round a bend
+export function busPart({ hull = '#ffc21a', front = false } = {}) {
+  const g = new Geo(), r = rng(front ? 97 : 101), W = 1.6, D = 2.85, ink2 = '#43305f', x0 = -2.45, x1 = front ? 0.9 : 2.35, plan = round(x0, x1, -W, W, 0.4, 3)
+  g.ink(ink2).prism(rect(x0 + 0.2, front ? 2.6 : x1 - 0.2, -1.3, 1.3), 0.08, 0.55, { bb: 0.16, bev: 0 }); g.ink('#2f2350').prism(inset(plan, 0.1), 0.5, 1.1, { bev: 0 }); for (const s of [-1, 1]) g.windows([x0 + 0.4, 0.55, s * 1.51], [x1 - x0 - 0.8, 0, 0], [0, 0.45, 0], [0, 0, s], front ? 18 : 28, 3, { rand: r, lit: 0.4, warm: ['#ff9db0', '#ffe9b0'] })
+  g.ink(hull, { r: 0.34 }); if (front) g.prism([[2.75, -0.95], [2.75, 0.95], [2.45, 1.28], [0.6, 1.38], [0.6, -1.38], [2.45, -1.28]], 0.45, 1.8, { bev: 0.2, bb: 0.08 }); g.prism(plan, 1.06, 2.05, { bev: 0, bb: 0.05 }); g.prism(plan, 2.0, D, { bev: 0.36, top: { c: '#ffe08a' }, edge: { c: '#ffd451', d: 0.4 } })
+  g.ink(ink2, { d: 0, r: 0.5 }); for (const s of [-1, 1]) for (const y of [1.16, 1.42, 1.72]) g.box((x0 + x1) / 2, y, s * (W + 0.01), x1 - x0 - 0.7, 0.05, 0.06, { bev: 0 })
+  const n = front ? 3 : 5; for (const s of [-1, 1]) for (let i = 0; i < n; i++) { const x = x0 + 0.58 + i * 0.92; g.with(ink2, { d: 0 }, () => g.box(x, 1.86, s * W, 0.78, 0.58, 0.05, { bev: 0.02 })); g.with({ c: '#ffe9b0', g: 1.7, d: 0 }, () => g.box(x, 1.92, s * (W + 0.02), 0.66, 0.46, 0.03, { bev: 0 })); for (let k = 0; k < 3; k++) if (r() > 0.2) g.with(CLOTH[Math.floor(r() * CLOTH.length)], { d: 0 }, () => g.box(x - 0.2 + k * 0.2, 1.92, s * (W + 0.045), 0.13, 0.14 + r() * 0.12, 0.03, { bev: 0 })) }
+  if (front) { // glass, grille, a bell on the roof, eyes
+    g.ink('#8fc4ff', { r: 0.06, m: 0.3, d: 0, g: 0.5 }).face([[0.92, 1.95, -1.15], [0.92, 1.95, 1.15], [0.86, 2.5, 1.05], [0.86, 2.5, -1.05]], [1, 0, 0]); g.with(chrome.c, chrome, () => { for (let i = 0; i < 9; i++) g.box(2.74, 0.7, -0.64 + i * 0.16, 0.08, 0.8, 0.075, { bev: 0.02 }) }); g.with(ink2, { d: 0 }, () => { g.box(-0.6, D, 0, 1.5, 0.5, 1.7, { bev: 0.05 }) }); g.with('#ffffff', { d: 0 }, () => g.box(-0.6, D + 0.08, 0, 1.54, 0.3, 1.5, { bev: 0.02 }))
+    g.sides((s) => { lampRing(g, 2.7, 1.2, s * 0.98, 0.26); mirrors(g, 0.9, 2.2, s * 1.45, s, ink2, 1.0) })
+  } else { // a playground on every roof
+    g.with('#4fb89a', { d: 0, r: 0.8 }, () => g.box(-0.05, D, 0, 3.6, 0.02, 2.2, { bev: 0 })); g.with('#ffffff', { d: 0 }, () => { g.sides((s) => g.box(-0.05, D + 0.02, s * 1.0, 3.3, 0.012, 0.05, { bev: 0 })); g.box(-0.05, D + 0.02, 0, 0.05, 0.012, 2.0, { bev: 0 }) }); crowd(g, 22, -1.8, 1.7, -1.0, 1.0, D + 0.02, r); g.with('#e2304a', { d: 0 }, () => g.box(-1.35, D, 0.55, 0.8, 0.32, 0.6, { bev: 0.03 }))
+    g.ink(chrome.c, chrome).at(2.3, 0.85, 0, [0, 0, -1.5708], () => g.tube(0, 0, 0, 0.16, 0.6))
+  }
+  g.with('#f4efff', { d: 0 }, () => g.rail(inset(plan, 0.42), D, 0.13, 0.5, true)); g.sides((s) => tyre(g, x0 + 0.1, 0.75, s * 0.8, 0.52, 0.65))
+  const lamps = [], P = (kind, p, q, dir, shape) => lamps.push({ kind, p, r: q, dir, shape })
+  for (const s of [-1, 1]) { const k = s < 0 ? 'left' : 'right'; if (front) { P('head', [2.72, 1.2, s * 0.98], 0.27); P(k, [2.5, 1.62, s * 1.16], 0.18, [0.7, 0.4, s * 0.6]); P('red', [0.6, D + 0.02, s * 1.1], [0.16, 0.2, 0.2], [0, 1, 0]) } P(k, [-2.46, 2.2, s * 1.2], 0.2, [-1, 0, s * 0.4]); P('brake', [-2.5, 1.55, s * 1.15], 0.22, [-1, 0, 0]) }
+  const guns = front ? [{ side: 0, x: 1.55, y: 2.0, z: 0, s: 1.35 }] : [-1, 1].flatMap((s) => Array.from({ length: 4 }, (_, i) => ({ side: s, x: 1.65 - i * 1.1, y: 1.24, z: s * 1.5, s: 1 })))
+  const plates = [-1, 1].flatMap((s) => Array.from({ length: front ? 3 : 5 }, (_, i) => ({ side: s, x: (front ? 0.4 : 1.85) - i * 0.95, y: 0.76, z: s * 1.56, w: 0.9, h: 0.52, d: 0.15, c: i % 2 ? hull : '#ffb000' })))
+  return new Ship(front ? 'busFront' : 'busSeats', { len: 5.2, mid: front ? 0.15 : 0, wid: 3.4, high: 3.5, body: g, guns, plates, lamps, parts: {}, funnels: [X(-2.6, 0.9, 1.3)], outline: [front ? [[2.95, -1.05], [2.95, 1.05], [2.5, 1.4], [0.9, 1.7], [-2.6, 1.7], [-2.6, -1.7], [0.9, -1.7], [2.5, -1.4]] : [[2.4, -1.7], [2.4, 1.7], [-2.6, 1.7], [-2.6, -1.7]]], hue: hull })
 }
 
 // ---------------------------------------------------------------- Wide Load: a whole house on a truck, dinner on the table

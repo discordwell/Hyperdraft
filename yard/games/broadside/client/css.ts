@@ -5,6 +5,7 @@ const CUT = (c: string): string => `polygon(0 0, calc(100% - ${c}) 0, 100% ${c},
 export const CSS = `
 #under { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
 .bs-sea, .bs-horizon { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bs-under-look { position: absolute; z-index: 2; inset: 0; background: var(--game-deep); }
 .bs-under-bar { position: absolute; z-index: 1; inset: 0 0 auto; background: var(--game-abyss); border-bottom: 3px solid var(--game-shoal); }
 
 .bs { position: absolute; inset: 0 auto auto 0; font-family: var(--font-body); font-weight: 500; color: var(--game-paper); user-select: none; -webkit-user-select: none; }
@@ -13,7 +14,8 @@ export const CSS = `
 .bs small { font-size: 0.72em; font-weight: 600; }
 .bs button { text-transform: none; letter-spacing: 0; font-family: var(--font-display); font-weight: 700; }
 .bs button:disabled:not(:has([data-card])) { opacity: 1; }
-.bs .kw { font-variant-caps: normal; letter-spacing: 0; border-bottom: 1px dotted currentColor; }
+.kw { font-variant-caps: normal !important; letter-spacing: 0 !important; }
+.bs .kw { border-bottom: 1px dotted currentColor; }
 .bs [data-tip] { cursor: default; }
 .bs button:not(:disabled) { cursor: pointer; }
 
@@ -78,6 +80,7 @@ export const CSS = `
 .bs-count::before { content: "×"; display: none; }
 .bs button.bs-hold { padding: 0; border: none; background: none; border-radius: 0; min-width: 0; display: block; line-height: normal; outline-offset: 4px; }
 .bs-hold { display: block; }
+.bs button.bs-hold:hover:not(:disabled) { outline: none; }
 .bs button.bs-hold:not(:disabled):hover .bs-card, .bs button.bs-hold[data-selected="true"] .bs-card { transform: translateY(-5px); filter: drop-shadow(0 0 0 var(--game-gold)) drop-shadow(0 7px 0 var(--game-abyss)); }
 .bs button.bs-hold:not(:disabled):hover .bs-card-in, .bs button.bs-hold[data-selected="true"] .bs-card-in { --edge: var(--game-gold); }
 .bs button.bs-hold[data-selected="true"], .bs button.bs-hold:focus-visible { outline: none; box-shadow: none; }
@@ -106,6 +109,8 @@ export const CSS = `
 .bs button.bs-pass { gap: 16px; font-size: 22px; min-height: 50px; }
 .bs-offer-artifacts { display: flex; flex-direction: column; align-items: center; gap: 14px; width: min(720px, 80%); }
 .bs-offer[data-both="true"] { gap: 20px; }
+.bs-offer h2 { font-size: 24px; color: var(--game-buff); }
+.bs-offer[data-both="true"] .bs-offer-artifacts h2 { grid-column: 1 / -1; justify-self: center; }
 .bs-offer[data-both="true"] .bs-offer-cards { gap: 14px; }
 .bs-offer[data-both="true"] .bs-offer-artifacts { display: grid; grid-template-columns: repeat(3, 1fr); width: calc(100% - 128px); align-items: stretch; justify-items: stretch; }
 .bs-offer[data-both="true"] .bs-offer-artifacts .bs-pass { grid-column: 2; justify-self: center; }
@@ -123,7 +128,7 @@ export const CSS = `
 .bs button.bs-hold:has(.bs-tile), .bs-hold:has(.bs-tile) { width: 100%; height: 100%; min-height: 0; }
 .bs-tile { height: 100%; display: flex; align-items: center; gap: 6px; background: var(--ground); color: var(--game-paper); font: 600 15px/1 var(--font-display); clip-path: ${CUT("7px")}; border-left: 4px solid var(--edge); padding-right: 6px; text-align: left; }
 .bs-tile i { color: var(--light); padding: 0 1px 0 5px; }
-.bs-tile span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.bs-tile span { line-height: 1.3; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .bs button.bs-hold[data-selected="true"] .bs-tile { background: var(--game-gold); color: var(--game-ink); }
 .bs button.bs-hold[data-selected="true"] .bs-tile i { color: var(--game-ink); }
 .bs-side { flex: none; min-height: 300px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
@@ -144,7 +149,7 @@ export const CSS = `
 .bs-kept { list-style: none; margin: 0; padding: 12px 48px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px 32px; }
 .bs-kept li { display: flex; align-items: center; gap: 14px; min-height: 60px; }
 .bs-kept li > span:last-child { display: grid; font-size: 17px; line-height: 1.25; color: var(--game-buff); }
-.bs-kept b { font: 700 23px/1.1 var(--font-display); color: var(--game-paper); }
+.bs-kept li > span:last-child b { font: 700 23px/1.1 var(--font-display); color: var(--game-paper); }
 
 /* The chart. */
 .bs-chart-room { display: flex; justify-content: center; padding-top: 14px; }
@@ -185,9 +190,8 @@ export const CSS = `
 .bs-tag { display: inline-flex; align-items: center; gap: 8px; font-size: 24px; line-height: 1; }
 .bs-tag em { font: 700 14px/1 var(--font-display); background: var(--game-pink); color: var(--game-ink); padding: 3px 6px; }
 .bs-shelf { display: grid; grid-template-columns: repeat(5, 1fr); width: 100%; }
-.bs button.bs-ware-strip { flex-wrap: wrap; align-content: flex-start; gap: 6px 10px; padding: 14px 14px 12px 20px; min-height: 146px; }
-.bs-ware-strip .bs-strip-text { flex: 1 1 60%; }
-.bs-ware-strip .bs-strip-right { margin-left: auto; align-self: flex-end; }
+.bs button.bs-ware-strip { align-items: flex-start; gap: 10px; padding: 14px 14px 46px 20px; min-height: 146px; }
+.bs-ware-strip .bs-strip-right { position: absolute; right: 14px; bottom: 12px; }
 .bs-ware-strip .bs-tag { flex-direction: row-reverse; }
 .bs-place { flex: 1; width: 100%; display: grid; grid-template-columns: 5fr 7fr; align-items: center; gap: 40px; padding: 0 80px 70px; }
 .bs-place-side { display: grid; justify-items: center; gap: 26px; }
@@ -283,14 +287,21 @@ export const CSS = `
 .bs[data-form="phone"] .bs-offer { gap: 8px; padding-bottom: 6px; }
 .bs[data-form="phone"] .bs-row { gap: 12px; }
 .bs[data-form="phone"] .bs-offer-cards { gap: 8px; }
+.bs[data-form="phone"] .bs-offer h2 { font-size: 16px; }
+.bs[data-form="phone"] .bs-offer[data-both="true"] .bs-offer-artifacts h2 { justify-self: start; }
 .bs[data-form="phone"] .bs-offer-artifacts { gap: 8px; width: min(520px, 74%); }
+.bs[data-form="phone"] .bs-offer[data-both="true"] { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto 1fr; align-items: start; justify-items: center; gap: 8px 14px; padding: 4px 12px 0; }
+.bs[data-form="phone"] .bs-offer[data-both="true"] .bs-head { grid-column: 1 / -1; }
+.bs[data-form="phone"] .bs-offer[data-both="true"] .bs-row { gap: 6px; }
+.bs[data-form="phone"] .bs-offer[data-both="true"] .bs-offer-artifacts { grid-template-columns: 1fr; width: 100%; gap: 6px; }
+.bs[data-form="phone"] .bs-offer[data-both="true"] .bs-offer-artifacts .bs-pass { grid-column: 1; justify-self: start; }
 .bs[data-form="phone"] button.bs-pass { font-size: 17px; }
 .bs[data-form="phone"] .bs-spoils { font-size: 24px; gap: 16px; }
 .bs[data-form="phone"] .bs-gained { font-size: 13px; }
 .bs[data-form="phone"] .bs-gained b { font-size: 17px; }
 .bs[data-form="phone"] .bs-pick { padding: 0 12px 4px; gap: 12px; }
 .bs[data-form="phone"] .bs-main > .bs-head:first-child { padding-top: 6px; }
-.bs[data-form="phone"] .bs-side { min-height: 200px; gap: 8px; }
+.bs[data-form="phone"] .bs-side { min-height: 200px; gap: 8px; align-self: flex-start; justify-content: flex-start; }
 .bs[data-form="phone"] .bs-change { gap: 5px; }
 .bs[data-form="phone"] .bs-tabs { padding: 6px 12px; gap: 2px; }
 .bs[data-form="phone"] button.bs-tab { font-size: 17px; padding: 0 9px; min-height: 44px; }
@@ -298,7 +309,7 @@ export const CSS = `
 .bs[data-form="phone"] .bs-kept { padding: 4px 14px; gap: 6px 16px; }
 .bs[data-form="phone"] .bs-kept li { min-height: 44px; gap: 8px; }
 .bs[data-form="phone"] .bs-kept li > span:last-child { font-size: 13px; line-height: 1.12; }
-.bs[data-form="phone"] .bs-kept b { font-size: 16px; }
+.bs[data-form="phone"] .bs-kept li > span:last-child b { font-size: 16px; }
 .bs[data-form="phone"] .bs-chart-room { padding-top: 4px; }
 .bs[data-form="phone"] .bs-boss-name { font-size: 18px; }
 .bs[data-form="phone"] .bs-stop[data-open="true"]::after { inset: -5px; border-width: 2px; }
@@ -307,7 +318,8 @@ export const CSS = `
 .bs[data-form="phone"] .bs-ware { gap: 3px; }
 .bs[data-form="phone"] .bs-tag { font-size: 16px; gap: 4px; }
 .bs[data-form="phone"] .bs-tag em { font-size: 11px; padding: 2px 3px; }
-.bs[data-form="phone"] button.bs-ware-strip { min-height: 88px; padding: 6px 8px 5px 13px; gap: 2px 6px; }
+.bs[data-form="phone"] button.bs-ware-strip { min-height: 88px; padding: 6px 8px 25px 13px; gap: 6px; }
+.bs[data-form="phone"] .bs-ware-strip .bs-strip-right { right: 8px; bottom: 6px; }
 .bs[data-form="phone"] .bs-ware-strip .bs-strip-text { font-size: 12px; line-height: 1.1; }
 .bs[data-form="phone"] .bs-ware-strip .bs-strip-text > b { font-size: 15px; }
 .bs[data-form="phone"] .bs-place { grid-template-columns: 2fr 3fr; gap: 14px; padding: 0 14px 48px; }

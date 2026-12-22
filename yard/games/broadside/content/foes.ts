@@ -6,13 +6,24 @@ import type { Kind, LineUp } from "../fight/index.ts";
 import type { Group } from "../rules/types.ts";
 
 export const FOES = {
+  // Quick and thin: the only one that honks ahead, at everything in line.
   courier: { hull: 14, r: 0.6, run: [4, 7.5], turn: 70, wish: "point", want: 2.6, guns: [{ side: "bow", reach: 5, hit: 11 }] },
-  wagon: { hull: 30, r: 0.8, run: [2.5, 5], turn: 40, wish: "pass", want: 2.6, guns: [{ side: "port", reach: 3, hit: 14 }, { side: "starboard", reach: 3, hit: 14 }] },
-  camper: { hull: 20, r: 0.7, run: [2, 3.5], turn: 35, wish: "point", want: 8, guns: [{ side: "bow", reach: 13, hit: 18 }] },
+  // Drives beside you and throws from one side a turn, left, then right: the other side of it is free to pass.
+  paper: { hull: 24, r: 0.65, run: [2.5, 5.5], turn: 50, wish: "pass", want: 2.6, swaps: true, guns: [{ side: "port", reach: 3.2, hit: 15 }, { side: "starboard", reach: 3.2, hit: 15 }] },
+  // Never bends and never hurries: a wall on the road, to hide behind and to shove things into.
+  sunday: { hull: 40, r: 1, run: [2, 2], turn: 0, wish: "pass", cover: true, guns: [{ side: "port", reach: 2.4, hit: 10 }, { side: "starboard", reach: 2.4, hit: 10 }] },
+  // Never honks: it leaves the road itself dangerous, for everybody.
   milk: { hull: 18, r: 0.7, run: [4, 6], turn: 50, wish: "cut", guns: [], mines: 10 },
-  tailgater: { hull: 26, r: 0.75, run: [4, 9], turn: 30, wish: "hit", guns: [{ side: "touch", hit: 21 }] },
-  bus: { hull: 42, r: 0.95, run: [4, 6.5], turn: 65, wish: "curl", want: 3, chain: true, guns: [{ side: "bow", reach: 4.5, hit: 12 }] },
-  trailer: { hull: 26, r: 0.8, run: [4, 6.5], turn: 65, wish: "curl", want: 3, chain: true, guns: [{ side: "port", reach: 2.6, hit: 7 }, { side: "starboard", reach: 2.6, hit: 7 }] },
+  // Goes wherever you go. What gets between is run into; the shorter its way, the harder it hits itself.
+  tailgater: { hull: 26, r: 0.75, run: [3, 6], turn: 100, wish: "follow", guns: [{ side: "touch", hit: 11 }] },
+  // Drives a turn with its sides shut, then stands a turn with them open, and nobody near it is safe.
+  camper: { hull: 26, r: 0.8, run: [2, 5], turn: 45, wish: "park", parks: true, guns: [{ side: "round", reach: 3.4, hit: 18 }] },
+  // The cab bends little, and what it tows cuts the bend: the danger is behind it. Without the cab the rest stays behind.
+  rig: { hull: 36, r: 0.85, run: [3.5, 6], turn: 60, wish: "curl", want: 3, chain: 3, guns: [{ side: "touch", hit: 14 }] },
+  load: { hull: 24, r: 0.9, run: [3.5, 6], turn: 60, wish: "curl", want: 3, chain: 3, load: true, guns: [{ side: "touch", hit: 14 }] },
+
+  bus: { hull: 42, r: 0.95, run: [4, 6.5], turn: 65, wish: "curl", want: 3, chain: 6, guns: [{ side: "bow", reach: 4.5, hit: 12 }] },
+  trailer: { hull: 26, r: 0.8, run: [4, 6.5], turn: 65, wish: "curl", want: 3, chain: 6, shuts: true, guns: [{ side: "port", reach: 2.6, hit: 7 }, { side: "starboard", reach: 2.6, hit: 7 }] },
 } as const satisfies Record<string, Kind>;
 
 /** How much tougher drivers are and how much harder they hit, by act. */
@@ -21,32 +32,42 @@ export const ACTS = [{ hull: 1, hits: 1 }, { hull: 1.7, hits: 1.25 }, { hull: 2.
 type G = Group & LineUp & { readonly foes: readonly (keyof typeof FOES)[] };
 type Rows = Pick<G, "foes" | "at">;
 
-const gate = { foes: ["courier", "wagon", "courier", "wagon"], at: [[-0.5, 2.5, 195], [1.1, -2.8, 170], [6.5, 0, 180], [11.4, 0, 180, 3]] } as const satisfies Rows;
-const round = { foes: ["milk", "wagon", "courier"], at: [[2, -2.6, 200], [1.5, 2.6, 185], [11.2, -1, 180, 2]] } as const satisfies Rows;
-const pair = { foes: ["wagon", "camper", "courier"], at: [[0.6, 2.4, 188], [8, -2, 180], [0, 6.4, -90, 3]] } as const satisfies Rows;
-const picket = { foes: ["wagon", "courier", "milk", "camper", "tailgater", "wagon"], at: [[0.7, 2.9, 190], [1.1, -2.3, 170], [4, -3.5, 200], [8.5, 2, 180], [0, -6.4, 90, 2], [11.4, 0, 180, 3]] } as const satisfies Rows;
-const tail = { foes: ["tailgater", "wagon", "camper", "courier", "tailgater"], at: [[2.4, -3.4, 200], [1.6, 2.6, 186], [8.5, -1, 180], [11.4, 1, 180, 2], [0, 6.4, -90, 3]] } as const satisfies Rows;
+// The road runs from -12 to 12 and from -6.8 to 6.8; you begin at -7, 0 and drive to the right.
+const couriers = { foes: ["courier", "paper", "courier", "paper"], at: [[-0.5, 2.5, 195], [1.1, -2.8, 170], [6.5, 0, 180], [11.4, 0, 180, 3]] } as const satisfies Rows;
+const sunday = { foes: ["sunday", "courier", "paper"], at: [[0.5, -1.2, 180], [3.5, -2.6, 185], [11.2, 2, 180, 2]] } as const satisfies Rows;
+const milk = { foes: ["milk", "paper", "courier"], at: [[2, -2.6, 200], [1.5, 2.6, 185], [11.2, -1, 180, 2]] } as const satisfies Rows;
+const brakes = { foes: ["tailgater", "courier", "paper"], at: [[-6.5, 4.6, -40], [2.5, -1.5, 180], [11.2, 1, 180, 2]] } as const satisfies Rows;
+const camp = { foes: ["camper", "paper", "courier"], at: [[4, -1, 180], [0.6, 2.6, 188], [0, 6.4, -90, 3]] } as const satisfies Rows;
+const wide = { foes: ["rig", "load", "load", "courier"], at: [[1.5, 2.6, 190], [3.6, 3, 190], [5.7, 3.4, 190], [11.2, -2, 180, 2]] } as const satisfies Rows;
+const rush = { foes: ["paper", "courier", "milk", "camper", "tailgater", "paper"], at: [[0.7, 2.9, 190], [1.1, -2.3, 170], [4, -3.5, 200], [6, 1, 180], [-11.2, 1.5, 0, 2], [11.4, 0, 180, 3]] } as const satisfies Rows;
+const tails = { foes: ["tailgater", "tailgater", "sunday", "courier", "camper"], at: [[-6.5, 4.6, -40], [-11.2, -1.5, 0, 2], [1, 1.4, 180], [5, -2, 180], [11.2, 0, 180, 2]] } as const satisfies Rows;
+const jam = { foes: ["rig", "load", "load", "sunday", "milk", "courier"], at: [[2, -3, 170], [4.1, -3.4, 170], [6.2, -3.8, 170], [0.5, 1.6, 180], [6, 2.5, 190], [11.2, 1, 180, 2]] } as const satisfies Rows;
 const school = { foes: ["bus", "trailer", "trailer", "trailer", "trailer", "trailer"], at: [[0, 3.6, 180], [2.15, 3, 180], [4.3, 2.4, 180], [6.45, 1.8, 180], [8.6, 1.2, 180], [10.75, 0.6, 180]] } as const satisfies Rows;
 
 export const GROUPS = {
-  gate: { act: 1, rank: "fight", soft: true, ...gate },
-  round: { act: 1, rank: "fight", ...round },
-  pair: { act: 1, rank: "fight", ...pair },
-  picket: { act: 1, rank: "hard", ...picket },
-  tail: { act: 1, rank: "hard", ...tail },
+  gate: { act: 1, rank: "fight", soft: true, ...couriers },
+  sunday: { act: 1, rank: "fight", soft: true, ...sunday },
+  round: { act: 1, rank: "fight", ...milk },
+  brakes: { act: 1, rank: "fight", ...brakes },
+  pair: { act: 1, rank: "fight", ...camp },
+  wide: { act: 1, rank: "fight", ...wide },
+  picket: { act: 1, rank: "hard", ...rush },
+  tail: { act: 1, rank: "hard", ...tails },
+  jam: { act: 1, rank: "hard", ...jam },
   bossOne: { act: 1, rank: "boss", ...school },
 
-  gateTwo: { act: 2, rank: "fight", soft: true, ...gate },
-  roundTwo: { act: 2, rank: "fight", ...round },
-  pairTwo: { act: 2, rank: "fight", ...pair },
-  picketTwo: { act: 2, rank: "hard", ...picket },
-  tailTwo: { act: 2, rank: "hard", ...tail },
+  // Until these roads have drivers of their own, they have those of the first, tougher.
+  gateTwo: { act: 2, rank: "fight", soft: true, ...sunday },
+  roundTwo: { act: 2, rank: "fight", ...milk },
+  pairTwo: { act: 2, rank: "fight", ...wide },
+  picketTwo: { act: 2, rank: "hard", ...rush },
+  tailTwo: { act: 2, rank: "hard", ...jam },
   bossTwo: { act: 2, rank: "boss", ...school },
 
-  gateThree: { act: 3, rank: "fight", soft: true, ...gate },
-  roundThree: { act: 3, rank: "fight", ...round },
-  pairThree: { act: 3, rank: "fight", ...pair },
-  picketThree: { act: 3, rank: "hard", ...picket },
-  tailThree: { act: 3, rank: "hard", ...tail },
+  gateThree: { act: 3, rank: "fight", soft: true, ...brakes },
+  roundThree: { act: 3, rank: "fight", ...camp },
+  pairThree: { act: 3, rank: "fight", ...wide },
+  picketThree: { act: 3, rank: "hard", ...tails },
+  tailThree: { act: 3, rank: "hard", ...jam },
   bossThree: { act: 3, rank: "boss", ...school },
 } as const satisfies Record<string, G>;

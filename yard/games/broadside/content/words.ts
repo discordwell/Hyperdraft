@@ -2,7 +2,8 @@
 
 import type { EVENTS } from "./events.ts";
 import type { Moment } from "./numbers.ts";
-import type { FightWords } from "../fight/index.ts";
+import type { DriverWords, FightWords } from "../fight/index.ts";
+import { K } from "../fight/numbers.ts";
 import type { RunWords } from "../rules/run-verbs.ts";
 import type { Phrases } from "../rules/verbs.ts";
 
@@ -75,7 +76,7 @@ export const FIGHT_WORDS: FightWords = {
   skid: () => "End up facing any way you like",
   back: () => "Drive your course, then all the way back",
   draw: (n) => `Draw ${many(n, "card")}`,
-  bend: (n) => (n === 1 ? "Turn sharper" : `Turn sharper, ${times(n)}`),
+  bend: (n) => (n === 1 ? "Steer sharper" : `Steer sharper, ${times(n)}`),
   gas: (n) => (n === 1 ? "Go faster or slower" : `Go faster or slower, ${times(n)}`),
   leak: (n) => `Lose ${n} hull if this is in hand at the end of a turn`,
   loud: (n) => `All your honks are ${n} louder this fight`,
@@ -83,11 +84,27 @@ export const FIGHT_WORDS: FightWords = {
   hand: (n) => `Draw ${n} more ${n === 1 ? "card" : "cards"} each turn`,
   sides: (n) => `Your left and right sides hold ${n} more`,
   trunk: (n) => `Your back holds ${n} more`,
-  keel: () => "You turn as sharply fast as slow",
+  keel: () => "Going fast no longer widens your turns",
   hot: (n) => `Every card that hits also burns ${n}`,
   spark: () => "A burning ship that is wrecked throws its burn on every ship within 4",
   parade: (n) => `Pass 3 ships in one drive and you draw ${n} more next turn`,
   bell: (n) => `The first card at the wheel each turn draws ${n === 1 ? "a card" : `${n} cards`}`,
+};
+
+/** What each driver does. "You" is the student; it hits its friends just as hard. */
+export const DRIVER_WORDS: DriverWords = {
+  ahead: (reach, hit) => `Honks ahead at everything in line within ${reach}, for ${hit}`,
+  sides: (reach, hit) => `Honks both ways at every ship it passes within ${reach}, for ${hit}`,
+  oneSide: (reach, hit) => `Honks at every ship it passes within ${reach}, for ${hit}: from its left side one turn, from its right side the next`,
+  everyOther: () => "Its sides are open every other turn",
+  stands: (reach, hit) => `Drives one turn. The next it is parked, and hits every ship within ${reach} for ${hit}`,
+  touch: (hit) => `Hits every ship it touches for ${hit}`,
+  follows: (hit) => `Follows you wherever you go, and crashes into you for ${hit}. Brake, and it hurts itself: ${K.SLAM} for each space it had left`,
+  drops: (hit) => `Drops bottles. One hits any ship that touches it for ${hit}`,
+  cover: () => "Takes every honk meant for a ship behind it",
+  straight: () => "Never turns",
+  heavy: () => "Nothing shoves it",
+  left: () => "Is left behind when the ship in front is wrecked",
 };
 
 // ---------------------------------------------------------------------------
@@ -95,7 +112,7 @@ export const FIGHT_WORDS: FightWords = {
 
 export const PHRASES: Phrases = {
   when: {
-    gained: () => "At once",
+    gained: () => "",
     stop: after("stop"),
     fightWon: after("fight"),
     hardWon: after("hard fight"),
@@ -141,7 +158,7 @@ export const END_WORDS = { won: "You are through.", lost: (name: string) => `Sun
 /** What the buttons say. */
 export const BUTTONS = {
   pass: (pays: { readonly gold: number; readonly hull: number } | null) => (pays ? `Take none: gain ${pays.gold} gold, mend ${pays.hull} hull` : "Take none"),
-  decline: "Leave it",
+  decline: (n: number) => (n > 1 ? "Take none" : "Leave it"),
   leave: "Sail on",
   back: "Go back",
   remove: "Remove a card",
@@ -155,7 +172,7 @@ export const BUTTONS = {
 export type Tip = { readonly title: string; readonly line: string };
 
 export const TITLE_WORDS = {
-  hook: "Where you stop decides who you hit, and who hits you.",
+  hook: "You're taking your driving test in a battleship.",
   go: "Continue",
   fresh: "New run",
   regular: { title: "Regular", line: "Foes hit softer. Between acts the whole hull is mended." },
@@ -204,8 +221,8 @@ export const OFFER_WORDS = {
   title: { opening: "Take one with you", fight: "Won", hard: "Won", boss: "Won", find: "Something in the water", event: null },
   card: "Take a card",
   artifact: "Take an artifact",
-  gained: "Found",
-  on: "Sail on",
+  /** Over each half of a page that offers both. */
+  half: { cards: "One card", artifacts: "One artifact" },
 } as const;
 
 export const PICK_WORDS = {
@@ -239,6 +256,8 @@ export const PILE_WORDS = {
 export const CARD_WORDS = {
   rarity: { starter: "Starting card", common: "Common", uncommon: "Uncommon", rare: "Rare", curse: "Dead weight" },
   upgraded: (text: string) => `Upgraded: ${text}`,
+  /** What it gives at the wheel, whatever else it says. */
+  wheel: { turn: "At the wheel: steer sharper.", thrust: "At the wheel: go faster or slower." },
   costs: (n: number) => `Costs ${n}.`,
 } as const;
 
@@ -301,6 +320,7 @@ export const TERM_WORDS = {
   burn: { name: "Burn", forms: ["[Bb]urns?"], short: "A ship loses that much hull before it drives, and then burns 1 less." },
   crash: { name: "Crash", forms: ["crash(?:es)?", "[Cc]rashing"], short: "Ships that are shoved into each other take 6 each. If you drive into one, it takes as much as you have driven, and you take 6 and stop." },
   shove: { name: "Shove", forms: ["[Ss]hoves?"], short: "Moves a ship away from you, and the course it had planned moves with it." },
+  aims: { name: "Aims at you", forms: ["[Aa]ims? at you"], short: "Its honk would hit you where your drive ends. Until then you hit it double." },
   "door-to-door": { name: "Door to door", forms: ["[Dd]oor to door"], short: "So near that a honk hits double. If it has a gun on that side, it honks back." },
   stays: { name: "Stays", forms: ["Stays"], short: "It is not used up by honking. It keeps its place in that side." },
 } as const satisfies Record<string, { readonly name: string; readonly forms: readonly string[]; readonly short: string }>;

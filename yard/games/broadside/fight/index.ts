@@ -1,4 +1,5 @@
 export { type FightGame, type FightOf, fightOf } from "./door.ts";
+export type { DriverWords } from "./drivers.ts";
 export { SIDES, type Side } from "./geo.ts";
 export { K } from "./numbers.ts";
 export type { Act, Forecast, LineUp, Place } from "./rules.ts";

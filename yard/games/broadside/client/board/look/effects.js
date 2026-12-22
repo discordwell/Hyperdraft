@@ -71,7 +71,7 @@ export function honk(fx, ship, side, t, { dist = 7, lean = true, power = 1, smok
   // the sound of it: five bands from the whole side, growing past the target
   ship.muzzle(side, Math.floor((n - 1) / 2), P, D); const ang = Math.atan2(D.z, D.x), len = Math.abs((ship.find(side, 0)?.p.x ?? 0) - (ship.find(side, n - 1)?.p.x ?? 0)), back = len * 0.55, c = P.clone().addScaledVector(D, -back); c.y = 1.15
   for (let j = 0; j < 5; j++) { const a = t - 0.04 - j * 0.115; if (a < 0) continue; const R = back + 1.5 + (dist * 2.1) * (1 - Math.exp(-a * 2.4)), k = clamp(1 - a / 1.25); if (k > 0) fx.sound(c, R, ang, 1.06 - j * 0.03, { w: (0.60 - j * 0.06) * (0.45 + 0.55 * k) * power, k: k * (1 - j * 0.09), color: j % 2 ? '#ffffff' : '#ffdf6a' }) }
-  const roll = heave(t, total) * -s * 0.23 * power; if (lean) ship.lean(roll, 0); return roll
+  const roll = side === 'front' ? 0 : heave(t, total) * -s * 0.23 * power; if (lean) ship.lean(roll, 0); return roll
 }
 /** how a hull as heavy as a town answers a blow: over slowly, back past upright, and still. 0..1..0 */
 export const heave = (t, over = 0.4) => t < 0 ? 0 : t < over + 0.35 ? smooth(0, over + 0.35, t) : Math.exp(-(t - over - 0.35) * 0.95) * Math.cos((t - over - 0.35) * 2.3)

@@ -5,7 +5,8 @@ import type { Hands } from "../rules/run-verbs.ts";
 import type { Artifact, Json } from "../rules/types.ts";
 import type { Tongue } from "../rules/verbs.ts";
 import { type Act, type FightBook, type FightRules, type LineUp, rulesOf } from "./rules.ts";
-import type { Fight, Kind } from "./state.ts";
+import { type DriverWords, tellOf } from "./drivers.ts";
+import type { Fight, Foe, Kind } from "./state.ts";
 import { value } from "./value.ts";
 import { type AtFight, type Kit, kitOf } from "./verbs.ts";
 
@@ -18,6 +19,7 @@ export type FightOf = {
   readonly kinds: Readonly<Record<string, Kind>>;
   readonly groups: Readonly<Record<string, LineUp>>;
   readonly acts: FightBook["acts"];
+  readonly driverWords: DriverWords;
 };
 
 export type FightGame = FightRules & {
@@ -25,6 +27,8 @@ export type FightGame = FightRules & {
   /** What a card is on the road, by its id and level. */
   kit(id: string, level: number): Kit;
   value(s: Fight): number;
+  /** What a driver does, a sentence each, with the numbers it has in this fight. */
+  tell(s: Fight, f: Pick<Foe, "kind">): string[];
 };
 
 export function fightOf(of: FightOf): FightGame {
@@ -54,5 +58,5 @@ export function fightOf(of: FightOf): FightGame {
     see: rules.see,
     result: (f) => ({ hull: f.hp, turns: f.turn, earned: f.earned, counts: Object.fromEntries(f.artifacts.map((h) => [h.id, h.counts])) }),
   };
-  return { ...rules, door, kit, value: worth };
+  return { ...rules, door, kit, value: worth, tell: (s, f) => tellOf(rules.kindOf(f), (u) => rules.bite(s, u), of.driverWords) };
 }
