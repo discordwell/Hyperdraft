@@ -53,7 +53,15 @@ export function platesAt(b: Board, m: Measure, pins: ReadonlyMap<string, Pin>): 
   }));
 }
 
-/** Both lives, the hunter's stages, and the number of each strike of its. */
+/** The rule of the hunter's own under its life on a desk, three rows and what it counts: as low as it is ever written. */
+export function ruleAt(b: Pick<Board, "hunter">, m: Measure): Box | null {
+  if (m.phone || b.hunter === null || b.hunter.own === null) return null;
+  const wide = lifeBox(m, { moves: false, doubt: false, marks: 0 }).w / 2;
+  const t = stagesAt(m).b;
+  return { l: m.hunterBar.x * m.k - wide, r: m.hunterBar.x * m.k + wide, t, b: t + letter(m, 14.5, 11) * 5 };
+}
+
+/** Both lives, the hunter's stages and its rule, and the number of each strike of its. */
 function others(b: Board, m: Measure, rest: Rest): readonly Box[] {
   const px = letter(m, 20, 13);
   const life = (at: { readonly x: number; readonly y: number }, hers: boolean, moves: boolean, marks: number): Box => {
@@ -64,6 +72,7 @@ function others(b: Board, m: Measure, rest: Rest): readonly Box[] {
   return [
     life(m.marenBar, true, true, 1),
     ...(b.hunter === null ? [] : [life(m.hunterBar, false, b.hunter.after !== b.hunter.hp, statusesOn(b.hunter.foe)), stagesAt(m, hangs(b.hunter))]),
+    ...[ruleAt(b, m)].filter((x) => x !== null),
     ...[...rest.ways.values()].filter((w) => byHunter(w.lane.ref)).map((w): Box => {
       const p = along(w.way, hunterTag(b, m));
       const wide = (px * (m.phone ? 2.4 : 1.16 * (2 + w.lane.flags.length))) / 2;
