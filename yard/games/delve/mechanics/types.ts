@@ -581,7 +581,7 @@ export type CourseState = {
    */
   unfired?: number;
   /** Under You Broke It, You Keep It: the foes as they stood when the course last looked (deals.ts `layFelled`). Absent: another deal, or none. */
-  foes?: readonly StoodFoe[];
+  stood?: readonly StoodFoe[];
   /** The King's cards laid this fight (deals.ts `layLent`), by uid: they leave the deck once it is won. Absent: none. */
   lent?: readonly number[];
 };

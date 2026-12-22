@@ -81,7 +81,7 @@ const stood = (es: EncSim): readonly StoodFoe[] => es.enc.enemies.map((e) => ({ 
 
 /** The foes felled since the course last looked, but not those that ran as a boss fell: they stand after it in the fight's list. */
 function felled(es: EncSim, c: CourseState): readonly StoodFoe[] {
-  const gone = (c.foes ?? []).filter((f) => !es.enc.enemies.some((e) => e.uid === f.uid));
+  const gone = (c.stood ?? []).filter((f) => !es.enc.enemies.some((e) => e.uid === f.uid));
   const { cases, enemies, bossFallEnds } = es.game.content;
   if (bossFallEnds !== true || es.enc.outcome !== "victory" || cases[es.enc.caseId]!.tier !== "boss") return gone;
   const last = es.enc.defeated.findLastIndex((d) => enemies[d.enemy]!.role === "boss");
@@ -104,8 +104,8 @@ function bodyOf(game: Game, foe: StoodFoe): { readonly card: CardId; readonly he
 /** As the Work starts: the foes that came in since the course last looked are among those it may fell. */
 export function lookBeforeWork(es: EncSim, c: CourseState): void {
   if (!playsDeal(es.game, "you-broke-it")) return;
-  const known = c.foes ?? [];
-  c.foes = [...known, ...stood(es).filter((f) => !known.some((k) => k.uid === f.uid))];
+  const known = c.stood ?? [];
+  c.stood = [...known, ...stood(es).filter((f) => !known.some((k) => k.uid === f.uid))];
 }
 
 /**
@@ -116,7 +116,7 @@ export function lookBeforeWork(es: EncSim, c: CourseState): void {
 export function layFelled(es: EncSim, c: CourseState): void {
   if (!playsDeal(es.game, "you-broke-it")) return;
   const down = felled(es, c);
-  c.foes = stood(es);
+  c.stood = stood(es);
   for (const foe of down) {
     const { card, health } = bodyOf(es.game, foe);
     const tier = starterTier(es.game);

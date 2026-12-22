@@ -185,7 +185,7 @@ describe("You Broke It, You Keep It", () => {
     edit(
       fightIn(dealt, deck),
       (es, c) => {
-        c.foes = [];
+        c.stood = [];
         es.enc.enemies.splice(n);
         es.enc.enemies[0]!.hp = 1;
       },
@@ -252,7 +252,7 @@ describe("You Broke It, You Keep It", () => {
 
   it("the last foe of a fight joins the deck, and one that came in at a noise level keeps that health", () => {
     const heavy = 37;
-    let s = edit(fightIn(dealt, ["sledge"]), (es, c) => ((es.enc.enemies.length = 1), (c.foes = [])), dealt);
+    let s = edit(fightIn(dealt, ["sledge"]), (es, c) => ((es.enc.enemies.length = 1), (c.stood = [])), dealt);
     s = edit(s, (es) => void addEnemy(es, foeIdOf(dealt, "wolf") as never, { origin: arrivalOrigin(es, foeIdOf(dealt, "wolf") as never), cast: null, ownStep: null, from: null, hp: heavy }), dealt);
     const near = Object.keys(dealt.content.cards).flatMap((c) => bodyIn(dealt, c) ?? []).filter((b) => b.foe === foeIdOf(dealt, "wolf")).map((b) => b.health);
     for (let turn = 0; turn < 8 && !won(s); turn++) {
