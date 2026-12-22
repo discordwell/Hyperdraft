@@ -142,9 +142,9 @@ def test_a_disk_that_was_full_for_a_moment_spoils_no_file(tmp_path, monkeypatch)
             now.setattr(Path, "write_text", lambda path, *a, **k: (full if path.stem == stem else write)(path, *a, **k))
             with pytest.raises(OSError):
                 store.save(match, tmp_path, guest)
-        assert store.match_of(guest["code"], tmp_path) is None
+        assert store.sits_at(guest["code"], tmp_path) == {}
     store.save(match, tmp_path, guest)
-    assert store.match_of(guest["code"], tmp_path) == match.id
+    assert store.sits_at(guest["code"], tmp_path) == {"match": match.id}
     kept, _ = store.load(match.id, tmp_path)
     assert [s.label for s in kept.steps] == [s.label for s in match.steps]
 
