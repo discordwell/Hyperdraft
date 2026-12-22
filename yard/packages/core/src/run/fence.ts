@@ -126,7 +126,7 @@ export function openFence(sim: Sim): void {
  * enemy a Defeat step names (ruling 11, 2026-12-04: "no beat that only a kill can pass for a deck that may hold no
  * Attack"); and never the last copy of a card its def keeps (content `kept`).
  */
-function removable(game: Game, run: RunState) {
+export function removable(game: Game, run: RunState) {
   const deck = deckCards(run);
   const may = removableAt(game, deck);
   return deck.filter((_, i) => may[i]);
