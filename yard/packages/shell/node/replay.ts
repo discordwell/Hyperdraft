@@ -79,7 +79,7 @@ export function replayShellRun<G extends GameShape>(game: ReplayGame<G>, log: Ru
   for (const entry of log.actions) {
     const before = e.observe(state);
     // The step is the judge of a key, not the list: an engine lists only a few of a look's answers and takes any order of
-    // its cards (core scryMenu, scryAnswerProblem). Regression (Pelagic, 2026-12-21): the owner's run r-a9b2e936 stopped
+    // its cards (core scryMenu, scryAnswerProblem). Regression (2026-12-21): the owner's run r-a9b2e936 stopped
     // here at action 243, a look at two cards with both let go, an answer the shared look sends and the list leaves out.
     const options = e.legal(before).map((l) => ({ key: l.key as string, name: e.name(before, l.key) }));
     if (!options.some((o) => o.key === entry.key)) options.push({ key: entry.key, name: e.name(before, entry.key as ActionKey) });

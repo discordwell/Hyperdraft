@@ -130,7 +130,7 @@ const TAKE = {
 export function takeLayout(box: Pick<DesignBox, "size" | "form">, n: number): { readonly left: number; readonly top: number; readonly width: number; readonly height: number; readonly card: { readonly w: number; readonly h: number } } {
   const { w, h } = box.size;
   const phone = box.form === "phone";
-  const T = TAKE[box.form];
+  const T = TAKE[phone ? "phone" : "desk"];
   const top = Math.round(h * (phone ? 0.01 : 0.08));
   const foot = Math.round(h * (phone ? 0.7 : 0.72));
   const chrome = 2 * T.pad + T.head + T.strip + T.gap;
@@ -150,7 +150,7 @@ export function TakePanel(props: { readonly choice: SortChoice; readonly box: De
   const [peeking, setPeeking] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
   const L = takeLayout(props.box, props.choice.cards.length);
-  const T = TAKE[props.box.form];
+  const T = TAKE[props.box.form === "phone" ? "phone" : "desk"];
   // The page itself focuses the first card as the look opens, opening no tooltip, so a keyboard player starts on it.
   useEffect(() => focusQuietly(panel.current?.querySelector<HTMLElement>(`[${SORT.takeAttr}]`) ?? null), []);
   return (

@@ -102,8 +102,8 @@ function clauseParts(c: Clause, said: Said): readonly string[] {
       const { stats, grows } = pumpWords(c.power, c.toughness);
       const head = grows ? `this round ${who} ${many ? "get" : "gets"} ${stats}` : `${who} ${many ? "get" : "gets"} ${stats} this round`;
       if (c.eatsIfLives === undefined || c.eatsIfLives <= 0) return [head];
-      // It eats as her next turn starts and does not rest: a gulp (the eat clause below).
-      return [head, many ? `each that lives through the hunt's turn gulps up to ${c.eatsIfLives}` : `if it lives through the hunt's turn, it gulps up to ${c.eatsIfLives}`];
+      // It eats as her next turn starts and does not tap: a gulp (the eat clause below), at the keyword Survive's time.
+      return [head, many ? `each that survives gulps up to ${c.eatsIfLives}` : `if it survives, it gulps up to ${c.eatsIfLives}`];
     }
     case "fry": {
       const what = said.fry ? "" : " (1/1, Shoal)";
@@ -197,8 +197,10 @@ function whenWords(tr: Trigger): string {
       return "When it eats";
     case "turnEnd":
       return "At the end of your turn";
+    // One keyword for the one time (the owner, 2026-12-21: "there are a lot of "when it lives through the hunt" Gulp
+    // cards!"): every card that pays for it wears it, whatever it pays (`triggersText`).
     case "survives":
-      return "When it lives through the hunt's turn";
+      return "Survive";
     // One wording for the Shoal followers striking this turn: Shoal strikers (the owner, 2026-12-21).
     case "strikes":
       return tr.strikesWith === undefined ? "When it strikes" : `When it strikes with ${numberWord(tr.strikesWith)} or more other Shoal strikers`;
@@ -222,7 +224,7 @@ function triggersText(triggers: readonly Trigger[], said: Said): string[] {
     const lead = g.when.length === 1 ? whenWords(g.when[0]!) : `When it ${g.when.map((w) => w.when).join(" or ")}`;
     const parts = g.does.flatMap((c) => clauseParts(c, said));
     if (parts.length === 0) return [];
-    return [sentence(`${lead}, ${parts.join(", then ")}`)];
+    return [sentence(`${lead}${g.when[0]!.when === "survives" ? ":" : ","} ${parts.join(", then ")}`)];
   });
 }
 
@@ -234,10 +236,10 @@ function staticText(st: Static, t: FallTuning): string {
     case "gulpBites":
       // F5 (floor.ts `biteWorth`, `eelGrowth`): `gulp` is the built arm; `doubled` doubles every other follower's bite;
       // `grows` makes the Eel +1/+1 for each food put down this turn.
-      if (t.eel === "doubled") return sentence("your other followers get +2/+2 for each bite, not +1/+1");
+      if (t.eel === "doubled") return sentence("your other followers get +2/+2 for each food they eat, not +1/+1");
       // The plan's words for the count (`scalesSaid.putDown`), as the Vent Keeper says it.
       if (t.eel === "grows") return sentence("it gets +1/+1 for each food, as much as you put down this turn");
-      return sentence(`your Gulp followers get +${st.each}/+${st.each} for each bite, not +1/+1${st.self === true ? ", this one too" : ""}`);
+      return sentence(`your followers with Gulp get +${st.each}/+${st.each} for each food they eat, not +1/+1${st.self === true ? ", this one too" : ""}`);
     case "ready":
       return sentence("it may strike or eat the turn it joins");
     case "ventFirst":
@@ -457,8 +459,9 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("rich", "A body with Rich puts that much more into the fall when it dies, and +1 Rich adds to the Rich it has."),
     rule("eat", `An eater taps and takes up to ${t.eat} from the fall.`),
     rule("eat-order", "Eaters eat in the order they joined, before anything dies that round."),
-    rule("grown", "Each bite a follower eats is +1/+1 until the fight ends."),
+    rule("grown", "Each food a follower eats is +1/+1 until the fight ends."),
     rule("gulp", "To gulp is to eat from the fall without tapping. A follower with Gulp gulps up to its Gulp as it strikes, before any kin blocks; given Gulp by a keepsake, it keeps the larger Gulp."),
+    rule("survive", "Survive does what follows it as your next turn starts, if the follower lived through the hunt's turn."),
     rule("tend", "A follower with Tend may tend: it taps and puts its Tend into the fall."),
     rule("put-down", "What your side puts into the fall in a turn is put down this turn, and it is gone at the end of that turn."),
     rule("vent", `Vent takes food from the fall, up to its number, and the hunter takes ${t.vent} for each.`),
@@ -486,10 +489,10 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("twice", "A Twice strike strikes two times."),
     rule("at-glow", "An At glow strike lands only while the floor glows."),
     rule("wears", "Damage on followers and kin wears off before your next turn, and the hunter's wounds stay."),
-    rule("hunt-eats", "The hunt eats after you, and a kin grows +1/+1 for each bite it eats."),
+    rule("hunt-eats", "The hunt eats after you, and a kin grows +1/+1 for each food it eats."),
     rule(
       "hunter-feeds",
-      t.hunterFeed.form === "heals" ? `The hunter heals ${t.hunterFeed.heal} for each bite it eats.` : "The hunter's strikes grow 1 for each bite it eats, and nothing heals in a fight.",
+      t.hunterFeed.form === "heals" ? `The hunter heals ${t.hunterFeed.heal} for each food it eats.` : "The hunter's strikes grow 1 for each food it eats, and nothing heals in a fight.",
     ),
     rule("grow", "When the hunter Grows, its Grown rises by that much and every later strike of its is that much bigger."),
     // A fight that runs long (the owner, 2026-12-21: "Maybe after N turns fish start scaling?").

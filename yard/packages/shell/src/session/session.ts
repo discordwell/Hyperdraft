@@ -200,7 +200,7 @@ export class Session<G extends GameShape> {
   }
 
   /**
-   * That action's name, read on the page it was taken on, or null. Regression (Pelagic's undo check, 2026-12-21): named on
+   * That action's name, read on the page it was taken on, or null. Regression (2026-12-21): named on
    * the page after it, a card played had left the hand, and UNDO's words were "Takes back play:11".
    */
   undoName(): string | null {

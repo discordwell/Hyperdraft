@@ -1,5 +1,5 @@
 // Where a key goes (SPEC §6.10; game.ts `Views.keys`): the shell's own keys first (Space skips, Escape cancels,
-// Ctrl+Z undoes, and Cmd+Z, a Mac's; Pelagic's undo check, 2026-12-21, found it dead), then the game's. Nothing reaches the game, and nothing is undone, while a layer that takes the page
+// Ctrl+Z undoes, and Cmd+Z, a Mac's, which did nothing until 2026-12-21), then the game's. Nothing reaches the game, and nothing is undone, while a layer that takes the page
 // is drawn over it: the run's introduction, a drawer, a panel over the page (ask T7-intro-keys: on the second game, W
 // under the introduction worked the first turn before the player had seen it, and Undo could not take it back). The
 // player acts on the page only once they can see it.

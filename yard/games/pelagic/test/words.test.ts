@@ -50,7 +50,7 @@ const SAID: Readonly<Record<string, readonly [string] | readonly [string, string
   grouper: ["A 2/3 follower.", "Shell 1."],
   goatfish: ["When it joins, look at the top two cards of your deck and take one; the other goes to the bottom.", "When it joins or eats, look at the top two cards of your deck and take one; the other goes to the bottom."],
   rockfish: ["A 2/2 follower.", "It may strike or eat the turn it joins."],
-  "curl-up": ["Your biggest follower gets +0/+3 this round.", "Your biggest follower gets +0/+3 this round. If it lives through the hunt's turn, it gulps up to 1."],
+  "curl-up": ["Your biggest follower gets +0/+3 this round.", "Your biggest follower gets +0/+3 this round. If it survives, it gulps up to 1."],
   nip: ["2 damage to a foe.", "2 damage to a foe. A foe it kills has +1 Rich."],
   "source-glow": ["Gives Glow mana. When it is laid, the floor glows this round."],
   "source-drift": ["Gives Drift mana."],
@@ -67,7 +67,7 @@ const SAID: Readonly<Record<string, readonly [string] | readonly [string, string
   "brittle-star": ["Gulp 3.", "Gulp 3. It may strike or eat the turn it joins."],
   "sea-lily": ["Tend 2.", "Tend 2. Rich 2."],
   "feather-star": ["When it joins, look at the top three cards of your deck and take one; the others go to the bottom.", "Tend 1. When it joins, look at the top three cards of your deck and take one; the others go to the bottom."],
-  "pelican-eel": ["Through. Your Gulp followers get +2/+2 for each bite, not +1/+1.", "Through. Gulp 2. Your Gulp followers get +2/+2 for each bite, not +1/+1, this one too."],
+  "pelican-eel": ["Through. Your followers with Gulp get +2/+2 for each food they eat, not +1/+1.", "Through. Gulp 2. Your followers with Gulp get +2/+2 for each food they eat, not +1/+1, this one too."],
   settle: ["Put 3 into the fall.", "Put 3 into the fall. Your biggest follower gulps up to 1 now."],
   sinking: ["Your smallest follower dies. Draw a card.", "Your smallest follower dies. Put 2 into the fall. Draw a card."],
   gobble: ["Your biggest follower gulps up to 3 now.", "Your biggest follower gulps up to 3 now. Your smallest follower gulps up to 1 now."],
@@ -81,7 +81,7 @@ const SAID: Readonly<Record<string, readonly [string] | readonly [string, string
   "hot-plume": ["Vent the whole fall.", "Put 1 into the fall. Vent the whole fall."],
   "slime-eel": ["Shoal. Rich 2.", "Shoal. Rich 2. Gulp 1."],
   "glass-shrimp": ["Shoal. Gulp 1.", "Shoal. Gulp 1. Rich 1."],
-  "hairy-crab": ["Tend 2.", "Tend 2. When it lives through the hunt's turn, it gulps up to 1."],
+  "hairy-crab": ["Tend 2.", "Tend 2. Survive: it gulps up to 1."],
   "scale-worm": ["Shell 1. Tend 1.", "Shell 1. Tend 1. Rich 1."],
   pyrosome: ["Shoal. When it strikes with two or more other Shoal strikers, Vent 1.", "Shoal. When it joins, a fry (1/1, Shoal) joins. When it strikes with two or more other Shoal strikers, Vent 1."],
   "hot-light": ["The floor glows this round. Vent 1 for each Shoal follower you have.", "The floor glows this round. A fry (1/1, Shoal) joins. Vent 1 for each Shoal follower you have."],
@@ -100,14 +100,14 @@ const SAID: Readonly<Record<string, readonly [string] | readonly [string, string
   "little-fry": ["A fry (1/1, Shoal) joins. Draw a card.", "A fry (1/1, Shoal) joins. The biggest untapped kin is Dazzled. Draw a card."],
   "reef-edge": ["Gives Glow mana. When it is laid, the floor glows next round."],
   "dim-water": ["Gives Glow or Drift mana. It gives nothing the turn it is laid."],
-  "tripod-fish": ["When it lives through the hunt's turn, it gulps up to 1.", "Gulp 1. When it lives through the hunt's turn, it gulps up to 1."],
+  "tripod-fish": ["Survive: it gulps up to 1.", "Gulp 1. Survive: it gulps up to 1."],
   "basket-star": ["Gulp 2. Rich 2.", "Gulp 2. Rich 2. Through."],
   "drop-off": ["Gives Drift mana. When it is laid, put 1 into the fall."],
   "warm-silt": ["Gives Drift or Heat mana. It gives nothing the turn it is laid."],
   limpet: ["Shell 1.", "Shell 1. Rich 1."],
   "squat-lobster": ["When it strikes, Vent 1.", "Shell 1. When it strikes, Vent 1."],
   eelpout: ["When it dies, Vent 1.", "When it dies, Vent 1. It may strike or eat the turn it joins."],
-  "vent-octopus": ["Shell 1. When it lives through the hunt's turn, Vent 1.", "Shell 1. Tend 1. When it lives through the hunt's turn, Vent 1."],
+  "vent-octopus": ["Shell 1. Survive: Vent 1.", "Shell 1. Tend 1. Survive: Vent 1."],
   "boil-up": ["Put 2 into the fall. Vent 1.", "Put 2 into the fall. Vent 1. Draw a card."],
   "hot-seep": ["Gives Heat mana. When it is laid, Vent 1."],
   "warm-shallows": ["Gives Glow or Heat mana. It gives nothing the turn it is laid."],
@@ -171,7 +171,7 @@ describe("the fall's card words (8.1, 11.6)", () => {
       const g = tuned(game, { eel: arm });
       return [words(g, cardIn(g, "pelican-eel"), 0), words(g, cardIn(g, "pelican-eel"), 1)];
     };
-    expect(eel("doubled")).toEqual(["Through. Your other followers get +2/+2 for each bite, not +1/+1.", "Through. Gulp 2. Your other followers get +2/+2 for each bite, not +1/+1."]);
+    expect(eel("doubled")).toEqual(["Through. Your other followers get +2/+2 for each food they eat, not +1/+1.", "Through. Gulp 2. Your other followers get +2/+2 for each food they eat, not +1/+1."]);
     expect(eel("grows")).toEqual(["Through. It gets +1/+1 for each food, as much as you put down this turn.", "Through. Gulp 2. It gets +1/+1 for each food, as much as you put down this turn."]);
   });
 

@@ -623,7 +623,7 @@ export function outcomeLine(t: TurnView, ink: InkView | null, names: (id: number
         return `${namesSaid(who)} ${who.length === 1 ? "dies" : "die"}.`;
       }
       case "eats":
-        return `The hunt eats ${n} from the fall, and each bite makes a kin bigger.`;
+        return `The hunt eats ${n} from the fall, and grows for each.`;
     }
   };
   // What stops the rest is named as it is: the guards, the ink's cloud (it halves what reaches her), or both. It said
