@@ -242,7 +242,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
     const { hold: held, inHand: ofHand } = live.current;
     const { current: from } = taken;
     if (!held) return false;
-    return (from !== null && Math.hypot(x - from.x, y - from.y) < AWAY[ofHand ? 'hand' : 'table']) || dataset(document.elementFromPoint(x, y), 'thing') === held.source;
+    const under = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-thing]:not([data-ghost])'); // its ghost stands where it would go
+    return (from !== null && Math.hypot(x - from.x, y - from.y) < AWAY[ofHand ? 'hand' : 'table']) || under?.dataset.thing === held.source;
   }, []);
   /** There, or over the hand: only what is lit under the point itself counts in the hand, and let go anywhere else there it is put back. */
   const athome = useCallback((x: number, y: number): boolean => onself(x, y) || (live.current.hold !== null && within(els.current.get('hand'), x, y)), [onself]);
@@ -435,6 +436,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (e.key === 'Escape' && (s.hold || s.looking || s.ways || s.mark)) {
         e.preventDefault();
+        clearTimeout(timer);
+        pressed.current = null; // a button still down no longer holds it
         drop();
         setLooking(null);
       } else if (e.key.toLowerCase() === 'z' && (e.ctrlKey || e.metaKey) && s.table.undo.can) {

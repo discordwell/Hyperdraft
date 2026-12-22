@@ -24,6 +24,7 @@ export default defineGame<KinBoard>({
   Face: Slip,
   Picture: DoorPicture,
   DeckFace,
+  reminder: 'An attack ends your turn',
   intro: [
     { title: 'What you feed it is what it becomes', text: 'Burn any card at a creature and its light stays there. When all the cups in a shadow are full, the creature steps into it.', picture: <Shadows /> },
     { title: 'Six candles', text: 'When one of yours falls, one, two or three of your candles go out: the larger it was, the more. The fallen stay as ghosts, and either side may feed on them.', picture: <Lights /> },

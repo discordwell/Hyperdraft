@@ -57,10 +57,10 @@ export function DeckFace({ deck }: { deck: Deck }) {
   const [small, vast, tint] = PUPPETS[deck.id] ?? PUPPETS.storm;
   const cast = measure(vast).shadow;
   return (
-    <span className="kin-deck" style={{ '--tint': tint } as CSSProperties}>
-      <i className="kin-deck-shade" data-looks={measure(vast).looks} style={{ aspectRatio: String(cast?.r ?? 1), WebkitMaskImage: `url(${shadow(vast)})`, maskImage: `url(${shadow(vast)})` }} />
-      <img className="kin-deck-small" data-looks={measure(small).looks} src={paper(small)} alt="" draggable={false} />
-      <img className="kin-deck-vast" data-looks={measure(vast).looks} src={paper(vast)} alt="" draggable={false} loading="lazy" />
+    <span className="kin-puppet" style={{ '--tint': tint } as CSSProperties}>
+      <i className="kin-puppet-shade" data-looks={measure(vast).looks} style={{ aspectRatio: String(cast?.r ?? 1), WebkitMaskImage: `url(${shadow(vast)})`, maskImage: `url(${shadow(vast)})` }} />
+      <img className="kin-puppet-small" data-looks={measure(small).looks} src={paper(small)} alt="" draggable={false} />
+      <img className="kin-puppet-vast" data-looks={measure(vast).looks} src={paper(vast)} alt="" draggable={false} loading="lazy" />
     </span>
   );
 }

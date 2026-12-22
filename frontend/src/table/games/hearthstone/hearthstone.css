@@ -361,3 +361,4 @@
 @media (max-width: 700px) {
   .hs-screen { zoom: .56; }
 }
+.hs[data-phone] .hs-piles[data-who=foe] .t-pile[data-low] .t-pile-count { right: auto; left: 0; }

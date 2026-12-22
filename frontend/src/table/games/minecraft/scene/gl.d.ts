@@ -14,14 +14,16 @@ export interface Light { w: number; h: number; d: number; out: Float32Array }
 export interface PaintOptions {
   shadowBox: { c: P3; r: number; k?: number }; sunDir: number[]; vol?: { min: number[]; size: number[] }; volMix?: number; time?: number; dpr?: number;
   caveBox?: number[]; caveTop?: number; hz?: number[];
-  /** The first group is painted once for this word and kept, and the second over a copy of it: for a machine without a graphics card. */
-  keep?: string;
+  /** For a machine without a graphics card: the groups are the land, what stands still and what moves, and each word stands for one
+   * of the first two, which are painted again only when it changes. */
+  keep?: [string, string];
 }
 export interface Painter {
   gl: WebGL2RenderingContext; soft: boolean;
   upload(mesh: { data: Uint8Array; quads: number }): Mesh;
   setLight(light: Light): void;
-  paint(groups: Group[], cam: Camera, o: PaintOptions): void;
+  /** False while a part of the land has still to be painted: paint again. */
+  paint(groups: Group[], cam: Camera, o: PaintOptions): boolean;
   portrait(items: Item[], cam: Camera, o: Record<string, unknown>): HTMLCanvasElement;
   close(): void;
 }

@@ -4,7 +4,7 @@ from __future__ import annotations
 import time
 from typing import Any, Optional
 
-from src.ai.core.port import Action
+from src.ai.core.port import Action, Result
 from src.ai.depths import registry
 from src.ai.depths.port import PORT, SIDE, DepthsGame, heard, in_the_way
 from src.ai.depths.think import play_out
@@ -72,7 +72,7 @@ def board(game: DepthsGame, seat: str) -> dict[str, Any]:
         else:
             shown.update(name=f"Contact {b.contact}", kind="dark")
         if b.side == me and b.card.kind == C.BOAT:
-            shown["aims"] = _aims(sea, b, me)
+            shown["aims"], shown["dive"] = _aims(sea, b, me), sea.dive_price(b)
         cards[b.id] = shown
         return b.id
 
@@ -213,10 +213,20 @@ class Depths(TableGame):
                 found.append(tuple(said))
         return found
 
+    def foresee(self, game: DepthsGame, action: Action, seat: str) -> tuple[Result, bool]:
+        """A shot the other side may answer is shown as if nobody stepped in; whether somebody does is theirs to say."""
+        result = PORT.apply(game, action)
+        if not result.ok or game.sea.shot is None or C.to_move(game.sea) == SIDE[seat]:
+            return result, True
+        said = game.last
+        PORT.apply(game, PORT.action(game.sea, C.Move("let")))
+        game.last = said + game.last
+        return result, False
+
     def beats(self, before: DepthsGame, after: DepthsGame, action: Action, seat: str) -> list[dict[str, Any]]:
         """What happened inside the move, in order. A card's name is told only where the seat can know it."""
         me, hidden = SIDE[seat], []
-        for event in after.last:
+        for event in _under_way(before.sea, after):
             e = dict(event)
             if e["kind"] == "draw":
                 e = {"kind": "draw", "who": "you" if e["side"] == me else "foe"}
@@ -224,6 +234,21 @@ class Depths(TableGame):
                 e["who"] = "you" if e.pop("side") == me else "foe"
             hidden.append(e)
         return hidden
+
+
+def _under_way(before: Sea, after: DepthsGame) -> list[dict[str, Any]]:
+    """What happened, with a "run" where a torpedo that nobody stopped goes home: the rules only tell of the damage."""
+    events, way = list(after.last), None
+    if before.shot is not None:
+        way = before.shot.shooter, before.shot.target
+    for i, e in enumerate(events):
+        if e["kind"] == "fire":
+            way = e["source"], e["target"]
+        elif e["kind"] == "guard":
+            way = None
+        elif way and e["kind"] == "hurt" and e["target"] == way[1]:
+            return [*events[:i], {"kind": "run", "source": way[0], "target": way[1]}, *events[i:]]
+    return events
 
 
 GAME = Depths()
