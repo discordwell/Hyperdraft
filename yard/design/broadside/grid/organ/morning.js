@@ -1,0 +1,39 @@
+// morning.js: what of her is only seen from close by, in the first lamp (../pieces/dawn.js): her people, and the lip of one of her great pipes, a hundred meters across, where some of them stand.
+import * as T from 'three'
+import { DECK, DOMES, Geo, inside, LANTERNS, STREET } from './body.js'
+import { bodyMat, clamp, GLSL, lerp, M, rng, smooth, U, wide } from './look.js'
+
+/** Where her people come out and where they stand then: along her rail, on the two terraces, on the avenue, round the harbour and the halls and on the steps at her stern. [door, place], each [x, y, z] */
+export function folk() {
+  const l = [], r = rng(5), k0 = (x) => Math.min(1, wide(x) / 42), sunk = (y, k) => DECK - (DECK - y) * k, side = () => (r() < 0.55 ? -1 : 1)
+  const strip = (n, door, place, y) => { for (let i = 0; i < n; i++) { const s = side(), x = -164 + r() * 316, a = inside(x, door, s), b = inside(clamp(x + (r() - 0.5) * 5, -164, 152), place(), s), k = k0(x); if (k < 0.35) continue; const h = (y < DECK ? sunk(y, k) : y) + 0.05; l.push([[a.x, h, a.z], [b.x, h, b.z]]) } }
+  strip(2600, 3.2, () => 0.1 + r() * r() * 2.4, DECK + 0.4); strip(1300, 13, () => 10.7 + r() * 1.2, 14.4); strip(900, 23, () => 20.7 + r() * 1.0, 11.6)
+  for (let i = 0; i < 2600; i++) { const s = side(), x = -100 + r() * 240, z = r() * 2.1, y = sunk(STREET, k0(x)) + 0.05; if (DOMES.some((d) => Math.hypot(x - d.x, z) < d.r)) continue; l.push([[x + (r() - 0.5) * 3, y, s * 4.4], [x, y, s * z]]) } // the avenue is full of them
+  for (const { x, r: R, water } of DOMES) for (let i = 0; i < R * 60; i++) { const a = 0.7 + r() * 4.9, q = R * (water ? 0.74 + Math.floor(r() * 3) * 0.09 : 0.45 + r() * 0.5), h = STREET + (water ? 1 + ((q / R - 0.74) / 0.09) * 2.1 : 1 + (q / R - 0.42) * 11); l.push([[x + Math.cos(a) * R * 1.1, h, Math.sin(a) * R * 1.1], [x + Math.cos(a) * q, h, Math.sin(a) * q]]) }
+  for (let i = 0; i < 2400; i++) { const a = Math.PI * (0.64 + r() * 0.72), n = Math.floor(r() * 4), q = 24.8 + n * 4.6 + r() * 3.4; l.push([[-128 + Math.cos(a) * (28.4 + n * 4.6), STREET + 3.3 + n * 2.6, Math.sin(a) * (28.4 + n * 4.6)], [-128 + Math.cos(a) * q, STREET + 3.3 + n * 2.6, Math.sin(a) * q]]) }
+  for (const { x, z } of LANTERNS) for (let i = 0; i < 60; i++) { const a = r() * 6.28, q = 3.6 + r() * r() * 5; l.push([[x + Math.cos(a) * 8, sunk(STREET, k0(x)) + 0.05, z + Math.sin(a) * 8], [x + Math.cos(a) * q, sunk(STREET, k0(x)) + 0.05, z + Math.sin(a) * q]]) }
+  return l
+}
+
+/** The lips of her tallest pipes to starboard of the stern: a walk goes round each for the ones who keep them in tune, with a rail, and doors at the back. The first is the one place where a person is as large as a finger's breadth. */
+const OUT = 0.62, LIPS = [[-149.1, 71.8, 50.6, 3.26], [-143.1, 71.7, 50.6, 3.24], [-137.2, 70.5, 50.6, 3.21], [-131.3, 68.4, 50.6, 3.15], [-125.6, 65.5, 50.6, 3.09]] // how wide the walk is, twelve meters; x, height, z, and how wide the pipe is there
+export function gallery() {
+  const [x, y, z, r] = LIPS[0], out = OUT, all = new T.Group(), g = new Geo(), R = r + out, ring = 128
+  LIPS.forEach(([x, y, z, r], k) => { const R = r + out, line = [[r + 0.02, -3.6, M.gilt, 0.7], [r + 0.02, -1.5, M.ivory, 0.8], [r + 0.10, -1.4, M.gilt, 0.8], [r + 0.12, -0.9, M.gilt, 0.6], [R + 0.02, -0.34, M.gilt, 0.9], [R + 0.02, -0.26, M.ivory, 1], [r + 0.03, -0.26, M.boxes, 0.9], [r + 0.02, 0.12, M.gilt, 1], [r - 0.10, 0.17, M.gilt, 1], [r - 0.40, 0.14, M.ivory, 0.9], [r - 1.04, 0.02, M.throat, 0.6], [r - 1.12, -0.4, M.throat, 0.3], [r - 1.30, -2, M.throat, 0.1], [0, -2, M.throat, 0]]
+    for (let i = 0; i < ring; i++) { const a0 = i / ring * Math.PI * 2, a1 = (i + 1) / ring * Math.PI * 2, a = (a0 + a1) / 2, X = x + Math.cos(a) * R, Z = z + Math.sin(a) * R, in1 = LIPS.some(([u, , w, q], n) => n !== k && Math.hypot(X - u, Z - w) < q - 0.05); g.turn(x, z, y, in1 ? line.slice(7) : line, 1, a0, a1) } }) // where two stand too close their walks run into one
+  for (const h of [0.030, 0.056]) g.turn(x, z, y - 0.26, [[R - 0.012, h - 0.002, M.gilt], [R - 0.004, h, M.gilt], [R - 0.012, h + 0.002, M.gilt]], ring) // the rail
+  for (let i = 0; i < 260; i++) { const a = i / 260 * Math.PI * 2, c = Math.cos(a), n = Math.sin(a), at = (u, v, h) => [x + c * (R - 0.008 + u) - n * v, y - 0.26 + h, z + n * (R - 0.008 + u) + c * v]; g.quad(at(0, -0.003, 0), at(0, 0.003, 0), at(0, 0.003, 0.058), at(0, -0.003, 0.058), [-c, 0, -n], [[0, 0], [0.01, 0], [0.01, 0.06], [0, 0.06]], M.gilt) }
+  const iron = new T.Mesh(g.bake(), bodyMat('')); iron.receiveShadow = true; iron.frustumCulled = false; all.add(iron)
+  // whoever stands on it: a coat, a head, and the light on one side of them
+  const N = 150, q = rng(11), who = Array.from({ length: N }, (_, i) => { const a = -2.5 + 2.4 * (Math.floor(q() * 15) / 15 + (q() - 0.5) * 0.09); return { a, from: a + (q() < 0.5 ? -1 : 1) * (0.5 + q() * 0.6), d: q() < 0.75 ? 0.045 + q() * 0.03 : 0.12 + q() * 0.3, tall: q() < 0.16 ? 0.62 : 0.92 + q() * 0.16, wait: 0.2 + 2.6 * q() * q(), sway: q() * 6, turn: (q() - 0.5) * 0.9 } })
+  const p = [], nn = [], line = [[0.0, 0.0], [0.0165, 0.001], [0.0150, 0.028], [0.0125, 0.052], [0.0150, 0.064], [0.0080, 0.0705], [0.0040, 0.0720], [0.0072, 0.0760], [0.0080, 0.0810], [0.0060, 0.0860], [0.0, 0.0880]], S = 10
+  for (let i = 0; i < line.length - 1; i++) for (let j = 0; j < S; j++) { const [r0, y0] = line[i], [r1, y1] = line[i + 1], l = Math.hypot(r1 - r0, y1 - y0), at = (rr, h, k) => { const a = k / S * Math.PI * 2; p.push(Math.cos(a) * rr * 0.72, h, Math.sin(a) * rr); nn.push(Math.cos(a) * (y1 - y0) / l, (r0 - r1) / l, Math.sin(a) * (y1 - y0) / l) }; at(r0, y0, j); at(r1, y1, j); at(r1, y1, j + 1); at(r0, y0, j); at(r1, y1, j + 1); at(r0, y0, j + 1) }
+  const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.Float32BufferAttribute(p, 3)); pg.setAttribute('normal', new T.Float32BufferAttribute(nn, 3))
+  const men = new T.InstancedMesh(pg, new T.ShaderMaterial({ uniforms: U, toneMapped: false, side: T.DoubleSide, vertexShader: 'varying vec3 vN, vP, vC; varying float vY; void main(){ mat3 I = mat3(instanceMatrix); vN = normalize(mat3(modelMatrix)*(I*normal)); vec4 w = modelMatrix*(instanceMatrix*vec4(position, 1.0)); vP = w.xyz; vC = instanceColor; vY = position.y; gl_Position = projectionMatrix*viewMatrix*w; }',
+    fragmentShader: `varying vec3 vN, vP, vC; varying float vY; ${GLSL} void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vP); float day = morning(vP), nl = max(dot(N, uSun), 0.0), rim = pow(1.0 - abs(dot(N, V)), 2.0)*max(dot(-V, uSun), 0.0); vec3 al = vY > 0.071 ? vec3(0.42, 0.28, 0.21) : vC; vec3 c = al*(vec3(1.0, 0.80, 0.58)*4.6*nl*day + mix(vec3(0.010, 0.016, 0.032), vec3(0.24, 0.28, 0.46), uGlow)*(0.6 + 0.4*N.y)) + vec3(1.0, 0.76, 0.50)*rim*day*0.9; gl_FragColor = vec4(finish(c), 1.0); }` }), N)
+  const C = new T.Color(); who.forEach((_, i) => men.setColorAt(i, C.set(['#7a2a22', '#22345c', '#8c6a2c', '#5a4a40', '#26463c', '#2a2630', '#6c5a70', '#a08a72'][Math.floor(q() * 8)]))); men.frustumCulled = false; all.add(men)
+  const X = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), A = new T.Vector3(), B = new T.Vector3()
+  /** They come as the morning does: from the doors round the back of the pipe to the rail */
+  all.come = (m, t) => { const since = m.since(x); who.forEach((w, i) => { const s = since - w.wait, k = smooth(0, 2.4, s), a = lerp(w.from, w.a, k), d = lerp(0.42, w.d, k), h = s > 0 ? w.tall : 0, go = k < 1 ? Math.abs(Math.sin(s * 7)) * 0.003 : 0; Q.setFromEuler(E.set(0, -a + w.turn * k + (k < 1 ? (w.a > w.from ? -1.4 : 1.4) * (1 - k) : 0), Math.sin(t * 0.6 + w.sway) * 0.02)); men.setMatrixAt(i, X.compose(A.set(x + Math.cos(a) * (R - d), y - 0.26 + go, z + Math.sin(a) * (R - d)), Q, B.setScalar(h))) }); men.instanceMatrix.needsUpdate = true }
+  return all
+}
