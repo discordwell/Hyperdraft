@@ -50,8 +50,8 @@ const BOSS = goldBounds(game.content.economy.gold.boss);
 const within = (n: number, r: { readonly min: number; readonly max: number }): boolean => n >= r.min && n <= r.max;
 
 describe("a fight's tier pays prize money on top of its cells", () => {
-  // Rooms with no optional step, so nothing but the cells and the tier pays.
-  const plain = () => won("guards").paid;
+  // Rooms with no optional step, so nothing but the cells and the tier pays (Two Guards has one since 2026-12-22).
+  const plain = () => won("drain").paid;
 
   it("a Hard fight pays more than a plain fight with the same cells, and an act's boss more again", () => {
     const hard = won("eyes").paid;
