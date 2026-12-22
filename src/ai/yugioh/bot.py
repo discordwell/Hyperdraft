@@ -19,13 +19,17 @@ from src.engine import yugioh_core as Y
 from src.engine.yugioh_core import Duel, Move
 
 
+CARD = 0.1  # what one card more is worth of a match
+
+
 @dataclass(frozen=True)
 class Mind:
     """How a bot thinks: positions played out for one decision, how many turns ahead, how many worlds it imagines."""
 
     tries: int
-    ahead: int = 3
+    ahead: int = 2
     worlds: int = 0  # 0: a new one for every try
+    first: float = 12.0  # how many tries the first look at a move counts for
 
 
 def think(d: Duel, seat: int, rng: random.Random, mind: Mind, out_of_time: Optional[Callable[[], bool]] = None) -> Move:
@@ -41,7 +45,13 @@ def weigh(d: Duel, seat: int, rng: random.Random, mind: Mind, out_of_time: Optio
     total, count = [0.0] * len(listed), [0] * len(listed)
     rounds = max(1, (len(listed) - 1).bit_length())
     seeds = [rng.getrandbits(60) for _ in range(mind.worlds)] if mind.worlds else None
+    looks = [CARD * min(max(v, -1.5), 1.5) for v in sense.look(d, listed)]
     tried, order = 0, []
+
+    def ranked(row: list[int]) -> list[int]:
+        usual = sum(total[i] for i in row) / sum(count[i] for i in row)
+        return sorted(row, key=lambda i: -(total[i] + mind.first * (usual + looks[i])) / (count[i] + mind.first))
+
     for left in range(rounds, 0, -1):
         each = max(1, mind.tries // (rounds * len(alive)))
         for _ in range(each):
@@ -56,9 +66,8 @@ def weigh(d: Duel, seat: int, rng: random.Random, mind: Mind, out_of_time: Optio
                 total[i] += play_on(world, seat, listed[i], luck, mind.ahead)
                 count[i] += 1
             if out_of_time is not None and out_of_time():
-                alive.sort(key=lambda i: -total[i] / count[i])
-                return [listed[i] for i in alive + order]
-        alive.sort(key=lambda i: -total[i] / count[i])
+                return [listed[i] for i in ranked(alive) + order]
+        alive = ranked(alive)
         if left > 1:
             half = max(1, (len(alive) + 1) // 2)
             alive, order = alive[:half], alive[half:] + order
@@ -66,15 +75,27 @@ def weigh(d: Duel, seat: int, rng: random.Random, mind: Mind, out_of_time: Optio
 
 
 def worth_trying(d: Duel, seat: int, listed: list[Move]) -> list[Move]:
-    """Of the names a face-down card may be called, the two likeliest; every other move."""
-    names = [m for m in listed if m[0] == "name"]
-    if not names or "sign" in d.rules:
-        return listed
-    likely = []
-    for cid in dict.fromkeys(m[1] for m in names):
+    """The moves without those that do nothing, and of the guesses at a face-down card the likeliest."""
+    guesses: dict[str, list[Move]] = {}
+    out = []
+    for m in listed:
+        if m[0] == "guess":
+            guesses.setdefault(m[1], []).append(m)
+        elif not idle(d, m):
+            out.append(m)
+    for cid, moves in guesses.items():
         p = sense.odds(d, seat, d.spell(cid))
-        likely += sorted((m for m in names if m[1] == cid), key=lambda m: -p[m[2][0]])[:2]
-    return [m for m in listed if m[0] != "name"] + likely
+        out.append(max(moves, key=lambda m: p[m[2][0]]))
+    return out
+
+
+def idle(d: Duel, move: Move) -> bool:
+    """A move with a monster of 0 ATK that comes to nothing: it attacks nobody, or stands up only to be hit."""
+    verb, cid, picks = move
+    if verb not in ("attack", "turn") or picks:
+        return False
+    m = d.mon(cid)
+    return Y.attack_of(d, m) == 0 and (verb == "attack" and "hit" not in m.card.on or m.pos == Y.DEF)
 
 
 def play_on(world: Duel, seat: int, move: Move, luck: int, ahead: int) -> float:

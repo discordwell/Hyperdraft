@@ -36,6 +36,7 @@ def move_id(move: Move) -> str:
 
 PICK_WORDS = {"hurt": "they take 800", "heal": "gain 1200", ATK: "in attack", DEF: "in defence", "hand": "from their hand",
               "deck": "from their deck"}
+GUESS_WORDS = {"attack": "an attack", "summon": "a summon", "neither": "neither attack nor summon"}
 CHOICE_WORDS = {"discard": "Discard", "limit": "Discard", "take": "Take", "summon": "Summon", "destroy": "Destroy",
                 "banish": "Banish", "send back": "Send back", "turn down": "Turn down", "tribute": "Tribute",
                 "banish both": "Banish both:", "grow": "Grow:", "steal": "Two cards" }
@@ -109,6 +110,8 @@ class _Words:
             return f"Flip {d.name[cid]}"
         if verb == "turn":
             return f"{d.name[cid]} to {'defence' if d.mon(cid).pos == ATK else 'attack'}"
+        if verb == "guess":
+            return f"Guess {self.name(cid)}: it answers {GUESS_WORDS[picks[0]]}"
         if verb == "pick":
             what = d.ask.about[1]
             if not picks:
@@ -290,7 +293,7 @@ def turns_up(duel: Duel, move: Move) -> bool:
     """Whether the move shows its maker something it did not know: found out by making it on a copy."""
     if move[0] in ("end", "turn"):
         return False
-    if move[0] == "name":
+    if move[0] == "guess":
         return True
     look = duel.copy()
     Y.take(look, move)

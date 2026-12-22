@@ -933,9 +933,6 @@ def _begin(d: Duel, seat: int, cid: str, picks: tuple, how: str) -> None:
                 row[FIELD_SPELL] = b
             else:
                 row[row.index(None)] = b
-        if "ripe" in d.rules and how == "answer" and d.turn - b.born >= RIPE:
-            draw(d, seat)
-            d.say("ripe", seat, cid)
         b.up, b.seen = True, ()
         if card.sub not in STAYS:
             d.spent.append(cid)
@@ -1186,11 +1183,9 @@ def moves(d: Duel, every: bool = False) -> list[Move]:
         card = CARDS[d.name[cid]]
         if "from_grave" in card.tags and card.call(d, seat, cid):
             out.append(("call", cid, ()))
-    if ("name" in d.rules or "sign" in d.rules) and not d.flag("named", seat):
-        downs = [b for b in d.back[1 - seat] if b is not None and not b.up and b.id not in d.known]
-        if downs:
-            names = could_hide(d, 1 - seat) if "sign" not in d.rules else ["attack", "summon", "other"]
-            out += [("name", b.id, (n,)) for b in downs for n in names]
+    if "guess" in d.rules and not d.flag("guessed", seat):
+        out += [("guess", b.id, (what,)) for b in d.back[1 - seat] if b is not None and not b.up and b.id not in d.known
+                for what in GUESSES]
     if d.turn > 1 and d.phase != "after":
         targets = None
         for m in d.field[seat]:
@@ -1211,23 +1206,24 @@ def could_hide(d: Duel, seat: int) -> list[str]:
             if CARDS[n].kind != MONSTER and CARDS[n].sub != "field" and unseen(d, seat, n) > 0]
 
 
-NAME_COST = 1000
-RIPE = 3
+GUESSES = ("attack", "summon", "neither")  # what a face-down card may be said to answer
+GUESS_COST = 1000
 
 
-def sign(card: Card) -> str:
-    return "attack" if "attack" in card.answers else "summon" if "summon" in card.answers else "other"
+def guessed_right(card: Card, what: str) -> bool:
+    return what in card.answers if what != "neither" else not card.answers & {"attack", "summon"}
 
 
-def _name(d: Duel, seat: int, cid: str, picks: tuple) -> None:
-    d.flags[("named", seat)] = d.turn
-    right = picks[0] in (d.name[cid], sign(CARDS[d.name[cid]]))
-    d.say("name", seat, cid, picks[0], right)
+def _guess(d: Duel, seat: int, cid: str, picks: tuple) -> None:
+    """Say what a face-down card of theirs answers. Right: it is destroyed. Wrong: it stays hidden, and you pay."""
+    d.flags[("guessed", seat)] = d.turn
+    right = guessed_right(d.card(cid), picks[0])
+    d.say("guess", seat, cid, picks[0], right)
     d.shown = True
     if right:
         destroy(d, [cid])
     else:
-        hurt(d, seat, NAME_COST, cid)
+        hurt(d, seat, GUESS_COST, cid)
 
 
 def frozen(d: Duel, m: Mon) -> bool:
@@ -1240,7 +1236,7 @@ def ends_battle(d: Duel, move: Move) -> bool:
     if d.phase != "battle" or d.ask is None or d.ask.kind != "main":
         return False
     verb, cid, _ = move
-    if verb in ("attack", "end", "name"):
+    if verb in ("attack", "end", "guess"):
         return False
     if verb == "play":
         card = CARDS[d.name[cid]]
@@ -1349,7 +1345,7 @@ def _end(d: Duel, seat: int, cid: str, picks: tuple) -> None:
 
 _MAIN: dict[str, Callable[..., None]] = {
     "summon": _summon, "set": _set, "flip": _flip, "turn": _turn, "attack": _attack, "use": _use, "call": _call,
-    "end": _end, "name": _name, "play": lambda d, seat, cid, picks: _begin(d, seat, cid, picks, "play"),
+    "end": _end, "guess": _guess, "play": lambda d, seat, cid, picks: _begin(d, seat, cid, picks, "play"),
 }
 
 

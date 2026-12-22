@@ -8,12 +8,13 @@ card in hand.
 from __future__ import annotations
 
 import math
-from typing import Any, Callable, Optional
+from typing import Any, Callable
 
 from src.engine import yugioh_core as Y
 from src.engine.yugioh_core import ATK, CARDS, DEF, MONSTER, PASS, SET, Card, Duel, Mon, Move
 
 BLUFF = 0.04  # what a spell laid down for show is worth
+FLAG = True
 LET_BE = 0.25  # an answer must be worth this much more than silence
 
 
@@ -492,12 +493,12 @@ def _attack(d: Duel, me: int, m: Mon, target: str, fear: float) -> float:
 
 
 def rate(d: Duel, me: int, move: Move, fear: float) -> float:
-    """How good a main-phase move looks on its own; ending the turn is 0."""
+    """How good a main-phase move looks on its own; one that is not worth making is below 0."""
     verb, cid, picks = move
     if verb == "attack":
         return _attack(d, me, d.mon(cid), picks[0] if picks else "", fear) + 0.02
     if verb == "end":
-        return 0.0
+        return 0.05
     if verb == "summon":
         return _land(d, me, d.card(cid), picks, ATK)
     if verb == "set":
@@ -505,6 +506,10 @@ def rate(d: Duel, me: int, move: Move, fear: float) -> float:
         if card.kind == MONSTER:
             return _land(d, me, card, picks, SET)
         waits = 0.0 if d.phase == "after" or d.turn == 1 or not d.up(me) else -0.1
+        if FLAG:
+            down = sum(1 for b in d.back[me] if b is not None)
+            if down >= 2 and Y.unseen(d, 1 - me, "Heavy Storm") > 0:
+                waits -= 0.2 * (down - 1)
         if card.kind == Y.TRAP:
             return 0.35 + waits
         return 0.2 + waits if card.answers else BLUFF - 0.1
@@ -516,8 +521,9 @@ def rate(d: Duel, me: int, move: Move, fear: float) -> float:
         return _flip(d, me, d.mon(cid))
     if verb == "call":
         return _call(d, me, cid)
-    if verb == "name":
-        return -1.0  # only a bot that looks ahead tries it
+    if verb == "guess":
+        p = odds(d, me, d.spell(cid))[picks[0]]
+        return p * 0.95 - (1 - p) * pain(d.lp[me], Y.GUESS_COST) - 0.05
     m = d.mon(cid)  # turn
     foe_top = top_attack(d, 1 - me)
     atk = Y.attack_of(d, m)
@@ -532,15 +538,10 @@ def rate(d: Duel, me: int, move: Move, fear: float) -> float:
 
 
 def odds(d: Duel, me: int, b: Any) -> dict[str, float]:
-    """How likely their face-down card is each card it may be."""
+    """How likely each guess at their face-down card is right."""
     w = {n: guess(d, CARDS[n], b) * Y.unseen(d, 1 - me, n) for n in Y.could_hide(d, 1 - me)}
     total = sum(w.values()) or 1.0
-    return {n: v / total for n, v in w.items()}
-
-
-def naming(d: Duel, me: int, cid: str, name: str) -> float:
-    p = odds(d, me, d.spell(cid)).get(name, 0.0)
-    return p * 0.95 - (1 - p) * pain(d.lp[me], Y.NAME_COST) - 0.05
+    return {what: sum(v for n, v in w.items() if Y.guessed_right(CARDS[n], what)) / total for what in Y.GUESSES}
 
 
 def fear_of(d: Duel, me: int) -> float:
@@ -553,70 +554,57 @@ def fear_of(d: Duel, me: int) -> float:
 
 def quick(d: Duel, rng: Any) -> Move:
     """A sensible move at once, a little different each time."""
-    ask, noise = d.ask, rng.random
+    listed = d.ask.moves if d.ask.kind != "main" else [m for m in Y.moves(d) if m[0] != "guess"]
+    if len(listed) == 1:
+        return listed[0]
+    noise = rng.random
+    best, top = listed[0], -99.0
+    for move, v in zip(listed, look(d, listed)):
+        v += 0.12 * noise()
+        if v > top:
+            best, top = move, v
+    return best
+
+
+def look(d: Duel, listed: list[Move]) -> list[float]:
+    """How good each move of this decision looks at first sight, in cards."""
+    ask, me = d.ask, d.ask.seat
     if ask.kind == "main":
-        listed = [m for m in Y.moves(d) if m[0] != "name"] if d.rules else Y.moves(d)
-        if len(listed) == 1:
-            return listed[0]
-        me = ask.seat
         fear = fear_of(d, me)
-        best, top = listed[-1], 0.0
-        for move in listed:
-            v = rate(d, me, move, fear) + 0.12 * noise()
-            if v > top + 0.06:
-                best, top = move, v
-        return best
+        return [rate(d, me, m, fear) for m in listed]
     if ask.kind == "respond":
-        return answer(d, ask, noise)
-    return pick(d, ask, noise)
+        return [LET_BE if m[0] == "pass" else _answer(d, me, m) for m in listed]
+    return [_pick(d, me, ask.about, m) for m in listed]
 
 
-def answer(d: Duel, ask: Y.Ask, noise: Callable[[], float]) -> Move:
-    if len(ask.moves) == 1:
-        return PASS
-    me, best, top = ask.seat, PASS, LET_BE
-    for move in ask.moves:
-        if move[0] == "pass":
-            continue
-        v = PLAY[d.name[move[1]]](d, me, move[1], move[2]) + 0.12 * noise()
-        if d.chain and any(l[1] != me and l[4] and move[1] in l[5] for l in d.chain):
-            v += 0.75  # it is lost anyway
-        if v > top:
-            best, top = move, v
-    return best
+def _answer(d: Duel, me: int, move: Move) -> float:
+    v = PLAY[d.name[move[1]]](d, me, move[1], move[2])
+    if d.chain and any(l[1] != me and l[4] and move[1] in l[5] for l in d.chain):
+        v += 0.75  # it is lost anyway
+    return v
 
 
-def pick(d: Duel, ask: Y.Ask, noise: Callable[[], float]) -> Move:
-    cid, what, _, _ = ask.about
-    me = ask.seat
-
-    def rated(move: Move) -> float:
-        if not move[2]:
-            return 0.0
-        p = move[2][0]
-        if what in ("discard", "limit"):
-            return -keep(d, me, p)
-        if what == "take":
-            return keep(d, me, p) + (0.3 if d.card(p).level <= 4 else 0)
-        if what == "summon":
-            card = d.card(p)
-            return 0.3 + card.atk / 2200 + 1.6 * _EXTRA.get(card.name, 0.0)
-        if what == "banish":
-            return -0.1 * d.card(p).atk / 1000 if any(p in g for g in d.grave) else _hit(d, me, p)
-        if what == "banish both":
-            return body(d, d.mon(p)) - body(d, d.mon(cid)) * 0.8
-        if what in ("destroy", "tribute", "send back", "turn down"):
-            return _hit(d, me, p) if d.side(p) != me else _hit(d, me, p) - 0.2
-        if what == "steal":
-            return 1.0 if p == "hand" else 0.1
-        return 1.0
-
-    best, top = ask.moves[0], -99.0
-    for move in ask.moves:
-        v = rated(move) + 0.05 * noise()
-        if v > top:
-            best, top = move, v
-    return best
+def _pick(d: Duel, me: int, about: tuple, move: Move) -> float:
+    if not move[2]:
+        return 0.0
+    cid, what = about[:2]
+    p = move[2][0]
+    if what in ("discard", "limit"):
+        return -keep(d, me, p)
+    if what == "take":
+        return keep(d, me, p) + (0.3 if d.card(p).level <= 4 else 0)
+    if what == "summon":
+        card = d.card(p)
+        return 0.3 + card.atk / 2200 + 1.6 * _EXTRA.get(card.name, 0.0)
+    if what == "banish":
+        return -0.1 * d.card(p).atk / 1000 if any(p in g for g in d.grave) else _hit(d, me, p)
+    if what == "banish both":
+        return body(d, d.mon(p)) - body(d, d.mon(cid)) * 0.8
+    if what in ("destroy", "tribute", "send back", "turn down"):
+        return _hit(d, me, p) if d.side(p) != me else _hit(d, me, p) - 0.2
+    if what == "steal":
+        return 1.0 if p == "hand" else 0.1
+    return 1.0
 
 
 def guess(d: Duel, card: Card, thing: Any) -> float:
@@ -643,4 +631,4 @@ def play_out(d: Duel, rng: Any, until: int) -> None:
         Y.take(d, quick(d, rng))
 
 
-__all__ = ["worth", "quick", "play_out", "guess", "keep", "body", "rate", "fear_of", "Optional"]
+__all__ = ["worth", "quick", "play_out", "guess", "keep", "body", "look", "odds"]

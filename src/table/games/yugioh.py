@@ -321,7 +321,7 @@ _BEATS: dict[str, Any] = {
     "discard": lambda seat, cid: {"seat": seat, "card": cid},
     "mill": lambda seat, cid: {"seat": seat, "card": cid},
     "swallow": lambda seat, cid, prey: {"seat": seat, "card": cid, "target": prey},
-    "name": lambda seat, cid, name, right: {"seat": seat, "card": cid, "name": name, "right": right},
+    "guess": lambda seat, cid, what, right: {"seat": seat, "card": cid, "said": what, "right": right},
 }
 
 GAME = Yugioh()
