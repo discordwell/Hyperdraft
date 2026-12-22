@@ -1,7 +1,7 @@
 /* The court. `--s` is a unit of it in pixels (Board.tsx); a block's box and its faces come from layout.ts. */
 @font-face { font-family: Nib; src: url('./nib.woff2') format('woff2'); font-display: block; }
 
-.yg, .yg-piece {
+.yg, .yg-piece, .yg-story {
   --yg-bone: #f3ecdf; --yg-ink: #1c2140; --yg-red: #b8202f; --yg-blue: #1f3585; --yg-chip: #f6eedd; --yg-gold: #f0bf4c;
 }
 .yg { position: absolute; inset: 0; }
@@ -67,6 +67,7 @@
 .yg-chip .yg-sign { width: .62em; height: .62em; }
 .yg-chip[data-tone=attack] { color: var(--yg-red); }
 .yg-chip[data-tone=guard] { color: var(--yg-blue); }
+.yg-chip.yg-stopped { color: rgb(28 33 64 / .5); }
 .yg-chip[data-solid] { background: var(--yg-red); color: #fff3df; box-shadow: 0 .09em 0 #741020, 0 .22em .3em rgb(20 20 50 / .38); }
 .yg-chip .t-stat { gap: 0; }
 .yg-chip .t-then { background: var(--yg-ink); color: #fff; font: inherit; border-radius: 2px; }
@@ -300,6 +301,7 @@
 .yg-question .yg-says { max-width: calc(760 * var(--s)); }
 .yg-question .yg-says:not([data-reads]) { max-width: calc(400 * var(--s)); text-align: right; text-wrap: balance; }
 .yg .yg-says { padding: .34em .8em .4em; background: rgb(28 33 64 / .92); color: #fff6e2; font-weight: 600; font-size: max(15px, calc(23 * var(--s))); }
+.yg-stops { position: absolute; z-index: 12; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none; animation: yg-in .12s; }
 .yg-says[data-reads] { background: #f7f1e3; color: #1c2140; }
 .t-table:has(.yg-court[data-reads]) .t-inspect:not([data-pinned]) { display: none; } /* its words stand over it */
 .yg-answer .t-fate { display: none; }
@@ -312,6 +314,10 @@
 .yg-question .t-undo[aria-disabled=true] { display: none; }
 .yg-question .yg-controls { flex-direction: row-reverse; align-items: flex-end; animation: yg-rise .34s cubic-bezier(.2, .8, .25, 1.1) both; }
 .yg-question .yg-controls .t-end { width: calc(230 * var(--s)); height: calc(198 * var(--s)); font-size: calc(44 * var(--s)); }
+/* A raised card shares the big button's room between firing it and putting it back, so that nothing above them moves. */
+.yg-question .yg-controls:has([data-back]) { gap: calc(24 * var(--s)); }
+.yg-question .yg-controls .t-undo[data-back] { width: 100%; min-height: 0; height: calc(52 * var(--s)); padding: 0; gap: .3em; font-size: calc(27 * var(--s)); }
+.yg-question .yg-controls:has([data-back]) .t-end { height: calc(122 * var(--s)); }
 
 /* ---- the chain: what is being played */
 .yg-chain { position: absolute; left: calc(71vw + 14px); top: 44%; z-index: 13; width: min(210px, 34vw); }
@@ -407,6 +413,7 @@
 
 /* ---- a phone */
 .yg[data-phone] .yg-question { inset: auto 0 24px; justify-items: center; padding: 0 8px; }
+.yg[data-phone] .yg-stops { font-size: 13px; }
 .yg[data-phone] .yg-question .yg-says { max-width: 100%; text-align: center; }
 .yg[data-phone] .yg-answers { gap: 12px; max-width: 100%; }
 .yg[data-phone] .yg-answer { width: 104px; }
@@ -415,12 +422,16 @@
 .yg-question .yg-controls { margin-bottom: 22px; flex-direction: column; align-items: stretch; }
 .yg[data-phone] .yg-question .yg-controls .t-end { width: 108px; height: 137px; font-size: 22px; }
 .yg[data-phone] .yg-question .t-undo { width: auto; }
+.yg[data-phone] .yg-question .yg-controls .t-undo[data-back] { width: 100%; height: 40px; font-size: 16px; }
+.yg[data-phone] .yg-question .yg-controls:has([data-back]) { gap: 13px; }
+.yg[data-phone] .yg-question .yg-controls:has([data-back]) .t-end { height: 84px; }
 .yg[data-phone] .yg-controls .t-end { width: 92px; height: 100%; padding: 0 6px; font-size: 18px; box-shadow: 0 6px 0 #131f52, 0 10px 10px rgb(20 20 50 / .4); }
 .yg[data-phone] .yg-controls .t-end[data-quiet] { box-shadow: 0 6px 0 #cabda8, 0 10px 10px rgb(20 20 50 / .38); }
 .yg[data-phone] .yg-controls .t-undo { width: 50px; padding: 4px; font-size: 13px; box-shadow: 0 6px 0 #cabda8, 0 10px 10px rgb(20 20 50 / .38); }
 .yg[data-phone] .yg-corner .yg-controls { height: 100%; gap: 8px; }
 .yg[data-phone] .yg-danger, .yg[data-phone] .yg-life[data-side=foe] .yg-danger { left: 0; top: auto; bottom: -16px; font-size: 20px; }
 .yg[data-phone] .yg-danger:not(.yg-more) small { display: none; }
+.yg[data-phone] .yg-life[data-side=foe] .yg-danger { bottom: -21px; }
 .yg[data-phone] .yg-life[data-side=you] .yg-more { left: 104px; bottom: -26px; }
 .yg[data-phone] .yg-stance { padding: 9px 12px; transform: translate(-50%, -100%); font-size: 25px; }
 .yg[data-phone] .yg-life:has(.yg-danger) { z-index: 3; }
@@ -447,6 +458,27 @@
 .yg[data-phone] .yg-tray { top: 0; width: calc(100% - 12px); max-height: calc(var(--yg-room) - 16px); padding: 12px; transform: translate(-50%, 6px); }
 .yg[data-phone] .yg-tray-head { flex-wrap: wrap; gap: 4px 12px; }
 .yg[data-phone] .yg-tray-head > span:not(.yg-tray-ways) { order: 1; flex-basis: 100%; }
+
+/* ---- the match in one picture, on its last page. The blue is a lighter one than the board's, to stand as a line. */
+.yg-story { --you: #3a5bc4; --foe: #b8202f; width: 100%; }
+.yg-story-said { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 4px; font-size: 15px; }
+.yg-story-said span { border-bottom: 3px solid var(--foe); }
+.yg-story-said span[data-side=you] { border-color: var(--you); }
+.yg-story-said b { display: inline-block; min-width: 2.1em; font: 400 24px/1 Nib, var(--t-font); text-align: right; }
+.yg-story-said small { font-size: 14px; opacity: .75; }
+.yg-story svg { display: block; width: 100%; overflow: visible; cursor: pointer; touch-action: pan-y; }
+.yg-story-floor { stroke: rgb(28 33 64 / .28); }
+.yg-story-near { stroke: rgb(28 33 64 / .45); }
+.yg-story-life { fill: none; stroke: var(--foe); stroke-width: 2.4; stroke-linejoin: round; }
+.yg-story-dot { fill: var(--foe); stroke: #f7f1e3; stroke-width: 2; }
+.yg-story-life[data-side=you] { stroke: var(--you); }
+.yg-story-dot[data-side=you] { fill: var(--you); }
+.yg-story-blows { display: flex; justify-content: center; gap: 8px; margin-top: 10px; }
+.yg-story-blows button { display: grid; flex: 0 1 136px; min-width: 0; grid-template-columns: auto auto; align-items: center; justify-content: center; gap: 6px; padding: 6px 4px; border: 0; background: rgb(28 33 64 / .07); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.yg-story-blows button:hover { background: rgb(28 33 64 / .15); }
+.yg-story-face { width: 34px; }
+.yg-story-blows b { font: 400 21px/1 Nib, var(--t-font); }
+.yg-story-blows small { grid-column: 1 / -1; font-size: 12.5px; text-align: center; white-space: nowrap; }
 
 /* ---- pictures outside a match */
 .yg-piece { position: relative; display: block; overflow: hidden; max-width: none; flex: none; }

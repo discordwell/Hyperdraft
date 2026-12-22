@@ -52,6 +52,8 @@ from src.ai.mtg import registry
 from src.ai.mtg.hand import PLACING, HandPort, open_choice, person, placed, sit
 from src.ai.mtg.stops import step_name
 from src.ai.mtg.words import Words, plain
+from src.cards.mtg import CARDS
+from src.engine.types import EventLog
 from src.table.game import Dealt, Deck, Happening, Setup, TableGame
 from src.table.games import _mtg_board as view
 from src.table.games._ladder import deal_from
@@ -60,7 +62,7 @@ from src.table.games._mtg_tell import tell
 
 _WORLD = "_core_world_seat"  # a copy the bots or a preview look into (``src/ai/core/fork.py``): nobody watches it
 _TOLD = "_table_told"
-_OWN_AFFAIR = (*PLACING, "first", "mana")  # what a person does with their own things before it is a move
+_OWN_AFFAIR = (*PLACING, "mark", "first", "mana")  # what a person does with their own things before it is a move
 LINES = 8           # ways to play a turn it offers an AI to weigh
 _GO, _TO_COMBAT, _END = (Action(f"go:{what}", "", kind) for what, kind in (("attack", "attack"), ("combat", "combat"), ("end", "end")))
 _LETS_GO = ("pass", "go:end", "go:combat")  # moves that do nothing themselves: their step shows the board as it was
@@ -96,7 +98,7 @@ class _Watched:
         mover = P.PORT.decision(game).seat
         said = {seat: _said(game, seat, a, mover) for seat in _readers(game)}
         told: dict[str, list[Happening]] = {seat: [] for seat in said}
-        own = {seat: view.board(game, seat) for seat in said} if a.id in _LETS_GO else {}
+        own = {seat: view.board(game, seat) for seat in said} if a.id == "pass" or a.id.startswith("go:") else {}
         since = len(game.state.event_log)
 
         def tell(g: Any, kind: str, source: Optional[str], **facts: Any) -> None:
@@ -167,12 +169,17 @@ def _readers(game: Any) -> list[str]:
 class MagicTable(TableGame):
     id, name, port, hand = "mtg", "Magic", _BotPort(), _PersonPort()
     asides = frozenset({"stop", "hold", "mana"})
+    #: Nothing in the rules reads what has happened longer ago than the move it happened in.
+    passing = {"GameState.event_log": EventLog(), "Interceptors._by_priority": None, "PrioritySystem._zone_abilities": {}}
 
     def decks(self) -> list[Deck]:
         return [Deck(key, name, line, view.picture("art", card)) for key, (name, line, card) in DECKS.items()]
 
     def first_match(self) -> tuple[str, str]:
         return "mono_red_netdeck", "golgari_midrange_netdeck"     # the evenest pairing of the field, and a short one
+
+    def printed(self) -> dict[str, Any]:
+        return CARDS
 
     def deal(self, setup: Setup) -> Dealt:
         def start(game: Any) -> None:
@@ -292,7 +299,7 @@ def _by_hand(made: list[tuple[str, Action]], placed: dict[str, str]) -> tuple[Ac
             line += _put(("guard", "unguard"), placed, dict(a.blocks))
             line.append(Action("go:block", "", "block"))
         elif kind == "several":
-            line += [Action("pick:" + json.dumps(i, separators=(",", ":")), "", "pick") for i in P.selection(a.id)]
+            line += [Action("pick:" + json.dumps(i, separators=(",", ":")), "", "mark") for i in P.selection(a.id)]
             line.append(Action("done", "", "done"))
         else:
             line.append(a)

@@ -264,13 +264,13 @@ def table(s: Site, side: int, key: str) -> int:
     return c
 
 
-def test_who_looks_at_the_portrait_burns_its_heat_and_pays_the_director():
+def test_who_looks_at_the_portrait_burns_its_heat_and_the_director_draws():
     s = site("blackfiles", "serpent")
     portrait = hold(s, GUARDS, lambda card: card.key == "portrait")
     laid(s, portrait, 1, 2)
-    money, hand = s.money[GUARDS], len(s.hand[THIEVES])
+    files, hand = len(s.hand[GUARDS]), len(s.hand[THIEVES])
     s.do(("use", next(c for c in s.table[THIEVES] if s.cards[c].key == "ilya"), 1))
-    assert len(s.hand[THIEVES]) == hand - 2 and s.money[GUARDS] == money + 2
+    assert len(s.hand[THIEVES]) == hand - 2 and len(s.hand[GUARDS]) == files + 1
     assert s.cells[1].card == portrait  # looked at, not opened
 
 
@@ -290,7 +290,7 @@ def test_in_the_aftercare_ward_what_was_stolen_warms_what_is_laid():
 
 @pytest.mark.parametrize(("money", "burned", "left"), [(7, 0, 1), (3, 2, 1), (1, 3, 1)])
 def test_the_benefactor_takes_money_before_a_lie_takes_cards(money, burned, left):
-    s = site("corridor", "graves")
+    s = site("corridor", "wreckers")
     laid(s, hold(s, GUARDS, lambda card: card.kind == "order"), 1, 2)  # burns three
     table(s, THIEVES, "benefactor")
     s.money[THIEVES], hand = money, len(s.hand[THIEVES])

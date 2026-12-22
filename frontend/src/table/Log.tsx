@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { cardIn, played, springs, type Played } from './beats';
 import type { GameModule } from './module';
 import type { Board, Page, Step, Who } from './types';
+import { LIFE } from './heard';
 import { UNSEEN, changeAt, diesByDefault, fatesOf } from './kit/compare';
 import type { Table } from './useTable';
 import { Sheet } from './kit/Sheet';
@@ -76,25 +77,30 @@ export function tellBeat({ beat, board }: Played, before: Board, game: GameModul
     const name = whom === 'you' || whom === 'foe' ? nameOf(page, whom) : called(whom);
     if (name) parts.push(`${name}: ${field.join(' ').replace(/_/g, ' ')} ${change.from} → ${change.to}`);
   }
-  const gone = [...fatesOf(before, board, game.dies ?? diesByDefault)].flatMap(([id, f]) => (f.kind === 'dies' ? called(id) ?? [] : []));
+  const gone = [...fatesOf(before, board, game.dies ?? diesByDefault)].flatMap(([id, f]) => (f.kind === 'dies' ? before.cards[id]?.name ?? called(id) ?? [] : [])); // as it was called when it stood there
   if (gone.length) parts.push(`gone: ${listed(gone)}`);
   const head = shown && springs(beat) ? `${shown} springs` : source;
   if (!parts.length) return shown ? head! : source && at ? `${source}, ${at}` : null;
   return `${head ? `${head}. ` : ''}${parts.join(', ')}`;
 }
 
+/** A thing that happened inside a step. `hurt`: which side itself had less life after it. */
+export interface Line { says: string; card: string | null; hurt: Who[] }
+const SIDES: readonly Who[] = ['you', 'foe'];
+const hurtIn = (was: Board, is: Board): Who[] => SIDES.filter((who) => Object.entries(is[who]).some(([key, value]) => LIFE.test(key) && Number(value) < Number(was[who][key])));
+
 /** What happened inside a step, a line each; last, who is gone that no beat has told of. */
-export function insideOf(step: Step, before: Board, game: GameModule, page: Omit<Page, 'steps'>): { says: string; card: string | null }[] {
-  const lines: { says: string; card: string | null }[] = [];
+export function insideOf(step: Step, before: Board, game: GameModule, page: Omit<Page, 'steps'>): Line[] {
+  const lines: Line[] = [];
   let at = before;
   for (const one of played(step, before, game.beat)) {
     const says = tellBeat(one, at, game, page);
-    if (says) lines.push({ says, card: cardIn(one.beat) ?? one.beat.source ?? null });
+    if (says) lines.push({ says, card: cardIn(one.beat) ?? one.beat.source ?? null, hurt: hurtIn(at, one.board) });
     at = one.board;
   }
   if (step.undoes === null) {
     const gone = [...fatesOf(at, step.board, game.dies ?? diesByDefault)].filter(([, f]) => f.kind === 'dies').map(([id]) => at.cards[id]?.name).filter(Boolean);
-    if (gone.length) lines.push({ says: `Gone: ${listed(gone)}`, card: null });
+    if (gone.length) lines.push({ says: `Gone: ${listed(gone)}`, card: null, hurt: [] });
   }
   return lines;
 }

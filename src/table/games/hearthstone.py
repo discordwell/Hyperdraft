@@ -45,12 +45,16 @@ class Hearthstone(TableGame):
     # owner 2026-12-22, on its name: "Nine Fires is a good name."
     id, name, port, hand = "hearthstone", "Nine Fires", PORT, HAND
     looks = 8  # of three deals all agreed one time in nine on what one card in three decides
+    passing = {"Game.log": None}
 
     def decks(self) -> list[Deck]:
         return [Deck(cls, cls, CARDS[f"hero_{cls}"].text, picture(CARDS[f"hero_{cls}"])) for cls in registry.CLASSES]
 
     def first_match(self) -> tuple[str, str]:
-        return "Paladin", "Warrior"
+        return "Paladin", "Druid"
+
+    def printed(self) -> dict[str, Any]:
+        return CARDS
 
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup)

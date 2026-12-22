@@ -79,6 +79,26 @@ def _climbed(s, i, r, p):
     r.ready = True
 
 
+def _wake_one(s, i, r, p):
+    tired = _tired(s, i, r.id)
+    if len(tired) == 1:
+        C.find(s, tired[0])[1].ready = True
+    elif tired:
+        C.ask(s, i, "wake one", "Sparkbot", r.id)
+
+
+def _tired(s, i, new):
+    return [o.id for o in s.seats[i].floor if not o.ready and o.id != new]
+
+
+def _wake_do(s, q, pick):
+    C.find(s, pick)[1].ready = True
+
+
+C.ASKS["wake one"] = C.Asking("Which robot is ready again?", lambda s, q: [
+    (x, f"Sparkbot: {C.named(s, x)} is ready again") for x in _tired(s, q.seat, q.ctx[0])], _wake_do)
+
+
 DRONE = ("Drone: for 1 more it may be built alone, and then attack at once. Once a turn it may climb onto a robot of yours, "
          "or off one it was not put on this turn.")
 
@@ -87,14 +107,14 @@ CARDS = (
            "Not out of a Tinkerling.", on={"ally_breaks": _climbs_out}),
     # chassis
     chassis("Tinkerling", 1, 1, 1, 1),
-    chassis("Sparkbot", 1, 1, 2, 1),
+    chassis("Sparkbot", 1, 1, 2, 1, "When you build it, another robot of yours is ready again.", on={"build": _wake_one}),
     chassis("Whirring Initiate", 1, 1, 1, 1, "When you build it, draw a card if you have another robot.",
             on={"build": lambda s, i, r, p: C.draw(s, i, 1) if len(s.seats[i].floor) > 1 else None}),
     chassis("Linked Crawler", 2, 0, 2, 1, "+1 power for each other robot of yours.",
             on={"power": lambda s, i, r, p: len(s.seats[i].floor) - 1}),
     chassis("Magenta Buzzer", 2, 3, 1, 1, "Only a robot with no parts can block it.",
             on={"dodges": lambda s, a, b: bool(b.parts)}),
-    chassis("Affection-Bot", 2, 1, 4, 2, "When a part is welded on it, draw a card.",
+    chassis("Affection-Bot", 2, 1, 4, 2, "When a part is welded on it, or a drone climbs onto it, draw a card.",
             on={"welded_here": lambda s, i, r, p, new: C.draw(s, i, 1)}),
     chassis("Skitterswarm", 3, 1, 2, 1, "When you build it, build two Tinkerlings.", on={"build": _tinker(2)}),
     chassis("Crowd Marcher", 3, 3, 4, 1, "When it attacks, +1 power for each robot attacking beside it.",
@@ -115,8 +135,8 @@ CARDS = (
     # programs and machines
     program("Joybomb", 2, "Break a robot of yours. Your other robots have +2 power this turn.", _joybomb, my_robots),
     program("Swarm Surge", 3, "Your robots are ready again, and you may attack again this turn.", _all_ready),
-    machine("Mass-Production Line", 2, "At the start of your turn, build a Tinkerling, with a part from the yard on it if "
-            "you like.", start=_line),
+    machine("Mass-Production Line", 2, "When you set it up, and at the start of each turn of yours, build a Tinkerling, "
+            "with a part from the yard on it if you like.", **{"set up": _line, "start": _line}),
 )
 
 DECKS = (

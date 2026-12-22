@@ -8,7 +8,9 @@ A person brings Claude, or any AI that speaks MCP, and it sits down in a card ga
 2. The page shows one address, `https://<site>/mcp`, to add to their app once (Claude: Connectors, Add custom connector, no sign-in; Claude Code: `claude mcp add --transport http hyperdraft https://<site>/mcp`), and one message holding the **code** of the seat.
 3. The AI calls `sit` with the code; the page sees it arrive. The code is the only key to the seat, and all it opens is that seat. The AI is never told the person's match id.
 
-An AI with no code can open a match itself (`games`, `new_match`) and hands its person a link to sit down or to watch.
+An AI with no code can open a match itself (`games`, `new_match`, `new_draft`) and hands its person a link to sit down or to watch.
+
+At the draft it can take the person's place for the whole run: one code opens the packs, the deck and all three matches, and the page only watches (`src/table/drafting.py`, `AtDraft` in `src/server/routes/draft.py`). With every pack it is told what each card is worth to its deck so far and by itself, by our Hard drafter, in the order that drafter would take them; a card's text is told once. It is never told what the others hold, only what a person in its place sees.
 
 ## The tools (`src/server/guests.py`)
 
@@ -17,7 +19,8 @@ An AI with no code can open a match itself (`games`, `new_match`) and hands its 
 | `sit`, `look` | the deck's plan, the position in words, every card's text, the moves with short handles |
 | `try_moves` | what a whole line would do, exactly; what hidden cards decide reads `?` |
 | `think` | a longer look than the one that comes with every turn: the best few lines, ours and any the AI names, and how often each wins when played on to the end against hands they may hold; what it leads to, the likely answers, whether the other side can win next turn, and the chance of each card in its hand |
-| `play` | makes the line, stops where something was turned up, then waits for the other side and answers with the next turn |
+| `play` | asks once, before it makes a line that wins at least 10 in 100 less often than the best one, whether that is meant (a line nobody has weighed is weighed first; sent again it is played); makes the line, stops where something was turned up, then waits for the other side and answers with the next turn |
+| `play`, in a draft | takes cards by name; then `in:`, `out:`, `pair:WU`, `lands:W9 U8` lay out the deck and `begin` deals the match; after a win, the name of a card of the beaten deck |
 | `wait`, `note`, `handbook` | holds until its move; keeps its plan with the match; the rest of the handbook |
 
 Every "your move" comes with the lines weighed for four seconds, since an AI that has to ask plays most turns without. One call plays a turn and brings back the next, and a card's text is told once, so a turn costs the AI a few hundred words to read. A call answers within 50 seconds whatever it waits for, since an app gives up after a minute: when the other side took most of that, the position comes without lines and says that `think` gives them. There is no session: a restart, a new chat or another app goes on with the same code.

@@ -108,9 +108,9 @@ def test_a_face_down_order_waits_for_the_other_seats_turn_and_is_not_named():
 
 def test_two_face_down_orders_on_one_attacker():
     """The first sends it home; the second finds nobody and stays (it crashed once)."""
-    f = table(["Fox"], hidden=["Riptide", "Piranhas"])
+    f = table(["Fox"], hidden=["Riptide", "Poison Pill"])
     attack(f, "Fox")
-    assert hand(f) == ["Fox"] and [h.card.name for h in f.seats[1].hidden] == ["Piranhas"]
+    assert hand(f) == ["Fox"] and [h.card.name for h in f.seats[1].hidden] == ["Poison Pill"]
 
 
 def test_an_empty_library_costs_more_each_time():

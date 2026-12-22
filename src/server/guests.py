@@ -12,7 +12,7 @@ import os
 import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
-from typing import Annotated, Any, AsyncIterator, Callable, Literal, Optional, Sequence
+from typing import Annotated, Any, AsyncIterator, Callable, Literal, Optional, Sequence, Union
 
 from fastapi import FastAPI, HTTPException
 from mcp.server import MCPServer
@@ -23,12 +23,14 @@ from pydantic import Field
 from starlette.responses import PlainTextResponse
 from starlette.routing import Route
 
-from src.server.routes import table
+from src.server import openings
+from src.server.routes import draft, table
 from src.table import store
+from src.table.drafting import Chair
 from src.table.game import GAME_IDS, table_game
-from src.table.guest import Seat
+from src.table.guest import NAMELESS, Seat
 from src.table.match import Stale
-from src.table.thinking import Line
+from src.table.thinking import Line, doubt, known
 from src.table.thinking import think as think_it_over
 
 log = logging.getLogger(__name__)
@@ -46,7 +48,8 @@ _thinking = asyncio.Semaphore(int(os.environ.get("HYPERDRAFT_GUEST_THINKERS", "2
 
 INSTRUCTIONS = """Hyperdraft: card games you can play against a person or a bot, in a seat of your own.
 
-With a code from a person: `sit`. Without one: `games`, then `new_match`, and give the person the link it returns.
+With a code from a person: `sit`. Without one: `games`, then `new_match`, and give the person the link it returns; `new_draft`
+opens a Magic draft, where you first take cards from packs and build a deck, then play three matches with the same code.
 Then, until the match is over: read the position and the lines weighed for you under it, `think` with lines of your own when
 your plan asks for something else, `try_moves` to see exactly what a line does, `play` your whole turn in one call. `play` waits for the other side and answers with your next turn; when it says they are
 still at it, call `wait`. Keep going by yourself: the person sits at the board and sees your moves there, not this chat.
@@ -67,6 +70,10 @@ class NoSeat(Exception):
     pass
 
 
+class Asked(Exception):
+    """Said instead of doing what was asked for."""
+
+
 class Late(Exception):
     """So many guests' lines are being looked at that this one's turn did not come in time."""
 
@@ -79,31 +86,50 @@ async def _along(until: float, do: Callable[..., Any], *args: Any) -> Any:
         raise Late
 
 
-async def _chair(code: str) -> tuple[table.Seated, Seat]:
+At = Union[table.Seated, draft.AtDraft]  # where a guest sits: at a match, or at the packs and the deck of a draft
+Place = Union[Seat, Chair]
+
+
+async def _chair(code: str, sits: bool = False) -> tuple[At, Place]:
+    """``sits``: it is about to say its name."""
     code = code.strip().upper()
-    match_id = await asyncio.to_thread(store.match_of, code)
     try:
-        seated = await table._at(match_id) if match_id else None
+        where = await asyncio.to_thread(store.sits_at, code)
+        seated: Optional[At] = await draft.seated(where["draft"]) if "draft" in where else await table._at(where["match"]) if where else None
     except HTTPException as gone:
         raise NoSeat(gone.detail)
+    except OSError:
+        raise NoSeat(table.LATER)
     if seated is None or seated.guest is None:
-        raise NoSeat("No seat has that code. Ask the person for the code on their page.")
-    seated.guest.guest.heard_now()
+        raise NoSeat("No seat has that code. Ask the person for the message with it.")
+    guest = seated.guest.guest
+    guest.heard_now()
+    if guest.name is None and not sits:  # it plays all the same: the seat is taken, and its code is told no more
+        guest.name = NAMELESS
+        await seated.save()
+        seated.tell()
     return seated, seated.guest
 
 
-async def _at_the_table(code: str, do: Callable[[table.Seated, Seat, float], Any],
-                        then: Optional[Callable[[table.Seated, Seat, float], Any]] = None) -> str:
+async def _at_the_table(code: str, do: Callable[[At, Place, float], Any],
+                        then: Optional[Callable[[At, Place, float], Any]] = None, sits: bool = False) -> str:
     """What ``do`` says, done while nothing else can change the match; ``then`` is told below it and holds nobody up.
     Both are given the moment (time.monotonic) by which the call has to have answered."""
     until = time.monotonic() + CALL_S
     try:
-        seated, chair = await _chair(code)
+        seated, chair = await _chair(code, sits)
         async with seated.lock:
             said = await do(seated, chair, until)
-        return f"{said}\n\n{await then(seated, chair, until)}" if then else said
-    except NoSeat as no:
-        return str(no)
+        if then is None:
+            return said
+        if isinstance(chair, Chair):  # a draft goes on in a match
+            seated, chair = await _chair(code)
+        said = f"{said}\n\n{await then(seated, chair, until)}"
+        if isinstance(chair, Seat) and chair.drafted and seated.match.ended is not None:  # and a match in the draft
+            said += f"\n\n{await asyncio.to_thread((await _chair(code))[1].report)}"
+        return said
+    except (NoSeat, Asked) as said:
+        return str(said)
     except Late:
         return "Too many are asking at once: nothing was done. Ask again."
     except Stale:
@@ -128,26 +154,48 @@ async def _thought(chair: Seat, seconds: float, until: float, own: Sequence[Line
     return work.result() if work.done() and work.exception() is None else NO_TIME
 
 
+async def _second_look(seated: table.Seated, chair: Seat, moves: Sequence[str], until: float) -> None:
+    """Ask once, instead of playing it, about a line that wins much less often than the best we know. One that nobody has
+    weighed is weighed first: most of what a small model loses it loses by lines of its own."""
+    match = seated.match
+    if chair.warned == len(match.log) or not chair.worth_thinking():
+        return
+    try:
+        ids, _ = await _along(until - GLANCE_S, chair.meant, moves)
+        line = tuple((await _along(until - GLANCE_S, match.ahead, ids, chair.seat))["moves"]) if ids else ()
+    except Late:
+        return
+    if line and known(chair, line) is None:
+        await _thought(chair, GLANCE_S, min(until - LEAST_S, time.monotonic() + 2 * GLANCE_S), [line])  # or played unweighed
+    if line and (words := doubt(chair, line)):
+        chair.warned = len(match.log)
+        raise Asked(words)
+
+
 def _thought_over(work: asyncio.Future) -> None:
     _thinking.release()
     if not work.cancelled() and (broke := work.exception()):
         log.error("thinking broke", exc_info=broke)
 
 
-async def _told(seated: table.Seated, chair: Seat, until: float) -> str:
+async def _told(seated: At, chair: Place, until: float) -> str:
     """The position, and at its move what we think of it: an AI that has to ask for that plays most turns without."""
+    if isinstance(seated, table.Seated) and seated.now is not seated.match.now:
+        await seated.save()  # a restart forgets nothing that somebody was told
     said = await asyncio.to_thread(chair.report)
     if not chair.mine or not chair.worth_thinking():
         return said
     return f"{said}\n\n{await _thought(chair, GLANCE_S, until)}"
 
 
-async def _their_turn(seated: table.Seated, chair: Seat, until: float) -> str:
+async def _their_turn(seated: At, chair: Place, until: float) -> str:
     """Hold until it is the guest's move, then tell it."""
-    match = seated.match
-    await seated.until(lambda: chair.mine or match.ended is not None, min(WAIT_S, until - time.monotonic()))
+    if isinstance(chair, Chair):
+        return await _told(seated, chair, until)
+    ready = lambda: seated.now.mover == chair.seat or seated.now.ended is not None
+    await seated.until(ready, min(WAIT_S, until - time.monotonic()))
     chair.guest.heard_now()
-    if chair.mine or match.ended is not None:
+    if ready():
         return await _told(seated, chair, until)
     return "They are still at it. Call `wait` again."
 
@@ -186,12 +234,27 @@ async def new_match(
                      deck=their_deck if against == "person" else deck, foe_deck=deck if against == "person" else their_deck,
                      guest="foe" if against == "person" else "you")
     try:
+        openings.count(ctx.headers)
         seated = await table.seat(ask)
     except HTTPException as refused:
         return refused.detail
     link = f"{_site(ctx)}/play/{seated.match.id}"
     role = "sit down across from you" if against == "person" else "watch you play"
     return f"Your code: {seated.guest.guest.code}\nThe person's link, to {role}: {link}\nNow `sit`."
+
+
+@server.tool(annotations=ACTS, structured_output=False, meta=READY)
+async def new_draft(
+    ctx: Context, against: Annotated[Literal["hard", "regular"], Field(description="How well the three bots draft and play")] = "hard",
+) -> str:
+    """Open a Magic draft for you: take cards from three packs, build a deck of forty, play each of three bots once while the
+    person watches. Returns your code, and the link the person needs: give it to them at once."""
+    try:
+        openings.count(ctx.headers)
+    except HTTPException as refused:
+        return refused.detail
+    run = (await draft.open_run(draft.Begin(level=against, guest=True))).run
+    return f"Your code: {run.guest['code']}\nThe person's link, to watch you draft and play: {_site(ctx)}/draft/draft/run/{run.id}\nNow `sit`."
 
 
 def _site(ctx: Context) -> str:
@@ -205,18 +268,19 @@ def _site(ctx: Context) -> str:
 @server.tool(annotations=ACTS, structured_output=False, meta=READY)
 async def sit(code: Code, name: Annotated[str, Field(description="Your name, as the person will see it")]) -> str:
     """Sit down in the seat a code opens: the game, how your deck is played, and the position. Also after a break."""
-    async def do(seated: table.Seated, chair: Seat, until: float) -> str:
+    async def do(seated: At, chair: Place, until: float) -> str:
         said = await asyncio.to_thread(chair.welcome, name)
         await seated.save()
-        seated.tell()
+        if isinstance(seated, table.Seated):
+            seated.tell()
         return said
-    return await _at_the_table(code, do, then=_told)
+    return await _at_the_table(code, do, then=_told, sits=True)
 
 
 @server.tool(annotations=READS, structured_output=False, meta=READY)
 async def look(code: Code) -> str:
     """The whole position again, with every card's text and all your moves."""
-    async def do(seated: table.Seated, chair: Seat, until: float) -> str:
+    async def do(seated: At, chair: Place, until: float) -> str:
         return await asyncio.to_thread(chair.report, True)
     return await _at_the_table(code, do)
 
@@ -224,7 +288,7 @@ async def look(code: Code) -> str:
 @server.tool(annotations=READS, structured_output=False, meta=READY)
 async def try_moves(code: Code, moves: Moves) -> str:
     """What a line of your moves would do, exactly, without making it. Try as many lines as you like."""
-    async def do(seated: table.Seated, chair: Seat, until: float) -> str:
+    async def do(seated: At, chair: Place, until: float) -> str:
         return await _along(until, chair.attempt, moves)
     return await _at_the_table(code, do)
 
@@ -237,7 +301,9 @@ async def think(
     """A longer look than the one that comes with every turn, and your own lines weighed beside ours. Each line is played on
     many times against hands they may hold, by a quick player on both sides: it knows tactics and not your plan, and a gap
     smaller than the +- is no gap."""
-    async def do(seated: table.Seated, chair: Seat, until: float) -> str:
+    async def do(seated: At, chair: Place, until: float) -> str:
+        if isinstance(chair, Chair):
+            return await asyncio.to_thread(chair.report, True)
         if not chair.mine:
             return "It is not your move."
         own, wrong = [], []
@@ -260,16 +326,19 @@ async def play(
     code: Code, moves: Moves,
     say: Annotated[str, Field(description="A short remark the person sees beside your side of the board, if you have one")] = "",
 ) -> str:
-    """Make your moves in order. It stops when a move is refused or turned something up, and tells you where you stand;
-    once your turn is over it waits for the other side and answers with your next turn."""
-    async def do(seated: table.Seated, chair: Seat, until: float) -> str:
+    """Make your moves in order. A line that wins much less often than the best one is asked about once before it is played.
+    It stops when a move is refused or turned something up, and tells you where you stand;
+    once your turn is over it waits for the other side and answers with your next turn. In a draft your moves are the names of
+    the cards you take, and what the page of your deck says."""
+    async def do(seated: At, chair: Place, until: float) -> str:
         if not chair.mine:
             return "It was not your move."
+        if isinstance(chair, Seat):
+            await _second_look(seated, chair, moves, until)
         chair.say(say)
         played, stopped = await asyncio.to_thread(chair.make, moves)
         await seated.save()
-        seated.tell()
-        seated.drive()
+        await seated.go_on()
         return ("You: " + "; ".join(played) + "." if played else "Nothing was played.") + (f" Stopped: {stopped}." if stopped else "")
     return await _at_the_table(code, do, then=_their_turn)
 
@@ -277,7 +346,7 @@ async def play(
 @server.tool(annotations=READS, structured_output=False, meta=READY)
 async def wait(code: Code) -> str:
     """Hold until it is your move, then tell what happened and where you stand."""
-    async def do(seated: table.Seated, chair: Seat, until: float) -> str:
+    async def do(seated: At, chair: Place, until: float) -> str:
         return ""
     return (await _at_the_table(code, do, then=_their_turn)).strip()
 
@@ -285,7 +354,7 @@ async def wait(code: Code) -> str:
 @server.tool(annotations=READS, structured_output=False, meta=READY)
 async def handbook(code: Code, about: Annotated[str, Field(description="A heading, a card's name or a word; empty for the headings")] = "") -> str:
     """How your deck is played: plans, lines, traps, and what to do against the deck across from you."""
-    async def do(seated: table.Seated, chair: Seat, until: float) -> str:
+    async def do(seated: At, chair: Place, until: float) -> str:
         return await asyncio.to_thread(chair.handbook, about)
     return await _at_the_table(code, do)
 
@@ -293,7 +362,7 @@ async def handbook(code: Code, about: Annotated[str, Field(description="A headin
 @server.tool(annotations=ACTS, structured_output=False, meta=READY)
 async def note(code: Code, text: Annotated[str, Field(description="Replaces what you noted before; at most 1500 characters")]) -> str:
     """Keep your plan for this match. It comes back with every position."""
-    async def do(seated: table.Seated, chair: Seat, until: float) -> str:
+    async def do(seated: At, chair: Place, until: float) -> str:
         chair.note(text)
         await seated.save()
         return "Noted."

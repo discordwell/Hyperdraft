@@ -9,7 +9,7 @@ from src.ai.core.fork import fork_for_seat
 from src.ai.core.port import Action, Result
 from src.ai.yugioh import judge, registry, sense
 from src.ai.yugioh.bot import best_lines
-from src.ai.yugioh.port import HAND, PORT, SEATS, heard
+from src.ai.yugioh.port import HAND, PORT, SEATS, heard, move_id
 from src.cards.yugioh.core_decks import DECKS
 from src.engine import yugioh_core as Y
 from src.engine.yugioh_core import CARDS, SET, Card, Duel, Mon
@@ -26,12 +26,16 @@ def picture(card: Card) -> str:
 
 class Yugioh(TableGame):
     id, name, port, hand = "yugioh", "Yu-Gi-Oh!", PORT, HAND
+    passing = {"Duel.log": None}
 
     def decks(self) -> list[Deck]:
         return [Deck(d.id, d.name, d.line, picture(CARDS[d.face])) for d in DECKS.values()]
 
     def first_match(self) -> tuple[str, str]:
         return "warrior", "goat"
+
+    def printed(self) -> dict[str, Any]:
+        return CARDS
 
     def deal(self, setup: Setup) -> Dealt:
         dealt = deal_from(registry, setup)
@@ -149,7 +153,8 @@ class Yugioh(TableGame):
                      "by": "you" if l[1] == me else "foe", "targets": [p for p in l[3] if p in d.name], "undone": not l[4]}
                     for l in d.chain],
                 "guess": {"at": Y.guessable(d, foe), "cost": Y.GUESS_COST, "done": you["guessed"]},
-                "asks": self._asks(d, me, face), "clashes": self._clashes(d, me), "unseen": self._unseen(d, foe),
+                "asks": self._asks(d, me, face), "clashes": self._clashes(d, me), "ends_battle": self._ends_battle(d, me),
+                "unseen": self._unseen(d, foe),
                 "cards": cards}
 
     @staticmethod
@@ -173,6 +178,14 @@ class Yugioh(TableGame):
                 if not d.mons(1 - me) and "no_direct" not in m.card.tags:
                     out[m.id]["face"] = self._clash(d, me, m, None, None)
         return out
+
+    @staticmethod
+    def _ends_battle(d: Duel, me: int) -> list[str]:
+        """The moves that close the battle while another monster could still attack."""
+        if d.phase != "battle" or d.active != me or d.over is not None or d.ask is None or d.ask.kind != "main":
+            return []
+        left = {m.id for m in d.up(me) if m.pos == Y.ATK and Y.why_no_attack(d, m) is None}
+        return [move_id(m) for m in Y.moves(d, every=True) if left - {m[1]} and Y.ends_battle(d, m)]
 
     def _moment(self, d: Duel, me: int) -> Optional[dict[str, Any]]:
         """What just happened and may be answered now."""
@@ -326,6 +339,10 @@ def _told(b: dict[str, Any]) -> str:
         for t, clash in _known(targets, dict).items():
             if _known(clash, dict):
                 out.append(f"Attack [{telling.short(a)}] -> {'directly' if t == 'face' else f'[{telling.short(t)}]'}: {_clash_told(clash)}")
+    ends = dict.fromkeys(tuple(m.split(":")[:2]) for m in _known(b.get("ends_battle"), list) if isinstance(m, str))
+    if ends:
+        out.append("No more attacks this turn after any of these: " + ", ".join(
+            f"{verb} {say(_known(cards.get(c), dict).get('name', '?'))}" for verb, c in ends))
     left = [f"{say(c['name'])}{f' x{say(c["left"])}' if c['left'] != 1 else ''}" for c in _known(b.get("unseen"), list) if _known(c, dict)]
     if b["active"] == "you" and (at := _known(_known(b.get("guess"), dict).get("at"), list)) and b["guess"].get("done") is not True:
         out.append(f"You may guess at {', '.join('[' + telling.short(c) + ']' for c in at if isinstance(c, str))}: wrong costs "

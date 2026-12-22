@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react';
 import { NOT_YET, usePlay } from '../here';
 import type { Move } from '../types';
-import { endMoveOf, endWordOf, thing } from './acting';
+import { endMoveOf, endWordOf, marksOnly, thing } from './acting';
 import { UNKNOWN, valueAt, type Value } from './compare';
 import { Skull, Question, Back } from './icons';
 
@@ -168,6 +168,7 @@ export function MoveButton({ move, children, className = '', twice = false, auto
   const { rest, make, bind, aimed, pointer } = play;
   const touched = useRef(false);
   const [ready, setReady] = useState(false); // clicked once: again does it
+  const asks = twice && !marksOnly(move);
   const born = useRef(0);
   const came = useRef({ x: 0, y: 0 }); // where the pointer lay when this button took its place there
   const cameUnder = useRef<{ x: number; y: number } | null>(null); // the same, until it has been moved
@@ -212,7 +213,7 @@ export function MoveButton({ move, children, className = '', twice = false, auto
       onClick={(e) => {
         if (e.detail > 0 && performance.now() - born.current < NEW_MS && Math.hypot(e.clientX - came.current.x, e.clientY - came.current.y) < NEAR) return;
         if (off) play.note(move.why_not!, `move:${move.id}`);
-        else if (twice && !ready && e.detail > 0 && (touched.current || twice === 'card')) {
+        else if (asks && !ready && e.detail > 0 && (touched.current || twice === 'card')) {
           rest(move);
           setReady(true);
         } else make(move);
@@ -230,7 +231,7 @@ const labelOf = (move: Move) => move.label;
 
 /** Undo and the button that ends the turn, with the game's reminder over it. Every board stands these by its hand; without them the frame does, in the corner. */
 export function Controls({ children, className = '' }: { children?: ReactNode; className?: string }) {
-  const { game, table, board, bind, asked, hold, marked, make, drop, sent, note } = usePlay();
+  const { game, table, board, bind, asked, hold, marked, fires, make, drop, sent, note } = usePlay();
   const own = useRef<HTMLDivElement>(null);
   const hurried = useRef(-Infinity); // when "Next" was last pressed, or what came up in its place by one who went on pressing
   const { undo } = table;
@@ -260,7 +261,8 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
   };
   return (
     <div ref={own} className={`t-controls ${className}`} onClickCapture={calm}>
-      {!table.page?.watch && <button
+      {/* While a card is raised to answer them, the place of Undo puts it back. */}
+      {fires ? <button type="button" className="t-button t-undo" data-back="" onClick={drop}><span aria-hidden>↓</span> Put back</button> : !table.page?.watch && <button
         type="button" className="t-button t-undo" aria-disabled={!undo.can || undefined}
         title={undo.can ? 'Take the last move back' : undo.why ?? undefined}
         onClick={() => (undo.can ? void undo.take() : note(waits || plays ? NOT_YET : undo.why ?? 'Nothing to undo', 'controls'))}
@@ -269,7 +271,8 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
         {!undo.can && undo.why && table.yours && <small>{undo.why}</small>}
       </button>}
       {children}
-      {stop ? <button type="button" className="t-button t-end" onClick={() => make(stop)}>Done</button>
+      {fires ? <MoveButton move={fires} className="t-end">{(game.pickWord ?? labelOf)(fires, board)}</MoveButton>
+        : stop ? <button type="button" className="t-button t-end" onClick={() => make(stop)}>Done</button>
         : hold && !sent ? <button type="button" className="t-button t-end" data-quiet="" onClick={drop}>Put back</button>
           : marked && !sent ? <button type="button" className="t-button t-end" onClick={() => make(marked)}>{(game.pickWord ?? labelOf)(marked, board)}</button>
           : end ? <MoveButton move={end} className="t-end">{(game.endWord ?? endWordOf)(end, board)}{reminder && <span className="t-reminder">{reminder}</span>}</MoveButton>
