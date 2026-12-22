@@ -11,8 +11,9 @@
 //   reads the states and never a run's end. read: wins of each way, its scores, and every pair of ways, wins against
 //   scores. price: what the game's dead card and each card of its reward pool cost the way's decks to add, in health a
 //   fight, act by act (src/card-price.ts), on the first N decks of each act: a fresh run's deck in act 1, the kept states
-//   after it; --cards: on so many cards of the pool; rows in DIR/NAME.PILOT.prices.jsonl. A row that is there is not made again, so a stopped command goes on where it was; rows of two commits in one
-//   file are refused. --minutes M (play, score, price): stops when the time is up, and says how much of it was made.
+//   after it; --cards: on so many cards of the pool; rows in DIR/NAME.PILOT.prices.jsonl.
+// A row that is there is not made again, so a stopped command goes on where it was; rows of two commits in one file are
+//   refused. --minutes M (play, score, price): stops when the time is up, and says how much of what was asked was made.
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
