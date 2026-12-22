@@ -197,7 +197,7 @@ const PAGES: readonly (readonly [string, string])[] = [
   ["shed", "shed"],
   ["run-ways", "run"],
   ["run-offDuty", "run"],
-  ["run-offer", "run"],
+  ["run-stop", "run"],
   ["run-picked", "run"],
   ["run-berth", "run"],
   ["rest", "rest"],
@@ -250,7 +250,7 @@ describe("the pages between fights on a phone", () => {
   });
 
   it("draws the whole act's chart across, every stop a finger's size, the ways open its controls and what a stop offers in the column", () => {
-    for (const id of ["run-ways", "run-offDuty", "run-offer", "run-picked", "run-berth", "rest"])
+    for (const id of ["run-ways", "run-offDuty", "run-stop", "run-picked", "run-berth", "rest"])
       for (const size of PHONES) {
         const { markup, model } = onPhone(id, size);
         const where = `${id} ${size.w}x${size.h}`;
@@ -262,8 +262,8 @@ describe("the pages between fights on a phone", () => {
           expect(Math.min(r.w, r.h), `${where}: ${s.id}`).toBeGreaterThanOrEqual(TAP);
         }
         const travels = model.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "travel");
-        // Water's choice is made before the run goes on (core `choosingAt`); at every other stop the ways on are open.
-        expect(travels.length > 0, where).toBe(id !== "run-offDuty");
+        // Water's choice and what a stop of the road asks are answered before the run goes on; else the ways on are open.
+        expect(travels.length > 0, where).toBe(id !== "run-offDuty" && id !== "run-stop");
         for (const l of travels) expect(tagsWith(markup, { "data-action-key": l.key, "data-stop-been": "next" }).length, `${where}: ${l.key}`).toBe(1);
         // The column stands for what the stop offers besides a way on, and only then.
         const rest = model.legal.length - travels.length;
@@ -277,10 +277,10 @@ describe("the pages between fights on a phone", () => {
   });
 
   // Regression (the wiki's check, 2026-12-22): held, the open key listed the kinds whose word is a term's (Water, Shop,
-  // Pick-up) and nothing for a Fight, a Find, an Unknown or the line's end. The desk's key says all of them.
+  // Pick-up) and nothing for a Fight, a Find (now a Wreck), an Unknown or the line's end. The desk's key says all of them.
   it("gives every kind of stop in the open key its term, so the key held lists what each one is", () => {
     const seen = new Set<string>();
-    for (const id of ["run-ways", "run-offer", "rest", "seam-1"]) {
+    for (const id of ["run-ways", "run-stop", "rest", "seam-1"]) {
       const { model, box, store } = onPhone(id, PHONES[1]!, "touch");
       const dealt = chartWords(mapOf(pageObs(model)?.inner)!);
       // No frame's chart is dealt an Unknown: one stands at its end.
@@ -292,7 +292,7 @@ describe("the pages between fights on a phone", () => {
         expect([word, [...pages].some((p) => p === thingPage(word) || terms.terms.some((t) => `t:${t.id}` === p && t.name.toLowerCase() === word.toLowerCase()))]).toEqual([word, true]);
       }
     }
-    expect([...seen]).toEqual(expect.arrayContaining(["Fight", "Find", "Unknown", "End of the line", "Water"]));
+    expect([...seen]).toEqual(expect.arrayContaining(["Fight", "Wreck", "Unknown", "End of the line", "Water"]));
   });
 
   // Regression (last-train-phone, the frames in Chromium and WebKit at 750 to 932 wide): the piles' counts, the reward's

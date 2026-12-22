@@ -578,10 +578,10 @@ export function followLead(sim: Sim, lead: LeadId, route: 0 | 1 | null, straight
   playCase(sim, target, open.soured);
 }
 
-/** Starts a case from the board: a street case is keyed by act and day (rule 122). */
-export function playCase(sim: Sim, c: CaseId, soured: boolean): void {
+/** Starts a case from the board: a street case is keyed by act and day (rule 122), and so is any a module's act starts (`byDay`). */
+export function playCase(sim: Sim, c: CaseId, soured: boolean, byDay = false): void {
   const run = sim.state.run;
-  const street = caseDef(sim.game.content, c).street ? { act: run.act, day: run.day } : null;
+  const street = byDay || caseDef(sim.game.content, c).street ? { act: run.act, day: run.day } : null;
   startEncounter(sim, { caseId: c, soured, street });
 }
 

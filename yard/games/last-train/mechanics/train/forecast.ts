@@ -573,7 +573,7 @@ function turnsOnTheDraw(game: Game, state: GameState, payload: string, played: n
   });
   const card = played === null ? undefined : deck[played as CardUid];
   const first = card === undefined ? [] : (cardData(game.content.cards[card.card]!)?.played[tierOf(card.tier)] ?? []);
-  const acts = flatActs([...first, ...sides, ...(train?.lasting ?? []).map((l) => l.rule), ...boltedOf(game, state.run).flatMap((b) => b.rules)]);
+  const acts = flatActs([...first, ...sides, ...(train?.lasting ?? []).map((l) => l.rule), ...boltedOf(game, state.run, enc.tier).flatMap((b) => b.rules)]);
   if (acts.some((a) => a.do === "discard")) return true;
   return acts.some(readsCinders) && [...enc.piles.window, ...enc.piles.unseen, ...enc.piles.discard, ...(cars as CardUid[])].some((uid) => deck[uid]?.card === CINDER);
 }

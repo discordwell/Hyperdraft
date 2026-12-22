@@ -32,7 +32,7 @@ import { LOGO } from "../art.tsx";
 import type { BerthItem } from "../chart.tsx";
 import { BerthCard, BerthHead, TrainBar, bible, fittingOf } from "../chart.tsx";
 import { backdropOf } from "../scene.tsx";
-import { Lines, OPEN_REMOVAL, OfferedCard, Paid, Plain, Price, RelicDim, RemoveCard, ShedPair, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, panelKey, TrainAtRest, trainBuilt, pilesOf, removalOf, shedOut, WithRemoval } from "../pages.tsx";
+import { Lines, OPEN_REMOVAL, OfferedCard, Paid, Plain, Price, RelicDim, RemoveCard, SellRow, ShedPair, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, panelKey, TrainAtRest, trainBuilt, pilesOf, removalOf, sellsOf, shedOut, WithRemoval } from "../pages.tsx";
 import { AGAIN } from "../ran.ts";
 import { castName, closingOf, metBefore } from "../said.ts";
 import type { Shape } from "../shape.tsx";
@@ -348,6 +348,7 @@ export function PhoneShop(props: Props) {
   const key = (t: string, test: (a: Record<string, unknown>) => boolean): ActionKey | null => m.legal.find((l) => l.action.t === "inner" && l.action.action.t === t && test(l.action.action as unknown as Record<string, unknown>))?.key ?? null;
   const leave = key("leaveFence", () => true);
   const removal = removalOf(m);
+  const sells = sellsOf(m);
   const said = breaths(castName("trader"), bible(`shop/act-${o.run.act}`));
   const L = phoneShopLayout(props.box.size, { cards: s.cards.length, relics: s.relics.length, removal: removal !== null, line: said.map((x) => x.text).join(" ") });
   const f = L.frame;
@@ -383,6 +384,7 @@ export function PhoneShop(props: Props) {
               );
             })}
           </div>
+          {sells.length > 0 && <SellRow sells={sells} style={{ minHeight: TAP + 4, marginTop: GAP }} />}
       </div>
       <Abs r={L.lineBox} region="shop-line" style={{ ...SCROLLS_DOWN, display: "flex", flexDirection: "column", gap: 4 }}>
         <TraderPicture />

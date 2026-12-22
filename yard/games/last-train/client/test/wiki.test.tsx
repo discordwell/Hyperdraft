@@ -223,7 +223,7 @@ describe("the game's terms", () => {
   it("are marked in the sentences the game draws itself, on a desk and on a phone", () => {
     // Each surface: its frame, its region, and a term its sentence says.
     for (const [frame, region, term] of [
-      ["run-offer", "offer-head", "the-offer"],
+      ["run-pickup", "stop-ways", "carriage"],
       ["run-berth", "berth-head", "carriage"],
       ["reward-berth", "berth-head", "carriage"],
       ["reward-berth-set", "berth-set", "carriage"],

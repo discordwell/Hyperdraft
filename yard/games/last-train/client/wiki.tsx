@@ -87,10 +87,13 @@ export const trophyPage = (fitting: string): string | null => (fitting in game.c
 /** The attribute that names a thing's wiki page on its anchor (ui/Tip.tsx `pageOfOpen`), or none. */
 export const thingAttr = (page: string | null): Readonly<Record<string, string>> => (page === null ? {} : { "data-thing": page });
 
+/** Where a stop of the road is explained, by its kind on the chart: the wiki names no happening. */
+export const roadPage = (kind: string | undefined): string => (kind === "pickup" ? "t:pick-up" : kind === "find" ? "t:wreck" : "t:map");
+
 /** Where each kind of stop on the chart is explained, by the word the chart says for it. */
 function stopPages(): Readonly<Record<string, string>> {
   const map = game.content.map;
-  const pages = Object.values(map?.kinds ?? {}).flatMap(({ word, does }): (readonly [string, string])[] => {
+  const pages = Object.entries(map?.kinds ?? {}).flatMap(([kind, { word, does }]): (readonly [string, string])[] => {
     switch (does.does) {
       case "fight":
         return [[word, does.tier === "elite" ? "t:hard-fight" : "t:fight"]];
@@ -100,10 +103,8 @@ function stopPages(): Readonly<Record<string, string>> {
         return [[word, "t:water"]];
       case "fence":
         return [[word, "t:shop"]];
-      case "prize":
-        return [[word, "t:find"]];
-      case "mech":
-        return [[word, does.act === "offer" ? "t:the-offer" : "t:pick-up"]];
+      case "event":
+        return [[word, roadPage(kind)]];
       default:
         return [];
     }

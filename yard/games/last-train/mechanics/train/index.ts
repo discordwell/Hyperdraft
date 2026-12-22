@@ -2,7 +2,8 @@
 // the engine calls, and the acts a player takes inside a turn. Every member works on port.ts `ctxOf`.
 //
 // - `init`: each Berth's card, and the card Buck has just brought, is moved to the top of the draw pile, so the opening
-//   hand holds it (it may order the pile, never change it).
+//   hand holds it (it may order the pile, never change it). Then what the road brings to the fight (mechanics/road/fights.ts).
+// - Between fights the train is the road's: `hub`, `run.settle`, `sees`, `economy`, `earned` (mechanics/road/index.ts).
 // - `hooks.turnStart` and `hooks.afterDraw`: `turn.ts`. The draw (`draw`) is asked by every reader of the coming one, so it
 //   writes nothing: what was promised for it (`next`) is spent after the draw.
 // - `hooks.turnEnd`: `whistle.ts`. `cardOp`: `acts.ts` `playCard`. A foe's hit and what you keep of your Block: `hits.ts`.
@@ -45,7 +46,9 @@ import type { ObservedCard, TrainView } from "./view.ts";
 import { trainNarrate, trainObserve } from "./view.ts";
 import { cardWords, relicWords } from "./words.ts";
 import { trainScales } from "./scales.ts";
-import { berthCards, fightFlatcars, trainCarried, trainHub, trainRunClose, trainRunInit } from "./runstate.ts";
+import { berthCards, fightFlatcars, trainCarried, trainRunClose, trainRunInit } from "./runstate.ts";
+import { fightCloses, fightStarts, roadHub, roadNumber, seesUnknown, settleRoad, tabTakes } from "../road/index.ts";
+import { standsUp } from "./family/road.ts";
 import { carsAimed, ctxOf, kindOf, portOf, trainIn } from "./port.ts";
 import { boltedHolds, boltedOf } from "./bolted.ts";
 import { drawNow, freshTrain, handDrawn, turnStarts } from "./turn.ts";
@@ -108,12 +111,12 @@ function cardsOf(es: EncSim, s: TrainState): Record<string, ObservedCard> {
 /** The face a Cinder is played with where something lets it be: the train's own play, aimed at a foe. */
 const CINDER_FACE: CardFace = { cost: 0, keywords: [], effect: [{ op: "mech", id: TRAIN, ev: "play", n: 0, target: { sel: "chosen" } }] };
 
-/** A fight closes: one won is heard by what is bolted on, and the cows it spared ride with the run from now on (`notes.spared`, which the foes keep). */
+/** A fight closes: one won is heard by what is bolted on, and the cows it spared ride with the run from now on (`notes.spared`, which the foes keep). Then the road's part (mechanics/road/fights.ts). */
 function closes(es: EncSim, s: TrainState | null, r: TrainRun): TrainRun {
-  if (s === null || es.enc.outcome !== "victory") return trainRunClose(es, s, r);
+  if (s === null || es.enc.outcome !== "victory") return fightCloses(es, s, r, trainRunClose(es, s, r));
   hearWon(ctxOf(es, s));
   const spared = s.fight.notes["spared"] ?? 0;
-  return trainRunClose(es, s, spared === 0 ? r : { ...r, cows: (r.cows ?? 0) + spared });
+  return fightCloses(es, s, r, trainRunClose(es, s, spared === 0 ? r : { ...r, cows: (r.cows ?? 0) + spared }));
 }
 
 const payloadsByGame = new WeakMap<Game, EndTurnPayloads>();
@@ -154,14 +157,18 @@ const typed: Mechanic<TrainState, TrainRun> = {
   init: (es, run) => {
     const t = trainTuning(es.game);
     const r = run ?? trainRunInit(es.game, es.run);
-    const bolted = boltedOf(es.game, es.run);
+    const bolted = boltedOf(es.game, es.run, es.enc.tier);
     const s = freshTrain(fightFlatcars(t, r, bolted), r.cows);
     boxcarsRide(es, s, boltedHolds(bolted, "boxcars", 0));
     onTop(es, [...berthsIn(es, s).map((b) => b.card), ...(r.brought === undefined ? [] : [r.brought])]);
+    fightStarts(es, s, r);
     return s;
   },
-  run: { init: trainRunInit, close: closes, carried: (game, r, fight, run) => trainCarried(game, r, fight?.s ?? null, run ?? null) },
-  hub: trainHub,
+  run: { init: trainRunInit, close: closes, carried: (game, r, fight, run) => trainCarried(game, r, fight?.s ?? null, run ?? null), settle: settleRoad },
+  hub: roadHub,
+  sees: seesUnknown,
+  economy: roadNumber,
+  earned: (sim, r, n) => tabTakes(sim, r ?? trainRunInit(sim.game, sim.state.run), n),
   hooks: {
     turnStart: (es, s) => turnStarts(ctxOf(es, s)),
     afterDraw: (es, s) => handDrawn(ctxOf(es, s), berthsIn(es, s)),
@@ -192,6 +199,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
   beforeBlock: (es, s, hit) => carHit(ctxOf(es, s), { amount: hit.amount, flags: hit.flags, source: hit.source.src === "enemy" ? hit.source.enemy : null }, es.enc.player.block),
   afterHit: (es, s, hit) => hitLanded(ctxOf(es, s), hit.source.src === "enemy" ? hit.source.enemy : null),
   keepsBlock: (es, s) => keptBlock(ctxOf(es, s)),
+  keepsUp: (es) => standsUp(es),
   keepsHand: (es, s) => (holdsNow(ctxOf(es, s), "keepHand") ? es.enc.piles.hand.map((h) => h.uid) : []),
   intentHidden: (es, s, enemy) => smoked(ctxOf(es, s), enemy),
   fellToWin: (es, s) => endsTheFight(ctxOf(es, s)).map((f) => f.uid as EnemyUid),

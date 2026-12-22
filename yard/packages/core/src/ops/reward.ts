@@ -36,6 +36,8 @@ export function grantText(content: Content, g: RewardGrant): string {
       return g.tier === "boss" ? "a boss relic" : "a relic";
     case "namedRelic":
       return content.relics[g.relic]?.name ?? g.relic;
+    case "relicOffer":
+      return g.relics.length === 1 ? "a relic" : `1 of ${g.relics.length} relics`;
     case "maxHp":
       return `${g.amount} max health`;
     case "deck":

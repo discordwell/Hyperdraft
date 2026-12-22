@@ -25,6 +25,7 @@ import type { TrainGameTuning } from "../mechanics/types.ts";
 import { ACTS, CASES, LEADS } from "./fights.ts";
 import { CHART } from "./map.ts";
 import { DECK_KINDS } from "./deck-kinds.ts";
+import { FLAGS } from "./flags.ts";
 import { EAR_TAG, words } from "./words.ts";
 import { RELICS } from "./relics.ts";
 import { PEOPLE } from "./seams.ts";
@@ -47,12 +48,12 @@ const economy: Economy = {
   bossHealMissing: { regular: 10000, hard: 9000 },
   // Section 11: Water heals a third, or takes one card a tier.
   restHeal: 3333,
-  // LN286: a plain fight pays 15 scrip, what a Pick-up's riders pay a train at its cap, as each tier's middle.
+  // LN286: a plain fight pays 15 scrip, what a rider brings a train at its cap in place of a carriage, as each tier's middle.
   gold: { normal: 15, elite: 30, boss: 100 },
   // 2026-12-20, LN540 (the owner: "we should be like spire and be a bit random"): a fight pays 10 to 20, a hard fight 25
   // to 35 and a boss 95 to 105, Slay the Spire's ranges (LN541); how far each tier strays each way (core `goldRange`).
   goldSpread: { normal: 5, elite: 5, boss: 5 },
-  // LN286: The Offer pays the shop's price for the card's rarity (runstate.ts `offerPrice`).
+  // The shop's prices, by rarity; what the Devil and the Cash Cow pay for a card of yours is read off them (mechanics/road/ask.ts).
   cardPrice: { common: 50, uncommon: 75, rare: 150 },
   relicPrice: { common: 150, uncommon: 220, rare: 280 },
   removal: { base: 75, step: 25 },
@@ -117,7 +118,7 @@ const content: Content = {
   // her name. Regression (A1 unit chart): The First Switch printed her "Where does it go?" as narration.
   narration: "marked",
   leads: indexById(LEADS),
-  flags: {},
+  flags: indexById(FLAGS),
   acts: ACTS,
   starterDeck: STARTER.map(card),
   hardJunk: EAR_TAG.id,

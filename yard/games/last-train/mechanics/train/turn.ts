@@ -47,7 +47,7 @@ export function freshTrain(flatcars: number, cows = 0): TrainState {
     built: 0,
     run: freshRun(),
     turn: freshTurn(),
-    fight: { count: {}, asked: {}, used: {}, lostBy: {}, gone: [], lately: 0, ended: 0, tuned: [], worn: {}, notes: {} },
+    fight: { count: {}, asked: {}, used: {}, lostBy: {}, gone: [], lately: 0, ended: 0, tuned: [], worn: {}, notes: {}, worked: {} },
     lastRun: {},
     berthsDone: false,
   };

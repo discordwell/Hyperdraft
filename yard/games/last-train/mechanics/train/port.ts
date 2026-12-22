@@ -30,6 +30,7 @@ import {
   defeatEnemies,
   drawCards,
   emitMech,
+  mechEarned,
   enemyByUid,
   enemyDef,
   enemyId,
@@ -200,7 +201,7 @@ export function portOf(es: EncSim): TrainPort {
   let carried: { readonly relics: number; readonly bolted: readonly Bolted[] } | null = null;
   const bolted = (): readonly Bolted[] => {
     const relics = es.run.relics.length;
-    if (carried?.relics !== relics) carried = { relics, bolted: boltedOf(es.game, es.run) };
+    if (carried?.relics !== relics) carried = { relics, bolted: boltedOf(es.game, es.run, es.enc.tier) };
     return carried.bolted;
   };
   let said: { readonly cards: number; readonly words: ReadonlySet<Hears | StandingName> } | null = null;
@@ -272,6 +273,7 @@ export function portOf(es: EncSim): TrainPort {
       if (delta === 0) return;
       es.run.gold += delta;
       es.log.emit({ e: "gold", delta, after: es.run.gold });
+      if (delta > 0) mechEarned(es, delta);
     },
     couple: (uid) => toExhausted(es, uid as CardUid),
     toHand: (uid, place) => void (isBoxcar(uid) || toHandOrDiscard(es, uid as CardUid, place)),

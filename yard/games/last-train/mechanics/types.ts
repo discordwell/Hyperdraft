@@ -343,7 +343,7 @@ export type Landing = { readonly struck: Lay | null; none: number; readonly took
  *   newest last. `lately`: how many went since your last turn began to end, `ended` since this turn did.
  * - `tuned`: the cards that work as if upgraded for the rest of the fight. `worn`: what each carriage has taken of the hits
  *   on it, for one that `holds` so much in all.
- * - `notes`: a number a foe's own word keeps, by a name of its own.
+ * - `notes`: a number a foe's own word keeps, by a name of its own. `worked`: how often each card's carriage has activated.
  */
 export type FightTally = {
   count: Counted;
@@ -356,6 +356,7 @@ export type FightTally = {
   tuned: number[];
   worn: Record<string, number>;
   notes: Record<string, number>;
+  worked: Record<string, number>;
 };
 
 /**
@@ -434,10 +435,11 @@ export type TrainState = {
  * - `berths`: by the Berth fitting's key, the card chosen for it (null until chosen, between fights).
  * - `gift`: the three card kinds Buck holds out at the first switch, by key, until one is taken or left; absent otherwise.
  * - `brought`: the card of his that was taken, by uid, until the fight after it closes: that fight's first hand holds it.
- * - `riders`: the riders aboard, by key, in the order picked up. `owed`: the rules the run owes or is owed, by key, and for
- *   how many more fights each. Their rules are the content's (content/riders.ts), read as a fitting's are.
+ * - `riders`: the riders aboard, by key, in the order picked up. `owed`: what the run owes or is owed, by key, and how long
+ *   each runs (`Term`). Their rules are the content's (content/riders.ts), read as a fitting's are.
  * - `cows`: the cows that ride with her for good: in the cab as each fight starts.
  * - `done`: what happens once a run and has happened, by the key of what did it (a `lastStand`).
+ * - `road`: what the stops between the fights keep of the run (`RoadRun`); absent until one does.
  */
 export type TrainRun = {
   readonly flatcars: number;
@@ -446,9 +448,48 @@ export type TrainRun = {
   readonly gift?: readonly string[];
   readonly brought?: number;
   readonly riders?: readonly string[];
-  readonly owed?: Readonly<Record<string, number>>;
+  readonly owed?: Readonly<Record<string, Term>>;
   readonly cows?: number;
   readonly done?: readonly string[];
+  readonly road?: RoadRun;
+};
+
+/** How long what is owed runs: so many more fights, or what is left of an act, each of them its hard fights alone where it says so; or the whole run. */
+export type Term = { readonly left: number; readonly hard?: true } | { readonly act: number; readonly hard?: true } | { readonly run: true };
+
+/** What a stop is waiting to be told: which card or fitting it is to have. `left`: how many more it takes; absent, as many as you like. `told`: it has had one. */
+export type RoadAsk = { readonly of: "siding" | "repent" | "sell" | "favour"; readonly left?: number; readonly told?: true };
+
+/**
+ * What the stops between the fights keep of the run (mechanics/road/). Every field absent is nothing yet.
+ * - `act`, `stands`: what stands at each Unknown stop of this act's chart, by stop, dealt once as the act starts. `deals`: how
+ *   many times he has stood at one with an offer.
+ * - `met`: each stop answered and how, once a run: "a1-points/trust", "a1-points/on" for one left as it was.
+ * - `answered`: the stop last answered, "<act>:<stop>", which lists nothing more. `ask`: what it still waits to be told.
+ * - `left`: the riders who stood at a Pick-up and were not taken, by key.
+ * - `bills`: the cards his bills of sale are nailed to, by uid, in the order nailed. `worked`: how often each card's
+ *   carriage has activated this run, by uid, which is how he picks one.
+ * - `tab`: what is still owed at the Company Store, in money.
+ * - `fight`: a fight a stop has started, by its key, and what winning it does: "a2-grill/kitchen".
+ * - `laid`: the stops of this act's chart the road has turned into another fight, by stop, each with what it was. `late`:
+ *   the next plain fight is to be a hard one.
+ * - `sold`: the shop, "<act>:<stop>", that has bought a card back.
+ */
+export type RoadRun = {
+  readonly act?: number;
+  readonly stands?: Readonly<Record<string, string>>;
+  readonly deals?: number;
+  readonly met?: readonly string[];
+  readonly answered?: string;
+  readonly ask?: RoadAsk;
+  readonly left?: readonly string[];
+  readonly bills?: readonly number[];
+  readonly worked?: Readonly<Record<string, number>>;
+  readonly tab?: number;
+  readonly fight?: { readonly key: string; readonly won: string };
+  readonly laid?: Readonly<Record<string, { readonly kind: string; readonly case: string | null; readonly why: "asked" | "late" | "tab" }>>;
+  readonly late?: true;
+  readonly sold?: string;
 };
 
 // ---- what the train tells ------------------------------------------------------------------------------------------
@@ -487,6 +528,8 @@ export type TrainRun = {
  */
 export const FIRST_EVENTS = ["light", "burnUp", "cows", "cab", "wide", "burned", "held", "later", "laterEnergy", "aim"] as const;
 export const GROWN_EVENTS = ["lay", "lift", "out", "rest", "returned", "laterBlock", "eased", "tuned", "still", "tip", "cut", "kick", "freeze", "saved", "halve", "turned", "off", "prick", "stampede", "spared"] as const;
+/** What the road brings to a fight, or takes between them (mechanics/road/; tells.ts says when each is told). */
+export const ROAD_EVENTS = ["pickUp", "standsUp", "answered", "sitsOnIt", "noOne", "collected", "billed"] as const;
 
 // ---- the ash: `enc.mech.ash` (3.6, 5, 6.2) -------------------------------------------------------------------------
 
