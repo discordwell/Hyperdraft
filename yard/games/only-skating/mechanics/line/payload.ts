@@ -322,7 +322,12 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   fire(es, s, "land", { bar: lies }, landed);
   fire(es, s, "end", { bar: lies }, landed);
   if (landing.seven20) fire(es, s, "seven20", { bar: lies }, landed);
-  for (const uid of landing.fells) fire(es, s, "fell", { bar: lies, foe: uid as EnemyUid, lost: started.get(uid) ?? 0 }, landed);
+  // A foe that falls to what another's fall set off (Dominoes) sets it off again.
+  for (let fallen: readonly number[] = landing.fells; fallen.length > 0; ) {
+    const up = es.enc.enemies.filter((e) => e.hp > 0).map((e) => e.uid as number);
+    for (const uid of fallen) fire(es, s, "fell", { bar: lies, foe: uid as EnemyUid, lost: started.get(uid) ?? 0 }, landed);
+    fallen = up.filter((uid) => !standing(es, uid));
+  }
 }
 
 /** Skates with Velvet (promise 32): the line's feats are landed for the gods, and the fight is won with the secret ending. */

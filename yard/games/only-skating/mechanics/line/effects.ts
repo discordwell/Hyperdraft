@@ -474,7 +474,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
     },
     say: (n, by) => `every foe loses ${figure(n)} health${by}`,
     // "Every foe loses that much health", "every foe loses health equal to half the points in your line".
-    of: (what) => (what === COUNTS.felled.said ? `the others lose ${what}` : what.endsWith(THAT_MUCH) ? `every foe loses ${what} health` : `every foe loses health equal to ${what}`),
+    of: (what) => (what.endsWith(COUNTS.felled.said) ? `the others lose ${what}` : what.endsWith(THAT_MUCH) ? `every foe loses ${what} health` : `every foe loses health equal to ${what}`),
     theirs: true,
     worth: (n) => 2 * n,
     terms: [],
@@ -619,7 +619,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
       for (const k of KINDS) at.s.bar[k] = k === d.kind ? all : 0;
       return true;
     },
-    say: (_n, _by, d) => `turn the whole bar into ${KIND_WORD[d.kind!].many}`,
+    say: (_n, _by, d) => `turn the bar into ${KIND_WORD[d.kind!].many}`,
     worth: (_n, p, d) => p.symbol(d.kind!) - 0.3 * LANDS_FOR * p.point,
     terms: ["bar"],
   },
@@ -1019,7 +1019,7 @@ function doneWords(c: Clause, arm: Arm, does: boolean): string {
       said.push(`${said.pop()}, plus ${figure(d.n)} ${perSaid(d, arm, c.purse)}`);
       continue;
     }
-    // What the bar has just been turned into is counted as it lies there: "turn the whole bar into grinds and add 1 to the multiplier for each grind".
+    // What the bar has just been turned into is counted as it lies there: "turn the bar into grinds and add 1 to the multiplier for each grind".
     if (flat?.act === "become" && d.per === COUNT_OF[flat.kind!]) {
       said.push(ACTS[d.act].say(d.n, ` for each ${KIND_WORD[flat.kind!].one}`, d, c.on));
       continue;

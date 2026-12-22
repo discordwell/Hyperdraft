@@ -24,7 +24,7 @@ import { hushedNow, trickAgainstSign } from "./habits.ts";
 import { partDid } from "./parts.ts";
 import { lockPlayed } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
-import { trickOpWords } from "./words.ts";
+import { numberWord, trickOpWords } from "./words.ts";
 
 const PLAYER = { unit: "player" } as const;
 
@@ -212,7 +212,8 @@ const STAGE_HOLDS = 6;
 
 /** Why a card cannot be played now: a grind trick on a roped turn, a Bailiff called to a full stage, or a card that would do nothing at all. */
 export function lineCanPlay(es: EncSim, s: LineState, card: CardUid, face: CardFace): string | null {
-  if (es.enc.enemies.length >= STAGE_HOLDS && face.effect.some((op) => op.op === "mech" && op.id === DEBT && op.ev === "call")) return "There is no room for one more.";
+  const called = face.effect.reduce((n, op) => n + (op.op === "mech" && op.id === DEBT && op.ev === "call" ? op.n : 0), 0);
+  if (called > 0 && es.enc.enemies.length + called > STAGE_HOLDS) return `There is no room for ${numberWord(called)} more.`;
   const at = dataOf(es, card);
   if (at === null) return es.run.deck[card] === undefined || defOf(es.game, es.run, card).type === "habit" ? null : idle(es, s, card, face);
   if (s.roped && symbolsHere(es, s, at.d, at.tier).grind > 0) return "Roped: no grinds this turn.";

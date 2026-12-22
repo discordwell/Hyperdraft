@@ -38,7 +38,7 @@ export const spendsCoin = either(paidIn("coin"), says({ acts: ["coin"], on: ["pa
 export const holdsHand = either(paidIn("hand"), says({ counts: ["inHand"], acts: ["handTimes"] }));
 export const landsAgain = says({ acts: ["land", "landAll"], counts: ["landings"] });
 export const burnsBar = says({ acts: ["clear", "shave"], on: ["shed"] });
-export const fightsCrowds = either((c) => c.calls === true, says({ acts: ["flinch"], counts: ["foes", "moreFoes", "foesHit", "coming", "felled"] }));
+export const fightsCrowds = either((c) => c.calls !== undefined, says({ acts: ["flinch"], counts: ["foes", "moreFoes", "foesHit", "coming", "felled"] }));
 export const bleeds = says({ acts: ["lose"], on: ["hurt"], counts: ["lost"] });
 export const repeats = says({ acts: ["stays", "times", "again"], counts: ["before"] });
 export const speaksOfBefore = says({ acts: ["again"], counts: ["before"] });

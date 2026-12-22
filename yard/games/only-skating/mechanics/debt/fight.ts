@@ -29,6 +29,7 @@ import { DUES, DUES_STATUS, SIGNED_GOD, bailiffOf, bringBailiff, faceHit, godOf,
 import { blessingNumbers } from "./blessings.ts";
 import { OWNER_LINE } from "./observe.ts";
 import { debtTuning } from "./tuning.ts";
+import { numberWord } from "../line/say.ts";
 
 export { DUES, DUES_STATUS };
 
@@ -215,7 +216,7 @@ export const debtCardOp: {
   },
   text(ev, n) {
     if (ev !== CALL) return `speak to the gods (${ev})`;
-    return n === 1 ? `${gods[SIGNED_GOD].name}'s Bailiff walks in for this fight` : `${gods[SIGNED_GOD].name}'s Bailiffs walk in for this fight`;
+    return n === 1 ? `${gods[SIGNED_GOD].name}'s Bailiff walks in for this fight` : `${numberWord(n)} of ${gods[SIGNED_GOD].name.replace(/^The /, "the ")}'s Bailiffs walk in for this fight`;
   },
 };
 

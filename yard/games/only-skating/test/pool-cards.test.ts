@@ -93,8 +93,8 @@ describe("the pool's words", () => {
           "Land the line now and draw 2 cards. Your turn goes on.",
         ],
         [
-          "+6 to the line. Two hand tricks. Land on every foe. Your turn goes on.",
-          "+6 to the line. Two hand tricks. Land on every foe and draw 1 card for each foe it hits. Your turn goes on.",
+          "Three hand tricks. Land on every foe. Your turn goes on.",
+          "Three hand tricks. Land on every foe and draw 1 card for each foe it hits. Your turn goes on.",
         ],
         [
           "Discard your hand to draw that many more cards and gain 1 more energy next turn.",
@@ -270,7 +270,7 @@ describe("the pool's words", () => {
         ],
         [
           "A spin. Spend all your energy to put a spin on the bar and add 6 to the line for each.",
-          "Pocket. A spin. Spend all your energy to put a spin on the bar and add 6 to the line for each.",
+          "A spin. Spend all your energy to put a spin on the bar and add 12 to the line for each.",
         ],
         [
           "Style. When you lose health, put two spins on the bar.",
@@ -282,11 +282,11 @@ describe("the pool's words", () => {
         ],
         [
           "+5 to the line. A flip. When this fells a foe, the others lose the health it started with.",
-          "+5 to the line. A flip. When this fells a foe, the others lose the health it started with.",
+          "+5 to the line. A flip. When this fells a foe, the others lose twice the health it started with.",
         ],
         [
-          "Snap. Gain 2 energy and draw 2 cards. The Catch's Bailiff walks in for this fight.",
-          "Gain 2 energy and draw 2 cards. The Catch's Bailiff walks in for this fight.",
+          "Snap. Gain 2 energy and draw 2 cards. Two of the Catch's Bailiffs walk in for this fight.",
+          "Gain 2 energy and draw 2 cards. Two of the Catch's Bailiffs walk in for this fight.",
         ],
         [
           "+8 to the line. Two spins. Ride: wipe out.",
@@ -330,15 +330,15 @@ describe("the pool's words", () => {
         ],
         [
           "A spin. Put a spin on the bar for each landing this fight.",
-          "A spin. Put a spin on the bar for each landing this fight. Land: this is back in hand next turn.",
+          "A spin. Put two spins on the bar for each landing this fight.",
         ],
         [
           "+3 to the line. A spin. This stays in the line when you land. Land: double this trick's points.",
           "+3 to the line. A spin. This stays in the line when you land. Land: triple this trick's points.",
         ],
         [
-          "A grind. Gain 6 Block. Turn the whole bar into grinds and add 1 to the multiplier for each grind.",
-          "A grind. Gain 6 Block. Turn the whole bar into grinds and add 1 to the multiplier for each grind.",
+          "A grind. Gain 6 Block. Turn the bar into grinds and add 1 to the multiplier for each grind.",
+          "A grind. Gain 6 Block. Turn the bar into grinds and add 1 to the multiplier for each grind.",
         ],
         [
           "+4 to the line. A hand trick. In the line: when you lose health, draw 2 more cards next turn.",
@@ -507,8 +507,8 @@ describe("a landing in the middle of her turn", () => {
     const after = cast(cast(s, "kickflip").state, "cannonball").state;
     const both = lost(after);
     expect(both[0]).toBe(both[1]);
-    // 9 and 6, times a flip and two hand tricks, of two kinds.
-    expect(both[0]).toBe(Math.floor(15 * (1 + 3 * 0.25 + 0.5)));
+    // 9, times a flip and three hand tricks, of two kinds.
+    expect(both[0]).toBe(Math.floor(9 * (1 + 4 * 0.25 + 0.5)));
     expect([line(after).cards.length, hand(after)]).toEqual([0, 2]);
   });
   it("is a landing in full: the closing-in hit starts again, and what lands with it happens", () => {
@@ -826,12 +826,12 @@ describe("landing 5: what the bar loses, and what she does without", () => {
     const with_ = (held: number, fixed: readonly CardKey[] = []): number => deals(cast(at(["hold_my_drink", ...Array<CardKey>(held).fill("ollie")], "dummy", fixed), "hold_my_drink").state);
     expect([with_(4) - with_(0), with_(4, ["hold_my_drink"]) - with_(0)]).toEqual([4 * 3, 8 * 3]);
   });
-  it("Full Send: all her energy, a spin and 6 points for each", () => {
+  it("Full Send: all her energy, a spin and 6 points for each; fixed, 12", () => {
     const s = edit(game, at(["full_send"]), (es) => void (es.enc.player.energy = 3));
     const after = cast(s, "full_send").state;
     expect([energy(after), line(after).bar.spin]).toEqual([0, 4]);
     const f = edit(game, at(["full_send"], "dummy", ["full_send"]), (es) => void (es.enc.player.energy = 3));
-    expect(line(cast(f, "full_send").state).trickPoints).toBe(18);
+    expect(line(cast(f, "full_send").state).trickPoints).toBe(36);
   });
   it("Seeing Stars: each wound is two spins", () => {
     expect(line(played(["seeing_stars", "break_a_leg"])).bar.spin).toBe(2);
@@ -850,13 +850,18 @@ describe("landing 5: what the bar loses, and what she does without", () => {
     const carried = deals(weak) - 1;
     expect(started + 500 - up(land(weak))[0]!.hp).toBe(started + carried);
     expect(lost(land(pair))[1]).toBe(0);
+    // The second to fall takes what it started with off the third, and so on down the row.
+    const row = edit(game, played(["dominoes"], "brood_full"), (es) => es.enc.enemies.forEach((e, i, all) => Object.assign(e, i === all.length - 1 ? { hp: 5000, maxHp: 5000 } : { hp: i === 0 ? 1 : 300, maxHp: i === 0 ? 300 : 400 })));
+    const last = up(land(row)).find((e) => e.maxHp === 5000)!;
+    expect(up(land(row)).filter((e) => e.maxHp === 400)).toEqual([]);
+    expect(5000 - last.hp).toBeGreaterThanOrEqual(300 + 400 * (up(row).length - 2));
   });
-  it("Say Yes: a Bailiff who collects nothing, for 2 energy and 2 cards, until the stage is full", () => {
+  it("Say Yes: two Bailiffs who collect nothing, for 2 energy and 2 cards, until the stage is full", () => {
     const s = at(["say_yes"]);
     const after = cast(s, "say_yes").state;
-    expect([foes(after).length - foes(s).length, energy(after) - energy(s), hand(after) - hand(s)]).toEqual([1, 2, 1]);
-    const full = Array.from({ length: 5 }).reduce<GameState>((x) => cast(x, "say_yes").state, at(["say_yes", "say_yes", "say_yes", "say_yes", "say_yes", "say_yes"]));
-    expect([foes(full).length, canPlay(full, "say_yes")]).toEqual([6, false]);
+    expect([foes(after).length - foes(s).length, energy(after) - energy(s), hand(after) - hand(s)]).toEqual([2, 2, 1]);
+    const full = Array.from({ length: 2 }).reduce<GameState>((x) => cast(x, "say_yes").state, at(["say_yes", "say_yes", "say_yes", "say_yes", "say_yes", "say_yes"]));
+    expect([foes(full).length, canPlay(full, "say_yes")]).toEqual([5, false]);
   });
 });
 
@@ -925,10 +930,10 @@ describe("landing 6: a dare, a full hand, and what each landing leaves bigger", 
     };
     expect([drew(), drew(["where_am_i"])]).toEqual([1, 3]);
   });
-  it("On a Roll: a spin more for each landing this fight; fixed, it comes back", () => {
-    const after = (n: number): GameState => edit(game, at(["on_a_roll"]), (es) => void ((es.enc.mech!["line"] as unknown as LineState).landings = n));
+  it("On a Roll: a spin more for each landing this fight; fixed, two", () => {
+    const after = (n: number, fixed: readonly CardKey[] = []): GameState => edit(game, at(["on_a_roll"], "dummy", fixed), (es) => void ((es.enc.mech!["line"] as unknown as LineState).landings = n));
     expect([line(cast(after(0), "on_a_roll").state).bar.spin, line(cast(after(2), "on_a_roll").state).bar.spin]).toEqual([1, 3]);
-    expect(inHand(game, land(played(["on_a_roll"], "dummy", ["on_a_roll"])), "on_a_roll").length).toBe(1);
+    expect(line(cast(after(2, ["on_a_roll"]), "on_a_roll").state).bar.spin).toBe(5);
   });
   it("Broken Record: it stays, twice as big each landing; fixed, three times", () => {
     const s = land(played(["kickflip", "broken_record"]));

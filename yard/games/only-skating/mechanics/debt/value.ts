@@ -70,7 +70,7 @@ export function debtCardWorth(game: Game, card: CardId, upgraded: boolean): numb
   const def = game.content.cards[card];
   if (def === undefined || def.type === "junk") return 0;
   const face = upgraded ? def.upgraded : def.base;
-  const calls = face.effect.filter((o) => o.op === "mech" && o.id === DEBT && o.ev === "call").length;
+  const calls = face.effect.reduce((n, o) => n + (o.op === "mech" && o.id === DEBT && o.ev === "call" ? o.n : 0), 0);
   if (calls === 0) return 0;
   const t = debtTuning(game);
   const h = bailiffHit(t, 1, 0, "grind");
