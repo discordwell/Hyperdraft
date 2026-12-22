@@ -103,12 +103,16 @@ export const KING = {
   hp: [800, 1005],
   /** The parts his health bar is cut in: at each notch between two a Hall Miner steps in front of him (as asked, 2026-12-22). */
   parts: 4,
+  /** The Guard his men give him at each notch, until his turn. */
+  closes: [120, 300],
   /** One Hall Miner comes when none has empty arms, while fewer than this many stand, unless the kit holds the horn (story 7.4). */
   rankCap: 3,
   /** The Hall Miners standing in front of him as his fight opens. */
   rankAtStart: 2,
   /** What he mends at each of his moves, unless the kit holds the menders' bucket. */
   mends: 20,
+  /** What he rises each time he calls the rows, from turn five on. */
+  rises: [8, 12],
 } as const;
 
 const CALL_THE_ROWS = "Call the Rows";
@@ -191,14 +195,17 @@ const FOES = {
   // takes, and who comes to carry it, is his rule's and no move's (mechanics/course/foes/stowe.ts).
   stowe: {
     name: "The King", hp: KING.hp, role: "boss", mends: KING.mends,
-    // 2026-12-22, as asked: never a blow of his on turn one. If he gets too easy his blows climb faster from turn five.
-    opener: [move(CALL_THE_ROWS, null, rise([3, 5])), move(IN_THE_DARK, "reach", unless("warmth", reach([10, 14])), guard(30), rise([3, 4]))],
+    // 2026-12-22, as asked: never a blow of his on turn one; turn two is a warning, turn four hurts, turn six is a blow
+    // only a prepared course survives. So he rises only as he calls the rows, from turn five on, and all at once: with a
+    // Rise of 5 and of 4 on turns one and two, the decks that deal 200 to 500 a turn fell to 56 and 66 on turns three and four.
+    opener: [move(CALL_THE_ROWS, null), move(IN_THE_DARK, "reach", unless("warmth", reach([10, 14])), guard(30))],
     moves: [
       move("Blow", "fist", batter([13, 19], 2)),
       move("The Great Blow", "reach", reach([19, 20]), hit([19, 28])),
-      move(CALL_THE_ROWS, "fist", hit([12, 17], 2), rise([3, 5])),
-      move(IN_THE_DARK, "reach", reach([10, 14]), guard(30), rise([3, 4])),
+      move(CALL_THE_ROWS, "fist", hit([12, 17], 2), rise(KING.rises)),
     ],
+    // In his order until 2026-12-22: a fight saved then may be on it.
+    asides: [move(IN_THE_DARK, "reach", reach([10, 14]), guard(30))],
   },
 } as const satisfies Record<Act3Key, Foe>;
 export const ACT3_FOE_KEYS = Object.keys(FOES) as Act3Key[];

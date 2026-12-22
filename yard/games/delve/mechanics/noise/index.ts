@@ -16,6 +16,7 @@ import type { CaseDef, CaseId, EncSim, EncounterKey, EnemyId, EnemyState, EnemyU
 import { addBlock, addEnemy, applyStatus, arrivalOrigin, caseDef, changeStacks, emitMech, enemyDef, enemyId, enemyMaxHp, gainGold, rollIndex, statusTableOf } from "../../../../packages/core/src/index.ts";
 import type { NoiseCaseData, NoiseEvent, NoiseRun, NoiseState, Told, Wait, WaitRoom } from "../types.ts";
 import { COURSE, NOISE } from "../types.ts";
+import { act3FoeId } from "../../content/act3/foes.ts";
 import { placeOf } from "../course/foes/arrive.ts";
 import { holds, keepsakeId } from "./keepsakes.ts";
 import type { NoiseTuningAll } from "./tuning.ts";
@@ -183,8 +184,13 @@ function ownFoesLeft(es: EncSim, n: NoiseFight): boolean {
  */
 function full(es: EncSim, n: NoiseFight): boolean {
   const came = new Set((n.came ?? []).map((c) => c.uid));
-  return es.enc.enemies.filter((e) => came.has(e.uid)).length + n.told.length >= noiseTuning(es.game).mostAtOnce;
+  // In the King's fight every Hall Miner counts, whoever called him (2026-12-22): with his own call and the noise's
+  // counted apart five stood by turn five, and ended rows that never came to him.
+  return es.enc.enemies.filter((e) => came.has(e.uid) || (e.enemy === MEN && n.sends === MEN)).length + n.told.length >= noiseTuning(es.game).mostAtOnce;
 }
+
+/** The King's men, whom the noise calls in his fight. */
+const MEN: EnemyId = act3FoeId("hallminer");
 
 /**
  * The A3 r2 fixer (the referee's F3; LN291, B5.29-fights-end, LN154): while only foes the noise woke stand, at the start
@@ -603,7 +609,7 @@ const RULES: readonly MechRule[] = [
   },
   // The A3 r1 fixer (2026-12-12; fights.every-fight-ends): while only the noise's arrivals stand, nothing more wakes.
   // The A3 r2 fixer (LN291): and they grow bolder each turn they stand alone (`bolderAlone`).
-  { id: "noise.one-a-work", text: `One Work wakes one arrival, however many marks it passed. While ${allItHas(T.mostAtOnce)}, a mark wakes nothing. While only foes the noise woke stand, a mark wakes nothing, and what was told still comes. At the start of each turn they stand alone, each gains Rise, one more each turn: 1, then 2, then 3.` },
+  { id: "noise.one-a-work", text: `One Work wakes one arrival, however many marks it passed. While ${allItHas(T.mostAtOnce)}, a mark wakes nothing; in the King's fight every Hall Miner counts, whoever called him. While only foes the noise woke stand, a mark wakes nothing, and what was told still comes. At the start of each turn they stand alone, each gains Rise, one more each turn: 1, then 2, then 3.` },
   // 2026-12-22 (the players' reading: a fight that stood still for ever): `drawsIn`.
   {
     id: "noise.draws-in",
