@@ -21,16 +21,19 @@ async def test_a_person_waiting_while_the_opponents_last_move_is_saved_gets_the_
     while match.turn_of != "foe":
         match.act(next(a.id for a in reversed(match.legal()) if not a.disabled_reason))
 
-    def save(*_) -> None:
+    def save(*_):
+        now = match.now
         time.sleep(0.4)
         if not saved:
             raise OSError("the disk is full")
+        return now
     monkeypatch.setattr(store, "save", save)
     seated = table._seated[match.id] = table.Seated(match)
     try:
         seated.drive()
-        while match.turn_of == "foe":
-            await asyncio.sleep(0.01)
+        async with asyncio.timeout(60):
+            while match.turn_of == "foe":
+                await asyncio.sleep(0.01)
         assert seated.thinking  # its last move is made and is being saved
         started = time.monotonic()
         page = await table.look(match.id, since=len(match.steps) - 1, wait=20)
