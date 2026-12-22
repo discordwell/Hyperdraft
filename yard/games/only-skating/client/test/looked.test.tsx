@@ -3,7 +3,7 @@
 //
 // - the gods' moments said over the stage: the owner's line when a feat lets a debt go (rules 1, first-timer 2), a
 //   Bailiff come in, by his god (first-timer 7), clear of every intent and plate;
-// - the sticker: "End turn" always (rules 4), "Fight over" while the last landing replays (first-timer 14), and the
+// - the sticker: "Ride on" always, "Fight over" while the last landing replays (first-timer 14), and the
 //   ride's whole price in the line's words (first-timer 1; LN502);
 // - a foe's intent: a plain hit headed "Hit" (first-timer 4), a Bailiff's god's mark on his plate (LN624), a foe just in
 //   marked as waiting (10), the Sisters' bell for the penance alone (12);
@@ -44,7 +44,7 @@ import type { DebtRun } from "../../mechanics/types.ts";
 import { edit, fightOf as fightIn, lineIn, read } from "../../test/helpers/fight.ts";
 import { cues } from "../beats.tsx";
 import { script } from "../facts.tsx";
-import { AIMED_LOOK, Fight, GODS, PLAY_LINES, saidLine } from "../fight.tsx";
+import { AIMED_LOOK, Fight, GODS, PLAY_LINE, saidLine } from "../fight.tsx";
 import client, { termsOf } from "../index.tsx";
 import { debtMeans } from "../offer.tsx";
 import type { Model, Shape, SkateObs } from "../shape.tsx";
@@ -54,7 +54,7 @@ import { AIMING, blessingOfGod, handUid as uidInHand, lay as layIn, owing as owi
 import { answerOf, saidAt } from "../slice.tsx";
 import { sceneSpeakers, standIn } from "../standins.tsx";
 import { JUST_IN, WAITS_CHIP, debtChip, intentOf, layoutOf, saidRect } from "../table.tsx";
-import { DISPLAY_EM, LOSS_LINE, PART_TILE, partNamePx } from "../views.tsx";
+import { DISPLAY_EM, PART_TILE, lossLine, partNamePx, viewsOf } from "../views.tsx";
 
 const engine = client.engine;
 const SEED = seedsOf("dev", 1)[0]!;
@@ -270,7 +270,7 @@ describe("a foe's intent", () => {
 
 describe("the debt's price", () => {
   // First-timer 6: the offer said "+1 debt", the keyword no word of the Bailiff, the chip no word of what a debt does.
-  // T7 r2 (looker-rules 4 and 14): the price is said once in each tooltip, never at rest beyond "+1 debt".
+  // The price is written on the blessing: the feat its god asks, drawn at rest for this act, and said once in its tooltip.
   it("is said once on each blessing, in its tooltip, on the debt's keyword and on its chip", () => {
     const arm = engine.observe(owing()).gods.arm;
     const means = debtMeans(arm);
@@ -280,15 +280,16 @@ describe("the debt's price", () => {
       expect(shown.length, id).toBeGreaterThan(0);
       for (const g of shown) {
         const tag = unescape(g.tag);
-        expect(tag.split(means).length - 1, `${id} ${g.value}'s tooltip`).toBe(1);
+        expect((/data-tip-line="([^"]*)"/.exec(tag)?.[1] ?? "").split("Until then his Bailiff comes").length - 1, `${id} ${g.value}'s tooltip: ${tag}`).toBe(1);
         const at = m.indexOf(g.tag);
-        const rest = words(m.slice(at + g.tag.length, m.indexOf("</button>", at)));
+        const inner = m.slice(at + g.tag.length, m.indexOf("</button>", at));
+        const rest = words(inner);
         expect(rest, `${id} ${g.value} at rest`).not.toContain(means);
-        expect(rest).toContain("+1 debt");
+        expect(inner, `${id} ${g.value}'s price`).toMatch(/data-price=""[^>]*>[\s\S]*?data-price-act="1"/);
       }
     }
     expect(termsOf(game)["debt"]).toContain("Bailiff");
-    expect(debtChip({ arm, places: [], owed: [{ id: 1, god: "spin", blessing: null, bailiff: null }], letGo: 0, seen: [], line: null })!.tip).toContain(means);
+    expect(debtChip({ arm, places: [], owed: [{ id: 1, god: "spin", blessing: null, bailiff: null, asks: "Land 4 spins in one line." }], letGo: 0, seen: [], line: null })!.tip).toContain(means);
   });
 });
 
@@ -296,9 +297,9 @@ describe("the debt's price", () => {
 
 describe("the hand", () => {
   // First-timer 3: an Ollie's tip said only "PLAY OLLIE", and a click on it did nothing.
-  it("says a card with no foe to pick goes on the stage", () => {
+  it("says a card with no foe to pick is dragged onto the stage", () => {
     const m = page(troopers());
-    expect(tagsWith(m, "data-tip-line").map((t) => unescape(t.value))).toContain(PLAY_LINES.stage.rest);
+    expect(tagsWith(m, "data-tip-line").map((t) => unescape(t.value))).toContain(PLAY_LINE);
   });
 
   // Screen 2: a card picked up marked no target.
@@ -343,22 +344,32 @@ describe("the pages between fights", () => {
   });
 
   // Rules 8, screen 8, first-timer 16: the ending was "You lost" and TITLE on bare slate.
-  // T2 r3 (2026-12-19): the story keeps no line for a lost run (story 8.5; LN494: the build's "She got further than
-  // most." is cut), so this holds the picture on both endings, and a line of Wheels's on a loss only where the bible
-  // holds one. It no longer asks the bible for a line: it failed T2's end on the line the story cut.
-  it("draw the ending over the act's place, with Wheels's line on a loss only where the story keeps one", () => {
-    const lost = page(frame("ending-lost"));
+  // T2 r3 (2026-12-19): the story keeps no line for a lost run's page as such (story 8.5; LN494: "She got further than
+  // most." is cut). T7 r5 (unit pages; LN555, ask T2-client-pins): the loss is told by act, and an act's loss says its
+  // line where the story keeps one (`loss/act-3`, an Attendant's; `loss/act-4`, the gods'), which the client had never
+  // drawn. A won run's page says none.
+  it("draw the ending over the act's place, a lost run saying its act's line where the story keeps one", () => {
+    const lost = frame("ending-lost");
     const won = page(frame("ending-won"));
     const regions = (m: string): string[] => tagsWith(m, "data-region").map((t) => t.value);
-    expect(regions(lost)).toContain("ending-picture");
+    expect(regions(page(lost))).toContain("ending-picture");
     expect(regions(won)).toContain("ending-picture");
     expect(regions(won)).not.toContain("captions");
-    expect(LOSS_LINE).toBe(story.strings?.find((x) => x.path === "loss/line")?.text ?? null);
-    if (LOSS_LINE === null) expect(regions(lost)).not.toContain("captions");
-    else {
-      expect(words(lost)).toContain(LOSS_LINE);
-      expect(words(won)).not.toContain(LOSS_LINE);
+    for (const act of [1, 2, 3, 4]) {
+      const at = { ...lost, run: { ...lost.run, act } } as GameState;
+      const m = page(at);
+      const line = story.strings?.find((x) => x.path === `loss/act-${act}`)?.text ?? null;
+      expect(lossLine(act)?.text ?? null, `act ${act}`).toBe(line);
+      if (line === null) expect(regions(m), `act ${act}`).not.toContain("captions");
+      else {
+        expect(words(m), `act ${act}`).toContain(line);
+        expect(m, `act ${act}`).toContain(`data-loss-act="${act}"`);
+      }
     }
+    expect(story.strings?.find((x) => x.path === "loss/act-3")).toBeDefined();
+    expect(lossLine(3)!.by).toMatch(/Attendant/);
+    expect(lossLine(4)?.by ?? "The dark gods").toBe("The dark gods");
+    for (const s of story.strings ?? []) if (s.path.startsWith("loss/")) expect(words(won)).not.toContain(s.text);
   });
 
   // T2 round 5 (2026-12-20; `story.seams`, story 8.2 and 8.3): Acts 2 and 3 open on their page, with each of the act's
@@ -387,6 +398,24 @@ describe("the pages between fights", () => {
       expect(m, at).not.toMatch(/aria-current="location"/);
       expect(stops.length, at).toBe(state.run.map!.stops.length);
     }
+  });
+
+  // T7 r5 (unit pages; LN4011 to LN4014, shape.tsx `PhonePages`): on a phone box each page is the phone's where
+  // phone/pages.tsx gives one, and the desk's where it gives none; on a desk box always the desk's.
+  it("draw the phone's page on a phone box where one is given, and the desk's elsewhere", () => {
+    const phonePage = () => createElement("i", { "data-page": "phone" });
+    const views = viewsOf(null, { reward: phonePage, rest: phonePage });
+    const s = frame("stash");
+    const store = storeOf(s);
+    const m = store.getSnapshot().model;
+    const phoneBox = boxFor({ w: 932, h: 430 }, "phone");
+    if (!phoneBox.ok) throw new Error("no phone box");
+    const at = (v: ComponentType<ViewProps<Shape>>, b: typeof box1024) => wrap(store, createElement(v, { model: m, send: () => undefined, box: b }));
+    expect(at(views.reward, phoneBox.box)).toBe('<i data-page="phone"></i>');
+    expect(at(views.reward, box1024)).not.toContain('data-page="phone"');
+    expect(at(views.reward, box1024)).toContain('data-region="reward"');
+    // A page phone/pages.tsx does not give is the desk's on a phone too.
+    expect(views.services["fence"]).toBe(viewsOf(null, {}).services["fence"]);
   });
 
   // Screen 4: the key named Fight by a star most fights do not wear.

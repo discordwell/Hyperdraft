@@ -132,7 +132,7 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   },
   runEnded: () => fixed(2000),
   // Rule 186: the step that ends an act folds at once, and the store plays the seam from what these said (the closing,
-  // the heal, the act card, the opening), holding the cold open behind the next act's office (store.ts, seam.ts).
+  // the heal, the act card, the opening), then shows the next act's office (store.ts, seam.ts).
   actEnded: () => fixed(0),
   actStarted: () => fixed(0),
   told: () => fixed(0),

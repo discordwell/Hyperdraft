@@ -15,7 +15,10 @@ import type { Game, LegalAction, Observation } from "@yard/core";
 import { modulesOf } from "@yard/core";
 import type { Bot, Decision } from "./bots.ts";
 import type { PublicModel } from "./model.ts";
-import { stopActs } from "./run-policy.ts";
+import * as runPolicy from "../src/run-policy.ts";
+
+/** The build's own `stopActs`. A build from before it has no act that stands in a rest's place, so there are none to find (this is a kit file, kit.ts). */
+const stopActs = (obs: Observation): Observation["legal"] => (runPolicy as { readonly stopActs?: typeof runPolicy.stopActs }).stopActs?.(obs) ?? [];
 
 /** The three decisions the habits are about. */
 export type Habit = "rest" | "hard" | "gift";

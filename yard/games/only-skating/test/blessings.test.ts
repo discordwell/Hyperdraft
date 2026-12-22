@@ -88,12 +88,12 @@ describe("what a player sees of the gods", () => {
     const s = inFight();
     const v = viewOf(fixture, s);
     expect(v.arm).toBe("session");
-    expect(v.owed).toEqual([{ id: 1, god: "spin", blessing: "frenzy", bailiff: "standing" }]);
+    expect(v.owed).toEqual([{ id: 1, god: "spin", blessing: "frenzy", bailiff: "standing", asks: "Land 4 spins and one of each other kind in one line." }]);
     expect(v.letGo).toBe(1);
     expect(v.line).toBeNull();
     const said = edit(fixture, s, (es) => void (es.enc.mech![DEBT] as unknown as DebtState).said.push(1));
     expect(viewOf(fixture, said).line).toBe(OWNER_LINE);
-    expect(debtNarrate(viewOf(fixture, s) as unknown as Json, wordsOf(fixture))).toEqual(["You owe the gods a debt: the Carver's.", "The Carver's Bailiff is here for it.", "Awake: Callus.", "Asleep until paid: Frenzy."]);
+    expect(debtNarrate(viewOf(fixture, s) as unknown as Json, wordsOf(fixture))).toEqual(["You owe the gods a debt: the Carver's.", "To pay the Carver: Land 4 spins and one of each other kind in one line.", "The Carver's Bailiff is here for it.", "Awake: Callus.", "Asleep until paid: Frenzy."]);
   });
 
   it("LN264: the owner's line is the story's, to the letter, and the gods say it when a debt goes", () => {
@@ -132,7 +132,7 @@ describe("what a player sees of the gods", () => {
     expect(ids(codex)).toEqual(expect.arrayContaining(["debt.offer", "debt.price", "debt.line", "debt.toll"]));
     expect(ids(codex)).not.toContain("debt.back");
     const bailiff = (t: DebtTuning) => debtRules(t).find((r) => r.id === "debt.bailiff")!.text;
-    expect(bailiff(DEBT_TUNING)).toContain("30, 60, 120 or 180 health");
+    expect(bailiff({ ...DEBT_TUNING, bailiff: { ...DEBT_TUNING.bailiff, hp: [30, 60, 120, 180] } })).toContain("30, 60, 120 or 180 health");
     expect(bailiff({ ...DEBT_TUNING, bailiff: { ...DEBT_TUNING.bailiff, hp: [20, 60, 120, 180] } })).toContain("20, 60, 120 or 180 health");
     // LN637: Hold is no rule word any more, and nothing is Speed.
     for (const r of [...debtRules(DEBT_TUNING), ...debtRules(codex)]) {

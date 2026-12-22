@@ -268,6 +268,8 @@ const PAIRED_TAB = 14;
  * were cut at a quarter's strip, and under the PAIRED tab eleven of the pool's upgraded faces and two older ones.
  */
 const ART_STEPS = [1, 0.75, 0.5, 0.25, 0] as const;
+/** A face drawn narrower than its height was made for (a full hand) gives the room under a short text to its picture: this share of its height. */
+const TALL_ART = 0.32;
 /** The line height of a text that has taken the whole art strip. */
 const ART_LAST_LINE = 1.08;
 
@@ -298,6 +300,8 @@ export function Card(props: CardProps) {
   const peek = usePeek(props.was ?? f, { pointer: props.peek !== false });
   const { w, h } = props;
   const narrow = w < 136;
+  // A card of a hand of nine or ten: its name has every pixel of its bar.
+  const slim = w < 110;
   // SPEC §5.6: text never clipped. Each face starts at the spec's sizes and steps down until it fits: the name to
   // 11 px and then two lines, the text to 11 px and then into the art strip's height. The "+" of an upgraded
   // name stands outside the part that can shrink, so an upgraded card never reads as plain.
@@ -305,10 +309,19 @@ export function Card(props: CardProps) {
   // names were cut with no ellipsis; at 152 by 212 seventeen upgraded names lost their "+".
   const sizes = (narrow ? TEXT_SIZES.narrow : TEXT_SIZES.wide).filter((px, i) => i === 0 || px >= (props.textFloor ?? 0));
   const start: Fit = { name: 0, text: Math.min(sizes.length - 1, f.text.length > 90 ? (narrow ? 1 : 2) : 0), art: 0 };
-  const names = nameSteps(narrow, f.name.trim().includes(" "));
+  const nameWords = f.name.trim().split(" ");
+  const names = nameSteps(narrow, nameWords.length > 1);
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: start });
   const fonts = useFontsIn();
   const paired = props.paired === true;
+  // Skin B's frame (B3's card): the type is a coloured name bar, not a shape.
+  const bar = skin.parts.cardFrame === "bar";
+  const pad = narrow ? 5 : 7;
+  // A's window holds the whole 3:1 strip; B's is 2:1 and shows the strip's middle, as B3's cards crop the painting.
+  const strip = (w - 2 * pad) / (bar ? 2 : 3);
+  const arts: readonly number[] = bar && narrow && strip < TALL_ART * h ? [(TALL_ART * h) / strip, ...ART_STEPS] : ART_STEPS;
+  /** The steps before the strip's own height: a picture grown into spare room, the first thing a text takes back. */
+  const grown = arts.length - ART_STEPS.length;
   const fitKey = `${f.name}|${f.upgraded}|${f.text}|${props.was?.text ?? ""}|${w}|${h}|${paired}|${fonts}|${sizes.length}`;
   const now = fit.key === fitKey ? fit.fit : start;
   const nameRef = useRef<HTMLSpanElement>(null);
@@ -322,8 +335,9 @@ export function Card(props: CardProps) {
     const nameCut = name.scrollWidth > name.clientWidth + 1 || name.scrollHeight > name.clientHeight + 1;
     if (nameCut && now.name < names.length - 1) next = { ...next, name: now.name + 1 };
     if (text.scrollHeight > text.clientHeight + 1 || (paired && underPairedTab(text))) {
-      if (now.text < texts.length - 1) next = { ...next, text: now.text + 1 };
-      else if (now.art < ART_STEPS.length - 1) next = { ...next, art: now.art + 1 };
+      if (now.art < grown) next = { ...next, art: now.art + 1 };
+      else if (now.text < texts.length - 1) next = { ...next, text: now.text + 1 };
+      else if (now.art < arts.length - 1) next = { ...next, art: now.art + 1 };
     }
     if (next !== now || fit.key !== fitKey) setFit({ key: fitKey, fit: next });
   }, [fitKey, now]);
@@ -331,18 +345,14 @@ export function Card(props: CardProps) {
   // The face says its rarity (CardFaceView.rarity): a variant may move it (extra loose: Bad Temper is uncommon).
   const rarity = f.rarity;
   const junk = f.type === "junk";
-  // Skin B's frame (B3's card): the type is a coloured name bar, not a shape.
-  const bar = skin.parts.cardFrame === "bar";
   const stroke = 3;
-  const pad = narrow ? 5 : 7;
   // The spend band sits inside the paper card, 5 px in, so on the ink table both halves read as one card.
   const band = junk ? 0 : narrow ? 26 : 30;
-  const disc = narrow ? 22 : 26;
+  const disc = slim ? 20 : narrow ? 22 : 26;
   const nameStep = names[now.name]!;
   const nameSize = nameStep.px;
   const textSize = sizes[now.text]!;
-  // A's window holds the whole 3:1 strip; B's is 2:1 and shows the strip's middle, as B3's cards crop the painting.
-  const artH = Math.round(((w - 2 * pad) / (bar ? 2 : 3)) * ART_STEPS[now.art]!);
+  const artH = Math.round(strip * arts[now.art]!);
   const knocked = props.playable === false;
   const marks = props.marks;
   const dead = marks !== undefined && marks.dead.length > 0;
@@ -376,7 +386,7 @@ export function Card(props: CardProps) {
         <div
           className={bar ? "enc-bar" : undefined}
           data-bar={bar ? f.type : undefined}
-          style={{ display: "flex", alignItems: "center", gap: 5, minHeight: disc, flex: "none", paddingRight: (bar ? 4 : 0) + rarityCornerRoom(rarity, w), ...(bar ? { ...BAR[f.type], borderRadius: Math.max(2, radius - 4) } : {}) }}
+          style={{ display: "flex", alignItems: "center", gap: slim ? 3 : 5, minHeight: disc, flex: "none", paddingRight: (bar ? (slim ? 2 : 4) : 0) + rarityCornerRoom(rarity, w), ...(bar ? { ...BAR[f.type], borderRadius: Math.max(2, radius - 4) } : {}) }}
         >
           {f.cost === null ? (
             <svg width={disc} height={disc} viewBox="0 0 24 24" aria-label="no cost" style={{ flex: "none" }}>
@@ -404,9 +414,23 @@ export function Card(props: CardProps) {
           )}
           <span className="display" style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", fontSize: nameSize, lineHeight: 1 }}>
             <span ref={nameRef} data-card-name="true" data-fit-name={now.name} style={{ minWidth: 0, whiteSpace: nameStep.wrap ? "normal" : "nowrap", overflow: "hidden", maxHeight: 2 * nameSize, overflowWrap: nameStep.wrap && now.name < names.length - 1 ? "normal" : "anywhere" }}>
-              {f.name}
+              {nameStep.wrap && f.upgraded && nameWords.length > 1 ? (
+                // On two lines the "+" stands at its last word's end, so the first line has the bar's whole width.
+                <>
+                  {nameWords.slice(0, -1).join(" ")}{" "}
+                  <span style={{ whiteSpace: "nowrap" }}>
+                    {nameWords[nameWords.length - 1]}
+                    <span data-plus="true">+</span>
+                  </span>
+                </>
+              ) : (
+                <>
+                  {f.name}
+                  {nameStep.wrap && f.upgraded && <span data-plus="true">+</span>}
+                </>
+              )}
             </span>
-            {f.upgraded && (
+            {f.upgraded && !nameStep.wrap && (
               <span data-plus="true" style={{ flex: "none" }}>
                 +
               </span>
@@ -429,7 +453,7 @@ export function Card(props: CardProps) {
             {typeTag}
           </div>
         )}
-        <div style={{ position: "relative", height: artH, flex: "none", marginBottom: bar ? 6 : 0 }}>
+        <div style={{ position: "relative", height: artH, flex: "none", marginBottom: bar ? (artH === 0 ? 1 : 6) : 0 }}>
           <div style={{ position: "absolute", inset: 0, overflow: "hidden", border: "var(--stroke-hair) solid var(--card-frame)", borderRadius: bar ? 2 : 0 }}>
             <div style={{ position: "absolute", inset: 0 }}>
               <Art assetKey={`card/${f.card}`} act={props.act} />
@@ -452,7 +476,7 @@ export function Card(props: CardProps) {
         {/* A Paired card keeps the PAIRED tab's strip at the text's foot, so the fit steps the text down rather than
             run it under the tab. Regression (2026-12-03, VERIFY-client-b defect 4): at 1280 Rough Up read "Apply 1
             EXPOS" with the tab over the rest. */}
-        <div ref={textRef} className="enc-text" data-words="rules" data-fit-text={now.text} data-fit-art={now.art} style={{ fontSize: textSize, lineHeight: now.art === ART_STEPS.length - 1 ? ART_LAST_LINE : now.art > 0 ? 1.15 : 1.22, overflow: "hidden", flex: 1, minHeight: 0, textAlign: bar ? "center" : undefined, paddingBottom: paired ? PAIRED_TAB : 0 }}>
+        <div ref={textRef} className="enc-text" data-words="rules" data-fit-text={now.text} data-fit-art={Math.max(0, now.art - grown)} style={{ fontSize: textSize, lineHeight: now.art === arts.length - 1 ? ART_LAST_LINE : now.art > grown ? 1.15 : 1.22, overflow: "hidden", flex: 1, minHeight: 0, textAlign: bar ? "center" : undefined, paddingBottom: paired ? PAIRED_TAB : 0 }}>
           {props.was !== undefined && props.was.text !== f.text ? <DiffText was={props.was.text} text={f.text} onTip={props.tips === true ? setTip : undefined} /> : <RulesText text={f.text} onTip={props.tips === true ? setTip : undefined} />}
         </div>
       </div>

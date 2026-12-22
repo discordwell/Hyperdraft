@@ -10,7 +10,7 @@ import { SHOT_OF_RYE } from "../cards/starter.ts";
 import { LAST_WAVE_TURN, action, call, cycle, defeat, fleeAll, inOrder, later, rewrite, rewritten, setFlag, step, symbols, together, wave } from "../dsl.ts";
 import { GOON } from "../act1/enemies.ts";
 import { eliteTake } from "../act1/cases.ts";
-import { LETTER_FOUND } from "../flags.ts";
+import { LETTER_FOUND } from "../act1/flags.ts";
 import { COYLE_PAGES, HILL_SIGNED, PAYROLL_FIGURE, PLATES_READ, SPECIAL_POLICE, STRIKE_BROKEN, SURVEY_READ } from "./flags.ts";
 import { BENNY, MEN_IN_THE_FORMS, OSTROW, ROSA } from "./people.ts";
 import { BENNY_LUSK, BOOKKEEPER, BOOTLEGGER, BOUNCER, COYLE, FLATFOOT, GUS, PICKET_CAPTAIN, PRECINCT_DICK, SANDHOG, TORPEDO } from "./enemies.ts";
