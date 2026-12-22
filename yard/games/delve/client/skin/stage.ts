@@ -48,6 +48,9 @@ const ofWren = (d: StageCue): StageCue => ({ ...d, beats: d.beats.map(b => b.bea
 /** One that is felled shows the blow for so long (ms) before it does what it does as it falls. */
 const STRUCK = 90;
 
+/** A felled foe's plate and marks are gone this long (ms) after it leaves its place. */
+const MARKS = 160;
+
 /** Two figures stand clear of one another this far apart, of both their pictures' widths. */
 const CLEAR = .46;
 
@@ -256,6 +259,12 @@ export class FightStage {
       if (at !== null) out.set(who, { x: at.x-rig!.slot.final(), went: at.x-from, from, struck: back, up: at.behind*BEHIND*rig!.height, under: Math.min(1, at.behind*2) });
     }
     return out;
+  }
+
+  /** How far gone (0 to 1) the marks of each foe are that is felled and about the last thing it does: they fall with it. */
+  leaving(): ReadonlyMap<string, number> {
+    const now = this.driver.time.now();
+    return new Map([...this.lasts].flatMap(([who, l]) => (now < l.t0 ? [] : [[who, Math.min(1, (now-l.t0)/MARKS)] as const])));
   }
 
   /** `who` digs himself in at his own place, once he is home from his blow, or comes up where his act has him now. */

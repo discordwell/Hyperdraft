@@ -175,6 +175,8 @@ export function RestYard(props: { readonly left: number; readonly right: number 
 const NUMBER = 8;
 /** A number this near (px) to where the struck one set out is the number of its blow. */
 const NEAR = 24;
+/** How far (px) a felled foe's plate and marks fall as they go. */
+const FALLS = 28;
 
 // StageDriver owns the replay clock and motion, including skips and arrivals.
 // Resize, placement and the first draw all happen before the browser paints.
@@ -228,8 +230,17 @@ export function Theatre(props: StageProps) {
         parts.style.setProperty("--foe-up", `${up}px`);
         return [parts];
       });
+      // One that is felled takes its plate and marks with it (2026-12-22: "never stand over an empty place"): the page has
+      // them until its last act is told, and its body is up its thread or in the water by then.
+      for (const [who, gone] of stage.leaving()) {
+        const parts = document.querySelector<HTMLElement>(`[data-parts-of="${CSS.escape(who)}"]`);
+        if (parts === null) continue;
+        parts.style.transform = `translateY(${gone**2*FALLS}px)`;
+        parts.style.opacity = String(1-gone);
+        now.push(parts);
+      }
       for (const parts of moved) if (!now.includes(parts)) {
-        parts.style.transform = "";
+        parts.style.transform = parts.style.opacity = "";
         parts.style.removeProperty("--foe-under");
         parts.style.removeProperty("--foe-up");
       }
