@@ -325,9 +325,6 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 /* Title rain (SPEC §7.9). */
 .run-screen [data-coming] { animation: yard-coming 700ms ease-in-out infinite alternate; }
 @keyframes yard-coming { to { opacity: 0.55; } }
-.rain line { stroke: var(--paper); stroke-width: 1.5; stroke-linecap: round; }
-.rain g { animation: yard-rain 900ms linear infinite; }
-@keyframes yard-rain { from { transform: translate(0, -120px); } to { transform: translate(-18px, 0); } }
 
 /* One-shot effects for a step's cues (SPEC §8): a lead pinned, the day's page turned, a lead lifted as it is followed. */
 @keyframes yard-pin { from { transform: translateY(-36px) rotate(-2deg); opacity: 0; } 60% { opacity: 1; } to { transform: none; opacity: 1; } }
@@ -337,7 +334,6 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-anim="on"] .cal-day[data-today="true"][data-turned="true"] { animation: yard-turn var(--t-beat) var(--ease-out) both; transform-origin: top; }
 [data-anim="on"] .lead[data-lifting="true"] { transform: translateY(-14px) scale(1.04); transition: transform var(--t-slow) var(--ease-out); z-index: 2; }
 [data-anim="on"] .rise { animation: yard-rise var(--t-slow) var(--ease-out) both; }
-[data-anim="off"] .rain g { animation: none; }
 
 /* A rare offered is a find (shared/ui/card/rarity.tsx Find; the owner, 2026-12-06, BRIEF 5.14): gold rays behind the
    card and, once as the screen opens, a glint across it. */

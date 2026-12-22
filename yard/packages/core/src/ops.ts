@@ -172,8 +172,8 @@ export type RewardGrant =
   // What a person can give you beside those (docs/yard/four-dollars/fights.md, part 16).
   | { readonly grant: "namedRelic"; readonly relic: RelicId }
   | { readonly grant: "maxHp"; readonly amount: number }
-  /** `n` cards of your deck, which you pick, made better, thrown out or doubled. */
-  | { readonly grant: "deck"; readonly does: DeckWork; readonly n: number }
+  /** `n` cards of your deck, which you pick, made better, thrown out or doubled; `held`: of those still in your hand as the case closes. */
+  | { readonly grant: "deck"; readonly does: DeckWork; readonly n: number; readonly held?: true }
   /** So many more relics to choose from at this case's own relic, or cards to take at its own card. */
   | { readonly grant: "more"; readonly of: "relics" | "picks"; readonly n: number }
   /** So many of the cards offered come already made better. */
@@ -300,6 +300,8 @@ export type PlaysYoursOp = { readonly op: "playsYours"; readonly n: number; read
 export type TagOp = { readonly op: "tag"; readonly of: number };
 /** Every tag comes off. */
 export type UntagOp = { readonly op: "untag" };
+/** You and this person change places: his health is yours, never past your full health, and yours is his. One lying beaten stands up with it. */
+export type TradeOp = { readonly op: "trade"; readonly with: EnemyId };
 /** Every card of yours that somebody holds comes back to your hand, and costs nothing this turn (engine/taken.ts). */
 export type GiveBackOp = { readonly op: "giveBack" };
 export type GetOutOp = { readonly op: "getOut" };
@@ -397,6 +399,7 @@ export type Op =
   | PlaysYoursOp
   | TagOp
   | UntagOp
+  | TradeOp
   | GiveBackOp
   | CallOp
   | TipOp
@@ -420,7 +423,7 @@ const PASSIVE = [
 
 /** An enemy's intent's operations; `meter`, rule 60's drain, is a Scene's (Sluice Gate Nine's water going down) or a man's who starts a new page (content RivalDef `page`). */
 const INTENT = [
-  "attack", "damage", "gainBlock", "mend", "applyStatus", "summon", "flee", "addJunk", "rewriteStep", "advance", "addDrunk", "addCard", "swapAction", "meter", "cuff", "nextEnergy", "playsYours", "tag", "mech", "if",
+  "attack", "damage", "gainBlock", "mend", "applyStatus", "summon", "flee", "addJunk", "rewriteStep", "advance", "addDrunk", "addCard", "swapAction", "meter", "cuff", "nextEnergy", "playsYours", "tag", "trade", "mech", "if",
 ] as const satisfies readonly OpKind[];
 
 /**

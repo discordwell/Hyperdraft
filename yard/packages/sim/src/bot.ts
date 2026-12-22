@@ -216,6 +216,7 @@ function census(state: GameState): string | null {
     ...piles.exhausted,
     ...piles.habits,
     ...(piles.resolving === null ? [] : [piles.resolving]),
+    ...(state.screen.enc.undealt ?? []),
     ...(state.screen.enc.taken ?? []).map((t) => t.card),
     ...(pending?.choice.choice === "scryPlace" ? pending.choice.revealed : []),
   ];

@@ -172,7 +172,13 @@ export type Sample = {
   readonly lie: number;
   /** While it walks: how many strides in it is, of how many. */
   readonly stride?: Stride | null;
+  /** While it winds up for a blow: the pose the blow will land in, and how far into the wind-up it is, 0 to 1. */
+  readonly winds?: Wound | null;
+  /** The blows it has thrown, so one after another in the same pose is told from the one before. */
+  readonly blows?: number;
 };
+
+export type Wound = { readonly pose: string; readonly at: number };
 
 export type Stride = { readonly at: number; readonly of: number };
 
@@ -300,5 +306,7 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
     alpha: r.alpha.at(t),
     lie: r.lie.at(t),
     stride: strideAt(t, r.walk),
+    winds: r.coil === null || t < r.coil.from || t >= r.coil.blow ? null : { pose: r.coil.pose, at: (t - r.coil.from) / (r.coil.blow - r.coil.from) },
+    blows: r.blows,
   };
 }

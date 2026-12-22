@@ -6,8 +6,8 @@ import { later } from "./later.tsx";
 
 const faces = (): Promise<void> => (typeof document === "undefined" || document.fonts === undefined ? Promise.resolve() : loadFaces(document.fonts));
 
-/** The figure and the street on the title: the 3D library and the cast. */
-export const TITLE_WORLD = later(() => import("../../stage/cinema.ts"));
+/** The title's picture, Augie on his street: the 3D library and the bodies people are drawn with. */
+export const TITLE_PICTURE = later(() => import("../../stage/title.tsx"));
 /** The fight's page, with every face its words are measured in. */
 export const FIGHT = later(async () => {
   const [fight] = await Promise.all([import("../../encounter/fight.ts"), faces()]);

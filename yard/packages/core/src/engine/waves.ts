@@ -148,7 +148,7 @@ export function checkCleared(es: EncSim): void {
   const { enc } = es;
   const def = caseDef(es.game.content, enc.caseId);
   // Lint 19: a case with no enemies has no waves and no room to clear; its Scene is the pressure.
-  if (def.enemies.length === 0 && def.waves.length === 0) return;
+  if ((def.enemies.length === 0 && def.waves.length === 0) || def.shut === true) return;
   for (;;) {
     if (enc.outcome !== null || enc.enemies.length > 0) return;
     const next = enc.waves.findIndex((w) => w.came === 0);

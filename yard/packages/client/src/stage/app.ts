@@ -41,7 +41,8 @@ import type { Shown } from "./standing.ts";
 import { Foreground, inkOf, Standing, standsAt } from "./standing.ts";
 import { ahead } from "../shared/assets/ahead.ts";
 import { loadRelief } from "./relief.ts";
-import { bodyState, hasBody, isMade, loadBody } from "./body.ts";
+import { bodyState, isMade, loadBody } from "./body.ts";
+import { hasBody } from "./made.ts";
 import { keepsShape } from "./noir-cast.ts";
 import { artIdOf } from "../shared/assets/catalog.ts";
 import { SHADE } from "./figure-shade.ts";
@@ -260,6 +261,7 @@ export class StageApp {
       },
       // A painting art top-up 4 added, as loaded for the figure (actors.ts `posesOf` asks only for those on disk).
       painted: (who, pose) => this.views.get(who)?.hasArt(pose) === true,
+      jointed: (who, pose) => this.views.get(who)?.acts(pose) === true,
       head: (who, pose) => {
         const r = this.driver.director.rigs.get(who);
         const v = this.views.get(who);

@@ -43,9 +43,10 @@ export const royce: BossFight = {
   ],
   cards: [
     {
-      id: SIGN_IT, name: "Sign It", rarity: "special", archetype: "neutral", type: "skill", symbols: ["book"],
-      base: face(0, signed, [], []),
-      upgraded: face(0, signed, [], []),
+      // One paper stays one swing: used up as it is played. Nobody practises it, for it is never yours between fights.
+      id: SIGN_IT, name: "Sign It", rarity: "special", archetype: "neutral", type: "skill", symbols: ["book"], oneForm: true,
+      base: face(0, signed, ["exhaust"], []),
+      upgraded: face(0, signed, ["exhaust"], []),
     },
     { type: "junk", id: STATEMENT, name: "Signed Statement", rarity: "special", leaves: "shop", lastBossAsks: 1 },
   ],
@@ -72,7 +73,7 @@ export const royce: BossFight = {
   },
   where: { district: "flats", spot: [0.26, 0.6] },
   close: {
-    speaker: "bust/augie", head: "bust/flatfoot",
+    speaker: "bust/augie", head: "bust/captain_royce",
     cracked: ["He'd shot the Ragman at supper and put his book in with the lost property. \"The Hill staked him,\" he said. \"Her paper went back up.\" Dot walked out on her own feet. I took the book."],
     knows: [],
   },

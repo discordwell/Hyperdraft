@@ -22,6 +22,7 @@ import type { DamageOp, Sel } from "../ops.ts";
 import type { EffectCtx } from "../state.ts";
 import type { UnitRef } from "../events.ts";
 import { noStatuses, statusTableOf } from "../statuses.ts";
+import { touchable } from "../engine/lookup.ts";
 import { statusesOf } from "../engine/statuses.ts";
 import { computeHit, dealHit, hitFactors, hitOn, isAttack } from "../engine/damage.ts";
 import { actorOf, aimedAt, evalAmount, pushInOrder, selectUnits } from "../engine/interpreter.ts";
@@ -93,13 +94,13 @@ function land(es: EncSim, op: DamageOp, ctx: EffectCtx, target: UnitRef, amount:
 /**
  * Rule 70 where the game re-aims (Tuning.repeatHitsRetarget; 2026-12-18, the owner, LN447: "Things that promise firing
  * twice should, if the first fire would mine the ore out, fire after that as well"): the enemy a hit aimed at the
- * card's chosen enemy lands on once that enemy is gone, the leftmost standing. Null where the game keeps rule 70 as
+ * card's chosen enemy lands on once that enemy is gone, the leftmost standing whom you could have aimed at. Null where the game keeps rule 70 as
  * written, where the aim is not the chosen enemy (all enemies, a trigger's subject: EffectCtx.fixedAim), and where none
  * stands.
  */
 function reaimed(es: EncSim, op: DamageOp, ctx: EffectCtx): UnitRef | null {
   if (es.game.content.tuning.repeatHitsRetarget !== true || op.target.sel !== "chosen" || ctx.target === null || ctx.fixedAim === true) return null;
-  const next = es.enc.enemies.find((e) => e.hp > 0);
+  const next = touchable(es).find((e) => e.hp > 0);
   return next === undefined ? null : { unit: "enemy", uid: next.uid };
 }
 

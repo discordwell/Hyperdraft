@@ -38,7 +38,7 @@ export const dance: Fight = {
     scene: { name: "The Starlight Ballroom", pattern: null },
     beats: [
       together(
-        step("number_thirty_ones_locker", "Number Thirty-One's locker", [symbols(5, "key", "lens")], { at: 0.16, pose: "key", faces: "left" }),
+        step("number_thirty_ones_locker", "Number Thirty-One's locker", [symbols(5, "key", "lens")], { at: 0.16, pose: "lens", faces: "left" }),
         step("wake_eddie", "Wake Eddie without stopping him", [symbols(5, "lips", "boot")], { at: 0.4, pose: "lips" }),
       ),
       together(step("off_the_floor", "Off the floor", [symbols(4, "boot", "key")], { at: 0.3, pose: "boot" })),
@@ -53,7 +53,7 @@ export const dance: Fight = {
   card: { says: "Your redhead danced nine days at the Starlight, as Number Thirty-One. Her partner's still on the floor, with her coat over his arm.", by: "bust/nightbird" },
   where: { district: "lantern_row", spot: [0.4, 0.5] },
   close: {
-    speaker: "bust/drifter", knows: ["lantern", "street"],
+    speaker: "bust/eddie_marsh", head: "bust/major_farrell", knows: ["lantern", "street"],
     cracked: ["The Ragman taught her pockets. \"That's for the lucky ones,\" she told me. \"The rest go up the Hill.\" Then she left me her coat, and that's all I know, mister."],
     passed: ["The Ragman taught her pockets. \"That's for the lucky ones,\" she told me. \"The rest go up the Hill.\" Then she left me her coat, and that's all I know, mister."],
     hands: {},

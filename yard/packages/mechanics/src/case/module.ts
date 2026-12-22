@@ -7,6 +7,7 @@ import type { CardUid, EncSim, Json, Mechanic, Words } from "@yard/core";
 import { activeTriggers, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, mechState, parseSpendPayload, progressSteps, spendLimit, spendPayload, staticsOf } from "@yard/core";
 import { endTurnSpend } from "./spend.ts";
 import { buy, buyMenu, buyName, buyProblem, forSale } from "./buy.ts";
+import type { Pays } from "./buy.ts";
 import { owe } from "./rival.ts";
 import { deedOf, sawBlow, sawDown, sawTurn } from "./deeds.ts";
 import { roomRule, ruleOf } from "./rooms/index.ts";
@@ -111,8 +112,8 @@ function spendOf(payload: string): { readonly spend: CardUid[]; readonly optiona
 /** What the screen reads of a fight's own rules (core EncounterView `mech.case`). */
 export type CaseView = {
   readonly says?: Says;
-  /** Money is a symbol on these open steps (buy.ts), and whether you have the price. */
-  readonly gold?: { readonly price: number; readonly steps: readonly { readonly key: string; readonly name: string }[]; readonly enough: boolean };
+  /** Money, your energy or your own health is a symbol on these open steps (buy.ts), and whether you have the price. */
+  readonly sale?: { readonly pays: Pays; readonly price: number; readonly steps: readonly { readonly key: string; readonly name: string }[]; readonly enough: boolean };
   /** The room rule it is played by, and what the screens need to show of it now (RoomRule.observe). */
   readonly rule?: string;
   readonly now?: Json;
@@ -132,7 +133,7 @@ function caseView(es: EncSim): CaseView | null {
   if (says === null && sale === null && rule === undefined) return null;
   return {
     ...(says === null ? {} : { says: shortNow(now) === null ? says : { ...says, short: shortNow(now)! } }),
-    ...(sale === null || sale.steps.length === 0 ? {} : { gold: { price: sale.gold, steps: sale.steps.map((s) => ({ key: s.key, name: s.def.name })), enough: es.run.gold >= sale.gold } }),
+    ...(sale === null || sale.steps.length === 0 ? {} : { sale: { ...sale, steps: sale.steps.map((s) => ({ key: s.key, name: s.def.name })) } }),
     ...(rule === undefined ? {} : { rule: rule.id }),
     ...(now === undefined ? {} : { now }),
   };
@@ -141,7 +142,7 @@ function caseView(es: EncSim): CaseView | null {
 function caseLines(view: CaseView, words: Words): string[] {
   return [
     ...(view.says === undefined ? [] : [`The odd rule here: ${view.says.line}${shortNow(view.now) === null ? "" : ` ${view.says.short}.`}`]),
-    ...(view.gold === undefined ? [] : [`Money is a symbol here: ${view.gold.price} gold puts 1 on ${view.gold.steps.map((s) => `"${s.name}"`).join(" or ")}, as often as you like.`]),
+    ...(view.sale === undefined ? [] : [`${{ gold: "Money", energy: "Energy", health: "Your health" }[view.sale.pays]} is a symbol here: ${view.sale.price} ${view.sale.pays} puts 1 on ${view.sale.steps.map((s) => `"${s.name}"`).join(" or ")}${view.sale.pays === "health" ? ", and the next costs more" : ", as often as you like"}.`]),
     ...(view.rule === undefined || view.now === undefined ? [] : (roomRule(view.rule)?.narrate?.(view.now, words) ?? [])),
   ];
 }
