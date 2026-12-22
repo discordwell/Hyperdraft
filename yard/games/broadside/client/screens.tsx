@@ -1,13 +1,11 @@
 // The pages between the fights. Each draws `observe(s).page` and sends the keys that came with it.
 
 import type { ReactNode } from "react";
-import { CARDS } from "../content/cards.ts";
-import { EVENTS } from "../content/events.ts";
 import { tongue } from "../content/game.ts";
-import { EVENT_NAMES, TITLE } from "../content/names.ts";
+import { TITLE } from "../content/names.ts";
 import { BUTTONS, DOCK_PAGE, END_PAGE, END_WORDS, OFFER_WORDS, PICK_WORDS, SEAMS, SHOP_WORDS, TITLE_WORDS } from "../content/words.ts";
 import type { Page as RunPage } from "../rules/observe.ts";
-import type { CardOffer, Difficulty, Happening } from "../rules/types.ts";
+import type { CardOffer, Difficulty } from "../rules/types.ts";
 import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useInputKind } from "../../../packages/shell/src/app/input.ts";
@@ -15,10 +13,10 @@ import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { SETTINGS_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
-import { useThing, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { Badge, CardFace, Named, TALL, namedIn, useArtifactTip, useCardTip } from "./card.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { Badge, CardFace, TALL, useArtifactTip, useCardTip } from "./card.tsx";
 import { Chart, Legend } from "./chart.tsx";
-import { actName, berthName, eventWords, groupName, oddName } from "./engine.ts";
+import { actName, berthName, groupName, oddName } from "./engine.ts";
 import { Grid, grouped } from "./grid.tsx";
 import type { PictureName } from "./pictures.tsx";
 import { Picture } from "./pictures.tsx";
@@ -287,43 +285,6 @@ export function DockPage(props: Props) {
               </Strip>
             );
           })}
-        </div>
-      </div>
-    </Page>
-  );
-}
-
-/** One choice of an event: its price, its gain, and under the pointer the card or artifact it names. */
-function Deal({ event, choice, title, phone }: { readonly event: string; readonly choice: PageOf<"event">["choices"][number]; readonly title: string; readonly phone: boolean }) {
-  const deal = (EVENTS as Readonly<Record<string, Happening>>)[event]?.choices.find((c) => c.id === choice.id);
-  const [id] = namedIn([...(deal?.price ?? []), ...(deal?.gain ?? [])]);
-  const card = id !== undefined && id in CARDS;
-  const tip = useThing(id === undefined ? null : `${card ? "c" : "r"}:${id}`, {
-    title: id === undefined ? "" : tongue.name(id), line: id === undefined || card ? "" : tongue.artifactWords(id),
-    ...(card ? { extra: { key: `named-${id}`, node: <Named ids={[id]} /> } } : {}),
-  });
-  return (
-    <Strip actionKey={`choose:${choice.id}`} className="bs-strip-large bs-deal" picture={null} title={title} tone={ink("sky")} {...(id === undefined ? {} : { tip })}>
-      <span className="bs-price">{choice.price.replace(/\.$/, "")}</span>
-      <span className="bs-gain"><Picture name="right" size={phone ? 14 : 18} />{choice.gain.replace(/\.$/, "")}</span>
-    </Strip>
-  );
-}
-
-export function EventPage(props: Props) {
-  const page = placeOf(props, "event");
-  if (page === null) return null;
-  const phone = isPhone(props.box);
-  const words = eventWords(page.id);
-  return (
-    <Page {...props} at="event" corner={<Go actionKey="leave" quiet>{BUTTONS.leave}</Go>}>
-      <div className="bs-place">
-        <div className="bs-place-side" style={{ color: ink("sky") }}>
-          <Picture name="unknown" size={phone ? 72 : 170} />
-          <Head under={words.says}>{(EVENT_NAMES as Readonly<Record<string, string>>)[page.id]}</Head>
-        </div>
-        <div className="bs-place-list">
-          {page.choices.map((c) => <Deal key={c.id} event={page.id} choice={c} title={words.choices[c.id] ?? c.id} phone={phone} />)}
         </div>
       </div>
     </Page>

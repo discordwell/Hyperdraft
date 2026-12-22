@@ -22,3 +22,11 @@ The stops
 - Mended from the bible, because the ship never stands still in a fight: the "slow" lines say "crawl". "That light was red" is said for crossing the white line on the examiner's clipboard. Three new lines praise the clipboard's item. "Speed camera" is driving over 9.
 - Left out, because nothing in the game does it: the rock, the undo line, Dunn stopping a ship, "That's our Speed Bump", the Hitchhiker's two arrival lines, "next test begins".
 - `players/voices.ts` prints what a run says; `players/at.ts <place> --says '[…]'` opens a page with a line on it, and `?still` keeps it up for a picture.
+
+## The stops on the page
+
+- A stop is a scene, not a card: `client/stops/` draws it with the fight's own ships, road and light (`client/board/look`). `stage.js` opens a scene by its name, `cast.js` has the people, `ground.js` the three roads, `scenes/*.js` one picture each. A stop with no picture of its own stands on `PLAIN`.
+- The people are drawn about twenty times too large beside the ships, as Gloria is in hers: the player has to see who is talking.
+- `client/stop.tsx`: the camera keeps the scene in the part of the window that the bar and the choices leave free, on both screens; the bubble's tail ends at the speaker's mouth.
+- A choice is a tag with two halves, what it costs and what it gives, each a picture and a number and at most a few words. Both halves are drawn from the verbs that pay (`TAGS`), so a stop cannot say one thing and do another.
+- The page comes first and the scene fades in behind it when its shapes are made.
