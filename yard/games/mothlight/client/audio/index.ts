@@ -1,0 +1,48 @@
+// The game's sound, as the shell plays it: every sound and loop drawn in the page by the code beside this file, and which
+// loops lie under which page. cues.ts says what each thing that happens sounds like.
+
+import type { GameAudio } from "../../../../packages/shell/src/game.ts";
+import type { MothObs, Shape } from "../engine.tsx";
+import { weightOf } from "../table.tsx";
+import { BEDS, SOUNDS } from "./table.ts";
+import type { BedName } from "./table.ts";
+
+/** How far on a fight with a keeper is: 1 with more than half its health, 2 from there down. */
+function keeperPart(obs: MothObs): number | null {
+  const keeper = obs.screen.view === "encounter" ? obs.screen.enemies.find((e) => weightOf(e.enemy) === "boss") : undefined;
+  return keeper === undefined ? null : keeper.hp * 2 > keeper.maxHp ? 1 : 2;
+}
+
+const actOf = (act: number | null) => (act === 2 ? 2 : act === 3 ? 3 : 1);
+const seaOf = (act: number | null) => `sea.${actOf(act)}` as const;
+
+export const audio: GameAudio<Shape> = {
+  sounds: SOUNDS,
+  beds: BEDS,
+  mix: { crossfadeMs: 2200, groundUnder: 5, ringOn: true },
+  early: true,
+  at: (obs) => {
+    const part = keeperPart(obs);
+    // Off a fight, a part means the run is over and won.
+    const home = obs.screen.view === "over" && obs.screen.result === "won" ? 1 : null;
+    return { act: obs.run.act, boss: part !== null, ...(part === null && home === null ? {} : { part: part ?? home! }) };
+  },
+  bed: (page, at): readonly BedName[] => {
+    const sea = seaOf(at.act);
+    // The drowned choir sings wherever its keeper is not: her own is in another mode, and the two would jar.
+    const night: readonly BedName[] = actOf(at.act) === 2 ? [sea, "hymn"] : [sea];
+    // The ferry's tune is for those setting out and those come home; a run lost has only the sea.
+    if (page === "title" || page === "newRun" || (page === "ending" && at.part === 1)) return [sea, "ferry"];
+    if (page === "fight" && at.boss) {
+      const tune = `keeper.${actOf(at.act)}` as const;
+      return at.part === 2 ? [sea, tune, `${tune}.late`] : [sea, tune];
+    }
+    return page === "rest" || page === "service" ? [...night, "cove"] : night;
+  },
+  // A keeper's music is ready long before he is: some seconds' drawing, done while the act's first fights are played.
+  soon: (_, at) => (at.act === null ? [] : [seaOf(at.act), ...(at.act === 2 ? ["hymn"] : []), "cove", `keeper.${actOf(at.act)}`, `keeper.${actOf(at.act)}.late`]),
+  // A fight begun and a fight ended have their own.
+  page: (from, to) => (to === "fight" || from === "fight" || to === "ending" ? null : { sound: "page" }),
+  // A story's pages turn; what opens one has its own.
+  over: (from) => (from === null ? null : { sound: "page" }),
+};

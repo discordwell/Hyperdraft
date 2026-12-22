@@ -112,7 +112,7 @@ import { asking, measuredLines, recordRead } from "../run/measured.ts";
 import { type Playable, writePlayable } from "../run/playable.ts";
 import { hasClient, playNowLine } from "../run/play-copy.ts";
 import { readPin } from "../run/pin.ts";
-import { type Part, type ReadArgs, factsOf, partVerdicts, readReading, seenIn, startReading, testIsGames } from "../run/reading.ts";
+import { HALTED_STARTS, type Part, type ReadArgs, factsOf, partVerdicts, readReading, seenIn, startReading, testIsGames } from "../run/reading.ts";
 import { PARTS, type PartName, type Seen } from "../run/seen.ts";
 import { type ContractParts, contractChanges } from "../jobs/contract.ts";
 import { commitRunFolder } from "../run/run-folder.ts";
@@ -668,7 +668,7 @@ function writeStatus(dir: string, run: RunConfig, s: RunState, journal: readonly
 export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
   if (typeof o.repo !== "string") throw new Error("advance needs the repository whose lanes the stages run in (`repo`)");
   const dir = join(o.runs, o.game);
-  if (!existsSync(join(dir, "run.json"))) throw new Error(`no run at ${dir}; \`pnpm yard new\` starts one`);
+  if (!existsSync(join(dir, "run.json"))) throw new Error(`no run at ${dir}; \`pnpm yard stage-new\` starts one`);
   const run = readRun(dir);
   const s = readState(dir);
   const journal: JournalRow[] = [...readJournal(dir)];

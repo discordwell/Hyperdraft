@@ -1,4 +1,4 @@
-// `yard new` proves that the new game can be played through, as every stage's end will ask it, and not that the harness's
+// `yard stage-new` proves that the new game can be played through, as every stage's end will ask it, and not that the harness's
 // own tests are green: a red test on the trunk stops no new game (BRIEF 5.89). A stand-in for the command here.
 
 import { rmSync, writeFileSync } from "node:fs";
@@ -16,7 +16,7 @@ const standIn = (body: string): string[] => {
   return [process.execPath, file];
 };
 
-describe("yard new's proof of a game", () => {
+describe("yard stage-new's proof of a game", () => {
   it("is the playable test's own answer for that game, with its last line", () => {
     const p = provePlayable(root, "g", standIn('console.log("  types: ok"); console.log("playable: " + process.argv.slice(2).join(" "));'));
     expect(p).toEqual({ what: "the game can be played through", ok: true, evidence: "pnpm yard playable --game g: playable: --game g" });

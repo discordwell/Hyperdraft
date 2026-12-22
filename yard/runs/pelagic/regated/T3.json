@@ -1,8 +1,0 @@
-[
-  {
-    "round": 2,
-    "why": "The failing test was not Pelagic's and not wrong: packages/protocol/test/truth/properties.test.ts set its own limit of 5 seconds and takes 5.2 to 6.0 seconds alone on this machine. Mended on pelagic-trunk in 7ce111dd8 (the test waits the project's own 60 seconds); it passes three runs of three alone.",
-    "at": "2026-12-19T19:22:11.231Z",
-    "trunk": "7ce111dd810ce3e22cf9bef884653f23d4eb4bcd"
-  }
-]
