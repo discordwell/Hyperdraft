@@ -60,14 +60,14 @@ function heldWhenTaken(run: RunState, debt: Debt): number {
   return (debtRunOf(run)?.blessings ?? []).filter((b) => b.debt < debt.id).length;
 }
 
-/** A first hit at an act: the act's hit, 35% more for each blessing held, and the Carver's half again. */
+/** A first hit at an act: the act's hit, `perBlessing` more for each blessing held, and the Carver's half again. */
 function firstHit(game: Game, act: number, held: number, god: Kind): number {
   const t = debtTuning(game);
   const cut = god === "spin" ? t.manners.cut : 1;
   return Math.max(0, Math.round(t.bailiff.hit[actAt(act)]! * (1 + t.bailiff.perBlessing * held) * cut));
 }
 
-/** His health and first hit for a debt: by act, 35% harder for each blessing she held when she took it, the Carver's half again. */
+/** His health and first hit for a debt: by act, `perBlessing` harder for each blessing she held when she took it, the Carver's half again. */
 export function bailiffSize(game: Game, run: RunState, debt: Debt): { readonly hp: number; readonly hit: number } {
   return bailiffFor(game, debt.god, run.act, heldWhenTaken(run, debt));
 }
