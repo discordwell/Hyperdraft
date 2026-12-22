@@ -18,7 +18,7 @@ export const WALLS_LINES: Lines<"mendWalls" | "robWalls" | "unbatter" | "hitBack
   // A hit on a wall to its right is hit back.
   hitBack: (op, tier, t) => `${g("wall")}→${g("hit")}${sizeAt(t, op.size, tier)} ${RIGHT}`,
   // A card beside it that hits has it hit for its health, and half of that is gone.
-  strikeOff: () => `${g("card")}${g("hit")}→${g("hit")}=${g("wall")} ${g("wall")}-½`,
+  strikeOff: () => `${g("hit")}→${g("wall")}${g("hit")} -½`,
   // The wall to its left is thrown at the front foe; what falls comes back to the hand, tiers higher.
   rebuild: (op) => `←${g("topple")}${g("hit")} ${g("discard")}→${g("card")} ${g("tier")}+${op.n}`,
   // Each wall gains the wall before it, and its number.
