@@ -207,7 +207,7 @@ function Stack() {
 export function Buried() {
   const { board, table, asked, hold, card, game: { Face } } = usePlay<MagicBoard>();
   const lying = new Set([...board.you.graveyard, ...board.foe.graveyard, ...board.you.exile]);
-  const own = table.moves.filter((m) => m.source !== null && !m.why_not);
+  const own = table.moves.filter((m) => m.source !== null && !m.why_not && m.kind !== 'pass'); // letting something happen uses no card
   const used = [...new Set(own.map((m) => m.source!).filter((id) => lying.has(id)))];
   const aimed = [...new Set(own.flatMap((m) => m.targets).filter((id) => lying.has(id) && !used.includes(id)))];
   const open = hold !== null && aimed.some((id) => asked.spots.has(`thing:${id}`));

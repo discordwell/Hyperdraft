@@ -198,7 +198,7 @@ function Lands({ who, l, dyes }: { who: Who; l: Layout; dyes: Dye[] }) {
 const lifeAt = (board: MagicBoard | null, who: Who): number | null => (board && typeof board[who]?.life === 'number' ? board[who].life : null);
 
 /** A player's life on a banner, and what will be left of it. */
-function Life({ who, l, name, after, children }: { who: Who; l: Layout; name: string; after: number | null; children?: ReactNode }) {
+function Life({ who, l, name, after, unsure, children }: { who: Who; l: Layout; name: string; after: number | null; unsure?: boolean; children?: ReactNode }) {
   const { board, bind } = usePlay<MagicBoard>();
   const { life, id } = board[who], { x, y, s } = l.life[who], changes = after !== null && after !== life;
   return (
@@ -210,6 +210,7 @@ function Life({ who, l, name, after, children }: { who: Who; l: Layout; name: st
         <b data-way={changes ? (after > life ? 'up' : 'down') : undefined}>{changes && after <= 0 ? <Skull /> : changes || life > 0 ? (changes ? after : life) : <Skull />}</b>
       </span>
       {!!board[who].speed && <span className="ty-speed" title={`Speed ${board[who].speed} of 4`}>{[1, 2, 3, 4].map((n) => <i key={n} data-on={n <= board[who].speed! ? '' : undefined} />)}</span>}
+      {changes && unsure && <em className="ty-if">if nobody blocks</em>}
       {children}
     </Thing>
   );
@@ -287,11 +288,14 @@ function Banners({ l, fight, shown, short }: { l: Layout; fight: Combat; shown: 
 }
 
 /** Spells and abilities on their way, numbered in the order they will happen. */
-function Stack({ l, full }: { l: Layout; full: boolean }) {
+function Stack({ l, full, stands }: { l: Layout; full: boolean; stands: Stand[] }) {
   const { board, card, el } = usePlay<MagicBoard>();
   const { stack } = board, spot = !full ? l.stack : l.phone ? { x: 318, y: l.lane.you - 40, k: 0.5 } : { x: 178, y: 392, k: 0.72 }, wide = l.phone ? 84 : full ? 74 : 146, most = l.phone ? 300 : full ? 150 : 560;
-  const step = Math.min(wide, most / Math.max(1, stack.length - 1)), first = spot.x - (Math.min(stack.length, 4) - 1) * step * 0.5;
   if (!stack.length) return null;
+  // Where it hides least, and least of all what the next one is aimed at.
+  const far = l.phone ? 92 : 190, hides = (x: number) => Math.abs(x - spot.x) / far * 0.12 + stands.reduce((sum, s) => sum + Math.max(0, 1 - Math.abs(x - s.spot.x) / far) * (stack[0].targets.includes(s.id) ? 4 : s.who === 'you' ? 1 : 0.3), 0);
+  const x = full ? spot.x : [0, 1, -1, 2, -2].slice(0, l.phone ? 3 : 5).map((k) => spot.x + k * far).reduce((best, at) => (hides(at) < hides(best) - 0.01 ? at : best));
+  const step = Math.min(wide, most / Math.max(1, stack.length - 1)), first = x - (Math.min(stack.length, 4) - 1) * step * 0.5;
   return (
     <div className="ty-stack">
       {stack.map((it, i) => {
@@ -386,7 +390,7 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
           <Place name="front" className="ty-front" style={{ top: u(l.phone ? l.row.foe.y - 20 : 200), height: u((l.phone ? l.lane.short[1] - l.row.foe.y : l.lane.short[1] - 220) + 0) }} />
           {SIDES.map((who) => <Lands key={who} who={who} l={l} dyes={dyes[who]} />)}
           {fight && <Banners l={l} fight={fight} shown={shown ?? fight} short={mode === 'short'} />}
-          <Life who="foe" l={l} name={foeName} after={after('foe')} />
+          <Life who="foe" l={l} name={foeName} after={after('foe')} unsure={mode === 'short' && fight!.could.some((c) => fight!.lanes.some((lane) => lane.attacker === c.attacker))} />
           <Life who="you" l={l} name={page.watch ? page.guest?.name ?? 'Your AI' : 'You'} after={after('you')} />
           {SIDES.map((who) => <Shields key={who} who={who} l={l} />)}
           {stands.map((s) => (
@@ -408,7 +412,7 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
             return at && <span key={`${it.id} ${t}`} className="ty-hit" style={{ transform: `translate(${u(at.spot.x)}, ${u(at.spot.y - sizeOf(card(t)).h * at.spot.k * 0.62 + i * 8)})` }}><span className="ty-bead"><b>{i + 1}</b><DoesSign of={does} />{n}</span></span>;
           }))}
         </div>
-        <Stack l={l} full={mode === 'full'} />
+        <Stack l={l} full={mode === 'full'} stands={stands} />
         <Blow stands={stands} />
         <Fan l={l} n={board.you.hand.length}>{(c) => <Face id={c.id} card={card(c.id)} size="hand" />}</Fan>
         <Needle />

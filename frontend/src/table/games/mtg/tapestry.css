@@ -83,6 +83,7 @@
 .ty-life { border-radius: 0; }
 .ty-pole { position: absolute; left: 0; top: 0; width: 100%; height: auto; overflow: visible; }
 .ty-life[data-can=spot] .ty-flag { stroke: #ffcf6d; stroke-width: 6; } .ty-life[data-aimed] .ty-pole, .ty-life[data-struck] .ty-pole { filter: drop-shadow(0 0 calc(var(--u) * 4) #fff) drop-shadow(0 0 calc(var(--u) * 12) #ffcf6d); }
+.ty-if { position: absolute; left: 14%; top: calc(var(--u) * 146); white-space: nowrap; font-style: normal; font-weight: 700; font-size: calc(var(--u) * 23); color: var(--cream); text-shadow: 0 0 3px var(--ink), 0 0 5px var(--ink), 0 0 7px var(--ink); }
 .ty-speed { position: absolute; left: 16%; top: calc(var(--u) * -4); display: flex; gap: calc(var(--u) * 1); }
 .ty-speed i { width: calc(var(--u) * 24); height: calc(var(--u) * 24); background: #7d6a5c; clip-path: polygon(0 0, 45% 0, 100% 50%, 45% 100%, 0 100%, 50% 50%); } .ty-speed i[data-on] { background: #ffb13d; }
 .ty-num { position: absolute; left: 11%; top: calc(var(--s, 1) * var(--u) * 37); width: 65%; height: calc(var(--s, 1) * var(--u) * 90); display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 6); font-weight: 800; font-size: calc(var(--s, 1) * var(--u) * 96); line-height: 1; letter-spacing: -.01em; }
@@ -136,7 +137,7 @@
 .ty .t-hand-card { pointer-events: auto; aspect-ratio: 160 / 218; border-radius: 9px; }
 .ty .t-hand-card .ty-face { height: 100%; aspect-ratio: auto; }
 .ty .t-hand-card[data-can=use] .ty-face-in { box-shadow: 0 0 0 1cqw #21172a, 0 0 0 3.4cqw #ffe9a9, 0 0 9cqw #ffdf8d; }
-.ty .t-hand-card:not([data-can]) .ty-face-in, .ty .t-hand-card[data-can=no] .ty-face-in { filter: saturate(.72) brightness(.82); }
+.ty:not([data-asked=mulligan]) .t-hand-card:not([data-can]) .ty-face-in, .ty .t-hand-card[data-can=no] .ty-face-in { filter: saturate(.72) brightness(.82); }
 /* A card that a move takes out of the hand comes unwoven as well. */
 .ty .t-hand-card:not([data-held]) > .t-fate:is([data-kind=moves], [data-kind=dies]) { border-radius: 9px; font-size: 0; background: repeating-linear-gradient(90deg, #f3e8cc 0 2px, #3a2d40 2px 5px); mask: linear-gradient(transparent 22%, #000 46%); }
 .ty .t-hand-card[data-can=spot] .ty-face-in { box-shadow: 0 0 0 1cqw #21172a, 0 0 0 3.4cqw #fff; }
@@ -236,7 +237,7 @@
   .ty-more { font-size: calc(var(--u) * 14); min-width: calc(var(--u) * 20); } .ty-snail { width: calc(var(--u) * 28); height: calc(var(--u) * 19); } .ty-count { font-size: calc(var(--u) * 19); }
   .ty-loyalty { min-width: calc(var(--u) * 38); height: calc(var(--u) * 34); font-size: calc(var(--u) * 24); }
   .ty-land { width: calc(var(--u) * 34); height: calc(var(--u) * 34); } .ty-num { --s: .47; } .ty-num { top: calc(var(--u) * 17); height: calc(var(--u) * 42); font-size: calc(var(--u) * 45); }
-  .ty-plate[data-kind=loyalty] .ty-tag { top: calc(var(--u) * -10); } .ty-marks { font-size: calc(var(--u) * 14); } .ty-speed { top: calc(var(--u) * -3); } .ty-speed i { width: calc(var(--u) * 13); height: calc(var(--u) * 13); }
+  .ty-plate[data-kind=loyalty] .ty-tag { top: calc(var(--u) * -10); } .ty-marks { font-size: calc(var(--u) * 14); } .ty-if { top: calc(var(--u) * 67); font-size: calc(var(--u) * 13); } .ty-speed { top: calc(var(--u) * -3); } .ty-speed i { width: calc(var(--u) * 13); height: calc(var(--u) * 13); }
   .ty-fig[data-air] .ty-lift { transform: translateY(calc(var(--u) * -14)); }
   .ty-piles { right: calc(var(--u) * 9); gap: calc(var(--u) * 8); } .ty-piles .t-pile-count { font-size: calc(var(--u) * 19); bottom: calc(var(--u) * -18); }
   .ty-skull { width: calc(var(--u) * 38 / var(--k, 1)); height: calc(var(--u) * 38 / var(--k, 1)); font-size: calc(var(--u) * 26 / var(--k, 1)); }
