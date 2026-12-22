@@ -143,8 +143,8 @@ function foeName(game: Game, s: GameState, uid: EnemyUid): string {
 
 /**
  * The strongest player's action on `s`, each aimed play turned on `focus` while it stands and the same card can be aimed
- * at it. Null where the player names an action the state does not take (its own plan, broken by a turned aim): the line
- * stops there.
+ * at it, in the way it named where the card has that way there, else in its first. Null where the player names an action
+ * the state does not take (its own plan, broken by a turned aim): the line stops there.
  */
 const focused =
   (game: Game, bot: Bot, focus: EnemyUid) =>
@@ -153,7 +153,8 @@ const focused =
     const a = legalAction(game, s, d.key)?.action ?? null;
     if (a === null || a.t !== "play" || a.target === null || a.target === focus) return a;
     if (s.screen.screen !== "encounter" || !s.screen.enc.enemies.some((e) => e.uid === focus)) return a;
-    return legalActions(game, s).find((l) => l.action.t === "play" && l.action.card === a.card && l.action.target === focus)?.action ?? a;
+    const turned = legalActions(game, s).flatMap((l) => (l.action.t === "play" && l.action.card === a.card && l.action.target === focus ? [l.action] : []));
+    return turned.find((x) => x.how === a.how) ?? turned[0] ?? a;
   };
 
 /**
