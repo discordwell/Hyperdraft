@@ -23,6 +23,8 @@ export function servedFolder(checkout: string, game: string): string {
 const commandOf = (pid: number): string => (spawnSync("ps", ["-ww", "-o", "command=", "-p", String(pid)], { encoding: "utf8" }).stdout ?? "").trim();
 
 const recordOf = (dir: string): string => `${dir}.serving.json`;
+/** What a folder's server says as it runs. */
+export const logOf = (dir: string): string => `${dir}.serving.log`;
 
 /** The server on record for a folder while its process still runs, else null. A process id used again by another command is not it. */
 export function servingNow(dir: string): Serving | null {
@@ -75,7 +77,7 @@ async function freePort(from: number, host: string): Promise<number> {
 export async function startServing(o: Start): Promise<Serving> {
   await stopServing(o.dir);
   mkdirSync(dirname(o.dir), { recursive: true });
-  const log = `${o.dir}.serving.log`;
+  const log = logOf(o.dir);
   const fd = openSync(log, "w");
   const child = spawn(process.execPath, [...o.args, "--port", String(await freePort(o.port, o.host)), "--host", o.host], { cwd: o.cwd, detached: true, stdio: ["ignore", fd, fd] });
   closeSync(fd);

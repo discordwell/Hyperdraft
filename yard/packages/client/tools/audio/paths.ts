@@ -5,7 +5,7 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { AudioIndex, BedFormat } from "../../src/audio/files.ts";
+import type { AudioIndex, BedFormat, SfxFormat } from "../../src/audio/files.ts";
 import { AUDIO_MANIFEST } from "../../src/audio/manifest.gen.ts";
 import { PATCHES } from "./patches.ts";
 
@@ -29,12 +29,13 @@ export function writeIndex(manifest = AUDIO_MANIFEST): AudioIndex {
     while (n < p.variants && existsSync(join(SFX_DIR, `${id}.${n}.wav`))) n++;
     if (n > 0) sfx[id] = n;
   }
+  const all = (as: SfxFormat) => Object.entries(sfx).every(([id, n]) => Array.from({ length: n }, (_, v) => v).every((v) => existsSync(join(SFX_DIR, `${id}.${v}.${as}`))));
   const beds: Record<string, BedFormat[]> = {};
   for (const f of manifest) {
     const have = FORMATS.filter((x) => existsSync(join(MUSIC_DIR, `${f.file}.${x}`)));
     if (have.length > 0) beds[f.id] = have;
   }
-  const index: AudioIndex = { sfx, beds };
+  const index: AudioIndex = { sfx, sfxAs: all("flac") ? ["flac", "wav"] : ["wav"], beds };
   mkdirSync(PUBLIC_AUDIO, { recursive: true });
   writeFileSync(INDEX_FILE, `${JSON.stringify(index, null, 1)}\n`);
   return index;

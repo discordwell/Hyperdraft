@@ -1,8 +1,8 @@
 // The owner, 2026-12-06 (BRIEF 5.9): "when I right-click on a card, I should be able to see the upgraded version or
 // what it would look like upgraded. I should be able to back out if I want to check the study to see what I can upgrade
 // before forcing a spend. Now if I see the shop once I've seen the inventory, you can't really back out, and same for
-// healing." Held here in a browser: the peek on a card in the hand, the deck, a reward, the Fence and Study (right-click,
-// held right press, long-press, U, Esc, and the browser's menu kept shut); and Study, the Fence and Rest looked at with
+// healing." Held here in a browser: a card's held explanation with its upgrade, in the hand, the deck, a reward, the
+// Fence and Study (right-click, long-press, U, Esc, and the browser's menu kept shut); and Study, the Fence and Rest looked at with
 // BACK and Esc leaving the day unspent, then the first thing done there spending it. Each fails on any console error.
 // Photographs land in shots/peek/.
 
@@ -35,13 +35,15 @@ const menuKept = (el: Locator): Promise<boolean> =>
     return e.defaultPrevented;
   });
 
-/** The peek shows `card` upgraded, what changes marked on its face. */
+/** A card's held explanation (shared/ui/TipLayer.tsx). */
+const HELD = "[data-explain='1'][data-pinned]";
+/** The held explanation of the card `id`. */
+const heldCard = (page: Page, id: string): Locator => page.locator(`${HELD} [data-explain-card="${id}"]`);
+
+/** The held explanation shows `card` upgraded, what changes marked on its face. */
 async function seesUpgrade(page: Page, card: string): Promise<void> {
-  const peek = page.locator("[data-region=peek]");
-  await expect(peek).toBeVisible();
-  await expect(peek).toHaveAttribute("data-peek-card", card);
-  await expect(peek).toHaveAttribute("data-peek-state", "upgrade");
-  await expect(peek.locator("[data-up=new], [data-cost-changed=true]").first()).toBeVisible();
+  await expect(heldCard(page, card)).toBeVisible();
+  await expect(heldCard(page, card).locator("[data-upgrade]").locator("[data-up=new], [data-cost-changed=true]").first()).toBeVisible();
 }
 
 const hasHandUpgrade = (o: Observation): boolean => o.screen.view === "encounter" && o.screen.pending === null && o.screen.hand.some(changes);
@@ -71,7 +73,7 @@ for (const size of [
     await seesUpgrade(page, card.card);
     await shot(page, "hand");
     await page.keyboard.press("Escape");
-    await expect(page.locator("[data-region=peek]")).toHaveCount(0);
+    await expect(page.locator(HELD)).toHaveCount(0);
     expect(await hooks(page, (y) => y.observation())).toEqual(obs);
 
     // A card reward: looking takes nothing.
@@ -80,7 +82,7 @@ for (const size of [
     obs = await hooks(page, (y) => y.observation());
     if (obs.screen.view !== "reward" || obs.screen.choice.choice !== "card") throw new Error("no card reward");
     const offer = obs.screen.choice.options.find(changes)!;
-    const offered = page.locator(`[data-offer="${offer.card}"] [data-peek]`).first();
+    const offered = page.locator(`[data-offer="${offer.card}"] [data-pick]`).first();
     expect(await menuKept(offered)).toBe(true);
     await page.keyboard.press("Escape");
     await offered.click({ button: "right" });
@@ -88,7 +90,7 @@ for (const size of [
     await shot(page, "reward");
     // A click off it closes it and does nothing else.
     await page.mouse.click(5, size.height - 5);
-    await expect(page.locator("[data-region=peek]")).toHaveCount(0);
+    await expect(page.locator(HELD)).toHaveCount(0);
     expect(await hooks(page, (y) => y.observation())).toEqual(obs);
 
     // The deck drawer, from the office.
@@ -98,12 +100,12 @@ for (const size of [
     await page.keyboard.press("Escape");
     await page.keyboard.press("d");
     const inDeck = obs.run.deck.find(changes)!;
-    const deckFace = page.locator(`[data-region=drawer-deck] [data-card-uid="${inDeck.uid}"] [data-peek]`);
+    const deckFace = page.locator(`[data-region=drawer-deck] [data-card-uid="${inDeck.uid}"] [data-thing^="c:"]`);
     await deckFace.click({ button: "right" });
     await seesUpgrade(page, inDeck.card);
     // Esc closes the peek and leaves the drawer open.
     await page.keyboard.press("Escape");
-    await expect(page.locator("[data-region=peek]")).toHaveCount(0);
+    await expect(page.locator(HELD)).toHaveCount(0);
     await expect(page.locator("[data-region=drawer-deck]")).toBeVisible();
 
     // The Fence's wares and its removal picker.
@@ -112,7 +114,7 @@ for (const size of [
     obs = await hooks(page, (y) => y.observation());
     if (obs.screen.view !== "fence") throw new Error("not at the Fence");
     const ware = obs.screen.cards.find((c) => !c.sold && changes(c.card))!.card;
-    await page.locator(`[data-region=fence-cards] [data-offer="${ware.card}"] [data-peek]`).first().click({ button: "right" });
+    await page.locator(`[data-region=fence-cards] [data-offer="${ware.card}"] [data-pick]`).first().click({ button: "right" });
     await seesUpgrade(page, ware.card);
     await page.keyboard.press("Escape");
     expect(await hooks(page, (y) => y.observation())).toEqual(obs);
@@ -123,9 +125,10 @@ for (const size of [
     obs = await hooks(page, (y) => y.observation());
     if (obs.screen.view !== "study") throw new Error("not in Study");
     const up = obs.screen.upgrades[0]!;
-    await page.locator(`.study-slot[data-card-uid="${up.uid}"] [data-peek]`).click({ button: "right" });
-    await expect(page.locator("[data-region=peek]")).toHaveAttribute("data-peek-state", "upgrade");
-    await expect(page.locator("[data-region=peek]")).toHaveAttribute("data-peek-card", up.card);
+    await page.locator(`.study-slot[data-card-uid="${up.uid}"] [data-pick]`).click({ button: "right" });
+    await expect(heldCard(page, up.card).locator("[data-upgrade]")).toBeVisible();
+    // The slot's face is the upgraded one, so the card as it is now stands beside it.
+    await expect(heldCard(page, up.card).locator("[data-upgrade-faces] .enc-card")).toHaveCount(2);
     await shot(page, "study");
     await page.keyboard.press("Escape");
     expect(await hooks(page, (y) => y.observation())).toEqual(obs);
@@ -133,7 +136,7 @@ for (const size of [
   });
 }
 
-test("a held right press closes the peek on release; U held peeks the card under the pointer; an upgraded card says so", async ({ page }) => {
+test("a right press holds, and stays as it is let go; U holds the card under the pointer until Escape; an upgraded card says so", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("index.html?hooks=1");
   await hooks(page, (y) => y.ready());
@@ -143,26 +146,29 @@ test("a held right press closes the peek on release; U held peeks the card under
   const obs = await hooks(page, (y) => y.observation());
   if (obs.screen.view !== "reward" || obs.screen.choice.choice !== "card") throw new Error("no card reward");
   const offer = obs.screen.choice.options.find(changes)!;
-  const face = page.locator(`[data-offer="${offer.card}"] [data-peek]`).first();
+  const face = page.locator(`[data-offer="${offer.card}"] [data-pick]`).first();
   const box = (await face.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down({ button: "right" });
   await seesUpgrade(page, offer.card);
   await page.waitForTimeout(450);
   await page.mouse.up({ button: "right" });
-  await expect(page.locator("[data-region=peek]")).toHaveCount(0);
-  // U held over the card shows it; its release closes it.
-  await page.keyboard.down("u");
+  // The owner, 2026-12-19: "hold that description static (until you click somewhere outside of it)".
   await seesUpgrade(page, offer.card);
-  await page.keyboard.up("u");
-  await expect(page.locator("[data-region=peek]")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(HELD)).toHaveCount(0);
+  // U over the card holds it too.
+  await page.keyboard.press("u");
+  await seesUpgrade(page, offer.card);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(HELD)).toHaveCount(0);
   expect(await hooks(page, (y) => y.observation())).toEqual(obs);
   // A card upgraded already says it is.
   const deckUp = obs.run.deck.find((c) => c.upgraded);
   if (deckUp !== undefined) {
     await page.keyboard.press("k");
-    await page.locator(`[data-region=drawer-deck] [data-card-uid="${deckUp.uid}"] [data-peek]`).click({ button: "right" });
-    await expect(page.locator("[data-region=peek]")).toHaveAttribute("data-peek-state", "upgraded");
+    await page.locator(`[data-region=drawer-deck] [data-card-uid="${deckUp.uid}"] [data-thing^="c:"]`).click({ button: "right" });
+    await expect(heldCard(page, deckUp.card).locator("[data-upgrades-none]")).toHaveText("Already upgraded.");
     await page.keyboard.press("Escape");
   }
   expect(errors).toEqual([]);
@@ -180,7 +186,7 @@ test("a long-press with a finger peeks, and its release takes nothing", async ({
   const obs = await hooks(page, (y) => y.observation());
   if (obs.screen.view !== "reward" || obs.screen.choice.choice !== "card") throw new Error("no card reward");
   const offer = obs.screen.choice.options.find(changes)!;
-  const face = page.locator(`[data-offer="${offer.card}"] [data-peek]`).first();
+  const face = page.locator(`[data-offer="${offer.card}"] [data-pick]`).first();
   const box = (await face.boundingBox())!;
   const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   // A finger held 600 ms: pointerdown, no move, pointerup, and the click its release makes.
@@ -189,11 +195,11 @@ test("a long-press with a finger peeks, and its release takes nothing", async ({
   await seesUpgrade(page, offer.card);
   await face.dispatchEvent("pointerup", { pointerType: "touch", isPrimary: true, clientX: at.x, clientY: at.y, button: 0 });
   await face.dispatchEvent("click", { clientX: at.x, clientY: at.y });
-  await expect(page.locator("[data-region=peek]")).toBeVisible();
+  await expect(page.locator(HELD)).toBeVisible();
   expect(await hooks(page, (y) => y.observation())).toEqual(obs);
   // The next tap anywhere off it closes it, and takes nothing either.
   await page.touchscreen.tap(4, 384);
-  await expect(page.locator("[data-region=peek]")).toHaveCount(0);
+  await expect(page.locator(HELD)).toHaveCount(0);
   expect(await hooks(page, (y) => y.observation())).toEqual(obs);
   expect(errors).toEqual([]);
   await ctx.close();
@@ -382,7 +388,7 @@ async function open(page: Page, size?: { width: number; height: number }): Promi
   return errors;
 }
 
-test("in the hand a held right press closes on release, a held left press never peeks, and U peeks the card under the mouse (defects 2, 6)", async ({ page }) => {
+test("in the hand a right press holds, a held left press never does, and U holds the card under the mouse (defects 2, 6)", async ({ page }) => {
   const errors = await open(page, { width: 1440, height: 900 });
   await loadFrame(page, [frameObs(["turn-start"], (o) => hasHandUpgrade(o) && o.screen.view === "encounter" && o.screen.hand.length >= 4).id]);
   await waitIdle(page);
@@ -390,15 +396,16 @@ test("in the hand a held right press closes on release, a held left press never 
   if (obs.screen.view !== "encounter") throw new Error("not in a fight");
   const [a, , c] = obs.screen.hand;
   const cardA = page.locator(`[data-hand-uid="${a!.uid}"] [data-select]`);
-  const peek = page.locator("[data-region=peek]");
-  // Held right press, past the long-press's 400 ms: a mouse's peek, which its release closes.
+  const peek = page.locator(HELD);
+  // A right press, past the long-press's 400 ms: held, and still held once it is let go.
   const pa = await centre(cardA);
   await page.mouse.move(pa.x, pa.y);
   await page.mouse.down({ button: "right" });
-  await expect(peek).toHaveAttribute("data-peek-card", a!.card);
+  await expect(heldCard(page, a!.card)).toBeVisible();
   await page.waitForTimeout(600);
-  await expect(peek).toHaveAttribute("data-peek-how", "mouse");
   await page.mouse.up({ button: "right" });
+  await expect(heldCard(page, a!.card)).toBeVisible();
+  await page.keyboard.press("Escape");
   await expect(peek).toHaveCount(0);
   // Held left press: no peek (it selects, as a click does).
   await page.mouse.down();
@@ -408,18 +415,16 @@ test("in the hand a held right press closes on release, a held left press never 
   // U with the mouse over another card peeks that one, not the card the click focused.
   const pc = await centre(page.locator(`[data-hand-uid="${c!.uid}"] [data-select]`));
   await page.mouse.move(pc.x, pc.y + 20, { steps: 4 });
-  await page.keyboard.down("u");
-  await expect(peek).toHaveAttribute("data-peek-card", c!.card);
-  await page.keyboard.up("u");
-  await expect(peek).toHaveCount(0);
+  await page.keyboard.press("u");
+  await expect(heldCard(page, c!.card)).toBeVisible();
   expect(errors).toEqual([]);
 });
 
-test("by touch: a long-press in the hand peeks and selects nothing; a Habit, a window chip and the hand under a scry's veil peek; a ware's long-press opens no tooltip (defects 3, 4, 10)", async ({ browser }) => {
+test("by touch: a long-press in the hand peeks and selects nothing; a Habit, a window chip and the hand under a scry's veil peek; a ware's long-press opens its card's words alone (defects 3, 4, 10)", async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true });
   const page = await ctx.newPage();
   const errors = await open(page);
-  const peek = page.locator("[data-region=peek]");
+  const peek = page.locator(HELD);
   const closePeek = async () => {
     await page.keyboard.press("Escape");
     await expect(peek).toHaveCount(0);
@@ -432,7 +437,7 @@ test("by touch: a long-press in the hand peeks and selects nothing; a Habit, a w
   if (obs.screen.view !== "encounter") throw new Error("not in a fight");
   const h = obs.screen.hand[0]!;
   await longPress(page.locator(`[data-hand-uid="${h.uid}"] [data-select]`));
-  await expect(peek).toHaveAttribute("data-peek-card", h.card);
+  await expect(heldCard(page, h.card)).toBeVisible();
   await closePeek();
   await expect(page.locator("[data-selected=true]")).toHaveCount(0);
   await expect(page.locator("[data-card-controls]")).toHaveCount(0);
@@ -445,8 +450,8 @@ test("by touch: a long-press in the hand peeks and selects nothing; a Habit, a w
   obs = await hooks(page, (y) => y.observation());
   if (obs.screen.view !== "encounter") throw new Error("not in a fight");
   await longPress(page.locator(`[data-region=in-play] [data-card-uid="${obs.screen.habits[0]!.uid}"]`));
-  await expect(peek).toHaveAttribute("data-peek-card", obs.screen.habits[0]!.card);
-  await expect(page.locator("[data-tip-open]")).toHaveCount(0);
+  await expect(heldCard(page, obs.screen.habits[0]!.card)).toBeVisible();
+  await expect(page.locator("[data-tip-open]")).toHaveCount(1);
   await closePeek();
   const windowFrame = frameObs([], (o) => o.screen.view === "encounter" && o.screen.pending === null && o.screen.window.length > 0);
   await loadFrame(page, [windowFrame.id]);
@@ -454,7 +459,7 @@ test("by touch: a long-press in the hand peeks and selects nothing; a Habit, a w
   obs = await hooks(page, (y) => y.observation());
   if (obs.screen.view !== "encounter") throw new Error("not in a fight");
   await longPress(page.locator(`[data-region=window] [data-card-uid="${obs.screen.window[0]!.uid}"]`));
-  await expect(peek).toHaveAttribute("data-peek-card", obs.screen.window[0]!.card);
+  await expect(heldCard(page, obs.screen.window[0]!.card)).toBeVisible();
   await closePeek();
 
   // A scry's veil over the hand: a long-press or a right-click there reads the card under it.
@@ -467,25 +472,25 @@ test("by touch: a long-press in the hand peeks and selects nothing; a Habit, a w
   const veil = page.locator("[data-hand-veil]");
   await expect(veil).toBeVisible();
   await longPress(veil, under);
-  await expect(peek).toHaveAttribute("data-peek-card", top.card);
+  await expect(heldCard(page, top.card)).toBeVisible();
   await closePeek();
   await page.mouse.click(under.x, under.y, { button: "right" });
-  await expect(peek).toHaveAttribute("data-peek-card", top.card);
+  await expect(heldCard(page, top.card)).toBeVisible();
   await closePeek();
   expect(await hooks(page, (y) => y.observation())).toEqual(obs);
 
-  // A Fence ware: the peek, and no BUY tooltip beside it.
+  // A Fence ware: its card's explanation, and that alone.
   await loadFrame(page, [frameObs(["screen:shop"], (o) => o.screen.view === "fence" && o.screen.cards.some((w) => !w.sold)).id]);
   await waitIdle(page);
   obs = await hooks(page, (y) => y.observation());
   if (obs.screen.view !== "fence") throw new Error("not at the Fence");
   const ware = obs.screen.cards.find((w) => !w.sold)!.card;
-  const wareFace = page.locator(`[data-region=fence-cards] [data-offer="${ware.card}"] [data-peek]`).first();
+  const wareFace = page.locator(`[data-region=fence-cards] [data-offer="${ware.card}"] [data-pick]`).first();
   const at = await centre(wareFace);
   await wareFace.dispatchEvent("pointerdown", { pointerType: "touch", isPrimary: true, clientX: at.x, clientY: at.y, button: 0 });
   await page.waitForTimeout(700);
-  await expect(peek).toHaveAttribute("data-peek-card", ware.card);
-  await expect(page.locator("[data-tip-open]")).toHaveCount(0);
+  await expect(heldCard(page, ware.card)).toBeVisible();
+  await expect(page.locator("[data-tip-open]")).toHaveCount(1);
   await wareFace.dispatchEvent("pointerup", { pointerType: "touch", isPrimary: true, clientX: at.x, clientY: at.y, button: 0 });
   await shot(page, "touch-ware");
   await closePeek();
@@ -498,26 +503,23 @@ for (const size of [
   { width: 1440, height: 900 },
   { width: 1024, height: 768 },
 ]) {
-  test(`the peek shows the card now beside its upgrade, larger than the card it covers, its symbol cut and a cost change plain, at ${size.width} (defects 8, 9)`, async ({ page }) => {
+  test(`the upgrade in a held explanation is no smaller than the card it explains, and a cost change plain, at ${size.width} (defects 8, 9)`, async ({ page }) => {
     const errors = await open(page, size);
     await loadFrame(page, [frameObs(["screen:reward"], rewardWithUpgrade).id]);
     await waitIdle(page);
     const obs = await hooks(page, (y) => y.observation());
     if (obs.screen.view !== "reward" || obs.screen.choice.choice !== "card") throw new Error("no card reward");
     const offer = obs.screen.choice.options.find(changes)!;
-    const offered = page.locator(`[data-offer="${offer.card}"] [data-peek]`).first();
+    const offered = page.locator(`[data-offer="${offer.card}"] [data-pick]`).first();
     const covered = (await offered.boundingBox())!;
     await offered.click({ button: "right" });
-    const peek = page.locator("[data-region=peek]");
+    const peek = page.locator(HELD);
     await seesUpgrade(page, offer.card);
-    const now = (await peek.locator("[data-peek-face=now]").boundingBox())!;
-    const up = (await peek.locator("[data-peek-face=upgrade]").boundingBox())!;
-    expect(now.height).toBeCloseTo(up.height, 0);
-    expect(up.height).toBeGreaterThan(covered.height);
-    // The title's symbol: its cut lines drawn in the panel's paper, not left unset (a blank black card).
-    const cut = await peek.locator("svg[data-sym=upgrade] [stroke='var(--cut)']").first().evaluate((el) => [getComputedStyle(el).stroke, getComputedStyle(el.closest("[data-region=peek]")!).backgroundColor]);
-    expect(cut[0]).not.toBe("none");
-    expect(cut[0]).toBe(cut[1]);
+    const up = (await peek.locator("[data-upgrade] .enc-card").boundingBox())!;
+    const face = (await offered.locator(".enc-card").boundingBox())!;
+    expect(up.height).toBeGreaterThan(face.height - 1);
+    // Neither covers the other: the card as it is now is the offer itself.
+    expect(up.x > covered.x + covered.width || up.x + up.width < covered.x || up.y > covered.y + covered.height || up.y + up.height < covered.y).toBe(true);
     await shot(page, "peek-pair");
     await page.keyboard.press("Escape");
 
@@ -530,9 +532,9 @@ for (const size of [
       const card = o.run.deck.find((d) => d.upgrade !== null && d.upgrade.from.cost !== d.upgrade.to.cost)!;
       await page.keyboard.press("Escape");
       await page.keyboard.press("d");
-      await page.locator(`[data-region=drawer-deck] [data-card-uid="${card.uid}"] [data-peek]`).click({ button: "right" });
-      const old = (await peek.locator("[data-peek-face=upgrade] [data-up=cost]").boundingBox())!;
-      const disc = (await peek.locator("[data-peek-face=upgrade] .enc-cost").boundingBox())!;
+      await page.locator(`[data-region=drawer-deck] [data-card-uid="${card.uid}"] [data-thing^="c:"]`).click({ button: "right" });
+      const old = (await peek.locator("[data-upgrade] [data-up=cost]").boundingBox())!;
+      const disc = (await peek.locator("[data-upgrade] .enc-cost").boundingBox())!;
       expect(old.height).toBeGreaterThan(disc.height * 0.9);
       await shot(page, "peek-cost");
     }

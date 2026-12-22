@@ -429,7 +429,7 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   }),
   beast_a3_fence_walker: { ...FENCE_WALKER, poses: { ...FENCE_WALKER.poses, defeat: CAGED("folded up in the cage with its four stilts bent double round it and its face-plate turned to the bars, sulking", TALL_CAGE) } },
   beast_a3_big_moth: actThing({
-    name: "Floodlight Moth", act: 3, height: 0.9, noun: "moth", wide: true,
+    name: "Floodlight Moth", act: 3, height: 0.88, noun: "moth", wide: true,
     kind: "a moth as big as a car that batters the yard's floodlights",
     look: "A moth as big as a car. A fat, round, furry body with a fluffy ruff at its neck; two pairs of huge, wide, rounded, powdery wings, wet with rain; two big feathery antennae like ferns; six thin jointed legs; two big round glossy eyes. It is read by its silhouette: huge wide wings, a fat body, fern antennae",
     caged: "squeezed into the cage with its huge wings folded down round it like a wet tent and its antennae bent against the cage's top, sulking",

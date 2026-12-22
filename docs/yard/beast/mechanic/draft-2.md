@@ -774,7 +774,7 @@ Confirm seeds, the same rows: Act 2's size 0.59, 0.97; the stampede 1.28 / 2.26 
 
 *Slow* plays every quiet card first (bars, Block, Hype), then a loud or aimed card only while the bars would hold
 every thing in the room at once, and never a card it can see bursting the box: bars first, a little Block, and
-scaring only when the box can take it, as the owner played v0.5 (LN179).
+scaring only when the box can take it (LN179).
 
 | | Fights won | Health lost in a won fight | Turns to win | Bosses won, of 20 |
 |---|---|---|---|---|
@@ -809,7 +809,7 @@ Dev seeds. The confirm seeds order every arm the same way on the careless player
 
 - **Cornered stays.** Without it every deck loses less and the careless player wins more; with v0.5's Shaken in its
   place (a thing past half its nerve hits softer) the careless player wins two thirds of Act 1's fights and the build
-  deck 97.5% of Act 2's: frightening became a guard, which is the safety the owner found (LN179).
+  deck 97.5% of Act 2's: frightening became a guard, which is a safe place to wait (LN179).
 - **A cell takes every bar.** With bars kept after a shut, the starter loses 10.9 where it loses 14.8, and the careless
   player wins more: bars piled before the scare are a safe store. Taking them makes over-building a waste and gives
   Scaffolding its job.

@@ -367,7 +367,7 @@ export function animal(id:Id,late=false){
     if(family==="legs")swim.rotation.y+=sin(32*u)*.12
     root.position.set(x,y,0);root.rotation.z=a;root.scale.setScalar(s)
   }
-  return {root,aspect,pose,animate,leave}
+  return {root,aspect,pose,animate:(time:number,attack:number,hit:number)=>animate(time,attack,hit),leave}
 }
 // The stills can stroke the alpha after the draw. In the shell, put an expanded back
 // face behind each solid instead. The same normal follows the pose without a readback.

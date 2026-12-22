@@ -6,6 +6,7 @@
 // screen).
 
 import type { ArrivalView, AugiePose, CaseId, Content, EncounterView, EnemyId, Facing, IntentView, Mark, View } from "@yard/core";
+import { windowsLit } from "@yard/core";
 import type { PresentedStage } from "../shared/app/stage.ts";
 import { drawnPose, isReal, manifestOpenings, occludersOf, plateOf, rainsOn, wayOpening } from "../shared/assets/resolve.ts";
 import type { EncounterLayout } from "../shared/layout/encounter.ts";
@@ -30,6 +31,8 @@ export type StageActor = {
   readonly slotWidth: number;
   /** He lies beaten and will get up (core engine/down.ts). */
   readonly down?: true;
+  /** Out of the light, in a case where only the one in it can be hit (its `in_the_dark` trait): drawn dark. */
+  readonly dark?: true;
 };
 
 /**
@@ -340,7 +343,7 @@ export function sceneOf(i: SceneInput): StageScene {
   const place = i.stage?.place ?? enc.stage.place;
   const plateKey = plateOf(place.plate, enc.case.id, act);
   const standers = standersOf(layout, i.stage === null ? standingOf(enc) : { ...i.stage, room: { at: enc.scene.at, arrivals: arrivalsOf(i.roomIntent) } }, content, enc.case.id);
-  const look = lookOf({ layout, enc, act, plateKey, mirror: place.mirror, dark: place.dark === true, ways: place.ways, people: standers.people, augieHeight: layout.augie.height });
+  const look = lookOf({ layout, enc, act, plateKey, mirror: place.mirror, dark: place.dark === true, ways: place.ways, people: standers.people, augieHeight: layout.augie.height, windows: windowsLit(content.cases[enc.case.id]!, presented) });
   return {
     width: layout.backdrop.w,
     height: layout.backdrop.h,
@@ -357,7 +360,7 @@ export function sceneOf(i: SceneInput): StageScene {
     enemies: [...presented.enemies.map((e, n) => ({ uid: e.uid, feet: layout.enemyFeet[n], height: layout.enemyHeights[n], slot: layout.enemySlots[n], down: false })), ...i.lying.map((d) => ({ uid: d.uid, feet: d.feet, height: d.height, slot: d.slot, down: true }))].map((e) => {
       const def = i.kindOf(e.uid);
       const role = def === null ? "minion" : (content.enemies[def as EnemyId]?.role ?? "minion");
-      return { uid: e.uid, id: i.drawnAs(e.uid) ?? def ?? "goon", role, feet: e.feet ?? { x: 0, y: 0 }, height: e.height ?? layout.augie.height, slotWidth: e.slot?.w ?? 100, ...(e.down ? { down: true as const } : {}) };
+      return { uid: e.uid, id: i.drawnAs(e.uid) ?? def ?? "goon", role, feet: e.feet ?? { x: 0, y: 0 }, height: e.height ?? layout.augie.height, slotWidth: e.slot?.w ?? 100, ...(e.down ? { down: true as const } : {}), ...(i.enc.enemies.some((x) => x.uid === e.uid && x.traits?.some((t) => t.id === "in_the_dark")) ? { dark: true as const } : {}) };
     }),
     people: wadeIn(standers.people, look, layout.picture),
     waiting: standers.waiting,

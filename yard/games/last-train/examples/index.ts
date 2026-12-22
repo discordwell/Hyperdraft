@@ -9,8 +9,9 @@
 
 import type { ModuleExample } from "../../../packages/core/src/index.ts";
 import { ASH_EXAMPLES } from "./ash.ts";
+import { FIRST_EXAMPLES } from "./first.ts";
 import { FOE_EXAMPLES } from "./foes.ts";
 import { STOP_EXAMPLES } from "./stops.ts";
 import { TRAIN_EXAMPLES } from "./train.ts";
 
-export const examples: readonly ModuleExample[] = [...TRAIN_EXAMPLES, ...FOE_EXAMPLES, ...ASH_EXAMPLES, ...STOP_EXAMPLES];
+export const examples: readonly ModuleExample[] = [...TRAIN_EXAMPLES, ...FOE_EXAMPLES, ...ASH_EXAMPLES, ...STOP_EXAMPLES, ...FIRST_EXAMPLES];

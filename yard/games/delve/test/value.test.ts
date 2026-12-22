@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, EncSim, EnemyDef, Game, GameState } from "../../../packages/core/src/index.ts";
-import { cloneState, endTurnThroughEnemyTurn, legalAction, mechValue, observe, step } from "../../../packages/core/src/index.ts";
+import { caseId, cloneState, endTurnThroughEnemyTurn, enemyId, enemyMaxHp, legalAction, mechValue, observe, step } from "../../../packages/core/src/index.ts";
 import { EVAL_WEIGHTS, encounterState, evaluate, makeBot, publicModel, simOf } from "../../../packages/sim/src/index.ts";
 import { fightId } from "../content/fights.ts";
 import { game as pack } from "../content/index.ts";
@@ -235,7 +235,8 @@ const TRACE_STARTER: readonly KindKey[] = ["pick", "pick", "mattock", "chisel", 
 /**
  * The game as the read was taken on it, at the trace's fight: A4 (2026-12-18) raised the Old Country's Mender's Hammer
  * (19 to 22) and the King's Miner's Strike and Two Blows (14 to 17, 8 to 10) by about a fifth, and the trace is a
- * position the read recorded, so it is played at the hits it had.
+ * position the read recorded, so it is played at the hits it had, and with the Mender in front, where he stood until the
+ * foes' round (2026-12-22).
  */
 function asRead(game: Game): Game {
   const amounts: Readonly<Record<string, Readonly<Record<string, number>>>> = { delve_tender: { Hammer: 19 }, delve_household: { Strike: 14, "Two Blows": 8 } };
@@ -246,7 +247,10 @@ function asRead(game: Game): Game {
     const actions = e.pattern.actions.map((a) => (byMove[a.name] === undefined ? a : { ...a, effect: a.effect.map((op) => (op.op === "attack" ? { ...op, amount: byMove[a.name]! } : op)) }));
     enemies[id] = { ...e, pattern: { ...e.pattern, actions: actions as unknown as typeof e.pattern.actions } };
   }
-  return { ...game, content: { ...game.content, enemies: enemies as Game["content"]["enemies"] } };
+  const yard = game.content.cases[fightId(18)]!;
+  const front = yard.enemies.filter((e) => e.enemy === "delve_tender");
+  const cases = { ...game.content.cases, [yard.id]: { ...yard, enemies: [...front, ...yard.enemies.filter((e) => !front.includes(e))] } };
+  return { ...game, content: { ...game.content, cases, enemies: enemies as Game["content"]["enemies"] } };
 }
 
 /** The pack at the trace, as the read had it. */
@@ -257,7 +261,8 @@ function theReadsTrace(game: Game = READ): GameState {
   const deck = [...TRACE_STARTER.map((k) => ({ card: kindId(k), upgraded: true, tier: tiers[k] ?? 1 })), { card: game.content.hardJunk, upgraded: false, tier: 0 }];
   const s = cloneState(encounterState(game, { caseId: fightId(18), difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: 70 }, 1000024));
   const wall = sizeAt(courseTuning(game), KINDS.wall.course.wall.health, 4);
-  return position(s, game, [{ k: "wall", health: wall }, { k: "cairn" }], ["drive", "grain", "chisel", "swing"], "discard");
+  // No foe had a rule of its own then: the Mender has got nobody up (2026-12-22).
+  return edit(position(s, game, [{ k: "wall", health: wall }, { k: "cairn" }], ["drive", "grain", "chisel", "swing"], "discard"), (_es, c) => void (c.foes = {}), game);
 }
 
 /** Worn foes for the trace: the Mender, then each of the King's folk. */
@@ -467,7 +472,7 @@ describe("the cairn road at the leaf: a Cairn standing is worth what a later Dri
   }, 60_000);
 
   it("break: the deck's share read as whole whenever it holds a Drive Home, caught by the share's example", async () => {
-    const n = termsShare(await plantedValue(["  return Math.min(1, (n * handSize(c, t)) / Math.max(1, deck.length - c.built.length));", "  return 1;"]));
+    const n = termsShare(await plantedValue(["boolean): number => Math.min(1, drawn(es, c, t, pick));", "boolean): number => (drawn(es, c, t, pick) > 0 ? 1 : 0);"]));
     expect(n.bigger).toBeCloseTo(n.base, 9);
   }, 60_000);
 
@@ -710,8 +715,8 @@ const BESIDE_WORTH_NOTHING: readonly [string, string] = [
 ];
 /** Break V16's light: since A2 (2026-12-12) a light is priced once, foe by foe (`lightWorth`); beside the course, nothing. */
 const BESIDE_LIGHT_NOTHING: readonly [string, string] = [
-  "if (!c.litAlways && c.built.some((x) => isLight(data(x.card))))",
-  "if (!c.litAlways && c.built.some((x) => x.at >= 0 && isLight(data(x.card))))",
+  "if (!c.litAlways && c.built.some((x) => isLight(data(x.card)) && x.dark !== true))",
+  "if (!c.litAlways && c.built.some((x) => x.at >= 0 && isLight(data(x.card)) && x.dark !== true))",
 ];
 /** Break V15: the leaf bills a thing beside the course for a block it does not hold. */
 const BESIDE_BILLED: readonly [string, string] = ["return y - thing.width * FOE_HP * r.b.m;", "return y - Math.max(1, thing.width) * FOE_HP * r.b.m;"];
@@ -766,6 +771,18 @@ describe("the wave at the leaf: a written wave still to come is priced as its fo
     const after = read(work(s, row, atLeaf).state, atLeaf);
     expect(after.enc.waves[0]!.came).toBe(1);
   }, 60_000);
+
+  // 2026-12-22: priced at Regular's health on Hard, the wave cost more in the room than to come once Hard's foes held
+  // twice as much, and the player stood twelve turns with Picks in hand before a Crawler at 4 health.
+  it("a wave to come is priced at the health its foes will have on the run's own difficulty", () => {
+    for (const difficulty of ["regular", "hard"] as const) {
+      const s = encounterState(pack, { caseId: caseId("delve_a2_lamp"), difficulty, soured: false, deck: [{ card: kindId("brace"), upgraded: true }], relics: [], flags: [], hp: 70 }, 1);
+      const [es, c] = [read(s, pack), courseIn(s, pack)];
+      const crawler = enemyMaxHp(pack, s.run, pack.content.enemies[enemyId("delve_crawler")]!);
+      const one = courseValue(es, c, 1, { ...LEAF, waveTerm: 0 }) - courseValue(es, c);
+      expect(one, difficulty).toBeCloseTo(EVAL_WEIGHTS.enemyHp * crawler + EVAL_WEIGHTS.enemyAlive, 9);
+    }
+  });
 
   // A4 r1 (the integrator, 2026-12-18): the pack states the chassis's roomWaves as well (test/room-waves.test.ts), which
   // prices the same wave at the chassis's leaf; the leaf blind to the wave has neither.

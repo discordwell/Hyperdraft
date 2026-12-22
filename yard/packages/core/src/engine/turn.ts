@@ -8,14 +8,32 @@ import { freshTurnState } from "../state.ts";
 import { bleed, decayStatuses } from "./statuses.ts";
 import { hasStatic, staticTotal, staticsOf } from "./triggers.ts";
 import { fireHook } from "./triggers.ts";
-import { drive, pushEffect } from "./interpreter.ts";
+import { drive } from "./interpreter.ts";
+import { closeLines, runLines, takeDue } from "./later.ts";
 import { discardHandAtEndOfTurn, drawCards } from "./zones.ts";
 import { runDeals } from "./deals.ts";
 import { runHeld } from "./held.ts";
 import { runEnemyTurn } from "./enemy-turn.ts";
 import type { ActWatch } from "./enemy-turn.ts";
 import { drunkChances, endDrunkMarks } from "./drunk.ts";
-import { mechDraw, mechKeptBlock, mechSpendLimit, runAfterDraw, runTurnEnd, runTurnStart } from "../mechanic.ts";
+import { mechDraw, mechKeptBlock, mechSpendLimit, runAfterDraw, runDefiningTurnEnd, runGoesOn, runRiskTurnEnd, runTurnStart } from "../mechanic.ts";
+import { waveAfterTurnEnd } from "./waves.ts";
+
+/**
+ * Turn end (ask 8): the defining module takes the payload, then the risk module hears what it emitted. The risk module
+ * hears a turn end that wins the fight too (delve's act's count takes every ore dug, the winning Work's included); what
+ * it tells then never comes, as the fight is over before the next turn's start. Between the two, a wave that waited for
+ * the defining module's turn end comes into the room it cleared, so the risk module hears a fight that goes on.
+ *
+ * It stands here and not beside the modules' other hooks: mechanic.ts imports none of the engine's steps, and with the
+ * waves imported there a test's stand-in for the encounter was passed over by whatever the waves had loaded first
+ * (2026-12-22, thirteen of the run's tests).
+ */
+export function runTurnEnd(es: EncSim, payload: string): void {
+  const heard = runDefiningTurnEnd(es, payload);
+  waveAfterTurnEnd(es);
+  runRiskTurnEnd(es, payload, heard);
+}
 
 /**
  * Rule 13, in order: Block removed (not on turn 1); Bleeding; Drunk read for
@@ -81,10 +99,9 @@ export function startPlayerTurn(es: EncSim): void {
   // V11: effects stored for this turn, after relics and Habits, in the order
   // stored. They go on the stack together, the first on top, so one that
   // pauses for a choice carries the rest into `pending` with it.
-  const due = enc.delayed.filter((d) => d.turn === enc.turn);
-  enc.delayed = enc.delayed.filter((d) => d.turn !== enc.turn);
+  const due = takeDue(es);
   if (enc.outcome === null) {
-    for (let i = due.length - 1; i >= 0; i--) pushEffect(es, due[i]!.effect, { source: due[i]!.source, target: null, subject: null, paired: false }, null);
+    runLines(es, due);
     drive(es);
   }
   log.close();
@@ -103,8 +120,7 @@ export function startPlayerTurn(es: EncSim): void {
  * next turn starts.
  */
 export function endTurn(es: EncSim, payload: string, between?: (es: EncSim) => void): void {
-  endTurnThroughEnemyTurn(es, payload, undefined, between);
-  if (es.enc.outcome !== null) return;
+  if (!endTurnThroughEnemyTurn(es, payload, undefined, between) || es.enc.outcome !== null) return;
   startPlayerTurn(es);
 }
 
@@ -113,12 +129,19 @@ export function endTurn(es: EncSim, payload: string, between?: (es: EncSim) => v
  * the next draw, so a search can value the end of a turn and the screen can
  * forecast it (`watch`, forecast.ts). `between` runs after rule 21 and before
  * the enemy turn, where the fight goes on (sim counts.ts reads there a count
- * the turn's end raised; StepOptions.betweenTurns).
+ * the turn's end raised; StepOptions.betweenTurns). False where the payload left the turn going on
+ * (mechanic.ts `goesOn`): what it did is done, and it is still her turn.
  */
-export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: ActWatch, between?: (es: EncSim) => void): void {
+export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: ActWatch, between?: (es: EncSim) => void): boolean {
   const { enc, log } = es;
   log.open("endTurn", `End of turn ${enc.turn}`);
+  if (runGoesOn(es, payload)) {
+    drive(es);
+    log.close();
+    return false;
+  }
   runTurnEnd(es, payload);
+  closeLines(es);
   if (enc.outcome === null) runHeld(es);
   if (enc.outcome === null) {
     discardHandAtEndOfTurn(es);
@@ -132,9 +155,10 @@ export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: Act
     }
   }
   log.close();
-  if (enc.outcome !== null) return;
+  if (enc.outcome !== null) return true;
   between?.(es);
   runEnemyTurn(es, watch);
+  return true;
 }
 
 /** V34e: how much energy rule 17 keeps; the largest cap in force, 0 without energyCarry. */

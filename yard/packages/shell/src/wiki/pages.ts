@@ -6,7 +6,8 @@
 //
 // The file holds some pages back, a later act's foes (registry.ts `LaterPage`): each opens once a run in this browser has
 // come to its act (`reachAct`, wiki/reached.ts), or when the player asks for it by name and then presses to see it
-// (`showHeld`; Panel.tsx).
+// (`showHeld`; Panel.tsx). Some are held back past their act (registry.ts `MetPage`): what a foe comes back as when it
+// falls has its page once it has stood in front of the player (`foesStood`), and nothing says there is one before that.
 
 import type { AskFile, AskPage, CompiledTerms, GameTerms } from "../../../wiki/src/registry.ts";
 import { pageOf, pagesAt } from "../../../wiki/src/registry.ts";
@@ -19,9 +20,10 @@ export type Pages = { readonly ids: ReadonlySet<string>; readonly cards: Readonl
 
 const NONE: Pages = { ids: new Set(), cards: new Map() };
 
-/** The pages the panel can draw from the game's terms alone (no wiki file beside the page, or not here yet): one per term. */
+/** The pages the panel can draw from the game's terms alone (no wiki file beside the page, or not here yet): one per term, and the game's own. */
 export function termPages(terms: GameTerms): AskPage[] {
-  return terms.terms.map((t) => ({
+  const own = (terms.pages ?? []).map((p): AskPage => ({ id: `u:${p.id}`, kind: "rule", title: p.title, text: p.text, links: [], asks: p.asks }));
+  return [...terms.terms.map((t) => ({
     id: `t:${t.id}`,
     kind: "term" as const,
     title: t.name,
@@ -33,7 +35,7 @@ export function termPages(terms: GameTerms): AskPage[] {
     reads: t.reads.filter((r) => r.kind !== "foe").map(pageOf),
     ...(terms.asks?.[`t:${t.id}`] === undefined ? {} : { asks: terms.asks[`t:${t.id}`]! }),
     ...(terms.questions?.[`t:${t.id}`] === undefined ? {} : { questions: terms.questions[`t:${t.id}`]! }),
-  }));
+  })), ...own];
 }
 
 /** The pages of a wiki file, else of the game's terms alone. */
@@ -42,17 +44,28 @@ export function pagesOf(file: AskFile | null, terms: GameTerms | undefined): Pag
   return { ids: new Set(pages.map((p) => p.id)), cards: new Map(pages.filter((p) => p.kind === "card").map((p) => [p.title.toLowerCase(), p.id])) };
 }
 
-/** The furthest act a run in this browser has come to, and the pages pressed open before theirs. */
+/** The furthest act a run in this browser has come to, the foes that have stood in one (as pages), and the pages pressed open before theirs. */
 let reached = 1;
+let stood: ReadonlySet<string> = new Set();
 let pressed: ReadonlySet<string> = new Set();
 
 /** A wiki file as this player may read it: the pages open to them, and in `later` those still held back. */
 export function openPages(f: AskFile): AskFile {
   const { pages, held } = pagesAt(f, reached);
   const shown = held.filter((p) => pressed.has(p.id));
-  const { later: _, ...rest } = f;
-  const later = held.filter((p) => !pressed.has(p.id));
-  return { ...rest, pages: shown.length === 0 ? pages : [...pages, ...shown], ...(later.length === 0 ? {} : { later }) };
+  const { later: _, met: __, ...rest } = f;
+  const met = new Map((f.met ?? []).filter((p) => p.met.every((id) => stood.has(id))).map((p) => [p.id, p]));
+  const later = held.filter((p) => !pressed.has(p.id) && !met.has(p.id));
+  const open = [...pages, ...shown];
+  return { ...rest, pages: met.size === 0 ? open : [...open.filter((p) => !met.has(p.id)), ...met.values()], ...(later.length === 0 ? {} : { later }) };
+}
+
+/** These foes (by id) have stood in front of the player: the pages that waited for them open. */
+export function foesStood(ids: readonly string[]): void {
+  const fresh = ids.map((id) => `e:${id}`).filter((id) => !stood.has(id));
+  if (fresh.length === 0) return;
+  stood = new Set([...stood, ...fresh]);
+  emit();
 }
 
 /** A run has come to this act: its pages open, and those of the acts before it. */
@@ -149,6 +162,7 @@ export function forgetPages(): void {
   title = undefined;
   thingPage = undefined;
   reached = 1;
+  stood = new Set();
   pressed = new Set();
   now = NONE;
 }

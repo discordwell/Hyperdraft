@@ -7,6 +7,7 @@
 // draw 1 card") until it happens.
 
 import type { OpModule, TextCtx } from "../rules.ts";
+import { setForLater } from "../engine/later.ts";
 import { clauses } from "../text/render.ts";
 
 /** The same text as it reads for an effect that happens later than now. */
@@ -14,14 +15,15 @@ function later(tc: TextCtx): TextCtx {
   return tc.combat === null ? tc : { ...tc, combat: { ...tc.combat, countsUnknown: true } };
 }
 
+const NAMED_TWICE = new RegExp("(spend limit is \\d+ (?:higher|lower)) this turn");
+
 export const delay: OpModule<"delay"> = {
   execute(op, ctx, es) {
-    if (op.effect.length === 0) return;
-    es.enc.delayed.push({ effect: op.effect, source: ctx.source, turn: es.enc.turn + 1 });
+    setForLater(es, op, ctx);
   },
   text(op, tc) {
     // It happens next turn, so a count in it is read then: it prints as its rule.
     // "Next turn, your spend limit is 1 higher": the turn is named once.
-    return `next turn, ${clauses(later(tc), op.effect).replace(/(spend limit is \d+ (?:higher|lower)) this turn/, "$1")}`;
+    return `${(op.turns ?? 1) > 1 ? `each of your next ${op.turns} turns` : "next turn"}, ${clauses(later(tc), op.effect).replace(NAMED_TWICE, "$1")}`;
   },
 };

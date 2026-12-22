@@ -18,8 +18,10 @@ import { glyphs } from "./glyphs.tsx";
 import { INTRO } from "./intro.ts";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
-import { statusHelp, upgradesOf } from "./table.tsx";
+import { upgradesOf } from "./table.tsx";
 import { viewsOf } from "./views.tsx";
+import { KINDS, cardFace, saysOf, thingPage, why } from "./wiki.tsx";
+import { terms } from "../wiki/terms.ts";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 
@@ -31,29 +33,27 @@ export const clientWith = (dress: Dress | null): GameClient<Shape> => ({
   ...(dress === null ? {} : { frame: dress.frame }),
 });
 
+const READ_FIRST: ReadonlySet<string> = new Set(["takeCard", "takeRelic", "buyCard", "buyRelic", "removeCard", "upgrade", "travel"]);
+const onPhone = (): boolean => globalThis.document?.querySelector?.('[data-region="app"][data-form="phone"]') != null;
+
 const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   id,
   ns: namespaceOf(id),
   fillsWindow: true,
+  forms: ["desk", "phone"],
+  bleeds: true,
   words: {
     intro: INTRO,
     title: env["VITE_YARD_TITLE"] ?? "Mothlight",
     hook: env["VITE_YARD_HOOK"] ?? null,
-    drawers: { deck: "Deck", map: "Map" },
-    keywords: {
-      ...statusHelp,
-      Block: "Absorbs damage before you lose health. Clears at the start of your turn.",
-      Pocket: "Keep this card in your hand when your turn ends.",
-      Exhaust: "Set the card aside for the rest of this fight.",
-      Exhausted: "Set aside until the fight ends.",
-    },
-    kinds: {
-      attack: "Each hit benefits from Flame and can be changed by Exposed or Shaken.",
-      skill: "After you play it, it goes to the discard pile unless it exhausts.",
-      habit: "Stays in play for the rest of this fight.",
-      junk: "Cannot be played. You can still choose it to put back or exhaust.",
-    },
+    drawers: { deck: "Deck" },
+    // Every rule word and its page (../wiki/terms.ts): the terms mark each sentence, so no keyword is said apart.
+    terms,
+    keywords: {},
+    kinds: KINDS,
+    block: { word: "Block", line: saysOf("block").line },
   },
+  wiki: { cardFace, thingPage, why },
   engine,
   skin: skins,
   art,
@@ -66,7 +66,16 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     const a = l.action;
     if (a.t === "play") return { kind: "drag", from: `[data-card-uid="${a.card}"][data-card-zone="hand"]`, to: `[data-drop="${a.target === null ? "stage" : `e${a.target}`}"]` };
     if (a.t === "endTurn" && l.key === endTurnKey(obs.legal.map((x) => ({ key: x.key as never, action: x.action })))) return { kind: "click", at: '[data-control="end-turn"]' };
-    return { kind: "click", at: `[data-action-key="${l.key}"]` };
+    const at = `[data-action-key="${l.key}"]`;
+    // An answer that burns a card is asked for first, then the card.
+    const [, burning] = a.t === "mech" ? (/^(\w+):\d+$/.exec(a.payload) ?? []) : [];
+    const asks = a.t === "removeCard" ? ["burn"] : burning !== undefined ? [`ask-${burning}`] : [];
+    const first = asks.map((c) => `[data-control="${c}"]`);
+    // On a phone a card asked for is lifted first, and then goes at the page's own button.
+    if (a.t === "chooseCard") return { kind: "click", at, via: [`[data-card-uid="${a.card}"][data-card-zone="hand"]`] };
+    // On a phone what is offered is read before it is taken: a tap on it brings the button that takes it (phone/sheet.tsx).
+    if (onPhone() && (READ_FIRST.has(a.t) || a.t === "mech")) return { kind: "click", at, via: [...(burning === undefined ? [] : [`[data-opens="ask-${burning}"]`]), ...first, `[data-opens="${l.key}"]`] };
+    return first.length === 0 ? { kind: "click", at } : { kind: "click", at, via: first };
   },
   frames,
   facts,
