@@ -45,7 +45,6 @@ import {
   type FinanceAbility,
 } from './finance/faces';
 import { ActionLog, Inspector, TurnBanner, useInspector, type FaceHandlers, type TurnState } from '../components/draft';
-import { useFinanceSounds } from '../hooks/useFinanceSounds';
 import { useCardInspector } from '../hooks/useCardInspector';
 import { useHandCard } from '../hooks/useHandCard';
 import { useCardZone } from '../hooks/useCardZone';
@@ -486,7 +485,6 @@ export function FinanceGameBoard({
   onPassResponse,
   toolbar,
 }: FinanceGameBoardProps) {
-  useFinanceSounds(gameState, playerId);
   const modeState = financeModeState(gameState);
   const inspector = useInspector();
   const playBox = useCardInspector();

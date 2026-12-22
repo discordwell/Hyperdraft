@@ -54,6 +54,8 @@ export interface GameModule<B extends Board = Board> {
   line: string;
   /** The game it grew out of, told in small letters on its door. */
   grewFrom?: string;
+  /** Whose work it builds on and under what licence: told in small letters on its door and at the foot of its wiki. */
+  credit?: ReactNode;
   theme: Theme;
   /** The address of a font stylesheet to load, if the game has its own. */
   fonts?: string;
