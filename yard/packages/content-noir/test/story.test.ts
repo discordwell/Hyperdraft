@@ -154,6 +154,21 @@ describe("the story's word limits (section 12.1)", () => {
 });
 
 describe("the joining rules (section 11.2)", () => {
+  // The lead, 2026-12-22: "Every case ends on somebody's word."
+  it("ends every case on somebody's word, whichever way it is closed", () => {
+    const mute = story.cases.flatMap((c) => {
+      const def = content.cases[c.case]!;
+      // Who closes a case for nothing: Miss Toole first to the room, the bailiff with your things, the judge with his bottle.
+      const nothing = [def, ...[...def.enemies, ...def.waves.flatMap((w) => w.enemies)].map((s) => content.enemies[s.enemy])].some((x) => /"op":"(getOut|tag)"(?!,"paid":true)/.test(JSON.stringify(x)));
+      const said: readonly (readonly [string, readonly string[] | undefined])[] = [
+        ["cracked", c.cracked], ...(c.passed === undefined ? [] : [["passed", c.passed] as const]), ...(nothing || c.unpaid !== undefined ? [["unpaid", c.unpaid] as const] : []),
+        ...(c.swap ?? []).flatMap((s) => [["swap", s.then.cracked] as const, ...(s.then.passed === undefined ? [] : [["swap, passed", s.then.passed] as const])]),
+      ];
+      return said.filter(([, ws]) => ws === undefined || ws.join("").trim() === "").map(([way]) => `${c.case}: ${way}`);
+    });
+    expect(mute).toEqual([]);
+  });
+
   it("writes a passed how only where a case can be passed by fighting (rules 181, 182)", () => {
     for (const c of story.cases) {
       const def = content.cases[c.case]!;
@@ -254,20 +269,19 @@ describe("tell", () => {
   });
 
   it("reads a how's variants by the flags the case's close set", () => {
-    // The words table's closes (2026-12-09): Joe walking to the fire is a picture with no words; put down, Tuesday says
-    // his mark stays. The Last Rally's close is Gorski's (story v2 C4 cut the cave-in's swap). Down Number Nine's has no
-    // words; its picture shows Walt beside Nell with walt_home.
+    // Joe called by his name or put down, Tuesday says which. The Last Rally's close is Gorski's either way. Down Number
+    // Nine's is Nell's, of the man brought up or of Walt, and its picture shows Walt beside her with walt_home.
     const named = tell(story, { kind: "case", case: MAN_IN_THE_RAIN, way: "cracked" }, [], [], 3, DAY).scene!;
     const down = tell(story, { kind: "case", case: MAN_IN_THE_RAIN, way: "cracked" }, [], [JOE_PUT_DOWN], 3, DAY).scene!;
-    expect(named.lines).toEqual([]);
+    expect(named.lines).toEqual(["You said his name, and he came to the fire. Nobody'd said it since August."]);
     expect(down.lines).toEqual(["You never said his name, Sloane. His mark stays on my pillar."]);
     const hall = (flags: FlagId[]) => prose(tell(story, { kind: "case", case: UNION_HALL_THE_LAST_RALLY, way: "cracked" }, [], flags, 2, DAY).scene!);
     expect(hall([])).toMatch(/^We're going down to sit in Number Nine/);
     expect(hall([LAPEL_LAMP])).toBe(hall([]));
     const nine = (flags: FlagId[]) => tell(story, { kind: "case", case: DOWN_NUMBER_NINE, way: "cracked" }, [], flags, 2, DAY).scene!;
     expect([nine([]), nine([WALT_HOME])].map((p) => [p.lines, p.picture])).toEqual([
-      [[], "close/down_number_nine"],
-      [[], "close/down_number_nine.walt_home"],
+      [["That's not my Walt. He's somebody's, though."], "close/down_number_nine"],
+      [["He knows me. He's asked me twice what month it is."], "close/down_number_nine.walt_home"],
     ]);
   });
 
@@ -369,11 +383,11 @@ const NAMES: Readonly<Record<string, (i: Item) => boolean>> = (() => {
   const or = (...fs: ((i: Item) => boolean)[]) => (i: Item) => fs.some((f) => f(i));
   const mercer = or(only(CLEAN_HANDS, A1_10, MAN_IN_THE_RAIN, THE_READING_ROOM));
   const lottie = only(TAR_STREET, A1_7, A1_7B, STOP_PRESS, A3_3);
-  const haller = only(WINE_CELLAR, ANCHOR);
+  const haller = only(WINE_CELLAR, ANCHOR, "ashworth_study");
   // Act 3 names him from its cold open, the Ball; Big Sal names his Trust in Act 2's Numbers Man (the words table).
   const ashworth = or(inAct(1, 3), only(HILL_ACCOUNT, A2_4, POLICY_WRITER));
   const sorkin = or(inAct(1), only(A3_4));
-  const pacek = only(A2_2, STEWARD, GLASS_PLATES);
+  const pacek = only(A2_2, STEWARD, GLASS_PLATES, DOWN_NUMBER_NINE);
   return {
     Joe: mercer, Mercer: mercer, Whistling: mercer,
     Lottie: lottie, Brandt: lottie,
@@ -410,7 +424,7 @@ const NAMES: Readonly<Record<string, (i: Item) => boolean>> = (() => {
 
 /** The recurring cast (story section 7), Harrow's places and institutions, and ordinary words that open a sentence. */
 const KNOWN = new Set(`
-  Day Five What Twice Say Club
+  Day Five What Twice Say Club If Mine Come Don Thank Did Leave
   Augie Benny Colonel Lusk Doc Dot Hale Hales Ambrose Mayor Ida Pruitt Rosa Quill Tuesday Old Ragman Feld
   Anchor Athenaeum Bell Gilded Cable Street City Hall Crown Hill Line LINE CROWN Cut Flats Fourth Fulton Kessler Viaduct Lantern Row
   Savings Bank Ninth Pier Nine Sluice Gate Tar Harrow Ledger League Civic Improvement County Marne Canadian French Brothers B C L
