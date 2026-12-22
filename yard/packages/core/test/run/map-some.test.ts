@@ -1,8 +1,9 @@
 // A kind some of whose stops hold a room from a list of their own (content `MapRules.some`; the Beast, 2026-12-22: about
-// half its Unknown rooms are one hand long): the share, each room once a run, and nothing moved for a game without one.
+// half its Unknown rooms are one hand long): the share, each room once a run before any comes again, no two of the rest in
+// a row under `apart`, and nothing moved for a game without one.
 
 import { describe, expect, it } from "vitest";
-import type { CaseDef, CaseId, Game, MapRules } from "../../src/index.ts";
+import type { CaseDef, CaseId, Game, MapRules, MapState } from "../../src/index.ts";
 import { dealOnEntry, makeMap } from "../../src/run/map.ts";
 import { initialRun } from "../../src/run/new-run.ts";
 import { caseId, seed } from "../../src/index.ts";
@@ -16,7 +17,7 @@ const ROOMS = [[ODD[0]!, ODD[1]!], [ODD[2]!]];
 const kinds = { ...PLAN.kinds, odd: { ...PLAN.kinds["odd"]!, does: { does: "fight", tier: "normal", cases: [...(PLAN.kinds["odd"]!.does as { readonly cases: readonly CaseId[] }).cases, ...ODD] } } } as MapRules["kinds"];
 const withMap = (map: MapRules): Game => ({ ...planned, content: { ...planned.content, cases: { ...planned.content.cases, ...Object.fromEntries(MORE.map((c) => [c.id, c])) }, map } });
 const plain = withMap({ ...PLAN, kinds, caseRows: {} });
-const listed = (bps: number): Game => withMap({ ...PLAN, kinds, caseRows: {}, some: { odd: { bps, rooms: ROOMS } } });
+const listed = (bps: number, apart = false): Game => withMap({ ...PLAN, kinds, caseRows: {}, some: { odd: { bps, rooms: ROOMS, ...(apart ? { apart: true as const } : {}) } } });
 
 /** Each Unknown stop of the seeds' plans and the case it holds, entered with nothing met before. */
 function dealt(g: Game, seeds: number): readonly (string | null)[] {
@@ -51,13 +52,39 @@ describe("a kind some of whose stops hold a room of their own list", () => {
     expect(share(5000)).toBeLessThan(0.58);
   });
 
-  it("holds a room the run has met no more, whichever of its cases it met, and with all met the rest of the pool", () => {
+  it("holds a room the run has not met before one it met in another act, no case twice, and with every case met the rest of the pool", () => {
     const g = listed(10000);
     const run = { ...initialRun(g, { seed: seed(3), difficulty: "regular" }) };
     const map = makeMap(g, run);
     const odd = map.stops.filter((s) => s.kind === "odd");
-    const after = (closed: readonly CaseId[]) => odd.map((s) => dealOnEntry(g, { ...run, closed: [...closed] }, map, s)!);
-    expect(new Set(after([ODD[1]!]))).toEqual(new Set([ODD[2]]));
-    expect(after([ODD[1]!, ODD[2]!]).filter((c) => ROOMS.flat().includes(c))).toEqual([]);
+    const after = (closed: readonly CaseId[]) => new Set(odd.map((s) => dealOnEntry(g, { ...run, closed: [...closed] }, map, s)!));
+    expect(after([ODD[1]!])).toEqual(new Set([ODD[2]]));
+    expect(after([ODD[1]!, ODD[2]!])).toEqual(new Set([ODD[0]]));
+    expect([...after(ODD)].filter((c) => ODD.includes(c))).toEqual([]);
+  });
+
+  it("under `apart` holds a listed room first and after each case of the rest, across the acts, whatever its roll", () => {
+    const g = listed(0, true);
+    const REST = (kinds["odd"]!.does as { readonly cases: readonly CaseId[] }).cases.filter((c) => !ODD.includes(c));
+    const isListed = (c: CaseId | null): boolean => c !== null && ODD.includes(c);
+    let plans = 0;
+    for (let n = 1; n <= 20; n++) {
+      const run = initialRun(g, { seed: seed(n), difficulty: "regular" });
+      const map = makeMap(g, run);
+      const [a, b] = map.stops.filter((s) => s.kind === "odd");
+      if (a === undefined || b === undefined) continue;
+      plans += 1;
+      const deal = (closed: readonly CaseId[], took: MapState = map) => isListed(dealOnEntry(g, { ...run, closed: [...closed] }, took, b));
+      expect(deal([])).toBe(true);
+      expect(deal([REST[0]!])).toBe(true);
+      expect(deal([REST[0]!, ODD[0]!])).toBe(false);
+      // The act's own last stop of the kind, by its deal: a fight the run had closed before says nothing of when it was.
+      const took = (c: CaseId): MapState => ({ ...map, taken: [a.id], dealt: { [a.id]: c } });
+      expect(deal([REST[0]!, ODD[0]!], took(REST[0]!))).toBe(true);
+      expect(deal([ODD[0]!, REST[0]!], took(ODD[0]!))).toBe(false);
+      // With no listed room left, the rest.
+      expect(deal([REST[0]!, ...ODD])).toBe(false);
+    }
+    expect(plans).toBeGreaterThan(10);
   });
 });
