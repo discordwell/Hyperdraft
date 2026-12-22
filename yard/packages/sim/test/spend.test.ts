@@ -31,7 +31,7 @@ describe("leaf spend scoring", () => {
       expect(compared).toBeGreaterThan(150);
       // The grouping must actually save work on this content.
       expect(groupedAway).toBeGreaterThan(0);
-    }, 60_000);
+    });
   }
 
   // Found by the vocabulary hands above (2026-12-22): where the room's rule keeps in your hand what you do not spend, two
@@ -51,5 +51,5 @@ describe("leaf spend scoring", () => {
       compared++;
     }
     expect(compared).toBeGreaterThan(150);
-  }, 60_000);
+  });
 });

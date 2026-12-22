@@ -2,52 +2,13 @@
 // what it says there and goes by itself.
 
 import { describe, expect, it } from "vitest";
-import type { CardDef, Game, GameState, RelicId } from "@yard/core";
-import { SCHEMA, buildExampleState, cardId, caseId, contentHash, initialRun, leadId, legalActions, observe, relicId, seed, step } from "@yard/core";
+import type { Game, RelicId } from "@yard/core";
+import { buildExampleState, caseId, caseSteps, leadId, legalActions, observe, relicId } from "@yard/core";
 import { SAL_MASKED } from "../src/act3/enemies.ts";
 import { SAL_TAKEN } from "../src/act3/flags.ts";
-import { noir as pack } from "../src/index.ts";
+import { CLEAR, act, fight, list, morningsOf, noir, says, seen, waves, won } from "./callers-kit.ts";
 
-const list = pack.content.callers!.list;
-/** Puts everybody down, for nothing. */
-const CLEAR = cardId("test_sweep");
-const sweep = { cost: 0, keywords: [], effect: [{ op: "damage", amount: 900, times: 1, target: { sel: "allEnemies" } }] };
-const noir: Game = { ...pack, content: { ...pack.content, cards: { ...pack.content.cards, [CLEAR]: { id: CLEAR, name: "Sweep", rarity: "common", archetype: "neutral", type: "attack", symbols: ["key"], base: sweep, upgraded: sweep } as unknown as CardDef } } };
-
-/** A morning of Act 3 with `who` in the chair. */
-function morning(who: string, more: Partial<GameState["run"]> = {}): GameState {
-  const run = initialRun(noir, { seed: seed(4), difficulty: "regular", forced: {}, flags: [], deal: { places: { 3: { callers: [who] } }, last: [] } } as never);
-  Object.assign(run, { act: 3, day: list.find((c) => c.id === who)!.on?.day ?? 3, hp: 40, gold: 300, relics: [], kit: [], leads: [{ lead: leadId("a3_65_the_client_wants_to_go"), lastDay: 11, soured: false }], called: list.filter((c) => c.id !== who && c.on !== undefined).map((c) => ({ id: c.id, way: "", act: 3, day: 1 })) }, more);
-  return { schema: SCHEMA, contentHash: contentHash(noir.content), run, screen: { screen: "board" } };
-}
-function act(s: GameState, key: string): GameState {
-  const a = legalActions(noir, s).find((l) => l.key.endsWith(key));
-  if (a === undefined) throw new Error(`${key} is not offered: ${legalActions(noir, s).map((l) => l.key).join(" ")}`);
-  const r = step(noir, s, a.action);
-  if (!r.ok) throw new Error(r.rejected.reason);
-  return r.state;
-}
-const fight = (id: string, relics: readonly string[], more: { flags?: never[]; gold?: number } = {}): GameState =>
-  buildExampleState(noir, { case: caseId(id), difficulty: "regular", act: 3, hp: 900, gold: more.gold ?? 0, deck: Array.from({ length: 12 }, (_, i) => ({ label: `c${i}`, card: CLEAR, upgraded: false })), relics: relics.map((r) => relicId(r)), flags: more.flags ?? [], shuffles: [], picks: [], enemies: {} });
-const seen = (s: GameState) => {
-  const o = observe(noir, s).screen;
-  if (o.view !== "encounter") throw new Error(`on ${o.view}`);
-  return o;
-};
-const waves = (s: GameState) => (s.screen.screen === "encounter" ? s.screen.enc.waves.map((w) => w.due) : []);
-/** What a relic of theirs says on the run's bar. */
-const says = (s: GameState, relic: string): string | undefined => observe(noir, s).run.relics.find((r) => r.relic === relic)?.text;
-
-/** The fight played to its end: a card played, then as many as may go spent on the case. */
-function won(s: GameState): GameState {
-  let x = s;
-  for (let i = 0; i < 400 && x.screen.screen === "encounter"; i++) {
-    const may = legalActions(noir, x);
-    const ends = may.filter((l) => l.action.t === "endTurn").sort((a, b) => b.key.length - a.key.length);
-    x = act(x, ((i % 2 === 0 ? may.find((l) => l.action.t === "play") : undefined) ?? ends[0] ?? may[0]!).key);
-  }
-  return x;
-}
+const morning = morningsOf(3, leadId("a3_65_the_client_wants_to_go"));
 
 describe("callers in Act 3", () => {
   it("one is there on the first morning, and each says a price or a gift for every answer", () => {
@@ -69,6 +30,15 @@ describe("callers in Act 3", () => {
     const s = fight("the_midnight_reading", ["a_dark_window"]);
     expect(waves(s)).toEqual([]);
     expect(seen(s).enemies.every((e) => e.intent === null)).toBe(true);
+  });
+
+  // Alderman Ashworth comes through the glass as his house's second beat opens and Graves comes to his own door on turn 2:
+  // kept out like anybody else, they left the last case and an elite's that nobody could win or lose.
+  it("and whoever a Defeat step names comes all the same, so every case can be closed", () => {
+    const wilds = { ...noir, content: { ...noir.content, cards: { ...noir.content.cards, [CLEAR]: { ...noir.content.cards[CLEAR]!, symbols: ["wild"] } } } } as Game;
+    const named = Object.values(noir.content.cases).filter((c) => c.act === 3 && caseSteps(c).some((x) => x.goals.length === 1 && x.goals[0].goal === "defeat" && !c.enemies.some((e) => e.enemy === (x.goals[0] as { enemy: unknown }).enemy)));
+    expect(named.map((c) => c.id)).toEqual(expect.arrayContaining(["ashworths_mirrors", "the_ashworth_house_bell_candle"]));
+    for (const c of named) expect(["cracked", "passed"], c.id).toContain(won(fight(c.id, ["a_dark_window"], {}, wilds), wilds).run.lastEncounter?.way);
   });
 
   it("the broken mirror lasts two cases, says how many are left, and keeps a beaten man down", () => {
@@ -124,7 +94,7 @@ describe("callers in Act 3", () => {
   it("told where he is, they bring Big Sal to the last case", () => {
     const s = act(morning("big_sal_on_the_landing"), ":tell");
     expect([s.run.gold, s.run.flags.includes(SAL_TAKEN)]).toEqual([410, true]);
-    const last = fight("pruitt_against_the_ashworth_trust", [], { flags: [SAL_TAKEN] as never });
+    const last = fight("pruitt_against_the_ashworth_trust", [], { flags: [SAL_TAKEN] });
     expect(seen(last).enemies.map((e) => e.enemy)).toContain(SAL_MASKED);
   });
 });

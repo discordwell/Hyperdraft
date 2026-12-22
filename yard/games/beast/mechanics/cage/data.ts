@@ -1,8 +1,8 @@
 // The cage's data on content, read at the boundary (types.ts `ThingData`, `CardData`, `CaseData`), the trophies the run
 // holds, and the module's `check` (synthesis 13.1). Owned by the T4 unit "cage": the signatures are the architect's.
 
-import type { CardDef, CardFace, CaseDef, CaseId, EncSim, EnemyDef, EnemyId, Game, Json, MechFault, Op, RunState, StatusDef } from "../../../../packages/core/src/index.ts";
-import { statusTableOf } from "../../../../packages/core/src/index.ts";
+import type { CardDef, CardFace, CaseDef, CaseId, EncSim, EnemyDef, EnemyId, Game, Json, MechFault, Op, RngKey, RunState, StatusDef } from "../../../../packages/core/src/index.ts";
+import { rollBelow, seed, statusTableOf } from "../../../../packages/core/src/index.ts";
 import { BAG, CORNERED, COUNTED, STARSTRUCK, trophyId } from "../../content/keys.ts";
 import type { CageCardEv, CageEnemyEv, CageStep, CardData, CardGroup, CaseData, GateData, OneHand, Route, RouteRole, RuleCtx, StepJudge, StepPay, ThingClass, ThingData, Trophies, TrophyKey } from "../types.ts";
 import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, CAGE_ENEMY_EVS, CARD_GROUPS, CLASSES, DARE, POWER_EVS, ROUTES, ROUTE_ROLES, STEP_JUDGES, STEP_PAYS, TROPHY_KEYS } from "../types.ts";
@@ -27,7 +27,7 @@ const ROLES: readonly RouteRole[] = ROUTE_ROLES;
  */
 export function readThing(raw: Json | undefined): ThingData | string {
   if (!isObj(raw)) return "is missing: every thing has a push and a class";
-  const bad = extra(raw, ["push", "cls", "hides", "counts", "shy", "aside", "field", "allOne", "parts", "bag"]);
+  const bad = extra(raw, ["push", "cls", "hides", "counts", "shy", "aside", "field", "allOne", "parts", "bag", "wanes"]);
   if (bad !== null) return bad;
   if (!isCount(raw["push"])) return "has no push of 0 or more, a whole number";
   const cls = raw["cls"];
@@ -41,6 +41,7 @@ export function readThing(raw: Json | undefined): ThingData | string {
   if (raw["allOne"] !== undefined && (!isCount(raw["allOne"]) || (raw["allOne"] as number) < 1)) return "is one with what it lets in by something other than a whole number of 1 or more";
   if (raw["parts"] !== undefined && (!isCount(raw["parts"]) || (raw["parts"] as number) < 2)) return "has its nerve in parts by something other than a whole number of 2 or more";
   if (raw["bag"] !== undefined && !isCount(raw["bag"])) return "checks his bag with a free share that is no whole number";
+  if (raw["wanes"] !== undefined && raw["wanes"] !== true) return "says wanes with something other than true";
   const counts = raw["counts"] as number | undefined;
   const shy = raw["shy"] as number | undefined;
   return {
@@ -54,6 +55,7 @@ export function readThing(raw: Json | undefined): ThingData | string {
     ...(raw["allOne"] === undefined ? {} : { allOne: raw["allOne"] as number }),
     ...(raw["parts"] === undefined ? {} : { parts: raw["parts"] as number }),
     ...(raw["bag"] === undefined ? {} : { bag: raw["bag"] as number }),
+    ...(raw["wanes"] === true ? { wanes: true as const } : {}),
   };
 }
 
@@ -199,20 +201,34 @@ export function cageOps(effect: readonly Op[]): readonly { readonly ev: CageCard
   return effect.flatMap((o) => (o.op === "mech" && o.id === CAGE ? [{ ev: o.ev, n: typeof o.n === "number" ? o.n : Number.NaN, aimed: o.target?.sel === "chosen" }] : []));
 }
 
+/** One newly walked past takes one of the first this many places in the gate's line (`queueOf`). */
+const NEAR_THE_FRONT = 4;
+
 /**
  * The front gate's queue for a run (`CaseData.queue`; story 6.2): for each Hard room it walked past, that room's first
- * thing, at its own act's size, the last walked past first (the coordinator, 2026-12-22: "newest first"; oldest first, a
- * run met Act 1's things alone). The flags stand in the order walking past set them (content `MapRules.passed`). Empty
- * for a game with no plan, or a run that took every Hard room it met.
+ * thing, at its own act's size. The flags stand in the order walking past set them (content `MapRules.passed`), and each
+ * newly walked past takes one of the first NEAR_THE_FRONT places, those behind it moving down one. Which one is read
+ * from the flags so far, so the page, which has no seed, says the same line. Empty for a game with no plan, or a run
+ * that took every Hard room it met.
+ *
+ * 2026-12-22 (the coordinator: "each thing walked past in one of the first four places"): the last walked past was the
+ * first in, and those are nearly always The Reptile and The Mask, so SCP-682 came in first in 21 of 32 fights. With the
+ * oldest first a run met Act 1's things alone.
  */
 export function queueOf(game: Game, flags: readonly string[]): readonly string[] {
   const passed = game.content.map?.passed ?? {};
   const roomByFlag = new Map(Object.entries(passed).map(([kase, flag]) => [flag as string, kase]));
-  return [...flags].reverse().flatMap((f) => {
+  const line: string[] = [];
+  const walked: string[] = [];
+  for (const f of flags) {
     const kase = roomByFlag.get(f);
     const first = kase === undefined ? undefined : casesOf(game)[kase]?.enemies[0]?.enemy;
-    return first === undefined ? [] : [first as string];
-  });
+    if (first === undefined) continue;
+    walked.push(f);
+    const near = Math.min(line.length + 1, NEAR_THE_FRONT);
+    line.splice(rollBelow(seed(0), walked.join(" ") as RngKey, 0, near), 0, first as string);
+  }
+  return line;
 }
 
 /** The enemy ids of a case's room: its first wave's, every written wave's, and what its boss can call in. */

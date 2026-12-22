@@ -34,7 +34,7 @@ import { HERO, personId } from "../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../packages/lint/src/story/types.ts";
 import { story } from "../bible/story.ts";
 import type { StopKey } from "./keys.ts";
-import { FIGHTS, FIGHT_KEYS, UNDER_DOOR, fight } from "./keys.ts";
+import { FIGHTS, FIGHT_KEYS, UNDER_DOOR, fight, part } from "./keys.ts";
 
 // ---- rows ------------------------------------------------------------------------------------------------------------
 
@@ -244,6 +244,16 @@ export const MAP: MapRules = {
   waits: ["rooms"],
   // The undercity: down after the act's third row, a fight, a fight and a stash; then a ladder up, or Old No, and up on the
   // row before the Rests. The page beside it is dealt as if it were not there. Every stop of that third row has the hole
-  // in it, so every run stands before the door once and says yes or no.
-  detours: [{ act: 1, from: 3, road: ["door", "under", "stash", "under_hard"], ways: [2], mouths: "row" }],
+  // in it, so every run stands before the door once and says yes or no. Past Old No somebody waits who has had enough of the
+  // Management and comes up with her: one a run, one she has met on the way there.
+  detours: [
+    {
+      act: 1,
+      from: 3,
+      road: ["door", "under", "stash", "under_hard"],
+      ways: [2],
+      mouths: "row",
+      holds: [{ relic: part("can_of_worms") }, { relic: part("finders_keepers"), met: fight("a1-under-hush") }, { relic: part("stamp_of_approval"), met: fight("a1-under-safety") }],
+    },
+  ],
 };
