@@ -11,13 +11,16 @@ import json
 import random
 import sys
 import time
+from functools import lru_cache
+from itertools import combinations
 from multiprocessing import Pool
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from src.ai.draft.bot import LEVELS, Player  # noqa: E402
+from src.ai.draft.bot import LEVELS  # noqa: E402
 from src.ai.draft.drafter import Drafter, best_deck, whole  # noqa: E402
+from src.ai.draft.player import Player  # noqa: E402
 from src.ai.draft.value import WORDS  # noqa: E402
 from src.cards.cube import CUBE, colour_of  # noqa: E402
 from src.engine import draft_core as D  # noqa: E402
@@ -76,6 +79,7 @@ def match(lists, seed: int, levels, positions: bool = False) -> dict:
     return out
 
 
+@lru_cache(4)
 def drafted(seed: int, size: int, take: int) -> list[tuple]:
     """Four bots' decks from one pod: (the 23, the lands, what the drafter thinks of it)."""
     seats = [Drafter(f"{seed} {k}") for k in range(R.SEATS)]
@@ -88,19 +92,18 @@ def drafted(seed: int, size: int, take: int) -> list[tuple]:
     return [best_deck(s.pool) for s in seats]
 
 
-def pod(job) -> list[dict]:
-    seed, args = job
+def table(job) -> list[dict]:
+    """Two of a pod's four play each other."""
+    seed, i, j, args = job
     decks = drafted(seed, args.size, args.take)
     pairs = ["".join(lands) for _, lands, _ in decks]
+    a, b = (j, i) if (seed + i + j) % 2 else (i, j)
     out = []
-    for i in range(4):
-        for j in range(i + 1, 4):
-            for flip in ((0, 1) if args.against else ((seed + i + j) % 2,)):
-                a, b = (j, i) if flip else (i, j)
-                levels = (args.level, args.against or args.level)
-                m = match((whole(*decks[a][:2]), whole(*decks[b][:2])), seed * 100 + i * 10 + j, levels, args.positions)
-                m |= {"pairs": [pairs[a], pairs[b]], "decks": [decks[a][0], decks[b][0]], "levels": levels, "pod": seed}
-                out.append(m)
+    for turned in (False, True) if args.against else (False,):     # the same deal, each player from both chairs
+        levels = (args.level, args.against or args.level)[::-1 if turned else 1]
+        m = match((whole(*decks[a][:2]), whole(*decks[b][:2])), seed * 100 + i * 10 + j, levels, args.positions)
+        m |= {"pairs": [pairs[a], pairs[b]], "decks": [decks[a][0], decks[b][0]], "levels": levels, "pod": seed}
+        out.append(m)
     return out
 
 
@@ -117,7 +120,7 @@ if __name__ == "__main__":
     a = p.parse_args()
     first, last = map(int, a.pods.split(":"))
     with open(a.out, "a") as f, Pool(a.procs) as pool:
-        for lines in pool.imap_unordered(pod, [(s, a) for s in range(first, last)]):
+        for lines in pool.imap_unordered(table, [(s, i, j, a) for s in range(first, last) for i, j in combinations(range(4), 2)]):
             for line in lines:
                 f.write(json.dumps(line) + "\n")
             f.flush()

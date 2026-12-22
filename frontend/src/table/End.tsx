@@ -1,5 +1,6 @@
 /** Won or lost, by what, and the last blow; then again. */
 import { useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import type { GameModule } from './module';
 import { nameOf, type Teller } from './Log';
 import type { Table } from './useTable';
@@ -15,6 +16,7 @@ export interface EndProps {
 }
 
 export function End({ table, game, tell, onAgain, onDecks, onLookBack, again }: EndProps) {
+  const go = useNavigate();
   const main = useRef<HTMLButtonElement>(null);
   useEffect(() => main.current?.focus({ preventScroll: true }), []);
   const { over, page, steps } = table;
@@ -24,6 +26,7 @@ export function End({ table, game, tell, onAgain, onDecks, onLookBack, again }: 
   const cards = blow ? { ...steps[blow.n - 1]?.board.cards, ...blow.board.cards } : {};
   const face = blow?.source ? cards[blow.source] : undefined;
   const { Face } = game;
+  const after = page.run ? game.after?.(page) : null;
   const cause = over.cause === 'conceded' && !page.watch ? 'You gave up' : game.cause?.(over, last, page) ?? sentence(over.cause);
   return (
     <div className="t-shade t-end-shade">
@@ -37,8 +40,12 @@ export function End({ table, game, tell, onAgain, onDecks, onLookBack, again }: 
           </div>
         )}
         <div className="t-over-ways">
-          <button ref={main} type="button" className="t-button t-main" disabled={again === 'busy'} onClick={onAgain}>Rematch</button>
-          <button type="button" className="t-button" onClick={onDecks}>Other decks</button>
+          {after ? <button ref={main} type="button" className="t-button t-main" onClick={() => go(after.to)}>{after.word}</button> : (
+            <>
+              <button ref={main} type="button" className="t-button t-main" disabled={again === 'busy'} onClick={onAgain}>Rematch</button>
+              <button type="button" className="t-button" onClick={onDecks}>Other decks</button>
+            </>
+          )}
           <button type="button" className="t-button" onClick={onLookBack}>Look back</button>
         </div>
         {again === 'failed' && <p role="alert">The server did not answer. Try again.</p>}

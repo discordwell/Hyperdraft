@@ -56,11 +56,14 @@ export function question(moves: readonly Move[], hold: Hold, nowhere = NONE): Qu
     else add(next, m);
   }
   // Where nothing has to be hit, letting go on the open board does what needs no place; or goes to the only place there is.
-  const things = [...spots.keys()].some((s) => s.startsWith('thing:'));
+  const things = hasThings({ spots, whole });
   if (whole.length && !things && hold.source !== null) spots.set(TABLE, whole);
   else if (!whole.length && spots.size === 1 && !things) spots.set(TABLE, [...spots.values()][0]);
   return { spots, whole };
 }
+
+/** Whether the next answer is a thing on the board, not a place for it. */
+export const hasThings = (q: Question): boolean => [...q.spots.keys()].some((s) => s.startsWith('thing:'));
 
 export type Answer =
   /** One move is meant. */

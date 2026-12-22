@@ -1442,11 +1442,10 @@ def redeal(d: Duel, seat: int, rng: Any, guess: Optional[Callable[..., float]] =
     loose = [c for c in d.hand[foe] if c not in known] + [c for c in d.deck[foe] if c not in known]
     pool = [d.name[c] for c in loose] + [d.name[b.id] for b in downs] + [d.name[m.id] for m in monsters]
     pool.sort()
+    downs.sort(key=lambda b: -sum(1 for kind, _ in b.seen if kind == NOT))  # the one most is known of takes its card first
     for thing, wants_monster in [(b, False) for b in downs] + [(m, True) for m in monsters]:
-        fit = [n for n in pool if (CARDS[n].kind == MONSTER) == wants_monster and CARDS[n].sub != "field"
-               and (wants_monster or may_be(CARDS[n], thing))]
-        if not fit:
-            fit = pool
+        kin = [n for n in pool if (CARDS[n].kind == MONSTER) == wants_monster and CARDS[n].sub != "field"]
+        fit = kin if wants_monster else [n for n in kin if may_be(CARDS[n], thing)] or kin
         if guess is not None:
             weights = [guess(d, CARDS[n], thing) for n in fit]
             name = rng.choices(fit, weights)[0] if sum(weights) > 0 else rng.choice(fit)

@@ -118,9 +118,9 @@ export function Table({ board, table }: BoardProps<Hearthstone>) {
         <Light l={l} board={board} />
         {(['foe', 'you'] as const).map((who) => <Hero key={who} who={who} side={board[who]} layout={l} />)}
         <Place name="table" className="hs-window" style={at(w)} label="The window">
-          <div className="hs-half" data-who="foe" style={inner('foe')}>{field('foe')}
+          <Place theirs="table" className="hs-half" data-who="foe" style={inner('foe')} label="Their side">{field('foe')}
             <div className="hs-row">{zone('foe.minions').map((m) => <Minion key={m.id} {...m} who="foe" size={pane} />)}</div>
-          </div>
+          </Place>
           <div className="hs-half" data-who="you" style={inner('you')}>{field('you')}
             <div className="hs-row">{zone('you.minions').map((m) => <Minion key={m.id} {...m} who="you" size={pane} />)}</div>
           </div>

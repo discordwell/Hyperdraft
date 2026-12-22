@@ -50,7 +50,7 @@ export function Stones({ who, side, trough }: { who: 'you' | 'foe'; side: Side; 
     </>
   );
   return who === 'you' ? <Place name="hearth" exact className="hs-trough" data-who={who} style={at(trough)} label="Your hearth">{inside}</Place>
-    : <div className="hs-trough" data-who={who} style={at(trough)}>{inside}</div>;
+    : <Place theirs="hearth" className="hs-trough" data-who={who} style={at(trough)} label="Their hearth">{inside}</Place>;
 }
 
 /** One tongue of a fire: its foot, its width and height, and how it leans. */

@@ -90,6 +90,8 @@ export interface Page<B extends Board = Board> {
   game: string;
   level: Level;
   decks: Record<Who, Deck>;
+  /** What this match is one of several in (a draft and its three matches); null for a match by itself. */
+  run?: string | null;
   /** The number of the last step there is; `steps` holds those after the one asked from. */
   last: number;
   steps: Step<B>[];

@@ -27,7 +27,6 @@ from src.table.ids import Counter, counted
 
 log = logging.getLogger(__name__)
 
-PREVIEW_WORLDS = 3  # a move that turns something up is looked at in this many deals of what the person cannot see
 UNSURE = {"unsure": True}  # stands in a preview's board where the deals disagree
 
 
@@ -85,6 +84,7 @@ class Match:
         self.faults: list[dict[str, str]] = []
         self.ended: Optional[Outcome] = None
         self.turned_up = False  # whether the last move showed its mover something hidden
+        self._moved = False  # whether anybody but a bot has made a move
         self._past: list[_Past] = []
         self._undo_refusal = "Nothing to undo"
         self._barred: set[tuple[tuple[str, ...], str]] = set()  # (moves so far, move id) that broke there
@@ -216,7 +216,7 @@ class Match:
 
     def _other_deals(self, seat: str, moves: list[Action]) -> list[tuple[Any, Counter]]:
         """The further deals a preview looks at, with ``moves`` made in each."""
-        worlds = [self._deal_again(seat, n) for n in range(1, PREVIEW_WORLDS)]
+        worlds = [self._deal_again(seat, n) for n in range(1, self.rules.looks)]
         for world in worlds:
             for made in moves:
                 self._make(world, seat, made.id)
@@ -309,13 +309,15 @@ class Match:
         shown = self.turned_up = self._settle() or self.rules.shows(before, self.game, eyes, move)
         for who, steps in self._seen.items():
             steps[-1].board = self.board(seat=who)
-        if shown:
-            self._no_undo("Something hidden was shown")
-        elif seat in self.bots or self.mover not in (seat, *self.bots):
-            if not quiet:
+        theirs = seat in self.bots and not quiet
+        self._moved = self._moved or seat not in self.bots
+        if theirs or shown:
+            self._no_undo("Nothing to undo" if not self._moved else "The other side has moved" if theirs else "Something hidden was shown")
+        elif seat not in self.bots:
+            if self.mover in (seat, *self.bots):
+                self._past.append(past)
+            else:
                 self._no_undo("The other side has moved")
-        else:
-            self._past.append(past)
         return None
 
     def _show(self, who: str, seat: str, move: Action, before: Any, quiet: bool) -> None:
