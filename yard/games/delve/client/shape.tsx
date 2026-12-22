@@ -220,9 +220,11 @@ export type Outcome = {
    * looker-first-timer F8: it showed only when the next turn began). `back`: what its hits on the walls are hit back for in
    * the foes' turn, each hit's number, none where nothing hits it back (2026-12-22, Buttress). `guarded`: what Wren's Guard
    * left hits it for as her next turn starts, 0 for none (2026-12-22, Get Behind the Wall). `bite` (2026-12-22): the
-   * health its Cracks take as its turn starts, before it moves; 0 for a foe just in, which sits that turn out.
+   * health its Cracks take as its turn starts, before it moves; 0 for a foe just in, which sits that turn out. `counted`
+   * (2026-12-22): the move of a foe that counts her row (the course view's `counts`), its number as the row makes it, for its
+   * head; absent for every other foe and in the dark.
    */
-  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly back: readonly number[]; readonly guarded?: number; readonly seen?: IntentView | null; readonly bite?: number }[];
+  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly back: readonly number[]; readonly guarded?: number; readonly seen?: IntentView | null; readonly bite?: number; readonly counted?: IntentView }[];
   /**
    * Each foe that comes in during the Work, in the order it came: a wave a cleared room brings at once, which the fires
    * after the felling blow strike. Its kind, its health and Guard as the Work leaves it, whether it falls, and what the
