@@ -52,7 +52,7 @@ class DraftGame:
 def go_on(game: DraftGame, move: tuple) -> None:
     """``move`` is made, and what needs no answer from a person (``stops``) happens."""
     g = game.g
-    if move == D.PASS and g.ask.window == "attack" and g.ask.seat in game.people:
+    if move == D.PASS and g.ask.window in ("attack", "blocks") and g.ask.seat in game.people:
         game.waved = stops.scene(g)
     D.apply(g, move)
     while (a := g.ask) is not None and a.kind == "respond" and a.seat in game.people and not stops.asks(g, game.waved):

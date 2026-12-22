@@ -40,9 +40,12 @@ def asks(g: D.Game, waved: tuple = ()) -> bool:
 
 
 def scene(g: D.Game) -> tuple:
-    """An attack as the one it is aimed at sees it: who comes, how big, and the life it goes for."""
+    """An attack that nobody blocks, as the one it is aimed at sees it: who comes, how big, and the life it leaves. The
+    first strikes change nothing in that."""
     vw = D.view(g)
-    return g.turn, g.life[1 - g.active], tuple((i, vw[i].p, vw[i].t, vw[i].kw) for i in g.att if i in vw)
+    come = [(i, vw[i].p, vw[i].t, vw[i].kw) for i in g.att if i in vw]
+    left = g.life[1 - g.active] - sum(max(0, p) * (("double strike" in kw) + (i not in g.fs)) for i, p, _, kw in come)
+    return g.turn, left, tuple(come)
 
 
 def _owned(g: D.Game, ref: str, seat: int) -> bool:

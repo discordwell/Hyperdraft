@@ -169,13 +169,13 @@ class Theirs(Table):
 
 def test_one_cheap_answer_does_not_stop_their_turn_at_every_step():
     """Swords to Plowshares in hand: a creature, its arrival, its ability, the attack, the blocks and the end each asked."""
-    t = Theirs(Scene(hand=["Swords to Plowshares"], theirs=["Attended Knight"], their_hand=["Whirler Rogue"], their_lands=4, lands=1))
+    t = Theirs(Scene(hand=["Swords to Plowshares"], theirs=["Attended Knight", "Vorstclaw"], their_hand=["Whirler Rogue"], their_lands=4, lands=1))
     assert t.they("cast", "Whirler Rogue") == ""
     assert t.they("act", "Whirler Rogue", "Attended Knight") == ""
     assert t.they("pass") == ""
-    assert t.they("attack", "Attended Knight") == "attack"
-    t.do('["pass"]')
-    assert (t.asked, t.game.g.step, t.game.g.life[0]) == ("", "main2", 18)
+    assert t.they("attack", "Attended Knight", "Vorstclaw") == "attack"
+    t.do('["pass"]')        # the Knight strikes first, and is not asked about again before the other blow
+    assert (t.asked, t.game.g.step, t.game.g.life[0]) == ("", "main2", 11)
     assert t.they("pass") == "end"
 
 

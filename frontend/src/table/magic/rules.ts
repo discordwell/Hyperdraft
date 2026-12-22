@@ -15,7 +15,7 @@ function endWord(move: Move): string {
   if (move.kind === 'done') return /^Done/.test(move.label) || move.why_not ? 'Done' : 'None';
   if (move.kind === 'attack') return move.attackers.length ? `Attack with ${move.attackers.length}` : 'No attack';
   if (move.kind === 'block') return move.blocks.length ? 'Block' : 'No blocks';
-  return move.kind === 'end' ? 'End turn' : /^Let .* happen$/.test(move.label) ? 'Let it happen' : /^No answer/.test(move.label) ? 'No answer' : /^Go on/.test(move.label) ? 'Go on' : /^On to the damage/.test(move.label) ? 'Damage' : move.label;
+  return move.kind === 'end' ? 'End turn' : /^Let .* happen$/.test(move.label) ? 'Let it happen' : /^No answer/.test(move.label) ? 'No answer' : /^Let their turn end/.test(move.label) ? 'Let it end' : /^Go on/.test(move.label) ? 'Go on' : /^On to the damage/.test(move.label) ? 'Damage' : move.label;
 }
 
 /** What a player does with their own things before it comes to anything, and waving on what comes. */
