@@ -56,7 +56,7 @@ export const LINEUPS = [
 ]
 // holds: hits it takes before it is out, from the turn after it is laid; new, it takes one as any card does (who looks at this turn only won 45 of 100 hard fights with the first deck, and with this 34; who plans, 81 and 75). mute: it does not fire, and stays when its side does. now: it works when it is played and lies on no side; boat: and is gone for the fight. wheel: it goes to the wheel only; ahead: and may also hold her course.
 export const CARDS = {
-  charge: {}, shutter: { holds: 3, mute: true }, alarmBell: {}, volunteers: { mute: true }, duet: {}, drill: {}, scattershot: {},
+  charge: {}, shutter: { holds: 3, mute: true }, alarmBell: {}, volunteers: { mute: true }, duet: {}, drill: { now: true }, scattershot: {},
   winch: { now: true }, torpedo: { now: true }, safeSwing: { wheel: true }, returnFire: { wheel: true, ahead: true }, spotter: { now: true, boat: true }, beacon: { now: true, boat: true },
 }
 const of = (n, id) => Array(n).fill(id), DUET = 3, RINGS = 1, LAST = 2, SPOTS = 2, FLIES = 5, LURES = 3
@@ -97,7 +97,7 @@ const firing = (s) => { let m = 0; for (let i = 0; i < 6; i++) if (s.fires >> i 
 export function start(seed, lineup = 'first', difficulty = 'hard', deck = 'first') {
   const has = typeof deck === 'string' ? { deck: DECKS[deck] } : deck
   const L = LINEUPS.find((l) => l.id === lineup), charges = (n) => Array.from({ length: n }, () => ({ id: 'charge', fresh: false }))
-  const s = { lineup, turn: 1, delay: 2, q: 0, r: 0, h: 0, helm: 0, wheel: 0, reply: 0, parts: [...(has.parts ?? [])], still: false, stood: false, over: 0, left: ORDERS, hull: HULL[difficulty] ?? 12, whole: HULL[difficulty] ?? 12, side: [0, 1, 1, 0, 1, 1].map(charges), fires: 0, guard: 1, fighter: 1, aid: null, foes: [], torps: [], due: [], next: 1, hand: [], draw: [...has.deck].sort(), spent: [], back: [], last: false, soft: false, eased: false, spot: null, lure: null, dice: (seed * 7919 + lineup.length * 31) >>> 0 }
+  const s = { lineup, turn: 1, delay: 2, q: 0, r: 0, h: 0, helm: 0, wheel: 0, reply: 0, parts: [...(has.parts ?? [])], still: false, stood: false, over: 0, left: ORDERS, hull: HULL[difficulty] ?? 12, whole: HULL[difficulty] ?? 12, side: [0, 1, 1, 0, 1, 1].map(charges), fires: 0, guard: 1, fighter: 1, aid: null, foes: [], torps: [], due: [], next: 1, hand: [], draw: [...has.deck].sort(), spent: [], back: [], last: false, early: false, soft: false, eased: false, spot: null, lure: null, dice: (seed * 7919 + lineup.length * 31) >>> 0 }
   for (let i = 0; i < HULKS; i++) { let q, r; do { q = Math.floor(dice(s) * 31) - 15; r = Math.floor(dice(s) * 31) - 15 } while (far(q, r) < 6 || s.foes.some((f) => f.q === q && f.r === r)); s.foes.push({ id: `i${s.next++}`, kind: 'hulk', q, r, h: 0, wait: 99, aim: false }) }
   s.due = (difficulty === 'hard' && L.hard || L).foes.map(([kind, turn, from]) => ({ kind, turn, from, way: Math.floor(dice(s) * 6), off: Math.floor(dice(s) * 7) - 3, far: 7 + Math.floor(dice(s) * 2) }))
   s.hull = has.lights ?? s.hull; arrive(s, 0, []); plan(s)
@@ -181,13 +181,11 @@ function volley(s, i, T, out, counted = tally(s, i)) {
   out.push({ t: 'side', id: 'me', side: SIDES[i], by, hits })
   // The second crew: the oldest card that fired stays, and is ready again next turn.
   let stays = s.parts.includes('crew')
-  s.side[i] = s.side[i].filter((c) => { if (!fires(c)) return true; if (stays) { stays = false; return c.fresh = true } if (c.id !== 'drill') s.spent.push(c.id); return false })
+  s.side[i] = s.side[i].filter((c) => { if (!fires(c)) return true; if (stays) { stays = false; return c.fresh = true } s.spent.push(c.id); return false })
 }
-/** Gun Drill: a side with one fires before the foes do, and the card is gone for the fight. As bits. */
-const drilled = (s) => { const m = firing(s); let early = 0; for (let i = 0; i < 6; i++) if (m >> i & 1 && s.side[i].some((c) => c.id === 'drill' && fires(c))) early |= 1 << i; return early }
-/** The sides told to fire, or those of them in `only`. */
-function hers(s, T, out, only = 63) {
-  const m = firing(s) & only
+/** The sides told to fire. */
+function hers(s, T, out) {
+  const m = firing(s)
   const all = SIDES.map((_, i) => m >> i & 1 && tally(s, i)); all.forEach((counted, i) => { if (counted) volley(s, i, T, out, counted) })
 }
 /** What running over it does to the side it meets: its size less one, so of the smallest she notices nothing. */
@@ -289,8 +287,9 @@ function quick(s, f, full, path, out) {
 function end(s, out) {
   const T = { got: s.aid ? { [s.aid]: 1 } : {} }
   if (s.aid) { const f = s.foes.find((q) => q.id === s.aid); out.push({ t: 'hit', by: 'fighter', to: f.id, dmg: 0, stopped: 1, of: KINDS[f.kind].size, cell: [f.q, f.r] }); s.aid = null }
-  const early = drilled(s); if (early) { out.push({ t: 'use', id: 'drill' }); hers(s, T, out, early) }
-  theirs(s, T, out); hers(s, T, out); s.fires = 0
+  // Gun Drill: this turn she fires before they do.
+  if (s.early) { hers(s, T, out); s.fires = 0 }
+  theirs(s, T, out); hers(s, T, out); s.fires = 0; s.early = false
   // two ahead; or she stands; or sideways, which on hexes is one space ahead and one astern of straight across
   for (const d of s.still ? [] : s.over ? [mod(s.h + s.over), mod(s.h + 2 * s.over)] : [s.h, s.h]) goes(s, s.q + D[d][0], s.r + D[d][1], s.h, T, out, !!(s.delay > 1 ? s.helm && s.eased : s.wheel && s.soft))
   const w = s.delay > 1 ? s.helm : s.wheel, easy = s.delay > 1 ? s.eased : s.soft
@@ -354,6 +353,7 @@ export function legal(s) {
     const C = CARDS[id], n = NAMES[id], play = (key, to, text = n) => out.push({ key: `play:${uid}:${key}`, kind: 'play', card: uid, text, to })
     if (!C.now && !C.wheel) for (let i = 0; i < 6; i++) if (room(s, i)) out.push({ key: `lay:${uid}:${i}`, kind: 'load', card: uid, text: `Load ${SIDES[i]}`, to: { side: SIDES[i] } })
     if (id === 'winch' && s.left === ORDERS) for (const f of live(s)) for (const t of [-1, 1]) { const to = pull(s, f, t); if (to) play(`${f.id}:${t}`, { cell: to }) }
+    if (id === 'drill' && !s.early && firing({ ...s, fires: 63 })) play('go', { own: HER[s.h].cells.map(([q, r]) => [q + s.q, r + s.r]) })
     if (id === 'torpedo') for (let i = 0; i < 6; i++) play(i, { side: SIDES[i] })
     if (id === 'spotter' && !s.spot) play('go', {})
     if (id === 'beacon' && !s.lure) beacons(s).forEach((cell, i) => play(i, { cell }))
@@ -384,7 +384,8 @@ export function step(state, k) {
 function plays(s, id, b, c, out) {
   if (!CARDS[id].boat) s.spent.push(id)
   out.push({ t: 'use', id })
-  if (id === 'winch') { s.left = 0; const f = s.foes.find((o) => o.id === b), to = pull(s, f, +c);[f.q, f.r] = to; out.push({ t: 'go', id: f.id, at: to }); plan(s) }
+  if (id === 'drill') s.early = true
+  else if (id === 'winch') { s.left = 0; const f = s.foes.find((o) => o.id === b), to = pull(s, f, +c);[f.q, f.r] = to; out.push({ t: 'go', id: f.id, at: to }); plan(s) }
   else if (id === 'torpedo') { const l = tube(s, +b), h = mod(s.h + +b), clear = !s.foes.some((f) => f.q === l[0][0] && f.r === l[0][1]), x = { id: `t${s.next++}`, q: l[0][0] - (clear ? 0 : D[h][0]), r: l[0][1] - (clear ? 0 : D[h][1]), h, mine: true }; s.torps.push(x); out.push({ t: 'new', by: 'me', piece: torp(x) }) }
   else if (id === 'spotter') { s.spot = { q: s.q, r: s.r, on: null }; out.push({ t: 'new', by: 'me', piece: spot(s) }); spots(s, 99, out) }
   else if (id === 'beacon') { const [q, r] = beacons(s)[b]; s.lure = { q, r, left: LURES }; out.push({ t: 'new', by: 'me', piece: lure(s) }) }
@@ -403,7 +404,7 @@ export function see(s) {
     fleet: [...(s.guard >= 0 ? [{ uid: 'guard', id: 'tug', at: SIDES[s.guard] }] : []), ...(s.fighter ? [{ uid: 'fighter', id: 'fighters' }] : [])],
     me: { at: [s.q, s.r], face: mod(6 - s.h), facing: D[s.h], cells: H.cells.map(own), hull: Math.max(0, s.hull), hullMax: s.whole, sides, parts: s.parts.map((id) => ({ id, on: PARTS[id][0], piece: PARTS[id][1] })),
       // ordered: the card at the wheel that does more than turn her. now, next: what holds this turn, and from next turn
-      ...(s.reply & 1 ? { ordered: 'returnFire' } : {}), ...(s.reply & 4 ? { now: 'returnFire' } : {}), ...(s.reply & 2 ? { next: 'returnFire' } : {}),
+      ...(s.reply & 1 ? { ordered: 'returnFire' } : {}), ...(s.early ? { now: 'drill' } : s.reply & 4 ? { now: 'returnFire' } : {}), ...(s.reply & 2 ? { next: 'returnFire' } : {}),
       shields: Object.fromEntries(SIDES.map((n, i) => [n, s.side[i].length + (s.guard === i ? 3 : 0)])), ready: Object.fromEntries(SIDES.map((n, i) => [n, ready(s, i)])),
       orders: [...(s.helm ? [{ text: wheel(s.helm), in: 1 }] : []), ...(s.wheel ? [{ text: wheel(s.wheel), in: s.delay }] : [])] },
     foes: live(s).map((f) => (f.id === s.aid ? { ...piece(f), note: 'Fighters +1' } : piece(f))), small: [...s.foes.filter((f) => KINDS[f.kind].still).map(piece), ...s.torps.map(torp), ...(s.spot ? [spot(s)] : []), ...(s.lure ? [lure(s)] : []), ...(s.guard >= 0 ? [{ id: 'guard', kind: 'tugs', mine: true, rides: true, at: sides[s.guard].cells[s.guard % 3 ? 1 : 0], face: mod(6 - s.h - s.guard), facing: D[mod(s.h + s.guard)], cells: [sides[s.guard].cells[s.guard % 3 ? 1 : 0]], hull: 1, hullMax: 1 }] : [])],

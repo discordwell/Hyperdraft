@@ -317,7 +317,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   const ashore = () => open(pages.choice(trip, wants, step), 'voyage')
   async function landed(won) {
     if (trip.offer) return ashore()
-    if (!won || trip.done) return open(pages.end(trip, won, won ? '' : why()), 'voyage')
+    if (!won || trip.done) return open(pages.end(trip, won, won ? '' : [rules.why?.(S) === 'late' && words.ends?.late && `${words.ends.late[0]}.`, why()].filter(Boolean).join(' ')), 'voyage')
     trip = Voyage.beaten(rules, trip, S); wants = {}; step = 'card'; if (trip.offer) return ashore()
     const v = trip; await options.dawn?.(api); if (trip === v) open(pages.end(trip, true), 'voyage') // a toy may show what the end of the voyage is: worker 3 builds it
   }

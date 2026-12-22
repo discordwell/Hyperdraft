@@ -111,10 +111,10 @@ const side1 = (kind, cards, parts = []) => {
   }
 }
 const wrecked = (events, id = 'f1') => events.some((e) => e.t === 'gone' && e.id === id && e.why === 'destroyed')
-test('Gun Drill: its side fires before the foes do, and then the card is gone for the fight', () => {
-  const s = side1('chaser', [['charge'], ['drill']]), { state, events } = rules.step(press(s, 'fire:1'), 'end')
-  assert.ok(wrecked(events)); assert.ok(!events.some((e) => e.t === 'shot')); assert.ok(![...state.hand, ...state.draw, ...state.spent].includes('drill')); assert.ok(state.spent.includes('charge') || state.hand.includes('charge'))
-  const { events: late } = rules.step(press(side1('chaser', [['charge'], ['charge']]), 'fire:1'), 'end'); assert.ok(late.some((e) => e.t === 'shot')); assert.ok(!wrecked(late))
+test('Gun Drill: this turn, and no other, she fires before they do', () => {
+  const s = { ...side1('chaser', [['charge'], ['charge']]), hand: ['drill'] }, ready = press(press(s, 'fire:1'), 'play:drill#1:go'), { state, events } = rules.step(ready, 'end')
+  assert.equal(ready.left, s.left - 1); assert.equal(rules.see(ready).me.now, 'drill'); assert.ok(wrecked(events)); assert.ok(!events.some((e) => e.t === 'shot')); assert.ok(!rules.see(state).me.now)
+  const { events: late } = rules.step(press(s, 'fire:1'), 'end'); assert.ok(late.some((e) => e.t === 'shot')); assert.ok(!wrecked(late))
 })
 test('Duet counts 3 beside another card that fires, and alone nothing', () => {
   const brings = (...cards) => rules.see(side1('chaser', cards)).me.sides[1].brings
