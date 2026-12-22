@@ -164,3 +164,9 @@ test("what still bleeds in the next turn is a number only when it is known, and 
   expect(costs.size).toBeGreaterThan(1);
   expect(told).toEqual([Math.min(...costs), Math.max(...costs)]);
 });
+test("the hands to come say why it is not certain how many do", () => {
+  const at = (deck: string[]): string => { const f = board({ hand: ["palm"], deck, foes: ["picket"], turn: 2 }) as unknown as Fight; return rules.tell(f, "d")?.words ?? ""; };
+  const some = ["palm", "palm", "palm", "palm", "palm", "palm", "palm", "seam"];
+  expect(at([...some, "greatArm"])).toBe("Great Arm, Palm ×7, Seam. Great Arm takes two places, so fewer hands may come.");
+  expect(at(some)).toBe("Palm ×7, Seam");
+});

@@ -277,7 +277,10 @@ export const rules: Rules = {
     }
     const names = new Map<string, number>();
     for (const c of lie) names.set(tongue.name(c.card), (names.get(tongue.name(c.card)) ?? 0) + 1);
-    return { title: id === "d" ? `${lie.length} still to come` : `${lie.length} spent`, words: [...names].sort(([a], [b]) => (a < b ? -1 : 1)).map(([name, n]) => (n > 1 ? `${name} ×${n}` : name)).join(", ") };
+    // "3 or 4 new hands next turn": two testers asked why "or" (2026-12-22).
+    const e = new Engine(door.known, state(f)), wide = [...new Set([...state(f).deck, ...state(f).gone].filter((c) => e.def(c).places > 1).map((c) => tongue.name(c.card)))].sort(), [least, most] = id === "d" ? (rules.next(f)?.hands ?? [0, 0]) : [0, 0];
+    const why = least === most || wide.length === 0 ? "" : `. ${wide.length > 1 ? `${wide.slice(0, -1).join(", ")} and ${wide.at(-1)} take two places each` : `${wide[0]} takes two places`}, so fewer hands may come.`;
+    return { title: id === "d" ? `${lie.length} still to come` : `${lie.length} spent`, words: `${[...names].sort(([a], [b]) => (a < b ? -1 : 1)).map(([name, n]) => (n > 1 ? `${name} ×${n}` : name)).join(", ")}${why}` };
   },
   refuses(f, who, to) {
     // It is asked in every frame of a drag, and reads all that can be done.
