@@ -28,7 +28,8 @@ import type { BerthItem } from "../chart.tsx";
 import { BerthCard, BerthHead, TrainBar, bible, fittingOf } from "../chart.tsx";
 import { backdropOf } from "../scene.tsx";
 import type { Copy } from "../pages.tsx";
-import { Lines, OfferedCard, Paid, Pile, Plain, Price, REMOVE_BACK, REMOVE_HEAD, RelicDim, RemoveCard, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, panelKey, TrainAtRest, pilesOf } from "../pages.tsx";
+import { AgainButton, QUIET } from "../../../../packages/shell/src/ui/Again.tsx";
+import { AGAIN_WORDS, Lines, OfferedCard, Paid, Pile, Plain, Price, REMOVE_BACK, REMOVE_HEAD, RelicDim, RemoveCard, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, panelKey, TrainAtRest, pilesOf } from "../pages.tsx";
 import { castName, closingOf, metBefore } from "../said.ts";
 import type { Shape } from "../shape.tsx";
 import { CONTROL, ZONE, faceOf, pageObs } from "../shape.tsx";
@@ -488,6 +489,7 @@ export function PhoneEnding(props: Props) {
   const L = phoneEndingLayout(props.box.size, { won });
   const { w: Wd, h: Hd } = props.box.size;
   const to = L.parts.find((p) => p.name === "title")!.r;
+  const again = L.parts.find((p) => p.name === "again")!.r;
   return (
     <>
       {!won && o !== undefined && (
@@ -504,7 +506,8 @@ export function PhoneEnding(props: Props) {
           {title !== "" && <h1 style={{ fontSize: 20, margin: "0 0 6px" }}>{title}</h1>}
           <Lines lines={lines} />
         </Abs>
-        <TipButton words={{ title: "Title", line: won ? "Back to the title. The run is won." : "Back to the title, to start again." }} data-control={CONTROL.toTitle} data-move-on="title" onClick={() => props.send({ kind: "title" })} style={{ ...at(to), minWidth: 0, padding: 0, fontSize: WAY_PX }}>
+        {o !== undefined && <AgainButton label={AGAIN_WORDS} difficulty={o.run.difficulty} send={props.send} style={{ ...at(again), minWidth: 0, padding: 0, fontSize: WAY_PX }} />}
+        <TipButton words={{ title: "Title", line: won ? "Back to the title. The run is won." : "Back to the title." }} data-control={CONTROL.toTitle} data-move-on="title" onClick={() => props.send({ kind: "title" })} style={{ ...QUIET, ...at(to), minWidth: 0, padding: 0, fontSize: WAY_PX }}>
           TITLE
         </TipButton>
       </div>

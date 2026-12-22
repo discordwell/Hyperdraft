@@ -26,7 +26,7 @@ import { game } from "../content/index.ts";
 import { KINDS as CARDS } from "../mechanics/train/cards.ts";
 import { ASH, TRAIN } from "../mechanics/types.ts";
 import type { LtEvent, Shape } from "./shape.tsx";
-import { BLOCK, FIG, ZONE, cardKind } from "./shape.tsx";
+import { BLOCK, FIG, ZONE, cardKind, troubleOf } from "./shape.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 type Mech = Extract<GameEvent, { readonly e: "mech" }>;
@@ -239,7 +239,9 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
     case "hp":
       return g.cause === "heal" && g.delta > 0 ? [{ beat: "heal", who: whoOf(g.unit), amount: g.delta }] : [];
     case "arrived":
-      return [{ beat: "arrive", who: FIG.foe(g.enemy as number), from: "right" }];
+      // One on the line ahead is come up on, from the left; any other comes up from behind. Regression (played, 2026-12-21): the
+      // Yard Bull slid in from the right, through the whole train, to his gate in front of it.
+      return [{ beat: "arrive", who: FIG.foe(g.enemy as number), from: troubleOf(String(g.def)) === "ahead" ? "left" : "right" }];
     case "defeated":
       // Left behind: it falls away to the right, and the train never stops.
       return [{ beat: "defeat", who: FIG.foe(g.enemy as number), how: "fall", weight: foeWeight(g.enemy as number, at) }];

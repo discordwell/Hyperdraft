@@ -189,3 +189,11 @@ describe("the cue table on the foes' turn", () => {
     expect(struck.i).toBeLessThan(laid.indexOf(acts[1]!));
   });
 });
+
+describe("a foe's coming on", () => {
+  // Regression (played, 2026-12-21): the Yard Bull slid in from the right, through the whole train, to his gate ahead of it.
+  it("is from the end of the line it stands at: ahead from the left, beside or aboard from behind", () => {
+    const from = (def: string) => (cues.beats({ t: "event", event: { e: "arrived", enemy: 1, def, hp: 10 } } as unknown as Cue<LtEvent>, {} as never) as readonly Beat[]).map((b) => (b.beat === "arrive" ? b.from : b.beat));
+    expect(["yard_bull", "rail_gang", "tie_burner", "heeler", "rustler", "devil"].map((d) => [d, ...from(d)])).toEqual([["yard_bull", "left"], ["rail_gang", "left"], ["tie_burner", "left"], ["heeler", "right"], ["rustler", "right"], ["devil", "right"]]);
+  });
+});
