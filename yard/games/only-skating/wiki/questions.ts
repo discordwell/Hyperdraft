@@ -479,6 +479,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       a: `One of ${eco.eliteRelicOffer} after your first fight, after every hard fight and after every boss. A shop has ${eco.fence.relics} for sale, for ${eco.relicPrice.common} to ${eco.relicPrice.rare} coin.`,
       also: ["How do I get a part?", "How do I get parts?", "Where do I get parts?", "Where do I find parts?", "Where can I get parts?", "When do I get a part?", "When do I get another part?", "When do I get parts?", "Where do parts come from?", "Can I buy parts?", "Do fights give parts?"],
     },
+    {
+      id: "a-part-i-left",
+      q: "Will a part I left be offered again?",
+      a: "It can be. A part you leave stays among the rest and may turn up at any later offer or shop. Only one you own is never offered again.",
+      also: ["Will a part I refused come back?", "If I leave a part, is it gone?", "Do parts I skip come back?", "Can I get a part I skipped later?", "Why am I offered the same part again?", "Why do I keep seeing the same parts?"],
+    },
   ],
   "t:coin": [
     {

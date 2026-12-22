@@ -163,7 +163,7 @@ describe("the ask box's answer to it", () => {
   });
 
   it("is two answers where two questions fit about as well, and never a third", () => {
-    const fits = answerLocal("can wagons carry on while the shield takes a hit next turn", null, compiled, TERMS).fits ?? [];
+    const fits = answerLocal("will my shield still protect the wagons next turn", null, compiled, TERMS).fits ?? [];
     expect(fits.map((x) => x.question.id).sort()).toEqual(["block-stays", "block-wagon"]);
   });
 

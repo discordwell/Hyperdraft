@@ -68,10 +68,24 @@ function namedSpans(q: string, pages: readonly AskPage[], terms: CompiledTerms |
 }
 
 /**
- * What a question adds to a page's score by saying a term, a title whole, a player's one word for the page, or a word of
- * its title. `asked` is also the least score of a page the question names, by its own name or a player's word for it.
+ * What a question adds to a page's score by naming a card or trophy by what is plainly its name (`plainlyNamed`), by
+ * saying a term, a title whole, a player's one word for the page, or a word of its title. `asked` is also the least score
+ * of a page the question names, by its own name or a player's word for it.
  */
-const WORTH = { term: 10_000, title: 1_000, asked: 500, titleWord: 20 } as const;
+const WORTH = { thing: 20_000, term: 10_000, title: 1_000, asked: 500, titleWord: 20 } as const;
+
+/**
+ * Whether a question names a card or trophy by what can only be its name: one of two words or more, or one written with
+ * a capital inside the sentence. It asks about that thing, whatever words of the rules it says beside it.
+ * Regression (2026-12-22, a player's own question): "what does the Folded Deck do at a ride?" was answered with what a
+ * ride is.
+ */
+function plainlyNamed(q: string, p: AskPage): boolean {
+  if (p.kind !== "card" && p.kind !== "trophy") return false;
+  const name = p.title.trim().replace(/[?!.]+$/u, "");
+  if (name === "") return false;
+  return [...q.matchAll(anyCase(whole(name), "giu"))].some((m) => /\s/u.test(name) || (m.index > 0 && /^\p{Lu}/u.test(m[0]) && q !== q.toUpperCase()));
+}
 
 /**
  * What the words a player brings for a page (`AskPage.asks`) add to its score where the question says them outside every
@@ -148,8 +162,12 @@ function ranked(question: string, pages: readonly AskPage[], terms: CompiledTerm
   const named = namedSpans(question, pages, terms);
   const q = withoutWorks(question, named).replace(LEFT_OVER, "    ");
   const qTokens = tokensOf(q);
+  // Beside a foe it names, a thing is what the foe did something with ("Lost Property ate my Pebble").
+  const things = !pages.some((p) => p.kind === "foe" && saysTitle(q, p));
+  // A name that is a term's word whole is the term, as in namedSpans.
+  const words = new Set(pages.filter((p) => p.kind === "term").map((p) => p.title.toLowerCase()));
   return pages
-    .map((p, i) => ({ p, i, s: scorePage(q, qTokens, p, terms, named) }))
+    .map((p, i) => ({ p, i, s: scorePage(q, qTokens, p, terms, named) + (things && !words.has(p.title.toLowerCase()) && plainlyNamed(q, p) ? WORTH.thing : 0) }))
     .filter((x) => x.s > 0)
     .sort((a, b) => b.s - a.s || a.i - b.i);
 }
@@ -518,7 +536,13 @@ export function answerLocal(q: string, file: AskFile | null, terms: CompiledTerm
   // One of the game's own questions, where this asks more than what a page is and of no one the file holds back.
   const fits = figure !== null || waits !== undefined || (page !== null && asksOnly(q, page, pages, terms)) ? [] : questionsFitting(q, given, terms, page === null ? "nothing" : phrased(q, page) || saysLittle(beside(q, page, pages, terms)) ? "pageAlone" : "page");
   if (fits.length > 0) return { answer: fits[0]!.question.a, pages: [...new Set(fits.map((x) => x.page))], fits, ...(page === null ? {} : { named: true }) };
-  if (page !== null && page !== waits) return { ...answerOf(q, page, pages, terms), named: true };
+  if (page !== null && page !== waits) {
+    const said = answerOf(q, page, pages, terms);
+    // The word of the rules it asks that thing about, in a line under the thing's own.
+    const about = near[0]?.p === page && best!.s >= WORTH.thing ? near.find((x) => x.p.kind === "term" && x.s >= WORTH.term)?.p : undefined;
+    if (about === undefined) return { ...said, named: true };
+    return { answer: `${said.answer}\n${firstLine(about).startsWith(about.title) ? "" : `${about.title}: `}${firstLine(about)}`, pages: [...new Set([page.id, about.id, ...said.pages])].slice(0, MOST_LINKS), named: true };
+  }
   if (waits !== undefined) return { answer: `${waits.title} waits in Act ${waits.act}. The page opens when you get there.`, pages: [], named: true, held: waits.id };
   if (best === undefined) return { answer: "The rules say nothing on that. Try a word from a card.", pages: [] };
   // Regression (2026-12-22, 199 questions in players' words, three games): of 15 answered from a page that only shares
