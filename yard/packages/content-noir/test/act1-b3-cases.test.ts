@@ -287,7 +287,7 @@ describe("the street cases (encounter v2 6.6, batch B4)", () => {
     let s = start(noir, { case: "coffee_in_the_jungle_act1", deck: ["sweet_talk", "case_file", "shot_of_rye", "case_file", ...ducks(12)] });
     expect(screen(s).stage.line).toMatchObject({ name: "Old Tuesday", says: "That's him, Sloane. He won't listen to me, but he might listen to you." });
     expect(people(s)).toEqual([["Old Tuesday", 0.07]]);
-    expect(onBoard(s)).toEqual(["the new man", "the road kid", "the new man's partner", "the bindle stiff"]);
+    expect(onBoard(s)).toEqual(["the_new_man", "the_road_kid", "the_new_mans_partner", "the_bindle_stiff"]);
     expect(augie(s)).toMatchObject({ at: 0.16, pose: "lips" });
     s = spendAll(s, [1, 2, 3, 4]);
     expect(open(s)).toEqual(["Off his bindle"]);

@@ -24,7 +24,7 @@ import { SNEAKY_PETE } from "./cards.ts";
 import { LAST_WAVE_TURN, action, cycle, damage, defeat, fleeCast, later, player, rewrite, rewritten, inOrder, says, step, summon, symbols, together, wave } from "../dsl.ts";
 import { RAGMAN_PAYING, WORD_OUT } from "./flags.ts";
 import { E } from "./cases.ts";
-import { BULLS_PRICE, BULL_ON_THE_TAKE, GOON, MUGGER, WAGON_COP, YARD_BULL } from "./enemies.ts";
+import { BINDLE_STIFF, BULLS_PRICE, BULL_ON_THE_TAKE, COMES_CLEAN, GOON, HITS_BACK, MUGGER, NEW_MAN, PARTNER, ROAD_KID, SWIG, WAGON_COP, YARD_BULL } from "./enemies.ts";
 import { GROWS } from "./fights/fight.ts";
 import { DEBTOR } from "./boss.ts";
 
@@ -286,15 +286,16 @@ export const ragmansCart: CaseDef = {
 
 /** The jungle at morning: the viaduct's stone pier at the left, the lean-tos and their bindles under the girders at the right. */
 const morningJungle: Place = { plate: "bg/case/coffee_in_the_jungle_act1", mirror: false, ways: [] };
-const NEW_MAN = "the new man";
+
+/** What each cup you pour gives the new man, who calls it his. */
+const A_CUP = 3;
 
 /**
- * Coffee on the side. Encounter v2 6.6, staged by hand (batch B4, 2026-12-04): Old Tuesday at his fire by the pier, out
- * of the fight, opens it; the new man (a Jungle Buzzard, whose Swig passes Augie the bottle) and the road kid who runs
- * with him (a Pickpocket, so the first wave acts on turn 1, lint 16). A rat gets into the bindles on turn 3; the new
- * man's partner, a second Buzzard, is the last wave on turn 4 or 5. Ask Tuesday, then off the new man's bindle, which
- * is the reverse shot onto the lean-tos. Sharing the coffee heals 4: the bottle or the coffee. Encounter v2's Ask after
- * the new man is cut to four words and names the one who answers. Incoming 4, 7, 6.
+ * Coffee in the Jungle (fights.md 6): Old Tuesday's fire by the pier, his coffee on it, and four men who came off a
+ * freight. The new man has been taking the coffee and passes you his bottle; the other three want a cup, and one lips
+ * card sits a man down with it. The same card would ask Tuesday, or warm you. Ask Tuesday, then off the new man's
+ * bindle, which is the reverse shot onto the lean-tos. Whoever you have hit fights on, and each cup angers the new man
+ * until nobody is left standing by him: pour for all three, or for none.
  */
 export const jungleCoffee: CaseDef = {
   id: JUNGLE_COFFEE, name: "Coffee in the Jungle", act: 1, tier: "normal", street: true,
@@ -303,9 +304,11 @@ export const jungleCoffee: CaseDef = {
   // The owner, 2026-12-04 (BRIEF 5.4): "If someone's mentioned in the background ... they should have slight
   // animation ... while still being clear that they're not interactable with."
   people: [{ who: TUESDAY, at: 0.07 }],
-  // The new man, the road kid who runs with him, his partner off the same freight, and the bindle stiff who backs him.
   grows: GROWS,
-  enemies: [cast(E.jungleBuzzard, NEW_MAN), cast(E.pickpocket, "the road kid"), cast(E.jungleBuzzard, "the new man's partner"), cast(GOON, "the bindle stiff")],
+  mech: says(`Spend a lips on a man you haven't hit, and he sits down with a cup. For each, the new man gains ${A_CUP} Grit.`, `A cup: he sits down. The new man gains ${A_CUP} Grit`, {
+    rule: { id: "the_coffee", host: NEW_MAN, grit: A_CUP, pours: SWIG, clean: COMES_CLEAN, men: [ROAD_KID, PARTNER, BINDLE_STIFF], swings: HITS_BACK },
+  }),
+  enemies: [slot(NEW_MAN), slot(ROAD_KID), slot(PARTNER), slot(BINDLE_STIFF)],
   waves: [],
   scene: { name: "The Jungle", pattern: null },
   // In order: Tuesday says which bindle is the new man's before Augie goes through it.
@@ -315,7 +318,7 @@ export const jungleCoffee: CaseDef = {
     // tune-attrition (2026-12-05): 4 (was 3), so a one-step case still lasts three turns.
     together(step("ask_tuesday_about_him", "Ask Tuesday about him", [symbols(4, "lips", "book")], { at: 0.16, pose: "lips", faces: "left", subject: { person: TUESDAY } })),
     // In the room: the camera turns round to the lean-tos, and Augie goes through the new man's bindle for the coffee.
-    { steps: [step("off_his_bindle", "Off his bindle", [symbols(5, "boot", "lens")], { at: 0.24, pose: "lens" })], place: { ...morningJungle, mirror: true }, people: [] },
+    { steps: [step("off_his_bindle", "Off his bindle", [defeat(NEW_MAN), symbols(5, "boot", "lens")], { at: 0.24, pose: "lens" })], place: { ...morningJungle, mirror: true }, people: [] },
   ],
   optional: { key: stepKey("share_the_coffee"), name: "Share the coffee", goal: symbols(1, "lips"), reward: [{ op: "heal", amount: 4 }] },
   rival: null, onClose: [], followUps: [],

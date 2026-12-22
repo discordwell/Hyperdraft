@@ -113,7 +113,7 @@ export const tarStreet: CaseDef = {
   place: { plate: "bg/case/smoke_over_tar_street", mirror: false, ways: [] },
   // Whoever else is in the hall, the house is what he fights: nobody's fall gets Lottie out.
   shut: true,
-  mech: says(`You can't beat a fire. It hits you for ${SMOKE} every turn, ${FLAMES} once her door is open, until Lottie is out.`, "It burns you until Lottie is out"),
+  mech: says(`Each turn the smoke takes 1 more card off your draw, till her door is open. The fire hits for ${SMOKE}, or ${FLAMES} once it is.`, "Each turn you draw 1 card fewer, till her door is open", { rule: { id: "the_smoke", opens: stepKey("the_jammed_door") } }),
   // From behind the door: who is left in there if he goes.
   opening: { who: { by: "person", person: LOTTIE }, says: "Who's out there? I can't see my own hands!" },
   people: [],
@@ -316,6 +316,9 @@ const yards: Place = { plate: "bg/case/chalk_on_the_water_tower", mirror: false,
 /** The bull on the yard gate, whom the fence step names (rules 35, 37, 146). */
 const GATE_BULL = "the gate bull";
 
+/** What the brakeman's drink costs you, and how many of the yard's men his songs can have standing there. */
+const A_DRINK = 6, YARD_MEN = 3;
+
 /**
  * A1-3, chain 1 of 3. Encounter v2 6.6, staged by hand (batch B2, 2026-12-04),
  * on its own plate (painted since encounter v2 asked for it). The brakeman's
@@ -340,6 +343,9 @@ export const waterTower: CaseDef = {
   people: [{ who: BRAKEMAN, at: 0.05 }],
   // Nobody watches the clock here: the mark read, the yard boss comes out of the office.
   grows: GROWS,
+  mech: says(`Buy him a drink, ${A_DRINK} gold, and he remembers 1 of the mark. He sings on it, too, and a yard man comes running.`, "A drink: 1 on the mark, and one more man", {
+    gold: { price: A_DRINK, steps: [stepKey("the_mark_by_matchlight")], onceATurn: true }, rule: { id: "he_sings", brings: GOON, upTo: YARD_MEN },
+  }),
   enemies: [{ enemy: YARD_BULL, cast: { cast: "fixed", name: GATE_BULL }, ownStep: null }, slot(RAGPICKER), { enemy: GOON, cast: { cast: "fixed", name: "the yard man" }, ownStep: null }],
   waves: [wave([{ enemy: MUGGER, cast: { cast: "fixed", name: "the yard boss" }, ownStep: null }], null, undefined, { via: YARD_OFFICE })],
   scene: { name: "The Water Tower", pattern: null },
@@ -350,9 +356,8 @@ export const waterTower: CaseDef = {
     // In the room: Augie strikes a match at the tower leg and reads the chalk while the gate bull comes at him. The chalk
     // is at eye height on the left leg, so he stands and reads it, turned to it (screen A4, 2026-12-05: `look`, painted
     // facing left by art top-up 3; the crouch read the ground under it).
-    // 4, not encounter v2's 3: with 3, the gate bull put down on turn 1 and the mark read in the same turn closed the case
-    // in one turn in 22% of the expert's fights, and in two in 58% (measured, game2-b2 notes).
-    together(step("the_mark_by_matchlight", "The chalk mark", [symbols(4, "lens", "book")], { at: 0.36, pose: "look", faces: "left", subject: { thing: "the chalk mark", at: { x: 0.29, lift: 0.4 } }, onFill: [call] })),
+    // 5: more than a turn's reading, so that what the brakeman remembers is worth his drink and his song.
+    together(step("the_mark_by_matchlight", "The chalk mark", [symbols(5, "lens", "book")], { at: 0.36, pose: "look", faces: "left", subject: { thing: "the chalk mark", at: { x: 0.29, lift: 0.4 } }, onFill: [call] })),
     // In the room: the camera turns round to the fence, and Augie goes over it, or through the gate bull.
     // The reverse shot puts the fence at his left: over it he faces left; through the gate bull is his Defeat way.
     { steps: [step("over_the_fence", "Over the fence", [defeat({ cast: GATE_BULL }), symbols(3, "boot", "key")], { at: 0.3, pose: "force", faces: "left", subject: { thing: "the fence", at: 0.15 } })], place: { ...yards, mirror: true, ways: [] } },

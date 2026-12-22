@@ -335,7 +335,7 @@ export type DefeatGoal = { readonly goal: "defeat"; readonly enemy: DefeatTarget
  */
 export type Deed =
   | { readonly did: "blow"; readonly enemy: EnemyId; readonly atLeast: number }
-  | { readonly did: "leaves"; readonly enemy: EnemyId; readonly atMost: number }
+  | { readonly did: "leaves"; readonly enemy: EnemyId; readonly atMost: number; /** And nobody else standing by. */ readonly alone?: true }
   | { readonly did: "downOn"; readonly enemy: EnemyId; readonly turn: number }
   | { readonly did: "busy"; readonly cards: number }
   | { readonly did: "rule" };

@@ -1,5 +1,6 @@
 // He Can't Talk With His Jaw Broke (fights.md 10): bring Skeets Marsh down to where he talks, and stop. The biggest
-// number in your hand is the wrong one.
+// number in your hand is the wrong one. A pal of his walks in as your first turn ends, and with him there to hear it Skeets
+// says nothing.
 
 import type { Condition } from "@yard/core";
 import { caseId, enemyId, leadId } from "@yard/core";
@@ -25,7 +26,7 @@ export const heCantTalk: Fight = {
   case: {
     id: CASE, name: "He Can't Talk With His Jaw Broke", act: 1, tier: "normal", street: false,
     grows: GROWS,
-    mech: says(`He talks at ${LOW} health or less. He can't talk at none.`, `Leave him 1 to ${LOW} health`, {
+    mech: says(`He talks at ${LOW} health or less, with no pal of his there to hear it. He can't talk at none.`, `Leave him 1 to ${LOW} health, and nobody else`, {
       rule: { id: "once_gone", who: SKEETS, step: TALKS, to: rewritten("Carry him out of there", [symbols(5, "boot", "key")]) },
     }),
     place: { plate: "bg/case/he_cant_talk", mirror: false, ways: [] },
@@ -34,7 +35,7 @@ export const heCantTalk: Fight = {
     enemies: [slot(SKEETS)],
     waves: [wave([slot(GOON)], 2), wave([slot(MUGGER)], 5)],
     scene: { name: "The Boiler Room", pattern: null },
-    beats: [together(step(TALKS, "Get him talking", [symbols(8, "lips", "book"), deed(`Skeets Marsh left on 1 to ${LOW} health as your turn ends`, `1\u2013${LOW}`, { did: "leaves", enemy: SKEETS, atMost: LOW })], { at: 0.4, pose: "lips" }))],
+    beats: [together(step(TALKS, "Get him talking", [symbols(8, "lips", "book"), deed(`Skeets Marsh left alone, on 1 to ${LOW} health, as your turn ends`, `1\u2013${LOW}`, { did: "leaves", enemy: SKEETS, atMost: LOW, alone: true })], { at: 0.4, pose: "lips" }))],
     optional: null, rival: null, onClose: [], followUps: [],
     pays: [
       { when: [stands, onHisLast], says: "He talks, with 1 health left", gold: { min: 32, max: 40 }, card: true },
