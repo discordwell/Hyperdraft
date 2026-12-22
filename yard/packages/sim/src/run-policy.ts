@@ -114,6 +114,19 @@ function itemOf(obs: Observation, a: Observation["legal"][number]["action"]): { 
   return null;
 }
 
+/** The weight of having `held` in the deck when `card` is offered: a card's worth in the deck it joins, past its own. */
+export const withKey = (held: string, card: string): string => `with.${held}.${card}`;
+
+/**
+ * What the deck adds to a card's worth (2026-12-22; LN467, brief 5.81: a card is worth what it is worth in the deck it
+ * joins): the `withKey` weight of each different card held, once each. A table without such weights scores as before.
+ */
+function deckWorth(w: RunWeights, obs: Observation, card: string): number {
+  let v = 0;
+  for (const held of new Set(obs.run.deck.map((c) => c.card))) v += w[withKey(held, card)] ?? 0;
+  return v;
+}
+
 /** Every legal action outside an encounter, scored; the policy takes the best. */
 export function scoreRunActions(game: Game, obs: Observation, policy: RunPolicy = RUN_POLICY, v: RunVariant = NO_VARIANT): Scored[] {
   const strategic = policy.deckOverrides !== undefined && (obs.screen.view === "reward" || obs.screen.view === "fence" || obs.screen.view === "study")
@@ -148,6 +161,7 @@ export function scoreRunActions(game: Game, obs: Observation, policy: RunPolicy 
     let score = dot(w, strategic && legal.action.t === "takeCard" ? { ...x, take: 1 } : x);
     const item = itemOf(obs, legal.action);
     if (item !== null && !item.removing) {
+      if (item.card) score += deckWorth(w, obs, item.id);
       if (v.archetype !== null && item.card) score += archetypeBonus(game, item.id, v.archetype, w);
       if (v.omit.has(item.id)) score = -1000;
       if (v.prefer.has(item.id)) score = 1000;
