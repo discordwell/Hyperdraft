@@ -47,9 +47,12 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { BarItem, PROGRESS_H, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { EndLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { endLine } from "../../../packages/shell/src/session/past.ts";
 import { art, pictureReady, warmPictures } from "./art.tsx";
 import { Cover } from "./cover.tsx";
 import type { Dress } from "./dress.tsx";
@@ -1543,6 +1546,9 @@ export const ENDING_TIPS = {
 /** The ending's one press to the next run, by how this one ended (ui/Again.tsx says the difficulty after it). */
 export const AGAIN_WORDS = { won: "Next video", lost: "Shoot it again" } as const;
 
+/** Words over the ending's picture: his page's paper on its ground, as its captions are. */
+const SAID_OVER: CSSProperties = { padding: "4px 12px", borderRadius: 8, background: "var(--ground)", color: "var(--paper)", fontSize: "var(--fs-lg)", lineHeight: 1.3 };
+
 /** The ending's main control: his paper with his pink round it, as the page marks a thing chosen; the others stay quiet beside it. */
 const MAIN: CSSProperties = { flex: "none", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke) solid var(--focus)" };
 /** On a phone the ending's controls share a column 290 px wide: small letters, the main one a row of its own on the last page. */
@@ -1685,7 +1691,11 @@ function Ending(props: Dressed) {
   // looker-screen 4, 2026-12-17): it stood in small letters at the card's foot under an empty band of lines, a third of
   // the screen at 2560 wide.
   const wonCard = won && last && page.lines.length === 0;
-  const lines: readonly Said[] = wonCard ? [{ by: null, text: WON_WORDS }] : page.lines;
+  // What the run did to his wins in a row (the owner, 2026-12-22: "I want to try streaking on these runs."): under the end
+  // card's words; on a lost run's pages, and on a phone whose deals cover those words, over the picture's foot.
+  const end = useStore().ended()?.end ?? null;
+  const row = end === null ? null : endLine(end);
+  const lines: readonly Said[] = wonCard ? [WON_WORDS, ...(row === null ? [] : [row])].map((text) => ({ by: null, text })) : page.lines;
   const ends = phone ? PHONE_ENDS : undefined;
   // The next run is one press from any page of a lost ending, and from a won run's end card, always at the row's right end,
   // so it holds still while the player goes on through a lost run's two pages (2026-12-22).
@@ -1737,6 +1747,7 @@ function Ending(props: Dressed) {
           )}
         </div>
       </SceneWindow>
+      {(!won || (offer && phone)) && <EndLine style={{ position: "absolute", left: rect.x + 16, bottom: props.box.size.h - rect.y - rect.h + (phone ? 12 : endingFoot(rows) + 14), ...SAID_OVER, ...hidden }} />}
       {last && o !== null && o.block.length > 0 && !(offer && phone) && <PinnedBlock block={o.block} rect={rect} rows={rows} style={hidden} />}
       {/* After a win on Hard he holds out the next videos' contracts, over the picture's foot; on a phone, over all of it. */}
       {offer && <DealOffer send={props.send} none={false} style={{ position: "absolute", left: rect.x + 24, right: props.box.size.w - rect.x - rect.w + 24, ...(phone ? { top: rect.y + 8, height: 164 } : { bottom: props.box.size.h - rect.y - rect.h + endingFoot(rows) + 20, height: 268 }) }} />}

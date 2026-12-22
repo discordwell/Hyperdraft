@@ -38,6 +38,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
+import { EndLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { whyMore } from "./things.tsx";
@@ -1037,6 +1038,8 @@ function Ending(props: Props) {
       {words}
     </h1>
   );
+  // What the run did to his wins in a row, under how it ended (the owner, 2026-12-22: "I want to try streaking on these runs.").
+  const streak = <EndLine style={{ fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)", textAlign: "center" }} />;
   const slab: CSSProperties = { ...ON_SLAB, padding: "24px 32px", display: "flex", flexDirection: "column", alignItems: "center", gap: 24, maxWidth: "min(92%, 1040px)", boxSizing: "border-box", position: "relative", ...(offer && phone ? { padding: 10, gap: 8, maxWidth: "100%" } : {}) };
   if (!won) {
     const took = tookWren(o);
@@ -1045,6 +1048,7 @@ function Ending(props: Props) {
         <Backdrop artKey={look.backdrop(placeOfAct(o.inner.run.act))} box={props.box} />
         <div data-ending="lost" style={slab}>
           {heading(ENDING.lost)}
+          {streak}
           <div className="row" style={{ gap: 32, alignItems: "center", justifyContent: "center", flexWrap: "wrap" }}>
             {took !== null && <Took took={took} />}
             <Depth o={o} />
@@ -1076,6 +1080,7 @@ function Ending(props: Props) {
       <Backdrop artKey={HOUSE_ART} box={props.box} />
       <div data-ending="won" style={slab}>
         {heading(ENDING.won)}
+        {streak}
         {/* The King's next wagers, after a win on Hard; a phone has no room for the run's counts beside them. */}
         {!(offer && phone) && (
           <div className="row" style={{ gap: 28, alignItems: "center", justifyContent: "center", flexWrap: "wrap" }}>

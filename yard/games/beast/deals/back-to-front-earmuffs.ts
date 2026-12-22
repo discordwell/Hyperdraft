@@ -30,10 +30,10 @@ export const BACK_TO_FRONT_EARMUFFS: DealFile = {
         });
       }),
     ),
-    // Cards that are only noise, and what would hush every card he plays or pay him for each one.
-    "economy.notOffered": [
-      ...(["lights_out", "make_noise", "louder", "speaker_stack"] as const).map(kindId),
-      ...(["earplugs", "indoor", "popper", "whistle", "echo_chamber", "feedback_loop", "bullhorn"] as const).map(trophyId),
-    ],
   },
+  // Cards that are only noise, and what would hush every card he plays or pay him for each one.
+  leaves: [
+    ...(["lights_out", "make_noise", "louder", "speaker_stack"] as const).map(kindId),
+    ...(["earplugs", "indoor", "popper", "whistle", "echo_chamber", "feedback_loop", "bullhorn"] as const).map(trophyId),
+  ],
 };

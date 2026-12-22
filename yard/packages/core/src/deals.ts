@@ -19,6 +19,8 @@ export type DealFile = {
   readonly face: string;
   /** Dotted content paths and the value each takes, as a variant's (tunings.ts). Empty for a deal that is a rule alone. */
   readonly sets: Readonly<Record<string, TuningValue>>;
+  /** The cards and relics a run under it is never offered, by id: what the deal makes worth nothing, or what would undo its catch. */
+  readonly leaves?: readonly string[];
 };
 
 /** A deal's id: its file's name. */
@@ -46,7 +48,9 @@ export function dealFileFaults(id: DealId, data: unknown): string[] {
   const sets = d["sets"];
   if (typeof sets !== "object" || sets === null || Array.isArray(sets)) out.push("its sets are not an object of path: value");
   else for (const [path, v] of Object.entries(sets)) if (!isTuningValue(v)) out.push(`${path}: ${JSON.stringify(v)} is not a number, a word, a yes-or-no or a list of numbers or words`);
-  for (const k of Object.keys(d)) if (!["name", "face", "sets"].includes(k)) out.push(`it has a field "${k}" a deal's file does not take`);
+  const leaves = d["leaves"];
+  if (leaves !== undefined && !(Array.isArray(leaves) && leaves.every((x) => typeof x === "string"))) out.push("what it leaves out is not a list of ids");
+  for (const k of Object.keys(d)) if (!["name", "face", "sets", "leaves"].includes(k)) out.push(`it has a field "${k}" a deal's file does not take`);
   return out;
 }
 
@@ -55,7 +59,7 @@ export function withDeals(tunings: Tunings, deals: Readonly<Record<DealId, DealF
   const read = Object.entries(deals).map(([id, d]): NamedTuning => {
     const faults = dealFileFaults(id, d);
     if (faults.length > 0) throw new Error(`deal ${id}: ${faults.join("; ")}`);
-    return { name: `${PREFIX}${id}`, title: d.name, about: d.face, sets: d.sets, deal: id };
+    return { name: `${PREFIX}${id}`, title: d.name, about: d.face, sets: d.sets, deal: id, ...(d.leaves === undefined ? {} : { leaves: d.leaves }) };
   });
   return { base: tunings.base, list: [...tunings.list, ...read] };
 }

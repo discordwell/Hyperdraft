@@ -34,6 +34,8 @@ export type NamedTuning = {
   readonly sets: Readonly<Record<string, TuningValue>>;
   /** A deal the player takes at a run's start, by its id (deals.ts), and not a tuning of the game: `title` is its name, `about` its face. */
   readonly deal?: string;
+  /** What a run under that deal is never offered, by id (deals.ts `DealFile.leaves`). */
+  readonly leaves?: readonly string[];
 };
 
 /**
@@ -105,6 +107,7 @@ export function tuningFaults(base: Content, t: NamedTuning): string[] {
     else if (!sameKind(old, value)) out.push(`${t.name}: ${path} holds a ${kindOf(old)} and cannot take ${JSON.stringify(value)} (a tuning changes numbers and words, never the content's structure)`);
     else if (JSON.stringify(old) === JSON.stringify(value)) out.push(`${t.name}: ${path} is already ${JSON.stringify(value)}`);
   }
+  for (const id of t.leaves ?? []) if (!Object.hasOwn(base.cards, id) && !Object.hasOwn(base.relics, id)) out.push(`${t.name}: it leaves out ${id}, which is no card or relic`);
   return out;
 }
 
@@ -112,7 +115,7 @@ export function tuningFaults(base: Content, t: NamedTuning): string[] {
 export function applyTuning(base: Content, t: NamedTuning): Content {
   const faults = tuningFaults(base, t);
   if (faults.length > 0) throw new Error(`tuning ${t.name} does not apply:\n  ${faults.join("\n  ")}`);
-  let content: unknown = t.deal === undefined ? base : { ...base, deal: t.deal };
+  let content: unknown = t.deal === undefined ? base : { ...base, deal: t.deal, ...(t.leaves === undefined ? {} : { notOffered: t.leaves }) };
   for (const [path, value] of Object.entries(t.sets)) content = setContentPath(content, path.split("."), value);
   return content as Content;
 }

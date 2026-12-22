@@ -165,11 +165,11 @@ describe("what a deal keeps out", () => {
   it("is offered nowhere, and is nothing in a plain run", () => {
     for (const deal of ["enormous-trousers", "back-to-front-earmuffs"] as const) {
       const { dealt, state } = runOf(deal);
-      const out = new Set(dealt.content.economy.notOffered);
+      const out = new Set(dealt.content.notOffered);
       expect(out.size).toBeGreaterThan(0);
       expect(relicPool(dealt, state.run, ["common", "uncommon", "rare", "boss"]).filter((r) => out.has(r))).toEqual([]);
       expect(rewardCards(dealt).filter((c) => out.has(c.id))).toEqual([]);
     }
-    expect(game.content.economy.notOffered).toEqual([]);
+    expect(game.content.notOffered).toBeUndefined();
   });
 });

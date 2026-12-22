@@ -56,8 +56,6 @@ const economy: Economy = {
   // one thing a cap may.
   handCap: NO_TOP,
   playsPerTurn: { limit: NO_TOP, shownFrom: NO_TOP },
-  // Nothing is kept out of a plain run: a deal names what it keeps out (deals/).
-  notOffered: [],
   // A quarter of Wren's health between fights, rounded as the simulation's acts in order heal (sim.ts `playAct`); each
   // act opens whole.
   healAfterCase: { regular: Math.round(MAX_HP / 4), hard: 12 },

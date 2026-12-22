@@ -110,8 +110,8 @@ function prizeTier(game: Game, run: RunState, key: RngKey | undefined, i: number
   return (key === undefined ? null : actTier(game, run, () => rollBelow(run.seed, key, i, 10000))) ?? foundTier(game);
 }
 
-/** Whether this run may offer the card or relic at all (content `Economy.notOffered`: what a deal keeps out). */
-const isOffered = (game: Game, id: CardId | RelicId): boolean => game.content.economy.notOffered?.includes(id) !== true;
+/** Whether this run may offer the card or relic at all (`Content.notOffered`: what a deal keeps out). */
+const isOffered = (game: Game, id: CardId | RelicId): boolean => game.content.notOffered?.includes(id) !== true;
 
 /** How a card is sold only at the shop: in its first shelf's last slots (CardDef `shopOnly`), or on its second shelf (`fenceOnly`). */
 type SoldOnly = "shopOnly" | "fenceOnly";
