@@ -17,7 +17,7 @@ import { debtTuning } from "../debt/tuning.ts";
 import type { BarRead, CardLanding, Landing, LinePayload, LineState } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, kindsOn, packBar, parsePayload, payloadText } from "../types.ts";
 import { barLanded, blessingSize } from "./bar.ts";
-import { stamps, takesLeft } from "./company.ts";
+import { stamps, takesLeft, wormsStart } from "./company.ts";
 import { crowdAsks, crowdCount, crowdPicks } from "./crowd.ts";
 import { foeLineOf } from "./data.ts";
 import { fire, lastTrick, spinsCounted, standing as standing_, staysNow, stood, twoToned } from "./effects.ts";
@@ -307,6 +307,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   const puts = heldPuts(s);
   const { mult, trickPoints } = s;
   freshLine(es, s);
+  if (es.enc.outcome === null) wormsStart(es, s);
   // What stays keeps its points, and its symbols that were still on the bar.
   landed.forEach((c, i) => {
     if (!stays.cards.has(c)) return;
