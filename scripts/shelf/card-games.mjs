@@ -39,7 +39,11 @@ async function packs(page, { seed, server, picks }) {
 }
 
 export async function cardGame(page, { id, recipe, server, all }) {
+<<<<<<< HEAD
   const { turns = [3, 4, 5, 6, 7, 8], level = 'regular', decks = {}, unready, hide, blows = BLOWS, at } = recipe;
+=======
+  const { turns = [3, 4, 5, 6, 7, 8], level = 'regular', decks = {}, unready, hide, full = inPlay } = recipe;
+>>>>>>> origin/cards/main
   const seed = Number(process.env.SEED ?? recipe.seed ?? 7);
   const ask = async (path, body) => {
     const answer = await fetch(`${server}/api/table${path}`, body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -83,11 +87,16 @@ export async function cardGame(page, { id, recipe, server, all }) {
         mine = 0;
         break;
       }
+<<<<<<< HEAD
       const quiet = can.filter((m) => !ENDS.test(m.kind) && !blows.test(m.kind)).slice(0, 24);
       let best = null, most = inPlay(board());
+=======
+      const quiet = can.filter((m) => !ENDS.test(m.kind) && !BLOWS.test(m.kind)).slice(0, 24);
+      let best = null, most = full(board());
+>>>>>>> origin/cards/main
       for (const m of quiet) {
         const seen = await ask(`/${match.id}/preview`, { move: m.id, at: match.last }).catch(() => null);
-        const now = inPlay(seen?.board ?? seen?.steps?.at(-1)?.board ?? board());
+        const now = full(seen?.board ?? seen?.steps?.at(-1)?.board ?? board());
         if (now > most) [best, most] = [m, now];
       }
       const end = can.find((m) => ENDS.test(m.kind));

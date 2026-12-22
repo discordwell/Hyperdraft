@@ -4,12 +4,12 @@ import { Pile, Stat, Thing, usePlay } from '../../kit';
 import { isUnsure, type Who } from '../../types';
 import type { Layout } from './layout';
 import { Coin, Crate, Fitted, Scraps, Slip, Star, Weather, minus } from './signs';
-import { drawn, num, rateOn, type Day, type FinanceBoard } from './types';
+import { ahead, drawn, num, rateOn, type Day, type FinanceBoard } from './types';
 
 /** Today's Rate and the next three, each with what both sides would pay for their Debt that day. */
 export function Tape() {
   const { board, preview, bind } = usePlay<FinanceBoard>();
-  const then = preview?.board as FinanceBoard | undefined;
+  const then = ahead(preview);
   const days: Day[] = Array.isArray(then?.tape) ? then!.tape : board.tape;
   const pays = (who: Who, rate: unknown) => (num(then?.[who]?.debt) ?? board[who].debt) * (num(rate) ?? 0);
   return (
@@ -37,7 +37,7 @@ export function Tape() {
 export function Capital({ who, lay }: { who: Who; lay: Layout }) {
   const { board, preview, bind, table } = usePlay<FinanceBoard>();
   const { phone, u } = lay;
-  const then = preview?.board as FinanceBoard | undefined;
+  const then = ahead(preview);
   const cap = num(then?.[who]?.capital) ?? board[who].capital;
   const bill = cap > 0 ? num(then?.[who]?.bill) ?? board[who].bill : 0;
   const attack = !then || !('attack' in then) || isUnsure(then.attack) ? board.attack : then.attack;
