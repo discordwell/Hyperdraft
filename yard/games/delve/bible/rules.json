@@ -368,7 +368,7 @@
     {
       "id": "noise.waits",
       "by": "noise",
-      "text": "One waits with an act's boss: the first to go ahead. Each after him makes him come a level heavier instead. The boss's fight shows him from its first turn, and he steps in front of the boss at the start of turn 2. He does not wait past his act.",
+      "text": "One waits with an act's boss: the first to go ahead. Each after him that a fight's noise told makes him come a level heavier instead. The boss's fight shows him from its first turn, and he steps in front of the boss at the start of turn 2. He does not wait past his act.",
       "kind": "exact",
       "examples": [
         "noise-waits"
@@ -406,7 +406,7 @@
     {
       "id": "course.dig-on",
       "by": "course",
-      "text": "After a fight won, but not the act's boss's, Wren may dig on: 1 ore of the place's metal on the meadow, 2 in the caves, 3 in the Old Country. Each time, one more of what that fight's noise sends goes ahead to wait with the act's boss. She may dig on 3 times after a fight, until she goes on.",
+      "text": "After a fight won, but not the act's boss's, Wren may dig on: 1 ore of the place's metal on the meadow, 2 in the caves, 3 in the Old Country. Each time, one of what that fight's noise sends goes ahead to wait with the act's boss, or makes the one who waits there come 4 levels heavier. She may dig on 3 times after a fight, until she goes on.",
       "kind": "exact",
       "examples": [
         "dig-on"

@@ -3,7 +3,8 @@
 // its fights fast carries what it woke to the one fight that matters.
 //
 //   who    the first that the noise had told, or owed for the winning Work, as heavy as it was told
-//   most   one: each after makes him come a level heavier instead (2.10: heavier, not a crowd)
+//   most   one: each after makes him heavier instead (2.10: heavier, not a crowd): by a level for one a fight's noise had
+//          told, by the course's `digOnLevels` for one she dug on for
 //   when   the start of `waitTurn`, never the first turn, shown from it as any told arrival is
 //
 // Why one: from six real decks at the Great Tor's door on Hard, six shuffles each, 36 of 36 were won with nobody waiting,
@@ -19,8 +20,8 @@ export function waitsIn(run: Pick<RunState, "act" | "mech">, own: Json | null = 
   return r !== null && r.act === run.act ? (r.waits ?? null) : null;
 }
 
-/** He who waits once `more` have gone to join him. */
-export const joined = (waits: Wait | null, more: readonly Wait[]): Wait | null => more.reduce<Wait | null>((w, x) => (w === null ? x : { ...w, level: w.level + 1 }), waits);
+/** He who waits once `more` have gone to join him, `grows` levels heavier for each past the first. */
+export const joined = (waits: Wait | null, more: readonly Wait[], grows = 1): Wait | null => more.reduce<Wait | null>((w, x) => (w === null ? x : { ...w, level: w.level + grows }), waits);
 
 /** He who waits as the boss's fight opens with him: told, with the turn he comes on. */
 export const toldAtBoss = (t: Pick<NoiseTuning, "waitTurn">, w: Wait | null): Told[] => (w === null ? [] : [{ ...w, due: t.waitTurn, waited: true }]);

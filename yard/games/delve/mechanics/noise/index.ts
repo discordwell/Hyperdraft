@@ -546,9 +546,9 @@ function goneOnCost(es: EncSim, n: NoiseState): number {
 /** Who would wait with the act's boss once one more goes there, and who waits now (`was`; null: nobody). */
 export type OneMore = { readonly who: ArrivalView; readonly was: ArrivalView | null };
 
-/** What `w` going to wait with the act's boss would change there. */
-export const oneMore = (game: Game, run: RunState, w: Wait): OneMore => {
-  const then = joined(waitsIn(run), [w])!;
+/** What `w` going to wait with the act's boss would change there: `grows`, the levels he who waits there already gains for it. */
+export const oneMore = (game: Game, run: RunState, w: Wait, grows: number): OneMore => {
+  const then = joined(waitsIn(run), [w], grows)!;
   return { who: arrivalView(game, run, then.kind, then.level), was: waitsView(game, run) };
 };
 
@@ -557,9 +557,9 @@ export const oneMoreWords = (game: Game, run: RunState, m: OneMore): string =>
   m.was === null ? `${cap(weightText(m.who))} goes to wait with ${bossName(game, run)}` : `The ${m.was.name} waiting with ${bossName(game, run)} comes with ${m.who.hp} health, not ${m.was.hp}`;
 
 /** `w` goes to wait with the act's boss: the course's dig on (course/digon.ts), which writes nothing of the noise's itself (promise 11). */
-export function sendAhead(game: Game, run: RunState, w: Wait): void {
+export function sendAhead(run: RunState, w: Wait, grows: number): void {
   const r = (run.mech?.[NOISE] ?? null) as NoiseRun | null;
-  const next: NoiseRun = { act: run.act, count: r !== null && r.act === run.act ? r.count : 0, waits: joined(waitsIn(run), [w])! };
+  const next: NoiseRun = { act: run.act, count: r !== null && r.act === run.act ? r.count : 0, waits: joined(waitsIn(run), [w], grows)! };
   run.mech = { ...(run.mech ?? {}), [NOISE]: next as unknown as Json };
 }
 
@@ -613,7 +613,7 @@ const RULES: readonly MechRule[] = [
   // 2026-12-22 (dig on; noise/waits.ts).
   {
     id: "noise.waits",
-    text: `One waits with an act's boss: the first to go ahead. Each after him makes him come a level heavier instead. The boss's fight shows him from its first turn, and he steps in front of the boss at the start of turn ${T.waitTurn}. He does not wait past his act.`,
+    text: `One waits with an act's boss: the first to go ahead. Each after him that a fight's noise told makes him come a level heavier instead. The boss's fight shows him from its first turn, and he steps in front of the boss at the start of turn ${T.waitTurn}. He does not wait past his act.`,
   },
   {
     id: "noise.act-count",

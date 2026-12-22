@@ -4,8 +4,8 @@
 // the one fight that matters.
 //
 //   ore    the tuning's `digOnOre` of the place: about a third of a plain fight's, in its seam's metal
-//   who    one of the kind this fight's noise sends, as light as it comes; where one waits already, that one comes a level
-//          heavier instead
+//   who    one of the kind this fight's noise sends, as light as it comes; where one waits already, that one comes the
+//          tuning's `digOnLevels` heavier instead
 //   most   the tuning's `digOnMost` at each fight, each for the same ore
 //
 // It stands on the pages after a fight won, until she goes on. The boss's own fight has no room below it.
@@ -60,7 +60,7 @@ export function digOnHere(game: Game, run: RunState, r: Json | null, at?: HubAt)
   const made = madeHere(run, r);
   if ("fault" in noise || ore <= 0) return null;
   const wait: Wait = { kind: noise.sends, level: 1 };
-  return { ore, metal: caseData(game, won)?.seam?.metal ?? t.seamMetal[pi]!, wait, more: oneMore(game, run, wait), made, left: Math.max(0, t.digOnMost - made) };
+  return { ore, metal: caseData(game, won)?.seam?.metal ?? t.seamMetal[pi]!, wait, more: oneMore(game, run, wait, t.digOnLevels), made, left: Math.max(0, t.digOnMost - made) };
 }
 
 /** Its ore as a person says it: "2 bluesilver ore". */
@@ -79,6 +79,6 @@ export function digOnApply(sim: Sim, r: Json | null): CourseRun {
   if (d === null || d.left <= 0) throw new Error("no face stands open to dig on in");
   const ore = oreOf(r);
   emitMech(sim, COURSE, "dugOn", d.ore, () => `You dig on for ${digOnOreWords(d)}. ${oneMoreWords(sim.game, run, d.more)}.`);
-  sendAhead(sim.game, run, d.wait);
+  sendAhead(run, d.wait, courseTuning(sim.game).digOnLevels);
   return { ...((r ?? {}) as object), ore: { ...ore, [d.metal]: (ore[d.metal] ?? 0) + d.ore }, on: { act: run.act, stop: standsAt(run), n: d.made + 1 } };
 }

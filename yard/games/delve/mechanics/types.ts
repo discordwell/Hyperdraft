@@ -1110,6 +1110,8 @@ export type CourseTuning = {
   /** Dig on (2026-12-22; course/digon.ts): the ore each one gives, by place, and the most at one fight. */
   readonly digOnOre: readonly number[];
   readonly digOnMost: number;
+  /** The levels he who waits with the boss already gains each time she digs on. */
+  readonly digOnLevels: number;
   /** Cards the course never lays: the forks' "never laid" control. Empty in play. */
   readonly dead: readonly string[];
   // ---- the roads (round 5, round 6, LN92; forks mason-blow and temper-step, 16.4) ----

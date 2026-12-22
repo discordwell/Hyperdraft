@@ -58,16 +58,16 @@ describe("dig on's control", () => {
     for (let i = 0; i < 3; i++) seen.push(shown(page((s = press(s)), form, size)));
     expect(seen).toEqual([
       { left: 3, open: true, dug: 0, ore: true, who: [16, null] },
-      { left: 2, open: true, dug: 1, ore: true, who: [16, 21] },
-      { left: 1, open: true, dug: 2, ore: true, who: [21, 26] },
-      { left: 0, open: false, dug: 3, ore: false, who: [26, null] },
+      { left: 2, open: true, dug: 1, ore: true, who: [16, 35] },
+      { left: 1, open: true, dug: 2, ore: true, who: [35, 54] },
+      { left: 0, open: false, dug: 3, ore: false, who: [54, null] },
     ]);
   });
 
   it("says the same in words, and names itself to a reader of the page", () => {
     const s = frame("reward");
     expect(digOnWords(engine.observe(s).face!)).toBe("Take 1 bluesilver ore. Its noise wakes a Starving Wolf with 16 health, which waits with the Great Tor and steps in front of him on turn 2. You can do this 3 times here.");
-    expect(digOnWords(engine.observe(press(s)).face!)).toBe("Take 1 bluesilver ore. The Starving Wolf waiting with the Great Tor comes with 21 health, not 16. You can do this twice more here.");
+    expect(digOnWords(engine.observe(press(s)).face!)).toBe("Take 1 bluesilver ore. The Starving Wolf waiting with the Great Tor comes with 35 health, not 16. You can do this twice more here.");
     expect(page(s, "desk", FORMS[0][1])).toContain('aria-label="Dig on: 1 bluesilver ore. A Starving Wolf (16 health) goes to wait with the Great Tor"');
   });
 

@@ -68,13 +68,13 @@ describe("dig on (rule course.dig-on)", () => {
 
   it("says its ore and who goes ahead before it is pressed, and does both, three times at a fight", () => {
     let s = after(1);
-    expect([t.digOnOre, t.digOnMost]).toEqual([[1, 2, 3], 3]);
+    expect([t.digOnOre, t.digOnMost, t.digOnLevels]).toEqual([[1, 2, 3], 3, 4]);
     expect(offer(s)!.price).toBe("A Starving Wolf (16 health) goes to wait with the Great Tor");
     const ore = oreIn(s, t.seamMetal[0]!);
     for (const n of [1, 2, 3]) {
       s = press(s, KEY);
-      expect([s.screen.screen, oreIn(s, t.seamMetal[0]!) - ore, waitsIn(s.run)]).toEqual(["reward", n, { kind: "delve_wolf", level: n }]);
-      if (n < 3) expect(offer(s)!.price).toBe(`The Starving Wolf waiting with the Great Tor comes with ${n === 1 ? "21 health, not 16" : "26 health, not 21"}`);
+      expect([s.screen.screen, oreIn(s, t.seamMetal[0]!) - ore, waitsIn(s.run)]).toEqual(["reward", n, { kind: "delve_wolf", level: 1 + 4 * (n - 1) }]);
+      if (n < 3) expect(offer(s)!.price).toBe(`The Starving Wolf waiting with the Great Tor comes with ${n === 1 ? "35 health, not 16" : "54 health, not 35"}`);
     }
     expect(offer(s)).toBeUndefined();
     expect(legalAction(game, s, KEY)).toBeNull();
@@ -95,7 +95,7 @@ describe("dig on (rule course.dig-on)", () => {
     const ore = orePrice(game, s.run, "fell") * game.content.tuning.runWorth!;
     const wolf = (level: number): number => arrivalCost(game, s.run, "delve_wolf", level);
     expect(at(s)).toBeCloseTo(ore - wolf(1));
-    expect(at(press(s, KEY))).toBeCloseTo(ore - (wolf(2) - wolf(1)));
+    expect(at(press(s, KEY))).toBeCloseTo(ore - (wolf(5) - wolf(1)));
   }, 120_000);
 
   it("opens on a run saved on a reward before it was, and leaves what the pack held", () => {
