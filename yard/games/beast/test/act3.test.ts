@@ -487,9 +487,10 @@ describe("the Doorman's doors", () => {
   });
 
   // 2026-12-22: the bag and his count landed on each of his three hits, 42 in all with three cards over, and no Block held that.
-  it("has no move of more than one hit in his second form, and each of its hits swings back on him where it is blocked", () => {
-    const { opener, moves } = ACT_THREE_THINGS.gate_two;
-    expect([...opener!, ...moves].filter((m) => m.hit > 0).map((m) => [m.times, m.cage?.ev])).toEqual([[1, "swing"], [1, "swing"], [1, "swing"]]);
+  // In his first form it landed on both of Mind the Door's.
+  it("has no move of more than one hit in either form, and each of his hits swings back on him where it is blocked", () => {
+    const hits = (["gate_one", "gate_two"] as const).flatMap((k) => [...(ACT_THREE_THINGS[k].opener ?? []), ...ACT_THREE_THINGS[k].moves]).filter((m) => m.hit > 0);
+    expect(hits.map((m) => [m.name, m.times, m.cage?.ev])).toEqual(["After You", "Mind the Door", "Closing Time", "Ring for Service", "Past, Present, Future", "Every Door at Once"].map((name) => [name, 1, "swing"]));
   });
 });
 
