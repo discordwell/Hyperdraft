@@ -970,12 +970,12 @@ test("the container that will not be hers when the turn ends says so itself, as 
     const key = keys(K, s).find((k) => /^grab:a0:c/.test(k)) as string;
     s = step(K, s, key).state;
     await lies(stage, s);
-    expect(written.map((q) => q.s)).not.toContain("goes this turn");
+    expect(written.map((q) => q.s)).not.toContain("comes loose this turn");
     s = step(K, s, "end").state;
     for (const f of s.foes) f.acts = [];
     const again = phone ? up(844, 390, true) : up();
     await lies(again, s);
-    expect(written.filter((q) => q.s === "goes this turn").length, String(people)).toBe(people.length);
+    expect(written.filter((q) => q.s === "comes loose this turn").length, String(people)).toBe(people.length);
     expect(bar?.goes.containers).toBe(people.length > 0 ? 2 : undefined);
     expect(clashes()).toEqual([]);
     stage.dispose(); again.dispose();

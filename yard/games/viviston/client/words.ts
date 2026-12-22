@@ -48,7 +48,7 @@ export const WHY: Readonly<Record<No, string>> = {
   racks: "No rack is free.",
   containers: "Too few containers.",
   whole: "Her blood is full.",
-  hands: "Her hands are full.",
+  hands: "Too few free hands.",
   grown: "Nothing in her can grow further.",
   done: "Done.",
   price: "She cannot pay that.",

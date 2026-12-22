@@ -798,7 +798,9 @@ export class Stage {
     const free = last + step * 1.5 < pile.x ? last + step : first - step - name / 2 > blood ? first - step : null, px = this.phone ? 11 : 16 * z, wide = free === null ? 200 * z : name;
     if (free !== null) { t.save(); t.strokeStyle = C.bone; t.globalAlpha = 0.6; t.lineWidth = 2.2 * z; t.setLineDash([6 * z, 9 * z]); t.beginPath(); t.arc(free, y, 34 * z, 0, 7); t.stroke(); t.restore(); }
     const what = fold(t, it.n === 1 ? "One hand fewer" : `${it.n} hands fewer`, wide, px, "serif", 700), who = it.by === "" ? [] : fold(t, it.by, wide, px, "serif", 700), lines = [...what, ...who];
-    const x = free ?? (pile.x + this.pile(false).x) / 2, top = free !== null ? y + (this.phone ? 46 : 112 * this.k) : pile.y - 30 * z - this.piled - lines.length * 1.15 * px;
+    // It ran into "to come" by a letter (player ten, 2026-12-22).
+    t.save(); t.font = font(px, "serif", 700); const half = Math.max(...lines.map((q) => t.measureText(q).width)) / 2; t.restore();
+    const x = free === null ? (pile.x + this.pile(false).x) / 2 : free < pile.x ? Math.min(free, pile.x - 34 * z - half) : free, top = free !== null ? y + (this.phone ? 46 : 112 * this.k) : pile.y - 30 * z - this.piled - lines.length * 1.15 * px;
     lines.forEach((q, i) => write(t, q, x, top + i * 1.15 * px, px, i < what.length ? C.bone : C.lamp));
   }
   /** Whether something with a number lies where this ship's name would stand. */
@@ -1151,7 +1153,7 @@ export class Stage {
     if (goes || (held && this.unpaid.has(q.id))) {
       const by = v.arms.map((a) => this.p(a.id)), lies = (y: number): boolean => by.some((o) => Math.abs(o.x - p.x) < 56 * z && Math.abs(o.y - p.y - y) < 28 * z);
       // The bar says one container fewer: this is the one (player seven, 2026-12-22; its words were asked for so by the lead).
-      write(t, goes ? "goes this turn" : "not paid", p.x + j.x, p.y + ([43, -44, 66, -62].find((y) => !lies(y * z)) ?? 86) * z, this.phone ? 11 : 15 * z, "#ffb3a5", "center", "sans");
+      write(t, goes ? "comes loose this turn" : "not paid", p.x + j.x, p.y + ([43, -44, 66, -62].find((y) => !lies(y * z)) ?? 86) * z, this.phone ? 11 : 15 * z, "#ffb3a5", "center", "sans");
     }
     // Its edge shows through the hands that lie on it.
     if (held && q.kind === "crate") { t.strokeStyle = this.onto === q.id ? C.lamp : C.bone; t.lineWidth = (this.onto === q.id ? 4 : 2.2) * z; t.strokeRect(p.x + j.x - 49 * z, p.y + j.y - 30 * z, 98 * z, 60 * z); }

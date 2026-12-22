@@ -169,7 +169,7 @@ export const giveAHand = part({
     weight: (c, _a, n, w, id) => { const b = c.hand(id); return b && b.on === null ? Math.max(w, b.grip * n.x) : w; },
   },
   own: {
-    name: "Hold My Arm", grip: 4, text: "It is not gone: it holds what it hit.",
+    name: "Hold My Arm", grip: 4, text: "Now it stays, and holds what it hit.",
     on: {
       comesBack: (c, _a, _n, id) => (c.hand(id) ? "hand" : undefined),
       anyBroke: (c, a, _n, what) => noted(c, a, what),
