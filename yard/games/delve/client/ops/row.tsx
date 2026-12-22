@@ -36,8 +36,8 @@ export const ROW_LINES: Lines<"again" | "acrossGap" | "climb" | "sand" | "fireHa
   again: (op) => `${AFTER}${g("stands")}${g("work")}${(op.up ?? 0) === 0 ? "" : ` ${g("tier")}+${op.up}`}`,
   // It fires again for each empty block.
   acrossGap: (op) => `${g("twice")}×${g("idle")}${lift(op.up)}`,
-  // None, one and two tiers for the cards to the right in turn, and so on; and more on the last.
-  climb: (op) => `${g("tier")}+0/1/2${NEXT}${NEXT}${op.last === 0 ? "" : ` ${g("tier")}+${op.last}${LAST}`}`,
+  // None, one and two tiers for the cards to the right in turn, and so on, with one arrow, or it stood too small to read; and more on the last.
+  climb: (op) => `${g("tier")}+0/1/2${NEXT}${op.last === 0 ? "" : ` ${g("tier")}+${op.last}${LAST}`}`,
   // An empty block gives the card laid there next turn its tiers.
   sand: (op) => `${g("idle")}${AFTER}${g("tier")}+${op.n}`,
   // The cards of the hand hit, one a light, once the Work is done.
