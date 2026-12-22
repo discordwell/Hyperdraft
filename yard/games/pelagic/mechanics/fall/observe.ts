@@ -502,7 +502,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
     aside: s.aside.map((x) => ({ card: x.card, name: named(x.card), turn: x.turn })),
     fall: s.fall,
     putDown: s.ledger.turn.mydropped,
-    misses: s.flags["miss"] ?? 0,
+    misses: s.flags["turn.miss"] ?? 0,
     handLimit: handLimit(game, es.run),
     hunter: hunterView(es, s),
     kin: kinViews(es, s, met),
