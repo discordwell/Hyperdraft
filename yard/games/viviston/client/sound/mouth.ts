@@ -9,7 +9,7 @@ import { AudioPlayer, browserWorld } from "../../../../packages/shell/src/audio/
 import { readSettings } from "../../../../packages/shell/src/session/save.ts";
 import type { Shape } from "../engine.ts";
 import type { Sound } from "./index.ts";
-import { SAID, SOUND, tell } from "./index.ts";
+import { SAID, SOUND, begin, tell } from "./index.ts";
 import { mix } from "./kit.ts";
 
 const settings = (): Settings => readSettings(localStorage, namespaceOf("viviston"));
@@ -20,6 +20,8 @@ if (typeof window !== "undefined") {
   const audio: GameAudio<Shape> = { sounds: SAID, beds: {}, ...(SOUND.mix === undefined ? {} : { mix: SOUND.mix }), bed: () => null };
   const player = (mouth = new AudioPlayer<Shape>(audio, browserWorld(), settings()));
   pageShown((on) => player.shown(on));
+  // Once the page has drawn itself.
+  setTimeout(() => void begin(), 1500);
   windowPresses(() => player.unlock());
   // Undo is the shell's own, and lands no event: its button is the only place that knows.
   window.addEventListener("click", (e) => {

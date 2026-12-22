@@ -86,31 +86,47 @@
  "hand/arm-pale": {
   "w": 1024,
   "h": 256,
-  "top": 0.1201,
+  "top": 0.0802,
   "stand": true
  },
  "hand/arm-dark": {
   "w": 1024,
   "h": 256,
-  "top": 0.1201,
+  "top": 0.0802,
   "stand": true
  },
  "hand/arm-metal": {
   "w": 1024,
   "h": 256,
-  "top": 0.1201,
+  "top": 0.0802,
   "stand": true
  },
  "hand/plain-open": {
   "w": 512,
   "h": 512,
   "top": 0.1123,
+  "hand": [
+   0.2861,
+   0.8691,
+   0.0654,
+   0.2461,
+   0.5352,
+   0.1123
+  ],
   "stand": true
  },
  "hand/plain-shut": {
   "w": 512,
   "h": 512,
   "top": 0.0899,
+  "hand": [
+   0.168,
+   0.9297,
+   0.0547,
+   0.1602,
+   0.6172,
+   0.0899
+  ],
   "stand": true
  }
 }

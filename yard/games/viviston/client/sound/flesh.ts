@@ -2,7 +2,7 @@
 // that weighs a great deal, and, a long way in, people. Nothing of hers keeps time.
 
 import type { Hum, Sung } from "./choir.ts";
-import { BEFORE, RATE, hum, humSecs } from "./choir.ts";
+import { BEFORE } from "./choir.ts";
 import type { Points } from "./kit.ts";
 import type { Bench, Struck } from "./kit.ts";
 import { BAR, DISH, PLATE, fall, line, mix, struck, wave } from "./kit.ts";
@@ -15,7 +15,7 @@ export type Drawn = { readonly bus: "effects" | "ui"; readonly takes: number; re
 
 /** Something struck, at a loudness. */
 export function strike(b: Bench, at: number, loud: number, s: Struck, to: AudioNode, rate = 1): void {
-  b.play(struck(b, s), at, b.gain(loud, to), rate);
+  b.later({ of: "metal", s, seed: Math.floor(b.rng() * 1e9) }, ([one]) => b.play(one!, at, b.gain(loud, to), rate));
 }
 /** Weight landing. */
 export function thud(b: Bench, at: number, from: number, to: number, secs: number, loud: number, out: AudioNode): void {
@@ -102,15 +102,15 @@ export function moan(b: Bench, path: Points, loud: Points, mouth: readonly (read
 /** Some of the people, near enough to hear. */
 export function people(b: Bench, at: number, song: Sung, loud: number, how: Partial<Hum> & { readonly unit: number }, to: AudioNode): void {
   const all: Hum = { singers: 12, vowel: "mm", loose: 0.05, breath: 1, ...how };
-  const [l, r] = hum(Math.floor(b.rng() * 1e9), song, all);
-  const buf = b.ctx.createBuffer(1, Math.round(humSecs(song, all) * RATE), RATE);
-  const d = buf.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = (l[i]! + r[i]!) * 0.7;
-  const s = b.ctx.createBufferSource();
-  s.buffer = buf;
-  s.connect(b.gain(loud, to));
   const start = at + song[0]![0] * how.unit - BEFORE;
-  s.start(Math.max(0, start), Math.max(0, -start));
+  b.later({ of: "hum", song, how: all, take: Math.floor(b.rng() * 1e9) }, (ears) => {
+    for (const ear of ears) {
+      const s = b.ctx.createBufferSource();
+      s.buffer = ear;
+      s.connect(b.gain(loud * 0.7, to));
+      s.start(Math.max(0, start), Math.max(0, -start));
+    }
+  });
 }
 /** What is inside her answers: long, dark, and close. */
 const inside = (b: Bench, wetness: number, out: AudioNode): AudioNode => b.room("ribs", wetness, b.filter("lowpass", 900, 0.5, out));

@@ -3,8 +3,8 @@
 
 import type { Hum, Mass, Sung } from "./choir.ts";
 import { RATE, TURN, hum, humSecs, mass } from "./choir.ts";
-import type { Points, Rng } from "./kit.ts";
-import { dice, hz, seedOf } from "./kit.ts";
+import type { Points, Rng, Struck } from "./kit.ts";
+import { dice, hz, metal, seedOf } from "./kit.ts";
 
 /** One pure tone added in, dying to a thousandth in `die` seconds (Infinity: it does not). */
 export function ring(d: Float32Array, f: number, loud: number, die: number, turn = 0): void {
@@ -258,6 +258,8 @@ export type Ask =
   | { readonly of: "whale"; readonly note: number; readonly path: Points; readonly secs: number }
   | { readonly of: "mass"; readonly note: number; readonly how: Mass }
   | { readonly of: "hum"; readonly song: Sung; readonly how: Hum; readonly take: number }
+  /** Metal struck once. */
+  | { readonly of: "metal"; readonly s: Struck; readonly seed: number }
   /** The dreadnought's note: two seconds of it that go round for ever, exact to the last overtone. */
   | { readonly of: "steady"; readonly hz: number; readonly secs: 2 }
   /** Noise that goes round without a seam: `deep` is water against a hull heard from within, `open` the surface. */
@@ -274,6 +276,8 @@ export function lasts(a: Ask): number {
       return TURN / RATE;
     case "hum":
       return humSecs(a.song, a.how);
+    case "metal":
+      return a.s.secs;
     default:
       return a.secs;
   }
@@ -284,6 +288,7 @@ export function make(a: Ask): readonly Float32Array[] {
   const seed = seedOf(JSON.stringify(a));
   if (a.of === "mass") return [mass(a.note, a.how, seed)];
   if (a.of === "hum") return hum(seed, a.song, a.how);
+  if (a.of === "metal") return [metal(a.s, dice(a.seed), RATE)];
   const d = new Float32Array(Math.round(lasts(a) * RATE));
   if (a.of === "struck") (INSTRUMENTS[a.kind] as Made).fill(d, dice(seed), a.note, a.take);
   else if (a.of === "held") held(d, a.kind, a.note);

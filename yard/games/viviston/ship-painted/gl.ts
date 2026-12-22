@@ -3,12 +3,13 @@
 export type GL = WebGL2RenderingContext;
 export type Pic = { readonly w: number; readonly h: number; readonly top: number; readonly skin: WebGLTexture; readonly relief: WebGLTexture; readonly mean: readonly [number, number, number] };
 
-const info: Record<string, { w: number; h: number; top: number }> = Object.values(import.meta.glob<Record<string, { w: number; h: number; top: number }>>("../art/index.json", { eager: true, import: "default" }))[0] ?? {};
+type Size = { readonly w: number; readonly h: number; readonly top: number; /** A hand's wrist (x, y, half its width) and palm (x, y, half its width), in shares of the picture. */ readonly hand?: readonly number[] };
+const info: Readonly<Record<string, Size>> = Object.values(import.meta.glob<Record<string, Size>>("../art/index.json", { eager: true, import: "default" }))[0] ?? {};
 const files = import.meta.glob<string>("../art/{ship,hand,part}/*.webp", { eager: true, query: "?url", import: "default" });
 /** The names of the pictures that have come, such as `ship/body-0`. */
 export const pictures: readonly string[] = Object.keys(info).filter((k) => files[`../art/${k}.webp`] !== undefined && files[`../art/${k}.relief.webp`] !== undefined);
 export const urlOf = (name: string): string | undefined => files[`../art/${name}.webp`];
-export const sizeOf = (name: string): { w: number; h: number; top: number } | undefined => info[name];
+export const sizeOf = (name: string): Size | undefined => info[name];
 
 export type Program = { readonly it: WebGLProgram; readonly at: (name: string) => WebGLUniformLocation | null };
 export function program(gl: GL, vertex: string, fragment: string): Program {

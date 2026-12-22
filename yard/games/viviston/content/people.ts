@@ -1,36 +1,400 @@
-// Who may come aboard, by the story's ids (story/people.ts). Until the real rules come, all but three have their words and
-// nothing behind them.
+// Who may come aboard, by the story's ids (story/people.ts). A person is a rule in two halves: `text` and `on` are what they
+// give, `asks` is what they want for it. The words and the exact rules: D of the pool.
 
+import { rule } from "../fight/types.ts";
+import type { C, Hand, SeenThing } from "../fight/types.ts";
 import type { Person } from "../rules/types.ts";
+import { NUMBERS } from "./numbers.ts";
 import type { RunUse } from "./verbs.ts";
 
+/** Who has had a person's "first" (the first foe, the first hand, ...) since `when`: a turn, or 0 for the whole fight. */
+const served = (c: C, who: string, when: number): readonly string[] => {
+  const had = String(c.noted(who, "first") ?? "");
+  return had.startsWith(`${when}:`) ? had.slice(had.indexOf(":") + 1).split(",") : [];
+};
+/** Whether this is the first, and from now on it is. While a Lap holds the person the second one is, too. */
+const isFirst = (c: C, who: string, when: number, id: string): boolean => {
+  const had = served(c, who, when);
+  if (had.includes(id) || had.length > c.holders(`q${who}`).length) return false;
+  c.note(who, "first", `${when}:${[...had, id].join(",")}`);
+  return true;
+};
+/** Everything in her hands, each once. */
+const inHands = (c: C): readonly SeenThing[] => c.s.things.filter((x) => c.holders(x.id).length > 0);
+/** A hand that could take something now. */
+const isFree = (a: Hand): boolean => a.on === null && !a.limp && a.stuck === null && a.out <= 0 && a.waits === null;
+
+// ---------------------------------------------------------------------------
+// Ulla holds a hand to its word: it is marked for as long as it holds.
+const kept = (a: Hand): boolean => a.memo["ulla"] === 1;
+
+/** The rib Agnieszka's patient is at: the largest wound, if a hand is on it; of equals, one that is held. */
+const nursed = (c: C): number | null => {
+  const most = Math.max(...c.s.wounds.map((w) => w.n));
+  const rib = c.s.wounds.findIndex((w, r) => w.n === most && c.holders(`w${r}`).length > 0);
+  return most > 0 && rib >= 0 ? rib : null;
+};
+
 export const PEOPLE = {
-  tam: { tier: "ship", looks: "horn", run: { n: {}, text: "The third turn ends: every foe is hurt by 12. Hands on foes let go." } },
-  pim: { tier: "ship", looks: "nerve", run: { n: {}, text: "Hands can throw a thing the turn they grab it. None is held past two turns." } },
-  ulla: { tier: "ship", looks: "clamp", run: { n: {}, text: "The first hand that would slip in a fight never tires again. Nor lets go." } },
-  keepDry: { tier: "ship", looks: "container", run: { n: {}, text: "A hand that lifts a container lifts two, as one of 14. Lost as one." } },
-  sixtieth: { tier: "ship", looks: "tongue", run: { n: {}, text: "On the first turn no foe acts. She has two hands fewer." } },
-  lunt: { tier: "ship", looks: "fan", run: { n: {}, text: "She sees what the foes will do next turn, too. Every foe has 1 more pull." } },
-  bashir: { tier: "ship", looks: "lamp", run: { n: {}, text: "The first turn, one new hand comes for every eight quarters that have gone out." } },
-  colin: { tier: "ship", looks: "lung", run: { n: {}, text: "As each turn ends, every wound closes by the number of the turn. Held ones too." } },
-  esperanza: { tier: "ship", looks: "gland", run: { n: {}, text: "A part that grows further has a twin. The twin takes a rack.", when: [{ on: "furthered", does: [{ v: "twin" }] }] } },
-  szabo: { tier: "plain", looks: "furnace", run: { n: {}, text: "A wreck she eats can be stripped as well. Eating gives half.", always: [{ v: "feasts" }, { v: "eats", by: -0.5 }] } },
-  petty: { tier: "plain", looks: "spine", run: { n: {}, text: "Each wound of 8 or more still there when a fight ends pays a container." } },
-  luis: { tier: "plain", looks: "plate", run: { n: {}, text: "A hand that slips has 2 more grip for the rest of the fight." } },
-  agnieszka: { tier: "plain", looks: "eye", run: { n: {}, text: "A hand on the largest wound: no other bleeds. None on it: each bleeds 2 more." } },
-  abernathys: { tier: "plain", looks: "sail", run: { n: {}, text: "The smallest container or wreck adrift each turn is back on her stacks. As a container." } },
-  ngaire: { tier: "plain", looks: "net", run: { n: {}, text: "A hand that holds a thing can grab another: they are one. And pay as one." } },
-  lucian: { tier: "plain", looks: "tongue", run: { n: {}, text: "Shells and plates she holds when a fight ends pay a container each." } },
-  fatoumata: { tier: "plain", looks: "maw", run: { n: {}, text: "One more place. The smallest thing in her hands when a fight ends does not pay." } },
-  warden: { tier: "plain", looks: "plate", run: { n: {}, text: "The first shot at the middle rib each turn does nothing. Nothing can stand there." } },
-  sunny: { tier: "plain", looks: "lamp", run: { n: {}, text: "A fight that costs her 20 blood pays two containers. One that costs none takes one." } },
-  junho: { tier: "plain", looks: "hook", run: { n: {}, text: "The first thing each turn that would drift goes to an empty hand. Wanted or not." } },
-  wiebke: { tier: "plain", looks: "claw", run: { n: {}, text: "A foe that breaks with two hands on it leaves two wrecks. Half as large." } },
-  norm: { tier: "plain", looks: "engine", run: { n: {}, text: "A foe hit by a thrown foe does nothing this turn. Nor does the thrown one." } },
-  bernadette: { tier: "ship", looks: "mast", great: true, run: { n: {}, text: "The first foe grabbed in a fight is caught that turn. Next turn, a place less." } },
-  obuya: { tier: "ship", looks: "gland", great: true, run: { n: {}, text: "A part that has grown further can grow the other way too. It takes two days.", always: [{ v: "bothWays", n: 2 }] } },
-  usher: { tier: "signal", looks: "bell", great: true, run: { n: {}, text: "The first hand to let go each turn is there again next turn. One fewer comes." } },
-  wilf: { tier: "signal", looks: "lamp", great: true, run: { n: {}, text: "The first thing thrown each turn comes back to that hand, half as large." } },
-  maud: { tier: "signal", looks: "mast", great: true, run: { n: {}, text: "As a turn ends, each hand that did nothing hits the weakest foe for 3." } },
-  ifeoma: { tier: "signal", looks: "eye", great: true, run: { n: {}, text: "Once a fight, her blood falls under 20: no foe acts, and every hand is rested." } },
+  // Locked up in the hard ships.
+  tam: {
+    tier: "ship", looks: "horn",
+    fight: rule({
+      n: { turn: 3, x: 12 }, text: "As the {turn:nth} turn ends, every foe is hurt by {x}.",
+      on: { after: (c, _a, n) => { if (c.s.turn === n.turn) for (const f of [...c.s.foes]) c.hurt(f, n.x, "qtam"); } },
+      asks: {
+        text: "Every hand on one lets go.",
+        on: { after: (c, _a, n) => { if (c.s.turn === n.turn) for (const a of [...c.s.arms]) for (const id of c.held(a)) if (c.foe(id)) c.letGo(a, "made", id); } },
+      },
+    }),
+  },
+  pim: {
+    tier: "ship", looks: "nerve",
+    fight: rule({
+      n: { turns: 2 }, text: "Any hand can throw a thing the turn it grabs it.",
+      on: { again: (c, _a, _n, id) => c.thing(id) !== undefined },
+      asks: {
+        text: "None is held longer than {turns:word} turns.",
+        on: { foesDone: (c, _a, n) => { for (const x of inHands(c)) if (x.held + 1 >= n.turns) for (const a of c.holders(x.id)) c.letGo(a, "made", x.id); } },
+      },
+    }),
+  },
+  ulla: {
+    tier: "ship", looks: "clamp",
+    fight: rule({
+      n: {}, text: "The first hand to slip in a fight does not, and never tires again.",
+      on: {
+        slip: (c, a) => {
+          if (!kept(a) && !isFirst(c, "ulla", 0, a.id)) return;
+          c.memo(a, "ulla", 1);
+          return true;
+        },
+        tire: (_c, a, _n, t) => (kept(a) ? Math.min(0, t) : t),
+        letGo: (c, a) => { if (kept(a) && a.on === null) c.memo(a, "ulla", 0); },
+      },
+      asks: { text: "Nor does it let go.", on: { canDrop: (_c, a) => !kept(a), throws: (_c, a) => !kept(a) } },
+    }),
+  },
+  keepDry: {
+    tier: "ship", looks: "container",
+    fight: rule({
+      n: { x: 2, all: 14 }, text: "A hand that lifts a container lifts {x:word}, as one of {all}.",
+      on: {
+        grab: (c, a, _n, id, from) => {
+          const x = c.thing(id);
+          if (from === null || x?.kind !== "crate") return;
+          // The next one down, or the top of the nearest stack.
+          const [next] = c.back().map((y, i) => ({ y, i, far: Math.abs((y.home ?? from) - from) })).sort((p, q) => p.far - q.far || (p.y.home ?? 0) - (q.y.home ?? 0) || q.i - p.i);
+          if (!next) return;
+          const both = c.bundle([x, next.y]);
+          if (both && !c.held(a).includes(both.id)) c.give(a, both.id);
+        },
+      },
+      asks: { text: "They are lost as one.", on: {} },
+    }),
+  },
+  sixtieth: {
+    tier: "ship", looks: "tongue",
+    fight: rule({
+      n: { hands: 2 }, text: "On the first turn no foe acts.",
+      on: { fightStart: (c) => { for (const f of c.s.foes) c.still(f, 1); } },
+      asks: { text: "She has {hands:word} hands fewer.", on: { room: (c, _a, n, r) => (c.s.turn === 1 ? r - n.hands : r) } },
+    }),
+  },
+  lunt: {
+    tier: "ship", looks: "fan",
+    fight: rule({
+      n: { x: 1 }, text: "She sees what the foes will do next turn, too.",
+      on: { foresees: () => true },
+      asks: { text: "Every foe has {x} more pull.", on: { pull: (_c, _a, n, p) => p + n.x } },
+    }),
+  },
+  bashir: {
+    tier: "ship", looks: "lamp",
+    fight: rule({
+      n: { out: 8, all: NUMBERS.start.lights }, text: "The first turn, one new hand comes for every {out:word} quarters that have gone out.",
+      on: {
+        turn: (c, _a, n) => {
+          const come = Math.floor((n.all - c.s.lights) / n.out);
+          if (c.s.turn === 1 && come > 0) c.draw(come);
+        },
+      },
+    }),
+  },
+  colin: {
+    tier: "ship", looks: "lung",
+    fight: rule({
+      n: {}, text: "As each turn ends, every wound closes by the number of the turn.",
+      on: { after: (c) => c.s.wounds.forEach((w, rib) => { if (w.n > 0) c.close(rib, c.s.turn); }) },
+      asks: { text: "The ones she wants open as well.", on: {} },
+    }),
+  },
+  esperanza: {
+    tier: "ship", looks: "gland",
+    run: { n: {}, text: "A part that grows further has a twin.", asks: { text: "The twin takes a rack." }, when: [{ on: "furthered", does: [{ v: "twin" }] }] },
+  },
+
+  // In lifeboats and ports.
+  szabo: {
+    tier: "plain", looks: "furnace",
+    run: { n: {}, text: "A wreck she eats can be stripped as well.", asks: { text: "Eating gives half." }, always: [{ v: "feasts" }, { v: "eats", by: -0.5 }] },
+  },
+  petty: {
+    tier: "plain", looks: "spine",
+    fight: rule({
+      n: { least: 8 }, text: "Each wound of {least} or more still there when a fight ends pays a container.",
+      on: {
+        fightEnd: (c, _a, n) => {
+          const pay = c.s.wounds.filter((w) => w.n >= n.least).length;
+          if (pay > 0) c.earn({ v: "containers", n: pay });
+        },
+      },
+    }),
+  },
+  luis: {
+    tier: "plain", looks: "plate",
+    fight: rule({
+      n: { x: 2 }, text: "A hand that slips has {x} more grip for the rest of the fight.",
+      on: {
+        // A hand that held several things slips once.
+        letGo: (c, a, n, l) => {
+          if (l.why !== "slip") return;
+          const [turn, id] = String(a.memo["luis"] ?? "").split(":");
+          if (turn === `${c.s.turn}` && id !== l.id) return;
+          c.memo(a, "luis", `${c.s.turn}:${l.id}`);
+          c.plus(a, n.x);
+        },
+      },
+    }),
+  },
+  agnieszka: {
+    tier: "plain", looks: "eye",
+    fight: rule({
+      n: { x: 2 }, text: "While a hand is on the largest wound, no other bleeds.",
+      on: { bleeds: (c, _a, _n, b, rib) => { const at = nursed(c); return at === null || at === rib ? b : 0; } },
+      asks: { text: "While none is, each bleeds {x} more.", on: { bleeds: (c, _a, n, b) => (b > 0 && nursed(c) === null ? b + n.x : b) } },
+    }),
+  },
+  abernathys: {
+    tier: "plain", looks: "sail",
+    fight: rule({
+      n: { x: 7 }, text: "As each turn ends, the smallest container or wreck adrift is on her back again.",
+      on: {
+        foesDone: (c, _a, n) => {
+          const [x] = c.adrift().filter((y) => y.kind === "crate" || y.kind === "wreck").sort((p, q) => p.n - q.n);
+          if (!x) return;
+          c.stow(x);
+          if (x.kind === "wreck") c.memo(x, "fetched", 1);
+          else if (x.n !== n.x) c.change(x, "crate", n.x);
+        },
+      },
+      asks: {
+        text: "As a container.",
+        on: { foesDone: (c, _a, n) => { for (const x of c.back()) if (x.kind === "wreck" && x.memo["fetched"] === 1) c.change(x, "crate", n.x); } },
+      },
+    }),
+  },
+  ngaire: {
+    tier: "plain", looks: "net",
+    fight: rule({
+      n: {}, text: "A hand that holds a thing can grab another: they are one thing.",
+      on: {
+        canAlso: (c, a, _n, id) => c.thing(a.on)?.card === null && c.thing(id)?.card === null,
+        grab: (c, a) => {
+          const xs = c.held(a).flatMap((id) => c.thing(id) ?? []);
+          const one = xs.length > 1 ? c.bundle(xs) : undefined;
+          if (!one) return;
+          c.memo(one, "each", 1);
+          c.memo(one, "ngaire", 1);
+        },
+      },
+      asks: { text: "And pay as one.", on: { grab: (c, a) => { const x = c.thing(a.on); if (x?.memo["ngaire"] === 1) c.memo(x, "each", 0); } } },
+    }),
+  },
+  lucian: {
+    tier: "plain", looks: "tongue",
+    fight: rule({
+      n: {}, text: "Shells and plates she holds when a fight ends pay a container each.",
+      on: {
+        fightEnd: (c) => {
+          // A Paperweight is a hand that lies about, and comes home by itself.
+          const pay = inHands(c).filter((x) => (x.kind === "shell" || x.kind === "plate") && x.card === null && !c.s.arms.some((a) => a.memo["it"] === x.id)).length;
+          if (pay > 0) c.earn({ v: "containers", n: pay });
+        },
+      },
+    }),
+  },
+  fatoumata: {
+    tier: "plain", looks: "maw",
+    fight: rule({
+      n: { x: 1 }, text: "One more place.",
+      on: { room: (_c, _a, n, r) => r + n.x },
+      asks: {
+        text: "The smallest thing in her hands when a fight ends does not pay.",
+        on: {
+          fightEnd: (c) => {
+            const [x] = inHands(c).filter((y) => (y.kind === "crate" || y.kind === "wreck") && y.memo["pays"] !== 0).sort((p, q) => p.n - q.n || Number(q.kind === "wreck") - Number(p.kind === "wreck"));
+            if (x) c.pays(x, 0);
+          },
+        },
+      },
+    }),
+  },
+  warden: {
+    tier: "plain", looks: "plate",
+    fight: rule({
+      n: { rib: 2 }, text: "The first shot at the middle rib each turn does nothing.",
+      on: {
+        blanks: (c, _a, n, rib) => {
+          if (rib !== n.rib) return false;
+          // While a Lap has him he is asked about each shot as often as he acts: that many shots do nothing.
+          const often = 1 + c.holders("qwarden").length;
+          const asked = c.noted("warden", "turn") === c.s.turn ? Number(c.noted("warden", "asked")) : 0;
+          c.note("warden", "turn", c.s.turn);
+          c.note("warden", "asked", asked + 1);
+          return asked < often * often;
+        },
+      },
+      asks: { text: "Nothing of hers can stand there.", on: { canStand: (_c, _a, n, _id, rib) => rib !== n.rib } },
+    }),
+  },
+  sunny: {
+    tier: "plain", looks: "lamp",
+    fight: rule({
+      n: { x: 20, pay: 2, take: 1 }, text: "A fight that costs her {x} blood pays {pay:word} containers.",
+      on: {
+        fightStart: (c) => c.note("sunny", "blood", c.s.blood),
+        fightEnd: (c, _a, n) => { if (Number(c.noted("sunny", "blood")) - c.s.blood >= n.x) c.earn({ v: "containers", n: n.pay }); },
+      },
+      asks: { text: "One that costs none takes one.", on: { fightEnd: (c, _a, n) => { if (Number(c.noted("sunny", "blood")) <= c.s.blood) c.earn({ v: "pay", n: n.take }); } } },
+    }),
+  },
+  junho: {
+    tier: "plain", looks: "hook",
+    fight: rule({
+      n: {}, text: "The first thing each turn that would drift goes to an empty hand.",
+      on: {
+        drifts: (c, _a, _n, x) => {
+          const hand = c.s.arms.find(isFree);
+          if (hand && x.card === null && isFirst(c, "junho", c.s.turn, x.id)) c.give(hand, x.id);
+        },
+      },
+      asks: { text: "Wanted or not.", on: {} },
+    }),
+  },
+  wiebke: {
+    tier: "plain", looks: "claw",
+    fight: rule({
+      n: { hands: 2, share: 2 }, text: "A foe that breaks with {hands:word} hands on it leaves {hands:word} wrecks.",
+      on: {
+        // Told of each hand that was on it, the strongest first: that one has the wreck.
+        broke: (c, a, _n, what) => {
+          const w = what.kind === "foe" ? c.thing(what.wreck) : undefined;
+          if (!w || w.of === null) return;
+          const cuts = Number(w.memo["cuts"] ?? 0);
+          if (c.held(a).includes(w.id)) return c.memo(w, "cuts", cuts + 1);
+          if (cuts < 1 || a.on !== null) return;
+          c.memo(w, "cuts", cuts - 1);
+          c.memo(c.wreck(w.of, what.n, { in: a }), "cut", 1);
+          c.memo(w, "cut", 1);
+          if (!a.acted) c.again(a);
+        },
+      },
+      asks: {
+        text: "Each is half as large.",
+        on: {
+          broke: (c, _a, n, what) => {
+            for (const x of c.s.things) {
+              if (x.memo["cut"] !== 1 || x.of !== what.of) continue;
+              c.memo(x, "cut", 0);
+              c.grow(x, Math.ceil(x.n / n.share) - x.n);
+            }
+          },
+        },
+      },
+    }),
+  },
+  norm: {
+    tier: "plain", looks: "engine",
+    // The second sentence asks for nothing, so it is no `asks`.
+    fight: rule({
+      n: { turns: 1 }, text: "A foe hit by a thrown foe does nothing this turn. Nor does the one that was thrown.",
+      on: { threw: (c, _a, n, t) => { if (t.kind === "foe") for (const id of [...t.hit, t.id]) { const f = c.foe(id); if (f) c.still(f, n.turns); } } },
+    }),
+  },
+
+  // The great ones: in the bosses, or by a signal.
+  bernadette: {
+    tier: "ship", looks: "mast", great: true,
+    fight: rule({
+      n: { less: 1 }, text: "The first foe grabbed in a fight is caught that turn, whatever its pull.",
+      on: {
+        grab: (c, _a, _n, id) => { const f = c.foe(id); if (f && isFirst(c, "bernadette", 0, id)) c.memo(f, "lifted", c.s.turn); },
+        catches: (c, _a, _n, f) => f.memo["lifted"] === c.s.turn,
+      },
+      asks: {
+        text: "Next turn, a place less.",
+        on: {
+          grab: (c, _a, n, id) => {
+            const f = c.foe(id);
+            if (f?.memo["lifted"] !== c.s.turn || f.memo["paid"] === 1) return;
+            c.memo(f, "paid", 1);
+            c.more(-n.less);
+          },
+        },
+      },
+    }),
+  },
+  obuya: {
+    tier: "ship", looks: "gland", great: true,
+    run: { n: { days: 2 }, text: "A part that has grown further can grow the other way as well.", asks: { text: "It takes {days:word} days." }, always: [{ v: "bothWays", n: 2 }] },
+  },
+  usher: {
+    tier: "signal", looks: "bell", great: true,
+    fight: rule({
+      n: {}, text: "The first hand to let go each turn is there again next turn, rested.",
+      on: {
+        letGo: (c, a) => void isFirst(c, "usher", c.s.turn, a.id),
+        stays: (c, a) => served(c, "usher", c.s.turn).includes(a.id),
+        night: (c) => { for (const id of served(c, "usher", c.s.turn)) { const a = c.hand(id); if (a?.on === null) c.refresh(a); } },
+      },
+      asks: { text: "One fewer comes.", on: {} },
+    }),
+  },
+  wilf: {
+    tier: "signal", looks: "lamp", great: true,
+    fight: rule({
+      n: { share: 2 }, text: "The first thing thrown each turn comes back to that hand, half as large.",
+      on: {
+        threw: (c, a, n, t) => {
+          if (!t.was || !isFirst(c, "wilf", c.s.turn, t.id)) return;
+          const did = c.s.did.at(-1);
+          const hand = (t.act && did?.verb === "throw" ? c.hand(did.hand) : undefined) ?? a;
+          const left = Math.floor(t.was.n / n.share);
+          if (left >= 1 && hand.on === null) c.like(t.was, left, { in: hand });
+        },
+      },
+    }),
+  },
+  maud: {
+    tier: "signal", looks: "mast", great: true,
+    fight: rule({
+      n: { x: 3 }, text: "As a turn ends, each hand that did nothing hits the weakest foe for {x}.",
+      on: { empty: (c, a, n) => { const f = c.weakest(); if (f && !a.acted && !a.limp) c.hurt(f, n.x, a); } },
+    }),
+  },
+  ifeoma: {
+    tier: "signal", looks: "eye", great: true,
+    fight: rule({
+      n: { x: 20 }, text: "Once a fight, when her blood falls under {x}: no foe acts, and every hand is rested.",
+      on: {
+        bled: (c, _a, n) => {
+          if (c.s.blood >= n.x || c.noted("ifeoma", "up") === 1) return;
+          c.note("ifeoma", "up", 1);
+          for (const f of c.s.foes) c.still(f, 1);
+          for (const a of c.s.arms) if (a.on !== null) c.refresh(a);
+        },
+      },
+    }),
+  },
 } as const satisfies Record<string, Person<RunUse>>;

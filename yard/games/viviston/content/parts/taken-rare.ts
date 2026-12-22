@@ -36,8 +36,8 @@ export const halfABridge = part({
   id: "halfABridge", name: "Half a Bridge", family: "taken", rarity: "rare", looks: "cable", grip: 2, places: 1, n: {},
   text: "The foe it holds takes every hurt that another held foe takes.",
   job: "makes two of them one",
-  on: { otherHurt: (c, a, _n, f, x) => { if (c.holders(f.id).length > 0) bridges(c, a, x); } },
-  own: { name: "Whole Bridge", text: "From a foe that nobody holds, too.", on: { otherHurt: (c, a, _n, _f, x) => bridges(c, a, x) } },
+  on: { anyHurt: (c, a, _n, f, x) => { if (f.id !== a.on && c.holders(f.id).length > 0) bridges(c, a, x); } },
+  own: { name: "Whole Bridge", text: "From a foe that nobody holds, too.", on: { anyHurt: (c, a, _n, f, x) => { if (f.id !== a.on) bridges(c, a, x); } } },
   metal: {
     name: "Drawbridge", text: "When another held foe is caught, so is this one.",
     on: {
@@ -109,9 +109,7 @@ export const somebodysAnchor = part({
         swing(c, a, to, 1);
         for (const h of [a, ...hands]) {
           if (!c.foe(to)) return;
-          const before = c.held(h).filter((id) => id !== to);
-          c.give(h, to);
-          for (const id of before) c.letGo(h, "made", id);
+          c.swap(h, h.on as string, to);
         }
       },
     },
@@ -132,7 +130,7 @@ export const stillTicking = part({
   own: {
     name: "Tick Tock", text: "While it holds, so does every hand.",
     on: {
-      otherWeight: (c, a, _n, w, id) => {
+      weightOther: (c, a, _n, w, id) => {
         const x = c.thing(id);
         const ticking = c.holders(id).some((h) => has(h, "stillTicking"));
         return x && !ticking && c.s.arms.find((h) => h.on !== null && has(h, "stillTicking", "own"))?.id === a.id ? w * ticks(x) : w;
@@ -142,32 +140,29 @@ export const stillTicking = part({
   metal: { name: "Alarm", text: "Its squeeze, too: grip times the turns.", on: { work: (c, a, _n, id, g) => (c.foe(id) || isWound(id) ? g * (a.turns + 1) : undefined) } },
 });
 
-/** A caught foe fires what it was about to, once a turn, at whoever is weakest now: itself, if that is so. */
+/** A caught foe fires what it was about to, each shot at whoever is weakest then: itself, if that is so. Once a turn, in however many Chairs it sits. */
 const fires = (c: C, f: SeenFoe): void => {
-  const at = c.weakest();
-  if (!at || !c.foe(f.id) || !c.caught(f) || f.memo["fired"] === c.s.turn) return;
+  if (f.memo["fired"] === c.s.turn) return;
   c.memo(f, "fired", c.s.turn);
-  c.firesAt(f, at);
+  c.firesAt(f);
 };
-const seated = (c: C, a: Hand): SeenFoe[] => c.held(a).flatMap((id) => { const f = c.foe(id); return f && c.caught(f) ? [f] : []; });
 export const captainsChair = part({
   id: "captainsChair", name: "Captain's Chair", family: "taken", rarity: "rare", looks: "heart", grip: 4, places: 2, n: {},
   text: "A caught foe in it still fires, at the weakest foe.",
   job: "the worse they are the better to hold",
-  on: { foesAct: (c, a) => { for (const f of seated(c, a)) fires(c, f); } },
-  own: { name: "Full Ahead", text: "So does every other caught foe.", on: { foesAct: (c, a) => { if (seated(c, a).length > 0) for (const f of c.s.foes.slice()) fires(c, f); } } },
+  on: { idles: (c, a, _n, f) => { if (c.held(a).includes(f.id)) fires(c, f); } },
+  own: { name: "Full Ahead", text: "So does every other caught foe.", on: { idles: (c, a, _n, f) => { if (c.held(a).some((id) => { const g = c.foe(id); return g && c.caught(g); })) fires(c, f); } } },
   metal: {
     name: "Last Orders", text: "A wreck in it fires what it last meant to, each turn.",
     on: {
-      foesAct: (c, a) => {
-        for (const f of seated(c, a)) fires(c, f);
+      foesDone: (c, a) => {
         for (const id of c.held(a)) {
           const x = c.thing(id);
-          const at = c.weakest();
-          if (x?.kind !== "wreck" || !at || x.memo["fired"] === c.s.turn) continue;
+          if (x?.kind !== "wreck" || x.memo["fired"] === c.s.turn) continue;
           c.memo(x, "fired", c.s.turn);
-          const shots = String(x.memo["fires"] ?? "").split(",").map(Number).filter((n) => n > 0);
-          for (const n of shots.length > 0 ? shots : [x.n]) if (c.foe(at.id)) c.hurt(at, n, a);
+          const at = c.weakest();
+          if (x.plan.some((act) => (act.t === "shot" || act.t === "lob" || act.t === "blast") && act.n && !act.in)) c.firesAt(x);
+          else if (at) c.hurt(at, x.n, a);
         }
       },
     },
@@ -187,49 +182,26 @@ export const bilgePump = part({
   id: "bilgePump", name: "The Bilge Pump", family: "taken", rarity: "rare", looks: "engine", grip: 3, places: 2, n: { left: 1 },
   text: "While it holds, when her blood would run out, a container goes instead.",
   job: "every container is a life, and none of them arrives",
-  on: { dying: (c, a, n) => pumps(c, a, () => n.left, (x) => c.vanish(x)) },
-  own: { name: "Bucket Brigade", text: "She has its number as blood.", on: { dying: (c, a) => pumps(c, a, (x) => x.n, (x) => c.vanish(x)) } },
+  on: { dying: (c, a, n) => pumps(c, a, () => n.left, (x) => c.remove(x)) },
+  own: { name: "Bucket Brigade", text: "She has its number as blood.", on: { dying: (c, a) => pumps(c, a, (x) => x.n, (x) => c.remove(x)) } },
   metal: {
     name: "Overboard", text: "It is thrown at the weakest foe as it goes.",
-    on: { dying: (c, a, n) => pumps(c, a, () => n.left, (x) => { const f = c.weakest(); if (f) c.hurl(x.id, f.id); else c.vanish(x); }) },
+    on: { dying: (c, a, n) => pumps(c, a, () => n.left, (x) => { const f = c.weakest(); if (f) c.hurl(x.id, f.id); else c.remove(x); }) },
   },
 });
 
 // ---------------------------------------------------------------------------
 // With one place of their own.
 
-// The Paperweight is a hand that holds nothing and a plate that lies beside it: `memo.it`. The hand keeps its place for as
-// long as somebody has the plate, and takes what is left of it along when it is spent.
-const block = (c: C, a: Hand): SeenThing | undefined => c.thing(String(a.memo["it"] ?? ""));
-const given = (c: C, a: Hand): boolean => c.s.foes.some((f) => f.has.some((x) => x.id === a.memo["it"]));
-const inUse = (c: C, a: Hand): boolean => { const x = block(c, a); return given(c, a) || (x !== undefined && (x.stands || x.land !== null || c.holders(x.id).length > 0)); };
-const lies = (c: C, a: Hand, x: number): void => c.memo(a, "it", c.guard(null, x).id);
-/** It is larger when it comes round again. */
-const heavier = (c: C, a: Hand, id: string): void => {
-  if (id !== a.memo["it"] || a.memo["grown"] === 1) return;
-  c.memo(a, "grown", 1);
-  c.ever(a, "times", Number(a.ever["times"] ?? 0) + 1);
-};
 export const paperweight = part({
-  id: "paperweight", name: "Paperweight", family: "taken", rarity: "common", looks: "plate", grip: 0, places: 1, n: { x: 9, given: 0, more: 2 },
+  id: "paperweight", name: "Paperweight", family: "taken", rarity: "common", looks: "plate", grip: 0, places: 1, n: { x: 9, more: 2 },
   text: "Cannot grab. Any hand can hold it, as a thing of {x}.",
   job: "the stone that comes home",
-  on: {
-    canGrab: () => false,
-    drawn: (c, a, n) => lies(c, a, n.x),
-    stays: (c, a) => inUse(c, a),
-    places: (c, a, n, p) => (given(c, a) ? n.given : p),
-    spent: (c, a) => { const x = block(c, a); if (x) c.vanish(x); },
-  },
-  own: { name: "Pocketed", text: "Held, it takes no place.", on: { places: (c, a, n, p) => (inUse(c, a) ? n.given : p) } },
-  metal: {
-    name: "Heavier", text: "Each time it breaks or is thrown it is {more:times} as large.",
-    on: {
-      drawn: (c, a, n) => lies(c, a, n.x * n.more ** Number(a.ever["times"] ?? 0)),
-      otherThrew: (c, a, _n, t) => heavier(c, a, t.id),
-      anyBroke: (c, a, _n, what) => heavier(c, a, what.id),
-    },
-  },
+  // The engine does the rest: such a thing takes a place, and goes among the spent when it breaks or nobody holds it.
+  on: { drawn: (c, a, n) => void c.asThing(a, n.x) },
+  own: { name: "Pocketed", text: "Held, it takes no place.", on: { drawn: (c, a, n) => { const x = c.asThing(a, n.x); if (x) c.memo(x, "free", 1); } } },
+  // `fell`: how often it was thrown or broke in this fight.
+  metal: { name: "Heavier", text: "Each time it breaks or is thrown it is {more:times} as large.", on: { drawn: (c, a, n) => void c.asThing(a, n.x * n.more ** Number(a.ever["fell"] ?? 0)) } },
 });
 
 /** Hurts of `g`, each by itself, at these foes in turn: whoever is broken is passed over. */
@@ -279,7 +251,7 @@ export const sundayBest = part({
   job: "the only mirror",
   on: { stop: (c, a, _n, h) => mirrors(c, a, h) },
   own: { name: "Spit and Polish", text: "It does not tire on a turn it sent one back.", on: { tire: (c, a, _n, t) => (a.memo["mirror"] === c.s.turn ? Math.min(0, t) : t) } },
-  metal: { name: "Hall of Mirrors", text: "The first on everything she holds.", on: { otherStop: (c, a, _n, h) => { if (!a.limp && c.holders(h.id).length > 0) mirrors(c, a, h); } } },
+  metal: { name: "Hall of Mirrors", text: "The first on everything she holds.", on: { stopOther: (c, a, _n, h) => { if (!a.limp && c.holders(h.id).length > 0) mirrors(c, a, h); } } },
 });
 
 export const goodSilver = part({
@@ -341,7 +313,7 @@ export const afterYou = part({
     use: (c, a, n, to) => gives(c, a, to, () => n.still),
   },
   own: { name: "I Insist", text: "One turn for each {each} in the gift, at least one.", on: { use: (c, a, n, to) => gives(c, a, to, (x) => Math.max(n.still, Math.floor(x.n / n.each))) } },
-  metal: { name: "Small Print", text: "When it next acts, it is hurt by the gift's number.", on: { use: (c, a, n, to) => { const x = c.thing(a.on); if (x) c.memo(x, "print", 1); gives(c, a, to, () => n.still); } } },
+  metal: { name: "Small Print", text: "When it next acts, it is hurt by the gift's number.", on: { use: (c, a, n, to) => { const x = c.thing(a.on); if (x) c.memo(x, "ticks", 1); gives(c, a, to, () => n.still); } } },
 });
 
 /** A rare part comes in where it was. */
@@ -369,21 +341,21 @@ const organ = (c: C, to: string, stay: boolean): void => {
     const f = c.foe(to) ?? c.weakest();
     if (f) c.hurl(x.id, f.id);
     else if (stay) return;
-    else c.vanish(x);
+    else c.remove(x);
   }
 };
 export const churchOrgan = part({
   id: "churchOrgan", name: "Church Organ", family: "taken", rarity: "rare", looks: "battery", grip: 4, places: 2, n: {},
   text: "When it throws, every container on her back flies too, at the same foe.",
   job: "the whole delivery as one blow",
-  on: { threw: (c, _a, _n, t) => organ(c, t.to, false) },
-  own: { name: "Full Stops", text: "They fly only while there is a foe.", on: { threw: (c, _a, _n, t) => organ(c, t.to, true) } },
+  on: { threw: (c, _a, _n, t) => { if (t.act) organ(c, t.to, false); } },
+  own: { name: "Full Stops", text: "They fly only while there is a foe.", on: { threw: (c, _a, _n, t) => { if (t.act) organ(c, t.to, true); } } },
   metal: {
     name: "Encore", text: "What her other hands hold flies as well.",
     on: {
       threw: (c, a, _n, t) => {
+        if (!t.act || t.to[0] !== "f") return;
         organ(c, t.to, false);
-        if (t.to[0] !== "f") return;
         for (const id of c.s.arms.filter((b) => b.id !== a.id).flatMap((b) => c.held(b))) {
           const live = c.foe(id);
           const to = t.to !== id && c.foe(t.to) ? t.to : c.weakest(id)?.id;
@@ -402,31 +374,34 @@ const keeps = (c: C, a: Hand, deep: boolean, pays: boolean): Kept[] =>
     if (h) return h.uid === null ? [] : [{ uid: h.uid, holds: deep ? keeps(c, h, deep, pays) : [] }];
     const x = c.thing(id);
     if (!x || x.kind === "shell") return [];
+    if (x.card !== null) return x.card.uid === null ? [] : [{ uid: x.card.uid, holds: [] }];
     if (!pays && x.kind !== "crate") c.pays(x, 0);
     return [{ kind: x.kind, of: x.of, n: c.own(x), bag: x.bag }];
   });
+/** Several that were made one, made one again: the ship it counts as comes first. With a wreck in it, its containers were never hers. */
+const bundled = (c: C, k: { readonly kind: string; readonly of: string | null; readonly n: number; readonly bag: readonly string[] }): SeenThing | undefined => {
+  const crate = (): SeenThing | [] => (k.kind === "wreck" ? c.crate() : (topCrate(c) ?? []));
+  const x = c.bundle([...k.bag].sort((p, q) => Number(q === k.of) - Number(p === k.of)).flatMap((of) => (of === "crate" ? crate() : c.wreck(of, 1))));
+  if (x) c.grow(x, k.n - x.n);
+  return x;
+};
 /** It is in this hand again. A container is one of those she still has. */
 const lays = (c: C, a: Hand, k: Kept): void => {
   if ("uid" in k) {
     const card = c.s.deck.find((b) => b.uid === k.uid);
     const h = card && c.fetch(card);
     if (!h) return;
-    c.give(a, h.id);
+    // A Paperweight is a thing by now.
+    c.give(a, c.s.things.find((x) => x.card?.uid === k.uid)?.id ?? h.id);
     for (const l of k.holds) lays(c, h, l);
     return;
   }
-  const crate = k.kind === "crate" ? topCrate(c) : undefined;
-  if (crate) c.give(a, crate.id);
+  const x = k.bag.length > 0 ? bundled(c, k) : k.kind === "crate" ? topCrate(c) : undefined;
+  if (x) c.give(a, x.id);
   else if (k.kind === "wreck") c.wreck(k.of ?? "", k.n, { in: a });
   else if (k.kind === "plate") c.guard(null, k.n, { in: a });
   else if (k.kind === "gun") c.gun(k.n, k.of, { in: a });
-  else if (k.kind === "scrap" && k.bag.length === 0) c.scrap(k.n, { in: a });
-  else if (k.kind === "scrap") {
-    const x = c.bundle(k.bag.flatMap((of) => (of === "crate" ? (topCrate(c) ?? []) : c.wreck(of, 1))));
-    if (!x) return;
-    c.grow(x, k.n - x.n);
-    c.give(a, x.id);
-  }
+  else if (k.kind === "scrap") c.scrap(k.n, { in: a });
 };
 const carries = (c: C, a: Hand, deep: boolean, pays: boolean): void => {
   if (a.uid === null || isLast(c)) return;

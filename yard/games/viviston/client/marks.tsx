@@ -64,7 +64,7 @@ export const STOP_MARK: Readonly<Record<Exclude<StopKind, "fight" | "hard" | "bo
 // ---------------------------------------------------------------------------
 // The Orders' ships as a lookout's card shows them: the outline alone, black, from the side, bow to the left.
 
-function hull(id: string): string {
+export function hull(id: string): string {
   const r = dealt(`foe/${id}`);
   const long = 74 + r() * 24;
   const x0 = (100 - long) / 2;

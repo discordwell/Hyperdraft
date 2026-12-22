@@ -98,13 +98,26 @@ function relief(p, { flat, fine = 1, scale = 2 } = {}) {
     put(0, 0, x, y, 127.5 - (127 * sx) / n); put(1, 0, x, y, 127.5 + (127 * sy) / n); put(0, 1, x, y, (255 * Z[i]) / top);
     put(1, 1, x, y, 255 * clamp(Math.exp(-(T[i] / k) / 26) * 0.75 + (1 - f) * 0.45) * smooth(0.1, 0.6, A[i]));
   }
-  return { pic: { w: w * 2, h: h * 2, d: out }, top: top / w };
+  let peak = 0, px = 0.5, py = 0.5; for (let i = 0; i < Z.length; i++) { const x = (i % w) / w, y = ((i / w) | 0) / h, z = Z[i] * smooth(0.98, 0.75, y); if (z > peak) { peak = z; px = x; py = y; } }
+  return { pic: { w: w * 2, h: h * 2, d: out }, top: top / w, palm: [px, py, peak / w] };
+}
+/** Where a hand's wrist leaves the picture: its middle, how far down, half its width. */
+function wristOf({ w, h, d }) {
+  const row = (y) => { let a = -1, b = -1, best = [0, 0]; for (let x = 0; x <= w; x++) { const on = x < w && d[(y * w + x) * 4 + 3] > 128; if (on && a < 0) a = x; if (!on && a >= 0) { b = x; if (b - a > best[1] - best[0]) best = [a, b]; a = -1; } } return best; };
+  let y = h - 1; while (y > h / 2 && row(y)[1] - row(y)[0] < w * 0.05) y--; y = Math.max(0, y - Math.round(h * 0.05)); const [a, b] = row(y); return [(a + b) / 2 / w, y / h, (b - a) / 2 / w];
 }
 const index = existsSync(join(art, 'index.json')) ? JSON.parse(readFileSync(join(art, 'index.json'), 'utf8')) : {};
+/** A picture that runs off both ends, seen as if it went on mirrored: so its shape does not close there. */
+function reliefOn(p, opts) {
+  const pad = p.w >> 2, W = p.w + pad * 2, d = new Uint8ClampedArray(W * p.h * 4); for (let y = 0; y < p.h; y++) for (let x = 0; x < W; x++) { let u = x - pad; if (u < 0) u = -1 - u; if (u >= p.w) u = 2 * p.w - 1 - u; for (let k = 0; k < 4; k++) d[(y * W + x) * 4 + k] = p.d[(y * p.w + u) * 4 + k]; }
+  const r = relief({ w: W, h: p.h, d }, opts), w = p.w >> 1, h = p.h >> 1, RW = r.pic.w, o = new Uint8ClampedArray(w * 2 * h * 2 * 4);
+  for (let y = 0; y < h * 2; y++) for (let x = 0; x < w * 2; x++) { const u = x < w ? x + (pad >> 1) : x - w + (RW >> 1) + (pad >> 1); for (let k = 0; k < 4; k++) o[(y * w * 2 + x) * 4 + k] = r.pic.d[(y * RW + u) * 4 + k]; }
+  return { ...r, pic: { w: w * 2, h: h * 2, d: o } };
+}
 function finish(kind, name, p, opts = {}) {
   mkdirSync(join(art, kind), { recursive: true });
-  const r = relief(p, opts); bleed(p); save(join(art, kind, `${name}.webp`), p, opts.q ?? 84); save(join(art, kind, `${name}.relief.webp`), r.pic, opts.rq ?? 80);
-  index[`${kind}/${name}`] = { w: p.w, h: p.h, top: +r.top.toFixed(4), ...(opts.say ?? {}) };
+  const r = opts.runs ? reliefOn(p, opts) : relief(p, opts), hand = kind === 'hand' && !name.startsWith('arm') ? { hand: [...wristOf(p), ...r.palm].map((x) => +x.toFixed(4)) } : {}; bleed(p); save(join(art, kind, `${name}.webp`), p, opts.q ?? 84); save(join(art, kind, `${name}.relief.webp`), r.pic, opts.rq ?? 80);
+  index[`${kind}/${name}`] = { w: p.w, h: p.h, top: +r.top.toFixed(4), ...hand, ...(opts.say ?? {}) };
   console.log(kind, name, p.w, p.h, [`${name}.webp`, `${name}.relief.webp`].map((f) => Math.round(statSync(join(art, kind, f)).size / 1024) + 'k').join(' '));
 }
 const wanted = (key) => only.length === 0 || only.some((o) => key.includes(o));
@@ -179,14 +192,14 @@ const even = (p, W, H) => {
 };
 for (const n of ['arm-pale', 'arm-dark', 'arm-metal']) {
   if (!wanted(n)) continue; const file = join(from, 'hand', `${n}.png`);
-  if (existsSync(file)) { finish('hand', n, even(load(file, 2048, 512), 1024, 256), { say: { painted: true } }); continue; }
+  if (existsSync(file)) { finish('hand', n, even(load(file, 2048, 512), 1024, 256), { runs: true, say: { painted: true } }); continue; }
   if (!has('concept/ship-3-horror.png')) continue;
   // The great arm of the third painting, unrolled along its own middle.
   const src = load(join(from, 'concept/ship-3-horror.png'), 1536, 1024), mid = [[566, 575], [592, 625], [640, 672], [700, 703], [765, 728], [826, 752]], half = [22, 27, 27, 25, 22, 19], W = 1024, H = 256, d = new Uint8ClampedArray(W * H * 4), pale = n === 'arm-pale' ? 1.7 : 1.1;
   const at = (q, t) => { const i = Math.min(q.length - 2, Math.floor(t)), f = t - i, g = (k) => q[clamp(k, 0, q.length - 1)], c = (a, b, e, z) => 0.5 * (2 * b + (e - a) * f + (2 * a - 5 * b + 4 * e - z) * f * f + (3 * b - a - 3 * e + z) * f ** 3); return Array.isArray(q[0]) ? [0, 1].map((k) => c(g(i - 1)[k], g(i)[k], g(i + 1)[k], g(i + 2)[k])) : c(g(i - 1), g(i), g(i + 1), g(i + 2)); };
   for (let x = 0; x < W; x++) { const t = (x / W) * 4.99, c = at(mid, t), e = at(mid, Math.min(5, t + 0.05)), b = at(mid, Math.max(0, t - 0.05)), l = Math.hypot(e[0] - b[0], e[1] - b[1]), nx = -(e[1] - b[1]) / l, ny = (e[0] - b[0]) / l, r = at(half, t);
     for (let y = 0; y < H; y++) { const v = ((y + 0.5) / H) * 2 - 1, X = clamp(c[0] + nx * v * r, 0, 1534), Y = clamp(c[1] + ny * v * r, 0, 1022), i = Math.floor(X), j = Math.floor(Y), f = X - i, g = Y - j; for (let k = 0; k < 3; k++) { const s = (a, b2) => src.d[(b2 * 1536 + a) * 4 + k]; d[(y * W + x) * 4 + k] = 255 * Math.pow(((s(i, j) * (1 - f) + s(i + 1, j) * f) * (1 - g) + (s(i, j + 1) * (1 - f) + s(i + 1, j + 1) * f) * g) / 255, 1 / pale) * (n === 'arm-metal' ? [0.72, 0.8, 0.9][k] : 1); } d[(y * W + x) * 4 + 3] = 255; } }
-  finish('hand', n, { w: W, h: H, d }, { say: { stand: true } });
+  finish('hand', n, { w: W, h: H, d }, { runs: true, say: { stand: true } });
 }
 for (const n of HANDS) for (const how of ['open', 'shut']) {
   const name = `${n}-${how}`, file = join(from, 'hand', `${name}.png`); if (!wanted(name)) continue;

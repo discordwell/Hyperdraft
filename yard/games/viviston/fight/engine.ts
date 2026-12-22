@@ -1504,7 +1504,11 @@ export class Fight implements C {
       return;
     }
     this.act(key, false);
-    if (this.s.over === null) this.foesAll("look");
+    if (this.s.over === null) this.look();
+  }
+  /** The foes point their acts again. */
+  look(): void {
+    this.foesAll("look");
   }
   private act(key: string, late: boolean): void {
     const { s } = this;
@@ -1962,9 +1966,10 @@ export class Fight implements C {
     this.all("turn");
     this.foesAll("turn");
     this.workAll("dawn");
-    this.foesAll("look");
+    this.look();
   }
-  private aim(): void {
+  /** The foes show what they will do. */
+  aim(): void {
     const { s } = this;
     const sees = this.crew.some((m) => m.d.on.foresees?.(this, null, m.d.n)) || s.arms.some((a) => this.defs(a).some((d) => d.on.foresees?.(this, a, d.n)));
     const waits = (x: Act): boolean => x.t !== "load" && (x.in ?? 0) > 0;

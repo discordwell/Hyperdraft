@@ -50,7 +50,7 @@ const GASH = /* glsl */ `
 uniform vec4 wounds[5]; uniform vec3 woundOut[5];
 void slot4(int i, out vec3 X, out vec3 T, out vec3 A, out vec2 half2, out float slant){
   A = woundOut[i]; X = normalize(vec3(1.,0.,0.) - A*A.x); T = cross(A, X); float w = wounds[i].w;
-  half2 = vec2(.035+.20*w, .13+.40*w); slant = float(i)==1. ? -.30 : float(i)==3. ? -.15 : float(i)==2. ? .55 : .38;
+  half2 = vec2(.035+.165*w, .13+.31*w); slant = float(i)==1. ? -.30 : float(i)==3. ? -.15 : float(i)==2. ? .55 : .38;
 }
 // 1 at the edge of it, 0 in the middle; big far away. The sides of her are alike, so one table serves both
 float gash(vec3 p, int i, out vec3 away){
@@ -80,15 +80,17 @@ vec3 whole(vec3 p){
 const VERT = /* glsl */ `
 in vec4 mat; in vec4 bake; in vec4 anim; in vec3 q;
 ${MOVE}
-out vec3 vPos, vW, vN, vQ; out vec4 vMat, vBake, vState; out float vAnimZ;
+out vec3 vPos, vW, vN, vQ; out vec4 vMat, vBake, vState; out float vAnimZ, vGone;
 void main(){
   vAnimZ = anim.z;
   vec3 p = position, n = normalize(normal);
   int part = int(anim.w*255.+.5); float own = anim.y, u = anim.x;
   vec4 st = texelFetch(states, ivec2(part,0), 0), root = texelFetch(states, ivec2(part,1), 0), push = texelFetch(states, ivec2(part,2), 0);
+  float away0 = 0.;
   if (part > 0) {
-    float near = smoothstep(.0,.32, distance(p, root.xyz)); float gone = (1.-st.x)*own*near; p = mix(root.xyz, p, 1.-gone); n = normalize(mix(n, normalize(vec3(.001, root.y*.8, root.z)), gone*step(st.x,.9)*.9));
-    p = mix(p, root.xyz, st.z*.22*own*near);
+    // what is not there lies flat on her, like a lid over the place it grows from
+    float gone = (1.-st.x)*own; vec4 lid = texelFetch(states, ivec2(part,3), 0); vec3 d = p-root.xyz, l = d - lid.xyz*dot(d,lid.xyz); p = mix(p, root.xyz + l/max(1., length(l)/lid.w), gone); n = normalize(mix(n, lid.xyz, gone*.97)); away0 = gone;
+    p = mix(p, root.xyz, st.z*.22*own);
     p += push.xyz*own*mix(1., pow(u,1.3), push.w);
   }
   float metal0 = mat.w;
@@ -105,14 +107,14 @@ void main(){
   p += n*u*breathe*.16*sin(time*1.7 + p.x*3.1 + p.y*2.3);
   #endif
   p = whole(p);
-  vPos = position; vW = p; vN = n; vQ = q; vMat = mat; vBake = bake; vState = vec4(u, st.y, st.z, st.w)*vec4(1.,own,own,own);
+  vPos = position; vW = p; vN = n; vQ = q; vMat = mix(mat, vec4(.1,0.,0.,0.), away0); vBake = mix(bake, vec4(.85,.1,.5,0.), away0); vGone = away0; vState = vec4(u, st.y, st.z, st.w)*vec4(1.,own,own,own);
   gl_Position = projectionMatrix*viewMatrix*vec4(p,1.);
 }`;
 
 const FLESH = /* glsl */ `
 ${COMMON}
 uniform sampler3D pores, cords, cloud; uniform mediump sampler2DArray painted;
-in vec3 vPos, vW, vN, vQ; in vec4 vMat, vBake, vState; in float vAnimZ; out vec4 outColor;
+in vec3 vPos, vW, vN, vQ; in vec4 vMat, vBake, vState; in float vAnimZ, vGone; out vec4 outColor;
 ${GASH}
 vec2 dh;
 float g(sampler3D t, vec3 c, float amp){ vec4 s=texture(t,c); vec3 e=(s.rgb*2.-1.)*8.*amp; dh += vec2(dot(e,dFdx(c)), dot(e,dFdy(c))); return s.a; }
@@ -140,6 +142,7 @@ void main(){
   vec3 seams = abs(fract(vQ*vec3(3.1,2.6,2.6)+.5)-.5)/vec3(3.1,2.6,2.6);
   float seam = 0.;
   { float s1 = smoothstep(.012,.004, seams.x); seam = s1*metal; dh += vec2(dFdx(s1),dFdy(s1))*-.006*metal; }
+  dh *= 1.-smoothstep(0.,.3,vGone);
   vec3 N = bend(N0, vW, dh);
 
   // ---- what colour it is
@@ -178,7 +181,7 @@ void main(){
   }
   #endif
   gore *= 1.-metal; rim *= 1.-metal; ao = mix(ao, 1., gore*.6);
-  base = mix(base, C(.70,.40,.42)*(.85+.3*fi), rim*.62); base = mix(base, mix(C(.60,.24,.27), C(.80,.55,.52), smoothstep(.45,.7,fine)), gore*.9); wet = max(wet, gore); skin *= 1.-gore;
+  base = mix(base, C(.68,.42,.47)*(.85+.3*fi), rim*.62); base = mix(base, mix(C(.56,.25,.30), C(.78,.56,.57), smoothstep(.45,.7,fine)), gore*.9); wet = max(wet, gore); skin *= 1.-gore;
   float flesh = 1.-metal, live = skin + wet + ten*.7 + bone*.15;
 
   // ---- how it shines
@@ -218,7 +221,7 @@ void main(){
   float gl = glow*(1.-ink*.0)*(.75+.25*sin(time*1.3+vPos.x*4.)) ;
   col += ember*gl*gl*2.1*(.35+.65*pow(nv,1.4)) + ember*glow*.12;
   col += ember*run*(vein*.55+.05)*(.25+thin)*skin*.35;
-  col += C(1.,.60,.56)*(rim*rim*.06+gore*.11)*(.8+.2*sin(time*2.4+vPos.x*3.));
+  col += C(1.,.62,.62)*(rim*rim*.045+gore*.11)*(.8+.2*sin(time*2.4+vPos.x*3.));
   float li = vState.y; col += li*(C(.70,1.,.92)*(.10+.65*pow(1.-nv,2.2)) + base*.35);
   col += vState.w*C(1.,.97,.90)*(.35+.9*pow(1.-nv,2.));
   #ifdef SHEET
@@ -301,7 +304,7 @@ void main(){
   vec3 A = woundOut[i]*vec3(1.,1.,side), n = normalize(cross(a,b)); if (dot(n,A) < 0.) n = -n; if (r < .05) n = A;
   p = whole(p); vW = p; vN = n; vD = vec3(t, r, float(i)); vSize = wounds[i].w; gl_Position = projectionMatrix*viewMatrix*vec4(p,1.);
   // it is let into her where she may be thinner than it is deep, so it stands in the depth of the picture where the skin does
-  vec4 s = projectionMatrix*viewMatrix*vec4(p + A*(r < 1. ? deepAt(r, vSize) : 0.),1.); gl_Position.z = s.z/s.w*gl_Position.w;
+  vec4 s = projectionMatrix*viewMatrix*vec4(p + A*((r < 1. ? deepAt(r, vSize) : 0.) - .07),1.); gl_Position.z = s.z/s.w*gl_Position.w;
 }`;
 const HOLE_F = /* glsl */ `
 ${COMMON}
@@ -311,14 +314,14 @@ void main(){
   vec2 dh = vec2(0.); vec3 c1 = vec3(cos(vD.x)*1.1, sin(vD.x)*1.1, r*.22 + vD.z), c2 = vW*.8; vec4 a = texture(cloud,c1), b = texture(pores,c2), v = texture(cords, vW*.35);
   { vec3 e = (a.rgb*2.-1.)*8.*.030; dh += vec2(dot(e,dFdx(c1)),dot(e,dFdy(c1))); e = (b.rgb*2.-1.)*8.*.012; dh += vec2(dot(e,dFdx(c2)),dot(e,dFdy(c2))); }
   vec3 N = bend(N0, vW, dh); float cut = r + (a.a-.5)*.35, deep = smoothstep(.95,.15,cut);
-  vec3 base = mix(C(.62,.22,.23), C(.44,.08,.11), smoothstep(.35,.62,a.a)); base = mix(base, C(.84,.66,.60), smoothstep(.80,.95,cut)*.85);   // under the skin a pale band, then the red
+  vec3 base = mix(C(.56,.19,.24), C(.38,.06,.11), smoothstep(.35,.62,a.a)); base = mix(base, C(.80,.62,.65), smoothstep(.84,.97,cut)*.8);   // under the skin a pale band, then the red
   base = mix(base, C(.76,.46,.44), smoothstep(.60,.70,a.a)*.6*(1.-deep)); base = mix(base, C(.24,.02,.05), deep*deep*.92); base = mix(base, C(.20,.05,.16), smoothstep(.3,.55,v.a)*.5);
   float ao = mix(1.,.24,deep), nv = sat(dot(N,V)); 
   vec3 kd = clamp((vec3(dot(N,keyDir))+vec3(.5,.25,.2))/1.4,0.,1.);
   vec3 col = base*(KEY*kd*.36*ao + RIM*sat(dot(N,rimDir))*.12*ao + amb(N)*ao*.75);
   col += (spec(N,V,keyDir,.15,vec3(.045))*KEY*.9 + spec(N,V,rimDir,.15,vec3(.045))*RIM*.4)*mix(1.,.6,deep) + room(reflect(-V,N),.14)*fres(vec3(.045),nv,.14)*mix(1.,.55,deep);
   float beat = .72+.28*sin(time*2.4+vW.x*3.);
-  col += C(1.,.25,.27)*pow(deep,3.)*beat*(.02+.08*vSize) + C(1.,.62,.56)*smoothstep(.7,1.,cut)*.07*beat;
+  col += C(1.,.25,.27)*pow(deep,3.)*beat*(.02+.08*vSize) + C(1.,.66,.68)*smoothstep(.7,1.,cut)*.05*beat;
   outColor = vec4(film(col),1.);
 }`;
 // What leaves it: drops that let go of the lower lip, hang, and drift away.
@@ -340,7 +343,7 @@ const DROP_F = /* glsl */ `
 ${COMMON}
 in vec3 vN, vW; in float vR; out vec4 outColor;
 void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition-vW); float nv = sat(dot(N,V));
-  vec3 base = mix(C(.72,.06,.10), C(.36,.02,.07), nv*.7), col = base*(KEY*(sat(dot(N,keyDir))*.34+.10) + amb(N)*.6 + RIM*.05) + C(1.,.30,.26)*pow(1.-nv,2.)*.35;
+  vec3 base = mix(C(.44,.05,.11), C(.24,.01,.05), nv*.7), col = base*(KEY*(sat(dot(N,keyDir))*.34+.10) + amb(N)*.6 + RIM*.05) + C(1.,.38,.42)*pow(1.-nv,2.5)*.16;
   col += spec(N,V,keyDir,.10,vec3(.045))*KEY + spec(N,V,rimDir,.12,vec3(.045))*RIM*.6 + room(reflect(-V,N),.08)*fres(vec3(.045),nv,.08);
   outColor = vec4(film(col),1.); }`;
 

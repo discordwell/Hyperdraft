@@ -63,7 +63,7 @@ const hidden = (c: C, f: SeenFoe): boolean => {
 
 /** What hides behind another? */
 export const tagalong = foe({
-  act: 1, hull: 20, pull: 5, wreck: 4, parts: CARRIES.tagalong, n: { first: 4, hit: 8 },
+  act: 1, hull: 20, pull: 5, wreck: 4, parts: CARRIES.tagalong, n: { first: 4, hit: 7 },
   text: "Out of reach behind the biggest ship until that one is caught.",
   plan: (_f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: turn === 1 ? n.first : n.hit }],
   on: {
@@ -82,7 +82,7 @@ export const bumboat = foe({
 
 /** Which wreck do you want enough to hold now? */
 export const wrecker = foe({
-  act: 1, hull: 36, pull: 8, wreck: 7, parts: CARRIES.wrecker, n: { first: 6, hit: 7, more: 3 },
+  act: 1, hull: 36, pull: 7, wreck: 7, parts: CARRIES.wrecker, n: { first: 6, hit: 7, more: 3 },
   text: "Takes a loose wreck instead of firing. Each one makes its shot {more} larger.",
   plan: (f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: (turn === 1 ? n.first : n.hit) + n.more * f.has.length }],
   on: {

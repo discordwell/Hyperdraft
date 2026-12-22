@@ -36,7 +36,6 @@ export function PartPicture({ card, w, h }: { readonly card: CardOffer; readonly
 
 /** Its grip, how strong and for how many turns, and a second hand when it takes two places. */
 export function Grip({ face, size }: { readonly face: PartFace; readonly size: number }) {
-  if (face.grip === null) return null;
   return (
     <span className="hf-grip-of" data-changed={face.gripChanged} style={{ fontSize: size }} aria-label={`grip ${face.grip}, ${face.places} ${face.places === 1 ? "place" : "places"}`}>
       <b>{face.grip}</b>{face.places > 1 && <span>{Array.from({ length: face.places }, (_, i) => <Hand key={i} size={size * 0.5} />)}</span>}

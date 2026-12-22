@@ -7,6 +7,7 @@ import { PEOPLE } from "../content/people.ts";
 import type { CardInDeck, CardOffer, Held } from "../rules/types.ts";
 import { dealt } from "./shapes.ts";
 import type { Part } from "./ship.ts";
+import { KINDS } from "./ship.ts";
 
 /** What of the run she is drawn from. */
 export type Body = {
@@ -48,17 +49,21 @@ export const boxPart = (i: number): string => `box:${i}`;
 /** The part that is only being thought about: what is pointed at and not taken yet. */
 export const MAYBE = "maybe";
 
+/** What stands for a kind that the ship cannot draw yet. */
+const KIN: Readonly<Record<string, string>> = { bell: "mast", cable: "tendril", clamp: "claw", fan: "sail", furnace: "engine", heart: "gland", hook: "claw", horn: "spine", jaw: "maw", lamp: "eye", net: "tendril", tongue: "tendril" };
+const kindOf = (looks: string | undefined, or: string): string => (looks === undefined ? or : looks in KINDS ? looks : (KIN[looks] ?? or));
+
 /** A card as a part, before anything says where. */
 export function lookOf(card: Pick<CardOffer, "id" | "level" | "way">, id: string): Part {
   const c = CARDS[card.id as keyof typeof CARDS] as { readonly looks: string; readonly family: string; readonly rarity: string } | undefined;
   const metal = c?.family === "taken" || card.way === "metal";
   return {
-    id, kind: c?.looks ?? "gland", level: card.level, origin: metal ? "taken" : "grown",
+    id, kind: kindOf(c?.looks, "gland"), level: card.level, origin: metal ? "taken" : "grown",
     size: c?.rarity === "rare" ? 1.5 : c?.rarity === "uncommon" ? 1.2 : c?.family === "start" ? 0.85 : 1,
   };
 }
-const personLook = (id: string): string => (PEOPLE as Readonly<Record<string, { readonly looks: string }>>)[id]?.looks ?? "nerve";
-const armLook = (kind: string): string => (ARMS as Readonly<Record<string, { readonly looks: string }>>)[kind]?.looks ?? "arm";
+const personLook = (id: string): string => kindOf((PEOPLE as Readonly<Record<string, { readonly looks: string }>>)[id]?.looks, "nerve");
+const armLook = (kind: string): string => kindOf((ARMS as Readonly<Record<string, { readonly looks: string }>>)[kind]?.looks, "arm");
 
 /** All of her. */
 export function partsOf(body: Body): Part[] {

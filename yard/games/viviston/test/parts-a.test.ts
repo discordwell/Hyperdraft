@@ -132,16 +132,13 @@ describe("thickSkin", () => {
     expect(after.wounds[2]?.n).toBe(3);
   });
   it("own: a wound that closes in it is a plate, as large as the wound was at its largest", () => {
-    const s = board({ hand: ["thickSkin+own", "thickSkin+own"], foes: [shoots(2, 4)], wounds: { 2: 10 } });
-    // 10, squeezed to 4, hit for 4 to 8, squeezed by 4: the next squeeze closes it.
-    const open = end(press(s, "grab:a0:w2", "grab:a1:w2"));
-    expect(open.wounds[2]?.n).toBe(8);
-    const last = end(press(put(open, []), "drop:a1"));
-    expect(last.wounds[2]?.n).toBe(6);
-    const seam = end(press(board({ hand: ["thickSkin+own", "palm"], foes: [POST], wounds: { 2: 6 } }), "grab:a0:w2", "grab:a1:w2"));
-    expect(seam.wounds[2]?.n).toBe(0);
-    expect(seam.things.map((x) => [x.kind, x.n, x.rib])).toEqual([["plate", 6, 2]]);
-    expect(seam.arms.find((a) => a.id === "a0")?.on).toBe(seam.things[0]?.id);
+    // 10, squeezed to 1, hit for 4, and closed.
+    const open = end(press(board({ hand: ["thickSkin+own", "seam"], foes: [shoots(2, 4)], wounds: { 2: 10 } }), "grab:a0:w2", "grab:a1:w2"));
+    expect(open.wounds[2]?.n).toBe(5);
+    const shut = end(put(open, []));
+    expect(shut.wounds[2]?.n).toBe(0);
+    expect(shut.things.map((x) => [x.kind, x.n, x.rib])).toEqual([["plate", 10, 2]]);
+    expect(shut.arms.find((a) => a.id === "a0")?.on).toBe(shut.things[0]?.id);
   });
   it("own: one wound is one plate, though two of them are on it", () => {
     const s = end(press(board({ hand: ["thickSkin+own", "thickSkin+own"], foes: [POST], wounds: { 2: 6 } }), "grab:a0:w2", "grab:a1:w2"));

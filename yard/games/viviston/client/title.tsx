@@ -12,7 +12,8 @@ import type { Difficulty } from "../rules/types.ts";
 import { Her, within } from "./her-layer.tsx";
 import { Mark } from "./marks.tsx";
 import type { Props } from "./parts.tsx";
-import { Opener, SoundSwitch, Water, isPhone } from "./parts.tsx";
+import { Water } from "./water.tsx";
+import { Opener, SoundSwitch, isPhone } from "./parts.tsx";
 import { dealt } from "./shapes.ts";
 import { TITLE, TITLE_WORDS } from "./words.ts";
 
@@ -38,7 +39,7 @@ export function Title({ box, model, send }: Props) {
   const press = (difficulty: Difficulty): void => (saved ? send({ kind: "local", msg: { m: "sure", difficulty } }) : start(difficulty));
   return (
     <div className="hf" data-form={box.form ?? "desk"} data-page="title" style={{ width: w, height: h } as CSSProperties}>
-      <Water tone="dark" />
+      <Water place="title" />
       <Her {...STARTER_BODY} size={box} view={phone ? within(box, 104, h - 58, 0.7) : within(box, 222, h - 104)} />
       <div className="hf-title">
         <Name />

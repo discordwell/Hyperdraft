@@ -24,11 +24,14 @@ export function bridge(book: FightBook): FightDoor<State> {
     over: (s) => s.over,
     health: (s) => ({ you: s.blood, youMax: s.max, foes: hulls(s), foesMax: s.foes.reduce((n, f) => n + f.max, 0) }),
     value: (s) => {
-      if (s.over === "lost") return -1000;
+      const hull = s.foes.reduce((n, f) => n + f.hull + 6, 0);
+      const kept = s.things.filter((x) => x.kind === "wreck" && holding(s, x.id)).length;
+      if (s.over === "won") return 1000 + s.blood * 3 + kept * 6 - s.turn;
+      if (s.over === "lost") return -1000 + s.turn - hull;
       const wounds = s.wounds.reduce((n, w) => n + w.n, 0);
-      const wrecks = s.things.reduce((n, x) => n + (x.kind === "wreck" ? (holding(s, x.id) ? 9 : 2) : x.kind === "crate" ? 3 : x.kind === "plate" ? 1 : 0), 0);
-      const foes = s.foes.reduce((n, f) => n + 6 + f.hull * 0.8 - (f.rib !== null ? 6 : 0) - 0.3 * s.arms.reduce((g, a) => g + (a.on === f.id ? a.grip : 0), 0), 0);
-      return s.blood - wounds * 1.6 + wrecks - foes + (s.over === "won" ? 30 : 0);
+      const things = s.things.reduce((n, x) => n + (x.land !== null ? -x.n : x.home !== null || x.stands || holding(s, x.id) ? x.n * 0.35 : 0), 0);
+      const grips = s.arms.reduce((n, a) => n + (a.on?.startsWith("f") === true ? a.grip * 0.5 : 0), 0);
+      return s.blood * 1.6 - hull - 1.6 * wounds + things + grips - 2 * s.turn;
     },
     guess: (s, seed) => guess(k, s, seed),
     // What she sees can be tried like the fight itself: the order of the deck and the dice are not the true ones.

@@ -2,7 +2,7 @@
 // step back, and the things that can be chosen.
 
 import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from "react";
-import { Fragment, useEffect, useLayoutEffect, useRef } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import { tongue } from "../content/game.ts";
 import type { Can, Observation, Room } from "../rules/observe.ts";
 import { SIEGE, harderAt } from "../rules/siege.ts";
@@ -22,11 +22,12 @@ import { faceOf, lineOf, linesOf, waysOf } from "./face.ts";
 import type { Body, Maybe } from "./her.ts";
 import { boxPart, cardPart, nextRack, personPart, racksOf } from "./her.ts";
 import type { Stand } from "./her-layer.tsx";
-import { Her, Tendon, under, useTouch, within } from "./her-layer.tsx";
+import { Her, Tendon, useTouch, within } from "./her-layer.tsx";
 import type { MarkName } from "./marks.tsx";
 import { Box, Face, Mark } from "./marks.tsx";
 import type { Will } from "./point.ts";
 import { point, usePoint } from "./point.ts";
+import { Water } from "./water.tsx";
 import { BAR, ROOM, UNDO, WHY, days } from "./words.ts";
 
 export type Props = ViewProps<Shape>;
@@ -49,12 +50,6 @@ export function overhead(box: DesignBox, rest: number, bare: boolean): Stand {
 // ---------------------------------------------------------------------------
 // The page.
 
-/** The water behind the page: its light says where in the journey she is. */
-export function Water({ tone }: { readonly tone: string }) {
-  useLayoutEffect(() => { under().water.dataset["tone"] = tone; }, [tone]);
-  return null;
-}
-
 export function Page(props: Props & { readonly at: string; readonly children: ReactNode; readonly stand?: Stand; readonly foot?: ReactNode; /** Nothing can be taken back here. */ readonly last?: boolean; /** Where the page's own things begin, under her. */ readonly rest?: number; /** No line of words stands over her. */ readonly bare?: boolean; readonly preview?: boolean; /** Parts of her out of sight for now. */ readonly hidden?: readonly string[]; /** She is not drawn, or not touched. */ readonly without?: "her" | "touch"; readonly body?: Body }) {
   const { box, model, send, at, stand, without, rest = restOf(props.box), bare = false } = props;
   const { obs } = model;
@@ -64,13 +59,14 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
   if (obs === null) return null;
   return (
     <div className="hf" data-form={box.form ?? "desk"} data-page={at} data-act={obs.act} style={{ width: box.size.w, height: box.size.h, "--bar": `${barOf(box)}px`, "--rest": `${rest}px` } as CSSProperties}>
-      <Water tone={`act${obs.act}`} />
+      <Water place={at} act={obs.act} />
       <Her {...(props.body ?? bodyOf(obs))} size={box} view={stand ?? overhead(box, rest, bare)} away={without === "her"} {...(props.hidden === undefined ? {} : { hidden: props.hidden })} {...(props.preview === undefined ? {} : { preview: props.preview })} />
       <Tendon />
       <Bar {...props} obs={obs} />
       <main className="hf-main">{props.children}</main>
       {model.local.says !== null && at !== "end" && at !== "chart" && <p className="hf-says">{model.local.says}</p>}
-      <footer className="hf-foot">{props.last !== true && <Undo />}{props.foot}</footer>
+      {props.last !== true && <Undo />}
+      <footer className="hf-foot">{props.foot}</footer>
       <OnHer box={box} obs={obs} send={send} />
       <Peeked box={box} />
       {!isPhone(box) && at !== "chart" && <Ways />}

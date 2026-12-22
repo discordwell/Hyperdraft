@@ -1,0 +1,98 @@
+// A board for a test: these hands, these foes, these things, and keys to press on it. HOOKS.md, "Testing one".
+
+import { ARMS } from "../content/arms.ts";
+import { PARTS } from "../content/cards.ts";
+import { KINDS } from "../content/foes.ts";
+import { PEOPLE } from "../content/people.ts";
+import { can, copy, Fight, type FightBook, forecast, keys, know, lay, step } from "../fight/engine.ts";
+import { type Act, type Arm, type Foe, foe, type Rule, type State, type Thing, type ThingKind } from "../fight/types.ts";
+import type { Json, Way } from "../rules/types.ts";
+
+/** A foe that does each turn what the board says, and nothing else. */
+const post = foe({ act: 0, hull: 100, pull: 99, wreck: 6, parts: [], n: {}, text: "", plan: (f) => JSON.parse(String(f.memo["acts"] ?? "[]")) as Act[] });
+
+const rulesOf = (of: Readonly<Record<string, { readonly fight?: object }>>): Record<string, Rule<any>> =>
+  Object.fromEntries(Object.entries(of).flatMap(([id, x]) => (x.fight && "on" in x.fight ? [[id, x.fight as Rule<any>]] : [])));
+export const BOOK: FightBook = { parts: PARTS, people: rulesOf(PEOPLE), places: rulesOf(ARMS), foes: { ...KINDS, post }, name: (id) => id };
+export const K = know(BOOK);
+
+/** `acts`: what a `post` does every turn (any other kind: this turn). `caught`: it stays caught though nobody holds it. */
+export type OnBoard = { readonly kind?: string; readonly hull?: number; readonly pull?: number; readonly acts?: readonly Act[]; readonly caught?: true };
+export type Lying = { readonly kind: ThingKind; readonly n?: number; readonly of?: string; /** The hand that holds it. */ readonly in?: string; readonly rib?: number; /** It stands there with no hand on it. */ readonly stands?: true };
+export type Board = {
+  /** "whip", "whip+own", "whip+metal", "whip+both": they are a0, a1, ... */
+  readonly hand: readonly string[];
+  /** Under them in the deck, numbered on. The last is drawn first. */
+  readonly deck?: readonly string[];
+  /** The same, among the spent. */
+  readonly gone?: readonly string[];
+  /** Kinds, or a post as you say: f1, f2, ... */
+  readonly foes?: readonly (string | OnBoard)[];
+  /** They drift, unless they are held or stand. Their ids: `s.things`. */
+  readonly things?: readonly Lying[];
+  /** Containers on her back: c0, c1, ... */
+  readonly crates?: number;
+  /** By rib. */
+  readonly wounds?: Readonly<Record<number, number>>;
+  /** What hands hold as it begins, no act used: { a0: "f1" }. */
+  readonly on?: Readonly<Record<string, string>>;
+  readonly people?: readonly string[];
+  /** Kinds of place; five plain ones. */
+  readonly places?: readonly string[];
+  readonly blood?: number;
+  readonly lights?: number;
+  readonly city?: number;
+  readonly turn?: number;
+  readonly seed?: number;
+  readonly carry?: Readonly<Record<string, Json>>;
+};
+
+export function board(o: Board): State {
+  const cards = [...o.hand, ...(o.gone ?? []), ...(o.deck ?? [])].map((x) => { const [id = "", way] = x.split("+"); return { uid: null, id, way: (way ?? null) as Way | "both" | null }; });
+  const f = new Fight(K, lay({
+    seed: o.seed ?? 1, group: "", act: 1, rank: "fight", foes: [], deck: cards, people: (o.people ?? []).map((id) => ({ id, counts: {} })), places: o.places ?? ["plain", "plain", "plain", "plain", "plain"],
+    blood: o.blood ?? 70, max: 70, containers: o.crates ?? 0, lights: o.lights ?? 40, city: o.city ?? 0, hits: 1, begins: [], carry: o.carry ?? {},
+  }));
+  const { s } = f;
+  s.turn = o.turn ?? 1;
+  o.hand.forEach((_, i) => f.fetch(s.deck.find((c) => c.id === `a${i}`) as State["deck"][number]));
+  s.gone = s.deck.splice(0, o.gone?.length ?? 0);
+  for (const x of o.foes ?? []) {
+    const p = typeof x === "string" ? { kind: x } : x;
+    const g = f.enter(p.kind ?? "post") as Foe;
+    if (p.hull !== undefined) g.hull = g.max = p.hull;
+    if (p.pull !== undefined) g.pull = p.pull;
+    if (p.acts !== undefined) f.memo(g, "acts", JSON.stringify(p.acts));
+    if (p.caught) g.kept = 99;
+  }
+  f.aim();
+  (o.foes ?? []).forEach((x, i) => {
+    if (typeof x !== "string" && x.kind !== undefined && x.acts !== undefined) (s.foes[i] as Foe).acts = x.acts;
+  });
+  for (const x of o.things ?? []) {
+    const y = f.scrap(x.n ?? (x.kind === "crate" ? 7 : 6), { ...(x.rib === undefined ? {} : { rib: x.rib }), ...(x.stands ? { stands: true } : {}) }) as Thing;
+    // Its id must say what it is.
+    Object.assign(y, { id: `${{ crate: "c10", wreck: "k", shell: "s", plate: "p", gun: "g", scrap: "h" }[x.kind]}${y.id.slice(1)}`, kind: x.kind, of: x.of ?? (x.kind === "wreck" || x.kind === "gun" ? "post" : null) });
+    if (x.in !== undefined) f.give(f.hand(x.in) as Arm, y.id);
+  }
+  for (const [rib, n] of Object.entries(o.wounds ?? {})) Object.assign(s.wounds[Number(rib)] as object, { n, was: n });
+  for (const [a, id] of Object.entries(o.on ?? {})) f.give(f.hand(a) as Arm, id);
+  f.look();
+  return copy(s);
+}
+
+/** Does these one after another; each must be allowed. */
+export const press = (s: State, ...pressed: readonly string[]): State =>
+  pressed.reduce((at, key) => {
+    if (!can(K, at, key)) throw new Error(`cannot "${key}"; there is: ${keys(K, at).join(" ")}`);
+    return step(K, at, key).state;
+  }, s);
+/** So many turns end. */
+export const end = (s: State, turns = 1): State => press(s, ...Array.from({ length: turns }, () => "end"));
+/** The state as the page foretells it: the end of this turn, before the next one begins. */
+export const night = (s: State): State => forecast(K, s).state;
+export const allowed = (s: State, key: string): boolean => can(K, s, key);
+/** What the page is told of this act. */
+export const events = (s: State, key: string): readonly Json[] => step(K, s, key).events;
+/** To ask what a hook could: `ask(s).caught(...)`, `power`, `front`, `pullOf`. */
+export const ask = (s: State): Fight => new Fight(K, copy(s));

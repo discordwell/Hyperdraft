@@ -1,0 +1,423 @@
+// What happens exactly, where a part's words leave a question: under each part, person and arm on their page. These are
+// rules and no advice: nothing here says what a part is good for or what goes with it. No number that can be tuned is
+// typed: a number stands on the part itself, and `{x}` prints it from the part's own `n`.
+
+export type Exact = { /** As it comes, and grown further too. */ readonly as?: string; readonly own?: string; readonly metal?: string };
+
+export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
+  // What she sets out with.
+  palm: {
+    own: "The same thing can also be the same ship or the same wound. The other Palm need not have grown further. A third Palm does not double it again.",
+    metal: "It hits with all the grip it has at that moment, and has then let go.",
+  },
+  seam: {
+    as: "On anything but a wound it holds with its plain grip.",
+    own: "Only while it holds a wound itself. The others get smaller by its plain grip, not by the larger one, whether a hand is on them or not. A wound under a Cork stays as it is.",
+    metal: "Only what this hand closed counts, and never more than the wound had left.",
+  },
+  sling: {
+    as: "It may take hold of a thing and throw it in the same turn. A ship still has to have been caught for a turn.",
+    own: "After its first throw it may take hold and throw once more. After the second it is limp. The first throw was a letting go too.",
+    metal: "Any ship it has a hand on, as soon as that ship is caught.",
+  },
+  greatArm: {
+    own: "Once it has held the same thing through the end of a turn. The place is filled at the next draw.",
+    metal: "Once when it takes hold, and again when the turn ends.",
+  },
+  // Grown, common.
+  thickSkin: {
+    as: "A rib with a wound can be bare too. The plate stands at that rib, in this hand, and can be moved and thrown like any thing. Let go of, it drifts.",
+    own: "As large as the wound was at its largest. The plate stays in this hand, and stands at that rib if the rib is bare.",
+    metal: "All shots that are shown at that rib at that moment, added up. Never less than the plate it grows otherwise.",
+  },
+  everybodyPull: {
+    as: "It is counted anew at every moment. Limp and empty hands do not count. A hand that holds a hand does, and so does a Finger.",
+    own: "The same thing can also be the same ship or the same wound.",
+    metal: "Only full pairs count. A container in a hand is not on her back.",
+  },
+  raw: {
+    as: "How large the wound is does not matter.",
+    own: "Every wound counts then, the one this hand is on too.",
+    metal: "Each time a rib that had no wound gets one, by a shot or by a part. An old wound that grows does not count.",
+  },
+  itchyPalm: {
+    as: "For any reason. It then goes among the spent and is stronger when it is drawn again.",
+    own: "The grip is there at once.",
+    metal: "By the grip it has after it grew stronger. If it slipped, by the grip it will come back with.",
+  },
+  whip: {
+    as: "For any reason, a slip too. The ships are hurt one after another, from the left.",
+    own: "It counts every other hand that let go earlier in this turn, each once.",
+    metal: "For the rest of the fight. A pull never falls under 1.",
+  },
+  goodRiddance: {
+    as: "It lasts for this turn, the squeeze that ends it included. A hand that lets go because of that same squeeze comes too late.",
+    own: "What it has when it takes hold is added to its grip, and tires like grip. Hands that let go later in the turn add to it as before.",
+    metal: "Only what it throws itself.",
+  },
+  cork: {
+    as: "What other hands do on that wound does nothing. A shot that reaches her there goes in under the Cork: the wound grows, and the Cork loses 1 grip, also while another hand holds it. When it slips, all of the wound bleeds. On anything but a wound it is a plain hand and tires.",
+    own: "When the turn ends, rounded up.",
+    metal: "When the turn ends, before anything bleeds. The numbers of the two are added to this wound, and those two are closed. Hands on them let go.",
+  },
+  hug: {
+    as: "For the rest of the fight, and never under 1. For catching it counts like any hand. On a thing or a wound it is a plain hand.",
+    own: "The pull can now fall to 0. From then on that ship is caught for good, whether a hand is on it or not. With no hand on it, it stands in front of nothing, and its wreck is in nobody's hand.",
+    metal: "Every shot of that ship is smaller by all the pull this hand has taken from it, for the rest of the fight.",
+  },
+  holdStill: {
+    as: "Let go of in your turn, it stays caught through the end of this turn. If the hand slips as the turn ends, through the end of the next. With no hand on it, it stands in front of nothing.",
+    own: "It counts the ends of turns this hand has held it, and at least 1.",
+    metal: "Any ship it lets go of.",
+  },
+  pinkie: {
+    as: "Empty, it takes its place. The place it frees is filled at the next draw.",
+    own: "At each end of a turn, for this fight. The new one has grown the same way, and is shuffled into the deck.",
+    metal: "It is not changed for another hand when it is empty. After it has let go, its grip is whole again next turn.",
+  },
+  pouch: {
+    as: "Put down or slipped, not thrown or passed. It goes back on the stack it came from. If another hand still holds the container, nothing happens.",
+    own: "The wreck lies on her back like a container, and can be taken up again.",
+    metal: "A container that was shot at comes back whole all the same.",
+  },
+  mother: {
+    as: "It doubles what that hand has after its own words. Two Mothers on one hand make it four times. The hand she holds does not tire. Mother does.",
+    own: "All the way down a chain of hands.",
+    metal: "Twice what it is when Mother lets go, until that hand lets go too.",
+  },
+  handMeDown: {
+    as: "Whatever the other hand held. The other hand has let go and is limp.",
+    own: "A thing grows by it, a ship is hurt by it, and a wound gets smaller by it.",
+    metal: "It is added to its own, for as long as it holds this.",
+  },
+  greenThumb: {
+    as: "When the turn ends, before the ships fire. A container, a wreck, a shell or a plate. On a ship or a wound it is a plain hand.",
+    own: "Until that hand lets go.",
+    metal: "It starts again when it takes hold of something else.",
+  },
+  // Taken, common.
+  readingLamp: {
+    as: "At once: the lines on the page move. It is the rib of the wound it holds, or the one that what it holds stands in front of. If that stands nowhere, nothing changes. Holding a hand, it goes by what that hand holds. A shell goes where the Lamp points as it is fired. Of two Lamps, the one that took hold first counts.",
+    own: "For the rest of the fight, until a Reading Lamp holds something else.",
+    metal: "Once for each shot, before it lands. A ship that breaks by it does not fire that shot.",
+  },
+  dogLead: {
+    as: "You choose the rib, as with a caught ship. If it is not caught, it still does what it showed, and a shot of its own at that rib hits itself.",
+    own: "If something else stands at one of those ribs, that is hit.",
+    metal: "Shots, throws and shells, not squeezes. For as long as this hand holds it.",
+  },
+  coatHooks: {
+    as: "It slips also when another hand holds it, and on a turn when no hand tires. Holding anything but a ship it is a plain hand.",
+    own: "With its full grip again. It has still not had its act. If only one ship is left, it takes that one again.",
+    metal: "At each end of a turn when no hand is on that ship. It adds up.",
+  },
+  doorstop: {
+    as: "Put down or slipped, not thrown or passed. It takes hits there and does not drift. A hand can take it again. If it stood nowhere, it stands at the rib it is over, or at a bare one. It does not pay when the fight ends.",
+    own: "It counts as held.",
+    metal: "While the thing stands there with no hand on it.",
+  },
+  frontDoor: {
+    as: "Nothing goes through to her either. At 0 grip it slips at once, and the next shot finds the rib bare. Shells count. It costs the grip also while another hand holds this one.",
+    own: "The grip it has at that moment, with everything that is added to it.",
+    metal: "The one with the most grip pays. If there is no other hand on it, this one does.",
+  },
+  bootScraper: {
+    as: "It is limp after. It cannot take hold of anything.",
+    own: "Even if another hand held that ship. It then holds the wreck with its own grip.",
+    metal: "On and on, as long as something is left over. Each ship once.",
+  },
+  letterbox: {
+    as: "A shot of a ship that is not caught. That ship then does not fire it. The shell can stand in front of a rib. A shell that is in the air already can be taken by any hand.",
+    own: "Their numbers are added. Shells that it throws high, and all else it does, still come.",
+    metal: "Only a shell. At any ship.",
+  },
+  sorryGun: {
+    as: "At once, one shot for each other hand, whatever the reason. When the Sorry Gun itself lets go, it does not shoot.",
+    own: "It starts again each turn.",
+    metal: "From there it shoots for what is printed, and never more.",
+  },
+  looseOne: {
+    as: "After the other throw is done. It is not its act, but it has let go. If that ship is gone, it throws at the weakest. It only answers a throw you made, not one that a part made.",
+    own: "Rounded down. The thing gets that much smaller and stays in the hand. When it is nearly nothing, all of it goes.",
+    metal: "The first ship that fires each turn, before that shot lands. If the ship breaks by it, the shot does not come.",
+  },
+  kettleLid: {
+    as: "Its largest shot of this turn. Of two that are equal, the first. A ship with one shot does not shoot. The others come.",
+    own: "Each of them keeps back its own largest.",
+    metal: "All that it kept back for as long as it was held. The number stands on the hand.",
+  },
+  coldHands: {
+    as: "You cannot open it, it does not throw, and no other hand can take over from it. Another hand on the same thing can throw that thing. Parts that make every hand let go do not move it.",
+    own: "The same thing can also be the same ship or the same wound.",
+    metal: "At once, with its full grip. If no ship is left, nothing happens.",
+  },
+  wrongWayUp: {
+    as: "At 0 the wound is closed, and hands on it let go. What is left of the thing drifts in front of that rib.",
+    own: "With no hand on it.",
+    metal: "One that can be thrown. It loses hull as in any throw. If it lives it is free again, and if it breaks its wreck drifts.",
+  },
+  jackInTheBox: {
+    as: "From the deck or from among the spent, whatever broke the container. In your turn it comes at once and can act. If the container breaks as the turn ends, it is there for the next turn. Each container brings one Jack.",
+    own: "The ship that shot at the container, or the one the container was thrown at, if it is still there.",
+    metal: "Once for each ship.",
+  },
+  // Taken, uncommon.
+  bigLoudOne: {
+    as: "You name the ship when it throws. In the air no hand is on the thing. It doubles at the end of this turn and lands at the end of the next, before the ships act. If that ship is gone, it lands on the weakest. Until then any hand can take it out of the air, at the number it has then. What is left of it drifts.",
+    own: "Its whole number on each of them. Nothing is left of it.",
+    metal: "If it lives.",
+  },
+  longNose: {
+    as: "Each ship once, a thrown ship too. If something is left after the last one, it drifts.",
+    own: "With what is left of it. The hand has then not let go.",
+    metal: "Those wrecks are gone, and pay nothing.",
+  },
+  niceGun: {
+    as: "This is what it does instead of a squeeze, so whatever makes it squeeze makes it fire. The wreck does not get smaller.",
+    own: "Once for each wreck, only when the turn ends.",
+    metal: "A container, a plate or a shell. At 0 it breaks.",
+  },
+  hatStand: {
+    as: "For as long as this one holds it.",
+    own: "All the way down a chain of hands.",
+    metal: "Until that hand is empty.",
+  },
+  goodBoots: {
+    as: "The second squeeze comes right after the first, with the grip that hand has then. It tires although another hand holds it.",
+    own: "Its printed grip and what it has gained, not what other hands lend it. At most once a turn.",
+    metal: "From the turn after it was taken hold of. It can let go and take hold again once, and is not limp in between.",
+  },
+  bagOfBolts: {
+    as: "Their numbers are added. If a wreck is among them, the whole is a wreck, and pays as one: the largest. If not, the containers in it still count one by one when the fight ends. A shell in the air is not taken.",
+    own: "The bag pays as many times as there are wrecks in it.",
+    metal: "Its whole number on each ship, whichever hand throws it.",
+  },
+  tinOpener: {
+    as: "Once, when it takes hold. The piece is a wreck of that ship, with its own number, and pays like any wreck. If it breaks the ship, the ship's real wreck is in this hand and there is no second one. On anything else it is a plain hand.",
+    own: "What the ship loses and what the piece weighs, both.",
+    metal: "For the rest of the fight. The ship is hurt twice as much. The thing loses no more than it would.",
+  },
+  teaUrn: {
+    as: "First thing when the turn ends, its grip comes off the container. Then no hand tires, also on the turn that empties it. Grip that a part says it loses is lost all the same.",
+    own: "A wreck, a shell or a plate.",
+    metal: "Before they act.",
+  },
+  oneWithButtons: {
+    as: "Each other hand that holds something, one after another. The usual squeeze still comes when the turn ends. Nothing bleeds, tires or fires because of it.",
+    own: "A hand whose ship broke or whose wound closed in this squeeze. It is not limp.",
+    metal: "In this turn, once.",
+  },
+  dinnerGong: {
+    as: "Any shot or shell, whoever fired it, not a throw. One squeeze for each hit. Hands on things or wounds do nothing.",
+    own: "The wound that this very shot made can be closed by it.",
+    metal: "What else it wanted to do this turn does not happen.",
+  },
+  // Taken, rare.
+  halfABridge: {
+    as: "The same number again, once. It is not carried on a second time. With two of them on two ships, each carries what has not been carried yet.",
+    own: "Every other ship.",
+    metal: "For as long as that other ship is caught.",
+  },
+  somebodysAnchor: {
+    as: "From the turn after it took hold. The ship is hurt by the grip of every hand down the chain and by the number of what hangs at its end. For a caught ship that is its hull. No hand lets go and nothing gets smaller. A ship at the end cannot be the one that is hit.",
+    own: "Each time with the whole sum.",
+    metal: "After the hit, this hand too. If the ship broke, the strongest of them holds its wreck. What hung at the end drifts.",
+  },
+  stillTicking: {
+    as: "Thrown in the turn it was taken, that is 1, the turn after it is 2. The turns belong to the thing: they stay when another hand takes it, and are gone when it drifts. The thing itself loses only its own number.",
+    own: "Every throw of a thing, not of a ship.",
+    metal: "The turns this hand has held this ship or this wound, this one counted.",
+  },
+  captainsChair: {
+    as: "Caught by any hands, as long as this one is on it. What it showed for this turn, at whoever is weakest at that moment. That can be the ship itself: if it is alone, it shoots itself. It does nothing but fire.",
+    own: "One after another, each at whoever is weakest then.",
+    metal: "The shots it showed when it broke. If it showed none, one shot of the wreck's number.",
+  },
+  bilgePump: {
+    as: "She is left with 1 blood, and the top container of her highest stack is gone. If her back is bare, one in a hand goes. If there is none at all, she is lost. Each time her blood runs out it costs one.",
+    own: "What is left of it, if it was in a hand and has been shot at.",
+    metal: "As a throw, with its number. If the last ship breaks by it, she has won.",
+  },
+  // One place of their own.
+  paperweight: {
+    as: "Drawn, it lies in her hand and takes a place, held or not. Held, it is a thing: it can stand, be hit, be thrown and grow. When it is broken, thrown or let go of, it goes among the spent as the turn ends, and has its full number when it is drawn again. It never pays.",
+    metal: "For this fight.",
+  },
+  politeCough: {
+    as: "Three times by its whole grip, each time a hurt of its own. For catching it counts once.",
+    own: "The hands on that ship as the turn ends.",
+    metal: "First the one it holds, then the one to the right, and so on. With fewer than three ships it goes round again.",
+  },
+  sundayBest: {
+    as: "What it holds loses nothing, and nothing goes through. The ship is hurt by the shot's number. For a shell that is the ship that fired it. Something you threw does not come back.",
+    own: "Each turn by itself.",
+    metal: "Every thing and every caught ship in any of her hands, one hit each.",
+  },
+  goodSilver: {
+    as: "It is part of the same hurt, not one more. The squeeze of all hands together is one hurt.",
+    own: "It starts again each turn.",
+    metal: "For the rest of the fight. A pull never falls under 1.",
+  },
+  fishSlice: {
+    as: "Only if it holds a wreck. The day is over when the fight is, and a light goes out. In the last fight nothing happens.",
+    own: "It is still one day.",
+    metal: "One shell each turn, as large as what this hand took off the ship.",
+  },
+  afterYou: {
+    as: "From the turn after it took hold. The ship keeps the thing until it breaks. Then the thing drifts. It can have any number of them.",
+    own: "Rounded down.",
+    metal: "Before it acts. The gift is then gone.",
+  },
+  wisdomTooth: {
+    as: "It must be holding something as the fight ends. The ship at the end of an act counts as named. You choose one of the rare parts you are shown. It takes the same rack.",
+    own: "In that turn or later.",
+    metal: "All she has in this fight, wherever they lie.",
+  },
+  churchOrgan: {
+    as: "Its own throw first, then the containers one after another. If that ship breaks, the others go at the weakest. All of them are gone, needed or not.",
+    own: "When the last ship breaks, the rest stay on her back.",
+    metal: "Things, and caught ships that can be thrown. Those hands let go.",
+  },
+  neverLetGo: {
+    as: "A thing or another hand, not a ship, a shell or a wound. It does not pay. In the next fight this hand is there on the first turn beside the ones that are drawn, with its full grip. The thing has its own number again. A hand it holds comes with it, empty, and takes a place.",
+    own: "Every hand down the chain, and the thing at its end.",
+    metal: "After every fight in which it is still held.",
+  },
+  lap: {
+    as: "You take hold of somebody by their picture. Whatever they do in a fight then happens twice, as long as this hand is on them. Somebody whose words are about the run and not about a fight cannot be held.",
+    own: "One act for each of them.",
+    metal: "What stands after \"But\" in their words is off for as long as they are held.",
+  },
+  // Grown, uncommon.
+  nip: {
+    as: "A wound that is there already grows by as much. Nip is on it, and then the hands come. On anything else it is a plain hand, and nobody comes.",
+    own: "One that no hand is on.",
+    metal: "It bleeds at each end of a turn when no hand is on it.",
+  },
+  takeThis: {
+    as: "The ship and the wound both lose the smaller number. At 0 the wound is closed. What is left stays on her, open.",
+    own: "The ship is hurt as before. The wound bleeds this turn, unless another hand is on it.",
+    metal: "The ship is not hurt now. It bleeds by the whole number, at each end of a turn when no hand is on it. On her the wound is closed.",
+  },
+  secondBreakfast: {
+    as: "Off a ship, what this hand's own share took, and never more than the hull that was left. A thing gets smaller by its grip and breaks at 0. She never has more blood than her most. Nothing comes from a wound.",
+    own: "A thing gets smaller by their grip as well.",
+    metal: "The blood she had no room for.",
+  },
+  giveAHand: {
+    as: "It is this hand's act, so it must be empty too, and it is limp after. The other hand must not be limp. What counts is the grip that hand has now.",
+    own: "If the ship broke, it holds the wreck. It has not used its act.",
+    metal: "This one then has to hold something, and does not throw. It costs the act of the hand that throws.",
+  },
+  idleHands: {
+    as: "When the turn ends, if it did nothing in it. Once it has let go of something it is spent like any hand, and comes back with its printed grip.",
+    own: "Those that did nothing this turn, for as long as this one is empty.",
+    metal: "It does not go among the spent.",
+  },
+  boa: {
+    as: "Only what the ship loses is doubled. For catching, its plain grip counts.",
+    own: "The next ship it takes hold of before it is spent. It may let go of the wreck for that.",
+    metal: "All its doubled squeezes added up, and that twice. Also when it slips.",
+  },
+  lastGasp: {
+    as: "Before anything else doubles it. A hand that another hand holds does not tire, so it stays there.",
+    own: "While this one holds something. Fingers too.",
+    metal: "Every time it is drawn.",
+  },
+  milkTeeth: {
+    as: "Only when it slips. They are there for the next turn, empty, and stay until each has let go once.",
+    own: "Three of them on one ship have three each. It counts for every Finger, whatever made it.",
+    metal: "All of them, so nothing is let go of.",
+  },
+  heaveHo: {
+    as: "Its own throw, itself counted. A thrown ship too.",
+    own: "All the way down the chains.",
+    metal: "Every hand that was on it. If the ship broke, only the strongest, and it holds the wreck.",
+  },
+  fatLip: {
+    as: "Nothing goes through. A caught ship that stands there gains hull. It costs the grip also while another hand holds this one. At 0 it slips at once.",
+    own: "When the turn ends. Only things.",
+    metal: "By as much as the shot made it larger.",
+  },
+  // Grown, rare.
+  midwife: {
+    as: "As strong as the wound was at its largest. The hand is there for the next turn. Any hands may have closed it, if this one was on it.",
+    own: "If that ship is still there. A wound she made herself has nobody.",
+    metal: "While Midwife holds anything.",
+  },
+  badBlood: {
+    as: "All her wounds together, as one hurt for each ship, as she bleeds. A ship that breaks then does not act any more.",
+    own: "What ships lose by bleeding, not what they lose by this hand.",
+    metal: "The ships lose it before she would bleed. If that breaks the last one, she has won and does not bleed.",
+  },
+  phantomLimb: {
+    as: "From then on it does not tire. It ends when you open it, when what it holds is gone, or when a part's words take its grip. For as long it is not in the deck.",
+    own: "Its full grip of that moment, with what it had gained.",
+    metal: "Each turn, for the rest of the fight. Never under 1.",
+  },
+  tantrum: {
+    as: "At once, whatever the reason, except a throw or another hand taking over. Things, and caught ships that can be thrown, if no other hand is on them. What the other hand's own words do with it comes first. If there is no ship, it drifts.",
+    own: "The ship loses twice its number.",
+    metal: "Each thing by itself, at whoever is weakest then.",
+  },
+  ticklishBit: {
+    as: "For any reason. As many come as have let go, this one counted. A hand that cannot let go does not. If it slips as the turn ends, they come before the next draw, and that only fills what is still free.",
+    own: "Then it drifts.",
+    metal: "All the grip that was on it, as one hurt.",
+  },
+  hush: {
+    as: "It counts the ends of turns, for every ship by itself. A ship that comes later starts at none. This hand must hold something only at that last moment. Each ship is then a wreck in the hand that holds it. One that stays caught with no hand on it leaves her nothing.",
+    own: "It is its wreck then, in the hand that holds it.",
+    metal: "None of the ships lost hull in those turns, by anything.",
+  },
+  welcomeAboard: {
+    as: "There is no wreck. Its grip is the pull that ship had at the end. Broken in your turn it is there at once, broken as the turn ends it is there for the next. It counts also if other hands were on the ship.",
+    own: "Each turn, with the largest shot that kind of ship has.",
+    metal: "It is asked each time the ship is hurt or loses pull while this hand is on it.",
+  },
+  growingPains: {
+    as: "It has grown further the same way, has the grip printed there, and still holds that hand. Words that begin with \"Grabs:\" do not happen now. For this, an empty hand can be taken hold of too.",
+    own: "It must hold something as the fight ends.",
+    metal: "While it holds that ship, caught or not, the shots it showed. If the ship is not caught, it still fires its own as well.",
+  },
+};
+
+export const EXACT_PEOPLE: Readonly<Record<string, string>> = {
+  tam: "Once in each fight, before anything bleeds. First the ships are hurt, then every hand on one lets go. A ship that breaks by it leaves its wreck in the hand that held it. Cold Hands does not let go.",
+  pim: "Things only, not ships. What has been held for two ends of turns is let go of when hands tire. Wrecks too.",
+  ulla: "It then stays at a grip of 1. It lets go when what it holds is gone.",
+  keepDry: "The top one and the next in that stack. If there is none, the top one of the nearest stack. Both count when the fight ends. If only one is left, she lifts one.",
+  sixtieth: "Every ship that is there when the fight begins.",
+  lunt: "It is drawn pale beside what they do now. What a ship does as an answer to you can still change it.",
+  bashir: "Rounded down, counted as the fight begins.",
+  colin: "By 1 on the first turn, by 2 on the second, and so on, before anything bleeds. A wound that closes so in a hand has closed in that hand.",
+  esperanza: "When a part grows further, the same part joins once more, not grown further. If no rack is empty, a container goes for it, as always. Since she does nothing in a fight, no hand can hold her there.",
+  szabo: "At each wreck you then choose between two things: graft it, or eat and strip it.",
+  petty: "When the fight is won, whether a hand is on the wound or not.",
+  luis: "It counts each time it slips.",
+  agnieszka: "It is asked after the hands have made the wounds smaller. If several are equally large, a hand on any of them is enough. The largest still bleeds what the hands leave of it.",
+  abernathys: "As the turn ends, before what has drifted long enough goes. It comes back as a whole container, whatever number it had.",
+  ngaire: "It is the hand's act of a later turn. Two containers still count as two. Two wrecks pay as the larger one.",
+  lucian: "They must be in her hands, not only stand in front of a rib. A Paperweight does not count.",
+  fatoumata: "It is counted among containers and wrecks. If a container and a wreck are equally small, she takes the wreck.",
+  warden: "Shells too. The page does not let you put anything in front of that rib.",
+  sunny: "Her blood when the fight began, less her blood at its end.",
+  junho: "The first empty hand from the left that has not let go this turn. It is not that hand's act. If there is none, the thing drifts.",
+  wiebke: "One in each of the two strongest hands. Half of the number, rounded up. Each of them pays like a whole one.",
+  norm: "Both, if they are still there after the throw.",
+  bernadette: "Whatever its pull, through the end of that turn, as long as a hand is on it.",
+  obuya: "In quiet water, for that many days more than the next thing there would cost. The part then has the words of both ways.",
+  usher: "It keeps its place, and has its printed grip again with everything it gained for the fight.",
+  wilf: "Half of the number it had before the throw, rounded down. The hand has let go, and holds it again.",
+  maud: "Hands that are empty, had no act this turn and are not limp. One hurt for each, before anything bleeds. After that they go among the spent like any empty hand.",
+  ifeoma: "It is asked as her wounds bleed. The ships do nothing in that same turn, and every hand that holds something has its printed grip again. If she has less already when the fight begins, it happens the first time she bleeds.",
+};
+
+export const EXACT_ARMS: Readonly<Record<string, string>> = {
+  davit: "From the moment it takes hold. You cannot open it. It can still throw what it holds.",
+  shyOne: "A thing in it stands in front of no rib. A wound in it still grows when a shot reaches that rib.",
+  nightWatch: "What it holds counts for catching as always, and a wound in it bleeds before it is made smaller.",
+  backDoor: "At each draw, if it is free. Of the hands that were spent at the same time, the one furthest right. If there is none, one comes from the deck.",
+  redArm: "It is asked when hands are drawn. A hand that is still holding something there stays.",
+  crane: "A hand that takes two places goes there by itself when it is drawn and the Crane is free. It also takes only this one place if you move it there.",
+};

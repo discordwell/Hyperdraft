@@ -31,6 +31,15 @@ Errors in a file you do not own: tell its owner, or leave them if they are in th
   - `observe`: `siege: { harder, next }`, and `after` (on every stop of the chart, and in quiet water) has `harder` too, so a journey can show that it will tighten.
   - At 0 lights the city does not fire in the last fight, and each day costs 3 blood (`numbers.dark`).
 - 08:41 She sets out with 5 arms (`numbers.start.arms`), 6 after the first boss, 7 after the second.  (`client/sound/index.ts` `grownOf` still counts from 4.)
+- 08:52 **THE REAL GAME IS JOINED** in `content/game.ts`: the parts of `content/parts/`, `content/people.ts`, `content/arms.ts`, the foes of `content/foes/` with `content/groups.ts`, and the engine. The stand-in fight, its cards, foes and verbs are gone. What nobody has written yet: a part has its words and grip but does nothing (`content/parts/missing.ts`), and acts 2 and 3 meet the first act's groups. Both fall away by themselves as the real ones come.
+  - `tongue.card(id, way)` now has `grip`, `places` (and `gripChanged`, `placesChanged`), `called` (what that way is called: "Slap"), `text`, `spans`. `hands` is the same number as `places` and stays only until the pages ask for `places`. A part has no verbs any more: `book.cards[id].does` is gone (`client/handbook/parts.tsx` filters by it).
+  - `tongue.personGives(id)` and `personAsks(id)` (or null): the two halves of what somebody does; `personWords(id)` is both in one line.
+  - `CardInDeck.both`: it has grown both ways (Dr. Obuya, in quiet water only). `ask: "further"` then offers only the other way, and its `days` follow the part that is picked.
+  - `ask: "wrecks"` has `feasts`: with Ferenc Szabo aboard, eating strips as well, and `strip` alone is not offered.
+  - After a boss the arms on offer are those of that boss (`book.arms[id].boss`).
+  - A hard ship frees whoever is locked up in it (`book.foes[id].frees`), and so does a boss, before its arm. People of tier `ship` come no other way.
+- 08:52 **The story's signals are in** (`content/signals.ts` out of `story/signals.ts`, with the parts of `parts/found.ts`), each choice tested once. New: `begins` can hold `wounded` (the next fight starts with one wound open) and `weak` (waits for the act's boss: the first hand on it counts double). `told` on a stop of the chart: a port's deals, a graveyard's things, a lifeboat's people, or where the boss is thin, once she knows. `after` on every choice of a signal: what she has right after the press. `No` has `nothing`: a choice that would gain her nothing now.
+- To the pages: `client/say.ts` holds `wilfAboard` false for ever once somebody has gone home; he can come back (`people` has `wilf`), and then it is true again and `wilfHome` is not.
 
 ## The fight (`fight/`)
 - 08:36 **`fight/HOOKS.md` is there**: how a part, a person, an arm and a foe are written, the hooks and their order, the verbs, how to test one. The exact shapes: `fight/types.ts`. The engine behind it is being written now (about 08:55); write records against the types until then: `tsc` checks them.
@@ -50,14 +59,10 @@ Errors in a file you do not own: tell its owner, or leave them if they are in th
   - (A) `now.let`: each hand once a turn (a hand with two things, or Windmill twice, is one). Whip, Good Riddance.
   - (A) hook `closes(c, a, n, x, rib)`, as `bleeds`: what a wound it holds closes by, asked in `c.close`. Cork answers 0.
   - (A) `wound.was`: the largest since it opened (10, squeezed to 4, hit for 3: 10). Scab Over.
-  - (C2) `otherHurt(c, a, n, f, x, by)`: a foe this hand does not hold lost hull, told before it breaks; `hurtHeld` gets its `by`. Half a Bridge.
-  - (C2) `otherWeight(c, a, n, w, id, to)`, `otherStop(c, a, n, h)`: as `weight` and `stop`, for hands not on it. Still Ticking, Sunday Best.
-  - (C2) `foesAct(c, a, n)`: step 5, shells have landed, no foe has acted; `firesAt` passes over an act with `in` > 0; a wreck has `memo.fires`, what it meant to do ("7,7"). Captain's Chair.
-  - (C2) `c.vanish(x)`: gone, not broken. Paperweight, Church Organ.
-  - (C2) a lobbed shell that lands hits with `by` = the foe that lobbed it. Sunday Best.
-  - (C2) `memo.gift` on a thing in `f.has`: stays when the foe is caught; `memo.print`: hurts the foe by its number just before its next act, and is gone. After You.
-  - (C2) `x.held` is 0 again when it drifts. Still Ticking.
+  - (C2) `x.card.ever.fell`: how often a card that is a thing was thrown or broke. Heavier.
   - (C2) `c.part(id)`: its record; `c.own(x)`: a thing's own number (law 5). Wisdom Tooth, Never Let Go.
+  - (C2) `firesAt` passes over an act with `in` > 0. Captain's Chair.
+  - (C2) `x.held` is 0 again when it drifts. Still Ticking.
   - (C2) a person with no fight rule cannot be held. Lap.
   - (C2) `carry` in `FightSetup` and `FightResult`, and kept by the run between fights. Never Let Go.
   - (C2, for whoever writes the people) On the Knee: a person's rule leaves off its cost while `c.holders("q" + id).some((h) => h.card === "lap" && h.way === "metal")`.
@@ -69,6 +74,9 @@ Errors in a file you do not own: tell its owner, or leave them if they are in th
   - (D) `Throw.was`: the thing as it was before the throw (kind, n, of, bag), and `c.like(x, n, how?)`: a new one of the same kind with number n. Wilf.
   - (D) `catches` is asked of the people too (now only of parts). Bernadette.
   - (D) `room` of a kind of place is asked once with `a` null, whether a hand is in it or not. Red Arm, Crane.
+  - (B) `counts?(c, a, n, g, b)`: what the bare grip of a hand `b` (itself too) counts as, asked before any `power` or `lend`; now a doubling that comes earlier in the row doubles the 1 and not the 10. Last Gasp, Deathbed Scene.
+  - (B) `Foe.whole`: ends of turns, one after another, on which it has lost no hull (beside `turns`). Hush, Lights Out.
+  - (B) `pulled?(c, a, n, f)`, a moment: a foe it holds has lost pull. Welcome Aboard, Sign Here (until then it asks in `after`).
 
 # The fight's page (client/fight/), what it leans on
 

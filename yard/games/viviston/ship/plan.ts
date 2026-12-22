@@ -10,7 +10,7 @@ import { Sculpt, add, inFrame, mul, rng, smooth, unit } from './sculpt.ts';
 import type { Part } from './index.ts';
 
 /** A part with its place found. */
-export type Placed = { readonly part: Part; readonly index: number; readonly at: number; readonly around: number; readonly frame: Frame; readonly root: V3; readonly mid: V3; readonly reach: number; /** the middle and size of all of it, for the eye */ readonly seen: V3; readonly wide: number };
+export type Placed = { readonly part: Part; readonly index: number; readonly at: number; readonly around: number; readonly frame: Frame; readonly root: V3; /** it sits in one of the sixteen bays */ readonly bay: boolean; readonly mid: V3; readonly reach: number; /** the middle and size of all of it, for the eye */ readonly seen: V3; readonly wide: number };
 export type Plan = {
   readonly prims: Float32Array; readonly tables: Float32Array; readonly crates: readonly Crate[]; readonly placed: readonly Placed[];
   readonly sculpt: Sculpt; readonly body: Body; readonly g: number; readonly tone: number; readonly arms: readonly V3[];
@@ -115,7 +115,7 @@ export function plan(parts: readonly Part[], seed: number, memory: Map<string, r
     const z = 0.92 * (part.size ?? 1) * (1 + 0.1 * (part.level ?? 0));
     const slot = racked(part) ? racks.find((k) => k.part === index)?.slot : undefined, r = rng(part.id), bay = slot === undefined ? null : bayOf(body, slot);
     const F = bay === null ? body.frame(alongX(at), (around * Math.PI) / 2, z) : reachOf(body, m.out, bay, slot! & 1, z);
-    if (isCrate(part)) { const c = crates.find((k) => k.part === index), q = c?.c ?? F.o; return { part, index, at, around, frame: { ...F, n: [0, 0, 1] as V3 }, root: q, mid: q, reach: 0.55, seen: q, wide: 0.6 }; }
+    if (isCrate(part)) { const c = crates.find((k) => k.part === index), q = c?.c ?? F.o; return { part, index, at, around, frame: { ...F, n: [0, 0, 1] as V3 }, root: q, bay: true, mid: q, reach: 0.55, seen: q, wide: 0.6 }; }
     S.part = index;
     const p = (f: number, n: number, s: number) => inFrame(F, f, n, s);
     const G: Grow = { S, F, r, level: part.level ?? 0, p, d: (f, n, s) => [F.f[0] * f + F.n[0] * n + F.s[0] * s, F.f[1] * f + F.n[1] * n + F.s[1] * s, F.f[2] * f + F.n[2] * n + F.s[2] * s], hang: (a, down) => add(a, [0, -down, 0]), z: F.z, g: shape };
@@ -130,7 +130,7 @@ export function plan(parts: readonly Part[], seed: number, memory: Map<string, r
     for (let k = from; k < S.forms.length; k++) { const f = S.forms[k]!; if (f[AT.own]! < 0.8) continue; const q = f[AT.br]! * 0.6; lo = [Math.min(lo[0], f[AT.bx]! - q), Math.min(lo[1], f[AT.by]! - q), Math.min(lo[2], f[AT.bz]! - q)]; hi = [Math.max(hi[0], f[AT.bx]! + q), Math.max(hi[1], f[AT.by]! + q), Math.max(hi[2], f[AT.bz]! + q)]; }
     if (lo[0] > hi[0]) { lo = add(F.o, [-z / 2, -z / 2, -z / 2]); hi = add(F.o, [z / 2, z / 2, z / 2]); }
     const seen = mul(add(lo, hi), 0.5), wide = Math.max(0.35 * z, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2);
-    return { part, index, at, around, frame: F, root: bay ?? F.o, mid: bay === null ? seen : [bay[0], bay[1], bay[2] + 0.3] as V3, reach: bay === null ? wide : 0.55, seen, wide };
+    return { part, index, at, around, frame: F, root: bay ?? F.o, bay: bay !== null, mid: bay === null ? seen : [bay[0], bay[1], bay[2] + 0.3] as V3, reach: bay === null ? wide : 0.55, seen, wide };
   });
 
   // in the order they join; a chain stays together

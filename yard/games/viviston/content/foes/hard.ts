@@ -5,7 +5,7 @@ import { CARRIES } from "../parts/found.ts";
 
 /** What is it worth to know? */
 export const seenAndNotHeard = foe({
-  act: 1, hull: 54, pull: 11, wreck: 12, parts: CARRIES.seenAndNotHeard, n: { first: 6, big: 11, small: 5 },
+  act: 1, hull: 52, pull: 11, wreck: 12, parts: CARRIES.seenAndNotHeard, n: { first: 6, big: 10, small: 5 },
   text: "We can't tell where it will fire until a hand is on it.",
   plan: (_f, turn, _roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: null, n: x });
@@ -41,14 +41,15 @@ export const ifEveryoneDidThat = foe({
 
 /** Can you fight without holding on? */
 export const handsToYourself = foe({
-  act: 1, hull: 44, pull: 10, wreck: 12, parts: CARRIES.handsToYourself, n: { first: 6, big: 11, small: 6, prick: 4 },
-  text: "A hand on it when the turn ends comes away with a wound of {prick}.",
+  act: 1, hull: 46, pull: 10, wreck: 12, parts: CARRIES.handsToYourself, n: { first: 6, big: 11, small: 6, prick: 4 },
+  text: "Hands on it when the turn ends come away with a wound of {prick} each, unless it's caught.",
   plan: (_f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
     return turn === 1 ? [shot(n.first)] : turn % 2 === 1 ? [shot(n.big)] : [shot(n.small), shot(n.small)];
   },
   on: {
     after: (c, f, n) => {
+      if (c.caught(f)) return;
       for (const a of [...c.holders(f.id)]) {
         c.letGo(a, "made");
         let rib = 0;

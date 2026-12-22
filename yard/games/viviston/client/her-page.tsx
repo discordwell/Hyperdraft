@@ -10,7 +10,8 @@ import { armPart, cardPart, personPart } from "./her.ts";
 import { Her, Tendon, useTouch, within } from "./her-layer.tsx";
 import { Face, Mark } from "./marks.tsx";
 import type { Props } from "./parts.tsx";
-import { OnHer, Peeked, Water, barOf, bodyOf, isPhone } from "./parts.tsx";
+import { Water } from "./water.tsx";
+import { OnHer, Peeked, barOf, bodyOf, isPhone } from "./parts.tsx";
 import { fit } from "./pages.tsx";
 import { PartTile } from "./card.tsx";
 import { point } from "./point.ts";
@@ -35,7 +36,7 @@ export function HerPage(props: Props) {
   const close = (): void => send({ kind: "local", msg: { m: "look", look: null } });
   return (
     <div className="hf hf-over-all" data-form={box.form ?? "desk"} data-page="her" data-act={obs.act} style={{ width: w, height: h, ["--bar" as string]: `${barOf(box)}px` }}>
-      <Water tone="near" />
+      <Water place="her" act={obs.act} />
       <Her {...bodyOf(obs)} size={box} view={phone ? within(box, 48, top - 4) : within(box, 78, top - 12)} />
       <Tendon />
       <div className="hf-her-top">

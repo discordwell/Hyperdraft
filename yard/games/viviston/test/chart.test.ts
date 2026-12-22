@@ -38,11 +38,9 @@ describe("the chart", () => {
 
   test("holds the stops of an act, and the boss is farthest right", () => {
     for (const { act, chart } of charts) {
-      expect(chart.stops).toHaveLength(18);
-      expect([count(chart, "port"), count(chart, "quiet"), count(chart, "lifeboat"), count(chart, "graveyard"), count(chart, "boss"), count(chart, "gate")]).toEqual([2, 2, 1, 1, 1, 1]);
-      expect([5, 6]).toContain(count(chart, "fight"));
-      expect([2, 3]).toContain(count(chart, "hard"));
-      expect([2, 3]).toContain(count(chart, "signal"));
+      expect(chart.stops).toHaveLength(16);
+      expect([count(chart, "hard"), count(chart, "signal"), count(chart, "quiet"), count(chart, "lifeboat"), count(chart, "graveyard"), count(chart, "boss"), count(chart, "gate")]).toEqual([2, 2, 2, 1, 1, 1, 1]);
+      expect([[4, 2], [5, 1]]).toContainEqual([count(chart, "fight"), count(chart, "port")]);
       expect(Math.max(...chart.stops.map((s) => s.x))).toBe(chart.stops.at(-1)?.x);
       const groups = chart.stops.flatMap((s) => (s.group === null ? [] : [s.group]));
       expect(new Set(groups).size).toBe(groups.length);

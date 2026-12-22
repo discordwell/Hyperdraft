@@ -3,13 +3,15 @@
 
 import type { AudioBed, AudioSound, GameAudio, PageKind } from "../../../../packages/shell/src/game.ts";
 import type { Observation } from "../../rules/observe.ts";
-import type { PageEvent, Shape } from "../engine.ts";
-import { RATE, TAIL } from "./band.ts";
+import type { Shape } from "../engine.ts";
+import { browserWorld } from "../../../../packages/shell/src/audio/player.ts";
+import { RATE, TAIL, stops } from "./band.ts";
 import * as B from "./beds.ts";
 import type { Drawn } from "./flesh.ts";
 import { FLESH } from "./flesh.ts";
 import { Bench, away, seedOf } from "./kit.ts";
 import { ORDERS, PAGE } from "./orders.ts";
+import { press } from "./press.ts";
 
 // ---------------------------------------------------------------------------
 // The sounds.
@@ -30,6 +32,22 @@ export const SAID: Readonly<Record<Sound, AudioSound>> = Object.fromEntries(
         // laptop cannot play.
         const out = b.filter("highpass", 34, 0.7, b.filter("lowshelf", 105, 0.7, away(ctx, d.ms, 0.72), -6));
         d.draw(b, take, out);
+        const use = () => b.wants.forEach((w) => w.use(w.made));
+        if (b.wants.length === 0) return;
+        if (!stops(ctx)) {
+          void press(ctx, b.wants, true);
+          return use();
+        }
+        void ctx.suspend(0).then(async () => {
+          try {
+            await press(ctx, b.wants, false);
+            use();
+          } catch (e) {
+            console.error(`a sound: ${id}: ${String(e)}`);
+          } finally {
+            void ctx.resume();
+          }
+        });
       },
     },
   ]),
@@ -63,9 +81,53 @@ type Step = (typeof STEPS)[number];
 export type Bed = Place | `${Place}+${1 | 2 | 3}`;
 const named = (place: Place, step: Step): Bed => (step === 0 ? place : `${place}+${step}`);
 
+/**
+ * Beds drawn before the first press, which no browser forbids: the page she is met on and the one after it, so that the
+ * press is answered at once. Each is let go as the shell takes it.
+ */
+const early = new Map<Bed, Promise<AudioBuffer>>();
+const asked = new Set<Bed>();
+
+type DrawnBed = Extract<AudioBed, { readonly seconds: number }>;
 const BEDS = Object.fromEntries(
-  (Object.keys(PLACES) as Place[]).flatMap((place) => STEPS.map((step): [Bed, AudioBed] => [named(place, step), { seconds: PLACES[place].secs, tail: TAIL, rate: RATE, draw: (ctx) => PLACES[place].play(ctx, step / 3) }])),
-) as Record<Bed, AudioBed>;
+  (Object.keys(PLACES) as Place[]).flatMap((place) =>
+    STEPS.map((step): [Bed, DrawnBed] => {
+      const id = named(place, step);
+      const { secs, play } = PLACES[place];
+      return [id, { seconds: secs, tail: TAIL, rate: RATE, draw: (ctx) => {
+        asked.add(id);
+        if (early.has(id) && stops(ctx)) lay(id, ctx);
+        else play(ctx, step / 3);
+      } }];
+    }),
+  ),
+) as Record<Bed, DrawnBed>;
+
+export async function begin(ids: readonly Bed[] = ["title", "chart.1"]): Promise<void> {
+  const world = browserWorld();
+  for (const id of ids) {
+    if (asked.has(id)) continue;
+    const drawn = world.loop(BEDS[id], RATE);
+    early.set(id, drawn);
+    await drawn.catch(() => early.delete(id));
+  }
+}
+function lay(id: Bed, ctx: OfflineAudioContext): void {
+  const drawn = early.get(id)!;
+  early.delete(id);
+  void ctx.suspend(0).then(async () => {
+    try {
+      const s = ctx.createBufferSource();
+      s.buffer = await drawn;
+      s.connect(ctx.destination);
+      s.start();
+    } catch (e) {
+      console.error(`a bed: ${id}: ${String(e)}`);
+    } finally {
+      void ctx.resume();
+    }
+  });
+}
 
 /** How grown she is when the page has not said: the racks that hold parts, and her hands beyond the first four. */
 let told: number | null = null;
@@ -93,11 +155,17 @@ function placeOf(o: Observation): Place {
   return `chart.${n}`;
 }
 
+/** The shell plays the beds; every sound is the page's to say, as it draws what makes it (mouth.ts). */
 export const SOUND: GameAudio<Shape> = {
-  sounds: SAID,
+  sounds: {},
   beds: BEDS,
   mix: { busPeak: { effects: -6, ui: -12 }, momentaryUnderPeak: 9, crossfadeMs: 2200 },
-  event: () => null,
   at: (o): Where => ({ act: o.act, boss: "at" in o.page && o.page.at === "fight" && o.page.rank === "boss", place: placeOf(o), step: Math.round(grownOf(o) * 3) as Step }),
   bed: (page: PageKind, at: Where): Bed => (at.place === undefined || page === "title" || page === "newRun" ? "title" : named(at.place, at.step ?? 0)),
+  // From a chart she goes to a fight, and from a fight back to the chart.
+  soon: (_page, at: Where): readonly Bed[] => {
+    if (at.act === null || at.place === undefined) return [];
+    const n = act3(at.act);
+    return [named(at.place.startsWith("chart") ? `fight.${n}` : `chart.${n}`, at.step ?? 0)];
+  },
 };

@@ -66,7 +66,7 @@ export const WORDS: Readonly<Record<string, Word>> = {
   number: { name: "Number", forms: [], inFight: ["numbers?", "larger", "smaller"], short: "How much is left of a container, a wreck, a shell, a plate or a wound.", more: ["It is what it stops when it is shot at, and what it does when it is thrown."] },
   break: { name: "Break", forms: ["breaks?", "broken", "broke"], short: "A ship, or something she holds, is down to nothing.", more: ["A ship leaves a wreck. A container leaves nothing."] },
   plate: { name: "Plate", forms: ["plates?"], short: "Armour that some hands grow. It can be held, thrown and shot at. It pays nothing when the fight ends.", more: [] },
-  drift: { name: "Drift", forms: ["drifts?", "drifting", "adrift"], short: `No hand is on it. It can be taken for ${turns(drift)}, and then it is gone.`, more: ["The turn in which it was let go of is the first of them."] },
+  drift: { name: "Drift", forms: ["drifts?", "drifting", "adrift"], short: `No hand is on it. A hand can still take it this turn and in the next ${turns(drift).replace(" turns", "")}. Then it is gone.`, more: [] },
   finger: { name: "Finger", forms: ["fingers?"], short: "A small hand with a grip of 1. It takes no place, and is gone once it has let go.", more: ["No deck has one. Some parts make them in a fight."] },
   pays: { name: "Pay", forms: [], inFight: ["pays?"], short: "What she still holds when the fight ends is hers. Each wreck gives one thing of three, each container goes back on a rack.", more: ["What drifts then is lost. When the last ship breaks, the turn goes on until you end it, so a free hand can still take its wreck.", "Every number is its own again after a fight. Nothing grown in it is carried on."] },
 };

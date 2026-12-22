@@ -92,7 +92,13 @@ export function mass(note: number, how: Mass, seed: number): Float32Array {
     const to = Math.min(TURN / 2 - 1, Math.ceil((at + wide * 3) / bin));
     for (let i = from; i <= to; i++) loud[i]! += l * Math.exp(-(((i * bin - at) / wide) ** 2));
   }
-  if (how.air > 0) for (let i = Math.ceil(300 / bin); i * bin < 7000; i++) loud[i]! += how.air * 0.012 * out(i * bin * 0.8, "ah", how.size);
+  if (how.air > 0) {
+    const some = 32;
+    for (let i = Math.ceil(300 / bin); i * bin < 7000; i += some) {
+      const l = how.air * 0.012 * out(i * bin * 0.8, "ah", how.size);
+      for (let k = 0; k < some; k++) loud[i + k]! += l;
+    }
+  }
   const re = new Float64Array(TURN);
   const im = new Float64Array(TURN);
   let all = 0;

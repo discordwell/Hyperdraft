@@ -3,7 +3,7 @@
 // else. What a part does is the fight's: here it has its words, its grip and its places.
 
 import { fill } from "./fill.ts";
-import type { Arm, Card, CardInDeck, Face, Family, Person, Rarity, Rules, Use, Way } from "./types.ts";
+import type { Arm, Card, CardInDeck, Face, Family, Person, Rarity, Rules, Use, Way, Worded } from "./types.ts";
 
 /** What a verb may look at when it is weighed, or asked whether it can be done. */
 export type Look = {
@@ -96,8 +96,10 @@ export type Tongue<C> = {
   more(id: string): boolean;
   card(id: string, way: Way | null): CardView;
   cardWorth(id: string, way: Way | null): number;
-  /** What a person or a kind of arm does, in words. */
+  /** What a person or a kind of arm does, in words: what they give and then what they ask for it. */
   personWords(id: string): string;
+  personGives(id: string): string;
+  personAsks(id: string): string | null;
   personWorth(id: string): number;
 };
 
@@ -117,6 +119,8 @@ export function tongue<C>(lex: Lexicon): Tongue<C> {
     if (!a) throw new Error(`nobody "${id}"`);
     return a;
   };
+
+  const wordsOf = (id: string): Worded | undefined => ruleOf(id).fight ?? ruleOf(id).run;
 
   const t: Tongue<C> = {
     name: (id) => lex.names[id] ?? id,
@@ -146,10 +150,14 @@ export function tongue<C>(lex: Lexicon): Tongue<C> {
       };
     },
     cardWorth: (id, way) => lex.worth.card(id, way),
-    personWords(id) {
-      const { fight, run } = ruleOf(id);
-      const said = fight ?? run;
+    personWords: (id) => [t.personGives(id), t.personAsks(id) ?? ""].join(" ").trim(),
+    personGives(id) {
+      const said = wordsOf(id);
       return said ? fill(said.text, said.n) : "";
+    },
+    personAsks(id) {
+      const said = wordsOf(id);
+      return said?.asks ? fill(said.asks.text, said.n) : null;
     },
     personWorth: (id) => lex.worth.person(id),
   };

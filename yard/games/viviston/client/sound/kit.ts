@@ -2,6 +2,8 @@
 // rooms a sound goes off in. All of it draws into whatever context the shell hands over, and the same seed draws the
 // same sound.
 
+import type { Ask } from "./records.ts";
+
 export type Rng = () => number;
 
 /** mulberry32: a small seeded generator. */
@@ -76,11 +78,17 @@ export class Bench {
   readonly rng: Rng;
   readonly out: AudioNode;
   private hiss: AudioBuffer | null = null;
+  /** Records this sound waits for, and what is done with each once it is made (index.ts). */
+  readonly wants: { readonly ask: Ask; made: readonly AudioBuffer[]; readonly use: (made: readonly AudioBuffer[]) => void }[] = [];
 
   constructor(ctx: BaseAudioContext, seed: number, out: AudioNode = ctx.destination) {
     this.ctx = ctx;
     this.rng = dice(seed);
     this.out = out;
+  }
+
+  later(ask: Ask, use: (made: readonly AudioBuffer[]) => void): void {
+    this.wants.push({ ask, made: [], use });
   }
 
   between(a: number, b: number): number {
@@ -260,22 +268,20 @@ export const PLATE = [1, 1.48, 1.94, 2.31, 2.89, 3.43, 4.12, 4.77, 5.66, 6.9, 8.
 export const BAR = [1, 2.756, 5.404, 8.933, 13.34] as const;
 export const DISH = [1, 1.21, 2.33, 2.41, 3.88, 4.02, 5.7, 7.9, 9.6] as const;
 
-/** Metal struck once. */
-export function struck(b: Bench, s: Struck): AudioBuffer {
-  const rate = b.ctx.sampleRate;
+/** Metal struck once, as numbers. */
+export function metal(s: Struck, rng: Rng, rate: number): Float32Array {
   const n = Math.round(s.secs * rate);
-  const buf = b.ctx.createBuffer(1, n, rate);
-  const d = buf.getChannelData(0);
+  const d = new Float32Array(n);
   s.ratios.forEach((r, i) => {
-    const f = s.freq * r * (1 + (b.rng() - 0.5) * 0.03);
+    const f = s.freq * r * (1 + (rng() - 0.5) * 0.03);
     if (f > rate * 0.45) return;
-    const loud = (0.5 + b.rng() * 0.5) * (i === 0 ? 1 : mix(0.12, 0.95, s.hard) ** (Math.log2(r) * 1.3));
+    const loud = (0.5 + rng() * 0.5) * (i === 0 ? 1 : mix(0.12, 0.95, s.hard) ** (Math.log2(r) * 1.3));
     const die = Math.exp(-6.9 / (rate * (s.ring / r ** 0.75)));
     const w = (2 * Math.PI * f) / rate;
     const c = 2 * die * Math.cos(w);
     const c2 = die * die;
     let y1 = 0;
-    let y2 = -loud * Math.sin(w) / die;
+    let y2 = (-loud * Math.sin(w)) / die;
     for (let j = 0; j < n; j++) {
       const y = c * y1 - c2 * y2;
       y2 = y1;
@@ -288,7 +294,7 @@ export function struck(b: Bench, s: Struck): AudioBuffer {
   const dull = mix(0.08, 0.8, s.hard);
   const tap = Math.round(mix(0.02, 0.006, s.hard) * rate);
   for (let j = 0; j < tap * 5 && j < n; j++) {
-    y += dull * ((b.rng() * 2 - 1) - y);
+    y += dull * (rng() * 2 - 1 - y);
     d[j]! += y * 1.6 * Math.exp(-j / tap);
   }
   const end = Math.min(n, Math.round(0.02 * rate));
@@ -296,5 +302,13 @@ export function struck(b: Bench, s: Struck): AudioBuffer {
   let peak = 1e-9;
   for (let j = 0; j < n; j++) peak = Math.max(peak, Math.abs(d[j]!));
   for (let j = 0; j < n; j++) d[j]! /= peak;
+  return d;
+}
+
+/** The same, ready to play: for the small things. A long one is asked for (`Bench.later`). */
+export function struck(b: Bench, s: Struck): AudioBuffer {
+  const d = metal(s, b.rng, b.ctx.sampleRate);
+  const buf = b.ctx.createBuffer(1, d.length, b.ctx.sampleRate);
+  buf.getChannelData(0).set(d);
   return buf;
 }

@@ -76,7 +76,7 @@ export type Hook<U extends Use = Use> = {
 };
 
 /** A rule with its words: every `{x}` in them is printed from `n`. */
-export type Worded = { readonly n: Readonly<Record<string, number>>; readonly text: string };
+export type Worded = { readonly n: Readonly<Record<string, number>>; readonly text: string; /** What it asks for that. */ readonly asks?: { readonly text: string } };
 /** What somebody does between fights. */
 export type RunRule<U extends Use = Use> = Worded & {
   /** What holds as long as they are aboard. */

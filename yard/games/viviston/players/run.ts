@@ -16,7 +16,7 @@ import { grafted } from "../rules/reckon.ts";
 import { harderAt } from "../rules/siege.ts";
 import type { Difficulty, Rank, RunState, StopKind, Tally } from "../rules/types.ts";
 import { choose, HABITS, type Habits } from "./captain.ts";
-import { strike } from "./fighter.ts";
+import { fighter, WITS, type Wits } from "./fighter.ts";
 import { plan, TAKES } from "./road.ts";
 import { tableOf } from "./table.ts";
 import { tryOut } from "./try.ts";
@@ -42,10 +42,10 @@ export type ActLog = {
 export type Played = { readonly seed: number; readonly won: boolean; readonly act: number; readonly acts: readonly ActLog[]; readonly fights: readonly Fought[]; readonly end: Pick<RunState, "lights" | "containers" | "racks" | "deck" | "people" | "arms" | "tally" | "day">; readonly steps: number };
 
 /** A player: the next key for a state. Give each run its own. */
-export function pilot(habits: Habits = HABITS): (s: RunState) => string {
-  let n = 0;
+export function pilot(habits: Habits = HABITS, wits: Wits = WITS): (s: RunState) => string {
+  const strike = fighter(wits);
   return (s) => {
-    if (s.asks.length === 0 && s.place.at === "fight") return `f:${strike(s.place.fight, ++n)}`;
+    if (s.asks.length === 0 && s.place.at === "fight") return `f:${strike(s.place.fight)}`;
     if (s.asks.length === 0 && s.place.at === "chart") return `go:${plan(s, habits, harder(s)).stops[0]}`;
     return choose(s, run.legal(s), habits);
   };

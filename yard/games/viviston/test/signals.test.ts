@@ -76,11 +76,11 @@ describe("signals", () => {
       expect(after.deck.length - s.deck.length).toBe(joins - (has(uses, "home") ? 1 : 0));
       expect(grafted(after)).toBe(joins);
       expect(after.people.length - s.people.length).toBe(has(uses, "person") || has(uses, "gain") ? 1 : 0);
-      expect(after.deck.filter((c) => c.level === 1).length).toBe(has(uses, "further") ? 1 : 0);
+      expect(after.tally.furthered).toBe(has(uses, "further") ? 1 : 0);
       for (const u of uses) {
-        if (u.v === "card") expect(after.deck.at(-1)?.id).toBe(u["id"]);
+        if (u.v === "card") expect(after.deck.map((c) => c.id)).toContain(u["id"]);
         if (u.v === "gain") expect(after.people.at(-1)?.id).toBe(u["id"]);
-        if (u.v === "next") expect(after.begins).toEqual([u["how"]]);
+        if (u.v === "next") expect(after.begins).toContain(u["how"]);
         if (u.v === "promise") expect(after.promises.map((p) => p.id)).toContain(u["id"]);
         if (u.v === "fight") expect(after.tally.won).toMatchObject({ [u["rank"] as string]: 1 });
         if (u.v === "parts") {
@@ -99,13 +99,13 @@ describe("signals", () => {
     });
   }
 
-  test("a promise is kept at the first signal of the next act, and none is made in the last", () => {
+  test("a promise is kept at the first signal of the next act, and in the last act none can be made", () => {
     for (const [id, signal] of Object.entries(book.signals)) for (const c of signal.choices) {
       const promised = c.gain.find((u) => u.v === "promise")?.["id"];
       if (promised === undefined) continue;
       const made = answer(press(meets(opens(actOf(id)), id), `choose:${c.id}`));
       expect(toSignal(nextAct(made)).place).toEqual({ at: "signal", id: promised });
-      expect(pageOf(meets(opens(3), id))).toMatchObject({ choices: expect.arrayContaining([expect.objectContaining({ id: c.id, open: false, why: "nothing" })]) });
+      if (c.gain.every((u) => u.v === "promise")) expect(pageOf(meets(opens(3), id))).toMatchObject({ choices: expect.arrayContaining([expect.objectContaining({ id: c.id, open: false, why: "nothing" })]) });
     }
   });
 

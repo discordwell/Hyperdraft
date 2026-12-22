@@ -242,4 +242,4 @@ export class Band {
 }
 
 /** Whether a context can be held while something is made ready (Firefox's cannot). */
-const stops = (ctx: BaseAudioContext): ctx is OfflineAudioContext => ctx instanceof OfflineAudioContext && typeof ctx.suspend === "function";
+export const stops = (ctx: BaseAudioContext): ctx is OfflineAudioContext => ctx instanceof OfflineAudioContext && typeof ctx.suspend === "function";

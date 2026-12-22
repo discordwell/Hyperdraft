@@ -62,7 +62,7 @@ export type Options = {
 };
 export const KINDS: Record<string, { origin: Origin; about: string }> = Object.fromEntries(Object.entries(MODELS).map(([k, m]) => [k, { origin: m.origin, about: m.about }]));
 
-const MOST = 256;
+const MOST = 256, OUT: V3 = [0, 0, 1];
 /** the kinds that hang and have hands: they fold away with her own arms */
 const ARMED = new Set(['arm', 'tendril']);
 
@@ -170,7 +170,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
 
   const SH = high ? 2048 : 1024;
   const shadow = new THREE.WebGLRenderTarget(SH, SH, { depthTexture: new THREE.DepthTexture(SH, SH, THREE.UnsignedIntType), minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
-  const table = () => { const t = new THREE.DataTexture(new Float32Array(MOST * 3 * 4), MOST, 3, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; };
+  const table = () => { const t = new THREE.DataTexture(new Float32Array(MOST * 4 * 4), MOST, 4, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; };
   const states = table(), G = grains();
   const blank = new THREE.DataArrayTexture(new Uint8Array(4 * 5).fill(128), 1, 1, 5); blank.needsUpdate = true;
   const common: Shared = {
@@ -215,7 +215,10 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
       for (let t = 0; t < N; t++) for (let u = 0; u < N; u++) { if (was[t * N + u]! > -9) continue; let s = 0, n = 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) { const q = u + a, r = t + b; if (q < 0 || r < 0 || q >= N || r >= N) continue; const k = was[r * N + q]!; if (k > -9) { s += k; n++; } } if (n > 0) top[(i * N + t) * N + u] = s / n; else left++; }
       if (left === 0) break;
     }
-    for (let k = 0; k < top.length; k++) d[k * 4] = Math.max(-0.42, top[k]!);
+    for (let i = 0; i < 10; i++) for (let t = 0; t < N; t++) for (let u = 0; u < N; u++) {
+      let s = 0, n = 0; for (let b = Math.max(0, t - 1); b <= Math.min(N - 1, t + 1); b++) for (let a = Math.max(0, u - 1); a <= Math.min(N - 1, u + 1); a++) { s += Math.max(-0.42, top[(i * N + b) * N + a]!); n++; }
+      d[((i * N + t) * N + u) * 4] = s / n;
+    }
     skinHigh.needsUpdate = true;
   }
 
@@ -263,12 +266,12 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   let folded = 0, foldTo = 0;
   const write = (P: Plan, t: THREE.DataTexture, still: boolean) => {
     const d = t.image.data as Float32Array;
-    for (let i = 0; i < ARMS; i++) { const o = (i + 1) * 4, a = P.arms[i]!; d.set([1 - folded, 0, 0, 0], o); d.set([a[0], a[1] + 0.06, a[2] * 0.97, 0], o + MOST * 4); d.set([0, 0, 0, 0], o + MOST * 8); }
+    for (let i = 0; i < ARMS; i++) { const o = (i + 1) * 4, a = P.arms[i]!; d.set([1 - folded, 0, 0, 0], o); d.set([a[0], a[1] + 0.06, a[2] * 0.97, 0], o + MOST * 4); d.set([0, 0, 0, 0], o + MOST * 8); { const q = Math.hypot(a[1], a[2]) || 1; d.set([0, a[1] / q, a[2] / q, 0.24], o + MOST * 12); } }
     for (const p of P.placed) {
       const l = still ? undefined : lives.get(p.part.id), o = p.index * 4;
       if (p.index >= MOST) break;
       d.set([(l ? l.grow : 1) * (ARMED.has(p.part.kind) ? 1 - folded : 1), l ? l.litNow : (p.part.lit ?? 0), l ? l.hurt : (p.part.hurt ?? 0), l ? l.flash : 0], o);
-      { const n = p.frame.n, q = 0.06; d.set(p.part.kind === 'container' ? [...p.root, 0] : [p.root[0] - n[0] * q, p.root[1] - n[1] * q, p.root[2] - n[2] * q, 0], o + MOST * 4); }
+      { const n = p.bay ? OUT : p.frame.n; d.set([...p.root, 0], o + MOST * 4); d.set([...n, p.bay ? 0.5 : 0.3 * p.frame.z], o + MOST * 12); }
       d.set(l ? [l.push.x, l.push.y, l.push.z, l.whole] : [0, 0, 0, 0], o + MOST * 8);
     }
     t.needsUpdate = true;
