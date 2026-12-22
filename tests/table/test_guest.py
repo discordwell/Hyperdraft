@@ -401,3 +401,17 @@ def test_every_move_has_a_handle_of_its_own_and_loose_names_find_the_one_they_ca
                 assert telling.find(moves, start) is (m if len(alike) == 1 else next((x for x in moves if telling.short(x.id) == start), None))
         assert match.act(rng.choice(moves_of(match)).id, match.mover) is None
     assert loose > 20
+
+
+@pytest.mark.parametrize("game", GAMES)
+def test_who_takes_the_first_line_move_by_move_comes_to_the_end_of_its_turn(game):
+    """In Finance's opening the advice marked a card for the swap, then marked it back, for ever (2026-12-22)."""
+    from src.table.thinking import best
+    match, turns, moves = seat_two(game, 7), 0, 0
+    while match.ended is None and turns < 4:
+        seat, able = match.mover, moves_of(match)
+        deck = match.setup.decks[match.seats.index(seat)]
+        line = best(match.rules, match.game, seat, deck, 0.3, moves)[0].line if len(able) > 1 else able[:1]
+        assert match.act(line[0].id, seat) is None
+        turns, moves = (turns, moves + 1) if match.mover == seat else (turns + 1, 0)
+        assert moves < 60, [step.label for step in match.steps[-8:]]

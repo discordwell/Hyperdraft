@@ -27,7 +27,9 @@ from src.engine.types import CardType, ZoneType
 PASS = Action("pass", "Pass", "pass")
 A_STEP = 0.3            # the damage a further step has to bring to be looked at before a shorter line
 FAR = 1000
-ANSWERS = 5             # tried for each choice on the way
+FOUND, ANSWERS = 5, 3   # tried on the way for a search of the library, and for any other choice
+HALFWAY = 30            # positions after which less than half of the damage may still be missing
+HALF_DEAD = 0.2         # a point of toughness left on what could kill the seat, beside a point of damage
 _AT_THEM = re.compile(r"deals? (\d+) damage|loses? (\d+) life|[Ee]arthbend (\d+)")
 _GROWS = (              # the first that a text speaks of, and what it brings with these powers on the table
     (re.compile(r"gets? \+X|for a creature card with mana value X"), lambda powers: 5 + (len(powers) + 1) ** 2),
@@ -139,14 +141,33 @@ def _brings(obj: Any, powers: list[int], lands: int) -> int:
     return damage + next((grows([0, *powers]) for said, grows in _GROWS if said.search(text)), 0)
 
 
-def line(world: Any, eye: W.Eye, nodes: int, depth: int, selections: Callable, shape: Callable,
-         tired: Callable[[], bool]) -> list[tuple[Any, Action]]:
-    """A line of this turn that wins, as (the ``shape`` before it, the step) pairs up to the pass that ends it, or nothing:
-    ``nodes`` positions looked at, ``depth`` actions at most. ``selections(world, choice, eye)`` are the answers worth trying to a choice."""
-    seat, order = eye.seat, count()
+def exposed(world: Any, seat: str) -> tuple[float, combat.Attack]:
+    """(the damage too much, their attack): what they have in plain sight strikes with all of it on their next turn, the seat
+    leaves its turn as it is now and blocks as best it can. 0 or less and it lives. An attacker half dead is some progress."""
+    if world.is_game_over():
+        return (-FAR if world.get_winner() == seat else FAR), ()
+    now = W.grown(combat.snapshot_of(world, seat), world.state, False)
+    then = combat._next_turn(now, (), combat.resolve(now, (), ()))
+    attacks = tuple((u.id, seat) for u in then.units if u.seat != seat and u.can_attack and u.power > 0)
+    if not attacks:
+        return 0, ()
+    outcome = combat._BlockSolver(then, LIFE).plan(attacks, value_only=True).outcome
+    if seat not in outcome.lost:
+        return 0, attacks
+    standing = sum(u.toughness - u.damage for u in now.units if u.seat != seat)
+    return 1 - min(0, dict(outcome.life)[seat]) + HALF_DEAD * standing, attacks
+
+
+def line(world: Any, eye: W.Eye, nodes: int, depth: int, selections: Callable, shape: Callable, tired: Callable[[], bool],
+         lacks: Callable = short, hope: Callable = _hope) -> list[tuple[Any, Action]]:
+    """A line of this turn after which nothing is lacking (a win, or with ``exposed`` that it lives), as (the ``shape`` before
+    it, the step) pairs up to the pass that ends it, or nothing: ``nodes`` positions looked at, ``depth`` actions at most.
+    ``selections(world, choice, eye)`` are the answers worth trying to a choice."""
+    seat, order, looked = eye.seat, count(), 0
     seen = {_mark(world, seat)}
     with steady(world.state):
-        if short(world, seat)[0] > _hope(world, eye):
+        first = least = lacks(world, seat)[0]
+        if first > hope(world, eye):
             return []
     front = [(0.0, next(order), world, eye, (), 0)]
     while front:
@@ -158,22 +179,24 @@ def line(world: Any, eye: W.Eye, nodes: int, depth: int, selections: Callable, s
         with steady(world.state):
             tries = list(_answers(world, choice, eye, selections) if choice is not None else ((a, eye) for a in _steps(world, eye)))
         for action, known in tries:
-            if nodes <= 0 or tired():
+            if looked >= nodes or tired() or looked >= HALFWAY and least > first / 2:
                 return []
-            nodes -= 1
+            looked += 1
             child = mold.cast()
             if not P.PORT.apply(child, action).ok:
                 continue
             P.let_it_happen(child)
             with steady(child.state):
-                mark = _mark(child, seat)
-                if mark in seen:
-                    continue
-                seen.add(mark)
-                steps, long = (*way, (here, action)), size + (choice is None)
-                missing, _ = short(child, seat)
                 waiting = child.state.pending_choice is not None and not child.is_game_over()
-                hopeless = not waiting and missing > _hope(child, known)
+                if not waiting:     # what a waiting spell is aimed at is not in the mark
+                    mark = _mark(child, seat)
+                    if mark in seen:
+                        continue
+                    seen.add(mark)
+                steps, long = (*way, (here, action)), size + (choice is None)
+                missing, _ = lacks(child, seat)
+                hopeless = not waiting and missing > hope(child, known)
+            least = min(least, missing)
             if missing <= 0 and not waiting:
                 return [*steps, (shape(child, seat), PASS)]
             d = P.PORT.decision(child)
@@ -193,7 +216,7 @@ def _answers(world: Any, choice: Any, eye: W.Eye, selections: Callable) -> Itera
         options.sort(key=lambda a: -sum(_brings(world.state.objects[i], [1], 0) for i in P.selection(a.id)))
     elif hidden:
         options = options[:1]       # blanks are all one
-    for action in options[:ANSWERS]:
+    for action in options[:FOUND if hidden else ANSWERS]:
         yield action, eye
 
 
@@ -207,7 +230,7 @@ def _steps(world: Any, eye: W.Eye) -> list[Action]:
         if a.id == "pass" or a.disabled_reason or obj is None or (a.source not in eye.known and obj.zone != ZoneType.BATTLEFIELD):
             continue
         ability = P._decode(a.id)[2].get("ab", "")
-        if ability.startswith("mana:") or W.note(obj.name).when == "answer" or not _sensible(state, seat, obj, a):
+        if ability.startswith("mana:") or W.note(obj.name).when == "answer" or obj.name.startswith("Map") or not _sensible(state, seat, obj, a):
             continue
         key = (a.kind, obj.name, ability, a.modes, _lies(state, obj), tuple(_lies(state, state.objects[t]) if t in state.objects else t for t in a.targets))
         if key not in alike or (a.x or 0) > (alike[key].x or 0):
@@ -238,9 +261,8 @@ def _lies(state: Any, obj: Any) -> tuple:
 
 def _mark(world: Any, seat: str) -> tuple:
     """Two orders of the same plays come to one position."""
-    state, choice = world.state, world.state.pending_choice
+    state = world.state
     return (tuple(sorted(_lies(state, state.objects[o]) for o in state.zones["battlefield"].objects)),
             tuple(sorted(state.objects[o].name for o in state.zones[f"hand_{seat}"].objects)),
             tuple(sorted(state.objects[o].name for o in state.zones[f"graveyard_{seat}"].objects)),
-            tuple(p.life for p in state.players.values()), world.priority_system._can_play_land(seat),
-            None if choice is None else (choice.choice_type, choice.source_id, str(choice.options)))
+            tuple(p.life for p in state.players.values()), world.priority_system._can_play_land(seat))

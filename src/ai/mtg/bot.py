@@ -53,12 +53,13 @@ class Tier:
 
 TIERS = {
     "hard": Tier(nodes=70, width=3, depth=7, aims=3, picks=14, attack=6000, far=True, seconds=4.0,
-                 wins=(90, 6)),
+                 wins=(60, 6)),
     "regular": Tier(nodes=8, width=1, depth=2, aims=1, picks=3, attack=800, far=False, seconds=2.0,
                     wins=(12, 2)),
 }
 WORTHWHILE = 0.15       # what one more action must add
 PER_MANA = 1.2          # what a mana put to use this turn is worth
+A_LOOK = 0.5            # seconds the search for a win may take, when the table's clock runs
 ANSWER_FOR = 0.4        # what an answer must gain over letting it happen
 
 
@@ -150,15 +151,18 @@ class Bot:
             return offered["pass"]
         self.coming = ()
         world, eye = self._world(game), W.Eye.of(game, self.seat)
-        best = self._search(world, eye)
-        if not self._wins(best):
-            if win.short(world, self.seat)[0] <= 0:     # as things lie; what the best line won with was a guess
-                self.done_with = now[1:]
-                return offered["pass"]
-            sure = self._sure_win(world, eye)
-            if sure and sure[0][1].id in offered:
-                self.plan = sure[1:]
-                return offered[sure[0][1].id]
+        if win.short(world, self.seat)[0] <= 0:     # the attack wins as things lie
+            self.done_with = now[1:]
+            return offered["pass"]
+        sure, best = self._line(world, eye), None
+        if not sure:
+            best = self._search(world, eye)
+            if best.value < -W.WIN / 2 and self.tier.far:       # dead next turn, whatever it has thought of
+                sure = self._line(world, eye, lacks=win.exposed, hope=lambda *_: win.FAR)[:-1]
+        if sure and sure[0][1].id in offered:
+            self.plan = sure[1:]
+            return offered[sure[0][1].id]
+        best = best or self._search(world, eye)
         steps = list(best.line)
         if not steps:
             self.done_with = now[1:]
@@ -176,14 +180,11 @@ class Bot:
                 steps, self.plan = now, [(None, _PASS)] if len(now) == 1 else []
         return offered.get(steps[0][1].id, offered["pass"])
 
-    def _wins(self, node: _Node) -> bool:
-        """Whether this line wins whatever they block with, and by nothing the deal of the hidden cards decided."""
-        return win.short(node.world, self.seat)[0] <= 0 and not (node.world.is_game_over() and (node.drew or node.asked))
-
-    def _sure_win(self, world: Any, eye: W.Eye) -> list[tuple[Any, Action]]:
+    def _line(self, world: Any, eye: W.Eye, **goal: Any) -> list[tuple[Any, Action]]:
         nodes, depth = self.tier.wins
+        until = None if self.clock is None else min(self.until, self.clock() + A_LOOK)
         return win.line(world, eye, nodes, depth, lambda w, choice, e: self._selections(w, choice, e, self.tier.picks), _shape,
-                        lambda: self.until is not None and self.clock() > self.until)
+                        lambda: until is not None and self.clock() > until, **goal)
 
     def _waits(self, game: Any, best: _Node, step: Action) -> bool:
         """Whether this step of the line gives nothing to the attack that is coming: such a permanent waits for the second
