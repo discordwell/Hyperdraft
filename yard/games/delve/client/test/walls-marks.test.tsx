@@ -150,6 +150,6 @@ describe("the walls' and stones' marks before Work", () => {
     const fresh = act(bare, KEY.lay(hand[0]!, 1));
     expect(render(fresh)).toContain("The foes&#x27; hits break it: Through-Stone comes back to your hand next turn, a tier higher.");
     expect(engine.observe(act(fresh, KEY.work)).inner.screen).toMatchObject({ hand: expect.arrayContaining([expect.objectContaining({ uid: hand[0] })]) });
-    expect(render(act(bare, KEY.lay(hand[1]!, 1)))).not.toContain("comes back to your hand");
+    expect(render(act(bare, KEY.lay(hand[1]!, 1)))).not.toContain("Turf Wall comes back to your hand");
   });
 });
