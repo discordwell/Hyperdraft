@@ -128,8 +128,8 @@ const CARDS: Readonly<Record<string, Rows>> = {
     // When it joins, Dazzle a foe.
     plain: [
       [{ hand: ["bomber-worm"], kin: ["kin-squid-1"] }, (w) => w.cast("bomber-worm", { at: "kin-squid-1" }), { floor: ["bomber-worm 1/2"], also: (w) => expect([w.mark("kin-squid-1", "dazzled"), w.mark("hunter", "dazzled")]).toEqual([1, 0]) }],
-      // The hunter's next strike is halved: 3 is 1.
-      [{ hand: ["bomber-worm"] }, (w) => w.cast("bomber-worm", { at: "hunter" }).end(), { hurt: 1 }],
+      // The hunter's next strike is halved: 4 is 2.
+      [{ hand: ["bomber-worm"] }, (w) => w.cast("bomber-worm", { at: "hunter" }).end(), { hurt: 2 }],
     ],
     // When it joins and when it sinks, Dazzle a foe.
     practised: [

@@ -39,7 +39,7 @@ export type Given = {
 
 type Printed = { readonly key: string; readonly tier: 0 | 1; readonly growth: number };
 const read = (s: string): Printed => {
-  const m = /^([a-z-]+)(\+)?(?:\^(\d+))?$/.exec(s);
+  const m = /^([a-z-]+(?:-\d)?)(\+)?(?:\^(\d+))?$/.exec(s);
   if (m === null) throw new Error(`"${s}" is no card of the water`);
   return { key: m[1]!, tier: m[2] === undefined ? 0 : 1, growth: Number(m[3] ?? 0) };
 };
