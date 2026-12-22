@@ -22,11 +22,10 @@ import type { CardFaceView, CardView, FenceView, Observation, OnSale, RelicId, T
 import { cardsForSale, tradeWorth } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
-import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
-import { BACK_MS, designRect, drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
+import { designRect, drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -36,6 +35,7 @@ import { useDragged } from "./course.tsx";
 import { LiftedFromHand } from "./fight.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
+import { SHAKE_CSS, shake, useMoves } from "./refused.tsx";
 import type { DelveObs, Msg, Shape, TradePick } from "./shape.tsx";
 import { DROP, VALUE, ZONE } from "./shape.tsx";
 import { TraderRoom } from "./skin/theatre.tsx";
@@ -284,7 +284,7 @@ export function useTrading(props: Props, s: Stall, o: Observation, top: number) 
   const inHand = useHeld(s);
   const overOut = useOver() === DROP.takeOut;
   const refused = props.model.refused ?? null;
-  const still = levelOf(useSnap().shell.settings.motion) === "off";
+  const moves = useMoves();
   const [asked, ask] = useState<string | null>(null);
   const pick = props.model.picked ?? null;
   const p = pickedOf(s, pick);
@@ -302,17 +302,13 @@ export function useTrading(props: Props, s: Stall, o: Observation, top: number) 
     line: inHand !== null && overOut && s.takeOut(inHand.uid) === null ? staysIn(s, inHand, o) : inHand === null && refused?.why != null ? refused.why : lineOf(s, inHand, p, o),
     open: p.key !== null,
     hers: (card: string) => ({ picked: inHand === null && p.hers?.slot.card.card === card, press: () => set(pressed(s, pick, { hers: card })) }),
-    mine: (uid: number) => ({ shakes: still || refused?.uid !== uid ? 0 : refused.n, picked: inHand === null && p.mine?.uid === uid, lit: asking !== null && s.trade(uid, asking) !== null, press: () => set(pressed(s, pick, { mine: uid })) }),
+    mine: (uid: number) => ({ shakes: moves && refused?.uid === uid ? refused.n : 0, picked: inHand === null && p.mine?.uid === uid, lit: asking !== null && s.trade(uid, asking) !== null, press: () => set(pressed(s, pick, { mine: uid })) }),
     pair:
       p.key === null || p.mine === null || p.hers === null ? null : (
         <TradePair give={p.mine} get={{ card: inMetal(p.hers.slot.card, p.mine.card.tier, o), uid: WARE_UID + p.hers.index }} gold={p.mine.worth?.gold ?? 0} actionKey={p.key} o={o} top={top} onBack={() => set(null)} />
       ),
   };
 }
-
-/** A card that went back from a drop nothing took shakes in its place once it is there: the `n`th such, or 0, none. Two names for one motion, so a second refusal of the same card shakes it again. */
-export const shake = (n: number): CSSProperties => (n === 0 ? {} : { animation: `delve-refused-${n % 2} calc(var(--t-fast) * 3) ease-in-out ${BACK_MS}ms` });
-export const SHAKE_CSS = [0, 1].map((k) => `@keyframes delve-refused-${k}{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}`).join("");
 
 /** The uids her first shelf's cards are drawn under. */
 const WARE_UID = 3000;
