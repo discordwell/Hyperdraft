@@ -210,7 +210,7 @@ function hunterParts(key: FightKey): OwnPart[] {
   return [
     { title: "Who it is", lines: [given(WHO, key)] },
     ...(h.own === undefined ? [] : [{ title: "Its own rule", lines: ruleLines(key) }]),
-    { title: "Turn by turn", place: "moves", lines: [`${grows ? "The numbers count what it Grows on turn 1. " : ""}Every light strike has Through.`, ...turnLines(key), ...(h.dark === true ? ["It is dark, so its numbers show only while a follower with Glow stands on your floor."] : [])] },
+    { title: "Turn by turn", place: "moves", lines: [`${grows ? "The numbers count what it Grows on turn 1. " : ""}Every light strike has Through.${h.own?.word === "smallest" ? " The power of what he eats comes on top." : ""}`, ...turnLines(key), ...(h.dark === true ? ["It is dark, so its numbers show only while a follower with Glow stands on your floor."] : [])] },
     { title: "Who comes", lines: arrivalLines(key) },
     { title: "What it eats", lines: [...(food === undefined ? [] : [kit === true ? `The whale lies here, so the fall opens on ${food} food.` : `The fall opens on ${food} food.`]), ...mealLines(key)] },
   ];

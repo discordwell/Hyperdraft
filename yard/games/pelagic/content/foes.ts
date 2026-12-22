@@ -188,7 +188,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // Then many small guards, or an end to him.
   "boss-1": { name: "Broadbill", health: 66,
     own: { word: "sword", says: "A guard that lives through his sword keeps it, and he frenzies." },
-    turns: [[grow(1)], [light(3), light(1)], [sword(7)], [sword(9), light(1)], [sword(11), light(2)], [sword(13), light(2)]],
+    turns: [[grow(1)], [light(3), light(2)], [sword(7)], [sword(9), light(2)], [sword(11), light(2)], [sword(13), light(2)]],
     frenzy: [[sword(15), light(3)]],
     turned: { turns: [[light(2), light(2), light(2)]], frenzy: true } },
   // ---- Act 2, the Sparks

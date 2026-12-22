@@ -105,7 +105,7 @@ describe("a hunter's page", () => {
   it("gives when it eats, how much, and that its strikes are stronger from the next turn on", () => {
     // The Tiger Shark, which eats every turn, is told so in one line, and is watched in its own hunt below.
     const eaters = FIGHTS.filter(({ key }) => /as turn \d+ starts/.test(linesOf(key, "What it eats").join(" ")));
-    expect(eaters.map((f) => f.key)).toEqual(["a1-shark", "a3-first-slime", "a3-unfed", "boss-3"]);
+    expect(eaters.map((f) => f.key)).toEqual(["a1-shark", "a3-first-slime", "a3-unfed"]);
     for (const { key } of eaters) {
       const [, turn, most] = /as turn (\d+) starts, it eats up to (\d+)/.exec(linesOf(key, "What it eats").join(" "))!.map(Number);
       const w = new Alone({ hunt: key });
@@ -137,15 +137,17 @@ describe("a hunter's page", () => {
     for (const { key } of FIGHTS) {
       const w = new Water({ hunt: key, first: "set" });
       const come: number[] = Array(w.kin.length).fill(1) as number[];
-      for (let turn = 2; turn <= 8; turn++) {
+      for (let turn = 2; turn <= 9; turn++) {
         w.state.run.hp = w.state.run.maxHp;
-        const before = w.kin.length;
+        // By who they are: Carmine eats one of his own a turn.
+        const uids = (): number[] => w.es.enc.enemies.slice(1).map((e) => Number(e.uid));
+        const before = uids();
         w.end();
-        come.push(...(Array(w.kin.length - before).fill(turn) as number[]));
+        come.push(...uids().filter((x) => !before.includes(x)).map(() => turn));
       }
       const said = linesOf(key, "Who comes").join(" ");
       const first = /^(Two|Three|Four) /.exec(said);
-      const turns = [...Array.from({ length: first === null ? 0 : NUMBER[first[1]!.toLowerCase()]! - 1 }, () => Number(/on turn (\d+)/.exec(said)?.[1] ?? 1)), ...(said.includes("from the start") ? [1] : []), ...[...said.matchAll(/turns? ([\d, and]+)/g)].flatMap(([, list]) => list!.match(/\d+/g)!.map(Number))];
+      const turns = [...Array.from({ length: first === null ? 0 : NUMBER[first[1]!.toLowerCase()]! - 1 }, () => Number(/on turn (\d+)/.exec(said)?.[1] ?? 1)), ...(said.includes("from the start") ? [1] : []), ...[...said.matchAll(/(two more )?on turns? ([\d, and]+)/g)].flatMap(([, two, list]) => list!.match(/\d+/g)!.map(Number).flatMap((turn) => (two === undefined ? [turn] : [turn, turn])))];
       expect([key, ...turns]).toEqual([key, ...come]);
     }
   });
