@@ -24,7 +24,7 @@ function endTurn(state: GameState) {
   return { obs, enc: obs.screen, html: renderState(client, result.state, [1024, 768]) };
 }
 
-it("puts every choice on a button, with Done only when exhausting is optional", () => {
+it("puts every choice on a button, with Done only when burning is optional", () => {
   for (const id of ["fight-choice", "fight-topdeck"]) {
     const { html, obs, enc } = fight(id);
     expect(html).toContain('data-words="prompt"');
@@ -32,8 +32,8 @@ it("puts every choice on a button, with Done only when exhausting is optional", 
     expect(html.includes('data-control="done-choosing"')).toBe(id === "fight-choice");
     for (const { key } of obs.legal) expect(html).toContain(`data-action-key="${key}"`);
     expect(enc.hand.some(h => h.type === "junk")).toBe(true);
-    expect(html).toMatch(/<button [^>]*data-action-key="chooseCard:7"/);
-    expect(html).toContain('data-keyword="Pocket"');
+    expect(html).toMatch(/<button [^>]*data-action-key="chooseCard:5"/);
+    expect(html).toContain('data-keyword="Burn"');
   }
 });
 
@@ -45,7 +45,7 @@ it("counts a known top card and names it in draw order", () => {
   expect(html).toContain(`data-tip-line="Draw next in this order — ${cardLabel(enc.window[0]!)}."`);
 });
 
-it("counts exhausted cards after choosing one and stopping early", () => {
+it("counts burned cards after choosing one and stopping early", () => {
   const { html, enc, facts } = fight("fight-exhausted");
   expect(enc.exhausted.some(c => c.type === "junk")).toBe(true);
   expect(facts["exhausted"]).toBe(enc.exhausted.length);
@@ -53,13 +53,13 @@ it("counts exhausted cards after choosing one and stopping early", () => {
   expect(html).toContain('data-control="end-turn"');
 });
 
-it("keeps the active Habit and the queued energy visible after play", () => {
+it("keeps the active Power and the queued energy visible after play", () => {
   const { state, html, enc } = fight("fight-effects");
   expect(enc.habits).toHaveLength(1);
-  expect(html).toContain(`data-tip="Habits" data-tip-line="${cardLabel(enc.habits[0]!)} — `);
+  expect(html).toContain(`data-tip="Powers" data-tip-line="${cardLabel(enc.habits[0]!)} — `);
   expect(html).toMatch(/data-tip="Next turn" data-tip-line="[^"]*energy/);
   const next = endTurn(state);
-  expect(next.html).toContain('data-tip="Habits"');
+  expect(next.html).toContain('data-tip="Powers"');
   expect(next.html).not.toContain('data-tip="Next turn"');
   expect(next.enc.energy).toBe(5);
 });

@@ -51,6 +51,8 @@ export * from "./engine/pairs.ts";
 export * from "./engine/drunk.ts";
 export * from "./engine/forks.ts";
 export * from "./engine/choose.ts";
+export * from "./engine/energy.ts";
+export * from "./engine/later.ts";
 export * from "./engine/public-sample.ts";
 export * from "./engine/staging.ts";
 export { callWave } from "./engine/waves.ts";
@@ -63,7 +65,7 @@ export { attackNow } from "./ops/attack.ts";
 export { grantText } from "./ops/reward.ts";
 export * from "./text/grammar.ts";
 export * from "./text/render.ts";
-export { partsNow } from "./text/hand.ts";
+export { partsInHand, partsNow } from "./text/hand.ts";
 export * from "./text/words.ts";
 
 export * from "./run/new-run.ts";

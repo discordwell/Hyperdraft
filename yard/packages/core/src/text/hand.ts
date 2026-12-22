@@ -74,6 +74,16 @@ export function partsNow(es: EncSim, uid: CardUid): (part: number) => EncSim {
 }
 
 /**
+ * The same as text contexts, for a module that words its cards itself: who plays, whether a number can still be told
+ * (`countsUnknown`), and the only enemy there is as the target, where there is one alone.
+ */
+export function partsInHand(es: EncSim, uid: CardUid): PartCtx {
+  const face = faceOf(es.game, es.run, uid);
+  const [only, ...others] = face !== null && needsTarget(face) ? targetsOf(es, uid, face) : [];
+  return playParts(es, uid, only !== undefined && others.length === 0 ? only : null);
+}
+
+/**
  * Plays the card on a copy aimed at `target` and returns, for each part of
  * its effect, the TextCtx of the state that part starts in, and for a damage
  * part the attacks it landed. The copy's hidden parts are drawn again from

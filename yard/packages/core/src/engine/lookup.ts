@@ -24,12 +24,13 @@ export const cardOf = (run: RunState, uid: CardUid): CardInstance => must(run.de
 /** The definition of the card with this uid. */
 export const defOf = (game: Game, run: RunState, uid: CardUid): CardDef => cardDef(game.content, cardOf(run, uid).card);
 
-/** The face in force for this card, or null for Junk. */
+/** The face in force for this card, as the defining module has it in this run (`Mechanic.face`), or null for Junk. */
 export function faceOf(game: Game, run: RunState, uid: CardUid): CardFace | null {
   const inst = cardOf(run, uid);
   const def = cardDef(game.content, inst.card);
   if (def.type === "junk") return null;
-  return inst.tier > 0 ? def.upgraded : def.base;
+  const face = inst.tier > 0 ? def.upgraded : def.base;
+  return game.rules?.mechanics?.defining.face?.(run, inst.card, face) ?? face;
 }
 
 export function enemyByUid(es: EncSim, uid: EnemyUid): EnemyState | null {

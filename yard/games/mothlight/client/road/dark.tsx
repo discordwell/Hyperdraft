@@ -8,7 +8,6 @@ import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { Card, RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { faceOf } from "../table.tsx";
 import { Place, Quiet, pictureOf, RelicPicture, wideOf } from "./place.tsx";
@@ -30,7 +29,7 @@ export function Dark(props: { readonly box: DesignBox; readonly act: number; rea
       {asked !== null ? <Burn choice={asked} cards={props.deck.filter(c => asked.burns!.some(uid => uid === c.uid))} wide={wideOf(props.box)} back={() => setAsking(null)} /> : (
         <div style={{ position: "absolute", left, top: 0, bottom: 0, width: 620, display: "flex", flexDirection: "column", justifyContent: "center", gap: 14 }}>
           <h2 className="display" style={{ margin: 0, fontSize: 50, lineHeight: 1.05, textShadow: shadowText }}>{choice.name}</h2>
-          <p style={{ margin: "0 0 16px", fontSize: 23, lineHeight: 1.4, color: "var(--pale)", textShadow: shadowText }}>{choice.lines.map(l => <span key={l} style={{ display: "block" }}><Words text={l} /></span>)}</p>
+          <p style={{ margin: "0 0 16px", fontSize: 23, lineHeight: 1.4, color: "var(--pale)", textShadow: shadowText }}>{choice.lines.map(l => <span key={l} style={{ display: "block" }}>{l}</span>)}</p>
           {choice.answers.map(a => <AnswerRow key={a.id} answer={a} ask={() => setAsking(a.id)} />)}
           {none && <ActionButton actionKey={keyOf("on")} className="road-answer" moveOn="on"><strong style={{ fontSize: 23 }}>Sail on</strong></ActionButton>}
         </div>
@@ -45,11 +44,11 @@ function AnswerRow({ answer, ask }: { readonly answer: AnswerView; readonly ask:
   /** One thing to carry away is named by what it is. */
   const found = answer.lines.length === 1 ? relic : undefined;
   const says = found === undefined ? answer.says : `Take ${found.name}`;
-  const tip = useTip({ title: says, line: "", extra: card === undefined ? undefined : { key: `${card.card}${card.upgraded}`, node: <Card face={faceOf(card, 0)} w={200} h={280} zone="shown" /> } }, { page: relic !== undefined ? `r:${relic.relic}` : card !== undefined ? `c:${card.card}` : null });
+  const tip = useTip({ title: says, line: "", extra: card === undefined ? undefined : { key: `${card.card}${card.upgraded}`, node: <Card face={faceOf(card, 0)} w={200} h={280} zone="shown" /> } });
   const body = <span style={{ display: "grid", gridTemplateColumns: card !== undefined ? "1fr 146px" : relic !== undefined ? "1fr 92px" : "1fr", gap: 16, alignItems: "center" }}>
     <span style={{ display: "grid", gap: 6 }}>
       <strong className="display" style={{ fontSize: 25, lineHeight: 1.1, fontWeight: 600 }}>{says}</strong>
-      {found !== undefined ? <span style={{ fontSize: 19, lineHeight: 1.32 }}><RulesText text={found.text} size={16} tips /></span> : answer.lines.map(l => <Line key={l.text} line={l} />)}
+      {found !== undefined ? <span style={{ fontSize: 19, lineHeight: 1.32 }}><RulesText text={found.text} size={16} tips={false} /></span> : answer.lines.map(l => <Line key={l.text} line={l} />)}
       {answer.not !== null && <em style={{ fontSize: 17, color: "var(--danger)" }}>{answer.not}.</em>}
     </span>
     {relic !== undefined && <RelicPicture relic={relic.relic} size={92} />}
@@ -65,7 +64,7 @@ function Line({ line }: { readonly line: LineView }) {
   return (
     <span style={{ display: "grid", gridTemplateColumns: "22px 1fr", gap: 10, fontSize: 19, lineHeight: 1.32, alignItems: "start" }}>
       <span style={{ ...ink, paddingTop: 2 }}><Glyph name={GLYPH[line.icon]} size={20} /></span>
-      <span style={ink}><Words text={line.text} />{more !== undefined && <span style={{ display: "block", fontSize: 16, color: "var(--soft)" }}><RulesText text={more} size={14} tips /></span>}</span>
+      <span style={ink}>{line.text}{more !== undefined && <span style={{ display: "block", fontSize: 16, color: "var(--soft)" }}><RulesText text={more} size={14} tips={false} /></span>}</span>
     </span>
   );
 }

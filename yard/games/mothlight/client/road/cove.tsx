@@ -3,7 +3,6 @@
 import type { ActionKey, DesignBox } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { Place, pictureOf, upgradeWord, wideOf } from "./place.tsx";
 import { night, roadStyle, shadowText } from "./skin/look.ts";
 
@@ -24,7 +23,7 @@ function Do(props: { readonly x: number; readonly actionKey: ActionKey | null; r
   return (
     <ActionButton actionKey={props.actionKey} control={props.control} tip={tip} className="road-answer" moveOn={props.control} style={{ position: "absolute", width: 420, left: props.x - 210, top: 686, textAlign: "center", padding: "22px 24px" }}>
       <strong className="display" style={{ display: "block", fontSize: 34, fontWeight: 600 }}>{props.name}</strong>
-      <span style={{ display: "block", fontSize: 21, marginTop: 6 }}><Words text={props.does} /></span>
+      <span style={{ display: "block", fontSize: 21, marginTop: 6 }}>{props.does}</span>
     </ActionButton>
   );
 }
