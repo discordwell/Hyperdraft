@@ -305,7 +305,7 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.ink:
       return `you ink, the ${ordinal(n)} time this fight`;
     case FALL_EV.cloud:
-      return `${cardName(es, n)} goes into the ink`;
+      return `${cardName(es, n)} goes into the ink${t.colour === undefined ? "" : ` as ${COLOUR_WORD[t.colour]}`}`;
     case FALL_EV.stones:
       return `your stones: ${andList((s.stones.colours ?? []).map((c) => COLOUR_WORD[c]))}`;
     case FALL_EV.arm:

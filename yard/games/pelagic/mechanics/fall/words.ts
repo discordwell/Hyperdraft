@@ -2,10 +2,9 @@
 // keepsake's stand on them (content/); here a number a card counts is said beside the words that count it. The rules'
 // numbers are the tuning's.
 
-import type { CardDef, CardNow, CardUid, EncSim, Game, MechRule, RelicDef } from "../../../../packages/core/src/index.ts";
+import type { AmountNow, CardDef, CardUid, EncSim, Game, MechRule, RelicDef } from "../../../../packages/core/src/index.ts";
 import type { Face, FallState, FallTuning, ManaCost } from "../types.ts";
 import { COLOURS, COLOUR_WORD, FALL } from "../types.ts";
-import { fallOf } from "../state.ts";
 import { cardOf, faceAt, keepsakeOf } from "./data.ts";
 import { sourcesOf } from "./floor.ts";
 import { fallTuning } from "./tuning.ts";
@@ -34,7 +33,9 @@ export function fallCardHead(game: Game, card: CardDef, tier: number): string | 
   if (fc === null) return null;
   if (fc.kind === "source") return "source";
   const face = faceAt(fc, tier);
-  return `${costWords(face.cost)}, ${face.body === undefined ? "trick" : `${face.body.power}/${face.body.toughness} follower`}`;
+  if (face.body === undefined) return `${costWords(face.cost)}, trick`;
+  const young = face.keywords.some((k) => k.kw === "young") ? `, or ${fallTuning(game).young} young;` : ",";
+  return `${costWords(face.cost)}${young} ${face.body.power}/${face.body.toughness} follower`;
 }
 
 type Counted = { readonly es: EncSim; readonly s: FallState; readonly card: CardUid };
@@ -82,15 +83,20 @@ export function countSaid(text: string): { readonly end: number; readonly now: (
   return null;
 }
 
-/** A card's sentence at a tier. In her hand, in a fight, what it counts is said as it stands. */
-export function fallCardText(game: Game, card: CardDef, tier: number, _held?: readonly string[], now?: CardNow): string | null {
+/** A card's sentence at a tier. */
+export function fallCardText(game: Game, card: CardDef, tier: number): string | null {
   const fc = cardOf(game, card.id);
-  if (fc === null) return null;
-  const { text } = faceAt(fc, tier);
-  const s = now?.fight == null ? null : fallOf(now.fight);
-  const at = s === null ? null : countSaid(text);
-  if (at === null || s === null || now?.fight == null || now.inHand === null) return text;
-  return `${text.slice(0, at.end)} (${at.now({ es: now.fight, s, card: now.inHand })} now)${text.slice(at.end)}`;
+  return fc === null ? null : faceAt(fc, tier).text;
+}
+
+/** What a card in her hand counts, as it stands, and the words of its sentence it is said after. */
+export function fallAmountNow(es: EncSim, s: FallState, card: CardUid): AmountNow | null {
+  const inst = es.run.deck[card];
+  const fc = inst === undefined ? null : cardOf(es.game, inst.card);
+  if (inst === undefined || fc === null) return null;
+  const { text } = faceAt(fc, inst.tier);
+  const at = countSaid(text);
+  return at === null ? null : { n: at.now({ es, s, card }), after: text.slice(0, at.end) };
 }
 
 /** A keepsake's sentence; null for a relic that is none. */

@@ -124,7 +124,7 @@ function hadKeywords(es: EncSim, s: FallState, f: Follower): void {
 }
 function hasJoined(es: EncSim, s: FallState, f: Follower, cause: Cause, named?: Named): void {
   const who = { f: f.id };
-  tell(es, s, FALL_EV.join, f.id, { who, cause });
+  tell(es, s, FALL_EV.join, f.id, { who, cause, was: lastOf(es, s, f) });
   happen(es, s, { what: "joins", who, n: s.ledger.turn.joined + 1, cause }, { body: f, ...(named === undefined ? {} : { named }) });
 }
 

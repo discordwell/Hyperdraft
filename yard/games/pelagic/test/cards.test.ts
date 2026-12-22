@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { cardId } from "../../../packages/core/src/index.ts";
+import { mechTextNow } from "../../../packages/core/src/mechanic.ts";
 import { NAMED_CARDS } from "../content/cards.ts";
 import { game } from "../content/index.ts";
 import { NAMED_KEEPSAKES, SLICE_KEEPSAKES } from "../content/keepsakes.ts";
@@ -289,7 +290,7 @@ const CARDS: Readonly<Record<string, Rows>> = {
       [{ hand: ["old-bones"], spent: ["grenadier", "nip"] }, (w) => w.cast("old-bones", { name: ["grenadier"] }), { hand: ["grenadier"], paid: 2 }],
       [{ hand: ["old-bones", "cannonball"], floor: ["fry"], spent: ["grenadier"] }, (w) => w.cast("cannonball", { name: ["fry"] }).cast("old-bones", { name: ["grenadier"] }), { hand: ["grenadier"], paid: 2 + 1 }],
     ],
-    // Take a follower back from your spent pile, and another for each follower that sank this turn.
+    // Take a follower back from your spent pile, and the dearest one left there for each follower that sank this turn.
     practised: [[{ hand: ["old-bones+", "cannonball"], floor: ["fry"], spent: ["grenadier", "rockfish"] }, (w) => w.cast("cannonball", { name: ["fry"] }).cast("old-bones+", { name: ["grenadier"] }), { hand: ["grenadier", "rockfish"] }]],
   },
   "splitting-star": {
@@ -464,10 +465,11 @@ const CARDS: Readonly<Record<string, Rows>> = {
       [{ hand: ["nautilus"] }, (w) => w.cast("nautilus"), { hand: HAND(1) }],
       [{ hand: ["nautilus", "undertow"] }, (w) => w.cast("nautilus").cast("undertow", { name: ["nautilus"] }).cast("nautilus"), { hand: HAND(1 + 2) }],
     ],
-    // Rise. When any follower joins that has joined before in this fight, draw a card for each time it has.
+    // Rise. When it joins, draw a card for each time it has joined this fight. When any other follower joins again, draw a card.
     practised: [
       [{ hand: ["moray", "undertow", "jet-away"], floor: ["nautilus+"], deck: ["nip", "scraps", "krill", "settle"] }, (w) => w.cast("moray").cast("undertow", { name: ["moray"] }).cast("moray"), { hand: ["jet-away", "nip"] }],
-      [{ hand: ["moray", "undertow", "jet-away"], floor: ["nautilus+"], deck: ["nip", "scraps", "krill", "settle"] }, (w) => w.cast("moray").cast("undertow", { name: ["moray"] }).cast("moray").cast("jet-away", { name: ["moray"] }).cast("moray"), { hand: ["krill", "nip", "scraps"] }],
+      [{ hand: ["moray", "undertow", "jet-away"], floor: ["nautilus+"], deck: ["nip", "scraps", "krill", "settle"] }, (w) => w.cast("moray").cast("undertow", { name: ["moray"] }).cast("moray").cast("jet-away", { name: ["moray"] }).cast("moray"), { hand: ["nip", "scraps"] }],
+      [{ hand: ["nautilus+", "undertow"] }, (w) => w.cast("nautilus+").cast("undertow", { name: ["nautilus+"] }).cast("nautilus+"), { hand: HAND(1 + 2) }],
     ],
   },
   "false-bottom": {
@@ -486,12 +488,12 @@ const CARDS: Readonly<Record<string, Rows>> = {
     practised: [[{ floor: ["octopus-squid+"], kin: ["kin-squid-1"] }, (w) => w.end([["octopus-squid+", "g>kin-squid-1"]]).cast("octopus-squid+"), { floor: ["octopus-squid 3/2"], paid: 0 }]],
   },
   salp: {
-    // When it joins, if you have room, it may eat 1 food: another Salp joins.
+    // When it joins, if there is food and room, it eats 1 and another Salp joins.
     plain: [
       [{ hand: ["salp"], food: 2 }, (w) => w.cast("salp"), { floor: ["salp 2/2", "salp 2/2", "salp 1/1"], food: 0 }],
       [{ hand: ["salp"], food: 9, floor: ["fry", "fry", "fry", "fry"] }, (w) => w.cast("salp"), { floor: ["fry 1/1", "fry 1/1", "fry 1/1", "fry 1/1", "salp 2/2", "salp 1/1"], food: 8 }],
     ],
-    // When it joins, if you have room, it may eat 1 food: another Salp joins, as grown as this one.
+    // When it joins, if there is food and room, it eats 1 and another Salp joins, as grown as this one.
     practised: [[{ hand: ["salp+"], food: 2 }, (w) => w.cast("salp+"), { floor: ["salp 2/2", "salp 3/3", "salp 3/3"], food: 0 }]],
   },
   argonaut: {
@@ -562,12 +564,12 @@ const CARDS: Readonly<Record<string, Rows>> = {
   "feel-around": {
     // Put any number of cards from your hand in the spent pile. Draw as many, and one more.
     plain: [[{ hand: ["feel-around", "moray", "moray", "settle"] }, (w) => w.cast("feel-around", { name: ["moray", "moray"] }), { hand: [...HAND(3), "settle"].sort(), spent: ["feel-around", "moray", "moray"] }]],
-    // Put any number of cards from your hand in the spent pile. Draw as many, and one more for each trick you have played this turn. (This one is one.)
+    // Put any number of cards from your hand in the spent pile. Draw as many, and one more for each trick you have played this turn, this one too.
     practised: [[{ hand: ["feel-around+", "scraps", "moray"], deck: ["nip", "krill", "grouper", "settle"] }, (w) => w.cast("scraps").cast("feel-around+", { name: ["moray"] }), { hand: ["grouper", "krill", "nip"] }]],
   },
   "jet-away": {
-    // Take a follower back to your hand. The next strike at Maren misses.
-    plain: [[{ floor: ["rockfish"], hand: ["jet-away"] }, (w) => w.cast("jet-away", { name: ["rockfish"] }).end(), { floor: [], hurt: 0 }]],
+    // You may take a follower back to your hand. The next strike at Maren misses.
+    plain: [[{ floor: ["rockfish"], hand: ["jet-away"] }, (w) => w.cast("jet-away", { name: ["rockfish"] }).end(), { floor: [], hurt: 0 }], [{ hand: ["jet-away"] }, (w) => w.cast("jet-away").end(), { hurt: 0 }]],
     // Take any number of followers back to your hand. For each, one strike at Maren misses. (The hunter and a squid strike.)
     practised: [[{ floor: ["rockfish", "grouper"], hand: ["jet-away+"], kin: ["kin-squid-1"] }, (w) => w.cast("jet-away+", { name: ["rockfish", "grouper"] }).end(), { floor: [], hurt: 0 }]],
   },
@@ -645,8 +647,7 @@ describe("a count beside its words", () => {
     const w = new Water({ hand: ["kitefin-shark"], fight: { mysunk: 4 } });
     const def = game.content.cards[cardId(idOf("kitefin-shark"))]!;
     const { cardText } = game.rules.mechanics.defining;
-    const uid = w.es.enc.piles.hand[0]!.uid;
-    expect(cardText?.(game, def, 0, [], { run: w.state.run, fight: w.es, inHand: uid })).toBe("When it joins, the hunter takes 1 for each follower that sank this fight (4 now).");
+    expect(mechTextNow(w.es, w.es.enc.piles.hand[0]!.uid, cardText!(game, def, 0)!)).toBe("When it joins, the hunter takes 1 for each follower that sank this fight (4 now).");
     expect(cardText?.(game, def, 0)).toBe("When it joins, the hunter takes 1 for each follower that sank this fight.");
   });
 

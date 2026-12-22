@@ -102,7 +102,7 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   "music-box": keepsake("Music Box", "uncommon", "Your first trick each turn costs 1 less.", "static trick_less: 1"),
   "moon-snail-collar": keepsake("Moon Snail Collar", "uncommon", "When you play your third trick in a turn, gain three mana of any colour.", "trick if tricks==3: mana(3)"),
   inkwell: keepsake("Inkwell", "rare", "A source you ink with does what all three colours do.", "static ink_source_all: 1"),
-  blot: keepsake("Blot", "rare", "On a turn you ink, the hunt neither eats nor Calls.", "static blot: 1"),
+  blot: keepsake("Blot", "rare", "On a turn you ink, no foe eats and no kin arrives.", "static blot: 1"),
 
   // ---- sources, guests and giants --------------------------------------------------------------------------------
 
