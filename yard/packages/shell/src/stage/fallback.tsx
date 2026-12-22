@@ -4,8 +4,9 @@
 // light under who acts, and the shade under the bottom band. It does not move. Input never waits on it.
 
 import type { CSSProperties } from "react";
+import { useEffect, useState } from "react";
 import type { ArtTable, StageFigure, StageScene, StageTable } from "../game.ts";
-import { STAND_IN_BOX, svgUrl } from "./actors.ts";
+import { STAND_IN_BOX, measure, raster, svgUrl } from "./actors.ts";
 import { backdropSource } from "./backdrop.ts";
 import { VALUE } from "./director.ts";
 import type { StageTokens } from "./effects.ts";
@@ -27,6 +28,42 @@ function figureFilter(f: StageFigure, tokens: StageTokens): string | undefined {
   return parts.length === 0 ? undefined : parts.join(" ");
 }
 
+/** Where a drawing's ink stands in its canvas, in the canvas's px (actors.ts `measure`). */
+export type Ink = Pick<ReturnType<typeof measure>, "top" | "bottom" | "feetX" | "width" | "height">;
+
+/**
+ * The box a figure's canvas is drawn in, as the WebGL stage sizes it (actors.ts `scaleOf`): its idle's ink as tall as
+ * the scene asks, the drawing's own feet at its feet. Until both are measured, the canvas itself is that tall.
+ * Regression (2026-12-22): the canvas always was, so a body lying in a box made for one who stands was a tenth of its
+ * length.
+ */
+export function stillBox(f: Pick<StageFigure, "feet" | "height">, canvas: { readonly w: number; readonly h: number } | null, idle: Ink | null, rest: Ink | null): { readonly left: number; readonly top: number; readonly height: number; readonly width?: number; readonly transform?: string } {
+  if (idle === null || rest === null) return { left: f.feet.x, top: f.feet.y - f.height, height: f.height, transform: "translateX(-50%)", ...(canvas === null ? {} : { width: (f.height * canvas.w) / canvas.h }) };
+  const k = f.height / Math.max(1, idle.bottom - idle.top);
+  return { left: f.feet.x - rest.feetX * k, top: f.feet.y - rest.bottom * k, height: rest.height * k, width: rest.width * k };
+}
+
+const inks = new Map<string, Ink>();
+
+/** A drawing's ink, measured once a source; null until it is, and where the browser will not read it. */
+function useInk(src: string): Ink | null {
+  const [, landed] = useState(0);
+  useEffect(() => {
+    if (inks.has(src)) return;
+    let live = true;
+    raster(src)
+      .then((c) => {
+        inks.set(src, measure(c));
+        if (live) landed((n) => n + 1);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [src]);
+  return inks.get(src) ?? null;
+}
+
 /**
  * A figure at rest on its shadow. `inline`: a drawn stand-in is put in the page as markup, which is drawn on the first
  * frame, where an image of it waits to be decoded (the stage's drawing under its canvas, Stage.tsx).
@@ -39,10 +76,13 @@ function Figure(props: { readonly f: StageFigure; readonly table: StageTable; re
   const drawn = picture === null ? props.art.standIn(f.art)(STAND_IN_BOX) : null;
   const src = picture ?? svgUrl(drawn!);
   const h = f.height;
-  const w = picture === null ? (h * STAND_IN_BOX.w) / STAND_IN_BOX.h : undefined;
+  const idlePicture = props.art.figure(f.art, poses[0] ?? "idle");
+  const idle = useInk(idlePicture ?? (drawn === null ? svgUrl(props.art.standIn(f.art)(STAND_IN_BOX)) : src));
+  const at = stillBox(f, picture === null ? STAND_IN_BOX : null, idle, useInk(src));
   // As the WebGL stage sizes it: 0.42 of the figure's width, a figure about 0.4 of its height wide.
   const shadow = h * 0.4 * 0.42 * (f.weight === "small" ? 1.6 : 1);
-  const box: CSSProperties = { position: "absolute", left: f.feet.x, top: f.feet.y - h, height: h, transform: `translateX(-50%)${f.turned === true ? ` rotate(${(f.faces === "right" ? 1 : -1) * TURNED.lean}rad)` : ""}`, filter: figureFilter(f, tokens), ...(w === undefined ? {} : { width: w }) };
+  const lies = f.turned === true ? ` rotate(${(f.faces === "right" ? 1 : -1) * TURNED.lean}rad)` : "";
+  const box: CSSProperties = { position: "absolute", ...at, transform: `${at.transform ?? ""}${lies}`.trim() || undefined, filter: figureFilter(f, tokens) };
   const floor = (wide: number, style: CSSProperties) => <div style={{ position: "absolute", left: f.feet.x - wide / 2, top: f.feet.y - wide * 0.11, width: wide, height: wide * 0.22, borderRadius: "50%", ...style }} />;
   return (
     <>
@@ -50,8 +90,8 @@ function Figure(props: { readonly f: StageFigure; readonly table: StageTable; re
       {props.pool === "rings" && props.lit && [0.64, 0.64 * 0.7].map((k) => <div key={k}>{floor(h * k, { border: `2px solid ${tokens.pool}`, boxSizing: "border-box" })}</div>)}
       {floor(shadow, { background: tokens.shade, opacity: SHADOW_ALPHA, height: shadow * 0.12, top: f.feet.y - shadow * 0.06, ...(props.table.shadow === "square" ? { borderRadius: 0 } : {}) })}
       {props.inline === true && drawn !== null ? (
-        <div data-figure={f.id} style={{ ...box, width: w }}>
-          <div style={{ width: STAND_IN_BOX.w, height: STAND_IN_BOX.h, transform: `scale(${h / STAND_IN_BOX.h})`, transformOrigin: "0 0" }} dangerouslySetInnerHTML={{ __html: drawn }} />
+        <div data-figure={f.id} style={box}>
+          <div style={{ width: STAND_IN_BOX.w, height: STAND_IN_BOX.h, transform: `scale(${at.height / STAND_IN_BOX.h})`, transformOrigin: "0 0" }} dangerouslySetInnerHTML={{ __html: drawn }} />
         </div>
       ) : (
         <img data-figure={f.id} src={src} alt="" draggable={false} style={box} />

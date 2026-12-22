@@ -11,6 +11,7 @@ import { RECORD_NOTICE } from "../../../protocol/src/runlog/words.ts";
 import type { Difficulty } from "../game.ts";
 import { PHONE } from "../theme/css.ts";
 import { TipButton } from "../ui/Button.tsx";
+import { GivesUp, StreakLine } from "../ui/Past.tsx";
 import { useTip } from "../ui/Tip.tsx";
 import { useForm } from "./box.ts";
 import { useSnap, useStore } from "./context.tsx";
@@ -50,6 +51,7 @@ export function NewRun() {
           <DifficultyButton key={d.v} d={d} on={difficulty === d.v} onPick={() => setDifficulty(d.v)} />
         ))}
       </div>
+      <StreakLine difficulty={difficulty} />
       {store.inTuning && variants.length > 1 && (
         <div className="row" role="radiogroup" aria-label="Tuning" style={{ gap: 10 }}>
           {variants.map((v) => (
@@ -65,12 +67,8 @@ export function NewRun() {
           {RECORD_NOTICE}
         </p>
       )}
-      {/* A new run takes the saved run's place (ask T7-title-pages): said before START, not after. */}
-      {snap.shell.save.kind === "ok" && (
-        <p className="small" data-region="replaces-save" style={{ margin: 0, maxWidth: "36em", textAlign: "center" }}>
-          Starting a new run gives up the run you have saved.
-        </p>
-      )}
+      {/* A new run takes the saved run's place (ask T7-title-pages), and ends his wins in a row: said before START, not after. */}
+      <GivesUp />
       <div className="row" style={{ gap: 10 }}>
         <TipButton words={{ title: "Back", line: "Return to the title." }} data-control="back" onClick={() => store.send({ kind: "title" })}>
           BACK
