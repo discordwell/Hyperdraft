@@ -163,9 +163,15 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
     return leads ? Math.max(all, Math.min(FLIES, BEAT[OnThem] * (beat.lasts ?? 1))) : all;
   });
   const all = beats.reduce((sum, b) => sum + b, 0);
-  if (!theirs) return { inside, own, turned, before: 0, stands: inside.length && others(last) ? LEFT[OnThem] : 0, beats };
+  // What the step before has left to look at; one with beats has shown it.
+  const was = n > 1 && others(last) ? (last.beats.length ? null : fallsOn(steps[n - 2].board, last.board, last.targets, game.dies)) : undefined;
+  if (!theirs) {
+    // Their last deed took something of yours: that is seen before your turn is called.
+    const before = step.kind === 'turn' && was === OnYou ? LEFT[OnYou] : 0;
+    return { inside, own, turned, before, stands: inside.length && others(last) ? LEFT[OnThem] : 0, beats };
+  }
 
-  // The step itself, and what the one before it has left to look at.
+  // The step itself.
   const points = [...step.targets, ...(step.placement !== null && step.placement in last.board.cards ? [step.placement] : [])];
   const f = Math.max(fallsOn(last.board, step.board, points, game.dies), ...falls) as Falls;
   let alike = 0;
@@ -173,7 +179,6 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   const faster = again(alike) * tempo(to.waited, f);
   const quiet = !inside.length && !own && f === Unseen;
   const bare = !inside.length && step.source === null && step.placement === null && !step.targets.length;
-  const was = n > 1 && others(last) ? (last.beats.length ? null : fallsOn(steps[n - 2].board, last.board, last.targets, game.dies)) : undefined;
   const before = quiet ? 0 : was === undefined ? TURNS : was === null ? AFTER_BEATS : LEFT[was] * (was === OnYou ? 1 : faster);
   const shown = own && !inside.some((b) => b.beat.down) ? all : 0; // it is still up while its beats go by
   const stands = own?.fresh ? Math.max(reads * 0.6, reads - shown * 0.5)

@@ -9,10 +9,13 @@ const mid = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 
 
 const LASTS = 1150;
 
-/** Each is drawn until it has run out, also when the next has begun. */
+/** Cards laid out in the middle, where the one that is held up stands too. */
+const LAID_OUT: ReadonlySet<PkBeat['kind']> = new Set(['look', 'find', 'recover', 'discard', 'mulligan']);
+
+/** Each is drawn until it has run out, also when the next has begun; but only one lies in the middle at a time. */
 export function Fx() {
   const { table } = usePlay<PokemonBoard>();
-  const { coming, beat, beats, beatMs } = table;
+  const { coming, beat, beats, beatMs, shows } = table;
   const [on, setOn] = useState<{ key: string; beat: PkBeat; ms: number }[]>([]);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
   useLayoutEffect(() => {
@@ -21,13 +24,17 @@ export function Fx() {
     const one = beatMs / (beat.lasts ?? 1);
     const seen = beat as unknown as PkBeat;
     const ms = one * ((seen.kind === 'strike' && strikeOf(seen.name, seen.type).runs) || (beat.lasts ?? 1));
-    setOn((was) => (was.some((x) => x.key === key) ? was : [...was, { key, beat: beat as unknown as PkBeat, ms }]));
+    setOn((was) => (was.some((x) => x.key === key) ? was : [...was.filter((x) => !LAID_OUT.has(seen.kind) || !LAID_OUT.has(x.beat.kind)), { key, beat: beat as unknown as PkBeat, ms }]));
     const timer = setTimeout(() => {
       timers.current.delete(timer);
       setOn((was) => was.filter((x) => x.key !== key));
     }, Math.max(LASTS, ms * END));
     timers.current.add(timer);
   }, [coming, beat, beats.length]);
+  const held = shows?.id;
+  useLayoutEffect(() => {
+    if (held) setOn((was) => (was.some((x) => LAID_OUT.has(x.beat.kind)) ? was.filter((x) => !LAID_OUT.has(x.beat.kind)) : was));
+  }, [held]);
   useEffect(() => {
     const all = timers.current;
     return () => all.forEach(clearTimeout);
