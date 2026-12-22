@@ -780,7 +780,7 @@ def _asked_for_show(d: Duel, seat: int, what: tuple) -> bool:
 def _let_pass(d: Duel, seat: int, what: tuple) -> None:
     """Its face-down cards saw this and stayed down; the other side may draw its own conclusions."""
     for b in d.back[seat]:
-        if b is not None and not b.up and b.born < d.turn and len(b.seen) < 8:
+        if b is not None and not b.up and b.born < d.turn and len(b.seen) < 12:
             b.seen += (what,)
 
 
@@ -1211,7 +1211,7 @@ def moves(d: Duel, every: bool = False) -> list[Move]:
             out.append(("call", cid, ()))
     if not d.flag("guessed", seat):
         out += [("guess", b.id, (what,)) for b in d.back[1 - seat] if b is not None and not b.up and b.id not in d.known
-                for what in GUESSES]
+                and any(kind in GUESSES for kind, _ in b.seen) for what in GUESSES]
     if d.turn > 1 and d.phase != "after":
         targets = None
         for m in d.field[seat]:
@@ -1241,7 +1241,8 @@ def guessed_right(card: Card, what: str) -> bool:
 
 
 def _guess(d: Duel, seat: int, cid: str, picks: tuple) -> None:
-    """Say what a face-down card of theirs answers. Right: it is destroyed. Wrong: it stays hidden, and you pay."""
+    """Say what a face-down card of theirs answers, one that has let an attack or a summon pass. Right: it is destroyed.
+    Wrong: it stays hidden, and you pay."""
     d.flags[("guessed", seat)] = d.turn
     right = guessed_right(d.card(cid), picks[0])
     d.say("guess", seat, cid, picks[0], right)
