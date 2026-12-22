@@ -45,7 +45,8 @@ class Tier:
     aims: int           # targets tried for each thing that has some
     picks: int          # selections tried for each choice
     attack: int         # the attack search's budget (``combat._Work``)
-    far: bool           # whether it looks past this turn: their next attack, what a card goes on doing, an instant kept
+    far: bool           # whether it looks past this turn: their next attack, what a card goes on doing, an instant kept.
+                        # One that does not still looks at their attack, and answers it, while it could die of it (``wary``)
     seconds: float      # one decision at most, when the table's clock runs
 
 
@@ -79,6 +80,7 @@ class Bot:
         self.done_with: Any = None  # the position it last chose to leave as it is
         self.spent, self.nodes = 0, self.tier.nodes
         self.pressed = False
+        self.wary = self.tier.far
         self.until: Optional[float] = None
 
     # -- one decision --------------------------------------------------------
@@ -88,7 +90,7 @@ class Bot:
             return self._decide(game, decision, port)
 
     def _decide(self, game: Any, decision: Decision, port: GamePort) -> Action:
-        self.spent, self.nodes = 0, self.tier.nodes
+        self.spent, self.nodes, self.wary = 0, self.tier.nodes, self.tier.far or self._in_reach(game)
         self.until = None if self.clock is None else self.clock() + self.tier.seconds
         kind = decision.kind
         if kind == "mulligan":
@@ -104,6 +106,12 @@ class Bot:
         if kind == "respond":
             return self._answer(game, port)
         return self._choose(game, decision, port)
+
+    def _in_reach(self, game: Any) -> bool:
+        """Whether everything the other side has on the table could kill it in one attack."""
+        state = game.state
+        theirs = [o for o in map(state.objects.get, state.zones["battlefield"].objects) if o.controller != self.seat and is_creature(o, state)]
+        return sum(get_power(o, state) * (2 if has_ability(o, "double_strike", state) else 1) for o in theirs) >= state.players[self.seat].life
 
     def _spent_up(self) -> bool:
         return self.spent >= self.nodes or (self.until is not None and self.clock() > self.until)
@@ -307,6 +315,10 @@ class Bot:
 
     def _land_rank(self, world: Any, eye: W.Eye, land: Any) -> float:
         """Which land first: the colours the deck lacks, then one that enters tapped while nothing needs the mana."""
+        return self._brings(world, eye, W.colours_of(land)) + (0.05 if "enters tapped" in (land.card_def.text or "") else 0.0)
+
+    def _brings(self, world: Any, eye: W.Eye, colours: Iterable[str]) -> float:
+        """What a land of these colours adds: the more the deck asks for one and the fewer lands make it, the more."""
         makers: dict[str, int] = {}
         state = world.state
         for oid in state.zones["battlefield"].objects:
@@ -314,8 +326,7 @@ class Bot:
             if obj.controller == self.seat:
                 for colour in W.colours_of(obj, True):
                     makers[colour] = makers.get(colour, 0) + 1
-        brings = sum(eye.colours.get(c, 0.0) / (1 + makers.get(c, 0)) for c in W.colours_of(land))
-        return brings + (0.05 if "enters tapped" in (land.card_def.text or "") else 0.0)
+        return sum(eye.colours.get(c, 0.0) / (1 + makers.get(c, 0)) for c in colours)
 
     def _aimed(self, world: Any, actions: list[Action]) -> list[Action]:
         """The variants of one action, the likeliest targets first."""
@@ -363,7 +374,7 @@ class Bot:
         return Action("block:" + ",".join(f"{b}>{a}" for b, a in blocks), label, "block", blocks=tuple(blocks))
 
     def _score(self) -> Any:
-        return W.SCORE if self.tier.far else W.NEAR
+        return W.SCORE if self.tier.far else W.NEAR if self.wary else W.BLIND
 
     # -- answers -------------------------------------------------------------
 
@@ -372,7 +383,7 @@ class Bot:
         moment = self._moment(game)
         legal = port.legal(game, Decision(self.seat, "respond"))
         passing = next(a for a in legal if a.id == "pass")
-        if moment is None or not (self.tier.far or moment == "theirs"):
+        if moment is None or not (self.wary or moment == "theirs"):
             return passing
         state = game.state
         groups: dict[Any, list[Action]] = {}
@@ -515,7 +526,12 @@ class Bot:
         if obj is None:
             if option in state.players:
                 return 1.0 if option != seat else -1.0
-            return {True: 1.0, "yes": 1.0, "pay": 1.0, False: 0.0, "no": 0.0, "decline": 0.0}.get(option, 0.5)
+            if isinstance(option, bool):    # not looked up beside the numbers other choices offer: 1 == True
+                return float(option)
+            named = next((o.get("text") for o in choice.options if isinstance(o, dict) and P.option_id(o) == option), None)
+            if named in W.BASIC:    # a land becomes this type
+                return self._brings(game, eye, W.BASIC[named])
+            return {"yes": 1.0, "pay": 1.0, "no": 0.0, "decline": 0.0}.get(option, 0.5)
         worth = self._card(game, obj)
         if kind in ("scry", "surveil"):
             return 1.5 - worth          # picked: put away
