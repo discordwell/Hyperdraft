@@ -52,7 +52,7 @@ function setUp(over: Partial<WatchOptions> = {}) {
       for (const f of runs) {
         const h = f.log.header;
         read.push(h.runId);
-        const facts: RunFacts = { run: h.runId, game: "stub", title: "Stub", commit, seed: 1, difficulty: "regular", startedAt: h.startedAt, result: f.log.footer === null ? "unfinished" : "lost", actions: f.log.actions.length, playedMs: 3000, undos: 0, row: part, fightMs: [], relics: [], unplayed: [], left: null, pauses: [], names: {}, problems: [] };
+        const facts: RunFacts = { run: h.runId, game: "stub", title: "Stub", commit, seed: 1, difficulty: "regular", startedAt: h.startedAt, result: f.log.footer === null ? "unfinished" : "lost", actions: f.log.actions.length, packStart: true, playedMs: 3000, undos: 0, row: part, fightMs: [], relics: [], unplayed: [], left: null, pauses: [], names: {}, problems: [] };
         onRead(f, { facts, commit });
       }
       return Promise.resolve();

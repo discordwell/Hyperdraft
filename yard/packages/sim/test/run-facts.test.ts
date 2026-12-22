@@ -50,7 +50,7 @@ describe("a person's run read back", () => {
     const { text, state } = madeUp(3000, (_s, keys) => ({ key: keys[0]!, ms: 1000 }));
     if (state.screen.screen !== "over") throw new Error("the made-up run did not end");
     const f = await read(text);
-    expect(f).toMatchObject({ run: "r-made-up-0001", game: "made-up", title: "A Made-up Game", commit: "abcdef12", seed: 5, difficulty: "hard", result: state.screen.result, left: null, problems: [] });
+    expect(f).toMatchObject({ run: "r-made-up-0001", game: "made-up", title: "A Made-up Game", commit: "abcdef12", seed: 5, difficulty: "hard", result: state.screen.result, left: null, packStart: true, problems: [] });
     expect(f.row.fights.length).toBeGreaterThan(1);
     expect(f.row.fights).toHaveLength(f.fightMs.length);
     expect(f.row.deck).toHaveLength(Object.keys(state.run.deck).length);

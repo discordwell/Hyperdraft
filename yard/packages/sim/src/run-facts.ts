@@ -12,7 +12,7 @@ import { pathToFileURL } from "node:url";
 import type { Action, EventBlock, Game, GameEvent, GameState, Observation } from "@yard/core";
 import * as core from "@yard/core";
 import type { RunLog, RunLogAction } from "@yard/protocol";
-import { nameActions, readRunLog, refusalText, replayRunLog } from "@yard/protocol";
+import { nameActions, readRunLog, refusalText, replayRunLog, stateHash } from "@yard/protocol";
 import type { RunPart } from "./kit-record.ts";
 import { RunRecord } from "./kit-record.ts";
 
@@ -37,6 +37,8 @@ export type RunFacts = {
   /** "unfinished": the log has no end. */
   readonly result: "won" | "lost" | "abandoned" | "unfinished";
   readonly actions: number;
+  /** Whether the pack, given the log's seed, difficulty and profile, begins in the state this run began in: where a test player begins. */
+  readonly packStart: boolean;
   /** The player's own time, a pause over two minutes counted as two; null for a log with no times. */
   readonly playedMs: number | null;
   readonly undos: number;
@@ -226,8 +228,8 @@ export async function factsOf(yard: string, text: string, { id, title, pack }: P
   if ("why" in read) return { ok: false, why: read.why };
   const cards = game.content.cards as Readonly<Record<string, { readonly name: string } | undefined>>;
   const relics = game.content.relics as Readonly<Record<string, { readonly name: string } | undefined>>;
-  const { row } = read;
-  const ids = [...row.cards.flatMap((c) => c.offered), ...row.deck.map((c) => c.replace(/\+$/, "")), ...row.relics, ...read.relics.flatMap((r) => r.offered)];
+  const { row, relics: found } = read.facts;
+  const ids = [...row.cards.flatMap((c) => c.offered), ...row.deck.map((c) => c.replace(/\+$/, "")), ...row.relics, ...found.flatMap((r) => r.offered)];
   return {
     ok: true,
     facts: {
@@ -239,22 +241,37 @@ export async function factsOf(yard: string, text: string, { id, title, pack }: P
       difficulty: h.setup.difficulty,
       startedAt: h.startedAt,
       actions: log.actions.length,
-      ...read,
+      packStart: beginsAs(game, h.setup, read.start),
+      ...read.facts,
       names: Object.fromEntries(ids.map((id) => [id, cards[id]?.name ?? relics[id]?.name ?? id])),
       problems,
     },
   };
 }
 
-type Read = ReturnType<Reading["done"]> | { readonly why: string };
+type Read = { readonly start: GameState; readonly facts: ReturnType<Reading["done"]> } | { readonly why: string };
+
+/** Whether the pack begins a run of this setup in `start`; false too on a build that begins one another way. */
+function beginsAs(base: Game, { seed, difficulty, coldOpen, profile }: RunLog["header"]["setup"], start: GameState): boolean {
+  try {
+    const setup = { seed: core.seed(seed), difficulty, ...(coldOpen === "" ? {} : { coldOpen }), ...(profile === undefined || profile === null ? {} : { profile }) } as Parameters<typeof core.newRun>[1];
+    return stateHash(core.newRun(base, setup)) === stateHash(start);
+  } catch {
+    return false;
+  }
+}
 
 /** A run of a game on the chassis's own page (the first game). */
 function chassis(base: Game, log: RunLog): Read {
   const wide = (core as Readonly<Record<string, unknown>>)["gameForRun"] as ((g: Game, r: unknown) => Game) | undefined;
   const game = wide === undefined ? base : wide(base, log.header.setup);
+  let start: GameState | null = null;
   let reading: Reading | null = null;
   const r = replayRunLog(base, log, {
-    onStart: (s: GameState) => void (reading = new Reading(game, s)),
+    onStart: (s: GameState) => {
+      start = structuredClone(s);
+      reading = new Reading(game, s);
+    },
     onStep: (st: { readonly entry: RunLogAction; readonly before: GameState; readonly after: GameState; readonly events: readonly EventBlock[] }) => {
       const say = (keys: readonly string[]): string[] => {
         const legal = keys.flatMap((k) => core.legalAction(game, st.before, k) ?? []);
@@ -265,7 +282,7 @@ function chassis(base: Game, log: RunLog): Read {
   });
   if (!r.ok) return { why: refusalText(r.refusal) };
   const over = r.state.screen.screen === "over" ? r.state.screen.result : "unfinished";
-  return reading!.done(log.footer === null ? over : log.footer.summary.result, core.legalActions(game, r.state).length);
+  return { start: start!, facts: reading!.done(log.footer === null ? over : log.footer.summary.result, core.legalActions(game, r.state).length) };
 }
 
 type Shell = { readonly id: string; readonly engine: import("../../shell/src/engine.ts").Engine<import("../../shell/src/engine.ts").GameShape>; readonly replay: typeof import("../../shell/node/replay.ts") };
@@ -308,7 +325,7 @@ function byShell(base: Game, { id, engine: e, replay }: Shell, log: RunLog): Rea
   });
   if (!r.ok) return { why: refusalText(r.refusal) };
   const { final, start, result } = r.run;
-  return (reading ?? new Reading(base, inner(start))).done(result, e.legal(e.observe(structuredClone(final) as never)).length);
+  return { start: inner(start), facts: (reading ?? new Reading(base, inner(start))).done(result, e.legal(e.observe(structuredClone(final) as never)).length) };
 }
 
 if (process.argv[1] !== undefined && resolve(process.argv[1]) === import.meta.filename) {

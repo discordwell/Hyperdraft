@@ -18,6 +18,7 @@ const facts: RunFacts = {
   startedAt: "2026-01-02T03:04:05.000Z",
   result: "lost",
   actions: 90,
+  packStart: true,
   playedMs: 125_000,
   undos: 2,
   row: {
@@ -95,7 +96,9 @@ describe("the page about one run", () => {
     expect(text).toContain("| the strongest player | won | 1 of 1 | healed 0, better card 1 | 1 of 3 | 1 of 2 | 1 |");
     expect(text).toContain("- the player with habits: still to play");
     expect(text).not.toContain("not from the same start");
-    expect(page({}, [{ name: "the strongest player", row: { ...row, sameStart: false } }])).toContain("not from the same start");
+    const other = [{ name: "the strongest player", row: { ...row, sameStart: false } }];
+    expect(page({ packStart: false }, other)).toContain("not from the same start");
+    expect(page({}, other)).not.toContain("not from the same start");
   });
 
   it("says when the log is not whole, and gives no times for a log without them", () => {

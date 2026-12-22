@@ -183,7 +183,8 @@ export function runPage(f: RunFacts, beside: readonly Beside[], readAt: string):
     out.push("", "## Beside the test players, from the same start on the same build", "");
     const line = (name: string, end: string, r: Pick<KitRow, "forks" | "rests" | "cards" | "gifts" | "deck">): string[] => [name, end, forksOf(r), restsOf(r), cardsOf(r), giftsOf(r), String(r.deck.length)];
     if (played.length > 0) out.push(...table(["", "Ended", "Hard fights taken", "Rests", "Card offers taken", "Other offers taken", "Deck"], [line("the player", headline(f), f.row), ...played.map((b) => line(b.name, ended(b.row), b.row))]), "", "One run each: a different ending can be luck.");
-    if (played.some((b) => b.row.sameStart === false)) out.push("A test player began in another state than the log did, so its run is not from the same start.");
+    // A row compares its start with the log's as the log has it, which for a game whose page keeps more than the pack's own state is never the same.
+    if (!f.packStart && played.some((b) => b.row.sameStart !== true)) out.push("A test player began in another state than the log did, so its run is not from the same start.");
     out.push(...missing.map((m) => `- ${m}`));
   }
   out.push("", "## Offered, taken and passed", "", ...offers(f));
