@@ -90,5 +90,5 @@ test('on a machine that needs a second for a picture a turn lasts as long as any
 })
 test('and when nothing goes on there, the picture stays, until somebody stirs', () => {
   const p = pulse(), a = beats(p, 1000, 10); let t = a.t, drawn = 0; for (const end = t + 60000; t < end;) { const on = p.steps(t, false).length > 0; drawn += on; t += on ? 1000 : 16 } assert.ok(drawn > 5 && drawn < 18, `${drawn} pictures in a minute of quiet`)
-  while (p.steps(t, false).length) t += 1000; p.stir(); assert.ok(p.steps(t + 16, false).length > 0)
+  while (p.steps(t, false).length) t += 1000; p.stir(); assert.deepEqual(p.steps(t + 3000, true), [0.1]) // and what he begins is seen from its beginning
 })
