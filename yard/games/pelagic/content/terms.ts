@@ -217,8 +217,8 @@ export function termsOf(g: Game): GameTerms {
       "One that leaves and joins again as your turn ends still does what you told it to.",
     ], "leave grow"),
     // The hunt's words stand first, so that "Grows 1" and "Grown" with their capitals are the hunt's.
-    row(TERM.grown, "Grown", "status", ["Grown"], MARK_SAID.grown, ["Grown on a kin is +1/+1 for each food it ate."], "hunt-eats grows"),
-    row(TERM.grow, "Grow N", "symbol", ["Grows? [0-9]+", "Grows?"], "Every later strike of the hunter's is N bigger, until the fight ends.", ["Most hunters Grow 1 on turn 1."], "grows stages"),
+    row(TERM.grown, "Grown", "status", ["Grown"], MARK_SAID.grown, ["Grown on a kin is +1/+1 for each food it ate, and for each 1 it Grew."], "hunt-eats grows"),
+    row(TERM.grow, "Grow N", "symbol", ["Grows? [0-9]+", "Grows?"], "Every later strike of the hunter's is N bigger, until the fight ends.", ["Most hunters Grow 1 on turn 1.", "A kin that Grows N gets +N/+N."], "grows stages"),
     row(TERM.grows, "Grows N", "term", ["grows? [0-9]+", "grows?", "grown", "growth"], "+N power and +N toughness until it leaves your floor.", [
       "A follower grows 1 for each food it eats.",
     ], "grow fed"),

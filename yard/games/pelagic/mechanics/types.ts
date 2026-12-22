@@ -313,21 +313,34 @@ export type FallFoe = {
  * - `leaves`: once it has eaten `at` food it swims away, and that is a hunt won.
  * - `ring`: each turn after the first closes one of her places, down to `least`.
  * - `told`: its turns say it themselves (a dive, a tail), and the fall does nothing more.
+ * - `sleeps`: it does nothing until something hurts it, or until turn `until`; then come its `turns` waking turns, round and round.
+ * - `smells`: each of its strikes is 1 stronger for each food in the fall as the hunt's turn begins.
+ * - `arms`: it strikes once more, for `each`, for every follower that struck this turn, `most` times at the most.
+ * - `buried`: no strike of hers finds it, and a guard hits it back as it would a kin.
+ * - `ribbons`: one more of its `of` strikes comes each turn, as its turns are written; the fall counts them.
+ * - `breath`: after turn `at` it goes up for air, and that is a hunt won.
  */
 export type OwnRule = { readonly says: string } & (
   | { readonly word: "fewer"; readonly each: number }
   | { readonly word: "leaves"; readonly at: number }
   | { readonly word: "ring"; readonly least: number }
   | { readonly word: "told" }
+  | { readonly word: "smells" }
+  | { readonly word: "arms"; readonly each: number; readonly most: number }
+  | { readonly word: "buried" }
+  | { readonly word: "ribbons"; readonly of: number }
+  | { readonly word: "breath"; readonly at: number }
+  | { readonly word: "sleeps"; readonly until: number; readonly turns: number }
 );
 export type OwnWord = OwnRule["word"];
-export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told"];
+export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told", "sleeps", "smells", "arms", "buried", "ribbons", "breath"];
 /**
  * A foe's word to the fall in its intent. A strike is core's `attack` with its words; a Call is core's `summon`. `rest`
- * is a hunter's quiet turn; `tail` hits each follower that struck this turn, a hit and no strike as a Rake is.
+ * is a hunter's quiet turn; `tail` hits each follower that struck this turn, a hit and no strike as a Rake is; `air`: it
+ * goes up to breathe, and the hunt is won.
  */
-export type FoeEv = "eat" | "grow" | "wait" | "rake" | "rest" | "tail";
-export const FOE_EVS: readonly FoeEv[] = ["eat", "grow", "wait", "rake", "rest", "tail"];
+export type FoeEv = "eat" | "grow" | "wait" | "rake" | "rest" | "tail" | "air";
+export const FOE_EVS: readonly FoeEv[] = ["eat", "grow", "wait", "rake", "rest", "tail", "air"];
 /** The words on a foe's strike. `light` and `heavy` say its weight; a heavy one stops at a guard unless it says `through`. */
 export type HitFlag = "light" | "heavy" | "through" | "beckon" | "gape" | "sting";
 export const HIT_FLAGS: readonly HitFlag[] = ["light", "heavy", "through", "beckon", "gape", "sting"];
@@ -412,7 +425,7 @@ export const FALL_EV = {
   spend: "spend", // a card given up at the hand's limit; n: its uid
   block: "block", // a kin blocks a striker; n: the striker's id
   strike: "strike", // a striker wounds the hunter; n: damage
-  blow: "blow", // a striker's blow lands on what blocks it; n: damage
+  blow: "blow", // a striker's blow lands on what blocks it, or a guard's on what it guards against; n: damage
   guard: "guard", // a guard meets a strike in the hunt's turn; n: damage taken
   missed: "missed", // a strike of the hunt's misses; n: 0; `who` is the foe
   reaches: "reaches", // a strike of the hunt's reaches Maren; n: the health she loses; about.foe
@@ -425,6 +438,11 @@ export const FALL_EV = {
   fewer: "fewer", // it has health for fewer strikes than it showed; n: how many are left
   away: "away", // it swims away, and the hunt is won; n: the food it has eaten
   ring: "ring", // its ring closes one of her places; n: how many are left
+  smells: "smells", // as the hunt's turn begins it smells the fall; n: the food, and how much stronger each of its strikes is this turn
+  arms: "arms", // as the hunt's turn begins, a strike more for each that struck; n: how many
+  unfound: "unfound", // a strike of hers does not find it; n: 0; `who` struck, about.foe
+  air: "air", // it goes up to breathe, and the hunt is won; n: the turn
+  wakes: "wakes", // the hunter that slept is awake; n: the first turn it strikes on
   stage: "stage", // the hunter's stage begins; n: 1 circles, 2 hunts, 3 frenzies
   arrives: "arrives", // kin that the case said would come; n: 1; about.foe
   second: "second", // Carmine's second body rises; n: its health

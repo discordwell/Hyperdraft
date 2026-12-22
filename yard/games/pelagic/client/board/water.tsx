@@ -1003,7 +1003,7 @@ function MarenLife(props: { readonly m: Model; readonly board: Board; readonly u
   const statuses = props.m.view?.encounter?.statuses ?? {};
   // On a desk each status says its own words (`Held`); a phone's marks are too small to tap, so its plate says them.
   const said = u.phone ? statusChips(statuses as Statuses).map((c) => ` ${c.tip}`).join("") : "";
-  const tip = useTip({ title: "Maren", line: `${withLine(`Health ${hp} of ${max}.`, a === null || b.verdict === "wins" ? null : heroLine(a))}${said}` });
+  const tip = useTip({ title: "Maren", line: `${withLine(`Health ${hp} of ${max}.`, a === null || (b.verdict === "wins" && after >= hp) ? null : heroLine(a))}${said}` });
   const size = letter(u, 27, 15);
   // A dark strike that has landed took what nobody could say: from there on her life is what it is, with no promise beside it.
   const struck = b.playing && b.doubt && hp < after;
@@ -1085,7 +1085,7 @@ function OwnRule(props: { readonly own: NonNullable<HunterView["own"]>; readonly
   return (
     <span data-region="own-rule" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, maxWidth: props.width, padding: ".3em .6em", boxSizing: "border-box", borderRadius: 10, fontSize: props.size, fontWeight: 650, lineHeight: 1.2, background: "var(--ink)", color: "var(--paper)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
       <span>{says}</span>
-      {count !== null && <span style={{ fontWeight: 800, whiteSpace: "nowrap", color: "var(--game-hunt)", fontVariantNumeric: "tabular-nums" }}>{`${count.n} of ${count.of}`}</span>}
+      {count !== null && <span style={{ fontWeight: 800, whiteSpace: "nowrap", color: "var(--game-hunt)", fontVariantNumeric: "tabular-nums" }}>{count.of === null ? `${count.n} ${count.what}` : `${count.n} of ${count.of}`}</span>}
     </span>
   );
 }

@@ -262,7 +262,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("hunt-eats", "The hunt eats after you. A kin grows +1/+1 for each food it eats, and the hunter's strikes are 1 bigger for each it eats, from the next round on."),
     rule("hunt-eat-shown", `${eatShown("A foe")} ${EAT_ELSE}`),
     rule("hunt-eat-gone", EAT_GONE),
-    rule("grows", "When the hunter Grows N, every later strike of its is N bigger."),
+    rule("grows", "When the hunter Grows N, every later strike of its is N bigger. A kin that Grows N gets +N/+N."),
     rule("call", "Kin the hunter Calls come as your turn starts."),
     rule("gape", "What a Gape strike sinks leaves no food."),
     rule("beckon", "A Beckon strike pulls your smallest untapped follower in its way, whatever you had put it to do. It meets the strike first, and any guard of yours after it."),
@@ -271,7 +271,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("threads", `What a kin with Threads hits, or what hits it, is Stung ${t.threads}.`),
     rule("shell", "Each hit on a creature with a shell is 1 smaller."),
     rule("dark", "The numbers of a dark hunter show only while the floor glows. It glows while a follower with Glow among its colours stands on it."),
-    rule("win", "You win when the hunter's health is gone, and its kin flee. One whose own rule makes it swim away is beaten too."),
+    rule("win", "You win when the hunter's health is gone, and its kin flee. One whose own rule makes it leave is beaten too."),
     // Between fights.
     ...(t.collection
       ? [
