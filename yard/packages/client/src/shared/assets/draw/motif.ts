@@ -43,7 +43,6 @@ export function subjectOfOp(op: Op | undefined): Subject {
       return "coin";
     case "damage":
     case "attack":
-    case "finish":
       return "fist";
     default:
       return "dossier";

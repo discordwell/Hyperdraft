@@ -172,7 +172,7 @@ export function effectWorth(effect: Effect): number {
         v += amountOf(op.amount) * 0.9;
         break;
       case "draw":
-        v += amountOf(op.n) * 3;
+        v += Math.min(6, amountOf(op.n)) * (op.free === true ? 6 : 3);
         break;
       case "scry":
         v += amountOf(op.n) * 1;
@@ -221,17 +221,20 @@ export function effectWorth(effect: Effect): number {
       case "giveBoth":
         v += 3;
         break;
-      case "cleanse":
-        v += 2;
-        break;
-      case "finish":
-        v += op.atMost * 0.5;
-        break;
       case "drawUntil":
         v += 5;
         break;
       case "hunch":
         v += 4;
+        break;
+      case "comeBack":
+        v += 3;
+        break;
+      case "repeat":
+        v += effectWorth(op.effect) * amountOf(op.times);
+        break;
+      case "thisTurn":
+        v += op.rule === "both" ? 8 : 3;
         break;
       case "turnAround":
       case "twice":

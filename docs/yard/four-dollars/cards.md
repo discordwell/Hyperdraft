@@ -1,6 +1,6 @@
 # Harrow, 1931: the cards
 
-212 cards. 56 of them have a new job, so that each card does something no other card does and three cards on a page are three different thoughts. No name, painting, symbol at the foot or rarity changed. Every card's job in a few words is in [`cards-jobs.txt`](cards-jobs.txt); `yard/tools/pool/harrow_pool.ts` turns the pool into the list that `yard/tools/pool/check_pool.py` reads.
+212 cards. 52 of them have a new job here, so that each card does something no other card does and three cards on a page are three different thoughts. No name, painting, symbol at the foot or rarity changed. Every card's job in a few words is in [`cards-jobs.txt`](cards-jobs.txt); `yard/tools/pool/harrow_pool.ts` turns the pool into the list that `yard/tools/pool/check_pool.py` reads.
 
 ## What was flat
 
@@ -14,14 +14,13 @@ Runs on Hard with the mouse, then every card read beside every other:
 
 ## What a new job is made of
 
-- **The man in front of you.** How much health he has left, and how many things are wrong with him: Kick Him When He's Down, Get Under His Skin.
 - **The room.** A card counts the men about to attack, or asks it of one man: Tip-Off, Sleeve Card, Double Cross. Morning Edition counts who comes in next turn.
 - **The case.** A card reads the steps already filled: Private Collection, Dig Up Dirt, Index Cards.
-- **The foot.** The words and the pitch want different turns: Shoe Leather, Grease Palm, Fire Escape.
+- **The foot.** The words and the pitch want different turns: Shoe Leather, Grease Palm, Index Cards.
 - **A price.** More for the energy, and something you will miss: The Hard Way, Burned Bridges, Red Eye, Stool Pigeon, Run For It.
 - **A rule bent.** Double Shift does the next card twice, Mutual Friend sends a blow to somebody else, Night Shift keeps your Block, Deduce is a Hunch, Three-Card Monte pairs the hand.
 
-Left alone: the cards that already had a job, and two plain ones for Act 1 (Brass Tacks, Flurry).
+Left alone: the cards that already had a job, and a few plain ones for Act 1 (Brass Tacks, Flurry). What a day of study does to each card is in [`upgrades.md`](upgrades.md), and with it the five that got another job since.
 
 ## What changed
 
@@ -82,11 +81,7 @@ The number in brackets is the cost, where it moved. The upgrade raises what the 
 | Red Eye | Scry 2, plus 1 for each Drunk you have. Drink. | Gain 1 Exposed. Draw 2 cards. Drink. | A drink that looked. | two cards for a drink and being open |
 | Gin Rickey | Apply 3 Bleeding. Drink. | Apply 2 Bleeding, plus 1 for each Drunk you have. Drink. | The third "Apply 3 Bleeding" on one page. | Bleeding for each Drunk |
 | Bathtub Gin | Gain 3 energy. Drink 2. Exhaust. | Gain 3 energy. Drink 2. Spent: apply 2 Shaken to all enemies. Exhaust. | No use on a turn you mean to stay sober. | energy once, or pitch it to scare the room |
-| Walk It Off | Gain 8 Block. | Gain 7 Block. Lose your Exposed, Shaken and Bleeding. | A bigger Duck; nothing in the game took a status off you. | Block, and shakes off what ails you |
-| Fire Escape | Gain 5 Block. Next turn, gain 5 Block. | Gain 7 Block. Spent: next turn, gain 6 Block. | Block twice, nothing to decide. | Block, or pitch it for Block next turn |
 | Run For It | Gain 12 Block. Exhaust. | Gain 15 Block. Next turn, lose 1 energy. | One more size of plain Block. | big Block now, an energy tomorrow |
-| Get Under His Skin | Apply 3 Exposed and 1 Shaken. | Apply 3 Exposed, 2 Shaken and 1 Grit. | Two plain statuses side by side. | three things wrong with one man at once, for Squeeze, Spill It and Every Angle |
-| Kick Him When He's Down | Deal 5 damage. If the target has 1 or more Shaken, apply 6 Bleeding. | Deal 6 damage. If the target has 10 health or less left, defeat it. | Three plain things in one card, and its upgrade dropped the question. | finishes a man who is nearly down |
 
 ## What it does to a run
 
@@ -118,4 +113,4 @@ Twenty-four deals can't tell a gain of two or three runs from luck. What they do
 | Cards that are only numbers | 18 | 14 |
 | Upgrades that are only a bigger number (of 209) | 81 | 84 |
 
-The last row is the next piece of work.
+The last row was the next piece of work: it is 4 now ([`upgrades.md`](upgrades.md)).

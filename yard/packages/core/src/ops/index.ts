@@ -5,9 +5,7 @@ import type { CoreOps } from "../rules.ts";
 import { damage } from "./damage.ts";
 import { block } from "./block.ts";
 import { draw } from "./draw.ts";
-import { cleanse } from "./cleanse.ts";
 import { drawUntil } from "./drawUntil.ts";
-import { finish } from "./finish.ts";
 import { scry } from "./scry.ts";
 import { gainEnergy } from "./gainEnergy.ts";
 import { applyStatus } from "./applyStatus.ts";
@@ -44,6 +42,12 @@ import { trade } from "./trade.ts";
 import { twice } from "./twice.ts";
 import { spread } from "./spread.ts";
 import { mech } from "./mech.ts";
+import { comeBack } from "./comeBack.ts";
+import { takeGrit } from "./takeGrit.ts";
+import { shakeOff } from "./shakeOff.ts";
+import { bleedNow } from "./bleedNow.ts";
+import { soberUp } from "./soberUp.ts";
+import { thisTurn } from "./thisTurn.ts";
 
 export const coreOps: CoreOps = {
   damage,
@@ -86,7 +90,11 @@ export const coreOps: CoreOps = {
   spread,
   turnAround,
   drawUntil,
-  cleanse,
-  finish,
   mech,
+  comeBack,
+  takeGrit,
+  shakeOff,
+  bleedNow,
+  soberUp,
+  thisTurn,
 };

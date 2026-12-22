@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, FlagId, Game, GameState, RelicId } from "@yard/core";
-import { buildExampleState, cardId, caseId, legalAction, legalActions, observe, step } from "@yard/core";
+import { buildExampleState, cardId, caseId, legalAction, legalActions, observe, relicId, step } from "@yard/core";
 import { PAY_BOOK, STRAND_DOWN } from "../src/act3/flags.ts";
 import { LT_STRAND, MRS_SABO } from "../src/favors.ts";
 import { noir } from "../src/index.ts";
@@ -495,6 +495,12 @@ describe("Act 3's rooms", () => {
     expect(towels).toEqual(Array.from({ length: up === "Alderman Ashworth" ? 0 : 4 }, () => "Man Under a Towel"));
     expect(names(find(s))).toContain("Alderman Ashworth");
     expect(names(find(s))).not.toContain("Man Under a Towel");
+  });
+
+  it("Five Chairs: what you bring that fills symbols before the first turn finds him too", () => {
+    const s = start("five_chairs", SWEEP, [], 900, [relicId("float")]);
+    expect(seen(s).beats[0]!.steps[0]!.filled).toBe(true);
+    expect(seen(s).enemies.map((e) => e.name)).toEqual(["The Barber", "Alderman Ashworth"]);
   });
 
   it("the Midnight Reading: the dearest card in hand is read out and cannot be played, only spent; with the man at the microphone down, two are", () => {

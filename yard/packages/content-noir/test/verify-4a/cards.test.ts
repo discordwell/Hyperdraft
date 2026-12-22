@@ -66,9 +66,9 @@ describe("cards with part 4 vocabulary", () => {
     const s = play(begin("v4_frail_steps", ["throw_him_out"]), 1, 1);
     expect(placed(s)).toEqual([1, 0, 0]);
   });
-  it("Throw Him Out+ on a survivor: 18 damage, no Fill", () => {
+  it("Throw Him Out+ on a survivor: 14 damage, no Fill", () => {
     const s = play(begin("v4_frail_steps", [up("throw_him_out")]), 1, 2);
-    expect(hp(s, 2)).toBe(182);
+    expect(hp(s, 2)).toBe(186);
     expect(placed(s)).toEqual([0, 0, 0]);
   });
 
@@ -270,10 +270,14 @@ describe("cards with part 4 vocabulary", () => {
     expect(placed(s)).toEqual([0, 0, 0]);
   });
 
-  // "Gain 7 Block. Spent: next turn, gain 6 Block."
-  it("Fire Escape: 7 Block now; spent, the screen shows the 6 that are stored", () => {
-    expect(block(play(begin("v4_biter", ["fire_escape"], { hp: 70 }), 1))).toBe(7);
-    expect(block(end(begin("v4_post", ["fire_escape"]), [1]))).toBe(6);
+  // "Gain 5 Block. The cards left in your hand stay when this turn ends."
+  it("Fire Escape: 5 Block, and next turn the hand it kept with five more", () => {
+    const s = play(begin("v4_post", ["fire_escape", "jab"]), 1);
+    expect(block(s)).toBe(5);
+    const held = view(s).hand.map((c) => c.uid);
+    const next = view(end(s)).hand.map((c) => c.uid);
+    expect(next.slice(0, held.length)).toEqual(held);
+    expect(next.length).toBe(held.length + 5);
   });
 
   // "Exhaust up to 2 cards from your hand. Gain energy equal to the number of cards Exhausted this encounter. Exhaust."
@@ -402,9 +406,8 @@ describe("cards from the random third", () => {
   it("Follow the Trail with no window draws nothing", () => {
     expect(hand(play(begin("v4_post", ["follow_the_trail"], { pad: PAD12 }), 1)).length).toBe(4);
   });
-  it("Haymaker 15, upgraded 20", () => {
-    expect(hp(play(begin("v4_post", ["haymaker"]), 1, 1), 1)).toBe(185);
-    expect(hp(play(begin("v4_post", [up("haymaker")]), 1, 1), 1)).toBe(180);
+  it.each(["haymaker", up("haymaker")])("Haymaker 15", (card) => {
+    expect(hp(play(begin("v4_post", [card]), 1, 1), 1)).toBe(185);
   });
   it("Inside Man: 7 Block; Paired also 1 energy back", () => {
     expect([block(play(begin("v4_post", ["inside_man"]), 1)), energy(play(begin("v4_post", ["inside_man"]), 1))]).toEqual([7, 2]);
@@ -422,8 +425,8 @@ describe("cards from the random third", () => {
     const s = play(begin("v4_steps", ["sacramental_wine"]), 1);
     expect([energy(s), drunk(s), ...placed(s), exhausted(s).includes(1)]).toEqual([4, 1, "done", "done", 0, true]);
   });
-  it("Sacramental Wine+ gives 2 energy", () => {
-    expect(energy(play(begin("v4_steps", [up("sacramental_wine")]), 1))).toBe(5);
+  it("Sacramental Wine+ gives 1 energy", () => {
+    expect(energy(play(begin("v4_steps", [up("sacramental_wine")]), 1))).toBe(4);
   });
   it("Shot of Rye: 1 energy and Drunk 1; spent it adds nothing", () => {
     const s = play(begin("v4_post", ["shot_of_rye"]), 1);

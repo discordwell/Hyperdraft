@@ -241,11 +241,11 @@ export const conArtist: RunExample = {
   script: [
     play("ConArtist"),
     play("GetUnderHisSkin", "Mugger"),
-    expect({ check: "enemyHp", enemy: "Mugger", is: 17 }, { check: "status", unit: "Mugger", status: "exposed", is: 3 }),
+    expect({ check: "enemyHp", enemy: "Mugger", is: 22 }, { check: "status", unit: "Mugger", status: "exposed", is: 3 }),
     play("Bourbon"),
-    expect({ check: "enemyHp", enemy: "Mugger", is: 12 }, { check: "enemyHp", enemy: "Pickpocket", is: 13 }, { check: "status", unit: "Mugger", status: "exposed", is: 4 }),
+    expect({ check: "enemyHp", enemy: "Mugger", is: 17 }, { check: "enemyHp", enemy: "Pickpocket", is: 13 }, { check: "status", unit: "Mugger", status: "exposed", is: 4 }),
     play("LowBlow", "Mugger"),
-    expect({ check: "enemyHp", enemy: "Mugger", is: 3 }, { check: "status", unit: "Mugger", status: "exposed", is: 4 }),
+    expect({ check: "enemyHp", enemy: "Mugger", is: 8 }, { check: "status", unit: "Mugger", status: "exposed", is: 4 }),
   ],
 };
 

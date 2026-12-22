@@ -95,13 +95,6 @@ export function hitBonusStatus(table: StatusTable): StatusKey {
   return id;
 }
 
-/** The statuses that do their bearer harm: every one of the game's table but the one that adds to his hits. */
-export function harmfulStatuses(game: Pick<Game, "statuses">): StatusTable {
-  const table = statusTableOf(game);
-  const grit = hitBonusStatus(table);
-  return table.filter((d) => d.id !== grit);
-}
-
 /** A status's name; an id the table does not state reads as itself with a capital. */
 export function statusNameIn(table: StatusTable, id: StatusKey): string {
   return statusKit(table).byId.get(id)?.name ?? (id.length === 0 ? id : id.charAt(0).toUpperCase() + id.slice(1));

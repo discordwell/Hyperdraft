@@ -59,15 +59,15 @@ Case Board|a filled step feeds next turn
 Caught Red-Handed|stop the blow and hit double
 Same Time Tomorrow|keep the hand on top of the pile
 Bluff|stop one blow
-Get Under His Skin|three things wrong with one man at once
+Get Under His Skin|his Grit is yours
 Cheap Shot|hit and bleed
 Talk Him Down|Block for how scared he is
-Kick Him When He's Down|finishes a man who is nearly down
+Kick Him When He's Down|three kicks at a man half dead
 Bad Alibi|open him and draw
 Spill It|a card for each thing wrong with him
 A Little Pressure|pitch it to scare the room
 Size Him Up|bleed him if he swings, draw if not
-Every Angle|a hit for each thing wrong with him
+Every Angle|more for each thing wrong with him
 Rub Salt In|doubles the Bleeding, once
 Twist the Knife|a hit for each Bleeding
 Mutual Friend|his blow lands on his friends
@@ -116,7 +116,7 @@ Index Cards|pitch it as Block for the case so far
 Make the Connection|a card for each filled step
 Shorthand|small Block that draws
 Weed Out|throw one out, Block for the pile thrown out
-By the Book|hits twice once two steps are filled
+By the Book|a hit for each step still to fill
 See Through Him|Exposed for each symbol in hand
 Lateral Thinking|draws, and free with four symbols
 Process of Elimination|throw two out, draw two
@@ -157,10 +157,10 @@ Three-Card Monte|makes the hand Paired
 Get It in Writing|two things wrong with him work the case
 Double Entry|Paired cards pitched work the case more
 Black Coffee|sobers you up into cards
-Walk It Off|Block, and shakes off what ails you
+Walk It Off|Block, and what they did to you is gone
 Brass Tacks|plain hit that draws on a kill
 Off the Books|works the optional step
-Fire Escape|Block, or pitch it for Block next turn
+Fire Escape|Block, and the hand waits for tomorrow
 Roundhouse|hits the room, pitches as Block
 Burn the Letter|three cards, once
 Clipping|puts a card back for free Block
