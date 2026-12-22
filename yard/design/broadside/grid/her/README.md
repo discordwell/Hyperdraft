@@ -16,3 +16,14 @@ She may also give:
 - `lead` the seconds before her first gun, or `pace(n, some)` for a side of `n` guns: `{ first, span, rest, len }`, the seconds before the first gun, from then until the last shot has landed (gun `i` of `n` lands at `(i + 1) / n` of it), the quiet after it, and `len: -1` when the motion is played as it was made. The table times every hit by it, and `fire` is told `first`, `span` and `lines: [[from, to, side]]`, one for each gun that fires.
 - `hear(on)` when she has a voice of her own.
 - `cast(false)`: the ice takes no shadow of the sun from her, for a toy in which her shadow is a rule and drawn by the toy.
+
+## What the dam costs
+
+Counted 2026-12-22 in the sample at 1728 x 934, drawn without a graphics card on a busy machine (load 9 to 13), the clock held. Milliseconds for one picture, the fastest of fourteen, in three runs. Only the ratio means anything: nobody has measured a real graphics card or a phone.
+
+| | grey block | dam |
+| --- | --- | --- |
+| at rest | 189, 98, 106 | 452, 324, 327 |
+| in a full side, 2.3 s after the order | 268, 175, 122 | 502, 337, 406 |
+
+About three times the block at rest, and two to three times in a full side. The spouts of ice make no difference that can be told from the noise. By parts, in a quieter hour (230 to 250 for the whole picture): her body 110 to 160, nearly all of it pixels and not points; the ice 25 to 45. To measure her again, hide `sway` and not the ship: `put` in `her.js` shows the ship again before every picture.

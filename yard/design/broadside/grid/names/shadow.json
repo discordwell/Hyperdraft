@@ -49,7 +49,7 @@
     "anchor": { "was": "new", "name": "Anchor", "text": "She swings around it this turn, not the next. Nothing fires this turn. Once a fight.", "goes": "On the side she swings to", "piece": "anchor" },
     "winch": { "was": "new", "name": "Winch", "text": "Now: pull a foe three spaces toward her. It cannot move this turn.", "goes": "On a foe", "piece": null },
     "tug": { "was": "Corvette", "name": "Tug", "text": "Takes two hits for its bay. That bay cannot fire.", "goes": "Beside a bay", "small": true, "piece": "tugs" },
-    "fighters": { "was": "Fighters", "name": "Fighters", "text": "Now: take out a Toll Boat or one of their torpedoes. Once a fight.", "goes": "On a Toll Boat or a torpedo", "small": true, "piece": "fighters" },
+    "fighters": { "was": "Fighters", "name": "Fighters", "text": "Now: take out a Toll Boat or their torpedo. Once a fight.", "goes": "On one of these", "small": true, "piece": "fighters" },
     "bombers": { "was": "Bombers", "name": "Bombers", "text": "Go 4 spaces a turn to the biggest foe. Hit it for 2. Once a fight.", "goes": "Out of a bay", "small": true, "piece": "bomber" },
     "torpedo": { "was": "Torpedo", "name": "Torpedo", "text": "Runs 3 spaces a turn. Hits the first thing it meets for 4.", "goes": "Out of a bay", "small": true, "piece": "torpedo" }
   },
@@ -66,7 +66,7 @@
   "lineups": [
     { "id": "morning", "name": "One Freighter", "text": "Two Toll Boats, a Chaser and a Freighter.", "asks": "A first fight. Can you load the side they come to?" },
     { "id": "ferries", "name": "The Chain Ferries", "text": "Two Chain Ferries, a Chaser, a Freighter, two Toll Boats.", "asks": "Can you be off their line when they fire, and on it when they cannot leave?" },
-    { "id": "depot", "name": "The Depot Ship", "text": "A Depot Ship that never moves, two Freighters, a Chaser, a Toll Boat.", "asks": "How soon can you be on top of it?" }
+    { "id": "depot", "name": "The Depot Ship", "text": "A Depot Ship that never moves, two Freighters, a Chaser, three Toll Boats.", "asks": "How soon can you be on top of it?" }
   ],
   "decks": [
     { "id": "first", "name": "First Watch", "text": "A little of everything." },
