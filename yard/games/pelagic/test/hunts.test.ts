@@ -58,6 +58,16 @@ describe("the hunts", () => {
     }
   });
 
+  it("once a hunter frenzies every strike of its goes Through, so no body that comes back each turn takes one away for good", () => {
+    for (const f of FIGHTS) {
+      const { pattern } = hunterIn(f.key);
+      if (pattern.then.kind !== "cycle") throw new Error(`${f.key} does not go round`);
+      for (const id of pattern.then.order)
+        for (const op of pattern.actions.find((a) => a.id === id)!.hardEffect ?? [])
+          if (op.op === "attack") expect([f.key, op.amount, op.flags]).toEqual([f.key, op.amount, expect.arrayContaining(["through"])]);
+    }
+  });
+
   it("a hunter's turn that eats has the same strikes without the Eat, for a fall with nothing in it", () => {
     for (const f of FIGHTS) {
       const { actions } = hunterIn(f.key).pattern;
