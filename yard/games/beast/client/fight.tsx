@@ -48,7 +48,7 @@ import { REFUSED, numberWord } from "../mechanics/cage/words.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import { behindCount, behindTip, lastCaseOf, moreAhead } from "./behind.ts";
 import { STORY_URLS, lensSmudgeSvg, look, onLens, warmPictures } from "./art.tsx";
-import { CageCounts, CagePlate, DareChips, Ends, ThingLine, breakPreview, endKeyStale, endKeyTaken } from "./cage.tsx";
+import { CageCounts, CagePlate, DareChips, Ends, ThingLine, breakPreview, picksOn, endKeyStale, endKeyTaken } from "./cage.tsx";
 import type { Dress, Said } from "./dress.tsx";
 import { DRESS, MARK } from "./dress.tsx";
 import { FallenSpots } from "./fallen.tsx";
@@ -1560,7 +1560,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // The cage's pick a card held or pointed at makes (Last One In, A Hundred Days; T3-noise-count (3)).
   const heldCard = card === null ? null : (held.hand.find((h) => h.uid === card) ?? null);
   const pick = heldCard === null ? null : pickOf(o, heldCard);
-  const pickOn = pick === null || cage === null ? null : cage.picks[pick];
+  const pickOn = cage === null ? [] : picksOn(cage, pick);
   const startCardDrag = (uid: number) => (e: PointerEvent<HTMLDivElement>) => {
     startDrag({
       uid,
@@ -1704,7 +1704,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             {/* The thing as drawn takes a card dropped on it too, however wide it reaches (the Rat Swarm's heap). */}
             {t.stand === "loose" && <div data-drop={DROP.thing(uid)} aria-hidden="true" style={{ ...at(figureBox(s, e.enemy as string, played)), pointerEvents: "none" }} />}
             {t.stand !== "cage" && <IntentRow figure={t.figure} intent={intentOf(shown, caught, played)} u={1} style={{ position: "absolute", left: s.intent.x, top: s.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />}
-            {thing !== null && <ThingLine thing={thing} enemy={shown} box={rect} preview={aimedAt(uid)} calming={calming} pick={pickOn === uid ? pick : null} play={play} />}
+            {thing !== null && <ThingLine thing={thing} enemy={shown} box={rect} preview={aimedAt(uid)} calming={calming} pick={pickOn.includes(uid) ? pick : null} play={play} />}
             {t.stand === "loose" && goesTo.includes(uid) && <AimRing figure={t.figure} box={ringAround(figureBox(s, e.enemy as string, played), rect)} over={dragOver === uid || (drag === null && overThing === uid)} />}
           </div>
         );

@@ -116,8 +116,12 @@ export type PlayPreview = {
   readonly chalk: number;
   /** The things this play sends running into the cage (2.4: at their nerve, after the card's act). */
   readonly runsIn: readonly number[];
-  readonly things: Readonly<Record<string, { readonly fright: number; readonly panic: number; readonly push: number; readonly inCage: boolean }>>;
+  /** `atLeast`: the card also gives the thing all its move would hit for, and that move is hidden, so the rest is the known part. */
+  readonly things: Readonly<Record<string, { readonly fright: number; readonly panic: number; readonly push: number; readonly inCage: boolean; readonly atLeast?: true }>>;
 };
+
+/** The pick a card held makes: Last One In's one thing or, made better, its two (`runTwo`), and A Hundred Days' one. */
+export type CardPick = "runNow" | "runTwo" | "lockOne";
 
 /** The fight's turn while it waits on the player (null during a pending choice from the hand): what the fight page draws. */
 export type CageTurn = {
@@ -471,9 +475,11 @@ export const GLYPHS = [
   // the calm (Hold Still takes the panic off everything in the cage, Duck half of it; LN153's answer, asked by the look unit)
   "cage", "push", "short", "hype", "noise", "chalk", "power", "hold", "shut", "burst", "calm",
   // a thing: its nerve, its panic, its class, running in, a pick (Last One In, A Hundred Days)
-  "nerve", "target", "exact", "panic", "safe", "euclid", "keter", "runs", "pick",
+  "nerve", "target", "exact", "panic", "safe", "euclid", "keter", "runs", "pick", "loose",
   // a thing's marks and statuses: Cornered, Spooked, Starstruck, a prize, Hiding, the Counting Man's count, the chassis's
   "cornered", "spooked", "starstruck", "gift", "hiding", "counted", "shaken", "exposed", "bleeding",
+  // 2026-12-22: what a card counts of a thing: any kind of mark on it, and the cards aimed at it this turn
+  "mark", "aimed",
   // intents: a blow, a guard's Cut the Bars, a boss's call, a move lost, unread
   "hit", "cut", "call", "lost", "unread",
   // A4 r3 (LN715): a spider entity's Derealizing, fading out of this world as the turn ends
@@ -657,7 +663,7 @@ export type ThingLineProps = {
   readonly preview: PlayPreview["things"][string] | null;
   /** A calm on the cage shows every remaining amount, including a thing already at zero. */
   readonly calming?: boolean;
-  readonly pick: "runNow" | "lockOne" | null;
+  readonly pick: CardPick | null;
   /**
    * The control laid over the whole plate while a card held can go to this thing (fight.tsx `PlatePlay`): a click on
    * the plate plays the card there, as a click on its figure does (LN503, 2026-12-19). Absent, the plate takes no click.
