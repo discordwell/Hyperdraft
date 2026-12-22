@@ -2746,6 +2746,24 @@
     0.086
    ]
   },
+  "the_numbers_man": {
+   "height": 0.4242,
+   "canvas": [
+    838,
+    882
+   ],
+   "baseline": 878,
+   "anchor": 439,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.514,
+    0.209,
+    0.0935
+   ]
+  },
   "the_tollman": {
    "height": 0.5042,
    "canvas": [
@@ -4256,7 +4274,7 @@
    "raining": false
   },
   "bg/case/crates_off_the_molly_b": {
-   "raining": true
+   "raining": false
   },
   "bg/case/dips_on_the_trolley_act1": {
    "raining": false,
@@ -6862,6 +6880,12 @@
    "raining": false
   },
   "bg/case/two_undertakers": {
+   "raining": false
+  },
+  "bg/case/the_powder_shed": {
+   "raining": false
+  },
+  "bg/case/yes_or_no": {
    "raining": false
   }
  },

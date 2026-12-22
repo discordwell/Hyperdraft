@@ -5,7 +5,7 @@
 import type { CardDef, CaseDef, EnemyDef, EnemyId, EnemySlot, LeadDef, NonEmpty, Place } from "@yard/core";
 import { cardId, caseId, enemyId, leadId, stepKey, wayId } from "@yard/core";
 import { DRIVER, MOTORMAN } from "../act1/people.ts";
-import { LAST_WAVE_TURN, action, also, attack, block, call, cycle, damage, face, gainBlock, inOrder, later, player, rewrite, rewritten, says, self, step, summon, symbols, together, wave } from "../dsl.ts";
+import { LAST_WAVE_TURN, action, also, attack, block, call, cycle, damage, face, gainBlock, gainEnergy, inOrder, later, player, rewrite, rewritten, says, self, step, summon, symbols, together, wave } from "../dsl.ts";
 import { GOON } from "../act1/enemies.ts";
 import { SPECIAL_POLICE, STRIKE_BROKEN } from "./flags.ts";
 import { COFFEE_WAGON, OLD_SANDHOG, ROSA } from "./people.ts";
@@ -176,13 +176,13 @@ export const bagMan: CaseDef = {
 const picketLine: Place = { plate: "bg/district/cut", mirror: true, ways: [] };
 const SPECIAL_POLICEMAN = "the special policeman";
 
-/** Cups in the pot; what one drunk heals, and what one handed to a picket blocks as he stands by you; and how many left loosen a tongue. */
+/** Cups in the pot; the energy in one you drink, and what one handed to a picket blocks as he stands by you; and how many left loosen a tongue. */
 const CUPS = 5;
-const WARM = 3;
+const WAKES = 1;
 const LINKED = 5;
 const ENOUGH = 3;
 const CUP = cardId("cup_of_coffee");
-const cup = { ...face(0, [{ op: "heal", amount: WARM }], ["exhaust"]), once: true, spent: [block(LINKED)] } as const;
+const cup = { ...face(0, [gainEnergy(WAKES)], ["exhaust"]), once: true, spent: [block(LINKED)] } as const;
 const coffee: CardDef = { id: CUP, name: "Cup of Coffee", rarity: "special", archetype: "neutral", type: "skill", symbols: ["lips"], oneForm: true, base: cup, upgraded: cup };
 
 /**
@@ -192,7 +192,7 @@ const coffee: CardDef = { id: CUP, name: "Cup of Coffee", rarity: "special", arc
  */
 export const picketCoffee: CaseDef = {
   id: PICKET_COFFEE, name: "Coffee on the Picket Line", act: 2, tier: "normal", street: false,
-  mech: says(`${CUPS} cups in the pot, one a turn: drink it for ${WARM} health, or spend it for ${LINKED} Block. A turn that hurts you spills one. Leave ${ENOUGH} for a hot tip.`, `${CUPS} cups in the pot`, { rule: { id: "pot", cup: CUP, cups: CUPS } }),
+  mech: says(`${CUPS} cups in the pot, one a turn: drink it for ${WAKES} energy, or spend it for ${LINKED} Block. A turn that hurts you spills one. Leave ${ENOUGH} for a hot tip.`, `${CUPS} cups in the pot`, { rule: { id: "pot", cup: CUP, cups: CUPS } }),
   place: picketLine,
   opening: { who: { by: "enemy", enemy: TORPEDO, cast: SPECIAL_POLICEMAN }, says: "Coffee's for working men. You working?" },
   people: [{ who: OLD_SANDHOG, at: 0.07, figure: "person.old_miner" }],
@@ -260,7 +260,7 @@ const stayed = (l: LeadDef): LeadDef => ({ ...l, kind: "pool", lifespan: 4 });
 export const act2StayedLeads: readonly LeadDef[] = [
   stayed(streetLead("street_policy_writer_act2", "The Numbers Man", POLICY_WRITER)),
   stayed(streetLead("street_bag_man_act2", "The Bag Man", BAG_MAN)),
-  stayed(streetLead("street_picket_coffee_act2", "Coffee on the Picket Line", PICKET_COFFEE)),
+  stayed(streetLead("street_picket_coffee_act2", "Coffee on the Picket Line", PICKET_COFFEE, [STRIKE_BROKEN])),
 ];
 
 /** Who and what only they have. */
