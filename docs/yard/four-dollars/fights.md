@@ -1163,7 +1163,7 @@ A penthouse on Lantern Row · plate `case/the_civic_improvement_ball`, dark, one
 
 Caspar Lund sold his years in 1911, and enjoyed them. They come for him tonight. He is paying you to see that nobody makes a fuss.
 
-- **Says:** "They only want him. Do nothing, and they take him, and you're paid. Hit one, and that one turns on you." Beside End Turn: "Do nothing, and he goes".
+- **Says:** "They only want him. Do nothing, and they take him, and you're paid. Hit one, and that one turns on you." Beside End Turn: "Do nothing, and he goes to Ashworth".
 - **Who:** two tall men in gray gloves, 90 each, *get up*. From T2 each comes a step nearer Lund, 6 steps between them, so they have him as T4 ends. One you hit swings at you that turn instead, for 17. Lund, 40, not yours to hit: he puts a very good drink in your hand every turn (0: 1 energy, Drink 1), and in a turn you hit anybody he shields them both, 12 Block each.
 - **Asks:** nothing. Or *Read him what he signed*, book or lips 9, and he changes his mind; then *Down in the elevator*, boot or key 4, with both of them after you.
 - **Pays:** they take him, 75 to 95 gold, and he stands with Ashworth at the last boss. He stays, a card, and Lund owes you one.
@@ -1579,6 +1579,15 @@ The last two rows are short: too few fights to set a number by. Of four blind ru
 
 **The shop's own shelf:** the Fence keeps one boss relic under the counter, at 350. Otherwise only a boss's case pays one. That is the thing worth a day off when the pocket is full.
 
+**Measured** on Hard, 10 whole runs each on the same seeds, without the door and the counter and with them:
+
+| Player | Won | Reached Act 3 | Bought at the door, Acts 1, 2, 3 | Gold left at the end |
+|---|---|---|---|---|
+| Careful | 3, then 5 | 3, then 6 | 0.6, 0.9, 1.2 | 198, then 102 |
+| His habits | 5, then 5 | 8, then 7 | 0.8, 1.1, 0.9 | 110, then 110 |
+
+Two more won in 20 is inside chance. These two earn 180 to 330 an act and take their money to the shop on one or two days off, so there is less left for the door. A player who never shops buys 1.5, 2.4 and 3.3 things there and ends with 120 (30 runs whose fights were won at once, for the money alone). A relic at 375 and the one under the counter at 350 were each bought once in these 20 runs: they are for somebody who earns 450 and saves.
+
 ### Act 1
 
 #### The Sealed Letter
@@ -1599,7 +1608,7 @@ He slides the glass up. *"I never heard of anybody. What have you got?"* He come
 Carmine, a razor he talks with. *"Little off the top? Trust me. Nobody trusts me."*
 - **A trim, and you say where, 40 gold:** remove a card you pick.
 - **"Whatever you think":** free. The oldest card in your deck goes, and the newest; he names them.
-- **Just a shave, 10 gold:** heal 8.
+- **Just a shave:** heal 6.
 - **The doubt:** the oldest is a card you want rid of and the newest is one you chose. **Wrong:** letting him, the morning after the best card you have found. (Two cards at random, seen when the chair turned round, were a coin to toss and nothing to think about.)
 
 #### Rosa Wants a Partner
@@ -1621,6 +1630,7 @@ The desk sergeant has kept an envelope since your captain's trial. It has your n
 - **A matching pair, 5 max health:** a second copy of a card.
 - **Cover up an old one, 3 max health:** remove a card.
 - **Just the anchor, 25 gold:** 4 more max health.
+- **"I faint at needles":** heal 6.
 - **The doubt:** which card you will still want two of on day 36. **Wrong:** the best one in the deck today. (A card that is always in your first hand, and one that blocks 5 more, each wanted a rule of its own that nothing on the screen would have said again.)
 
 #### Feld's Shelf
@@ -1712,7 +1722,8 @@ June Lacey, the Ledger, pencil out. *"Give me a name, Sloane, or I'll give you o
 *"You are behind, Mr. Sloane. I have it here in front of me."* Ezra Lott on the telephone. He only calls people who have something.
 - **Pay him in days:** 2 days gone. All your health back.
 - **"Ask somebody who owes me":** the friend who has owed you longest is gone. Take 1 of 3 boss relics.
-- **Hang up:** your next case has an Usher more in it, and pays twice the gold.
+- **Leave it off the hook:** your next case has an Usher more in it, and pays twice the gold.
+- **Hang up:** heal 6.
 - **The doubt:** it is a very good relic, and the friend is Kid Donnelly. **Wrong:** two days, with the hard cases still to do.
 
 #### Your Obituary
@@ -1720,6 +1731,7 @@ The Ledger's night desk. *"It's set in type already, Mr. Sloane. We only want to
 - **"A hard man":** every case starts with 3 Grit. You spend 1 card fewer on turn 1.
 - **"A careful man":** every case starts with 3 symbols filled. You draw 1 card fewer on turn 1.
 - **"A drinking man":** every case starts with 2 more energy, and 2 Drunk.
+- **"Call back when I'm dead":** heal 8.
 - **The doubt:** none of them is bad. It asks what you think you are. **Wrong:** the one you would like to be.
 
 #### Sorkin Shuts Up Shop
@@ -1734,6 +1746,7 @@ He is standing very straight, and he is frightened. *"There's a man in my window
 - **Let him in:** he owes you one (50 Block, tonight), and a Lamplighter is in your next case.
 - **20 gold and your other coat:** the bell off his door, for the kit.
 - **Tell the lamp where he is:** 110 gold. He stands with Ashworth at the last case, in a mask: 60 health, and he hits for 12.
+- **"Buy a curtain, Sal":** heal 6.
 - **The doubt:** he would have told them about you. **Wrong:** the money, with a last case you only just have the hands for.
 
 #### The Lit Window
@@ -1741,6 +1754,7 @@ Somebody is sitting in it with your hat on. *"Don't get up. I only want to see h
 - **Watch him back:** take two cards out of your deck. 8 max health.
 - **Put your light out:** in your next case nobody new comes in but the one you came for, and you can't see what anybody means to do.
 - **Go over there:** you fight the Other Mr. Sloane now. No day used, and the full prize.
+- **Pull down the blind:** heal 8.
 - **The doubt:** you feel him counting. **Wrong:** going over there with a deck of thirty-damage hits.
 
 #### The Mirror in the Hall
