@@ -504,6 +504,9 @@ const PART_0: readonly CatalogRow[] = [
   {"key":"bust/stevedore","kind":"bust","contentId":"stevedore","file":"bust.stevedore","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/truck_driver","kind":"bust","contentId":"truck_driver","file":"bust.truck_driver","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/vail","kind":"bust","contentId":"vail","file":"bust.vail","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+];
+
+const PART_1: readonly CatalogRow[] = [
   {"key":"bust/yard_man","kind":"bust","contentId":"yard_man","file":"bust.yard_man","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/bandsman","kind":"bust","contentId":"bandsman","file":"bust.bandsman","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/captain_royce","kind":"bust","contentId":"captain_royce","file":"bust.captain_royce","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
@@ -522,16 +525,10 @@ const PART_0: readonly CatalogRow[] = [
   {"key":"bust/eddie_marsh","kind":"bust","contentId":"eddie_marsh","file":"bust.drifter","parent":"bust/drifter","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},
   {"key":"bust/ma_mulcahy","kind":"bust","contentId":"ma_mulcahy","file":"bust.housekeeper","parent":"bust/housekeeper","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},
   {"key":"bust/inspector","kind":"bust","contentId":"inspector","file":"bust.ostrow","parent":"bust/ostrow","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},
-];
-
-const PART_1: readonly CatalogRow[] = [
   {"key":"bust/cleo","kind":"bust","contentId":"cleo","file":"bust.housekeeper","parent":"bust/housekeeper","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},
   {"key":"bg/district/flats","kind":"bgDistrict","contentId":"flats","file":"bg.district.flats","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bg/district/narrows","kind":"bgDistrict","contentId":"narrows","file":"bg.district.narrows","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bg/district/lantern_row","kind":"bgDistrict","contentId":"lantern_row","file":"bg.district.lantern_row","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
-];
-
-const PART_1: readonly CatalogRow[] = [
   {"key":"bg/district/cut","kind":"bgDistrict","contentId":"cut","file":"bg.district.cut","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bg/district/crown_hill","kind":"bgDistrict","contentId":"crown_hill","file":"bg.district.crown_hill","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bg/case/a_clean_pair_of_hands","kind":"bgCase","contentId":"a_clean_pair_of_hands","file":"bg.case.a_clean_pair_of_hands","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":1,"pose":null,"standinFacing":"right"},
@@ -614,8 +611,6 @@ const PART_1: readonly CatalogRow[] = [
   {"key":"bg/case/the_man_in_the_rain","kind":"bgCase","contentId":"the_man_in_the_rain","file":"bg.case.the_man_in_the_rain","parent":"bg/case/the_jungle_under_the_viaduct","standin":"bg_lodge","facing":"right","poseScale":1,"role":null,"act":3,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/the_mayors_special","kind":"bgCase","contentId":"the_mayors_special","file":"bg.case.the_mayors_special","parent":null,"standin":"bg_alley_red","facing":"right","poseScale":1,"role":null,"act":2,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/the_midnight_incline","kind":"bgCase","contentId":"the_midnight_incline","file":"bg.case.the_midnight_incline","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":3,"pose":null,"standinFacing":"right"},
-  {"key":"bg/case/the_mayors_special","kind":"bgCase","contentId":"the_mayors_special","file":"bg.case.the_mayors_special","parent":"bg/case/coffee_in_the_jungle_act1","standin":"bg_alley_red","facing":"right","poseScale":1,"role":null,"act":2,"pose":null,"standinFacing":"right"},
-  {"key":"bg/case/the_midnight_incline","kind":"bgCase","contentId":"the_midnight_incline","file":"bg.case.the_midnight_incline","parent":"bg/district/crown_hill","standin":"bg_lodge","facing":"right","poseScale":1,"role":null,"act":3,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/the_old_mans_last_box","kind":"bgCase","contentId":"the_old_mans_last_box","file":"bg.case.the_old_mans_last_box","parent":"bg/case/sorkins_vault","standin":null,"facing":"right","poseScale":1,"role":null,"act":2,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/the_other_detective","kind":"bgCase","contentId":"the_other_detective","file":"bg.case.the_other_detective","parent":"bg/case/somebodys_been_in_her_room","standin":null,"facing":"right","poseScale":1,"role":null,"act":2,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/the_other_mr_sloane","kind":"bgCase","contentId":"the_other_mr_sloane","file":"bg.case.the_other_mr_sloane","parent":"bg/case/big_sals_back_office","standin":null,"facing":"right","poseScale":1,"role":null,"act":3,"pose":null,"standinFacing":"right"},
@@ -634,9 +629,8 @@ const PART_1: readonly CatalogRow[] = [
   {"key":"bg/case/the_tunnel_mouth_act2","kind":"bgCase","contentId":"the_tunnel_mouth_act2","file":"bg.case.the_tunnel_mouth_act2","parent":"bg/district/cut","standin":null,"facing":"right","poseScale":1,"role":null,"act":2,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/the_undertaker","kind":"bgCase","contentId":"the_undertaker","file":"bg.case.the_undertaker","parent":"bg/case/a_clean_pair_of_hands","standin":null,"facing":"right","poseScale":1,"role":null,"act":3,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/the_wake_at_the_anchor_act2","kind":"bgCase","contentId":"the_wake_at_the_anchor_act2","file":"bg.case.the_wake_at_the_anchor_act2","parent":"bg/case/closing_time_at_the_anchor","standin":null,"facing":"right","poseScale":1,"role":null,"act":2,"pose":null,"standinFacing":"right"},
-  {"key":"bg/case/the_women_at_the_gate","kind":"bgCase","contentId":"the_women_at_the_gate","file":"bg.case.the_women_at_the_gate","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":2,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/the_wire_chief","kind":"bgCase","contentId":"the_wire_chief","file":"bg.case.the_wire_chief","parent":"bg/case/rats_in_the_coal_cellar_act1","standin":null,"facing":"right","poseScale":1,"role":null,"act":2,"pose":null,"standinFacing":"right"},
-  {"key":"bg/case/the_women_at_the_gate","kind":"bgCase","contentId":"the_women_at_the_gate","file":"bg.case.the_women_at_the_gate","parent":"bg/district/cut","standin":null,"facing":"right","poseScale":1,"role":null,"act":2,"pose":null,"standinFacing":"right"},
+  {"key":"bg/case/the_women_at_the_gate","kind":"bgCase","contentId":"the_women_at_the_gate","file":"bg.case.the_women_at_the_gate","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":2,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/the_wrong_husband","kind":"bgCase","contentId":"the_wrong_husband","file":"bg.case.the_wrong_husband","parent":"bg/case/rosa_hears_things","standin":null,"facing":"right","poseScale":1,"role":null,"act":3,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/three_minutes_with_victor","kind":"bgCase","contentId":"three_minutes_with_victor","file":"bg.case.three_minutes_with_victor","parent":"bg/case/the_ragmans_cart_act1","standin":null,"facing":"right","poseScale":1,"role":null,"act":1,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/twelve_dollars_and_a_watch","kind":"bgCase","contentId":"twelve_dollars_and_a_watch","file":"bg.case.twelve_dollars_and_a_watch","parent":null,"standin":"bg_alley","facing":"right","poseScale":1,"role":null,"act":1,"pose":null,"standinFacing":"right"},
@@ -1013,6 +1007,9 @@ const PART_1: readonly CatalogRow[] = [
   {"key":"relic/dossier","kind":"relic","contentId":"dossier","file":"relic.dossier","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"relic/duchess","kind":"relic","contentId":"duchess","file":"relic.duchess","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"relic/field_glasses","kind":"relic","contentId":"field_glasses","file":"relic.field_glasses","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+];
+
+const PART_2: readonly CatalogRow[] = [
   {"key":"relic/fight_card","kind":"relic","contentId":"fight_card","file":"relic.fight_card","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"relic/flashlight","kind":"relic","contentId":"flashlight","file":"relic.flashlight","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"relic/float","kind":"relic","contentId":"float","file":"relic.float","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
@@ -1035,16 +1032,10 @@ const PART_1: readonly CatalogRow[] = [
   {"key":"relic/loaded_dice","kind":"relic","contentId":"loaded_dice","file":"relic.loaded_dice","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"relic/marked_deck","kind":"relic","contentId":"marked_deck","file":"relic.marked_deck","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"relic/matchbook","kind":"relic","contentId":"matchbook","file":"relic.matchbook","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
-];
-
-const PART_2: readonly CatalogRow[] = [
   {"key":"relic/monocle","kind":"relic","contentId":"monocle","file":"relic.monocle","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"relic/mouthguard","kind":"relic","contentId":"mouthguard","file":"relic.mouthguard","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"relic/old_badge","kind":"relic","contentId":"old_badge","file":"relic.old_badge","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"relic/party_line","kind":"relic","contentId":"party_line","file":"relic.party_line","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
-];
-
-const PART_2: readonly CatalogRow[] = [
   {"key":"relic/pawn_ticket","kind":"relic","contentId":"pawn_ticket","file":"relic.pawn_ticket","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"relic/pawnbrokers_loupe","kind":"relic","contentId":"pawnbrokers_loupe","file":"relic.pawnbrokers_loupe","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"relic/pocket_loupe","kind":"relic","contentId":"pocket_loupe","file":"relic.pocket_loupe","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
