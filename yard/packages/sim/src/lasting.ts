@@ -17,16 +17,10 @@ import { deckChange } from "./deck-change.ts";
 import { runPolicyFor } from "./own-table.ts";
 import { cardFeatures, dot } from "./policy.ts";
 
-/**
- * How much of a card's worth over the fights to come a fight now is charged. The run policy's weights are in health over
- * one act (run-policy.ts), so 1 charges every act still to come.
- */
-const SIZE = Number(process.env["YARD_LASTING"] ?? 1);
-
 const NO_SHARES = Object.fromEntries(SYMBOLS.map((s) => [s, 0])) as Record<Sym, number>;
 const worths = new WeakMap<Game, (c: CardInstance) => number>();
 
-/** What the run policy says a card is worth, in health over an act, whatever deck it is in. */
+/** What the run policy says a card is worth, in health over an act (its weights' unit, run-policy.ts), whatever deck it is in. */
 function worthIn(game: Game): (c: CardInstance) => number {
   let of = worths.get(game);
   if (of === undefined) {
@@ -60,7 +54,7 @@ const deckWorthOf = (game: Game) => modulesOf(game).find((m) => m.deckWorth !== 
 export function lastingValue(es: EncSim): number {
   const change = deckChange(es);
   if (change.gone.length === 0 && change.came.length === 0) return 0;
-  return SIZE * actsToCome(es) * (wholeDeck(es, change) ?? byTheCard(es, change));
+  return actsToCome(es) * (wholeDeck(es, change) ?? byTheCard(es, change));
 }
 
 /** The change of the deck's worth over an act's fights, by what a module says the whole deck is worth; undefined where none does. */
