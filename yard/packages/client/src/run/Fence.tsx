@@ -1,6 +1,7 @@
 // The Fence (SPEC §7.4), read by eye (screen R4, 2026-12-05): Rosa and her
 // line at the left with your gold and LEAVE; six cards and three relics, each
-// the button that buys it, with its price as a coin and a number on its foot
+// with its price as a coin and a number on its foot; a press picks one up large
+// and a second one buys it (PickedUp.tsx: a purchase cannot be taken back)
 // (the list price struck beside a cut price); what you cannot afford drawn dim
 // with its price in the hot red, what it needs in its tooltip; a sold slot an
 // empty outline with a tick; the removal a tile of its symbol and price that
@@ -12,7 +13,7 @@
 // named in the world, PAWN IT at Sorkin's and WIPE THE SLATE at Rosa's.
 
 import type { ReactNode } from "react";
-import type { ActNo, CardFaceView, CardView, FlagId, Observation } from "@yard/core";
+import type { ActNo, CardFaceView, CardView, FlagId, Observation, RelicId } from "@yard/core";
 import { noirStory } from "@yard/content-noir";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { keyOf, legalOf } from "../shared/app/legal.ts";
@@ -30,6 +31,7 @@ import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Words } from "../shared/ui/Words.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
+import { InHand, PickTile, PickedUp } from "./PickedUp.tsx";
 import { Fact, RunScreen } from "./parts.tsx";
 import { DayMark, LookBack } from "./hub/dayoff.tsx";
 
@@ -77,19 +79,38 @@ function Price(props: { readonly price: number; readonly list?: number | null; r
 }
 
 /**
- * One thing for sale: the button that buys it, its price on its foot. A disabled button takes no pointer and no focus,
+ * One thing for sale: a press picks it up, its price on its foot. A disabled button takes no pointer and no focus,
  * so one you cannot buy carries its words on the slot around it.
  */
 function Ware(props: { readonly actionKey: string | null; readonly tip: TipWords; readonly short: number; readonly kind: "card" | "relic"; readonly children: ReactNode; readonly data: Record<string, string> }) {
   const tip = useTip(props.tip);
   const data = Object.fromEntries(Object.entries(props.data).map(([k, v]) => [`data-${k}`, v]));
   return props.actionKey !== null ? (
-    <ActionButton actionKey={props.actionKey} className={`ware ware-${props.kind}`} tip={tip} pick={props.kind === "card"}>
+    <PickTile actionKey={props.actionKey} className={`ware ware-${props.kind}`} tip={tip}>
       {props.children}
-    </ActionButton>
+    </PickTile>
   ) : (
     <span {...tip} {...data} className={`ware ware-${props.kind}`} data-cannot="true" role="img" aria-label={`${props.tip.title}. ${props.tip.line}`}>
       {props.children}
+    </span>
+  );
+}
+
+/** A relic on the counter with its paper tag, not in a box over the glass (hub look, defect 12). */
+function RelicWare(props: { readonly relic: { readonly relic: string; readonly name: string; readonly text: string }; readonly act: number; readonly under: boolean }) {
+  const { relic: r } = props;
+  return (
+    <span className="relic-face relic-ware" data-relic-face="true">
+      <span className="emblem">
+        <Art assetKey={`relic/${r.relic}`} act={props.act} fit="contain" />
+      </span>
+      <span className="relic-tag on-paper">
+        {props.under && <span className="under-counter">UNDER THE COUNTER</span>}
+        <span className="nm">{r.name}</span>
+        <span className="tx" data-words="rules">
+          <Words text={r.text} />
+        </span>
+      </span>
     </span>
   );
 }
@@ -160,6 +181,18 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
     const rarity = c.rarity;
     return rarity === "common" || rarity === "uncommon" || rarity === "rare" ? content.economy.cardPrice[rarity] : null;
   };
+  const held = snap.pickedUp;
+  const heldCard = held === null ? undefined : f.cards.find((c) => !c.sold && keyOf(obs, "buyCard", (a) => a.card === c.card.card) === held);
+  /** The boss relic he keeps back (content `FenceDef.counter`): the one thing in the shop nobody else sells. */
+  const keptBack = (relic: RelicId): boolean => store.game.content.relics[relic]?.rarity === "boss";
+  const heldRelic = held === null ? undefined : f.relics.find((r) => !r.sold && keyOf(obs, "buyRelic", (a) => a.relic === r.relic) === held);
+  // Bought from a look, the thing costs the day off as well.
+  const note = props.look === undefined ? undefined : "It takes your day off.";
+  const buy = (price: number) => (
+    <>
+      BUY <Price price={price} short={0} />
+    </>
+  );
   return (
     <RunScreen region="fence">
       <div className="room-pic" data-room={hostOf(act).room}>
@@ -200,24 +233,15 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
             {f.relics.map((r) => {
               const key = r.sold ? null : keyOf(obs, "buyRelic", (a) => a.relic === r.relic);
               const short = Math.max(0, r.price - gold);
+              const under = keptBack(r.relic);
+              const line = `${r.price} gold. ${short > 0 ? `You need ${short} more.` : under ? "He keeps one of these under the counter. Otherwise only a boss's case pays one." : "A relic works for the rest of the run."}`;
               return (
                 <div key={r.relic} className="relic-offer" data-relic-id={r.relic} data-sold={r.sold ? "true" : undefined}>
                   {r.sold ? (
                     <Sold name={r.name} kind="relic" />
                   ) : (
-                    <Ware actionKey={key} kind="relic" short={short} data={{ ware: r.relic }} tip={short > 0 ? { page: `r:${r.relic}`, title: r.name, line: `${r.price} gold. You need ${short} more.` } : { page: `r:${r.relic}`, title: `Buy ${r.name}`, line: `${r.price} gold. A relic works for the rest of the run.` }}>
-                      {/* The relic stands on the counter with its paper tag, not in a box over the glass (hub look, defect 12). */}
-                      <span className="relic-face relic-ware" data-relic-face="true">
-                        <span className="emblem">
-                          <Art assetKey={`relic/${r.relic}`} act={act} fit="contain" />
-                        </span>
-                        <span className="relic-tag on-paper">
-                          <span className="nm">{r.name}</span>
-                          <span className="tx" data-words="rules">
-                            <Words text={r.text} />
-                          </span>
-                        </span>
-                      </span>
+                    <Ware actionKey={key} kind="relic" short={short} data={{ ware: r.relic }} tip={{ page: `r:${r.relic}`, title: short > 0 ? r.name : `Buy ${r.name}`, line }}>
+                      <RelicWare relic={r} act={act} under={under} />
                       <Price price={r.price} short={short} />
                     </Ware>
                   )}
@@ -228,6 +252,14 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
           </div>
         </section>
       </div>
+      {heldCard !== undefined && <PickedUp actionKey={held!} label={`Buy ${heldCard.card.name}`} press={buy(heldCard.price)} note={note} now={heldCard.card} act={act} frame={props.frame} />}
+      {heldRelic !== undefined && (
+        <InHand actionKey={held!} label={`Buy ${heldRelic.name}`} press={buy(heldRelic.price)} note={note}>
+          <span className="relic-in-hand">
+            <RelicWare relic={heldRelic} act={act} under={keptBack(heldRelic.relic)} />
+          </span>
+        </InHand>
+      )}
       {snap.removal !== null && <RemoveDialog obs={props.look ?? snap.obs!} price={f.removalPrice} />}
     </RunScreen>
   );

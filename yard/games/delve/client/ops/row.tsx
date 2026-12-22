@@ -2,14 +2,12 @@
 // glyphs and numbers at a tier (client/ops/line.tsx); the card's sentence is its tooltip. The arrows are table.tsx's: one
 // for the next block, two for every block to the right; "↻" is once the Work is done.
 
-import type { CourseOp, CourseTuning, Who } from "../../mechanics/types.ts";
+import type { CourseOp, CourseTuning } from "../../mechanics/types.ts";
 import { sizeAt } from "../../mechanics/course/tiers.ts";
 import { countGlyph } from "./counts.tsx";
 import type { Lines } from "./line.tsx";
-import { REACH, g } from "./line.tsx";
+import { REACH, WHO, g } from "./line.tsx";
 
-/** The foes a line names, after its number, as table.tsx's lines name them. */
-const WHO: Readonly<Record<Who, string>> = { front: "", farthest: " far", every: " all", lit: ` ${g("lit")}`, night: ` ${g("night")}`, arrived: ` ${g("arrive")}` };
 const NEXT = "→";
 export const AFTER = "↻";
 /** On the last card of the row. */

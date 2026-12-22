@@ -6,7 +6,7 @@
 // fields below are mutable; a returned state is never mutated again.
 
 import type { ActionId, CardId, CardOrigin, CardUid, CaseId, EnemyId, EnemyOrigin, EnemyUid, FavorId, FlagId, JobId, LeadId, RelicId, Seed, StepKey } from "./ids.ts";
-import type { ActNo, CaseTier, Difficulty, FindDef, OptionalStepDef, PieceKind, PrizeThing, StepDef, StopKind } from "./content.ts";
+import type { ActNo, CallerGift, CaseTier, Difficulty, FindDef, OptionalStepDef, PieceKind, PrizeThing, StepDef, StopKind } from "./content.ts";
 import type { ActorRef, Condition, DeckWork, Effect, RewardGrant, Trigger } from "./ops.ts";
 import type { EncounterWay, TriggerSource } from "./events.ts";
 import type { Statuses } from "./statuses.ts";
@@ -112,8 +112,8 @@ export type KitPiece = FindDef & { readonly from: CaseId | "carried" | "topUp" |
 /** Who stands in one act's places this run, by the content's own ids (a boss by its fallback case); a place not named is as the act lists it. */
 export type DealtPlaces = { readonly boss?: CaseId; readonly midpoint?: LeadId; readonly late?: CaseId; readonly elites?: readonly LeadId[]; readonly openings?: readonly LeadId[]; /** Who may call at the office, in the order they come (content `Callers`). */ readonly callers?: readonly string[] };
 
-/** The run's deal (run/deal.ts): its places by act, and the cases the player's last run met, whose leads are drawn last. */
-export type Deal = { readonly places: Readonly<Partial<Record<ActNo, DealtPlaces>>>; readonly last: readonly CaseId[] };
+/** The run's deal (run/deal.ts): its places by act, the cases the player's last run met, whose leads are drawn last, and the relics its first choice held (content `offersRelics`). */
+export type Deal = { readonly places: Readonly<Partial<Record<ActNo, DealtPlaces>>>; readonly last: readonly CaseId[]; readonly relics?: readonly RelicId[] };
 
 export type RunState = {
   readonly seed: Seed;
@@ -158,6 +158,8 @@ export type RunState = {
   sent?: { readonly act: ActNo; readonly enemy: EnemyId };
   /** Who called at the office, what you answered and when, in order (content `Callers`); absent until somebody has. */
   called?: readonly { readonly id: string; readonly way: string; readonly act: ActNo; readonly day: number }[];
+  /** Who has been to the office door this act, and who stands there today with what he sells and his price (content `Door`); absent until a morning has come. */
+  door?: { readonly act: ActNo; readonly came: readonly string[]; readonly now?: { readonly id: string; readonly gift: CallerGift; readonly price: number; readonly sold?: true } };
   /** How many fights each relic that wears out has been through (content `RelicDef.fights`); absent until one has. */
   worn?: Readonly<Record<RelicId, number>>;
   /**
@@ -165,6 +167,8 @@ export type RunState = {
    * `CallerGift` leftBehind); the relics alone in one that draws those last (`Economy` leftLast).
    */
   leftBehind?: { readonly cards: readonly CardId[]; readonly relics: readonly RelicId[] };
+  /** The relics shown to this run in the act named, and those of its first choice, in a game that offers them `fresh` (content `offersRelics`). */
+  shown?: { readonly act: ActNo; readonly relics: readonly RelicId[]; readonly first: readonly RelicId[] };
   /** Rules 122, 146: cases closed this run, in order. */
   closed: CaseId[];
   /** How many ordinary cases of this run ended with everybody on the floor and a step still open. Absent: none. */

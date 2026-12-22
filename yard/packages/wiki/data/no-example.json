@@ -17,6 +17,10 @@
       "kind": "retired",
       "why": "Survive steps went with encounter v2 on 2026-12-04, since a step that fills by waiting is a timer; the number stays so later numbers do not move."
     },
+    "45": {
+      "kind": "content",
+      "why": "It says what a Rewrite does to a step that is already filled. The one Rewrite left that can come too late is Mayor Hale's rising water, three of his turns into the last fight of Act 2."
+    },
     "50": {
       "kind": "retired",
       "why": "There is no Heat turn to show: encounter v2 (2026-12-04) took the clock out of encounters, and the number stays so later numbers do not move."

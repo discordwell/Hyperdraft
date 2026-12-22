@@ -197,6 +197,17 @@ export const PLAN_CSS = `
 .pl-find { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 8px; font: 15px/1.3 var(--pl-num); }
 .pl-find input, .pl-find select { border: 1px solid var(--pl-line); background: var(--pl-panel); border-radius: 4px; padding: 5px 8px; min-height: 34px; }
 .pl-shown-of { color: var(--pl-soft); }
+/* How many a run meets of those found, its columns over the rows' own. */
+.pl-met { margin: 0 8px 0 auto; }
+.pl-met[data-old] { opacity: .45; }
+/* With none to count it keeps its place, so that the list does not jump as he types. */
+.pl-met[hidden] { display: block; visibility: hidden; }
+.pl-met table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.pl-met th, .pl-met td { border: 0; padding: 0; background: none; text-align: right; font: 14px/1.35 var(--pl-num); }
+.pl-met :is(td, thead th:not(:first-child)) { width: calc(200px / var(--n)); }
+.pl-met thead th { color: var(--pl-soft); font-size: 12px; }
+.pl-met tbody th { padding-right: 12px; }
+.pl-met td { font-size: 16px; font-weight: 600; white-space: nowrap; }
 .pl-list { list-style: none; margin: 0; padding: 0; }
 .pl-row { display: grid; grid-template-columns: 250px minmax(0, 1fr) 200px; gap: 4px 20px; padding: 10px 8px; border-top: 1px solid var(--pl-line); cursor: pointer; content-visibility: auto; contain-intrinsic-size: auto 92px; scroll-margin-top: calc(var(--pl-top) + 8px); }
 .pl-row[hidden] { display: none; }
@@ -237,6 +248,9 @@ export const PLAN_CSS = `
   .pl-ends { justify-content: start; grid-auto-columns: auto; gap: 0 22px; }
   .pl-ends small { display: inline; margin-right: 6px; }
   .pl-ends b { font-size: 16px; }
+  .pl-met { margin: 0; }
+  .pl-met tbody th { text-align: left; }
+  .pl-met :is(td, thead th:not(:first-child)) { width: 60px; }
 }
 @media (max-width: 640px) {
   .pl-main { padding: 10px 12px 40px; }

@@ -65,7 +65,7 @@ function HitsFor(props: { readonly of: readonly Mine[]; readonly small: boolean 
   return (
     <span {...tip} data-yours={god} data-held={of.length} data-hits={all} role="img" aria-label={says} style={{ display: "inline-flex", alignItems: "center", gap: 2, whiteSpace: "nowrap", fontSize: small ? "var(--fs-xs)" : "var(--fs-sm)", lineHeight: 1, padding: small ? "1px 3px" : "3px 5px", borderRadius: 6, background: "var(--game-gods-ground, var(--ink))", color: "var(--game-bone, var(--paper))", border: "1px solid var(--game-gods, var(--focus))", cursor: "help", pointerEvents: "auto" }}>
       <Glyph name={godGlyph(god)} size={small ? 11 : 15} />
-      <Glyph name="hit" size={small ? 9 : 12} />
+      {!small && <Glyph name="hit" size={12} />}
       <span>{all}</span>
     </span>
   );

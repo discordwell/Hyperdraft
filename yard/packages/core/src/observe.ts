@@ -18,14 +18,14 @@ import { later } from "./ops/delay.ts";
 import { standingOr } from "./engine/later.ts";
 import type { CardOffer, Choice, DealtJob, DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, FenceCard, FenceRelic, GameState, KitPiece, OpenLead, Pending, RewardOffer, RunState, Screen, StartSource, ThingOffer } from "./state.ts";
 import { cardsTaken } from "./state.ts";
-import type { CardDef, CaseDef, LeadDef, PatternDef } from "./content.ts";
+import type { CardDef, CaseDef, DoorDef, LeadDef, PatternDef, StepDef } from "./content.ts";
 import type { ActorRef, DeckWork, Effect, Op } from "./ops.ts";
 import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, faceOf, leadDef, relicDef, touchable } from "./engine/lookup.ts";
 import { inFrontOf } from "./engine/damage.ts";
 import { cannotPlay, defeatEnemies } from "./engine/encounter.ts";
 import { favorCard, favorDef, favorsOf } from "./engine/favors.ts";
 import { heldBy } from "./engine/taken.ts";
-import { lying, standingHealth, staysDown } from "./engine/down.ts";
+import { fallEnds, lying, mayGetUp, standingHealth, staysDown } from "./engine/down.ts";
 import { drive } from "./engine/interpreter.ts";
 import { cloneState } from "./engine/clone.ts";
 import { startEncounter } from "./engine/encounter.ts";
@@ -46,7 +46,7 @@ import { comeInText, onInText, planOf, tellView } from "./plan.ts";
 import { baseSymbols, struckSymbols, effectiveSymbols, hasStatic, staticTotal } from "./engine/triggers.ts";
 import { deadSpendable, drunkChances, drunkFree, missPaidExtra, playCost, willMiss } from "./engine/drunk.ts";
 import type { TurnForecast } from "./engine/forecast.ts";
-import { caseSlots, caseSteps, faceSymbols, openBeatIndex, opsIn, progressSteps, slotComes, windowsLit } from "./query.ts";
+import { caseSlots, caseSteps, endsWith, faceSymbols, openBeatIndex, opsIn, progressSteps, slotComes, windowsLit } from "./query.ts";
 import { toldWave, waveSlotsAt, wayOf } from "./engine/waves.ts";
 import { idiv } from "./math.ts";
 import { endTurn, energyCarryCap, spendLimit } from "./engine/turn.ts";
@@ -56,7 +56,8 @@ import { handCardText } from "./text/hand.ts";
 import { andList, capitalize, enemyCount, withVoice } from "./text/grammar.ts";
 import { MIDPOINT_DAY, actDef, caseIsPlayable, firstEliteBy, lastFreeDay, leadInfo, payText, paidAs, rewardsOf } from "./run/leads.ts";
 import { fightsLeft } from "./run/worn.ts";
-import { callerAct, callerNow, wayWords } from "./run/callers.ts";
+import { callerAct, callerNow, giftWords, wayWords } from "./run/callers.ts";
+import { atDoor, doorAct } from "./run/door.ts";
 import { caseHere, jobDef, jobSays, morePeople } from "./run/jobs.ts";
 import type { LeadCold, LeadPay } from "./run/leads.ts";
 import { bossCase, mustFollow, offDutyBar, offDutyLosers, offDutyUsable } from "./run/days.ts";
@@ -72,7 +73,7 @@ import { hasEnergyPool, unusedParts } from "./chassis.ts";
 import { economyValue } from "./run/economy.ts";
 import { stepSize } from "./view.ts";
 import type { ArrivalView, GoalView, PartView } from "./parts.ts";
-import { goalsOf, partsOf } from "./parts.ts";
+import { arrivalOf, goalsOf, partsOf } from "./parts.ts";
 import { beatLine, peopleIn, placeAt, stepLine, stepStaging, waitingSlots, waveMark } from "./stage.ts";
 import { defaultTuning, namedTuningOf } from "./tunings.ts";
 
@@ -657,6 +658,8 @@ export type ReadyView = {
   readonly who: { readonly name: string; readonly health: number; readonly tomorrow: number };
 };
 
+export type DoorView = { readonly name: string; readonly by: string; readonly says: string; readonly price: number; /** What he sells, in words. */ readonly gets: string; readonly key: string | null; readonly card?: CardFaceView; readonly relic?: ReturnType<typeof relicView>; /** What he sells as a picture, where it is neither. */ readonly shows?: DoorDef["shows"] };
+
 export type BoardView = {
   readonly view: "board";
   readonly leads: readonly LeadView[];
@@ -687,6 +690,11 @@ export type BoardView = {
   readonly hub?: readonly HubView[];
   /** Somebody in the office (content `Callers`), who waits for one of his answers before a lead can be picked; `key` null: it cannot be paid for. */
   readonly caller?: { readonly name: string; readonly by: string; readonly says: string; readonly ways: readonly { readonly label: string; /** What it costs, "" for nothing. */ readonly pays: string; readonly gets: string; /** What comes of it another day. */ readonly later?: string; readonly key: ActionKey | null }[] };
+  /**
+   * Who stands at the office door today with one thing to sell (content `Door`), and it, as a card's face or a relic where
+   * it is one; `key` buys it, null while there is not the gold for it. He waits for no answer.
+   */
+  readonly door?: DoorView;
   /** The modules' settings (mechanic.ts Settings), taken by key and never listed in `legal`. Absent where none is listed. */
   readonly settings?: readonly SettingView[];
   /**
@@ -858,7 +866,7 @@ export type FenceView = {
  * "letGo": which of those who owe you one goes (RunView.favors). `paid`: a case paid the work, so it takes no day.
  */
 /** `back`: finishing before a card is made better goes back to the stop's choices (StudyScreen.back); absent otherwise. */
-export type StudyView = { readonly view: "study"; readonly left: number; readonly upgrades: readonly CardView[]; readonly back?: true; readonly does?: DeckWork | "letGo"; readonly paid?: true };
+export type StudyView = { readonly view: "study"; readonly left: number; readonly upgrades: readonly CardView[]; readonly back?: true; readonly does?: DeckWork | "letGo"; readonly paid?: true; /** Only the cards still in the hand as the case closed. */ readonly held?: true };
 /** `ending`: a won run's ending, the pictures the last act's ending chose (run-whole.md R9); empty when lost or none. */
 export type OverView = { readonly view: "over"; readonly result: "won" | "lost"; readonly ending: readonly EndingPanel[] };
 
@@ -1242,12 +1250,12 @@ export function clearedBy(game: Game, events: readonly GameEvent[]): IfClearedVi
   for (const e of events) {
     if (e.e !== "arrived") continue;
     const at = comes.findIndex((a) => a.enemy === e.def);
-    if (at === -1) comes.push({ enemy: e.def, name: enemyDef(game.content, e.def).name, count: 1 });
-    else comes[at] = { ...comes[at]!, count: comes[at]!.count + 1 };
+    if (at === -1) comes.push(arrivalOf(game, e.def, 1));
+    else comes[at] = arrivalOf(game, e.def, comes[at]!.count + 1);
   }
   if (comes.length === 0) return null;
   const again = events.some((e) => e.e === "waveIn" && e.why === "again");
-  return { then: again ? "again" : "next", comes, text: `${comeInText({ game }, comes)}${again ? " again" : ""}` };
+  return { then: again ? "again" : "next", comes, text: `${comeInText(comes)}${again ? " again" : ""}` };
 }
 
 /** The flags a case's close sets only when it is passed by fighting (an `if` on the `passed` condition, rule 181). */
@@ -1271,8 +1279,39 @@ function downView(es: EncSim): DownView[] {
 function getsUpTrait(es: EncSim, e: EnemyState): TraitView[] {
   if (staysDown(es, e)) return [];
   const def = enemyDef(es.game.content, e.enemy);
-  const until = progressSteps(es.enc.progress).some((x) => !x.filled && x.def.goals.some((g) => g.goal === "defeat" && g.enemy === e.enemy)) ? " Once every other step is done, beaten is beaten." : "";
-  return [{ id: "gets_up", name: "Gets up", says: `Beaten, lies still for your next ${def.getsUp!.after} turns, then stands with ${standingHealth(es, e)} health.${until}` }];
+  const until = progressSteps(es.enc.progress).some((x) => !x.filled && x.def.goals.some((g) => g.goal === "defeat" && g.enemy === e.enemy)) ? (fallEnds(es, e.enemy) ? " Only once, and not at all with every other step done." : " Once every other step is done, beaten is beaten.") : "";
+  return [{ id: "gets_up", name: "Gets up", says: `Beaten, lies still for your next ${def.getsUp!.after === 1 ? "turn" : `${def.getsUp!.after} turns`}, then stands with ${standingHealth(es, e)} health.${until}` }];
+}
+
+/**
+ * What the last beat's steps say of the fall that ends the case (query.ts `endsWith`): his own step, that it does and that
+ * he may get up from the first; and the only other one left, that he does not once it is done (engine/down.ts).
+ */
+function closingSays(es: EncSim, ends: StepKey): { readonly fall: { readonly key: StepKey; readonly says: string }; readonly rest: { readonly key: StepKey; readonly says: string } | null } | null {
+  const { enc } = es;
+  const { steps } = enc.progress.beats[enc.progress.beats.length - 1]!;
+  const goal = steps.find((s) => s.key === ends)?.def.goals[0];
+  if (goal?.goal !== "defeat" || typeof goal.enemy !== "string") return null;
+  const { name } = enemyDef(es.game.content, goal.enemy);
+  const left = steps.filter((s) => s.key !== ends && !s.filled);
+  const others = enc.enemies.some((e) => e.enemy !== goal.enemy) || enc.waves.some((w, i) => w.came === 0 && caseHere(es).waves[i]!.enemies.some((s) => s.enemy !== goal.enemy));
+  const again = left.length > 0 && mayGetUp(es, goal.enemy) && !enc.enemies.some((e) => e.enemy === goal.enemy && (e.falls ?? 0) > 0);
+  return {
+    fall: { key: ends, says: `When it fills, ${others ? "everybody else runs and " : ""}the case closes.${again ? ` ${name} gets up once, unless every other step is done first.` : ""}` },
+    rest: again && left.length === 1 ? { key: left[0]!.key, says: `Once it fills, ${name.replace(/^The /, "the ")} stays down when beaten.` } : null,
+  };
+}
+
+/**
+ * What a hard case's step says of the man it asks for while he gets up from every beating (engine/down.ts `staysDown`): it
+ * fills with him on the floor, once nothing but beating people is left. Null for one who stays down, or whose fall ends the case.
+ */
+function risesSays(es: EncSim, step: StepDef): string | null {
+  const goal = step.goals[0];
+  if (step.goals.length > 1 || goal.goal !== "defeat" || typeof goal.enemy !== "string" || es.enc.tier === "normal") return null;
+  if (!mayGetUp(es, goal.enemy) || fallEnds(es, goal.enemy)) return null;
+  const open = progressSteps(es.enc.progress).filter((s) => !s.filled);
+  return open.every((s) => s.def.goals.some((g) => g.goal === "defeat")) ? null : `${enemyDef(es.game.content, goal.enemy).name} gets up again until every other step is done.`;
 }
 
 /** Rule 181's fist: an ordinary case with enemies, once no wave is left to come. */
@@ -1449,6 +1488,8 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
   const onFillParts = (key: StepKey, effect: Effect): PartView[] =>
     partsOf({ es, ctx: { source: { src: "step", step: key }, target: null, subject: null, paired: false }, how: null, now: null }, [...effect, ...swapsOn(key)]);
   const open = openBeatIndex(enc.progress.beats);
+  const ends = endsWith(game.content, enc.caseId, enc.progress.beats, enc.progress.beats.length - 1);
+  const closing = ends === null ? null : closingSays(es, ends);
   const beats: BeatView[] = enc.progress.beats.map((b, i) => ({
     state: open === -1 || i < open ? "done" : i === open ? "open" : "locked",
     ...(b.any === true ? { any: true as const } : {}),
@@ -1470,7 +1511,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
         filled: s.filled,
         ...(s.over === true ? { over: true as const } : {}),
         ...(s.def.life === undefined ? {} : { life: { ...s.def.life, name: enemyDef(game.content, s.def.life.enemy).name, risen: enemyDef(game.content, s.def.life.rises).name, left: lifeLeft(es, s), lost: s.lost === true } }),
-        onFill: onFill(s.key, s.def.onFill),
+        onFill: s.filled ? onFill(s.key, s.def.onFill) : closing?.fall.key === s.key ? closing.fall.says : closing?.rest?.key === s.key ? [onFill(s.key, s.def.onFill), closing.rest.says].filter((x) => x !== null).join(" ") : [risesSays(es, s.def), onFill(s.key, s.def.onFill)].filter((x) => x !== null).join(" ") || null,
         onFillParts: onFillParts(s.key, s.def.onFill),
         ...(piece === undefined ? {} : { piece: kitPieceView(piece) }),
         ...(s.startedBy === undefined ? {} : { startedBy: s.startedBy.map((src) => startName(game, es.run, src)) }),
@@ -1695,7 +1736,7 @@ function thingView(game: Game, state: GameState, o: ThingOffer, wilds: Parameter
   if (o.gives !== "exhibit") return o;
   const flag = game.content.flags[o.flag]!;
   // It is not yours yet: "the letters …", where the flag means "You have the letters …".
-  const text = capitalize(flag.meaning.replace(/^You have /, ""));
+  const text = capitalize(flag.meaning.replace("You have ", ""));
   return { gives: "exhibit", flag: o.flag, name: flag.name ?? text, text, ...(o.owes === undefined ? {} : { owes: game.content.favors![o.owes]!.name }) };
 }
 
@@ -1712,6 +1753,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         view: "board",
         ...hubView(game, state),
         ...callerView(game, run),
+        ...doorView(game, state),
         ...(economyValue(game, run, "offDutyPerAct") === 0 ? { noDaysOff: true as const } : {}),
         offDutyLeft: run.offDutyLeft,
         offDutyNot: offDutyNotText(game, run),
@@ -1766,7 +1808,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         const symbols = faceSymbols(def, tier).map((x) => (wilds.has(x) ? "wild" : x));
         return [cardViewOf({ game, combat: null, relics: run.relics, now: pageNow(run) }, uid, def, tier, symbols)];
       });
-      return { view: "study", left: screen.left, upgrades, ...(screen.back === true ? { back: true } : {}), ...(screen.does === undefined ? {} : { does: screen.does }), ...(screen.then === undefined ? {} : { paid: true }) };
+      return { view: "study", left: screen.left, upgrades, ...(screen.back === true ? { back: true } : {}), ...(screen.does === undefined ? {} : { does: screen.does }), ...(screen.then === undefined ? {} : { paid: true }), ...(screen.of === undefined ? {} : { held: true }) };
     }
     case "over":
       return { view: "over", result: screen.result, ending: screen.result === "won" ? endingPanels(game, run) : [] };
@@ -1882,9 +1924,29 @@ function callerView(game: Game, run: RunState): Pick<BoardView, "caller"> {
   return { caller: { name: c.name, by: c.by, says: c.says, ways } };
 }
 
+/** Who is at the office door this morning, as a field to spread: none when nobody is, or he has sold what he had. */
+function doorView(game: Game, state: GameState): Pick<BoardView, "door"> {
+  const { run } = state;
+  const o = atDoor(game, run);
+  if (o === null) return {};
+  const { who, gift, price } = o;
+  const act = hubOffers(game, run).find((h) => h.offer.payload === doorAct(who))?.action;
+  const wilds = relicWilds(game, run);
+  return {
+    door: {
+      name: who.name, by: who.by, says: who.says, price, gets: giftWords(game, run, gift), key: act === undefined ? null : actionKey(act),
+      ...("card" in gift ? { card: offerView(game, { card: gift.card, tier: gift.up === true ? topTier(game) : 0 }, wilds, run) } : {}),
+      ...("relic" in gift ? { relic: relicView(game, gift.relic) } : {}),
+      ...(who.shows === undefined ? {} : { shows: who.shows }),
+    },
+  };
+}
+
 /** Whose gift a reward screen is, as a field to spread: none for a fight's pay. */
 function giverView(game: Game, run: RunState, screen: Extract<Screen, { screen: "reward" }>): Pick<RewardView, "from"> {
-  const who = screen.stays === true ? game.content.callers?.list.find((c) => c.id === run.called?.at(-1)?.id) : undefined;
+  // What is bought at the door this morning is given there; every other gift between fights is a caller's.
+  const bought = run.door?.now?.sold === true ? game.content.door?.list.find((d) => d.id === run.door!.now!.id) : undefined;
+  const who = screen.stays === true ? (bought ?? game.content.callers?.list.find((c) => c.id === run.called?.at(-1)?.id)) : undefined;
   return who === undefined ? {} : { from: { name: who.name, by: who.by } };
 }
 
