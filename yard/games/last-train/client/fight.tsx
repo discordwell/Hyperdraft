@@ -822,7 +822,8 @@ export function Fight(props: Props) {
   // The cards on the Hangman's hook, by name (the train's view), and each one's kind for its picture.
   const hook = fight?.train.hook ?? [];
   const hookKinds = hook.map((name) => (o.inner.run.deck.find((c) => c.name === name)?.card as string | undefined) ?? null);
-  const plateOf = (e: EnemyView, place: FoePlace) => placed(enemyPlate(e, v, enc.intentsHidden || e.intentHidden === true, hook, turn), place);
+  const hangman = [...foes.values()].some((x) => foeRole(String(x.enemy)) === "hangman");
+  const plateOf = (e: EnemyView, place: FoePlace) => placed(enemyPlate(e, v, enc.intentsHidden || e.intentHidden === true, hook, turn, hangman), place);
   // The flatcars a hand card pointed at could be laid on, ringed while it is pointed at (a picked card's are LAY HERE's).
   const pointed = aim === null && peek !== null && choice === null ? new Set(laysOf(m.legal, peek).map((x) => x.flatcar)) : new Set<number>();
   // The fight's opening line, said over the open ground through its first turn (said.ts; T7 r1 verifier finding 1).
@@ -950,7 +951,7 @@ export function Fight(props: Props) {
           cinders={fight !== null && fight.ash !== null && fight.ash.cinders > 0 ? fight.ash.cinders : null}
           choice={choice}
           done={done}
-          ends={ends}
+          ends={onNewestTurn(m) ? ends : { ...ends, endTurn: null }}
           highball={ends.highball !== null && fight !== null && done === null && onNewestTurn(m) ? { key: ends.highball, cost: fight.highballCost, cinders: fight.highball?.cinders ?? 0, onRest: resting({ on: "highball", turn: enc.turn }) } : null}
           cards={held.hand.map((h): TabCard => {
             const chosen = choice === null ? null : (m.legal.find((x) => x.action.t === "inner" && x.action.action.t === "chooseCard" && x.action.action.card === (h.uid as never))?.key ?? null);
@@ -1044,7 +1045,7 @@ export function Fight(props: Props) {
         <Details on={details} onToggle={() => send({ kind: "local", msg: { t: "details", on: !details } })} style={{ position: "absolute", left: 14, bottom: 14 }} />
         <div className="row" style={{ position: "absolute", right: 16, bottom: 16, alignItems: "flex-end", gap: 10 }}>
           <UndoButton named style={{ minWidth: 66, minHeight: 62, padding: "4px 6px", fontSize: "var(--fs-md)" }} />
-          {done !== null ? <Done actionKey={done} /> : <EndTurn actionKey={ends.endTurn} />}
+          {done !== null ? <Done actionKey={done} /> : <EndTurn actionKey={onNewestTurn(m) ? ends.endTurn : null} />}
         </div>
       </div>
       )}

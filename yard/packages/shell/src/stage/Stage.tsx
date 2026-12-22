@@ -81,7 +81,7 @@ class TheatreFallback extends Component<{ readonly fallback: ReactNode; readonly
 
 /** Loads the pictures of figures the canvas will stand (`ShellParts.load`), once the canvas is here to keep them. */
 export const loadFigures: NonNullable<ShellParts["load"]> = (game, figures) => {
-  if (stagePart(game.stage) === null) return;
+  if (stagePart(game.stage) !== CANVAS) return;
   void CANVAS.want().then(() => CANVAS.now().it?.loadFigures(game, figures));
 };
 

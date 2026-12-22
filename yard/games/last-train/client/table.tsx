@@ -246,7 +246,8 @@ const HOOK_STEP = trainTuning(game).hangmanStep;
  */
 // T7 r2's cold read: "hooks your rear car off the train, and ... hits 3 harder for each car on the hook" did not read
 // cold (3 of 3 readers): "the car on the hook" was not known. Said by what the player saw: the car taken off.
-export const HOOK_LINE = `takes your back carriage off the train. ${cap(roleName("hangman", "the Hangman Express"))} hits ${HOOK_STEP} harder for each carriage it takes, until ${roleName("hook", "the Hook Car")} falls`;
+const HOOK_TAKES = "takes your back carriage off the train";
+export const HOOK_LINE = `${HOOK_TAKES}. ${cap(roleName("hangman", "the Hangman Express"))} hits ${HOOK_STEP} harder for each carriage it takes, until ${roleName("hook", "the Hook Car")} falls`;
 
 /** What the cards on the hook do, said where the hook car shows them (fight.tsx `HookLoad`). */
 export function hookedLine(names: readonly string[]): { readonly title: string; readonly line: string } {
@@ -260,9 +261,10 @@ export function hookedLine(names: readonly string[]): { readonly title: string; 
  * (mechanics/train/foes.ts `enemyOpText`) said plainly where the cold read found it did not read (T7 r1,
  * words.cold-read-list: "lays 2 Drag", "boards your rear car", "hooks your rear car"); the claim is the same.
  */
-export function trainLine(ev: string, n: number, text: string): string {
+export function trainLine(ev: string, n: number, text: string, hangman = true): string {
   if (ev === "drag") return `adds ${n} Drag to your train`;
-  if (ev === "hook") return HOOK_LINE;
+  // Regression (a player's run, 2026-12-22): with the Hangman Express felled, his hook still said how much harder he hits.
+  if (ev === "hook") return hangman ? HOOK_LINE : HOOK_TAKES;
   return text;
 }
 
@@ -280,7 +282,7 @@ const DRAG_RULE = "That many of your back carriages sit out every pass until you
 const CAR_HIT_RULE = rulesAt(trainTuning(game)).find((r) => r.id === "train.car-hit")?.text ?? "";
 
 /** One part of an intent as a chip, with its own words: the move's name and what this part does, never the others'. */
-function chipOf(p: PartView, i: IntentView, drags: string | null = null): IntentChip {
+function chipOf(p: PartView, i: IntentView, drags: string | null = null, hangman = true): IntentChip {
   const said = (line: string) => `${i.name}: ${line}.`;
   switch (p.part) {
     case "hit": {
@@ -311,17 +313,17 @@ function chipOf(p: PartView, i: IntentView, drags: string | null = null): Intent
     case "card":
       return { glyph: "act", n: null, times: 1, tip: said(`puts ${p.name} into your hand`) };
     case "mech":
-      return { glyph: trainGlyph(p.ev), n: p.n > 0 ? p.n : null, times: 1, tip: p.ev === "drag" ? `${said(trainLine(p.ev, p.n, p.text))} ${drags ?? DRAG_RULE}` : said(trainLine(p.ev, p.n, p.text)) };
+      return { glyph: trainGlyph(p.ev), n: p.n > 0 ? p.n : null, times: 1, tip: p.ev === "drag" ? `${said(trainLine(p.ev, p.n, p.text))} ${drags ?? DRAG_RULE}` : said(trainLine(p.ev, p.n, p.text, hangman)) };
     default:
       return { glyph: "act", n: null, times: 1, tip: i.text };
   }
 }
 
 /** A foe's intent as chips, each with its own part's words as its tooltip; the unread stamp when intents are hidden. */
-export function intentOf(i: IntentView | null, hidden: boolean, drags: string | null = null): Intent | null {
+export function intentOf(i: IntentView | null, hidden: boolean, drags: string | null = null, hangman = true): Intent | null {
   if (hidden) return { chips: [], unread: true };
   if (i === null) return null;
-  return { chips: i.parts.map((p) => chipOf(p, i, drags)), unread: false };
+  return { chips: i.parts.map((p) => chipOf(p, i, drags, hangman)), unread: false };
 }
 
 /**
@@ -352,7 +354,7 @@ const addsToHits = (id: string): boolean => (game.statuses ?? []).find((d) => d.
  * (`foeOrder`). The Hangman's engine's Strength says how much of it the cards on his hook give (`hook`: their names, the
  * train's view).
  */
-export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, hook: readonly string[] = [], turn: TurnAhead | null = null): PlateModel {
+export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, hook: readonly string[] = [], turn: TurnAhead | null = null, hangman = true): PlateModel {
   const p = v?.enemies.find((x) => x.uid === e.uid);
   const hp = p?.hp ?? e.hp;
   // T7 r2's cold read: "Its next move is hidden." did not read cold (2 of 3).
@@ -361,7 +363,7 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, h
   const statuses = statusChips(p?.statuses ?? e.statuses).map((c) => (hooked !== "" && addsToHits(c.glyph) ? { ...c, tip: `${c.tip}${hooked}` } : c));
   const uid = e.uid as unknown as number;
   const after = foeAfter(turn, uid, e.hp);
-  return { figure: enemyId(uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses, intent: intentOf(e.intent, hidden, dragLine(turn, uid)), tip: `Health ${hp} of ${e.maxHp}.${next} ${foeOrder(game, game.content.enemies[e.enemy]!)}${foeAfterLine(turn, uid)}`, ...(after === undefined ? {} : { after }) };
+  return { figure: enemyId(uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses, intent: intentOf(e.intent, hidden, dragLine(turn, uid), hangman), tip: `Health ${hp} of ${e.maxHp}.${next} ${foeOrder(game, game.content.enemies[e.enemy]!)}${foeAfterLine(turn, uid)}`, ...(after === undefined ? {} : { after }) };
 }
 
 // ---- the train's cards --------------------------------------------------------------------------------------------

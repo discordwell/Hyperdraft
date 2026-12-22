@@ -23,6 +23,7 @@ import { game } from "../../content/index.ts";
 import { art } from "../art.tsx";
 import { RunPage } from "../chart.tsx";
 import { Ending, PILE_STEP, Rest, Reward, Shed, Shop, deckRows, layRows, over, panelKey, route, seamPictures, shedRows } from "../pages.tsx";
+import { stagingOf } from "../staged.tsx";
 import { FACE_LEAST } from "../faces.ts";
 import { SLOT } from "../layout.tsx";
 import { BERTH_FACE } from "../chart.tsx";
@@ -335,15 +336,14 @@ describe("the act seam", () => {
     }
   });
 
-  it("finds Act 3's painted opening and Act 2's cab by their scenes' keys", () => {
+  // Regression (a player's run, 2026-12-22): the Devil riding beside the cab was one picture four times in a run.
+  it("finds a picture for every scene the run plays, and no two scenes' the same", () => {
     expect(panelKey("scene/a3-open")).toBe("panel/act3_open");
-    expect(panelKey("scene/a2-open")).toBe("panel/home_cab");
-    expect(panelKey("scene/a1-mid")).toBe("panel/devil_rides_up");
-    expect(panelKey("scene/a2-close")).toBe(backdropOf(2));
-    // Every scene the run plays, an act's seams and its chart's rows, is shown over a painted picture.
     const scenes = new Set([...game.content.acts.flatMap((a) => [...(a.closing ?? []), ...(a.opening ?? [])]), ...(game.content.map?.scenes ?? []).flatMap((x) => x.panels)].flat().map((x) => x.panel));
     expect(scenes.size).toBeGreaterThan(8);
     for (const x of scenes) expect(art.picture(panelKey(x)), x).not.toBeNull();
+    const seen = [...scenes].map((x) => { const key = panelKey(x); return key.startsWith("panel/") ? key : JSON.stringify(stagingOf(x)); });
+    expect(new Set(seen).size).toBe(scenes.size);
   });
 });
 
