@@ -203,6 +203,20 @@ describe("the beds a page plays", () => {
 
   // Regression (the same check): his music stopped on the press that would beat him or lose to him, a second and more
   // before the blow was seen to land.
+  it("sink where they are the ground of a tune, for a game that asks so, and come back when it is gone", async () => {
+    const p = page(table({ mix: { groundUnder: 20 }, bed: (at) => (at === "fight" ? ["sea", "music"] : ["sea"]) }));
+    p.press();
+    await flush();
+    const alone = p.world.bedLevel(BEDS.sea);
+    p.store.newRun("regular");
+    await flush();
+    expect(p.world.bedLevel(BEDS.sea)).toBeCloseTo(alone / 10, 5);
+    expect(p.world.bedLevel(BEDS.music)).toBeCloseTo(alone, 5);
+    p.store.toTitle();
+    await flush();
+    expect(p.world.bedLevel(BEDS.sea)).toBeCloseTo(alone, 5);
+  });
+
   it("are those of what the page shows, not of where the step has got to", async () => {
     const p = page(table({ at: (o) => ({ act: 1, boss: o.foe !== null }), bed: (_, at) => (at.boss ? ["sea", "music"] : ["sea"]) }));
     p.press();

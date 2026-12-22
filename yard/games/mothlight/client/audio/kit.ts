@@ -255,6 +255,11 @@ export class Desk {
     this.wet.connect(conv).connect(top);
   }
 
+  /** Lets the page have a frame: a loop takes some tens of ms to lay, on the thread the game is drawn on. */
+  rest(): Promise<void> {
+    return new Promise((go) => setTimeout(go, 0));
+  }
+
   between(a: number, b: number): number {
     return a + this.rng() * (b - a);
   }

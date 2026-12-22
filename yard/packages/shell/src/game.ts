@@ -1211,14 +1211,15 @@ export type AudioSound = {
 
 /**
  * A bed, looped under a page: a built track (each file a format of it, the first the browser can play is played), or a
- * loop drawn in the page, `seconds` long. A drawn loop is drawn once and kept. With `tail`, it is drawn that much longer
- * and what runs past its end is laid over its start, so a note let go at the end rings on into the next round and the
- * loop has no join. `rate`: the sample rate it is drawn and kept at (absent, 48 kHz): a dark sound needs less. `layerOf`:
- * the loop, as long as this one, that it is a layer of: it joins that one in step, wherever it stands.
+ * loop drawn in the page, `seconds` long. A drawn loop is drawn once and kept; a `draw` with much to lay may do it over
+ * several tasks, so that the page never stops for it. With `tail`, it is drawn that much longer and what runs past its
+ * end is laid over its start, so a note let go at the end rings on into the next round and the loop has no join. `rate`:
+ * the sample rate it is drawn and kept at (absent, 48 kHz): a dark sound needs less. `layerOf`: the loop, as long as this
+ * one, that it is a layer of: it joins that one in step, wherever it stands.
  */
 export type AudioBed =
   | { readonly files: readonly string[] }
-  | { readonly seconds: number; readonly tail?: number; readonly rate?: number; readonly layerOf?: string; draw(ctx: BaseAudioContext): void };
+  | { readonly seconds: number; readonly tail?: number; readonly rate?: number; readonly layerOf?: string; draw(ctx: BaseAudioContext): void | Promise<void> };
 
 /** How the shell mixes a game's sound. A part left out is the first game's (audio/mix.ts `MIX`). */
 export type AudioMix = {

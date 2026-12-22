@@ -9,7 +9,7 @@ import { creak } from "./things.ts";
 /** What a dark sound needs of a sample rate, and no more: a third less to keep on a phone. */
 export const RATE = 22_050;
 
-export const bed = (round: Round, draw: (ctx: BaseAudioContext) => void, layerOf?: string): Extract<AudioBed, { readonly seconds: number }> => ({ ...round, rate: RATE, draw, ...(layerOf === undefined ? {} : { layerOf }) });
+export const bed = (round: Round, draw: (ctx: BaseAudioContext) => Promise<void>, layerOf?: string): Extract<AudioBed, { readonly seconds: number }> => ({ ...round, rate: RATE, draw, ...(layerOf === undefined ? {} : { layerOf }) });
 
 /** Water that never stops: noise under a filter, its level and its colour each wandering, one side apart from the other. */
 function wash(d: Desk, o: { readonly gain: number; readonly low: number; readonly high: number; readonly swells: number; readonly depth: number; readonly pan: number; readonly brown?: boolean }): void {
@@ -65,9 +65,11 @@ function lap(d: Desk, at: number, gain: number, pan: number, from: number, to: n
 
 export const HARBOUR: Round = { seconds: 64, tail: 6 };
 
-export function harbour(ctx: BaseAudioContext): void {
+export async function harbour(ctx: BaseAudioContext): Promise<void> {
   const d = new Desk(ctx, 11, HARBOUR, { gain: 7.5, room: 3.2, dark: 2200, top: 5200 });
+  await d.rest();
   wash(d, { gain: -15, low: 260, high: 700, swells: 8, depth: 0.6, pan: 0.7 });
+  await d.rest();
   // The air: hardly there, and it moves.
   {
     const f = d.filter("bandpass", 620, 0.8);
@@ -79,6 +81,7 @@ export function harbour(ctx: BaseAudioContext): void {
   }
   drone(d, [[hz("D2"), 0], [hz("A2"), -3], [hz("D3"), -9]], { low: 300, swells: 3, gain: -36 });
   for (const t of spread(d.rng, d.seconds, [2.2, 4.6])) lap(d, t, d.between(-20, -14), d.between(-0.8, 0.8), d.between(620, 900), d.between(260, 380));
+  await d.rest();
   // Halyards: a gust sets one line tapping its mast, slower as it lets go.
   const taps = [2050, 2310, 2620].map((f) => d.struck([{ f, decay: 0.2, amp: 0.4 }, { f: f * 1.47, decay: 0.12, amp: 0.2 }, { f: f * 0.51, decay: 0.09, amp: 0.25 }], 0.4, 0.05));
   for (const t of spread(d.rng, d.seconds, [6, 11], 3)) {
@@ -173,9 +176,11 @@ const PARTS = [
   ["A2", "E3", "A3", "C4"],
 ] as const;
 
-export function under(ctx: BaseAudioContext): void {
+export async function under(ctx: BaseAudioContext): Promise<void> {
   const d = new Desk(ctx, 23, UNDER, { gain: 7, room: 3, dark: 1100, top: 2600 });
+  await d.rest();
   wash(d, { gain: -13, low: 150, high: 420, swells: 5, depth: 0.55, pan: 0.8 });
+  await d.rest();
   // The water's own hum, bending as it moves by.
   for (const side of [-1, 1]) {
     const f = d.filter("bandpass", 300, 3);
@@ -195,21 +200,23 @@ export function under(ctx: BaseAudioContext): void {
   }
 }
 
-export function hymn(ctx: BaseAudioContext): void {
+export async function hymn(ctx: BaseAudioContext): Promise<void> {
   const d = new Desk(ctx, 29, HYMN, { gain: -1.3, room: 5, dark: 1100, top: 2600 });
+  await d.rest();
   // The surface is between them and us: it lets the low through, and moves.
   const water = d.filter("lowpass", 700, 0.6);
   const surface = d.wander(9);
   d.curve(water.frequency, (r) => 520 + 420 * surface(r));
   water.connect(d.place({ gain: -21, wet: -1 }));
   const bar = d.seconds / PARTS.length;
-  PARTS.forEach((chord, i) =>
+  for (const [i, chord] of PARTS.entries()) {
+    await d.rest();
     chord.forEach((n, part) => {
       // Every other chord the top voice opens its mouth; the third is half as loud, so the hymn has a breath in it.
       const soft = i === 2 || i === 5 ? -5 : 0;
       voices(d, water, hz(n), i * bar + part * 0.35 + 0.4, bar * 1.12, [0, -2, -4, -5][part]! + soft, part === 3 ? 0.75 : i % 2 === 0 ? 0.15 : 0.4);
-    }),
-  );
+    });
+  }
   // A bell in a drowned tower, moved by the current.
   const great = d.struck(bellParts(hz("D3"), 7, 3.5), 7.5);
   const less = d.struck(bellParts(hz("A3"), 5, 4), 5.5);
@@ -221,9 +228,11 @@ export function hymn(ctx: BaseAudioContext): void {
 
 export const MIDNIGHT: Round = { seconds: 80, tail: 10 };
 
-export function midnight(ctx: BaseAudioContext): void {
+export async function midnight(ctx: BaseAudioContext): Promise<void> {
   const d = new Desk(ctx, 37, MIDNIGHT, { gain: 5, room: 6, dark: 1500, top: 4200 });
+  await d.rest();
   wash(d, { gain: -34, low: 90, high: 210, swells: 4, depth: 0.65, pan: 0.9, brown: true });
+  await d.rest();
   // The breath of it, high enough for a small speaker: one long swell, then the other side's.
   for (const side of [-1, 1]) {
     const f = d.filter("bandpass", 420, 0.6);
@@ -253,8 +262,9 @@ export function midnight(ctx: BaseAudioContext): void {
 
 export const COVE: Round = { seconds: 24, tail: 2 };
 
-export function cove(ctx: BaseAudioContext): void {
+export async function cove(ctx: BaseAudioContext): Promise<void> {
   const d = new Desk(ctx, 51, COVE, { gain: 14, room: 0.7, dark: 1600, top: 5000 });
+  await d.rest();
   const g = d.ctx.createGain();
   const w = d.wander(11);
   d.curve(g.gain, (r) => 0.5 + 0.5 * w(r));

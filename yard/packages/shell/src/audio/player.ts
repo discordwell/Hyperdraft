@@ -38,9 +38,9 @@ export type AudioWorld = {
 const LONGEST_HUSH = 20_000;
 
 /** A drawing rendered offline in the browser. */
-function offline(draw: (ctx: BaseAudioContext) => void, seconds: number, channels: number, rate: number): Promise<AudioBuffer> {
+async function offline(draw: (ctx: BaseAudioContext) => void | Promise<void>, seconds: number, channels: number, rate: number): Promise<AudioBuffer> {
   const ctx = new OfflineAudioContext(channels, Math.max(1, Math.ceil(rate * seconds)), rate);
-  draw(ctx);
+  await draw(ctx);
   return ctx.startRendering();
 }
 
@@ -82,8 +82,7 @@ export function browserWorld(): AudioWorld {
       return new AudioContext({ latencyHint: "interactive" });
     },
     take: (sound, variant, rate) => offline((c) => sound.draw(c, variant), sound.ms / 1000, 1, rate),
-    // Each in a task of its own: setting a loop up holds the page some tens of ms, and two at once hold it for both.
-    loop: async (bed, rate) => foldTail(await new Promise<void>((go) => setTimeout(go, 0)).then(() => offline((c) => bed.draw(c), bed.seconds + (bed.tail ?? 0), 2, rate)), bed.seconds, (numberOfChannels, length, sampleRate) => new AudioBuffer({ numberOfChannels, length, sampleRate })),
+    loop: async (bed, rate) => foldTail(await offline((c) => bed.draw(c), bed.seconds + (bed.tail ?? 0), 2, rate), bed.seconds, (numberOfChannels, length, sampleRate) => new AudioBuffer({ numberOfChannels, length, sampleRate })),
     element: (files) => {
       const probe = document.createElement("audio");
       const url = files.find((f) => probe.canPlayType(TYPES[f.split("?")[0]!.split(".").at(-1)!.toLowerCase()] ?? "") !== "");
