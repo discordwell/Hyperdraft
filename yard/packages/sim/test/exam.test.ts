@@ -353,9 +353,8 @@ describe("the page", () => {
     expect(with_((at) => at < 3, () => false)).toContain("in 12 of 40, which differ on too few starts to say that the measure tells the two apart");
   });
 
-  it("sets the runs with the person's cards beside the same starts and rolls as it chooses, where it has played but some of them so", () => {
-    // Six of the ten starts are played with those cards so far.
-    const { short, more } = pageOf((r) => (r.arm === "set" && r.at >= 6 ? null : row(r.start, true, r.salt, r.arm === "set" ? big : other)));
+  it.each(["set", "plain"])("sets the runs with the person's cards beside the same starts and rolls as it chooses, where one of the two has played but some: %s", (late) => {
+    const { short, more } = pageOf((r) => (r.arm === late && r.at >= 6 ? null : row(r.start, true, r.salt, r.arm === "set" ? big : other)));
     expect(short).toContain("(it won 24 of 24 with those, choosing for itself 24 of 24)");
     expect(more).toContain("(from 6 of 6 starts), choosing for itself 24 of 24 (from 6 of 6 starts): they differ on too few starts to say");
   });
