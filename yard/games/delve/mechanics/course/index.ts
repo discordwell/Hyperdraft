@@ -23,7 +23,7 @@ import { revealed } from "./ops/lights.ts";
 import { behindWalls, foesTurnStarts, guardKept, handStays, rowTurnStart, saltedNow, stayFirst } from "./ops/row.ts";
 import { courseCounts } from "./counts.ts";
 import { falls, hitBacks, unbattered } from "./ops/walls.ts";
-import { FOE_RULES, askOf, foesCount, foesEnter } from "./foes/index.ts";
+import { FOE_RULES, askOf, foesCount, foesEnter, foesReady } from "./foes/index.ts";
 import { cardName, coursePort, emitAbout } from "./port.ts";
 import { grown, grownInto, payloadOf, rowName, rowOf, rowProblem, rowRead, standPairs, swapped } from "./row.ts";
 import { courseScales } from "./scales.ts";
@@ -513,7 +513,7 @@ function observe(es: EncSim, s: Json): Json {
       night: isNight(es.game, e.enemy),
       snaps: snapsOf(es.game, e.enemy),
       // 2026-12-22: what a foe that asks a question of its own holds and marks (course/foes).
-      ...askOf(c, e.uid),
+      ...askOf(es, c, e.uid),
     })),
     example: example(es, c),
   };
@@ -732,6 +732,7 @@ export const course: Mechanic = {
       // Keepsake point `turnStart` (Splitting Wedges): the keepsake acts on the fight as Wren's turn starts.
       atPoint("turnStart", { es, c, n: 0 });
       countFallen(es, c);
+      foesReady(es, c);
     },
     turnEnd: (es, s, end) => {
       const c = st(s);

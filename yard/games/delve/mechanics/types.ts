@@ -619,6 +619,9 @@ export type FoeState = {
   own?: { readonly [key: string]: number };
 };
 
+/** What the page and the text game see of it, with its question in words. */
+export type FoeAsk = Omit<FoeState, "own"> & { readonly tip: string };
+
 /** A block of the course as the Work comes to it or leaves it. */
 export type AtBlock = {
   readonly block: number;
