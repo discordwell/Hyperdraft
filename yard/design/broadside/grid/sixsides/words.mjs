@@ -1,9 +1,9 @@
 // The words of Six Sides on the table. The texts are ../names/sixsides.json; what is added here is what only the page says.
 import N from '../names/sixsides.json' with { type: 'json' }
-const cards = (n) => `${n} ${n === 1 ? 'card' : 'cards'}`, TONE = { charge: '#a4632f', shutter: '#4f7f63', alarmBell: '#a8483c', volunteers: '#8a4f7d', duet: '#6a58a6', drill: '#2f7580', winch: '#7a6a3a', scattershot: '#b0472a', torpedo: '#a4492f', safeSwing: '#6a58a6', returnFire: '#8a4f7d', spotter: '#3f6fa8', beacon: '#3f6fa8', fighters: '#3f6fa8', tug: '#3f6fa8' }
-const SHORT = { shutter: 'Shutter', alarmBell: 'Bell', volunteers: 'Vol', duet: 'Duet', drill: 'Drill', safeSwing: 'Swing', scattershot: 'Scatter' }
+const cards = (n) => `${n} ${n === 1 ? 'card' : 'cards'}`, TONE = { charge: '#a4632f', shutter: '#4f7f63', alarmBell: '#a8483c', volunteers: '#8a4f7d', duet: '#6a58a6', drill: '#2f7580', winch: '#7a6a3a', scattershot: '#b0472a', torpedo: '#a4492f', longSwing: '#35708f', safeSwing: '#6a58a6', returnFire: '#8a4f7d', spotter: '#3f6fa8', beacon: '#3f6fa8', fighters: '#3f6fa8', tug: '#3f6fa8' }
+const SHORT = { shutter: 'Shutter', alarmBell: 'Bell', volunteers: 'Vol', duet: 'Duet', drill: 'Drill', longSwing: 'Long', safeSwing: 'Safe', scattershot: 'Scatter' }
 export const WORDS = {
-  title: N.title, hull: 'lights', hullOne: 'light', first: N.first, last: N.last, offer: N.offer, swap: (name) => `Take 2 of ${name} for 2 Charges`, calm: 'Nobody fires on turn one.', turn: N.turn, about: { first: 'Charges, and three plain cards: Shutter, Scattershot, Safe Swing.', ...Object.fromEntries(['back', 'two', 'crowd'].map((id, i) => [id, N.decks[i].text])) },
+  title: N.title, hull: 'lights', hullOne: 'light', first: N.first, last: N.last, offer: N.offer, calm: 'Nobody fires on turn one.', turn: N.turn, about: { first: 'Charges, and three plain cards: Shutter, Scattershot, Safe Swing.', ...Object.fromEntries(['back', 'two', 'crowd'].map((id, i) => [id, N.decks[i].text])) },
   hard: { regular: 'She has 16 lights, and heavy ships come from anywhere.', hard: 'She has 12 lights. More heavy ships come, and you are told from where.' },
   clock: (n) => (n === 1 ? 'Watch: 1 turn to go' : `Watch: ${n} turns to go`),
   gate: 'cannot hurt it here', guard: 'the Tug takes it', guards: (n) => `the Tug takes ${n}`, lost: 'She stops', stops: 'As things stand, she stops then', crash: 'She runs something over',
