@@ -27,6 +27,7 @@ SHOWN = 4  # lines told
 MOST_MOVES = 40  # of one turn
 WORSE = 0.1  # a line whose chance is so much below the best one's is asked about before it is played
 FEWEST = 6  # deals before a line may drop out
+TOLD = 3  # tries after which it is told how many of them a line won
 SURE = 100  # deals after which a line may be called clearly ahead, in a game that says how many are ``enough``
 SEARCHING, PLAYING = 0.3, 0.85  # the shares of the time after which the search and the playing out stop
 WINNING, AGAIN = 0.15, 0.2  # of the first share, what goes to a win for sure; of the second, what goes to the best lines once more
@@ -44,7 +45,7 @@ class Weighed:
     won: float = 0.0
     squares: float = 0.0
     sure: bool = False
-    ahead: float = 0.0  # the wins it starts with (``TableGame.trust``)
+    ahead: float = 0.0  # as many more tries, all won, it is taken to have had (``TableGame.trust``)
     looked: int = 0  # deals in which it was asked whether the other side has a win after it that playing on misses
     struck: int = 0  # and has one
 
@@ -55,7 +56,7 @@ class Weighed:
     def mean(self) -> float:
         if self.sure or not self.tries:
             return float(self.sure)
-        return min(1.0, (self.won + self.ahead) / self.tries) * (1 - self.struck / max(1, self.looked))
+        return (self.won + self.ahead) / (self.tries + self.ahead) * (1 - self.struck / max(1, self.looked))
 
     @property
     def margin(self) -> float:
@@ -84,7 +85,7 @@ def weigh(rules: TableGame, game: Any, seat: str, lines: Sequence[Line], seed: i
           keep: Sequence[Line] = (), first: Optional[Line] = None) -> list[Weighed]:
     """The lines, best first, each with how it fared, by ``until`` (time.monotonic) or after about ``tries`` plays in all; by
     ``until`` it stops early after ``rules.enough`` of them, or once one line is clearly ahead of the next.
-    Those in ``keep`` never drop out, and ``first`` starts ``rules.trust`` wins ahead. ``until`` holds whatever a play-out
+    Those in ``keep`` never drop out, and ``first`` starts ``rules.trust`` won tries ahead. ``until`` holds whatever a play-out
     costs: where one is slow only the first lines are tried, and with no time even for that they come back as they came, as
     they do from a game that cannot play itself out."""
     fared, alive = [Weighed(line, ahead=rules.trust(game, seat) if line == first else 0.0) for line in lines], list(range(len(lines)))
@@ -244,7 +245,7 @@ def think(chair: Seat, seconds: float, own: Sequence[Line] = ()) -> str:
             continue
         n = len(said) + 1
         rate = (" WINS THIS TURN whatever they hold or answer:" if w.sure else
-                f" WINS {100 * w.mean:.0f}% of {w.tries} (+-{max(1.0, 100 * w.margin):.0f})" if w.tries else "")
+                f" WINS {100 * w.mean:.0f}% of {w.tries} (+-{max(1.0, 100 * w.margin):.0f})" if w.tries >= TOLD else "")
         told = [f"{n}.{rate}{' YOUR LINE' if w.line in own else ''} {'; '.join(rules.line(w.line))}",
                 f"   as moves: {', '.join(telling.short(m.id) for m in w.line)}"]
         told += [f"   - {c}" for c in rules.changes(before, shown["board"])[:14 if n == 1 else 6]]
