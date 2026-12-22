@@ -38,7 +38,7 @@ const foesOf = (c: CaseDef): EnemyDef[] => [...c.enemies, ...c.waves.flatMap((w)
 /**
  * What a foe's counted move takes at its worst, by the number its move says and its Rise by then (the foes' round,
  * 2026-12-22): the row, the sack or the lifts it counts at the most they can be. A foe whose head counts and whose number
- * only ever stays as its move says has an empty row.
+ * is never more than its move says has an empty row.
  */
 const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise: number, on: Difficulty) => number>>>> = {
   // One hit, for each block of the caves' five.
@@ -50,7 +50,7 @@ const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise:
   // Lifted by her row to the most it can be, his Rise in it.
   household: { Pick: (_n, _rise, on) => onEither(MINERS_PICK.most, on) },
   hound: {},
-  // As written with one of them standing; two each strike half as hard.
+  // Two of them together strike half as hard.
   hungry: {},
 };
 
