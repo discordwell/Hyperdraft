@@ -19,6 +19,7 @@ import { blessingsOf } from "../mechanics/debt/blessings.ts";
 import { askWords } from "../mechanics/feats.ts";
 import { armOf, debtRunOf } from "../mechanics/state.ts";
 import type { Arm, DebtRun, Kind, LineState } from "../mechanics/types.ts";
+import { FOE_EV } from "../mechanics/line/foes.ts";
 import { KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
 import type { End, FightMech, Gods, GodsOf, LineTurn, Seized, TurnOf, Took, UpgradesOf } from "./shape.tsx";
 import { mechOf, planHides, readEnd } from "./shape.tsx";
@@ -71,6 +72,7 @@ function readEvent(r: Read, e: GameEvent): void {
       if (e.by !== LINE) return;
       if (e.ev === LINE_EV.ultimate && KINDS[e.n] !== undefined) r.ultimates.add(KINDS[e.n]!);
       else if (e.ev === LINE_EV.grip) r.grip += 1;
+      else if (e.ev === FOE_EV.torn) r.grip += e.n;
       else if (e.ev === LINE_EV.wipedOut) r.wipeOut = true;
       else if (e.ev === LINE_EV.held) r.held = e.n;
       else if (e.ev === LINE_EV.heldLanded) r.held = 0;

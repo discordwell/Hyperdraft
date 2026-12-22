@@ -167,11 +167,9 @@ function tearLoose(es: EncSim, s: LineState): void {
   const { grip } = lineTuning(es.game).tearLoose;
   const pays = s.grip >= grip;
   s.grabbedBy = null;
-  emitMech(es, LINE, FOE_EV.torn, pays ? grip : 0, () => `You tear loose of ${foeName(es, by)}.`, { foe: by });
-  if (pays) {
-    spendGrip(es, s, grip, true);
-    emitMech(es, LINE, LINE_EV.grip, s.grip);
-  } else wipeOut(es, s, "ridingOn");
+  emitMech(es, LINE, FOE_EV.torn, pays ? grip : 0, () => `You tear loose of ${foeName(es, by)}${pays ? ` for ${grip} Grip` : ""}.`, { foe: by });
+  if (pays) spendGrip(es, s, grip, true);
+  else wipeOut(es, s, "ridingOn");
 }
 
 /** What her parts do before the first turn of a fight: her Styles are out already, Slate Tape's Grip is hers; then she falls off Loose Trucks. */

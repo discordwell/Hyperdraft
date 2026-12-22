@@ -35,7 +35,7 @@ import { lineHitWords } from "../mechanics/line/foes.ts";
 import { getsUpSays } from "../mechanics/line/habits.ts";
 import { debtMeans, godName, owedWords } from "./offer.tsx";
 import { phoneLayoutOf } from "./phone/table.ts";
-import type { FaceOf, FightLayout, FightMech, FightPlace, GlyphName, Gods, Kind, LayoutOf, PartyId, SceneOf, Seized, SetLevels, Share } from "./shape.tsx";
+import type { Fallen, FaceOf, FightLayout, FightMech, FightPlace, GlyphName, Gods, Kind, LayoutOf, PartyId, SceneOf, Seized, SetLevels, Share } from "./shape.tsx";
 import { ART, DRAWN_SHARE, FEET_DROP, FIG, KINDS, PLATE, SET, godGlyph, heroArt, kindGlyph, mechOf, pageObs, placeOfFight } from "./shape.tsx";
 import { LIFTS, look } from "./art.tsx";
 import type { Span } from "./spans.ts";
@@ -519,6 +519,12 @@ export const placeOf = (l: FightLayout, uid: number): FightLayout["foes"][number
   const f = l.foes.find((x) => x.uid === uid);
   if (f === undefined) throw new Error(`the layout has no place for foe ${uid}`);
   return f;
+};
+
+/** Where the words over a foe that fell stand: `up` of his height over his feet; he keeps his place, standing or not. */
+export const overFallen = (l: FightLayout, fallen: Fallen | null, up: number): { readonly x: number; readonly y: number } => {
+  const f = l.foes.find((x) => x.uid === fallen?.uid);
+  return f === undefined ? { x: 0, y: 0 } : { x: f.feet.x, y: f.feet.y - up * f.height };
 };
 
 /** The gods whose blessings she holds, in `KINDS` order: each changes her body once (packet section 5; `heroArt`). */

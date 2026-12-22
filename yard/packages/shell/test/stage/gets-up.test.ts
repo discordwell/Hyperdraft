@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { MotionSetting } from "../../src/game.ts";
-import { GETS_UP_MS } from "../../src/stage/timing.ts";
+import { GETS_UP_MS, GOES_DOWN } from "../../src/stage/timing.ts";
 import type { Cast, FxEvent } from "./fixture.ts";
 import { act } from "./fixture.ts";
 import { mount } from "./stage-harness.ts";
@@ -33,6 +33,52 @@ describe("a figure that fell and gets up", () => {
           m.run(4000);
           expect(m.driver.director.rigs.get("boss")).toBeUndefined();
         });
+
+  // 2026-12-22: a boss's second part read as a flicker: he faded and was back within half a second, never seen to fall.
+  for (const art of ["duelist", "blob"] as const)
+    it(`goes over, lies in the dark in its place, and only then heaves itself up into the light (${art})`, () => {
+      const m = mount(CAST(art), { prune: false });
+      const stood = m.look("boss", m.now())!;
+      m.play([{ e: "hurt", who: "boss", amount: 30 }, { e: "down", who: "boss" }, { e: "enter", who: "boss", from: "floor" }]);
+      m.settle();
+      const at = (beat: string): number => m.cues.find((c) => c.d.beats.some((b) => b.beat === beat))!.t;
+      const fell = at("defeat");
+      const up = at("arrive");
+      expect(up - fell).toBe(GOES_DOWN.fall + GOES_DOWN.lies);
+      // It lies still for a held moment: over on its back or in its own fallen drawing, dark, and never faded.
+      for (const t of [fell + GOES_DOWN.fall + 170, up - 1]) {
+        const s = m.look("boss", t)!;
+        expect(s.alpha).toBe(1);
+        expect(s.value).toBeLessThan(0.5 * stood.value);
+        if (art === "duelist") expect(s.pose).toBe("defeat");
+        else expect(Math.abs(s.rotation)).toBeGreaterThan(1.2);
+      }
+      expect(m.driver.director.present(up - 1)).toContain("boss");
+      m.run(GETS_UP_MS + 600);
+      const s = m.look("boss", up + GETS_UP_MS + 300)!;
+      expect([s.pose, s.alpha, s.value, s.low]).toEqual(["idle", 1, stood.value, false]);
+      expect(s.rotation).toBeCloseTo(0, 5);
+      expect(s.x).toBeCloseTo(stood.x, 3);
+    });
+
+  it("lies on a while where it went over, and fades there, when it is to go after all", () => {
+    const m = mount(CAST("blob"), { prune: false });
+    m.play([{ e: "down", who: "boss" }, { e: "fall", who: "boss", how: "fall" }]);
+    m.settle();
+    const goes = m.cues.filter((c) => c.d.beats.some((b) => b.beat === "defeat"))[1]!.t;
+    const [lying, late] = [m.look("boss", goes + 500)!, m.look("boss", goes + 1050)!];
+    expect([lying.alpha, Math.abs(lying.rotation) > 1.2]).toEqual([1, true]);
+    expect([late.alpha < 0.5, Math.abs(late.rotation) > 1.2]).toEqual([true, true]);
+  });
+
+  it("lies with its whole length on the stage, however near the edge it stood", () => {
+    const m = mount([{ id: "boss", art: "blob", x: 1400 }], { prune: false });
+    m.play([{ e: "down", who: "boss" }]);
+    m.settle();
+    const r = m.driver.director.rigs.get("boss")!;
+    const s = m.look("boss", m.now() + 1000)!;
+    expect(s.x + r.height * Math.sin(s.rotation)).toBeLessThanOrEqual(1440.5);
+  });
 
   it("is seen to lie and then to rise", () => {
     const m = mount(CAST("duelist"));

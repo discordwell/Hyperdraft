@@ -130,7 +130,7 @@ export const CARD_ACTS: readonly CardAct[] = ["windUp", "scabOver", "deathGrip"]
 export type Moment = "shed" | "end" | "wipeOut" | "shuffle" | "play" | "ride" | "secondRide" | "land" | "hurt" | "hit" | "turn" | "gripSpent" | "third" | "first" | "seven20" | "fell" | "blockGained" | "paid" | "while" | "held";
 
 /** What a clause may count (`line/effects.ts` `COUNTS`): a reader's counts, and these, which count the card's own print too. */
-export type CountKey = ReaderCount | "grinds" | "hands" | "grip" | "block" | "tricksThisTurn" | "tricksInLine" | "before" | "lost" | "spent" | "gained" | "landings" | "onBar" | "flips" | "inHand" | "foes" | "moreFoes" | "foesHit" | "coming" | "spins" | "styles" | "felled" | "linePoints";
+export type CountKey = ReaderCount | "grinds" | "hands" | "grip" | "block" | "tricksThisTurn" | "tricksInLine" | "before" | "lost" | "spent" | "gained" | "landings" | "onBar" | "flips" | "inHand" | "foes" | "moreFoes" | "coming" | "spins" | "styles" | "felled" | "linePoints";
 
 /** What a clause may do (`line/effects.ts` `ACTS`); a card act is one of them. */
 export type ActKey = CardAct | "points" | "times" | "again" | "block" | "grip" | "put" | "lose" | "strike" | "draw" | "energy" | "top" | "hand" | "twice" | "scry" | "redeal" | "drain" | "nick" | "halve" | "fill" | "double" | "clear" | "shave" | "turn" | "become" | "suits" | "heal" | "pebble" | "later" | "wipe" | "land" | "landAll" | "mult" | "add" | "coin" | "spray" | "flinch" | StandKey;
@@ -344,8 +344,10 @@ export type LineState = {
   landedOn: number[];
   /** By arrival (a foe's uid less 1), the most health taken off that foe: what `progress` keeps through a mend (promise 40). */
   mostTaken: number[];
-  /** The foes that get back up (`FoeLine.getsUp`) and will no more: each that has, and each felled by three kinds of trick. */
-  downForGood: number[];
+  /** The foes that have got back up (`FoeLine.getsUp`): each does it once. */
+  gotUp: number[];
+  /** The foes that would have got back up, felled by a landing that keeps them down (`habits.ts` `keepsDown`). */
+  keptDown: number[];
   /** The biggest landing that has reached each foe, whole, by its uid in order from 1 (`seen` is measured against it). */
   biggestOn: number[];
   /** The kind she told the Last Park's crowd she came for (`crowd.ts`), or null: before she has, and in every other fight. */
@@ -784,8 +786,9 @@ export type LineTuning = {
     readonly stickerEnergy: number;
     /** Bolts: what the trick that stays has its points multiplied by. */
     readonly boltsTimes: number;
-    /** Training Wheels: the most a landing is multiplied by. */
+    /** Training Wheels: the most a landing is multiplied by, and how much higher that goes for each ride on the line. */
     readonly timesMost: number;
+    readonly timesRide: number;
     /** The Cleaver: what each landing of a fight deals more than the one before it. */
     readonly cleaver: number;
     /** Grip Tape Halo: how many more each kind on the bar counts as, to a landing. */
