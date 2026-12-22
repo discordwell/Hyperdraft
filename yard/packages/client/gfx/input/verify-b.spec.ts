@@ -168,12 +168,13 @@ async function faces(page: Page): Promise<{ readonly id: string; readonly face: 
 
 const meets = (a: Box, b: Box): boolean => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
 
-// Right-clicking an enemy opened the panel over Augie's head and shoulders.
+// The panel opened over Augie's head and shoulders.
 for (const size of [SIZES[0]!, SIZES[2]!]) {
   test(`the inspect panel stands clear of Augie and the enemy it reads, at ${size.width} by ${size.height}`, async ({ page }) => {
     const errors = await open(page, size, { example: "client-marked-goon", at: "end" });
     const figs = await figures(page);
-    await page.locator("[data-enemy-uid]").first().click({ button: "right" });
+    // A right click holds the enemy's explanation (the wiki in the game, 2026-12-22); a click opens the panel.
+    await page.locator("[data-enemy-uid] [data-enemy-hp]").first().click();
     const panel = (await page.locator("[data-region=inspect]").boundingBox())!;
     const augie = figs.find((f) => f.id === "augie")!;
     const reach = (augie.y - augie.top) * 0.25;
