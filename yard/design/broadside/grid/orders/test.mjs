@@ -59,6 +59,12 @@ test('what matters most speaks when a turn begins with much at once, and one mor
   let next; for (let t = 5000; t < 7600 && !next; t += 50) next = crew.tick(t)
   assert.ok(next === null || next === undefined || next.says !== line.says)
 })
+test('a card lost is remarked on once a fight, and the last light is spoken of before anything else', () => {
+  const crew = makeCrew({ words, book }), lost = { e: 'report', id: 'knocked' }
+  assert.match(crew.hear([lost], 0).line.says, /walked away/); crew.skip()
+  assert.equal(crew.hear([lost], 9000).line, null); crew.skip()
+  assert.match(crew.hear([{ e: 'report', id: 'dark', place: 'Rope Walk' }, { e: 'report', id: 'last' }], 18000).line.says, /One light left/)
+})
 test('the name on her bow is read a letter a fight, in order, and whole at the end', () => {
   const crew = makeCrew({ words, book }), read = []; let t = 0
   for (let f = 0; f < 14; f++) { for (let k = 0; k < 3; k++) { const { line } = crew.hear([{ e: 'begun', id: 'send' }], (t += 9000)); if (line && words.orders.send.series.includes(line.says)) read.push(line.says) } crew.newFight() }

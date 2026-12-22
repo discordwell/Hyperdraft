@@ -1,0 +1,322 @@
+// Full Side, the fight itself: a loaded gun is a creature. Rules only, in HER frame: f cells ahead of her middle, l cells to her right.
+// She takes |f| <= 3 and |l| <= 1. Gun g (0 the foremost, 4 the last) of side L or R looks along row f = 2 - g; her bow and her stern have none.
+// The others keep up with her, so only a swing changes who is where. State is plain JSON, and everything follows from its seed.
+// rules.mjs puts this on the shared board. What happens is told to `log` as the events the table reads, in cells of the board.
+import { SQUARE } from '../board/cells.js'
+
+export const SIZE = 13, MID = 6, NEAR = 4, FAR = 6 // everybody stands off at four cells or more, because she sweeps three when she swings
+export const RULES = { orders: 3, hand: 5, hull: 12 }
+/** needs: the shot that wrecks it; a weaker one does nothing at all. load: turns between its shots. Where each goes: plan(). */
+export const FOES = {
+  toll: { needs: 1, load: 2, shot: 'one' }, // to the nearest open gun
+  fireboat: { needs: 4, load: 3, shot: 'two' }, // keeps to its side and its row, whatever she does
+  pilot: { needs: 3, load: 3, shot: 'rake' }, // behind her fuller side; its shot runs up all five guns
+  breaker: { needs: 5, load: 0, shot: 'crash', wide: 1 }, // picks her emptier side and comes on, one cell a turn
+  torpedoer: { needs: 3, load: 3, shot: 'torpedo' }, // far out on her emptier side
+}
+/** count: what a card adds to its side's number. A gun that shoots hits for the whole number of its side. */
+export const CARDS = {
+  shell: { count: () => 1, shoots: 1 },
+  shutter: { count: () => 1, holds: 2 },
+  double: { count: () => 2, shoots: 1 },
+  breath: { count: (s, c) => 1 + c.waited, shoots: 1 },
+  lamp: { count: (s) => ships(s) },
+  grudge: { count: (s, c) => 1 + s.lost - c.since, shoots: 1 },
+  trap: { count: () => 1, bites: 5 },
+  barge: { ship: 1 }, fighters: { ship: 1 }, bombers: { ship: 1 }, torpedo: { ship: 1 }, tow: { now: 1 },
+}
+export const START = [...Array(8).fill('shell'), 'shutter', 'shutter', 'barge', 'barge']
+export const GUNS = [0, 1, 2, 3, 4], other = { L: 'R', R: 'L' }, OUT = { L: -1, R: 1 }
+
+// ---------------------------------------------------------------- what is told
+let log = null
+export const listen = (out) => { log = out }
+const say = (e) => { log?.push(e) }
+export const cell = (s, f, l) => { const [a, b] = SQUARE.dirs[s.face], [c, d] = SQUARE.dirs[(s.face + 1) % 4]; return [MID + f * a + l * c, MID + f * b + l * d] }
+export const gunCell = (s, S, g) => cell(s, 2 - g, OUT[S])
+const at = (s, p) => cell(s, p.f, p.l)
+
+// ---------------------------------------------------------------- who is where
+const wide = (p) => FOES[p.kind]?.wide ?? 0 // a wide one shows three cells to whichever side it is on
+export const zone = (p) => (Math.abs(p.f) <= 2 && Math.abs(p.l) >= 2 ? (p.l < 0 ? 'L' : 'R') : Math.abs(p.l) <= 1 ? (p.f > 0 ? 'front' : 'back') : 'corner')
+const beside = (z) => z === 'L' || z === 'R'
+/** How far out it is: 4 is where they stand off, 6 the edge of the board. */
+export const ring = (p) => { const z = zone(p); return beside(z) ? Math.abs(p.l) : z === 'corner' ? 99 : Math.abs(p.f) }
+const flank = (f, l) => Math.abs(l) >= Math.abs(f) // which way a wide one lies in a corner of the board does not matter; beside her it lies along her
+const over = (p, f, l) => (flank(p.f, p.l) ? p.l === l && Math.abs(p.f - f) <= wide(p) : p.f === f && Math.abs(p.l - l) <= wide(p))
+export const cellsOf = (p) => { const w = wide(p); return w ? [0, 1, -1].map((k) => (flank(p.f, p.l) ? [p.f + k, p.l] : [p.f, p.l + k])) : [[p.f, p.l]] }
+const taken = (s, me, f, l) => s.pieces.some((q) => q !== me && cellsOf({ ...me, f, l }).some(([a, b]) => over(q, a, b)))
+/** The place it wants, or the nearest one further out in the same row, or in the rows beside it. */
+function room(s, p, f, l) {
+  const side = flank(f, l), out = side ? Math.abs(l) : Math.abs(f), to = Math.sign(side ? l : f) || 1, row = side ? f : l
+  for (const d of [0, 1, -1, 2, -2, 3, -3]) for (let r = out; r <= FAR; r++) { const k = row + d, [a, b] = side ? [k, r * to] : [r * to, k]; if (!taken(s, p, a, b)) return [a, b] }
+  return [f, l]
+}
+const foes = (s) => s.pieces.filter((p) => p.side === 'foe')
+export const ships = (s) => s.pieces.filter((p) => p.kind === 'barge' || p.fighters || p.bombers).length // small ships of hers that are out
+const heavyLast = (s) => foes(s).sort((a, b) => wide(a) - wide(b) || a.id - b.id)
+
+const copyGun = (c) => c && { ...c }
+export const clone = (s) => ({ ...s, hand: s.hand.slice(), deck: s.deck.slice(), pile: s.pile.slice(), back: s.back.slice(), out: s.out.slice(), open: { ...s.open }, helm: s.helm && { ...s.helm }, guns: { L: s.guns.L.map(copyGun), R: s.guns.R.map(copyGun) }, pieces: s.pieces.map((p) => ({ ...p })), late: s.late.slice() })
+export function rnd(s) { s.seed = (s.seed * 1664525 + 1013904223) >>> 0; return s.seed / 4294967296 }
+export const shuffle = (s, a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd(s) * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
+const uid = (s, id) => ({ uid: `${s.turn}.${s.hand.length}`, id })
+export function draw(s, n) { while (n-- > 0) { if (!s.deck.length) { s.deck = shuffle(s, s.pile); s.pile = [] } if (!s.deck.length) return; s.hand.push(uid(s, s.deck.pop())) } }
+
+/** lineup: [the turn at whose end it comes (0: there from the start), kind, f, l]; the seed mirrors it and moves it by a gun or so. */
+export function newFight(seed, lineup, { deck = START, parts = [], hull = RULES.hull } = {}) {
+  const s = { seed: (seed * 7919 + 13) >>> 0, turn: 1, delay: 2, face: 3, hull, hullMax: hull, orders: RULES.orders, hand: [], deck: [], pile: [], back: [], out: [], guns: { L: Array(5).fill(null), R: Array(5).fill(null) }, parts: Array.from({ length: 5 }, (_, i) => parts[i] ?? null), open: {}, helm: null, now: null, anchored: 0, pieces: [], late: [], next: 1, lost: 0, over: null }
+  s.deck = shuffle(s, deck.slice())
+  const mirror = rnd(s) < 0.5 ? -1 : 1
+  for (const [t, kind, f, l] of lineup) {
+    const jf = Math.abs(f) < 3 && kind !== 'breaker' && kind !== 'torpedoer' ? Math.max(-2, Math.min(2, f + Math.floor(rnd(s) * 3) - 1)) : f
+    if (t) s.late.push({ t, kind, f: jf, l: l * mirror }); else come(s, kind, jf, l * mirror, 1 + ((s.next - 1) % 2))
+  }
+  plans(s); draw(s, RULES.hand)
+  return s
+}
+function come(s, kind, f, l, wait) {
+  const p = { id: s.next++, kind, side: 'foe', f, l, needs: FOES[kind].needs, wait, home: l < 0 ? -1 : 1, to: null };
+  [p.f, p.l] = room(s, p, f, l); if (kind === 'fireboat') p.row = Math.max(-1, Math.min(2, p.f))
+  s.pieces.push(p); say({ t: 'new', piece: bodyOf(s, p) })
+}
+/** Which way it looks, on the board: at her, or the way it runs. */
+export function faceOf(s, p) {
+  const z = zone(p), rel = p.df || p.dl ? (p.df > 0 ? 0 : p.df < 0 ? 2 : p.dl > 0 ? 1 : 3) : p.kind === 'barge' ? 0 : flank(p.f, p.l) ? (p.l > 0 ? 3 : 1) : p.f > 0 ? 2 : 0
+  return (s.face + (z === 'corner' && !p.df && !p.dl ? 0 : rel)) % 4
+}
+export const bodyOf = (s, p) => { const face = faceOf(s, p); return { id: name(p), kind: p.kind, n: p.id, at: at(s, p), face, facing: [...SQUARE.dirs[face]], cells: cellsOf(p).map(([f, l]) => cell(s, f, l)), hull: p.needs, hullMax: Math.max(p.needs, FOES[p.kind]?.needs ?? (p.kind === 'barge' ? 2 : 1)), mine: p.side === 'mine' } }
+export const name = (p) => `${p.side === 'foe' ? 'f' : 's'}${p.id}`
+
+/** What a gun looks at, nearest first. An End Battery's two guns look out of that end of her. */
+export function inLane(s, S, g) {
+  if (s.parts[g] === 'battery') { const z = g === 0 ? 'front' : 'back'; return s.pieces.filter((p) => zone(p) === z && Math.abs(p.l - OUT[S]) <= wide(p)).sort((a, b) => ring(a) - ring(b)) }
+  return s.pieces.filter((p) => zone(p) === S && Math.abs(p.f - 2 + g) <= wide(p)).sort((a, b) => Math.abs(a.l) - Math.abs(b.l))
+}
+/** The cells a gun's shot flies over, and which way. */
+function lane(s, S, g) {
+  const end = s.parts[g] === 'battery', to = g === 0 ? 1 : -1
+  return { from: gunCell(s, S, g), face: (s.face + (end ? (g === 0 ? 0 : 2) : S === 'L' ? 3 : 1)) % 4, cells: Array.from({ length: end ? FAR - 3 : FAR - 1 }, (_, i) => (end ? cell(s, (4 + i) * to, OUT[S]) : cell(s, 2 - g, (2 + i) * OUT[S]))) }
+}
+const watched = (s, p) => ['L', 'R'].some((S) => GUNS.some((g) => inLane(s, S, g)[0] === p))
+
+// ---------------------------------------------------------------- hits
+const home = (s, card, shot) => (shot ? s.out : s.parts.includes('deck') ? s.back : s.pile).push(card) // what is shot down is out for this fight
+function gone(s, p, why = 'destroyed') {
+  s.pieces = s.pieces.filter((q) => q !== p); say({ t: 'gone', id: name(p), at: at(s, p), why })
+  if (p.fighters) home(s, 'fighters'); if (p.bombers) home(s, 'bombers'); if (p.kind === 'barge') home(s, 'barge', why === 'destroyed')
+}
+/** Gives back what is left of the shot. Power against toughness, and no damage stays. */
+function hit(s, p, n, by, cell_ = at(s, p)) {
+  const tell = (dmg, stopped = 0) => say({ t: 'hit', by, to: name(p), dmg, stopped, cell: cell_, shot: n })
+  if (p.side !== 'foe') { tell(1); if (--p.needs > 0) return 0; gone(s, p); return n - 1 }
+  if (n < p.needs) { tell(0, n); return 0 }
+  tell(p.needs); gone(s, p); return n - p.needs
+}
+/** A loaded gun takes the hit whole and its card is out for this fight; an open one lets it into her hull. */
+function hitGun(s, S, g, n, by, who) {
+  if (g < 0 || g > 4 || s.over) return
+  const c = S && s.guns[S][g], into = !c || s.parts[g] === 'magazine', where = S ? gunCell(s, S, g) : cell(s, 2 - g, 0)
+  if (into) s.hull -= n
+  let lost = null
+  if (c && --c.holds <= 0) { lost = c.card; s.guns[S][g] = null; s.out.push(c.card); s.lost++ }
+  say({ t: 'hit', by, to: 'me', dmg: into ? n : 0, stopped: into ? 0 : n, cell: where, card: c?.card ?? null, lost: !!lost })
+  if (s.hull <= 0) { s.over = 'lost'; return }
+  if (lost && CARDS[lost].bites && who && s.pieces.includes(who)) hit(s, who, CARDS[lost].bites, 'trap')
+}
+
+// ---------------------------------------------------------------- her turn: three orders, and a side fires when she likes
+export const value = (s, c) => CARDS[c.card].count(s, c)
+export const count = (s, S) => s.guns[S].reduce((n, c) => n + (c?.ready ? value(s, c) : 0), 0)
+
+/** i: which card of the hand. A gun card into gun g of side S; a barge beside that gun; fighters and bombers onto x; a torpedo from side S, 'front' or 'back' (g: gun, or 0..2 across her); a tow of x along by g. */
+export function lay(s, i, S, g, x) {
+  const card = s.hand[i]?.id, C = CARDS[card]
+  if (!card || s.orders < 1 || s.over) return false
+  const t = x !== undefined && s.pieces.find((p) => p.id === x)
+  if (card === 'tow') {
+    if (!t || t.side !== 'foe' || !beside(zone(t)) || !g || Math.abs(g) > 2 || Math.abs(t.f + g) > 2 || taken(s, t, t.f + g, t.l)) return false
+    t.f += g; if (t.kind === 'fireboat') { t.row = t.f; t.to[0] = t.f }
+    say({ t: 'use', id: card }); say({ t: 'shove', id: name(t), at: at(s, t), by: 'tow' }); s.pile.push(card)
+  } else if (card === 'fighters') {
+    if (!t || t.side !== 'foe' || t.fighters) return false
+    say({ t: 'use', id: card }); if (t.kind === 'torpedo') { say({ t: 'hit', by: card, to: name(t), dmg: 1, stopped: 0, cell: at(s, t) }); gone(s, t); home(s, card) } else t.fighters = 1
+  } else if (card === 'bombers') {
+    if (!t || t.side !== 'foe' || t.kind === 'torpedo' || t.bombers || watched(s, t)) return false // only where no gun of hers can look
+    say({ t: 'use', id: card }); t.bombers = 1; t.due = 2
+  } else if (card === 'torpedo') {
+    const [f, l, df, dl] = { L: [2 - g, -1, 0, -1], R: [2 - g, 1, 0, 1], front: [3, g - 1, 1, 0], back: [-3, g - 1, -1, 0] }[S], first = { f: f + df, l: l + dl }
+    if (s.pieces.some((q) => over(q, first.f, first.l))) return false
+    s.pieces.push({ id: s.next++, kind: 'torpedo', side: 'mine', ...first, df, dl, needs: 1, fresh: 1 }); say({ t: 'use', id: card }); say({ t: 'new', piece: bodyOf(s, s.pieces.at(-1)) }); s.pile.push(card)
+  } else if (card === 'barge') {
+    const p = { id: s.next, kind: 'barge', side: 'mine', f: 2 - g, l: 2 * OUT[S], needs: 2 }
+    if (taken(s, p, p.f, p.l)) return false
+    s.next++; s.pieces.push(p); say({ t: 'use', id: card }); say({ t: 'new', piece: bodyOf(s, p) })
+  } else {
+    if (s.guns[S][g] || s.open[S + g] || s.parts[g] === 'deck') return false
+    s.guns[S][g] = { card, ready: s.parts[g] === 'magazine', holds: C.holds ?? 1, waited: 0, since: s.lost }; say({ t: 'use', id: card })
+  }
+  s.hand.splice(i, 1); s.orders--
+  return true
+}
+
+/** Every ready gun of the side fires, bow first, each as strong as the whole side; what a wreck leaves of a shot flies on. Then those guns stand open. */
+export function fire(s, S) {
+  const guns = s.guns[S]
+  if (s.over || !guns.some((c) => c?.ready)) return false
+  let n = count(s, S), hits = 0
+  const crew = guns.map((c, g) => c?.ready && [S, g, c]).filter(Boolean)
+  s.parts.forEach((p, g) => { const c = s.guns[other[S]][g]; if (p === 'passage' && c?.ready) { n += value(s, c); crew.push([other[S], g, c]) } })
+  const side = S === 'L' ? 'port' : 'starboard'
+  for (const [T, g, c] of crew) {
+    s.guns[T][g] = null; s.pile.push(c.card); s.open[T + g] = 1
+    if (!CARDS[c.card].shoots) continue
+    let left = n
+    const { from, face, cells } = lane(s, T, g), met = []
+    for (const p of inLane(s, T, g)) if (left > 0 && s.pieces.includes(p)) { const k = Math.abs(beside(zone(p)) ? p.l : p.f) - (beside(zone(p)) ? 2 : 4); met.push([p, left, cells[k]]); left = left >= p.needs || p.side !== 'foe' ? left - (p.side === 'foe' ? p.needs : 1) : 0; if (p.side !== 'foe' && p.needs > 1) left = 0 }
+    const far = left > 0 ? cells.length : Math.max(0, cells.findIndex((q) => String(q) === String(met.at(-1)?.[2]))) + 1
+    say({ t: 'gun', id: 'me', side, gun: g, from, face, cells: cells.slice(0, far), shot: n })
+    for (const [p, k, where] of met) { hits++; hit(s, p, k, c.card, where) }
+  }
+  say({ t: 'side', id: 'me', side, by: 'guns', hits, shot: n, all: crew.length >= 5 })
+  won(s)
+  return true
+}
+
+/** how: nothing, and she swings at the end of the next turn; 'anchor', this turn, and every loaded card is shaken; 'fires', all beside her fall back two guns. */
+export function wheel(s, by, how) {
+  if (s.over || s.orders < 1 || s.helm || s.now) return false
+  if (how === 'anchor') { if (!s.parts.includes('anchor') || s.anchored) return false; s.anchored = 1; s.now = { by } }
+  else if (how === 'fires') { if (!s.parts.includes('fires')) return false; s.now = { back: 2 } }
+  else s.helm = { by, in: s.delay }
+  s.orders--
+  say({ t: 'order', is: 'given', what: how === 'fires' ? 'ahead' : 'wheel', by, in: how ? 1 : s.delay })
+  return true
+}
+const won = (s) => { if (!s.over && !s.late.length && !foes(s).some((p) => p.kind !== 'torpedo')) s.over = 'won' }
+
+// ---------------------------------------------------------------- END: they shoot, bombs fall, they go, torpedoes run, she swings
+/** Who shoots at this END and at which guns. Whatever is in line with her shoots; S is null for the bridge, between the two sides. */
+export function shots(s) {
+  return s.pieces.filter((p) => p.side === 'foe' && p.wait === 0 && FOES[p.kind] && FOES[p.kind].shot !== 'crash').map((p) => {
+    const z = zone(p), shot = FOES[p.kind].shot, e = z === 'front' ? 0 : 4
+    if (z === 'corner') return null
+    if (shot === 'rake') return z === 'back' && p.l ? { p, z, hits: [4, 3, 2, 1, 0].map((g) => [p.l < 0 ? 'L' : 'R', g]) } : null
+    if (shot === 'torpedo') return { p, z, hits: [], torpedo: 1 }
+    if (beside(z)) { const g = 2 - p.f; return { p, z, hits: shot === 'two' ? [[z, g], [z, g + (g < 4 ? 1 : -1)]] : [[z, g]] } }
+    return { p, z, hits: shot === 'two' ? [['L', e], ['R', e]] : [[p.l < 0 ? 'L' : p.l > 0 ? 'R' : null, e]] }
+  }).filter(Boolean)
+}
+const between = (s, p) => { const z = zone(p); return s.pieces.filter((q) => q !== p && zone(q) === z && over(q, beside(z) ? p.f : q.f, beside(z) ? q.l : p.l) && ring(q) < ring(p)).sort((a, b) => ring(a) - ring(b))[0] }
+/** From where it is to the edge of her hull, cell by cell. */
+const line = (s, p) => { const z = zone(p), out = []; for (let r = ring(p) - 1; r > (beside(z) ? 1 : 3); r--) out.push(beside(z) ? cell(s, p.f, r * Math.sign(p.l)) : cell(s, r * Math.sign(p.f), p.l)); return out }
+
+function shoot(s, { p, z, hits, torpedo }) {
+  p.wait = FOES[p.kind].load
+  const by = name(p)
+  if (p.fighters) { p.fighters = 0; home(s, 'fighters', 1); say({ t: 'shot', id: by, cells: [], at: at(s, p) }); say({ t: 'hit', by, to: 'fighters', dmg: 0, stopped: 0, cell: at(s, p), card: 'fighters', lost: true }); return }
+  if (torpedo) {
+    const [df, dl] = { L: [0, 1], R: [0, -1], front: [-1, 0], back: [1, 0] }[z], t = { id: s.next++, kind: 'torpedo', side: 'foe', f: p.f + df, l: p.l + dl, df, dl, needs: 1, wait: 1, to: null, fresh: 1 }
+    const q = s.pieces.find((o) => over(o, t.f, t.l))
+    if (q) { say({ t: 'shot', id: by, cells: [at(s, t)], at: at(s, t) }); hit(s, q, 3, by); return }
+    s.pieces.push(t); say({ t: 'new', piece: bodyOf(s, t) }); return
+  }
+  const b = between(s, p), cells = line(s, p)
+  if (b) { const c = beside(z) ? cell(s, p.f, b.l) : cell(s, b.f, p.l); say({ t: 'shot', id: by, cells: cells.slice(0, 1 + cells.findIndex((q) => String(q) === String(c))), at: c }); hit(s, b, 3, by, c); return }
+  const on = hits.map(([S, g]) => (S ? gunCell(s, S, g) : cell(s, 2 - g, 0)))
+  if (shotOf(p) === 'rake') cells.push(cell(s, -3, p.l)); else if (!beside(z)) cells.push(cell(s, 3 * Math.sign(p.f), p.l))
+  say({ t: 'shot', id: by, cells: [...cells, ...on], at: on.at(-1) })
+  for (const [S, g] of hits) hitGun(s, S, g, shotOf(p) === 'rake' ? 1 : 2, by, p)
+}
+const shotOf = (p) => FOES[p.kind].shot
+
+/** Where it goes at END, said when the turn begins: one rule each, and each reads her guns as they are then. */
+export function plan(s, p) {
+  if (p.kind === 'torpedo') return
+  const n = (S) => s.guns[S].filter(Boolean).length, emptier = n('L') < n('R') ? -1 : n('R') < n('L') ? 1 : p.l < 0 ? -1 : 1, mine = p.l < 0 ? 'L' : 'R'
+  if (p.kind === 'toll') {
+    const from = Math.max(0, Math.min(4, 2 - p.f)); let least = 99
+    p.to = [2 - from, p.l < 0 ? -NEAR : NEAR]
+    for (const S of ['L', 'R']) for (const g of GUNS) if (!s.guns[S][g] && !s.pieces.some((q) => q !== p && q.to && q.to[0] === 2 - g && Math.sign(q.to[1]) === OUT[S])) { const w = Math.abs(g - from) + (S === mine ? 0 : 5.5); if (w < least) { least = w; p.to = [2 - g, NEAR * OUT[S]] } }
+  } else if (p.kind === 'fireboat') p.to = [p.row, NEAR * p.home]
+  else if (p.kind === 'pilot') p.to = [-NEAR - 1, n('L') === n('R') ? (p.l < 0 ? -1 : 1) : -emptier]
+  else if (p.kind === 'torpedoer') p.to = [0, FAR * emptier]
+  else { // the icebreaker: on whichever side of her it is, it comes on, and a friend in its way holds it off
+    const z = zone(p); p.hits = 0; p.wait = 9
+    if (z === 'corner') { p.to = [0, FAR * emptier]; return }
+    const ends = !beside(z), way = s.pieces.filter((q) => q !== p && q.side === 'foe' && q.kind !== 'torpedo' && zone(q) === z && ring(q) < ring(p) && Math.abs(ends ? q.l : q.f) <= 1).map(ring), hold = way.length ? Math.max(...way) + 1 : 0, r = Math.max(hold, ring(p) - 1)
+    if (r < NEAR) p.hits = emptier
+    const d = Math.max(NEAR, r)
+    p.to = { front: [d, 0], back: [-d, 0], L: [0, -d], R: [0, d] }[z]
+    p.wait = hold ? 9 : ring(p) - NEAR
+  }
+}
+const plans = (s) => { for (const p of s.pieces) if (p.side === 'foe') p.to = null; for (const p of heavyLast(s)) plan(s, p) } // the big one goes last
+
+function go(s, p) {
+  if (p.kind === 'torpedo') return
+  let [f, l] = p.to ?? [p.f, p.l]
+  if (p.kind === 'breaker' && p.hits) {
+    const z = zone(p), S = p.l < 0 ? 'L' : 'R', by = name(p), barge = s.pieces.find((q) => q.kind === 'barge' && zone(q) === z && Math.abs(q.f) <= 1), cells = line(s, p)
+    if (z === 'front') { p.needs = Math.max(1, p.needs - 1); say({ t: 'shot', id: by, cells: [...cells, cell(s, 3, 0)], at: cell(s, 3, 0) }); say({ t: 'hit', by: 'her bow', to: by, dmg: 1, stopped: 0, cell: at(s, p) }) }
+    else if (barge) { say({ t: 'shot', id: by, cells, at: at(s, barge) }); say({ t: 'hit', by, to: name(barge), dmg: barge.needs, stopped: 0, cell: at(s, barge) }); gone(s, barge) }
+    else { const on = z === 'back' ? [['L', 4], ['R', 4], [null, 4]] : [[S, 1], [S, 2], [S, 3]]; say({ t: 'shot', id: by, cells: [...cells, ...on.map(([T, g]) => (T ? gunCell(s, T, g) : cell(s, 2 - g, 0)))], at: z === 'back' ? cell(s, -3, 0) : gunCell(s, S, 2) }); for (const [T, g] of on) hitGun(s, T, g, 2, by, p) }
+    if (s.over || !s.pieces.includes(p)) return
+    f = 0; l = FAR * p.hits; p.hits = 0
+  }
+  [f, l] = room(s, p, f, l)
+  if (f !== p.f || l !== p.l) { p.f = f; p.l = l; say({ t: 'go', id: name(p), at: at(s, p) }) }
+  if (p.kind !== 'breaker' && p.wait > 0) p.wait--
+}
+const under = (p) => Math.abs(p.f) <= 3 && Math.abs(p.l) <= 1
+
+/** Hers runs three cells. Theirs is launched one turn and home at the next END. Into the first thing it meets. */
+function run(s, t) {
+  const steps = t.side === 'foe' ? (t.fresh ? 1 : 9) : t.fresh ? 2 : 3
+  t.fresh = 0
+  for (let k = 0; k < steps && s.pieces.includes(t); k++) {
+    t.f += t.df; t.l += t.dl
+    const q = s.pieces.find((p) => p !== t && over(p, t.f, t.l))
+    if (q || under(t)) say({ t: 'held', id: name(t), by: q ? name(q) : 'me' })
+    if (q) { hit(s, q, t.side === 'mine' ? 5 : 3, t.side === 'mine' ? 'torpedo' : name(t), at(s, t)); gone(s, t, 'spent') }
+    else if (under(t)) {
+      const by = name(t)
+      if (t.dl) for (const d of [0, -1, 1]) hitGun(s, t.dl > 0 ? 'L' : 'R', 2 - t.f + d, 2, by); else for (const S of ['L', 'R']) hitGun(s, S, t.df > 0 ? 4 : 0, 2, by)
+      gone(s, t, 'spent')
+    } else if (Math.abs(t.f) > FAR || Math.abs(t.l) > FAR) { t.f -= t.df; t.l -= t.dl; gone(s, t, 'left') } else say({ t: 'go', id: name(t), at: at(s, t) })
+  }
+}
+function swing(s, by) {
+  s.face = (s.face + by + 4) % 4
+  say({ t: 'turn', id: 'me', at: [MID, MID], face: s.face, by, pivot: 0 })
+  for (const p of s.pieces) {
+    if (p.kind === 'barge') { say({ t: 'shove', id: name(p), at: at(s, p), by: 'me' }); continue } // it is made fast to her, and comes round with her
+    const q = by < 0 ? (a, b) => [-b || 0, a] : (a, b) => [b, -a || 0];
+    [p.f, p.l] = q(p.f, p.l); if (p.df || p.dl) [p.df, p.dl] = q(p.df, p.dl)
+  }
+}
+
+export function end(s) {
+  if (s.over) return s
+  if (s.helm) say({ t: 'order', is: s.helm.in > 1 ? 'begins' : 'done', what: 'wheel', by: s.helm.by, in: s.helm.in - 1 })
+  for (const a of shots(s)) if (s.pieces.includes(a.p) && !s.over) shoot(s, a)
+  if (s.over) return s
+  for (const p of s.pieces.slice()) if (p.bombers && --p.due <= 0) { const n = ships(s) + 1; p.bombers = 0; home(s, 'bombers'); say({ t: 'shot', id: 'me', cells: [], at: at(s, p) }); hit(s, p, n, 'bombers') }
+  for (const p of heavyLast(s)) if (s.pieces.includes(p) && !s.over) go(s, p)
+  if (s.over) return s
+  if (s.now?.back) for (const p of s.pieces.slice()) if (beside(zone(p)) && p.kind !== 'barge') { const [f, l] = room(s, p, p.f - s.now.back, p.l); p.f = f; p.l = l; if (p.kind === 'fireboat') p.row = Math.max(-1, Math.min(2, f)); say({ t: 'go', id: name(p), at: at(s, p) }) }
+  for (const t of s.pieces.filter((p) => p.kind === 'torpedo')) if (!s.over) run(s, t)
+  if (s.over) return s
+  const by = s.now?.by ?? (s.helm && --s.helm.in <= 0 ? s.helm.by : 0)
+  if (by) { swing(s, by); if (!s.now?.by) s.helm = null }
+  for (const S of ['L', 'R']) for (const c of s.guns[S]) if (c) { if (c.ready) c.waited++; c.ready = !s.now?.by }
+  s.now = null
+  for (const e of s.late.filter((q) => q.t === s.turn)) come(s, e.kind, e.f, e.l, 1)
+  s.late = s.late.filter((e) => e.t !== s.turn)
+  won(s)
+  s.turn++
+  if (s.over) return s
+  s.open = {}; s.orders = RULES.orders; s.pile.push(...s.hand.map((c) => c.id)); s.hand = s.back.map((id, i) => ({ uid: `${s.turn}b${i}`, id })); s.back = []
+  plans(s); draw(s, RULES.hand)
+  return s
+}
