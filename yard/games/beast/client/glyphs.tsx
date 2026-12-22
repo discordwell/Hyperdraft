@@ -117,6 +117,9 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
 
   // A guard's net on its hoop, with his cards in it.
   net: { svg: line("M3 6.4h18M4.6 6.4c0 8.4 2.6 14 7.4 14s7.4-5.6 7.4-14M9 6.4c0 6 1 10.6 3 13.6M15 6.4c0 6-1 10.6-3 13.6M5.2 11.4h13.6M7 16h10", 1.6), title: "In the net" },
+  // A Cell for Two: a heart for a thing in there with someone, and half of one for whoever is left over.
+  paired: { svg: inked("M12 20.8C5.2 15.6 2.4 12.2 2.4 8.4a4.9 4.9 0 0 1 9.6-1.6 4.9 4.9 0 0 1 9.6 1.6c0 3.8-2.8 7.2-9.6 12.4Z", PALETTE.pink), title: "Paired" },
+  leftOver: { svg: inked("M12 20.8C5.2 15.6 2.4 12.2 2.4 8.4a4.9 4.9 0 0 1 9.6-1.6l-2.6 4 3.4 2.6-3 3Z", PALETTE.pink) + line("M15.6 4.2a4.9 4.9 0 0 1 6 4.2c0 3-1.8 5.8-5.6 9", 1.6), title: "Left over" },
   // A thing not in the cage: a figure on open floor.
   loose: { svg: inked(PERSON(12, 1.15), PALETTE.lilac, 1.4) + line("M2 21.6h20", 2), title: "Loose" },
 

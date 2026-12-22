@@ -3,7 +3,7 @@ import type { CardDef, GameState } from "../../../packages/core/src/index.ts";
 import { cardTextAt, cardUid, loopsIn, needsTarget, rewardCards, triggerFeedsItself } from "../../../packages/core/src/index.ts";
 import { cardKey } from "../content/cards.ts";
 import { game } from "../content/index.ts";
-import { costs, enc, fight, flame, hand, legal, lost, marks, nums, page, play, quiet, says } from "./table.ts";
+import { cocoon, costs, enc, fight, flame, hand, legal, lost, marks, nums, page, play, quiet, says } from "./table.ts";
 
 const pool = rewardCards(game);
 const words = (def: CardDef, tier: number) => cardTextAt({ game, combat: null }, def, tier);
@@ -89,16 +89,16 @@ it("a lit Night Watch pays on the following turn only, in addition to Oil Jar", 
 it("uses Block already built and the Block on Breakwater itself, without consuming either", () => {
   const defended = play(fight(["fold", "jetty"]), "play:1");
   const [more] = nums("jetty") as [number];
-  expect(says(defended, "Breakwater")).toBe(`Gain ${more} Block. Deal ${6 + more} damage.`);
+  expect(says(defended, "Breakwater")).toBe(`Gain ${more} Block. Deal ${cocoon() + more} damage.`);
   const struck = play(defended, "play:2:e1");
-  expect([page(struck).block, lost(struck)]).toEqual([6 + more, [6 + more]]);
+  expect([page(struck).block, lost(struck)]).toEqual([cocoon() + more, [cocoon() + more]]);
 });
 
 it("Sea Wall reads the Block a Wick trigger just granted, then lets it absorb the hit", () => {
   const open = fight(["anchor", "wall", "fold"], { relics: ["clock", "star"] });
   const next = play(open, "play:1", "play:2", "play:3", "endTurn:");
   // From two cards, and from Flame twice.
-  expect(lost(next)).toEqual([6 + nums("wall")[0]! + 2 * nums("anchor")[0]!]);
+  expect(lost(next)).toEqual([cocoon() + nums("wall")[0]! + 2 * nums("anchor")[0]!]);
   expect(next.run.hp).toBe(open.run.hp);
 });
 

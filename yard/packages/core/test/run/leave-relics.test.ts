@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Game, GameState, RelicId } from "../../src/index.ts";
-import { cloneState, legalActions, newRun, seed, step } from "../../src/index.ts";
+import { cloneState, legalActions, newRun, relicPool, rngKeys, rollRelics, seed, step } from "../../src/index.ts";
 import { noir } from "../../../content-noir/src/index.ts";
 
 const game = noir as unknown as Game;
@@ -32,4 +32,59 @@ describe("a relic choice", () => {
       expect(step(game, s, { t: "leaveRelic" }).ok).toBe(false);
     });
   }
+});
+
+// Regression (from play, 2026-12-22): a run was offered, after its second boss, the relic it had passed over after its
+// first, with others of the bosses' still unseen. `Economy.leftLast` draws what was left last.
+describe("a relic offered and left", () => {
+  const last: Game = { ...any, content: { ...any.content, economy: { ...any.content.economy, leftLast: true } } };
+  const bosses = Object.values(game.content.relics).filter((r) => r.rarity === "boss").map((r) => r.id);
+  const key = rngKeys.bossRelics(2);
+  const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
+
+  /** What a boss offers a run that holds `holds`, just after `left` was offered and left, or taken if it is `takes`. */
+  function next(g: Game, n: number, left: readonly RelicId[], holds: readonly RelicId[] = [], takes?: RelicId): { readonly options: readonly RelicId[]; readonly before: GameState } {
+    const s = cloneState(newRun(g, { seed: seed(n), difficulty: "regular" }));
+    s.run.relics = [...holds];
+    const before: GameState = { ...s, screen: { screen: "reward", queue: [{ choice: "bossRelic", options: left }], later: [{ choice: "bossRelic", key }], followUps: [], bossClosed: false } };
+    const r = step(g, before, takes === undefined ? { t: "leaveRelic" } : { t: "takeRelic", relic: takes });
+    if (!r.ok || r.state.screen.screen !== "reward") throw new Error("no second choice");
+    const open = r.state.screen.queue[0];
+    if (open?.choice !== "bossRelic") throw new Error(`a ${open?.choice} choice`);
+    return { options: open.options, before };
+  }
+  const drawnAsEver = (g: Game, s: GameState): readonly RelicId[] => rollRelics(s.run, key, relicPool(g, s.run, ["boss"]), 3, 0);
+
+  it("is not offered again while the others are enough, whether none was taken or one", () => {
+    for (const n of SEEDS) {
+      const left = bosses.slice(0, 3);
+      expect(next(last, n, left).options.filter((r) => left.includes(r)), `seed ${n}`).toEqual([]);
+      const took = next(last, n, left, [], left[0]).options;
+      expect(took, `seed ${n}`).toHaveLength(3);
+      expect(took.filter((r) => left.includes(r)), `seed ${n}`).toEqual([]);
+    }
+  });
+
+  it("fills the places the others are too few for, after them", () => {
+    const left = bosses.slice(0, 4);
+    const unseen = bosses.slice(4, 5);
+    for (const n of SEEDS) {
+      const { options } = next(last, n, left, bosses.slice(5));
+      expect(options, `seed ${n}`).toHaveLength(3);
+      expect(options[0], `seed ${n}`).toBe(unseen[0]);
+      expect(options.slice(1).every((r) => left.includes(r)), `seed ${n}`).toBe(true);
+    }
+  });
+
+  it("is drawn as any other in a game that does not say so, and with nothing left the draw is the same in both", () => {
+    const left = bosses.slice(0, 3);
+    const offers = SEEDS.map((n) => {
+      const { options, before } = next(any, n, left);
+      expect(options, `seed ${n}`).toEqual(drawnAsEver(any, before));
+      const none = next(last, n, []);
+      expect(none.options, `seed ${n}`).toEqual(drawnAsEver(last, none.before));
+      return options;
+    });
+    expect(offers.flat().some((r) => left.includes(r))).toBe(true);
+  });
 });

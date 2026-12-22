@@ -39,6 +39,7 @@ import { PALETTE } from "./skin.tsx";
 import { CONTAINMENT, drawnRoom } from "./skin/drawn-room.ts";
 import { DIRECTOR, PORTER, SMUDGE } from "./skin/names.ts";
 import { cardPictured, drawnPicture } from "./skin/pictures.ts";
+import { greyManShutIn } from "./skin/shut_in.ts";
 import { unstanced } from "./skin/foe-acts.ts";
 import { CAST_AIR, CAST_REACH } from "./skin/reach.ts";
 import { Theatre } from "./skin/site.tsx";
@@ -108,6 +109,9 @@ const PLATES: Readonly<Record<string, string>> = Object.fromEntries(
   ),
 );
 export const PLATE = { w: 1672, h: 941 } as const;
+
+/** The painting of Act 1's close, 1672 by 941 too: the scene is told on it with the run's own boss in its cage (skin/shut_in.ts). */
+const CLOSE_PAINTING = "panel.act1_close";
 
 /** The art run's id of a fallen person's figure, by role: `char.fallen_<role>.<pose>` (art/tables.ts `cast`). */
 const FALLEN_PREFIX = "fallen/";
@@ -962,6 +966,7 @@ function panel(key: string): Drawn {
   if (key === ART.endCard) return endCard;
   if (key === ART.reading) return reading;
   if (key === ART.nan) return nanAtBars;
+  if (key === ART.close(1) && FINALS[CLOSE_PAINTING] !== undefined) return () => svg(PLATE, greyManShutIn(FINALS[CLOSE_PAINTING]!, PLATE));
   const scene = sceneOf(key);
   const id = scene?.key ?? "";
   const plate = groundOf(scene);
@@ -1496,12 +1501,6 @@ function actPlateOf(caseId: string): string | null {
   return plate === undefined || FINALS[plate.replaceAll("/", ".")] === undefined ? null : plate;
 }
 
-/**
- * A story picture the pack names by its scene that the style painted under another name: Act 1's close, which the seam
- * tells as `scene/a1-close` and the style painted as `panel/act1_close`.
- */
-const PICTURE_OF: Readonly<Record<string, string>> = { "scene/a1-close": ART.close(1) };
-
 /** A stand-in the later acts draw, and the picture or drawing it stands on (the report's list, for G3 and the 3D redo). */
 export type StandIn = { readonly key: string; readonly on: string };
 
@@ -1525,7 +1524,7 @@ export function standIns(): readonly StandIn[] {
     .map((c) => c.id as string);
   return [
     ...[2, 3].map((a) => ({ key: ART.plan(a), on: `the plan drawn in code, sheet ${a} of 3` })),
-    ...pictures.map((key) => ({ key, on: PICTURE_OF[key]?.replace("/", ".") ?? groundOf(sceneOf(key)) ?? "the Deep Cells' hall drawn in code" })),
+    ...pictures.map((key) => ({ key, on: (key === ART.close(1) ? CLOSE_PAINTING : null) ?? groundOf(sceneOf(key)) ?? "the Deep Cells' hall drawn in code" })),
     { key: ART.endCard, on: "bg.block.home" },
     { key: ART.reading, on: "bg.offices.filing" },
     ...enemies.map((e) => ({ key: `enemy/${e}`, on: look.figureArt(e) })),
@@ -1542,7 +1541,7 @@ const pictureGround = (card: string): Drawn => ({ w, h }) => {
 };
 
 export const art: ArtTable = {
-  picture: (key) => FINALS[(PICTURE_OF[key] ?? key).replaceAll("/", ".")] ?? drawnPicture(key),
+  picture: (key) => FINALS[key.replaceAll("/", ".")] ?? drawnPicture(key),
   figure: figureUrl,
   hero: HERO_ART,
   standIn: (key) => {

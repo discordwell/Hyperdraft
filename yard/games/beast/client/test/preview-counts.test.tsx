@@ -32,7 +32,7 @@ import { engine } from "../engine.tsx";
 import { facts } from "../facts.tsx";
 import { glyphs } from "../glyphs.tsx";
 import type { BeastObs, BeastState, PlayPreview } from "../shape.tsx";
-import { HERO, VALUE, thingFigure } from "../shape.tsx";
+import { HERO, VALUE, plateMarks, thingFigure } from "../shape.tsx";
 
 /** A fight of the moths' room with ten of one card at one face, his trophies held: its first hand is that card. */
 function fightOf(k: KindKey, upgraded: boolean, relics: readonly string[] = []): BeastState {
@@ -147,6 +147,7 @@ const UNDER = {
   "same-again-porridge": ["surprise", "put_up_bars", "duck", "hello", "bump", "steel_bars"],
   "back-to-front-earmuffs": ["surprise", "put_up_bars", "duck", "hello", "jump_scare"],
   "one-more-crisp": ["surprise", "put_up_bars", "duck", "hello"],
+  "a-cell-for-two": ["surprise", "put_up_bars", "duck", "hello"],
 } as const satisfies Readonly<Record<string, readonly KindKey[]>>;
 
 describe("a turn under a deal (2026-12-22)", () => {
@@ -197,6 +198,26 @@ describe("a turn under a deal (2026-12-22)", () => {
     // The play itself is told apart: Buffering lets out what is in the cage.
     const inCage = shown.map(({ after }) => (after.ok && after.state.screen.screen === "encounter" ? (after.state.screen.enc.mech![CAGE] as unknown as CageState).inCage.length : -1));
     expect(inCage).toEqual([0, 1]);
+  });
+
+  it("a-cell-for-two: a card held shows whom it would pair off, who would be left over, and the push with it doubled", () => {
+    const deal = dealsOf(game).find((d) => d.id === "a-cell-for-two")!;
+    const dealt = gameForRun(game, { tuning: deal.tuning });
+    const deck = Array.from({ length: 8 }, () => ({ card: kindId("surprise"), upgraded: false }));
+    const s = encounterState(dealt, { caseId: fightId("moths"), difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, 3) as BeastState;
+    if (s.screen.screen !== "encounter") throw new Error("no fight");
+    const [caged, near, last] = s.screen.enc.enemies;
+    caged!.hp = 0;
+    near!.hp = 5;
+    (s.screen.enc.mech![CAGE] as unknown as CageState).inCage.push(caged!.uid as unknown as number);
+    const { cage, previews } = engine.observe(s).turn!;
+    const marks = (pv: PlayPreview | null) => cage.things.map((x) => plateMarks(x, pv === null ? null : pv.things[String(x.uid)]!).map((m) => m.id).filter((id) => id === "paired" || id === "leftOver").join());
+    expect([marks(null), cage.push]).toEqual([["leftOver", "", ""], 8]);
+    // It breaks the second moth to the point, and the third flies in behind it.
+    const pv = previews[playsOf(s).find((k) => k.endsWith(String(near!.uid)))!]!;
+    expect(pv.things[String(last!.uid)]!.inCage).toBe(true);
+    expect([marks(pv), pv.push]).toEqual([["paired", "paired", "leftOver"], pv.things[String(last!.uid)]!.push + pv.things[String(caged!.uid)]!.panic + pv.things[String(near!.uid)]!.panic]);
+    expect(pv.things[String(last!.uid)]!.push).toBe(8);
   });
 });
 

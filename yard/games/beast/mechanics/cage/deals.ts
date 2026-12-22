@@ -148,3 +148,10 @@ export function comesNext(es: EncSim): { readonly of: number; readonly stops: nu
 
 /** Whether a card that has come up ends his turn and bursts the cage. */
 export const stopsHim = (es: EncSim, card: CardUid): boolean => holdsOne(es.game) && isJunk(es, card);
+
+// ---------------------------------------------------------------------------
+// A Cell for Two: the heads in the cage pair off as they run in. A pair pushes only its panic, and whoever is left over
+// pushes twice as hard.
+
+/** Whether the heads in the cage pair off, and push by it (rules.ts `pairOf`). */
+export const pairsOff = (game: Game): boolean => playsDeal(game, "a-cell-for-two");

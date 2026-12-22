@@ -19,6 +19,8 @@ export const PLATE_MOST = 4;
 export const SIGN_ORDER: readonly string[] = [
   "push",
   "in-cage",
+  "mark-leftOver",
+  "mark-paired",
   "mark-hiding",
   "mark-prize",
   "mark-stopped",

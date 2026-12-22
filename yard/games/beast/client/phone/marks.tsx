@@ -43,7 +43,7 @@ export function lineChips(x: CageThing, e: (Pick<EnemyView, "block" | "statuses"
   out.push({ key: "push", glyph: CLASS_GLYPH[x.cls], n: x.push, tip: { title: `Push: ${x.push}`, line: pushOfLine(x) }, attrs: {}, field: VALUE.thingPush(fig) });
   if (x.out > 0) out.push({ key: `status-${CORNERED}`, glyph: "cornered", n: x.out, tip: { title: "Cornered", line: corneredLine(x.out) }, does: corneredDoes(x), attrs: { "data-status-of": fig, "data-status": CORNERED }, field: VALUE.out(fig) });
   const changed = (id: string, n: number): boolean => preview?.marks !== undefined && (preview.marks[id] ?? 0) !== n;
-  for (const m of plateMarks(x)) out.push({ key: `mark-${m.id}`, changed: m.id === "spooked" && changed(m.id, m.n ?? 1), glyph: MARK_GLYPH[m.id], n: markN(m), tip: { title: m.name, line: m.tip }, attrs: { "data-mark": m.id, "data-mark-of": fig } });
+  for (const m of plateMarks(x, preview)) out.push({ key: `mark-${m.id}`, changed: m.id === "spooked" && changed(m.id, m.n ?? 1), glyph: MARK_GLYPH[m.id], n: markN(m), tip: { title: m.name, line: m.tip }, attrs: { "data-mark": m.id, "data-mark-of": fig }, ...(m.id === "leftOver" ? { tone: "warn" as const } : {}) });
   for (const m of x.family) out.push({ key: `mark-${m.id}`, now: m.lands !== undefined, changed: changed(m.id, m.n), glyph: FAMILY_GLYPH[m.id], n: m.n, tip: familyWords(m), attrs: { "data-mark": m.id, "data-mark-of": fig } });
   for (const [id, n] of Object.entries((e?.statuses ?? {}) as Readonly<Record<string, number>>)) {
     const glyph = STATUS_GLYPH[id];
