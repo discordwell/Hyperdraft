@@ -1,9 +1,9 @@
 // The second halves: somebody you met on the last road, and how it went for them.
 import * as T from 'three'
-import { GLSL, Geo, HUE, U, col, inset, lerp, many, rect, ring, rng, round, smooth } from '../../board/look/kit.js'
+import { GLSL, Geo, U, inset, lerp, many, rect, ring, rng, round, smooth } from '../../board/look/kit.js'
 import * as S from '../../board/look/ships.js'
-import { ball, person, someone } from '../cast.js'
-import { coast, freeway, pad } from '../ground.js'
+import { ball, someone } from '../cast.js'
+import { coast, freeway } from '../ground.js'
 import { cliff, film } from '../../board/look/road.js'
 
 const flat = { d: 0, r: 0.8 }, WHITE = '#fffaf0', LEMON = '#ffd52e'
@@ -25,7 +25,7 @@ const tie = (c) => (g, at) => g.with(c, flat, () => g.at(0, at.shoulder - 0.02, 
 /** One lemon, lying on its side. */
 const lemon = (g, x, y, z, r, a = 0) => g.with(LEMON, { d: 0, r: 0.5, g: 0.2, t: -1 }, () => g.at(x, y, z, [0, a, Math.PI / 2], () => g.lathe([[0, -r * 1.45], [r * 0.28, -r * 1.25], [r * 0.8, -r * 0.75], [r, 0], [r * 0.8, r * 0.75], [r * 0.28, r * 1.25], [0, r * 1.45]], 10)))
 
-/** A tugboat that has grown up: yellow, with lamps for eyes, as when it was small. Bow towards +X. look: where the eyes look, or nothing for shut */
+/** A tugboat that has grown up: yellow, with lamps for eyes, as when it was small. Bow towards +X. look: where the eyes look */
 function tug(g, look) {
   const r = rng(17), D = 1.8, YELLOW = '#ffcf2e', CORAL = '#ff6a5c', half = [[4.8, 0], [4.55, 1.15], [3.6, 2.0], [1.9, 2.4], [-2.8, 2.4], [-4.1, 1.9], [-4.6, 0.95]], plan = [...half, ...half.slice(1).reverse().map(([x, z]) => [x, -z])], rub = { c: '#5a4a86', r: 0.8, d: 0 }
   g.with('#43305f', { r: 0.6, d: 0 }, () => g.prism(plan.map(([x, z]) => [x * 0.86, z * 0.84]), 0.06, 0.6, { bev: 0, bb: 0.18 })); g.with(YELLOW, { r: 0.35, d: 0.3, g: 0.22, t: -1 }, () => g.prism(plan.map(([x, z]) => [x * 0.93, z * 0.93]), 0.5, D, { bev: 0, bb: 0.3, topOut: plan, top: { c: '#ffe3c4' } }))
@@ -41,15 +41,18 @@ function tug(g, look) {
 /** A mug as big as a gasometer, full, on its saucer. a: where the handle points */
 function mug(g, x, y, z, c, a) {
   g.at(x, y, z, a, () => {
-    g.with(c, { r: 0.25, d: 0 }, () => g.lathe([[0.5, 0], [1.05, 0.1], [1.2, 0.2], [1.1, 0.2], [0.5, 0.1]], 22)); g.with('#ffffff', { r: 0.25, d: 0 }, () => { g.lathe([[0.5, 0.1], [0.72, 0.22], [0.8, 0.6], [0.8, 1.42], [0.76, 1.46], [0.7, 1.42], [0.7, 1.2]], 22, { inks: [{}, {}, {}, {}, {}, {}] }); g.with(c, { r: 0.25, d: 0 }, () => g.lathe([[0.81, 0.62], [0.81, 0.95]], 22)); for (let i = 0; i < 6; i++) { const p = (q) => [0.74 + Math.sin(q) * 0.42, 0.78 - Math.cos(q) * 0.36, 0]; g.bar(p(i * 0.5236), p((i + 1) * 0.5236), 0.09, 6) } })
+    g.with(c, { r: 0.25, d: 0 }, () => g.lathe([[0.5, 0], [1.05, 0.1], [1.2, 0.2], [1.1, 0.2], [0.5, 0.1]], 22)); g.with('#ffffff', { r: 0.25, d: 0 }, () => { g.lathe([[0.5, 0.1], [0.72, 0.22], [0.8, 0.6], [0.8, 1.42], [0.76, 1.46], [0.7, 1.42], [0.7, 1.2]], 22); g.with(c, { r: 0.25, d: 0 }, () => g.lathe([[0.81, 0.62], [0.81, 0.95]], 22)); for (let i = 0; i < 6; i++) { const p = (q) => [0.74 + Math.sin(q) * 0.42, 0.78 - Math.cos(q) * 0.36, 0]; g.bar(p(i * 0.5236), p((i + 1) * 0.5236), 0.09, 6) } })
     g.with('#7d4a32', { r: 0.2, d: 0 }, () => g.lathe([[0, 1.3], [0.71, 1.3]], 20)); g.with('#d08a56', { r: 0.3, d: 0 }, () => g.lathe([[0.55, 1.305], [0.7, 1.305]], 20))
   })
 }
-/** The Hitchhiker's bag. Something looks out of it. */
-function duffel(c = '#e8683c', band = '#7a2f6a') {
-  const g = new Geo(); g.with(c, { r: 0.85, d: 0 }, () => g.at(0, 0.62, 0, [0, 0, Math.PI / 2], () => g.lathe([[0, -1.15], [0.5, -1.12], [0.62, -0.95], [0.62, 0.95], [0.5, 1.12], [0, 1.15]], 16)))
-  g.with(band, flat, () => { for (const x of [-0.55, 0.55]) g.at(x, 0.62, 0, [0, 0, Math.PI / 2], () => g.lathe([[0.64, -0.09], [0.64, 0.09]], 16)); for (let i = 0; i < 6; i++) { const p = (q) => [-0.55 + i * 0 + 1.1 * q, 1.2 + Math.sin(q * Math.PI) * 0.45, 0.1]; g.bar(p(i / 6), p((i + 1) / 6), 0.06, 5) } g.box(0, 1.1, 0, 1.5, 0.16, 0.34, { bev: 0.04 }) })
-  g.with({ c: '#fff27a', g: 1.6, d: 0 }, () => { for (const s of [-1, 1]) ball(g, s * 0.16, 1.22, 0.16, 0.1, 8) }); g.with('#2b1a4a', flat, () => { for (const s of [-1, 1]) g.box(s * 0.16, 1.16, 0.25, 0.04, 0.12, 0.03, { bev: 0 }) })
+/** The Hitchhiker's bag, as on the first road: teal, yellow straps, and somebody looking out where the zip is open. */
+function duffel(c = '#22b3a4', band = '#ffc31f') {
+  const g = new Geo(), R = 0.62, mid = 0.74, open = (x) => 0.44 * Math.sqrt(Math.max(0, 1 - (x / 0.6) ** 2)), skin = (x, a, r) => [x, R + Math.cos(a) * r, Math.sin(a) * r]
+  g.with(c, { r: 0.85, d: 0 }, () => g.at(0, R, 0, [0, 0, Math.PI / 2], () => g.lathe([[0, -1.3], [0.4, -1.26], [0.57, -1.08], [R, -0.85], [R, 0.85], [0.57, 1.08], [0.4, 1.26], [0, 1.3]], 24)))
+  g.with(band, { r: 0.7, d: 0 }, () => { for (const x of [-0.78, 0.78]) g.at(x, R, 0, [0, 0, Math.PI / 2], () => g.lathe([[R, -0.09], [R + 0.03, -0.08], [R + 0.03, 0.08], [R, 0.09]], 24)); const p = (i) => [-0.78 + 0.26 * i, 1.2 + Math.sin(i / 6 * Math.PI) * 0.42, -0.1]; for (let i = 0; i < 6; i++) g.bar(p(i), p(i + 1), 0.06, 6) })
+  g.with('#3a1f5c', { r: 1, d: 0 }, () => { for (let i = 0; i < 12; i++) for (let j = 0; j < 3; j++) { const x = -0.6 + i * 0.1, A = (x, q) => skin(x, mid + open(x) * (q / 1.5 - 1), R + 0.012); g.face([A(x, j), A(x + 0.1, j), A(x + 0.1, j + 1), A(x, j + 1)], [0, 0.7, 0.7]) } })
+  g.with('#fff4e2', { r: 0.4, d: 0 }, () => { for (let i = 0; i <= 14; i++) for (const s of [-1, 1]) { const x = -0.7 + i * 0.1, a = mid + s * (open(x) + 0.03), [, y, z] = skin(x, a, R + 0.015); g.at(x, y, z, [a, 0, 0], () => g.box(0, 0, 0, 0.06, 0.03, 0.06, { bev: 0 })) } })
+  for (const s of [-1, 1]) g.at(...skin(s * 0.18, mid, R), [mid - 0.5, 0, 0], () => { g.with({ c: '#fff26a', g: 1.1, r: 0.3, d: 0 }, () => ball(g, 0, 0, 0, 0.15, 12)); g.with('#2b1a4a', { r: 0.2, d: 0 }, () => g.scale(0.55, 1, 1, () => ball(g, 0, 0.09, 0.06, 0.09, 10))) })
   return many(g.bake({ ao: false }), 1)
 }
 const wriggle = (bag, t) => { const k = Math.max(0, Math.sin(t * 1.3)); bag.rotation.set(Math.sin(t * 17) * 0.07 * k, 0.2 + Math.sin(t * 13) * 0.08 * k, 0); bag.scale.set(1 + Math.sin(t * 19) * 0.04 * k, 1 - Math.sin(t * 19) * 0.07 * k, 1) }
@@ -59,7 +62,7 @@ const heart = (g, r, c = '#ff3f6c') => g.with(c, flat, () => { const p = Array.f
 const thumb = (g, x, y, z) => g.with('#3a2458', flat, () => { for (let i = 1; i <= 4; i++) { const e = Array.from({ length: 15 }, (_, j) => { const a = -0.6 + j / 14 * (i === 4 ? 6.28 : 5.0); return [x + Math.cos(a) * 0.075 * i, y + Math.sin(a) * 0.1 * i, z] }); for (let j = 0; j < 14; j++) g.bar(e[j], e[j + 1], 0.02, 3) } })
 
 /** Sal's tow truck: a cab, a flat back, and a crane that has pulled everybody out of something. Bow towards +X. */
-function towTruck(g) {
+export function towTruck(g) {
   const r = rng(23), hull = { c: '#f0702c', r: 0.36 }, plan = round(-4.2, 3.9, -1.6, 1.6, 0.45, 3)
   g.ink('#43305f').prism(plan.map(([x, z]) => [x * 0.95, z * 0.9]), 0.06, 0.5, { bb: 0.14, bev: 0 }); g.with(hull, () => { g.prism(plan, 0.4, 1.4, { bev: 0.1, bb: 0.1, top: { c: '#ffd9a8', r: 0.7 }, edge: { c: '#ffffff', d: 0 } }); g.prism(round(0.6, 3.6, -1.45, 1.45, 0.35, 3), 1.4, 3.1, { bev: 0.16, topOut: round(0.7, 3.0, -1.3, 1.3, 0.3, 3) }) })
   g.with({ c: '#8fc4ff', r: 0.06, m: 0.3, g: 0.5, d: 0 }, () => { g.at(3.36, 2.0, 0, [0, 0, 0.33], () => g.box(0, 0, 0, 0.08, 0.8, 2.3, { bev: 0 })); for (const s of [-1, 1]) g.box(1.9, 2.05, s * 1.4, 1.5, 0.6, 0.08, { bev: 0 }) })
@@ -79,7 +82,7 @@ const WATER = `varying vec3 vW; uniform float uShore, uGold; ${GLSL.head}
     c = mix(c, vec3(1.0, 0.84, 0.44), smoothstep(0.9, 1.9, f + path*0.8)*0.75);
     float s = uShore + sin(vW.x*0.21)*0.7 + sin(vW.x*0.53 + 1.0)*0.3 - vW.z, r = 0.45*sin(uTime*0.9 + vW.x*0.12), n = texture2D(uNoise, vW.xz*0.13).r - 0.5; float foam = (1.0 - smoothstep(0.35, 0.6, abs(s - 0.5 - r + n))) + 0.65*(1.0 - smoothstep(0.08, 0.22, abs(s - 2.4 - r*0.6 + n*1.6))); c = mix(c, vec3(0.62, 0.80, 0.90), 0.6*(1.0 - smoothstep(0.0, 4.5, s))); c = mix(c, vec3(1.0, 0.95, 0.90), clamp(foam, 0.0, 1.0));
     gl_FragColor = vec4(c, 1.0); }`
-function water(k, y, { shore = 1e4, gold = 0 } = {}) {
+export function water(k, y, { shore = 1e4, gold = 0 } = {}) {
   const m = new T.Mesh(new T.PlaneGeometry(1600, 1600).rotateX(-Math.PI / 2), new T.ShaderMaterial({ uniforms: { ...U, uShore: { value: shore }, uGold: { value: gold } }, vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }', fragmentShader: WATER }))
   m.position.y = y; m.frustumCulled = false; return k.add(m)
 }
@@ -115,7 +118,7 @@ function present(g, x, y, z, w, h, d, c, band, a = 0) {
 }
 /** One toaster of four, with the toast up. */
 function toaster(g, x, y, z, a = 0, s = 1) {
-  g.at(x, y, z, a, () => g.scale(s, s, s, () => { g.with('#f1f4fb', { r: 0.16, m: 0.75, d: 0, g: 0.08, t: -1 }, () => g.prism(round(-0.62, 0.62, -0.36, 0.36, 0.2, 4), 0.08, 0.86, { bev: 0.14, bb: 0.05 })); g.with('#ff5f8f', toy, () => { g.prism(round(-0.66, 0.66, -0.4, 0.4, 0.2, 4), 0, 0.14, { bev: 0.03 }); g.box(0.68, 0.45, 0, 0.16, 0.1, 0.26) }); for (const q of [-0.15, 0.15]) { g.with('#4a3b78', toy, () => g.box(0, 0.85, q, 0.86, 0.02, 0.15, { bev: 0 })); g.with('#ffc46a', { r: 0.9, d: 0, g: 0.2, t: -1 }, () => slab(g, [[-0.34, 0.6], [0.34, 0.6], [0.34, 1.1], [0.4, 1.2], [0.34, 1.32], [-0.34, 1.32], [-0.4, 1.2], [-0.34, 1.1]], q - 0.05, q + 0.05)); g.with('#b5702a', toy, () => slab(g, [[-0.42, 1.18], [-0.35, 1.1], [0.35, 1.1], [0.42, 1.18], [0.37, 1.35], [-0.37, 1.35]].slice(0, 0).concat([[-0.36, 1.3], [0.36, 1.3], [0.33, 1.37], [-0.33, 1.37]]), q - 0.055, q + 0.055, { bev: 0 })) } g.with('#ff4f7f', toy, () => g.at(0, 0.48, 0.37, () => slab(g, hearts(0.17), 0, 0.03, { bev: 0 }))) }))
+  g.at(x, y, z, a, () => g.scale(s, s, s, () => { g.with('#f1f4fb', { r: 0.16, m: 0.75, d: 0, g: 0.08, t: -1 }, () => g.prism(round(-0.62, 0.62, -0.36, 0.36, 0.2, 4), 0.08, 0.86, { bev: 0.14, bb: 0.05 })); g.with('#ff5f8f', toy, () => { g.prism(round(-0.66, 0.66, -0.4, 0.4, 0.2, 4), 0, 0.14, { bev: 0.03 }); g.box(0.68, 0.45, 0, 0.16, 0.1, 0.26) }); for (const q of [-0.15, 0.15]) { g.with('#4a3b78', toy, () => g.box(0, 0.85, q, 0.86, 0.02, 0.15, { bev: 0 })); g.with('#ffc46a', { r: 0.9, d: 0, g: 0.2, t: -1 }, () => slab(g, [[-0.34, 0.6], [0.34, 0.6], [0.34, 1.1], [0.4, 1.2], [0.34, 1.32], [-0.34, 1.32], [-0.4, 1.2], [-0.34, 1.1]], q - 0.05, q + 0.05)); g.with('#b5702a', toy, () => slab(g, [[-0.36, 1.3], [0.36, 1.3], [0.33, 1.37], [-0.33, 1.37]], q - 0.055, q + 0.055, { bev: 0 })) } g.with('#ff4f7f', toy, () => g.at(0, 0.48, 0.37, () => slab(g, hearts(0.17), 0, 0.03, { bev: 0 }))) }))
 }
 /** A folding chair in striped cloth. */
 function folding(g, c) {
@@ -130,7 +133,7 @@ const toy = { r: 0.55, d: 0 }, chrome = { c: '#f1f4fb', r: 0.12, m: 1, d: 0 }
 const slab = (g, pts, z0, z1, o) => g.at(0, 0, 0, [Math.PI / 2, 0, 0], () => g.prism(pts.map(([x, y]) => [x, -y]), z0, z1, { bev: 0.03, ...o }))
 const line = (g, pts, r, sides = 5) => { for (let i = 1; i < pts.length; i++) g.bar(pts[i - 1], pts[i], r, sides) }
 const hearts = (r) => Array.from({ length: 26 }, (_, i) => { const a = i / 26 * Math.PI * 2; return [16 * Math.sin(a) ** 3 * r / 17, (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * r / 17] })
-function weddingShip() {
+export function weddingShip() {
   const g = new Geo(), r = rng(29), L = 4.3, D = 1.5, plan = [[L, -0.9], [L, 0.9], [L - 0.8, 1.55], [-3.9, 1.6], [-L, 1.2], [-L, -1.2], [-3.9, -1.6], [L - 0.8, -1.55]], pink = '#ff7fae'
   g.ink('#7a4fa0').prism(inset(plan, 0.2), 0.08, 0.5, { bb: 0.14, bev: 0 }); g.ink(WHITE, { r: 0.3, d: 0.3, g: 0.2, t: -1 }).prism(plan, 0.42, D, { bev: 0.14, bb: 0.1, top: { c: '#ffe6f0', r: 0.5 }, edge: { c: '#ffffff', d: 0 } }); g.with(pink, { r: 0.35, d: 0 }, () => { for (const s of [-1, 1]) g.bar([-3.9, 1.22, s * 1.6], [L - 0.8, 1.22, s * 1.56], 0.07, 5) })
   for (const s of [-1, 1]) g.windows([-3.6, 0.58, s * 1.6], [6.8, 0, 0], [0, 0.5, 0], [0, 0, s * 1], 30, 3, { rand: r, size: [0.09, 0.1] })
@@ -177,17 +180,17 @@ export const PAIRS = {
     const girl = k.add(someone({ coat: '#ff5f9a', skin: '#ffc7a2', hair: '#c9803c', bun: 1 }, 0.6, 1.1, -2.9, { a: 0.1, s: 1.35, seed: 4, pose: 'point', held: tie('#2c62dc') })), boy = k.add(someone({ coat: '#39a7b8', skin: '#9c5d40', hair: '#2f2340', mop: 1 }, 2.5, 1.1, -2.7, { a: -0.25, s: 1.35, seed: 6, pose: 'hips', held: tie('#e2304a') }))
     return { says: girl.mouth, tick(t) { girl.nod(t); boy.nod(t + 1) } }
   } },
-  tugboatsTwo: { act: 'noon', tall: 11.5, aim: [7.6, 2.9, 0], pitch: 0.32, yaw: -0.98, bubble: 'right', build(k) {
-    freeway(k, { deep: 13, lanes: 2 }); k.you(-10.4, 5.5, 0)
-    // five of them have gone by. The last has stopped to look at you, as he did when he was small, and has let down a rope
+  tugboatsTwo: { act: 'noon', tall: 11.5, aim: [8.5, 2.9, 0.9], pitch: 0.32, yaw: -0.98, bubble: 'right', build(k) {
+    freeway(k, { deep: 13, lanes: 2 }); k.you(-9.6, 5.5, 0)
+    // five of them have gone by. The last has stopped to look at you, as he did when he was small, and is holding out a rope with a lifebuoy on it
     const five = k.add(many(tug(new Geo(), [1, 0, 0]).bake({ maxEdge: 1.1 }), 5)), M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), one = new T.Vector3(1, 1, 1), P = new T.Vector3(), X = (i) => 14.4 + i * 9.8
     const last = k.add(many(tug(new Geo(), [1, 0.18, 0.25]).bake({ maxEdge: 1.1 }), 1)); last.position.set(4.6, 0, 3.0); last.rotation.y = -2.72
     const c = '#ff8a3c', J = new Geo(), A = [2.6, 2.4, 1.6], B = [-1.6, 6.0, 1.4], rope = Array.from({ length: 9 }, (_, i) => { const q = i / 8; return [lerp(A[0], B[0], q), lerp(A[1], B[1], q) + Math.sin(q * Math.PI) * 0.8, lerp(A[2], B[2], q)] }); J.with('#b7a4ea', flat, () => J.bar([A[0], 1.8, A[2]], B, 0.13, 7)); J.with(c, flat, () => { for (let i = 0; i < 8; i++) J.bar(rope[i], rope[i + 1], 0.1, 6); ball(J, ...B, 0.2, 8) }); k.add(many(J.bake({ ao: false }), 1))
-    const L = new Geo(), O = Array.from({ length: 21 }, (_, i) => [Math.sin(i / 20 * 6.2832) * 0.95, -2.9 + Math.cos(i / 20 * 6.2832) * 1.2, 0]); L.with(c, flat, () => { L.bar([0, 0, 0], [0, -1.7, 0], 0.11, 7); for (let i = 0; i < 20; i++) L.bar(O[i], O[i + 1], 0.14, 7); L.at(0, -1.7, 0, () => L.lathe([[0.1, -0.2], [0.24, -0.15], [0.24, 0.25], [0.1, 0.3]], 10)) }); const loop = k.add(many(L.bake({ ao: false }), 1)); loop.position.set(...B)
+    const L = new Geo(); L.with(c, flat, () => L.bar([0, 0, 0], [0, -1.6, 0], 0.11, 7)); L.at(0, -2.75, 0, [Math.PI / 2, 0, 0], () => { for (let i = 0; i < 8; i++) L.with(i % 2 ? '#ffffff' : '#ff3f5f', { r: 0.4, d: 0 }, () => L.lathe(Array.from({ length: 9 }, (_, j) => [0.9 + Math.cos(j * 0.7854) * 0.32, Math.sin(j * 0.7854) * 0.32]), 4, { from: i * 0.7854 + 0.39, to: (i + 1) * 0.7854 + 0.39 })) }); const buoy = k.add(many(L.bake({ ao: false }), 1)); buoy.position.set(...B)
     const moose = k.add(someone('moose', 5.2, 0, 7.7, { a: -1.05, pose: [[0.44, 0.1, 0.1], [0.12, -0.36, 0.05]] }))
     return { says: moose.mouth, tick(t, fx) {
       for (let i = 0; i < 5; i++) five.setMatrixAt(i, M.compose(P.set(X(i), Math.sin(t * 1.9 + i) * 0.08, 3.1 + Math.sin(i * 1.7) * 0.4), Q.setFromEuler(E.set(Math.sin(t * 1.9 + i * 1.7) * 0.03, Math.sin(i * 2.1) * 0.07, 0)), one)); five.instanceMatrix.needsUpdate = true
-      last.rotation.x = Math.sin(t * 1.5) * 0.03; loop.rotation.set(0, -0.9, Math.sin(t * 1.7) * 0.2); moose.nod(t)
+      last.rotation.x = Math.sin(t * 1.5) * 0.03; buoy.rotation.set(0, -0.9, Math.sin(t * 1.7) * 0.2); moose.nod(t)
       for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) { const q = (t * 0.3 + j / 4 + i * 0.13) % 1; fx.puff({ x: X(i) - 2.4 - q * 1.6, y: 5.9 + q * 3, z: 3.1 }, 0.35 + q * 0.8, '#ffffff', { alpha: 0.7 * (1 - q), age: q, hot: 0, seed: (i * 4 + j) / 20 }) }
     } }
   } },
@@ -202,7 +205,7 @@ export const PAIRS = {
       // the flask it came out of, as tall as a lighthouse
       g.at(3.5, 3.03, -1.1, () => { const c = [{ c: '#e2304a' }, { c: '#ffffff' }, { c: '#2c62dc' }]; g.with({ c: '#e2304a', r: 0.35, d: 0 }, () => g.lathe([[0.72, 0], [0.76, 0.1], [0.76, 0.7], [0.76, 0.7], [0.76, 0.9], [0.76, 0.9], [0.76, 1.9], [0.76, 1.9], [0.76, 2.1], [0.76, 2.1], [0.76, 2.6], [0.5, 2.9]], 20, { inks: [c[0], c[0], c[1], c[1], c[0], c[0], c[2], c[2], c[1], c[1], c[0]] })); g.with('#f1f4fb', { r: 0.15, m: 0.9, d: 0 }, () => g.lathe([[0.5, 2.9], [0.5, 3.15], [0, 3.15]], 18)) })
     }))
-    const man = k.add(someone('hitch', 0.45, 2.08, -2.95, { a: -0.1, s: 2, sit: true, pose: [[0.3, 0.3, 0.12], [0.12, -0.3, 0.12]] })), bag = duffel(), other = k.add(duffel('#1fb5a6', '#fff0c8')); other.position.set(4.35, 3.32, -4.9); other.rotation.y = 0.2; k.ship.add(bag); bag.position.set(3.2, 2.0, 0.1)
+    const man = k.add(someone('hitch', 0.45, 2.08, -2.95, { a: -0.1, s: 2, sit: true, pose: [[0.3, 0.3, 0.12], [0.12, -0.3, 0.12]] })), bag = duffel(), other = k.add(duffel('#e8683c', '#ffe0a0')); other.position.set(4.35, 3.32, -4.9); other.rotation.y = 0.2; k.ship.add(bag); bag.position.set(3.2, 2.0, 0.1)
     return { says: man.mouth, tick(t, fx) { man.nod(t, 0.5); wriggle(bag, t); for (const [x, z] of [[2.0, -4.6], [7.0, -5.1]]) for (let i = 0; i < 5; i++) { const q = (t * 0.32 + i / 5) % 1; fx.puff({ x: x + Math.sin(t + i * 2 + q * 4) * 0.22, y: 4.9 + q * 2.6, z }, 0.28 + q * 0.5, '#ffffff', { alpha: 0.75 * (1 - q), age: q, hot: 0, seed: i / 5 }) } } }
   } },
   letter: { act: 'noon', tall: 9.6, aim: [2, 5.2, 0], pitch: 0.3, yaw: 0.12, bubble: 'up', build(k) {
@@ -225,7 +228,7 @@ export const PAIRS = {
       // a parasol, a towel and a ball
       g.at(11.4, -0.4, -10.4, [0.05, 0, -0.16], () => { g.with(WHITE, flat, () => g.bar([0, 0, 0], [0, 4.7, 0], 0.09, 7)); for (let i = 0; i < 12; i++) g.with(i % 2 ? '#ffffff' : '#ff5f7a', flat, () => g.lathe([[2.5, 3.5], [2.2, 4.0], [1.3, 4.5], [0, 4.7]], 2, { from: i * 0.5236, to: (i + 1) * 0.5236 })) }); g.at(9.4, -0.1, -9.4, 0.3, () => { for (let i = 0; i < 6; i++) g.with(i % 2 ? '#ffffff' : '#39b7c8', flat, () => g.box(-1.25 + i * 0.5, 0, 0, 0.5, 0.06, 1.5, { bev: 0 })) })
     }, { maxEdge: 0, cell: 0.14 })
-    const glo = emptyGloria(), X = 5.6, Z = -4.7, A = Math.PI - 0.1; k.add(glo); glo.position.y = 0.28; glo.place(X, Z, A).position.y = 0.26; glo.lamps({ head: 0.2, left: 0, right: 0 })
+    const glo = emptyGloria(), X = 5.6, Z = -4.7, A = Math.PI - 0.1; k.add(glo); glo.place(X, Z, A).position.y = 0.26; glo.lamps({ head: 0.2, left: 0, right: 0 })
     still(k, (g) => g.at(X, 0.26, Z, -A, () => g.at(3.7, 1.66, 0, () => {
       gingham(g, 3.6, 2.6, 9, 6, '#ff4f6a')
       g.at(-1.0, 0.05, -0.2, 0.25, () => { g.with('#e9a45c', { r: 0.9, d: 0 }, () => { g.prism(round(-0.62, 0.62, -0.42, 0.42, 0.12, 2), 0, 0.75, { bev: 0.04, taper: -0.06 }); g.at(0, 0.75, -0.44, [-0.9, 0, 0], () => g.prism(round(-0.66, 0.66, 0, 0.9, 0.12, 2), 0, 0.1, { bev: 0.03 })); for (let i = 0; i < 7; i++) { const p = (q) => [Math.cos(q) * 0.64, 0.7 + Math.sin(q) * 0.7, 0]; g.bar(p(i * 0.4488), p((i + 1) * 0.4488), 0.05, 5) } }); g.with('#ffffff', flat, () => g.box(0, 0.7, 0.1, 1.1, 0.12, 0.7)) })
@@ -248,7 +251,7 @@ export const PAIRS = {
     const wes = k.add(someone('wes', 0, 0, 0, { a: -0.8, s: 1.9, pose: 'up', held: rucksack })); k.ship.updateMatrixWorld(true); const top = new T.Vector3(1.0, 5.32, 0).applyMatrix4(k.ship.matrixWorld); wes.position.copy(top)
     return { says: [top.x, top.y + 2.0, top.z], tick(t) { wes.rotation.z = Math.sin(t * 2.1) * 0.05 } }
   } },
-  house: { act: 'sunset', tall: 11, aim: [2.6, 3.0, -4], pitch: 0.3, yaw: -0.3, bubble: 'left', build(k) {
+  house: { act: 'sunset', tall: 11, aim: [2.2, 3.0, -4.1], pitch: 0.3, yaw: -0.3, bubble: 'left', build(k) {
     coast(k, { deep: 13, top: '#c4d083' }); k.you(-8.4, 5.2, 0)
     still(k, (g) => {
       const r = rng(3), wall = { r: 0.75, d: 0 }, white = { r: 0.75, d: 0, g: 0.34, t: -1 }
@@ -277,7 +280,7 @@ export const PAIRS = {
     const jo = k.add(someone('jo', -2.7, 0.28, -1.3, { a: 0.5, s: 1.9, pose: 'point' }))
     return { says: jo.mouth, tick(t, fx) { jo.nod(t); for (let i = 0; i < 6; i++) { const q = (t * 0.25 + i / 6) % 1; fx.puff({ x: 10.2 + q * 1.6, y: 6.9 + q * 3, z: -9.0 }, 0.3 + q * 0.8, '#fff6ea', { alpha: 0.7 * (1 - q), age: q, hot: 0, seed: i / 6 }) } } }
   } },
-  newlywedsTwo: { act: 'sunset', tall: 10.5, aim: [2.6, 2.7, -3.6], pitch: 0.3, yaw: -0.24, bubble: { desk: 'left', phone: 'up' }, build(k) {
+  newlywedsTwo: { act: 'sunset', tall: 10.5, aim: [2.6, 2.7, -3.6], pitch: 0.3, yaw: -0.24, bubble: 'up', build(k) {
     coast(k, { deep: 13, top: '#d8c98e' }); k.you(-9.8, 5.2, 0)
     const { car, cans } = weddingShip(); car.position.set(8.8, 0.28, -7.7); car.rotation.y = 0.16; k.add(car)
     still(k, (g) => {

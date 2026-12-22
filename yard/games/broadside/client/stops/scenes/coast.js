@@ -26,11 +26,11 @@ export const COAST = {
   } },
   parkingLot: { act: 'sunset', tall: 12, aim: [2.4, 1.6, -7.5], pitch: 0.4, yaw: -0.2, bubble: 'left', build(k) {
     coast(k, { deep: 3, back: false }); k.you(-8.4, 5.4, 0.04)
-    k.add(pad(rect(-62, 62, -30.5, -2.3), { y: 0.34, top: '#9486dc', side: '#d98aa8', deep: 9 }))
+    k.add(pad(rect(-88, 88, -30.5, -2.3), { y: 0.34, top: '#9486dc', side: '#d98aa8', deep: 9 }))
     // sixty across and five deep: three hundred
-    const g = new Geo(), W = 2.9, L = 4.6, rows = [-3.0, -10.3, -14.9, -22.2, -26.8 + 1.4], y = 0.35, bar = (x0, x1, z0, z1) => g.face([[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], [0, 1, 0])
-    g.with('#fffaf0', flat, () => { for (const z of rows) { for (let i = -21; i <= 21; i++) bar(i * W - 0.07, i * W + 0.07, z - L, z); bar(-61, 61, z - L - 0.07, z - L + 0.07) } })
-    g.with('#ffd23f', { r: 0.45, d: 0, g: 0.25 }, () => { for (const z of rows) for (let i = -21; i < 21; i++) g.at((i + 0.5) * W, y + 0.01, z - L / 2, () => g.flat(STAR(1.05, 0.45).map(([a, b]) => [a, -b]), 0)) })
+    const g = new Geo(), W = 2.9, L = 4.6, rows = [-3.0, -10.3, -14.9, -22.2, -25.4], y = 0.35, bar = (x0, x1, z0, z1) => g.face([[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], [0, 1, 0])
+    g.with('#fffaf0', flat, () => { for (const z of rows) { for (let i = -30; i <= 30; i++) bar(i * W - 0.07, i * W + 0.07, z - L, z); bar(-87, 87, z - L - 0.07, z - L + 0.07) } })
+    g.with('#ffd23f', { r: 0.45, d: 0, g: 0.25 }, () => { for (const z of rows) for (let i = -30; i < 30; i++) g.at((i + 0.5) * W, y + 0.01, z - L / 2, () => g.flat(STAR(1.05, 0.45).map(([a, b]) => [a, -b]), 0)) })
     k.add(many(g.bake({ ao: false }), 1))
     // the way in: a booth, a striped arm, and her star on a pole
     const h = new Geo()
@@ -101,9 +101,9 @@ export const COAST = {
       g.bar([P[0], 0.36, P[1] + 0.3], [P[0], T0 + 0.4, P[1] - 0.8], 0.06, 5)
     })
     k.add(many(g.bake({ maxEdge: 1 }), 1))
-    const on = new Geo().ink('#ff0a2c', { g: 1.7, d: 0, t: -1 }); ball(on, 0, 0.16, 0, 0.44, 14); const red = k.add(many(on.bake({ ao: false }), 1)); red.position.set(P[0] + 0.02, 0.28 + T0 + 4.12 * big, P[1] - 0.26)
+    const on = new Geo().ink('#ff0a2c', { g: 0.9, r: 0.3, d: 0, t: -1 }); ball(on, 0, 0.16, 0, 0.44, 14); const red = k.add(many(on.bake({ ao: false }), 1)); red.position.set(P[0] + 0.02, 0.28 + T0 + 4.12 * big, P[1] - 0.26)
     const jo = k.add(someone('jo', L[0], 0.3 + up, L[1], { a: 0.95, pose: [[0.12, -0.36, 0.05], [0.0, 0.08, 0.42]] }))
-    return { says: jo.mouth, tick(t) { jo.nod(t); const lit = Math.sin(t * 3.4 + 2) > -0.55; red.state.setX(0, lit ? 0 : 0.96); red.state.needsUpdate = true; if (lit) flash({ x: P[0], y: 8, z: P[1] + 0.8 }, '#ff4a6a', 1.6, 2.4) } }
+    return { says: jo.mouth, tick(t) { jo.nod(t); const lit = Math.sin(t * 3.4 + 2) > -0.55; red.state.setX(0, lit ? 0 : 1); red.state.needsUpdate = true } }
   } },
   telescope: { act: 'sunset', tall: 10.4, aim: [1.6, 3.4, -5], pitch: 0.26, yaw: 0.3, bubble: 'right', build(k) {
     coast(k, { deep: 9, back: false }); k.you(-6.6, 5.6, 0.0)

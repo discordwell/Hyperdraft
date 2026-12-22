@@ -9,8 +9,8 @@ import { END, map, sheet } from '../paper.js'
 
 const CARS = ['#ff8fb4', '#ffffff', '#ffc31f', '#8fd8c8', '#e2304a', '#9b7fe0', '#5fc6e8', '#ffd9a0', '#2fae7c'], KIND = ['van', 'saloon', 'barge', 'tug', 'saloon', 'van']
 /** Somebody standing on the ship, in the ship's own measure. */
-const aboard = (ship, who, x, y, z, o) => { const m = someone(who, x, y, z, o); ship.sway.add(m); return m }
-const mouthOf = (ship, m) => { const p = new T.Vector3(...m.mouth); ship.updateWorldMatrix(true, true); return ship.sway.localToWorld(p).toArray() }
+export const aboard = (ship, who, x, y, z, o) => { const m = someone(who, x, y, z, o); ship.sway.add(m); return m }
+export const mouthOf = (ship, m) => { const p = new T.Vector3(...m.mouth); ship.updateWorldMatrix(true, true); return ship.sway.localToWorld(p).toArray() }
 
 export const SEAM = {
   busOnGrass: { act: 'dawn', tall: 9.6, wide: 9.6, aim: [1.0, 2.9, -4.2], pitch: 0.33, yaw: 0.1, bubble: 'up', build(k) {

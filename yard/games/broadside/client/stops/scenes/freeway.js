@@ -1,6 +1,6 @@
 // The Freeway: noon, white and yellow, and nobody getting anywhere.
 import * as T from 'three'
-import { Geo, HUE, many, unit, lampMat, rng, rect, round, ring, inset } from '../../board/look/kit.js'
+import { Geo, many, unit, lampMat, rng, rect, round, ring, inset } from '../../board/look/kit.js'
 import * as S from '../../board/look/ships.js'
 import { film, guardRail, cones } from '../../board/look/road.js'
 import { ball, person, someone } from '../cast.js'
@@ -35,19 +35,18 @@ function bend(g, f, max = 0.4) {
   return g
 }
 /** A plain ship, bow to +X, with a flat roof (at `roof`) that somebody can stand on. The bow is empty, so that it can be bent. */
-function plain(g, r, { L = 8, W = 3, c, roof = 3.1, bow = 2.6, front = '#8fc4ff' }) {
+function plain(g, r, { L = 8, W = 3, c, roof = 3.1, bow = 2.6 }) {
   const x1 = L / 2, x0 = -x1, w = W / 2, D = 1.45, c0 = x0 + 0.9, c1 = x1 - bow
   g.ink('#43305f').prism(inset(round(x0, x1, -w, w, 0.5, 3), 0.18), 0.08, 0.5, { bb: 0.14, bev: 0 })
   g.ink(c, { r: 0.32, d: 0.5 }).prism(round(x0, x1, -w, w, 0.5, 3), 0.42, D, { bev: 0.14, bb: 0.1, top: { c: CREAM, r: 0.6 }, edge: { c: '#ffffff', d: 0 } })
   g.ink(CREAM, { r: 0.45, d: 0.5 }).prism(round(c0, c1, -w + 0.22, w - 0.22, 0.35, 3), D - 0.02, roof - 0.25, { bev: 0.05 }); g.ink(c, { r: 0.4, d: 0 }).prism(round(c0 - 0.12, c1 + 0.12, -w + 0.1, w - 0.1, 0.35, 3), roof - 0.25, roof, { bev: 0.08 })
   g.lights(c0 + 0.25, c1 - 0.25, -w + 0.22, w - 0.22, D + 0.22, 3, r, { rowH: 0.3, gap: 0.28, size: [0.14, 0.17], lit: 0.7 })
   for (const s of [-1, 1]) g.windows([x0 + 0.6, 0.62, s * w], [L - bow - 0.6, 0, 0], [0, 0.55, 0], [0, 0, s], 20, 2, { rand: r, size: [0.1, 0.12] })
-  g.ink(front, { r: 0.06, m: 0.3, d: 0, g: 0.5 }).box(c1 + 0.01, D + 0.35, 0, 0.06, 0.7, W - 1.1, { bev: 0 })
+  g.ink('#8fc4ff', { r: 0.06, m: 0.3, d: 0, g: 0.5 }).box(c1 + 0.01, D + 0.35, 0, 0.06, 0.7, W - 1.1, { bev: 0 })
   g.with('#f4efff', { d: 0 }, () => g.rail(inset(round(x0, x1 - bow, -w, w, 0.5, 3), 0.1), D, 0.14, 0.5)); S.tyre(g, x0 + 0.1, 0.75, 0, 0.55, 0.7, { seg: 14 })
-  return { x0, x1, D }
 }
 /** Officer Dunn's patrol ship: white doors with a star, and red and blue on the roof. The hood is long enough to have lunch on. */
-function patrol() {
+export function patrol() {
   const g = new Geo(), r = rng(41), D = 1.6, lamps = [], plan = [[4.7, -1.0], [4.7, 1.0], [4.0, 1.75], [-4.2, 1.8], [-4.7, 1.3], [-4.7, -1.3], [-4.2, -1.8], [4.0, -1.75]]
   g.ink('#43305f').prism(inset(plan, 0.2), 0.08, 0.5, { bb: 0.16, bev: 0 }); g.ink(BLUE, { r: 0.3, d: 0.6 }).prism(plan, 0.42, D, { bev: 0.14, bb: 0.1, top: { c: '#e6efff', r: 0.45 }, edge: { c: '#ffffff', d: 0 } })
   g.with(WHITE, { r: 0.35, d: 0 }, () => { for (const s of [-1, 1]) g.box(-1.1, 0.5, s * 1.78, 3.7, 1.0, 0.12) }); for (const s of [-1, 1]) g.at(-1.1, 1.0, s * 1.84, s > 0 ? 0 : Math.PI, () => { g.with(BLUE, toy, () => slab(g, disc(0.42), 0, 0.05, { bev: 0 })); g.with(SUN, { r: 0.3, m: 0.4, d: 0 }, () => slab(g, star(0.36), 0.04, 0.1)) })
@@ -76,7 +75,7 @@ function holed(out, hole, { y = 0.3, top = SHOULDER.top, side = SHOULDER.side } 
 const cross = (g, at) => g.with(INK, toy, () => { for (const s of [-1, 1]) g.at(s * 0.078, at.mouth + 0.05, 0.178, [0, 0, s * 0.45], () => g.box(0, 0, 0, 0.1, 0.03, 0.025, { bev: 0 })) })
 /** What every man on a site wears. */
 const helmet = (c = SUN, vest = true) => (g, at) => { g.with(c, { r: 0.35, d: 0 }, () => g.at(0, at.mouth + 0.05, -0.01, () => { g.lathe([[0.21, 0], [0.2, 0.09], [0.13, 0.17], [0, 0.2]], 12); g.box(0, -0.01, 0.1, 0.3, 0.03, 0.3, { bev: 0.01 }) })); if (vest) g.with('#ffef5a', { r: 0.5, d: 0, g: 0.5, t: -1 }, () => { for (const y of [0.12, 0.26]) g.box(0, at.shoulder - y - 0.05, 0, 0.5, 0.05, 0.4, { bev: 0 }) }) }
-/** Ribbon of road over the deep, `w` wide along points [x, z], with its edges painted. */
+/** A strip of road `w` wide along points [x, z]. Returns its two edges. */
 function lane(k, pts, w) {
   const side = (s) => pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [p[0] - (b[1] - a[1]) / l * w / 2 * s, p[1] + (b[0] - a[0]) / l * w / 2 * s] })
   k.add(film(k.act, [[...side(1), ...side(-1).reverse()]])); return [side(1), side(-1)]
@@ -108,9 +107,9 @@ export const FREEWAY = {
   witness: { act: 'noon', tall: 10, aim: [3.6, 2.7, -4.6], pitch: 0.34, yaw: 0.12, bubble: 'right', build(k) {
     verge(k, [pad(rect(-60, 60, -12, -0.05), SHOULDER)], { gap: [-6, 13] }); k.you(-8.6, 5.0, 0)
     // each folded up like a paper lantern, as far as its house
-    const wreck = (c, seed, front) => { const g = new Geo(), f = plain(g, rng(seed), { L: 9, W: 3.4, c, roof: 3.5, bow: 3.4, front }), x = f.x1 - 3.1; g.with(chrome.c, chrome, () => g.box(f.x1 + 0.1, 0.5, 0, 0.3, 0.5, 3.3, { bev: 0.1, bb: 0.1 }))
+    const wreck = (c, seed) => { const g = new Geo(), x = 1.4; plain(g, rng(seed), { L: 9, W: 3.4, c, roof: 3.5, bow: 3.4 }); g.with(chrome.c, chrome, () => g.box(4.6, 0.5, 0, 0.3, 0.5, 3.3, { bev: 0.1, bb: 0.1 }))
       return bend(g, (X, Y, Z) => { if (X < x) return; const q = (X - x) / 3.1, t = Math.abs((q * 3.5 + seed * 0.5) % 1 * 2 - 1); return [x + (X - x) * 0.52, Y + q * q * 1.7 + (t - 0.4) * 0.42 * Math.min(1, Y), Z * (1 + (t - 0.4) * 0.34)] }) }
-    const a = still(k, wreck('#ff6a8c', 1, '#8fc4ff')), b = still(k, wreck('#ffc31f', 2, '#8fc4ff')); a.position.set(0.9, 0.3, -7.8); a.rotation.set(0, 0.06, 0.09); b.position.set(6.4, 0.3, -7.6); b.rotation.set(0, Math.PI + 0.1, 0.09)
+    const a = still(k, wreck('#ff6a8c', 1)), b = still(k, wreck('#ffc31f', 2)); a.position.set(0.9, 0.3, -7.8); a.rotation.set(0, 0.06, 0.09); b.position.set(6.4, 0.3, -7.6); b.rotation.set(0, Math.PI + 0.1, 0.09)
     const g = new Geo(); g.at(3.0, 0.3, -2.9, [0, 0.4, Math.PI / 2], () => S.tyre(g, 0, 0, 0, 0.55, 0.45, { seg: 14 })); g.with('#ff6a8c', { r: 0.35 }, () => g.at(6.4, 0.3, -3.4, [0.1, 0.7, 0.05], () => g.box(0, 0, 0, 1.3, 0.08, 0.8))); g.with(SUN, { r: 0.35 }, () => g.at(1.0, 0.3, -3.3, [0.05, -0.4, 0.12], () => g.box(0, 0, 0, 0.9, 0.08, 0.6))); still(k, g)
     const law = patrol(); k.add(law); law.place(15.8, -3.0, Math.PI - 0.12); law.lamps({ head: 0.6 })
     const him = k.add(someone({ coat: '#39a7b8', hair: '#5a3a2a' }, -0.4, 3.75, -7.3, { a: 0.45, pose: 'point', seed: 3, held: cross })), her = k.add(someone({ coat: '#8d6bd8', hair: '#c9803c', long: 1 }, 7.6, 3.75, -7.1, { a: -0.45, pose: [[0.44, 0.06, 0.1], [0.2, -0.2, 0.02]], seed: 8, held: cross }))
@@ -122,7 +121,7 @@ export const FREEWAY = {
   insurance: { act: 'noon', tall: 9.2, aim: [3.6, 2.6, -4], pitch: 0.33, yaw: 0.16, bubble: 'right', build(k) {
     verge(k, [pad(rect(-60, 60, -12, -0.05), SHOULDER)], { gap: [-7, 13] }); k.you(-8.8, 5.0, 0)
     // his own ship: small, polished, hit from both ends, and with a plaster on each
-    const g = new Geo(), f = plain(g, rng(6), { L: 6.4, W: 2.8, c: '#1fae9a', roof: 2.8, bow: 1.7 }); g.with(chrome.c, chrome, () => { for (const s of [-1, 1]) g.box(s * 3.3, 0.5, 0, 0.26, 0.42, 2.7, { bev: 0.1, bb: 0.1 }) })
+    const g = new Geo(); plain(g, rng(6), { L: 6.4, W: 2.8, c: '#1fae9a', roof: 2.8, bow: 1.7 }); g.with(chrome.c, chrome, () => { for (const s of [-1, 1]) g.box(s * 3.3, 0.5, 0, 0.26, 0.42, 2.7, { bev: 0.1, bb: 0.1 }) })
     bend(g, (X, Y, Z) => { const d = Math.hypot(Y - 1.0, Z - 0.5) / 1.5, q = Math.abs(X) - 1.6; if (d > 1 || q < 0) return; return [X - Math.sign(X) * q * 0.62 * (1 - d * d), Y, Z] }, 0.3)
     for (const x of [-2.15, 1.95]) for (const a of [0.7, -0.7]) g.at(x, 1.0, 1.42, [0, 0, a], () => { g.with('#ffb98a', toy, () => slab(g, round(-0.62, 0.62, -0.17, 0.17, 0.16, 3), 0, 0.05, { bev: 0.02 })); g.with('#ffe3cf', toy, () => g.box(0, -0.15, 0.05, 0.36, 0.3, 0.02, { bev: 0 })) })
     // what he sells, turning on the roof
@@ -250,7 +249,7 @@ export const FREEWAY = {
     const g = new Geo(), r = rng(31)
     // the roof over it all, and the shop he has walked out of
     const c = new Geo(); g.with(WHITE, { r: 0.4, d: 0 }, () => { for (const x of [-3.0, 10.4]) g.box(x, 0.3, -9.6, 0.6, 6.2, 0.6) }); c.with(WHITE, { r: 0.4, d: 0 }, () => c.prism(round(-4.6, 12.0, -12.4, -7.2, 0.8, 4), 6.4, 7.5, { bev: 0.1, bb: 0.1, top: { c: '#ffe9a8', r: 0.7 } })); c.with(RED, { r: 0.35, d: 0 }, () => c.prism(round(-4.68, 12.08, -12.48, -7.12, 0.85, 4), 6.75, 7.15, { bev: 0 }))
-    g.with('#ffdca8', { r: 0.6, d: 0 }, () => g.prism(rect(-1.4, 9.2, -12.0, -9.4), 0.3, 4.2, { bev: 0.08, top: { c: '#ffd9a0' } })); g.with({ c: '#ffe7a6', g: 0.9, d: 0, t: -1 }, () => { g.box(7.9, 0.4, -9.4, 1.3, 2.5, 0.1, { bev: 0 }); for (const x of [-0.2, 2.3, 4.8]) g.box(x + 0.6, 1.5, -9.4, 2.1, 1.5, 0.1, { bev: 0 }) }); for (let i = 0; i < 14; i++) c.with(i % 2 ? '#ffffff' : '#ff8fb4', { r: 0.8, d: 0 }, () => c.at(-1.2 + i * 0.75, 3.3, -9.4, [0.7, 0, 0], () => c.box(0.18, 0, 0.5, 0.75, 0.06, 1.1, { bev: 0 }))); still(k, c, { ao: false })
+    g.with('#ffb9a6', { r: 0.6, d: 0, g: 0.16, t: -1 }, () => g.prism(rect(-1.4, 9.2, -12.0, -9.4), 0.3, 4.2, { bev: 0.08, top: { c: '#ffd9a0' } })); g.with({ c: '#ffe7a6', g: 0.9, d: 0, t: -1 }, () => { g.box(7.9, 0.4, -9.4, 1.3, 2.5, 0.1, { bev: 0 }); for (const x of [-0.2, 2.3, 4.8]) g.box(x + 0.6, 1.5, -9.4, 2.1, 1.5, 0.1, { bev: 0 }) }); for (let i = 0; i < 14; i++) c.with(i % 2 ? '#ffffff' : '#ff8fb4', { r: 0.8, d: 0 }, () => c.at(-1.2 + i * 0.75, 3.3, -9.4, [0.7, 0, 0], () => c.box(0.18, 0, 0.5, 0.75, 0.06, 1.1, { bev: 0 }))); still(k, c, { ao: false })
     // pumps as big as towers, with people living in them
     const pump = (x, z, c, low) => g.at(x, 0.3, z, () => {
       g.with('#7a66b4', { r: 0.7, d: 0.3 }, () => g.prism(round(-1.9, 1.9, -1.4, 1.4, 0.4, 3), 0, 0.35, { bev: 0.1 })); g.with(c, { r: 0.32, d: 0.2 }, () => { g.prism(round(-1.4, 1.4, -0.95, 0.95, 0.4, 4), 0.35, 5.6, { bev: 0.25 }); g.prism(round(-0.95, 0.95, -0.7, 0.7, 0.35, 4), 5.6, 5.95, { bev: 0.1 }) }); g.with(CREAM, toy, () => { g.box(0, 3.15, 0.95, 2.2, 2.1, 0.08); g.box(0, 0.35, 0.96, 0.4, 0.62, 0.06, { bev: 0 }) })
