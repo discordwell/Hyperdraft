@@ -23,7 +23,7 @@ const check: Check = {
   rows: ["L47"],
   level: "data",
   cls: "gate",
-  holds: { stage: true, for: "licence", why: "a music bed without its licence", only: [BED_LICENCE] },
+  side: { is: "advice", why: "music without its licence", beforeHosting: [BED_LICENCE] },
   stages: ["G5", "J1"],
   plants: ["audio.silent-event", "audio.bed-not-cc0"],
   // The report imports the synth and the loudness meter, so it loads when the check runs, not with the registry.

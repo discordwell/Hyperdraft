@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import type { DesignBox } from "../src/game.ts";
 import type { Form, Size } from "../src/layout/screens.ts";
-import { FORMS, MIN_SCALE, NARROW, WIDE, between, boxFor, boxOf, smallestFor } from "../src/layout/screens.ts";
+import { FORMS, MIN_SCALE, NARROW, WIDE, WIDEST, between, boxFor, boxOf, smallestFor } from "../src/layout/screens.ts";
 
 /** `boxFor` as it stood on yard-kit before the phone form (3e81700a0), copied whole: the desk box's reference. */
 function frozenBoxFor(viewport: Size): { readonly ok: true; readonly box: Omit<DesignBox, "form"> } | { readonly ok: false; readonly reason: "landscape" } {
@@ -63,6 +63,43 @@ describe("the desk form", () => {
 
   it("keeps the desk's constants as its range", () => {
     expect(FORMS.desk).toEqual({ narrow: NARROW, wide: WIDE, minScale: MIN_SCALE });
+  });
+});
+
+// Regression (the owner's window, 2026-12-22): at 1728 by 934 a plain band 117 px wide stood at each side of every page of
+// both games he plays. A game that asks (game.ts `GameClient.fillsWindow`) gets a box as wide as the window.
+describe("the box of a game that fills the window", () => {
+  const boxAt = (w: number, h: number, fills: boolean) => {
+    const r = boxOf({ w, h }, ["desk", "phone"], undefined, fills);
+    if (!r.ok) throw new Error(`no box at ${w}x${h}`);
+    return r.box;
+  };
+
+  it("is as wide as the window, at the height and scale the box always had", () => {
+    for (const [w, h, wide, high] of [[1728, 934, 1665, 900], [1920, 1080, 1600, 900], [1280, 720, 1365, 768], [1500, 850, 1500, 850], [2560, 1440, 1600, 900]] as const) {
+      const b = boxAt(w, h, true);
+      expect([Math.round(b.size.w), b.size.h], `${w}x${h}`).toEqual([wide, high]);
+      expect(b.scale).toBe(boxAt(w, h, false).scale);
+      expect(b.offset.x).toBeCloseTo(0, 6);
+      expect(b.size.w * b.scale).toBeCloseTo(w, 6);
+    }
+  });
+
+  it("stops at its widest, in the middle of a wider window", () => {
+    const b = boxAt(2400, 900, true);
+    expect(b.size).toEqual({ w: WIDEST, h: 900 });
+    expect(b.offset).toEqual({ x: 300, y: 0 });
+  });
+
+  it("is today's box to the bit in a window no wider than its shape, and on a phone", () => {
+    for (const v of grid()) {
+      const was = boxOf(v, ["desk", "phone"]);
+      const now = boxOf(v, ["desk", "phone"], undefined, true);
+      if (was.ok && was.box.form === "desk" && was.box.offset.x > 0) continue;
+      expect(now, `${v.w}x${v.h}`).toStrictEqual(was);
+    }
+    expect(boxAt(1440, 900, true)).toStrictEqual(boxAt(1440, 900, false));
+    expect(boxAt(844, 390, true)).toStrictEqual(boxAt(844, 390, false));
   });
 });
 

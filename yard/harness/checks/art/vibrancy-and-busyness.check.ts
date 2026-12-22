@@ -11,7 +11,7 @@ const check: Check = {
   rows: ["L57"],
   level: "data",
   cls: "band",
-  holds: { stage: false, why: "a measure of colour and busyness" },
+  side: { is: "advice", why: "a measure of colour and busyness" },
   stages: ["T6", "G1", "G3", "F1"],
   target: "art.vibrancy",
   plants: ["art.discarded-dull", "art.busy-original", "art.partial-read"],

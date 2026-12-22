@@ -185,7 +185,7 @@ const OP_SAYS: OpSays = {
   digAll: () => ({ makes: [T.ore, T.noise], reads: [T.seam] }),
   seamAdd: () => ({ reads: [T.seam] }),
   oreExtra: () => ({ makes: [T.ore] }),
-  oreTwice: () => ({ makes: [T.ore] }),
+  oreAgain: () => ({ makes: [T.ore] }),
   again: () => NONE,
   acrossGap: () => NONE,
   drawNext: () => NONE,
@@ -424,6 +424,19 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   [`t:${T.fire}`]: ["trigger", "triggers", "activate", "activates", "goes off"],
   [`t:${T.block}`]: ["slot", "slots"],
   [`t:${T.work}`]: ["end turn", "end my turn", "end the turn"],
+  // A foe by the short of its name, as a player asks of it.
+  "e:delve_wolf": ["wolf", "wolves"],
+  "e:delve_bear": ["bear"],
+  "e:delve_tor": ["the tor"],
+  "e:delve_dam": ["the mother"],
+  "e:delve_gnawer": ["gnawer"],
+  "e:delve_eel": ["eel"],
+  "e:delve_shell": ["shell beast"],
+  "e:delve_serpent": ["serpent", "snake"],
+  "e:delve_hod": ["hod carrier"],
+  "e:delve_climber": ["climber"],
+  "e:delve_household": ["the miner"],
+  "e:delve_hornblower": ["horn blower", "hornblower"],
 };
 
 export const terms: GameTerms = {
@@ -490,6 +503,7 @@ export const terms: GameTerms = {
         "A card's tier is its metal: wood, stone, bluesilver, lake-iron, then roots-metal, each stronger than the last.",
         "The forge raises a card's tier after a fight.",
         "In a Work a card fires at its tier, raised by every tier it gained to its left. A gained tier lasts this Work, stacks, and has no top.",
+        "A lifted card hits, guards and digs for more. The tiers, the lights and the cards a card gives go by its own metal, so only the forge raises those.",
         "A card that fires a tier higher for the rest of the fight keeps that tier until the fight ends.",
       ],
       rules: ["course.tier", "course.forge"],
@@ -796,7 +810,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["digs?", "dug", "digging"],
       short: "A card that digs, laid on the seam's face, takes ore from the seam. Each ore dug makes one noise.",
-      page: ["A card that digs, laid on the seam's face, digs ore in place of the rest of its words.", "Each ore dug makes one noise, unless a Muffle to its left quiets it.", "Ore dug goes to the pack as the fight is won."],
+      page: ["A card that digs, laid on the seam's face, digs ore in place of the rest of its words.", "Each ore dug makes one noise, unless a Muffle to its left quiets it. Ore shaken loose is no dig, and is heard all the same.", "Ore dug goes to the pack as the fight is won."],
       rules: ["course.face", "noise.heard"],
     }),
     row({

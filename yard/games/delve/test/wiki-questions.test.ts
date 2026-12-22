@@ -7,8 +7,8 @@
 // card's number is never written down either: a proof measures it in one fight and holds the other fight to it.
 
 import { describe, expect, it } from "vitest";
-import type { ActionDef, CardUid, CaseDef, EnemyDef, EventBlock, Game, GameEvent, GameState, Json, LogEntry, Op } from "../../../packages/core/src/index.ts";
-import { actionId, caseId, enemyId, legalAction, observe, step } from "../../../packages/core/src/index.ts";
+import type { ActionDef, CardUid, CaseDef, EnemyDef, EventBlock, Game, GameEvent, GameState, Json, LogEntry, Op, PassPay } from "../../../packages/core/src/index.ts";
+import { actionId, caseId, enemyId, legalAction, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
@@ -39,7 +39,8 @@ function foeDef(f: Foe, i: number): EnemyDef {
 }
 
 type Card = KindKey | readonly [KindKey, number];
-type Setup = { readonly place?: Place; readonly foes?: readonly Foe[]; readonly seam?: CourseCaseData["seam"]; readonly ore?: CourseRun["ore"] };
+/** `foes` are the test's own, or the pack's as it writes them. */
+type Setup = { readonly place?: Place; readonly foes?: readonly (Foe | EnemyDef)[]; readonly seam?: CourseCaseData["seam"]; readonly ore?: CourseRun["ore"]; readonly hp?: number; readonly seed?: number };
 
 function flat(entries: readonly LogEntry[]): GameEvent[] {
   return entries.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
@@ -51,8 +52,8 @@ class Fight {
   private s: GameState;
   private said: readonly EventBlock[] = [];
 
-  constructor(deck: readonly Card[], { place = "fell", foes = [IDLE], seam, ore }: Setup = {}) {
-    const defs = foes.map(foeDef);
+  constructor(deck: readonly Card[], { place = "fell", foes = [IDLE], seam, ore, hp = HP, seed = 1 }: Setup = {}) {
+    const defs = foes.map((f, i) => ("pattern" in f ? f : foeDef(f, i)));
     // The pack's first fight with its foes, place, seam and waves changed.
     const base = game.content.cases[fightId(1)] as CaseDef;
     const own: CaseDef = {
@@ -64,7 +65,7 @@ class Fight {
     };
     this.game = { ...game, content: { ...game.content, enemies: { ...game.content.enemies, ...Object.fromEntries(defs.map((d) => [d.id, d])) }, cases: { ...game.content.cases, [own.id]: own } } };
     const cards = deck.map((c) => (typeof c === "string" ? ([c, 1] as const) : c));
-    this.s = encounterState(this.game, { caseId: own.id, difficulty: "regular", soured: false, deck: cards.map(([k, tier]) => ({ card: kindId(k), upgraded: tier > 0, tier })), relics: [], flags: [], hp: HP }, 1);
+    this.s = encounterState(this.game, { caseId: own.id, difficulty: "regular", soured: false, deck: cards.map(([k, tier]) => ({ card: kindId(k), upgraded: tier > 0, tier })), relics: [], flags: [], hp }, seed);
     if (ore !== undefined) this.s.run.mech = { ...this.s.run.mech, [COURSE]: { ore: { ...ore } } satisfies CourseRun };
   }
 
@@ -152,6 +153,10 @@ class Fight {
   on(block: number) {
     return this.course.blocks[block - 1]!.stands;
   }
+  /** The move a foe shows for this turn, by its name: null in the dark, and once the foe has gone. */
+  next(i = 0): string | null {
+    return this.screen.enemies[i]?.intent?.name ?? null;
+  }
   /** Whether each foe's intent shows. */
   get shown(): boolean[] {
     return this.screen.enemies.map((e) => e.intent !== null);
@@ -169,6 +174,19 @@ class Fight {
   }
   get ore(): CourseRun["ore"] {
     return (this.s.run.mech![COURSE] as unknown as CourseRun).ore;
+  }
+
+  // The cards the fight offers, once it is won and the forge is left.
+  /** What Skip says it pays, or null where it says nothing. */
+  get skipSays(): PassPay | null {
+    const { screen } = observe(this.game, this.s);
+    return screen.view === "reward" && screen.choice.choice === "card" ? (screen.choice.pass ?? null) : null;
+  }
+  skip(): this {
+    return this.act("skipCard");
+  }
+  get gold(): number {
+    return this.s.run.gold;
   }
 }
 
@@ -258,6 +276,43 @@ const PROOFS: Readonly<Record<string, Proof>> = {
         expect(f.work("lamp@1").shown).toEqual([true, true]);
         expect(f.work("brace@1").shown).toEqual([true, true]);
       }
+    },
+  },
+  "next-move": {
+    says: "fact",
+    shows: "every foe of the pack at the front: one that repeats its moves makes them in its order twice round in two runs, cards laid or not; one that picks makes only the moves it lists, in another order in another run; a night thing that shies from a light makes the move after the one it lost",
+    play: () => {
+      const foes = Object.values(game.content.enemies) as EnemyDef[];
+      const named = (d: EnemyDef, id: string): string => d.pattern.actions.find((a) => a.id === id)!.name;
+      const orderOf = (d: EnemyDef): string[] => (d.pattern.then.kind === "cycle" ? [...d.pattern.opener, ...d.pattern.then.order, ...d.pattern.then.order] : []).map((id) => named(d, id));
+      const TURNS = 9;
+      const moves = (d: EnemyDef, seed: number, rows: readonly string[] = [""]): (string | null)[] => {
+        const f = fight(["wedge", "pick"], { foes: [{ ...d, hp: 90_000 }], hp: 90_000, seed });
+        return Array.from({ length: TURNS }, (_, turn) => {
+          const shown = f.next();
+          // Some foes take a card or a block: the row is laid on the turns it may be.
+          const row = rows[turn % rows.length]!;
+          f.work(f.may(row) ? row : "");
+          return shown;
+        });
+      };
+      for (const d of foes) {
+        const runs = [moves(d, 1), moves(d, 2, ["wedge@1 pick@2", "pick@3", ""])];
+        if (d.pattern.then.kind === "cycle") {
+          const order = orderOf(d).slice(0, TURNS);
+          for (const run of runs) expect(run.slice(0, order.length), d.name).toEqual(order);
+        } else {
+          const listed = d.pattern.then.options.map((o) => named(d, o.action));
+          for (const run of runs) for (const move of run) expect(listed, d.name).toContain(move);
+          expect(runs[0], d.name).not.toEqual(runs[1]);
+        }
+      }
+      const shy = foes.find((d) => d.pattern.then.kind === "cycle" && (d.mech?.[COURSE] as CourseFoeData | undefined)?.night === true)!;
+      const behind = fight(["lamp"], { foes: [IDLE, { ...shy, hp: 90_000 }] });
+      expect(behind.next(1)).toBeNull();
+      behind.work("lamp@1");
+      expect(behind.events(COURSE)).toContain("shied");
+      expect([behind.next(1), behind.hp]).toEqual([orderOf(shy)[1], HP]);
     },
   },
   "cairn-left": {
@@ -360,6 +415,28 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       const once = fight(deck, { seam: seam(90) }).work("pick@4").course.dug;
       const twice = fight(deck, { seam: seam(90) }).work("swing@3 pick@4");
       expect([twice.course.dug, twice.hurt()]).toEqual([2 * once, 0]);
+    },
+  },
+  "lifted-cairn": {
+    says: "no",
+    shows: "a Pick after two Cairns hits for the same next to the second as a block further on; after a bluesilver Cairn it hits for more than after a stone one",
+    play: () => {
+      const deck: Card[] = ["cairn", "cairn", "brace", "pick"];
+      expect(dealt("cairn@1 cairn2@2 pick@3", deck)).toBe(dealt("cairn@1 cairn2@2 brace@3 pick@4", deck, { seam: seam(0) }));
+      expect(dealt("cairn@1 pick@2", [["cairn", 2], "pick"])).toBeGreaterThan(dealt("cairn@1 pick@2", ["cairn", "pick"]));
+    },
+  },
+  "muffled-loose-ore": {
+    says: "no",
+    shows: "a Muffle quiets the Pick that digs to its right; Shake Loose and Struck Lode after it are heard as they are alone",
+    play: () => {
+      const heard = (row: string, deck: readonly Card[]): number => fight(deck, { seam: seam(90) }).work(row).heard;
+      expect(heard("pick@4", ["muffle", ["pick", 2]])).toBeGreaterThan(0);
+      expect(heard("muffle@1 pick@4", ["muffle", ["pick", 2]])).toBe(0);
+      for (const k of ["shake", "lode"] as const) {
+        expect(heard(`${k}@2`, ["muffle", k])).toBeGreaterThan(0);
+        expect(heard(`muffle@1 ${k}@2`, ["muffle", k])).toBe(heard(`${k}@2`, ["muffle", k]));
+      }
     },
   },
   "lifted-dig": {
@@ -472,6 +549,39 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       // The bluesilver Mattock: no bluesilver raises it, and lake-iron does.
       expect(won({ 2: 99 }).mayRaise("mattock")).toBe(false);
       expect(won({ 3: hard }).raise("mattock").tier("mattock")).toBe(3);
+    },
+  },
+  "skip-pays": {
+    says: "fact",
+    shows: "a fight won with Wren hurt: Skip says some health and some gold, and pays that; with Wren whole it says the gold alone, and pays that",
+    play: () => {
+      for (const hp of [HP - 40, HP]) {
+        const f = fight(["pick"], { foes: [FRAIL], hp }).work("pick@1");
+        const [health, gold, says] = [f.hp, f.gold, f.skipSays!];
+        expect([says.health > 0, says.gold > 0]).toEqual([hp < HP, true]);
+        f.skip();
+        expect([f.hp - health, f.gold - gold]).toEqual([says.health, says.gold]);
+      }
+    },
+  },
+  "first-pair": {
+    says: "fact",
+    shows: "on five runs' first mornings each pair taken puts both its cards in the deck and in the first fight's first hand; one passed over puts neither in",
+    play: () => {
+      for (let n = 1; n <= 5; n++) {
+        const s = newRun(game, { seed: seed(n), difficulty: "regular" });
+        const head = s.screen.screen === "reward" ? s.screen.queue[0] : undefined;
+        if (head?.choice !== "card") throw new Error("the run did not open on the first morning");
+        for (const o of head.options) {
+          const r = step(game, s, { t: "takeCard", card: o.card }, { events: false });
+          if (!r.ok || r.state.screen.screen !== "encounter") throw new Error("no first fight");
+          const { run } = r.state;
+          const deck = Object.values(run.deck).map((c) => c.card);
+          const hand = r.state.screen.enc.piles.hand.map((h) => run.deck[h.uid]!.card);
+          for (const card of [o.card, o.partner!.card]) expect([card, deck.includes(card), hand.includes(card)]).toEqual([card, true, true]);
+          for (const other of head.options.filter((x) => x !== o)) expect(deck).not.toContain(other.card);
+        }
+      }
     },
   },
 };
