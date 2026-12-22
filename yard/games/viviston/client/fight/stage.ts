@@ -1010,6 +1010,7 @@ export class Stage {
     this.teach(t, v);
     this.word(t, v);
     this.effects(t);
+    if (this.cold) this.warm(t);
     g.restore(); t.restore();
     // Why nothing came of it is read first; the card of the same thing lies where that stands (asked for so by the lead, 2026-12-22).
     if (this.refusal !== null && focus === this.refusal.at && this.now - this.refusedAt > reads(this.refusal.text) + 2) this.refusal = null;
@@ -1527,22 +1528,30 @@ export class Stage {
     rest.forEach((q, i) => { const times = this.o.rules.pays(at, q.id); if (times > 1) write(t, `×${times}`, (186 + 76 * (i % 3)) * z, y + (62 + 62 * Math.floor(i / 3)) * z, 20 * z, C.lamp); });
     rest.forEach((q, i) => { t.save(); t.translate((154 + 76 * (i % 3)) * z, y + (42 + 62 * Math.floor(i / 3)) * z); if (q.kind === "plate") plate(t, 24 * z); else if (q.kind === "shell") shell(t, 15 * z, this.now); else { if (won) { t.shadowColor = C.lamp; t.shadowBlur = 18 * z; } const im = this.hulls === null ? null : piece(q.of ?? "picket", q.id); if (im !== null) t.drawImage(im, -50 * z, -41 * z, 100 * z, 82 * z); else wreck(t, q.of ?? "pike", 27 * z); } t.restore(); });
   }
-  private effects(t: CanvasRenderingContext2D): void {
+  /** One of each thing a turn shows, too faint to be seen, in the first picture of the fight: whatever a browser draws for the first time it has to make ready first, and the first shot was held up by it (2026-12-22). */
+  private cold = true;
+  private warm(t: CanvasRenderingContext2D): void {
+    this.cold = false;
+    const x = this.w / 2, y = this.h * 0.4, from = this.now - 0.4, z = this.z, b = { x: x + 60 * z, y: y + 90 * z };
+    this.effects(t, [{ k: "beam", a: { x, y }, b, n: 4, color: "#ffb3a5", from, life: 1 }, { k: "bits", x, y, n: 6, color: "#d2374a", from, life: 1, seed: 1 }, { k: "drops", x, y, n: 4, from, life: 1 }, { k: "ring", x, y, r: 60 * z, color: "#e8cbbf", from, life: 1 }, { k: "say", x, y, text: "−+0123456789", color: "#ff7a68", from, life: 1 }], 0.004);
+  }
+  /** `faint`: how much of them is seen. */
+  private effects(t: CanvasRenderingContext2D, all: readonly Fx[] = this.fx, faint = 1): void {
     const z = this.z;
-    for (const e of this.fx) {
+    for (const e of all) {
       const q = (this.now - e.from) / e.life;
       if (q < 0 || q > 1) continue;
       t.save();
-      if (e.k === "say") { t.globalAlpha = q < 0.7 ? 1 : (1 - q) / 0.3; write(t, e.text, e.x, e.y - 42 * z * ease(q), 38 * z, e.color); }
+      if (e.k === "say") { t.globalAlpha = faint * (q < 0.7 ? 1 : (1 - q) / 0.3); write(t, e.text, e.x, e.y - 42 * z * ease(q), 38 * z, e.color); }
       else if (e.k === "beam") {
         const a = ease(q * 1.7 - 0.7), b = ease(q * 1.7), at = (s: number): [number, number] => [e.a.x + (e.b.x - e.a.x) * s, e.a.y + (e.b.y - e.a.y) * s];
-        t.lineCap = "round"; t.globalCompositeOperation = "lighter";
+        t.globalAlpha = faint; t.lineCap = "round"; t.globalCompositeOperation = "lighter";
         for (const [w, c] of [[5.5, "rgba(255,91,69,.22)"], [2.2, e.color], [0.8, "#fff"]] as const) { t.strokeStyle = c; t.lineWidth = w * (2 + e.n * 0.22) * z; t.beginPath(); t.moveTo(...at(a)); t.lineTo(...at(b)); t.stroke(); }
       } else if (e.k === "bits") for (let i = 0; i < e.n; i++) {
         const s = Math.sin(e.seed + i * 12.9898) * 43758.5453, u = s - Math.floor(s), d = Math.sin(e.seed * 3 + i * 78.233) * 12543.11, w = d - Math.floor(d), far = (30 + 150 * w) * z * (1 - (1 - q) ** 2), turn = u * 6.283;
-        t.globalAlpha = 1 - q; t.fillStyle = e.color; t.save(); t.translate(e.x + Math.cos(turn) * far, e.y + Math.sin(turn) * far + 40 * q * q * z); t.rotate(u * 9 + q * 5); t.fillRect(-4 * z, -1.6 * z, (5 + 7 * w) * z, (2 + 3 * u) * z); t.restore();
-      } else if (e.k === "drops") for (let i = 0; i < e.n; i++) { const s = Math.min(1, Math.max(0, q * 1.35 - i * 0.05)); if (s > 0 && s < 1) { t.globalAlpha = 1 - s; drop(t, e.x + Math.sin(i * 7.3 + e.from) * 24 * z, e.y + 130 * s * s * z, 6 * z); } }
-      else { t.globalAlpha = 1 - q; t.strokeStyle = e.color; t.lineWidth = 7 * z * (1 - q) + 1; t.beginPath(); t.arc(e.x, e.y, e.r * (1.5 - 0.5 * ease(q)), 0, 7); t.stroke(); }
+        t.globalAlpha = faint * (1 - q); t.fillStyle = e.color; t.save(); t.translate(e.x + Math.cos(turn) * far, e.y + Math.sin(turn) * far + 40 * q * q * z); t.rotate(u * 9 + q * 5); t.fillRect(-4 * z, -1.6 * z, (5 + 7 * w) * z, (2 + 3 * u) * z); t.restore();
+      } else if (e.k === "drops") for (let i = 0; i < e.n; i++) { const s = Math.min(1, Math.max(0, q * 1.35 - i * 0.05)); if (s > 0 && s < 1) { t.globalAlpha = faint * (1 - s); drop(t, e.x + Math.sin(i * 7.3 + e.from) * 24 * z, e.y + 130 * s * s * z, 6 * z); } }
+      else { t.globalAlpha = faint * (1 - q); t.strokeStyle = e.color; t.lineWidth = 7 * z * (1 - q) + 1; t.beginPath(); t.arc(e.x, e.y, e.r * (1.5 - 0.5 * ease(q)), 0, 7); t.stroke(); }
       t.restore();
     }
     this.fx = this.fx.filter((e) => this.now - e.from < e.life);

@@ -1,9 +1,26 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import type { Hull } from "../client/fight/hulls-types.ts";
-import { inOrder } from "../ship-painted/hulls.ts";
+import { createHulls, inOrder } from "../ship-painted/hulls.ts";
 
 test("the last ship stays behind its windows while a hand is held over it", () => {
   const hull = (id: string, kind: string): Hull => ({ id, kind, wreck: false }) as Hull, drawn = (...h: Hull[]): string => inOrder(h).map((x) => x.id).join(" ");
   expect(drawn(hull("f2", "station"), hull("f3", "station"), hull("f1", "everythingInItsPlace"))).toBe("f1 f2 f3");
   expect(drawn(hull("f1", "picket"), hull("f2", "greaser"))).toBe("f1 f2");
+});
+
+// A graphics card makes a program ready when it is drawn for the first time: the first "End the turn" of a fight stood still for three quarters of a second when the first gun fired (found on the owner's kind of machine, 2026-12-22).
+test("draws nothing for the first time when a gun fires, a hawser parts or a ship breaks", async () => {
+  const met = new Set<unknown>(); let using: unknown = null;
+  const does: Record<string, unknown> = { useProgram: (p: unknown) => { using = p; }, drawElements: () => void met.add(using), getParameter: () => [0, 0, 1, 1], getShaderParameter: () => true, getProgramParameter: () => true };
+  const card = new Proxy({}, { get: (_, k) => does[String(k)] ?? (/^[A-Z]/.test(String(k)) ? k : String(k).startsWith("create") ? () => ({}) : () => null) });
+  vi.stubGlobal("fetch", async () => ({ ok: true, blob: async () => ({}) }));
+  vi.stubGlobal("createImageBitmap", async () => ({ width: 8, height: 8, close: () => undefined }));
+  try {
+    const hulls = createHulls({ width: 1, height: 1, getContext: () => card } as unknown as HTMLCanvasElement), at = { x: 200, y: 100 };
+    const ship: Hull = { id: "f1", kind: "picket", wreck: false, at, r: 60, lean: 0, number: at, hurt: 0, gripped: 0, hands: [], aims: null, shake: 0, lit: 0, alpha: 1 };
+    hulls.size(400, 300, 1); await hulls.ready(["picket"]);
+    hulls.draw([ship], 1, true); const opened = met.size;
+    hulls.fires("f1", { x: 200, y: 280 }, 5); hulls.draw([ship], 1.1, true); hulls.breaks("f1", null); hulls.draw([], 1.2, true);
+    expect([opened > 1, met.size]).toEqual([true, opened]);
+  } finally { vi.unstubAllGlobals(); }
 });

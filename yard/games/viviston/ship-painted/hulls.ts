@@ -118,6 +118,7 @@ class Yard {
   frame(hulls: readonly Hull[], now: number, calm: boolean): void {
     const { gl } = this, dt = clamp(now - this.now, 0, 0.1); this.now = now;
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+    if (this.cold) this.warm();
     const live = this.halves.filter((x) => now - x.t < 2.6 && now >= x.t - 0.01); this.halves = live;
     for (const x of live) {
       // The half that is not kept: it turns over slowly, falls away behind, and is gone.
@@ -140,6 +141,13 @@ class Yard {
         const { gl, lamp: p } = this; gl.useProgram(p.it); gl.uniform2f(p.at("field"), this.w, this.h); gl.uniform4f(p.at("seat"), h.at.x, h.at.y, h.r * 2.5, 0); gl.uniform1f(p.at("alpha"), lit.alpha); gl.uniform1f(p.at("age"), calm ? 0 : Math.sin(now * 2.3)); gl.bindVertexArray(this.leaf.vao); gl.drawElements(gl.TRIANGLES, this.leaf.count, gl.UNSIGNED_INT, 0); }
     }
     for (const [id, m] of this.had) if (now - m.seen > 3) { this.had.delete(id); this.from.delete(id); }
+  }
+  /** The flame of a gun, a hawser and a lamp are drawn once outside the picture as it opens: a graphics card makes a program ready when it is drawn for the first time, and the first shot of a fight was held up by it (2026-12-22). */
+  private cold = true;
+  private warm(): void {
+    const { gl } = this, far = -1e4; this.cold = false;
+    for (const p of [this.flash, this.lamp]) { gl.useProgram(p.it); gl.uniform2f(p.at("field"), this.w, this.h); gl.uniform4f(p.at("seat"), far, far, 1, 0); gl.uniform1f(p.at("alpha"), 0); gl.uniform1f(p.at("age"), 1); gl.bindVertexArray(this.leaf.vao); gl.drawElements(gl.TRIANGLES, this.leaf.count, gl.UNSIGNED_INT, 0); }
+    const p = this.wire; gl.useProgram(p.it); gl.uniform2f(p.at("field"), this.w, this.h); gl.uniform4f(p.at("ends"), far, far, far + 9, far); gl.uniform4f(p.at("how"), 1, 0, 0, 0); gl.uniform2f(p.at("left"), 0, 0); gl.uniform1f(p.at("alpha"), 0); gl.bindVertexArray(this.line.vao); gl.drawElements(gl.TRIANGLES, this.line.count, gl.UNSIGNED_INT, 0);
   }
   /** Where the other end of its hawser is made fast: to a ship, or off the picture. */
   private tied(h: Hull): Spot { return (h.rope?.from == null ? undefined : this.had.get(h.rope.from)?.tie) ?? { x: h.at.x - this.w * 0.6, y: h.at.y - h.r * 2 }; }

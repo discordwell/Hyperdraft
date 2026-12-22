@@ -268,6 +268,9 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     fragmentShader: 'precision highp float; in vec2 u; out vec4 c; void main(){ float d=length(u); float a=pow(max(0.,1.-d),2.5); float k=pow(max(0.,1.-d*2.4),2.); vec3 l=vec3(.45,.95,.85)*a+vec3(1.)*k; c=vec4(l,a*.25); }',
   }), 64);
   discs.frustumCulled = false; discs.renderOrder = 5; discs.count = 0;
+  /** Her first pictures have the wounds and the sparks in them, of no size: a graphics card makes ready what it is to draw when it draws it for the first time, and that held up the end of the first turn for three quarters of a second (2026-12-22). */
+  let cold = 3;
+  { const all = new THREE.Scene(); all.add(sore, discs); renderer.compile(all, cam); all.clear(); }
 
   function frame(t: number, dt: number): void {
     let moving = false;
@@ -335,8 +338,9 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
       const put = (at: THREE.Vector3, z: number) => { if (n < 64) { M.compose(at, cam.quaternion, new THREE.Vector3(z, z, z)); discs.setMatrixAt(n++, M); } };
       if (s.kind === 'flash') put(s.a, s.size * (0.4 + 1.2 * Math.sqrt(q)) * (1 - q)); else for (let k = 0; k < 7; k++) { const w = clamp(q * 1.15 - k * 0.022); put(s.a.clone().lerp(s.b, w), s.size * (1 - k / 8)); }
     }
+    const first = cold > 0; if (first) { cold--; if (n === 0) discs.setMatrixAt(n++, M.makeScale(0, 0, 0)); }
     discs.count = n; discs.instanceMatrix.needsUpdate = true;
-    scene.clear(); scene.add(hull.group); if (wounds.some((w) => w.w > 0.015)) scene.add(sore); if (n > 0) scene.add(discs);
+    scene.clear(); scene.add(hull.group); if (first || wounds.some((w) => w.w > 0.015)) scene.add(sore); if (n > 0) scene.add(discs);
     renderer.setRenderTarget(null); renderer.render(scene, cam);
     facts.frame = performance.now() - start;
   }
