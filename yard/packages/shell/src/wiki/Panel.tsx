@@ -53,8 +53,31 @@ export function modelDrawn(m: ModelAnswer, seq: number, reason: string | null): 
   return { answer: m.answer, pages: m.pages, from: "model", seq, ...(reason === null ? {} : { reason }) };
 }
 
+/**
+ * A list to look down, not a stack of buttons: each row on the panel's own ground in the letters its page is printed in,
+ * a hairline between, the word first and a `›` at its end. Regression (2026-12-22, the owner's window): every entry was a
+ * button in the display letters, louder than the page it opened, and nine words filled the panel.
+ */
+const ROW_CSS = `
+.wiki-row { display: block; position: relative; box-sizing: border-box; width: 100%; margin: 0; padding: 7px 22px 7px 4px; border: none; border-top: var(--stroke-hair) solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 0; background: none; color: inherit; font-family: var(--font-body); font-size: inherit; line-height: inherit; letter-spacing: normal; text-align: left; text-transform: none; }
+.wiki-row:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+.wiki-row::after { content: "›"; position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 1.3em; opacity: 0.6; }
+.wiki-row .kw { margin-right: 0.35em; border-bottom: none; font-size: 1.15em; font-weight: 700; cursor: inherit; }
+`;
+
+let installed = false;
+function installRowCss(): void {
+  if (installed || typeof document === "undefined") return;
+  installed = true;
+  const el = document.createElement("style");
+  el.id = "yard-wiki-row";
+  el.textContent = ROW_CSS;
+  document.head.append(el);
+}
+
 /** The panel's insides. `tap`: the least a control of it is high. */
 export function WikiBody(props: { readonly tap: number }) {
+  installRowCss();
   const state = useSyncExternalStore(wiki.subscribe, wiki.get, wiki.get)!;
   const store = useStore();
   const snap = useSnap();
@@ -173,7 +196,7 @@ function PageLink(props: { readonly id: string; readonly byId: ReadonlyMap<strin
     );
   }
   return (
-    <button type="button" data-wiki-link={props.id} onClick={() => wiki.open(props.id)} style={{ minHeight: props.tap, padding: "2px 10px", textTransform: "none" }}>
+    <button type="button" data-wiki-link={props.id} onClick={() => wiki.open(props.id)} style={{ minHeight: props.tap, padding: "2px 10px", textTransform: "none", fontFamily: "var(--font-body)", fontSize: "inherit", letterSpacing: "normal" }}>
       {title}
     </button>
   );
@@ -247,10 +270,10 @@ export function AnswerView(props: AnswerProps) {
 function Like(props: { readonly of: readonly Answered[]; readonly tap: number; readonly onChoose: ((x: Answered) => void) | undefined }) {
   if (props.of.length === 0) return null;
   return (
-    <div data-wiki-like="" style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 4 }}>
-      <h3 style={{ margin: 0, fontSize: "var(--fs-md)" }}>{WIKI_WORDS.like}</h3>
+    <div data-wiki-like="" style={{ marginTop: 10 }}>
+      <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-md)" }}>{WIKI_WORDS.like}</h3>
       {props.of.map((x) => (
-        <button key={x.question.id} type="button" data-wiki-like-one={x.question.id} onClick={() => props.onChoose?.(x)} style={{ minHeight: props.tap, padding: "4px 8px", textAlign: "left", textTransform: "none", lineHeight: 1.3 }}>
+        <button key={x.question.id} type="button" className="wiki-row" data-wiki-like-one={x.question.id} onClick={() => props.onChoose?.(x)} style={{ minHeight: props.tap }}>
           {x.question.q}
         </button>
       ))}
@@ -269,13 +292,11 @@ export function WordsIndex(props: { readonly pages: readonly AskPage[]; readonly
   return (
     <section data-wiki-page="index">
       <h3 style={{ margin: "0 0 6px", fontSize: "var(--fs-md)" }}>{WIKI_WORDS.words}</h3>
-      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-        {termsOf.map((p) => (
-          <button key={p.id} type="button" data-wiki-link={p.id} onClick={() => wiki.open(p.id)} style={{ minHeight: props.tap, padding: "4px 8px", textAlign: "left", textTransform: "none", lineHeight: 1.3 }}>
-            <span className="kw">{p.title}</span> {p.short ?? ""}
-          </button>
-        ))}
-      </div>
+      {termsOf.map((p) => (
+        <button key={p.id} type="button" className="wiki-row" data-wiki-link={p.id} onClick={() => wiki.open(p.id)} style={{ minHeight: props.tap }}>
+          <span className="kw">{p.title}</span> {p.short ?? ""}
+        </button>
+      ))}
     </section>
   );
 }
