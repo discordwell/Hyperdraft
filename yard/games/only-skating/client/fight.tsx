@@ -51,6 +51,7 @@ import type { LineChip } from "./line.tsx";
 import { CrowdAsk, CrowdSign } from "./crowd.tsx";
 import { PartPops, SentMark } from "./pops.tsx";
 import { Companion } from "./quits.tsx";
+import { TurnedUp } from "./trace.tsx";
 import { LandingCount } from "./sum.tsx";
 import { LINE_UID, LandMark, Line, NextIn, SkateMark, Sticker, bibleWord, featTerm, landRect, landings, lineFace, offWords, skateEnd } from "./line.tsx";
 import type { Stamp } from "./line.tsx";
@@ -616,6 +617,11 @@ export function Fight(props: Props) {
         </div>
       )}
       {crowd !== null && dealt && <CrowdAsk crowd={crowd} says={wholeLine(enc.stage.line)} rect={l.stage} />}
+      {crowd !== null && dealt && (
+        <div style={{ ...at(l.stage), zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }}>
+          <TurnedUp o={o} w={l.stage.w} h={l.stage.h} side="right" />
+        </div>
+      )}
       <div data-region="band" style={{ position: "absolute", ...band, background: "var(--ink)", color: "var(--paper)", borderTop: "var(--stroke-base) solid var(--line)" }}>
         <div style={{ position: "absolute", left: 0, top: 14, width: l.counters.w, display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
           <Wheel n={dealt ? (presented?.energy ?? null) : null} />

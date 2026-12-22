@@ -511,6 +511,7 @@ function whoWaits(s: Stop, word: string, up: boolean): string {
 
 /** Along the undercity's foot, under each of its stops, who waits there or what it is, so the whole road is read from the hole. A picture: each stop's own tooltip says it too. */
 function RoadSigns(props: { readonly map: MapFacts; readonly geo: ZineGeometry }) {
+  const phone = useForm() === "phone";
   const { map, geo } = props, box = geo.below;
   if (box === null) return null;
   const under = new Set(map.stops.filter(isBelow).map((s) => s.id));
@@ -521,9 +522,11 @@ function RoadSigns(props: { readonly map: MapFacts; readonly geo: ZineGeometry }
         const up = map.paths.some(([a, b]) => a === s.id && !under.has(b)) && map.paths.some(([a, b]) => a === s.id && under.has(b));
         // The last one's part hangs under its ring: its name stands left of that.
         const last = (s as Stop).pays?.relic === true && s.been === undefined;
+        // A phone's stops stand too near each other for every name: it says the way out and who is last.
+        if (phone && !up && (s as Stop).pays?.relic !== true) return null;
         return (
           <span key={s.id} aria-hidden="true" data-road-sign={s.id} style={{ position: "absolute", left: last ? p.x - 20 : p.x, top: box.y + box.h - BELOW_NAME_H - 2, height: BELOW_NAME_H, display: "flex", alignItems: "center", transform: `translateX(${last ? "-100%" : "-50%"})`, whiteSpace: "nowrap", fontSize: "var(--fs-sm)", lineHeight: 1, pointerEvents: "none", textShadow: `0 1px 2px ${POCKET.shade}`, opacity: s.been === undefined ? 1 : 0.5 }}>
-            {whoWaits(s as Stop, map.kinds[s.kind] ?? s.kind, up)}
+            {phone && up ? "Ladder up" : whoWaits(s as Stop, map.kinds[s.kind] ?? s.kind, up)}
           </span>
         );
       })}

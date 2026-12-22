@@ -57,6 +57,16 @@ describe("who came up with her", () => {
     expect(lineIn(game, played).company.free).toEqual([left]);
   });
 
+  // A card kept and then taken out at a Shop stayed "put by" for the rest of the run (found by whole runs, 2026-12-22).
+  it("a card put by that has left her deck before the next fight is put by no longer", () => {
+    const s = at(["finders_keepers"], ["ollie", "five_forty"]);
+    const gone = one(s, "five_forty");
+    const won = wins(s, ["ollie"]);
+    const { [gone]: _, ...deck } = won.run.deck as Record<number, unknown>;
+    const next = goesOn({ ...won, run: { ...won.run, deck: deck as typeof won.run.deck } });
+    expect(lineIn(game, next).company).toMatchObject({ put: [], free: [] });
+  });
+
   it("the Stamp of Approval makes the last trick of a landing free for good when it beats her best, and not when it does not", () => {
     let s = edit(game, at(["stamp_of_approval"], ["ollie", "five_forty", "fifty_fifty"]), (es) => void (es.enc.enemies[0]!.hp = 900));
     const [dear, small] = [one(s, "five_forty"), one(s, "fifty_fifty")];

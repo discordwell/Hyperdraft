@@ -2,7 +2,7 @@
 // the map past Old No from the run's first stop, in the undercity's own red; its own page once Old No is down; and beside
 // her in every fight from then on.
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { relicId } from "../../../packages/core/src/index.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
@@ -20,15 +20,21 @@ import type { PartPop } from "./pops.tsx";
 import { POCKET, SIGN_RED } from "./skin/palette.ts";
 
 type RoadPart = "can_of_worms" | "finders_keepers" | "stamp_of_approval";
-/**
- * Each of them: its figure's art, the picture's shape and where the figure stands in it, as shares of the picture (its
- * height, its width, its foot off the bottom and its middle), and what it says on its way out.
- */
-type Quitter = { readonly art: string; readonly wide: number; readonly tall: number; readonly broad: number; readonly foot: number; readonly mid: number; readonly who: string; readonly says: string };
+/** A figure of the undercity: its art, the picture's shape and where the figure stands in it, as shares of the picture (its height, its width, its foot off the bottom and its middle). */
+export type Figure = { readonly art: string; readonly wide: number; readonly tall: number; readonly broad: number; readonly foot: number; readonly mid: number };
+export const FIGURES = {
+  handful: { art: "char/handful/idle", wide: 900 / 1200, tall: 433 / 1200, broad: 387 / 900, foot: 73 / 1200, mid: 483 / 900 },
+  lost: { art: "char/lost/idle", wide: 1760 / 1360, tall: 1145 / 1360, broad: 1422 / 1760, foot: 70 / 1360, mid: 983 / 1760 },
+  inspector: { art: "char/inspector/idle", wide: 1232 / 1392, tall: 1218 / 1392, broad: 735 / 1232, foot: 95 / 1392, mid: 562 / 1232 },
+  bedtime: { art: "char/bedtime/idle", wide: 2000 / 1632, tall: 1482 / 1632, broad: 994 / 2000, foot: 71 / 1632, mid: 990 / 2000 },
+  quiet: { art: "char/quiet/idle", wide: 1152 / 1600, tall: 1157 / 1600, broad: 696 / 1152, foot: 113 / 1600, mid: 636 / 1152 },
+} as const satisfies Readonly<Record<string, Figure>>;
+/** Each of them who quits, and what it says on its way out. */
+type Quitter = Figure & { readonly who: string; readonly says: string };
 const QUITS: Readonly<Record<RoadPart, Quitter>> = {
-  can_of_worms: { art: "char/handful/idle", wide: 900 / 1200, tall: 433 / 1200, broad: 387 / 900, foot: 73 / 1200, mid: 483 / 900, who: "A handful of Brother Many", says: "It only needs a small can." },
-  finders_keepers: { art: "char/lost/idle", wide: 1760 / 1360, tall: 1145 / 1360, broad: 1422 / 1760, foot: 70 / 1360, mid: 983 / 1760, who: "Lost Property", says: "It has packed. Some of it is yours." },
-  stamp_of_approval: { art: "char/inspector/idle", wide: 1232 / 1392, tall: 1218 / 1392, broad: 735 / 1232, foot: 95 / 1392, mid: 562 / 1232, who: "The Inspector", says: "He kept the stamp." },
+  can_of_worms: { ...FIGURES.handful, who: "A handful of Brother Many", says: "It only needs a small can." },
+  finders_keepers: { ...FIGURES.lost, who: "Lost Property", says: "It has packed. Some of it is yours." },
+  stamp_of_approval: { ...FIGURES.inspector, who: "The Inspector", says: "He kept the stamp." },
 };
 
 /** What a road's part is, for the page: who brings it, its name and its words; null for any other part. */
@@ -44,13 +50,18 @@ export function heldAt(map: MapFacts): { readonly stop: MapStopFacts; readonly r
   return stop === undefined ? null : { stop, relic: String((stop as { readonly holds?: string }).holds) };
 }
 
-/** One of them, its figure `tall` high, in a box as wide as the figure is. A picture, never a control. */
+/** One of them who quits, as `Standing` stands it. */
 export function QuitterFigure(props: { readonly relic: string; readonly tall: number }): ReactNode {
   const q = quitterOf(props.relic);
-  if (q === null) return null;
+  return q === null ? null : <Standing figure={q} tall={props.tall} />;
+}
+
+/** A figure of the undercity, `tall` high, in a box as wide as it is. A picture, never a control. */
+export function Standing(props: { readonly figure: Figure; readonly tall: number }): ReactNode {
+  const q = props.figure;
   const h = props.tall / q.tall, w = h * q.wide, box = w * q.broad;
   return (
-    <span aria-hidden="true" data-quits={props.relic} style={{ display: "block", position: "relative", flex: "none", width: box, height: props.tall, pointerEvents: "none" }}>
+    <span aria-hidden="true" data-figure={q.art} style={{ display: "block", position: "relative", flex: "none", width: box, height: props.tall, pointerEvents: "none" }}>
       <span style={{ position: "absolute", left: box / 2 - w * q.mid, bottom: -h * q.foot, width: w, height: h, filter: `drop-shadow(0 0 ${Math.round(props.tall / 14)}px ${POCKET.shade})` }}>
         <Art artKey={q.art} w={w} h={h} fit="contain" />
       </span>
@@ -77,6 +88,9 @@ export function WantsOut(props: { readonly relic: string; readonly x: number; re
     </div>
   );
 }
+
+/** The undercity's own sign, over whoever holds it. */
+export const SIGN: CSSProperties = { background: "var(--ink)", color: "var(--paper)", border: `2px solid ${SIGN_RED}`, padding: "0 6px", lineHeight: 1.2, whiteSpace: "nowrap" };
 
 /** How tall each stands beside her, as a share of her own height. */
 const BESIDE: Readonly<Record<RoadPart, number>> = { can_of_worms: 0.42, finders_keepers: 0.5, stamp_of_approval: 0.78 };
@@ -105,7 +119,7 @@ export function Companion(props: { readonly line: LineView; readonly relics: Obs
       <div key={now?.k ?? "still"} style={{ transformOrigin: "50% 100%", animation: now === undefined ? "skate-beside 2.4s ease-in-out infinite" : "skate-beside-does .6s ease-out" }}>
         <QuitterFigure relic={relic} tall={tall} />
       </div>
-      {says !== null && <span className="display" style={{ position: "absolute", left: "50%", bottom: "100%", transform: "translateX(-50%)", padding: "0 6px", background: "var(--ink)", color: "var(--paper)", border: `2px solid ${SIGN_RED}`, fontSize: props.phone === true ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: 1.2, whiteSpace: "nowrap" }}>{says}</span>}
+      {says !== null && <span className="display" style={{ ...SIGN, position: "absolute", right: 0, bottom: "100%", fontSize: props.phone === true ? "var(--fs-sm)" : "var(--fs-md)" }}>{says}</span>}
     </div>
   );
 }

@@ -3,6 +3,9 @@
 //
 //   node games/only-skating/players/below.ts --road free,down,street --row careful --runs 40 [--from 0] --out below.jsonl
 //   node games/only-skating/players/below.ts --read below.jsonl [more.jsonl]
+//   node games/only-skating/players/below.ts --choice --row careful --runs 100 [--from 0]
+//
+// `--choice` plays each run only as far as its own choice (the hole, and the ladder for whoever went down) and counts them.
 //
 // A run is a line of the file as soon as it ends (rows.ts's own, with the road she took and what she brought up), and a run
 // the file already holds is not played again. The page says, for each road she was sent and for each she took: runs won,
@@ -39,6 +42,35 @@ function sent(road: Road, inner: Bot): Bot {
   };
 }
 
+/** The end of a run played only as far as its choice. */
+class Chose extends Error {
+  readonly took: Road;
+  constructor(took: Road) {
+    super(took);
+    this.took = took;
+  }
+}
+
+/** She plays by herself and stops where the choice is made: past the hole, up the ladder, or on to Old No. */
+function toTheChoice(inner: Bot): Bot {
+  return {
+    name: `${inner.name}, to her choice`,
+    reset: () => inner.reset(),
+    decide: (obs: Observation, model: PublicModel): Decision => {
+      const d = inner.decide(obs, model);
+      const goes = obs.legal.find((l) => l.key === d.key)?.action;
+      const stops = obs.run.map?.stops ?? [];
+      const at = (id: string) => stops.find((s) => s.id === id);
+      const ways = obs.legal.flatMap((l) => (l.action.t === "travel" ? [at(l.action.stop)] : []));
+      if (goes?.t !== "travel" || ways.every((s) => s?.detour === true) || ways.every((s) => s?.detour !== true)) return d;
+      const hole = stops.find((s) => s.id === obs.run.map?.at)?.detour !== true;
+      const under = at(goes.stop)?.detour === true;
+      if (hole && under) return d;
+      throw new Chose(hole ? "street" : under ? "down" : "ladder");
+    },
+  };
+}
+
 const road = (r: Run): Road => {
   const met = new Set(r.fights.map(([k]) => k));
   return met.has("a1-under-last") ? "down" : met.has("a1-under-robe") ? "ladder" : "street";
@@ -70,6 +102,21 @@ const flag = (name: string): string | undefined => {
 if (process.argv.includes("--read")) {
   const files = process.argv.slice(process.argv.indexOf("--read") + 1);
   console.log(page(files.flatMap((f) => readFileSync(f, "utf8").split("\n").filter((l) => l !== "").map((l) => JSON.parse(l) as Row))));
+} else if (process.argv.includes("--choice")) {
+  const row = flag("row") ?? "careful";
+  const bot = toTheChoice(playerOf(row));
+  const took = new Map<string, number>();
+  for (const s of seedsOf("dev", Number(flag("runs") ?? 100), Number(flag("from") ?? 0))) {
+    let went = "lost before it";
+    try {
+      playRow(row, s, bot);
+    } catch (e) {
+      if (!(e instanceof Chose)) throw e;
+      went = e.took;
+    }
+    took.set(went, (took.get(went) ?? 0) + 1);
+  }
+  console.log([...took].map(([k, n]) => `${k} ${n}`).join(", "));
 } else if (flag("out") !== undefined) {
   const out = flag("out")!;
   const row = flag("row") ?? "careful";

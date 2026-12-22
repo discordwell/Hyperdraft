@@ -53,8 +53,9 @@ export function takesLeft(es: EncSim, s: LineState): void {
 /** A fight opens with whoever came up with her: the worms' symbols are on the bar already (`state.ts` `initLine`), and what was put by is in her hand, free. */
 export function companyOpens(es: EncSim, s: LineState): void {
   if (holds(es, "can_of_worms")) partDid(es, "can_of_worms", barSize(s.company.eaten));
+  if (s.company.put.length === 0) return;
+  // One that left her deck since (sold, eaten, taken out) is put by no longer.
   const back = s.company.put.filter((u) => es.run.deck[u as CardUid] !== undefined);
-  if (back.length === 0) return;
   for (const u of back) toHandOrDiscard(es, u as CardUid);
   s.company = { ...s.company, put: [], free: back };
 }
@@ -76,14 +77,16 @@ export function stamps(es: EncSim, s: LineState, deals: number): void {
   partDid(es, "stamp_of_approval", deals);
 }
 
+/** What a card of hers costs, or nothing once it is hers no more. */
+const costOf = (es: EncSim, u: number): number => (es.run.deck[u as CardUid] === undefined ? 0 : (faceOf(es.game, es.run, u as CardUid)?.cost ?? 0));
+
 /** What whoever came with her has done in this fight for the ones after it, in her health a fight: `before`, what the run held as the fight began. */
 export function companyWorth(es: EncSim, s: LineState, before: Company, w: Pick<UsualFight, "symbol" | "energy" | "card">): number {
   const eaten = KINDS.reduce((n, k) => n + (s.company.eaten[k] - before.eaten[k]) * w.symbol(k), 0);
   // A card is in her hand about once a fight, and saves its energy then.
-  const cost = (u: number): number => faceOf(es.game, es.run, u as CardUid)?.cost ?? 0;
-  const stamped = s.company.stamped.slice(before.stamped.length).reduce((n, u) => n + cost(u) * w.energy, 0);
+  const stamped = s.company.stamped.slice(before.stamped.length).reduce((n, u) => n + costOf(es, u) * w.energy, 0);
   return eaten + stamped;
 }
 
 /** What the cards put by are worth in the next fight: a card more in that hand, and the energy it does not cost. */
-export const putWorth = (es: EncSim, s: LineState, w: Pick<UsualFight, "energy" | "card">): number => s.company.put.reduce((n, u) => n + w.card + (faceOf(es.game, es.run, u as CardUid)?.cost ?? 0) * w.energy, 0);
+export const putWorth = (es: EncSim, s: LineState, w: Pick<UsualFight, "energy" | "card">): number => s.company.put.reduce((n, u) => n + w.card + costOf(es, u) * w.energy, 0);

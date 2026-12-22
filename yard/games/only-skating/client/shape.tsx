@@ -154,8 +154,11 @@ export type Gods = DebtView;
 /** A trick a Wright holds out of her discard pile: the Wright's uid and the card's name (the line's state; ask the line for its view). */
 export type Seized = { readonly by: number; readonly card: string };
 
-/** The pack's observation, untouched, with the turn priced, the run's gods and the seized tricks beside it. */
-export type SkateObs = Observation & { readonly turn: LineTurn | null; readonly gods: Gods; readonly seized: readonly Seized[] };
+/** Somebody of the undercity who turns up again on this page (trace.tsx); `card`: a card of hers it has, where it has one. */
+export type Trace = { readonly who: "worms" | "lost" | "bedtime" | "quiet"; readonly card?: CardFaceView };
+
+/** The pack's observation, untouched, with the turn priced, the run's gods and the seized tricks beside it, and who has turned up again. */
+export type SkateObs = Observation & { readonly turn: LineTurn | null; readonly gods: Gods; readonly seized: readonly Seized[]; readonly trace?: Trace };
 
 /** The line and the debt as a fight's observation holds them (`screen.mech`); null off a fight. */
 export type FightMech = { readonly line: LineView; readonly debt: DebtView };
