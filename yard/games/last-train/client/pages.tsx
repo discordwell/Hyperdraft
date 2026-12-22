@@ -39,6 +39,7 @@ import { DRAWER_GAP, FACE_LEAST, FACE_RATIO, SHOP_CARD, SHOP_RELIC, drawerFace }
 import { SLOT } from "./layout.tsx";
 import { AGAIN } from "./ran.ts";
 import { castName, closingOf, metBefore } from "./said.ts";
+import { startPage } from "./start.tsx";
 import { Front, actStaging, atRest, painted, shopStaging, stagingOf } from "./staged.tsx";
 import { phoneDrawerFace, phoneSeamPanel } from "./phone/pages.tsx";
 import { PhoneScenePanel } from "./phone/scene.tsx";
@@ -889,6 +890,8 @@ export function DeckDrawer(props: Props) {
 /** Where the model says the page is: the presented observation's screen, the water tower's page after a drink. */
 export function route(m: Model): Route {
   const v = pageObs(m)?.inner.screen.view;
+  // Past its one fight a start is over, won or lost: the reward the fight would pay a run is not offered.
+  if (startPage(m)?.at === "won") return { view: "ending" };
   switch (v) {
     case "encounter":
       return { view: "fight" };

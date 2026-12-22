@@ -39,6 +39,9 @@ import {
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
+import { fight } from "../content/keys.ts";
+import type { StartId } from "../content/starts.ts";
+import { STARTS, openFight, startRun } from "../content/starts.ts";
 import { aimOf } from "../mechanics/train/aim.ts";
 import { playAhead, swingAhead, turnAhead } from "../mechanics/train/forecast.ts";
 import { highballCost, layCost, parsePayload, payloadOf, swingPayload, whistleEnds } from "../mechanics/train/payload.ts";
@@ -49,8 +52,8 @@ import type { Lever, TrainRun } from "../mechanics/types.ts";
 import { ASH, TRAIN } from "../mechanics/types.ts";
 import { keepAhead } from "./ahead.tsx";
 import { lastWordsOf } from "./said.ts";
-import type { AshView, FightObs, Lay, LayEvent, LtAction, LtEvent, LtObs, LtState, LtView, Shape, TrainView } from "./shape.tsx";
-import { ACT_CARD, BLOCK, layKey, liftKey, readKey } from "./shape.tsx";
+import type { AshView, FightObs, Lay, LayEvent, LtAction, LtEvent, LtObs, LtState, LtView, Shape, Started, TrainView } from "./shape.tsx";
+import { ACT_CARD, BLOCK, layKey, liftKey, openKey, readKey } from "./shape.tsx";
 import { foeRole } from "./table.tsx";
 
 const STATUSES = statusTableOf(game);
@@ -121,8 +124,18 @@ function keepsLays(g: Game, s: GameState, play: Action, lays: readonly Lay[]): b
 
 const innerLegal = (o: Observation): Legal<Shape>[] => o.legal.map((l) => ({ key: l.key as string as ActionKey, action: { t: "inner", action: l.action } }));
 
-/** The legal actions, in the order the page draws them: plays, END TURN, HIGHBALL, lays, lifts on a turn; the pack's anywhere else. */
+/** Where a start stands, or null in a run. */
+function startAt(s: LtState): Started | null {
+  if (s.start === undefined) return null;
+  const { screen } = s.inner;
+  const at = !s.start.opened ? "door" : screen.screen === "encounter" ? "fight" : screen.screen === "over" ? "lost" : "won";
+  return { id: s.start.id, at };
+}
+
+/** The legal actions, in the order the page draws them: plays, END TURN, HIGHBALL, lays, lifts on a turn; the pack's anywhere else. A start is its one fight: it opens, and past it nothing is legal. */
 function legalOf(g: Game, s: LtState, o: Observation): Legal<Shape>[] {
+  const start = startAt(s);
+  if (start !== null && start.at !== "fight") return start.at === "door" ? [{ key: openKey(start.id), action: { t: "open" } }] : [];
   if (!onTurn(s.inner)) return innerLegal(o);
   const es = quiet(g, s.inner);
   const ts = trainIn(es);
@@ -180,6 +193,8 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
 
 /** The action a key names on `s`, or null: a lay and a lift by this engine's rule, END TURN and HIGHBALL as offered, every other key as the pack reads it. */
 function actionOf(g: Game, s: LtState, key: ActionKey): LtAction | null {
+  const start = startAt(s);
+  if (start !== null && start.at !== "fight") return start.at === "door" && key === openKey(start.id) ? { t: "open" } : null;
   const k = readKey(key);
   const turn = onTurn(s.inner);
   if (k !== null && k.t === "lay") {
@@ -441,6 +456,7 @@ function nameOf(o: LtObs, key: ActionKey): string {
   const k = readKey(key);
   if (k !== null && k.t === "lay") return `Lay ${cardName(o.inner, k.card)} on carriage ${k.flatcar}`;
   if (k !== null) return `Take ${cardName(o.inner, k.card)} back`;
+  if (o.start?.at === "door") return `Open ${game.content.cases[fight(STARTS[o.start.id].fight)]!.name}`;
   if (key.startsWith(END) && parsePayload(key.slice(END.length)) !== null) return payloadsOf(game).name(key.slice(END.length), (uid: CardUid) => cardName(o.inner, uid as number));
   return spokenName(o.inner, key);
 }
@@ -482,6 +498,10 @@ export function scenesSeen(inner: GameState): GameState {
 
 function stepOf(g: Game, s: LtState, a: LtAction): Stepped<Shape> | { readonly ok: false; readonly reason: string } {
   switch (a.t) {
+    case "open": {
+      const r = openFight(g, s.start!.id, s.inner);
+      return { ok: true, state: { inner: r.state, lays: [], seam: [], start: { ...s.start!, opened: true } }, action: a, log: r.events as unknown as Log<LtEvent> };
+    }
     case "lay": {
       if (a.swing === true) {
         const r = step(g, s.inner, swingAct(a));
@@ -507,6 +527,9 @@ function stepOf(g: Game, s: LtState, a: LtAction): Stepped<Shape> | { readonly o
   }
 }
 
+/** Each start as it waits at its fight. */
+const starts = Object.fromEntries((Object.keys(STARTS) as StartId[]).map((id) => [id, (n: number): LtState => ({ inner: startRun(game, id, n), lays: [], seam: [], start: { id, opened: false } })]));
+
 export const engine: Engine<Shape> = {
   // The bench's is SCHEMA * 100 + 1: a save of the chassis's own state, or of the bench's, is not this game's.
   // The train's turn keeps which carriages have activated and which were swapped in (2026-12-21): a fight saved before
@@ -515,6 +538,7 @@ export const engine: Engine<Shape> = {
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : VARIANTS.some((v) => v.name === variant) ? contentHash(gameForRun(game, { tuning: variant }).content) : null),
   variants: VARIANTS,
   newRun: (setup, profile) => ({ inner: newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }), lays: [], seam: [] }),
+  starts,
   variantOf: (s) => s.inner.run.tuning ?? null,
   observe: (s) => {
     const g = played(s.inner);
@@ -523,13 +547,15 @@ export const engine: Engine<Shape> = {
     const train = (s.inner.run.mech?.[TRAIN] ?? null) as TrainRun | null;
     const berths = berthCards(s.inner.run, train);
     const flatcars = train === null ? 0 : fightFlatcars(trainTuning(g), train, new Set(s.inner.run.relics.map(String)));
-    return { inner, lays: s.lays, seam: s.seam, fight: fightOf(g, s, inner, legal), legal, flatcars, ...(train === null ? {} : { carriages: train.flatcars }), ...(berths.length === 0 ? {} : { berths }) };
+    const start = startAt(s);
+    return { inner, lays: s.lays, seam: s.seam, fight: fightOf(g, s, inner, legal), legal, flatcars, ...(start === null ? {} : { start }), ...(train === null ? {} : { carriages: train.flatcars }), ...(berths.length === 0 ? {} : { berths }) };
   },
   legal: (o) => o.legal,
   step: (s, key) => {
     const g = played(s.inner);
     const a = actionOf(g, s, key);
-    return a === null ? { ok: false, reason: REFUSED } : stepOf(g, s, a);
+    const r = a === null ? ({ ok: false, reason: REFUSED } as const) : stepOf(g, s, a);
+    return r.ok && s.start !== undefined && r.state.start === undefined ? { ...r, state: { ...r.state, start: s.start } } : r;
   },
   present: (s) => ({ inner: playerView(s.inner), ...trainOn(s.inner), lays: s.lays }),
   fold: (v, e) => {
@@ -549,9 +575,9 @@ export const engine: Engine<Shape> = {
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   // A scene between acts is said by its own pages as they come (pages.tsx `over`), not all at once with the step.
   narrate: (log, before, after) => narrate(sceneless(packBlocks(log)), before.inner, after.inner, { turns: "rule" }),
-  own: (a) => a.t === "lay" || a.t === "lift" || OWN.has(a.action.t),
+  own: (a) => a.t === "lay" || a.t === "lift" || (a.t === "inner" && OWN.has(a.action.t)),
   // A lay is taken back like any step; one over a loaded carriage is done at once, and may draw as the old card leaves.
-  undoable: (a, log) => a.t === "lift" || (a.t === "lay" ? a.swing !== true || !walk(packBlocks(log), reveals) : UNDOABLE.has(a.action.t) && !walk(packBlocks(log), reveals)),
+  undoable: (a, log) => a.t !== "open" && (a.t === "lift" || (a.t === "lay" ? a.swing !== true || !walk(packBlocks(log), reveals) : UNDOABLE.has(a.action.t) && !walk(packBlocks(log), reveals))),
   ended: (log) => {
     let out: "won" | "lost" | null = null;
     walk(packBlocks(log), (e) => {

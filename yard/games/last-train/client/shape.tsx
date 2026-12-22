@@ -30,6 +30,7 @@ import type { FoeData, Lay, Paint, Trouble } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { game } from "../content/index.ts";
 import { BERTHS } from "../content/keys.ts";
+import type { StartId } from "../content/starts.ts";
 
 export type { AshView, Lay, Paint, TrainView, Trouble, TurnAhead };
 
@@ -39,6 +40,9 @@ export type { AshView, Lay, Paint, TrainView, Trouble, TurnAhead };
 export const layKey = (l: Lay): ActionKey => `lay:${l.card}@${l.flatcar}` as ActionKey;
 /** A marked card taken back to the hand: `lift:12`. */
 export const liftKey = (card: number): ActionKey => `lift:${card}` as ActionKey;
+
+/** The fight a start waits at, opened (content/starts.ts): `open:slag`. */
+export const openKey = (id: StartId): ActionKey => `open:${id}` as ActionKey;
 
 /** The client's own keys read back, or null for a key of the pack's. */
 export function readKey(key: string): { readonly t: "lay"; readonly card: number; readonly flatcar: number } | { readonly t: "lift"; readonly card: number } | null {
@@ -63,6 +67,8 @@ export type LtState = {
    * until the next step, so a save taken on it opens on it again. Empty when the last step crossed no act.
    */
   readonly seam: readonly EndingPanel[];
+  /** The start this is (content/starts.ts), and whether its fight has been opened. Absent: a run of his own. */
+  readonly start?: { readonly id: StartId; readonly opened: boolean };
 };
 
 export type LtAction =
@@ -70,7 +76,9 @@ export type LtAction =
   | { readonly t: "inner"; readonly action: Action }
   /** `swing`: over a loaded carriage (Swing Coupling), which is done at once, the old card back in the hand. */
   | { readonly t: "lay"; readonly card: number; readonly flatcar: number; readonly swing?: true }
-  | { readonly t: "lift"; readonly card: number };
+  | { readonly t: "lift"; readonly card: number }
+  /** A start's fight opened. */
+  | { readonly t: "open" };
 
 /** The client's own events: a card marked to lay, and one taken back. Each stands in a block `BLOCK.lay`. */
 export type LayEvent = { readonly e: "laid"; readonly card: number; readonly flatcar: number } | { readonly e: "lifted"; readonly card: number; readonly flatcar: number };
@@ -136,7 +144,12 @@ export type LtObs = {
   readonly flatcars?: number;
   /** The carriages of the run's train (the train module's run state), for the page the run ends on. Absent: not known. */
   readonly carriages?: number;
+  /** The start this is. Absent: a run of his own. */
+  readonly start?: Started;
 };
+
+/** A start of the game's on the page (content/starts.ts): waiting at its fight, in it, or past it, won or lost. */
+export type Started = { readonly id: StartId; readonly at: "door" | "fight" | "won" | "lost" };
 
 /** A Berth's card: the flatcar it rides and the card's uid in the deck. */
 export type Berthed = { readonly flatcar: number; readonly card: number };
@@ -192,6 +205,8 @@ export type Local = {
   readonly ending?: Ending;
   /** What a foe says as it falls, while its fall plays (absent: nothing). */
   readonly saying?: { readonly by: string; readonly text: string };
+  /** What the crew say through this turn of a start's fight (start.tsx `crewSays`), until END TURN (absent: nothing). */
+  readonly crew?: { readonly by: string; readonly text: string };
   /** The working of the turn is shown on the board (ahead.tsx); this device keeps it across runs. Absent: the summary alone. */
   readonly details?: true;
 };

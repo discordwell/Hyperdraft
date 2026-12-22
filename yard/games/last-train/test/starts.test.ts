@@ -48,13 +48,13 @@ describe("the Slag Run, opened by itself", () => {
     expect([after.alight[String(front)], after.alight[String(best)]]).toEqual([1, 1]);
   });
 
-  it("is the same on the same seed, draws on differently on another, and reads as any fight does on both difficulties", () => {
+  it("is the same on the same seed, draws on differently on another, and plays the same cards against harder foes on Hard", () => {
     expect(start()).toEqual(start());
     const next = (s: GameState): readonly number[] => enc(s).piles.unseen;
     expect(next(start("regular", 7))).not.toEqual(next(start("regular", 8)));
     for (const difficulty of ["regular", "hard"] as const) expect(observe(game, start(difficulty)).legal.length).toBeGreaterThan(1);
     expect(enc(start("hard")).enemies.map((e) => e.maxHp)).toEqual([60, 60]);
-    expect(Object.values(start("hard").run.deck).some((c) => c.card === game.content.hardJunk)).toBe(true);
+    expect(Object.values(start("hard").run.deck)).toEqual(Object.values(start("regular").run.deck));
   });
 
   it("goes on up Act 2's line once it is won", () => {

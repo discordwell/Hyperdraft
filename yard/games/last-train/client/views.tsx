@@ -14,6 +14,7 @@ import { stageScene } from "./scene.tsx";
 import { lineHold } from "./said.ts";
 import type { Model, Shape } from "./shape.tsx";
 import { ART, FIG, pageObs } from "./shape.tsx";
+import { StartPage, startPage } from "./start.tsx";
 import { encounterOf, foesOf } from "./table.tsx";
 import { NewRunPage, Title } from "./title.tsx";
 import { PhoneEnding, PhoneNewRun, PhoneRest, PhoneReward, PhoneShed, PhoneShop, PhoneTitle } from "./phone/views.tsx";
@@ -25,6 +26,16 @@ import { PhoneEnding, PhoneNewRun, PhoneRest, PhoneReward, PhoneShed, PhoneShop,
 function byForm(desk: View<Shape>, phone: View<Shape>): View<Shape> {
   const View = (p: ViewProps<Shape>) => createElement(p.box.form === "phone" ? phone : desk, p);
   View.displayName = desk.displayName ?? desk.name;
+  return View;
+}
+
+/** A page of a run, or a start's own in its place where the page is one (start.tsx). */
+function onStart(run: View<Shape>): View<Shape> {
+  const View = (p: ViewProps<Shape>) => {
+    const start = startPage(p.model);
+    return start === null ? createElement(run, p) : createElement(StartPage, { ...p, start });
+  };
+  View.displayName = run.displayName ?? run.name;
   return View;
 }
 
@@ -56,14 +67,14 @@ export const views: Views<Shape> = {
   title: byForm(Title, PhoneTitle),
   // The new-run page on the title's poster (early slice, verifier r1 finding 6).
   newRun: byForm(NewRunPage, PhoneNewRun),
-  run: RunPage,
+  run: onStart(RunPage),
   layer: layerOf,
   fight: Fight,
   reward: byForm(Reward, PhoneReward),
   rest: byForm(Rest, PhoneRest),
   // The services by the pack's screen names: the Cash Cow's shop (`fence`) and the engine shed (`study`).
   services: { fence: byForm(Shop, PhoneShop), study: byForm(Shed, PhoneShed) },
-  ending: byForm(Ending, PhoneEnding),
+  ending: onStart(byForm(Ending, PhoneEnding)),
   drawers: { deck: DeckDrawer },
   route,
   over,
