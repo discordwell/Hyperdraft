@@ -35,7 +35,8 @@ After a change to the rules, the words or the page, or to `../board/`: `node boa
 - The last foe alone turns away and the fight is won. It stays while it is astern of her, and while one hit of it could sink her (`last` and `won` in `core.mjs`).
 - A hit on Held Breath costs lights too. Held Breath grows by 2 a turn and ends at 7. Grit counts the cards knocked out this fight, up to 5. Trapdoor counts nothing.
 - A Toll Boat or a Torpedo Boat on the side of a Freighter that comes on hides behind it, and does not shoot from there. So a row forms, and waiting for it pays.
-- With an Anchor the wheel answers this turn, every time. The Second Engine draws her ahead at once: all beside her fall back two guns, once a turn. The Flight Deck sends out Fighters of its own every third turn, and closes no guns. The design's versions did nothing (see below).
+- With an Anchor the wheel costs no order and answers this turn, every time. The Second Engine draws her ahead at once: all beside her fall back two guns, once a turn. The Flight Deck sends out Fighters of its own every fourth turn, and closes no guns. The End Guns fire ahead when nobody is beside them, and sideways otherwise. The design's versions did little or nothing (see below).
+- Fighters cannot be sent at a Freighter. It does not shoot, so they would be lost for nothing.
 - She has cells at bow and stern without guns, so that she is the shared ship, three by seven.
 
 ## Hard, and what it costs

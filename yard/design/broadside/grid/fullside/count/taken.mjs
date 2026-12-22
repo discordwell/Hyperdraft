@@ -23,7 +23,7 @@ const USES = {
   fighters: ({ events }) => events.filter((e) => e.t === 'hit' && (e.to === 'fighters' || e.by === 'fighters')).length,
   barge: ({ was, events }) => events.filter((e) => e.t === 'hit' && was.pieces.some((p) => p.kind === 'barge' && C.name(p) === e.to)).length,
   tow: ({ key }) => (key.includes(':#') && /:-?\d$/.test(key) ? 1 : 0),
-  battery: ({ events }) => { let ahead = false, n = 0; for (const e of events) if (e.t === 'gun') ahead = e.gun === 0 && e.face === was.face; else if (ahead && e.t === 'hit' && e.dmg) n++; return n },
+  battery: ({ was, events }) => { let ahead = false, n = 0; for (const e of events) if (e.t === 'gun') ahead = e.gun === 0 && e.face === was.face; else if (ahead && e.t === 'hit' && e.dmg) n++; return n },
   passage: ({ was, side }) => { const c = side && was.guns[other[side]][2]; return c?.ready && C.CARDS[c.card].shoots ? 1 : 0 },
   deck: ({ key }) => (/^card:\d+d:/.test(key) ? 1 : 0),
   magazine: ({ side, laid }) => (side && laid.has(`${side}1`) ? 1 : 0),
