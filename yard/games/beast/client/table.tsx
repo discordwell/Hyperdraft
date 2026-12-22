@@ -37,7 +37,7 @@ import { SCENE_ART, figureAir, figureReach, figureScale, look, reachDrawn } from
 import { gameAt } from "./acts.ts";
 import { asWho } from "./who.ts";
 import { cardPicture } from "./pictured.tsx";
-import { sleeps } from "./one-hand.tsx";
+import { idles, sleeps } from "./one-hand.tsx";
 import { DOORMAN_READY, readyFor, stanced } from "./skin/foe-acts.ts";
 import type { Stance } from "./skin/foe-acts.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
@@ -717,7 +717,8 @@ export function sceneWith(dress: Dress | null): SceneOf {
     const stanceOf = (uid: number, enemy: string): Stance | null => {
       const x = now(uid);
       if (x === null) return null;
-      if (sleeps(turn?.cage ?? cageOf(o), uid)) return "sleeps";
+      const e = standing(m).find((y) => (y.uid as unknown as number) === uid);
+      if (e !== undefined && sleeps(turn?.cage ?? cageOf(o), enemyShown(e, m.view?.encounter ?? null))) return "sleeps";
       if (x.leans === true) return "leans";
       const cage = (turn?.cage ?? cageOf(o))!;
       const row = cage.things;
@@ -753,10 +754,10 @@ export function sceneWith(dress: Dress | null): SceneOf {
       }
     };
     // How it stands while the move over its head will hit him as he ends the turn (skin/foe-acts.ts `READY`; 2026-12-22):
-    // not one it hides, has lost, or is shut in before, and not once its blow has landed.
+    // not one it hides, has lost, sleeps through or is shut in before, and not once its blow has landed.
     const readyOf = (uid: number, enemy: string, stand: ThingStand): Stance | null => {
       const move = standing(m).find((y) => (y.uid as unknown as number) === uid);
-      if (move === undefined || move.intentHidden === true || move.intent === null || move.intent.hesitate) return null;
+      if (move === undefined || move.intentHidden === true || move.intent === null || move.intent.hesitate || idles(turn?.cage ?? cageOf(o), uid)) return null;
       if (!move.intent.parts.some((p) => p.part === "hit" && p.perHit * p.hits > 0)) return null;
       if (m.told?.struck?.includes(thingFigure(uid)) === true || (stand === "cage" && caughtByEvery(m.obs?.turn ?? turn, uid))) return null;
       return readyFor(keyOf(enemy), move.intent.name);

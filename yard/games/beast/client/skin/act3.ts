@@ -69,7 +69,7 @@ function houndHead(kit: Kit, chest: Piece, height: number, seated: boolean, furO
     }
   } else {
     head.ball(patch, 6.6, 5, 1, 5.9, 6.3, 8.1, -.24);
-    kit.eyes(head, 4.7, 8.6, 5.25, 2.96);
+    kit.eyes(head, 4.7, 8.6, 5.25, 2.96, false, 0xd8cfb4);
   }
   const jaw = kit.joint(head);
   muzzle(head, jaw, muzzleOverride ?? fur);
@@ -252,7 +252,12 @@ const fenceWalker: Build = kit => {
   face.ring(wet, 0, 0, 1.5, 10.85, 1.02);
   face.ball(porcelain, 0, 0, 2.2, 10.65, 10.65, 1.85);
   face.rotation.y = -.14;
-  for (const side of sides) face.ball(0x104551, side * 3.85 - .65, .6, 3.94, 1.68, 1.84, .74);
+  const dots = joint(face, -.65, .6, 3.94), shut = joint(face, -.65, .6, 3.94);
+  for (const side of sides) {
+    dots.ball(0x104551, side * 3.85, 0, 0, 1.68, 1.84, .74);
+    kit.line(shut, 0x104551, [side * 3.85, 0, 0], 4.6, .6);
+  }
+  kit.lids(dots, shut);
   const raised = (time: number, hit: number): number => kit.stands('stalks', time) * (1 - hit);
   const strides = (time: number, hit: number): number => kit.stands('strides', time) * (1 - hit);
   move((time, attack, hit) => {
@@ -513,7 +518,7 @@ const shutterCrawler: Build = kit => {
     edge.ball(putty, side * 6.3, 5.6, 9, 8.62, 8.18, 8.65);
     edge.ball(mottle, side * 6.3, 8.6, 13, 6.52, 5.9, 5.38);
   }
-  kit.eyes(edge, 10.1, 16.9, 6.35, 5.12);
+  kit.eyes(edge, 10.1, 16.9, 6.35, 5.12, false, crawlerLilac);
   move((time, charge, hit) => {
     const attack = charge * (1 - hit);
     body.rotation.x = body.rotation.z = 0;
