@@ -55,7 +55,7 @@ interface Drawn {
 
 export function Blows() {
   const { table, el, card, board } = usePlay<MagicBoard>();
-  const { beat, step } = table;
+  const { beat } = table;
   const own = useRef<HTMLDivElement>(null), count = useRef(0);
   const [drawn, setDrawn] = useState<Drawn[]>([]);
   const lay = (id: string) => {
@@ -94,20 +94,15 @@ export function Blows() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat]);
 
-  // A spell or an ability happens: its mark falls on what it was aimed at, which may be gone by now.
-  const before = useRef<{ stack: MagicBoard['stack']; stood: Map<string, { x: number; y: number }> }>({ stack: [], stood: new Map() });
+  // A spell or an ability happens: its mark falls on what it is aimed at, which still stands. The board changes after it.
   useLayoutEffect(() => {
-    const top = before.current.stack[0], does = step?.kind === 'resolve' && top ? doesOf(top, top.card ? card(top.card) : undefined) : null;
-    if (does) {
-      draw(top.targets.flatMap((t) => {
-        const at = lay(t) ?? before.current.stood.get(t);
-        return at ? [{ mark: does, x: at.x, y: at.y, from: does === 'burn' ? before.current.stood.get(top.id) ?? null : null, n: null, late: does === 'burn' ? 240 : 0 }] : [];
-      }));
-    }
-    const { stack } = board, aimed = stack.length ? [stack[0].id, ...stack[0].targets] : [];
-    before.current = { stack, stood: new Map(aimed.flatMap((id) => { const at = lay(id); return at ? [[id, at] as const] : []; })) };
+    const top = board.stack[0], does = beat?.kind === 'falls' && top ? doesOf(top, top.card ? card(top.card) : undefined) : null;
+    if (!does) return;
+    const from = does === 'burn' ? lay(top.card ?? top.id) : null;
+    draw(top.targets.flatMap((t) => { const at = lay(t); return at ? [{ mark: does, x: at.x, y: at.y, from, n: null, late: from ? 240 : 0 }] : []; }));
+    // One beat, once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step?.n]);
+  }, [beat]);
 
   return (
     <div ref={own} className="mx-blows" aria-hidden>
