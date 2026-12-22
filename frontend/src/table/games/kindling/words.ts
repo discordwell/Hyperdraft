@@ -1,26 +1,22 @@
 /** How the page speaks of Kindling: a step in the log, a card's words, what a choice is called. */
 import type { About } from '../../module';
 import type { Move, Step } from '../../types';
-import { LIGHT_WORDS } from './signs';
 import { valueAt } from '../../kit/compare';
+import { slug } from '../../kit/Inspect';
 import type { Card, KinBoard, Need } from './types';
 
 export const TERMS: Readonly<Record<string, string>> = {
   feed: 'Burn a card from your hand, or a ghost from either side, at a creature: its lights stay in that creature.',
   grow: 'A creature that holds all the lights a shadow wants can step into it. Not in the turn it came, and once a turn.',
   haunt: 'What a ghost leaves for good with the creature that eats it.',
-  asleep: 'It cannot attack or step back on its next turn.',
+  asleep: 'It cannot attack, step back or use a power on its next turn, unless it grows.',
   held: 'It cannot step back on its next turn.',
   burns: 'It takes this much at the end of each of its own turns.',
   guard: 'It takes this much less from each attack until its next turn.',
 };
 
-const and = (xs: Need[]) => {
-  const n = new Map<Need, number>();
-  for (const x of xs) n.set(x, (n.get(x) ?? 0) + 1);
-  const said = [...n].map(([x, k]) => (k === 1 ? LIGHT_WORDS[x] : x === 'any' ? `any ${k} lights` : `${k} ${LIGHT_WORDS[x]}`));
-  return said.length > 1 ? `${said.slice(0, -1).join(', ')} and ${said[said.length - 1]}` : said[0] ?? '';
-};
+/** "2 ember, 1 of any", which `signs` draws. */
+const lit = (xs: Need[]) => [...new Set(xs)].map((x) => `${xs.filter((y) => y === x).length} ${x === 'any' ? 'of any' : x}`).join(', ');
 
 /** What a card does, each power and each attack on a line of its own. */
 function apart(card: Card): string {
@@ -32,15 +28,15 @@ function apart(card: Card): string {
 
 export function about(card: Card, _id: string, board: KinBoard): About {
   const lines: string[] = [];
-  if (card.text) lines.push(apart(card));
+  if (card.text && (card.kind === 'ghost' || (card.gives?.length ?? 0) < 2)) lines.push(apart(card)); // a crystal is told by its lights
   if (card.kind === 'creature') {
     const into = (card.can_become?.map((b) => b.form) ?? card.grows_into ?? []).map((f) => board.cards[f]).filter((f) => f?.needs);
-    if (into.length) lines.push(`Grows into ${into.map((f) => `${f.name} with ${and(f.needs!)}`).join(', or into ')}.`);
+    if (into.length) lines.push(`Grows into ${into.map((f) => `${f.name} with ${lit(f.needs!)}`).join(', or into ')}.`);
     if (card.haunts?.length) lines.push(...card.haunts.map((h) => `${h.name}: ${h.text}`));
   }
   const kind = card.kind === 'creature' ? `A ${card.size} creature` : card.kind === 'ghost' ? 'A ghost' : card.kind === 'place' ? 'A place, for both sides' : 'A charm';
-  const gives = card.lights ? '' : card.gives?.length ? `. Fed, it gives ${and(card.gives)}` : '';
-  return { text: lines.join('\n'), line: `${kind}${gives}`, wiki: card.form ? `card-${card.form}` : undefined };
+  if (!card.lights && card.gives?.length && card.kind !== 'ghost') lines.push(`Fed, it gives ${lit(card.gives)}.`);
+  return { text: lines.join('\n'), line: kind, wiki: `card-src-cards-kindling-cards-${slug(card.kind === 'ghost' ? card.name.replace(/^Ghost of /, '') : card.name)}` };
 }
 
 export const modeName = (move: Move, board: KinBoard) => {

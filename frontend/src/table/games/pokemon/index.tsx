@@ -175,6 +175,7 @@ function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
     case 'pick': case 'part': {
       const cards = beats.find((b) => b.kind === 'find' || b.kind === 'recover' || b.kind === 'discard');
       if (cards?.names?.length) return `${cards.kind === 'discard' ? 'throws away' : 'takes'} ${cards.names.join(', ')}`;
+      if (hits.length && step.label.startsWith('Puts ')) return `p${step.label.slice(1).split(':')[0]}${tail}`; // damage counters
       if (step.label.startsWith('Puts ')) return `p${step.label.slice(1)}`; // what the other side lays down before the first turn
       const send = /^Send in (.*?)( \(|$)/.exec(step.label);
       if (send) return `sends in ${send[1]}`;
@@ -220,6 +221,7 @@ export default defineGame<PokemonBoard>({
     wiki: `card-src-cards-pokemon-printed-cards-${slug(card.name)}`,
     terms: [(card.prizes ?? 1) > 1 ? 'ex' : '', card.tera ? 'Tera' : '', card.ace_spec ? 'ACE SPEC' : ''].filter(Boolean),
   }),
+  reminder: 'An attack ends your turn',
   intro: [
     {
       title: 'Energy stays, and one more comes each turn',

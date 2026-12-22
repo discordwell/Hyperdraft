@@ -67,6 +67,17 @@ def test_damage_among_blockers_is_divided_by_the_attacker():
     assert names(match, "foe", "graveyard") == ["Badgermole Cub", "Llanowar Elves"]
 
 
+def test_an_ai_that_divides_its_damage_is_told_how_each_way_fares():
+    """Our search broke there, and it was told nothing (2026-12-22)."""
+    match = table({"board": ["Sentinel of the Nameless City"]}, {"board": ["Badgermole Cub", "Llanowar Elves", "Formidable Speaker"]})
+    match.bots[match.board()["foe"]["id"]].decide = _all_block(match)
+    do(match, "Attack them with Sentinel")
+    do(match, "Declare the attack")
+    lines = match.rules.lines(match.game, match.you, "golgari_midrange_netdeck", 1.0, 1)
+    assert [line[0].kind for line in lines] == ["first"] * 3
+    assert all(match.rules.try_line(match.game, match.you, line, 1) is not None for line in lines)
+
+
 def _all_block(match):
     passer = Passer()
 
@@ -131,6 +142,21 @@ def test_whatever_is_offered_beside_the_blocks_can_be_done():
         assert result.ok, f"{move.label}: {result.reason}"
     do(match, "Cast Shock on their Badgermole Cub")
     assert names(match, "foe", "graveyard") == ["Badgermole Cub"] and match.ask() == "block"
+
+
+def test_a_creature_killed_beside_the_blocks_is_out_of_the_fight():
+    """The dead attacker stood in its lane and could still be blocked, and a blocker placed before it stayed there (2026-12-22)."""
+    match = _attacked_with_an_answer_in_hand()
+    do(match, "Llanowar Elves blocks Badgermole Cub")
+    do(match, "Cast Shock on their Badgermole Cub")
+    fight = match.board()["combat"]
+    assert [match.board()["cards"][lane["attacker"]]["name"] for lane in fight["lanes"]] == ["Llanowar Elves"]
+    assert fight["lanes"][0]["blockers"] == [] and not any("Badgermole Cub" in a.label for a in match.legal())
+    do(match, "Llanowar Elves blocks Llanowar Elves")
+    do(match, "Declare the blocks")
+    while match.board()["active"] == "foe":
+        do(match, "Go on without")
+    assert match.board()["you"]["life"] == 20
 
 
 def test_blocks_declared_with_an_answer_in_hand_are_made():
@@ -356,3 +382,21 @@ def test_a_card_you_may_cast_from_the_top_of_your_library_lies_there_to_be_seen(
     do(match, "Cast Shock (from the top of your library) on them")
     assert match.board()["foe"]["life"] == 18
     assert names(match, "you", "top") == ["Island"]
+
+
+def test_the_board_says_how_fast_a_side_is_and_how_far_a_class_or_a_room_has_come():
+    match = table({"board": ["Mountain"] * 6 + ["Artist's Talent"], "hand": ["Burnout Bashtronaut", "Shock"]}, {})
+    assert match.board()["you"]["speed"] == 0
+    do(match, "Cast Burnout Bashtronaut")
+    assert match.board()["you"]["speed"] == 1
+    do(match, "Cast Shock on them")
+    assert match.board()["you"]["speed"] == 2
+    do(match, "Artist's Talent: {2}{R}: Level 2")
+    assert [c.get("level") for c in match.board()["cards"].values() if c["name"] == "Artist's Talent"] == [2]
+
+
+def test_a_copy_of_a_card_has_the_cards_picture():
+    match = table({"board": ["Island"] * 4 + ["Llanowar Elves"], "hand": ["Three Steps Ahead"]}, {})
+    do(match, "Cast Three Steps Ahead on your Llanowar Elves")
+    arts = [c["art"] for c in match.board()["cards"].values() if c["name"].startswith("Llanowar Elves")]
+    assert len(arts) == 2 and len(set(arts)) == 1

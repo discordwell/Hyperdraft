@@ -4,15 +4,19 @@ from __future__ import annotations
 import random
 import re
 import sys
+import time
 import types
-from dataclasses import replace
+from dataclasses import dataclass, replace
+from typing import Callable
 
 import pytest
 
 from src.ai.core.fork import fork
 from src.ai.core.port import Action
+from src.engine import faults
 from src.table.game import GAME_IDS, Setup, table_game
 from src.table.match import Match, agreed
+from src.table.patience import Patience
 
 GAMES = [g for g in GAME_IDS if table_game(g) is not None]
 
@@ -251,7 +255,20 @@ def test_the_opponent_is_on_the_clock(game):
     or three, because it was handed to a wrapper that had no use for it."""
     match = Match("0" * 16, Setup(game, setup(game, 3).decks, setup(game, 3).you, "hard", 3))
     for bot in match.bots.values():
-        assert (getattr(bot, "clock", None) or getattr(getattr(bot, "planner", None), "clock", None)) is not None
+        assert bot.clock is match.patience
+
+
+def test_the_moves_of_a_long_turn_do_not_each_take_their_whole_time():
+    """A Hard opponent's turn of many small moves lasted up to 15 seconds (2026-12-22)."""
+    clock = Patience("hard")
+    clock.seconds = 0.1
+    began = time.monotonic()
+    clock.begin()
+    for _ in range(20):
+        stop = clock() + 0.06
+        while clock() < stop:
+            time.sleep(0.001)
+    assert time.monotonic() - began < 0.6
 
 
 @pytest.mark.parametrize("game", GAMES)
@@ -301,3 +318,16 @@ def test_every_move_says_what_it_is(game, seed):
             assert not re.search(r"\bc[0-9a-f]{7}\b", a.label), a
             assert touches(a) or len([b for b in moves if b.kind == a.kind and not touches(b)]) < 5, f"{game}: touches nothing: {a}"
         match.act(rng.choice(match.legal(match.mover)).id, match.mover)
+
+
+def test_a_card_of_a_compiled_core_can_be_guarded():
+    """The compiled card class keeps no ``__dict__``, so in the image no card of Nine Fires could be made (2026-12-22)."""
+    @dataclass
+    class Compiled:
+        __slots__ = ("play",)
+        play: Callable
+
+    del Compiled.__slots__
+    card = Compiled(lambda g: None)
+    assert not hasattr(card, "__dict__")
+    assert hasattr(faults.spare(card, "A card").play, "skips")

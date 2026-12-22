@@ -26,7 +26,15 @@ A creature that did its work when it entered is a poor target. A creature that d
 
 ## The first hand
 
-Keep three or four lands with something to do by the third turn. Two lands only with several cards for one or two mana. Five lands only with an early play. Seven cards that need the colour you have no land for are no hand.
+Keep three or four lands with something to do by the third turn. Two lands with several cards for one or two mana are as good. Five lands only with an early play. Seven cards that need the colour you have no land for are no hand. Six cards win four in ten: send back only what cannot be played. A creature on the table by your second turn is worth fifteen matches in a hundred and more in most decks, and five lands cost as much.
+
+## The card you won
+
+In a run the card you took from the last deck you beat starts in your hand, an eighth card beside your seven, and the other side has seen it. It stays when you send your hand back. Take what is good on the first three turns: a strong card for one to four mana won about ten matches in a hundred more than a poor one, the great six-mana creatures hardly any more than a poor one.
+
+## When it is decided
+
+A match lasts seven or eight turns of each side. Whoever is ahead on the table after four turns each wins seven in ten, after six turns each eight in ten; in between lie the turns that count most. In half of all matches the winner was well behind at some time: do not give up on the fifth turn.
 
 ## Running out of cards
 
@@ -42,11 +50,11 @@ Kill the ones that are paid for life (Ajani's Pridemate, Indulging Patrician, Ar
 
 ## Against All out
 
-Trade early and often: their cards are weak one at a time. Expect a turn in which everything gets larger (Heroic Reinforcements, a kicked Goblin Bushwhacker) and keep a blocker more than you seem to need. Something that hits many small creatures is worth waiting a turn for.
+Trade early and often: their cards are weak one at a time. Expect a turn in which everything gets larger (Heroic Reinforcements, a kicked Goblin Bushwhacker) and keep a blocker more than you seem to need. Something that hits many small creatures is worth waiting a turn for. If you still stand on your eighth turn you win two in three.
 
 ## Against Counters
 
-Every turn you wait makes them larger. Kill the first creatures, before the counters lie on them. Abzan Falconer makes everybody with a counter fly: always worth an answer.
+Every turn you wait makes them larger. Kill the first creatures, before the counters lie on them. Abzan Falconer makes everybody with a counter fly, and Overrun ends the match from a table of small ones: do not leave them many.
 
 ## Against Ninjas
 
@@ -54,20 +62,20 @@ An attacker you did not block may turn into a ninja. Block the small ones whenev
 
 ## Against Spells
 
-Their creatures are small until a spell is cast. Block and trade while their hand is short, and kill the creature that is paid for spells at a moment when they have no mana.
+Their creatures are small until a spell is cast. Block and trade while their hand is short, and kill the creature that is paid for spells at a moment when they have no mana: Balmor first. Keep one answer for Glorybringer. The longer it lasts, the better for you.
 
 ## Against Evolve
 
-Kill the one-mana creatures. One that has met three larger ones is a card for five. Sower of Temptation gives back what it took when it leaves.
+Kill the one-mana creatures. One that has met three larger ones is a card for five. Zegana and Verdurous Gearhulk win their matches. Whoever destroys Control Magic has the creature back.
 
 ## Against Sacrifice
 
-Trades suit them: every death pays Mayhem Devil, Blood Artist or Judith. Kill those three first. A creature of yours with mana value 3 or less can be borrowed, hit you and be thrown on the fire: do not go below its power in life.
+Trades suit them: every death pays Mayhem Devil, Blood Artist or Judith. Kill those three first. Your creatures are borrowed, hit you and are thrown on the fire: those for three mana or less by Claim the Firstborn, any at all by Zealous Conscripts on five mana. Do not go below the power of your best creature in life, and three more.
 
 ## Against Graveyard
 
-Slow at first. Hurt them early, before the yard is full. Scavenging Ooze eats a yard card by card. Big cards that count the yard are worth your best answer; their two-for-one creatures are not.
+Slow at first. Hurt them early: over by your sixth turn, you win three in four. Later come Thragtusk, Verdurous Gearhulk and Grave Titan, one a turn; keep your best answer for the Titan, not for Thragtusk, which pays them for dying.
 
 ## Against Heavyweights
 
-One large thing a turn from the third turn on. Chump early only if you are racing; use removal on the largest, and block two on one when their mana is tapped. Their deck has few cards that draw, so an even trade is good for you.
+One large thing a turn from the third turn on. Use removal on the largest, and block two on one when their mana is tapped. Bloodbraid Elf brings a second card and comes at once: count on three damage more on the fourth turn. Their deck has few cards that draw, so an even trade is good for you.

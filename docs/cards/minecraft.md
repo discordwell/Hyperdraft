@@ -17,7 +17,7 @@ You stand there until your next turn. With no guard in that lane, the other side
 |---|---|---|---|
 | Forest | 2 wood | 3 wood | 4 wood |
 | Hills | 2 stone | 2 stone, 1 iron | 2 stone, 2 iron |
-| Cave | 1 iron, 1 redstone | 1 iron, 2 redstone | 1 iron, 1 redstone, 1 diamond |
+| Cave | 1 iron, 1 redstone | 1 iron, 2 redstone | 1 iron, 2 redstone, 1 diamond |
 
 **Workers** mine too, at the depth you have dug, and add something of their own. Each lane is mined once a turn by each side.
 

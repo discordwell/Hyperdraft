@@ -13,7 +13,7 @@ from pathlib import Path
 import cloudpickle
 import pytest
 
-from src.ai.core.fork import Mold, closure_census, fork, fork_for_seat, fork_world, game_ids, state_digest
+from src.ai.core.fork import Mold, closure_census, fork, fork_for_seat, game_ids, state_digest
 from src.ai.core.seeds import bot_rng
 
 REPO = Path(__file__).resolve().parents[3]
@@ -60,16 +60,16 @@ async def test_stepping_a_fork_two_turns_leaves_the_original(table):
     assert state_digest(table.game) == before
 
 
-def test_fork_world_copies_only_a_world(table, port):
+def test_a_mold_is_made_only_of_a_world(table, port):
     seat = table.seats[0]
     world = fork_for_seat(table.game, seat, port, bot_rng(3))
-    inner = fork_world(world)
+    inner = Mold(world).cast()
 
     assert state_digest(inner) == state_digest(world) and game_ids(inner) == game_ids(world)
-    assert fork_world(inner) is not inner
+    assert Mold(inner).cast() is not inner
     for not_a_world in (table.game, fork(table.game)):
         with pytest.raises(ValueError, match="world"):
-            fork_world(not_a_world)
+            Mold(not_a_world)
 
 
 def test_digest_is_blind_to_ids(table, replayed_table):
@@ -150,6 +150,6 @@ def test_a_game_that_copies_itself_is_dealt_and_molded_like_any_other():
     first.moves.append("mine")
 
     assert game.hidden == 7 and world.hidden != 7 and first.hidden == world.hidden
-    assert second.moves == [] and fork_world(second).moves == []
+    assert second.moves == [] and Mold(second).cast().moves == []
     with pytest.raises(ValueError):
         Mold(game)

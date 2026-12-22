@@ -12,6 +12,8 @@ interface Told {
   amount?: number;
   left?: number;
   by?: string;
+  /** What took it off the workshop: a card's name, or "overtime". */
+  cause?: string;
   attacker?: string;
   blocker?: string;
   hit?: number;
@@ -67,7 +69,7 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
       if (e.through && e.side) set[`${e.side}.workshop`] = Math.max(0, board[e.side].workshop - e.through);
       const lost = off.length ? `; ${off.map((p) => name(board, p)).join(', ')} ${off.length > 1 ? 'come' : 'comes'} off` : '';
       return {
-        kind: 'clash', source: e.attacker, targets: [e.blocker!], set, hit: e.hit, back: e.back, through: e.through, side: e.side, off, broken,
+        kind: 'clash', source: e.attacker, targets: [e.blocker!], set, lasts: 1.6, hit: e.hit, back: e.back, through: e.through, side: e.side, off, broken,
         says: `${name(board, e.attacker)} hits ${name(board, e.blocker)} for ${e.hit}, and takes ${e.back}${lost}${broken.length ? `; ${broken.map((id) => name(board, id)).join(' and ')} ${broken.length > 1 ? 'break' : 'breaks'}` : ''}${e.through ? `; ${e.through} goes on into the workshop` : ''}`,
       };
     }
@@ -76,8 +78,8 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
       set[`${e.side}.workshop`] = Math.max(0, board[e.side].workshop - e.amount);
       const by = e.by && board.cards[e.by] ? e.by : null;
       return {
-        kind: 'blow', source: by, targets: [board[e.side].core], set, side: e.side, through: e.amount,
-        says: by ? `${name(board, by)} hits the workshop for ${e.amount}` : `Overtime takes ${e.amount} of the workshop`,
+        kind: 'blow', source: by, targets: [board[e.side].core], set, lasts: 1.25, side: e.side, through: e.amount,
+        says: by ? `${name(board, by)} hits the workshop for ${e.amount}` : `${e.cause === 'overtime' ? 'Overtime' : e.cause} takes ${e.amount} off the workshop`,
       };
     }
     case 'hit': {

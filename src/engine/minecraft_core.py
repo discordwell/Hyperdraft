@@ -59,7 +59,7 @@ def cost(text: str) -> tuple[int, int, int, int, int]:
 GROUND = {
     (FOREST, 1): cost("2w"), (FOREST, 2): cost("3w"), (FOREST, 3): cost("4w"),
     (HILLS, 1): cost("2s"), (HILLS, 2): cost("2s1i"), (HILLS, 3): cost("2s2i"),
-    (CAVE, 1): cost("1i1r"), (CAVE, 2): cost("1i2r"), (CAVE, 3): cost("1i1r1d"),
+    (CAVE, 1): cost("1i1r"), (CAVE, 2): cost("1i2r"), (CAVE, 3): cost("1i2r1d"),
 }
 VEINS = {at: tuple((i, n) for i, n in enumerate(got) if n) for at, got in GROUND.items()}  # the same, as (material, how many)
 DEEPEST = 3
@@ -162,7 +162,7 @@ class Seat:
 
 class World:
     __slots__ = ("names", "seats", "pieces", "grid", "torch", "turn", "me", "ask", "over", "cause", "seed", "rolls",
-                 "tokens", "shift", "fog", "rush", "log", "tally", "prowls")
+                 "tokens", "shift", "fog", "rush", "log", "tally", "prowls", "uses")
 
     def copy(self) -> "World":
         """A fork. It keeps no log and no tally."""
@@ -174,7 +174,7 @@ class World:
         w.torch = self.torch[:]
         w.turn, w.me, w.ask, w.over, w.cause = self.turn, self.me, self.ask, self.over, self.cause
         w.seed, w.rolls, w.tokens, w.log, w.tally = self.seed, self.rolls, self.tokens, None, None
-        w.shift, w.fog, w.rush, w.prowls = self.shift, self.fog, self.rush, self.prowls
+        w.shift, w.fog, w.rush, w.prowls, w.uses = self.shift, self.fog, self.rush, self.prowls, self.uses
         return w
 
     def card(self, cid: str) -> Card:
@@ -201,6 +201,7 @@ def new_world(decks: tuple[Iterable[str], Iterable[str]], seed: int) -> World:
     w.seed, w.rolls, w.tokens, w.log, w.tally = seed, 0, 0, [], {}
     w.shift, w.fog, w.rush = 0, 0, -1  # rounds the clock was moved; the turn a fog lifts; the turn in which monsters act as they come
     w.prowls = []  # by seat: whether its deck holds monsters
+    w.uses = []    # by seat: whether anything its deck or its crafting costs takes this material
     for seat, deck in enumerate(decks):
         ids = []
         for i, name in enumerate(deck):
@@ -216,6 +217,7 @@ def new_world(decks: tuple[Iterable[str], Iterable[str]], seed: int) -> World:
         s.hand, s.library = ids[:HAND], tuple(ids[HAND:])
         w.seats.append(s)
         w.prowls.append(any(card(name).kind == MONSTER for name in deck))
+        w.uses.append(tuple(any(price[i] for price in [*RECIPES.values(), *(card(name).cost for name in deck)]) for i in range(5)))
     for seat in (0, 1):
         raise_token(w, seat, "Bed", "sq7")
     _begin(w)
@@ -387,12 +389,12 @@ def places(w: World, seat: int, spec: Card) -> list[str]:
 
 
 RECIPES = {"torch": cost("1w"), "wall": cost("2s"), "sword": cost("1w2i")}  # what each makes is the card "Torch", "Wall", "Iron Sword"
+CHEAPER = RECIPES | {"wall": cost("1s"), "sword": cost("1w1i")}  # beside a Crafting Table
 MADE = {"torch": "Torch", "wall": "Wall", "sword": "Iron Sword"}
 
 
 def recipe_cost(w: World, seat: int, recipe: str) -> tuple:
-    need = RECIPES[recipe]
-    return cost("1s") if recipe == "wall" and has(w, seat, "masonry") else need
+    return (CHEAPER if has(w, seat, "masonry") else RECIPES)[recipe]
 
 
 def recipe_places(w: World, seat: int, recipe: str) -> list[Optional[str]]:

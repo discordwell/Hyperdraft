@@ -9,7 +9,7 @@ from typing import Any, Optional
 from src.ai.core.fork import fork_for_seat
 from src.ai.mtg import port as P
 from src.ai.mtg.combat import may_block, resolve, snapshot_of
-from src.ai.mtg.hand import open_choice, person
+from src.ai.mtg.hand import open_choice, person, placed
 from src.ai.mtg.stops import controller_of, step_name
 from src.ai.mtg.words import Words, item_text, mode_texts
 from src.engine.cost_query import get_effective_mana_cost
@@ -86,7 +86,7 @@ def _side(game: Any, pid: str, seat: str, seen: list, shown: Any) -> dict[str, A
     hand = zones[f"hand_{pid}"].objects
     exile = [i for i in zones["exile"].objects if state.objects[i].owner == pid]
     return {
-        "id": pid, "life": state.players[pid].life,
+        "id": pid, "life": state.players[pid].life, "speed": getattr(state.players[pid], "speed", None) or 0,
         "hand": shown(hand if pid == seat else [i for i, zone, _ in seen if zone == f"hand_{pid}"]),
         "hand_size": len(hand), "library": len(library), "top": shown(top),
         "creatures": shown(creatures), "lands": shown(lands),
@@ -142,12 +142,13 @@ def card(game: Any, obj: Any, seat: str) -> dict[str, Any]:
     subtypes = sorted(get_subtypes(obj, state))
     token = bool(obj.state.is_token)
     look = name.removesuffix(" Token") if token else name
+    drawn = "token-" if token and not printed.mana_cost else ""  # a copy of a card looks like the card
     cost = ManaCost.parse(printed.mana_cost or "")
     out: dict[str, Any] = {
         "name": name, "types": kinds, "line": f"{line} — {_kinds(subtypes)}" if subtypes else line, "text": text,
         "cost": printed.mana_cost or None, "value": cost.mana_value if printed.mana_cost else 0,
         "colors": sorted(c.value for c in get_colors(obj, state)),
-        "art": picture("token-art" if token else "art", look), "face": picture("token-face" if token else "face", look),
+        "art": picture(f"{drawn}art", look), "face": picture(f"{drawn}face", look),
         "token": token,
     }
     if obj.zone == ZoneType.HAND and printed.mana_cost and obj.owner == seat:
@@ -162,12 +163,19 @@ def card(game: Any, obj: Any, seat: str) -> dict[str, Any]:
             damage=obj.state.damage, tapped=bool(obj.state.tapped), on=obj.state.attached_to,
             keywords=[k for k in dict.fromkeys(_KEYWORDS) if has_ability(obj, k, state)],
             counters={str(k): v for k, v in sorted(obj.state.counters.items(), key=lambda kv: str(kv[0])) if v and k != "loyalty"},
+            level=_level(obj),
             loyalty=obj.state.counters.get("loyalty") if "Planeswalker" in kinds else None,
             sick="Creature" in kinds and not game.combat_manager._can_attack(obj.id, obj.controller)
             and summoning_sick(obj, state))
     elif "Creature" in kinds:
         out["keywords"] = [k for k in dict.fromkeys(_KEYWORDS) if has_ability(obj, k, state)]
     return {k: v for k, v in out.items() if k in ("name", "types", "line", "text") or not (v is None or v is False or v == [] or v == {})}
+
+
+def _level(obj: Any) -> Optional[int]:
+    """How far a Class has come, or how many doors of a room are open, once it is more than one."""
+    level = max(getattr(obj.state, "class_level", 1), len(getattr(obj.state, "unlocked_doors", None) or ()))
+    return level if level > 1 else None
 
 
 def _kinds(subtypes: list[str]) -> str:
@@ -255,9 +263,12 @@ def _combat(game: Any, seat: str, who: dict, show: Any) -> Optional[dict[str, An
         blocks = [[b.blocker_id, b.blocking_attacker_id] for b in declared.blockers]
         stage = "blocked"
         if step == "attackers" or (d is not None and d.kind == "block"):
-            stage, blocks = "attacked", [list(p) for p in me["placed"]] if mine and active != seat else []
+            stage, blocks = "attacked", [list(p) for p in placed(game, seat)] if mine and active != seat else []
         if declared.combat_damage_dealt:
             stage = "done"
+        else:  # who left the battlefield is out of the fight
+            there = game.state.zones["battlefield"].objects
+            attacks, blocks = [p for p in attacks if p[0] in there], [p for p in blocks if p[0] in there]
     out: dict[str, Any] = {"by": who.get(active, "foe"), "stage": stage, "result": None, "strikes": [], "could": [],
                            "lanes": [{"attacker": show(a), "at": t, "blockers": [show(b) for b, x in blocks if x == a],
                                       "dies": False, "kills": [], "through": 0} for a, t in attacks]}

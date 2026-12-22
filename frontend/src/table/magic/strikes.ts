@@ -46,6 +46,7 @@ export type Hit = [from: string, to: string, amount: number];
 
 /** The blows of one lane as the frame shows them: what they leave of whom they hit stands on the board from then on. */
 export function blowOf(raw: Record<string, unknown>, board: MagicBoard): Beat {
+  if (raw.kind === 'falls') return { ...(raw as Beat), targets: [], lasts: 1.1 }; // its mark says it (`Blows`), before the board changes
   if (raw.kind !== 'blow') return raw as Beat;
   const set: Record<string, number> = {}, hits = raw.blows as Hit[];
   const name = (id: string) => (id === board.you.id ? 'you' : id === board.foe.id ? 'them' : board.cards[id]?.name ?? '?');
@@ -62,9 +63,10 @@ export function blowOf(raw: Record<string, unknown>, board: MagicBoard): Beat {
 /** What it does where it is aimed, read from its words. */
 export function doesOf(item: Item, card: Card | undefined): Does | null {
   const text = item.text || card?.text || '';
-  if (/deals? \w+ damage|deals damage/.test(text)) return 'burn';
+  if (/deals? \w+ damage|deals damage/i.test(text)) return 'burn';
   if (/counter target/i.test(text)) return 'stop';
-  if (/destroy|exile|gets? -\w+\/-\w+|sacrifices/i.test(text)) return 'kill';
+  if (/exile.*return (it|that card|those cards|them)/is.test(text)) return 'back';
+  if (/destroy|exile|gets? [-−]\w+\/[-−]\w+|sacrifices/i.test(text)) return 'kill';
   if (/owner's hand/i.test(text)) return 'back';
   if (/\+1\/\+1|gets? \+/i.test(text)) return 'grow';
   return /\btap\b|can't (attack|block)|gain control/i.test(text) ? 'hold' : null;

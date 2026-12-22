@@ -205,7 +205,7 @@ class Port:
         if kind == "crew":
             return make(f"Arrest {cards[x].name}", targets=(f"k{x}",))
         if kind == "press":
-            return (make("Pay them 4 money", placement=f"cell/{x[1]}") if x[0]
+            return (make("Pay them 4 money") if x[0]
                     else make(f"Show them {place_name(x[1])}", placement=f"cell/{x[1]}"))
         if kind == "heat":
             return make(f"{x[1]} heat on {place_name(x[0])}", placement=f"cell/{x[0]}")
