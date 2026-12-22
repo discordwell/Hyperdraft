@@ -5,6 +5,7 @@
 // for the dare's words (the dare words its own bet; its test is the dare unit's). The gate's own readers are used where
 // a gate reads the words: `cardWords` (content.card-words) and `wordsAlike` (page.look-alike).
 
+import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { CardDef, Game, GameState, LogEntry, Mechanic, Op } from "../../../packages/core/src/index.ts";
 import { CHASSIS_WORDS, NEW_PROFILE, cardTextAt, carriedOf, createLog, encSim, legalActions, newRun, observe, seed, step, topTier } from "../../../packages/core/src/index.ts";
@@ -26,7 +27,7 @@ import type { CageView, DoorForecast } from "../mechanics/cage/words.ts";
 import { CAGE_RULES, REFUSED, burstRounding, cageCardText, cageLine, cageNarrate, cageOpText, cageTell, cageView, doorForecast, doorName, enemyOpText, numberWord, payloadName } from "../mechanics/cage/words.ts";
 import type { CagePort, CageState, RuleCtx, ThingView, Trophies } from "../mechanics/types.ts";
 import { thingDataOf } from "../mechanics/cage/data.ts";
-import { BUILT_CARD_EVS, CAGE, CAGE_EVENTS, DARE, TROPHY_KEYS } from "../mechanics/types.ts";
+import { BUILT_CARD_EVS, CAGE, CAGE_EVENTS, DARE, FAMILY_IDS, TROPHY_KEYS } from "../mechanics/types.ts";
 import { act, flat } from "./helpers/cage-fixture.ts";
 import { foeFight } from "./helpers/foe-fight.ts";
 
@@ -649,6 +650,20 @@ describe("on the probe pack, through the engine", () => {
     for (const t of told) expect([t.ev, t.told]).toEqual([t.ev, expect.stringMatching(/^[A-Z].*\.$/)]);
     // The port tells each event with the board in hand: the thing by its name, and a count with its new total.
     expect(told.find((t) => t.ev === "ran")?.told).toMatch(/^Hall Moth( \d)? runs into the cage\.$/);
+  });
+
+  // Regression (the fresh player, 2026-12-22): as below, for every event the rules can send and not only those a card's play
+  // meets: the names are read from the rules' own files.
+  it("every event of the cage has words, or is written down as one that says nothing", () => {
+    const dir = new URL("../mechanics/", import.meta.url);
+    const sent = readdirSync(dir, { recursive: true, encoding: "utf8" })
+      .filter((f) => f.endsWith(".ts"))
+      .flatMap((f) => [...readFileSync(new URL(f, dir), "utf8").matchAll(new RegExp(`"((?:${[...FAMILY_IDS, "trophies", "dares"].join("|")}):[A-Za-z_]+)"`, "g"))].map((m) => m[1]!));
+    const names = [...new Set([...CAGE_EVENTS, ...sent])];
+    expect(names).toContain("aims:again");
+    expect(names.length).toBeGreaterThan(CAGE_EVENTS.length + 50);
+    expect(names.filter((ev) => [0, 1, 2].some((n) => cageLine(ev, n, ["Hall Moth"]) === null))).toEqual([]);
+    for (const ev of names) for (const n of [0, 1, 2]) expect(cageLine(ev, n, ["Hall Moth"]), ev).not.toMatch(/[a-z]:[a-z]/i);
   });
 
   // Regression (the fresh player, 2026-12-22): Over Your Shoulder's second hit was read aloud as "Cage: aims:again 0."
