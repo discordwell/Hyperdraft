@@ -22,6 +22,7 @@ from src.engine import (
     make_creature, make_enchantment,
     new_id, get_power, get_toughness
 )
+from src.engine.queries import get_types
 from typing import Optional, Callable
 
 from src.cards.interceptor_helpers import (
@@ -5652,7 +5653,7 @@ def _ultima_resolve(targets, state):
     for obj in state.objects.values():
         if obj.zone != ZoneType.BATTLEFIELD:
             continue
-        types = obj.characteristics.types
+        types = get_types(obj, state)
         if CardType.CREATURE in types or CardType.ARTIFACT in types:
             events.append(Event(
                 type=EventType.OBJECT_DESTROYED,

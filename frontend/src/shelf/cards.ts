@@ -1,7 +1,7 @@
 /**
  * The card games on the shelf, in its order, each with the one thing a person would say about it. It is written here
- * and not asked of the server, so the shelf stands before the server has answered; a game the server has on the table
- * and this list has not still gets a box (Shelf.tsx).
+ * and not asked of the server, so the shelf stands before the server has answered. A game on the table that is not in
+ * this list still gets a box, without a sentence (Shelf.tsx).
  */
 export interface CardGame {
   id: string;
@@ -12,7 +12,7 @@ export interface CardGame {
 }
 
 export const CARD_GAMES: readonly CardGame[] = [
-  { id: 'hearthstone', name: 'Hearthstone', line: 'Fill the table with minions and go for the other hero.' },
+  { id: 'hearthstone', name: 'Hearthstone', line: 'Burn your own cards for the mana to play the rest.' },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they.',
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'] },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'They’ve laid a card face down. Attack anyway?',
@@ -26,7 +26,12 @@ export const CARD_GAMES: readonly CardGame[] = [
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'] },
   { id: 'scp', name: 'SCP: Subvert', line: 'One of you keeps the monsters locked up. The other breaks in.',
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'] },
-  { id: 'clankers', name: 'Clankers', line: 'Build a robot out of parts and knock theirs to bits.',
-    faces: ['card/clankers/CLAN/apex_hulk.png', 'card/clankers/CLAN/bulwark_frame.png'] },
+  { id: 'clankers', name: 'Clankers', line: 'Build a robot out of parts and knock theirs to bits.' },
   { id: 'finance', name: 'Finance', line: 'Get rich on borrowed money before the bill comes.' },
+];
+
+/** Games being built: each gets its box, after the others, once the server has it on the table and this client can draw it. */
+export const COMING: readonly CardGame[] = [
+  { id: 'draft', name: 'Draft', line: 'Open packs, build a deck, and beat the three who picked beside you.' },
+  { id: 'kindling', name: 'Kindling', line: 'Small creatures become what you feed them.' },
 ];

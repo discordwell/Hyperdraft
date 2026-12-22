@@ -64,21 +64,21 @@ def test_a_guest_is_told_no_card_it_cannot_see(game):
 
 
 def test_a_secret_is_not_named_to_the_other_side():
+    from src.engine.hearthstone_core import CARDS
     from src.table.game import Setup
-    match, rng = Match("2" * 16, Setup("hearthstone", ("Mage", "Paladin"), 0, "regular", 3, {}, 1)), random.Random(0)
-    told = []
+    match, rng = Match("2" * 16, Setup("hearthstone", ("Hunter", "Paladin"), 0, "regular", 3, {}, 1)), random.Random(0)
+    traps, told = [d.name for d in CARDS.values() if d.is_trap], []
     for _ in range(400):
         if match.ended is not None or told:
             break
         moves = moves_of(match)
-        secret = [m for m in moves if m.kind == "play_card" and any(
-            s in m.label for s in ("Counterspell", "Mirror Entity", "Noble Sacrifice", "Redemption", "Vaporize", "Ice Barrier"))]
-        move, mover = secret[0] if secret else rng.choice(moves), match.mover
+        secret = [(m, t) for m in moves for t in traps if m.kind == "burn" and t in m.label]
+        move, mover = secret[0][0] if secret else rng.choice(moves), match.mover
         match.act(move.id, mover)
         if secret:
             reader = next(s for s in match.seats if s != mover)
-            told.append((move.label, match.seen[reader][-1].label))
-    assert told and told[0][1] == "Play a Secret", told
+            told.append((secret[0][1], match.seen[reader][-1].label))
+    assert told and told[0][1] and told[0][0] not in told[0][1], told
 
 
 @pytest.mark.parametrize("game", GAMES)

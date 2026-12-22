@@ -12,7 +12,7 @@ import { PRESS_MS, dataset, useReading } from './reading';
 import type { Move } from './types';
 import type { Table } from './useTable';
 import { changeAt, diesByDefault, fatesOf, zoneOf } from './kit/compare';
-import { TABLE, answer, question, refusalOf, standingOf, thing, type Hold, type Spot } from './kit/acting';
+import { NONE, TABLE, answer, place, question, refusalOf, standingOf, thing, waysOf, type Hold, type Question, type Spot } from './kit/acting';
 
 const REST_MS = 60; // the pointer has come to rest: ask what the move would do
 const SLACK = 7; // px a finger or mouse may wander in a tap
@@ -36,7 +36,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const [sent, setSent] = useState(false);
   const [aim, setAim] = useState<Spot | null>(null);
   const [rested, setRested] = useState<Move | null>(null);
-  const [ways, setWays] = useState<Move[] | null>(null);
+  const [chosen, setWays] = useState<Move[] | null>(null);
+  const [nowhere, setNowhere] = useState(NONE);
   const [raised, setRaised] = useState<string | null>(null);
   const [looking, setLooking] = useState<Look | null>(null);
   const [notes, setNotes] = useState<Note | null>(null);
@@ -64,6 +65,12 @@ export function PlayProvider({ game, table, children, strip, over }: {
   }, []);
   const el = useCallback((key: string) => els.current.get(key) ?? null, []);
   const keys = useCallback(() => [...els.current.keys()], []);
+  const stands = useCallback((spot: Spot) => {
+    const at = el(spot);
+    if (at) return !at.closest('.t-asked');
+    const gap = /^place:(.*?)\d+$/.exec(spot);
+    return gap !== null && el(`row:${gap[1]}`) !== null;
+  }, [el]);
 
   const drop = useCallback(() => {
     setHold(null);
@@ -105,10 +112,27 @@ export function PlayProvider({ game, table, children, strip, over }: {
     });
   }, [act, note, drop]);
 
-  const asked = useMemo(() => question(moves, hold ?? NOTHING), [moves, hold]);
+  // Seen once the board has drawn itself with this in hand: a place it has nothing for is a way to choose instead.
+  const source = hold?.source ?? null;
+  useLayoutEffect(() => {
+    const gone = moves.flatMap((m) => (source !== null && m.source === source && m.placement !== null && !stands(place(m.placement)) ? [m.placement] : []));
+    setNowhere((was) => (gone.length === 0 ? NONE : gone.every((p) => was.has(p)) && new Set(gone).size === was.size ? was : new Set(gone)));
+  }, [moves, source, stands]);
+
+  /** What a hold asks for; the open board does not stand for a place that must be hit itself. */
+  const questionOf = useCallback((held: Hold): Question => {
+    const q = question(moves, held, nowhere);
+    const only = q.whole.length ? undefined : [...q.spots.keys()].find((s) => s !== TABLE);
+    if (only && el(only)?.dataset.exact !== undefined) q.spots.delete(TABLE);
+    return q;
+  }, [moves, nowhere, el]);
+  const asked = useMemo(() => questionOf(hold ?? NOTHING), [questionOf, hold]);
+  const lying = useMemo(() => (hold && by !== 'drag' && !sent ? waysOf(moves, hold, asked) : null), [moves, hold, by, sent, asked]);
+  const ways = chosen ?? (lying?.aimless ? lying.ways : null);
+  const beside = ways || !lying ? null : lying.ways;
 
   const give = useCallback((spot: Spot) => {
-    const got = answer(moves, hold ?? NOTHING, spot);
+    const got = answer(moves, hold ?? NOTHING, spot, nowhere);
     if (!got) return;
     if (got.kind === 'move') {
       setAim(spot);
@@ -122,14 +146,14 @@ export function PlayProvider({ game, table, children, strip, over }: {
       setBy(letGo);
       setAim(null);
     }
-  }, [moves, hold, make]);
+  }, [moves, hold, nowhere, make]);
 
   const aimed = useMemo(() => {
     if (rested) return rested;
     if (ways || aim === null) return null;
-    const got = answer(moves, hold ?? NOTHING, aim);
+    const got = answer(moves, hold ?? NOTHING, aim, nowhere);
     return got?.kind === 'move' ? got.move : null;
-  }, [rested, ways, aim, moves, hold]);
+  }, [rested, ways, aim, moves, hold, nowhere]);
 
   // Look at the aimed move once the pointer rests on it.
   const { look: ask } = table;
@@ -161,7 +185,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const seen = preview && aimed && preview.move === aimed && !sent ? preview : null;
 
   // ------------------------------------------------------------------------------------------- pointer and keys
-  const now = { table, moves, hold, by, aim, asked, sent, ways, board, raised, looking };
+  const now = { table, moves, questionOf, hold, by, aim, asked, sent, ways, board, raised, looking };
   const live = useRef(now);
   live.current = now;
 
@@ -172,7 +196,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     setWays(null);
     setLooking(null);
     setNotes(null);
-    setAim(how !== 'drag' && question(live.current.moves, next).spots.has(TABLE) ? TABLE : null);
+    setAim(how !== 'drag' && live.current.questionOf(next).spots.has(TABLE) ? TABLE : null);
   }, []);
 
   /** The lit spot under a point; with `near`, the closest one within a fingertip. */
@@ -216,11 +240,13 @@ export function PlayProvider({ game, table, children, strip, over }: {
       return;
     }
     if (!s.table.yours || s.sent) return;
+    const id = dataset(target, 'thing');
     if (s.ways) {
-      drop();
+      const other = id !== null && id !== s.hold?.source && s.moves.some((m) => m.source === id && m.why_not === null);
+      if (other) pick(id, touch ? 'tap' : 'click');
+      else drop();
       return;
     }
-    const id = dataset(target, 'thing');
     const spot = id !== null && id === s.hold?.source ? (s.asked.spots.has(TABLE) ? TABLE : null) : spotAt(x, y, touch);
     if (spot !== null) {
       if (touch && s.aim !== spot) setAim(spot);
@@ -321,6 +347,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
           const held = document.querySelector('.t-held-card');
           if (held && s.hold.source) landed.current = { id: s.hold.source, rect: held.getBoundingClientRect() };
           give(spot);
+        } else if (s.asked.whole.length && mount.contains(document.elementFromPoint(e.clientX, e.clientY)) && !dataset(document.elementFromPoint(e.clientX, e.clientY), 'hand')) {
+          setBy('click'); // let go on the open board: what else can be done with it is asked
         } else drop();
         return;
       }
@@ -401,13 +429,13 @@ export function PlayProvider({ game, table, children, strip, over }: {
   }, [bind]);
 
   const value = useMemo<Play>(() => ({
-    game, table, board, hold, by, sent, asked, aim, aimed, preview: seen, ways, raised, looking, notes, pointer, landed,
+    game, table, board, hold, by, sent, asked, aim, aimed, preview: seen, ways, beside, raised, looking, notes, pointer, landed,
     zone: (path) => zoneOf(board, seen?.board ?? null, path),
     card: (id) => board.cards[id] ?? seen?.board.cards[id],
     standing: (id) => (sent ? null : standingOf(moves, hold, id, asked)),
     open: (spot) => !sent && asked.spots.has(spot),
-    make, rest: setRested, drop, note, look, bind, el, keys,
-  }), [game, table, board, hold, by, sent, asked, aim, aimed, seen, ways, raised, looking, notes, moves, make, drop, note, look, bind, el, keys]);
+    make, rest: setRested, drop, note, look, bind, el, keys, stands,
+  }), [game, table, board, hold, by, sent, asked, aim, aimed, seen, ways, beside, raised, looking, notes, moves, make, drop, note, look, bind, el, keys, stands]);
 
   return (
     <Here.Provider value={value}>
