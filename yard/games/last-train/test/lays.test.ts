@@ -71,8 +71,27 @@ describe("a card laid in the turn", () => {
     const laid = lay(s, hand[0]!, 2);
     expect(refusal(laid, `lay:${hand[2]!}@2`)).toBe("Headbutt is laid on carriage 2: lay Brace on an empty carriage");
     expect(refusal(laid, `lay:${hand[1]!}@3`)).toBe("laying Steam Hammer costs 2 energy: you have 1");
-    expect(refusal(laid, `lay:${hand[0]!}@3`)).toBe("Headbutt is not in your hand");
     expect(refusal(laid, `lift:${hand[1]!}`)).toBe("Steam Hammer is not laid on a carriage");
+  });
+
+  it("moves to another carriage by a second lay of it, one act that costs nothing more, and is refused where a card played has counted it", () => {
+    const { s, hand } = fightWith(game, { hand: ["rivet_gun", "steam_hammer", "brace"], cars: ["brace"], energy: 3 });
+    const laid = lay(s, hand[1]!, 2);
+    const moved = lay(laid, hand[1]!, 3);
+    // As if it had been laid there first.
+    expect([energy(moved), handOf(moved), trainIn(moved)]).toEqual([1, handOf(laid), trainIn(lay(s, hand[1]!, 3))]);
+    expect(refusal(laid, `lay:${hand[1]!}@1`)).toBe("Brace is coupled on carriage 1: lay Steam Hammer on an empty carriage");
+    const shot = play(laid, hand[0]!, read(laid).enc.enemies[0]!.uid, game).state;
+    expect(refusal(shot, `lay:${hand[1]!}@3`)).toBe("a card you played counted Steam Hammer, so it stays on carriage 2");
+  });
+
+  it("moves with a full hand, which it does not come back to", () => {
+    const { s, hand } = fightWith(game, { hand: ["mail_car", ...Array.from({ length: 9 }, () => "headbutt" as const)], energy: 3 });
+    const full = play(lay(s, hand[1]!, 1), hand[0]!, null, game).state;
+    expect(handOf(full)).toHaveLength(10);
+    const moved = lay(full, hand[1]!, 3);
+    expect([handOf(moved), energy(moved)]).toEqual([handOf(full), energy(full)]);
+    expect(viewOf(moved).flatcars[2]!.laid).toMatchObject({ uid: hand[1] });
   });
 
   it("does not come back to a full hand, and says so", () => {

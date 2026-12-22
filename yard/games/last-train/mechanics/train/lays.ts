@@ -3,7 +3,7 @@
 // - `lay:<card>@<flatcar>` onto an empty flatcar: the card leaves the hand and stands there, doing nothing until it
 //   couples as the turn ends (whistle.ts). A card played meanwhile finds it there: the flatcar is loaded, the hand a card
 //   shorter, the energy spent.
-//   Said of a card laid already it moves it: taken back and laid there, in one act.
+//   Said of a card laid already it moves it, for nothing more.
 // - `lift:<card>` takes it back until then, to its place in the hand, with the energy it took or the use of what made it
 //   free. One thing holds it there: a card played since has counted the cards laid (`laysCounted`).
 // - `lay:` onto a loaded flatcar, where a `swingLay` holds: it couples there at once, and the old card is back in the hand
@@ -90,21 +90,26 @@ const laidNow = (ctx: TrainCtx, card: number): Laid | undefined => ctx.s.laid.fi
 /** Why this lay cannot be made now, or null. */
 export function layProblem(ctx: TrainCtx, l: Lay, name: Namer): string | null {
   const was = laidNow(ctx, l.card);
-  const place = (was === undefined ? null : liftProblem(ctx, l.card, name)) ?? placeProblem(ctx, l, name, was !== undefined);
+  if (was !== undefined) return countedProblem(was, name) ?? placeProblem(ctx, l, name, true);
+  const place = placeProblem(ctx, l, name);
   if (place !== null) return place;
-  const cost = was === undefined ? layCost(ctx, l.card) : was.paid;
-  const energy = ctx.port.energy() + (was?.paid ?? 0);
+  const cost = layCost(ctx, l.card);
+  const energy = ctx.port.energy();
   return cost <= energy ? null : `laying ${name(l.card)} costs ${cost} energy: you have ${energy}`;
 }
 
-/** Lays a card, or moves one laid. */
+/** Lays a card, or moves one laid, which is paid for already and never passes through the hand: that may be full. */
 export function lay(ctx: TrainCtx, l: Lay): void {
   const { s, port } = ctx;
-  if (laidNow(ctx, l.card) !== undefined) lift(ctx, l.card);
   const over = s.cars[at(l.flatcar)] !== undefined;
-  const from = port.hand().findIndex((h) => h.uid === l.card);
-  const price = payLay(ctx, l.card);
-  port.couple(l.card);
+  const was = laidNow(ctx, l.card);
+  const from = was?.from ?? port.hand().findIndex((h) => h.uid === l.card);
+  const price = was === undefined ? payLay(ctx, l.card) : { paid: was.paid, free: was.free };
+  if (was === undefined) port.couple(l.card);
+  else {
+    s.laid = s.laid.filter((x) => x !== was);
+    port.emit("lift", was.paid, { card: l.card, flatcar: was.flatcar });
+  }
   s.laid.push({ ...l, ...price, from });
   if (over) {
     stand(ctx, l);
@@ -114,12 +119,14 @@ export function lay(ctx: TrainCtx, l: Lay): void {
   port.emit("lay", price.paid, { card: l.card, flatcar: l.flatcar });
 }
 
+/** Why a laid card stays where it is, or null. */
+const countedProblem = (l: Laid, name: Namer): string | null => (l.read === true ? `a card you played counted ${name(l.card)}, so it stays on carriage ${l.flatcar}` : null);
+
 /** Why this card cannot be taken back now, or null. */
 export function liftProblem(ctx: TrainCtx, card: number, name: Namer): string | null {
   const l = laidNow(ctx, card);
   if (l === undefined) return `${name(card)} is not laid on a carriage`;
-  if (l.read === true) return `a card you played counted ${name(card)}, so it stays on carriage ${l.flatcar}`;
-  return ctx.port.room() > 0 ? null : `your hand is full, so ${name(card)} has no place in it`;
+  return countedProblem(l, name) ?? (ctx.port.room() > 0 ? null : `your hand is full, so ${name(card)} has no place in it`);
 }
 
 /** Takes a laid card back. */

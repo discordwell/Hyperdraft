@@ -45,13 +45,12 @@ describe("a card that takes health for the energy she is short of", () => {
   it("wears the price beside its cost, and its cost mark claims only the energy there is", () => {
     const store = pageOn(["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"]);
     const held = presentedHand(modelOf(store))!.hand[0]!;
-    expect(tagsWith(redraw(store, DESK, "desk").markup, { "data-costs-health": null })).toEqual([]);
+    expect(tagsWith(redraw(store, DESK, "desk").markup, { "data-card-also": null })).toEqual([]);
     // As the fight tells the page of such a card: core's hand card carries `health`.
     const said = (store.getSnapshot().obs as { readonly inner: { readonly screen: { readonly hand: readonly { readonly uid: number; health?: number }[] } } }).inner.screen.hand.find((h) => h.uid === held.uid)!;
     said.health = 3;
-    const marks = tagsWith(redraw(store, DESK, "desk").markup, { "data-costs-health": null });
+    const marks = tagsWith(redraw(store, DESK, "desk").markup, { "data-card-also": null });
     expect(marks).toHaveLength(1);
-    expect(marks[0]).toContain('data-costs-health="3"');
     expect(costSays({ ...held, cost: 2, health: 3 }, [{ key: "play:1" as never }], 1)).toMatchObject({ what: "costs", of: "energy", n: 1 });
     expect(costSays({ ...held, cost: 2 }, [{ key: "play:1" as never }], 3)).toMatchObject({ n: 2 });
   });

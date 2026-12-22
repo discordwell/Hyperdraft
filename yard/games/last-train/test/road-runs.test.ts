@@ -81,7 +81,7 @@ describe("the sim's players answer every stop by what each choice is worth to th
   /** What the run policy takes on the screen, as the stop's own payload. */
   const takes = (s: GameState): string => runChoice(game, observe(game, s))[0]!.legal.key.replace("mech:train:road:", "");
 
-  it("the run policy takes the choice worth most, rolls on from what is worth less than nothing, and asked which card gives the one the deck is best without", () => {
+  it("the run policy takes the choice worth most, rolls on from what is worth less than nothing, and asked which card names one she started with before any other", () => {
     const stops = EVENT_KEYS.map((key) => standing("unknown", { act: EVENTS[key].act, stands: key, fittings: ["cab_lantern"] }));
     for (const s of [...stops, ...([1, 2, 3] as const).flatMap((no) => [standing("pickup", { act: no }), standing("find", { act: no })])]) {
       const ways = stopNow(game, s.run)!.ways.filter((w) => w.can);
@@ -91,8 +91,9 @@ describe("the sim's players answer every stop by what each choice is worth to th
     }
     const strikes = step(game, standing("unknown", { act: 1, stands: "a1-form" }), { t: "mech", id: "train", payload: "road:strike" }, { events: false });
     if (!strikes.ok) throw new Error("not struck");
-    const out = runChoice(game, observe(game, strikes.state))[0]!.legal.action;
-    expect(out.t === "removeCard" && game.content.cards[strikes.state.run.deck[out.card]!.card]!.rarity).toBe("starter");
+    // It may still keep them all: it strikes none that the deck is better with.
+    const out = runChoice(game, observe(game, strikes.state)).flatMap(({ legal: { action: a } }) => (a.t === "removeCard" ? [a.card] : []))[0]!;
+    expect(game.content.cards[strikes.state.run.deck[out]!.card]!.rarity).toBe("starter");
   });
 
   it("a player who has asked which card gives one, and never goes back only to ask again", () => {

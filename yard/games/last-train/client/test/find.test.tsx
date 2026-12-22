@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { relicText } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
-import { findLayout, fittingH, ticketOf } from "../find.tsx";
+import { findLayout, fittingH, ticketName, ticketOf } from "../find.tsx";
 import { aspectDrawn } from "../staged.tsx";
 import { FIND_ASIDE, FIND_HEAD } from "../pages.tsx";
 import { phoneFrame } from "../phone/pages.tsx";
@@ -23,11 +23,12 @@ const apart = (a: Rect, b: Rect): boolean => a.x + a.w <= b.x || b.x + b.w <= a.
 
 /** The height a fitting's ticket takes, `w` wide: its name and its words, broken as a browser breaks them. */
 function ticketH(name: string, text: string, w: number, phone: boolean): number {
-  const t = ticketOf(phone);
-  const names = wrap(name, t.name, w - 2 * t.pad, "caps");
+  const t = ticketOf(phone, w);
+  const px = ticketName(name, w, phone);
+  const names = wrap(name, px, w - 2 * t.pad, "caps");
   const words = wrap(text, t.px, w - 2 * t.pad);
-  expect(names.fits && words.fits, `${name} at ${w}`).toBe(true);
-  return names.lines * lineH(t.name) + words.lines * lineH(t.px) + 2 * t.pad;
+  expect(names.fits && words.fits && px >= 12, `${name} at ${w}`).toBe(true);
+  return names.lines * lineH(px) + words.lines * lineH(t.px) + 2 * t.pad;
 }
 
 describe("where fittings are found", () => {

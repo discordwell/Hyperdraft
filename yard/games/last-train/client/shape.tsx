@@ -475,6 +475,7 @@ export function cardKind(o: Observation, uid: number): string | null {
 }
 
 const COUNTED: Readonly<Record<string, number>> = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7 };
+const TIMES: Readonly<Record<string, string>> = { double: "×2", triple: "×3" };
 const SHARE: Readonly<Record<string, string>> = { "half of ": "½", "one and a half times ": "1½" };
 
 /** What a card gives, by its own words (the shell's narrow faces): a number it takes from her is none of it. */
@@ -484,14 +485,25 @@ const MARKS: readonly MarkRule[] = [
   { find: /(\d+) Block/, glyph: "guard" },
   { find: /(?<=equal to )(half of |one and a half times )?your Block/, glyph: "guard", text: (m) => SHARE[m[1] ?? ""] ?? "" },
   { find: /(?:gain|generate) (\d+) Heat/i, glyph: "heat" },
-  { find: /(double|triple) your Heat/i, glyph: "heat", text: (m) => (m[1]!.toLowerCase() === "double" ? "×2" : "×3") },
+  { find: /(double|triple) your Heat/i, glyph: "heat", text: (m) => TIMES[m[1]!.toLowerCase()]! },
+  { find: /gain back (all|twice) the Heat/i, glyph: "heat", text: (m) => (m[1] === "all" ? "=" : "×2") },
+  { find: /gain Block, gain (\d+) more/, glyph: "guard", text: (m) => `+${m[1]}` },
+  { find: /(double|triple) your Block/i, glyph: "guard", text: (m) => TIMES[m[1]!.toLowerCase()]! },
+  { find: /foes' hits deal nothing/, glyph: "guard", text: () => "" },
   { find: /draw (\d+|a) card/i, glyph: "draw", text: (m) => (m[1] === "a" ? "1" : m[1]!) },
-  { find: /gain (\d+) energy/, glyph: "energy" },
+  { find: /draw until you hold (\d+)/i, glyph: "draw", text: (m) => `→${m[1]}` },
+  { find: /put (a|\d+) cop(?:y|ies) of/i, glyph: "draw", text: (m) => (m[1] === "a" ? "1" : m[1]!) },
+  { find: /comes back to your hand/, glyph: "draw", text: () => "1" },
+  { find: /gain (\d+) energy/i, glyph: "energy" },
   { find: /activate/i, glyph: "fire" },
   { find: /highball now/i, glyph: "highball" },
   { find: /flag [\w ]+? for (\d+) turn/i, glyph: "exposed" },
+  { find: /rattle [\w ]+? for (\d+) turn/i, glyph: "shaken" },
+  { find: /couple the (?:last|top) (\d+) cards/i, glyph: "couple" },
+  { find: /next (two|three) cards you lay/, glyph: "flatcar", text: (m) => String(COUNTED[m[1]!]) },
   { find: /set (?:your )?(two|three)?[\w ]*alight/i, glyph: "light", text: (m) => (m[1] === undefined ? "" : String(COUNTED[m[1]])) },
   { find: /(\d+|a) cows? (?:climbs? )?aboard/i, glyph: "cows", text: (m) => (m[1] === "a" ? "1" : m[1]!) },
+  { find: /gains (\d+|a) cows? for every cow/, glyph: "cows", text: (m) => `×${m[1] === "a" ? 2 : Number(m[1]) + 1}` },
 ];
 
 /**
