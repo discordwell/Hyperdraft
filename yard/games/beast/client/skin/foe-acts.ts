@@ -197,6 +197,18 @@ export const DOORMAN_READY: Readonly<Record<string, Stance>> = {
   "All Doors Open": "opens",
   "Every Door at Once": "winds",
 };
+/**
+ * The pose of a thing `ms` after it began to stand as `stance`, `into` of the way there (0 to 1), with what is left of how
+ * it stood `before`; null where it stands as it was built.
+ */
+export function settling(before: Stance | null, stance: Stance | null, into: number, ms: number): FoePose | null {
+  const now: FoePose | null = stance === null ? null : STANCES[stance](ms);
+  if (before === null || into >= 1) return now;
+  const was: FoePose = STANCES[before](1000), left = 1 - into;
+  const by = (k: "attack" | "across" | "up" | "spin" | "tip"): number => (now?.[k] ?? 0) + (was[k] ?? 0) * left;
+  const size = (k: "tall" | "wide"): number => (now?.[k] ?? 1) * (1 + ((was[k] ?? 1) - 1) * left);
+  return { attack: by("attack"), across: by("across"), up: by("up"), spin: by("spin"), tip: by("tip"), tall: size("tall"), wide: size("wide") };
+}
 /** A thing's art key as it stands, and back: the figure alone, and how it stands. */
 export const stanced = (key: string, stance: Stance | null): string => (stance === null ? key : `${key}+${stance}`);
 export const unstanced = (key: string): readonly [key: string, stance: Stance | null] => {
