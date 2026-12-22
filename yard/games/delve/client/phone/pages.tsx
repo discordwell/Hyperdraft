@@ -615,28 +615,9 @@ export function phoneTraderLayout(size: Size, need: TraderNeeds): Page & { reado
   return { size, parts, face, keepsake, wares, caption: cap, span, shelfScrolls };
 }
 
-/** Her removal's deck opened on a phone: what to do and Back on its head row, the deck's cards in tabs under it, scrolling. */
-export function phoneRemovalLayout(size: Size, need: { readonly cards: number }): Page & { readonly cols: number; readonly tab: Size; readonly scrolls: boolean } {
-  const room: Rect = { x: 0, y: BAR_H, w: size.w, h: size.h - BAR_H };
-  const head = { h: TAP + 8 };
-  const backW = REMOVAL_BACK_W;
-  const parts: Part[] = [part("removal", "area", room)];
-  parts.push(part("heading", "words", { x: SIDE, y: room.y + 4, w: room.w - 2 * SIDE - backW - GAP, h: head.h - 8 }, { in: "removal", px: 14 }));
-  parts.push(part("back", "control", { x: room.w - SIDE - backW, y: room.y + 4, w: backW, h: TAP }, { in: "removal", px: 14 }));
-  const list: Rect = { x: SIDE, y: room.y + head.h + 4, w: room.w - 2 * SIDE, h: room.y + room.h - FOOT - (room.y + head.h + 4) };
-  parts.push(part("deck", "area", list, { in: "removal" }));
-  const tab = REMOVAL_TAB;
-  const cols = Math.max(1, Math.floor((list.w + GAP) / (tab.w + GAP)));
-  const rows = Math.ceil(need.cards / cols);
-  const fit = Math.max(1, Math.floor((list.h + GAP) / (tab.h + GAP)));
-  for (let i = 0; i < Math.min(need.cards, cols * fit); i++)
-    parts.push(part(`card ${i + 1}`, "control", { x: list.x + (i % cols) * (tab.w + GAP), y: list.y + Math.floor(i / cols) * (tab.h + GAP), w: tab.w, h: tab.h }, { in: "deck", px: 13 }));
-  return { size, parts, cols, tab, scrolls: rows > fit };
-}
-
 /**
- * A night's list on a phone (2026-12-22; views.tsx `PhoneRest`): what to do and Back across the top, as her removal's, and
- * under them the cards in one row, each at the read face or as tall as the room lets it be, scrolling where they are wider.
+ * A night's list on a phone (2026-12-22; views.tsx `PhoneRest`): what to do and Back across the top, and under
+ * them Keld's cards in one row, each at the read face or as tall as the room lets it be, scrolling where they are wider.
  */
 export function phoneNightLayout(size: Size, need: { readonly cards: number }): Page & { readonly face: Size; readonly scrolls: boolean } {
   const room: Rect = { x: 0, y: BAR_H, w: size.w, h: size.h - BAR_H };
@@ -646,8 +627,8 @@ export function phoneNightLayout(size: Size, need: { readonly cards: number }): 
   const face: Size = { w: Math.min(READ_FACE_MOST.w, Math.floor(h / 1.4)), h };
   const parts: Part[] = [
     part("night list", "area", room),
-    part("heading", "words", { x: SIDE, y: room.y + 4, w: room.w - 2 * SIDE - REMOVAL_BACK_W - GAP, h: TAP }, { in: "night list", px: 14 }),
-    part("back", "control", { x: room.w - SIDE - REMOVAL_BACK_W, y: room.y + 4, w: REMOVAL_BACK_W, h: TAP }, { in: "night list", px: 14 }),
+    part("heading", "words", { x: SIDE, y: room.y + 4, w: room.w - 2 * SIDE - NIGHT_BACK_W - GAP, h: TAP }, { in: "night list", px: 14 }),
+    part("back", "control", { x: room.w - SIDE - NIGHT_BACK_W, y: room.y + 4, w: NIGHT_BACK_W, h: TAP }, { in: "night list", px: 14 }),
     part("row", "area", row, { in: "night list" }),
   ];
   const fit = Math.floor((row.w + 12) / (face.w + 12));
@@ -655,10 +636,8 @@ export function phoneNightLayout(size: Size, need: { readonly cards: number }): 
   return { size, parts, face, scrolls: need.cards > fit };
 }
 
-/** A card of the deck in her removal's list on a phone: its name in a finger's tab; a hold reads it, a tap takes it out. */
-export const REMOVAL_TAB = { w: 150, h: TAP + 8 } as const;
-/** Her removal's Back on a phone. */
-export const REMOVAL_BACK_W = 96;
+/** Its Back's width. */
+const NIGHT_BACK_W = 96;
 
 // ---- the ending, the title ------------------------------------------------------------------------------------------
 

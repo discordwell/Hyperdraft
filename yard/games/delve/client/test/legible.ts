@@ -116,8 +116,34 @@ function simple(src: string): Simple | null {
   return s;
 }
 
+/**
+ * A selector's compounds and the `>` between them, in order. What stands inside brackets is its compound's own: cut there,
+ * `:not([data-region="page-rules"] *)` lost the bracket that ends it, and the search for that bracket never ended
+ * (2026-12-22, once the shell's own css held such a rule: this game's suite ran until it was stopped).
+ */
+function compounds(src: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let part = "";
+  const end = () => {
+    if (part !== "") out.push(part);
+    part = "";
+  };
+  for (const c of src) {
+    if (c === "(" || c === "[") depth++;
+    if (c === ")" || c === "]") depth--;
+    if (depth > 0 || !/[\s>]/.test(c)) part += c;
+    else {
+      end();
+      if (c === ">") out.push(c);
+    }
+  }
+  end();
+  return out;
+}
+
 function complex(src: string): Complex | null {
-  const parts = src.trim().replace(/\s*>\s*/g, " > ").split(/\s+/);
+  const parts = compounds(src);
   const out: { s: Simple; by: " " | ">" }[] = [];
   let by: " " | ">" = " ";
   for (const p of parts) {
@@ -210,7 +236,10 @@ function colour(v: string): Rgba | null {
     const n = m[1]!.split(/[\s,/]+/).filter((x) => x !== "").map(Number);
     return [n[0]!, n[1]!, n[2]!, n[3] ?? 1];
   }
-  return null;
+  // A ground let through in part: the shell's opened deck over the page (ui/TakeOut.tsx).
+  m = /^color-mix\(in srgb,\s*(.+?)\s+([\d.]+)%,\s*transparent\)$/.exec(s);
+  const of = m === null ? null : colour(m[1]!);
+  return of === null ? null : [of[0], of[1], of[2], (of[3] * Number(m![2])) / 100];
 }
 
 /** `v` with every `var(--x[, fallback])` read from `vars`. */

@@ -45,7 +45,7 @@ export const NIGHT_TAG = "night";
 export const PEEK_TAG = "peek";
 /** G2: a frame's tag that goes on from a won run's summary to its credits, as a press on CONTROL.credits does. */
 export const CREDITS_TAG = "credits";
-/** ADDENDUM-12 (2026-12-19; LN539): a frame's tag that opens the trader's deck for her removal, as a press on CONTROL.remove does. */
+/** ADDENDUM-12 (2026-12-19; LN539): a frame's tag that opens the trader's deck for her removal, as a press on her offer does. */
 export const REMOVING_TAG = "removing";
 
 // ---- the facts ---------------------------------------------------------------------------------------------------------
@@ -133,7 +133,7 @@ export const facts: FactsTable<Shape> = {
   where: (o) => {
     const e = o.inner.screen;
     // At the trader, and between fights, each card of the deck, which her removal's claim says leaves it (views.tsx
-    // `Trader`; A1 r2), and a card burned at the bunk's (bunk.tsx `NightPick`).
+    // `Trader`; A1 r2), and a card burned at the bunk's (both takeout.tsx).
     if (e.view === "fence" || e.view === "board") return Object.fromEntries(o.inner.run.deck.map((c) => [`card:${c.uid}`, "deck"]));
     if (e.view !== "encounter") return {};
     const at: Record<string, string> = {};

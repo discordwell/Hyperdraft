@@ -22,9 +22,10 @@ import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { FRAME } from "../shape.tsx";
+import { TAKE_OUT_WORDS } from "../takeout.tsx";
 import { BAR, OPEN_REMOVAL, SHUT_REMOVAL, removalLine, shelvesWidth, stockLine, wareSize } from "../views.tsx";
-import { firstControl } from "../../../../packages/shell/src/page.ts";
-import { CONTROL } from "../shape.tsx";
+import { WAY_BACK, firstControl } from "../../../../packages/shell/src/page.ts";
+import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { INK, ramp, voxel } from "../skin.tsx";
 import { doorstep } from "../skin/world.ts";
 import { faint, wordsOn } from "./legible.ts";
@@ -69,7 +70,7 @@ const fenceOf = (s: DelveState): FenceView => {
 function zone(page: string, attr: string): string {
   const at = page.indexOf(attr);
   if (at < 0) return "";
-  const next = ['data-zone="shop"', 'data-zone="own"', 'data-zone="keepsakes"', 'data-zone="remove"', 'data-control="remove"'].map((z) => page.indexOf(z, at + attr.length)).filter((i) => i > at);
+  const next = ['data-zone="shop"', 'data-zone="own"', 'data-zone="keepsakes"', 'data-zone="remove"', `data-control="${TAKE_OUT.open}"`].map((z) => page.indexOf(z, at + attr.length)).filter((i) => i > at);
   return page.slice(at, next.length === 0 ? undefined : Math.min(...next));
 }
 
@@ -257,16 +258,16 @@ describe("her removal behind a press, with a way back (LN539)", () => {
   it("shows her removal as an offer with its price, and her deck nowhere until it is pressed", () => {
     const fence = fenceOf(base);
     const page = pageOf(storeOf(base));
-    expect(page).toContain(`data-control="${CONTROL.remove}"`);
+    expect(page).toContain(`data-control="${TAKE_OUT.open}"`);
     expect(page).toContain('data-removal="open"');
     expect(page).toContain(html(removalLine("open", fence.removalPrice, 999)));
     const offer = page.slice(page.indexOf('data-removal="open"'));
     expect(offer.slice(0, offer.indexOf('data-move-on="leave"'))).toContain(`<span>${fence.removalPrice}</span>`);
     expect(page).not.toContain('data-zone="remove"');
-    expect(page).not.toContain('data-region="removal"');
+    expect(page).not.toContain('data-region="take-out"');
     for (const l of removeKeys(base)) expect(page, l.key).not.toContain(`data-action-key="${html(l.key)}"`);
     // Its cards are reached through the offer, which the page draws (gfx/run.ts holds every gesture's first control).
-    for (const l of removeKeys(base)) expect(firstControl(client.gestures(l, engine.observe(base)), (at) => page.includes(at.slice(1, -1)))).toBe(`[data-control="${CONTROL.remove}"]`);
+    for (const l of removeKeys(base)) expect(firstControl(client.gestures(l, engine.observe(base)), (at) => page.includes(at.slice(1, -1)))).toBe(`[data-control="${TAKE_OUT.open}"]`);
   });
 
   it("opens her deck on a press, and Back shuts it: no card out, no gold spent", () => {
@@ -274,12 +275,19 @@ describe("her removal behind a press, with a way back (LN539)", () => {
     const was = runOf(store);
     store.send({ kind: "local", msg: OPEN_REMOVAL });
     const open = pageOf(store);
-    expect(open).toContain('data-region="removal"');
-    expect(open).toContain(`data-control="${CONTROL.removeBack}"`);
-    for (const l of removeKeys(base)) expect(open, l.key).toContain(`data-action-key="${html(l.key)}"`);
+    expect(open).toContain('data-region="take-out"');
+    expect(open).toContain(`data-control="${WAY_BACK}"`);
+    // Regression (his phone, 2026-12-22): a second quick tap where the offer had been took a card out. No card's removal is
+    // on the page before the card is picked.
+    expect(removeKeys(base).length).toBeGreaterThan(0);
+    for (const l of removeKeys(base)) {
+      const via = client.gestures(l, engine.observe(base)) as { readonly via: readonly string[] };
+      expect(open, l.key).toContain(via.via[1]!.slice(1, -1));
+      expect(open, l.key).not.toContain(`data-action-key="${html(l.key)}"`);
+    }
     store.send({ kind: "local", msg: SHUT_REMOVAL });
     const shut = pageOf(store);
-    expect(shut).not.toContain('data-region="removal"');
+    expect(shut).not.toContain('data-region="take-out"');
     expect(runOf(store)).toEqual(was);
     expect(store.getSnapshot().obs!.inner.screen.view).toBe("fence");
   });
@@ -288,13 +296,13 @@ describe("her removal behind a press, with a way back (LN539)", () => {
     const store = storeOf(base);
     const was = runOf(store);
     store.send({ kind: "local", msg: OPEN_REMOVAL });
-    expect(pageOf(store)).toContain('data-region="removal"');
+    expect(pageOf(store)).toContain('data-region="take-out"');
     store.send({ kind: "cancel" });
-    expect(pageOf(store)).not.toContain('data-region="removal"');
+    expect(pageOf(store)).not.toContain('data-region="take-out"');
     expect(runOf(store)).toEqual(was);
   });
 
-  it("takes out the card pressed in the opened deck, for its price, and shows that card in the offer's place", () => {
+  it("takes out the card picked in the opened deck, for its price, and shows that card in the offer's place", () => {
     const store = storeOf(base);
     const was = runOf(store);
     const price = fenceOf(base).removalPrice;
@@ -308,9 +316,9 @@ describe("her removal behind a press, with a way back (LN539)", () => {
     expect(now.gold).toBe(was.gold - price);
     expect(now.deck).toEqual(was.deck.filter((u) => u !== uid));
     const page = pageOf(store);
-    expect(page).not.toContain('data-region="removal"');
+    expect(page).not.toContain('data-region="take-out"');
     expect(page).toContain(`data-removed="${uid}"`);
-    expect(page).not.toContain(`data-control="${CONTROL.remove}"`);
+    expect(page).not.toContain(`data-control="${TAKE_OUT.open}"`);
   });
 
   it("says why the offer cannot be pressed when the gold does not reach it", () => {
@@ -320,7 +328,7 @@ describe("her removal behind a press, with a way back (LN539)", () => {
     const page = pageOf(storeOf(poor));
     expect(page).toContain('data-removal="short"');
     expect(page).toContain(html(removalLine("short", price, 40)));
-    expect(page).toMatch(new RegExp(`data-control="${CONTROL.remove}"[^>]*disabled=""|disabled=""[^>]*data-control="${CONTROL.remove}"`));
+    expect(page).toMatch(new RegExp(`data-control="${TAKE_OUT.open}"[^>]*disabled=""|disabled=""[^>]*data-control="${TAKE_OUT.open}"`));
   });
 });
 
@@ -340,6 +348,14 @@ describe("her words read on what they stand on (ADDENDUM-15 item 1, LN523)", () 
   };
   const read = (store: Store<Shape>, w = 1440, h = 900) => wordsOn(pageOf(store, w, h), css, behindAt(w, h));
 
+  it("reads a rule whose brackets hold a selector of their own, and ends", () => {
+    // Regression (2026-12-22): the shell's css came to hold such a rule, and reading any page never ended.
+    const rule = `.dim:not([data-region="shelf"] *) { color: var(--paper); }`;
+    const at = (region: string) => faint(wordsOn(`<div data-region="${region}" style="background:var(--paper);color:var(--on-paper)"><span class="dim">75</span></div>`, `${css}\n${rule}`));
+    expect(at("shelf")).toEqual([]);
+    expect(at("page")).toHaveLength(1);
+  });
+
   it("finds words in the paper ink on paper, and words on a scene too light for them", () => {
     const words = (markup: string, behind: string[] = []) => faint(wordsOn(markup, css, behind));
     expect(words('<div style="background:var(--paper)"><h2>Pick a card</h2><span>75</span></div>')).toEqual([`Pick a card: 1 < 4.5 (${INK.paper} on ${INK.paper})`, `75: 1 < 4.5 (${INK.paper} on ${INK.paper})`]);
@@ -352,15 +368,11 @@ describe("her words read on what they stand on (ADDENDUM-15 item 1, LN523)", () 
     expect(wordsOn('<span role="img" aria-label="Pick is out of your deck" style="opacity:0.2">Pick</span>', css)[0]!.off).toBe(true);
   });
 
-  it("reads her removal's heading and every price on its paper", () => {
-    const base = withGold(frame(FRAME.trader), 999);
-    const store = storeOf(base);
+  it("reads every word of the opened deck over her page", () => {
+    const store = storeOf(withGold(frame(FRAME.trader), 999));
     store.send({ kind: "local", msg: OPEN_REMOVAL });
     const runs = read(store);
-    const price = fenceOf(base).removalPrice;
-    const removable = engine.observe(base).legal.filter((l) => l.action.t === "inner" && l.action.action.t === "removeCard").length;
-    expect(runs.filter((r) => r.text === `Pick the card Tansy takes out of your deck, for ${price} gold.`)).toHaveLength(1);
-    expect(runs.filter((r) => r.text === String(price))).toHaveLength(removable);
+    expect(runs.filter((r) => r.text === TAKE_OUT_WORDS.trader.ask)).toHaveLength(1);
     expect(faint(runs)).toEqual([]);
   });
 
