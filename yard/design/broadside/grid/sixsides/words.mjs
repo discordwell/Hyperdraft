@@ -4,6 +4,7 @@ const cards = (n) => `${n} ${n === 1 ? 'card' : 'cards'}`, TONE = { charge: '#a4
 const SHORT = { shutter: 'Shutter', alarmBell: 'Bell', volunteers: 'Vol', duet: 'Duet', drill: 'Drill', safeSwing: 'Swing', scattershot: 'Scatter' }
 export const WORDS = {
   title: N.title, hull: 'lights', hullOne: 'light', first: N.first, calm: 'Nobody fires on turn one.', turn: N.turn, about: { first: 'Charges, and three plain cards: Shutter, Scattershot, Safe Swing.', ...Object.fromEntries(['back', 'two', 'crowd'].map((id, i) => [id, N.decks[i].text])) },
+  hard: { regular: 'She has 16 lights. Heavy ships come one at a time.', hard: 'She has 12 lights. In every fight one heavy ship comes from ahead and one from astern.' },
   clock: (n) => (n === 1 ? 'Watch: 1 turn to go' : `Watch: ${n} turns to go`),
   gate: 'cannot hurt it here', guard: 'the Tug takes it', lost: 'She stops', crash: 'She runs something over',
   /** What stands over a hit, before it lands and when it does. */

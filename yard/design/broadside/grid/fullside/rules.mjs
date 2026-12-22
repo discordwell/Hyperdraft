@@ -5,18 +5,19 @@ import { CARDS, FAR, GUNS, NEAR, OUT, SIZE, START, away, bodyOf, cell, cellsOf, 
 export const GRID = 'square', TURNS = { pitch: 0.74 } // the picture turns with her: port is always up, starboard always down
 // Counted 2026-12-22 with the design's players, 10 to 12 fights each. The first fight: THREE 12 of 12 in 4 turns with one swing, NEXT 8, and nobody who leaves the wheel alone.
 // Two hard ones and, for a strong deck, two long ones, 24 fights with each deck: THREE 182 of 192, NEXT 83, HIDE 53, TAIL 49, PARK 9.
+// hard: who comes as well on Hard. They stand on both sides in the same turn, or come to the side she loads less, so that not every shot can be answered. Counted on whole voyages: README.md.
 export const LINEUPS = [
-  { id: 'quay', name: 'Off the quay', about: 'Three foes, and one of them is astern: only the wheel brings it to your guns.', foes: [[0, 'toll', 1, -4], [0, 'pilot', -5, 1, 5], [2, 'toll', -1, 4]] },
+  { id: 'quay', name: 'Off the quay', about: 'One of them is astern: only the wheel brings it to your guns.', foes: [[0, 'toll', 1, -4], [0, 'pilot', -5, 1, 5], [2, 'toll', -1, 4]], hard: [[0, 'fireboat', 0, 4, 2], [0, 'fireboat', 0, -4, 2], [3, 'torpedoer', 0, 6, 2]] },
   // The second Freighter lies behind the first: a side fired at once meets one, held a turn it goes through both (the lead, 2026-12-22). Counted: THREE takes both with one side in 88 of 100 fights and wins 98, PLAIN in 17 and wins 48; before, twelve plain Charges won 98 for PLAIN, now none.
-  { id: 'ice', name: 'Two Freighters', about: 'They come one behind the other. Fire at once and meet one, or hold a turn and go through both?', foes: [[0, 'torpedoer', 0, 6], [1, 'breaker', 0, -6], [2, 'fireboat', 0, 4], [3, 'breaker', 0, -6], [3, 'pilot', -5, -1]] },
-  { id: 'night', name: 'Torpedoes at night', about: 'The boat, the torpedo, or whoever stands between?', foes: [[0, 'torpedoer', 0, 6], [0, 'fireboat', 0, -4], [2, 'toll', 2, 5], [3, 'torpedoer', 0, -6], [4, 'pilot', -5, 1], [5, 'toll', 0, 4]] },
+  { id: 'ice', name: 'Two Freighters', about: 'They come one behind the other. Fire at once and meet one, or hold a turn and go through both?', foes: [[0, 'torpedoer', 0, 6], [1, 'breaker', 0, -6], [2, 'fireboat', 0, 4], [3, 'breaker', 0, -6], [3, 'pilot', -5, -1]], hard: [[5, 'fireboat', 0, 4, 1, 1]] },
+  { id: 'night', name: 'Torpedoes at night', about: 'The boat, the torpedo, or whoever stands between?', foes: [[0, 'torpedoer', 0, 6], [0, 'fireboat', 0, -4], [2, 'toll', 2, 5], [3, 'torpedoer', 0, -6], [4, 'pilot', -5, 1], [5, 'toll', 0, 4]], hard: [[2, 'fireboat', 0, 4, 1, 1]] },
   { id: 'three', deck: 'great', name: 'Three Freighters', about: 'Nine foes, for a strong deck. A full side, and the other one full before the next Freighter.', foes: [[0, 'breaker', 0, -6], [0, 'fireboat', 0, 4], [1, 'toll', 1, -4], [2, 'pilot', -5, 1], [3, 'breaker', 0, 6], [4, 'torpedoer', 0, -6], [5, 'fireboat', 0, -4], [6, 'breaker', 0, -6], [7, 'toll', 1, 4]] },
   { id: 'behind', deck: 'great', name: 'Behind each other', about: 'Nine foes, for a strong deck. The small ones hide behind a Freighter: wait until the row is full, and shoot through both.', foes: [[0, 'breaker', 0, -6], [0, 'toll', 1, -4], [0, 'fireboat', 0, 4], [2, 'pilot', -5, -1], [3, 'breaker', 0, 6], [3, 'toll', 0, 4], [4, 'fireboat', 0, -4], [6, 'breaker', 0, -6], [6, 'torpedoer', 0, -6]] },
 ]
 const PLAIN = [...Array(8).fill('shell'), 'shutter', 'shutter', 'barge', 'barge'], more = (...cards) => [...PLAIN.slice(1), ...cards] // what the three built decks grew from
 /** Three fights in a row: ../board/voyage.js. */
 export const VOYAGE = {
-  fights: ['quay', ['ice', 'night'], ['three', 'behind']], mends: 4,
+  fights: ['quay', ['ice', 'night'], ['three', 'behind']], mends: { regular: 4, hard: 2 },
   cards: ['double', 'breath', 'lamp', 'grudge', 'trap', 'fighters', 'bombers', 'tow', 'torpedo', 'barge', 'shutter'], // never a Charge
   parts: [{ id: 'battery' }, { id: 'passage' }, { id: 'deck' }, { id: 'magazine' }, { id: 'anchor', moves: true }, { id: 'fires', moves: true }],
 }
@@ -34,10 +35,10 @@ const SIDE = { L: 'port', R: 'starboard' }, OF = { port: 'L', starboard: 'R' }, 
 
 /** deck: one of DECKS, or on a voyage what she has by now: { deck, parts: which ones, lights: what is left of them }. */
 export function start(seed, lineup, difficulty = 'hard', deck = LINEUPS.find((l) => l.id === lineup).deck ?? 'first') {
-  const { foes } = LINEUPS.find((l) => l.id === lineup), hull = HULL[difficulty]
-  if (typeof deck === 'string') return newFight(seed, foes, { deck: DECKS[deck], parts: PARTS[deck], hull })
+  const on = LINEUPS.find((l) => l.id === lineup), hard = difficulty === 'hard' ? 1 : 0, foes = hard ? [...on.foes, ...(on.hard ?? [])] : on.foes, hull = HULL[difficulty]
+  if (typeof deck === 'string') return newFight(seed, foes, { deck: DECKS[deck], parts: PARTS[deck], hull, hard })
   const parts = []; for (const id of deck.parts ?? []) parts[AT[id]] = id
-  const s = newFight(seed, foes, { deck: deck.deck, parts, hull }); s.hull = deck.lights ?? hull; return s
+  const s = newFight(seed, foes, { deck: deck.deck, parts, hull, hard }); s.hull = deck.lights ?? hull; return s
 }
 export const over = (s) => s.over
 export const now = (s) => ({ ...clone(s), delay: 1 })
@@ -110,7 +111,7 @@ function threat(s, p) {
 }
 export function see(s) {
   const mine = [], theirs = [], small = []
-  for (const p of s.pieces) { const b = bodyOf(s, p); if (p.side === 'foe' && p.kind !== 'torpedo') theirs.push({ ...b, wait: (p.kind === 'breaker' && p.wait === 9) || hides(s, p) ? null : p.wait, hides: hides(s, p), get threat() { return threat(s, p) }, carries: p.fighters ? 'fighters' : p.bombers ? 'bombers' : null, due: p.due }); else (p.side === 'mine' ? mine : small).push(p.hits ? { ...b, hits: p.hits } : b) }
+  for (const p of s.pieces) { const b = bodyOf(s, p); if (p.side === 'foe' && p.kind !== 'torpedo') theirs.push({ ...b, wait: (p.kind === 'breaker' && p.wait === 9) || hides(s, p) ? null : p.wait, hides: hides(s, p), quiet: p.quiet, get threat() { return threat(s, p) }, carries: p.fighters ? 'fighters' : p.bombers ? 'bombers' : null, due: p.due }); else (p.side === 'mine' ? mine : small).push(p.hits ? { ...b, hits: p.hits } : b) }
   const facing = cell(s, 1, 0).map((v, i) => v - cell(s, 0, 0)[i]), hers = []
   for (let l = -1; l <= 1; l++) for (let f = 3; f >= -3; f--) hers.push(cell(s, f, l))
   const orders = []

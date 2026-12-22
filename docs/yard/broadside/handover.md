@@ -41,6 +41,7 @@ Shared by all three: `board/` (the table, the scene, the voyage, the refresher),
 
 - **A hit must have waited.** Any card that hits without having been loaded, aimed or held lets a player win who looks at this turn only. It was found in every toy: a torpedo, an anchor, fighters, a card for the wheel. The cure each time was the order before the need, or once a fight, never a smaller number.
 - **Hard Over (Full Side) pays on the turn after she swings.** Paying while the wheel was over let the player of this turn win 41 of 100 hard fights; now 24, nearly all of them the two shorter ones (of the long two 2 and 0). Three turns ahead wins 88.
+- **On Hard a perfect turn still costs something (Full Side).** A loaded gun used to stop a hit whole; a fresh player then won a whole voyage on Hard with every light she had, and more foes changed nothing. Now a loaded gun stops 1 of a hit, foes stand on both sides in the same turn, and 2 lights come back between fights, not 4. Three turns ahead brings home 42 of 100 voyages, two turns 4, one turn 1, this turn only none. Regular has none of the three.
 - **A dull player must do what anybody does.** The first count said 1 of 100, because that player never turned when nobody was beside her and sat there until the time was up. Give it that one habit before you believe its number.
 - **Her Shadow has no edge.** With one, hiding in a corner won 23 of 100; without, 6.
 - **Passing a card pays nothing.** The owner: "adding a card that's kind of mid is a cost." The count for it: a deck half way through a run, real offers, and the middle card of each added. It should cost something in most offers. Six Sides stands at 55 to 65 of 100 offers, by a rough count.
@@ -51,11 +52,13 @@ Shared by all three: `board/` (the table, the scene, the voyage, the refresher),
 
 ## What is weak today
 
-- Six Sides: with a strong deck, this turn only still wins almost half of the hard fights. Two Sides wins far less than The Crowd.
-- Full Side: the middle card of an offer costs One Great Side something in 76 of 100 offers, Give It Back in 52, The Boats in only 12; Roll Call is a bad pick in every deck. The counting tools are in `fullside/count/`.
+- Six Sides: this turn only wins 26 to 40 of 100 hard fights with its four decks; the Tug, which every fight has for free, is what helps it most. Two Sides is the weakest deck. Up to two dead cards lie in a hand of four for free, so a middling card costs little.
+- Full Side: the middle card of an offer costs One Great Side something in 76 of 100 offers, Give It Back in 52, The Boats in 34 since Roll Call brings the small ships home (12 before). The counting tools are in `fullside/count/`.
+- Full Side on Hard: the strongest player still wins the first fight with every light in 13 of 100, one who looks a turn ahead loses it in 45, and no person has played it yet. Its cards were counted before Hard changed; Shutters, Tugs and Fighters are worth more now.
 - Her Shadow: the middle card of an offer costs the full side something in 82 of 100 offers, the small ships in all, but the deck that crushes in only 33: it is the weakest and still wants anything. This turn only wins 20 and 38 of 100 of the two fights in the middle and none of the last two, and no voyage; what wins there is the Torpedo and the Fighters. The bare first deck and a Laden Freighter can stay beside each other forever. The deck Dead Weight loses the last two fights. The counting tool is `shadow/count.mjs`.
 - Nobody has listened to the sound.
 - Speed, measured once on the owner's own screen at double density: the board and a turn take the card 4 of 17 milliseconds, so there is room for much more of her. In the first lamp, from the first light on, the card says 40 and single pictures take 50: something there is heavy.
+- How large she looks, asked blind of people who had never seen her: 3500 to 4000 m at the full sharpness of the screen (800 before her town became a city), 800 to 1000 from an arm's length, and 120 on a page shrunk to less than half, because the foes look like small propeller planes. They are drawn again as long ships next (`pieces/boats.js`, `pieces/hulls.js`).
 - The asleep ship's town is plainer than the instrument's.
 
 ## What comes next

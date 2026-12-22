@@ -72,8 +72,8 @@ function coming(t, future) {
   const stand = t.seen.foes.flatMap((q) => [...q.cells, by(me, from(me, q.at)[0], from(me, q.at)[1] - 1)]).map(String)
   const full = new Set([...stand, ...all.map(({ q }) => q.at), ...(future.turns[0]?.shots.filter((s) => !s.mine).flatMap((s) => s.lines.flatMap((l) => l.cells)) ?? []), ...[-1, 1].flatMap((l) => [-3, -4, -5].flatMap((f) => [2, 3].map((k) => by(me, f, l * k))))].map(String))
   for (const { q, i } of all) {
-    const [f, l] = from(me, q.at), beside = (k) => [1, 2].map((n) => String(by(me, f + k * n, l))), k = [1, -1].find((k) => !beside(k).some((c) => full.has(c))); off = stand.includes(String(q.at)) ? (k ?? 1) * (t.root.classList.contains('phone') ? 1.9 : 1.2) : 0; if (k) for (const c of beside(k)) full.add(c)
-    t.outline(sc.low, q.cells, '#5f9dff', i ? 0.45 : 0.9, { w: 2, dash: 7 }); t.tag(sc.flat(off ? by(me, f + off, l) : q.at), 0, `<b>${q.hull}</b>${k ? `<span>${kinds[q.kind].name}, ${i ? 'the turn after' : 'next turn'}</span>` : ''}`, `needs comes${i ? ' two' : ''}${k === -1 ? ' left' : k ? '' : ' mute'}`)
+    const [f, l] = from(me, q.at), beside = (k) => (t.root.classList.contains('phone') ? [1, 2, 3, 4] : [1, 2]).map((n) => String(by(me, f + k * n, l))), k = [1, -1].find((k) => !beside(k).some((c) => full.has(c))); off = stand.includes(String(q.at)) ? (k ?? 1) * (t.root.classList.contains('phone') ? 1.9 : 1.2) : 0; if (k) for (const c of beside(k)) full.add(c)
+    t.outline(sc.low, q.cells, '#5f9dff', i ? 0.45 : 0.9, { w: 2, dash: 7 }); t.tag(sc.flat(off ? by(me, f + off, l) : q.at), 0, `<b>${q.hull}</b>${k ? `<span>${kinds[q.kind].name}, ${i ? 'the turn after' : 'next turn'}${q.quiet && !t.root.classList.contains('phone') ? ', on the side you load less' : ''}</span>` : ''}`, `needs comes${i ? ' two' : ''}${k === -1 ? ' left' : k ? '' : ' mute'}`)
   }
 }
 

@@ -24,6 +24,7 @@ After a change to the rules, the words or the page, or to `../board/`: `node boa
 
 - A card that does not fire (Shutter, Trapdoor) counts, and stays in its gun. The design spent it.
 - Roll Call does not count the small ships that are out, it calls them home. When its side fires, all small ships come back to the hand, lost ones and Bombers that have struck too. They cost no order that turn. The card is then out for the fight.
+- On Hard a loaded gun stops 1 of a hit, not all of it. More foes come on Hard, and 2 lights come back between fights, not 4. Regular has none of the three.
 - A Freighter comes on one space a turn, not two.
 - Her torpedo hits for as many guns as are ready on the side it leaves, not for 5. One of them in twelve cards won 71 of 100 hard fights for a player who only looks at this turn.
 - Bombers are out for the fight once they have struck, unless a Flight Deck takes them home.
@@ -33,7 +34,32 @@ After a change to the rules, the words or the page, or to `../board/`: `node boa
 - A Toll Boat or a Torpedo Boat on the side of a Freighter that comes on hides behind it, and does not shoot from there. So a row forms, and waiting for it pays.
 - She has cells at bow and stern without guns, so that she is the shared ship, three by seven.
 
+## Hard, and what it costs
+
+Somebody who had never seen the game won a whole voyage on Hard with 12 of 12 lights. A loaded gun stopped every hit whole, so a perfect turn cost nothing, and more foes changed nothing: with five, seven or nine in the first fight the strongest player still kept 10 of 12 lights or lost at once.
+So on Hard a loaded gun stops 1 of a hit. A hit of 2 costs 2 lights at an open gun and 1 at a loaded one, and the Chaser's shot of 1 at every gun is still stopped. Two more things come with it:
+
+- The first fight has two Fire Boats that stand on both sides from the start and shoot in the same turn, and a Torpedo Boat at the end of turn 3. Nobody can lose a light on turn one.
+- Each fight in the middle has one Fire Boat more. It comes on the side she loads less, and its label says so.
+
+Whole voyages, a card of one plan after each fight:
+
+| Player | Hard: come home | First fight | Second | Third | Regular: come home |
+|---|---|---|---|---|---|
+| THREE | 42 of 100 (72 voyages) | 86 won, 9.8 lights left | 82, 7.0 left | 59, 4.8 left | 92 (48) |
+| TWO | 4 (48) | 71 | 24 | 25 | |
+| NEXT | 1 (96) | 45 | 40 | 6 | 8 (96) |
+| PLAIN | 0 (96) | 28 | 11 | 0 | 3 (96) |
+
+- With 4 lights back THREE brings home 51, with 2 it is 42. Before, the number changed nothing.
+- THREE weighs lights more on Hard than on Regular (4 against 1.6 in `worth`). With the old weight it brought home 38 to 50, with 4 about 54, with 7 it was 34, all with 4 lights back and an easier first fight. A bar for the strongest player has to be set against the best weight.
+- Tried and left: everybody loads one turn less (THREE still won 3 of 4 voyages), and one light through every loaded gun, whatever the hit (then the Chaser costs 5 whether the guns are loaded or not).
+
+`FOES=regular` before `count.mjs` or `sail.mjs` counts Regular. `half.mjs` counts on Regular's foes with 6 lights, as before.
+
 ## How the cards were counted
+
+All of this was counted before Hard was changed: the foes of Regular, hits stopped whole, 12 lights.
 
 Counted 2026-12-22 with the design's players, in fights won of 100: `node fullside/count/count.mjs first PLAIN,THREE 24`. 96 fights can be 5 off either way, 192 fights 3.
 
@@ -77,13 +103,15 @@ The 0 is not only the Freighters: the Chaser comes in the same turn as the secon
 - A call that comes again and again does something else: up to 37 of 96 fights were not over by turn 30, and nobody won them. With one call for each card and fight it is 3 of 96 at most.
 - Orders are scarce here, cards are not. When the ships still cost an order each, the card did nothing for The Boats (+0.7). Free on the turn they come home, it does.
 
-One Roll Call more in a deck half way through a run, on the same seeds:
+One Roll Call more in a deck half way through a run, on the same seeds, 288 fights each:
 
-| Deck | Without | With it | Fights |
-|---|---|---|---|
-| The Boats: 2 Bombers, 2 Fighters, 2 Tugs | 74 | +8.7 (±3.5) | 288 |
-| Give It Back | 82 | +1.5 (±3.3) | 272 |
-| One Great Side | 84 | -4.5 (±2.9) | 288 |
+| Deck | Without | With it |
+|---|---|---|
+| The Boats: 2 Bombers, 2 Fighters, 2 Tugs | 72 | +8.3 (±3.5) |
+| One Great Side | 87 | -2.4 (±2.8) |
+| Give It Back | 86 | -3.1 (±2.9) |
+
+An earlier count on other seeds gave +8.7, -4.5 and +1.5. So it is a good pick for The Boats, and for the other two nothing that can be told from nothing.
 
 As a sum of the ships that are out it cost all three, 9 to 17. A plain Charge more gives The Boats +3.3.
 
@@ -104,12 +132,11 @@ The first deck and six cards of one plan, no part, in the two long fights on hal
 
 | Deck | Without | The middle card | It costs, in 100 offers | The best card | It helps, in 100 offers |
 |---|---|---|---|---|---|
-| One Great Side: 2 Hard Over, 2 Held Breath, 2 Fighters | 86 | -2.4 | 76 | -1.5 | 32 |
+| One Great Side: 2 Hard Over, 2 Held Breath, 2 Fighters | 86 | -1.6 | 70 | -0.9 | 46 |
 | The Boats: 1 Roll Call, 2 Bombers, 2 Fighters, 1 Tug | 75 | +0.4 | 34 | +3.0 | 88 |
-| Give It Back: 2 Grit, 2 Trapdoors, 2 Shutters | 83 | +1.1 | 52 | +1.9 | 74 |
+| Give It Back: 2 Grit, 2 Trapdoors, 2 Shutters | 83 | +1.7 | 45 | +2.3 | 83 |
 
 The aim was a middle card that costs in most offers and a best card that helps in about half. One Great Side has the first. Give It Back and The Boats are about even: a middle card gives them little. With the old Roll Call nearly any card helped The Boats (middle +5.3, costs in 12).
-The other two decks were counted before the new Roll Call.
 One card moves a deck by a few points, and each such number can be 3 or 4 off either way, so the shares are rough. These stand out clearly:
 
 - One Great Side loses by Bombers (9), a Trapdoor (7) and a Torpedo (6).
@@ -120,7 +147,7 @@ One card moves a deck by a few points, and each such number can be 3 or 4 off ei
 
 What stands: five fights, four decks, eleven rewards, six parts, a voyage of three fights in `../board/voyage.js`, the refresher, and eight moving pictures. It plays by mouse and by touch.
 
-- Counting: `count/count.mjs` for how often a deck wins, `count/half.mjs` for what one card more does. Both say how at their top. Compare on the same seeds, and count a dull person with PLAIN.
+- Counting: `count/count.mjs` for how often a deck wins, `count/half.mjs` for what one card more does, `count/sail.mjs` for whole voyages. Each says how at its top. Compare on the same seeds, and count a dull person with PLAIN.
 - To try a rule, copy `fullside`, `names` and `board/*.js` to another folder, change `core.mjs` there, and run `count/count.mjs` in the copy.
 - `mouse.check.mjs` runs alone. Beside a long count it is too slow and fails for no reason.
 - The names are the lead's, in `../names/fullside.json`. Where a rule here says something else, `words.mjs` says so, with a date.
@@ -129,7 +156,7 @@ What is open:
 
 - Grit is the best single card for The Boats half way through a run, and it belongs to another plan.
 - Give Hard Over nothing instead of 1 while she has not swung, and a dull player falls from 24 to 16 of 100. One Great Side then loses about 8.
-- In the voyage 4 lights come back between fights (`mends`). It was never compared with another number.
+- The cards were counted before Hard changed. Shutters, Tugs and Fighters are worth more now, and nobody has counted how much.
 - On a phone some labels still touch: the number of an order over a foe's mark, and a foe's mark at the edge of a side's button.
 
 ## Tried and left out

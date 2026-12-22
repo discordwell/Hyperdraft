@@ -15,7 +15,7 @@ export const where = (rules, v) => { const at = [rules.VOYAGE.fights[v.leg]].fla
 export const fight = (rules, v) => rules.start(v.seed * 3 + v.leg, where(rules, v), v.hard, { deck: v.deck, parts: v.parts, lights: v.lights })
 /** The fight on this leg is won: what is left of her lights and what comes back, and what lies there to choose from. After the last fight there is nothing to choose. */
 export function beaten(rules, v, state) {
-  const { hull, hullMax } = rules.see(state).me, last = v.leg === legs(rules) - 1, lights = last ? hull : Math.min(hullMax, hull + (rules.VOYAGE.mends ?? 0)), die = dice(v.seed, v.leg, 1)
+  const { hull, hullMax } = rules.see(state).me, last = v.leg === legs(rules) - 1, { mends = 0 } = rules.VOYAGE, lights = last ? hull : Math.min(hullMax, hull + (mends[v.hard] ?? mends)), die = dice(v.seed, v.leg, 1)
   if (last) return { ...v, lights, back: 0, of: hullMax, offer: null, done: true }
   const moves = rules.VOYAGE.parts.filter((p) => p.moves), rest = rules.VOYAGE.parts.filter((p) => !p.moves)
   // the parts lie there before the last fight, and one of the three is always a new way to move (the owner, 2026-12-22: "Eventually you can gain more mobility options but you start ponderous")
