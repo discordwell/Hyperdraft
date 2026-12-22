@@ -24,6 +24,7 @@ import { gestures } from "./gestures.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { hardLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
+import { nextPictures } from "./next.ts";
 import type { Shape } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
@@ -61,6 +62,7 @@ export const client: GameClient<Shape> = {
   facts,
   audio,
   hooks: null,
+  nextPictures,
   // Drawn on a desk's box and on a phone's held sideways (the YARD kit, last-train-phone, 2026-12-19): each view, the
   // stage and the layout functions branch on `box.form` (phone/).
   forms: ["desk", "phone"],

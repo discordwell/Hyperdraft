@@ -1,7 +1,7 @@
 // The zine's page: each act's map of branching paths (T4 unit pack, rounds 1 and 4), as the story's rows lay it out
 // (story synthesis 6.1 to 6.3; mechanic synthesis 8) and the core makes it on every seed (run/map.ts `makeMap`). The
 // worked examples are yard/games/stub-map/content/plan.ts and beast's content/map.ts. Act 4 has one road, the pump room
-// and the Last Park, and no page (LN613); core's acts are three until ask T2-fourth-act, so no page deals it here.
+// and the Last Park, and no page of paths (LN613; content/park.ts `act4`, core `ActDef.road`).
 //
 // The story counts an act's rows from 0 (its opening) to 12 (its boss). Its rows 1, 2 to 5, 7 to 9 and 11 are rows of
 // stops; rows 6 and 10 are scenes every road crosses, with no stop; row 1.5 is home, a talk. So the map has nine rows of
@@ -29,7 +29,7 @@
 // (the core asks of such a kind a piece every road can meet). Its party and spot show once it is reached (ask
 // T4-follow-marks).
 
-import type { CaseId, EndingSays, EndingSlot, Line, MapRules, PersonDef, RowScene, Speaker, StopKindDef } from "../../../packages/core/src/index.ts";
+import type { ActNo, CaseId, EndingSays, EndingSlot, Line, MapRules, PersonDef, RowScene, Speaker, StopKindDef } from "../../../packages/core/src/index.ts";
 import { HERO, personId } from "../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../packages/lint/src/story/types.ts";
 import { story } from "../bible/story.ts";
@@ -63,14 +63,14 @@ const PAGE = FIGHT_KEYS.filter((k) => FIGHTS[k]!.tier !== "boss").map((k) => ({ 
 export const FOLLOWS: Readonly<Record<CaseId, CaseId>> = Object.fromEntries(PAGE.flatMap((p) => (p.scene.follows === undefined ? [] : [[fight(p.key), fight(p.scene.follows)] as const])));
 
 /** Each piece's own row (the story's row for it, the lowest it can stand on), by case; the first fights stand on row 0. */
-export const OWN_ROWS: Readonly<Record<CaseId, number>> = Object.fromEntries(PAGE.filter((p) => !p.spec.first).map((p) => [fight(p.key), rowOfDay(p.scene.day)] as const));
+export const OWN_ROWS: Readonly<Record<CaseId, number>> = Object.fromEntries(PAGE.filter((p) => !p.spec.first && p.spec.newcomer !== true).map((p) => [fight(p.key), rowOfDay(p.scene.day)] as const));
 
 const isFollowUp = (key: string): boolean => FOLLOWS[fight(key)] !== undefined;
 
 /** The first fights of every act; the core deals each act's own from these. */
 export const FIRSTS: readonly CaseId[] = PAGE.filter((p) => p.spec.first).map((p) => fight(p.key));
 /** The plain pieces dealt as the map is made, the follow-ups aside. */
-export const PLAIN: readonly CaseId[] = PAGE.filter((p) => !p.spec.first && p.spec.tier === "normal" && !isFollowUp(p.key)).map((p) => fight(p.key));
+export const PLAIN: readonly CaseId[] = PAGE.filter((p) => !p.spec.first && p.spec.newcomer !== true && p.spec.tier === "normal" && !isFollowUp(p.key)).map((p) => fight(p.key));
 /** The follow-ups. */
 export const AGAIN: readonly CaseId[] = PAGE.filter((p) => isFollowUp(p.key)).map((p) => fight(p.key));
 /** The hard fights. */
@@ -127,17 +127,12 @@ function panelsOf(key: string, lines: readonly StoryLine[]): EndingSlot[] {
   return out;
 }
 
-/** The scenes the map plays: each act's home (1.5), its midpoint (6) and its late scene (10). */
+/** The scenes the map plays: each act's home (1.5; the fourth's is its Rest), its midpoint (6) and its late scene (10). */
 const MAP_SLOTS = ["office", "midpoint", "late"] as const;
-/**
- * The acts the map deals. The story's fourth (T2 round 4: a Rest and the Last Park, LN613) has no page, and its home is
- * its Rest; core's `ActNo` holds three acts, so its scenes wait for ask T2-fourth-act (the Last Park is fought in tests).
- */
-const BUILT_ACTS: readonly number[] = [1, 2, 3];
-const SCENE_SOURCES: readonly Scene[] = story.scenes.filter((s) => (MAP_SLOTS as readonly string[]).includes(s.slot) && BUILT_ACTS.includes(s.act));
+const SCENE_SOURCES: readonly Scene[] = story.scenes.filter((s) => (MAP_SLOTS as readonly string[]).includes(s.slot));
 
 /** Each played as the run comes to the next row of stops, whatever stop it then takes; in act and row order. */
-export const SCENES: readonly RowScene[] = SCENE_SOURCES.map((s): RowScene => ({ id: s.key, act: s.act as 1 | 2 | 3, row: rowOfDay(s.day), panels: panelsOf(s.key, spoken(s)) })).sort((a, b) => a.act - b.act || a.row - b.row);
+export const SCENES: readonly RowScene[] = SCENE_SOURCES.map((s): RowScene => ({ id: s.key, act: s.act as ActNo, row: rowOfDay(s.day), panels: panelsOf(s.key, spoken(s)) })).sort((a, b) => a.act - b.act || a.row - b.row);
 
 // ---- the seams between acts ----------------------------------------------------------------------------------------
 
@@ -181,7 +176,7 @@ export const PEOPLE: readonly PersonDef[] = [...new Set([...SCENE_SOURCES, ...SE
 
 // ---- the plan ------------------------------------------------------------------------------------------------------------
 
-/** The page of every act, as the core's `makeMap` makes it on every seed. */
+/** The page of each of the first three acts, as the core's `makeMap` makes it on every seed. */
 export const MAP: MapRules = {
   kinds: KINDS,
   last: { word: "Boss" },
@@ -206,9 +201,14 @@ export const MAP: MapRules = {
   // A road meets each fight once in an act (B5.27-map-made; the T4 verifier's finding 1: 17 of 20 runs fought one fight
   // twice in an act, at a follow-up's stop that dealt a piece the map held and where a kind's pool came round again).
   once: true,
+  // No two fights side by side on a row have the same foes, nor two one after the other on a road, two pieces with the
+  // same room among them (the Stair and the Knees are both two Sisters).
+  apart: true,
   // Acts 2 and 3 open on their page, with each of the act's first fights a stop of row 0 (T2 round 5, 2026-12-20; the
   // story's seams, `story.seams`: the page is the safe place between an act's opening and its first fight). Until then
   // row 0 was one stop in every act, and core goes straight on from a page with one way on, so the fight after a boss
   // started with no page before it.
   opens: "fork",
+  // A road with one way on waits for her press, so the map is seen before the next fight and she is never thrown into one.
+  waits: ["rooms"],
 };

@@ -18,7 +18,7 @@ type Ctx = {
   readonly pics: Pictures;
 };
 
-const ACT_WORD: Readonly<Record<ActNo, string>> = { 1: "Act 1", 2: "Act 2", 3: "Act 3" };
+const ACT_WORD: Readonly<Record<ActNo, string>> = { 1: "Act 1", 2: "Act 2", 3: "Act 3", 4: "Act 4" };
 
 /** A flag condition in a player's words: "with letter_burned", "without ragman_warned". */
 const condText = (c: Condition): string => (c.cond === "flag" ? `${c.set ? "with" : "without"} ${c.flag}` : c.cond === "piece" ? `${c.held ? "with" : "without"} the ${c.kind}` : c.cond);

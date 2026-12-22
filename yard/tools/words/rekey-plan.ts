@@ -106,7 +106,7 @@ export function nearWords(a: string, b: string): boolean {
 const caseOfKey = (key: string): string | null => /^(?:content|noirStory)\.cases\[([^\]]+)\]/.exec(key)?.[1] ?? null;
 /** A plan slot's case name, as plan.ts cuts a case cell: "Night Court (cold open), opening" reads "night court". */
 const caseNameOf = (slot: string): string => slot.replace(/\*/g, "").split(/[(:,]/)[0]!.trim().toLowerCase();
-const actOf = (s: SectionName): 1 | 2 | 3 | null => (s === "act1" ? 1 : s === "act2" ? 2 : s === "act3" ? 3 : null);
+const actOf = (s: SectionName): 1 | 2 | 3 | 4 | null => (s === "act1" ? 1 : s === "act2" ? 2 : s === "act3" ? 3 : null);
 const kindOf = (key: string): How => (key.startsWith("plan:") ? "plan" : key.startsWith("new:") ? "new" : "moved");
 /** Keys in their file's or list's order: "Margin.tsx:9" before "Margin.tsx:10", ":12" before ":12:2". */
 const byKey = (a: string, b: string): number => a.localeCompare(b, "en", { numeric: true });
