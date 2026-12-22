@@ -59,6 +59,26 @@ export type Difficulty = "regular" | "hard";
 /** A named tuning a run may play under (BRIEF 5.11). */
 export type Variant = { readonly name: string; readonly title: string; readonly isDefault: boolean };
 
+/**
+ * A deal (2026-12-22): a gift with a catch the player takes at a run's start, and both last the whole run. A run plays it
+ * as it plays a named tuning: `tuning` is the name its setup, its save and its log hold. `face` is all a page ever says of it.
+ */
+export type Deal = { readonly id: string; readonly tuning: string; readonly name: string; readonly face: string };
+
+/** A deal on the wall: won with (how many times), tried, or never yet laid out (`seen` false: its name stays hidden). */
+export type DealMark = { readonly deal: Deal; readonly won: number; readonly tried: boolean; readonly seen: boolean };
+
+/** The game's deals over a player's profile (core deals.ts `dealTable` is one). */
+export type DealTable<G extends GameShape> = {
+  readonly list: readonly Deal[];
+  /** The deals laid out for a run on Hard now; none before the player has won on Hard. */
+  offered(profile: ProfileOf<G>): readonly Deal[];
+  /** Every deal of the game, in its own order. */
+  wall(profile: ProfileOf<G>): readonly DealMark[];
+  /** The profile of a player the page knows to have won on Hard before profiles kept it: the offer stands at once. */
+  opened(profile: ProfileOf<G>): ProfileOf<G>;
+};
+
 export type RunSetup = { readonly seed: number; readonly difficulty: Difficulty; readonly variant: string | null };
 
 export type Legal<G extends GameShape> = { readonly key: ActionKey; readonly action: ActionOf<G> };
@@ -74,6 +94,8 @@ export type Engine<G extends GameShape> = {
   migrateSave?(state: unknown, previousHash: string, currentHash: string): StateOf<G> | null;
   /** The named tunings; empty for a game with none. */
   readonly variants: readonly Variant[];
+  /** The game's deals; absent for a game with none, whose pages say nothing of them. */
+  readonly deals?: DealTable<G> | undefined;
   newRun(setup: RunSetup, profile: ProfileOf<G>): StateOf<G>;
   /** The variant a state plays, or null for the default. */
   variantOf(state: StateOf<G>): string | null;

@@ -285,6 +285,8 @@ export type ShownIntent = {
   action: ActionId;
   /** Rule 56: a card changed it to Hesitate for this one turn. */
   hesitate: boolean;
+  /** On a forecast's copy alone: the player cannot see it, so its effect does not run there (forecast.ts). */
+  unseen?: true;
 };
 
 export type EnemyState = {
@@ -297,7 +299,8 @@ export type EnemyState = {
   /** Rule 142. */
   readonly ownStep: StepKey | null;
   hp: number;
-  readonly maxHp: number;
+  /** Changed only as somebody he lives on leaves him (engine/lives.ts). */
+  maxHp: number;
   block: number;
   statuses: Statuses;
   cursor: PatternCursor;
@@ -337,7 +340,10 @@ export type StepState = {
   def: StepDef;
   /** Symbols placed on its symbol goal (rule 34). */
   placed: number;
+  /** Nothing more is asked of it: it is filled, or lost. */
   filled: boolean;
+  /** Somebody's life (StepDef `life`) that his health fell past before their step was filled; absent otherwise. */
+  lost?: true;
   /** Rules 141, 193: what gave it its start as the encounter started, in order, each once; absent when nothing did. */
   readonly startedBy?: readonly StartSource[];
 };
@@ -642,8 +648,8 @@ export const cardsTaken = <T extends object>(offer: T & { readonly partner?: T }
 /** Rule 96 / 101: a choice to make after closing a case, with what it offers. */
 export type RewardChoice =
   /** `take`: an elite's take (rule 100's second card choice, its grant's from the case's close), named on screen. */
-  /** `picks`: how many of the cards may still be taken, where it is more than one. */
-  | { readonly choice: "card"; readonly options: readonly RewardOffer[]; readonly take?: true; readonly opening?: true; readonly picks?: number }
+  /** `picks`: how many of the cards may still be taken, where it is more than one. `all`: one take takes them all (`Economy` "wholeOffer"). */
+  | { readonly choice: "card"; readonly options: readonly RewardOffer[]; readonly take?: true; readonly opening?: true; readonly picks?: number; readonly all?: true }
   /** Rule 100 (ruling 23): an elite case's relic, chosen of `economy.eliteRelicOffer` drawn as rule 100 draws one. */
   | { readonly choice: "eliteRelic"; readonly options: readonly RelicId[] }
   | { readonly choice: "bossRelic"; readonly options: readonly RelicId[] }
@@ -658,8 +664,9 @@ export type RewardChoice =
 export type RewardRoll =
   /** `joins`: the case's own card reward, joined to this take as one choice (rule 100; run/economy.ts offerSlots). */
   | { readonly choice: "card"; readonly key: RngKey; readonly tier: CaseTier | "rare" | "power"; readonly take?: true; readonly joins?: CaseTier; readonly picks?: number }
-  | { readonly choice: "eliteRelic"; readonly key: RngKey; readonly more?: number }
-  | { readonly choice: "bossRelic"; readonly key: RngKey }
+  /** `of`: the fight that pays it, whose own relic is always among them (content `RelicPlace`). */
+  | { readonly choice: "eliteRelic"; readonly key: RngKey; readonly more?: number; readonly of?: CaseId }
+  | { readonly choice: "bossRelic"; readonly key: RngKey; readonly of?: CaseId }
   | { readonly choice: "prizeRelic"; readonly key: RngKey; readonly count: number }
   /**
    * A prize stop's stated cards (content `PrizeCard` cards), offered as a card choice as the data lists them. `key`: the

@@ -10,7 +10,7 @@
 // known window that the next hand is drawn from.
 
 import type { CardFace, CardSymbol, CardUid, DefeatTarget, DownState, EncSim, Effect, Amount, PayWay, StepDef, StepState, SummonOp, Sym, Statuses } from "@yard/core";
-import { activeTriggers, caseDef, deadSpendable, drunkChances, drunkFree, effectiveSymbols, enemyDef, faceOf, defOf, hereOf, lying, mechValue, mechWonValue, missPaidExtra, openBeatIndex, playedEffect, progressSteps, standingHealth, staticTotal, wayPaid } from "@yard/core";
+import { activeTriggers, caseDef, deadSpendable, drunkChances, drunkFree, effectiveSymbols, enemyDef, faceOf, defOf, hereOf, isLastAct, lying, mechValue, mechWonValue, missPaidExtra, openBeatIndex, playedEffect, progressSteps, standingHealth, staticTotal, wayPaid } from "@yard/core";
 
 export type EvalWeights = {
   readonly win: number;
@@ -20,8 +20,7 @@ export type EvalWeights = {
   readonly enemyHp: number;
   /**
    * Per HP (and half per Block) left on an enemy an unfilled step's Defeat way names, on top of enemyHp: a
-   * style, not a skill. The model players went for the case's named enemy and killed Big Sal two turns sooner
-   * than T2 for the same HP (bots-calibrate notes, 2026-12-04); 0 for the expert, the newcomer's is fitted.
+   * style, not a skill. 0 for every shipped player; a rush at the named enemy is `--eval defeatTarget=N`.
    */
   readonly defeatTarget: number;
   readonly enemyAlive: number;
@@ -131,8 +130,8 @@ export const EVAL_WEIGHTS: EvalWeights = {
   deadCard: 2,
   // tune-economy (2026-12-06, the mid check's B2): 0.7 let the expert drink itself to Drunk 9-10 in long elites, a
   // sobering it never saw (Absinthe for three cards it had no energy to play, seed 2007570). At 0.9, measured on dev
-  // [0..300): fights with 3+ turns at Drunk 6+ 12 -> 8 for mid (its deaths in them 5 -> 1) and 9 -> 4 on the expert's
-  // every-elite route; act damage +0.1 [-0.1, 0.3] (expert, every elite), mid's wins +1.0 [-1.2, 3.2] points.
+  // [0..300): fights with 3+ turns at Drunk 6+ 9 -> 4 on the expert's
+  // every-elite route; act damage +0.1 [-0.1, 0.3].
   drunkLater: 0.9,
   deadWild: 2.5,
   drunkEnergy: 3,
@@ -219,9 +218,13 @@ export function effectWorth(effect: Effect): number {
       case "giveBoth":
         v += 3;
         break;
+      case "drawUntil":
+        v += 5;
+        break;
       case "hunch":
         v += 4;
         break;
+      case "turnAround":
       case "twice":
         v += 8;
         break;
@@ -300,25 +303,33 @@ function hasPairedText(effect: Effect): boolean {
  * and next step), later cards at a third, and adjacent cards that will pair
  * in the hand (rule 91) a bonus, larger for a card with Paired: text.
  */
-export function windowValue(es: EncSim, window: readonly CardUid[], keptLeft: CardUid | null = null): number {
+export const windowValue = (es: EncSim, window: readonly CardUid[], keptLeft: CardUid | null = null): number => windowReader(es)(window, keptLeft);
+
+/** windowValue for many windows of one state: each card is read once, however many orders it is tried in (Sparrow Quinn shows eight). */
+export function windowReader(es: EncSim): (window: readonly CardUid[], keptLeft?: CardUid | null) => number {
   const need = neededSymbols(es);
   const draw = Math.max(0, es.game.content.tuning.draw + staticTotal(es, "drawPerTurn"));
-  let v = 0;
-  let left: readonly CardSymbol[] = keptLeft === null ? [] : effectiveSymbols(es, keptLeft);
-  for (let i = 0; i < window.length; i++) {
-    const uid = window[i]!;
-    const w = i < draw ? 1 : 0.33;
-    v += w * handCardValue(es, uid, need);
-    if (i < draw) {
-      const syms = effectiveSymbols(es, uid);
-      if (sharesSymbol(left, syms)) {
-        const face = faceOf(es.game, es.run, uid);
-        v += face !== null && hasPairedText(face.effect) ? 4 : 0.75;
-      }
-      left = syms;
+  const read = new Map<CardUid, { readonly value: number; readonly symbols: readonly CardSymbol[]; readonly pairs: number }>();
+  const of = (uid: CardUid) => {
+    let c = read.get(uid);
+    if (c === undefined) {
+      const face = faceOf(es.game, es.run, uid);
+      read.set(uid, (c = { value: handCardValue(es, uid, need), symbols: effectiveSymbols(es, uid), pairs: face !== null && hasPairedText(face.effect) ? 4 : 0.75 }));
     }
-  }
-  return v;
+    return c;
+  };
+  return (window, keptLeft = null) => {
+    let v = 0;
+    let left: readonly CardSymbol[] = keptLeft === null ? [] : effectiveSymbols(es, keptLeft);
+    window.forEach((uid, i) => {
+      const c = of(uid);
+      v += (i < draw ? 1 : 0.33) * c.value;
+      if (i >= draw) return;
+      if (sharesSymbol(left, c.symbols)) v += c.pairs;
+      left = c.symbols;
+    });
+    return v;
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -476,7 +487,7 @@ function arrivals(es: EncSim, op: SummonOp): number {
  * it swaps in (rule 139) for an actor on the board, as a Scene that starts calling bulls. Each is priced as the
  * leaf prices the same enemy on the board (enemyHp, enemyAlive, and defeatTarget when an unfilled Defeat way names
  * it), so a fill moves nothing but where the enemy stands: priced lower here, a fill read as a loss of the
- * difference and the newcomer, whose defeatTarget is 0.6, left the step unfilled until Stalling killed it
+ * difference and a player whose defeatTarget was 0.6 left the step unfilled until Stalling killed it
  * (bots-check, 2026-12-04).
  */
 function fillArrivals(es: EncSim, onFill: Effect, w: EvalWeights, named: readonly DefeatTarget[]): number {
@@ -746,7 +757,8 @@ export function caseValue(es: EncSim, w: EvalWeights = EVAL_WEIGHTS): number {
   enc.progress.beats.forEach((b, i) => {
     for (const s of b.steps) {
       if (s.filled) {
-        v += w.stepFilled;
+        // Somebody lost is a step out of the way and no more: he is worth half of one sent home.
+        v += s.lost === true ? w.stepFilled / 2 : w.stepFilled;
         continue;
       }
       const g = stepGoalCount(s.def);
@@ -784,7 +796,8 @@ export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafCon
   if (enc.outcome === "loss" || hp <= 0) return w.loss + hp;
   // X4b: what the game's modules say their state is worth (core mechanic.ts `value`), at a won leaf too: the ore dug
   // in the winning Work is carried out. 0 for the first game, whose modules state none.
-  const owed = OWED * (enc.rack?.length ?? 0);
+  // A favor kept is one for a later fight, and the run's last fight has none after it.
+  const owed = enc.rack === undefined || (caseDef(es.game.content, enc.caseId).tier === "boss" && isLastAct(es.game, es.run)) ? 0 : OWED * enc.rack.length;
   // Gold paid in the fight is gold the run does not have, at what an optional step's is worth.
   const paid = (enc.goldPaid ?? 0) * w.optionalGold + (enc.noRelic === true ? RELIC : 0);
   const mech = mechValue(es) + owed;

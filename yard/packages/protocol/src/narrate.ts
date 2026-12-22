@@ -616,7 +616,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         else if (e.added < 0 && !inSpend) heldOut = true;
         break;
       case "stepFilled": {
-        lines.push(`${n.step(e.step)} is filled.`);
+        lines.push(`${n.step(e.step)} is ${e.lost === true ? "lost" : "filled"}.`);
         // Rule 175: a step's own line, said as it fills; rule 184: who it takes out of the picture.
         if (e.line !== undefined) lines.push(said(e.line, before, after, w));
         // As the screen lists who stands there ("Not in the fight: ..."), so a name that is a crowd needs no verb of its own.

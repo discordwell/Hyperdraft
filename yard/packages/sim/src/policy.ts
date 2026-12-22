@@ -72,14 +72,19 @@ export type DrunkRead = {
 /** What the refit says about the table it wrote. */
 export type TableAbout = Readonly<Record<string, unknown>>;
 
+/** The game a table was fitted on: its id (`--game`), its content's name and, where the fit wrote it, its content's hash. */
+export type FittedOn = { readonly game: string; readonly name: string; readonly content?: string };
+
 export type PolicyTable = {
   readonly version: 1;
+  /** Null in a table fitted on no game (the prior). Absent in one written before 2026-12-22. own-table.ts reads it. */
+  readonly fitted?: FittedOn | null;
   readonly about: TableAbout;
   readonly weights: RunWeights;
   readonly rates: PlayRates;
   /**
    * Its weights price a card or relic in the deck it would join (deckRates; the doubled pool's U4, 2026-12-19). A table
-   * without it was fitted on each card's face alone and is read so (the newcomer's, fitted to the players' own picks).
+   * without it was fitted on each card's face alone and is read so.
    */
   readonly readsDeck?: true;
 };
@@ -143,8 +148,8 @@ function countKey(c: Count): string {
   }
 }
 
-/** What a count comes to where no census has read it: two cards spent a turn, half way through an encounter. */
-const UNREAD: Readonly<Record<string, number>> = { spentThisEncounter: 5 };
+/** What a count comes to where no census has read it: two cards spent a turn, half way through an encounter; the turn a card that waits is played on; a wave of two or so on one turn in three. */
+const UNREAD: Readonly<Record<string, number>> = { spentThisEncounter: 5, turn: 4, comingIn: 0.6 };
 
 /** A count's mean where a card is played (rates.counts), or a guess (1, but for UNREAD's) when the census never saw it. */
 export function countMean(c: Count, rates: PlayRates): number {
@@ -320,6 +325,15 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
       case "spread":
         // Each other enemy gets about what one card puts on a man.
         add(x, "debuff", 3 * Math.max(0, enemies - 1) * mult);
+        break;
+      case "turnAround":
+        // His attack stopped, and about 8 of it on each of the others.
+        add(x, "intent", mult);
+        add(x, "dmg", 8 * Math.max(0, enemies - 1) * mult);
+        break;
+      case "drawUntil":
+        // Played last, a hand of one or two cards shows two symbols: two more cards or so for four.
+        add(x, "draw", Math.max(1, op.symbols - 2) * mult);
         break;
       case "hunch":
         add(x, "fill", mult);
@@ -597,6 +611,8 @@ export function hookKey(t: Trigger): string {
 export function hookRate(rates: PlayRates, key: string): number | undefined {
   const own = rates.hooks[key];
   // No census has read who attacks: about six in ten of the enemies on the board, each turn.
+  // Nor who plays what Paired: the cards played, by the share of plays that are.
+  if (own === undefined && key === "pairedPlayed") return rates.turns * 3 * (rates.cond["paired"] ?? 0.35);
   if (own === undefined && key === "enemyAttacked") return rates.turns * (rates.counts["enemies"] ?? 1.5) * 0.6;
   if (own !== undefined || !key.startsWith("statusApplied.")) return own;
   return rates.hooks[key.split(".").slice(0, 2).join(".")];

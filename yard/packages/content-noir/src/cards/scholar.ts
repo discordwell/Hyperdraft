@@ -43,8 +43,8 @@ const closingArgument: Passives = { triggers: [{ on: "playerStepFilled", optiona
 export const scholarCards: readonly CardDef[] = [
   {
     id: cardId("cross_reference"), name: "Cross-Reference", rarity: "common", archetype: "scholar", type: "skill", symbols: ["lens", "key", "book"],
-    base: face(1, [draw(2)]),
-    upgraded: face(1, [draw(3)]),
+    base: face(1, [{ op: "drawUntil", symbols: 4 }]),
+    upgraded: face(1, [draw(1), { op: "drawUntil", symbols: 4 }]),
   },
   {
     id: cardId("deduce"), name: "Deduce", rarity: "common", archetype: "scholar", type: "skill", symbols: ["book"],
@@ -53,8 +53,8 @@ export const scholarCards: readonly CardDef[] = [
   },
   {
     id: cardId("index_cards"), name: "Index Cards", rarity: "common", archetype: "scholar", type: "skill", symbols: ["boot", "lips", "book"],
-    base: { ...face(1, [block(6)]), spent: [block({ base: 0, per: 3, of: { count: "filledSteps" } })] },
-    upgraded: { ...face(1, [block(9)]), spent: [block({ base: 0, per: 5, of: { count: "filledSteps" } })] },
+    base: { ...face(1, [block(6)]), spent: [block({ base: 0, per: 2, of: { count: "filledSteps" } })] },
+    upgraded: { ...face(1, [block(9)]), spent: [block({ base: 0, per: 4, of: { count: "filledSteps" } })] },
   },
   {
     id: cardId("make_the_connection"), name: "Make the Connection", rarity: "common", archetype: "scholar", type: "skill", symbols: ["lips"],
@@ -169,8 +169,8 @@ export const scholarCards: readonly CardDef[] = [
   },
   {
     id: cardId("private_collection"), name: "Private Collection", rarity: "uncommon", archetype: "scholar", type: "habit", symbols: ["book", "wild"],
-    base: habit(1, privateCollection(3)),
-    upgraded: habit(1, privateCollection(5)),
+    base: habit(1, privateCollection(2)),
+    upgraded: habit(1, privateCollection(4)),
   },
   {
     // Upgraded its own Fill is a step filling, and the Habit is in play to hear it (F5).

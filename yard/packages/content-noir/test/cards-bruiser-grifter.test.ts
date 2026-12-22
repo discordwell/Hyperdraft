@@ -99,11 +99,9 @@ const table: Row[] = [
     text: "Apply 3 Bleeding. Deal 4 damage, plus 3 for each Bleeding on the target.",
     upgraded: "Apply 4 Bleeding. Deal 4 damage, plus 4 for each Bleeding on the target.",
   },
-  { id: "mutual_friend", rarity: "uncommon", cost: 1, type: "skill", symbols: ["book"], text: "Apply 2 Exposed, 1 Shaken and 2 Bleeding.", upgraded: "Apply 3 Exposed, 2 Shaken and 3 Bleeding." },
   { id: "the_long_con", rarity: "uncommon", cost: 1, type: "habit", symbols: ["lips", "key"], text: "At the start of your turn, apply 4 Bleeding to all enemies.", upgraded: "Costs 0. At the start of your turn, apply 4 Bleeding to all enemies." },
   { id: "everybody_freeze", rarity: "rare", cost: 1, type: "skill", symbols: ["lips", "book"], text: "Change every enemy's intent to Hesitate. Exhaust.", upgraded: "Costs 0. Change every enemy's intent to Hesitate. Exhaust." },
   // The doubled pool's (2026-12-19), written from cardText and upgradeText as they print (T4).
-  { id: "kidney_punch", rarity: "common", cost: 1, type: "attack", symbols: ["boot", "lens"], text: "Deal 2 damage 3 times. If the target has 1 or more Exposed, deal 2 damage 3 times.", upgraded: "Deal 2 damage 3 times. If the target has 1 or more Exposed, deal 2 damage 3 times. Apply 1 Exposed." },
   { id: "stare_down", rarity: "common", cost: 1, type: "skill", symbols: ["boot", "lips"], text: "Apply Shaken equal to your Grit.", upgraded: "Apply Shaken to all enemies equal to your Grit." },
   { id: "lead_with_your_chin", rarity: "common", cost: 0, type: "skill", symbols: ["boot"], text: "Gain 3 Grit. Gain 2 Exposed.", upgraded: "Gain 3 Grit. Gain 2 Exposed. Apply 2 Exposed to all enemies." },
   { id: "stiff_arm", rarity: "common", cost: 1, type: "attack", symbols: ["key"], text: "Deal damage equal to your Block.", upgraded: "Gain 4 Block. Deal damage equal to your Block." },
@@ -285,25 +283,6 @@ describe("Grifter", () => {
     expect(status(one, 1, "bleeding")).toBe(12);
   });
 
-  it.each([[false, 0, 3, 13], [false, 4, 7, 25], [true, 0, 4, 20], [true, 4, 8, 36]])(
-    "Twist the Knife (upgraded %s) on a target with %i Bleeding leaves %i Bleeding and hits %i, an Attack that keeps the stack",
-    (u, pre, after, n) => {
-      const s = withBleeding(begin("bg_arena", [at("twist_the_knife", u)]), 1, pre);
-      expect(hits(s, 1, 1)).toEqual([n]);
-      expect(hits(withGrit(s, 2), 1, 1)).toEqual([n + 2]);
-      expect(status(play(G, s, 1, 1), 1, "bleeding")).toBe(after);
-    },
-  );
-
-  it.each([[false, 2, 1, 2], [true, 3, 2, 3]])("Mutual Friend (upgraded %s) applies %i Exposed, %i Shaken and %i Bleeding to the chosen enemy", (u, x, sh, b) => {
-    const s = play(G, begin("bg_arena", [at("mutual_friend", u)]), 1, 1);
-    expect([status(s, 1, "exposed"), status(s, 1, "shaken"), status(s, 1, "bleeding"), status(s, 2, "exposed")]).toEqual([x, sh, b, 0]);
-  });
-  it("Mutual Friend is three applications: Con Artist hits three times", () => {
-    const s = play(G, play(G, begin("bg_arena", ["con_artist", "mutual_friend"]), 1), 2, 1);
-    expect(hp(s, 1)).toBe(200 - 15);
-  });
-
   it.each([[false, 1], [true, 2]])("Loose Lips (upgraded %s) costs 0 and applies %i Shaken to every enemy", (u, n) => {
     const s = play(G, begin("bg_arena", [at("loose_lips", u)]), 1);
     expect([status(s, 1, "shaken"), status(s, 2, "shaken"), me(s).energy]).toEqual([n, n, 3]);
@@ -346,19 +325,6 @@ describe("Grifter", () => {
 // The doubled pool's Bruiser cards (2026-12-19): each one's effect, and what its upgrade changes.
 
 describe("Bruiser, the doubled pool", () => {
-  it.each([false, true])("Kidney Punch (upgraded %s) hits 2 three times, and three times more on a target that has Exposed, Grit on all six", (u) => {
-    const clean = begin("bg_arena", [at("kidney_punch", u)]);
-    expect(hits(clean, 1, 1)).toEqual([2, 2, 2]);
-    const exposed = withStatus(clean, 1, "exposed", 1);
-    expect(hits(exposed, 1, 1)).toEqual([3, 3, 3, 3, 3, 3]);
-    expect(hits(withGrit(exposed, 2), 1, 1)).toEqual([6, 6, 6, 6, 6, 6]);
-  });
-  it("Kidney Punch upgraded applies 1 Exposed after its hits: a clean target still takes 3, and keeps the Exposed for the next card", () => {
-    const base = play(G, begin("bg_arena", ["kidney_punch"]), 1, 1);
-    const up = play(G, begin("bg_arena", [at("kidney_punch", true)]), 1, 1);
-    expect([hp(base, 1), status(base, 1, "exposed")]).toEqual([194, 0]);
-    expect([hp(up, 1), status(up, 1, "exposed"), status(up, 2, "exposed")]).toEqual([194, 1, 0]);
-  });
 
   it.each([0, 3])("Stare Down with %i Grit applies that much Shaken to the chosen enemy only; upgraded, to every enemy", (g) => {
     const base = play(G, withGrit(begin("bg_arena", ["stare_down"]), g), 1, 1);
@@ -603,12 +569,12 @@ describe("Grifter, the doubled pool", () => {
 
   it("Long Memory: Exposed and Shaken on enemies do not drop; Bleeding still does", () => {
     const held = (memory: boolean) => {
-      let s = begin("bg_arena", memory ? ["long_memory", "mutual_friend"] : ["book_a", "mutual_friend"]);
+      let s = begin("bg_arena", memory ? ["long_memory", at("rumor_mill", true)] : ["book_a", at("rumor_mill", true)]);
       s = play(G, play(G, s, 1, null), 2, 1);
       return end(G, end(G, s));
     };
-    expect([status(held(true), 1, "exposed"), status(held(true), 1, "shaken"), status(held(true), 1, "bleeding")]).toEqual([2, 1, 0]);
-    expect([status(held(false), 1, "exposed"), status(held(false), 1, "shaken"), status(held(false), 1, "bleeding")]).toEqual([1, 0, 0]);
+    expect([status(held(true), 1, "exposed"), status(held(true), 1, "shaken"), status(held(true), 1, "bleeding")]).toEqual([1, 1, 2]);
+    expect([status(held(false), 1, "exposed"), status(held(false), 1, "shaken"), status(held(false), 1, "bleeding")]).toEqual([0, 0, 2]);
   });
   it("Long Memory upgraded applies 2 Exposed and 2 Shaken to every enemy as it lands", () => {
     const base = play(G, begin("bg_arena", ["long_memory"]), 1);

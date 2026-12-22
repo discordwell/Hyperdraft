@@ -50,7 +50,7 @@ describe("the variants: as decided, and each fork T5 kept open", () => {
     expect(VARIANT_FILES.slice(1)).toEqual(open.map((o) => o.name));
   });
 
-  it("the pack holds the closed arms that changed it: chain loop, Flying Switch's flatcar, the hopper's every Cinder", () => {
+  it("the pack holds the closed arms that changed it: chain loop, Flying Switch's carriage, the hopper's every Cinder", () => {
     const t = trainTuning(game);
     expect([t.chain, t.flyingSwitch]).toEqual(["loop", "flatcar"]);
     const hopper = cardData(cardDef(game.content, card("ash_hopper")))!;
