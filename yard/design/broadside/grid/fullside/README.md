@@ -48,13 +48,26 @@ Counted 2026-12-22 with the design's players, in fights won of 100: `node fullsi
 | 3 on the turn after she swings, else nothing | 16 | 86 | 71 |
 | 1, and 3 on the turn after she swings (taken) | 24 | 88 | 79 |
 
-With a Charge in place of Hard Over PLAIN wins 21, so what is left does not come from this card. It comes from the two shorter fights: PLAIN wins 44 of 100 of Two Freighters and 52 of Torpedoes at night, and 2 and 0 of the two long ones.
-Twelve Charges win 98 of 100 of Two Freighters for PLAIN, and none of the long ones. That fight is too easy for a deck of nothing but Charges, and is open.
+With a Charge in place of Hard Over PLAIN wins 21, so what is left does not come from this card. It comes from the two shorter fights: PLAIN wins 48 of 100 of Two Freighters and 52 of Torpedoes at night, and 2 and 0 of the two long ones. (The table was counted with the older Two Freighters, where it was 44.)
 With two Charges in place of its two Hard Overs One Great Side wins 84. A larger number, 4 or 5, did not help it.
 
 A trap for whoever counts next: `ATEASE` is the same player without the habit of turning. It wrecks all but one foe, sits before the last one astern with all its lights on, and loses. It wins 0 to 2 with nearly every deck, and says nothing about a dull person.
 
 The other dull players win 29 (always turns), 27 (looks at the next turn) and 23 (hides). In the first fight a player who looks one turn ahead wins 92 of 100; with eight Charges, two Shutters and two Tugs it was 65.
+
+### Two Freighters: hold a turn and go through both
+
+In the older line-up the two came at different sides and times, and twelve Charges won 98 of 100 for PLAIN, with 2 of 12 lights left. Now the second comes in behind the first. A side fired at once meets one. Held a turn, it goes through both. The page shows the second one two turns ahead.
+It was found among 120 random line-ups with two Freighters in one row, by looking for one where THREE takes both with one side and PLAIN does not. Twelve lights:
+
+| Player and deck | Wins, in 100 | Lights left when won | Both with one side, in 100 fights | Fights |
+|---|---|---|---|---|
+| THREE, first deck | 98 | 11.0 | 88 | 48 |
+| NEXT, first deck | 71 | 10.0 | 75 | 24 |
+| PLAIN, first deck | 48 | 6.6 | 17 | 64 |
+| PLAIN, twelve Charges | 0 | | 20 | 64 |
+
+The 0 is not only the Freighters: the Chaser comes in the same turn as the second. When it came two turns later, PLAIN won 75 of 100 with twelve Charges and 1.6 lights left (16 fights). Twelve equal cards play nearly the same fight every time, so such a number jumps from one end to the other.
 
 ### Roll Call: does it win by itself, and whom does it help?
 
@@ -116,7 +129,6 @@ What is open:
 
 - Grit is the best single card for The Boats half way through a run, and it belongs to another plan.
 - Give Hard Over nothing instead of 1 while she has not swung, and a dull player falls from 24 to 16 of 100. One Great Side then loses about 8.
-- Two Freighters is too easy for a deck of nothing but Charges.
 - In the voyage 4 lights come back between fights (`mends`). It was never compared with another number.
 - On a phone some labels still touch: the number of an order over a foe's mark, and a foe's mark at the edge of a side's button.
 
