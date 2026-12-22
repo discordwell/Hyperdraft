@@ -7,7 +7,7 @@ from typing import Any, Optional
 
 from src.ai.core.fork import fork_for_seat
 from src.ai.core.port import Action
-from src.ai.yugioh import registry
+from src.ai.yugioh import registry, sense
 from src.ai.yugioh.bot import best_lines
 from src.ai.yugioh.port import HAND, PORT, SEATS, heard
 from src.cards.yugioh.core_decks import DECKS
@@ -50,6 +50,13 @@ class Yugioh(TableGame):
         world = fork_for_seat(game, seat, PORT, rng)
         return best_lines(world, SEATS.index(seat), rng, HAND, lambda: time.monotonic() >= until)
 
+    def play_out(self, game: Any, seat: str, seed: int) -> float:
+        """``game``, a dealt copy, played on to the end at once by both sides: how it went for ``seat``."""
+        d = game.duel
+        d.plain = True
+        sense.play_out(d, random.Random(seed), d.turn + 60)
+        return sense.worth(d, SEATS.index(seat))
+
     def unseen(self, game: Any, seat: str, foe: str) -> dict[str, Any]:
         d, them = game.duel, SEATS.index(foe)
         cards = [name for name in dict.fromkeys(d.lists[them]) for _ in range(Y.unseen(d, them, name))]
@@ -72,6 +79,8 @@ class Yugioh(TableGame):
             if c.kind == Y.MONSTER:
                 cards[cid] |= {"level": c.level, "attribute": c.attribute, "race": c.race, "atk": c.atk, "def": c.df,
                                "tributes": Y.tributes(c), "flips": c.sub == "flip"}
+            if ("risen", cid) in d.flags:
+                cards[cid]["used_up"] = True  # what it does once a match
             cards[cid] |= now
             return cid
 
@@ -87,7 +96,7 @@ class Yugioh(TableGame):
                 return m.id
             now |= {"atk": Y.attack_of(d, m), "def": Y.defence_of(d, m), "printed": [m.card.atk, m.card.df],
                     "held_by": [b.id for s in (0, 1) for b in d.backs(s) if b.on == m.id],
-                    "charge": max(m.mark, 0), "home": None if m.home < 0 else "you" if m.home == me else "foe"}
+                    "charge": max(m.mark, 0), "used": m.card.use is not None and m.card.each_turn and m.used == d.turn, "home": None if m.home < 0 else "you" if m.home == me else "foe"}
             if side == d.active and m.pos != SET:
                 no = Y.why_no_attack(d, m)
                 now["ready"], now["why_not"] = no is None, no
@@ -114,7 +123,7 @@ class Yugioh(TableGame):
                     "summoned": d.summoned and s == d.active, "safe": d.flag("safe", s), "unhurt": d.flag("unhurt", s)}
 
         you, them = side(me), side(foe)
-        return {"turn": d.turn, "active": "you" if d.active == me else "foe",
+        return {"turn": d.turn, "own_turn": (d.turn + 1) // 2, "active": "you" if d.active == me else "foe",
                 "phase": {"main": "main", "battle": "battle"}.get(d.phase, "after"), "you": you, "foe": them,
                 "moment": self._moment(d, me), "chain": [
                     {"card": face(l[0]) if l[0] not in cards or "hidden" in cards[l[0]] else l[0],
@@ -230,12 +239,15 @@ def _card_told(cards: dict[str, Any], cid: Any) -> str:
     if "stands" in c:
         said.append({"atk": "in attack", "def": "in defence", "set": "face-down in defence"}.get(say(c["stands"]), "stands ?"))
         said += [say(c["why_not"])] if c.get("why_not") else ["can attack"] if c.get("ready") is True else []
+        said += ["has used what it does this turn"] if c.get("used") is True else []
         said += [f"held by {say(c['held_by'])}"] if c.get("held_by") else []
     elif c.get("down"):
-        said.append(f"face-down since turn {say(c['since'])}" + ("" if c.get("live") else ", works from next turn"))
+        said.append("face-down" + ("" if c.get("live") else ", works from the next turn on"))
         if passed := _known(c.get("let_pass"), list):
             said.append("let pass: " + ", ".join(
                 f"{PASSED.get(p[0], p[0])}{f' of {say(p[1])}' if p[1] else ''}" if isinstance(p, list) else "?" for p in passed))
+    if c.get("used_up") is True:
+        said.append("used up")
     if c.get("answers"):
         said.append("answers " + say(c["answers"]))
     return ", ".join(said)
@@ -273,7 +285,7 @@ def _clash_told(clash: dict[str, Any]) -> str:
 def _told(b: dict[str, Any]) -> str:
     say, cards = telling.value, _known(b.get("cards"), dict)
     phase = {"main": "before the battle", "battle": "in battle", "after": "after the battle"}.get(say(b["phase"]), "")
-    out = [f"Turn {say(b['turn'])}, {'yours' if b['active'] == 'you' else 'theirs'}, {phase}"]
+    out = [f"{'Your' if b['active'] == 'you' else 'Their'} turn {say(b['own_turn'])}, {phase}"]
     out += _side_told("You", b["you"], cards) + _side_told("They", b["foe"], cards)
     moment = _known(b.get("moment"), dict)
     if moment.get("asked") == "you":
