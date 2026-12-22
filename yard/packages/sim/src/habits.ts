@@ -42,6 +42,10 @@ import type { Bot, Decision } from "../src/bots.ts";
 import type { PublicModel } from "../src/model.ts";
 import { mix, mixString, publicModel, unit } from "../src/model.ts";
 import { Meetings } from "./first-meeting.ts";
+import * as runPolicy from "../src/run-policy.ts";
+
+/** The build's own `stopActs`. A build from before it has no act that stands in a rest's place, so there are none to find (this is a kit file, kit.ts). */
+const stopActs = (obs: Observation): Observation["legal"] => (runPolicy as { readonly stopActs?: typeof runPolicy.stopActs }).stopActs?.(obs) ?? [];
 
 /** The decisions with two sides the habits are about. */
 export type Habit = "rest" | "hard" | "gift";
@@ -136,14 +140,15 @@ function anyGiftAt(game: Game, obs: Observation, held: ReadonlySet<string>): Cro
 
 const isOffDuty = (what: "rest" | "study") => ({ action }: LegalAction): boolean => action.t === "offDuty" && action.what === what;
 
-/** A stop of the map that offers better cards or a heal, one or the other (core `StopDoes` either), while a card can still be made better. */
+/** A stop of the map that offers better cards or a heal, one or the other (core `StopDoes` either), by the chassis's Study while a card can still be made better, or by a module's acts there (`stopActs`). */
 function restAt(obs: Observation): Crossing | null {
   return obs.run.map === undefined ? null : healOrStudy(obs);
 }
 
 function healOrStudy(obs: Observation): Crossing | null {
-  if (obs.screen.view !== "board" || !obs.run.deck.some((c) => c.type !== "junk" && !c.upgraded)) return null;
-  return crossing("rest", obs.legal.filter(isOffDuty("study")), obs.legal.filter(isOffDuty("rest")));
+  if (obs.screen.view !== "board") return null;
+  const study = obs.run.deck.some((c) => c.type !== "junk" && !c.upgraded) ? obs.legal.filter(isOffDuty("study")) : [];
+  return crossing("rest", [...study, ...stopActs(obs)], obs.legal.filter(isOffDuty("rest")));
 }
 
 /** The ways on from a stop of the map: its hard fights (an elite's tier), and its other stops. A stop hidden on purpose shows as no hard fight. */
