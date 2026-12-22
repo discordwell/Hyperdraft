@@ -143,5 +143,9 @@ describe("the walls' and stones' marks before Work", () => {
     const alone = bear(["brace"], [["wall", 1, 1]]).s;
     expect(render(alone)).toContain("Then the foes&#x27; hits bring it down.");
     expect(render(alone)).not.toContain("It comes back to your hand");
+    // A wall laid this turn says it over its card, though it stands with what its face shows.
+    const { s: bare, hand } = bear(["turf"], [["rebuild", 0]]);
+    const fresh = act(bare, KEY.lay(hand[0]!, 1));
+    expect(render(fresh)).toContain("Turf Wall falls to the foes&#x27; hits, and comes back to your hand next turn, a tier higher.");
   });
 });

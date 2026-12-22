@@ -552,10 +552,10 @@ function Told(props: { readonly t: Waiting; readonly p: { readonly x: number; re
     <div data-waiting={t.id} aria-hidden={props.quiet || undefined} style={{ position: "absolute", left: props.p.x, top: props.p.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...arrivedStyle(arrived), ...(props.quiet ? { pointerEvents: "none" } : {}) }}>
       <Chip glyph="arrive" n={t.hp} {...(t.hp === null ? {} : { field: valueField.hp(t.id) })} tip={toldWords(t, props.line)} u={0.8} {...(names ? { style: NAMED_ON_STAGE } : {})} />
       {props.held && (
-        <span data-held-back={t.id} className="display" style={{ ...tagStyle(0.7), position: "absolute", left: "100%", top: 0, marginLeft: 3, whiteSpace: "nowrap" }}>
-          <Glyph name="waits" size={13} />
-          <span>+1</span>
-        </span>
+        // Over the health and not beside it: the rim is the screen's edge on a phone, and cut the number off (2026-12-22).
+        <div data-held-back={t.id} style={{ position: "absolute", left: "50%", bottom: "100%", transform: "translateX(-50%)", marginBottom: 2, whiteSpace: "nowrap" }}>
+          <Chip glyph="waits" lead={<span aria-hidden="true">+</span>} n={1} tip={toldWords(t, props.line)} u={0.7} {...(names ? { style: NAMED_ON_STAGE } : {})} />
+        </div>
       )}
     </div>
   );

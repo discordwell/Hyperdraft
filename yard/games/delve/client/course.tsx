@@ -331,6 +331,10 @@ export type BuiltSaid = { readonly health: Counted | null; readonly after: Count
 /** A chip's words and its number. */
 type Counted = TipWords & { readonly n: number | null };
 
+/** A wall the foes' shown hits bring down with a Rebuild standing: its chip's words (2026-12-22). */
+const comesBack = (name: string, w: WallAfter): Counted | null => (w.back > 0 ? { title: "Comes back", line: `${name} falls to the foes' hits, and comes back to your hand next turn, ${tiers(w.back)} higher.`, n: null } : null);
+const BackChip = (props: { readonly said: Counted }) => <Chip glyph="card" lead={<span aria-hidden="true">→</span>} dashed u={0.7} tip={props.said} />;
+
 /** The words of what stands on a block, chip by chip (`Built`), and on a phone, as the block's list (`builtListed`). */
 export function builtSaid(s: NonNullable<CourseView["blocks"][number]["stands"]>, wall: WallAfter | null, won: boolean): BuiltSaid {
   const after = wall?.health ?? null;
@@ -349,8 +353,7 @@ export function builtSaid(s: NonNullable<CourseView["blocks"][number]["stands"]>
     // A spike's own number only where it grows (Light the Room, Struck Lode): the Fold and Temper read a count instead,
     // drawn over the block, and a number that never moves said it grows (ask T5-fold-chip).
     spike: s.spike && s.grows > 0 ? { title: `${s.name}: ${s.n}`, line: spikeLine(s.grows), n: s.n } : null,
-    // 2026-12-22: a wall the foes' shown hits bring down with a Rebuild standing.
-    back: toll !== null && wall !== null && wall.back > 0 ? { title: "Comes back", line: `${s.name}: ${toll}`, n: null } : null,
+    back: won || wall === null ? null : comesBack(s.name, wall),
   };
 }
 
@@ -381,7 +384,7 @@ function Built(props: { readonly said: BuiltSaid; readonly look: ReturnType<type
         {said.lamp !== null && <Chip glyph="lamp" dashed={said.lamp.dark} tip={said.lamp} />}
         {after(said.flatAfter)}
         {said.spike !== null && <Chip glyph="spike" n={said.spike.n} field={VALUE.spike(props.at)} tip={said.spike} />}
-        {said.back !== null && <Chip glyph="card" lead={<span aria-hidden="true">→</span>} dashed u={0.7} tip={said.back} />}
+        {said.back !== null && <BackChip said={said.back} />}
       </div>
     </>
   );
@@ -599,14 +602,14 @@ const digit = (px: number): number => 0.62 * px;
  * one fire), the chip that says nothing changes, and the face's own marks (what the card there digs and what its noise
  * wakes, or the seam's ore).
  */
-export function rowMarksWidth(mark: FireMark | undefined, idle: boolean, face: { readonly dig: number | null; readonly wakes: boolean; readonly ore: number } | null, wall: number | null = null, scale: Scale | null = null): number {
+export function rowMarksWidth(mark: FireMark | undefined, idle: boolean, face: { readonly dig: number | null; readonly wakes: boolean; readonly ore: number } | null, wall: Pick<WallAfter, "health" | "back"> | null = null, scale: Scale | null = null): number {
   const items: number[] = [];
   if (mark !== undefined) items.push(18 + 4 + String(mark.tier).length * digit(20) + (mark.times > 1 ? 4 + 18 + 1 + (1 + String(mark.times).length) * digit(20) : 0));
   if (idle) items.push(chipWidth(0.7, 0));
   // A road's count: its glyph and its number, and a Fold or Temper that does not count wears the idle mark too.
   if (scale !== null) items.push(chipWidth(0.7, String(scale.count).length) + ("counts" in scale && !scale.counts ? 14 + 2 * 0.7 : 0));
   // A laid wall's stand: its arrow is a digit's room.
-  if (wall !== null) items.push(chipWidth(0.7, 1 + String(wall).length));
+  if (wall !== null) items.push(chipWidth(0.7, 1 + String(wall.health).length), ...(wall.back > 0 ? [chipWidth(0.7, 1)] : []));
   if (face !== null) {
     if (face.dig === null) items.push(chipWidth(0.8, String(face.ore).length));
     else items.push(chipWidth(0.75, String(face.dig).length), ...(face.wakes ? [chipWidth(0.65, 0)] : []));
@@ -913,6 +916,7 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
     const mark = marks.get(at);
     const why = idle.find((x) => x.at === at);
     const wall = walls.get(at) ?? null;
+    const back = wall === null ? null : comesBack(wall.name, wall);
     const sc = scaled.get(at) ?? null;
     const count = sc === null ? null : scaleSaid(o, sc.uid, sc.scale, sc.tier);
     return [
@@ -920,7 +924,7 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
       ...(why === undefined ? [] : [{ glyph: "idle", ...idleWords(why, dataOf(why.uid)) }]),
       ...(sc === null || count === null ? [] : [{ glyph: SCALE_GLYPH[sc.scale.op], n: sc.scale.count, title: count.title, line: count.line }]),
       ...(loosed?.at === at ? [{ glyph: "seam", n: loosed.n, ...looseWords(loosed.name, loosed.n) }] : []),
-      ...(wall === null ? [] : [{ glyph: "wall", lead: "→", n: wall.health, title: AFTER_WALL, line: wallLine(wall) }]),
+      ...(wall === null ? [] : [{ glyph: "wall", lead: "→", n: wall.health, title: AFTER_WALL, line: wallLine(wall) }, ...(back === null ? [] : [{ glyph: "card", lead: "→", ...back }])]),
       ...(face?.at === at ? faceMarkListed(course, dig, wakes, faceCover(o), unfiredAt(at), floor, soft, diggers) : []),
     ];
   };
@@ -929,7 +933,7 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
     const why = idle.find((x) => x.at === at);
     const wall = walls.get(at) ?? null;
     const sc = scaled.get(at) ?? null;
-    return rowMarksWidth(marks.get(at), why !== undefined, face?.at === at ? { dig: dig?.took ?? null, wakes: wakes !== null, ore: course.seam.ore } : seamOver?.at === at ? { dig: null, wakes: false, ore: course.seam.ore } : null, wall?.health ?? null, sc?.scale ?? null);
+    return rowMarksWidth(marks.get(at), why !== undefined, face?.at === at ? { dig: dig?.took ?? null, wakes: wakes !== null, ore: course.seam.ore } : seamOver?.at === at ? { dig: null, wakes: false, ore: course.seam.ore } : null, wall, sc?.scale ?? null);
   };
   // The room the course's window has after its last block, where the course ends short of it and does not scroll.
   const tail = isPhone(l) && !l.phone.scrolls && l.phone.blocks === course.len ? l.phone.courseView.x + l.phone.courseView.w - (l.course.x + course.len * (l.course.block + l.course.gap) - l.course.gap) : 0;
@@ -965,6 +969,7 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
         const mark = marks.get(at);
         const why = idle.find((x) => x.at === at);
         const wall = walls.get(at) ?? null;
+        const back = wall === null ? null : comesBack(wall.name, wall);
         const sc = scaled.get(at) ?? null;
         const width = widthAt(at);
         return (
@@ -975,6 +980,7 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
             {loosed?.at === at && <Chip glyph="seam" lead={<span aria-hidden="true">+</span>} n={loosed.n} tip={looseWords(loosed.name, loosed.n)} />}
             {/* The health a wall laid now stands with, where the Work builds and mends it (T7 r5 fixer, 2026-12-09, looker-rules 6). */}
             {wall !== null && <Chip glyph="wall" lead={<span aria-hidden="true">→</span>} n={wall.health} field={VALUE.wallAfter(at)} dashed u={0.7} tip={{ title: AFTER_WALL, line: wallLine(wall) }} />}
+            {back !== null && <BackChip said={back} />}
             {face?.at === at && <FaceMark course={course} dig={dig} wakes={wakes} cover={faceCover(o)} says={coverSays(o, dataOf)} unfired={unfiredAt(at)} floor={floor} diggers={diggers} soft={soft} />}
             {seamOver?.at === at && seamOver.stands !== null && <SeamChip course={course} cover={seamOver.face ? null : { name: seamOver.stands.name, now: true }} floor={floor} diggers={diggers} />}
           </RowMarks>

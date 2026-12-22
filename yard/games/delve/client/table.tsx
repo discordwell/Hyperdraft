@@ -1467,6 +1467,8 @@ export function windowGlyph(data: CourseCardData | null): GlyphName {
   if (has("loose") || has("oreHits") || data.ops.some((op) => op.op === "hitPer" && op.count === "oreDug")) return "ore";
   if (data.kind === "spike" || has("edgeTier") || has("hitPer")) return "spike";
   if (data.kind === "stands") return "stands";
+  // Set the Foot raises the next card at the higher metals only; its job is what counts as a Cairn (2026-12-22).
+  if (data.footing !== undefined) return "cairn";
   if (has("tier")) return "tier";
   if (has("guard")) return "guard";
   // Three cards that hit wore one pick-head on the forge's tiles (G2 r2, looker-first-timer F6's kin): a hit on every
@@ -1941,7 +1943,8 @@ export const faceCover = (o: DelveObs): string | null => faceCoverCard(o)?.name 
 /**
  * Each wall laid in the row as laid whose Work leaves it standing with other health than its face shows, by its block:
  * fired twice, it is built and then mended (T7 r5 fixer, 2026-12-09, looker-rules 6: Swing Through, then a Drystone
- * Wall: the face said 10 +5, and the wall stood with 15, which nothing showed).
+ * Wall: the face said 10 +5, and the wall stood with 15, which nothing showed), or that the foes bring down and a
+ * Rebuild gives back (2026-12-22).
  */
 export function laidWalls(o: DelveObs): ReadonlyMap<number, Outcome["walls"][number] & { readonly name: string }> {
   const turn = o.turn;
@@ -1955,7 +1958,7 @@ export function laidWalls(o: DelveObs): ReadonlyMap<number, Outcome["walls"][num
     const fires = turn.fires.filter((f) => f.uid === l.uid);
     const after = turn.after.walls.find((w) => w.at === l.at);
     if (card === undefined || wall === undefined || fires.length === 0 || after === undefined) continue;
-    if (after.health !== sizeAt(t, wall.health, Math.max(...fires.map((f) => f.tier)))) out.set(l.at, { name: card.name, ...after });
+    if (after.back > 0 || after.health !== sizeAt(t, wall.health, Math.max(...fires.map((f) => f.tier)))) out.set(l.at, { name: card.name, ...after });
   }
   return out;
 }
