@@ -54,6 +54,8 @@ export const FOE = 0.245;
  * referee finding 3): at 1.12 times a standing imp's height the man on the horse stood under a man's scale.
  */
 export const RIDER = 1.4;
+/** How much of the rider's picture, a share of its width, stands empty before his horse's nose while it runs. */
+const RIDER_CLEAR = 0.14;
 /** Foes alongside share the open ground from this share of the width to the right edge. */
 export const ALONG_FROM = 0.42;
 /**
@@ -328,9 +330,21 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   const to = HI;
   const alongW = alongside.map((f) => f.h * wide(f.art));
   const alongWant = alongW.reduce((n, w, i) => n + (i === 0 ? w : w * ALONG_SEEN), 0);
-  const crowded = alongside.length >= 2 && to - (engine.box.x + engine.box.w + PLATE_GAP) < alongWant;
-  const hero = plateWish(engine.feet.x, El * 0.8);
-  const heroWish = crowded ? { ...hero, centre: Math.min(hero.centre, Math.max(LO + hero.w / 2, heroFeet.x + HERO_HOLD - hero.w / 2)) } : hero;
+  // The room her plate and the engine take is read at the train's shortest and largest, every car bare, where they stand
+  // furthest right: so nobody beside it shifts, nor loses his plate while he does, as cards couple on. Regression (played,
+  // 2026-12-21): a Heeler's number went out just as the train began to run, the ground having moved 30 px under it.
+  const bare = trainUnits(arts.map(() => ART.empty)).units;
+  const bareEl = Math.max(1, Math.min(most, room / bare));
+  const bareX = trainFrom + (room - bareEl * bare) / 2;
+  const crowded = alongside.length >= 2 && to - (bareX + bareEl + PLATE_GAP) < alongWant;
+  /** Daisy's plate for an engine `len` long from `x`. */
+  const heroWishAt = (x: number, len: number): { readonly centre: number; readonly w: number } => {
+    const hero = plateWish(x + len / 2, len * 0.8);
+    const feet = x + ((DECK.left + DECK.right) / 2) * len;
+    return crowded ? { ...hero, centre: Math.min(hero.centre, Math.max(LO + hero.w / 2, feet + HERO_HOLD - hero.w / 2)) } : hero;
+  };
+  const heroWish = heroWishAt(x0, El);
+  const heroMost = heroWishAt(bareX, bareEl);
   // A boarder's plate and its car's chip share the car's length where they can, so the chip stands under its own car.
   // Regression (early slice, verifier r1 finding 7): the plate took the car's whole length, which pushed the chip of car
   // 1 out under the tender, beside Daisy's plate, where it read as hers.
@@ -361,7 +375,8 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   // ---- foes alongside: side by side over the open ground's right part, each plate under its feet. The figures spread
   // over the ground so each shows ALONG_SEEN of itself clear of the one before, the ground reaching left of ALONG_FROM
   // where it must, never past Daisy's plate; one foe stands over the middle of its plate's place.
-  const from = alongside.length < 2 ? ALONG_FROM * W : Math.min(ALONG_FROM * W, Math.max(heroPlate.x + heroPlate.w + PLATE_GAP, to - alongWant));
+  const heroRight = Math.max(heroPlate.x + heroPlate.w, heroMost.centre + heroMost.w / 2);
+  const from = alongside.length < 2 ? ALONG_FROM * W : Math.min(ALONG_FROM * W, Math.max(heroRight + PLATE_GAP, to - alongWant));
   const nAlong = Math.max(1, alongside.length);
   const alongPlateW = Math.min(PLATE.w, (to - from - PLATE_GAP * (nAlong - 1)) / nAlong);
   /**
@@ -405,7 +420,11 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
       const w = f.h * wide(f.art);
       // Over its plate, held whole inside the box (a wide one stands a little in from its plate's middle).
       const feet = { x: inside(at, w), y: feetAlongside(rail, bandTop, f.h) };
-      const plateRect: Rect = { x: plate.x, y: Math.min(feet.y + PLATE.gap, bandTop - PLATE.h), w: plate.w, h: PLATE.h };
+      const plateY = Math.min(feet.y + PLATE.gap, bandTop - PLATE.h);
+      // The Devil, alone and too tall for a plate under him, has it on the ground before his horse, so its legs are seen to
+      // gallop (played, 2026-12-21: his plate and his intent stood over three of its four hooves).
+      const before = alongside.length === 1 && isRider(f.kind) && plateY < feet.y ? feet.x - (0.5 - RIDER_CLEAR) * w - PLATE_GAP - plate.w : null;
+      const plateRect: Rect = { x: before === null || before < LO ? plate.x : before, y: plateY, w: plate.w, h: PLATE.h };
       let x = inside(feet.x, INTENT.w);
       // Its intent over its head, and never over the train: clear of the rail by INTENT.rail; under the row of plates
       // where one there would stand over it. Regression (early slice, verifier r4 finding 4): at 1024 by 768 a Heeler's

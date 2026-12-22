@@ -58,7 +58,7 @@ function storeFor(m: Model): Store<GameShape> {
 }
 
 const box = (w: number, h: number) => {
-  const r = boxFor({ w, h });
+  const r = boxFor({ w, h }, "desk", true);
   if (!r.ok) throw new Error("no box");
   return r.box;
 };

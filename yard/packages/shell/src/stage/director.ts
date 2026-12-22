@@ -753,8 +753,12 @@ export class Director {
       s = sample(r, t, { ...opts, carry: { dx: on.x - c.slot.final() + ox * (g + cos) - oy * sin, dy: on.y - c.feetY + oy * (g + cos) + ox * sin } });
       s = { ...s, rotation: s.rotation + on.rotation };
     }
-    const pose = sway?.pose !== undefined && s.pose === r.rest && s.from === null && r.leaveAt === null && r.poses.includes(sway.pose) ? sway.pose : s.pose;
-    return sway === null ? s : { ...s, pose, ...(sway.under === undefined ? {} : { under: sway.under }), x: s.x + sway.dx, y: s.y + sway.dy, rotation: s.rotation + sway.turn, value: s.value * sway.value };
+    if (sway === null) return s;
+    // The stride's own drawing, and where it lies, only while the figure does nothing else. Regression (played, 2026-12-21):
+    // a dog struck at the long of its stride was drawn struck where the stride's drawing lies, a body's length to the left.
+    const strides = sway.pose !== undefined && s.pose === r.rest && s.from === null && r.leaveAt === null && r.poses.includes(sway.pose);
+    const lays = strides ? (sway.lays ?? 0) : 0;
+    return { ...s, pose: strides ? sway.pose! : s.pose, ...(lays === 0 ? {} : { under: -lays }), x: s.x + sway.dx + lays, y: s.y + sway.dy, rotation: s.rotation + sway.turn, value: s.value * sway.value };
   }
 
   /**

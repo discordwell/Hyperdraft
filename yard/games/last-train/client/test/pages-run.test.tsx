@@ -64,7 +64,7 @@ function modelOf(s: GameState, more: Partial<Model> = {}, seam: readonly EndingP
 }
 
 function draw(m: Model, View: ComponentType<ViewProps<Shape>>, w = 1440, h = 900): string {
-  const r = boxFor({ w, h });
+  const r = boxFor({ w, h }, "desk", true);
   if (!r.ok) throw new Error("no box");
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: storeFor(m) }, createElement(View, { box: r.box, model: m, send: () => undefined }))).replace(/<!-- -->/g, "");
 }
@@ -391,7 +391,7 @@ describe("a deck's copies as piles, on the Cash Cow's page and in the engine she
       const faces = [...html.matchAll(/data-card-zone="remove"[^>]*style="[^"]*width:(\d+)px;height:(\d+)px/g)].map((x) => Number(x[1]));
       expect(faces.length, `${w}x${h}`).toBe(o.run.deck.length);
       for (const f of faces) expect(f, `${w}x${h}`).toBeGreaterThanOrEqual(FACE_LEAST.w);
-      const r = boxFor({ w, h });
+      const r = boxFor({ w, h }, "desk", true);
       if (!r.ok) throw new Error("no box");
       expect(deckRows(r.box, [...kinds].map((k) => o.run.deck.filter((c) => `${c.card}:${c.text}` === k).length)).face.w, `${w}x${h}`).toBe(SLOT.w);
     }
@@ -408,7 +408,7 @@ describe("a deck's copies as piles, on the Cash Cow's page and in the engine she
       expectPage(m, html);
       expect((html.match(/data-pile="/g) ?? []).length, `${w}x${h}`).toBe(kinds.size);
       expect((html.match(/data-card-zone="study"/g) ?? []).length, `${w}x${h}`).toBe(ups.length);
-      const r = boxFor({ w, h });
+      const r = boxFor({ w, h }, "desk", true);
       if (!r.ok) throw new Error("no box");
       expect(shedRows(r.box, [...kinds].map((k) => ups.filter((c) => o.run.deck.find((d) => d.uid === c.uid)!.text === k).length)).face.w, `${w}x${h}`).toBeGreaterThanOrEqual(FACE_LEAST.w);
     }

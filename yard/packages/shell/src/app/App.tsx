@@ -237,6 +237,13 @@ function useBodyFacts(store: Store<GameShape>, snap: Snapshot<GameShape>, kind: 
 /** The page a stage stands on where its game names none (StageTable.pages). */
 const FIGHT_ALONE: readonly PageKind[] = ["fight"];
 
+/**
+ * The page the stage stands on: under the run's introduction still the title's, for a game whose stage stands there, so
+ * the first fight comes in once the player sees it. Regression (played, 2026-12-21): the first foes ran in behind the
+ * introduction's pictures and were standing there when it closed.
+ */
+export const stagePage = (kind: PageKind, intro: boolean, staged: readonly PageKind[]): PageKind => (intro && staged.includes("title") ? "title" : kind);
+
 /** No figure stands in its place yet. */
 const NONE: ReadonlySet<string> = new Set();
 
@@ -342,7 +349,9 @@ export function App() {
 
   // A first load held upright, or too small, has no box yet: the ask alone.
   if (f === null) return <AskLayer ask={ask ?? "landscape"} over={false} />;
-  const scene = (store.game.stage.pages ?? FIGHT_ALONE).includes(kind) ? views.stage(snap.model, f, kind) : null;
+  const staged = store.game.stage.pages ?? FIGHT_ALONE;
+  const on = stagePage(kind, intro !== null, staged);
+  const scene = staged.includes(on) ? views.stage(snap.model, f, on) : null;
   // The window a game's pages stand in, on its pages and its introduction (the shell's own title and new-run pages have none).
   const frame: WindowAt | null = s.screen === "game" && store.game.frame !== undefined ? { rect: store.game.frame.window(f), radius: store.game.frame.radius } : null;
   const send = sendOf(store);

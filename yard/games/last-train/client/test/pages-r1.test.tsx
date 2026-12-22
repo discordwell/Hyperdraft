@@ -36,7 +36,7 @@ function drawn(id: string, w = 1440, h = 900): string {
   if (f.tags.includes("page:newRun")) store.openNewRun();
   client.frames.place(f.tags, (i) => store.send(i));
   store.settleNow();
-  const b = boxFor({ w, h });
+  const b = boxFor({ w, h }, "desk", true);
   if (!b.ok) throw new Error(`${w} by ${h} is a size of the grid`);
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
 }

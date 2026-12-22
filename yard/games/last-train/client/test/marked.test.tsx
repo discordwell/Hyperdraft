@@ -14,7 +14,7 @@ import type { LtState, Model } from "../shape.tsx";
 import { FIG } from "../shape.tsx";
 
 const box = (() => {
-  const r = boxFor({ w: 1440, h: 900 });
+  const r = boxFor({ w: 1440, h: 900 }, "desk", true);
   if (!r.ok) throw new Error("no box");
   return r.box;
 })();

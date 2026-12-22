@@ -91,7 +91,7 @@ const fight = newRun(game, { seed: seed(7), difficulty: "regular" });
 if (fight.screen.screen !== "encounter") throw new Error("seed 7 opens on no fight");
 
 const box = (w: number, h: number): DesignBox => {
-  const b = boxFor({ w, h });
+  const b = boxFor({ w, h }, "desk", true);
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
   return b.box;
 };

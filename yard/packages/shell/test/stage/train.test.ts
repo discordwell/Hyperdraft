@@ -123,6 +123,19 @@ describe("the train's stage", () => {
     expect([at("car", true).x, at("foe", true).x, at("foe", true).rotation]).toEqual([600, 620, 0]);
   });
 
+  // Regression (played, 2026-12-21): a dog struck, or leaping at a car, at the long of its stride was drawn where the
+  // stride's own drawing lies, a body's length from its place.
+  it("lays a stride's drawing over its body only while the figure does nothing else", () => {
+    const d = new Director({ poses: () => ["idle", "attack", "hit"], looks: () => ({ hit: "flash", defeat: "slides", enters: "stands" }), pictured: () => true, sway: () => ({ dx: 3, dy: 0, turn: 0, breathes: false, value: 1, pose: "attack", lays: -200 }) });
+    const f: StageFigure = { id: "dog", art: "blob", faces: "left", feet: { x: 600, y: 400 }, height: 200, weight: "medium", kind: "fighter", dark: false };
+    d.place({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures: [f] }, 0);
+    const rig = d.rigs.get("dog")!;
+    const at = (t: number) => d.sampleOf(rig, t, { now: 0, reduced: false, scale: 1, idles: true, level: "light" });
+    expect([at(0).pose, at(0).x, at(0).under]).toEqual(["attack", 403, 200]);
+    rig.pose.place("hit");
+    expect([at(0).pose, at(0).x, at(0).under]).toEqual(["hit", 603, undefined]);
+  });
+
   it("has a foe on the ground climb onto a car, never appear there", () => {
     const d = new Director({ poses: () => ["idle"], looks: () => ({ hit: "flash", defeat: "slides", enters: "slides" }), pictured: () => true });
     const f = (id: string, x: number, y: number, rides?: string): StageFigure => ({ id, art: "blob", faces: "left", feet: { x, y }, height: 200, weight: "medium", kind: "fighter", dark: false, ...(rides === undefined ? {} : { rides }) });

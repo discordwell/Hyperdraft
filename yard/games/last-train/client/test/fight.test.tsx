@@ -207,7 +207,7 @@ const twoFoes: LtState = { inner: boarded, lays: [], seam: [] };
 const FIGHTS = { "the first turn": firstTurn, "a card marked": markedOne, "two coupled and one marked": coupledAndMarked, "two foes, one aboard": twoFoes } as const;
 
 const boxes = SIZE_GRID.map(([w, h]) => {
-  const r = boxFor({ w, h });
+  const r = boxFor({ w, h }, "desk", true);
   if (!r.ok) throw new Error(`${w}x${h} has no box`);
   return { name: `${w}x${h}`, box: r.box };
 });

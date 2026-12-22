@@ -91,7 +91,7 @@ function stepOf(f: Face, w: number, h: number): number {
 }
 
 const boxOf = (w: number, h: number): DesignBox => {
-  const b = boxFor({ w, h });
+  const b = boxFor({ w, h }, "desk", true);
   if (!b.ok) throw new Error(`${w} by ${h} is a size of the grid`);
   return b.box;
 };

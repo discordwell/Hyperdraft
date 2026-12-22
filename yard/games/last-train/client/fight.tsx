@@ -789,7 +789,8 @@ export function Fight(props: Props) {
   // first turn. A foe that falls with something to say says it over everything else.
   const caseId = enc.case.id as string;
   const met = metBefore(o.inner, enc.case.name);
-  const opening = m.saying !== undefined ? [m.saying] : v === null || v.turn > 1 || (v.turn === 0 && !v.enemies.some((e) => present === null || present.has(FIG.foe(e.uid as number)))) ? [] : [...openingOf(caseId, met), ...(v.turn === 1 ? answerOf(caseId) : [])];
+  const stands = (uid: number): boolean => present === null || present.has(FIG.foe(uid));
+  const opening = m.saying !== undefined ? [m.saying] : v === null || v.turn > 1 || !v.enemies.some((e) => stands(e.uid as number)) ? [] : [...openingOf(caseId, met), ...(v.turn === 1 ? answerOf(caseId) : [])];
   const comesAt = { x: l.hero.plate.x, y: l.hero.plate.y + l.hero.plate.h + 8, w: COMES.w };
   const captionAt: (Rect & { readonly px?: number }) | null = opening.length === 0 ? null : phone !== null ? phoneCaptionRoom(phone, opening) : captionRoom(l, comes.length === 0 ? [] : [{ ...comesAt, h: comesHeight(comes.length) }]);
   // Lines from the carriage rested on to what it hits, or from every carriage that hits the foe rested on.
@@ -841,13 +842,13 @@ export function Fight(props: Props) {
         const falls = turn?.foes[String(f.uid)]?.falls != null;
         return (
           <div key={f.uid} {...(phone !== null && key !== null ? { [HELD_AT]: "" } : {})} onPointerEnter={() => resting({ on: "foe", uid: f.uid })(true)} onPointerLeave={() => resting({ on: "foe", uid: f.uid })(false)}>
-            {falls && !m.shell.busy && <FallsMark uid={f.uid} rect={f.box} />}
+            {falls && !m.shell.busy && stands(f.uid) && <FallsMark uid={f.uid} rect={f.box} />}
             {/* A foe that falls before it can act: what it meant to do is struck out. */}
             <span data-never-acts={never ? f.uid : undefined} style={{ opacity: never ? 0.4 : 1 }}>
               <IntentRow figure={plate.figure} intent={plate.intent} u={phone === null ? 1 : PHONE.u} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />
             </span>
             {never && <span aria-hidden="true" style={{ position: "absolute", left: f.intent.x - INTENT.w / 2, top: f.intent.y - INTENT.h / 2 + 2, width: INTENT.w, height: 4, borderRadius: 2, background: "var(--game-devil)", pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }} />}
-            {fight?.aim === f.uid && enc.enemies.length > 1 && <Sight plate={f.plate} line={AIM_RULE} />}
+            {fight?.aim === f.uid && enc.enemies.length > 1 && stands(f.uid) && <Sight plate={f.plate} line={AIM_RULE} />}
             <Plate plate={plate} name={e.name} rect={f.plate} actionKey={key} style={phone !== null && key !== null ? PLATE_HELD_AT : PLATE_LAYER} {...(phone === null ? {} : { u: PHONE.u })} />
             {hook.length > 0 && foeRole(String(e.enemy)) === "hook" && <HookLoad names={hook} kinds={hookKinds} rect={hookLoadRect(f.plate, hook.length, phone === null ? undefined : PHONE.tap)} />}
           </div>

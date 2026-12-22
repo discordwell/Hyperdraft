@@ -464,7 +464,7 @@ describe("the skin", () => {
 describe("the title page", () => {
   const render = (save: Model["shell"]["save"], credits: readonly unknown[] = []): string => {
     const store = { game: { art, words: { title: "Last Train", credits } } } as unknown as Store<GameShape>;
-    const box = boxFor({ w: 1440, h: 900 });
+    const box = boxFor({ w: 1440, h: 900 }, "desk", true);
     if (!box.ok) throw new Error("no box");
     const model = { shell: { save } } as unknown as Model;
     return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Title, { box: box.box, model, send: () => undefined })));

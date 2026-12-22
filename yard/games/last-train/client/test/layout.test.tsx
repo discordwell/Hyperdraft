@@ -25,8 +25,9 @@ import { ART, DROP, FIG, troubleOf } from "../shape.tsx";
 import { SIZES } from "../sizes.tsx";
 import { dropsOf, stageAim } from "../table.tsx";
 
-const boxes = SIZE_GRID.map(([w, h]) => {
-  const b = boxFor({ w, h });
+// Every size of the grid and the owner's window, each as wide as its window (index.tsx `fillsWindow`).
+const boxes = [...SIZE_GRID, [1728, 934] as const].map(([w, h]) => {
+  const b = boxFor({ w, h }, "desk", true);
   if (!b.ok) throw new Error(`${w}x${h} has no box`);
   return { name: `${w}x${h}`, box: b.box };
 });
@@ -192,7 +193,7 @@ describe("the train's layout", () => {
       const f = faults(trainLayout(c.box, c.input, c.aspect), c.box);
       if (f.length > 0 && seen.length < 12) seen.push(`${c.name}: ${f.slice(0, 3).join("; ")}`);
     }
-    expect(n).toBe(5 * 3 * 8 * 2 * 4 * 4 * 4 * 2);
+    expect(n).toBe(boxes.length * 3 * 8 * 2 * 4 * 4 * 4 * 2);
     expect(seen).toEqual([]);
   });
 
@@ -237,6 +238,26 @@ describe("the train's layout", () => {
     expect(b.caboose.box.x + b.caboose.box.w).toBeLessThanOrEqual(1440 + 113);
     expect(b.hand).toEqual(a.hand);
     expect(b.bandTop).toBe(a.bandTop);
+  });
+
+  // Regression (played, 2026-12-21): the train grew as a card coupled on, the ground beside it moved 30 px, and the first
+  // Heeler's number went out while he walked to his new place, just as the train began to run.
+  it("moves no foe alongside, nor his plate, as cards couple on", () => {
+    for (const { name, box } of boxes)
+      for (const kinds of [["heeler", "heeler"], ["heeler", "heeler", "heeler"], ["heeler", "rustler"]])
+        for (const flatcars of [3, 6]) {
+          const at = (coupled: number) => trainLayout(box, { flatcars, cars: Object.fromEntries(Array.from({ length: coupled }, (_, i) => [String(i + 1), ART.car("coal_shovel")])), foes: kinds.map((kind, i) => ({ uid: i + 1, kind, place: { at: "alongside" } as FoePlace })) }, aspectOf).foes.map((f) => [f.feet, f.plate, f.intent]);
+          for (let n = 1; n <= flatcars; n++) expect(at(n), `${name}, ${kinds.join(", ")}, ${n} of ${flatcars} coupled`).toEqual(at(0));
+        }
+  });
+
+  it("stands the Devil's plate on the ground before his horse, off its legs", () => {
+    const { box } = boxes.at(-1)!;
+    const l = trainLayout(box, { flatcars: 3, cars: {}, foes: [{ uid: 1, kind: "devil", place: { at: "alongside" } }] }, aspectOf);
+    const f = l.foes[0]!;
+    // His idle drawing's own left edge in its picture (sizes.tsx).
+    const s = SIZES["char.devil_rider.idle"]!;
+    expect(f.plate.x + f.plate.w).toBeLessThanOrEqual(f.box.x + (s.box[0] / s.w) * f.box.w);
   });
 
   it("stands a foe aboard on its own carriage's roof and a boarder past the train's carriages alongside", () => {

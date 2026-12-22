@@ -24,7 +24,7 @@ import type { LtState, Shape } from "../shape.tsx";
 const elements = (markup: string): { readonly attrs: Readonly<Record<string, string>> }[] =>
   [...markup.matchAll(/<[a-zA-Z][\w-]*([^>]*)>/g)].map((m) => ({ attrs: Object.fromEntries([...m[1]!.matchAll(/([\w:-]+)="([^"]*)"/g)].map((x) => [x[1]!, x[2]!])) }));
 
-const desk = boxFor({ w: 1728, h: 934 });
+const desk = boxFor({ w: 1728, h: 934 }, "desk", true);
 const box = desk.ok ? desk.box : null!;
 
 function storeOf(s: LtState): Store<Shape> {

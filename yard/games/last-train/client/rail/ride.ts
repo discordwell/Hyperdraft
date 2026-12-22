@@ -123,7 +123,7 @@ export class Ride {
         const u = frac(beat(430));
         const stretched = u >= 0.5;
         const b = Math.sin(((u * 2) % 1) * Math.PI);
-        return { dx: drift + (stretched ? (STRETCH[art.replace(/^enemy\//, "")] ?? 0) - 0.05 * b : 0.05 * b) * height, dy: -b * (stretched ? 0.1 : 0.05) * height, turn: Math.cos(u * Math.PI * 2) * 3.4 * DEG, ...(stretched ? { pose: "attack", under: -(STRETCH[art.replace(/^enemy\//, "")] ?? 0) * height } : {}), ...still };
+        return { dx: drift + (stretched ? -0.05 : 0.05) * b * height, dy: -b * (stretched ? 0.1 : 0.05) * height, turn: Math.cos(u * Math.PI * 2) * 3.4 * DEG, ...(stretched ? { pose: "attack", lays: (STRETCH[art.replace(/^enemy\//, "")] ?? 0) * height } : {}), ...still };
       }
       case "hooves": {
         // Its legs run to the same beat (horse.ts).

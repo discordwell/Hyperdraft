@@ -46,7 +46,7 @@ function opened(inner: GameState): { readonly store: Store<Shape>; readonly cloc
 
 /** The page's box in the owner's window. */
 function desk() {
-  const b = boxFor({ w: 1728, h: 934 });
+  const b = boxFor({ w: 1728, h: 934 }, "desk", true);
   if (!b.ok) throw new Error("no box");
   return b.box;
 }

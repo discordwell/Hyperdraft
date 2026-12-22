@@ -91,7 +91,7 @@ describe("a carriage's mark", () => {
 describe("a boarded carriage's chip", () => {
   it("stands under its own carriage at every size, not under the tender", () => {
     for (const [w, h] of [[1024, 768], [1280, 720], [1440, 900], [1920, 1080]] as const) {
-      const b = boxFor({ w, h });
+      const b = boxFor({ w, h }, "desk", true);
       if (!b.ok) throw new Error(`${w}x${h}`);
       const cars: Record<string, string> = { "1": ART.car("headbutt"), "2": ART.empty, "3": ART.empty, "4": ART.empty };
       const l = trainLayout(b.box, { flatcars: 4, cars, foes: [{ uid: 1, kind: "brand_inspector", place: { at: "aboard", flatcar: 1 } }] }, aspectOf);

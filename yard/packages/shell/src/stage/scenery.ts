@@ -43,8 +43,8 @@ export type Carry = {
   readonly value: number;
   /** The pose it is drawn in while it does nothing else (a dog's stride at its longest): one it has a drawing of. */
   readonly pose?: string;
-  /** Px from that drawing's feet to where its body's shadow lies. */
-  readonly under?: number;
+  /** Px that drawing is moved over, right, so its body lies where the rest's does; its shadow stays. Only while it is the one drawn. */
+  readonly lays?: number;
 };
 
 /** What a scene is drawn through: `zoom` times as large, the stage's point (`x`, `y`) staying where it is. */
