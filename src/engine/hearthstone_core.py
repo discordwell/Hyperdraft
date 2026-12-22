@@ -27,7 +27,7 @@ HEARTH_MAX = 9
 FIRE = 1  # the mana a hearth gives with no stone in it
 DRAWS = 2
 LATE_FIRE = 1  # more mana for the seat that does not start, on its first turn
-OPENING = (3, 6)  # cards dealt to the seat that starts, and to the other
+OPENING = (4, 6)  # cards dealt to the seat that starts, and to the other
 
 # Keywords, as bits.
 TAUNT, RUSH, CHARGE, SHIELD, LIFESTEAL, POISON, STEALTH, WINDFURY = (1 << i for i in range(8))
@@ -170,7 +170,7 @@ class Minion:
 
 SIDE_FIELDS = ("cls", "hero_id", "power_id", "life", "armor", "mana", "deck", "hand", "board", "hearth", "grave",
                "weapon", "blade", "power_used", "tended", "swings", "hero_atk", "hero_frozen", "tired", "played",
-               "burned", "spells", "dim", "dimmed", "list", "taken", "lost", "deaths", "extra_burns", "hurt", "melted", "lent")
+               "burned", "spells", "dim", "dimmed", "list", "taken", "lost", "deaths", "extra_burns", "hurt", "melted", "melts")
 
 
 class Side:
@@ -200,12 +200,12 @@ class Side:
         self.spells = 0  # spells cast this turn
         self.taken = 0  # cards taken back this match
         self.melted = 0  # stones melted this match
+        self.melts = 0  # and this turn
         self.dim = 0  # stones that give nothing next turn
         self.dimmed = 0  # stones that give nothing this turn
         self.deaths = 0  # its minions that died this turn
         self.hurt = 0  # damage its hero took this turn
         self.lost = False
-        self.lent = (0, 0)  # a card taken back that costs less this turn only: its id, and how much less
 
     def copy(self) -> "Side":
         s = Side.__new__(Side)
@@ -219,7 +219,7 @@ class Side:
         s.played, s.burned, s.spells, s.dim, s.dimmed, s.list, s.taken, s.lost, s.deaths, s.extra_burns, s.hurt, s.melted = (
             self.played, self.burned, self.spells, self.dim, self.dimmed, self.list, self.taken, self.lost, self.deaths,
             self.extra_burns, self.hurt, self.melted)
-        s.lent = self.lent
+        s.melts = self.melts
         return s
 
 
@@ -585,7 +585,6 @@ class Game:
     def burn(self, seat: int, card: Card, target: int = 0, down: bool = False, ember: bool = True) -> bool:
         """A card already out of its zone becomes a stone of ``seat``'s and does its Ember."""
         s = self.sides[seat]
-        card = self._due(seat, card)
         if len(s.hearth) >= HEARTH_MAX:
             s.grave.append(card)
             self.note("burn", card=card.id, seat=seat, full=True)
@@ -681,6 +680,7 @@ class Game:
                 s.hearth.remove(stone)
                 s.mana = min(s.mana, FIRE + len(s.hearth))
                 s.melted += 1
+                s.melts += 1
                 s.grave.append(stone.card)
                 self.note("melt", card=id, seat=seat)
                 self.fire("melted", seat, card=stone.card)
@@ -700,19 +700,6 @@ class Game:
                 self.fire("taken", seat, card=stone.card)
                 return stone.card
         return None
-
-    def lend(self, seat: int, id: int, less: int) -> None:
-        """A stone goes back to the hand and costs ``less`` until the turn ends or it is burned again."""
-        if self.take_back(seat, id, less) is not None:
-            self.sides[seat].lent = (id, less)
-
-    def _due(self, seat: int, card: Card) -> Card:
-        """``card`` without what was lent to it."""
-        s = self.sides[seat]
-        if card.id != s.lent[0]:
-            return card
-        card, s.lent = card._replace(less=card.less - s.lent[1]), (0, 0)
-        return card
 
     def arm(self, seat: int, id: int) -> None:
         """A trap that has sprung lies face down again."""
@@ -849,7 +836,7 @@ class Game:
         self.active, self.turn = seat, self.turn + 1
         s.dimmed, s.dim = min(s.dim, len(s.hearth)), 0
         s.power_used, s.tended = False, ""
-        s.swings = s.played = s.burned = s.spells = s.extra_burns = 0
+        s.swings = s.played = s.burned = s.spells = s.extra_burns = s.melts = 0
         for side in self.sides:
             side.deaths = side.hurt = 0
         for m in s.board:
@@ -885,8 +872,6 @@ class Game:
         for m in s.board:  # what was frozen as the turn began has missed it and thaws
             m.frozen = 0 if m.frozen == 1 else m.frozen
         s.hero_frozen = 0 if s.hero_frozen == 1 else s.hero_frozen
-        s.hand = [self._due(seat, c) for c in s.hand]
-        s.lent = (0, 0)
         s.mana = 0
         self.begin_turn(1 - seat)
 

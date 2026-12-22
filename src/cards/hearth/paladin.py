@@ -36,10 +36,10 @@ minion(P, "drill_captain", "Drill Captain", 4, 4, 4,
        play=lambda g, me, m, t: [g.buff(x, 1, 1) for x in retainers(g, me)], glow={"summoned": _arrives(0, 1, 0)})
 
 minion(P, "candle_priestess", "Candle Priestess", 3, 2, 4,
-       "At the end of your turn, restore 2 Health to your hero and your minions. Glow: To your hero.",
+       "At the end of your turn, restore 2 Health to your hero and your minions. Glow: When the enemy's turn ends and you have no minion, summon two Retainers.",
        "kamigawa/greater_kami_wakening",
        on={"end": lambda g, me, m, seat, info: seat == me and [g.heal(i, 2, me) for i in (own_hero(g, me), *(x.id for x in g.sides[me].board))]},
-       glow={"end": lambda g, me, stone, seat, info: seat == me and g.heal(own_hero(g, me), 2, me)}, worth=1)
+       glow={"end": lambda g, me, stone, seat, info: seat != me and not g.sides[me].board and g.summon(me, R, 2)}, worth=1)
 
 
 def _shielded(g, me, m, t):
