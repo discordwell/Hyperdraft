@@ -6,13 +6,10 @@ import { eyeOf, placement, profile, type Held } from '../profile.ts'
 import type { Knot } from '../sculpt.ts'
 import { at, band, blob, coat, food as morsel, glow, line, ring, stroke, type At } from '../scenes/kit.ts'
 import { gradient, oval, path, planes, sea } from '../sea.ts'
+import { frame } from './frame.ts'
 
-/**
- * The picture an Unknown opens on: 1960 by 1000, the whole page under the bar on a desk. The words stand over its right
- * third there, and a phone cuts that third away, so what the story is about stands between x 0 and 1340 and only the
- * water, and what swims off into it, goes on beyond.
- */
-export const W = 1960, H = 1000
+/** The picture an Unknown opens on (frame.ts). Only the water, and what swims off into it, goes on beyond x 1340. */
+const { w: W, h: H } = frame
 export type Picture = () => string
 
 const { round, hypot, atan2, cos, sin, PI } = Math
@@ -74,10 +71,11 @@ export function octopus(act: Act, x: number, y: number, width: number, { arms = 
   const rest = profile('maren',act), k = width/rest.w, a = angle*PI/180, side = flip ? -1 : 1
   const reach = Object.fromEntries(Object.entries(arms).map(([i,{ to, front = false }]) => {
     const [rx,ry,rz,r0] = root[Number(i)]!
-    return [i,[[rx,ry,front ? 14 : rz,r0],...to.map(([u,v,r = 0],n): Knot => {
+    const knots: Knot[] = [[rx,ry,front ? 14 : rz,r0],...to.map(([u,v,r = 0],n): Knot => {
       const dx = u-x, dy = v-y, c = (dx*cos(a)+dy*sin(a))*side, d = dy*cos(a)-dx*sin(a), t = (n+1)/to.length
       return [round(rest.x+c/k),round(rest.y-d/k),front ? 20 : rz,r ? r/k : round(10*(r0*(1-t)+.7*t))/10]
-    })]]
+    })]
+    return [i,knots]
   }))
   const art = profile('maren',act,false,{ ...held, reach })
   const u = (art.x-rest.x)*k*side, v = (rest.y-art.y)*k, z = round(1000*k/art.scale)/1000
@@ -86,7 +84,7 @@ export function octopus(act: Act, x: number, y: number, width: number, { arms = 
 
 /** The rock she stands on: its lit top along `edge`, its body falling away under it to the foot of the picture. */
 export function ledge(act: Act, edge: readonly At[], id = 'rock') {
-  const [lip,body,deep] = { blue: ['#a9b663','#4f7a52','#1c4438'], sparks: ['#9d88ab','#5f4d6e','#2b2142'], bottom: ['#e6dfe6','#a596b3','#5d5170'] }[act]
+  const [lip,body,deep] = ({ blue: ['#a9b663','#4f7a52','#1c4438'], sparks: ['#9d88ab','#5f4d6e','#2b2142'], bottom: ['#e6dfe6','#a596b3','#5d5170'] } as const)[act]
   const top = edge.map(([x,y],i) => i ? `T${x} ${y}` : `M${x} ${y}Q${round((x+edge[1]![0])/2)} ${y-14} `).join('').replace(' T',' ')
   const [x0] = edge[0]!, [x1] = edge.at(-1)!
   return gradient(id,[lip,body,deep]) + path(`${top}V${H+20}H${x0}Z`,`url(#${id})`) + stroke(top,act === 'blue' ? p.core : p.pearl,7,act === 'sparks' ? .4 : .7)

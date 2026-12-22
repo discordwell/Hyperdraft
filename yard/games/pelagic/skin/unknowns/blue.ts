@@ -70,7 +70,7 @@ export const blue: Readonly<Record<string,Picture>> = {
     const outside = [[1240,300,1.15,-24],[1290,560,1.2,14],[716,640,1.1,160]] as const
     return lit(water('blue',{ pool: [820,430,760,430], far: ['fight',.3], foot: .9, top: .2, shine: .62 }) + captive + glow(960,470,600,430,p.core,.4) +
       one(820,270,.95,190) + one(1010,250,1,-14) + one(1080,400,1.05,172) + one(880,420,1.1,24) + one(1100,690,1,-16) + one(1000,570,1.15,184) + one(1190,440,1,20) + boot + actor('squat_lobster','blue',1110,790,200,{ angle: -14 }) +
-      outside.map(f => one(...f)).join('') + path(mesh,'none',p.ink,8).replace('/>',' opacity=".45" transform="translate(3 5)"/>') + stroke(mesh,'#f3edd2',5) + outside.map(([x,y,k,a]) => one(x,y,k,a,'poking')).join('') +
+      outside.map(([x,y,k,a]) => one(x,y,k,a)).join('') + path(mesh,'none',p.ink,8).replace('/>',' opacity=".45" transform="translate(3 5)"/>') + stroke(mesh,'#f3edd2',5) + outside.map(([x,y,k,a]) => one(x,y,k,a,'poking')).join('') +
       stroke('M536 330q-40 10 -44 44t-34 26M560 610q-44 -6 -60 -40M620 650q-30 40 -14 70','#f3edd2',5) +
       one(560,470,1.25,186,'loose') + stroke('M700 420L742 400M716 470H764M700 520L740 544',p.foam,8,.9) +
       octopus('blue',250,560,440,{ arms: { 4: { to: [[340,500],[420,380],[500,330],[528,350]] }, 5: { to: [[370,660],[470,800],[610,850],[700,830],[716,780],[680,760]] } } }) +
