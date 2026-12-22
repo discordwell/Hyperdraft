@@ -7,9 +7,10 @@ import { dropsWhenCaught, graze, GRAZES, takesOrFires } from "./common.ts";
 /** Is a hand free on the turn it matters? */
 export const picket = foe({
   act: 1, hull: 36, pull: 8, wreck: 6, parts: CARRIES.picket, n: { hit: 16, every: 2, graze: 1 },
-  text: "Fires {hit} every other turn. Scrapes us for {graze} a turn, even caught.",
+  text: "Fires every other turn. Scrapes us for {graze} a turn, even caught.",
   plan: (f, turn, roll, n) => {
-    const wait = turn === 1 ? n.every - (f.slot % n.every) : (turn + f.slot) % n.every;
+    const past = (turn + f.slot) % n.every;
+    const wait = past > 0 ? n.every - past : turn === 1 ? n.every : 0;
     return [wait === 0 ? { t: "shot", rib: roll(5), n: n.hit } : { t: "load", n: n.hit, in: wait }, graze(n.graze)];
   },
   does: GRAZES,

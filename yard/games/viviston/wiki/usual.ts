@@ -1,12 +1,13 @@
-// The way the test players go: the stops of each act in the order they make them, and how many they make in all, with the
-// boss. The run builder's count for the shorter acts (about 11, 10 and 9); to be measured again on the real fight.
+// The way the test players go: the stops of each act in the order they mostly come, and how many they make in all, with
+// the boss. Counted by the run builder on the settled ships and parts, 2026-12-22 (132 runs on Hard); least and most hold
+// nine tenths of them.
 
 import type { StopKind } from "../rules/types.ts";
 
 export const USUAL: readonly { readonly stops: readonly Exclude<StopKind, "gate">[]; readonly length: { readonly least: number; readonly mean: number; readonly most: number } }[] = [
-  { stops: ["fight", "lifeboat", "hard", "graveyard", "fight", "port", "signal", "fight", "quiet", "hard", "boss"], length: { least: 9, mean: 11, most: 15 } },
-  { stops: ["fight", "lifeboat", "hard", "graveyard", "fight", "port", "signal", "quiet", "fight", "boss"], length: { least: 7, mean: 10, most: 15 } },
-  { stops: ["fight", "signal", "hard", "port", "lifeboat", "fight", "quiet", "quiet", "boss"], length: { least: 6, mean: 9, most: 15 } },
+  { stops: ["fight", "signal", "port", "lifeboat", "graveyard", "hard", "quiet", "boss"], length: { least: 6, mean: 8.2, most: 11 } },
+  { stops: ["fight", "port", "lifeboat", "quiet", "signal", "hard", "graveyard", "boss"], length: { least: 5, mean: 7.8, most: 10 } },
+  { stops: ["fight", "port", "signal", "quiet", "lifeboat", "graveyard", "boss"], length: { least: 5, mean: 7.3, most: 9 } },
 ];
 
 /** The long check of the odds (test/wiki.test.ts, `WIKI_RUNS`): runs dealt, and the widest gap in points. */

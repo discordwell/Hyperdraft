@@ -9,6 +9,8 @@ import { BOSSES, HARD, SHIPS } from "../story/ships.ts";
 import { PEOPLE as TOLD } from "../story/people.ts";
 import { SIGNALS as TALES } from "../story/signals.ts";
 import type { Sheet, Tale } from "./shape.ts";
+import { fill } from "../rules/fill.ts";
+import { EXACT_FOES } from "./exact.ts";
 import { readSheet } from "./sheet.ts";
 import type { STORY_SAY } from "./words.ts";
 
@@ -35,6 +37,8 @@ export function sheetOf(id: string): Sheet {
   sheets.set(id, sheet);
   return sheet;
 }
+/** What stands under a ship's line, "Exactly", with its own numbers. */
+export const exactOf = (id: string): string[] => (EXACT_FOES[id] ?? []).map((x) => fill(x, KINDS[id]?.n ?? {}));
 /** Foes whose plan calls this one. */
 export const calledBy = (id: string): string[] => Object.keys(FOES).filter((f) => f !== id && sheetOf(f).rounds.some((r) => r.moves.some((m) => m.words.hard.includes(` ${nameOf(id)},`))));
 

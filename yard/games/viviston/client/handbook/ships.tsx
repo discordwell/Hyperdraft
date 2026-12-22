@@ -4,9 +4,8 @@
 import type { Rank } from "../../rules/types.ts";
 import { among, rarities, showsOf } from "../../wiki/odds.ts";
 import { SIEGE } from "../../rules/siege.ts";
-import { EXACT_FOES } from "../../wiki/exact.ts";
 import { ACTS, actsOf, entryAt, groupsWith, holdsBack, onlyWith, rankOf } from "../../wiki/pages.ts";
-import { besideLast, book, calledBy, nameOf, sheetOf } from "../../wiki/source.ts";
+import { besideLast, book, calledBy, exactOf, nameOf, sheetOf } from "../../wiki/source.ts";
 import { NEVER } from "../../wiki/shape.ts";
 import type { Sheet } from "../../wiki/shape.ts";
 import { standing } from "../../wiki/waters.ts";
@@ -75,8 +74,8 @@ function Does({ id }: { readonly id: string }) {
         <p className="hb-picks"><b>{SHIPS_SAY.picks}</b> {say(r.picks)}</p>
       </div>
     ))}
-    {sheet.fires !== null && <p><Say text={SHIPS_SAY.siege[sheet.fires.how](STEPS)} />{/\d/.test(sheet.rule) && ` ${SHIPS_SAY.asOnHard}`}</p>}
-    <Exactly line={undefined} more={EXACT_FOES[id]} own={own} />
+    {sheet.fires !== null && <p><Say text={SHIPS_SAY.siege[sheet.fires.how](STEPS)} />{/\d+ (?:larger|harder)/.test(sheet.rule) && ` ${SHIPS_SAY.asOnHard}`}</p>}
+    <Exactly line={undefined} more={exactOf(id)} own={own} />
   </>;
   return (
     <section>

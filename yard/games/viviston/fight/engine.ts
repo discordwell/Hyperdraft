@@ -687,7 +687,7 @@ export class Fight implements C {
   weaken(g: SeenFoe, x: number): void {
     const f = g as Foe;
     f.weak += x;
-    f.acts = f.acts.map((act) => (act.rib !== undefined && act.n !== undefined ? { ...act, n: Math.max(0, act.n - x) } : act));
+    f.acts = f.acts.map((act) => ((act.rib !== undefined || act.t === "load") && act.n !== undefined ? { ...act, n: Math.max(0, act.n - x) } : act));
     this.ev.push({ t: "weaken", id: f.id, n: x });
   }
   loose(f: SeenFoe): void {
@@ -2172,12 +2172,16 @@ export class Fight implements C {
       for (const x of f.acts) if (x.rib !== undefined && x.n !== undefined) f.most = Math.max(f.most, x.n);
     }
   }
-  /** An act with its number as it will be: the difficulty's share, the siege, what has been taken off it. */
-  sized(f: Foe, x: Act): Act {
+  /**
+   * An act with its number as it will be: the difficulty's share, the siege, what has been taken off it. A gun that loads
+   * says what it will fire, in the turn it fires. `turn`: the one this act is for.
+   */
+  sized(f: Foe, x: Act, turn: number = this.s.turn): Act {
     const { s } = this;
-    if (x.rib === undefined || x.n === undefined) return x;
-    const late = Math.max(0, s.turn - RULES.calm) * RULES.grows;
-    const share = s.hits * (s.turn === 1 && s.begins.includes("seen") ? RULES.seen : 1);
+    if ((x.rib === undefined && x.t !== "load") || x.n === undefined) return x;
+    const at = x.t === "load" ? turn + (x.in ?? 1) : turn;
+    const late = Math.max(0, at - RULES.calm) * RULES.grows;
+    const share = s.hits * (at === 1 && s.begins.includes("seen") ? RULES.seen : 1);
     return { ...x, n: Math.max(0, Math.round((x.n + late) * share) + harderAt(s.lights) - f.weak) };
   }
 

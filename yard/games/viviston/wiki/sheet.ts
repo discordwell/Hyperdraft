@@ -137,8 +137,5 @@ export function readSheet(kind: string, k: FoeKind, shares: Readonly<Record<Diff
   const fires = sizes.length === 0 ? null : { how: every.some((t) => t.once) ? "blast" as const : "shot" as const, least: Math.min(...sizes), most: Math.max(...sizes), atOnce: Math.max(...fired.map((x) => x.length)) };
   const out = [...rounds.values()].map(({ turns, slots }) => roundOf(turns, rounds.size === 1 ? null : FOE_SAYS.standing(slots)));
   if (!rounds.has(keyOf(low))) out.push(roundOf(low, FOE_SAYS.low));
-  const inRounds = out.flatMap((r) => r.moves.map((m) => m.words.hard)).join(" ").toLowerCase();
-  // Acts of its own that it only does as an answer to her; one whose number comes with the act has none to say here.
-  const own = Object.values(k.does ?? {}).filter((d) => !/\{n\b/.test(d.text)).map((d) => ownSay(d.text, k.n)).filter((line) => !inRounds.includes(line.replace(/\.$/, "").toLowerCase()));
-  return { hull: k.hull, pull: k.pull, wreck: k.wreck, rule: fill(k.text, k.n), rounds: out, fires, minds: every.some((t) => t.minds), always: [...(k.light === true ? [FOE_SAYS.light] : []), ...(k.meek === true ? [FOE_SAYS.meek] : []), ...own, ...(still.size === 0 || k.pull >= NEVER ? [] : [FOE_SAYS.still(together([...still]))])] };
+  return { hull: k.hull, pull: k.pull, wreck: k.wreck, rule: fill(k.text, k.n), rounds: out, fires, minds: every.some((t) => t.minds), always: [...(k.light === true ? [FOE_SAYS.light] : []), ...(k.meek === true ? [FOE_SAYS.meek] : []), ...(still.size === 0 || k.pull >= NEVER ? [] : [FOE_SAYS.still(together([...still]))])] };
 }

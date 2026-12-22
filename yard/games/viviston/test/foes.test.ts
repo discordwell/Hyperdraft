@@ -63,3 +63,18 @@ it("Least Said is hurt by a hand of any size, for no more than it lets through",
   const s = board({ hand: ["palm:40"], foes: ["leastSaid"], on: { a0: "f1" }, turn: 12 });
   expect(end(s).foes[0]?.hull).toBe(s.foes[0]!.hull - least);
 });
+
+// The Ram said it scraped every turn and did in one of three; it said 43 and 47 came, the city being dark (2026-12-22).
+describe("a ship's line is true however dark the city is", () => {
+  const every = Object.keys(KINDS).filter((kind) => /scrapes us for \{graze\} a turn/i.test(KINDS[kind]!.text));
+  it("is asked of most of them", () => expect(every.length).toBeGreaterThan(20));
+  it.each(every)("%s scrapes every turn, as it says", (kind) => {
+    let s = board({ hand: ["palm:1"], foes: [kind, "post"], blood: 9999 });
+    for (let i = 0; i < 6; i++) {
+      expect((events(s, "end") as readonly Seen[]).some((e) => e.t === "act" && e.act === "graze" && (e.by ?? e.id) === "f1")).toBe(true);
+      s = end(s);
+    }
+  });
+  // How hard a shot hits is on its sign, which knows the lights and the difficulty. A line knows neither.
+  it.each(Object.keys(KINDS))("%s names no size of a shot", (kind) => expect(KINDS[kind]!.text).not.toMatch(/\{(hit|first|big|small|thrown)\b/));
+});

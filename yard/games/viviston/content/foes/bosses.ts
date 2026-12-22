@@ -81,7 +81,7 @@ function along(c: C, from: number, k: number): readonly SeenFoe[] {
 /** Which gun do you hold? The light is where the next shot comes from; a window with a hand on it is gone past. */
 export const everythingInItsPlace = foe({
   act: 3, hull: 265, pull: 99, wreck: 20, parts: [], calls: "Another window is opened.", n: { half: 2, lit: 2, both: 3, most: 5, graze: 2 },
-  text: "The {lit:word} lit windows fire, and the lights move along, past any with a hand on it. Once it's half gone, {both:word} are lit. Scrapes us for {graze} a turn.",
+  text: "The {lit:word} lit windows fire, and the lights move along, past any with a hand on it. Once it's half gone, {both:word} are lit. Every second turn another window is opened, up to {most:word}. Scrapes us for {graze} a turn.",
   plan: (_f, turn, _roll, n) => [...(turn % 2 === 0 ? [{ t: "call", of: "station", most: n.most, always: true }] : []), graze(n.graze)],
   does: GRAZES,
   on: {

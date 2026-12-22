@@ -6,10 +6,10 @@ import type { Rank, StopKind, Use } from "../rules/types.ts";
 import { SIEGE } from "../rules/siege.ts";
 import { findHits, formMatchers, nameMatchers } from "../../../packages/wiki/src/match.ts";
 import { RULES as LAW } from "../fight/engine.ts";
-import { EXACT_ARMS, EXACT_FOES, EXACT_PARTS, EXACT_PEOPLE } from "./exact.ts";
+import { EXACT_ARMS, EXACT_PARTS, EXACT_PEOPLE } from "./exact.ts";
 import { BEGIN_MORE, WORDS } from "./fight.ts";
 import { RULED_ARMS, RULED_PARTS, RULED_PEOPLE } from "./rulings.ts";
-import { ACT_NAMES, STOP_NAMES, TITLE, besideLast, book, calledBy, nameOf, sheetOf, signalName, tongue } from "./source.ts";
+import { ACT_NAMES, STOP_NAMES, TITLE, besideLast, book, calledBy, exactOf, nameOf, sheetOf, signalName, tongue } from "./source.ts";
 import { STORIES } from "./signals.ts";
 import type { Rule, Shelf } from "./words.ts";
 import { BEGINS, FOLLOWS_SAY, HANDS_BY, PARTS_SAY, QUESTIONS, RULES, SHIPS_SAY, STOPS_SAY, STOP_LINES } from "./words.ts";
@@ -89,7 +89,7 @@ const calledOf = (foe: string): string => (holdsBack(foe) === "all" ? SHIPS_SAY.
 const toldOf = (foe: string): string => {
   const s = sheetOf(foe), held = holdsBack(foe), where = actsOf(foe).map((a) => ACTS[a - 1]);
   if (held === "all") return where.join(" ");
-  return [s.looks ?? "", ...(held === null ? [s.rule, ...s.always, ...(EXACT_FOES[foe] ?? []), ...s.rounds.flatMap((r) => r.moves.map((m) => m.words.hard))] : []), ...(foes[foe]?.parts ?? []).map(nameOf), ...where].join(" ");
+  return [s.looks ?? "", ...(held === null ? [s.rule, ...s.always, ...exactOf(foe), ...s.rounds.flatMap((r) => r.moves.map((m) => m.words.hard))] : []), ...(foes[foe]?.parts ?? []).map(nameOf), ...where].join(" ");
 };
 /** The ship somebody is locked up in; undefined for whoever is met elsewhere. */
 export const cellOf = (person: string): string | undefined => Object.keys(foes).find((f) => foes[f]?.frees === person);

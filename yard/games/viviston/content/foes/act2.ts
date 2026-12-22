@@ -54,7 +54,7 @@ export const cutter = foe({
 /** What gets worse if you leave it? */
 export const kettle = foe({
   act: 2, hull: 53, pull: 15, wreck: 8, parts: CARRIES.kettle, n: { first: 6, times: 2, graze: 2 },
-  text: "Its shot is {times:times} as large after a turn that ends with no hand on it. Scrapes us for {graze} a turn, even caught.",
+  text: "Its shot is much larger after every turn that ends with no hand on it. Scrapes us for {graze} a turn, even caught.",
   plan: (f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: Number(f.memo["n"] ?? n.first) }, graze(n.graze)],
   does: GRAZES,
   on: { night: (c, f, n) => { if (c.holders(f.id).length === 0) c.memo(f, "n", Number(f.memo["n"] ?? n.first) * n.times); } },
@@ -63,7 +63,7 @@ export const kettle = foe({
 /** What gets worse if you hurry? */
 export const loft = foe({
   act: 2, hull: 41, pull: 13, wreck: 8, parts: CARRIES.loft, n: { out: 1, most: 4, rest: 3 },
-  text: "Lets out a pigeon each turn until it's caught. Broken, it lets out {rest:word} at once.",
+  text: "Lets out a pigeon each turn, up to {most:word}, until it's caught. Broken, it lets out {rest:word} at once.",
   plan: (_f, _turn, _roll, n) => [{ t: "call", of: "pigeon", most: n.most }],
   on: {
     broke: (c, _f, n) => { for (let i = 0; i < n.rest; i++) c.enter("pigeon"); },

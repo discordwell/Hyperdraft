@@ -422,14 +422,21 @@ export const EXACT_ARMS: Readonly<Record<string, string>> = {
   crane: "A hand that takes two places goes there by itself when it is drawn and the Crane is free. It also takes only this one place if you move it there.",
 };
 
-/** What the line of a named ship leaves open, a line each. */
+/** "Fires harder", said of the ships of one row. */
+const HARDER = "By {more} for each that breaks, on Hard.";
+/** What the line of a ship leaves open, a line each. `{more}`: a number out of its record. */
 export const EXACT_FOES: Readonly<Record<string, readonly string[]>> = {
   boom: ["It gets back what it lost in that turn, as the turn ends. If its other half breaks in that turn or is gone already, it gets nothing back."],
   everythingInItsPlace: ["A window with a hand on it is skipped: its light goes to the next one that has none, and from the last round to the first. If every window has a hand on it, none is lit.", "A window that is lit already fires with a hand on it too, unless it is caught."],
   seenAndNotHeard: ["A hand that has stayed on it from the turn before does not tell where it will fire, and taking over from another hand does not either. If the hand that told lets go again, it has still told, and the shots are smaller again."],
   ifEveryoneDidThat: ["For a throw or a hit it fires once more. For a hand laid on a ship, every hand that holds loses more grip. For a hand laid on anything else, it takes a container.", "A hand that only goes on holding has done nothing. Of two that were as many, throws come first, then hands on ships."],
   handsToYourself: ["The hands squeeze first, and then they have let go. One wound after another comes at the rib that has none, or the smallest."],
-  knowYourStation: ["It can be held and caught all the same, and then it does not fire."],
+  kettle: ["Each time it is {times:times} as large as before, and it stays so. What the siege adds comes on top and is not doubled."],
+  turretB: [HARDER],
+  turretC: [HARDER],
+  turretD: [HARDER],
+  knowYourStation: [HARDER, "It can be held and caught all the same, and then it does not fire."],
+  properDistance: ["As it backs off, every hand on it loses hold. If two thirds go at once, one cable comes, and the other when it is hurt again."],
   thankYouForWaiting: ["Taking hold, taking over, throwing and hitting count, whatever they are done to. Letting go does not."],
   leastSaid: ["A hand with more grip than that hurts it by as much as is allowed. Each hand is asked by itself, and so is each throw. For catching it, all of their grip counts."],
   lightsOutAtNine: ["Turns are counted as they end. Of hands that have held as long, the one further left goes first. It lets go, but keeps its place and the grip it has. It is no use until it wakes."],

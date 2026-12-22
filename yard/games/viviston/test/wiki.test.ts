@@ -24,7 +24,8 @@ import { RULED_ARMS, RULED_PARTS, RULED_PEOPLE } from "../wiki/rulings.ts";
 import { NEVER } from "../wiki/shape.ts";
 import { hersOf } from "../wiki/hers.ts";
 import { outcomesOf, rootOf, toldAt } from "../wiki/signals.ts";
-import { nameOf, sheetOf, signalName, taleOf } from "../wiki/source.ts";
+import { SIEGE } from "../rules/siege.ts";
+import { exactOf, nameOf, sheetOf, signalName, taleOf } from "../wiki/source.ts";
 import { USUAL } from "../wiki/usual.ts";
 import { buildHandbook } from "../wiki/build.ts";
 import { trip, waterOf } from "../wiki/waters.ts";
@@ -172,6 +173,9 @@ describe("the wiki", () => {
     expect(grips(["mother+own:4", "palm:3", "palm:3", "palm:3"], { a2: "f1", a1: "a2", a3: "a2" }), "held by two, and she holds nothing").toEqual([4, 3, 6, 3]);
     expect(grips(["mother+own:4", "palm:3"], { a0: "f1", a1: "a0" }), "herself").toEqual([4, 3]);
     expect([grips(["palm+own:3", "palm:3", "palm:3"], { a0: "f1", a1: "f1", a2: "f1" }), grips(["palm+own:3", "palm+own:3"], { a0: "f1", a1: "f1" })], "Palms").toEqual([[6, 3, 3], [6, 6]]);
+    const bled = (grip: number, at: string): number => { const t = board({ hand: [`palm:${grip}`], people: ["agnieszka"], foes: [{}], wounds: { 0: 5, 2: 3 }, on: { a0: at } }); return t.blood - night(t).blood; };
+    expect([bled(6, "w0"), bled(1, "w0")], "Agnieszka: shut, and held").toEqual([0, 4]);
+    expect(bled(1, "w2"), "a hand on the smaller one").toBeGreaterThan(5 + 2);
     const each = Number(PARTS["secondBreakfast"]?.n["each"]), fed = (foes: { hull: number }[], on: Record<string, string>): number => night(board({ hand: ["secondBreakfast+own:3", "palm:1", "palm:9"], foes, on, blood: 40 })).blood - 40;
     expect(fed([{ hull: 3 }, { hull: 90 }], { a0: "f1", a1: "f1", a2: "f1" }) - fed([{ hull: 3 }, { hull: 90 }], { a0: "f1" }), "two more hands on it").toBe(2 * each);
     expect(fed([{ hull: 90 }], { a0: "f1", a1: "f1", a2: "f1" }), "it did not break").toBe(3);
@@ -544,6 +548,11 @@ const hullOf = (s: ReturnType<typeof board>): number => s.foes[0]?.hull ?? 0;
 /** A number out of a ship's own record. */
 const numberOf = (ship: string, key: string): number => KINDS[ship]?.n[key] ?? Number.NaN;
 const freeHands = (s: ReturnType<typeof board>): string[] => s.arms.filter((a) => a.on === null).map((a) => a.id);
+/** The smallest breaks: how much harder this one fires. */
+const harder = (ship: string): void => {
+  const t = board({ hand: ["palm:99"], foes: [ship, "turretA"], on: { a0: "f2" } }), more = (shotsOf(end(t))[0]?.n ?? 0) - (shotsOf(t)[0]?.n ?? 0);
+  expect([more, exactOf(ship)[0]?.includes(` ${more} `)]).toEqual([numberOf(ship, "more"), true]);
+};
 /** What is said beside each named ship, played. */
 const NAMED: Readonly<Record<string, () => void>> = {
   boom: () => {
@@ -586,9 +595,27 @@ const NAMED: Readonly<Record<string, () => void>> = {
     expect(needle).toBeGreaterThan(0);
     expect(s.wounds[3]?.n).toBeGreaterThanOrEqual(2 * needle);
   },
+  kettle: () => {
+    const shots = (lights: number): number[] => { let s = board({ hand: [], foes: ["kettle"], lights }); return [1, 2, 3].map(() => { const n = shotsOf(s)[0]?.n ?? 0; s = end({ ...s, blood: s.max }); return n; }); };
+    const first = numberOf("kettle", "first"), times = numberOf("kettle", "times"), plain = [first, first * times, first * times * times], siege = SIEGE.at(-1);
+    expect(shots(40)).toEqual(plain);
+    expect(shots(siege?.lights ?? 0)).toEqual(plain.map((n) => n + (siege?.harder ?? 0)));
+    const held = end(end(board({ hand: ["palm+own:9"], foes: ["kettle"] })));
+    expect(shotsOf(end(press(held, "grab:a0:f1")))[0]?.n, "with a hand on it").toBe(shotsOf(held)[0]?.n);
+  },
+  turretB: () => harder("turretB"), turretC: () => harder("turretC"), turretD: () => harder("turretD"),
   knowYourStation: () => {
+    harder("knowYourStation");
     const t = board({ hand: ["palm:9", "palm:9"], foes: ["knowYourStation", "turretA"], on: { a0: "f1", a1: "f1" } }), s = end(t);
     expect([hullOf(s), s.wounds.reduce((n, w) => n + w.n, 0)]).toEqual([hullOf(t), t.foes[1]?.acts[0]?.n]);
+  },
+  properDistance: () => {
+    const grip = `palm:${Math.ceil((2 * (KINDS["properDistance"]?.hull ?? 0)) / 3)}`, cables = (x: ReturnType<typeof board>): number => x.foes.filter((f) => f.kind === "cable").length;
+    const s = end(board({ hand: [grip], deck: DECK, foes: ["properDistance"], on: { a0: "f1" } }));
+    expect([hullOf(s) > 0, cables(s), s.arms.some((a) => a.on !== null)]).toEqual([true, 1, false]);
+    // The cable hauled in, a hand on it once more.
+    const near = { ...s, foes: s.foes.filter((f) => f.kind !== "cable") }, again = end(press(near, `grab:${freeHands(near)[0]}:f1`));
+    expect([hullOf(again) > 0, cables(again)]).toEqual([true, 1]);
   },
   thankYouForWaiting: () => {
     let s = end(board({ hand: [], deck: [...DECK, "palm+metal"], foes: ["thankYouForWaiting"], crates: 3 }));

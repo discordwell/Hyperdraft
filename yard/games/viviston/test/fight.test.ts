@@ -300,6 +300,24 @@ describe("found in play", () => {
     const s = board({ hand: ["palm"], foes: [{ kind: "greaser", acts: [{ t: "graze", n: 3, always: true }] }], blood: 3 });
     expect([night(s).over, night({ ...s, blood: 4 }).over]).toEqual(["lost", null]);
   });
+  // 2026-12-22: "Next turn it fires 16", and 17 to 20 came: the sign left out the siege, and what had been taken off it.
+  it.each(["picket", "oyster"])("a gun that loads says what it will fire, and when: %s", (kind) => {
+    for (const lights of [40, 25, 10]) for (const hits of [1, 0.7]) for (const begins of [[], ["seen"]] as Begin[][]) for (const less of [0, 3]) for (const foes of [[kind], [kind, kind]]) {
+      const f = ask({ ...board({ hand: ["palm"], foes, blood: 999, lights }), hits, begins });
+      f.aim();
+      if (less > 0) for (const x of f.s.foes) f.weaken(x, less);
+      const said = new Map<string, number | undefined>();
+      let checked = 0;
+      for (let s = f.s, turn = 1; turn <= 5; turn++, s = { ...end(s), lights }) for (const x of s.foes) {
+        const shot = x.acts.find((q) => q.t === "shot");
+        const at = `${x.id} ${s.turn}`;
+        if (said.has(at)) { expect([at, shot?.n]).toEqual([at, said.get(at)]); checked++; }
+        const load = x.acts.find((q) => q.t === "load");
+        if (load !== undefined) said.set(`${x.id} ${s.turn + (load.in ?? 1)}`, load.n);
+      }
+      expect(checked).toBeGreaterThan(0);
+    }
+  });
   // 2026-12-22: Hug took all 3 off a lob of 3, and a shell of 0 was in the air.
   it("a lob that is weakened to nothing does not fly", () => {
     const s = board({ hand: ["palm"], foes: [{ hull: 20, pull: 9, acts: [{ t: "lob", rib: 2, n: 0 }] }] });

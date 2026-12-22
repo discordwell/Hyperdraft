@@ -94,7 +94,7 @@ export const handsToYourself = foe({
 
 /** A turret of the row: nothing hurts it while a smaller one stands. Can you do small things first? */
 const ROW = ["turretA", "turretB", "turretC", "turretD", "knowYourStation"];
-const turret = (act: 0 | 2, hull: number, pull: number, wreck: number, hit: number, frees?: string, text = "Can't be hurt while a smaller one stands. Each time one of them breaks, it fires {more} harder.", scrapes = 0) => foe({
+const turret = (act: 0 | 2, hull: number, pull: number, wreck: number, hit: number, frees?: string, text = "Can't be hurt while a smaller one stands. Each time one of them breaks, it fires harder.", scrapes = 0) => foe({
   act, hull, pull, wreck, parts: CARRIES.knowYourStation, ...(frees ? { frees } : {}), n: { hit, more: 1, graze: scrapes },
   text: scrapes > 0 ? `${text} Scrapes us for {graze} a turn, even caught.` : text,
   plan: (f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit + n.more * Number(f.memo["broke"] ?? 0) }, ...(scrapes > 0 ? [graze(n.graze)] : [])],

@@ -106,7 +106,7 @@ export const FOE_SAYS = {
     shot: (n: number, secret: boolean, later = 0): string => `Shot for ${n}${later === 0 ? "" : later === 1 ? " next turn" : ` in ${later} turns`}${secret ? ", and nobody sees where" : ""}`, lob: (n: number): string => `Shell for ${n}, which comes down when the next turn ends`, blast: (n: number, turns: number): string => `Goes off for ${n} at the end of the ${nth(turns)} turn`,
     load: (n: number, turns: number): string => (turns <= 1 ? "Loads" : `Loads for ${s(turns, "turn")}`) + (n > 0 ? ` for a shot of ${n}` : ""), call: (who: string, most: number): string => `Calls a ${who}, if fewer than ${count(most)} are there`,
     cut: (n: number): string => `Takes ${n} grip off a hand`, mend: (n: number): string => `Gets ${n} hull back`, seize: "Takes something", stick: "Sticks to a hand", lift: "Takes the top container off her highest stack", light: "Puts out a light", leave: "Goes off with what it has", none: "Nothing",
-    times: (n: number, what: string): string => (what.startsWith("Shot") ? what.replace("Shot", `${n} shots`) : `${what}, ${n} times`),
+    times: (n: number, what: string): string => (what.startsWith("Shot") ? what.replace("Shot", `${n} shots`) : `${what}. The same ${n === 2 ? "once" : `${count(n - 1)} times`} more`),
   },
 } as const;
 export const SHIPS_SAY = {
@@ -115,7 +115,7 @@ export const SHIPS_SAY = {
   fires: ({ how, least, most, atOnce }: { readonly how: "shot" | "blast"; readonly least: number; readonly most: number; readonly atOnce: number }, asItComes: boolean): string => `${how === "blast" ? "Goes off for" : "Fires"} ${range(least, most)}${atOnce > 1 ? `, up to ${atOnce === 2 ? "twice" : `${count(atOnce)} times`} a turn` : ""}${asItComes ? " as it comes" : ""}`, firesNot: "Does not fire",
   onlyWith: (names: readonly string[]): string => `Comes only with ${list(names, "or")}.`, onHard: "What they fire is said as on Hard, before the siege adds to it.",
   ranks: { fight: "Ships", hard: "Named hard ships", boss: "The way out" },
-  hull: "Hull", pull: "Pull", wreck: "Its wreck", hard: "Hard", regular: "Regular", move: "What it does", when: "When", picks: "How it chooses.", siege: { shot: (steps: string): string => `The siege adds to every shot, on both: ${steps}.`, blast: (steps: string): string => `The siege adds to it when it goes off, on both: ${steps}.` }, asOnHard: "The numbers in the line at the top are those of Hard.", step: (harder: number, lights: number): string => `${harder} at ${lights} lights`, called: "It stands in no fight of its own. It comes when it is called.", calls: "Called by",
+  hull: "Hull", pull: "Pull", wreck: "Its wreck", hard: "Hard", regular: "Regular", move: "What it does", when: "When", picks: "How it chooses.", siege: { shot: (steps: string): string => `The siege adds to every shot, on both: ${steps}.`, blast: (steps: string): string => `The siege adds to it when it goes off, on both: ${steps}.` }, asOnHard: "How much larger its shots get is said for Hard.", step: (harder: number, lights: number): string => `${harder} at ${lights} lights`, called: "It stands in no fight of its own. It comes when it is called.", calls: "Called by",
   carries: "What may be cut out of it", shows: (n: number, share: readonly string[]): string => `Its wreck shows ${n} of these, and you choose: one of them, or none. Of what is shown, ${share[0]} is common, ${share[1]} uncommon and ${share[2]} rare.`,
   none: "Nothing can be cut out of it: the run ends with it.",
   stands: "Where it stands", with: "Stands with", alone: "Alone",

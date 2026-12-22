@@ -136,7 +136,7 @@ export function tell(k: Known, s: State, id: string): Told {
     const acts = foe.still > 0 ? [] : caught ? foe.acts.filter((x) => x.always) : foe.acts;
     return {
       title: nameOf(k, s, foe.id), words: fill(kind.text, kind.n), now: [foe.thin === null ? "" : fill(foe.thin === "" ? "The first hand on it counts {x:times}." : "The first hand on it counts {x:times}, as long as it holds on.", { x: RULES.thin }), caught ? "Caught." : "", foe.still > 0 ? "Does nothing this turn." : "", plans(k, s, foe, acts)].filter((x) => x !== "").join(" "),
-      ...(foe.next === null ? {} : { next: plans(k, s, foe, foe.next.map((x) => f.sized(foe, x))) }),
+      ...(foe.next === null ? {} : { next: plans(k, s, foe, foe.next.map((x) => f.sized(foe, x, s.turn + 1))) }),
     };
   }
   const x = f.thing(id);
