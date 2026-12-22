@@ -17,7 +17,7 @@ export function learnt(what: string): void {
 
 export type Line = { readonly what: string; readonly at: string; readonly text: string };
 /** Lines that ask for something to be done: they may stand a second turn. All others are read in one. */
-const ASKS: ReadonlySet<string> = new Set(["wound", "cable", "shell", "drifts", "half"]);
+const ASKS: ReadonlySet<string> = new Set(["wound", "cable", "shell", "drifts", "half", "fling"]);
 /** Whether a line goes on standing where it stands: it is still true of the same thing, and has not had its time. `turn`: when it was first seen. */
 export const stays = (said: Line & { readonly turn: number | null }, now: Line | null, turn: number): boolean => now?.what === said.what && now.at === said.at && (said.turn === null || turn - said.turn < (ASKS.has(said.what) ? 2 : 1));
 /** Where a line stands that is about the end of the turn: beside its button. */
@@ -42,6 +42,10 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   say("wound", rib < 0 ? undefined : `w${rib}`, `Bleeds ${f.wounds[rib]?.n ?? 0} a turn, less the grip of a hand on it.`);
   // Asked for in these words by the lead (2026-12-22): a hand of 8 was put on it, and it went from 6 to 5.
   say("cable", f.foes.find((x) => x.kind === "cable" && !held(x.id)), "Each hand on it hauls in 1.");
+  // Where a turn begins with full hands nothing said what they are good for (asked for so by the lead, 2026-12-22).
+  const flies = f.foes.find((x) => x.tame && rules.caught(f, x) && f.foes.some((y) => y.id !== x.id && rules.reach(f, y) === null && rules.refuses(f, x.id, y.id) === null));
+  say("fling", flies, "Caught, it can be thrown at another ship.");
+  say("full", f.turn > 1 && f.arms.length > 0 && f.arms.every((a) => a.on !== null && !a.acted) ? END : undefined, "Every hand is holding. They work again as the turn ends, and each is 1 weaker after.");
   // Only while the long ship is there at the end of the turn too: without it no window fires.
   say("window", rules.ends(f).state.foes.some((x) => x.kind === "everythingInItsPlace") ? f.foes.find((x) => x.kind === "station" && lit(x) && !rules.caught(f, x)) : undefined, "It fires from the lit window.");
   say("late", f.foes.find((x) => x.kind === "usualChannels"), "Our first act waits a turn.");

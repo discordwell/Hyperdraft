@@ -17,7 +17,8 @@ export function taken(f: Fight, all: readonly Move[], id: string): Taken {
   const takes = pressed === undefined ? [] : all.flatMap((m): Move[] => { const from = m.verb === "pass" && m.to === pressed.id ? m.key.split(":")[3] : undefined; return from === undefined ? [] : [{ key: m.key, verb: m.verb, who: pressed.id, to: from }]; });
   const moves: Move[] = [];
   for (const m of [...theirs, ...own, ...takes]) if (!moves.some((q) => q.verb === m.verb && q.to === m.to)) moves.push(m);
-  const comes = load.find((x) => thingOf(f, x) !== undefined || (foeOf(f, x) !== undefined && theirs.some((m) => m.who === x)));
+  // A ship that can only be handed over stays where it is while the hand on it is pulled.
+  const comes = load.find((x) => thingOf(f, x) !== undefined || (foeOf(f, x) !== undefined && theirs.some((m) => m.who === x && m.verb !== "pass")));
   return { id: pressed === undefined ? id : (comes ?? id), hand: by?.id ?? null, load: pressed === undefined ? id : (load.find((x) => thingOf(f, x) !== undefined || foeOf(f, x) !== undefined) ?? null), moves };
 }
 

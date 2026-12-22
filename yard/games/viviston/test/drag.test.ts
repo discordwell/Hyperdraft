@@ -12,7 +12,7 @@ import { PARTS } from "../content/cards.ts";
 import { door as makeDoor } from "../fight/door.ts";
 import { keys, step } from "../fight/engine.ts";
 import type { State } from "../fight/types.ts";
-import { BOOK, K, board } from "./board.ts";
+import { BOOK, type Board, K, board } from "./board.ts";
 
 const door = makeDoor(BOOK);
 
@@ -104,7 +104,7 @@ test("a ship brought before the rib it fires at itself says so when its own shot
 });
 
 test("a ship that is caught, by whatever means, is no longer said to want its ring filled", () => {
-  const on = (more: object): Fight => board({ hand: ["palm:2"], foes: [{ kind: "boom", acts: [], ...more }], on: { a0: "f1" }, turn: 3 }) as unknown as Fight;
+  const on = (more: object): Fight => board({ hand: ["palm:2", "palm"], foes: [{ kind: "boom", acts: [], ...more }], on: { a0: "f1" }, turn: 3 }) as unknown as Fight;
   for (const what of ["caught", "slips"]) learnt(what);
   expect(line(on({}), rules, null)?.text).toBe("Fill the ring to catch it.");
   expect(rules.caught(on({ caught: true }), on({ caught: true }).foes[0]!)).toBe(true);
@@ -112,6 +112,35 @@ test("a ship that is caught, by whatever means, is no longer said to want its ri
   // One ring has been filled: it is not said of the next ship either.
   expect(known("half")).toBe(true);
   expect(line(on({}), rules, null)).toBe(null);
+});
+
+/** Its first ship was caught when the last turn ended, too. */
+const tamed = (b: Board): State => { const s = board(b); return { ...s, foes: s.foes.map((x, i) => (i === 0 ? { ...x, tame: true } : x)) }; };
+test("a turn that begins with a caught ship or with full hands says what they are good for, each once", () => {
+  for (const what of ["caught", "slips", "half", "box"]) learnt(what);
+  const s = tamed({ hand: ["palm:5", "palm:5", "palm:5"], foes: [{ kind: "picket", caught: true }, { kind: "picket" }], on: { a0: "f1", a1: "f2", a2: "f2" }, turn: 2 }), f = s as unknown as Fight;
+  expect(keys(K, s)).toContain("throw:f1:f2");
+  expect(line(f, rules, null)).toEqual({ what: "fling", at: "f1", text: "Caught, it can be thrown at another ship." });
+  // One that nothing can be thrown at with is not said to fly.
+  const alone = tamed({ hand: ["palm:5"], foes: [{ kind: "picket", caught: true }], on: { a0: "f1" }, turn: 2 }) as unknown as Fight;
+  expect(line(alone, rules, null)?.what).not.toBe("fling");
+  learnt("fling");
+  expect(line(f, rules, null)).toEqual({ what: "full", at: "end", text: "Every hand is holding. They work again as the turn ends, and each is 1 weaker after." });
+  // They do what it says: both ships lose hull, and each hand that still holds has 1 less.
+  const after = step(K, s, "end"), lost = (after.events as readonly Ev[]).filter((e) => e.t === "hurt").map((e) => e.id);
+  expect(new Set(lost)).toEqual(new Set(["f1", "f2"]));
+  expect(after.state.arms.filter((a) => a.id === "a1" || a.id === "a2").map((a) => a.grip)).toEqual([4, 4]);
+  learnt("full");
+  expect(line(f, rules, null)).toBe(null);
+});
+
+test("a hand pulled off a ship that it has not caught comes alone, and it is the hand that is spoken of", () => {
+  const s = board({ hand: ["palm:3", "palm:3"], foes: [{ kind: "picket" }, { kind: "picket" }], on: { a0: "f1" }, turn: 2 }), f = s as unknown as Fight;
+  expect(taken(f, moves(s), "a0")).toMatchObject({ id: "a0", hand: "a0", load: "f1" });
+  // Pulled at itself, the ship goes to the hand that takes it over; and a caught one comes along with its hand.
+  expect(taken(f, moves(s), "f1").id).toBe("f1");
+  const caught = tamed({ hand: ["palm:9", "palm:3"], foes: [{ kind: "picket", caught: true }, { kind: "picket" }], on: { a0: "f1" }, turn: 2 });
+  expect(taken(caught as unknown as Fight, moves(caught), "a0").id).toBe("f1");
 });
 
 test("a lesson stands by the thing it was said of, for its time, and no longer", () => {

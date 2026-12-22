@@ -582,7 +582,8 @@ export class Stage {
   private refused(): (Refusal & { readonly to: string }) | null {
     const g = this.grab, v = this.view as Fight, to = this.beneath();
     if (g === null || to === null || this.nevermind()) return null;
-    const no = (g.load === null ? null : this.o.rules.refuses(v, g.load, to)) ?? this.o.rules.refuses(v, g.hand ?? g.id, to);
+    // Of a hand that is pulled alone it is the hand that is spoken of, and not what it holds.
+    const no = (g.load === null || g.id === g.hand ? null : this.o.rules.refuses(v, g.load, to)) ?? this.o.rules.refuses(v, g.hand ?? g.id, to);
     return no === null || no.text === "" ? null : { to, ...no };
   }
   /** Let go of where there is nothing at all: why nothing came of it. Brought back to where it was taken up, it was only put down again. */
@@ -598,7 +599,7 @@ export class Stage {
     const v = this.view as Fight, a = this.grab === null ? undefined : handOf(v, this.grab.by), to = this.beneath();
     return a !== undefined && to !== null && handOf(v, to) !== undefined && this.o.rules.tosses(a) && this.moves.some((m) => m.who === to && m.verb === "throw") ? to : null;
   }
-  private send(key: string): void { if (this.busy || this.shown?.legal.has(key) !== true) return; if (key !== "end") learnt("move"); this.o.act(key); }
+  private send(key: string): void { if (this.busy || this.shown?.legal.has(key) !== true) return; if (key !== "end") learnt("move"); if (key.startsWith("throw:f")) learnt("fling"); this.o.act(key); }
   /** Somebody is there: nothing needs showing. */
   private stir(): void { this.sat = 0; if (this.lesson !== null && this.now - this.lesson.from > 0.4) this.lesson = null; }
   /** The line of teaching has been read. */
@@ -1482,6 +1483,12 @@ export class Stage {
     if (!known("move") && this.lesson === null && this.grab === null && this.sat > 8) {
       const key = this.o.rules.best(s.see, [...s.legal]), move = key === null ? null : moveOf(key);
       this.sat = 0;
+      if (move !== null) this.lesson = { move, from: this.now };
+    }
+    // The first ship that can be thrown: how that goes, to one who sits before it.
+    if (this.said?.what === "fling" && !known("flung") && this.lesson === null && this.grab === null && this.sat > 4) {
+      const key = this.o.rules.best(s.see, [...s.legal].filter((q) => q.startsWith(`throw:${this.said?.at}:`))), move = key === null ? null : moveOf(key);
+      learnt("flung"); this.sat = 0;
       if (move !== null) this.lesson = { move, from: this.now };
     }
     if (this.lesson === null) return;
