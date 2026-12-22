@@ -274,9 +274,9 @@ function runIn(s: CageState, port: CagePort, ctx: RuleCtx): void {
  *
  * A card's Loud is the Loud it has as it lands: an Encore (Loud 3) under The Bullhorn is a card of Loud 5, counted in the
  * big noise at 5 and twice under Make Some Noise! (T5 r5 triage F3: the big noise read the printed Loud). The Bullhorn
- * itself reads the Loud as printed, so it lifts only a card a deck drafts as big.
+ * itself reads the Loud as printed, so it lifts only a card a deck drafts as big. Returns the Loud as it landed.
  */
-function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): boolean {
+function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): number {
   // The families' `loud` point first (A3 r1: Up to Eleven, Quiet on Set!, Superfan), on the card this port is made for.
   const card = port.card();
   const n = acts("loud") ? at.loud({ s, ctx, card }, printed) : printed;
@@ -287,12 +287,12 @@ function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): boo
   const lift = !ctx.r.bullhorn ? 0 : (bigPrinted ? ctx.t.bullhorn : 0) + (card?.aimed === true && s.bigPlayed > 0 ? CAGE_POOL.bullhornAimed : 0);
   if (bigPrinted) s.bigPlayed += 1;
   const loud = n + lift;
-  if (loud <= 0) return false;
+  if (loud <= 0) return 0;
   // A trophy that changes a number says so where it changes it (T5 r7, looker-screen S3).
   if (lift > 0) port.emit("bullhorn", loud);
   if (loud === 1 && ctx.r.indoor) {
     port.emit("indoor", 0);
-    return false;
+    return 0;
   }
   const isBig = loud >= ctx.t.bigLoud;
   let landed = loud;
@@ -310,7 +310,7 @@ function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): boo
     dig(s, port, 1);
   }
   if (acts("afterNoise")) at.afterNoise({ ...pointCtx(s, port, ctx), card, loud, landed, big: isBig });
-  return true;
+  return landed;
 }
 
 /** A card word that did nothing says why (T5 r7, looker-screen S9). */
@@ -508,11 +508,10 @@ function dig(s: CageState, port: CagePort, n: number): number {
   return got;
 }
 
-/** Draw n cards a card makes him draw, counted for Previously On. `deal`: they are the turn's deal, which nothing counts. */
+/** Draw n cards a card makes him draw. `deal`: they are the turn's deal, which no thing counts. */
 function draw(s: CageState, port: CagePort, n: number, deal = false): void {
   if (n <= 0) return;
   const got = deal ? port.draw(n) : dig(s, port, n);
-  s.drawn += got;
   if (got === 0) idle(port, "noCard");
 }
 
@@ -698,15 +697,15 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
         s.chalk.ready = 0;
         frightenLoose(s, port, ctx, chalk);
       }
-      const heard = noise(s, port, n, ctx);
+      const landed = noise(s, port, n, ctx);
       runIn(s, port, ctx);
       s.chalk.ready += s.chalk.pending;
       s.chalk.pending = 0;
-      if (acts("played")) at.played({ ...pointCtx(s, port, ctx), card });
+      if (acts("played")) at.played({ ...pointCtx(s, port, ctx), card, landed });
       payCalm(s, port, ctx);
       // The card is done, so one that ran the counting thing in is not counted.
       tallied(s, port, "played", 1);
-      if (heard) tallied(s, port, "loud", 1);
+      if (landed > 0) tallied(s, port, "loud", 1);
       return;
     }
     case "scareLoose":
@@ -829,9 +828,6 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
     case "barsByClasses":
       if (s.inCage.length === 0) idle(port, "emptyCage");
       addBars(s, port, ctx, n * new Set(caged(s, port).map((th) => th.cls)).size);
-      return;
-    case "drawByDrawn":
-      draw(s, port, n + s.drawn);
       return;
     case "runNow": {
       // Last One In (13.5, G2): the module picks the things, frightens each to its nerve and no further, and they run in now.

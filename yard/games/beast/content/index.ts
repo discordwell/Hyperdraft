@@ -253,6 +253,7 @@ const words: Partial<Words> = {
   // 2026-12-13, beast LN356 (maintainer): "the words state exhaust 'Used up'": the pile line says it as every card does
   // (T5 r8, looker-rules 10, looker-screen S7, looker-first-timer F4; ask T5-used-up-pile, answered by Words.exhaust).
   exhaust: "Used up",
+  standingPile: "In the box",
   // Where the turn can end two ways (a short cage: hold the door, or let it burst), the forecast holds for the burst, and
   // Incoming says so (T5 r9, looker-screen S1; ask T4-incoming-hold, the text's half answered by Words.plainEnd).
   plainEnd: "if you let the cage burst",

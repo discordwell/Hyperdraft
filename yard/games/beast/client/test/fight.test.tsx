@@ -2,7 +2,7 @@
 // layout holds three loose things, three in the cage, the cells shut and nine cards at every size of the grid with
 // nothing over another and the tallest figure at least half the figure band; every legal action of the worked example's
 // first turn (synthesis 11) has a gesture whose target is on the page; a thing in the cage is no drop target; a thing
-// that runs in is laid in the cage on the next scene; a reload draws the shut things down; Read Me the Rules' put-back
+// that runs in is laid in the cage on the next scene; a reload draws the shut things down; Give It Away's put-back
 // is drawn in the ends' place and never as the turn's end. Run from yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/fight.test.tsx
 
@@ -807,12 +807,31 @@ describe("a card played this turn", () => {
   });
 });
 
-// ---- Read Me the Rules' put-back (T3-noise-count (2); L100) ----------------------------------------------------------------------
+describe("a card in the Cardboard Box", () => {
+  it("stands in the box at every size, is counted there and nowhere else, and is said by name", () => {
+    let s = fightOf("moths", [...STARTER, "cardboard_box"], ["cardboard_box", "surprise", "put_up_bars", "duck", "hello"]);
+    const uid = cardIn(s, "duck");
+    s = press(play(s, "cardboard_box"), `chooseCard:${uid}`);
+    const o = engine.observe(s) as BeastObs;
+    expect(client.facts.where?.(o)[`card:${uid}`]).toBe("box");
+    const t = client.facts.truth(o);
+    expect([t[VALUE.box], t[VALUE.exhausted]]).toEqual([1, 0]);
+    for (const [w, h] of [[1280, 800], [1024, 768]] as const) {
+      const { markup } = render(s, w, h);
+      expect(onPage(markup, `[data-card-uid="${uid}"][data-card-zone="box"]`), `${w}x${h}`).toBe(true);
+      expect(markup).toMatch(new RegExp(`data-value-of="${VALUE.box}"[^>]*>1<`));
+      expect(markup).toContain("Duck. They come back to your hand as your next turn starts, besides your five.");
+    }
+  });
+});
+
+// ---- Give It Away's put-back (T3-noise-count (2); L100) ----------------------------------------------------------------------
 
 describe("a card put back on top of the draw pile", () => {
   it("is asked where the ends stand, says where the card goes, and never looks like the turn's end", () => {
-    let s = fightOf("moths", [...STARTER, "read_rules"], ["read_rules", "surprise", "put_up_bars", "duck", "hello"]);
-    s = play(s, "read_rules");
+    let s = fightOf("moths", [...STARTER, "give_away"], ["give_away", "surprise", "put_up_bars", "duck", "hello"]);
+    s = play(s, "give_away");
+    s = press(s, engine.legal(engine.observe(s)).find((l) => l.action.t === "chooseCard")!.key);
     const o = engine.observe(s);
     const enc = o.screen.view === "encounter" ? o.screen : null;
     expect(enc?.pending?.choice).toBe("topdeck");

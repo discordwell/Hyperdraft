@@ -58,7 +58,7 @@ describe("a loose thing that counts his cards gives the cage panic", () => {
 
   it("two cards on one face cost what the same two cost apart, and a card that finds nothing to draw costs nothing", () => {
     const one = counting(DRAWN);
-    playKind(one, "read_rules");
+    playKind(one, "head_count");
     expect(ownPanic(one.s)).toBe(priced(2));
     const thin = counting(DRAWN, 0, { pile: 1 });
     kitOf(thin.s, thin.port, thin.ctx).draw(4);
@@ -208,20 +208,21 @@ describe("the content's things that count", () => {
 });
 
 describe("the words say the number the rules push with", () => {
-  /** The Flagpole's room, Head Count and Read Me the Rules in hand. */
-  const start = edit(poleRoom(["head_count", "read_rules"]), (es) => {
-    for (const k of ["head_count", "read_rules"] as const) if (!es.enc.piles.hand.some((h) => h.uid === inDeck(es, k))) toHand(es, inDeck(es, k));
+  /** The Flagpole's room, three Head Counts in hand. */
+  const start = edit(poleRoom(["head_count", "head_count", "head_count"]), (es) => {
+    for (const c of Object.values(es.run.deck)) if (c.card === kindId("head_count") && !es.enc.piles.hand.some((h) => h.uid === c.uid)) toHand(es, c.uid);
   }, game);
+  const count = (s: GameState) => act(s, `play:${inHand(s, "head_count", game)[0]!}`, game);
   const view = (s: GameState): CageView => cageObserve(read(s, game), cageIn(s, game)) as unknown as CageView;
   const mark = (s: GameState) => view(s).things.flatMap((x) => x.marks.filter((m) => m.id === "tally"));
 
   it("the view holds its count, the cage's own panic and what the next card drawn gives", () => {
     expect([view(start).own, view(start).nextDraw, mark(start).map((m) => m.n)]).toEqual([0, null, [0]]);
-    const one = act(start, `play:${inHand(start, "head_count", game)[0]!}`, game);
+    const one = count(start);
     expect([view(one.state).own, view(one.state).nextDraw, mark(one.state).map((m) => m.n)]).toEqual([0, 1, [1]]);
-    const three = act(one.state, `play:${inHand(one.state, "read_rules", game)[0]!}`, game);
+    const three = count(count(one.state).state);
     expect([view(three.state).own, view(three.state).nextDraw, mark(three.state).map((m) => m.n)]).toEqual([3, 3, [3]]);
-    expect(cageEvents(three.events)).toContain("rattled:3");
+    expect(cageEvents(three.events)).toContain("rattled:2");
     const lines = cageNarrate(view(three.state) as never, CHASSIS_WORDS);
     expect(lines).toContain("  The cage's own panic: 3, on no thing in it.");
     expect(lines).toContain("  The next card you draw this turn gives the cage 3 panic.");

@@ -40,6 +40,7 @@ import type { CageState, Cell, RuleCtx } from "../types.ts";
 import { cageOps, trophiesOf } from "./data.ts";
 import { cagePort, stacksOf } from "./port.ts";
 import { frightOf, inCage, ownPanic, pushOf } from "./rules.ts";
+import { barsComing } from "./ops/turn.ts";
 import { CAGE_POOL, cageTuning } from "./tuning.ts";
 
 /** The leaf's price of a point of a thing's nerve left, and of a thing standing (eval.ts `EVAL_WEIGHTS.enemyHp`, `enemyAlive`). */
@@ -189,8 +190,8 @@ export function cageValue(es: EncSim, s: CageState, runWorth: number): number {
   const loose = things.filter((th) => !inCage(s, th.uid));
   const byUid = new Map<number, EnemyState>(es.enc.enemies.map((e) => [e.uid, e]));
 
-  // Bars standing for what is loose.
-  v += BAR * barsHeld(s.bars, loose.map((th) => ({ push: pushOf(s, th, ctx), runs: frightOf(s, th) * 2 >= th.nerve ? 1 : LATER })));
+  // Bars standing for what is loose, and those a card has still to come (Steel Bars).
+  v += BAR * barsHeld(s.bars + barsComing(s), loose.map((th) => ({ push: pushOf(s, th, ctx), runs: frightOf(s, th) * 2 >= th.nerve ? 1 : LATER })));
 
   // The cage's own panic, standing for the next door: a bar for each point, less what a calm takes off it first.
   v -= BAR * KEPT * ownPanic(s);
@@ -474,8 +475,6 @@ function opWorth(o: FaceOp, k: CardFight, t: ReturnType<typeof cageTuning>): num
       return n > 0 ? cards(k.panic / n) : 0;
     case "draw":
       return cards(n);
-    case "drawByDrawn":
-      return cards(n + f.drawn);
     case "drawByHype":
       return n > 0 ? cards(k.hype / n) : 0;
     case "drawByHeads":
@@ -523,7 +522,7 @@ export function cageCardWorth(game: Game, card: CardId, upgraded: boolean): numb
   const k = cardFight(game);
   const t = cageTuning(game);
   const face = upgraded ? def.upgraded : def.base;
-  // A card it puts back on the draw pile (core `topdeck`, Read Me the Rules) is the first card of his next hand: half a card.
+  // A card it puts back on the draw pile (core `topdeck`, Give It Away) is the first card of his next hand: half a card.
   const back = face.effect.reduce((n, o) => n + (o.op === "topdeck" ? o.n : 0), 0);
   // A reader on the card meets the Hype the card's own words before it made (Turn It Up's draw reads its own gain).
   // Each card it may use up from the hand (core `exhaustFromHand`) is a point of the Giveaway's count.

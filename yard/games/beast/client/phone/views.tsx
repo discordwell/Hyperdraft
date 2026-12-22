@@ -914,13 +914,14 @@ export function PhonePileDrawer(props: { readonly model: Model; readonly pile: "
   );
 }
 
-/** The cards used up this fight, as the replay has folded them, each faced as the deck faces it. */
+/** The cards used up this fight (not the ones in the Cardboard Box), as the replay has folded them, each faced as the deck faces it. */
 function usedCards(m: Model): readonly (CardFaceView & { readonly uid: number })[] {
   const v = m.view?.encounter ?? null;
   const o = m.obs ?? m.shown;
   if (v === null || o === null) return [];
   const deck = new Map(o.run.deck.map((c) => [c.uid as unknown as number, c as CardFaceView & { readonly uid: number }]));
-  return v.exhausted.flatMap((u) => deck.get(u as unknown as number) ?? []);
+  const boxed = new Set((presentedHand(m)?.box ?? []).map((c) => c.uid));
+  return v.exhausted.flatMap((u) => (boxed.has(u as unknown as number) ? [] : (deck.get(u as unknown as number) ?? [])));
 }
 
 /** A pile of the discard pile's drawer: its name and words, then its cards as tabs. */

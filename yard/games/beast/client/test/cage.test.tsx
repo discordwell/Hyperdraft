@@ -202,8 +202,8 @@ function scenes(): readonly { readonly name: string; readonly state: GameState; 
   const [m1, m2] = enemies(marked0);
   const marked = play(play(marked0, "selfie", m1!.uid), "creepy_mask", m2!.uid);
   // The Flagpole counts the extra cards he draws (mechanics/cage/rules.ts `tallied`).
-  const pole = encounterState(game, { caseId: pieceCaseId({ key: "a3_pole" }), difficulty: "regular", soured: false, deck: deckOf([["previously_on", 12]]), relics: [], flags: [], hp: game.content.economy.maxHp }, 1);
-  const counted = play(play(pole, "previously_on"), "previously_on");
+  const pole = encounterState(game, { caseId: pieceCaseId({ key: "a3_pole" }), difficulty: "regular", soured: false, deck: deckOf([["head_count", 12]]), relics: [], flags: [], hp: game.content.economy.maxHp }, 1);
+  const counted = play(play(pole, "head_count"), "head_count");
   return [
     { name: "the first turn", state: first },
     { name: "a thing that counts his cards", state: counted },

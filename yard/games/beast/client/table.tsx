@@ -723,7 +723,7 @@ export type HandCard = CardFaceView & { readonly uid: number; readonly playable:
  * folds and a drawn card comes in when its draw folds. A card is faced from the newest observation, else the page's,
  * else the deck; it can be played only as the newest observation says.
  */
-export function presentedHand(m: { readonly obs: Observation | null; readonly shown: Observation | null; readonly view: View | null }): { readonly hand: readonly HandCard[]; readonly draw: number | null; readonly discard: number | null; readonly played: number | null; readonly exhausted: number | null; readonly out: readonly HandCard[] } | null {
+export function presentedHand(m: { readonly obs: Observation | null; readonly shown: Observation | null; readonly view: View | null }): { readonly hand: readonly HandCard[]; readonly draw: number | null; readonly discard: number | null; readonly played: number | null; readonly exhausted: number | null; readonly out: readonly HandCard[]; readonly box: readonly HandCard[] } | null {
   const page = encounterOf((m.shown ?? m.obs) as BeastObs | null);
   if (page === null) return null;
   const newest = encounterOf(m.obs as BeastObs | null);
@@ -741,7 +741,7 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
     return f === undefined ? [] : [{ ...f, uid, playable: p?.ok ?? false, why: p?.why ?? null }];
   });
   // Before the fight's first turn has folded in, the piles are not dealt: their counts are not known, not 0.
-  if (v === null || v.turn === 0) return { hand, draw: null, discard: null, played: null, exhausted: null, out: [] };
+  if (v === null || v.turn === 0) return { hand, draw: null, discard: null, played: null, exhausted: null, out: [], box: [] };
   // The cards played this turn lie in the discard pile until the turn ends (core `playedStaysOut`); the page draws them
   // in `played`. Both turns are read, the page's and the newest, so a card played or a turn being replayed keeps each
   // card in one pile only (shape.tsx `CageTurn.played`). A card counts as played from the moment it leaves the hand:
@@ -751,15 +751,19 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
   const lying = [...out].filter((u) => !away.has(u));
   const inDiscard = v.discard.filter((u) => out.has(u as unknown as number)).length;
   // The cards out this turn, face up in the order played (2.2): each faced as the hand faces its cards.
-  const outCards = lying.flatMap((uid) => {
-    const f = faces.get(uid);
-    return f === undefined ? [] : [{ ...f, uid, playable: false, why: null }];
-  });
-  return { hand, draw: drawPile(v).length, discard: v.discard.length - inDiscard, played: lying.length, exhausted: v.exhausted.length, out: outCards };
+  const still = (uids: readonly number[]): readonly HandCard[] =>
+    uids.flatMap((uid) => {
+      const f = faces.get(uid);
+      return f === undefined ? [] : [{ ...f, uid, playable: false, why: null }];
+    });
+  // The cards in the Cardboard Box lie in the chassis's exhausted zone, and the module says which (core `standing`).
+  const boxed = new Set<number>([...(page.standing ?? []), ...(newest?.standing ?? [])].map((u) => u as unknown as number));
+  const inBox = v.exhausted.map((u) => u as unknown as number).filter((u) => boxed.has(u));
+  return { hand, draw: drawPile(v).length, discard: v.discard.length - inDiscard, played: lying.length, exhausted: v.exhausted.length - inBox.length, out: still(lying), box: still(inBox) };
 }
 
 /**
- * The draw pile, top first: the cards put back on top (core's window: a look's kept cards, Read Me the Rules' card),
+ * The draw pile, top first: the cards put back on top (core's window: a look's kept cards, Give It Away's card),
  * then the cards still unseen. Regression (the check of the look, 2026-12-20): the count and the drawer read the unseen
  * cards alone, so after Sneak Peek kept three the pile read 1 while it held 4, and after Sneak Peek+ kept all five it
  * read 0 with five cards on it.
@@ -840,7 +844,6 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   hypeByPanic: { glyph: "hype", bare: true },
   draw: { glyph: "draw" },
   drawByHeads: { glyph: "draw", per: "cage" },
-  drawByDrawn: { glyph: "draw" },
   // A card for every so much Hype (words.ts: "draw a card for every 4 Hype"). Regression (G2 r2 p0, the first-timer 6,
   // 2026-12-17): Turn It Up's face showed its Hype and its Loud, and dropped its draw.
   drawByHype: { glyph: "draw", per: "hype", as: "every" },
@@ -910,6 +913,18 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   hypeByUsed: { glyph: "hype", per: "exhausted" },
   scareLooseByUsed: { glyph: "scare", per: "exhausted" },
   giveAll: { glyph: "exhausted", bare: true },
+  // The words that read this turn and this hand (2026-12-22): a count with no glyph of its own is said by its number now.
+  scareByTurns: { glyph: "scare", per: "days" },
+  scareFirst: { glyph: "scare" },
+  scareByDrawn: { glyph: "scare", per: "draw" },
+  barsNext: { glyph: "bars" },
+  barsAfter: { glyph: "bars" },
+  blockByPlays: { glyph: "block", per: "played" },
+  barsByPlays: { glyph: "bars", per: "played" },
+  trade: { glyph: "discard", bare: true },
+  drawTraded: { glyph: "draw", bare: true },
+  box: { glyph: "box" },
+  hypeByLeft: { glyph: "hype", per: "deck" },
   // The pool's powers, each the power's mark, as the probe's are.
   drawMore: { glyph: "power", bare: true },
   stream: { glyph: "power", bare: true },

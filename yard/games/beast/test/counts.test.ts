@@ -246,7 +246,7 @@ describe("the cage's counts: one for each count a fight shows", () => {
     };
     const playOf = (s: GameState, k: KindKey, at?: number): GameState => play(s, inHand(s, k)[0]!, at === undefined ? null : thingAt(s, at)).state;
     // A moth alone and a big thing beside two moths, each with the starter and every card a source needs.
-    const deck: readonly Entry[] = [...STARTER_DECK, "rattle", "turn_it_up", "big_reveal", "air_horn", "lights_out", "creepy_mask", "read_rules"];
+    const deck: readonly Entry[] = [...STARTER_DECK, "rattle", "turn_it_up", "big_reveal", "air_horn", "lights_out", "creepy_mask", "head_count"];
     const moth = handOf(fightOf("moth", deck), ["surprise", "duck"]);
     step1("fright", "card", moth, playOf(moth, "surprise", 0), 0);
     const panicky = edit(moth, (es, c) => putIn(es, c, es.enc.enemies[0]!.uid, 3));
@@ -261,8 +261,8 @@ describe("the cage's counts: one for each count a fight shows", () => {
     step1("push", "turn", panicky, endTurn(panicky, "press").state);
     // The cage's own panic: a card a loose thing counts raises it; a calm and the turn's door lower it, and a burst
     // leaves it.
-    const drawn = handOf(edit(fightOf("typing", deck), (es, c) => (putIn(es, c, es.enc.enemies[0]!.uid), (c.bars = 40), (c.own = 3))), ["read_rules", "duck"]);
-    step1("own", "card", drawn, playOf(drawn, "read_rules"));
+    const drawn = handOf(edit(fightOf("typing", deck), (es, c) => (putIn(es, c, es.enc.enemies[0]!.uid), (c.bars = 40), (c.own = 3))), ["head_count", "duck"]);
+    step1("own", "card", drawn, playOf(drawn, "head_count"));
     step1("own", "card", drawn, playOf(drawn, "duck"));
     step1("own", "turn", drawn, endTurn(drawn, "press").state);
     const short = edit(drawn, (_es, c) => void (c.bars = 0));

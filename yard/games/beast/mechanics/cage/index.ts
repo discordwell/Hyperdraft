@@ -32,6 +32,8 @@ import type { CageCardEv, CageRun, CageState, Cell, DoorPayload, RuleCtx, StepOw
 import { BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, TROPHY_KEYS, key } from "../types.ts";
 import { trophyId } from "../../content/keys.ts";
 import { acts, at, poolRefusal, poolRelicText } from "./ops/index.ts";
+import { CHOICE_WORDS, blockKept, pickChosen, takeChosen } from "./ops/turn.ts";
+import { boxed } from "./box.ts";
 import { cageCounts } from "./counts.ts";
 import { OPEN_MOST, cageCheck, cageOps, caseDataOf, hidersIn, queueOf, thingDataOf, trophiesOf } from "./data.ts";
 import { cagePort, dryPort } from "./port.ts";
@@ -367,6 +369,15 @@ export const cage: Mechanic = {
     },
     text: cageOpText,
   },
+  // Cards of his hand a card's word asks for: Read Me the Rules' discards, and what goes in the Cardboard Box (ops/turn.ts).
+  handChoice: {
+    take: (es: EncSim, s: Json, ev: string, card: CardUid): void => takeChosen(es, cageOf(s), ev, card),
+    words: (ev: string) => CHOICE_WORDS[ev]!,
+    pick: (es: EncSim, _s: Json, ev: string): CardUid | null => pickChosen(es, ev),
+  },
+  // Take Cover's Block, and the cards in the Cardboard Box, which core keeps in the exhausted pile (box.ts).
+  keepsBlock: (es: EncSim, s: Json): number => blockKept(es, cageOf(s)),
+  standing: boxed,
   enemyOp: {
     apply: (es: EncSim, s: Json, ev: string, n: number, by: EnemyUid | null): void => {
       const st = cageOf(s);

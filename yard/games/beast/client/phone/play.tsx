@@ -40,8 +40,8 @@ import { CagePlate, CageCounts, Count, DareChips, NerveParts, END_TURN_WORDS, HO
 import type { Dress } from "../dress.tsx";
 import { DiscFace } from "../dress.tsx";
 import { FallenSpots } from "../fallen.tsx";
-import { CellOver, ChoicePrompt, DECK_LINE, DrawnBox, ForfeitNote, Ghost, LeftBehind, MAP_LINE, PILE_OPENS, PILE_TIPS, PRIZE_LINE, PileCount, RestedNote, cellDrawn, choiceSays, deadLine, drawPileLine, dropKey, endsNow, figureLine, playSays, playsOf, takesThing, whyReason, HeroAfter } from "../fight.tsx";
-import type { FreePlay } from "../fight.tsx";
+import { CellOver, ChoicePrompt, DECK_LINE, DrawnBox, ForfeitNote, Ghost, LeftBehind, MAP_LINE, PILE_OPENS, PILE_TIPS, PRIZE_LINE, PileCount, RestedNote, cellDrawn, choiceSays, deadLine, drawPileLine, dropKey, endsNow, figureLine, playSays, playsOf, takesThing, whyReason, HeroAfter, CardBox, boxSpot } from "../fight.tsx";
+import type { FreePlay, HandChoice } from "../fight.tsx";
 import { chapterAct } from "../seam.ts";
 import type { BeastObs, CageThing, CageTurn, CardPick, DareView, Model, PlayPreview, Shape } from "../shape.tsx";
 import { CLASS_GLYPH, CONTROL, DRAWER, DROP, HERO, TAKES_THING, VALUE, ZONE, thingFigure } from "../shape.tsx";
@@ -87,10 +87,10 @@ export type PhoneFightBits = {
   readonly things: readonly { readonly uid: unknown; readonly name: string; readonly enemy: unknown }[];
   readonly caged: readonly { readonly uid: number; readonly name: string; readonly enemy: string }[];
   readonly said: readonly { readonly by: string | null; readonly text: string }[];
-  readonly held: { readonly hand: readonly HandCard[]; readonly draw: number | null; readonly discard: number | null; readonly out: readonly HandCard[]; readonly exhausted: number | null };
+  readonly held: { readonly hand: readonly HandCard[]; readonly draw: number | null; readonly discard: number | null; readonly out: readonly HandCard[]; readonly exhausted: number | null; readonly box: readonly HandCard[] };
   readonly heroModel: PlateModel;
   readonly landed: { readonly n: number; readonly line: string } | null;
-  readonly choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number } | null;
+  readonly choice: HandChoice | null;
   readonly done: ActionKey | null;
   readonly enemyOf: (uid: number) => string;
   readonly inCage: number;
@@ -201,6 +201,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       {/* What a column reads (his counts, the corner's dares, the cage's plate) is read by its column's tap: under a finger
           these are words, not presses. */}
       <div data-read-by-column="" style={{ pointerEvents: "none" }}>
+        <CardBox cards={b.held.box} spot={boxSpot(l, true)} o={o} />
         {b.dealt && b.cage !== null && <CageCounts cage={b.cage} chalk={b.shownTurn?.chalk ?? 0} box={l.counts} preview={b.preview} held={o.hype} />}
         {b.dealt && b.dare !== null && <DareChips dare={b.dare} owed={o.owed ?? []} box={daresR} told={m.told?.dares ?? []} />}
       </div>

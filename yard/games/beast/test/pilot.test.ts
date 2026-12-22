@@ -10,6 +10,7 @@
 // the job's pilot (harness/jobs/A2.job.ts: the turn search on the game's run policy). Each position is a fight of the
 // pack with the hand it names, the rest of the deck in the draw pile, and its things as it sets them.
 
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { CardUid, GameState } from "../../../packages/core/src/index.ts";
@@ -434,22 +435,34 @@ both(
   },
 );
 
-// A card that draws, before a card that runs a thing in: the search once valued a line that stops at a draw by small
-// searches of the rest of the turn, which ranked the draw last (A2 r1, dev seed 1000584). And a draw that costs, under a
-// thing that counts the cards he draws (rules.ts `tallied`).
+// Party Popper draws at the turn's first card of Loud 3 or more: Jump Scare is a draw, and the search valued a line
+// that stops at a draw by small searches of the rest of the turn, which ranked the draw last (the fixture: dev seed
+// 1000584, Cell Nine's second turn at 8 health: Last One In ran the rats in first, Jump Scare's noise then panicked
+// them, and the door was held for 2 more). 2026-12-22: any card loud enough to draw is that draw, since You Won a House!
+// draws as well and its line shuts the three with no health lost, where Jump Scare's held the door for 6.
+describe("a draw first (the chance line's polish, A2 r1)", () => {
+  const saved = JSON.parse(readFileSync(new URL("./fixtures/a2-draw-first.json", import.meta.url), "utf8")) as { readonly made: string; readonly state: GameState };
+  const DRAWS = ["jump_scare", "house"];
+  for (const pilot of PILOTS)
+    it(`plainly right (a loud card, the draw, before Last One In runs the rats in): ${pilot.name} takes it`, () => {
+      const t = seen(turnOf(pilot.bot(), saved.state));
+      const draw = kinds(t).findIndex((k) => DRAWS.includes(k));
+      expect(draw).toBeGreaterThanOrEqual(0);
+      if (kinds(t).includes("last_one")) expect(draw).toBeLessThan(kinds(t).indexOf("last_one"));
+    }, 60_000);
+});
+
+// A thing that counts the cards he draws (rules.ts `tallied`): the first is free, and each past it costs more than the last.
 both(
-  "a draw first, and a draw that is counted",
+  "a draw the Flagpole counts",
   {
-    what: "Encore, a card and Loud 3, before Last One In runs a moth onto bars that just hold it: after it, its noise is 3 panic",
-    at: { fight: "moths", hand: ["last_one", "encore"], pile: ["duck", "duck", "duck", "duck", "duck", "duck"], things: [{ fright: 4 }, { fright: 0 }], bars: 4 },
-    holds: (t) => {
-      expect(placeOf(t, "encore")).toBe(0);
-      expect([kinds(t).includes("last_one"), t.end]).toEqual([true, "press"]);
-    },
+    what: "Head Count, two cards for the moth in the cage, with none drawn yet: 1 panic for them, on bars with room for it",
+    at: { fight: "a3_pole", hand: ["head_count"], pile: ["hello", "hello", "hello", "hello", "hello", "hello"], things: [{ fright: 0 }, { caged: true }], bars: 14 },
+    holds: (t) => expect(placeOf(t, "head_count")).toBe(0),
   },
   {
-    what: "Read Me the Rules with the Flagpole loose and four cards drawn: 7 panic for two Hellos, on bars that just hold a moth",
-    at: { fight: "a3_pole", hand: ["read_rules"], pile: ["hello", "hello", "hello", "hello", "hello", "hello"], things: [{ fright: 0 }, { caged: true }], bars: 9, tallied: 4 },
+    what: "the same with four drawn: 9 panic for two Hellos, on bars that just hold the moth",
+    at: { fight: "a3_pole", hand: ["head_count"], pile: ["hello", "hello", "hello", "hello", "hello", "hello"], things: [{ fright: 0 }, { caged: true }], bars: 9, tallied: 4 },
     holds: (t) => expect([t.plays, t.end]).toEqual([[], "press"]),
   },
 );
