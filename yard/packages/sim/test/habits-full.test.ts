@@ -80,7 +80,7 @@ describe("--habits full: rests and hard fights", () => {
 
 describe("--habits full: gifts", () => {
   /** Two gifts with a debt each, a way out, and an act that hands a taken one back, listed as `order` has them. */
-  const debts = (order: "gifts first" | "way out first", forced = false): Game =>
+  const debts = (order: "gifts first" | "way out first", how: "may be left" | "lists a way out" | "both" = "both", forced = false): Game =>
     withModule(stubMap, {
       id: "gods",
       run: { init: () => ({ held: [], done: false }), close: (_es: unknown, _s: unknown, r: unknown) => r },
@@ -90,15 +90,15 @@ describe("--habits full: gifts", () => {
           const more = forced ? { forced: true as const } : {};
           const gifts = ["Luck", "Speed"].filter((n) => !r.held.includes(n)).map((name) => ({ payload: `take:${name}`, name, price: "a debt", gives: `more ${name}`, ...more }));
           const backs = r.held.map((name) => ({ payload: `back:${name}`, name: `Hand back ${name}`, price: `you lose ${name}`, gives: "The debt goes with it.", ...more }));
-          const walk = { payload: "walk", name: "Walk on", price: "nothing owed", ...more };
-          return order === "gifts first" ? [...gifts, walk, ...backs] : [walk, ...backs, ...gifts];
+          const walk = how === "may be left" ? [] : [{ payload: "walk", name: "Walk on", price: "nothing owed", ...more }];
+          return order === "gifts first" ? [...gifts, ...walk, ...backs] : [...walk, ...backs, ...gifts];
         },
         apply: (_sim: Sim, r: { held: string[]; done: boolean } | null, payload: string) => {
           const [verb, name = ""] = payload.split(":");
           const held = r?.held ?? [];
           return verb === "walk" ? { held, done: true } : { held: verb === "take" ? [...held, name] : held.filter((n) => n !== name), done: false };
         },
-        leave: { worth: () => -5 },
+        ...(how === "lists a way out" ? {} : { leave: { worth: () => -5 } }),
       },
     } as unknown as Partial<Mechanic> & { readonly id: string });
 
@@ -120,11 +120,12 @@ describe("--habits full: gifts", () => {
   };
 
   it("takes every gift that may be left, wherever the module lists it, and hands none back", () => {
+    const cases = [["both", false], ["both", true], ["may be left", false], ["lists a way out", true]] as const;
     for (const flags of ["--bot greedy", "--bot random", "--bot p4 --la-samples 1 --la-horizon 0"])
       for (const order of ["gifts first", "way out first"] as const)
-        for (const forced of [false, true]) {
-          const acts = taken(debts(order, forced), `${flags} --habits full`);
-          expect([flags, order, forced, acts.slice(0, 2).sort()]).toEqual([flags, order, forced, ["mech:gods:take:Luck", "mech:gods:take:Speed"]]);
+        for (const [how, forced] of cases) {
+          const acts = taken(debts(order, how, forced), `${flags} --habits full`);
+          expect([flags, order, how, acts.slice(0, 2).sort()]).toEqual([flags, order, how, ["mech:gods:take:Luck", "mech:gods:take:Speed"]]);
           expect(acts.filter((a) => a.includes("back"))).toEqual([]);
         }
     // The player under it leaves them all: its module prices them under nothing.
@@ -262,6 +263,34 @@ describe("--habits full: a foe never met", () => {
     // The player under it knows every one of them, and the case is one where a plain hit is worth a Guard.
     for (const how of ["named mark", "switch"] as const) expect([how, guards(past(how), "--bot t2")]).toEqual([how, { first: 0, rest: 0, later: 0 }]);
     expect(guards(past("nothing"), "--bot t2").first).toBeGreaterThan(0);
+  });
+
+  it("finds out from a play the game refuses, and plays on", () => {
+    // Every fight has a weak second foe whose hits are worth stopping, and which no card can be aimed at.
+    const [id, dummy] = Object.entries(stubMap.content.enemies)[0]! as [string, EnemyDef];
+    const shy: EnemyDef = { ...dummy, id: "scaffold_shy" as EnemyDef["id"], hp: 6, mech: { sea: { shy: true } } };
+    const cases = Object.fromEntries(Object.entries(stubMap.content.cases).map(([k, c]) => [k, { ...c, enemies: [{ ...c.enemies[0]!, enemy: shy.id }, ...c.enemies] }]));
+    const { mechanics } = stubMap.rules;
+    const aimable: Mechanic["aimable"] = (es, _s, uid) => (enemyDef(es.game.content, es.enc.enemies.find((e) => e.uid === uid)!.enemy).mech?.["sea"] as { shy?: true } | undefined)?.shy !== true;
+    const game = {
+      ...stubMap,
+      content: { ...stubMap.content, cases, enemies: { [id]: dummy, [shy.id]: shy } },
+      rules: { ...stubMap.rules, mechanics: { ...mechanics, defining: { ...mechanics.defining, aimable } } },
+    } as Game;
+    const hoped = { n: 0 };
+    const flags = splitFlags("--bot t2");
+    const make = (g: Game): Bot => {
+      const bot = makeBot(g, parseFlags(flags).spec);
+      return { name: bot.name, reset: () => bot.reset(), decide: (obs, model) => {
+        const d = bot.decide(obs, model);
+        if (obs.screen.view === "encounter" && obs.screen.enemies.some((e) => e.enemy === shy.id && d.key.endsWith(`:e${e.uid}`))) hoped.n++;
+        return d;
+      } };
+    };
+    const ends = play(game, new HabitBot(game, make(game), "full", { make }), 3);
+    expect(ends.map((s) => s.screen.screen)).toEqual(["over", "over", "over"]);
+    // One such play a run: the first fight tells it.
+    expect(hoped.n).toBe(3);
   });
 
   it("plays a fight with nothing hidden as the player under it does", () => {

@@ -302,7 +302,9 @@ export class HabitBot implements Bot {
       const game = meetings.known();
       this.told.set(meetings.key, (told = { game, bot: this.make(game) }));
     }
-    const own = told.bot.decide(obs, { ...model, game: told.game });
+    // It is shown what may be played by the rules as it knows them; a play the game then refuses tells it the rule.
+    const legal = observe(told.game, model.sample(0)).legal;
+    const own = told.bot.decide({ ...obs, legal }, { ...model, game: told.game });
     // A turn's end may be one the screen does not list (core `EndTurnPayloads.problem`), so a choice it lacks is put to the rules.
     if (obs.legal.some((l) => l.key === own.key) || legalAction(this.game, model.sample(0), own.key) !== null) return own;
     meetings.refused();
