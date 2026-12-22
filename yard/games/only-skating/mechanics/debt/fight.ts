@@ -80,9 +80,10 @@ export function debtInit(es: EncSim): DebtState {
     arrived: false,
     said: [],
   };
-  // Promise 44: a debt's Bailiff is in every fight until it goes, oldest first. Promise 28 follows: none outlives the run.
+  // A debt's Bailiff comes to every fight until it goes: the oldest debt's as it opens, then one more at each turn's end
+  // (`nextIn`), so a short fight meets one and a long one meets them all.
   sizePlaced(es);
-  if (armOf(es.game) === "session") for (const debt of s.owed) bringBailiff(es, s, debt);
+  if (armOf(es.game) === "session" && s.owed[0] !== undefined) bringBailiff(es, s, s.owed[0]);
   seatRails(es, s);
   s.arrived = true;
   if (blessingWorks(es, "overgrowth")) addBlock(es, { unit: "player" }, sized(es.game, "overgrowth", "block"));
@@ -120,6 +121,14 @@ export function debtAfterDraw(es: EncSim, s: DebtState): void {
 export function debtTurnEnd(es: EncSim, s: DebtState, end: TurnEnd): void {
   debtHears(es, s, end.heard);
   markOut(es, s);
+  const next = waiting(es, s)[0];
+  // None walks in on a fight already won.
+  if (next !== undefined && es.enc.outcome === null && es.enc.enemies.some((e) => e.hp > 0)) bringBailiff(es, s, next);
+}
+
+/** The debts whose Bailiffs have not come to this fight yet, oldest first. */
+function waiting(es: EncSim, s: DebtState): readonly Debt[] {
+  return armOf(es.game) === "session" ? s.owed.filter((d) => !s.out.includes(d.id) && !s.standing.some((b) => b.debt === d.id)) : [];
 }
 
 /** What the gods do of a landing they hear, at her turn's end or from a card in the middle of it. */
@@ -152,7 +161,6 @@ function letGo(es: EncSim, s: DebtState, id: number, feat: string): void {
     s.said.push(id);
     emitMech(es, DEBT, DEBT_EV.letGo, id, () => `${capital(gods[debt.god].name)} lets the debt go for ${feat}. “${OWNER_LINE}”`, his === undefined ? undefined : { foe: his.uid as EnemyUid });
   }
-  if (blessing !== undefined && armOf(es.game) === "session") emitMech(es, DEBT, DEBT_EV.woke, id, () => `${capital(gods[debt.god].name)}'s blessing wakes. It is yours for good.`);
   if (his !== undefined) sendOff(es, s, his.uid as EnemyUid);
 }
 
@@ -182,10 +190,8 @@ export function debtKeepsBlock(es: EncSim, s: DebtState): number {
   return blessingWorks(es, "overgrowth") ? es.enc.player.block : 0;
 }
 
-/** Bailiffs told and not yet in: none, since every one comes in as the fight opens or as he is called. */
-export function debtComing(_es: EncSim, _s: DebtState): number {
-  return 0;
-}
+/** Bailiffs told and not yet in: one for each debt whose Bailiff has still to walk in. */
+export const debtComing = (es: EncSim, s: DebtState): number => waiting(es, s).length;
 
 /** The debt's enemy operation (`sign`): Sign Here into her hand for the fight. */
 export const debtEnemyOp: { readonly apply: (es: EncSim, s: DebtState, ev: string, n: number, by: EnemyUid | null) => void; readonly text: (ev: string, n: number) => string } = {

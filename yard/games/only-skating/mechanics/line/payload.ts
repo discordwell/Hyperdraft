@@ -72,14 +72,13 @@ export function rideRefusal(es: EncSim, s: LineState): string | null {
 const holds8x4 = (bar: BarRead): boolean => KINDS.every((k) => bar[k] >= 8) && featsOn(bar, PARK_ACT).filter((f) => f.feat === "groove").length >= 2;
 
 /**
- * Whether she would hold eight blessings free and clear after a landing of this bar's feats (2.10; LN632). Session: eight
- * blessings, every one awake once this landing's feats wake theirs. Codex: eight blessings and no debt left owed.
+ * Whether she would hold eight blessings free and clear after a landing of this bar's feats (2.10; LN632): eight
+ * blessings, and no debt left owed once this landing's feats have paid theirs.
  */
 function freeAndClearAfter(es: EncSim, bar: BarRead): boolean {
   const held = blessingsHeld(es);
   if (held.length < debtTuning(es.game).perRun) return false;
   const gone = new Set(settle(featsInput(es, bar)).letGo.map((x) => x.debt));
-  if (lineTuning(es.game).bargain === "session") return held.every((b) => b.awake || gone.has(b.debt));
   return debtsOwed(es).every((d) => gone.has(d.id));
 }
 
