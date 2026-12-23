@@ -260,6 +260,18 @@ describe("the cue table on the foes' turn", () => {
     const after = acts[acts.indexOf(nip) + 1];
     if (after !== undefined) expect(struck.i).toBeLessThan(laid.indexOf(after));
   });
+
+  // Regression (looked at, 2026-12-23): the Company Town shells the engine and then a carriage. Its attack was aimed at the
+  // carriage alone, so the engine was struck while the town still stood, and only then it drove on and fired.
+  it("strikes the engine and then a carriage with one act of the Company Town: its drive ends with the first of its blows", () => {
+    const opened = fightStart(game, "a2_town");
+    const { laid } = steps(opened, [layKey({ card: BR[0], flatcar: 1 }), layKey({ card: HB[0], flatcar: 2 }), "endTurn:"]);
+    const { i, b } = first(laid, (x) => x.beat === "attack" && x.who.startsWith("e"));
+    const blows = beats(laid).filter((x) => x.b.beat === "hit" && (x.b.who === FIG.hero || x.b.who.startsWith("car:")));
+    expect(blows.map((x) => (x.b as Extract<Beat, { beat: "hit" }>).who)).toEqual([FIG.hero, FIG.car(2)]);
+    expect(b).toMatchObject({ at: [FIG.hero, FIG.car(2)], hits: 2 });
+    expect(laid[i]!.at + laid[i]!.dur).toBe(laid[blows[0]!.i]!.at);
+  });
 });
 
 describe("health given back", () => {

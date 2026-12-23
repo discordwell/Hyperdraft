@@ -356,9 +356,13 @@ function actBeats(b: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At):
   const weight = foeWeight(foe.uid as number, at);
   if (isMachine(foe)) {
     const first = events.findIndex(isBlow);
-    // What it does before its blow is told on the way to it, and the drive ends with the blow (stage/timeline.ts).
-    const atOnce = !events.slice(0, first).some((e) => eventBeats(e, at, [...within, b]).some((x) => x.beat !== "sound"));
-    return [turn, { beat: "attack", who, at: [...new Set(targets)], hits, swing: "shot", weight, stays: true, flies: SHOT_MS, own: true }, thrown("drives", who, events, first, atOnce)];
+    const does = (es: readonly LtEvent[]): readonly Beat[] => es.flatMap((e) => eventBeats(e, at, [...within, b]));
+    // Each of its blows, in the order they land: the first of them is what the drive ends with (stage/timeline.ts).
+    // Regression (the Company Town, 2026-12-23): it shells the engine and then a carriage, and the engine was struck while it still stood.
+    const struck = does(events).flatMap((x) => (x.beat === "hit" && targets.concat(FIG.hero).includes(x.who) ? [x.who] : []));
+    // What it does before its blow is told on the way to it.
+    const atOnce = does(events.slice(0, first)).every((x) => x.beat === "sound");
+    return [turn, { beat: "attack", who, at: [...new Set(struck.length > 0 ? struck : targets)], hits: struck.length > 0 ? struck.length : hits, swing: "shot", weight, stays: true, flies: SHOT_MS, own: true }, thrown("drives", who, events, first, atOnce)];
   }
   return [turn, { beat: "attack", who, at: [...new Set(targets)], hits, swing: swingOf(foe), weight }];
 }
