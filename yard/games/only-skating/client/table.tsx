@@ -202,7 +202,7 @@ const SET_APART = "across";
  * than its rooms. The stage draws Scuff's picture about 0.92 of her layout height (her canvas's own margin), so at 0.22
  * three crawlers left her the tallest at 20.2% of the screen against the 20.8% the check holds (the integrator, T7 r5).
  */
-const LEAST_TALLEST = 0.23;
+export const LEAST_TALLEST = 0.23;
 /** Half a landing mark: it stands on its foe's plate. */
 const LAND_HALF = 26;
 

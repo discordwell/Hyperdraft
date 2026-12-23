@@ -44,7 +44,7 @@ import type { Model, Shape } from "../shape.tsx";
 import { ART, CONTROL, DROP, END, VALUE } from "../shape.tsx";
 import { SPANS } from "../spans.ts";
 import { figureId } from "../standins.tsx";
-import { intentOf, layoutOf, partyOf, scaleOf } from "../table.tsx";
+import { LEAST_TALLEST, intentOf, layoutOf, partyOf, scaleOf } from "../table.tsx";
 import { godsOf, turnOf } from "../turn.tsx";
 import { blessingOfGod, handUid, lay as layIn, owing } from "./pack.tsx";
 
@@ -124,8 +124,11 @@ describe("the fight's layout, by what each figure's drawing takes", () => {
         for (const [i, d] of drawn.entries()) {
           expect(d.lo, `${f.name}: foe ${i + 1}'s left at ${size}`).toBeGreaterThanOrEqual(l.hero.feet.x);
           expect(d.hi, `${f.name}: foe ${i + 1}'s right at ${size}`).toBeLessThanOrEqual(box.size.w);
-          // A swarm is a heap: its heaps, and the brood it calls in, stand close.
-          if (i > 0 && !swarm(f.foes)) expect(d.lo, `${f.name}: foe ${i + 1} over foe ${i} at ${size}`).toBeGreaterThanOrEqual(drawn[i - 1]!.hi);
+          // A swarm is a heap: its heaps, and the brood it calls in, stand close. So does a crowd that is as small as anybody is
+          // drawn and still too wide (Suet and his two Greedyguts at 1024 by 768): each reaches over the next, on his own ground.
+          const least = Math.max(l.hero.height, ...l.foes.map((x) => x.height)) <= LEAST_TALLEST * box.size.h + 1;
+          if (i > 0 && least) expect(l.foes[i]!.feet.x - l.foes[i - 1]!.feet.x, `${f.name}: foe ${i + 1} on foe ${i}'s ground at ${size}`).toBeGreaterThanOrEqual((swarm(f.foes) ? 0 : 0.8) * l.foes[i]!.height);
+          else if (i > 0 && !swarm(f.foes)) expect(d.lo, `${f.name}: foe ${i + 1} over foe ${i} at ${size}`).toBeGreaterThanOrEqual(drawn[i - 1]!.hi);
         }
       }
   });
