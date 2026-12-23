@@ -144,6 +144,7 @@ export function freshLine(es: EncSim, s: LineState): void {
   s.plainPoints = 0;
   s.bar = lineStarts(s.company);
   s.mult = 0;
+  delete s.gave;
   s.windUps = 0;
   s.ridden = 0;
   s.tookOnRide = false;

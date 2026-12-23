@@ -117,6 +117,9 @@ ${CARD} .card-text .kw { border-bottom: 1.5px dotted var(--card-frame); }
 /* The cost is a wheel. */
 ${CARD} .card-cost { border: none; color: var(--game-ink); background: ${STICKER.wheel}; }
 ${CARD} .card-cost[data-playable="false"] { filter: none; color: var(--game-ink); background: ${STICKER.wheelOff}; }
+/* One she can't play this turn whatever she pays has its picture out. */
+[data-roped] ${CARD} .card-window { filter: grayscale(1) brightness(0.45); }
+[data-roped] ${CARD} .card-text > div { opacity: 0.55; }
 ${CARD} .card-also { z-index: 2; background: var(--game-ink); color: var(--game-bone); }
 ${CARD} .card-bar::after { content: ""; position: absolute; left: 100%; top: 0; bottom: 0; width: 100cqw; background: inherit; }
 /* One with no room for its rule, in a fan or on a phone, has its picture all the same, and on the cream what it gives, as signs. */
@@ -127,7 +130,8 @@ ${SPINE} > [data-card-marks] { left: 3cqw !important; top: calc(46% + 28px) !imp
 [data-named] > ${SPINE} > [data-card-marks] { width: auto !important; right: 3cqw !important; }
 [data-form="phone"] ${SPINE} .card-window { height: 34% !important; }
 [data-form="phone"] ${SPINE} > [data-card-marks] { top: calc(34% + 26px) !important; bottom: 1cqw !important; gap: 0 8px !important; }
-/* A kind's sign on cream is its ink, darker, and so is the number of a trick, the first there is. */
+/* A kind's sign on cream is its ink, darker, and so is the number of a trick, the first there is: a plain card's isn't. */
+${CARD}[data-slim][data-card-kind="trick"] [data-adds] { color: ${STICKER.ink.spin}; }
 ${SPINE}:has(> [data-card-points="line"]) > [data-card-marks] > :first-child .display { color: ${STICKER.ink.spin}; }
 ${KINDS.map((k) => `${CARD} [data-card-marks] [data-glyph="${k}"] path { fill: ${STICKER.ink[k]}; }`).join("\n")}
 /* No card is read at under 16 px (lead, 2026-12-23): one whose words had to go lower grows under the pointer. */
