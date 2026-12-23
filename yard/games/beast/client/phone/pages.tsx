@@ -74,12 +74,13 @@ export function phoneFightPage(l: PhoneFightLayout, need: FightNeeds): Page & { 
   const caged = new Set(l.things.filter((t) => t.stand === "cage").map((t) => t.uid));
   for (const c of l.phone.columns) {
     const uid = Number(c.id.slice(1));
-    const inCage = caged.has(uid) && !l.phone.crowded;
+    const sign = l.phone.intents.get(uid)!;
+    const overCage = caged.has(uid) && !l.phone.crowded && sign.y < c.r.y;
     parts.push(part(c.id, "explain", c.r));
     // A line's words: its Fright against its nerve, and from `LINE.full` its class and push (a caged thing's under its
     // empty home, as the desk keeps it).
     if (!l.phone.crowded) parts.push(part(`${c.id} line`, "words", l.lines.get(uid)!, { in: c.id, px: 12 }));
-    parts.push(part(`${c.id} intent`, "words", l.phone.intents.get(uid)!, { in: inCage ? "cage" : c.id, px: 12 }));
+    parts.push(part(`${c.id} intent`, "words", sign, { in: overCage ? "cage" : c.id, px: 12 }));
   }
   parts.push(part("mark", "picture", l.phone.mark));
   if (need.dares) parts.push(part("dares", "explain", l.dares, { px: 12 }));
