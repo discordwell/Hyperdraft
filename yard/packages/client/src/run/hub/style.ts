@@ -82,6 +82,28 @@ export const HUB_CSS = `
 .window-smoke { filter: blur(4px); }
 .window-smoke path { fill: color-mix(in srgb, var(--ink) 58%, var(--paper)); opacity: 0.55; }
 @keyframes ring { 0% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } 100% { transform: rotate(0); } }
+/* The telephone itself goes with its bell, on its foot (Alive.tsx): it is there only while it rings. */
+.alive-phone { position: absolute; pointer-events: none; animation: alive-gone 1ms linear calc(1420ms * min(1, var(--pace) * 9)) forwards; }
+.alive-phone-swing { transform-origin: 45% 94%; animation: alive-swing calc(80ms * min(1, var(--pace) * 9)) linear 5, alive-swing calc(80ms * min(1, var(--pace) * 9)) linear calc(1s * min(1, var(--pace) * 9)) 5; }
+@keyframes alive-swing { 0%, 100% { transform: none; } 25% { transform: translate(-1.5px, -1px) rotate(-1.5deg); } 75% { transform: translate(1.5px, 0) rotate(1.5deg); } }
+@keyframes alive-gone { to { visibility: hidden; } }
+
+/* What lives in the office by itself (Alive.tsx), each in its own time. */
+.alive-view { position: absolute; left: 0; width: 100%; overflow: hidden; pointer-events: none; }
+.alive-flow { position: absolute; overflow: hidden; mask: linear-gradient(to bottom, transparent, var(--ink) 18%, var(--ink) 82%, transparent), linear-gradient(to right, transparent, var(--ink) 18%, var(--ink) 82%, transparent); mask-composite: intersect; }
+.alive-flow > span { position: absolute; opacity: 0; animation: alive-flow 4.4s linear calc(var(--nth) * -2.2s) infinite; }
+@keyframes alive-flow { from { transform: translate(-0.8%, 3.6%); } 50% { opacity: 1; } to { transform: translate(0.8%, 0); } }
+.alive-puff { position: absolute; aspect-ratio: 1; margin: -6% 0 0 -6%; border-radius: 50%; opacity: 0; animation: alive-puff 10s linear infinite; }
+@keyframes alive-puff { from { opacity: 0; transform: scale(0.12); } 14% { opacity: 0.55; } 55% { opacity: 0.28; } to { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.3, 1); } }
+.alive-rain { position: absolute; inset: 0 -12%; transform: skewX(-11deg); }
+.alive-rain svg { position: absolute; left: 0; top: 0; width: 100%; height: 200%; animation: alive-rain calc(900ms + var(--nth) * 330ms) linear infinite; }
+.alive-rain path { fill: none; stroke-width: 1.3; vector-effect: non-scaling-stroke; opacity: calc(0.42 - var(--nth) * 0.16); }
+@keyframes alive-rain { from { transform: translateY(-50%); } }
+.alive-lamp { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 34% 42% at 20% 68%, var(--ink) 0%, color-mix(in srgb, var(--ink) 55%, transparent) 45%, transparent 100%); opacity: 0; --dim: 0.1; animation: alive-lamp 13.7s ease-in-out infinite; }
+.alive-lamp[data-night="true"] { --dim: 0.16; }
+@keyframes alive-lamp { 0%, 9% { opacity: 0; } 26%, 34% { opacity: var(--dim); } 52%, 61% { opacity: 0; } 61.6% { opacity: calc(var(--dim) * 2.4); } 62.2%, 63.2% { opacity: 0; } 63.8% { opacity: calc(var(--dim) * 1.7); } 64.5% { opacity: 0; } 84% { opacity: calc(var(--dim) * 0.7); } }
+.alive-shift { position: absolute; inset: 0; transform-origin: 50% 118%; animation: alive-shift 11.3s cubic-bezier(0.4, 0, 0.3, 1) -1.5s infinite; }
+@keyframes alive-shift { 0%, 21% { transform: none; } 27%, 54% { transform: translateX(1.6%) rotate(1.1deg); } 57%, 61% { transform: translateX(1.2%) rotate(0.8deg); } 68%, 92% { transform: translateX(-1.8%) rotate(-1deg); } }
 
 /* The map (§3). */
 .map-district { cursor: pointer; fill: transparent; }
@@ -163,7 +185,12 @@ export const HUB_CSS = `
 .back.file-way-on { border-color: var(--spot); box-shadow: 0 0 0 4px color-mix(in srgb, var(--spot) 45%, transparent); }
 .lead-pop { position: absolute; z-index: 6; }
 /* A day off looked at before it is taken (the owner, 2026-12-06): Study, the Fence or Rest over the place. */
-.dayoff-look { position: absolute; inset: 0; z-index: var(--z-flight); background: var(--ink); }
+/* One page laid over another (Laid.tsx). */
+.laid { position: absolute; inset: 0; overflow: hidden; z-index: var(--z-flight); }
+.laid[data-laid="comes"] { animation: sheet-comes calc(240ms * var(--pace)) var(--ease-out) backwards; }
+.laid[data-laid="leaves"] { pointer-events: none; animation: sheet-leaves calc(160ms * var(--pace)) var(--ease-in) forwards; }
+@keyframes sheet-leaves { to { translate: 100% 0; } }
+.dayoff-look { position: absolute; inset: 0; background: var(--ink); }
 .day-mark { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-display); letter-spacing: var(--track-display); font-size: var(--fs-md); color: var(--paper); background: var(--ink); padding: 2px 8px; border: var(--stroke-hair) solid var(--paper); white-space: nowrap; }
 .day-mark[data-day-mark="look"] { border-style: dashed; }
 .pop-shade { position: absolute; inset: 0; z-index: 5; background: color-mix(in srgb, var(--ink) 25%, transparent); border: 0; padding: 0; cursor: default; }
@@ -267,6 +294,9 @@ export const HUB_CSS = `
 /* The cutscenes between acts (rule 186, K1): built from the opening's player, on the same near-black. */
 .cutscene { position: absolute; inset: 0; z-index: calc(var(--z-flight) + 1); cursor: pointer; isolation: isolate; }
 /* Each page slides over the one before it as the opening's do, and its painting comes a little closer for as long as it stands. */
+.cutscene[data-over] { pointer-events: none; }
+.cutscene .act-card { animation: none; }
+.cutscene .act-word { animation-delay: calc(200ms * var(--pace)); }
 .closer { position: absolute; inset: 0; animation: closer calc(6s * min(1, var(--pace) * 9)) linear forwards; }
 @keyframes closer { to { scale: 1.02; } }
 .cutscene .heal-over { position: absolute; left: 0; right: 0; bottom: 8%; display: flex; justify-content: center; }
@@ -323,6 +353,9 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 .caller-way:hover:enabled, .caller-way:focus-visible { outline: 3px solid var(--spot); outline-offset: 2px; }
 .caller .caller-way:disabled { opacity: 1; background: color-mix(in srgb, var(--paper) 38%, var(--ink)); color: var(--ink); }
 .caller .caller-way:disabled [data-side="pays"] { color: inherit; text-decoration: underline; }
+/* The answer he gave stays lit while the others go dark. */
+.caller .caller-way.given:disabled { background: var(--paper); color: var(--on-paper); border-style: solid; }
+.caller .caller-way.given:disabled [data-side="pays"] { color: var(--mark); text-decoration: none; }
 /* Somebody at the door with something to sell (AtTheDoor.tsx): his paper tag on the door, and what he has opened large. */
 .caller-face img { object-position: 50% 100% !important; }
 .door-tag { --cut: var(--paper); position: absolute; display: flex; align-items: center; gap: 8px; padding: 5px; min-width: 0; min-height: 0; border: var(--stroke-hair) solid var(--ink); border-radius: 3px; background: var(--paper); color: var(--ink); transform: rotate(-2deg); box-shadow: 0 4px 8px color-mix(in srgb, var(--ink) 60%, transparent); }

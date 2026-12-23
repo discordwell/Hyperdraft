@@ -38,6 +38,7 @@ import { Fact } from "../parts.tsx";
 import { SetWords } from "../SetWords.tsx";
 import { SET_WORDS, dayWords, leadWords, wordsOf } from "../set-words.ts";
 import { MAP_GOES } from "./Carry.tsx";
+import { LampBreath, ShakingPhone, Shifting, WindowView } from "./Alive.tsx";
 import { useDayOff } from "./dayoff.tsx";
 import { AtTheDoor, DoorTag, doorKey } from "./AtTheDoor.tsx";
 import { Backdrop, Face, Picture, StoryLines, useEscape, useRow } from "./parts.tsx";
@@ -491,6 +492,8 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
   const run = snap.shown?.run;
   const newDay = useMorning(snap.session, run?.act ?? 0, run?.day ?? 0, props.under === true, behindPictures(snap));
   const [calendar, setCalendar] = useState(false);
+  // How often the telephone has rung.
+  const [rings, setRings] = useState(0);
   // The enlarged calendar is a dialog: Esc puts it away before anything else (hub look, defect 6).
   useEscape(calendar, () => setCalendar(false));
   useEffect(() => {
@@ -511,6 +514,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
   // The day's one way on, when it has one (walking the beat, a forced day's lead): the door takes it, lit.
   const way = dayWayOn(obs, store.game.content, snap.dayCase);
   const lamp = today.props.includes("landing_lamp");
+  const telephone = today.rings.has("telephone");
   const visited = today.glass !== null || board.door !== undefined;
   const papers = papersToday(act, obs.run.day, today);
   return (
@@ -525,13 +529,10 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
         grade={OFFICE_GRADE[act]}
         // Under the case file or the calendar opened large (Her Mark 4b) the room is behind a screen: no press, no Tab.
         inert={props.file || calendar || atDoor}
-        behind={
-          <span className="hub-pic" style={pos(inPic(pic, layout.window))} data-window={act} data-window-view={today.window}>
-            <Art assetKey={today.window} act={act} fit="cover" />
-          </span>
-        }
+        behind={<WindowView view={today.window} act={act} rect={inPic(pic, layout.window)} />}
       >
         <span style={{ position: "absolute", inset: 0, filter: OFFICE_GRADE[act], pointerEvents: "none" }}>
+          <ShakingPhone ring={telephone ? rings : 0} act={act} />
           <DoorGlass rect={inPic(pic, layout.doorGlass)} glass={today.glass} visitor={board.door?.by ?? null} lamp={lamp ? propRect(layout, pic, "landing_lamp") : null} act={act} comes={newDay === null ? null : newDay.from + NEW_DAY.face} />
           {act !== 3 && <Prop id="blotter" pic={pic} act={act} layout={layout} />}
           {today.props
@@ -542,6 +543,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
         </span>
         {/* By night the lamp's pool alone: the room falls off into the dark away from it. */}
         {act > 1 && <span className="office-night" aria-hidden="true" />}
+        <LampBreath act={act} />
         {today.rings.has("window") && <WindowCall pic={pic} act={act} />}
         <Hot thing="wall_map" pic={pic} label="THE MAP" aria="The map" onClick={() => store.goHub({ at: "map" })}>
           <WallMap pins={pins} fresh={today.fresh} from={newDay?.from ?? null} act={act} pic={pic} />
@@ -585,8 +587,8 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
         {papers.map((p) => (
           <PropOpens key={p.words} id={p.id} art={p.art} words={p.words} pic={pic} act={act} layout={layout} />
         ))}
-        {today.rings.has("telephone") && (
-          <Ringing at={thingRect(pic, "telephone")} after={newDay === null ? 0 : (newDay.from + (visited ? NEW_DAY.rings : NEW_DAY.knocks)) * pace} />
+        {telephone && (
+          <Ringing at={thingRect(pic, "telephone")} rings={rings} on={() => setRings((n) => n + 1)} after={newDay === null ? 0 : (newDay.from + (visited ? NEW_DAY.rings : NEW_DAY.knocks)) * pace} />
         )}
         {((hots) => {
           const at = isPhone(props.frame) ? fingerRects(hots.map((h) => h.r), pic) : hots.map((h) => h.r);
@@ -649,19 +651,23 @@ function DoorGlass(props: { readonly rect: Rect; readonly glass: string | null; 
       )}
       {props.glass !== null && (
         <span className="hub-pic" data-glass={props.glass} data-glass-figure={figure ?? undefined} data-comes={comes} style={{ inset: 0, overflow: "hidden", ["--at" as string]: comes }}>
-          {figure === null ? (
-            <Art assetKey={props.glass} act={props.act} fit="contain" style={{ objectPosition: "50% 100%" }} />
-          ) : (
-            // Head and shoulders filling the glass from a little below its top, as the painted faces stand.
-            <span style={{ position: "absolute", left: "-30%", top: "8%", width: "160%", height: "200%" }}>
-              <Art assetKey={figure} act={props.act} fit="contain" style={{ objectPosition: "50% 0%", filter: FROSTED }} />
-            </span>
-          )}
+          <Shifting>
+            {figure === null ? (
+              <Art assetKey={props.glass} act={props.act} fit="contain" style={{ objectPosition: "50% 100%" }} />
+            ) : (
+              // Head and shoulders filling the glass from a little below its top, as the painted faces stand.
+              <span style={{ position: "absolute", left: "-30%", top: "8%", width: "160%", height: "200%" }}>
+                <Art assetKey={figure} act={props.act} fit="contain" style={{ objectPosition: "50% 0%", filter: FROSTED }} />
+              </span>
+            )}
+          </Shifting>
         </span>
       )}
       {props.glass === null && props.visitor !== null && (
         <span className="hub-pic" data-visitor={props.visitor} data-comes={comes} style={{ ["--at" as string]: comes, left: "-45%", width: "190%", bottom: "-9%", height: "82%", filter: "blur(1px) contrast(0.85) brightness(0.8)" }}>
-          <Art assetKey={props.visitor} act={props.act} fit="contain" style={{ objectPosition: "50% 100%" }} />
+          <Shifting>
+            <Art assetKey={props.visitor} act={props.act} fit="contain" style={{ objectPosition: "50% 100%" }} />
+          </Shifting>
         </span>
       )}
       <DoorLetters />
@@ -706,17 +712,17 @@ export function OfficeStill(props: { readonly frame: Frame; readonly act: ActNo;
   );
 }
 
-/** The telephone ringing: two rings of the bell and a rest, the arcs with each. */
-function Ringing(props: { readonly at: Rect; readonly after: number }) {
+/** The telephone ringing: two rings of the bell and a rest, the arcs with each, and the telephone itself (Alive.tsx `ShakingPhone`); `rings`, how often so far, and `on` each time. */
+function Ringing(props: { readonly at: Rect; readonly after: number; readonly rings: number; readonly on: () => void }) {
   // As it was when it was first drawn: what he does meanwhile starts no other ring.
   const [after] = useState(props.after);
-  const [rings, setRings] = useState(0);
+  const { rings } = props;
   return (
     <>
       <span key={rings} className={rings === 0 ? "hot" : "hot ring-ringing"} data-ringing="true" aria-hidden="true" style={{ ...pos(props.at), pointerEvents: "none" }}>
         <RingArcs />
       </span>
-      <Calls by="bell" after={after} again={[6200, 14000, 31000]} on={() => setRings((n) => n + 1)} />
+      <Calls by="bell" after={after} again={[6200, 14000, 31000]} on={props.on} />
     </>
   );
 }

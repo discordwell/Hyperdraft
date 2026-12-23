@@ -183,7 +183,7 @@ function CardPart(props: { readonly face: CardFaceView; readonly marks: readonly
   const face = (f: CardFaceView, was?: CardFaceView) => (
     <div style={{ position: "relative", width: Math.round(w * k), height: Math.round(h * k), flex: "none" }}>
       <div style={{ position: "absolute", left: 0, top: 0, transform: `scale(${k})`, transformOrigin: "0 0" }}>
-        <Card face={f} was={was} act={act} w={w} h={h} tips tip={false} textFloor={props.phone ? PHONE.rules / k : undefined} />
+        <Card face={f} was={was} act={act} w={w} h={h} tips tip={false} textFloor={props.phone ? PHONE.rules / k : undefined} scale={k} />
       </div>
     </div>
   );

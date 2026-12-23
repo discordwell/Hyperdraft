@@ -7,7 +7,7 @@ import { useStore } from "../../shared/app/context.tsx";
 import { Glyph } from "../../shared/ui/Glyph.tsx";
 import { Card } from "../../shared/ui/card/Card.tsx";
 import type { Item } from "./fx.ts";
-import { DISC, ease, fxOf, poseAt, tokenAt } from "./fx.ts";
+import { DISC, LOSS, ease, fxOf, poseAt, tokenAt } from "./fx.ts";
 import { closedAt } from "../../shared/layout/closed.ts";
 import type { Size } from "../../shared/layout/screens.ts";
 import { ClosedStamp } from "../../shared/ui/ClosedStamp.tsx";
@@ -58,6 +58,21 @@ function Token(props: { readonly it: Extract<Item, { kind: "token" }>; readonly 
   );
 }
 
+/** What a blow took: bare at the chest it struck, cream on a foe and red on Augie, or in the shield that stopped it. */
+function Loss(props: { readonly it: Extract<Item, { kind: "loss" }>; readonly t: number; readonly still: boolean }) {
+  const { it, t, still } = props;
+  const up = still ? 1 : ease(t / LOSS.up);
+  const going = still ? 0 : Math.max(0, (t - LOSS.up - LOSS.stays) / LOSS.goes);
+  const edge = Math.max(5, it.size * 0.13);
+  const [fill, rim] = it.his && !it.blocked ? ["var(--hp)", "var(--paper)"] : ["var(--paper)", "var(--ink)"];
+  return (
+    <span data-fx="loss" data-loss={it.n} data-blocked={it.blocked ? "true" : undefined} className="display" style={{ position: "absolute", left: 0, top: 0, transform: `translate(${it.at.x}px, ${it.at.y - LOSS.rise * up}px) translate(-50%, -50%) scale(${(0.7 + 0.3 * up) * (1 - going * going)})`, display: "inline-grid", placeItems: "center", fontSize: it.size, lineHeight: 1, color: fill, WebkitTextStroke: `${edge}px ${rim}`, paintOrder: "stroke fill", ...({ "--cut": "var(--chip-self)" } as object) }}>
+      {it.blocked && <Sym name="shield" size={it.size * 1.7} style={{ gridArea: "1 / 1", color: "var(--chip-self)", filter: "drop-shadow(2px 0 0 var(--chip-self-rim)) drop-shadow(-2px 0 0 var(--chip-self-rim)) drop-shadow(0 2px 0 var(--chip-self-rim)) drop-shadow(0 -2px 0 var(--chip-self-rim))" }} />}
+      <span style={{ gridArea: "1 / 1" }}>{it.n}</span>
+    </span>
+  );
+}
+
 /** A coin tossed over into the purse. */
 function Coin(props: { readonly it: Extract<Item, { kind: "coin" }>; readonly t: number }) {
   const { from, to, t0, until } = props.it;
@@ -87,6 +102,7 @@ export function FxLayer(props: { readonly act: number; /** The page's, which pla
         if (it.kind === "token") return t < it.keys[0]!.t ? null : <Token key={it.id} it={it} t={t} />;
         if (it.kind === "coin") return t < it.t0 ? null : <Coin key={it.id} it={it} t={t} />;
         if (t < it.from) return null;
+        if (it.kind === "loss") return <Loss key={it.id} it={it} t={t - it.from} still={fx.stands()} />;
         const f = (t - it.from) / Math.max(1, it.until - it.from);
         if (it.kind === "stamp") {
           const slam = 1 + 0.8 * (1 - ease(f / 0.3));

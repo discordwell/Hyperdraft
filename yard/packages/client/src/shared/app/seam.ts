@@ -35,6 +35,18 @@ export type SeamPlan = {
 
 export type Seam = { readonly plan: SeamPlan; readonly phase: SeamPhase };
 
+/** What of a seam, or of a cutscene played by itself, stands over the page now (run/Seam.tsx `Beats`). `again`: the notebook plays it, over the page he is on. */
+export type Beat =
+  | { readonly at: "cutscene"; readonly scene: Cutscene; readonly again: boolean }
+  | { readonly at: "heal"; readonly from: number; readonly to: number; readonly max: number; readonly over: Cutscene | null }
+  | { readonly at: "act"; readonly act: number };
+
+export function beatOf(seam: Seam | null, cutscene: Cutscene | null): Beat | null {
+  if (cutscene !== null) return { at: "cutscene", scene: cutscene, again: seam === null && cutscene.id !== "ending" };
+  if (seam?.phase === "heal" && seam.plan.heal !== null) return { at: "heal", ...seam.plan.heal, over: seam.plan.closing };
+  return seam?.phase === "act" ? { at: "act", act: seam.plan.act } : null;
+}
+
 const ORDER: readonly SeamPhase[] = ["close", "closing", "heal", "act", "opening"];
 
 /** Whether a plan has a beat to show at `phase`. */

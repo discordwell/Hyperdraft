@@ -10,7 +10,7 @@ import { Texture } from "pixi.js";
 import type { HowDone } from "@yard/core";
 import { rowFit } from "../../src/shared/layout/encounter.ts";
 import type { Weight } from "../../src/shared/theme/weight.ts";
-import { ACT_LEAD, stopOf, weightOf } from "../../src/shared/theme/weight.ts";
+import { ACT_LEAD, stopOf, weightOf, joltOf, lossSize } from "../../src/shared/theme/weight.ts";
 import type { Blow } from "../../src/shared/timeline/blows.ts";
 import { blockTiming, eventTiming } from "../../src/shared/timeline/durations.ts";
 import type { PoseArt } from "../../src/stage/actors.ts";
@@ -1110,7 +1110,7 @@ describe("the beats", () => {
   it("stop longer the harder the blow, longest for the one that ends the fight or fells Augie", () => {
     const hit = (amount: number, w: Weight | null, blow?: Blow, absorbed = 0) => eventTiming({ e: "hit", target: { unit: "player" }, amount, absorbed } as never, { ...inAct(w), blow });
     expect([1, 6, 9, 14].map((n) => hit(n, "medium").gap - 220)).toEqual([80, 80, 94, 100]);
-    expect([15, 40].map((n) => hit(n, "medium").gap - 220)).toEqual([130, 140]);
+    expect([15, 39, 40].map((n) => hit(n, "medium").gap - 220)).toEqual([130, 140, 200]);
     expect([3, 30].map((n) => hit(n, "heavy").gap - 220)).toEqual([120, 140]);
     expect(hit(3, "boss").gap - 220).toBe(140);
     // One Block takes whole is shorter, and never no stop at all.
@@ -1118,6 +1118,12 @@ describe("the beats", () => {
     // A blow that fells holds for its stop alone: the fall runs on under the next deed.
     const fells = (f: "foe" | "last" | "augie") => hit(6, "medium", { fells: f, nth: 0, of: 1 }).gap;
     expect([fells("foe"), fells("last"), fells("augie")]).toEqual([120, 200, 220]);
+  });
+
+  it("jolts the picture more the harder the blow, and says what it took as large as it was", () => {
+    expect([6, 12, 15, 40, 70].map((n) => joltOf(n, "medium"))).toEqual([0, 4, 8, 16, 16]);
+    expect(joltOf(6, "boss")).toBe(10);
+    expect([6, 70].map(lossSize)).toEqual([43, 110]);
   });
 
   it("close up a row of blows, each sooner than the one before, down to half, and leave the last its whole window", () => {
