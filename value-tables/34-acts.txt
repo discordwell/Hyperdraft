@@ -231,3 +231,12 @@ Same decks and seeds on 7067469ac1 and on it with the three cards, Act 2 hunts, 
   20 fresh Vent decks, as they fall   40         41.7 -> 41.7   0.0 +-1.7  lost  7 -> 5   (half of them hold neither card)
   one slot of the bot's own decks with heat, 36 fights a card: Yeti Crab 12.1, Spout 12.2, Vent Skate 12.7, Eelpout 13.4, Boil Up 13.8, Punch 13.9, Trench Amphipod 14.9, Jet 17.6; error 1.2 to 2.3
   practised Change Colour in the 20 ink decks, 40 fights: 20.3 -> 26.1; the plain one there 27.9, a Nip 31.9
+
+08:50, line 10, the ink at other prices. 7067469ac1 with a scratch rule, never landed; 126 fights on the same decks and seeds (50 Act 3 and 52 Act 2 with the bot's own decks, 24 Act 3 with the hands' decks). Numbers only.
+                                   health  lost  dearer than now   inks and cards a fight   first ink on turn 1   inked when she could
+  now: 1, 2, 3 cards                 8.3    1    +0.0 +-0.0         3.1   6.5                119 of 126            84 of 100
+  the first at two: 2, 3, 4         10.9    3    +2.6 +-1.3         2.4   6.5                115 of 126            82 of 100
+  the later ones dearer: 1, 3, 4     8.4    0    +0.1 +-0.9         2.6   6.2                114 of 126            84 of 100
+  as now, none on turn 1             8.1    0    -0.2 +-1.0         2.6   4.8                  0 of 126            83 of 100
+  no ink at all                     30.6   13    +22.2 +-1.9         0.0   0.0                  0 of 126            0 of 100
+So line 5 said too much. The ink as a whole is worth 22 health a fight, and nobody would go without it; the ink of the first turn is worth nothing the bot can show (-0.2 +-1.0 without it), though the bot makes it in 119 fights of 126. No price tried here makes her pass one by more often. These hunts cost only 8 health on that head, so a small difference can hide.

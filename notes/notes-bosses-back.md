@@ -16,3 +16,6 @@ Goal: Carmine the hardest thing of the run and Glim of Act 2 for a STRONG deck, 
 - Page of Glim looked at (g/h/k/ke in ~/play/bosses-back/pics). A true fault found by it and mended with a test: with seven strikes in the water a fish dropped on the middle of one guarded its neighbour (hold.ts).
 - 08:28 Carmine U1 (strikes L6 L5 more on the turn he rises, all others lighter by a fifth to a third): hand 20.9 (0) bold 19.1 (1) mix 48.3 (4). No better form: +5.5 for a strong deck and +8.5 for a common one. The rule is in scratch bb-num only.
 - 08:45 Glim D5 H12 H10 H8 without Through: 18.9 (1) / 32.2 (0) / 38.9 (4). D1 keeps the best ratio (+21 for a strong deck, +19 for a common one). Next: D6 H14 H12 L4; D7 = D1 with 24 to go to her light in place of 32; D8 = D1 with three Lightfish in place of six.
+- 08:54 Glim D6 H14 H12 L4: 20.8 (0) / 25.3 (0) / 40.2 (4). Phone looked at: legible (phone-k1.jpg).
+- 09:03 Glim D7 (L8 H10 L4, her light at 112, so 24 to go): 20.3 (0) / 33.5 (0) / 32.0 (3).
+- 09:20 GLIM LANDED on pelagic/screen 16650b49ac with the lead's numbers L7 H8 L3, her light at 104. Carmine stays as he is (the lead: he ended 10 of 39 meetings in the whole runs). Next: E1 = L7 H8 L3 on the tree of D1 and D7; the rules' suite whole on the landed head.
