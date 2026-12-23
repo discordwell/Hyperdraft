@@ -117,7 +117,7 @@ test("in the new look the last ship of the act is only felt as its shadow falls 
   const jaw = (n: number): unknown => { heard.length = 0; v.say({ t: "wound", by: "f1", rib: 1, n }); return (heard.find(([name]) => name === "bite")?.[3] as { gain?: number }).gain; };
   expect([jaw(3), jaw(30)]).toEqual([0, 0]);
 });
-test("what comes in silence thins the music until its own touch, whoever else strikes meanwhile, or until the turn is over", async () => {
+test("what comes in silence thins the music until its own touch, whoever else strikes and whatever the board says of the ships meanwhile, and that touch is the heaviest", async () => {
   vi.resetModules(); vi.stubGlobal("document", {});
   const v = (await import("../client/fight/voice.ts")).voice(), there = fight([foe("f1", "seenAndNotHeard"), foe("f2", "picket")]), hit = (by: string): Ev => ({ t: "wound", by, rib: 1, n: 6 });
   vi.unstubAllGlobals();
@@ -125,6 +125,7 @@ test("what comes in silence thins the music until its own touch, whoever else st
   v.knows(there);
   expect(thins({ t: "looms", by: "f1", n: 900 }, hit("f2"))).toEqual([900]);
   expect(thins(hit("f1"), hit("f1"))).toEqual([0]);
-  thins({ t: "looms", by: "f1", n: 900 }); heard.length = 0; v.knows(there);
-  expect(heard.filter(([name]) => name === "thins")).toEqual([["thins", 0]]);
+  // The board says again who is there in the middle of the turn: on the built page that had ended the silence before the ship had come.
+  thins({ t: "looms", by: "f1", n: 900 }); heard.length = 0; v.knows(there); v.say(hit("f1"));
+  expect(heard.filter(([name]) => name === "thins" || name === "bite").map(([name, what, , how]) => [name, what, (how as { gain?: number } | undefined)?.gain])).toEqual([["thins", 0, undefined], ["bite", "ambush.look", 0]]);
 });
