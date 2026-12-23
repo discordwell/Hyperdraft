@@ -27,6 +27,11 @@ const said = (p) => p.replaceAll("Not a nude: no human skin below the neck, no b
 const OLD = new Map();
 for (const n of [1, 2, 3, 4, 5, 6, 7, 71, 72, 8, 81, 82, 83, 9, 20, 21, 22, 23, 24, 25, 61, 62, 63])
   for (const e of JSON.parse(readFileSync(here(`./${n}.json`), "utf8"))) OLD.set(e.out.slice("../in/".length, -".png".length), { ...e, prompt: said(e.prompt.replace(HAND, "")) });
+// Two cards nobody chooses, which had no picture before, and one picture whose card is gone.
+const extra = (id, refs, words) => OLD.set(`card/${id}`, { out: `../in/card/${id}.png`, size: "1536x1024", refs, prompt: words });
+extra("grit_in", ["../in/hero/idle.png"], "Very close: the knee joint of the woman's ultramarine plate, two ochre-edged lames meeting, and wedged in the narrow gap between them three sharp grains of chalk, too large to come out by themselves.");
+extra("grub_in", undefined, "One beetle's grub, fat, cream-yellow, curled like a C, with a small brown head and six short legs, lying on top of a neat stack of vellum leaves as if it had been put there.");
+OLD.delete("card/line");
 /** Painted in the old manner: its webp is beside the others on this machine. `over.json` keeps the names for whoever has none. */
 const WEBP = `${homedir()}/pictures/webp/`, KEEP = here("./over.json");
 const painted = new Set(existsSync(WEBP) ? [...OLD.keys()].filter((k) => existsSync(`${WEBP}${k}.webp`)) : JSON.parse(readFileSync(KEEP, "utf8")));
@@ -82,6 +87,9 @@ function over(k, { as = k, more = "" } = {}) {
 }
 
 const rest = (...ids) => ids.map((i) => `foe/${i}`);
+/** The cards a first run sees soonest are asked for first: the starters, the commons, then by rarity; in two lists that can run side by side. */
+const RANK = JSON.parse(readFileSync(here("./card-order.json"), "utf8"));
+const cards = (first) => { const all = [...OLD.keys()].filter((k) => k.startsWith("card/")).sort((a, b) => (RANK.indexOf(a.slice(5)) + 1 || 999) - (RANK.indexOf(b.slice(5)) + 1 || 999)); return first ? all.slice(0, 50) : all.slice(50); };
 const LISTS = {
   // What the first fights need, whole: her, the shell behind her, Hanger wood and who lives in it.
   101: ["hero/idle", "hero/crush", "hero/jab", "hero/guard", "hero/hurt", ["hero/soft", { as: "hero/soft-a" }], "hero/soft-jab", "hero/soft-hurt", "hero/out", "hero/soft-out", "cast/stand", "cast/fallen",
@@ -94,7 +102,8 @@ const LISTS = {
     ...rest("victuallers-man", "victuallers-man-2", "victuallers-man-3", "blackbeetle", "blackbeetle-headless", "sabre-wasp", "chinch", "chinch-full", "dubber", "spitter", "long-legs", "chucker-out", "chucker-out-2", "earwig", "earwig-bare", "earwig-young", "thumb-splitter", "queue-1", "queue-2", "queue-3", "queue-4", "death-watch", "number-nine", "number-nine-shut", "robber", "victualler")],
   104: ["ground/king-stairs", "ground/king-back", "ground/king-door", "person/loy",
     ...rest("vinegaroon", "seam-louse", "courser", "doorhead", "doorhead-open", "master-gunner", "barber-surgeon", "taster", "headsman", "petitioner", "sir-aubrey", "bet-hannaway", "kings-leg", "kings-tongue", "dowager-1", "dowager-2", "king-at-nineteen", "loy-kings-shell", "loy-hers", "loy-running", "loy-sitting", "loy-walks", "loy-gauntlet")],
-  105: [...OLD.keys()].filter((k) => k.startsWith("card/")),
+  105: cards(true),
+  109: cards(false),
   106: [...OLD.keys()].filter((k) => /^(page|person)\//.test(k) && k !== "person/loy"),
   107: [...OLD.keys()].filter((k) => /^(scene|event)\//.test(k)),
   108: [...OLD.keys()].filter((k) => /^(relic|jar)\//.test(k)),
