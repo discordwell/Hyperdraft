@@ -7,7 +7,7 @@ import type { Pool } from "../place.ts";
 
 /**
  * A fight's odd rule in words: `line`, said large before the first card, and `short`, which stays by END TURN for the
- * whole fight. A fight with neither has no odd rule. The numbers in them are the data's own, written in from it.
+ * whole fight, or "" where the table shows it all along. A fight with neither has no odd rule. The numbers in them are the data's own, written in from it.
  */
 export type Says = { readonly line: string; readonly short: string };
 

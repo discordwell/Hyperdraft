@@ -26,7 +26,7 @@ const mostOf = (b: Bar): Kind | null => {
 };
 
 /** So many of the Sergeant's men left standing go home as he falls: none, and there is nothing in it. */
-const homes = (n: number): SpotDid | null => (n === 0 ? null : { n, ends: true, name: `${n} ${n === 1 ? "goes" : "go"} home`, pays: [{ pays: "here", says: `${n} ${n === 1 ? "man" : "men"} fewer at the Pay Wagon`, later: true }], says: `${n === 1 ? "His last man goes" : `His ${numberWord(n)} men go`} home, and it's over.` });
+const homes = (n: number): SpotDid | null => (n === 0 ? null : { n, ends: true, name: `${n} ${n === 1 ? "goes" : "go"} home`, pays: [{ pays: "here", says: `${n} ${n === 1 ? "plate" : "plates"} off the Pay Wagon`, later: true }], says: `${n === 1 ? "His last man goes" : `His ${numberWord(n)} men go`} home, and it's over.` });
 
 /** The three landings of the stair by night: so many flights up, the last for so much. */
 const FLIGHTS = 3;

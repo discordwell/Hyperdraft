@@ -87,7 +87,7 @@ let astray = 0;
 /** A board of the page's size, before it is shown anything. */
 function up(w = 1728, h = 934, phone = false, calm = true): Stage {
   const k = w / 1728;
-  const stage = new Made({ dataset: {}, style: {}, append: () => undefined, replaceChildren: () => undefined, querySelector: () => null } as unknown as HTMLElement, {
+  const stage = new Made({ dataset: {}, style: {}, append: () => undefined, replaceChildren: () => undefined, querySelector: () => null, querySelectorAll: () => [] } as unknown as HTMLElement, {
     rules, calm, say: () => undefined, act: (key: string) => void done.push(key), note: (what: { readonly text: string } | null) => { noted = what?.text ?? null; return true; }, tell: (what: ({ readonly told: { readonly title: string } } & NonNullable<typeof asks>) | null) => { card = what?.told.title ?? null; asks = what; }, city: null, living: (now: Living, goes: Goes) => { if (lit.at(-1) !== now.lights) lit.push(now.lights); bar = { now, goes }; },
     her: { place: (id: string) => (cargo.get(id) ?? (id.startsWith("rib:") ? { x: (1100 - 140 * +id.slice(4) + astray) * k, y: 0.58 * h, r: 40 * k } : null)), coming: () => coming, under: () => null, canvas: () => null, grasps: whole, arms: (host: HTMLElement) => (whole ? { ...makeArms(host, () => null), draw: (arms: readonly Reach[]) => { reached = arms; } } : makeArms(host, () => null)), tell: () => undefined, boxes: () => [...cargo.keys()], paint: (id: string) => (cargo.has(id) ? `paint of ${id}` : null), lifted: () => undefined },
   } as unknown as ConstructorParameters<typeof Stage>[1]);
@@ -887,6 +887,20 @@ test("a thing a ship is going for is ringed while the ship gets there, and not w
     const p = seen.p(id);
     expect(does(s.foes[0] as never, s.foes[0]!.acts[0] as never, rules.ends(s as unknown as Fight), () => false), `hull ${hull}`).toBe(goes);
     expect(rings.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 2 && q.color === C.hurt), `hull ${hull}`).toBe(goes);
+    stage.dispose();
+  }
+});
+
+test("a ship that goes off unbroken has no number behind its hull; one that breaks before it can has its cross", async () => {
+  // "30 →30" stood at a Snatcher that left with a container (2026-12-23).
+  for (const [hull, behind] of [[30, []], [2, ["✕"]]] as const) {
+    const s = board({ hand: ["palm:3"], foes: [{ kind: "bailiff", hull, pull: 9 }], things: [{ kind: "crate", n: 7 }], on: { a0: "f1" }, turn: 2 }), taken = s.things.pop()!;
+    s.foes[0]!.has = [taken as never]; s.foes[0]!.acts = [{ t: "leave" }];
+    const stage = up();
+    await lies(stage, s);
+    expect(rules.ends(s as unknown as Fight).state.foes, `hull ${hull}`).toEqual([]);
+    const own = written.find((q) => q.s === String(hull))!;
+    expect(written.filter((q) => q.s === "✕" || /^→\d+$/.test(q.s)).filter((q) => Math.abs(q.y + q.h / 2 - own.y - own.h / 2) < 6 && Math.abs(q.x - own.x) < 90).map((q) => q.s), `hull ${hull}`).toEqual(behind);
     stage.dispose();
   }
 });

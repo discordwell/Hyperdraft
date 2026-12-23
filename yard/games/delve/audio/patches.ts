@@ -750,6 +750,21 @@ export const DRAWN: { readonly [K in DelveSound]: Patch } = {
     [[0.13, 1], [0.19, 0.3], [0.235, 0.24], [0.27, 0.18], [0.297, 0.12]].forEach(([at, amp]) => s.modal(at!, [{ f, decay: 0.05, amp: amp! * 0.6 }, { f: f * 1.51, decay: 0.035, amp: amp! * 0.4 }]));
   }),
   // The hand is full: a dull refusal.
+  // Something knocks behind the title's shut gate: a fist on thick oak, its bars jumping in their holes, and the vault behind it
+  // giving the blow back.
+  "gate.knock": fx(560, 1, (s) => {
+    const f = s.vary(126, 0.03);
+    s.modal(0, [
+      { f, decay: 0.2, amp: 0.8 },
+      { f: f * 2.71, decay: 0.12, amp: 0.55 },
+      { f: f * 4.6, decay: 0.07, amp: 0.3 },
+      { f: f * 7.3, decay: 0.03, amp: 0.15 },
+    ]);
+    thump(s, 0.002, 96, 0.2, 0.7);
+    s.burst({ at: 0, dur: 0.035, type: "bandpass", freq: 880, q: 0.8, attack: 0.0008, peak: 0.6 });
+    s.grains({ at: 0.025, span: 0.15, count: 8, dur: [0.003, 0.008], freq: [1300, 3400], q: 5, db: [-24, -14] });
+    s.burst({ at: 0.03, dur: 0.48, type: "lowpass", freq: 460, q: 0.7, attack: 0.03, peak: 0.16 });
+  }),
   "ui.full": fx(120, -2, (s) => {
     s.tone({ type: "triangle", freq: 220, to: 180, at: 0, dur: 0.07, attack: 0.001 });
     s.burst({ at: 0, dur: 0.02, type: "lowpass", freq: 400, attack: 0.0008, peak: 0.5 });

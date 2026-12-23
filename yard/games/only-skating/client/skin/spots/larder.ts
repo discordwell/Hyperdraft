@@ -81,9 +81,12 @@ const set: SpotSet = {
       } else {
         // The Cook's knives, stuck in the back of her shelf where he left them.
         for (const [a, h, t] of [[640, 150, .06], [700, 190, -.05], [764, 164, .1], [826, 128, -.12]] as const) { const g = new T.Group(); g.position.set(a, 0, -30); g.rotation.z = t; at.add(g); plate(g, P.steel, [[-17, 6], [15, 6], [19, h*.6], [-13, h*.62], [-19, h*.3]], 0, 5, 1); rod(g, P.hide, [2, h*.6, 2], [2, h, 2], 10, 11); for (const q of [.72, .88]) egg(g, P.brass, 2, h*q, 13, 3.4); }
-        tin(at, -30, 0, -36, 1, P.lip, .3); tin(at, 890, 0, -34, .86, P.blue, -.2);
+        tin(at, -30, 0, -36, 1, P.lip, .3);
       }
     }
+
+    // And a chest of them at the end of hers, that nobody has got the lid off yet. It goes with her shelf.
+    const chest = k.part(k.pin(.336, hero.y, 2.6)) as Group; box(chest, 0x8a6a44, 0, 77, -8, 168, 154, 92, 5); for (const b of [51, 103]) box(chest, P.bark, 0, b, 38.5, 164, 3, 1.5); for (const b of [4, 150]) box(chest, P.wood, 0, b, 30, 174, 10, 24, 2); for (const a of [-76, 76]) for (const b of [25, 77, 129]) egg(chest, P.nickel, a, b, 39, 3.2);
 
     // ---- where they stand: a loading step, wet; crates of it for the one behind ----
     k.ground(.425, 1.06, floor, P.shadow, P.steel); for (let u = .44; u<1.05; u += .047) { box(deck, P.deep, x(u), walk-26, 5, 3, 34, 3); if (r()<.5) loft(deck, P.frost, [[walk-10, 9, 4], [walk-24-r()*26, 3, 2], [walk-54, 0, 0]], 1, 0, 0, 6).position.set(x(u)+30, 0, 4); }
@@ -97,6 +100,7 @@ const set: SpotSet = {
     const drop = (i: number, s: number): void => {
       const { n, at } = racks[i]!, plank = up(high[n]!), tip = Math.min(1, s*3), fall = Math.max(0, (s-.24)/.76);
       at.rotation.z = -.34*tip*tip-(n === 1 ? .9*fall : .5*fall); at.position.set(n === 1 ? 120*fall : 60*fall, plank-1500*fall*fall, 0); at.visible = s<1;
+      if (n === 1) { chest.rotation.z = -1.3*fall; chest.position.set(150*fall, -1500*fall*fall, 0); chest.visible = s<1; }
     };
     return { play: { shelves: (t) => racks.forEach((_, i) => drop(i, Math.min(1, Math.max(0, t*4-i)))) },
       idle(time) { clock.value = time; push(glow, time === 0 ? 1 : (Math.sin(time*31)>.97 || Math.sin(time*1.3)>.995 ? .55 : 1)); push(breath, 1); } };

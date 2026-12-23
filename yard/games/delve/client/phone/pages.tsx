@@ -307,11 +307,13 @@ export function phoneRestLayout(size: Size, need: { readonly choosing?: boolean;
 // ---- the reward -----------------------------------------------------------------------------------------------------
 
 export type RewardNeeds = {
-  readonly kind: "fight" | "prize" | "opening";
+  readonly kind: "fight" | "opening";
   readonly cards: number;
   readonly relics: number;
   /** The marks of what the fight gave (health, gold, each metal dug, a harder fight's pay). */
   readonly gains: number;
+  /** Whether one waits with the act's boss, where no dig on shows him. */
+  readonly waits?: boolean;
   readonly next: boolean;
   readonly skip: boolean;
   readonly tiles: number;
@@ -352,59 +354,44 @@ function phonePair(w: number, h: number): PairBox {
   };
 }
 
-/** The reward's heading's width beside the next fight's line ("You won the fight." at 15 px, and "Take a card." under it). */
+/** The opening's heading's width beside the next fight's line. */
 export const REWARD_HEAD_W = 170;
 
-/** A gain's mark: its glyph and "+21" at 16 px, three to the column's row. */
+/** A gain's mark: its glyph and "+21" at 16 px. */
 export const GAIN = { w: 50, h: TAP } as const;
 
 /** Dig on's height in the column (digon.tsx), where it has the room: a line for the ore and the noise, and his health under the figure. */
 export const PHONE_DIG_ON_H = 60;
 
 /**
- * The reward: the heading (and "Take a card." after it) over the next fight's line, the cards offered (or the keepsakes,
- * a row each), and in the column what the fight gave, the forge and Skip. On the run's opening reward, where the forge
- * holds nothing, the column holds the opening's two lines instead. The cards keep the read face's least width (136); a
- * row of four too wide for the room scrolls (`cardsScroll`).
+ * The reward: a won fight's end is a place (`wonLayout`). The run's opening has its heading by the next fight's line over
+ * the cards offered (or the keepsakes, a row each), and in the column its two lines, the forge where it holds a raise, and
+ * Skip. The cards keep the read face's least width (136); a row of four too wide for the room scrolls (`cardsScroll`).
  *
  * The first morning's three pairs (2026-12-22) take the page's whole width: six cards do not stand beside the column. Its
  * two lines, the next fight and Skip stand in the heading's row; with a raise to offer or a leftover action, which the
  * first morning has neither of, the column stays and the pairs scroll.
  */
 export function phoneRewardLayout(size: Size, need: RewardNeeds): Page & { readonly face: { readonly w: number; readonly h: number }; readonly pair: PairBox | null; readonly cardsScroll: boolean; readonly relicsScroll: boolean; readonly forgeScrolls: boolean } {
+  if (need.kind === "fight") return wonLayout(size, need);
   if (need.pairs === true && need.tiles === 0 && need.leftover === 0) return morningLayout(size, need);
   const col = column(size);
   const ways = wayParts(col, [...Array.from({ length: need.leftover }, (_, i) => `leftover ${i + 1}`), ...(need.skip ? ["skip"] : [])]);
   const parts: Part[] = [...ways.parts];
-  let top = col.y, foot = ways.top - (ways.parts.length > 0 ? GAP : 0);
-  if (need.kind === "opening") {
-    // The opening's two lines (views.tsx `OPENING_STORY`, `OPENING_RULE`) at 13 px in the column, over the forge if any.
-    // The opening's lines take the column down to the ways on, less the forge's head where it holds raises; on a short
-    // phone they scroll inside it. Regression (delve-merge, 2026-12-20; the second touch player at 800 and 750): they
-    // took the whole column, the forge drew nothing, and its line of what a raise takes was missing.
-    // A finger presses a tile in the forge's window, so it keeps a tile's room under the head (delve-merge, 2026-12-20, the
-    // phone checks: at 800 and 750 the head alone stood in a 44 px window, each tile scrolled through it 40 px high).
-    const forge = need.tiles > 0 ? FORGE_LEAST + TILE.h + 4 + GAP : 0;
-    const h = Math.min((Math.ceil(textW(need.openingChars, 13) / (col.w - 16)) + 2) * lineH(13) + 8, foot - top - forge);
-    parts.push(part("opening lines", "words", { x: col.x, y: top, w: col.w, h }, { px: 13 }));
-    top += h + GAP;
-  } else {
-    // From the foot up: Skip, dig on, what the fight gave; and the forge from the top, so a second row of what the fight
-    // gave takes its lower tiles and moves none (the desk's `rewardPlaces`; 2026-12-23).
-    const rows = Math.ceil(need.gains / 3);
-    const gains = rows * (GAIN.h + 2) - 2;
-    if (need.digOn === true) {
-      const h = Math.max(TAP, Math.min(PHONE_DIG_ON_H, foot - top - (rows > 0 ? GAP + gains : 0)));
-      foot -= h;
-      parts.push(part("dig on", "control", { x: col.x, y: foot, w: col.w, h }, { px: 14 }));
-      foot -= GAP;
-    }
-    if (rows > 0) foot -= gains;
-    for (let i = 0; i < need.gains; i++) parts.push(part(`gain ${i + 1}`, "explain", { x: col.x + (i % 3) * (GAIN.w + 3), y: foot + Math.floor(i / 3) * (GAIN.h + 2), w: GAIN.w, h: GAIN.h }, { px: 16 }));
-    if (rows > 0) foot -= GAP;
-  }
+  let top = col.y;
+  const foot = ways.top - (ways.parts.length > 0 ? GAP : 0);
+  // The opening's two lines (views.tsx `OPENING_STORY`, `OPENING_RULE`) at 13 px in the column, over the forge if any.
+  // The opening's lines take the column down to the ways on, less the forge's head where it holds raises; on a short
+  // phone they scroll inside it. Regression (delve-merge, 2026-12-20; the second touch player at 800 and 750): they
+  // took the whole column, the forge drew nothing, and its line of what a raise takes was missing.
+  // A finger presses a tile in the forge's window, so it keeps a tile's room under the head (delve-merge, 2026-12-20, the
+  // phone checks: at 800 and 750 the head alone stood in a 44 px window, each tile scrolled through it 40 px high).
+  const forge = need.tiles > 0 ? FORGE_LEAST + TILE.h + 4 + GAP : 0;
+  const h = Math.min((Math.ceil(textW(need.openingChars, 13) / (col.w - 16)) + 2) * lineH(13) + 8, foot - top - forge);
+  parts.push(part("opening lines", "words", { x: col.x, y: top, w: col.w, h }, { px: 13 }));
+  top += h + GAP;
   let forgeScrolls = false;
-  if (need.kind !== "opening" || need.tiles > 0) {
+  if (need.tiles > 0) {
     const f = forgeParts({ x: col.x, y: top, w: col.w, h: foot - top }, need.tiles);
     parts.push(...f.parts);
     forgeScrolls = f.scrolls;
@@ -437,23 +424,105 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds): Page & { reado
       if (r.x + r.w <= room.x + room.w + 0.5) parts.push(part(`card ${i + 1}`, "control", r, { in: "offer" }));
     }
   } else if (need.relics > 0) {
-    // A keepsake a row: its picture, its name and words at 12 px, and the control that takes it.
-    // Its name leads its words on their first line, and a twelfth more for what breaks at spaces waste. Rows the room
-    // cannot hold scroll in it (`relicsScroll`).
-    const textW_ = room.w - RELIC_PIC - TAKE_W - 3 * 8;
-    const lines = Math.ceil((textW(need.relicChars, 12) * 13) / 12 / Math.max(1, textW_));
-    const rowH = Math.max(56, lines * lineH(12) + 10);
-    relicsScroll = need.relics * rowH + (need.relics - 1) * GAP > room.h + 0.5;
-    parts.push(part("offer", "area", room));
-    for (let i = 0; i < need.relics; i++) {
-      const ry = room.y + i * (rowH + GAP);
-      if (ry + rowH > room.y + room.h + 0.5) break;
-      parts.push(part(`relic ${i + 1}`, "picture", { x: room.x, y: ry + (rowH - RELIC_PIC) / 2, w: RELIC_PIC, h: RELIC_PIC }, { in: "offer" }));
-      parts.push(part(`relic ${i + 1} words`, "words", { x: room.x + RELIC_PIC + 8, y: ry, w: textW_, h: rowH }, { in: "offer", px: 12 }));
-      parts.push(part(`take ${i + 1}`, "control", { x: room.x + room.w - TAKE_W, y: ry + (rowH - TAP) / 2, w: TAKE_W, h: TAP }, { in: "offer", px: 14 }));
-    }
+    // Rows the room cannot hold scroll in it (`relicsScroll`).
+    const r = relicParts(room, need.relics, need.relicChars);
+    parts.push(...r.parts);
+    relicsScroll = r.scrolls;
   }
   return { size, parts, face, pair, cardsScroll, relicsScroll, forgeScrolls };
+}
+
+/** The keepsakes offered in `room`, a row each, and their parts: its picture, its name and words at 12 px, and the control that takes it. */
+function relicParts(room: Rect, n: number, chars: number): { readonly parts: Part[]; readonly scrolls: boolean } {
+  const words = room.w - RELIC_PIC - TAKE_W - 3 * 8, lines = Math.ceil((textW(chars, 12) * 13) / 12 / Math.max(1, words));
+  const h = Math.max(56, lines * lineH(12) + 10), parts: Part[] = [part("offer", "area", room)];
+  for (let i = 0; i < n; i++) {
+    const y = room.y + i * (h + GAP);
+    if (y + h > room.y + room.h + 0.5) break;
+    parts.push(part(`relic ${i + 1}`, "picture", { x: room.x, y: y + (h - RELIC_PIC) / 2, w: RELIC_PIC, h: RELIC_PIC }, { in: "offer" }));
+    parts.push(part(`relic ${i + 1} words`, "words", { x: room.x + RELIC_PIC + 8, y, w: words, h }, { in: "offer", px: 12 }));
+    parts.push(part(`take ${i + 1}`, "control", { x: room.x + room.w - TAKE_W, y: y + (h - TAP) / 2, w: TAKE_W, h: TAP }, { in: "offer", px: 14 }));
+  }
+  return { parts, scrolls: n * h + (n - 1) * GAP > room.h + 0.5 };
+}
+
+/** How far down a won fight's page she stands, a little over the row her tiles lie in, and how far up from there the rock's foot is (../slabs.tsx). */
+export const wonGround = (size: Size): number => size.h - FOOT - TILE.h - 4 - 14;
+export const WON_SILL = 18;
+
+/**
+ * The end of a won fight, a place (../slabs.tsx; 2026-12-23, asked for): what is offered stands in the rock at the
+ * middle, and in the column the black way out over the hole she digs on in. What the fight gave stands at the left, over
+ * Wren, and her pack's tiles in a row at the foot; a phone too short for that has them between the way out and the hole.
+ */
+function wonLayout(size: Size, need: RewardNeeds): ReturnType<typeof phoneRewardLayout> {
+  const col = column(size), c = content(size, true), parts: Part[] = [], row = TILE.h + 4;
+  const ledge = need.tiles > 0 && c.h - Math.ceil(READ_FACE_LEAST * 1.4) - GAP >= row;
+  const room: Rect = { ...c, h: c.h - (ledge ? row + GAP : 0) };
+  // The column, from its foot: the hole, a leftover action, and the way out takes what is left.
+  let foot = col.y + col.h;
+  const beside = need.tiles > 0 && !ledge && need.leftover === 0, most = foot - col.y - (beside ? row + GAP : 0) - need.leftover * (TAP + GAP) - TAP - GAP;
+  if (need.digOn === true) {
+    const h = Math.max(TAP, Math.min(PHONE_DIG_ON_H, most));
+    parts.push(part("dig on", "control", { x: col.x, y: foot - h, w: col.w, h }, { px: 14 }));
+    foot -= h + GAP;
+  }
+  // Who waits with the act's boss stands where the hole would: he is wider than what the fight gave.
+  if (need.waits === true) {
+    parts.push(part("waits", "explain", { x: col.x, y: foot - TAP, w: col.w, h: TAP }, { px: 12 }));
+    foot -= TAP + GAP;
+  }
+  for (let i = need.leftover; i > 0; i--) {
+    parts.push(part(`leftover ${i}`, "control", { x: col.x, y: foot - TAP, w: col.w, h: TAP }, { px: 14 }));
+    foot -= TAP + GAP;
+  }
+  // On the shortest phone what the fight gave needs the page's whole height, and the tiles start beside it.
+  const past = ledge && need.gains * GAIN.h > room.h ? GAIN.w + GAP : 0;
+  let forge: Rect | null = ledge ? { x: c.x + past, y: c.y + c.h - row, w: c.w - past, h: row } : null;
+  if (beside) {
+    forge = { x: col.x, y: foot - row, w: col.w, h: row };
+    foot -= row + GAP;
+  }
+  if (forge !== null) {
+    parts.push(part("forge", "area", forge));
+    const fit = ledge ? Math.floor((forge.w - 4 + TILE_GAP) / (TILE.w + TILE_GAP)) : 1;
+    for (let i = 0; i < Math.min(fit, need.tiles); i++) parts.push(part(`tile ${i + 1}`, "control", { x: forge.x + 2 + i * (TILE.w + TILE_GAP), y: forge.y + 2, w: TILE.w, h: TILE.h }, { in: "forge", px: 12 }));
+  }
+  // The fight that comes next stands over the way to it, or on a short phone under what this one gave.
+  const over = need.next && foot - col.y >= 2 * TAP + GAP;
+  if (over) parts.push(part("next", "explain", { x: col.x, y: col.y, w: col.w, h: TAP }, { px: 13 }));
+  const top = col.y + (over ? TAP + GAP : 0);
+  if (need.skip) parts.push(part("skip", "control", { x: col.x, y: top, w: col.w, h: Math.max(TAP, Math.min(foot, wonGround(size) - WON_SILL) - top) }, { px: 14 }));
+  const { cards: n } = need, strip = need.gains > 0 || (need.next && !over) ? GAIN.w + GAP : 0, open: Rect = { ...room, x: room.x + strip, w: room.w - strip };
+  let face = { w: 0, h: 0 }, pair: PairBox | null = null, cardsScroll = false, relicsScroll = false, left = open.x;
+  if (need.pairs === true) {
+    const r = pairParts(open, n);
+    parts.push(...r.parts);
+    ({ pair, scrolls: cardsScroll } = r);
+  } else if (n > 0) {
+    const w = Math.max(READ_FACE_LEAST, Math.min(READ_FACE_MOST.w, Math.floor(Math.min(READ_FACE_MOST.h, room.h) / 1.4), Math.floor((open.w - (n - 1) * GAP) / n)));
+    face = { w, h: Math.round(w * 1.4) };
+    const span = n * w + (n - 1) * GAP;
+    cardsScroll = span > open.w + 0.5;
+    left = cardsScroll ? open.x : open.x + open.w - span;
+    parts.push(part("offer", "area", { ...room, x: left, w: room.x + room.w - left }));
+    for (let i = 0; i < n; i++) {
+      const r = { x: left + i * (w + GAP), y: room.y, w, h: face.h };
+      if (r.x + r.w <= room.x + room.w + 0.5) parts.push(part(`card ${i + 1}`, "control", r, { in: "offer" }));
+    }
+  } else if (need.relics > 0) {
+    const r = relicParts(open, need.relics, need.relicChars);
+    parts.push(...r.parts);
+    relicsScroll = r.scrolls;
+  }
+  const across = Math.max(1, Math.min(3, Math.floor((left - c.x) / (GAIN.w + 3))));
+  const gainRows = Math.ceil(need.gains / across), step = Math.max(GAIN.h, Math.min(GAIN.h + 2, Math.floor(room.h / Math.max(1, gainRows))));
+  for (let i = 0; i < need.gains; i++) parts.push(part(`gain ${i + 1}`, "explain", { x: c.x + (i % across) * (GAIN.w + 3), y: c.y + Math.floor(i / across) * step, w: GAIN.w, h: GAIN.h }, { px: 16 }));
+  if (need.next && !over) {
+    const y = c.y + gainRows * step;
+    if (y + TAP <= room.y + room.h) parts.push(part("next", "explain", { x: c.x, y, w: left - c.x - GAP, h: room.y + room.h - y }, { px: 11 }));
+  }
+  return { size, parts, face, pair, cardsScroll, relicsScroll, forgeScrolls: forge !== null && need.tiles * (TILE.w + TILE_GAP) > forge.w };
 }
 
 /** A row of `n` pairs across `room`, scrolling where two readable faces a pair do not fit it, and their parts. */

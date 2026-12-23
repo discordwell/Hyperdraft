@@ -211,7 +211,7 @@ export function rulesAt(t: LineTuning): readonly MechRule[] {
     { id: "line.trick", text: `Playing a card deals nothing. It adds its points to the line. A trick also puts its symbols on the bar: ${kinds}. A card with no symbol is plain.` },
     { id: "line.words", text: `What a card says after "Ride:" happens each time you ride with it in the line. What it says after "Land:" happens when you land it. What it says after "In the line:" holds for as long as it is in the line.` },
     { id: "line.style", text: `A ${STYLE} is not a trick and joins no line. It stays in play until the fight ends, and does what it says each time.` },
-    { id: "line.end", text: "You end your turn by landing the line on a foe or by riding on. With nothing in the line, you can only ride on." },
+    { id: "line.end", text: "You end your turn by landing the line on a foe or by riding on. With nothing in the line, or only what stayed there from a landing, you can only ride on." },
     {
       id: "line.landing",
       text: `A landing hits the foe you pick for the line's total. The multiplier works on the points of tricks. The points of plain cards add after. What fells a foe carries on to the next foe on its right, then round from the left, through each one's Block. Then the line and the bar are empty.`,

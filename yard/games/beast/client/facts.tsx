@@ -1584,6 +1584,9 @@ function madeFor(variant: string | null): { readonly frames: readonly FrameRecor
   return m;
 }
 
+/** Hands the page frames made elsewhere: a page test's, made once in a run of the tests (test/scripted.ts). */
+export const handFrames = (variant: string | null, s: { readonly frames: readonly FrameRecord[]; readonly history: History }): void => void made.set(variant, s);
+
 /** A tag's value (`name:<value>`), or undefined where no tag names it. */
 const tagOf = (tags: readonly string[], name: string): string | undefined => tags.find((t) => t.startsWith(`${name}:`))?.slice(name.length + 1);
 
