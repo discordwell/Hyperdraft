@@ -193,7 +193,7 @@ A hooded seal can dive deeper than a kilometre, and on some dives it stops swimm
 - **What is seen.** It hangs nose down, eyes shut, sinking like a leaf, and has no strike on the board. Its health says 60 -> 78 before END TURN, and with each turn slept through it is bigger. Tell one follower to strike it and the forecast shows its eye open and its strikes with their numbers; take the order back and it sleeps again. Awake, a red balloon stands out of its nose.
 - **Figure.** A long grey seal with black blotches, thick in the middle, small flippers. Two states that must be told apart at a glance: asleep, nose down, eyes shut, turning slowly as it sinks, all grey; awake, upright, mouth open, a red balloon as big as its head out of one nostril. idle and coil in each state; strike: lunges from the chest, balloon swinging. hit, asleep: the eyes snap open.
 - **Engine.** Words A and C together: it is asleep or awake, which foeTakes (the one place that hurts a foe) or turn 5 changes, and that picks the form of its turn. Its waking turns are counted from the turn it woke. The form is picked again as the hunt's turn begins, so that this turn's blow wakes it in time to strike back; never before turn 2.
-- **By hand.** Hard, 80 health: woken on turn 1 or 2 a finished deck won on turn 4 and lost 6; let sleep it is a longer hunt and no dearer for a deck that grows.
+- **By hand.** Hard, 80 health: two finished decks won on turn 4. One woke it at once and lost 6; the other let it sleep to 96, woke it with a blow of 46 and lost 14.
 
 ### A Sea Serpent (`a2-oarfish`, plain)
 
@@ -291,7 +291,7 @@ Squid grow faster than nearly anything else in the sea, and many eat a tenth of 
 - **Who shines.** Lifts whoever goes straight for the hunter, whoever has many small bodies to stand before many small strikes, and Glow, which dims without killing. Heat ink and thorns think twice, and so does a deck that lives on what dead kin leave.
 - **What is seen.** A Squid that sinks does not go down: it goes into the Cold Squid's arms and is eaten. The plate counts them, and in each strike that is owed to one there is that one, small, behind the number. A guard that would sink one shows the strike it will bring before END TURN.
 - **Engine.** Word I, `cannibal`: heard where a kin sinks, and a form of its turn for each it has eaten. With Blot it eats nobody on a turn she inks.
-- **By hand.** Hard, 80 health: finished decks won on turns 5 and 6 and lost 17 and 32, the second after it had sunk all four.
+- **By hand.** Hard, 80 health: two finished decks won on turns 5 and 6 and lost 8 and 10. Each had inked Heat over both Squids on turn 1, and by turn 5 stood against six strikes.
 
 ### Fangtooth (`a2-fangtooth`, hard)
 
