@@ -70,6 +70,7 @@
 /* what is asked for, when Go is pressed too early */
 /* what is asked for when Go is pressed too early lights up once; Go itself is heavy (press.js) */.road .stirs{animation:asks .7s ease-out}@keyframes asks{0%,35%{filter:brightness(1.7)}}@media(prefers-reduced-motion:reduce){.road .stirs{animation:none;outline:2px solid var(--her-edge)}}
 :where(.road) .beside{position:absolute;z-index:8}.road .beside,.road .beside *{pointer-events:none}.road .beside .card{width:216px;height:auto;box-shadow:0 0 0 1px var(--star),0 -8px 30px var(--space)}.road .beside .brief{display:none}.road .beside .all{display:block;margin-top:58px;font-size:max(14px,var(--least));line-height:1.2}.road .beside>p{padding:5px 12px;--plate:var(--dusk);--lit:var(--hers-too);--seam:transparent;--cut:7px;font-weight:600}
+.road .berths.tight :is(b,s){display:none}
 :where(.road) .berths small{position:absolute;bottom:0;left:0;right:0;text-align:center;color:var(--star);font:500 max(14px,var(--least)) Barlow}
 .phone .box.ends{padding-bottom:12px}
 /* What hangs at a stop, each in a place of its own, so that nothing ever lies on a name (the lead, 2026-12-23): 1 or 2, or what it costs to be turned there, on the left end of the ring, where her course comes in; his part over the right end; the name and one line more below. A lane is as close to the next as the ring and two lines are high. */
