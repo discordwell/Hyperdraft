@@ -195,15 +195,15 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     head.rotation.x += .06 * f;
     // He trembles, and the bars with him.
     const shiver = f * shaking();
-    suit.rotation.z += .03 * shiver;
-    head.rotation.z -= .06 * shiver;
+    suit.rotation.z += .055 * shiver;
+    head.rotation.z -= .13 * shiver;
     for (const { side, wave, arm, elbow, palm } of arms) {
       arm.position.y -= f * (5 - 1.6 * breath);
       // His hands come in: the one he waves with to his mouth, the other before his belly.
-      arm.rotation.z = mix(arm.rotation.z, side * -.34, f);
+      arm.rotation.z = mix(arm.rotation.z, side * -.34, f) + side * .09 * shiver;
       arm.rotation.y = mix(arm.rotation.y, -side * (wave ? 1.05 : .95), f);
       elbow.rotation.z = mix(elbow.rotation.z, side * (wave ? .5 : 1.25), f);
-      palm.rotation.z = mix(palm.rotation.z, 0, f) + .16 * shiver;
+      palm.rotation.z = mix(palm.rotation.z, 0, f) + .3 * shiver;
     }
   };
 

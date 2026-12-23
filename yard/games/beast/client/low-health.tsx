@@ -1,12 +1,11 @@
-// His health running out (2026-12-23), seen and heard, and quietly. Under a third the room loses its colour, further the less
-// he has left, and his bar turns with it. Under a quarter he is afraid: his body shows it (skin/hero.ts), one lamp fails and
-// hums, he breathes fast, and every few seconds he trembles and his bars rattle with him. None of it is a number, and none
-// of it is any other game's sign: no heart is heard and no edge goes red (asked for so, 2026-12-23).
+// His health running out (2026-12-23), seen and heard, and quietly. Under a third his bar turns. Under a quarter he is
+// afraid: his body shows it (skin/hero.ts), one lamp fails and hums, he breathes fast, and every few seconds he trembles
+// and his bars rattle with him. It is he who tells it: no number, no heart, no red edge, and nothing over the picture
+// (asked for so, 2026-12-23).
 
 import type { CSSProperties } from "react";
 import { useEffect, useRef } from "react";
 import type { AudioBed } from "../../../packages/shell/src/game.ts";
-import type { Rect } from "../../../packages/shell/src/layout/screens.ts";
 import { PALETTE } from "./skin.tsx";
 import { SHIVER, fears, shakes, shiverAt } from "./skin/fear.ts";
 import { run, useMoves } from "./door.tsx";
@@ -21,10 +20,8 @@ export const isAfraid = (hp: number, max: number): boolean => hp > 0 && 4 * hp <
 /** Its red: his own pink gone dark, so it is no other sign's colour. */
 const RED = `color-mix(in srgb, ${PALETTE.pink} 62%, #300008)`;
 
-/** The room as he stands, its colour going: over the picture and under everything that is read. `bars`: how many are up. */
-export function LowRoom(props: { readonly rect: Rect; readonly hp: number; readonly max: number; readonly bars: number }) {
-  const { rect: r } = props;
-  const low = lowness(props.hp, props.max);
+/** His fear, for as long as a fight is on the page: it tells his body, his bars and the lamp, and draws nothing. `bars`: how many are up. */
+export function Fear(props: { readonly hp: number; readonly max: number; readonly bars: number }) {
   const afraid = isAfraid(props.hp, props.max);
   const store = useStore();
   const moves = useMoves();
@@ -54,19 +51,10 @@ export function LowRoom(props: { readonly rect: Rect; readonly hp: number; reado
       shakes(0, true);
     };
   }, [store, afraid, moves]);
-  return (
-    <div
-      data-low={low > 0 ? "" : undefined}
-      aria-hidden="true"
-      style={{
-        position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, pointerEvents: "none",
-        backdropFilter: low === 0 ? undefined : `saturate(${(0.7 - 0.35 * low).toFixed(2)})`,
-      }}
-    />
-  );
+  return null;
 }
 
-/** His plate's bar in the same red. */
+/** His plate's bar in it. */
 export const lowPlate = (hp: number, max: number): CSSProperties => (lowness(hp, max) > 0 ? ({ "--hp-hero": RED } as CSSProperties) : {});
 
 /** The bed of his fear, over the room's own. */
