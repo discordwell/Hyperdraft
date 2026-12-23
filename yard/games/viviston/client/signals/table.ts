@@ -16,10 +16,11 @@ export type Happens =
   | { readonly is: "crane"; readonly does: "gives" | "hangs" }
   /** Mirrors of the city, far off, turn their light on something, one after another. */
   | { readonly is: "mirrors"; readonly on: "bundle" | "craft" };
-/** `calls`: somebody is on the radio. Without `happens` whoever it is about lies beside her from the first (`story.tsx`), or it is not told yet. */
-export type Told = { readonly happens: Happens | null; readonly calls: boolean };
+/** `calls`: somebody is on the radio. */
+export type Told = { readonly happens: Happens; readonly calls: boolean };
 
-const calls: Told = { happens: null, calls: true }, silent: Told = { happens: null, calls: false };
+const lies = (id: string, { does = "lies", calls = true }: { readonly does?: "lies" | "drifts"; readonly calls?: boolean } = {}): Told => ({ happens: { is: "alongside", who: "ship", id, does }, calls });
+const comes = (id: string): Told => ({ happens: { is: "alongside", who: "person", id }, calls: true });
 export const HAPPENS: Readonly<Record<SignalId, Told>> = {
   knocking: { happens: { is: "container", does: "knocks" }, calls: false },
   ticking: { happens: { is: "hands", does: "stops short", with: "missile" }, calls: false },
@@ -35,7 +36,8 @@ export const HAPPENS: Readonly<Record<SignalId, Told>> = {
   armBack: { happens: { is: "crane", does: "hangs" }, calls: true },
   eastSide: { happens: { is: "mirrors", on: "bundle" }, calls: true },
   register: { happens: { is: "mirrors", on: "craft" }, calls: true },
-  asleep: silent, tableLaid: silent,
-  sister: calls, afloat: calls, fairExchange: calls, directions: calls, maudBack: calls, wilfBack: calls, usherAgain: calls, usherLast: calls, blanketBack: calls,
+  asleep: lies("picket", { does: "drifts", calls: false }), tableLaid: lies("properDistance", { calls: false }),
+  blanketBack: lies("picket"), directions: lies("porter"), fairExchange: lies("start"), afloat: lies("pigeon", { does: "drifts" }),
+  sister: comes("maud"), maudBack: comes("maud"), wilfBack: comes("wilf"), usherAgain: comes("usher"), usherLast: comes("usher"),
 };
 export const toldAt = (signal: string): Told | null => (HAPPENS as Readonly<Record<string, Told>>)[signal] ?? null;

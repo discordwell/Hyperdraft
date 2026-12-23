@@ -9,6 +9,8 @@ const HUES: Readonly<Record<string, Hue>> = {
   clinic: ["#e6e5dc", "#c9c9c1", "#8f938f", "#4a5152"],
   passenger: ["#7690ab", "#46617f", "#2d4259", "#16222f"],
 };
+/** Away from a dock the small one is as long as it looks, and lower. */
+const LOW: Readonly<Record<string, number>> = { passenger: 0.7 };
 /** Where a painting 1060 wide stands open, and where its plate is. */
 const OPEN = [206, 190, 660, 414] as const, PLATE = [150, 84, 768, 112] as const;
 const shut = new Map<string, HTMLCanvasElement>();
@@ -36,6 +38,21 @@ export function closed(id: string): HTMLCanvasElement | null {
   const falls = g.createLinearGradient(x, y, x + w, y + h);
   falls.addColorStop(0, "rgba(10,14,20,.34)"); falls.addColorStop(0.16, "rgba(10,14,20,0)"); falls.addColorStop(1, "rgba(10,14,20,.3)");
   g.fillStyle = falls; g.fillRect(x, y, w, h);
-  shut.set(id, c);
-  return c;
+  const low = LOW[id] ?? 1, done = low === 1 ? c : document.createElement("canvas");
+  if (done !== c) { done.width = c.width; done.height = Math.round(c.height * low); done.getContext("2d")!.drawImage(c, 0, 0, done.width, done.height); }
+  shut.set(id, done);
+  return done;
+}
+
+/** The hull of the slim Court ship, as shares of its painting: without it go the long spike and the small ones, which only a ship that fights has. */
+const HULL = [[0.29, 0.69], [0.33, 0.6], [0.425, 0.478], [0.57, 0.295], [0.77, 0.15], [0.975, 0.045], [0.94, 0.14], [0.825, 0.345], [0.658, 0.53], [0.547, 0.605], [0.425, 0.672], [0.3, 0.73]] as const;
+let bare: HTMLCanvasElement | null = null;
+export function unarmed(id: string): HTMLCanvasElement | null {
+  const im = picture(`foe/${id}`);
+  if (bare !== null || im === null) return bare;
+  bare = document.createElement("canvas"); bare.width = im.naturalWidth; bare.height = im.naturalHeight;
+  const g = bare.getContext("2d") as G;
+  g.beginPath(); HULL.forEach(([x, y], i) => (i === 0 ? g.moveTo(x * bare!.width, y * bare!.height) : g.lineTo(x * bare!.width, y * bare!.height))); g.closePath(); g.clip();
+  g.drawImage(im, 0, 0);
+  return bare;
 }

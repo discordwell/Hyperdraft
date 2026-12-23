@@ -12,7 +12,7 @@ import { body } from "../ship.ts";
 import { ahead } from "../../ship-painted/ahead.ts";
 import { pace } from "../../ship/watch.ts";
 import type { Cue } from "./heard.ts";
-import { cues } from "./heard.ts";
+import { cues, voice } from "./heard.ts";
 import type { G, Palm, Place, Root } from "./scene.ts";
 import { AFTER, clamp, hangs, soft } from "./scene.ts";
 import { brings, shows } from "./shows.ts";
@@ -40,9 +40,9 @@ function says(all: readonly Cue[], when: string): ReturnType<typeof setTimeout>[
   done = when;
   return waits;
 }
-/** A signal where nothing happens but that somebody is on the radio, or nobody. */
+/** A signal with a painting: there somebody is only heard on the radio, or nobody. */
 export function Calls({ calls, when }: { readonly calls: boolean; readonly when: string }): ReactNode {
-  useEffect(() => { const waits = says(cues({ happens: null, calls }), when); return () => waits.forEach(clearTimeout); }, [calls, when]);
+  useEffect(() => { const waits = says(voice(calls), when); return () => waits.forEach(clearTimeout); }, [calls, when]);
   return null;
 }
 /** `when`: the day and place of the run, so that the same signal is told once. `box`: which container it is about. */
@@ -63,12 +63,16 @@ export function Happens({ what, told, when, arms: kinds, box, room, container }:
     let frame = 0, size = "", from = -1, ready = false, last: readonly Reach[] = [];
     let waits: ReturnType<typeof setTimeout>[] = [];
     const roots: (Root | null)[] = kinds.map(() => null);
+    // What sits in her is seen as she sails in; all else begins when she is there.
+    const sits = what.is === "hands" && what.with === "missile";
     const begins = performance.now() + (document.body.dataset["came"] === "chart" ? SAILS * moves() : 0);
     const draw = (t: number): void => {
       frame = requestAnimationFrame(draw);
       const ship = her(), here = from >= 0 || brings(what, container.paint);
-      if (ship === null || ship.coming() || !ready || t < begins || (!here && t < begins + WAITS)) return;
-      if (from < 0) {
+      if (ship === null || ship.coming() || !ready) return;
+      const early = from < 0 && (t < begins || (!here && t < begins + WAITS));
+      if (early && !sits) return;
+      if (!early && from < 0) {
         from = t;
         void ship.tell({ hang: false });
         waits = says(cues(told), when);
@@ -86,6 +90,7 @@ export function Happens({ what, told, when, arms: kinds, box, room, container }:
         room: { left: room.left * s + box.offset.x, right: room.right * s + box.offset.x, top: room.top * s + box.offset.y, bottom: room.bottom * s + box.offset.y },
       };
       for (const { g } of [back, front]) { g.setTransform(dots, 0, 0, dots, 0, 0); g.clearRect(0, 0, w, h); }
+      if (early) { show(at, 0, back.g, front.g); pace.drew(); return; }
       const time = still || before ? AFTER : (t - from) / k, works = new Map(show(at, time, back.g, front.g).map((p) => [p.arm, p]));
       const out = still ? 1 : clamp((t - from) / GROWS);
       last = kinds.flatMap((kind, i): Reach[] => {

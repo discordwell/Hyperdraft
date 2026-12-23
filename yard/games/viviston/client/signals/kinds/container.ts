@@ -1,10 +1,11 @@
-// A hand of hers holds one of her containers out under her: somebody knocks in it, or it falls open.
+// A hand of hers holds one of her containers out under her: somebody knocks in it, or it falls open (`hold.ts`).
 
 import { picture } from "../../fight/foes.ts";
 import { AT } from "../moments.ts";
 import type { G, Shows } from "../scene.ts";
 import { between, clamp, comes, hangs, mix, nearest, passes, rings, soft } from "../scene.ts";
 import type { Happens } from "../table.ts";
+import { hold } from "./hold.ts";
 
 /** The door end of the picture: from this share of its width on, and its upper and lower edge there. */
 const DOOR = 0.885, TOP = 0.075, FOOT = 0.955;
@@ -35,7 +36,7 @@ function dust(g: G, x: number, y: number, k: number, t: number, seed: number): v
   }
 }
 
-export const container = (_what: Extract<Happens, { readonly is: "container" }>): Shows => (at, t, behind, before) => {
+const knocked: Shows = (at, t, behind, before) => {
   const { room, k } = at, home = at.part(at.box.id), tall = room.bottom - room.top;
   const w = Math.min(304 * k, (room.right - room.left) * 0.38, tall * 0.8), h = w * 0.76;
   const there = { x: mix(room.left, room.right, 0.6), y: room.bottom - h * 0.62 };
@@ -78,3 +79,5 @@ export const container = (_what: Extract<Happens, { readonly is: "container" }>)
   const c = Math.cos(turn), s = Math.sin(turn), px = -0.2 * w * size, py = -0.47 * h * size;
   return [passes(hang, { arm, x: x + px * c - py * s, y: y + px * s + py * c, size: mix(15, 27, out) * Math.min(1, w / (270 * k)), shut: 0.72 + 0.2 * hit, tremble: 0.25 * hit, on: { x: x - 0.14 * w * size, y: y - 0.05 * h, r: 0.36 * w * size } }, grip)];
 };
+
+export const container = (what: Extract<Happens, { readonly is: "container" }>): Shows => (what.does === "knocks" ? knocked : hold);

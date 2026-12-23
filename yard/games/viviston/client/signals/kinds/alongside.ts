@@ -41,7 +41,7 @@ function tows(at: Place, t: number, behind: G, him: Spot & { readonly size: numb
 type Somebody = Extract<Happens, { readonly is: "alongside"; readonly who: "person" }>;
 const person = (what: Somebody): Shows => (at, t, behind) => {
   const { room, k } = at, wide = room.right - room.left, tall = room.bottom - room.top, u = Math.min(k, tall / 400), high = 318 * u;
-  const to = { x: room.left + wide * 0.62, y: room.bottom - high * 0.5 - 6 * u }, him = nears({ x: room.left + wide * 0.16, y: room.bottom - 70 * u }, to, t, AT.there);
+  const to = { x: room.left + wide * (what.tows === undefined ? 0.5 : 0.62), y: room.bottom - high * 0.5 - 6 * u }, him = nears({ x: room.left + wide * 0.16, y: room.bottom - 70 * u }, to, t, AT.there);
   const calm = t > AT.there ? soft(AT.there, AT.there + 1500, t) : 0, y = him.y + 4 * u * Math.sin(at.now * 0.5) * calm;
   // When the line behind him goes taut he feels it.
   const pull = rings(AT.taut, 420, t, 1), x = him.x - 9 * u * pull;

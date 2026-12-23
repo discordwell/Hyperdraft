@@ -35,7 +35,8 @@ const LIES = Math.PI + 0.66, INTO = 0.3;
 function missile(at: Place, t: number, before: G): readonly Palm[] {
   const { room, k } = at, rib = at.part("rib:2"), u = Math.min(k, (room.bottom - room.top) / 300);
   if (rib === null) return [];
-  const long = 236 * u, burns = soft(AT.flares - 60, AT.flares + 90, t), beats = AT.ticks.map((n) => rings(n, 210, t, 1.2)), beat = beats.reduce((a, b) => a + b, 0);
+  // She comes in small, and it with her.
+  const bow = at.part("rib:0"), stern = at.part("rib:4"), long = Math.min(236 * u, bow === null || stern === null ? Infinity : 0.92 * Math.hypot(bow.x - stern.x, bow.y - stern.y)), burns = soft(AT.flares - 60, AT.flares + 90, t), beats = AT.ticks.map((n) => rings(n, 210, t, 1.2)), beat = beats.reduce((a, b) => a + b, 0);
   const g = before, r = long * 0.21, tail = { x: Math.sin(LIES) * long * (1 - INTO), y: -Math.cos(LIES) * long * (1 - INTO) };
   g.save();
   g.translate(rib.x + 2.4 * u * beat, rib.y - 1.8 * u * beat); g.rotate(LIES);

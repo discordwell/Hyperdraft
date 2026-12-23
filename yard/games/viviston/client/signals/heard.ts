@@ -7,7 +7,7 @@ import { AT } from "./moments.ts";
 import type { Happens, Told } from "./table.ts";
 
 export type Cue = { readonly at: number; readonly say: () => void };
-/** A voice on the radio begins when the thing itself has been seen; where nothing happens before it, soon. */
+/** A voice on the radio begins when the thing itself has been seen; on a page with a painting, soon. */
 const CALLS = 1250, ALONE = 300;
 
 /** Something struck her there, as hard as what costs so much blood. */
@@ -34,7 +34,7 @@ function own(what: Happens): readonly Cue[] {
         case "breaks off": return [cue(0, () => sound.comes({ whose: "bitaxi", gain: -4 })), cue(AT.stands - 210, () => sound.arm({ gain: -8, rate: 1.14 })), cue(AT.dark, () => sound.winds())];
         case "opens": return [cue(0, () => sound.comes({ whose: "court", gain: -8 }))];
         case "shies": return [cue(AT.stirs - 40, () => sound.arm({ gain: -13, rate: 1.2 }))];
-        case "lies": return [cue(0, () => sound.comes({ whose: peopleOf(what.id) ?? "melk", gain: -9 }))];
+        case "lies": { const whose = peopleOf(what.id); return whose === null ? [] : [cue(0, () => sound.comes({ whose, gain: -9 }))]; }
         case "drifts": case "wakes": return [];
       }
     // She is made fast to the dock, and has its iron in her side.
@@ -42,4 +42,5 @@ function own(what: Happens): readonly Cue[] {
     case "mirrors": return [];
   }
 }
-export const cues = ({ happens, calls }: Told): readonly Cue[] => [...(happens === null ? [] : own(happens)), ...(calls ? [{ at: happens === null ? ALONE : CALLS, say: () => sound.radio() }] : [])];
+export const cues = ({ happens, calls }: Told): readonly Cue[] => [...own(happens), ...(calls ? [cue(CALLS, () => sound.radio())] : [])];
+export const voice = (calls: boolean): readonly Cue[] => (calls ? [cue(ALONE, () => sound.radio())] : []);
