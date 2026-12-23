@@ -13,11 +13,13 @@ import { moveOf, type Move, type Stand } from "./acts.ts";
 import { Actor, TAIL, reachOf, type Running } from "./actor.ts";
 import type { Stamp } from "./batch.ts";
 import { modelOf } from "./cast.ts";
+import { Scene, seen } from "./eye.ts";
 import { held, type Item } from "./held.ts";
 import { land } from "./land.ts";
 import type { MotionName } from "./motions.ts";
 import { solid, surface } from "./paint.ts";
 import { drawPieces, type View } from "./pieces.ts";
+import { TAKES, type Take } from "./takes.ts";
 import { Model, Raster, noise } from "./voxels.ts";
 import { REST, headOf, wren, type Body } from "./wren.ts";
 
@@ -186,9 +188,14 @@ export function* still(ctx: Paper, card: string): Generator<void, void> {
     yield* lying(foe, w, h, stamp);
     return;
   }
-  const { high: near = 28, foot = 4, mid = 10 } = take(card, 1).shot;
   // A window narrower than a card's own, as a phone's block is: from farther back, so that what she holds stays in it.
-  const high = near*(h > TALL*w+1 ? 1.4 : Math.max(1, h/w/SET)), k = h/high, s = take(card, k);
+  const back = h > TALL*w+1 ? 1.4 : 1, own = TAKES[card];
+  if (own !== undefined) {
+    stamp(surface(yield* taken(own, jobOf(card), w, h, back)), 0, 0, w, h);
+    return;
+  }
+  const { high: near = 28, foot = 4, mid = 10 } = take(card, 1).shot;
+  const high = near*(back > 1 ? back : Math.max(1, h/w/SET)), k = h/high, s = take(card, k);
   const x = Math.round(w/2-mid*k), floor = h-setIn(w, h).up+Math.round(foot*k), move = s.actor.played[0]!.move;
   const head = headOf(s.body, 0), lamp = s.job === "light" ? { x: x+(head.x+3)*k, y: floor-(head.y+(s.shot.big ?? 1)*6)*k } : null;
   yield;
@@ -225,6 +232,15 @@ export function* still(ctx: Paper, card: string): Generator<void, void> {
     const hit = headOf(s.body, move.length), px = hit.x*k, py = floor-(hit.y-hit.x*.25)*k, c = Math.max(1, Math.round(k*1.1));
     for (const [a, b] of [[-5,-5],[5,-5],[-5,5],[5,5],[0,-7],[7,0]] as const) on(solid(a === 0 || b === 0 ? I.lamp : I.gold), Math.round(px+a*k-c/2), Math.round(py+b*k-c/2), c, c);
   }
+}
+
+/** A picture with an eye of its own (takes.ts), on the ground of what the card is for. */
+function* taken({ eye, light, bare = false, scene }: Take, job: Job, w: number, h: number, back: number): Generator<void, Raster> {
+  const s = new Scene(), [, , far, floor] = BEHIND[job], { tall, up } = setIn(w, h);
+  scene(s);
+  if (!bare) s.level(floor).ridge(far);
+  yield;
+  return yield* seen(s, { ...eye, high: eye.high*back }, { w, h, tall, under: up }, BEHIND[job], light);
 }
 
 /** The card of a foe she felled (content/bodies.ts), at any noise level. No act of hers tells it: it lies where it fell. */
