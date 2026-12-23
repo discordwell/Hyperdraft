@@ -55,8 +55,9 @@ export function Reveal({ shown, gone, s, inside }: { shown: Shown; gone: boolean
   const mine = head.good === null ? undefined : sideOf(board, head.good) === 'you' ? 'good' : 'bad';
 
   useEffect(() => {
-    const at = (ms: number) => (still() ? 0 : (ms * k) / 1000), hot = Math.min(heat, 5);
-    say('rush', { gain: -6 + hot });
+    const quiet = still(); // the picture is there at once, and what is heard begins with the tear
+    const at = (ms: number) => (Math.max(0, quiet ? ms - CURTAIN.tears : ms) * k) / 1000, hot = Math.min(heat, 5);
+    if (!quiet) say('rush', { gain: -6 + hot });
     say('tear', { after: at(CURTAIN.tears - 60) });
     if (shown.outcome === 'lie') {
       say('trap', { after: at(CURTAIN.tears + 40), gain: Math.min(0, shown.n - 4) });

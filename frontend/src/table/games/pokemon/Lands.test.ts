@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import recorded from '../../recorded/pokemon.json';
 import type { Beat, Step } from '../../types';
-import { comesDown, energyCame, handCame, monCame } from './arrive';
+import { comesDown, energyCame, handCame, monCame, usedUp } from './arrive';
 import sound from './sound';
 import type { PokemonBoard } from './types';
 
@@ -67,4 +67,14 @@ it('knows where your new cards come from, and lets what is drawn be heard', () =
   expect(settles(1, [])).toEqual(['draw']);
   expect(settles(4, [{ kind: 'discard', seat: 'foe', n: 1 }])).toEqual(['deal', 'deal', 'deal', 'deal']);
   expect(settles(1, [prize])).toEqual([]);
+});
+
+it('knows an Item or a Supporter you have used up, and no card that is only thrown away', () => {
+  const id = board.you.hand.find((c) => board.cards[c]?.kind === 'Item' || board.cards[c]?.kind === 'Supporter') ?? 'an-item';
+  const held = { ...board, you: { ...board.you, hand: [...board.you.hand.filter((c) => c !== id), id] }, cards: { ...board.cards, [id]: { ...board.cards[id], kind: 'Item' as const } } };
+  const after = { ...held, you: { ...held.you, hand: held.you.hand.filter((c) => c !== id), discard: [...held.you.discard, id] } };
+  expect(usedUp(held, after, { source: id, by: 'you' })).toBe('Item');
+  expect(usedUp(held, after, { source: 'another', by: 'you' })).toBeNull();
+  expect(usedUp(held, after, { source: id, by: 'foe' })).toBeNull();
+  expect(usedUp(after, after, { source: id, by: 'you' })).toBeNull();
 });
