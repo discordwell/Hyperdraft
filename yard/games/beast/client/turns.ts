@@ -9,17 +9,21 @@ export type Move = "swing" | "back" | "shutter" | "lights" | "opens" | "falls" |
 /** How long each takes at Normal, in ms. */
 const MOVE_MS: Readonly<Record<Move, number>> = { swing: 300, back: 300, shutter: 220, lights: 260, opens: 340, falls: 440, shuts: 360, leaf: 220 };
 
-/** What a turn goes from or to: a page, the lockers a fight's trophy is taken from, and a story's pictures over a page (the opening's, a scene's) as one. */
-export type End = "title" | "newRun" | "run" | "fight" | "reward" | "lockers" | "rest" | "service" | "ending" | "story";
+/** The part of the ending's page (the shell's `Route.part`) a lost run whose tape runs back stands on. */
+export const LOST_PART = "lost";
+
+/** What a turn goes from or to: a page, the lockers a fight's trophy is taken from, a lost run's ending whose tape runs back (rewind.tsx), and a story's pictures over a page (the opening's, a scene's) as one. */
+export type End = "title" | "newRun" | "run" | "fight" | "reward" | "lockers" | "rest" | "service" | "ending" | "lost" | "story";
 /** The ends by the names the shell gives them (docs/yard/shell/turns.md), as the root's own attributes match them. */
 export const ENDS: Readonly<Record<End, readonly string[]>> = {
-  title: ['="title"'], newRun: ['="newRun"'], run: ['="run"'], fight: ['="fight"'], reward: ['="reward"', '="reward:card"'], lockers: ['="reward:trophy"'], rest: ['="rest"'], ending: ['="ending"'], service: ['^="service:"'], story: ['="intro"', '^="over:scene"'],
+  title: ['="title"'], newRun: ['="newRun"'], run: ['="run"'], fight: ['="fight"'], reward: ['="reward"', '="reward:card"'], lockers: ['="reward:trophy"'], rest: ['="rest"'], ending: ['="ending"'], lost: [`="ending:${LOST_PART}"`], service: ['^="service:"'], story: ['="intro"', '^="over:scene"'],
 };
 
 /** The end a name of the shell's is: a page, or what lies over one; null for a drawer and the panel of a Rest, which only open and close. */
 export function endOf(name: string): End | null {
   if (/^(intro|(over:)?scene)\b/.test(name)) return "story";
   if (name.startsWith("service")) return "service";
+  if (name === `ending:${LOST_PART}`) return "lost";
   if (name.startsWith("reward")) return name.endsWith(":trophy") ? "lockers" : "reward";
   return name in ENDS ? (name as End) : null;
 }
@@ -38,7 +42,9 @@ const PAID: readonly End[] = ["reward", "lockers"];
 export function moveOf(from: End, to: End, lost = false): Move | null {
   if (to === "ending") return lost ? "falls" : "lights";
   if (to === "title" || to === "newRun") return from === to ? null : from === "title" || from === "newRun" ? "leaf" : "shuts";
-  if (from === "title" || from === "newRun" || from === "ending") return "opens";
+  // The tape stops at the fight's own picture and goes on into the next run's first, so there is no turn at either end of it.
+  if (from === "lost" ? to === "fight" : to === "lost") return null;
+  if (from === "title" || from === "newRun" || from === "ending" || from === "lost") return "opens";
   if (from === to) return from === "story" ? "shutter" : null;
   // The last picture of the opening, then the room and what is in it; and that room once its fight is won.
   if (to === "fight" ? from === "story" : from === "fight" && PAID.includes(to)) return "lights";
@@ -54,5 +60,6 @@ export function turn(from: string, to: string): { readonly ms: number } | null |
   if (a === "story" && b === "story") return null;
   // How a run ended is read off its page (skin/turns.ts), so both ends of a run take as long as the longer.
   const move = moveOf(a, b, b === "ending");
-  return move === null ? undefined : { ms: MOVE_MS[move] };
+  if (move !== null) return { ms: MOVE_MS[move] };
+  return a === "lost" || b === "lost" ? null : undefined;
 }

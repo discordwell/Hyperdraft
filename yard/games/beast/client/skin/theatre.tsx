@@ -22,6 +22,7 @@ import { makeWorld } from "./world.ts";
 export { shots } from "./stills.ts";
 export { trophies } from "./trophies.ts";
 export { Corridor } from "./corridor.tsx";
+export { TapeGround } from "./tape-ground.tsx";
 
 // Only the fallen are laid out on the floor instead of built as standing figures.
 export const cast = (key: string) => {

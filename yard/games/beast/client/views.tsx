@@ -30,8 +30,9 @@ import { LAST_STOP, andList, relicsOffered, wordsOf } from "../../../packages/co
 import type { ActionKey, CardFace, DesignBox, Legal, Rect, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { ATTR, SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
-import { rewardPart } from "./turns.ts";
+import { LOST_PART, rewardPart } from "./turns.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
+import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { AgainButton, ChooseButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
 import { DealOffer, RUN_DEAL_H, RunDeal, useFreshDeal } from "../../../packages/shell/src/ui/Deals.tsx";
@@ -85,6 +86,7 @@ import { useCardsNext } from "./cards-next.ts";
 import { CardsCell, shutInOf } from "./offer.tsx";
 import type { Tray } from "./trays.tsx";
 import { Machine, machineInside } from "./machine.tsx";
+import { Rewind, tapeNow, useTape, useTapePictures, woundBack } from "./rewind.tsx";
 import { DIMMED, PlaceAlive, PlaceBehind, RestBehind, RoomBehind, placeOfStop, stageScene } from "./room-behind.tsx";
 import { RestRoom } from "./rest-room.tsx";
 import { sleepsNow, stopNow, useCardComes, useDeckNow, useMoney, walksTo } from "./stop-moves.ts";
@@ -1615,11 +1617,25 @@ const NOBODY: BeastObs["block"] = [];
 /** About how much of a phone's window a scene's picture takes, until it is measured (the shell's PhoneScene). */
 const PHONE_PICTURE = 0.6;
 
+/** What a phone's window keeps under the tape: the report in two rows, and the row of controls. */
+const PHONE_TAPE_FOOT = 118;
+
+/** A lost run's report under its tape: a line under the other; on a phone two to a row, its window as wide as the fight's. */
+function LostLines(props: { readonly lines: readonly Said[]; readonly phone: boolean }) {
+  if (!props.phone) return <Captions lines={props.lines} words="story" />;
+  return (
+    <div className="col" style={{ gap: 2, alignItems: "center" }}>
+      {[props.lines.slice(0, 2), props.lines.slice(2)].map((two, i) => <Captions key={i} lines={two} words="story" style={{ flexDirection: "row" }} />)}
+    </div>
+  );
+}
+
 function Ending(props: Dressed) {
   const phone = props.box.form === "phone";
   const o = pageObs(props.model);
   const won = o?.screen.view === "over" && o.screen.result === "won";
   const rect = windowOf(props.dress, props.box, o);
+  const tape = useTape(props.model, props.box, rect.w, props.send);
   const pages = endingPagesOf(o);
   const n = Math.min(props.model.scene, pages.length - 1);
   const page = pages[n]!;
@@ -1652,10 +1668,12 @@ function Ending(props: Dressed) {
   const backIn = won && page.picture === ART.endCard;
   useCaughtPictures(won ? o.block : NOBODY);
   const blocked = last && o !== null && o.block.length > 0 && !backIn;
+  // On a phone the picture has the whole of its window's height, or all of it over the tape's foot.
+  const footed = phone && tape !== null ? PHONE_TAPE_FOOT : 0, picture = { ...rect, h: rect.h - footed };
   // Those that are drawn: a card too small for all of them says how many more, and nothing is heard of those.
-  const cells = o === null ? 0 : backIn ? whoIsIn(o.block).length : blocked ? blockFit(o.block.length, pinnedH(phone, rect, rows)).shown : 0;
+  const cells = o === null ? 0 : backIn ? whoIsIn(o.block).length : blocked ? blockFit(o.block.length, pinnedH(phone, picture, rows)).shown : 0;
   // His block stands under the last thing he says too, so its doors light up from there; the line waits for the last page.
-  const lit = useLights(cells, backIn || blocked, last);
+  const lit = useLights(cells, (backIn || blocked) && (tape === null || tape.at === "halted"), last);
   // As tall as the lines' room, with the streak's row under it; on a phone the line stands in two rows beside the picture.
   const wallPx = phone ? (props.box.size.h < 320 ? 28 : 32) : Math.min(84, rows * 38 - 6 - (won && row !== null ? 40 : 6));
   const beside = !won && !(phone && blocked);
@@ -1664,16 +1682,18 @@ function Ending(props: Dressed) {
     <>
       {backIn && <Everybody block={o.block} game={gameAt(o)} lit={lit} at={{ w: rect.w * (phone ? PHONE_PICTURE : 1), h: rect.h - (phone ? 0 : endingFoot(rows)) }} />}
       {beside && <PinnedRun aside={fresh !== null} />}
-      {blocked && <PinnedBlock block={o.block} rect={rect} rows={rows} beside={fresh !== null} lit={lit} />}
+      {blocked && <PinnedBlock block={o.block} rect={picture} rows={rows} beside={fresh !== null} lit={lit} />}
       {fresh !== null && (
         <HandedContract key="contract" deal={fresh} send={props.send} from={phone ? "left" : "right"} style={phone ? { left: PHONE_BLOCK.pad, width: `max(${PHONE_CONTRACT_W}px, 100% - ${PHONE_BLOCK.w + 3 * PHONE_BLOCK.pad}px)`, top: PHONE_BLOCK.pad, bottom: PHONE_BLOCK.pad, maxHeight: 240, margin: "auto 0" } : { right: 2 * PAD + BLOCK_W, bottom: 20, width: 300, height: CONTRACT_H }} />
       )}
     </>
   );
   const ends = phone ? PHONE_ENDS : undefined;
+  // Under the deals and under the tape the ways on have the window's whole width, and stand in one row.
+  const inRow = under || footed > 0;
   // The next run is one press from any page of a lost ending, and from a won run's end card, always at the row's right end,
   // so it holds still while the player goes on through a lost run's two pages (2026-12-22).
-  const mainEnd: CSSProperties = { ...MAIN, ...ends, ...(phone ? { flex: last && !under ? "1 0 100%" : "1.4 1 0" } : {}) };
+  const mainEnd: CSSProperties = { ...MAIN, ...ends, ...(phone ? { flex: last && !inRow ? "1 0 100%" : "1.4 1 0" } : {}) };
   const again =
     from !== null ? (
       <TipButton words={{ title: GATE_AGAIN, line: "Before the Front Gate once more, with the same deck." }} data-control="again" data-move-on="new-run" style={mainEnd} onClick={() => props.send({ kind: "start", name: from })}>
@@ -1686,7 +1706,7 @@ function Ending(props: Dressed) {
   const quiet = under ? { ...ends, background: "var(--ground)" } : ends;
   const ways = (
     // Other controls than a page before the last has, never one of those with another name on it.
-    <span key="ways" className="row" style={{ gap: phone ? 6 : 12, alignItems: "center", flexWrap: phone && !under ? "wrap" : "nowrap", ...(phone ? { flex: 1 } : {}) }}>
+    <span key="ways" className="row" style={{ gap: phone ? 6 : 12, alignItems: "center", flexWrap: phone && !inRow ? "wrap" : "nowrap", ...(phone ? { flex: 1 } : {}) }}>
       <TipButton words={ENDING_TIPS.title} data-control={CONTROL.toTitle} data-move-on="title" style={{ ...QUIET, ...quiet }} onClick={() => props.send({ kind: "title" })}>
         {from !== null && gateAsked() ? "OTHER DECKS" : "TITLE SCREEN"}
       </TipButton>
@@ -1694,48 +1714,61 @@ function Ending(props: Dressed) {
       {again}
     </span>
   );
+  const onWall = wall === null ? null : <WallLine text={wall} size={wallPx} lit={lit} row={won} />;
+  const foot = (
+    <div className="row" style={{ alignSelf: "stretch", justifyContent: "space-between", alignItems: "center", flexWrap: "nowrap", gap: 12 }}>
+      {last && under ? null : last ? (
+        <>
+          {/* Said plainly, so the won ending does not read as a break between acts (the first-timer, T7 r2,
+              2026-12-11). The left of the row always holds something, so the controls stand at the right on every
+              ending (the looker-screen). */}
+          <span className="row" style={{ gap: 16, alignItems: "center", flexWrap: "nowrap" }}>
+            {won && !wonCard && (
+              <span data-ending="won" className="display" style={{ fontSize: "var(--fs-lg)" }}>
+                {WON_WORDS}
+              </span>
+            )}
+            {caught}
+            {/* A lost run's button names its deal. */}
+            {!phone && won && <RunDeal />}
+          </span>
+          {ways}
+        </>
+      ) : (
+        <>
+          {/* On a phone the ten dots and CONTINUE shared a row too narrow for both, and CONTINUE's last letter stood
+              on its button's edge (2026-12-21). */}
+          <span aria-hidden="true" className="row" style={{ gap: phone ? 5 : 8, flexWrap: "nowrap" }}>
+            {pages.map((_, i) => (
+              <span key={i} style={{ width: phone ? 8 : 10, height: phone ? 8 : 10, borderRadius: 5, background: i === n ? "var(--paper)" : "transparent", border: "var(--stroke-hair) solid var(--paper)" }} />
+            ))}
+          </span>
+          <span key="on" className="row" style={{ gap: phone ? 6 : 12, alignItems: "center", flexWrap: "nowrap", ...(phone && !won ? { flex: 1 } : {}) }}>
+            <TipButton words={ENDING_TIPS.next} data-control="ending-continue" data-move-on="scene" style={{ flex: "none", ...(won ? {} : { ...QUIET, ...ends }) }} onClick={() => props.send({ kind: "local", msg: { t: "scene" } })}>
+              CONTINUE
+            </TipButton>
+            {!won && again}
+          </span>
+        </>
+      )}
+    </div>
+  );
   return (
-    <div data-region="ending" style={{ position: "absolute", inset: 0 }}>
-      <Bar {...props} />
-      <SceneWindow turn={{ n, ms: SCENE_IN_MS[levelOf(props.model.shell.settings.motion)] }} at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={page.picture} lines={page.lines} rows={rows} words="story" over={pinned} {...(wall === null ? {} : { said: <WallLine text={wall} size={wallPx} lit={lit} row={won} />, style: { background: WALL_AT_NIGHT } })}>
-        <div className="row" style={{ alignSelf: "stretch", justifyContent: "space-between", alignItems: "center", flexWrap: "nowrap", gap: 12 }}>
-          {last && under ? null : last ? (
-            <>
-              {/* Said plainly, so the won ending does not read as a break between acts (the first-timer, T7 r2,
-                  2026-12-11). The left of the row always holds something, so the controls stand at the right on every
-                  ending (the looker-screen). */}
-              <span className="row" style={{ gap: 16, alignItems: "center", flexWrap: "nowrap" }}>
-                {won && !wonCard && (
-                  <span data-ending="won" className="display" style={{ fontSize: "var(--fs-lg)" }}>
-                    {WON_WORDS}
-                  </span>
-                )}
-                {caught}
-                {/* A lost run's button names its deal. */}
-                {!phone && won && <RunDeal />}
-              </span>
-              {ways}
-            </>
-          ) : (
-            <>
-              {/* On a phone the ten dots and CONTINUE shared a row too narrow for both, and CONTINUE's last letter stood
-                  on its button's edge (2026-12-21). */}
-              <span aria-hidden="true" className="row" style={{ gap: phone ? 5 : 8, flexWrap: "nowrap" }}>
-                {pages.map((_, i) => (
-                  <span key={i} style={{ width: phone ? 8 : 10, height: phone ? 8 : 10, borderRadius: 5, background: i === n ? "var(--paper)" : "transparent", border: "var(--stroke-hair) solid var(--paper)" }} />
-                ))}
-              </span>
-              <span key="on" className="row" style={{ gap: phone ? 6 : 12, alignItems: "center", flexWrap: "nowrap", ...(phone && !won ? { flex: 1 } : {}) }}>
-                <TipButton words={ENDING_TIPS.next} data-control="ending-continue" data-move-on="scene" style={{ flex: "none", ...(won ? {} : { ...QUIET, ...ends }) }} onClick={() => props.send({ kind: "local", msg: { t: "scene" } })}>
-                  CONTINUE
-                </TipButton>
-                {!won && again}
-              </span>
-            </>
-          )}
-        </div>
-      </SceneWindow>
-      {!beside && !won && fresh === null && <EndLine style={{ position: "absolute", left: rect.x + 16, bottom: props.box.size.h - rect.y - rect.h + (phone ? 12 : endingFoot(rows) + 14), ...SAID_OVER }} />}
+    <div data-region="ending" {...(tape === null ? {} : { "data-tape-line": "" })} style={{ position: "absolute", inset: 0 }}>
+      <Bar {...props} dress={woundBack(props.dress, tape)} />
+      {tape !== null ? (
+        <Rewind tape={tape} model={props.model} dress={props.dress} box={props.box} at={rect} radius={props.dress?.frame.radius ?? 12} h={rect.h - (phone ? footed : endingFoot(rows))} over={pinned}>
+          <div className="col" style={{ position: "absolute", inset: 0, boxSizing: "border-box", alignItems: "center", justifyContent: "space-between", gap: phone ? 4 : 10, padding: phone ? "4px 8px 6px" : "12px 16px 14px", background: wall === null ? "var(--ground)" : WALL_AT_NIGHT }}>
+            <div data-scene-lines="" style={{ flex: 1, alignSelf: "stretch", minHeight: 0, display: "grid", placeItems: "center" }}>{onWall ?? <LostLines lines={page.lines} phone={phone} />}</div>
+            {foot}
+          </div>
+        </Rewind>
+      ) : (
+        <SceneWindow turn={{ n, ms: SCENE_IN_MS[levelOf(props.model.shell.settings.motion)] }} at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={page.picture} lines={page.lines} rows={rows} words="story" over={pinned} {...(onWall === null ? {} : { said: onWall, style: { background: WALL_AT_NIGHT } })}>
+          {foot}
+        </SceneWindow>
+      )}
+      {!beside && !won && fresh === null && <EndLine style={{ position: "absolute", left: rect.x + 16, bottom: props.box.size.h - rect.y - rect.h + (phone ? footed + 12 : endingFoot(rows) + 14), ...SAID_OVER }} />}
       {under && (
         <div data-region="ending-ways" className="row" style={{ position: "absolute", left: 16, right: 16, bottom: ENDS_FOOT, height: TAP, gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
           <EndLine style={{ flex: "none", ...SAID_OVER, fontSize: 14 }} />
@@ -1939,7 +1972,7 @@ export function route(m: Model): Route {
     case "study":
       return { view: "service", service: v };
     case "over":
-      return { view: "ending" };
+      return { view: "ending", ...(tapeNow(m) === null ? {} : { part: LOST_PART }) };
     default:
       return { view: choiceParts(m).things.length > 0 ? "rest" : "run" };
   }
@@ -2024,9 +2057,10 @@ const cameTo = (m: Model): boolean => pageObs(m) === m.obs;
 
 /** The pages, dressed as `dress` says (dress.tsx), or plain with none. */
 export function viewsOf(dress: Dress | null): Views<Shape> {
-  // Every page has the pictures of the cards that may come next drawn (cards-next.ts).
+  // Every page has the pictures of the cards that may come next drawn (cards-next.ts), and of everybody he has met.
   const at = (V: (p: Dressed) => ReactNode) => (p: Props) => {
     useCardsNext(p.model);
+    useTapePictures(p.model);
     return <V {...p} dress={dress} />;
   };
   // A page drawn by the form of the box: the phone's own on a phone (phone/views.tsx, the YARD kit's stage 2), the desk's elsewhere.
@@ -2053,6 +2087,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     // The fight draws its own replay: it is told from the page after it by its cards and its ends (fight.tsx `endsNow`).
     fight: (p) => {
       useCardsNext(p.model);
+      useTapePictures(p.model);
       return <Fight {...p} dress={dress} />;
     },
     reward: inPlace(Reward, PhoneReward),

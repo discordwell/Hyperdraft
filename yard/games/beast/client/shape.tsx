@@ -363,6 +363,8 @@ export type Local = {
   readonly removing?: boolean;
   /** The room just won, behind the pages of what it pays; absent: none (a reload, or a stop since). */
   readonly won?: WonRoom;
+  /** The room the run was lost in, on its ending (rewind.tsx); absent: none, or a reload. */
+  readonly lost?: LostRoom;
 };
 
 /**
@@ -373,6 +375,14 @@ export type WonRoom = Pick<Model, "obs" | "shown" | "view" | "told"> & {
   /** What his trophies healed him once the fight was over, as it is told (slice.tsx `healedWon`); absent: nothing. */
   readonly healed?: number;
 };
+
+/**
+ * How far a lost run's tape is, by what the page's stage shows of it (rewind.tsx): the blow that felled him; nothing, once
+ * that has run out of the picture; the run's first cage.
+ */
+export type TapeAt = "blow" | "between" | "first";
+/** The last a fight's page showed as the run was lost in it. */
+export type LostRoom = Pick<Model, "obs" | "shown" | "view" | "told"> & { readonly tape: TapeAt };
 
 /** The signs of a machine that has worked on a card of his. */
 export const MADE_SIGNS = ["refines", "doubles", "wrecks", "halves", "leaves"] as const satisfies readonly FoeSign["kind"][];
@@ -451,6 +461,8 @@ export type Msg =
   | ({ readonly t: "heard" } & Omit<Heard, "n">)
   /** The card he holds came over something it can be played on, or left it. */
   | { readonly t: "over"; readonly on: Over | null }
+  /** A lost run's tape has run so far back (rewind.tsx). */
+  | { readonly t: "tape"; readonly at: TapeAt }
   | { readonly t: "rested"; readonly heal: number }
   | { readonly t: "restSeen" }
   /** On to a scene's next picture, or to picture `to` (past its last: the scene is left, as SKIP does). */
@@ -504,8 +516,11 @@ export type Model = {
   readonly video?: number | null;
   /** A5: his deck open over the Shop for its take-out (`Local.removing`). */
   readonly removing?: boolean;
-  /** The room just won (`Local.won`). */
+  /** The room just won (`Local.won`), and the one the run was lost in (`Local.lost`). */
   readonly won?: WonRoom | null;
+  readonly lost?: LostRoom | null;
+  /** The plans of the acts the run has left (`Local.plans`). */
+  readonly plans?: readonly KeptPlan[];
 };
 
 /** A place of the run layer: a stop of the Site's plan, as the page's facts carry it. */
