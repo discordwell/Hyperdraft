@@ -61,7 +61,7 @@ export const removalCosts = (keys: readonly ActionKey[], price: number): Readonl
 /** The opened deck's words: the skin's ink for them is a card back's, too close to the night scene seen through the ground. */
 const ON_DECK = { display: "contents", "--on-back": "var(--paper)" } as CSSProperties;
 
-export function DeckOut(props: { readonly o: DelveObs; readonly cards: readonly Going[]; readonly words: TakeOutWords; readonly price: ReactNode; readonly zone: string; readonly top: number; readonly first?: number | null; readonly onBack: () => void }) {
+export function DeckOut(props: { readonly o: DelveObs; readonly cards: readonly Going[]; readonly words: TakeOutWords; readonly price: ReactNode; readonly zone: string; readonly first?: number | null; readonly onBack: () => void }) {
   const g = playedGame(props.o.inner);
   const goings = new Map(props.cards.map((c) => [uidOf(c.card), c] as const));
   return (
@@ -71,7 +71,7 @@ export function DeckOut(props: { readonly o: DelveObs; readonly cards: readonly 
         words={props.words}
         price={props.price}
         zone={props.zone}
-        top={props.top}
+        top={0}
         first={props.first ?? null}
         onBack={props.onBack}
         draw={({ uid }, at) => <OutCard going={goings.get(uid)!} at={at} o={props.o} />}

@@ -5,10 +5,10 @@
 // herself.tsx.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useLayoutEffect, useRef, useState } from "react";
-import { useForm } from "../../../../packages/shell/src/app/box.ts";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { BoxContext, useForm } from "../../../../packages/shell/src/app/box.ts";
 import { useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
-import type { Size } from "../../../../packages/shell/src/game.ts";
+import type { DesignBox, Size } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { DealInBar } from "../../../../packages/shell/src/ui/Deals.tsx";
 import { CLOSE_TIP } from "../../../../packages/shell/src/ui/Drawer.tsx";
@@ -36,7 +36,13 @@ import { depthWords, keepersHeld, runCounts } from "../stats.tsx";
 import { keepsakePage } from "../things.tsx";
 import { useWon } from "../won.tsx";
 import { LAYERS, belt, lip, pack, purse, stone, tin, under, wall, type Rock } from "./draw.ts";
-import { BELT, LIP, PILES_ON_BELT, STONE, WALL } from "./room.ts";
+import { BELT, LIP, PILES_ON_BELT, STONE, WALL, overBelt } from "./room.ts";
+
+/** What stands on a page inside her frame: the shell's own sheets there (the deck opened over a stall) have the room over her belt for their box. */
+export function InFrame(props: { readonly box: DesignBox; readonly children: ReactNode }) {
+  const { box } = props, inside = useMemo(() => ({ ...box, size: overBelt(box.size, box.form ?? "desk") }), [box]);
+  return <BoxContext.Provider value={inside}>{props.children}</BoxContext.Provider>;
+}
 
 /** A cell of the frame's own drawings, whole pixels of the screen. */
 const cellAt = (px: number, phone: boolean): number => Math.max(1, Math.round((phone ? 1.35 : 1.9) * px)) / px;

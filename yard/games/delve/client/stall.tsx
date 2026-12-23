@@ -302,8 +302,8 @@ function usePressElsewhere(on: boolean, shut: () => void): void {
   }, [on]);
 }
 
-/** What the drag, the presses and the mouse on her page come to, for both its forms. `top`: where the page starts under its bar. */
-export function useTrading(props: Props, s: Stall, o: Observation, top: number) {
+/** What the drag, the presses and the mouse on her page come to, for both its forms. */
+export function useTrading(props: Props, s: Stall, o: Observation) {
   const inHand = useHeld(s);
   const overOut = useOver() === DROP.takeOut;
   const refused = props.model.refused ?? null;
@@ -327,7 +327,7 @@ export function useTrading(props: Props, s: Stall, o: Observation, top: number) 
     mine: (uid: number) => ({ change: asking !== null && s.trade(uid, asking) !== null ? { adds: [asking], drops: [uid] } : undefined, picked: inHand === null && p.mine?.uid === uid, lit: asking !== null && s.trade(uid, asking) !== null, press: () => set(pressed(s, pick, { mine: uid })) }),
     pair:
       p.key === null || p.mine === null || p.hers === null ? null : (
-        <TradePair give={p.mine} get={{ card: inMetal(p.hers.slot.card, p.mine.card.tier, o), uid: WARE_UID + p.hers.index }} gold={p.mine.worth?.gold ?? 0} actionKey={p.key} o={o} top={top} onBack={() => set(null)} />
+        <TradePair give={p.mine} get={{ card: inMetal(p.hers.slot.card, p.mine.card.tier, o), uid: WARE_UID + p.hers.index }} gold={p.mine.worth?.gold ?? 0} actionKey={p.key} o={o} onBack={() => set(null)} />
       ),
   };
 }
@@ -569,9 +569,9 @@ export const SHUT_REMOVAL: Msg = { t: "removing", open: false };
 export const takeOutCosts = (s: Stall): Readonly<Record<string, string>> => removalCosts(s.pack.flatMap((c) => s.takeOut(c.uid) ?? []), s.fence.removalPrice);
 
 /** The deck opened over her stall, on the desk and on a phone (LN539; takeout.tsx), its cards in the order the pack stands in beside her wares. */
-export function StallTakeOut(props: { readonly s: Stall; readonly o: DelveObs; readonly top: number; readonly first: number | null; readonly send: Props["send"] }) {
+export function StallTakeOut(props: { readonly s: Stall; readonly o: DelveObs; readonly first: number | null; readonly send: Props["send"] }) {
   const { s } = props;
-  return <DeckOut o={props.o} cards={s.pack.map(({ card, uid }) => ({ card, key: s.takeOut(uid) }))} words={TAKE_OUT_WORDS.trader} price={<GoldPrice n={s.fence.removalPrice} />} zone="remove" top={props.top} first={props.first} onBack={() => props.send({ kind: "local", msg: SHUT_REMOVAL })} />;
+  return <DeckOut o={props.o} cards={s.pack.map(({ card, uid }) => ({ card, key: s.takeOut(uid) }))} words={TAKE_OUT_WORDS.trader} price={<GoldPrice n={s.fence.removalPrice} />} zone="remove" first={props.first} onBack={() => props.send({ kind: "local", msg: SHUT_REMOVAL })} />;
 }
 
 /** A card of the pack: dragged onto one of hers, or onto the take-out tile, or pressed to trade it. */
@@ -641,7 +641,7 @@ export type StallLayout = {
   readonly ware: Size;
   /** A keepsake's place on the lower shelf, as tall as a ware. */
   readonly keepsake: Size;
-  /** Where the wares stand, on the page under its bar: the cards that are traded for, the two for gold, and the keepsakes. */
+  /** Where the wares stand, on the page: the cards that are traded for, the two for gold, and the keepsakes. */
   readonly first: readonly Rect[];
   readonly own: readonly Rect[];
   readonly keepsakes: readonly Rect[];
@@ -739,7 +739,7 @@ const placed = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x, t
 function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
   const { s } = props;
   const o = props.o.inner;
-  const t = useTrading(props, s, o, 0);
+  const t = useTrading(props, s, o);
   const held = t.inHand;
   const came = useCame(s);
   const lift = useLift(props, s, o);
@@ -814,7 +814,7 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
           ))}
         </div>
       </div>
-      {opened && <StallTakeOut s={s} o={props.o} top={0} first={props.model.removes ?? null} send={props.send} />}
+      {opened && <StallTakeOut s={s} o={props.o} first={props.model.removes ?? null} send={props.send} />}
       {t.pair}
       <LiftedFromHand />
       <DragLayer faceOf={(uid) => ((c) => (c === undefined ? null : faceFor(faceOf(c.card, uid, o).face, names)))(s.pack.find((x) => x.uid === uid))} />

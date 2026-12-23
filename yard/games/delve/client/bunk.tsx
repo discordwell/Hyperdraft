@@ -428,7 +428,7 @@ export function Rest(props: Props) {
         )}
       </div>
       {under && open === "sit" && <NightList picks={nights!.cards.sit} kept={nights!.kept} picked={m.nightPick ?? null} o={o} room={room} send={props.send} />}
-      {under && open === "burn" && <FireOut picks={nights!.cards.burn} o={o} top={0} send={props.send} />}
+      {under && open === "burn" && <FireOut picks={nights!.cards.burn} o={o} send={props.send} />}
     </Page>
   );
 }
@@ -514,8 +514,8 @@ export function PaneFace(props: { readonly faced: Faced; readonly tier: number; 
 }
 
 /** The deck opened for a card to burn, the desk's and the phone's (takeout.tsx). */
-export function FireOut(props: { readonly picks: readonly NightCard[]; readonly o: DelveObs; readonly top: number; readonly send: Props["send"] }) {
-  return <DeckOut o={props.o} cards={eachForFire(props.o, props.picks)} words={TAKE_OUT_WORDS.burn} price={null} zone="burn" top={props.top} onBack={() => props.send({ kind: "local", msg: SHUT_NIGHT })} />;
+export function FireOut(props: { readonly picks: readonly NightCard[]; readonly o: DelveObs; readonly send: Props["send"] }) {
+  return <DeckOut o={props.o} cards={eachForFire(props.o, props.picks)} words={TAKE_OUT_WORDS.burn} price={null} zone="burn" onBack={() => props.send({ kind: "local", msg: SHUT_NIGHT })} />;
 }
 
 /**

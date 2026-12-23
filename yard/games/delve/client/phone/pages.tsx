@@ -491,7 +491,7 @@ function wonLayout(size: Size, need: RewardNeeds): ReturnType<typeof phoneReward
     const span = n * w + (n - 1) * GAP;
     cardsScroll = span > open.w + 0.5;
     left = cardsScroll ? open.x : open.x + open.w - span;
-    const high = left < hers ? Math.min(room.h, Math.max(face.h, plate.y - GAP - room.y)) : room.h;
+    const high = Math.max(face.h, left < hers ? Math.min(room.h, plate.y - GAP - room.y) : room.h);
     parts.push(part("offer", "area", { x: left, y: room.y, w: room.x + room.w - left, h: high }));
     for (let i = 0; i < n; i++) {
       const r = { x: left + i * (w + GAP), y: room.y, w, h: face.h };

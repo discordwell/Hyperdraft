@@ -66,7 +66,7 @@ import type { Page as Laid } from "./rect.tsx";
 import { GAP } from "./fight.tsx";
 import { TAB_GHOST } from "./hand.tsx";
 import { NARROW, PAST, overBelt, phoneRoom } from "../frame/room.ts";
-import { Frame } from "../frame/frame.tsx";
+import { Frame, InFrame } from "../frame/frame.tsx";
 import { Herself, besideHer, hersIn, narrowIn, onMap } from "../frame/herself.tsx";
 import { SIDE, TAP } from "./rect.tsx";
 import { useSaid } from "./words.tsx";
@@ -94,7 +94,7 @@ function PhonePage(props: Props & { readonly region: string; readonly her?: OnPa
   return (
     <>
       <div data-region={props.region} {...stoneOn(model)} data-form-page="phone" style={{ position: "absolute", left: 0, top: 0, width: size.w, height: overBelt(size, "phone").h }}>
-        {props.children}
+        <InFrame box={props.box}>{props.children}</InFrame>
         {her !== null && <OnHerRock model={model} box={props.box} her={her} />}
       </div>
       <Frame model={model} send={props.send} size={size} />
@@ -313,7 +313,7 @@ export function PhoneRest(props: Props) {
           {beside}
         </div>
         {work === "sit" && picks.length > 0 && <PhoneNightList picks={nights.cards.sit} kept={nights.kept} picked={m.nightPick ?? null} o={o} size={size} send={props.send} />}
-        {work === "burn" && picks.length > 0 && <FireOut picks={picks} o={o} top={0} send={props.send} />}
+        {work === "burn" && picks.length > 0 && <FireOut picks={picks} o={o} send={props.send} />}
       </PhonePage>
     );
   }
@@ -600,7 +600,7 @@ export function PhoneTrader(props: Props) {
 
 function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
   const { o, s } = props;
-  const t = useTrading(props, s, o.inner, 0);
+  const t = useTrading(props, s, o.inner);
   const held = t.inHand;
   const came = useCame(s);
   const lift = useLift(props, s, o.inner);
@@ -686,7 +686,7 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
         )}
         <Ways l={l} keys={s.rest.map((x, i) => [`leftover ${i + 1}`, x.key] as const)} />
       </div>
-      {opened && <StallTakeOut s={s} o={o} top={0} first={props.model.removes ?? null} send={props.send} />}
+      {opened && <StallTakeOut s={s} o={o} first={props.model.removes ?? null} send={props.send} />}
       {t.pair}
       <DragLayer faceOf={(uid) => ((c) => (c === undefined ? null : faceFor(faceOf(c.card, uid, o.inner).face, names)))(s.pack.find((x) => x.uid === uid))} />
     </PhonePage>
