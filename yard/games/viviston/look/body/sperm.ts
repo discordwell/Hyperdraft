@@ -27,6 +27,7 @@ export const BODY: Painted = {
       { x: 1232, y: 400, wide: 53 },
     ],
   },
+  crate: { wide: 83, high: 63 },
   neck: 1432,
   stem: [
     { x: 280.5, y: 167, wide: 51, high: 58 },

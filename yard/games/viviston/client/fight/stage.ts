@@ -1082,7 +1082,7 @@ export class Stage {
   /** Only the top one of a stack can be taken, and for the rules one container is as good as another: the one under the pointer becomes that one. What is dropped on is what is taken (asked for so by the lead, 2026-12-22). */
   private meant(): void {
     const { grab, view: v, mouse } = this;
-    if (grab === null || v === null || this.busy || /* from an open bay the top one comes, and is seen to */ this.o.her.stacks === true) return;
+    if (grab === null || v === null || this.busy) return;
     const far = (id: string): number => { const p = this.p(id); return Math.hypot(p.x - mouse.x, p.y - mouse.y); }, stowed = v.things.filter((q) => q.home !== null && this.berths.has(q.id));
     const q = stowed.reduce<Thing | null>((best, x) => (far(x.id) < (best === null ? this.radius(x.id) + 26 * this.z : far(best.id)) ? x : best), null), top = q === null ? undefined : v.things.findLast((x) => x.home === q.home);
     if (q === null || top === undefined || top.id === q.id || !this.berths.has(top.id) || top.n !== q.n || this.o.rules.pays(v, top.id) !== this.o.rules.pays(v, q.id) || !this.legalFor(grab.by).some((m) => m.to === top.id)) return;
