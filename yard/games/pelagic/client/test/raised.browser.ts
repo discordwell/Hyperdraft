@@ -107,7 +107,7 @@ for (const [w, h] of [[1728, 934], [1440, 900]] as const) {
   const { cards } = await load(handOf(start, deck));
   const rests = cards[2]!, at = { x: rests.place.x + rests.place.w * 0.7, y: rests.place.y + rests.place.h * 0.6 };
   await page.mouse.move(at.x, at.y, { steps: 4 });
-  let held = cards.length;
+  let played = 0;
   for (const other of cards.filter((c) => c !== rests)) {
     const key = await page.evaluate((uid) => (window as unknown as Win).__yard.legal().find((l) => l.key === `play:${uid}` || l.key.startsWith(`play:${uid}>`))?.key ?? null, other.uid);
     if (key === null) continue;
@@ -118,9 +118,9 @@ for (const [w, h] of [[1728, 934], [1440, 900]] as const) {
     const under = await page.evaluate(({ x, y }) => Number(document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-hand-card]")?.dataset["handCard"] ?? -1), at);
     console.log(`  ${w}: after ${key} she holds ${now.cards.length}; up is ${now.raised?.uid === rests.uid ? "the same" : `another, ${now.raised?.uid}`}`);
     if (now.raised?.uid !== rests.uid || under !== rests.uid) fault("at rest:", key, "left up", now.raised?.uid, "and under the mouse", under, "for", rests.uid);
-    held = now.cards.length;
+    played++;
   }
-  if (held === cards.length) fault("at rest: nothing was played");
+  if (played === 0) fault("at rest: nothing was played");
   await see("rests");
   await page.close();
 }

@@ -7,8 +7,8 @@ import { p } from "../skin/palette.ts";
 const PAGE = `[data-region="wiki"] > [role="dialog"]`;
 /**
  * A card with its face, which has its name as a label; one that is only named, under SEE, is a button as every other page
- * there. Asked of the link itself: with `:has([data-card])` every card that came anywhere on any page had the whole page
- * styled anew (2026-12-23, 0.1 s as the pointer went from card to card along the hand).
+ * there. Asked of the link itself, and not `:has([data-card])`: with that every card that came anywhere had its whole page
+ * styled anew (test/raised.test.tsx).
  */
 const FACED = `[data-wiki-link^="c:"][aria-label]`;
 const LINK = `${PAGE} [data-wiki-body] ${FACED}`;

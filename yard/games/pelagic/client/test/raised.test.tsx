@@ -12,6 +12,7 @@ import { KeptRow } from "../../../../packages/shell/src/ui/hand/use-row.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { Water } from "../../test/helpers/water.ts";
+import { skins } from "../skin.tsx";
 import { layoutFor, raisedSize, slotsOf } from "../table.tsx";
 import { modelOf } from "./told.ts";
 
@@ -44,6 +45,12 @@ describe("a card of the hand raised", () => {
           for (let k = 1; k < n; k++) expect(row[k]!.x, `${at}: ${k + 1} over ${k}`).toBeGreaterThanOrEqual(row[k - 1]!.x + row[k - 1]!.w - 0.5);
         }
       }
+  });
+
+  // Regression (2026-12-23): RULES' part of the sheet asked for `[data-wiki-link]:has([data-card])`, and so each card that
+  // came up had every div and svg of the page styled anew: 160 to 230 parts a picture as the pointer ran along ten cards, 40 without.
+  it("does not have the page styled anew: no rule that stands on every page asks what has a card in it", () => {
+    for (const { sheet } of skins.skins) expect(sheet).not.toMatch(/:has\([^)]*\[data-card\b/);
   });
 
   it("stays under what is asked of the hand", () => {
