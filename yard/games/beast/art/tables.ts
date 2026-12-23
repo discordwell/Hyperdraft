@@ -647,7 +647,7 @@ export const art: GameArt = {
         idle: `hovering with its wings spread wide, legs dangling, antennae up; ${LEFT}`,
         attack: `diving toward screen-left, wings swept back, all six legs thrown forward to grab, antennae flat; ${LEFT}`,
         hit: "knocked tumbling backward toward screen-right, wings crumpled, legs curled, eyes squeezed shut; still facing screen-left",
-        defeat: CAGED("sitting hunched on the cage's floor with its wings folded down round it like a cloak and its antennae drooping, sulking"),
+        defeat: CAGED("standing quite still close behind the bars with its wings shut down round it and its antennae low"),
       },
     },
     // The Night Guard of Act 1's pool is the style's office guard (packet section 7), his pictures kept; his colour line
@@ -729,7 +729,7 @@ export const art: GameArt = {
         idle: `standing quite still on its castors, square toward screen-left; ${LEFT}`,
         attack: `charging hard toward screen-left on its castors, tipped far forward so its back leads like a battering ram, its armrests thrust out in front of it; ${LEFT}`,
         hit: "spun half round and tipped back toward screen-right on two castors, its back flung back, one castor up off the floor; still facing screen-left",
-        defeat: CAGED("standing still on its castors in the middle of the cage, its padded back slumped forward over its seat, sulking"),
+        defeat: CAGED("standing quite still on its castors close behind the bars, square to whoever looks"),
       },
     },
     // *The Drains*: "The drains are full of rats, and they all move together, like one animal."

@@ -90,6 +90,8 @@ export function makeCast(key: string, close = false): Figure {
   let blow = 0;
   const its = bodyKind(kind), mood: { -readonly [K in keyof Mood]: Mood[K] } = { eyes: 1, down: 0, flees: 0, pale: 0 };
   let last = 0;
+  // Its own idle's clock: a thing behind a door goes quite still (foe-bodies.ts `waits`), so it stops there, and goes on from there.
+  let idle = 0;
   let measured = false;
   // Where the rig stands in the root, set once it is built and measured.
   const middle = new THREE.Vector3();
@@ -111,7 +113,8 @@ export function makeCast(key: string, close = false): Figure {
   const lids: Kit['lids'] = (open, shut) => {
     let slept = false, woke: number | null = null;
     shut.name = 'shut';
-    motions.push(time => {
+    motions.push(() => {
+      const time = last;
       const sleeps = ways.get('sleeps')?.on === true;
       // A stage held still (time 0) has no moment to be wide in.
       if (slept && !sleeps) woke = time === 0 ? null : time;
@@ -174,9 +177,9 @@ export function makeCast(key: string, close = false): Figure {
     return palm;
   }
 
-  const wears: Kit['wears'] = (so, time) => {
+  const wears: Kit['wears'] = so => {
     const way = ways.get(so);
-    return !measured || way === undefined ? 0 : into(way, time);
+    return !measured || way === undefined ? 0 : into(way, last);
   };
   const stands: Kit['stands'] = (so, time) => wears(so, time) * (1 - blow);
   const build = FIGURES[kind];
@@ -333,11 +336,11 @@ export function makeCast(key: string, close = false): Figure {
       arm.ball(pool, reach * .43, height * .64, 5, .9, 3, 1);
       const palm = hand(arm, [reach, height, 4], .86, wet, index < 2 ? 1 : -1, 5);
       motions.push((time, attack, hit) => {
-        // Behind a door they hang over the rim, one to each side.
-        const { down } = mood, out = index < 2 ? 1 : -1;
-        arm.rotation.z = sin(time * 2.4 + index) * .12 * (1 - .7 * down) + (.71 + index * .16) * attack - hit * .32 + out * (index % 3 ? .34 : .6) * down;
+        // Behind a door they are up straight, side by side, their palms to him.
+        const { down } = mood;
+        arm.rotation.z = sin(time * 2.4 + index) * .12 * (1 - down) + (.71 + index * .16) * attack - hit * .32;
         arm.scale.y = 1 - hit * (index % 2 ? .51 : .24);
-        palm.rotation.z = .39 + cos(time * 2 + index) * .23 * (1 - down) + .51 * attack + out * 1.5 * down;
+        palm.rotation.z = (.39 + cos(time * 2 + index) * .23) * (1 - down) + .51 * attack;
         palm.rotation.x = attack * 1.1 + hit * .72;
       });
     }
@@ -555,6 +558,8 @@ export function makeCast(key: string, close = false): Figure {
     // One that plays an act of its own is not leaned into the shell's blow as well (hero.ts).
     const leant = own !== null ? min(1, pose?.attack ?? 0) : hero?.plays(act) === true ? 0 : pose?.attack ?? attack;
     blow = own !== null ? Math.max(0, leant) : attack;
+    idle += (time - last) * (its === 'person' ? 1 : 1 - (pose?.down ?? 0));
+    if (time === 0) idle = 0;
     last = time;
     mood.eyes = pose?.eyes ?? 1;
     mood.down = pose?.down ?? 0;
@@ -562,8 +567,8 @@ export function makeCast(key: string, close = false): Figure {
     mood.pale = struck === null || struck.flash ? paled(power, hero !== null) : 0;
     charge.value = Math.max(0, leant);
     pallor.value = mood.pale;
-    body.rotation.set(.1 * leant, facing * (turn + .04 * sin(time * 1.7)), facing * (.15 * hit - .08 * leant));
-    for (const motion of motions) motion(time, leant, hit);
+    body.rotation.set(.1 * leant, facing * (turn + .04 * sin(idle * 1.7)), facing * (.15 * hit - .08 * leant));
+    for (const motion of motions) motion(idle, leant, hit);
     if (hero !== null) return hero.act(time, act, room);
     if (pose !== null) {
       // The shell finds the root as it was built every frame, and brings it home from wherever this leaves it.
