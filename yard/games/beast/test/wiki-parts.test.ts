@@ -15,6 +15,7 @@ import { CREDITS } from "../client/credits.ts";
 import { creditLines } from "../../../packages/protocol/src/credits.ts";
 import { caseParts, oneHandPays, runParts } from "../wiki/parts.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
+import { CARD_WORDS, T, terms } from "../wiki/terms.ts";
 
 const cases = Object.values(game.content.cases);
 const words: Readonly<Record<RungPay["pays"], RegExp>> = { money: /prize money/, page: /made better/, off: /out of your deck/, trophy: /troph(?:y|ies)/, copy: /second/ };
@@ -32,6 +33,20 @@ describe("a room one hand long, on its page", () => {
       expect(says, c.name).toMatch(/no other prize money or cards\.$/);
     }
     expect(cageOffer.now({} as never, { oneHand: {} } as never)).toBe(0);
+  });
+});
+
+// Regression (a fresh player on Hard, 2026-12-22, shot 0042): Hype's words said that some cards use it, and never for what.
+describe("Hype's words", () => {
+  it("name every kind of thing the pack's cards get more of for the Hype he has", () => {
+    const said: Readonly<Record<string, RegExp>> = { [T.fright]: /frighten a thing/, [T.bars]: /put up bars/, [T.block]: /Block/, draw: /draw cards/ };
+    const words = Object.values(CARD_WORDS).filter((w) => w.reads?.includes(T.hype) === true);
+    // Fright past a nerve is panic: the card frightens. One that makes Hype of Hype gives more of the count itself.
+    const kinds = new Set(words.flatMap((w) => [...(w.makes ?? []), ...(w.later ?? [])].filter((t) => t !== T.panic && t !== T.hype)));
+    expect([...kinds].sort()).toEqual([T.block, T.bars, T.fright].sort());
+    expect(words.some((w) => w.makes === undefined && w.later === undefined)).toBe(true);
+    const row = terms.terms.find((t) => t.id === T.hype)!;
+    for (const text of [row.short, row.page.join(" ")]) for (const k of [...kinds, "draw"]) expect(text, k).toMatch(said[k]!);
   });
 });
 
