@@ -175,6 +175,10 @@
 .clk-store { z-index: 1880; display: flex; gap: .5em; transform: translate(0, -50%); line-height: 0; }
 .clk-store > span { display: block; }
 .clk-store .clk-sign { font-size: 1.05em; }
+.clk-their-dial { position: relative; }
+.clk-their-dial .clk-lost { font-size: 1.3em; left: 50%; top: 100%; margin-left: -1.75em; animation-duration: .77s; animation-delay: .23s; } /* once what the crane takes is out of the way */
+@media (prefers-reduced-motion: no-preference) { .clk-their-dial[data-spends] .clk-sign { animation: clk-spends .5s .23s ease-out; } }
+@keyframes clk-spends { 25% { scale: 1.5; filter: brightness(1.25); } 60% { scale: 1.4; } }
 .clk-papers, .clk-crate { position: relative; display: block; width: 2em; height: 2.4em; }
 .clk-papers > *, .clk-crate > * { position: absolute; inset: 0; width: 100%; height: 100%; }
 .clk-papers::before, .clk-papers i { content: ''; position: absolute; inset: .08em .16em; border: max(1px, .06em) solid #6f6247; background: #f6ecd2; box-shadow: 0 .12em .2em rgb(24 26 34 / .3); }

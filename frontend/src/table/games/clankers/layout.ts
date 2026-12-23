@@ -230,6 +230,24 @@ export function sending(steps: readonly { kind: string; by: string | null; board
   return steps[last].board.phase === 'attacking' && (last > n || !steps[last + 1]) ? steps[last].board.attack : null;
 }
 
+/** When somebody sets off for home, and how long the way takes, in ms. */
+export interface Way { wait: number; ms: number }
+/**
+ * After a fight they walk home one after another: first those who struck, and of them the one whose place is farthest out, so
+ * that nobody runs across another; then those who stood in the way; and those who only waited close up last. `quick`: 1 at the usual pace, less on a faster one.
+ */
+export function homeward(hall: Hall, from: ReadonlyMap<string, Spot>, to: ReadonlyMap<string, Spot>, { lanes }: Attack, quick = 1): Map<string, Way> {
+  const out = new Map<string, Way>(), farthest = (ids: string[]) => ids.filter((id) => from.has(id) && to.has(id)).sort((a, b) => Math.abs(to.get(b)!.x - hall.mid) - Math.abs(to.get(a)!.x - hall.mid));
+  const struck_ = farthest(lanes.map((l) => l.attacker)), stopped = farthest(lanes.flatMap((l) => l.blocker ?? [])), fought = new Set([...struck_, ...stopped]);
+  const walks = (id: string): number => (230 + Math.min(130, Math.hypot(from.get(id)!.x - to.get(id)!.x, from.get(id)!.y - to.get(id)!.y) * (hall.phone ? 0.9 : 0.24))) * quick;
+  const apart = (n: number) => Math.min(110, 330 / Math.max(1, n)) * quick;
+  struck_.forEach((id, i) => out.set(id, { wait: apart(struck_.length) * i, ms: walks(id) }));
+  const then = apart(struck_.length) * struck_.length;
+  stopped.forEach((id, i) => out.set(id, { wait: then + apart(stopped.length) * 0.6 * i, ms: walks(id) }));
+  for (const id of to.keys()) if (from.has(id) && !fought.has(id)) out.set(id, { wait: then + 60 * quick, ms: walks(id) });
+  return out;
+}
+
 /** Every figure and every number stands inside the hall; and who has another right before it is marked. */
 function seen(hall: Hall, board: Clankers, places: Map<string, Spot>): Map<string, Spot> {
   const all = [...places].flatMap(([id, spot]) => {
