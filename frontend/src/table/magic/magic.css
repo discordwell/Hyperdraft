@@ -253,6 +253,8 @@
 .mx-item { width: 176px; filter: drop-shadow(0 8px 14px rgb(20 14 30 / .45)); }
 .mx-item + .mx-item { margin-top: -205px; } .mx-stack[data-apart] .mx-item + .mx-item { margin-top: 18px; }
 .mx-item:not([data-next]) { width: 150px; margin-right: 34px; }
+:is(.mx-item, .mx-hangs, .ty-item):not([data-comes-to=back]) > .t-fate { display: none; } /* used up or countered it does not come back */
+.mx-undone { position: absolute; left: 50%; top: 42%; z-index: 3; width: 58px; height: 58px; translate: -50% -50%; display: grid; place-items: center; border-radius: 50%; background: var(--t-bad); color: #fff; box-shadow: 0 0 0 3px var(--t-ink, #1b1420), 0 6px 14px rgb(20 14 30 / .5); } .mx-undone svg { width: 58%; }
 .mx-item[data-by=foe] .mx-face > .t-painting, .mx-item[data-by=foe] .mx-ability { outline: 4px solid var(--t-bad); }
 .mx-item[data-by=you] .mx-face > .t-painting, .mx-item[data-by=you] .mx-ability { outline: 4px solid var(--t-good); }
 .mx-ability { display: grid; overflow: hidden; border: 4px solid var(--edge); border-radius: 12px; background: var(--mx-paper); font-size: 14px; line-height: 1.2; }

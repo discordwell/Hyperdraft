@@ -12,7 +12,7 @@ import { useArrival } from '../../kit';
 import { fatesOf, type Dies } from '../../kit/compare';
 import type { Point } from '../../kit/drift';
 import { still } from '../../kit/motion';
-import { Aims, Asked, Buried, Uses, buriedIn, drawn, fit, has, signsOf, useLeaving, useStays, withSigns, type Card, type Combat, type MagicBoard } from '../../magic';
+import { Aims, Asked, Buried, Undone, Uses, buriedIn, comesToNothing, drawn, fit, has, signsOf, useLeaving, useStays, withSigns, type Card, type Combat, type MagicBoard } from '../../magic';
 import { InAir, clockOf, useFelt, useForetold } from '../../magic/clock';
 import { boundFor, goesOn, goingsOf, takesOver, useHeldUp, type Going } from '../../magic/held';
 import { Blow, type Hit } from './Blow';
@@ -393,7 +393,7 @@ const takes = ({ spot: { x, y, k } }: Stand, { w, h }: { w: number; h: number },
 
 /** Spells and abilities on their way; of several, in which order they will happen. */
 function Stack({ l, full, stands }: { l: Layout; full: boolean; stands: Stand[] }) {
-  const { board, table, card, el } = usePlay<MagicBoard>(), asks = table.yours || table.lookingBack;
+  const play = usePlay<MagicBoard>(), { board, table, card, el } = play, asks = table.yours || table.lookingBack;
   // One of theirs goes on from where it was read, and into its place or at its victim from there. When it is for you to answer it, it lies before you.
   const read = useRef(new Map<string, Read | null>()), hung = useRef(new Map<string, Animation>());
   useLayoutEffect(() => {
@@ -431,12 +431,13 @@ function Stack({ l, full, stands }: { l: Layout; full: boolean; stands: Stand[] 
       {stack.map((it, i) => {
         const c = it.card ? card(it.card) : undefined, k = spot.k * [1, 0.88, 0.8, 0.74][Math.min(3, i)], { does, n } = doesOf(it, c);
         return (
-          <Thing key={it.id} id={it.id} className="ty-item" data-by={it.by} data-next={i ? undefined : ''} label={it.name}
+          <Thing key={it.id} id={it.id} className="ty-item" data-by={it.by} data-next={i ? undefined : ''} data-comes-to={comesToNothing(play, it.id)} label={it.name}
             style={{ zIndex: 20 - i, transform: read.current.get(it.id)?.at ?? `translate(${u(first + i * step - 80)}, ${u(spot.y - 109)}) scale(${k.toFixed(3)}) rotate(${[-1.5, 1.2, 2.6, 3.5][Math.min(3, i)]}deg)` }}>
             <Face id={it.id} card={c} size="unit" />
             {stack.length > 1 && <span className="ty-nth">{nth(i + 1)}</span>}
             {it.kind !== 'spell' && <span className="ty-ability">{withSigns(it.text.replace(/ ?\([^)]*\)/g, ''))}</span>}
             {(does !== 'aim' || n) && <span className="ty-bead"><DoesSign of={does} />{n}</span>}
+            {comesToNothing(play, it.id) === 'countered' && <Undone />}
           </Thing>
         );
       })}

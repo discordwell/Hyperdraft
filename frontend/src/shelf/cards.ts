@@ -32,15 +32,15 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'On their cards, “you” is always you', at: '2026-12-23T23:37:23Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.',
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
-    news: { said: 'On a phone their spell hides nobody in a fight', at: '2026-12-23T21:57:39Z' } },
+    news: { said: 'A spell you counter wears a cross', at: '2026-12-23T23:49:03Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
-    news: { said: 'Ephemerate: the creature leaves and comes down again', at: '2026-12-23T22:43:23Z' } },
+    news: { said: 'What you hold shows the numbers it comes with', at: '2026-12-23T23:49:03Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',
     news: { said: 'Every sign says what holds now', at: '2026-12-23T23:14:21Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.',
-    news: { said: 'Everything on the board explains itself', at: '2026-12-23T23:37:34Z' } },
+    news: { said: 'The wiki explains every sign', at: '2026-12-23T23:50:39Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.',
-    news: { said: 'Every cat wears its power as a sign', at: '2026-12-23T21:23:44Z' } },
+    news: { said: 'Point at any sign: it tells you', at: '2026-12-23T23:43:44Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.',
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
     news: { said: 'Every sign says what it means', at: '2026-12-23T23:13:09Z' } },
@@ -50,7 +50,7 @@ const GAMES: readonly CardGame[] = [
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
     news: { said: 'Every chassis shows what it does in a sign', at: '2026-12-23T23:36:41Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
-    news: { said: 'On their cards, “you” is always you', at: '2026-12-23T23:02:59Z' } },
+    news: { said: 'On their cards, “you” means you', at: '2026-12-23T23:02:59Z' } },
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */
