@@ -2,17 +2,19 @@
 // h[0] is how high he holds his end, h[1] hers. An end that touches the floor is put down, and the fight is lost.
 // Plain JSON in, plain JSON out; step() never changes its input.
 export const PLACES = 9, MID = 4, TOP = 7, START = 4
-export const STRENGTH = [4, 3]
+export const STRENGTH = [4, 3], OWN = 2                 // OWN: what the piano itself weighs on each end
+export const own = (s) => OWN + Math.floor((s.turn - 1) / TIRE)  // and it gets 1 heavier every TIRE turns: arms tire
+const TIRE = 4
 const other = (e) => 1 - e
 const endPlace = (e) => (e ? PLACES - 1 : 0)
 export const halfOf = (p) => (p < MID ? 0 : p > MID ? 1 : -1)
 
 export const KINDS = {
-  sitter: { name: 'Sitter', wants: 'wants to sit down', weight: 2, grip: 2, pat: 16 },
-  piler: { name: 'Piler', wants: 'wants a shelf', weight: 2, grip: 2, pat: 14 },
-  listener: { name: 'Listener', wants: 'wants to hear it', weight: 2, grip: 3, pat: 15 },
-  child: { name: 'Child', wants: 'wants to jump on it', weight: 1, grip: 1, pat: 9 },
-  keeper: { name: 'Keeper', wants: 'wants it on his planks', weight: 3, grip: 3, pat: 26 },
+  sitter: { name: 'Sitter', wants: 'wants to sit down', weight: 2, grip: 2, pat: 34 },
+  piler: { name: 'Piler', wants: 'wants a shelf', weight: 2, grip: 2, pat: 28 },
+  listener: { name: 'Listener', wants: 'wants to hear it', weight: 2, grip: 3, pat: 32 },
+  child: { name: 'Child', wants: 'wants to jump on it', weight: 1, grip: 1, pat: 14 },
+  keeper: { name: 'Keeper', wants: 'wants it on his planks', weight: 3, grip: 3, pat: 34 },
   box: { name: 'Box', weight: 1, grip: 1, pat: 0 },
 }
 
@@ -47,9 +49,9 @@ export const DECKS = {
   music: ['heave', 'brace', 'brace', 'hoist', 'hoist', 'dip', 'startle', 'level', 'play', 'play', 'straps', 'tune'],
 }
 export const FIGHTS = {
-  first: [['sitter', 0, 14], ['piler', 1, 12]],
+  first: [['sitter', 0, 26], ['piler', 1, 22]],
   hard: [['sitter', 1], ['listener', 0], ['piler', 0]],
-  boss: [['keeper', 0], ['child', 1], ['piler', 1, 16]],
+  boss: [['keeper', 0], ['child', 1, 14], ['piler', 1, 16]],
 }
 
 // ---- small helpers on a state that is ours to change
@@ -98,7 +100,7 @@ function run(s, w, dir, most, ev, loose) {
       n++; const far = n + s.stay.wax * 2
       ev.push({ t: 'slide', id: w.id, from, to: p, off: end }); w.place = -1; w.side = end
       for (const x of s.who) if (x !== w && x.side === end && x.place < 0 && x.kind !== 'box') { lose(s, x, far, ev, 'under'); if (x.kind === 'keeper' && s.floor[end] > 0) { s.floor[end]--; ev.push({ t: 'plank', end, n: -1 }) } if (x.kind === 'piler') x.round = true }
-      if (w.kind === 'box') { s.who = s.who.filter((x) => x !== w); if (s.stay.round) s.back.push(other(end)) } else { lose(s, w, far, ev, 'fall'); w.plan = { do: 'up' }; w.weight = KINDS[w.kind].weight }
+      if (w.kind === 'box') { s.who = s.who.filter((x) => x !== w); if (s.stay.round) s.back.push(other(end)) } else { lose(s, w, far, ev, 'fall'); w.plan = { do: w.kind === 'keeper' ? 'plank' : 'on', end }; w.weight = KINDS[w.kind].weight }
       return
     }
     const b = at(s, p)
@@ -148,11 +150,10 @@ function plan(s) {
     if (w.kind === 'box') continue
     const on = w.place >= 0
     if (w.kind === 'piler') {
-      if (w.round) { w.round = false; w.plan = { do: 'box', end: other(w.side) } } else w.plan = { do: 'box', end: w.side }
-      w.plan.deep = rand(s, 3)
+      w.plan = { do: 'box', end: w.side, deep: rand(s, 2) }
     } else if (w.kind === 'keeper') {
-      w.n = (w.n ?? 0) + 1
-      w.plan = w.n % 3 === 0 ? { do: 'round', end: other(w.side) } : { do: 'plank', end: w.side }
+      if (on) w.plan = { do: 'off', end: w.place > MID ? 0 : 1 }
+      else { w.n = (w.n ?? 0) + 1; w.plan = w.n % 3 === 0 ? { do: 'on', end: w.side } : { do: 'plank', end: w.side } }
     } else if (!on) {
       w.plan = steep >= w.grip && low === w.side ? { do: 'pull', end: w.side } : { do: 'on', end: w.side }
     } else if (w.kind === 'sitter') w.plan = { do: 'settle' }
@@ -163,8 +164,8 @@ function plan(s) {
 function act(s, w, ev, load) {
   const p = w.plan; if (!p) return
   if (p.do === 'on') { const q = firstFree(s, p.end); if (q >= 0) { putOn(s, w, q); ev.push({ t: 'on', id: w.id, place: q }) } }
-  else if (p.do === 'pull') { load[p.end] += 3; ev.push({ t: 'pull', id: w.id, end: p.end }) }
-  else if (p.do === 'box') { w.side = p.end; const q = firstFree(s, p.end, p.deep); if (q >= 0) { const b = newBox(s); b.place = q; ev.push({ t: 'box', id: w.id, box: b.id, place: q, end: p.end }) } }
+  else if (p.do === 'pull') { load[p.end] += w.weight; ev.push({ t: 'pull', id: w.id, end: p.end }) }
+  else if (p.do === 'box') { const q = firstFree(s, p.end, p.deep); if (q >= 0) { const b = newBox(s); b.place = q; ev.push({ t: 'box', id: w.id, box: b.id, place: q, end: p.end }) } w.side = other(p.end); ev.push({ t: 'round', id: w.id, end: w.side }) }
   else if (p.do === 'settle' && w.weight < 4) { w.weight++; ev.push({ t: 'settle', id: w.id, weight: w.weight }) }
   else if (p.do === 'walk' || p.do === 'run') {
     const dir = p.end ? 1 : -1; let q = w.place; const most = p.do === 'run' ? 8 : 3
@@ -172,9 +173,9 @@ function act(s, w, ev, load) {
     ev.push({ t: 'walk', id: w.id, from: w.place, to: q }); w.place = q
   } else if (p.do === 'jump') { const e = halfOf(w.place); if (e >= 0) load[e] += 3; ev.push({ t: 'jump', id: w.id, end: e }) }
   else if (p.do === 'plank') { s.floor[p.end]++; ev.push({ t: 'plank', id: w.id, end: p.end, n: 1 }) }
-  else if (p.do === 'round') { w.side = p.end; ev.push({ t: 'round', id: w.id, end: p.end }) }
+  else if (p.do === 'off') { w.place = -1; w.side = p.end; ev.push({ t: 'off', id: w.id, end: p.end }) }
 }
-export function loadOf(s) { const l = [0, 0]; for (const w of s.who) if (w.place >= 0) { const e = halfOf(w.place); if (e >= 0) l[e] += w.weight } return l }
+export function loadOf(s) { const l = [own(s), own(s)]; for (const w of s.who) if (w.place >= 0) { const e = halfOf(w.place); if (e >= 0) l[e] += w.weight } return l }
 
 function endTurn(s, ev) {
   const load = [0, 0]
@@ -225,7 +226,7 @@ export function legal(s) {
     if (s.h[e] - 1 > s.floor[e]) out.push({ key: (e ? 'w' : 'm') + '-', kind: 'lower', text: (e ? 'Her' : 'His') + ' end down 1' })
   }
   for (const c of s.hand) {
-    const k = cardOf(c); if (k.cost[0] > s.str[0] || k.cost[1] > s.str[1]) continue
+    const k = cardOf(c); if (k.cost[0] > s.str[0] || k.cost[1] > s.str[1] || (idOf(c) === 'shove' && !s.who.some((w) => w.place >= 0))) continue
     if (k.aim) { for (const w of s.who) if (w.place >= 0 && w.kind !== 'box') out.push({ key: c + '@' + w.id, kind: 'card', card: c, aim: w.id, text: k.text }) } else out.push({ key: c, kind: 'card', card: c, text: k.text })
   }
   out.push({ key: 'end', kind: 'end', text: 'End turn' })
