@@ -29,6 +29,11 @@ export type Beaten = {
   readonly arm?: true
 }
 
+/** Many of one kind, each at its own place: how far across, how high over the ground, and turned how far. */
+const strewn = (one: Body, at: readonly (readonly [x: number, y: number, angle: number])[]): readonly Body[] => at.map(([x,y,angle]) => ({ ...one, x, y, angle }))
+/** One of the six silver needles. */
+const needle: Body = { w: 60, held: { n: 1 } }
+
 /** What has blanched: all its colours gone, the ink of its outline left. */
 const blanched = ['#39463f','#f4f5e6'] as const
 
@@ -93,8 +98,8 @@ export const beaten: Readonly<Record<string,Beaten>> = {
   // Its hat is down, and its four ribbons lie where they fell.
   'a3-phantom': { who: [{ w: 420, x: 60, angle: 0, flip: true, deep: .62, held: { sink: 1 }, out: ['#4a1f2b','#efbfb0'] }] },
 
-  // What stood head up or head down in the water lies along the ground.
-  'a1-barracudinas': { who: [{ w: 300, x: 60, angle: 82, deep: .2 }, { w: 200, x: 330, angle: 100, deep: .2 }] },
+  // What stood head up or head down in the water lies along the ground, the many each where it came down.
+  'a1-barracudinas': { who: strewn(needle,[[60,58,-96],[250,74,-84],[-90,34,-88],[330,28,-97],[150,12,-91],[-10,-8,-84]]) },
   'a1-mackerel': { who: [{ flip: true, angle: -6, deep: .2, held: { sink: 1 } }] },
   'a2-first-cold': { who: [{ flip: true, angle: -8, deep: .26, out: blanched }] },
   'a2-seal': { who: [{ w: 420, flip: true, angle: 62, y: 60 }] },

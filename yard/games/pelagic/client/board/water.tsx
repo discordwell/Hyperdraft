@@ -51,7 +51,7 @@ import type { Own } from "./own.ts";
 import type { Dropped } from "./live.ts";
 import { live, placed, risesSaid, saysRise } from "./live.ts";
 import type { Measure, Pt } from "./measure.ts";
-import { along, letter, lifeBox, lifeLeft, stagesAt } from "./measure.ts";
+import { along, letter, ruleLetter, lifeBox, lifeLeft, stagesAt } from "./measure.ts";
 import { edgeOf } from "./skin-pale.ts";
 import { DOOM, LOSS, PLATE } from "./skin-paint.ts";
 import type { Pin } from "./pins.ts";
@@ -222,7 +222,7 @@ function Life(props: { readonly fig: string; readonly at: Pt; readonly u: Measur
   );
 }
 
-/** Where on his life Gloves' pack goes mad: a notch in the bar, and a fin that stands on it, as one stands out of the water. */
+/** Where on his life Gloves cannot stop bleeding any more: a notch in the bar, and a fin that stands on it, as one stands out of the water. */
 function FinMark(props: { readonly at: string; readonly turns: boolean; readonly size: number }) {
   const { size, turns } = props;
   const w = Math.round(size * (turns ? 0.74 : 0.6));
@@ -1122,7 +1122,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure }) {
   // what else it says of the turn, and wider than that while the numbers of its strikes leave it room.
   const under = u.phone && h.own !== null;
   const life = lifeBox(u, { moves: false, doubt: false, marks: 0 });
-  const word = letter(u, 14.5, 11);
+  const word = ruleLetter(u);
   const over = fallen(b);
   const rule = h.own === null || over ? null : <OwnRule own={h.own} size={word} width={folds(b, u) ? null : u.phone && b.lanes.filter((l) => byHunter(l.ref)).length < 3 ? Math.max(life.w, word * 17.5) : life.w} />;
   const meal = h.eats === null ? null : <Meal eats={h.eats} size={letter(u, 16, 11.5)} />;
@@ -1136,7 +1136,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure }) {
   // Beaten, it has no more use for them: they go out as its body goes down past them.
   const beaten = b.playing && h.hp <= 0;
   return (
-    <div data-beaten={beaten ? "" : undefined} style={{ opacity: beaten ? 0 : 1, transition: beaten ? "opacity .4s ease-in .25s" : undefined }}>
+    <div data-beaten={beaten ? "" : undefined} style={{ opacity: beaten ? 0 : 1, transition: beaten ? "opacity .18s ease-in .12s" : undefined }}>
       {second !== null && !risen && <SecondBody second={second} rises={rises} size={word} style={u.phone ? { right: 4, top: 3, borderWidth: "1.6px", borderRadius: 99, width: SECOND_W * word } : { left: barLeft + 14, top: foot - 2, width: life.w - 28 }} />}
       <Life fig={h.fig} at={u.hunterBar} u={u} now={h.hp} after={over ? h.hp : h.after} most={h.max} hers={false} doubt={false} marks={statusesOn(h.foe)} each={h.own?.count?.each} mark={h.own?.word !== "blood" || h.own.at === null ? null : { at: h.own.at, turns: h.own.turns && !b.playing }} tip={tip as unknown as Record<string, unknown>}><Held fig={h.fig} statuses={{ ...h.foe.statuses, stung: 0 }} size={Math.round(size * 0.7)} /><StungMark fig={h.fig} n={h.stings?.n ?? stungNow(h.foe)} sinks={h.stings?.sinks === true} hers={false} size={Math.round(size * 0.72)} at={{ position: "absolute", right: 12, [u.phone ? "top" : "bottom"]: "calc(100% - 4px)" }} /></Life>
       <div style={{ position: "absolute", top: stagesAt(u, hangs(h)).t + more, ...(u.phone ? { right: 4 } : { left: kx, transform: "translateX(-50%)" }), display: "flex", flexDirection: "column", alignItems: "center", gap: 4, pointerEvents: "none", zIndex: 3 }}>
@@ -1221,8 +1221,7 @@ function OwnRule(props: { readonly own: Own; readonly size: number; readonly wid
   }
   return (
     <span data-region="own-rule" className="display" style={{ display: "flex", flexDirection: "column", gap: ".25em", width: props.width, padding: ".3em .7em", boxSizing: "border-box", borderRadius: 10, fontSize: props.size, fontWeight: 650, lineHeight: 1.2, textWrap: "balance", textAlign: "center", background: "var(--ink)", color: "var(--paper)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
-      {/* Once his pack is mad it goes by no blood, and only what it does now is so. */}
-      {!(props.own.word === "blood" && props.own.turned && now !== null) && <span>{says}</span>}
+      <span>{says}</span>
       {now !== null && <span style={{ fontWeight: 800, color: "var(--game-hunt)" }}>{now}</span>}
       {/* The owner, 2026-12-21, of each of the three bosses: how its fight will turn stands here from turn 1, and lights up when this turn does it. */}
       {later !== null && <span data-own-later="" data-turns={turns ? "" : undefined} style={{ margin: ".1em -.7em -.3em", padding: ".25em .7em .3em", borderTop: "1.6px solid var(--game-hunt)", borderRadius: "0 0 8px 8px", ...(turns ? { background: "var(--game-hunt)", color: "var(--ink)", fontWeight: 800 } : { color: "var(--game-hunt)" }) }}>{later}</span>}
@@ -1246,7 +1245,7 @@ function FOLDED(own: Own): string | null {
     case "sword": return own.turned ? "His sword is broken" : "A guard that lives keeps his sword";
     case "mouth": return own.turned ? "Her light is out" : "Strikers stay in her mouth";
     case "smallest": return own.turned ? `He eats the ${own.wears} smallest each turn` : "He eats the smallest each turn";
-    case "blood": return own.turned ? "His pack bites you both" : "His pack bites whoever bled";
+    case "blood": return own.turned ? "He cannot stop bleeding" : "His pack bites whoever bled";
     case "clasp": return own.turned ? "She squeezes, and no guard stops it" : "A strike that reaches you holds on";
     case "barrels": return "It takes your smallest each turn";
     case "bites": return "The small ones bite your biggest";

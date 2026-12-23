@@ -20,6 +20,7 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { HandCard as OneCard } from "../../../packages/shell/src/ui/hand/plays.ts";
+import { cardPlace } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { Hand } from "../../../packages/shell/src/ui/hand/Hand.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -47,7 +48,7 @@ import { KeptTricks } from "./kept.tsx";
 import { LessonLook, useFirst } from "./lesson/look.tsx";
 import { hadItsTurn } from "./lesson/waters.ts";
 import { Looking } from "./looking.tsx";
-import { useAway } from "./offered.tsx";
+import { AskLook, useAway } from "./offered.tsx";
 import { colourAt, giveInk, inkKey, waysOf } from "./play.ts";
 import type { Colour, FallView, FightLayout, GlyphName, Model, OrderChoice, PgObs, Shape, TurnView } from "./shape.tsx";
 import { CONTROL, FIG, KEY, THING, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
@@ -55,7 +56,8 @@ import type { Clear } from "./spent.tsx";
 import { SpentRow, spentAt, spentRow } from "./spent.tsx";
 import { StoneToken, Stones } from "./stones.tsx";
 import type { HandCard } from "./table.tsx";
-import { TERM, encounterOf, handRow, handViewOf, layoutFor, presentedHand, sizesOf, slotsOf } from "./table.tsx";
+import { HAND_WORDS, TERM, encounterOf, handRow, handViewOf, layoutFor, presentedHand, sizesOf, slotsOf } from "./table.tsx";
+import { purseOf } from "./told.ts";
 import { ahead, orderOf, putAt } from "./turn.tsx";
 import { UndoControl } from "./undo.tsx";
 import { Ways } from "./ways.tsx";
@@ -411,6 +413,7 @@ function Hunt(props: Props) {
   }, [riser?.id, newest]);
   if (o === null || enc === null || l === null || hands === null || board === null) return null;
   const { fall } = mechOf(o)!;
+  const purse = purseOf(m, fall);
   const z = sizesOf(box);
   const phone = box.form === "phone";
   const tap = phone ? PHONE.tap : 40;
@@ -430,7 +433,7 @@ function Hunt(props: Props) {
   /** The spent pile's cards that the held card can take. */
   const spentCards = plays === null ? [] : plays.view.aims.cards.filter((uid) => cardOfHand(uid) === null).flatMap((uid) => { const c = o.run.deck.find((x) => (x.uid as number) === uid); return c === undefined ? [] : [{ uid, face: c }]; });
   const spentIn = spentRow(l.hand, clearWater(l.stage, board, u), phone ? { w: 78, h: 110 } : z.card, spentCards.length);
-  const sources = sourcesAt(l.sources, fall.sources.length + fall.stones.n, phone ? 16 : 28, phone);
+  const sources = sourcesAt(l.sources, purse.sources.length + purse.stones.n, phone ? 16 : 28, phone);
   /** A card given to Maren as ink. */
   const give = (uid: number, drop: string): void => {
     const view = viewOf(uid);
@@ -460,10 +463,18 @@ function Hunt(props: Props) {
     ...cardsOf({ row, viewOf, fall, t, given: m.local.arms.length, held: card, legal: m.legal, answer: spending ? (uid) => legalKey(KEY.spend(uid)) : choice !== null ? chosen : null }),
     ...brought.map((c): OneCard => ({ uid: c.uid as number, face: faceOf(c, c.uid as number), ways: [], picked: t?.spend?.marked.includes(c.uid as number) === true, answer: legalKey(KEY.spend(c.uid as number)) })),
   ];
+  // A card that will go stands out of the row, over it, in the spend step and for a trick that takes any number of them:
+  // which go is seen at a glance, and a press puts one back.
+  const stood = slots.map((s, i) => {
+    const c = cards[i];
+    // A held card's light lies over the water down to the hand: under that the marked ones keep.
+    const by = c?.picked === true ? (phone ? 12 : 34) : c !== undefined && card?.now.marked.includes(cardPlace(c.uid)) === true ? (phone ? 2 : 14) : 0;
+    return by === 0 ? s : { ...s, y: s.y - by };
+  });
   const last = slots[row.length - 1];
   const unseenAt = slots[cards.length];
   /** Where what is asked of the hand stands: over it, beside the food in the fall and not on it. */
-  const ask = { x: l.stage.x + u.food.x * u.k + 32, y: l.hand.y - 40, w: 210 };
+  const ask = { x: l.stage.x + u.food.x * u.k + 32, y: l.hand.y - 40 - (phone ? 0 : 30), w: 210 };
   /** BACK: beside it on a desk; over it on a phone, where a kin's number stands beside it. */
   const back: CSSProperties = phone ? { left: ask.x + (ask.w - 84) / 2, width: 84, top: ask.y - tap - 6 } : { left: ask.x + ask.w + 8, top: ask.y + 14 - tap / 2 };
   const done = m.legal.find((x) => packOf(x)?.t === "doneChoosing")?.key ?? null;
@@ -512,7 +523,8 @@ function Hunt(props: Props) {
       {plays !== null && <Ways ways={waysOf(plays.plays, plays.view)} card={cardOfHand(plays.now.uid)!.card} view={plays.view} stage={l.stage} phone={phone} over={plays.now.over} />}
       <SpentRow m={m} cards={spentCards} row={spentIn} />
       {l.math !== null && <MathToggle rect={l.math} />}
-      <Stones m={m} fall={fall} stage={l.stage} board={board} u={u} holes={sources.tokens.slice(fall.sources.length)} pool={l.sources} onDone={(key) => send({ kind: "act", key })} />
+      <Stones m={m} fall={fall} stage={l.stage} board={board} u={u} holes={sources.tokens.slice(purse.sources.length)} pool={l.sources} onDone={(key) => send({ kind: "act", key })} />
+      <AskLook settings={m.shell.settings} />
       {spending && (
         <ActionButton actionKey={legalKey(KEY.spendBack)} control={CONTROL.spendBack} style={{ position: "absolute", ...back, minHeight: tap, minWidth: tap, zIndex: "var(--z-live)" }}>
           BACK
@@ -520,7 +532,7 @@ function Hunt(props: Props) {
       )}
 
       {/* ---- the right column */}
-      <Sources fall={fall} rect={l.sources} size={phone ? 16 : 28} laid={sources} then={after?.fall.manaNow ?? null} />
+      <Sources fall={purse} rect={l.sources} size={phone ? 16 : 28} laid={sources} then={after?.fall.manaNow ?? null} />
       {l.verdict !== null && !board.playing && <Verdict verdict={board.verdict} doubt={board.doubt} rect={l.verdict} />}
       <UndoControl rect={l.undo} phone={phone} kept={m.local.kept ?? null} given={m.local.laid > 0 ? (hands.hand.find((x) => x.uid === m.local.arms.at(-1)?.card)?.name ?? null) : null} />
       <div
@@ -548,7 +560,7 @@ function Hunt(props: Props) {
         onUp={(uid) => send({ kind: "local", msg: uid === null ? { t: "drop" } : { t: "hand", card: uid } })}
         onGive={give}
         row={l.hand}
-        spots={slots}
+        spots={stood}
         table={{ rect: l.stage, says: "the water", ...(idle ? { line: "Nothing would change now. Press the water to play it all the same." } : {}) }}
         places={placesOf({
           board, u, stage: l.stage, fall, held: card, given: m.local.arms.length, planning: t !== null && !looking, pool: l.sources,
@@ -562,9 +574,9 @@ function Hunt(props: Props) {
         digits={false}
         askAt={ask}
         {...(choice !== null ? { ask: `${choice.choice === "topdeck" ? "ON TOP" : "SET ASIDE"} ${choice.remaining}` } : spending && t.spend !== null ? { ask: `SPEND ${t.spend.extra} ${t.spend.extra === 1 ? "CARD" : "CARDS"}` } : {})}
-        // The words shrink to leave room for its picture: at the hand's own least of 14 px Beaked Whale has none, and in a
-        // window 800 high half the cards have none.
-        least={0}
+        // 2026-12-23, from a film of a hand (232 of 335 faces stood at 11 px in a hand of seven): the picture gives its height
+        // before the words go under 14. A size or two less still saves half a picture (the shell's `fitText`).
+        least={HAND_WORDS}
         {...(phone ? { ghost: { w: 80, h: 104 }, draw: (c, s, on) => <Card face={c.face} w={s.w} h={s.h} zone={ZONE.hand} playable={on.playable} selected={on.up || on.picked} says={c.says} kindWord={false} brief tips={false} />, look: (c, on, close) => <PhoneLook card={c} view={viewOf(c.uid)} l={l} playable={on.playable} close={close} /> } : isSmall(card) ? { draw: () => undefined } : {})}
       />
       {/* What the play she holds would draw or look at. */}

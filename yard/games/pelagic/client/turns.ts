@@ -12,7 +12,7 @@ import type { Shape } from "./shape.tsx";
 import { wonSheet, wonTurn } from "./turns-won.ts";
 
 type Move = "words" | "down" | "up" | "into" | "out" | "won" | "next";
-const MS: Readonly<Record<Move, number>> = { words: 240, down: 560, up: 420, into: 460, out: 460, won: 460, next: 300 };
+const MS: Readonly<Record<Move, number>> = { words: 240, down: 560, up: 420, into: 460, out: 460, won: 540, next: 300 };
 
 /** The pages by the beginnings of their names, from and to; the first row that fits. A turn that is not here is the shell's own. */
 const MOVES: readonly (readonly [from: readonly string[], to: readonly string[], move: Move])[] = [

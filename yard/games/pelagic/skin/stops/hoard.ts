@@ -1,3 +1,4 @@
+import { moves, type Piece, type Way } from '../alive.ts'
 import { at, coat, define, line, oval, p, path, ring, round, sequence, shape, stroke, use, type At } from '../unknowns/kit.ts'
 import { fan } from './things.ts'
 
@@ -33,4 +34,30 @@ export function heap(x0: number, x1: number, top: (x: number) => number, foot: n
   }
   const edge: At[] = Array.from({ length: 41 },(_,i) => { const x = x0-20+(x1-x0+40)*i/40; return [round(x),round(top(x))] })
   return path(`M${round(x0-20)} ${foot+80}${edge.map(([x,y]) => `L${x} ${y}`).join('')}L${round(x1+20)} ${foot+80}Z`,ground) + laid.map(({ x,y,k,a,name }) => use(`h-${name}`,x,y,k,a)).join('')
+}
+
+/**
+ * A whelk of the heap that is somebody's: it lies on the heap's top line `top` at `x` like the rest of them, and now and then
+ * gets up on its legs, goes a little way, and is a shell again.
+ */
+export function hermit(x: number, top: (x: number) => number, k: number): readonly Piece[] {
+  const steps: { t: number, x: number, up: number, turn?: number }[] = []
+  let t = 0
+  const lies = 9
+  for (const [from,to,rest] of [[0,74,9700],[74,22,6100],[22,0,12900]] as const) {
+    steps.push({ t, x: from, up: 0 }, { t: t += rest, x: from, up: 0 }, { t: t += 420, x: from, up: 1 }, { t: t += 700, x: from, up: 1 })
+    const n = Math.round(Math.abs(to-from)/9)
+    for (let i=1; i<=n; i++) steps.push({ t: t += 170, x: from+(to-from)*(i-.5)/n, up: 1.18, turn: i%2 ? 3 : -3 }, { t: t += 150, x: from+(to-from)*i/n, up: 1 })
+    steps.push({ t: t += 600, x: to, up: 1 }, { t: t += 260, x: to, up: 0 })
+  }
+  const y0 = top(x)-lies*k, about: At = [round(x),round(y0)]
+  const go = (seen: boolean): Way => ({ ms: t, from: 6200, ease: 'ease-in-out', about, steps: steps.map(s => ({ at: s.t/t, x: s.x, y: top(x+s.x)-top(x)-16*k*s.up, ...(s.turn ? { turn: s.turn } : {}), ...(seen ? { seen: s.up ? 1 : 0 } : {}) })) })
+  const box = [round(x-90*k),round(y0-60*k),round(180*k),round(130*k)] as const
+  const legs = (d: string) => stroke(d,line(),13) + stroke(d,'#e8773f',6)
+  const here = (art: string) => at(round(x),round(y0),art,0,k)
+  return [
+    { ...moves(here(legs('M30 20L46 26L50 48M-12 24L-2 36L0 52')),box,go(true),{ ms: 320, back: true, ease: 'ease-in-out', about, steps: [{ turn: -4 },{ turn: 5 }] }), only: true },
+    { ...moves(here(legs('M16 22L26 34L24 50M44 14L64 14L76 36') + stroke('M46 8L60 -12M38 4L46 -18',line(),7) + oval(61,-14,7,7,line()) + oval(47,-20,7,7,line()) + oval(63,-16,2.4,2.4,p.foam) + oval(49,-22,2.4,2.4,p.foam)),box,go(true),{ ms: 320, back: true, ease: 'ease-in-out', about, steps: [{ turn: 4 },{ turn: -5 }] }), only: true },
+    moves(here(whelk()),box,go(false)),
+  ]
 }
