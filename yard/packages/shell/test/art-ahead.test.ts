@@ -240,11 +240,16 @@ describe("a picture the page stands without", () => {
     expect(then).toHaveBeenCalledTimes(2);
   });
 
-  it("is fetched out of its turn when that does not come, and not at all once it is given up", () => {
+  it("is fetched out of its turn only once nothing has landed for long, and not at all once it is given up", () => {
     const [then, not] = [vi.fn(), vi.fn()];
     inTurn("land", then);
     inTurn("land", not)();
-    vi.advanceTimersByTime(TURN_MS);
+    vi.advanceTimersByTime(TURN_MS - 1);
+    hasLanded("cab");
+    vi.advanceTimersByTime(TURN_MS - 1);
+    expect(then).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(then).toHaveBeenCalledTimes(1);
     hasLanded("land");
     expect(then).toHaveBeenCalledTimes(1);
     expect(not).not.toHaveBeenCalled();

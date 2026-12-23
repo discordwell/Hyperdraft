@@ -67,9 +67,13 @@ export function paintedStill(name: string, paint: () => Painted): string | null 
 /** What waits for a picture that someone else fetches (`onceHere`), by its address. */
 const wanting = new Map<string, Set<() => void>>();
 
+/** When the last picture landed (`inTurn`). */
+let lastLanded = -Infinity;
+
 /** Says a picture has landed. */
 export function hasLanded(url: string): void {
   landed.add(url);
+  lastLanded = performance.now();
   const then = wanting.get(url);
   wanting.delete(url);
   for (const f of then ?? []) f();
@@ -82,23 +86,30 @@ export function onceHere(url: string, then: () => void): void {
   wanting.set(url, all.add(then));
 }
 
-/** How long what a page stands without waits for its turn (`inTurn`), in ms, before it is asked for out of it: its turn may never come (a player's data saver, a line that was down as it did). */
+/** How long no picture at all has landed, in ms, when one that waits for its turn (`inTurn`) is asked for out of it: its turn may never come (a player's data saver, a line that was down as it did). */
 export const TURN_MS = 20_000;
 
-/** Calls `then` for a picture that a page stands without and its drawing fetches for itself: once it is here (`onceHere`), so that nothing the page needs shares the line with it, or after `TURN_MS`. The call this returns gives it up. */
+/** Calls `then` for a picture that a page stands without and its drawing fetches for itself: once it is here (`onceHere`), so that nothing the page needs shares the line with it, or once none has landed for `TURN_MS`. The call this returns gives it up. */
 export function inTurn(url: string, then: () => void): () => void {
-  let open = !hasCome(url);
-  if (!open) {
+  if (hasCome(url)) {
     then();
     return () => {};
   }
+  let open = true;
+  let late: ReturnType<typeof setTimeout>;
   const go = (): void => {
     if (!open) return;
     open = false;
     clearTimeout(late);
     then();
   };
-  const late = setTimeout(go, TURN_MS);
+  const from = performance.now();
+  const look = (): void => {
+    const left = Math.max(from, lastLanded) + TURN_MS - performance.now();
+    if (left <= 0) go();
+    else late = setTimeout(look, left);
+  };
+  look();
   onceHere(url, go);
   return () => {
     open = false;
@@ -172,4 +183,5 @@ export function forgetComing(): void {
   landed.clear();
   asked.clear();
   wanting.clear();
+  lastLanded = -Infinity;
 }
