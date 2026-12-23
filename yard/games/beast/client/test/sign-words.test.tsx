@@ -83,9 +83,10 @@ describe("the words of a sign", () => {
     expect([...new Set(behind.filter((x) => /\b(?:raises?|frightens?|calms?|to|of|with|on|at|past|for|from|behind) (?:he|she)\b(?! (?:is|has|had|was|holds?|hits?|does|lets?|breaks?|wants?))/.test(x.said)).map((x) => x.said))]).toEqual([]);
   });
 
-  // What an end of the turn does is a sentence for each thing it does; nothing else needs more than three.
-  it("are three sentences at the most behind the pointer", () => {
-    const long = behind.filter((x) => sentences(x.said) > 3 && !/^End turn/.test(x.title));
-    expect([...new Set(long.map((x) => `${x.title} :: ${x.said}`))]).toEqual([]);
+  // Two sentences at the most: what it is or what happens next, and what it costs or gives. A card's, a trophy's and a
+  // thing's own words are not a sign's.
+  it("are two sentences at the most behind the pointer", () => {
+    const long = behind.filter((x) => sentences(x.said) > 2);
+    expect([...new Set(long.map((x) => `${x.frame} :: ${x.title} :: ${x.said}`))]).toEqual([]);
   });
 });

@@ -125,8 +125,6 @@ describe("what an end of the turn costs", () => {
       expect(words).toContain(String(hold.takes));
       expect(words).toContain(`${hold.hits.afterBlock} reaches you.`);
     }
-    // The control's own page is headed by its name, so it adds the two up.
-    expect(endLine(hold)).toContain(`That is ${hold.costs} health in all.`);
   });
 
   // Regression (a fresh player on Hard, 2026-12-23): a burst door with a 1 stood beside the health lost, and pointing there told of the health alone.
@@ -136,7 +134,7 @@ describe("what an end of the turn costs", () => {
     // A line for each.
     expect(costTip(burst).line).toMatch(/^The cage bursts and one gets out\.\nThen they hit you for \d+/);
     const [shut] = pressed(given(moths, { caged: [0], bars: 60 })) as [EndOffer];
-    expect(costTip(shut).line).toMatch(/^The door shuts on one: one cell, out of the fight\.\nThen they hit you for \d+/);
+    expect(costTip(shut).line).toMatch(/^The door shuts on one\.\nThen they hit you for \d+/);
     // With nothing in the cage there is no door to tell of.
     expect(costTip(pressed(given(moths, {}))[0]!).line).toMatch(/^When the turn ends, they hit you for \d+/);
   });

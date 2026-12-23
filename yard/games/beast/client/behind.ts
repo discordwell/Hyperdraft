@@ -112,14 +112,11 @@ export function behindOf(g: Game, o: Observation | null): Behind {
 /** Names in a list a person would say: "A", "A and B", "A, B and C". */
 const listOf = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]!}`);
 
-/** A place by its name in a sentence: "The Front Gate" read after "at" as "the Front Gate". */
-const placeIn = (name: string): string => name.replace(/^The /, "the ");
-
 /**
  * What a stop walked past says it left: where it waits, when a fight reads it (`where`: `HERE`, the act's last fight by
- * its kind's word `last`; else a later fight by its name); else that it is loose ahead.
+ * its kind's word `last`; else the Doorman's, in the same words as every page has for it: until 2026-12-23 it "waits at the Front Gate", one place by two names); else that it is loose ahead.
  */
-export const leftSays = (where: string | null, last: string): string => (where === null ? `Walked past. What was in it ${CLIMBS}.` : `Walked past. It waits at ${where === HERE ? `the ${last}` : placeIn(where)}.`);
+export const leftSays = (where: string | null, last: string): string => (where === null ? `Walked past. What was in it ${CLIMBS}.` : `Walked past. It ${where === HERE ? `waits at the ${last}` : CLIMBS}.`);
 
 /**
  * Where what got out of a Hard room walked past goes, as the game's flag for it says (each act's `FLAGS`: "it waits for

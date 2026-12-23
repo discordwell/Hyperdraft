@@ -53,7 +53,7 @@ import { ENTER_TIP, MARKS, cageLine, cageTrophyText, nextSaid, numberWord, store
 import { headWord } from "../mechanics/dare/index.ts";
 import { CLEAN_DOOR, cleanPaySaid } from "../mechanics/dare/clean.ts";
 import { CAGE } from "../mechanics/types.ts";
-import { SinksUnder, sinksSaid } from "./behind.tsx";
+import { SinksUnder } from "./behind.tsx";
 import { DiscFace } from "./dress.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { Leaving } from "./one-hand.tsx";
@@ -358,8 +358,8 @@ export function CagePlate(props: CagePlateProps) {
 /** What a thing asks of him, first in every hover that names it (mechanics/cage/foes; 2026-12-22): nothing for one that asks nothing. */
 export const asksOf = (x: CageThing | null): string => (x === null ? "" : asksText(x).map((line) => `${line} `).join(""));
 
-/** A thing's Fright, said for its bar's hover: what it asks, then where it stands against its nerve, and what is past it. */
-export const frightLine = (x: CageThing): string => asWho(x.name, `${asksOf(x)}${frightStands(x)}`);
+/** A thing's Fright, said for its bar's hover: where it stands against its nerve, and what is past it. What the thing itself does is its figure's to say (fight.tsx `figureLine`). */
+export const frightLine = (x: CageThing): string => asWho(x.name, frightStands(x));
 
 function frightStands(x: CageThing): string {
   if (x.waits === true && x.fright >= x.nerve) return `Fright ${x.fright} of ${x.nerve}: it's waiting, and can't run into the cage yet. More Fright now is ${pastGoes(x) === "lost" ? "lost" : "extra push"}.`;
@@ -1017,11 +1017,10 @@ export function endLine(o: EndOffer, held: DoorTrophies = NO_DOOR_TROPHIES, noHo
   } else {
     out.push(`${cap(burstClause(o.out.length, held.waned))}.`);
   }
-  const breaks = o.clears ? "" : breaksLine(o);
-  if (breaks !== "") out.push(breaks);
+  // The bars that break are in the hits' own split, and under the control with their own words (`DoorUnder`).
+  if (o.does === "burst" && o.hits.bars === 0 && breaksLine(o) !== "") out.push(breaksLine(o));
   if (!o.clears) out.push(hitsLine(o.hits, out.length > 0 ? "Then they" : "They", o.endsRun, o.doors));
-  out.push(...dareSaid(o.dare), ...inAll(o));
-  if (o.sinks !== undefined) out.push(sinksSaid(o.sinks.name));
+  out.push(...dareSaid(o.dare));
   if (o.payload === "press" && noHold !== null) out.push(noHold);
   return out.join(" ");
 }
@@ -1058,12 +1057,6 @@ function Claimed(props: { readonly claims: readonly Says[]; readonly children: R
   );
 }
 
-/** The whole price of an end with more than one part, in a sentence: what its control says as one number. */
-function inAll(o: EndOffer): string[] {
-  const parts = [o.takes, o.hits.afterBlock, ...o.dare.lost].filter((n) => n > 0);
-  return parts.length < 2 ? [] : [`That is ${o.costs} health in all${mayBeMore(o) ? ", or more" : ""}.`];
-}
-
 /** A move that hits after this end is hidden from him, so it may take more than it says. */
 export const mayBeMore = (o: Pick<EndOffer, "clears" | "hits">): boolean => o.hits.unknown && !o.clears;
 
@@ -1078,7 +1071,7 @@ function doorSaid(o: EndOffer): string {
   if (o.does === "burst") return `The cage bursts and ${numberWord(o.out.length)} ${o.out.length === 1 ? "gets" : "get"} out.`;
   if (o.does !== "shut") return "";
   const slips = o.slips === 0 ? "" : ` ${o.slips === 1 ? "One slips" : `${numberWord(o.slips).replace(/^./, (c) => c.toUpperCase())} slip`} out of it.`;
-  return o.caught.length === 0 ? `The door shuts on nobody.${slips}` : `The door shuts on ${numberWord(o.caught.length)}: one cell, out of the fight.${slips}`;
+  return o.caught.length === 0 ? `The door shuts on nobody.${slips}` : `The door shuts on ${numberWord(o.caught.length)}.${slips}`;
 }
 
 /**
@@ -1090,7 +1083,8 @@ export function costTip(o: EndOffer): TipWords {
   const what = o.payload === "hold" ? "Holding the door" : "Ending the turn";
   const stop = stoppedBy(o);
   const title = stop !== null ? (stop === "bars" ? "The bars stop every hit" : "Your Block stops every hit") : o.costs === 0 ? `${what} may take health` : `${what} takes ${o.costs} health${mayBeMore(o) ? " or more" : ""}`;
-  const door = [...(o.payload === "hold" ? [`The door takes ${o.takes}, past your Block.`] : []), doorSaid(o)].filter((x) => x !== "");
+  const does = doorSaid(o);
+  const door = o.payload !== "hold" ? [does].filter((x) => x !== "") : [does.startsWith("The door ") ? `The door takes ${o.takes}, past your Block, and ${does.slice("The door ".length)}` : `The door takes ${o.takes}, past your Block.`];
   const hits = o.clears || (o.hits.total === 0 && !o.hits.unknown) ? [] : [hitsLine(o.hits, door.length > 0 ? "Then they" : "When the turn ends, they", o.endsRun, o.doors)];
   return { title, line: [...door, ...hits, ...dareSaid({ won: [], lost: o.dare.lost, owed: [] })].join("\n") };
 }

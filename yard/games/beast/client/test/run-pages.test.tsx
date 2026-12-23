@@ -346,12 +346,11 @@ describe("the run on the Site's plan", () => {
     // Every stop of the plan is on the layer's map, and the stops he stood on are the layer's passed, by row.
     expect(layer.map?.stops.map((x) => x.id)).toEqual(m.obs!.run.map!.stops.map((x) => x.id));
     expect(layer.passed.map((x) => x.id)).toEqual(m.obs!.run.map!.stops.filter((x) => x.been === "taken").map((x) => x.id));
-    // Regression (the looker-screen, T7 r6, 2026-12-12): an open room's tooltip said what it pays and not that a click
-    // goes there.
+    // What it gives and what it costs, two sentences at the most: no "Click to go there." (2026-12-23).
     const markup = renderPage(PAGES.get("board")!);
     const open = [...markup.matchAll(/<button[^>]*data-stop-been="next"[^>]*>/g)].map((x) => x[0]);
     expect(open.length).toBe(travels.length);
-    for (const b of open) expect(html2text(/data-tip-line="([^"]*)"/.exec(b)?.[1] ?? "")).toMatch(/Click to go there\.$/);
+    for (const b of open) expect(html2text(/data-tip-line="([^"]*)"/.exec(b)?.[1] ?? "")).not.toContain("Click to");
   });
 
   it("draws every kind of stop by a glyph of the client's own", () => {
@@ -371,7 +370,7 @@ describe("the run on the Site's plan", () => {
     const plan = planOf(o)!;
     for (const s of walked) {
       const drawn = plan.stops.find((x) => x.id === s.id)!;
-      expect(drawn.left?.says, s.id).toBe("Walked past. It waits at the Front Gate.");
+      expect(drawn.left?.says, s.id).toBe(`Walked past. It ${CLIMBS}.`);
     }
     // Only the walked-past rooms whose flag the run holds; a room he stood in is never marked.
     for (const s of plan.stops.filter((x) => x.left !== undefined)) expect(s.been).toBe("passed");
