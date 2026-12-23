@@ -60,7 +60,6 @@ import { Foretold, Num, WOULD_FRAMES, wouldPace } from "../num.tsx";
 import { costWith, endThen, fallsWith, landsWith, useWould } from "../would.ts";
 import { herOf, holdsPart, stampOf } from "../fight.tsx";
 import { SCUFFED, Scuffed } from "../scuffed.tsx";
-import { Again, againAt, besideStamp } from "../again.tsx";
 import { HandStamp } from "../line.tsx";
 import { Asks, AsksElsewhere, debtOn } from "../asks.tsx";
 import { handCard } from "../hand-keys.ts";
@@ -368,7 +367,6 @@ export function PhoneFight(props: Props) {
   const takes = dragged === null && !blocked() ? freePlay(aimKeys) : null;
   const choice = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending : null;
   const done = m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null;
-  const again = choice === null ? againAt(m, held.hand, mech?.line ?? null) : null;
   const pick = (uid: number) => {
     const msg = tapPick(playsOf(m.legal, uid), aim, uid, feedOf(m.legal, uid) !== null);
     if (msg !== null) send({ kind: "local", msg });
@@ -541,7 +539,6 @@ export function PhoneFight(props: Props) {
                   <HandControl card={h} note={stamp?.line} plays={plays} feeds={feeds} chosen={chosen} choosing={choice !== null} aimed={aim === h.uid} onPick={() => pick(h.uid)} style={style}>
                     <SlimFace counts={mech?.line.worn[String(h.uid)]} face={drawn} w={p.w} h={card.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} selected={aim === h.uid} inSight={p.inSight} says={choice !== null ? choiceSays(h.uid, chosen) : full === null ? costSays(drawn, plays) : null} onPointerDown={plays.length > 0 || feeds ? drag(h.uid) : undefined} />
                     {stamp !== null && <HandStamp stamp={stamp} brief left={2} top={2} />}
-                    {again?.uid === h.uid && <Again says={again.says} send={send} style={besideStamp(0, 2, p.inSight, PHONE.text)} />}
                   </HandControl>
                 </div>
               </div>
