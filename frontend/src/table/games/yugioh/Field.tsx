@@ -118,6 +118,10 @@ function useCarry(id: string, block: Block, side: Side, fight: Fight | null, gho
 /** How long a stone falls that you let go over its hollow. */
 const DROPS = 100;
 
+/** The one that last hung over its hollow. The answer to a move may take it away for a moment before it lies there: it is still the same stone. */
+const hung = { id: '', at: 0, fell: true };
+const wasHung = (id: string) => hung.id === id && performance.now() - hung.at < 1500;
+
 /** How heavy it comes down, 0 to 1: a monster by its attack, a card that is only laid there hardly. */
 export const heavy = (card: Card | undefined): number => (card?.kind !== 'monster' ? 0.12 : card.hidden || card.stands === 'set' ? 0.3 : Math.min(1, Math.max(0.25, Number(card.atk) / 3000 || 0)));
 
@@ -159,7 +163,7 @@ function useTurned(own: RefObject<HTMLElement>, card: Card | undefined, ghost: b
 /** Yours hangs over its hollow while it is held there and falls when you let it go; any other is brought down by the frame, which
  *  says when it is there. Gives whether it goes its own way: one that you hold does, there and back (`useCarry`). */
 function useLanding(id: string, own: RefObject<HTMLElement>, card: Card | undefined, ghost: boolean): boolean {
-  const court = useCourt(), { s } = court, { sent, table, pointer, hold } = usePlay<DuelBoard>(), held = !ghost && hold?.source === id, hangs = useRef<Animation[]>([]), gave = useRef(false), [mine, setMine] = useState(false);
+  const court = useCourt(), { s } = court, { sent, table, pointer, hold } = usePlay<DuelBoard>(), held = !ghost && hold?.source === id, hangs = useRef<Animation[]>([]), gave = useRef(false), [mine, setMine] = useState(() => !ghost && wasHung(id));
   const awaited = useAwaited(), over = ghost && (!sent || !!awaited), falls = ghost && !!sent, beat = table.beat as { what?: string; card?: string } | null, comes = !ghost && (beat?.what === 'land' || beat?.what === 'lay') && beat.card === id;
   const lands = (after = 0, theirs = false) => {
     const weight = heavy(card), foot = footOf(own.current?.parentElement);
@@ -175,16 +179,22 @@ function useLanding(id: string, own: RefObject<HTMLElement>, card: Card | undefi
     const body = own.current, block = body?.parentElement;
     if (!body || !block) return;
     if (over || held) setMine(true);
+    if (over) Object.assign(hung, { id, fell: false });
+    const drops = !over && (hangs.current.length > 0 || (!ghost && !hung.fell && wasHung(id)));
     if (awaited) gave.current = true;
     if (still() || typeof body.animate !== 'function') {
-      if (falls) now.current();
+      if (falls ? !awaited : gave.current) {
+        gave.current = false;
+        now.current();
+      }
       return;
     }
     if (over) {
       const p = pointer.current, at = block.getBoundingClientRect(), from = p && `translate(${p.x - at.left - at.width / 2}px, ${p.y - at.top - at.height / 2}px)`;
       hangs.current = inAir(body, s, awaited ? 2 : 1).map(([el, transform], i) => el.animate([...(from && i === 0 && !awaited ? [{ transform: from }] : [{ transform }]), { transform }], { duration: 130, easing: 'cubic-bezier(.2, .8, .3, 1)', fill: 'forwards' }));
       if (awaited) body.animate([{ opacity: 0 }, { opacity: 0, offset: 0.8 }, { opacity: 1 }], 300); // out of the light of what is given up
-    } else if (hangs.current.length) {
+    } else if (drops) {
+      hung.fell = true;
       const high = inAir(body, s, gave.current ? 2 : 1);
       gave.current = false;
       hangs.current.forEach((a) => a.cancel());
@@ -193,6 +203,9 @@ function useLanding(id: string, own: RefObject<HTMLElement>, card: Card | undefi
       now.current(DROPS - 10);
     }
   }, [over, falls, held]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    if (ghost) hung.at = performance.now();
+  });
   const theirs = table.coming?.by === 'foe';
   useEffect(() => {
     if (comes && !mine && still()) now.current(0, theirs);
