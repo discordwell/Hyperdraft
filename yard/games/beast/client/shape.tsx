@@ -402,6 +402,8 @@ export type CageTold = {
    * met by the door that ended the fight paid on the reward page with no word that it was won. `n`: what it paid or cost.
    */
   readonly dares?: readonly DareTold[];
+  /** The forfeits that have landed since the step began, in order: each breaks the sign of the dare it is for, and goes from there to him (2026-12-23). */
+  readonly forfeits?: readonly number[];
   /**
    * The bars a door told since the step began took, once a door has shut on the cage (absent: none has). The door shuts
    * on everything in the cage and its cell takes the bars, so the plate draws the cage emptied. Regression (G2 r2 p0, the
@@ -965,7 +967,7 @@ export type CageCountsProps = { readonly cage: CageView; readonly chalk: number;
 export type DareTold = { readonly now: "won" | "lost"; readonly n: number };
 
 /** The open dares and the forfeits due, as chips by his plate (6): the bet, the forfeit, the pay. */
-export type DareChipsProps = { readonly dare: DareView; readonly owed: readonly number[]; readonly box: Rect; readonly told?: readonly DareTold[] };
+export type DareChipsProps = { readonly dare: DareView; readonly owed: readonly number[]; readonly box: Rect; readonly told?: readonly DareTold[]; /** How many forfeits have landed since the step began (`CageTold.forfeits`). */ readonly landed?: number };
 
 // ---- the look's drawn parts (art.tsx) -----------------------------------------------------------------------------------
 

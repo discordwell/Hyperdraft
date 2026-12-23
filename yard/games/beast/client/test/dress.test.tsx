@@ -198,6 +198,8 @@ describe("the lines said over a fight", () => {
     expect(over("boss", 2)).toEqual([]);
     expect(over("a2_boss", 1)).toEqual([{ by: "O-5", text: "This is O-5." }]);
     expect(over("a2_boss", 2)).toEqual([]);
+    // Not in the quiet before him, with his name not over the door yet (seen on film, 2026-12-23).
+    for (const quiet of ["tape", "named"]) expect(captions({ ...at(inRoom(o, "a2_boss"), 1), told: { quiet } as unknown as CageTold })).toEqual([]);
   });
   // Regression (the G2 fixer, 2026-12-17): the meeting room's way in and the gate's are one sentence of four captions,
   // which stood four at once over the stage.
@@ -215,7 +217,8 @@ describe("the lines said over a fight", () => {
     expect(beats[1]![0]!.text.startsWith(CARRIED)).toBe(true);
   });
   // A4 r3 (the act-three author, 2026-12-21): the front gate's lines follow its chain (mechanics/cage/gate.ts), not the
-  // fight's turn: the Doorman's line as he lets himself out (LN696), and Ruth's at the room's open door.
+  // fight's turn: the Doorman's line as he lets himself out (LN696), and Ruth's as he goes into the room, with no other
+  // word in the fight or on the way in (2026-12-23, as asked).
   it("say the front gate's lines by its chain's stage", () => {
     const o = opening();
     if (o.screen.view !== "encounter") throw new Error("not a fight");
@@ -226,13 +229,13 @@ describe("the lines said over a fight", () => {
     };
     const text = (b: BeastObs, turn = 9) => captions(at(b, turn)).map((l) => l.text).join(" ");
     const boss = sceneOf("a3-boss");
-    expect(captions(at(gate("one", 1), 1))).toEqual([{ by: "The Doorman", text: "After you." }]);
-    // Not in the quiet before him, with his name not over the door yet (seen on film, 2026-12-23).
-    for (const quiet of ["tape", "named"]) expect(captions({ ...at(gate("one", 1), 1), told: { quiet } as unknown as CageTold })).toEqual([]);
-    expect(text(gate("one", 2))).toBe("");
+    expect(captions(at(gate("one", 1), 1))).toEqual([]);
     expect(text(gate("two", 1))).toBe("I am the key and guardian of the gate. Past, present, future, all are one in me.");
     expect(text(gate("two", 2))).toBe("");
-    expect(text(gate("door", 1))).toBe(boss.lines![5]!.text);
+    expect(text(gate("door", 1))).toBe("");
+    expect(captions(at(gate("part", 1), 9))).toEqual([{ by: "Ruth", text: "If you're going in, I'm coming with you." }]);
+    expect(text(gate("part", 2))).toBe("");
+    expect(boss.lines).toHaveLength(6);
     // The script's own lines come from who says them (script.test.tsx).
     expect(text(gate("script", 1))).toBe("");
     expect(captions(at(gate("one", 0), 1))).toEqual([]);
