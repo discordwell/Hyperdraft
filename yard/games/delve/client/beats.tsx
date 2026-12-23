@@ -32,7 +32,7 @@ import { goesBeside } from "../mechanics/course/standing.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
-import { BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FIGHT_WON, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, LETS_GO, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS, LAST_BLOW, HEAVES_UP, TOR_RISES, CRACKS_OPEN, gapesAfter, COMES, KING_COMES, KING_NOTCH } from "./foe-looks.ts";
+import { BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FIGHT_WON, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, LETS_GO, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS, LAST_BLOW, HEAVES_UP, TOR_RISES, CRACKS_OPEN, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS } from "./foe-looks.ts";
 import { heard, landsWith, placed, type Heard } from "./blow-sounds.ts";
 import { heardBeats, noiseBeats, wokenBeats } from "./heard.ts";
 import { type Within, giftBeats, partBeats } from "./keeps.tsx";
@@ -173,6 +173,14 @@ function wokenHere(cue: EventCue): boolean {
   const { list, i } = placeOf(cue);
   const said = list.slice(i + 1).find((x) => !isBlock(x) && (x.e === "arrived" || isMech(x, "noise", "arrived")));
   return said !== undefined && !isBlock(said) && said.e === "mech" && !cue.within.some((b) => b.block === "turnStart");
+}
+
+/** The place of a fire in the run of the blocks that fire in its Work, or null for any other event and a thing beside the course. */
+function runAt(cue: EventCue): Heard["run"] {
+  const { list, i } = placeOf(cue), blocks = list.map((x) => (!isBlock(x) && isFire(x) && !isBesideFire(x) && x.e === "mech" ? (x.about?.block ?? null) : null));
+  if ((blocks[i] ?? null) === null) return null;
+  const upTo = (n: number): number => new Set(blocks.slice(0, n).filter((b) => b !== null)).size;
+  return { step: upTo(i + 1) - 1, last: upTo(blocks.length) > 1 && blocks.slice(i + 1).every((b) => b === null) };
 }
 
 /** The events after a cue's event in its block, up to the next block of the course that fires. */
@@ -783,9 +791,9 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
       const off = "level" in at && at.level === "off";
       // The card's own act (BRIEF 5.99, 2026-12-22): she goes where it acts and does what it says, and its blow lands, or its
       // work is done, as the hold ends (plays.ts).
-      const act = off ? null : playOf(e, placeOf(cue).list, at);
-      if (act !== null) return [act, { beat: "hold", ms: act.plan.lead }, ...(blow === null ? [] : [blow])];
-      return blow === null ? [{ beat: "hold", ms: HOLD.fire }] : [{ beat: "hold", ms: off ? 0 : HOLD.strike }, blow];
+      const act = off ? null : playOf(e, placeOf(cue).list, at), lands: readonly Beat[] = !off && runAt(cue)?.last === true ? [{ beat: "own", move: ROW_LANDS, who: HERO, ms: 0 }] : [];
+      if (act !== null) return [act, { beat: "hold", ms: act.plan.lead }, ...(blow === null ? [] : [blow]), ...lands];
+      return blow === null ? [{ beat: "hold", ms: HOLD.fire }, ...lands] : [{ beat: "hold", ms: off ? 0 : HOLD.strike }, blow, ...lands];
     }
     case "dug":
     case "quiet": {
@@ -1003,6 +1011,7 @@ function soundsOf(beats: readonly Beat[], cue: Cue<DelveEvent>, at: At): readonl
     after: cue.t === "event" && beats.length === 0 ? workBefore(cue, at) : 0,
     walled: last?.e === "hit",
     cracks: cue.t === "block",
+    run: cue.t === "event" ? runAt(cue) : null,
     off: "level" in at && at.level === "off",
   });
 }

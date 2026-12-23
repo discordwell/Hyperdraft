@@ -60,7 +60,7 @@ const UNDER = 6;
 
 export const BEDS: readonly DelveBed[] = [
   bed("home", "meadow-thoughts", "Meadow%20Thoughts.ogg", { title: "Meadow Thoughts", author: "Écrivain", sha256: "9c55cfadb5acca6ef9ca81bf89d343b13f2b09984d45ae520cf877f1f9ad4404", seconds: 149.359 },
-    "The title, a new run and a rest at home: a solo harp, a folk tale's first line, quiet before the first night."),
+    "The title, a new run, a rest at home and a stall: a solo harp, a folk tale's first line, quiet before the first night."),
   bed("meadow", "fantasy-rising-moon", "Rising_Moon_0.mp3", { title: "Fantasy: Rising Moon", author: "RandomMind", sha256: "0e56e864d19ea50cf78851baa2edbeab319fc75527140c7be7ade6ecb4c8f4d2", seconds: 173.72 },
     "Act 1, the Long Meadow: written for a windy night, slow and steady, the valley held by lamplight against what comes up.", UNDER),
   bed("stair", "the-seeing-pool", "the_seeing_pool_no_sfx.wav", { title: "The Seeing Pool", author: "Umplix", sha256: "eb2adfc1b9cc88f13a9fd5f98f9a2c953d1f575170324b2293badb461ef479a4", seconds: 55.03 },
