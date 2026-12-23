@@ -7,10 +7,21 @@ export type Flank = {
   /** where her containers lie, seen through the openings: the far edge by the stern, the floor, how many beside and above one another, and how large each is */ hold: { x: number; floor: number; across: number; up: number; w: number; h: number };
   /** the skin an arm grows out of */ skin: readonly [number, number, number];
 };
-export const FLANK: Flank = {
+/** Cut out of the picture of her whole body, her arms taken away. */
+export const CUT: Flank = {
   picture: 'whale', w: 1490, h: 434,
   lanes: [[958, 292], [788, 304], [612, 304], [436, 300], [274, 280]],
   back: [[180, 78], [233, 40], [270, 30], [376, 30], [480, 24], [536, 8], [592, 12], [640, 32], [736, 32], [806, 36], [936, 34], [1070, 38], [1200, 40], [1271, 46]],
   hold: { x: 190, floor: 268, across: 5, up: 4, w: 186, h: 51 },
   skin: [0.80, 0.64, 0.62],
 };
+/** Painted bare. Ten openings, and every other rib between them is a lane. */
+export const BARE: Flank = {
+  picture: 'whale-2', w: 1490, h: 388,
+  lanes: [[1016, 258], [823, 270], [633, 272], [452, 266], [283, 254]],
+  back: [[150, 50], [190, 41], [220, 33], [280, 19], [340, 11], [400, 6], [460, 3], [520, 1], [940, 0], [1060, 2], [1120, 5], [1180, 10], [1240, 16]],
+  hold: { x: 194, floor: 253, across: 6, up: 3, w: 154, h: 66 },
+  skin: [0.80, 0.64, 0.62],
+};
+/** THE ONE LINE TO CHANGE for another flank. */
+export const FLANK: Flank = BARE;

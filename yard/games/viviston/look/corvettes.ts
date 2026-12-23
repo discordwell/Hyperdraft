@@ -31,7 +31,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls): Promise<
     g.setTransform(d, 0, 0, d, (q.at.x + shy) * d, q.at.y * d); g.rotate(turned(q)); g.scale(k, k * thin); g.translate(-s.mid[0], -s.mid[1]); g.globalAlpha = q.alpha;
     // Its way is seen behind it: thin violet, and a small hard fire.
     if (hold < 0.9) for (const [x, y] of s.fires) { const long = 620, way = g.createLinearGradient(x + 60, 0, x + 60 + long, 0); way.addColorStop(0, `rgba(150,96,160,${0.55 * (1 - hold)})`); way.addColorStop(1, 'rgba(110,60,130,0)'); g.fillStyle = way; g.beginPath(); g.moveTo(x + 40, y - 7); g.lineTo(x + 60 + long, y - 1); g.lineTo(x + 60 + long, y + 1); g.lineTo(x + 40, y + 7); g.fill(); }
-    s.fires.forEach(([x, y], i) => { const f = calm ? 1 : 0.9 + 0.16 * Math.sin(now * 23 + i * 2 + s.w) + 0.10 * Math.sin(now * 41 + i), im = art.get('fire')!; g.drawImage(im, x - 10, y - 30, im.width * 0.95 * f, 60); });
+    s.fires.forEach(([x, y], i) => { const f = (calm ? 1 : 0.9 + 0.16 * Math.sin(now * 23 + i * 2 + s.w) + 0.10 * Math.sin(now * 41 + i)) * (hold < 0.5 ? 1 : /* in her hand it only coughs now and then */ calm ? 0 : clamp(Math.sin(now * 3.1 + i * 2.3) * Math.sin(now * 17 + i) * 2 - 0.9) * 0.6), im = art.get('fire')!; if (f > 0.03) g.drawImage(im, x - 10, y - 30, im.width * 0.95 * f, 60); });
     g.filter = q.lit > 0.02 || q.shake > 0.02 ? `brightness(${(1 + 0.18 * q.lit + 0.45 * q.shake).toFixed(2)})` : 'none';
     // In a hand it breaks its back: bow and stern hang down on both sides of it.
     const all = (): void => {
