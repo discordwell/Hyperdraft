@@ -20,6 +20,7 @@
 // adds them beside this stage (LN381): a test that names a card, a foe or a number reads it from the pack.
 
 import type { Action, CardFaceView, GameEvent, GameState, Observation, Profile, SettingView, View } from "../../../packages/core/src/index.ts";
+import { asked } from "./asked.ts";
 import type { Brought } from "./brought.ts";
 import type { Told as ToldSoFar } from "./told.ts";
 import type { Turned } from "./turned.ts";
@@ -506,7 +507,10 @@ export const ART = {
   /** Maren's model: the art table's `hero` (her finals are `char.maren.<pose>`). */
   hero: "maren",
   /** A card's picture: `card/<card id>`. */
-  card: (card: string) => `card/${card}`,
+  card: (card: string) => {
+    asked.add(card);
+    return `card/${card}`;
+  },
   /** A hunter's figure, by its id in the content: `enemy/<enemy id>`. */
   foe: (enemy: string) => `enemy/${enemy}`,
   /** A follower's figure, by its card: `crew/<card id>`. */
