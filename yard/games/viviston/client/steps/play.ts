@@ -230,6 +230,8 @@ export function steps(card: string, way: Face): readonly Frame[] | null {
   if (it === undefined) { const scene = sceneOf(card, way); known.set(key, (it = scene === null ? null : plays(scene, plain({ card, way }, scene.cast)))); }
   return it;
 }
+/** What happens, without the numbers: who is there, what holds what, who is hurt. */
+const course = (frames: readonly Frame[]): string => JSON.stringify(frames.map((f) => [f.hands > 0, f.bodies.map((b) => [b.role, b.is, b.on, b.limp, b.gone === true, b.hits.length > 0]).sort()]));
 /** So many boards of a moment are tried before the plain example is shown. */
 const TRIES = 12;
 const seen = new WeakMap<object, Map<string, readonly Frame[] | null>>();
@@ -240,11 +242,12 @@ export function stepsNow(s: object, hand: string): readonly Frame[] | null {
   let it = all.get(hand);
   if (it === undefined) {
     const f = s as State, a = f.arms.find((x) => x.id === hand), scene = a === undefined ? null : sceneOf(a.card, a.way);
-    it = null;
-    if (a !== undefined && scene !== null) {
+    it = a === undefined ? null : steps(a.card, a.way);
+    if (it !== null && scene !== null && scene.cast.me === undefined) {
+      // The numbers are of the moment, and what happens is what the card is about: with much blood, for one, hers does not run out.
+      const wanted = course(it);
       let n = 0;
-      if (scene.cast.me === undefined) for (const b of moments(f, hand, scene.cast)) if ((it = plays(scene, b)) !== null || ++n >= TRIES) break;
-      it ??= steps(a.card, a.way);
+      for (const b of moments(f, hand, scene.cast)) { const now = plays(scene, b); if (now !== null && course(now) === wanted) { it = now; break; } if (++n >= TRIES) break; }
     }
     all.set(hand, it);
   }
