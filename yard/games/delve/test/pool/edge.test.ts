@@ -23,7 +23,7 @@ import { cardText, courseText } from "../../mechanics/course/words.ts";
 import { work } from "../../mechanics/course/work.ts";
 import type { CourseState, CourseTuning, LaidCard } from "../../mechanics/types.ts";
 import { TIER_NAMES } from "../../mechanics/types.ts";
-import { callsOf, courseOf, eventsOf, fakeFight, lay } from "../helpers/fake-port.ts";
+import { BLUESILVER, callsOf, courseOf, eventsOf, fakeFight, lay } from "../helpers/fake-port.ts";
 import type { FakeFight } from "../helpers/fake-port.ts";
 import { STONE, laid, move, rulesWith, unwritten, workOnce } from "./kit.ts";
 
@@ -61,7 +61,7 @@ describe("A4 r2: what Temper counts (LN456), with no mark on any edge", () => {
 
 });
 
-describe("Temper lifts by its own metal, and once more in every later Work (2026-12-23)", () => {
+describe("Temper lifts by its own metal, and more in every later Work (2026-12-23)", () => {
   const shipped: Partial<CourseTuning> = { temperBar: SHIPPED.temperBar, temperPer: SHIPPED.temperPer, temperShape: SHIPPED.temperShape, temperGrows: SHIPPED.temperGrows };
   const picks = (n: number) => Array.from({ length: n }, (_, i) => lay(2 + i, "pick", 1 + i));
 
@@ -77,9 +77,14 @@ describe("Temper lifts by its own metal, and once more in every later Work (2026
     for (const [i, n] of hits.slice(1).entries()) expect(n).toBeLessThanOrEqual(2 * hits[i]!);
   });
 
-  it("a higher metal steps further: 1, 1, 2, 4 and 8 tiers a Work", () => {
+  it("a higher metal starts higher, 1, 1, 2, 4 and 8 tiers, and gains 1, 1, 3, 6 and 12 with each Work it stands", () => {
     const first = TIER_NAMES.map((_, own) => tiersOf(works([[lay(1, "temper", 0, own), lay(2, "pick", 1)], [lay(2, "pick", 1)]], shipped).f, 2).map((n) => n - STONE));
-    expect(first).toEqual([[1, 2], [1, 2], [2, 4], [4, 8], [8, 16]]);
+    expect(first).toEqual([[1, 2], [1, 2], [2, 5], [4, 10], [8, 20]]);
+  });
+
+  it("beside a level 2 Temper a stone Pick hits for 12, 48, 84 and 120, a level 2 Pick for 24, 60, 96 and 132", () => {
+    const hits = (own: number) => tiersOf(works([[lay(1, "temper", 0, BLUESILVER), lay(2, "pick", 1, own)], ...[1, 2, 3].map(() => [lay(2, "pick", 1, own)])], shipped).f, 2).map((n) => sizeAt(COURSE_TUNING, { m: 1, plus: 0 }, n));
+    expect([hits(STONE), hits(BLUESILVER)]).toEqual([[12, 48, 84, 120], [24, 60, 96, 132]]);
   });
 
   it("the Works it stood with no edge to lift count too, and a second Temper counts its own", () => {
@@ -90,7 +95,8 @@ describe("Temper lifts by its own metal, and once more in every later Work (2026
   it("its words say its step at its own metal, in a card's 20 words", () => {
     const said = (own: number) => courseText(KINDS.temper.course, own, { ...COURSE_TUNING, ...shipped });
     expect(said(STONE)).toBe("Tools to its right gain a level, and 1 more each turn. Noise 1 when it lifts.");
-    expect(said(4)).toContain("Tools to its right gain 8 levels, and 8 more each turn.");
+    expect(said(BLUESILVER)).toBe("Tools to its right gain 2 levels, and 3 more each turn. Noise 1 when it lifts.");
+    expect(said(4)).toContain("Tools to its right gain 8 levels, and 12 more each turn.");
     for (const own of TIER_NAMES.keys()) expect(said(own).split(" ").length).toBeLessThanOrEqual(20);
   });
 });
