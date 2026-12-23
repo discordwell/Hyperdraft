@@ -59,7 +59,7 @@ const PAGES: Readonly<Record<string, Page>> = {
   math: { state: () => hunt(5), then: press('[data-control="math"]') },
   look: { state: () => { const w = new Water({ hunt: "a1-first-stragglers", floor: FLOOR, hand: ["goatfish", ...HAND.slice(0, 5)], food: 2 }); w.cast("goatfish"); return w.state; } },
   "a card pointed at": { state: () => hunt(7), then: over("[data-hand-card]") },
-  "the hunter pointed at": { state: () => hunt(5), then: over('[data-region="stages"]') },
+  "the hunter pointed at": { state: () => hunt(5), then: over('[data-region="turns"]') },
   "the pool pointed at": { state: () => hunt(5), then: over('[data-value-of="manaNow"]') },
   "a pile": { state: () => hunt(5, { spent: ["krill", "nip"] }), then: press('[data-control^="pile-"]:not([disabled])') },
   reward: { state: () => wonAt(FIRST) },
