@@ -80,12 +80,12 @@ export function SaysShort(props: { readonly m: EncounterModel; readonly reduced:
   const tip = useTip({ page: "t:odd-rule", title: "The odd rule here", line: says?.line ?? "" }, { reduced: props.reduced });
   if (says === null) return null;
   // A long one is set smaller, then in the narrow face of the labels, and keeps to its line, cut short where even those
-  // do not fit (its tip has it whole): on two lines it pushed what the spend does under END TURN. (0.5 and 0.4: the
-  // width of a letter in each face, in ems.)
+  // do not fit (its tip has it whole): on two lines it pushed what the spend does under END TURN. (0.53 and 0.4: the
+  // width of a letter in each face, in ems; 30: the clip's own edges.)
   const { u, clip, phone } = props.m.layout;
-  const fits = phone === true ? Infinity : (clip.w - 16) / says.short.length;
-  const narrow = fits / 0.5 < 12;
-  const size = narrow ? Math.max(12, Math.min(17, fits / 0.4)) : Math.min(Math.max(13, 17 * u), fits / 0.5);
+  const fits = phone === true ? Infinity : (clip.w - 30) / says.short.length;
+  const narrow = fits / 0.53 < 12;
+  const size = narrow ? Math.max(12, Math.min(17, fits / 0.4)) : Math.min(Math.max(13, 17 * u), fits / 0.53);
   return (
     <span {...tip} data-region="says-short" role="note" className="enc-says-short" style={{ fontSize: size, ...(narrow ? { fontFamily: "var(--font-display)", fontWeight: 400 } : {}), ...(phone === true ? { flexBasis: "auto" } : now === undefined || now === null ? { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } : {}) }}>
       {now?.pot === undefined ? says.short : <PotNow m={props.m} pot={now.pot} />}
@@ -187,11 +187,15 @@ export function PaysNow(props: { readonly m: EncounterModel; readonly reduced: b
   if (paying === undefined) return m.layout.phone === true && m.enc.job !== undefined ? <span data-region="pays-now" role="note" className="enc-pays" style={{ fontSize: Math.max(13, 17 * m.layout.u) }}>{m.enc.job.says}</span> : null;
   const size = Math.max(16, 20 * m.layout.u);
   const nothing = paying.now.goldRange === undefined && paying.now.gold === 0 && !paying.now.card;
+  // The things of a room that pays with them are named one by one, in the list or under the pointer: here how many, the gold
+  // and the card. All of it ran out of the box and over END TURN (Mrs. Toth's six things, 2026-12-23).
+  const { gives, ...short } = paying.now;
+  const now = thingsOf(m.enc) === null ? paying.now : short;
   return (
     <span {...tip} data-region="pays-now" role="note" aria-label={`It would pay ${paying.now.text} now.`} className="enc-pays" style={{ fontSize: Math.max(13, 17 * m.layout.u) }}>
       {/* With one way for it to end there is no way to name, only what it pays. */}
       {(nothing || paying.ways.length > 1) && <span>{nothing ? paying.now.says : `${paying.now.says}:`}</span>}
-      <Pay pay={paying.now} size={size} />
+      <Pay pay={now} size={size} />
     </span>
   );
 }
