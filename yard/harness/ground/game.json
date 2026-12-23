@@ -1,0 +1,11 @@
+{
+  "id": "second-door",
+  "title": "Low Cellar",
+  "hook": "Clear the rats out of the cellar before the inn opens.",
+  "pack": {
+    "module": "yard/games/second-door/content/index.ts",
+    "export": "game"
+  },
+  "rules": "own",
+  "client": "yard/games/second-door/client/index.tsx"
+}
