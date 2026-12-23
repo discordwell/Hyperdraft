@@ -410,7 +410,7 @@ body:has(.t-covered) .hs-down, .hs[data-arriving] .hs-down { animation-play-stat
 .hs[data-phone] .hs-hero .hs-gem { --g: calc(40 * var(--u)); bottom: calc(-4 * var(--u)); }
 .hs[data-phone] .hs-hero .hs-armor { left: auto; right: calc(-4 * var(--u)); --g: calc(34 * var(--u)); }
 .hs[data-phone] .hs-hero[data-who=foe] .hs-armor { left: calc(-4 * var(--u)); right: auto; }
-.hs[data-phone] .hs-hero .hs-attack { left: calc(-4 * var(--u)); right: auto; bottom: auto; top: 11%; --g: calc(34 * var(--u)); }
+.hs[data-phone] .hs-hero .hs-attack { left: 50%; right: auto; translate: -50% 0; --g: calc(32 * var(--u)); } /* between life and armour: over them is what can be dealt to him */
 .hs[data-phone] .hs-arms { gap: calc(8 * var(--u)); justify-content: flex-start; }
 .hs[data-phone] .hs-arms[data-who=foe] { flex-direction: row; }
 .hs[data-phone] .hs-arms[data-who=you] { flex-direction: column; justify-content: center; }
