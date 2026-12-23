@@ -52,11 +52,12 @@ function top(r: Raster, u: number, mid: number, d: number, of: string, i: number
   for (let a = -d/2+9; a < d/2-4; a += 8) { const h = Math.sqrt((d/2-3)**2-a*a); r.box(x+a, mid-h, z-5.5, 1, 2*h, 1, of, "grain", light-3, a); }
   for (const a of [-d/5, d/5]) { const w = Math.sqrt((d/2-5)**2-a*a); r.box(x-w, mid+a-2, z-7, 2*w, 4, 2, of, "grain", light+1, i); }
 }
-/** Where one hung for a long time: the same stones, paler, with the dirt in a ring about them, and the hook in the wall yet. */
+/** Where one hung for a long time: the same stones, paler, with the dirt in a ring about them. The print of its boards and of its two battens is on them, where the others have theirs, and the hook is in the wall yet. */
 function pale(r: Raster, u: number, mid: number, d: number) {
-  const from = (x: number, up: number) => Math.hypot(x-u, up-FOOT-mid+(x-u)/4)-d/2;
-  shine(r, I.slateLight, (x, up) => (from(x, up) < 0 ? .5 : 0));
-  shine(r, I.coal, (x, up) => { const out = from(x, up); return out >= 0 && out < 4 ? .55-.1*out : 0; });
+  const out = (x: number, up: number) => Math.hypot(x-u, level(x, up))-d/2, level = (x: number, up: number) => up-FOOT-mid+(x-u)/4;
+  const batten = (x: number, up: number) => Math.abs(Math.abs(level(x, up))-d/5) < 2.5 && out(x, up) < -5;
+  shine(r, I.slateLight, (x, up) => { const o = out(x, up); return o >= 0 ? 0 : o > -3 ? .2 : batten(x, up) ? .12 : (Math.round(x-u)+400)%8 === 0 ? .28 : .42; });
+  shine(r, I.coal, (x, up) => { const o = out(x, up); return o >= 0 && o < 4 ? .6-.1*o : 0; });
   const { x, z } = groundAt(r, u, FOOT, 1);
   r.box(x-2, mid+d/2-9, z-6, 4, 3, 6, I.peat, "steel", -2);
   r.box(x-2, mid+d/2-6, z-6, 4, 4, 2, I.peat, "steel", -2);

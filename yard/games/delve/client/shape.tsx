@@ -24,7 +24,7 @@
 import type { CaseId, EnemyId, Action, CardView, Game, GameEvent, GameState, HubView, IntentView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, StageScene } from "../../../packages/shell/src/game.ts";
 import type { Counted, Fire, Lift, Struck } from "../mechanics/course/forecast.ts";
-import type { FoeName } from "../mechanics/course/names.ts";
+import type { FoeNow } from "../mechanics/course/names.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
 import type { DigOn } from "../mechanics/course/digon.ts";
 import type { Dig } from "../mechanics/course/dug.ts";
@@ -165,11 +165,10 @@ export type DelveObs = {
   /** On the reward of a fight won: which fight it was, and the last foe it names (slabs.tsx); absent on every other page. */
   readonly won?: { readonly fight: CaseId; readonly last: EnemyId | null };
   /**
-   * In a fight: every foe that has come into it, the fallen too, with the one name it keeps there from the fight's first
-   * line to its last (mechanics/course/names.ts; ADDENDUM-16 item 2): the log's, its plate's and its figure's hover's.
-   * Absent off a fight.
+   * In a fight: every foe that has come into it, the fallen too, by its name on this page (mechanics/course/names.ts
+   * `namesNow`): the log's, its plate's and its figure's hover's. Absent off a fight.
    */
-  readonly foes?: readonly FoeName[];
+  readonly foes?: readonly FoeNow[];
 };
 
 /**
@@ -242,9 +241,10 @@ export type Outcome = {
    * health its Cracks take as its turn starts, before it moves; 0 for a foe just in, which sits that turn out. `counted`
    * (2026-12-22): the move of a foe that counts her row (the course view's `counts`), its number as the row makes it, for its
    * head; absent for every other foe and in the dark. `flees`: it is not felled but flees as the boss falls (core
-   * `bossFallEnds`), so it is gone (`down`) with the health it has.
+   * `bossFallEnds`), so it is gone (`down`) with the health it has. `snaps`: what it snaps back for in the Work, each size and how
+   * many times, for its head; absent where it does not, and for the Den Mother, whose snaps are signs on the cards that draw them.
    */
-  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly back: readonly number[]; /** Under a deal it is all that is stopped of its blows that hits it back, by Guard too (Stop Hitting Yourself). */ readonly sent?: true; readonly guarded?: number; readonly seen?: IntentView | null; readonly bite?: number; readonly counted?: IntentView; readonly flees?: true; /** 2026-12-22: it stands in Wren's lamplight on the meadow, and who the Work wakes steps in front of it, so from the next turn it stands in the dark. */ readonly dims?: true }[];
+  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly back: readonly number[]; /** Under a deal it is all that is stopped of its blows that hits it back, by Guard too (Stop Hitting Yourself). */ readonly sent?: true; readonly guarded?: number; readonly seen?: IntentView | null; readonly bite?: number; readonly counted?: IntentView; readonly snaps?: readonly HitPart[]; readonly flees?: true; /** 2026-12-22: it stands in Wren's lamplight on the meadow, and who the Work wakes steps in front of it, so from the next turn it stands in the dark. */ readonly dims?: true }[];
   /**
    * Each foe that comes in during the Work, in the order it came: a wave a cleared room brings at once, which the fires
    * after the felling blow strike. Its kind, its health and Guard as the Work leaves it, whether it falls, and what the
@@ -834,7 +834,7 @@ export const GLYPHS = [
   // word that finds nothing to change
   "width", "tier", "twice", "seam", "digs", "noise", "wall", "lamp", "spike", "frozen", "work", "lift", "stands", "idle",
   // what a foe will do to a thing of Wren's, drawn on it (signs.tsx, 2026-12-22): each a flat shape in one ink
-  "spear", "jaws", "claim", "carried", "boulder", "stopped", "coil", "pushed", "bolt", "crawler", "got-up", "loosed", "turned", "thrown", "stuck", "foe-pick", "horn", "rolls", "ring", "ring-broken", "broken", "topples",
+  "spear", "jaws", "claim", "carried", "boulder", "stopped", "coil", "pushed", "bolt", "crawler", "got-up", "loosed", "turned", "thrown", "stuck", "foe-pick", "rolls", "ring", "ring-broken", "broken", "topples",
   // round 9 (2026-12-11): Light the Room, never the Lampstone's lamp (LN108: a player tells the light that grows from
   // the light that only lights); what the roads count (a Cairn standing, an edge laid; a wall is `wall`)
   "light-room", "cairn", "edge",

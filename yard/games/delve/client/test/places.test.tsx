@@ -2,6 +2,7 @@
 // stands in the place its name tells").
 
 import { describe, expect, it } from "vitest";
+import type { CaseId } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { room } from "../skin/land.ts";
 import { PLACES } from "../skin/places/index.ts";
@@ -11,17 +12,18 @@ import { hourAt } from "../table.tsx";
 
 /** A stage on a wide desk, on a small one and on a phone. */
 const SIZES = [[417, 98], [288, 88], [422, 75]] as const;
-const placeOfFight = (fight: string) => (game.content.cases[fight]!.act === 2 ? "salt" : "hall");
-const drawn = (fight: string, [w, h]: readonly [number, number]) => { const place = placeOfFight(fight); return room(place, w, h, false, { burning: 3 }, undefined, hourAt(place, undefined, fight as never)); };
+const actOf = (fight: string) => game.content.cases[fight as CaseId]?.act;
+const placeOfFight = (fight: string) => (actOf(fight) === 2 ? "salt" : "hall");
+const drawn = (fight: string, [w, h]: readonly [number, number]) => { const place = placeOfFight(fight); return room(place, w, h, false, { burning: 3 }, undefined, hourAt(place, undefined, fight as CaseId)); };
 
 describe("the places of the fights", () => {
   it("are each one fight's own, of the acts under the hill", () => {
     expect(new Set(Object.values(PLACES)).size).toBe(Object.keys(PLACES).length);
-    for (const fight of Object.keys(PLACES)) expect(game.content.cases[fight]?.act, fight).toBeGreaterThan(1);
+    for (const fight of Object.keys(PLACES)) expect(actOf(fight), fight).toBeGreaterThan(1);
   });
 
   it("are there for every fight of the King's Stair and of the Old Country", () => {
-    expect(Object.keys(game.content.cases).filter((fight) => game.content.cases[fight]!.act > 1 && !(fight in PLACES))).toEqual([]);
+    expect(Object.values(game.content.cases).filter((c) => c.act > 1 && !(c.id in PLACES)).map((c) => c.id)).toEqual([]);
   });
 
   it.each(Object.keys(PLACES))("%s leaves no cell of a stage empty and looks like no other", (fight) => {
@@ -35,7 +37,7 @@ describe("the places of the fights", () => {
 
   it.each(Object.keys(PLACES))("%s keeps the act's stone along the front edge of its floor, where her row lies", (fight) => {
     const place = placeOfFight(fight), [w, h] = [417, 60], lip = new Set(ramp(GROUND[place].lip));
-    const [own, plain] = [brink(place, w, h, hourAt(place, undefined, fight as never)), brink(place, w, h)];
+    const [own, plain] = [brink(place, w, h, hourAt(place, undefined, fight as CaseId)), brink(place, w, h)];
     const edge = plain.pixels.flatMap((ink, at) => (lip.has(ink) ? [at] : []));
     expect(edge.length).toBeGreaterThan(w);
     expect(edge.filter((at) => own.pixels[at] !== plain.pixels[at])).toEqual([]);

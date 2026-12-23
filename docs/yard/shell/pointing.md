@@ -6,7 +6,7 @@ A **thing** is anything on screen with a meaning: a card, a trophy, a foe, its i
 **word** is a rule word, marked in a text. An **explanation** is the small panel that says what either is.
 
 1. **Show.** Resting the mouse on a thing or a word shows its explanation. By finger: a tap on a thing that does nothing
-   else, a hold of 400 ms on one that acts. By keys: Shift+F10 or the menu key on the focused thing.
+   else (a second one shuts it), a hold of 400 ms on one that acts. By keys: Shift+F10 or the menu key on the focused thing.
 2. **Hold.** A right click holds the explanation open, showing or not, and the pointer may move into it. A finger's is always
    held. Where nothing is to explain, a right click is the browser's.
 3. **Go in.** Inside a held one, resting on a word opens that word's beside it, three levels at most. A phone draws one level

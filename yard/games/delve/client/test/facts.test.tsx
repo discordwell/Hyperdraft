@@ -288,9 +288,9 @@ describe("the screen list's frames", () => {
       return { obs: o, shown: o, view: engine.present(stateOf(id)), hintsDone: [] };
     };
     for (const id of [FRAME.hintFight, FRAME.hintDig]) expect(presses(id), id).toEqual([]);
-    // The first fight's first turn with the wall laid: the hint to press Work.
+    // The first fight's first turn with two cards laid: the hint to press Work.
     const fight = obsOf(FRAME.hintFight);
-    expect(stateOf(FRAME.hintFight).row).toHaveLength(1);
+    expect(stateOf(FRAME.hintFight).row).toHaveLength(2);
     expect(fight.inner.screen.view === "encounter" ? fight.inner.screen.turn : null).toBe(1);
     expect(hintNow(modelOf(FRAME.hintFight))?.id).toBe("work");
     // The turn after that Work, nothing dug: the seam holds ore and a card of the hand digs the face laid alone.
@@ -509,12 +509,15 @@ describe("the facts", () => {
       expect(held.map((x) => x.figure), f.id).toEqual([HERO, ...e.enemies.map((x) => foeFigure(x.uid))]);
       for (const x of e.enemies) {
         const h = held.find((y) => y.figure === foeFigure(x.uid))!;
+        // What it snaps back for in the Work as laid stands beside its blow (table.tsx `withSnaps`), and beside a hidden move's sign.
+        const snaps = o.turn?.after.foes.find((y) => y.uid === (x.uid as unknown as number))?.snaps ?? [];
+        expect((h.intent?.chips ?? []).filter((c) => c.glyph === "snap").map(({ n, times }) => ({ n, times })), f.id).toEqual(snaps);
         for (const [k, n] of Object.entries(x.statuses as unknown as Record<string, number>)) expect(h.statuses[k] ?? 0, `${f.id} ${k}`).toBe(n);
         if (x.intentHidden === true) {
           hidden++;
           // Where the pack marks its next move all the same (LN94), the chip names that move (G2 r1 p1, looker-rules 6). One
           // just in does nothing in the coming foes' turn, seen or not, and its chip says that first (table.tsx `intentOf`).
-          expect(h.intent, f.id).toEqual(!x.justIn && nextOf(x.moves) === undefined ? { unread: true, chips: [] } : { unread: false, chips: [{ glyph: x.justIn ? "waits" : "unread", n: null, times: 1 }] });
+          expect(h.intent === null ? null : { ...h.intent, chips: h.intent.chips.filter((c) => c.glyph !== "snap") }, f.id).toEqual(snaps.length === 0 && !x.justIn && nextOf(x.moves) === undefined ? { unread: true, chips: [] } : { unread: false, chips: [{ glyph: x.justIn ? "waits" : "unread", n: null, times: 1 }] });
           continue;
         }
         // A move that will do nothing draws no number, but one that runs her row draws its 0 (2026-12-22; table.tsx `runsRow`).
