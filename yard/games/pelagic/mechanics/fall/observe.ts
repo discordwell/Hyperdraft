@@ -749,7 +749,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
     ...purseOf(es, s),
     laysEach: laysEach(es, s),
     stones: { n: s.stones.n, colours: s.stones.colours, wait: s.stones.n > 0 && s.stones.colours === null },
-    ink: { takes: inkTakes(es, s), done: s.ledger.turn.inked > 0, inks: s.ledger.fight.inks, does: { glow: "Dazzles every foe", drift: `a 0/${t.ink.ghost} ghost joins you`, heat: `each kin takes ${t.ink.kin} and the hunter ${t.ink.hunter}` } },
+    ink: { takes: inkTakes(es, s), done: s.ledger.turn.inked > 0, inks: s.ledger.fight.inks, does: { glow: "Dazzles every foe: the hunter's kin do nothing this turn, and one of the hunter's strikes is halved", drift: `a 0/${t.ink.ghost} ghost joins you, to guard`, heat: `each of the hunter's kin takes ${t.ink.kin}, and the hunter ${t.ink.hunter}` } },
     kept: s.kept.map((k) => {
       const fc = cardOf(game, idOf(k.key) as never);
       const face = fc === null ? null : faceAt(fc, k.tier);

@@ -80,7 +80,9 @@ export const marks = {
   call: fill('M2 2L8 7Q17 6 17 15Q9 17 6 10L1 11L4 7Z' + bead(20,20,3)) +
     line('M14 3L19 7',2.5),
   grow: fill('M1 13L12 1L23 13L16 11V22H8V11Z'),
-  through: line('M12 3V21M3 12H21M16 7L21 12L16 17', 3.2),
+  // An arrow right through a guard, whose shield is in two for it: a bar with an arrow over it was read as "6 to the right"
+  // (a stranger, 2026-12-23).
+  through: fill('M8.4 .8L15.6 4.2Q15.6 6 15.4 7.6H1.4Q1.2 6 1.2 4.2ZM2.4 16.4H14.4Q12.4 20.8 8.4 23.2Q4.4 20.8 2.4 16.4Z') + fill('M.4 10.2H14.2V5.8L23.8 12L14.2 18.2V13.8H.4Z'),
   tail: fill('M3 23Q3 7 22 1Q12 8 10 14Q16 15 20 21Q12 17 8 18Z'),
   // Up to the top of the water, and the bubbles it lets go on the way.
   air: line('M2 4.6Q7 1 12 4.6T22 4.6', 2.6) + line('M12 22V11M7 15L12 10L17 15', 3) + fill(bead(19.4, 12.6, 2.1) + bead(4.6, 18, 1.7) + bead(18.6, 20, 1.3)),
