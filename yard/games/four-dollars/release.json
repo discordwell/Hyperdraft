@@ -1,14 +1,14 @@
 {
- "commit": "6f64ccba74e2099277210aac9dc48c6a45b7ff3d",
+ "commit": "528b4ca999c2cef99c3522c167917615591f3242",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-23T02:44:41Z",
+ "moved": "2026-12-23T04:05:44Z",
  "news": {
-  "said": "The lighthouse finds you first",
-  "at": "2026-12-23T02:44:41Z"
+  "said": "Hard is harder from Act 2 on",
+  "at": "2026-12-23T04:05:44Z"
  }
 }
