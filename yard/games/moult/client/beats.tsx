@@ -163,7 +163,8 @@ function happened(e: Extract<GameEvent, { readonly e: "mech" }>, at: At): readon
     }
     case "smelt": return foe === null ? [] : [own("smelt", foe, 0)];
     case "limb": case "pinch": return e.ev === "limb" ? [own("limb", HERO, 0)] : [];
-    case "stood": return [own("stood", HERO, still ? 0 : 200)];
+    // With what still lies behind her.
+    case "stood": return [own("stood", HERO, still ? 0 : 200, { n: viewOf(fightOf(at.obs) ?? {})?.cast ?? 0 })];
     // One a foe is shut in is not the one that stands before her.
     case "castHit": return foe !== null ? [own("stir", foe, 0)] : [{ beat: "hit", who: CAST, amount: e.n, blocked: false, by: null }];
     case "castBroken": return foe !== null ? [own("out", foe, 0)] : [own("castBroken", HERO, 0)];

@@ -97,22 +97,28 @@ function Limbs(props: { readonly v: MoultView }) {
   );
 }
 
-/** The shell she shed, its name and its number over its empty collar: what is in it while it lies, what it has left while it stands. */
+/** The shells that are hers and that she is not in, each with its name and its number over its empty collar: what is in the one that lies behind her, and what is left in the one that stands before her. */
 export function CastPlate(props: { readonly v: MoultView; readonly at: Layout["cast"]; /** Where she stands: the shell itself says what its number says. */ readonly her: Placed; /** How far down the tags of her cards in play reach: its own sign stands clear under them. */ readonly under: number }) {
   const { cast, stand } = props.v;
-  const tip = useTip({ title: stand === null ? `The cast: ${cast} Shell in it` : `The cast stands: ${stand.hp} of ${stand.of}`, line: said("moult.cast") });
   const lost = useSyncExternalStore(castNow.subscribe, castNow.get, castNow.get);
-  const place = useSyncExternalStore(castNow.subscribe, castNow.place, castNow.place);
-  if ((cast === 0 && stand === null) || (place !== undefined && place !== (stand === null ? "lies" : "stands"))) return null;
-  const above = stand === null ? props.at.lies : props.at.stands, small = above.w < 100, r = { ...above, y: Math.max(above.y, props.under) };
-  const { feet, height } = props.her, x = feet.x + (stand === null ? CAST_AT.lies : CAST_AT.stands) * height;
+  const place = useSyncExternalStore(castNow.subscribe, castNow.place, castNow.place), there = (which: "lies" | "stands"): boolean => place === undefined || place === "both" || place === which;
   return (
     <>
-      <span {...tip} aria-hidden="true" data-region="cast-body" style={at({ x: x - height * 0.3, y: r.y + r.h, w: height * 0.6, h: Math.max(0, feet.y - r.y - r.h) })} />
-      <span {...tip} data-region="cast" data-tip-clear="" className="display" role="img" aria-label={stand === null ? `Cast ${cast}` : `Standing cast ${stand.hp} of ${stand.of}`} style={{ ...at(r), boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", gap: 5, padding: 0, background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)", zIndex: "var(--z-live)" }}>
-        <Glyph name={stand === null ? "cast" : "stand"} size={small ? 15 : 20} />
+      {cast > 0 && there("lies") && <OneCast n={cast} glyph="cast" says={{ title: `Your cast, ${cast} Shell in it`, line: stand === null ? "The shell you shed last. Cards use it." : "The shell you shed last. Cards use it before the one in front of you." }} at={props.at.lies} x={CAST_AT.lies} her={props.her} under={props.under} />}
+      {stand !== null && there("stands") && <OneCast n={Math.max(0, stand.hp - lost)} glyph="stand" says={{ title: `Standing cast, ${stand.hp} of ${stand.of} Shell`, line: "It takes the hits before you do." }} at={props.at.stands} x={CAST_AT.stands} her={props.her} under={props.under} />}
+    </>
+  );
+}
+function OneCast(props: { readonly n: number; readonly glyph: string; readonly says: { readonly title: string; readonly line: string }; readonly at: Layout["cast"]["lies"]; /** From her place, a share of her height. */ readonly x: number; readonly her: Placed; readonly under: number }) {
+  const { n, glyph, says, her: { feet, height } } = props, tip = useTip(says);
+  const small = props.at.w < 100, r = { ...props.at, y: Math.max(props.at.y, props.under) };
+  return (
+    <>
+      <span {...tip} aria-hidden="true" data-region="cast-body" style={at({ x: feet.x + (props.x - 0.3) * height, y: r.y + r.h, w: height * 0.6, h: Math.max(0, feet.y - r.y - r.h) })} />
+      <span {...tip} data-region="cast" data-tip-clear="" className="display" role="img" aria-label={says.title} style={{ ...at(r), boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", gap: 5, padding: 0, background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)", zIndex: "var(--z-live)" }}>
+        <Glyph name={glyph} size={small ? 15 : 20} />
         <span style={{ fontSize: small ? 15 : "var(--fs-lg)", lineHeight: 1 }}>Cast</span>
-        <span style={{ fontSize: small ? 17 : "var(--fs-xl)", lineHeight: 1 }}>{stand === null ? cast : Math.max(0, stand.hp - lost)}</span>
+        <span style={{ fontSize: small ? 17 : "var(--fs-xl)", lineHeight: 1 }}>{n}</span>
       </span>
     </>
   );
