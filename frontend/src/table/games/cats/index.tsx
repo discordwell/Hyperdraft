@@ -2,7 +2,7 @@ import type { Step } from '../../types';
 import { defineGame } from '../../module';
 import { beatOf } from './beats';
 import { Board } from './Board';
-import { CatPicture, DeckFace, DoorPicture, HousePicture, TrickPicture } from './Door';
+import { CatPicture, DeckFace, DoorPicture, HousePicture, TrickPicture, doorAhead } from './Door';
 import { Ending } from './Ending';
 import { Face } from './Face';
 import lesson from './lesson.json';
@@ -11,6 +11,7 @@ import { BREEDS } from './Signs';
 import { Story } from './Story';
 import type { CatCard, CatsBoard, Part } from './types';
 import './cats.css';
+import './read.css';
 import './lesson.css';
 
 const PARTS: Record<string, string> = { power: 'its power', breed: 'leads', couch: 'your couch', house: 'the house', next: 'the last trick' };
@@ -54,6 +55,7 @@ export default defineGame<CatsBoard>({
   ],
   lesson,
   Picture: DoorPicture,
+  paints: doorAhead,
   DeckFace,
   Art: CatPicture,
   tell,
@@ -63,6 +65,7 @@ export default defineGame<CatsBoard>({
   pickWord: ({ kind, label }) => (kind === 'place' ? label.replace(/^(?![^,]* goes )[^,]* to the /, 'To the ') : label), // who takes them there has just won: "To the bowl, Biscuit goes home"
   turnName: (board) => `Round ${board.turn} of ${board.rounds}`,
   banner: () => null,
+  leaves: ({ kind }) => (kind === 'lead' ? 0.5 : 0), // the cat that is led sits, and there is a breath, however soon they know who comes to meet it
   dies: () => false, // nobody dies here: a cat lies down somewhere else
   Story,
   Ending,

@@ -26,9 +26,9 @@ const ROOM_RATE = 32_000;
 const TAIL = 3;
 /** The last moment of a voice goes to nothing, so that a cut ring does not click. */
 const FADE_MS = 5;
-/** The same voice again within this is the same one; `over` comes with every card the pointer passes. */
+/** The same voice again within this is the same one; these come with every card and every place the pointer passes. */
 const ONCE = 0.04;
-const ONCE_OVER = 0.07;
+const ONCE_PASSING: Record<string, number> = { over: 0.07, aim: 0.11 };
 /** Theirs is softer, but not by much where it is a blow. */
 const THEIRS = -4, THEIR_BLOW = -1.5, A_BLOW = -5;
 const ROOM_IN = 3, ROOM_OUT = 1.4;
@@ -196,8 +196,13 @@ export class Player {
     if (this.start(cue, theirs)) return;
     const now = performance.now(), due = now + (cue.after ?? 0) * 1000;
     this.owed = [...this.owed.filter((o) => o.until > now), { cue, theirs, due, until: due + (this.last.size ? OWED_MS : OWED_FIRST_MS) }];
-    const { name, voice } = this.voiceOf(cue.voice);
-    if (voice && !this.drawn.has(voice)) void this.take(name, voice, breather(soon)); // it does not wait for its turn
+    this.ahead(cue.voice);
+  }
+
+  /** It is asked for now or in a moment: it does not wait for its turn to be drawn. */
+  ahead(asked: string): void {
+    const { name, voice } = this.voiceOf(asked);
+    if (voice && !this.drawn.has(voice)) void this.take(name, voice, breather(soon));
   }
 
   /** Something has been drawn, or the browser lets us be heard. */
@@ -224,7 +229,7 @@ export class Player {
     const gain = asked + more;
     const at = this.ctx.currentTime + after;
     const before = this.last.get(name);
-    if (before !== undefined && Math.abs(at - before) < (name === 'over' ? ONCE_OVER : ONCE)) return true;
+    if (before !== undefined && Math.abs(at - before) < (ONCE_PASSING[name] ?? ONCE)) return true;
     this.last.set(name, at);
     const turn = this.turns.get(voice!) ?? 0;
     this.turns.set(voice!, turn + 1);

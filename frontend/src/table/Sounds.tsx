@@ -1,11 +1,10 @@
 /** Lets the match be heard: it watches what is shown and what the hand does, and draws nothing. */
 import { useEffect, useRef } from 'react';
-import { enter, leave, listen, say, saidSoFar, soundsOf, touched, type Cue, type Moment } from './audio';
+import { ahead, enter, leave, listen, say, saidSoFar, soundsOf, touched, type Cue, type Moment } from './audio';
 import { heardFirst, heardIn } from './heard';
 import { usePlay } from './here';
 import type { Lands } from './kit/motion';
 import { landsAt } from './kit/strike';
-import { endsIn } from './module';
 import type { Beat, Board } from './types';
 
 /** What a move does is heard this long after the move, where both are shown at once. */
@@ -15,8 +14,9 @@ const DEALT = 0.45;
 
 const letHear = ({ voice, ...cue }: Cue, theirs = false): void => say(voice, { ...cue, theirs });
 
-/** `covered`: something lies over the board, and the match has not begun for the person. `opens`: it begins now, though moves were made in it already. */
-export function Sounds({ covered = false, opens = false }: { covered?: boolean; opens?: boolean }) {
+/** `covered`: something lies over the board, and the match has not begun for the person. `opens`: it begins now, though moves were made in it already.
+ * `ends`: its last page stands there. */
+export function Sounds({ covered = false, opens = false, ends = false }: { covered?: boolean; opens?: boolean; ends?: boolean }) {
   const { table, board, game } = usePlay();
   const { step, steps, coming, beat, beatMs, lookingBack, over } = table;
   const was = useRef<{ n: number; board: Board; beat: Beat | null; lookingBack: boolean } | null>(null);
@@ -62,10 +62,12 @@ export function Sounds({ covered = false, opens = false }: { covered?: boolean; 
 
   useEffect(() => {
     if (!over || ended.current) return;
+    const voice = over.won === null ? null : over.won ? 'win' : 'loss';
+    if (voice && !ends) ahead(voice);
+    if (!ends) return;
     ended.current = true;
-    if (over.won !== null) say(over.won ? 'win' : 'loss', { after: endsIn(game, steps) / 1000 }); // what falls with the last blow is heard first
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [over]);
+    if (voice) say(voice, { picture: true }); // it is drawn to what moves on the last page
+  }, [over, ends]);
 
   useHandHeard();
   useLandingHeard(game.id, (coming ?? step)?.by === 'foe');
@@ -93,11 +95,12 @@ function useLandingHeard(game: string, theirs: boolean): void {
   }, [game]);
 }
 
+const STOPS_MS = 90;
 /** What the person's hand does: a card comes under the pointer, is taken up, held over a place that takes it, let go there or put back. */
 function useHandHeard(): void {
   const { raised, hold, sent, aim, marked, notes, table, pointer } = usePlay();
   const source = hold?.source ?? null;
-  const now = { raised, source, sent, aim, note: notes?.n ?? 0, n: table.step?.n };
+  const now = { raised, source, sent, note: notes?.n ?? 0, n: table.step?.n };
   const was = useRef(now);
   const letGo = useRef<number>(); // on the board with this number
   useEffect(() => {
@@ -111,7 +114,16 @@ function useHandHeard(): void {
     if (notes && now.note !== prev.note && !hold && notes.at !== null) return say('refuse');
     if (source && source !== prev.source) return say('lift');
     if (!source && prev.source && letGo.current !== now.n) return say('back');
-    if (aim !== null && aim !== prev.aim && !marked && !sent) return say('aim');
     if (raised !== null && raised !== prev.raised && !hold && !pointer.current.touch) say('over');
   });
+  // Every creature a dragged card only passes over ticked, and the last of them right under the drop: heard is where it stops.
+  const aimed = useRef(aim);
+  useEffect(() => {
+    const fresh = aim !== aimed.current;
+    aimed.current = aim;
+    if (!fresh || aim === null || marked || sent) return;
+    const stops = setTimeout(() => say('aim'), STOPS_MS);
+    return () => clearTimeout(stops);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aim, sent, source]);
 }

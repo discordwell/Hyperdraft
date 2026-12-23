@@ -6,6 +6,7 @@
 import type { Cue, Moment, Palette, Voice } from '../../audio';
 import { bell, bubble, drone, embers, flame, glass, knock, MODES, note, shatter, splash, struck, thud } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
+import { FALLS } from './towers';
 import { weatherOf } from './weather';
 import type { DuelBoard } from './types';
 
@@ -91,6 +92,23 @@ const voices = {
     clack(s, 0, 176, 1);
     rubble(s, 0.05, 0.32, 9, 260, 0.35);
   }), 2),
+  /** One of 2500 and more: the air goes before it, and then the whole court is struck. The contact is at `FALLS`. */
+  towers: voice(1250, -1, (s) => s.hall(0.9, 1000, -11, () => {
+    rush(s, 0, FALLS + 0.01, 160, 720, 0.7, 0.95);
+    thud(s, FALLS, 62, 0.5, 1);
+    thud(s, FALLS, 118, 0.26, 1);
+    clack(s, FALLS, 148, 1.3);
+    s.burst({ at: FALLS, dur: 0.13, type: 'bandpass', freq: s.vary(920, 0.08), to: 300, q: 0.6, attack: 0.0007, peak: 2.6 });
+    rubble(s, FALLS + 0.09, 0.75, 20, 230, 0.36);
+  }), 1),
+  /** Something moves under a stone that lies in its hollow: it grinds along the edge, knocks against it and drops. */
+  stirs: voice(520, -9, (s) => {
+    drag(s, 0, 0.29, 210, 420, 0.9);
+    [0.04, 0.1, 0.17, 0.23].forEach((at, i) => clack(s, at, s.vary(330 - i * 24, 0.05), 0.34));
+    clack(s, 0.29, 252, 0.6, 128);
+  }),
+  /** It lies still again. */
+  lies: voice(260, -8, (s) => clack(s, 0, 290, 1, 124)),
   turnup: voice(400, -9, (s) => {
     drag(s, 0, 0.17, 620, 1200, 0.7);
     clack(s, 0.2, 330, 1, 140);
@@ -99,6 +117,11 @@ const voices = {
     for (const [i, name] of (['D4', 'A4', 'E5'] as const).entries()) glass(s, i * 0.07, note(name), 0.4, 0.5);
     rush(s, 0, 0.4, 500, 2200, 0.4, 0.5);
   }, 1),
+  /** A card is flung: what it is flung at is heard by itself. */
+  flung: voice(300, -12, (s) => {
+    rush(s, 0, 0.19, 420, 1900, 1, 0.8);
+    drag(s, 0, 0.07, 700, 1300, 0.5);
+  }),
   play: voice(200, -13, (s) => {
     drag(s, 0, 0.15, 800, 1700);
     knock(s, 0, 620, 0.4, 0.012);
@@ -240,15 +263,20 @@ const voices = {
     drag(s, 0, 0.09, 420, 700, 0.6);
     clack(s, 0.08, 200, 1, 108);
   }, 2),
-  win: voice(2300, -3, (s) => s.hall(1.4, 2200, -12, () => {
-    for (const [i, name] of (['D4', 'A4', 'D5', 'F#5', 'A5'] as const).entries()) bowl(s, i * 0.12, note(name), 2.2, 0.62 - i * 0.05);
-    thud(s, 0, 88, 0.4, 0.6);
-    rush(s, 0.1, 1.1, 400, 1800, 0.16, 0.5);
+  // The last page, to its picture: the words are cut in 0.4 s, and at 0.6 the slab with the rest lies before them.
+  win: voice(2500, -4.5, (s) => s.hall(1, 2200, -12, () => { // the gold runs into them
+    for (let i = 0; i < 7; i++) clack(s, i * 0.06, 420 + i * 28, 0.5);
+    rush(s, 0.12, 0.8, 400, 1800, 0.3, 0.5);
+    drag(s, 0.32, 0.28, 520, 300, 0.4);
+    clack(s, 0.6, 165, 0.8, 96);
+    for (const [i, name] of (['D4', 'A4', 'D5', 'F#5', 'A5'] as const).entries()) bowl(s, 0.24 + i * 0.11, note(name), 1.8, 0.62 - i * 0.05);
   }), 1),
-  loss: voice(3000, -5, (s) => s.hall(1.4, 900, -10, () => {
-    thud(s, 0, 78, 0.5, 0.8);
-    for (const [name, at] of [['D4', 0.05], ['Bb3', 0.4], ['G3', 0.78]] as const) bowl(s, at, note(name), 1.7, 0.6);
-    rubble(s, 0.3, 1.5, 11, 210, 0.22);
+  loss: voice(2600, -6, (s) => s.hall(1, 900, -10, () => { // they stay bare, and the floor goes on crumbling
+    for (let i = 0; i < 7; i++) clack(s, i * 0.06, 330 - i * 14, 0.55);
+    drag(s, 0.32, 0.28, 420, 240, 0.5);
+    clack(s, 0.6, 140, 0.9, 82);
+    for (const [name, at] of [['D4', 0.3], ['Bb3', 0.68], ['G3', 1.1]] as const) bowl(s, at, note(name), 1.4, 0.6);
+    rubble(s, 0.7, 1.3, 9, 210, 0.26);
   }), 1),
 
   // ---- the great cards, each with its own weather
@@ -272,6 +300,17 @@ const voices = {
     rush(s, 0, 1, 1500, 180, 0.8, 0.5);
     thud(s, 1.04, 82, 0.4, 1);
   }, 1),
+  /** One is torn out of its hollow and drawn into an eye, which shuts on it at 0.44 s and swallows (maw.ts). */
+  swallow: voice(900, -2, (s) => {
+    clack(s, 0, 210, 0.7, 104);
+    drag(s, 0, 0.17, 240, 520, 1);
+    rush(s, 0.13, 0.31, 1700, 260, 1, 0.75);
+    s.tone({ type: 'triangle', freq: 330, to: 92, at: 0.13, dur: 0.33, attack: 0.1, peak: 0.36 });
+    clack(s, 0.44, 300, 0.9);
+    thud(s, 0.44, 96, 0.26, 1);
+    for (const [at, f] of [[0.53, 250], [0.61, 180]] as const) bubble(s, at, f, 0.55); // and down it goes
+    thud(s, 0.62, 78, 0.22, 0.6);
+  }, 2),
   bolts: voice(620, -2, (s) => {
     for (const at of [0, 0.09, 0.2]) {
       s.grains({ at, span: 0.12, count: 16, dur: [0.002, 0.008], freq: [1700, 5600], q: 0.8, db: [-12, 0], accel: 0.8 });
@@ -322,10 +361,7 @@ function hears({ is, step, beat, after, before, usual }: Moment<DuelBoard>): Cue
     case 'play': return [{ voice: card?.kind === 'trap' ? 'trap' : 'spell' }];
     case 'answer': return [{ voice: card?.kind === 'spell' ? 'spell' : 'trap' }];
     case 'use': return [{ voice: 'spell', gain: -4 }];
-    case 'works': {
-      const weather = weatherOf(card?.name);
-      return weather ? [{ voice: weather }] : null;
-    }
+    case 'works': case 'swallow': return null; // heard as it goes off (Blow.tsx, maw.ts)
     case 'negate': case 'nothing': return [{ voice: 'undone' }];
     case 'guess': return null; // Guessed says it, with the stamp
     case 'up': return [{ voice: 'turnup' }];

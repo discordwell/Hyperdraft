@@ -9,6 +9,8 @@ import { changeAt, diesByDefault, fatesOf, zonesOf } from './compare';
 import { thing } from './acting';
 import { ARMOUR, GREAT, LIFE, wholeLife } from '../heard';
 import { drawn, goesDown, heavyOf } from './carry';
+import { onward } from './drift';
+import { beside, flies } from './flies';
 import { landsAt, LUNGES, reach, RECOILS_MS, recoils, strikes, swingOf, SWINGS, type Swing } from './strike';
 
 interface Stood {
@@ -59,21 +61,8 @@ export function copyOf(el: HTMLElement): HTMLElement {
   return unmarked(copy);
 }
 
-const GROWS = 1.25; // how large `t-float` in kit.css gets on its way
-/** Words that float over the board, moved until they are wholly in the window. */
-export function within(el: HTMLElement | null): void {
-  if (!el) return;
-  const half = el.offsetWidth * GROWS / 2 + 8;
-  const x = parseFloat(el.style.left);
-  el.style.left = `${Math.max(half, Math.min(window.innerWidth - half, x))}px`;
-}
-
-/** Where a difference flies off a number, by its middle: beside it, on the side that is turned away from the thing it belongs to, and never over it. */
-export function beside(of: DOMRect, thing: DOMRect | undefined, wide: number): number {
-  const away = (wide * GROWS) / 2 + 2, right = of.right + away, left = of.left - away;
-  const outward = !thing || of.left + of.width / 2 >= thing.left + thing.width / 2 - 1;
-  return outward ? (right + away > window.innerWidth ? left : right) : left - away < 0 ? right : left;
-}
+/** How long a thing with `data-leap` is on its way over so many pixels. */
+export const leapMs = (far: number) => Math.min(720, 380 + far * 0.4);
 
 const centre = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 /** From the point a thing is scaled about to its middle, as its own `transform` has them: a card of a fan is scaled about a
@@ -117,6 +106,12 @@ declare global {
   interface HTMLElementEventMap { 't-lands': CustomEvent<Lands>; 't-blow': CustomEvent<Blow> }
 }
 
+/** It moves by the clock that its sound and its numbers go by, and not from whenever the browser has drawn it first: a large card came 0.1 s after its own blow (2026-12-23). */
+export const fromNow = (moves: Animation): Animation => {
+  if (document.timeline?.currentTime) moves.startTime = performance.now();
+  return moves;
+};
+
 /** One thing goes at another: it draws back, drives, stays a moment where the two touch, and goes home; the other is knocked
  * away along the blow. Both have the way of it as `--blow-x` and `--blow-y`, its weight as `--blow-heavy`, and
  * `data-striking` and, from the contact on, `data-struck`. `t-blow` is sent at the contact. For a game to call, too. `has`: how long the beat lasts. */
@@ -126,8 +121,8 @@ export function strike(source: HTMLElement, target: HTMLElement, { by, at, heavy
   const a = centre(from), b = centre(to), far = Math.hypot(b.x - a.x, b.y - a.y) || 1, dx = (b.x - a.x) / far, dy = (b.y - a.y) / far, goes = reach(from, to);
   for (const el of [source, target]) for (const [name, v] of [['x', dx], ['y', dy], ['heavy', heavy]] as const) el.style.setProperty(`--blow-${name}`, v.toFixed(3));
   source.dataset.striking = '';
-  source.animate(strikes(goes.x, goes.y, heavy, swing).map((frame) => ({ ...frame, zIndex: 45 })), { duration: swing.ms, composite: 'add' });
-  target.animate(recoils(dx, dy, heavy), { duration: RECOILS_MS, delay: swing.lands, composite: 'add' });
+  fromNow(source.animate(strikes(goes.x, goes.y, heavy, swing).map((frame) => ({ ...frame, zIndex: 45 })), { duration: swing.ms, composite: 'add' }));
+  fromNow(target.animate(recoils(dx, dy, heavy), { duration: RECOILS_MS, delay: swing.lands, composite: 'add' }));
   setTimeout(() => {
     target.dataset.struck = '';
     const half = { x: (a.x + goes.x + b.x) / 2, y: (a.y + goes.y + b.y) / 2 };
@@ -218,7 +213,7 @@ class Mover extends Component<Drawn & { play: Play }> {
     for (const key of play.keys()) if (/^(thing|stat):/.test(key)) stands.set(key, play.el(key)!.getBoundingClientRect());
 
     // Things slide from where they stood to where they stand, and new ones come from the hand that played them.
-    const zones = zonesOf(prev.board), falls = new Set([...fates.values()].flatMap((f) => (f.kind === 'dies' && f.from ? [f.from] : [])));
+    const zones = zonesOf(prev.board), falls = new Set([...fates].flatMap(([id, f]) => (f.kind === 'dies' && f.from && stood.get(thing(id))?.gone?.dataset.down === undefined ? [f.from] : []))); // `data-down`: its game has seen it fall already, and nobody waits for it
     const up = this.up;
     let nth = 0, taken = false; // something came out of the card held up
     for (const [key, to] of stands) {
@@ -235,11 +230,11 @@ class Mover extends Component<Drawn & { play: Play }> {
         const played = next && !!fate?.to && !HAND.test(fate.to) && (!!shown || (fate.from !== null && HAND.test(fate.from)));
         if (played && !el.dataset.leap) {
           this.goesDown(el, id, to, a.x - b.x, a.y - b.y, grown);
-        } else if (dealt && this.over) {
-          this.draws(el, to, { x: a.x - b.x, y: a.y - b.y }, { x, y }, grown, nth++ * APART_MS);
+        } else if (dealt && !shown && this.over) {
+          this.draws(el, to, { x: a.x - b.x, y: a.y - b.y }, { x, y }, grown, lands + nth++ * APART_MS);
         } else if (Math.hypot(x, y) > 2 || Math.abs(grown - 1) > 0.03) {
           const leap = next ? Number(el.dataset.leap) || 0 : 0, closes = next && falls.has(zones.get(id) ?? '');
-          if (leap) el.animate(arc(x, y, grown, leap), { duration: Math.min(720, 380 + Math.hypot(x, y) * 0.4), easing: 'cubic-bezier(.4,.1,.5,1)' });
+          if (leap) el.animate(arc(x, y, grown, leap), { duration: leapMs(Math.hypot(x, y)), easing: 'cubic-bezier(.4,.1,.5,1)' });
           else el.animate(
             [{ translate: `${x}px ${y}px`, scale: String(grown), zIndex: 40 }, { translate: '0 0', scale: '1', zIndex: 40 }],
             { duration: next ? 300 : 180, easing: closes ? 'cubic-bezier(.4,0,.2,1)' : 'cubic-bezier(.2,.8,.25,1)', delay: closes ? lands + LIES_MS : 0, fill: 'backwards' },
@@ -248,7 +243,7 @@ class Mover extends Component<Drawn & { play: Play }> {
       } else if (next) {
         el.animate(
           dealt ? [{ opacity: 0, translate: '0 45%' }, { opacity: 1, translate: '0 0' }] : [{ opacity: 0, scale: '.7' }, { opacity: 1, scale: '1' }],
-          { duration: 260, easing: 'cubic-bezier(.2,.8,.25,1)', delay: dealt ? nth++ * APART_MS : 0, fill: 'backwards' },
+          { duration: 260, easing: 'cubic-bezier(.2,.8,.25,1)', delay: dealt ? lands + nth++ * APART_MS : 0, fill: 'backwards' },
         );
       }
     }
@@ -278,7 +273,7 @@ class Mover extends Component<Drawn & { play: Play }> {
           : away
             ? [{ translate: '0 0', scale: '1' }, { translate: `${away.x}px ${away.y}px`, scale: String(pile!.width / at.width), opacity: 0.6 }]
             : [{ opacity: 1, scale: '1' }, { opacity: 0, scale: '.8' }],
-        { duration: dies ? 620 : away ? 380 : 240, delay: dies ? lands : 0, easing: 'ease-in', fill: 'forwards' },
+        { duration: dies ? 620 : away ? 380 : 240, delay: dies ? lands : 0, easing: away && at !== was.rect ? onward(at.width, Math.hypot(away.x, away.y), 380) : 'ease-in', fill: 'forwards' },
       );
       goes.onfinish = () => rest.remove();
       goes.oncancel = () => rest.remove();
@@ -295,33 +290,21 @@ class Mover extends Component<Drawn & { play: Play }> {
       const change = changeAt(prev.board, now, key.slice(5));
       const el = play.el(key)!;
       if (!change?.by || !r.width || (board && r.top > board.bottom)) continue;
-      // One that changes again while its last change is still in the air says both as one.
-      const last = [...this.over.querySelectorAll<HTMLElement>('.t-float')].find((f) => f.dataset.of === key);
-      const by = change.by + Number(last?.dataset.by ?? 0);
-      last?.remove();
-      if (!by) continue;
-      const float = document.createElement('span');
-      Object.assign(float.dataset, { of: key, by: String(by) });
-      float.className = 't-float';
-      float.dataset.way = (by > 0) === (el.dataset.good !== 'down') ? 'good' : 'bad';
-      float.textContent = `${by > 0 ? '+' : '−'}${Math.abs(by)}`;
-      float.style.top = `${r.top + r.height / 2}px`;
-      const [, of] = /([^.]+)$/.exec(key) ?? [];
-      if (of && (LIFE.test(of) || ARMOUR.test(of) || of === 'damage')) float.style.setProperty('--much', Math.min(1, Math.abs(by) / whole / GREAT).toFixed(2));
-      float.style.animationDelay = `${Math.min(late++, 6) * 50 + (Number(el.dataset.late ?? 0) || lands)}ms`; // `late`: when what changes it gets there
-      float.onanimationend = () => float.remove();
-      this.over.append(float);
-      float.style.left = `${el.dataset.above !== undefined ? centre(r).x : beside(r, el.closest('[data-thing]')?.getBoundingClientRect(), float.offsetWidth)}px`; // `data-above`: where things stand close it keeps to its own column, and the game lifts it over the number
-      within(float);
+      const [, of] = /([^.]+)$/.exec(key) ?? [], tells = !!of && (LIFE.test(of) || ARMOUR.test(of) || of === 'damage');
+      flies(this.over, {
+        of: key, by: change.by, good: el.dataset.good === 'down' ? 'down' : 'up', step: step.n,
+        much: tells ? Math.min(1, Math.abs(change.by) / whole / GREAT) : undefined,
+        late: Math.min(late++, 6) * 50 + (Number(el.dataset.late ?? 0) || lands), // `late`: when what changes it gets there
+      }, r.top + r.height / 2, (wide) => (el.dataset.above !== undefined ? centre(r).x : beside(r, el.closest('[data-thing]')?.getBoundingClientRect(), wide))); // `data-above`: where things stand close it keeps to its own column, and the game lifts it over the number
     }
   }
 
   /** Nothing came out of the card that was held up: it goes on by itself, to where its thing lies, else into what it is aimed at, else to
-   * its pile. A game that shows what becomes of it has `data-own-spent` on its board, or brings the thing in itself (`data-own-way`). */
+   * its pile. A game that shows what becomes of it has `data-own-spent` on its board, or brings the thing in itself (`data-own-way`, whose value may name what this card goes into first). */
   private goesOn({ id, rect, face }: { id: string; rect: DOMRect; face: HTMLElement }, step: Step, zone: string | null, stands: Map<string, DOMRect>) {
     const { play } = this.props, own = play.el(thing(id)), piles = new RegExp(`^zone:${step.by}\\.(grave|discard|trash|spent|yard|pile)`, 'i');
     if (typeof face.animate !== 'function' || play.el('zone:board')?.closest('.t-play')?.querySelector('[data-own-spent]')) return;
-    const pile = zone && !HAND.test(zone) ? `zone:${zone}` : [...play.keys()].find((key) => piles.test(key)), ways = own && ownWay(own) ? [] : [thing(id), ...step.targets.map(thing), ...(pile ? [pile] : [])];
+    const pile = zone && !HAND.test(zone) ? `zone:${zone}` : [...play.keys()].find((key) => piles.test(key)), ways = own && ownWay(own) ? [own.dataset.ownWay!] : [thing(id), ...step.targets.map(thing), ...(pile ? [pile] : [])];
     const to = ways.map((key) => stands.get(key) ?? play.el(key)?.getBoundingClientRect()).find((r) => r?.width);
     unmarked(face).className = 't-goes-on';
     Object.assign(face.style, { position: 'fixed', left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px`, transform: 'none' });
@@ -330,7 +313,7 @@ class Mover extends Component<Drawn & { play: Play }> {
     const there = to && { translate: `${x}px ${y}px`, scale: String(Math.max(0.12, Math.min(1, to.width / rect.width, to.height / rect.height))) };
     const goes = face.animate(
       there
-        ? [{ translate: '0 0', scale: '1', easing: 'ease-out' }, { translate: `${(-x / far) * 16}px ${(-y / far) * 16}px`, scale: '1.04', offset: 0.24, easing: 'cubic-bezier(.6,0,.9,.6)' }, { ...there, opacity: 1, offset: 0.88 }, { ...there, opacity: 0 }]
+        ? [{ translate: '0 0', scale: '1', easing: onward(rect.width, far, GOES_MS * 0.88) }, { ...there, opacity: 1, offset: 0.88 }, { ...there, opacity: 0 }] // it was on its way there while it was read, and does not stop for it
         : [{ opacity: 1, translate: '0 0', scale: '1' }, { opacity: 0, translate: '0 -10px', scale: '.94' }],
       { duration: there ? GOES_MS : GOES_MS / 2, easing: there ? 'linear' : 'ease-in', fill: 'forwards' },
     );

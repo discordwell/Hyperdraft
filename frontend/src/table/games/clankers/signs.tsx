@@ -21,25 +21,35 @@ const CUT: Record<string, string> = {
   8: 'M2.6 1Q1.2 1 1.2 2.6V3.2Q1.2 4.8 2.6 4.9M3.4 1Q4.8 1 4.8 2.6V3.2Q4.8 4.8 3.4 4.9M2.6 5Q1 5.1 1 6.8V7.2Q1 9 2.6 9M3.4 5Q5 5.1 5 6.8V7.2Q5 9 3.4 9',
   9: 'M1.1 7.4Q1.2 9 2.9 9 5 9 5 7V2.9Q5 1 3.4 1M2.6 1Q1 1 1 2.9V3.6Q1 5.5 2.8 5.5H3.9',
   '+': 'M.9 5H5.1M3 2.9V7.1',
-  '-': 'M1 5H5',
   '?': 'M1 3Q1 1 3 1Q5 1 5 3Q5 4.2 3.8 5Q3 5.5 3 6.8M3 8.2V9.8',
 };
-const WIDE: Record<string, number> = { 1: 4.9, '+': 5.6, '-': 5.6 };
+const WIDE: Record<string, number> = { 1: 4.9, '+': 5.6, '-': 6.6 };
 
-export function Digits({ n, high, ink, thick = 1.95 }: { n: number | string; high: number; ink: string; thick?: number }) {
+export function Digits({ n, high, ink, thick = 1.95, edge }: { n: number | string; high: number; ink: string; thick?: number; /** Its outline, all round. */ edge?: { ink: string; wide: number } }) {
   const text = String(n), k = high / 10;
   const wide = [...text].reduce((sum, c) => sum + (WIDE[c] ?? 6.4), 0) - 0.5;
   let x = 0;
+  const all = [...text].map((c) => {
+    const at = x;
+    x += WIDE[c] ?? 6.4;
+    return { c, at };
+  });
   return (
-    <g transform={`translate(${(-wide * k) / 2} ${-high / 2}) scale(${k})`} fill="none" stroke={ink} strokeWidth={thick}>
-      {[...text].map((c, i) => {
-        const at = x;
-        x += WIDE[c] ?? 6.4;
-        return <path key={i} d={CUT[c]} transform={`translate(${at} 0)`} />;
-      })}
+    <g transform={`translate(${(-wide * k) / 2} ${-high / 2}) scale(${k})`} fill="none">
+      {edge && all.map(({ c, at }, i) => (c === '-'
+        ? <path key={i} d={minus(thick, edge.wide)} transform={`translate(${at} 0)`} fill={edge.ink} />
+        : <path key={i} d={CUT[c]} transform={`translate(${at} 0)`} stroke={edge.ink} strokeWidth={thick + 2 * edge.wide} strokeLinecap="square" />))}
+      {all.map(({ c, at }, i) => (c === '-'
+        ? <path key={-1 - i} d={minus(thick, 0)} transform={`translate(${at} 0)`} fill={ink} />
+        : <path key={-1 - i} d={CUT[c]} transform={`translate(${at} 0)`} stroke={ink} strokeWidth={thick} />))}
     </g>
   );
 }
+/** A bar, half as thick again as a stroke of the digits, `out` larger on every side: with an edge above and below it only, -1 was read as =1 (the critic, 2026-12-23). */
+const minus = (thick: number, out: number): string => {
+  const up = thick * 0.75 + out, x = 0.4 - out;
+  return `M${x} ${5 - up}H${6 - x}V${5 + up}H${x}Z`;
+};
 
 const round = (v: number) => v.toFixed(3);
 function sawPath(r: number, teeth: number, tw = 0.5): string {

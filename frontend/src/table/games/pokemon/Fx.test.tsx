@@ -16,17 +16,27 @@ const open = (n: number, kind: string) => ({
 
 const laidOut = () => [...document.querySelectorAll<HTMLElement>('.pk-shown')].map((e) => e.dataset.kind);
 
-// Cards thrown away and cards found lay one over the other, and behind the card that was held up next (2026-12-22).
+// Cards laid open lay one over the other, and behind the card that was held up next (2026-12-22).
 it('lays out the cards of one thing at a time, and none behind a card held up', () => {
-  table = open(1, 'discard');
+  table = open(1, 'mulligan');
   const { rerender } = render(<Fx />);
-  expect(laidOut()).toEqual(['discard']);
-  table = open(2, 'find');
+  expect(laidOut()).toEqual(['mulligan']);
+  table = open(2, 'look');
   rerender(<Fx />);
-  expect(laidOut()).toEqual(['find']);
+  expect(laidOut()).toEqual(['look']);
   table = { ...open(0, ''), coming: { n: 8 }, beat: null, beats: [], shows: { id: 'c1', fresh: true } };
   rerender(<Fx />);
   expect(laidOut()).toEqual([]);
+});
+
+// Every card they threw away or took lay large in the middle, and of twenty steps none was the important one (2026-12-23).
+it('lets what they throw away and take go by, and leaves the middle to what touches you', () => {
+  table = open(1, 'discard');
+  const { container, rerender } = render(<Fx />);
+  table = open(2, 'find');
+  rerender(<Fx />);
+  expect(laidOut()).toEqual([]);
+  expect([...container.querySelectorAll<HTMLElement>('.pk-passes')].map((e) => [e.dataset.kind, e.children.length])).toEqual([['discard', 1], ['find', 1]]);
 });
 
 // With less motion an animation is over at once: the cards the other side took were never seen (2026-12-23).
@@ -35,7 +45,7 @@ it('whoever asked for less motion sees all that is told', () => {
   const fades = [...css.matchAll(/@keyframes ([\w-]+) \{.*(?:100%|to) \{[^}]*opacity: 0/g)].map((m) => m[1]);
   const ends = [...css.matchAll(/^(\.[^{]+) \{[^}]*animation: ([\w-]+)[^;}]* both/gm)].filter((m) => fades.includes(m[2])).map((m) => m[1]);
   const stands = /reduce\) \{\s+([^{]+) \{ animation: none !important; \}\s+\.pk-burst > :not\(b\) \{ display: none; \}/.exec(css)![1].split(', ');
-  const ornaments = ['.pk-was', '.pk-rays', '.pk-cheer i', '.pk-last-card > u', '.pk-pane', '.pk-wave', '.pk-star', '.pk-burst i'];
+  const ornaments = ['.pk-cheer i', '.pk-last-card > u', '.pk-toss', '.pk-flashes i', '.pk-pane', '.pk-wave', '.pk-star', '.pk-burst i'];
   expect(ends).toContain('.pk-shown');
   expect(ends.filter((e) => !stands.includes(e) && !ornaments.includes(e))).toEqual([]);
 });
@@ -44,7 +54,7 @@ it('whoever asked for less motion sees all that is told', () => {
 it('the Prize card that wins stands there until the page of the end comes; theirs, and one before the last, do not', () => {
   vi.useFakeTimers();
   try {
-    const takes = (seat: 'you' | 'foe', left: number) => beat({ kind: 'prize', seat, n: 1, arts: ['a.png'] }, { you: { prizes_left: left, hand_size: 1 }, foe: { prizes_left: left, hand_size: 1 }, cards: {} } as unknown as PokemonBoard);
+    const takes = (seat: 'you' | 'foe', left: number) => beat({ kind: 'prize', seat, n: 1, arts: ['a.png'] }, { you: { prizes_left: left, hand_size: 1 }, foe: { prizes_left: left, hand_size: 1 }, cards: {} } as unknown as PokemonBoard)!;
     const lit = (one: object, n: number) => {
       table = { coming: { n }, beat: one, beats: [one], beatMs: 950, shows: null };
       const { unmount } = render(<Fx />);

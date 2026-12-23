@@ -1,5 +1,6 @@
 /** Pictures outside a match: the door, a deck's head, and the two of the introduction. */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { say } from '../../audio';
 import type { Deck } from '../../types';
 import { FIRST, LATER, bake } from './bake';
 import { catsAhead, makeAhead } from './Board';
@@ -174,10 +175,21 @@ const decks = () => (told ??= fetch('/api/wiki/cats').then((r) => r.json() as Pr
   return new Map(decks.map((d) => [d.name, d.cards.flatMap((c) => key.get(c.key.name) ?? [])]));
 }).catch(() => new Map<string, string[]>()));
 
+const doorAt = () => { const { w, h } = windowBox(); return layoutOf(w, h); };
+const PAINT_MS = 900; // nobody waits longer than this for a room
+
+/** Painted while the shelf still stands, so that its box opens into the room and not into plain dark blue (2026-12-23); the heads of the decks come right behind. */
+export function doorAhead(): Promise<unknown> {
+  const at = doorAt(), room = (at.phone ? ['room'] as const : ['room', 'lap'] as const).map((what) => bake({ what, at, px: dense() }, FIRST));
+  for (const u of [SMALLER, LARGE]) for (const head of Object.keys(FOND)) void bake(catJob(head, 'sit', u));
+  return Promise.race([Promise.all(room), new Promise((then) => setTimeout(then, PAINT_MS))]);
+}
+
 /** The door opens on the room itself, at dusk; it is painted here, and so are the cats of the two decks, and all is there when the match begins. */
 export function DoorPicture({ you, foe }: { you: string; foe: string }) {
-  const [at] = useState(() => { const { w, h } = windowBox(); return layoutOf(w, h); });
+  const [at] = useState(doorAt);
   useEffect(() => {
+    for (const head of Object.keys(FOND)) void bake(catJob(head, 'sit', LARGE), LATER); // whoever is picked next is there at once
     makeAhead();
     introAhead();
   }, []);
@@ -188,7 +200,12 @@ export function DoorPicture({ you, foe }: { you: string; foe: string }) {
       live = false;
     };
   }, [you, foe]);
-  return <div className="cats-door"><Painted rank={FIRST} job={{ what: 'room', at, px: dense() }} late={1} /></div>;
+  return (
+    <div className="cats-door">
+      <Painted rank={FIRST} job={{ what: 'room', at, px: dense() }} late={1} />
+      {!at.phone && <Painted rank={FIRST} job={{ what: 'lap', at, px: dense() }} className="cats-door-lap" style={{ aspectRatio: `${at.W} / ${at.H - at.lap.y + 60}` }} />}
+    </div>
+  );
 }
 
 /** The head of the deck's house beside what it is fond of. */
@@ -196,10 +213,20 @@ const FOND: Record<string, [sign: Sign, x: number, y: number, u: number] | undef
   karen: ['couch', 75, 128, 1.16], reginald: ['sunbeam', 112, 44, 0.62], mayhem3: ['bowl', 118, 136, 0.56], gary: ['blanket', 26, 138, 0.62], greg: ['yarn-off', 122, 126, 0.42], zoomies: ['clock', 122, 118, 0.56],
 };
 
+/** How large the cat of a deck is, and that of the chosen one. */
+const SMALLER = 1.02, LARGE = 1.37;
+
 export function DeckFace({ deck }: { deck: Deck }) {
-  const head = deck.art?.split(':')[1] ?? 'karen', fond = FOND[head], behind = head === 'karen' || head === 'reginald';
-  const thing = fond && <Drawing name={fond[0]} n={fond[0] === 'clock' ? 3 : undefined} u={fond[3]} style={{ left: fond[1], top: fond[2] }} />;
-  return <Scene w={150} h={150} className="cats-deck" of={head}>{behind && thing}<Cat k={head} pose="sit" u={1.02} first style={{ left: 72, top: 134 }} />{!behind && thing}</Scene>;
+  const box = useRef<HTMLDivElement>(null), [tall, setTall] = useState(false); // the one that is chosen has a picture higher than it is wide: a larger cat
+  useLayoutEffect(() => setTall(!!box.current && box.current.clientHeight > box.current.clientWidth * 1.2), []);
+  const head = deck.art?.split(':')[1] ?? 'karen', chosen = useRef(head);
+  useEffect(() => { // another cat hops into the large picture, and says so
+    if (tall && chosen.current !== head) say('lift', { after: 0.09 });
+    chosen.current = head;
+  }, [head, tall]);
+  const fond = FOND[head], behind = head === 'karen' || head === 'reginald', z = tall ? LARGE / SMALLER : 1, high = tall ? 210 : 150, floor = high - (tall ? 24 : 16);
+  const thing = fond && <Drawing name={fond[0]} n={fond[0] === 'clock' ? 3 : undefined} u={fond[3] * z} style={{ left: 75 + (fond[1] - 75) * (tall ? 1.14 : 1), top: floor + (fond[2] - 134) * z }} />;
+  return <div ref={box} className="cats-portrait"><Scene key={head} w={150} h={high} className="cats-deck" of={head}>{behind && thing}<Cat k={head} pose="sit" u={SMALLER * z} first style={{ left: 72, top: floor }} />{!behind && thing}</Scene></div>;
 }
 
 /** A cat's picture in the wiki, painted once it comes into sight. Where there is little room, only the face. */

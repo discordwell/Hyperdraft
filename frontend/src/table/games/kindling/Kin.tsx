@@ -51,7 +51,7 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
   const h = front ? half.tall[size] : Math.min(half.small[size], (plan.wide ? 134 : 50) / m.r); // spread wings do not reach over the next one
   const vast = front && size === 'vast';
   const point = front ? half.front : half.bench(spot);
-  const cut = vast ? h * 0.1 : 0; // the vast stand behind the table, and its edge hides their feet
+  const cut = vast ? h * 0.1 : 0; // the vast stand behind the table: what is under its edge is not seen, however they lean
   const gap = `${(((half.front[1] - half.edge) / plan.h) * 100).toFixed(3)}cqh`;
   const lights = c.lights ?? c.gives ?? [];
   const cups = cupsOf(lights, list(then?.lights));
@@ -64,7 +64,7 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
   const doing = play.ways ? null : play.aim === mouth ? 'feed' : takes && play.aim === thing(id) ? 'play' : null;
   if (eats && doing !== 'feed') cups.push(...(play.card(play.hold?.source ?? '')?.gives ?? []).map((of) => ({ of, state: 'asked' as const })));
   const health = known(c.health) ?? 0;
-  const falls = play.preview?.fate(id)?.kind === 'dies' || (then !== undefined && (known(then.health) ?? 1) <= 0);
+  const falls = play.preview?.fate(id)?.kind === 'dies' || (then !== undefined && (known(then.health) ?? 1) <= 0) || (!ghost && c.kind === 'creature' && known(c.health) === 0); // it is torn from when the blow lands until it burns
   const left = falls ? 0 : known(then?.health) ?? health;
   const most = known(then?.full_health) ?? c.full_health ?? c.health ?? 1;
   const struck = play.preview?.move.kind === 'attack' && left < health;
@@ -87,6 +87,16 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
   // It comes, grows and strikes in a way of its own (Fx.tsx), and the frame does not slide it.
   const step = play.table.coming ?? play.table.step;
   const ownWay = !ghost && ((beat?.id === id && (/^(lay|grow|shrink)$/.test(beat.kind) || (beat.kind === 'front' && !!beat.comes))) || (step?.kind === 'attack' && step.source === id));
+  const figure = (
+    <span className="kin-body" style={vast ? { height: u(h), top: 0 } : { height: '100%', bottom: 0 }}>
+      <span className="kin-paper" data-turned={turned(c.form, half.faces) ? '' : undefined}>
+        <span className="kin-cut"><Picture src={paper(c.form)} />
+          <i style={{ '--lit': last ? COLOURS[last] : '#ffe2a0', WebkitMaskImage: `url(${paper(c.form)})`, maskImage: `url(${paper(c.form)})` } as CSSProperties} />
+          {falls && <span className="kin-torn" style={{ WebkitMaskImage: `url(${paper(c.form)})`, maskImage: `url(${paper(c.form)})` }}><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden><path d={TORN} /></svg></span>}
+        </span>
+      </span>
+    </span>
+  );
   const body = (
     <Thing
       id={id} ghost={ghost} className="kin-being" data-front={front ? '' : undefined} data-size={size} data-who={who}
@@ -97,14 +107,7 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
       <i className="kin-foot" />
       {!front && grows && <i className="kin-looms" data-turned={turned(grows.form, half.faces) ? '' : undefined}
         style={{ width: u(h * 1.5 * (measure(grows.form).shadow?.r ?? 1)), height: u(h * 1.5), WebkitMaskImage: `url(${shadow(grows.form)})`, maskImage: `url(${shadow(grows.form)})` }} />}
-      <span className="kin-body" style={vast ? { height: u(h), top: 0, clipPath: `inset(-20% -20% ${u(cut)} -20%)` } : { height: '100%', bottom: 0 }}>
-        <span className="kin-paper" data-turned={turned(c.form, half.faces) ? '' : undefined}>
-          <span className="kin-cut"><Picture src={paper(c.form)} />
-          <i style={{ '--lit': last ? COLOURS[last] : '#ffe2a0', WebkitMaskImage: `url(${paper(c.form)})`, maskImage: `url(${paper(c.form)})` } as CSSProperties} />
-            {falls && <span className="kin-torn" style={{ WebkitMaskImage: `url(${paper(c.form)})`, maskImage: `url(${paper(c.form)})` }}><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden><path d={TORN} /></svg></span>}
-          </span>
-        </span>
-      </span>
+      {vast ? <span className="kin-behind" style={{ height: u(h - cut) }}>{figure}</span> : figure}
       {struck && <span className="kin-blow" style={{ '--s': u(num * 1.5) } as CSSProperties}><Burst /><b>{health - left}</b></span>}
       <span className="kin-cups" data-rows={rows} style={{ ...off(front ? plan.cups[0] : 0, front ? plan.cups[1] : plan.under.cups), width: u(room), '--c': u(cup) } as CSSProperties}>
         {cups.map((l, i) => <Cup key={i} of={l.of} state={l.state} empty={l.state === 'asked'} />)}

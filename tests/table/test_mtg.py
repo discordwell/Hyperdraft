@@ -171,6 +171,15 @@ def test_combat_damage_tells_each_attackers_blows_and_what_strikes_back():
     assert sum(n for b in damage.beats for _, _, n in b["blows"]) == 20 - damage.board["foe"]["life"]
 
 
+def test_nobody_strikes_a_dead_player_one_by_one():
+    """The first of three attackers was enough, and the other two struck after it, each as if it ended the match (2026-12-23)."""
+    match = table({"board": ["Llanowar Elves", "Craterhoof Behemoth", "Badgermole Cub"]}, {"life": 6, "board": ["Forest"]})
+    do(match, "Attack with everything")
+    do(match, "Declare the attack")
+    damage = next(s for s in match.steps if s.kind == "damage")
+    assert damage.board["foe"]["life"] <= 0 and [[n for _, _, n in b["blows"]] for b in damage.beats] == [[1], [5, 2]]
+
+
 def test_nobody_is_hurt_yet_when_you_have_said_whom_it_strikes_first():
     """The page counted those blows twice (2026-12-22)."""
     match = table({"board": ["Sentinel of the Nameless City"]}, {"board": ["Badgermole Cub", "Llanowar Elves", "Formidable Speaker"]})

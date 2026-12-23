@@ -1,6 +1,7 @@
 /** What a match of Magic lets be heard beside what its board says itself as it draws it (a blow at its contact, a creature put down, one torn): the same for both tables. */
 import type { Cue, Moment } from '../audio';
 import type { Card, MagicBoard, Side } from './shape';
+import { doesOf } from './strikes';
 
 const ids = (side: Side): string[] => [...side.creatures, ...side.lands, ...side.others];
 /** How many of these are turned in one and not in the other. */
@@ -22,16 +23,18 @@ export function hears(m: Moment<MagicBoard>): Cue[] | null {
   const { before, after, step } = m, land = (id: string) => before.you.lands.includes(id) || before.foe.lands.includes(id);
   if (m.beat?.kind === 'blow' || m.beat?.kind === 'falls') return null;
   if (m.is === 'move') {
-    const heard = step.kind === 'land' ? m.usual.map((cue) => ({ ...cue, gain: -5 })) : [...m.usual];
+    // What you play was heard as you let go of it, and a land is heard again as it opens.
+    const heard = step.kind === 'land' || step.by === 'you' ? m.usual.map((cue) => ({ ...cue, gain: -5 })) : [...m.usual];
     // A card of your hand is chosen among those that are asked for, or put back.
     const [had, has] = [before, after].map((b) => (b.ask?.picked ?? []).filter((id) => b.you.hand.includes(id)).length);
     if (step.by === 'you' && before.ask && after.ask && had !== has && !heard.length) heard.push({ voice: has > had ? 'lift' : 'back' });
     if (step.kind === 'attack' && after.combat) heard.push({ voice: 'unfurl', gain: Math.min(3, after.combat.lanes.length - 2) });
     return heard;
   }
-  const fell = step.beats.some((b) => b.kind === 'blow');
-  const bled = !fell && after.foe.life < before.foe.life; // no blow shows it: they pay, or a trigger takes it
-  const heard = m.usual.filter((cue) => (!DRAWN.has(cue.voice) || (bled && LOST.has(cue.voice))) && !(fell && cue.voice === 'hurt'));
+  const fell = step.beats.some((b) => b.kind === 'blow'), top = step.kind === 'resolve' ? before.stack[0] : undefined;
+  const burnt = !!top?.targets.includes(before.foe.id) && doesOf(top, before.cards[top.card ?? '']) === 'burn'; // the board says it as it gets there
+  const bled = !fell && !burnt && after.foe.life < before.foe.life; // no blow shows it: they pay, or a trigger takes it
+  const heard = m.usual.filter((cue) => (!DRAWN.has(cue.voice) || (bled && LOST.has(cue.voice))) && !(fell && cue.voice === 'hurt')).map((cue) => (LOST.has(cue.voice) ? { ...cue, gain: (cue.gain ?? 0) - 5 } : cue)); // nothing strikes there
   if (grew(m)) heard.push({ voice: 'grow', gain: -2 });
   for (const who of ['you', 'foe'] as const) {
     const lands = turned(before, after, who, land), used = turned(after, before, who, land);

@@ -2,7 +2,7 @@
 import { pic } from '../../kit/face';
 import noon from './court.webp';
 import low from './court-phone.webp';
-import grain from './stone.webp';
+import grain from './grain.webp';
 import type { DuelBoard } from './types';
 
 /** How wide a card's painting is asked for: in the hand and on the court the same file, so that it is there when it is put down. */

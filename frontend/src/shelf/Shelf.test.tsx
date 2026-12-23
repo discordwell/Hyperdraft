@@ -3,10 +3,9 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { SHELF_URL } from '../roguelike/games';
-import DoorPage from '../table/Door';
-import { hasModule } from '../table/module';
-import { CARD_GAMES, sorted } from './cards';
-import { CardShelfPage, halves, OlderBoardsPage, ShelfPage } from './Shelf';
+import { CARD_GAMES, boxes } from './cards';
+import { opened } from './news';
+import { CardShelfPage, rows, ShelfPage } from './Shelf';
 
 const NOIR = { id: 'four-dollars', title: 'Harrow, 1931', hook: 'You’re a private eye.', cover: 'cover.webp', difficulties: ['regular', 'hard'], wiki: true };
 const DELVE = { ...NOIR, id: 'delve', title: 'Delve!', hook: 'You built a house but *somebody* blew it up.', cover: null, wiki: false };
@@ -32,7 +31,7 @@ beforeEach(() => {
     return typeof body === 'number' || body === undefined ? new Response('{}', { status: body ?? 404 }) : Response.json(body);
   });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 const Elsewhere = () => <output>{useLocation().pathname}</output>;
 const open = (page = <ShelfPage />) => render(
@@ -47,7 +46,7 @@ describe('the shelf', () => {
   it('has the roguelikes first, in the order the site lists them, then the card games under the link to them', async () => {
     open();
     await screen.findByTestId('shelf-delve');
-    expect(screen.getAllByRole('article').map((a) => a.dataset.testid)).toEqual(['four-dollars', 'delve', ...sorted().boxes.map((g) => g.id)].map((id) => `shelf-${id}`));
+    expect(screen.getAllByRole('article').map((a) => a.dataset.testid)).toEqual(['four-dollars', 'delve', ...boxes().map((g) => g.id)].map((id) => `shelf-${id}`));
     expect(box('four-dollars').getByRole('link', { name: 'Play Harrow, 1931' }).getAttribute('href')).toBe('/roguelike/four-dollars/');
     expect(screen.getByRole('link', { name: 'Traditional deckbuilders' }).getAttribute('href')).toBe('/draft');
     // A game with no wiki had a link to one that answered 404 (2026-12-08).
@@ -59,11 +58,13 @@ describe('the shelf', () => {
     served = { [SHELF_URL]: 'down', '/api/table/games': 'down' };
     open();
     expect(await screen.findByRole('alert')).toBeInTheDocument();
-    expect(screen.getAllByRole('article')).toHaveLength(sorted().boxes.length);
+    expect(screen.getAllByRole('article')).toHaveLength(boxes().length);
   });
 
   // Three finished builds sat for days because the owner never saw that they were there (2026-12-22).
-  it('says over its picture what is new in a game, until it is opened, and again when something newer comes', async () => {
+  it('says under its picture what is new in a game, until it is opened, and again when something newer comes', async () => {
+    opened('cats'); // an old friend
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-12-24T08:00:00Z') });
     const news = (at: string) => ({ games: [{ ...NOIR, news: { said: 'The docks are open.', at } }, { ...DELVE, news: 'A second ending.', date: '2026-12-20T08:00:00Z' }] });
     served[SHELF_URL] = news('2026-12-21T08:00:00Z');
     const first = open();
@@ -79,10 +80,59 @@ describe('the shelf', () => {
     expect(await screen.findByText('The docks are open.')).toBeInTheDocument();
   });
 
+  // The Mac asked for "polish:" in these lines and then, seeing them on the front page, for lines without it (2026-12-23).
+  it('leaves the workshop\'s word out of what is new', async () => {
+    const at = '2026-12-23T08:00:00Z';
+    localStorage.setItem('hyperdraft:shelf:opened', '{"cats":1}');
+    served[SHELF_URL] = { games: [{ ...NOIR, news: { said: 'polish: blows weigh, Augie falls', at } }, { ...DELVE, news: { said: 'Polish the lamp: it burns', at } }] };
+    open();
+    expect(await screen.findByText('Blows weigh, Augie falls')).toBeInTheDocument();
+    expect(box('delve').getByText('Polish the lamp: it burns')).toBeInTheDocument();
+  });
+
+  // The front page showed pictures of the day before under games that had changed since (2026-12-23).
+  it('shows the picture a roguelike\'s build brought, else the one of this site, else its cover, else its name', async () => {
+    const picture = { src: 'assets/shelf-0123456789ab.webp', small: 'assets/shelf-0123456789ab-small.webp', faint: 'data:image/webp;base64,AAAA' };
+    served[SHELF_URL] = { games: [{ ...NOIR, picture }, { ...DELVE, id: 'nobody-took-one', cover: 'cover.webp', picture }] };
+    open();
+    await screen.findByTestId('shelf-four-dollars');
+    const now = (id: string) => screen.getByTestId(`shelf-${id}`).querySelector('img');
+    expect(now('four-dollars')).toHaveAttribute('src', '/roguelike/four-dollars/assets/shelf-0123456789ab.webp');
+    expect(now('four-dollars')!.getAttribute('srcset')).toContain('/roguelike/four-dollars/assets/shelf-0123456789ab-small.webp 800w');
+    fireEvent.error(now('four-dollars')!);
+    expect(now('four-dollars')!.getAttribute('src')).toMatch(/pictures\/four-dollars\.webp/);
+    fireEvent.error(now('nobody-took-one')!);
+    expect(now('nobody-took-one')).toHaveAttribute('src', '/roguelike/nobody-took-one/cover.webp');
+    fireEvent.error(now('nobody-took-one')!);
+    expect(now('nobody-took-one')).toBeNull();
+    expect(screen.getByTestId('shelf-nobody-took-one').querySelector('.shelf-plate')).toHaveTextContent('Delve!');
+  });
+
+  // The front page as a stranger has it, filmed 2026-12-23: every picture under a ribbon of news about games they had never seen.
+  it('tells somebody who comes for the first time nothing of what is new, and which game to press', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 864e5 }); // a card game's own line may be dated a few minutes ahead (2026-12-23)
+    served[SHELF_URL] = { games: [NOIR, DELVE, { ...DELVE, id: 'third', title: 'Third' }].map((g) => ({ ...g, news: { said: 'The docks are open.', at: new Date(Date.now() - 1000).toISOString() } })) };
+    const first = open();
+    await screen.findByTestId('shelf-delve');
+    expect(document.querySelector('.shelf-new')).toBeNull();
+    expect(document.querySelectorAll('[data-first]')).toHaveLength(1);
+    expect(box('four-dollars').getByRole('link', { name: 'Play Harrow, 1931' })).toHaveAttribute('data-first');
+    fireEvent.click(box('delve').getByRole('link', { name: 'Play Delve!' }));
+    first.unmount();
+    open();
+    await screen.findByTestId('shelf-delve');
+    expect(document.querySelector('.shelf-new')).toBeNull(); // it was all there when they came
+    expect(document.querySelector('[data-first]')).toBeNull();
+  });
+
+  it('says what is new in a player\'s words: the page writes "New" itself, and "Polish" is the workshop\'s', () => {
+    for (const g of CARD_GAMES) expect(g.news?.said ?? '', g.id).not.toMatch(/polish|^new\b/i);
+  });
+
   it('fills whole rows whatever the number of roguelikes', () => {
-    for (let n = 4; n < 20; n++) {
-      expect(halves(n) % 2, String(n)).toBe(0);
-      expect((n - halves(n)) % 3, String(n)).toBe(0);
+    for (let n = 3; n < 20; n++) {
+      const { lead, halves } = rows(n), rest = n - (lead ? 3 : 0) - halves;
+      expect([halves % 2, rest % 3, rest < 0], String(n)).toEqual([0, 0, false]);
     }
   });
 
@@ -132,7 +182,7 @@ describe('the shelf', () => {
     await screen.findByTestId('shelf-delve');
     expect(container.querySelectorAll('img')).toHaveLength(2);
     act(() => near.forEach((seen) => seen([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver)));
-    expect(container.querySelectorAll('img').length).toBeGreaterThanOrEqual(2 + sorted().boxes.length);
+    expect(container.querySelectorAll('img').length).toBeGreaterThanOrEqual(2 + boxes().length);
   });
 
   // The link stands after every roguelike, so a visitor presses it far down the page; the next page opened as far down.
@@ -250,37 +300,23 @@ describe('a card game on the shelf', () => {
   });
 });
 
-/** One still waiting for its board; none is when the last has landed, and what follows goes with the old doors. */
-const waiting = sorted().older.find((g) => !hasModule(g.id));
-
 describe('which card games have a box', () => {
   it('has a place for every game with a board', () => {
     const boards = Object.keys(import.meta.glob('../table/games/*/index.tsx')).map((path) => path.split('/')[3]);
     expect(CARD_GAMES.map((g) => g.id)).toEqual(expect.arrayContaining(boards));
   });
 
-  it('leaves a game without its board to the older boards, and one still being built to neither', () => {
-    const ids = (drawn: string[]) => Object.values(sorted((id) => drawn.includes(id))).map((games) => games.map((g) => g.id));
-    const [boxes, older] = ids(['cats', 'pokemon']);
-    expect(boxes).toEqual(['pokemon', 'cats']);
-    expect(older).toContain('mtg');
-    expect(older).not.toContain('kindling');
-    // Kindling stands in Pokémon's place, and Pokémon goes behind the link.
-    const [now, then] = ids(['cats', 'pokemon', 'kindling']);
-    expect(now).toEqual(['kindling', 'cats']);
-    expect(then).toContain('pokemon');
+  it('leaves out one that is still being built', () => {
+    expect(boxes((id) => ['cats', 'pokemon', 'kindling'].includes(id)).map((g) => g.id)).toEqual(['kindling', 'pokemon', 'cats']);
   });
 
-  // Magic's own page, which needs nothing of the table, said the server did not answer (2026-12-22).
-  it.skipIf(!waiting)('keeps each older game at its old door, whatever the table answers', async () => {
-    served['/api/table/games'] = 'down';
-    render(
-      <MemoryRouter initialEntries={['/draft/older']}>
-        <Routes><Route path="/draft/older" element={<OlderBoardsPage />} /><Route path="/draft/:game" element={<DoorPage />} /></Routes>
-      </MemoryRouter>,
-    );
-    fireEvent.click(screen.getByRole('link', { name: waiting!.name }));
-    expect(await screen.findByRole('button', { name: 'Play' })).toBeEnabled();
-    expect(screen.getByRole('heading', { name: waiting!.name })).toBeInTheDocument();
+  // The Mac session for the owner, 2026-12-23: Pokemon beside Kindling; the row moves when there are more than four.
+  it('begins the row on the front page with Kindling and Pokémon, and lets one push it along; the card games alone stand all at once', () => {
+    const front = open(<ShelfPage />);
+    const row = front.container.querySelector('.shelf-row')!;
+    expect([...row.querySelectorAll('article')].slice(0, 2).map((a) => (a as HTMLElement).dataset.testid)).toEqual(['shelf-kindling', 'shelf-pokemon']);
+    expect(screen.getByRole('button', { name: 'Further along the row' })).toBeInTheDocument();
+    front.unmount();
+    expect(open(<CardShelfPage />).container.querySelector('.shelf-row')).toBeNull();
   });
 });

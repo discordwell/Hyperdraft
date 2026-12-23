@@ -35,7 +35,7 @@ export type Mood = 'won' | 'lost' | 'none';
 const STUFFS: Record<Mood, { plain: string[]; light: string; dark: string; edge: string; top: string[] }> = {
   won: { plain: ['#f7c52c', '#f2b820', '#ffd64a', '#f7c52c'], light: '#fff0a0', dark: '#c98a14', edge: '#a56a0e', top: ['#ffe98a', '#ffe071', '#fff3b0'] },
   lost: { plain: ['#b4b1c9', '#a9a6bf', '#c0bdd3', '#b4b1c9'], light: '#e4e2ef', dark: '#7f7c9e', edge: '#625f82', top: ['#e4e2ef', '#d6d3e4', '#efedf6'] },
-  none: { plain: ['#c1935a', '#b98a50', '#cb9d64', '#c1935a'], light: '#dcb57c', dark: '#8a6138', edge: '#6e4a28', top: ['#dcb57c', '#d3aa70', '#e4c08a'] },
+  none: { plain: ['#dcb57c', '#d3aa70', '#e4c08a', '#dcb57c'], light: '#f6dcaa', dark: '#a87a49', edge: '#8a6138', top: ['#f6dcaa', '#eccf9a', '#fbe6bd'] },
 };
 const CRACKS = ['...#....', '..#.....', '..##....', '....#...', '...#.#..', '..#...#.', '.#......', '........'];
 const TOP = 3, N = 8, KINDS = 6;

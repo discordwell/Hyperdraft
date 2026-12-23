@@ -7,6 +7,7 @@ import { standing } from '../../Log';
 import { isUnsure, type Move } from '../../types';
 import { sprite } from './art';
 import { spray } from './bits';
+import { comesMs, fillsMs } from './blow';
 import { cheer, outOfCard, shakes } from './Blows';
 import type { Layout, Spot } from './layout';
 import { slipWidth } from './layout';
@@ -55,16 +56,21 @@ export function Credit({ id, card, debt, lay, room }: { id: string; card: Card; 
   );
 }
 
+/** All others are painted looking to the right. */
+const LOOKS_LEFT = /^(hedgehog|bear-cub)$/;
+/** A Trader that blocks is there after this long (`data-fights` in finance.css). */
+export const SWINGS_MS = 360;
 const LANDS = 300, COMES = 140; // ms: it stands on its weight by then, one laid down by a hand and one that nobody carries
 /** One that comes: limp and small until its weight stands on the street (the frame says when, `t-lands`), and then the air goes in until
- *  the rope is taut. A dear one is larger, takes longer and shakes the street. `stood`: who was there before. */
+ *  the rope is taut. A dear one is larger, takes longer and shakes the street. `stood`: who was there before; one that burst
+ *  and starts over comes like any other. */
 function useComing(id: string, ghost: boolean, cost: number, u: number, stood: MutableRefObject<Map<string, Stood>>) {
   const own = useRef<HTMLElement | null>(null);
   const { table, landed } = usePlay<FinanceBoard>();
   useLayoutEffect(() => {
     const it = own.current?.closest<HTMLElement>('.fi-trader'), street = it?.closest<HTMLElement>('.fi');
-    if (ghost || !it || !street || stood.current.has(id) || street.dataset.open === undefined || table.lookingBack) return;
-    const heavy = cost >= 5 ? 2 : cost >= 3 ? 1 : 0, ms = 430 + 60 * Math.min(7, cost), pan = it.offsetLeft / (street.offsetWidth || 1) - 0.4, theirs = it.dataset.who === 'foe';
+    if (ghost || !it || !street || (stood.current.has(id) && !stood.current.get(id)!.gone) || street.dataset.open === undefined || table.lookingBack) return;
+    const heavy = cost >= 5 ? 2 : cost >= 3 ? 1 : 0, come = table.beat?.kind === 'come' ? table.beatMs : Infinity, ms = fillsMs(cost) * Math.max(0.5, Math.min(1, come / comesMs(cost) + 0.12)), pan = it.offsetLeft / (street.offsetWidth || 1) - 0.4, theirs = it.dataset.who === 'foe';
     const first = table.beat?.kind === 'come' && table.coming?.source !== id ? COMES : LANDS, low = Math.min(26 * u, it.offsetHeight * 0.13); // a small one would sink behind its numbers
     const air = it.querySelector<HTMLElement>('.fi-air'), body = it.querySelector<HTMLElement>('.fi-body'), shade = own.current!, moves = !still() && typeof it.animate === 'function';
     // It goes on from the balloon the pointer carried, as large as that was: `.62` of it, over its foot.
@@ -122,13 +128,29 @@ function Worn({ name, draw, style, fresh }: { name: string; draw: string; style:
   return <span ref={own} className="fi-gear" style={style} title={name}><Fitted name={draw} /></span>;
 }
 
+/** One that blocks swings over to the one it blocks: it leans back as the string pulls it, comes in against him and is still. */
+function useSwing(air: MutableRefObject<HTMLSpanElement | null>, blocks: boolean, to: 1 | -1) {
+  const { table } = usePlay<FinanceBoard>(), was = useRef(blocks);
+  useLayoutEffect(() => {
+    const comes = blocks && !was.current;
+    was.current = blocks;
+    if (!comes || still() || table.lookingBack || typeof air.current?.animate !== 'function') return;
+    air.current.animate([
+      { rotate: '0deg', scale: '1', translate: '0 0', easing: 'ease-out' }, { rotate: `${-15 * to}deg`, scale: '.96 1.05', translate: '0 -7%', offset: 0.36, easing: 'ease-in' }, { rotate: `${9 * to}deg`, scale: '.9 1.07', translate: '0 0', offset: 0.68, easing: 'ease-out' },
+      { rotate: `${-4 * to}deg`, scale: '1.04 .98', offset: 0.85 }, { rotate: '0deg', scale: '1', translate: '0 0' },
+    ], { duration: SWINGS_MS / 0.72 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [blocks]);
+}
+
 export function Trader({ id, ghost, spot, lay, z, stood }: { id: string; ghost: boolean; spot: Spot; lay: Layout; z: number; stood: MutableRefObject<Map<string, Stood>> }) {
   const { board, table, preview, card: find } = usePlay<FinanceBoard>();
   const card = drawn(find(id));
-  const own = useComing(id, ghost || !card, card?.cost ?? 1, lay.u, stood);
+  const own = useComing(id, ghost || !card, card?.cost ?? 1, lay.u, stood), air = useRef<HTMLSpanElement>(null);
+  const comes = spot.fights === undefined ? null : spot.fights === -1 ? 'you' : 'foe', who = card?.side === 'foe' ? 'foe' : 'you'; // whose attack it is, once somebody blocks
+  useSwing(air, comes !== null && comes !== who, who === 'you' || !LOOKS_LEFT.test(card?.draw ?? '') ? 1 : -1);
   if (!card) return null;
   const { phone, u } = lay;
-  const who = card.side === 'foe' ? 'foe' : 'you';
   const then = preview?.board as FinanceBoard | undefined;
   const debt = num(then?.cards[id]?.debt) ?? card.debt ?? 0;
   const attack = then?.attack === undefined || isUnsure(then.attack) ? board.attack : then.attack;
@@ -137,26 +159,29 @@ export function Trader({ id, ghost, spot, lay, z, stood }: { id: string; ghost: 
   const rest = !lined && !table.over && (card.spent || (card.just_came && active && !card.can_attack)) && !ghost;
   const doomed = !!attack?.as_it_stands && list(attack.as_it_stands.die).includes(id);
   const s = sprite(card.draw, debt), empty = sprite(card.draw);     // it swells about its own middle
-  const scale = Math.min(spot.scale * (1 + 0.035 * Math.min(8, debt)), spot.most / s.h);
+  const grown = Math.max(0, (card.attack ?? 0) - (card.debt ?? 0) - (card.printed_attack ?? card.attack ?? 0)) + Math.max(0, (card.health ?? 0) - (card.printed_health ?? card.health ?? 0)); // by whatever it has taken in
+  const scale = Math.min(spot.scale * (1 + 0.035 * Math.min(8, debt)) * (1 + 0.03 * Math.min(8, grown)), spot.most / s.h, phone ? 2 * (Math.min(spot.x, lay.W - spot.x) - 3 * u) / s.w : Infinity); // on a phone it never swells past the edge
   const w = s.w * scale, h = s.h * scale;
   const foot = (phone ? 14 : 26) * u;
-  const step = !lined ? 0 : (who === 'you' ? -1 : 1) * (phone ? 16 : 24) * u;
+  const turned = who === 'foe' && (lined || comes !== null) && !LOOKS_LEFT.test(card.draw); // theirs come from the right
+  const edge = who === 'foe' ? spot.x : lay.W - spot.x, kept = phone && (lined || comes !== null) ? Math.max(0, w * 0.56 + h * 0.1 + 3 * u - edge) * (who === 'foe' ? 1 : -1) : 0; // leaning forward it would put its head out of the window
+  const step = (spot.fights ?? (!lined ? 0 : who === 'you' ? -1 : 1)) * (phone ? 16 : 24) * u;
   const go = table.yours ? table.moves.find((m) => (m.kind === 'send' || m.kind === 'back') && m.source === id && m.why_not === null) : undefined;
   const wide = Math.max(w * 0.86, Math.min(spot.room * 0.92, (phone ? 70 : 150) * u));
   const pin = <><Fitted name="pin" /><Stat of={`${id}.attack`} label="Attack" /></>;
   const signs = [...(card.keywords ?? []), ...(card.cannot_block_this_turn ? ['no_block'] : []), ...(card.dies_at_end_of_turn ? ['one_day'] : [])];
   return (
     <Thing
-      id={id} ghost={ghost} className="fi-trader" data-who={who} data-lined={lined ? '' : undefined} data-rest={!rest ? undefined : card.just_came && !card.spent ? 'new' : ''}
+      id={id} ghost={ghost} className="fi-trader" data-who={who} data-lined={lined ? '' : undefined} data-fights={comes === null ? undefined : comes === who ? 'attacks' : 'blocks'} data-turned={turned ? '' : undefined} data-rest={!rest ? undefined : card.just_came && !card.spent ? 'new' : ''}
       data-leap={table.beat?.taken === id ? Math.round(170 * u) : undefined}
       label={`${card.called ?? card.name}, ${card.attack} Attack, ${card.health} Health, ${debt} Debt`}
-      style={{ left: spot.x - wide / 2, top: spot.y + step - h, width: wide, height: h + foot, '--z': z, '--h': `${h}px`, '--rope': `${who === 'you' ? lay.ledge - spot.y - step + h * 0.2 : 230 * u}px` } as CSSProperties}
+      style={{ left: phone ? Math.max(3 * u, Math.min(lay.W - wide - 3 * u, spot.x - wide / 2)) : spot.x - wide / 2, top: spot.y + step - h, width: wide, height: h + foot, '--z': z, '--h': `${h}px`, '--rope': `${who === 'you' ? lay.ledge - spot.y - step + h * 0.2 : 230 * u}px` } as CSSProperties}
     >
       <i className="fi-shade" ref={own} />
       <i className="fi-rope" />
       <i className="fi-hit" />
-      <span className="fi-body" style={{ '--sway': `${-0.25 * (Number(id.replace(/\D/g, '')) * 7 % 19)}s` } as CSSProperties}>
-        <span className="fi-air"><Drawn name={card.draw} debt={debt} scale={scale} style={{ left: wide / 2 + (empty.x - empty.w / 2 - s.x) * scale, top: 0 }} /></span>
+      <span className="fi-body" style={{ translate: kept ? `${kept}px 0` : undefined, '--sway': `${-0.25 * (Number(id.replace(/\D/g, '')) * 7 % 19)}s` } as CSSProperties}>
+        <span ref={air} className="fi-air"><Drawn name={card.draw} debt={debt} scale={scale} style={{ left: wide / 2 + (empty.x - empty.w / 2 - s.x) * scale, top: 0 }} /></span>
         {(card.gear ?? []).slice(0, 4).map((g, i) => (
           <Worn key={i} name={g.name} draw={g.draw} style={{ right: `${-4 + i * 20}%`, top: `${-6 + (i % 2) * 12}%` }} fresh={!ghost && stood.current.has(id)} />
         ))}

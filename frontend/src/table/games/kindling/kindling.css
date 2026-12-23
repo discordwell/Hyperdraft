@@ -11,10 +11,11 @@
 .kin-glow img { transition: opacity 1.1s; }
 @keyframes kin-flicker { 0%, 100% { opacity: 1; } 12% { opacity: .965; } 19% { opacity: .99; } 43% { opacity: .975; } 61% { opacity: 1; } 70% { opacity: .98; } 78% { opacity: .96; } 88% { opacity: .985; } }
 
-.t-table[data-game=kindling] :is(.t-inspect-words p, .t-announce-words) { white-space: pre-line; }
+.t-table[data-game=kindling] .t-announce-words { white-space: pre-line; }
 /* The card that was held up is the one that goes down on the cloth: it does not hang there too, before whoever stands up out of it.
    A charm that brings somebody down has done its work: your candles are behind it, and they are what goes out next.
    One of your own burns where you let go of it, and is not shown to you again. */
+@media (min-width: 701px) { .t-table[data-game=kindling] .t-announce-card { left: auto; right: 2vw; top: calc(var(--t-strip) + 9vh); width: min(230px, 40vw, 25vh); } } /* theirs is the right half; whoever you have on your cloth stays in sight */
 .t-table[data-game=kindling]:has(.kin[data-held-up=left]) .t-announce-card { opacity: 0; transition: opacity .05s; }
 .t-table[data-game=kindling]:has(.kin[data-held-up=spent]) .t-announce-card { opacity: 0; scale: 0; transition: opacity .16s, scale .2s ease-in; }
 .t-table[data-game=kindling]:has(.kin[data-held-up=never]) .t-announce-card { display: none; }
@@ -112,7 +113,15 @@
 .kin-drifts { display: block; width: 100%; height: 100%; animation: kin-drift 6s calc(var(--i, 0) * -1.7s) ease-in-out infinite; }
 .kin-ghost :is(img, canvas) { display: block; width: 100%; height: 100%; filter: drop-shadow(0 2px 5px #3a4c6e8c); }
 .kin-ghost :is(img, canvas)[data-turned] { scale: -1 1; }
-@keyframes kin-drift { 0%, 100% { translate: 0 0; } 50% { translate: 3px -7px; } }
+/* In steps too small to be seen, five a second: a glide asks for every picture the screen has, and all that lies over the smoke with it. */
+@keyframes kin-drift {
+  0%, 100% { translate: 0 0; animation-timing-function: steps(2); }
+  12.5% { translate: .4px -.9px; animation-timing-function: steps(8); }
+  37.5% { translate: 2.6px -6.1px; animation-timing-function: steps(2); }
+  50% { translate: 3px -7px; animation-timing-function: steps(2); }
+  62.5% { translate: 2.6px -6.1px; animation-timing-function: steps(8); }
+  87.5% { translate: .4px -.9px; animation-timing-function: steps(2); }
+}
 .kin-ghost-gives { position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%); display: flex; align-items: center; gap: calc(3 * var(--u)); --b: calc(23 * var(--u)); --s: calc(26 * var(--u)); }
 .kin .kin-ghost::after { display: none; }
 .kin-ghost[data-can=use]:hover img, .kin-ghost[data-held] img { filter: drop-shadow(0 0 8px #fffbe8) drop-shadow(0 2px 5px #3a4c6e8c); }
@@ -121,6 +130,7 @@
 .kin-ring { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; border: calc(3 * var(--u)) dashed #a8363c; opacity: .55; pointer-events: none; }
 .kin-ring[data-who=foe] { border-color: #3b5a8c; }
 .kin-ring[data-empty] { opacity: .28; }
+.kin-ring[data-behind] { opacity: 0; transition: opacity .3s; } /* nobody stands in it: whoever is that large stands behind the table */
 .t-place.kin-bench, .t-place.kin-front { position: absolute; pointer-events: none; }
 .kin-bench { transform: translate(-50%, -72%); border-radius: calc(20 * var(--u)); }
 .kin-front { transform: translate(-50%, -88%); border-radius: 50%; z-index: 8; }
@@ -136,6 +146,8 @@
 .kin-spot:not([data-front]) { z-index: 4; }
 .kin .t-thing.kin-being { position: absolute; left: 0; bottom: 0; transform: translateX(-50%); }
 .kin-being::after { display: none; }
+/* The table's edge, for whoever stands behind it: it does not move with them. */
+.kin-behind { --hop: -5%; position: absolute; left: 0; top: 0; width: 100%; clip-path: inset(-200% -400% 0 -400%); }
 .kin-body { position: absolute; left: 0; width: 100%; display: block; transform-origin: 50% 100%; }
 .kin-paper { position: absolute; inset: 0; animation: kin-breath 4s steps(5) infinite; transform-origin: 50% 100%; }
 /* What only stands still may have a filter or a blend: a thing that moves is drawn anew for every picture. */
@@ -149,7 +161,8 @@
 .kin-paper i { position: absolute; inset: 0; mix-blend-mode: soft-light; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; background: radial-gradient(90% 46% at 50% 104%, var(--lit), transparent), linear-gradient(to right, #ffe7a8c0, #ffe7a800 46%, #1c2c5a66); }
 .kin-being[data-who=foe] .kin-paper:not([data-turned]) i, .kin-being[data-who=you] .kin-paper[data-turned] i { background: radial-gradient(90% 46% at 50% 104%, var(--lit), transparent), linear-gradient(to left, #ffe7a8c0, #ffe7a800 46%, #1c2c5a66); }
 .kin-foot { position: absolute; left: 7%; right: 7%; bottom: 0; height: calc(26 * var(--u)); transform: translateY(50%); border-radius: 50%; background: radial-gradient(closest-side, #2a2742b0, #2a274255 55%, #2a274200); }
-.kin-being[data-size=vast][data-front] .kin-foot { display: none; }
+.kin-being[data-size=vast][data-front] .kin-foot { left: 3%; right: 3%; bottom: auto; top: calc(var(--h) * .9); height: calc(34 * var(--u)); transform: none; border-radius: 0; background: radial-gradient(50% 100% at 50% 0, #2a2742a6, #2a274247 50%, #2a274200); }
+.kin-behind .kin-paper.kin-paper i { background: linear-gradient(to top, #0d0a26 10%, #0d0a2600 40%), linear-gradient(to right, #ffe7a8c0, #ffe7a800 46%, #1c2c5a66); }
 .kin-looms { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); background: #2c2450; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; opacity: .34; animation: kin-sway 2.4s infinite; }
 .kin-looms[data-turned] { transform: translateX(-50%) scaleX(-1); }
 .kin-being[data-can=use] .kin-cut { filter: drop-shadow(0 0 calc(7 * var(--u)) #fff3c4d9); }
@@ -191,15 +204,18 @@
 .kin-slip { position: relative; display: block; width: 100%; aspect-ratio: 1 / 1.34; container-type: size; border-radius: 3px; background: linear-gradient(168deg, #fdf6e4, #f3e5c6 70%, #e6d2b0); box-shadow: 0 1px 0 #fffdf2 inset, 0 5px 12px #2a22403d, 0 1px 3px #2a224066; color: #2b2f4a; --b: 24cqw; --s: 27cqw; }
 .kin-photo { position: absolute; left: 5.5%; right: 5.5%; top: 4.2%; height: 77%; overflow: hidden; box-shadow: 0 0 0 1px #5b3a2a33; background: radial-gradient(#51616a, #26313c); } /* not yet developed, for the moment before it has come */
 .kin-photo .t-painting { object-position: 50% 28%; }
-.kin-beads { position: absolute; left: 5.5%; bottom: 3.4%; display: flex; gap: 3cqw; } /* at the left: that is what a full hand still shows */
-.kin-slip-paw, .kin-slip-heart { position: absolute; bottom: 1.5%; }
-.kin-slip-paw { right: 30%; }
-.kin-slip-heart { right: 1%; }
-.kin-slip-paw .kin-pips { top: auto; bottom: 100%; }
+/* One above the other at the left: that is what a full hand still shows of each card. */
+.kin-slip-side { position: absolute; left: 2.5cqw; bottom: 3.4%; width: var(--s); display: flex; flex-direction: column; align-items: center; gap: 1.5cqw; }
+.kin-slip-side > :empty { display: none; }
+.kin-slip-paw { margin-bottom: 4.5cqw; } /* what it asks for lies under it */
+.kin-beads { display: flex; flex-direction: column; gap: 3cqw; }
 .kin-slip[data-back] { background: repeating-linear-gradient(45deg, #8d3b44 0 3px, #9b4850 3px 6px); box-shadow: 0 0 0 2px #f3e5c6 inset, 0 2px 5px #2a224055; }
 .kin-slip[data-size=tiny] { --b: 30cqw; }
 .kin-slip[data-size=large] { aspect-ratio: 1 / 1.36; --b: min(13cqw, calc(46cqw / max(1, var(--n)))); --s: 17cqw; container-type: inline-size; }
 .kin-slip[data-size=large] .kin-photo { height: 72%; }
+.kin-slip[data-size=large] .kin-slip-side { left: 3.5cqw; bottom: 35cqw; }
+.kin-slip[data-size=large] .kin-slip-paw { margin-bottom: 0; }
+.kin-slip[data-size=large] .kin-beads { position: absolute; left: 3cqw; top: calc(100% + 31.6cqw - var(--b)); flex-direction: row; }
 .kin-slip-name { position: absolute; left: 0; right: 0; top: 77.5%; text-align: center; font: 400 8.4cqw/1 var(--t-display); }
 .kin-slip-text { display: none; }
 
@@ -209,6 +225,7 @@
 .kin-hand .t-hand-card[data-can=use] .kin-slip { box-shadow: 0 1px 0 #fffdf2 inset, 0 5px 12px #2a22403d, 0 1px 3px #2a224066, 0 0 calc(12 * var(--u)) #fff2bcaa; }
 .kin-hand .t-hand-card:not([data-can]) .kin-slip, .kin-hand .t-hand-card[data-can=no] .kin-slip { filter: brightness(.9) saturate(.85); }
 .kin-hand .t-fate { display: none; }
+.kin[data-over] .kin-hand { translate: 0 130%; transition: translate .5s .55s cubic-bezier(.5, 0, .9, .6); pointer-events: none; } /* it is over: the theatre stands there */
 @media (hover: hover) { .kin-hand .t-hand-card:hover:not([data-held]) { transform: translate(var(--up-x), -12%) scale(1.14); z-index: 29 !important; } }
 /* Over whoever may have it the card is small, so that what it changes there is seen; at a mouth its edge glows already. */
 .t-table[data-game=kindling] .t-held[data-aimed] .t-held-card { scale: .52; transition: scale .16s; }
@@ -226,8 +243,8 @@
 .kin-piles .t-pile { width: calc(70 * var(--u)); height: calc(94 * var(--u)); border-radius: 3px; }
 .kin-piles[data-who=foe] .t-pile { width: calc(44 * var(--u)); height: calc(59 * var(--u)); }
 .kin-piles .kin-used { filter: sepia(.75) brightness(.62); }
-.kin-piles .kin-used .kin-beads, .kin-piles .kin-used .kin-slip > span:not(.kin-photo) { display: none; }
-.kin-piles .kin-used[data-empty] { visibility: hidden; }
+.kin-piles .kin-used .kin-slip-side { display: none; }
+.kin-piles .kin-used:is([data-empty], .kin-none) { visibility: hidden; }
 .kin-stack > * { position: absolute; inset: 0; }
 .kin-stack > :nth-child(2) { rotate: -1.4deg; translate: 1px -3px; }
 .kin-stack > :nth-child(3) { rotate: 1.2deg; translate: 2px -6px; }
@@ -295,7 +312,7 @@
 .kin-thrown[data-act=at] { animation: kin-stamp .3s both cubic-bezier(.2, 1.4, .4, 1); }
 @keyframes kin-stamp { 0% { opacity: 0; transform: translate(var(--x1), var(--y1)) scaleX(var(--flip)) scale(1.7) rotate(-8deg); } 35% { opacity: 1; transform: translate(var(--x1), var(--y1)) scaleX(var(--flip)) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x1), var(--y1)) scaleX(var(--flip)) scale(1.04); } }
 .kin-thrown[data-act=burst]:has([data-of=ring]) { animation-name: kin-wide; }
-@keyframes kin-wide { 0% { opacity: .95; transform: translate(var(--x0), var(--y0)) scale(.2); } 100% { opacity: 0; transform: translate(var(--x0), var(--y0)) scale(1.25); } }
+@keyframes kin-wide { 0% { opacity: 0; transform: translate(var(--x0), var(--y0)) scale(.2); } 1% { opacity: .95; } 100% { opacity: 0; transform: translate(var(--x0), var(--y0)) scale(1.25); } }
 .kin-thrown[data-act=sweep] { animation: kin-sweep .44s both cubic-bezier(.5, 0, .3, 1); }
 @keyframes kin-sweep { 0% { opacity: 0; transform: translate(var(--x1), var(--y1)) scaleX(var(--d)) rotate(-105deg); } 20% { opacity: 1; } 70% { opacity: 1; transform: translate(var(--x1), var(--y1)) scaleX(var(--d)) rotate(26deg); } 100% { opacity: 0; transform: translate(var(--x1), var(--y1)) scaleX(var(--d)) rotate(34deg); } }
 .kin-thrown[data-act=close] { animation: kin-close .42s both cubic-bezier(.5, 0, .3, 1); --o: -1; transform-origin: 50% 50%; }
@@ -312,7 +329,7 @@
 @keyframes kin-to-mouth { from { translate: var(--dx) var(--dy); scale: var(--k, 1.25); } }
 .kin-burning[data-theirs] { animation-name: kin-from-them; }
 @keyframes kin-from-them { from { translate: var(--dx) var(--dy); scale: .4; rotate: 14deg; } 60% { rotate: -6deg; } }
-.kin-burning-sheet { position: absolute; inset: 0; -webkit-mask: linear-gradient(to top, transparent 36%, #000 50%) 0 0 / 100% 250%; mask: linear-gradient(to top, transparent 36%, #000 50%) 0 0 / 100% 250%; animation: kin-burns var(--burns) var(--comes) both linear; }
+.kin-burning-sheet { position: absolute; inset: 0; -webkit-mask: var(--kin-burnt) 0 0 / 100% 250%; mask: var(--kin-burnt) 0 0 / 100% 250%; animation: kin-burns var(--burns) var(--comes) both linear; }
 @keyframes kin-burns { from { -webkit-mask-position: 0 0; mask-position: 0 0; } to { -webkit-mask-position: 0 100%; mask-position: 0 100%; } }
 .kin-burning i { position: absolute; left: -12%; right: -12%; bottom: -12%; height: 44%; background: radial-gradient(60% 90% at 50% 100%, #fff6c0, #ffb13a 40%, #ff6b2c99 62%, transparent 78%); mix-blend-mode: plus-lighter; border-radius: 50%; animation: kin-front var(--burns) var(--comes) both linear; }
 @keyframes kin-front { 0% { opacity: 0; bottom: -20%; } 12% { opacity: 1; } 85% { opacity: 1; } 100% { bottom: 82%; opacity: 0; } }
@@ -329,8 +346,9 @@
 .kin-charm i { position: absolute; inset: -60%; background: radial-gradient(closest-side, #fff8d8, #ffe08a80 45%, transparent); mix-blend-mode: plus-lighter; animation: kin-charm-light .85s both; }
 @keyframes kin-charm { 0% { scale: .9; translate: calc(-50% + var(--dx)) calc(-50% + var(--dy)); animation-timing-function: cubic-bezier(.2, .7, .3, 1); } 30% { scale: 1.12; opacity: 1; translate: -50% -50%; } 100% { scale: 1.3; opacity: 0; } }
 @keyframes kin-charm-light { 0% { opacity: 0; scale: .3; } 45% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1.5; } }
-.kin-hangs { position: absolute; width: var(--w); height: var(--w); translate: -50% -50%; border-radius: 50%; overflow: hidden; animation: kin-hangs .5s both ease-in; }
-@keyframes kin-hangs { from { scale: 5; opacity: 0; } 60% { opacity: 1; } to { scale: 1; opacity: 1; } }
+.kin-hangs { position: absolute; box-sizing: border-box; width: var(--w); height: var(--w); translate: -50% -50%; padding: calc(9 * var(--u)); border-radius: 50%; background: conic-gradient(from 210deg, #8a5f2a, #ffe9a8, #b98a43, #7d5520, #dda84a, #8a5f2a); box-shadow: 0 6px 14px #1c26304d; animation: kin-hangs .4s both; }
+.kin-hangs > * { display: block; width: 100%; height: 100%; border-radius: 50%; }
+@keyframes kin-hangs { 0% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(calc(var(--k) * .7)) rotate(-8deg); animation-timing-function: cubic-bezier(.2, .8, .4, 1); } 22% { opacity: 1; transform: translate(var(--dx), var(--dy)) scale(var(--k)) rotate(-8deg); animation-timing-function: cubic-bezier(.5, 0, .4, 1); } 86% { transform: translateY(-8%) scale(1.12); animation-timing-function: ease-in; } 100% { transform: none; } }
 .kin-becomes { position: absolute; translate: -50% -50%; animation: kin-becomes .9s both; }
 @keyframes kin-becomes { 0% { scale: .3; opacity: 0; } 22% { scale: 1.2; opacity: 1; } 70% { scale: 1; opacity: 1; } 100% { scale: .5; translate: -50% -20%; opacity: 0; } }
 .t-moving [data-gone]:has(> .kin-slip) { visibility: hidden; } /* it burns instead */
@@ -357,7 +375,7 @@
 @keyframes kin-topples { 0% { transform: perspective(1100px) rotateX(0); animation-timing-function: cubic-bezier(.3, 0, .5, 1); } 22% { transform: perspective(1100px) rotateX(-7deg); animation-timing-function: cubic-bezier(.6, 0, .95, .6); } 74% { transform: perspective(1100px) rotateX(86deg); animation-timing-function: ease-out; } 86% { transform: perspective(1100px) rotateX(80deg); } 100% { transform: perspective(1100px) rotateX(87deg); } }
 .kin[data-won=you] .kin-form[data-who=foe], .kin[data-won=foe] .kin-form[data-who=you], .kin[data-won] .kin-wants { opacity: 0; animation: none; transition: opacity .7s .3s; }
 .kin[data-won=you] .kin-spot[data-front]:has([data-who=you]) .kin-body, .kin[data-won=foe] .kin-spot[data-front]:has([data-who=foe]) .kin-body { animation: kin-cheers .46s .75s 2 both; }
-@keyframes kin-cheers { 0%, 100% { transform: none; animation-timing-function: ease-out; } 18% { transform: scale(1.08, .9); animation-timing-function: cubic-bezier(.2, .7, .5, 1); } 52% { transform: translateY(-11%) scale(.97, 1.05); animation-timing-function: cubic-bezier(.5, 0, .8, .4); } 86% { transform: scale(1.06, .94); } }
+@keyframes kin-cheers { 0%, 100% { transform: none; animation-timing-function: ease-out; } 18% { transform: scale(1.08, .9); animation-timing-function: cubic-bezier(.2, .7, .5, 1); } 52% { transform: translateY(var(--hop, -11%)) scale(.97, 1.05); animation-timing-function: cubic-bezier(.5, 0, .8, .4); } 86% { transform: scale(1.06, .94); } }
 .kin[data-won=you] .kin-candles[data-who=you] .kin-halo, .kin[data-won=foe] .kin-candles[data-who=foe] .kin-halo { opacity: 1; animation: kin-leaps .9s calc(.45s + var(--i) * .06s) both; }
 .kin[data-won=you] .kin-candles[data-who=you] .kin-flame, .kin[data-won=foe] .kin-candles[data-who=foe] .kin-flame { animation: kin-lick 1.6s calc(var(--i) * -.66667s) steps(3) infinite, kin-leaps .9s calc(.45s + var(--i) * .06s) both; }
 @keyframes kin-leaps { 40% { scale: 1.7; } 100% { scale: 1.25; } }
@@ -514,11 +532,18 @@
 @keyframes kin-gust { to { stroke-dashoffset: -1.02; } }
 .kin-lands { position: absolute; width: var(--w); margin: calc(var(--w) * -.67) 0 0 calc(var(--w) / -2); animation: kin-lands .43s both; }
 @keyframes kin-lands { 0% { transform: perspective(900px) translate(var(--dx), var(--dy)) scale(var(--k)); animation-timing-function: cubic-bezier(.45, 0, .85, .5); } 40% { transform: perspective(900px) rotateX(70deg); opacity: 1; } 58% { transform: perspective(900px) rotateX(74deg) scale(1.06); opacity: 1; } 100% { transform: perspective(900px) rotateX(76deg) scale(.9); opacity: 0; } }
+/* Burning paper: bites along its lower edge in a sheet two and a half times as high, which goes up over it; and that edge itself, charred and glowing. */
+.t-table[data-game=kindling] { --kin-burnt: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 250' preserveAspectRatio='none'%3E%3Cpath d='M0 0L0.0 133.3Q3.4 116.0 9.5 126.7Q14.3 115.6 22.5 136.5Q26.5 113.8 32.0 120.6Q36.6 110.6 41.5 139.6Q49.3 125.1 54.5 143.5Q61.5 105.5 67.5 119.8Q69.9 115.1 71.9 142.7Q73.8 136.1 76.3 148.4Q84.7 112.9 89.3 130.8Q94.6 121.7 98.8 136.1Q99.3 132.7 100.0 133.8L100 0Z'/%3E%3C/svg%3E"); --kin-glows: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 250' preserveAspectRatio='none'%3E%3Cpath d='M0.0 133.3Q3.4 116.0 9.5 126.7Q14.3 115.6 22.5 136.5Q26.5 113.8 32.0 120.6Q36.6 110.6 41.5 139.6Q49.3 125.1 54.5 143.5Q61.5 105.5 67.5 119.8Q69.9 115.1 71.9 142.7Q73.8 136.1 76.3 148.4Q84.7 112.9 89.3 130.8Q94.6 121.7 98.8 136.1Q99.3 132.7 100.0 133.8' transform='translate(0 -7)' fill='none' stroke='%231c0f12' stroke-width='13' stroke-opacity='0.55' stroke-linejoin='round'/%3E%3Cpath d='M0.0 133.3Q3.4 116.0 9.5 126.7Q14.3 115.6 22.5 136.5Q26.5 113.8 32.0 120.6Q36.6 110.6 41.5 139.6Q49.3 125.1 54.5 143.5Q61.5 105.5 67.5 119.8Q69.9 115.1 71.9 142.7Q73.8 136.1 76.3 148.4Q84.7 112.9 89.3 130.8Q94.6 121.7 98.8 136.1Q99.3 132.7 100.0 133.8' transform='translate(0 -4)' fill='none' stroke='%232b120c' stroke-width='7' stroke-opacity='0.95' stroke-linejoin='round'/%3E%3Cpath d='M0.0 133.3Q3.4 116.0 9.5 126.7Q14.3 115.6 22.5 136.5Q26.5 113.8 32.0 120.6Q36.6 110.6 41.5 139.6Q49.3 125.1 54.5 143.5Q61.5 105.5 67.5 119.8Q69.9 115.1 71.9 142.7Q73.8 136.1 76.3 148.4Q84.7 112.9 89.3 130.8Q94.6 121.7 98.8 136.1Q99.3 132.7 100.0 133.8' transform='translate(0 -0.6)' fill='none' stroke='%23d8431a' stroke-width='4.6' stroke-opacity='1' stroke-linejoin='round'/%3E%3Cpath d='M0.0 133.3Q3.4 116.0 9.5 126.7Q14.3 115.6 22.5 136.5Q26.5 113.8 32.0 120.6Q36.6 110.6 41.5 139.6Q49.3 125.1 54.5 143.5Q61.5 105.5 67.5 119.8Q69.9 115.1 71.9 142.7Q73.8 136.1 76.3 148.4Q84.7 112.9 89.3 130.8Q94.6 121.7 98.8 136.1Q99.3 132.7 100.0 133.8' transform='translate(0 0.4)' fill='none' stroke='%23ffb347' stroke-width='2.2' stroke-opacity='1' stroke-linejoin='round'/%3E%3Cpath d='M0.0 133.3Q3.4 116.0 9.5 126.7Q14.3 115.6 22.5 136.5Q26.5 113.8 32.0 120.6Q36.6 110.6 41.5 139.6Q49.3 125.1 54.5 143.5Q61.5 105.5 67.5 119.8Q69.9 115.1 71.9 142.7Q73.8 136.1 76.3 148.4Q84.7 112.9 89.3 130.8Q94.6 121.7 98.8 136.1Q99.3 132.7 100.0 133.8' transform='translate(0 1)' fill='none' stroke='%23fff4bf' stroke-width='0.9' stroke-opacity='1' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 .kin-ash { position: absolute; }
-.kin-ash > span { position: absolute; inset: 0; filter: brightness(.8) saturate(.7); -webkit-mask: linear-gradient(to top, transparent 36%, #000 46%) 0 0 / 100% 250%; mask: linear-gradient(to top, transparent 36%, #000 46%) 0 0 / 100% 250%; animation: kin-burns var(--burns, 9s) both linear; }
-.kin-ash > i { position: absolute; inset: 0; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; background: linear-gradient(to top, transparent 33%, #ff6b2c 37%, #fff3b0 42%, #ff8a2c 47%, #c2401899 54%, transparent 64%) 0 0 / 100% 250%; animation: kin-edge var(--burns, 9s) both linear; }
+.kin-ash > span { position: absolute; inset: 0; filter: brightness(.8) saturate(.7); -webkit-mask: var(--kin-burnt) 0 0 / 100% 250%; mask: var(--kin-burnt) 0 0 / 100% 250%; }
+.kin-ash > i { position: absolute; inset: 0; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; background: var(--kin-glows) 0 0 / 100% 250% no-repeat; }
+.kin-ash[data-burns] > span { animation: kin-burns var(--burns) both linear; }
+.kin-ash[data-burns] > i { animation: kin-edge var(--burns) both linear; }
 .kin-ash > i[data-turned] { transform: scaleX(-1); }
 @keyframes kin-edge { from { background-position: 0 0; } to { background-position: 0 100%; } }
+.t-announce-card[data-burns] .t-announce-face { -webkit-mask: var(--kin-burnt) 0 0 / 100% 250%; mask: var(--kin-burnt) 0 0 / 100% 250%; animation: kin-burns .5s var(--after) both linear; }
+.t-announce-card[data-burns] .t-announce-face::after { content: ''; position: absolute; inset: 0; background: var(--kin-glows) 0 0 / 100% 250% no-repeat; animation: kin-edge .5s var(--after) both linear; }
+.t-announce-card[data-burns] .t-announce-words { animation: kin-fades .25s var(--after) both; }
 .kin-swallowed { position: absolute; animation: kin-swallowed .38s both cubic-bezier(.6, 0, .8, .5); }
 .kin-swallowed > span { position: absolute; inset: 0; }
 @keyframes kin-swallowed { to { translate: var(--dx) var(--dy); scale: .1; opacity: .4; rotate: 50deg; } }
@@ -529,8 +554,16 @@
 .kin-puff { position: absolute; width: var(--s); height: var(--s); margin: calc(var(--s) / -2); border-radius: 50%; background: radial-gradient(closest-side, #f3f5fac0, #c9d3e870 50%, transparent); opacity: 0; animation: kin-puff 1.1s both cubic-bezier(.2, .5, .4, 1); }
 @keyframes kin-puff { 0% { opacity: 0; transform: scale(.3); } 15% { opacity: .9; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.5); } }
 
-.t-table[data-game=kindling] .t-float { font-size: 30px; }
+/* What it took is said where it hit (`Wound`), and not a second time beside the heart; what is healed rises from the heart. */
+.kin-rides { position: absolute; transform-origin: 50% 100%; }
+.kin-wound { position: absolute; z-index: 2; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); animation: kin-wound .5s both; }
+.kin-wound .kin-burst { position: absolute; inset: 0; width: 100%; height: 100%; }
+.kin-wound .kin-burst path { stroke: #a92a3b; stroke-width: 3; }
+.kin-wound b { position: absolute; inset: 0; display: grid; place-items: center; font: 400 calc(var(--s) * .5)/1 var(--t-display); font-variant-numeric: lining-nums; color: #a92a3b; }
+@keyframes kin-wound { 0% { opacity: 0; transform: scale(.3) rotate(-14deg); animation-timing-function: cubic-bezier(.2, .8, .4, 1); } 3% { opacity: 1; } 14% { transform: scale(1.22) rotate(5deg); animation-timing-function: ease-in-out; } 26% { transform: scale(1) rotate(0deg); } 84% { opacity: 1; transform: scale(1) rotate(0deg); animation-timing-function: ease-in; } 100% { opacity: 0; transform: scale(.55) rotate(8deg); } }
+.t-table[data-game=kindling] .t-float { font-size: 30px; animation-duration: .5s; }
 @media (max-width: 700px) { .t-table[data-game=kindling] .t-float { font-size: 20px; } }
+@media (prefers-reduced-motion: no-preference) { .t-table[data-game=kindling] .t-float[data-way=bad][data-of$='.health'] { visibility: hidden; } }
 /* An attack ends the turn: the bell stirs while one is aimed. */
 .kin[data-aims=attack] .kin-bell { opacity: 1; animation: kin-ring .7s infinite; transform-origin: 50% 0; }
 .kin-comet { position: absolute; animation: kin-to-them both cubic-bezier(.5, 0, .9, .6); }

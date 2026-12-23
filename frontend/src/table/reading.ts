@@ -5,7 +5,8 @@
 import { useEffect, type MutableRefObject } from 'react';
 import type { Look } from './here';
 
-const HOVER_MS = 380;
+const REST_MS = 40; // a mouse that has not gone further than `REST` px in this time has come to rest on what it points at
+const REST = 4;
 export const PRESS_MS = 430;
 
 /** The card an element is about: a thing of the board, or one drawn in a panel (`data-look`). */
@@ -31,22 +32,39 @@ export function useReading({ parts: [mount, panels], live, pointer, setLooking, 
     let press: ReturnType<typeof setTimeout> | undefined;
     let pressed = false; // the click that ends a long press is not one
     let next: string | null = null; // the card a hover is about to open
+    /** A card of the hand comes up at once, anything else as soon as the mouse rests on it. */
     const soon = (card: ReturnType<typeof readable>) => {
       clearTimeout(hover);
       const s = live.current;
       if (s.looking?.pinned) return;
-      if (s.looking && s.looking.id !== card?.id) setLooking(null);
       next = card && !s.hold ? card.id : null;
-      if (!card || s.hold) return;
-      hover = setTimeout(() => {
+      const open = () => {
         next = null;
         const t = live.current;
-        if (!t.hold && !t.looking?.pinned && card.at.isConnected) setLooking({ ...card, pinned: false });
-      }, HOVER_MS);
+        if (card && !t.hold && !t.looking?.pinned && card.at.isConnected) setLooking({ ...card, pinned: false });
+      };
+      if (card && !s.hold) {
+        if (s.looking?.id === card.id) return;
+        if (card.at.matches('.t-hand-card')) return open();
+      }
+      if (s.looking && s.looking.id !== card?.id) setLooking(null);
+      if (!card || s.hold) return;
+      const rests = (x: number, y: number) => {
+        hover = setTimeout(() => (Math.hypot(at.x - x, at.y - y) > REST ? rests(at.x, at.y) : open()), REST_MS);
+      };
+      rests(at.x, at.y);
     };
     // A board that changes under a mouse lying still is not a mouse that points at something.
     const at = { x: NaN, y: NaN };
-    const move = (e: PointerEvent) => Object.assign(at, { x: e.clientX, y: e.clientY });
+    const move = (e: PointerEvent) => {
+      Object.assign(at, { x: e.clientX, y: e.clientY });
+      // Put back, it is under the mouse still: it is read again as soon as that moves.
+      const s = live.current;
+      if (e.pointerType === 'mouse' && e.target instanceof Element && !e.buttons && !s.hold && !s.looking) {
+        const card = readable(e.target);
+        if (card?.at.matches('.t-hand-card')) soon(card);
+      }
+    };
     const over = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
       const target = e.target as Element;

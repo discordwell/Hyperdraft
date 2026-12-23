@@ -6,7 +6,7 @@
 import type { Cue, Moment, Palette, Voice } from '../../audio';
 import { creak, drone, thud } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
-import { BEAD_MS, DEALT, DEAL_EVERY_MS, THEN_MS, TURNED_MS, USED_MS, energyCame, handCame, usedUp, uses, usesPower } from './arrive';
+import { BEAD_MS, DEALT, DEAL_EVERY_MS, THEN_MS, TURNED_MS, USED_MS, energyCame, evolved, handCame, usedUp, uses, usesPower } from './arrive';
 import { still } from './strikes';
 import type { PkBeat, PokemonBoard, Type } from './types';
 
@@ -40,6 +40,23 @@ function thump(s: Synth, at: number, f: number, dur: number, peak = 1) {
 function crowd(s: Synth, at: number, rise: number, hold: number, fall: number, freq: number, peak = 1) {
   for (const [part, q] of [[1, 1.2], [1.9, 1.6]] as const) {
     s.chain(s.noise(at, rise + hold + fall), s.filter('bandpass', s.vary(freq * part, 0.04), q), s.swell(at, rise, hold, fall, peak / part));
+  }
+}
+
+/** The big screen on its way down: the winch over the stadium, the ropes that take its weight, and its lamps, which catch twice. */
+function letDown(s: Synth) {
+  s.burst({ at: 0, dur: 0.36, type: 'bandpass', freq: 520, to: 260, q: 0.8, attack: 0.1, peak: 0.5 });
+  s.grains({ at: 0, span: 0.32, count: 20, dur: [0.004, 0.01], freq: [700, 1800], q: 2, db: [-16, -7], accel: 0.9 });
+  thump(s, 0.35, 96, 0.24, 0.75);
+  for (const at of [0.26, 0.39]) glass(s, at, 1480, 0.08, 0.4);
+}
+
+/** Light runs together, higher and tighter, for so many seconds. */
+function gathers(s: Synth, dur: number, tones: readonly number[]) {
+  s.burst({ at: 0, dur, type: 'bandpass', freq: 500, to: 4600, q: 1.1, attack: dur * 0.85, peak: 0.6 });
+  for (const [i, f] of tones.entries()) {
+    const at = (i * dur * 0.5) / tones.length;
+    s.chain(s.osc('triangle', f, at, dur - at, f * 1.5), s.swell(at, (dur - at) * 0.86, 0.01, (dur - at) * 0.1, 0.28));
   }
 }
 
@@ -108,6 +125,8 @@ const SPARKS: Partial<Record<Type, Voice>> = {
 const PLACE: Record<string, string> = { 'Beach Court': 'shore', 'Festival Grounds': 'evening', 'Battle Cage': 'hall' };
 
 const DEEP = 170, LIGHT = 50; // a blow of so much is a great one; of so little, a graze
+/** What only they have to do with is heard from beside the court. */
+const BESIDE = -5;
 const side = (id: string | undefined, b: PokemonBoard): number => (!id ? 0 : id === b.you.active || b.you.bench.includes(id) ? -0.35 : 0.35);
 
 const shines = (used: 'Item' | 'Supporter'): Cue => ({ voice: used === 'Item' ? 'item' : 'supporter', after: USED_MS / 1000 });
@@ -116,26 +135,26 @@ const draws = (n: number, later = 0): Cue[] => Array.from({ length: Math.min(n, 
 
 /** One thing that happens inside a move. */
 function happens(b: PkBeat, m: Moment<PokemonBoard>): Cue[] {
-  const pan = side(b.on, m.before);
-  switch (b.kind) {
-    case 'strike': return [{ voice: `cast${b.type ?? 'Colorless'}`, pan: side(b.by, m.before) }];
+  const pan = side(b.on, m.before), gain = b.aside ? BESIDE : 0;
+  switch (b.struck_by ? 'damage' : b.kind) {
+    case 'strike': return [{ voice: `cast${b.type ?? 'Colorless'}`, pan: side(b.by, m.before), gain }];
     case 'damage': {
       const n = b.n ?? 0;
       if (!n) return [{ voice: 'blocked', pan }];
       const yours = !!b.on && pan < 0;
-      const blow: Cue = { voice: n >= DEEP ? 'slam' : n <= LIGHT ? 'graze' : 'hit', pan, gain: n >= DEEP ? Math.min(2, (n - DEEP) / 60) : (n - 110) / 40 };
-      return [blow, ...(b.type && SPARKS[b.type] ? [{ voice: `spark${b.type}`, pan, gain: n <= LIGHT ? -4 : 0 }] : []), ...(yours && n > LIGHT ? [{ voice: 'hurt', after: 0.05 }] : [])];
+      const blow: Cue = { voice: n >= DEEP ? 'slam' : n <= LIGHT && !yours ? 'graze' : 'hit', pan, gain: n >= DEEP ? Math.min(2, (n - DEEP) / 60) : (n - 110) / 40 }; // the least that falls on you is a hit
+      return [blow, ...(b.type && SPARKS[b.type] ? [{ voice: `spark${b.type}`, pan, gain: n <= LIGHT ? -4 : 0 }] : []), ...(yours ? [{ voice: 'hurt', after: 0.05, gain: n > LIGHT ? 0 : -4 }] : [])];
     }
-    case 'counters': case 'poison': case 'burn': case 'recoil': return [{ voice: 'counter', pan }];
-    case 'heal': return [{ voice: 'heal', pan }];
+    case 'counters': case 'poison': case 'burn': case 'recoil': return [{ voice: 'counter', pan, gain }];
+    case 'heal': return [{ voice: 'heal', pan, gain }];
     case 'status': return [{ voice: 'status', pan }];
     case 'shrug': case 'well': return [{ voice: 'heal', pan, gain: -4 }];
     case 'ko': return [{ voice: 'fall', pan }];
     case 'prize': return [...(b.last && b.seat === 'you' ? [{ voice: 'last', after: still() ? 0.05 : TURNED_MS / 1000 }] : []), { voice: 'prize', after: 0.05 }, ...((b.n ?? 1) > 1 ? [{ voice: 'prize', after: 0.17, gain: 1 }] : [])];
     case 'flip': return [{ voice: 'coin' }, { voice: b.heads ? 'heads' : 'tails', after: 0.56 }];
     case 'draw': return draws(b.n ?? 1);
-    case 'find': case 'recover': case 'look': case 'mulligan': return [{ voice: 'spread' }];
-    case 'discard': return [{ voice: 'spread', gain: -3 }];
+    case 'find': case 'recover': case 'look': case 'mulligan': return [{ voice: 'spread', gain }];
+    case 'discard': return Array.from({ length: Math.min(b.n ?? 1, 4) }, (_, i) => ({ voice: 'draw', after: i * 0.12, gain: BESIDE + 2 - i }));
     case 'nothing': return [{ voice: 'refuse' }];
     default: return [];
   }
@@ -143,14 +162,13 @@ function happens(b: PkBeat, m: Moment<PokemonBoard>): Cue[] {
 
 /** What lies on the court now and did not before, at the moment `Lands.tsx` sets it down; that lets a Pokémon be heard itself, when it is down. */
 function arrives({ before, after, step }: Moment<PokemonBoard>): Cue[] {
-  const became = [after.you, after.foe].flatMap((s) => [s.active, ...s.bench]).filter((id): id is string => !!id && !!before.cards[id]?.place && before.cards[id].name !== after.cards[id]?.name);
   const power = usesPower(before, step), used = step.beats.length ? null : usedUp(before, after, step); // with beats it was heard before them
   return [
     ...(used ? [shines(used)] : []),
     ...(power ? [{ voice: `cast${before.cards[power]?.type ?? 'Colorless'}`, pan: side(power, before) }] : []),
     ...draws(handCame(before, after, step).filter((c) => c.from !== 'prizes').length, used ? THEN_MS : 0),
     ...energyCame(before, after).slice(0, 5).map((e, i): Cue => ({ voice: 'energy', after: (BEAD_MS + i * 70) / 1000, gain: -i, pan: side(e.on, after) })),
-    ...became.slice(0, 1).map((id): Cue => ({ voice: 'grow', pan: side(id, after) })),
+    ...(still() ? evolved(before, after).slice(0, 1).map((id): Cue => ({ voice: after.cards[id].stage === 'Stage 2' ? 'opensLast' : 'opens', pan: side(id, after) })) : []), // else `Evolve.tsx` lets it be heard, by its own clock
     ...(after.stadium && after.stadium !== before.stadium && step.kind !== 'deal' ? [{ voice: 'stadium' }] : []),
   ];
 }
@@ -182,11 +200,19 @@ export default {
       s.tone({ type: 'triangle', freq: 196, at: 0, dur: 0.24, peak: 0.6, attack: 0.004 });
       s.burst({ at: 0.03, dur: 0.4, type: 'bandpass', freq: 1200, to: 3400, q: 2.2, attack: 0.16, peak: 0.16 });
     }),
-    grow: voice(1300, -5, (s) => { // it becomes another: it gathers, opens, and stands there
-      s.burst({ at: 0, dur: 0.5, type: 'bandpass', freq: 500, to: 4200, q: 1.1, attack: 0.3, peak: 0.6 });
-      for (const [f, at] of [[220, 0], [330, 0.09], [495, 0.18], [742, 0.27]] as const) s.chain(s.osc('triangle', f, at, 0.62 - at, f * 1.5), s.swell(at, 0.3 - at / 2, 0.04, 0.12, 0.28));
-      thump(s, 0.46, 130, 0.22, 0.8);
-      for (const f of [440, 660, 990]) glass(s, 0.46, f, 0.7, 0.4);
+    grows: voice(520, -9, (s) => gathers(s, 0.48, [220, 330, 495, 742]), 2), // it evolves: light gathers in it, and breaks off where it opens
+    growsLast: voice(760, -7, (s) => { gathers(s, 0.72, [147, 220, 330, 495, 742]); s.grains({ at: 0.1, span: 0.6, count: 26, dur: [0.004, 0.012], freq: [2400, 6400], q: 2.4, db: [-26, -12], accel: 0.6 }); }, 2),
+    opens: voice(1000, -4, (s) => {
+      thump(s, 0, 130, 0.22, 0.8);
+      s.burst({ at: 0, dur: 0.34, type: 'bandpass', freq: 5200, to: 1500, q: 0.7, attack: 0.002, peak: 0.4 });
+      for (const f of [440, 660, 990]) glass(s, 0, f, 0.7, 0.42);
+    }, 2),
+    opensLast: voice(1900, -2.5, (s) => { // what the deck was built for: deeper, wider, and the people have seen it
+      thump(s, 0, 92, 0.42, 1.1);
+      s.burst({ at: 0, dur: 0.6, type: 'bandpass', freq: 6000, to: 1100, q: 0.6, attack: 0.002, peak: 0.5 });
+      for (const [i, f] of [294, 440, 587, 880, 1175].entries()) glass(s, i * 0.035, f, 1.1 - i * 0.1, 0.44);
+      for (const [f, at] of [[294, 0.02], [440, 0.06], [587, 0.1]] as const) s.brushed(f, at, 1, 0.3);
+      crowd(s, 0.08, 0.18, 0.4, 0.9, 700, 0.6);
     }, 2),
     stadium: voice(1500, -6, (s) => { // the place itself opens
       s.burst({ at: 0, dur: 0.8, type: 'bandpass', freq: 240, to: 1500, q: 0.6, attack: 0.3 });
@@ -239,12 +265,18 @@ export default {
     turn: voice(780, -7, (s) => { for (const [i, f] of [330, 495].entries()) { s.brushed(f, i * 0.12, 0.5, 0.5); glass(s, i * 0.12, f * 2, 0.5, 0.35); } }, 1),
     theirs: voice(620, -12, (s) => { for (const [i, f] of [330, 247].entries()) s.brushed(f, i * 0.12, 0.38, 0.5); }, 1),
     begin: voice(1500, -5, (s) => { crowd(s, 0, 0.5, 0.2, 0.7, 640, 0.7); thump(s, 0, 98, 0.3, 0.6); for (const [i, f] of [247, 370, 494].entries()) s.brushed(f, 0.1 + i * 0.13, 0.7, 0.4); }, 1),
-    win: voice(2600, -3, (s) => {
-      crowd(s, 0.1, 0.4, 0.9, 1.1, 760, 0.9);
-      for (const [f, at, dur] of [[294, 0, 0.5], [440, 0.16, 0.5], [587, 0.32, 0.6], [370, 0.52, 1.6], [587, 0.52, 1.6], [880, 0.52, 1.6]] as const) { s.brushed(f, at, dur, 0.4); glass(s, at, f * 2, dur * 0.8, 0.2); }
-      thump(s, 0.52, 98, 0.4, 0.8);
+    // The last page, to its picture: the big screen runs down on its ropes and is there at 0.35 s; its lamps catch at 0.26 and for good at 0.39.
+    win: voice(2500, -4.5, (s) => {
+      letDown(s);
+      crowd(s, 0.25, 0.35, 0.8, 1, 760, 0.8);
+      for (const [f, at, dur] of [[294, 0.39, 0.4], [440, 0.52, 0.4], [370, 0.68, 1.3], [587, 0.68, 1.3], [880, 0.68, 1.3]] as const) { s.brushed(f, at, dur, 0.4); glass(s, at, f * 2, dur * 0.7, 0.2); }
+      thump(s, 0.68, 104, 0.24, 0.5);
     }, 1),
-    loss: voice(2100, -6, (s) => { crowd(s, 0, 0.25, 0.2, 1.1, 430, 0.5); for (const [f, at] of [[330, 0], [294, 0.26], [220, 0.52]] as const) s.brushed(f, at, at > 0.5 ? 1.3 : 0.5, 0.5); }, 1),
+    loss: voice(2300, -6, (s) => { // the seats sigh
+      letDown(s);
+      crowd(s, 0.35, 0.25, 0.2, 1.1, 430, 0.6);
+      for (const [f, at] of [[330, 0.42], [294, 0.7], [220, 1]] as const) s.brushed(f, at, at > 0.9 ? 1.1 : 0.45, 0.5);
+    }, 1),
     ...Object.fromEntries(Object.entries(CASTS).map(([type, v]) => [`cast${type}`, v])),
     ...Object.fromEntries(Object.entries(SPARKS).map(([type, v]) => [`spark${type}`, v])),
   },
@@ -309,12 +341,14 @@ export default {
     if (m.is === 'beat') {
       // What its beats have shown is not heard once more as the move settles.
       const own = arrives(m), told = m.step.beats.length ? /^(hit|graze|slam|hurt|heal|fall|blocked|draw)$/ : own.some((c) => c.voice === 'draw' || c.voice === 'deal') ? /^draw$/ : null;
-      return [...(told ? m.usual.filter((c) => !told.test(c.voice)) : m.usual), ...own];
+      // What evolves has the Hit Points of another card: fewer of them are no blow, and more of them heal nothing.
+      const grown = evolved(m.before, m.after).length > 0;
+      return [...m.usual.filter((c) => !told?.test(c.voice) && !(grown && /^(hit|graze|slam|hurt|heal)$/.test(c.voice))), ...own];
     }
     switch (m.step.kind) {
       case 'energy': return [{ voice: 'draw' }];
       case 'bench': case 'evolve': return [{ voice: 'play' }];
-      case 'stadium': case 'ability': return [{ voice: 'ability' }];
+      case 'stadium': case 'ability': return [{ voice: 'ability', gain: m.theirs ? BESIDE : 0 }];
       case 'retreat': case 'promote': return [{ voice: 'retreat' }];
       case 'attack': return [];
       default: {

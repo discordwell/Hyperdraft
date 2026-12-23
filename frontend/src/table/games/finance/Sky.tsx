@@ -2,9 +2,10 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type MutableRefObject } from 'react';
 import { still } from '../../kit/motion';
 import { imageOf } from './art';
+import type { Who } from '../../types';
 
 /** Where a balloon hung last, as it was drawn. */
-export interface Stood { x: number; y: number; w: number; h: number; draw: string; debt: number }
+export interface Stood { who?: Who; x: number; y: number; w: number; h: number; draw: string; debt: number; turned?: boolean; gone?: boolean }
 interface Scrap { img: HTMLImageElement; at: Stood; from: number; to: number; dx: number; dy: number; spin: number; t0: number }
 
 const COLOURS = ['#ff7a5c', '#ffd23e', '#7fc4ff', '#ff9ad0', '#fff6e2'];
@@ -93,7 +94,7 @@ export function Sky({ burst, stood, party }: { party: boolean; burst: { ids: str
         g.globalAlpha = 1 - k ** 3;
         g.translate(x + sw / 2 + s.dx * far * 460 + shiver, y + sh / 2 + s.dy * far * 460 + k * k * 300);
         g.rotate(s.spin * t);
-        g.scale(swell, swell);
+        g.scale(s.at.turned ? -swell : swell, swell);
         g.beginPath();
         g.moveTo(0, 0);
         const mid = (s.from + s.to) / 2, r = Math.max(sw, sh) * 0.75;

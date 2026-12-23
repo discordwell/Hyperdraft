@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import type { Play } from '../here';
-import { comesFrom, comesUp } from './shown';
+import { comesFrom, comesUp, type Goes } from './shown';
 
 afterEach(() => { document.body.innerHTML = ''; vi.restoreAllMocks(); });
 
@@ -20,29 +20,65 @@ it('a card held up comes from where it was let go, else from where it lies, else
   expect(comesFrom(play({}), 'a', 'foe', 250).y).toBeLessThan(0); // nothing says where they hold their cards: over the edge
 });
 
-it('shows its back only on the way, and none where nothing may move', () => {
-  document.body.innerHTML = '<div><div><p>face</p><div hidden>back</div></div><p class="t-announce-words"></p></div>';
-  const box = document.body.firstElementChild as HTMLElement, face = box.firstElementChild as HTMLElement, back = face.lastElementChild as HTMLElement;
-  at(face, 500, 300, 250, 350);
-  at(box, 500, 300, 250, 450);
-  const from = { x: 100, y: 0, w: 40, hidden: true };
-  comesUp({ box, face, back }, from, 360);
-  expect(back.hidden).toBe(true); // no way to move it here: the card stands there with its face
-  const made: { onfinish?: () => void; cancel: () => void }[] = [];
-  Element.prototype.animate = function animate() { const a = { cancel: vi.fn() }; made.push(a); return a as unknown as Animation; };
+const way: Goes = { way: { from: { x: -10, y: 0 }, to: { x: 50, y: 0 } }, ms: 1500, as: 'slides' };
+interface Made { frames: Keyframe[]; more: KeyframeAnimationOptions; playState: string; currentTime: number; onfinish?: () => void; cancel: () => void; pause: () => void; play: () => void }
+/** Every movement the page is asked for, as it stands. */
+function moving(run: (made: Made[]) => void) {
+  const made: Made[] = [];
+  Element.prototype.animate = function animate(frames: Keyframe[], more: KeyframeAnimationOptions) {
+    const a: Made = { frames, more, playState: 'running', currentTime: 0, cancel: vi.fn(() => { a.playState = 'idle'; }), pause: () => { a.playState = 'paused'; }, play: () => { a.playState = 'running'; } };
+    made.push(a);
+    return a as unknown as Animation;
+  } as unknown as typeof Element.prototype.animate;
   try {
-    const ends = comesUp({ box, face, back }, from, 360);
-    expect(back.hidden).toBe(false);
-    for (const a of made) a.onfinish?.();
-    expect(back.hidden).toBe(true);
-    ends();
-    expect(made.every((a) => vi.mocked(a.cancel).mock.calls.length === 1)).toBe(true);
-    vi.stubGlobal('matchMedia', () => ({ matches: true })); // who asks for less motion
-    made.length = 0;
-    comesUp({ box, face, back }, from, 360);
-    expect([made.length, back.hidden]).toEqual([0, true]);
+    run(made);
   } finally {
     vi.unstubAllGlobals();
     delete (Element.prototype as { animate?: unknown }).animate;
   }
+}
+function card() {
+  document.body.innerHTML = '<div><div><p>face</p><div hidden>back</div></div><p class="t-announce-words"></p></div>';
+  const box = document.body.firstElementChild as HTMLElement, face = box.firstElementChild as HTMLElement, back = face.lastElementChild as HTMLElement;
+  at(face, 500, 300, 250, 350);
+  at(box, 500, 300, 250, 450);
+  return { box, face, back };
+}
+const from = { x: 100, y: 0, w: 40, hidden: true };
+
+it('shows its back only on the way, and none where nothing may move', () => {
+  const { box, face, back } = card();
+  comesUp({ box, face, back }, from, 360, way);
+  expect(back.hidden).toBe(true); // no way to move it here: the card stands there with its face
+  moving((made) => {
+    const up = comesUp({ box, face, back }, from, 360, way);
+    expect(back.hidden).toBe(false);
+    for (const a of [...made]) a.onfinish?.();
+    expect(back.hidden).toBe(true);
+    up.ends();
+    expect(made.every((a) => vi.mocked(a.cancel).mock.calls.length === 1)).toBe(true);
+    vi.stubGlobal('matchMedia', () => ({ matches: true })); // who asks for less motion
+    made.length = 0;
+    comesUp({ box, face, back }, from, 360, way);
+    expect([made.length, back.hidden]).toEqual([0, true]);
+  });
+});
+
+// Every card held up to be read stood still for 0.4 to 1.4 s in six games (critic-4, 2026-12-23).
+it('is on its way from the moment it comes until it is taken down, and stands only for who reads on', () => {
+  const { box, face, back } = card();
+  moving((made) => {
+    const up = comesUp({ box, face, back }, from, 360, way), goes = made.find((a) => a.more.composite === 'add')!;
+    expect(goes.more).toMatchObject({ duration: 1500 }); // at one pace, begun with the way in
+    expect(goes.frames.map((f) => f.transform)).toEqual(['translate(-10px, 0px)', 'translate(50px, 0px)']);
+    made[0].onfinish?.();
+    up.holds(true);
+    expect(goes.playState).toBe('paused');
+    up.holds(false);
+    expect(goes.playState).toBe('running');
+    goes.currentTime = 700;
+    up.again(() => ({ from: { x: 0, y: 0 }, to: { x: 0, y: 40 } })); // its picture has come, and it is larger
+    const next = made[made.length - 1];
+    expect([goes.playState, next.playState, next.currentTime]).toEqual(['idle', 'running', 700]);
+  });
 });

@@ -2,14 +2,16 @@ import { defineGame } from '../../module';
 import { Painting } from '../../kit';
 import { slug } from '../../kit/Inspect';
 import { Board } from './Board';
-import { beat, tell } from './beats';
+import { beat, goesOn, leaves, tell } from './beats';
 import { DEPTH_NAMES, canFire, isBoat, sideOf, type Card, type DepthsBoard } from './board';
 import { Face } from './Face';
+import { Ending } from './Ending';
 import { DoorSea, Hidden, Path } from './Screens';
 import { Eye, Plate, Price } from './signs';
 import lesson from './lesson.json';
 import TERMS from './terms.json';
 import './depths.css';
+import './read.css';
 import './lesson.css';
 
 /** What stands by the button that ends the turn: how many boats could still fire. */
@@ -42,8 +44,10 @@ export default defineGame<DepthsBoard>({
     '--t-can': '#f3dc9a', '--t-aim': '#f1ead3', '--t-turn-foe': '#b8602a', '--t-good': '#2b7c6e', '--t-bad': '#a3301c', '--t-radius': '3px', '--t-card-w': '150px',
     '--t-font': "'Iowan Old Style', 'Palatino Linotype', Palatino, P052, Georgia, serif", '--t-display': "'Iowan Old Style', 'Palatino Linotype', Palatino, P052, Georgia, serif",
   },
+  drifts: 'floats', // under water
   Board,
   Face,
+  Ending,
   Picture: DoorSea,
   DeckFace: ({ deck }) => <Painting art={deck.art} width={320} />,
   intro: [
@@ -65,6 +69,8 @@ export default defineGame<DepthsBoard>({
   emptyDeck: 'With no card left to draw nothing happens: you play on with what you have.',
   beat: (raw, board, step) => beat(raw, board, step),
   reads: (step) => step.board.cards[step.source!]?.kind !== 'dark', // a shape in the dark is not held up, so nobody waits for it
+  goesOn,
+  leaves,
   tell,
   turnName: (board) => `Round ${board.round}`,
   modeName: (move) => (

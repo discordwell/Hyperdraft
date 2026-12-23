@@ -1,13 +1,13 @@
 /**
  * A card that is held up to be read comes from somewhere: out of the hand of whoever plays it, turning over on the way, or up
- * from where it lay. While it is read it moves a little, as one that is held does.
+ * from where it lay. While it is read it goes on toward what it is for (`drift.ts`).
  */
 import type { Play } from '../here';
 import { still } from './motion';
 import { thing } from './acting';
+import type { Drifts, Point, Way } from './drift';
 
 const DEEP = 'perspective(900px)';
-const SWAYS_MS = 3600;
 
 export interface From {
   x: number;
@@ -31,22 +31,54 @@ export function comesFrom(play: Pick<Play, 'el' | 'landed'>, id: string, by: 'yo
   return { x: innerWidth / 2, y: by === 'foe' ? -60 : innerHeight + 60, w: w * 0.4, hidden: true };
 }
 
-/** Brings the card up from there within `ms`, and lets it sway from then on. `back` is what it shows until it turns over. */
-export function comesUp({ box, face, back }: { box: HTMLElement; face: HTMLElement; back: HTMLElement | null }, from: From, ms: number): () => void {
-  if (still() || typeof box.animate !== 'function') return () => undefined;
+/** What is moved: the box that stands on the page, the card in it, and its back. */
+export interface Parts { box: HTMLElement; face: HTMLElement; back: HTMLElement | null }
+/** How it goes on once it is up, and for how long. */
+export interface Goes { way: Way; ms: number; as: Drifts }
+/** A card held up, on its way. */
+export interface Up {
+  /** Somebody reads on (the pointer lies on it), or goes on from there. */
+  holds: (on: boolean) => void;
+  /** Its box has another size or place now: `stand` puts it there, and says the way from there. */
+  again: (stand: () => Way) => void;
+  ends: () => void;
+}
+
+const turned = (y: number, x: number, z = 0): Keyframe => ({ transform: `${DEEP} rotateY(${y}deg) rotateX(${x}deg) rotateZ(${z}deg)`, easing: 'ease-in-out' });
+/** What the card itself does on that way, whose direction is (x, y). */
+function stirs(as: Drifts, { x, y }: Point): { frames: Keyframe[]; more: KeyframeAnimationOptions } | null {
+  const way = x < 0 ? -1 : 1, back = { iterations: Infinity } as const;
+  switch (as) {
+    case 'heavy': return null;
+    case 'slides': return { frames: [turned(0, 0), { ...turned(x * 8, y * -6, x * 1.2) }], more: { duration: 700, fill: 'forwards', easing: 'ease-out' } };
+    case 'floats': return { frames: [turned(0, 0), turned(-7 * way, -2.5, -1.4), turned(6 * way, 2, 1.4), turned(0, 0)], more: { duration: 3600, ...back } };
+    case 'swings': return { frames: [{ ...turned(0, 0), transformOrigin: '50% -60%' }, { ...turned(0, 0, 1.9 * way), transformOrigin: '50% -60%' }, { ...turned(0, 0, -1.9 * way), transformOrigin: '50% -60%' }, { ...turned(0, 0), transformOrigin: '50% -60%' }], more: { duration: 2600, ...back } };
+    case 'blown': return { frames: [turned(0, 0), turned(9 * way, 3, 1.6 * way), turned(-3 * way, -4, -0.8 * way), turned(7 * way, 1, 2.2 * way), turned(-6 * way, 4, -1.4 * way), turned(0, 0)], more: { duration: 2100, ...back } };
+  }
+}
+
+/** Brings the card up from there within `ms`; it is on its way already as it comes, so that it never stands. `back` is what it shows until it turns over. */
+export function comesUp({ box, face, back }: Parts, from: From, ms: number, { way, ms: lasts, as }: Goes): Up {
+  const none: Up = { holds: () => undefined, again: (stand) => void stand(), ends: () => undefined };
+  if (still() || typeof box.animate !== 'function') return none;
   box.style.animation = 'none'; // the frame's own way in, where nothing can be moved like this
   const r = face.getBoundingClientRect(), words = box.querySelector('.t-announce-words'), all: Animation[] = [];
-  if (!r.width) return () => undefined;
-  const dx = from.x - r.left - r.width / 2, dy = from.y - r.top - r.height / 2, grown = Math.max(0.08, Math.min(1.1, from.w / r.width)), leans = Math.max(-9, Math.min(9, -dx / 60));
+  if (!r.width) return none;
+  const grown = Math.max(0.08, Math.min(1.1, from.w / r.width)), dx = from.x - r.left - r.width / 2 - way.from.x * grown, dy = from.y - r.top - r.height / 2 - way.from.y * grown, leans = Math.max(-9, Math.min(9, -dx / 60));
   const runs = (el: Element, frames: Keyframe[], more: KeyframeAnimationOptions) => { const a = el.animate(frames, more); all.push(a); return a; };
   // About the middle of its face, which its words below it move away from the middle of the box.
   const b = box.getBoundingClientRect(), about = `${r.left + r.width / 2 - b.left}px ${r.top + r.height / 2 - b.top}px`;
   const comes = runs(box, [
-    { transformOrigin: about, transform: `translate(${dx}px, ${dy}px) scale(${grown}) rotate(${leans}deg)`, opacity: from.hidden ? 0 : 1, easing: 'cubic-bezier(.3, .1, .3, 1)' },
+    { transformOrigin: about, transform: `translate(${dx}px, ${dy}px) scale(${grown}) rotate(${leans}deg)`, opacity: from.hidden ? 0 : 1, easing: 'cubic-bezier(.25, .3, .2, 1)' },
     { transformOrigin: about, opacity: 1, offset: 0.12 },
-    { transformOrigin: about, transform: `translate(${dx * 0.05}px, ${dy * 0.05 - 10}px) scale(1.05) rotate(${leans * 0.1}deg)`, opacity: 1, offset: 0.78, easing: 'ease-in-out' },
     { transformOrigin: about, transform: 'none', opacity: 1 },
   ], { duration: ms });
+  let goes: Animation | null = null;
+  const leads = ({ from: a, to }: Way, at = 0) => {
+    goes = runs(box, [{ transform: `translate(${a.x}px, ${a.y}px)` }, { transform: `translate(${to.x}px, ${to.y}px)` }], { duration: lasts, fill: 'both', composite: 'add' });
+    goes.currentTime = at;
+  };
+  leads(way);
   if (words) runs(words, [{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], { duration: ms });
   if (from.hidden && back) {
     // One card with two sides, so that the two can never be seen apart: its back lies behind it, and it comes turned round.
@@ -58,13 +90,27 @@ export function comesUp({ box, face, back }: { box: HTMLElement; face: HTMLEleme
     if (back) back.hidden = true;
     face.style.transformStyle = '';
   };
-  const way = dx < 0 ? 1 : -1, leaning = (y: number, x: number) => ({ transform: `${DEEP} rotateY(${y * way}deg) rotateX(${x}deg)`, easing: 'ease-in-out' });
+  let held = false, stir: Animation | null = null;
   comes.onfinish = () => {
     flat();
-    runs(face, [leaning(0, 0), leaning(7, -2.5), leaning(-6, 2), leaning(0, 0)], { duration: SWAYS_MS, iterations: Infinity });
+    const far = Math.hypot(way.to.x - way.from.x, way.to.y - way.from.y) || 1, own = stirs(as, { x: (way.to.x - way.from.x) / far, y: (way.to.y - way.from.y) / far });
+    stir = own && runs(face, own.frames, own.more);
+    if (held) stir?.pause();
   };
-  return () => {
-    for (const a of all) a.cancel();
-    flat();
+  return {
+    holds: (on) => {
+      held = on;
+      for (const a of [goes, stir]) if (a?.playState === (on ? 'running' : 'paused')) a[on ? 'pause' : 'play'](); // what has ended would begin again
+    },
+    again: (stand) => {
+      const at = Number(goes?.currentTime ?? 0);
+      goes?.cancel();
+      leads(stand(), at);
+      if (held) goes?.pause();
+    },
+    ends: () => {
+      for (const a of all) a.cancel();
+      flat();
+    },
   };
 }

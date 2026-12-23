@@ -22,11 +22,11 @@ export function Patch({ of, size, idle, plain, style }: { of: Breed; size: numbe
   );
 }
 
-/** A collar tag. `won` puts it into a show rosette. */
-export function Tag({ children, r, won, className = '', style }: { children: string | number; r: number; won?: boolean; className?: string; style?: CSSProperties }) {
+/** A collar tag. `won` puts it into a show rosette; `way`: its number has just gone up or down, and it is turned over. */
+export function Tag({ children, r, won, way, className = '', style }: { children: string | number; r: number; won?: boolean; way?: 'up' | 'down'; className?: string; style?: CSSProperties }) {
   const text = String(children);
   return (
-    <span className={`cats-tag ${className}`} data-won={won ? '' : undefined} style={{ '--r': `${r}px`, ...style } as CSSProperties}>
+    <span className={`cats-tag ${className}`} data-won={won ? '' : undefined} data-turned={way} style={{ '--r': `${r}px`, ...style } as CSSProperties}>
       {won && <Rosette />}
       <i />
       <Num size={r * (text.length > 2 ? 0.86 : text.length > 1 ? 1.06 : 1.24)}>{text}</Num>
@@ -81,16 +81,16 @@ export function useChange(path: string, late = 0): number | null | undefined {
 /** Green floats up from a number when its change is good for you: their gain is not. */
 const goodFor = (who: Who) => (who === 'foe' ? 'down' : undefined);
 
-/** What a place of `house` is worth now (it changes when who changes it has come there, `late` ms after the board has), and beside it what the move in the hand would make of it, or may, while that hangs on a cat you cannot see. */
-export function PlaceSign({ who, house, late, place, size, over, style }: { who: Who; house: House; late?: number; place: PlaceName; size: number; over: PlaceName | null; style?: CSSProperties }) {
-  const { board, bind, preview, hold } = usePlay<CatsBoard>(), couch = place === 'couch', sick = place === 'bowl' && house.sick;
+/** What a place of `house` is worth now (it changes when who changes it has come there, `late` ms after the board has), and beside it what the move in the hand would make of it, or may, while that hangs on a cat you cannot see. `up`: so far over it is the upper edge of the place, px. */
+export function PlaceSign({ who, house, late, place, size, over, up, style }: { who: Who; house: House; late?: number; place: PlaceName; size: number; over: PlaceName | null; up?: number; style?: CSSProperties }) {
+  const { board, bind, preview, hold, by } = usePlay<CatsBoard>(), couch = place === 'couch', sick = place === 'bowl' && house.sick;
   const better = useChange(`${who}.couch_better`, late), points = useChange(`${who}.points.${place}`, late);
   const bet = betAt(board, hold, place), blind = !!board.trick?.covered && hold !== null;
   const eats = (preview?.board as CatsBoard | undefined)?.[who].counts.bowl;
   // One number: the points this place brings whoever of the two takes the trick there, yours on your side and theirs on theirs; and where it brings none, how much better the couch gets.
   const tells = ({ points: by, better: more }: Change) => (by[1] ? <Ticket by={by} who={who}>{usually(by)}</Ticket> : more[1] ? <Ticket by={more} who={who} kind="better">{usually(more)}</Ticket> : null);
   return (
-    <span className="cats-sign" data-place-sign={place} data-sick={sick ? '' : undefined} data-dim={over && over !== place ? '' : undefined} style={{ '--h': `${size}px`, ...style } as CSSProperties}>
+    <span className="cats-sign" data-place-sign={place} data-sick={sick ? '' : undefined} data-dim={over && over !== place ? '' : undefined} data-over={up && over === place && by === 'drag' ? '' : undefined} style={{ '--h': `${size}px`, '--up': up, ...style } as CSSProperties}>
       {couch && (
         <span ref={bind(`stat:${who}.couch_better`)} data-late={late} data-good={goodFor(who)} className="cats-brass" aria-label={`couch: ${signed(house.couch_better)}`}>
           <Num size={`calc(var(--h) * ${house.couch_better > 9 || house.couch_better < -9 ? 0.52 : 0.66})`}>{signed(house.couch_better)}</Num>
@@ -149,14 +149,14 @@ const Paw = () => (
 export function Rivals({ rivals: all, box, blanket, held }: { rivals: Rival[]; box: Area; blanket: boolean; held: boolean }) {
   const { board } = usePlay<CatsBoard>(), say = rivalsSay(all, blanket, held, (key) => board.cards[`~${key}`]?.name ?? 'one of theirs');
   const rivals = blanket ? all : all.filter(([, , beats]) => beats !== false);
-  const line = Math.min(20, box.h * 0.22), room = box.h - line - 4;
+  const line = Math.min(20, box.h * 0.22, box.w * 0.125), room = box.h - line - 4;
   let r = 0, rows = 1; // the largest faces that fit
   for (let n = 1; n <= 4; n++) {
     const each = Math.min(room / n, box.w / Math.ceil(rivals.length / n), 52);
     if (each > r) [r, rows] = [each, n];
   }
   return (
-    <span className="cats-rivals" style={{ left: box.x, top: box.y + box.h, width: box.w, zIndex: 10, '--r': `${r}px`, '--per': Math.ceil(rivals.length / rows) } as CSSProperties}>
+    <span className="cats-rivals" style={{ left: box.x, top: box.y + box.h, width: box.w, zIndex: 10, '--high': `${box.h}px`, '--r': `${r}px`, '--per': Math.ceil(rivals.length / rows) } as CSSProperties}>
       <b style={{ fontSize: Math.max(12, line * 0.94) }}>{say}</b>
       <span>
         {rivals.map(([key, number, beats]) => (

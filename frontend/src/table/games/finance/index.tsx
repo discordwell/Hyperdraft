@@ -2,7 +2,8 @@
 import { defineGame } from '../../module';
 import { FinanceTable } from './Board';
 import { beat } from './beat';
-import { blowOf } from './blow';
+import { landsIn } from './blow';
+import { blowUp, Ending } from './Ending';
 import { Face } from './Face';
 import TERMS from './terms.json';
 import { BillScreen, BorrowScreen, Door, DeckBalloon } from './Screens';
@@ -12,6 +13,7 @@ import type { Card, FinanceBoard } from './types';
 import { endMove, endWord, tell } from './words';
 import lesson from './lesson.json';
 import './finance.css';
+import './read.css';
 import './lesson.css';
 
 /** The words of its text that a stranger may not know: Attack, Health and Cash are drawn on every card. */
@@ -32,18 +34,21 @@ export default defineGame<FinanceBoard>({
     '--t-radius': '10px', '--t-card-w': '132px',
   },
   fonts: 'https://fonts.googleapis.com/css2?family=Besley:wght@500;600;700;800;900&display=swap',
+  drifts: 'swings', // it hangs from its thread under a balloon
   Board: FinanceTable,
   Face,
   Picture: Door,
   DeckFace: DeckBalloon,
   wiki: true,
   terms: TERMS,
-  about: (card) => ({
-    line: card.kind && !card.face_down ? KINDS[card.kind] : undefined,
-    text: card.face_down ? 'It springs by itself, in your turn, when what is written on it happens.' : [
-      card.text,
+  plain: ['Capital', 'Cash', 'Debt', 'Credit', 'Rate', 'Attack', 'Health', 'Spent'], // what the two pages before the first match are about, and what the table shows
+  says: (card, where) => (where === 'table' ? [] : card.kind === 'trader' || card.kind === 'order' ? ['name', 'line', 'text'] : ['name', 'text']),
+  about: (card, _, board) => ({
+    line: card.kind && card.kind !== 'trader' && !card.face_down ? KINDS[card.kind] : undefined,
+    text: card.face_down ? 'It springs by itself, in your turn, when what is written on it happens.' : card.text,
+    now: card.face_down ? undefined : [
       card.due_if_it_dies ? `If it dies ${card.side === 'foe' ? 'they' : 'you'} pay ${card.due_if_it_dies}.` : null,
-      card.spent ? 'Spent: it cannot block until its side’s next turn.' : card.just_came && card.side === 'you' && !card.can_attack ? 'It came this turn and can attack from the next.' : null,
+      card.spent && !(board.phase === 'block' && card.side === 'you') ? 'Spent: it cannot block until its side’s next turn.' : card.just_came && card.side === 'you' && !card.can_attack ? 'It came this turn and can attack from the next.' : null,
       card.bet_against ? `Bet against ${card.bet_against}.` : null,
       ...(card.gear ?? []).map((g) => `Wears ${g.name}${g.text ? `: ${g.text}` : '.'}`),
     ].filter(Boolean).join('\n'),
@@ -58,13 +63,20 @@ export default defineGame<FinanceBoard>({
   lesson,
   tell,
   beat,
+  /** The answer to an attack is one movement with the blow: who blocks swings in, and it falls. */
+  goesOn: ({ kind }, last) => (/^(fight|block|unblock)$/.test(last.kind) && /^(block|done)$/.test(kind)) || undefined,
   turnName: (board) => (board.phase === 'deal' ? 'Opening hand' : `Day ${board.turn}`),
   yourMove: (board) => (board.phase === 'block' ? 'They attack' : 'Your turn'),
   banner: (board) => (board.phase === 'main' ? 'Your turn' : null),
   endMove,
   endWord,
-  lands: (of, has) => blowOf(of as Beat, has)?.lands ?? null,
-  ends: (steps) => (steps[steps.length - 1]?.label === 'conceded' ? 1900 : 2700), // the banner falls, the strings are let go (`Ending`)
+  lands: (of, has) => landsIn(of as Beat, has ?? 500),
+  ends: (steps) => { // the banner falls, the strings are let go (`Ending` in Life.tsx)
+    const last = steps[steps.length - 1];
+    if (last) blowUp(last.board.you.capital > 0 && (last.board.foe.capital <= 0 || last.by === 'foe'));
+    return last?.label === 'conceded' ? 1900 : 2700;
+  },
+  Ending,
   modeName: (move) => (move.kind === 'borrow' || move.kind === 'repay' ? <span className="fi-way" role="img" aria-label={`${move.kind === 'borrow' ? 'Borrow' : 'Pay back'} ${move.x}`}><Slip>{move.x}</Slip></span> : move.kind === 'use' ? 'Use it' : move.kind === 'play' ? wayWord(move.label) : undefined),
   dies: (from, to, card) => /\.(floor|fixtures|face_down)$/.test(from) && (to === null ? !!card.token : /discard/.test(to)), // a discard lies open: what is in none is back in a hand
 });

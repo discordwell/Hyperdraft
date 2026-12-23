@@ -72,7 +72,7 @@ function begin(): void {
 }
 
 const PRESSES = ['pointerdown', 'pointerup', 'touchend', 'keydown'] as const;
-/** What gives way under a press and says so; a card or a thing on the board has sounds of its own. */
+/** What gives way under a press and says so; a card or a thing on the board has sounds of its own, and so has a pile that opens. */
 const GIVES = ':is(.shelf, .t-table) :is(a, button, label)';
 /** What a pointer may come onto outside a hand. */
 const LIES = '.t-seat-deck';
@@ -90,7 +90,7 @@ export function listen(): void {
   const at = (e: Event, what: string) => (e.target instanceof Element ? e.target.closest(what) : null);
   window.addEventListener('click', (e) => {
     const on = at(e, GIVES);
-    if (on && !at(e, '[data-thing]')) say(on.getAttribute('aria-disabled') === 'true' ? 'refuse' : 'press');
+    if (on && !at(e, '[data-thing], .t-pile[data-look]')) say(on.getAttribute('aria-disabled') === 'true' ? 'refuse' : 'press');
   }, true);
   window.addEventListener('pointerover', (e) => {
     const on = at(e, LIES);
@@ -124,8 +124,9 @@ export function touched(id: string): boolean {
   return heard;
 }
 
-/** Lets a sound be heard: a voice of the game whose page this is, or one of the frame's. What is not there in time is not heard. */
-export function say(voice: FrameVoice | (string & {}), { theirs = false, touch, ...cue }: Omit<Cue, 'voice'> & { theirs?: boolean } = {}): void {
+/** Lets a sound be heard: a voice of the game whose page this is, or one of the frame's. What is not there in time is not heard.
+ * `picture`: however soon it is, it counts from the first picture of what is set moving now. */
+export function say(voice: FrameVoice | (string & {}), { theirs = false, touch, picture = false, ...cue }: Omit<Cue, 'voice'> & { theirs?: boolean; picture?: boolean } = {}): void {
   if (touch) {
     const one = { touch, heard() {
       clearTimeout(late);
@@ -140,8 +141,13 @@ export function say(voice: FrameVoice | (string & {}), { theirs = false, touch, 
   }
   said++;
   if (!soundOn() || document.hidden) return;
-  if ((cue.after ?? 0) < SOON) player?.play({ voice, ...cue }, theirs);
-  else fromItsPicture(cue.after!, (after) => player?.play({ voice, ...cue, after }, theirs));
+  if (!picture && (cue.after ?? 0) < SOON) player?.play({ voice, ...cue }, theirs);
+  else fromItsPicture(cue.after ?? 0, (after) => player?.play({ voice, ...cue, after }, theirs));
+}
+
+/** It will be said in a moment: it is drawn by then, however short the person has been here. */
+export function ahead(voice: FrameVoice | (string & {})): void {
+  if (soundOn()) player?.ahead(voice);
 }
 
 /** What is to be heard sooner than this is not worth waiting for a picture, s. */

@@ -2,8 +2,9 @@ import { useEffect, useRef } from 'react';
 import { slug } from '../../kit/Inspect';
 import { defineGame } from '../../module';
 import { Bits, Picture, Sign, ahead, landOf, picture } from './art';
-import { beat, tell } from './beats';
+import { beat, goesOn, tell } from './beats';
 import { STUFFS, type Kind, type McBoard } from './board';
+import { Ending } from './Ending';
 import { Face } from './Face';
 import { isPhone } from './scene/places';
 import { SKY, paintSky } from './scene/sky.js';
@@ -12,6 +13,7 @@ import { World } from './World';
 import words from './words.json';
 import lesson from './lesson.json';
 import './minecraft.css';
+import './read.css';
 import './lesson.css';
 
 const KINDS: Record<Kind, string> = { folk: 'Folk', monster: 'Monster', block: 'Block', building: 'Building', gear: 'Gear', event: 'Event', player: 'Player' };
@@ -94,11 +96,14 @@ export default defineGame<McBoard>({
     '--t-ground': '#d9ecec', '--t-ink': '#231a33', '--t-panel': '#fff6df', '--t-panel-ink': '#231a33', '--t-accent': '#2c7a45', '--t-accent-ink': '#fffaf0',
     '--t-can': '#ffd45a', '--t-aim': '#e23245', '--t-good': '#1f8f4d', '--t-bad': '#c3203a', '--t-display': "Blockhand, 'Geist', sans-serif", '--t-radius': '3px', '--t-card-w': '124px',
   },
+  drifts: 'heavy', // a block
   Board: World,
   Face,
+  Ending,
   Picture: Morning,
   DeckFace: ({ deck }) => <span className="mc-deck" data-deck={deck.id}>{COMPANY[deck.id]?.map((of) => <Picture key={of} of={of} className="mc-company" />)}<Picture of={`figure ${deck.id}`} /></span>,
   terms: words.keywords,
+  says: (_, where) => (where === 'hand' ? ['name'] : []),
   spoken: words.spoken,
   wiki: true,
   about: (card) => ({
@@ -119,6 +124,7 @@ export default defineGame<McBoard>({
     { title: 'Then night falls', text: 'Monsters come where it is dark and empty, inside your base too. A torch keeps them out until somebody strikes it. They are after your Bed: it is your second life.', picture: <Night /> },
   ],
   beat,
+  goesOn,
   lesson,
   tell,
   banner: (board) => (board.clock.turns_until_next === 1 && board.clock.now === 'day' ? 'Your turn. Night is next' : 'Your turn'),

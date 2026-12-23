@@ -1,6 +1,6 @@
 /** A board as a scene: who stands where, in what light. No WebGL here. */
 import type { Who } from '../../../types';
-import { MOBS, blasts, known, type McBoard, type McCard } from '../board';
+import { MOBS, blasts, comingOf, known, type Coming, type McBoard, type McCard } from '../board';
 import type { Fig } from './folk.js';
 import { hero, type Worn } from './folk2.js';
 import type { P3 } from './gl.js';
@@ -10,7 +10,7 @@ import { cube, lodeFig, thing } from './things.js';
 import './things2.js';
 import { U } from './vox.js';
 
-export type How = 'stand' | 'guard' | 'sit' | 'work' | 'strike' | 'walk' | 'held';
+export type How = 'stand' | 'guard' | 'sit' | 'work' | 'strike' | 'walk' | 'held' | 'roar' | 'cheer';
 export interface Actor {
   id: string;
   fig: Fig;
@@ -29,6 +29,8 @@ export interface Actor {
   shadow: number;
   /** 0 a feather, 1 a tower: how it comes down. */
   weight: number;
+  /** One of the largest: they come in a way of their own. */
+  comes?: Coming;
 }
 
 export type Hour = keyof typeof SKY;
@@ -121,7 +123,7 @@ export function viewOf(board: McBoard, light: McBoard, places: Places, { decks, 
     actors.push({
       id, fig, at, yaw: places.yaw(who), how: card.frozen || (card.tired && !flies) ? 'sit' : 'guard', size: size.folk * (BIG[card.name] ?? 1) * (crowd > 3 ? 0.88 : 1),
       as: card.kind === 'monster' ? 'monster' : 'folk', fade: card.hidden ? 0.5 : ghost(id), tint: card.frozen ? [0.62, 0.86, 1.25] : card.tired ? [0.8, 0.8, 0.86] : undefined,
-      up: flies ? (card.tired ? 0.12 : 0.42) : fig.kind === 'float' ? 0.1 : 0, shadow: 0.38, weight: flies ? 0.1 : heft((card.attack ?? 0) + (card.max_health ?? card.health ?? 0), 14),
+      up: flies ? (card.tired ? 0.12 : 0.42) : fig.kind === 'float' ? 0.1 : 0, shadow: 0.38, weight: flies ? 0.1 : heft((card.attack ?? 0) + (card.max_health ?? card.health ?? 0), 14), comes: comingOf(card),
     });
   };
 

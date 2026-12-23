@@ -6,6 +6,7 @@ import type { Bout } from './fight';
 import { ringOf, type Layout } from './layout';
 import { coatOf } from './paint/coats';
 import type { Breed, CatCard, PlaceName, Who } from './types';
+import { growlsAt } from './wait';
 
 /** Where in the room something is heard: a little to its side. */
 export const panOf = (x: number, at: Layout) => ((x / at.W) * 2 - 1) * 0.6;
@@ -27,6 +28,7 @@ export function fightScene(room: Element | null, bout: Bout, at: Layout, { best,
   const pan = panOf(mid, at), theirs = winner === 'foe';
   const on = still() ? 0.0004 : 0.001; // where nothing moves it is decided sooner, and is heard in the same order
   const heard: Parameters<typeof say>[] = [];
+  if (bout.met > 200) heard.push(['growl', { pan: panOf(from.x, at), theirs, gain: 2 }]);
   heard.push(['crouch', { after: bout.met * on, pan: panOf(from.x, at), theirs }]);
   heard.push([breed === 'sneaky' ? 'slink' : 'swipe', { after: Math.max(0, bout.hits[0] * on - (breed === 'sneaky' ? 0.48 : 0.11)), pan, theirs, gain: -4 + 4 * hard }]);
   bout.hits.forEach((ms, i) => {
@@ -60,6 +62,17 @@ export function fightScene(room: Element | null, bout: Bout, at: Layout, { best,
   };
 }
 
+/** They are asked who comes to meet it. It growls, each time a little higher and sooner than before, and at every growl all of them behind the hedge duck alike: nobody is told who it will be, or whether anybody can. What comes back calls it off. */
+export function waitScene(act: HTMLElement, { x, who }: { x: number; who: Who }, at: Layout, pace: number): () => void {
+  const room = act.closest('.cats'), px = at.k * at.s;
+  const timers = growlsAt(pace).map((ms, i) => setTimeout(() => {
+    say('growl', { pan: panOf(x, at), theirs: who === 'foe', pitch: 1.4 * i, gain: -3 + i });
+    moves(act.querySelector('.cats-cat'), [0, 1.6, -1.6, 1.4, -1.2, 0.8, 0].map((n) => ({ transform: `translateX(${n * px}px)` })), 240);
+    if (who === 'you') room?.querySelectorAll('.cats-ears, .cats-thing[data-where=ears] .cats-act').forEach((one) => moves(one, [{ transform: 'none' }, { transform: `translateY(${(11 + i * 2) * px}px)`, offset: 0.3 }, { transform: 'none' }], 320, { easing: 'ease-out' }));
+  }, ms));
+  return () => timers.forEach(clearTimeout);
+}
+
 interface Down { x: number; y: number; who: Who; where: 'hand' | 'sill' | 'house' | 'ears' | 'gone'; place?: PlaceName; card: CatCard | undefined }
 
 /** A cat has come down: it gives under its weight, and what it comes down on answers. */
@@ -76,7 +89,7 @@ export function downScene(thing: HTMLElement, { x, y, who, where, place, card }:
   }
   if (where === 'sill') {
     puffs(heavy > 0.5 ? 3 : 2, ['#fbf4e2', '#e9dcc0']);
-    say('thump', how);
+    say('thump', { ...how, gain: -5 + 8 * heavy });
     return;
   }
   if (where !== 'house' || !place) return;
@@ -121,9 +134,11 @@ export function outOfBasket(thing: HTMLElement, at: Layout): Animation | null {
   }), 330 + Math.abs(x) * 0.12, { delay, fill: 'backwards', easing: 'cubic-bezier(.35,.1,.6,1)' });
 }
 
+/** So much of its way over the hedge one of theirs looks out first. */
+export const LOOKS = 0.38;
 /** One of theirs looks over the hedge and jumps onto the sill, growing on the way; `springs` is called as it lets go of the hedge. */
 export function overHedge(thing: HTMLElement, at: Layout, ms: number, springs: () => void): Animation | null {
-  const { hedge, ears, stand: { foe }, standU, k, s } = at, [cx, cy] = [thing.offsetLeft + thing.offsetWidth / 2, thing.offsetTop + thing.offsetHeight / 2], small = (ears.u * 1.3) / standU, x = ears.x - ears.w * 0.3, LOOKS = 0.38;
+  const { hedge, ears, stand: { foe }, standU, k, s } = at, [cx, cy] = [thing.offsetLeft + thing.offsetWidth / 2, thing.offsetTop + thing.offsetHeight / 2], small = (ears.u * 1.3) / standU, x = ears.x - ears.w * 0.3;
   /** With its feet there, and so large. */
   const stands = (fx: number, fy: number, size: number, zIndex: number, more: Keyframe = {}): Keyframe => ({ translate: `${(fx - cx - size * (foe.x - cx)).toFixed(1)}px ${(fy - cy - size * (foe.y - cy)).toFixed(1)}px`, scale: size.toFixed(3), zIndex, ...more });
   const up = hedge.y + hedge.h * 0.35, high = 70 * k * s;
@@ -134,11 +149,26 @@ export function overHedge(thing: HTMLElement, at: Layout, ms: number, springs: (
       return stands(x + (foe.x - x) * t, up + (foe.y - up) * t - high * 4 * t * (1 - t), small + (1 - small) * t, 40, { offset: LOOKS + (1 - LOOKS) * t });
     }),
   ], ms);
-  if (!flight) return null;
+  const springsHeard = () => say('play', { pan: panOf(ears.x, at), theirs: true });
+  if (!flight) {
+    springsHeard();
+    return null;
+  }
   moves(thing.closest('.cats')?.querySelector('.cats-hedge'), [0, -4, 3, -1.5, 0].map((n) => ({ transform: `translateY(${n * k * s}px)` })), 260, { easing: 'ease-in-out' });
-  setTimeout(springs, ms * LOOKS);
+  setTimeout(() => {
+    springs();
+    springsHeard();
+  }, ms * LOOKS);
   return flight;
 }
+
+const HOP_MS = 380;
+/** So far into its hop a cat is highest, ms: there its number is turned over, if it has another one now. */
+export const HOP_UP = 200;
+/** When the cat that sits at `i` of `n` hops: as your turn begins from the left to the right; where the couch has changed what they are worth (`couch`), once the cat is down there, from the couch outwards and slower, so that each is seen to get it. */
+export const hopMs = (i: number, n: number, couch: boolean): number => (couch ? 130 + (n - 1 - i) * 75 : i * 45);
+const hops = (cat: HTMLElement, delay: number) =>
+  moves(cat.querySelector('.cats-act'), [{ transform: 'none' }, { transform: 'scale(1.05, .92)', offset: 0.2, easing: 'ease-out' }, { transform: 'translateY(-11%) translateY(-10px) scale(.97, 1.05)', offset: 0.55, easing: 'ease-in' }, { transform: 'scale(1.06, .93)', offset: 0.82 }, { transform: 'none' }], HOP_MS, { delay });
 
 /** Whose turn it is stirs: your cats bob up one after another, or the ears behind the hedge do. */
 export function turnScene(room: Element | null, yours: boolean): void {
@@ -148,7 +178,17 @@ export function turnScene(room: Element | null, yours: boolean): void {
     return;
   }
   const hand = [...(room?.querySelectorAll<HTMLElement>('.cats-thing[data-where=hand]') ?? [])].sort((a, b) => a.offsetLeft - b.offsetLeft);
-  hand.forEach((cat, i) => moves(cat.querySelector('.cats-act'), [{ transform: 'none' }, { transform: 'scale(1.05, .92)', offset: 0.2, easing: 'ease-out' }, { transform: 'translateY(-11%) translateY(-10px) scale(.97, 1.05)', offset: 0.55, easing: 'ease-in' }, { transform: 'scale(1.06, .93)', offset: 0.82 }, { transform: 'none' }], 380, { delay: i * 45 }));
+  hand.forEach((cat, i) => hops(cat, hopMs(i, hand.length, false)));
+}
+
+/** Steps from one cat of the hand to the next, in half tones. */
+const STEPS = [0, 2, 4, 7, 9, 12, 14, 16];
+/** The couch does more for a cat of your hand than before, or less, and in `ms` the number on its collar is turned over: it hops, and is heard, higher than the one before it, or lower. `nth`: after how many others. */
+export function couchScene(cat: HTMLElement, up: boolean, nth: number, ms: number, at: Layout): void {
+  const act = cat.querySelector<HTMLElement>('.cats-act'), tag = cat.querySelector<HTMLElement>('.cats-tag'), px = Math.max(0.6, at.k * at.s), x = cat.offsetLeft + cat.offsetWidth / 2, step = STEPS[Math.min(STEPS.length - 1, nth)];
+  hops(cat, Math.max(0, ms - HOP_UP));
+  if (up) burst(layerOf(cat.closest('.cats')), { shape: 'spark', n: 6, ink: ['#fff6d8', '#ffd978', '#ffc93c'], x, y: cat.offsetTop + (act?.offsetTop ?? 0) + (tag?.offsetTop ?? 0), way: -90, wide: 230, far: 80 * px, sinks: 8, size: 0.44 * px, ms: 440, after: ms });
+  say('better', { after: ms / 1000, pitch: up ? step : -3 - step, gain: up ? 0 : -2, pan: panOf(x, at) });
 }
 
 const homes = (room: Element | null, home: string) => [...(room?.querySelectorAll<HTMLElement>(`.cats-thing[data-home^="${home}"]`) ?? [])];

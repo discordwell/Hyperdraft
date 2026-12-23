@@ -1,8 +1,9 @@
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { Here, type Play } from '../here';
-import type { Beat, Board, Step } from '../types';
-import { Motion, type Blow } from './motion';
+import type { Beat, Board, Move, Step } from '../types';
+import { Choice } from './Choice';
+import { fromNow, Motion, type Blow } from './motion';
 import { swingOf } from './strike';
 
 afterEach(() => vi.restoreAllMocks());
@@ -107,4 +108,41 @@ it('what was held up and is used up goes to its pile out of the card held up', (
   const view = render(page(step(1, was), was));
   view.rerender(page(step(2, now), now));
   expect(document.querySelector<HTMLElement>('.order')!.style.left).toBe('500px');
+});
+
+// The one of three that was taken flew to the hand from the deck, face down (2026-12-23, SCP).
+it('what is taken out of a choice comes to the hand from where it lay there', () => {
+  const at = (left: number) => () => ({ left, top: 0, width: 100, height: 140, right: left + 100, bottom: 140 }) as DOMRect, cards = { key: { name: 'Key' }, map: { name: 'Map' } };
+  const board = (hand: string[]): Board => ({ turn: 1, you: { hand, deck: 9 }, foe: {}, cards }) as unknown as Board, was = board([]), now = board(['key']);
+  const step = (n: number, of: Board) => ({ n, kind: 'pick', by: 'you', source: 'key', targets: [], placement: null, beats: [], board: of }) as unknown as Step;
+  const moves = ['map', 'key'].map((source) => ({ id: source, kind: 'pick', label: `Take ${source}`, source, targets: [], placement: null, x: null, why_not: null })) as unknown as Move[];
+  const things = new Map<string, HTMLElement>(), ways: Keyframe[][] = [], stands = (key: string, left: number) => (el: HTMLElement | null) => {
+    if (!el) return void things.delete(key);
+    el.getBoundingClientRect = at(left);
+    el.animate = ((frames: Keyframe[]) => { ways.push(frames); return {}; }) as unknown as typeof el.animate;
+    things.set(key, el);
+  };
+  const landed = { current: null }, none = () => undefined, nowhere = { current: { x: 0, y: 0 } };
+  const page = (s: Step, b: Board, asked: boolean) => {
+    const play = {
+      game: { Face: ({ id }: { id: string }) => <b>{id}</b> }, table: { step: s, steps: [s], beat: null, pace: 1300 }, board: b, landed, keys: () => things.keys(), el: (key: string) => things.get(key) ?? null,
+      card: (id: string) => cards[id as 'key'], hold: null, aimed: null, rest: none, make: none, bind: () => none, pointer: nowhere, pressedAt: nowhere,
+    } as unknown as Play;
+    return <Here.Provider value={play}><i ref={stands('zone:you.deck', 900)} />{b === now && <i ref={stands('thing:key', 0)} />}{asked && <Choice moves={moves} />}<Motion /></Here.Provider>;
+  };
+  const view = render(page(step(1, was), was, true));
+  view.container.querySelectorAll<HTMLElement>('.t-choice [data-look]').forEach((card, i) => { card.getBoundingClientRect = at(300 + 200 * i); });
+  fireEvent.click(view.getByText('key'));
+  view.rerender(page(step(1, was), was, false)); // the answer is on its way
+  view.rerender(page(step(2, now), now, false));
+  expect(ways.map(([from]) => from.translate)).toEqual(['500px 0px']);
+});
+
+// A large card came up to 0.15 s after the sound and the number of its own blow: the browser counts from when it first draws it (2026-12-23, Nine Fires, Yu-Gi-Oh!).
+it('a movement begins when it is called, and not when it is first drawn', () => {
+  const moves = { startTime: null } as unknown as Animation, clock = vi.spyOn(performance, 'now').mockReturnValue(4000);
+  vi.stubGlobal('document', { timeline: { currentTime: 3990 } });
+  expect(fromNow(moves).startTime).toBe(4000);
+  vi.unstubAllGlobals();
+  clock.mockRestore();
 });

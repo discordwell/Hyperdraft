@@ -2,6 +2,7 @@
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { usePlay } from '../here';
 import { makesRoom } from './carry';
+import { makesWay } from './read';
 import type { Shown } from './compare';
 import { Thing } from './things';
 
@@ -23,13 +24,13 @@ export function Hand({ zone = 'you.hand', className = '', fan = 16, children }: 
     box.current = el;
     bind('hand')(el);
   }, [bind]);
-  const [size, setSize] = useState({ width: 0, card: 0 });
+  const [size, setSize] = useState({ width: 0, card: 0, read: 0 });
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
     const measure = () => {
-      const card = el.querySelector<HTMLElement>('.t-hand-gauge')?.offsetWidth ?? 0;
-      setSize((was) => (was.width === el.clientWidth && was.card === card ? was : { width: el.clientWidth, card }));
+      const card = el.querySelector<HTMLElement>('.t-hand-gauge')?.offsetWidth ?? 0, read = el.querySelector<HTMLElement>('.t-read-gauge')?.offsetWidth ?? 0;
+      setSize((was) => (was.width === el.clientWidth && was.card === card && was.read === read ? was : { width: el.clientWidth, card, read }));
     };
     measure();
     if (typeof ResizeObserver === 'undefined') return;
@@ -48,21 +49,23 @@ export function Hand({ zone = 'you.hand', className = '', fan = 16, children }: 
   const at = (id: string | null | undefined) => cards.findIndex((c) => c.id === id && !c.ghost);
   const out = at(carried ? hold?.source : play.table.coming?.source); // gone with the pointer, or held up over the board: the others close up behind it
   const up = hold === null ? at(raised) : carried ? -1 : at(hold.source); // one that points at its target stays up, where it lies
+  const { looking } = play, read = hold === null && looking && !play.pointer.current.touch ? at(looking.id) : -1;
+  const way = read < 0 || step === 0 && n > 1 ? null : makesWay({ n, up: read, wide: size.read, card: size.card, box: size.width - 2 * lean, step });
   const { Face } = play.game;
   return (
     <div ref={ref} className={`t-hand ${className}`} data-hand="" role="group" aria-label="Your hand">
-      <span className="t-hand-gauge" aria-hidden />
+      <span className="t-hand-gauge" aria-hidden><i className="t-read-gauge" /></span>
       {cards.map((c, i) => {
         const off = i - (n - 1) / 2;
         const turn = n > 1 ? (off / (n - 1)) * spread : 0;
-        const x = off * step + (out < 0 || i === out ? makesRoom(i, up, size.card) : (i < out ? 0.5 : -0.5) * step);
+        const x = way ? way.at[i] : off * step + (out < 0 || i === out ? makesRoom(i, up, size.card) : (i < out ? 0.5 : -0.5) * step);
         return (
           <Thing
             key={c.id} id={c.id} ghost={c.ghost} className="t-hand-card"
             data-raised={i === up && (hold === null || (play.points && play.by !== 'tap')) && !play.ways ? '' : undefined}
             style={{
               '--x': `${Math.max(-side, Math.min(side, x))}px`, '--up-x': `${Math.max(-reach, Math.min(reach, off * step))}px`, '--turn': `${turn}deg`,
-              '--sink': `${Math.abs(turn) ** 1.6 * 0.42}px`, zIndex: i + 1,
+              '--sink': `${Math.abs(turn) ** 1.6 * 0.42}px`, zIndex: i + 1, ...(way && i === read && { '--read-x': `${way.middle}px` }),
             } as CSSProperties}
           >
             {children ? children(c) : <Face id={c.id} card={play.card(c.id)} size="hand" />}

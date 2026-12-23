@@ -1,18 +1,21 @@
 import type { Move, Step } from '../../types';
 import { defineGame } from '../../module';
 import { ASKS } from './Asked';
-import { beat } from './beat';
+import { beat, leaves, letGo } from './beat';
 import { Table } from './Board';
 import { Face, lineOf } from './Face';
 import { heavy } from './Field';
-import { AnswerScreen, Court, DeckStone, StrengthScreen } from './intro';
+import { AnswerScreen, Court, DeckStone, PAGES, StrengthScreen } from './intro';
+import { Opening } from './Opening';
 import { layCourt } from './paintings';
 import { MOMENTS, Sign, wordsOf } from './signs';
+import { Ending, cutAhead } from './Ending';
 import { ends } from './Ruin';
 import { Story } from './Story';
 import terms from './terms.json';
 import type { Card, DuelBoard } from './types';
 import './yugioh.css';
+import './read.css';
 
 layCourt();
 
@@ -65,8 +68,9 @@ function about(card: Card, id: string, board: DuelBoard) {
   else if (card.why_not && card.yours) said.push(`${card.why_not}.`);
   const [atk, def] = card.printed ?? [], now = card.atk !== atk || card.def !== def;
   return {
+    glance: card.hidden || card.kind === 'monster', // a back never needs to be read; a monster you know already goes on standing there
     text: said.filter(Boolean).join('\n'),
-    line: [lineOf(card), card.hidden || card.kind !== 'monster' ? '' : `ATK ${card.atk} DEF ${card.def}${card.printed && now ? ` (printed ${atk} / ${def})` : ''}`, card.answers?.length ? `Answers ${wordsOf(card.answers)}` : ''].filter(Boolean).join('\n'),
+    line: [lineOf(card), card.hidden || card.kind !== 'monster' || !card.stands ? '' : `ATK ${card.atk} DEF ${card.def}${card.printed && now ? ` (printed ${atk} / ${def})` : ''}`, card.answers?.length ? `Answers ${wordsOf(card.answers)}` : ''].filter(Boolean).join('\n'),
     terms: [card.sub === 'flip' ? 'Flip' : '', card.sub === 'token' ? 'Token' : '', card.tributes && !card.stands ? 'Tribute' : '', { quick: 'Quick', continuous: 'Continuous', equip: 'Equip', counter: 'Counter', field: 'Field' }[card.sub] ?? ''].filter(Boolean),
     wiki: card.hidden ? undefined : `card-src-cards-yugioh-core-cards-${slug(card.name)}`,
   };
@@ -96,6 +100,12 @@ function tell(step: Step<DuelBoard>, before: DuelBoard): string {
   }
 }
 
+/** A card of theirs that is there to be read. Not one that is only laid face-down, and not one you have had in your own hand. */
+export function reads({ source, board }: Pick<Step<DuelBoard>, 'source' | 'board'>): boolean {
+  const card = source ? board.cards[source] : undefined;
+  return !card || (!card.hidden && !Object.entries(board.cards).some(([id, c]) => id !== source && c.yours && !c.hidden && c.name === card.name));
+}
+
 export default defineGame<DuelBoard>({
   id: 'yugioh',
   name: 'Yu-Gi-Oh!',
@@ -105,6 +115,7 @@ export default defineGame<DuelBoard>({
     '--t-can': '#e0b04a', '--t-aim': '#b8202f', '--t-good': '#1c7a5e', '--t-bad': '#a81f33', '--t-radius': '3px', '--t-line': 'rgb(244 239 226 / .16)',
     '--t-display': "Optima, Candara, 'Gill Sans', Lato, 'Noto Sans', sans-serif", '--t-font': "Optima, Candara, 'Gill Sans', Lato, 'Noto Sans', sans-serif",
   },
+  drifts: 'heavy', // slabs of stone
   Board: Table,
   Face,
   Picture: Court,
@@ -112,18 +123,23 @@ export default defineGame<DuelBoard>({
   terms,
   about,
   reminder: (board) => (board.you.can_lose >= board.you.life ? 'They can finish you next turn' : board.you.backs.some((id) => id !== null && !board.cards[id]?.up) ? 'They see what your face-down cards let pass' : null),
-  intro: [
-    { title: 'Your face-down cards answer', text: 'Drag a card into the small row to lay it face-down. When they attack or summon, it asks you: now, or not yet? Once it lets something pass, they may guess what it waits for.', picture: <AnswerScreen /> },
-    { title: 'The higher number stands', text: 'Drag a monster onto what it should attack. The weaker one breaks, and its side loses the difference. Summon one monster a turn; the strongest cost you others.', picture: <StrengthScreen /> },
-  ],
+  intro: [{ ...PAGES[0], picture: <AnswerScreen /> }, { ...PAGES[1], picture: <StrengthScreen /> }],
+  Intro: Opening,
   wiki: true,
   tell,
   beat,
+  leaves,
+  goesOn: (step, last) => (last.by === 'you' && letGo(step)) || undefined,
+  reads,
   modeName,
   pickWord,
-  ends,
+  ends: (steps) => {
+    cutAhead(steps);
+    return ends(steps);
+  },
   heavy,
   Story,
+  Ending,
   emptyDeck: 'Whoever must draw from an empty deck loses.',
   turnName: (board) => (board.active === 'you' ? `Your turn ${board.own_turn}` : `Their turn ${board.own_turn}`),
   yourMove: (board) => (board.active === 'you' ? 'Your turn' : 'Your answer'),

@@ -6,6 +6,7 @@
 import type { Cue, Moment, Palette, Voice } from '../../audio';
 import { MODES, bubble, chain, creak, drone, embers, flame, glass, knock, paper, scrape, slap, splash, struck, thud } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
+import { outOf, sentOf } from './sent';
 import { known, sideOf, type Scp } from './types';
 
 const v = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
@@ -88,18 +89,21 @@ const voices: Record<string, Voice> = {
     lever(s, 0, 210, 0.8);
     tube(s, 0.12, 0.5);
   }), 2),
-  win: v(3000, -2, (s) => s.hall(1.4, 1600, -11, () => { // three bolts, and the light stays on
-    bolt(s, 0, 420, 0.7);
-    bolt(s, 0.24, 380, 0.85);
-    thud(s, 0.56, 84, 0.4);
-    iron(s, 0.56, 196, 1.3);
-    for (const [f, amp] of [[196, 0.5], [294, 0.42], [392, 0.3], [588, 0.14]]) s.chain(s.osc('triangle', f, 0.62, 2.2), s.swell(0.62, 0.5, 0.4, 1.2, 0.3 * amp));
+  // The last page, to its picture: the great curtain opens until 0.5 s, and by 0.8 all of it can be read.
+  win: v(2700, -4.5, (s) => s.hall(1, 1600, -11, () => { // the bolt goes back, the light catches and stays on
+    curtain(s, 0, 0.52, 0.8);
+    bolt(s, 0.5, 420, 0.8);
+    tube(s, 0.64, 0.7);
+    thud(s, 0.84, 88, 0.32, 0.8);
+    iron(s, 0.84, 196, 1.1, 0.9);
+    for (const [f, amp] of [[196, 0.5], [294, 0.42], [392, 0.3], [494, 0.2]]) s.chain(s.osc('triangle', f, 0.78, 1.8), s.swell(0.78, 0.3, 0.4, 1, 0.3 * amp));
   }), 1),
-  loss: v(3000, -3, (s) => s.hall(1.2, 900, -10, () => { // the lights go, one after the other, and the water is left
-    for (const [at, f] of [[0, 300], [0.3, 260], [0.62, 215]]) lever(s, at, f, 0.8);
-    s.chain(s.osc('sawtooth', 120, 0, 1.9, 38), s.filter('lowpass', 1100, 0.8, { to: 150, at: 0, until: 1.9 }), s.env(0, 0.02, 1.9, 0.42));
-    thud(s, 0.94, 78, 0.5, 0.9);
-    for (const [at, f] of [[1.7, 1180], [2.25, 940]]) s.tone({ type: 'sine', freq: f, to: f * 1.5, at, dur: 0.09, attack: 0.003, peak: 0.2 });
+  loss: v(2700, -6, (s) => s.hall(1, 900, -10, () => { // the lamps behind it go out, one after the other, and the water is left
+    curtain(s, 0, 0.52, 0.8);
+    for (const [at, f] of [[0.52, 300], [0.78, 260], [1.04, 215]]) lever(s, at, f, 0.8);
+    s.chain(s.osc('sawtooth', 120, 0.52, 1.2, 38), s.filter('lowpass', 1100, 0.8, { to: 150, at: 0.52, until: 1.7 }), s.env(0.52, 0.02, 1.2, 0.4));
+    thud(s, 1.3, 80, 0.4, 0.8);
+    for (const [at, f] of [[1.75, 1180], [2.12, 940]]) s.tone({ type: 'sine', freq: f, to: f * 1.5, at, dur: 0.09, attack: 0.003, peak: 0.24 });
   }), 1),
 
   // ---- matches and lamps, money, what is laid
@@ -146,6 +150,17 @@ const voices: Record<string, Voice> = {
     const f = s.vary(220, 0.04);
     for (const x of [f, f * 1.51]) s.chain(s.osc('triangle', x, 0.03, 0.42, x * 1.26), s.swell(0.03, 0.1, 0.05, 0.24, 0.16));
   }),
+  fuse: v(420, -15, (s) => { // it runs along the floor to where the lamps are
+    s.burst({ at: 0, dur: 0.38, type: 'bandpass', freq: 420, to: 1700, q: 1.2, attack: 0.3 });
+    embers(s, 0.02, 0.34, 12, 0.7);
+  }),
+  wades: v(620, -21, (s) => { // somebody shifts their feet in the water
+    splash(s, 0, 0.36, 820, 360, 0.5, 1);
+    splash(s, 0.24, 0.2, 640, 380, 0.25, 1);
+  }),
+  confers: v(560, -21, (s) => { // cards that are gone through, behind a window
+    for (const [i, at] of [0, 0.1, 0.19, 0.27, 0.34].entries()) paper(s, at + s.between(0, 0.015), 0.07, 1500 + 160 * i, 2700 + 200 * i);
+  }),
   wreck: v(1000, -3, (s) => s.hall(0.6, 1400, -12, () => {
     creak(s, 0, 0.16, 90, 0.7);
     thud(s, 0.17, 92, 0.3);
@@ -169,6 +184,29 @@ const voices: Record<string, Voice> = {
       boot(s, at, 0.35);
     }
   }, 3),
+  rung: v(200, -13, (s) => { // one of them, while the guards are asked
+    struck(s, { at: 0, f: s.vary(440, 0.07), ring: 0.09, peak: 0.8, modes: MODES.bar, dull: 0.7 });
+    boot(s, 0.01, 0.4);
+  }),
+  listens: v(900, -19, (s) => s.hall(0.7, 1500, -10, () => { // a hand on iron, and a drop falls below them
+    struck(s, { at: 0, f: s.vary(640, 0.08), peak: 0.3, ring: 0.09, dull: 0.5 });
+    bubble(s, s.between(0.3, 0.5), s.between(700, 1150), 0.5);
+  })),
+  step: v(170, -13, (s) => boot(s, 0, 0.9)),
+  tries: v(260, -11, (s) => { // it is shaken, and holds
+    for (const [at, amp] of [[0, 1], [0.07, 0.6], [0.125, 0.8]]) {
+      struck(s, { at, f: s.vary(300, 0.05), ring: 0.07, peak: amp, modes: MODES.casting, dull: 1.2 });
+      knock(s, at, 1500, 0.5 * amp, 0.009);
+    }
+  }),
+  out: v(300, -9, (s) => { // a lamp goes, and what hummed in it
+    lever(s, 0, s.vary(280, 0.05), 0.8);
+    s.chain(s.osc('sawtooth', 120, 0.02, 0.24, 48), s.filter('lowpass', 900, 0.7, { to: 200, at: 0.02, until: 0.24 }), s.env(0.02, 0.01, 0.22, 0.25));
+  }, 2),
+  lever: v(240, -13, (s) => { // a hand on it, above them
+    lever(s, 0, s.vary(300, 0.05), 0.7);
+    creak(s, 0.03, 0.14, 130, 0.35);
+  }),
   away: v(900, -13, (s) => {
     for (let i = 0; i < 4; i++) boot(s, i * 0.19 + s.between(0, 0.02), 0.95 - i * 0.22);
   }, 2),
@@ -276,14 +314,14 @@ const rooms = {
       s.from(-0.35, () => s.air({ type: 'bandpass', freq: 480, q: 1.1, peak: 0.168, sways: { times: 5, by: 0.4, moves: 0.16 } }));
       s.from(0.45, () => s.air({ type: 'bandpass', freq: 1150, q: 1.6, peak: 0.056, sways: { times: 9, by: 0.6, moves: 0.2 } }));
       s.air({ type: 'lowpass', freq: 210, q: 0.5, peak: 0.16, sways: { times: 3, by: 0.4 } });
-      for (const [at, pan] of [[3.4, 0.7], [29, -0.6]] as const) s.from(pan, () => { for (const [late, peak] of [[0, 0.1], [0.21, 0.08], [0.5, 0.15]] as const) tube(s, at + late, peak); });
+      for (const [at, pan] of [[3.4, 0.7], [29, -0.6]] as const) s.from(pan, () => { for (const [late, peak] of [[0, 0.08], [0.21, 0.06], [0.5, 0.11]] as const) tube(s, at + late, peak); });
       s.hall(1.5, 700, -3, () => s.from(0.5, () => { for (let i = 0; i < 5; i++) boot(s, 18 + i * 0.7 + s.between(0, 0.06), 0.13 - 0.02 * i); }));
       s.from(-0.2, () => s.strew(32, (at) => bubble(s, at, s.between(260, 620), s.between(0.02, 0.08))));
       s.hall(1.8, 1500, -4, () => s.strew(16, (at) => {
         const f = s.between(680, 1500);
-        s.from(s.between(-0.8, 0.8), () => s.tone({ type: 'sine', freq: f, to: f * s.between(1.3, 1.7), at, dur: s.between(0.05, 0.1), attack: 0.003, peak: s.between(0.12, 0.38) }));
+        s.from(s.between(-0.8, 0.8), () => s.tone({ type: 'sine', freq: f, to: f * s.between(1.3, 1.7), at, dur: s.between(0.05, 0.1), attack: 0.003, peak: s.between(0.11, 0.27) }));
       }));
-      s.hall(2.4, 500, -2, () => s.strew(2, (at) => s.from(s.between(-0.7, 0.7), () => iron(s, at, s.between(130, 170), 0.8, 0.1)))); // a door, far off
+      s.hall(2.4, 500, -2, () => s.strew(2, (at) => s.from(s.between(-0.7, 0.7), () => iron(s, at, s.between(130, 170), 0.8, 0.065)))); // a door, far off
     },
   },
   /** At the doors, and near the end: what is behind the curtains can be heard. */
@@ -312,6 +350,12 @@ const SELF = new Set(['run', 'close', 'break', 'way', 'take', 'open', 'reveal', 
 
 function ofMove({ step, before, after, usual, theirs }: Moment<Scp>): Cue[] {
   const card = step.source ? after.cards[step.source] ?? before.cards[step.source] : undefined;
+  const from = outOf(step);
+  if (from) { // what comes out of the office or the water says itself on its way (`Sent.tsx`, `Water.tsx`)
+    if (step.kind === 'end_turn') return usual.filter((cue) => cue.voice !== 'draw');
+    if (step.source === null && (from === 'office' || sentOf(before, after).length)) return [];
+    if (step.source !== null && step.kind === 'play' && from === 'water') return [{ voice: 'play' }]; // and whoever that is comes up later (`useHired`)
+  }
   switch (step.kind) {
     case 'gain': return purse(before, after, theirs ? 'foe' : 'you');
     case 'draw': return [{ voice: 'draw' }];
@@ -332,9 +376,10 @@ const bared = (before: Scp, after: Scp): Cue[] => {
 };
 
 function ofBeat({ step, beat, before, after, usual }: Moment<Scp>): Cue[] {
-  const drawn = usual.filter((cue) => cue.voice === 'draw');
+  const seen = outOf(step) && sentOf(before, after).some((one) => one.what === 'draw'); // it is heard on its way
+  const drawn = seen ? [] : usual.filter((cue) => cue.voice === 'draw');
   if (!beat) return step.kind === 'draw' || SELF.has(step.kind) ? [] : [...drawn, ...bared(before, after)];
-  if (SELF.has(String(beat.kind))) return [];
+  if (SELF.has(String(beat.kind)) || beat.sent) return [];
   switch (beat.kind) {
     case 'back': return [{ voice: 'away', pan: -0.3 }];
     case 'burn': return [{ voice: 'ashes' }];

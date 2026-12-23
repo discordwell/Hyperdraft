@@ -1,10 +1,11 @@
 /** What breaks, breaks into pieces: the frame lays a copy of what is gone where it stood (`data-gone`), and it falls apart here. */
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
 import { chips, dust, footOf, rays } from './grit';
+import { gulp, swallow } from './maw';
 import { ready } from './paintings';
-import type { Tone } from './Slab';
+import { panOf, useCourt, type Tone } from './Slab';
 import { STONE } from './stone';
 import type { DuelBoard } from './types';
 
@@ -94,7 +95,7 @@ export function fall(copy: HTMLElement) {
     body.append(bit);
     const far = 0.55 + Math.random() * 0.95, spin = (Math.random() - 0.5) * 260, own = ` ${lay} translate(${left.toFixed(1)}px, ${up.toFixed(1)}px)`, lift = 16 + Math.random() * 34;
     bit.animate([
-      { transform: `translate(0px, 0px)${own}`, opacity: 1, easing: 'cubic-bezier(.1,.7,.5,1)' },
+      { transform: `translate(${(x * 0.09).toFixed(1)}px, ${(y * 0.07).toFixed(1)}px)${own} rotate(${(spin * 0.02).toFixed(1)}deg)`, opacity: 1, easing: 'cubic-bezier(.1,.7,.5,1)' },
       { transform: `translate(${x * 0.95 * far}px, ${y * 0.6 * far + away * 40 * far - lift}px)${own} rotate(${spin * 0.3}deg)`, opacity: 1, offset: 0.26, easing: 'cubic-bezier(.5,0,.8,.5)' },
       { transform: `translate(${x * 1.75 * far}px, ${y * 1.05 * far + away * 66 * far + (58 + Math.random() * 34) * down}px)${own} rotate(${spin}deg)`, opacity: 1, offset: 0.68, easing: 'ease-out' },
       { transform: `translate(${x * 1.85 * far}px, ${y * 1.1 * far + away * 68 * far + (60 + Math.random() * 34) * down}px)${own} rotate(${spin * 1.04}deg)`, opacity: 0 },
@@ -175,17 +176,30 @@ function sink(copy: HTMLElement, to: { x: number; y: number }) {
   setTimeout(() => node.remove(), SINKS + delay);
 }
 
+/** It was held up, and goes from there (Passing.tsx). */
+const quiet = (copy: HTMLElement) => { copy.style.visibility = 'hidden'; };
+
 /** How what leaves the court goes: as the beat has it, or, after all of them, the used card itself. */
-const goes = (what: string | undefined, node: HTMLElement) => (what === 'tribute' ? rise : !what && node.dataset.up !== undefined && node.classList.contains('yg-back') ? spend : fall)(node);
+const goes = (what: string | undefined, node: HTMLElement) => (what === 'tribute' ? rise : !what && node.dataset.up !== undefined && node.classList.contains('yg-back') ? (node.dataset.away !== undefined ? quiet : spend) : fall)(node);
 
 export function Shards() {
-  const { table } = usePlay<DuelBoard>(), beat = useRef<string>();
-  beat.current = (table.beat as { what?: string } | null)?.what;
+  const { table, el } = usePlay<DuelBoard>(), court = useCourt(), now = table.beat as { what?: string; card?: string; who?: 'you' | 'foe' } | null, beat = useRef<string>();
+  beat.current = now?.what;
+  const eats = now?.what === 'swallow' && now.card ? { id: now.card, el, ms: table.beatMs } : null, eater = useRef(eats);
+  eater.current = eats;
+  useLayoutEffect(() => {
+    if (eats) gulp(eats.ms, panOf(court, footOf(el(`thing:${eats.id}`))?.x ?? court.W / 2), now!.who === 'foe');
+  }, [eats && `${table.coming?.n}.${table.beats.length}`]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const over = document.querySelector('.t-moving');
     if (!over || still() || typeof MutationObserver === 'undefined') return;
     const watch = new MutationObserver((list) => {
       for (const { addedNodes } of list) for (const node of addedNodes) if (node instanceof HTMLElement && node.dataset.gone && node.classList.contains('yg-block')) {
+        const eats = eater.current, by = eats?.el(`thing:${eats.id}`)?.querySelector<HTMLElement>('.yg-body');
+        if (by) {
+          swallow(node, eats!.id, by, eats!.ms);
+          continue;
+        }
         const hole = /^(destroy|banish)$/.test(beat.current ?? '') && mouth(node);
         if (hole) sink(node, hole);
         else if (node.dataset.gone === 'dies') goes(beat.current, node);
