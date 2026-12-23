@@ -5,7 +5,7 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Action, CaseDef, Game, GameState, PlayableCardDef } from "@yard/core";
-import { continueRetired, contentHash, createLog, dealsOf, fightOffer, gameForRun, isOffered, legalActions, newRun, observe, relicPool, rewardsOf, seed, step, withNamedTuning } from "@yard/core";
+import { cardText, continueRetired, contentHash, createLog, dealsOf, fightOffer, gameForRun, isOffered, legalActions, newRun, observe, relicPool, rewardsOf, seed, step, withNamedTuning } from "@yard/core";
 import { damage } from "../src/dsl.ts";
 import { WITNESSES, content, noir as shipped, witnessOf } from "../src/index.ts";
 import { POST, attackCard, caseOf, caseShape, edit, enc, end, gameWith, play, skill, start, symbolsGoal } from "./verify/helpers.ts";
@@ -159,6 +159,12 @@ describe("Mrs. Abernathy", () => {
     while (s.screen.screen === "encounter") s = end(game, s, enc(s).piles.hand.slice(0, 2).map((h) => h.uid as number));
     const left = Object.keys(s.run.deck).map(Number);
     expect([left.includes(dear[2]!), left.includes(dear[3]!), left.includes(pocket)]).toEqual([false, false, true]);
+  });
+
+  // Regression (a player, 2026-12-23): the Hangover said "Can never be removed" and the hatchet removed it.
+  it("the Hangover says the hatchet takes it out, and says it nowhere else", () => {
+    const hangover = (g: Game) => cardText({ game: g, combat: null }, g.content.cards[g.content.hardJunk]!, false);
+    expect([hangover(game), hangover(shipped)]).toEqual(["Stays in your deck until the hatchet takes it out.", "Can never be removed."]);
   });
 
   it("the turn can be ended with no card left anywhere, and the fight goes on", () => {

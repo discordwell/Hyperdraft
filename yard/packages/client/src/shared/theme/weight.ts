@@ -108,3 +108,9 @@ export function joltOf(amount: number, attacker: Weight | null, of: Struck = {})
   if (heavyBlow(amount, attacker) || of.shot === true || of.fells === "last") return 8;
   return amount >= 10 ? 4 : 0;
 }
+
+/**
+ * When one who goes down is on the floor, in ms at Normal from the start of his fall: a figure goes over by its joints
+ * this long (stage/director.ts). The thud of it falls there (audio/cues.ts).
+ */
+export const FALL_LANDS_MS = 340;

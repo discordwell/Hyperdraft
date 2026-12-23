@@ -115,7 +115,9 @@ for (const change of changes) {
   const n = Math.min(Number(many), fit.length);
   const pick = Array.from({ length: n }, (_, i) => fit[Math.floor((i * fit.length) / n)]!).filter((_, i) => i % of === part);
   const pairs = pick.map((b) => [asItWas(b), fight(b, changed(b.run, change)!, 0)] as const);
-  const apart = (f: (x: Fought) => number): string => { const v = pairs.map(([x, y]) => f(y) - f(x)), m = mean(v); return `${m.toFixed(1)} +- ${Math.sqrt(v.reduce((a, x) => a + (x - m) ** 2, 0) / Math.max(1, v.length - 1) / Math.max(1, v.length)).toFixed(1)}`; };
+  const apart = (f: (x: Fought) => number, of = pairs): string => { const v = of.map(([x, y]) => f(y) - f(x)), m = mean(v); return `${m.toFixed(1)} +- ${Math.sqrt(v.reduce((a, x) => a + (x - m) ** 2, 0) / Math.max(1, v.length - 1) / Math.max(1, v.length)).toFixed(1)}`; };
+  // A fight that is lost is a short one: how much sooner it is over is read where it was won both ways.
+  const both = pairs.filter(([x, y]) => !x.lost && !y.lost);
   const of2 = (f: (x: Fought) => number): string => `${mean(pairs.map(([x]) => f(x))).toFixed(1)} -> ${mean(pairs.map(([, y]) => f(y))).toFixed(1)}`;
-  console.log(JSON.stringify({ change, act: act.join(","), fights: pairs.length, health: of2((x) => x.cost), healthApart: apart((x) => x.cost), lost: `${pairs.filter(([x]) => x.lost).length} -> ${pairs.filter(([, y]) => y.lost).length}`, turns: of2((x) => x.turns), turnsApart: apart((x) => x.turns), actsATurn: of2((x) => x.acts / x.turns) }));
+  console.log(JSON.stringify({ change, act: act.join(","), fights: pairs.length, health: of2((x) => x.cost), healthApart: apart((x) => x.cost), lost: `${pairs.filter(([x]) => x.lost).length} -> ${pairs.filter(([, y]) => y.lost).length}`, turns: of2((x) => x.turns), turnsApart: apart((x) => x.turns, both), actsATurn: of2((x) => x.acts / x.turns) }));
 }

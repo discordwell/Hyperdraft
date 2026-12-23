@@ -16,9 +16,8 @@ import { standAt } from "../shared/layout/stand.ts";
 import { artIdOf } from "../shared/assets/catalog.ts";
 import { skin } from "../shared/theme/skin.ts";
 import type { Weight } from "../shared/theme/weight.ts";
-import { ACT_LEAD, HARD_LEAD, actLead, heavyBlow, joltOf, stepOutMs, stopOf, weightOf } from "../shared/theme/weight.ts";
+import { ACT_LEAD, FALL_LANDS_MS, HARD_LEAD, actLead, heavyBlow, joltOf, stepOutMs, stopOf, weightOf } from "../shared/theme/weight.ts";
 import type { Fells } from "../shared/timeline/blows.ts";
-import { FALL } from "../shared/timeline/durations.ts";
 import type { AugiePose } from "../shared/theme/poses.ts";
 import { Channel, Steps, ease, strides } from "./motion.ts";
 import type { Ease } from "./motion.ts";
@@ -2129,7 +2128,7 @@ export class Director {
       r.drain.to(t + RUN.from, RUN.ms, 1, ease.in);
       r.leaveAt = t + RUN.from + RUN.ms;
     } else if (how === "killed" && (falls || jointed) && !boss) {
-      const ms = jointed ? FALL : FALL_MS;
+      const ms = jointed ? FALL_LANDS_MS : FALL_MS;
       r.pose.cut(t, "defeat");
       r.knock.set(t, r.knock.at(t));
       this.fallInto(r, t, ms);
@@ -2145,10 +2144,10 @@ export class Director {
     } else if (how === "killed") {
       // A boss holds its defeat painting before it goes (named, 4.10: 400 to 800 ms).
       // One with no painting of it goes over by his joints, which takes longer, and lies there as long.
-      const at = boss ? BOSS_FALL + (jointed ? FALL : 0) : 0;
+      const at = boss ? BOSS_FALL + (jointed ? FALL_LANDS_MS : 0) : 0;
       r.pose.cut(t, boss ? "defeat" : "hit");
       r.knock.set(t, r.knock.at(t));
-      if (boss) this.fallInto(r, t, jointed ? FALL : FALL_MS);
+      if (boss) this.fallInto(r, t, jointed ? FALL_LANDS_MS : FALL_MS);
       r.squash.to(t + at + 60, 220, 0.12, ease.out);
       r.tilt.to(t + at + 60, 220, -this.lv(6 * DEG), ease.out);
       if (boss && jointed) r.alpha.to(t + at + beat.drainAt, beat.gone - beat.drainAt, 0, ease.inOut);

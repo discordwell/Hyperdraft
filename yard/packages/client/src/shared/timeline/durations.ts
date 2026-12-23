@@ -6,7 +6,7 @@
 import type { BlockKind, GameEvent, GameEventKind } from "@yard/core";
 import { skin } from "../theme/skin.ts";
 import type { Weight } from "../theme/weight.ts";
-import { actLead, stopOf } from "../theme/weight.ts";
+import { FALL_LANDS_MS, actLead, stopOf } from "../theme/weight.ts";
 import type { Blow } from "./blows.ts";
 import { goesOn } from "./blows.ts";
 import type { Actor, BeatKind, EventOf, MarkKind } from "./cue.ts";
@@ -19,8 +19,6 @@ export const SYMBOL_EVERY = 90;
 export const BREATH = 80;
 /** A stamp comes down. */
 export const STAMP = 110;
-/** A body goes over by its joints, and meets the floor. */
-export const FALL = 340;
 /** One card of the leaving hand after the other. */
 export const HAND_OUT_EVERY = 35;
 /** As a case closes: the quiet once the last man lies, the file coming out of its corner, and the stamp standing on it. */
@@ -137,7 +135,7 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   keptOut: () => fixed(350),
   moved: () => fixed(350),
   // He falls, and lies there while the game goes on; with more blows of the same deed to come, it goes on at once.
-  defeated: (e, c) => (e.how === "fled" ? fixed(350) : c.weight?.(e.enemy) === "boss" ? fixed(BOSS_DOWN) : { dur: 1080, gap: goesOn(c.blow) ? 60 : FALL, runsOn: true }),
+  defeated: (e, c) => (e.how === "fled" ? fixed(350) : c.weight?.(e.enemy) === "boss" ? fixed(BOSS_DOWN) : { dur: 1080, gap: goesOn(c.blow) ? 60 : FALL_LANDS_MS, runsOn: true }),
   triggered: () => fixed(250),
   // Bubbles flip together: an intent right after another starts with it.
   intent: (_e, c) => ({ dur: 150, gap: 150, attach: c.prev?.e === "intent" }),

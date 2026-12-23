@@ -21,21 +21,11 @@ import type { StageApp } from "./app.ts";
 import type { DirectorEnv } from "./director.ts";
 import { StageFallback } from "./fallback.tsx";
 import { stageFit } from "./fit.ts";
+import { faceOf } from "../shared/app/face.ts";
 import { stageReach, stageStands } from "./reach.ts";
 import { stageResolution } from "./resolution.ts";
 import { motionLevel } from "./level.ts";
 import type { StageScene } from "./scene.ts";
-
-/** A card's face by uid, from the newest observation: the run's deck, then the encounter's piles (a card made this encounter). */
-function faceOf(store: Store, uid: number): CardFaceView | null {
-  const s = store.getSnapshot();
-  const deck = s.obs?.run.deck.find((c) => c.uid === uid);
-  if (deck !== undefined) return deck;
-  const enc = s.encounter;
-  if (enc === null) return null;
-  for (const c of [...enc.hand, ...enc.discard, ...enc.exhausted, ...enc.habits, ...enc.window]) if (c.uid === uid) return c;
-  return null;
-}
 
 /** What the director reads from the game: the poses of §8.2 and whether an act is an attack. */
 export function stageEnv(store: Store): Omit<DirectorEnv, "hasArt"> {

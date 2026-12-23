@@ -146,11 +146,5 @@ export const skinA: Skin = {
     musicLufs: -18,
     ambienceLufs: -18,
     truePeak: -1,
-    effectPeak: -10,
-    uiPeak: -16,
-    gain: { master: -3, music: -6, ambience: -15, effects: 0, ui: -4 },
-    duckMusic: { db: -7, downMs: 30, upMs: 300 },
-    musicCrossfade: 700,
-    voices: { effects: 3, ui: 1 },
   },
 };
