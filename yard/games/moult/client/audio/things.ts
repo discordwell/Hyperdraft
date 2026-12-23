@@ -5,11 +5,12 @@
 import { fx, ground, hollow, horn, plate, swell, timber } from "./matter.ts";
 import type { Body, Take } from "./matter.ts";
 import { COMES, HARD, LANDS } from "../stage/told.ts";
+import { CUTS } from "../pages/times.ts";
 
 /** What a bowed string stands on (desk.ts `box`). */
 const gutBox: Body = [{ f: 225, t: 0.03, a: 1 }, { f: 430, t: 0.022, a: 0.8 }, { f: 118, t: 0.05, a: 0.9 }, { f: 1050, t: 0.01, a: 0.35 }];
 /** Calfskin, held at one end: a drum with nothing to hold it tight. */
-const skin = (f: number, t = 0.03): Body => [{ f, t, a: 1 }, { f: f * 1.59, t: t * 0.7, a: 0.7 }, { f: f * 2.63, t: t * 0.45, a: 0.5 }, { f: f * 4.1, t: t * 0.3, a: 0.35 }];
+export const skin = (f: number, t = 0.03): Body => [{ f, t, a: 1 }, { f: f * 1.59, t: t * 0.7, a: 0.7 }, { f: f * 2.63, t: t * 0.45, a: 0.5 }, { f: f * 4.1, t: t * 0.3, a: 0.35 }];
 /** A small leaf drawn over others: the nap of it, and the end of it let go. */
 const slip = (t: Take, at: number, dur: number, from: number, to: number, peak: number): void => {
   t.band(at, dur, { f: [from * 0.8, to * 0.8], q: 0.9, peak: 0.5 * peak, shape: (u) => swell(u, 0.35, 0.4), rough: 0.9 });
@@ -85,6 +86,13 @@ export const THINGS = {
   "card.gone": fx(300, -10, 3, (t) => {
     scrape(t, 0, 0.11, 0.9);
     scrape(t, 0.14, 0.09, 0.6);
+  }),
+  /** The knife goes down through a leaf beside its fold in one draw (pages/cut.ts, times.ts CUTS), and it comes away. */
+  "card.cut": fx(320, -8, 3, (t) => {
+    const long = CUTS.cut / 1000;
+    t.creak(0, long, { slips: [260, 420], body: skin(t.vary(880, 0.06), 0.01), peak: 0.8, rise: 0.15, fall: 0.15, loose: 0.5 });
+    t.band(0, long, { f: [2300, 3600], q: 0.8, peak: 0.6, rough: 0.6, shape: (u) => swell(u, 0.12, 0.12) });
+    t.strike(long, skin(t.vary(430, 0.05), 0.03), 0.8, 0.0014, 0.5);
   }),
   /** A foe is dead: its colour is scraped off the leaf, and then the drawing under it. The stage's own strokes (company.ts SCRAPES_MS). */
   "scraped": fx(1020, -13, 3, (t) => {

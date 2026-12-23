@@ -21,7 +21,7 @@ import { CAST, OVER, STAGGERS_MS } from "./stage/company.ts";
 import { waits } from "./stage/scene.ts";
 import { SUIT } from "./stage/suit.ts";
 import { HERO, enemyId, weightOf } from "./table.tsx";
-import { SLEEPS, TAKES_MS, WALK_MS } from "./pages/times.ts";
+import { CUTS, SLEEPS, TAKES_MS, UPGRADE_MS, WALK_MS } from "./pages/times.ts";
 import { tradeMs } from "./pages/trade.ts";
 
 /** After the cut to its page (300) a fight waits till they have walked on; then her paint climbs, and then the hand is dealt. */
@@ -163,7 +163,8 @@ function happened(e: Extract<GameEvent, { readonly e: "mech" }>, at: At): readon
     }
     case "smelt": return foe === null ? [] : [own("smelt", foe, 0)];
     case "limb": case "pinch": return e.ev === "limb" ? [own("limb", HERO, 0)] : [];
-    case "stood": return [own("stood", HERO, still ? 0 : 200)];
+    // With what still lies behind her.
+    case "stood": return [own("stood", HERO, still ? 0 : 200, { n: viewOf(fightOf(at.obs) ?? {})?.cast ?? 0 })];
     // One a foe is shut in is not the one that stands before her.
     case "castHit": return foe !== null ? [own("stir", foe, 0)] : [{ beat: "hit", who: CAST, amount: e.n, blocked: false, by: null }];
     case "castBroken": return foe !== null ? [own("out", foe, 0)] : [own("castBroken", HERO, 0)];
@@ -186,13 +187,14 @@ function happened(e: Extract<GameEvent, { readonly e: "mech" }>, at: At): readon
     // He is there and back in it before anybody strikes.
     case "dresses": return poses(uid, at, 800);
     case "shuts": case "opens": case "climbs": case "halfCast": case "staysOn": case "shedOff": case "headless": return poses(uid, at, 160);
-    // The jaws go off in the middle of her turn: no block of the foe's own says that it strikes.
-    case "springs": {
+    // The jaws go off in the middle of her turn, or the guards are on her: no block of the foe's own says that it strikes.
+    case "springs": case "disobeys": {
       const it = uid === undefined ? null : foeAt(uid, at);
-      if (foe === null || it === null) return [];
-      const move: Move = { foe: it.enemy as string, move: "jaws", hits: 1, most: e.n, through: false };
-      return [...poses(uid, at, 0), own(moveWord(move), foe, still ? 0 : lead(moveBlow(move)), { to: HERO })];
+      if (foe === null || it === null || e.n === 0) return [];
+      const move: Move = { foe: it.enemy as string, move: e.ev === "springs" ? "jaws" : "guards", hits: 1, most: e.n, through: false };
+      return [...(e.ev === "springs" ? poses(uid, at, 0) : []), own(moveWord(move), foe, still ? 0 : lead(moveBlow(move)), { to: HERO })];
     }
+    case "eatsShell": return foe === null ? [] : [own("eats", foe, still ? 0 : 760)];
     case "pullsOn": {
       const into = uid === undefined ? null : ((fightOf(at.obs)?.enemies ?? []).find((x) => x.uid === uid)?.enemy ?? null);
       return foe === null || into === null ? [] : [own(`puts:${into as string}`, foe, still ? 0 : 860, (into as string) === "loy_cast" ? { to: CAST } : {})];
@@ -289,6 +291,11 @@ function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
     case "relic": case "cardGained": case "favor":
       if (at.level === "off" || !["fence", "reward"].includes(within[0]?.block ?? "")) return [];
       return [{ beat: "hold", ms: atOyster(at.before) ? SHUTS_MS : TAKES_MS.goes + TAKES_MS.lands }];
+    // One she works on herself is seen being written anew (pages/rewrite.tsx).
+    case "cardUpgraded":
+      return at.level === "off" || at.before?.screen.view !== "study" ? [] : [{ beat: "hold", ms: UPGRADE_MS, press: "ends" }];
+    case "cardRemoved":
+      return at.level === "off" || at.before?.screen.view !== "fence" ? [] : [{ beat: "hold", ms: CUTS.cut + CUTS.falls, press: "ends" }];
     case "encounterStarted":
     case "encounterEnded":
     case "day":

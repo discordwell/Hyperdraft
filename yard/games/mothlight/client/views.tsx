@@ -8,7 +8,7 @@ import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { moodBehind, moodOf } from "./skin/light.ts";
-import { tellsOf } from "./skin/tells.ts";
+import { healthOf, tellsOf } from "./skin/tells.ts";
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
@@ -140,7 +140,7 @@ export function scene(m: Model, box: Parameters<Views<Shape>["stage"]>[1], dress
     backdrop: game.content.cases[enc.case.id]!.place.plate,
     figures: l.figures.map((f) => {
       const e = enemies.find((x) => enemyId(x.uid) === f.id);
-      return { id: f.id, art: e === undefined ? "hero" : `enemy/${e.enemy}`, faces: e === undefined ? "right" : "left", feet: { x: f.feet.x - sea.x, y: f.feet.y - sea.y }, height: f.height, weight: e === undefined ? "medium" : weightOf(e.enemy), kind: "fighter", dark: false, ...(e === undefined ? {} : { mood: tellsOf(o, v, e) }) };
+      return { id: f.id, art: e === undefined ? "hero" : `enemy/${e.enemy}`, faces: e === undefined ? "right" : "left", feet: { x: f.feet.x - sea.x, y: f.feet.y - sea.y }, height: f.height, weight: e === undefined ? "medium" : weightOf(e.enemy), kind: "fighter", dark: false, mood: e === undefined ? { ...healthOf(o, m.view?.hp), block: v?.block ?? enc.block } : tellsOf(o, v, e) };
     }),
     acting: null,
     bandTop: l.bandTop - sea.y,
@@ -164,7 +164,7 @@ export function behind(m: Model, box: DesignBox, page: PageKind): StageScene | n
     rect: sea,
     mood: moodBehind(o, !OPEN.has(page) && !study, beaconLit(o)),
     backdrop: BETWEEN,
-    figures: [{ ...pip, art: "hero", feet: { x: pip.feet.x - sea.x, y: pip.feet.y - sea.y }, weight: "medium", kind: "fighter", dark: false }],
+    figures: [{ ...pip, art: "hero", feet: { x: pip.feet.x - sea.x, y: pip.feet.y - sea.y }, weight: "medium", kind: "fighter", dark: false, ...(o === null ? {} : { mood: healthOf(o) }) }],
     acting: null,
     bandTop: sea.h,
   };

@@ -312,14 +312,14 @@ function splitter(es: EncSim): EffectSource {
 /** Why nothing can make her moult now, or null. */
 function whyStuck(es: EncSim, s: Fight, counts = es.enc.player.block): string | null {
   if (holdsRule(es, "riveted")) return "You have riveted it shut.";
-  if (counts === 0) return "You have no Shell to climb out of.";
+  if (counts === 0) return "No Shell on.";
   return null;
 }
 function whyNotMoult(es: EncSim, s: Fight): string | null {
   const stuck = whyStuck(es, s);
   if (stuck !== null) return stuck;
   const health = moultHealth(es, s);
-  if (health === Infinity) return "You have moulted this turn.";
+  if (health === Infinity) return "Moulted this turn.";
   if (es.run.hp <= health) return "Another moult would kill you.";
   if (es.enc.player.energy < moultCost(es)) return `A moult costs ${moultCost(es)} energy.`;
   return null;
@@ -848,7 +848,7 @@ export type MoultView = {
   /** `old`: how much of her Shell is still on from last turn. `idle`: how much of it gives no Might this turn. */
   readonly holds: number; readonly shell: number; readonly old: number; readonly idle: number; readonly soft: boolean;
   /** The turn's own moult: why it cannot be done now, or null; what it costs, in energy and in health; what it would give; who would smell it. */
-  readonly moult: { readonly why: string | null; readonly cost: number; readonly health: number; readonly might: number; readonly left: number; readonly smells: readonly EnemyUid[]; readonly after: number };
+  readonly moult: { readonly why: string | null; readonly cost: number; readonly health: number; readonly might: number; /** And what the foes take of it. */ readonly taken?: number; readonly left: number; readonly smells: readonly EnemyUid[]; readonly after: number };
   readonly limbs: number; readonly lost: number; readonly fewer: number;
   readonly cast: number; readonly stand: { readonly hp: number; readonly of: number } | null;
   readonly eyes: number; readonly slip: number; readonly grips: readonly { readonly foe: EnemyUid; readonly n: number }[];
@@ -872,7 +872,7 @@ export const RULES = [
   { id: "moult.moult", text: `Once a turn, for ${TUNING.cost} energy, moult: shed all your Shell. Gain 1 Might for every ${TUNING.per} Shell shed, your shell holds ${TUNING.grows} more, and lost limbs grow back. Shell still on from last turn counts double.` },
   { id: "moult.smell", text: "Foes smell a moult. One that was going to do anything but attack goes for you instead." },
   { id: "moult.limb", text: "Each limb you have lost is one card fewer drawn each turn. A moult grows them all back. You start with four and never lose the last." },
-  { id: "moult.cast", text: "The cast is the last shell you shed. It does nothing by itself; some cards use it. Stood up in front of you, it takes the hits first." },
+  { id: "moult.cast", text: "The cast is the last shell you shed. Cards use it. A cast that stands in front of you takes the hits before you do. With one behind you and one in front, cards use the one behind you first." },
 ] as const;
 
 const PAYLOAD = "moult";

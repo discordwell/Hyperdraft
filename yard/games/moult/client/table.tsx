@@ -24,7 +24,7 @@ import { tallOf } from "./stage/outline.ts";
 import { NextShell } from "./stage/NextShell.tsx";
 import { CAST_AT, grown, inPit, pitOf } from "./stage/told.ts";
 import { backBy, fromAbove, loomsBy, reachOf, risesOf, signOf } from "./stage/reach.ts";
-import { phoneLayout } from "./stage/phone.tsx";
+import { phoneLayout, rowOf } from "./stage/phone.tsx";
 import { SUIT, inSuit, lordAt, lordOf, onKnees } from "./stage/suit.ts";
 import { waitingOn, waitingOnFoe } from "./stage/waits.ts";
 
@@ -147,8 +147,7 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
   // Everyone the fight began with has a place, and keeps it; more come in between, and the fallen give theirs up only for want of room.
   const alive = foes.map((e): Foe => ({ uid: e.uid as unknown as number, enemy: e.enemy as string }));
   // One that has become another since is as large as what it is now.
-  const start = began(enc.case.id as string).map((x) => alive.find((e) => e.uid === x.uid) ?? x);
-  const all = [...start, ...alive.filter((e) => !start.some((x) => x.uid === e.uid))];
+  const all = rowOf(began(enc.case.id as string), alive);
   const least = (row: readonly Foe[]) => row.length * (PLATE_LEAST + GAP);
   const outside = all.filter((e) => !inSuit(e.enemy, all)), row = least(outside) <= room ? outside : alive.filter((e) => !inSuit(e.enemy, all));
   const top = ground - win.y - UNDER.top;
@@ -374,9 +373,9 @@ export function landing(i: Intent | null, e: EnemyView, enc: EncounterView | nul
 /** The presented numbers of a figure, else the observation's. */
 type Presented = NonNullable<View["encounter"]>;
 
-/** The hero's plate. On his turn (`turn`) its bar is striped over the health that ending the turn now would cost him, and pointing at it says the number. */
-export function heroPlate(o: Observation, enc: EncounterView, v: Presented | null, hp: number, turn = false): PlateModel {
-  const loses = Math.min(hp, coming(enc.incoming).afterBlock);
+/** The hero's plate. On his turn (`turn`) its bar is striped over the health that ending the turn now would cost him (`dear`: that what he is about to do costs him with it), and pointing at it says the number. */
+export function heroPlate(o: Observation, enc: EncounterView, v: Presented | null, hp: number, turn = false, dear?: number): PlateModel {
+  const loses = Math.min(hp, dear ?? coming(enc.incoming).afterBlock);
   const after = loses === 0 ? "If you end the turn now you lose none." : loses === hp ? "If you end the turn now you die." : `If you end the turn now you have ${hp - loses}.`;
   return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: [...statusChips(v?.statuses ?? enc.statuses), ...((w) => (w === null ? [] : waitingOn(w, enc)))(viewOf(enc))], intent: null, ...(turn ? { tip: `Health ${hp} of ${o.run.maxHp}. ${after}` } : {}), ...(turn && loses > 0 ? { soon: { hp, loses } } : {}) };
 }

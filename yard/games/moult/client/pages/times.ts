@@ -16,6 +16,11 @@ export const DEALS = { after: 90, apart: 70, comes: 220 } as const;
 export const COIN = { most: 6, after: 300, apart: 55, goes: 440, counts: 320 } as const;
 /** She sleeps: her eyes shut, dusk falls, her back rises once and falls, the fire sinks, her health goes up; then it is the next day. The replay holds the page for all of it. */
 export const SLEEPS = { ms: 1100, dusk: 500, breath: 980, sinks: 620, heals: 280, healing: 560 } as const;
+/** A card made better (rewrite.tsx): its old words are scraped off, the new ones written, its frame gilded; it stands there, and goes to the deck. The replay holds the page for all of it. */
+export const UPGRADES = { scrape: 250, write: 450, gild: 150, stands: 230 } as const;
+export const UPGRADE_MS = UPGRADES.scrape + UPGRADES.write + UPGRADES.gild + UPGRADES.stands + TAKES_MS.goes + TAKES_MS.lands;
+/** A card is cut out of the deck like a leaf out of a book (cut.ts), and falls, at the shop and at an event; the replay holds the page for it. */
+export const CUTS = { cut: 190, falls: 330 } as const;
 /** One picture of the story gives way to the next in its frame; and at the same place only who is in it changes. What each then does is in acts.ts. */
 export const PASSES = { ms: 420, same: 130 } as const;
 /** An oyster's page has come: it lies there shut, is pulled at after so long, gives after so long, and springs open; then what was in it comes out, one after another. The sound of it (audio/things.ts `oyster.opens`) lets go as it gives. */

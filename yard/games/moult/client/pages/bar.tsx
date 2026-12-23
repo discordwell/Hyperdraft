@@ -1,7 +1,8 @@
 // The bar over every page of a run: her health and gold at the left with what she keeps, her jars, deck and map at the
-// right. Three places for jars are always there, empty or not.
+// right. Three places for jars are there, empty or not, as long as nothing is cut for them.
 
 import type { ReactNode } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type { FavorView, Observation } from "../../../../packages/core/src/index.ts";
 import type { ViewProps } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
@@ -78,9 +79,15 @@ export function Opens(props: { readonly glyph: string; readonly word: string; re
   );
 }
 
-/** What she keeps and what waits for her. The relics draw together, one over the edge of the next, until all are in sight; past that it turns with the wheel or a finger. */
+/** What she keeps and what waits for her. The relics draw together, one over the edge of the next, until all are in sight; then the empty places for jars make way; past that it turns with the wheel or a finger. */
 function Strip(props: { readonly children: ReactNode }) {
-  return <span className="m-strip" onWheel={(e) => { e.currentTarget.scrollLeft += e.deltaY; }}>{props.children}</span>;
+  const at = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const strip = at.current!, bar = strip.parentElement!;
+    bar.removeAttribute("data-tight");
+    if (strip.scrollWidth > strip.clientWidth) bar.setAttribute("data-tight", "");
+  });
+  return <span ref={at} className="m-strip" onWheel={(e) => { e.currentTarget.scrollLeft += e.deltaY; }}>{props.children}</span>;
 }
 
 function Kept(props: { readonly run: Observation["run"] }) {

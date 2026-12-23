@@ -56,6 +56,7 @@ export function Shop(props: Props) {
   const can = !shop.removalUsed && gold >= shop.removalPrice;
   const ends = can && removalEnds(shop, gold);
   const open = takesOut(model), short = (price: number): number => Math.max(0, price - gold);
+  const { shown, obs } = model, cut = shown === null || obs === null || shown === obs ? null : ((shown.run.deck.find((c) => !obs.run.deck.some((d) => d.uid === c.uid))?.uid ?? null) as number | null);
   const leave = legal.find((l) => l.action.t === "leaveFence");
   return (
     <>
@@ -64,7 +65,7 @@ export function Shop(props: Props) {
           <Beside box={box} act={o.run.act} picture="page/shop-1" whole from={1166} fromPhone={null} />
           <Heading>Shop</Heading>
           {phone ? (
-            <Wares box={box} wares={[
+            <Wares box={box} act={o.run.act} wares={[
               ...shop.cards.map((c, i): Ware => ({ id: `card:${c.card.card}`, art: `card/${c.card.card}`, face: faceOf(c.card, 2000 + i), name: c.card.name, says: faceOf(c.card).text, gone: c.sold, k: c.sold ? null : keyOf(legal, (a) => a.t === "buyCard" && a.card === c.card.card), short: short(c.price), price: <Price n={c.price} full={c.full} sold={c.sold} short={short(c.price)} /> })),
               ...shop.relics.map((r): Ware => ({ id: `relic:${r.relic}`, art: `relic/${r.relic}`, name: r.name, says: r.text, gone: r.sold, k: r.sold ? null : keyOf(legal, (a) => a.t === "buyRelic" && a.relic === r.relic), short: short(r.price), price: <Price n={r.price} sold={r.sold} short={short(r.price)} /> })),
               ...moreOf(o).jars.map((j): Ware => ({ id: `jar:${j.id}`, art: `jar/${j.id}`, name: jarName(j.id), says: jarSays(j.id), gone: j.sold, k: j.key as ActionKey | null, short: j.not === null ? short(j.price) : 0, price: <Price n={j.price} sold={j.sold} short={short(j.price)} note={j.not} /> })),
@@ -99,6 +100,7 @@ export function Shop(props: Props) {
           cards={pilesOf(o.run.deck as unknown as Parameters<typeof pilesOf>[0]).map(({ card: c, n }) => ({ uid: c.uid, face: faceOf(c), n, key: keyOf(legal, (a) => a.t === "removeCard" && (a.card as unknown) === c.uid), why: staysWhy(c.card, o.run.deck) }))}
           gone={ends ? "Nothing else here is in your reach, so you leave." : ""}
           price={<Price n={shop.removalPrice} sold={false} short={0} />}
+          cut={cut}
           onBack={() => taking(false)}
         />
       )}
@@ -113,8 +115,8 @@ const SAYS_MS = 1700;
 function Price(props: { readonly n: number; readonly full?: number | undefined; readonly sold: boolean; /** The gold she lacks for it. */ readonly short: number; /** It is not to be had now, whatever she has. */ readonly off?: boolean; /** Why it cannot be had, where that is not the price. */ readonly note?: string | null }): ReactNode {
   const { short } = props, at = useRef<HTMLSpanElement>(null), [asked, setAsked] = useState(0);
   useEffect(() => {
-    // A control that is shut gives no click.
-    const ware = at.current?.closest("button, .m-dealt"), ask = (): void => setAsked((n) => n + 1);
+    // A control that is shut gives no click. On a phone the finger that comes down may be moving the shelf, and the page it opens says it.
+    const ware = at.current?.closest("button:not(.m-ware), .m-dealt"), ask = (): void => setAsked((n) => n + 1);
     if (short === 0 || !ware) return;
     ware.addEventListener("pointerdown", ask as EventListener);
     return () => ware.removeEventListener("pointerdown", ask as EventListener);

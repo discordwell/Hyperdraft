@@ -5,12 +5,12 @@
 
 import { STAND, type Meant } from "./meant.ts";
 
-let lost = 0, place: "lies" | "stands" | null | undefined;
+let lost = 0, place: "lies" | "stands" | "both" | null | undefined;
 const heard = new Set<() => void>();
 
 export const castNow = {
   get: (): number => lost,
-  /** Where it is in the step that plays, null when it has left her: its number is written nowhere else. Undefined while none plays. */
+  /** Which of the two are hers in the step that plays: the number of one that has left her is written nowhere. Undefined while none plays. */
   place: (): typeof place => place,
   subscribe: (f: () => void): (() => void) => {
     heard.add(f);
