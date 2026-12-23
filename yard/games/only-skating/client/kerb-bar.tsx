@@ -180,6 +180,9 @@ export function PartsRow(props: { readonly o: SkateObs; readonly pops: NonNullab
   );
 }
 
+/** How far the act and its place stand after her things, on a page with room and on a closer one, and the room their words take. */
+const ACT = { off: 90, close: 32, w: 140 } as const;
+
 /** What is on the kerb of every page between fights. `map` false: this page is the map. */
 export function KerbBar(props: ViewProps<Shape> & { readonly map?: boolean }) {
   useBarStands();
@@ -188,9 +191,10 @@ export function KerbBar(props: ViewProps<Shape> & { readonly map?: boolean }) {
   if (o === null) return null;
   const { size } = props.box, form = props.box.form ?? "desk", phone = form === "phone", s = kerbSizes(size.w, phone), kerb = KERB[form], tail = TAIL[form];
   const h = kerb.iron + kerb.stone;
-  // A page as narrow as a tablet's leaves the act out, as a phone does (the map says it): its room is the parts'.
-  const narrow = !phone && size.w < 1300, hers = 640 * (s.gap / (14 * LEAST)) + 43 * (blessingsByGod(o.gods).length - 2) + (o.gods.owed.length > 0 ? 45 : 0);
-  const wide = narrow ? Math.max(0, size.w - s.edge - hers - tail.w - tail.edge - 30) : Math.max(90, size.w * 0.5 - tail.w - 190);
+  // A page as narrow as a tablet's leaves the act out, as a phone does (the map says it): its room is the parts'. `hers`: what her things take, down to the radio (measured in the build at 1728, 1366 and 1024 wide).
+  const narrow = !phone && size.w < 1300, k = s.gap / 14, hers = (narrow ? (640 * k) / LEAST : 75 + 717 * k) + 43 * (blessingsByGod(o.gods).length - 2) + (o.gods.owed.length > 0 ? 45 : 0);
+  const act = phone || narrow ? 0 : size.w < 1500 ? ACT.close : ACT.off;
+  const wide = Math.max(0, size.w - s.edge - hers - (act === 0 ? 0 : act + ACT.w) - tail.w - tail.edge - 30);
   return (
     <div data-region="kerb" style={{ position: "absolute", left: 0, top: size.h - h, width: size.w, height: h, zIndex: 1, ...radio, ["--radio-w" as string]: `${phone ? 40 : Math.round(66 * Math.max(0.8, s.sign / 38))}px` }}>
       <KerbStone {...kerb} />
@@ -202,7 +206,7 @@ export function KerbBar(props: ViewProps<Shape> & { readonly map?: boolean }) {
             <Owns {...props} o={o} s={s} />
             <BehindItem o={o} />
             <MapSign {...props} o={o} s={s} />
-            {!phone && !narrow && <ActPlace act={o.run.act} place={placeNow(o)} style={{ order: 3, marginLeft: 90 }} />}
+            {act > 0 && <ActPlace act={o.run.act} place={placeNow(o)} style={{ order: 3, marginLeft: act }} />}
           </>
         }
         right={<PartsRow o={o} pops={m.pops ?? []} px={s.part} wide={wide} />}
