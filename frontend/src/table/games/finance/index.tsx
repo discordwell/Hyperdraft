@@ -34,6 +34,7 @@ export default defineGame<FinanceBoard>({
     '--t-radius': '10px', '--t-card-w': '132px',
   },
   fonts: 'https://fonts.googleapis.com/css2?family=Besley:wght@500;600;700;800;900&display=swap',
+  drifts: 'swings', // it hangs from its thread under a balloon
   Board: FinanceTable,
   Face,
   Picture: Door,

@@ -1,27 +1,33 @@
 /**
- * A card of theirs that is held up to be read. For as long as one reads it goes on, slowly, towards where it will act, and nobody
- * stands under it: the rows make room, and close again as it goes to its place.
+ * A card of theirs that is held up to be read goes on towards where it will act (`kit/drift.ts`), and nobody stands under it on
+ * its way: the rows make room, and close again as it goes to its place.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { usePlay } from '../kit';
 import type { Box } from '../kit/clear';
-import { standing } from '../kit/Over';
-import { goesOn } from '../kit/shown';
+import type { Point } from '../kit/drift';
 import type { MagicBoard } from './shape';
 
-const FAR = 42, FAR_SMALL = 16, GOES_MS = 1900; // px, and for how long; it has been read before that
 const GAP = 14, EDGE = 24;
 /** The rows are never pressed closer than this to make room. */
 const LEAST = 0.7;
 
-/** So many px from the middle of `card` straight towards a point. */
-export function wayTo(card: Box, to: { x: number; y: number }, far: number): { x: number; y: number } {
-  const x = to.x - card.left - card.width / 2, y = to.y - card.top - card.height / 2, all = Math.hypot(x, y);
-  return all < 1 ? { x: 0, y: 0 } : { x: Math.round((x / all) * Math.min(far, all)), y: Math.round((y / all) * Math.min(far, all)) };
-}
+/** All that a card lies over while it goes from one place to another. */
+export const swept = ({ left, top, width, height }: Box, from: Point, to: Point): Box => ({
+  left: left + Math.min(from.x, to.x), top: top + Math.min(from.y, to.y), width: width + Math.abs(to.x - from.x), height: height + Math.abs(to.y - from.y) });
 
-/** All it lies over from where it stands to where it goes. */
-export const swept = ({ left, top, width, height }: Box, { x, y }: { x: number; y: number }): Box => ({ left: left + Math.min(0, x), top: top + Math.min(0, y), width: width + Math.abs(x), height: height + Math.abs(y) });
+const moved = (transform: unknown): Point => { const m = new DOMMatrix(typeof transform === 'string' ? transform : 'none'); return { x: m.m41, y: m.m42 }; };
+/** The same, of one that is held up just now: with its words, from the beginning of its way to the end. */
+function sweeps(card: HTMLElement): Box | null {
+  const goes = card.getAnimations().map((a) => ({ a, at: a.currentTime })), ways = goes.flatMap(({ a }) => { const effect = a.effect as KeyframeEffect | null; return effect?.composite === 'add' ? [effect.getKeyframes()] : []; });
+  for (const { a } of goes) a.currentTime = 1e5; // as it will be, not as it comes
+  const all = [card, ...card.children].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
+  for (const { a, at } of goes) a.currentTime = at;
+  if (!all.length) return null;
+  const left = Math.min(...all.map((r) => r.left)), top = Math.min(...all.map((r) => r.top)), box = { left, top, width: Math.max(...all.map((r) => r.right)) - left, height: Math.max(...all.map((r) => r.bottom)) - top };
+  const [from, to] = ways.length ? [moved(ways[0][0].transform), moved(ways[0][1].transform)] : [{ x: 0, y: 0 }, { x: 0, y: 0 }];
+  return swept(box, { x: from.x - to.x, y: from.y - to.y }, { x: 0, y: 0 }); // it was measured at the end of its way
+}
 
 export interface Aside { x: number; scale: number }
 /** How far each in a row goes to the side so that none stands under the card, in a window so wide; closer together when there is no more room. Null: nobody has to. */
@@ -37,7 +43,7 @@ export function makesRoom(row: readonly Box[], card: Box, wide: number): Aside[]
 
 /** What a card of theirs that is held up lies over until it goes to its place, in px of the window; null while there is none. */
 export function useHeldUp(): Box | null {
-  const { table, board, el } = usePlay<MagicBoard>(), { coming, shows } = table, last = useRef<string | null>(null), [seen, see] = useState<{ key: string; over: Box } | null>(null);
+  const { table, board } = usePlay<MagicBoard>(), { coming, shows } = table, last = useRef<string | null>(null), [seen, see] = useState<{ key: string; over: Box } | null>(null);
   const up = coming && shows && (coming.by === 'foe' || table.page?.watch) ? shows.id : null;
   last.current = up ?? last.current;
   // Once it has been played it hangs there until it has happened, unless it is for you to answer: then it lies at the side.
@@ -45,10 +51,7 @@ export function useHeldUp(): Box | null {
   useEffect(() => {
     const card = key === null ? null : document.querySelector<HTMLElement>(`.t-announce-card[data-card="${CSS.escape(key)}"]`);
     if (!card) return;
-    const stands = standing(card), small = innerWidth < 700, at = coming?.targets.filter((t) => t !== key).flatMap((t) => el(`thing:${t}`)?.getBoundingClientRect() ?? []).find((r) => r.width);
-    // Whom it is aimed at; and without that, the rows of the table.
-    const way = wayTo(stands, at ? { x: at.left + at.width / 2, y: at.top + at.height / 2 } : { x: innerWidth * (small ? 0.5 : 0.62), y: innerHeight * 0.3 }, small ? FAR_SMALL : FAR), goes = goesOn(card, way, GOES_MS);
-    const look = () => see({ key: key!, over: swept(standing(card), goes ? way : { x: 0, y: 0 }) });
+    const look = () => { const over = sweeps(card); if (over) see({ key: key!, over }); };
     look();
     if (typeof ResizeObserver === 'undefined') return;
     const watch = new ResizeObserver(look); // it grows once its picture is there
