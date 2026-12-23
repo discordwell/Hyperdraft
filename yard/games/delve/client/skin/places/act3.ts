@@ -1,6 +1,7 @@
 // Where each fight of Act 3, the Old Country, stands (index.ts). The Country is put together from houses that were taken
 // down: each place shows one part of a house, far too many of them, and the last a place kept free. Nobody says it.
 
+import { arch } from "./arch.ts";
 import { doors } from "./doors.ts";
 import { hall } from "./hall.ts";
 import type { PlaceArt } from "./index.ts";
@@ -11,5 +12,6 @@ export const COUNTRY: Readonly<Record<string, PlaceArt>> = {
   delve_fight_15: doors,
   delve_fight_16: sills,
   delve_fight_17: stoves,
+  delve_fight_301: arch,
   delve_fight_20: hall,
 };
