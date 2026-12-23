@@ -169,7 +169,7 @@ describe("the lesson's fight", () => {
     const line = (): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(CoachedLayer, { page: "fight", covered: false, frame: null, box: { w: 1728, h: 934 } }))).split('data-words="line"')[1]!;
     const step = (): CoachedStep<Shape> => coached.steps[store.getSnapshot().shell.coached!.at]!;
     const seen = (): Seen => ({ model: store.getSnapshot().model as Seen["model"], obs: store.getSnapshot().obs as BeastObs, page: "fight", step: store.lastStep() as Seen["step"], input: "mouse", again: false });
-    const act = (key: string): void => store.send({ kind: "act", key: key as never });
+    const act = (key: string): void => void store.send({ kind: "act", key: key as never });
     const play = (k: KindKey): void => act(store.getSnapshot().model!.legal.find((l) => l.action.t === "play" && encounterOf(seen().obs)!.hand.some((h) => l.action.t === "play" && h.uid === l.action.card && h.card === kindId(k)))!.key);
     for (const k of ["surprise", "surprise"] as const) {
       play(k);

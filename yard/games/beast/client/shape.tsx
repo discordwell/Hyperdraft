@@ -124,8 +124,12 @@ export const handUp = (x: Pick<CageThing, "waits" | "fright" | "nerve" | "foe">)
 /** The bars the cage's plate counts: those the door is judged on, which are fewer than are up while the Thing in the Old Wing is in the cage (`CageView.counted`). */
 export const barsDrawn = (c: Pick<CageView, "bars" | "counted">): number => (c.counted?.inside === true ? c.counted.bars : c.bars);
 
-/** The rods of the open cage: every bar up, and how many of them count at the door, the rest pale from the turn they go up (`Rods.old`). */
-export const rodsOf = (c: Pick<CageView, "bars" | "counted"> | null): { readonly up: number; readonly old: number } => ({ up: c?.bars ?? 0, old: c?.counted?.bars ?? Infinity });
+/** The rods of the open cage: every bar up, how many of them count at the door, the rest pale from the turn they go up (`Rods.old`), and how tall a wall somebody in the room asks for (`Rods.wall`). */
+export const rodsOf = (c: Pick<CageView, "bars" | "counted" | "things"> | null): { readonly up: number; readonly old: number; readonly wall: number } => ({
+  up: c?.bars ?? 0,
+  old: c?.counted?.bars ?? Infinity,
+  wall: Math.max(0, ...(c?.things ?? []).map((x) => (x.foe?.bars !== undefined && "wall" in x.foe.bars ? x.foe.bars.wall : 0))),
+});
 
 /** The day a thing waits for by its own rule (mechanics/cage/foes/white.ts, kennel_dog.ts): "tomorrow" today, then his next card; null for one that waits for none. */
 export const dueOf = (x: Pick<CageThing, "foe">): "tomorrow" | "next" | null => ((x.foe?.ask !== "white" && x.foe?.ask !== "kennel_dog") || x.foe.n === undefined ? null : x.foe.n > 0 ? "tomorrow" : "next");
@@ -347,6 +351,8 @@ export type Local = {
   readonly heard?: Heard | null;
   /** What the card he holds would be played on where the pointer is; absent: nothing. */
   readonly over?: Over | null;
+  /** The play a card held or dragged would make where it is, by its key, for what the stage does before it (`PlayPreview`). */
+  readonly play?: ActionKey | null;
   readonly rest: Healed | null;
   readonly scene: number;
   readonly told: CageTold | null;
@@ -457,7 +463,7 @@ export type Msg =
   /** Something on the page is to be heard. */
   | ({ readonly t: "heard" } & Omit<Heard, "n">)
   /** The card he holds came over something it can be played on, or left it. */
-  | { readonly t: "over"; readonly on: Over | null }
+  | { readonly t: "over"; readonly on: Over | null; readonly play: ActionKey | null }
   | { readonly t: "rested"; readonly heal: number }
   | { readonly t: "restSeen" }
   /** On to a scene's next picture, or to picture `to` (past its last: the scene is left, as SKIP does). */
@@ -496,6 +502,8 @@ export type Model = {
   readonly legal: readonly Legal<Shape>[];
   readonly aim: number | null;
   readonly over?: Over | null;
+  /** The play a card held or dragged would make where it is, by its key, for what the stage does before it (`PlayPreview`). */
+  readonly play?: ActionKey | null;
   readonly heard?: Heard | null;
   readonly rest: Healed | null;
   readonly scene: number;
@@ -981,8 +989,8 @@ export type DareChipsProps = { readonly dare: DareView; readonly owed: readonly 
 
 /** How the open cage stands: how far its bars are bowed out by what is in it, 1 as they give, and its gate, 1 swung open, 0 to, null gone. */
 export type CageBent = { readonly bow: number; readonly gate: number | null };
-/** The bars he has put up, each a rod of the open cage: how many are `up`, how far off its place each is as it drops in or is drawn out (in the cage's heights, null for one not to be seen), and how many `more` a card held would put up. `old`: only so many of them count at the door, and the rest are pale (`CageView.counted`). */
-export type Rods = { readonly up: number; readonly dropped?: (k: number) => number | null; readonly more?: number; readonly old?: number };
+/** The bars he has put up, each a rod of the open cage: how many are `up`, how far off its place each is as it drops in or is drawn out (in the cage's heights, null for one not to be seen), and how many `more` a card held would put up. `old`: only so many of them count at the door, and the rest are pale (`CageView.counted`). `wall`: somebody in the room steps over fewer than so many, so the places of those not up yet stand empty (cage/foes/fence_walker.ts). */
+export type Rods = { readonly up: number; readonly dropped?: (k: number) => number | null; readonly more?: number; readonly old?: number; readonly wall?: number };
 
 /** The look's parts the fight, the map and the stage draw with: drawings made in code, and the art key of each figure and place. */
 export type Look = {

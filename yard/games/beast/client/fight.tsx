@@ -104,7 +104,7 @@ import { chapterAct } from "./seam.ts";
 import { asWho } from "./who.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import type { CardNumber, Comer, FightLayout, HandCard, Stand } from "./table.tsx";
-import { INTENT_REACH, INTENT_ROOM, atTheDoor, platesRule, OUT_CARD, SLOT, hoverSays, betOf, cageOf, cagedOf, cellGroups, cameIn, caughtByEvery, chipNumber, comersOf, comingOf, dialOf, encounterOf, enemyShown, faceOf, fallenOf, fightCut, fightLayout, framedOf, handNumbers, heroPlate, intentOf, keeperOf, lineOf, signAfter, withTaken, pageObs, pickOf, presentedHand, revealed, roomNow, sizeOf, stageDress, standing, thingNow, turnShown, slotOf, cardNumbers, cardGlyph, carriedOff, wonByThisStep, changing, hisCell, ownKey, unfolding, cellBox, figureWidth } from "./table.tsx";
+import { INTENT_REACH, INTENT_ROOM, atTheDoor, platesRule, OUT_CARD, SLOT, hoverSays, betOf, cageOf, cagedOf, cellGroups, cameIn, caughtByEvery, chipNumber, comersOf, comingOf, dialOf, encounterOf, enemyShown, faceOf, fallenOf, fightCut, fightLayout, framedOf, handNumbers, heroPlate, intentOf, keeperOf, lineOf, onlyBars, signAfter, withTaken, pageObs, pickOf, presentedHand, revealed, roomNow, sizeOf, stageDress, standing, thingNow, turnShown, slotOf, cardNumbers, cardGlyph, carriedOff, wonByThisStep, changing, hisCell, ownKey, unfolding, cellBox, figureWidth } from "./table.tsx";
 import { FRESH_GROUND, NOW_MARK } from "./phone/marks.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { RoomLight } from "./room-light.tsx";
@@ -1110,6 +1110,21 @@ export const DEAD_FADE = { filter: "grayscale(0.7) contrast(0.6) brightness(1.12
  */
 export const handTaught = (o: Pick<Observation, "run"> | null): boolean => o !== null && o.run.act === 1 && (o.run.map?.stops ?? []).filter((x) => x.been === "taken").length <= 1;
 
+/**
+ * Which cards of the hand could do nothing now, or once the card held is played, by the rule of somebody in the room: they
+ * go pale as one that can't be played does, and that is all that says it (as asked, 2026-12-23). The Gatehouse Guard lets no
+ * bar go up beside anything in the cage (mechanics/cage/foes/gate_guard.ts); the Head of the Table, loose, has no two cards
+ * in a row aimed (head.ts), and the engine refuses the second itself once the first is played. `held`: the card held, and
+ * whether it is one he aims. The answer is for a card and whether it is aimed.
+ */
+export function palesIn(o: BeastObs, cage: CageView | null, pv: PlayPreview | null, held: { readonly uid: number; readonly aimed: boolean } | null): (h: HandCard, aimed: boolean) => boolean {
+  const things = cage?.things ?? [];
+  const inside = (x: CageThing): boolean => pv?.things[String(x.uid)]?.inCage ?? x.inCage;
+  const noBars = things.some((x) => x.foe?.ask === "gate_guard") && things.some(inside);
+  const noAim = held?.aimed === true && pv !== null && things.some((x) => x.foe?.ask === "head" && !inside(x));
+  return (h, aimed) => (noBars && onlyBars(o, h)) || (noAim && aimed && h.uid !== held.uid);
+}
+
 /** A hand card's note as its control wears it: with nothing to say, the pointer and the focus open none. */
 const orNone = (tip: ReturnType<typeof useTip>): ReturnType<typeof useTip> => (tip["data-tip-line"] === "" ? { ...tip, onPointerEnter: () => {}, onPointerMove: () => {}, onFocus: () => {} } : tip);
 
@@ -1654,8 +1669,8 @@ export function InFront(props: { readonly stage: Rect }) {
  * a card with one play and no thing to aim at is picked up (`play`), a click on the cage plays it. `under`: a cell just
  * shut still stands in its place (door.tsx).
  */
-function OpenCage(props: { readonly keys: HisCell | null; readonly rect: Rect; readonly inside: readonly Inside[]; readonly onLands: () => void; readonly onStands: () => void; readonly heads: number; readonly play: FreePlay | null; readonly shut: boolean; readonly under: boolean; readonly tight: boolean; readonly burst: boolean; readonly tally: Tally | null; readonly up: number; readonly old: number; readonly more: number; readonly onRod: (step: number) => void }) {
-  const bars = <CageBars size={{ w: props.rect.w, h: props.rect.h }} under={props.under} onStands={props.onStands} inside={props.inside} onLands={props.onLands} tight={props.tight} burst={props.burst} up={props.up} old={props.old} more={props.more} onRod={props.onRod} />;
+function OpenCage(props: { readonly keys: HisCell | null; readonly rect: Rect; readonly inside: readonly Inside[]; readonly onLands: () => void; readonly onStands: () => void; readonly heads: number; readonly play: FreePlay | null; readonly shut: boolean; readonly under: boolean; readonly tight: boolean; readonly burst: boolean; readonly tally: Tally | null; readonly up: number; readonly old: number; readonly wall: number; readonly more: number; readonly onRod: (step: number) => void }) {
+  const bars = <CageBars size={{ w: props.rect.w, h: props.rect.h }} under={props.under} onStands={props.onStands} inside={props.inside} onLands={props.onLands} tight={props.tight} burst={props.burst} up={props.up} old={props.old} wall={props.wall} more={props.more} onRod={props.onRod} />;
   const tip = useSaid(props.shut && props.keys === null ? { title: "The door shuts", line: "The door shuts on the last of them, and the fight is won." } : props.play === null ? { title: "The cage", line: "A thing runs in the moment it breaks, and no card can aim at it in here. When you end the turn, the door shuts on everything in it if the bars hold." } : { title: `Play ${props.play.name}`, line: "Click to play it." }, { focusable: false });
   // The door that wins the fight, shut on what stands in the cage: the same cage with its gate to (skin/cage.ts `cell`).
   if (props.shut)
@@ -2145,7 +2160,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   useEffect(() => void (m.shell.drawer !== null && cancelDrags()), [m.shell.drawer]);
   // Kept with the page's own state, whose changes the shell voices (audio.ts `model`).
   const playsOn = overOf(m.legal, drag, m.aim, overThing);
-  useEffect(() => props.send({ kind: "local", msg: { t: "over", on: playsOn } }), [playsOn]);
+  const dragOver = drag === null ? null : drag.over !== null && drag.over.startsWith("e") ? Number(drag.over.slice(1)) : null;
+  const heldKey = drag !== null ? previewKey(m.legal, drag.uid, dragOver) : previewKey(m.legal, m.aim, overThing);
+  useEffect(() => props.send({ kind: "local", msg: { t: "over", on: playsOn, play: heldKey } }), [playsOn, heldKey]);
   const dress = props.dress ?? null;
   const o = pageObs(m);
   const enc = encounterOf(o);
@@ -2164,8 +2181,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const dare: DareView | null = shownTurn?.dare ?? ((enc.mech?.["dare"] as unknown as DareView | undefined) ?? null);
   const aim = m.aim;
   // What a card held, dragged or pointed at would make the numbers.
-  const dragOver = drag === null ? null : drag.over !== null && drag.over.startsWith("e") ? Number(drag.over.slice(1)) : null;
-  const pvKey = drag !== null ? previewKey(m.legal, drag.uid, dragOver) : previewKey(m.legal, aim ?? peek, aim !== null ? overThing : null);
+  const pvKey = drag !== null || aim !== null ? heldKey : previewKey(m.legal, peek, null);
   const preview: PlayPreview | null = pvKey === null ? null : (nowTurn?.previews[pvKey] ?? null);
   const card = drag?.uid ?? aim ?? peek;
   const burst = m.told?.burst === true;
@@ -2180,6 +2196,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const hp = m.view?.hp ?? o.run.hp;
   const held = presentedHand(m)!;
   const nextHand = dealt ? (cage?.nextHand ?? null) : null;
+  const palesNow = palesIn(o, cage, preview, card === null ? null : { uid: card, aimed: takesThing(playsOf(m.legal, card)) });
   const act = (key: ActionKey) => send({ kind: "act", key });
   // An aimed card held or pointed at with no thing chosen yet: each thing it can be aimed at shows what it would do there.
   // On a phone a finger rests over nothing before it taps, so there each thing the card can go to, ringed, shows what a
@@ -2343,7 +2360,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const barDress = dress === null || counts ? dress : countsWait(dress);
   // On a phone the same fight, laid out and played for a finger (phone/play.tsx).
   if ("phone" in l)
-    return <PhoneFight bits={{ m, room, send, dress, barDress, l: l as PhoneFightLayout, o, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, doors: doors === null ? null : { ...doors, faint: doorsNew }, barsThen, places: kept, missed: missedBy(preview?.does ?? sureOf(heldPlays)), heldPlays, aimedAt, tight, burst, tally, barObs, calming, pick, pickOn, things, caged, said, held, heroModel, landed, ahead, choice, done, enemyOf, inCage, coming, comers, played, theatre, lens, firstOn, lit, turnKey, machines: signed.filter((t) => t.dial !== undefined && !t.x.inCage), signed, small: smallCard, lineOf: (uid) => lineOf(cage, uid), over, overThing: drag === null ? overThing : dragOver, goesTo, on }} />;
+    return <PhoneFight bits={{ m, room, send, dress, barDress, l: l as PhoneFightLayout, o, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, doors: doors === null ? null : { ...doors, faint: doorsNew }, barsThen, places: kept, missed: missedBy(preview?.does ?? sureOf(heldPlays)), heldPlays, pales: palesNow, aimedAt, tight, burst, tally, barObs, calming, pick, pickOn, things, caged, said, held, heroModel, landed, ahead, choice, done, enemyOf, inCage, coming, comers, played, theatre, lens, firstOn, lit, turnKey, machines: signed.filter((t) => t.dial !== undefined && !t.x.inCage), signed, small: smallCard, lineOf: (uid) => lineOf(cage, uid), over, overThing: drag === null ? overThing : dragOver, goesTo, on }} />;
   const cut = fightCut(m, l);
   const backdrop = look.backdrop(enc.case.id as string, cage?.gate?.stage);
   // The door that wins the fight is shutting on what stands in the cage.
@@ -2583,6 +2600,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             // A card that cannot be played now (Hard's junk; A Hundred Days with the cage empty) is drawn faded, and
             // says why when pointed at (round 1's lookers, 2026-12-11; T3-noise-count (3)).
             const dead = choice === null && !h.playable && plays.length === 0;
+            const pale = !dead && choice === null && palesNow(h, takesThing(plays));
             const up = r.spine || choice !== null || plays.length === 0 || inAir !== null || back?.uid === h.uid ? 0 : aim === h.uid ? UP.picked : peek === h.uid ? UP.pointed : 0;
             const rests = !r.spine && up === 0 && peek !== h.uid && aim !== h.uid;
             const bet = betOf(o, h);
@@ -2593,6 +2611,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
               <DeadCard name={h.name} card={h} g={played} raise={taught ? raise : null}>
                 {drawn}
               </DeadCard>
+            ) : pale ? (
+              <span data-pale="" style={{ display: "block", width: "100%", height: "100%", ...DEAD_FADE }}>{drawn}</span>
             ) : noWin === null ? (
               drawn
             ) : (

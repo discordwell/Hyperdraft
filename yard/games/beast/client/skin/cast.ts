@@ -19,7 +19,7 @@ import { actGoes, buildHero, type Hero } from './hero.ts';
 import type { Room } from './places.ts';
 import type { Act, Told } from '../../../../packages/shell/src/stage/director.ts';
 import type { Stance } from './foe-acts.ts';
-import { BURSTS, FLEES, farBack, foeActOf, middleOf, standing, stoodSo, unstanced } from './foe-acts.ts';
+import { BURSTS, FLEES, farBack, foeActOf, heldAt, middleOf, standing, stoodSo, unstanced } from './foe-acts.ts';
 import { BODIES, SETTLES, bodyKind, flinchOf } from './foe-bodies.ts';
 import { both } from './foe-pose.ts';
 import { NOTHING, type Sight } from '../../../../packages/shell/src/cinema/sight.ts';
@@ -138,6 +138,8 @@ export function makeCast(key: string, close = false): Figure {
   let hero: Hero | null = null;
   let ended: Act | null = null, won: Won | null = null;
   let goes: Goes | null = null;
+  // An arm that keeps its place in the room however its body turns, and how far off what it holds is, in its own heights.
+  let still: THREE.Group | null = null, reach = heldAt(key) ?? 0, reached = reach;
   // Shut while it sleeps (asked for 2026-12-22; `STANCES.sleeps`). The card that wakes it snaps them open on the frame it
   // lands, wide with fright until he is off it and the flash of the hit is gone, or nobody sees it.
   const lids: Kit['lids'] = (open, shut) => {
@@ -375,12 +377,38 @@ export function makeCast(key: string, close = false): Figure {
       motions.push((time, attack, hit) => {
         // Behind a door they are up straight, side by side, their palms to him.
         const { down } = mood;
+        // The last of them is the one that lies along the floor.
+        const given = index === 3 ? 1 - .99 * stands('holds', time) : 1;
+        arm.scale.x = arm.scale.z = given;
         arm.rotation.z = sin(time * 2.4 + index) * .12 * (1 - down) + (.71 + index * .16) * attack - hit * .32;
-        arm.scale.y = 1 - hit * (index % 2 ? .51 : .24);
+        arm.scale.y = given * (1 - hit * (index % 2 ? .51 : .24));
         palm.rotation.z = (.39 + cos(time * 2 + index) * .23) * (1 - down) + .51 * attack;
         palm.rotation.x = attack * 1.1 + hit * .72;
       });
     }
+    // While it is loose one arm lies along the floor to the foot of the next one behind it, and has hold of it
+    // (mechanics/cage/foes/hands.ts; 2026-12-23): longer or shorter as that one stands, and let go as the Hands go in.
+    still = new THREE.Group();
+    root.add(still);
+    const wet = 0x83aeb6, lies = joint(still, 6, -31, 16), sleeve = joint(lies), fist = joint(lies);
+    sleeve.cord(wet, 4.6, [0, 0, 0], [16, 8, 4], [46, -5, 8], [78, -7, 8], [100, -4, 8]);
+    fist.ball(wet, -3, -4, 8, 8, 8.5, 6);
+    for (let index = 0; index < 4; index++) {
+      const up = 3.4 - index * 4.6, out = 13 - .9 * (index - 1.2) ** 2;
+      fist.cord(wet, 2.7, [-1, up, 11], [out * .55, up + .6, 15.5], [out, up, 13.5]);
+      fist.ball(wet, out, up, 13.5, 2.8);
+      fist.ball(steel, out + .6, up + .2, 15.4, 2.1, 1.5, 1);
+    }
+    fist.cord(wet, 2.8, [-4, 2, 7], [0, 10, 4], [7, 12, 0]);
+    motions.push((time) => {
+      const held = stands('holds', time);
+      lies.visible = held > .02;
+      const long = Math.max(1, reached / rig.scale.x - 6) * held;
+      sleeve.scale.x = long / 100;
+      sleeve.scale.y = .4 + .6 * held;
+      fist.position.set(long, .5 * sin(time * 2.1), 0);
+      fist.rotation.z = .05 * sin(time * 2.1);
+    });
   } else if (kind === 'office_guard') {
     const skin = 0xffc699;
     for (const side of sides) {
@@ -596,6 +624,7 @@ export function makeCast(key: string, close = false): Figure {
     // One that plays an act of its own is not leaned into the shell's blow as well (hero.ts).
     const leant = own !== null ? min(1, pose?.attack ?? 0) : hero?.plays(act) === true ? 0 : pose?.attack ?? attack;
     blow = own !== null ? Math.max(0, leant) : attack;
+    reached = time === 0 ? reach : reached + (reach - reached) * min(1, Math.max(0, time - last) * 8);
     idle += (time - last) * (its === 'person' ? 1 : 1 - (pose?.down ?? 0));
     if (time === 0) idle = 0;
     last = time;
@@ -634,6 +663,7 @@ export function makeCast(key: string, close = false): Figure {
       root.scale.z *= pose.wide ?? 1;
       root.scale.y *= pose.tall ?? 1;
     }
+    if (still !== null) still.quaternion.copy(root.quaternion).invert();
     if (goes === null) return;
     const [across, up] = goes(time);
     rig.position.set(middle.x + across, middle.y + up, middle.z);
@@ -652,10 +682,16 @@ export function makeCast(key: string, close = false): Figure {
   rig.scale.setScalar(1 / (bounds.max.y - bounds.min.y));
   bounds.getCenter(middle).multiplyScalar(-rig.scale.y);
   rig.position.copy(middle);
+  if (still !== null) {
+    still.scale.copy(rig.scale);
+    still.position.copy(middle);
+  }
   measured = true;
   const becomes = (next: string): boolean => {
     const [figure, stances] = unstanced(next);
     if (figure !== unstanced(key)[0]) return false;
+    // Let go, the arm comes back from where it was.
+    reach = heldAt(next) ?? reach;
     for (const so of new Set([...ways.keys(), ...stances])) {
       const way = ways.get(so), on = stances.includes(so);
       if (way?.on === on) continue;

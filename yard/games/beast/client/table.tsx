@@ -50,7 +50,7 @@ import type { Feet, RoomNow } from "./one-hand.tsx";
 import { atSideDoor, sideDoor } from "./side-door.ts";
 import { ROOM_DOOR_ART, SIDE_DOOR } from "./skin/names.ts";
 import { IN_THE_DOOR, ROOM_DOOR } from "./room-door.ts";
-import { DOORMAN_READY, inLine, inWall, keysOn, memoryOn, readyFor, shutAs, stanced } from "./skin/foe-acts.ts";
+import { DOORMAN_READY, holdsAt, inLine, inWall, keysOn, memoryOn, readyFor, shutAs, stanced } from "./skin/foe-acts.ts";
 import type { Stance } from "./skin/foe-acts.ts";
 import { lastDoor, wonAct } from "./last-door.ts";
 import type { LastDoor } from "./last-door.ts";
@@ -1015,6 +1015,20 @@ export function sceneWith(dress: Dress | null): SceneOf {
     const now = (uid: number): CageThing | null => lineOf(turn?.cage ?? cageOf(o), uid);
     const room = roomNow(m);
     const bursting = (turn?.cage ?? cageOf(o))?.door.press === "burst" && m.told?.burst !== true && m.told?.shut === undefined;
+    // Whom the Drain Hands hold: the next loose one behind them (mechanics/cage/foes/hands.ts). They let go while a card is held
+    // that sends them in (2026-12-23).
+    const heldBy = (uid: number): number | null => {
+      const row = (turn?.cage ?? cageOf(o))?.things ?? [], at = row.findIndex((x) => x.uid === uid);
+      const goes = m.play != null && m.obs?.turn?.previews[m.play]?.things[String(uid)]?.inCage === true;
+      return at < 0 || goes || row[at]!.inCage || row[at]!.plain === true ? null : (row.slice(at + 1).find((x) => !x.inCage)?.uid ?? null);
+    };
+    // How far off that one's foot is, in the Hands' own heights as the stage draws them (skin/theatre.tsx `roomOf`).
+    const reaches = (uid: number, enemy: string, feet: Point, height: number): `to${number}` | null => {
+      const next = keyOf(enemy) === "hands" ? heldBy(uid) : null, s = next === null ? undefined : l.stands.get(thingFigure(next));
+      if (next === null || s === undefined) return null;
+      const half = figureReach(look.figureArt(enemyOf.get(thingFigure(next)) ?? "")) * s.height;
+      return holdsAt((local(s.feet).x - half * 0.45 - feet.x) / (height * 0.92));
+    };
     // How a thing stands for as long as its rule or its next move holds it so (skin/foe-acts.ts `STANCES`; 2026-12-22).
     const stanceOf = (uid: number, enemy: string): Stance | null => {
       const x = now(uid);
@@ -1044,7 +1058,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
         }
         // They hold the next loose one behind them, and the bear whoever pushes hardest in there with it.
         case "hands":
-          return !x.inCage && row.slice(row.indexOf(x) + 1).some((y) => !y.inCage) ? "holds" : null;
+          return heldBy(uid) !== null ? "holds" : null;
         case "bear":
           return x.inCage && row.some((y) => y !== x && y.inCage && y.marks.some((k) => k.id === "halved")) ? "hugs" : null;
         // He cuts for what is in the hand now.
@@ -1115,7 +1129,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
         else figures.push(prop);
       } else if (loose.has(t.figure)) {
         const up = (t.stand === "loose" && gotUp(t.uid, enemy)) || inAir(t.uid, enemy);
-        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy), readyOf(t.uid, enemy, t.stand), ...keysOn(now(t.uid)?.ring), ...memoryOn(now(t.uid)?.foe?.memory), ...inWall(now(t.uid)?.foe?.behind), ...inLine(t.nth ?? 0), ...(unfolding(m) && enemy === BOSSES_LATER.enemies.scp3125 ? ["folded" as const] : []));
+        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy), reaches(t.uid, enemy, local(s.feet), s.height), readyOf(t.uid, enemy, t.stand), ...keysOn(now(t.uid)?.ring), ...memoryOn(now(t.uid)?.foe?.memory), ...inWall(now(t.uid)?.foe?.behind), ...inLine(t.nth ?? 0), ...(unfolding(m) && enemy === BOSSES_LATER.enemies.scp3125 ? ["folded" as const] : []));
         const was = dark.get(t.uid);
         const feet = local(s.feet);
         // The room is set up round it in the light, so it does not walk in.
@@ -1630,6 +1644,14 @@ export function raisedNumbers(o: Pick<Observation, "run"> | null, c: OfCard): re
   const had = new Set(cardNumbers(o, was).map(drawnAs));
   const now = cardNumbers(o, c).map((x): CardNumber => (had.has(drawnAs(x)) ? x : { ...x, fresh: true }));
   return now.some((x) => x.fresh === true) || loudNumber(o, c) !== loudNumber(o, was) ? now : [...now.slice(0, 2), { glyph: "raised", n: null, fresh: true }];
+}
+
+/** The words of a card that put bars up as it is played, and those that change nothing of that. */
+const BARS_NOW = /^bars(By\w+)?$/;
+/** Whether all a card does is put bars up as it is played, so that where none go up it does nothing (mechanics/cage/foes/gate_guard.ts). */
+export function onlyBars(o: Pick<Observation, "run"> | null, c: OfCard): boolean {
+  const acts = (faceDef(o, c)?.effect ?? []).filter((op) => !(op.op === "mech" && (op.ev === "loud" || op.ev === "usedUpOn")));
+  return loudNumber(o, c) === null && acts.length > 0 && acts.every((op) => op.op === "mech" && BARS_NOW.test(op.ev));
 }
 
 /**

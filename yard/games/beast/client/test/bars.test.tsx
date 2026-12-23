@@ -44,7 +44,21 @@ describe("the open cage's bars", () => {
     const paths = (s: string): string[] => s.match(/<path[^>]*>/g)!;
     const beside = new Set(paths(at(12, 6)));
     expect(paths(drawn(6)).filter((p) => !beside.has(p))).toEqual([]);
-    expect([rodsOf(null), rodsOf({ bars: 12 }), rodsOf({ bars: 12, counted: { bars: 6, by: "it", inside: false } }), rodsOf({ bars: 12, counted: { bars: 6, by: "it", inside: true } })]).toEqual([{ up: 0, old: Infinity }, { up: 12, old: Infinity }, { up: 12, old: 6 }, { up: 12, old: 6 }]);
+    expect([rodsOf(null), rodsOf({ bars: 12, things: [] }), rodsOf({ bars: 12, things: [], counted: { bars: 6, by: "it", inside: false } }), rodsOf({ bars: 12, things: [], counted: { bars: 6, by: "it", inside: true } })]).toEqual([
+      { up: 0, old: Infinity, wall: 0 },
+      { up: 12, old: Infinity, wall: 0 },
+      { up: 12, old: 6, wall: 0 },
+      { up: 12, old: 6, wall: 0 },
+    ]);
+  });
+
+  it("leaves a place empty for each rod a wall still needs, and a held card's dashes fill them first", () => {
+    const at = (up: number, wall: number, more = 0): readonly number[] => {
+      const s = openCage({ w: 300, h: 200 }, { bow: 0, gate: 1 }, 0.8, { up, wall, more });
+      return [s.split("data-empty-rod").length - 1, s.split('stroke-dasharray="').length - 1 - (s.split("data-empty-rod").length - 1)];
+    };
+    expect([at(0, 12), at(6, 12), at(6, 12, 4), at(6, 12, 6), at(12, 12), at(14, 12), at(6, 0)]).toEqual([[12, 0], [6, 0], [2, 4], [0, 6], [0, 0], [0, 0], [0, 0]]);
+    expect(at(6, 14)).toEqual([8, 0]);
   });
 
   it("drops them in one after another, the number with them, and takes them out the last first", () => {
