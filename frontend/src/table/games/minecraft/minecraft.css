@@ -258,9 +258,9 @@
 .mc[data-phone] .mc-foe { top: 6px; right: 62px; gap: 7px; padding: 2px 6px; }
 .mc[data-phone] :is(.mc-foe .mc-stuff, .mc-count, .mc-foe .t-pile) { gap: 2px; font-size: 18px; }
 .mc[data-phone] .mc-foe :is(.mc-stuff .mc-bit, .mc-sign) { width: 15px; height: 15px; }
-.mc[data-phone] .mc-num { height: 18px; padding: 0 3px; font-size: 16px; line-height: 18px; gap: 2px; box-shadow: 0 0 0 1.5px var(--ink); }
-.mc[data-phone] .mc-num .mc-sign { width: 10px; height: 10px; }
-.mc[data-phone] .mc-plate { outline-width: 2px !important; outline-offset: 1.5px !important; gap: 1.5px; top: calc(100% - 8px); }
+.mc[data-phone] .mc-num { height: 18px; padding: 0 2px; font-size: 16px; line-height: 18px; gap: 1px; box-shadow: 0 0 0 1.5px var(--ink); }
+.mc[data-phone] .mc-num .mc-sign { width: 9px; height: 9px; }
+.mc[data-phone] .mc-plate { outline-width: 2px !important; outline-offset: 1.5px !important; gap: 1.5px; top: calc(100% - 8px + var(--under, 0px)); }
 .mc[data-phone] .mc-plate[data-quiet] { top: calc(100% - 10px + var(--under, 0px)); }
 .mc[data-phone] .mc-plate[data-quiet] .mc-num { height: 15px; padding: 0 2px; font-size: 13px; line-height: 15px; }
 .mc[data-phone] .mc-plate[data-quiet] .mc-sign { width: 8px; height: 8px; }
@@ -335,6 +335,20 @@
   .mc:not([data-phone]) .t-controls { --apart: 7px; }
   .mc:not([data-phone]) .t-controls .t-end:not([data-quiet]) { min-height: 42px; }
   .mc:not([data-phone]) .mc-right .t-pile { font-size: 17px; }
+}
+@media (max-height: 500px) { /* a phone on its side: the numbers are no larger than those they belong to, and stand clear of the hand (`line` in places.ts) */
+  .mc:not([data-phone]) .mc-plate { gap: 1.5px; outline-width: 2px !important; outline-offset: 1.5px !important; }
+  .mc:not([data-phone]) .mc-foe { gap: 7px; padding: 2px 6px; } /* clear of the numbers of the lane at the back */
+  .mc:not([data-phone]) :is(.mc-foe .mc-stuff, .mc-count, .mc-foe .t-pile) { gap: 2px; font-size: 18px; }
+  .mc:not([data-phone]) .mc-foe :is(.mc-stuff .mc-bit, .mc-sign) { width: 15px; height: 15px; }
+  .mc:not([data-phone]) .mc-body .mc-num { height: 18px; padding: 0 2px; font-size: 16px; line-height: 18px; gap: 1px; box-shadow: 0 0 0 1.5px var(--ink); }
+  .mc:not([data-phone]) .mc-body .mc-num .mc-sign { width: 9px; height: 9px; }
+  .mc:not([data-phone]) .mc-body[data-crowd] .mc-num { padding: 0 1px; }
+}
+@media (max-width: 388px) { /* Undo and the diamonds beside each other */
+  .mc[data-phone] .mc-foot .mc-purse { grid-template-columns: repeat(5, 26px); gap: 4px; padding-left: 54px; }
+  .mc[data-phone] .t-controls { gap: 6px; }
+  .mc[data-phone] .t-controls .t-undo { width: 48px; font-size: 14px; }
 }
 
 @media (prefers-reduced-motion: reduce) { .mc *, .mc *::before, .mc *::after { transition: none !important; animation: none !important; } }
