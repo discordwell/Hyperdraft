@@ -12,6 +12,7 @@ import type { Observation } from "../../rules/observe.ts";
 import type { RunState } from "../../rules/types.ts";
 import type { Shape } from "../engine.ts";
 import { FIGHT } from "../engine.ts";
+import { onCarry } from "../fight/teach.ts";
 import type { Table } from "./lead.ts";
 
 /** A run that stands in this fight, and nowhere else. */
@@ -38,7 +39,7 @@ export function only(game: GameClient<Shape>, opens: (now: State, key: string) =
 export function table(own: Store<GameShape>, lay: (store: Store<Shape>) => void): Table<State> & { end(): void } {
   let off = (): void => {};
   return {
-    begin(state, opens, changed) {
+    begin(state, opens, changed, carries) {
       off();
       const store = new Store<Shape>({ game: only(own.game as unknown as GameClient<Shape>, opens), clock: new BrowserClock(), storage: null, strict: false, randomSeed: () => 1, replayer: createReplayer });
       store.setSettings(own.getSnapshot().shell.settings);
@@ -49,9 +50,10 @@ export function table(own: Store<GameShape>, lay: (store: Store<Shape>) => void)
         if (now !== null && now !== last) { last = now; changed(now, new Promise((done) => seen.push(done))); }
         if (!store.getSnapshot().shell.busy) { for (const done of seen) done(); seen = []; }
       });
+      onCarry((would) => carries(would as unknown as State | null | undefined));
       lay(store);
     },
     // A store that is made takes over what the player looks at: the run has that again.
-    end: () => { off(); onLook((what) => own.look(what)); },
+    end: () => { off(); onCarry(null); onLook((what) => own.look(what)); },
   };
 }
