@@ -910,6 +910,11 @@ export class Stage {
     const lines = fold(t, text, this.phone ? 152 : 216 * z, px, "serif", 700), low = a.y - (this.phone ? 24 : 40 * z);
     lines.forEach((q, i) => { const y = low - (lines.length - 1 - i) * 1.18 * px; write(t, q, x, y, px, none ? WARN : C.bone); for (const dx of [-0.4, 0, 0.4]) this.foot.push({ x: x + dx * (this.phone ? 130 : 200 * z), y, r: 0.75 * px }); });
     this.piled = lines.length * 1.18 * px + 8 * z;
+    const bet = this.o.rules.bet(v);
+    if (bet === null) return;
+    const small = 0.88 * px, up = low - this.piled, said = fold(t, bet.says, this.phone ? 152 : 216 * z, small, "serif", 700);
+    said.forEach((q, i) => { const y = up - (said.length - 1 - i) * 1.18 * small; write(t, q, x, y, small, bet.lost ? WARN : C.lamp); for (const dx of [-0.4, 0, 0.4]) this.foot.push({ x: x + dx * (this.phone ? 130 : 200 * z), y, r: 0.75 * small }); });
+    this.piled += said.length * 1.18 * small + 6 * z;
   }
   /** The empty place beside her hands says why nobody hangs there. */
   private gap(t: CanvasRenderingContext2D, v: Fight): void {

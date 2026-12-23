@@ -42,7 +42,7 @@ export const PEOPLE = {
     pic: "The Sixtieth, no human being but one of the Bitaxi, an alien people of nomads who descend from flying creatures, as a bird of prey and a heron might after a hundred million years of thinking: tall, narrow, very upright, hollow-boned and light, a long neck, a narrow head with large, forward-looking, intelligent dark eyes and a short, blunt, ivory beak as part of a mobile face that can show regret; close, fine, slate-blue plumage like short velvet; long thin arms folded like wings, with three long fingers. She wears what a family of travellers has worn for sixty generations: a long, light, dark green wrapped coat with many small pockets, a seedling in one of them, and a loose tether round the waist, whose other end she holds in her own hand and has just untied.",
   },
   lunt: {
-    name: "Miss Lunt", was: "read ships' moves by their sound", from: "anywhere",
+    name: "Miss Lunt", was: "heard where a hull was thin", from: "anywhere",
     look: "Ears like folded sails, which hear an engine being made ready.",
     pic: "Miss Lunt, who read other people's ships by their sound for a living, fifty-five, tall, thin, very well-mannered, pale and freckled, her grey hair pinned up. The one change: her ears. Two large, thin, beautifully folded sails of living skin and fine cartilage, each as tall as her head and ribbed like a fan, rosy where the light comes through, one turned towards us, one towards something far away. A severe, elegant dark green coat with a wide open collar that leaves them room, and buttoned gloves. One finger raised: she has just heard something.",
   },
@@ -115,7 +115,7 @@ export const PEOPLE = {
     pic: "Luis Marte, a professional wrestler who got up after every fall, a huge, soft, good-natured man of forty-six with cauliflower ears and a broken nose. The one change: his wrestler's mask, which he can no longer lose, because it is his own skin: from the crown of the shaven head to the jaw his face is patterned with great sharp-edged flames in scarlet, white and gold round the eyes and the mouth, smooth, living skin with stubble and laughter lines in it. A worn, short, quilted satin gown over a bare chest, a towel round his neck, taped wrists, both hands out to be shaken.",
   },
   agnieszka: {
-    name: "Agnieszka Dudek", was: "night nurse, treated the worst first", from: "anywhere",
+    name: "Agnieszka Dudek", was: "night nurse, held every wound herself", from: "anywhere",
     look: "Eyes made for a ward at night.",
     pic: "Agnieszka Dudek, a night nurse, who always goes to the worst first, thirty-nine, pale, narrow-faced, kind and brisk, light brown hair cut very short all over. The one change: her eyes, made for the dark: enormous, twice as high and twice as wide as anybody's, round, set in a skull that has made room for them, all pupil, black and wet and deep, with a hair-thin ring of silver round each and one point of sun in it. A small nose and a small, ordinary, friendly mouth under them; the head held a little to one side, like somebody who has heard a sleeper turn over. Quiet and tender, not a doll, not a cartoon, not an animal and not one of the grey visitors of the films: a real woman with real skin and tired lines. She rolls a white bandage without looking at it. Pale grey clothes.",
   },
@@ -140,7 +140,7 @@ export const PEOPLE = {
     pic: "Lucian Abbey, a sign-writer who forged cargo marks on scrap iron, thirty-five, thin, elegant, exacting, dark brown skin, a small pointed beard, one eye narrowed at us as if we were spelled wrong. The one change: the fingertips of his right hand, each of which runs out into a fine, pointed brush of his own sable-black hair, and each brush is wet with its own colour, which comes from within the finger: signal red, white, cobalt blue, black and gold. An old velvet jacket, spotless but for the right cuff.",
   },
   ifeoma: {
-    name: "Great-Aunt Ifeoma", was: "retired admiral, wakes in an emergency", from: "anywhere",
+    name: "Great-Aunt Ifeoma", was: "retired admiral, ships still wait for her", from: "anywhere",
     look: "The pattern of her gown goes on over her skin.",
     pic: "Great-Aunt Ifeoma, a retired admiral, an immense, magnificent lady past eighty, one hand on her hip, looking at us as at somebody who is late. The one change: the pattern of her gown goes on over her skin without a break, fine gold figures on dark brown, over face, neck, arms and hands. A wide gown and a huge tied head-wrap of the same cloth, violet, orange and gold, gold rings, gold sandals.",
   },
@@ -156,7 +156,7 @@ export const PEOPLE = {
     pic: "Fourth Gate, who served the Court for sixty years as a living gate, dancing by himself: a terrato, a great living knot of dozens of tentacles five metres across, thick and thin, roughly in the shape of a person, four immense ones reaching out of it, and deep in the coils an old, creased, blissful face with shut eyes, singing. Every tentacle, from the thickest to the thinnest, is in the middle of a movement and spread out wide. Rust-red hide, pale on the inner sides, brass bracelets and coloured rings on dozens of the tips.",
   },
   sunny: {
-    name: "Sunny Ramaswamy", was: "bookmaker, pays when fights go badly", from: "anywhere",
+    name: "Sunny Ramaswamy", was: "bookmaker, bets that we are slow", from: "anywhere",
     look: "Antlers, in velvet, with the stakes hung on them.",
     pic: "Sunny Ramaswamy, a bookmaker who pays when fights go badly, a plump, splendid, amused Tamil woman of fifty with one eyebrow up. The one change: a pair of tall, slim, finely branching antlers that rise from her piled-up black hair, still in soft dark brown velvet, and hung with thin gold chains and dozens of tiny brass tags without writing. A close-draped evening gown of heavy aubergine silk, rings on every finger. She holds up three fingers.",
   },
