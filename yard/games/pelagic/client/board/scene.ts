@@ -14,7 +14,7 @@ import type { Colour, OrderChoice, StrikeRef } from "../shape.tsx";
 import { FIG, readKept } from "../shape.tsx";
 import { GIVEN } from "../works.ts";
 import type { Goes } from "../../skin/goes.ts";
-import { HERS, OWN_END, TOUCHES, goesOf, hard, partsOf } from "../ends.ts";
+import { HERS, OWN_END, TOUCHES, goesOf, hard, partsOf, toldOf } from "../ends.ts";
 import { weightOf } from "../foes.ts";
 import { SINKS, comingOf } from "../looms.ts";
 import type { Board, Fish, Kin, Rider } from "./board.ts";
@@ -1481,6 +1481,18 @@ export class Scene {
         this.ring(a.x, a.y, a.w * 0.44);
         this.after(secs, () => (a.play = null));
         return;
+      case "armStays":
+        // The ink spreads, and the arm that hung lowest of those still up rolls up again.
+        this.counted = n;
+        a.swell = -0.04;
+        return;
+      case "breath":
+        // The guard holds, and it has to let go of a breath: one bubble more leaves the row over its head.
+        this.counted = n;
+        a.swell = 0.07;
+        // Seven of them stand there, the first a fifth of its length toward its nose; this is the place of the one that goes.
+        this.fizz(a.x + a.f * a.w * (0.2 - 0.094 * n), a.y - a.h * 0.5, 9);
+        return;
       case "lamps":
         // Her ink has not gone out of the water yet when it has a lamp in it.
         this.counted = n;
@@ -1971,6 +1983,9 @@ export class Scene {
     const n = lost ?? this.counted ?? own?.wears ?? 0;
     // Those stay loose until they go, and one that is waking stays half awake until it does.
     if (this.board.playing && own !== null && (lost !== null || own.wakes !== null)) return { n, then: Math.max(n, own.will) };
+    // The arm that comes down next hangs there until it does, or until her ink has it curl up; a breath that goes with this turn is loose until then.
+    if (running && own?.word === "ribbons") return { n, then: this.counted ?? Math.max(n, own.will) };
+    if (running && own?.word === "breath") return { n, then: Math.min(n, own.will) };
     return { n, then: running ? n : (own?.will ?? n) };
   }
 
@@ -2272,7 +2287,7 @@ export class Scene {
   }
 
   /** The hunter is beaten: the water holds its breath with the blow, is shoved from it, and the body goes its own way down, past its own kin, who make off as it does. */
-  private felled(a: Actor, goes: Goes, secs: number): void {
+  private felled(a: Actor, goes: Goes, told: number): void {
     if (this.past.dead.has(a.id)) return;
     this.past.dead.add(a.id);
     this.past.attack = true;
@@ -2282,7 +2297,7 @@ export class Scene {
     a.tween = null;
     const its = OWN_END[this.board.hunter?.foe.enemy as string];
     const to = bedded(goes, its, a, this.m);
-    const part = partsOf(weightOf(this.board.hunter?.foe.enemy as string));
+    const weight = weightOf(this.board.hunter?.foe.enemy as string), part = partsOf(weight), secs = told / toldOf(weight);
     const [hold, lands] = this.calm ? [0, 0] : [secs * part.holds, secs * part.lands];
     a.end = { goes, at: this.clock, hold, secs: lands, rest: secs - lands, from: { x: a.x, y: a.y, rot: a.rot }, to, long: a.w, nose: a.w * (this.board.hunter?.fate?.word === "sword" && turnedBy(this, a) > 0.5 ? 0.2 : 0.46), seed: a.seed, ...(its?.each === undefined ? {} : { each: its.each }), ...(this.board.hunter?.fate?.word === "mouth" ? { dark: this.boss.dark } : {}) };
     // The number of the blow is the one there is to read: what came before it here makes way.

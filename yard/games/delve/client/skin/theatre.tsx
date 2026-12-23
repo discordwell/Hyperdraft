@@ -15,9 +15,9 @@ import { useLively } from "../lively.ts";
 import { live } from "./alive.ts";
 import { flat, surface } from "./paint.ts";
 import { DigScene, ROWS, type DigRoom } from "./digs.ts";
-import { COURSE_UP } from "./pieces.ts";
-import { room as placeRoom, unitOf } from "./rooms.ts";
-import { OVER_ROW, rowOf } from "../plan.ts";
+import { brink, grassAt, room as placeRoom, unitOf } from "./rooms.ts";
+import { OVER_ROW, groundOf, rowOf, type Hour } from "../plan.ts";
+import { drawLies, rock, type Lies, type Rock } from "./rock.ts";
 import { FightStage } from "./stage.ts";
 import { onPointed } from "./pointed.ts";
 import { bunkhouse, type Glow, type Rooms } from "./bunkhouse.ts";
@@ -25,10 +25,10 @@ import { DARK } from "./nights.ts";
 import type { CartAt } from "./stall.ts";
 import { cached, type Raster } from "./voxels.ts";
 import { wayside, type Glows, type How, type Stop } from "./wayside.ts";
-import { chamber, entrance, garden, roadside, titleHero } from "./world.ts";
+import { entrance, garden, roadside, titleHero } from "./world.ts";
 import { batch, type Stamp } from "./batch.ts";
 import { NAME, name } from "./name.ts";
-import { keepsTime, knocks } from "./quiet.ts";
+import { keepsTime, knocks, nearing } from "./quiet.ts";
 import { KNOCK, TitleLife, knocksBy } from "./title.ts";
 
 /**
@@ -114,7 +114,7 @@ function AtTheGate() {
     const el = canvas.current!, ctx = el.getContext("2d");
     if (ctx === null) return;
     const now = performance.now(), began = now-stood.seen < 100 ? stood.began : now;
-    let life: TitleLife | null = null, heard = knocksBy(now-began), last = 0, frame = 0;
+    let life: TitleLife | null = null, heard = knocksBy(now-began+KNOCK.ahead), last = 0, frame = 0;
     const stamp: Stamp = (image, x, y, w, h, opacity = 1) => {
       ctx.globalAlpha = opacity;
       ctx.drawImage(image, x, y, w, h);
@@ -137,8 +137,9 @@ function AtTheGate() {
       if (now-last < TITLE_FRAME) return;
       last = now;
       draw();
-      const n = knocksBy(performance.now()-began);
-      if (n > heard) knocks(KNOCK.blows);
+      // Asked for a little ahead, so that the music has stepped back as it falls, and it falls as the bars are seen to jump.
+      const t = performance.now()-began, n = knocksBy(t+KNOCK.ahead);
+      if (n > heard) knocks(KNOCK.blows.map((ms) => ms+Math.max(0, KNOCK.first+(n-1)*KNOCK.every-t)));
       heard = n;
     };
     if (lively) frame = requestAnimationFrame(loop);
@@ -168,23 +169,14 @@ export type OpenRoom = { readonly room: DigRoom; readonly made: number; readonly
 /** A card she strikes on the stone before her (raise.tsx): which raise it is, and in how many ms her blow lands. */
 export type Strikes = { readonly of: object; readonly lead: number };
 
-/** The room after a fight, one painter for each act's, so that a page that stays keeps the one it has. */
-const CHAMBERS: { readonly [P in Place]: Painting } = { fell: (w, h) => chamber(w, h, "fell"), salt: (w, h) => chamber(w, h, "salt"), hall: (w, h) => chamber(w, h, "hall") };
-
-/** `open`: the face she may dig on in, where the page leaves her room for it. */
-export function RewardRoom(props: { readonly place: Place; readonly open?: OpenRoom | null; readonly strikes?: Strikes | null }) {
-  return <>
-    <Behind scene="reward" paints={CHAMBERS[props.place]} />
-    {props.open != null && <Digging {...props.open} strikes={props.strikes ?? null} />}
-  </>;
-}
-
-/** Wren at the open face (digs.ts), over the room's painting and under the page's own things. */
-function Digging(props: OpenRoom & { readonly strikes: Strikes | null }) {
+/** The room a fight was won in, as it stays (../slabs.tsx): the fight's own painting `high` px of the page, the rock over it, and who lies before it. */
+export type WonPaint = { readonly place: Place; readonly hour: Hour; readonly high: number; readonly rock: Rock; readonly lies: Lies | null; /** She goes out by the dark way, over so long (ms). */ readonly out: number | null; /** How long till her blow opens the rock, as the page comes and for a second choice on it (ms). */ readonly breaks: { readonly first: number; readonly next: number } };
+/** With Wren in it (digs.ts), under the page's own things. */
+export function WonRoom(props: OpenRoom & { readonly strikes: Strikes | null; readonly won: WonPaint; /** What is offered: another choice, another blow. */ readonly offers: string }) {
   const canvas = useRef<HTMLCanvasElement>(null), latest = useRef(props), dug = useRef(props.made), struck = useRef<object | null>(props.strikes?.of ?? null);
   const stage = useRef<{ readonly scene: DigScene; readonly draw: () => void; readonly slow: number } | null>(null);
   latest.current = props;
-  const { home, face, hole, w: wide } = props.room, form = useForm();
+  const { home, face, hole, w: wide, rows } = props.room, form = useForm();
   useLayoutEffect(() => {
     const el = canvas.current!, scene = new DigScene(latest.current.room);
     const slow = parseFloat(getComputedStyle(el).getPropertyValue("--t-slow")) || 320;
@@ -192,7 +184,7 @@ function Digging(props: OpenRoom & { readonly strikes: Strikes | null }) {
       const { clientWidth: w, clientHeight: h } = el, p = latest.current;
       if (!w || !h) return;
       fitCanvas(el, w, h, 1, form);
-      const ctx = el.getContext("2d")!, cell = [el.width/wide, el.height/ROWS] as const;
+      const ctx = el.getContext("2d")!, cell = [el.width/wide, el.height/rows] as const;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, el.width, el.height);
       ctx.imageSmoothingEnabled = false;
@@ -201,9 +193,10 @@ function Digging(props: OpenRoom & { readonly strikes: Strikes | null }) {
         ctx.globalAlpha = opacity;
         ctx.drawImage(image, x, y, width, height);
       };
+      behind(paint(null), p.won, p.room.unit, wide, !p.lively || scene.open(performance.now()));
       scene.draw(paint(null), paint, performance.now(), p, !p.lively);
     }
-    if (latest.current.lively) scene.comes(performance.now(), slow);
+    if (latest.current.lively) scene.breaks(performance.now(), latest.current.won.breaks.first);
     stage.current = { scene, draw, slow };
     draw();
     const resize = new ResizeObserver(draw);
@@ -222,21 +215,42 @@ function Digging(props: OpenRoom & { readonly strikes: Strikes | null }) {
       resize.disconnect();
       stage.current = null;
     };
-  }, [home, face, hole, wide, form]);
+  }, [home, face, hole, wide, rows, form]);
+  const offered = useRef(props.offers), { out } = props.won;
   useLayoutEffect(() => {
     const s = stage.current;
-    if (props.made > dug.current && props.lively) s?.scene.dig(performance.now(), s.slow, props.made, props.ore, props.ink);
+    if (props.offers !== offered.current && props.lively) s?.scene.breaks(performance.now(), props.won.breaks.next);
+    offered.current = props.offers;
+    if (props.made > dug.current && props.lively) s?.scene.dig(performance.now(), s.slow, props.ore, props.ink);
     dug.current = props.made;
     if (props.strikes !== null && props.strikes.of !== struck.current && props.lively) s?.scene.strike(performance.now(), props.strikes.lead);
     struck.current = props.strikes?.of ?? struck.current;
     s?.draw();
   });
-  return <div data-behind="" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: -1 }}>
+  useLayoutEffect(() => {
+    if (out !== null && latest.current.lively) stage.current?.scene.leaves(performance.now(), out);
+  }, [out]);
+  return <div data-behind="" data-won-room="" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: -1 }}>
     <canvas ref={canvas} data-dig-room="" style={{ display: "block", width: "100%", height: "100%", imageRendering: "pixelated" }} />
-    {/* Where the course she digs next stands: its ore flies from there to the pack (digon.tsx). */}
-    <span data-dig-face="" style={{ position: "absolute", left: `${100*(face+4)/wide}%`, top: `${100*(props.room.floor-6-(props.of-props.made+.5)*COURSE_UP)/ROWS}%` }} />
+    {/* Where she digs on: its ore flies from there to the pack (digon.tsx). */}
+    <span data-dig-face="" style={{ position: "absolute", left: `${100*(face+4)/wide}%`, top: `${100*(props.room.floor+6)/rows}%` }} />
   </div>;
 }
+
+/** The won fight's room behind her: `cells` across. */
+function behind(stamp: Stamp, { place, hour, high, rock: r, lies }: WonPaint, unit: number, cells: number, open: boolean) {
+  const rw = Math.ceil(cells), rh = Math.ceil(high/unit), low = r.h-Math.round(high/unit);
+  stamp(surface(fought(JSON.stringify([place, rw, rh, hour]))), 0, high/unit-rh, rw, rh);
+  stamp(surface(edge(JSON.stringify([groundOf(place, hour), rw, low, grassAt(hour)]))), 0, high/unit, rw, low);
+  stamp(surface(rock(r, open)), 0, 0, r.w, r.h);
+  if (lies !== null) drawLies(stamp, lies);
+}
+const fought = cached(3, key => {
+  const [place, w, h, hour] = JSON.parse(key) as [Place, number, number, Hour];
+  return placeRoom(place, w, h, false, { burning: 3 }, undefined, hour);
+});
+
+const edge = cached(3, key => brink(...JSON.parse(key) as Parameters<typeof brink>));
 
 const hall: Painting = (w, h) => placeRoom("hall", w, h);
 /** The King's hall as his fight has it, with nobody in it (king-page.tsx). */
@@ -456,6 +470,8 @@ export function Theatre(props: StageProps) {
     let last = 0;
     clock.loop(() => {
       if (!active) return false;
+      const quiet = nearing(), plays = replay.progress();
+      if (quiet !== null && plays !== null) stage.isQuiet(quiet.act, quiet.gone, 1/plays.factor);
       const idle = !latest.current.frozen && levelOf(latest.current.motion()) !== "off";
       if (facts.moving || stage.moving() || (idle && clock.now()-last >= 50)) {
         end.ask();
@@ -530,6 +546,9 @@ export function newRunStyle(w: number, h: number, phone: boolean, sentence: stri
   ${page}>*{order:2}
   ${back}{order:1;flex-direction:${phone ? "row-reverse" : "column-reverse"};align-items:${phone ? "center" : "stretch"};gap:${phone ? 8 : 10}px!important;${phone ? "" : "min-width:240px;margin-top:12px"}}
   ${phone ? `${page}>:not(.row,h2){margin-top:-6px!important}\n  ${back}>[data-control=start]{min-width:121px!important}` : `${back}>[data-control=back]{min-height:36px;font-size:16px;padding-top:4px;padding-bottom:4px;align-self:center;min-width:190px}`}
+  .mine-title [data-region=hard-says]{position:absolute;margin:0;left:${side}px;top:${line+(phone ? 51 : 76)}px;width:${w/2-2*side}px;box-sizing:border-box;${phone ? "font-size:13px;line-height:1.25" : `padding:0 ${Math.round(w/4-210)}px;text-align:center;font-size:18px;line-height:1.35`};text-wrap:balance;text-shadow:0 1px 3px ${I.coal},0 0 8px ${I.coal}}
+  .mine-title [data-region=hard-says] b{color:${I.flame};letter-spacing:.08em}
+  .mine-title:has([data-region=deals]) [data-region=hard-says]{display:none}
   ${laid}::before{content:"";height:${phone ? 44 : 62}px}
   ${laid}>.row:has(>[data-control=back]){order:3;margin-top:0}
 `;
@@ -574,8 +593,9 @@ export const minePhoneStyle = mineStyle.replace(
   [data-form="phone"] .mine-title [data-words=story]{font-size:13px;line-height:1.35;max-width:300px!important}
   [data-form="phone"] .mine-title [data-region=title]{flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:10px!important}
   [data-form="phone"] .mine-title [data-region=title]>.col{flex:none!important;gap:6px!important}
-  [data-form="phone"] .mine-title [data-region=title]>.col:nth-child(2){flex-direction:row!important;flex-wrap:wrap!important;min-width:0!important;gap:8px!important}
+  [data-form="phone"] .mine-title [data-region=title]>.col:nth-child(2){flex-direction:row!important;flex-wrap:wrap!important;min-width:0!important;width:max-content;max-width:none!important;gap:8px!important}
   [data-form="phone"] .mine-title button:not([data-deal]){min-width:0!important;padding:0 12px!important;font-size:13px!important;letter-spacing:.08em}
   /* The shortest phone has no room for his last runs beside a save that was not loaded: the save's line is the one he needs. */
-  @media (max-height:330px){[data-form="phone"] .mine-title [data-region=title]:has([data-save-stale]) [data-region=past]{display:none}}
+  @media (max-height:330px){[data-form="phone"] .mine-title [data-region=title]:has([data-save-stale]) [data-region=past]{display:none}
+    [data-form="phone"] .mine-title [data-region=title]{gap:6px!important}}
 `;

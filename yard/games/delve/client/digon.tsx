@@ -26,7 +26,7 @@ import { useLively } from "./lively.ts";
 import { useComes } from "./won.tsx";
 import type { OpenFace } from "./shape.tsx";
 import { INK, METAL } from "./skin.tsx";
-import { DIG, ROWS, digRoom, struckAt } from "./skin/digs.ts";
+import { DIG } from "./skin/digs.ts";
 import type { DigRoom } from "./skin/digs.ts";
 import type { OpenRoom } from "./skin/theatre.tsx";
 import { FoeHead } from "./heads.tsx";
@@ -39,9 +39,10 @@ export const DIG_ON_KEY = `mech:${COURSE}:${DIG_ON}`;
  * The page after a fight opens out of the dark, and its things come up one after another (2026-12-22; won.tsx): it cut from
  * the last foe's fall to a page that was all there.
  */
-export function RoomOpens() {
-  const lively = useLively(), css = useComes();
-  return lively ? <OutOfDark long={1.6} z={-1} css={css} /> : null;
+export function RoomOpens(props: { /** The room is the fight's own, which stays (slabs.tsx): nothing goes dark. */ readonly stays?: boolean }) {
+  const lively = useLively(), css = useComes(props.stays === true);
+  if (!lively) return null;
+  return props.stays === true ? <style>{css}</style> : <OutOfDark long={1.6} z={-1} css={css} />;
 }
 /** The act's map after it, out of the same dark. */
 export const MapOpens = () => (useLively() ? <OutOfDark long={1.2} z={2} css="" /> : null);
@@ -177,22 +178,10 @@ function useDug(face: OpenFace, heard: number): { readonly n: number | null; rea
   return seen;
 }
 
-/** The room behind the page after a fight, with Wren at the open face, or null where the page's own things, `taken` px across its middle, leave no room for her. */
-export function useOpenRoom(face: OpenFace | undefined, page: { readonly w: number; readonly h: number }, taken: number): OpenRoom | null {
-  const lively = useLively();
-  const room = face === undefined ? null : digRoom(page.w, page.h, taken);
-  if (face === undefined || room === null) return null;
-  const name = TIER_NAMES[face.metal];
-  return { room, made: face.made, of: face.made + face.left, ore: face.ore, ink: name === undefined ? INK.slateLight : METAL[name], who: look.figureArt(face.wait.kind), lively };
-}
-
-/** The dark way out of that room, in parts of a window `h` px tall with a bar of `bar` at its top, for the page to close in on as she goes on (walk.tsx). */
-export const wayThrough = (room: DigRoom, h: number, bar: number): { readonly x: number; readonly y: number } => ({ x: room.hole / room.w, y: (bar + 0.63 * (h - bar)) / h });
-
-/** Where a card lies on the stone before her in that room as she strikes it, its near edge under her hammer (raise.tsx), in px of a page `h` tall with a bar of `bar` at its top. */
-export function stoneIn(room: DigRoom, h: number, bar: number): { readonly x: number; readonly y: number; readonly w: number } {
-  const cell = (h - bar) / ROWS, at = struckAt(room), w = 16;
-  return { x: (at.x + w / 2 - 2) * cell, y: bar + (at.y + 7) * cell, w: w * cell };
+/** She in the room a fight was won in (slabs.tsx), whether or not its face stands open. */
+export function useOpenFace(face: OpenFace | undefined, room: DigRoom, lively: boolean): OpenRoom {
+  const name = face === undefined ? undefined : TIER_NAMES[face.metal];
+  return { room, made: face?.made ?? 0, of: face === undefined ? 0 : face.made + face.left, ore: face?.ore ?? 0, ink: name === undefined ? INK.slateLight : METAL[name], who: face === undefined ? "" : look.figureArt(face.wait.kind), lively };
 }
 
 /** The plate his health stands on: dark, as a foe's own is in a fight. */
@@ -214,7 +203,7 @@ export function DigOnButton(props: { readonly face: OpenFace; readonly k: Action
   const ink = metalInk(f.metal);
   const fill = ink === undefined ? {} : ({ "--ore-fill": ink, "--ore-vein": "var(--game-ink-paper)" } as CSSProperties);
   const pip = tight ? 8 : Math.round(h * 0.24);
-  // As wide as it has been: each dig takes a figure off its tally, and "You won the fight." beside it went 17 px along (seen in a film, 2026-12-23).
+  // As wide as it has been: each dig takes a figure off its tally, and what stood beside it went 17 px along (seen in a film, 2026-12-23).
   const box = useRef<HTMLSpanElement | null>(null), widest = useRef(0);
   useLayoutEffect(() => void (widest.current = Math.max(widest.current, box.current?.offsetWidth ?? 0)));
   // On a phone they stand between the line of the ore and the noise and his health, whatever height the column had left.
@@ -245,7 +234,7 @@ export function DigOnButton(props: { readonly face: OpenFace; readonly k: Action
         <Glyph name="noise" size={tight ? 12 : px} />
         {(before ?? f).loud}
       </span>
-      <span data-dig-loud-of="" style={{ fontFamily: "var(--font-body)", fontSize: tight ? 11 : 12, letterSpacing: "normal", textTransform: "none", whiteSpace: "nowrap" }}>{LOUD_WORDS}</span>
+      <span data-dig-loud-of="" style={{ fontFamily: "var(--font-body)", fontSize: tight ? 11 : 15.5, letterSpacing: "normal", textTransform: "none", whiteSpace: "nowrap" }}>{LOUD_WORDS}</span>
     </span>
   );
   const heads = (
@@ -259,8 +248,8 @@ export function DigOnButton(props: { readonly face: OpenFace; readonly k: Action
     </span>
   );
   const step = (n: number, i: number) => (
-    <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 2, ...(i === 0 ? { color: INK.rose } : { fontSize: tight ? 11 : Math.round(px * 0.68), opacity: 0.85 }) }}>
-      {(was !== null || i > 0) && <span style={{ fontFamily: "var(--font-body)", fontSize: tight ? 10 : 12 }}>→</span>}
+    <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 2, ...(i === 0 ? { color: INK.rose } : { fontSize: tight ? 11 : Math.max(15.5, Math.round(px * 0.68)), opacity: 0.85 }) }}>
+      {(was !== null || i > 0) && <span style={{ fontFamily: "var(--font-body)", fontSize: tight ? 10 : 15.5 }}>→</span>}
       <span data-dig-step={n}>{n}</span>
     </span>
   );

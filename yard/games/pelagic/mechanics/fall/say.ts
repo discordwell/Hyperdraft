@@ -440,6 +440,10 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return `${who} strikes, and does not ${tall(es) ? "reach" : "find"} ${t.foe === undefined ? "the hunter" : foeFrom(es, t, t.foe)}`;
     case FALL_EV.air:
       return "the hunter is out of breath, and goes up for air";
+    case FALL_EV.breath:
+      return `${who} lives through its first strike, and that costs it a breath${n === 0 ? "" : `: ${numberWord(n)} left`}`;
+    case FALL_EV.armStays:
+      return "its next arm stays up in the ink";
     case FALL_EV.ring:
       return `the ring closes a place: your floor has ${numberWord(n)}`;
     case FALL_EV.feeds:

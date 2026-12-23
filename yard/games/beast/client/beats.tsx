@@ -66,6 +66,13 @@ type At = Parameters<CueTable<Shape>["beats"]>[1];
 /** What a won fight pays, heard one after the other behind the win and drawn so (views.tsx `CellsPaid`, `usePurseWaits`), in ms: they were all heard at once (2026-12-23). */
 export const PAYS = { till: 260, coins: 520 } as const;
 
+/**
+ * How a forfeit gets from the lost dare to him, in ms at Normal: the dare's sign breaks, the loss goes from there to him,
+ * lands, and stands on him while his health falls (cage.tsx `ForfeitFlies`). Regression (his last fight, filmed whole,
+ * 2026-12-23): it landed as a blow does, with a blow's sound, and looked like one of SCP-3125, which had just been shut in.
+ */
+export const FORFEIT = { breaks: 240, flies: 300, lands: 220, stands: 420 } as const;
+
 type EventCue = Extract<Cue<BeastEvent>, { readonly t: "event" }>;
 type Of<K extends GameEvent["e"]> = Extract<GameEvent, { readonly e: K }>;
 type Mech = Of<"mech">;
@@ -629,6 +636,15 @@ export function carries(row: readonly number[], from: number | null): readonly H
   return row.map((_, i) => ({ after: Math.round(near.indexOf(i) * place), toward: i < his ? -1 : 1 }));
 }
 
+/** Whether a panic is the noise's after his own blow, on a thing that blow had already sent past its nerve: seen, and not heard a second time. */
+function echoes(cue: EventCue, at: At): boolean {
+  const block = frightBlock(cue.within);
+  if (block?.block !== "play" || !isPanic(cue.event)) return false;
+  const uid = foeOf(cue.event), groups = groupsOf(block, flat(block), at);
+  const k = groups.findIndex((x) => x.landings.some((l) => l.events.includes(cue.event)));
+  return k > 0 && groups[k]!.kind !== "blow" && groups.slice(0, k).some((x) => x === hisOf(block, groups, at) && x.landings.some((l) => l.uid === uid && l.panic > 0));
+}
+
 /** A landing's cue: a blow's hit; a volley's first landing carries every pop of it, the rest none (they fold with it). A chair in it rolls what is spare on to the next. */
 function frightBeats(cue: EventCue, at: At): readonly Beat[] {
   const block = frightBlock(cue.within);
@@ -804,7 +820,7 @@ const keyOn = (e: Mech, _cue: EventCue, at: At): readonly Beat[] => {
  */
 const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) => readonly Beat[] } = {
   // Its pop is the landing's (`frightBeats`), with a `panic` stamp.
-  panicked: (_e, cue, at) => frightBeats(cue, at),
+  panicked: (_e, cue, at) => [...(echoes(cue, at) ? [] : [{ beat: "sound", sound: "fright.panic" } as const]), ...frightBeats(cue, at)],
   // After the card's beats: its flight and the stamp; the next scene lays it in the cage (the stage takes it there), and
   // he runs home behind the first of them. One that runs in with no panic wears the exact break's mark, the one its
   // forecast showed (2026-12-22).
@@ -865,7 +881,7 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
     return at.level === "off" || he === null ? [] : [{ beat: "pose", who: thingFigure(he), pose: UNLOCKS, as: "attack", ms: CHANGES }, hold(CHANGES, at)];
   },
   entered: (_e, _cue, at) => (at.level === "off" ? [] : [hold(LIGHT_FULL, at)]),
-  script: (e, cue) => scriptBeats(e.n, saidBefore(cue, "script")),
+  script: (e, cue, at) => scriptBeats(e.n, saidBefore(cue, "script"), at.level === "off"),
   derealized: (_e, _cue, at) => [hold(GOING.first, at)],
   // The Hard tuning (2026-12-22): the Doorman's door swings back on him, a stamp. Its Fright pops as it lands, as what a
   // cell gives him does. His keys, as one is hung and as one is turned, each a stamp.
@@ -1076,8 +1092,8 @@ function playBeats(play: Block<BeastEvent>, at: At): readonly Beat[] {
 /** A card's art slug: its picture's key (`card/<id>`, art.tsx) without `card/`. */
 const artSlug = (card: string): string => card;
 
-/** How long after the blow that ends the run he goes over (it is seen on him first), and how long after it he is on the floor. */
-const FALLS_AFTER = 140, FLOOR_AFTER = FALLS_AFTER + LANDS * FALLS_MS;
+/** How long after the blow that ends the run he goes over (it is seen on him first), how long after it he is on the floor, and the breath before the page. */
+const FALLS_AFTER = 140, FLOOR_AFTER = FALLS_AFTER + LANDS * FALLS_MS, LIES = 550;
 
 /** Whether the hit a cue tells takes his last health: his next health in its block, before another hit on him. (The price of a held door never does: rules.ts `holdRefused`.) */
 function lastBlow(cue: EventCue): boolean {
@@ -1089,28 +1105,36 @@ function lastBlow(cue: EventCue): boolean {
 
 /**
  * The blow that ends the run, as the coordinator asked for it (2026-12-23): "the last blow, his fall, a breath, the
- * page". He stood grinning at 0 health. All in the blow's own cue, so his health is gone on its frame; the breath, once
- * he is down, is the shell's own after a last blow (stage/timeline.ts `LAST_BLOW_HOLD_MS`).
+ * page". He stood grinning at 0 health. All in the blow's own cue, so his health is gone on its frame. The breath, once
+ * he is down, is held here too: the shell adds none where a game holds the page itself (stage/timeline.ts `held`).
  */
 const fallsBeats = (cue: EventCue, at: At): readonly Beat[] =>
   at.level === "off" || !lastBlow(cue)
     ? []
-    : [{ beat: "pose", who: HERO, pose: FALLS, as: "defeat", ms: FALLS_MS, after: FALLS_AFTER }, { beat: "sound", sound: "cell.sits", rate: 0.7, gain: 4, after: FLOOR_AFTER, dip: 8 }, hold(FLOOR_AFTER, at)];
+    : [{ beat: "pose", who: HERO, pose: FALLS, as: "defeat", ms: FALLS_MS, after: FALLS_AFTER }, { beat: "sound", sound: "cell.sits", rate: 0.7, gain: 4, after: FLOOR_AFTER, dip: 8 }, hold(FLOOR_AFTER + LIES, at)];
 
 /** How long after his Block gives way what came through it lands on him, in ms; and what it held of a blow that broke it. */
 const BREAKS = 120;
 const heldOf = (e: Extract<BeastEvent, { e: "hit" }>): number => ((e.taken ?? 0) > 0 && e.amount - (e.taken ?? 0) - e.absorbed > 0 ? (e.taken ?? 0) : 0);
+
+const isForfeit = (e: BeastEvent): boolean => e.e === "mech" && e.by === DARE && e.ev === "forfeit";
 
 function eventBeats(cue: EventCue, at: At): readonly Beat[] {
   const e = cue.event;
   switch (e.e) {
     case "mech":
       if (e.by === CAGE) return cageBeats(e, cue, at);
-      return e.by === DARE && e.n !== 0 ? [hold(HOLD.dare, at, e.n)] : [];
+      return e.by === DARE && e.n !== 0 ? [hold(at.level !== "off" && isForfeit(e) && placeOf(cue).list[placeOf(cue).i + 1]?.e === "hit" ? FORFEIT.breaks + FORFEIT.flies : HOLD.dare, at, e.n)] : [];
     case "hit": {
       // What reached health pops; all of it taken by Block and a module's share is a blocked hit.
       const through = e.amount - (e.taken ?? 0) - e.absorbed;
       const his = e.target.unit === "player";
+      // A forfeit is nobody's blow: it has come from the dare's sign, and has the dare's sound.
+      const { list, i } = placeOf(cue), before = list[i - 1];
+      if (his && through > 0 && before !== undefined && isForfeit(before)) {
+        const sound: Beat = { beat: "sound", sound: "dare.forfeit", rate: 0.75, instead: true };
+        return at.level === "off" ? [{ beat: "hit", who: HERO, amount: through, blocked: false, by: null }, sound] : [sound, hold(FORFEIT.lands, at), ...fallsBeats(cue, at)];
+      }
       const force = through > 0 && his ? blowForce(through) : 0;
       // Block that gives way is a blow of its own, held and heard first; then what came through it lands (2026-12-23).
       const held = his && !lastBlow(cue) ? heldOf(e) : 0, after = held > 0 ? BREAKS : 0;

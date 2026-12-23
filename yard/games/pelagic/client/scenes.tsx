@@ -57,7 +57,7 @@ export function useReady(picture: string | null): void {
  * A picture of the story over the whole of its place, alive where it has parts that move (skin/story/, skin/alive.ts) and
  * the page moves. `high`: how much of what a place of another shape cuts off the picture is cut at its top, 0 to 1.
  */
-const Picture = memo(function Picture(props: { readonly picture: string; readonly w: number; readonly h: number; readonly high: number; readonly still: boolean }) {
+export const Picture = memo(function Picture(props: { readonly picture: string; readonly w: number; readonly h: number; readonly high: number; readonly still: boolean }) {
   const { picture, w, h, high } = props;
   const drawn = useAlive(picture);
   const frozen = typeof document !== "undefined" && document.documentElement.dataset["frozen"] !== undefined;

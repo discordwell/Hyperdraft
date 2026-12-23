@@ -43,6 +43,17 @@ describe("a player's first run", () => {
     }
   });
 
+  it("opens on Hard only on the fights the act names for it, and on Regular on any", () => {
+    const only: Game = { ...game, content: { ...game.content, acts: [{ ...act, coldOpens: [SOFT, open.id], coldOpensHard: [open.id] }, ...scaffold.content.acts.slice(1)] as unknown as Game["content"]["acts"] } };
+    const on = (difficulty: "regular" | "hard", n: number, profile?: Profile) => newRun(only, { seed: seed(n), difficulty, ...(profile === undefined ? {} : { profile }) }).run.coldOpen;
+    const seeds = Array.from({ length: 12 }, (_, i) => i + 1);
+    expect(new Set(seeds.map((n) => on("hard", n)))).toEqual(new Set([open.id]));
+    expect(new Set(seeds.map((n) => on("regular", n)))).toEqual(new Set([SOFT, open.id]));
+    // Nor does what the player has not met yet bring it, or what they met longest ago.
+    expect(on("hard", 1, NEW)).toBe(open.id);
+    expect(on("hard", 1, { runsPlayed: 2, coldOpensSeen: [SOFT, open.id] })).toBe(open.id);
+  });
+
   it("gives her a turn before foes that come late can touch her", () => {
     const late = firstTurnEnded(SOFT);
     expect(late.late.every(Boolean)).toBe(true);

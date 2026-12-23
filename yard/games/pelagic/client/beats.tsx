@@ -15,7 +15,7 @@ import type { Cause, FallEv, StrikeRef, ToldOf, Who } from "../mechanics/types.t
 import { FALL, FALL_EV } from "../mechanics/types.ts";
 import type { Shape } from "./shape.tsx";
 import { FIG, ZONE, keptZone } from "./shape.tsx";
-import { LONGER, goesOf, heardAs, heardOfHers, lesson } from "./ends.ts";
+import { endMs, goesOf, heardAs, heardOfHers, lesson, toldOf } from "./ends.ts";
 import { isBoss, isHunter, weightOf } from "./foes.ts";
 import { comingOf, loomsMs } from "./looms.ts";
 import type { LoomSound } from "../audio/cues.ts";
@@ -110,8 +110,8 @@ const MS = {
   rests: { on: 360, off: 0 },
   ring: { on: 480, off: 200 },
   away: { on: 1900, off: 300 },
-  // The hunter's end (ends.ts), from its last blow till it lies still on the bed.
-  fell: { on: 1650, off: 300 },
+  // The hunter's end is as long as its weight (ends.ts `endMs`); with motion off, this.
+  fell: { on: 0, off: 300 },
   // Maren's own.
   lost: { on: 2800, off: 300 },
   into: { on: 0, off: 0 },
@@ -123,6 +123,9 @@ const MS = {
   smells: { on: 420, off: 120 },
   arms: { on: 420, off: 140 },
   lamps: { on: 260, off: 80 },
+  // While the cloud spreads, not after it.
+  armStays: { on: 0, off: 0 },
+  breath: { on: 240, off: 80 },
   fattens: { on: 460, off: 120 },
   unfound: { on: 760, off: 160 },
   air: { on: 2100, off: 300 },
@@ -737,8 +740,8 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         if (hunterOf(at) !== e.enemy) return [own(lv, "die", who)];
         const goes = goesOf(foeKey(e.enemy as number, at) ?? "");
         const weight = foeWeight(e.enemy as number, at);
-        const ms = MS.fell[lv === "off" ? "off" : "on"] * LONGER[weight];
-        return [{ beat: "own", move: "fell", who, ms: Math.round(ms) }, ...heardAs(goes, weight, ms).map((x): Beat => ({ beat: "sound", ...x }))];
+        const ms = lv === "off" ? MS.fell.off : endMs(weight);
+        return [{ beat: "own", move: "fell", who, ms: Math.round(lv === "off" ? ms : ms * toldOf(weight)) }, ...heardAs(goes, weight, ms).map((x): Beat => ({ beat: "sound", ...x }))];
       }
       case "cardMoved": {
         // What a look showed goes from where it stands in the water, and the page has it go (looking.tsx).
@@ -906,6 +909,11 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
       // A lamp more for each cloud she inked; the sleeper is the fatter for its night.
       case FALL_EV.lamps:
         return foe === undefined ? [] : [own(lv, "lamps", FIG.foe(foe), { n: e.n })];
+      case FALL_EV.armStays:
+        return foe === undefined ? [] : [own(lv, "armStays", FIG.foe(foe), { n: e.n })];
+      // A guard has held its first strike.
+      case FALL_EV.breath:
+        return foe === undefined ? [] : [own(lv, "breath", FIG.foe(foe), { n: e.n })];
       case FALL_EV.fattens:
         return foe === undefined ? [] : [own(lv, "fattens", FIG.foe(foe), { n: e.n })];
       // It gathers itself to strike as hard as there are many of them.

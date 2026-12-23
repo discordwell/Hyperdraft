@@ -39,7 +39,7 @@ import { Foot, MoveOn, Offered, STOP_WORDS, StopPage, at, facesFor, isWide, keep
 import { layoutOf } from "./table.tsx";
 
 /** ms at Normal: how long a keepsake is on its way out of the one that was beaten, and one who comes along on its way to her; when the first sets out; and each after the one before. */
-const OUT = { ms: 520, comes: 560, first: 160, each: 80 } as const;
+const OUT = { ms: 520, comes: 560, first: 40, each: 80 } as const;
 
 const DRESS = `
 @keyframes pelagic-out {
@@ -63,6 +63,8 @@ const DRESS = `
 [data-rises] > button:is(:hover, :focus-visible):not(:disabled) { outline: none; box-shadow: none; }
 [data-rises] > button:is(:hover, :focus-visible):not(:disabled) > .card { outline: 3px solid var(--focus); }
 [data-rises] > button:is(:hover, :focus-visible):not(:disabled) > [data-animal] { translate: -8px -5px; scale: 1.14; }
+@keyframes pelagic-stands { from { opacity: 0; } }
+[data-won-page] :is([data-region="foot"], [data-region="run-bar"] > [data-zone="deck"]) { animation: pelagic-stands calc(.24s * var(--pace)) backwards; }
 [data-homing] [data-animal] > *, [data-there] :is([data-out], [data-rises] .card, [data-animal] > *), [data-still] :is([data-out], [data-rises] .card, [data-animal] > *) { animation: none; }
 `;
 
@@ -188,7 +190,7 @@ export function Won(props: ViewProps<Shape>) {
   };
   const points = (i: number) => ({ onPointerEnter: () => point(i), onPointerLeave: () => point(null), onFocus: () => point(i), onBlur: () => point(null) });
   return (
-    <div {...there} {...(when.factor === 0 ? { "data-still": "" } : {})} style={{ display: "contents" }}>
+    <div data-won-page="" {...there} {...(when.factor === 0 ? { "data-still": "" } : {})} style={vars({ display: "contents", "--pace": `${when.factor}` })}>
       <style>{DRESS}</style>
       <Stilled m={m} stage={stage} u={u} high={box.size.h} backdrop={backdrop} hunt={hunt} known={known} her={her} aim={aim}>
         <Ground backdrop={backdrop} top={bandTop - stage.y} w={box.size.w} h={box.size.h - bandTop} phone={phone} />
