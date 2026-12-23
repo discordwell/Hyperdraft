@@ -246,7 +246,7 @@ describe("the train's value on a fake fight: each part priced by the train's own
     const bare = trainOn([], { hp: 100 });
     expect(runsWorth(bare.ctx, leafWith({ cinders: 2 }))).toBe(-2 * bare.ctx.ash.burn);
     const hopper = playRuns(trainOn(["ash_hopper"], { hp: 100 }).ctx, leafWith({ cinders: 2 })).runs[0]!;
-    expect([hopper.dmg, hopper.hpLost]).toEqual([2 * 13, 0]);
+    expect([hopper.dmg, hopper.hpLost]).toEqual([2 * 15, 0]);
     bare.f.fittings.add("asbestos_gloves");
     expect(runsWorth(bare.ctx, leafWith({ cinders: 2 }))).toBe(-2 * fittingHolds("asbestos_gloves", "softCinders"));
   });

@@ -135,9 +135,9 @@ describe("scales: what each train card grows with (12.6)", () => {
     expect(arms.length).toBeGreaterThan(0);
     for (const { arm, game } of arms) expect([arm, disagreements(game)]).toEqual([arm, []]);
     // Fork hopper closed on every Cinder (T5 r1): the pack's car burns every one, and the arm one sets one back.
-    expect(cardTextAt({ game: pack, combat: null }, pack.content.cards[card("ash_hopper")]!, 0)).toBe("Play: Burn every Cinder in your hand. Deal 16 damage for each; without one, deal 6. Couple: Burn every Cinder in your hand. Deal 13 damage for each.");
+    expect(cardTextAt({ game: pack, combat: null }, pack.content.cards[card("ash_hopper")]!, 0)).toBe("Play: Burn every Cinder in your hand. Deal 18 damage for each; without one, deal 6. Couple: Burn every Cinder in your hand. Deal 15 damage for each.");
     const hopper = arms.find((a) => a.arm.startsWith("hopper"))!.game;
-    expect(cardTextAt({ game: hopper, combat: null }, hopper.content.cards[card("ash_hopper")]!, 0)).toBe("Play: Burn every Cinder in your hand. Deal 16 damage for each; without one, deal 6. Couple: Burn a Cinder in your hand to deal 13 damage.");
+    expect(cardTextAt({ game: hopper, combat: null }, hopper.content.cards[card("ash_hopper")]!, 0)).toBe("Play: Burn every Cinder in your hand. Deal 18 damage for each; without one, deal 6. Couple: Burn a Cinder in your hand to deal 15 damage.");
     const dining = arms.find((a) => a.arm.startsWith("dining-car"))!.game;
     expect(cardTextAt({ game: dining, combat: null }, dining.content.cards[card("dining_car")]!, 0)).toContain("Couple: Whenever you draw your third card this turn past your hand, gain 1 energy.");
     expect(trainScales(dining, dining.content.cards[card("dining_car")]!)).toEqual([SCALE_COUNTS.drawn]);

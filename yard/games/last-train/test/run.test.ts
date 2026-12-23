@@ -483,7 +483,7 @@ describe("what a carriage leaves behind", () => {
     ]);
     ctx.s.cows = { 1: 2 };
     leave(ctx, 1, "hand");
-    expect([hp(f), ctx.s.cows]).toEqual([75 - 17, { 2: 2 }]);
+    expect([hp(f), ctx.s.cows]).toEqual([75 - 20, { 2: 2 }]);
   });
 
   it("its fire goes out: laid again, it is not alight", () => {
@@ -525,7 +525,7 @@ describe("what a pass remembers of a carriage goes with it when a Coupling Rod s
     const before = ctx.s.heat;
     // The shovel is knocked off the back, and Brace and Bellows activate: the Brace ahead has made no Heat.
     playCard(ctx, 9, null);
-    expect(ctx.s.heat - before).toBe(3);
+    expect(ctx.s.heat - before).toBe(4);
   });
 
   it("regression: the Devil pulls off the carriage that dealt the most, wherever a swap left it", () => {
