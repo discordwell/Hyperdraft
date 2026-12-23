@@ -2,7 +2,7 @@
 // Set on 23 December 2026 so that the strong player, who chooses at the stops by what a card is worth in a match (VALUES in ../players/plans.mjs), wins a third to a half of all Hard runs and four of five first acts, and a match costs about 3 and an end about 4.
 // How: `node grid/shadow/count.mjs runs plan=best seeds=36 time=250`. A captain whose match costs more than the others of his act gets a section less, and never a shorter look ahead.
 export const HULL = {
-  headlong: 6, fuse: 13, fullside: 8, interceptor: 7, heldfire: 9, sealed: 7, ambush: 10, carrier: 9,
-  belt: 11, escort: 16, range: 9, boarder: 9, inout: 9, spearhead: 7, salvo: 15,
+  headlong: 6, fuse: 13, fullside: 7, interceptor: 7, heldfire: 8, sealed: 7, ambush: 10, carrier: 9,
+  belt: 11, escort: 16, range: 9, boarder: 9, inout: 9, spearhead: 7, salvo: 14,
   twice: 7, deadstop: 16, blindside: 16, onepass: 16, closing: 12, other: 16,
 }
