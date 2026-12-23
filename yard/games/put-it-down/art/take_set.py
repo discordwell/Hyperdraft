@@ -3,7 +3,8 @@
 newer than what is here: python3 games/put-it-down/art/take_set.py ../art-runs/yard-put-it-down/world
 
 What is cut out and stands on the board goes through take_in.py instead. A key's window is 186 px wide in the hand, so a picture that was
-painted from far away is taken closer: the box is x, y, width of 16 by 9 in the painted 1672 by 941."""
+painted from far away is taken closer: the box is x, y, width of 16 by 9 in the painted 1672 by 941. A name behind
+it is the one painting the box is for: another of the same key is taken whole."""
 import sys
 from pathlib import Path
 
@@ -11,7 +12,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 HERE = Path(__file__).resolve().parent
 KEYS = {
-    "heave": ("heave", (-250, 0, 1560)), "brace": "brace", "new-grip": "grip", "shove": ("shove", (540, 240, 780)), "hoist": ("hoist", (370, 130, 1180)), "boo": "startle", "foot-against-it": "foot", "and-up": ("andup", (60, 0, 1612)),
+    "heave": ("heave", (-250, 0, 1560)), "brace": "brace", "new-grip": "grip", "shove": ("shove", (540, 240, 780, "b4b5eff1")), "hoist": ("hoist", (370, 130, 1180)), "boo": "startle", "foot-against-it": "foot", "and-up": ("andup", (60, 0, 1612)),
     "over-to-you": ("overto", (400, 90, 960)), "shoulder-in": "shoulder", "get-on-then": ("geton", (380, 0, 1200)), "toolbox": "toolbox", "that-goes-up-too": ("upstairs", (230, 0, 1442)), "stand-back": "aside", "in-the-middle": ("middle", (500, 290, 700)),
     "play-something": "play", "quiet-now": "quiet", "on-three": ("three", (380, 0, 900)), "let-it-drop": "drop", "ease-it-down": "ease", "give-me-a-hand": "lend",
 }
@@ -68,8 +69,8 @@ def main():
         if not come or (out.exists() and "--again" not in sys.argv and out.stat().st_mtime > come[-1].stat().st_mtime):
             continue
         im = Image.open(come[-1]).convert("RGB")
-        if box is not None:
-            x, y, w = box
+        if box is not None and (len(box) == 3 or come[-1].stem.endswith(box[3])):
+            x, y, w = box[:3]
             if x < 0:
                 # More of what is at its left edge, turned round: the black keys of a cost lie over it.
                 more = Image.new("RGB", (im.width - x, im.height))
