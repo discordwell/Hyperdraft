@@ -2,7 +2,7 @@
 // a slow one, by its process.
 
 import { type ChildProcess, spawn } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, truncateSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, expect, test } from "vitest";
 import { removeDir, tempDir } from "../../packages/tmp/src/index.ts";
@@ -62,4 +62,18 @@ test("a lost call is told from a slow one, and what nobody read is said", async 
   expect(stillLost([], [gone], NOW)).toEqual([]);
   expect(gone.unread).toHaveLength(1);
   expect(line(gone, NOW)).toMatch(/LOST: its Bash call .* no process \(Draw the strip\).*A message not read since/);
+});
+
+// Regression (broadside, 2026-12-23): one agent's transcript of 558 MB, longer than a string can be, ended the whole look.
+test("reads what an agent with a very long transcript has read", () => {
+  const at = join(projects, "b-folder", "session-2", "subagents");
+  mkdirSync(at, { recursive: true });
+  const long = join(at, "agent-long.jsonl");
+  const read = (text: string, min: number) => ({ type: "user", timestamp: ago(min), message: { content: text } });
+  agent("long", [read("Read\nlong ago", 58)], at);
+  truncateSync(long, 600 << 20); // what lies between takes no room on the disk
+  appendFileSync(long, `\n${JSON.stringify(read("Read just now", 55))}\n${JSON.stringify(calls("1", "Agent", { prompt: "go" }, 50))}\n`);
+  write(join(projects, "b-folder", "session-2.jsonl"), ["Read\nlong ago", "Read just now", "Never read"].map((message, i) => calls(`s${i}`, "SendMessage", { to: "long", message }, 60 + i)));
+  const found = signs({ projects, since: 0, running: "", session: "session-2" }).find((s) => s.name === "build:long")!;
+  expect(found.unread).toEqual([Date.parse(ago(62))]);
 });

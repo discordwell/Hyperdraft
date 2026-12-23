@@ -14,8 +14,9 @@ import { wickOf } from "../../mechanics/wick.ts";
 import type { MothObs, Shape } from "../engine.tsx";
 import { FELT_MS, comersWith, fallBy, felledByBlow } from "../fell.ts";
 import { BEACON, say } from "../skin/light.ts";
-import { HEAVY, HUSHED, HUSH_MS } from "../skin/quake.ts";
+import { HEAVY, HUSHED, HUSH_MS, TORN_MS } from "../skin/quake.ts";
 import { enemyId, marksOf, weightOf } from "../table.tsx";
+import { comesIn, risesIn } from "../rises.tsx";
 import { climb, struck } from "./light.ts";
 import { hz } from "./kit.ts";
 import type { SoundName } from "./table.ts";
@@ -49,6 +50,20 @@ const LOW = 0.25;
 
 /** How many cards the turn has played, this one with them. */
 const playNumber = (at: At): number => (fightOf(at.before) === null ? 0 : wickOf(fightOf(at.before)!)?.played ?? 0);
+/** How far a card's rise is over the first of the turn, in semitones: on the notes the climb is of (light.ts). The fifth is an octave up. */
+const RISEN = [0, 2, 5, 7] as const;
+/** A tick for each card left in the hand that this play helps, as its light comes in, each higher than the one before. */
+function rises(at: At): Ask[] {
+  const left = new Map((fightOf(at.obs)?.hand ?? []).map((c) => [c.uid, c]));
+  const helped = (fightOf(at.before)?.hand ?? []).filter((was) => {
+    const now = left.get(was.uid);
+    return now !== undefined && ((was.cost !== null && now.cost !== null && now.cost < was.cost) || risesIn(was.text, now.text) !== null);
+  });
+  return helped.slice(0, 6).map((_, i) => {
+    const n = Math.min(2 * RISEN.length - 1, playNumber(at) + i);
+    return { sound: n < RISEN.length ? "card.rise" : "card.rises", after: comesIn(i, helped.length), rate: semitones(RISEN[n % RISEN.length]!), gain: -Math.min(6, 1.5 * i) };
+  });
+}
 /** Whether this energy counts as 1. */
 const isOne = (n: number | null, at: At): boolean => {
   const fight = fightOf(at.obs) ?? fightOf(at.before);
@@ -93,10 +108,12 @@ function hurt(e: Event<"hit">, at: At): Ask[] {
   const through = e.amount - (e.taken ?? 0) - e.absorbed;
   if (through <= 0) return e.amount > 0 ? [{ sound: "hurt.held", rate: semitones(-Math.min(5, e.amount / 5)) }] : [];
   const part = share(through, at);
-  if (part >= HUSHED) return [{ sound: "hurt.4", gain: 2, dip: 16 }];
-  if (part >= HEAVY) return [{ sound: "hurt.3", gain: 2, dip: 10 }];
-  if (part >= 0.08) return [{ sound: "hurt.2", rate: semitones(1.5 - 12 * (part - 0.08)), dip: 7 }];
-  return [{ sound: "hurt.1", rate: semitones(2 - 40 * part), dip: 4 }];
+  const felt: Ask = part >= HUSHED ? { sound: "hurt.4", gain: 2, dip: 16 }
+    : part >= HEAVY ? { sound: "hurt.3", gain: 2, dip: 10 }
+    : part >= 0.08 ? { sound: "hurt.2", rate: semitones(1.5 - 12 * (part - 0.08)), dip: 7 }
+    : { sound: "hurt.1", rate: semitones(2 - 40 * part), dip: 4 };
+  // The silk tears, and then the rest of the blow is felt.
+  return e.absorbed > 0 ? [{ sound: "hurt.torn", rate: semitones(-Math.min(4, e.absorbed / 6)) }, { ...felt, after: TORN_MS }] : [felt];
 }
 
 /** Your health going under a quarter, or going down further from there. */
@@ -291,7 +308,7 @@ export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): r
   if (cue.block.block === "play") {
     // A play that waits on a choice goes on in a second block of its own; the card is laid once.
     const laid = flat(cue.block).some((e) => e.e === "cardMoved" && e.to === "resolving");
-    return laid ? [{ sound: "card.lay" }, ...climb(playNumber(at) + 1, fightOf(at.before)?.turn ?? 1)] : [];
+    return laid ? [{ sound: "card.lay" }, ...climb(playNumber(at) + 1, fightOf(at.before)?.turn ?? 1), ...rises(at)] : [];
   }
   if (cue.block.block === "endTurn") return [{ sound: "turn.over" }];
   if (cue.block.block === "encounterEnd") {
