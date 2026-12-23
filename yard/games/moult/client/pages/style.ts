@@ -259,8 +259,9 @@ button.m-card.m-card:disabled { opacity: 1; cursor: default; border: none; backg
 .m-paid [data-art], .m-paid .m-jar { flex: none; width: calc(58 * var(--u)); height: calc(58 * var(--u)); overflow: hidden; display: inline-grid; place-items: center; }
 .m-paid span { display: inline-flex; align-items: center; gap: calc(8 * var(--u)); }
 /* What a jar found does stands under its name (a blind player, 2026-12-23: "no word on that page what it does"); a phone has no room for it and says it on a tap. */
-.m-paid .m-jar-says { display: grid; align-items: start; gap: calc(2 * var(--u)); font: inherit; font-size: 1em; line-height: 1.12; white-space: normal; } .m-jar-says b { font-weight: 500; white-space: nowrap; } .m-jar-says small { font-size: max(16px, calc(21 * var(--u))); max-width: 25em; text-wrap: balance; }
-[data-form="phone"] .m-jar-says small { display: none; } [data-form="phone"] .m-jar-says b { white-space: normal; text-wrap: balance; }
+/* What a jar does runs on after its name: set under it, the third line lay behind the first card's picture (a stranger, 2026-12-23). */
+.m-paid .m-jar-says { display: block; font: inherit; font-size: max(16px, calc(21 * var(--u))); line-height: 1.12; white-space: normal; max-width: 25em; text-wrap: balance; } .m-jar-says b { font-weight: 700; } .m-jar-says b::after { content: ". "; } .m-jar-says small { font-size: 1em; }
+[data-form="phone"] .m-paid .m-jar-says { font-size: 1em; } [data-form="phone"] .m-jar-says small { display: none; } [data-form="phone"] .m-jar-says b { font-weight: 500; } [data-form="phone"] .m-jar-says b::after { content: none; }
 .m-paid span:first-child { font-family: var(--font-display); font-weight: 600; font-size: 1.3em; }
 
 
