@@ -41,7 +41,7 @@ describe("a won encounter outranks every open state of it (the fight tool's stal
     const { wonValue: _none, ...defining } = noir.rules.mechanics.defining;
     const { risk: _off, ...mechanics } = noir.rules.mechanics;
     const game: Game = { ...noir, rules: { ...noir.rules, mechanics: { ...mechanics, defining: { ...defining, value: (es) => (es.enc.outcome === null ? 1645 : 4.5) } } } };
-    const open = simIn(game, fightState(game, { seed: 1, difficulty: "hard", build: RUN_D, hp: 56, day: 11, caseId: "the_ledger_cage" }));
+    const open = simIn(game, fightState(game, { seed: 1, difficulty: "hard", build: RUN_D, hp: 56, day: 11, flags: [], caseId: "the_ledger_cage" }));
     expect(evaluate(open)).toBeLessThan(evaluate({ ...open, enc: { ...open.enc, outcome: "victory" } }));
   });
 
