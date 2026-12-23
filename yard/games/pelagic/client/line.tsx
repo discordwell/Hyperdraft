@@ -47,7 +47,7 @@ export function depthNow(run: Pick<Observation["run"], "act" | "map">): { readon
 // ---- where each thing hangs --------------------------------------------------------------------------------------------------
 
 /** From the top: the snail, the seahorse, the net, and under it the first keepsake; what the lead takes with its metres; a keepsake's picture. */
-const AT = { snail: 4, horse: 38, net: 86, first: 162, deeds: 20, lead: 62, foot: 10, picture: 36 } as const;
+const AT = { snail: 6, horse: 48, net: 96, first: 172, deeds: 20, lead: 62, foot: 10, picture: 36 } as const;
 /** From one keepsake to the next: as they hang with room, and as close as they come before the lead is held down by them. */
 const EVERY = { most: 50, least: 27 } as const;
 
@@ -100,13 +100,14 @@ function Pressed(props: { readonly control: string; readonly label: string; read
 function Net(props: { readonly n: number }) {
   const say = SAY.catch(props.n);
   const tip = useTip(say.tip);
+  const long = props.n > 999;
   return (
     <span {...tip} role="img" aria-label={say.label} data-tied="" style={{ position: "absolute", left: 0, top: AT.net, width: LINE_W, height: 70, pointerEvents: "auto" }}>
       <span data-net="" style={{ display: "block" }}><Sways html={netArt(props.n)} i={1} far={3} /></span>
-      {/* What swims to it and out of it is a copy of this one (homing.tsx). */}
-      <span aria-hidden="true" style={{ position: "absolute", left: LINE_W / 2 - 9, top: 30, visibility: "hidden", lineHeight: 0 }}><Glyph name="catch" size={18} /></span>
-      <span style={{ position: "absolute", left: 0, right: 0, top: 48, textAlign: "center" }}>
-        <span className="line-number" data-value-of={VALUE.gold} style={{ display: "inline-block", fontSize: 20 }}>{props.n}</span>
+      {/* The fish that stands by every price. What swims to the net and out of it is a copy of it (homing.tsx). */}
+      <span style={{ position: "absolute", left: 0, width: LINE_W, top: 47, display: "flex", gap: 2, alignItems: "center", justifyContent: "center" }}>
+        <span aria-hidden="true" style={{ flex: "none", lineHeight: 0, filter: "drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 1.5px var(--ink))" }}><Glyph name="catch" size={long ? 13 : 16} /></span>
+        <span className="line-number" data-value-of={VALUE.gold} style={{ display: "inline-block", fontSize: long ? 16 : 19 }}>{props.n}</span>
       </span>
     </span>
   );
@@ -195,11 +196,13 @@ export function Line(props: { readonly o: Observation; readonly now: Observation
   return (
     <div ref={whole} data-region="run-bar" data-line={level === "off" || frozen ? "" : "alive"} className="display" style={{ position: "absolute", left: 0, top: 0, width: LINE_W, height: box.size.h, zIndex: 5, pointerEvents: "none", textTransform: "none", color: "var(--paper)" }}>
       <style>{CSS}</style>
+      {/* The water is darker where it hangs, so that it reads before anything a page has there. */}
+      <span aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: 96, height: props.foot ?? "100%", background: "linear-gradient(to right, color-mix(in srgb, var(--ink) 58%, transparent), color-mix(in srgb, var(--ink) 40%, transparent) 45%, transparent)" }} />
       <div ref={line} aria-hidden="true" style={{ position: "absolute", left: LINE_W / 2 - 6, top: 0, width: 12, height: at.lead + 3, overflow: "hidden" }}>
         <div dangerouslySetInnerHTML={picture(lineArt(box.size.h))} />
       </div>
-      <Pressed control="settings" label="Settings" tip={SETTINGS_TIP} at={{ left: 0, top: AT.snail, width: LINE_W, height: 33 }} onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
-        <Sways html={snailArt} i={3} far={0} style={{ marginLeft: 3 }} />
+      <Pressed control="settings" label="Settings" tip={SETTINGS_TIP} at={{ left: 0, top: AT.snail, width: LINE_W, height: 41 }} onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
+        <Sways html={snailArt} i={3} far={0} style={{ marginLeft: LINE_W / 2 - 22, width: 34 }} />
       </Pressed>
       {store.game.words.terms !== undefined && (
         <Pressed control="rules" label="Rules" tip={RULES_TIP} at={{ left: 0, top: AT.horse, width: LINE_W, height: 47 }} onClick={() => openWiki()}>

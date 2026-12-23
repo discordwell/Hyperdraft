@@ -301,9 +301,9 @@ export function Slammed(props: { readonly size: Size; readonly big: number; read
 /**
  * A shut cell and its tag. One the page saw shut stands in the open cage's place first (`cage`, drawn as `shut`), shaking,
  * and goes with the thing in it (`figure`, whose place is `home` across the stage) to its own (`box`). `onDoor` says where
- * it is, so the open cage is not drawn under it, and `onHeard` that it is picked up, and set down. `big`: how big the slam was (`slamOf`); `of`: how many prices its tag counts.
+ * it is, so the open cage is not drawn under it, and `onHeard` that it is picked up, and set down. `big`: how big the slam was (`slamOf`); `of`: how many prices its tag counts; `stood`: it has stood there since it was shut, and goes at once (boss-door.ts).
  */
-export function CellGoes(props: { readonly figure: FigureId; readonly home: number; readonly box: Rect; readonly cage: Rect; readonly onDoor: (door: Door) => void; readonly onHeard: (what: "goes" | "sits") => void; readonly big: number; readonly of: number; readonly shut: ReactNode; readonly cell: ReactNode; readonly tag: ReactNode }) {
+export function CellGoes(props: { readonly figure: FigureId; readonly home: number; readonly box: Rect; readonly cage: Rect; readonly onDoor: (door: Door) => void; readonly onHeard: (what: "goes" | "sits") => void; readonly big: number; readonly of: number; readonly stood: boolean; readonly shut: ReactNode; readonly cell: ReactNode; readonly tag: ReactNode }) {
   const bars = useRef<HTMLDivElement>(null);
   const el = useRef<HTMLDivElement>(null);
   const tag = useRef<HTMLDivElement>(null);
@@ -323,9 +323,11 @@ export function CellGoes(props: { readonly figure: FigureId; readonly home: numb
     let shut = true, gone = false;
     setThere(true);
     now.current.onDoor("there");
-    const stop = run(store.clock, (ms) => {
+    const since = now.current.stood ? GIVE_UP : 0;
+    const stop = run(store.clock, (on) => {
       const { box, cage, home, onDoor, big, of } = now.current;
-      const left = ms > GIVE_UP ? 0 : Math.min(1, Math.max(0, (at() - home) / (from - home)));
+      const ms = since + on;
+      const left = on > GIVE_UP ? 0 : Math.min(1, Math.max(0, (at() - home) / (from - home)));
       if (shut && (left === 0 || (left < 0.98 && ms > SHAKES.ms))) {
         shut = false;
         setThere(false);

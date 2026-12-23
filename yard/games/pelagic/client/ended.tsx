@@ -52,7 +52,7 @@ export function Ended(props: ViewProps<Shape>) {
 /** The band at the page's foot where END TURN stands in a hunt (table.tsx `layoutOf`): how high it is and how far from the edges. */
 const BAND = { desk: { h: 120, edge: 12 }, phone: { h: 50, edge: PHONE.edge } } as const;
 /** The widest the line is at desk size, and about how wide a letter of it is. */
-const LINE = { w: 720, letter: 13 } as const;
+const LINE = { w: 820, letter: 15.6 } as const;
 /** The places at the page's foot that the line and the two controls are read and pressed in, and the RULES control's over them. */
 const keepOf = (form: DesignBox["form"], { w, h }: Size, line: string): readonly Rect[] =>
   form === "phone"
@@ -67,7 +67,7 @@ function Foot({ o, box, send, won }: Page & { readonly won: boolean }) {
   const tall = { flex: "none", minHeight: phone ? PHONE.tap : 48, whiteSpace: "nowrap" } as const;
   return (
     <>
-      <p data-words="result" className="display" style={{ ...at, margin: 0, left: phone ? edge : 28, maxWidth: phone ? 390 : LINE.w, fontSize: phone ? 15 : 20, lineHeight: 1.25, textWrap: "balance", textShadow: "0 0 5px var(--ink), 0 0 5px var(--ink), 0 1px 10px var(--ink)", pointerEvents: "none" }}>
+      <p data-words="result" className="display" style={{ ...at, margin: 0, left: phone ? edge : 28, maxWidth: phone ? 390 : LINE.w, fontSize: won ? (phone ? 20 : 34) : phone ? 16 : 24, lineHeight: 1.25, textWrap: "balance", textShadow: "0 0 5px var(--ink), 0 0 5px var(--ink), 0 1px 10px var(--ink)", pointerEvents: "none" }}>
         {endingSaid(o, won)}
       </p>
       <div style={{ ...at, right: edge, gap: phone ? 8 : 12 }}>
@@ -80,8 +80,9 @@ function Foot({ o, box, send, won }: Page & { readonly won: boolean }) {
   );
 }
 
-/** When the first of her own sets out for home. */
+/** When the first of her own sets out for home, and for how long a way they take their time. */
 const HOME_AT = 700;
+const HOME_LEGS = 10;
 
 function Won(props: Page) {
   const { o, box } = props;
@@ -92,7 +93,7 @@ function Won(props: Page) {
   return (
     <div data-region="ending" data-result="won" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <ScenePage picture={WON_PICTURE} region="ending-picture" box={box} level={level} />
-      <Gang gang={gang} road={[{ x: -90, y: h * 0.2 }, { x: w * 0.24, y: h * 0.66 }, her]} places={inRows(gang.length, box)} her={her} one={box.form === "phone" ? { w: 58, h: 42 } : { w: 112, h: 80 }} from={HOME_AT} still={level === "off"} />
+      <Gang gang={gang} road={[{ x: -90, y: h * 0.2 }, { x: w * 0.24, y: h * 0.66 }, her]} legs={HOME_LEGS} places={inRows(gang.length, box)} her={her} one={box.form === "phone" ? { w: 58, h: 42 } : { w: 112, h: 80 }} from={HOME_AT} still={level === "off"} />
       <Foot {...props} won />
     </div>
   );

@@ -154,3 +154,10 @@ export function leaned(p: Group, x: number, y: number, z: number, back = .3, til
   const g = new T.Group(); g.position.set(x, y, z); g.rotation.set(-back, 0, tilt); p.add(g);
   return g;
 }
+
+/** A round thing turned from its outline, `[out, up]` from its foot, as smooth as `n` sides make it: pots, a dome, a chimney. */
+export function turned(p: T.Object3D, dye: Paint, outline: readonly XY[], n = 18): T.Mesh {
+  // Each stretch of the outline has its own edge: a lip stays a lip.
+  const at = outline.flatMap((a, i) => (i === 0 || i === outline.length-1 ? [a] : [a, [a[0], a[1]+.01] as XY]));
+  return mesh(p, dye, new T.LatheGeometry(at.map((a) => new T.Vector2(Math.max(.01, a[0]), a[1])), n));
+}

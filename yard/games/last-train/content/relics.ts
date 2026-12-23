@@ -8,12 +8,14 @@ import { FITTINGS } from "./fittings.ts";
 import type { FittingKey } from "./keys.ts";
 import { FITTING_KEYS, fitting } from "./keys.ts";
 
-/** The relic a fitting makes, its key's id. */
-export function relicOf(key: FittingKey): RelicDef {
-  const { name, rarity, rules, says, needs }: FittingRow = FITTINGS[key];
-  const mech: FittingData = { rules, ...(says === undefined ? {} : { says }), ...(needs === undefined ? {} : { needs }) };
-  return { id: fitting(key), name, rarity, passives: { triggers: [], statics: [] }, mech: mech as unknown as Json };
+/** The relic a row makes, its key's id. */
+export function relicFrom(key: string, { name, rarity, rules, says, from }: FittingRow): RelicDef {
+  const mech: FittingData = { rules, ...(says === undefined ? {} : { says }) };
+  return { id: fitting(key as FittingKey), name, rarity, ...(from === undefined ? {} : { acts: ([1, 2, 3] as const).filter((act) => act >= from) }), passives: { triggers: [], statics: [] }, mech: mech as unknown as Json };
 }
+
+/** The relic of one of the game's fittings. */
+export const relicOf = (key: FittingKey): RelicDef => relicFrom(key, FITTINGS[key]);
 
 /** Every fitting's, in their order. */
 export const RELICS: readonly RelicDef[] = FITTING_KEYS.map(relicOf);

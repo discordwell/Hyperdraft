@@ -42,7 +42,7 @@ export const wrongHusband: Fight = {
       ),
       {
         onOpen: [summon(WRONG_ONE, 1, 1), fleeAll(JANOS)],
-        line: { who: { by: "person", person: MRS_SABO_PERSON }, says: "That one. My Janos has a shadow." },
+        line: { who: { by: "person", person: MRS_SABO_PERSON }, says: "That one isn't my Janos." },
         steps: [step("the_wrong_one_goes_down", "Defeat the wrong one", [defeat(WRONG_ONE)], { at: 0.36, pose: "boot", onFill: [owes(MRS_SABO)] })],
       },
     ],

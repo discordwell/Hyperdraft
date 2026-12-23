@@ -50,7 +50,7 @@ export const WRECKERS_CARDS = {
       [{ do: "on", hears: "lost", who: "others", then: [{ do: "next", what: "energy", n: 1 }, { do: "next", what: "draw", n: 2 }] }],
     ],
     own: {
-      played: "Destroy your back carriage for {energy} energy and {draw|cards}.",
+      played: "Destroy your back carriage to gain {energy} energy and draw {draw|cards}.",
       coupled: "Whenever another carriage is destroyed, gain {next} energy and draw {next#2|cards} next turn.",
     },
   },
@@ -101,7 +101,7 @@ export const WRECKERS_CARDS = {
     ],
     own: {
       played: "Your last {couple} destroyed carriages couple again.",
-      coupled: "Deal {hit.plus} damage, and {hit} more each time it was destroyed this fight. If destroyed, it couples again next turn.",
+      coupled: "Deal {hit.plus} damage, and {hit} more for each time it was destroyed this fight. If destroyed, it couples again next turn.",
     },
   },
   rolling_blaze: {

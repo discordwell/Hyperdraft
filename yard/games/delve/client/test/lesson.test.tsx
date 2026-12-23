@@ -31,14 +31,20 @@ const work = (store: Store<Shape>, row: readonly (readonly [string, number])[]):
   for (const [card, at] of row) press(store, KEY.lay(uidOf(store, kindId(card as never)), at));
   press(store, KEY.work);
 };
-const ringed = (store: Store<Shape>, shown = false): readonly string[] => {
-  const snap = store.getSnapshot();
-  return boards[snap.shell.boards!.at]!.at({ model: snap.model, obs: snap.obs, input: "mouse", shown } as BoardSeen<Shape>);
+const seenBy = (store: Store<Shape>, input: BoardSeen["input"], shown = false): BoardSeen<Shape> => {
+  const { model, obs } = store.getSnapshot();
+  return { model, obs, input, shown };
 };
+const ringed = (store: Store<Shape>, shown = false): readonly string[] => boards[store.getSnapshot().shell.boards!.at]!.at(seenBy(store, "mouse", shown));
+const says = (store: Store<Shape>, input: BoardSeen["input"] = "mouse"): string => boards[store.getSnapshot().shell.boards!.at]!.says(input, seenBy(store, input));
 
 describe("Delve's lesson", () => {
   it("says at most eight words a step, to a mouse and to a finger", () => {
-    for (const s of boards) for (const input of ["mouse", "touch", "keys"] as const) expect(s.says(input).split(/\s+/).length, s.says(input)).toBeLessThanOrEqual(LESSON_WORDS);
+    const store = fresh();
+    boards.forEach((_, at) => {
+      store.openBoards(at);
+      for (const input of ["mouse", "touch", "keys"] as const) expect(says(store, input).split(/\s+/).length, says(store, input)).toBeLessThanOrEqual(LESSON_WORDS);
+    });
   });
 
   it("goes board by board as each is solved, and into the run it opened over", () => {
@@ -102,12 +108,14 @@ describe("Delve's lesson", () => {
     expect(store.getSnapshot().shell.boards).toEqual({ at: 2, of: 6, wrong: 0 });
   });
 
-  it("rings the Pick first, then Work once it lies", () => {
+  it("asks for the Pick first, then for Work once it lies", () => {
     const store = fresh();
     store.openBoards();
     const pick = uidOf(store, kindId("pick"));
     expect(ringed(store)).toEqual([`[data-hand-card="${pick}"]`]);
+    expect([says(store), says(store, "touch")]).toEqual(["Drag the Pick onto a block.", "Tap the Pick, then a block."]);
     press(store, KEY.lay(pick, 2));
     expect(ringed(store)).toEqual(['[data-control="work"]']);
+    expect([says(store), says(store, "touch")]).toEqual(["Now WORK.", "Now WORK."]);
   });
 });

@@ -2,7 +2,7 @@
 // marks between the seam and him, his health, and the words over him. While a Work is replayed the rings of its noise run
 // from their blocks to the marks they light (heard.ts), over the course.
 
-import type { CSSProperties } from "react";
+import { type CSSProperties, useEffect, useRef } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
@@ -16,6 +16,7 @@ import { keptAt } from "./keeps.tsx";
 import { useLively } from "./lively.ts";
 import { isPhone } from "./phone/fight.tsx";
 import type { DelveObs, Model, NoiseView, Place } from "./shape.tsx";
+import { sleeps } from "./skin/alive.ts";
 import { unitOf } from "./skin/rooms.ts";
 import { DEN, type DenLook, boxOf, heardMark, marksOf, whole } from "./skin/den.ts";
 import { type FightLayout, type Wakes, blockAt, encounterOf, noiseOf, pageObs, wakeWords, wakesOf } from "./table.tsx";
@@ -154,9 +155,15 @@ export function Den(props: { readonly m: Model; readonly o: DelveObs; readonly l
   // The stage's picture ends over the course: it draws him on this one until he is in his place (skin/theatre.tsx).
   const unit = unitOf(l.stage), over = { w: Math.ceil(l.stage.w / unit), h: Math.ceil((r.y + r.h - l.stage.y) / unit) };
   const awake: DenLook = { ...asleep, who: wakes?.kind ?? null, wakes: true };
+  // He twitches in his sleep, but never while a Work runs or is laid: what moves then is what it does to him.
+  const hollow = useRef<HTMLDivElement>(null), dreams = useLively() && heard === null && does === null ? (who?.kind ?? null) : null;
+  useEffect(() => {
+    const head = hollow.current?.querySelector<HTMLElement>('[data-den-depth="head"]') ?? null;
+    return dreams === null || head === null ? undefined : sleeps(head, dreams, u);
+  }, [dreams, u]);
   return (
     <>
-      <div {...tip} data-den={who?.kind ?? ""} data-den-wakes={up || wakes === null ? undefined : ""} role="img" aria-label={`${words.title}. ${words.line}`} style={{ ...place(r), zIndex: 1 }}>
+      <div ref={hollow} {...tip} data-den={who?.kind ?? ""} data-den-wakes={up || wakes === null ? undefined : ""} role="img" aria-label={`${words.title}. ${words.line}`} style={{ ...place(r), zIndex: 1 }}>
         {(heard !== null || leaves) && <style>{RINGS_CSS + WAKES_CSS}</style>}
         {depth("rock", comes === null || played === null ? {} : winds(played, comes.from, u * .35))}
         {who !== null && comes === null && depth("head", moves ? takes(heard.rings, asleep.waves * asleep.of, u, played) : {})}
