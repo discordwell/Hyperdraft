@@ -31,6 +31,8 @@ export type EndNumbers = {
   readonly leaves: N;
   readonly up: N | null;
   readonly down: Maybe<boolean>;
+  /** He is out of the fight with it, and hasn't fallen (`Took.goes`). */
+  readonly goes: Maybe<boolean>;
   /** How many others go down with him. */
   readonly also: N;
   readonly wins: Maybe<boolean>;
@@ -55,7 +57,9 @@ export type Numbers = {
   /** What each card of the hand costs, by uid. */
   readonly costs: Readonly<Record<string, Maybe<number | null>>>;
   readonly line: { readonly points: N; readonly times: N; readonly plain: N; readonly bar: Readonly<Record<Kind, N>>; readonly missing: Readonly<Record<Kind, N>>; readonly grip: N; readonly closing: N; readonly held: N; readonly sand: N; readonly counter: string | null };
-  readonly spot: { readonly state: string; readonly does: Maybe<boolean>; readonly asks: readonly Maybe<boolean>[]; readonly note: string | null } | null;
+  /** What each debt asks, by its id: each feat's tricks as they would be had, and whether the landing pays with it. */
+  readonly debts: Readonly<Record<string, Maybe<readonly Maybe<{ readonly feat: string; readonly tricks: readonly { readonly kind: Kind | null | typeof UNSURE; readonly has: Maybe<boolean> }[]; readonly pays: Maybe<boolean>; readonly spent: Maybe<boolean> }>[]>>>;
+  readonly spot: { readonly state: string; readonly does: Maybe<boolean>; readonly asks: readonly Maybe<boolean>[]; readonly note: string | null; readonly noteBad: Maybe<boolean> } | null;
   /** Those who stand against her, by uid: the health each has, and whether a landing on him puts him down for good. */
   readonly foes: Readonly<Record<string, Maybe<{ readonly hp: N; readonly goesDown: Maybe<boolean> }>>>;
   /** Each end of the turn open then, by its key. */
@@ -71,7 +75,7 @@ export function numbersOf(o: SkateObs): Numbers | null {
   const hp = new Map(o.screen.enemies.map((e) => [e.uid as number, e.hp]));
   const ends = (o.turn?.ends ?? []).map((e): [string, EndNumbers] => {
     const on = e.took.find((t) => t.uid === e.foe);
-    return [e.key, { deals: e.deals, foe: e.foe, leaves: e.foe === null ? 0 : leavesAt(e, hp.get(e.foe) ?? 0), up: upAt(e), down: on?.falls === true && (on.up === undefined || on.twice === true), also: alsoFall(e).length, wins: e.wins, goesOn: e.goesOn === true, letsGo: e.letsGo, longest: e.longest ?? 0, trick: e.trick !== undefined, after: e.after, own: e.own ?? 0 }];
+    return [e.key, { deals: e.deals, foe: e.foe, leaves: e.foe === null ? 0 : leavesAt(e, hp.get(e.foe) ?? 0), up: upAt(e), down: on?.goes === true || (on?.falls === true && (on.up === undefined || on.twice === true)), goes: on?.goes === true, also: alsoFall(e).length, wins: e.wins, goesOn: e.goesOn === true, letsGo: e.letsGo, longest: e.longest ?? 0, trick: e.trick !== undefined, after: e.after, own: e.own ?? 0 }];
   });
   return {
     hp: o.run.hp,
@@ -80,7 +84,8 @@ export function numbersOf(o: SkateObs): Numbers | null {
     draw: o.screen.unseenCount,
     costs: Object.fromEntries(o.screen.hand.map((c) => [c.uid, c.cost])),
     line: { ...sumOf(v), bar: { ...v.bar }, missing: { ...v.missing }, grip: v.grip, closing: v.closing.next, held: v.held, sand: v.marks.sand, counter: v.counter },
-    spot: trick === null ? null : { state: trick.state, does: wouldDo(o.turn), asks: trick.asks.map((a) => a.has), note: trick.note },
+    debts: Object.fromEntries(mech.debt.owed.map((d) => [d.id, d.ways])),
+    spot: trick === null ? null : { state: trick.state, does: wouldDo(o.turn, trick), asks: trick.asks.map((a) => a.has), note: trick.note, noteBad: trick.noteBad },
     foes: Object.fromEntries(o.screen.enemies.map((e) => [e.uid, { hp: e.hp, goesDown: ends.some(([, x]) => x.foe === (e.uid as number) && x.down === true) }])),
     ends: Object.fromEntries(ends),
   };
@@ -293,7 +298,7 @@ export function costWith(w: Would | null, uid: number): number | null {
 }
 
 /**
- * What a landing on this foe would come to once the card is played, where the line is empty and none stands at his feet
+ * What a landing on this foe would come to once the card is played, where the line is empty and none stands under his health
  * yet; null where there is none then either, or nothing of it can be known.
  */
 export function landsWith(w: Would | null, key: string): EndNumbers | null {
@@ -308,4 +313,4 @@ export function endThen(w: Would | null, key: string): { readonly now: EndNumber
   const then = w.then.ends[key];
   return { now, then: then === undefined ? null : then === UNSURE ? NOTHING_SURE : then };
 }
-const NOTHING_SURE: EndNumbers = { deals: UNSURE, foe: null, leaves: UNSURE, up: null, down: false, also: 0, wins: false, goesOn: false, letsGo: 0, longest: 0, own: 0, trick: false, after: UNSURE };
+const NOTHING_SURE: EndNumbers = { deals: UNSURE, foe: null, leaves: UNSURE, up: null, down: false, goes: false, also: 0, wins: false, goesOn: false, letsGo: 0, longest: 0, own: 0, trick: false, after: UNSURE };

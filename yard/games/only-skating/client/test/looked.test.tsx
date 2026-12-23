@@ -57,7 +57,7 @@ import { godsOfRun } from "../turn.tsx";
 import { AIMING, blessingOfGod, handUid as uidInHand, lay as layIn, lineData, owing as owingRun, tricksOf } from "./pack.tsx";
 import { saidAt } from "../slice.tsx";
 import { sceneSpeakers, standIn } from "../standins.tsx";
-import { JUST_IN, WAITS_CHIP, debtChip, intentOf, layoutOf, presentedHand, saidRect } from "../table.tsx";
+import { JUST_IN, WAITS_CHIP, intentOf, layoutOf, presentedHand, saidRect } from "../table.tsx";
 import { lossLine, viewsOf } from "../views.tsx";
 import { PART_TILE } from "../shop.tsx";
 
@@ -116,7 +116,6 @@ describe("a moment of the gods", () => {
     expect(saidAt(at({ e: "defeated" } as unknown as GameEvent, [{ beat: "defeat" }]), said)).toBe(said);
     expect(saidAt(at({ e: "encounterEnded" } as unknown as GameEvent, [{ beat: "cut" }]), said)).toBeNull();
     expect(saidAt(at({ e: "turnStarted" } as unknown as GameEvent, [{ beat: "turn" }]), said)).toBeNull();
-    expect(saidAt(at(mech(DEBT_EV.seen), [{ beat: "hold" }]), null)).toEqual({ ev: "seen", n: 1 });
     expect(saidAt(at(mech(DEBT_EV.bailiff), [{ beat: "hold" }]), null)).toEqual({ ev: "bailiff", n: 1 });
     // A Bailiff come in stays through their turn, to her own.
     const bailiff = { ev: "bailiff" as const, n: 1 };
@@ -320,7 +319,8 @@ describe("the debt's price", () => {
       }
     }
     expect(termsOf(game)["debt"]).toContain("Bailiff");
-    expect(debtChip({ places: [], owed: [{ id: 1, god: "spin", blessing: null, bailiff: null, asks: "Land 4 spins in one line." }], letGo: 0, seen: [], waits: [], line: null })!.tip).toContain(means);
+    const owes = tagsWith(page(frame("line-counter")), "data-region").find((t) => t.value === "debts")!;
+    expect(unescape(owes.tag)).toContain(means);
   });
 });
 

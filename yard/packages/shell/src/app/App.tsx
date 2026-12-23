@@ -369,6 +369,17 @@ export function mouseGoesOn(thing: string, step: string | null, came: boolean): 
   return came || thing.startsWith("card:");
 }
 
+/**
+ * A press just after a replay the player did not start: the still moment (`INERT_MS`) is for those that hurried it on, made
+ * where he last pressed. One on a thing he `came` to goes on to it, as while the replay played.
+ *
+ * Regression (a stranger's run, 2026-12-23): the map stood there after a win, and the first press on the next stop did
+ * nothing, three times over.
+ */
+export function pressInStill(store: Pick<Store<GameShape>, "isInert" | "goOn" | "lastStep">, thing: string | null, came: boolean): void {
+  if (thing !== null && store.isInert() && mouseGoesOn(thing, store.lastStep()?.key ?? null, came)) store.goOn();
+}
+
 /** The thing `replayThing` names, where it stands on the page now; null when it is gone, or under a layer that takes the press. */
 function thingNow(thing: string): HTMLElement | null {
   const [kind, name] = [thing.slice(0, thing.indexOf(":")), thing.slice(thing.indexOf(":") + 1)];
@@ -630,9 +641,7 @@ export function App() {
         }
         const step = store.lastStep()?.key ?? null, came = from !== null && Math.hypot(e.clientX - from.x, e.clientY - from.y) > CAME;
         if (!store.interceptsInput()) {
-          // The still moment after it takes what the replay itself took: a card, and what the press came to.
-          const thing = e.button === 0 && store.isInert() ? replayThing(e.target) : null;
-          if (thing !== null && mouseGoesOn(thing, step, came)) store.goOn();
+          if (e.button === 0) pressInStill(store, replayThing(e.target), came);
           return;
         }
         // A finger's popout's own controls (its close mark, its way on) are the popout's, not a skip.

@@ -58,8 +58,8 @@ Each example is built first as given, with a dated comment naming its row. A mov
   an act and eight a run at most. Each is a debt, and its god's Bailiff collects in the coin it was given (LN577).
 - **Act 4** (LN613, LN614, LN620 to LN622): the pump room, the Last Park, Velvet who stands at 1, the Receiver, and
   *Skate with her*.
-- **The deal** (section 3). A gift works at once. Its god's Bailiff comes to every fight until she lands his god's feat
-  while he stands. Then he is gone, and the gift is hers.
+- **The deal** (section 3). A gift works at once. Its god's Bailiff comes to every fight until she lands his god's feat,
+  whether he stands there or not. Then he is gone, and the gift is hers.
 - **What the probes said** (section 13). The decided rules keep the frame the drafts measured: the searching player
   beats the greedy one, never riding loses, and the god tricks pay focused decks and not the even mix.
 
@@ -190,7 +190,8 @@ Built first as the owner gave them (LN611, 2026-12-19):
 - **A debt asks the feat of the act she is in** when she pays, not the act she took it in.
 - **No fix is needed first** (LN499).
 - **The gods have seen it** (LN569; Act 1). Once an Ultimate of a kind, or the Hat Trick, has let a debt go, it lets
-  no other debt go in Act 1 this run. The gods say "we've seen that." (`gods/seen`). Feats of one landing are judged
+  no other debt go in Act 1 this run. No line says so: where another debt still shows that feat it is struck as it is
+  spent, and from the next fight on it is not among those the debt or an offer shows. Feats of one landing are judged
   together, so a double in one line counts whole. A deck that lands 720s at will clears its first Act 1 debt with one
   and needs another kind's Ultimate or the Hat Trick for the second.
 - **Whose feat a god takes:** the god's own kind is in it. An Ultimate of it, a Hat Trick with it, a 4x4 led by it; the
@@ -198,7 +199,10 @@ Built first as the owner gave them (LN611, 2026-12-19):
 - **The counter** (LN615). The rule is never printed. While she owes, once the bar is within three symbols of letting
   the next debt go, a line under the bar says so: "Land 2 more grinds to clear the debt", and with one feat on the bar
   and a second debt owed, "Land 3 more to clear both debts". It names a kind only when no other kind would do: where
-  a grind or a flip clears both, it says "Land 1 more" (7.1). The missing symbols are drawn as outlines.
+  a grind or a flip clears both, it says "Land 1 more" (7.1).
+- **What each debt asks stands on his Bailiff** as pictures of the tricks, each lit once the line has it for him. The
+  feat a landing would pay him with is a lit stamp before she lands it, so of two debts she sees which this one pays. A
+  debt whose Bailiff is not on the stage has the same beside the counter, by its god's mark.
 - **One function** makes both the counter's words and the settlement at the landing (draft-codex). It takes the bar,
   the act, the debts in order and the feats seen, and returns the most debts disjoint feats
   let go and the fewest symbols missing for one more. The shortage is worked out from the bar each time and is never
@@ -349,7 +353,7 @@ time: the Bailiffs who stood in every fight all together, and the health and the
 gifts themselves were good.
 
 **In two lines.** A gift works from the moment you take it, and its god's Bailiff comes after you in every fight. Land what
-the god asks while he stands there, and he is gone for good. He never fights for you: the gift is what you get (the owner,
+the god asks, whether he stands there or not, and he is gone for good. He never fights for you: the gift is what you get (the owner,
 2026-12-23).
 
 | | The rule | Where |
@@ -358,7 +362,7 @@ the god asks while he stands there, and he is gone for good. He never fights for
 | **Who comes** | as a fight opens, as many of those she owes for as the act's number, the oldest debts' first: one in Act 1, two in Act 2, three in Act 3, four at the Last Park. One more walks in at each of her turns' ends | `fight.ts` |
 | **What he does** | he hits for little at first and doubles each turn he stands, "kind of weak, but they scale very quickly" (LN621), in his god's manner (2.8). Those a fight opens with show their hits on turn 1 and swing from turn 2: "Taking unavoidable T1 damage feels bad" (the owner, 12-21). **They take turns,** one a turn, the hardest hitter at the door first and whoever walks in after them; whoever has had his goes to the back. The sign over each shows how many turns he waits and the hit that comes then, doubled for every turn he stood. One knocked out leaves his turn empty. His first hit is larger for each gift she held when she took his: the second is dear, the seventh is a storm | `bailiff.ts` |
 | **Knocked out** | he is gone for that fight, and back in the next | `fight.ts` |
-| **Paid** | her landing holds his god's feat (2.6) while he stands. The gods say "yeah, consequences are for other people." and he crosses to her side for the run | `feats.ts`, `fight.ts` |
+| **Paid** | her landing holds his god's feat (2.6), whether he stands, has not walked in yet or is knocked out (2026-12-23: a stranger landed nine spins and the spin debt stayed, since the other debt's man was at the door). The gods say "yeah, consequences are for other people." and he crosses to her side for the run | `feats.ts`, `fight.ts` |
 | **On her side** | after each landing he hits the foe she landed on, or the one with the most health where that one fell, for so much by the act for each trick of his god's kind she has landed in that fight: next to nothing at her first landing, more at each after it, so her own deck still does it | `bailiff.ts` `yoursHits` |
 | **Not paid** | nothing is taken from her but what he hits for. The debt stays, and asks for the act's harder feat | |
 | **Free and clear** | eight gifts and no debt owed (2.10) | `run.ts` |
@@ -648,11 +652,10 @@ owes two debts from the stash: the Kick's, taken first, and the Carver's.
 - **Ride on** shows what all of them would take, the wipe-out it would be or the Grip it would cost, and what
   decays. They close in for 2, which her two Grip take off at a Hands spot. Penance is 3 and 3 tricks, and she has no
   Block.
-- That is dear for a smaller bar. She lands on Sister A. The bar is read before the damage, while
-  the Kick's Bailiff stands: the Hat Trick lets **the Kick's** debt go. "yeah, consequences are for other people." He
+- That is dear for a smaller bar. She lands on Sister A. The bar is read before the damage: the Hat Trick lets **the Kick's** debt go. "yeah, consequences are for other people." He
   crosses to her side and the crack over the flip's sign closes. The 25 fells Sister A, 1 carries on into Sister B, and
   then he hits Sister B too, for the one flip she has landed.
-- **The gods have seen a Hat Trick.** The Carver's debt now asks four spins.
+- **A Hat Trick is spent.** It is struck where the Carver's debt shows it: his asks four spins now.
 - **Their turn.** The Carver's Bailiff walks in as her turn ends. She landed, so nobody closes in. Sister B raises 9 Block.
 
 **Turn 2.** She draws Frontside 180, 540, Boardslide, Ollie, Brace.
@@ -886,7 +889,7 @@ The deal's:
 
 43. A blessing works from the moment she takes it, for good.
 44. A debt's Bailiff comes to her next fight and every fight after until the debt goes: as many as the act's number stand
-    there as a fight opens, the oldest debts' first, and one more walks in each turn. They take turns: one of them hits a turn, on the turn his sign has shown. Landing the feat led by his god's kind while he stands pays it: he goes
+    there as a fight opens, the oldest debts' first, and one more walks in each turn. They take turns: one of them hits a turn, on the turn his sign has shown. Landing the feat led by his god's kind pays it, wherever he is: he goes
     for good, and she keeps the blessing.
 45. His first hit is larger for each blessing she held when she took his, never falls on a fight's first turn, and
     doubles each turn he stands after it, his turn or not. Knocked out, he is gone for that fight and the debt stands.
