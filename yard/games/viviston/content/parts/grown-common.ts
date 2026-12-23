@@ -111,7 +111,7 @@ const aimedAt = (c: C, rib: number): number => {
 };
 export const thickSkin = part({
   id: "thickSkin", name: "Bone Plate", family: "grown", rarity: "common", looks: "plate", grip: 3, places: 1, n: { plate: 7 },
-  text: "Can grab an unguarded rib: a plate of {plate} grows there, takes blows, and can be thrown.",
+  text: "Can grab an unguarded bay: a plate of {plate} grows there, takes blows, and can be thrown.",
   job: "armour out of nothing",
   on: {
     canGrab: (c, _a, _n, id) => (id[0] === "r" ? c.front(ribOf(id)) === undefined : undefined),
@@ -129,7 +129,7 @@ export const thickSkin = part({
     },
   },
   metal: {
-    name: "Fitted Plate", text: "The plate is as large as all blows and missiles aimed at that rib, if that is more.",
+    name: "Fitted Plate", text: "The plate is as large as all blows and missiles aimed at that bay, if that is more.",
     on: { grab: (c, a, n, id) => { if (id[0] === "r") c.guard(ribOf(id), Math.max(n.plate, aimedAt(c, ribOf(id))), { in: a }); } },
   },
 });
@@ -231,7 +231,7 @@ export const goodRiddance = part({
 const fromOutside = (by: string): boolean => by !== "self" && by[0] !== "a";
 export const cork = part({
   id: "cork", name: "Clot", family: "grown", rarity: "common", looks: "gland", grip: 2, places: 1, n: { loss: 1, wound: 1 },
-  text: "Can grab an unguarded rib: opens a wound of {wound}. A wound it holds neither bleeds nor closes. This hand tires only when that rib is struck.",
+  text: "Can grab an unguarded bay: opens a wound of {wound}. A wound it holds neither bleeds nor closes. This hand tires only when that bay is struck.",
   job: "keeps a wound for later",
   on: {
     // So she can let a blow in on purpose, where it does not bleed.
@@ -254,7 +254,7 @@ export const cork = part({
     on: { work: (c, a, _, id) => { if (!isWound(id)) return; c.wound(ribOf(id), Math.ceil(woundAt(c, ribOf(id)) / 2), a.id); return 0; } },
   },
   metal: {
-    name: "Drain", grip: 3, text: "The wounds on the ribs to both sides drain into that one.",
+    name: "Drain", grip: 3, text: "The wounds in the bays to both sides drain into that one.",
     on: {
       work: (c, a, _, id) => {
         if (!isWound(id)) return;
