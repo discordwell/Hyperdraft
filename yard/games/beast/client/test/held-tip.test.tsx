@@ -90,6 +90,6 @@ describe("the words of what a held card is over", () => {
 // Regression (Act 1 by finger, 2026-12-23): with a thing's words open, a drag of a card closed them and lifted nothing.
 it.each(WINDOWS)("a card of the hand takes the press that closes open words at %i by %i", (w, h, form) => {
   const { before } = pickedUp(ROOMS[0]!, w, h, form);
-  expect(tags(before, 'data-card-zone="hand"').length).toBe(1);
-  expect(tags(before, "data-tip-through").length).toBe(1);
+  // The bar's buttons that only open something take it too (the shell's `OPENS_ONLY`).
+  expect(tags(before, 'data-card-zone="hand"').map((t) => t.includes("data-tip-through"))).toEqual([true]);
 });
