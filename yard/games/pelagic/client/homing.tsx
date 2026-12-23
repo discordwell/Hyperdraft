@@ -298,11 +298,19 @@ function count(): void {
     for (const g of under) (left += g.owed[value] ?? 0), (app = g.app);
     const el = app === null ? null : valueOf(app, value);
     if (el === null) continue;
-    if (Math.round(left) === 0) el.removeAttribute("data-counts");
-    else el.setAttribute("data-counts", String((stands[value] ?? Number(el.textContent)) + Math.round(left)));
+    const now = String((stands[value] ?? Number(el.textContent)) + Math.round(left));
+    // What is home stays home, whatever the shell's own count under it says yet (`uncounted`).
+    if (Math.round(left) !== 0 || (el.hasAttribute("data-counts") && el.textContent !== now)) el.setAttribute("data-counts", now);
+    else el.removeAttribute("data-counts");
   }
 }
-const uncounted = (app: HTMLElement): void => app.querySelectorAll("[data-counts]").forEach((el) => el.removeAttribute("data-counts"));
+/** The longest the shell takes to count a number, at the slowest speed, in ms. */
+const COUNTED = 700;
+const uncounted = (app: HTMLElement): void => {
+  const ours = app.querySelectorAll<HTMLElement>("[data-counts]");
+  ours.forEach((el) => el.setAttribute("data-counts", String(stands[el.dataset["valueOf"]!] ?? el.textContent)));
+  if (ours.length > 0) setTimeout(() => under.size === 0 && app.querySelectorAll("[data-counts]").forEach((el) => el.removeAttribute("data-counts")), COUNTED);
+};
 
 /** A thing of the shop's picture that a page may take out of it (skin/alive.ts `Own`): where it is, and how large the page draws it. */
 function cleanerNear(g: Going, p: Point): { readonly el: HTMLElement; readonly x: number; readonly y: number; readonly k: number; readonly heading: number; readonly flip: number } | null {
