@@ -1,5 +1,5 @@
 // What the Grey Man does in his fight that nobody else does: his field takes a card into his palm (client/palm.tsx), and his
-// first blow has no walk, the lamps go out for it, and they sink for his strongest (client/skin/his-lights.tsx).
+// first blow has no walk, the lamps go out for it, and they sink for his strongest (client/his-lights.tsx).
 // From yard/: node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts games/beast/client/test/grey-man.test.tsx
 
 import { describe, expect, it } from "vitest";
@@ -17,10 +17,9 @@ import { takenAt } from "../palm.tsx";
 import type { BeastEvent, BeastState, CageTold, Model, Shape } from "../shape.tsx";
 import { ZONE, thingFigure } from "../shape.tsx";
 import { ALL_ALONG, LAYS, LIT_AT_LEAST, PALM, ROOM_ACTS, WIPES } from "../skin/room-acts.ts";
-import { hisDark } from "../skin/his-lights.tsx";
-import type { CagedScene } from "../skin/theatre.tsx";
+import { hisDark } from "../his-lights.tsx";
 import { toldAfter } from "../slice.tsx";
-import { sceneWith, withTaken } from "../table.tsx";
+import { hisLamps, sceneWith, withTaken } from "../table.tsx";
 
 const e = client.engine;
 type Told = { readonly at: number; readonly told: CageTold | null; readonly beats: readonly Beat[]; readonly event: BeastEvent | null };
@@ -179,17 +178,17 @@ describe("Wipe It Clean", () => {
   const box = boxFor({ w: 1728, h: 934 });
   if (!box.ok) throw new Error("no box");
   const model = (s: BeastState, told: CageTold | null = null) => ({ obs: e.observe(s), shown: e.observe(s), view: e.present(s), told, legal: [], aim: null, rest: null, scene: 0, shell: NORMAL }) as unknown as Model;
-  const look = (s: BeastState, told: CageTold | null = null) => sceneWith(DRESS)(model(s, told), box.box) as CagedScene;
-  const his = (scene: CagedScene) => scene.figures.find((f) => f.art.startsWith("enemy/beast_grey"))!;
+  const look = (s: BeastState, told: CageTold | null = null) => sceneWith(DRESS)(model(s, told), box.box)!;
+  const his = (scene: ReturnType<typeof look>) => scene.figures.find((f) => f.art.startsWith("enemy/beast_grey"))!;
   const hush = (s: BeastState, told: CageTold | null = null) => audioOf({}).hush!("fight", null, model(s, told));
 
   it("has the lamps down, the hum gone and him nearer from the start of the turn it comes in, and only while he is loose", () => {
     const [comes, other, caught] = [{ key: "grey", move: WIPE_IT_CLEAN }, "grey", { key: "grey", move: WIPE_IT_CLEAN, in: true } as const].map((him) => new Fight(him));
-    expect([comes, other, caught].map((f) => look(f!.s).his)).toEqual(["sunk", undefined, undefined]);
+    expect([comes, other, caught].map((f) => hisLamps(model(f!.s)))).toEqual(["sunk", null, null]);
     expect([comes, other, caught].map((f) => hush(f!.s))).toEqual([80, 0, 0]);
     expect(his(look(other!.s)).feet.x - his(look(comes!.s)).feet.x).toBeGreaterThan(0.2 * his(look(comes!.s)).height);
     // He runs into the cage: they come up as he does.
-    expect(look(comes!.s, { ran: [comes!.him], burst: false }).his).toBeUndefined();
+    expect(hisLamps(model(comes!.s, { ran: [comes!.him], burst: false }))).toBeNull();
   });
 
   it("lands in the dark for as much as was shown, unheard till then, and the lamps come up as the next turn begins", () => {
@@ -201,11 +200,11 @@ describe("Wipe It Clean", () => {
     expect(beatsIn(goes, "sound").map((b) => b.sound)).toEqual(["lamps.out"]);
     expect(hit.at - goes.at).toBe(WIPES.hit);
     expect(beatsIn(hit, "hit").map((b) => b.amount)).toEqual(intent!.parts.flatMap((p) => (p.part === "hit" ? [p.perHit * p.hits] : [])));
-    expect([goes, hit].map((x) => look(was, x.told).his)).toEqual(["out", "out"]);
+    expect([goes, hit].map((x) => hisLamps(model(was, x.told)))).toEqual(["out", "out"]);
     expect([goes, hit].map((x) => hush(was, x.told))).toEqual([80, 80]);
     const next = laid.find((x) => x.event?.e === "turnStarted")!;
     expect(next.at - goes.at, "he is back in his place by then").toBeGreaterThanOrEqual(WIPES.home);
-    expect(look(was, next.told).his).toBeUndefined();
+    expect(hisLamps(model(was, next.told))).toBeNull();
     expect(his(look(was, next.told)).feet.x).toBe(his(look(f.s)).feet.x);
   });
 

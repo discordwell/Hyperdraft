@@ -62,7 +62,7 @@ export const LAYS = { on: 460, hit: 720, off: 1180, ends: 1420 } as const;
  */
 export const WIPES = { out: 620, sunk: 980, hit: 620, home: 900, back: 460, up: 420 } as const;
 /** How far short of whom he lays his palm on he stands, and how much higher than on the floor, in his heights. */
-const PALM_ON = { short: 0.62, up: 0 } as const;
+const PALM_ON = { short: 0.56, up: 0 } as const;
 
 export const ROOM_ACTS = {
   // He stands at the far door, then halfway, then in his place; he is moved in the dark, and stands quite still in the light.

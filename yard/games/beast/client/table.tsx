@@ -55,7 +55,6 @@ import { lastDoor, wonAct } from "./last-door.ts";
 import type { LastDoor } from "./last-door.ts";
 import { AT_LAPTOP, ENTER_KEY, closing, cutOf, enterStands, scriptNow } from "./script-shots.ts";
 import type { Cut } from "./script-shots.ts";
-import type { HisLamps } from "./skin/his-lights.tsx";
 import type { CagedScene } from "./skin/theatre.tsx";
 import { TAG_ABOVE } from "./skin.tsx";
 import type { Dress } from "./dress.tsx";
@@ -128,9 +127,10 @@ export function standing(m: Pick<Model, "obs" | "shown" | "view">): readonly Ene
 }
 
 /**
- * How the Grey Man has the lamps of the block (skin/his-lights.tsx; 2026-12-23): `lays`, his first blow is on; `sunk`, Wipe It Clean
+ * How the Grey Man has the lamps of the block (his-lights.tsx; 2026-12-23): `lays`, his first blow is on; `sunk`, Wipe It Clean
  * is what he does next and he is loose to do it, all of that turn; `out`, it is on. Null: they are as they were.
  */
+export type HisLamps = "lays" | "sunk" | "out";
 export function hisLamps(m: Pick<Model, "obs" | "shown" | "view" | "told">): HisLamps | null {
   if (m.told?.wipes === true) return "out";
   if (m.told?.lays === true) return "lays";
@@ -1203,10 +1203,9 @@ export function sceneWith(dress: Dress | null): SceneOf {
     const gate = cageOf(o)?.gate;
     const close = closing(m);
     if (ownStage() && (close !== null || (gate?.stage === "script" && gate.turn >= LAST_TURN - 1))) figures.push({ id: ENTER_KEY.id, art: ENTER_KEY.art, faces: "left", ...enterStands(l.stage), weight: "medium", kind: "bystander", dark: false });
-    const lamps = hisLamps(m);
     const his = !unlit(m) && standing(m).some((e) => (e.enemy as string) === GREY_MAN);
     const sign = his ? HIS_SIGN : inTheRoom(m) ? null : nameOver(m, enc.case.id as string, standing(m).map((e) => e.enemy as string));
-    return { rect: l.stage, ...(sign === null ? {} : { scenery: { sign } }), ...(cut === null ? {} : { shot: cut.shot }), ...(close === null || close === "finger" ? {} : { quiet: { alive: [] } }), backdrop: look.backdrop(enc.case.id as string, inTheRoom(m) ? "part" : gate?.stage), figures, acting: null, bandTop: l.bandTop, cage: { x: l.cage.x - l.stage.x, w: l.cage.w }, ...(won === null ? {} : { won }), ...(lamps === null ? {} : { his: lamps }), ...(shutLast === null ? {} : { lights: shutLast === "boss" ? ("low" as const) : ("dim" as const) }) } satisfies CagedScene;
+    return { rect: l.stage, ...(sign === null ? {} : { scenery: { sign } }), ...(cut === null ? {} : { shot: cut.shot }), ...(close === null || close === "finger" ? {} : { quiet: { alive: [] } }), backdrop: look.backdrop(enc.case.id as string, inTheRoom(m) ? "part" : gate?.stage), figures, acting: null, bandTop: l.bandTop, cage: { x: l.cage.x - l.stage.x, w: l.cage.w }, ...(won === null ? {} : { won }),  ...(shutLast === null ? {} : { lights: shutLast === "boss" ? ("low" as const) : ("dim" as const) }) } satisfies CagedScene;
   };
 }
 

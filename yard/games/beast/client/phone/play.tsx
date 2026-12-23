@@ -95,6 +95,7 @@ import type { RoomNow } from "../one-hand.tsx";
 import { behindCount } from "../behind.ts";
 import { gameAt } from "../acts.ts";
 import { RoomLight } from "../room-light.tsx";
+import { HisLights } from "../his-lights.tsx";
 import { Lamps } from "../lamps.tsx";
 import { Palm } from "../palm.tsx";
 import { awaited, useAwaited } from "../quiet.ts";
@@ -369,6 +370,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
         )}
       </div>
       {b.theatre && <InFront stage={l.stage} />}
+      <HisLights m={m} l={l} />
       {b.dealt && b.cage !== null && (
         <div data-read-by-column="" style={{ pointerEvents: "none" }}>
           {!shutting && door !== "there" && <CagePay pays={b.cage.pays} preview={b.preview} rect={l.cage} tight={b.tight} burst={b.burst} over={b.inCage === 0 && b.cage.stored?.who.length === 0} />}

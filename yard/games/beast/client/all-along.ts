@@ -24,5 +24,5 @@ export function darkAt(ms: number): number {
   return DARK;
 }
 
-/** How dark it is `ms` into his first blow (skin/his-lights.tsx): out at once, on with his palm on the Beast, and out once more while he is put back. */
+/** How dark it is `ms` into his first blow (his-lights.tsx): out at once, on with his palm on the Beast, and out once more while he is put back. */
 export const laysDark = (ms: number): number => (ms < LAYS.on || (ms >= LAYS.off && ms < LAYS.ends) ? DARK : 0);

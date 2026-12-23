@@ -144,7 +144,7 @@ const FIELD_BED: AudioBed = {
 /** The beds of a floor, not of his cell or the ending. */
 const FLOORS: ReadonlySet<BedId> = new Set(["deep-cells", "offices", "yard"]);
 
-/** Whether the Grey Man has the hum of the lamps stopped (skin/his-lights.tsx): till his first blow lands, and as long as they are down for Wipe It Clean. */
+/** Whether the Grey Man has the hum of the lamps stopped (his-lights.tsx): till his first blow lands, and as long as they are down for Wipe It Clean. */
 const hisHush = (m: Model): boolean => {
   const lamps = hisLamps(m);
   return lamps === "sunk" || lamps === "out" || (lamps === "lays" && m.told?.strikes !== undefined);

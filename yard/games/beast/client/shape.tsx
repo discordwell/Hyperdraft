@@ -457,7 +457,7 @@ export type CageTold = {
   /** The card the Grey Man's field is taking, in the hand, on its way to his palm or wiped out in it (palm.tsx; 2026-12-23); `palmAt`: when that was told. */
   readonly palm?: number;
   readonly palmAt?: number;
-  /** The Grey Man's first blow of the fight is on: the lamps go out for it (skin/his-lights.tsx; 2026-12-23). */
+  /** The Grey Man's first blow of the fight is on: the lamps go out for it (his-lights.tsx; 2026-12-23). */
   readonly lays?: true;
   /** His Wipe It Clean is on, in the dark, until the next turn begins. */
   readonly wipes?: true;

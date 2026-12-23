@@ -1089,7 +1089,7 @@ function turnEndBeats(at: At): readonly Beat[] {
 /**
  * The Grey Man's first blow of the fight, before he has counted any, from where he stands loose (2026-12-23, asked for so): no
  * walk and no rush. The lamps go out, one contact brings them back with his palm on the Beast's face, and then it lands
- * (skin/his-lights.tsx). His Wipe It Clean lands in the dark, and no contact is heard. Null for any other blow.
+ * (his-lights.tsx). His Wipe It Clean lands in the dark, and no contact is heard. Null for any other blow.
  */
 function inHisDark(uid: number, hits: number, at: At): readonly Beat[] | null {
   const him = enemiesIn(at.before).find((x) => (x.uid as number) === uid);
