@@ -44,12 +44,19 @@ export type Blow = {
   readonly drags?: number;
   /** How much of the way up to one who stands higher than he is his by how he lays what he carries, 0 to 1: the rest his hands go up. */
   readonly tips?: number;
+  /** What he carries is two things on a hinge (hinge.ts): how far that stands open, degrees more than in his file, as he is drawn back, and as it lands. It stays open nearly all the way there and shuts at the very end, once, and stays so till he is home. */
+  readonly jaws?: { readonly drawn: number; readonly lands: number; };
+  /** How he stands while it is what he will do next (`Told.ready`): where his joints are then, and how far what is on a hinge stands open, degrees more than in his file. Absent: as ever. */
+  readonly waits?: { readonly pose: Pose; readonly open: number };
   /** The other hand goes to this thing that hangs on him, by its joint's name (joints.ts `Hangs`), and hitches it up as the blow lands. */
   readonly takes?: string;
 };
 
 const foot = (ahead: number, heel = 0, up = 0): Foot => ({ ahead, up, heel });
 const hand = (at: number, out: number, aside = 0): Hand => ({ at, out, aside, up: 0 });
+
+/** He waits for his cue with his boards wide open before him. */
+const AGAPE = { pose: { hips: { ahead: -0.03, down: 0.045, faces: 46 }, trunk: { bent: -9, turned: -4 }, head: { faces: 26, down: 0 }, front: foot(0.16), back: foot(-0.15), hand: hand(26, 0.82), holds: 44, other: hand(-30, 0.8) }, open: 70 } as const satisfies Blow["waits"];
 
 export const BLOWS = {
   /** Two hands to a long point, from the hip: the back leg straight behind it, all of him one line. */
@@ -110,6 +117,34 @@ export const BLOWS = {
     lands: { hips: { ahead: 0.05, down: 0.1, faces: 34 }, trunk: { bent: 30, turned: 30 }, head: { faces: 18, down: -4 }, front: foot(0.19), back: foot(0, 30), hand: hand(8, 1, 0.08), holds: -12, other: hand(-100, 0.5, 0.04) },
     hangs: { hips: { ahead: -0.08, down: 0.04 }, trunk: { bent: -22, turned: -14 }, hand: { at: -12, out: -0.25 }, holds: 6 },
     slides: 0.138,
+  },
+  /** Two boards on a hinge, one in either hand: he waits for her with them as wide as they go, all of him leant back from between them, and claps them shut on her, level. */
+  cue: {
+    drawn: { hips: { ahead: -0.07, down: 0.06, faces: 52 }, trunk: { bent: -16, turned: -10 }, head: { faces: 26, down: -6 }, front: foot(0.16), back: foot(-0.16), hand: hand(38, 0.8), holds: 62, other: hand(-30, 0.8) },
+    lands: { hips: { ahead: 0.09, down: 0.12, faces: 44 }, trunk: { bent: 30, turned: 8 }, head: { faces: 22, down: -4 }, front: foot(0.22), back: foot(0, 30), hand: hand(2, 1), holds: 6, other: hand(-10, 0.9) },
+    hangs: { hips: { ahead: 0.02, down: 0.02 }, trunk: { bent: 5 }, holds: -6 },
+    jaws: { drawn: 104, lands: -21 }, waits: AGAPE,
+  },
+  /** The same twice over: up on his toes with the boards past upright and past his knees, and down on her with all of him behind them. */
+  cues: {
+    drawn: { hips: { ahead: -0.1, down: -0.03, faces: 58 }, trunk: { bent: -28, turned: -14 }, head: { faces: 28, down: -14 }, front: foot(0.12, 0, 0.07), back: foot(-0.18, 14), hand: hand(74, 1.05), holds: 96, other: hand(-46, 1) },
+    lands: { hips: { ahead: 0.16, down: 0.17, faces: 40 }, trunk: { bent: 44, turned: 10 }, head: { faces: 20, down: -10 }, front: foot(0.3), back: foot(0, 40), hand: hand(0, 1.12), holds: 2, other: hand(-8, 1) },
+    hangs: { hips: { ahead: 0.03, down: 0.03 }, trunk: { bent: 8 }, holds: -10 },
+    jaws: { drawn: 150, lands: -21 }, waits: AGAPE,
+  },
+  /** The same boards all but shut, one stick, from over his shoulder and round and flat down on her. */
+  slap: {
+    drawn: { hips: { ahead: -0.07, down: 0.02, faces: 34 }, trunk: { bent: -14, turned: -34 }, head: { faces: 20, down: 0 }, front: foot(0.13), back: foot(-0.15), hand: hand(104, 0.9), holds: 142, other: hand(80, 0.7) },
+    lands: { hips: { ahead: 0.07, down: 0.13, faces: 42 }, trunk: { bent: 40, turned: 26 }, head: { faces: 22, down: -6 }, front: foot(0.19), back: foot(0, 32), hand: hand(-8, 1), holds: -14, other: hand(-20, 0.9) },
+    hangs: { hips: { ahead: 0.02, down: 0.02 }, trunk: { bent: 6 }, hand: { at: -6 }, holds: -8 },
+    jaws: { drawn: 26, lands: -21 },
+  },
+  /** A bow, from the hip and all the way down, one foot put before him and what he carries swept out behind his back: whoever would strike him strikes over him. */
+  bow: {
+    drawn: { hips: { ahead: 0, down: -0.01, faces: 50 }, trunk: { bent: -12, turned: 0 }, head: { faces: 26, down: -14 }, front: foot(0.1), back: foot(-0.12), hand: hand(-4, 0.7), holds: -34, other: hand(-10, 0.7) },
+    lands: { hips: { ahead: -0.13, down: 0.1, faces: 46 }, trunk: { bent: 106, turned: 0 }, head: { faces: 30, down: 110 }, front: foot(0.26), back: foot(-0.16), hand: hand(-160, 0.95), holds: -178, other: hand(-120, 0.8) },
+    hangs: { trunk: { bent: 1 } },
+    ends: "nothing", jaws: { drawn: 0, lands: -21 },
   },
   /** Low and wide, all of him turning with it. */
   sweep: {

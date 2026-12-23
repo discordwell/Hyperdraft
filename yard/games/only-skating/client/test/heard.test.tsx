@@ -60,6 +60,14 @@ describe("the fight, heard", () => {
     expect(Math.abs(rise.at + audio.sounds[rise.sound]!.ms / rise.rate - hit.at)).toBeLessThanOrEqual(20);
   });
 
+  it("hears the Mummer's boards meet on her as his blow lands, and twice as big where her line rides", async () => {
+    const state = fightOf(game, fight("a3-first-play"), DECK, { act: 3 }), claps = (asked: readonly Asked[]) => asked.filter((a) => a.sound === "board.pop" && asked.some((h) => h.sound.startsWith("her.hurt") && h.at === a.at));
+    const cue = claps(await askedIn(state, ["endTurn"])), riding = claps(await askedIn(state, ["play:", "endTurn:ride"]));
+    expect(cue.length).toBeGreaterThan(0);
+    expect(riding.length).toBeGreaterThan(0);
+    expect(Math.max(...riding.map((a) => a.rate))).toBeLessThan(Math.min(...cue.map((a) => a.rate)));
+  });
+
   // He was heard to fall as the log took him off the board, half a second after he lay there.
   it("hears the one a landing fells once, his body on the stones as his fall ends", async () => {
     const state = edit(game, fightOf(game, fight("a1-first-boots"), DECK, { act: 1 }), (es) => {

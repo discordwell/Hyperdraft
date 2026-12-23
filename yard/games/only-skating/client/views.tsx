@@ -168,12 +168,12 @@ const WORD: Readonly<Record<string, string>> = { skipCard: "Skip", leaveRelic: "
  * Offered cards, each the button that takes it, drawn as the hand draws them, with what it costs where it costs; a right
  * click on one, or a finger's hold, holds its explanation with its upgrades (the shell's, index.tsx `upgradesOf`; LN528).
  */
-function Offered(props: { readonly cards: readonly OfferedCard[]; readonly zone: string; readonly onLook?: (name: string) => void; /** Told which one the pointer or the keys come onto; its words then keep a list's size. */ readonly onPoint?: (uid: number) => void; readonly size?: { readonly w: number; readonly h: number } | undefined; readonly gap?: number; readonly width?: number | undefined; readonly style?: CSSProperties | undefined }) {
+function Offered(props: { readonly cards: readonly OfferedCard[]; readonly zone: string; readonly onLook?: (name: string) => void; /** Told which one the pointer or the keys come onto; its words then keep a list's size. */ readonly onPoint?: (uid: number) => void; /** That one stands large beside them: nothing opens over the others. */ readonly beside?: boolean; readonly size?: { readonly w: number; readonly h: number } | undefined; readonly gap?: number; readonly width?: number | undefined; readonly style?: CSSProperties | undefined }) {
   const size = props.size ?? CARD;
   return (
     <div className="row" data-zone={props.zone} data-glide="" style={{ justifyContent: "center", gap: props.gap ?? CARD_GAP, flexWrap: "wrap", width: props.width, ...props.style }}>
       {props.cards.map((c) => (
-        <OfferedOne key={c.uid} card={c} zone={props.zone} size={size} {...(props.onLook === undefined ? {} : { onLook: props.onLook })} {...(props.onPoint === undefined ? {} : { onPoint: props.onPoint })} />
+        <OfferedOne key={c.uid} card={c} zone={props.zone} size={size} {...(props.onLook === undefined ? {} : { onLook: props.onLook })} {...(props.onPoint === undefined ? {} : { onPoint: props.onPoint })} beside={props.beside === true} />
       ))}
     </div>
   );
@@ -182,7 +182,7 @@ function Offered(props: { readonly cards: readonly OfferedCard[]; readonly zone:
 type OfferedCard = { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number; readonly price?: number; readonly full?: number; readonly sold?: boolean; readonly tip?: { readonly title: string; readonly line: string }; /** The name it is looked at closer by, where taking it costs something (closer.tsx): a press brings it up and takes nothing. */ readonly at?: string };
 
 /** One card offered: the control that takes it, its price under it, its upgrades in its held explanation. */
-function OfferedOne(props: { readonly card: OfferedCard; readonly zone: string; readonly size: Size; readonly onLook?: (name: string) => void; readonly onPoint?: (uid: number) => void }) {
+function OfferedOne(props: { readonly card: OfferedCard; readonly zone: string; readonly size: Size; readonly onLook?: (name: string) => void; readonly onPoint?: (uid: number) => void; readonly beside: boolean }) {
   const c = props.card, point = () => props.onPoint?.(c.uid);
   // A card bought is gone from the shelf, its place kept empty so the row does not move (T7 r5 p1, first-timer 5: it
   // stood in the row with its price greyed and an empty tooltip, and read as still for sale).
@@ -190,7 +190,7 @@ function OfferedOne(props: { readonly card: OfferedCard; readonly zone: string; 
   if (c.at !== undefined && props.onLook !== undefined)
     return (
       <span className="col" onPointerEnter={(e) => e.pointerType === "mouse" && point()} onFocus={point} style={{ alignItems: "center", gap: 4 }}>
-        <LookAt at={c.at} label={c.face.name} tip={c.tip ?? { title: c.face.name, line: c.key === null ? `You need ${c.price ?? 0} coin.` : "Take a closer look. Looking is free." }} onLook={props.onLook} style={BARE}>
+        <LookAt at={c.at} label={c.face.name} tip={c.tip ?? { title: c.face.name, line: c.key === null ? `You need ${c.price ?? 0} coin.` : "Take a closer look. Looking is free." }} hovers={!props.beside} onLook={props.onLook} style={BARE}>
           <PageCard face={faceOf(c.face, c.uid)} size={props.size} zone={props.zone} {...(props.onPoint === undefined ? {} : { words: LISTED.desk.words })} />
         </LookAt>
         {c.price !== undefined && <Price n={c.price} on={c.key} full={c.full} />}
@@ -208,7 +208,7 @@ function OfferedOne(props: { readonly card: OfferedCard; readonly zone: string; 
 function SoldPlace(props: { readonly size: { readonly w: number; readonly h: number } }) {
   return (
     <span className="col" data-sold="" aria-hidden="true" style={{ alignItems: "center", gap: 4 }}>
-      <span style={{ width: props.size.w, height: props.size.h, boxSizing: "border-box", border: "var(--stroke-base) dashed var(--line)", borderRadius: 8, opacity: 0.5 }} />
+      <span style={{ width: props.size.w, height: props.size.h, boxSizing: "border-box", border: "var(--stroke) dashed var(--line)", borderRadius: 8, opacity: 0.5 }} />
       <span style={{ height: 22 }} />
     </span>
   );
@@ -489,7 +489,7 @@ function Shop(props: Props) {
   const cards = (of: readonly ShelfCard[], look: (name: string) => void, word?: string) =>
     of.length > 0 && (
       <ShelfGroup {...(word === undefined ? {} : { word })}>
-        <Offered zone={ZONE.shop} size={size} onLook={look} onPoint={setOn} cards={of.map((c) => ({ ...c, at: shelfName.card(c.face) }))} />
+        <Offered zone={ZONE.shop} size={size} onLook={look} onPoint={setOn} beside={size.beside > 0} cards={of.map((c) => ({ ...c, at: shelfName.card(c.face) }))} />
       </ShelfGroup>
     );
   return (

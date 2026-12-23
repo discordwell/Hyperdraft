@@ -35,8 +35,8 @@ export const CLOSER = {
 } as const;
 
 /** A thing on its page, the whole of it the control that brings it up (`at`, its name). */
-export function LookAt(props: { readonly at: string; readonly label: string; readonly tip: TipWords; /** Its wiki page, on a held explanation. */ readonly page?: string; readonly onLook: (key: string) => void; readonly style?: CSSProperties; readonly attrs?: Readonly<Record<string, string>>; readonly children: ReactNode }) {
-  const tip = useTip(props.tip, props.page === undefined ? {} : { page: props.page });
+export function LookAt(props: { readonly at: string; readonly label: string; readonly tip: TipWords; /** Its wiki page, on a held explanation. */ readonly page?: string; /** False: the page shows it large as soon as it is pointed at, and its words open held only. */ readonly hovers?: boolean; readonly onLook: (key: string) => void; readonly style?: CSSProperties; readonly attrs?: Readonly<Record<string, string>>; readonly children: ReactNode }) {
+  const tip = useTip(props.tip, { hovers: props.hovers !== false, ...(props.page === undefined ? {} : { page: props.page }) });
   return (
     <UiButton control={CLOSER.at(props.at)} label={props.label} tip={tip} onClick={() => props.onLook(props.at)} {...(props.attrs === undefined ? {} : { attrs: props.attrs })} style={{ minWidth: 0, minHeight: 0, textTransform: "none", ...props.style }}>
       {props.children}

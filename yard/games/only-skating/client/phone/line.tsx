@@ -98,7 +98,7 @@ function SpotCell(props: { readonly line: LineView }) {
       <span style={{ display: "inline-flex", flexWrap: "wrap", justifyContent: "center", maxWidth: 42, gap: 1 }}>
         {marks.map((g) => <Glyph key={g} name={g} size={marks.length === 1 ? COUNT.glyph : marks.length === 2 ? 17 : 13} />)}
       </span>
-      {eaten && <span aria-hidden="true" style={{ position: "absolute", left: 4, right: 4, top: "64%", borderTop: "var(--stroke-base) solid currentColor", transform: "rotate(-30deg)" }} />}
+      {eaten && <span aria-hidden="true" style={{ position: "absolute", left: 4, right: 4, top: "64%", borderTop: "var(--stroke) solid currentColor", transform: "rotate(-30deg)" }} />}
     </span>
   );
 }
@@ -120,7 +120,7 @@ function KindCell(props: { readonly line: LineView; readonly kind: Kind; readonl
       title={name.title}
       line={`${KIND_FOR[k]} ${kindSaid(v, k)}`}
       attrs={{ "data-bar-kind": k, ...(lead ? { "data-lead": "true" } : {}) }}
-      style={{ ...(lead ? { outline: "var(--stroke-base) solid var(--hot)", outlineOffset: -3, borderRadius: 6 } : {}), ...(n === 0 ? { opacity: 0.6 } : {}) }}
+      style={{ ...(lead ? { outline: "var(--stroke) solid var(--hot)", outlineOffset: -3, borderRadius: 6 } : {}), ...(n === 0 ? { opacity: 0.6 } : {}) }}
     />
   );
 }

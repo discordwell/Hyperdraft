@@ -243,6 +243,10 @@ export type Told = {
   readonly shoots?: true;
   /** Its fall: how long it has been falling, and how much of that is left on one that gets up, 1 to 0. */
   readonly felled?: { readonly ms: number; readonly left: number };
+  /** What it will strike with next, as the scene has it (game.ts StageFigure `ready`). */
+  readonly ready?: string;
+  /** For one that watches (`Cast.watches`): the move of its own (game.ts Beat "pose") that the one it faces is in the middle of, when that began and how long ago. */
+  readonly saw?: { readonly name: string; readonly began: number; readonly ms: number };
 };
 /** How long a blow is still on the body of whoever struck it. */
 const SWING_LEFT_MS = 260;
@@ -350,6 +354,8 @@ export type Rig = {
   art: string;
   /** Drawn in the ground's dark ink with a pale rim: a figure past the light. */
   dark: boolean;
+  /** What it will strike with next (StageFigure.ready), or null. */
+  ready: string | null;
   /** The pose it stands in at rest: the first of its poses. */
   rest: string;
   /** Every pose it has, its idle first (StageTable.poses). */
@@ -557,6 +563,8 @@ export type DirectorEnv = {
   strikes?(who: FigureId): boolean;
   /** Whether `who` answers a blow with its own body (`Told.struck`), whatever its look. Absent: only as its look has it. */
   answers?(who: FigureId): boolean;
+  /** Whether `who` watches the one it faces, and is told of its moves (`Told.saw`). Absent: not. */
+  watches?(who: FigureId): boolean;
   /** When `who` knocks on the ground as it goes down by itself, or null for the stage's topple. Absent: null. */
   falls?(who: FigureId): readonly Knock[] | null;
   /** A figure goes on as `who` (StageFigure.was): what is drawn of `was` is its drawing from here. Absent: drawn anew. */
@@ -569,6 +577,7 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
     kind,
     art: "",
     dark: false,
+    ready: null,
     rest: "idle",
     poses: ["idle"],
     pictured: new Set(),
@@ -889,6 +898,7 @@ export class Director {
     const changed = r.art !== f.art;
     r.side = f.faces === "right" ? 1 : -1;
     r.dark = f.dark;
+    r.ready = f.ready ?? null;
     r.lifts = f.lifts ?? {};
     if (!changed && r.weight === f.weight) return;
     r.art = f.art;
@@ -1989,12 +1999,22 @@ export class Director {
 
   /** What a figure that answers with its own body is told at `t`, or null. */
   toldOf(r: Rig, t: number): Told | null {
-    const body = this.ofItsBody(r, t);
+    const does = this.ofItsBody(r, t), saw = this.sawBy(r, t), body = r.ready === null && saw === null ? does : { ...does, ...(r.ready === null ? {} : { ready: r.ready }), ...(saw === null ? {} : { saw }) };
     if (this.reduced || !this.answers(r)) return body === null ? null : { struck: null, walked: null, ...body };
     const { struck: s, walked: w } = r;
     const struck = s === null || t < s.t0 || t > s.t0 + STRUCK.ms ? null : { ms: t - s.t0, toward: s.toward, hard: s.hard, big: s.big, flash: s.flash, ...(s.held ? { held: true as const } : {}) };
     const walked = w === null || t < w.t0 || t > w.t0 + w.of + WALKED_MS ? null : { ms: t - w.t0, of: w.of };
     return struck === null && walked === null && body === null ? null : { struck, walked, ...body };
+  }
+
+  /** What one that watches sees the one it faces do at `t`. */
+  private sawBy(r: Rig, t: number): Told["saw"] | null {
+    if (this.reduced || !(this.env.watches?.(r.who) ?? false)) return null;
+    for (const other of this.rigs.values()) {
+      const move = other.side === r.side ? undefined : this.moveAt(other, t);
+      if (move !== undefined) return { name: move.name, began: move.t0, ms: t - move.t0 };
+    }
+    return null;
   }
 
   /** What one that goes and falls by itself is told of its strides, its blow and its fall at `t`, or null for nothing of them. */

@@ -2,13 +2,16 @@
 // the figure in one mesh: its joints are hung on each other as a body's are, and what it carries is made a part by itself,
 // so that such a file is one like any other from there on (read.ts). What it has to say of that stands in its scene's
 // `extras.figure`: `holds`, the joint that has hold of what it carries; `hangs`, what swings on a joint (hangs.ts);
-// `crouch`, how much his hips sink in what he does (read.ts `Figure`).
+// `crouch`, how much his hips sink in what he does (read.ts `Figure`); `hinge`, what is joined to a thing he carries by a pin
+// and goes wherever that goes (hinge.ts).
 
 import * as THREE from "three";
 
 /** What swings: the joint it hangs from, how fast it is brought back to where it hangs and how soon that is spent, how much of the thigh over it a piece of a coat goes along with, and of the whole leg under it, hip to ankle, one that hangs to his feet. */
 export type Hangs = { readonly on: string; readonly stiff: number; readonly slow: number; readonly thigh?: number; readonly leg?: number };
-type Says = { readonly holds?: Readonly<Record<string, string>>; readonly hangs?: Readonly<Record<string, Hangs>>; readonly crouch?: number };
+/** What is joined to another thing by a pin, the second of two boards, a jaw, a lid: the joint that thing hangs on; and in degrees further open than the file has it, how far it falls open as he is struck, how far it opens and shuts as he stands, and where it is once he lies (below 0: shut further). */
+export type Hinge = { readonly on: string; readonly gape?: number; readonly breath?: number; readonly shut?: number };
+type Says = { readonly hinge?: Readonly<Record<string, Hinge>>; readonly holds?: Readonly<Record<string, string>>; readonly hangs?: Readonly<Record<string, Hangs>>; readonly crouch?: number };
 
 /** Which joint each is on, whatever side it is of. */
 const ON: Readonly<Record<string, string>> = { body: "hips", crown: "body", sleeve: "body", fore: "sleeve", fist: "fore", leg: "hips", shin: "leg", shoe: "shin" };
@@ -17,6 +20,11 @@ const SIDE = /-?1$/;
 const saysOf = (scene: THREE.Object3D): Says => (scene.userData as { readonly figure?: Says }).figure ?? {};
 export const crouchIn = (scene: THREE.Object3D): number => saysOf(scene).crouch ?? 1;
 export const hangsIn = (scene: THREE.Object3D): Readonly<Record<string, Hangs>> => saysOf(scene).hangs ?? {};
+/** What of him is on a hinge, by its joint, and which hand has hold of it. */
+export function hingeIn(scene: THREE.Object3D): (Hinge & { readonly name: string; readonly hand: string | null }) | null {
+  const says = saysOf(scene), [first] = Object.entries(says.hinge ?? {});
+  return first === undefined ? null : { ...first[1], name: first[0], hand: Object.entries(says.holds ?? {}).find(([, thing]) => thing === first[0])?.[0] ?? null };
+}
 
 /** Hangs the joints of such a file on each other, each staying where it stands; any other file is let be. */
 export function joined(scene: THREE.Object3D): void {
@@ -27,7 +35,7 @@ export function joined(scene: THREE.Object3D): void {
   if (joints.length === 0) return;
   const says = saysOf(scene), over: Record<string, string> = {};
   for (const [hand, thing] of Object.entries(says.holds ?? {})) over[thing] = hand;
-  for (const [thing, { on }] of Object.entries(says.hangs ?? {})) over[thing] = on;
+  for (const [thing, { on }] of [...Object.entries(says.hangs ?? {}), ...Object.entries(says.hinge ?? {})]) over[thing] = on;
   scene.updateMatrixWorld(true);
   for (const joint of joints) {
     const side = SIDE.exec(joint.name)?.[0] ?? "", on = ON[joint.name.replace(SIDE, "")];
