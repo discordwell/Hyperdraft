@@ -35,8 +35,8 @@
 .clk-live { display: inline-block; line-height: 0; }
 /* What moves for ever moves in jerks, as a machine does: the hall is drawn anew a few times a second and not at every picture. */
 .clk-sign[data-turns] .clk-saw { animation: clk-turn 14s steps(42) infinite; }
-.clk-will.t-then { position: absolute; inset: 0; bottom: auto; margin: 0; padding: 0; min-width: 0; width: auto; height: 100%; border-radius: 0; background: none !important; box-shadow: none; translate: none; transform: translate(1.16em, -1.06em) scale(.78); filter: drop-shadow(0 .14em .08em rgb(24 26 34 / .42)); }
-.clk-will[data-side='-1'].t-then { transform: translate(-1.16em, -1.06em) scale(.78); }
+.clk-will.t-then { position: absolute; inset: 0; bottom: auto; margin: 0; padding: 0; min-width: 0; width: auto; height: 100%; border-radius: 0; background: none !important; box-shadow: none; translate: none; transform: translate(1.44em, -1.14em) scale(.76); filter: drop-shadow(0 .14em .08em rgb(24 26 34 / .42)); }
+.clk-will[data-side='-1'].t-then { transform: translate(-1.44em, -1.14em) scale(.76); }
 .clk-will[data-gone].t-then { scale: 1.2; }
 .clk-ring { animation: clk-ring .16s; }
 .clk-sign .clk-ring { inset: -.6em; width: 3.6em; height: 3.6em; }
