@@ -182,7 +182,9 @@ export class Hands {
       const t = now - act.from, at = boxes().find((b) => b.id === act.it.box)?.at;
       if (at !== undefined) {
         const has = (t > TAKES && t < PUSHES) || (t > CATCHES && t < CATCHES + 0.3), p = short(root, at, size, 1, REACHES * k), flick = ease((t - PUSHES) / 0.12) - ease((t - CATCHES + 0.25) / 0.25);
-        near = t < DONE - 0.3 ? 0.5 : 0; stiff = 150; how = 0.85; on = true; shut = has ? 0.85 : 0.15; toX = p.x + 6 * k * side * flick; toY = p.y + 34 * k * flick; h.onX = at.x; h.onY = at.y;
+        near = t < DONE - 0.3 ? 0.5 : 0; stiff = 150; how = 0.85; on = true; shut = has ? 0.85 : 0.15; h.onX = at.x; h.onY = at.y;
+        // While it turns by itself the hand is out of its way, open, beside it.
+        const away = (at.x < root.x ? 0.62 : -0.62) * flick, c = Math.cos(away), s = Math.sin(away), dx = p.x - root.x, dy = p.y - root.y; toX = root.x + dx * c - dy * s; toY = root.y + dx * s + dy * c;
         act.it.out = ease((t - TAKES - 0.08) / 0.3) - ease((t - CATCHES - 0.02) / 0.22);
         // Nothing holds it once it is pushed: it goes round evenly until the hand is there again.
         act.it.roll = clamp((t - PUSHES) / (CATCHES - PUSHES));
