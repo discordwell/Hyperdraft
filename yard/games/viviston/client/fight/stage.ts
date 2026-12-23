@@ -478,7 +478,7 @@ export class Stage {
     return at ?? { x: this.w * (0.715 - 0.108 * i), y: this.h * 0.655, r: 40 * this.k };
   }
   /** Where the number of a wound stands: on it, or, where a blow ends on the same strip, beside that. */
-  private woundAt(i: number): Mark { return this.o.her.place(`bleeds:${i}`) ?? this.rib(i); }
+  private woundAt(i: number): Mark & { readonly wide?: number } { return this.o.her.place(`bleeds:${i}`) ?? this.rib(i); }
   /** Where a thing in her hand hangs over her back: where no other arm crosses it and no hand on a ship is over it, so that it can be found and taken up, and each number is seen to be whose it is (a player read 5, 13, 5 in one column, 2026-12-22). It stays there while that is as good. */
   private berth(v: Fight, id: string, taken: readonly Spot[]): Spot {
     const had = this.berthed.get(id), arms = v.arms.flatMap((a) => { const root = this.roots.get(a.id), on = a.on === null || a.on === id || isWound(a.on) ? undefined : this.pos.get(a.on); return root === undefined || on === undefined ? [] : [[{ x: root, y: this.rib(2).y }, on] as const]; });
@@ -2312,18 +2312,20 @@ export class Stage {
     if (w.n > 0) this.drips(t, size, before, p, "shut");
     else if (struck > 0 || was > 0) {
       const near = [...v.arms.map((a) => this.p(a.id)), ...v.things.flatMap((q) => (q.home === null ? [this.p(q.id)] : [])), ...v.wounds.flatMap((q, i) => (i !== r && q.n > 0 ? [this.woundAt(i)] : []))];
-      const at = { ...this.put(`grown${r}`, () => clearest([[0, 0], [-44, 0], [44, 0], [-62, 40], [-62, -38], [-14, -46], [38, -44], [-92, 14], [66, -30], [0, 62]].map(([x = 0, y = 0]) => ({ x: p.x + x * z, y: p.y + y * z })), near, 44 * z)), r: 27 * z };
+      const at = { ...this.put(`grown${r}`, () => clearest((p.wide !== undefined ? /* up and down her rib, for pieces stand to both sides */ [[0, 0], [0, 66]] : [[0, 0], [-44, 0], [44, 0], [-62, 40], [-62, -38], [-14, -46], [38, -44], [-92, 14], [66, -30], [0, 62]]).map(([x = 0, y = 0]) => ({ x: p.x + x * z, y: p.y + y * z })), near, 44 * z)), r: 27 * z, ...(p.wide === undefined ? {} : { wide: p.wide }) };
       this.grown.set(r, at); this.drips(t, size, before, at, "0");
     }
     t.restore();
   }
   /** Whether she is dead when the turn after this one ends, if nothing is done in it: the numbers of her wounds are red then. */
   private grave = false;
-  /** So much bleeds in each turn, from the next one on: a drop and a number, both in the middle of `at`. `none`: what stands there for nought. */
-  private drips(t: CanvasRenderingContext2D, n: number, was: number, at: Spot, none: string): void {
-    const z = this.z, px = 38 * z, r = 7.5 * z, text = n > 0 ? `${n}` : none; if (n <= 0) { this.then(t, text, was, n, false, at.x, at.y, 26 * z, C.good); return; }
-    t.font = font(px); const left = at.x - (t.measureText(text).width - 3 * r) / 2, x = left - 2 * r;
-    drop(t, x, at.y, 1.4 * r, "rgba(9,16,18,.82)"); drop(t, x, at.y, r, C.hurt); this.then(t, text, was, n, false, left, at.y, px, this.grave ? C.hurt : C.chalk, "left");
+  /** So much bleeds in each turn, from the next one on: a drop and a number, both in the middle of `at`. `wide`: no more room than this is free there, and the number stands alone in it, the drop small over it (asked for so, 2026-12-23). `none`: what stands there for nought. */
+  private drips(t: CanvasRenderingContext2D, n: number, was: number, at: Spot & { readonly wide?: number }, none: string): void {
+    const z = this.z, text = n > 0 ? `${n}` : none, most = n > 0 ? 38 * z : 26 * z; t.font = font(most); const long = t.measureText(text).width, px = at.wide === undefined ? most : Math.min(most, (most * (at.wide - 6 * z)) / long), alone = at.wide !== undefined;
+    if (n <= 0) { this.then(t, text, was, n, false, at.x, at.y, px, C.good); return; }
+    const r = (alone ? 5 : 7.5) * z, left = at.x - (long - 3 * r) / 2, x = alone ? at.x : left - 2 * r, y = alone ? at.y - 0.5 * px - 1.1 * r : at.y;
+    drop(t, x, y, 1.4 * r, "rgba(9,16,18,.82)"); drop(t, x, y, r, C.hurt); const color = this.grave ? C.hurt : C.chalk;
+    if (alone) this.then(t, text, was, n, false, at.x, at.y, px, color); else this.then(t, text, was, n, false, left, at.y, px, color, "left");
   }
   /** The names of the arms that are not plain, each under its place, as marks: what a drag says hid two of them on a phone, once any hand could sit in every arm (2026-12-23). */
   private armNames(v: Fight): Mark[] {

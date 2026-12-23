@@ -92,7 +92,7 @@ function Asked(props: Props & { readonly page: AskOf<"aboard"> }): ReactNode {
   // Nobody is held out here, and her arms do not lie on her back before a picture.
   useEffect(() => { bear({ hang: false }); return () => bear({ hang: true }); }, []);
   const srcOf = (id: string, i: number): string | null => { const { shot } = ones[i]!; return shot === null ? seen(id).src : url(shot.file); }, srcs = who.flatMap((id, i) => srcOf(id, i) ?? []), there = useThere(srcs);
-  const goesOf = (id: string): Goes => (id === taken ? { into: where()?.side ?? { x: innerWidth / 2, y: innerHeight * 0.7 } } : id === now ? (goal === "gone" ? "dark" : "up") : looked !== null && looked !== id ? "quiet" : "stands");
+  const goesOf = (id: string): Goes => (id === taken ? { into: onHer()?.berth ?? { x: innerWidth / 2, y: innerHeight * 0.7 } } : id === now ? (goal === "gone" ? "dark" : "up") : looked !== null && looked !== id ? "quiet" : "stands");
   /** Lifted they are so small, and smaller where they go in. */
   const small = ({ thing: t }: (typeof laid)[number]): number => Math.min(1, (0.26 * w) / t.w, (0.34 * h) / t.h) * (goal === "side" ? 0.74 : 1);
   /** What takes them aboard is said on a button, as red as the one that ends a turn; their picture is pressed as well (asked for so, 2026-12-23). */
