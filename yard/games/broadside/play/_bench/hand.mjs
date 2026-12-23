@@ -31,7 +31,7 @@ export function browserPath() {
 
 if (cmd === 'serve') {
   writeFileSync(pidFile, String(process.pid))
-  const { chromium } = createRequire(join(here, '../../../packages/shell/package.json'))('@playwright/test')
+  const { chromium } = createRequire(join(here, '../../../../packages/shell/package.json'))('@playwright/test')
   const [what, size = 'desk'] = rest
   const url = /^https?:/.test(what) ? what : pathToFileURL(existsSync(join(here, '..', what, 'index.html')) ? join(here, '..', what, 'index.html') : resolve(what)).href
   const phone = size === 'phone'
