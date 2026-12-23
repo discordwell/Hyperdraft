@@ -230,7 +230,8 @@ export function watchHand(root: HTMLElement, world: HandWorld): () => void {
         if (stays && now !== undefined) continue;
         // A part drawn anew in a card that stands aside stands there at once.
         const from = stays ? x : now === undefined ? 0 : numbers(getComputedStyle(p).translate)[0] || 0;
-        const a = follow(p.animate([{ translate: `${from}px 0px` }, { translate: `${x}px 0px` }], { duration: ms, easing: EASE, fill: x === 0 ? "none" : "forwards" }));
+        // Beside a move of the part's own (the card under the mouse stands out of its row): the two are added.
+        const a = follow(p.animate([{ translate: `${from}px 0px` }, { translate: `${x}px 0px` }], { duration: ms, easing: EASE, composite: "add", fill: x === 0 ? "none" : "forwards" }));
         now?.cancel();
         mine.set(p, a);
         const over = (): void => void (x === 0 && mine.get(p) === a && mine.delete(p));

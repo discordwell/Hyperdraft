@@ -176,6 +176,27 @@ test("a card shown large grows out of its place and goes back into it, and those
   expect(await page.evaluate(() => document.querySelectorAll('[data-fx="peek"]').length)).toBe(0);
 });
 
+test("a card that stands out of its row by a rule of the page keeps that while it makes way and as it comes back", async ({ page }) => {
+  await open(page);
+  await page.addStyleTag({ content: '[data-n="2"] > .face { translate: 0 -8px }' });
+  await page.evaluate(() => (window as unknown as Win).hand.draw([1, 2, 3, 4, 5]));
+  await rest(page);
+  const seen = (large: boolean, ms: number) =>
+    page.evaluate(
+      async ([large, ms]) => {
+        const { hand } = window as unknown as Win;
+        if (large !== (document.querySelector("[data-peek]") !== null)) hand.large(large ? 3 : null, { left: "390px", top: "310px", width: "180px", height: "255px" });
+        return (await hand.seen(ms))["2"];
+      },
+      [large, ms] as const,
+    );
+  near(await seen(true, 50), { y: 12 });
+  near(await seen(true, 100), { x: 220, y: 12 }, 2);
+  await rest(page);
+  near(await seen(false, 0), { x: 220, y: 12 }, 2);
+  near(await seen(false, 79), { x: 255, y: 12 });
+});
+
 test("a fanned card that stands up and grows in its own place turns and grows from how it was seen", async ({ page }) => {
   await open(page, 60);
   const fan = (up: number | null) =>

@@ -3,11 +3,11 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import type { ActionKey, CardFace } from "../src/game.ts";
 import { StoreContext } from "../src/app/context.tsx";
+import { drags } from "../src/ui/drag.ts";
 import { layHand } from "../src/ui/hand/lay.ts";
-import { BACK_MS, drags } from "../src/ui/drag.ts";
 import type { HandProps } from "../src/ui/hand/Hand.tsx";
 import { Hand } from "../src/ui/hand/Hand.tsx";
 import type { HandCard } from "../src/ui/hand/plays.ts";
@@ -59,11 +59,12 @@ it("lays what refuses a press on a shut place over the open table, which would p
   expect(layer(shut)).toBe(layer(table));
 });
 
-// Regression (Pelagic, 2026-12-23): a card nothing took flew home to a place that showed it whole already, so it was seen twice.
-it("keeps the place of a card on its way home faint until it is there", async () => {
-  const placeOf = (html: string, uid: number): string => /style="([^"]*)"/.exec(html.slice(html.indexOf(`data-hand-card="${uid}"`)))![1]!;
-  drags.springBack({ uid: 2, from: "hand", x: 300, y: 300, grab: { x: 20, y: 30 }, w: 120, h: 170, over: null });
-  expect([1, 2].map((uid) => placeOf(drawn(3), uid).includes("opacity"))).toEqual([false, true]);
-  await new Promise((r) => setTimeout(r, BACK_MS + 60));
-  expect(placeOf(drawn(3), 2)).not.toContain("opacity");
+// Regression (Pelagic, 2026-12-23): let go where nothing took it, a card was seen twice while it flew home.
+it("leaves a card's place faint until the card is home", () => {
+  const flying = vi.spyOn(drags, "getBack").mockReturnValue({ uid: 2, from: "hand", x: 0, y: 0, w: 156, h: 186, id: 1, refused: true, home: row } as unknown as ReturnType<typeof drags.getBack>);
+  const html = drawn(3);
+  flying.mockRestore();
+  const at = (uid: number): string => /style="([^"]*)"/.exec(html.slice(html.indexOf(`data-hand-card="${uid}"`)))![1]!;
+  expect([at(1), at(2), at(3)].map((s) => s.includes("opacity:0.35"))).toEqual([false, true, false]);
+  expect(drawn(3)).not.toContain("opacity:0.35");
 });
