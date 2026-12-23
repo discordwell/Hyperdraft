@@ -87,6 +87,11 @@ describe("the same trick again in one line", () => {
     const icons = (worn: number): number => glanceOf(game, game.content.cards[cardId("mixtape")]!, 0, { ...PRINTED, worn: { 1: worn } }, 1).energy;
     expect([icons(1 / 4), icons(0)]).toEqual([1, 0]);
   });
+  // Regression, 2026-12-23: a Powerslide with nothing left in it still emptied the bar, and Primo beside it cost nothing for ever.
+  it("takes symbols off the bar until it counts for nothing", () => {
+    const flips = Array.from({ length: 4 }).reduce<GameState[]>((all) => [...all, again(edit(game, all.at(-1)!, (es) => void (lineIn(game, es.state).bar.flip = 2)), "powerslide")], [at(["powerslide"])]);
+    expect(flips.slice(1).map((s) => line(s).bar.flip)).toEqual([0, 0, 0, 2]);
+  });
   // Regression, 2026-12-23: at a quarter there was nothing left of it to pay for.
   it("asks no price for what it has nothing left of", () => {
     const s = edit(game, at(["kickflip", "fingerflip"]), (es) => void (lineIn(game, es.state).grip = 20));
@@ -213,6 +218,7 @@ describe("a line that goes on for ever", () => {
     ["quick_feet", "ollie_180+", "ollie_180+", "darkslide+"], ["quick_feet", "where_am_i", "japan+", "japan+"], ["push+", "where_am_i+", "where_am_i+"], ["duck+", "duck+"],
     ["mixtape", "mixtape"], ["drop_in", "drop_in+"], ["not_a_scratch", "not_a_scratch+"], ["relic twin_tail", "double_take+", "double_take+", "darkslide+"], ["relic twin_tail", "fingerflip", "fingerflip", "ollie_flip+"],
     ["relic twin_tail", "ghost_ride+", "where_am_i+", "scout"], ["relic twin_tail", "fingerflip", "ollie_flip+", "stomp+"], ["relic twin_tail", "triple_flip", "double_take+", "double_take+"],
+    ["primo+", "powerslide", "scout", "scout+"],
   ])("adds nothing more in the end: %s %s %s %s", (...deck) => {
     expect(new LoopFinder(pack).endless(deck.filter((k) => k !== undefined))).toBeNull();
   });
