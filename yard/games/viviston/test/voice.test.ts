@@ -1,5 +1,5 @@
 import { beforeEach, expect, test, vi } from "vitest";
-import { comes } from "../client/fight/play.ts";
+import { beats, comes } from "../client/fight/play.ts";
 import type { Ev, Fight } from "../client/fight/seam.ts";
 import { board, events } from "./board.ts";
 
@@ -63,4 +63,17 @@ test("ships that are kept quiet do not end the music, and a hand that is put to 
   const quiet = (events(board({ hand: ["palm", "palm"], foes: [{ acts: [] }], people: ["ifeoma"] }), "end") as unknown as readonly Ev[]).filter((e) => e.t === "still");
   expect(quiet).not.toEqual([]);
   for (const e of [...quiet, { t: "out", arm: "a1", n: 2 }]) expect(of([foe("f1", "picket")], e)).toEqual([]);
+});
+test("her hands squeeze one after the other, and what they take is together what was done, with armour and with what comes on top", () => {
+  for (const n of [8, 10, 13]) {
+    const parts = beats([{ t: "squeeze", id: "f1", n: 10, hands: [["a1", 7], ["a2", 3]] }, { t: "hurt", id: "f1", n, by: "hands", left: 5 }]).list.filter((b) => b.e.t === "gives").toSorted((a, b) => a.at - b.at);
+    expect(parts.reduce((sum, b) => sum + (b.e.n ?? 0), 0)).toBe(n);
+    expect(new Set(parts.map((b) => b.at)).size).toBe(parts.length);
+  }
+});
+test("a ship winds up when her hands are through and the ship before it has struck; a turn that is wanted quick is no longer for it", () => {
+  const turn: readonly Ev[] = [{ t: "squeeze", id: "f3", n: 3, hands: [["a1", 3]] }, { t: "hurt", id: "f3", n: 3, by: "hands", left: 9 }, { t: "wound", by: "f1", rib: 1, n: 4 }, { t: "wound", by: "f2", rib: 2, n: 4 }, { t: "wound", by: "f3", rib: 3, n: 4 }];
+  const { list, ms } = beats(turn), through = list.find((b) => b.e.t === "hurt")!.at, blows = list.filter((b) => b.e.t === "wound");
+  blows.forEach((b, i) => expect(b.at - (b.winds ?? Infinity)).toBeGreaterThanOrEqual(i === 0 ? through : blows[i - 1]!.at));
+  expect(beats(turn, null, true).ms).toBeLessThan(ms);
 });

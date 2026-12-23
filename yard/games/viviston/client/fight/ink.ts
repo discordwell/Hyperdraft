@@ -33,6 +33,13 @@ export function plated(g: CanvasRenderingContext2D, text: string, x: number, y: 
   g.beginPath(); g.roundRect(left - pad, y - 0.62 * px, wide + 2 * pad, 1.24 * px, 0.32 * px); g.fill(); g.stroke();
   write(g, text, x, y, px, color, align, face);
 }
+/** Small words that lie on a ship or on the bright sky, on a quiet dark ground of their own (asked for so, 2026-12-23). */
+export function grounded(g: CanvasRenderingContext2D, text: string, x: number, y: number, px: number, color: string, weight = 400): void {
+  g.font = font(px, "sans", weight);
+  const wide = g.measureText(text).width + 0.8 * px;
+  g.fillStyle = "rgba(13,23,25,.72)"; g.beginPath(); g.roundRect(x - wide / 2, y - 0.64 * px, wide, 1.28 * px, 0.5 * px); g.fill();
+  write(g, text, x, y, px, color, "center", "sans", weight);
+}
 
 const folded = new Map<string, readonly string[]>();
 /** The text in lines no wider than `w`. */
