@@ -46,7 +46,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Strength and hull show on every card you hold', at: '2026-12-23T20:54:53Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'You guard the monsters, or you’re the one breaking in to steal them. Some of the cells are traps.',
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
-    news: { said: 'Cards speak in signs; point at one for words', at: '2026-12-23T21:23:23Z' } },
+    news: { said: 'At a door signs say it, the pointer explains', at: '2026-12-23T22:01:53Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
     news: { said: 'Your first parts land one by one', at: '2026-12-23T19:29:57Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
