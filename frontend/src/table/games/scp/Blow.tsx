@@ -23,7 +23,7 @@ const DRAWN: Record<string, ReactNode> = {
   // a pass that should not work, and does
   defector: <g className="scp-pass"><rect x="34" y="22" width="32" height="21" rx="2" fill="#f3efe2" /><rect x="37" y="26" width="9" height="12" fill="#2f5aa8" /><path d="M50 28H62M50 32H62M50 36H58" stroke="#59564b" strokeWidth="1.4" /><path className="scp-pass-line" d="M6 50H94" stroke="#6dffb4" strokeWidth="1.6" /></g>,
   // all of them behind one shield
-  helix: <g className="scp-ram" transform="translate(50 50)" stroke="#fff6e4" strokeWidth="1.8">{rays(14, (i, a) => <path key={i} d={i % 2 ? 'M0 -12V-34' : 'M0 -16V-48'} pathLength={1} transform={`rotate(${a + 6})`} />)}</g>,
+  helix: <g className="scp-ram" transform="translate(50 50)" stroke="#fff6e4" strokeWidth=".9">{rays(14, (i, a) => <path key={i} d={i % 2 ? 'M0 -12V-34' : 'M0 -16V-48'} pathLength={1} transform={`rotate(${a + 6})`} />)}</g>,
   // two cards burn, and she is on the other side
   redline: <g className="scp-rite" fill="none" stroke="#ff4a3a" strokeWidth="1.1"><circle cx="50" cy="50" r="27" pathLength={1} /><path d="M50 23L73.4 63.5H26.6Z" pathLength={1} /><path d="M50 77L26.6 36.5H73.4Z" pathLength={1} /></g>,
   // he steps in front

@@ -13,14 +13,17 @@ import { known, placeNumber, sideOf, type Scp } from './types';
 import type { Shown } from './words';
 
 export function Cloth({ power, folds = 11, seed = 1, className = '', small = 300 }: { power: number; folds?: number; seed?: number; className?: string; small?: number }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  useLayoutEffect(() => { // before it is seen: a curtain that comes a moment later was a black hole until then
-    const el = canvas.current;
-    if (!el?.clientWidth) return; // out of sight: the door hides its curtain on a phone
+  const canvas = useRef<HTMLCanvasElement>(null), painted = useRef('');
+  const paint = () => {
+    const el = canvas.current, what = `${power} ${folds} ${seed} ${small}`;
+    if (!el?.clientWidth || painted.current === what) return; // out of sight: the door hides its curtain on a phone
     const [w, h] = clothSize(el.clientWidth, el.clientHeight, small);
     Object.assign(el, { width: w, height: h });
     el.getContext('2d')?.drawImage(curtainOf(w, h, power, folds, seed), 0, 0);
-  }, [power, folds, seed, small]);
+    painted.current = what;
+  };
+  useLayoutEffect(paint); // before it is seen: a curtain that comes a moment later was a black hole until then
+  useEffect(paint); // a match that is opened in the middle of a break-in has its measures (`--u`) only now
   return <canvas ref={canvas} className={`scp-cloth ${className}`} aria-hidden />;
 }
 
