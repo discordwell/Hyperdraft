@@ -11,6 +11,7 @@ import type { AudioBed, AudioSound, BedAt, GameAudio, SoundAsk } from "../../../
 import { Synth, hashString } from "../../../packages/client/tools/audio/synth.ts";
 import type { BedId } from "../audio/beds.ts";
 import type { BeastSound } from "../audio/cues.ts";
+import { closing } from "./script-shots.ts";
 import { PACK_BOSSES, SCRIPT_SOUND, SOUNDS, TURN_SOUND, beatSoundOf, bedFor, busOf, soundOf, touchSound } from "../audio/cues.ts";
 import { PATCHES } from "../audio/patches.ts";
 import { gameAt } from "./acts.ts";
@@ -95,6 +96,7 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
       const page = o?.screen.view === "encounter" ? "fight" : "run";
       return turnSound(from ?? page, to ?? page);
     },
+    hush: (m) => closing(m) !== null,
     model: (from, to) => {
       if (from.scene !== to.scene && to.obs?.screen.view === "over") return TURN_SOUND.shutter;
       if (rewardPart(from.obs) === "card" && rewardPart(to.obs) === "trophy") return TURN_SOUND.swing;

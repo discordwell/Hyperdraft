@@ -168,6 +168,8 @@ export const slice: Slice<Shape> = {
         return { ...local, aim: null };
       case "heard":
         return { ...local, heard: { n: (local.heard?.n ?? 0) + 1, what: msg.what, ...(msg.step === undefined ? {} : { step: msg.step }) } };
+      case "closes":
+        return local.told?.script === undefined ? local : { ...local, told: { ...local.told, script: { ...local.told.script, part: msg.part } } };
       case "over":
         return { ...local, over: msg.on };
       case "rested":

@@ -724,7 +724,7 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   // into SCP-3125's room holds a moment; the script's two scenes hold until they are read; the spiders' fading, a beat.
   unlocked: (_e, _cue, at) => [hold(HOLD.door, at)],
   entered: (_e, _cue, at) => [hold(HOLD.door, at)],
-  script: (e, cue, at) => scriptBeats(e.n, saidBefore(cue, "script"), at.level === "off"),
+  script: (e, cue) => scriptBeats(e.n, saidBefore(cue, "script")),
   derealized: (_e, _cue, at) => [hold(HOLD.door, at)],
   // The Hard tuning (2026-12-22): the Doorman's door swings back on him, a stamp. Its Fright pops as it lands, as what a
   // cell gives him does. His keys, as one is hung and as one is turned, each a stamp.

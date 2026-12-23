@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Build, Piece, Point } from './kit.ts';
 import { coat, cream, ink, navy, pool, sides, slate, steel, white } from './kit.ts';
+import { enterKey } from './enter_key.ts';
 import { lidNow, type Lid } from './lid.ts';
 import { mouthOf } from './saying.ts';
 
@@ -755,4 +756,5 @@ const door: Build = ({ body, joint, move, turn }) => {
 
 export const SCP_3125_FIGURES: Readonly<Record<string, Build>> = {
   scp_3125: part, a3_portal: portal, a3_spider: spider, a3_terminal: terminal, a3_door: door,
+  a3_enter: enterKey,
 };

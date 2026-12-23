@@ -120,6 +120,9 @@ const CUT = { fade: 0.012, over: 0.07 } as const;
 /** How fast a tune comes in at its own beginning, and how fast one stops for a sound that wants to be alone, s. */
 const TUNE = { in: 0.25, stop: 0.5 } as const;
 
+/** The beds hushed, and back (time constants, s). */
+const HUSH = { down: 0.07, up: 0.6 };
+
 type Buses = { readonly master: GainNode; readonly music: GainNode; readonly effects: GainNode; readonly ui: GainNode; readonly dip: GainNode };
 /**
  * A bed playing: `resume` plays a file bed's element again (and fades it in), after the page was hidden. `loop`: when a
@@ -170,6 +173,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   /** Whether a loop is being drawn ahead of its page. */
   private ahead = false;
   private readonly beds = new Map<string, BedNow>();
+  private hushed = false;
   /** The bed playing that is its page's ground (game.ts `GameAudio.bed`). */
   private ground: string | null = null;
   /** No tune begins before this, on the audio clock: the last ones are going, or a sound wants to be alone. */
@@ -261,12 +265,26 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     return bus === "music" ? this.settings.music : this.settings.effects;
   }
 
+  private musicGain(): number {
+    return this.hushed ? 0 : dbToGain(this.mix.gain.music) * this.settings.music;
+  }
+
+  /** Nothing plays under the page (`GameAudio.hush`): the beds go at once, and come back slowly. */
+  hush(on: boolean): void {
+    if (on === this.hushed) return;
+    this.hushed = on;
+    if (this.buses === null) return;
+    const { gain } = this.buses.music, now = this.ctx!.currentTime;
+    gain.cancelScheduledValues(now);
+    gain.setTargetAtTime(this.musicGain(), now, on ? HUSH.down : HUSH.up);
+  }
+
   private applyVolumes(): void {
     const b = this.buses;
     if (b === null) return;
     const g = this.mix.gain;
     b.master.gain.value = this.settings.sound ? dbToGain(g.master) : 0;
-    b.music.gain.value = dbToGain(g.music) * this.settings.music;
+    b.music.gain.value = this.musicGain();
     b.effects.gain.value = dbToGain(g.effects) * this.settings.effects;
     b.ui.gain.value = dbToGain(g.ui) * this.settings.effects;
   }

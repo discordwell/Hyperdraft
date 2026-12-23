@@ -1557,6 +1557,8 @@ export type GameAudio<G extends GameShape = GameShape> = {
    * of the game's own going back to its place as a turn's replay settles. Null for none, as nearly every change is.
    */
   model?(from: ModelOf<G>, to: ModelOf<G>): SoundAsk | null;
+  /** Whether nothing plays under the page now, by its model: the beds are gone at once, and come back slowly. Absent: they always play. */
+  hush?(m: ModelOf<G>): boolean;
   /**
    * The sound of the player's own hand on the page; null for none. `over`: the mouse, or the keys' focus, comes to a thing
    * that can be pressed, once for each and never while a replay plays. `press`: a control pressed. `lift`: a card of the
