@@ -440,6 +440,18 @@ export const PATCHES = {
     struck(s, { at: falls, f: 1480, peak: 0.42, ring: 0.05, modes: BAR, dull: 1 });
     struck(s, { at: falls, f: 470, peak: 0.3, ring: 0.04, modes: BAR });
   }),
+  // She comes in to a stop: the shoes bite and sing on the wheels, lower as they slow, and what steam is left is let go.
+  "train.brake": fx(700, -9, (s) => {
+    const long = 0.4;
+    const sings = s.ctx.createGain();
+    along(sings.gain, [[0, 0], [0.05, 0.75], [0.27, 1], [long, 0]]);
+    s.chain(sings);
+    for (const [f, level] of [[1480, 1.1], [2230, 1.5], [3010, 0.8]] as const)
+      s.noise(0, long).connect(s.filter("bandpass", s.vary(f, 0.03), 22, { to: f * 0.84, at: 0, until: long })).connect(wavering(s, 0, long, level * 3, 24, 0.6)).connect(sings);
+    s.burst({ at: 0, dur: long, type: "bandpass", freq: 520, to: 260, q: 0.8, attack: 0.08, peak: 0.5 });
+    push(s, long - 0.05, 104, 58, 0.12, 0.5);
+    hiss(s, long - 0.03, 0.28, 0.55);
+  }, 2),
   // The act's chart is unrolled: stiff paper drawn out in one go, and its edge let down.
   "chart.open": fx(480, -12, (s) => {
     s.burst({ at: 0, dur: 0.36, type: "bandpass", freq: s.vary(850, 0.06), to: s.vary(2300, 0.06), q: 0.7, attack: 0.09, peak: 0.8 });

@@ -24,8 +24,10 @@ import { wiki } from "../../../packages/shell/src/wiki/store.ts";
 import type { SharedSound } from "../../../packages/shell/src/audio/patches.ts";
 import type { HandSound } from "../audio/hand.ts";
 import type { TrainSound } from "../audio/sounds.ts";
-import { kindOf } from "./going.ts";
+import type { RiderKey } from "../content/riders.ts";
+import { CLOSES_HEARD, COMES_HEARD, OWED_HEARD, aboardHeard, kindOf } from "./going.ts";
 import { INTRO } from "./intro.ts";
+import { RIDER_TALL } from "./road.tsx";
 import type { Model } from "./shape.tsx";
 import { FALLS_HOME_MS, ZONE } from "./shape.tsx";
 import { presentedHand } from "./table.tsx";
@@ -42,6 +44,8 @@ const TAKES_BACK = ask("hand.undo");
 const GRIP = ask("hand.grip");
 const SKIPS = ask("hand.skip");
 const PICTURE = ask("hand.slide");
+/** The act's chart closes over a stop's page, or opens on one or on a fight: quicker than it is unrolled over the land a fight was won on (beats.tsx `day`). */
+export const CHART_TURNS = ask("chart.open", { rate: 1.25, gain: -4 });
 
 /** What the press of each control is heard by, by its action's key or its name: the first that fits. Null: its cue is heard as it lands, or the picture it turns is. */
 const PRESSES: readonly (readonly [RegExp, Ask | null])[] = [
@@ -80,6 +84,17 @@ const sinks = (on: Touched, a: Ask | null): boolean => on.kind === "control" && 
 /** The lever in the hand (lever.tsx), by what is said of it: its grip taken, a tooth its arm has come to, the arm let go of to fall home, and pulled by a key. */
 export const LEVER_HEARD = { grip: "lever:grip", tooth: "lever:tooth", falls: "lever:falls", keyed: "lever:keyed" } as const;
 const LIFTED: Readonly<Record<string, Ask>> = { [LEVER_HEARD.grip]: GRIP, [LEVER_HEARD.tooth]: ask("lever.notch", { gain: -7 }) };
+
+/** What the page itself moves, by what is said of it (going.ts): what a fight paid comes up, a page that stood still closes on the chart, a slip of what is owed is written, a rider lands on the train and says so, the tallest of them lowest. */
+const MOVED: Readonly<Record<string, Ask>> = {
+  [COMES_HEARD]: ask("hand.slide", { gain: -7 }),
+  [CLOSES_HEARD]: CHART_TURNS,
+  [OWED_HEARD]: ask("hand.mark"),
+  ...Object.fromEntries((Object.keys(RIDER_TALL) as RiderKey[]).flatMap((key) => {
+    const [lands, moo] = aboardHeard(key);
+    return [[lands, ask("train.couple", { rate: 0.86, gain: -3 })], [moo, ask("cow.moo", { rate: 0.6 + 0.11 / RIDER_TALL[key], gain: 3, after: 90 })]];
+  })),
+};
 
 /** The lever pulled by its key: heard as a press on a notch is. The page takes a thing said to be lifted for one held until the pointer lets go, and nothing is held here. */
 export const pullsByKey = (): void => sayTouch("back", { kind: "control", id: LEVER_HEARD.keyed });
@@ -218,6 +233,7 @@ export function hand(now: () => number, focused: () => boolean = byFocus) {
           return its ? wander(ask("hand.back")) : null;
         }
         if (on.id === LEVER_HEARD.keyed) return ask("hand.grip");
+        if (MOVED[on.id] !== undefined) return MOVED[on.id]!;
         // The arm falls home and lies down there, as it does when a turn has played out.
         return on.id === LEVER_HEARD.falls ? ask("lever.drop", { after: FALLS_HOME_MS, real: true, gain: -10, rate: 0.9 }) : null;
       case "refused": {

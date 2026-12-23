@@ -13,7 +13,7 @@
 // is drawn, the Heat.
 
 import type { DesignBox, FigureId, PageKind, StageFigure, StageScene, Weight } from "../../../packages/shell/src/game.ts";
-import { aspectOf } from "./art.tsx";
+import { aspectOf, hasOwnCar } from "./art.tsx";
 import type { Aspect, FoeSpot, LayoutInput, LtObs, LtView, Model, Spot, TrainLayout } from "./shape.tsx";
 import type { DrawnTrain } from "./road.tsx";
 import { BILL, NAILED, OFF_CARS, RIDER_TALL, SUNK, trainInFight, trainNow, trainWon } from "./road.tsx";
@@ -173,12 +173,21 @@ function onBoard(run: Pick<DrawnTrain, "bills" | "seated">, l: { readonly engine
   return { aboard, bills };
 }
 
+/** What stands on each carriage as a fight's first turn begins, a Berth's card or nothing, by its art; null off a fight. */
+function startsWith(o: LtObs | null): readonly string[] | null {
+  if (o === null || o.fight == null) return null;
+  return o.fight.train.flatcars.map((f) => {
+    const kind = f.card === null ? null : cardKind(o.inner, f.card.uid);
+    return kind === null || !hasOwnCar(kind) ? ART.empty : ART.car(kind);
+  });
+}
+
 /**
  * The run's own train in the strip over the map (strip.tsx), on the act's land, each carriage's car coupled
  * (the owner's pitch: "don't stop for anything"). `high` 0: the page has no room for it, and the stage stands as it is
  * under the page until one has.
  */
-export function stripScene(o: LtObs, box: DesignBox, high: number): StageScene {
+export function stripScene(o: LtObs, box: DesignBox, high: number, to: LtObs | null = null): StageScene {
   const { w } = box.size;
   const run = trainNow(o);
   const { cars } = run;
@@ -187,7 +196,8 @@ export function stripScene(o: LtObs, box: DesignBox, high: number): StageScene {
   const { units } = trainUnits(cars);
   const engine = Math.min(STRIP.engine * aspectOf(ART.engine), (hi - lo) / units);
   const x = lo + (hi - lo - engine * units) / 2;
-  const at = { cars, rail: STRIP.top + (high || STRIP.high) - STRIP.foot, engine, x };
+  // To a fight she runs with what she starts it with: the loads are put off on the way there (rail/unload.ts), so that the train the fight opens on is the one that stood here.
+  const at = { cars: startsWith(to) ?? cars, rail: STRIP.top + (high || STRIP.high) - STRIP.foot, engine, x };
   const scene = runningScene(box, "run", actOf(o), at);
   const { aboard, bills } = onBoard(run, bareTrain(at, aspectOf));
   // The riders stand behind the edge of what they stand on, his bills are nailed over it.
@@ -243,5 +253,5 @@ export function stageScene(m: Model, box: DesignBox, page: PageKind = "fight"): 
     const land = landScene(m, box, 0);
     return land === null ? null : { ...land, figures: land.figures.filter((f) => !m.land!.view.inner.encounter?.enemies.some((e) => FIG.foe(e.uid as number) === f.id)) };
   }
-  return o === null ? null : stripScene(o, box, box.form !== "phone" && (page === "run" || page === "rest") ? stripOf(m, box) : 0);
+  return o === null ? null : stripScene(o, box, box.form !== "phone" && (page === "run" || page === "rest") ? stripOf(m, box) : 0, m.obs !== o ? m.obs : null);
 }
