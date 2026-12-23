@@ -192,7 +192,7 @@ export function placeOfRow(box: DesignBox, view: string, n: number): Place {
   const x = byHerCards(view).left + (map ? 14 : 34);
   // Left of the boss, and at a stop of LEAVE; a low window's last row and its last button end just over it.
   const every = Math.min(lay.every, Math.floor(((map ? w * 0.72 : w - 190) - x - lay.ask) / Math.max(4, n)));
-  const high = h < 860 ? lay.high - 8 : lay.high;
+  const high = h < 860 ? lay.high - 12 : lay.high;
   const from = map ? 0 : x - 60;
   const y = h - high + 14 - (lay.high - high);
   return { bank: { x: from, y: h - high, w: x + lay.ask + n * every + 72 - from, h: high }, open: map, ask: { x, y }, row: { x: x + lay.ask, y }, every, cards: { x: LINE_W / 2, y: h - 34 } };
