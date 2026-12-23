@@ -129,6 +129,8 @@ export const HURLS = "hurls";
 export const FELLED = "felled";
 /** The blow that takes Wren's last health throws her down, and she lies where it did (2026-12-23; skin/struck.ts `fallenBody`). */
 export const WREN_FALLS = "wren-falls";
+/** The last block of a row of two or more fires (2026-12-23, as asked: "the last deep, with dust off all blocks"). Its beat's `who` is Wren, whose row it is. */
+export const ROW_LANDS = "row-lands";
 /** A stone of a wall of Wren's hits the beat's `who`: it flies out of the block `n`, where the wall stands, and lands as the hit does. */
 export const STONE_FROM = "stone-from";
 /**
