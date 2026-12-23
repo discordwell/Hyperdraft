@@ -47,9 +47,11 @@ const STIFF = 0.035;
 /** How far below the line he lies on something of his may come, in shares of his height, as what lies nearer the viewer lies lower on the page: a limb, the cloth between seat and shoulders, the hem of a gown, and what trails from him. */
 const NEARER = { limb: 0.02, back: 0.04, hem: 0.1, trail: 0.35 } as const;
 /** In how many stretches of the fall his height is found. */
-const STRETCHES = 12;
+const STRETCHES = 20;
 /** How far his spine may slope while seat and shoulders are on the floor, radians. */
 const SLOPE = 0.25;
+/** Somebody painted leaning further than this goes on all fours, radians. */
+const BOWED = 0.6;
 
 /** Where `f`, which falls as `x` grows from `a` to `b`, comes to 0; the nearer end where it never does. */
 function comesTo0(f: (x: number) => number, a: number, b: number): number {
@@ -109,7 +111,9 @@ export function lying(body: Lies, dir: 1 | -1): Lying {
   // One whose legs are under a gown lies on the length of it.
   const seat = legs.length === 0 ? edgeOf("root", "hips") : stretch("hips", joint("hips"), joint("head"), -0.3, 0.15);
   const shoulders = stretch("chest", joint("hips"), joint("head"), 0.65, 1.1);
-  const over = -(way("hips", "head") + 2 * Math.PI) % (2 * Math.PI);
+  // Who stands bowed behind a gate or over a gown goes over with the length of that, not with his spine.
+  const spined = way("hips", "head");
+  const over = -((legs.length === 0 && Math.abs(spined - Math.PI / 2) < BOWED ? Math.PI / 2 : spined) + 2 * Math.PI) % (2 * Math.PI);
   const level = (z: number): number => {
     turns.root = { z: over - z };
     const m = moves();
