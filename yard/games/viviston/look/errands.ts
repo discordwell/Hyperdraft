@@ -1,103 +1,122 @@
-// Her arms where nobody fights. They lie folded on her back; sent for something, one of them takes the containers it costs out of her ribs, lays them
-// into the hand that holds the thing out, and comes back with the thing, to where it goes; and that hand goes in again with what it was given.
+// Her arms where nobody fights: at a dock, and as she crosses. They hang at rest; sent for something, they carry the containers it costs out of her bays and set them down on the station,
+// one after another and two arms at once, and one of them comes back with the thing. How a hand carries is `cargo.ts`, one movement for all of the game; this file says who carries what, and when.
 // Several can be on their way at once, and nobody waits for them (asked for so, 2026-12-23).
 import type { DesignBox } from '../../../packages/shell/src/game.ts';
 import type { Arms, Reach, Spot } from '../client/fight/arms-types.ts';
 import type { Stand } from '../client/her-layer.tsx';
-import { placeOf } from '../client/her-layer.tsx';
+import { her } from '../client/her-layer.tsx';
+import type { Haul, Hauling } from '../client/ship.ts';
 import { clamp } from './art.ts';
-import { atRest, PALM, type Rest, restsAt, type Row, SEEN } from './rests.ts';
+import { HELD } from './lift.ts';
+import { atRest, PALM, type Rest, restsAt, ROOTED, type Row, SEEN } from './rests.ts';
+import { restOf } from './stand.ts';
 
-/** When she has what she gives, when it lies in the other hand, when the thing is where it goes, and when her arm lies folded again: ms as drawn, from the press on. */
-export const WHEN = { taken: 230, laid: 500, home: 900, folded: 1200 } as const;
-/** From when to when the other hand goes in. */
-const GOES_IN = [760, 1180] as const;
+/** ms at the ordinary pace: from the press on the first container is in her hand, each next one so much later, and the thing is in its place so long after the last. The numbers in the bar go by it. */
+export const WHEN = { taken: 330, apart: 260, home: 2400 } as const;
+/** How fast a hand goes with what is paid, with what joins her, and with cargo that she only puts somewhere else. */
+const PACE = { pays: 1.65, joins: 1.15, works: 1.05 } as const;
+/** So long after the last container has left her the hand for the thing goes off, ms: it is there as that is set down. */
+const GOES_FOR = 420;
 
+/** What a hand does, but for which hand it is. */
+type Carry = Omit<Haul, 'arm' | 'rests' | 'palm'>;
 export type Errand = {
   /** Whose it is: a second one of the same name ends the first. */ readonly id: string;
-  /** What she gives: the part of her it comes from, its place now, its picture, and how wide it is; null: as wide as a container in its rack. */
-  readonly loads: readonly { readonly id: string; readonly from: (Spot & { readonly r: number }) | null; readonly el: HTMLElement; readonly wide: number | null }[];
-  /** The hand with the thing as it stood on the page (`Held` in `station.tsx`), and its wrist. It is seen in this room only: under it is the station. */
-  readonly held: HTMLElement; readonly wrist: Spot; readonly bay: Spot & { readonly w: number; readonly h: number };
-  /** Pixels of the window for one of the page. */ readonly scale: number;
-  /** She comes back with what it held. */ readonly brings: boolean;
-  /** Where that goes on her, asked again for every picture. */ readonly to: () => Spot | null;
-  /** It goes into her blood, or takes in her skin. */ readonly glow: 'blood' | 'skin';
-  /** What she gives has left its racks. */ readonly taken: () => void;
+  /** What goes out, the first first: what it is, and where it goes. */ readonly pays: readonly { readonly what: () => Carry | null; /** The hand has it. */ readonly left: () => void; /** It lies there. */ readonly lies: () => void }[];
+  /** What comes in for it. */ readonly takes: { readonly what: () => Carry | null; readonly left: () => void; readonly lies: () => void } | null;
 };
-/** A picture that is carried: how wide and high it is, and the point of it that hangs. */
-type Load = { readonly el: HTMLElement; readonly w: number; readonly h: number; readonly ox: number; readonly oy: number };
-type Gift = Load & { readonly id: string; from: Spot };
-type Trip = { readonly errand: Errand; readonly arm: number; readonly from: number; readonly gifts: readonly Gift[]; readonly start: Spot; readonly room: HTMLElement; readonly pinch: Spot; /** What she brings, and where it hung. */ readonly thing: (Load & { readonly hung: Spot }) | null; at: number };
+type Going = { readonly id: string; over: boolean; hurried: boolean; readonly on: Set<Hauling>; readonly wakes: Set<() => void> };
 
+/** A picture that hangs from her hand while the pointer has it: how wide and high it is. */
+type Gift = { readonly el: HTMLElement; readonly w: number; readonly h: number; readonly id: string; readonly from: Spot };
 /** What the pointer holds. Its hand comes to it first, then it hangs at `at`, and goes after `to`; let go of over nothing it goes back, from then on. */
 type Pulled = { readonly gift: Gift; readonly arm: number; readonly since: number; readonly start: Spot; at: Spot; to: Spot; seen: number; /** It is out of its rack, or in it again. */ readonly lifted: (out: boolean) => void; out: boolean; goes: number | null; /** It is back in its rack, and only the hand is still on its way. */ back: boolean };
 
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t, lerp = (a: Spot, b: Spot, t: number): Spot => ({ x: mix(a.x, b.x, t), y: mix(a.y, b.y, t) });
-const ease = (t: number): number => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2), span = (t: number, a: number, b: number): number => ease(clamp((t - a) / (b - a)));
+const ease = (t: number): number => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 /** In a bow that rises over the straight line: no arm goes along a ruler. */
 const bow = (a: Spot, b: Spot, t: number, high: number): Spot => { const p = lerp(a, b, t); return { x: p.x, y: p.y - Math.sin(Math.PI * t) * high }; };
 /** How high the bow is, in lengths of hers: a hand that comes to the other side of its own root goes well over it, or the arm would have to fold up to nothing. */
 const rises = (a: Spot, b: Spot, root: Spot, high = 0.02): number => ((a.x - root.x) * (b.x - root.x) < 0 ? 0.14 : high);
-const numbers = (s: string | undefined): readonly number[] => (s ?? '').split(',').map(Number);
-
 /** What hangs from her hand hangs this far beyond and below the middle of its palm, in half palms. */
 const WEB = { x: 0.67, y: 0.86 } as const;
 /** How long a hand takes to what the pointer has pressed, how long that takes back into its rack, how long the hand then takes to lie folded, and how closely it goes after the pointer: ms. */
 const PULL = { there: 110, back: 240, folds: 220, after: 38 } as const;
-/** How wide a container is in the other hand, for the height of that. */
-const FITS = 0.40;
 
 export class Crew {
-  private readonly things = Object.assign(document.createElement('div'), { className: 'lk-things' });
+  /** Whatever of the station or of her cargo is seen over the page. */ readonly things = Object.assign(document.createElement('div'), { className: 'lk-things' });
   private readonly arms: Arms;
-  private trips: Trip[] = [];
   private frame = 0;
   private many = 5;
-  /** Her middle and her length in the window. */ private mid = 0; private long = 0; /** How much of their height her arms have room for on this page. */ private high = 1;
+  /** Her middle and her length in the window. */ private mid = 0; private long = 0;
   private pulled: Pulled | null = null;
+  /** The arms that carry something: they are drawn with that, and not among those at rest. */ private readonly out = new Set<number>();
+  private readonly going = new Set<Going>();
   private readonly how: { readonly calm: boolean; readonly pace: () => number };
   constructor(host: HTMLElement, make: (host: HTMLElement) => Arms, how: Crew['how']) {
     this.how = how; host.append(this.things); this.arms = make(host); this.draw = this.draw.bind(this); this.frame = requestAnimationFrame(this.draw);
   }
   /** So many arms has she, and there she lies. */
-  lies(arms: number, box: DesignBox, stand: Stand, high = 1): void { this.high = high; this.many = Math.min(SEEN, Math.max(1, arms)); this.long = stand.w * box.scale; this.mid = stand.x * box.scale + box.offset.x; this.arms.size(innerWidth, innerHeight, devicePixelRatio); }
-  dispose(): void { cancelAnimationFrame(this.frame); for (const t of this.trips) this.end(t); this.arms.dispose(); this.things.remove(); }
+  lies(arms: number, box: DesignBox, stand: Stand): void { this.many = Math.min(SEEN, Math.max(1, arms)); this.long = stand.w * box.scale; this.mid = stand.x * box.scale + box.offset.x; this.arms.size(innerWidth, innerHeight, devicePixelRatio); }
+  dispose(): void { cancelAnimationFrame(this.frame); for (const g of this.going) this.end(g); this.arms.dispose(); this.things.remove(); }
 
-  /** Where hand `i` lies folded, and where its arm grows out of her. */
+  /** Where hand `i` is at rest, and where its arm grows out of her. */
   private rest(i: number): Rest | null { return restsAt(i, this.row); }
-  private get row(): Row { return { many: this.many, mid: this.mid, long: this.long, high: this.high }; }
+  /** The same hand as it works: its arm comes up from behind her back then, also where at rest it hangs under her. */
+  private ready(i: number): Rest | null {
+    const rest = this.rest(i), root = rest !== null && rest.out.y > 0 && ROOTED ? her()?.place(`arm:${i}/${this.many}`) ?? null : null; if (rest === null || root === null) return rest;
+    const at = restOf('back', i, this.many, false); return { ...rest, root: { x: root.x, y: root.y }, out: { x: 0, y: -1 }, palm: { x: root.x + at.x * this.long, y: root.y + at.y * this.long } };
+  }
+  private get row(): Row { return { many: this.many, mid: this.mid, long: this.long, cranes: true }; }
   /** The free arm that does this best: near to all of these places, and grown out of her well beside those that are in her, or it would have to bend back on itself. */
-  private free(inHer: readonly number[], over: readonly number[]): number {
-    const busy = new Set(this.trips.map((t) => t.arm)); if (this.pulled !== null) busy.add(this.pulled.arm);
-    const all = Array.from({ length: this.many }, (_, i) => i).filter((i) => !busy.has(i)); if (all.length === 0) { const first = this.trips[0]; if (first === undefined) return 0; this.end(first); return first.arm; }
+  private free(inHer: readonly number[], over: readonly number[]): number | null {
+    const all = Array.from({ length: this.many }, (_, i) => i).filter((i) => !this.out.has(i) && this.pulled?.arm !== i && this.ready(i) !== null); if (all.length === 0) return null;
     const far = (x: number, q: number, least: number, long = 0.3): number => long * Math.abs(x - q) + 3 * Math.max(0, least * this.long - Math.abs(x - q));
-    const bad = (i: number): number => { const rest = this.rest(i), x = rest?.root.x ?? 0; return [...inHer.map((q) => far(x, q, 0.22)), ...over.map((q) => far(x, q, 0.05, 0.5))].reduce((a, b) => a + b, 0); };
+    const bad = (i: number): number => { const x = this.ready(i)!.root.x; return [...inHer.map((q) => far(x, q, 0.1)), ...over.map((q) => far(x, q, 0.05, 0.5))].reduce((a, b) => a + b, 0); };
     return all.reduce((a, b) => (bad(b) < bad(a) ? b : a));
   }
-  private load(el: HTMLElement, w: number, h: number, ox = w / 2, oy = 0): Load { el.style.cssText += `;position:absolute;left:0;top:0;width:${w}px;height:${h}px;margin:0;opacity:0;transform-origin:0 0`; this.things.append(el); return { el, w, h, ox, oy }; }
-  private gift({ id, from, el, wide }: Errand['loads'][number]): Gift | null { if (from === null) return null; const w = wide ?? (from.r / 0.6) * 2.33; return { ...this.load(el, w, wide === null ? w * 0.43 : w), id, from }; }
 
-  sends(errand: Errand): void {
-    const k = this.how.pace(); this.recalls(errand.id); if (k === 0 || this.how.calm) { this.pulled?.gift.el.remove(); this.pulled?.lifted(false); this.pulled = null; errand.taken(); return; }
-    const pulled = this.pulled?.back === false ? this.pulled : null; this.pulled = null; pulled?.lifted(false);
-    // What the pointer has brought already need not be fetched: it is one of those that are paid, whichever it was.
-    const own = pulled === null ? -1 : Math.max(errand.loads.findIndex((l) => l.id === pulled.gift.id), errand.loads.findIndex((l) => l.id.startsWith('box:'))), gifts = errand.loads.flatMap((l, i) => (pulled !== null && i === own ? [{ ...pulled.gift, from: { x: pulled.at.x, y: pulled.at.y + pulled.gift.h / 2 } }] : (this.gift(l) ?? []))); if (own < 0) pulled?.gift.el.remove();
-    // The hand of the station stands over the page now, and is seen as far down as its collar.
-    const { held, wrist, bay, scale } = errand, room = Object.assign(document.createElement('div'), { className: 'lk-bay' }); Object.assign(room.style, { left: `${bay.x - bay.w}px`, top: `${bay.y - bay.h}px`, width: `${3 * bay.w}px`, height: `${2 * bay.h - 0.06 * bay.h}px` });
-    room.append(held); this.things.prepend(room);
-    const [px = 0, py = 0] = numbers(held.dataset['pinch']), pinch = { x: wrist.x + px * scale, y: wrist.y + py * scale }, el = held.querySelector<HTMLElement>('.lk-thing'), [x = 0, y = 0, w = 0, h = 0, ox = 0, oy = 0] = numbers(el?.dataset['lies']);
-    const thing = !errand.brings || el === null ? null : { el, w: w * scale, h: h * scale, ox: ox * scale, oy: oy * scale, hung: { x: wrist.x + (x + ox) * scale, y: wrist.y + (y + oy) * scale } };
-    const arm = pulled?.arm ?? this.free([...gifts.slice(0, 1).map((g) => g.from.x), ...[errand.brings ? errand.to() : null].flatMap((p) => (p === null ? [] : [p.x]))], [pinch.x]), start = this.rest(arm)?.palm ?? pinch;
-    this.trips.push({ errand, arm, from: performance.now() - (pulled === null ? 0 : WHEN.taken * k), gifts, start, room, pinch, thing, at: -1 });
-    this.goesIn(this.trips.at(-1)!, 0);
+  /** So long, or until something else is to be seen. */
+  private waits(g: Going, ms: number): Promise<void> { if (g.hurried || g.over) return Promise.resolve(); return new Promise((r) => { const wake = (): void => { clearTimeout(t); g.wakes.delete(wake); r(); }, t = setTimeout(wake, ms * this.how.pace()); g.wakes.add(wake); }); }
+  /** One hand carries one thing, as soon as one is free. Settles when that lies where it goes; `left` is said when the hand has it. */
+  private async carries(g: Going, pace: number, { what, left, lies }: Errand['pays'][number], arm: number | null = null): Promise<void> {
+    let did = false; const goes = (): void => { if (!did && !g.over) { did = true; left(); } }, there = (): void => { goes(); if (!g.over) lies(); };
+    const ship = her(); let it: Carry | null = null, i = arm;
+    while (!g.hurried && !g.over && i === null) { it = what(); if (it === null) break; const at = (p: Haul['to']): Spot | null => (typeof p === 'string' ? ship?.place(p) ?? null : p), ends = [at(it.from ?? it.what), at(it.to ?? it.what)].flatMap((p) => (p === null ? [] : [p.x])); i = this.free(ends.slice(0, 1), ends.slice(1)); if (i === null) await this.waits(g, 60); }
+    it ??= what(); const rest = i === null ? null : this.ready(i); if (g.over) return; if (g.hurried || it === null || i === null || rest === null || ship?.haul === undefined) { if (arm !== null) this.out.delete(arm); return there(); }
+    this.out.add(i); const quick = pace / this.how.pace(), h = await ship.haul({ ...it, arm: [i, this.many], rests: rest.palm, palm: PALM * this.long, pace: quick }).catch(() => null), back = (): void => void this.out.delete(i!);
+    if (h === null || g.over) { h?.end(); back(); return there(); }
+    g.on.add(h); if (g.hurried) h.hurry(); void h.done.then(() => { g.on.delete(h); back(); });
+    if (it.held === true) goes(); else void this.waits(g, (1000 * HELD) / pace).then(goes); await h.stands; there();
   }
+  /** Out with what it costs, one after another, and in with what it is. */
+  sends({ id, pays, takes }: Errand): void {
+    this.recalls(id); const k = this.how.pace(), pulled = this.pulled; this.pulled = null; pulled?.gift.el.remove();
+    if (k === 0 || this.how.calm) { pulled?.lifted(false); for (const p of [...pays, ...(takes === null ? [] : [takes])]) { p.left(); p.lies(); } return; }
+    const g: Going = { id, over: false, hurried: false, on: new Set(), wakes: new Set() }; this.going.add(g);
+    // What the pointer has brought already need not be fetched: it is one of those that are paid, whichever it was.
+    const own = pulled === null || pulled.back ? null : pulled; if (own !== null) this.out.add(own.arm);
+    const out = pays.map(async (p, i) => { await this.waits(g, i * WHEN.apart); const has = i === 0 ? own : null; await this.carries(g, PACE.pays, has === null ? p : { ...p, what: () => { const it = p.what(); return it === null ? null : { ...it, from: { x: has.at.x, y: has.at.y + has.gift.h / 2 }, held: true }; }, left: () => { has.lifted(false); p.left(); } }, has?.arm ?? null); });
+    void (async () => { if (takes !== null) { if (pays.length > 0) await this.waits(g, (pays.length - 1) * WHEN.apart + GOES_FOR); await this.carries(g, PACE.joins, takes); } await Promise.all(out); this.going.delete(g); })();
+  }
+  /** She puts two of her containers each in the place of the other. */
+  async works([a, b]: readonly [string, string], hides: (id: string, is: boolean) => void): Promise<void> {
+    const g: Going = { id: `works ${a}`, over: false, hurried: false, on: new Set(), wakes: new Set() }; this.going.add(g);
+    await Promise.all([[a, b, 0], [b, a, 260]].map(async ([from, to, after]) => { await this.waits(g, after as number); await this.carries(g, PACE.works, { what: () => ({ what: from as string, from: null, to: to as string }), left: () => hides(from as string, true), lies: () => hides(to as string, false) }); }));
+    this.going.delete(g);
+  }
+  get busy(): boolean { return this.going.size > 0 || this.pulled !== null; }
   /** It was taken back. */
-  recalls(id: string): void { for (const t of this.trips.filter((q) => q.errand.id === id)) this.end(t); }
+  recalls(id: string): void { for (const g of [...this.going].filter((q) => q.id === id)) this.end(g); }
+  /** Something is pressed: all that is on its way is there at once. */
+  hurries(): void { for (const g of this.going) { g.hurried = true; for (const h of g.on) h.hurry(); for (const wake of [...g.wakes]) wake(); } }
+  private end(g: Going): void { g.over = true; this.going.delete(g); for (const h of g.on) h.end(); for (const wake of [...g.wakes]) wake(); }
+
   /** The pointer takes a container out of her ribs. */
-  pulls(load: Errand['loads'][number], at: Spot, lifted: Pulled['lifted']): boolean {
-    if (this.pulled?.back === false) return false; const gift = this.gift(load); if (gift === null) return false;
-    const arm = this.free([at.x], []), now = performance.now(); this.pulled = { gift, arm, since: now, start: this.rest(arm)?.palm ?? at, at: { x: gift.from.x, y: gift.from.y - gift.h / 2 }, to: at, seen: now, lifted, out: false, goes: null, back: false }; return true;
+  pulls({ id, from, el }: { readonly id: string; readonly from: (Spot & { readonly r: number; readonly wide?: number; readonly high?: number }) | null; readonly el: HTMLElement }, at: Spot, lifted: Pulled['lifted']): boolean {
+    if (this.pulled?.back === false || from === null) return false; const w = from.wide ?? (from.r / 0.6) * 2.33, h = from.high ?? w * 0.43, arm = this.free([at.x], []); if (arm === null) return false;
+    el.style.cssText += `;position:absolute;left:0;top:0;width:${w}px;height:${h}px;margin:0;opacity:0;transform-origin:0 0`; this.things.append(el);
+    const now = performance.now(), gift: Gift = { el, w, h, id, from }; this.pulled = { gift, arm, since: now, start: this.ready(arm)?.palm ?? at, at: { x: from.x, y: from.y - h / 2 }, to: at, seen: now, lifted, out: false, goes: null, back: false }; return true;
   }
   moves(at: Spot): void { if (this.pulled !== null && this.pulled.goes === null) this.pulled.to = at; }
   /** It lets go of it over nothing: the container goes back into its rack. */
@@ -105,72 +124,29 @@ export class Crew {
   /** One picture of what the pointer holds. */
   private pulling(p: Pulled, now: number, base: Reach, size: number, after: (() => void)[]): Reach {
     const large = size * 1.25, rack = { x: p.gift.from.x, y: p.gift.from.y - p.gift.h / 2 }, came = this.how.calm ? 1 : ease(clamp((now - p.since) / PULL.there)), gone = p.goes === null ? 0 : this.how.calm ? 1 : ease(clamp((now - p.goes) / PULL.back)), dt = now - p.seen; p.seen = now;
-    if (came < 1) { after.push(() => this.put(p.gift, rack, 0, 1, 1)); if (!p.out) { p.out = true; p.lifted(true); } return { ...base, size: mix(size, large, came), palm: lerp(p.start, this.over(rack, base.root, large), came), lit: 1 }; }
+    if (came < 1) { after.push(() => this.put(p.gift, rack, 0)); if (!p.out) { p.out = true; p.lifted(true); } return { ...base, size: mix(size, large, came), palm: lerp(p.start, this.over(rack, base.root, large), came), lit: 1 }; }
     if (p.goes !== null && gone >= 1) {
       if (!p.back) { p.back = true; p.lifted(false); after.push(() => p.gift.el.remove()); }
       const folds = this.how.calm ? 1 : ease(clamp((now - p.goes - PULL.back) / PULL.folds)); if (folds >= 1) this.pulled = null;
       return { ...base, size: mix(large, size, folds), palm: bow(this.over(rack, base.root, large), base.palm, folds, rises(rack, base.palm, base.root) * this.long), lit: folds < 0.5 ? 1 : 0 };
     }
     const near = 1 - Math.exp(-dt / PULL.after); p.at = lerp(p.at, p.to, this.how.calm ? 1 : near); const at = lerp(p.at, rack, gone);
-    after.push(() => { const web = this.arms.web?.(base.id); if (web != null) this.put(p.gift, web, web.turn, 1, 1); }); return this.holding(base, at, large);
+    after.push(() => { const web = this.arms.web?.(base.id); if (web != null) this.put(p.gift, web, web.turn); });
+    return { ...base, size: large, palm: this.over(at, base.root, large), on: { ...at, r: large, is: 'thing', hull: 'box' } };
   }
-
-  private end(t: Trip): void { for (const g of t.gifts) g.el.remove(); t.thing?.el.remove(); t.room.remove(); this.trips = this.trips.filter((q) => q !== t); if (t.at < WHEN.taken) t.errand.taken(); }
-  private put({ el, ox, oy }: Load, at: Spot, turn: number, scale: number, seen: number): void { el.style.transform = `translate(${at.x.toFixed(1)}px,${at.y.toFixed(1)}px) rotate(${turn.toFixed(3)}rad) scale(${scale.toFixed(3)}) translate(${-ox}px,${-oy}px)`; el.style.opacity = String(seen); }
-  /** The hand of the station, `down` pixels further in than it stood. */
-  private goesIn({ errand: { held, wrist, bay, scale } }: Trip, down: number): void { held.style.transform = `translate(${wrist.x - bay.x + bay.w}px,${wrist.y - bay.y + bay.h + down}px) scale(${scale})`; }
+  private put({ el, w }: Gift, at: Spot, turn: number): void { el.style.transform = `translate(${at.x.toFixed(1)}px,${at.y.toFixed(1)}px) rotate(${turn.toFixed(3)}rad) translate(${-w / 2}px,0)`; el.style.opacity = '1'; }
+  /** Where her palm is while what it holds hangs from here. */
+  private over(from: Spot, root: Spot, size: number): Spot { const dir = from.x >= root.x ? 1 : -1; return { x: from.x - dir * WEB.x * size, y: from.y - WEB.y * size }; }
 
   private draw(): void {
     this.frame = requestAnimationFrame(this.draw);
-    const now = performance.now(), k = Math.max(0.01, this.how.pace()), size = PALM * this.long, reaches: Reach[] = [], after: (() => void)[] = [], busy = new Map(this.trips.map((t) => [t.arm, t]));
-    for (let i = 0; i < this.many; i++) {
-      const base = atRest(`dock${i}`, i, this.row, this.how.calm ? null : now)?.lies; if (base === undefined) continue;
-      const trip = busy.get(i), pulled = this.pulled?.arm === i ? this.pulled : null;
-      if (pulled !== null) { reaches.push(this.pulling(pulled, now, base, size, after)); continue; }
-      reaches.push(trip === undefined ? base : this.goes(trip, (now - trip.from) / k, base, size, after));
-    }
+    const now = performance.now(), size = PALM * this.long, reaches: Reach[] = [], after: (() => void)[] = [];
+    for (let i = 0; i < this.many; i++) { const base = this.out.has(i) ? undefined : atRest(`dock${i}`, i, this.row, this.how.calm ? null : now)?.lies; if (base === undefined) continue; const { pulled } = this; if (pulled?.arm !== i) { reaches.push(base); continue; } const { root, out, palm } = this.ready(i)!; reaches.push(this.pulling(pulled, now, { ...base, root, out, palm }, size, after)); }
     this.arms.draw(reaches, now / 1000, this.how.calm);
     for (const f of after) f();
   }
-  /** Where her palm is while what it holds hangs from here. */
-  private over(from: Spot, root: Spot, size: number): Spot { const dir = from.x >= root.x ? 1 : -1; return { x: from.x - dir * WEB.x * size, y: from.y - WEB.y * size }; }
-  private holding(base: Reach, at: Spot, size: number): Reach { return { ...base, size, palm: this.over(at, base.root, size), on: { ...at, r: size, is: 'thing', hull: 'box' } }; }
-
-  /** One picture of a trip: `t` ms after the press. */
-  private goes(trip: Trip, t: number, base: Reach, size: number, after: (() => void)[]): Reach {
-    const { errand, gifts, thing, pinch } = trip, was = trip.at, { root } = base, high = errand.bay.h; trip.at = t;
-    if (was < WHEN.taken && t >= WHEN.taken) errand.taken();
-    if (was < WHEN.laid && t >= WHEN.laid && thing !== null) { errand.held.dataset['bare'] = 'true'; /* now the fingers on it are hers */ for (const im of thing.el.querySelectorAll('img')) if (im.dataset['hers'] !== undefined) im.src = im.dataset['hers']; this.load(thing.el, thing.w, thing.h); }
-    if (was < WHEN.home && t >= WHEN.home) { thing?.el.remove(); const at = errand.to(); if (at !== null && errand.id !== 'home') this.glows(at, errand.glow); }
-    if (t >= WHEN.folded) { after.push(() => this.end(trip)); return base; }
-    const large = size * 1.25, first = gifts[0], small = first === undefined ? 1 : Math.min(1, (FITS * high) / first.w), rack: Spot = first === undefined ? pinch : { x: first.from.x, y: first.from.y - first.h / 2 }, there = errand.to() ?? root;
-    // They lie in the other hand once they are there, and go in with it.
-    const down = span(t, ...GOES_IN) * 1.1 * high; this.goesIn(trip, down);
-    if (t >= WHEN.laid) { let y = pinch.y - 0.1 * high; for (const g of gifts) { this.put(g, { x: pinch.x, y: y + down }, 0, small, y + down + g.h * small < errand.bay.y + 0.94 * high ? 1 : 0); y += g.h * small * 0.95; } }
-    // Out with an open hand, up with what she gives, back with the thing, and folded again.
-    if (t < WHEN.taken) {
-      const go = span(t, 0, WHEN.taken);
-      return { ...base, size: mix(size, large, go), palm: bow(trip.start, this.over(rack, root, large), go, rises(trip.start, rack, root) * this.long), lit: go > 0.1 ? 1 : 0 };
-    }
-    const lay: Spot = { x: pinch.x, y: pinch.y - 0.1 * high };
-    if (t < WHEN.laid && first !== undefined) {
-      const go = span(t, WHEN.taken, WHEN.laid), hold = bow(rack, lay, go, rises(rack, lay, root, 0.03) * this.long), s = mix(1, small, go);
-      after.push(() => { const web = this.arms.web?.(base.id); if (web == null) return; let y = web.y; for (const g of gifts) { const near = g === first ? 1 : clamp((t - WHEN.taken) / 110); this.put(g, lerp({ x: g.from.x, y: g.from.y - g.h / 2 }, { x: web.x, y }, near), web.turn * go, s, 1); y += g.h * s * 0.95; } });
-      return this.holding(base, hold, large);
-    }
-    if (t < WHEN.home) {
-      const go = span(t, WHEN.laid, WHEN.home), from = thing?.hung ?? lay;
-      if (thing === null) return { ...base, size: mix(large, size, go), palm: bow(this.over(lay, root, large), base.palm, go, rises(lay, base.palm, root, 0.03) * this.long), lit: go < 0.6 ? 1 : 0 };
-      const hold = bow(from, there, go, rises(from, there, root, 0.05) * this.long), s = mix(1, 0.42, go), gone = clamp((t - (WHEN.home - 80)) / 80);
-      /* until then it hangs in the other hand, also where nothing was laid into that */ if (t >= WHEN.laid) after.push(() => { const web = this.arms.web?.(base.id); if (web != null) this.put(thing, lerp(thing.hung, web, clamp((t - WHEN.laid) / 70)), web.turn * go, s, 1 - gone); });
-      return this.holding(base, hold, large);
-    }
-    if (thing === null) return base;
-    const go = span(t, WHEN.home, WHEN.folded);
-    return { ...base, size: mix(large, size, go), palm: bow(this.over(there, root, large), base.palm, go, rises(there, base.palm, root) * this.long), lit: go < 0.5 ? 1 : 0 };
-  }
   /** Where it took, she is warm for a moment. */
-  private glows(at: Spot, of: 'blood' | 'skin'): void {
+  glows(at: Spot, of: 'blood' | 'skin'): void {
     const el = Object.assign(document.createElement('i'), { className: 'lk-glow' }), r = 0.075 * this.long; el.dataset['of'] = of; Object.assign(el.style, { left: `${at.x - r}px`, top: `${at.y - r}px`, width: `${2 * r}px`, height: `${2 * r}px` });
     this.things.append(el); el.animate([{ opacity: 0, scale: 0.5 }, { opacity: 1, scale: 0.9, offset: 0.25 }, { opacity: 0, scale: 1.25 }], { duration: 620 * this.how.pace(), easing: 'ease-out' }).finished.then(() => el.remove(), () => el.remove());
   }
