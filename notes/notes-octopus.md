@@ -5,3 +5,11 @@ Worktrees ~/wt/octopus (B, mine, pelagic/octopus), ~/wt/octopus-codex (A, pelagi
 09:09 Codex (A) started: brief ~/play/octopus/codex/prompt.md, log beside it, photographer watch.sh. My sheet tool: ~/play/octopus/run.ts (yard, out, width, dpr, js); base-1/2.jpg in out/ = as it is.
 09:55 Codex (A) done after three rounds of its own: eyes pale and half shut again, cups single dots, corners on the mantle, tips hooks. B (mine) stays. A lies on pelagic/octopus-codex. B: cards' arms/eyes changed too (scenes/kit.ts, windows.ts), lids, gaze (scene.ts `looks`), half the corners not outlined (sculpt.ts `inner`). Numbers: flat 14082 chars (was 13646), triangles 10709+8717 line (was 4966+4966). bench: ~/play/octopus/bench.ts. Page 5831 up, camera 5832 w1. Next: film, tests, land.
 10:39 LANDED 1848542ec9 on pelagic/screen (origin and here). Side by side: ~/play/octopus/out/side.jpg (as it was, A Codex, B mine). Films ~/play/octopus/film. Left: client suite on w1 (/tmp/octopus-suite2.log), stop page 5831 and camera.
+
+# octopus: her health is her arms (frame.md piece 3)
+12:14 LANDED b30d67ee12 on pelagic/screen (origin and here). Still ~/coordinator/stills/arms.jpg (34 of 80, END TURN would leave 18).
+- Rule in one place: skin/arms.ts `lostOf`, skin/cephalopods.ts `spent` and `ORDER` (3, the ink's arm, is last; the Bottom's stump first). The hunt: client/board/arms.ts. Pages: `lostNow` in client/bar.tsx, picture keys end in `~N`.
+- The arms are bent on the CPU, only when a value changes (skin/sculpt.ts `bends`/`lies`); no shader and no triangle more.
+- Client suite on the merged commit before the last three merges: 626 of 628. Red: stops.test (a picture key, mine, mended) and shop.test (the line's clock in its markup, told to line). skin.test 11 of 12, the red one is names in content, not mine.
+- Filmed: 80, 57, 34, 24, 12; two arms going at a blow; guard and no guard; a heal in the den and in a hunt (Sailor's Ledger); Act 3 with the stump; phone 844x390; map, shop, treasure, den. Films in ~/play/octopus/film (hl-0.jpg is heal, then blows).
+- Open: the sound (asked of mix); bite marks stay on an arm that curls and look like large suckers; the owner's Mac not measured.

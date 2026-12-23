@@ -18,3 +18,7 @@ Tool: ~/play/smooth/cost.ts (a copy of the pages' scenes in it). Page: see below
 - iter.log: the pages at rest with and without React's `animationiteration` listener (NOITER=1 in cost.ts). mem1.log: true memory at 2x (mem.ts).
 ### What each number is limited by
 - 11:42 DROPPED: a layer for each riding plate (live.patch). raster1.log: a whole END TURN draws 28 to 51 tiles anew in 2 to 8 ms in all without it; with it nine more layers and the same two window-sized layers still recorded. Nothing gained that can be shown.
+- 12:00 DROPPED: the title waiting for its 12 programs without stopping the page (title.patch, title1.log, title2.log): no gain can be shown here (the software chip has them ready one by one all the same). On the owner's Mac the first title of a visit may stop once for those 12.
+- iter.log PROVEN for the lead: without React's `animationiteration` listener the page's thread draws 0 frames in 6 s on slope, den, Unknown (33 to 49 with it), and the compositor twice as many. Shell line in main.tsx, in ~/play/smooth/shell.patch.
+- mem1.log: true memory at 2x, tiles held: slope1 166 MB, slope3 111, unknown2 190, den 127, treasure 135, hunt4 20 (+ canvases), boss3 88, won3 252, title 30.
+- still.browser.ts first form could count nothing (layer tree not told yet) and passed falsely; mended: it waits for the tree, runs with the chip's path on, and carries an ink card.

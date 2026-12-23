@@ -15,3 +15,8 @@ Next: moment 2, the reward page (client/stops.tsx `Reward`, client/turns.ts rows
 10:12 ADDENDUM-149 points 1, 2 (89a1adb8cc), 8, 12 (dd5405ad7c) landed on pelagic/screen. Files: client/ended.tsx (both endings, runSaid), slope.tsx `ended`, ends.ts HERS/lesson, turns.ts "fades", turns-won.ts, beaten-at.ts.
 Tools in ~/play/ends: z.sh (film one save), still.sh MS saves (pictures of a page; SIZE=844x390), roads.ts (makes k-*.json = she dies at END TURN, o-*.json = the ending's page; mid1 boss1 mid2 boss3 won), land.sh.
 Next: bosses' longer ends (Broadbill one long furrow, Glim's light out and the water dark, Carmine loses his red; Gloves, Holdfast in the new turn); other hunters in the new turn; mouse play 1728x934 and 844x390; Fast; MOTION off; whole client suite (log /tmp/ends/suite.log).
+
+## 11:49 the bosses' deaths landed 3167eeffde; now the page after a loss without its box
+- client/hers.tsx (new): Fell (Maren lying, who beat her, Gang), Gang (her whole deck of followers down the road, places by placesRound), used by slope.tsx `ended` and ended.tsx Won. skin/her-lies.ts her drawing, ART.fell(act). PgObs.hunts = run.closed.length.
+- ended.tsx: one line (endingSaid) at the lower left, TITLE and NEW RUN in END TURN's band. No Strip, no heart, no catch, no LastRuns (the title has them).
+- To do: film the motion (k-boss1 = dies to Gloves at END TURN), phone 844x390, MOTION off, fast click, tests run.test look.test, land, a still into ~/coordinator/stills/ends.jpg, board line; then the suite's result ~/play/ends/suite.log.

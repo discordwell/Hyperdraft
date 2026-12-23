@@ -19,3 +19,8 @@ Film: `cd ~/wt/bar/yard && pnpm yard film ... pelagic`; sheets in ~/wt/bar/yard/
 - Keepsake pages after hard/boss, treasure: lovely stills (mprize-big, melite-big, mboss-big). Upgrade marks also words that did not change ("1" of "1 and is Stung", "turn," of "turn, and can"): word diff counts the punctuation.
 - 11:37 lead: hand in by ~12:00; leave out what frame.md rebuilds (top strip, map, reward page, after-loss page, hand's band, settings): one line each on what must not be lost. Close the film browser when not filming.
 - treasure take (prize-take2): keepsake flies through the page change, lands +783 with its sound: 3. slope-idle: 10 s, only two pulses, no sound, boss stands still.
+- unk-in: LANTERNFISH, 3 for the picture; choice words 12 px small. Page comes at 600 ms.
+- herdeath2 (k-mid1): 3 (blow 645, still, dark, sinks, silt 2325, page 3750-4250, way lights to 5250). Squid's arm stays stretched 3 s. Carried to board.
+- bossin2 (boss_1): 3 (dark 700 ms, shadow behind her 1000..2000, he comes 2100, name 2400..3500). But 550..700 the bright empty water flashes up before the dark; Broadbill's tail is cut by the window's edge at rest.
+- 11:59 film stopped, next: head of origin/pelagic/screen, check the finds again.
+- 12:05 mended since (origin/pelagic/screen d225610f05): ring, leap at START, negative toughness, guard sounds, spend step, top strip, map, loss page. Still to be looked at there: chooser cut in one frame, marked words, one music for all stops, Unknown's small words, Broadbill's tail, bright flash before the boss's dark, victor's arm at her death.
