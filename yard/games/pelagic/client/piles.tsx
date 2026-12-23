@@ -6,12 +6,12 @@ import type { CardView } from "../../../packages/core/src/index.ts";
 import type { ViewProps } from "../../../packages/shell/src/game.ts";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { faceOf } from "./cards.tsx";
 import { DECK_WORDS, Ground, Sources, behind, deckLayout, inOrder, useDeckCss } from "./deck.tsx";
 import { readable } from "./letters.ts";
 import type { PgObs, Shape } from "./shape.tsx";
-import { THING, pageObs } from "./shape.tsx";
+import { useCardTip } from "./meant.ts";
+import { pageObs } from "./shape.tsx";
 
 type Kind = "draw" | "spent";
 export const PILE_WORDS: Readonly<Record<Kind, { readonly head: string; readonly none: string }>> = {
@@ -73,7 +73,7 @@ export function Piles(props: ViewProps<Shape>) {
 /** One card of a pile, read there: a phone's face is too small to read, and a hold shows its words. */
 function Lying(props: { readonly c: CardView; readonly w: number; readonly h: number; readonly phone: boolean; readonly zone: string }) {
   const { c, w, h, phone } = props;
-  const tip = useTip({ title: c.name, line: phone ? c.text : "" }, { page: THING.card(c.card) });
+  const tip = useCardTip(c, { small: phone });
   return (
     <span data-deck-card={c.uid} style={{ width: w, touchAction: phone ? "pan-x" : undefined }}>
       <UiButton tip={tip} label={c.name} onClick={() => undefined}>

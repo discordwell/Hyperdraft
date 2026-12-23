@@ -25,7 +25,8 @@ import { game } from "../../content/index.ts";
 import { Water } from "../../test/helpers/water.ts";
 import { engine } from "../engine.tsx";
 import { Fight } from "../fight.tsx";
-import { meant, playsIn } from "../hand.tsx";
+import { playsIn } from "../hand.tsx";
+import { meant, ownWords } from "../meant.ts";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { headOf } from "../cards.tsx";
@@ -209,6 +210,13 @@ describe("the tooltip of a card", () => {
     const all = rulesTexts(game).map(said);
     expect(all.filter((l) => l !== "").length).toBeGreaterThan(all.length * 0.9);
     expect(Math.max(...all.map((l) => l.split("\n").length - 1))).toBeLessThanOrEqual(3);
+  });
+
+  it("says of a card that is only read what is its own, short enough for a glance, and nothing for one of plain words", () => {
+    const own = (text: string): readonly string[] => ownWords(compiledTerms(client.words.terms, client.words.title), text).split("\n").filter((l) => l !== "");
+    expect(own("When it is hit, drop 2 food.")).toEqual([]);
+    expect(own("Shoal. As it joins, a fry joins too if another follower joined this turn.").map((l) => l.split(":")[0])).toEqual(["Shoal", "Fry"]);
+    for (const text of rulesTexts(game)) expect(own(text).length < 2 || own(text).join("").length <= 5 * 41, text).toBe(true);
   });
 });
 

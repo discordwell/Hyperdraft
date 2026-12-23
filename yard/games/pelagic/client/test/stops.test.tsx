@@ -231,6 +231,15 @@ describe("the page after a hunt", () => {
   });
 });
 
+describe("a card offered", () => {
+  it("says what the words mean that only some cards carry, wherever on it one points, and nothing that is seen (a stranger's run, 2026-12-23)", () => {
+    const cards = ["hatchetfish", "fire_urchin", "brittle_star"];
+    const page = draw(storeAt(onReward({ choice: "card", options: cards.map((card) => ({ card, tier: 0 })) })), [1728, 934]);
+    const said = cards.map((card) => /data-tip-line="([^"]*)"/.exec(buttonOf(page, `takeCard:${card}`))?.[1]?.split("\n").map((l) => l.split(":")[0]).filter((l) => l !== ""));
+    expect(said).toEqual([["Shoal"], ["Guest", "Stung 2"], []]);
+  });
+});
+
 describe("an Unknown's ways (LN2045)", () => {
   it("each say on their button what they cost and what they give", () => {
     const store = storeAt(atStop(STOP.unknown));
