@@ -844,7 +844,7 @@ describe("the storeroom and the machine", () => {
     for (const [i, t] of things.entries()) {
       const mine = html2text(markup.split("data-locker=")[i + 1]!);
       expect(mine).toContain(`>${t.name}<`);
-      expect(mine.replace(/<[^>]+>/g, "")).toContain(t.text);
+      expect(mine.replace(/<[^>]+>/g, "").replace(/\s+/g, " ")).toContain(t.text);
     }
   });
 
