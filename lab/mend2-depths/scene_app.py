@@ -90,7 +90,13 @@ def given(s, me):
     hand(s, me, ["Star Shell"]); hand(s, foe, [])
     s.sides[foe].torpedoes = s.sides[foe].sonar = 0
 
-SCENES = {9210: given, 9206: big, 9207: guarded, 9208: last, 9209: charges, 9205: swarm, 9201: surface, 9202: deep, 9203: nobody, 9204: guard}
+def loads(s, me):
+    foe = 1 - me
+    put(s, me, [("Triton", 0, 'spent'), ("Shadow Vector", 2)])
+    put(s, foe, [("Pack Leader", 1, 'seen')])
+    hand(s, me, ["Emergency Blow", "Dive Order"])
+
+SCENES = {9211: loads, 9210: given, 9206: big, 9207: guarded, 9208: last, 9209: charges, 9205: swarm, 9201: surface, 9202: deep, 9203: nobody, 9204: guard}
 deal = D.Depths.deal
 def scene(self, setup):
     dealt = deal(self, setup)

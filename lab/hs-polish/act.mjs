@@ -8,8 +8,12 @@ const [, , port, size, scene, r, ...acts] = process.argv, rate = Number(r), base
 const { page, shot, problems, close } = await open({ size, delay: 20 }); await listenIn(page)
 const S = await slow(page, rate), wait = (ms) => new Promise((ok) => setTimeout(ok, ms))
 await page.goto(`${base}/draft/hearthstone`); await page.waitForSelector('.t-start, .t-door-ready', { timeout: 60000 })
-const id = await page.evaluate(async (m) => { localStorage.setItem('hyperdraft:table:intro', JSON.stringify([m.game])); return (await (await fetch('/api/table', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(m) })).json()).id }, { game: 'hearthstone', level: 'regular', seed: 9000 + Number(scene) })
+let id
+if (scene === 'lesson') { await wait(1200); await page.locator('.t-start').first().click(); await page.waitForURL(/play/); id = page.url().split('/').pop(); await wait(Number(process.env.FIRST) || 5000) }
+else {
+id = await page.evaluate(async (m) => { localStorage.setItem('hyperdraft:table:intro', JSON.stringify([m.game])); return (await (await fetch('/api/table', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(m) })).json()).id }, { game: 'hearthstone', level: 'regular', seed: 9000 + Number(scene) })
 await page.mouse.click(5, 5); await page.goto(`${base}/play/${id}`); await page.waitForSelector('.t-play'); await wait(Number(process.env.FIRST) || 6000)
+}
 const state = () => page.evaluate(async (i) => await (await fetch(`/api/table/${i}?since=-1`)).json(), id)
 const at = (t) => page.evaluate(([id]) => { const e = [...document.querySelectorAll('.t-board [data-thing]:not([data-ghost])')].find((x) => x.dataset.thing === id); if (!e) return null; const r = e.getBoundingClientRect(); const ss = [[.5,.5],[.3,.5],[.15,.4],[.12,.8]].map(([a,b])=>({x:r.left+r.width*a,y:r.top+r.height*b})); return ss.find((s)=>document.elementFromPoint(s.x,s.y)?.closest('[data-thing]')===e) ?? ss[0] }, [t])
 const place = (n) => page.evaluate((n) => { const e = document.querySelector(`.t-board [data-place="${n}"]`); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } }, n)
@@ -34,5 +38,6 @@ for (const act of acts) {
   console.log(act, frames.length, 'pictures'); clock += (Number(process.env.FOR) || 1500) + 200
   await page.waitForFunction(() => !document.querySelector('.t-play[data-watching]'), null, { timeout: 20000 }).catch(() => {}); await wait(1500)
 }
+{ const z = (await state()).steps.at(-1).board; console.log("hand", z.you.hand.map((x) => `${z.cards[x].name} ${z.cards[x].cost}`).join(", "), "| mana", z.you.mana, "| mine", z.you.minions.map((x) => z.cards[x].name).join(", "), "| foe", z.foe.minions.map((x) => z.cards[x].name).join(", ")) }
 writeFileSync(`${dir}/film.json`, JSON.stringify({ frames: F, marks: M, sounds: H }))
 console.log('F', JSON.stringify(await page.evaluate(() => window.__f ?? null))); console.log(JSON.stringify(await problems())); await close()

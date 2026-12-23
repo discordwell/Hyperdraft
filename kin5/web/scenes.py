@@ -72,6 +72,9 @@ SCENES = {
     # A vast one in front on both sides, and those behind it can grow.
     920022: lambda: scene(("twinblade", (E, E, S, S), 2), ("clockwright", (E, R, R, S), 3), bench=[("downy", (E, S)), "musketeer"], foe_bench=[("sizzle", (E,)), "bookdrop"], hand=["mending", "temper", "emberchick"], ghosts=["quillkit"], foe_ghosts=["munch"], decks=("dawn", "storm")),
     920024: lambda: scene(("musketeer", (), 2), ("stormchaser", (E, R), 0), bench=["downy"], foe_bench=["sizzle"], hand=["mending"], foe_hand=["firecracker"], decks=("dawn", "storm")),
+    # What is fed spits.
+    920026: lambda: scene(("sizzle", (E,), 0), ("monsoon", (E, E, R, R), 0), bench=["bookdrop"], foe_bench=["sizzle"], hand=["temper", "firecracker"], decks=("storm", "storm")),
+    920028: lambda: scene(("skyfork", (E, E), 0), ("musketeer", (), 0), bench=["bookdrop"], foe_bench=["sizzle", "downy"], hand=["temper"], decks=("storm", "dawn")),
     920020: lambda: scene(("stormchaser", (E, R), 0), ("fenwarden", (L, M), 2), bench=["bookdrop"], foe_bench=["mossling"], hand=["archive", "temper"], decks=("dawn", "storm")),
     920016: lambda: scene(None, ("stormchaser", (E, R), 0), bench=[], foe_bench=["sizzle"], hand=["emberchick", "musketeer", "downy"], decks=("dawn", "storm"), candles=(4, 3)),
 }

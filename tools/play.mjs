@@ -58,8 +58,9 @@ let pressed = 0, last = null; const sent = []; page.on('request', (r) => { if (/
 const press = async (ids, last) => {
   for (const id of ids) {
     const p = await thing(id), before = sent.length; if (!p) continue
-    await tap(p); await wait(90); const q = (await spotOf(id)) ?? p; pressed++; if (s.moves.some((m) => m.source === id && !/^(pick|choose|open|promote|drop)$/.test(m.kind))) { await tap(q); await wait(90); pressed++ } // what is asked for is given by a second
+    await tap(p); const first = Date.now(); await wait(90); const q = (await spotOf(id)) ?? p; pressed++; const gap = Date.now() - first, one = sent.length; if (s.moves.some((m) => m.source === id && !/^(pick|choose|open|promote|drop)$/.test(m.kind))) { await tap(q); await wait(90); pressed++ } // what is asked for is given by a second
     if ((await now()).last !== last && sent.length === before) return true // the page sent nothing: a move made earlier only came through now, on a slow machine (2026-12-23)
+    if (sent.length > before && one === before && gap > 300) { console.log(`a second touch came ${gap} ms after the first: an answer that stands raised is given by that`); return true } // on a slow machine; twice.mjs asks the same of cards that answer nothing (2026-12-23)
     if (sent.length > before) { if (process.env.WHY) console.log('sent', sent.slice(before).join(' ')); if (process.env.WHY) console.log('pressed', id, JSON.stringify([p, q]), await page.evaluate(async ([i, l]) => JSON.stringify((await (await fetch(`/api/table/${i}?since=${l}`)).json()).steps.map((s) => [s.kind, s.label])), [game_id, last]), JSON.stringify(s.moves.filter((m) => m.source === id || m.targets.includes(id)).map((m) => m.label)), await page.evaluate((p) => document.elementsFromPoint(p.x, p.y).map((e) => e.className).slice(0, 4).join(' < '), q)); tell(`a press alone played ${await page.evaluate((i) => document.querySelector(`[data-thing="${CSS.escape(i)}"]`)?.getAttribute('aria-label') ?? i, id)}`); return true }
     await page.keyboard.press('Escape'); if (touch) await page.evaluate(() => document.activeElement?.blur())
   }

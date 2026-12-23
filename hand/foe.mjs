@@ -13,7 +13,7 @@ for (let i = 0; i < Number(process.env.SKIP ?? 2) && !s.over; i++) { await post(
 await p.addInitScript((g) => localStorage.setItem('hyperdraft:table:intro', JSON.stringify([g])), game)
 const cdp = await c.newCDPSession(p); let k = 0, t0 = Date.now(); const said = []; let what = 'before'
 cdp.on('Page.screencastFrame', ({ data, sessionId, metadata }) => { void cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {}); if (what === '-') return; writeFileSync(`${dir}/${String(k).padStart(3, '0')}.jpg`, Buffer.from(data, 'base64')); said.push(`${Math.round(metadata.timestamp * 1000 - t0)} ${what}`); k++ })
-await p.exposeFunction('saysLit', (w) => { what = w })
+let off; await p.exposeFunction('saysLit', (w) => { clearTimeout(off); if (w === '-' && what.startsWith('shows')) { what = 'left ' + what.slice(6); off = setTimeout(() => { what = '-' }, 1100) } else what = w })
 await p.addInitScript(() => addEventListener('DOMContentLoaded', () => { let was = ''; new MutationObserver(() => { const e = document.querySelector('.t-announce-card'), now = e ? 'shows ' + e.dataset.card : '-'; if (now !== was) window.saysLit(was = now) }).observe(document.body, { subtree: true, childList: true }) }))
 await p.goto(`${base}/play/${id}`); await p.waitForSelector('.t-play'); await wait(4500)
 await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 72, everyNthFrame: 1, maxWidth: phone ? 390 : 1152, maxHeight: phone ? 844 : 623 }); t0 = Date.now(); what = '-'

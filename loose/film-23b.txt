@@ -1,0 +1,78 @@
+far-film: machine 3 is at load 17, filming on 1 (load 8)
+✓ built in 16.91s
+== mtg desk 16 403
+film {"frames":750,"sounds":107,"marks":39}{ "game": "mtg", "size": "desk", "moves": 16, "over": null, "pressed": 0, "previews": 10, "preview_ms": { "median": 118, "worst": 149 }, "wrong": {}}
+  0    0.00s they: Golgari Midrange                                                 19 pictures, 5 differ; heard: NOTHING
+  1    1.03s you: Keep this hand                                                    9 pictures, 3 differ; heard: press@399
+  2    1.64s they: Golgari Midrange begins a turn                                   4 pictures, 2 differ; heard: play@109, over@124
+  3    1.77s they: Golgari Midrange plays Overgrown Tomb                            24 pictures, 17 differ; heard: play@-16, over@-1, bloom@790, draw@893, tap@963, turn@990
+  4    3.48s you: Play Soulstone Sanctuary (1 of 2)                                 35 pictures, 20 differ; heard: over@387, lift@405, aim@1002, drop@2331, play@2517, bloom@2919
+  5    7.31s you: Tap Soulstone Sanctuary for C                                     38 pictures, 18 differ; heard: lift@344, aim@481, drop@2162, tap@2336
+  6   10.88s you: End turn                                                          2 pictures, 2 differ; heard: press@87, end@291
+  7   11.19s they: Golgari Midrange                                                 4 pictures, 2 differ; heard: end@-16, draw@227
+  8   11.43s they: Golgari Midrange begins a turn                                   2 pictures, 2 differ; heard: draw@-10, play@104
+  9   11.54s they: Golgari Midrange plays Wastewood Verge                           9 pictures, 8 differ; heard: play@-10, open@163, theirs@442, bloom@898, play@928
+ 10   12.48s they: Golgari Midrange casts Badgermole Cub                            8 pictures, 8 differ; heard: bloom@-38, play@-8, tap@625, hall@686
+ 11   13.38s they: Badgermole Cub comes into play                                   18 pictures, 12 differ; heard: weave@458, draw@783, turn@811, beater@917, open@919
+ 12   15.00s you: Play Mountain (1 of 3)                                            36 pictures, 21 differ; heard: lift@317, aim@1118, drop@2029, play@2188, bloom@2521
+ 13   18.44s you: Tap Soulstone Sanctuary for C                                     34 pictures, 17 differ; heard: lift@398, aim@471, drop@1634, tap@1904
+ 14   22.31s you: Tap Mountain for R                                                32 pictures, 16 differ; heard: lift@300, aim@477, drop@1901, tap@2106
+ 15   25.65s you: Cast Burst Lightning on their Badgermole Cub                      28 pictures, 17 differ; heard: over@522, lift@616, aim@1403, drop@2525, play@2776, burn@3121, unravel@3191
+ 16   29.84s you: End turn                                                          4 pictures, 3 differ; heard: press@228, end@492
+ 17   30.35s they: Golgari Midrange                                                 3 pictures, 1 differ; heard: end@-16, draw@211
+ 18   30.58s they: Golgari Midrange begins a turn                                   2 pictures, 2 differ; heard: draw@-19, play@124
+ 19   30.71s they: Golgari Midrange plays Restless Cottage                          10 pictures, 9 differ; heard: play@-7, open@30, theirs@310, play@871
+ 20   31.59s they: Golgari Midrange casts Demon Wall                                17 pictures, 9 differ; heard: play@-12, bloom@20, tap@614
+ 21   32.44s they: Demon Wall comes into play                                       21 pictures, 12 differ; heard: weave@353, draw@384, turn@407, open@547, beater@787
+ 22   33.55s you: Cast Lightning Strike on their Demon Wall                         46 pictures, 22 differ; heard: lift@546, aim@905, drop@1487, play@1657, tap@1699, burn@1876, unravel@1964
+ 23   36.45s you: Play Mountain (1 of 3)                                            80 pictures, 26 differ; heard: lift@299, aim@926, drop@1655, play@1776, bloom@2023
+ 24   39.44s you: Tap Mountain (2 of 2) for R                                       68 pictures, 14 differ; heard: lift@236, aim@254, drop@1111, tap@1268
+ 25   41.86s you: End turn                                                          5 pictures, 2 differ; heard: press@24, end@148
+ 26   42.03s they: Golgari Midrange                                                 9 pictures, 2 differ; heard: end@-27, draw@181
+ 27   42.24s they: Golgari Midrange is thinking                                     4 pictures, 2 differ; heard: draw@-21
+ 28   42.32s they: Golgari Midrange                                                 6 pictures, 2 differ; heard: open@61, play@106
+ 29   42.44s they: Golgari Midrange plays Multiversal Passage                       27 pictures, 9 differ; heard: open@-57, play@-12, theirs@223, bloom@798
+ 30   43.27s they: Multiversal Passage: Swamp                                       7 pictures, 3 differ; heard: bloom@-40
+ 31   43.39s they: Golgari Midrange                                                 11 pictures, 4 differ; heard: tap@10, unfurl@187
+ 32   43.60s they: Golgari Midrange attacks with Overgrown Tomb                     16 pictures, 5 differ; heard: unfurl@-21
+ 33   43.95s they: Golgari Midrange                                                 6 pictures, 3 differ; heard: NOTHING
+ 34   44.15s they: Combat damage: you take 1                                        27 pictures, 16 differ; heard: swing@420, hurt@582, draw@1011, turn@1044, open@1172
+ 35   45.96s you: Cast Tersa Lightshatter                                           31 pictures, 16 differ; heard: over@283, lift@322, aim@853, drop@2080, play@2238
+ 36   48.21s they: Golgari Midrange is thinking                                     14 pictures, 9 differ; heard: play@-14, tap@27, weave@130, beater@645
+ 37   49.46s you: Choose your Mountain (1 of 2) in hand                             34 pictures, 5 differ; heard: over@258, lift@352
+ 38   51.89s you: Do not choose your Mountain (1 of 2) in hand                      26 pictures, 5 differ; heard: back@327
+== pokemon desk 14 404
+film {"frames":670,"sounds":118,"marks":32}{ "game": "pokemon", "size": "desk", "moves": 14, "over": null, "pressed": 0, "previews": 9, "preview_ms": { "median": 91, "worst": 109 }, "wrong": {}}
+  0    0.67s you: Go first                                                          3 pictures, 2 differ; heard: press@274
+  1    1.16s they: You choose: Go first                                             29 pictures, 17 differ; heard: spread@46, spread@512, deal@906, deal@1066, deal@1151, deal@1236, deal@1321, deal@1406, deal@1446, deal@1491, deal@1605, deal@1690, deal@1775, deal@1860, deal@1946, deal@2031
+  2    3.49s you: Start with Fezandipiti ex                                         36 pictures, 17 differ; heard: aim@279, lift@374, aim@566, drop@1586, play@1695, lands@1783, meadow@2771
+  3    6.57s you: Ready                                                             3 pictures, 2 differ; heard: press@454
+  4    7.21s they: Gardevoir is thinking                                            2 pictures, 2 differ; heard: NOTHING
+  5    7.33s they: Gardevoir                                                        1 pictures, 1 differ; heard: play@71
+  6    7.41s they: Gardevoir puts a Pokémon face down                               18 pictures, 13 differ; heard: play@-7, theirs@216, draw@300, turn@327, lands@603
+  7    8.97s you: Attach Lightning Energy to Fezandipiti ex (Active)                37 pictures, 18 differ; heard: over@454, lift@551, aim@945, drop@2241, draw@2414, energy@2760
+  8   12.71s you: Put Raikou on your Bench                                          36 pictures, 18 differ; heard: over@234, lift@403, aim@557, aim@685, drop@1977, play@2107, lands@2348
+  9   16.15s you: Retreat Fezandipiti ex (Active), send in Raikou (Bench 1) for Lig 30 pictures, 18 differ; heard: lift@478, aim@1096, drop@2180, retreat@2314, lands@2615
+ 10   20.19s you: End your turn                                                     3 pictures, 2 differ; heard: press@107, end@243
+ 11   20.45s they: Gardevoir is thinking                                            2 pictures, 2 differ; heard: end@-19
+ 12   20.57s they: Gardevoir                                                        2 pictures, 2 differ; heard: draw@90, play@124
+ 13   20.69s they: Gardevoir plays Buddy-Buddy Poffin                               13 pictures, 7 differ; heard: draw@-38, play@-4, theirs@362
+ 14   23.46s they: Gardevoir chooses Ralts                                          5 pictures, 2 differ; heard: play@646
+ 15   24.11s they: Gardevoir plays Bravery Charm on Mimikyu                         17 pictures, 9 differ; heard: play@-10, lands@4, heal@2294, play@2481
+ 16   26.61s they: Gardevoir plays Buddy-Buddy Poffin                               8 pictures, 6 differ; heard: play@-19
+ 17   27.21s they: Gardevoir chooses Ralts                                          5 pictures, 3 differ; heard: draw@491
+ 18   27.70s they: Gardevoir attaches Psychic Energy to Drifloon                    9 pictures, 4 differ; heard: draw@-2, lands@97, play@650
+ 19   28.37s they: Gardevoir puts Ralts on the Bench                                14 pictures, 8 differ; heard: play@-18, energy@180, play@907
+ 20   29.29s they: Gardevoir plays Professor's Research                             22 pictures, 12 differ; heard: play@-7, lands@66, spread@1442, deal@1826, deal@1936, deal@2021, deal@2106, deal@2191, play@2219
+ 21   31.51s they: Gardevoir plays Technical Machine: Evolution on Drifloon         15 pictures, 9 differ; heard: deal@-34, play@-6, deal@51, deal@136, play@2609
+ 22   34.13s they: Gardevoir plays Night Stretcher                                  18 pictures, 10 differ; heard: play@-13, spread@2334
+ 23   36.93s they: Gardevoir attacks with Evolution                                 10 pictures, 7 differ; heard: castPsychic@302
+ 24   37.69s they: Gardevoir chooses Ralts                                          15 pictures, 11 differ; heard: grow@162, draw@429, grow@429, turn@440
+ 25   38.83s you: Play Boss's Orders: pull up their Mimikyu (Bench 1)               31 pictures, 22 differ; heard: over@474, lift@542, aim@1121, drop@2267, play@2474, supporter@2719, lands@2772
+ 26   42.61s you: Put Latias ex on your Bench                                       28 pictures, 18 differ; heard: over@247, lift@277, aim@384, aim@472, drop@1375, play@1538, lands@1775
+ 27   45.47s you: Retreat Raikou (Active), send in Fezandipiti ex (Bench 1) for fre 25 pictures, 15 differ; heard: lift@444, aim@913, drop@1530, retreat@1691, lands@1988
+ 28   48.60s you: Play Electric Generator                                           27 pictures, 17 differ; heard: over@244, lift@298, aim@1018, drop@2520, play@2656, item@2901
+ 29   52.58s you: Lightning Energy to Raikou (Bench 1)                              29 pictures, 5 differ; heard: aim@264, refuse@1523, press@6149, energy@6635
+ 30   60.66s you: Play Electric Generator                                           32 pictures, 21 differ; heard: over@262, lift@406, aim@1051, drop@1832, play@1981, item@2278
+ 31   63.92s you: Lightning Energy to Raikou (Bench 1)                              36 pictures, 5 differ; heard: aim@243, refuse@758, press@5334, energy@5823
+== minecraft desk 14 405

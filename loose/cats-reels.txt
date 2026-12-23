@@ -1,2 +1,2 @@
-desk 8631 prefix=win level=easy phase=answer.*r10\. ahead=2 do=play from=1400 to=6400 dt=125 w=480 cols=6
-phone 8631 prefix=winp level=easy phase=answer.*r10\. ahead=2 do=play from=1800 to=5600 dt=200 w=240 cols=10
+phone 8631 prefix=dropq phase=answer wins=1 do=play deck=couch foe=greg from=2800 to=3700 dt=100 w=300 cols=5
+desk 8631 prefix=dropl phase=answer wins=0 do=play deck=couch foe=greg from=2300 to=3700 dt=100 w=600 cols=4 clip=0,40,1728,700

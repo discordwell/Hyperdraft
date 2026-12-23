@@ -17,8 +17,10 @@ for s in "$@"; do case $s in
  cracker) $A desk 920018 $T slow=$K drag="Firecracker>Stormchaser" go=cracker,2200 up=0 cut=1; $S shots/$T-cracker 80 --cols 6 --w 330;;
  aside) $A desk 920022 $T shot=as0 hover=Sizzle shot=as1 hover=Emberwing drag='Temper>Downy' shot=as2 up=0;;
  paside) $A phone 920022 $T shot=pas0 drag='Temper>Downy' shot=pas2 up=0;;
- theirs) $A desk 920024 $T slow=$K go=theirs,5000 tap=.t-end cut=1; $S shots/$T-theirs 130 --cols 6 --w 330;;
+ theirs) $A desk 920024 $T slow=$K go=theirs,7200 tap=.t-end cut=1; $S shots/$T-theirs 75 --from 4600 --cols 6 --w 330;;
  aim) $A desk 920006 $T drag='Stormchaser>Fenwarden' shot=aim up=0; $A phone 920006 $T drag='Stormchaser>Fenwarden' shot=paim up=0;;
+ spit) $A desk 920026 $T slow=$K drag='Temper>Sizzle' go=spit,1600 up=0 cut=1; $S shots/$T-spit 45 --from 200 --cols 6 --w 330;;
+ fork) $A desk 920028 $T moves=attack slow=$K drag='Skyfork>Musketeer' go=fork,2000 up=0 cut=1; $S shots/$T-fork 60 --from 200 --cols 6 --w 330;;
  take) $A desk 920020 $T drag="The Archive>860,250" slow=$K go=ask,2200 up=0 cut=1 slow=1 wait=800 slow=$K go=take,1200 tap=".kin-take@.5,.5" cut=1; $S shots/$T-ask 90 --cols 6 --w 330; $S shots/$T-take 60 --cols 6 --w 330;;
  ptake) $A phone 920020 $T drag="The Archive>190,330" slow=$K go=pask,2200 up=0 cut=1 slow=1 wait=800 shot=ptook tap=".kin-take@.5,.5" slow=$K go=ptake,1200 tap=".kin-take@.5,.5" cut=1; $S shots/$T-pask 110 --cols 8 --w 200; $S shots/$T-ptake 60 --cols 8 --w 200;;
  pcracker) $A phone 920018 $T slow=$K drag="Firecracker>Stormchaser" go=pcracker,2200 up=0 cut=1; $S shots/$T-pcracker 110 --cols 8 --w 200;;
@@ -35,5 +37,5 @@ for s in "$@"; do case $s in
  pstart) node /tmp/kin5/web/start.mjs phone $T; for x in pdoor:200 pdeck:80 pstart:200; do $S shots/$T-${x%:*} ${x#*:} --cols 8 --w 200; done;;
  pgrow) $A phone 920008 $T tap=Gatepaw tap=.kin-step-in@.5,.12 wait=600 slow=$K go=pgrow,1800 tap=.kin-step-in@.5,.12 cut=1; $S shots/$T-pgrow 80 --cols 8 --w 200;;
 esac
- case $s in cracker) mkdir -p shots/$T-$s-near; cp shots/$T-$s/*.jpg shots/$T-$s-near/; $S shots/$T-$s-near 30 --from 200 --to 1000 --crop .3,.2,.85,.85 --cols 6 --w 330;; lay|feed) mkdir -p shots/$T-$s-near; cp shots/$T-$s/*.jpg shots/$T-$s-near/; $S shots/$T-$s-near 25 --from 0 --to 620 --crop .02,.2,.5,.95 --cols 6 --w 330;; blow|small|kill|candle) mkdir -p shots/$T-$s-near; cp shots/$T-$s/*.jpg shots/$T-$s-near/; $S shots/$T-$s-near 45 --from 300 --to 1100 --crop .22,.15,.88,.8 --cols 4 --w 500;; esac
+ case $s in theirs) mkdir -p shots/$T-$s-near; cp shots/$T-$s/*.jpg shots/$T-$s-near/; $S shots/$T-$s-near 25 --from 4700 --to 5150 --crop 0,.15,.5,.75 --cols 5 --w 400; $S shots/$T-$s 40 --from 2700 --to 3600 --crop 0,.1,1,.95 --cols 5 --w 400;; cracker) mkdir -p shots/$T-$s-near; cp shots/$T-$s/*.jpg shots/$T-$s-near/; $S shots/$T-$s-near 30 --from 200 --to 1000 --crop .3,.2,.85,.85 --cols 6 --w 330;; lay|feed) mkdir -p shots/$T-$s-near; cp shots/$T-$s/*.jpg shots/$T-$s-near/; $S shots/$T-$s-near 25 --from 0 --to 620 --crop .02,.2,.5,.95 --cols 6 --w 330;; blow|small|kill|candle) mkdir -p shots/$T-$s-near; cp shots/$T-$s/*.jpg shots/$T-$s-near/; $S shots/$T-$s-near 45 --from 300 --to 1100 --crop .22,.15,.88,.8 --cols 4 --w 500;; esac
 done; rm -rf shots/$T-*/ 

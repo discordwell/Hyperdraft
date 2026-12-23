@@ -11,6 +11,7 @@ const decks = (await api('/api/table/games')); const all = (decks.games ?? decks
 const MINE = ['Miraidon', ...all.filter((d) => /Charizard|Raging|Hands/.test(d))], FOES = all.filter((d) => d !== 'Miraidon' && !MINE.includes(d));
 console.log(all.join());
 let found = null;
+if (process.env.MATCH) { const id = process.env.MATCH, s = await api(`/api/table/${id}?since=0`), b = s.steps[s.steps.length - 1].board; found = { id, seed: 21, foe: b.foe.active, move: s.moves.find((m) => m.kind === 'attack' && !m.why_not) }; }
 if (how === 'coin') for (let seed = Number(first); seed < Number(first) + 80 && !found; seed++) {
   const you = ['Festival', 'Gardevoir', 'Miraidon'][seed % 3], foe = ['Gardevoir', 'Festival'][seed % 2], open1 = async () => (await api('/api/table', { game: 'pokemon', level: 'regular', seed, you, foe })).id;
   const id = await open1(), did = [];
@@ -33,11 +34,11 @@ for (let seed = Number(first); seed < Number(first) + 60 && !found; seed++) {
     if (s.turn !== 'you') { if (seat) await guest(seat.code); else await wait(40); continue; }
     const page = await api(`/api/table/${id}?since=${s.last - 1}`), b = page.steps[page.steps.length - 1].board, can = s.moves.filter((m) => !m.why_not);
     const hit = can.find((m) => m.kind === 'attack' && b.cards[b.you.active]?.attacks?.[Number(m.id.split('|')[1])]?.knocks_out);
-    if (how === 'won' && hit && ((b.cards[b.foe.active]?.prizes ?? 1) >= b.you.prizes_left || (!b.foe.bench.length && b.turn > 2))) { found = { id, move: hit, seed, foe: b.foe.active }; break; }
+    if (how === 'won' && hit && ((b.cards[b.foe.active]?.prizes ?? 1) >= b.you.prizes_left || (!process.env.PRIZE && !b.foe.bench.length && b.turn > 2))) { found = { id, move: hit, seed, foe: b.foe.active }; break; }
     const zero = can.find((m) => m.kind === 'attack' && b.cards[b.you.active]?.attacks?.[Number(m.id.split('|')[1])]?.now === 0 && / 0 damage/.test(m.label));
     if (how === 'ko' && hit && b.you.prizes_left > 2) { found = { id, move: hit, seed, foe: b.foe.active }; break; }
     if (how === 'blocked' && zero) { found = { id, move: zero, seed, foe: b.foe.active }; break; }
-    if (how === 'won' && !process.env.BLOW && b.foe.deck === 0 && b.turn > 6 && can.some((m) => m.kind === 'end')) { found = { id, move: can.find((m) => m.kind === 'end'), seed, foe: b.foe.active }; break; }
+    if (how === 'won' && !process.env.PRIZE && !process.env.BLOW && b.foe.deck === 0 && b.turn > 6 && can.some((m) => m.kind === 'end')) { found = { id, move: can.find((m) => m.kind === 'end'), seed, foe: b.foe.active }; break; }
     if (how === 'lost' && b.foe.prizes_left <= 1 && b.turn > 6 && can.some((m) => m.kind === 'end')) { found = { id, move: can.find((m) => m.kind === 'end'), seed }; break; }
     const done = how === 'lost' ? can.filter((m) => m.kind !== 'attack') : can;
     const near = (x) => (x.kind === 'energy' && !x.targets.includes(b.you.active) ? 0.5 : 0);

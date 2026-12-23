@@ -38,6 +38,8 @@ const id = await page.evaluate(async (m) => {
     const m = [...all].sort((x, y) => rank(x) - rank(y))[0]; made.push(m.kind); await fetch(`${api}/move`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ move: m.id, at: p.last }) })
   }
   if (made.length) console.log('made without the page:', made.join(' ')) }
+if (process.env.STILL) await page.emulateMedia({ reducedMotion: 'reduce' })
+if (process.env.SLOW) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.SLOW) })
 page.on('requestfinished', (r) => { if (r.url().endsWith('/preview')) looks.push(r.timing().responseEnd) })
 await page.goto(`${base}/play/${id}`); await page.waitForSelector('.t-play', { timeout: 20000 })
 const game_id = id
@@ -129,6 +131,7 @@ for (; n < Number(count); n++) {
   const laid = page.locator('.t-controls .t-end[data-lays]:not([aria-disabled])'); if ((await now()).last === s.last && await laid.count()) { await laid.click(); await wait(900) } // laid out first, and the big button makes it
   if ((await now()).last === s.last) { tell(`could not be made on the board: ${m.kind} (${m.label})${from === null && m.source ? ', its card is not on the board' : ''}${to.includes(null) ? ', its place or target is not on the board' : ''}`); await shot(name + '-stuck'); if (process.env.WHY) console.log(m.label, JSON.stringify({ from, to, last }), last && await page.evaluate((p) => document.elementsFromPoint(p.x, p.y).map((e) => e.className).slice(0, 5).join(' < '), last))
     await page.keyboard.press('Escape'); await page.evaluate(async ([i, move, last]) => { await fetch(`/api/table/${i}/move`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ move, at: last }) }) }, [id, m.id, s.last]); await page.reload(); await page.waitForSelector('.t-play') }
+  if (process.env.UNDO && n % 2 === 0) { await wait(Number(process.env.UNDO)); const u = page.locator('.t-undo:not([disabled]):not([aria-disabled=true])'); if (await u.count()) { await page.evaluate(() => window.__mark('UNDO')); await u.first().click({ timeout: 1500 }).catch(() => {}); await wait(1200) } }
   await wait(120); if (n % 10 === 5) await shot(name + '-after')
   for (const p of await problems()) tell(p)
 }
