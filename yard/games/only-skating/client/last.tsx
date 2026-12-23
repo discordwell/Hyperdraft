@@ -1,7 +1,8 @@
-// The end of a fight on its page. Once the last blow has been held, all she plays with goes: hers off by the bottom edge,
-// the place's board up on its chains, what is chalked on the place fades, and the picture goes on with her and down to the
-// page's foot (`StageScene.travels`), so what is left to see is the two of them. As she goes down herself it goes on the
-// blow, and the light goes in to her. With motion off nothing moves and the page stands as it is until it turns.
+// The end of a fight on its page. Once the last blow has been held, or the trick that ended it seen, all she plays with
+// goes: her hand, the line and the foes' plates off by the bottom edge, the place's board up on its chains, what is chalked
+// on the place fades. The kerb with what is hers on it comes down to the page's foot, where the next page has it, and the
+// picture after it (`StageScene.travels`), so what is left to see is the two of them. As she goes down herself it goes on
+// the blow, and the light goes in to her. With motion off nothing moves and the page stands as it is until it turns.
 
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import type { Point } from "../../../packages/shell/src/game.ts";
@@ -16,21 +17,22 @@ const OFF = { down: 420, up: -200 } as const;
 const GOES_IN = 600;
 
 /** What goes, and how: the hand's band and every plate, and whatever bears `data-goes`; what stands over a head (`out`), or on the place (`all-out`, whatever is in it), is too far up to leave by an edge, and goes out where it is. */
-const GOING = { down: ':is([data-region="band"], .plate, [data-goes=""])', up: '[data-region="spot-board"]', out: ':is([data-goes="out"], [data-goes="all-out"] > *)' } as const;
+const GOING = { foot: '[data-region="kerb"]', down: ':is([data-region="band"], .plate, [data-goes=""])', up: '[data-region="spot-board"]', out: ':is([data-goes="out"], [data-goes="all-out"] > *)' } as const;
 
-export function FightEnds(props: { readonly ends: Ends | null; readonly hero: { readonly feet: Point; readonly height: number } }) {
+export function FightEnds(props: { readonly ends: Ends | null; readonly hero: { readonly feet: Point; readonly height: number }; /** How far the kerb comes down (kerb.tsx `kerbFalls`). */ readonly falls: number }) {
   const { speed, motion } = useSnap().shell.settings;
-  const { ends, hero } = props;
+  const { ends, hero, falls } = props;
   if (ends === null || levelOf(motion) === "off") return null;
   const k = speedFactor[speed], h = hero.height;
   const goes = (how: keyof typeof GOING): string => `[data-region="fight"] ${GOING[how]} { animation: skate-goes-${how} ${PACE.flip * k}ms ${CURVE.fall} ${ends.after * k}ms forwards; pointer-events: none; }`;
   return (
     <>
-      <style>{`@keyframes skate-goes-down { to { translate: 0 ${OFF.down}px; } }
+      <style>{`@keyframes skate-goes-foot { to { translate: 0 ${falls}px; } }
+@keyframes skate-goes-down { to { translate: 0 ${OFF.down}px; } }
 @keyframes skate-goes-up { to { translate: 0 ${OFF.up}px; } }
 @keyframes skate-goes-out { to { opacity: 0; } }
 @keyframes skate-light-in { from { transform: scale(7); opacity: 0; } to { transform: none; opacity: 1; } }
-${(["down", "up", "out"] as const).map(goes).join("\n")}`}</style>
+${(["foot", "down", "up", "out"] as const).map(goes).join("\n")}`}</style>
       {ends.how === "lost" && (
         <div aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
           <div style={{ position: "absolute", left: hero.feet.x - h * 0.75, top: hero.feet.y - h * 0.85, width: h * 1.5, height: h * 1.1, borderRadius: "50%", boxShadow: `0 0 ${h * 0.5}px 2400px rgb(4 5 12 / .82), inset 0 0 ${h * 0.4}px ${h * 0.12}px rgb(4 5 12 / .82)`, animation: `skate-light-in ${GOES_IN * k}ms ${CURVE.ride} both` }} />

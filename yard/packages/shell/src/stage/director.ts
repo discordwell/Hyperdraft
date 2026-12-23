@@ -1246,6 +1246,9 @@ export class Director {
       case "hit":
         this.hit(b.who, b.amount, b.blocked, b.by, t + (b.after ?? 0), dur, b.force, b.after !== undefined, b.toward, b.pause, b.jolt);
         return;
+      case "pace":
+        if (b.nears !== undefined) this.near(t + b.nears);
+        return;
       case "guard":
         this.guard(b.who, b.amount, t);
         return;
@@ -1889,17 +1892,23 @@ export class Director {
     return x === 0 && nearer === 1 ? null : { x, nearer };
   }
 
+  /** The picture comes nearer from `from` on, until it reaches down to its foot: by how much. */
+  private near(from: number): number {
+    const nearer = this.travels == null ? 1 : Math.max(1, this.travels.foot / this.height);
+    if (nearer > 1) this.gone.nearer.to(from, TRAVELS.nears, nearer, ease.out);
+    return nearer;
+  }
+
   /**
-   * The picture goes along with `a`, who has ended the fight on `v` and rolls on to `reach` past where they stand: what it shows at the end is as wide as it has come nearer, and both lie inside its right
-   * edge. How far they roll on in it.
+   * The picture goes along with `a`, who has ended the fight on `v` and rolls on to `reach` past where they stand: what it
+   * shows at the end is as wide as it has come nearer, and both lie inside its right edge. How far they roll on in it.
    */
   private travel(a: Rig, v: Rig | undefined, from: number, reach: number): number {
     if (this.travels == null || a.side !== 1) return reach;
-    const nearer = Math.max(1, this.travels.foot / this.height), wide = this.width / nearer, inside = TRAVELS.inside * this.width;
+    const wide = this.width / this.near(from), inside = TRAVELS.inside * this.width;
     const home = a.slot.final() + a.height * TRAVELS.half;
     const lies = v === undefined ? 0 : v.slot.final() + v.height * (Math.sin(LIES.turn) + THROWN.far * (v.took?.force ?? 0));
     this.within = Math.min((1 + TRAVELS.beyond) * this.width - inside, Math.max(home + reach, lies));
-    this.gone.nearer.to(from, TRAVELS.nears, nearer, ease.out);
     this.gone.x.to(from, PAST.ms, Math.max(0, this.within + inside - wide), ease.out);
     return Math.min(reach, this.within - home);
   }

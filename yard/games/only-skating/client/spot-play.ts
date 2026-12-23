@@ -31,8 +31,8 @@ export function rest(): void {
 }
 
 /**
- * How the chalk on the thing the trick is done to stands (skin/chalk.ts): not there; as it was left; awake, while the line
- * in her hand would do the trick; rubbed out, once it can't be done any more; done.
+ * How the chalk on the thing the trick is done to stands (skin/chalk.ts): not there, where the place has no trick; as it was left; awake, while the line
+ * in her hand would do the trick; wiped across, once it can't be done any more; done.
  */
 export type Chalk = "off" | "plain" | "lit" | "gone" | "done";
 

@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
-import { forecastTurn } from "../../../packages/core/src/index.ts";
+import { forecastTurn, observe } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS, STARTER, fight, part } from "../content/keys.ts";
 import { LEVEL } from "../content/level.ts";
@@ -105,6 +105,10 @@ describe("The Flyover", () => {
     expect(two).toBeGreaterThan(bare);
     expect([bareSays, twoSays]).toEqual([`${bare} now`, `${two} now`]);
     expect(viewOf(S).spot.trick!.rule).toContain("its points times its multiplier");
+  });
+  // Regression (2026-12-23, a fresh player): "too far" stood in the green of good news.
+  it("says what is past it as bad news, and what is short of it as neither", () => {
+    expect([40, 100, 121].map((n) => viewOf(lineFor(S, n)).spot.trick!.noteBad)).toEqual([false, false, true]);
   });
   it("ends the fight, and says so, where the landing that does it clears the room", () => {
     const last = endTurn(game, lineFor(S, 400), `land:${first(S)}`).state;
@@ -491,6 +495,21 @@ describe("Two Licences", () => {
   it("wants them level, and two of each", () => {
     expect(viewOf(tricksFor(S, two.slice(1))).ride.trick).toBeUndefined();
     expect(viewOf(tricksFor(S, [two[0], two[2]])).ride.trick).toBeUndefined();
+  });
+  // Regression (2026-12-23, a test player's F13): in hand it read "(26 now)", and added nothing, since its own flip made
+  // the two kinds level.
+  it("Come At Me says in hand what it adds, with its own flip on the bar", () => {
+    const S = plantHand(game, fightOf(game, fight("a2-fees"), [...STARTER, "come_at_me"], { difficulty: "hard", act: 2, hp: 60 }), ["come_at_me"]);
+    const read = (tricks: readonly (readonly [number, Kind])[]) => {
+      const s = tricksFor(S, tricks);
+      const v = observe(game, s).screen;
+      const says = v.view === "encounter" ? /\((\d+) now\)/.exec(v.hand[0]!.text ?? "")?.[1] : null;
+      return [Number(says), viewOf(play(game, s, inHand(game, s, "come_at_me")[0]!).state).points.tricks - viewOf(s).points.tricks];
+    };
+    expect(read(two.slice(0, 3)), "it makes them level: neither hits her").toEqual([0, 0]);
+    const [says, adds] = read(two);
+    expect(says, "and here it makes them uneven").toBeGreaterThan(0);
+    expect(adds).toBe(says);
   });
 });
 
