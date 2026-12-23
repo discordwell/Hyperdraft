@@ -2,12 +2,12 @@
 // and a few lines that say when, and these are its verbs. The table itself, and where the line asks it, is spots.ts.
 
 import type { ActionId, CardUid, EffectSource, EncSim, EnemyUid, FoeAttack, FoeTrait, RewardGrant, SizedAttack } from "../../../../packages/core/src/index.ts";
-import { dealHit, defeatEnemies, emitMech, enemyByUid, gainGold, hesitate } from "../../../../packages/core/src/index.ts";
+import { dealHit, defeatEnemies, emitMech, enemyByUid, gainGold, hesitate, resume } from "../../../../packages/core/src/index.ts";
 import type { PartKey } from "../../content/keys.ts";
 import type { FoeKey } from "../../content/keys.ts";
 import { foe, part } from "../../content/keys.ts";
 import { bailiffsStanding } from "../state.ts";
-import type { ActMark, Landing, LineState, SpotDid, SpotNow, SpotPay } from "../types.ts";
+import type { ActMark, Kind, Landing, LineCard, LineState, SpotDid, SpotMoved, SpotNow, SpotPay } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { numberWord } from "./say.ts";
 
@@ -52,8 +52,10 @@ export type SpotRow = {
   readonly opens?: (at: SpotAt) => void;
   readonly turnStarts?: (at: SpotAt) => void;
   readonly ended?: (at: SpotAt, end: SpotEnd) => void;
-  readonly turnEnds?: (at: SpotAt) => void;
-  readonly gone?: (at: SpotAt, uid: number) => void;
+  /** What it answers is done then: `does` said it on the button, as `later`. */
+  readonly turnEnds?: (at: SpotAt) => SpotDid | null | void;
+  /** One that does the trick by going, whatever felled him, answers what it does: the landing that does it says so on its button (`does`), and this is for any other end of him. */
+  readonly gone?: (at: SpotAt, uid: number) => SpotDid | null | void;
   /** As her hand is drawn; once a card she plays has done all it does; and as somebody comes in. */
   readonly drawn?: (at: SpotAt) => void;
   readonly played?: (at: SpotAt) => void;
@@ -62,10 +64,15 @@ export type SpotRow = {
   readonly stands?: (at: SpotAt, uid: number) => readonly FoeTrait[];
   readonly shows?: (at: SpotAt, uid: number, picked: ActionId) => ActionId;
   readonly attack?: (at: SpotAt, uid: number, as: FoeAttack) => SizedAttack | null;
+  /** The kind of trick whose next one scores nothing here, or null. */
+  readonly stops?: (at: SpotAt) => Kind | null;
   /** Here riding on out of somebody's hands costs nothing: he comes along. */
   readonly drags?: true;
-  /** How far along the thing on the stage is as the page rests, 0 to 1; what stands now in a few words; and how much of its pay the turns so far are worth (0 to 1, the test player's). */
+  /** Its sentence and its rule in the fight itself, where they name something only the fight knows (the kind of trick she does most); the map says the row's own. */
+  readonly now?: (at: SpotAt) => { readonly says: string; readonly rule?: string };
+  /** How far along the thing on the stage is as the page rests, 0 to 1, or each of them where the place has several; what stands now in a few words; and how much of its pay the turns so far are worth (0 to 1, the test player's). */
   readonly at?: (at: SpotAt) => number;
+  readonly things?: (at: SpotAt) => Readonly<Record<string, number>>;
   readonly note?: (at: SpotAt) => string | null;
   readonly worth?: (at: SpotAt) => number;
 };
@@ -146,13 +153,22 @@ export const placeHitsHer = (es: EncSim, n: number): void => {
   if (es.enc.outcome === null) dealHit(es, PLACE, null, { unit: "player" }, n, false);
 };
 
-/** The thing on the stage moves, so far along, and the log says why. */
-export const moved = (es: EncSim, n: number, at: number, says: () => string, foe?: number): void => {
-  if (es.enc.outcome === null) emitMech(es, LINE, LINE_EV.spotMoved, n, says, { own: { at }, ...(foe === undefined ? {} : { foe: foe as EnemyUid }) });
+/** The row's own thing on the stage moves, so far along, or `thing` does, whole; and the log says why. */
+export const moved = (es: EncSim, n: number, at: number, says: () => string, foe?: number, thing?: string): void => {
+  if (es.enc.outcome === null) emitMech(es, LINE, LINE_EV.spotMoved, n, says, { own: { at, ...(thing === undefined ? {} : { thing }) } satisfies SpotMoved, ...(foe === undefined ? {} : { foe: foe as EnemyUid }) });
 };
 
-/** He does nothing this turn: the move he shows is lost. */
+/** He does nothing this turn: the move he shows is lost. And it is his again. */
 export const waits = (es: EncSim, uid: number): boolean => hesitate(es, uid as EnemyUid);
+export const goesOn = (es: EncSim, uid: number): boolean => resume(es, uid as EnemyUid);
+/** Whether the move he shows for this turn is this one, and he is going to make it. */
+export const isDoing = (es: EncSim, uid: number, move: ActionId): boolean => {
+  const i = enemyByUid(es, uid as EnemyUid)?.intent;
+  return i != null && !i.hesitate && i.action === move;
+};
+
+/** The tricks of the line, its plain cards left out. */
+export const tricksOf = (s: LineState): readonly LineCard[] => s.cards.filter((c) => !c.plain);
 
 /** Whether the run is at Hard, whose numbers the design's are. */
 export const isHard = (es: EncSim): boolean => es.run.difficulty === "hard";
@@ -176,6 +192,15 @@ export function onlyCome(es: EncSim, n: number): void {
 
 /** One of them walks off. */
 export const goes = (es: EncSim, uid: number): void => void defeatEnemies(es, [uid as EnemyUid], "fled");
+
+/** One of those the Pay Wagon has just called and paid goes straight home, for each man she sent home in the act (Pressed Men). */
+export function paidToGo(es: EncSim, s: LineState, called: readonly number[]): void {
+  for (const uid of called) {
+    if (holdsMark(s, "home") <= 0) return;
+    mark(s, "home", -1);
+    goes(es, uid);
+  }
+}
 
 /** Nobody else comes: each wave still to come counts as one that has. */
 export function callOff(es: EncSim): void {

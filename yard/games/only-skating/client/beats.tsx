@@ -43,6 +43,7 @@ import { foeLineOf } from "../mechanics/line/data.ts";
 import { FOE_EV } from "../mechanics/line/foes.ts";
 import { handAt } from "../mechanics/line/hand.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
+import type { SpotMoved } from "../mechanics/types.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV, unpackBar } from "../mechanics/types.ts";
 import { SEEN_LINE } from "./line.tsx";
 import type { GlyphName, Shape } from "./shape.tsx";
@@ -73,6 +74,8 @@ export const HOLD = {
   trick: 950,
   /** The place does something by itself, or its thing moves on. */
   place: 420,
+  /** Something of the place comes to somebody (a bell, the tram): until it is on him, and what it does to him is seen after. */
+  comes: 560,
   /** The Wood Chipper chews on what it was fed. */
   chews: 620,
   /** A Bailiff comes in for a debt, said over the stage as he walks in. */
@@ -550,7 +553,7 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
     case LINE_EV.spotDone:
       return [{ beat: "sound", ...TRICK }, hold(HOLD.trick, at.level)];
     case LINE_EV.spotMoved:
-      return [{ beat: "sound", ...PLACE }, hold(HOLD.place, at.level)];
+      return [{ beat: "sound", ...PLACE }, hold((e.about?.own as SpotMoved | undefined)?.thing === undefined ? HOLD.place : HOLD.comes, at.level)];
     case LINE_EV.held:
     case LINE_EV.heldLanded:
       return [stamp(HERO, "held", e.n)];

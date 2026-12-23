@@ -17,12 +17,12 @@ import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
 import { FOE_EV } from "../mechanics/line/foes.ts";
-import type { SpotPay } from "../mechanics/types.ts";
+import type { SpotDone, SpotMoved } from "../mechanics/types.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
 import { bestOf, bestRead, leftOf, leftRead } from "./end.tsx";
 import { NEW_ROAD, hindsight, roadAfter, roadRead } from "./hindsight.ts";
 import { cardLanding, landedIn, landedOn } from "./playback.ts";
-import type { Beaten, EndingKey, Fallen, Local, Paid, Said, SeamPicture, Shape, SkateObs, Turned } from "./shape.tsx";
+import type { Beaten, EndingKey, Fallen, Local, Moved, Paid, Said, SeamPicture, Shape, SkateObs, Turned } from "./shape.tsx";
 import { ART, FIG, placeOfFight, readHub } from "./shape.tsx";
 
 const NONE: Local = { aim: null, rest: null, scene: 0, said: null, seam: null };
@@ -143,7 +143,15 @@ export function fallenAt(d: Pick<Delivered<GameEvent>, "cue" | "beats" | "replay
 /** The spot's trick as it is done (the line's `spotDone`), with what it pays; any other cue leaves it. */
 export function paidAt(d: Pick<Delivered<GameEvent>, "cue" | "replay" | "at">, paid: Paid | null): Paid | null {
   const e = d.cue.t === "event" ? d.cue.event : null;
-  return e === null || e.e !== "mech" || e.by !== LINE || e.ev !== LINE_EV.spotDone ? paid : { pays: (e.about?.own as unknown as readonly SpotPay[] | undefined) ?? [], replay: d.replay, at: d.at };
+  return e === null || e.e !== "mech" || e.by !== LINE || e.ev !== LINE_EV.spotDone ? paid : { pays: (e.about?.own as unknown as SpotDone | undefined)?.pays ?? [], replay: d.replay, at: d.at };
+}
+
+/** The thing on the stage that moves whole at this cue (`spotDone`, or a `spotMoved` that names one), and the foe it is done to; any other cue leaves the last one's. */
+export function movedAt(d: Pick<Delivered<GameEvent>, "cue" | "replay" | "at">, moved: Moved | null): Moved | null {
+  const e = d.cue.t === "event" ? d.cue.event : null;
+  if (e === null || e.e !== "mech" || e.by !== LINE || (e.ev !== LINE_EV.spotDone && e.ev !== LINE_EV.spotMoved)) return moved;
+  const thing = (e.about?.own as unknown as SpotDone | SpotMoved | undefined)?.thing;
+  return thing === undefined ? moved : { thing, foe: (e.about?.foe as number | undefined) ?? null, replay: d.replay, at: d.at };
 }
 
 /** The card a cue says did something (the line's `fired`), counted on so the same card twice lights twice; any other cue leaves it. */
@@ -287,7 +295,7 @@ const kept = (raw: unknown, key: string): unknown => (typeof raw === "object" &&
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, scene: i.local.scene, said: i.local.said, landed: i.local.landed ?? null, fallen: i.local.fallen ?? null, paid: i.local.paid ?? null, seam: i.local.seam ?? null, won: i.local.won ?? null, turned: i.local.turned ?? NONE_TURNED, beaten: i.local.beaten ?? null, ending: i.local.ending ?? null, fired: i.local.fired ?? null, pops: i.local.pops ?? NO_POPS, greeted: i.local.greeted ?? false, best: i.local.best ?? null, left: i.local.left ?? null, hindsight: i.local.hindsight ?? null, shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, scene: i.local.scene, said: i.local.said, landed: i.local.landed ?? null, fallen: i.local.fallen ?? null, paid: i.local.paid ?? null, moved: i.local.moved ?? null, seam: i.local.seam ?? null, won: i.local.won ?? null, turned: i.local.turned ?? NONE_TURNED, beaten: i.local.beaten ?? null, ending: i.local.ending ?? null, fired: i.local.fired ?? null, pops: i.local.pops ?? NO_POPS, greeted: i.local.greeted ?? false, best: i.local.best ?? null, left: i.local.left ?? null, hindsight: i.local.hindsight ?? null, shell: i.shell }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
@@ -328,14 +336,15 @@ export const slice: Slice<Shape> = {
     const landed = own !== null ? { foe: null, own: own.landing, replay: d.replay, at: d.at } : d.cue.t === "block" && d.cue.edge === "start" && landedIn(d.cue.block) !== null ? { foe: landedOn(d.cue.block.children), replay: d.replay, at: d.at } : (local.landed ?? null);
     const fallen = fallenAt(d, local.fallen ?? null);
     const paid = paidAt(d, local.paid ?? null);
+    const moved = movedAt(d, local.moved ?? null);
     const fired = firedAt(d, local.fired ?? null);
     const pops = poppedAt(d, local.pops ?? NO_POPS);
     const over = turnedIn(d);
     const turned = over === null ? (local.turned ?? NONE_TURNED) : [...(local.turned ?? NONE_TURNED), over];
-    return said === local.said && landed === (local.landed ?? null) && fallen === (local.fallen ?? null) && paid === (local.paid ?? null) && fired === (local.fired ?? null) && pops === (local.pops ?? NO_POPS) && over === null ? local : { ...local, said, landed, fallen, paid, fired, pops, turned, greeted: said === local.said && local.greeted === true };
+    return said === local.said && landed === (local.landed ?? null) && fallen === (local.fallen ?? null) && paid === (local.paid ?? null) && moved === (local.moved ?? null) && fired === (local.fired ?? null) && pops === (local.pops ?? NO_POPS) && over === null ? local : { ...local, said, landed, fallen, paid, moved, fired, pops, turned, greeted: said === local.said && local.greeted === true };
   },
   // Once the player can act, nothing is said over the stage any more, but the last fight's turns (`SAID_TO_READ`): a line said is a moment of the replay, never a word at rest.
-  onSettle: (obs, local) => ({ ...local, said: toRead(local.said) ? local.said : null, landed: null, fallen: null, paid: null, greeted: false, aim: local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local.aim : null }),
+  onSettle: (obs, local) => ({ ...local, said: toRead(local.said) ? local.said : null, landed: null, fallen: null, paid: null, moved: null, greeted: false, aim: local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local.aim : null }),
   cancel,
   // A seam not yet gone through: core keeps it in the step's log alone, so a reload on it would lose it.
   // The story's ending a Last Park win plays: the step chose it, and the over view does not say which (`endingOf`).

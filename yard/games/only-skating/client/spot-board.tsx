@@ -20,10 +20,10 @@ import type { SpotPay, SpotTrickView } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { HOLD } from "./beats.tsx";
 import { Claim, EdgeWord, LAND, LINE_LOOK, afterLine, claimsOf, tookWords } from "./line.tsx";
-import type { End, FightLayout, GlyphName, LineTurn, LineView, Paid } from "./shape.tsx";
+import type { End, FightLayout, GlyphName, LineTurn, LineView, Moved, Paid, Share } from "./shape.tsx";
 import { CONTROL, DROP, FIG, VALUE } from "./shape.tsx";
 import { drawn as setDrawn } from "./skin/sets.ts";
-import { play, run } from "./spot-play.ts";
+import { asked, play, run } from "./spot-play.ts";
 import { spotOf, spotOfFight } from "./spots.ts";
 import { clamp01, useSince } from "./sum.tsx";
 
@@ -197,18 +197,30 @@ export function thingAt(l: Pick<FightLayout, "stage" | "hero" | "foes">, key: st
   return { at: { x: Math.round((l.hero.plate.x + l.hero.plate.w + first) / 2), y: Math.round(l.hero.feet.y) }, own: false };
 }
 
-/** Keeps the thing on the stage where the fight has it, and plays its move as the trick is done. It draws nothing itself. */
-export function useThing(trick: SpotTrickView | null, paid: Paid | null): void {
-  const name = trick === null ? null : (rowOf(trick.key)?.thing ?? null);
-  const far = trick?.at ?? 0;
+/**
+ * Keeps each thing of the place where the fight has it, and plays its move as it moves: to the man it is done to, where it
+ * comes to one (`feet`: where a foe stands, as shares of the stage). What came down on somebody stays on him; what comes
+ * again (the tram, the pram) is back in its place as her next turn begins. It draws nothing itself.
+ */
+export function useThing(trick: SpotTrickView | null, turn: number, moved: Moved | null, feet: (uid: number) => Share | null): void {
+  const things = trick === null ? "" : JSON.stringify(trick.things);
   useEffect(() => {
-    if (name !== null) play(name, far);
-  }, [name, far]);
-  const when = paid === null ? null : `${paid.replay}:${paid.at}`;
+    if (things === "") return;
+    for (const [name, far] of Object.entries(JSON.parse(things) as Record<string, number>)) if (far < 1 || asked.get(name)?.where === undefined) play(name, far);
+  }, [things, turn]);
+  const when = moved === null ? null : `${moved.replay}:${moved.at}`;
   useEffect(() => {
-    if (name !== null && when !== null) run(name, HOLD.trick / 1000);
-  }, [name, when]);
+    if (moved === null) return;
+    const where = moved.foe === null ? null : feet(moved.foe);
+    run(moved.thing, HOLD.trick / 1000, where ?? undefined);
+  }, [when]);
 }
+
+/** Where a foe's feet are, as shares of the stage: whoever has just gone from it has none. */
+export const feetIn = (l: Pick<FightLayout, "stage" | "foes"> | null, uid: number): Share | null => {
+  const f = l?.foes.find((x) => x.uid === uid);
+  return l === null || f === undefined ? null : { x: (f.feet.x - l.stage.x) / l.stage.w, y: (f.feet.y - l.stage.y) / l.stage.h };
+};
 
 /** Chalk round the thing the trick is done to, lit with the board. */
 function ChalkMark(props: { readonly at: Point; readonly lit: boolean; readonly size: number }) {

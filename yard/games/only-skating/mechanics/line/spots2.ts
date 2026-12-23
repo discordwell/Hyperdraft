@@ -13,14 +13,11 @@ import { landingOf } from "./landing.ts";
 import { grabber } from "./ride.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotRow } from "./spot-verbs.ts";
-import { goes, holdsMark, isHard, kindOf, mark, moved, onlyCome, placeHits, placeHitsHer, theirs, waits, walkOff } from "./spot-verbs.ts";
+import { goes, holdsMark, isHard, kindOf, mark, moved, onlyCome, placeHits, placeHitsHer, theirs, tricksOf, waits, walkOff } from "./spot-verbs.ts";
 
 /** The Flyover's gap: from one lip to the other, by what a landing deals. */
 const GAP = { hard: [90, 120], regular: [60, 80] } as const;
 const gap = (hard: boolean): readonly [number, number] => (hard ? GAP.hard : GAP.regular);
-
-/** The tricks of the line, its plain cards left out. */
-const tricksOf = (s: LineState) => s.cards.filter((c) => !c.plain);
 
 /** The longest run of tricks in the line, plain cards aside, each worth more than the one before it. */
 export function rising(s: LineState): number {

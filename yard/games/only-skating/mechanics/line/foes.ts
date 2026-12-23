@@ -35,7 +35,7 @@ import { HIT_FLAGS, KINDS, LINE, LINE_FOE_EVS } from "../types.ts";
 import { ofTheCall } from "./crowd.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
 import { collect } from "./park.ts";
-import { holdsMark } from "./spot-verbs.ts";
+import { holdsMark, paidToGo } from "./spot-verbs.ts";
 
 // ---- the foes' statuses ------------------------------------------------------------------------------------------------
 
@@ -229,7 +229,7 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
         if (by !== null) load(es, k, by);
         return;
       case "wages":
-        if (by !== null) wages(es, k, by);
+        if (by !== null) wages(es, s, k, by);
         return;
       case "aim":
         // Its turn has come, so the aim held (`breakAims`): the hit beside this word is what it does.
@@ -527,16 +527,17 @@ function load(es: EncSim, k: number, by: EnemyUid): void {
  * brought no one (its cap stood full) costs nothing. Round 2's (T5 r4: a call that brought 13 more health each round
  * left a deck that felled every Trooper in a fight it could not end; LN154).
  */
-function wages(es: EncSim, k: number, by: EnemyUid): void {
+function wages(es: EncSim, s: LineState, k: number, by: EnemyUid): void {
   const payer = es.enc.enemies.find((e) => e.uid === by);
   if (payer === undefined || k <= 0 || payer.intent === null) return;
   const kinds = new Set(flatOps(moveOf(es, payer)).flatMap((o) => (o.op === "summon" ? [String(o.enemy)] : [])));
   const now = momentOf(es.enc);
-  const called = es.enc.enemies.filter((e) => e.uid !== by && kinds.has(String(e.enemy)) && String(e.origin).startsWith(`${now}/${String(e.enemy)}#`)).length;
-  if (called === 0) return;
-  const paid = Math.min(payer.hp, k * called);
-  loseHp(es, { unit: "enemy", uid: by }, k * called);
-  emitMech(es, LINE, FOE_EV.wages, paid, () => `${foeName(es, by)} pays ${paid} of its own health for ${called === 1 ? "the one it called" : `the ${called} it called`}.`);
+  const called = es.enc.enemies.filter((e) => e.uid !== by && kinds.has(String(e.enemy)) && String(e.origin).startsWith(`${now}/${String(e.enemy)}#`));
+  if (called.length === 0) return;
+  const paid = Math.min(payer.hp, k * called.length);
+  loseHp(es, { unit: "enemy", uid: by }, k * called.length);
+  emitMech(es, LINE, FOE_EV.wages, paid, () => `${foeName(es, by)} pays ${paid} of its own health for ${called.length === 1 ? "the one it called" : `the ${called.length} it called`}.`);
+  paidToGo(es, s, called.map((e) => e.uid as number));
 }
 
 // ---- helpers -------------------------------------------------------------------------------------------------------------
@@ -618,7 +619,7 @@ function isTrick(es: EncSim, uid: CardUid): boolean {
   return KINDS.some((k) => print[k] > 0);
 }
 
-const cardName = (es: EncSim, uid: number): string => defOf(es.game, es.run, uid as CardUid).name;
+export const cardName = (es: EncSim, uid: number): string => defOf(es.game, es.run, uid as CardUid).name;
 
 /**
  * A foe as the screen names it: its cast name or its name, and its number beside a twin ("Wright 1"). A word said with

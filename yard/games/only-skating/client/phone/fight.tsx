@@ -43,7 +43,7 @@ import { AIMED_LOOK, FEED_LINE, OWN_LAYER, StageTake, choiceSays, costSays, free
 import { PartPops, SentMark } from "../pops.tsx";
 import { Companion } from "../quits.tsx";
 import { TurnedUp } from "../trace.tsx";
-import { PayFlight, SpotBoard, SpotThing, useThing, wouldDo } from "../spot-board.tsx";
+import { PayFlight, SpotBoard, SpotThing, feetIn, useThing, wouldDo } from "../spot-board.tsx";
 import { FallenWords, FoePlate } from "../fallen.tsx";
 import { LandingCount } from "../sum.tsx";
 import { LINE_UID, LandMark, NextIn, SkateMark, Sticker, landRect, landings, lineFace, offWords, skateEnd } from "../line.tsx";
@@ -315,7 +315,7 @@ export function PhoneFight(props: Props) {
   const enc = encounterOf(o);
   const l = phoneLayoutFor(m, box);
   const trick = mechOf(o)?.line.spot.trick ?? null;
-  useThing(trick, m.paid ?? null);
+  useThing(trick, enc?.turn ?? 0, m.moved ?? null, (uid) => feetIn(l, uid));
   if (o === null || enc === null || l === null) return null;
   const v = m.view;
   const presented = v?.encounter ?? null;

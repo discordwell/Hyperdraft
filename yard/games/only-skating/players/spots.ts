@@ -32,6 +32,8 @@ type Board = { readonly seed: number; readonly act: number; readonly from: strin
 type Row = { readonly fight: string; readonly board: number; readonly player: string; readonly arm: "with" | "without" | "goes"; readonly hp: number; readonly took: number; readonly lost: boolean; readonly turns: number; readonly state: SpotNow["state"] | null; readonly won: number; readonly doneAt: number | null };
 
 const plain = (key: string): boolean => FIGHTS[key]?.tier === "normal";
+/** An act's opening fight, met with the deck she comes to the act with: it is fought from a run's boards at such a door, and every other from the boards at the others. */
+const opening = (key: string): boolean => /^a\d-(first|new)-/.test(key);
 const keyOf = new Map(Object.keys(FIGHTS).map((k) => [k.replace(/-/g, "_"), k]));
 
 /** The game with every fight's trick taken off it: the kinds its spot favours count again, as they did before it had one. */
@@ -64,6 +66,9 @@ function boards(act: number, runs: number, from: number, out: string): void {
   for (let n = from; n < from + runs; n++) {
     bot.reset();
     let state = newRun(game, { seed: seed(n * 7919 + 11), difficulty: "hard" });
+    // The first act's opening fight is where a run begins.
+    const first = state.screen.screen === "encounter" ? keyOf.get(state.screen.enc.caseId as string) : undefined;
+    if (act === 1 && first !== undefined && plain(first)) appendFileSync(out, `${JSON.stringify({ seed: n, act, from: first, run: state.run } satisfies Board)}\n`);
     for (let i = 0; i < 20_000 && state.screen.screen !== "over" && state.run.act <= act; i++) {
       const to = next(game, bot, state).state;
       const key = state.screen.screen !== "encounter" && to.screen.screen === "encounter" ? keyOf.get(to.screen.enc.caseId as string) : undefined;
@@ -122,8 +127,8 @@ function trickIn(g: Game, state: GameState, action: Action, place: boolean): boo
   return said.includes('"spotDone"') || (place && said.includes('"spotMoved"'));
 }
 
-/** The boards kept for a fight's act (`--boards`). */
-export const boardsOf = (key: string, dir: string): readonly Board[] => linesOf<Board>(join(dir, `boards-${FIGHTS[key]!.act}.jsonl`));
+/** The boards kept for a fight (`--boards`): its act's, an opening fight's own or the others'. */
+export const boardsOf = (key: string, dir: string): readonly Board[] => linesOf<Board>(join(dir, `boards-${FIGHTS[key]!.act}.jsonl`)).filter((b) => opening(b.from) === opening(key));
 
 /** A fight played out from a board by the careful player: how it opened, each key he pressed, and which of them did the trick (-1: none). */
 export function playedOut(key: string, board: Board, arm: "with" | "goes"): { readonly start: GameState; readonly keys: readonly string[]; readonly trickAt: number; readonly row: ReturnType<typeof fought> } {
@@ -168,7 +173,7 @@ function main(argv: readonly string[]): void {
   const keys = (flag("fight") ?? flag("state") ?? "").split(",").filter((k) => plain(k));
   if (keys.length === 0) throw new Error("--fight or --state: an ordinary fight's key");
   if (flag("state") !== undefined) {
-    const held = linesOf<Board>(file(FIGHTS[keys[0]!]!.act));
+    const held = boardsOf(keys[0]!, dir);
     const board = held[Number(flag("board") ?? 0) % held.length]!;
     const player = flag("players");
     const pressed: string[] = [];
@@ -185,7 +190,7 @@ function main(argv: readonly string[]): void {
   let n = 0;
   for (const key of keys) {
     if (rowOf(key) === null) console.error(`${key} has no trick`);
-    const held = linesOf<Board>(file(FIGHTS[key]!.act));
+    const held = boardsOf(key, dir);
     // Spread over the runs, not the first run's stops one after another.
     const by = Math.max(1, Math.floor(held.length / Number(flag("boards-of") ?? 12)));
     for (let i = 0; i < Number(flag("boards-of") ?? 12) && i * by < held.length; i++)

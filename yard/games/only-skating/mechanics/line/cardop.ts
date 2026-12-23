@@ -26,7 +26,7 @@ import { ANSWER_FIRST, crowdAsks, crowdCount, ofTheCall } from "./crowd.ts";
 import { cardLineOf, heavyPoints, isPlain, pointsAt } from "./data.ts";
 import { hushedNow, trickAgainstSign, trickTooMany } from "./habits.ts";
 import { partDid } from "./parts.ts";
-import { spotDrawn, spotMinds, spotPlayed } from "./spots.ts";
+import { spotDrawn, spotMinds, spotPlayed, spotStops } from "./spots.ts";
 import { lineTuning } from "./tuning.ts";
 import { numberWord, trickOpWords } from "./words.ts";
 
@@ -46,9 +46,10 @@ function dataOf(es: EncSim, uid: CardUid): { readonly d: CardLine; readonly tier
   return d === null ? null : { d, tier: es.run.deck[uid]!.tier };
 }
 
-/** The kind of trick that scores nothing now: the last trick's in the line, on a heckled turn; null where nothing is stale. */
+/** The kind of trick that scores nothing now: one the place has stopped up (`spotStops`), or on a heckled turn the last trick's in the line; null where nothing is stale. */
 export function staleKind(es: EncSim, s: LineState): Kind | null {
-  const last = s.heckled ? [...s.cards].reverse().find((c) => !c.plain) : undefined;
+  if (!s.heckled) return spotStops(es, s);
+  const last = [...s.cards].reverse().find((c) => !c.plain);
   const at = last === undefined ? null : dataOf(es, last.uid as CardUid);
   return at === null ? null : kindHere(es, s, at.d, at.tier);
 }

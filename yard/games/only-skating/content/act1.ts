@@ -32,7 +32,7 @@ import { DEBT, KINDS, LINE, SHAPE_KIND } from "../mechanics/types.ts";
 import { habitTrait, getsUpTrait } from "../mechanics/line/habits.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
 import type { ActPack, FoeKey, FoeKind, FoeSpec } from "./keys.ts";
-import { FIGHTS, FIGHT_KEYS, FOES, fight, foe } from "./keys.ts";
+import { FIGHTS, FIGHT_KEYS, FOES, NEWCOMER, fight, foe } from "./keys.ts";
 import { levelled } from "./level.ts";
 
 // ---- a foe's acts and role ----------------------------------------------------------------------------------------------
@@ -234,7 +234,7 @@ export const ACT1_FOES: Readonly<Partial<Record<FoeKey, Foe>>> = {
   handful: { name: "Handful", hp: 11, habit: { does: "worms", n: 1 }, cycle: [move("Nibble", "knife", hit(5)), move("Tickle", "fist", hit(6))] },
   bedtime: { name: "Bedtime", hp: 32, habit: { does: "upLate", n: 3 }, cycle: [move("Tick", "club", hit(6)), move("Tock", "club", hit(6)), move("Lights Out", "knife", hit(12))] },
   inspector: { name: "The Inspector", hp: 35, habit: { does: "unimpressed", n: 12 }, cycle: [move("Clipboard", "club", hit(10)), move("Tick a Box", "fist", block(8), hit(6)), move("Fail", "club", hit(14))] },
-  quiet: { name: "Quiet Please", hp: 34, habit: { does: "hush", n: 3 }, cycle: [move("Shh", "fist", hit(8)), move("Shh!", "fist", hit(11)), move("SHH", "fist", hit(15))] },
+  quiet: { name: "Quiet Please", hp: 34, habit: { does: "hush", n: 3 }, cycle: [move("Shh", "fist", hit(7)), move("Shh!", "fist", hit(10)), move("SHH", "fist", hit(14))] },
   lost: { name: "Lost Property", hp: 33, habit: { does: "keeps", n: 4 }, cycle: [move("Umbrella", "knife", hit(10)), move("Rummage", "fist", hits(5, 2)), move("Chew", "club", hit(12))] },
   old_no: {
     name: "Old No",
@@ -334,14 +334,14 @@ export const SPOT_KINDS: Readonly<Record<string, readonly Kind[]>> = {
 
 /**
  * A fight's line data (types.ts `CaseLine`): its spot's shape and kinds, the spot's own trick where an ordinary fight has
- * a row in the table (mechanics/line/spots.ts), the Ultimate bonus where it stands, the Last Park. A spot whose first kind is not its shape's, or that wears a kind twice, fails as the pack loads.
+ * a row in the table (mechanics/line/spots.ts), bare floor in a new player's first fight, the Ultimate bonus where it stands, the Last Park. A spot whose first kind is not its shape's, or that wears a kind twice, fails as the pack loads.
  */
 export function spotOf(key: string, kinds: readonly Kind[] | undefined = SPOT_KINDS[key]): CaseLine {
   const f = FIGHTS[key];
   if (f === undefined || kinds === undefined) throw new Error(`content: no fight or no spot kinds for ${key}`);
   if (kinds[0] !== SHAPE_KIND[f.spot] || new Set(kinds).size !== kinds.length) throw new Error(`content: ${key}'s spot is a ${f.spot}, whose first kind is ${SHAPE_KIND[f.spot]}; it wears ${kinds.join(", ")}`);
   if (f.act === 4) return { spot: f.spot, kinds, ultimate: "always", park: true };
-  return { spot: f.spot, kinds, ...(f.tier === "normal" && rowOf(key) !== null ? { trick: key } : {}) };
+  return { spot: f.spot, kinds, ...(f.tier === "normal" && rowOf(key) !== null ? { trick: key } : key === NEWCOMER ? { bare: true as const } : {}) };
 }
 
 // ---- a fight's way in (LN548; story 7: "every way in is one spoken line or a zine note") ---------------------------------
@@ -516,15 +516,15 @@ export const ACT1_ROOMS: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a1-new-boots": ["trooper", "trooper"], // boots, one fewer, and a turn late
   "a1-first-shrine": ["wright", "wright"], // wrights_bottom
   "a1-first-bell": ["sister", "sister"], // morning_bell
-  "a1-sacks": ["trooper", "trooper", "sergeant"], // pressed_men
+  "a1-sacks": ["trooper", "sergeant", "trooper"], // pressed_men: he stands between the two he pressed
   "a1-pilgrims": ["sister", "sister"], // holy_stair
   "a1-knees": ["sister", "sister"], // holy_stair's party and spot
   "a1-hung": ["wright", "wright"], // shrine
   "a1-rite": ["wright", "wright"], // shrine's party
   "a1-poster": ["provost", "trooper"], // wanted
-  "a1-bells": ["trooper", "trooper", "sergeant"], // bell_tower
+  "a1-bells": ["trooper", "sergeant", "trooper"], // bell_tower: a man under each bell, the second one's the Sergeant
   "a1-curfew": ["provost", "sister"], // his whistle ends her ride, and each trick she plays to land is a blow of hers
-  "a1-shares": ["wright", "trooper", "trooper"], // he holds a trick of hers behind two who hit harder together
+  "a1-shares": ["wright", "trooper", "trooper", "trooper"], // he holds a trick of hers behind two who hit harder together
   "a1-example": ["marshal"], // the_provost
   "a1-walker": ["shrine_walker"], // walking_cathedral
   "a1-orders": ["knight_captain"], // the_unbending

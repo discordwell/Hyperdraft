@@ -288,9 +288,11 @@ export type SpotPay = { readonly for?: Kind } & (
  * What this end of the turn would do at the spot: how much of it, for a trick that has a number; what comes of it, in a
  * sentence; what this end's button calls it, where that isn't the row's name; the foe it is done to; and what it pays
  * where that isn't all the row says. A `step` brings the trick on and doesn't finish it: nothing is paid yet. `ends`: the
- * fight is over with it.
+ * fight is over with it. `thing`: what moves on the stage as this is done, where it isn't the row's, or where a step moves
+ * something whole (one bell of three, the tram); it goes to `foe` where it is a thing that comes to somebody. `later`: the
+ * button says it, and the place does it as her turn ends (`SpotRow.turnEnds`), so a landing in the middle of a turn does not.
  */
-export type SpotDid = { readonly n: number; readonly says: string; readonly name?: string; readonly foe?: number; readonly step?: true; readonly ends?: true; readonly pays?: readonly SpotPay[] };
+export type SpotDid = { readonly n: number; readonly says: string; readonly name?: string; readonly thing?: string; readonly foe?: number; readonly later?: true; readonly step?: true; readonly ends?: true; readonly pays?: readonly SpotPay[] };
 
 /**
  * Where a spot's trick stands in a fight: open until it is done or can't be any more; the row's own count and list
@@ -298,8 +300,13 @@ export type SpotDid = { readonly n: number; readonly says: string; readonly name
  */
 export type SpotNow = { readonly key: string; state: "open" | "done" | "gone"; n: number; on: number[]; won: number };
 
-/** The trick as a screen reads it, its sentence and its exact rule at the run's difficulty: how far along the thing on the stage is as the page rests, 0 to 1, and what stands now in a few words, or null. */
-export type SpotTrickView = { readonly key: string; readonly state: SpotNow["state"]; readonly n: number; readonly on: readonly number[]; readonly at: number; readonly note: string | null; readonly says: string; readonly rule: string };
+/** The trick as a screen reads it, its sentence and its exact rule at the run's difficulty: how far along each thing on the stage is as the page rests, 0 to 1, by its name there, and what stands now in a few words, or null. */
+export type SpotTrickView = { readonly key: string; readonly state: SpotNow["state"]; readonly n: number; readonly on: readonly number[]; readonly things: Readonly<Record<string, number>>; readonly note: string | null; readonly says: string; readonly rule: string };
+
+/** What the line's `spotDone` carries: what the trick pays, and what moves on the stage as it is done. */
+export type SpotDone = { readonly pays: readonly SpotPay[]; readonly thing: string };
+/** What its `spotMoved` carries: how far along the row's own thing is now, or the `thing` that moves whole. */
+export type SpotMoved = { readonly at: number; readonly thing?: string };
 
 // ---- the line's fight state (2.1 to 2.6; 9.1) ----------------------------------------------------------------------------
 
@@ -568,9 +575,9 @@ export const LINE_EV = {
   receiver: "receiver",
   /** She skated with Velvet: the secret ending. */
   skated: "skated",
-  /** The spot's trick is done; n: its number; about.own: what it pays (`SpotPay[]`). What it pays at once follows it. */
+  /** The spot's trick is done; n: its number; about.own: what it pays and what moves (`SpotDone`); about.foe: whom it is done to. What it pays at once follows it. */
   spotDone: "spotDone",
-  /** The place did something by itself, or its thing moved on; n: the row's count now. */
+  /** The place did something by itself, or its thing moved on; n: the row's count now; about.own: what moves (`SpotMoved`); about.foe: whom it is done to. */
   spotMoved: "spotMoved",
   /** She told the crowd what she came for; n: the kind's place in `KINDS`. */
   called: "called",

@@ -58,7 +58,7 @@ import { CrowdAsk, CrowdSign } from "./crowd.tsx";
 import { PartPops, SentMark } from "./pops.tsx";
 import { Companion } from "./quits.tsx";
 import { TurnedUp } from "./trace.tsx";
-import { PayFlight, SpotBoard, SpotThing, useThing, wouldDo } from "./spot-board.tsx";
+import { PayFlight, SpotBoard, SpotThing, feetIn, useThing, wouldDo } from "./spot-board.tsx";
 import { FallenWords, FoePlate } from "./fallen.tsx";
 import { LandingCount } from "./sum.tsx";
 import { LINE_UID, LandMark, Line, NextIn, SEEN_LINE, SkateMark, Sticker, bibleWord, featTerm, landRect, landings, lineFace, offWords, skateEnd } from "./line.tsx";
@@ -360,7 +360,7 @@ export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, m
     if (m.hush?.next === true) return { glyph: "hush", says: "0" };
     if (m.long?.left === 0) return { glyph: "long", says: `\u2212${m.long.hits}` };
     if (mech.line.board?.on === "no" && kind !== null && kind === mech.line.board.refused) return { glyph: `no-${kind}`, says: "0" };
-    if (stale !== null && kind === stale) return { glyph: "heckled", says: "0" };
+    if (stale !== null && kind === stale) return { glyph: mech.line.marks.heckled ? "heckled" : `no-${kind}`, says: "0" };
   }
   if (m.eats === (h.uid as number)) return { glyph: "eaten", says: null };
   if (mech.line.chipper?.chips.includes(h.uid as number) === true) return { glyph: "chip", says: "Free" };
@@ -516,7 +516,7 @@ export function Fight(props: Props) {
   const o = pageObs(m);
   const enc = encounterOf(o);
   const trick = mechOf(o)?.line.spot.trick ?? null;
-  useThing(trick, m.paid ?? null);
+  useThing(trick, enc?.turn ?? 0, m.moved ?? null, (uid) => (enc === null ? null : feetIn(layoutFor(box, laidFoes(m) ?? enc), uid)));
   if (o === null || enc === null) return null;
   const v = m.view;
   const presented = v?.encounter ?? null;
