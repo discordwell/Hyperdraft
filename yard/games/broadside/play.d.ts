@@ -95,7 +95,7 @@ declare module "*/pieces/plate.js" {
   export const plate: (who: string) => string;
 }
 declare module "*/pieces/palette.js" {
-  export const INK: Readonly<Record<"space" | "star" | "night" | "dusk" | "day" | "her" | "herToo" | "herDark" | "herEdge" | "hers" | "hersToo" | "hersMark" | "him" | "himToo" | "himDark" | "himEdge" | "foe" | "foeToo" | "foeMark" | "lamp" | "fire" | "ice" | "rock", string>>;
+  export const INK: Readonly<Record<"space" | "star" | "night" | "dusk" | "day" | "her" | "herToo" | "herSide" | "herDark" | "herEdge" | "hers" | "hersToo" | "hersMark" | "him" | "himToo" | "himDark" | "himEdge" | "foe" | "foeToo" | "foeMark" | "lamp" | "fire" | "ice" | "rock", string>>;
 }
 
 declare module "*/run/sailor.mjs" {
