@@ -382,15 +382,15 @@ function Stops() {
 }
 
 /** Cards that hold a monster: a cord on the floor between the two. */
-function Cords({ block }: { block: (id: string) => Block | null }) {
+function Cords({ block, away }: { block: (id: string) => Block | null; away: string | null | undefined }) {
   const court = useCourt(), { board } = usePlay<DuelBoard>();
   const cords = (['foe', 'you'] as const).flatMap((side) => board[side].backs.flatMap((id, slot) => {
     const on = id === null ? null : board.cards[id]?.holds, to = on ? block(on) : null;
     if (!id || !to) return [];
     const from = court.back(side, slot, board[side].backs, true), a = court.project(from.x, 0, from.z), b = court.project(to.x, 0, to.z);
-    return [{ id, ties: `${id} ${on}`, tone: board.cards[id].kind, d: `M${a.join(' ')}L${b.join(' ')}` }];
+    return [{ id, slack: on === away, ties: `${id} ${on}`, tone: board.cards[id].kind, d: `M${a.join(' ')}L${b.join(' ')}` }];
   }));
-  return <svg className="yg-cords" aria-hidden>{cords.map((c) => <path key={c.id} d={c.d} data-tone={c.tone} data-ties={c.ties} />)}</svg>;
+  return <svg className="yg-cords" aria-hidden>{cords.map((c) => <path key={c.id} d={c.d} data-tone={c.tone} data-ties={c.ties} data-slack={c.slack ? '' : undefined} />)}</svg>;
 }
 
 export function Field({ risen }: { risen: readonly string[] }) {
@@ -422,7 +422,7 @@ export function Field({ risen }: { risen: readonly string[] }) {
       <svg className="yg-pits" aria-hidden>
         {pits.map((p) => <g key={p.key} data-side={p.side} data-open={p.side === 'you' && p.row === 'backs' && !court.phone && open.includes(p.i) ? '' : undefined}><path className="yg-bed" d={p.bed} /><path className="yg-bank" d={p.bank} /><path className="yg-lit" d={p.lit} /></g>)}
       </svg>
-      <Cords block={block} />
+      <Cords block={block} away={fight?.a ?? hold?.source} />
       {stands('foe')}
       {lies('foe')}
       <Acts />
