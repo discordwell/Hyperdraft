@@ -48,3 +48,26 @@ In the test, seed by seed, 48 were won only by trials and 15 only by the own cho
 
 - **Told** is the same player told what each card is worth by the runs of `find-cards.ts`, a table made once for a build. It costs a run nothing, so try it first: on Last Train it did as well as trials. On Delve! its table held a pass better than nearly every card, and trials won twice as many.
 - What a choice costs: 9 to 14 trial fights, 5 to 12 processor seconds on a busy machine, about two thirds of a run's time. A run by trials also goes on longer, because it is lost later.
+
+## A deck chosen from a collection (`--draft deck`, 2026-12-23)
+
+The same command with `--draft deck` lays `src/deck-trials.ts` on the player. It is for a game that keeps some of the cards a run owns out of its fights, and plays an ordinary deck too. What it does beyond the trials above:
+
+- A pass is worth what it pays, in health and money, and a card is taken only where its deck beats the passed one twice, the second time on fresh rolls.
+- A new card is tried in for the card the game puts out by itself, and in for the ones the trials like least. Where no card is plainly worth its place, each is tried beside each card at home as well, for two that only work together.
+- Between fights the deck is changed by one swap at a time.
+- The best of many pairs or swaps is mostly luck, so one of these has to be plainly ahead, and then win again.
+
+Hard, the same player, seeds that no setting was chosen on (confirm 400 on):
+
+| Won | Delve! 2a30fb78f | Last Train 22f16ea82 | Pelagic a4530e9e2 |
+| --- | --- | --- | --- |
+| `--draft deck` | 32 of 60 (41 to 65) | 39 of 60 (52 to 76) | 36 of 60 (47 to 71) |
+| the player's own choice | 21 of 60 (24 to 48) | 10 of 60 (9 to 28) | 27 of 60 (33 to 58) |
+| `--draft trials` | 34 of 60 (44 to 68) | 34 of 60 (44 to 68) | 12 of 30, where deck won 17 |
+| no card ever | 4 of 60 (3 to 16) | 4 of 60 (3 to 16) | 4 of 30 (5 to 30) |
+| cards taken by deck | 230 of 633 | 514 of 1150 | 420 of 1115 |
+
+- **An ordinary deck: as good as trials and no better, so trials stay.** Together 71 of 120 against 68 (20 seeds only by deck, 17 only by trials). With the look one turn on, on Delve! d2778e9ff, trials won 45 of 60 and deck 39 (only trials 10, only deck 4, p 0.18). It takes half as many cards as trials do.
+- **A deck from a collection: it leans to a gain that sixty seeds do not prove.** On Pelagic 18 seeds were won only by it and 9 only by the own choice: 15 points of a hundred more, 95% interval -2 to 32, p 0.12. So no player takes it up by itself.
+- **Swaps between fights win next to nothing there.** On seven stops of Acts 2 and 3 a deck chosen by 192 trial fights was worth as much as the one the game leaves by its own rule, that the card cast least goes home (0.00 of a health bar a hard fight, 95% interval -0.05 to 0.05).
