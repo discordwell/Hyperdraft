@@ -129,8 +129,8 @@ export function HandCardButton(props: {
   const { card, slot: r } = props;
   // However long it is held, the face opens no words of its own: let go, the card is lifted, and the large one says them all.
   return (
-    <div className="ph-slot" onPointerDown={(e) => tips.touchCancel(e)} data-tip-through="" data-flies="" data-lifted={props.lifted ? "" : undefined} data-float={card.uid} data-dark={props.live ? undefined : ""} style={{ left: r.x, top: r.y, width: r.w, height: r.h, zIndex: props.z }}>
-      <div className="ph-rides" style={{ "--foot": `${r.h - WET}px` } as CSSProperties}>
+    <div className="ph-place" data-float={card.uid} data-dark={props.live ? undefined : ""} style={{ left: r.x, top: r.y, width: r.w, height: r.h, zIndex: props.z }}>
+      <div className="ph-slot" onPointerDown={(e) => tips.touchCancel(e)} data-tip-through="" data-flies="" data-lifted={props.lifted ? "" : undefined} data-dark={props.live ? undefined : ""} style={{ "--foot": `${r.h - WET}px` } as CSSProperties}>
         <UiButton control="aim" label={card.name} selected={props.lifted} onClick={props.onPick} attrs={{ "data-fan": "hand" }} style={{ position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0 }}>
           <Card face={restFace(card)} w={r.w} h={r.h} zone="hand" playable={props.live} kindWord={false} selected={props.lifted} spine says={props.says} onPointerDown={props.onDrag} />
         </UiButton>

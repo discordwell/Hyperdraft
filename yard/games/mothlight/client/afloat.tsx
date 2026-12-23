@@ -139,7 +139,7 @@ type Spark = { readonly n: number; readonly i: number; readonly x: number; reado
  * turn's end lights the wick. `asks`: what the card pointed at would burn. `short`: it asks for more than there is.
  */
 export function Dish(props: { readonly n: number | null; readonly at: Rect; readonly last: boolean; readonly asks: number; readonly short: boolean; readonly played: PlayedCard | null; readonly stands: ReadonlyMap<number, Stand>; readonly pace: number }) {
-  const { n, at, last, asks, pace } = props, k = at.w / DISH.w, u = at.w / 122;
+  const { n, at, last, asks, pace } = props, k = at.w / DISH.w, u = at.w / 122, number = Math.max(32, 54 * u);
   const seats = SEATS[Math.min(n ?? 0, SEATS.length - 1)]!;
   const had = useRef(n), stood = useRef(new Map<number, Rect>()), made = useRef(0), box = useRef<HTMLDivElement>(null);
   const [sparks, set] = useState<readonly Spark[]>([]);
@@ -166,7 +166,7 @@ export function Dish(props: { readonly n: number | null; readonly at: Rect; read
         const size = TALL * u;
         return <span key={i} className="dish-flame" data-asked={i >= seats.length - asks ? "" : undefined} style={{ left: foot.x - size * 0.3, top: foot.y - size, width: size * 0.6, height: size, translate: `${x * u}px ${y * u}px`, "--tall": last && seats.length === 1 ? 1.22 : t, "--i": i, "--t": `${(1.7 + wave(i + 3) * 1.1).toFixed(2)}s` } as Vars}><img src={flameUrl(last)} alt="" draggable={false} /></span>;
       })}
-      <span className="display" data-value-of="energy" style={{ top: at.h - (DISH.h - 74) * k, fontSize: Math.max(32, 54 * u) }}>{n ?? ""}</span>
+      <span className="display" data-value-of="energy" style={{ top: at.h - (DISH.h - 120) * k - 0.58 * number, fontSize: number }}>{n ?? ""}</span>
       {sparks.map((s) => <Flying key={s.n} {...s} pace={pace} onOver={() => set((all) => all.filter((x) => x.n !== s.n))} />)}
     </div>
   );

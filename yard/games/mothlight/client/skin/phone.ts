@@ -4,7 +4,6 @@
 
 import type { CSSProperties } from "react";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
-import { LIFT } from "../phone/layout.ts";
 
 export const scaled = (box: DesignBox): CSSProperties => ({ "--k": 1 / Math.min(1, box.scale) }) as CSSProperties;
 
@@ -61,8 +60,7 @@ const CSS = `
 .ph-away { touch-action: manipulation; }
 
 /* The hand */
-.ph-slot { position: absolute; transition: transform 120ms ease-out; }
-.ph-slot[data-lifted] { transform: translateY(-${LIFT}px); }
+.ph-slot { position: absolute; }
 /* One thin ring: the shell's two, and a glow round them, lay over the name of the card before it. */
 .ph-slot[data-lifted] button[data-selected] { outline: none; }
 .ph-slot[data-lifted] .card { outline: 3px solid rgb(${LAMP}); outline-offset: -1px; }

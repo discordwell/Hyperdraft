@@ -238,7 +238,7 @@ it("shows the place of the card the dark has taken from the first hand, until a 
 // Regression (750 by 340, 2026-12-23): it lay under the last card of a hand that is a fan, and read "st to the dark".
 it("lays the place the dark has taken over the last card, as each card lies over the one before it", () => {
   const dark = fight(Array.from({ length: 12 }, () => "fold"), { room: "2_pier", lit: 0 });
-  const html = drawn(dark, phoneBox(750, 340)), layers = [...html.matchAll(/z-index:(\d+)[^>]*>(?=<button[^>]*data-fan="hand")/g)].map((x) => Number(x[1]));
+  const html = drawn(dark, phoneBox(750, 340)), layers = [...html.matchAll(/class="ph-place"[^>]*z-index:(\d+)/g)].map((x) => Number(x[1]));
   expect(layers.length).toBeGreaterThan(2);
   expect(Number(/data-region="lost-to-dark"[^>]*z-index:(\d+)/.exec(html)?.[1])).toBe(Math.max(...layers) + 1);
 });
