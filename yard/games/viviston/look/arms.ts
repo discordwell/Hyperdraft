@@ -26,7 +26,7 @@ const FOLDS = 0.34;
 /** How round the middle of an elbow is, in halves of a wrist, and how much of its length an arm goes over into her skin where it grows out of her. */
 const ELBOW = 1.0, FOOT = 0.20;
 /** The same for an arm that comes over her back and down with what it holds: it is bent far more, and has no corner on its inner side (asked for so, 2026-12-23). */
-const BOWED = 2.3;
+const CREST = 2.3;
 /** How much thicker than its wrist an arm that reaches far is where it leaves her, at most: at its whole length it was a trunk (asked for so, 2026-12-23). */
 const THICK = 1.35;
 /** How high over her back an arm is clear of the hands that rest there, in halves of its breadth. */
@@ -77,7 +77,7 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
     const long = Math.max(1, away(begins, whole)), x = (whole.x - begins.x) / long, y = (whole.y - begins.y) / long, wrist = { x: begins.x - x * ROUND * half[0], y: begins.y - y * ROUND * half[0] }, thin = half[0] / ARM.wrist, deep = (34 / 42) * r.size * 0.6, root = { x: r.root.x - (r.out?.x ?? 0) * deep, y: r.root.y - (r.out?.y ?? -1) * deep };
     // The light comes from the upper left, whichever way it goes: it changes its side only when that is plain.
     const lit = 0.8 * x - 0.6 * y, up = Math.abs(lit) < 0.25 ? (sides.get(r.id) ?? 1) : lit < 0 ? -1 : 1; sides.set(r.id, up);
-    stretch(g, { root, elbow, wrist, arm: Math.max(thin, away(root, wrist) / (ARM.w * 1.5)), thin, bright: 1 - 0.4 * dim, pale: 0.6 * dim, begins, ends: whole, half, up, hand: shade.of, shade: { ...shade, half: shade.half * up }, grows: null, past, round: BOWED }); g.filter = 'none';
+    stretch(g, { root, elbow, wrist, arm: Math.max(thin, away(root, wrist) / (ARM.w * 1.5)), thin, bright: 1 - 0.4 * dim, pale: 0.6 * dim, begins, ends: whole, half, up, hand: shade.of, shade: { ...shade, half: shade.half * up }, grows: null, past, round: CREST }); g.filter = 'none';
   }
   const sides = new Map<string, number>();
   const shine = (g: CanvasRenderingContext2D, bright: number, pale: number): void => { g.filter = Math.abs(bright - 1) > 0.002 || pale > 0.02 ? `brightness(${bright.toFixed(2)}) saturate(${(1 - 0.5 * pale).toFixed(2)})` : 'none'; };

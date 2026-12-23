@@ -23,10 +23,12 @@ import { TAUGHT, steps } from "./steps.ts";
 import { fightOf, table } from "./table.ts";
 import { first, hear, leave, now } from "./when.ts";
 
+// The turn is not to be ended while the container is carried anywhere else than before its rib: the button is dark then (asked for so, 2026-12-23).
 // Its box keeps its size, and Skip its place: Skip came to stand where Next had been, and a second press there left the lesson (2026-12-23).
 const CSS = `
 .hf-lesson .hf-bar { visibility: hidden; }
 .hf-lesson[data-waits="end"] .hf-go:not(:disabled) { outline: 3px solid var(--game-lamp); outline-offset: 5px; }
+.hf-lesson[data-waits="order"] .hf-go.hf-go { opacity: .5; box-shadow: none; } .hf-lesson[data-waits="order"] .hf-go.hf-next::before { opacity: 0; }
 .hf-ask { position: fixed; z-index: 8; user-select: none; -webkit-user-select: none; box-sizing: border-box; left: 50%; top: 14px; transform: translateX(-50%); width: min(1000px, calc(100vw - 32px)); min-height: 76px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 2px 20px; padding: 10px 14px 12px 20px; background: var(--game-lamp); color: #1c1710; border-radius: 14px 4px 15px 5px; box-shadow: 0 5px 18px rgba(8,16,16,.5); font: 700 19px/1.25 "Averia Serif", serif; }
 .hf-ask[data-out] { opacity: 0; transition: opacity .3s; pointer-events: none; }
 .hf-ask small { display: block; font: 400 max(var(--least), 14px)/1.2 "Averia Sans", sans-serif; white-space: nowrap; } .hf-ask h2 { margin: 0; font: 700 24px/1.15 "Averia Serif", serif; white-space: nowrap; } .hf-ask p { margin: 0; text-wrap: balance; }

@@ -50,10 +50,11 @@ export const steps = (): readonly Step<State>[] => [
   },
   {
     // "The container took the blow": the lead's words, 2026-12-23.
-    over: "Cover", state: position({ hands: ["palm"], ships: [{ kind: "wrecker", hull: 13, strikes: 4 }] }), moves: /^grab:a0:c/, also: /^put:c/, given: (s) => box(s) !== undefined,
-    asks: (s) => `The ship will strike for ${ship(s, "f1")?.acts[0]?.n}. Drag the hand onto a container.`,
-    then: [(s) => (box(s)?.rib === ship(s, "f1")?.acts[0]?.rib ? "The container stands in front of the rib. End the turn." : "The blow comes to another rib. Drag the container there.")],
-    good: (s) => wounded(s) === 0, answer: (s) => `The container took the blow, and has ${box(s)?.n} left.`, wrong: "The container stood in front of another rib, and the blow opened a wound.",
+    over: "Cover", state: position({ hands: ["palm"], ships: [{ kind: "wrecker", hull: 13, strikes: 4 }] }), // Only before the rib that is struck it is done, and nowhere else (asked for so, 2026-12-23).
+    moves: /^(grab:a0|put):c/, also: /^put:c/, given: (s) => box(s) !== undefined && box(s)?.rib === ship(s, "f1")?.acts[0]?.rib,
+    asks: (s) => (box(s) === undefined ? `The ship will strike for ${ship(s, "f1")?.acts[0]?.n}. Drag the hand onto a container.` : "Drag it in front of the rib that is struck."),
+    then: ["The container stands in front of the rib. End the turn."],
+    good: (s) => wounded(s) === 0, answer: (s) => `The container took the blow, and has ${box(s)?.n} left.`,
   },
   {
     over: "Catch", state: position({ hands: ["palm", "palm", "palm"], ships: [{ kind: "wrecker", hull: 13, strikes: 1 }] }), moves: /^grab:a\d:f1$/, given: (s) => door.ask(s).caught("f1"),
@@ -62,7 +63,7 @@ export const steps = (): readonly Step<State>[] => [
     good: (s) => wounded(s) === 0, answer: (s, was) => `It did not strike, and lost ${(ship(was, "f1")?.hull ?? 0) - (ship(s, "f1")?.hull ?? 0)}.`,
   },
   {
-    over: "Throw", state: position({ hands: ["greatArm"], ships: [{ kind: "bumboat", hull: 6, tame: true }, { kind: "wrecker", hull: 4, strikes: 2 }], on: { a0: ["f1", 6] } }), moves: /^throw:f1:f2$/, given: (s) => ship(s, "f1")?.tame !== true,
+    over: "Throw", state: position({ hands: ["greatArm"], ships: [{ kind: "tagalong", hull: 6, tame: true }, { kind: "wrecker", hull: 4, strikes: 2 }], on: { a0: ["f1", 6] } }), moves: /^throw:f1:f2$/, given: (s) => ship(s, "f1")?.tame !== true,
     asks: "The ship in the hand was caught last turn too, so it can be thrown. Drag that ship onto the other one.", then: [],
     good: (s) => ship(s, "f2") === undefined, answer: (_, was) => { const n = ship(was, "f2")?.hull; return `The smaller hull was ${n}, so each lost ${n}. The ${nameOf(ship(was, "f2")?.kind ?? "")} broke.`; },
   },
