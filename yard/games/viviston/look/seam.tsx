@@ -9,7 +9,7 @@ import { calm, under } from '../client/her-layer.tsx';
 import { pace } from '../client/move/pace.ts';
 import { placeOf } from '../client/pages.tsx';
 import type { Props } from '../client/parts.tsx';
-import { Go, Page, barOf } from '../client/parts.tsx';
+import { Go, Page, barOf, isPhone } from '../client/parts.tsx';
 import { CHART, SEAM } from '../client/words.ts';
 import { picture } from './art.ts';
 import { fitted } from './calls/call.ts';
@@ -70,7 +70,7 @@ function Wreck({ src, wide, turn, plate, k }: Piece & { readonly k: number }) {
 }
 
 export function CrossingPage(props: Props) {
-  const { box: shown, model } = props, { obs, purse } = model, page = placeOf(props, 'seam'), [host, setHost] = useState<HTMLElement | null>(null), crew = useRef<Crew | null>(null), act = obs?.act === 1 ? 1 : 2, scene = fitted(shown, { her: () => FLIES[act] }), { k, box: laid } = scene, arms = obs?.arms.length ?? 0;
+  const { box: shown, model } = props, { obs, purse } = model, page = placeOf(props, 'seam'), [host, setHost] = useState<HTMLElement | null>(null), crew = useRef<Crew | null>(null), act = obs?.act === 1 ? 1 : 2, /** A phone shows the same page, as small as it is; only its words are larger there. */ phone = isPhone(shown), { form: _, ...desk } = shown, scene = fitted(desk, { her: () => FLIES[act] }), { k, box: laid } = scene, arms = obs?.arms.length ?? 0;
   /** A press anywhere, and all of it is there. */ const [past, setPast] = useState(calm), [on, setOn] = useState(calm), /** Her blood has gone up. */ [healed, setHealed] = useState(calm);
   useEffect(() => { setOn(true); const press = (): void => { setPast(true); setHealed(true); }, heals = setTimeout(() => setHealed(true), HEALS * pace()); addEventListener('pointerdown', press); addEventListener('keydown', press); return () => { clearTimeout(heals); removeEventListener('pointerdown', press); removeEventListener('keydown', press); }; }, []);
   // Her hands lie as everywhere: from one place for all pages.
@@ -78,7 +78,7 @@ export function CrossingPage(props: Props) {
   useEffect(() => crew.current?.lies(arms, laid, scene.inside), [host, arms, shown]);
   const mends = page?.mends ?? 0, seen = useMemo(() => (healed && mends > 0 ? { ...model, purse: { ...purse, blood: purse.blood + mends } } : model), [model, purse, healed, mends]);
   if (page === null || obs === null) return null;
-  const { city, says } = aheadOf(act, viewOf(laid)), { lights, lightsMax, containers } = obs, more = containers * NUMBERS.relights, rest = barOf(shown), lies: CSSProperties = { transform: `translate(${laid.offset.x}px, ${laid.offset.y}px) scale(${laid.scale})` };
+  const { city, says } = aheadOf(act, viewOf(laid), phone ? 800 : 460), { lights, lightsMax, containers } = obs, more = containers * NUMBERS.relights, rest = barOf(shown), lies: CSSProperties = { transform: `translate(${laid.offset.x}px, ${laid.offset.y}px) scale(${laid.scale})` };
   return (
     <Page {...props} model={seen} at="seam" made="seam" bare rest={rest} stand={scene.stand} preview={false} foot={<Go k="on">{SEAM.on}</Go>}>
       {createPortal(
@@ -93,9 +93,9 @@ export function CrossingPage(props: Props) {
       {createPortal(<div ref={setHost} className="lk-cross-hands" />, under().front)}
       {/* The light on her and on her hands in the shadow: these two are over all of her layers, or they would find nothing to fall on. Over the plain she is too small for them. */}
       {act === 2 && createPortal(['lk-sheds', 'lk-shines'].map((name) => <i key={name} className={name} style={{ transform: `${lies.transform} translate(20px, 310px)` }} />), under().front.parentElement!)}
-      <article className="lk-seam" data-past={past} style={{ left: scene.x, top: scene.y - rest, width: laid.size.w, height: laid.size.h, scale: `${k}` } as CSSProperties}>
+      <article className="lk-seam" data-past={past} data-phone={phone} style={{ left: scene.x, top: scene.y - rest, width: laid.size.w, height: laid.size.h, scale: `${k}` } as CSSProperties}>
         <h1 style={says.name === undefined ? undefined : { left: says.x, top: says.name, translate: '-50% 0' }}>{CHART.act[obs.act]}</h1>
-        <p style={{ left: says.x - 230, top: says.y }}><b>{SEAM.left(lights)}</b> {SEAM.lights(containers, more)}</p>
+        <p style={{ left: says.x - says.wide / 2, top: says.y, width: says.wide }}><b>{SEAM.left(lights)}</b> {SEAM.lights(containers, more)}</p>
       </article>
       {mends > 0 && <b className="lk-mends" data-there={healed} style={{ top: -rest + barOf(shown) }}>+{mends}</b>}
     </Page>

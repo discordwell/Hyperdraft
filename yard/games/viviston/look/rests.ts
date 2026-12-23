@@ -37,6 +37,6 @@ export function restsAt(i: number, { many, mid, long, high = 1, cranes }: Row): 
 export function atRest(id: string, i: number, row: Row, t: number | null): { readonly rest: Rest; readonly lies: Reach } | null {
   const rest = restsAt(i, row); if (rest === null) return null;
   // One over her back comes up out of its post as the doors beside it stand.
-  const up = t === null || rest.out.y > 0 ? 1 : (her()?.grown?.(rest.root.x) ?? 1), deep = rest.root.y + PALM * row.long; if (up <= 0) return null;
+  const up = t === null || rest.out.y > 0 ? 1 : (her()?.grown(rest.root.x) ?? 1), deep = rest.root.y + PALM * row.long; if (up <= 0) return null;
   return { rest, lies: { id, looks: 'palm', metal: false, root: rest.root, out: rest.out, tone: 0, palm: { x: rest.root.x + (rest.palm.x - rest.root.x) * up, y: deep + (rest.palm.y - deep) * up + (t === null ? 0 : 0.0011 * row.long * Math.sin(t / 900 + i * 1.7)) }, on: null, size: PALM * row.long, shut: 0, tremble: 0, tired: 0, limp: 0, lit: 0, close: rest.slack } };
 }
