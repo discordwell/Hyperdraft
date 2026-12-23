@@ -131,7 +131,7 @@ export const ABOARD = {
   under: (from: Unasked, n: number, refuse: boolean): string => `Take ${n === 1 ? "them" : "one of them"}${refuse ? ", or nobody" : ""}.${!refuse && n === 1 ? "" : " Whoever we leave, we don't meet again."}${from === "signal" ? " What we paid stays paid." : ""}`,
   does: "Does", costs: "Costs", nothing: "Nothing.",
   yes: (name: string): string => `${name} comes aboard`,
-  nobody: { act: "Nobody comes aboard", name: "Nobody", was: "we go on as we are", says: { lifeboat: "We leave them their pod, and what's in it.", hard: "We leave the door open, and go.", boss: "We leave the door open, and go.", signal: "We say no, and go." } satisfies Readonly<Record<Unasked, string>> },
+  nobody: { act: "Nobody comes aboard", name: "Nobody" },
 } as const;
 export const ARM = {
   title: "She grows another arm",
