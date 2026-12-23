@@ -6,7 +6,7 @@
 //   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/fight.test.tsx
 
 import { describe, expect, it } from "vitest";
-import type { GameState, IntentView, Statuses } from "../../../../packages/core/src/index.ts";
+import type { EncounterView, GameState, IntentView, Statuses } from "../../../../packages/core/src/index.ts";
 import { NEW_PROFILE, createLog, gameForRun, newRun, observe, seed, startEncounter } from "../../../../packages/core/src/index.ts";
 import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
 import type { ActionKey, Legal, Log, LogEntry, Rect } from "../../../../packages/shell/src/game.ts";
@@ -54,7 +54,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import client from "../index.tsx";
 import { DRAWER, FRAME } from "../shape.tsx";
-import { PEEK_LINE, faceOf, foeSaid, heroSaid, raisesTo, wakeWords, wakesOf, withoutPeek } from "../table.tsx";
+import { PEEK_LINE, faceOf, foeSaid, heroSaid, raisesTo, wakeWords, wakesOf, wavesCameIn, withoutPeek } from "../table.tsx";
 import { laidWords } from "../course.tsx";
 import { openingOf } from "../slice.tsx";
 import { wholeSentence } from "../turn.tsx";
@@ -763,8 +763,23 @@ describe("a waiting figure's words", () => {
     expect(wakeWords(after(joins)!).line).toBe(`A Crawler (84 health) is awake as the fight is won, so it goes on ahead. ${heavier}`);
     expect(wakeWords(after(null)!).line).toBe("A Crawler (84 health) is awake as the fight is won, so it goes on ahead and waits with the Mason.");
     expect(waitingWords({ ...wolf, waited: "boss", rise: 2 }, false)).toBe("It has waited here for you, and it steps in front of him next turn, with 20 health, each hit 2 harder.");
+    // 2026-12-23: or as soon as the boss is down to his notch, which the row as laid may bring him to.
+    const low = { ...wolf, waited: "boss" as const, low: { foe: 1, hp: 61 } };
+    expect(waitingWords(low, false)).toBe("It has waited here for you, and it steps in front of him next turn, or as soon as he is down to 61 health, with 20 health.");
+    const came = { uid: 2, enemy: "delve_wolf", hp: 8, block: 0, down: false, struck: 12 };
+    expect(waitingWords(low, false, false, came)).toBe("This Work takes the boss down to 61 health or less, so it steps in front of him then, with 20 health, and the rest of the Work hits it for 12: 8 health left.");
+    expect(waitingWords(low, false, false, { ...came, hp: 0, struck: 36, down: true })).toBe("This Work takes the boss down to 61 health or less, so it steps in front of him then, with 20 health, and the rest of the Work fells it too.");
+    expect(waitingWords(low, false, false, { ...came, hp: 20, struck: 0 })).toBe("This Work takes the boss down to 61 health or less, so it steps in front of him then, with 20 health. It does not act this turn.");
+    expect(waitingWords(low, true, false, came, false, null)).toBe("This Work takes the boss down to 61 health or less, so it steps in front of him then, and the fight ends as he falls.");
     expect(waitingWords({ ...wolf, waited: "next" }, false)).toBe("It has waited here for you, and it comes in next turn, with 20 health.");
     expect(waitingWords({ ...wolf, waited: "boss", turns: 2 }, false, false, null, true)).toBe("Held back a turn, it steps in front of him in 2 turns, with 20 health.");
+  });
+  it("the row as laid shows him where he steps in: what the rest of the Work leaves of him, on his figure past the light", () => {
+    const enc = { mech: { noise: { told: [{ kind: "delve_wolf", waited: "boss" }] } }, scene: {}, enemies: [], ifCleared: null } as unknown as EncounterView;
+    const wolfIn = { uid: 2, enemy: "delve_wolf", hp: 8, block: 0, down: false, struck: 12 };
+    expect([...wavesCameIn(enc, { came: [wolfIn], noise: { forward: 2 } as unknown as NoiseView })]).toEqual([["told0", wolfIn]]);
+    // One another foe calls in is none of his.
+    expect([...wavesCameIn(enc, { came: [wolfIn], noise: { forward: null } as unknown as NoiseView })]).toEqual([]);
   });
   it("says a row that ends the fight keeps out what waits", () => {
     for (const w of [wolf, { ...wolf, id: "wave0", from: "wave" as const }, { ...wolf, id: "wave0", from: "cleared" as const }]) {

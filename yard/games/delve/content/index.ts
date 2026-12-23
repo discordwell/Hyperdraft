@@ -23,6 +23,7 @@ import type { DelveTuning } from "../mechanics/types.ts";
 import { delveTunings } from "../variants/index.ts";
 import { DEALS } from "../deals/index.ts";
 import { ACT_ONE } from "./act1/index.ts";
+import { KING, act3FoeId } from "./act3/foes.ts";
 import { ACTS, LEADS } from "./acts.ts";
 import { CASES } from "./fights.ts";
 import { ENEMIES, WOKEN_ON_HARD } from "./foes.ts";
@@ -169,7 +170,7 @@ const tuning: DelveTuning = {
   // 2026-12-12, B12 (the synthesis 3, the distinct-reward draw; LN77: "the game holds a means that lessens what a
   // larger deck costs"): one card more each turn for every four different found cards in the deck as the fight opens,
   // the first morning's included (course/index.ts `foundDraw`). The pack's own switch over the course's default of 0.
-  mech: { course: { ...COURSE_TUNING, drawPerFound: DRAW_PER_FOUND }, noise: { ...NOISE_TUNING, hardHp: WOKEN_ON_HARD } },
+  mech: { course: { ...COURSE_TUNING, drawPerFound: DRAW_PER_FOUND }, noise: { ...NOISE_TUNING, hardHp: WOKEN_ON_HARD, waitPartOf: { [act3FoeId("stowe")]: KING.parts } } },
 };
 
 const content: Content = {

@@ -17,7 +17,9 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { DIG_ON, digOnOreWords } from "../mechanics/course/digon.ts";
 import { timesWord } from "../mechanics/course/words.ts";
 import { oneOf } from "../mechanics/noise/index.ts";
-import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
+import { game } from "../content/index.ts";
+import { noiseTuning } from "../mechanics/noise/tuning.ts";
+import { stepsInWords } from "../mechanics/noise/waits.ts";
 import { COURSE, TIER_NAMES } from "../mechanics/types.ts";
 import { metalInk } from "./bar.tsx";
 import { figureAspect, look } from "./art.tsx";
@@ -61,7 +63,7 @@ const listed = (ns: readonly number[]): string => `${ns.slice(0, -1).join(", ")}
 export function digOnWords(f: OpenFace): string {
   if (f.left === 0) return "This face is dug out.";
   const { who, was } = f.more;
-  const goes = was === null ? `Its noise wakes ${oneOf(who.name)} with ${who.hp} health, which waits with ${f.boss} and steps in front of him on turn ${NOISE_TUNING.waitTurn}.` : `The ${was.name} waiting with ${f.boss} comes with ${who.hp} health, not ${was.hp}.`;
+  const goes = was === null ? `Its noise wakes ${oneOf(who.name)} with ${who.hp} health, which waits with ${f.boss} and steps in front of him ${stepsInWords(noiseTuning(game), f.foe)}.` : `The ${was.name} waiting with ${f.boss} comes with ${who.hp} health, not ${was.hp}.`;
   const grown = was === null ? "" : grewWords(f.grew, was, f.boss);
   return `${grown === "" ? "" : `${grown} `}Take ${digOnOreWords(f)} at ${f.loud} noise. ${goes} You can do this ${timesWord(f.left)}${f.made > 0 ? " more" : ""} here${f.left > 1 ? `, to ${listed(f.steps)} health` : ""}.`;
 }

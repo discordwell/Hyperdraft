@@ -136,7 +136,7 @@ function placeOf(cue: EventCue): { readonly list: Log<DelveEvent>; readonly i: n
   return { list, i: list.indexOf(cue.event) };
 }
 
-/** Whether the foe a cue brings in is who the noise of the Work just done woke: the noise says it as he comes in (one who waited comes in as a turn starts). */
+/** Whether the foe a cue brings in is who the noise of the Work just done woke: the noise says it as he comes in (one who waited comes in as a turn starts, or says he steps `forward`). */
 function wokenHere(cue: EventCue): boolean {
   const { list, i } = placeOf(cue);
   const said = list.slice(i + 1).find((x) => !isBlock(x) && (x.e === "arrived" || isMech(x, "noise", "arrived")));
@@ -711,7 +711,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "arrived":
       // One a Mender got up stands up where it lay (skin/stage.ts); one called in walks in, though it too has its place in the line.
       if ((at.view.falls?.[e.enemy as unknown as number] ?? 0) > 0 || (at.before?.foes ?? []).some((f) => f.uid === (e.enemy as unknown as number))) return [{ beat: "own", move: GETS_UP, who: foeFigure(e.enemy), ms: HOLD.up }];
-      // Who a Work's noise woke sleeps in the rock and comes up at the front; who waited walks in, as a turn starts.
+      // Who a Work's noise woke sleeps in the rock and comes up at the front; who waited walks in.
       if (wokenHere(cue)) return [{ beat: "own", move: WAKES_UP, who: foeFigure(e.enemy), ms: HOLD.comesUp }];
       const calls = cue.within.some((x) => x.block === "enemyAct" && x.label === defById(MASON)?.name) && !("level" in at && at.level === "off");
       const mason = calls ? at.view.inner.encounter?.enemies.find((x) => standing(x.uid as unknown as number, at)?.id === MASON) : undefined;

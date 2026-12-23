@@ -55,6 +55,9 @@ export const NOISE_TUNING: NoiseTuningAll = {
   // The first turn is hers to read who waits with the boss (noise/waits.ts); he comes in on the next, while the boss
   // still stands: that fight ends as the boss falls.
   waitTurn: 2,
+  // As asked, 2026-12-23: "or as soon as the boss has lost half his health, in the middle of her Work, whichever comes
+  // first". A deck that ended the boss in its first Work never met who waited, so every dig on before him was free.
+  waitPart: 2,
   drawsInAfter: 6,
   // A3 r1: the noise keepsakes at the synthesis's draft numbers (section 9).
   loudGuard: 10,

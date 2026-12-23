@@ -32,6 +32,7 @@ import { COURSE_TUNING, courseTuning } from "../mechanics/course/tuning.ts";
 import { driveTimes, foldGives, goesBeside, perCount, temperTiers, toppleHits } from "../mechanics/course/standing.ts";
 import { digAt, idleAt, magnitudeAt, settled, sizeAt, stepsAt } from "../mechanics/course/tiers.ts";
 import { kindNamed } from "../mechanics/course/who.ts";
+import { NOISE } from "../mechanics/types.ts";
 import type { Heavier } from "../mechanics/noise/index.ts";
 import { drawsWords, heavierWords, oneOf } from "../mechanics/noise/index.ts";
 import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, FoeKind, FoeSign, Size as OpSize, WaitRoom, WallData, Where, Who } from "../mechanics/types.ts";
@@ -653,6 +654,8 @@ export type Waiting = {
   readonly within?: number;
   /** The room it waited in: with the act's boss, whom it steps in front of, or this one (noise/waits.ts). Null: it did not. */
   readonly waited: WaitRoom | null;
+  /** The boss it waits with, and the health of his at which it steps in front of him, should that come first (2026-12-23). */
+  readonly low?: { readonly foe: number; readonly hp: number };
 };
 
 /**
@@ -694,12 +697,17 @@ export type Came = Outcome["came"][number];
  * Each figure of a wave waiting for the cleared room that the Work as laid brings in, with the foe it comes in as: the
  * k-th of its kind to come for the k-th of its kind waiting, as the replay hands each foe it brings in to the first
  * waiting figure of its kind (`waitingOf`). A4 carry (2026-12-19; ADDENDUM 10 item 4): the fires after the felling blow
- * strike it, and the page showed nothing of it. Empty where the Work brings none in.
+ * strike it, and the page showed nothing of it. Empty where the Work brings none in. So too for him who waits with the boss,
+ * where the Work brings the boss down to his notch (2026-12-23).
  */
-export function wavesCameIn(enc: EncounterView, after: Pick<Outcome, "came"> | null): ReadonlyMap<FigureId, Came> {
+export function wavesCameIn(enc: EncounterView, after: Pick<Outcome, "came" | "noise"> | null): ReadonlyMap<FigureId, Came> {
   const out = new Map<FigureId, Came>();
   const coming = wavesComing(enc);
-  if (after === null || after.came.length === 0 || coming.when !== "cleared") return out;
+  if (after === null || after.came.length === 0) return out;
+  const forward = after.came.find((c) => c.uid === after.noise?.forward);
+  const waits = ((enc.mech?.[NOISE] as NoiseView | undefined)?.told ?? []).findIndex((t) => t.waited === "boss");
+  if (forward !== undefined && waits >= 0) out.set(toldFigure(waits), forward);
+  if (coming.when !== "cleared") return out;
   const seen = new Map<string, number>();
   coming.arrivals.flatMap((a) => Array.from({ length: a.count }, () => a.enemy)).forEach((enemy, k) => {
     const n = seen.get(enemy) ?? 0;
@@ -724,7 +732,7 @@ export function waitingOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Wa
   const by = coming.when === "cleared" && enc.ifCleared?.then === "next" ? playedGame(o.inner).content.cases[enc.case.id]?.waves.find((w) => typeof w.turn === "number" && w.turn > enc.turn)?.turn : undefined;
   const within = typeof by === "number" ? { within: by - enc.turn } : {};
   const waves: Waiting[] = coming.arrivals.flatMap((a) => Array.from({ length: a.count }, () => a)).map((a, k) => ({ id: waveFigure(k), enemy: a.enemy, name: a.name, hp: dealtHealth(o.inner, a.enemy), rise: 0, turns: 0, from: coming.when, ...within, waited: null }));
-  const told: Waiting[] = (noiseOf(o)?.told ?? []).map((t, k) => ({ id: toldFigure(k), enemy: t.kind, name: t.name, hp: t.hp, rise: t.rise, turns: t.turns, from: "noise", waited: t.waited ?? null }));
+  const told: Waiting[] = (noiseOf(o)?.told ?? []).map((t, k) => ({ id: toldFigure(k), enemy: t.kind, name: t.name, hp: t.hp, rise: t.rise, turns: t.turns, from: "noise", waited: t.waited ?? null, ...(t.low === undefined ? {} : { low: t.low }) }));
   const all = [...waves, ...told];
   // Each foe the replay brought in that the page did not hold takes the first waiting figure of its kind with it.
   const v = m.view?.inner.encounter ?? null;
@@ -1226,9 +1234,12 @@ export function closingMark(noise: NoiseView | null, uid: number): Mark[] {
   return d === null || foe === undefined ? [] : [{ glyph: "closing", n: d.turns, tip: { title: "The dark draws in", line: `${drawsWords(d)} Take ${foe.more} more health off this one and it stops.` } }];
 }
 
-/** The Lake Serpent's coils, or the King's notches, as the health bar is cut at them. */
-export const cutOf = (f: CourseView["foes"][number] | undefined, max: number): { readonly part?: number } =>
-  f?.ask === "serpent" && f.n !== undefined ? { part: f.n } : f?.ask === "stowe" ? { part: max / KING.parts } : {};
+/**
+ * The Lake Serpent's coils, or the King's notches, as the health bar is cut at them; and with one who waits with this boss
+ * the notch at which he steps in front of him, "the same notch as The King's" (as asked, 2026-12-23), whose lowest it is.
+ */
+export const cutOf = (f: CourseView["foes"][number] | undefined, max: number, low?: number): { readonly part?: number } =>
+  f?.ask === "serpent" && f.n !== undefined ? { part: f.n } : f?.ask === "stowe" ? { part: max / KING.parts } : low !== undefined && low > 0 ? { part: max / Math.round(max / low) } : {};
 
 /** A move whose hits pass Wren's walls: `whole` when each of its hits does, not only some (the King's Great Blow). */
 export type Reaching = { readonly name: string; readonly whole: boolean };

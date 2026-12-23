@@ -54,6 +54,7 @@ import type { CourseTurn, DelveObs, GlyphName, HitPart, Keys, Model, NoiseView, 
 import { CONTROL, GUARD_LINE, HERO, KEY, VALUE, ZONE, foeFigure, guardKeptLine } from "./shape.tsx";
 import type { Came, Faced, FightLayout, Held, LineItem, Mark, Waiting } from "./table.tsx";
 import { HOLDS_CARDS, HeldCards } from "./foe-things.tsx";
+import { AtNotch } from "./waits.tsx";
 import { aheadWords, foesDid, playedGame, EDGE, cellAt, HAND_WIDEST, HAND_WORDS, JUST_IN_LINE, LINE_GAP, VILLAIN, chipHeight, chipNamePx, handFull, movesLine, movesOfKind, movesWith, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foeNameIn, foePlate, bothSides, foeSaid, handSlots, heroPlate, heroSaid, intentOf, letGo, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, reachHeld, reachingMoves, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf } from "./table.tsx";
 import { useSaid } from "./phone/words.tsx";
 import type { Listed } from "./phone/hand.tsx";
@@ -627,6 +628,7 @@ const upperFirst = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 // 2026-12-22 (Brace the Door): `held`, the Work as laid puts a told arrival off a turn.
 // `ahead`: the boss that what this fight leaves behind it waits with (2026-12-22, noise/waits.ts); `joins`: what it makes of one who waits there already.
 export function waitingWords(t: Waiting, won: boolean, clears = false, came: Came | null = null, held = false, ahead: string | null = null, joins: Heavier | null = null): string {
+  if (won && t.from === "noise" && came !== null) return `This Work takes the boss down to ${t.low?.hp ?? 0} health or less, so it steps in front of him then, and the fight ends as he falls.`;
   if (won && t.from === "noise" && ahead !== null) return `The course as laid ends the fight first, so it goes on ahead${aheadWords(ahead, joins, `, with ${t.hp} health${t.rise > 0 ? `, each hit ${t.rise} harder` : ""}`)}`;
   if (won) return "The course as laid ends the fight, so it never comes in.";
   if (t.from === "wave") return `It comes in at the end of this turn, once the foes have acted, with ${t.hp} health.`;
@@ -641,7 +643,12 @@ export function waitingWords(t: Waiting, won: boolean, clears = false, came: Cam
     if (came.flees === true) return FLEES_LINE;
     return came.down ? `${then}, and the rest of the Work fells it too.` : `${then}, and the rest of the Work hits it for ${came.struck}: ${came.hp} health left.`;
   }
-  return `${held ? "Held back a turn, it" : "It has waited here for you, and it"} ${t.waited === "boss" ? "steps in front of him" : "comes in"} ${t.turns <= 1 ? "next turn" : `in ${t.turns} turns`}, with ${t.hp} health${t.rise > 0 ? `, each hit ${t.rise} harder` : ""}.`;
+  // The Work as laid brings the boss down to his notch (2026-12-23, as asked: "in the forecast he steps in where he will").
+  if (came !== null) {
+    const then = `This Work takes the boss down to ${t.low?.hp ?? 0} health or less, so it steps in front of him then, with ${t.hp} health`;
+    return came.struck === 0 ? `${then}. It does not act this turn.` : came.down ? `${then}, and the rest of the Work fells it too.` : `${then}, and the rest of the Work hits it for ${came.struck}: ${came.hp} health left.`;
+  }
+  return `${held ? "Held back a turn, it" : "It has waited here for you, and it"} ${t.waited === "boss" ? "steps in front of him" : "comes in"} ${t.turns <= 1 ? "next turn" : `in ${t.turns} turns`}${t.low === undefined ? "" : `, or as soon as he is down to ${t.low.hp} health`}, with ${t.hp} health${t.rise > 0 ? `, each hit ${t.rise} harder` : ""}.`;
 }
 
 /** A chip on the stage with Names on: its name on a plate in the tooltip's inks, read on any ground the stage has. */
@@ -672,6 +679,9 @@ function Told(props: { readonly t: Waiting; readonly p: { readonly x: number; re
     </div>
   );
 }
+
+/** He who waits with the boss, at his notch on the boss's bar. */
+const waitsHere = (t: Waiting): { readonly title: string; readonly line: string } => ({ title: `${upperFirst(an(t.name))} waits with him`, line: waitingWords(t, false) });
 
 /** A waiting figure's chip's words: what is coming, and when. */
 const toldWords = (t: Waiting, line: string): TipWords => ({ title: `${upperFirst(an(t.name))} is coming`, line });
@@ -1414,9 +1424,10 @@ export function Fight(props: Props) {
         // What a desk's plate has no readable room for is listed in its figure's hover (2026-12-22). A phone's line leaves
         // out the sign its foe's move wears over it: a rock of Bluesilver's five covered the rock (2026-12-23).
         const lined = phone === null ? foeLineHeld(plate.statuses, marks, foeAfter, statusLine(f.plate), names, (g) => named.get(g) === uid) : { shown: marks.filter((k) => k.glyph !== "reach" || plate.intent?.chips.some((c) => c.glyph === "reach") !== true), folded: [] };
-        const rows = phone === null ? [...told, ...chipsListed(null, [], lined.folded)] : [...told, ...chipsListed(plate.intent, plate.statuses, marks, foeAfter === null ? null : afterListed(foeAfter, after?.won === true, e.justIn))];
+        const waits = waitingOf(m).find((t) => t.low?.foe === uid);
+        const rows = phone === null ? [...told, ...chipsListed(null, [], lined.folded)] : [...told, ...(waits === undefined ? [] : [{ glyph: "arrive", n: waits.low!.hp, ...waitsHere(waits) }]), ...chipsListed(plate.intent, plate.statuses, marks, foeAfter === null ? null : afterListed(foeAfter, after?.won === true, e.justIn))];
         const own = course?.foes.find((x) => x.uid === uid);
-        const cut = cutOf(own, plate.maxHp);
+        const cut = cutOf(own, plate.maxHp, waits?.low!.hp);
         const drawn = <Plate plate={{ ...plate, statuses: [], ...((next?.bite ?? 0) > 0 && next !== null ? { soon: { hp: next.hp, loses: next.bite! } } : {}), ...cut }} name={called} rect={f.plate} clear u={plateScale(f.plate.w, plate.maxHp, plate.maxHp)} style={PLATE_INKS} />;
         return (
           <FoeParts key={uid} figure={fig} plate={f.plate}>
@@ -1427,6 +1438,7 @@ export function Fight(props: Props) {
             )}
             {phone === null && <FoeHead figure={fig} intent={plate.intent} p={f.intent} place={place} row={headRow[i]} sign={sign} />}
             {cut.part === undefined || own?.ask !== "serpent" ? drawn : <Coiled hp={plate.hp} max={plate.maxHp} coil={cut.part}>{drawn}</Coiled>}
+            {waits !== undefined && <AtNotch kind={waits.enemy} share={waits.low!.hp / plate.maxHp} h={phone === null ? 28 : 16} words={waitsHere(waits)} under={phone !== null} />}
             {/* On a phone the after tag stands over the plate's corner, as Wren's does, inside the foe's column: in the line
                 it wrapped under the plate, past the column and over the course's marks (verify-r1). The intent stands in
                 the line's room, over its rows (verify-r2). */}

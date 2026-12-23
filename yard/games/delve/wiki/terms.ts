@@ -18,7 +18,8 @@ import type { RoleOf, RoleReading, Side, Unseen, Way } from "../../../packages/w
 import { makerLines, rolesOf } from "../../../packages/wiki/src/roles.ts";
 import { game } from "../content/index.ts";
 import { wakingWords } from "../mechanics/noise/index.ts";
-import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
+import { NOISE_TUNING, noiseTuning } from "../mechanics/noise/tuning.ts";
+import { stepsInWords } from "../mechanics/noise/waits.ts";
 import { CRACKS, RAVENOUS, RISE, STATUS_ID, UNDERMINED, BLINDED } from "../content/statuses.ts";
 import { cardData } from "../mechanics/course/data.ts";
 import { KEEP } from "../mechanics/course/keepsakes.ts";
@@ -984,8 +985,9 @@ export const terms: GameTerms = {
         "While only foes the noise woke stand, a mark wakes nothing, and each of them gains Rise at the start of each turn.",
         "What the winning Work wakes goes on ahead and waits with the act's boss.",
         "One waits with him: the first to go ahead, from a fight won or a dig on. Each after makes that one heavier instead: by a level for a fight won, by health for a dig on.",
-        "In the boss's fight it steps in front of him at the start of turn 2.",
-        "Brace the Door keeps what its own Work wakes out until the next turn starts.",
+        `In the boss's fight it steps in front of him ${stepsInWords(noiseTuning(game), "")}. What is left of that Work lands on it, and it does not act that turn.`,
+        "A notch on the boss's bar shows where, with its figure over it. Where his bar has notches of its own, it is the last of them. A single hit that takes all he has left still wins the fight, and it never comes.",
+        "Brace the Door keeps what its own Work wakes out until the next turn starts, and holds who waits with the boss for a turn if it fires first.",
       ],
       rules: ["noise.bill", "noise.one-a-work", "noise.level", "noise.won", "noise.waits", "noise.held-back"],
     }),

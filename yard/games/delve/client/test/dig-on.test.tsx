@@ -115,7 +115,7 @@ describe("dig on's control", () => {
 
   it("says the same in words, and names itself to a reader of the page", () => {
     const s = frame("reward");
-    expect(digOnWords(engine.observe(s).face!)).toBe(`Take 1 bluesilver ore at ${HEARD + 1} noise. Its noise wakes a Starving Wolf with ${A} health, which waits with the Great Tor and steps in front of him on turn 2. You can do this 3 times here, to ${A}, ${A + B} and ${A + B + C} health.`);
+    expect(digOnWords(engine.observe(s).face!)).toBe(`Take 1 bluesilver ore at ${HEARD + 1} noise. Its noise wakes a Starving Wolf with ${A} health, which waits with the Great Tor and steps in front of him on turn 2, or as soon as he has lost half his health. You can do this 3 times here, to ${A}, ${A + B} and ${A + B + C} health.`);
     expect(digOnWords(engine.observe(press(s)).face!)).toBe(`Take 1 bluesilver ore at ${HEARD + 2} noise. The Starving Wolf waiting with the Great Tor comes with ${A + B} health, not ${A}. You can do this twice more here, to ${A + B} and ${A + B + C} health.`);
     expect(page(s, "desk", FORMS[0][1])).toContain(`aria-label="Dig on: 1 bluesilver ore. A Starving Wolf (${A} health) goes to wait with the Great Tor"`);
   });

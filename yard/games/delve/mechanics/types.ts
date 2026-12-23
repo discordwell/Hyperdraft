@@ -1124,6 +1124,7 @@ export type CourseEvent = keyof typeof COURSE_EVENTS;
 export const NOISE_EVENTS = {
   marked: "the fight's noise passed a mark (n: the noise level now)",
   arrived: "who the noise woke came in (n: his level)",
+  forward: "who waited with the act's boss stepped in front of him in the middle of her Work (n: his level)",
   neverCame: "the fight was won with this many woken and not in (n: how many)",
   waits: "a fight was won, and who was woken and not in went on to wait with the act's boss (n: how many)",
 } as const;
@@ -1131,12 +1132,12 @@ export type NoiseEvent = keyof typeof NOISE_EVENTS;
 
 // ---- the noise's state ------------------------------------------------------------------------------------------------
 
-/** One on his way in: his kind, his level, and `due`, the turn at whose start he comes in (noise `comesAt`). */
+/** One on his way in: his kind, his level, and `due`, the turn at whose start he comes in at the latest (noise `comesNow`). */
 export type Told = {
   readonly kind: string;
   readonly level: number;
   readonly due: number;
-  /** The turn Brace the Door held him back in, once ever: he comes a turn after `due`. Absent: never held. */
+  /** The turn Brace the Door held him back in, once ever: he comes a turn after he would have. Absent: never held. */
   readonly held?: number;
   /** Health past its level's: what she dug on for (`Wait.more`). */
   readonly more?: number;
@@ -1338,8 +1339,11 @@ export type NoiseTuning = {
    * "waits" (2026-12-22, dig on), it goes on to the act's boss and comes in there.
    */
   readonly wonFight: "cancels" | "comes" | "waits";
-  /** The turn of the boss's fight at whose start he who waits there comes in. */
+  /** The turn of the boss's fight at whose start he who waits there comes in at the latest. */
   readonly waitTurn: number;
+  /** He comes in sooner, in her Work too, once the boss is down to one part in so many of his health (2026-12-23): 2 is half. `waitPartOf`: a boss's own, by his id. */
+  readonly waitPart: number;
+  readonly waitPartOf?: Readonly<Record<string, number>>;
   /** Works in a row that bring no foe nearer to falling before the dark draws in (rule noise.draws-in). */
   readonly drawsInAfter: number;
 };

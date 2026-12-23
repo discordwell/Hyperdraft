@@ -304,6 +304,22 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
     ],
   },
   {
+    // noise.waits (2026-12-23). Each Pick hits for 36: two take the Great Tor from 123 past his half, and the third fells the
+    // wolf of 21 who steps in front of him.
+    id: "noise-waits-half",
+    title: "Who waits with the boss steps in as soon as he has lost half his health, and takes the rest of that Work",
+    teaches: [],
+    setup: fight(7, [card("PickA", "pick", 5), card("PickB", "pick", 5), card("PickC", "pick", 5), ...cards("Brace", "brace", 15)], {
+      mech: { [NOISE]: { act: 1, count: 0, waits: { kind: "delve_wolf", level: 2 } } },
+      enemies: { Tor: 1, Wolf: 2 },
+    }),
+    script: [
+      expect(heard("told.0.level", 2), { check: "enemies", are: ["Tor"] }),
+      work("{PickA}@0,{PickB}@1,{PickC}@2"),
+      expect(noiseSaid("forward:2"), { check: "enemies", are: ["Tor"] }, { check: "enemyHp", enemy: "Tor", is: 51 }),
+    ],
+  },
+  {
     // noise.act-count; promise 15. The second act, after 15 noise in the first: the count starts again. Light the Room
     // rings as it is built and again from beside the course (A3 r1, B3); a bluesilver Pick digs 3 lake-iron ore; a
     // roots-metal Sledge fells the two Crawlers, and again the third, which the cleared room

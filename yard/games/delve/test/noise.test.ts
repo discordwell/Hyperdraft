@@ -677,6 +677,7 @@ describe("noise.check", () => {
     expect(codes(withNoiseTuning(fixture, { wonFight: "later" }))).toEqual(["tuning"]);
     expect(codes(withNoiseTuning(fixture, { wonFight: "comes" }))).toEqual([]);
     expect(codes(withNoiseTuning(fixture, { waitTurn: 1 }))).toEqual(["tuning"]);
+    expect(codes(withNoiseTuning(fixture, { waitPart: 1 }))).toEqual(["tuning"]);
   });
 });
 
