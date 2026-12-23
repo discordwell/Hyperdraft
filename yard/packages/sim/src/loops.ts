@@ -530,7 +530,10 @@ export class LoopFinder {
     if (how === "bought") {
       const [laps, did] = [(moves.length - from) / n, end[ENDS]!];
       const beats = this.bosses.filter((b) => b.hp < did).reduce((a, b) => (b.hp > a.hp ? b : a));
-      const pays = Math.max(1, Math.round((y["health"]! - end["health"]!) / (laps - 3)));
+      // What a round costs over the first and over the last fourth of them: it may grow, or fall due every third round only.
+      const some = Math.ceil(laps / 4);
+      const cost = (i: number): number => Math.max(1, Math.round((this.numbers(stood[i]!)["health"]! - this.numbers(stood[i + some * n]!)["health"]!) / some));
+      const pays = [...new Set([cost(from), cost(moves.length - some * n)])].join(" to ");
       return { ...told, round: counted(names.slice(-n).filter((x) => x !== "")), adds: [`${pays} health`, `${Math.round(did)} damage`, `the boss of act ${beats.act} on Hard (${beats.hp})`], times: Math.floor(laps) };
     }
     if (!this.adds([y, last, end])) return null;
