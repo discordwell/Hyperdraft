@@ -1,0 +1,14 @@
+dawn v fen: dawn wins 38 of 110; own turns 8.0
+  ends in turn 0-5: 10, dawn wins 50
+  ends in turn 6-7: 37, dawn wins 43
+  ends in turn 8-9: 37, dawn wins 35
+  ends in turn 10-99: 26, dawn wins 31
+  dawn: first size 2 in 100 of 100, turn 2.5
+  dawn: first size 3 in 74 of 100, turn 4.9
+  dawn loses candles with: helmbeak 1.65, highsun 0.89, gryphon 0.81, twinblade 0.64, musketeer 0.60, halberds 0.55, downy 0.39, emberchick 0.35, sunplume 0.23
+    taken by: mirewyrm 3.01, carrion 0.90, webmother 0.83, rustguard 0.60, fenking 0.42, greenwolf 0.20, fenwarden 0.11, alleyreaper 0.08, munch 0.06, own turn 0.06, play: 0.05, drainsting 0.04
+  fen: first size 2 in 100 of 100, turn 1.6
+  fen: first size 3 in 97 of 100, turn 3.6
+  fen loses candles with: mirewyrm 1.06, webmother 0.53, carrion 0.45, greenwolf 0.38, munch 0.35, alleyreaper 0.34, drainsting 0.33, fenking 0.26, mossling 0.20
+    taken by: twinblade 0.92, helmbeak 0.79, play: 0.77, highsun 0.45, gryphon 0.27, halberds 0.26, sunplume 0.26, musketeer 0.15, downy 0.11, emberchick 0.09, lamplighter 0.07, step: 0.06
+  dawn vast first in 20: wins 40; fen vast first in 76: dawn wins 36

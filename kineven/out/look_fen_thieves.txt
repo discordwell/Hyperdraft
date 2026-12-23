@@ -1,0 +1,14 @@
+fen v thieves: fen wins 45 of 110; own turns 6.9
+  ends in turn 0-5: 14, fen wins 50
+  ends in turn 6-7: 61, fen wins 49
+  ends in turn 8-9: 32, fen wins 38
+  ends in turn 10-99: 3, fen wins 33
+  fen: first size 2 in 100 of 100, turn 1.8
+  fen: first size 3 in 85 of 100, turn 4.1
+  fen loses candles with: webmother 0.88, mossling 0.56, mirewyrm 0.48, eightlet 0.45, greenwolf 0.45, carrion 0.45, alleyreaper 0.39, munch 0.33, drainsting 0.32
+    taken by: play: 1.18, maskling 1.14, hush 0.86, nobody 0.55, moonwing 0.41, candle_eater 0.24, coinfang 0.24, dreamthief 0.14, capelet 0.11, snitch 0.04, flitter 0.04, prismweasel 0.04
+  thieves: first size 2 in 100 of 100, turn 1.9
+  thieves: first size 3 in 79 of 100, turn 4.0
+  thieves loses candles with: maskling 0.89, nobody 0.85, snitch 0.44, flitter 0.36, candle_eater 0.35, coinfang 0.35, hush 0.32, moonwing 0.26, dreamthief 0.20
+    taken by: webmother 1.08, mirewyrm 0.85, carrion 0.83, fenking 0.34, rustguard 0.31, play: 0.26, fenwarden 0.24, alleyreaper 0.18, greenwolf 0.11, drainsting 0.07, mossling 0.04, munch 0.04
+  fen vast first in 47: wins 53; thieves vast first in 42: fen wins 31

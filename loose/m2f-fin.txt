@@ -1,0 +1,25 @@
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 52%]
+.................................................................F       [100%]
+=================================== FAILURES ===================================
+_____________ test_the_wiki_is_whole_and_says_what_the_board_says ______________
+[gw1] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_the_wiki_is_whole_and_says_what_the_board_says():
+        page = wiki.build()
+        assert proof_faults(page) == []
+        terms = client_source("games/finance/terms.json")
+>       assert {g.term: g.sentence for g in page.glossary} == json.loads(terms)
+E       AssertionError: assert {'Capital': '... carry.', ...} == {'Capital': '... carry.', ...}
+E         
+E         Omitting 11 identical items, use -vv to show
+E         Differing items:
+E         {'Debt': 'Borrowed on a Trader: 1 Cash at once, and 1 more Attack while it hangs there. It costs the Rate every turn, and 1 Capital if the Trader dies.'} != {'Debt': 'Borrowed on a Trader: 1 Cash at once, and 1 more Attack while it hangs there. It costs the Rate every turn, and 1 Capital if the Trader dies. From your next turn 1 Cash pays it back.'}
+E         Use -v to get more diff
+
+tests/finance/test_wiki.py:25: AssertionError
+=========================== short test summary info ============================
+FAILED tests/finance/test_wiki.py::test_the_wiki_is_whole_and_says_what_the_board_says
+1 failed, 137 passed in 23.03s

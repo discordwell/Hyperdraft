@@ -1,0 +1,14 @@
+storm v dawn: storm wins 45 of 110; own turns 6.3
+  ends in turn 0-5: 37, storm wins 43
+  ends in turn 6-7: 49, storm wins 49
+  ends in turn 8-9: 20, storm wins 35
+  ends in turn 10-99: 4, storm wins 50
+  storm: first size 2 in 100 of 100, turn 1.8
+  storm: first size 3 in 90 of 100, turn 3.4
+  storm loses candles with: clockwright 0.71, monsoon 0.66, stormchaser 0.61, bookdrop 0.43, cogbubble 0.42, furnace 0.38, indexowl 0.32, sizzle 0.32, skyfork 0.25
+    taken by: highsun 0.80, helmbeak 0.75, twinblade 0.75, play: 0.51, musketeer 0.43, gryphon 0.38, halberds 0.37, downy 0.25, step: 0.21, lamplighter 0.11, own turn 0.06, emberchick 0.04
+  dawn: first size 2 in 98 of 100, turn 2.6
+  dawn: first size 3 in 70 of 100, turn 4.1
+  dawn loses candles with: helmbeak 1.15, gryphon 0.78, twinblade 0.73, highsun 0.69, musketeer 0.56, downy 0.48, emberchick 0.47, halberds 0.45, lamplighter 0.14
+    taken by: monsoon 1.10, furnace 1.09, clockwright 0.73, stormchaser 0.60, play: 0.42, skyfork 0.36, bookdrop 0.25, cogbubble 0.23, feed: 0.22, glasswater 0.17, sizzle 0.15, indexowl 0.13
+  storm vast first in 64: wins 52; dawn vast first in 24: storm wins 38

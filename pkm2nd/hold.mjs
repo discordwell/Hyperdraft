@@ -1,0 +1,10 @@
+import { match, W } from './lib.mjs'
+const m = await match({ size: 'phone', deck: 'Dragapult', foe: 'Chien-Pao', seed: 8 })
+const s = await m.until((s) => s.moves.some((x) => x.kind === 'attack' && !s.board.ask), { attack: 9.6, energy: 1 })
+await m.show(); const open = () => m.page.locator('.t-inspect, dialog[open], [role=dialog]').allInnerTexts()
+const e = s.moves.find((x) => x.kind === 'energy' || (x.kind === 'play' && x.targets.length === 1)) ?? s.moves.find((x) => x.kind === 'attack'), n = s.last; console.log(e.label)
+await m.drag(await m.thing(e.source, .5, .3), await m.thing(e.targets[0], .5, .5), { hold: 700, on: async () => { console.log('held 700 ms: open', await open()); await m.shot('phone-hold1') } }); await W(1500)
+console.log('energy: made', (await m.now()).last - n, 'open after', await open()); await m.shot('phone-hold2')
+const n2 = (await m.now()).last, mine = await m.mid('.pk-front[data-who=you] .pk-mon', .5, .3), theirs = await m.mid('.pk-front[data-who=foe] .pk-mon', .5, .5)
+await m.drag(mine, theirs, { hold: 700, on: async () => console.log('attack held 700 ms: open', await open()) }); await W(1500)
+console.log('attack: made', (await m.now()).last - n2, 'open after', await open(), await m.problems()); await m.shot('phone-hold3'); await m.close()

@@ -1,0 +1,13 @@
+storm v tent: storm wins 35 of 110; own turns 4.4
+  ends in turn 0-5: 91, storm wins 35
+  ends in turn 6-7: 18, storm wins 28
+  ends in turn 8-9: 1, storm wins 100
+  storm: first size 2 in 97 of 100, turn 1.8
+  storm: first size 3 in 58 of 100, turn 3.1
+  storm loses candles with: cogbubble 0.96, sizzle 0.77, clockwright 0.55, indexowl 0.47, monsoon 0.47, stormchaser 0.46, bookdrop 0.45, sparkwright 0.32, windup 0.25
+    taken by: play: 0.95, sip 0.61, rattle 0.57, jack 0.55, grow: 0.44, cackle 0.35, finale 0.34, crimson 0.27, alleyreaper 0.25, oldruin 0.25, chainhound 0.22, redeye 0.15
+  tent: first size 2 in 98 of 100, turn 1.9
+  tent: first size 3 in 58 of 100, turn 2.8
+  tent loses candles with: cackle 0.94, rattle 0.82, sip 0.78, alleyreaper 0.45, chainhound 0.32, crimson 0.31, jack 0.29, finale 0.21, ringmistress 0.16
+    taken by: play: 1.03, stormchaser 0.53, monsoon 0.45, cogbubble 0.40, bookdrop 0.27, clockwright 0.25, grow: 0.25, skyfork 0.24, indexowl 0.20, furnace 0.19, feed: 0.18, sparkwright 0.17
+  storm vast first in 42: wins 33; tent vast first in 47: storm wins 28

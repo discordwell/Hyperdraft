@@ -1,0 +1,270 @@
+98232 of Regular, 22891 of Hard
+against all 1.0 of Regular holds at Hard; of the evening: 0.0: 0.00, 0.25: 0.01, 0.5: 0.59, 0.75: 0.39, 1.0: 0.01, 1.25: 0.00, 1.5: 0.00 -> 0.60; own part 0.03 0.03
+== storm
+  lullaby                          all  +1.0 +-1.1   evens  +1.6 +-1.7
+  ("Stormchaser's blow", 2)        all  -1.1 +-2.3   evens  +1.2 +-3.0
+  spring                           all  +1.0 +-1.3   evens  +1.2 +-1.8
+  capelet                          all  -1.9 +-1.2   evens  +1.1 +-1.7
+  windup                           all  -3.1 +-1.4   evens  +1.0 +-1.9
+  rattle                           all  -1.6 +-1.6   evens  +0.7 +-2.0
+  ("Monsoon Wyrm's rain", 1)       all  -0.5 +-2.6   evens  +0.6 +-3.1
+  holdfast                         all  -1.5 +-1.7   evens  +0.5 +-2.0
+  indexowl                         all  -2.2 +-1.2   evens  +0.4 +-1.8
+  bellows                          all  -0.1 +-2.0   evens  +0.4 +-2.8
+  prism                            all  -0.8 +-1.4   evens  +0.4 +-1.9
+  lure                             all  +0.7 +-1.6   evens  +0.4 +-2.0
+  prismweasel                      all  -3.6 +-1.1   evens  +0.3 +-1.8
+  ("Furnace Wyrm's Health", 14)    all  +0.4 +-2.2   evens  +0.2 +-3.0
+  ("Sizzle's Health", 4)           all  +1.4 +-2.6   evens  +0.1 +-3.0
+  pack                             all  -0.3 +-1.5   evens  +0.0 +-1.9
+  ("Furnace Wyrm's blow", 6)       all  -0.4 +-1.9   evens  +0.0 +-2.6
+  workshop                         all  +0.3 +-1.3   evens  -0.0 +-1.9
+  fingers                          all  +1.5 +-1.6   evens  -0.0 +-2.0
+  bookdrop                         all  -2.0 +-2.0   evens  -0.2 +-2.7
+  slipaway                         all  -0.4 +-1.4   evens  -0.2 +-2.1
+  musketeer                        all  -1.3 +-1.3   evens  -0.3 +-1.7
+  relight                          all  +1.5 +-1.7   evens  -0.3 +-2.1
+  ("Monsoon Wyrm's blow", 8)       all  +1.6 +-1.9   evens  -0.5 +-2.7
+  undertow                         all  +2.3 +-1.4   evens  -0.5 +-1.9
+  deepbreath                       all  +0.3 +-1.4   evens  -0.6 +-1.8
+  temper                           all  +3.2 +-1.5   evens  -0.7 +-1.9
+  firecracker                      all  +4.3 +-1.1   evens  -0.7 +-1.8
+  ("Skyfork's fork", 1)            all  -3.0 +-2.5   evens  -0.8 +-3.2
+  homesick                         all  +1.4 +-1.6   evens  -0.9 +-2.0
+  snuff                            all  +1.2 +-1.8   evens  -0.9 +-1.9
+  greenwolf                        all  -1.1 +-1.8   evens  -1.0 +-1.9
+  sparkwright                      all  +1.3 +-1.2   evens  -1.9 +-1.8
+== orchard
+  temper                           all  +3.2 +-1.2   evens  +3.2 +-1.7
+  lure                             all  +2.4 +-1.2   evens  +1.5 +-1.8
+  ("Grandroot's Health", 16)       all  -1.6 +-2.2   evens  +1.2 +-3.0
+  fingers                          all  +3.5 +-1.8   evens  +1.2 +-2.1
+  homesick                         all  +3.7 +-1.2   evens  +1.1 +-1.8
+  ("Nightreader's blow", 3)        all  -0.0 +-2.3   evens  +0.9 +-3.0
+  reliefguard                      all  +0.9 +-1.3   evens  +0.7 +-1.9
+  harvest                          all  -0.5 +-1.4   evens  +0.7 +-2.0
+  holdfast                         all  -0.2 +-1.1   evens  +0.7 +-1.7
+  dew                              all  -2.0 +-1.3   evens  +0.4 +-2.0
+  ("Quiet Judge's blow", 6)        all  -1.1 +-2.5   evens  +0.4 +-3.2
+  undertow                         all  +1.5 +-1.7   evens  +0.3 +-2.1
+  snuff                            all  +2.2 +-1.7   evens  +0.3 +-2.1
+  ("Twinbough's Health", 8)        all  -3.0 +-1.9   evens  +0.2 +-2.6
+  firecracker                      all  +2.1 +-1.7   evens  +0.2 +-2.0
+  petal                            all  -3.4 +-2.5   evens  +0.1 +-3.0
+  archive                          all  -0.3 +-1.3   evens  +0.1 +-2.0
+  halberds                         all  -3.0 +-1.2   evens  -0.1 +-1.9
+  mending                          all  +0.4 +-1.4   evens  -0.2 +-1.9
+  ("Threesister's cure", 1)        all  -2.9 +-2.5   evens  -0.2 +-3.1
+  downy                            all  -2.4 +-1.8   evens  -0.2 +-2.0
+  lullaby                          all  +0.4 +-1.6   evens  -0.3 +-2.1
+  gryphon                          all  -0.2 +-1.9   evens  -0.4 +-2.0
+  lamplighter                      all  -3.0 +-1.1   evens  -0.4 +-1.6
+  ("Threesister's Health", 14)     all  -2.6 +-2.4   evens  -0.6 +-3.1
+  greenwolf                        all  -1.9 +-1.3   evens  -0.6 +-1.8
+  secondhelping                    all  -0.9 +-1.4   evens  -0.7 +-1.8
+  acornguard                       all  -0.4 +-1.1   evens  -1.0 +-1.6
+  wake                             all  -2.0 +-1.7   evens  -1.1 +-2.2
+  doorstone                        all  -2.1 +-1.2   evens  -1.3 +-1.8
+  ("Acornguard's thorns", 3)       all  +0.3 +-2.0   evens  -1.5 +-2.7
+  relight                          all  +1.6 +-1.1   evens  -1.6 +-1.7
+  spring                           all  +0.1 +-1.1   evens  -2.4 +-1.7
+== fen
+  ("Fenwarden's blow", 5)          all  +0.1 +-2.5   evens  +1.6 +-2.8
+  temper                           all  +3.2 +-1.3   evens  +1.2 +-1.7
+  ("Rustguard's Health", 12)       all  +0.8 +-1.9   evens  +1.0 +-2.6
+  alleyreaper                      all  -2.3 +-1.1   evens  +0.9 +-1.8
+  lullaby                          all  +0.1 +-1.2   evens  +0.7 +-1.6
+  mending                          all  -0.4 +-1.7   evens  +0.6 +-1.9
+  homesick                         all  +0.8 +-1.3   evens  +0.6 +-1.8
+  lure                             all  +2.4 +-1.2   evens  +0.6 +-1.7
+  snuff                            all  -0.4 +-1.1   evens  +0.5 +-1.5
+  undertow                         all  +0.7 +-1.7   evens  +0.5 +-1.9
+  callback                         all  -1.0 +-1.4   evens  +0.5 +-1.9
+  ("Webmother's blow", 3)          all  -2.5 +-2.4   evens  +0.4 +-2.9
+  tangle                           all  -2.2 +-1.4   evens  +0.4 +-1.7
+  firecracker                      all  +3.4 +-1.8   evens  +0.3 +-1.8
+  fingers                          all  +2.0 +-1.7   evens  +0.1 +-1.9
+  harvest                          all  -1.3 +-1.2   evens  +0.1 +-1.8
+  ("Mirewyrm's Health", 13)        all  -0.9 +-2.0   evens  +0.1 +-2.7
+  ("Fen King's blow", 4)           all  -0.7 +-2.6   evens  +0.0 +-2.9
+  ("Fen King's Health", 16)        all  +2.7 +-2.2   evens  -0.2 +-2.9
+  secondhelping                    all  +0.2 +-1.1   evens  -0.2 +-1.6
+  ("Mirewyrm's blow", 1)           all  -1.8 +-2.3   evens  -0.2 +-2.8
+  holdfast                         all  -1.2 +-1.5   evens  -0.2 +-1.9
+  dew                              all  -0.9 +-1.2   evens  -0.4 +-1.7
+  relight                          all  +0.1 +-1.6   evens  -0.5 +-1.9
+  moonhouse                        all  -1.4 +-1.6   evens  -0.6 +-1.9
+  greenwolf                        all  -0.6 +-1.4   evens  -0.7 +-2.0
+  munch                            all  -0.2 +-1.6   evens  -0.7 +-1.9
+  bargain                          all  -1.1 +-1.4   evens  -0.8 +-1.7
+  spring                           all  +2.2 +-1.2   evens  -0.9 +-1.8
+  candle_eater                     all  -1.4 +-1.3   evens  -1.0 +-1.7
+  wake                             all  -0.8 +-1.5   evens  -1.0 +-1.8
+== thieves
+  ("Capelet's Health", 6)          all  +1.5 +-1.6   evens  +1.5 +-2.4
+  firecracker                      all  +3.5 +-0.9   evens  +1.0 +-1.5
+  ("Maskling's cost", 3)           all  -0.2 +-2.3   evens  +1.0 +-2.6
+  ("Count Hush's Health", 15)      all  +2.8 +-1.7   evens  +1.0 +-2.5
+  ("Coinfang's blow", 5)           all  +1.2 +-2.2   evens  +1.0 +-2.8
+  acornguard                       all  -0.5 +-1.6   evens  +0.9 +-2.0
+  temper                           all  +3.0 +-1.7   evens  +0.9 +-1.9
+  sip                              all  -1.0 +-1.7   evens  +0.9 +-1.8
+  bargain                          all  -1.5 +-1.3   evens  +0.8 +-1.8
+  undertow                         all  +0.4 +-1.4   evens  +0.8 +-1.9
+  ("Capelet's cloak", 3)           all  +0.7 +-2.6   evens  +0.8 +-2.9
+  candle_eater                     all  -1.1 +-1.1   evens  +0.7 +-1.7
+  ("Coinfang's Health", 11)        all  +5.4 +-1.6   evens  +0.7 +-2.4
+  musketeer                        all  -2.0 +-1.7   evens  +0.6 +-1.9
+  capelet                          all  -0.5 +-1.6   evens  +0.5 +-1.8
+  snitch                           all  -2.0 +-1.3   evens  +0.5 +-1.7
+  ("Moonwing's Health", 10)        all  +1.2 +-1.9   evens  +0.4 +-2.4
+  ("Nobody's blow", 4)             all  -0.5 +-2.7   evens  +0.3 +-3.0
+  relight                          all  +1.6 +-1.8   evens  +0.3 +-1.9
+  prismweasel                      all  -2.0 +-2.0   evens  +0.2 +-2.5
+  ("Count Hush's blow", 8)         all  +2.2 +-2.5   evens  +0.1 +-2.8
+  moonhouse                        all  -0.3 +-1.3   evens  +0.1 +-1.8
+  lure                             all  -0.1 +-1.0   evens  +0.1 +-1.7
+  bookdrop                         all  -2.0 +-1.7   evens  +0.1 +-1.9
+  ("Nobody's Health", 15)          all  +4.9 +-1.9   evens  +0.1 +-2.5
+  wake                             all  +0.2 +-1.4   evens  +0.1 +-1.8
+  ("Maskling's Health", 11)        all  +5.0 +-2.7   evens  +0.1 +-2.8
+  ("Snitch's Health", 5)           all  +0.7 +-1.9   evens  +0.1 +-2.5
+  alleyreaper                      all  -2.3 +-1.3   evens  +0.0 +-1.7
+  holdfast                         all  -0.0 +-1.8   evens  +0.0 +-1.8
+  mending                          all  +1.4 +-1.7   evens  -0.0 +-1.9
+  eightlet                         all  -0.2 +-1.3   evens  -0.1 +-1.7
+  deepbreath                       all  -0.8 +-1.7   evens  -0.1 +-2.0
+  munch                            all  -0.3 +-1.7   evens  -0.2 +-2.0
+  indexowl                         all  -0.6 +-2.6   evens  -0.3 +-2.8
+  reliefguard                      all  +0.9 +-1.6   evens  -0.3 +-2.0
+  ("Flitter's Health", 5)          all  +0.6 +-1.8   evens  -0.5 +-2.4
+  snuff                            all  +1.1 +-1.4   evens  -0.6 +-1.7
+  callback                         all  -0.7 +-1.4   evens  -0.7 +-1.8
+  ("Dreamthief's blow", 1)         all  +0.5 +-2.6   evens  -0.7 +-2.8
+  slipaway                         all  +0.1 +-1.0   evens  -1.2 +-1.6
+  lullaby                          all  +1.1 +-1.0   evens  -1.7 +-1.5
+  homesick                         all  +1.6 +-1.0   evens  -1.7 +-1.6
+  fingers                          all  +2.8 +-1.1   evens  -1.8 +-1.5
+  ("Moonwing's blow", 6)           all  +1.6 +-2.3   evens  -1.8 +-2.7
+== tent
+  ("Old Ruin's Health", 15)        all  -0.9 +-2.3   evens  +1.8 +-3.0
+  ("Jack's lesser blow", 5)        all  -3.1 +-2.3   evens  +1.7 +-2.9
+  spring                           all  -0.4 +-1.1   evens  +1.7 +-1.8
+  flitter                          all  -1.9 +-1.7   evens  +1.3 +-2.0
+  eightlet                         all  -0.8 +-1.2   evens  +1.3 +-1.9
+  bellows                          all  -0.6 +-1.3   evens  +1.2 +-2.0
+  sizzle                           all  -1.8 +-1.6   evens  +1.1 +-2.2
+  sip                              all  -1.8 +-1.4   evens  +0.8 +-1.7
+  wake                             all  +0.7 +-1.4   evens  +0.7 +-1.9
+  ("Grand Finale's blow", 10)      all  +2.0 +-1.8   evens  +0.7 +-2.7
+  alleyreaper                      all  -1.5 +-1.3   evens  +0.6 +-2.0
+  pack                             all  -0.4 +-1.3   evens  +0.5 +-1.7
+  relight                          all  +4.1 +-1.6   evens  +0.5 +-2.2
+  fingers                          all  +1.1 +-1.7   evens  +0.4 +-2.1
+  bargain                          all  -0.2 +-1.4   evens  +0.0 +-1.9
+  ("Grand Finale's coming", 4)     all  +0.8 +-2.5   evens  -0.0 +-3.2
+  callback                         all  -2.1 +-1.0   evens  -0.1 +-1.5
+  greenwolf                        all  +0.6 +-1.7   evens  -0.1 +-2.1
+  musketeer                        all  +0.1 +-1.2   evens  -0.2 +-1.9
+  lullaby                          all  -0.2 +-1.0   evens  -0.2 +-1.7
+  ("Grand Finale's Health", 14)    all  +0.1 +-2.2   evens  -0.3 +-2.9
+  ("Jack's Health", 8)             all  -2.0 +-2.6   evens  -0.3 +-3.2
+  ("Old Ruin's blow", 10)          all  -0.5 +-2.5   evens  -0.3 +-3.1
+  homesick                         all  +1.2 +-1.3   evens  -0.4 +-1.8
+  moonhouse                        all  -1.3 +-1.7   evens  -0.5 +-2.2
+  ("Jack's blow", 7)               all  +3.4 +-2.5   evens  -0.6 +-3.1
+  redtent                          all  -1.2 +-1.3   evens  -0.7 +-1.7
+  ("Cackle's spite", 1)            all  -2.9 +-2.6   evens  -0.9 +-3.0
+  snuff                            all  +1.0 +-1.3   evens  -1.0 +-1.7
+  windup                           all  -1.9 +-1.7   evens  -1.1 +-2.1
+  temper                           all  +2.8 +-1.1   evens  -1.3 +-1.6
+  firecracker                      all  +2.7 +-1.1   evens  -1.4 +-1.5
+  undertow                         all  +0.2 +-1.6   evens  -1.4 +-2.2
+  lure                             all  +1.6 +-1.1   evens  -1.8 +-1.7
+== dawn
+  lullaby                          all  +0.6 +-1.4   evens  +2.5 +-1.8
+  relight                          all  +3.1 +-1.3   evens  +1.6 +-2.0
+  ("Helmbeak's blow", 2)           all  -3.1 +-1.9   evens  +1.6 +-2.7
+  ("Gryphon's landing", 1)         all  -8.7 +-1.9   evens  +1.3 +-2.6
+  reliefguard                      all  -0.1 +-1.4   evens  +0.9 +-1.7
+  holdfast                         all  -1.7 +-1.3   evens  +0.9 +-1.7
+  sunfort                          all  +1.0 +-1.2   evens  +0.4 +-1.6
+  wake                             all  -1.7 +-1.6   evens  +0.3 +-1.9
+  mending                          all  -0.4 +-1.4   evens  +0.2 +-1.9
+  greenwolf                        all  -0.8 +-1.6   evens  +0.1 +-1.9
+  doorstone                        all  -1.5 +-2.0   evens  -0.0 +-2.5
+  snuff                            all  +0.3 +-1.7   evens  -0.1 +-1.9
+  bellows                          all  -0.4 +-1.0   evens  -0.1 +-1.6
+  homesick                         all  +1.5 +-1.7   evens  -0.1 +-1.9
+  undertow                         all  -0.6 +-1.6   evens  -0.2 +-1.9
+  musketeer                        all  -1.1 +-1.3   evens  -0.3 +-1.8
+  temper                           all  +2.9 +-1.2   evens  -0.3 +-1.8
+  spring                           all  -0.6 +-1.5   evens  -0.3 +-2.0
+  ("Twinblade's landing", 2)       all  -1.5 +-2.0   evens  -0.4 +-2.5
+  firecracker                      all  +2.8 +-1.2   evens  -0.5 +-1.7
+  lamplighter                      all  -2.2 +-1.1   evens  -0.5 +-1.6
+  halberds                         all  -1.0 +-1.4   evens  -0.6 +-1.8
+  sparkwright                      all  -1.3 +-1.5   evens  -0.8 +-2.0
+  archive                          all  -0.0 +-1.2   evens  -0.9 +-1.7
+  gryphon                          all  +1.5 +-1.2   evens  -0.9 +-1.8
+  lure                             all  -0.1 +-1.6   evens  -1.1 +-1.9
+
+## picks/o1.json storm: -1 sparkwright, +2 lullaby, -1 slipaway; orchard: +1 lure, -2 spring, +2 holdfast, -1 relight; thieves: +4 firecracker, +1 bargain, -2 slipaway, -2 lullaby, -1 fingers; tent: -2 callback, +2 spring; dawn: +1 lamplighter, -1 firecracker; Capelet's Health 6
+           storm orchard     fen thieves    tent    dawn    all
+storm          -      53      45      58      44      44   48.9
+orchard       47       -      43      40      57      45   46.2
+fen           55      57       -      37      52      58   51.6
+thieves       42      60      63       -      45      53   52.6
+tent          56      43      48      55       -      53   51.1
+dawn          56      55      42      47      47       -   49.6
+margin of a pairing +-6; worst 63, expected worst 64; mean distance 6.1; all within 60 to 40: 0 in 100
+
+## picks/o2.json storm: -1 sparkwright, +2 lullaby, -1 slipaway; orchard: +1 lure, -2 spring, +2 holdfast, -1 relight; thieves: +4 firecracker, -2 slipaway, -1 lullaby, -1 fingers; tent: -2 callback, +2 spring; dawn: +1 lamplighter, -1 firecracker; Capelet's Health 6
+           storm orchard     fen thieves    tent    dawn    all
+storm          -      53      45      57      44      44   48.5
+orchard       47       -      43      36      57      45   45.6
+fen           55      57       -      33      52      58   50.9
+thieves       43      64      67       -      46      55   55.0
+tent          56      43      48      54       -      53   50.9
+dawn          56      55      42      45      47       -   49.1
+margin of a pairing +-6; worst 67, expected worst 67; mean distance 6.5; all within 60 to 40: 0 in 100
+
+## picks/o3.json storm: -1 sparkwright, +2 lullaby, -1 slipaway; orchard: +1 lure, -2 spring, +2 holdfast, -1 relight; thieves: +4 firecracker, +1 bargain, -2 slipaway, -2 lullaby, -1 fingers; tent: -2 callback, +2 spring; dawn: +1 lamplighter, -1 firecracker; fen: -1 spring, +1 temper; Capelet's Health 6
+           storm orchard     fen thieves    tent    dawn    all
+storm          -      53      45      58      44      44   48.8
+orchard       47       -      42      40      57      45   46.1
+fen           55      58       -      39      53      58   52.6
+thieves       42      60      61       -      45      53   52.1
+tent          56      43      47      55       -      53   50.9
+dawn          56      55      42      47      47       -   49.5
+margin of a pairing +-6; worst 61, expected worst 63; mean distance 6.1; all within 60 to 40: 2 in 100
+
+## picks/o4.json storm: -1 sparkwright, +2 lullaby, -1 slipaway; orchard: +1 lure, -2 spring, +2 holdfast, -1 relight; thieves: +4 firecracker, +1 bargain, -2 slipaway, -2 lullaby, -1 fingers; tent: -2 callback, +2 spring; dawn: +1 lamplighter, -2 firecracker, +1 lullaby; fen: -1 spring, +1 temper; Capelet's Health 6
+           storm orchard     fen thieves    tent    dawn    all
+storm          -      53      45      58      44      46   49.2
+orchard       47       -      42      40      57      46   46.5
+fen           55      58       -      39      53      59   52.7
+thieves       42      60      61       -      45      57   52.8
+tent          56      43      47      55       -      56   51.5
+dawn          54      54      41      43      44       -   47.3
+margin of a pairing +-7; worst 61, expected worst 64; mean distance 6.3; all within 60 to 40: 2 in 100
+
+## picks/o5.json storm: -1 sparkwright, +1 lullaby; orchard: +1 lure, -2 spring, +2 holdfast, -1 relight; thieves: +4 firecracker, +1 bargain, -2 slipaway, -2 lullaby, -1 fingers; tent: -2 callback, +2 spring; dawn: +1 lamplighter, -1 firecracker; fen: -1 spring, +1 temper; Capelet's Health 6
+           storm orchard     fen thieves    tent    dawn    all
+storm          -      51      43      58      43      42   47.4
+orchard       49       -      42      40      57      45   46.4
+fen           57      58       -      39      53      58   53.0
+thieves       42      60      61       -      45      53   52.2
+tent          57      43      47      55       -      53   51.2
+dawn          58      55      42      47      47       -   49.8
+margin of a pairing +-6; worst 61, expected worst 64; mean distance 6.3; all within 60 to 40: 2 in 100
+
+## picks/o6.json storm: -1 sparkwright, +2 lullaby, -1 slipaway; orchard: +1 temper, -2 spring, +2 holdfast, -1 relight; thieves: +4 firecracker, +1 bargain, -2 slipaway, -2 lullaby, -1 fingers; tent: -2 callback, +2 spring; dawn: +1 lamplighter, -1 firecracker; fen: -1 spring, +1 temper; Capelet's Health 6
+           storm orchard     fen thieves    tent    dawn    all
+storm          -      52      45      58      44      44   48.6
+orchard       48       -      43      41      57      45   46.9
+fen           55      57       -      39      53      58   52.4
+thieves       42      59      61       -      45      53   51.8
+tent          56      43      47      55       -      53   50.9
+dawn          56      55      42      47      47       -   49.3
+margin of a pairing +-7; worst 61, expected worst 63; mean distance 5.9; all within 60 to 40: 4 in 100

@@ -22,3 +22,4 @@ storm dawn {'sparkwright': -1, 'lullaby': 2, 'slipaway': -1} {'lamplighter': 1, 
   File "src/ai/kindling/win.py", line 132, in _guesses
 IndexError: tuple index out of range
 
+919 matches in 1481 s, 2 broke

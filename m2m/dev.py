@@ -21,7 +21,9 @@ def soul(w):
     """By day a torch in every lane, their guard before each, a hand of monsters with a Lost Soul."""
     me = w.me; foe = 1 - me; w.torch = [False, True, True]; plain(w, "Lost Soul", "Ratman", "Whispering Wraith", "Sleep-Stealer", "Herobrine")
     add(w, foe, "Spider", "lane2"); add(w, foe, "Zombie", "lane1")
-dev.SCENES.update({9101: sentry, 9102: bedlow, 9103: bedwake, 9104: low, 9105: soul})
+def helper(w):
+    me = w.me; plain(w, "Farm Plot", "Chest"); add(w, me, "Iron Golem", "lane0"); add(w, me, "Steve's Helper", "lane0"); add(w, 1 - me, "Zombie", "lane0")
+dev.SCENES.update({9106: helper, 9101: sentry, 9102: bedlow, 9103: bedwake, 9104: low, 9105: soul})
 if __name__ == "__main__":
     port = int(sys.argv[1]); os.environ["HYPERDRAFT_TABLE_DIR"] = f"/tmp/hd-table-{port}"
     import src.server.main as S
