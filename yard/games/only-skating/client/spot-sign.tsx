@@ -32,7 +32,7 @@ import type { Numbers } from "./would.ts";
 const GIVES: { readonly [K in Kind]: { readonly glyph?: GlyphName; readonly n: string; readonly says: string } } = (() => {
   const t = lineTuning(game);
   return {
-    spin: { n: "+\u2153", says: "Each spin adds a third to the multiplier here, in place of a quarter." },
+    spin: { n: "+1/3", says: "Each spin adds a third to the multiplier here, in place of a quarter." },
     grind: { glyph: "guard", n: `+${t.spot.grindBlock}`, says: `Each grind gives ${t.spot.grindBlock} more Block here.` },
     hands: { glyph: "closing", n: `\u2212${t.spot.handsOff}`, says: `Each Grip you hold takes ${t.spot.handsOff} off the closing-in hit here.` },
     flip: { n: `+${t.spot.flipSaves}`, says: "Each flip keeps one more symbol on the bar here when you ride." },

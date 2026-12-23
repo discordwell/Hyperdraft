@@ -97,7 +97,7 @@ import { KINDS } from "../mechanics/types.ts";
 import { FightEnds } from "./last.tsx";
 import { CURVE, PACE, pageRate, usePaceVars } from "./pace.ts";
 import type { HandCard } from "./table.tsx";
-import { LOST_CHIP, SLOT_MOST, encounterOf, faceOf, foePlate, handRules, herPlaceAtTheEnd, heroPlate, inPlayRect, intentOf, laidFoes, layoutFor, overFallen, placeIn, placeOf, presentedHand, risesAgain, saidRect, saidUnder, standing } from "./table.tsx";
+import { LOST_CHIP, SLOT_MOST, encounterOf, faceOf, foePlate, handRules, healthRect, herPlaceAtTheEnd, heroPlate, inPlayRect, intentOf, laidFoes, layoutFor, overFallen, placeIn, placeOf, presentedHand, risesAgain, saidRect, saidUnder, standing } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -119,6 +119,8 @@ const ON_IRON = { position: "relative", flex: "none" } as const, CROWD_W = 200, 
 
 /** UNDO and the sticker on the band: how far over the page's foot, how high, and what is between them. */
 const END_FOOT = 24, END_H = 64, END_GAP = 12;
+/** Between the draw pile and the discards, which stand on the page's margin under the wheel. */
+const PILES_GAP = 10;
 
 /** The ring at a foe's feet while a card held can be played on it: a target mark, wider than a landing's ring. */
 const AIM_RING = 72;
@@ -812,7 +814,7 @@ export function Fight(props: Props) {
                 <FallsMark falls={fallsWith(would, uid)} size={24} />
               </span>
             )}
-            <FoePlate leaves={walksOff(m.said, uid)} fallen={m.fallen ?? null} rising={risesAgain(mech, uid)} then={runs.get(uid)} plate={aimed} name={name(uid)} rect={f.plate} high={l.kerb.stone} low={low} clear actionKey={k} style={ringed ? { ...OWN_LAYER, ...AIMED_LOOK } : OWN_LAYER} />
+            <FoePlate leaves={walksOff(m.said, uid)} fallen={m.fallen ?? null} rising={risesAgain(mech, uid)} then={runs.get(uid)} plate={aimed} name={name(uid)} rect={healthRect(f.plate, f.feet.x)} high={l.kerb.stone} low={low} clear actionKey={k} style={ringed ? { ...OWN_LAYER, ...AIMED_LOOK } : OWN_LAYER} />
             {/* Not while their turn replays: the next turn's marks stood at a foe's place as he lunged at her (T7 r2, looker-screen 7). */}
             {end !== undefined && legal.has(end.key) && m.shell.replayKind !== "other" && <LandMark end={end} nth={nth} aimed={k !== null} then={then === undefined ? undefined : then.then} rect={landRect(f.plate)} foeHp={e.hp} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} />}
             {end === undefined && (comes !== null ? <LandComes then={comes} rect={landRect(f.plate)} foeHp={e.hp} hp={m.obs?.run.hp ?? null} /> : none !== null && plate.hp > 0 && m.shell.replayKind !== "other" && <NoLanding why={none} rect={landRect(f.plate)} />)}
@@ -861,9 +863,9 @@ export function Fight(props: Props) {
       )}
       </div>
       <div data-region="band" style={{ position: "absolute", ...band, background: "var(--ink)", color: "var(--paper)" }}>
-        <div style={{ position: "absolute", left: 0, top: 44, width: l.counters.w, display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
+        <div style={{ position: "absolute", left: margin, top: 44, width: 2 * PILE_DESK.w + PILES_GAP, display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
           <Wheel n={dealt ? (presented?.energy ?? null) : null} then={would?.then.energy} />
-          <span style={{ display: "flex", gap: 14 }}>
+          <span style={{ display: "flex", gap: PILES_GAP }}>
             <Pile n={held.draw} then={would?.then.draw} title="Draw pile" line="Cards still to draw." valueOf={VALUE.draw} zone={ZONE.draw} />
             <Pile top={held.last} n={held.discard} title="Discard pile" line="Played and spent cards." valueOf={VALUE.discard} zone={ZONE.discard} />
           </span>

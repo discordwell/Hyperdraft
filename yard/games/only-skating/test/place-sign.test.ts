@@ -30,6 +30,17 @@ describe("a place's sign", () => {
       }
   });
 
+  // The owner, 2026-12-23: one or two plain sentences under the pointer, and the wiki has the rest.
+  it("is explained in two sentences at most, that stand beside its own", () => {
+    for (const key of spotKeys())
+      for (const hard of [true, false]) {
+        const { rule, says } = viewOf(spotFight(key, { difficulty: hard ? "hard" : "regular" })).spot.trick!;
+        expect(rule.split(/[.!?](?:\s|$)/).filter((x) => x !== "").length, `${key}: ${rule}`).toBeLessThanOrEqual(2);
+        expect(rule.length, `${key}: ${rule}`).toBeLessThanOrEqual(160);
+        expect(rule, key).not.toBe(says);
+      }
+  });
+
   // What hangs on her run (the kind she does most, her best landing, the cards of the last fight) is not on the map; and
   // the Lord's floor is clean as his fight opens, where the map says what one mark does.
   const HERS: ReadonlySet<string> = new Set(["a1-poster", "a3-famous", "a3-first-play", "a4-park", "a3-rewrite", "a3-boss"]);

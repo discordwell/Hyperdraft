@@ -70,7 +70,7 @@ without its stage.
 The numbers are League Gothic at its own size. The page's display face draws it a quarter larger, so there they are 24
 and 18, and 18 and 14 for the marks.
 
-- **The number is alive**: what is left to do (holes 2), how far (cards 3/8), what a landing must be (≤12, 90–120, >1,234).
+- **The number is alive**: what is left to do (holes 2), how far (cards 3/8), what a landing must be (0–12, 90–120, 90+).
   It is never a number that has to be added to another in one's head: half the line is written as what half the line is now.
 - **It wakes** (`--hot`, the colour the ring on the thing wakes in) when the line on the bar would do it, or when the place
   does it this turn. It is `wouldDo` and `wakes` as they are, for the board's edge, the thing and its number.
@@ -79,7 +79,7 @@ and 18, and 18 and 14 for the marks.
 - **No longer to be done**: the sign goes. Where a price of the place outlives its trick (`still`), the thing stays with
   that price alone. The kinds that count here stay in either case, for the whole fight.
 - **The kinds this place favours go into the sign**, at its end, each with what it gives: a grind the shield and +3, a hand
-  trick the hit that closes in and −1 (for each Grip), a flip one more kept at the turn's end, a spin +⅓ in place of +¼.
+  trick the hit that closes in and −1 (for each Grip), a flip one more kept at the turn's end, a spin +1/3 in place of +1/4.
   It counts in eight fights with a rule of their own (The Pay Wagon; Old No; Suet the Cook; The Teeming, Grown; The
   Oathless; Private View; Lord Alabaster; The Last Park) and in four without one: The Provost, The Walking Cathedral, The
   Unbending and The Huntsman have a sign of these kinds alone. In the other 49 the kind gives nothing, and it stands in the
@@ -88,8 +88,9 @@ and 18, and 18 and 14 for the marks.
 - The ring on the thing, the numbers chalked on the stage and the prices on LAND and RIDE ON stay as they are.
 
 **Pointed at, or held with a finger,** the sentence unfolds again where it stood, as large as at the start. Under it, small:
-the rule to the letter, how far it is ("Now: two left"), what it pays in words, and each word they use explained in turn
-(`rule`, `note`, `payWords`, the terms). That is all that was on the board, in one place. The ring on the thing does the
+what the sentence leaves out and she needs here, in two plain sentences at most (`more`), how far it is ("Now: two left"),
+each mark in words with its number, what it pays, and each word they use explained in turn. The rule to the letter
+(`rule`) is in the wiki. The ring on the thing does the
 same. A finger's hold needs 44 px, so on a phone the sign's press area reaches up to the page's edge and 9 px under it.
 
 ## The marks
@@ -137,10 +138,10 @@ The numbers are examples, on Hard. What a place pays is in words here and a pict
 | Pressed Men Again | `tram` | 1: turns until it comes; no number on the turn it comes | the turn it comes | **hits them** 25; **health** −25, she has landed this turn, or LAND is pointed at |  |
 | The Nave | `reflection` | none | a ride that leaves her first trick on the line | none: it only pays | a Double |
 | Spoken For | `stopper` | none | the kind not yet played this turn | **not here** (a grind) 0; **hits them** 12 |  |
-| The Statue | `statue` | ≤12: the most a landing on the knight may be | a landing on him that small | **out** 1 |  |
+| The Statue | `statue` | 0–12: the most a landing on the knight may be | a landing on him that small | **out** 1 |  |
 | The Closed Bridge | `parapet` | none | he shows his Hammer | **does not hit** | any stop you like next |
 | Brother Many | `bones` | 2: what he is once felled | never | **not here** (a spin) 0 |  |
-| Health and Safety | `rules` | ≥12: what a landing must be for the Inspector | a landing that big | **harder** +3, she has ridden: three for each turn of it |  |
+| Health and Safety | `rules` | 12+: what a landing must be for the Inspector | a landing that big | **harder** +3, she has ridden: three for each turn of it |  |
 | The Reading Room | `lamp` | 2/3: tricks played this turn | the next trick is the third | **not here** 0 |  |
 | Old No | `signs` | 3: signs that stand | a landing that takes one down | **gets up** |  |
 | The Pay Wagon | `doors` | 3: men who still want their pay | her Block stops one of them | **plate** 40 |  |
@@ -164,7 +165,7 @@ The numbers are examples, on Hard. What a place pays is in words here and a pict
 | The Field Kitchen | `pots` | none | a landing on the pots | **hits them** 34, half the line; **health** −7, a tenth of it, ten at most | one more part to pick from at the next hard fight |
 | The Flyover | `gap` | 90–120: what a landing must be | the line lands between the two | **nobody else**; **health** −6 | 30 coin |
 | The Teeming, Grown | `eyes` | 3: tricks until the next one wakes | in the colour of a loss when it is one | **one more comes**; **health** −8 |  |
-| Suet the Cook | `pot` | ≥150: the heat of the pot: what a landing on it must be | a landing that big | **hits them** 150 |  |
+| Suet the Cook | `pot` | 150+: the heat of the pot: what a landing on it must be | a landing that big | **hits them** 150 |  |
 
 ### Act 3
 
@@ -225,9 +226,9 @@ What a still page doesn't show is the drawn stage behind it and the fold itself,
 
 Read from the page's own markup at 174 set moments of the desk. Names, buttons (UNDO, BACK, LEAVE, SKATE WITH HER), card
 words, captions and the lesson stay. So does what a choice on offer does: a blessing, a part, a shelf, the four answers in
-the park. Everything else that is a word today:
+the park. Everything else that was a word, and what stands there now:
 
-| Where | The words today | What stands there instead |
+| Where | The words it had | What stands there |
 | --- | --- | --- |
 | Under the wheel, every turn | Energy | nothing: the wheel is the picture |
 | The board, every fight | the name, the sentence, the note, "It pays …" | the sentence large at the start, then the sign |
@@ -254,7 +255,7 @@ the park. Everything else that is a word today:
 | A part on offer | "Now: +9 Block" | the shield and +9 |
 | The shop's shelves | "Only sold here", "Fixed already" | the wrench on the card; the other goes |
 | The shop | "Take a card out" | one word on the button, and its price in coin |
-| A stash | "Fix two" | the wrench ×2 |
+| A stash | "Fix two", "Take one out", "Double one" | the wrench ×2, the deck −1, the deck +1 |
 
 LAND, RIDE ON and NEXT IN lose their words only where what the button does is still seen on it: its arrow, the blow it
 lands, the health it costs. Where one of the three is missing, the word stays until it is there.
@@ -262,7 +263,9 @@ lands, the health it costs. Where one of the three is missing, the word stays un
 ## Icons that say the wrong thing
 
 A fault here is an icon that misleads somebody who knows it: two icons for one thing, one icon for two, a number that is
-not what then happens, something that has no explanation or that a finger cannot reach.
+not what then happens, something that has no explanation or that a finger cannot reach. These were found and are mended; the
+list stays so that none of them comes back. One is kept apart on purpose: `framed` in 5, since what he frames counts again
+if it is landed on him, and what is seized does not.
 
 1. **`waits` (two people) means four things.** "Just in", "lost its turn", "Bailiffs take turns: his is turn 3", and next in
    line. All of them say that he does not hit this turn: in a fight that is the struck sword, with the turns until he does

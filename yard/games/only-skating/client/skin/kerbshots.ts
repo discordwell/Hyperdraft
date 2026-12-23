@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { type At, C, type Kit, type PartShot } from './partkit.ts';
+import { type At, C, type Kit, type PartShot, glow } from './partkit.ts';
 import { random } from './palette.ts';
 
 /**
@@ -97,9 +97,11 @@ const book: PartShot = { from: [24, 16], lean: -7, edge: COLD, build(k) {
   k.ball(C.cream, .17, { at: [-.34, -1.02, front], size: [1, 1, .4] }); for (const t of [45, -45]) k.box(C.yellow, .52, .13, .07, { at: [.72, .72, front+.05], turn: [0, 0, t] });
 } };
 
+/** Paper by a street lamp: as bright as the numbers sprayed beside it. */
+const PAPER = glow(0xd9cdb2);
 /** A scrap torn off something, a question painted on it with the wide brush, stuck up with a strip of tape. */
 const help: PartShot = { from: [-8, 6], lean: 5, edge: COLD, build(k) {
-  k.cut(C.white, [[-1.15, -1.36], [-.7, -1.44], [-.3, -1.34], [.12, -1.46], [.62, -1.36], [1.1, -1.42], [1.2, -.7], [1.1, .1], [1.22, .8], [1.12, 1.4], [.5, 1.34], [-.2, 1.44], [-.8, 1.36], [-1.2, 1.42], [-1.12, .5], [-1.24, -.4]], .07);
+  k.cut(PAPER, [[-1.15, -1.36], [-.7, -1.44], [-.3, -1.34], [.12, -1.46], [.62, -1.36], [1.1, -1.42], [1.2, -.7], [1.1, .1], [1.22, .8], [1.12, 1.4], [.5, 1.34], [-.2, 1.44], [-.8, 1.36], [-1.2, 1.42], [-1.12, .5], [-1.24, -.4]], .07);
   k.wire(C.red, [[-.56, .42, .07], [-.5, .84, .07], [0, 1.02, .07], [.5, .78, .07], [.46, .3, .07], [.08, -.04, .07], [.02, -.42, .07]], .19); k.ball(C.red, .24, { at: [.02, -.94, .06], size: [1, 1, .5] });
   k.wire(C.red, [[.5, .4, .06], [.52, 0, .06], [.51, -.26, .06]], .04); k.ball(C.red, .07, { at: [.51, -.3, .06] });
   k.box(C.sky, 1.1, .36, .05, { at: [-.1, 1.4, .08], turn: [0, 0, -5] });
