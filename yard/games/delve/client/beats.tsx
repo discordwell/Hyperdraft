@@ -32,7 +32,7 @@ import { goesBeside } from "../mechanics/course/standing.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
-import { BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, LETS_GO, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS, HEAVES_UP, TOR_RISES, CRACKS_OPEN, gapesAfter, COMES, KING_COMES, KING_NOTCH } from "./foe-looks.ts";
+import { BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FIGHT_WON, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, LETS_GO, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS, LAST_BLOW, HEAVES_UP, TOR_RISES, CRACKS_OPEN, gapesAfter, COMES, KING_COMES, KING_NOTCH } from "./foe-looks.ts";
 import { heard, landsWith, placed, type Heard } from "./blow-sounds.ts";
 import { heardBeats, noiseBeats, wokenBeats } from "./heard.ts";
 import { type Within, giftBeats, partBeats } from "./keeps.tsx";
@@ -125,6 +125,10 @@ const HOLD = {
   bossFalls: 2500,
   bossFallsLeast: 1200,
   leaves: 350,
+  /** The last foe of any other fight is down (2026-12-23, as asked: "The page turns 1.5 s after the blow; a press skips"): so long from the blow that fells him, `struck` of it gone as his fall is told. He is on the ground, and then the chime. */
+  won: 1500,
+  struck: 440,
+  chimes: 600,
   /** She lies there and nothing stirs, before the page turns (2026-12-23, as asked of a lost run: "the blow, the fall, a beat of quiet"); a press skips it. */
   wrenLies: 1500,
   /** The Toll-taker's hand goes out, and the card into his box (2026-12-22). */
@@ -293,7 +297,15 @@ const standsAt = (uid: number, at: At): number | undefined => at.view.row.find((
 const where = (n: number | undefined): { readonly n?: number } => (n === undefined ? {} : { n });
 
 /** Every sign a foe's act tells, in order. */
-const signsOf = (act: Block<DelveEvent>): readonly FoeSign[] => flat(act).flatMap((e) => (e.e === "mech" ? signIn(e) ?? [] : []));
+function signsOf(act: Block<DelveEvent>): readonly FoeSign[] {
+  const fled = new Set<number>();
+  return flat(act).flatMap((e) => {
+    // What one of The King's men drops as he flees is no part of the act he flees in (2026-12-23: The King, down, was heard to call for each).
+    if (e.e === "defeated" && e.how === "fled") fled.add(e.enemy as unknown as number);
+    const sign = e.e === "mech" ? signIn(e) : null;
+    return sign === null || fled.has(sign.foe) ? [] : [sign];
+  });
+}
 
 /**
  * What a foe's own rule has it do in its act before any blow (2026-12-22): a rock rolls to the block it faces, into what
@@ -607,6 +619,24 @@ const isLost = (at: At): boolean => {
   const s = at.obs?.inner.screen;
   return s?.view === "over" && s.result === "lost";
 };
+/** Whether the step of a cue wins a fight that is no boss's, whose own fall ends his. */
+function isWon(at: At): boolean {
+  const was = at.before?.inner.screen, is = at.obs?.inner.screen;
+  return was?.view === "encounter" && is !== undefined && is.view !== "encounter" && !isLost(at) && !was.enemies.some((x) => BOSS_MOVES[x.enemy] !== undefined);
+}
+/** Whether any foe but `foe` is on his feet as a cue is told. */
+const stands = (at: At, foe?: number): boolean => (at.view.inner.encounter?.enemies ?? []).some((x) => (x.uid as unknown as number) !== foe && x.hp > 0);
+/** Whether `foe`, who goes down at a cue, is the last of the fight. */
+function isLast(cue: EventCue, foe: number, at: At): boolean {
+  if (at.level === "off" || !isWon(at) || stands(at, foe)) return false;
+  const all = (cue.within[0]?.children ?? [cue.event]).flatMap(flat);
+  return !all.slice(all.indexOf(cue.event) + 1).some((x) => x.e === "arrived" || (x.e === "defeated" && (x.enemy as unknown as number) !== foe));
+}
+/** The fight is won with the fall a cue tells: `chimes` ms on he lies there, the chime is heard, the lamps flare and the hand goes down (2026-12-23). */
+const wonWith = (foe: number, chimes: number): Beat => ({ beat: "own", move: FIGHT_WON, who: foeFigure(foe), n: chimes, ms: 0 });
+/** The blow that fells the last of them ends the fight's music. */
+const lastBlow = (cue: EventCue, foe: number, at: At): readonly Beat[] => (isLast(cue, foe, at) ? [{ beat: "own", move: LAST_BLOW, who: foeFigure(foe), ms: 0 }] : []);
+
 /** Her last health is gone: she goes down with the blow that takes it, on its own cue, or where no blow does, as she loses it; and she lies there. */
 function wrenFalls(cue: EventCue, at: At): readonly Beat[] {
   if (at.level === "off" || !isLost(at)) return [];
@@ -693,7 +723,7 @@ function goesDown(cue: EventCue, foe: number, at: At): readonly Beat[] {
   const { list, i } = placeOf(cue), after = felledBy(list, i, foe);
   if (after === null) return [];
   const last = lastActOf(after, foe), beat = last === null ? null : lastBeat(last);
-  return beat !== null ? [{ ...beat, n: beat.ms, ms: 0 } as LastBeat] : [fall(foe, at)];
+  return [beat !== null ? ({ ...beat, n: beat.ms, ms: 0 } as LastBeat) : fall(foe, at), ...lastBlow(cue, foe, at)];
 }
 /** One goes down from where it stands. */
 const fall = (foe: number, at: At): Beat => ({ beat: "own", move: bossOf(foe, at) ? BOSS_FALLS : FELLED, who: foeFigure(foe), ms: 0 });
@@ -901,13 +931,17 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       return [...(mason === undefined ? [] : [{ beat: "own", move: MASON_RINGS, who: foeFigure(mason.uid), ms: 0 } as const]), { beat: "arrive", who: foeFigure(e.enemy), from: "right" }];
     case "defeated": {
       const { list, i } = placeOf(cue), last = "level" in at && at.level === "off" ? null : lastActOf(list.slice(i + 1).flatMap(flat), e.enemy as unknown as number);
-      if (last !== null) return [lastBeat(last)];
+      const uid = e.enemy as unknown as number, ends = isLast(cue, uid, at);
+      // What it does last lands, and takes as long as the page waits.
+      if (last !== null) return [lastBeat(last), ...(ends ? [wonWith(uid, lastBeat(last).ms + HOLD.struck)] : [])];
       const falls: Beat = { beat: "defeat", who: foeFigure(e.enemy), how: e.how === "fled" ? "flee" : "fall", weight: weightOf(e.enemy, cue, at) };
-      if (falls.how === "flee" || ("level" in at && at.level === "off")) return [falls];
-      const down = wentDown(cue, e.enemy as unknown as number) ? [falls] : [falls, fall(e.enemy as unknown as number, at)];
-      if (!bossOf(e.enemy as unknown as number, at)) return down;
+      const began = falls.how !== "flee" && wentDown(cue, uid), gone = began ? HOLD.struck : 0;
+      const won: readonly Beat[] = ends ? [...(began ? [] : lastBlow(cue, uid, at)), wonWith(uid, HOLD.chimes - gone), { beat: "hold", ms: HOLD.won - gone, press: "over" }] : [];
+      if (falls.how === "flee" || ("level" in at && at.level === "off")) return [falls, ...won];
+      const down = began ? [falls] : [falls, fall(uid, at)];
+      if (!bossOf(uid, at)) return [...down, ...won];
       const leave = list.slice(i + 1).flatMap(flat).filter((x) => x.e === "defeated" && x.how === "fled").length;
-      return [...down, { beat: "hold", ms: Math.max(HOLD.bossFallsLeast, HOLD.bossFalls - leave * HOLD.leaves), press: "ends" }];
+      return [...down, { beat: "hold", ms: Math.max(HOLD.bossFallsLeast, HOLD.bossFalls - leave * HOLD.leaves), press: "over" }];
     }
     case "cardMoved":
       return cardBeats(e, cue, at);
@@ -956,7 +990,8 @@ function landsAt(cue: EventCue, at: At): Heard["lands"] {
 
 /** The sounds of a cue (blow-sounds.ts), read off what it is in. */
 function soundsOf(beats: readonly Beat[], cue: Cue<DelveEvent>, at: At): readonly Beat[] {
-  const event = cue.t === "event" ? cue.event : null, met = [...(at.before?.foes ?? []), ...(at.obs?.foes ?? [])];
+  // The chime of a fight won is heard before its end is told, once he is down (`FIGHT_WON`).
+  const event = cue.t === "event" && !(cue.event.e === "encounterEnded" && at.level !== "off" && isWon(at) && !stands(at)) ? cue.event : null, met = [...(at.before?.foes ?? []), ...(at.obs?.foes ?? [])];
   const hits = beats.some((b) => b.beat === "hit" || b.beat === "pose"), last = cue.t === "event" && event?.e === "mech" && event.ev === "walled" ? before(cue).find((e) => e.e === "hit" || e.e === "mech") : undefined;
   return heard(beats, {
     event: event !== null && placed(event) ? event : null,
@@ -996,6 +1031,6 @@ function seenOf(cue: Cue<DelveEvent>, at: At): readonly Beat[] {
   }
   if (cue.t === "block" && cue.edge === "start" && cue.block.block === "enemyAct") return actBeats(cue.block, cue.within, at);
   // The fight is lost, and stands on the page until its end is told.
-  if (cue.t === "block" && cue.edge === "start" && cue.block.block === "encounterEnd" && isLost(at) && !("level" in at && at.level === "off")) return [{ beat: "hold", ms: HOLD.wrenLies, press: "ends" }];
+  if (cue.t === "block" && cue.edge === "start" && cue.block.block === "encounterEnd" && isLost(at) && !("level" in at && at.level === "off")) return [{ beat: "hold", ms: HOLD.wrenLies, press: "over" }];
   return [];
 }

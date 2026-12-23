@@ -467,8 +467,9 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
     skip(): void {
       if (!running) return;
       const c = cues.slice(0, next).findLast((x) => x.dur > 0);
-      if (c?.beats.some((b) => b.beat === "hold" && b.press === "ends") === true) {
-        const to = c.at + c.dur - PRESS_LEAD_MS * factor;
+      const held = c?.beats.flatMap((b) => (b.beat === "hold" && b.press !== undefined ? [b.press] : []))[0];
+      if (c !== undefined && held !== undefined) {
+        const to = c.at + c.dur - (held === "over" ? 0 : PRESS_LEAD_MS * factor);
         if (t < to) {
           t = to;
           return;
