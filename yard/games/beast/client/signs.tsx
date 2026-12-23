@@ -887,8 +887,6 @@ export function clerksIn(cage: CageTurn["cage"] | null, plays: readonly (PlayPre
   const inside = (x: (typeof clerks)[number], p: PlayPreview | null): boolean => (p ?? cage)?.door.then?.inside.includes(x.uid) ?? p?.things[String(x.uid)]?.inCage ?? x.inCage;
   return clerks.length > 0 && (plays.length === 0 ? [null] : plays).every((p) => clerks.every((x) => inside(x, p)));
 }
-/** What a pale slip says on its card. */
-export const CLERKS_IN = "The Clerk is in the cage, so it costs you nothing to keep this.";
 /** The red of a slip that costs him something, and of a pale one. */
 export const slipRed = (n: number): string => (n > 0 ? PALETTE.greaseRed : `color-mix(in srgb, ${PALETTE.greaseRed} 38%, var(--chip))`);
 
@@ -898,7 +896,7 @@ const COMES_DOWN = { ms: 130, after: FOE_LEAD - 100 } as const;
 
 /**
  * What the Clerk cuts him for a card if it is left in his hand: a red slip under the card's foot, clear of its words, and
- * a card played takes its slip along; at 0 it is pale (`clerksIn`). The card's own hover says it in words. `was`: he cuts him for it now, and his stamp
+ * a card played takes its slip along; at 0 it is pale (`clerksIn`). `was`: he cuts him for it now, and his stamp
  * `comes` down on the middle of the card, or `lies` there with motion off.
  */
 export function CutStamp(props: { readonly n: number; readonly w: number; readonly h: number; readonly spine: boolean; readonly was?: "comes" | "lies" }) {

@@ -20,5 +20,8 @@ export function atSideDoor(home: Stand, edge: number): Stand {
   return { ...home, feet: { x: home.feet.x + x, y: home.feet.y + y }, intent: { x: home.intent.x + x, y: home.intent.y + y } };
 }
 
+/** How far the door reaches either side of whoever waits at it, in its heights. */
+export const SIDE_DOOR_HALF = DOOR.wide / 2;
+
 /** The door round whoever waits there. */
 export const sideDoor = (waits: Stand): Stand => ({ ...waits, id: `door:${waits.id}`, height: waits.height * DOOR.tall });
