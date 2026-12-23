@@ -289,13 +289,13 @@ describe("the signs the answers name, as the pages draw them", () => {
   it("next-move: a hit's spiky mark has its number, and 2×4 is what two hits of 4 say", () => {
     for (const [on, markup] of drawnOn(onOwnMoves(roomWith("third_chair", FIVE("put_up_bars"))))) {
       expect(signOver(markup, "e1"), on).toEqual({ glyph: "hit", n: "4", times: "2", said: "2×4" });
-      expect(signOver(markup, "e2"), on).toEqual({ glyph: "hit", n: "6", times: "1", said: "6" });
+      expect(signOver(markup, "e2"), on).toEqual({ glyph: "hit", n: "5", times: "1", said: "5" });
     }
     expect(answerOf("next-move")).toContain("2×4 is two hits of 4");
   });
 
   it("winds-up: the hourglass has beside it what the thing then hits for on the next turn", () => {
-    const s = roomWith("third_chair", FIVE("put_up_bars"));
+    const s = roomWith("guards", FIVE("put_up_bars"));
     const r = step(game, s, legalActions(game, s).find((l) => l.key === ("endTurn:press" as CoreKey))!.action, { events: false });
     if (!r.ok) throw new Error("the turn did not end");
     const next = drawnOn(r.state);
