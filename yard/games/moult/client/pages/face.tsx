@@ -63,13 +63,43 @@ export function Face(props: { readonly face: CardFace; readonly scale: number; r
   );
 }
 
+/** One height for the pictures of a row: the least its cards' words leave, those left out that keep under half a window. */
+function level(all: HTMLElement): void {
+  const rows = new Map<number, { readonly card: HTMLElement; readonly room: number }[]>();
+  for (const card of all.querySelectorAll<HTMLElement>(".card")) {
+    const window = card.querySelector<HTMLElement>(".card-window"), text = card.querySelector<HTMLElement>(".card-text"), words = text?.firstElementChild;
+    if (window == null || text == null || !(words instanceof HTMLElement)) continue;
+    const row = Math.round(card.getBoundingClientRect().top);
+    // The two share one height whatever the row is set to, so what the words leave is read the same each time.
+    rows.set(row, [...(rows.get(row) ?? []), { card, room: window.offsetHeight + text.offsetHeight - words.offsetHeight }]);
+  }
+  for (const row of rows.values()) {
+    const fair = row.filter((c) => c.room >= c.card.offsetWidth / 2 - 7);
+    const least = Math.min(...fair.map((c) => c.room));
+    for (const c of row) c.card.style.setProperty("--row", fair.includes(c) ? `${least}px` : "999px");
+  }
+}
+/** Keeps the pictures of each row in here at one height, as its cards come and their words are fitted. */
+export function useLevel(all: RefObject<HTMLElement | null>): void {
+  useLayoutEffect(() => {
+    const el = all.current;
+    if (el === null) return;
+    level(el);
+    const seen = new ResizeObserver(() => level(el));
+    for (const words of el.querySelectorAll(".card-text > div")) seen.observe(words);
+    return () => seen.disconnect();
+  });
+}
+
 export type Dealt = { readonly face: CardFace; readonly k: ActionKey | null; readonly under?: ReactNode; readonly gone?: boolean };
 
 /** Cards laid out to take one of, each its own press. */
 export function Deal(props: { readonly cards: readonly Dealt[]; readonly zone: string; readonly fit: Fit; readonly laid?: number }) {
   const { scale, gap, cols } = props.fit;
+  const all = useRef<HTMLDivElement>(null);
+  useLevel(all);
   return (
-    <div className="m-deal" data-zone={props.zone} data-glide="" style={{ gap, maxWidth: cols * FACE.w * scale + (cols - 1) * gap + 24 }}>
+    <div ref={all} className="m-deal" data-zone={props.zone} data-glide="" style={{ gap, maxWidth: cols * FACE.w * scale + (cols - 1) * gap + 24 }}>
       {props.cards.map((c) => (
         <div key={c.face.uid} data-gone={c.gone === true ? "" : undefined} className="m-dealt">
           <Pick card={c} scale={scale} zone={props.zone} laid={props.laid} />

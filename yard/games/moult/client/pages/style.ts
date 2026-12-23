@@ -251,7 +251,6 @@ const SHOP = `
 .m-shop > .m-head h1 { font-size: calc(40 * var(--u)); }
 .m-shop > .m-head p { font-size: max(14px, calc(23 * var(--u))); }
 .m-shop .m-deal { flex-wrap: nowrap; position: absolute; left: calc(40 * var(--u)); top: calc(26 * var(--u)); justify-content: flex-start; overflow: visible; margin: 0; }
-.m-shop .card .card-text { padding-bottom: 17px !important; }
 .m-wares { display: contents; }
 .m-shelf { position: absolute; left: calc(52 * var(--u)); top: calc(410 * var(--u)); display: flex; gap: calc(12 * var(--u)); align-items: stretch; }
 .m-shelf .m-tile { width: calc(206 * var(--u)); min-height: calc(328 * var(--u)); padding: calc(12 * var(--u)) calc(14 * var(--u)) calc(14 * var(--u)); gap: calc(5 * var(--u)); }

@@ -5,7 +5,7 @@
 import type { PointerEvent, ReactNode } from "react";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
-import { FACE } from "./face.tsx";
+import { FACE, useLevel } from "./face.tsx";
 
 type Room = { readonly w: number; readonly h: number };
 export type Laid = { readonly scale: number; readonly cols: number; /** The cards whole or in part under the foot at rest. */ readonly under: number };
@@ -47,6 +47,7 @@ export function Spread<C>(props: { readonly cards: readonly C[]; readonly keyOf:
     setBelow([...el.children].filter((c) => c.getBoundingClientRect().bottom > foot + 4).length);
   }, []);
   useLayoutEffect(read, [read, cards.length, scale, cols]);
+  useLevel(list);
   const drag = useRef<{ readonly y: number; readonly top: number; moved: boolean } | null>(null);
   const down = (e: PointerEvent<HTMLDivElement>): void => {
     drag.current = e.pointerType === "mouse" && e.button === 0 && under > 0 ? { y: e.clientY, top: e.currentTarget.scrollTop, moved: false } : null;

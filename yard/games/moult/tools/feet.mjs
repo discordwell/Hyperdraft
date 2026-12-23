@@ -8,7 +8,7 @@ import { launch } from "../../../packages/client/gfx/browser.ts";
 const server = process.argv[2] ?? "http://127.0.0.1:5391", page = fileURLToPath(new URL("./feet.page.tsx", import.meta.url));
 const tall = (w) => ({ w, h: w * 1.4 }), hand = (w) => ({ w, h: 232, hand: true });
 const FORMS = [
-  ["desk", { width: 1728, height: 934 }, [...[160, 172, 176, 200].map(tall), { w: 168, h: 235 }, ...[144, 152, 160, 168, 176, 183, 190].map(hand)]],
+  ["desk", { width: 1728, height: 934 }, [...[160, 172, 176, 200].map(tall), { w: 168, h: 235 }, ...[117, 130, 144, 152, 160, 168, 176, 183, 190].map(hand)]],
   ["phone", { width: 844, height: 390 }, [...[160, 164, 172, 200].map(tall), { w: 168, h: 235 }]],
 ];
 const browser = await launch();

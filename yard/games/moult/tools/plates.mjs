@@ -51,6 +51,21 @@ function groundTo(file, colour, ground = groundOf(file)) {
   return [..."RGB"].flatMap((c, i) => ["-channel", c, "-evaluate", "multiply", gain[i]]).concat("+channel");
 }
 
+/** How much bare paper a card's picture has at its left and at its right, in shares of its width: cut off, so that what is painted stands as large as it can; never more than a tenth a side. */
+function bare(file) {
+  const w = 200, h = 133, px = pixels(file, w, h), paper = paperOf(file);
+  const blank = (x) => { let marked = 0; for (let y = 0; y < h; y++) if ([0, 1, 2].some((c) => paper[c] - px[(y * w + x) * 3 + c] > 30)) marked++; return marked < 3; };
+  let left = 0, right = 0;
+  while (left < w / 10 && blank(left)) left++;
+  while (right < w / 10 && blank(w - 1 - right)) right++;
+  return [Math.max(0, left - 2) / w, Math.max(0, right - 2) / w];
+}
+function card(from, to) {
+  const [w, h] = convert([from, "-format", "%w %h", "info:"]).toString().split(" ").map(Number), [left, right] = bare(from);
+  const wide = Math.round(w * (1 - left - right));
+  convert([from, "-crop", `${wide}x${h}+${Math.round(w * left)}+0`, "+repage", "-resize", "640x", ...groundTo(from, WHITE, paperOf(from)), "-quality", "80", to]);
+}
+
 /** The paper of the picture's own upper left, laid to the left of it and run into it, until the whole is 1728 by 934. */
 function carriedOn(from, to) {
   const [w, h] = convert([from, "-format", "%w %h", "info:"]).toString().split(" ").map(Number);
@@ -66,7 +81,7 @@ function carriedOn(from, to) {
 }
 
 const MAKE = {
-  card: (from, to) => convert([from, "-resize", "640x", ...groundTo(from, WHITE, paperOf(from)), "-quality", "80", to]),
+  card,
   relic: (from, to) => convert([from, "-trim", "+repage", "-resize", "300x300", "-gravity", "center", "-background", "none", "-extent", "312x312", "-quality", "84", to]),
   page: (from, to) => (RUNS_OUT.has(basename(to)) ? carriedOn(from, to) : convert([from, "-resize", "1920x>", "-quality", "80", to])),
 };

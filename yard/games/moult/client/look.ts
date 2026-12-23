@@ -76,18 +76,28 @@ ${plates}
 .card[data-card-kind="junk"] .card-window { color: ${INK.umber}; }
 .card .card-window > svg, .card .card-window > [data-glyph] { position: absolute; left: 50%; top: 13%; translate: -50% 0; width: auto; height: 76%; filter: drop-shadow(9px 6px 0 ${INK.cast}); }
 .card .card-kind { display: none; }
-/* Its picture: the whole width of the card, from under the head down to the words. It takes the height the words leave it, and is cut above and below for the rest. */
-${ART} { overflow: visible !important; }
-${ART}::before { content: ""; position: absolute; z-index: 1; inset: -7px; background: var(--head) 0 0 / 100% 100% no-repeat; pointer-events: none; }
+/* Its picture: the whole width of the card, from under the head down to the words. The words take what they need and stand on the foot; the picture has all the rest, up to the whole of it (3 to 2), and is cut below where that is less. --row is one height for the cards of a row (pages/face.tsx, useLevel). */
+.card { container-type: inline-size; }
+${ART} { --in: 7px; overflow: visible !important; }
+${ART}::before { content: ""; position: absolute; z-index: 1; inset: calc(-1 * var(--in)); background: var(--head) 0 0 / 100% 100% no-repeat; pointer-events: none; }
 ${ART} > .card-bar { position: relative; z-index: 2; }
-${ART} > .card-window { overflow: visible !important; }
-${ART} > .card-window > [data-art] { position: absolute; left: -7px; top: var(--from); width: calc(100% + 14px) !important; height: calc(100% + 4px - var(--from)) !important; max-width: none; object-position: 50% var(--aim, ${AIM}); }
+${ART} > .card-window { overflow: visible !important; flex: 1000 0 auto !important; max-height: min(var(--row, 999px), calc(66.7cqw + 4px + var(--from))); }
+${ART} > .card-window:has(+ [data-fit-art="5"]) { flex: none !important; }
+${ART} > .card-text { flex: 1 1 auto !important; }
+${ART} > .card-window > [data-art] { position: absolute; left: calc(-1 * var(--in)); top: var(--from); width: 100cqw !important; height: calc(100% + 4px - var(--from)) !important; max-width: none; object-position: 50% var(--aim, ${AIM}); }
+${ART} > .card-window > [data-art-status="drawn"] { object-fit: contain !important; object-position: 50% 50%; }
+/* A hand of nine or ten: the shell keeps less round the parts of a card this narrow, and its words give before its picture does. */
+@container (max-width: 135.9px) {
+  ${ART} { --in: 5px; }
+  ${ART} > .card-text { font-size: 14px !important; }
+}
 ${Object.entries(AIMS).map(([id, at]) => `[data-art="card/${id}"] { --aim: ${at}; }`).join("\n")}
 .card[data-card-spine]::after { box-shadow: -2px 0 0 ${INK.fall}; }
 .card[data-card-spine] .card-window > svg, .card[data-card-spine] .card-window > [data-glyph] { top: 50px; width: 38px; height: 38px; filter: drop-shadow(4px 3px 0 ${INK.cast}); }
 .card[data-card-spine] .card-cost { color: ${INK.flake}; font-size: 28px !important; }
 .card[data-card-spine][data-card-kind="attack"] .card-cost { color: ${INK.iron}; }
 .card .card-text { padding: 0 5px !important; margin-bottom: calc(${FOOT.up - 5.5}px + ${(FOOT.side * 1.085).toFixed(1)}%); line-height: 1.12; text-wrap: balance; }
+@container (max-width: 135.9px) { .card .card-text { padding: 0 1px !important; margin-bottom: calc(${FOOT.up - 3.5}px + ${(FOOT.side * 1.085).toFixed(1)}%); } }
 .card-new { background: none; box-shadow: none; color: ${INK.verdigris}; font-weight: 700; }
 .kw { font-variant-caps: normal; letter-spacing: 0; border-bottom: none; font-weight: 700; }
 `;
