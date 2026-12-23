@@ -5,7 +5,7 @@
 import { PARK_LEVEL } from "../../content/park-level.ts";
 import { atHer, hitsWith, isRising, turnsTop } from "./park.ts";
 import { numberWord } from "./say.ts";
-import { type SpotRow, isHard } from "./spot-verbs.ts";
+import { type SpotRow, costs, figure, isHard } from "./spot-verbs.ts";
 
 const at = (hard: boolean) => PARK_LEVEL[hard ? "hard" : "regular"];
 
@@ -15,6 +15,11 @@ export const SPOTS4: Readonly<Record<string, SpotRow>> = {
     rule: (hard) => `It stands up ${numberWord(at(hard).parts.length)} times, and no landing reaches it before your next turn. Each time, and when you bring it out of her, it hits you with the cards of that landing, which it keeps for a turn, and with those still in your hand: ${at(hard).card} health for each, and Block doesn't stop it.`,
     name: "It keeps them",
     thing: "receiver",
+    sign: (h, fight) => {
+      const cards = fight === null ? 0 : fight.s.cards.length + fight.es.enc.piles.hand.length;
+      const takes = fight === null ? at(h).card : hitsWith(fight.es, fight.s, cards);
+      return figure(fight === null ? null : cards, [{ does: "up" }, ...(takes <= 0 ? [] : [costs(takes)])]);
+    },
     pays: [],
     place: true,
     allFight: true,

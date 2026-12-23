@@ -17,7 +17,7 @@ import { FOE_EV } from "../mechanics/line/foes.ts";
 import type { GlyphName, Kind, Shape, SkateObs } from "./shape.tsx";
 import { FIG, ZONE, foeAt, mechOf } from "./shape.tsx";
 import { FIVES, isFive, type Trick } from "./skin/tricks.ts";
-import { fallsFor, hasLegs } from "./bodies.ts";
+import { fallsFor, hasLegs, wornBy } from "./bodies.ts";
 import { PACE } from "./pace.ts";
 import { HOLDS } from "./turns.ts";
 import { breathOf } from "./playback.ts";
@@ -263,8 +263,9 @@ function hitAsks(b: BeatOf<"hit">, base: CueTable<Shape>, cue: EventCue, at: At)
       ...(by?.swing === "bite" ? [{ sound: "foe.bite", ...after } satisfies Ask] : []),
     ];
   }
-  const block: readonly Ask[] = b.blocked ? [{ sound: "foe.block", ...after }] : [];
-  if (b.force === undefined) return b.blocked ? block : [{ sound: "her.strike", ...after }];
+  const { plate } = wornBy(foeAt(at, b.who) ?? "");
+  const block: readonly Ask[] = b.blocked ? [{ sound: "foe.block", ...after }] : plate === undefined ? [] : [{ sound: plate, ...after }];
+  if (b.force === undefined) return b.blocked ? block : [{ sound: "her.strike", ...after }, ...block];
   const size = sizeOf(b.force), row = Math.min(4, struckBefore(cue)), last = cue.event.e === "hit" && cue.event.target.unit === "enemy" && fellsLast(cue, cue.event.target.uid, at);
   // One that goes on to the next is a step higher each time; the last blow of a fight takes the music with it.
   return [{ sound: `land.hit.${size}`, dip: last ? GONE : DIPS[size], ...(row === 0 ? {} : { rate: 1 + 0.06 * row }), ...(b.blocked ? { gain: -4 } : {}), ...after }, ...block, ...(last ? hushed((b.after ?? 0) + DIPPED, 1000) : [])];
@@ -293,8 +294,8 @@ function liesAlready(base: CueTable<Shape>, cue: EventCue, who: string, at: At):
   return hit !== undefined && "e" in hit && base.beats({ ...cue, event: hit }, at).some((b) => b.beat === "defeat" && b.who === who);
 }
 
-/** When in each fall his body meets them (audio/patches.ts). */
-const BODY = { falls: 245, last: 310 } as const;
+/** When in each fall his body meets them (audio/patches.ts); and what he wears shuts so much later. */
+const BODY = { falls: 245, last: 310, worn: 190 } as const;
 
 function defeatAsks(b: BeatOf<"defeat">, base: CueTable<Shape>, cue: Cue<GameEvent>, at: At, beats: readonly Beat[]): readonly Ask[] {
   // Her own is heard with the blow that ends her (`hitAsks`).
@@ -313,7 +314,8 @@ function defeatAsks(b: BeatOf<"defeat">, base: CueTable<Shape>, cue: Cue<GameEve
   // The Pay Wagon has gone over by now, and was heard (`poseAsks`).
   if (b.weight === "boss" && at.level !== "off" && foeAt(at, b.who) === "pay_wagon") return [];
   if (b.weight === "boss") return [{ sound: "boss.falls", dip: last ? GONE : 16 }];
-  return last ? [{ sound: "foe.last", after: lies(BODY.last), dip: GONE }] : [{ sound: `foe.falls.${Math.min(3, SIZE[b.weight])}`, after: lies(BODY.falls) }];
+  const worn = wornBy(foeAt(at, b.who) ?? "").lies, shuts: readonly Ask[] = worn === undefined ? [] : [{ sound: worn, after: lies(BODY.worn) }];
+  return [last ? { sound: "foe.last", after: lies(BODY.last), dip: GONE } : { sound: `foe.falls.${Math.min(3, SIZE[b.weight])}`, after: lies(BODY.falls) }, ...shuts];
 }
 
 // ---- what is put on somebody ------------------------------------------------------------------------------------------------

@@ -6,7 +6,8 @@
 // What a card adds is a number at the end of its name's strip, as the sticker of it on the kerb wears it: a trick's in the
 // gold of the multiplier that takes it, a plain card's in bone, for it goes on after. A stranger (2026-12-23) read "+6 to
 // the line." on both sorts and reckoned 26 where the game made 20; of eight readers shown five ways with not a word of
-// help, those who saw the number so put every card on its right side of the times.
+// help, those who saw the number so put every card on its right side of the times. Nothing else written or drawn on a card
+// is in either ink (the owner's, 2026-12-23), and the pointer on the number says which of the two it is.
 //
 // What a card takes besides its cost stands beside that cost wherever its words don't: on the lower edge of its picture, in
 // the red of whatever gets worse for her, a minus before it (mechanics/line/glance.ts `takes`). A stranger (2026-12-22)
@@ -16,6 +17,7 @@ import type { CSSProperties } from "react";
 import { useLayoutEffect, useRef } from "react";
 import type { CardFace } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { useCardPart } from "../../../packages/shell/src/ui/Words.tsx";
 import { icons } from "./skin/flat.ts";
 import { WORSE_INK } from "./num.tsx";
 import type { GlyphName, Kind } from "./shape.tsx";
@@ -92,7 +94,7 @@ export function CardSigns(props: { readonly pinned: string; readonly h: number; 
   const each = [...new Set(all)];
   const plate = useRef<HTMLSpanElement>(null);
   const price = useRef<HTMLSpanElement>(null);
-  const number = useRef<HTMLSpanElement>(null);
+  const number = useRef<HTMLSpanElement | null>(null);
   // Before the plate: the name is fitted to the room the number leaves it (stickers.ts `--points`), and the strip of a card with no words to its height.
   useLayoutEffect(() => {
     const el = number.current;
@@ -115,6 +117,7 @@ export function CardSigns(props: { readonly pinned: string; readonly h: number; 
     }
   });
   const px = Math.max(14, Math.min(28, Math.round(props.h * 0.11)));
+  const tip = useCardPart(points === null ? { title: "", line: "" } : { title: `+${points.n} ${points.plain ? "damage" : "to the line"}`, line: points.plain ? "The multiplier doesn't touch it." : "It is multiplied when you land." });
   return (
     <>
       <style href="skate-kind-signs" precedence="default">
@@ -122,7 +125,7 @@ export function CardSigns(props: { readonly pinned: string; readonly h: number; 
       </style>
       <span hidden data-cut={cutName(all)} />
       {points !== null && props.cutOnly !== true && (
-        <span ref={number} role="img" aria-label={`+${points.n} ${points.plain ? "damage" : "to the line"}`} data-card-points={points.plain ? "plain" : "line"} className="display" style={{ position: "absolute", top: 0, lineHeight: 1, fontSize: Math.max(18, Math.min(30, Math.round(props.h * 0.14))), color: points.plain ? "var(--game-bone)" : "var(--game-spin)", pointerEvents: "none", ...(points.now === true ? { borderBottom: "2px solid var(--focus)" } : {}) }}>
+        <span {...tip} ref={(el) => { number.current = el; tip.ref(el); }} role="img" aria-label={`+${points.n} ${points.plain ? "damage" : "to the line"}`} data-card-points={points.plain ? "plain" : "line"} className="display" style={{ position: "absolute", top: 0, lineHeight: 1, fontSize: Math.max(18, Math.min(30, Math.round(props.h * 0.14))), color: points.plain ? "var(--game-bone)" : "var(--game-spin)", ...(points.now === true ? { borderBottom: "2px solid var(--focus)" } : {}) }}>
           +{points.n}
         </span>
       )}
@@ -132,7 +135,7 @@ export function CardSigns(props: { readonly pinned: string; readonly h: number; 
         </span>
       )}
       {all.length > 1 && props.cutOnly !== true && (
-        <span ref={plate} aria-hidden="true" data-card-signs={all.join(" ")} className="display" style={{ ...PLATE, right: (props.h < 160 ? 5 : 7) + INSIDE, top: Math.round(28 + props.h * 0.09), fontSize: Math.round(px * 0.85) }}>
+        <span ref={plate} aria-hidden="true" data-card-signs={all.join(" ")} className="display" style={{ ...PLATE, background: "var(--game-tape)", color: "var(--game-tape-ink)", right: (props.h < 160 ? 5 : 7) + INSIDE, top: Math.round(28 + props.h * 0.09), fontSize: Math.round(px * 0.85) }}>
           {all.length <= MOST
             ? all.map((k, i) => <Glyph key={i} name={kindGlyph(k)} size={px} />)
             : each.map((k) => (
