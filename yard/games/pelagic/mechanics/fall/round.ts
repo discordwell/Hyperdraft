@@ -95,7 +95,7 @@ function lands(es: EncSim, s: FallState, f: Follower, cause: Cause, o: { readonl
       }
     }
     const hunter = theHunter(es);
-    if (past > 0 && hunter !== null && ownHides(es, s)) tell(es, s, FALL_EV.unfound, 0, { who, foe: { e: hunter }, cause });
+    if (past > 0 && hunter !== null && ownHides(es, s, f)) tell(es, s, FALL_EV.unfound, 0, { who, foe: { e: hunter }, cause });
     else if (past > 0 && hunter !== null) {
       const chip = first === undefined ? undefined : keepsakeOf(es, s, "firststriker", first.n);
       const own = { who, foe: { e: hunter }, cause, ...(chip === undefined ? {} : { keepsake: chip }) } as const;

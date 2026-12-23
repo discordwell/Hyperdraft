@@ -77,7 +77,7 @@ function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (
       out.set(`meal:${x.who}`, { x: a.x + ((to.x - a.x) / d) * off, y: a.y + ((to.y - a.y) / d) * off, fade: a.fade });
     }
     // Over the end of its tail, clear of the lines that leave it.
-    if (c !== null && b.hunter.tail !== null) {
+    if (c !== null && b.hunter.tail?.by === "tail") {
       const q = tip(c);
       out.set("tip", { x: q.x + 34, y: Math.max(20, q.y - 6), fade: c.fade });
     }

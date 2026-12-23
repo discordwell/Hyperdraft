@@ -51,8 +51,13 @@ export const priceOf = (y: Yield): number => KEYS.reduce((v, k) => v + PRICE[k] 
 
 /** What a card does as it is played, its own body apart; what its body adds each round it strikes or guards; what it does as it sinks. */
 /** For a trick that stays in an arm, `strikes` is each round it is held. */
+/** `inks`: what comes of her ink beside its clouds. */
 /** `again`: what a follower does by going back to her hand and joining again, its own growth in it. `joined`: what it does as another joins. */
-export type Deeds = { readonly played: Yield; readonly strikes: Yield; readonly guards: Yield; readonly sinks: Yield; readonly again: Yield; readonly joined: Yield };
+export type Deeds = { readonly played: Yield; readonly strikes: Yield; readonly guards: Yield; readonly sinks: Yield; readonly again: Yield; readonly joined: Yield; readonly inks: Inks };
+/** What it does as she inks, and what it makes of the ink itself: its clouds twice, a card fewer. */
+export type Inks = { readonly does: Yield; readonly twice: boolean; readonly fewer: number };
+const NO_INKS: Inks = { does: NOTHING, twice: false, fewer: 0 };
+export const NOTHING_DONE: Deeds = { played: NOTHING, strikes: NOTHING, guards: NOTHING, sinks: NOTHING, again: NOTHING, joined: NOTHING, inks: NO_INKS };
 
 const RULE: Cause = { by: "rule", key: "middling" };
 /** So much that nothing in a round ends the fight. */
@@ -186,13 +191,13 @@ export function deedsOf(game: Game, card: string, tier: number, kin: With): Deed
 
 function learn(game: Game, card: string, tier: number, kin: With): Deeds {
   const data = cardOf(game, card);
-  if (data === null) return { played: NOTHING, strikes: NOTHING, guards: NOTHING, sinks: NOTHING, again: NOTHING, joined: NOTHING };
+  if (data === null) return NOTHING_DONE;
   const body = faceAt(data, tier).body;
   const plain = faceAt(data, tier).rule.length === 0 && faceAt(data, tier).keywords.length === 0;
   const played = playedOf(game, card, tier, kin);
   const face = wordsOf(game, card, tier);
-  if (body === undefined && (face.armed !== null || Object.values(face.on).some((lines) => lines.some((l) => l.where === "keep")))) return { played, strikes: heldOf(game, card, tier, kin), guards: NOTHING, sinks: NOTHING, again: NOTHING, joined: joinedOf(game, card, tier, kin) };
-  if (body === undefined || plain) return { played, strikes: NOTHING, guards: NOTHING, sinks: NOTHING, again: NOTHING, joined: NOTHING };
+  if (body === undefined && (face.armed !== null || Object.values(face.on).some((lines) => lines.some((l) => l.where === "keep")))) return { ...NOTHING_DONE, played, strikes: heldOf(game, card, tier, kin), joined: joinedOf(game, card, tier, kin), inks: inksOf(game, card, tier, kin) };
+  if (body === undefined || plain) return { ...NOTHING_DONE, played };
   // The same body stands there with its words and without them.
   const stood = (words: boolean, then: (x: At, f: Follower) => Yield): Yield => {
     const state = middling(game, kin);
@@ -229,6 +234,7 @@ function learn(game: Game, card: string, tier: number, kin: With): Deeds {
     }),
     again: againOf(game, card, tier, kin),
     joined: joinedOf(game, card, tier, kin),
+    inks: inksOf(game, card, tier, kin),
   };
 }
 
@@ -278,6 +284,45 @@ function joinedOf(game: Game, card: string, tier: number, kin: With): Yield {
     const mana = manaNow(s);
     if (after) oneThing(es, s, () => void join(es, s, { key: "pup", power: 0, toughness: 1 }, { cause: RULE }));
     return read(x, { mana: manaNow(s) - mana, stops: inTurn(x).stops }, after ? { body: s.followers.find((f) => f.key === "pup" && f.toughness === 1 && f.power === 0)?.id ?? -1 } : {});
+  };
+  return less(run(true), run(false));
+}
+
+const isInk = { what: "ink", who: null, n: 1, cause: RULE } as const;
+/** What it does as she inks. One it brings for a turn only is worth what it did in that turn. */
+function inksOf(game: Game, card: string, tier: number, kin: With): Inks {
+  const { on, statics } = wordsOf(game, card, tier);
+  const twice = statics?.["ink_twice"] !== undefined;
+  const fewer = statics?.["ink_less"] !== undefined ? 1 : 0;
+  if (on.ink === undefined) return twice || fewer > 0 ? { does: NOTHING, twice, fewer } : NO_INKS;
+  const run = (inked: boolean, rounds: number): Yield => {
+    const x = placed(game, card, tier, kin);
+    const mana = manaNow(x.s);
+    if (inked) happen(x.es, x.s, isInk);
+    const turn = { mana: manaNow(x.s) - mana, stops: inTurn(x).stops };
+    for (let i = 0; i < rounds; i++) roundEnds(x, null);
+    return read(x, turn, {});
+  };
+  const now = less(run(true, 0), run(false, 0));
+  const later = less(run(true, 2), run(false, 2));
+  return { does: later.bodies < now.bodies ? later : now, twice, fewer };
+}
+const inkKept = new WeakMap<object, Map<string, Yield>>();
+/** What a keepsake does as she inks. */
+export function keepsakeInks(game: Game, key: string, kin: With): Yield {
+  let of = inkKept.get(game.content);
+  if (of === undefined) inkKept.set(game.content, (of = new Map()));
+  let y = of.get(`${key} ${kin}`);
+  if (y === undefined) of.set(`${key} ${kin}`, (y = learnInks(game, key as RelicId, kin)));
+  return y;
+}
+function learnInks(game: Game, relic: RelicId, kin: With): Yield {
+  const run = (held: boolean): Yield => {
+    const state = middling(game, kin);
+    if (held) state.run.relics = [...state.run.relics, relic];
+    const x = at(game, state);
+    happen(x.es, x.s, isInk);
+    return read(x, { mana: 0, stops: inTurn(x).stops }, {});
   };
   return less(run(true), run(false));
 }

@@ -107,7 +107,7 @@ export type EndOffer = {
   readonly cellBars: { readonly spare: number; readonly kept: number; readonly taken: number };
   /** What this end does to the Doorman by his own doors (mechanics/cage/gate.ts `doorsAhead`; 2026-12-22); null with nothing. */
   readonly doors: DoorsDo | null;
-  /** This end takes the last of his health, so the run ends: its press stepped on a copy, never told from a hidden move. */
+  /** This end takes the last of his health, so the run ends, never told from a hidden move. */
   readonly endsRun: boolean;
   /** The dares this end judges: each won one's pay, each lost one's forfeit (next turn's start), each owed at the next fight. */
   readonly dare: { readonly won: readonly number[]; readonly lost: readonly number[]; readonly owed: readonly number[] };

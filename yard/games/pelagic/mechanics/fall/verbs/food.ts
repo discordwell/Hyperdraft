@@ -30,6 +30,7 @@ export function gulp(es: EncSim, s: FallState, f: Follower, n: number, cause: Ca
   const took = Math.min(n, s.fall);
   if (took <= 0) return 0;
   if (!whole) s.fall -= took;
+  delete f.slimed;
   if (owns(es.run, "glass_shrimp")) s.ledger.used[`ate ${f.id}`] = 1;
   const who = { f: f.id };
   let food = took * foodCounts(es, s, f);

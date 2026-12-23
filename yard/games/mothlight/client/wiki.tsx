@@ -77,7 +77,7 @@ const TITLED: Readonly<Record<string, TermId>> = {
   "The map": "chart",
   "Remove a card": "shop",
   Rest: "cove",
-  "Mend your wings": "cove",
+  "Practise": "cove",
   Hidden: "intent",
   Hit: "intent",
   Acts: "intent",
