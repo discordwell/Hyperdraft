@@ -5,7 +5,7 @@
 // to draw and keeps nothing.
 
 import type { Measure, Pt } from "../measure.ts";
-import { TAU, lerp, smooth } from "../measure.ts";
+import { TAU, clamp, lerp, smooth } from "../measure.ts";
 import type { Act } from "../../../skin/palette.ts";
 import { hers, outline } from "../../../skin/palette.ts";
 
@@ -35,10 +35,12 @@ export const slotsEnd = (m: Measure): number => lerp(m.zone.l, m.zone.r, 0.42) -
 
 /**
  * The arms' places over her head, `n` of them side by side from the edge of the water behind her, so that no fish that
- * waits is under one: the last nearest the attack's sign and clear of it. Past what there is room for they overlap.
+ * waits is under one: the last nearest the attack's sign and clear of it. Past what there is room for they are smaller, and from five on they overlap.
  */
 export function slotsAt(n: number, m: Measure): readonly Slot[] {
-  const s = m.phone ? 0.5 : 0.62;
+  const whole = m.phone ? 0.5 : 0.62;
+  // Three and four are held smaller, so that a card in one leaves the next one's place to be seen (the lead, 2026-12-23, of an ink of three).
+  const s = clamp(((slotsEnd(m) - m.zone.l - 8) * m.k) / (n * 1.06 * 120), whole * 0.68, whole);
   const w = (120 * s) / m.k;
   const h = (170 * s) / m.k;
   const left = m.zone.l + w / 2 + 8;

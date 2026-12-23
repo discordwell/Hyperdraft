@@ -465,10 +465,12 @@ export class Scene {
     if (!first && sameHunt(was, board) && this.counted === null && this.telling()) this.counted = was.hunter?.own?.wears ?? null;
     this.key = key;
     // One whose strike is gone, by the key in the hand or by one let go, is awake at home till it is told something: it is seen to be free, and not lost with the strike.
+    // So is one that a new turn let go of what it was told, for it would die there (engine.tsx `safely`), while others stay at it: "Why the one and not the other?"
     for (const f of board.fish) {
-      const stood = turned ? undefined : was.fish.find((x) => x.id === f.id)?.order.guards;
+      const told = another ? undefined : was.fish.find((x) => x.id === f.id)?.order;
+      const free = told !== undefined && (turned ? told.kind !== "w" : told.guards !== undefined && !board.lanes.some((l) => l.ref === told.guards));
       if (f.order.kind !== "w" || f.tapped) this.awake.delete(f.id);
-      else if (f.freed || (stood !== undefined && !board.lanes.some((l) => l.ref === stood))) this.awake.add(f.id);
+      else if (f.freed || free) this.awake.add(f.id);
     }
     const comes = was.hunter === null && board.hunter !== null;
     this.sync(another || comes);

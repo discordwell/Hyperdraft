@@ -286,7 +286,7 @@ function ranks(list: readonly Fish[], m: Measure, { by, end }: Room): ReadonlyMa
   const left = slotsEnd(m) + (m.phone ? 16 : 36);
   const right = [m.hunter.x - 246, Math.min(m.hunter.x - 246, end)];
   const [near, far] = [m.phone ? 12 : 24, 62];
-  const plate = (x: Fish | Kin): number => plateWide(px, x.plate, x.then) / m.k + 6;
+  const plate = (x: Fish | Kin): number => (plateWide(px, x.plate, x.then) + ("adds" in x && x.adds > 0 ? px * 2.4 : 0)) / m.k + 6;
   const wide = (f: Fish, s: number): number => Math.max(fishSize(f).w * fishScale(f) * s, plate(f));
   const kinWide = (k: Kin, s: number): number => Math.max(kinSize(k).w * s, plate(k));
   /** How much is left over of the room there is for a rank, `s` as big as they are. */

@@ -616,6 +616,7 @@ export function Water(props: Props) {
             {f.slimes !== null && f.dies === null && <Then p={{ ...(f.then ?? f.plate), power: f.slimes }} was={f.then ?? f.plate} fields={undefined} />}
             {/* The sword it will have, if it lives through it. */}
             {gives?.who === f.fig && !b.playing && <span data-gets={gives.n} style={{ marginLeft: 5, display: "inline-flex", alignItems: "center", gap: 2, color: "var(--game-glow)" }}><Glyph name="sword" size={Math.round(size * 0.95)} />+{gives.n}</span>}
+            {f.adds > 0 && !b.playing && f.dies !== "now" && <span data-adds={f.adds} style={{ marginLeft: 5, display: "inline-flex", alignItems: "center", gap: 1, color: "var(--game-glow)" }}><Glyph name="strike" size={Math.round(size * 0.85)} />+{f.adds}</span>}
             {!b.playing && (math || heldId === f.id) && <FishNote f={f} board={b} size={small} />}
             {f.view.young !== null && <Young need={f.view.young} ate={f.ate} size={Math.round(size * 0.46)} />}
             {f.view.strikes > 1 && f.order.kind === "s" && f.dies === null && <span data-strikes={f.view.strikes} style={{ marginLeft: 4, display: "inline-flex", alignItems: "center", gap: 1, fontSize: Math.round(size * 0.86) }}><Glyph name="strike" size={Math.round(size * 0.8)} />×{f.view.strikes}</span>}
@@ -1101,6 +1102,13 @@ export function partsOf(f: Pick<Fish, "parts" | "view">): readonly { readonly n:
   ];
 }
 
+/**
+ * Pointing at what says that a hunter eats rings the food it will take. A stranger, 2026-12-23, of the Shark's rule: it says
+ * how much and when, and not from where. Its signs are known by the mark of eating in them.
+ */
+const EATS_HERE = `[data-heap-ring] { opacity: 0; transition: opacity calc(.14s * var(--pace, 1)); }
+[data-region="water"]:has([data-hunter-eats]:hover, [data-region="own-rule"]:hover [data-part="eat"], [data-region="grown"]:hover [data-part="eat"], [data-region="turns"]:hover [data-does="eat"]) [data-heap-ring] { opacity: 1; }`;
+
 /** The food on the seabed: what lies there and what this turn leaves, "4 → 11". */
 function Heap(props: { readonly board: Board; readonly m: Measure; readonly size: number; /** Its working is shown. */ readonly math: boolean }) {
   const { board: b, m: u, size } = props;
@@ -1108,9 +1116,12 @@ function Heap(props: { readonly board: Board; readonly m: Measure; readonly size
   // The lead, 2026-12-23: the count ran ahead of the food, which falls out of a body as that reaches the bed.
   const now = Math.max(0, b.food.now - useSyncExternalStore(live.subscribe, live.owed, live.owed));
   const a = b.outcome?.after ?? null;
+  // Round all of it, however high it is heaped, and down to its number.
+  const high = now === 0 ? 0 : -heapAt(now - 1, now, 11).y;
   const tip = useTip({ title: "The fall", line: withLine(`${now} food on the seabed. A follower put here eats from it.`, a === null ? null : fallLine(a, now)) }, { page: THING.term(TERM.fall) });
   return (
     <div {...tip} {...SPARED} data-zone={ZONE.fall} role="img" aria-label={`The fall: ${now} food`} style={{ position: "absolute", left: 0, top: 0, transform: placed({ x: u.food.x, y: u.food.y + 19 }, u.k), pointerEvents: "auto", zIndex: 3 }}>
+      {b.hunter !== null && !b.playing && <><style>{EATS_HERE}</style><span data-heap-ring="" aria-hidden="true" style={{ position: "absolute", left: "50%", top: "50%", width: (116 + Math.min(14, now) * 7) * u.k, height: (66 + high) * u.k, translate: `-50% ${-(43 + high) * u.k}px`, boxSizing: "border-box", borderRadius: "50%", border: "2.4px solid var(--game-hunt)", boxShadow: "0 0 12px var(--game-hunt), inset 0 0 12px var(--game-hunt)", pointerEvents: "none" }} /></>}
       <Tag size={size} tone="plain">
         <span data-value-of={VALUE.fall}>{now}</span>
         {after !== now && (
