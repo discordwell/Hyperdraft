@@ -68,18 +68,6 @@ function barsStanding(game: Game, state: GameState, o: Observation, l: LegalActi
 }
 
 /**
- * Whether an end takes the last of his health, so the run ends: its press stepped on a copy and the run lost there. A
- * part of the hits that cannot be known (a hidden move, a card not seen) never says so: the known part must end it.
- * Regression (T7 r10 p1, looker-screen 2, 2026-12-15): the boss's last END TURN said "they hit you for 8, and 3 gets
- * past your Block" at 2 health, and the run ended on the press with no word that it would.
- */
-export function endsRunOf(game: Game, state: GameState, l: LegalAction, known: { readonly takes: number; readonly afterBlock: number; readonly unknown: boolean }): boolean {
-  const r = step(game, state, l.action, { events: false });
-  const lost = r.ok && r.state.screen.screen === "over" && r.state.screen.result === "lost";
-  return lost && (!known.unknown || known.takes + known.afterBlock >= state.run.hp);
-}
-
-/**
  * One end of the turn, as its press would play it (core `endTurnPlan` on a copy): what the door does (the cage's `shut`
  * or `burst` event, nothing on an empty cage), the health a held door takes (its `held` event) and all this end takes, who it shuts in or lets
  * out (everything in the cage as the door is judged), whether it clears the room, the hits after
@@ -114,7 +102,7 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
     name: spokenName(o, key),
     does,
     takes,
-    costs: takes + afterBlock + dare.lost.reduce((a, n) => a + n, 0),
+    costs: Math.max(0, p.lost),
     caught: does === "shut" ? inside.filter((uid) => !outs.includes(uid)) : [],
     out: does === "burst" ? inside : [],
     walksIn: inside.filter((uid) => !now.includes(uid)),
@@ -124,9 +112,17 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
     barsLeft: does === "shut" ? barsAfterEnd(game, state, payload) : does === "burst" ? Math.max(0, (cage.door.then?.bars ?? cage.bars) - bars) : barsStanding(game, state, o, l, unknown),
     cellBars: does === "shut" ? cellBarsOf(cage, mech) : NO_CELL_BARS,
     doors: doorsAhead(encSim({ game, state, log: createLog(false) }), payload),
-    endsRun: !p.closes && endsRunOf(game, state, l, { takes, afterBlock, unknown }),
+    ...sinksIn(mech, cage),
+    endsRun: p.falls,
     dare,
   };
+}
+
+/** The card SCP-106 takes with him in an end's plan: the one he is behind now. */
+function sinksIn(mech: readonly MechEvent[], cage: CageView): Pick<EndOffer, "sinks"> {
+  const on = mech.flatMap((e) => signIn(e) ?? []).find((s) => s.kind === "sinks")?.on;
+  const at = cage.things.flatMap((x) => x.foe?.behind ?? []).find((b) => on !== undefined && "card" in on && b.card === on.card);
+  return at === undefined ? {} : { sinks: { card: at.card, name: at.name } };
 }
 
 const NO_CELL_BARS: EndOffer["cellBars"] = { spare: 0, kept: 0, taken: 0 };

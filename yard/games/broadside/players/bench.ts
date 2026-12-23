@@ -6,8 +6,8 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
-import { loose, some } from "../rules/dice.ts";
-import type { Rank } from "../rules/types.ts";
+import { loose, some } from "../../../packages/run/src/dice.ts";
+import type { Rank } from "../../../packages/run/src/types.ts";
 import { columns, fightOut, type Met } from "./table.ts";
 import { tryOut } from "./try.ts";
 import type { Wheel } from "./wheel.ts";

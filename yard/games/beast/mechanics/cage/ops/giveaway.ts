@@ -12,7 +12,7 @@
 // module: ask A3-give-choice, part 2). `heard` is the pile as it will stand once the card being played is done, so no
 // card is heard twice. Its Fright lands before the run-in, so a thing it fills runs in with that card (promise 3).
 //
-// `drawByGiven n` (as many cards as the card gave away, and n more) and `loudByGiven n` (Loud n for each) are Jumble Sale's
+// `drawByGiven n` (as many cards as the card gave away, and n more) and `loudByGiven n` (Loud n for each) are Down the Chute's
 // (2026-12-22): he chooses how many, and so how loud.
 //
 // A give-away never takes a kept card where the cage does it (`useUpHand`, Empty the Warehouse; synthesis 9.7, LN153);
@@ -77,7 +77,7 @@ const usedOf = (w: { readonly port: { readonly usedUp: () => number }; readonly 
 export const givenBy = (w: { readonly s: CageState; readonly port: { readonly usedUp: () => number } }): number => Math.max(0, w.port.usedUp() - (w.s.fam?.giveaway?.heard ?? 0));
 
 /** The phrase every reader says its count by (bible/plan.ts `scalesSaid`). */
-const EACH = "for each card used up this fight";
+const EACH = "for each card used up";
 
 // ---- the words' acts ------------------------------------------------------------------------------------------------
 
@@ -203,7 +203,7 @@ function close(p: { readonly es: EncSim; readonly s: CageState; readonly ctx: Ru
 // ---- words ----------------------------------------------------------------------------------------------------------
 
 /** "Put Up Bars, Duck and Hello, Everybody!" (or "... or ..."): the kept kinds, which a give-away of the cage's never takes. */
-function keptNames(join: "and" | "or" = "and"): string {
+export function keptNames(join: "and" | "or" = "and"): string {
   const names = Object.values(KINDS).flatMap((k) => ("kept" in k && k.kept === true ? [k.name] : []));
   return names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} ${join} ${names[names.length - 1]!}`;
 }
@@ -224,18 +224,17 @@ function text(ev: PoolCardEv, k: number, q: (noun: (n: number) => string) => str
     case "blockByUsed":
       return `gain ${num} ${said?.block ?? "Block"} ${EACH}`;
     case "drawByGiven":
-      return k === 0 ? "draw as many" : `draw ${k === 1 ? "one" : num} more than that`;
+      return k === 0 ? "draw as many" : `draw as many, +${num}`;
     // The face's last sentence, its Loud's (words.ts `clausesOf`).
     case "loudByGiven":
-      return `Loud ${num} for each used up`;
-    case "giveAll": {
-      const kept = keptNames();
-      return kept === "" ? "use up your hand" : `use up your hand; ${kept} stay`;
-    }
+      return `Loud ${num} for each`;
+    // What stays in it (`KEPT_NAMES`) is said by the tip of "use up" (wiki/terms.ts; 2026-12-23, fewer words on a face).
+    case "giveAll":
+      return "use up your hand";
     // A3 r2 (judge-true-text TT-2): "for each card used up this fight" is the readers' phrase for the count times n; this
     // pays n each time, as Gift Bag and The Prize Wheel say it.
     case "giveaway":
-      return `this fight, each time a card is used up, frighten every loose thing ${num}`;
+      return `this fight, each card used up frightens every loose thing ${num}`;
     default:
       return ev;
   }
@@ -284,7 +283,7 @@ const USED_FIGHT = (1 - FIGHT.built) * USED.plain + FIGHT.built * USED.builtTurn
 const USED_AFTER = 1 + FIGHT.built * USED.builtTurn * (FIGHT.turns - 1);
 /** The hand Empty the Warehouse uses up before its reader reads: five cards less itself and those played before it. */
 const HAND_GIVEN = 2;
-/** The cards Jumble Sale trades for new ones. */
+/** The cards Down the Chute trades for new ones. */
 const GIVEN_SWAPPED = 2;
 
 function worth(ev: PoolCardEv, n: number, k: CardFight): number {
@@ -403,7 +402,7 @@ const TROPHY_RULES: Partial<Readonly<Record<"gift_bag" | "gaffer" | "donation_bo
     worth: () => GIVEAWAY_TROPHIES.gaffer.bars * ((1 - FIGHT.built) * summed(USED.plain) + FIGHT.built * summed(USED.builtTurn * FIGHT.turns)) * BAR,
   },
   donation_box: {
-    text: (game: Game) => `When you win a fight, gain ${GIVEAWAY_TROPHIES.donation_box.money} ${wordsOf(game).money ?? "gold"} for each card used up in it.`,
+    text: (game: Game) => `Each fight you win pays ${GIVEAWAY_TROPHIES.donation_box.money} ${wordsOf(game).money ?? "gold"} for each card used up.`,
     worth: (game: Game) => GIVEAWAY_TROPHIES.donation_box.money * USED_FIGHT * moneyWorth(game),
   },
   prize_wheel: {
@@ -415,7 +414,7 @@ const TROPHY_RULES: Partial<Readonly<Record<"gift_bag" | "gaffer" | "donation_bo
   must_go: {
     text: () => {
       const more = GIVEAWAY_TROPHIES.must_go.more;
-      return `Each time you use up a card from your hand or by playing it, ${more === 1 ? "the next card" : `the next ${more} cards`} you would draw that ${more === 1 ? "is" : "are"} not ${keptNames("or")} ${more === 1 ? "is" : "are"} used up too.`;
+      return `Each card you use up uses up the next ${more === 1 ? "" : `${more} `}you would draw, never ${keptNames("or")}`;
     },
     worth: () =>
       FIGHT.built * FIGHT.turns * FOE_HP * 4 * USED_MET * GIVEAWAY_TROPHIES.must_go.more - GIVEAWAY_TROPHIES.must_go.more * USED_FIGHT * FIGHT.card * FOE_HP * FIGHT.again,
@@ -424,7 +423,7 @@ const TROPHY_RULES: Partial<Readonly<Record<"gift_bag" | "gaffer" | "donation_bo
   // readers a built deck plays, one a turn.
   clearance: {
     text: () =>
-      `A card that counts the cards used up this fight counts each ${timesWord(GIVEAWAY_TROPHIES.clearance.times)}. Price: each card you use up from your hand, not by playing it, costs ${GIVEAWAY_TROPHIES.clearance.price} health, never your last.`,
+      `Your cards count each card used up ${timesWord(GIVEAWAY_TROPHIES.clearance.times)}. Price: using one up unplayed costs ${GIVEAWAY_TROPHIES.clearance.price} health, never your last.`,
     worth: () =>
       FIGHT.built * FIGHT.turns * FOE_HP * 4 * USED_MET * (GIVEAWAY_TROPHIES.clearance.times - 1) - GIVEAWAY_TROPHIES.clearance.price * FIGHT.built * FIGHT.turns * (USED.builtTurn / 2),
   },

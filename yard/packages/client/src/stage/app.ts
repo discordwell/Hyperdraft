@@ -46,6 +46,7 @@ import { loadRelief } from "./relief.ts";
 import { bodyState, isMade, loadBody, loadFolds } from "./body.ts";
 import { keepsShape } from "./noir-cast.ts";
 import { SHADE } from "./figure-shade.ts";
+import { listening, mannerOf } from "./manner.ts";
 import type { StageScene } from "./scene.ts";
 
 export type StageDeps = {
@@ -213,6 +214,8 @@ export class StageApp {
   private queued = false;
   /** The idles as last rendered, a quarter pixel at a time (see IDLE_STEP). */
   private idleKey = "";
+  /** The time those who listen (manner.ts) have kept still, which they do not make up: how much, and the clock when last read (seconds). */
+  private readonly hush = { lost: 0, read: 0 };
   private renderedAt = Number.NEGATIVE_INFINITY;
   /** Images still loading: the plate, the Scene's picture, the figures' poses. */
   private readonly loading = new Set<Promise<unknown>>();
@@ -586,6 +589,8 @@ export class StageApp {
     this.deps.onRowFit?.(end);
     const city = this.cinema;
     const seconds = idles && level !== "off" ? now / 1000 : 0;
+    this.hush.lost += Math.max(0, seconds - this.hush.read) * (1 - listening(t - d.heard));
+    this.hush.read = seconds;
     // Everyone in the 3D picture, whichever way he is drawn: a body or a painting here, or an actor of the cast's.
     const stood: { readonly who: Who; readonly depth: number; readonly as: { readonly stance: Stance; readonly shown: Shown } | { readonly actor: Object3D } }[] = [];
     if (city) {
@@ -606,7 +611,12 @@ export class StageApp {
       const height = r.height * (inRow(r) ? rowK : 1);
       const solid = this.solid(r);
       const upright = city ? v.stance(r, s, solid ? (file) => bodyState(file) === "ready" : undefined) : null;
-      const stance = upright === null || s.lie === 0 ? upright : { ...upright, x: upright.x - height * LYING_SHIFT * s.lie, y: upright.y - height * LYING_THICK * s.lie, sx: upright.sx * (1 - LYING_NARROW * s.lie), turn: upright.turn + s.lie * LYING_TURN };
+      const manner = mannerOf(r.id);
+      // What drifts or runs on him goes on though nothing of him moves.
+      if (manner !== null) idleKey += `${Math.round(seconds * 30)};`;
+      // Over backwards, so to the right for whoever faces left, and to the left for the detective; or down through the floor.
+      const back = -r.side * s.lie;
+      const stance = upright === null || s.lie === 0 ? upright : manner?.sinks !== undefined ? { ...upright, y: upright.y + height * manner.sinks * s.lie } : { ...upright, x: upright.x - height * LYING_SHIFT * back, y: upright.y - height * LYING_THICK * s.lie, sx: upright.sx * (1 - LYING_NARROW * s.lie), turn: upright.turn + back * LYING_TURN };
       if (solid) v.askBodies((file, feet) => (void this.track(loadBody(file, feet)), void this.track(loadFolds(file))), r.role);
       // Whoever fights is a 3D body, never a painting (the owner, 2026-12-12: "Just have one and just have it be the 3D one"):
       // the one made for him (body.ts), and until it has come his own outline in the dark; or, where nobody has made him
@@ -615,7 +625,7 @@ export class StageApp {
       const real = stance !== null && stance.art.status === "real";
       if (real && (solid || r.kind !== "fighter")) {
         const tint = s.flash ? PAPER : s.ink ? INK : shadeOf(r.id);
-        stood.push({ who: r.who, depth, as: { stance, shown: { pole: r.pole, rim: r.kind === "waiting" ? s.rim : 0, rimColor: RIM, clip: r.clip, tint: tint?.color ?? null, toward: tint?.k ?? 0, drain: s.drain, value: s.value, alpha: s.alpha, lamp: s.pool, act: scene.act, side: r.side, now: seconds === 0 ? 0 : seconds + r.seed.phase / 1000, time: t / 1000, sway: s.body === null ? 0 : Math.sin((now + r.seed.swayPhase) / r.seed.swayPeriod * Math.PI * 2), dark: solid && bodyState(stance.file) !== "ready", still: !idles || level === "off", ...(r.who === "augie" && scene.air !== undefined ? { air: scene.air } : {}) } } });
+        stood.push({ who: r.who, depth, as: { stance, shown: { pole: r.pole, asleep: r.asleep, rim: r.kind === "waiting" ? s.rim : 0, rimColor: RIM, clip: r.clip, tint: tint?.color ?? null, toward: tint?.k ?? 0, drain: s.drain, value: s.value, alpha: s.alpha, lamp: s.pool, act: scene.act, side: r.side, now: seconds === 0 ? 0 : seconds + (manner?.together === true ? 0 : r.seed.phase / 1000) - (manner?.listens === true ? this.hush.lost : 0), time: t / 1000, sunk: manner?.sinks === undefined ? 0 : s.lie, sway: s.body === null ? 0 : Math.sin((now + r.seed.swayPhase) / r.seed.swayPeriod * Math.PI * 2), dark: solid && bodyState(stance.file) !== "ready", still: !idles || level === "off", ...(r.who === "augie" && scene.air !== undefined ? { air: scene.air } : {}) } } });
         // His bubbles go up whether he moves or not.
         if (r.who === "augie" && scene.air !== undefined) idleKey += `${Math.round(seconds * 30)};`;
         v.root.visible = v.floor.visible = false;

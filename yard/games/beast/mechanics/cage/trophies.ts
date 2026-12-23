@@ -216,7 +216,7 @@ const TROPHY_RULES: Readonly<Partial<Record<TrophyKey, TrophyRule>>> = {
     worth: () => N.whistle.bars * FIGHT.big * BAR,
   },
   laugh_track: {
-    text: () => `Each time the cage is calmed, gain ${N.laugh_track.hype} Hype for ${N.laugh_track.per === 1 ? "each point of" : `every ${N.laugh_track.per}`} panic it took off.`,
+    text: () => `Gain ${N.laugh_track.hype} Hype for ${N.laugh_track.per === 1 ? "each" : `every ${N.laugh_track.per}`} panic calmed.`,
     worth: () => hypeWorth(((FIGHT.calms * FIGHT.panic) / N.laugh_track.per) * N.laugh_track.hype),
   },
   catch_release: {
@@ -224,7 +224,7 @@ const TROPHY_RULES: Readonly<Partial<Record<TrophyKey, TrophyRule>>> = {
     worth: () => hypeWorth(FIGHT.bursts * FIGHT.out * N.catch_release.hype),
   },
   foam_finger: {
-    text: () => `Each thing that runs into the cage after another this turn gives you ${N.foam_finger.hype} Hype.`,
+    text: () => `Each turn, what runs in after the first gives ${N.foam_finger.hype} Hype.`,
     worth: () => hypeWorth(FIGHT.chained * N.foam_finger.hype),
   },
   folding_chairs: {
@@ -232,17 +232,17 @@ const TROPHY_RULES: Readonly<Partial<Record<TrophyKey, TrophyRule>>> = {
     worth: () => N.folding_chairs.bars * FIGHT.heads * FIGHT.doors * BAR * FIGHT.later,
   },
   tally_wall: {
-    text: () => `Each fight starts with ${N.tally_wall.block} Block for every ${N.tally_wall.every} things you have shut in this run.`,
+    text: () => `Each fight starts with ${N.tally_wall.block} Block for every ${N.tally_wall.every} things shut in this run.`,
     worth: () => N.tally_wall.block * Math.floor(FIGHT.caught / N.tally_wall.every) * BLOCK,
   },
   // Prop Box counts the marks Never Seen This Before counts, from the one list the cage keeps of them (rules.ts
   // `statusesOn`, TT-0.4), and says them as it does (2026-12-22).
   prop_box: {
-    text: () => `Each card you aim frightens its thing ${N.prop_box.fright} more for each kind of mark on it.`,
+    text: () => `Cards you aim frighten ${N.prop_box.fright} more for each kind of mark on the thing.`,
     worth: () => N.prop_box.fright * FIGHT.aimed * FIGHT.marked * FOE_HP,
   },
   teleprompter: {
-    text: () => `At the start of each turn, draw a card for every ${N.teleprompter.per} Hype you have.`,
+    text: () => `As each turn starts, draw a card for every ${N.teleprompter.per} Hype.`,
     worth: () => (FIGHT.hype / N.teleprompter.per) * FIGHT.turns * FIGHT.card * FOE_HP * FIGHT.reader,
   },
   studio_audience: {
@@ -260,23 +260,23 @@ const TROPHY_RULES: Readonly<Partial<Record<TrophyKey, TrophyRule>>> = {
   // Spending Hype is not reading it: a card that spends your Hype spends what you have (rules.ts `spendHype`).
   second_camera: {
     text: () =>
-      `Every card that reads your Hype without spending it reads ${N.second_camera.times === 2 ? "twice" : `${N.second_camera.times} times`} your Hype. Price: every card you aim is Loud ${N.second_camera.loud} more.`,
+      `Cards that read your Hype and spend none read it ${N.second_camera.times === 2 ? "twice" : `${N.second_camera.times} times`}. Price: cards you aim get Loud +${N.second_camera.loud}.`,
     worth: () =>
       hypeWorth(FIGHT.hype * (N.second_camera.times - 1)) + FIGHT.aimed * N.second_camera.loud * (FOE_HP * (FIGHT.loose - 1) - BAR * FIGHT.caged),
   },
   // The Jittery hit is the marks family's (ops/marks.ts `aim`), which reads this trophy's times; its price is here.
   seekers_lamp: {
-    text: () => `Each Jittery on a thing counts ${timesSaid(N.seekers_lamp.times)}. Price: a thing you aimed a card at this fight pushes ${N.seekers_lamp.push} more in the cage.`,
+    text: () => `Each Jittery counts ${timesSaid(N.seekers_lamp.times)}. Price: what you aimed a card at this fight pushes ${N.seekers_lamp.push} more.`,
     worth: () => (N.seekers_lamp.times - 1) * FIGHT.jittery * FIGHT.aimed * FOE_HP * FIGHT.reader - N.seekers_lamp.push * FIGHT.runIns * FIGHT.caged * BAR,
   },
   // The noise summed over a fight: each turn after the first starts with every turn's before it, for the noise readers a
   // deck holds; less its price, a big card's noise again on a thing in the cage, a bar a point.
   feedback_loop: {
-    text: (game) => `The big noise never falls in a fight: each turn's carries into your next. Price: every card of Loud ${cageTuning(game).bigLoud} or more lands its noise once more on what is in the cage.`,
+    text: (game) => `The big noise lasts the whole fight. Price: each Loud of ${cageTuning(game).bigLoud} or more lands twice in the cage.`,
     worth: () => noiseWorth(FIGHT.noise * ((FIGHT.turns * (FIGHT.turns - 1)) / 2)) - FIGHT.big * FIGHT.noise * FIGHT.turns * FIGHT.caged * BAR,
   },
   late_checkout: {
-    text: () => `A held door gives you Block equal to the health it cost. Price: holding the door costs ${N.late_checkout.price} health more.`,
+    text: () => `A held door gives its cost in health as Block. Price: it costs ${N.late_checkout.price} more.`,
     worth: (game) => {
       const paid = FIGHT.short * cageTuning(game).doorPrice + N.late_checkout.price;
       return FIGHT.holds * (paid * BLOCK - N.late_checkout.price);
@@ -293,7 +293,7 @@ const TROPHY_RULES: Readonly<Partial<Record<TrophyKey, TrophyRule>>> = {
     worth: () => 0,
   },
   sticky_note: {
-    text: () => "As your turn ends, the leftmost card in your hand that can be played stays in your hand.",
+    text: () => "As your turn ends, the leftmost card you can play stays in hand.",
     worth: () => 0,
   },
   reading_glasses: {

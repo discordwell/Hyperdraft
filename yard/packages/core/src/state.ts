@@ -523,7 +523,8 @@ export type TurnState = {
   margin?: readonly Sym[];
   /**
    * Ask T3-played-out (Tuning.playedStaysOut): the cards whose play has finished this turn, which a shuffle leaves in the
-   * discard pile until the turn ends. Absent while the tuning is off.
+   * discard pile until the turn ends. A deal whose cards are free (content `DealRules` playsFree) keeps it too, and none of
+   * these is played again. Absent while neither does.
    */
   out?: CardUid[];
   /** Cards a module uses up as their play finishes, whatever their face says (zones.ts `useUpAsPlayed`). Absent while none is. */

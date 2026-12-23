@@ -25,7 +25,7 @@ import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { NIGHT_ACT } from "../mechanics/course/bunk.ts";
 import { metalName } from "./bar.tsx";
-import { WaysOn } from "./grid.tsx";
+import { WaysOn, placeOfAct } from "./grid.tsx";
 import { Peekable, nextFace } from "./peek.tsx";
 import type { DelveObs, Model, Msg, NightWork, Shape } from "./shape.tsx";
 import { CONTROL, HERO, VALUE } from "./shape.tsx";
@@ -294,7 +294,7 @@ export function Rest(props: Props) {
   const under = open !== null && nights!.cards[open].length > 0;
   return (
     <Page {...props} region="rest" body={{ padding: 0, isolation: "isolate" }}>
-      <RestYard left={at.x / w} right={f.clear / w} />
+      <RestYard place={placeOfAct(o.inner.run.act)} left={at.x / w} right={f.clear / w} />
       <div inert={under} aria-hidden={under ? true : undefined} style={{ position: "absolute", inset: 0 }}>
         {nights !== null ? (
           <div className="col" style={{ position: "absolute", left: mid, top: 0, bottom: 0, transform: "translateX(-50%)", alignItems: "center", justifyContent: "center", gap: 20 }}>

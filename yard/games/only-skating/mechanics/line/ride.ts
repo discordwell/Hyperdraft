@@ -13,16 +13,16 @@
 // line's source, so Block, the modules' steps and `afterHit` meet them as they meet a foe's.
 
 import type { CardUid, EncSim, EnemyUid, HitAnswer, IncomingHit } from "../../../../packages/core/src/index.ts";
-import { addBlock, dealHit, defOf, emitMech, enemyByUid, enemyDef, gainGold, hesitate, toHabits } from "../../../../packages/core/src/index.ts";
+import { addBlock, dealHit, defOf, drive, emitMech, enemyByUid, enemyDef, gainGold, hesitate, toHabits } from "../../../../packages/core/src/index.ts";
 import { part } from "../../content/keys.ts";
 import { godOf } from "../debt/bailiff.ts";
 import { debtTuning } from "../debt/tuning.ts";
 import { blessingWorks } from "../state.ts";
 import type { LineState } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, dueFlag, emptyBar } from "../types.ts";
-import { applyDecay, blessingSize, decayOf, rideTrickOf } from "./bar.ts";
+import { applyDecay, blessingSize, decayOf, mostOn, rideTrickOf } from "./bar.ts";
 import { rideGrows } from "./boards.ts";
-import { addPoints, fire, hurtable, loseHealth, partHitsAll, spendGrip, standing, stood } from "./effects.ts";
+import { addPoints, fire, hurtable, loseHealth, onlyAsked, partGrips, partHitsAll, spendGrip, standing, stood } from "./effects.ts";
 import { companyOpens, waitsNow } from "./company.ts";
 import { FOE_EV, FOE_STATUS, foeName, foesAtRide, foesAtTurnStart, foesBeforeBlock, setStacks } from "./foes.ts";
 import { partNow } from "./fit.ts";
@@ -30,6 +30,7 @@ import { habitsAtTurnStart } from "./habits.ts";
 import { LINE_SOURCE } from "./landing.ts";
 import { interestAtTurnStart } from "./park.ts";
 import { partBlock, partDid } from "./parts.ts";
+import { spotDrags, spotRides, spotTurnStarts, would } from "./spots.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** What is said over the stage as they have had enough, a caption at a time. */
@@ -55,6 +56,7 @@ export const hadEnough = (es: EncSim): boolean => es.enc.turn >= lineTuning(es.g
 
 /** The next closing-in hit (promise 7; none while `allJustIn`, nor on a turn she has landed in until they have had enough): first times growth to the count of turns since her last landing, or since they had enough, less a Grip a point at a Hands spot, later under Loophole. */
 export function closingHit(es: EncSim, s: LineState): number {
+  if (ropeUp(es, s)) return 0;
   const enough = hadEnough(es);
   // They close in on a turn that ends without a landing: one she landed in, and went on with, is none.
   if (allJustIn(es) || (s.landedOn.length > 0 && !enough)) return 0;
@@ -69,6 +71,9 @@ export function closingHit(es: EncSim, s: LineState): number {
   return Math.max(0, hit);
 }
 
+/** Whether the Velvet Rope is still up: she hasn't ridden on in this fight. */
+const ropeUp = (es: EncSim, s: LineState): boolean => (s.rides ?? 0) === 0 && holds(es, "velvet_rope");
+
 /** Deals what Dead Hang held onto her, at once (promise 14). */
 export function payHeld(es: EncSim, s: LineState): void {
   const n = s.held;
@@ -78,6 +83,33 @@ export function payHeld(es: EncSim, s: LineState): void {
   dealHit(es, LINE_SOURCE, null, { unit: "player" }, n, false);
 }
 
+/** The ride she is setting off on, while what rides with her happens; null at any other time. Set and cleared inside one `setOff`. */
+let settingOff: { readonly did: ReturnType<typeof would> } | null = null;
+
+/** What rides with her happens first: Block it gives meets the closing-in hit. */
+function setOff(es: EncSim, s: LineState, did: ReturnType<typeof would>): void {
+  tearLoose(es, s);
+  if (es.enc.outcome !== null) return;
+  // A fight saved before rides were counted has no count.
+  s.rides = (s.rides ?? 0) + 1;
+  if (s.cards.length > 0) {
+    s.ridden = (s.ridden ?? 0) + 1;
+    rideGrows(es.game, s);
+  }
+  const before = settingOff;
+  settingOff = { did };
+  try {
+    if (s.cards.length > 0 && s.ridden === 2) fire(es, s, "secondRide");
+    fire(es, s, "ride");
+    fire(es, s, "end");
+    // A trick done again as she rides leaves its other words waiting (cardop.ts `doAgain`). Left so, they would come after the
+    // next draw: its Block would meet no hit of this turn, and no forecast would have the health it costs (Ghost Ride).
+    drive(es);
+  } finally {
+    settingOff = before;
+  }
+}
+
 /**
  * A ride, from `turnEnd`: what is held landing when Hands no longer lead, the ride's god trick set (one at most, the lead
  * kind's: promise 16), the closing-in hit dealt (Block stops it) or held under Dead Hang (promise 14),
@@ -85,27 +117,31 @@ export function payHeld(es: EncSim, s: LineState): void {
  */
 export function rideOn(es: EncSim, s: LineState): void {
   s.rode = true;
-  tearLoose(es, s);
+  // A trick done again as she sets off may ask what is coming (Come At Me): the copy it reads goes on with the ride she is on.
+  // Ridden once more there, a line that gets away by riding twice was away already, and nothing came.
+  const on = onlyAsked() ? settingOff : null;
+  const did = on === null ? would(es, s, { t: "ride" }) : on.did;
+  if (on === null) setOff(es, s, did);
   if (es.enc.outcome !== null) return;
-  // What rides with her happens first: Block it gives meets the closing-in hit.
-  // A fight saved before rides were counted has no count.
-  s.rides = (s.rides ?? 0) + 1;
-  if (s.cards.length > 0) {
-    s.ridden = (s.ridden ?? 0) + 1;
-    rideGrows(es.game, s);
-  }
-  if (s.cards.length > 0 && s.ridden === 2) fire(es, s, "secondRide");
-  fire(es, s, "ride");
-  fire(es, s, "end");
+  spotRides(es, s, did);
   if (es.enc.outcome !== null) return;
   const trick = s.cards.length > 0 ? rideTrickOf(s.bar) : null;
   if (s.held > 0 && trick !== "deadHang") payHeld(es, s);
   s.riding = trick;
-  const hit = closingHit(es, s);
+  const hit = roped(es, s) ? 0 : closingHit(es, s);
   if (!allJustIn(es) && s.landedOn.length === 0) s.closing += 1;
   closeIn(es, s, trick, hit, LINE_EV.rode);
   pitPays(es, hit);
   if (es.enc.outcome === null) foesAtRide(es, s);
+}
+
+/** The Velvet Rope, on her first ride of a fight: nobody closes in, and the first of them who was going to do something doesn't. */
+function roped(es: EncSim, s: LineState): boolean {
+  if (s.rides !== 1 || !holds(es, "velvet_rope")) return false;
+  const front = es.enc.enemies.find((e) => e.hp > 0 && !e.justIn && e.intent !== null && !e.intent.hesitate);
+  if (front !== undefined) hesitate(es, front.uid);
+  partDid(es, "velvet_rope", 1);
+  return true;
 }
 
 /** Pit Pass: they pay for closing in, wherever the hit went. */
@@ -143,11 +179,13 @@ function closeIn(es: EncSim, s: LineState, trick: LineState["riding"], hit: numb
   }
 }
 
-/** What a ride just ridden takes as her next turn starts: a Grip where their turn took her health, or where Bald Grip Tape takes one every time; her footing where there was none to take; else nothing, or where a card holds her up. */
-export function rideTakes(es: EncSim, s: LineState): "grip" | "fall" | null {
+/** What a ride just ridden takes as her next turn starts: a Grip where their turn took her health; her footing where there was none to take; else nothing, or where a card holds her up. Bald Grip Tape takes a Grip every time, and where there is none health in its place, never her last. */
+export function rideTakes(es: EncSim, s: LineState): "grip" | "health" | "fall" | null {
   if (!s.rode) return null;
+  const bald = holds(es, "bald_grip_tape");
   const shaken = s.tookOnRide && canFall(es, s);
-  if (s.grip > 0) return shaken || holds(es, "bald_grip_tape") ? "grip" : null;
+  if (s.grip > 0) return shaken || bald ? "grip" : null;
+  if (bald && es.run.hp > lineTuning(es.game).parts.baldHealth) return "health";
   return shaken ? "fall" : null;
 }
 
@@ -187,6 +225,8 @@ export const grabber = (es: EncSim, s: LineState): EnemyUid | null => (s.grabbed
 function tearLoose(es: EncSim, s: LineState): void {
   const by = grabber(es, s);
   if (by === null || s.cards.length === 0) return;
+  // Dragged along: he has her still, and it costs her nothing.
+  if (spotDrags(es, s)) return;
   const { grip } = lineTuning(es.game).tearLoose;
   const pays = s.grip >= grip;
   s.grabbedBy = null;
@@ -195,7 +235,7 @@ function tearLoose(es: EncSim, s: LineState): void {
   else wipeOut(es, s, "ridingOn");
 }
 
-/** What her parts do before the first turn of a fight: her Styles are out already, Slate Tape's Grip is hers; then she falls off Loose Trucks. */
+/** What her parts do before the first turn of a fight: her Styles are out already, Slate Tape's Grip is hers, the Whistle has blown; then she falls off Loose Trucks. */
 function fightOpens(es: EncSim, s: LineState): void {
   if (holds(es, "pro_model")) {
     const { window, unseen } = es.enc.piles;
@@ -208,6 +248,7 @@ function fightOpens(es: EncSim, s: LineState): void {
     s.grip += grip;
     partDid(es, "slate_tape", grip);
   }
+  if (holds(es, "provosts_whistle") && es.enc.enemies.filter((e) => hesitate(es, e.uid)).length > 0) partDid(es, "provosts_whistle", 1);
   if (holds(es, "loose_trucks")) wipeOut(es, s, "turnStart");
 }
 
@@ -218,8 +259,13 @@ const keepsAll = (s: LineState): boolean => s.riding === "lastRail" || s.keepBlo
 export function lineTurnStart(es: EncSim, s: LineState): void {
   const t = lineTuning(es.game);
   s.wipedOut = false;
+  s.keeps = false;
   // Her Block is what the turn's start has left of it.
   if (es.enc.turn > 1 && !keepsAll(s) && holds(es, "unbending_plate")) partDid(es, "unbending_plate", es.enc.player.block);
+  if (s.scratched && s.swollen !== true && holds(es, "swellbow")) {
+    s.swollen = true;
+    partBlock(es, "swellbow", t.parts.swellbow);
+  }
   if (es.enc.turn === 1) {
     companyOpens(es, s);
     fightOpens(es, s);
@@ -232,6 +278,9 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
       if (takes === "grip") {
         spendGrip(es, s, 1);
         emitMech(es, LINE, LINE_EV.grip, s.grip);
+      } else if (takes === "health") {
+        loseHealth(es, s, t.parts.baldHealth, "bald_grip_tape");
+        partGrips(es, s, "bald_grip_tape");
       } else wipeOut(es, s, "turnStart");
     }
     if (es.enc.outcome !== null) return;
@@ -240,8 +289,7 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
     applyDecay(s, decay);
     if (size > 0 && standing(es, s, "holdBar") > 0) stood(es, s, "holdBar");
     else if (size > 0 && holds(es, "folded_deck")) {
-      const longest = KINDS.reduce((a, k) => (s.bar[k] > s.bar[a] ? k : a));
-      s.bar[longest] += 1;
+      s.bar[mostOn(s.bar)] += 1;
       partDid(es, "folded_deck", 1);
     }
     const lost = Math.max(0, size - barSize(s.bar));
@@ -273,6 +321,7 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
   // Foresight (the Catch's, session): she starts every turn with 1 Grip more.
   if (blessingWorks(es, "foresight")) s.grip += debtTuning(es.game).blessings.foresight?.["grip"] ?? 0;
   foesAtTurnStart(es, s);
+  spotTurnStarts(es, s);
   for (const e of es.enc.enemies) setStacks(es, e, FOE_STATUS.yanked, 0);
   for (const uid of s.flinch ?? []) hesitate(es, uid as EnemyUid);
   s.flinch = [];

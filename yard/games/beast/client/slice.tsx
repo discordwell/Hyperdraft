@@ -46,6 +46,8 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   const was = told ?? { ran: [], burst: false };
   const sign = signIn(e);
   if (sign !== null && isMade(sign.kind) && "card" in sign.on) return { ...was, made: { foe: sign.foe, card: sign.on.card, kind: sign.kind } };
+  if (sign?.kind === "sinks" && "card" in sign.on) return { ...was, sunk: [...(was.sunk ?? []), sign.on.card] };
+  if (sign?.kind === "givesBack") return { ...was, gaveBack: [...(was.gaveBack ?? []), sign.foe] };
   // One that got out by a thing's own rule stands where it stood (mechanics/cage/foes).
   const out = outIn(e);
   if (out !== null) return { ...was, ran: was.ran.filter((uid) => uid !== out), out: [...(was.out ?? []), out] };
@@ -69,7 +71,7 @@ export function cutsAfter(cuts: readonly WasCut[], d: Pick<Delivered<BeastEvent>
 }
 
 /**
- * Escape (`Slice.cancel`): the pick goes; else his deck opened over Nan's hatch shuts, nothing taken out and nothing
+ * Escape (`Slice.cancel`): the pick goes; else his deck opened over the Shop shuts, nothing taken out and nothing
  * spent (LN539, 2026-12-19); else nothing is held.
  */
 export const cancel = (l: Local): Local | null => (l.aim !== null ? { ...l, aim: null } : l.removing === true ? { ...l, removing: false } : null);
@@ -186,7 +188,7 @@ export const slice: Slice<Shape> = {
     const plans = plansAfter(local.plans ?? [], step);
     const history = historyAfter(local.history ?? NO_HISTORY, step, plans);
     // Each G2 field is set only where it holds something, so a step with none leaves the slice's four fields alone.
-    // His deck shuts over Nan's hatch with any step: a card taken out, or a buy, leaves her page as it now is (LN539).
+    // His deck shuts over the Shop with any step: a card taken out, or a buy, leaves its page as it now is (LN539).
     const { seam: _seam, plans: _plans, history: _history, removing: _removing, cuts: _cuts, won: before, ...kept } = local;
     const won = wonAfter(step, before);
     return {

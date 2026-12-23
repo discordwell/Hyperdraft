@@ -34,7 +34,7 @@ import { cageRelicWorth, moneyWorth } from "./value.ts";
 /** The room's rungs, or null in a room that is a fight. */
 export const oneHandOf = (game: Game, caseId: string): OneHand | null => caseDataOf(game, caseId).oneHand ?? null;
 
-/** What a trophy's rung pays once the run holds every trophy there is: Nan's price for a common one. */
+/** What a trophy's rung pays once the run holds every trophy there is: the Shop's price for a common one. */
 const noneLeft = (game: Game): number => game.content.economy.relicPrice.common;
 
 /**
@@ -212,7 +212,7 @@ export function oneHandView(es: EncSim, s: CageState, inside: readonly number[])
 
 // ---- the players ---------------------------------------------------------------------------------------------------------
 
-/** What a rung is worth to a run, in health: its prize money, or what Nan asks for the like, in prize money's worth. */
+/** What a rung is worth to a run, in health: its prize money, or what the Shop asks for the like, in prize money's worth. */
 function rungWorth(es: EncSim, s: CageState, rung: Rung, i: number): number {
   const pay = payOf(es, s, rung, i);
   const { cardPrice, removal } = es.game.content.economy;

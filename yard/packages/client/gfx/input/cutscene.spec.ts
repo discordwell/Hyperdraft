@@ -99,18 +99,21 @@ test("a press goes to the next picture, Esc ends the cutscene, and the notebook 
   const scene = page.locator("[data-region=cutscene]");
   await expect(scene).toHaveAttribute("data-cutscene", "1-closing");
   await expect(scene).toHaveAttribute("data-panel", "0");
+  // A picture just come takes no press until it has stood a moment (src/shared/ui/aim.ts).
+  await hooks(page, (y) => y.idle());
   await scene.click();
   await expect(scene).toHaveAttribute("data-panel", "1");
+  await hooks(page, (y) => y.idle());
   await page.keyboard.press("Enter");
   await expect(scene).toHaveAttribute("data-panel", "2");
   // Esc ends it: the heal comes, no picture of the closing left.
   await page.keyboard.press("Escape");
   await expect(scene).toHaveCount(0);
   await expect(page.locator("body")).toHaveAttribute("data-seam", "heal");
-  // Through the act card and the opening to the cold open's fight: no office on an act's day 1 (BUILD-WORDS W3).
+  // Through the act card and the opening to the office: an act's day 1 opens on a choice of leads (content `opensOn`).
   for (let i = 0; i < 10 && (await page.locator("body").getAttribute("data-seam")) !== null; i++) await page.keyboard.press("Escape");
   await expect.poll(() => page.locator("body").getAttribute("data-seam")).toBeNull();
-  await expect(page.locator("body")).toHaveAttribute("data-screen", "encounter");
+  await expect(page.locator("body")).toHaveAttribute("data-screen", "board");
   // The notebook plays a scene again from the office's case file, Act 2's first office on.
   await loadFrame(page, ["screen:office", "act:2"]);
   await page.keyboard.press("f");

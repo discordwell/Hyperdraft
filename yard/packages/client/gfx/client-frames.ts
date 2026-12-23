@@ -42,7 +42,7 @@ export function tagsOf(game: Game, obs: Observation, moment: { readonly turnStar
     if (s.scene.tell !== null || s.stage.waiting.some((w) => w.due)) tags.push("tell");
     if (s.pending !== null) tags.push(`choice:${s.pending.choice}`);
     tags.push(`drunk:${s.drunk}`, `hand:${s.hand.length}`, `enemies:${s.enemies.length}`);
-    if (s.incoming.afterBlock >= obs.run.hp) tags.push("dying");
+    if (s.incoming.lost >= obs.run.hp) tags.push("dying");
   } else if (s.view === "board") tags.push("screen:office", `leads:${s.leads.length}`);
   else if (s.view === "reward") tags.push(s.choice.choice === "card" ? "screen:reward" : "screen:relic", `choice:${s.choice.choice}`);
   else if (s.view === "over") tags.push(s.result === "won" ? "screen:won" : "screen:lost");

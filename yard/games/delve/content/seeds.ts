@@ -45,9 +45,9 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
     { card: "cairn", says: "One Cairn standing makes it two blows, and two make it four." },
   ],
   fold: [
-    { card: "turf", says: "Lay a card that hits beside this wall, and it hits twice." },
-    { card: "hurdle", says: "Lay a card between this wall and the Fold: both walls hit." },
-    { card: "raisecourse", says: "Every wall gains health at once, and hits for all of it." },
+    { card: "turf", says: "Lay a Pick just right of this wall, and it hits twice." },
+    { card: "hurdle", says: "Lay a card between the two: one hits, the other is mended." },
+    { card: "raisecourse", says: "Every wall gains health, and the Fold counts all that stand." },
   ],
   temper: [
     { card: "hatchet", says: "Temper lifts the Hatchet, and it fires again when it fells." },

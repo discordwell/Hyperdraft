@@ -10,9 +10,9 @@ import { cardTextAt, dealsOf, gameForRun, relicText, topTier } from "../../../..
 import { shareAlike } from "../../../../packages/protocol/src/credits.ts";
 import { introLine } from "../../../../packages/shell/src/game.ts";
 import { keywordsIn } from "../../../../packages/shell/src/ui/card/keywords.ts";
-import { creditsMarkup } from "../../../../harness/checks/page/credits-page.tsx";
+import { creditsMarkup } from "../../../../packages/shell/node/credits-page.tsx";
 import { INTRO as TEMPLATE } from "../../../../harness/scaffold/client/intro.ts";
-import { periodWordsIn, readVoice } from "../../../../harness/readers/voice.ts";
+import { periodWordsIn, readVoice } from "../../../../packages/lint/src/voice.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { cageTuning } from "../../mechanics/cage/tuning.ts";
@@ -121,7 +121,7 @@ describe("the client's words", () => {
   });
 
   it("marks every term the chassis capitalises on a card: a capital inside a sentence, or a sentence of one word", () => {
-    // A person of the cast is a name, not a term (the hard setting's junk card says "Nan never takes it out").
+    // A person of the cast is a name, not a term.
     const people = new Set(story.cast.map((c) => c.name.replace(/^the /i, "")));
     // So is another card's ("Use up your hand but Put Up Bars, Duck and Hello, Everybody!", 2026-12-22).
     const cards = Object.values(game.content.cards).map((c) => c.name);

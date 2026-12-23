@@ -61,7 +61,7 @@ import { signText } from "../mechanics/cage/foes/words.ts";
 import { slotsOf } from "../mechanics/cage/row.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import { behindCount, behindTip, lastCaseOf, moreAhead } from "./behind.ts";
-import { lensSmudgeSvg, look, onLens } from "./art.tsx";
+import { lensGrown, lensSmudgeSvg, look } from "./art.tsx";
 import { CageCounts, CagePairs, CagePlate, Count, DareChips, Ends, NextUp, ThingLine, aimSays, asksOf, breakPreview, cardSays, endKeyStale, endKeyTaken, freeNow, picksOn, playNow, shutInSays, signMarks, WARN } from "./cage.tsx";
 import { OfferFan } from "./offer.tsx";
 import type { Door } from "./door.tsx";
@@ -529,7 +529,7 @@ function PickPrompt(props: { readonly choice: HandChoice; readonly spot: Rect })
 }
 
 /**
- * The prompt of a card that takes as many cards as he likes and is as loud as he gives (Jumble Sale; the cards round,
+ * The prompt of a card that takes as many cards as he likes and is as loud as he gives (Down the Chute; the cards round,
  * 2026-12-22): its Loud and the cards it draws, as they would be were he to stop here, so each card given is seen to
  * raise both. `oneRow`: on a phone, whose things' moves stand under the prompt.
  */
@@ -840,11 +840,11 @@ export function bareMarks(marks: readonly FaceMark[], w: number, h: number, name
 /**
  * What a face drawn without its rules does, as the glyphs and numbers its rules print (`cardNumbers`), then its Loud
  * chip (`loud`, a face whose title has no room for it), packed in rows at its foot under its name (`bareMarks`), as a
- * narrow hand card shows them. Regression (G2 r1 p1, the looker-screen, 2026-12-17): the deck drawer, Nan's deck row and
+ * narrow hand card shows them. Regression (G2 r1 p1, the looker-screen, 2026-12-17): the deck drawer, the Shop's deck row and
  * a crowded Ruth's page drew each card as its name, its glyph and an empty words box, which read as a card whose words
  * failed to draw. Regression (G2 r2 p0, the looker-screen 1, 2026-12-17): the numbers stood at a fixed place over a
  * Loud chip of their own, and on a face whose name took three lines they covered it ("Jump Scare" and "Hello,
- * Everybody!" on Nan's deck row at 1280 by 720; most names with a deck of 30 at 1024 by 768).
+ * Everybody!" on the Shop's deck row at 1280 by 720; most names with a deck of 30 at 1024 by 768).
  */
 export function FaceNumbers(props: { readonly marks: NonNullable<ReturnType<typeof bareMarks>>; readonly loud: CardFace | null }) {
   const { marks } = props;
@@ -1756,17 +1756,19 @@ export function captionsAt(l: Pick<FightLayout, "window">, figures: readonly Sta
   return { lines: fitLines(said, Number(style.width)), style };
 }
 
-/** SCP-3125 on his lens: the most it is drawn wide (a card in the hand), the least, and its drawing's height to its width. */
-export const LENS = { most: SLOT.w, least: 36, tall: 176 / 122 } as const;
+/** Where SCP-3125 sits on his lens in a fight, and how far it has grown. */
+export type LensSpot = Rect & { readonly grown: number };
+/** SCP-3125 on his lens: the most it is drawn wide at the last (a card in the hand) and on its first day, and the least where there is no more room. */
+export const LENS = { most: SLOT.w, first: SLOT.w * 0.5, least: 36 } as const;
 
 /**
  * Where SCP-3125 sits on his lens over a fight's picture (packet, "It keeps its place": the picture's upper left, over the
  * wall behind him, about as wide as a card in the hand, and never on a figure, a plate, an intent, a caption or a card):
- * in the stage's top left corner, at the widest that stands clear of every figure, intent and caption, else under the
- * captions; null where it stands clear nowhere at its least size. Regression (the G2 integrator, 2026-12-17): it was
- * drawn in the scenes alone, and the packet puts it in every shot from the control room on, fights among them.
+ * in the stage's top left corner, at the width it has `grown` to by today (art.tsx `lensGrown`) or the widest under it
+ * that stands clear of every figure, intent and caption, else under the captions; null where it stands clear nowhere at its least size. Regression (the G2 integrator, 2026-12-17): it was
+ * drawn in the scenes alone, and the packet puts it in every shot, fights among them.
  */
-export function lensSpot(l: Pick<FightLayout, "window" | "stage">, figures: readonly Stand[], said: readonly Said[]): Rect | null {
+export function lensSpot(l: Pick<FightLayout, "window" | "stage">, figures: readonly Stand[], said: readonly Said[], grown: number): LensSpot | null {
   const captions = captionBoxes(l, figures, said);
   const bodies = figures.map((f) => ({ x: f.feet.x - f.height * 0.32, y: f.feet.y - f.height, w: f.height * 0.64, h: f.height }));
   const intents = figures.filter((f) => f.id !== HERO).map((f) => ({ x: f.intent.x - INTENT_REACH, y: f.intent.y - INTENT_ROOM, w: 2 * INTENT_REACH, h: INTENT_ROOM }));
@@ -1775,21 +1777,21 @@ export function lensSpot(l: Pick<FightLayout, "window" | "stage">, figures: read
   const x = l.stage.x + MARK.inset;
   const tops = [l.stage.y + MARK.inset, ...captions.map((c) => c.y + c.h + CAPTION_GAP)];
   for (const y of tops)
-    for (let w = LENS.most; w >= LENS.least; w -= 4) {
-      const box = { x, y, w, h: Math.round(w * LENS.tall) };
+    for (let w = Math.round(LENS.first + (LENS.most - LENS.first) * grown); w >= LENS.least; w -= 4) {
+      const box = { x, y, w, h: w, grown };
       if (box.y + box.h <= l.stage.y + l.stage.h / 2 && keep.every((k) => apart(box, k))) return box;
     }
   return null;
 }
 
 /**
- * Whether SCP-3125 sits on his lens in this fight: from the Offices' control room on (art.tsx `onLens`), but not in the
+ * How far SCP-3125 has grown on his lens in this fight, or null: from Act 2 on (art.tsx `lensGrown`), but not in the
  * run's last fight, where it has left the lens and stands in the yard (packet, "The thing at the gate").
  */
-export function lensOn(o: Observation, g: Game = gameAt(o)): boolean {
-  if (o.screen.view !== "encounter" || !onLens(o.run.act, o.run.day)) return false;
+export function lensOn(o: Observation, g: Game = gameAt(o)): number | null {
+  if (o.screen.view !== "encounter") return null;
   const runsLast = o.run.act === Math.max(...g.content.acts.map((a) => a.act));
-  return !(runsLast && o.screen.case.id === lastCaseOf(g, o)?.id);
+  return runsLast && o.screen.case.id === lastCaseOf(g, o)?.id ? null : lensGrown(o.run.act, o.run.day);
 }
 
 /** The room the channel mark takes from the captions' right: the mark, its inset, and a gap. */
@@ -2203,7 +2205,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const landed = forfeitLanded(o, dare, v?.turn ?? enc.turn);
   const ahead = aheadUp(o, v?.turn ?? enc.turn);
   const heroModel = heroPlate(o, enc, v, hp);
-  const lens = lensOn(o, played) ? lensSpot(l, [hero, ...l.things.flatMap((t) => (t.stand === "shut" ? [] : [l.stands.get(t.figure)!]))], said) : null;
+  const grown = lensOn(o, played);
+  const lens = grown === null ? null : lensSpot(l, [hero, ...l.things.flatMap((t) => (t.stand === "shut" ? [] : [l.stands.get(t.figure)!]))], said, grown);
   // What the things' own rules do, drawn where it happens (signs.tsx; 2026-12-22).
   const signed: readonly Signed[] = l.things.flatMap((t) => {
     const e = things.find((y) => (y.uid as unknown as number) === t.uid);
@@ -2257,8 +2260,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <div data-drop={DROP.stage} aria-hidden="true" style={{ ...at(l.stage), pointerEvents: "none" }} />
       {/* His channel's mark in the picture's top corner, faint: the fight is his video (LN18, LN26). A picture, never a control. */}
       {dress?.mark !== undefined && <div aria-hidden="true" style={{ position: "absolute", left: l.stage.x + l.stage.w - MARK.size - MARK.inset, top: l.stage.y + MARK.inset, pointerEvents: "none" }}>{dress.mark(MARK.size)}</div>}
-      {/* SCP-3125 on his lens, from the control room on: a picture, never a control (`lensSpot`). */}
-      {lens !== null && <DrawnBox svg={lensSmudgeSvg({ w: lens.w, h: lens.h })} w={lens.w} h={lens.h} attrs={{ "data-lens-smudge": "" }} style={{ position: "absolute", left: lens.x, top: lens.y }} />}
+      {/* SCP-3125 on his lens, from Act 2 on: a picture, never a control (`lensSpot`). */}
+      {lens !== null && <DrawnBox svg={lensSmudgeSvg({ w: lens.w, h: lens.h }, lens.grown)} w={lens.w} h={lens.h} attrs={{ "data-lens-smudge": "" }} style={{ position: "absolute", left: lens.x, top: lens.y }} />}
       {/* His camera set down on the floor, pointed at him: the fight is his video (LN18, LN26). A picture, never a control. */}
       {l.camera.w > 24 && <Camera r={l.camera} />}
       {/* The fallen's hovers first, so a fighter's own hover stays on top where the two meet (LN205). */}
@@ -2348,7 +2351,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           </div>
         );
       })}
-      <Signs things={signed} atDoor={atTheDoor(cage)} cage={l.cage} stage={l.stage} preview={preview} typed={typed} sure={sureOf(heldPlays)} ends={ends} endsNow={signsNow} bars={barsThen} him={{ x: hero.feet.x - hero.height * 0.3, y: hero.feet.y - hero.height, w: hero.height * 0.6, h: hero.height }} block={{ now: v?.block ?? enc.block, end: preview?.block ?? v?.block ?? enc.block }} small={smallCard} made={m.told?.made} pile={l.piles.discard} still={levelOf(m.shell.settings.motion) === "off"} mouth={{ x: hero.feet.x + hero.height * 0.14, y: hero.feet.y - hero.height * 0.82 }} hand={{ x: hero.feet.x + hero.height * 0.5, y: hero.feet.y - hero.height * 0.58 }} />
+      <Signs things={signed} atDoor={atTheDoor(cage)} cage={l.cage} stage={l.stage} preview={preview} typed={typed} sure={sureOf(heldPlays)} ends={ends} endsNow={signsNow} bars={barsThen} him={{ x: hero.feet.x - hero.height * 0.3, y: hero.feet.y - hero.height, w: hero.height * 0.6, h: hero.height }} block={{ now: v?.block ?? enc.block, end: preview?.block ?? v?.block ?? enc.block }} small={smallCard} made={m.told?.made} told={m.told ?? null} pile={l.piles.discard} still={levelOf(m.shell.settings.motion) === "off"} mouth={{ x: hero.feet.x + hero.height * 0.14, y: hero.feet.y - hero.height * 0.82 }} hand={{ x: hero.feet.x + hero.height * 0.5, y: hero.feet.y - hero.height * 0.58 }} />
       {doors !== null && signed.filter((t) => t.x.uid === doors.on).map((t) => <OwnDoor key="own-door" doors={doors} faint={doorsNew} him={t.box} tips={lifted === null} />)}
       <CagedIntents
         cage={l.cage}

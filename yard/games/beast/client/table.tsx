@@ -1209,7 +1209,7 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   hypeByUsed: { glyph: "hype", per: "exhausted" },
   scareLooseByUsed: { glyph: "scare", per: "exhausted" },
   blockByUsed: { glyph: "block", per: "exhausted" },
-  // Jumble Sale: he draws what he gives, and how many he chooses, so its glyph stands with no number.
+  // Down the Chute: he draws what he gives, and how many he chooses, so its glyph stands with no number.
   drawByGiven: { glyph: "draw", bare: true },
   giveAll: { glyph: "exhausted", bare: true },
   // The words that read this turn and this hand (2026-12-22): a count with no glyph of its own is said by its number now.
@@ -1259,12 +1259,12 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   // Ghost Story, Night Terrors, Cold Spot and four more stood in the deck's list with no sign at all.
   creep: { glyph: "creeped" },
   creepLoose: { glyph: "creeped" },
-  creepOthers: { glyph: "creeped" },
   creepByQuiet: { glyph: "creeped", per: "quiet", as: "every" },
   creepLooseByNoise: { glyph: "creeped", per: "noise", as: "share" },
   creepByFright: { glyph: "creeped", per: "scare", as: "share" },
   creepByGuests: { glyph: "creeped", per: "guest" },
   doubleCreep: { glyph: "creeped", bare: true },
+  doubleCreepLoose: { glyph: "creeped", bare: true },
   copyCreep: { glyph: "creeped", per: "creeped", as: "share" },
   blockByCreep: { glyph: "block", per: "creeped", as: "share" },
   jitter: { glyph: "jittery" },

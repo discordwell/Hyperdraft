@@ -103,7 +103,8 @@ export const atmosphere = `
     return mix(air,vec3(.38,.455,.542)*(1.-.26*push)+dust.b*.078,mist*.60);
   }
 `;
-export function finish(root: T.Object3D, distance: number, step: Step, noon = false) {
+/** Sets how far off everything under `root` is painted. `look`: how much of its light it keeps, and the light that edges it from behind, where they are not the act's own. */
+export function finish(root: T.Object3D, distance: number, step: Step, noon = false, look: { readonly light?: number; readonly rim?: readonly [number, number, number] } = {}) {
   const surfaces = new Map<T.ShaderMaterial, T.ShaderMaterial>();
   root.traverse(o => {
     if (!(o instanceof T.Mesh)) return;
@@ -115,6 +116,8 @@ export function finish(root: T.Object3D, distance: number, step: Step, noon = fa
       d.uniforms['distant']!.value = distance;
       d.uniforms['push']!.value = +(step === 'beyond');
       if (noon) d.defines = { NOON: 1 };
+      if (look.light !== undefined) d.uniforms['light']!.value = look.light;
+      if (look.rim !== undefined) { d.defines = {}; d.uniforms['horizon']!.value = new T.Vector3(...look.rim); }
       surfaces.set(m, d);
     }
     o.material = surfaces.get(m)!;

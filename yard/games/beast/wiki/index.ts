@@ -97,7 +97,6 @@ const PICTURES: Readonly<Record<string, string>> = {
   "card/beast_hundred_days": "card/hundred_days",
   ...Object.fromEntries(Object.values(game.content.cases).map((c) => [c.place.plate, ROOMS[c.id] === undefined ? ACT_PLATE[c.act]! : `bg/cells/${ROOMS[c.id]!}`])),
   "person/beast_keeper": "char/keeper/idle",
-  "person/beast_trader": "char/trader/idle",
   "person/beast_runner": "char/runner/idle",
 };
 
@@ -201,7 +200,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Your deck keeps the basics",
-        text: "Nan, who runs the Shop, never takes the last Put Up Bars, Duck or Hello, Everybody! out of your deck. The first hand of a fight holds a Quiet Block card when your deck has one.",
+        text: "Every deck keeps its last Put Up Bars, its last Duck and its last Hello, Everybody!, so the Shop never takes them out. The first hand of a fight holds a Quiet Block card when your deck has one.",
         rules: rules("cage.kept", "cage.first-hand"),
       },
       // W1 r1, looker-first-timer surprises 1 to 3: what changed outcomes in Act 1 that the front page did not say.

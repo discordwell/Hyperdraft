@@ -73,7 +73,7 @@ export function render(store: Store, frame: Frame = frameAt(1440, 900)): string 
 /** The screen and, as App lays it over all, the cutscene playing (a seam's, the notebook's, the won run's ending). */
 export function renderWithCutscene(store: Store, frame: Frame = frameAt(1440, 900)): string {
   const c = store.getSnapshot().cutscene;
-  const layers = [createElement(Screen, { key: "screen", frame }), c === null ? null : createElement(CutscenePlayer, { key: "cutscene", scene: c, frame, next: () => store.advanceCutscene() })];
+  const layers = [createElement(Screen, { key: "screen", frame }), c === null ? null : createElement(CutscenePlayer, { key: "cutscene", scene: c, next: () => store.advanceCutscene() })];
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, ...layers));
 }
 

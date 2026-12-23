@@ -1,9 +1,9 @@
-// The screen list as frames (the G2 architect, 2026-12-17; harness/stages/G2.md: "Every line marked `ours` or `changed`
+// The screen list as frames (the G2 architect, 2026-12-17; "Every line marked `ours` or `changed`
 // has its screen, and a scripted frame that opens it, in the client's `facts.tsx`. A line marked `absent` has none").
 // One entry for each line of bible/screens.json, by its table and its screen as the marks name them: the scripted frames
 // (facts.tsx `script`) that open its screen, and what of it waits on a filed ask. delve's G2 is the worked example
 // (games/delve/client/parity.ts). test/screens.test.tsx holds the table to the marks (every line, its mark) and to the
-// script (every frame named is made, none missed); parity.screen-list reads the marks alone.
+// script (every frame named is made, none missed); nothing else reads the marks.
 //
 // A frame id that ends in `*` names every frame whose id starts with what is before it: the plan's frames are named by
 // the stop the run stands on (`run-1a`), which the seed the frames' run is played from decides (facts.tsx `PLAN_SEEDS`).
@@ -11,6 +11,7 @@
 import { BOSSES_LATER } from "./acts.ts";
 import { FRAME } from "./shape.tsx";
 
+/** The first table's name in the marks. The table itself went with the old line of stages: `git show yard-before-out-2:yard/harness/reference/parity.json`. */
 const REF = "yard/harness/reference/parity.json";
 
 /** One line of the screen list: its table and screen (bible/screens.json's), its frames, and what waits on an ask. */

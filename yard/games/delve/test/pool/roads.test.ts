@@ -165,16 +165,16 @@ describe("P-roads: the words and the lines of the roads' rules", () => {
   const t = COURSE_TUNING;
 
   it("Drive Home says one hit's size and how many hits each count of Cairns makes, at each tier", () => {
-    expect(courseText(KINDS.drive.course, STONE, t)).toBe("Hit the front foe for 5 once, or more with Cairns standing: twice with one, 4 times with two, 7 times with three, 11 times with four, and more after.");
-    expect(courseText(KINDS.drive.course, 3, t)).toContain("for 12 once");
+    expect(courseText(KINDS.drive.course, STONE, t)).toBe("Hit the front foe for 5, twice with one Cairn, 4 times with two.");
+    expect(courseText(KINDS.drive.course, 3, t)).toContain("for 12, twice with one Cairn");
   });
 
   // A4 r2 (LN449, LN456): the edges it counts by the bar's own words, never "worked".
   it("Temper on its block says the edges to its right and its tiers for each edge it counts there, under every arm", () => {
     const own = { kind: "spike" as const, ops: [{ op: "edgeTier" as const, count: "edges" as const }], spike: { grows: 0, ring: "ring" as const } };
-    expect(courseText(own, STONE, t)).toBe("Stays on its block. Each edge to its right gains a tier with one edge of bluesilver or better there, 3 with two, 6 with three, and more after. Noise 1 when laid and each Work it lifts.");
-    expect(courseText(own, STONE, { ...t, temperBar: "every" })).toContain("gains a tier with one edge there, 3 with two, 6 with three");
-    expect(courseText(own, STONE, { ...t, temperPer: 2 })).toContain("gains 2 tiers with one edge of bluesilver or better there, 6 with two, 12 with three");
+    expect(courseText(own, STONE, t)).toBe("Stays. Edges to its right gain a tier with one edge of bluesilver or better there, 3 with two. Noise 1 when laid or lifting.");
+    expect(courseText(own, STONE, { ...t, temperBar: "every" })).toContain("gain a tier with one edge there, 3 with two.");
+    expect(courseText(own, STONE, { ...t, temperPer: 2 })).toContain("gain 2 tiers with one edge of bluesilver or better there, 6 with two.");
     expect(courseText(own, STONE, { ...t, temperSet: "waits" })).toContain("It lifts nothing in the Work you lay it.");
     expect(courseText(own, STONE, { ...t, temperSet: "fewer" })).toContain("In the Work you lay it, it lifts one step less.");
   });
@@ -185,12 +185,12 @@ describe("P-roads: the words and the lines of the roads' rules", () => {
 
   it("S16 and S38: a wall's own fields and an overflow are said on the card", () => {
     const heap = { kind: "stands" as const, ops: [], wall: { health: size(0), mend: size(0), healthPer: { count: "oreDug" as const, per: size(1) } } };
-    expect(courseText(heap, STONE, t)).toBe("After this Work, wall 5 for each ore dug this fight. At 0 health it breaks.");
+    expect(courseText(heap, STONE, t)).toBe("After this Work, wall 5 per ore dug this fight.");
     const hurdle = { kind: "stands" as const, feeds: "wall" as const, ops: [], wall: { health: size(1, 2), mend: size(1), bites: { status: "blinded" as const, stacks: size(0, 1) } } };
-    expect(courseText(hurdle, STONE, t)).toBe("Wall 7, +5 each fire. A foe that hits it gains 1 Blinded. At 0 health it breaks.");
+    expect(courseText(hurdle, STONE, t)).toBe("Wall 7, +5 each fire. A foe that hits it gains 1 Blinded.");
     const rampart = { kind: "stands" as const, feeds: "wall" as const, ops: [], wall: { health: size(3), mend: size(1), guards: true as const, fall: "flat" as const } };
-    expect(courseText(rampart, STONE, t)).toBe("Wall 15, +5 each fire. You gain Guard equal to each gain. At 0 health it lies flat.");
-    expect(courseText(crowbar.data, STONE, t)).toBe("Edge. Hit the front foe for 15. What it deals past that foe's health and Guard hits the next foe twice as hard, and so on.");
+    expect(courseText(rampart, STONE, t)).toBe("Wall 15, +5 each fire. You gain Guard equal to each gain. Lies flat.");
+    expect(courseText(crowbar.data, STONE, t)).toBe("Edge. Hit the front foe for 15. What is left hits the next foe twice as hard, and so on.");
   });
 
 });
