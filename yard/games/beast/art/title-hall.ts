@@ -13,10 +13,11 @@ import { mkdtempSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import type { Page } from "@playwright/test";
 import { FROZEN_PAGE, launch } from "../../../packages/shell/gfx/browser.ts";
 import { whereOf } from "../../../packages/shell/gfx/run.ts";
 import { serve } from "../../../packages/shell/gfx/serve.ts";
+
+type Page = Awaited<ReturnType<Awaited<ReturnType<typeof launch>>["newPage"]>>;
 
 const FILE = join(import.meta.dirname, "../client/skin/title-hall.jpg");
 /** Wider for its height than any window the game is drawn in, a phone's too: the hall keeps its size by a window's height, and a narrower one shows its middle. */
@@ -65,7 +66,7 @@ const apart = (p: Page, a: Buffer, b: Buffer): Promise<{ readonly mean: number; 
   );
 
 const { values: o } = parseArgs({ options: { take: { type: "boolean", default: false }, dist: { type: "string" } } });
-const server = await serve(Number(process.env["YARD_GFX_PORT"] ?? 4839), o.dist ?? whereOf("beast").dist);
+const server = await serve(Number(process.env["YARD_GFX_PORT"] ?? 4839), o.dist ?? whereOf("beast", false).dist);
 const browser = await launch();
 try {
   const open = async (viewport: { readonly width: number; readonly height: number }): Promise<Page> => {
