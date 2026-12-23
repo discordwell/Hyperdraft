@@ -130,7 +130,7 @@ for (const form of (["desk", "phone"] as const).filter((x) => o.form === undefin
     // A card nothing plays now says why: pressed on a desk, over it; tapped on a phone, on its own face, which a tap puts
     // back. No drag beside the cards selects the page's words (Pelagic's screen, 2026-12-22).
     const shaded = await page.evaluate(() => {
-      const r = document.querySelector("[data-slot]:has([data-shade])")?.getBoundingClientRect();
+      const r = document.querySelector("[data-hand-card]:has([aria-disabled])")?.getBoundingClientRect();
       return r === undefined ? null : { x: r.x + r.width / 2, y: r.y + r.height / 2 };
     });
     if (shaded !== null) {
@@ -212,7 +212,8 @@ for (const form of (["desk", "phone"] as const).filter((x) => o.form === undefin
           count(`${form} ${how}`);
         }
         // UNDO, by its button or its key, puts the turn back as it was.
-        for (let k = 0; k < 4 && (await draftNow()) !== from; k++) {
+        // By keys a guard is given place by place, each an order of its own.
+        for (let k = 0; k <= ways.length && (await draftNow()) !== from; k++) {
           if (!touch && w % 2 === 0) await page.keyboard.press("Control+z");
           else {
             const u = (await mid('[data-control="undo"]'))!;
