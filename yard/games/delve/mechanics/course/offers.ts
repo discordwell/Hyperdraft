@@ -179,18 +179,25 @@ const holdsOne = (game: Game, run: RunState, n: Need): boolean =>
  */
 export const keepsakeSuits = (game: Game, run: RunState) => (relic: RelicId): boolean => asksIn(game, game.content.relics[relic]?.says ?? "").needs.every((n) => holdsOne(game, run, n));
 
+const familiesOf = (game: Game, card: string) => {
+  const d = cardData(game, card);
+  return d === null ? { reads: null, has: [] } : { reads: onlyReads(d, starterTier(game)), has: varietyOf(d) };
+};
+/** What a card waits for in Act 1: Cairns or Cracks, where it only reads them. Walls and lights are in every deck from the start. */
+export const waitsFor = (game: Game, card: string): "cairn" | "cracks" | null => familiesOf(game, card).reads;
+/** Whether a card brings what another waits for. */
+export function brings(game: Game, card: string, family: "cairn" | "cracks"): boolean {
+  const { reads, has } = familiesOf(game, card);
+  return reads === null && has.some((v) => v === family);
+}
+
 /**
- * Whether a run may be offered this card. In Act 1 a card that does nothing without a Cairn, a wall, a light or Cracks waits until the
- * deck holds a card that brings one, or one lies in the same reward already (as asked, 2026-12-23: a stranger's first Landslide came
- * before any Cairn). Later acts offer every card.
+ * Whether a run may be offered this card. In Act 1 one that waits comes once the deck, or what the same reward has laid already,
+ * holds a card that brings what it reads (as asked, 2026-12-23: a stranger's first Landslide came before any Cairn).
  */
 export function offersCard(game: Game, run: RunState, card: CardId, laid: readonly CardId[]): boolean {
-  if (run.act > 1) return true;
-  const own = starterTier(game);
-  const reads = (id: string) => { const d = cardData(game, id); return d === null ? null : onlyReads(d, own); };
-  const needs = reads(card);
-  if (needs === null) return true;
-  return [...Object.values(run.deck).map((c) => c.card), ...laid].some((id) => { const d = cardData(game, id); return d !== null && varietyOf(d).includes(needs) && reads(id) !== needs; });
+  const family = run.act > 1 ? null : waitsFor(game, card);
+  return family === null || [...Object.values(run.deck).map((c) => c.card), ...laid].some((id) => brings(game, id, family));
 }
 
 /** Whether a run may be offered this keepsake: it can still do what it says. */
