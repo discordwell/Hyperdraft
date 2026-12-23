@@ -277,6 +277,14 @@ export const FALL_MS = 120;
  * whatever comes next (durations.ts `defeated`); then those who stand close up beside him.
  */
 const FALLEN_HOLD = 470;
+/**
+ * A shot, in ms: the gun comes `level` and is held `still` (weight.ts `HARD_LEAD` in all), then its `star`, which `lights`
+ * the room so much, and its `streak`; the lamp takes `dims` to come back, the smoke stands `smoke`, and the gun `sinks`.
+ * Who takes it is thrown so much further than by a fist.
+ */
+const SHOT = { level: 160, still: 80, star: 50, lights: 0.7, streak: 34, dims: 400, smoke: 600, sinks: 300, throws: 1.4 } as const;
+/** Whose painted shot has its fire in it already: he comes into it as the gun speaks, and not before. */
+const ALIGHT: ReadonlySet<string> = new Set(["torpedo"]);
 const FALLEN_DRAIN = 240;
 /**
  * One who comes in from up on something (a window, a viaduct, a ship's rail: `up` of the picture's height over the fight line
@@ -440,9 +448,11 @@ export type Fx =
   | { readonly kind: "guard"; readonly who: Who; readonly t0: number; readonly t1: number; readonly high: number; readonly toward: 1 | -1; readonly by?: Who }
   /** The lamp dips: the whole picture is `dark` for as long as it `holds`, and comes back by `t1`. */
   | { readonly kind: "veil"; readonly who: Who; readonly t0: number; readonly t1: number; readonly holds: number; readonly dark: number }
-  /** A shot: a star at the gun's mouth, at the shooter's front 62% up. */
-  | { readonly kind: "muzzle"; readonly who: Who; readonly t0: number; readonly t1: number }
-  /** A thrown bottle in flight from `who` to `to`; at lively a shot's ink tracer the same way. */
+  /** A shot lights the room and everybody in it, `by` so much over what the lamp gives. */
+  | { readonly kind: "glare"; readonly who: Who; readonly t0: number; readonly t1: number; readonly by: number }
+  /** A shot: a star at the gun's mouth, and the smoke that stands there after it. */
+  | { readonly kind: "muzzle" | "smoke"; readonly who: Who; readonly t0: number; readonly t1: number }
+  /** A thrown bottle in flight from `who` to `to`; a shot's streak the same way. */
   | { readonly kind: "bottle"; readonly who: Who; readonly to: Who; readonly t0: number; readonly t1: number }
   | { readonly kind: "tracer"; readonly who: Who; readonly to: Who; readonly t0: number; readonly t1: number }
   /** Dust at the feet: a landing, a footfall, a fall, the floor under a heavy blow. */
@@ -1558,11 +1568,16 @@ export class Director {
     const travel = c.blow - Math.min(40, lead / 2);
     const go = travel - t;
     switch (r.throws) {
-      case "shot":
-        r.tilt.to(t, Math.min(100, lead), -2 * DEG, ease.out);
-        r.squash.to(t, Math.min(100, lead), 0.03, ease.out);
-        r.lunge.to(t, Math.min(100, lead), -6 * s, ease.out);
+      case "shot": {
+        // The gun comes level, and is held dead still before it speaks.
+        const at = Math.max(t, c.blow - SHOT.level - SHOT.still);
+        const up = Math.max(20, c.blow - at - SHOT.still);
+        if (!ALIGHT.has(artIdOf(r.id))) r.pose.cut(at, c.pose);
+        r.tilt.to(at, up, -2 * DEG, ease.out);
+        r.squash.to(at, up, 0.03, ease.out);
+        r.lunge.to(at, up, -6 * s, ease.out);
         return;
+      }
       case "throw": {
         const step = t + Math.max(20, lead - 80);
         const k = this.roomBack(r, this.lv(24) * s, this.lv(6 * DEG), 0);
@@ -1660,11 +1675,17 @@ export class Director {
   }
 
   private flashAt(r: Rig, t: number): void {
-    if (this.reduced || r.flash?.t0 === t) return;
-    while (this.flashes.length > 0 && this.flashes[0]! <= t - 1000) this.flashes.shift();
-    if (this.flashes.length >= skin.motion.flashesPerSecond) return;
-    this.flashes.push(t);
+    if (this.reduced || r.flash?.t0 === t || !this.mayFlash(t)) return;
     r.flash = { t0: t, t1: t + (this.level === "lively" ? 64 : 48) };
+  }
+
+  /** Whether anything may flash at `t`: no more than so many times a second (SPEC §8.1), and all that flashes at one moment is one flash. */
+  private mayFlash(t: number): boolean {
+    while (this.flashes.length > 0 && this.flashes[0]! <= t - 1000) this.flashes.shift();
+    if (this.flashes.includes(t)) return true;
+    if (this.flashes.length >= skin.motion.flashesPerSecond) return false;
+    this.flashes.push(t);
+    return true;
   }
 
   /**
@@ -1787,7 +1808,7 @@ export class Director {
       if (this.reduced) a.pose.cut(t + Math.max(dur, beat.reducedHold), a.rest);
       else if (onward !== null) a.pose.cut(t + hs + 20, "idle", Math.min(this.blendMs(a, pose, "idle"), Math.max(60, onward.t - t - hs - 60)));
       else if (a.approach > 0) a.pose.cut(t + dur, "idle", this.blendMs(a, a.pose.final(), "idle")).cut(t + dur + this.walkBack(a), a.rest, this.blendMs(a, "idle", a.rest));
-      else a.pose.cut(t + dur, a.rest, this.blendMs(a, a.pose.final(), a.rest));
+      else a.pose.cut(t + dur, a.rest, a.throws === "shot" ? SHOT.sinks : this.blendMs(a, a.pose.final(), a.rest));
     }
     if (v !== undefined) this.rewind(v, t + hs + CLASS[v.weight].hold);
   }
@@ -1834,11 +1855,15 @@ export class Director {
     const alt = a.hits > 1 ? (a.hits % 2 === 0 ? -1.5 : 1.5) * DEG : 0;
     const kind = a.throws ?? "blow";
     if (kind === "shot") {
-      // No lunge: the gun kicks back, its mouth flashes; at lively an ink tracer to the victim.
+      // No lunge: the gun kicks back. Its star lights the room and everybody in it for as long as it stands, then the lamp
+      // is slow to come back, and smoke stands where the gun was.
       a.lunge.set(t, -this.lv(a.hits > 1 ? 10 : 16) * s).to(t + hs, 200, 0, ease.out);
       a.tilt.set(t, -this.lv(5 * DEG)).to(t + hs, 200, 0, ease.out);
-      mark({ kind: "muzzle", who: a.who, t0: t, t1: t + 34 });
-      if (this.level === "lively" && v !== undefined) mark({ kind: "tracer", who: a.who, to: v.who, t0: t, t1: t + 17 });
+      if (this.mayFlash(t)) mark({ kind: "glare", who: a.who, t0: t, t1: t + SHOT.star, by: SHOT.lights });
+      mark({ kind: "veil", who: a.who, t0: t + SHOT.star, t1: t + SHOT.star + SHOT.dims, holds: 0, dark: 0.2 });
+      mark({ kind: "smoke", who: a.who, t0: t, t1: t + SHOT.smoke });
+      if (v !== undefined) mark({ kind: "tracer", who: a.who, to: v.who, t0: t, t1: t + SHOT.streak });
+      mark({ kind: "muzzle", who: a.who, t0: t, t1: t + SHOT.star });
       this.home(a, t + dur, homeMs);
       return;
     }
@@ -1978,7 +2003,8 @@ export class Director {
     const dmg = 0.75 + 0.25 * Math.min(1, h.amount / 12);
     const build = Math.min(2.5, 1 + 0.5 * (h.n - 1));
     const part = h.through < h.amount ? Math.max(0.4, h.through / h.amount) : 1;
-    const k = dmg * (h.kill ? 1.5 : 1) * build * part;
+    const shot = v.took?.t === t && v.took.by !== null && this.rigs.get(v.took.by)?.throws === "shot";
+    const k = dmg * (h.kill ? 1.5 : 1) * (shot ? SHOT.throws : 1) * build * part;
     const end = h.until ?? t + h.hs;
     const knock = this.lv(c.knock * k) * s;
     const lean = -this.lv(c.lean * Math.min(k, 2));
