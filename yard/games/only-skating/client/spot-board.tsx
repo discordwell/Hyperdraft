@@ -78,12 +78,12 @@ function goesTo(p: SpotPay): string | null {
   }
 }
 
-/** One pay's mark, after the kind it is paid for where each kind has its own. */
-export function PayMark(props: { readonly pay: SpotPay; readonly size: number }) {
+/** One pay's mark, after the kind it is paid for where each kind has its own. `bare`: without the kind, on a stop of the map. */
+export function PayMark(props: { readonly pay: SpotPay; readonly size: number; readonly bare?: boolean }) {
   const { glyphs, n } = payMark(props.pay);
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 2, whiteSpace: "nowrap" }}>
-      {props.pay.for !== undefined && <Glyph name={props.pay.for} size={props.size} />}
+      {props.pay.for !== undefined && props.bare !== true && <Glyph name={props.pay.for} size={props.size} />}
       {glyphs.map((g) => (
         <Glyph key={g} name={g} size={props.size} />
       ))}

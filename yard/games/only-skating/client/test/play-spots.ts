@@ -11,14 +11,17 @@
 import { mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { game } from "../../content/index.ts";
-import { legalAction, observe, step } from "../../../../packages/core/src/index.ts";
+import { legalAction, step } from "../../../../packages/core/src/index.ts";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { launch } from "../../../../packages/shell/gfx/browser.ts";
 import { perform, still } from "../../../../packages/shell/gfx/drive.ts";
 import { serve } from "../../../../packages/shell/gfx/serve.ts";
 import type { ShellHooks } from "../../../../packages/shell/src/page.ts";
 import { firstDifference } from "../../../../loops/whole-record.ts";
+import { loopGame } from "../../../../loops/steps.ts";
+import type { Client } from "../../../../loops/whole.ts";
 import { pastPanels } from "../../../../loops/whole.ts";
+import { loadShellClient } from "../../../../packages/shell/node/load.ts";
 import { boardsOf, playedOut } from "../../players/spots.ts";
 
 type Win = { __yard: ShellHooks };
@@ -31,6 +34,8 @@ const flag = (name: string, or: string): string => {
 const [w, h] = flag("size", "1728x934").split("x").map(Number) as [number, number];
 const [out, shots] = [flag("out", "/tmp/spots"), flag("shots", "/tmp/spots/shots")];
 mkdirSync(shots, { recursive: true });
+// What a page holds is the engine's own observation with the fight's ends beside it (client/index.tsx).
+const { engine } = (await loadShellClient(loopGame(["--game", "only-skating"]))) as unknown as Client;
 const server = await serve(Number(flag("port", "7311")), resolve(import.meta.dirname, "../../../../packages/shell/dist/only-skating"));
 const browser = await launch();
 let bad = 0;
@@ -68,7 +73,7 @@ try {
             await still(page);
             s = (step(game, s, legalAction(game, s, keys[at]!)!.action, { events: false }) as { readonly state: GameState }).state;
             const seen = await page.evaluate(() => ({ obs: (window as unknown as Win).__yard.observation(), errors: (window as unknown as Win).__yard.errors() }));
-            const d = firstDifference(json(seen.obs), json(observe(game, s)));
+            const d = firstDifference(json(seen.obs), json(engine.observe(s)));
             if (seen.errors.length > 0 || d !== null) throw new Error(seen.errors.length > 0 ? JSON.stringify(seen.errors) : `${d!.path}: the page has ${JSON.stringify(d!.page)}, the engine ${JSON.stringify(d!.engine)}`);
           }
           await shot(3);
