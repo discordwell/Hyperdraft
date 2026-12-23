@@ -30,12 +30,16 @@ function copyOf(el: HTMLElement): HTMLElement {
 function lift(pressed: Element): Lifted | null {
   const control = pressed.closest<HTMLElement>(`[${ATTR.actionKey}]`);
   if (control === null) return null;
+  const key = control.getAttribute(ATTR.actionKey)!, verb = key.split(":")[0]!;
   const closer = control.closest('[data-region="closer"]');
-  const from = closer === null ? control : (closer.querySelector<HTMLElement>('[data-region="closer-cards"] > :last-child') ?? closer.querySelector<HTMLElement>('[data-region="closer-thing"] [data-art]')?.parentElement ?? null);
-  if (from === null) return null;
-  const thing = from.querySelector("[data-card]") !== null ? from : (from.querySelector<HTMLElement>("[data-art]") ?? from);
-  const rest = control.closest('[data-region="reward"]') === null ? [] : [...(control.parentElement?.querySelectorAll<HTMLElement>(`:scope > [${ATTR.actionKey}]`) ?? [])].filter((x) => x !== control);
-  return { copy: copyOf(thing), at: designRect(thing), from: thing, rest };
+  const shown = closer === null ? control : (closer.querySelector<HTMLElement>('[data-region="closer-cards"] > :last-child') ?? closer.querySelector<HTMLElement>('[data-region="closer-thing"] [data-art]')?.parentElement ?? null);
+  if (shown === null) return null;
+  const thing = shown.querySelector("[data-card]") !== null ? shown : (shown.querySelector<HTMLElement>("[data-art]") ?? shown);
+  // Bought out of a closer look, it is gone from the shelf it lay on.
+  const from = closer === null ? control : (document.querySelector<HTMLElement>(`[${ATTR.control}="closer:${CSS.escape(key)}"]`) ?? thing);
+  // Of the things one may be taken of, the others are left lying.
+  const rest = closer !== null || !verb.startsWith("take") ? [] : [...document.querySelectorAll<HTMLElement>(`[${ATTR.actionKey}^="${verb}:"]`)].filter((x) => x !== control);
+  return { copy: copyOf(thing), at: designRect(thing), from, rest };
 }
 
 /** Where the page a stop opens comes out of: that stop's middle in the window (turns.ts), or, off any other page, the pointer's own place. */
@@ -47,13 +51,18 @@ function ringOf(pressed: Element): void {
   set("--ring-r", at === undefined ? undefined : at.width / 2);
 }
 
-/** The deck, purse and parts a page last showed: what a page that comes counts on from. */
-let had: { readonly deck: number; readonly gold: number } | null = null;
+/** Where she is, as far as things are offered there. */
+type Place = Exclude<SkateObs["screen"]["view"], "reward"> | "cards" | "parts";
+const placeOf = (o: SkateObs): Place => (o.screen.view !== "reward" ? o.screen.view : o.screen.choice.choice === "card" ? "cards" : "parts");
+
+/** What a page last showed: what the page that comes goes on from. */
+let had: { readonly deck: number; readonly parts: number; readonly place: Place | null } | null = null;
+
 
 const knock = (el: Element | null | undefined, ms: number): void => void el?.animate([{ scale: 1 }, { scale: 1.22, offset: 0.35 }, { scale: 1 }], { duration: ms, easing: "ease-out" });
 
-/** The room a coin takes, and how many of them fly at most. */
-const COINS = { most: 8, apart: 40, way: 260, after: PACE.page } as const;
+/** How many coins fly at most, ms between two, and each one's way; heard.ts lays a tick on each as it lands. */
+const COINS = { most: 8, apart: 40, way: 220 } as const;
 
 /** What flies over the bar, and the purse, whose number waits for its first coin. */
 export function Takings(props: { readonly model: Model; readonly purse: (waits: boolean) => ReactNode }) {
@@ -62,11 +71,12 @@ export function Takings(props: { readonly model: Model; readonly purse: (waits: 
   const layer = useRef<HTMLDivElement>(null);
   const pressed = useRef<Lifted | null>(null);
   const shown = pageObs(m);
-  const deck = shown?.run.deck.length ?? 0;
+  const deck = shown?.run.deck.length ?? 0, parts = shown?.run.relics.length ?? 0, place = shown === null ? null : placeOf(shown);
   const gold = m.view?.gold ?? shown?.run.gold ?? 0;
-  // A fight's coin comes in one by one where the page says what it paid.
-  const [paid] = useState(() => (pace > 0 && had !== null && gold > had.gold && shown?.screen.view === "reward" ? gold - had.gold : 0));
-  const [waits, setWaits] = useState(paid > 0);
+  // A fight's coin comes in one by one from where the page says what it paid, and the purse counts from the first of them.
+  const [counted, setCounted] = useState(gold);
+  const [first, setFirst] = useState(false);
+  const paid = pace > 0 && m.won != null && gold > counted ? gold - counted : 0;
 
   useEffect(() => {
     const press = (e: MouseEvent): void => {
@@ -112,22 +122,31 @@ export function Takings(props: { readonly model: Model; readonly purse: (waits: 
     };
   }, [gives]);
 
-  // It is there: the deck knocks as it counts.
+  // The cards a won fight offers are dealt, behind the fight or behind the part it paid first.
   useLayoutEffect(() => {
-    if (had !== null && deck > had.deck && pace > 0) knock(layer.current?.closest('[data-region="run-bar"]')?.querySelector(`[data-control="${CONTROL.deck}"]`), PACE.letGo * pace);
-    had = { deck, gold };
-  }, [deck, gold]);
+    const after = had?.place === "parts" ? 0 : had?.place === "encounter" && m.won != null ? PACE.page : null;
+    return place === "cards" && after !== null && pace > 0 ? deal(pace, after) : undefined;
+  }, [place]);
 
-  useEffect(() => {
+  // It is there: the deck knocks as it counts, and a part as it is on.
+  useLayoutEffect(() => {
+    const bar = layer.current?.closest('[data-region="run-bar"]');
+    if (had !== null && deck > had.deck && pace > 0) knock(bar?.querySelector(`[data-control="${CONTROL.deck}"]`), PACE.letGo * pace);
+    if (had !== null && parts > had.parts && pace > 0) knock(bar?.querySelector('[data-region="parts"] > :last-child'), PACE.letGo * pace);
+    if (shown !== null) had = { deck, parts, place };
+  }, [deck, parts, place]);
+
+  useLayoutEffect(() => {
+    if (counted === gold) return;
     const over = layer.current;
     const from = document.querySelector('[data-region="won"] [role="img"]');
     const purse = over?.closest('[data-region="run-bar"]')?.querySelector(`[${ATTR.valueOf}="gold"]`)?.parentElement;
-    const picture = purse?.querySelector("svg");
-    if (paid === 0 || over == null || from === null || purse == null || picture == null) return setWaits(false);
+    const picture = purse?.querySelector<HTMLElement | SVGElement>("svg, img");
+    if (paid === 0 || over == null || from === null || purse == null || picture == null) return setCounted(gold);
     const a = designRect(from), b = designRect(picture), home = designRect(over);
     const n = Math.min(COINS.most, paid);
     const flying = Array.from({ length: n }, (_, i) => {
-      const coin = picture.cloneNode(true) as SVGElement;
+      const coin = picture.cloneNode(true) as HTMLElement | SVGElement;
       Object.assign(coin.style, { position: "absolute", left: `${a.x - home.x}px`, top: `${a.y - home.y + a.h / 2 - b.h / 2}px`, width: `${b.w}px`, height: `${b.h}px` });
       over.append(coin);
       const [x, y] = [b.x - a.x, b.y + b.h / 2 - a.y - a.h / 2];
@@ -137,11 +156,12 @@ export function Takings(props: { readonly model: Model; readonly purse: (waits: 
           { transform: `translate(${x * 0.45}px, ${y * 0.62 - 26}px) scale(1.35)`, opacity: 1, offset: 0.5 },
           { transform: `translate(${x}px, ${y}px) scale(1)`, opacity: 1 },
         ],
-        { duration: COINS.way * pace, delay: (COINS.after - COINS.way + 120 + COINS.apart * i) * pace, easing: "ease-in", fill: "both" },
+        { duration: COINS.way * pace, delay: COINS.apart * i * pace, easing: "ease-in", fill: "both" },
       );
       goes.onfinish = () => {
         coin.remove();
-        if (i === 0) setWaits(false);
+        if (i === 0) setFirst(true);
+        if (i === n - 1) setCounted(gold), setFirst(false);
         knock(picture, PACE.knock * pace);
       };
       return { coin, goes };
@@ -149,42 +169,38 @@ export function Takings(props: { readonly model: Model; readonly purse: (waits: 
     return () => {
       for (const { coin, goes } of flying) goes.cancel(), coin.remove();
     };
-  }, []);
-
-  useDeal(paid > 0, pace);
+  }, [gold, counted]);
 
   return (
     <>
-      {props.purse(waits)}
+      {props.purse(paid > 0 && !first)}
       <div ref={layer} aria-hidden="true" inert data-fx="takings" style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0, zIndex: "calc(var(--z-dialog) + 1)", pointerEvents: "none" }} />
     </>
   );
 }
 
-/** The cards a won fight offers are dealt (turns.ts `deals`); a press before all of them lie open turns them all at once and takes none. */
-function useDeal(won: boolean, pace: number): void {
-  useLayoutEffect(() => {
-    if (!won) return;
-    const root = document.documentElement;
-    root.setAttribute("data-deals", "");
-    let over = 0;
-    const end = (): void => {
-      clearTimeout(over);
-      root.removeAttribute("data-deals");
-      removeEventListener("click", all, true);
-      removeEventListener("keydown", all, true);
-    };
-    const all = (e: Event): void => {
-      if (e.target instanceof Element && e.target.closest('[data-region="run-bar"]') !== null) return;
-      e.preventDefault();
-      e.stopPropagation();
-      end();
-    };
-    addEventListener("click", all, true);
-    addEventListener("keydown", all, true);
-    over = window.setTimeout(end, DEALS_MS * pace);
-    return end;
-  }, []);
+/** Deals the cards offered (turns.ts `deals`), the first of them `after` ms from now, and gives what ends it; a press before all of them lie open turns them all at once and takes none. */
+function deal(pace: number, after: number): () => void {
+  const root = document.documentElement;
+  root.setAttribute("data-deals", "");
+  root.style.setProperty("--deals-after", `${after * pace}ms`);
+  const end = (): void => {
+    clearTimeout(over);
+    root.removeAttribute("data-deals");
+    root.style.removeProperty("--deals-after");
+    removeEventListener("click", all, true);
+    removeEventListener("keydown", all, true);
+  };
+  const all = (e: Event): void => {
+    if (e.target instanceof Element && e.target.closest('[data-region="run-bar"]') !== null) return;
+    e.preventDefault();
+    e.stopPropagation();
+    end();
+  };
+  addEventListener("click", all, true);
+  addEventListener("keydown", all, true);
+  const over = window.setTimeout(end, (after + DEALS_MS) * pace);
+  return end;
 }
 
 /** What the step that is told now gives her for her press, or null: read from the two pages it lies between. */

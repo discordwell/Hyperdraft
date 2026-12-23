@@ -161,11 +161,10 @@ describe("a card that takes a foe, on a copy of the pack where Carve does", () =
   const tagsWith = (markup: string, attr: string): { readonly tag: string; readonly value: string }[] => [...markup.matchAll(new RegExp(`<[a-zA-Z][^>]*\\s${attr}="([^"]*)"[^>]*>`, "g"))].map((m) => ({ tag: m[0], value: m[1]! }));
   const ringed = (markup: string): string[] => tagsWith(markup, "data-plate-of").filter((t) => t.tag.includes(`outline:${AIMED_LOOK.outline}`)).map((t) => t.value).sort();
   const foesOf = (s: GameState): string[] => read(game, s).enc.enemies.map((e) => DROP.foe(e.uid as number)).sort();
-  /** The top of the hand's slot that holds a card. */
-  const slotTop = (markup: string, uid: number): number => {
-    const at = markup.indexOf(` data-card-uid="${uid}"`);
-    const before = markup.slice(0, at);
-    return Number(/top:(-?[\d.]+)(px)?[;"]/.exec(before.slice(before.lastIndexOf('<div style="position:absolute;left:')))![1]);
+  /** How a card of the hand stands in its slot. */
+  const standsAs = (markup: string, uid: number): string => {
+    const before = markup.slice(0, markup.indexOf(` data-card-uid="${uid}" data-card-zone="hand"`));
+    return /transform:([^;"]*)/.exec(before.slice(before.lastIndexOf('data-stands=""')))![1]!;
   };
 
   it("takes a foe in this copy", () => {
@@ -193,7 +192,8 @@ describe("a card that takes a foe, on a copy of the pack where Carve does", () =
       expect(ringed(rest)).toEqual([]);
       expect(tagsWith(rest, "data-aim-ring")).toEqual([]);
       const held = pageOf(s, (store) => store.send({ kind: "local", msg: { t: "aim", card: uid } }));
-      expect(slotTop(held, uid)).toBe(slotTop(rest, uid) - RAISED);
+      expect(standsAs(rest, uid)).toBe("none");
+      expect(standsAs(held, uid)).toContain(`translateY(${-RAISED}px)`);
       expect(ringed(held)).toEqual(foesOf(s));
       expect(tagsWith(held, "data-aim-ring").map((t) => t.value).sort()).toEqual(foesOf(s));
       // Each foe's plate and figure carry its play there.

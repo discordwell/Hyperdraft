@@ -687,7 +687,10 @@ describe("the sticker", () => {
       const drawn = sticker(page(s));
       expect(ride.after!.takes).toBeGreaterThan(0);
       // The stair's trick is done by riding on, and the button names it (spots1.ts).
-      expect(drawn.words).toBe(`Ride on −${ride.after!.takes} ${rowOf("a1-first-boots")!.name}`);
+      // What the hits take, what they close in with and what the wipe-out takes stand apart, and are all of it.
+      const parts = [...drawn.words.matchAll(/−(\d+)/g)].map((x) => Number(x[1]));
+      expect(parts.reduce((a, b) => a + b, 0)).toBe(ride.after!.takes);
+      expect(drawn.words).toBe(`Ride on ${parts.map((n) => `−${n}`).join(" ")} ${rowOf("a1-first-boots")!.name}`);
       expect(drawn.tag).toContain(`data-action-key="${END.ride}"`);
       const r = engine.step(s, END.ride);
       if (!r.ok) throw new Error(r.reason);

@@ -50,15 +50,21 @@ function DifficultyButton(props: { readonly d: { readonly v: Difficulty; readonl
 /**
  * Regular or Hard, side by side: a press picks. `look`: a button's own style, picked and not, where the page has another
  * ground than the skin's. No tooltip of the page stands on them. Regression (a first player, 2026-12-22): that of a mark
- * on the wall under them did.
+ * on the wall under them did. `says`: a line for each to stand under it, read without pointing at anything.
  */
-export function HowHard(props: { readonly difficulty: Difficulty; readonly onPick: (difficulty: Difficulty) => void; readonly look?: (picked: boolean) => CSSProperties }) {
+export function HowHard(props: { readonly difficulty: Difficulty; readonly onPick: (difficulty: Difficulty) => void; readonly look?: (picked: boolean) => CSSProperties; readonly says?: Readonly<Record<Difficulty, string>> | undefined }) {
   const { words } = useStore().game;
   return (
     <div data-tip-clear="" className="row" role="radiogroup" aria-label="Difficulty" style={{ gap: 10 }}>
-      {DIFFICULTY.map((d) => (
-        <DifficultyButton key={d.v} d={{ ...d, line: difficultyLine(words, d.v) }} on={props.difficulty === d.v} onPick={() => props.onPick(d.v)} style={props.look?.(props.difficulty === d.v)} />
-      ))}
+      {DIFFICULTY.map((d) => {
+        const button = <DifficultyButton key={d.v} d={{ ...d, line: difficultyLine(words, d.v) }} on={props.difficulty === d.v} onPick={() => props.onPick(d.v)} style={props.look?.(props.difficulty === d.v)} />;
+        return props.says === undefined ? button : (
+          <div key={d.v} data-does={d.v}>
+            {button}
+            <p>{props.says[d.v]}</p>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -89,7 +95,8 @@ export function RecordNotice(props: { readonly style?: CSSProperties | undefined
   );
 }
 
-export function NewRun() {
+/** `says`: what Regular and Hard do, written under them (`HowHard`). */
+export function NewRun(props: { readonly says?: Readonly<Record<Difficulty, string>> }) {
   const store = useStore();
   const snap = useSnap();
   const [difficulty, setDifficulty] = useState<Difficulty>(store.lastDifficulty);
@@ -104,7 +111,7 @@ export function NewRun() {
       BACK
     </TipButton>
   );
-  const how = <HowHard difficulty={difficulty} onPick={setDifficulty} />;
+  const how = <HowHard difficulty={difficulty} onPick={setDifficulty} says={props.says} />;
   return (
     <div data-region="new-run" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", gap: !phone ? 18 : high < 360 ? 6 : 12, padding: phone ? PHONE.edge : 24, boxSizing: "border-box" }}>
       {/* A phone has no room for the title over the deals: the way back stands beside how hard. */}

@@ -33,18 +33,29 @@ const behindHer = ["intro", "fight", "run"].map((to) => `${turning("newRun", to)
 /** On the map she pushes off, ms at Normal, and then is on her way. */
 const PUSH = 80;
 /** How long a step stands still for what the page shows of it (ways.ts), ms at Normal: her ride over the map, a card and a part on their way to her (takings.tsx). */
-export const HOLDS = { ride: PUSH + 320, card: 300, part: 320 } as const;
+const RIDE_MS = 320;
+/**
+ * The quiet before a boss is hers: with the drum gone she pushes off once and rolls out, slower and slower, her wheels alone
+ * on the stone, until they stop at his gate; and there she stands. Then the page opens, and he comes.
+ */
+export const GATE = { rolls: 1150, stands: 420 } as const;
+export const HOLDS = { ride: PUSH + RIDE_MS, gate: PUSH + GATE.rolls + GATE.stands, card: 300, part: 320 } as const;
 const OFF = `${(PUSH / HOLDS.ride) * 100}%`;
-/** The step's own time at the player's speed (pace.ts `--way` is 200). */
-const TIME = `calc(var(--way) * ${HOLDS.ride / 200})`;
+/** Each way's own time at the player's speed (pace.ts `--way` is 200). */
+const time = (ms: number): string => `calc(var(--way) * ${ms / 200})`;
+const TIME = time(HOLDS.ride);
 
-/** `data-riding` stands on the map meanwhile, and `data-bound` on the stop she is off to. */
+/** `data-riding` stands on the map meanwhile ("gate" on her way to a boss), and `data-bound` on the stop she is off to. */
 const RIDE_SHEET = `
 @keyframes skate-rides { 0% { translate: 0 0; } 8% { translate: calc(var(--dx) * -0.02) calc(var(--dy) * -0.02); } ${OFF} { translate: 0 0; } 100% { translate: var(--dx) var(--dy); } }
 @keyframes skate-draws { 0%, ${OFF} { stroke-dashoffset: 1; } 100% { stroke-dashoffset: 0; } }
 @keyframes skate-closes { from { scale: 1.15; } to { scale: 1; } }
 [data-rides] { animation: skate-rides ${TIME} linear both; }
 [data-rides-line] { animation: skate-draws ${TIME} linear both; }
+[data-riding="gate"] [data-rides] { animation: skate-rides-to ${time(GATE.rolls)} cubic-bezier(.22,.62,.42,1) ${time(PUSH)} both; }
+[data-riding="gate"] [data-rides-line] { animation: skate-draws-to ${time(GATE.rolls)} cubic-bezier(.22,.62,.42,1) ${time(PUSH)} both; }
+@keyframes skate-rides-to { from { translate: 0 0; } to { translate: var(--dx) var(--dy); } }
+@keyframes skate-draws-to { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 [data-bound] { animation: skate-closes var(--grab) var(--ride-ease) both; }
 [data-riding] [data-stop-been="next"]:not([data-bound]) { opacity: 0.4; }
 `;
@@ -57,13 +68,14 @@ const OLD = "::view-transition-old(root)";
 
 /**
  * Every other page of a run: what is over goes off to the left and what comes rides in from the right; out of a shop's or a
- * Rest's own page it runs the other way. The run bar stands still through all of it.
+ * Rest's own page it runs the other way. The kerb stands still through all of it.
  */
 const within = `html[data-turn-from]:not([data-turn-from="title"], [data-turn-from="newRun"], [data-turn-from="run"], [data-turn-from="ending"], [data-turn-to="title"], [data-turn-to="ending"], [data-turn-from^="drawer:"], [data-turn-to^="drawer:"], [data-turn-from^="over:"], [data-turn-to^="over:"])`;
 const BACK = `[data-turn-from^="service:"]`;
-const PAGE = '[data-region="app"]', BAR = '[data-region="run-bar"]';
+/** What stands still: the kerb with the way on over it, and a fight's strip. */
+const PAGE = '[data-region="app"]', BAR = ':is([data-region="kerb"], [data-region="tail"], [data-region="run-bar"]:not([data-region="kerb"] *))';
 const pages = `
-${within}${OLD} { animation: skate-goes var(--turn-ms) ${CURVE.ride} both; clip-path: inset(var(--bar-foot, 0px) 0 0 0); }
+${within}${OLD} { animation: skate-goes var(--turn-ms) ${CURVE.ride} both; clip-path: inset(var(--bar-foot, 0px) 0 var(--kerb-h, 0px) 0); }
 ${within} ${PAGE} { animation: skate-comes var(--turn-ms) ${CURVE.ride} both; }
 ${within} ${BAR} { animation: skate-comes var(--turn-ms) ${CURVE.ride} both; --from: -40px; }
 ${within}${BACK}${OLD} { --off: 72px; }
@@ -77,22 +89,26 @@ ${intoRing}${OLD} { mask: radial-gradient(circle at var(--ring-x, var(--turn-x))
 `;
 
 /** The cards a won fight offers come in face down from the right once the page is there, and each is turned over; heard.ts lays their sounds at the same times. */
-const DEALT = { after: PACE.page, flip: 240 } as const;
-export const DEALS_MS = DEALT.after + DEALT.flip + PACE.flip + 2 * PACE.row;
+const TURNED = 240;
+export const DEALS_MS = TURNED + PACE.flip + 2 * PACE.row;
+/** A card's back: a wheel, seen from its side. */
+const WHEEL = "radial-gradient(circle, var(--card-frame) 0 9px, transparent 10px 24px, var(--card-frame) 25px 28px, transparent 29px 60px, var(--card-frame) 61px 66px, transparent 67px)";
 const DEALS = 'html[data-deals] [data-region="reward"] > [data-zone="reward"] > button';
-const paced = (ms: number): string => `calc(var(--row) * ${(ms / PACE.row).toFixed(3)})`;
+/** `--deals-after`: how long the page needs before the first of them (takings.tsx). */
+const paced = (ms: number): string => `calc(var(--deals-after, 0ms) + var(--row) * ${(ms / PACE.row).toFixed(3)})`;
 const deals = `
-${DEALS} { position: relative; animation: skate-dealt var(--flip) ${CURVE.ride} both, skate-turned var(--flip) linear; animation-delay: ${paced(DEALT.after)}, ${paced(DEALT.after + DEALT.flip)}; }
-${DEALS}::after { content: ""; position: absolute; inset: 0; border-radius: 14px; background: var(--back); border: 4px solid var(--card-frame); box-sizing: border-box; animation: skate-covers var(--flip) step-end both; animation-delay: ${paced(DEALT.after + DEALT.flip)}; }
-${[2, 3, 4].map((n) => `${DEALS}:nth-child(${n}) { animation-delay: ${paced(DEALT.after + PACE.row * (n - 1))}, ${paced(DEALT.after + DEALT.flip + PACE.row * (n - 1))}; } ${DEALS}:nth-child(${n})::after { animation-delay: ${paced(DEALT.after + DEALT.flip + PACE.row * (n - 1))}; }`).join("\n")}
-@keyframes skate-dealt { from { translate: 60vw 0; } }
+${DEALS} { position: relative; animation: skate-dealt var(--flip) ${CURVE.ride} both, skate-turned var(--flip) linear; animation-delay: ${paced(0)}, ${paced(TURNED)}; }
+${DEALS}::after { content: ""; position: absolute; inset: 0; border-radius: 14px; background: ${WHEEL}, var(--back); border: 4px solid var(--card-frame); box-sizing: border-box; animation: skate-covers var(--flip) step-end both; animation-delay: ${paced(TURNED)}; }
+${[2, 3, 4].map((n) => `${DEALS}:nth-child(${n}) { animation-delay: ${paced(PACE.row * (n - 1))}, ${paced(TURNED + PACE.row * (n - 1))}; } ${DEALS}:nth-child(${n})::after { animation-delay: ${paced(TURNED + PACE.row * (n - 1))}; }`).join("\n")}
+@keyframes skate-dealt { from { translate: 100vw 0; } }
 @keyframes skate-turned { 50% { scale: 0 1.03; } }
 @keyframes skate-covers { 0% { visibility: visible; } 50%, 100% { visibility: hidden; } }
 `;
 
 /** A drawer rides in from the right and goes back there, over a page that stands. */
 const drawers = `
-html[data-turn-to^="drawer:"]${OLD}, html[data-turn-from^="drawer:"]${OLD} { animation: none; opacity: 0; }
+html[data-turn-to^="drawer:"]${OLD}, html[data-turn-from^="drawer:"]${OLD} { animation: skate-gone var(--turn-ms) both; }
+@keyframes skate-gone { from, to { opacity: 0; } }
 html[data-turn-to^="drawer:"] [role="dialog"][data-region^="drawer-"] { animation: skate-drawer var(--turn-ms) ${CURVE.ride} both; }
 html[data-turn-from^="drawer:"] [role="dialog"][data-region^="drawer-"] { view-transition-name: skate-drawer; }
 html[data-turn-from^="drawer:"]::view-transition-old(skate-drawer) { animation: skate-drawer var(--turn-ms) ease-in reverse both; }
