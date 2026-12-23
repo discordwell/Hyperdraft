@@ -102,9 +102,12 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     s.burst({ at: 0.075, dur: 0.012, type: "bandpass", freq: s.vary(1500, 0.06), q: 1, attack: 0.0006, peak: 0.8 });
     knock(s, 0.076, 300, 0.03, 0.35);
   }),
-  "card.draw": SHARED["card.draw"],
-  "card.discard": SHARED["card.discard"],
-  "card.shuffle": SHARED["card.shuffle"],
+  // The library's three, 5 dB under where it has them, among her own card sounds: a hand dealt, seven of them in a second, was
+  // as loud as the heaviest blow of a fight, and a hand put away louder than her pick on a wolf (2026-12-23, as asked: what
+  // stands out from its neighbours).
+  "card.draw": { ...SHARED["card.draw"], level: -9 },
+  "card.discard": { ...SHARED["card.discard"], level: -11 },
+  "card.shuffle": { ...SHARED["card.shuffle"], level: -10 },
   "card.remove": SHARED["card.rip"],
   // Under the pointer: a thumb over the card's edge, barely there.
   "card.over": fx(60, -17, (s) => {
