@@ -61,6 +61,7 @@ import { FOES, keyOf } from "../mechanics/cage/foes/index.ts";
 import { REFUSED, nameList, numberWord } from "../mechanics/cage/words.ts";
 import { slotsOf } from "../mechanics/cage/row.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
+import { HIM, landsAt, roomOf, thingAt } from "./aim.ts";
 import { behindCount, behindHisDoors, behindTip, lastCaseOf, moreAhead } from "./behind.ts";
 import { lensGrown, look } from "./art.tsx";
 import { CageCounts, CagePairs, CagePlate, Count, DareChips, ForfeitFlies, DoorWay, Ends, NextUp, ThingLine, STAMPS, aimSays, asksOf, breakPreview, endKeyStale, endKeyTaken, freeNow, nothingLeft, picksOn, shutInSays, signMarks, WARN, barsMore } from "./cage.tsx";
@@ -68,7 +69,7 @@ import { OfferFan } from "./offer.tsx";
 import type { Door, HisCell, Inside } from "./door.tsx";
 import { CageBars, CellGoes, CellLeft, Slammed, useCounted } from "./door.tsx";
 import type { Tally } from "./pay.tsx";
-import { CagePay, CellPay, CountPay } from "./pay.tsx";
+import { BonusSign, CagePay, CellPay, CountPay, bonusWon } from "./pay.tsx";
 import { Mores, RungTag, idleSign, sleeps } from "./one-hand.tsx";
 import { Twice } from "./twice.tsx";
 import type { Dress, Said } from "./dress.tsx";
@@ -821,14 +822,23 @@ function PictureCard(props: { readonly face: CardFace; readonly w: number; reado
  */
 export function deadLine(h: Pick<HandCard, "type" | "why">, g: Game = game): { readonly never: boolean; readonly line: string } {
   if (h.type === "junk" && holdsOne(g)) return { never: true, line: "It came up, so you can play no more cards this turn." };
-  if (h.type === "junk") return { never: true, line: "This card can't be played. It does nothing in your hand." };
+  // Its own words say the rest. Regression (a first fight by finger, 2026-12-23): Buffering picked on a phone read "Does
+  // nothing but take a place in your hand. This card can't be played. It does nothing in your hand."
+  if (h.type === "junk") return { never: true, line: "This card can't be played." };
   const why = h.why ?? "";
   const own = [REFUSED.lockEmpty(), REFUSED.runNone(), NOT_TWICE].find((x) => why.includes(x));
   if (own !== undefined) return { never: false, line: own };
   if (/target|aim/i.test(why)) return { never: false, line: "Nothing is loose to aim it at right now." };
   if (/played \d+ cards? this turn|already played/i.test(why)) return { never: false, line: "You can't play another card this turn." };
-  return { never: false, line: "You can't play it right now." };
+  return { never: false, line: NOT_NOW };
 }
+const NOT_NOW = "You can't play it right now.";
+
+/**
+ * Whether a refused card's Why has anything to add: only where its line gives no reason. Regression (a first fight by
+ * finger, 2026-12-23): beside "Nothing is loose to aim it at right now." WHY? opened a page that said the same again.
+ */
+export const asksWhy = (dead: { readonly line: string }): boolean => dead.line === NOT_NOW;
 
 /**
  * The reason a refused play's Why opens the wiki on: the engine's own, unchanged (the ask endpoint picks its pages by it),
@@ -871,8 +881,8 @@ export function palesIn(o: BeastObs, cage: CageView | null, pv: PlayPreview | nu
 /** A hand card that cannot be played: faded, with why behind its hover. */
 function DeadCard(props: { readonly name: string; readonly card: Pick<HandCard, "type" | "why">; readonly g: Game; readonly raise: Raised | null; readonly children: ReactNode }) {
   const dead = deadLine(props.card, props.g);
-  // Its more opens the wiki on the engine's own reason (the YARD kit's design 2.3: a refused action's Why).
-  const tip = useSaid({ title: props.name, line: raiseLine(dead.line, props.raise), more: { label: "Why?", go: () => openWhy(whyReason(props.card, props.g), `Play ${props.name}`) } });
+  // Its more opens the wiki on the engine's own reason (the YARD kit's design 2.3: a refused action's Why), where the line has none.
+  const tip = useSaid({ title: props.name, line: raiseLine(dead.line, props.raise), ...(asksWhy(dead) ? { more: { label: "Why?", go: () => openWhy(whyReason(props.card, props.g), `Play ${props.name}`) } } : {}) });
   // With its hover open the words stand there already, and the press only has his No (seen on film, 2026-12-23: twice).
   const at = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -1191,9 +1201,6 @@ const RING_OUT = 6;
 export function AimRing(props: { readonly figure: FigureId | "cage"; readonly box: Rect; readonly over: boolean }) {
   return <div data-aim-at={props.figure} data-aim-over={props.over ? "true" : undefined} aria-hidden="true" style={{ ...at(props.box), boxSizing: "border-box", borderRadius: "var(--radius)", border: props.over ? "var(--stroke-heavy) solid var(--focus)" : "var(--stroke) dashed var(--focus)", pointerEvents: "none", zIndex: "var(--z-live)", transition: "background-color 90ms ease-out, box-shadow 90ms ease-out", ...(props.over ? { background: "color-mix(in srgb, var(--focus) 7%, transparent)", boxShadow: "0 0 26px 4px color-mix(in srgb, var(--focus) 60%, transparent), inset 0 0 40px color-mix(in srgb, var(--focus) 30%, transparent)" } : {}) }} />;
 }
-
-/** Him, as what the pointer is on (`setOverThing`): a card that goes to a thing can't go to him. */
-const HIM = -2;
 
 /**
  * Where a card that aims at no thing does what it does, each lit while it is held as a thing is for a scare (asked for so,
@@ -1893,14 +1900,21 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // What opens over the page puts it back.
   useEffect(() => void (m.shell.drawer !== null && cancelDrags()), [m.shell.drawer]);
   // Kept with the page's own state, whose changes the shell voices (audio.ts `model`).
-  const playsOn = overOf(m.legal, drag, m.aim, overThing);
-  const dragOver = drag === null ? null : drag.over !== null && drag.over.startsWith("e") ? Number(drag.over.slice(1)) : null;
-  const heldKey = drag !== null ? previewKey(m.legal, drag.uid, dragOver) : previewKey(m.legal, m.aim, overThing);
-  useEffect(() => props.send({ kind: "local", msg: { t: "over", on: playsOn, play: heldKey } }), [playsOn, heldKey]);
   const dress = props.dress ?? null;
   const o = pageObs(m);
   const enc = encounterOf(o);
   const l = fightLayout(dress, m, box);
+  const enemyOf = (uid: number): string => ([...(enc?.enemies ?? []), ...standing(m)].find((e) => (e.uid as unknown as number) === uid)?.enemy as string | undefined) ?? cagedOf(m).find((c) => c.uid === uid)?.enemy ?? "";
+  const pressed = o === null || l === null ? null : roomOf(l, l.bandTop, enemyOf, gameAt(o));
+  const inRoom = useRef(pressed);
+  inRoom.current = pressed;
+  // The thing a press here with the card held goes to (aim.ts): the one the pointer is on, or beside, or under a sign of.
+  const near = carries === null || pressed === null || overThing !== null ? null : thingAt(pressed, carries);
+  const aimedOver = near !== null && playsOf(m.legal, carries!.uid).some((p) => p.target === near) ? near : overThing;
+  const playsOn = overOf(m.legal, drag, m.aim, aimedOver);
+  const dragOver = drag === null ? null : drag.over !== null && drag.over.startsWith("e") ? Number(drag.over.slice(1)) : null;
+  const heldKey = drag !== null ? previewKey(m.legal, drag.uid, dragOver) : previewKey(m.legal, m.aim, aimedOver);
+  useEffect(() => props.send({ kind: "local", msg: { t: "over", on: playsOn, play: heldKey } }), [playsOn, heldKey]);
   if (o === null || enc === null || l === null) return null;
   const v = m.view?.encounter ?? null;
   const dealt = v !== null;
@@ -1975,6 +1989,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       event: e.nativeEvent,
       card: designRect(cardOf(e.currentTarget)),
       blocked: () => latest.current.shell.replayKind === "other",
+      ...(takesThing(playsOf(m.legal, uid)) ? { over: (x: number, y: number) => (inRoom.current === null ? null : landsAt(inRoom.current, { x, y })) } : {}),
       onDrop: (c, target, at) => {
         const r = dropKey(latest.current.legal, c, target);
         if (r === null) return "none";
@@ -2061,7 +2076,6 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // A choice from the hand the engine waits on (Give It Away's put-back, Cardboard Box's card): the hand's cards answer it.
   const choice = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending : null;
   const done = m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null;
-  const enemyOf = (uid: number): string => ([...enc.enemies, ...things].find((e) => (e.uid as unknown as number) === uid)?.enemy as string | undefined) ?? caged.find((c) => c.uid === uid)?.enemy ?? "";
   const band = { left: l.window.x, top: l.bandTop, width: l.window.w, height: l.window.y + l.window.h - l.bandTop };
   const inCage = l.things.filter((t) => t.stand === "cage").length;
   const coming = comingOf(m);
@@ -2116,7 +2130,11 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       style={{ ...PAGE, ...litBy(backdrop) }}
       onClick={(e) => {
         // The room takes the click for a card that goes anywhere in it.
-        if (aim !== null && choice === null && !e.defaultPrevented && roomClick(e.target)) putDown();
+        if (aim === null || choice !== null || e.defaultPrevented || !roomClick(e.target)) return;
+        const uid = pressed === null ? null : thingAt(pressed, designPoint(e.clientX, e.clientY));
+        const on = aimKeys.find((k) => k.target !== null && k.target === uid);
+        if (on === undefined) putDown();
+        else act(on.key);
       }}
       onContextMenuCapture={(e) => {
         if (aim === null || choice !== null) return;
@@ -2210,6 +2228,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <OpenCage keys={hisCell(m)} rect={l.cage} inside={insideOf(l)} onLands={() => send({ kind: "local", msg: { t: "heard", what: "lands" } })} onStands={() => send({ kind: "local", msg: { t: "heard", what: "sits" } })} heads={inCage} play={freeAim} shut={shutting} under={door === "there"} tight={tight} burst={burst} tally={tally} {...rodsOf(cage)} more={cage === null ? 0 : barsMore(cage, preview)} onRod={(step) => send({ kind: "local", msg: { t: "heard", what: "rod", step } })} />
       {theatre && <InFront stage={l.stage} />}
       {dealt && cage !== null && !shutting && door === null && <CagePay pays={cage.pays} preview={preview} rect={l.cage} tight={tight} burst={burst} clear={lifted !== null} />}
+      {dealt && cage?.step !== undefined && (bonusWon(m) || (!shutting && door === null)) && <BonusSign step={cage.step} won={bonusWon(m)} rect={l.cage} tight={tight} clear={lifted !== null} />}
       {dealt && cage?.pairs !== undefined && !shutting && door === null && <CagePairs cage={cage} preview={preview} rect={l.cage} things={l.things} />}
       {dealt && cage?.oneHand !== undefined && !shutting && door === null && <RungTag room={cage.oneHand} plays={heldPlays} rect={l.cage} />}
       {dealt && cage?.oneHand !== undefined && <Mores cage={cage} turn={shownTurn} plays={heldPlays} feetOf={(uid) => l.signs.get(uid) ?? null} drawn={(uid) => <Twice uid={uid} o={o} />} />}
@@ -2255,7 +2274,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           </div>
         );
       })}
-      <Signs things={signed} atDoor={atTheDoor(cage, m)} door={cage?.door ?? null} cage={l.cage} stage={l.stage} preview={preview} typed={typed} sure={sureOf(heldPlays)} ends={ends} endsNow={signsNow} bars={barsThen} him={{ x: hero.feet.x - hero.height * 0.3, y: hero.feet.y - hero.height, w: hero.height * 0.6, h: hero.height }} block={{ now: v?.block ?? enc.block, end: preview?.block ?? v?.block ?? enc.block }} small={smallCard} made={m.told?.made} told={m.told ?? null} pile={l.piles.discard} still={levelOf(m.shell.settings.motion) === "off"} mouth={{ x: hero.feet.x + hero.height * 0.14, y: hero.feet.y - hero.height * 0.82 }} hand={{ x: hero.feet.x + hero.height * 0.5, y: hero.feet.y - hero.height * 0.58 }} />
+      <Signs things={signed} held={lifted !== null} atDoor={atTheDoor(cage, m)} door={cage?.door ?? null} cage={l.cage} stage={l.stage} preview={preview} typed={typed} sure={sureOf(heldPlays)} ends={ends} endsNow={signsNow} bars={barsThen} him={{ x: hero.feet.x - hero.height * 0.3, y: hero.feet.y - hero.height, w: hero.height * 0.6, h: hero.height }} block={{ now: v?.block ?? enc.block, end: preview?.block ?? v?.block ?? enc.block }} small={smallCard} made={m.told?.made} told={m.told ?? null} pile={l.piles.discard} still={levelOf(m.shell.settings.motion) === "off"} mouth={{ x: hero.feet.x + hero.height * 0.14, y: hero.feet.y - hero.height * 0.82 }} hand={{ x: hero.feet.x + hero.height * 0.5, y: hero.feet.y - hero.height * 0.58 }} />
       <ComesBack cards={givenBack(m)} from={{ x: l.cage.x + l.cage.w / 2, y: l.cage.y + l.cage.h * 0.55 }} pile={l.piles.discard} small={smallCard} stage={l.stage} rate={levelOf(m.shell.settings.motion) === "off" ? 0 : speedFactor[m.shell.settings.speed]} />
       {doors !== null && signed.filter((t) => t.x.uid === doors.on).map((t) => <OwnDoor key="own-door" doors={doors} faint={doorsNew} him={t.box} tips={lifted === null} />)}
       <CagedIntents

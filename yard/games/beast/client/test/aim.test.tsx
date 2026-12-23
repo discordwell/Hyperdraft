@@ -29,16 +29,18 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { game } from "../../content/index.ts";
 import { PREFIX, thingId } from "../../content/keys.ts";
 import type { ThingKey } from "../../content/keys.ts";
-import { plain } from "../../test/helpers/foe-fight.ts";
+import { foeFight, plain } from "../../test/helpers/foe-fight.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { DRESS } from "../dress.tsx";
 import { engine } from "../engine.tsx";
-import { dropKey } from "../fight.tsx";
+import { landsAt, roomOf } from "../aim.ts";
+import { dropKey, figureBox } from "../fight.tsx";
 import { handCard } from "../gestures.tsx";
 import client from "../index.tsx";
 import type { BeastState, Model, Shape } from "../shape.tsx";
 import { DROP, HERO, VALUE, thingFigure } from "../shape.tsx";
+import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { fightLayout } from "../table.tsx";
 
 // ---- the handlers React is given ---------------------------------------------------------------------------------------------
@@ -94,9 +96,9 @@ const KEY: Click = { detail: 0 };
 
 /**
  * Clicks the element `selector` names on the page as drawn: the capture handlers from the root down, then the bubbling
- * ones back up, until one stops it. Throws when nothing on the page matches; a disabled button takes no click.
+ * ones back up, until one stops it. `at`: where on the page, in design px. Throws when nothing on the page matches; a disabled button takes no click.
  */
-function press(markup: string, selector: string, how: Click): void {
+function press(markup: string, selector: string, how: Click, at: { readonly x: number; readonly y: number } = { x: Number.NaN, y: Number.NaN }): void {
   const path = pathTo(markup, selector);
   if (path === null) throw new Error(`nothing on the page is ${selector}`);
   if (path.some((t) => t.startsWith("<button") && / disabled=""/.test(t))) return;
@@ -108,6 +110,8 @@ function press(markup: string, selector: string, how: Click): void {
   let stopped = false;
   const event = {
     detail: how.detail,
+    clientX: at.x,
+    clientY: at.y,
     button: 0,
     pointerType: how.detail === 0 ? "" : "mouse",
     defaultPrevented: false,
@@ -431,6 +435,65 @@ describe("a card that takes a thing, with two things standing", () => {
     expect(t.model().aim).toBe(card);
     expect(t.acts()).toEqual([]);
     expect(dropKey(t.model().legal, card, DROP.stage)).toEqual({ up: true });
+  });
+});
+
+// Regression (a player on Hard, 2026-12-23): "The guard, three fights: pressing his middle put my card back, three times.
+// His pole swallows the press; his head works." His pole's hover, the box round a hook held slantwise, lay over his body.
+describe("a press with a card in the air belongs to the thing it is on, or the nearest beside it", () => {
+  const mid = (r: Rect) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
+  const holds = (b: Rect, p: { readonly x: number; readonly y: number }): boolean => covers(b, { ...p, w: 0, h: 0 }, 0);
+  const LONG = ["guard", "security", "director", "fence_walker", "gate_guard"] as const;
+  /** The fight with one such thing in it, a card picked up, and the thing's own box. */
+  const fight = (key: string, box: DesignBox) => {
+    const f = foeFight([key, "monitor"], ["surprise"], { bars: 6 });
+    const s = f.s as BeastState;
+    const [uid, card] = [f.things[0]!, f.hand[0] as unknown as number];
+    const t = table(s, box);
+    const l = fightLayout(DRESS, t.model(), box)!;
+    const enemyOf = (u: number): string => encOf(s).enemies.find((e) => (e.uid as unknown as number) === u)?.enemy ?? "";
+    const own = figureBox(l.stands.get(thingFigure(uid))!, enemyOf(uid), game);
+    if (box === DESK) press(t.draw(), handCard(card), MOUSE);
+    else t.store.send({ kind: "local", msg: { t: "aim", card } } as never);
+    expect(t.model().aim).toBe(card);
+    return { t, l, uid, card, own, enemyOf };
+  };
+  const DESK = boxAt(1728, 934);
+
+  it("on the Night Guard's middle it is on him, though his pole lies over it", () => {
+    const { t, uid, card, own } = fight("guard", DESK);
+    const held = t.draw();
+    const pole = `[data-his-door="${uid}"]`;
+    expect(holds(boxOf(held, pole), mid(own)), "his pole's box lies over his middle").toBe(true);
+    expect(pathTo(held, pole)!.at(-1), "a pointer goes through it to him").toContain("pointer-events:none");
+    press(held, pole, MOUSE, mid(own));
+    expect(t.acts()).toEqual([playOn(card, uid)]);
+  });
+
+  it("is on a thing anywhere in its own box and 60 px beside it, whatever sign takes the press, and further off or over the hand puts the card back", () => {
+    for (const key of LONG) {
+      const { x, y, w, h } = fight(key, DESK).own;
+      const right = x + w;
+      const spots = [[x + 2, y + h * 0.5, true], [right - 2, y + h * 0.4, true], [x + w / 2, y + 2, true], [x + w / 2, y + h - 2, true], [x + w / 2, y - 50, true], [x + w / 2, y - 75, false], [x + w / 2, fight(key, DESK).l.bandTop + 1, false]] as const;
+      for (const [px, py, plays] of spots) {
+        const { t, uid, card } = fight(key, DESK);
+        press(t.draw(), '[data-region="fight"]', MOUSE, { x: px, y: py });
+        expect([key, px, py, t.model().aim, t.acts()]).toEqual([key, px, py, null, plays ? [playOn(card, uid)] : []]);
+      }
+    }
+  });
+
+  it("goes the same way let go of a drag, and by a finger", () => {
+    for (const box of [DESK, boxAt(844, 390, "phone")]) {
+      const { t, l, uid, card, own, enemyOf } = fight("guard", box);
+      const room = roomOf(l as PhoneFightLayout, box === DESK ? l.bandTop : l.hand.y, enemyOf, game);
+      expect(landsAt(room, mid(own))).toBe(DROP.thing(uid));
+      expect(landsAt(room, { x: own.x + own.w / 2, y: own.y - 20 })).toBe(DROP.thing(uid));
+      expect(landsAt(room, { x: l.stage.x + 2, y: l.stage.y + 2 })).toBe(DROP.stage);
+      expect(landsAt(room, { x: own.x, y: l.hand.y + 4 })).toBeNull();
+      press(t.draw(), '[data-region="fight"]', MOUSE, mid(own));
+      expect(t.acts()).toEqual([playOn(card, uid)]);
+    }
   });
 });
 

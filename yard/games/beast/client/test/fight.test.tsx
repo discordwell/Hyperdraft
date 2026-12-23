@@ -1154,7 +1154,8 @@ describe("a card's face on the cage", () => {
     expect(deadLine({ type: "skill", why: REFUSED.runNone() }).line).toBe(REFUSED.runNone());
     // Regression (2026-12-22, looked at on the page): it said "Nothing is loose to aim it at right now" with two things loose.
     expect(deadLine({ type: "attack", why: `cannot play: ${NOT_TWICE}` }).line).toBe(NOT_TWICE);
-    expect(deadLine({ type: "junk", why: null }).never).toBe(true);
+    // Junk says that it can't be played and no more: that it does nothing is its own words' (2026-12-23).
+    expect(deadLine({ type: "junk", why: null })).toEqual({ never: true, line: "This card can't be played." });
   });
 });
 

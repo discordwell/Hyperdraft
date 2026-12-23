@@ -39,7 +39,7 @@ import { CAGE_BODY, HUDDLE, backToFront, cagedSpots, gapStand, lastRoom, lineUp,
 import { rightCorner } from "./bar.tsx";
 import { nameIn, setName } from "../names.ts";
 import type { NameSet } from "../names.ts";
-import { BAR_H, FOOT, RULES_LEAST, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, phoneFy, wrap } from "./rect.tsx";
+import { BAR_H, FOOT, RULES_LEAST, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
 
 // ---- the fight's measures on a phone ---------------------------------------------------------------------------------
 
@@ -582,6 +582,23 @@ export function phoneCardSheet(room: Rect, act = false, pair = true): CardSheet 
   const both = pair ? 2 * w + SHEET_BETWEEN : w;
   const face: Rect = { x: left + Math.round((across - both) / 2), y: top + Math.round((end - top - h) / 2), w, h };
   return { box: room, face, peek: pair ? { ...face, x: face.x + w + SHEET_BETWEEN } : null, close, page, act: a };
+}
+
+/** The gap between two marks in an end's row, and a mark's picture. */
+export const END_ROW = { gap: 5, glyph: 12 } as const;
+/**
+ * The row of what an end costs, in `w`: its letters' size, and whether the bars that break stand in it (`broken`: how many,
+ * 0 for none). The health (`price`, its letters; 0 for none) and the rare marks (`rare` of them) always do. Regression (a
+ * fight by finger, 2026-12-23): with three in a short cage "−14 −28 HEALTH" and what stood before it ran past both of
+ * END TURN's edges. The bars lost are in the button's own words too.
+ */
+export function endRow(w: number, of: { readonly broken: number; readonly price: number; readonly rare: number }): { readonly px: number; readonly bars: boolean } {
+  const wide = (px: number, bars: boolean): number => {
+    const parts = [...(bars ? [END_ROW.glyph + textW(1 + String(of.broken).length, px, "display")] : []), ...Array.from({ length: of.rare }, () => END_ROW.glyph + textW(1, px, "display")), ...(of.price > 0 ? [textW(of.price, px, "display")] : [])];
+    return parts.reduce((n, x) => n + x, 0) + END_ROW.gap * Math.max(0, parts.length - 1);
+  };
+  for (const bars of of.broken > 0 ? [true, false] : [false]) for (const px of [CAPTION_PX - 1, TEXT_LEAST]) if (wide(px, bars) <= w) return { px, bars };
+  return { px: TEXT_LEAST, bars: false };
 }
 
 /** The px the caption band sets a beat at (its lines run on, each speaker named before their line), or null past 11 px. */
