@@ -628,4 +628,83 @@ export const STAGED: Readonly<Record<string, Staged>> = {
     him: { at: [0.26, -0.02, -0.5], looks: 0, stance: { yaw: -0.2, jaw: 0, eyes: 0.6, near: [20, 16, 36], far: [-28, 10, 40], curl: 1.4 } },
     things: [{ name: "stop_sign", at: [-0.1, -0.42, 0.45], size: 1.6, turn: [0, 0, 0.1] }],
   },
+  // From the side: he goes off with a whole room over his head.
+  carry_set: {
+    kind: "bars", tone: 0, eye: { from: [0, 0.05, 3.2], to: [0, 0.2, 0], sees: 30 }, middle: [0.5, 0.5], floor: 0.9,
+    him: { at: [0, -0.1, 0], size: 0.8, turn: [1.1], stance: { stepNear: 0.9, stepFar: -0.8, near: [28, 48, 8], far: [-28, 48, 8], jaw: 0.4, curl: 1 } },
+    things: [{ name: "set_wall", at: [0.02, 0.56, 0], size: 1.35, turn: [0, 0, 1.63] }],
+    moths: [{ at: [-0.42, 0.86, 0.1], tall: 0.3, turn: [0.6] }],
+  },
+  // One arm along the shelf, and all that was on it.
+  clear_shelves: {
+    kind: "block", eye: { from: [0, 0.05, 2], to: [0, 0.05, 0], sees: 30 }, middle: [0.5, 0.5],
+    things: [{ name: "shelves", at: [0, 0.08, -0.15] }, { name: "shove", at: [-0.08, -0.02, 0.12], size: 0.72, turn: [0, 0, 0.3] }, { name: "teddy", at: [0.14, 0.02, 0.1], size: 0.62, turn: [0.2, 0, -0.5] }, { name: "parcel", at: [0.36, 0.1, 0.1], size: 0.7, turn: [0.3, 0, -0.9] }, { name: "bin", at: [0.56, -0.12, 0.15], size: 0.6, turn: [0, 0, -1.1] }],
+    marks: [["dash", 0.3, 0.3, 0.2]],
+  },
+  // As a waiter brings it: a tray on his fingers, and bars on it with a bow round them.
+  bars_house: {
+    kind: "bars", tone: 0, eye: { from: [0, -0.05, 2], to: [0, 0.02, 0], sees: 29 }, middle: [0.5, 0.5], floor: null,
+    things: [{ name: "gift_bars", at: [0.02, 0.18, 0], size: 1.05, turn: [0.2] }, { name: "salver", at: [0.02, -0.12, 0.05], size: 1 }],
+    marks: [["stars", 0.76, 0.28, 0.4]],
+  },
+  // On the top of the hill, throwing it away.
+  giveaway: {
+    kind: "gift", eye: { from: [0, -0.45, 2.7], to: [0, 0.1, 0], sees: 32 }, middle: [0.5, 0.45],
+    him: { at: [0, 0.32, 0], size: 0.72, stance: { yaw: 0, jaw: 1, near: [40, 40, 14], far: [-40, 40, 14], curl: -0.3, wide: 0.8 } },
+    things: [{ name: "heap", at: [0, -0.2, 0.05], size: 0.95 }],
+    marks: [["money", 0.2, 0.28, 0.5], ["money", 0.8, 0.28, 0.5]],
+  },
+  // Elbows on the table: his fist, and its foot.
+  bet_cant: {
+    kind: "scare", tone: 3, eye: { from: [0, 0.08, 2], to: [0, 0, 0], sees: 28 }, middle: [0.5, 0.45], burst: [0.5, 0.35],
+    things: [{ name: "table", at: [0, -0.4, 0] }, { name: "grip", at: [-0.06, 0.02, 0.05], size: 0.95, turn: [0, 0, 0.75] }],
+    moths: [{ at: [0.32, -0.04, 0], tall: 0.62, turn: [-0.4], gasps: true }],
+  },
+  // From under the cup, which is bigger than he is.
+  winner_takes: {
+    kind: "crowd", eye: { from: [0, -0.5, 2.2], to: [0, 0.34, 0], sees: 42 }, middle: [0.5, 0.5],
+    him: { at: [0, -0.12, -0.1], stance: { yaw: 0, nod: -0.5, jaw: 1, near: [22, 48, 14], far: [-22, 48, 14], curl: 0.4 } },
+    things: [{ name: "cup", at: [0, 0.62, 0.12], size: 1.7 }],
+    marks: [["confetti", 0.18, 0.34, 0.6], ["confetti", 0.84, 0.34, 0.6]],
+  },
+  // The lamp comes down till there is only as much light as it stands in.
+  lights_low: {
+    kind: "dread", eye: { from: [0, 0, 2.2], to: [0, 0, 0], sees: 29 }, middle: [0.5, 0.5],
+    things: [{ name: "low_lamp", at: [0, 0.3, 0], size: 1 }],
+    moths: [{ at: [0, -0.32, 0.05], tall: 0.36, turn: [0.28] }],
+    marks: [["glow", 0.5, 0.84, 0.7]],
+  },
+  // It is a very small house, or he is very glad.
+  house: {
+    kind: "gift", eye: { from: [0, 0, 2.3], to: [0, 0.02, 0], sees: 32 }, middle: [0.5, 0.5],
+    him: { at: [0, 0.06, -0.4], size: 1.25, stance: { yaw: 0, jaw: 0.8, nod: 0.25, near: [34, 0, 34], far: [-34, 0, 34], curl: 1 } },
+    things: [{ name: "house", at: [0, -0.36, 0.45], size: 1, turn: [0.25] }],
+    moths: [{ at: [0.42, -0.3, 0.7], tall: 0.24, turn: [-0.4] }],
+  },
+  // He rides it.
+  go_viral: {
+    kind: "crowd", eye: { from: [0, -0.1, 2.8], to: [0, 0.06, 0], sees: 28 }, middle: [0.5, 0.45],
+    him: { at: [-0.16, 0.24, 0], size: 0.72, turn: [0.9, 0, -0.35], stance: { jaw: 1, near: [44, 40, 6], far: [-26, -6, 30], stepNear: 1.3, stepFar: 1.1, curl: 0.4 } },
+    things: [{ name: "cannon", at: [0.02, -0.08, 0], size: 1.5, turn: [0.2, 0, 0.42] }],
+    marks: [["confetti", 0.78, 0.2, 0.7]],
+  },
+  // What he sees from the stage: every one of them on its feet.
+  crowd_wild: {
+    kind: "crowd", eye: { from: [0, 0.3, 2.4], to: [0, 0, 0], sees: 30 }, middle: [0.5, 0.45], crowd: "away",
+    him: { at: [0, -0.42, 1], size: 0.7, turn: [Math.PI], stance: { near: [38, 46, 10], far: [-38, 46, 10], curl: 0 }, shade: [0x0c1036, 0x0c1036] },
+    moths: [-0.8, -0.4, 0, 0.4, 0.8].flatMap((x, k) => [{ at: [x, 0.36 + (k % 2) * 0.05, -0.5] as const, tall: 0.42, turn: [0.28 - x * 0.4] as const, gasps: true, thrown: (k % 2) * 0.6 }, { at: [x + 0.2, 0.02 - (k % 2) * 0.05, -0.1] as const, tall: 0.42, turn: [0.28 - x * 0.4] as const, gasps: true, thrown: 0.4 }].slice(0, k === 4 ? 1 : 2)),
+  },
+  // The curtain is open as far as his face is wide.
+  big_reveal: {
+    kind: "scare", tone: 2, eye: { from: [0, 0.14, 1.7], to: [0, 0.14, 0], sees: 28 }, middle: [0.5, 0.48], burst: [0.5, 0.45],
+    him: { at: [0, 0, -0.2], size: 1.1, stance: { yaw: 0, jaw: 1, eyes: 1.3, near: [22, -10, 10], far: [-22, -10, 10] } },
+    things: [{ name: "curtain_gap", at: [0, 0.12, 0.25], size: 0.72 }],
+  },
+  // Down the horn, to where the noise is made.
+  megaphone: {
+    kind: "crowd", eye: { from: [0, 0.07, 1.7], to: [0, 0.07, 0], sees: 36 }, middle: [0.5, 0.5], crowd: "away",
+    him: { at: [0, 0, -0.1], stance: { yaw: 0, jaw: 1.5, eyes: 0.4, near: [22, -20, 10], far: [-22, -20, 10] } },
+    things: [{ name: "horn_ring", at: [0, 0.07, 0.75], size: 0.5 }],
+    marks: [["rings", 0.88, 0.5, 0.6]],
+  },
 };

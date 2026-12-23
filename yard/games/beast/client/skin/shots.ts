@@ -76,10 +76,8 @@ export const SHOTS: Readonly<Record<string, Row>> = {
   thumbnail: ["scare", { tone: 2, view: 0.8, marks: [["arrow", 0.62, 0.24, 0.5]] }],
   premiere: ["scare", { tone: 3, turn: 0.5 }],
   boo: ["scare", { tone: 1, view: 0.8, face: [0.36, 0.5] }],
-  bet_cant: ["scare", { tone: 3, turn: 0.4 }],
 
   // ---- for every loose thing: all of them do
-  big_reveal: ["scare", { tone: 2, things: EVERY }],
   conga_line: ["scare", { tone: 2, things: EVERY, marks: [["notes", 0.5, 0.2, 0.6]] }],
   cut_to_black: ["scare", { tone: 3, dark: true, things: EVERY }],
   dinner_gong: ["scare", { tone: 0, view: 0.98, face: [0.28, 0.36], things: [[0.6, 0.26, 0.4], [0.78, 0.24, 0.42], [0.95, 0.27, 0.44]], turn: 0.5, marks: [["rings", 0.72, 0.62, 0.5]] }],
@@ -90,14 +88,11 @@ export const SHOTS: Readonly<Record<string, Row>> = {
   contagious: ["dread", { things: EVERY, marks: [["slime", 0.6, 0.55, 0.6]] }],
   nightmare_fuel: ["dread", { marks: [["slime", 0.7, 0.6, 0.6]] }],
   double_feature: ["dread", { turn: 0.5, marks: [["glow", 0.9, 0.76, 0.6]] }],
-  lights_low: ["dread", { marks: [["glow", 0.62, 0.94, 1]] }],
   // Under Observation: the thing behind one-way glass, his camera's red light over it.
   knitted: ["dread", { turn: 0.5, view: 0.84, face: [0.29, 0.4], things: [[0.76, 0.56, 0.62]], marks: [["shiver", 0.76, 0.56, 0.62], ["glass", 0.76, 0.52, 0.86]] }],
 
   // ---- for the cage: it is in the picture
   packed_house: ["bars", { tone: 1, things: HEADS }],
-  carry_set: ["bars", { at: 0.55, view: 0.95, face: [0.25, 0.38] }],
-  bars_house: ["bars", { tone: 1, at: 0.56, view: 0.88, face: [0.27, 0.38], marks: [["hearts", 0.5, 0.3, 0.4]] }],
   deluxe_cage: ["bars", { tone: 1, at: 0.55, view: 0.95, face: [0.25, 0.38], marks: [["stars", 0.56, 0.24, 0.7]] }],
   help_me_out: ["bars"],
   hundred_days: ["bars", { tone: 2, view: 0.9 }],
@@ -108,26 +103,19 @@ export const SHOTS: Readonly<Record<string, Row>> = {
   // ---- for himself: it comes at him and he is behind something
   duck: ["block", { at: 0.8, view: 0.74, face: [0.36, 0.56], things: [[0.74, 0.24, 0.52]], marks: [["dash", 0.93, 0.26, 0.4]] }],
   cage_match: ["block"],
-  clear_shelves: ["block", { turn: 0.6, marks: [["dash", 0.7, 0.8, 0.4]] }],
 
   // ---- for the audience: a stage, and the crowd before him
-  crowd_wild: ["crowd"],
-  go_viral: ["crowd", { marks: [["confetti", 0.9, 0.2, 0.7]] }],
-  megaphone: ["crowd", { marks: [["rings", 0.92, 0.4, 0.5]] }],
   make_noise: ["crowd", { turn: 0.6 }],
   front_row: ["crowd"],
   superfan: ["crowd", { marks: [["hearts", 0.2, 0.2, 0.6]] }],
   eleven: ["crowd"],
-  winner_takes: ["crowd", { view: 1.05, face: [0.5, 0.6], marks: [["confetti", 0.2, 0.3, 0.7]] }],
   triple_dog: ["crowd", { view: 0.9, face: [0.44, 0.54] }],
   final_round: ["crowd", { view: 0.9, face: [0.46, 0.38], turn: 0.6 }],
 
   // ---- given away
-  house: ["gift", { view: 0.8, things: EVERY }],
   gift_card: ["gift", { things: [], face: [0.46, 0.33], view: 0.72, marks: [["stars", 0.8, 0.5, 0.6]] }],
   // Down the Chute: an armful of odd things, and the Site's own chute to tip it into.
   jumble_sale: ["gift", { things: [], face: [0.32, 0.36], view: 0.76, marks: [["chute", 0.76, 0.6, 0.8]] }],
-  giveaway: ["gift", { things: EVERY, marks: [["money", 0.72, 0.4, 0.9]] }],
 
   // ---- for the hand and the deck
   night_shift: ["desk", { view: 0.82, face: [0.4, 0.56] }],

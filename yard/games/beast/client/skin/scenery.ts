@@ -281,6 +281,38 @@ const BUILDS = {
     board(p, beam, 0, 0, -570, 186, 170, 2);
     for (const [x, z] of [[-1, -60], [-1, -330], [1, -190]] as const) { board(p, wood, x * 89, -16, z, 4, 134, 66); p.ball(gilt, x * 85, -18, z + 24, 4); }
   },
+  /** Two long shelves on a wall. */
+  shelves: (p) => { for (const y of [-1, 1]) { p.box(wood, 0, y * 34, 0, 330, 7, 34); for (const x of [-1, 0, 1]) p.box(shade, x * 110, y * 34 - 9, -4, 6, 16, 20); } },
+  /** A table's top, seen along it. */
+  table: (p) => { p.box(wood, 0, 0, 0, 330, 12, 90); p.box(shade, 0, -14, -4, 300, 18, 70); },
+  /** A heap of parcels, one hill of them. */
+  heap: (p) => {
+    const inks = [chalk, pool, gilt, sheet, red];
+    for (let row = 0; row < 3; row++) for (let k = 0; k <= 5 - row * 2; k++) {
+      const x = (k - (5 - row * 2) / 2) * 40 + (row % 2) * 6, y = -40 + row * 32, ink = inks[(k * 2 + row) % 5]!, tilt = ((k * 7 + row * 3) % 5 - 2) * .07;
+      p.box(ink, x, y, (k % 2) * 10, 40, 34, 34, tilt); p.box(paper, x, y, (k % 2) * 10, 7, 34.6, 34.8, tilt); p.box(paper, x, y, (k % 2) * 10, 40.6, 7, 34.8, tilt);
+    }
+  },
+  /** The two halves of a stage's curtain, drawn a little way back, and his fingers on the edges. */
+  curtain_gap: (p) => {
+    for (const side of [-1, 1]) {
+      for (let k = 0; k < 7; k++) p.shape(k % 2 === 0 ? red : 0xb52a3a, new THREE.CylinderGeometry(13, 15, 260, 18), side * (44 + k * 21), 0, k % 2 === 0 ? 4 : -4);
+      for (let n = 0; n < 3; n++) { p.cord(plum, 6.4, [side * 26, 12 - n * 13, -8], [side * 28, 12 - n * 13, 17], [side * 50, 11 - n * 13, 21]); p.ball(chalk, side * 51, 11 - n * 13, 21, 6.8); }
+    }
+  },
+  /** The wide end of a shouting horn, open right through. */
+  horn_ring: (p) => { p.shape(paper, new THREE.CylinderGeometry(66, 44, 60, 48, 1, true).rotateX(PI / 2), 0, 0, -30); p.ring(red, 0, 0, 0, 68, 9); p.shape(shade, new THREE.CylinderGeometry(64, 42, 60, 48, 1, true).scale(-1, 1, 1).rotateX(PI / 2), 0, 0, -30); },
+  /** A silver tray on the tips of his fingers, his arm up from below. */
+  salver: (p) => {
+    p.shape(steel, new THREE.CylinderGeometry(66, 60, 5, 48), 0, 0, 0); p.shape(paper, new THREE.CylinderGeometry(56, 56, 1, 48), 0, 3, 0);
+    for (const [x, z] of [[-24, 10], [-9, 20], [9, 20], [24, 10]] as const) { p.cord(plum, 7, [x * .5, -34, 2], [x * 1.1, -22, z], [x, -7, z]); p.ball(chalk, x, -8, z, 7.6); }
+    p.ball(plum, 0, -40, 0, 20, 14, 16); p.cord(plum, 15, [0, -46, 0], [-8, -80, -4], [-20, -140, -8]);
+    for (let k = 0; k < 7; k++) for (const side of [-1, 1]) p.tuft(k % 2 === 0 ? plum : 0x934387, side * 15 - 4 - k * 1.2, -60 - k * 9, 0, 6, 19, PI + side * -.4);
+  },
+  /** A hanging lamp, its shade wide. */
+  low_lamp: (p) => {
+    p.cord(ink, 2, [0, 24, 0], [0, 80, 0], [0, 160, 0]); p.shape(gilt, new THREE.CylinderGeometry(12, 74, 44, 40), 0, 0, 0); p.shape(beam, new THREE.CylinderGeometry(70, 70, 1, 40), 0, -22.4, 0);
+  },
 } satisfies Readonly<Record<string, (p: Piece) => void>>;
 
 export type SceneryName = keyof typeof BUILDS;
