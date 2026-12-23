@@ -10,6 +10,7 @@ import type { MapFacts, Size } from "../../../packages/shell/src/game.ts";
 import { AgainButton, ChooseButton } from "../../../packages/shell/src/ui/Again.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import type { ListSizes } from "../../../packages/shell/src/ui/CardList.tsx";
 import { BeatBy, EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
 import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { TAKE_OUT, TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
@@ -30,7 +31,7 @@ import { Key } from "./key.tsx";
 import type { Props } from "./parts.tsx";
 import { INK } from "./skin.tsx";
 import { PHONE_BAR } from "./phone.ts";
-import { BAR_H, Bar, Behind, Minutes, Page, Pile, Price, Standing, cardKey, faceOf, floorNow, key, uidOf, useLeft } from "./parts.tsx";
+import { BAR_H, Bar, Behind, Copies, Minutes, Page, Pile, Price, Standing, cardKey, faceOf, floorNow, key, uidOf, useLeft } from "./parts.tsx";
 
 /** The page the run is on, when it is the one asked for. */
 type At<K> = Extract<RunPage<Mine>, { readonly at: K }>;
@@ -180,6 +181,9 @@ export function ShopPage(props: Props) {
   );
 }
 
+/** How the keys lie where one is picked out: none so small that its words do not stand whole, equal ones once, the one pointed at beside them. */
+const LISTED: ListSizes = { listed: { least: 176, most: 214 }, large: { least: 226, most: 290 }, tall: 304 / 226, apart: { x: 12, y: 16 }, between: 0, aside: 36 };
+
 /** A card picked out of the deck. The way back is the run's own where it has one, and else takes back what asked for it. */
 export function PickPage(props: Props) {
   const page = askOf(props.model, "pick");
@@ -198,7 +202,8 @@ export function PickPage(props: Props) {
         wide
         onBack={() => props.send(legal.has("back") ? { kind: "act", key: key("back") } : { kind: "undo" })}
         cards={obs.deck.map((c) => ({ uid: uidOf(c.uid), copy: `${c.id}+${c.level}`, face: faceOf(c.id, c.level, uidOf(c.uid)), key: page.cards.includes(c.uid) ? key(`pick:${c.uid}`) : null, why: page.why === "upgrade" ? "It is tuned already." : null }))}
-        draw={({ face }, at) => <Key face={at.large && page.why === "upgrade" ? { ...faceOf(face.id!, face.tier! + 1, face.uid), was: face } : face} w={at.w} h={at.h} zone={at.zone} selected={at.selected} tips sight={phone && !at.large ? at.w : undefined} />}
+        {...(phone ? {} : { list: { sizes: LISTED, tabLeast: 0, tab: () => null } })}
+        draw={({ face }, at) => <Copies n={at.n ?? 1}><Key face={at.large && page.why === "upgrade" ? { ...faceOf(face.id!, face.tier! + 1, face.uid), was: face } : face} w={at.w} h={at.h} zone={at.zone} selected={at.selected} tips sight={phone && !at.large ? at.w : undefined} /></Copies>}
       />
     </>
   );

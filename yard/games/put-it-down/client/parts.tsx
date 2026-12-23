@@ -170,6 +170,14 @@ export function Standing(props: { readonly id: string; readonly h: number; reado
   return <span data-offer={thing.picture} style={{ display: "flex" }}><ActionButton actionKey={props.at} reason={props.shut} tip={props.shut === undefined ? tip : undefined} className="pid-stands">{held}</ActionButton></span>;
 }
 
+/** Of a list: one key for all that are like it, and how many they are on its front edge. */
+export const Copies = (props: { readonly n: number; readonly children: ReactNode }) => (
+  <span data-copies={props.n} style={{ position: "relative", display: "inline-flex" }}>
+    {props.children}
+    {props.n > 1 && <b className="display" style={{ position: "absolute", right: 5, bottom: 5, padding: "0 8px", borderRadius: 6, background: INK.lacquer, color: INK.ivory, fontSize: 19, lineHeight: 1.3 }}>×{props.n}</b>}
+  </span>
+);
+
 /** Cards looked at in a drawer: like ones stand once, with how many there are. */
 export function Pile(props: { readonly cards: readonly { readonly id: string; readonly level: number }[]; readonly zone: string }) {
   const many = new Map<string, number>(), phone = useForm() === "phone";
@@ -180,10 +188,7 @@ export function Pile(props: { readonly cards: readonly { readonly id: string; re
   return (
     <div className="row" data-zone={props.zone} style={{ gap: 8, marginTop: 8 }}>
       {each.map(({ face, n }) => (
-        <span key={face.title} style={{ position: "relative", display: "inline-flex" }}>
-          <Key face={face} w={wide} h={phone ? 212 : 330} zone={props.zone} tips />
-          {n > 1 && <b className="display" style={{ position: "absolute", right: 4, bottom: 4, padding: "0 6px", borderRadius: 6, background: "var(--ink)", color: "var(--paper)" }}>x{n}</b>}
-        </span>
+        <Copies key={face.title} n={n}><Key face={face} w={wide} h={phone ? 212 : 330} zone={props.zone} tips /></Copies>
       ))}
     </div>
   );
