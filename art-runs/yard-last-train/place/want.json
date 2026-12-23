@@ -1,5 +1,5 @@
 {
- "painted": ["ten.jobs-1.json"],
+ "painted": ["ten.jobs-1.json", "want-01.jobs-1.json", "want-01.jobs-2.json", "want-02.jobs-1.json", "want-02.jobs-2.json", "want-03.jobs-1.json", "want-03.jobs-2.json"],
  "want-01": ["yard_bull", "rustler", "hangman", "hook_car", "outrider", "rail_gang", "committee_man", "repo_man", "company_town", "coyote", "tie_burner", "drover"],
  "want-02": ["headbutt", "brace", "full_freight", "get_off_my_train", "switchback", "rivet_gun", "sand_the_rails", "axle_grease", "moving_violation", "cattle_prod", "mail_car", "cowcatcher", "bellows", "hot_box", "scalding_jet", "pressure_valve", "handful_of_coal", "steam_curtain"],
  "want-03": ["ash_blanket", "slag_shot", "shake_the_grate", "clinkers_rake", "loose_coupling", "cinder", "semaphore", "tune_up", "whistle_stop", "firebox_blast", "flywheel", "blowdown", "ash_hopper", "spark_shower", "armour_plate"],

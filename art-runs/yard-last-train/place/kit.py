@@ -7,7 +7,7 @@
 want-01.jobs-1.json holds cards, carriages at rest, figures standing and icons; want-01.jobs-2.json the carriages at work,
 attacks and hits, painted from the first list's results. A list that is painted stands as it is and is named in
 want.json's "painted": a picture that is in it, word for word, is asked for nowhere else, and one whose words have changed
-since is asked for again. One refused row, and nothing is written.
+since is asked for again, in another list: a painted one is never written over. One refused row, and nothing is written.
 
 The shared text (style, ground, deck, paints, what is forbidden), a carriage's prompts and an icon's are ../grown/kit.py's,
 word for word. What is another here: what a card's picture is, which pictures the painter is handed as the measure, and
@@ -97,7 +97,7 @@ FLAT = ("yard_bull", "rustler", "repo_man", "rail_gang", "committee_man", "tie_b
 CAR = ("car", "foot", "high", "long", "painted")
 PICTURE = ("night", "place", "card")
 FIELDS = {
-    "card": {"!paint": 0, "night": 0, "place": 200, "card": 1100, "measure": 0, "also": 0, **{f: grown.FIELDS["card"]["!" + f] for f in CAR}, "work": grown.FIELDS["card"]["!work"]},
+    "card": {"!paint": 0, "kept": 0, "night": 0, "place": 200, "card": 1100, "measure": 0, "also": 0, **{f: grown.FIELDS["card"]["!" + f] for f in CAR}, "work": grown.FIELDS["card"]["!work"]},
     "foe": {**{f.replace("!attack", "attack").replace("!hit", "hit"): n for f, n in grown.FIELDS["foe"].items() if f != "again"}, "beside": 0, "known": 0, "group": 0},
     "rider": {**{f: n for f, n in grown.FIELDS["rider"].items() if f != "again"}, "beside": 0},
     "icon": {"!object": grown.FIELDS["icon"]["!object"]},
@@ -117,10 +117,11 @@ def faults(row, tracked):
     out = [f"no {f[1:]}" for f in fields if f[0] == "!" and row.get(f[1:]) in (None, "", [])]
     out += [f'"{f}" is no part of the kind {kind}' for f in row if f not in known]
     if kind == "card":
-        car, picture = any(f in row for f in (*CAR, "work")), any(f in row for f in PICTURE)
+        car, picture = any(f in row for f in (CAR if "kept" in row else (*CAR, "work"))), any(f in row for f in PICTURE)
+        out += ["kept is a carriage's picture at rest that stays: it needs work, and none of " + ", ".join(CAR)] if "kept" in row and (car or "work" not in row) else []
         out += [f"no {f}: a carriage needs {', '.join(CAR)}" for f in CAR if car and f not in row]
         out += [f"no {f}: a card's picture needs {', '.join(PICTURE)}" for f in PICTURE if picture and f not in row]
-        out += [] if car or picture else ["neither a card's picture nor a carriage"]
+        out += [] if car or picture or "kept" in row else ["neither a card's picture nor a carriage"]
     for f, choice in (("paint", grown.PAINTS), ("night", NIGHTS), ("high", grown.HIGH), ("long", grown.LONG), ("like", grown.KINDS)):
         if f in row and row[f] not in choice:
             out.append(f'{f} is "{row[f]}", not one of {", ".join(map(str, choice))}')
@@ -192,6 +193,12 @@ def card_picture(row):
     return grown.job(f"card.{row['id']}", [" ".join(says), grown.CARD_FORMAT, body, grown.CARD_STYLE, grown.CARD_END], [RAW + r for r in refs], transparent=False)
 
 
+def kept_at_work(row):
+    """A carriage whose picture at rest stays, at work: painted from that picture, which says all there is to say of it."""
+    lines = [grown.CAR_AT_WORK, grown.VEHICLE_FRAME, f"From {grown.WORLD}. At work: {end(grown.filled(row, row['work']))} {grown.STAYS}", grown.FIGURE_STYLE, grown.AT_WORK_END.format(what="car")]
+    return grown.job(f"char.car_{row['id']}.attack", lines, [RAW + row["kept"]])
+
+
 def figure_pictures(row):
     kind = grown.KINDS[row["like"]]
     whole = {"attack": "-", "hit": "-", "parts": "-", **row}
@@ -218,6 +225,8 @@ def jobs(row):
             rest, work = grown.carriage_pictures({"work": "-", **row})
             first.append(rest)
             second = [work] if "work" in row else []
+        if "kept" in row:
+            second = [kept_at_work(row)]
         return first, second
     if row["kind"] == "icon":
         return grown_jobs(row)
@@ -242,18 +251,23 @@ def write(rows, want):
         print(f"want.json: {w}")
     if bad:
         return False
-    for p in HERE.glob("want-*.jobs-*.json"):
-        if p not in stand:
-            p.unlink()
-    paths, whole = [], 0
+    made = {}
     for n, ids in want.items():
         for part, js in enumerate(grown.lists([rows[i] for i in ids]), 1):
-            js = [j for j in js if j not in painted]
-            if js:
-                paths.append(HERE / f"{n}.jobs-{part}.json")
-                paths[-1].write_text(grown.dump(js))
-                whole += len(js)
-                print(f"{paths[-1].name}: {len(js)}")
+            made[HERE / f"{n}.jobs-{part}.json"] = [j for j in js if j not in painted]
+    over = [(p, js) for p, js in made.items() if js and p in stand]
+    for p, js in over:
+        print(f"{p.name} is painted and stands as it is: {', '.join(j['out'] for j in js)} must be asked for in another list")
+    if over:
+        return False
+    for p in HERE.glob("*.jobs-*.json"):
+        if p not in stand:
+            p.unlink()
+    paths, whole = [p for p, js in made.items() if js], 0
+    for p in paths:
+        p.write_text(grown.dump(made[p]))
+        whole += len(made[p])
+        print(f"{p.name}: {len(made[p])}")
     bad = grown.painter_reads([*stand, *paths])
     for b in bad:
         print(f"REFUSED by the painter's tool: {b}")
