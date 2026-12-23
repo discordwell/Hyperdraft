@@ -53,11 +53,7 @@ const LOST: Readonly<Record<string, string>> = { life: 'life ran out', 'Out of l
 /** What a land says of its mana and of how it comes in: nobody has to stop for that when the other side lays one. */
 const ONLY_MANA = /^$|^\{T\}: Add [^.]*\.( Activate only if [^.]*\.)?$|enters tapped|^When this land enters, surveil 1\.$/;
 
-<<<<<<< HEAD
-export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'says' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'pickWord' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'heavy'> = {
-=======
-export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'pickWord' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'goesOn' | 'heavy'> = {
->>>>>>> origin/cards/main
+export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'says' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'pickWord' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'goesOn' | 'heavy'> = {
   terms: TERMS,
   signs: withSigns,
   says: (card, where) => (where === 'table' || card.token ? [] : ['name', 'line', 'text']), // held up it is the printed card, wide enough to be read
