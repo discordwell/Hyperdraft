@@ -6,8 +6,9 @@
 //
 // Nothing here is read, pressed or pointed at.
 
+import { useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import type { DesignBox, StageScene } from "../../../packages/shell/src/game.ts";
+import type { DesignBox, Rect, StageScene } from "../../../packages/shell/src/game.ts";
 import type { PageKind } from "../../../packages/shell/src/page.ts";
 import { useOwnStage } from "../../../packages/shell/src/cinema/available.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -26,10 +27,16 @@ import { cagedOf, encounterOf, fightLayout, pageObs, sceneOf, standOf, standing 
  * word on the page has less contrast than it had there.
  */
 export const LEFT = 0.223;
+/**
+ * How much is left beside what the page says, and how far from the nearest word it is that much (the coordinator,
+ * 2026-12-23: "to the left and right of them leave about 45% of the picture, fading to your 22% behind the words over
+ * some 150 px"). A page written to its edges has no such place.
+ */
+export const BESIDE = 0.45, FADES = 150;
 /** How far out of focus it is, and how long the shade takes to come up over a room just won. */
 const BLUR = 3, COMES = 600;
-/** How far down the room's shade goes on past the stage's foot, over the page's own ground, as a share of the window. */
-const APRON = 0.3;
+/** A room's floor goes over into the page's own ground in the last so many px of its picture, and its shade goes on past the picture's foot by this share of the window. */
+const MELTS = 48, APRON = 0.3;
 
 /** The model as the page drew the last of the fight just won, or null with none behind the page. */
 export function wonModel(m: Model): Model | null {
@@ -86,7 +93,65 @@ function PlaceBehind(props: { readonly place: string; readonly w: number; readon
   return useOwnStage() ? <Corridor place={props.place} w={props.w} h={props.h} /> : <Art artKey={props.place} w={props.w} h={props.h} fit="cover" />;
 }
 
-/** What lies behind a page between fights, in the window the page stands in, and the shade over it. */
+/** From where to where a page is written, across: its words, pictures and controls, in the window's px. */
+export type Written = readonly [from: number, to: number];
+
+const black = (left: number): string => `rgb(0 0 0 / ${Number((1 - left).toFixed(3))})`;
+
+/** The shade across a page: `LEFT` where it is written and wherever that is not known, `BESIDE` well away from it. */
+export function shadeOver(written: Written | null): string {
+  if (written === null) return `linear-gradient(90deg, ${black(LEFT)}, ${black(LEFT)})`;
+  const [from, to] = written;
+  return `linear-gradient(90deg, ${black(BESIDE)} ${from - FADES}px, ${black(LEFT)} ${from}px, ${black(LEFT)} ${to}px, ${black(BESIDE)} ${to + FADES}px)`;
+}
+
+/** Where what `page` holds stands across `pane`, which is `w` px wide on the page; null with nothing on it. */
+function writtenOn(page: Element, pane: Element, w: number): Written | null {
+  let from = Number.POSITIVE_INFINITY, to = Number.NEGATIVE_INFINITY;
+  const take = (r: DOMRect): void => {
+    if (r.width === 0) return;
+    from = Math.min(from, r.left);
+    to = Math.max(to, r.right);
+  };
+  for (const e of page.querySelectorAll("button, img, svg, canvas")) take(e.getBoundingClientRect());
+  const words = document.createTreeWalker(page, NodeFilter.SHOW_TEXT), range = document.createRange();
+  while (words.nextNode()) {
+    range.selectNodeContents(words.currentNode);
+    take(range.getBoundingClientRect());
+  }
+  const at = pane.getBoundingClientRect();
+  return from > to || at.width === 0 ? null : [Math.floor(((from - at.left) * w) / at.width), Math.ceil(((to - at.left) * w) / at.width)];
+}
+
+/**
+ * The window a page stands in, `place`'s picture in it or none over the stage, and the shade over that. `page`: the page
+ * itself, beside this one's layer, by its selector. `foot`: how far down the picture goes. `comes`: the shade comes up.
+ */
+function Pane(props: { readonly at: Rect; readonly radius: number | string; readonly page: string; readonly place: string | null; readonly foot: number; readonly comes: boolean }) {
+  const { at, foot } = props;
+  const pane = useRef<HTMLDivElement>(null);
+  const [written, setWritten] = useState<Written | null>(null);
+  useLayoutEffect(() => {
+    const page = pane.current?.closest("[data-region=behind]")?.parentElement?.querySelector(props.page);
+    const now = page == null ? null : writtenOn(page, pane.current!, at.w);
+    if (now?.[0] !== written?.[0] || now?.[1] !== written?.[1]) setWritten(now);
+  });
+  const blur = `blur(${BLUR}px)`;
+  const fades = "linear-gradient(black, transparent)";
+  const over: CSSProperties = { position: "absolute", left: 0, width: at.w, background: shadeOver(written) };
+  return (
+    <div ref={pane} style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, borderRadius: props.radius, overflow: "hidden", zIndex: 2 }}>
+      {props.place !== null && <PlaceBehind place={props.place} w={at.w} h={at.h} />}
+      {foot < at.h && <div style={{ position: "absolute", left: 0, width: at.w, top: foot - MELTS, height: MELTS, background: "linear-gradient(transparent, var(--back))" }} />}
+      <div data-shade="" style={{ ...over, top: 0, height: foot, backdropFilter: blur, WebkitBackdropFilter: blur, ...(props.comes ? { animation: `yard-comes ${COMES}ms ease-out` } : {}) }} />
+      {foot < at.h && <div style={{ ...over, top: foot, height: Math.min(at.h - foot, at.h * APRON), maskImage: fades, WebkitMaskImage: fades }} />}
+    </div>
+  );
+}
+
+const BEHIND: CSSProperties = { position: "absolute", inset: 0, zIndex: 0, pointerEvents: "none" };
+
+/** What lies behind a page between fights: the room just won, or the place the stop is in. */
 export function RoomBehind(props: { readonly model: Model; readonly dress: Dress | null; readonly box: DesignBox }): ReactNode {
   const { box, dress } = props;
   const moves = useMoves();
@@ -95,18 +160,21 @@ export function RoomBehind(props: { readonly model: Model; readonly dress: Dress
   // The room's picture ends where the stage does; a place's fills the window.
   const stage = won === null ? null : (sceneOf(won, box)?.rect ?? null);
   const foot = stage === null ? at.h : Math.min(at.h, stage.y + stage.h - at.y);
-  const dark = `rgb(0 0 0 / ${1 - LEFT})`;
-  const blur = `blur(${BLUR}px)`;
-  const over: CSSProperties = { position: "absolute", left: 0, width: at.w };
   return (
     // Its own layer, so nothing in it comes over the page; the stage is under it, where the shade's blur reads it.
-    <div data-region="behind" data-behind={won === null ? "place" : "won"} aria-hidden="true" inert style={{ position: "absolute", inset: 0, zIndex: 0, pointerEvents: "none" }}>
+    <div data-region="behind" data-behind={won === null ? "place" : "won"} aria-hidden="true" style={BEHIND}>
       {won !== null && <RoomWon won={won} dress={dress} box={box} />}
-      <div style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, borderRadius: dress?.frame.radius ?? 0, overflow: "hidden", zIndex: 2 }}>
-        {won === null && <PlaceBehind place={placeOfStop(props.model)} w={at.w} h={at.h} />}
-        <div data-shade="" style={{ ...over, top: 0, height: foot, background: dark, backdropFilter: blur, WebkitBackdropFilter: blur, ...(won !== null && moves ? { animation: `yard-comes ${COMES}ms ease-out` } : {}) }} />
-        {foot < at.h && <div style={{ ...over, top: foot, height: Math.min(at.h - foot, at.h * APRON), background: `linear-gradient(${dark}, transparent)` }} />}
-      </div>
+      <Pane at={at} radius={dress?.frame.radius ?? 0} page={`[data-region="${pageObs(props.model)?.screen.view}"]`} place={won === null ? placeOfStop(props.model) : null} foot={foot} comes={won !== null && moves} />
+    </div>
+  );
+}
+
+/** What lies behind the rest just taken, in the window its button fills (views.tsx `RestedOver`): the corridor he slept in, over whatever page is under it. */
+export function RestBehind(props: { readonly model: Model; readonly at: Rect; readonly radius: number | string }): ReactNode {
+  return (
+    <div data-region="behind" data-behind="place" aria-hidden="true" style={{ ...BEHIND, zIndex: "var(--z-dialog)" }}>
+      <div style={{ position: "absolute", left: props.at.x, top: props.at.y, width: props.at.w, height: props.at.h, borderRadius: props.radius, background: "var(--back)" }} />
+      <Pane at={props.at} radius={props.radius} page="[data-move-on=rest-seen]" place={look.corridor(pageObs(props.model)?.run.act ?? 1)} foot={props.at.h} comes={false} />
     </div>
   );
 }

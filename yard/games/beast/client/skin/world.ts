@@ -6,6 +6,8 @@ const palettes = [
   { deep: "#071626", steel: "#245069", light: "#4af3ff", signal: "#ff973e", label: "DEEP CELLS" },
   { deep: "#15162e", steel: "#424275", light: "#a599ff", signal: "#ffca64", label: "OFFICES" },
   { deep: "#111a32", steel: "#345771", light: "#61ffda", signal: "#ff7546", label: "THE YARD" },
+  // Nan's block, by the lamp in her cell.
+  { deep: "#21142b", steel: "#6a5262", light: "#ffc46b", signal: "#ff973e", label: "CELL ONE" },
 ] as const;
 
 type Palette = (typeof palettes)[number];
@@ -37,11 +39,14 @@ function wallCanvas(k = onPhone() ? PHONE_WALL : 1) {
   return paint;
 }
 
-/** The palette of the floor a backdrop is of. */
-const paletteOf = (backdrop: string): Palette => (/yard|a3|act.?3/i.test(backdrop) ? palettes[2] : /office|a2|act.?2/i.test(backdrop) ? palettes[1] : palettes[0]);
+/** The palette of the place a backdrop is of. */
+const paletteOf = (backdrop: string): Palette => (/yard|a3|act.?3/i.test(backdrop) ? palettes[2] : /office|a2|act.?2/i.test(backdrop) ? palettes[1] : /block/i.test(backdrop) ? palettes[3] : palettes[0]);
+
+/** What the sign over the wall's door says: the place's name, that he is on air, or no sign at all. */
+type Sign = "place" | "on air" | "none";
 
 /** The wall of a place, painted: 3840 by 1080, or `k` of it. */
-export function paintedWall(backdrop: string, k?: number, title = false): HTMLCanvasElement {
+export function paintedWall(backdrop: string, sign: Sign, k?: number): HTMLCanvasElement {
   const palette = paletteOf(backdrop);
   const paint = wallCanvas(k);
   const { deep, steel, light, signal, label } = palette;
@@ -204,9 +209,11 @@ export function paintedWall(backdrop: string, k?: number, title = false): HTMLCa
       caution(left + 29, top + 31, 56, 16);
     }
   }
-  rect(-158, -326, 316, 65, deep);
-  rect(-146, -318, 292, 48, title ? "#c23125" : steel);
-  text(title ? "●  ON AIR" : label, 0, -281, 35, "#fff5d8");
+  if (sign !== "none") {
+    rect(-158, -326, 316, 65, deep);
+    rect(-146, -318, 292, 48, sign === "on air" ? "#c23125" : steel);
+    text(sign === "on air" ? "●  ON AIR" : label, 0, -281, 35, "#fff5d8");
+  }
   paint.restore();
   rect(-1920, 518, 3840, 210, shade(518, 728, deep + "00", deep + "ac"));
   glow(0, 686, 1780, 135, light + "39");
@@ -214,7 +221,7 @@ export function paintedWall(backdrop: string, k?: number, title = false): HTMLCa
 }
 
 function cyclorama(backdrop: string, title: boolean) {
-  const texture = new THREE.CanvasTexture(paintedWall(backdrop, undefined, title));
+  const texture = new THREE.CanvasTexture(paintedWall(backdrop, title ? "on air" : "place"));
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
 }

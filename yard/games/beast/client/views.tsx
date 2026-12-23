@@ -76,7 +76,7 @@ import { Book, Videos } from "./history.tsx";
 import { useCardsNext } from "./cards-next.ts";
 import { CardsCell, shutInOf } from "./offer.tsx";
 import type { Tray } from "./trays.tsx";
-import { RoomBehind, stageScene } from "./room-behind.tsx";
+import { RestBehind, RoomBehind, stageScene } from "./room-behind.tsx";
 import { DECK_TRAYS, Lift, TrayForSale, decksOf, trayCards, trayThing, traysOf } from "./trays.tsx";
 import { RaisedFace, raisedOf } from "./raised.tsx";
 import { chapterAct, seamPictures } from "./seam.ts";
@@ -1814,34 +1814,38 @@ function RestedOver(props: Dressed) {
   const o = pageObs(props.model);
   const rect = windowOf(props.dress, props.box, o);
   const tip = useTip({ title: RESTED_WORDS.title, line: words.line(heal) });
+  const radius = props.dress?.frame.radius ?? 0;
   return (
-    // It moves the game on, as the page contract marks such a control (page.ts `data-move-on`). Regression (G2 r1
-    // integrator, 2026-12-17): unmarked, the input loop's play spec pressed the last control that moves on, the end turn
-    // under this panel, and stood on its inert page until it timed out.
-    <UiButton control="go-on" attrs={{ "data-move-on": "rest-seen" }} tip={tip} label={words.label(heal)} onClick={() => props.send({ kind: "local", msg: { t: "restSeen" } })} style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, background: "var(--back)", color: "var(--on-back)", border: "none", borderRadius: props.dress?.frame.radius ?? 0, zIndex: "var(--z-dialog)", textTransform: "none" }}>
-      <span data-region="rested" className="display" style={{ ...RESTED_CHIP, gap: 12, padding: "0 18px", fontSize: "var(--fs-title)" }}>
-        <Glyph name={words.glyph} size={64} />
-        <span>+{heal}</span>
-      </span>
-      <span data-rested-said="" className="display" style={{ fontSize: "var(--fs-lg)" }}>
-        {words.said}
-      </span>
-      {/* His health after the sleep, as the bar counts it. Regression (G2 r1 p1, the looker-rules, 2026-12-17): the panel
-          said "+2" and covered the bar, so the health it healed to was drawn nowhere on the page. */}
-      {o !== null && (
-        <span data-rested-health="" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-lg)" }}>
-          <Glyph name="health" size={24} />
-          <span>
-            {o.run.hp}/{o.run.maxHp}
-          </span>
+    <>
+      <RestBehind model={props.model} at={rect} radius={radius} />
+      {/* It moves the game on, as the page contract marks such a control (page.ts `data-move-on`). Regression (G2 r1
+      integrator, 2026-12-17): unmarked, the input loop's play spec pressed the last control that moves on, the end turn
+      under this panel, and stood on its inert page until it timed out. */}
+      <UiButton control="go-on" attrs={{ "data-move-on": "rest-seen" }} tip={tip} label={words.label(heal)} onClick={() => props.send({ kind: "local", msg: { t: "restSeen" } })} style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, background: "none", color: "var(--on-back)", border: "none", borderRadius: radius, zIndex: "var(--z-dialog)", textTransform: "none" }}>
+        <span data-region="rested" className="display" style={{ ...RESTED_CHIP, gap: 12, padding: "0 18px", fontSize: "var(--fs-title)" }}>
+          <Glyph name={words.glyph} size={64} />
+          <span>+{heal}</span>
         </span>
-      )}
-      {/* The way on, drawn as a control: the whole page takes the press, and this says so. Regression (T7 r10 p1,
-          looker-first-timer 15, 2026-12-15): "YOU SLEPT. GO ON." stood with no control drawn, waiting for a click. */}
-      <span data-go-on="" className="display" style={{ display: "inline-flex", alignItems: "center", padding: "6px 22px", borderRadius: "var(--radius)", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", fontSize: "var(--fs-lg)" }}>
-        {RESTED_WORDS.go}
-      </span>
-    </UiButton>
+        <span data-rested-said="" className="display" style={{ fontSize: "var(--fs-lg)" }}>
+          {words.said}
+        </span>
+        {/* His health after the sleep, as the bar counts it. Regression (G2 r1 p1, the looker-rules, 2026-12-17): the panel
+            said "+2" and covered the bar, so the health it healed to was drawn nowhere on the page. */}
+        {o !== null && (
+          <span data-rested-health="" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-lg)" }}>
+            <Glyph name="health" size={24} />
+            <span>
+              {o.run.hp}/{o.run.maxHp}
+            </span>
+          </span>
+        )}
+        {/* The way on, drawn as a control: the whole page takes the press, and this says so. Regression (T7 r10 p1,
+            looker-first-timer 15, 2026-12-15): "YOU SLEPT. GO ON." stood with no control drawn, waiting for a click. */}
+        <span data-go-on="" className="display" style={{ display: "inline-flex", alignItems: "center", padding: "6px 22px", borderRadius: "var(--radius)", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", fontSize: "var(--fs-lg)" }}>
+          {RESTED_WORDS.go}
+        </span>
+      </UiButton>
+    </>
   );
 }
 
