@@ -21,7 +21,7 @@ import { boardOf } from "../board/board.ts";
 import { headOfFace } from "../cards.tsx";
 import { engine } from "../engine.tsx";
 import { Fight } from "../fight.tsx";
-import { cardsOf } from "../hand.tsx";
+import { cardsOf, heldOver } from "../hand.tsx";
 import client from "../index.tsx";
 import { keyNow, namesOf, placesTo, playKey, playsOf } from "../play.ts";
 import type { PgState, Shape } from "../shape.tsx";
@@ -234,6 +234,18 @@ describe("a follower on a full floor", () => {
     expect(put(s, uid, DROP.stage, "drag")).toMatchObject({ t: "play", key: `play:${uid}` });
     const r = engine.step(s, `play:${uid}>in=f${hers[1]}` as never);
     expect(r.ok && fallView(engine, r.state).followers.map((f) => f.id).includes(hers[1]!)).toBe(false);
+  });
+  it("is held as small between them as over one, and as large as it was lifted where all the water is its one place", () => {
+    // Regression (link 57, 2026-12-23): held in the middle of six at rest, the card hid four of those it might take the place of.
+    const sizes = ({ s, uid }: ReturnType<typeof holding>) => {
+      const view = viewIn(s, uid);
+      const size = heldOver({ now: { uid, by: "drag", over: DROP.stage, key: null, marked: [] }, view, plays: playsOf(view, () => true), key: null }, false, 100);
+      return { water: size(DROP.stage), one: size(DROP.follower(fallView(engine, s).followers[0]!.id)) };
+    };
+    const full = sizes(holding(crowded(), "rockfish"));
+    expect(full.water).toEqual(full.one);
+    expect(full.water).not.toBeNull();
+    for (const id of ["rockfish", "source_glow"]) expect(sizes(holding(start, id)).water, id).toBeNull();
   });
   it("takes nobody's where there is room, nor where the card names somebody or goes aboard one", () => {
     const free = holding(start, "rockfish");

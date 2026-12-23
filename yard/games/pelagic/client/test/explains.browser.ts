@@ -18,7 +18,7 @@ import { LEFT_MS } from "../../../../packages/shell/src/ui/hand/use-row.ts";
 import { NAMED_CARDS } from "../../content/cards.ts";
 import { idOf } from "../../mechanics/fall/data.ts";
 import type { Shape } from "../shape.tsx";
-import { busyTurn, handOf } from "./held.ts";
+import { busyTurn, fallView, handOf } from "./held.ts";
 
 const { values: o } = parseArgs({ options: { url: { type: "string", default: "http://127.0.0.1:5301/" }, phone: { type: "boolean", default: false }, n: { type: "string", multiple: true }, card: { type: "string" }, shots: { type: "string" } } });
 const { engine } = (await loadShellClient(readManifest("pelagic"))) as unknown as GameClient<Shape>;
@@ -45,7 +45,10 @@ for (const [w, h] of o.phone ? ([[844, 390]] as const) : ([[1728, 934], [1440, 9
       if (o.card !== undefined && !ids.includes(o.card)) continue;
       if (!o.phone) await page.mouse.move(w / 2, 40);
       await page.waitForTimeout(LEFT_MS + 100);
-      await page.evaluate((x) => (window as unknown as Win).__yard.loadSave(x), handOf(start, ids, 0) as unknown);
+      const turn = handOf(start, ids, 0);
+      const plays = engine.legal(engine.observe(turn)).map((l) => /^play:(\d+)/.exec(l.key)?.[1]);
+      const can = new Set(fallView(engine, turn).hand.flatMap((c, i) => (plays.includes(`${c.card}`) ? [i] : [])));
+      await page.evaluate((x) => (window as unknown as Win).__yard.loadSave(x), turn as unknown);
       await still(page);
       const places = await page.evaluate(() => [...document.querySelectorAll("[data-hand-card]")].map((e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height * 0.6 }; }));
       for (const [i, at] of places.entries()) {
@@ -70,6 +73,8 @@ for (const [w, h] of o.phone ? ([[844, 390]] as const) : ([[1728, 934], [1440, 9
         read++;
         const { says, up } = seen;
         if (up === null) fault(where, "no card is up");
+        // A finger is told why a card can't be played: nothing where it can, as one that costs nothing.
+        if (o.phone && says === null && can.has(i)) continue;
         if (says === null) fault(where, "nothing explains it");
         if (up === null || says === null) continue;
         // Regression (2026-12-23): the box of a card left long ago opened over the one the mouse was on (raised.tsx `ROW_WORDS`).
