@@ -39,10 +39,10 @@ export function fits(s, id, b) {
 export const inTube = (s, id) => !!CARDS[id].torp && !s.tube
 const whatOf = (K) => (K.ship ? 'out' : K.gun ? 'gun' : K.mine ? 'mine' : 'torpedo')
 /** How much a card can take, in its bay and out of it. */
-export const hullOf = (s, id) => (CARDS[id].ship ? CARDS[id].hull + (has(s, 'deck2') ? PARTS.deck2.hull : 0) : 1)
+export const hullOf = (id) => (CARDS[id].ship ? CARDS[id].hull : 1)
 /** A card goes on bay b. */
 export function load(s, id, b) {
-  const K = CARDS[id], c = { card: id, what: whatOf(K), hull: hullOf(s, id) }
+  const K = CARDS[id], c = { card: id, what: whatOf(K), hull: hullOf(id) }
   if (s.guns[b]) { s.pile.push(s.guns[b]); s.guns[b] = null } // an empty gun makes room for any card
   if (K.side) { const q = K.both ? [0, 1, 2, 3, 4, 5] : [0, 1, 2].map((i) => b - (b % 3) + i); for (const k of q) if (k === b || (open(s, k) && !s.guns[k])) s.bays[k] = { ...c, part: k === b ? 0 : 1 } } // the card itself lies on the bay that was pressed
   else s.bays[b] = c
@@ -50,7 +50,7 @@ export function load(s, id, b) {
 }
 const fuelOf = (s, K) => (K.fuel ? K.fuel + (has(s, 'patrol') ? PARTS.patrol.fuel : 0) : null)
 /** A ship of hers as it comes to lie at `at`, with what her parts give every one of them. */
-const made = (s, id, at, hull = hullOf(s, id)) => { const K = CARDS[id]; return { id: s.next++, kind: plain(id), card: id, x: at[0], y: at[1], face: s.face, hull, of: hullOf(s, id), go: K.go + (has(s, 'bunkers') ? PARTS.bunkers.go : 0), fuel: fuelOf(s, K), load: K.loads ?? 0, guard: K.guards ?? 0, sent: 0, on: null, keep: rel(s, ...at), prey: null, boarded: 0, age: 0, struck: 0 } }
+const made = (s, id, at, hull = hullOf(id)) => { const K = CARDS[id]; return { id: s.next++, kind: plain(id), card: id, x: at[0], y: at[1], face: s.face, hull, of: hullOf(id), go: K.go + (has(s, 'bunkers') ? PARTS.bunkers.go : 0), fuel: fuelOf(s, K), load: K.loads ?? 0, guard: K.guards ?? 0, sent: 0, on: null, keep: rel(s, ...at), prey: null, boarded: 0, age: 0, struck: 0 } }
 /** Where a Grapple hangs on the other great ship: the free place at its side that is nearest to her, or null. */
 export function hangs(s) {
   const g = grid(s); let best = null, far = 999; const hers = B.cells(her(s))
@@ -200,7 +200,7 @@ function sends(s, p, to, how, seen) {
   const g = grid(s), all = ways(s, p, g), K = CARDS[p.card]; let at = null, f, ward = null, prey = null
   if (to[0] === 'b') {
     const b = Number(to.slice(1)); if (!homes(s, p, all).includes(b)) return false
-    aboard(s, p, b); return true
+    aboard(s, p, b, has(s, 'crew') ? 1 : 0); return true
   }
   if (to[0] === 'c') { const [x, y] = to.slice(1).split(',').map(Number); if (!all.has((y - s.oy) * W + x - s.ox)) return false; at = [x - s.ox, y - s.oy] }
   else if (to[0] === 's' && K.clears && preyOf(s).some((t) => sid(t) === to)) { const q = preyOf(s).find((t) => sid(t) === to); if (q) { let far = 99; for (const [n] of all) { const x = n % W, y = (n - x) / W, d = Math.abs(x - q.x) + Math.abs(y - q.y); if (d < far) { far = d; at = [x, y] } } if (far > 1) return false; prey = q.id } }

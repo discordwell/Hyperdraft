@@ -4,5 +4,5 @@
 export const HULL = {
   headlong: 8, fuse: 12, fullside: 9, interceptor: 7, heldfire: 12, sealed: 7, ambush: 11, carrier: 12,
   belt: 15, escort: 16, range: 13, boarder: 10, inout: 13, spearhead: 8, salvo: 14,
-  twice: 11, deadstop: 16, blindside: 16, onepass: 16, closing: 16, other: 16,
+  twice: 11, deadstop: 13 /* 16 until one turn cost him at most 3 and not 5 (23 December): he takes as many turns, 8.8 */, blindside: 16, onepass: 16, closing: 16, other: 16,
 }

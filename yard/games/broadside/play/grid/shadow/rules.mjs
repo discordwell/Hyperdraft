@@ -288,7 +288,7 @@ function wayOf(s, a, b, his, ways) {
 /** what lies in a bay. ways: his cone, where she looks at her own. */
 const holds = (s, a, c, b, his, ways) => {
   const at = c && a.events.find((e) => e.t === 'new' && e.bay === b && !!e.his === !!his)?.piece
-  return { holds: c?.what ?? null, id: c?.card ?? null, n: c?.what === 'gun' ? count(s, b) : null, hull: c?.hull ?? 0, of: c ? hullOf(s, c.card) : 0, shut: shutBy(s, b), ...(!c && s.guns[b] && { empty: s.guns[b], load: !his && canLoad(s, b) }) /* a gun that has fired, by its card; load: one order loads it now */, ...(at ? { next: at.at } : c?.what === 'out' && !over(s) && shutBy(s, b) !== 'boarded' && { waits: true }), ...(at && c.what === 'torpedo' && wayOf(s, a, b, his, ways)), ...(!his && c?.what === 'gun' && !over(s) && { reach: reachOf(s, b) }) }
+  return { holds: c?.what ?? null, id: c?.card ?? null, n: c?.what === 'gun' ? count(s, b) : null, hull: c?.hull ?? 0, of: c ? hullOf(c.card) : 0, shut: shutBy(s, b), ...(!c && s.guns[b] && { empty: s.guns[b], load: !his && canLoad(s, b) }) /* a gun that has fired, by its card; load: one order loads it now */, ...(at ? { next: at.at } : c?.what === 'out' && !over(s) && shutBy(s, b) !== 'boarded' && { waits: true }), ...(at && c.what === 'torpedo' && wayOf(s, a, b, his, ways)), ...(!his && c?.what === 'gun' && !over(s) && { reach: reachOf(s, b) }) }
 }
 /** What lies in the tube at a bow, in the words of a bay. */
 function tubeOf(s, a, his, ways) {

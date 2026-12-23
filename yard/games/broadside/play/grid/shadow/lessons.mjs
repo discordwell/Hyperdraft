@@ -12,7 +12,7 @@ export function board(foes, { at = [6, 6], face = 0, bays = {}, ships = [], hand
   Object.assign(s, { many: 0, x: at[0] - ox, y: at[1] - oy, face, orders, helm, late, wake: wake.map(([x, y]) => (y - oy) * W + x - ox), hand: hand.map((id, i) => ({ uid: `1.${i}`, id })), deck })
   for (const [b, card] of Object.entries(bays)) s.bays[b] = { card, what: 'gun', hull: 1 }
   s.torps = torps.map(([x, y, f]) => ({ id: s.next++, kind: 'torpedo', x: x - ox, y: y - oy, face: f, n: 3, run: 3 }))
-  s.ships = ships.map(([id, x, y, { on = null, ...more } = {}]) => { const K = CARDS[id], a = [x - ox, y - oy], of = hullOf(s, id)
+  s.ships = ships.map(([id, x, y, { on = null, ...more } = {}]) => { const K = CARDS[id], a = [x - ox, y - oy], of = hullOf(id)
     return { id: s.next++, kind: K.of ?? id, card: id, x: a[0], y: a[1], face, hull: of, of, go: K.go, fuel: K.fuel ?? null, load: K.loads ?? 0, guard: K.guards ?? 0, sent: 0, on: on === null ? null : s.foes[on].id, keep: on === null ? rel(s, ...a) : null, prey: null, boarded: 0, age: 1, struck: 0, ...more } })
   s.foes.forEach((f, i) => { const [, x, y, way, more = {}] = foes[i]; Object.assign(f, { x: x - ox, y: y - oy, face: way, aims: more.aims ?? 0, held: more.held ?? 0, count: more.count ?? 0 }) })
   settle(s); s.foes.forEach((f, i) => { const to = foes[i][4]?.to; if (to) f.to = { ...f.to, x: to[0] - ox, y: to[1] - oy, face: to[2] } })
