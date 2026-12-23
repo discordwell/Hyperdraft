@@ -1,11 +1,11 @@
 /**
  * The hall's own numbers. One form each: a saw blade is power, a hex nut is body, a brass dial is compute. What has not
- * happened yet stands in a chalk ring, with the number of now struck out behind it.
+ * happened yet stands beside the number in a chalk ring until it has.
  *
  * A sign is sized by its `font-size`: one em is its radius.
  */
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { usePlay } from '../../kit';
+import { useCallback, type CSSProperties, type ReactNode } from 'react';
+import { useArrival, usePlay } from '../../kit';
 import { isUnsure } from '../../types';
 
 /** A stencil of our own, six wide and ten high, with its bridges left in. */
@@ -142,12 +142,14 @@ export interface SignProps {
   next?: unknown;
   /** About to be nothing: the nut cracks. */
   gone?: boolean;
+  /** That has come this moment: it goes into the number. */
+  went?: boolean;
   off?: boolean;
   /** Turns: a robot that can go. */
   turns?: boolean;
   /** Where in the board the number stands: its changes fly off it. */
   of?: string;
-  /** Which side the struck number drops to. */
+  /** Which side what it is about to be stands on. */
   side?: 1 | -1;
   size?: string;
   className?: string;
@@ -158,58 +160,38 @@ export interface SignProps {
 
 const written = (v: unknown): Number_ => (isUnsure(v) ? '?' : typeof v === 'number' || typeof v === 'string' ? v : '?');
 
-export function Sign({ kind, n, next, gone = false, off, turns, side = 1, size, className = '', style, label, children }: SignProps) {
+export function Sign({ kind, n, next, gone = false, went = false, off, turns, side = 1, size, className = '', style, label, children }: SignProps) {
   const changes = next !== undefined && (gone || isUnsure(next) || next !== n);
   return (
     <span
       className={`clk-sign ${className}`} data-kind={kind} data-turns={turns ? '' : undefined} data-next={changes ? '' : undefined}
-      style={size ? { ...style, fontSize: size } : style} role={label ? 'img' : undefined} aria-label={label ? `${label} ${written(n)}${changes ? `, would be ${gone ? 0 : written(next)}` : ''}` : undefined}
+      style={size ? { ...style, fontSize: size } : style} role={label ? 'img' : undefined} aria-label={label ? `${label} ${written(n)}${changes && !went ? `, would be ${gone ? 0 : written(next)}` : ''}` : undefined}
     >
+      <span className="clk-front"><Plain kind={kind} n={written(n)} off={off} gone={gone && !changes} /></span>
       {changes && (
-        <>
-          <span className="clk-was" data-side={side}>
-            <Plain kind={kind} n={written(n)} />
-            <svg viewBox={VIEW}><path d="M-1 .85 1-.85" stroke="#fffaf0" strokeWidth=".24" strokeLinecap="round" /><path d="M-1 .85 1-.85" stroke="#1c1a22" strokeWidth=".13" strokeLinecap="round" /></svg>
-          </span>
-          <svg className="clk-ring t-then" viewBox="-1.8 -1.8 3.6 3.6">
+        <span className="clk-will t-then" data-side={side} data-gone={gone ? '' : undefined} data-went={went ? '' : undefined}>
+          <Plain kind={kind} n={written(next)} gone={gone} />
+          <svg className="clk-ring" viewBox="-1.8 -1.8 3.6 3.6">
             <path d="M1.253 0.530A1.36 1.36 0 1 1 1.261 -0.508M-0.859 1.180A1.46 1.46 0 1 1 0.999 1.064M-0.617 -1.411A1.54 1.54 0 1 1 -0.224 1.524" />
           </svg>
-        </>
+        </span>
       )}
-      <span className="clk-front"><Plain kind={kind} n={changes ? written(next) : written(n)} off={off} gone={gone} /></span>
       {children}
     </span>
   );
 }
 
-/** A number as it is seen: one that a blow changes stays what it was for `late` ms, until the blow is there. */
-export function useArrived<T>(n: T, late: number): T {
-  const shown = useRef(n);
-  const [, arrive] = useState(0);
-  useEffect(() => {
-    if (!late || shown.current === n) {
-      shown.current = n;
-      return;
-    }
-    const timer = setTimeout(() => {
-      shown.current = n;
-      arrive((k) => k + 1);
-    }, late);
-    return () => clearTimeout(timer);
-  }, [n, late]);
-  return late ? shown.current : n;
-}
-
-/** A sign that reads its number off the board by its path: a previewed move shows in chalk, and a change flies off it, `late` ms
- * after the beat began. */
-export function Live({ of, n, next, good, late = 0, ...rest }: SignProps & { of: string; good?: 'up' | 'down'; late?: number }) {
-  const { bind, preview } = usePlay();
-  const change = preview?.change(of);
+/** A sign that reads its number off the board by its path. What the move under the pointer or the fight will make of it stands beside it in
+ * chalk until that has come, and then the change flies off it: `late` ms after the beat began, and the board changes `holds` ms before. */
+export function Live({ of, n, next, gone = false, good, late = 0, holds = 0, ...rest }: SignProps & { of: string; good?: 'up' | 'down'; late?: number; holds?: number }) {
+  const { bind, preview, lands } = usePlay();
+  const change = preview?.change(of), to = next !== undefined ? next : change ? change.to : undefined;
+  const { now, then, went } = useArrival(n, to === undefined || (to === n && !gone) ? null : { to, gone }, lands === null ? null : holds), will = then ?? went;
   const ref = bind(`stat:${of}`);
   const own = useCallback((el: HTMLElement | null) => ref(el), [ref]);
   return (
-    <span ref={own} className="clk-live" data-good={good} data-late={late || undefined}>
-      <Sign {...rest} n={n} next={next !== undefined ? next : change ? change.to : undefined} />
+    <span ref={own} className="clk-live" data-good={good} data-late={late || undefined} data-above={of.endsWith('.workshop') ? undefined : ''}>
+      <Sign {...rest} n={now} next={will?.to} gone={will?.gone} went={!then} />
     </span>
   );
 }

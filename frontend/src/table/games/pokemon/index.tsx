@@ -6,7 +6,9 @@ import { Controls, Painting, Pile, Place, Thing, usePlay } from '../../kit';
 import type { Move, Step, Who } from '../../types';
 import { Asked, lone, modeName, pickWord } from './Asked';
 import { beat } from './beat';
-import { Fx } from './Fx';
+import { ENDS_MS } from './arrive';
+import { Ending } from './Ending';
+import { Cheer, Fx } from './Fx';
 import { PokemonHand } from './Hand';
 import { Lands } from './Lands';
 import { fallen, lays, worth } from './lay';
@@ -91,7 +93,7 @@ function TheirHand({ side }: { side: Side }) {
   const n = side.hand_size;
   const hidden = Math.max(0, Math.min(12, n) - side.hand.length);
   return (
-    <div className="pk-their-hand" ref={bind('pk:hand:foe')} title={`They hold ${n} cards`}>
+    <div className="pk-their-hand" data-their-hand="" ref={bind('pk:hand:foe')} title={`They hold ${n} cards`}>
       {Array.from({ length: hidden }, (_, i) => <span key={i}><Back /></span>)}
       {side.hand.map((id) => <Thing key={id} id={id}>{card(id) ? <Scan card={card(id)!} width={80} /> : <Back />}</Thing>)}
       <b>{n}</b>
@@ -143,12 +145,8 @@ function Sign({ id }: { id: string }) {
   return <Thing id={id} className="pk-sign"><Painting art={c.art} width={180} /><span>{c.name}</span></Thing>;
 }
 
-/** Coloured paper over the court of who has won: once, and gone. */
-const Paper = () => <div className="pk-paper" aria-hidden>{Array.from({ length: 34 }, (_, i) => <i key={i} style={{ '--x': (i * 37) % 100, '--late': ((i * 53) % 90) / 100, '--turn': (i * 71) % 360, '--colour': PAPER[i % PAPER.length] } as CSSProperties} />)}</div>;
-const PAPER = ['#ffcb1f', '#e2352b', '#2458b8', '#3c9f48', '#ffffff'];
-
 function Table({ board, table }: BoardProps<PokemonBoard>) {
-  const { preview, hold } = usePlay<PokemonBoard>();
+  const { preview, hold, aimed } = usePlay<PokemonBoard>();
   const mine = table.page?.decks.you.name, theirs = table.page?.decks.foe.name;
   useEffect(() => { // once the hand is dealt; theirs first, nobody has seen those yet
     const soon = mine && theirs ? setTimeout(() => void decksAhead([theirs, mine]), 1500) : undefined;
@@ -159,7 +157,7 @@ function Table({ board, table }: BoardProps<PokemonBoard>) {
   const place = typeof then === 'string' && then !== board.stadium ? then : board.stadium;
   const name = place ? ((preview?.board as PokemonBoard | undefined)?.cards[place] ?? board.cards[place])?.name ?? null : null;
   return (
-    <div className="pk" data-own-light="" data-own-blow="" data-dark={isDark(name) ? '' : undefined} data-turn={board.whose_turn ?? 'none'} data-phase={board.phase} data-asked={board.ask?.where} data-holding={hold ? '' : undefined} data-won={won === null ? undefined : String(won)}>
+    <div className="pk" data-own-light="" data-own-blow="" data-dark={isDark(name) ? '' : undefined} data-turn={board.whose_turn ?? 'none'} data-phase={board.phase} data-asked={board.ask?.where} data-holding={hold ? '' : undefined} data-under={preview && !aimed ? '' : undefined} data-won={won === null ? undefined : String(won)}>
       <Court stadium={name} />
       <i className="pk-light" data-who="you" aria-hidden /><i className="pk-light" data-who="foe" aria-hidden />
       <div className="pk-field">
@@ -179,7 +177,7 @@ function Table({ board, table }: BoardProps<PokemonBoard>) {
       <Asked board={board} />
       <Lands />
       <Fx />
-      {won && !still() && <Paper />}
+      {won && table.over?.cause !== 'prizes' && !still() && <Cheer /> /* the last Prize card brings its own */}
     </div>
   );
 }
@@ -308,5 +306,7 @@ export default defineGame<PokemonBoard>({
     if (over.cause === 'deck_out') return over.won ? 'They had no card left to draw' : 'You had no card left to draw';
     return over.cause;
   },
+  ends: () => ENDS_MS,
+  Ending,
   dies: (from, to) => /\.(active|bench)$/.test(from) && (to === null || /discard/.test(to)),
 });

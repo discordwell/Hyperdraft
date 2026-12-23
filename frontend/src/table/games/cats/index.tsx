@@ -3,6 +3,7 @@ import { defineGame } from '../../module';
 import { beatOf } from './beats';
 import { Board } from './Board';
 import { CatPicture, DeckFace, DoorPicture, HousePicture, TrickPicture } from './Door';
+import { Ending } from './Ending';
 import { Face } from './Face';
 import lesson from './lesson.json';
 import rules from './rules.json';
@@ -57,12 +58,14 @@ export default defineGame<CatsBoard>({
   Art: CatPicture,
   tell,
   beat: beatOf as never,
+  reads: () => false, // what a cat does stands on the paper beside it
   endWord: (move) => move.label, // "Take nobody"
   pickWord: ({ kind, label }) => (kind === 'place' ? label.replace(/^(?![^,]* goes )[^,]* to the /, 'To the ') : label), // who takes them there has just won: "To the bowl, Biscuit goes home"
   turnName: (board) => `Round ${board.turn} of ${board.rounds}`,
   banner: () => null,
   dies: () => false, // nobody dies here: a cat lies down somewhere else
   Story,
+  Ending,
   ends: () => 2200, // a breath, the light goes out, the winners jump
   cause: (_, last) => `${last.board.you.score} to ${last.board.foe.score}`,
 });
