@@ -4,13 +4,15 @@
 // carbon's band (set-words.ts), the Ledger's masthead and headlines (Ledger.tsx). And the beats between the two
 // cutscenes of a seam: the heal, shown as the HP bar filling with no words.
 
-import type { Content, EndingPanel, Observation } from "@yard/core";
+import { useState } from "react";
+import type { Content, EndingPanel } from "@yard/core";
 import { catalogRow } from "../shared/assets/resolve.ts";
 import type { Cutscene } from "../shared/app/seam.ts";
 import { useStore } from "../shared/app/context.tsx";
+import { usePace } from "../shared/app/pace.ts";
 import { ACT_CARD_MS } from "../shared/timeline/durations.ts";
 import { Art } from "../shared/ui/Art.tsx";
-import { RunBar } from "../shared/ui/RunBar.tsx";
+import { HealBar } from "../shared/ui/RunBar.tsx";
 import { Face, GoOn, useHold } from "./hub/parts.tsx";
 import { LedgerType } from "./Ledger.tsx";
 import { SetWords } from "./SetWords.tsx";
@@ -63,21 +65,45 @@ function PanelLines(props: { readonly lines: EndingPanel["lines"] }) {
   );
 }
 
-/** Plays `scene` from its panel `at`: a press goes on (`next`), Esc ends it (the App's keys, `end`). */
-export function CutscenePlayer(props: { readonly scene: Cutscene; readonly next: () => void }) {
-  const s = props.scene;
-  const p = s.panels[s.at];
-  if (p === undefined) return null;
+/** One painting of a cutscene, with the words it holds. */
+function Painting(props: { readonly scene: Cutscene; readonly panel: EndingPanel }) {
+  const { scene: s, panel: p } = props;
   const key = p.panel.replace(".", "/");
   const ledger = p.panel === "panel.ledger" && (s.id === "2-closing" || s.id === "ending") ? s.id : null;
   return (
-    <div className="cutscene" data-region="cutscene" data-cutscene={s.id} data-panel={s.at} data-panel-id={p.panel} role="button" tabIndex={0} aria-label="Go on" onClick={props.next}>
+    <div className="closer">
+      <Art assetKey={key} act={s.act} fit="fill" />
+      {ledger !== null && <LedgerType page={ledger} />}
+      <SetWords picture={key} fit="fill" />
+    </div>
+  );
+}
+
+/** How long a painting takes to come up out of the one before, in ms at Normal (hub/style.ts `.cutscene-pic`). */
+const DISSOLVE_MS = 240;
+
+/** Plays `scene` from its panel `at`: a press goes on (`next`), Esc ends it (the App's keys, `end`). */
+export function CutscenePlayer(props: { readonly scene: Cutscene; readonly next: () => void }) {
+  const s = props.scene;
+  const pace = usePace();
+  const [now, setNow] = useState<{ readonly scene: Cutscene; readonly under: Cutscene | null }>({ scene: s, under: null });
+  const seen = now.scene.id === s.id && now.scene.at === s.at ? now : { scene: s, under: pace === 0 ? null : now.scene };
+  if (seen !== now) setNow(seen);
+  useHold(seen.under === null ? null : DISSOLVE_MS * pace, () => setNow((n) => ({ ...n, under: null })), seen);
+  const p = s.panels[s.at];
+  if (p === undefined) return null;
+  return (
+    <div className="cutscene dark" data-region="cutscene" data-cutscene={s.id} data-panel={s.at} data-panel-id={p.panel} role="button" tabIndex={0} aria-label="Go on" onClick={props.next}>
       <div className="pic-room">
-        <div className="cutscene-pic" data-cutscene-pic={p.panel} data-panel-pic={p.panel}>
-          <Art assetKey={key} act={s.act} fit="fill" />
-          {ledger !== null && <LedgerType page={ledger} />}
-          <SetWords picture={key} fit="fill" />
-        </div>
+        {(seen.under === null ? [s] : [seen.under, s]).map((x) => {
+          const on = x === s;
+          const panel = x.panels[x.at]!;
+          return (
+            <div key={`${x.id}.${x.at}`} className="cutscene-pic" data-comes={on ? "true" : undefined} data-cutscene-pic={on ? panel.panel : undefined} data-panel-pic={on ? panel.panel : undefined} aria-hidden={on ? undefined : true}>
+              <Painting scene={x} panel={panel} />
+            </div>
+          );
+        })}
       </div>
       <PanelLines lines={p.lines} />
       <GoOn />
@@ -85,26 +111,38 @@ export function CutscenePlayer(props: { readonly scene: Cutscene; readonly next:
   );
 }
 
-/** How long the heal between acts holds: the bar fills in HEAL_FILL_MS, then stands a moment. */
+/** How long the heal between acts holds: the bar fills in HEAL_FILL_MS, then stands a moment; in ms at Normal. */
 export const HEAL_FILL_MS = 1200;
 export const HEAL_MS = 1800;
 
 /**
- * Rule 186's heal between acts, with no words: the run bar over the dark, its HP bar filling from what the boss left
- * to what the heal gives. A press goes on.
+ * Rule 186's heal between acts, with no words: his HP bar over the painting the act closed on, filling from what the boss
+ * left to what the heal gives. A press goes on.
  */
-export function HealBeat(props: { readonly from: number; readonly to: number; readonly max: number; readonly before: Observation | null; readonly next: () => void }) {
+export function HealBeat(props: { readonly from: number; readonly to: number; readonly max: number; readonly over: Cutscene | null; readonly next: () => void }) {
   const store = useStore();
-  useHold(HEAL_MS, props.next, "heal");
+  const pace = usePace();
+  useHold(HEAL_MS * (pace === 0 ? 1 : pace), props.next, "heal");
+  const last = props.over?.panels.at(-1);
   return (
-    <div className="cutscene heal-beat" data-region="heal" data-heal-from={props.from} data-heal-to={props.to} role="button" tabIndex={0} aria-label="Go on" onClick={props.next}>
-      <RunBar style={{ height: 36, position: "absolute", left: 0, right: 0, top: 0 }} heal={{ from: props.from, to: props.to, max: props.max, ms: store.clock.frozen() ? 0 : HEAL_FILL_MS }} {...(props.before === null ? {} : { obs: props.before })} />
+    <div className="cutscene dark" data-region="heal" data-heal-from={props.from} data-heal-to={props.to} role="button" tabIndex={0} aria-label="Go on" onClick={props.next}>
+      {props.over !== null && last !== undefined && (
+        <div className="pic-room" aria-hidden="true">
+          <div className="cutscene-pic">
+            <Painting scene={props.over} panel={last} />
+          </div>
+        </div>
+      )}
+      <div className="heal-over">
+        <HealBar large heal={{ from: props.from, to: props.to, max: props.max, ms: store.clock.frozen() ? 0 : HEAL_FILL_MS * pace }} />
+      </div>
     </div>
   );
 }
 
 /** The act card's hold between the heal and the opening (rule 186): the card stands ACT_CARD_MS, or until a press. */
 export function ActBeat(props: { readonly next: () => void }) {
-  useHold(ACT_CARD_MS, props.next, "act");
+  const pace = usePace();
+  useHold(ACT_CARD_MS * (pace === 0 ? 1 : pace), props.next, "act");
   return <div data-region="act-beat" role="button" tabIndex={0} aria-label="Go on" onClick={props.next} style={{ position: "absolute", inset: 0, zIndex: "calc(var(--z-flight) + 1)", cursor: "pointer" }} />;
 }
