@@ -4,7 +4,7 @@
 
 import { expect, it } from "vitest";
 import type { CardDef, CardFace, Game, HabitFace, GameEvent, GameState, LogEntry, RelicDef, RelicId, Trigger } from "@yard/core";
-import { cardUid, createLog, encSim, payloadsOf, relicId, step } from "@yard/core";
+import { cardUid, createLog, encSim, payloadsOf, relicId, runTurnEnd, step } from "@yard/core";
 import { gameIds, packUrl, readManifest } from "../../core/node/manifest.ts";
 import { encounterState, rand, randomEncounterSetup } from "../src/index.ts";
 
@@ -70,6 +70,13 @@ for (const m of gameIds().map(readManifest).filter((x) => x.rules !== "own")) {
       const offered = menu(es).filter((x) => problem(es, x) === null);
       expect(offered.some((x) => (goesOn?.(es, x) ?? null) === null), `${p.name}: an end of the turn`).toBe(true);
       for (const x of offered.slice(0, 6)) expect(fired(game, s, x), `${p.name}, end "${x}"`).toEqual([(goesOn?.(es, x) ?? null) === null ? p.n : 0, 0]);
+    }
+    // Her turn is over as these happen, so none may stop to ask her for a card.
+    for (const p of piecesOf(pack)) {
+      const es = encSim({ game: pack, state: fightWith(pack, p), log: createLog(false) });
+      const { menu, problem, goesOn } = payloadsOf(pack);
+      runTurnEnd(es, menu(es).find((x) => problem(es, x) === null && (goesOn?.(es, x) ?? null) === null)!);
+      expect(es.enc.pending, `${p.name} asks for a choice as the turn ends`).toBeNull();
     }
   });
 }
