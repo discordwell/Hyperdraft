@@ -56,6 +56,10 @@ export type Reach = {
   readonly chalk?: boolean; readonly light?: boolean; readonly band?: boolean;
   /** It is on its way to strike, and shut. */
   readonly fist?: boolean;
+  /** It lets go as this turn ends: half open already. */
+  readonly loose?: boolean;
+  /** One of many on the same ship: it may leave her close under it. */
+  readonly crowd?: boolean;
   /** It lies flat on something that is over her, and pushes. */
   readonly pushes?: boolean;
   /** Its palm is towards us and not its back. */
@@ -73,6 +77,8 @@ export type Arms = {
   along?(id: string, far: number): Spot | null;
   /** False until its pictures are there and it can draw. Without it, it always can. */
   there?(): boolean;
+  /** Where the number of a hand on a ship stands, on its wrist, as it was drawn last; null for any other. */
+  heel?(id: string): Spot | null;
   /** Where what hangs from a hand (`hull` "box") hangs, the middle of its upper edge, as it was drawn last, and how far that is turned; null for a hand that has nothing so. */
   web?(id: string): (Spot & { readonly turn: number }) | null;
   /** The canvas's place in CSS pixels, and pixels for each. */
