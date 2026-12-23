@@ -109,7 +109,7 @@ describe("the wiki", () => {
       return when === "Every turn" || (when.startsWith("Turns") ? turn >= a && (turn - a) % (b - a) === 0 : when.startsWith("Turn ") && turn === a);
     };
     const after = (when: string, turn: number): boolean => (when === "Every turn after" ? turn > 1 : /^Every turn from/.test(when));
-    const said = (words: string): string => [...words.matchAll(/(?:(\d+) shots|[Ss]hot) for (\d+)\b(?! next turn| in \d)/g)].flatMap(([, n = "1", x]) => Array<string>(Number(n)).fill(x as string)).sort().join();
+    const said = (words: string): string => [...words.matchAll(/(?:[Ss]trikes(?: (twice|\w+ times))? for|[Mm]issile of) (\d+)\b(?! next turn| in \d)/g)].flatMap(([, often, x]) => Array<string>(often === undefined ? 1 : often === "twice" ? 2 : ["three", "four", "five", "six"].indexOf(often.split(" ")[0] as string) + 3).fill(x as string)).sort().join();
     let held = 0;
     for (const id of Object.keys(book.foes)) {
       const sheet = sheetOf(id);
@@ -259,8 +259,8 @@ describe("the wiki", () => {
     expect(to("Grow one part further.")).toContain("t:further");
     expect(to("Of two as large, the one further left.")).not.toContain("t:further");
     expect(to("A wound gets smaller.")).toContain("t:number");
-    for (const other of ["Can't be hurt while a smaller one stands.", "It makes its shots 2 larger."]) expect(to(other), other).not.toContain("t:number");
-    expect(to("Throws a container, wreck or slug high.")).toContain("t:thing");
+    for (const other of ["Can't be hurt while a smaller one stands.", "It makes its blows 2 larger."]) expect(to(other), other).not.toContain("t:number");
+    expect(to("Throws a container, wreck or missile slowly.")).toContain("t:thing");
     expect(to("A container breaks.")).not.toContain("t:thing");
   });
   it("finds a thing by its name first", () => {
