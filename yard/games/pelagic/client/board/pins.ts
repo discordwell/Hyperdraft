@@ -4,6 +4,7 @@
 import type { FigureId, Rect } from "../../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import type { GlyphName } from "../shape.tsx";
+import { FIG } from "../shape.tsx";
 import type { Board, Fish } from "./board.ts";
 import type { Measure, Pt } from "./measure.ts";
 import { along, clamp, lerp, letter, lifeBox, plateH, plateWide, smooth } from "./measure.ts";
@@ -242,18 +243,22 @@ export function boxesOf(b: Board, m: Measure, rest: Rest): ReadonlyMap<FigureId,
   return out;
 }
 
-/** Where each of hers and of his kin is seen at rest, body and numbers, in px from the water's corner: what words said over the water keep clear of. */
+/** Where Maren, each of hers and of his kin is seen at rest, body and numbers, in px from the water's corner: what words said over the water keep clear of. */
 export function seenAt(b: Board, m: Measure, rest: Rest): readonly Rect[] {
   const at = restPins(b, m, rest);
   const px = letter(m, 20, 13);
+  const bodyOf = (fig: FigureId): Rect[] => {
+    const c = rest.figures.get(fig);
+    return c === undefined ? [] : [{ x: (c.x - c.w / 2) * m.k, y: (c.y - c.h / 2) * m.k, w: c.w * m.k, h: c.h * m.k }];
+  };
+  const hers = bodyOf(FIG.hero);
   return [...b.fish, ...b.kin].flatMap((c) => {
-    const body = rest.figures.get(c.fig);
     const plate = at.get(`plate:${c.fig}`);
-    const boxes: Rect[] = body === undefined ? [] : [{ x: (body.x - body.w / 2) * m.k, y: (body.y - body.h / 2) * m.k, w: body.w * m.k, h: body.h * m.k }];
+    const boxes = bodyOf(c.fig);
     if (plate !== undefined) {
       const [w, h] = [plateWide(px, c.plate, c.then ?? null), plateH(m) * m.k];
       boxes.push({ x: plate.x * m.k - w / 2, y: plate.y * m.k - h / 2, w, h });
     }
     return boxes;
-  });
+  }).concat(hers);
 }
