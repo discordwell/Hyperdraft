@@ -45,7 +45,7 @@ export function Sky({ burst, stood, party }: { party: boolean; burst: Burst | nu
     burst.ids.forEach((id, nth) => {
       const at = stood.current.get(id);
       if (!at) return;
-      const img = imageOf(at.draw, at.debt), n = 13, since = performance.now(), t0 = since + burst.at[nth];
+      const img = imageOf(at.draw, at.debt), n = burst.ids.length > 6 ? 9 : 13, since = performance.now(), t0 = since + burst.at[nth];
       for (let i = 0; i < n; i++) {
         const a = (i + 0.5) / n * Math.PI * 2, v = 0.35 + ((i * 7) % 5) * 0.09;
         scraps.current.push({ img, at, from: i / n * Math.PI * 2, to: (i + 1) / n * Math.PI * 2, dx: Math.cos(a) * v, dy: Math.sin(a) * v - 0.22, spin: ((i * 5) % 7 - 3) * 0.0013, t0, since, first: !i });

@@ -398,7 +398,7 @@ button.fi-pin { cursor: pointer; }
 /* ---- the breath before the blow (`Breath.tsx`): it gets quiet and dim round the two whom it is about */
 .fi-hush { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; transition: opacity .16s ease-out; background: radial-gradient(56% 62% at 50% 62%, transparent 34%, rgb(22 14 52 / .5)); }
 .fi-hush[data-on] { opacity: 1; transition: opacity .9s cubic-bezier(.2, .6, .3, 1); }
-.fi-crash { background: linear-gradient(rgb(16 8 44 / .5), rgb(16 8 44 / .62)); transition: opacity .5s ease-out; } .fi-crash[data-on] { transition: opacity .12s; } /* a whole string goes off: the street is dark for as long as that takes, and every bang lights it */
+.fi-crash { background: rgb(16 8 44 / .56); transition: opacity .5s ease-out; } .fi-crash[data-on] { transition: opacity .12s; } /* a whole string goes off: the street is dark for as long as that takes, and every bang lights it */
 
 /* ---- a blow lands, an order flies */
 .fi-throws { position: absolute; inset: 0; z-index: 49; pointer-events: none; }

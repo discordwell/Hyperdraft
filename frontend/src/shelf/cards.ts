@@ -46,7 +46,7 @@ const GAMES: readonly CardGame[] = [
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
     news: { said: 'There is floor between the pairs that fight', at: '2026-12-23T18:15:19Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
-    news: { said: 'After a Merger the first one is bigger', at: '2026-12-23T16:19:12Z' } },
+    news: { said: 'A Crash goes off like a string of firecrackers', at: '2026-12-23T19:46:42Z' } },
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */
