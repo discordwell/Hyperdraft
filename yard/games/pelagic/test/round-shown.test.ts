@@ -124,7 +124,7 @@ function playOne(seed: number, seen: Seen): void {
       if (!r.ok) throw new Error(`${text}: refused: ${r.rejected.reason}`);
       const came = toldIn(r.events);
       const same = joinedAgain(came);
-      const hers = came.filter((t) => t.ev === "block" && t.cause.key === "block").map((t) => [(t.foe as { readonly e: number }).e, same((t.who as { readonly f: number }).f)]);
+      const hers = came.filter((t) => t.ev === "block").map((t) => [(t.foe as { readonly e: number }).e, same((t.who as { readonly f: number }).f)]);
       // A strike made now as one sets out has its own block, before these or after them.
       const from = Math.max(0, hers.findIndex((_, k) => JSON.stringify(hers.slice(k, k + blocks.length)) === JSON.stringify(blocks)));
       expect([text, hers.slice(from, from + blocks.length)]).toEqual([text, blocks]);
