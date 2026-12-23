@@ -10,7 +10,7 @@ import { neutralRelics } from "../src/relics/neutral.ts";
 import { fenceRelics } from "../src/relics/fence.ts";
 import { bossRelics } from "../src/relics/boss.ts";
 import { A1_6 } from "../src/index.ts";
-import { act, ADVANCER, attackCard, notSample, BITER, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, play, POST, setHand, skill, start, sym, symbolsGoal } from "./verify/helpers.ts";
+import { act, ADVANCER, attackCard, notSample, BITER, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, noir, play, POST, setHand, skill, start, sym, symbolsGoal } from "./verify/helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
 const big = { key: "big", goals: [symbolsGoal(40, ...ALL)] as never };
@@ -51,7 +51,8 @@ const cases = [
 
 /** This file's relics; part 1's samples are checked in content-plan.test.ts. */
 const ours: RelicDef[] = [...neutralRelics, ...fenceRelics, ...bossRelics].filter(notSample);
-const G = gameWith({ cases, cards, relics: ours });
+// The game's own relics are in the pack already, some of them wrapped (src/relics/later.ts): each once.
+const G = gameWith({ cases, cards, relics: ours.filter((r) => noir.content.relics[r.id] === undefined) });
 
 const pad = Array.from({ length: 12 }, () => "r_book");
 const begin = (c: string, first: string[], relics: string[] = [], hp?: number): GameState =>
