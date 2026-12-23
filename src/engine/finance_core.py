@@ -10,8 +10,8 @@ The rules
 1. Each seat starts with CAPITAL and HAND cards; the second seat draws SECOND_MORE more. Before the first turn each seat may
    swap any of them, once: they go under its library and it draws as many. A seat at 0 Capital is out.
 2. Your turn: your Cash refills to its maximum, FIRST_CASH on your first turn and 1 more a turn up to CASH_MOST, your
-   Traders are ready again and you draw a card. Then play cards, borrow, repay and attack, in any order, until you end the turn. Cash you do
-   not spend is gone.
+   Traders are ready again and you draw a card. Then play cards, borrow, repay and attack, in any order, until you end
+   the turn. Cash you do not spend is gone.
 3. **Borrow**: put Debt on a Trader of yours, up to its Credit, from the moment it comes. Each Debt is 1 Cash now, and
    +1 Attack for as long as it lies there.
 4. **The Rate**: when you end your turn you pay today's Rate in Capital for each Debt you have. The tape shows the
