@@ -33,7 +33,7 @@ import type { Prices } from "./effects.ts";
 import { ACTS, COUNTS, clausesOf, fxWorth } from "./effects.ts";
 import { lineDeckWorth } from "./deck.ts";
 import { cardsFor, heldOf } from "./fit.ts";
-import { getsUpWith, ownFoes, secondPart } from "./habits.ts";
+import { ownFoes, risesYet, secondPart } from "./habits.ts";
 import { landingOf } from "./landing.ts";
 import type { UsualFight } from "./parts.ts";
 import { PART_ROWS, partKey } from "./parts.ts";
@@ -124,7 +124,7 @@ const waiting = (es: EncSim): readonly { readonly enemy: EnemyId; readonly hp: n
 
 /** The health that is still to be got back up with, by the foes standing and by those of the rooms to come: owed from the first turn, so meeting one of them costs nothing. */
 const toRise = (es: EncSim, s: LineState): number =>
-  es.enc.enemies.reduce((n, e) => n + (e.hp > 0 ? getsUpWith(es, s, e) : 0), 0) + waiting(es).reduce((n, e) => n + secondPart(es.game, es.run.act, e.enemy, e.hp), 0);
+  es.enc.enemies.reduce((n, e) => n + (e.hp > 0 ? risesYet(es, s, e) : 0), 0) + waiting(es).reduce((n, e) => n + secondPart(es.game, es.run.act, e.enemy, e.hp), 0);
 
 /** The health of the foes still to come: those a cleared room brings in, the one in Velvet, and the second part of each that gets back up. */
 const toCome = (es: EncSim, s: LineState): number => inVelvet(es) + toRise(es, s) + waiting(es).reduce((n, e) => n + e.hp, 0);
@@ -275,7 +275,7 @@ export function lineProgress(es: EncSim, s: LineState): number {
     // One that gets back up has that health to lose too, and has lost all of its first once it is up.
     const up = on !== undefined && s.gotUp.includes(uid);
     start += max + back;
-    taken += on === undefined ? max + back : up ? max + Math.max(0, back - on.hp) : Math.min(max, Math.max(s.mostTaken[uid - 1] ?? 0, max - Math.max(0, on.hp)));
+    taken += on === undefined ? max + back : up ? max + Math.max(0, back - on.hp - risesYet(es, s, on)) : Math.min(max, Math.max(s.mostTaken[uid - 1] ?? 0, max - Math.max(0, on.hp)));
   }
   return start <= 0 ? 0 : Math.min(1, taken / start);
 }

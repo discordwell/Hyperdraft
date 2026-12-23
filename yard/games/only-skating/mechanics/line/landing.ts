@@ -22,7 +22,7 @@ import { encoreTimes } from "./boards.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
 import { loseHealth, spinsCounted, timesMore } from "./effects.ts";
 import { partNow } from "./fit.ts";
-import { getsUpWith, keepsDown, landedOnHabit, seenShare, shrugsOff } from "./habits.ts";
+import { getsUpWith, keepsDown, keepsHimDown, landedOnHabit, seenShare, shrugsOff } from "./habits.ts";
 import { partDid } from "./parts.ts";
 import { beforeBlow, bossHere, spotCounts, spotOut, withTrick } from "./spots.ts";
 import { shareWord } from "./say.ts";
@@ -275,7 +275,6 @@ export function standsAt(es: EncSim, s: LineState, uid: EnemyUid, deals: number)
 function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number): { readonly fells: EnemyUid[]; readonly up: EnemyUid[]; readonly takes: number; readonly clears: boolean; readonly endsFight: boolean } {
   const fells: EnemyUid[] = [];
   const up: EnemyUid[] = [];
-  const forGood = keepsDown(es, s);
   let left = deals;
   let takes = 0;
   for (const uid of at === null ? inReach(es, s) : carryOrder(es, s, at)) {
@@ -286,7 +285,7 @@ function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number): {
     if (r.fells) {
       fells.push(uid);
       const back = getsUpWith(es, s, e);
-      if (back > 0 && !forGood) up.push(uid);
+      if (back > 0 && !keepsHimDown(es, s, e)) up.push(uid);
       else takes += back;
     }
     if (at === null) continue;
@@ -373,7 +372,7 @@ function hitWith(es: EncSim, s: LineState, uid: EnemyUid, left: number): { reado
   const r = onFoe(es, s, uid, left);
   const had = e.hp;
   if (!s.landedOn.includes(uid)) s.landedOn.push(uid);
-  if (r.fells && getsUpWith(es, s, e) > 0 && keepsDown(es, s)) s.keptDown.push(uid);
+  if (r.fells && getsUpWith(es, s, e) > 0 && keepsHimDown(es, s, e)) s.keptDown.push(uid);
   if (r.dealt > 0) dealHit(es, LINE_SOURCE, { unit: "player" }, { unit: "enemy", uid }, r.dealt, true);
   if (r.on > 0 && es.enc.outcome === null && holds(es, "kicker")) partDid(es, "kicker", r.on - Math.floor(r.on / lineTuning(es.game).parts.kicker));
   // One that fell lost all it had, whether or not it got back up.

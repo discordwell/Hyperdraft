@@ -272,7 +272,7 @@ function ChalkMark(props: { readonly at: Point; readonly lit: boolean; readonly 
   );
 }
 
-/** Where a place has the rule's own numbers chalked on it, as shares of its stage, left to right: on the Bell Tower's three bells, and at either lip of the Flyover's gap. */
+/** Where a place has the rule's own numbers chalked on it, as shares of its stage, left to right: on the Bell Tower's three bells, at either lip of the Flyover's gap, and on the floor of the Deep End. */
 const CHALKED: Readonly<Record<string, readonly Share[]>> = {
   "a1-bells": [
     { x: 0.56, y: 0.21 },
@@ -283,6 +283,7 @@ const CHALKED: Readonly<Record<string, readonly Share[]>> = {
     { x: 0.272, y: 0.585 },
     { x: 0.447, y: 0.715 },
   ],
+  "a3-boss": [{ x: 0.5, y: 0.72 }],
 };
 
 /** The rule's own numbers, in chalk on the place, once its set is drawn. */

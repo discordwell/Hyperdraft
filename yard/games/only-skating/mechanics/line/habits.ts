@@ -12,6 +12,8 @@ import { encoreUp, isEncore } from "./boards.ts";
 import { foeLineOf } from "./data.ts";
 import { FOE_EV, FOE_STATUS, foeName, setStacks } from "./foes.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
+import { spotRises } from "./spots.ts";
+import { lineOf } from "../state.ts";
 
 const NTH = ["", "first", "second", "third", "fourth", "fifth"] as const;
 
@@ -64,20 +66,33 @@ export function secondPart(game: Game, act: number, enemy: EnemyId, maxHp: numbe
   return isEncore(game) && d?.role !== "velvet" && d?.role !== "receiver" ? Math.ceil(maxHp * encoreUp(act)) : 0;
 }
 
-/** The same of a foe on the board, in this fight: 0 once it has got up, or is kept down. */
-export const getsUpWith = (es: EncSim, s: LineState, e: EnemyState): number => (s.gotUp.includes(e.uid) || s.keptDown.includes(e.uid) ? 0 : secondPart(es.game, es.run.act, e.enemy, e.maxHp));
+/** The same of a foe on the board, in this fight: 0 once it has got up, or is kept down. One the place has get up does as often as it says. */
+export function getsUpWith(es: EncSim, s: LineState, e: EnemyState): number {
+  const next = spotRises(es, s, e.enemy)?.yet[0];
+  if (next !== undefined) return next;
+  return s.gotUp.includes(e.uid) || s.keptDown.includes(e.uid) ? 0 : secondPart(es.game, es.run.act, e.enemy, e.maxHp);
+}
+const placeRises = (es: EncSim, s: LineState, e: EnemyState): boolean => (spotRises(es, s, e.enemy)?.yet.length ?? 0) > 0;
+/** All the health he has still to get back up with, each time together. */
+export const risesYet = (es: EncSim, s: LineState, e: EnemyState): number => spotRises(es, s, e.enemy)?.yet.reduce((n, hp) => n + hp, 0) ?? getsUpWith(es, s, e);
 
-/** The foes the case set out with, one by one: the health each came with, what it gets back up with, and itself while it is on the board. */
+/** The foes the case set out with, one by one: the health each came with, all it gets back up with in the fight, and itself while it is on the board. */
 export function ownFoes(es: EncSim): { readonly uid: number; readonly max: number; readonly back: number; readonly on: EnemyState | undefined }[] {
   const kase = caseDef(es.game.content, es.enc.caseId);
+  const s = lineOf(es);
   return es.enc.arrived.flatMap((origin, i) => {
     const m = /^s(\d+)$/.exec(origin);
     const slot = m === null ? undefined : kase.enemies[Number(m[1])];
     if (slot === undefined) return [];
     const on = es.enc.enemies.find((e) => (e.uid as number) === i + 1);
-    const max = on?.maxHp ?? enemyMaxHp(es.game, es.run, enemyDef(es.game.content, slot.enemy));
-    return max <= 0 ? [] : [{ uid: i + 1, max, back: secondPart(es.game, es.run.act, slot.enemy, max), on }];
+    const max = on !== undefined && s?.gotUp.includes(on.uid) !== true ? on.maxHp : enemyMaxHp(es.game, es.run, enemyDef(es.game.content, slot.enemy));
+    return max <= 0 ? [] : [{ uid: i + 1, max, back: allItRises(es, s, slot.enemy, max), on }];
   });
+}
+
+/** What a foe gets back up with in the whole fight: once by its own habit, or as often as the place has him do it. */
+function allItRises(es: EncSim, s: LineState | null, enemy: EnemyId, max: number): number {
+  return (s === null ? null : spotRises(es, s, enemy))?.whole ?? secondPart(es.game, es.run.act, enemy, max);
 }
 
 /** The health of the whole fight: every foe the case set out with as it came, one that gets back up both times, and whoever has come since and stands. */
@@ -87,8 +102,9 @@ export function wholeFight(es: EncSim): number {
   return Math.max(1, own.reduce((n, o) => n + o.max + o.back, 0) + came.reduce((n, e) => n + e.maxHp, 0));
 }
 
-/** Whether what the line fells as it stands stays down. */
+/** Whether what the line fells as it stands stays down; and whether this one does, whom the place may have get up all the same. */
 export const keepsDown = (es: EncSim, s: LineState): boolean => !isEncore(es.game) && kindsOn(barLanded(es, s.bar)).length >= KEEPS_DOWN;
+export const keepsHimDown = (es: EncSim, s: LineState, e: EnemyState): boolean => keepsDown(es, s) && !placeRises(es, s, e);
 
 /**
  * A foe has left the board: one that fell and gets back up does, and makes the move it was about to; one kept down is said
@@ -97,7 +113,7 @@ export const keepsDown = (es: EncSim, s: LineState): boolean => !isEncore(es.gam
  * Bailiffs finished him, and he got back up, so having them cost a turn. It was the same at Suet.
  */
 export function getUp(es: EncSim, s: LineState, uid: EnemyUid, fallen: FallenFoe): void {
-  if (s.keeps && fallen.was.hp <= 0 && getsUpWith(es, s, fallen.was) > 0) s.keptDown.push(uid);
+  if (s.keeps && fallen.was.hp <= 0 && getsUpWith(es, s, fallen.was) > 0 && !placeRises(es, s, fallen.was)) s.keptDown.push(uid);
   if (s.keptDown.includes(uid)) emitMech(es, LINE, FOE_EV.staysDown, KEEPS_DOWN, () => `${fallen.was.cast ?? enemyDef(es.game.content, fallen.was.enemy).name} stays down.`, { foe: uid });
   const hp = fallen.was.hp > 0 ? 0 : getsUpWith(es, s, fallen.was);
   if (hp === 0) return;
