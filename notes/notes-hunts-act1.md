@@ -34,3 +34,4 @@ Goal: the six hunts of docs/yard/pelagic/anew/hunts-more.md in the rules, land a
 - By hand, Hard: Mackerel starter seed 33 (30 health): won turn 7, lost 11; the second volley (9, 4, 3, 2) came and was met by five bodies, three of them sunk. Humpback starter seed 21, final numbers: won turn 9, lost 24; three places, a Rockfish cast sank a young Wreckfish whose food grew the other one.
 - Seen on the page after the merge (1728 by 934): Gannets with four birds and two strikes, the next three marked 6, 7, 8; Thresher's thread to whoever strikes, and the stunned one hanging head down the turn after. Numbers came as told. Server 5345 and driver 5346 stopped.
 - Left: no hunt goes after the hand, sources or ink; none is a race. shoal-6 pays most at the Humpback (24), bones-6 at the Gannets.
+- 23:56 LANDED on pelagic/screen 9d8ce889e (rules 1468 of 1468 at 3891cf8b2, same tree; client 445 of 446, frame-claims timed out under load and passes alone). Board line written.
