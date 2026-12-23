@@ -20,19 +20,22 @@ export type Stride = {
 };
 /** How the stage carries it: how long a stride is at the most, ms, and how far each jolts the ground, in px. */
 export type Gait = { readonly stride: number; readonly jolt: number };
-export type Goes = Gait & { at(steps: number, of: number): Stride };
+/** `turns`: how much further his side is to the one who plays as he goes than as he stands, a share of that. */
+export type Goes = Gait & { readonly turns: number; at(steps: number, of: number): Stride };
 
 const PI = Math.PI;
 /** In at the first stride and out at the last. */
 const under = (steps: number, of: number): number => Math.min(1, steps * 2.5, (of - steps) * 2.5);
 
-function goes(gait: Gait, k: { readonly up: number; readonly lean: number; readonly rock: number; readonly twist: number; readonly swing: number; readonly gives: number }): Goes {
+/** `slides`: his soles never leave the floor; `turns`: as in `Goes`. */
+function goes(gait: Gait, k: { readonly up: number; readonly lean: number; readonly rock: number; readonly twist: number; readonly swing: number; readonly gives: number; readonly slides?: true; readonly turns?: number }): Goes {
   return {
     ...gait,
+    turns: k.turns ?? 0.75,
     at(steps, of) {
       const u = steps - Math.floor(steps), side = Math.floor(steps) % 2 === 0 ? 1 : -1, on = Math.max(0, under(steps, of));
       const swings = Math.cos(PI * u) * side * on, lands = steps < 1 ? 0 : Math.max(0, 1 - u * 3.2) * on;
-      return { up: Math.sin(PI * u) * k.up * on, gives: lands * k.gives, on, lean: k.lean * on, rock: -Math.sin(PI * u) * side * k.rock * on, twist: -swings * k.twist, legs: [-swings * k.swing, swings * k.swing], lifts: side === 1 ? [Math.sin(PI * u) * on, 0] : [0, Math.sin(PI * u) * on] };
+      return { up: Math.sin(PI * u) * k.up * on, gives: lands * k.gives, on, lean: k.lean * on, rock: -Math.sin(PI * u) * side * k.rock * on, twist: -swings * k.twist, legs: [-swings * k.swing, swings * k.swing], lifts: k.slides ? [0, 0] : side === 1 ? [Math.sin(PI * u) * on, 0] : [0, Math.sin(PI * u) * on] };
     },
   };
 }
@@ -42,5 +45,7 @@ export const GOES = {
   stamps: goes({ stride: 150, jolt: 5 }, { up: 0.045, lean: 0.16, rock: 0.09, twist: 0.3, swing: 0.46, gives: 0.035 }),
   /** Bent forward, quick feet. */
   runs: goes({ stride: 84, jolt: 0 }, { up: 0.032, lean: 0.34, rock: 0.03, twist: 0.2, swing: 0.72, gives: 0.015 }),
+  /** On felt, in a coat to his ankles: short shuffles, no sole off the floor and his head level, the hem behind him, and his front as he stands. */
+  shuffles: goes({ stride: 96, jolt: 0 }, { up: 0, lean: 0.09, rock: 0, twist: 0.05, swing: 0.17, gives: 0, slides: true, turns: 0.15 }),
 } as const;
 export type GoesBy = keyof typeof GOES;

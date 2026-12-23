@@ -40,6 +40,8 @@ export type Blow = {
   readonly frees?: true;
   /** How far what he carries runs back through his hand by the time it lands, in his heights: a long thing ends where he strikes and not behind it. */
   readonly slides?: number;
+  /** How much of the way he is carried in his back foot comes along with him over the floor: 0 for one who pushes off with it, more on felt. */
+  readonly drags?: number;
 };
 
 const foot = (ahead: number, heel = 0, up = 0): Foot => ({ ahead, up, heel });
@@ -109,6 +111,13 @@ export const BLOWS = {
     drawn: { hips: { ahead: -0.05, down: 0.1, faces: 62 }, trunk: { bent: 14, turned: -48 }, head: { faces: 26, down: 0 }, front: foot(0.16), back: foot(-0.2), hand: hand(-168, 0.95), holds: -168, other: hand(-20, 0.8) },
     lands: { hips: { ahead: 0.06, down: 0.15, faces: 18 }, trunk: { bent: 34, turned: 46 }, head: { faces: 12, down: -10 }, front: foot(0.24), back: foot(-0.2, 26), hand: hand(-36, 1.05), holds: -14, other: hand(160, 0.8, 0.06) },
     hangs: { hips: { down: 0.02, faces: -10 }, trunk: { turned: 14, bent: 4 }, holds: 4 },
+  },
+  /** With a scraper as long as he is, in both fists before him: its blade drawn back behind his heels, along the floor and up at her. He keeps his front to the one who plays: it is his arms that swing it and not his back. */
+  scrape: {
+    drawn: { hips: { ahead: -0.05, down: 0.03, faces: 54 }, trunk: { bent: -9, turned: -8 }, head: { faces: 44, down: 0 }, front: foot(0.09), back: foot(-0.11), hand: hand(-28, 0.56), holds: -130, other: hand(10, 0.6) },
+    lands: { hips: { ahead: 0.05, down: 0.06, faces: 48 }, trunk: { bent: 17, turned: 10 }, head: { faces: 34, down: -6 }, front: foot(0.11), back: foot(-0.02, 24), hand: hand(-46, 0.86), holds: 3, other: hand(-60, 0.6) },
+    hangs: { hips: { ahead: 0.02, down: 0.01 }, trunk: { bent: 4 }, holds: 5 },
+    drags: 0.7,
   },
   /** Something thrown: the arm far behind, and the whole of him over his front foot after it. */
   throw: {

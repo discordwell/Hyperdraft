@@ -16,6 +16,8 @@ type Hung = {
   readonly upright: THREE.Quaternion;
   readonly end: THREE.Vector3;
   readonly thigh: { readonly bone: THREE.Object3D; readonly rest: THREE.Quaternion } | null;
+  /** The leg a long coat lies on: its joints, and the way from one to the other as he stands, in the figure. */
+  readonly leg: { readonly hip: THREE.Object3D; readonly knee: THREE.Object3D; readonly ankle: THREE.Object3D; readonly rest: THREE.Vector3 } | null;
   /** Where its end is from the joint now, how fast it goes, and where the joint was. */
   readonly out: THREE.Vector3;
   readonly goes: THREE.Vector3;
@@ -30,12 +32,13 @@ export function hanging(model: THREE.Object3D, turned: THREE.Object3D, all: Read
     const bone = model.getObjectByName(name), tip = (bone?.userData as { readonly tip?: readonly [number, number, number] } | undefined)?.tip;
     if (bone === undefined || tip === undefined) return [];
     const upright = model.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(bone.getWorldQuaternion(new THREE.Quaternion()));
-    const thigh = by.thigh === undefined ? null : model.getObjectByName(name.replace(/^[a-z]+/, "leg")) ?? null;
-    return [{ bone, by, rest: bone.quaternion.clone(), upright, end: new THREE.Vector3(...tip).applyQuaternion(upright.clone().invert()), thigh: thigh && { bone: thigh, rest: thigh.quaternion.clone().invert() }, out: new THREE.Vector3(), goes: new THREE.Vector3(), was: new THREE.Vector3() }];
+    const side = name.replace(/^[a-z]+/, ""), hip = model.getObjectByName(`leg${side}`) ?? null, knee = model.getObjectByName(`shin${side}`) ?? null, ankle = model.getObjectByName(`shoe${side}`) ?? null, thigh = by.thigh === undefined ? null : hip;
+    const leg = by.leg === undefined || hip === null || knee === null || ankle === null ? null : { hip, knee, ankle, rest: model.worldToLocal(ankle.getWorldPosition(new THREE.Vector3())).sub(model.worldToLocal(hip.getWorldPosition(new THREE.Vector3()))).normalize() };
+    return [{ bone, by, rest: bone.quaternion.clone(), upright, end: new THREE.Vector3(...tip).applyQuaternion(upright.clone().invert()), thigh: thigh && { bone: thigh, rest: thigh.quaternion.clone().invert() }, leg, out: new THREE.Vector3(), goes: new THREE.Vector3(), was: new THREE.Vector3() }];
   });
   if (things.length === 0) return null;
   let last = Number.NaN;
-  const at = new THREE.Vector3(), from = new THREE.Vector3(), to = new THREE.Vector3(), way = new THREE.Vector3(), above = new THREE.Quaternion(), hangs = new THREE.Quaternion(), turn = new THREE.Quaternion(), size = new THREE.Vector3();
+  const at = new THREE.Vector3(), from = new THREE.Vector3(), to = new THREE.Vector3(), way = new THREE.Vector3(), above = new THREE.Quaternion(), hangs = new THREE.Quaternion(), turn = new THREE.Quaternion(), figure = new THREE.Quaternion(), lies = new THREE.Quaternion(), size = new THREE.Vector3();
   return (time, floor) => {
     model.updateWorldMatrix(true, true);
     const gone = time - last, still = !(gone >= 0 && gone <= GAP);
@@ -44,7 +47,16 @@ export function hanging(model: THREE.Object3D, turned: THREE.Object3D, all: Read
       const { bone, by, out, goes, was } = it;
       bone.getWorldPosition(at);
       bone.parent!.getWorldQuaternion(above);
-      if (it.thigh === null) {
+      if (it.leg !== null) {
+        // It hangs with him as he is turned and leans, and lies on the leg under it: on the knee, where that stands out further to the front than the foot.
+        figure.copy(model.getWorldQuaternion(hangs));
+        it.leg.hip.getWorldPosition(to);
+        it.leg.ankle.getWorldPosition(from).sub(to).normalize();
+        it.leg.knee.getWorldPosition(way).sub(to).normalize();
+        to.set(0, 0, 1).applyQuaternion(figure);
+        if (way.dot(to) > from.dot(to)) from.lerp(way, 0.75).normalize();
+        hangs.multiply(it.upright).premultiply(turn.identity().slerp(lies.setFromUnitVectors(way.copy(it.leg.rest).applyQuaternion(figure), from), by.leg!));
+      } else if (it.thigh === null) {
         // Straight down, whatever it hangs on is turned to, its face where his is.
         hangs.copy(turned.getWorldQuaternion(hangs)).multiply(it.upright);
         way.copy(it.end).applyQuaternion(hangs).normalize();

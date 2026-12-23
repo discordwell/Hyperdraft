@@ -103,7 +103,7 @@ describe("the bodies out of files", () => {
     expect(bodiesAhead([stop("s", larder)], { s: true }, 2)[0]).toBe("brute");
     expect(bodiesAt("larder")).toEqual(["brute"]);
     // A debt's Bailiff may step into any of them; from Act 1 on, those of Act 2 come last.
-    expect(bodiesAhead([], {}, 1)).toEqual(["bailiff", "trooper", "brute"]);
+    expect(bodiesAhead([], {}, 1)).toEqual(["bailiff", "trooper", "attendant", "brute"]);
     expect(bodiesIn("a3_early")).toEqual(["bailiff"]);
   });
 

@@ -159,6 +159,12 @@ function foot(s: Synth, w: number): void {
   chips(s, 0.04, 0.2, 7, [-27, -17]);
 }
 
+/** A felt sole drawn over the stones: no knock in it. */
+function felt(s0: Synth): void {
+  const s = dark(s0, 1500);
+  band(s, { at: 0, dur: 0.12, freq: [[0, 300], [0.05, 560], [0.12, 260]], q: 0.8, loud: [[0, 0], [0.035, 0.5], [0.07, 0.38], [0.12, 0]] });
+}
+
 /** The moment each size of swing is at its loudest, ms: heard.ts has it fall on the blow (`SoundAsk.lands`). */
 export const SWINGS = { 1: 100, 2: 100, 3: 180, 4: 220 } as const;
 
@@ -388,6 +394,7 @@ export const PATCHES = {
   // One that goes on legs of its own is heard at each foot he sets down (client/skin/figures.ts), and not by the two above.
   "foe.step.man": fx(150, -11, (s) => foot(s, 0.3)),
   "foe.step.heavy": fx(420, -6, (s) => foot(s, 1)),
+  "foe.step.felt": fx(130, -13, felt),
   // And swings.
   "foe.swing.1": fx(170, -14, (s) => swings(s, 0.15, SWINGS[1])),
   "foe.swing.2": fx(170, -12, (s) => swings(s, 0.45, SWINGS[2])),

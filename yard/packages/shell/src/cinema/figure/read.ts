@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { Hangs } from "./joints.ts";
-import { hangsIn, joined } from "./joints.ts";
+import { crouchIn, hangsIn, joined } from "./joints.ts";
 import type { Legs } from "./legs.ts";
 import { giveLegs } from "./legs.ts";
 
@@ -26,6 +26,8 @@ export type Figure = {
   readonly points: readonly Point[];
   /** What swings on it, by its joint's name (hangs.ts). */
   readonly hangs: Readonly<Record<string, Hangs>>;
+  /** How much of what a blow takes his hips down is his: little in a coat that lies on his legs to the ankle, which a bent knee would come through. */
+  readonly crouch: number;
 };
 export type Point = { readonly mesh: string; readonly at: number; readonly leg: boolean };
 
@@ -55,8 +57,8 @@ export function cornerOf(mesh: THREE.Mesh, i: number, into: THREE.Vector3): THRE
   return into.applyMatrix4(mesh.matrixWorld);
 }
 
-/** Not what it lies on: a hand hangs lower than the rest of it, and so does a coat, on the bone that is left over its legs. */
-const HANGS = /^(sleeve|fore|fist|weapon|root|skirt)/;
+/** Not what it lies on: a hand hangs lower than the rest of it, and so does a coat, on the bone that is left over its legs, and what swings on it. */
+const HANGS = /^(sleeve|fore|fist|weapon|root|skirt|hang)/;
 const LEG = /^(leg|shin|shoe)/;
 /** The bone that holds most of a corner. */
 export function holderOf(mesh: THREE.Mesh, at: number): string {
@@ -106,5 +108,5 @@ export function figureOf(scene: THREE.Group, animations: readonly THREE.Animatio
   }
   const legs = giveLegs(scene, low, high - low), every = Math.max(1, Math.floor(corners / ASKED));
   const points = meshes.filter((m) => !isWeapon(m) && !isHung(m)).flatMap((m) => Array.from({ length: Math.floor(m.geometry.getAttribute("position").count / every) }, (_, i) => ({ mesh: m.name, at: i * every, on: holderOf(m, i * every) }))).filter(({ on }) => !HANGS.test(on)).map(({ mesh, at, on }) => ({ mesh, at, leg: LEG.test(on) }));
-  return { scene, clips, tall: high - low, low, legs, points, hangs: hangsIn(scene) };
+  return { scene, clips, tall: high - low, low, legs, points, hangs: hangsIn(scene), crouch: crouchIn(scene) };
 }
