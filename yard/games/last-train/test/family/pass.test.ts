@@ -209,7 +209,7 @@ describe("Copycow played: a copy of your front carriage's card in your hand this
 
   it("puts them in the hand at the tier printed on it, there for the fight alone", () => {
     const { s, hand } = stood(game, { hand: ["coal_shovel"], cars: ["headbutt", "brace"] });
-    expect(words(game, s, hand[0]!)).toContain("Play: Put 2 copies of your front carriage's card in your hand this fight.");
+    expect(words(game, s, hand[0]!)).toContain("Play: Put 2 copies of your front carriage's card in your hand. They last only this fight.");
     const after = playsAsSaid(game, s, `play:${hand[0]!}`);
     const made = handOf(game, after).map((uid) => read(after, game).run.deck[uid as never]!);
     expect(made.map((c) => [c.card, c.tier, c.lifetime])).toEqual([["headbutt", 0, "encounter"], ["headbutt", 0, "encounter"]]);
@@ -345,7 +345,7 @@ describe("the repeats of one carriage", () => {
     expect(now(play(once, hand[2]!, null, game).state)).toBe(8);
   });
 
-  it("Friction: whenever a carriage repeats, 1 Heat for each time that carriage has activated this turn", () => {
+  it("a repeat heard can count the times that carriage has activated this turn, the repeat among them", () => {
     const game = gameWith({ salvage_crew: { coupled: [{ do: "on", hears: "repeat", then: [{ do: "heat", n: 1, per: "itsFires" }] }] }, headbutt: { coupled: [{ do: "activate", who: "front", times: 2 }] } });
     const { s } = stood(game, { hand: [], cars: ["brace", "headbutt", "salvage_crew"] });
     expect(chip(game, s, 3)).toBe("Whenever a carriage repeats, generate 1 Heat for each time it has activated this turn.");

@@ -210,12 +210,12 @@ export type Which = {
  * nothing takes this carriage off the train, no hook, card or fire, until hits have dealt it n in all. `carHolds`: any carriage takes up to n of a hit [most]. `decoy`: a
  * foe that goes for a carriage goes for this one. `saves`: a hit that would get past your Block destroys this carriage and
  * deals nothing, your Block kept too (`rest`: nor does any other until your next turn; `first` with `inFight`: a card that
- * has saved you once saves you no more this fight, whatever couples it again). `safe`: the carriages named can't
+ * has saved you so often saves you no more this fight, whatever couples it again). `safe`: the carriages named can't
  * be boarded or destroyed: one takes its part of a hit and stays. `worksBoarded`: a carriage with a foe aboard activates
  * all the same [any].
  *
  * Your hand: `keepHand`: it stays as your turn ends [any]. `handBack`: the last n cards you played this turn are back in it
- * as the next one starts [add]. `moreDraw`, `moreEnergy`: n more each turn, or fewer, from turn `from` on [add].
+ * as the next one starts, off the discard pile or the draw pile [add]. `moreDraw`, `moreEnergy`: n more each turn, or fewer, from turn `from` on [add].
  * `oweHealth`: you can play a card you can't pay for, at n health for each energy short [least]. `playCinders`: you can
  * play a Cinder: it costs 0, deals n and is gone [most]. `cheaper`: a card you play costs n less [add]. `comesBack`: a card
  * you play that costs energy comes back to your hand, and costs n less there this turn [add].
@@ -298,7 +298,7 @@ export type Share = { readonly of: Tally; readonly bps: number };
  *   or one Cinder of it, and `then` if anything went. `throw`: n Cinders on your next draw, or into your hand. `drawTo`:
  *   draw until you hold n. `shuffle`: the discard pile into the draw pile; an empty one is no shuffle, and nobody hears it.
  * - `couple`: n cards (or all) from the top of the draw pile, the top of the discard pile, those of carriages destroyed
- *   this fight (newest first, those still in the discard pile) or your hand couple on your empty carriages from the front,
+ *   this fight (newest first, wherever the card is now: the hand and the draw pile too) or your hand couple on your empty carriages from the front,
  *   free, as many as there is room for; one a card is laid on this turn is not empty. Which cards is settled as it begins,
  *   but off the draw pile it is the top one each time. Each activates as it couples, `times`
  *   times, but as your turn starts none does: its pass is about to come to them. No lay: `laid` counts none of them. Any

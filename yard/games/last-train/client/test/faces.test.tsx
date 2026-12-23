@@ -9,7 +9,7 @@
 // - every ticket the client draws, at every size of the grid, holds every card's words whole (the slice's gate,
 //   2026-12-15, screen.clipping: the Cash Cow's pick of the deck at 93 by 136 and the shed's at 96 by 146 at 1024 by
 //   768, where the Ash Hopper's words ran 2 to 20 px past their box);
-// - in a hand of five at 1728 by 934 they stand at 16 px on the glass.
+// - in a hand of five at 1728 by 934 they stand at 16 px on the glass, and no card has more words than a ticket has lines.
 //
 // From yard/:
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/faces.test.tsx --maxWorkers 2
@@ -22,7 +22,7 @@ import { TAKE_OUT_FACES } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import type { FaceMetrics, FaceWords, Measured } from "../../art/faces.ts";
-import { CHECKS, faceTexts, marksOf, titleWide, wordsHigh } from "../../art/faces.ts";
+import { CHECKS, faceTexts, linesOf, marksOf, titleWide, wordsHigh } from "../../art/faces.ts";
 import { game } from "../../content/index.ts";
 import { cardSides } from "../sides.ts";
 import { FOOT, WORDS_READ, cutOf, nameAt, nameMost, nameWide, wordSizes, wordsAt, wordsMost } from "../ticket.tsx";
@@ -133,6 +133,12 @@ describe("a card's ticket, at every size the client draws one", () => {
     const { w, h } = handFace(5, box);
     const small = FACES.filter((f) => (sizeOn(f, w, h, FOOT) ?? 0) < WORDS_READ.desk).map((f) => f.card);
     expect(small).toEqual([]);
+  });
+
+  // A card that needs more has too many words: fewer say it better than smaller ones.
+  it.each([{ words: 206, lines: 6 }, { words: 167, lines: 7 }])("has no card with more words than $lines lines, $words wide", ({ words, lines }) => {
+    const taken = (f: FaceWords): number => linesOf(f.text, high(f, words, WORDS_READ.desk), WORDS_READ.desk);
+    expect(FACES.filter((f) => taken(f) > lines).map((f) => `${f.title}: ${taken(f)}`)).toEqual([]);
   });
 
   it("draws the crate and the reward at their full size where the page is wide enough", () => {
