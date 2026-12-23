@@ -72,7 +72,7 @@ function keyOf(s: GameState): string {
   const t = trainOf(s);
   const names = (xs: readonly number[]): string => xs.map((u) => kindOf(s, u)).join();
   const cars = Object.entries(t.cars).map(([f, u]) => `${f}${kindOf(s, u as number)}`).join();
-  return [s.run.hp, e.turn, e.player.energy, e.player.block, names(e.piles.hand.map((h) => h.uid as number).sort((a, b) => kindOf(s, a).localeCompare(kindOf(s, b)))), names([...e.piles.discard] as number[]), names(e.piles.unseen as unknown as number[]), e.enemies.map((x) => `${x.uid}:${x.hp}:${x.block}:${JSON.stringify(x.statuses)}:${x.intent?.action}`).join(), cars, t.heat, t.drag, t.cab, JSON.stringify([Object.values(t.cows), t.alight, t.boarders, t.next, t.aim, t.turn.played])].join("|");
+  return [s.run.hp, e.turn, e.player.energy, e.player.block, names(e.piles.hand.map((h) => h.uid as number).sort((a, b) => kindOf(s, a).localeCompare(kindOf(s, b)))), names([...e.piles.discard] as number[]), names(e.piles.unseen as unknown as number[]), e.enemies.map((x) => `${x.uid}:${x.hp}:${x.block}:${JSON.stringify(x.statuses)}:${x.intent?.action}`).join(), cars, t.heat, t.drag, t.cab, JSON.stringify([Object.values(t.cows), t.alight, t.boarders, t.next, t.aim, t.turn.count])].join("|");
 }
 
 type Node = { readonly s: GameState; readonly actions: readonly Action[] };

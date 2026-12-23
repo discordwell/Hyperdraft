@@ -28,18 +28,18 @@ const eco = game.content.economy;
 const BUTT = actOf("headbutt", "coupled", "hit").n;
 const HEADBUTT = actOf("headbutt", "played", "hit").n;
 const BRACE_CAR = actOf("brace", "coupled", "block").n;
-const FLYWHEEL = actOf("flywheel", "coupled", "hitPer").n;
+const FLYWHEEL = actOf("flywheel", "coupled", "hit").n;
 const HAMMER = actOf("steam_hammer", "coupled", "hit").n;
 const SHOVEL = actOf("coal_shovel", "coupled", "heat").n;
 const SHOVEL_PLAYED = actOf("coal_shovel", "played", "heat").n;
 const SHOVEL_BETTER = actOf("coal_shovel", "played", "heat", 1).n;
-const WHISTLE = actOf("whistle_stop", "coupled", "hitPer").n;
-const JET = actOf("scalding_jet", "coupled", "hitAll").n;
-const POWDER = actOf("powder_car", "played", "hitAll").n;
-const POWDER_GOES = actOf("powder_car", "coupled", "hitAll").n;
-const VALVE = actOf("pressure_valve", "coupled", "spend").heat;
+const WHISTLE = actOf("whistle_stop", "coupled", "hit").n;
+const JET = actOf("scalding_jet", "coupled", "hit").n;
+const POWDER = actOf("powder_car", "played", "hit").n;
+const POWDER_GOES = actOf("powder_car", "coupled", "hit").n;
+const VALVE = Number(actOf("pressure_valve", "coupled", "spend").n);
 const TRIP = actOf("trip_hammer", "coupled", "hit").n;
-const KITCHEN = actOf("kitchen_car", "played", "hitPer").n;
+const KITCHEN = actOf("kitchen_car", "played", "hit").n;
 const COWHAND_CAR = actOf("cowhand", "coupled", "hit").n;
 /** The cows a better Cowhand puts aboard, played. */
 const COWS = actOf("cowhand", "played", "cows", 1).n;
@@ -51,8 +51,8 @@ const BLANKET_CAR = actOf("ash_blanket", "coupled", "block").n;
 const BLANKET = KINDS.ash_blanket.coupled[0].flatMap((a) => (a.do === "on" ? a.then : [])).flatMap((a) => (a.do === "block" ? [a.n] : []))[0]!;
 const BUCKSHOT = actOf("buckshot", "coupled", "hit") as { readonly n: number; readonly times: number };
 /** What a played Steer Into It deals for each Block it loses. */
-const STEERS = actOf("ram", "played", "ram").bps / 10_000;
-const DONE = KINDS.well_done.coupled[0].flatMap((a) => (a.do === "if" && a.when.is === "heat" ? [a.when.n] : []))[0]!;
+const STEERS = actOf("ram", "played", "hit").n;
+const DONE = actOf("well_done", "coupled", "if").when.least!;
 /** What a hit does to a Flagged foe. */
 const flags = (n: number): number => Math.floor((n * 3) / 2);
 
@@ -60,7 +60,7 @@ const HANGMAN = healthOf("hangman");
 const DROVERS = healthOf("drover");
 const TOWN_HP = healthOf("company_town");
 const FIRST_MODEL = FOES.company_town.data.town!.hp;
-const [MAN_FRONT, MAN_YOU] = [blow("committee_man", 1), blow("committee_man", 1, 1)];
+const [MAN_FRONT, MAN_YOU] = [blow("committee_man", 1), blow("chair", 1)];
 
 // ---- the setups --------------------------------------------------------------------------------------------------------
 
@@ -80,7 +80,7 @@ export const PROOFS: Proofs = {
   // ---- Wide open ---------------------------------------------------------------------------------------------------------
   "wide-more": {
     says: "fact",
-    shows: "Two Headbutts and the same turn's end with a Highball, then Wide open: once each and once in the next pass; or twice each and twice in the next pass, and then both burn up. With 2 energy left there is a Highball and no Wide open.",
+    shows: "Two Headbutts and the same turn's end with a Highball, then Wide open: once each and once in the next pass; or twice each and twice in the next pass, and then both burn up. With 2 energy left, and with 1, there is a Highball and no Wide open.",
     plays: [
       {
         setup: town([c("Head1", "headbutt"), c("Head2", "headbutt"), ...spare(18)]),
@@ -98,11 +98,11 @@ export const PROOFS: Proofs = {
           end(":wo"),
           now(events("wide:2", lit("Head1", 1, 2), lit("Head2", 2, 2), ...twice("Head1", 1, BUTT), ...twice("Head2", 2, BUTT), "highball:2", "build:2", ...twice("Head1", 1, BUTT), ...twice("Head2", 2, BUTT), "run:2")),
           end(),
-          // The Highball's Cinder burns in the hand. The first model has fallen, so the Town builds a third.
-          now(events(burnsUp("Head1", 1), burnsUp("Head2", 2), "burned:1/#21", "held:1", "build:3", "run:0"), car(1, null), car(2, null)),
+          // The Highball's Cinder burns in the hand.
+          now(events(burnsUp("Head1", 1), burnsUp("Head2", 2), "burned:1/#21", "held:1", "run:0"), car(1, null), car(2, null)),
         ],
       },
-      { setup: town([c("Head", "headbutt"), ...spare(14)]), script: [end("{Head}@1"), play("Spare5"), now(energy(t.highball), can(":hb", true), can(":wo", false))] },
+      { setup: town([c("Head", "headbutt"), ...spare(14)]), script: [end("{Head}@1"), play("Spare5"), now(energy(2), can(":hb", true), can(":wo", false)), play("Spare6"), now(energy(t.highball), can(":hb", true), can(":wo", false))] },
     ],
   },
   "wide-lose": {
@@ -125,10 +125,10 @@ export const PROOFS: Proofs = {
   },
   "wide-laid": {
     says: "yes",
-    shows: "With Bigger Whistle a Headbutt is laid and the lever goes to Wide open in one turn: it couples and activates, is set alight, and activates twice.",
+    shows: "With Cab Lantern a Headbutt is laid and the lever goes to Wide open in one turn: it couples and activates, is set alight, and activates twice.",
     plays: [
       {
-        setup: town([c("Head", "headbutt"), ...spare(14)], bolted("bigger_whistle")),
+        setup: town([c("Head", "headbutt"), ...spare(14)], bolted("cab_lantern")),
         script: [end("{Head}@1:wo"), now(events(couples("Head", 1), ...fires("Head", 1, [], BUTT), "wide:1", lit("Head", 1, 2), ...twice("Head", 1, BUTT), "highball:1", "build:1", ...twice("Head", 1, BUTT), "run:1"))],
       },
     ],
@@ -145,7 +145,7 @@ export const PROOFS: Proofs = {
     says: "no",
     shows: "With an empty train and the energy for it, Wide open can't be called. It can with a card laid that turn, or with one that rides.",
     plays: [
-      { setup: town(spare(15), bolted("bigger_whistle")), script: [now(can(":wo", false), can("{Spare1}@1:wo", true)), end("{Spare1}@1"), now(can(":wo", true))] },
+      { setup: town(spare(15), bolted("cab_lantern")), script: [now(can(":wo", false), can("{Spare1}@1:wo", true)), end("{Spare1}@1"), now(can(":wo", true))] },
     ],
   },
   // ---- alight ------------------------------------------------------------------------------------------------------------
@@ -373,11 +373,11 @@ export const PROOFS: Proofs = {
   },
   "later-energy": {
     says: "no",
-    shows: `Pressure Valve coupled spends Heat as the turn ends, and the pass after finds too little to spend. The turn starts with ${eco.energy + 1} energy and the one card it drew.`,
+    shows: `Pressure Valve coupled spends Heat as the turn ends, and again in the pass after. The turn starts with ${eco.energy + 2} energy, one for each, and the two cards it drew.`,
     plays: [
       {
         setup: town([c("Shovel", "coal_shovel"), c("Valve", "pressure_valve"), ...spare(13)]),
-        script: [play("Shovel"), end("{Valve}@1"), now(seen("heat", SHOVEL_PLAYED - VALVE), energy(eco.energy + 1), hand("Spare4", "Spare5", "Spare6", "Spare7", "Spare8", "Spare9"))],
+        script: [play("Shovel"), end("{Valve}@1"), now(seen("heat", SHOVEL_PLAYED - 2 * VALVE), energy(eco.energy + 2), hand("Spare4", "Spare5", "Spare6", "Spare7", "Spare8", "Spare9", "Spare10"))],
       },
     ],
   },
@@ -390,9 +390,8 @@ export const PROOFS: Proofs = {
         script: [
           end("{Mail}@1,{Whistle}@2"),
           now(events(couples("Mail", 1), couples("Whistle", 2), ...fires("Mail", 1), ...fires("Whistle", 2, [], WHISTLE), "later:1", "build:1", ...fires("Mail", 1), ...fires("Whistle", 2, [], WHISTLE), "run:2")),
-          // The last hit is what fells the model.
           end(":hb"),
-          now(events(...fires("Mail", 1), ...fires("Whistle", 2, [], 2 * WHISTLE), "highball:2", "later:1", "build:2", ...fires("Mail", 1), ...fires("Whistle", 2, [], FIRST_MODEL - 3 * WHISTLE), "run:2")),
+          now(events(...fires("Mail", 1), ...fires("Whistle", 2, [], 2 * WHISTLE), "highball:2", "later:1", "build:2", ...fires("Mail", 1), ...fires("Whistle", 2, [], WHISTLE), "run:2")),
         ],
       },
     ],
@@ -434,13 +433,13 @@ export const PROOFS: Proofs = {
   },
   "way-sight": {
     says: "fact",
-    shows: "With a model standing the sight can be set on the model and not on the Company Town. A Headbutt played at the Town hits it. The model felled, the sight can be set on the Town.",
+    shows: "With a model standing the sight can be set on the model and not on the Company Town. A Headbutt played at the Town hits it, and a Kitchen Car carriage hits what the sight is on. The model felled, the sight can be set on the Town.",
     plays: [
       {
-        setup: models([...spare(5), c("Card", "headbutt"), ...STRIKE, ...spare(7, 6)]),
+        setup: models([c("Cook", "kitchen_car"), ...spare(4), c("Card", "headbutt"), ...STRIKE, ...spare(7, 5)]),
         script: [
           now(canAim(1, true)),
-          end(),
+          end("{Cook}@1"),
           now(canAim(1, false), canAim(2, true)),
           play("Card", "Town"),
           now(foeHp("Town", townAfter(1) - HEADBUTT)),
@@ -598,7 +597,7 @@ export const PROOFS: Proofs = {
   },
   "catcher-when": {
     says: "fact",
-    shows: `Cowcatcher coupled, and the Drovers' ${blow("drover", 1)}: ${2 * COW_BETTER + COW_CAR} Block stops all of it and a cow climbs aboard, ${COW_BETTER + COW_CAR} lets some through and none does. Of two Committee Men's hits, the ${MAN_FRONT} on the carriage is stopped and the ${MAN_YOU} on you isn't: one cow.`,
+    shows: `Cowcatcher coupled, and the Drovers' ${blow("drover", 1)}: ${2 * COW_BETTER + COW_CAR} Block stops all of it and a cow climbs aboard, ${COW_BETTER + COW_CAR} lets some through and none does. Of the Committee's two hits, the ${MAN_FRONT} on the carriage is stopped and the ${MAN_YOU} on you isn't: one cow.`,
     plays: [
       ...[2, 1].map((big): Play => ({
         setup: drovers([c("Catch", "cowcatcher"), c("Big1", "cowcatcher", true), c("Big2", "cowcatcher", true), ...spare(7)]),

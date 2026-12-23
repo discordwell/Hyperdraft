@@ -344,13 +344,14 @@ describe("the mechanic contract's check, HG's holds", async () => {
     expect(await codes(withModules(writes, echo))).toEqual([["mechanic.carried", null]]);
   });
 
-  it("fails an offer between fights with no name or price, or one that gives an empty sentence", async () => {
+  it("fails an offer between fights with no name, a blank price or an empty sentence for what it gives, and passes one that asks nothing", async () => {
     const offers = (change: (o: ReturnType<NonNullable<M["hub"]>["menu"]>[number]) => object): M => ({ ...cairn, hub: { ...cairn.hub!, menu: (g, run, r) => cairn.hub!.menu(g, run, r).map((o) => ({ ...o, ...change(o) })) } });
     for (const change of [() => ({ gives: "" }), () => ({ name: "" }), () => ({ price: " " })]) {
       const game = withModules(offers(change), echo);
       const rich = { ...game, rules: { ...game.rules, mechanics: { ...game.rules.mechanics } } };
       expect(await codes(rich), String(change)).toEqual([["mechanic.hub-offer", null]]);
     }
+    expect(await codes(withModules(offers(() => ({ price: "" })), echo))).toEqual([]);
   });
 
   it("fails a game whose word for an elite's lead is empty", async () => {

@@ -84,13 +84,13 @@ export function foePage(kind: string): string | null {
 /** A fitting's wiki page by its key (`r:<key>`); null for a key the pack lacks. */
 export const trophyPage = (fitting: string): string | null => (fitting in game.content.relics ? `r:${fitting}` : null);
 
-/** The attribute that names a thing's wiki page on its anchor (ui/Tip.tsx `pageOfOpen`), or none. */
-export const thingAttr = (page: string | null): Readonly<Record<string, string>> => (page === null ? {} : { "data-thing": page });
+/** Where a stop of the road is explained, by its kind on the chart: the wiki names no happening. */
+export const roadPage = (kind: string | undefined): string => (kind === "pickup" ? "t:pick-up" : kind === "find" || kind === "wreck" ? "t:wreck" : "t:map");
 
 /** Where each kind of stop on the chart is explained, by the word the chart says for it. */
 function stopPages(): Readonly<Record<string, string>> {
   const map = game.content.map;
-  const pages = Object.values(map?.kinds ?? {}).flatMap(({ word, does }): (readonly [string, string])[] => {
+  const pages = Object.entries(map?.kinds ?? {}).flatMap(([kind, { word, does }]): (readonly [string, string])[] => {
     switch (does.does) {
       case "fight":
         return [[word, does.tier === "elite" ? "t:hard-fight" : "t:fight"]];
@@ -100,10 +100,8 @@ function stopPages(): Readonly<Record<string, string>> {
         return [[word, "t:water"]];
       case "fence":
         return [[word, "t:shop"]];
-      case "prize":
-        return [[word, "t:find"]];
-      case "mech":
-        return [[word, does.act === "offer" ? "t:the-offer" : "t:pick-up"]];
+      case "event":
+        return [[word, roadPage(kind)]];
       default:
         return [];
     }
@@ -126,6 +124,8 @@ const TITLED: Readonly<Record<string, string>> = {
   Sold: "t:shop",
   "Remove a card": "t:shop",
   "Remove it": "t:shop",
+  "Sell a card": "t:shop",
+  "What you owe": "t:map",
   "A carriage picked up": "t:pick-up",
   "No room for a carriage": "t:pick-up",
   Hidden: "t:smoke",
@@ -140,6 +140,13 @@ const TITLED: Readonly<Record<string, string>> = {
   Hook: "t:hook",
   Pull: "t:intent",
   Builds: "t:model",
+  "Freezes a carriage": "t:intent",
+  "Turns the train": "t:intent",
+  "Takes money": "t:intent",
+  "Halves your Heat": "t:heat",
+  "Tips a carriage": "t:intent",
+  "Cuts a carriage off": "t:intent",
+  "Kicks a carriage off": "t:intent",
   Junk: "t:intent",
 };
 
@@ -243,7 +250,7 @@ export function whyNot(m: Model, card: HandCard, words: TipWords): TipWords {
   return { ...words, line, more: { label: "Why?", go: () => openWhy(line, `Play ${card.name}`) } };
 }
 
-const SITS: Readonly<Record<"boarder" | "drag", string>> = { boarder: "sits out, a foe stands on it", drag: "sits out for Drag" };
+const SITS: Readonly<Record<"boarder" | "rest" | "drag", string>> = { boarder: "sits out, a foe stands on it", rest: "sits out the next pass", drag: "sits out for Drag" };
 
 /**
  * The fight as a refused action's Why sends it, in the game's words and only what the page shows: the hand, each carriage

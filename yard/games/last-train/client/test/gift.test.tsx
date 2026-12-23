@@ -22,7 +22,7 @@ function atSwitch(n = 5): Store<Shape> {
   for (let i = 0; i < 40 && (s.screen.screen !== "board" || s.run.map!.scenes === undefined); i++) s = s.screen.screen === "encounter" ? winFight(s).state : take(s, (observe(game, s).legal.find((l) => /^(skip|leave)/.test(l.key)) ?? observe(game, s).legal[0]!).key).state;
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
-  store.loadFixture({ inner: s, lays: [], seam: [] });
+  store.loadFixture({ inner: s, seam: [] });
   store.settleNow();
   return store;
 }

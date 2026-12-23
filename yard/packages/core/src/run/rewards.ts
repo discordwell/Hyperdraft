@@ -27,7 +27,7 @@ import { runCondition } from "./flags.ts";
 import type { EndingPanel } from "../events.ts";
 import { wordsOf } from "../text/words.ts";
 import type { OfferPlace } from "../mechanic.ts";
-import { applyHub, hubAtOf, hubOffers, mechOffer, mechOfferCards, mechOffersRelic, mechOfferTier, mechOfferWeight, mechRelicSuits, settleRun } from "../mechanic.ts";
+import { applyHub, hubAtOf, hubOffers, mechEarned, mechOffer, mechOfferCards, mechOfferTier, mechOfferWeight, mechOffersRelic, mechRelicSuits, settleRun } from "../mechanic.ts";
 import { dealFindOf, dealOnClose } from "./kit.ts";
 import { RACK, favorsOf, gainFavor } from "../engine/favors.ts";
 import { practise, restHealOf, topTier, workable } from "./off-duty.ts";
@@ -58,10 +58,12 @@ export function healRun(sim: Sim, n: number): number {
   return healed;
 }
 
+/** Money gained, or spent (`delta` below 0). What is gained is heard by the defining module (mechanic.ts `Mechanic.earned`). */
 export function gainGold(sim: Sim, delta: number): void {
   const run = sim.state.run;
   run.gold += delta;
   sim.log.emit({ e: "gold", delta, after: run.gold });
+  if (delta > 0) mechEarned(sim, delta);
 }
 
 /**

@@ -1276,7 +1276,10 @@ export const UNKNOWN_STOP: StopKind = "unknown";
  * - `event`: no fight and nothing of the chassis's own (delve's events, A4 r3, 2026-12-19; LN469, LN480): the day ends as
  *   the stop is entered, and what happens there is the game's modules' acts between fights (`HubActs`), which a module
  *   lists while the run stands on the stop, as acts the game gives (`HubOffer.forced`) so the board waits on one. `says`
- *   is what the map's tooltip says of it.
+ *   is what the map's tooltip says of it. `waits`: its own day waits instead, while any forced act is listed, and ends once
+ *   none is (run/map.ts `eventAt`), so the next row's scene plays after what happens here; an act there may start a fight
+ *   (mechanic.ts `HubActs.starts`), and the scenes the module names show as the run comes to it (`HubActs.scenes`). `worth`:
+ *   about what one is worth to a run, in health a fight, for the sim's players as they plan a route; no page shows it.
  */
 export type StopDoes =
   | { readonly does: "fight"; readonly tier: "normal" | "elite"; readonly cases?: readonly CaseId[]; readonly pays?: StopPay }
@@ -1284,7 +1287,7 @@ export type StopDoes =
   | { readonly does: "study" }
   | { readonly does: "fence" }
   | ({ readonly does: "prize"; readonly gold?: number; readonly relics?: number; readonly oneOf?: { readonly shows: number; readonly of: readonly PrizeThing[] } } & PrizeCard)
-  | { readonly does: "event"; readonly says: string }
+  | { readonly does: "event"; readonly says: string; readonly waits?: true; readonly worth?: number }
   /**
    * One thing or another, in one stop (harness unit HR's not-built; ask beast T3-map-rules (2), the story's Rest room):
    * entering it waits on the player's choice of one of `of` before the next row, and the one taken does what a stop of
@@ -1395,6 +1398,8 @@ export type MapRules = {
   readonly passed?: Readonly<Record<CaseId, FlagId>>;
   /** Scenes each played as the run comes to a row of an act's map, whatever stop it then takes. */
   readonly scenes?: readonly RowScene[];
+  /** The scenes of no row: what is said at an event stop that waits, as its module names them (mechanic.ts `HubActs.scenes`), by id. */
+  readonly stopScenes?: Readonly<Record<string, readonly EndingSlot[]>>;
   /** The lowest row each case may stand on, by case, counted from 0 as the spacing counts (a pool piece's own row). */
   readonly caseRows?: Readonly<Record<CaseId, number>>;
   /**
@@ -1441,12 +1446,13 @@ export type MapRules = {
    * one-way hop between other stops is taken at once either way. "rooms": every stop that is the one way on from a stop
    * the player has stood on this act, so the map is shown before each room after the act's first (beast LN676,
    * 2026-12-20: "the player sees the map before each room"); the act's first stop is still taken as the act opens.
+   * "acts": the first stop of every act but the run's first, so a new act opens on its map (last-train, 2026-12-23).
    * "acted": the one way on that a module's act on the board leaves, so the act ends on the map it was done on (delve,
    * 2026-12-22: a player's forge raise on the map started the next fight by itself).
    * Absent: every stop with one way on and nothing else to do before it is taken at once (WORDS.md rule 8). (delve
    * ADDENDUM 10 item 7, 2026-12-19.)
    */
-  readonly waits?: readonly ("last" | "idle" | "rooms" | "acted")[];
+  readonly waits?: readonly ("last" | "idle" | "rooms" | "acts" | "acted")[];
   /**
    * How an act after the first opens (only-skating T2 round 5, 2026-12-20; B5.14-seams: "instead of going from a force
    * battle to a force battle"). With "fork", a first row every path runs through (`spacing.through[0]`) whose kind deals

@@ -10,6 +10,8 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { EM } from "./phone/rect.tsx";
+import type { DrawnTrain } from "./road.tsx";
 import { ART } from "./shape.tsx";
 import { Filled, Front, PLACE, RAIL, aspectDrawn, findStaging } from "./staged.tsx";
 
@@ -22,9 +24,15 @@ const NEARER = 1.25;
 const GAP = 14;
 const FOOT = 6;
 /** The widest a ticket hangs, in px and of the area's width, and its words' sizes. */
-const TICKET = { desk: { w: 330, of: 0.22, px: 16, name: 20, pad: 12 }, phone: { w: 330, of: 0, px: 14, name: 16, pad: 8 } } as const;
-/** A ticket's sizes on that form. */
-export const ticketOf = (phone: boolean): (typeof TICKET)[keyof typeof TICKET] => TICKET[phone ? "phone" : "desk"];
+const TICKET = { desk: { w: 330, of: 0.22, px: 16, name: 20, pad: 12 }, phone: { w: 330, of: 0, px: 14, name: 16, pad: 8 }, narrow: { w: 330, of: 0, px: 12, name: 16, pad: 6 } } as const;
+/** A ticket's sizes on that form, `w` wide: three side by side on a small phone have theirs in the least type a rule is set in. */
+export const ticketOf = (phone: boolean, w = Infinity): (typeof TICKET)[keyof typeof TICKET] => TICKET[!phone ? "desk" : w < 170 ? "narrow" : "phone"];
+/** A fitting's name on a ticket `w` wide: its longest word whole, so "Superheater" stands smaller beside two others on a small phone. */
+export function ticketName(name: string, w: number, phone: boolean): number {
+  const t = ticketOf(phone, w);
+  const longest = Math.max(...name.split(/\s+|(?<=-)/).map((x) => x.length));
+  return Math.min(t.name, Math.floor((w - 2 * t.pad) / (longest * EM.caps)));
+}
 /** The tallest a fitting stands, of the area's height, the widest, of its ticket's width, the air it keeps under the line, and the px it stands at least, before the line where the ground is that low. */
 const STAND = { tall: 0.28, wide: 0.8, air: 8, least: 44 } as const;
 /** The train on the line behind: its engine's height, of the picture's. */
@@ -106,13 +114,13 @@ export const fittingH = (l: Pick<FindLayout, "stand">, w: number, aspect: number
 export type Found = { readonly relic: string; readonly name: string; readonly text: string; readonly key: ActionKey | null; readonly take: { readonly title: string; readonly line: string } };
 
 /** The place, its siding and the fittings on it, filling the area it stands in (`findLayout`, of that area); `finder`: who says so is there too. */
-export function FindPlace(props: { readonly l: FindLayout; readonly picture: string; readonly cars: readonly string[]; readonly found: readonly Found[]; readonly finder: boolean; readonly phone: boolean }) {
+export function FindPlace(props: { readonly l: FindLayout; readonly picture: string; readonly train: DrawnTrain; readonly found: readonly Found[]; readonly finder: boolean; readonly phone: boolean }) {
   const { l } = props;
   const near = l.pictureH * NEARER;
   return (
     <>
       <div style={{ position: "absolute", left: l.siding.x, width: l.siding.w, top: 0, bottom: 0 }}>
-        <Front s={findStaging(props.picture, props.cars, l.low, l.train)} />
+        <Front s={findStaging(props.picture, props.train, l.low, l.train)} />
       </div>
       {/* The siding: the place's own track, nearer. */}
       <div aria-hidden="true" style={{ ...at(l.siding), overflow: "hidden" }}>
@@ -154,7 +162,7 @@ const CSS = `
  */
 function Thing(props: { readonly f: Found; readonly l: FindLayout; readonly at: { readonly x: number; readonly w: number }; readonly phone: boolean }) {
   const { f, l } = props;
-  const t = ticketOf(props.phone);
+  const t = ticketOf(props.phone, props.at.w);
   const tip = useTip(f.take, { page: `r:${f.relic}` });
   const art = `relic/${f.relic}`;
   const aspect = aspectDrawn(art);
@@ -169,7 +177,7 @@ function Thing(props: { readonly f: Found; readonly l: FindLayout; readonly at: 
           </span>
         </span>
         <span className="ticket" style={{ position: "relative", flex: "none", boxSizing: "border-box", padding: `${t.pad - 2}px ${t.pad}px`, borderRadius: 8, border: "2px solid var(--game-ink-plum)", background: "var(--paper)", color: "var(--on-paper)", textAlign: "center" }}>
-          <span className="display" style={{ fontSize: t.name, lineHeight: 1.2 }}>
+          <span className="display" style={{ fontSize: ticketName(f.name, props.at.w, props.phone), lineHeight: 1.2 }}>
             {f.name}
           </span>
           {/* Read aloud, the name and what it does are two sentences, as the shell's own offer has them (ui/Offer.tsx). */}

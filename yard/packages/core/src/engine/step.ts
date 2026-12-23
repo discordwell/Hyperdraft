@@ -20,9 +20,9 @@ import type { GameState } from "../state.ts";
 import { cardUid, enemyUid } from "../ids.ts";
 import { cloneState } from "./clone.ts";
 import { createLog } from "./log.ts";
-import { defOf, encSim, faceOf } from "./lookup.ts";
+import { defOf, encSim } from "./lookup.ts";
 import { answersTo, giveAnswer } from "./answer.ts";
-import { actInTurn, cannotPlay, canPlayCard, finishEncounter, needsTarget, playCard, targetsOf } from "./encounter.ts";
+import { actInTurn, cannotPlay, canPlayCard, faceNow, finishEncounter, needsTarget, playCard, targetsOf } from "./encounter.ts";
 import { endTurn } from "./turn.ts";
 import type { HubAt } from "../mechanic.ts";
 import { applySetting, hubAtOf, mechActName, mechActProblem, mechActs, mechPlayProblem, mechPlayWays, payloadsOf, settingOffers } from "../mechanic.ts";
@@ -162,7 +162,7 @@ export function playActionsOf(es: EncSim): Action[] {
       for (const w of ways) out.push({ t: "play", card: uid, target: w.target, ...(w.how === "" ? {} : { how: w.how }) });
       continue;
     }
-    const face = faceOf(es.game, es.run, uid);
+    const face = faceNow(es, uid);
     if (face !== null && needsTarget(face)) {
       for (const target of targetsOf(es, uid, face)) out.push({ t: "play", card: uid, target });
     } else {

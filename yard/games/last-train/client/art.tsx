@@ -23,10 +23,12 @@
 import type { ArtTable, Drawn, Size, StageTable } from "../../../packages/shell/src/game.ts";
 import { hashId, pick } from "../../../packages/shell/src/art/seed.ts";
 import { game } from "../content/index.ts";
+import { drawnAs } from "../content/keys.ts";
 import type { CardData, Paint } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import type { Aspect } from "./shape.tsx";
 import { ART } from "./shape.tsx";
+import { folk, folkAspect, isFolk } from "./folk.tsx";
 import { gaitOf } from "./rail/ride.ts";
 import { SIZES, type FinalSize } from "./sizes.tsx";
 import type { Act } from "./skin.tsx";
@@ -69,7 +71,7 @@ const CARD_KINDS: ReadonlySet<string> = new Set(Object.keys(game.content.cards))
  */
 export function figureId(key: string): string | null {
   if (key === "hero" || key === ART.hero) return HERO_ART;
-  if (key.startsWith("enemy/")) return key.slice("enemy/".length) || null;
+  if (key.startsWith("enemy/")) return drawnAs(key.slice("enemy/".length)) || null;
   return /^[a-z0-9_]+$/.test(key) ? key : null;
 }
 
@@ -108,7 +110,13 @@ export function figureUrl(key: string, pose: string): string | null {
   return p === null ? null : (FINALS[`char.${id}.${p}`] ?? null);
 }
 
-/** The pose a figure's picture for a pose is of. Null: it has no picture. */
+/** The pose a figure's picture for a pose is of, by its key. Null: it has no picture. */
+export function drawnPose(key: string, pose: string): string | null {
+  const id = paintedId(key);
+  return id === null ? null : id === ART.flat ? "idle" : poseOf(id, pose);
+}
+
+/** `drawnPose` of a painted id. */
 function poseOf(id: string, pose: string): string | null {
   const has = (p: string) => FINALS[`char.${id}.${p}`] !== undefined;
   if (has(pose)) return pose;
@@ -353,20 +361,21 @@ function logo(key: string): Drawn {
 /** Anything else: a framed box with a diagonal, so a missing picture is plain to see. */
 const missing: Drawn = (size) => svg(size, `<rect x="1" y="1" width="${n(size.w - 2)}" height="${n(size.h - 2)}" fill="${DRAW.wash}" stroke="${DRAW.line}" stroke-width="2"/><path d="M0 0L${n(size.w)} ${n(size.h)}" stroke="${DRAW.line}"/>`, `0 0 ${n(size.w)} ${n(size.h)}`, "none");
 
-/** The stand-in of a figure's id: Daisy, the train's own, or a foe. */
+/** The stand-in of a figure's id: Daisy, someone who stands by the line (folk.tsx), the train's own, or a foe. */
 function figureStandIn(id: string): Drawn {
+  if (isFolk(id)) return folk(id);
   if (id === HERO_ART || id === "herd") return cow();
   const v = vehicleOf(id);
   return v === null ? foe(`enemy/${id}`) : vehicle(id, v);
 }
 
 /** What a key stands in as, by its kind: for the look test, which holds every kind to a drawing of its own. */
-export type StandInKind = "cow" | "foe" | Vehicle | "place" | "panel" | "card" | "fitting" | "logo" | "missing";
+export type StandInKind = "cow" | "folk" | "foe" | Vehicle | "place" | "panel" | "card" | "fitting" | "logo" | "missing";
 
 export function standInKind(key: string): StandInKind {
   const char = /^char\/([a-z0-9_]+)\/[a-z0-9_]+$/.exec(key);
   const id = char !== null ? char[1]! : figureId(key);
-  if (id !== null) return id === HERO_ART || id === "herd" ? "cow" : (vehicleOf(id) ?? "foe");
+  if (id !== null) return isFolk(id) ? "folk" : id === HERO_ART || id === "herd" ? "cow" : (vehicleOf(id) ?? "foe");
   if (key.startsWith("bg/")) return "place";
   if (key.startsWith("panel/") || key.startsWith("scene/")) return "panel";
   if (key.startsWith("card/")) return "card";
@@ -457,6 +466,7 @@ export const aspectOf: Aspect = (key) => {
   const id = figureId(key);
   if (id === null) return FOE.w / FOE.h;
   if (id === HERO_ART || id === "herd") return COW.w / COW.h;
+  if (isFolk(id)) return folkAspect(id);
   const v = vehicleOf(id);
   return v === null ? FOE.w / FOE.h : VEHICLE[v].w / VEHICLE[v].h;
 };

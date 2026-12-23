@@ -27,6 +27,11 @@ import { tablesFromData } from "../../../tools/art/catalog.ts";
 import type { ArtTables, Picture, Skip } from "../../../tools/art/jobs.ts";
 import { SIZE, cap, cardPicture, isSkip, relicPicture, sentence } from "../../../tools/art/jobs.ts";
 import { personBust } from "../../../tools/art/people.ts";
+import type { GrownFigure, Like } from "./grown.ts";
+import { readGrown } from "./grown.ts";
+
+/** The grown game's cards, foes, riders and fittings, in the words their pictures were painted from (take-in.ts). */
+const GROWN = readGrown();
 
 const WORLD = "a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train";
 const LEFT = "three-quarter view facing screen-left";
@@ -77,10 +82,12 @@ const PAINT = {
   bone: "bone white, the colour of the cars that work the train itself or guard it",
   // Codex's smoke lilac, #BCA2FA (LN375).
   ash: "a soft pale smoke lilac, the colour of the cars that burn Cinders",
+  // #F7A6C8 (client/skin.tsx).
+  pink: "a soft candy pink, the colour of the cars that carry cows",
 } as const;
 
 /** A paint's colour in one word, for "no other part of the car is painted <colour>". */
-const COLOUR = { lemon: "yellow", azure: "blue", jade: "green", bone: "white", ash: "lilac" } as const satisfies Record<keyof typeof PAINT, string>;
+const COLOUR = { lemon: "yellow", azure: "blue", jade: "green", bone: "white", ash: "lilac", pink: "pink" } as const satisfies Record<keyof typeof PAINT, string>;
 
 type Car = { readonly name: string; readonly what: string; readonly firing?: string; readonly flatcar?: true };
 
@@ -396,6 +403,7 @@ const CARS: Readonly<Record<string, Car>> = {
     "azure",
     "the domed lid flung right up and back on its hinge, and one great tongue of pale blue flame with a lemon heart roaring up out of the bowl and bending forward over its rim toward screen-left; the horned fork swinging on its hook",
   ),
+  ...Object.fromEntries(Object.entries(GROWN.cards).map(([id, c]) => [`car_${id}`, enamelled(`${c.name}'s car`, c.car, c.paint, c.work)])),
 };
 
 const ENGINE_LOOK =
@@ -449,6 +457,11 @@ const MACHINES: Readonly<Record<string, Machine>> = {
     },
   },
 };
+
+/** The idle's share of the hero's, which sets a grown figure's pixels (not the size it is drawn at), by what it was painted beside. */
+const PIXELS: Readonly<Record<Like, number>> = { machine: 1.3, train: 1.1, imp: 1.6, devil: 1.7, horseman: 1.5, animal: 1.2, cow: 1.1, cows: 1.1 };
+/** A foe or a rider of the grown game. The words that frame it are the kit's (the painter's README), so these are what it is, not its whole prompt. */
+const grownFigure = (f: GrownFigure) => ({ name: f.name, kind: f.who, look: f.look, from: "idle" as const, ...(f.wide === true ? { wide: true } : {}), height: PIXELS[f.like], poses: f.poses });
 
 /** What the story's scenes share: who is in them as the packet paints them, and where a wide window cuts them. */
 const STORY = {
@@ -611,6 +624,7 @@ export const art: GameArt = {
         hit: "struck from screen-left: thrown back onto its haunches, head twisted away and jaws shut, legs splayed, tail tucked; exact profile facing screen-left",
       },
     },
+    ...Object.fromEntries([...Object.entries(GROWN.foes), ...Object.entries(GROWN.riders)].map(([id, f]) => [id, grownFigure(f)])),
     // The engine and each car are figures of the stage: the shell stands each by its feet and its height, so a car
     // coupling on, firing and leaving are the stage's own beats. Their pictures are made below (`vehicles`), in a
     // vehicle's own words; these rows give the finals their facing and their pixels, and the handoff their words.
@@ -800,6 +814,114 @@ export const art: GameArt = {
       act: 3,
       scene: `Side-on and close under a deep bottle-green sky, ${STORY.engine} tears toward screen-left on its rails, its stack streaming lemon-white sparks. ${STORY.daisyShort} stands on the open footplate with her forehead against the long throttle lever, pushing it wide open. Beside her a small round-bellied soot-black imp with a jade-green neckerchief throws a shovel of coal into the glowing firebox with his whole body, grinning with joy. Far ahead at the left of the picture a tall wooden trestle bridge burns from end to end, lemon-white flames with pale lime edges, and far off on a ridge behind the train a tall rider on a dark horse watches. ${STORY.band}`,
       cast: [CAST.daisy, CAST.engine, CAST.stoker],
+    },
+    // The stops between the fights (the bible's Unknown stops and the Devil's offers, 2026-12-22): each a whole scene, found
+    // by its scene's key (client/pages.tsx `panelKey`).
+    a1_desk: {
+      act: 1,
+      scene: `A lost property office for cattle, standing out in the open beside the railway with no building round it: one long worn wooden counter in the dead grass, and behind it a wall of deep wooden shelves twice as high as a cow. The shelves are crammed with what cows lose: bells, horns, ear tags, milk pails, one lace-up boot, an umbrella; and among the luggage, on the middle shelf, two real cows lie folded up with a big blank paper tag tied to an ear each, quite patient, one with a cobweb from her horn to the wall. At the counter one small grey imp in sleeve garters and tiny round spectacles writes in a ledger without looking up. At the right edge of the picture the open footplate of ${STORY.engine} rolls slowly by on its rails toward screen-left, only the cab end of it in the picture: ${STORY.daisyShort} leans out of it, looking along the shelves. The Low Country at dusk: pale dust and grey-green dead grass, bone-white fences far off, a deep violet sky paling to a cold blue along the horizon. ${STORY.band}`,
+      cast: [CAST.daisy, CAST.engine],
+    },
+    a1_form: {
+      act: 1,
+      // Mirrored after the painting: the engine heads toward screen-left.
+      scene: `A little wooden signal box on tall stilts stands close beside the line, and a thin grey imp in a pale green eyeshade leans so far out of its window that only his boots are still inside, holding down to the train a sheet of bare paper as long as a towel and a pen on a string. At the right edge of the picture the open footplate of ${STORY.engine} rolls slowly by on its rails toward screen-left, only the cab end of it in the picture: ${STORY.daisyShort} stands on it, her head level with his, and looks at the pen, not at him. Behind him in the box the shelves bulge with rolled papers, and a drift of loose sheets has grown up round the feet of the stilts like snow. The Low Country at dusk: pale dust and grey-green dead grass, bone-white fences far off, a deep violet sky paling to a cold blue along the horizon. ${STORY.band}`,
+      cast: [CAST.daisy, CAST.engine],
+    },
+    a1_trough: {
+      act: 1,
+      scene: `In the middle of pale dead grass stands one long clean iron trough heaped high with the only good feed for a thousand miles: deep green clover, fat pale oats and small lemon flowers, with a soft clear light on it. The trough stands on the plate of a great cattle weighing scale, whose tall steel dial with a needle and bare face rises behind it, and at its far end a neat ramp leads up into a little dark shed with its door just open. On a low flat car behind the engine, at the right, three real cows stretch their necks out toward the feed as far as necks go; ${STORY.daisyShort}, on the footplate in front of them, has seen the scale and has not moved. The Low Country at dusk: pale dust and grey-green dead grass, bone-white fences far off, a deep violet sky paling to a cold blue along the horizon. ${STORY.band}`,
+      cast: [CAST.daisy, CAST.herd, CAST.engine],
+    },
+    a1_yard: {
+      act: 1,
+      scene: `A yard where dead locomotives have been left: two long rows of old steam engines, all of one make, pale ash-grey and lilac-grey, sunk to their axles in tall dead weeds, their stacks leaning, their round lamps blank, nose down like horses asleep on their feet. A family of black crows has a nest in the nearest one's stack and looks out of it, offended. The line runs between the rows, and down it, at the right, comes ${STORY.engine} with its lamp lit, whole and bright; ${STORY.daisyShort} on its footplate has her head low, and on the flat car behind her an old brown ox with long pale horns and a broken half of a wooden yoke has taken a long look and shut his eyes. The Low Country at dusk: pale dust and grey-green dead grass, bone-white fences far off, a deep violet sky paling to a cold blue along the horizon. ${STORY.band}`,
+      cast: [CAST.daisy, CAST.buck, CAST.engine],
+    },
+    a1_deal: {
+      act: 1,
+      // Mirrored after the painting: the engine heads toward screen-left.
+      scene: `Side-on and close: at the left a very tall gentleman in white shirtsleeves and a raspberry-pink waistcoat, with pale ash-grey skin, a white moustache and two short bone horns through his wide hat, rides a great black horse at an easy walk beside the train, his saddlebags hanging open. On the flat of one gloved hand he holds out across the gap a perfect little railway carriage no bigger than a hat, its windows lit, as you hold out sugar to a horse; from the open saddlebag behind his knee stick a bundle of folded bare papers with raspberry wax seals, a steel steam whistle and a glass jar with one small lemon-white flame in it. At the right edge of the picture the open footplate of ${STORY.engine} rolls slowly by on its rails toward screen-left, only the cab end of it in the picture: ${STORY.daisyShort} looks at the little carriage, not at him, and her ears are back. The Low Country at dusk: pale dust and grey-green dead grass, bone-white fences far off, a deep violet sky paling to a cold blue along the horizon. ${STORY.band}`,
+      cast: [CAST.daisy, CAST.devil, CAST.engine],
+    },
+    a2_wages: {
+      act: 2,
+      // Mirrored after the painting: the engine heads toward screen-left.
+      scene: `The foot of an immense iron-blue factory wall, windowless as a cliff, and in it, very low down, one tiny barred pay window with a light in it. A queue of grey imps in overalls waits along the wall from the window to the edge of the picture: the first few are young, the next have grey beards, and the ones nearest the window have white beards that reach the ground, with cobwebs from their hats to the wall. A pale hand comes out between the bars holding one very small coin. At the right edge of the picture the open footplate of ${STORY.engine} rolls slowly by on its rails toward screen-left, only the cab end of it in the picture: a small round-bellied soot-black imp with a jade-green neckerchief, leaning right off its step by one arm, has his other hand stretched out toward the window as they go by, and ${STORY.daisyShort} holds him by the back of his neckerchief in her teeth. The Steerworks at night: pale slag flats, chimneys and cranes in iron-blue silhouette, furnace mouths burning blue-white, an iron-blue sky full of white steam. ${STORY.band}`,
+      cast: [CAST.stoker, CAST.daisy, CAST.engine],
+    },
+    a2_store: {
+      act: 2,
+      // Mirrored after the painting: the engine heads toward screen-left.
+      scene: `A company shop open on one side to the railway, like a stage: under one hard white lamp a small grey imp in a striped apron, with a pencil behind each ear, stands on a box at a steel cash register three times his own size and beams. Behind him, under three glass domes on a counter, gleam three splendid engine parts of azure-blue enamel and pale steel: a bell, a valve wheel, a whistle. Everything else in the shop is paper: blank slips on spikes, in bundles, in drifts up to the ceiling, and one paper roll that has run out of the till, over the counter, off the step and away along the track side out of the picture. At the right edge of the picture the open footplate of ${STORY.engine} rolls slowly by on its rails toward screen-left, only the cab end of it in the picture: ${STORY.daisyShort} looks along the paper to see where it ends. The Steerworks at night: pale slag flats, chimneys and cranes in iron-blue silhouette, furnace mouths burning blue-white, an iron-blue sky full of white steam. ${STORY.band}`,
+      cast: [CAST.daisy, CAST.engine],
+    },
+    a2_grill: {
+      act: 2,
+      scene: `A grand steakhouse beside the line, all lit up: a long low building of dark slate-blue boards with tall windows of lemon-white light, and on its roof the outline of a smiling cow in pale steel tubes, wearing a cook's hat. In every window stands the black shape of a diner with two short horns and a napkin, knife and fork upright, and every one of them has turned to look out at the train. In front, large, two low open flat cars roll by toward screen-left: five real cows stand on them shoulder to shoulder, all staring very hard the other way, straight at us, with wide eyes; and an old brown ox with long pale horns and a broken half of a wooden yoke has put his big head in front of the smallest one's face so that she can't see. The Steerworks at night: pale slag flats, chimneys and cranes in iron-blue silhouette, furnace mouths burning blue-white, an iron-blue sky full of white steam. ${STORY.band}`,
+      cast: [CAST.buck, CAST.herd, CAST.engine],
+    },
+    a2_bar: {
+      act: 2,
+      // Mirrored after the painting: the engine heads toward screen-left.
+      scene: `A saloon bar with no saloon: one polished dark slate-blue counter with a pale steel rail runs along beside the railway line, dead level with the footplate, from one edge of the picture to the other and out of sight. Behind it shelves of milk: tall bottles, short bottles and churns, white and cool in clear light. A stout grey imp barman with a splendid white moustache, a white apron and a cloth over his arm has just sent a tall glass of milk sliding along the counter, and it keeps up with the train, a small splash standing up behind it. At the right edge of the picture the open footplate of ${STORY.engine} rolls slowly by on its rails toward screen-left, only the cab end of it in the picture: ${STORY.daisyShort} has her head out over the bar and watches the glass come alongside, her lips already out. The Steerworks at night: pale slag flats, chimneys and cranes in iron-blue silhouette, furnace mouths burning blue-white, an iron-blue sky full of white steam. ${STORY.band}`,
+      cast: [CAST.daisy, CAST.engine],
+    },
+    a2_union: {
+      act: 2,
+      // Mirrored after the painting: the engine heads toward screen-left.
+      scene: `A meeting of a rail gang in the lee of a slag heap, round one hanging lamp: nine stout grey imps in overalls sit on kegs and sleepers in a ring, their long hammers stacked in the middle like tent poles, their tin lunch pails open beside them and every pail empty. On an upturned crate stands the smallest of them, a very serious imp in spectacles with a hand bell, holding up his arm for a vote, and every arm in the ring has gone up with his; two of the gang have put up both. One has seen the train and nudges the next. At the right edge of the picture the open footplate of ${STORY.engine} rolls slowly by on its rails toward screen-left, only the cab end of it in the picture: ${STORY.daisyShort} looks out over their heads. The Steerworks at night: pale slag flats, chimneys and cranes in iron-blue silhouette, furnace mouths burning blue-white, an iron-blue sky full of white steam. ${STORY.band}`,
+      cast: [CAST.daisy, CAST.buck, CAST.engine],
+    },
+    a2_deal: {
+      act: 2,
+      // Mirrored after the painting: the engine heads toward screen-left.
+      scene: `Side-on and close: at the left a very tall gentleman in white shirtsleeves and a raspberry-pink waistcoat, with pale ash-grey skin, a white moustache and two short bone horns through his wide hat, rides a great black horse beside the train and holds out a pen, handle first, with a small polite bow from the saddle. In his other hand is the top of a contract, a strip of bare pale paper that has unrolled over his arm, down the horse's flank and away behind them both along the ground, on and on, out of the picture, with one raspberry wax seal as big as a dinner plate hanging from it. At the right edge of the picture the open footplate of ${STORY.engine} rolls slowly by on its rails toward screen-left, only the cab end of it in the picture: ${STORY.daisyShort} has followed the paper with her eyes all the way back and has not looked at the pen. The Steerworks at night: pale slag flats, chimneys and cranes in iron-blue silhouette, furnace mouths burning blue-white, an iron-blue sky full of white steam. ${STORY.band}`,
+      cast: [CAST.daisy, CAST.devil, CAST.engine],
+    },
+    a3_moon: {
+      act: 3,
+      scene: `The whole middle of the picture is one gigantic lime-green full moon standing on the crest of a bare hill, so near that its craters are as big as ponds, and across its face, high up, one small scuffed hoofprint. The railway line runs up the hill straight at it, and the crest curls up at the end like a ramp. In front, near us, one low open flat car rolls toward screen-left with the two old oxen on it, one brown and one grey, each with long pale horns and half of the same broken wooden yoke on his neck; they stand side by side with their backs half turned to us and their heads tipped back at the same angle, looking up at it. Over the Moon at night: high dark-green range under a deep bottle-green sky with thin green smoke, and far off at the left one low bright line of lemon first light, the rim. ${STORY.band}`,
+      cast: [{ file: "panel.a2_late.png", who: "Buck and Bright, the two old oxen, each with half of one yoke" }, CAST.engine],
+    },
+    a3_wait: {
+      act: 3,
+      // Mirrored after the painting: the engine heads toward screen-left.
+      scene: `A level crossing on the open range at night, its long white gate shut across a cart road. Behind the gate, politely waiting for the train to go by, sits Death in a small neat black pony trap: a tall lean figure in a plain long dust coat of pale grey, with the clean white skull of a longhorn steer for a face, a scythe laid across his knees with a little cloth tied over its blade; an old pale horse, all ribs, stands in the shafts and crops the grass. He lifts his wide flat hat to the train like an old neighbour. At the right edge of the picture the open footplate of ${STORY.engine} rolls slowly by on its rails toward screen-left, only the cab end of it in the picture: ${STORY.daisyShort} looks across at him and gives him one short nod. Over the Moon at night: high dark-green range under a deep bottle-green sky with thin green smoke, and far off at the left one low bright line of lemon first light, the rim. ${STORY.band}`,
+      cast: [CAST.daisy, CAST.engine],
+    },
+    a3_auction: {
+      act: 3,
+      // Mirrored after the painting: the engine heads toward screen-left.
+      scene: `An auction held out on the dark range beside the line: on a high auctioneer's stand built up on a railway handcar stands the Cash Cow, exactly as in the reference, with a small wooden hammer in her teeth, raised to strike. Round her stand the lots, each with a blank ticket tied on: a grandfather clock, a stuffed pike in a case, a church bell, a single wagon wheel, a throne. In front of her are six neat rows of empty folding chairs in the grass, and in the very middle one sits one vulture, holding up a paddle. At the right edge of the picture the open footplate of ${STORY.engine} rolls slowly by on its rails toward screen-left, only the cab end of it in the picture: ${STORY.daisyShort} watches from the footplate, taking care not to nod. Over the Moon at night: high dark-green range under a deep bottle-green sky with thin green smoke, and far off at the left one low bright line of lemon first light, the rim. ${STORY.band}`,
+      cast: [{ file: "char.trader.idle.png", who: "the Cash Cow, who sells from a handcar" }, CAST.daisy, CAST.engine],
+    },
+    a3_tent: {
+      act: 3,
+      // Mirrored after the painting: the engine heads toward screen-left.
+      scene: `A great white revival tent stands on the dark range beside the line with its front thrown open and a clear lemon-white light pouring out of it. Inside, rows and rows of round white sheep on benches sing with their eyes shut and their mouths wide open. On a barrel at the tent's mouth stands the preacher, a very thin old billy goat with a long white beard, in a black coat and a white collar, his front hooves up on a lectern, one of them flung out to point straight at the engine. A sheep at the end of the front row holds out a steel collection plate toward the train. At the right edge of the picture the open footplate of ${STORY.engine} rolls slowly by on its rails toward screen-left, only the cab end of it in the picture: ${STORY.daisyShort} looks behind her to see who he means. Over the Moon at night: high dark-green range under a deep bottle-green sky with thin green smoke, and far off at the left one low bright line of lemon first light, the rim. ${STORY.band}`,
+      cast: [CAST.daisy, CAST.engine],
+    },
+    a3_wreck: {
+      act: 3,
+      // Mirrored after the painting: the engine heads toward screen-left.
+      scene: `In deep dark-green grass beside the line lies an old steam locomotive on its side, from long ago, a rounder and smaller make than ours, pale lilac-grey, grown over with weeds and small white flowers, two of its cars behind it folded into the bank. Its round lamp is still alight: one thin lemon beam goes out from it low over the grass, straight toward the bright line of the rim at the left, and never reaches it. A small round-bellied soot-black imp with a jade-green neckerchief has got down and stands in front of its firebox door, his shovel planted, his neckerchief off and held in both hands. At the right edge of the picture the open footplate of ${STORY.engine} rolls slowly by on its rails toward screen-left, only the cab end of it in the picture, moving at a crawl: ${STORY.daisyShort} has her head bowed. Over the Moon at night: high dark-green range under a deep bottle-green sky with thin green smoke, and far off at the left one low bright line of lemon first light, the rim. ${STORY.band}`,
+      cast: [CAST.stoker, CAST.daisy, CAST.engine],
+    },
+    a3_camp: {
+      act: 3,
+      scene: `A riders' camp on the dark range, just left, with nobody in it: a small neat fire of lemon-white flame in a ring of stones, a steel coffee pot on it steaming hard, five tin cups set round it, one of them knocked over and still rolling, five bedrolls thrown open, five pairs of tall boots standing in a row. Three black saddle horses are tied to a rail behind and look at the empty boots. Far off on the skyline five tiny figures in long white underwear are running for the hills. At the right edge of the picture the open footplate of ${STORY.engine} rolls slowly by on its rails toward screen-left, only the cab end of it in the picture: ${STORY.daisyShort} looks down at the camp, and beside her a small round-bellied soot-black imp with a jade-green neckerchief is already holding out a mug. Over the Moon at night: high dark-green range under a deep bottle-green sky with thin green smoke, and far off at the left one low bright line of lemon first light, the rim. ${STORY.band}`,
+      cast: [CAST.daisy, CAST.stoker, CAST.engine],
+    },
+    a1_points: {
+      act: 1,
+      scene: `A railway switch in the dead grass, the track dividing in two: one line runs on level into the distance, and the other, the left one, goes round a bend and stops short in the air at the broken end of a trestle over a dark gully, plain to see. Between them, big in the middle of the picture, a lean dun-coloured steer with one crumpled horn stands on his four legs, leaning a shoulder against the tall steel switch lever with his front hooves crossed, a straw in his mouth, an old lilac waistcoat with folded pale paper money sticking out of its pocket. He nods toward the broken line with a wide, warm, far too honest smile. At the right edge of the picture the open footplate of ${STORY.engine} rolls slowly by on its rails toward screen-left, only the cab end of it in the picture, coming up behind him: ${STORY.daisyShort} looks out with one eyebrow up. The Low Country at dusk: pale dust and grey-green dead grass, bone-white fences far off, a deep violet sky paling to a cold blue along the horizon. ${STORY.band}`,
+      cast: [CAST.daisy, CAST.engine],
+    },
+    a1_sorry: {
+      act: 1,
+      scene: `By a siding in the dead grass stands the lean dun-coloured steer with one crumpled horn and the old lilac waistcoat, the same one, on his four legs with his head hung low, looking up at the train from under his brows, very sorry and rather hopeful. On his head is a wide grey cowhand's hat much too big for him, that rests on his ears. Behind him, badly hidden under a bit of sacking, lies a heap of shining new engine parts of pale steel and azure-blue enamel, with drag marks in the dust that lead away from it to a far-off railway line. At the left edge of the picture is the back part of ${STORY.engine} that runs toward screen-left on its rails: its long boiler runs off the left edge of the picture, and only its open footplate, the back end of it, is whole in the picture, so that whoever is on it looks back toward the right at what the train is passing: ${STORY.daisyShort} looks down at him for a long moment. The Low Country at dusk: pale dust and grey-green dead grass, bone-white fences far off, a deep violet sky paling to a cold blue along the horizon. ${STORY.band}`,
+      cast: [{ file: "panel.a1_points.png", who: "the steer at the points" }, CAST.daisy, CAST.engine],
     },
     // The ending (bible a3-end), a line a picture: out over the cattle guard, into a morning.
     a3_end_1: {
@@ -1060,7 +1182,12 @@ export function artTables(ctx: TableCtx): ArtTables {
   const cards = Object.entries(CARD_WORDS)
     .filter(([id]) => id in ctx.content.cards)
     .map(([id, subject]) => cardPicture({ key: `card/${id}`, file: `card.${id}`, subject, game: art.game }, ctx.recipe));
-  const own = [...vehicles(ctx), ...rider(ctx, "devil"), ...rider(ctx, "devil_rider"), ...cards, clinkerBust(ctx)];
+  // Ahead of the content too: a picture may come before its card.
+  const grown = [
+    ...Object.entries(GROWN.cards).map(([id, c]) => cardPicture({ key: `card/${id}`, file: `card.${id}`, subject: c.card, game: art.game }, ctx.recipe)),
+    ...Object.entries(GROWN.fittings).map(([id, f]) => relicPicture({ key: `relic/${id}`, file: `relic.${id}`, subject: f.object }, ctx.recipe)),
+  ];
+  const own = [...vehicles(ctx), ...rider(ctx, "devil"), ...rider(ctx, "devil_rider"), ...cards, ...grown, clinkerBust(ctx)];
   const mine = new Map(own.map((p) => [p.key, p]));
   // Every place is painted into `painted/`, where `compose/plates.py` puts its horizon on the rail's row and its roadbed.
   const plated = (p: Picture | Skip): Picture | Skip => (!isSkip(p) && p.kind === "place" ? { ...p, out: `painted/${p.file}.png` } : p);

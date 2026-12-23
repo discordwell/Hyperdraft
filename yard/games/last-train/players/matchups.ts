@@ -4,10 +4,14 @@
 // and the share of the fights over by the end of turns 1, 2 and 3; so what beats everything shows, and what never wins.
 //
 //   node games/last-train/players/matchups.ts --set hopper [--builds a,b] [--fights a3_devil,...] [--seeds 24] [--from 0]
-//        [--bot t2|c3|highball] [--steps 3000] [--threads 7] [--regular] [--with 'cards.ash_blanket.mech.train.coupled.0=[...]'] [--watch CARD] [--out rows.jsonl]
+//        [--bot t2|c3|highball] [--steps 3000] [--threads 7] [--cap 3] [--regular] [--with 'cards.ash_blanket.mech.train.coupled.0=[...]'] [--watch CARD] [--out rows.jsonl]
 //
 // --watch CARD adds the share of the fights the card was laid in. --with puts one content value in place of the game's (JSON, as the forks' `sets` do; again for another), so a number is
-// tried before it is written. A build plays every fight at the health its set says. Rows go to --out, one a fight.
+// tried before it is written. A build plays every fight at the health its set says. Rows go to --out, one a fight. --cap N
+// plays the first N turns and no more, and says what is left of the foes' health then; --top N prints only the N builds that
+// leave the least. So every pair of fittings is tried on one strong train:
+//
+//   node games/last-train/players/matchups.ts --set pairs-heat --cap 3 --seeds 1 --steps 150 --threads 4 --top 20
 
 import { appendFileSync } from "node:fs";
 import { cpus } from "node:os";
@@ -22,16 +26,16 @@ import { applySets, loadPack } from "./forks.ts";
 import { Highballer } from "./decks.ts";
 import type { Build } from "./builds.ts";
 import { SETS } from "./builds.ts";
-import { fightStart, playFight } from "./record.ts";
+import { fightStart, foesShare, playFight } from "./record.ts";
 
 type Unit = { readonly set: string; readonly build: string; readonly fight: FightKey; readonly nth: number };
-type Row = Unit & { readonly won: boolean; readonly lost: number; readonly turns: number; readonly capped: boolean; readonly wide: number; readonly highballs: number; readonly laid: readonly string[] };
+type Row = Unit & { readonly won: boolean; readonly lost: number; readonly turns: number; readonly left: number; readonly capped: boolean; readonly wide: number; readonly highballs: number; readonly laid: readonly string[] };
 
 const { values: o } = parseArgs({
   args: isMainThread ? process.argv.slice(2) : (workerData as { argv: string[] }).argv,
   options: {
     set: { type: "string", default: "hopper" }, builds: { type: "string" }, fights: { type: "string" }, seeds: { type: "string", default: "24" }, from: { type: "string", default: "0" },
-    bot: { type: "string", default: "t2" }, steps: { type: "string", default: "3000" }, threads: { type: "string", default: String(Math.max(1, cpus().length - 1)) }, regular: { type: "boolean", default: false }, with: { type: "string", multiple: true, default: [] }, out: { type: "string" }, watch: { type: "string" },
+    bot: { type: "string", default: "t2" }, steps: { type: "string", default: "3000" }, threads: { type: "string", default: String(Math.max(1, cpus().length - 1)) }, cap: { type: "string" }, top: { type: "string" }, regular: { type: "boolean", default: false }, with: { type: "string", multiple: true, default: [] }, out: { type: "string" }, watch: { type: "string" },
   },
 });
 
@@ -54,9 +58,9 @@ async function play(units: readonly Unit[], tell: (r: Row) => void): Promise<voi
       caseId: fight(u.fight), deck, hp: set.hp, maxHp: 80, flatcars: b.flatcars, relics: (b.fittings ?? []).map((f: FittingKey) => fitting(f)),
       ...(b.berth === undefined ? {} : { berths: { berth_1: b.berth } }), seed: mix(mixString(u.fight), u.nth) >>> 0, difficulty: o.regular ? "regular" : "hard",
     });
-    const { record: r } = playFight({ game, bot }, start, { tag: u.set, deck: u.build, player: o.bot, seed: u.nth }, { probe: false });
+    const { record: r, end } = playFight({ game, bot }, start, { tag: u.set, deck: u.build, player: o.bot, seed: u.nth }, { probe: false, ...(o.cap === undefined ? {} : { cap: Number(o.cap) }) });
     const levers = r.turns.map((t) => t.lever);
-    tell({ ...u, won: r.won, lost: set.hp - Math.max(0, r.hpEnd), turns: r.turns.length, capped: r.capped, wide: levers.filter((l) => l === "wide").length, highballs: levers.filter((l) => l === "highball").length, laid: r.turns.flatMap((t) => t.laid) });
+    tell({ ...u, won: r.won, lost: set.hp - Math.max(0, r.hpEnd), turns: r.turns.length, left: r.won ? 0 : foesShare(end), capped: r.capped, wide: levers.filter((l) => l === "wide").length, highballs: levers.filter((l) => l === "highball").length, laid: r.turns.flatMap((t) => t.laid) });
   }
 }
 
@@ -64,6 +68,8 @@ if (isMainThread) {
   const set = SETS[o.set];
   if (set === undefined) throw new Error(`no set ${o.set}: ${Object.keys(SETS).join(", ")}`);
   const builds = o.builds?.split(",") ?? Object.keys(set.builds);
+  const unknown = builds.filter((b) => set.builds[b] === undefined);
+  if (unknown.length > 0) throw new Error(`no build ${unknown.join(", ")} in ${o.set}`);
   const fights = (o.fights?.split(",") as FightKey[] | undefined) ?? set.fights;
   const units = Array.from({ length: Number(o.seeds) }, (_, i) => i + Number(o.from)).flatMap((nth) => fights.flatMap((f) => builds.map((build): Unit => ({ set: o.set, build, fight: f, nth }))));
   const rows: Row[] = [];
@@ -91,10 +97,12 @@ if (isMainThread) {
   const by = (n: number, xs: readonly Row[]): string => String(Math.round(100 * mean(xs.map((r) => (r.won && r.turns <= n ? 1 : 0))))).padStart(4);
   for (const f of [...fights, ...(fights.length > 1 ? ["all"] : [])]) {
     console.log(`\n${f}${" ".repeat(Math.max(1, 22 - f.length))}won%  hp lost  turns | over by turn 1   2   3   4 | highballs wide (a fight)${o.watch === undefined ? "" : ` | ${o.watch} laid in`}`);
-    for (const b of builds) {
-      const xs = rows.filter((r) => r.build === b && (f === "all" || r.fight === f));
+    const of = (b: string): Row[] => rows.filter((r) => r.build === b && (f === "all" || r.fight === f));
+    const left = new Map(builds.map((b) => [b, mean(of(b).map((r) => r.left))]));
+    for (const b of o.top === undefined ? builds : [...builds].sort((x, y) => left.get(x)! - left.get(y)!).slice(0, Number(o.top))) {
+      const xs = of(b);
       const n1 = (g: (r: Row) => number): string => mean(xs.map(g)).toFixed(1);
-      console.log(`  ${b.padEnd(20)}${String(Math.round(100 * mean(xs.map((r) => (r.won ? 1 : 0))))).padStart(4)}  ${n1((r) => r.lost).padStart(7)}  ${n1((r) => r.turns).padStart(5)} |            ${by(1, xs)}${by(2, xs)}${by(3, xs)}${by(4, xs)} | ${n1((r) => r.highballs).padStart(6)} ${n1((r) => r.wide).padStart(6)}${o.watch === undefined ? "" : `          | ${String(Math.round(100 * mean(xs.map((r) => (r.laid.includes(o.watch!) ? 1 : 0))))).padStart(3)}%`}`);
+      console.log(`  ${b.padEnd(20)}${String(Math.round(100 * mean(xs.map((r) => (r.won ? 1 : 0))))).padStart(4)}  ${n1((r) => r.lost).padStart(7)}  ${n1((r) => r.turns).padStart(5)} |            ${by(1, xs)}${by(2, xs)}${by(3, xs)}${by(4, xs)} | ${n1((r) => r.highballs).padStart(6)} ${n1((r) => r.wide).padStart(6)}${o.cap === undefined ? "" : ` | ${String(Math.round(100 * left.get(b)!)).padStart(3)}% left`}${o.watch === undefined ? "" : `          | ${String(Math.round(100 * mean(xs.map((r) => (r.laid.includes(o.watch!) ? 1 : 0))))).padStart(3)}%`}`);
     }
   }
   console.log(`\n${rows.length} fights, ${o.seeds} seeds, ${o.regular ? "Regular" : "Hard"}, ${o.bot}, ${Math.round((performance.now() - t0) / 1000)} s${o.with.length === 0 ? "" : `, with ${o.with.join(" ; ")}`}`);

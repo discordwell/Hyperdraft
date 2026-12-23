@@ -9,10 +9,10 @@
 
 import type { Action } from "./actions.ts";
 import type { CardDef, CardFace, CaseTier, RelicDef } from "./content.ts";
-import type { Amount, Effect } from "./ops.ts";
+import type { Amount, EconomyField, Effect } from "./ops.ts";
 import type { UnitRef } from "./events.ts";
 import type { StatusId } from "./statuses.ts";
-import type { ActionId, CardId, CardUid, EnemyId, EnemyUid, RelicId } from "./ids.ts";
+import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, RelicId } from "./ids.ts";
 import type { CardNow, EncSim, EventLog, Game, Sim } from "./rules.ts";
 import type { DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, GameState, MapStop, ModuleWord, RunState, StopId } from "./state.ts";
 import type { CardSymbol } from "./symbols.ts";
@@ -68,6 +68,13 @@ export type FallenFoe = { readonly was: EnemyState; readonly behind: readonly En
 
 /** A foe's attack as its move says it: what each hit deals before statuses, how many hits, and the words on it. */
 export type FoeAttack = { readonly amount: number; readonly times: number; readonly flags: readonly string[] };
+
+/**
+ * What a foe's word to a module lands for where its number is a hit's (`Mechanic.enemyOp.hit`): `n`, before any status
+ * counts. `now`: it is that one hit on the player as the fight stands, and the intent shows a hit (last-train: 2 for each
+ * loaded carriage); else the intent keeps the word, its number the hit's (a brake thrown for 40 from the front carriage only).
+ */
+export type WordHit = { readonly n: number; readonly now: boolean };
 
 /** A trait a rule puts on a foe for as long as it says so (`FoeRules.traits`). */
 /** `n`: its number, drawn beside its mark (steps off, cards come back). */
@@ -278,7 +285,7 @@ export type OfferPlace = {
 };
 
 /**
- * One thing a module offers between fights (X4b): its payload, and its name and price as the board says them; `gives`,
+ * One thing a module offers between fights (X4b): its payload, and its name and price ("" where it asks nothing) as the board says them; `gives`,
  * what taking it makes, in a sentence (delve's forge: the card's words a tier up), where the name alone does not say.
  * `forced`: the game gives it, and the player takes it before going on: while one is listed the board offers only the
  * forced acts, no way on and no day's action (only-skating T4 fixer, 2026-12-13; LN318, LN319: the dark gods' gift given
@@ -288,13 +295,17 @@ export type OfferPlace = {
  * that stop waits (`choosingAt`): taking it is the stop's one choice, so it ends the day as the stop's rest would
  * (delve's bunk, 2026-12-22). Every other act leaves the day as it was.
  * `leave`: this one may be left, in a module whose other offers are only to be taken (`HubActs.leave` says it of them
- * all): delve's dig on stands beside its forge. `worth`: its price for the sim's players, as `HubActs.leave.worth` is,
- * read on the run it is offered on. 0 or less: the cheap policy leaves it.
+ * all): delve's dig on stands beside its forge. Its `worth` is its price for the sim's players, as `HubActs.leave.worth`
+ * is, read on the run it is offered on. 0 or less: the cheap policy leaves it.
  * `heals`: it is a better rest (mothlight's warm bed, 2026-12-22): the health it gives this run now and the gold it asks,
  * in numbers for the sim's players, which weigh it as the rest it stands beside. Its words stay in `price` and `gives`.
+ * `worth`: what the module reckons it is worth to this run, in health a fight, for the sim's players (`HubActs.leave`), where
+ * that hangs on the run and its payload alone does not say. The observation carries it and no page shows it.
+ * `NEVER_WORTH`: they never take it (a way back to the choice before, which would be chosen again).
  */
-export type HubOffer = { readonly payload: string; readonly name: string; readonly price: string; readonly gives?: string; readonly forced?: true; readonly instead?: true; readonly leave?: { readonly worth: number }; readonly heals?: HubHeal };
+export type HubOffer = { readonly payload: string; readonly name: string; readonly price: string; readonly gives?: string; readonly forced?: true; readonly instead?: true; readonly leave?: { readonly worth: number }; readonly worth?: number; readonly heals?: HubHeal };
 export type HubHeal = { readonly hp: number; readonly gold: number };
+export const NEVER_WORTH = -1000;
 
 /**
  * Where a module's acts between fights are listed (`HubActs.menu`): the board; a reward screen, the run's opening
@@ -380,6 +391,15 @@ export type HubActs<R extends Json = Json> = {
    * Absent: the kind's words.
    */
   readonly stands?: (game: Game, run: RunState, r: R | null, stop: MapStop) => { readonly name?: string; readonly says: string } | null;
+  /** The scenes (content `MapRules.stopScenes`) an event stop that waits shows as the run comes to it, by id. Absent: none. */
+  readonly scenes?: (game: Game, run: RunState, r: R | null, stop: MapStop) => readonly string[];
+  /**
+   * A fight the act just taken on the board starts, once its run state is kept: at an event stop, in the place of what is
+   * left of its day, which ends as that fight's rewards do. The module forgets it as the fight closes. Absent, or null: none.
+   */
+  readonly starts?: (game: Game, run: RunState, r: R | null) => CaseId | null;
+  /** What the run owes or is owed further up the line, each in a sentence, as the map says them (`MapView.owes`). Absent: nothing. */
+  readonly owes?: (game: Game, run: RunState, r: R | null) => readonly string[];
 };
 
 /**
@@ -591,6 +611,13 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * relic's "pay 75 and stay at 1"). The defining module's only. Absent: she is lost.
    */
   readonly keepsUp?: (es: EncSim, s: S) => boolean;
+  /**
+   * What the module's run adds to one of the run's numbers (run/economy.ts), beside the relics' own changes, read from the
+   * run as it stands. The defining module's only. Absent: nothing.
+   */
+  readonly economy?: (game: Game, run: RunState, field: EconomyField) => number;
+  /** The run has earned money, `n` of it, wherever it came from: what it owes takes its part here, with `gainGold`. The defining module's only. */
+  readonly earned?: (sim: Sim, r: R | null, n: number) => R;
   /** Whether a run may be offered this relic now, as it stands: one that would do nothing for it is not. The defining module's only. Absent: any. */
   readonly offersRelic?: (game: Game, run: RunState, relic: RelicId) => boolean;
   /** Whether a relic suits what the run holds now: a hard fight's and a boss's choice always has one that does, while one is left to offer. The defining module's only. Absent: none is looked for. */
@@ -603,6 +630,12 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * never below 0. Read without changing the state; a risk module's under the L62 comparison. Absent: nothing off.
    */
   readonly costLess?: (es: EncSim, s: S, card: CardUid, face: CardFace) => number;
+  /**
+   * The face a hand card with none of its own (junk) is played with now, or null where it can't be: the defining module's
+   * only (last-train's Slingshot: "You can play Cinders"). Its cost, its target and its play are read off it as off any
+   * card's. Read without changing the state. Absent: none, and junk is never played.
+   */
+  readonly junkFace?: (es: EncSim, s: S, card: CardUid) => CardFace | null;
   /**
    * What a hand card's counted words come to now, where it counts one of the module's things (ask beast T5-card-now:
    * "(15 now)" in the hand and the text game), and the words of its text it stands `after`; null where it counts none.
@@ -653,12 +686,15 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * An enemy's operation `{ op: "mech", id, ev, n }` naming this module (X4b; ops.ts MechOp): what it does to the
    * module's state (delve's rime, a move with no hit), and its words in an intent, a clause ("rimes 1 block"). `now` is
    * the n its intent shows and says in play, from the n as written and the foe as it stands (beast, 2026-12-22: a boss
-   * whose hits grow says a turn ahead what his next one comes to). Absent: n as written.
+   * whose hits grow says a turn ahead what his next one comes to). Absent: n as written. `hit`: what a word whose number
+   * is a hit's lands for (`WordHit`) at the n it shows, as the fight stands; null for a word that deals none. `text` is
+   * then given what that comes to with every status counted (`lands`).
    */
   readonly enemyOp?: {
     readonly apply: (es: EncSim, s: S, ev: string, n: number, by: EnemyUid | null) => void;
-    readonly text: (ev: string, n: number) => string;
+    readonly text: (ev: string, n: number, lands?: number) => string;
     readonly now?: (es: EncSim, s: S, ev: string, n: number, by: EnemyUid) => number;
+    readonly hit?: (es: EncSim, s: S, ev: string, n: number, by: EnemyUid) => WordHit | null;
   };
   /** What a foe does by a rule of its own beside its moves (`FoeRules`; delve, 2026-12-22). Absent: a foe is its moves. */
   readonly foes?: FoeRules<S>;
@@ -1503,10 +1539,36 @@ export function payShort(es: EncSim, health: number): void {
   m.shortOf?.pay(es, mechState(es, m), health);
 }
 
-/** Whether the defining module keeps her up at 0 health (`keepsUp`). */
+/** Whether the defining module keeps her up at 0 health (`keepsUp`), whatever took the health: a risk module's hook may have. */
 export function mechKeepsUp(es: EncSim): boolean {
   const m = (es.game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining;
-  return m?.keepsUp?.(es, mechState(es, m)) === true && es.run.hp > 0;
+  if (m?.keepsUp === undefined) return false;
+  let kept = false;
+  ownWrite(es.game, es.run, es.enc, () => void (kept = m.keepsUp!(es, mechState(es, m))));
+  return kept && es.run.hp > 0;
+}
+
+/** What the defining module's run adds to a run number (`economy`). */
+export function mechEconomy(game: Game, run: RunState, field: EconomyField): number {
+  const m = (game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining;
+  return m?.economy?.(game, run, field) ?? 0;
+}
+
+/** The defining module hears that the run earned money (`earned`). */
+export function mechEarned(sim: Sim, n: number): void {
+  const m = (sim.game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining;
+  if (m?.earned === undefined) return;
+  const next = m.earned(sim, mechRunState(sim.state.run, m), n);
+  sim.state.run.mech = { ...(sim.state.run.mech ?? {}), [m.id]: next };
+}
+
+/** The fight an act just taken starts (`HubActs.starts`), the first module's that names one. */
+export function hubStarts(game: Game, run: RunState): CaseId | null {
+  for (const m of modulesOf(game)) {
+    const kase = m.hub?.starts?.(game, run, mechRunState(run, m)) ?? null;
+    if (kase !== null) return kase;
+  }
+  return null;
 }
 
 /** Whether the defining module lets a run be offered this relic (`offersRelic`). */
@@ -1534,6 +1596,13 @@ export function mechCostLess(es: EncSim, card: CardUid, face: CardFace): number 
     if (less !== undefined) n += Math.max(0, guarded(es, m, "costLess", () => less(es, mechState(es, m), card, face)));
   }
   return n;
+}
+
+/** The face the defining module gives a hand card that has none (`junkFace`), or null. */
+export function mechJunkFace(es: EncSim, card: CardUid): CardFace | null {
+  // The engine's own rule tests play on a game built by hand with no modules.
+  const m = (es.game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining;
+  return m?.junkFace?.(es, mechState(es, m), card) ?? null;
 }
 
 /** A hand card's words with what each module's count in them comes to now (`amountNow`): "for each spin on the bar (9 now)". */
@@ -1585,8 +1654,9 @@ export function runAfterHit(es: EncSim, hit: LandedOnYou): void {
 
 /**
  * X4c: each module's say as a cleared room would end, defining then risk (a risk module's under the L62 comparison),
- * while it has held the room open fewer than its `most` times this fight. True when someone it brought now stands: the
- * room is not cleared. A say that brings no one is not counted.
+ * while it has held the room open fewer than its `most` times this fight. True when the room does not end as cleared:
+ * someone a say brought now stands, or what it did ended the fight itself (last-train's herd, felled with the last foe,
+ * runs the player down). A say that brings no one is not counted.
  */
 export function runCleared(es: EncSim): boolean {
   const heard = hearing === null ? [] : [...hearing.heard];
@@ -1598,7 +1668,7 @@ export function runCleared(es: EncSim): boolean {
     guarded(es, m, "cleared", () => c.say(es, mechState(es, m), heard));
     if (es.enc.enemies.length > 0) es.enc.held = { ...(es.enc.held ?? {}), [m.id]: held + 1 };
   }
-  return es.enc.enemies.length > 0;
+  return es.enc.outcome !== null || es.enc.enemies.length > 0;
 }
 
 /** Ask 3: the turn's draw after each module's say. */
@@ -1842,10 +1912,16 @@ export function mechEnemyOpNow(es: EncSim, op: { readonly id: MechanicId; readon
   return now === undefined || by === null ? n : guarded(es, m, "enemyOp.now", () => now(es, mechState(es, m), op.ev, n, by));
 }
 
-/** The module's words for an enemy's `mech` operation, a clause; in play, `at` whose it is, at the n it shows. An enemy's takes a whole number (the module words it). */
-export function mechEnemyOpText(game: Game, op: { readonly id: MechanicId; readonly ev: string; readonly n: Amount }, at?: { readonly es: EncSim; readonly by: EnemyUid | null }): string {
+/** What an enemy's `mech` operation whose number is a hit's lands for (`enemyOp.hit`), at the n it shows; null for one that deals none. */
+export function mechEnemyOpHit(es: EncSim, op: { readonly id: MechanicId; readonly ev: string }, n: number, by: EnemyUid): WordHit | null {
+  const { m, op: take } = enemyOpOf(es.game, op.id);
+  return take.hit === undefined ? null : guarded(es, m, "enemyOp.hit", () => take.hit!(es, mechState(es, m), op.ev, n, by));
+}
+
+/** The module's words for an enemy's `mech` operation, a clause: as written, or in play at the n it shows (`n`) and what a word whose number is a hit's lands for (`lands`). An enemy's takes a whole number (the module words it). */
+export function mechEnemyOpText(game: Game, op: { readonly id: MechanicId; readonly ev: string; readonly n: Amount }, now?: { readonly n: number; readonly lands?: number }): string {
   if (typeof op.n !== "number") throw new Error(`an enemy's mech operation ${op.id}.${op.ev} takes a whole number, not an amount per a count`);
-  return enemyOpOf(game, op.id).op.text(op.ev, at === undefined ? op.n : mechEnemyOpNow(at.es, op, op.n, at.by));
+  return enemyOpOf(game, op.id).op.text(op.ev, now?.n ?? op.n, now?.lands);
 }
 
 /** The module a card's `mech` operation names, with its `cardOp`; throws for one the game lacks or that takes none. */

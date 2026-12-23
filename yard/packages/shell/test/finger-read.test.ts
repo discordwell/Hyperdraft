@@ -1,5 +1,5 @@
 // A finger held on a card of the hand (ui/hand/finger.ts): along the row it reads each card it passes, and up out of the
-// row it takes the card it read last along it.
+// row it takes the card it read last along it, or the one it held if it went straight out.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { READ_MS, readByFinger } from "../src/ui/hand/finger.ts";
@@ -21,20 +21,21 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** A finger held on the second card, at its middle, that then goes through `way`. */
-function held(way: readonly (readonly [x: number, y: number])[]) {
+/** A finger held on a card, at its middle, that then goes through `way`. */
+function held(way: readonly (readonly [x: number, y: number])[], uid: (typeof CARDS)[number] = 12) {
+  const from = 50 + 100 * CARDS.indexOf(uid);
   const said: { read: (number | null)[]; lifted: number | null } = { read: [], lifted: null };
   const at = (type: string, x: number, y: number) => Object.assign(new Event(type), { pointerId: 1, isPrimary: true, pointerType: "touch", button: 0, clientX: x, clientY: y }) as unknown as PointerEvent;
   readByFinger({
-    event: { pointerId: 1, clientX: 150, clientY: 330, timeStamp: performance.now() } as PointerEvent,
-    uid: 12,
+    event: { pointerId: 1, clientX: from, clientY: 330, timeStamp: performance.now() } as PointerEvent,
+    uid,
     under: (x) => CARDS[Math.max(0, Math.min(3, Math.floor(x / 100)))]!,
     row: () => ({ top: 300, bottom: 350 }),
     read: (uid) => said.read.push(uid),
     lift: (uid) => (said.lifted = uid),
   });
   vi.advanceTimersByTime(READ_MS + 200);
-  let [x, y]: readonly [number, number] = [150, 330];
+  let [x, y]: readonly [number, number] = [from, 330];
   for (const [tx, ty] of way) {
     // A finger's moves come a few px apart.
     const n = Math.ceil(Math.hypot(tx - x, ty - y) / 5);
@@ -52,6 +53,10 @@ describe("a finger held on a card of the hand", () => {
       expect(said.lifted, `${to}`).toBe(12);
       expect(said.read.filter((r) => r !== 12 && r !== null), `${to}`).toEqual([]);
     }
+  });
+
+  it("carries that card straight to a place far along and hardly above the row", () => {
+    for (const to of [[-100, 280], [-200, 290], [0, 270]] as const) expect(held([to], 14).lifted, `${to}`).toBe(14);
   });
 
   it("reads each card it passes along the row, a finger's drift up or down with it, and then lifts the one read last", () => {

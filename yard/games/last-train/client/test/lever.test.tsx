@@ -18,7 +18,7 @@ import { CINDER, card, fight as fightId, fitting, foe as foeId } from "../../con
 import { startState } from "../../content/starts.ts";
 import { ROOMS } from "../../content/fights.ts";
 import { fightStart, trainOf } from "../../players/record.ts";
-import { CHIP_W, chipsAt, shownAhead, workOf } from "../ahead.tsx";
+import { CHIP_W, badgeRect, chipsAt, shownAhead, workOf } from "../ahead.tsx";
 import { aspectOf } from "../art.tsx";
 import { Fight, fightKeys } from "../fight.tsx";
 import { client } from "../index.tsx";
@@ -29,7 +29,7 @@ import { CONTROL } from "../shape.tsx";
 import { aimsOf, endsOf, enemyPlate, orderFrom, presentedHand } from "../table.tsx";
 import { madeBy } from "../slice.tsx";
 import { readTaught } from "../taught.tsx";
-import { sightOver } from "./sight.ts";
+import { sightOver, signsOf } from "./sight.ts";
 
 const placeOf = (kind: string) => (game.content.enemies as unknown as Record<string, { mech: { train: { at: "ahead" | "alongside" | "aboard" } } }>)[kind]!.mech.train.at;
 const NOTCHES: readonly Lever[] = ["end", "highball", "wide"];
@@ -77,8 +77,8 @@ const press = (s: LtState, key: string): LtState => {
 };
 const legalOf = (s: LtState) => client.engine.legal(client.engine.observe(s));
 
-const start = (key: FightKey, deck: readonly CardKey[], relics: readonly FittingKey[] = []): LtState => ({ inner: fightStart(game, { caseId: fightId(key), deck: deck.map((k) => ({ card: card(k), tier: 0 })), relics: relics.map(fitting), hp: 60, maxHp: 80, flatcars: 5, seed: 11 }), lays: [], seam: [] });
-const slag = (n = 3): LtState => ({ inner: startState(game, "slag", seed(n)), lays: [], seam: [] });
+const start = (key: FightKey, deck: readonly CardKey[], relics: readonly FittingKey[] = []): LtState => ({ inner: fightStart(game, { caseId: fightId(key), deck: deck.map((k) => ({ card: card(k), tier: 0 })), relics: relics.map(fitting), hp: 60, maxHp: 80, flatcars: 5, seed: 11 }), seam: [] });
+const slag = (n = 3): LtState => ({ inner: startState(game, "slag", seed(n)), seam: [] });
 const withEnergy = (s: LtState, energy: number): LtState => {
   const out = structuredClone(s) as { inner: { screen: { enc: { player: { energy: number } } } } };
   out.inner.screen.enc.player.energy = energy;
@@ -102,7 +102,7 @@ describe("a notch of the lever", () => {
         for (const n of NOTCHES) {
           const key = endsOf(m.legal)[KEY[n]];
           if (key === null) continue;
-          const said: TurnAhead = shownAhead(m, { on: "lever", notch: n, turn: enc.turn }, null, () => false)!;
+          const said: TurnAhead = shownAhead(m, { on: "lever", notch: n, turn: enc.turn }, null)!;
           const after = press(s, key);
           const then = foesNow(after);
           for (const e of enc.enemies) {
@@ -152,13 +152,13 @@ describe("a notch of the lever", () => {
     expect(drawn(pulled, (m) => ({ ...m, obs: { ...m.obs!, fight: { ...m.obs!.fight!, end: null } } })).filter((e) => e.attrs["data-gone"] !== undefined).length).toBe(marks.length);
   });
 
-  it("asks the price the rules ask, cheaper with Bigger Whistle, and at too little energy is drawn but can't be pressed, and says why", () => {
+  it("asks the price the rules ask, a highball's less with Bigger Whistle, and at too little energy is drawn but can't be pressed, and says why", () => {
     const deck: readonly CardKey[] = ["headbutt", "headbutt", "brace", "headbutt", "rivet_gun", "brace"];
     const coupledOne = (s: LtState): LtState => press(press(s, legalOf(s).find((l) => l.action.t === "lay")!.key), endsOf(legalOf(press(s, legalOf(s).find((l) => l.action.t === "lay")!.key))).endTurn!);
     const plain = client.engine.observe(coupledOne(start("a2_gang", deck))).fight!.pulls;
     const whistle = client.engine.observe(coupledOne(start("a2_gang", deck, ["bigger_whistle" as FittingKey]))).fight!.pulls;
     expect(whistle.highball.energy).toBeLessThan(plain.highball.energy);
-    expect(whistle.wide.energy).toBeLessThan(plain.wide.energy);
+    expect(whistle.wide.energy, "Wide open costs what it did").toBe(plain.wide.energy);
     for (const energy of [0, 1, 2, 3]) {
       const els = drawn(withEnergy(slag(), energy));
       const { pulls } = client.engine.observe(withEnergy(slag(), energy)).fight!;
@@ -178,10 +178,10 @@ describe("a notch of the lever", () => {
     const one = lay(withEnergy(slag(), 2));
     const gauge = (s: LtState) => client.engine.observe(s).fight!.energy;
     expect(gauge(one)).toBe(1);
-    expect(client.engine.observe(one).fight!.pulls.wide.why).toBe("Wide open costs 3 energy, and the card you laid leaves you 1.");
+    expect(client.engine.observe(one).fight!.pulls.wide.why).toBe("Wide open costs 3 energy: you have 1.");
     const two = lay(one);
     expect(gauge(two)).toBe(0);
-    expect(client.engine.observe(two).fight!.pulls.highball.why).toBe("Highball costs 2 energy, and the cards you laid leave you none.");
+    expect(client.engine.observe(two).fight!.pulls.highball.why).toBe("A highball costs 1 energy: you have 0.");
   });
 
   // Regression (a player's look, 2026-12-22): "Your whole train is alight already. Sets your whole train alight."
@@ -313,7 +313,7 @@ describe("the sight", () => {
       const [[foe, key]] = [...aimsOf(m.legal)] as [[number, ActionKey]];
       // What the page shows while the foe is rested on is the turn once the sight has moved.
       const turn = m.obs!.inner.screen.view === "encounter" ? m.obs!.inner.screen.turn : 0;
-      const said = shownAhead(m, { on: "foe", uid: foe, sight: true }, null, () => false);
+      const said = shownAhead(m, { on: "foe", uid: foe, sight: true }, null);
       expect(turn).toBeGreaterThan(0);
       const next = press(s, key);
       const o = client.engine.observe(next);
@@ -337,7 +337,8 @@ describe("the sight", () => {
   });
 
   // Regression: at 1024 by 768 two dogs' intents stand over their plates' right half, and the sight lay on "1".
-  it("stands clear of what every foe means to do, on every plate of every fight", () => {
+  // And over the vultures there it lay half under the next one's badge (2026-12-22).
+  it("stands clear of what every foe means to do and of the other foes' badges, on every plate of every fight", () => {
     const faults: string[] = [];
     const kinds = [...Object.values(ROOMS), ["heeler", "heeler", "heeler"], ["company_town", "town_model", "town_model"]] as readonly (readonly string[])[];
     for (const [w, h] of [[1024, 768], [1280, 720], [1440, 900], [1728, 934]] as const)
@@ -345,7 +346,10 @@ describe("the sight", () => {
         for (const chips of [1, 2]) {
           const l = trainLayout(boxOf(w, h), { flatcars: 5, cars: {}, foes: room.map((kind, i) => ({ uid: i + 1, kind, place: placeOf(kind) === "aboard" ? ({ at: "aboard", flatcar: 5 - i } as const) : ({ at: placeOf(kind) } as { at: "ahead" | "alongside" }) })) } as LayoutInput, aspectOf);
           const meant = l.foes.map((f) => chipsAt(f.intent, chips, CHIP_W));
-          for (const f of l.foes) if (sightOver(f.plate, meant, f.art.includes("town_model"))) faults.push(`${w}x${h} ${room.join(", ")}: ${f.id} with ${chips} chips`);
+          for (const f of l.foes) {
+            const others = l.foes.filter((x) => x !== f).flatMap((x) => badgeRect(x.plate, signsOf(x.art)) ?? []);
+            if (sightOver(f.plate, [...meant, ...others], f.art)) faults.push(`${w}x${h} ${room.join(", ")}: ${f.id} with ${chips} chips`);
+          }
         }
     expect(faults).toEqual([]);
   });

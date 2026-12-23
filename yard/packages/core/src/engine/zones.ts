@@ -122,18 +122,28 @@ export function drawCards(es: EncSim, n: number, chances: DrunkChances | null = 
  * pile that holds only those shuffles nothing.
  */
 export function shuffleDiscardIntoDraw(es: EncSim): void {
+  if (es.enc.piles.unseen.length > 0) throw new Error("shuffleDiscardIntoDraw: unseen cards are left (rules 19 and 90 shuffle only below the last of them)");
+  shuffleIn(es);
+}
+
+/**
+ * The discard pile is shuffled into whatever is left of the unseen draw pile, below the window: a module's act, where a
+ * card of its game says so. Returns the cards that went in; with none, nothing is shuffled. Under `playedStaysOut` the
+ * cards played this turn stay out of it too.
+ */
+export function shuffleIn(es: EncSim): number {
   const piles = es.enc.piles;
-  if (piles.unseen.length > 0) throw new Error("shuffleDiscardIntoDraw: unseen cards are left (rules 19 and 90 shuffle only below the last of them)");
   const out = es.enc.turnState.out ?? [];
   const kept = piles.discard.filter((uid) => out.includes(uid));
   const taken = kept.length === 0 ? piles.discard : piles.discard.filter((uid) => !out.includes(uid));
-  if (taken.length === 0 || dealtOf(es) !== undefined) return;
+  if (taken.length === 0 || dealtOf(es) !== undefined) return 0;
   const n = es.enc.shuffles + 1;
-  const order = rollShuffle(es.run, rngKeys.shuffle(es.enc.key, n), taken);
+  const order = rollShuffle(es.run, rngKeys.shuffle(es.enc.key, n), [...piles.unseen, ...taken]);
   es.enc.shuffles = n;
   piles.discard = kept;
   piles.unseen = order;
   es.log.emit({ e: "shuffled", from: "discard", order: [...order] });
+  return taken.length;
 }
 
 /**
@@ -240,15 +250,20 @@ export function toDrawTop(es: EncSim, uid: CardUid): void {
 
 /**
  * Rule 144: to the right end of the hand, or the discard pile if the hand is
- * full. Adding a card is not drawing it, so rule 91 does not pair it.
+ * full. Adding a card is not drawing it, so rule 91 does not pair it. `at`:
+ * where in the hand instead, from 0, for a card that goes back to its place.
  */
-export function toHandOrDiscard(es: EncSim, uid: CardUid): void {
+export function toHandOrDiscard(es: EncSim, uid: CardUid, at?: number): void {
   const piles = es.enc.piles;
   if (piles.hand.length >= es.game.content.economy.handCap) {
     toDiscard(es, uid);
     return;
   }
-  move(es, uid, "hand", () => piles.hand.push({ uid, paired: false }) - 1);
+  move(es, uid, "hand", () => {
+    const index = Math.min(at ?? piles.hand.length, piles.hand.length);
+    piles.hand.splice(index, 0, { uid, paired: false });
+    return index;
+  });
 }
 
 /**

@@ -33,7 +33,8 @@ import { KINDS as CARDS } from "../mechanics/train/cards.ts";
 import { ASH, TRAIN } from "../mechanics/types.ts";
 import type { Sound } from "./audio.ts";
 import type { LtEvent, Shape } from "./shape.tsx";
-import { BLOCK, FIG, WIDE_STOP_MS, ZONE, cardKind, troubleOf } from "./shape.tsx";
+import { RUN } from "./sheet/layout.ts";
+import { BLOCK, FIG, WIDE_STOP_MS, ZONE, cardKind, isTakes, troubleOf } from "./shape.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 type Mech = Extract<GameEvent, { readonly e: "mech" }>;
@@ -253,13 +254,13 @@ function wonBeats(b: Block<LtEvent>, at: At): readonly Beat[] {
   return b.label === "victory" && burning ? [STEADY, { beat: "scenery", cue: "won", ms: WON_MS }] : [];
 }
 
-/** A foe's act: the light on it, then its blow at the cars its act takes off (loose, hook, pull), else at Daisy. */
+/** A foe's act: the light on it, then its blow at the cars its act takes off (loose, saved, or by its word), else at Daisy. */
 function actBeats(b: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At): readonly Beat[] {
   const foe = actorOf(b, within, at);
   if (foe === null) return [];
   const who = FIG.foe(foe.uid as number);
   const events = flat(b);
-  const cars = events.flatMap((e) => (isTrain(e) && (e.ev === "loose" || e.ev === "hook" || e.ev === "pull") ? [flatcarOf(e)] : [])).filter((n): n is number => n !== null);
+  const cars = events.flatMap((e) => (isTrain(e) && (e.ev === "loose" || e.ev === "saved" || isTakes(e.ev)) ? [flatcarOf(e)] : [])).filter((n): n is number => n !== null);
   const onHero = flat(b, BLOCK.car).filter((e) => e.e === "hit" && (e as Extract<GameEvent, { e: "hit" }>).target.unit === "player").length;
   const targets = cars.length > 0 ? cars.map(FIG.car) : onHero > 0 ? [FIG.hero] : [];
   const hits = cars.length > 0 ? cars.length : onHero;
@@ -353,6 +354,10 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
   const n = flatcarOf(e);
   const card = e.about?.card as number | undefined;
   switch (e.ev) {
+    case "lay":
+      return n === null || card === undefined ? [] : [{ beat: "card", uid: card, from: ZONE.hand, to: ZONE.lay(n) }];
+    case "lift":
+      return n === null || card === undefined ? [] : [{ beat: "card", uid: card, from: ZONE.lay(n), to: ZONE.hand }];
     case "couple": {
       if (n === null || card === undefined) return [];
       // The train sets off once the last of them has clanked.
@@ -360,8 +365,12 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
       return [{ beat: "card", uid: card, from: inTurn ? ZONE.hand : ZONE.lay(n), to: ZONE.car(n) }, heard("train.couple", { after: COUPLES_MS }), ...(last ? [waits(COUPLED_MS)] : [])];
     }
     case "loose":
+    case "saved":
     case "uncouple":
-    case "pull": {
+    case "pull":
+    case "tip":
+    case "cut":
+    case "kick": {
       if (n === null) return [];
       const struck: Beat = { beat: "hit", who: FIG.car(n), amount: 0, blocked: false, by: null };
       return card === undefined ? [struck] : [...(soaked ? [] : [struck]), { beat: "card", uid: card, from: ZONE.car(n), to: e.ev === "uncouple" ? ZONE.hand : ZONE.discard }, heard("card.slide")];
@@ -399,12 +408,16 @@ function afterSoak(e: LtEvent, parent: Block<LtEvent> | undefined): boolean {
   return told[told.indexOf(e) - 1]?.e === "soak";
 }
 
+/** When her steam beats as she runs to a stop, ms from the press: quicker and quicker, then she brakes. */
+const STEAM_MS = [90, 270, 410, 530] as const;
+/** She runs to the stop pressed (sheet/Sheet.tsx `RUN`): the switch is thrown, one short whistle, her steam. With less motion asked for she is there at once. */
+function leavesBeats(at: At): readonly Beat[] {
+  if (at.level === "off") return [heard("lever.notch")];
+  return [{ beat: "hold", ms: RUN.all, press: "ends" }, heard("lever.notch"), heard("whistle.short", { after: 60, gain: -6 }), ...STEAM_MS.map((after, i) => heard("train.chuff", { after, rate: 1 + 0.06 * i, gain: -2 * i }))];
+}
+
 function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []): readonly Beat[] {
   switch (e.e) {
-    case "laid":
-      return [{ beat: "card", uid: e.card, from: ZONE.hand, to: ZONE.lay(e.flatcar) }];
-    case "lifted":
-      return [{ beat: "card", uid: e.card, from: ZONE.lay(e.flatcar), to: ZONE.hand }];
     // The last boss, beaten: his horse rears, and the train and its next blow wait until he has said what he says.
     case "words":
       return [{ beat: "pose", who: FIG.foe(e.enemy), pose: "hit" }, { beat: "hold", ms: 1200 + 260 * e.text.split(" ").length }];
@@ -413,6 +426,8 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
       return [{ beat: "hit", who: FIG.car(e.flatcar), amount: e.n, blocked: false, by: null }, { beat: "hold", ms: 260 }];
     case "through":
       return [{ beat: "hit", who: FIG.hero, amount: e.n, blocked: false, by: null }];
+    case "leaves":
+      return leavesBeats(at);
   }
   const g = e as GameEvent;
   switch (g.e) {

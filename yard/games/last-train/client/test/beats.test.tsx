@@ -91,7 +91,7 @@ describe("the cue table on the train's whistle", () => {
   it("activates carriage 1 before carriage 2: each carriage's card pose, then its shot at the foe it hits, its hit after it; a carriage that hits nothing holds", () => {
     const s = fightStart(game, EXAMPLE.fight);
     const gang = FIG.foe(gangOf(s));
-    const { laid } = steps(s, [layKey({ card: HB[0], flatcar: 1 }), layKey({ card: SHOVEL, flatcar: 2 }), `endTurn:${HB[0]}@1,${SHOVEL}@2`]);
+    const { laid } = steps(s, [layKey({ card: HB[0], flatcar: 1 }), layKey({ card: SHOVEL, flatcar: 2 }), "endTurn:"]);
     const pose1 = first(laid, posed(FIG.car(1), "headbutt"));
     const shot1 = first(laid, shoots(FIG.car(1)));
     const pose2 = first(laid, posed(FIG.car(2), "coal_shovel"));
@@ -125,7 +125,7 @@ describe("the cue table on the train's whistle", () => {
   it("lets the next carriage go as the one before has shown its blow or its number", () => {
     const s = fightStart(game, EXAMPLE.fight);
     const lays = [[HB[0], 1], [BR[0], 2], [BR[1], 3]] as const;
-    const { laid } = steps(s, [...lays.map(([c, f]) => layKey({ card: c, flatcar: f })), `endTurn:${lays.map(([c, f]) => `${c}@${f}`).join(",")}`]);
+    const { laid } = steps(s, [...lays.map(([c, f]) => layKey({ card: c, flatcar: f })), "endTurn:"]);
     const car = (edge: "start" | "end") => laid.filter((c) => c.cue.t === "block" && c.cue.block.block === "car" && c.cue.edge === edge).slice(0, lays.length);
     const ends = car("end");
     for (const [i, start] of car("start").entries()) {
@@ -147,7 +147,7 @@ describe("the cue table on the train's whistle", () => {
   // click ends it. Nothing the player must read is lost by it."
   it("goes past twice as fast the second time a carriage activates in a turn and four times the third, a press ending it, and never hurries the blow that wins", () => {
     const paces = (laid: readonly Laid<Shape>[]) => laid.filter((c) => c.cue.t === "block" && c.cue.edge === "start" && c.cue.block.block === "car").map((c) => c.beats.find((b) => b.beat === "pace"));
-    const opened = steps(fightStart(game, EXAMPLE.fight), [layKey({ card: HB[0], flatcar: 1 }), layKey({ card: SHOVEL, flatcar: 2 }), `endTurn:${HB[0]}@1,${SHOVEL}@2`]);
+    const opened = steps(fightStart(game, EXAMPLE.fight), [layKey({ card: HB[0], flatcar: 1 }), layKey({ card: SHOVEL, flatcar: 2 }), "endTurn:"]);
     expect(paces(opened.laid).length).toBeGreaterThan(1);
     for (const p of paces(opened.laid)) expect(p).toEqual({ beat: "pace", rate: 1 });
     const wide = stepLaid(opened.state, "endTurn::wo");
@@ -186,7 +186,7 @@ describe("the cue table on the train's whistle", () => {
 
   it("couples each laid card from its carriage onto its carriage, in carriage order, before the first carriage activates", () => {
     const s = fightStart(game, EXAMPLE.fight);
-    const { laid } = steps(s, [layKey({ card: SHOVEL, flatcar: 1 }), layKey({ card: HAMMER, flatcar: 2 }), `endTurn:${SHOVEL}@1,${HAMMER}@2`]);
+    const { laid } = steps(s, [layKey({ card: SHOVEL, flatcar: 1 }), layKey({ card: HAMMER, flatcar: 2 }), "endTurn:"]);
     const on1 = first(laid, (b) => b.beat === "card" && b.uid === SHOVEL && b.from === ZONE.lay(1) && b.to === ZONE.car(1));
     const on2 = first(laid, (b) => b.beat === "card" && b.uid === HAMMER && b.from === ZONE.lay(2) && b.to === ZONE.car(2));
     const fire1 = first(laid, posed(FIG.car(1), "coal_shovel"));
@@ -220,8 +220,8 @@ describe("the cue table on the foes' turn", () => {
     const s = steps(fightStart(game, "a1_heelers" as FightKey), ["endTurn:", "endTurn:"]).state;
     const inHand = s.inner.screen.screen === "encounter" ? s.inner.screen.enc.piles.hand.map((h) => h.uid as unknown as number) : [];
     const brace = BR.find((uid) => inHand.includes(uid))!;
-    const marked = steps(s, [layKey({ card: brace, flatcar: 1 })]).state;
-    const { laid, state } = stepLaid(marked, `endTurn:${brace}@1`);
+    const on = steps(s, [layKey({ card: brace, flatcar: 1 })]).state;
+    const { laid, state } = stepLaid(on, "endTurn:");
     expect(engine.present(state).cars).toEqual({});
     const actsOf = (l: typeof laid) => l.filter((c) => c.cue.t === "block" && c.cue.edge === "start" && c.cue.block.block === "enemyAct");
     const swingOf = (c: (typeof laid)[number]) => c.beats.find((b): b is Extract<Beat, { beat: "attack" }> => b.beat === "attack")!;

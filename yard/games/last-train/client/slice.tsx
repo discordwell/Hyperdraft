@@ -11,7 +11,7 @@ import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import type { BerthSet, Fallen, Local, Lost, LtEvent, Made, Shape, Won } from "./shape.tsx";
 import { game } from "../content/index.ts";
-import { berthOfPayload, troubleOf } from "./shape.tsx";
+import { berthOfPayload, isTakes, troubleOf } from "./shape.tsx";
 import { crewSays } from "./start.tsx";
 
 const NONE: Local = { aim: null, rest: null, seamAt: 0 };
@@ -53,8 +53,8 @@ export function wonBy(before: Shape["obs"], after: Shape["obs"], shown: Log<LtEv
 }
 
 /**
- * A Pick-up a step made (a Pick-up stop entered, a row's scene that does one): the flatcars the train has now, 0 where
- * the riders paid their fare at the cap (the train's `pickUp`); null for none.
+ * The carriage a step brought (a rider's, a stop's, a row's scene): the flatcars the train has now, 0 where
+ * money came in its place at the cap (the train's `pickUp`); null for none.
  */
 export function pickedBy(shown: Log<LtEvent>): number | null {
   let n: number | null = null;
@@ -75,8 +75,8 @@ export function lostBy(shown: Log<LtEvent>): Lost[] {
         continue;
       }
       const e = x as { e: string; by?: string; ev?: string; about?: { block?: number; card?: number } };
-      if (e.e !== "mech" || e.by !== TRAIN || (e.ev !== "loose" && e.ev !== "pull" && e.ev !== "hook") || e.about?.block === undefined) continue;
-      out.push({ flatcar: e.about.block + 1, card: e.about.card ?? null, how: e.ev, by });
+      if (e.e !== "mech" || e.by !== TRAIN || (e.ev !== "loose" && e.ev !== "saved" && !isTakes(e.ev)) || e.about?.block === undefined) continue;
+      out.push({ flatcar: e.about.block + 1, card: e.about.card ?? null, how: e.ev === "saved" ? "loose" : e.ev, by });
     }
   };
   walk(shown, null);
@@ -90,7 +90,7 @@ export function lostBy(shown: Log<LtEvent>): Lost[] {
  */
 export function berthSetBy(a: Action | null, after: Shape["obs"]): BerthSet | null {
   const b = a === null || a.t !== "mech" ? null : berthOfPayload(a.payload);
-  if (b === null) return null;
+  if (b === null || b.flatcar === null) return null;
   const card = after.inner.run.deck.find((c) => (c.uid as unknown as number) === b.card);
   return card === undefined ? null : { flatcar: b.flatcar, name: card.name };
 }
@@ -155,7 +155,7 @@ const said = (l: Local): Pick<Local, "saying"> => { const line = l.saying ?? l.c
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, seamAt: i.local.seamAt, ...(i.local.before === undefined ? {} : { before: i.local.before }), ...(i.local.won === undefined ? {} : { won: i.local.won }), ...(i.local.lost === undefined ? {} : { lost: i.local.lost }), ...(i.local.berthed === undefined ? {} : { berthed: i.local.berthed }), ...(i.local.picked === undefined ? {} : { picked: i.local.picked }), ...(i.local.fallen === undefined ? {} : { fallen: i.local.fallen }), ...(i.local.brief === undefined ? {} : { brief: i.local.brief }), ...(i.local.made === undefined ? {} : { made: i.local.made }), ...(i.local.removing === true ? { removing: true as const } : {}), ...(i.local.ending === undefined ? {} : { ending: i.local.ending }), ...said(i.local), ...(i.local.details === true ? { details: true as const } : {}), shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, seamAt: i.local.seamAt, ...(i.local.before === undefined ? {} : { before: i.local.before }), ...(i.local.won === undefined ? {} : { won: i.local.won }), ...(i.local.lost === undefined ? {} : { lost: i.local.lost }), ...(i.local.berthed === undefined ? {} : { berthed: i.local.berthed }), ...(i.local.picked === undefined ? {} : { picked: i.local.picked }), ...(i.local.fallen === undefined ? {} : { fallen: i.local.fallen }), ...(i.local.brief === undefined ? {} : { brief: i.local.brief }), ...(i.local.made === undefined ? {} : { made: i.local.made }), ...(i.local.removing === undefined ? {} : { removing: i.local.removing }), ...(i.local.ending === undefined ? {} : { ending: i.local.ending }), ...said(i.local), ...(i.local.details === true ? { details: true as const } : {}), shell: i.shell }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
@@ -174,7 +174,7 @@ export const slice: Slice<Shape> = {
         return { ...local, picked: msg.flatcars };
       case "removing": {
         const { removing: _shut, ...rest } = local;
-        return msg.open ? { ...rest, removing: true } : rest;
+        return msg.open === false ? rest : { ...rest, removing: msg.open };
       }
       case "details": {
         const { details: _shut, ...rest } = local;

@@ -3,9 +3,9 @@
 
 import { describe, expect, it } from "vitest";
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
-import { NOT_GIVEN, RELICS } from "../../content/fittings.ts";
-import { fitting } from "../../content/keys.ts";
-import { findLayout, fittingH, ticketOf } from "../find.tsx";
+import { relicText } from "../../../../packages/core/src/index.ts";
+import { game } from "../../content/index.ts";
+import { findLayout, fittingH, ticketName, ticketOf } from "../find.tsx";
 import { aspectDrawn } from "../staged.tsx";
 import { FIND_ASIDE, FIND_HEAD } from "../pages.tsx";
 import { phoneFrame } from "../phone/pages.tsx";
@@ -18,16 +18,17 @@ const DESK_BAR = 36;
 /** LEAVE in the desk's corner: its measured box, from the area's right and bottom. */
 const LEAVE = { w: 94, h: 46, in: 16 } as const;
 
-const offered = RELICS.filter((r) => !NOT_GIVEN.some((k) => fitting(k) === r.id));
+const offered = Object.values(game.content.relics);
 const apart = (a: Rect, b: Rect): boolean => a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
 
 /** The height a fitting's ticket takes, `w` wide: its name and its words, broken as a browser breaks them. */
 function ticketH(name: string, text: string, w: number, phone: boolean): number {
-  const t = ticketOf(phone);
-  const names = wrap(name, t.name, w - 2 * t.pad, "caps");
+  const t = ticketOf(phone, w);
+  const px = ticketName(name, w, phone);
+  const names = wrap(name, px, w - 2 * t.pad, "caps");
   const words = wrap(text, t.px, w - 2 * t.pad);
-  expect(names.fits && words.fits, `${name} at ${w}`).toBe(true);
-  return names.lines * lineH(t.name) + words.lines * lineH(t.px) + 2 * t.pad;
+  expect(names.fits && words.fits && px >= 12, `${name} at ${w}`).toBe(true);
+  return names.lines * lineH(px) + words.lines * lineH(t.px) + 2 * t.pad;
 }
 
 describe("where fittings are found", () => {
@@ -51,7 +52,7 @@ describe("where fittings are found", () => {
           if (i > 0) expect(l.things[i - 1]!.x + l.things[i - 1]!.w, where).toBeLessThan(t.x);
           // The longest words take a ticket up over the deck, and most of its fitting still stands under the page's own words.
           for (const r of offered) {
-            const h = ticketH(r.name, r.says ?? "", t.w, c.phone);
+            const h = ticketH(r.name, relicText({ game, combat: null }, r), t.w, c.phone);
             const top = Math.min(l.side, c.area.h - 2 - h) - (l.side - l.deck) - l.stand / 2;
             expect(top, `${r.name}, ${where}`).toBeGreaterThanOrEqual(c.head);
           }

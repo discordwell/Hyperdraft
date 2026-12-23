@@ -10,7 +10,7 @@ import { useSyncExternalStore } from "react";
 import type { ActionKey, Rect } from "../../../packages/shell/src/game.ts";
 import { drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
-import type { Lay } from "./shape.tsx";
+import type { Held } from "./ahead.tsx";
 import { ZONE, layKey, liftKey } from "./shape.tsx";
 
 /** Where a laid card let go would go: another carriage, the hand, or back where it was. */
@@ -30,12 +30,11 @@ export function laidTo(places: readonly LaidPlace[], x: number, y: number): Laid
   return on === undefined ? { to: "hand" } : on.free ? { to: "carriage", flatcar: on.flatcar } : { to: "back" };
 }
 
-/** The steps a release there takes, in their order. Pure. */
-export const laidSteps = (card: number, to: LaidTo): readonly ActionKey[] => (to.to === "back" ? [] : [liftKey(card), ...(to.to === "carriage" ? [layKey({ card, flatcar: to.flatcar })] : [])]);
+/** The act a release there makes, one press of UNDO each, or null. Pure. */
+export const laidAct = (card: number, to: LaidTo): ActionKey | null => (to.to === "back" ? null : to.to === "hand" ? liftKey(card) : layKey({ card, flatcar: to.flatcar }));
 
-/** The cards laid, were it let go there. Pure. */
-export const laysThen = (lays: readonly Lay[], card: number, to: LaidTo): readonly Lay[] =>
-  to.to === "back" ? lays : [...lays.filter((l) => l.card !== card), ...(to.to === "carriage" ? [{ card, flatcar: to.flatcar }] : [])];
+/** What the turn is read with while it is held there (ahead.tsx `shownAhead`); null where a release changes nothing. Pure. */
+export const laidHeld = (card: number, to: LaidTo): Held | null => (to.to === "back" ? null : to.to === "hand" ? { lift: card } : { lay: { card, flatcar: to.flatcar } });
 
 /** What a drop is called while a laid card is over it, in the shell's drag. */
 const NAMES = { carriage: "carriage:", hand: "hand", back: "back" } as const;
@@ -67,9 +66,10 @@ export function liftLaid(e: PointerEvent, o: { readonly card: number; readonly f
     blocked: o.blocked,
     over: (x, y) => nameOf(laidTo(o.places, x, y)),
     onDrop: (_, over) => {
-      const steps = laidSteps(o.card, readName(over));
-      steps.forEach(o.act);
-      return steps.length === 0 ? "none" : "taken";
+      const act = laidAct(o.card, readName(over));
+      if (act === null) return "none";
+      o.act(act);
+      return "taken";
     },
   });
 }

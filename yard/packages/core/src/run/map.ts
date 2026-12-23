@@ -672,20 +672,21 @@ export const paysNothing = (p: Extract<StopDoes, { does: "prize" }>): boolean =>
 
 /**
  * The event stop the player stands on with its day not yet ended, or null (ask T3-ways in its smallest form; LN2066 (4)).
- * An event stop is a prize stop that pays nothing (`paysNothing`): it does nothing of the chassis's own, and its ways are
- * the modules' forced acts between fights (`HubOffer.forced`), which a module lists while it reads the stop here. On
- * entering it, the board waits on the stop's own day while any forced act is listed, offering only those (days.ts
- * `boardActions`); once none is listed, the day ends as a prize that pays nothing ends it (`settleEvent`). With no forced
- * act listed on entering, it ends at once, as before. A way that starts a fight, and a stop that says its event's tips
- * or fresh cases, are not built (T3-ways, T3-page).
+ * An event stop is an `event` one that waits (content `StopDoes`), or a prize stop that pays nothing (`paysNothing`): it
+ * does nothing of the chassis's own, and its ways are the modules' forced acts between fights (`HubOffer.forced`), which a
+ * module lists while it reads the stop here. On entering it, the board waits on the stop's own day while any forced act is
+ * listed, offering only those (days.ts `boardActions`); once none is listed, the day ends (`settleEvent`), a prize that
+ * pays nothing as that prize ends it. With no forced act listed on entering, it ends at once. A way may start a fight
+ * (mechanic.ts `HubActs.starts`): the day ends as that fight's rewards do.
  */
-export function eventAt(game: Game, run: RunState): { readonly stop: MapStop; readonly prize: Extract<StopDoes, { does: "prize" }> } | null {
+export function eventAt(game: Game, run: RunState): { readonly stop: MapStop; readonly prize: Extract<StopDoes, { does: "prize" }> | null } | null {
   const map = run.map;
   const rules = mapRulesOf(game);
   if (map === undefined || rules === null) return null;
   const here = stopAt(map);
   if (here === null || here.kind === LAST_STOP || run.day !== here.row + 1) return null;
   const d = rules.kinds[here.kind]?.does;
+  if (d?.does === "event") return d.waits === true ? { stop: here, prize: null } : null;
   return d?.does === "prize" && paysNothing(d) ? { stop: here, prize: d } : null;
 }
 
@@ -701,7 +702,9 @@ export function settleEvent(sim: Sim): boolean {
   if (state.screen.screen !== "board") return false;
   const event = eventAt(game, state.run);
   if (event === null) return false;
-  if (!waysListed(game, state.run)) openPrize(sim, event.prize, event.stop.id);
+  if (waysListed(game, state.run)) return true;
+  if (event.prize === null) endDay(sim);
+  else openPrize(sim, event.prize, event.stop.id);
   return true;
 }
 
@@ -714,12 +717,13 @@ export function travelActions(game: Game, state: GameState): Action[] {
 
 /**
  * Whether a stop that is the one way on waits for the player's press (content `MapRules.waits`): the act's last fight,
- * a rest that would mend nothing, or any stop after the act's first, where the game says so. Every other one-way stop
- * is taken as the row comes.
+ * a rest that would mend nothing, any stop after the act's first, or a new act's first, where the game says so. Every
+ * other one-way stop is taken as the row comes.
  */
 export function waitsAt(game: Game, run: RunState, stop: MapStop): boolean {
   const waits = mapRulesOf(game)?.waits ?? [];
-  if (waits.includes("rooms") && (run.map?.at ?? null) !== null) return true;
+  const setOut = (run.map?.at ?? null) !== null;
+  if (setOut ? waits.includes("rooms") : waits.includes("acts") && run.act !== game.content.acts[0].act) return true;
   if (stop.kind === LAST_STOP) return waits.includes("last");
   return waits.includes("idle") && mapRulesOf(game)?.kinds[stop.kind]?.does.does === "rest" && restHealOf(game, run) === 0;
 }
@@ -893,7 +897,13 @@ export function travel(sim: Sim, stop: StopId): void {
       if (paysNothing(d.does) && waysListed(game, run)) return;
       return openPrize(sim, d.does, s.id);
     case "event":
-      // Nothing of the chassis's: the day ends, and the board lists the modules' acts given here (delve's events).
+      // Nothing of the chassis's: the day ends, and the board lists the modules' acts given here (delve's events); one that
+      // waits keeps its own day while they list any (eventAt), and shows the scenes they name.
+      if (d.does.waits === true && waysListed(game, run)) {
+        const shows = modulesOf(game).flatMap((m) => m.hub?.scenes?.(game, run, run.mech?.[m.id] ?? null, s) ?? []);
+        if (shows.length > 0) map.scenes = shows;
+        return;
+      }
       return endDay(sim);
     case "either":
       // The board waits on the choice (choosingAt): its actions are the stop's, and the one taken ends the day.
@@ -1028,6 +1038,8 @@ export type MapView = {
    * screen the step left, until the player's next action; absent when none shows.
    */
   readonly scenes?: readonly { readonly id: string; readonly panels: readonly EndingPanel[] }[];
+  /** What the run owes or is owed up the line, each in a sentence of its module's (mechanic.ts `HubActs.owes`); absent when nothing. */
+  readonly owes?: readonly string[];
 };
 
 /**
@@ -1208,9 +1220,10 @@ export function mapView(game: Game, run: RunState): MapView | null {
     return { id: s.id, kind, row: s.row, col: s.col, ...(s.detour === true ? { detour: true as const } : {}), ...(s.holds === undefined ? {} : { holds: s.holds }), ...(been === undefined ? {} : { been }), ...named, ...(marks === undefined || marks.length === 0 ? {} : { marks }), ...said, ...stoodAt(game, run, d?.does, s, said.says) };
   });
   const scenes = (map.scenes ?? []).flatMap((id) => {
-    const x = (rules.scenes ?? []).find((y) => y.id === id && y.act === map.act);
-    return x === undefined ? [] : [{ id, panels: panelsOf(game, run, x.panels) }];
+    const panels = rules.stopScenes?.[id] ?? (rules.scenes ?? []).find((y) => y.id === id && y.act === map.act)?.panels;
+    return panels === undefined ? [] : [{ id, panels: panelsOf(game, run, panels) }];
   });
+  const owes = modules.flatMap((m) => m.hub?.owes?.(game, run, run.mech?.[m.id] ?? null) ?? []);
   return {
     stops,
     paths: pathsOf(map, next),
@@ -1220,5 +1233,6 @@ export function mapView(game: Game, run: RunState): MapView | null {
     rows: rules.rows,
     hidden,
     ...(scenes.length === 0 ? {} : { scenes }),
+    ...(owes.length === 0 ? {} : { owes }),
   };
 }

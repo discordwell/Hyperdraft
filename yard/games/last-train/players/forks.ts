@@ -212,7 +212,7 @@ export const POPULATIONS: Readonly<Record<string, Population>> = {
     measure: (r) => M.highball(r),
   },
   "plays-itself": {
-    about: "whole runs, three acts; arm berth-a-boss takes a Berth after each boss beaten, its card the run's best car (record.ts bestCar)",
+    about: "whole runs, three acts; arm berth-a-boss takes the Berth after the first boss beaten, its card the run's best car (record.ts bestCar)",
     units: (arm, seeds) => runs(seeds, "run", arm === "berth-a-boss" ? "berth" : "plain"),
     measure: (r) => M.playsItselfFork(r),
   },

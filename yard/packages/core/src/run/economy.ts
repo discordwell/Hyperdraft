@@ -11,6 +11,7 @@ import type { Game } from "../rules.ts";
 import type { RunState } from "../state.ts";
 import { relicDef } from "../engine/lookup.ts";
 import { idiv } from "../math.ts";
+import { mechEconomy } from "../mechanic.ts";
 
 type EconomyMod = Extract<StaticMod, { readonly mod: "economy" }>;
 
@@ -23,9 +24,9 @@ export function economyMods(game: Game, run: RunState, field: EconomyField): Eco
   return out;
 }
 
-/** A number with the owned relics' changes: deltas added, the last `set` replacing the result, never below 0. */
+/** A number with the owned relics' changes and the defining module's (`Mechanic.economy`): deltas added, the last `set` replacing the result, never below 0. */
 export function adjusted(game: Game, run: RunState, field: EconomyField, base: number): number {
-  let value = base;
+  let value = base + mechEconomy(game, run, field);
   let set: number | null = null;
   for (const m of economyMods(game, run, field)) {
     value += m.delta ?? 0;
@@ -53,13 +54,16 @@ export function economyValue(game: Game, run: RunState, field: Exclude<EconomyFi
       return adjusted(game, run, field, eco.healAfterCase[run.difficulty]);
     // Rules only a relic makes, above 0 while it is held: a card reward is taken whole; a card made better takes every
     // copy of it along; a card passed takes one out of the deck; a Rest cannot be slept through; a fight pays no gold; the
-    // map's next row is open whole.
+    // map's next row is open whole; more on the Fence's shelf, and so much off its prices; a Rest goes on to the Study.
     case "wholeOffer":
     case "fixCopies":
     case "passRemoves":
     case "noRest":
     case "noFightGold":
     case "anyStop":
+    case "fenceRelics":
+    case "fenceLess":
+    case "restAndStudy":
       return adjusted(game, run, field, 0);
     // So many times what a fight pays in money.
     case "goldTimes":

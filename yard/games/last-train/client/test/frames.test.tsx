@@ -1,7 +1,7 @@
 // This client's scripted frames (facts.tsx `frames`): each one page by an id of its own (the frames pass throws on an id
 // met twice, packages/shell/gfx/frames.ts), each save a state of this client's engine (`LtState`) whose pack state core
 // reads, every case of the pack's first turn, the run's introduction, each act seam the content declares and both
-// endings, and the pages the slice must show (a lay marked, a coupled train, the highball offered, the stops) and what
+// endings, and the pages the slice must show (a card laid, a coupled train, the highball offered, the stops) and what
 // the pack seldom deals.
 // Runs alone: it reads the frames from facts.tsx, not the joined client. From yard/:
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/frames.test.tsx --maxWorkers 2
@@ -15,7 +15,6 @@ import ownerWords from "../../bible/owner-words.json" with { type: "json" };
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { card } from "../../content/keys.ts";
-import { payloadOf } from "../../mechanics/train/payload.ts";
 import type { TrainState } from "../../mechanics/types.ts";
 import { TRAIN } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
@@ -36,7 +35,7 @@ const trainOf = (s: GameState): TrainState => {
   if (s.screen.screen !== "encounter") throw new Error("not a fight");
   return s.screen.enc.mech![TRAIN] as unknown as TrainState;
 };
-const isLt = (x: unknown): x is LtState => typeof x === "object" && x !== null && "inner" in x && Array.isArray((x as LtState).lays) && Array.isArray((x as LtState).seam);
+const isLt = (x: unknown): x is LtState => typeof x === "object" && x !== null && "inner" in x && Array.isArray((x as LtState).seam);
 
 /** Core's operations that pause a play for a choice (engine/choose.ts, engine/scry.ts). */
 const CHOICE_OPS: ReadonlySet<string> = new Set(["topdeck", "exhaustFromHand", "scry"]);
@@ -65,7 +64,7 @@ describe("this client's scripted frames", () => {
     expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
   });
 
-  it("saves this client's state, whose pack state core observes, its marks a payload the module takes", () => {
+  it("saves this client's state, whose pack state core observes", () => {
     const bad: string[] = [];
     for (const f of all) {
       if (f.save === null) continue;
@@ -73,13 +72,11 @@ describe("this client's scripted frames", () => {
         bad.push(`${f.id}: not an LtState`);
         continue;
       }
-      const s = f.save;
       try {
-        observe(game, s.inner);
+        observe(game, f.save.inner);
       } catch (e) {
         bad.push(`${f.id}: observe threw ${(e as Error).message}`);
       }
-      if (s.lays.length > 0 && legalAction(game, s.inner, `endTurn:${payloadOf({ lays: s.lays, lever: "end" })}`) === null) bad.push(`${f.id}: its marked lays are no payload the module takes`);
     }
     expect(bad).toEqual([]);
   });
@@ -118,9 +115,8 @@ describe("this client's scripted frames", () => {
     }
   });
 
-  it("plays a seeded run that lays as well as plays: a lay marked, a card played, a coupled train, the highball offered", () => {
-    const lay = saveOf("fight-lay");
-    expect(lay.lays.length).toBe(1);
+  it("plays a seeded run that lays as well as plays: a card laid, a card played, a coupled train, the highball offered", () => {
+    expect(trainOf(saveOf("fight-lay").inner).laid.length).toBe(1);
     expect(saveOf("fight-played").inner.screen.screen).toBe("encounter");
     const train = saveOf("fight-train");
     expect(Object.keys(trainOf(train.inner).cars).length).toBeGreaterThanOrEqual(2);

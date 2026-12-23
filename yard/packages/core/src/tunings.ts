@@ -39,6 +39,8 @@ export type NamedTuning = {
   readonly about: string;
   /** Dotted content paths ("cards.bad_temper.base.cost") and the value each takes. The default's is empty. */
   readonly sets: Readonly<Record<string, TuningValue>>;
+  /** Made to measure the game with, by whoever names it (`--tuning core-ash`): no player is offered it. */
+  readonly measure?: true;
   /** A deal the player takes at a run's start, by its id (deals.ts), and not a tuning of the game: `title` is its name, `about` its face. */
   readonly deal?: string;
   /** What a run under that deal is never offered, by id (deals.ts `DealFile.leaves`). */

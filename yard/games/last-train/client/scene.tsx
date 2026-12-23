@@ -15,7 +15,9 @@
 import type { DesignBox, FigureId, PageKind, StageFigure, StageScene, Weight } from "../../../packages/shell/src/game.ts";
 import { aspectOf } from "./art.tsx";
 import type { Aspect, FoeSpot, LayoutInput, LtObs, Model, Spot, TrainLayout } from "./shape.tsx";
-import { ART, FIG, cardKind, pageObs } from "./shape.tsx";
+import type { DrawnTrain } from "./road.tsx";
+import { BILL, NAILED, OFF_CARS, RIDER_TALL, SUNK, trainInFight, trainNow } from "./road.tsx";
+import { ART, FIG, pageObs } from "./shape.tsx";
 import { layoutInputOf, weightOf } from "./table.tsx";
 import { RAIL, bareTrain, trainLayout, trainUnits } from "./layout.tsx";
 import { STRIP } from "./strip.tsx";
@@ -95,7 +97,8 @@ export function sceneOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<
   const scenery: Running = { page: "fight", act: actOf(o), rail: l.rail, engine: l.engine.box.w, flatcars: input.flatcars, heat: o.fight.train.heat, fight: o.inner.run.day, aboard: JSON.stringify(aboardOf(m.view.cars, m.view.riding)) };
   // A track laid higher than the painted place's own (layout.tsx `NEAR`) takes the place up with it.
   const raised = box.form === "phone" ? 0 : Math.round(RAIL * box.size.h) - l.rail;
-  return { rect: l.stage, backdrop: backdropOf(o.inner.run.act), ...(raised > 0 ? { raised } : {}), figures: figuresOf(l, input.foes, new Set(o.fight.train.flatcars.flatMap((f) => (f.sits !== null && m.view?.cars[String(f.flatcar)] !== undefined ? [f.flatcar] : [])))), acting: null, bandTop: l.bandTop, scenery, ...(marked.length === 0 ? {} : { marked }) };
+  const { aboard, bills } = onBoard(trainInFight(o, Object.entries(m.view.cars).map(([f, card]) => ({ flatcar: Number(f), card: card ?? null }))), l);
+  return { rect: l.stage, backdrop: backdropOf(o.inner.run.act), ...(raised > 0 ? { raised } : {}), figures: [...aboard, ...figuresOf(l, input.foes, new Set(o.fight.train.flatcars.flatMap((f) => (f.sits !== null && m.view?.cars[String(f.flatcar)] !== undefined ? [f.flatcar] : [])))), ...bills], acting: null, bandTop: l.bandTop, scenery, ...(marked.length === 0 ? {} : { marked }) };
 }
 
 const actOf = (o: LtObs): number => Math.max(1, Math.min(3, o.inner.run.act));
@@ -126,25 +129,46 @@ export function titleScene(box: DesignBox): StageScene {
   return runningScene(box, "title", 1, { cars: TITLE_CARS, rail, engine, x: (w - engine) / 2 });
 }
 
+/** The riders on a train, each where she sits (road.tsx), those on one roof side by side, and the Devil's bills on its carriages: each goes with what it is on. */
+function onBoard(run: Pick<DrawnTrain, "bills" | "seated">, l: { readonly engine: Spot; readonly cars: readonly Spot[]; readonly caboose: Spot }): { readonly aboard: readonly StageFigure[]; readonly bills: readonly StageFigure[] } {
+  const spot = (id: FigureId, art: string, feet: Spot["feet"], height: number): Spot => ({ id, art, feet, height, box: { x: feet.x, y: feet.y - height, w: 0, h: height } });
+  const E = l.engine.box;
+  const back = run.seated.filter((r) => r.seat === "back").map((r) => r.key);
+  const aboard = run.seated.map(({ key, seat }) => {
+    const off = seat === "front" || seat === "tender" ? OFF_CARS[seat] : null;
+    const on = off !== null ? l.engine : typeof seat === "number" ? (l.cars[seat - 1] ?? l.caboose) : l.caboose;
+    const x = seat === "back" ? on.box.x + (on.box.w * (back.indexOf(key) + 1)) / (back.length + 1) : on.feet.x;
+    const feet = off === null ? { x, y: on.box.y + SUNK * on.height } : { x: E.x + off.x * E.w, y: on.feet.y - off.up * E.h };
+    return figure(spot(`rider:${key}`, key, feet, RIDER_TALL[key] * E.h), "medium", "left", on.id);
+  });
+  const bills = run.bills.flatMap((n) => {
+    const on = l.cars[n - 1];
+    // Its foot is just before the carriage's, which draws it in front, and its picture hangs above that.
+    return on === undefined ? [] : [{ ...figure(spot(`bill:${n}`, BILL, { x: on.feet.x - NAILED.left * on.box.w, y: on.feet.y + 1 }, NAILED.tall * E.h), "medium", "left", on.id), lifts: { idle: NAILED.up / NAILED.tall } }];
+  });
+  return { aboard, bills };
+}
+
 /**
- * The run's own train in the strip over the map or the reward (strip.tsx), on the act's land, each Berth's car coupled
+ * The run's own train in the strip over the map or the reward (strip.tsx), on the act's land, each carriage's car coupled
  * (the owner's pitch: "don't stop for anything"). `high` 0: the page has no room for it, and the stage stands as it is
  * under the page until one has.
  */
 export function stripScene(o: LtObs, box: DesignBox, high: number): StageScene {
   const { w } = box.size;
-  const n = o.flatcars ?? 0;
-  const cars = Array.from({ length: n }, (_, i) => {
-    const uid = o.berths?.find((b) => b.flatcar === i + 1)?.card;
-    const kind = uid === undefined ? null : cardKind(o.inner, uid);
-    return kind === null ? ART.empty : ART.car(kind);
-  });
+  const run = trainNow(o);
+  const { cars } = run;
   const lo = -(box.bleed?.left ?? 0) + STRIP.edge;
   const hi = w + (box.bleed?.right ?? 0) - STRIP.edge;
   const { units } = trainUnits(cars);
   const engine = Math.min(STRIP.engine * aspectOf(ART.engine), (hi - lo) / units);
-  const scene = runningScene(box, "run", actOf(o), { cars, rail: STRIP.top + (high || STRIP.high) - STRIP.foot, engine, x: lo + (hi - lo - engine * units) / 2 });
-  return high === 0 ? { ...scene, hidden: true } : scene;
+  const x = lo + (hi - lo - engine * units) / 2;
+  const at = { cars, rail: STRIP.top + (high || STRIP.high) - STRIP.foot, engine, x };
+  const scene = runningScene(box, "run", actOf(o), at);
+  const { aboard, bills } = onBoard(run, bareTrain(at, aspectOf));
+  // The riders stand behind the edge of what they stand on, his bills are nailed over it.
+  const whole = { ...scene, figures: [...aboard, ...scene.figures, ...bills] };
+  return high === 0 ? { ...whole, hidden: true } : whole;
 }
 
 /** A start's own pages (start.tsx): its train on its act's line, all of it in the window. */
@@ -164,5 +188,5 @@ export function stageScene(m: Model, box: DesignBox, page: PageKind = "fight"): 
   if (page === "fight") return sceneOf(m, box, aspectOf);
   const o = pageObs(m);
   if (o !== null && startPage(m) !== null) return startScene(o, m, box);
-  return o === null ? null : stripScene(o, box, box.form === "phone" ? 0 : page === "run" ? stripOf(m, box) : page === "reward" ? rewardStrip(m) : 0);
+  return o === null ? null : stripScene(o, box, box.form === "phone" ? 0 : page === "run" || page === "rest" ? stripOf(m, box) : page === "reward" ? rewardStrip(m) : 0);
 }

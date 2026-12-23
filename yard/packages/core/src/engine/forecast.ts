@@ -53,6 +53,7 @@ import { mechHidesIntent, mechTurnAhead, payloadsOf, runTurnStart } from "../mec
 import type { ActWatch } from "./enemy-turn.ts";
 import { endTurnThroughEnemyTurn, runTurnEnd } from "./turn.ts";
 import { SCREEN_SEED, isFoundOut, redrawPiles } from "./public-sample.ts";
+import { UNHURT } from "./unhurt.ts";
 import { toldWave } from "./waves.ts";
 import { hereOf } from "./down.ts";
 import { isAbout, nobodyComes } from "../run/worn.ts";
@@ -61,9 +62,6 @@ import { decayStatuses, overTimeStacks } from "./statuses.ts";
 import { statusTableOf } from "../statuses.ts";
 
 const quiet = createLog(false);
-
-/** The copy's HP: so high that no hit ends the forecast before the last one. */
-const UNHURT = 1_000_000_000;
 
 /** Rule 55: how many of this summon would arrive now. */
 export function arriving(es: EncSim, op: SummonOp): number {
@@ -222,9 +220,10 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
   if (plays) {
     const state = cloneState(es.state);
     redrawPiles(state, SCREEN_SEED);
-    // As much health missing as he really lacks, so a move that heals him (Bishop Carrow's) does here what it will do.
-    state.run.maxHp += UNHURT - state.run.hp;
-    state.run.hp = UNHURT;
+    // So high that no hit ends the forecast before the last one, and as much of it missing as he really lacks, so a move
+    // that heals him (Bishop Carrow's) does here what it will do.
+    state.run.hp += UNHURT;
+    state.run.maxHp += UNHURT;
     let acting: Entry | null = null;
     let events = 0;
     let enemyTurn = false;

@@ -12,7 +12,7 @@ import { walkStep } from "../../../harness/stop/balance.ts";
 import { game } from "../content/index.ts";
 import type { CardKey } from "../content/keys.ts";
 import { card, fight } from "../content/keys.ts";
-import { trainTell } from "../mechanics/train/words.ts";
+import { trainTell } from "../mechanics/train/tells.ts";
 
 const DEV = seedsOf("dev", 1)[0]!;
 const UNNAMED = "something the log does not name";

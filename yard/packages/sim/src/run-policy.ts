@@ -152,6 +152,12 @@ export function healsAt(obs: Observation, legal: Observation["legal"][number]): 
   return (obs.screen.view === "board" ? obs.screen.hub?.find((h) => h.key === legal.key)?.heals : undefined) ?? null;
 }
 
+/** What a module's offer says it is worth to this run (core `HubOffer.worth`), or undefined where it says nothing. */
+export function offerWorth(obs: Observation, key: string): number | undefined {
+  const s = obs.screen;
+  return s.view === "encounter" || !("hub" in s) ? undefined : s.hub?.find((h) => h.key === key)?.worth;
+}
+
 /** A scored legal action. */
 export type Scored = { readonly legal: Observation["legal"][number]; readonly score: number };
 
@@ -234,18 +240,23 @@ export function scoreRunActions(game: Game, obs: Observation, policy: RunPolicy 
   // An act that is one of the stop's own choices (`stopActs`) is taken in place of its rest, so it is weighed against it:
   // one that heals as that rest, for what it heals and costs; of the others the module's first as a Study at that stop
   // (policy.ts `STOP_ACT`), the rest behind it in order.
+  // An offer that carries its own worth to this run (core `HubOffer.worth`) is weighed by that. Where the module's acts are all
+  // there is to do, at a stop that waits for its answer, the best of them is taken, whatever it is worth.
   const own = stopActs(obs);
-  const hubFirst = obs.legal.findIndex((l) => l.action.t === "mech" && !own.includes(l) && hubLeave(game, obs, l) === null);
+  const must = obs.legal.every((l) => l.action.t === "mech");
+  const hubFirst = obs.legal.findIndex((l) => l.action.t === "mech" && !own.includes(l) && hubLeave(game, obs, l) === null && offerWorth(obs, l.key) === undefined);
   return optionFeatures(game, obs, p).map(({ legal, x }) => {
     if (own.includes(legal)) {
       const heals = healsAt(obs, legal);
       return { legal, score: heals === null ? dot(w, STOP_ACT) - own.indexOf(legal) : dot(w, healActFeatures(obs.run, heals)) };
     }
     if (legal.action.t === "mech") {
+      const said = offerWorth(obs, legal.key);
       const leave = hubLeave(game, obs, legal);
-      if (leave === null) return { legal, score: legal === obs.legal[hubFirst] ? HUB_FIRST : 0 };
-      if (leave.worth <= 0) return { legal, score: -1000 };
-      return { legal, score: hubFirst === -1 ? HUB_FIRST + leave.worth : HUB_FIRST / 2 };
+      if (leave === null && said === undefined) return { legal, score: legal === obs.legal[hubFirst] ? HUB_FIRST : 0 };
+      const worth = said ?? leave?.worth ?? 0;
+      if (worth <= 0 && !(must && said !== undefined)) return { legal, score: -1000 };
+      return { legal, score: hubFirst === -1 ? HUB_FIRST + worth : HUB_FIRST / 2 };
     }
     const item = itemOf(obs, legal.action);
     const named = (of: ReadonlySet<string>): boolean => item !== null && item.ids.some((id) => of.has(id));

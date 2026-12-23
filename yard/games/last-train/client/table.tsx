@@ -10,15 +10,21 @@ import type { ActionKey, DesignBox, FigureId, Intent, IntentChip, Legal, PlateMo
 import { game } from "../content/index.ts";
 import { aimedAt } from "../mechanics/train/aim.ts";
 import { dataOf } from "../mechanics/train/data.ts";
+import { FOE_CAR } from "../mechanics/train/foe-words/cars.ts";
+import { HIT_WORDS } from "../mechanics/train/foe-words/hurt.ts";
+import { foeTraitsSay, traitsOf } from "../mechanics/train/foe-words/table.ts";
 import { parsePayload } from "../mechanics/train/payload.ts";
-import type { FlatcarView } from "../mechanics/train/words.ts";
-import type { FoeData, FoeRole, Lever } from "../mechanics/types.ts";
-import { TRAIN } from "../mechanics/types.ts";
-import { carWords, rulesAt } from "../mechanics/train/words.ts";
+import type { FlatcarView } from "../mechanics/train/view.ts";
+import type { FoeCar, FoeData, FoeRole, Lever } from "../mechanics/types.ts";
+import { THROUGH, TRAIN } from "../mechanics/types.ts";
+import { rulesAt } from "../mechanics/train/rulebook.ts";
+import { carWords } from "../mechanics/train/words.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { foeOrder } from "../../../packages/wiki/src/behaviour.ts";
 import { moveDoes } from "../../../packages/wiki/src/said.ts";
 import { hasOwnCar } from "./art.tsx";
+import { TRAIT_SIGNS, foeSign, signNumber } from "./foe-signs.ts";
+import { RIDER_TALL, trainInFight } from "./road.tsx";
 import { DROP_UNDER, INTENT, trainLayout } from "./layout.tsx";
 import type { Place, Way } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { isPhoneLayout, phoneFoeDrop, phoneTrainLayout } from "./phone/fight.tsx";
@@ -35,15 +41,14 @@ export function encounterOf(o: Pick<LtObs, "inner"> | Observation | null): Encou
   return inner !== null && inner.screen.view === "encounter" ? inner.screen : null;
 }
 
-/** A card in the hand as the page draws it: its face, and whether it can be played now. */
-export type HandCard = CardFaceView & { readonly uid: number; readonly playable: boolean };
+/** A card in the hand as the page draws it: its face, whether it can be played now, and the health it takes for the energy she is short of. */
+export type HandCard = CardFaceView & { readonly uid: number; readonly playable: boolean; readonly health?: number };
 
-type Faced = CardFaceView & { readonly uid: number };
+type Faced = CardFaceView & { readonly uid: number; readonly health?: number };
 
 /**
- * The hand and its piles as the replay has folded them (the presented view), without the cards marked to lay: a marked
- * card stands on its flatcar, out of the hand, until the whistle or a lift. A card leaves the hand when its discard
- * folds and a drawn card comes in when its draw folds. A card is faced from the newest observation, else the page's,
+ * The hand and its piles as the replay has folded them (the presented view): a card leaves the hand as its discard or its
+ * lay folds, and a drawn card comes in when its draw folds. A card is faced from the newest observation, else the page's,
  * else the deck, else (one made in a fight that ends as it is drawn) the pack; it can be played only as the newest
  * observation says.
  */
@@ -57,9 +62,8 @@ export function presentedHand(m: Pick<Model, "obs" | "shown" | "view"> & Partial
   for (const h of page.hand) faces.set(h.uid as unknown as number, h as unknown as Faced);
   for (const h of newest?.hand ?? []) faces.set(h.uid as unknown as number, h as unknown as Faced);
   const playable = new Map((newest?.hand ?? []).map((h) => [h.uid as unknown as number, h.playable]));
-  const marked = new Set((m.view?.lays ?? []).map((l) => l.card));
   // Until the replay has folded the fight's start in, nothing is dealt.
-  const uids = v === null ? [] : v.hand.map((h) => h.uid as unknown as number).filter((uid) => !marked.has(uid));
+  const uids = v === null ? [] : v.hand.map((h) => h.uid as unknown as number);
   const hand = uids.flatMap((uid) => {
     const f = faces.get(uid) ?? madeFace(m.made?.[String(uid)]);
     return f === undefined ? [] : [{ ...f, uid, playable: playable.get(uid) ?? false }];
@@ -143,7 +147,8 @@ export function layoutInputOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial
   // A carriage that burns up leaves its place as it was until the step has played: a train that drew in at each of eight
   // would have the rest, and the cards over them, on the move the whole time.
   const held = (m.shown?.fight?.train.flatcars ?? []).flatMap((f) => (f.alight !== null && cars[String(f.flatcar)] === ART.empty ? [f.flatcar] : []));
-  return { flatcars: n, cars, foes, ...(laden.length === 0 ? {} : { laden }), ...(held.length === 0 ? {} : { held }) };
+  const roof = Math.max(0, ...trainInFight(o, []).seated.flatMap(({ key, seat: at }) => (at === "back" ? [RIDER_TALL[key]] : [])));
+  return { flatcars: n, cars, foes, ...(roof === 0 ? {} : { roof }), ...(laden.length === 0 ? {} : { laden }), ...(held.length === 0 ? {} : { held }) };
 }
 
 /** The train's layout for the page's box, or null off a fight. */
@@ -239,7 +244,7 @@ function around(a: Rect, b: Rect): Rect {
 const STATUS_LINE: Readonly<Record<string, string>> = {
   hitBonus: "Each of its hits deals that much more.",
   takesMore: "Every hit on it deals half again as much, for that many turns.",
-  dealsLess: "Each of its hits deals that much less.",
+  dealsLess: "Each of its hits deals a quarter less, for that many turns.",
   overTime: "Loses that much health each turn.",
 };
 
@@ -256,16 +261,6 @@ export function statusChips(s: Statuses): StatusChip[] {
 
 const statusName = (id: string): string => (game.statuses ?? []).find((d) => d.id === id)?.name ?? id;
 
-/** The train's words in an intent (an enemy's word to the train), each by its own glyph: what it does to the train. */
-export function trainGlyph(ev: string): string {
-  if (ev === "drag") return "drag";
-  if (ev.startsWith("board:")) return "board";
-  if (ev === "hook" || ev === "pull") return ev;
-  if (ev === "town") return "build";
-  if (ev.startsWith("light:")) return "light";
-  return "act";
-}
-
 const foeTable = game.content.enemies as Readonly<Record<string, { readonly name: string; readonly mech?: Readonly<Record<string, unknown>> } | undefined>>;
 
 /** A foe kind's role on the train (content foes.ts `data.role`: the Hangman's engine, his hook car, the Town), or null. */
@@ -277,6 +272,21 @@ export function foeRole(kind: string): FoeRole | null {
 function roleName(role: FoeRole, otherwise: string): string {
   const name = Object.values(foeTable).find((e) => (e?.mech?.[TRAIN] as FoeData | undefined)?.role === role)?.name ?? otherwise;
   return /^the /i.test(name) ? name.replace(/^The /, "the ") : `the ${name}`;
+}
+
+/** What a foe has of its own, as the badge on its plate says it: a sign for each, and their rules. */
+export type Badge = { readonly signs: readonly (typeof TRAIT_SIGNS)[keyof typeof TRAIT_SIGNS][]; readonly rules: readonly string[] };
+const one = (name: string): string => (/^The /.test(name) ? name.replace(/^The /, "the ") : `${/^[AEIOU]/.test(name) ? "an" : "a"} ${name}`);
+const badges = new Map<string, Badge | null>();
+/** A foe kind's badge, or null for one with nothing of its own. */
+export function badgeOf(kind: string): Badge | null {
+  const made = badges.get(kind);
+  if (made !== undefined) return made;
+  const data = foeTable[kind]?.mech?.[TRAIN] as FoeData | undefined;
+  const traits = data === undefined ? [] : traitsOf(data);
+  const badge = traits.length === 0 ? null : { signs: traits.map((t) => TRAIT_SIGNS[t]), rules: foeTraitsSay(data!, (k) => one(foeTable[k]?.name ?? k)) };
+  badges.set(kind, badge);
+  return badge;
 }
 
 /** A sentence's first word with its capital. */
@@ -293,13 +303,21 @@ const HOOK_STEP = trainTuning(game).hangmanStep;
 // T7 r2's cold read: "hooks your rear car off the train, and ... hits 3 harder for each car on the hook" did not read
 // cold (3 of 3 readers): "the car on the hook" was not known. Said by what the player saw: the car taken off.
 const HOOK_TAKES = "takes your back carriage off the train";
-export const HOOK_LINE = `${HOOK_TAKES}. ${cap(roleName("hangman", "the Hangman Express"))} hits ${HOOK_STEP} harder for each carriage it takes, until ${roleName("hook", "the Hook Car")} falls`;
+/** A foe that holds the carriages it takes, and the foe who hits harder for each of them, by kind, as a sentence says them. */
+export type Holds = { readonly by: string; readonly gains: string; readonly kind: string };
+const HANGMANS: Holds = { by: roleName("hook", "the Hook Car"), gains: roleName("hangman", "the Hangman Express"), kind: Object.keys(foeTable).find((k) => foeRole(k) === "hangman") ?? "" };
+/** What a kind of foe holds for whom: the Hangman's hook, one whose row `keeps` for another; null for one that holds none. */
+export function holdsFor(kind: string): Holds | null {
+  if (foeRole(kind) === "hook") return HANGMANS;
+  const { keeps } = (foeTable[kind]?.mech?.[TRAIN] as FoeData | undefined) ?? {};
+  const said = (k: string): string => (foeTable[k]?.name ?? k).replace(/^The /, "the ");
+  return keeps === undefined ? null : { by: said(kind), gains: said(keeps), kind: keeps };
+}
+export const hookLine = (h: Holds): string => `${HOOK_TAKES}. ${cap(h.gains)} hits ${HOOK_STEP} harder for each carriage it takes, until ${h.by} falls`;
 
 /** What the cards on the hook do, said where the hook car shows them (fight.tsx `HookLoad`). */
-export function hookedLine(names: readonly string[]): { readonly title: string; readonly line: string } {
-  const hangman = roleName("hangman", "the Hangman Express");
-  const engine = hangman.charAt(0).toUpperCase() + hangman.slice(1);
-  return { title: `Taken by the hook: ${names.join(", ")}`, line: `${engine} hits ${HOOK_STEP} harder for each carriage the hook has taken. Fell ${roleName("hook", "the Hook Car")}, and ${names.length === 1 ? "the card drops" : "the cards drop"} into your discard pile.` };
+export function hookedLine(names: readonly string[], h: Holds = HANGMANS): { readonly title: string; readonly line: string } {
+  return { title: `Taken by the hook: ${names.join(", ")}`, line: `${cap(h.gains)} hits ${HOOK_STEP} harder for each carriage the hook has taken. Fell ${h.by}, and ${names.length === 1 ? "the card drops" : "the cards drop"} into your discard pile.` };
 }
 
 /**
@@ -307,10 +325,10 @@ export function hookedLine(names: readonly string[]): { readonly title: string; 
  * (mechanics/train/foes.ts `enemyOpText`) said plainly where the cold read found it did not read (T7 r1,
  * words.cold-read-list: "lays 2 Drag", "boards your rear car", "hooks your rear car"); the claim is the same.
  */
-export function trainLine(ev: string, n: number, text: string, hangman = true): string {
+export function trainLine(ev: string, n: number, text: string, holds: Holds | null = HANGMANS): string {
   if (ev === "drag") return `adds ${n} Drag to your train`;
   // Regression (a player's run, 2026-12-22): with the Hangman Express felled, his hook still said how much harder he hits.
-  if (ev === "hook") return hangman ? HOOK_LINE : HOOK_TAKES;
+  if (ev === "hook") return holds === null ? HOOK_TAKES : hookLine(holds);
   return text;
 }
 
@@ -318,7 +336,8 @@ export function trainLine(ev: string, n: number, text: string, hangman = true): 
 export function carAimed(flags: readonly string[] | undefined): string | null {
   const f = (flags ?? []).find((x) => x.startsWith("car:"));
   if (f === undefined) return null;
-  return f === "car:rear" ? "your back carriage" : f === "car:front" ? "your front carriage" : f === "car:third" ? "your third carriage" : f === "car:mine" ? "the carriage it stands on" : "one of your carriages";
+  const car = FOE_CAR[f.slice("car:".length) as FoeCar] ?? "one of your carriages";
+  return flags!.includes(THROUGH) ? `${car}, ${HIT_WORDS[THROUGH].says()}` : car;
 }
 
 /** What a Drag does, where the turn does not say which carriages it will hold. */
@@ -328,7 +347,7 @@ const DRAG_RULE = "That many of your back carriages sit out every pass until you
 const CAR_HIT_RULE = rulesAt(trainTuning(game)).find((r) => r.id === "train.car-hit")?.text ?? "";
 
 /** One part of an intent as a chip, with its own words: the move's name and what this part does, never the others'. */
-function chipOf(p: PartView, i: IntentView, drags: string | null = null, hangman = true): IntentChip {
+function chipOf(p: PartView, i: IntentView, drags: string | null = null, holds: Holds | null = HANGMANS): IntentChip {
   const said = (line: string) => `${i.name}: ${line}.`;
   switch (p.part) {
     case "hit": {
@@ -337,7 +356,7 @@ function chipOf(p: PartView, i: IntentView, drags: string | null = null, hangman
       const car = carAimed(p.flags);
       const dealt = p.hits > 1 ? `${p.hits} hits of ${p.perHit}` : `${p.perHit} damage`;
       if (car !== null) return { glyph: "car-hit", n: p.perHit, times: p.hits, tip: `${said(`${dealt} to ${car}`)} ${CAR_HIT_RULE}` };
-      return { glyph: "hit", n: p.perHit, times: p.hits, tip: said(dealt) };
+      return { glyph: "hit", n: p.perHit, times: p.hits, tip: said(p.text ?? dealt) };
     }
     case "block":
       // T7 r2's cold read: "Stoke Up: gains 6 Block." wanted its subject (2 of 3).
@@ -359,7 +378,7 @@ function chipOf(p: PartView, i: IntentView, drags: string | null = null, hangman
     case "card":
       return { glyph: "act", n: null, times: 1, tip: said(`puts ${p.name} into your hand`) };
     case "mech":
-      return { glyph: trainGlyph(p.ev), n: p.n > 0 ? p.n : null, times: 1, tip: p.ev === "drag" ? `${said(trainLine(p.ev, p.n, p.text))} ${drags ?? DRAG_RULE}` : said(trainLine(p.ev, p.n, p.text, hangman)) };
+      return { glyph: foeSign(p.ev)?.glyph ?? "act", n: signNumber(p.ev, p.n), times: 1, tip: p.ev === "drag" ? `${said(trainLine(p.ev, p.n, p.text))} ${drags ?? DRAG_RULE}` : said(trainLine(p.ev, p.n, p.text, holds)) };
     default:
       return { glyph: "act", n: null, times: 1, tip: i.text };
   }
@@ -388,10 +407,10 @@ function townChips(p: Extract<PartView, { part: "mech" }>, i: IntentView, work: 
  * foe that falls before it acts does none of it, and the core gives its parts as 0: its chips show what the move was
  * and no number. Regression (a player's look, 2026-12-22): the struck-out move read "0" and "0".
  */
-export function intentOf(i: IntentView | null, hidden: boolean, drags: string | null = null, hangman = true, town: ReturnType<typeof townWork> = null): Intent | null {
+export function intentOf(i: IntentView | null, hidden: boolean, drags: string | null = null, holds: Holds | null = HANGMANS, town: ReturnType<typeof townWork> = null): Intent | null {
   if (hidden) return { chips: [], unread: true };
   if (i === null) return null;
-  const chips = i.parts.flatMap((p) => (p.part === "mech" && p.ev === "town" && town !== null ? townChips(p, i, town) : [chipOf(p, i, drags, hangman)]));
+  const chips = i.parts.flatMap((p) => (p.part === "mech" && p.ev === "town" && town !== null ? townChips(p, i, town) : [chipOf(p, i, drags, holds)]));
   return { chips: i.nothing === "falls" ? chips.map((c) => ({ ...c, n: null, times: 1, tip: `${i.text}. It falls before it can act.` })) : chips, unread: false };
 }
 
@@ -433,17 +452,31 @@ export function orderFrom(def: EnemyDef, next: ActionId): Pick<EnemyDef, "id" | 
  * (`foeOrder`). The Hangman's engine's Strength says how much of it the cards on his hook give (`hook`: their names, the
  * train's view).
  */
-export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, hook: readonly string[] = [], turn: TurnAhead | null = null, hangman = true): PlateModel {
+export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, hook: readonly string[] = [], turn: TurnAhead | null = null, holds: Holds | null = HANGMANS): PlateModel {
   const p = v?.enemies.find((x) => x.uid === e.uid);
   const hp = p?.hp ?? e.hp;
   // T7 r2's cold read: "Its next move is hidden." did not read cold (2 of 3).
-  const next = e.intent === null ? "" : hidden ? " You can't see what it does next." : ` Next: ${e.intent.name}: ${moveDoes(e.intent.name, e.intent.text)}.`;
-  const hooked = foeRole(String(e.enemy)) === "hangman" && hook.length > 0 ? ` ${HOOK_STEP * hook.length} of it is for the ${hook.length === 1 ? "carriage" : `${hook.length} carriages`} its hook took.` : "";
+  const next = e.intent === null ? "" : hidden ? " You can't see what it does next." : ` ${e.justIn ? "It came in this turn and does nothing yet. Next turn" : "Next"}: ${e.intent.name}: ${moveDoes(e.intent.name, e.intent.text)}.`;
+  const hooked = String(e.enemy) === holds?.kind && hook.length > 0 ? ` ${HOOK_STEP * hook.length} of it is for the ${hook.length === 1 ? "carriage" : `${hook.length} carriages`} its hook took.` : "";
   const statuses = statusChips(p?.statuses ?? e.statuses).map((c) => (hooked !== "" && addsToHits(c.glyph) ? { ...c, tip: `${c.tip}${hooked}` } : c));
   const uid = e.uid as unknown as number;
   const after = foeAfter(turn, uid, e.hp);
   const def = game.content.enemies[e.enemy]!;
-  return { figure: enemyId(uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses, intent: intentOf(e.intent, hidden, dragLine(turn, uid), hangman, townWork(turn, uid)), tip: `Health ${hp} of ${e.maxHp}.${next} ${foeOrder(game, hidden || e.intent === null ? def : orderFrom(def, e.intent.action))}${foeAfterLine(turn, uid)}`, ...(after === undefined ? {} : { after }) };
+  const shown = intentOf(e.intent, hidden, dragLine(turn, uid), holds, townWork(turn, uid));
+  const intent = shown !== null && e.justIn ? { ...shown, chips: shown.chips.map((c) => ({ ...c, tip: `Next turn. ${c.tip}` })) } : shown;
+  return { figure: enemyId(uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses, intent, tip: `Health ${hp} of ${e.maxHp}.${next} ${foeOrder(game, hidden || e.intent === null ? def : orderFrom(def, e.intent.action))}${foeAfterLine(turn, uid)}`, ...(after === undefined ? {} : { after }) };
+}
+
+/**
+ * A foe's plate while a decoy is on the train: every carriage its words name is the decoy, but the one it stands on.
+ * Regression (found as the page was joined, 2026-12-22): a foe said "to your back carriage" while the bracket stood on
+ * the decoy two carriages ahead, which is the one it hit.
+ */
+export function onDecoy(p: PlateModel, decoy: number | undefined): PlateModel {
+  if (decoy === undefined || p.tip === undefined) return p;
+  const names = Object.entries(FOE_CAR).flatMap(([car, said]) => (car === "mine" ? [] : [said])).sort((a, b) => b.length - a.length);
+  const said = (t: string): string => names.reduce((x, name) => x.replaceAll(name, `your decoy (no. ${decoy})`), t);
+  return { ...p, tip: said(p.tip), intent: p.intent === null ? null : { ...p.intent, chips: p.intent.chips.map((c) => ({ ...c, tip: said(c.tip) })) } };
 }
 
 // ---- the train's cards --------------------------------------------------------------------------------------------
@@ -472,8 +505,8 @@ export type TrainCard = {
   readonly alight: number | null;
 };
 
-/** What a flatcar holds as the page draws it: the card coupled there, the card marked to lay there, and whether it fires next. */
-export type FlatcarCards = { readonly flatcar: number; readonly coupled: TrainCard | null; readonly marked: (TrainCard & { readonly lift: ActionKey | null }) | null; readonly next: boolean };
+/** What a flatcar holds as the page draws it: the card coupled there, the card laid there (its lift while legal; `stays`: a card played since counted it, so it has none), and whether it fires next. */
+export type FlatcarCards = { readonly flatcar: number; readonly coupled: TrainCard | null; readonly marked: (TrainCard & { readonly lift: ActionKey | null; readonly stays: boolean }) | null; readonly next: boolean };
 
 /** A card's name as the screen shows it, from the newest deck, else the page's. */
 function nameOf(m: Pick<Model, "obs" | "shown">, uid: number): string {
@@ -491,8 +524,8 @@ export function nextToFire(o: LtObs | null): number | null {
 
 /**
  * Every flatcar's cards as the page draws them: the card the presented view couples there (its line and whether it
- * sits out from the observation that holds it), the card marked to lay there (with its lift's key while legal), and the
- * ring of the next to fire.
+ * sits out from the observation that holds it), the card laid there (with its lift's key while legal), and the ring of the
+ * next to fire.
  */
 export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">): readonly FlatcarCards[] {
   const o = pageObs(m);
@@ -504,7 +537,7 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
     const kind = deck === null ? null : cardKind(deck, uid);
     return { uid, kind, name: nameOf(m, uid), paint: paintOf(kind) };
   };
-  // The flatcars coupled once the whistle couples the marked lays: where a marked card's car is read (its line).
+  // The flatcars coupled once the whistle couples the laid cards: where a laid card's car is read (its line).
   const atWhistle = [...Object.entries(m.view?.cars ?? {}).flatMap(([f, uid]) => (uid === undefined ? [] : [Number(f)])), ...(m.view?.lays ?? []).map((l) => l.flatcar)];
   const tierOf = (uid: number): number => deck?.run.deck.find((x) => (x.uid as unknown as number) === uid)?.tier ?? 0;
   return Array.from({ length: n }, (_, i) => {
@@ -515,15 +548,18 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
     const lay = m.view?.lays.find((l) => l.flatcar === f) ?? null;
     const lift = lay === null ? null : (m.legal.find((l) => l.key === liftKey(lay.card))?.key ?? null);
     const laid = lay === null ? null : card(lay.card);
-    const line = laid === null || laid.kind === null ? "" : (carWords(game, laid.kind, tierOf(laid.uid), { flatcar: f, coupled: atWhistle }) ?? "");
-    const marked = laid === null ? null : { ...laid, line, sits: null, cows: 0, alight: null, lift };
+    // As the fight says it will work there, with what holds on the train; until an observation has it laid, as it is printed.
+    const said = laid === null ? undefined : views.map((vs) => vs.find((x) => x.flatcar === f && x.laid?.uid === laid.uid)).find((x) => x !== undefined)?.chip;
+    const line = laid === null || laid.kind === null ? "" : (said ?? carWords(game, laid.kind, tierOf(laid.uid), { flatcar: f, coupled: atWhistle }) ?? "");
+    const stays = views[0]!.find((x) => x.flatcar === f)?.laid?.stays === true;
+    const marked = laid === null ? null : { ...laid, line, sits: null, cows: 0, alight: null, lift, stays };
     return { flatcar: f, coupled, marked, next: next === f };
   });
 }
 
 /** The flatcars a hand card can be laid on now. */
 export function laysOf(legal: readonly Legal<Shape>[], card: number): readonly { readonly key: ActionKey; readonly flatcar: number; readonly over?: true }[] {
-  return legal.flatMap((l) => (l.action.t === "lay" && l.action.card === card ? [{ key: l.key, flatcar: l.action.flatcar, ...(l.action.swing === true ? { over: true as const } : {}) }] : []));
+  return legal.flatMap((l) => (l.action.t === "lay" && l.action.card === card ? [{ key: l.key, flatcar: l.action.flatcar, ...(l.action.over === true ? { over: true as const } : {}) }] : []));
 }
 
 /** The plays of a hand card: each key with its target (null: none). */
@@ -531,7 +567,7 @@ export function playsOf(legal: readonly Legal<Shape>[], uid: number): readonly {
   return legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "play" && l.action.action.card === uid ? [{ key: l.key, target: l.action.action.target as number | null }] : []));
 }
 
-/** The ends of the turn the page offers, the marked lays with each: the lever at End turn, at Highball and at Wide open, by their keys. */
+/** The ends of the turn the page offers: the lever at End turn, at Highball and at Wide open, by their keys. */
 export function endsOf(legal: readonly Legal<Shape>[]): { readonly endTurn: ActionKey | null; readonly highball: ActionKey | null; readonly wide: ActionKey | null } {
   const at = (lever: Lever): ActionKey | null => legal.find((l) => l.action.t === "inner" && l.action.action.t === "endTurn" && parsePayload(l.action.action.payload)?.lever === lever)?.key ?? null;
   return { endTurn: at("end"), highball: at("highball"), wide: at("wide") };

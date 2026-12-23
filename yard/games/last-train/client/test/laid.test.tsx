@@ -10,7 +10,7 @@ import { startState } from "../../content/starts.ts";
 import { aheadWith } from "../ahead.tsx";
 import { client } from "../index.tsx";
 import type { LaidPlace, LaidTo } from "../laid.tsx";
-import { laidSteps, laidTo, laysThen } from "../laid.tsx";
+import { laidAct, laidHeld, laidTo } from "../laid.tsx";
 import type { LtState } from "../shape.tsx";
 
 const PLACES: readonly LaidPlace[] = [
@@ -18,6 +18,7 @@ const PLACES: readonly LaidPlace[] = [
   { flatcar: 4, rect: { x: 400, y: 80, w: 100, h: 90 }, free: true },
   { flatcar: 5, rect: { x: 500, y: 80, w: 100, h: 90 }, free: false },
 ];
+const laysOn = (s: LtState) => client.engine.observe(s).lays;
 const press = (s: LtState, key: string): LtState => {
   const r = client.engine.step(s, key as never);
   if (!r.ok) throw new Error(`${key}: ${r.reason}`);
@@ -31,20 +32,25 @@ describe("a laid card let go", () => {
     for (const [x, y] of [[450, 400], [450, 700], [50, 100]] as const) expect(laidTo(PLACES, x, y)).toEqual({ to: "hand" });
   });
 
-  it("is laid there by steps the game takes, for the energy it had cost, and the page forecasts it so before it is let go", () => {
-    const s: LtState = { inner: startState(game, "slag", seed(3)), lays: [], seam: [] };
+  it("is laid there by one act the game takes, for the energy it had cost, and the page forecasts it so before it is let go", () => {
+    const s: LtState = { inner: startState(game, "slag", seed(3)), seam: [] };
     const free = client.engine.legal(client.engine.observe(s)).flatMap(({ action: a }) => (a.t === "lay" ? [{ card: a.card, flatcar: a.flatcar }] : []));
     const [a, b] = free.filter((l) => l.card === free[0]!.card);
     const laid = press(s, `lay:${a!.card}@${a!.flatcar}`);
-    const go = (to: LaidTo): LtState => laidSteps(a!.card, to).reduce(press, laid);
+    const go = (to: LaidTo): LtState => {
+      const act = laidAct(a!.card, to);
+      return act === null ? laid : press(laid, act);
+    };
     const moved = go({ to: "carriage", flatcar: b!.flatcar });
     const energy = (x: LtState) => client.engine.observe(x).fight!.energy;
-    expect(moved.lays).toEqual([{ card: a!.card, flatcar: b!.flatcar }]);
+    expect(laysOn(moved)).toEqual([{ card: a!.card, flatcar: b!.flatcar }]);
     expect(energy(moved)).toBe(energy(laid));
-    expect(go({ to: "hand" }).lays).toEqual([]);
+    expect(laysOn(go({ to: "hand" }))).toEqual([]);
     expect(energy(go({ to: "hand" }))).toBe(energy(s));
     expect(go({ to: "back" })).toBe(laid);
-    const said = aheadWith(client.engine.observe(laid).fight!, { lays: laysThen(laid.lays, a!.card, { to: "carriage", flatcar: b!.flatcar }), lever: "end" });
-    expect(said).toEqual(client.engine.observe(moved).fight!.end);
+    // One act, so one press of UNDO puts it back where it stood.
+    for (const to of [{ to: "carriage", flatcar: b!.flatcar }, { to: "hand" }] as const) {
+      expect(aheadWith(client.engine.observe(laid).fight!, { lever: "end", ...laidHeld(a!.card, to)! })).toEqual(client.engine.observe(go(to)).fight!.end);
+    }
   });
 });

@@ -280,11 +280,11 @@ async function probe(game: Game): Promise<Fault[]> {
    */
   const hubFault = (from: GameState): Fault | null => {
     const board: GameState = { ...core.cloneState(from), screen: { screen: "board" } };
-    // HG (ask T5-contract-members): an offer's name and price are words, and what it gives is a sentence or nothing.
+    // HG (ask T5-contract-members): an offer's name is words, its price words or "" where it asks nothing, and what it gives a sentence or nothing.
     for (const { offer } of core.hubOffers(game, board.run)) {
       const words = (v: unknown) => typeof v === "string" && v.trim() !== "";
-      if (!words(offer.name) || !words(offer.price) || (offer.gives !== undefined && !words(offer.gives)))
-        return fault("mechanic.hub-offer", "rules.mechanics", `an offer between fights is named ${JSON.stringify(offer.name)} at ${JSON.stringify(offer.price)}${offer.gives === undefined ? "" : `, giving ${JSON.stringify(offer.gives)}`}: its name and price are words, and what it gives a sentence or nothing`);
+      if (!words(offer.name) || (offer.price !== "" && !words(offer.price)) || (offer.gives !== undefined && !words(offer.gives)))
+        return fault("mechanic.hub-offer", "rules.mechanics", `an offer between fights is named ${JSON.stringify(offer.name)} at ${JSON.stringify(offer.price)}${offer.gives === undefined ? "" : `, giving ${JSON.stringify(offer.gives)}`}: its name is words, its price words or "", and what it gives a sentence or nothing`);
     }
     const listed = core.legalActions(game, board).filter((l) => l.action.t === "mech");
     for (const first of listed) {

@@ -26,10 +26,11 @@ import { faceTexts } from "../../art/faces.ts";
 import { dropsOf, stageAim, layoutOfModel } from "../table.tsx";
 import { BAR_PARTS, LEVER_K, PLACE, PLATE_FULL_H, captionNeed, phoneCaptionRoom, TAB_BORDER, TAB_COST, TAB_GAP, TAB_H, TAB_PAD, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, plateOver, sheetHolds, sheetRoom, stageHigh } from "../phone/fight.tsx";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
-import { mapGeometry } from "../../../../packages/shell/src/ui/RunMap.tsx";
 import { newRun, observe, seed } from "../../../../packages/core/src/index.ts";
-import { mapOf } from "../chart.tsx";
-import { KEY_CHIP, phoneRunLayout } from "../phone/chart.tsx";
+import { bossName, mapOf } from "../chart.tsx";
+import { phoneRunLayout } from "../phone/chart.tsx";
+import { layOut } from "../sheet/layout.ts";
+import { pressBox } from "../sheet/press.ts";
 import { BAR_H, FOOT, GAP, PHONE_GRID, PHONE_SIZES, SIDE, TAP, TEXT_LEAST, inside, least, lineH, meets, textW, wrap } from "../phone/rect.tsx";
 
 const EPS = 0.5;
@@ -155,7 +156,7 @@ describe("the fight on a phone", () => {
         for (const chips of [1, 2]) {
           const l = phoneTrainLayout(box(size), input, aspectOf);
           const meant = l.foes.map((f) => (f.intent.w === undefined ? chipsAt(f.intent, chips, TAP) : chipsAt(f.intent, 1, f.intent.w)));
-          for (const f of l.foes) if (sightOver(f.plate, meant, f.art.includes("town_model"))) faults.push(`${size.w}x${size.h} ${name}: ${f.id} with ${chips} chips`);
+          for (const f of l.foes) if (sightOver(f.plate, meant, null)) faults.push(`${size.w}x${size.h} ${name}: ${f.id} with ${chips} chips`);
         }
     expect(faults).toEqual([]);
   });
@@ -398,6 +399,10 @@ describe("the hand on a phone", () => {
       const sheet = phoneCardSheet(l.phone.sheet);
       expect(least(sheet.close)).toBeGreaterThanOrEqual(TAP);
       expect(inside(sheet.box, size)).toBe(true);
+      // UNDO stands in it, for the sheet covers the bar's (PhoneSheet).
+      expect(least(sheet.undo)).toBeGreaterThanOrEqual(TAP);
+      expect(sheet.undo.x).toBeGreaterThanOrEqual(sheet.words.x + sheet.words.w);
+      expect(sheet.undo.x + sheet.undo.w).toBeLessThanOrEqual(sheet.page.x);
       for (const face of faceTexts()) {
         const px = sheetHolds(sheet.words, face.title, face.text);
         if (px === null) throw new Error(`${size.w}x${size.h}: ${face.title}'s words do not stand whole in the sheet: ${face.text}`);
@@ -443,44 +448,39 @@ describe("the fight's model on a phone", () => {
 });
 
 describe("the chart on a phone", () => {
-  // The act's chart drawn across (phone/chart.tsx): whatever chart a seed makes, at every phone's box, with and without
-  // the column of what a stop offers at its right.
+  // The act's chart (sheet/layout.ts), whatever chart a seed makes, at every phone's box, with and without the column of
+  // a Berth's cards at its right.
   const maps: MapFacts[] = Array.from({ length: 24 }, (_, i) => mapOf(observe(game, newRun(game, { seed: seed(i + 1), difficulty: "regular" })))!);
 
-  it("stands the whole act inside its sheet, every stop a finger's size and none over another", () => {
+  it("stands the whole act inside its sheet, every stop a finger's size and none taking another's tap", () => {
     const faults: string[] = [];
     for (const size of PHONE_GRID)
       for (const column of [false, true]) {
-        const L = phoneRunLayout(size, column);
+        const { sheet } = phoneRunLayout(size, column);
         for (const [i, map] of maps.entries()) {
-          const geo = mapGeometry(map, L.sheet, { legend: false, direction: "across" });
+          const laid = layOut(map, 1, sheet, true);
           const where = `${size.w}x${size.h}${column ? " with a column" : ""}, seed ${i + 1}`;
-          if (geo.stop < TAP) faults.push(`${where}: a stop ${geo.stop} px`);
-          const stops = map.stops.map((x) => {
-            const c = geo.at(x.id);
-            return { id: x.id, r: { x: L.sheet.x + c.x - geo.stop / 2, y: L.sheet.y + c.y - geo.stop / 2, w: geo.stop, h: geo.stop } };
-          });
+          const stops = map.stops.map((x) => ({ id: x.id, r: pressBox(laid, x.id, false, bossName(1)!) }));
           for (const a of stops) {
-            if (!inside(a.r, size) || a.r.x < L.sheet.x || a.r.y < L.sheet.y || a.r.x + a.r.w > L.sheet.x + L.sheet.w || a.r.y + a.r.h > L.sheet.y + L.sheet.h) faults.push(`${where}: ${a.id} off the sheet`);
-            for (const b of stops) if (a.id < b.id && meets({ ...a.r, w: a.r.w - EPS, h: a.r.h - EPS }, b.r)) faults.push(`${where}: ${a.id} over ${b.id}`);
+            if (least(a.r) < TAP) faults.push(`${where}: ${a.id} is ${least(a.r)} px`);
+            if (a.r.x < 0 || a.r.y < 0 || a.r.x + a.r.w > sheet.w || a.r.y + a.r.h > sheet.h) faults.push(`${where}: ${a.id} off the sheet`);
+            // Each stop's press is a circle: the middle of one is in no other's.
+            for (const b of stops) if (a !== b && b.id !== laid.end && Math.hypot(a.r.x + a.r.w / 2 - b.r.x - b.r.w / 2, a.r.y + a.r.h / 2 - b.r.y - b.r.h / 2) < b.r.w / 2) faults.push(`${where}: ${b.id} takes ${a.id}'s tap`);
           }
         }
       }
     expect(faults.slice(0, 20), `${faults.length} faults`).toEqual([]);
   });
 
-  it("keeps the row over the chart, the key's chip, the sheet and the column apart, inside the box", () => {
+  it("keeps the sheet and the column under the bar and apart, inside the box", () => {
     for (const size of PHONE_GRID)
       for (const column of [false, true]) {
         const L = phoneRunLayout(size, column);
-        const parts = [L.head, L.chip, L.sheet, ...(L.column === null ? [] : [L.column])];
-        for (const [i, a] of parts.entries()) {
-          expect(inside(a, size), `${size.w}x${size.h}: part ${i}`).toBe(true);
+        for (const a of [L.sheet, ...(L.column === null ? [] : [L.column])]) {
+          expect(inside(a, size), `${size.w}x${size.h}`).toBe(true);
           expect(a.y).toBeGreaterThanOrEqual(BAR_H);
-          for (const b of parts.slice(i + 1)) expect(meets(a, b), `${size.w}x${size.h}: part ${i}`).toBe(false);
         }
-        expect(least(L.chip)).toBeGreaterThanOrEqual(TAP);
-        expect(L.chip.w).toBe(KEY_CHIP.w);
+        expect(L.column !== null && meets(L.sheet, L.column), `${size.w}x${size.h}`).toBe(false);
         expect(L.column === null || size.w - L.column.x - L.column.w === SIDE).toBe(true);
       }
   });

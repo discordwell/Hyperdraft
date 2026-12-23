@@ -5,7 +5,8 @@ import type { Difficulty, GameState } from "../../../packages/core/src/index.ts"
 import { caseDef, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
-import { FIRST_KEYS, card, fight } from "../content/keys.ts";
+import type { CardKey } from "../content/keys.ts";
+import { card, fight } from "../content/keys.ts";
 import { STARTS, startState } from "../content/starts.ts";
 import type { TrainRun } from "../mechanics/types.ts";
 import { TRAIN, at } from "../mechanics/types.ts";
@@ -27,7 +28,8 @@ describe("the Slag Run, opened by itself", () => {
     expect([train.flatcars, Object.keys(train.cars).length]).toEqual([6, 4]);
     expect(enc(s).piles.hand.map((h) => kindOf(s, h.uid))).toEqual(STARTS.slag.hand);
     const held = new Set(Object.values(s.run.deck).map((c) => c.card));
-    expect(FIRST_KEYS.filter((k) => !held.has(card(k)))).toEqual([]);
+    const nine: readonly CardKey[] = ["well_done", "trip_hammer", "kitchen_car", "ash_blanket", "cow_tipping", "powder_car", "kerosene", "cowhand", "buckshot"];
+    expect(nine.filter((k) => !held.has(card(k)))).toEqual([]);
   });
 
   it("runs its first pass with the four: a cow aboard the Cowhand, the Powder Car alight, and the foes hit", () => {

@@ -6,7 +6,7 @@
 // and Daisy's at a loss.
 
 import type { CSSProperties, ReactNode } from "react";
-import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, EndingPanel, Observation } from "../../../packages/core/src/index.ts";
 import { relicsOffered, wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { SCENE_OVER, saysAttrs } from "../../../packages/shell/src/page.ts";
@@ -26,25 +26,30 @@ import type { TakeOutAt, TakeOutCard } from "../../../packages/shell/src/ui/Take
 import { TAKE_OUT, TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import type { BerthItem } from "./chart.tsx";
 import { STRIP } from "./strip.tsx";
-import { BAR_H, BERTH_SET_H, BerthDone, BerthRow, CLOSE_ROW, INK, LAMP, REWARD_AROUND, RunBody, TrainBar, bible, deckRow } from "./chart.tsx";
+import type { Drink } from "./chart.tsx";
+import { BAR_H, BERTH_SET_H, BerthDone, BerthRow, CLOSE_ROW, INK, LAMP, REWARD_AROUND, RunBody, TrainBar, berthLay, bible } from "./chart.tsx";
 import { backdropOf } from "./scene.tsx";
 import type { LtObs, Model, Shape, Won } from "./shape.tsx";
-import { BERTHS } from "../content/keys.ts";
+import { BERTH } from "../content/keys.ts";
+import { SHE_BUYS } from "../mechanics/road/shop.ts";
 import { ACT_CARD, ART, CONTROL, ZONE, berthOfPayload, cardKind, faceOf, keptDeck, pageObs } from "./shape.tsx";
 import { art, hasOwnCar } from "./art.tsx";
 import { DRAWER_GAP, FACE_LEAST, FACE_RATIO, OUT_FACE, SHOP_CARD, SHOP_RELIC, drawerFace } from "./faces.ts";
 import { SLOT } from "./layout.tsx";
 import { AGAIN } from "./ran.ts";
 import { castName, closingOf, metBefore } from "./said.ts";
+import { trainNow } from "./road.tsx";
 import { startPage } from "./start.tsx";
 import type { Found } from "./find.tsx";
 import { FindPlace, findLayout } from "./find.tsx";
-import { Front, actStaging, atRest, painted, shopStaging, stagingOf } from "./staged.tsx";
+import type { Staging } from "./staged.tsx";
+import { Front, Moving, actStaging, atRest, moves, painted, shopStaging, stagingOf } from "./staged.tsx";
+import type { Given } from "./stop.tsx";
+import { BillOn, GivenThing, HIS_BILL, SELL_WORDS, answerStaging, collecting, givenCards, ridingOn } from "./stop.tsx";
 import { phoneDrawerFace, phoneSeamPanel } from "./phone/pages.tsx";
 import { PhoneScenePanel } from "./phone/scene.tsx";
 
@@ -195,13 +200,11 @@ const BERTH_FOOT = 14;
  * and the carriage's number alone.
  */
 export function BerthMark(props: { readonly flatcar: number; readonly name: string; readonly short?: boolean; readonly at?: { readonly right?: number; readonly left?: number; readonly bottom: number } }) {
-  const fitting = Object.entries(BERTHS).find(([, n]) => n === props.flatcar)?.[0];
   const tip = useTip({ title: `Rides on carriage ${props.flatcar}`, line: `${props.name} is there in every fight, coupled free from the first turn.` });
-  if (fitting === undefined) return null;
   return (
     <span {...tip} data-berth-mark={props.flatcar} role="img" aria-label={`Rides on carriage ${props.flatcar}`} className="display" style={{ position: "absolute", ...(props.at ?? { right: 6, bottom: 2 - BERTH_FOOT }), height: 24, display: "inline-flex", alignItems: "center", gap: 5, padding: "0 8px 0 0", borderRadius: 12, background: LAMP, color: INK, border: `2px solid ${INK}`, fontSize: 12, whiteSpace: "nowrap", zIndex: 1 }}>
       <span style={{ width: 20, height: 20, borderRadius: "50%", overflow: "hidden", flex: "none" }}>
-        <Art artKey={`relic/${fitting}`} w={20} h={20} fit="cover" alt="" />
+        <Art artKey={`relic/${BERTH}`} w={20} h={20} fit="cover" alt="" />
       </span>
       {props.short === true ? props.flatcar : `CARRIAGE ${props.flatcar}`}
     </span>
@@ -289,7 +292,7 @@ const CARD = REWARD_CARD;
 /** And the face a tall page holds, drawn larger still, words and all, as far as `most`: a choice of three is the whole page. */
 const REWARD_LARGE = { w: 226, h: 315, most: 1.39 } as const;
 
-/** A Berth's offers on a page, from the legal actions (the train's hub acts), each with its fitting, flatcar and card. */
+/** The Berth's offers on a page, from the legal actions (the train's hub acts). */
 export function berthOf(m: Model): BerthItem[] {
   return m.legal.flatMap((l) => {
     if (l.action.t !== "inner" || l.action.action.t !== "mech") return [];
@@ -397,7 +400,7 @@ function Find(props: Props & { readonly found: readonly Found[]; readonly leave:
   return (
     <>
       <div data-region="reward" style={{ position: "absolute", left: 0, right: 0, top: BAR_H, bottom: props.below }}>
-        <FindPlace l={l} picture={backdropOf(o?.inner.run.act ?? 1)} cars={trainNow(o)} found={props.found} finder={props.model.won == null} phone={false} />
+        <FindPlace l={l} picture={backdropOf(o?.inner.run.act ?? 1)} train={trainNow(o)} found={props.found} finder={props.model.won == null} phone={false} />
         <div className="col" style={{ position: "absolute", left: -left, right: -right, top: 0, height: head + FIND_DUSK, alignItems: "center", gap: 8, padding: "12px 16px 0", background: `linear-gradient(color-mix(in srgb, var(--game-ink-plum) 72%, transparent) ${head}px, transparent)`, color: "var(--game-ink-bone)" }}>
           {props.children}
         </div>
@@ -435,7 +438,7 @@ export function Reward(props: Props) {
   const skip = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard")?.key ?? null;
   const leave = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "leaveRelic")?.key ?? null;
   const berth = berthOf(m);
-  const lay = deckRow(berth.length, props.box.size);
+  const lay = berthLay(berth, props.box.size);
   const room = berth.length > 0 ? lay.h : m.berthed !== undefined ? BERTH_SET_H : 0;
   const won = m.won ?? null;
   const strip = props.box.form === "phone" ? 0 : rewardStrip(m);
@@ -486,37 +489,18 @@ export function Reward(props: Props) {
 
 // ---- the water tower ---------------------------------------------------------------------------------------------------
 
-/** The rest's note over the chart: what the water tower healed, and Clinker's line. */
-const NOTE_H = 84;
-
-/** A drink just taken at Water: what it healed and Clinker's line, over the chart, whose ways go on from it. */
+/** A drink just taken at Water, on the chart whose ways go on from it: what it healed and Clinker's line stand on the board beside her. */
 export function Rest(props: Props) {
-  const heal = props.model.rest?.heal ?? 0;
-  const tip = useTip({ title: `Healed ${heal}`, line: "Daisy's health, back from the water tower." }, { page: "t:water" });
   return (
     <div data-region="rest" style={{ position: "absolute", inset: 0 }}>
-      <RunBody model={props.model} box={props.box} top={BAR_H + NOTE_H} />
-      <div style={{ position: "absolute", left: 16, right: 16, top: BAR_H + 6, height: NOTE_H - 6, display: "flex", alignItems: "center", justifyContent: "center", gap: 18 }}>
-        <span {...tip} role="img" aria-label={`Healed ${heal}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: "var(--fs-xl)" }}>
-          {/* The water tower's own sign and what it poured, in the brimstone blue of the chart's creek. */}
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "var(--game-chart-creek, currentColor)" }}>
-            <Glyph name="water" size={40} />
-            <span>+{heal}</span>
-          </span>
-        </span>
-        {/* Clinker, who swings the spout across, beside his line (the kept style's home: the stoker in the cab). */}
-        <span data-region="rest-stoker" style={{ display: "block", width: STOKER.w, height: STOKER.h, flex: "none" }}>
-          <Art artKey="char/stoker/idle" w={STOKER.w} h={STOKER.h} fit="contain" alt="" />
-        </span>
-        <Lines lines={breaths(castName("stoker"), bible("water/line"))} />
-      </div>
+      <RunBody model={props.model} box={props.box} drink={drinkOf(props.model)} />
       <TrainBar model={props.model} send={props.send} />
     </div>
   );
 }
 
-/** Clinker's picture beside his line over the water tower's chart: as tall as the note lets him stand. */
-export const STOKER = { w: 56, h: NOTE_H - 12 } as const;
+/** The drink the last step took, as the board says it. */
+export const drinkOf = (m: Model): Drink => ({ heal: m.rest?.heal ?? 0, says: breaths(castName("stoker"), bible("water/line")) });
 
 // ---- the Cash Cow's shop -----------------------------------------------------------------------------------------------
 
@@ -561,6 +545,7 @@ export function Shop(props: Props) {
   const removal = removalOf(m);
   const { card, relicW } = crateOf(props.box, s.cards.length, s.relics.length);
   const said = breaths(castName("trader"), bible(`shop/act-${o.run.act}`));
+  const sells = sellsOf(m);
   const pitch = props.box.size.h - pitchTop(card.h) >= PITCH_LEAST;
   return (
     <WithRemoval {...props} top={BAR_H}>
@@ -600,8 +585,9 @@ export function Shop(props: Props) {
         })}
       </div>
       {/* A card taken off Daisy's hands: one control with its price (LN539), which opens her deck. */}
-      <div style={{ height: REMOVE_H, display: "flex", flex: "none" }}>
-        {removal !== null ? <RemoveCard price={removal.price} on={removal.keys} onOpen={() => props.send(OPEN_REMOVAL)} /> : s.removalUsed ? <RemovalDone /> : <RemovalDim price={s.removalPrice} gold={o.run.gold} />}
+      <div className="row" style={{ height: REMOVE_H, justifyContent: "center", gap: 16, flexWrap: "nowrap", flex: "none" }}>
+        {removal !== null ? <RemoveCard price={removal.price} on={removal.keys} onOpen={() => props.send(OPEN_REMOVAL)} /> : s.removalUsed ? <Done title="Card removed" line="She takes one off your hands a visit." /> : <RemovalDim price={s.removalPrice} gold={o.run.gold} />}
+        {sells.length > 0 ? <SellCard onOpen={() => props.send(OPEN_SALE)} /> : <Done title={holdsHers(o.run.deck) ? "Card sold" : "No card to sell"} line={SELL_LINE} />}
       </div>
       {pitch && (
         <div data-region="shop-pitch" aria-hidden="true" style={{ position: "relative", alignSelf: "stretch", flex: "1 1 0", minHeight: 0, marginTop: 2, marginBottom: -12, marginLeft: -16 - (props.box.bleed?.left ?? 0), marginRight: -16 - (props.box.bleed?.right ?? 0), borderTop: "var(--stroke-hair) solid var(--line)" }}>
@@ -628,10 +614,60 @@ export function removalOf(m: Model): { readonly price: number; readonly keys: re
 
 /** The shop's deck open, and shut with nothing taken and nothing paid (LN539). */
 export const OPEN_REMOVAL = { kind: "local", msg: { t: "removing", open: true } } as const;
+export const OPEN_SALE = { kind: "local", msg: { t: "removing", open: "sell" } } as const;
 const SHUT_REMOVAL = { kind: "local", msg: { t: "removing", open: false } } as const;
 
 /** Over Daisy's opened deck, under the card picked, and on the button that takes it. */
 export const REMOVE_WORDS = { ask: "Pick a card to remove", gone: "Gone for good.", take: "Remove it" } as const;
+
+/** Her whole deck as it opens for a card to be taken out: each card's key, or why it stays in; copies in one pile. `price`: what taking one costs, on its button. */
+function outCards(o: LtObs, keyOf: (uid: number) => ActionKey | null, price: ReactNode): readonly TakeOutCard[] {
+  const bills = o.billed ?? [];
+  return o.inner.run.deck.map((c) => {
+    const uid = c.uid as unknown as number;
+    return { uid, face: faceOf(c), key: keyOf(uid), why: c.type === "junk" ? "It never leaves your deck." : "It's your last attack.", copy: `${copyOf(c, berthOfCard(o, uid))}${bills.includes(uid) ? ":billed" : ""}`, ...(bills.includes(uid) ? { says: { gone: `${REMOVE_WORDS.gone} ${HIS_BILL}`, take: REMOVE_WORDS.take, price } } : {}) };
+  });
+}
+
+/** Whether the stop just answered takes cards out of her deck (core `StudyView.does`): the shed's screen, but none of its work. */
+export const takesOut = (m: Model): boolean => {
+  const screen = pageObs(m)?.inner.screen;
+  return screen?.view === "study" && screen.does === "remove";
+};
+
+/**
+ * The page of a stop that takes cards out of her deck, on either form: her deck opened as the shop opens it, over the train on its
+ * way, and a way on for one who keeps the rest. A press beside the deck does nothing here, for what it cost is paid.
+ * Regression (a run played on the page, 2026-12-22): "Strike a line out" took 5 health and led to the engine shed, every card of it dim and none to take out.
+ */
+export function TakenOut(props: Props & { readonly top: number }) {
+  const m = props.model;
+  const o = pageObs(m);
+  if (o === null || o.inner.screen.view !== "study") return null;
+  const { left } = o.inner.screen;
+  const keys = new Map(m.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "removeCard" ? [[l.action.action.card as unknown as number, l.key] as const] : [])));
+  const done = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "finishStudy")?.key ?? null;
+  const { left: l, right: r } = props.box.bleed ?? { left: 0, right: 0 };
+  const phone = props.box.form === "phone";
+  return (
+    <>
+      <div aria-hidden="true" style={{ position: "absolute", left: -l, right: -r, top: props.top, bottom: 0 }}>
+        <Front s={ridingOn(o)} />
+      </div>
+      <TakeOut
+        top={props.top}
+        zone={ZONE.remove}
+        wide
+        cards={outCards(o, (uid) => keys.get(uid) ?? null, null)}
+        words={{ ...REMOVE_WORDS, ask: left > 1 ? `Pick up to ${left} cards to remove` : REMOVE_WORDS.ask }}
+        price={null}
+        {...(done === null ? {} : { back: { key: done, word: "Done", tip: { title: "Done", line: "Keep the rest, and roll on." } } })}
+        onBack={() => undefined}
+        draw={(card, at) => <OutCard card={card} at={at} berth={berthOfCard(o, card.uid)} billed={o.billed?.includes(card.uid) === true} phone={phone} />}
+      />
+    </>
+  );
+}
 
 /**
  * The shop on either form, and over it Daisy's deck once the removal's control opened it (the shell's `TakeOut`; LN539):
@@ -642,10 +678,13 @@ export function WithRemoval(props: Props & { readonly top: number; readonly chil
   const o = pageObs(m);
   const removal = removalOf(m);
   const open = m.removing === true && removal !== null && o !== null;
+  const sells = m.removing === "sell" && o !== null ? sellsOf(m) : [];
+  const bills = o?.billed ?? [];
+  const phone = props.box.form === "phone";
   const berth = (uid: number) => berthOfCard(o, uid);
   return (
     <>
-      <div inert={open} style={{ display: "contents" }}>
+      <div inert={open || sells.length > 0} style={{ display: "contents" }}>
         {props.children}
       </div>
       {open && (
@@ -653,15 +692,15 @@ export function WithRemoval(props: Props & { readonly top: number; readonly chil
           top={props.top}
           zone={ZONE.remove}
           wide
-          cards={o.inner.run.deck.map((c) => {
-            const uid = c.uid as unknown as number;
-            return { uid, face: faceOf(c), key: removal.keyOf(uid), why: c.type === "junk" ? "It never leaves your deck." : "It's your last attack.", copy: copyOf(c, berth(uid)) };
-          })}
+          cards={outCards(o, removal.keyOf, <Scrip n={removal.price} />)}
           words={REMOVE_WORDS}
           price={<Scrip n={removal.price} />}
           onBack={() => props.send(SHUT_REMOVAL)}
-          draw={(card, at) => <OutCard card={card} at={at} berth={berth(card.uid)} phone={props.box.form === "phone"} />}
+          draw={(card, at) => <OutCard card={card} at={at} berth={berth(card.uid)} billed={bills.includes(card.uid)} phone={phone} />}
         />
+      )}
+      {sells.length > 0 && (
+        <TakeOut top={props.top} zone={ZONE.remove} wide cards={givenCards(o!.inner, sells, bills)} words={{ ...SELL_WORDS, gone: "" }} price={null} onBack={() => props.send(SHUT_REMOVAL)} draw={(card, at) => <GivenThing card={card} at={at} billed={bills.includes(card.uid)} phone={phone} />} />
       )}
     </>
   );
@@ -675,7 +714,7 @@ const OUT_FOOT = 22;
  * at a size to read: it shows its name and picture, and says them when held and once it is picked.
  * Each small card anchors its words itself, as every control must be seen to (test/tips.test.tsx, screen.tip-every-control).
  */
-function OutCard(props: { readonly card: TakeOutCard; readonly at: TakeOutAt; readonly berth: number | undefined; readonly phone: boolean }) {
+function OutCard(props: { readonly card: TakeOutCard; readonly at: TakeOutAt; readonly berth: number | undefined; readonly billed: boolean; readonly phone: boolean }) {
   const { at, phone } = props;
   const { face, key } = props.card;
   const bare = phone && !at.large;
@@ -686,6 +725,7 @@ function OutCard(props: { readonly card: TakeOutCard; readonly at: TakeOutAt; re
   return (
     <span {...(!at.large && key !== null ? tip : {})} style={{ position: "relative", display: "block", marginBottom: at.large ? 0 : foot }}>
       <Card face={bare ? { ...face, text: NO_WORDS } : face} w={at.w} h={at.large ? at.h - foot : OUT_FACE[phone ? "phone" : "desk"].h} zone={at.zone} selected={at.selected} pick tips={!spine} spine={spine} inSight={at.inSight} kindWord={false} />
+      {props.billed && !spine && <BillOn h={at.h - foot} tips={false} />}
       {/* The card picked on a phone needs its whole height for its words: its mark is short, off the corner of its frame. */}
       {berth !== undefined && <BerthMark flatcar={berth} name={face.title} short={phone && at.large} at={!phone ? { right: 6, bottom: 2 - OUT_FOOT } : at.large ? { left: -14, bottom: -10 } : { right: -4, bottom: 6 }} />}
     </span>
@@ -719,6 +759,32 @@ export function RemoveCard(props: { readonly price: number; readonly on: readonl
   );
 }
 
+/** What she buys back here (mechanics/road/shop.ts): each card she would take with what she pays; empty once she has bought one. */
+export function sellsOf(m: Model): readonly Given[] {
+  const screen = pageObs(m)?.inner.screen;
+  const hub = screen?.view === "fence" ? (screen.hub ?? []) : [];
+  return m.legal.flatMap((l) => {
+    const h = hub.find((x) => x.key === (l.key as string));
+    const a = l.action.t === "inner" ? l.action.action : null;
+    return h === undefined || a?.t !== "mech" ? [] : [{ key: l.key, it: a.payload.slice(a.payload.lastIndexOf("/") + 1), way: { name: h.name, asks: "", gives: (h.gives ?? "").replace(SELL_LINE, "") } }];
+  });
+}
+/** Said on the control that opens the deck to sell from, not again on each card. */
+const SELL_LINE = SHE_BUYS;
+/** Whether the deck holds a card she would buy: with none on offer then, she has bought one here. */
+const holdsHers = (deck: readonly { readonly rarity: string }[]): boolean => deck.some((c) => c.rarity !== "starter" && c.rarity !== "special");
+
+/** The one control of what she buys back, beside the removal's: a press opens Daisy's deck, each card with what she pays for it. */
+export function SellCard(props: { readonly onOpen: () => void; readonly style?: CSSProperties }) {
+  return (
+    <TipButton words={{ title: "Sell a card", line: `${SELL_LINE} Pick one to see what she pays.` }} data-control={SELL_OPEN} onClick={props.onOpen} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, flex: "none", ...props.style }}>
+      <Glyph name="gold" size={20} />
+      <span>SELL A CARD</span>
+    </TipButton>
+  );
+}
+/** The control's name, as `TAKE_OUT.open` is the removal's. */
+export const SELL_OPEN = "sell-open";
 /** The removal's row on a desk. It keeps its place whether she takes a card or not. Regression (a player's look, 2026-12-22): it went once the scrip ran short, and the land, the train and the shopkeeper under it jumped up 58 px. */
 const REMOVE_H = 44;
 /** The removal's words and price, in the control's own shape. */
@@ -737,10 +803,10 @@ export function RemovalDim(props: { readonly price: number; readonly gold: numbe
   );
 }
 
-/** The removal once she has taken a card: its place, empty, as a card's already sold is. */
-function RemovalDone() {
-  const tip = useTip({ title: "Card removed", line: "She takes one off your hands a visit." });
-  return <span {...tip} role="img" aria-label="Card removed" style={{ ...REMOVAL_SHAPE, width: 280, border: "2px dashed var(--line)", opacity: 0.5 }} />;
+/** The removal once she has taken a card, and the sale once she has bought one: its place, empty, as a card's already sold is. */
+function Done(props: { readonly title: string; readonly line: string }) {
+  const tip = useTip(props);
+  return <span {...tip} role="img" aria-label={props.title} style={{ ...REMOVAL_SHAPE, width: 200, border: "2px dashed var(--line)", opacity: 0.5 }} />;
 }
 
 /** A place on her crate already sold: an empty outline, no control. */
@@ -816,10 +882,19 @@ export function ShedPair(props: { readonly copies: readonly { readonly up: CardF
   );
 }
 
+/** Whether a stop on the line gave the work on her cards (core `StudyView.does`), which is then not done in the engine shed. */
+const givenWork = (o: Observation): number | null => (o.screen.view === "study" && o.screen.does === "upgrade" ? o.screen.left : null);
+/** The heading over the cards to work on: the engine shed's, or what a stop gave. */
+export function shedHead(o: Observation): string {
+  const n = givenWork(o);
+  return n === null ? W.dayOffName.study : n > 1 ? `Pick up to ${n} cards to upgrade` : "Pick a card to upgrade";
+}
+
 /** Whether the shed's way out goes back to Water's choice (core `StudyView.back`: nothing made better yet), and the words on it. */
 export function shedOut(o: Observation): { readonly word: string; readonly tip: TipWords; readonly back: boolean } {
   const back = o.screen.view === "study" && o.screen.back === true;
-  return back ? { word: "BACK", back, tip: { title: "Back", line: "Back to the water, with nothing made better." } } : { word: "DONE", back, tip: { title: "Done", line: `${W.finishUpgrades[0]!.toUpperCase()}${W.finishUpgrades.slice(1)}, and roll on.` } };
+  if (back) return { word: "BACK", back, tip: { title: "Back", line: "Back to the water, with nothing made better." } };
+  return { word: "DONE", back, tip: { title: "Done", line: givenWork(o) === null ? `${W.finishUpgrades[0]!.toUpperCase()}${W.finishUpgrades.slice(1)}, and roll on.` : "Keep the rest as they are, and roll on." } };
 }
 
 /**
@@ -833,6 +908,7 @@ export function Shed(props: Props) {
   const lt = pageObs(m);
   const o = lt?.inner;
   if (o === undefined || o.screen.view !== "study") return <Page {...props} region="shed">{null}</Page>;
+  if (takesOut(m)) return <><TakenOut {...props} top={BAR_H} /><TrainBar model={m} send={props.send} /></>;
   const ups = o.screen.upgrades;
   const key = (uid: number): ActionKey | null => m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "upgrade" && (l.action.action.card as unknown as number) === uid)?.key ?? null;
   const done = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "finishStudy")?.key ?? null;
@@ -846,7 +922,7 @@ export function Shed(props: Props) {
   return (
     <Page {...props} region="shed">
       <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-title)", flex: "none" }}>
-        {W.dayOffName.study}
+        {shedHead(o)}
       </h2>
       <PileRows zone={ZONE.shed} laid={laid} gap={SHED_GAP} rowGap={SHED_ROW_GAP}>
         {(i) => {
@@ -874,12 +950,19 @@ const LAST_SCENE = story.scenes.find((s) => s.key === "a3-end");
  * look, 2026-12-21): a won run went from the last blow to one picture of a roaring firebox, with nobody in it, over the
  * words that the fire was going out.
  */
-export function endingPictures(): readonly ScenePicture[] {
+export function endingPictures(flags: readonly string[] = []): readonly ScenePicture[] {
   const said: Said[][] = [];
+  // A line only some runs hear (bible `Line.only`: Ezra's, once she has paid her way) opens the picture of the line after it.
+  let first: Said[] = [];
   for (const l of LAST_SCENE?.lines ?? []) {
     const line = { by: castName(l.by), text: l.text };
-    if (l.by === "player") said.at(-1)?.push(line);
-    else said.push([line]);
+    if (l.only !== undefined) {
+      if (flags.includes(l.only)) first = [line];
+    } else if (l.by === "player") said.at(-1)?.push(line);
+    else {
+      said.push([...first, line]);
+      first = [];
+    }
   }
   return said.map((lines, i) => picturedOf(`scene/a3-end-${i + 1}`, lines));
 }
@@ -888,14 +971,20 @@ export function endingPictures(): readonly ScenePicture[] {
 export function picturedOf(panel: string, lines: readonly Said[], o: LtObs | null = null): ScenePicture {
   if (panel.startsWith(ACT_CARD)) {
     const s = actStaging(panelKey(panel), trainNow(o));
-    return { picture: s.picture, lines, front: <Front s={s} /> };
+    return stagedAs(s, lines);
   }
   const picture = panelKey(panel);
   const own = picture === `panel/${panel.replace(/^(scene|panel)\//, "").replace(/-/g, "_")}`;
   // A painted scene is laid again whole (staged.tsx `painted`): the window's own drawing of it is cut to the window.
   const s = (own ? null : stagingOf(panel)) ?? (picture.startsWith("panel/") ? painted(picture) : null);
-  return s === null ? { picture, lines } : { picture: s.picture, lines, front: <Front s={s} /> };
+  return s === null ? { picture, lines } : stagedAs(s, lines);
 }
+
+/** The scene in whose last picture the Devil takes the carriages with his bills on. */
+const COLLECTS = "scene/a3-open";
+/** A picture's lines, each by who says it. */
+const saidOn = (p: EndingPanel): readonly Said[] => p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says }));
+const stagedAs = (s: Staging, lines: readonly Said[]): ScenePicture => ({ picture: s.picture, lines, front: <Front s={s} /> });
 
 /** The train at rest in the field, on the last page of a run won. */
 export function TrainAtRest(props: { readonly cars: readonly string[]; readonly w: number; readonly h: number }) {
@@ -931,15 +1020,6 @@ export function trainBuilt(m: Model): readonly string[] {
   });
   const spare = [...new Set(o.inner.run.deck.filter((c) => RANK[c.rarity] !== undefined).sort((a, b) => RANK[a.rarity]! - RANK[b.rarity]!).map((c) => String(c.card)))].filter((k) => hasOwnCar(k) && !rode.includes(k));
   return rode.map((k) => { const kind = k ?? spare.shift() ?? null; return kind === null ? ART.empty : ART.car(kind); });
-}
-
-/** The train as it stands between fights: each Berth's car coupled, every other carriage bare. */
-export function trainNow(o: LtObs | null): readonly string[] {
-  return Array.from({ length: Math.max(3, o?.flatcars ?? 3) }, (_, i) => {
-    const uid = o?.berths?.find((b) => b.flatcar === i + 1)?.card;
-    const kind = o == null || uid === undefined ? null : cardKind(o.inner, uid);
-    return kind === null || !hasOwnCar(kind) ? ART.empty : ART.car(kind);
-  });
 }
 
 /**
@@ -1015,11 +1095,13 @@ export function DeckDrawer(props: Props) {
     <div data-zone={ZONE.deck} style={{ display: "grid", gridTemplateColumns: `repeat(${phone?.cols ?? 2}, ${face.w}px)`, gap: phone === null ? DRAWER_GAP : 6, marginTop: 8 }}>
       {keptDeck(o?.run.deck ?? []).map((c) => {
         const berth = berthOfCard(pageObs(props.model), c.uid as unknown as number);
+        const billed = pageObs(props.model)?.billed?.includes(c.uid as unknown as number) === true;
         const card = <Card key={c.uid} face={faceOf(c)} w={face.w} h={face.h} zone={ZONE.deck} kindWord={false} tips />;
-        return berth === undefined ? card : (
-          <span key={c.uid} style={{ position: "relative", display: "block", marginBottom: BERTH_FOOT }}>
+        return berth === undefined && !billed ? card : (
+          <span key={c.uid} style={{ position: "relative", display: "block", marginBottom: berth === undefined ? 0 : BERTH_FOOT }}>
             {card}
-            <BerthMark flatcar={berth} name={c.name} />
+            {billed && <BillOn h={face.h} />}
+            {berth !== undefined && <BerthMark flatcar={berth} name={c.name} />}
           </span>
         );
       })}
@@ -1077,10 +1159,22 @@ export function panelKey(panel: string): string {
  * scenes of the row it came to on the act's map (core `MapView.scenes`, shown until the player's next action).
  */
 export function seamPictures(o: LtObs | null): readonly ScenePicture[] {
-  const panels = [...(o?.seam ?? []), ...(o?.inner.run.map?.scenes ?? []).flatMap((x) => x.panels)];
-  const pictures = panels.map((p) => picturedOf(p.panel, p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })), o));
+  // What a stop says as the train comes to it is on its own page (stop.tsx), with who says it standing there.
+  const here = o?.road?.stop?.scenes ?? [];
+  const seam = o?.seam ?? [];
+  const taken = o === null ? null : collecting(o);
+  const takes = taken === null ? -1 : seam.findLastIndex((p) => p.panel === COLLECTS);
+  const pictures = [
+    ...seam.map((p, i) => (i === takes ? stagedAs(taken!, saidOn(p)) : picturedOf(p.panel, saidOn(p), o))),
+    ...(o?.inner.run.map?.scenes ?? []).filter((x) => !here.includes(x.id)).flatMap((x) => {
+      const met = answerStaging(o!, x.id);
+      return x.panels.map((p) => (met === null ? picturedOf(p.panel, saidOn(p), o) : stagedAs(met, saidOn(p))));
+    }),
+  ];
+  // A rider picked up with nothing said is still seen aboard, and the one passed still seen left.
+  if (o?.road?.taken !== undefined && pictures.length === 0) pictures.push(stagedAs(ridingOn(o), []));
   const won = o?.inner.screen.view === "over" && o.inner.screen.result === "won";
-  return won ? [...pictures, ...endingPictures()] : pictures;
+  return won ? [...pictures, ...endingPictures(o.inner.run.flags)] : pictures;
 }
 
 /**
@@ -1100,14 +1194,19 @@ export function SeamOver(props: Props) {
   const { w, h } = props.box.size;
   const onGo = () => props.send({ kind: "local", msg: { t: "seam" } });
   // On a phone the game's own panel (phone/scene.tsx): the picture beside words a finger scrolls, CONTINUE under them.
-  if (props.box.form === "phone") return <PhoneScenePanel rect={phoneSeamPanel(props.box.size)} pictures={pictures} n={n} level={levelOf(m.shell.settings.motion)} onGo={onGo} />;
+  if (props.box.form === "phone")
+    return (
+      <Moving.Provider value={moves(m)}>
+        <PhoneScenePanel rect={phoneSeamPanel(props.box.size)} pictures={pictures} n={n} level={levelOf(m.shell.settings.motion)} onGo={onGo} />
+      </Moving.Provider>
+    );
   const rect = { x: 16, y: BAR_H + 16, w: w - 32, h: h - BAR_H - 32 };
   return (
-    <>
+    <Moving.Provider value={moves(m)}>
       {/* The land goes by to the window's sides: under a picture and its words it is covered, or it runs past them on both. */}
       <UnderStrip box={props.box} top={BAR_H} ends />
       <ScenePanel at={{ rect, radius: 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={onGo} oneRow />
-    </>
+    </Moving.Provider>
   );
 }
 

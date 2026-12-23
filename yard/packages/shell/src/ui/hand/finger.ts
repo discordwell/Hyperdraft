@@ -1,6 +1,7 @@
 // A finger held on a card of the hand reads it: standing still it opens the card's explanation, as a hold on anything
 // does (Tip.tsx), and sliding along the row it reads each card it passes large. Going up out of the row it takes the card
-// it read last along the row with it, as a drag. A finger that moves before the hold is the drag's or the row's (ui/drag.ts).
+// it read last along the row with it, as a drag, or the card it held if it went straight out. A finger that moves before
+// the hold is the drag's or the row's (ui/drag.ts).
 
 import { swallowReleaseClick } from "../click.ts";
 import { cancelDrags } from "../drag.ts";
@@ -14,8 +15,22 @@ const STRAY = 6;
 /** How steep a finger's way is once it goes up out of the row and no more along it: so much up for each px along. */
 const CLIMBS = 0.2;
 
+type Point = { readonly x: number; readonly y: number };
+
+/**
+ * Whether a finger went straight, from where it held to where it is: it carries the card it held, however flat its way.
+ * Regression (played by finger at 844 by 390, 2026-12-22): a card at the row's right, held and carried to the foe at the
+ * far left, rose so little that a card half the row away was lifted and played. Pure.
+ */
+export function straight(way: readonly Point[]): boolean {
+  const [a, b] = [way[0], way.at(-1)];
+  if (a === undefined || b === undefined) return true;
+  const long = Math.hypot(b.x - a.x, b.y - a.y);
+  return way.every((p) => Math.abs((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)) <= STRAY * long);
+}
+
 /** Where a finger last went along the row, and the card it read there. */
-export type Along = { readonly x: number; readonly y: number; readonly uid: number };
+export type Along = Point & { readonly uid: number };
 
 /**
  * What a finger at `x`, `y` reads: the card it is over as it goes along the row; the one it left the row's line with as it
@@ -44,6 +59,7 @@ export function readByFinger(o: FingerRead): void {
   const from = { x: o.event.clientX, y: o.event.clientY };
   let held = false;
   let along: Along = { ...from, uid: o.uid };
+  const way: Point[] = [from];
   let uid: number | null = null;
   const show = (next: number) => {
     if (next === uid) return;
@@ -73,9 +89,10 @@ export function readByFinger(o: FingerRead): void {
       show(o.uid);
     }
     along = readAlong(along, e.clientX, e.clientY, o.under(e.clientX));
+    way.push({ x: e.clientX, y: e.clientY });
     if (e.clientY < o.row().top) {
       stop();
-      o.lift(along.uid, e);
+      o.lift(straight(way) ? o.uid : along.uid, e);
       return;
     }
     show(along.uid);

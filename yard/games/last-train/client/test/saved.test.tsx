@@ -10,6 +10,8 @@ import type { Envelope } from "../../../../packages/shell/src/game.ts";
 import { openEnvelope } from "../../../../packages/shell/src/game.ts";
 import { memoryStore, readSlot, writeSlot } from "../../../../packages/shell/src/session/save.ts";
 import { expectOf } from "../../../../packages/shell/src/session/session.ts";
+import type { Lay, TrainRun, TrainState } from "../../mechanics/types.ts";
+import { TRAIN } from "../../mechanics/types.ts";
 import { client } from "../index.tsx";
 import type { LtState, Shape } from "../shape.tsx";
 
@@ -24,6 +26,23 @@ function left(name: string, change: (s: LtState) => LtState = (s) => s): string 
   return JSON.stringify({ ...e, contentHash: "an-earlier-build", state: old(e.state), undo: e.undo === null ? null : { ...e.undo, base: old(e.undo.base) } });
 }
 
+/** The cards laid in the fight a state stands in, as the page of that day kept them. */
+const laidOn = ({ inner: { screen } }: LtState): Lay[] => (screen.screen === "encounter" ? (screen.enc.mech![TRAIN] as unknown as TrainState).laid.map(({ card, flatcar }) => ({ card, flatcar })) : []);
+
+/** Plays a fight on to its end as a quick hand does: every card that can be laid is laid, else played, and the turn ended; and the screen it comes to. */
+function foughtOut(state: LtState): string {
+  let s = state;
+  for (let n = 0; n < 600; n++) {
+    if (s.inner.screen.screen !== "encounter") return s.inner.screen.screen;
+    const keys = engine.legal(engine.observe(s)).map((l) => String(l.key));
+    const key = ["lay:", "play:", "choose", "done", "endTurn:"].map((k) => keys.find((x) => x.startsWith(k) && !/:(hb|wo)$/.test(x))).find((k) => k !== undefined) ?? keys[0]!;
+    const r = engine.step(s, key as never);
+    if (!r.ok) throw new Error(`${key}: ${r.reason}`);
+    s = r.state;
+  }
+  throw new Error("the fight did not end");
+}
+
 describe("a run an earlier build saved", () => {
   it.each([["map", "board"], ["cards", "reward"], ["fight", "encounter"], ["burnt", "encounter"], ["older-fight-1", "encounter"], ["older-fight-2", "encounter"], ["older-fight-3", "encounter"], ["older-off-duty", "study"]])("is opened where it stands: %s", (name, screen) => {
     const o = openEnvelope<Shape>(left(name), now);
@@ -33,7 +52,7 @@ describe("a run an earlier build saved", () => {
     const was = JSON.parse(left(name)) as Saved;
     expect(state.inner.screen.screen).toBe(screen);
     expect(state.inner.run.deck).toEqual(was.state.inner.run.deck);
-    expect(state.lays).toEqual(was.state.lays);
+    expect(laidOn(state)).toEqual((was.state as unknown as { readonly lays: readonly Lay[] }).lays);
     expect(undo?.keys).toEqual(was.undo?.keys);
     // It is played on, and is this build's own from then on.
     const next = engine.legal(engine.observe(state))[0]!;
@@ -41,6 +60,44 @@ describe("a run an earlier build saved", () => {
     const store = memoryStore();
     writeSlot(store, o.envelope);
     expect(readSlot(store, { ...now, migrateSave: () => null }).kind).toBe("ok");
+  });
+
+  // The grown game keeps more of a fight (2026-12-22): a fight begun before it is fought to its end in it.
+  it.each(["fight", "burnt", "older-fight-1", "older-fight-2", "older-fight-3"])("is fought to the end of the fight it stands in: %s", (name) => {
+    const o = openEnvelope<Shape>(left(name), now);
+    if (o.kind !== "ok") throw new Error(o.kind);
+    expect(["reward", "ended", "board", "over"]).toContain(foughtOut(o.envelope.state));
+  });
+
+  // Three Berths are one fitting now, and a rider does what the Headlamp did; the Devil's offer is an Unknown stop.
+  it("takes the fittings and the stops that have another name by the one they have now", () => {
+    const old = left("older-fight-2", (s) => {
+      const { run } = s.inner;
+      const uid = Number(Object.keys(run.deck)[0]);
+      return { ...s, inner: { ...s.inner, run: { ...run, relics: ["berth_2", "headlamp", ...run.relics] as never, mech: { ...run.mech, [TRAIN]: { ...(run.mech as Record<string, object>)[TRAIN], berths: { berth_2: uid } } as never } } } };
+    });
+    const o = openEnvelope<Shape>(old, now);
+    if (o.kind !== "ok") throw new Error(o.kind);
+    const { run } = o.envelope.state.inner;
+    const train = (run.mech as unknown as Record<string, TrainRun>)[TRAIN]!;
+    expect(run.relics).toEqual(["first_class_berth", "spark_arrestor", "asbestos_gloves"]);
+    expect(Object.keys(train.berths)).toEqual(["berth_2"]);
+    expect(train.riders).toEqual(["lamplighter"]);
+    expect(run.map!.stops.map((x) => x.kind)).not.toContain("deal");
+    expect(run.map!.stops.filter((x) => x.kind === "unknown").length).toBe(1);
+  });
+
+  it("opens at a shop and at a choice of fittings that held one there is no more: another stands there at its price", () => {
+    const shelf = (relic: string, price: number): object => ({ relic, price, sold: false });
+    const at = (screen: object): LtState["inner"]["screen"] => {
+      const o = openEnvelope<Shape>(left("map", (s) => ({ ...s, inner: { ...s.inner, screen: screen as never } })), now);
+      if (o.kind !== "ok") throw new Error(o.kind);
+      return o.envelope.state.inner.screen;
+    };
+    expect(at({ screen: "fence", stock: { cards: [], relics: [shelf("flying_switch", 220), shelf("headlamp", 150)], removalPrice: 75, removalUsed: false } })).toMatchObject({
+      stock: { relics: [shelf("flying_switch", 220), shelf("big_stack", 150)] },
+    });
+    expect(at({ screen: "reward", queue: [{ choice: "prizeRelic", options: ["ash_pan", "headlamp"] }], later: [], followUps: [], bossClosed: false })).toMatchObject({ queue: [{ options: ["ash_pan", "big_stack"] }] });
   });
 
   it("is refused, and not half opened, when it holds a card this build has not", () => {
