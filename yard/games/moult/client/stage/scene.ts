@@ -29,6 +29,8 @@ function waits(e: EnemyView): string {
     const left = live("bodiesLeft") ?? 0;
     return left === 0 ? "bare" : left <= 2 ? "half" : "";
   }
+  // Once they have hatched they are no longer under it.
+  if (e.enemy === "earwig" && live("eggs") === undefined) return "bare";
   const state = STATES[e.enemy as string];
   if (state !== undefined && (e.traits ?? []).some((t) => t.id === state[0])) return state[1];
   if (e.intent?.action === "shut" && (e.enemy === "number_nine" || e.enemy === "loy_number_nine")) return "shut";

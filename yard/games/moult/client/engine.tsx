@@ -14,6 +14,7 @@ import type { ActionKey, Engine, Legal, Log, ShellState, Variant } from "../../.
 import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { game } from "../content/index.ts";
 import { MOULT } from "../mechanics/kinds.ts";
+import { insteadOf } from "../mechanics/beasts.ts";
 import { TUNING } from "../mechanics/moult.ts";
 import type { EventAt } from "../mechanics/road.ts";
 import { eventAt } from "../mechanics/road.ts";
@@ -126,7 +127,7 @@ export type Blows = { readonly n: number; readonly times: number };
  * after a moult now. `otherwise`: the fight as it would stand if she had no Shell on, or, where she has none,
  * had some, and the foes whose move would then be another.
  */
-export type Tried = Observation & { /** Of a card that strikes a foe more than once with the same blow: how hard, and how many times. */ readonly blows?: Readonly<Record<string, Readonly<Record<number, Blows>>>>; readonly otherwise?: Otherwise | null; readonly tries?: Readonly<Record<string, Readonly<Record<number, number>>>>; readonly counts?: readonly Count[]; readonly climb?: EncounterView | null; /** While cards are asked for out of the hand: the Shell she gains by giving none, one, two of them and so on. */ readonly given?: readonly number[] | null; /** The event the run stands at (event.tsx). */ readonly event?: EventAt | null };
+export type Tried = Observation & { /** Of a card that strikes a foe more than once with the same blow: how hard, and how many times. */ readonly blows?: Readonly<Record<string, Readonly<Record<number, Blows>>>>; readonly otherwise?: Otherwise | null; readonly tries?: Readonly<Record<string, Readonly<Record<number, number>>>>; /** And the Shell each foe would have left. */ readonly shells?: Readonly<Record<string, Readonly<Record<number, number>>>>; readonly counts?: readonly Count[]; readonly climb?: EncounterView | null; /** What a hit now does to a foe in place of harm, in its rule's own words, by foe. */ readonly instead?: Readonly<Record<number, string>>; /** While cards are asked for out of the hand: the Shell she gains by giving none, one, two of them and so on. */ readonly given?: readonly number[] | null; /** The event the run stands at (event.tsx). */ readonly event?: EventAt | null };
 
 /**
  * The fight as it would stand if she moulted now, played on a copy: every foe's new intent, what is then coming, and what
@@ -161,6 +162,13 @@ function otherwiseOf(state: GameState): Otherwise | null {
   return foes.length === 0 ? null : { enc: now, foes };
 }
 
+/** The foes a hit does no harm to as things stand, and what it does (mechanics/beasts.ts `insteadOf`). */
+function insteadIn(state: GameState): Readonly<Record<number, string>> {
+  if (state.screen.screen !== "encounter") return {};
+  const es = encSim({ game: played(state), state, log: createLog(false) });
+  return Object.fromEntries(es.enc.enemies.flatMap((e) => ((says) => (says === null ? [] : [[e.uid as number, says]]))(insteadOf(es, e.uid))));
+}
+
 /** The keys of a question asked of the hand ("Stuff in any cards"). */
 const ANSWERS = /^(chooseCard:|doneChoosing$)/;
 
@@ -193,11 +201,11 @@ function blowsIn(events: readonly LogEntry[]): Readonly<Record<number, Blows>> {
   return Object.fromEntries([...on].flatMap(([uid, all]) => (all.length > 1 && all.every((n) => n === all[0]) ? [[uid, { n: all[0]!, times: all.length }]] : [])));
 }
 
-function triesOf(state: GameState): Required<Pick<Tried, "tries" | "blows">> {
-  if (state.screen.screen !== "encounter") return { tries: {}, blows: {} };
+function triesOf(state: GameState): Required<Pick<Tried, "tries" | "blows" | "shells">> {
+  if (state.screen.screen !== "encounter") return { tries: {}, blows: {}, shells: {} };
   const g = played(state);
   const before = observe(g, state);
-  const out: Record<string, Record<number, number>> = {}, blows: Record<string, Readonly<Record<number, Blows>>> = {};
+  const out: Record<string, Record<number, number>> = {}, shells: Record<string, Record<number, number>> = {}, blows: Record<string, Readonly<Record<number, Blows>>> = {};
   for (const l of before.legal) {
     if (l.action.t !== "play") continue;
     const r = step(g, state, l.action);
@@ -205,9 +213,10 @@ function triesOf(state: GameState): Required<Pick<Tried, "tries" | "blows">> {
     if (!r.ok || walk(r.events, drew)) continue;
     const after = observe(g, r.state).screen;
     blows[l.key as string] = blowsIn(r.events);
+    shells[l.key as string] = Object.fromEntries(after.view === "encounter" ? after.enemies.map((e) => [e.uid, e.block]) : []);
     out[l.key as string] = Object.fromEntries((before.screen as Extract<Observation["screen"], { view: "encounter" }>).enemies.map((e) => [e.uid, after.view === "encounter" ? (after.enemies.find((x) => x.uid === e.uid)?.hp ?? 0) : 0]));
   }
-  return { tries: out, blows };
+  return { tries: out, blows, shells };
 }
 
 const played = (state: GameState) => gameForRun(game, state.run);
@@ -224,7 +233,7 @@ export const engine: Engine<Shape> = {
   variants: VARIANTS,
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
   variantOf: (state) => state.run.tuning ?? null,
-  observe: (state) => ({ ...observe(played(state), state), ...triesOf(state), counts: countsOf(state), climb: climbOf(state), given: givenOf(state), otherwise: otherwiseOf(state), event: eventAt(played(state), state) }) as Observation,
+  observe: (state) => ({ ...observe(played(state), state), ...triesOf(state), counts: countsOf(state), climb: climbOf(state), given: givenOf(state), instead: insteadIn(state), otherwise: otherwiseOf(state), event: eventAt(played(state), state) }) as Observation,
   // END TURN is offered with nothing spent. Spending cards as a turn ends is a mechanic of the chassis's first game, for
   // cards with symbols; the scaffold's cards have none, so a spend changes nothing, and the template draws no control
   // for it (every action offered has its control: packages/shell/gfx/run.ts). A game whose cards spend draws it.

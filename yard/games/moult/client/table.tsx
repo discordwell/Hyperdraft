@@ -6,6 +6,7 @@
 import type { CardFaceView, EnemyView, EncounterView, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
 import { cardLabel, coming } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { HandLay, HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
 import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
@@ -109,13 +110,14 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
   const bandTop = win.y + win.h - BAND_H;
   const ground = bandTop - 82;
   const she = Math.round(win.h * HERO_TALL);
-  const place = (id: FigureId, x: number, height: number, plateW: number, deep = 0, wide: readonly [number, number] = [plateW / 2, plateW / 2]): Placed => ({
+  const place = (id: FigureId, x: number, height: number, plateW: number, deep = 0, wide: readonly [number, number] = [plateW / 2, plateW / 2], slot: readonly [from: number, to: number] = [0, W]): Placed => ({
     before: wide[0],
     behind: wide[1],
     id,
     feet: { x: Math.round(x), y: ground + deep },
     height: Math.round(height),
-    plate: { x: Math.round(x - plateW / 2), y: ground + 10, w: Math.round(plateW), h: 74 },
+    // Under the feet, and never out of its own slot: one that reaches far to the front has its feet at the slot's far end.
+    plate: { x: Math.round(Math.max(slot[0], Math.min(slot[1] - plateW, x - plateW / 2))), y: ground + 10, w: Math.round(plateW), h: 74 },
     intent: { x: Math.round(x), y: Math.max(win.y + 44, ground + deep - height - 12) },
   });
   const at = (x: number): Rect => ({ x: Math.round(x - 46), y: ground + 10, w: 92, h: 40 });
@@ -141,7 +143,7 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
   const placed = new Map<number, Placed>();
   sized.forEach((e, i) => {
     const slot = slots[i]!, feet = x + (slot - e.wide * k) / 2 + e.before * k;
-    placed.set(e.uid, place(enemyId(e.uid), feet, e.height * k, Math.min(PLATE_W, Math.max(PLATE_LEAST, slot - GAP)), row.length > 1 && i % 2 === 1 ? -14 : 0, [e.before * k, (e.wide - e.before) * k]));
+    placed.set(e.uid, place(enemyId(e.uid), feet, e.height * k, Math.min(PLATE_W, Math.max(PLATE_LEAST, slot - GAP)), row.length > 1 && i % 2 === 1 ? -14 : 0, [e.before * k, (e.wide - e.before) * k], [x, x + slot]));
     x += slot + GAP;
   });
   return {
@@ -331,8 +333,10 @@ export function heroPlate(o: Observation, enc: EncounterView, v: Presented | nul
 export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, counts: readonly Count[] = [], enc: EncounterView | null = null): PlateModel {
   const p = v?.enemies.find((x) => x.uid === e.uid);
   const hp = p?.hp ?? e.hp;
+  // A suit is all Shell: that is its health, and no other number or bar stands beside it.
+  const suit = (e.traits ?? []).some((t) => t.id === "suit"), shell = p?.block ?? e.block;
   const next = e.intent === null ? "" : hidden ? " Its next move is hidden." : ` Next: ${e.intent.text}.`;
-  return { figure: enemyId(e.uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: [...traitChips(e), ...statusChips(p?.statuses ?? e.statuses), ...countChips(counts, e.uid), ...((w) => (w === null ? [] : waitingOnFoe(w, e.uid)))(enc === null ? null : viewOf(enc))], intent: landing(intentOf(e.intent, hidden), e, enc), tip: `Health ${hp} of ${e.maxHp}.${next}` };
+  return { figure: enemyId(e.uid), hp, maxHp: e.maxHp, block: suit ? 0 : shell, ...(suit ? { instead: { drawn: <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)", lineHeight: 1 }}><Glyph name="guard" size={24} />{shell}</span>, said: `Shell ${shell}` } } : {}), owner: "enemy", statuses: [...traitChips(e), ...statusChips(p?.statuses ?? e.statuses), ...countChips(counts, e.uid), ...((w) => (w === null ? [] : waitingOnFoe(w, e.uid)))(enc === null ? null : viewOf(enc))], intent: landing(intentOf(e.intent, hidden), e, enc), tip: `${suit ? `Shell ${shell}, and no health of its own` : `Health ${hp} of ${e.maxHp}`}.${next}` };
 }
 
 /**

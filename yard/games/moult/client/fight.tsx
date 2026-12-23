@@ -6,7 +6,7 @@
 // glyphs, their words in tooltips. A game with dress (dress.tsx) stands the fight in its window, dresses the bar, says
 // its line over the stage and draws END TURN beside its own drawing.
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useRef, useState, useSyncExternalStore } from "react";
 import type { EncounterView, Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Intent, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
@@ -155,18 +155,29 @@ function OnBack(props: { readonly n: number; readonly f: Placed }) {
   );
 }
 
-/** What the held card would do to a foe: its health after, or that it falls. */
-function PlaySays(props: { readonly hp: number; readonly after: number; /** Each blow of it, where there is more than one. */ readonly blows: Blows | undefined; readonly x: number; readonly y: number }) {
+/** Shell taken off a foe. */
+const Lost = (props: { readonly from: number; readonly to: number }) => <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Glyph name="guard" size={20} />{props.from} &rarr; {props.to}</span>;
+
+/** What the held card would do to a foe: its health after, or that it falls; or what a hit does to it in place of harm. */
+function PlaySays(props: { readonly hp: number; readonly after: number; /** Each blow of it, where there is more than one. */ readonly blows: Blows | undefined; readonly instead: ReactNode; readonly x: number; readonly y: number }) {
   const b = props.blows;
-  return <span data-region="play-says" className="display" style={{ position: "absolute", left: props.x, top: props.y, transform: "translate(-50%, 0)", padding: "2px 10px", fontSize: "var(--fs-lg)", background: "var(--focus)", color: "var(--ink)", borderRadius: 6, zIndex: "var(--z-live)", whiteSpace: "nowrap" }}>{props.after <= 0 ? "Falls" : <>{props.hp} &rarr; {props.after}</>}{b !== undefined && <span style={{ fontSize: "0.72em", marginLeft: 9 }}>{b.n}, {b.times === 2 ? "twice" : `${b.times} times`}</span>}</span>;
+  return (
+    <span data-region="play-says" className="display" style={{ position: "absolute", left: props.x, top: props.y, transform: "translate(-50%, 0)", padding: "2px 10px", fontSize: "var(--fs-lg)", background: "var(--focus)", color: "var(--ink)", borderRadius: 6, zIndex: "var(--z-live)", whiteSpace: "nowrap" }}>
+      {props.instead ?? (props.after <= 0 ? "Falls" : <>{props.hp} &rarr; {props.after}</>)}
+      {b !== undefined && props.instead === undefined && <span style={{ fontSize: "0.72em", marginLeft: 9 }}>{b.n}, {b.times === 2 ? "twice" : `${b.times} times`}</span>}
+    </span>
+  );
 }
 
 /** Where what is held can go: a line nobody misses, over any ground. */
 const TABLE_RING: CSSProperties = { borderWidth: 6, borderColor: "var(--focus)", boxShadow: "inset 0 0 0 3px var(--ink), 0 0 0 3px var(--ink)", outline: "none" };
 const FOE_RING: CSSProperties = { borderWidth: 4, borderColor: "var(--focus)", outline: "none" };
 
-/** The word under a blow that comes a turn later. */
-const Next = () => <span className="display" style={{ position: "absolute", left: "50%", top: "100%", translate: "-50% 2px", background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)", borderRadius: 6, padding: "0 7px 1px", fontSize: "var(--fs-md)", lineHeight: 1.15 }}>next</span>;
+/** From the middle of one foe's intent to the next one's, for two blows side by side and the next foe's own. */
+const ASIDE = 250;
+
+/** The word under a blow that comes a turn later: under its own chip, where another blow comes before it. */
+const NEXT_CSS = '[data-intent-of] [data-chip-glyph="winds"] { position: relative; } [data-intent-of] [data-chip-glyph="winds"]::after { content: "next"; position: absolute; left: 50%; top: 100%; translate: -50% 3px; background: var(--chip); color: var(--on-chip); border: 1.5px solid var(--chip-frame); border-radius: 6px; padding: 0 7px 1px; font-family: var(--font-display); font-size: var(--fs-md); line-height: 1.15; }';
 
 /** How wide the meanings beside a card are, at the page's size and at the card's. */
 const MEANS_W = 300;
@@ -252,6 +263,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
   for (const f of l.figures) stood.current.set(f.id, f);
   const end = endTurnKey(m.legal);
+  /** Whether what stands beside a foe's intent has the room there: else it stands over it. */
+  const besides = (f: Placed): boolean => Math.min(l.window.x + l.window.w + ASIDE / 2, ...l.figures.map((x) => x.intent.x).filter((x) => x > f.intent.x)) - f.intent.x >= ASIDE;
   const hp = m.view?.hp ?? o.run.hp;
   // The hand and its piles as the replay folds them: the turn's discards leave and its draws come in on their cues.
   const held = presentedHand(m)!;
@@ -284,7 +297,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const spots = handSpots(cards.length, l.hand.w, box.form === "phone");
   const heldUid = inHand === undefined ? m.aim : inHand;
   const heldWays = heldUid === null ? [] : waysOf(m.legal, heldUid);
-  const tries = (o as Tried).tries;
+  const tries = (o as Tried).tries, strikes = held.hand.find((h) => h.uid === heldUid)?.type === "attack";
   const jarCards = rack.map((r) => jarCard(r, choice === null ? waysOf(m.legal, r.card.uid as unknown as number) : [])).map(again);
   /** The marked cards as they stand in the row, to be drawn on their way out of it. */
   const goingOf = (): readonly Going[] => marked.flatMap((uid) => {
@@ -311,7 +324,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const reading = read === null || inHand != null || choice !== null ? null : [...cards, ...jarCards].find((c) => c.uid === read) ?? null;
   return (
     <div data-region="fight" data-won={won ? "" : undefined} style={{ position: "absolute", inset: 0 }}>
-      <style>{`${LIFTS_CSS} ${GIVE_CSS} @keyframes comes-late { from { opacity: 0; } } [data-then="less"] .card-new { color: var(--hot); } [data-then] .card-new { font-size: 1.2em; } [data-region="fight"] > * { transition: opacity .28s ease-out; } [data-region="fight"][data-won] > * { opacity: 0 !important; pointer-events: none; }`}</style>
+      <style>{`${LIFTS_CSS} ${GIVE_CSS} ${NEXT_CSS} @keyframes comes-late { from { opacity: 0; } } [data-then="less"] .card-new { color: var(--hot); } [data-then] .card-new { font-size: 1.2em; } [data-region="fight"] > * { transition: opacity .28s ease-out; } [data-region="fight"][data-won] > * { opacity: 0 !important; pointer-events: none; }`}</style>
       {/* What a blow comes to is said by the stage, over whoever took it (stage/numbers.ts): the shell's own, at the plate, stands off the page. */}
       {[HERO, "cast", ...enemies.map((e) => enemyId(e.uid))].map((id) => <span key={id} data-numbers-of={id} aria-hidden="true" style={{ position: "absolute", left: -4000, top: 0, width: 8, height: 8 }} />)}
       <RunBar
@@ -351,15 +364,17 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
               {two && <span role="img" aria-label={bare ? "Soft" : "In Shell"} style={{ display: "inline-grid", placeItems: "center", width: 34, height: 34, borderRadius: 6, background: "var(--chip)", color: "var(--on-chip)" }}><Glyph name={bare ? "soft" : "guard"} size={28} /></span>}
               <IntentRow figure={plate.figure} intent={plate.intent} u={two ? 1.3 : 1} style={{ transformOrigin: "50% 100%", ...(turned ? { scale: "1.7", outline: "3px solid var(--focus)", outlineOffset: 3, borderRadius: 6, boxShadow: "0 0 0 9px var(--paper)" } : {}) }} />
               {missing(plate.intent) && <Misses />}
-              {plate.intent?.chips.some((c) => c.glyph === "winds") === true && <Next />}
               {/* Beside it, and out of the row, so that the blow that comes stands over its beast. */}
-              {across !== null && <span style={{ position: "absolute", left: "calc(100% + 10px)", bottom: 0, whiteSpace: "nowrap" }}><OtherBlow intent={across} soft={!bare} /></span>}
+              {across !== null && <span style={{ position: "absolute", ...(besides(f) ? { left: "calc(100% + 10px)", bottom: 0 } : { left: "50%", bottom: "calc(100% + 6px)", translate: "-50% 0" }), whiteSpace: "nowrap" }}><OtherBlow intent={across} soft={!bare} /></span>}
             </div>
             {left !== undefined && left > 0 && <OnBack n={left} f={f} />}
             <Plate plate={plate} name={e.name} rect={f.plate} clear />
             {heldWays.map((w) => {
               const after = tries?.[w.key as string]?.[e.uid];
-              return after === undefined || after === e.hp || (w.at !== TABLE && w.at !== enemyId(e.uid)) ? null : <PlaySays key={w.key as string} hp={plate.hp} after={after} blows={(o as Tried).blows?.[w.key as string]?.[e.uid]} x={f.feet.x} y={f.plate.y - 44} />;
+              const shellLeft = (o as Tried).shells?.[w.key as string]?.[e.uid] ?? e.block;
+              // A hit that harms nobody says what it does: the Shell it takes, or what the foe's rule makes of it.
+              const instead = after !== e.hp || !strikes ? undefined : shellLeft < e.block ? <Lost from={e.block} to={shellLeft} /> : (o as Tried).instead?.[e.uid];
+              return after === undefined || (after === e.hp && instead === undefined) || (w.at !== TABLE && w.at !== enemyId(e.uid)) ? null : <PlaySays key={w.key as string} instead={instead} hp={plate.hp} after={after} blows={(o as Tried).blows?.[w.key as string]?.[e.uid]} x={f.feet.x} y={f.plate.y - 44} />;
             })}
           </div>
         );
