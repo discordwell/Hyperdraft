@@ -80,10 +80,9 @@ export const shots: Scenes = {
   squat_lobster: () => scene(['#bfa678','#a98f62','#86704c'],inked('bottom',() => {
     const r = sequence(3), mauve = '#8f5f80', rosy = '#e8bccb', plum = '#a86f8c'
     const grain = Array.from({ length: 8 },(_,i) => `M-20 ${70+i*100}q400 ${round(50*r()-25)} 820 ${round(30*r()-15)}t840 ${round(20*r())}`).join(''), legs = 'M330 300L250 150L150 100M280 320L160 220L50 230M330 500L250 650L150 700M280 480L160 580L50 570'
-    const limb = (s: 1|-1) => shape(band([[470,400+s*70],[640,400+s*236],[960,400+s*272],[1190,400+s*232]],42,46),coat(rosy,plum)) +
-      at(1190,400+s*236,`<g transform="scale(1 ${s})">${shape('M-46 -40C0 -90 80 -116 270 -96C180 -70 130 -40 112 -4C160 6 210 30 250 76C160 100 40 90 -46 44Z',coat(rosy,plum))}</g>`,s*-112,.92)
-    return stroke(grain,'#9a8056',12) + stroke('M1360 420q60 -44 120 0t120 0','#9a8056',12) +
-      [[1080,280,.92,coin.drift],[1100,510,.92,coin.heat],[900,250,.8,coin.heat],[900,560,.86,coin.glow],[1000,410,.7,coin.drift]].map(([x,y,k,of]) => at(x as number,y as number,(of as () => string)(),0,k as number)).join('') +
+    const limb = (s: 1|-1) => shape(band([[460,400+s*70],[640,400+s*250],[980,400+s*284],[1290,400+s*252]],40,50),coat(rosy,plum)) +
+      at(1290,400+s*236,`<g transform="scale(1 ${s})">${shape('M-40 -56C40 -120 160 -130 290 -60C220 -60 150 -50 120 -14C160 0 220 30 250 90C150 110 30 100 -40 56Z',coat(rosy,plum))}</g>`,s*-154)
+    return stroke(grain,'#9a8056',12) + at(1040,268,coin.drift(),0,1.12) + at(1040,532,coin.heat(),0,1.12) +
       shape('M716 296A142 142 0 1 1 716 504Q768 478 742 442Q792 404 748 362Q770 326 716 296Z',coat('#7fc04a','#d2f878')) + path('M790 316A88 88 0 1 1 790 484','none','#e8f7b8',14) + path(ring(806,366,24)+ring(870,366,24)+ring(806,434,24)+ring(870,434,24),'#e8f7b8') + oval(660,350,15,15,'#a8dc4a') + oval(644,430,20,20,'#a8dc4a') +
       limb(1) + limb(-1) + stroke(legs,line(),48) + stroke(legs,mauve,24) + shape('M250 400C60 250 -60 300 -60 400S60 550 250 400Z',coat(rosy,plum)) + shape('M170 400C170 260 330 230 430 262C520 296 550 350 590 400C550 450 520 504 430 538C330 570 170 540 170 400Z',coat(mauve,'#5c3a58')) +
       eye(490,306,54,[.36,.16],p.foam) + eye(490,494,54,[.36,-.16],p.foam)
@@ -119,9 +118,9 @@ export const shots: Scenes = {
   // One animal of a hundred, and a whale has swum in among them.
   siphonophore: () => scene(['#1d5a4a','#0f3a36','#082226'],(() => {
     const chain = along([[60,800],[90,480],[330,220],[760,150],[1160,190],[1400,400],[1330,640],[1090,700],[930,640]],5)
-    const bell = stroke('M0 70Q-50 150 6 220T-16 330','#c9a4d8',30) + shape('M-84 -20C-84 -104 84 -104 84 -20C92 60 66 104 0 104S-92 60 -84 -20Z',coat('#b6a6c6','#80688f'),14) + oval(0,-38,62,48,'#e8f7b8')
-    return glow(800,440,760,380,'#5aa870',.75) + `<defs><g id="bell">${bell}</g></defs>` + chain.map((s,i) => `<use href="#bell" transform="translate(${round(s.x)} ${round(s.y)}) rotate(${round(Math.atan2(-s.u,s.v)*180/PI)}) scale(${(1.12-.8*i/chain.length).toFixed(2)})"/>`).reverse().join('') +
-      animal('sperm_whale','blue',800,500,400,4) + eye(848,544,24,[.1,-.36],p.foam)
+    const bell = stroke('M0 70Q-46 140 6 200T-14 290','#c9a4d8',30) + shape('M-84 -20C-84 -104 84 -104 84 -20C92 60 66 104 0 104S-92 60 -84 -20Z',coat('#b6a6c6','#80688f'),14) + oval(0,-38,62,48,'#e8f7b8')
+    return glow(790,480,620,330,'#7cc48a',.85) + `<defs><g id="bell">${bell}</g></defs>` + chain.map((s,i) => `<use href="#bell" transform="translate(${round(s.x)} ${round(s.y)}) rotate(${round(Math.atan2(-s.u,s.v)*180/PI)}) scale(${(1.12-.8*i/chain.length).toFixed(2)})"/>`).reverse().join('') +
+      animal('sperm_whale','blue',790,500,500,4) + eye(850,555,32,[.1,-.36],p.foam)
   })()),
   // Down the first one's open mouth and through all that came after it; the newest is just off.
   salp: () => scene(['#7a68b8','#8a78c8','#5b4a98'],(() => {
@@ -140,12 +139,11 @@ export const shots: Scenes = {
     return beams(300,700,5) + glow(1170,390,330,330,'#e8f7b8',.9) + rim + shape('M440 40C700 150 860 230 1020 290C1050 324 1050 400 1020 434C860 510 700 650 440 780Z',coat('#5fb898','#b8e08a')) + path(studs[0]!,p.foam) + path(studs[1]!,'#cfef8c') +
       shape(ring(440,410,186,372),'#e8f7b8') + path(ring(440,410,144,320),'#123f38',line(),10) + glow(440,410,140,300,'#cfef8c',.8) + animal('fry','blue',430,410,400,0) + animal('fry','blue',1176,270,270,-8) + at(1190,500,twin,8,.98)
   })()),
-  // Moves out through the wall, the roof comes down, and three meals roll after it.
-  giant_larvacean: () => scene(['#8f7cc0','#6a5698','#453668'],inked('sparks',() => {
-    const plum = '#5a2f55', house = 'M620 230C560 170 540 210 470 160C380 90 190 110 110 300C40 480 80 690 270 726C500 756 740 740 880 690C960 640 940 560 850 520C790 480 850 430 880 370C920 290 850 260 780 300C720 330 670 290 620 230Z'
-    const tail = band([[1130,330],[1010,240],[900,360],[790,330]],70,20)
-    return beams(1100,800,6,200) + glow(1160,360,470,430,'#efe8ff') + shape(house,coat('#e2daf4','#a694cc')) + shape('M700 330C760 250 880 260 890 340C880 410 830 440 800 430C760 420 720 400 700 330Z','#3b2458') + stroke('M520 196C250 210 160 480 270 712M520 196C380 260 330 560 420 736M520 196C560 330 570 560 560 740M520 196C680 300 740 520 700 730','#ef8edb',22) + shape('M470 196C480 150 440 130 390 136L330 60C420 40 560 80 580 200Z',coat('#ede8f8','#a694cc')) + stroke('M700 420Q640 440 610 420M780 470Q700 520 630 510',line(),12) +
-      food(860,600,62) + food(1020,640,52,p.pink) + food(1170,610,42) + shape(tail,coat(plum,'#8f5f80')) + shape(ring(1180,330,136,122),coat(plum,'#8f5f80')) + oval(1120,376,46,46,line()) + oval(1120,376,34,34,coat(seedling,'#a89a20')) +
-      stroke('M900 170H1060M800 110H900M960 470H1040',p.foam,18)
+  // From inside the house it has just left by the wall: that is three meals it does not take along.
+  giant_larvacean: () => scene(['#b9a8e2','#8b77bf','#57427f'],inked('sparks',() => {
+    const plum = '#4c2547', ribs = [142,172,200,232,276,322,356,390,428,466].map(d => { const u = cos(d*PI/180), v = -sin(d*PI/180); return { door: `${round(1080+180*u)} ${round(280+170*v)}`, bow: `${round(1080+640*u)} ${round(320+470*v)}`, foot: `${round(1080+1500*u)} ${round(640+1300*v)}` } })
+    const walls = ribs.map((s,i) => { const n = ribs[(i+1)%ribs.length]!; return path(`M${s.door}Q${s.bow} ${s.foot}L${n.foot}Q${n.bow} ${n.door}Z`,['#d9cef2','#a792d6','#c3b3e6','#8d78c2'][i%4]!) }).join(''), all = ribs.map(s => `M${s.door}Q${s.bow} ${s.foot}`).join('')
+    return walls + path('M-20 420Q800 560 1620 400V820H-20Z','#3b2458').replace('/>',' opacity=".28"/>') + stroke(all,line(),42) + stroke(all,'#ef8edb',24) + shape(ring(1080,280,206,186),'#efe8ff',18) + glow(1080,280,190,170,p.foam) +
+      shape(band([[1110,250],[1010,330],[900,250],[780,280],[690,390],[590,360]],50,10),coat(plum,'#8f5f80')) + shape(ring(1150,220,112,102),coat(plum,'#8f5f80')) + oval(1096,254,38,38,line()) + oval(1096,254,27,27,coat(seedling,'#a89a20')) + food(430,560,126) + food(716,610,92,p.pink) + food(916,630,64)
   }),lilac),
 }
