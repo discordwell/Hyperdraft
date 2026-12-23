@@ -13,7 +13,7 @@ import type { Hers } from "../../wiki/hers.ts";
 import { FAR_SAY, HERS_SAY, PARTS_SAY, TIP_SAY, percent } from "../../wiki/words.ts";
 import { Craft, Piece } from "../craft.tsx";
 import { painted, partPicture } from "../art.ts";
-import { Grain, Grip, Kin, Organ, TALL } from "../card.tsx";
+import { Grain, Grip, Hide, Kin, TALL, picOf } from "../card.tsx";
 import { faceOf, lineOf } from "../face.ts";
 import { madeBy } from "../whose.ts";
 import type { MarkName } from "../marks.tsx";
@@ -134,7 +134,7 @@ export function Hovers({ go, children }: { readonly go: (page: string) => void; 
 /** A part's own picture, in a frame. */
 export function PartArt({ id, way = null, style }: { readonly id: string; readonly way?: Way | null; readonly style?: CSSProperties }) {
   const pic = partPicture({ id, way }), people = madeBy(id);
-  return <span className="hb-art" style={style}>{pic === null ? (people === null ? <Mark name="her" /> : <Piece people={people} />) : <img src={pic.url} alt="" />}</span>;
+  return <span className="hb-art" data-bare={pic?.shows === false || undefined} style={style}>{pic === null ? (people === null ? <Mark name="her" /> : <Piece people={people} />) : <img src={pic.url} alt="" />}</span>;
 }
 const Drawn = ({ slot, children }: { readonly slot: string; readonly children: ReactNode }) => { const url = painted(slot); return url === null ? <>{children}</> : <img src={url} alt="" />; };
 export const PersonArt = ({ id, size }: { readonly id: string; readonly size: number }) => <span className="hb-face" style={{ width: size, height: size }}>{size < 80 ? <Face id={id} size={size} /> : <Figure id={id} w={size} h={size} />}</span>;
@@ -190,10 +190,11 @@ export function Leaf({ id, way = null, w, linked = false, foot }: { readonly id:
   }, [id, way, w, h, foot === undefined]);
   // As on a card (`PartCard`): a twentieth stays free below the words, and the last line hangs down a little.
   const pic = Math.max(0.2, Math.min(0.62, 0.95 - (words + size * 0.25) / h));
+  const drawn = picOf({ id, way }, w, h * pic);
   return (
-    <span className="hf-card hb-leaf" data-family={view.family} data-card={id} data-way={way ?? undefined} data-rarity={view.rarity} style={{ width: w, height: h, fontSize: size }}>
-      <Organ card={{ id, way }} w={w} h={h * pic} />
-      <Grip face={view} size={w * 0.18} said={w > 200} />
+    <span className="hf-card hb-leaf" data-family={view.family} data-card={id} data-way={way ?? undefined} data-rarity={view.rarity} data-ground={drawn.ground} style={{ width: w, height: h, fontSize: size }}>
+      <Hide family={view.family} id={id} w={w} h={h} pic={drawn.ground ? { ...drawn, h: h * (pic + 0.03) } : drawn} />
+      <Grip face={view} size={w * 0.2} />
       {way !== null && <span className="hf-way" data-way={way}><Mark name={way} size={w * 0.13} /></span>}
       <span ref={at} className="hf-words" style={{ top: h * pic }}><b className="hf-card-name">{view.name}{view.way !== null && <i>{view.way}</i>}</b><Kin face={view} />{linked ? <ChangedSay id={id} way={way} /> : <Changed id={id} way={way} />}{foot !== undefined && <small>{foot}</small>}</span>
     </span>
