@@ -200,7 +200,7 @@ describe("the cue table", () => {
     // The Grey Man under the lamps, and SCP-3125 as it unfolds (client/beats.tsx `roomComes`).
     for (const s of ["lamps.out", "lamps.contact", "fight.start", "thing.arrive.boss"] as const) played.add(s);
     // By their beats too, off a stop and at one (client/beats.tsx, client/stops.ts).
-    for (const s of ["coins.out", "card.remove", "card.better", "trophy.take", "vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "read.stamp", "locker.shuts", "plan.walks", "plan.lands"] as const) played.add(s);
+    for (const s of ["coins.out", "card.remove", "card.better", "trophy.take", "vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "bar.peels", "bar.snaps", "locker.shuts", "plan.walks", "plan.lands"] as const) played.add(s);
     for (const s of Object.values(SCRIPT_SOUND)) played.add(s);
     expect(SOUNDS.filter((s) => !played.has(s))).toEqual([]);
   });
@@ -283,7 +283,7 @@ describe("the mechanic's own sounds", () => {
     "what lands on him": ["hit.beast", "hit.blocked", "block.breaks", "blow.deep", ...KIND_LANDS],
     "SCP-3125's room": ["star.tears", "star.shuts", "spider.comes", "spider.gone", "ruth.runs", "thing.lunge", "fright.panic", "door.shut"],
     "between fights": ["card.gain", "card.remove", "card.better", "trophy.take", "coins.in", "coins.out", "heal", "day.chalk", "act.up"],
-    "a stop": ["vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "read.stamp", "locker.shuts", "card.gain", "card.remove", "trophy.take", "ui.press"],
+    "a stop": ["vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "bar.peels", "bar.snaps", "locker.shuts", "card.gain", "card.remove", "trophy.take", "ui.press"],
     "the turns of a page": ["turn.swing", "turn.shutter", "turn.lights", "turn.opens", "turn.falls", "turn.shuts", "day.chalk", "door.locked"],
     "the lamps of the block": ["lamps.out", "lamps.contact"],
   };
