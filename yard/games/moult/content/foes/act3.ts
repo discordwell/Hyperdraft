@@ -75,16 +75,16 @@ export const beasts3: EnemyDef[] = [
 
   // ---- hard ----
   beast("sir_aubrey", "Sir Aubrey, Brooding", {
-    acts, hp: 150, role: "elite",
-    moves: [move("sword", "Sword", "knife", strikes(20)), move("fans", "Fans it", null, does("fans", 25)), move("cuts", "Sword", "knife", strikes(32)), move("cuts_twice", "Sword", "knife", strikes(15, 2))],
-    lunge: move("lunge", "Sword", "knife", strikes(28)),
-    rules: [{ is: "minds", what: "sac", more: 3 }], grows: { sword: 4, cuts: 4, cuts_twice: 4 },
+    acts, hp: 135, role: "elite",
+    moves: [move("sword", "Sword", "knife", strikes(17)), move("fans", "Fans it", null, does("fans", 25)), move("cuts", "Sword", "knife", strikes(20)), move("cuts_twice", "Sword", "knife", strikes(11, 2))],
+    lunge: move("lunge", "Sword", "knife", strikes(20)),
+    rules: [{ is: "minds", what: "sac", every: 2 }],
   }),
   beast("sac", "The Sac", {
-    acts, hp: 110, role: "elite",
+    acts, hp: 90, role: "elite",
     moves: [move("lies", "Lies there", null, does("still"))],
     put: [move("feeds", "Feeds", "bite", past(10))],
-    rules: [{ is: "roots", in: "sir_aubrey", shell: 20, n: 10, more: 2 }, ...thing()], grows: { feeds: 2 },
+    rules: [{ is: "roots", in: "sir_aubrey", shell: 20, n: 10, more: 2, bursts: 6, ripe: 7 }, ...thing()], grows: { feeds: 2 },
   }),
   beast("bet_hannaway", "Bet Hannaway", {
     acts, hp: 210, role: "elite",

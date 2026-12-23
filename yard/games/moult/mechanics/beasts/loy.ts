@@ -7,7 +7,7 @@ import { changeStacks, defeatEnemies, enemyDef, enemyMaxHp, hasFlag, loseBlock, 
 import { LEFT, LOY as SAYS } from "../../content/story.ts";
 import { TUNING } from "../moult.ts";
 import type { At, Coming, DeedOf, Table } from "./own.ts";
-import { might, pick, risesAs, say, unit, whole, yourTurn } from "./own.ts";
+import { becomes, might, pick, risesAs, say, unit, whole, yourTurn } from "./own.ts";
 
 /** The shells of the bosses by act, and the first and the last of them all. The flag of a boss she broke is `broke_` and its id. */
 export const SHELLS = { king: "loy_king", second: ["number_nine", "robber", "victualler"], first: ["stag", "wallfish", "hornet"], hers: "loy_her" } as const;
@@ -33,7 +33,7 @@ function out(a: At, fallen: FallenFoe, inCast: boolean): void {
   const next = loy.shells[loy.at];
   if (next === undefined) {
     const man = risesAs(a, fallen, MAN, "sits");
-    man.mine.done = mine;
+    Object.assign(man.mine, { n: a.es.enc.turn, done: true });
     return say(man, "undone", 1, `Loy undoes it, and sits down on the floor. “${SAYS.floor}”`);
   }
   const hp = inCast ? loy.left : maxOf(a, next), rest = running ? a.mine.n : mine ? 1 : 0;
@@ -56,7 +56,8 @@ function dresses(a: At): void {
     loy.big = 0;
     s.cast = 0;
   }
-  Object.assign(e, { enemy: into, ...(cast > 0 ? { hp: cast, maxHp: cast } : { maxHp: maxOf(a, into) }) });
+  if (cast > 0) becomes(a.es, e, into, cast);
+  else becomes(a.es, e, into, e.hp, maxOf(a, into));
   e.cursor.taken = 0;
   // He asks once, and does it again without asking.
   say(a.anew(e), "pullsOn", loy.at, cast > 0 ? `Loy gets into the shell you left.${loy.asked ? "" : ` “${SAYS.hers}”`}` : "Loy is in the next one.");
@@ -111,16 +112,18 @@ export const LOY: Table<LoyRule> = {
     turn: (a) => void (a.mine.done = false),
     marks: (a) => (a.mine.done ? [] : [{ id: "half", name: "First hit", says: "It does half." }]),
   },
-  // done: the rest of the blow that broke the last shell is lost, and what it left on him is off again before it can act.
-  // 2026-12-23, the lead, from a stranger who ended his turn here "to see whether sparing him is anything": if she ends her
-  // turn, that one or the next, and has not hit him, he puts the old gauntlet down and goes. Nothing says so beforehand.
+  // n: the turn he sat down in; done: what happens now is not her doing, and does nothing to him.
+  // 2026-12-23, the lead: "Nobody spares him without choosing." She has one whole turn with him sitting there, after the one
+  // his last shell broke in; if she ends it and has not hit him, he puts the old gauntlet down and goes. Nothing says so beforehand.
   sits: {
     words: null,
     open: (a) => !a.mine.done,
-    takes: (a, _r, n) => (a.mine.done ? 0 : n),
+    bears: (a, _r, n) => (a.mine.done ? 0 : n),
     settled: rested,
-    turn: rested,
+    begun: rested,
+    closing: (a) => void (a.mine.done = true),
     dusk(a) {
+      if (a.es.enc.turn <= a.mine.n) return;
       ends(a, LEFT.alive);
       say(a, "left", 1, "Loy takes off the old gauntlet, puts it down, and goes.");
       defeatEnemies(a.es, [a.e.uid], "fled");
@@ -128,6 +131,7 @@ export const LOY: Table<LoyRule> = {
     fell: (a) => ends(a, LEFT.dead),
   },
 };
+/** What was left on him before she could choose is off again before it can act. */
 function rested(a: At): void {
   if (!a.mine.done) return;
   a.mine.done = false;
@@ -148,5 +152,6 @@ export const LOY_DEEDS = {
   },
   tumbles: { says: () => "does nothing this turn or the next" },
   runs: { says: () => "pulls on the next shell" },
-  sits: { says: () => "does nothing" },
+  // 2026-12-23, the lead's words.
+  sits: { says: () => "He has nothing left." },
 } satisfies Record<string, DeedOf>;

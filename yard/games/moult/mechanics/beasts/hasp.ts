@@ -7,7 +7,7 @@ import {
 import { MOULT } from "../kinds.ts";
 import { LUNGE, holdsNow } from "../moult.ts";
 import type { At, DeedOf, Table } from "./own.ts";
-import { BANG, PLAYER, SELF, cardName, comeIn, counted, nameOf, pick, say, shows, soft, unit, yourTurn } from "./own.ts";
+import { BANG, PLAYER, SELF, becomes, cardName, comeIn, counted, nameOf, pick, say, shows, soft, unit, yourTurn } from "./own.ts";
 
 /** The card a Sabre Wasp leaves. */
 export const GRUB = "grub_in";
@@ -297,7 +297,7 @@ const cardsTo = (mine: At["mine"], r: { readonly at: number }): number => Math.c
 /** It gets into the next suit, and is as good as new. */
 function movesUp(a: At, r: Extract<HaspRule, { readonly is: "queues" }>, e: EnemyState): void {
   const at = r.suits.indexOf(e.enemy) - 1, suit = r.suits[at]! as EnemyId, hp = enemyMaxHp(a.es.game, a.es.run, enemyDef(a.es.game.content, suit));
-  Object.assign(e, { enemy: suit, hp, maxHp: hp });
+  becomes(a.es, e, suit, hp);
   say({ es: a.es, e }, "movesUp", at, "Gets into the next suit.");
 }
 

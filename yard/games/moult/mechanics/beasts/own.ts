@@ -78,8 +78,12 @@ export type RuleOf<R> = {
   readonly put?: (a: At, r: R, picked: string) => string | null;
   /** What each hit of this move comes to, before statuses, where `n` is what the move says and has grown by. */
   readonly size?: (a: At, r: R, move: string, n: number, as: FoeAttack | null) => number;
+  /** How many times it hits, where the move says `times`. */
+  readonly again?: (a: At, r: R, move: string, times: number) => number;
   /** What a hit of hers comes to on it; what it adds to one. */
   readonly takes?: (a: At, r: R, n: number) => number;
+  /** The same of any hit, a relic's too, as it lands: no forecast asks. */
+  readonly bears?: (a: At, r: R, n: number) => number;
   readonly more?: (a: At, r: R) => number;
   /** What a hit of hers does there now in place of any harm, said on the card. */
   readonly instead?: (a: At, r: R) => string | null;
@@ -120,6 +124,8 @@ export type RuleOf<R> = {
   readonly gained?: (a: At, r: R, n: number) => void;
   /** Before it shows its move: between hits, never in the middle of one. */
   readonly between?: (a: At, r: R) => void;
+  /** Whom its blow is for, where that is not told by the move: another foe, or "her". */
+  readonly aims?: (a: At, r: R) => EnemyUid | "her" | null;
   readonly card?: (a: At, r: R, card: CardUid) => void;
   /** A card, a jar or a moult of hers has done all it does. */
   readonly settled?: (a: At, r: R) => void;
@@ -127,6 +133,8 @@ export type RuleOf<R> = {
   readonly ate?: (a: At, r: R, card: CardUid) => void;
   /** She has climbed out. True: it is gone with the old shell. */
   readonly moulted?: (a: At, r: R) => void | true;
+  /** She has ended her turn: from here to `begun` nothing that happens is her doing. */
+  readonly closing?: (a: At, r: R) => void;
   /** Her turn is over. */
   readonly dusk?: (a: At, r: R) => void;
   /** It has just left the board, and may be put back on it (`raiseFallen`). */
@@ -163,6 +171,12 @@ export const comeIn = (es: EncSim, enemy: string): EnemyUid => addEnemy(es, enem
 export const cardName = (es: EncSim, card: CardUid): string => defOf(es.game, es.run, card).name;
 /** A few of them, in words: "a card", "two cards". */
 export const counted = (n: number, what: string): string => (n === 1 ? `a ${what}` : `${["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"][n] ?? n} ${what}s`);
+/** It is another kind from here on, with `hp` health: said in the log, or the page's own count of the fight parts from it. */
+export function becomes(es: EncSim, e: EnemyState, enemy: string, hp: number, maxHp = hp): void {
+  const delta = hp - e.hp;
+  Object.assign(e, { enemy: enemy as EnemyId, hp, maxHp });
+  if (delta !== 0) es.log.emit({ e: "hp", unit: unit(e), delta, after: hp, cause: delta > 0 ? "heal" : "damage" });
+}
 /** One that has just left the board gets up as another beast, whole or with `hp`, and shows `move` if it is her turn. */
 export function risesAs(a: At, fallen: FallenFoe, as: string, move: string, hp?: number): At {
   const { es } = a, def = enemyDef(es.game.content, as as EnemyId), max = enemyMaxHp(es.game, es.run, def), { intent, cursor } = fallen.was;

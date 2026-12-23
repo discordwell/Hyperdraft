@@ -1,6 +1,6 @@
 // The last of Perkin Loy, both ways, and the shell he takes of hers. A player on Hard broke the last shell with nothing left
-// to hit with, ended the turn "to see whether sparing him is anything", and nothing came of it; and Loy got into a cast of 8
-// where she had shed far bigger ones (2026-12-23).
+// to hit with, and ended the turn: he is still there on her next, which she has whole, and only then does letting him be
+// count (2026-12-23). And Loy got into a cast of 8 where she had shed far bigger ones.
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
@@ -20,8 +20,8 @@ const act = (state: GameState, t: "play" | "mech" | "endTurn"): GameState => {
   return done.state;
 };
 /** The fight with Loy, her hand all attacks, energy enough, and Loy's health at `hp`. */
-function facing(hp: number): GameState {
-  const state = newRun(game, { seed: seed(5), difficulty: "hard", relics: [], deck: Array.from({ length: 10 }, () => ({ card: "cut", upgraded: false })) } as never);
+function facing(hp: number, relics: readonly string[] = []): GameState {
+  const state = newRun(game, { seed: seed(5), difficulty: "hard", relics, deck: Array.from({ length: 10 }, () => ({ card: "cut", upgraded: false })) } as never);
   state.run.act = 3;
   startEncounter({ game, state, log: createLog(false) }, { caseId: "a3_loy" as never, soured: false, street: null });
   enc(state).player.energy = 9;
@@ -29,8 +29,8 @@ function facing(hp: number): GameState {
   return state;
 }
 /** One Cut into the last of his shells. */
-function undone(): GameState {
-  const state = facing(1);
+function undone(relics: readonly string[] = []): GameState {
+  const state = facing(1, relics);
   const { loy } = (enc(state).mech as unknown as { moult: { beasts: { loy: { shells: string[]; at: number } } } }).moult.beasts;
   loy.at = loy.shells.length - 1;
   const after = act(state, "play");
@@ -40,16 +40,32 @@ function undone(): GameState {
 const ended = (state: GameState) => ({ over: state.screen.screen !== "encounter", dead: state.run.flags.includes(LEFT.dead), left: state.run.flags.includes(LEFT.alive), health: state.run.hp });
 
 describe("Loy with no shell left", () => {
-  it("goes, if she ends that turn and has not hit him", () => {
-    const state = undone(), { hp } = state.run;
-    expect(ended(act(state, "endTurn"))).toEqual({ over: true, dead: false, left: true, health: hp });
+  it("is still there, if she broke it with her last attack and the turn is over", () => {
+    const state = undone();
+    enc(state).player.energy = 0;
+    const next = act(state, "endTurn");
+    expect(enc(next).enemies.map((e) => e.enemy)).toEqual(["loy"]);
+    expect(ended(next)).toEqual({ over: false, dead: false, left: false, health: state.run.hp });
   });
-  it("dies, if she hits him, in that same turn too", () => expect(ended(act(undone(), "play"))).toMatchObject({ over: true, dead: true, left: false }));
+  it("goes, if she has a whole turn with him and does not hit him", () => {
+    const state = undone(), { hp } = state.run;
+    expect(ended(act(act(state, "endTurn"), "endTurn"))).toEqual({ over: true, dead: false, left: true, health: hp });
+  });
+  it("dies, if she hits him, on that turn or on the one before", () => {
+    expect(ended(act(undone(), "play"))).toMatchObject({ over: true, dead: true, left: false });
+    expect(ended(act(act(undone(), "endTurn"), "play"))).toMatchObject({ over: true, dead: true, left: false });
+  });
+  it("is not killed by what comes by itself as her turn ends", () => {
+    const state = undone(["lodger"]);
+    enc(state).player.block = 20;
+    const shed = act(state, "mech");
+    expect(ended(act(act(shed, "endTurn"), "endTurn"))).toMatchObject({ over: true, dead: false, left: true });
+  });
   it("shows no blow, and nothing of what letting him be would do", () => {
     const { screen } = observe(game, undone());
     if (screen.view !== "encounter") throw new Error("no fight");
     const [{ intent, traits }] = screen.enemies as unknown as [{ intent: { parts: { text?: string }[] }; traits?: unknown[] }];
-    expect(intent.parts.map((p) => p.text)).toEqual(["does nothing"]);
+    expect(intent.parts.map((p) => p.text)).toEqual(["He has nothing left."]);
     expect(traits ?? []).toEqual([]);
   });
 });

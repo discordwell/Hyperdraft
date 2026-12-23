@@ -5,7 +5,7 @@ import { addBlock, applyStatus, dealHit, defOf, defeatEnemies, enemyByUid, healE
 import { MOULT } from "../kinds.ts";
 import { LUNGE } from "../moult.ts";
 import type { At, DeedOf, Table } from "./own.ts";
-import { PLAYER, SELF, STAYS_DRAWN, cardName, comeIn, might, nameOf, pick, risesAs, say, shows, soft, spare, unit, whole, yourTurn } from "./own.ts";
+import { PAST, PLAYER, SELF, STAYS_DRAWN, cardName, comeIn, might, nameOf, pick, risesAs, say, shows, soft, spare, unit, whole, yourTurn } from "./own.ts";
 
 /** On the hit that comes from the guards, for an order she broke. */
 export const GUARDS = "guards";
@@ -26,9 +26,10 @@ export type KingRule =
   | { readonly is: "heads"; readonly under: number; readonly more: number }
   | { readonly is: "begs"; readonly n: number; readonly more: number }
   /** The knight and what he carries; what it does once it has only her. */
-  /** `more`: what each hit on that one puts on its next blow. */
-  | { readonly is: "minds"; readonly what: string; readonly more: number }
-  | { readonly is: "roots"; readonly in: string; readonly shell: number; readonly n: number; readonly more: number }
+  /** `more`: what each turn puts on its blows. */
+  | { readonly is: "minds"; readonly what: string; readonly every: number }
+  /** `bursts`: health it takes for each turn it is broken before `ripe`. */
+  | { readonly is: "roots"; readonly in: string; readonly shell: number; readonly n: number; readonly more: number; readonly bursts: number; readonly ripe: number }
   | { readonly is: "pair"; readonly of: string }
   /** It goes when nobody but these is left. */
   | { readonly is: "goesWith"; readonly these: readonly string[] }
@@ -189,17 +190,10 @@ export const KING: Table<KingRule> = {
   },
 
   // ---- hard fights ----
-  // n: hits on the Sac since its last blow.
   minds: {
-    words: { name: "Minds the Sac", says: (r) => `Each hit on the Sac makes its next blow ${r.more} harder. Kill the Sac and Sir Aubrey gives up. Kill Sir Aubrey first and the Sac grows into you.` },
-    size: (a, r, _move, n) => n + r.more * a.mine.n,
-    blow(a, r, hit) {
-      if ((enemyByUid(a.es, hit.foe)?.enemy as string | undefined) !== r.what) return;
-      a.mine.n += 1;
-      if (a.mine.n === 1) say(a, "angered", r.more, "Will hit harder for that.");
-    },
-    acted: (a, _r, move) => void (move !== "fans" && (a.mine.n = 0)),
-    marks: (a, r) => (a.mine.n > 0 ? [{ id: "angered", name: "Hits on the Sac", n: a.mine.n, says: `Its next blow does ${r.more * a.mine.n} more.` }] : []),
+    words: { name: "Minds the Sac", says: () => "Every second turn the Sac lives, Sir Aubrey strikes once more. Kill the Sac and Sir Aubrey gives up." },
+    again: (a, r, _move, times) => times + moreOf(a, r),
+    marks: (a, r) => (moreOf(a, r) > 0 ? [{ id: "again", name: "Strikes more", n: moreOf(a, r), says: `Once more again on turn ${(moreOf(a, r) + 1) * r.every + 1}, if the Sac lives.` }] : []),
     mourns(a, r, fallen) {
       if ((fallen.enemy as string) !== r.what) return;
       say(a, "sits", 1, "Puts the sword down.");
@@ -208,7 +202,7 @@ export const KING: Table<KingRule> = {
   },
   // in: it has grown into her.
   roots: {
-    words: { name: "Needs a body", says: (r) => `If Sir Aubrey dies first it grows into you: ${r.n} a turn, past Shell, and ${r.more} more each time. Shell you would gain goes on it, and you cannot moult.` },
+    words: { name: "Needs a body", says: (r) => `If Sir Aubrey dies first it grows into you: ${r.n} a turn, past Shell, and ${r.more} more each time. Shell you would gain goes on it, and you cannot moult. Kill it before turn ${r.ripe}, there or in you, and it bursts over you.` },
     live: true,
     begins: (a, r) => addBlock(a.es, unit(a.e), r.shell),
     put: (a) => (a.mine.in ? "feeds" : null),
@@ -219,7 +213,19 @@ export const KING: Table<KingRule> = {
       say(a, "takesRoot", 1, "Grows into you.");
       if (yourTurn(a.es)) a.show();
     },
-    marks: (a) => (a.mine.in ? [{ id: "inYou", name: "In you", says: "Kill it to be rid of it." }] : []),
+    fell(a, r) {
+      const n = burstOf(a, r);
+      if (n === 0) return;
+      say(a, "bursts", n, "Bursts over you.");
+      dealHit(a.es, SELF.source, null, PLAYER, n, false, [PAST]);
+    },
+    marks(a, r) {
+      const n = burstOf(a, r);
+      return [
+        ...(a.mine.in ? [{ id: "inYou", name: "In you", says: "Kill it to be rid of it." }] : []),
+        ...(n > 0 ? [{ id: "bursts", name: "Bursts", n, says: `Kill it now and it does ${n} to you, past Shell. Each turn that is ${r.bursts} less.` }] : []),
+      ];
+    },
     worth: (a) => (a.mine.in ? -25 : 0),
   },
   // in: its hands are bare.
@@ -241,13 +247,14 @@ export const KING: Table<KingRule> = {
   goesWith: { words: null, mourns: (a, r) => void (a.es.enc.enemies.every((e) => r.these.includes(e.enemy)) && defeatEnemies(a.es, a.es.enc.enemies.map((e) => e.uid), "fled")) },
   // n: her hardest blow this turn; done: it is settled on whom it comes down, and that is `at`.
   scratches: {
-    words: { name: "The King scratches", says: (r) => `Every third turn the leg comes down for ${r.n} on whoever struck the hardest single blow that turn, you or a lord. If you tie, it is the lord. You cannot hit the leg.` },
+    words: { name: "The King scratches", says: (r) => `Every third turn the leg comes down for ${r.n} on whoever strikes the hardest blow that turn.` },
     live: true,
     put: (a, r, picked) => (picked !== r.on ? null : scratched(a) === null ? r.on : "scrapes"),
     open: () => false,
     turn: (a) => void Object.assign(a.mine, { n: 0, done: false, at: null }),
     blow(a, _r, hit) { if (yourTurn(a.es)) a.mine.n = Math.max(a.mine.n, hit.amount); },
     dusk: (a) => void Object.assign(a.mine, { at: scratched(a), done: true }),
+    aims: (a, r) => (shows(a.e) === r.on || shows(a.e) === "scrapes" ? (scratched(a) ?? "her") : null),
     marks(a, r) {
       const move = shows(a.e);
       if (move !== r.on && move !== "scrapes") return [];
@@ -346,6 +353,10 @@ export const KING: Table<KingRule> = {
   },
 };
 
+/** What the Sac does to whoever breaks it now: less with every turn it has been left to ripen. */
+/** How many times more he strikes, for all the turns the Sac has lived. */
+const moreOf = (a: At, r: { readonly every: number }): number => Math.floor((a.es.enc.turn - 1) / r.every);
+const burstOf = (a: At, r: { readonly bursts: number; readonly ripe: number }): number => r.bursts * Math.max(0, r.ripe - a.es.enc.turn);
 /** The health under which the Headsman's blow kills her, this turn. */
 const lineOf = (a: At, r: { readonly under: number; readonly more: number }): number => r.under + r.more * (a.es.enc.turn - 1);
 const first = (a: At, of: string): EnemyState | null => others(a, of)[0] ?? null;
