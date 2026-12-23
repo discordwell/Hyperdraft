@@ -8,7 +8,7 @@ import { SOLID } from "./solid.ts";
 import { clamp, dice, ease, part } from "./shape.ts";
 
 export type Burst = {
-  readonly kind: "chips" | "drops" | "dust" | "litter" | "limb" | "claw" | "sand" | "spray" | "vinegar" | "dart" | "jar" | "crack" | "gauntlet" | "flakes" | "stroke";
+  readonly kind: "chips" | "drops" | "litter" | "limb" | "claw" | "sand" | "spray" | "vinegar" | "dart" | "jar" | "cloud" | "crack" | "gauntlet" | "flakes" | "stroke" | "nail";
   readonly t: number; readonly x: number; readonly y: number;
   readonly dir: number; readonly force: number; readonly size: number; readonly seed: number;
   /** The ground it is thrown up off (`LITTER`). */
@@ -47,6 +47,7 @@ export type Sink = {
 
 /** The book's contour. */
 const INK: Ink = [0.16, 0.11, 0.1, 1];
+const IRON: Ink = [0.5, 0.5, 0.52, 1];
 const DARK: Ink = [0.075, 0.095, 0.11, 1];
 const PALE: Ink = [0.985, 0.97, 0.92, 1];
 const BONE: Ink = [0.9, 0.85, 0.72, 1];
@@ -54,19 +55,20 @@ const WET: Ink = [0.88, 0.92, 0.91, 0.62];
 const SAND: Ink = [0.8, 0.7, 0.5, 1];
 const STEAM: Ink = [0.93, 0.9, 0.78, 0.85];
 const VINEGAR: Ink = [0.66, 0.74, 0.42, 0.95];
+const LIME: Ink = [0.985, 0.975, 0.94, 1];
 /** What lies about on each ground, to be thrown up off it. */
-type Litter = { readonly leaf: boolean; readonly bits: readonly Ink[]; readonly dust: Ink };
-const WOOD: Litter = { leaf: true, bits: [[0.55, 0.36, 0.18, 1], [0.44, 0.28, 0.15, 1], [0.64, 0.45, 0.25, 1], [0.36, 0.25, 0.16, 1], [0.7, 0.55, 0.35, 1]], dust: [0.72, 0.65, 0.54, 1] };
-const STONE: Litter = { leaf: false, bits: [[0.74, 0.7, 0.62, 1], [0.6, 0.56, 0.49, 1], [0.86, 0.82, 0.74, 1]], dust: [0.88, 0.85, 0.79, 1] };
+type Litter = { readonly leaf: boolean; readonly bits: readonly Ink[] };
+const WOOD: Litter = { leaf: true, bits: [[0.55, 0.36, 0.18, 1], [0.44, 0.28, 0.15, 1], [0.64, 0.45, 0.25, 1], [0.36, 0.25, 0.16, 1], [0.7, 0.55, 0.35, 1]]};
+const STONE: Litter = { leaf: false, bits: [[0.74, 0.7, 0.62, 1], [0.6, 0.56, 0.49, 1], [0.86, 0.82, 0.74, 1]]};
 export const LITTER: Readonly<Record<string, Litter>> = {
   "ground/hanger-wood": WOOD, "ground/hollow-beech": WOOD,
-  "ground/fallen-oak": { leaf: false, bits: [[0.45, 0.4, 0.34, 1], [0.33, 0.28, 0.23, 1], [0.6, 0.55, 0.47, 1]], dust: [0.74, 0.7, 0.62, 1] },
-  "ground/sand-pit": { leaf: false, bits: [[0.82, 0.71, 0.5, 1], [0.7, 0.58, 0.38, 1], [0.88, 0.79, 0.6, 1]], dust: [0.86, 0.77, 0.58, 1] },
-  "ground/chalk-hole": { leaf: false, bits: [[0.9, 0.89, 0.85, 1], [0.76, 0.75, 0.71, 1], [0.6, 0.58, 0.53, 1]], dust: [0.9, 0.89, 0.86, 1] },
+  "ground/fallen-oak": { leaf: false, bits: [[0.45, 0.4, 0.34, 1], [0.33, 0.28, 0.23, 1], [0.6, 0.55, 0.47, 1]]},
+  "ground/sand-pit": { leaf: false, bits: [[0.82, 0.71, 0.5, 1], [0.7, 0.58, 0.38, 1], [0.88, 0.79, 0.6, 1]]},
+  "ground/chalk-hole": { leaf: false, bits: [[0.9, 0.89, 0.85, 1], [0.76, 0.75, 0.71, 1], [0.6, 0.58, 0.53, 1]]},
   // A town: chips of its pale stone; splinters and dust off boards; and on wet flags drops, and hardly any dust.
   "ground/hasp-street": STONE, "ground/hasp-front": STONE,
-  "ground/hasp-stair": { leaf: false, bits: [[0.6, 0.53, 0.44, 1], [0.46, 0.4, 0.33, 1], [0.72, 0.66, 0.57, 1]], dust: [0.82, 0.79, 0.73, 1] },
-  "ground/hasp-kitchen": { leaf: false, bits: [[0.8, 0.87, 0.9, 0.85], [0.66, 0.75, 0.79, 0.8], [0.52, 0.56, 0.58, 1]], dust: [0.84, 0.88, 0.9, 0.55] },
+  "ground/hasp-stair": { leaf: false, bits: [[0.6, 0.53, 0.44, 1], [0.46, 0.4, 0.33, 1], [0.72, 0.66, 0.57, 1]]},
+  "ground/hasp-kitchen": { leaf: false, bits: [[0.8, 0.87, 0.9, 0.85], [0.66, 0.75, 0.79, 0.8], [0.52, 0.56, 0.58, 1]]},
 };
 /** How long a burst can go on, ms. */
 export const lasts = (b: Burst): number => (b.kind === "litter" ? 3600 : 1400);
@@ -143,7 +145,8 @@ const STROKES: Readonly<Record<string, readonly Stroke[]>> = {
   // Two edges that close on it.
   snip: [[-0.62, -0.5, 0.5, 0.02, -0.12, 1], [-0.62, 0.46, 0.5, 0.06, 0.12, 0.85], [0.1, -0.34, 0.56, -0.2, 0, 0.5], [0.12, 0.38, 0.56, 0.24, 0, 0.5], [-0.3, -0.02, 0.2, 0.03, 0, 0.4]],
   crush: [[-0.7, -0.66, 0.6, -0.04, -0.2, 1.2], [-0.7, 0.6, 0.6, 0.1, 0.2, 1.05], [0.16, -0.52, 0.8, -0.34, 0, 0.6], [0.16, 0.56, 0.78, 0.42, 0, 0.6], [-0.24, 0, 0.46, 0.03, 0, 0.5]],
-  stab: [[-0.8, 0.04, 0.6, -0.03, 0, 0.9], [-0.02, -0.3, 0.34, -0.1, 0, 0.5], [-0.02, 0.3, 0.34, 0.08, 0, 0.5]],
+  // One line, in at the one side and out at the other.
+  stab: [[-0.8, 0.05, 1.9, -0.1, 0, 1.15], [0.62, -0.34, 1.06, -0.1, 0, 0.6], [0.62, 0.24, 1.06, 0, 0, 0.6]],
   // The one row of teeth, and the other.
   bite: [[-0.42, -0.6, -0.26, -0.08, 0.05, 0.9], [-0.36, 0.56, -0.22, 0.1, -0.05, 0.9], [-0.04, -0.66, 0.02, -0.1, 0, 1], [0, 0.6, 0.04, 0.12, 0, 1], [0.34, -0.54, 0.28, -0.08, -0.05, 0.8]],
   rake: [[-0.6, -0.5, 0.5, -0.22, -0.08, 0.7], [-0.66, -0.22, 0.56, 0.04, -0.08, 0.8], [-0.62, 0.08, 0.54, 0.3, -0.08, 0.7], [-0.5, 0.36, 0.42, 0.54, -0.08, 0.6]],
@@ -236,23 +239,36 @@ export function lay(b: Burst, t: number, out: Sink): boolean {
       return true;
     }
     case "jar": {
-      // It turns over as it goes, breaks where it lands, and what was in it goes on.
-      const go = b.to;
-      if (go === undefined) return false;
+      // The jar itself, as it stood on her page: it turns over as it goes, and breaks where it lands.
+      const go = b.to, of = b.of ?? "";
+      if (go === undefined || !inBook(of)) return false;
+      const wide = b.size * 0.19;
       if (u < go.ms) {
-        const k = u / go.ms, x = b.x + (go.x - b.x) * k, y = b.y + (go.y - b.y) * k - 120 * 4 * k * (1 - k), a = d * u * 0.02, c = Math.cos(a), s = Math.sin(a), w = b.size * 0.032, h = b.size * 0.046;
-        const box = (x0: number, y0: number, x1: number, y1: number, ink: Ink): void => out.poly([[x0, y0], [x1, y0], [x1, y1], [x0, y1]].flatMap(([p, q]) => [x + p! * c - q! * s, y + p! * s + q! * c]), ink);
-        box(-w, -h * 0.55, w, h, DARK);
-        box(-w * 0.62, -h, w * 0.62, -h * 0.5, BONE);
-        box(-w * 0.62, -h * 0.1, w * 0.62, h * 0.55, PALE);
+        const k = u / go.ms, x = b.x + (go.x - b.x) * k, y = b.y + (go.y - b.y) * k - b.size * 0.3 * 4 * k * (1 - k), a = d * u * 0.02, c = Math.cos(a) * wide * 0.5, s = Math.sin(a) * wide * 0.5;
+        cut(out, of, [[-1, -1], [1, -1], [1, 1], [-1, 1]].flatMap(([p, q]) => [x + p! * c - q! * s, y + p! * s + q! * c]), [0, 0, 1, 0, 1, 1, 0, 1], 1);
         return true;
       }
-      const k = clamp((u - go.ms) / 420);
-      for (let i = 0; i < 12; i++) {
-        const a = rnd() * Math.PI * 2, far = b.size * 0.2 * (0.4 + rnd()) * ease.out(k);
-        blob(out, thin(i % 3 === 0 ? DARK : STEAM, 1 - k), go.x + Math.cos(a) * far, go.y + Math.sin(a) * far + 70 * k * k, 7 * (1 - 0.5 * k), 6 * (1 - 0.5 * k), a, 5);
+      const v = u - go.ms, n = 6, small = wide * (1 - ease.in(part(v, 700, 1050)));
+      if (small <= 0) return false;
+      for (let i = 0; i < n; i++) {
+        const at = thrown(go.x, go.y, (rnd() - 0.5 - 0.15 * d) * 0.45, 0.15 + 0.45 * rnd(), floor - 8 + 22 * rnd(), (rnd() - 0.5) * 0.03, v), c = Math.cos(at.turn), s = Math.sin(at.turn);
+        const [p, q] = [i, i + 1].map((j) => [0.5 + 0.48 * Math.cos((j / n) * Math.PI * 2), 0.52 + 0.46 * Math.sin((j / n) * Math.PI * 2)] as const) as [readonly [number, number], readonly [number, number]], mx = (0.5 + p[0] + q[0]) / 3, my = (0.52 + p[1] + q[1]) / 3;
+        const corners = [[0.5, 0.52] as const, p, q];
+        cut(out, of, corners.flatMap(([m, o]) => [at.x + ((m - mx) * c - (o - my) * s) * small * 1.15, at.y + ((m - mx) * s + (o - my) * c) * small * 1.15]), corners.flat(), 1);
       }
-      return k < 1;
+      return true;
+    }
+    case "cloud": {
+      // Quicklime, as the book draws a cloud: round after round in one line of ink, flat within; it stands, and goes from its edge.
+      const n = 11, wide = b.size * (0.13 + 0.05 * b.force), k = ease.out(part(u, 0, 110)), goes = part(u, 330, 640);
+      if (goes >= 1) return false;
+      const rounds = Array.from({ length: n }, (_, i) => {
+        const a = (i / (n - 1)) * Math.PI * 2, out_ = i === n - 1 ? 0 : wide * (0.75 + 0.35 * rnd()), r = (i === n - 1 ? 0.95 : 0.42 + 0.22 * rnd()) * wide, left = 1 - clamp(goes * 1.6 - 0.6 * rnd());
+        return { x: b.x + Math.cos(a) * out_ * k * 1.15, y: b.y + Math.sin(a) * out_ * k * 0.85 - wide * 0.3 * goes, r: r * k * left };
+      });
+      for (const r of rounds) if (r.r > 1) blob(out, INK, r.x, r.y, r.r + 2.2, r.r + 2.2, 0, 14);
+      for (const r of rounds) if (r.r > 1) blob(out, LIME, r.x, r.y, r.r, r.r, 0, 14);
+      return true;
     }
     case "crack": {
       // Down her back from the neck, a joint at a time, and dark inside.
@@ -289,16 +305,6 @@ export function lay(b: Burst, t: number, out: Sink): boolean {
       if (pic === undefined) return true;
       const w = b.size * 0.5, h = (w * pic.h) / pic.w;
       cut(out, "foe/loy/gauntlet", [-w, -h, w, -h, w, h, -w, h].map((v, i) => (i % 2 === 0 ? b.x + d * v * 0.5 : b.y + v * 0.5)), [0, 0, 1, 0, 1, 1, 0, 1], 1);
-      return true;
-    }
-    case "dust": {
-      // Soft, and thin at its edges: many small breaths of it, one through another.
-      const ms = 520 + 520 * b.force, n = Math.round(16 + 26 * b.force), k = u / ms, ink = (LITTER[b.ground ?? ""] ?? WOOD).dust;
-      if (k >= 1) return false;
-      for (let i = 0; i < n; i++) {
-        const side = d === 0 ? (i % 2 === 0 ? 1 : -1) : rnd() < 0.8 ? d : -d, far = b.size * (0.06 + 0.5 * rnd()) * (0.4 + b.force) * ease.out(k), up = b.size * 0.16 * rnd() * rnd() * ease.out(k), r = b.size * (0.014 + 0.04 * rnd()) * (0.6 + 0.9 * ease.out(k));
-        blob(out, thin(ink, 0.25 * (1 - k)), b.x + side * (b.size * 0.12 * rnd() + far), b.y - r * 0.5 - up + 10 * (rnd() - 0.4), r * 1.5, r, rnd() * 3, 8);
-      }
       return true;
     }
     case "litter": {
@@ -361,6 +367,13 @@ export function lay(b: Burst, t: number, out: Sink): boolean {
         } else if (v < 900) blob(out, thin(ink, 1 - clamp((v - 500) / 400)), x, Math.min(floor - r, y + v * (0.05 + 0.13 * runs) * s), r * 0.85, r * (1.2 + v * 0.0024), 0, 6);
       }
       return u < go.ms * 1.8 + 1100;
+    }
+    case "nail": {
+      const s = b.size, hx = b.x + 0.022 * s, hy = b.y - 0.016 * s;
+      blade(out, INK, b.x - 0.03 * s, b.y + 0.016 * s, hx, hy, 0.024 * s, 0.6);
+      blob(out, INK, hx, hy, 0.015 * s, 0.021 * s, 0);
+      blob(out, IRON, hx + 0.001 * s, hy - 0.001 * s, 0.01 * s, 0.015 * s, 0);
+      return true;
     }
     case "dart": {
       const go = b.to ?? { x: b.x + d * 400, y: b.y, ms: 40 };

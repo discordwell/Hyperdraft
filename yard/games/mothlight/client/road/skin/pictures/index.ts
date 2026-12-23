@@ -8,9 +8,10 @@ import * as ends from "./ends.ts";
 import { Paint, nights } from "./kit.ts";
 import { cove, sea, shop, wreck } from "./stands.ts";
 import type { Act } from "./stands.ts";
+import { trader, traderFire, traderLit } from "./trader.ts";
 
 const choices: Readonly<Record<string, (act: Act, out?: boolean, who?: string) => string>> = { ...act1, ...act2, ...act3, won: ends.won, ferry: ends.ferry, ferryLamp: ends.ferryLamp, lost: (act, _, who) => ends.lost(act, who), mark };
-const places: Readonly<Record<string, (act: Act) => string>> = { cove, sea, shop, wreck };
+const places: Readonly<Record<string, (act: Act) => string>> = { cove, sea, shop, wreck, trader, traderLit, traderFire };
 
 /** No painting, only who stands on the chart. */
 function mark(): string { const p = new Paint(nights[1], 0, 1); p.add(p.figure(MARK)); return p.svg(); }

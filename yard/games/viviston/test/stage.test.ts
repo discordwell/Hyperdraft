@@ -891,6 +891,20 @@ test("a thing a ship is going for is ringed while the ship gets there, and not w
   }
 });
 
+test("a ship that goes off unbroken has no number behind its hull; one that breaks before it can has its cross", async () => {
+  // "30 →30" stood at a Snatcher that left with a container (2026-12-23).
+  for (const [hull, behind] of [[30, []], [2, ["✕"]]] as const) {
+    const s = board({ hand: ["palm:3"], foes: [{ kind: "bailiff", hull, pull: 9 }], things: [{ kind: "crate", n: 7 }], on: { a0: "f1" }, turn: 2 }), taken = s.things.pop()!;
+    s.foes[0]!.has = [taken as never]; s.foes[0]!.acts = [{ t: "leave" }];
+    const stage = up();
+    await lies(stage, s);
+    expect(rules.ends(s as unknown as Fight).state.foes, `hull ${hull}`).toEqual([]);
+    const own = written.find((q) => q.s === String(hull))!;
+    expect(written.filter((q) => q.s === "✕" || /^→\d+$/.test(q.s)).filter((q) => Math.abs(q.y + q.h / 2 - own.y - own.h / 2) < 6 && Math.abs(q.x - own.x) < 90).map((q) => q.s), `hull ${hull}`).toEqual(behind);
+    stage.dispose();
+  }
+});
+
 test("a ship before a rib takes the shot at its ring; the number stands on no other ship, and no name lies on its count", async () => {
   // A player read the 5 that hits the held Snatcher as the Raider's own shot (2026-12-22).
   for (const rib of [0, 1, 2, 3, 4]) {

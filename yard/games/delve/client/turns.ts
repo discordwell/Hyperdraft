@@ -48,7 +48,10 @@ ${AT_HOME}::view-transition-old(delve-under) { mix-blend-mode: normal; animation
 ${AT_HOME}::view-transition-new(delve-under) { mix-blend-mode: normal; animation: delve-comes-up var(--turn-ms) both; }
 `;
 
-export const TURN_CSS = `${HOME_CSS}@keyframes delve-turn-into { 0% { transform: none; opacity: 1; } 45% { opacity: 1; } 100% { transform: scale(2.1); opacity: 0; } }
+/** What still hangs over the stage of a fight that is over is no part of its picture, which lies over the room it was won in (2026-12-23, as asked: "nothing of the numbers' layer is on the page"). */
+const OVER_CSS = `html[data-goes-from="fight"]:is([data-goes-to^="reward"], [data-goes-to="ending"]) [data-region="fx"] { visibility: hidden; }\n`;
+
+export const TURN_CSS = `${HOME_CSS}${OVER_CSS}@keyframes delve-turn-into { 0% { transform: none; opacity: 1; } 45% { opacity: 1; } 100% { transform: scale(2.1); opacity: 0; } }
 @keyframes delve-turn-off { from { transform: none; opacity: 1; } 55% { opacity: 1; } to { transform: scale(0.1); opacity: 0; } }
 html[data-turn-from="run"]${PAGE("to")}${OLD} { transform-origin: var(--stop-x, 50%) var(--stop-y, 50%); animation: delve-turn-into var(--turn-ms) cubic-bezier(0.5, 0, 0.8, 0.6) both; }
 html:is([data-turn-from^="reward"], [data-turn-from^="service"])[data-turn-to="fight"]${OLD} { transform-origin: var(--on-x, 50%) var(--on-y, 50%); animation: delve-turn-into var(--turn-ms) cubic-bezier(0.5, 0, 0.8, 0.6) both; }

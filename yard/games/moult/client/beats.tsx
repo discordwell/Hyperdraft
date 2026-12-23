@@ -14,14 +14,14 @@ import { atOyster } from "./audio/cues.ts";
 import type { Shape, Tried } from "./engine.tsx";
 import type { Blow } from "./stage/blows.ts";
 import { lead } from "./stage/blows.ts";
-import { HARDENS, HERS, LAST, MOULT, cardBlow, cardWord, comingOf, moveBlow, moveWord } from "./stage/told.ts";
+import { HANGS, HARDENS, HERS, LAST, MOULT, cardBlow, cardWord, comingOf, liesFor, moveBlow, moveWord } from "./stage/told.ts";
 import type { Move } from "./stage/told.ts";
 import { viewOf } from "../mechanics/moult.ts";
 import { CAST, OVER, STAGGERS_MS } from "./stage/company.ts";
 import { waits } from "./stage/scene.ts";
 import { SUIT } from "./stage/suit.ts";
 import { HERO, enemyId, weightOf } from "./table.tsx";
-import { CUTS, SLEEPS, TAKES_MS, UPGRADE_MS, WALK_MS } from "./pages/times.ts";
+import { CUTS, INTO_HAND, SLEEPS, TAKES_MS, UPGRADE_MS, WALK_MS, WRITES_MS } from "./pages/times.ts";
 import { tradeMs } from "./pages/trade.ts";
 
 /** After the cut to its page (300) a fight waits till they have walked on; then her paint climbs, and then the hand is dealt. */
@@ -62,18 +62,31 @@ const flat = (x: GameEvent | Block<GameEvent>): GameEvent[] => ("children" in x 
 type Hit = Extract<GameEvent, { readonly e: "hit" }>;
 const hitsIn = (b: Block<GameEvent>): Hit[] => flat(b).filter((e): e is Hit => e.e === "hit");
 const reached = (e: Hit): number => e.amount - (e.taken ?? 0) - e.absorbed;
+/** Where a blow at this one ends before it is through: its shell gives and somebody else climbs out of it, or it is down to what nothing takes from it that turn. */
+const stops = (x: GameEvent, uid: number): boolean => (x.e === "arrived" && x.enemy === uid) || (x.e === "mech" && x.ev === "blowStops" && (x.about as { readonly foe?: number } | undefined)?.foe === uid);
+/** What breaks in on a run of blows at one foe: they stop, or it has Shell on that it had not. */
+const breaksIn = (x: GameEvent, uid: number): boolean => stops(x, uid) || (x.e === "block" && x.delta > 0 && x.unit.unit === "enemy" && x.unit.uid === uid);
+/** The rest of a card that has been stopped: whoever has climbed out of a shell is not struck. */
+const stopped = (all: readonly GameEvent[], h: Hit): boolean => h.amount === 0 && h.target.unit === "enemy" && all.slice(0, all.indexOf(h)).some((x) => stops(x, (h.target as { readonly uid: number }).uid));
 /** How many of a card's hits land one on another from this one on: until somebody else is hit, or something breaks in. */
 function inARow(b: Block<GameEvent>, from: Hit): number {
-  const all = hitsIn(b), i = all.indexOf(from), other = all.slice(i).findIndex((h) => h.target.unit !== "enemy" || from.target.unit !== "enemy" || h.target.uid !== from.target.uid);
-  return other < 0 ? all.length - i : other;
+  const all = flat(b), at = from.target;
+  let n = 1;
+  for (const x of all.slice(all.indexOf(from) + 1)) {
+    if (at.unit === "enemy" && breaksIn(x, at.uid)) break;
+    if (x.e !== "hit") continue;
+    if (at.unit !== "enemy" || x.target.unit !== "enemy" || x.target.uid !== at.uid) break;
+    n += 1;
+  }
+  return n;
 }
-/** Something strikes her between two hits of her card: she has gone home by then, and draws back again for the rest of it. */
-function resumes(e: Hit, within: Within, at: At): readonly Beat[] {
+/** Something comes between two hits of her card, a blow at her or a door that shuts: she has gone home by then, and draws back again for the rest of it. */
+function resumes(e: GameEvent, within: Within, at: At, wait: number): readonly Beat[] {
   const play = within.find((b) => b.block === "play"), card = play === undefined ? null : playedCard(play, at);
-  if (play === undefined || card === null || e.target.unit !== "player" || at.level === "off") return [];
-  const all = hitsIn(play), i = all.indexOf(e), next = all[i + 1];
-  if (next?.target.unit !== "enemy" || !all.slice(0, i).some((h) => h.target.unit === "enemy")) return [];
-  return [own(`again:${card}`, HERO, STAGGERS_MS + lead(cardBlow(card)), { to: whoOf(next.target), n: inARow(play, next) })];
+  if (play === undefined || card === null || at.level === "off") return [];
+  const all = flat(play), i = all.indexOf(e), next = all.slice(i + 1).find((x): x is Hit => x.e === "hit");
+  if (next?.target.unit !== "enemy" || stopped(all, next) || !all.slice(0, i).some((x) => x.e === "hit" && x.target.unit === "enemy")) return [];
+  return [own(`again:${card}`, HERO, wait + lead(cardBlow(card)), { to: whoOf(next.target), n: inARow(play, next) })];
 }
 /**
  * The card a play block plays: the card that leaves the hand in it, faced from the step's first observation (a jar from
@@ -112,6 +125,8 @@ function moveIn(block: Block<GameEvent>, within: Within, at: At): { readonly uid
   return { uid, move: { foe: e.enemy as string, move: (e.intent?.action as string | undefined) ?? "", hits: hits.length, most: hits.reduce((n, h) => Math.max(n, h.amount), 0), through: hits.some((h) => reached(h) > 0) } };
 }
 
+/** What she has hung up until her turn ends, a share of what her shell holds. */
+const hungOf = (o: At["obs"] | undefined): number => { const v = viewOf(fightOf(o) ?? {}); return v === null ? 0 : (v.hung ?? 0) / Math.max(1, v.holds); };
 const own = (move: string, who: FigureId, ms = 0, more: { readonly to?: FigureId; readonly n?: number } = {}): Beat => ({ beat: "own", move, who, ms, ...more });
 
 /** What it gets up as, where one that goes down in this step gets up as another: the shell he is in breaks, and he is out of it. */
@@ -136,11 +151,13 @@ const PLATES: ReadonlySet<string> = new Set([
   "stops", "disobeys", "sham", "real", "drinks", "whirls", "headless", "roused", "breaks", "cracksYou", "movesUp", "ceiling", "robbed", "drops", "cools", "lays", "undoes", "glues", "blunders",
   "drinksDeep", "seen", "tasted", "trims", "bursts", "fastens", "head", "tears", "bare", "sits", "takesRoot", "climbsOut",
 ]);
+/** And what one of her own things did, over her. */
+const OVER_HER: ReadonlySet<string> = new Set(["paysOwner"]);
 /** What Moult's own rules and the beasts' say has happened, as the stage shows it: and whoever speaks in it is heard. */
 function told(e: Extract<GameEvent, { readonly e: "mech" }>, at: At): readonly Beat[] {
   if (e.by !== "moult") return [];
   const foe = (e.about as { readonly foe?: number } | undefined)?.foe, words = e.told ?? null, said = /“([^”]+)”/.exec(words ?? "")?.[1];
-  const aloud = foe === undefined || words === null ? [] : said !== undefined ? [own(`says:${said}`, enemyId(foe), 0)] : PLATES.has(e.ev) ? [own(`did:${words}`, enemyId(foe), 0)] : [];
+  const aloud = words === null ? [] : OVER_HER.has(e.ev) ? [own(`did:${words}`, HERO, 0)] : foe === undefined ? [] : said !== undefined ? [own(`says:${said}`, enemyId(foe), 0)] : PLATES.has(e.ev) ? [own(`did:${words}`, enemyId(foe), 0)] : [];
   return [...happened(e, at), ...aloud];
 }
 /** A beast takes the shape a rule has put it in, as it stands once the step is over. */
@@ -211,6 +228,12 @@ function kills(e: GameEvent, uid: number, within: Within): boolean {
   return next?.e === "defeated" && next.how === "killed";
 }
 
+/** Whether this hit is the one that is stopped, and it stands. */
+function stopsAt(e: Hit, uid: number, within: Within): boolean {
+  const all = within[0] === undefined ? [] : flat(within[0]), next = all.slice(all.indexOf(e) + 1).find((x) => x.e === "hit" || x.e === "defeated" || stops(x, uid));
+  return next?.e === "mech";
+}
+
 /** Whether she has died in the step by then: nothing more is told of it but the end. */
 function gone(e: GameEvent, within: Within, at: At): boolean {
   if (!lost(at) || within[0] === undefined) return false;
@@ -229,7 +252,7 @@ function endsHer(e: Hit, within: Within, at: At): boolean {
 /** Whether the same card strikes somebody else after this: the blow goes on, and does not wait for the one that falls. */
 function goesOn(e: GameEvent, within: Within): boolean {
   const play = within.find((b) => b.block === "play"), all = play === undefined ? [] : flat(play);
-  return all.slice(all.indexOf(e) + 1).some((x) => x.e === "hit" && x.target.unit === "enemy");
+  return all.slice(all.indexOf(e) + 1).some((x) => x.e === "hit" && x.target.unit === "enemy" && !stopped(all, x));
 }
 
 /** At a rest: what a night does, up to the next day. */
@@ -238,19 +261,24 @@ function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
   if (gone(e, within, at)) return [];
   switch (e.e) {
     case "hit": {
-      const again = resumes(e, within, at);
+      if (within.length > 0 && stopped(flat(within.at(-1)!), e)) return [];
+      const again = e.target.unit === "player" ? resumes(e, within, at, STAGGERS_MS) : [];
       // All of it taken by Shell and a module's share is a blocked hit (core's `absorbed` is at most the amount).
       const through = reached(e), blow = blowOf(within, at), force = blow?.force ?? 0, on = e.target.unit === "enemy" && goesOn(e, within);
       // What her cast had all of is said there.
       if (e.target.unit === "player" && through <= 0 && (e.taken ?? 0) >= e.amount && within.some((b) => flat(b).some((x) => x.e === "mech" && x.ev === "castHit" && (x.about as { readonly foe?: number } | undefined)?.foe === undefined))) return again;
       const hit: Beat = { beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: on || force < 0.35 ? null : force >= 0.7 ? "heavy" : "medium", ...(!on && force >= 0.75 ? { force: (force - 0.7) * 1.6 } : {}) };
       if (endsHer(e, within, at)) return [hit, ...dies(at)];
+      if (e.target.unit === "enemy" && at.level !== "off" && stopsAt(e, e.target.uid, within)) return [hit, own("stops", enemyId(e.target.uid), LAST.breaks, { n: LAST.breaks })];
       if (e.target.unit !== "enemy" || at.level === "off" || on || !kills(e, e.target.uid, within)) return [hit, ...again];
       const up = risesIn(e.target.uid, e, within) !== null, held = up ? LAST.breaks : weightAt(enemyId(e.target.uid), at) === "boss" ? LAST.boss : LAST.else;
       return [hit, own(up ? "last" : "ends", enemyId(e.target.uid), held, { n: held })];
     }
     case "block":
-      if (e.delta > 0) return [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }, ...(e.unit.unit === "enemy" ? turns(e.unit.uid as unknown as number, at, 0) : []), ...(e.unit.unit === "player" && fightOf(at.before) === null && at.level !== "off" ? [{ beat: "hold", ms: 180 + CLIMBS_MS } as const] : [])];
+      // Taken off, and put on again as her turn ends: nothing of it is broken.
+      if (e.unit.unit === "player" && e.delta < 0 && e.after === 0 && hungOf(at.obs) > hungOf(at.before)) return [own("hangs", HERO, 0, { n: hungOf(at.obs) })];
+      if (e.unit.unit === "player" && e.delta > 0 && at.level !== "off" && within[0]?.block === "endTurn" && hungOf(at.before) > 0) return [own("unhangs", HERO, HANGS.down), { beat: "guard", who: HERO, amount: e.delta }];
+      if (e.delta > 0) return [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }, ...(e.unit.unit === "enemy" ? [...turns(e.unit.uid as unknown as number, at, 0), ...resumes(e, within, at, 0)] : []), ...(e.unit.unit === "player" && fightOf(at.before) === null && at.level !== "off" ? [{ beat: "hold", ms: 180 + CLIMBS_MS } as const] : [])];
       // The last of it knocked off: she is bare from here, or its own is broken.
       // What she climbs out of goes with the moult, which has a picture of its own.
       return e.after > 0 || !within.some((b) => b.block === "enemyTurn" || b.block === "play") || (e.unit.unit === "player" && within.some((b) => flat(b).some((x) => x.e === "mech" && x.ev === "moult"))) ? [] : [own(e.unit.unit === "player" ? "bare" : "broken", whoOf(e.unit))];
@@ -275,21 +303,32 @@ function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
       // Out of one shell and into another in the same step: he is on the floor between them.
       if (up !== null) return [own(`becomes:${putsOn(e.enemy, e, within) ? "loy_open" : up}`, enemyId(e.enemy), at.level === "off" ? 0 : 900)];
       if (e.how !== "fled" && goesOn(e, within)) return [own("falls", enemyId(e.enemy), at.level === "off" ? 0 : 90)];
-      return [{ beat: "defeat", who: enemyId(e.enemy), how: e.how === "fled" && foeAt(e.enemy, at)?.enemy !== SUIT ? "flee" : "fall", weight: weightAt(enemyId(e.enemy), at) }];
+      const weight = weightAt(enemyId(e.enemy), at), falls: Beat = { beat: "defeat", who: enemyId(e.enemy), how: e.how === "fled" && foeAt(e.enemy, at)?.enemy !== SUIT ? "flee" : "fall", weight };
+      // The last of them is left lying there before the page turns, as long as the stage has it (company.ts `going`); a press turns it at once.
+      if (e.how === "fled" || at.level === "off" || fightOf(at.obs) !== null || flat(within[0]!).findLast((x) => x.e === "defeated") !== e) return [falls];
+      return [falls, { beat: "hold", ms: liesFor(foeAt(e.enemy, at)?.enemy ?? "", weight), press: "over" }];
     }
     case "cardMoved": {
       const from = ZONE[e.from];
       const to = ZONE[e.to];
-      return from === undefined || to === undefined || from === to ? [] : [{ beat: "card", uid: e.card, from, to }];
+      if (from === undefined || to === undefined || from === to) return [];
+      // One that comes into her hand is written there (hand/Entry.tsx), the next close behind it.
+      if (to === "hand") return at.level === "off" ? [] : [{ beat: "hold", ms: INTO_HAND.apart }];
+      return [{ beat: "card", uid: e.card, from, to }];
     }
     case "mech":
       return told(e, at);
+    // What it meant to do till now it does not do: that sign goes there and then.
+    case "intent":
+      return e.actor === null || at.level === "off" || !within.some((b) => b.block === "play") ? [] : [own("means", enemyId(e.actor))];
     case "turnStarted":
       if (e.turn === 1) return [];
       return [{ beat: "turn", who: HERO }, ...(at.level === "off" ? [] : oldOf(at.obs) > oldOf(at.before) ? [own("hardens", HERO, HARDENS.ms - 40)] : oldOf(at.obs) === 0 && oldOf(at.before) > 0 && (fightOf(at.obs)?.block ?? 0) > 0 ? [own("dulls", HERO, HARDENS.ms - 40)] : [])];
     // What she takes or buys goes to the bar (pages/goes.tsx), and an oyster shuts on it.
     case "relic": case "cardGained": case "favor":
       if (at.level === "off" || !["fence", "reward"].includes(within[0]?.block ?? "")) return [];
+      // One taken after a fight is written into her entry (pages/hers.tsx).
+      if (e.e === "cardGained" && at.before?.screen.view === "reward" && at.before.screen.choice.choice === "card") return [{ beat: "hold", ms: WRITES_MS, press: "ends" }];
       return [{ beat: "hold", ms: atOyster(at.before) ? SHUTS_MS : TAKES_MS.goes + TAKES_MS.lands }];
     // One she works on herself is seen being written anew (pages/rewrite.tsx).
     case "cardUpgraded":
@@ -325,7 +364,8 @@ export const cues: CueTable<Shape> = {
       const blow = cardBlow(card);
       // Whom it is done to, where nobody is hit: who eats what she throws, and who is shut in.
       const given = first === undefined ? flat(b).flatMap((x) => (x.e === "mech" && (x.ev === "busy" || x.ev === "shutIn") ? [(x.about as { readonly foe?: number } | undefined)?.foe] : []))[0] : undefined;
-      const to = first !== undefined ? whoOf(first.target) : given === undefined ? undefined : enemyId(given);
+      const wet = blow.flies !== "jar" ? undefined : flat(b).flatMap((x) => ("unit" in x && x.unit?.unit === "enemy" ? [whoOf(x.unit)] : []))[0];
+      const to = first !== undefined ? whoOf(first.target) : given === undefined ? wet : enemyId(given);
       return [own(cardWord(card), HERO, still ? 0 : blow.mark === "none" || first !== undefined ? lead(blow) : 0, { ...(to === undefined ? {} : { to }), ...(first === undefined ? {} : { n: inARow(b, first) }) })];
     }
     if (b.block === "enemyAct") {
