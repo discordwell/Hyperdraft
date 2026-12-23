@@ -12,6 +12,7 @@ import { tellsOf } from "./skin/tells.ts";
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { BETWEEN } from "./art.tsx";
 import type { Model, Shape } from "./engine.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
@@ -160,7 +161,7 @@ export function behind(m: Model, box: DesignBox, page: PageKind): StageScene | n
   return {
     rect: sea,
     mood: moodBehind(o, !OPEN.has(page) && !study, beaconLit(o)),
-    backdrop: "title",
+    backdrop: BETWEEN,
     figures: [{ ...pip, art: "hero", feet: { x: pip.feet.x - sea.x, y: pip.feet.y - sea.y }, weight: "medium", kind: "fighter", dark: false }],
     acting: null,
     bandTop: sea.h,

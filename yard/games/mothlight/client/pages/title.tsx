@@ -1,6 +1,6 @@
 // The title and the page a run is set out from. Both stand on the sea itself (views.tsx `behind`), Pip on the bright side
-// of it and what they say on the dark side, so one goes over into the other with nothing cut. The title's sky is painted
-// until the sea is here.
+// of it and what they say on the dark side, so one goes over into the other with nothing cut. Until the sea is here
+// the title lies on a picture of it.
 
 import type { ReactNode } from "react";
 import { useState } from "react";
@@ -19,7 +19,7 @@ import { SaveRefused } from "../../../../packages/shell/src/ui/SaveRefused.tsx";
 import { GivesUp, LastRuns, StreakLine } from "../../../../packages/shell/src/ui/Past.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
-import { art, titleSky } from "../art.tsx";
+import { art } from "../art.tsx";
 import { useSea } from "../sea.tsx";
 import type { Shape } from "../engine.tsx";
 import { overWindow } from "../phone/edges.ts";
@@ -41,6 +41,14 @@ function Name() {
   );
 }
 
+const WATER = art.picture("panel/sea")!;
+
+/** The title's own water in a picture, until the sea itself is here and lies where the picture lay. */
+function Water({ gone }: { readonly gone: boolean }) {
+  const [seen, setSeen] = useState(false);
+  return <img ref={(el) => { if (el?.complete === true && el.naturalWidth > 0) setSeen(true); }} src={WATER} alt="" draggable={false} className="title-sky" data-seen={seen ? "" : undefined} data-gone={gone ? "" : undefined} onLoad={() => setSeen(true)} />;
+}
+
 export function Title({ box, model, send }: Props) {
   const save = model.shell.save;
   const going = goingOn(save), sea = useSea();
@@ -52,7 +60,7 @@ export function Title({ box, model, send }: Props) {
   return (
     <div className="harbour" data-region="title" style={{ position: "absolute", inset: 0, ["--u" as string]: `${unitOf(box)}px`, ...scaled(box) }}>
       <div aria-hidden="true" style={{ ...overWindow(box), pointerEvents: "none" }}>
-        <div className="title-sky" data-gone={sea ? "" : undefined} style={{ background: `url("${titleSky}") center/cover` }} />
+        <Water gone={sea} />
         <div className="title-shade" />
       </div>
       <style>{harbourStyle}</style>

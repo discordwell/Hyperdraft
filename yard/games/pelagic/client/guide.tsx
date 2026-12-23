@@ -73,7 +73,8 @@ export const tutorial: readonly TutorialStep<Shape>[] = [
   },
   {
     id: "ink",
-    at: `[data-drop="${DROP.maren}"]`,
+    // The arm that waits for a card, not all of her: the ring round her ran through the bar of her life.
+    at: '[data-region="ink"]',
     clear: CLEAR,
     says: (s) => {
       const n = fallOf(s)?.ink.takes ?? 1;
@@ -92,3 +93,14 @@ export const tutorial: readonly TutorialStep<Shape>[] = [
     done: (s) => ordered(s, "e") || (fallOf(s)?.followers.some((f) => f.growth > 0) ?? false),
   },
 ];
+
+/**
+ * The guide's ring in the water takes the outline of the place it stands round, and breathes: the shell draws one
+ * square ring for every game, and round a pool of still water it looked like a mistake (the lead, 2026-12-23).
+ */
+export function GuideLook() {
+  const round = (step: string, by: string): string => `[data-guide-ring]:has(+ [data-guide-step="${step}"]) { border-radius: ${by} !important; }`;
+  return <style>{`${round("strike", "30% / 50%")} ${round("guard", "50%")} ${round("eat", "50%")} ${round("ink", "10px")}
+@keyframes guide-ring { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: no-preference) { [data-guide-ring] { animation: guide-ring 1.5s ease-in-out infinite; } }`}</style>;
+}

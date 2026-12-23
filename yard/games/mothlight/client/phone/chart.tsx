@@ -16,7 +16,9 @@ import type { Point } from "../road/skin/chart.ts";
 import { chartArt } from "../road/skin/chart.ts";
 import { ROAD, night, roadStyle, warm } from "../road/skin/look.ts";
 import { MARKS, markOf } from "../road/skin/marks.ts";
+import { paceOf } from "../pace.ts";
 import { barOf } from "../table.tsx";
+import { useTurning } from "../turning.ts";
 import { useCalm } from "./calm.ts";
 import { overWindow, windowIn } from "./edges.ts";
 import { tapOf } from "./layout.ts";
@@ -79,6 +81,8 @@ export function PhoneChart(props: ChartProps & { /** The way back from a chart h
   useSweep(props.onLit, props.moving);
   usePaintedAhead(map, road, act);
   useCalm(true);
+  // Held open over a page it is that page's, and the way there and back is the shell's.
+  const page = useTurning("covered", props.close === undefined ? paceOf(store.getSnapshot()) : 0);
 
   const out = windowIn(box);
   const picture = useMemo(() => {
@@ -106,7 +110,7 @@ export function PhoneChart(props: ChartProps & { /** The way back from a chart h
   const key = picked === null || lit ? undefined : props.open[picked];
   const shown = map.stops.find((s) => s.id === picked);
   return (
-    <div className="ph" data-region="chart" style={{ ...ROAD, ...scaled(box), position: "absolute", inset: 0, color: "var(--pale)", fontFamily: "var(--font-body)", fontWeight: 500 }}>
+    <div ref={page} className="ph" data-region="chart" style={{ ...ROAD, ...scaled(box), position: "absolute", inset: 0, color: "var(--pale)", fontFamily: "var(--font-body)", fontWeight: 500 }}>
       <style>{roadStyle}</style>
       <div style={{ ...overWindow(box), background: "var(--chart-sea)" }}>
         <Painted of={picture} />
