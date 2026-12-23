@@ -21,7 +21,7 @@ export type Panes = { readonly side: readonly Pane[]; readonly watch: readonly P
 export type Painted = {
   /** a file of `art/` */ readonly picture: string; /** the same with no opening in her: what the leaves of her hatches are cut from. Left out, she has none */ readonly shut?: string; readonly w: number; readonly h: number; readonly across: number; readonly back: readonly (readonly [number, number])[];
   readonly columns: readonly { readonly high: Room; readonly low: Room; readonly wound: Room; readonly belly: number }[]; readonly roots: Roots;
-  /** how far the seats at her last post go towards her head */ readonly neck?: number; /** the seats on the stem of her tail, from that end of her strip on */ readonly stem?: readonly Room[]; readonly hatch: Room; readonly eyes: Panes; readonly tones: Tones & { /** her strip, where the pieces stand */ readonly strip: Colour };
+  /** how large a container is, where so many stand side by side in a storey and none on another */ readonly crate?: { readonly wide: number; readonly high: number }; /** how far the seats at her last post go towards her head */ readonly neck?: number; /** the seats on the stem of her tail, from that end of her strip on */ readonly stem?: readonly Room[]; readonly hatch: Room; readonly eyes: Panes; readonly tones: Tones & { /** her strip, where the pieces stand */ readonly strip: Colour };
 };
 /** The rooms of its two storeys, the lower one first, and the places for containers in each and over her back, from the floor up. `closed`: her back goes on over it, and bears what stands there. */
 export type Bay = { readonly closed: boolean; readonly belly: number; readonly storeys: readonly [Room, Room]; readonly places: readonly [readonly Place[], readonly Place[], readonly Place[]] };
@@ -39,11 +39,11 @@ const STANDS = 0.84;
 /** The line of her back at this place along her. */
 const lineAt = (back: Painted["back"], x: number): number => { const i = Math.max(1, back.findIndex(([at]) => at >= x)), [ax, ay] = back[i - 1]!, [bx, by] = back[i]!; return ay + (by - ay) * Math.max(0, Math.min(1, (x - ax) / (bx - ax))); };
 /** The bays of a body. A container is as large as the smallest storey lets two rows of them be. */
-export function baysOf({ columns, roots, across, back, neck, stem }: Pick<Painted, "columns" | "roots" | "across" | "back" | "neck" | "stem">): Bays {
-  const all = columns.flatMap(({ low, high }) => [low, high]), room = Math.floor(Math.min(...all.map((r) => r.wide)) / across), high = Math.floor(Math.min(...all.map((r) => r.high)) / 2), tall = Math.min(high, Math.floor(room / SHORT)), box = { wide: Math.min(room, Math.round(tall * LONG)), high: tall };
+export function baysOf({ columns, roots, across, back, crate, neck, stem }: Pick<Painted, "columns" | "roots" | "across" | "back" | "crate" | "neck" | "stem">): Bays {
+  const all = columns.flatMap(({ low, high }) => [low, high]), room = Math.floor(Math.min(...all.map((r) => r.wide)) / across), high = Math.floor(Math.min(...all.map((r) => r.high)) / 2), tall = Math.min(high, Math.floor(room / SHORT)), box = crate ?? { wide: Math.min(room, Math.round(tall * LONG)), high: tall };
   const at = columns.map(({ low, high, belly }): Bay => {
     const top = high.y - high.high / 2, over = lineAt(back, high.x), closed = over < top - 4;
-    const stack = (x: number, from: number, many: number, deck: boolean): readonly Place[] => Array.from({ length: many }, (_, i) => ({ x: x + ((i % across) - (across - 1) / 2) * box.wide, y: from - (Math.floor(i / across) + 0.5) * box.high, ...box, deck }));
+    const stack = (x: number, from: number, many: number, deck: boolean): readonly Place[] => Array.from({ length: many }, (_, i) => ({ x: x + ((i % across) - (across - 1) / 2) * (crate === undefined ? box.wide : high.wide / across), y: from - (Math.floor(i / across) + 0.5) * box.high, ...box, deck }));
     return { closed, belly, storeys: [low, high], places: [stack(low.x, low.y + low.high / 2, 2, false), stack(high.x, high.y + high.high / 2, across * Math.floor(high.high / box.high), false), stack(high.x, closed ? over : top, DECK, true)] };
   });
   // Between the feet of two ribs, where her wounds open, as many seats as fit, and no two such feet are as far apart as the next two; nothing ever stands on one.
@@ -71,12 +71,12 @@ export const besideOf = (n: number): number | null => { const from = Math.floor(
 export const bayOf = (rack: number, open: number = BAYS): number => { const all = stacking(open); return all[rack % all.length]!; };
 /** Which two of a bay stand under her strip: the third and the fourth. The first two stand on it, where a hand from above is seen taking them, and any more on those (asked for so, 2026-12-23). */
 const isLow = (nth: number): boolean => nth === 2 || nth === 3;
-/** Where each of these racks' containers stands, while so many bays from her bow on hold cargo (`open`). Whatever is taken away, the others stay in their storey, on its floor or on one another; one that is away (`gone`) has the place it left. */
+/** Where each of these racks' containers stands, while so many bays from her bow on hold cargo (`open`). Whatever is taken away, the others stay in their storey, on its floor or on one another; one that is away (`gone`) has the place it left. Where two find room side by side, one that is alone in its row stands in the middle (asked for so, 2026-12-23). */
 export function standsIn(bays: Bays, racks: readonly number[], { gone = new Set(), open = BAYS }: { readonly gone?: ReadonlySet<number>; readonly open?: number } = {}): ReadonlyMap<number, Place> {
-  return new Map(bays.at.flatMap(({ places: [low, high, deck] }, i) => {
+  return new Map(bays.at.flatMap(({ places: [low, high, deck], storeys }, i) => {
     const mine = racks.filter((r) => bayOf(r, open) === i).toSorted((a, b) => a - b);
     return [mine.filter((_, n) => isLow(n)), mine.filter((_, n) => !isLow(n))].flatMap((there, up) => {
-      const all = up === 0 ? low : [...high, ...deck], last = all.at(-1)!;
+      const room = up === 0 ? low : [...high, ...deck], beside = (q: Place, those: readonly Place[]): number => those.filter((o) => o.y === q.y).length, all = room.map((q) => (beside(q, room) > 1 && beside(q, room.slice(0, there.length)) === 1 ? { ...q, x: storeys[up]!.x } : q)), last = all.at(-1)!;
       return there.map((rack) => { const n = there.filter((r) => r < rack && !gone.has(r)).length; return [rack, all[n] ?? { ...last, y: last.y - (n - all.length + 1) * last.high }] as const; });
     });
   }));

@@ -17,7 +17,7 @@ import { lasts } from "../client/fight/play.ts";
 import { door as makeDoor } from "../fight/door.ts";
 import { keys, RULES, stacking, step } from "../fight/engine.ts";
 import type { Act, State } from "../fight/types.ts";
-import { bayOf, frontOf, standsIn } from "../look/bays.ts";
+import { bayOf, frontOf, postOf, standsIn } from "../look/bays.ts";
 import { FLANK, SITS } from "../look/flank.ts";
 import type { Mark } from "../client/ship.ts";
 import { fights, footAt } from "../look/stand.ts";
@@ -97,7 +97,7 @@ let painted = false;
 const near = (line: readonly (readonly [number, number])[], x: number): number => line.reduce((a, b) => (Math.abs(b[0] - x) < Math.abs(a[0] - x) ? b : a))[1];
 const lying = (w: number, h: number): { readonly place: (id: string) => Mark | null; readonly under: (x: number) => Spot } => {
   const at = fights({ form: "desk", size: { w, h } } as Parameters<typeof fights>[0]), long = at.w, k = long / FLANK.w, ox = at.x - long / 2 + SITS.x * long, oy = at.y - (FLANK.h * k) / 2 + SITS.y * long, { back, wounds, bays } = FLANK, seen = (p: Spot, r = 30): Mark => ({ x: ox + p.x * k, y: oy + p.y * k, r: r * k });
-  return { place: (id) => { const [what, which = ""] = id.split(":"), [i, many] = which.split("/").map(Number) as [number, number]; if (what === "rib" || what === "bleeds") return seen(wounds[i]!); if (what === "front") return seen(frontOf(bays!, i)); if (what !== "arm" && what !== "under") return null; const x = footAt(i, many) * FLANK.w; return seen({ x, y: near(back, x) + (what === "arm" ? 0 : 0.2 * FLANK.w) }, 26); }, under: (x) => ({ x, y: oy + (near(back, (x - ox) / k) + 6) * k }) };
+  return { place: (id) => { const [what, which = ""] = id.split(":"), [i, many] = which.split("/").map(Number) as [number, number]; if (what === "rib" || what === "bleeds") return seen(wounds[i]!); if (what === "front") return seen(frontOf(bays!, i)); if (what === "blows") { const [left, right] = postOf(bays!, wounds[i]!.x), top = near(back, wounds[i]!.x) + 32, foot = wounds[i]!.y - wounds[i]!.high / 2 - 3; return { ...seen({ x: (left + right) / 2, y: (top + foot) / 2 }), wide: (right - left + 12) * k, high: (foot - top) * k } as Mark; } if (what !== "arm" && what !== "under") return null; const x = footAt(i, many) * FLANK.w; return seen({ x, y: near(back, x) + (what === "arm" ? 0 : 0.2 * FLANK.w) }, 26); }, under: (x) => ({ x, y: oy + (near(back, (x - ox) / k) + 6) * k }) };
 };
 /** Where the wrist of a hand on a ship is drawn, if that is not where the hand is. */
 let heel: ((id: string) => Spot | null) | null = null;
@@ -106,9 +106,9 @@ function up(w = 1728, h = 934, phone = false, calm = true): Stage {
   const k = w / 1728, lay = lying(w, h);
   const stage = new Made({ dataset: {}, style: {}, append: () => undefined, replaceChildren: () => undefined, querySelector: () => null, querySelectorAll: () => [] } as unknown as HTMLElement, {
     rules, calm, say: () => undefined, act: (key: string) => void done.push(key), note: (what: { readonly text: string } | null) => { noted = what?.text ?? null; return true; }, tell: (what: ({ readonly told: { readonly title: string } } & NonNullable<typeof asks>) | null) => { card = what?.told.title ?? null; asks = what; }, city: null, living: (now: Living, goes: Goes) => { if (lit.at(-1) !== now.lights) lit.push(now.lights); bar = { now, goes }; },
-    her: { place: (id: string) => (cargo.get(id) ?? (painted ? lay.place(id) : id.startsWith("rib:") ? { x: (1100 - 140 * +id.slice(4) + astray) * k, y: 0.58 * h, r: 40 * k } : null)), coming: () => coming, under: (x: number) => (painted ? { ...lay.under(x), nx: 0, ny: -1, tone: 0 } : backed ? { x, y: 0.53 * h, nx: 0, ny: -1, tone: 0 } : null), canvas: () => null, grasps: whole, get stacks() { return stacks; }, ...(painted ? { roots: { above: FLANK.bays!.roots.above.length, below: FLANK.bays!.roots.below.length } } : {}), arms: (host: HTMLElement) => (whole ? { ...makeArms(host, () => null), ...(heel === null ? {} : { heel, along: (id: string, far: number) => { const q = heel?.(id); return q == null ? null : { x: q.x - 0.4 * far, y: q.y + 0.9 * far }; } }), draw: (arms: readonly Reach[]) => { reached = arms; } } : makeArms(host, () => null)), get rests() { return rests; }, tell: (what: { readonly lights?: typeof glows }) => { glows = what.lights ?? glows; }, boxes: () => [...cargo.keys()], paint: (id: string) => (cargo.has(id) ? `paint of ${id}` : null), lifted: () => undefined },
+    her: { place: (id: string) => (cargo.get(id) ?? (painted || rests ? lay.place(id) : id.startsWith("rib:") ? { x: (1100 - 140 * +id.slice(4) + astray) * k, y: 0.58 * h, r: 40 * k } : null)), coming: () => coming, under: (x: number) => (painted || rests ? { ...lay.under(x), nx: 0, ny: -1, tone: 0 } : backed ? { x, y: 0.53 * h, nx: 0, ny: -1, tone: 0 } : null), canvas: () => null, grasps: whole, get stacks() { return stacks; }, arms: (host: HTMLElement) => (whole ? { ...makeArms(host, () => null), ...(heel === null ? {} : { heel, along: (id: string, far: number) => { const q = heel?.(id); return q == null ? null : { x: q.x - 0.4 * far, y: q.y + 0.9 * far }; } }), draw: (arms: readonly Reach[]) => { reached = arms; } } : makeArms(host, () => null)), get rests() { return rests; }, tell: (what: { readonly lights?: typeof glows }) => { glows = what.lights ?? glows; }, boxes: () => [...cargo.keys()], paint: (id: string) => (cargo.has(id) ? `paint of ${id}` : null), lifted: () => undefined },
   } as unknown as ConstructorParameters<typeof Stage>[1]);
-  stage.size(w, h, phone ? 34 : painted ? 54 * k : 54, phone);
+  stage.size(w, h, phone ? 34 : painted || rests ? 54 * k : 54, phone);
   return stage;
 }
 /** It opens when everybody can be drawn. */
