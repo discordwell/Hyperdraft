@@ -231,7 +231,7 @@ function Packet({ run, onOpen }: { run: Picking; onOpen: () => void }) {
     tear(1);
     setTorn(true);
     foil(x, y, 26);
-    say('open', { pan: pan(x) });
+    say('torn', { pan: pan(x) });
     setTimeout(onOpen, still() ? 0 : 230);
   };
   /** All the way, by itself. */
