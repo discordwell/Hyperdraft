@@ -22,6 +22,9 @@ interface Happened {
   to_target?: number;
 }
 
+/** How long the two parts of a blow are told: until what is struck gives way, and then until what it takes reaches a life. */
+const STRIKES = 0.56, BREAKS = 0.6, OWN = 0.15;
+
 const GOES = ['destroy', 'banish', 'tribute', 'bounce'];
 type Changes = Record<string, unknown>;
 
@@ -69,10 +72,22 @@ function comes(id: string, side: Side, row: 'monsters' | 'backs', now: Partial<C
   return set;
 }
 
-export function beat(raw: Record<string, unknown>, board: DuelBoard, step: Step<DuelBoard>): Beat | null {
-  const b = raw as unknown as Happened, all = step.beats as unknown as Happened[], after = step.board;
-  const at = all.indexOf(b), id = b.card ?? null, who = b.who ?? 'you';
-  const show = (set: Changes = {}, more: Partial<Beat> = {}): Beat => ({ ...raw, kind: b.what, targets: undefined, source: undefined, set, ...more });
+/** What happens in the order it is seen: who falls in a fight breaks under the blow, and then the life goes down. */
+export function inSight(all: readonly Happened[]): readonly Happened[] {
+  const out = [...all];
+  all.forEach((b, i) => {
+    if (b.what !== 'clash' || all[i + 1]?.what !== 'hurt' || all[i + 2]?.what !== 'destroy') return;
+    let end = i + 2;
+    while (all[end]?.what === 'destroy') end++;
+    out.splice(i + 1, end - i - 1, ...all.slice(i + 2, end), all[i + 1]);
+  });
+  return out;
+}
+
+export function beat(sent: Record<string, unknown>, board: DuelBoard, step: Step<DuelBoard>): Beat | null {
+  const all = inSight(step.beats as unknown as Happened[]), at = step.beats.indexOf(sent as unknown as Beat), after = step.board;
+  const b = all[at], id = b.card ?? null, who = b.who ?? 'you';
+  const show = (set: Changes = {}, more: Partial<Beat> = {}): Beat => ({ ...b, targets: undefined, source: undefined, set, ...more, kind: b.what });
 
   if (GOES.includes(b.what)) {
     if (at > 0 && all[at - 1].what === b.what) return null; // it went with the one before it
@@ -81,7 +96,8 @@ export function beat(raw: Record<string, unknown>, board: DuelBoard, step: Step<
     const ids = sent.map((s) => s.card!);
     const there = ids.filter((c) => SIDES.some((s) => board[s].monsters.includes(c) || board[s].backs.includes(c)));
     const { set, ...more } = b.what === 'bounce' ? back(sent, board, after) : { set: gone(ids, board, after) };
-    return there.length ? show({ ...set, ...(there.some((c) => board.moment?.cards?.includes(c)) ? { moment: null } : {}) }, more) : null;
+    const m = board.moment, fought = there.some((c) => m?.cards?.includes(c) || m?.target === c); // nobody goes on at one that is gone
+    return there.length ? show({ ...set, ...(fought ? { moment: null } : {}) }, { ...more, ...(b.what === 'destroy' && all[at - 1]?.what === 'clash' ? { lasts: BREAKS } : {}) }) : null;
   }
   switch (b.what) {
     case 'turn_begins': return show({ active: who, turn: b.turn, moment: null, chain: [], phase: 'main' });
@@ -100,7 +116,9 @@ export function beat(raw: Record<string, unknown>, board: DuelBoard, step: Step<
     case 'attack': case 'clash': {
       const c = b.what === 'clash' ? b : all.find((o) => o.what === 'clash' && o.card === id);
       const falls = (card: string | null | undefined) => !!card && all.slice(at).some((o) => o.what === 'destroy' && o.card === card);
-      const by = b.what === 'attack' ? who : board.moment?.by ?? board.active;
+      const by = b.what === 'attack' ? who : board.moment?.by ?? board.active, next = all[at + 1]?.what;
+      // You have aimed it yourself: it strikes at once. The one that falls does so as the blow meets it.
+      const lasts = b.what === 'attack' ? (step.by === 'you' && next === 'clash' ? OWN : 1) : next === 'destroy' ? STRIKES : 1;
       return show({
         chain: [],
         moment: {
@@ -108,7 +126,7 @@ export function beat(raw: Record<string, unknown>, board: DuelBoard, step: Step<
           clash: c ? { attack: c.attack!, against: b.target && b.what === 'attack' && board.cards[b.target]?.hidden ? null : c.against!, attacker_falls: falls(id), target_falls: falls(b.target), to_attacker: c.to_attacker, to_target: c.to_target }
             : after.moment?.clash ?? board.clashes[id!]?.[b.target ?? 'face'],
         },
-      });
+      }, { lasts });
     }
     case 'hurt': case 'pay': return show({ [`${who}.life`]: Math.max(0, board[who].life - b.n!) });
     case 'heal': return show({ [`${who}.life`]: board[who].life + b.n! });

@@ -4,6 +4,7 @@ import { still } from '../../kit/motion';
 import { chips, dust, footOf } from './grit';
 import { ready } from './paintings';
 import type { Tone } from './Slab';
+import { STONE } from './stone';
 
 const LONG = 900;
 
@@ -55,11 +56,6 @@ function pictureOf(top: HTMLElement): HTMLCanvasElement {
   }
   return out;
 }
-
-/** What the stone of either side is made of, for its chips. */
-export const STONE: Record<Tone, readonly string[]> = {
-  you: ['#f3ecdf', '#d6cbb8', '#b9ad9a'], foe: ['#b9636c', '#9c4b55', '#7d3640'], spell: ['#45b8b2', '#259c97', '#18716f'], trap: ['#a0539b', '#7d3479', '#58215a'],
-};
 
 /** Hides this block and lets a copy of it fall to pieces in its place, away from what struck it. */
 export function fall(copy: HTMLElement) {

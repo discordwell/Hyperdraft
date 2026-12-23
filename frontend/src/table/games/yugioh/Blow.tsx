@@ -1,10 +1,13 @@
 /** What a monster does when it strikes, by what it is; and the great cards, each with its own weather. */
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { usePlay } from '../../kit';
+import { still } from '../../kit/motion';
 import { flat } from './layout';
 import { reach, useBlock, useFight } from './Field';
 import { Sign } from './signs';
-import { useCourt } from './Slab';
+import { toneOf, useCourt } from './Slab';
+import { STONE } from './stone';
+import { clockOf, hardness, strike } from './strike';
 import type { Card, DuelBoard, Side } from './types';
 
 export type BlowKind = 'slash' | 'claws' | 'breath' | 'star' | 'bolt' | 'shot' | 'ram' | 'wave' | 'gust' | 'bite';
@@ -19,6 +22,9 @@ const LIGHT: Record<string, string> = { LIGHT: '#ffe98a', DARK: '#b06bff', FIRE:
 
 export const blowOf = (card: Card | undefined): BlowKind => (card && !card.hidden ? BY_NAME[card.name] ?? BY_RACE[card.race ?? ''] : undefined) ?? 'ram';
 
+/** What flies up when a blow goes at the player: the floor of that side. */
+const COURT: Record<Side, readonly string[]> = { you: ['#efe6d4', '#d3c7b0', '#b3a68f'], foe: ['#8fb6a4', '#6f9685', '#4d7566'] };
+
 const CUT = 'M-66 40C-30 24 24 -14 64 -64C36 -6 -14 38 -66 40Z';
 const JAW = 'M-52 0L-40 26L-28 0L-14 30L0 0L14 30L28 0L40 26L52 0L52 -14L-52 -14Z';
 const BURST = Array.from({ length: 20 }, (_, i) => {
@@ -30,8 +36,8 @@ const BURST = Array.from({ length: 20 }, (_, i) => {
 function strokes(kind: BlowKind, d: number): ReactNode {
   const twice = (path: string, key: number | string = 0, style?: CSSProperties) => <g key={key} className="yg-stroke" style={style}><path className="yg-glow" d={path} /><path className="yg-core" d={path} /></g>;
   switch (kind) {
-    case 'slash': return <>{twice(CUT)}<g transform="scale(-1 1)">{twice(CUT, 1, { animationDelay: '.13s' })}</g></>;
-    case 'claws': return [-33, -11, 11, 33].map((x, i) => <g key={x} transform={`translate(${x} 0) scale(.62 1.1)`}>{twice(CUT, i, { animationDelay: `${i * 0.035}s` })}</g>);
+    case 'slash': return <>{twice(CUT)}<g transform="scale(-1 1)">{twice(CUT, 1, { '--w': '.05s' } as CSSProperties)}</g></>;
+    case 'claws': return [-33, -11, 11, 33].map((x, i) => <g key={x} transform={`translate(${x} 0) scale(.62 1.1)`}>{twice(CUT, i, { '--w': `${i * 0.018}s` } as CSSProperties)}</g>);
     case 'bite': return <><g className="yg-jaw">{twice(JAW)}</g><g transform="scale(1 -1)"><g className="yg-jaw">{twice(JAW, 1)}</g></g></>;
     case 'breath': {
       const fire = (w: number) => `M${-6 * w} ${d}C${-26 * w} ${d * 0.6} ${-34 * w} ${d * 0.4} ${-60 * w} -8C${-52 * w} -46 ${-34 * w} -34 ${-24 * w} -58C${-12 * w} -40 ${8 * w} -44 ${16 * w} -62C${30 * w} -40 ${54 * w} -48 ${60 * w} -8C${34 * w} ${d * 0.4} ${26 * w} ${d * 0.6} ${6 * w} ${d}Z`;
@@ -39,31 +45,58 @@ function strokes(kind: BlowKind, d: number): ReactNode {
     }
     case 'bolt': {
       const zig = `M0 ${d}L-16 ${d * 0.72}L12 ${d * 0.62}L-12 ${d * 0.34}L18 ${d * 0.26}L0 0`;
-      return <><g className="yg-zig"><path className="yg-glow" d={zig} /><path className="yg-core" d={zig} /></g><g className="yg-late">{twice(`M${BURST}Z`)}</g></>;
+      return <><g className="yg-zig"><path className="yg-glow" d={zig} /><path className="yg-core" d={zig} /></g></>;
     }
     case 'star': case 'shot': return (
       <>
         <g className="yg-flies" style={{ '--d': `${d}px` } as CSSProperties}>{kind === 'star' ? <path className="yg-core" d="M0 -26 5 -5 26 0 5 5 0 26 -5 5 -26 0 -5 -5Z" /> : <circle className="yg-core" r="13" />}</g>
-        <g className="yg-late">{twice(`M${BURST}Z`)}</g>
       </>
     );
-    case 'ram': return twice(`M${BURST}Z`);
-    case 'wave': return [0, 1, 2].map((i) => <g key={i} className="yg-surge" style={{ '--d': `${d}px`, animationDelay: `${i * 0.08}s` } as CSSProperties}><path d="M-64 14C-40 -22 -18 -26 0 -6C18 -26 40 -22 64 14" /></g>);
-    case 'gust': return [0, 1, 2].map((i) => <g key={i} transform={`rotate(${i * 120})`}><path className="yg-curl" style={{ animationDelay: `${i * 0.05}s` }} d="M-58 20C-30 -40 40 -46 46 -8C48 16 14 20 10 2" /></g>);
+    case 'ram': return null;
+    case 'wave': return [0, 1, 2].map((i) => <g key={i} className="yg-surge" style={{ '--d': `${d}px`, '--w': `${i * 0.05}s` } as CSSProperties}><path d="M-64 14C-40 -22 -18 -26 0 -6C18 -26 40 -22 64 14" /></g>);
+    case 'gust': return [0, 1, 2].map((i) => <g key={i} transform={`rotate(${i * 120})`}><path className="yg-curl" style={{ '--w': `${i * 0.04}s` } as CSSProperties} d="M-58 20C-30 -40 40 -46 46 -8C48 16 14 20 10 2" /></g>);
   }
 }
 
-/** The blow itself, at the moment the two numbers meet. */
+interface Struck { key: string; kind: BlowKind; light: string; x: number; y: number; u: number; up: number; d: number; meets: number; hard: number; stops: boolean }
+
+/** The blow itself: what is drawn of it, and at the same time what it does to the two that meet and to the court (strike.ts). */
 export function Blow() {
-  const court = useCourt(), { board, table } = usePlay<DuelBoard>(), fight = useFight(), blockOf = useBlock();
-  const beat = table.beat as { what?: string } | null, from = fight && blockOf(fight.a);
-  if (beat?.what !== 'clash' || !fight || !from) return null;
-  const side: Side = board.you.monsters.includes(fight.a) ? 'you' : 'foe', to = fight.t ? blockOf(fight.t) : null, card = board.cards[fight.a];
-  const middle = (b: typeof from) => flat(court, b, b.h).reduce(([x, y], p) => [x + p[0] / 4, y + p[1] / 4], [0, 0]), home = middle(from), way = reach(court, from, to, side);
-  const at = [home[0] + way[0], home[1] + way[1]], up = side === 'you' ? -1 : 1, target = to ? middle(to) : [at[0], at[1] + up * 150 * court.s], u = (from.w * court.s) / 100;
+  const court = useCourt(), { board, table, el } = usePlay<DuelBoard>(), fight = useFight(), blockOf = useBlock(), [now, setNow] = useState<Struck | null>(null);
+  const beat = table.beat as unknown as { what?: string; card?: string; attack?: number; to_attacker?: number; to_target?: number; lasts?: number } | null;
+  const key = beat?.what === 'clash' ? `${table.coming?.n}.${table.beats.length}` : null, ends = useRef<() => void>();
+  useLayoutEffect(() => {
+    const from = fight && blockOf(fight.a);
+    if (!key || !fight || !from || still()) return;
+    const side: Side = board.you.monsters.includes(fight.a) ? 'you' : 'foe', other: Side = side === 'you' ? 'foe' : 'you', to = fight.t ? blockOf(fight.t) : null, card = board.cards[fight.a];
+    const middle = (b: typeof from) => flat(court, b, b.h).reduce(([x, y], p) => [x + p[0] / 4, y + p[1] / 4], [0, 0]), home = middle(from), way = reach(court, from, to, side);
+    const up = side === 'you' ? -1 : 1, at = [home[0] + way[0], home[1] + way[1]], target = to ? middle(to) : [at[0], at[1] + up * 150 * court.s], u = (from.w * court.s) / 100;
+    const { attacker_falls: a = false, target_falls: t = false } = board.moment?.clash ?? {}, { whole, meets } = clockOf(table.beatMs, beat!.lasts), kind = blowOf(card), light = LIGHT[card?.attribute ?? ''] ?? '#ffd27a';
+    const hard = hardness(Math.max(beat!.to_target ?? 0, beat!.to_attacker ?? 0), beat!.attack ?? 0, a || t), stops = !!to && !t, body = (id: string | null) => (id ? el(`thing:${id}`)?.querySelector<HTMLElement>('.yg-body') ?? null : null);
+    const meet = { x: target[0], y: to ? (target[1] + (stops ? 1 : 0) * (at[1] - target[1]) * 0.42) : target[1] };
+    const life = (of: Side, much = 0) => {
+      const [x, y] = court.project(court.life[of].x, 0, court.life[of].z);
+      return much ? [{ x, y, much: Math.min(1, much / 2400) }] : [];
+    };
+    setNow({ key, kind, light, x: target[0], y: target[1], u, up, d: Math.max(40, Math.abs(at[1] - target[1]) / u), meets, hard, stops });
+    ends.current?.();
+    const undo = strike({
+      kind, way: up, whole, hard, from: body(fight.a), to: body(fight.t), falls: { from: a, to: t }, at: meet, light, takes: [...life(other, beat!.to_target), ...life(side, beat!.to_attacker)],
+      colours: { from: STONE[toneOf(undefined, side)], to: to ? STONE[toneOf(undefined, other)] : COURT[other] },
+    }), gone = setTimeout(() => setNow(null), whole + 160);
+    ends.current = () => {
+      undo();
+      clearTimeout(gone);
+    };
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => ends.current?.(), []);
+  if (!now) return null;
   return (
-    <svg className="yg-blow" data-kind={blowOf(card)} aria-hidden style={{ '--light': LIGHT[card?.attribute ?? ''] ?? '#ffd27a' } as CSSProperties}>
-      <g transform={`translate(${target[0].toFixed(1)} ${target[1].toFixed(1)}) scale(${u.toFixed(3)} ${(-u * up).toFixed(3)})`}>{strokes(blowOf(card), Math.max(40, Math.abs(at[1] - target[1]) / u))}</g>
+    <svg key={now.key} className="yg-blow" data-kind={now.kind} aria-hidden style={{ '--light': now.light, '--meets': `${now.meets}ms` } as CSSProperties}>
+      <g transform={`translate(${now.x.toFixed(1)} ${now.y.toFixed(1)}) scale(${now.u.toFixed(3)} ${(-now.u * now.up).toFixed(3)})`}>
+        {strokes(now.kind, now.d)}
+        <g transform={`translate(0 ${now.stops ? now.d * 0.42 : 0}) scale(${(0.42 + now.hard).toFixed(2)})`}><g className="yg-flare"><path className="yg-glow" d={`M${BURST}Z`} /><path className="yg-core" d={`M${BURST}Z`} /></g></g>
+      </g>
     </svg>
   );
 }

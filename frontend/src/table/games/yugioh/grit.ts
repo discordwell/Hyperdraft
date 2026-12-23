@@ -60,18 +60,21 @@ export function chips(x: number, y: number, [dx, dy]: Way, much: number, colours
   }
 }
 
-/** A splinter of light from where the blow fell to the life it takes. */
-export function streak(from: { x: number; y: number }, to: { x: number; y: number }, colour: string, ms: number) {
+/** Splinters of light from where the blow fell to the life it takes; they are there after `ms`. */
+export function streak(from: { x: number; y: number }, to: { x: number; y: number }, colour: string, ms: number, much: number) {
   const into = layer('chips');
   if (!into) return;
-  for (let i = 0; i < 5; i++) {
-    const bit = put(into, 'yg-splinter', from.x + (Math.random() - 0.5) * 50, from.y + (Math.random() - 0.5) * 40, 15 - i * 2), x = to.x - from.x, y = to.y - from.y, side = (Math.random() - 0.5) * 90;
-    bit.style.background = colour;
+  const x = to.x - from.x, y = to.y - from.y, long = Math.hypot(x, y) || 1, a = Math.atan2(y, x), u = into.clientWidth < 700 ? 0.6 : 1, n = Math.round(3 + much * 6);
+  for (let i = 0; i < n; i++) {
+    const wide = (Math.random() - 0.5) * 2, off = wide * (26 + much * 40) * u, size = (46 + Math.random() * 40 + much * 50) * u, bit = put(into, 'yg-splinter', from.x, from.y, size);
+    const high = (7 + much * 7) * u * (1 - Math.abs(wide) * 0.5);
+    Object.assign(bit.style, { top: `${from.y - high / 2}px`, height: `${high}px`, borderRadius: '50%', background: `linear-gradient(90deg, transparent, ${colour} 60%, #fff4d8)` });
+    const at = (t: number, bow: number) => `translate(${x * t - (y / long) * off * bow}px, ${y * t + (x / long) * off * bow}px) rotate(${a}rad)`;
     run(bit, [
-      { transform: 'rotate(45deg) scale(.4)', opacity: 1, easing: 'cubic-bezier(.3,0,.7,.4)' },
-      { transform: `translate(${x * 0.35 + side * 0.4}px, ${y * 0.35 - 50 + side * 0.4}px) rotate(160deg) scale(1)`, opacity: 1, offset: 0.45, easing: 'cubic-bezier(.4,.2,.9,.6)' },
-      { transform: `translate(${x}px, ${y}px) rotate(320deg) scale(.7)`, opacity: 1 },
-    ], { duration: ms - i * 8, delay: i * 14 });
+      { transform: `${at(0.02, 0.4)} scaleX(.2)`, opacity: 1, easing: 'cubic-bezier(.3,0,.8,.5)' },
+      { transform: `${at(0.4, 1)} scaleX(1)`, opacity: 1, offset: 0.5, easing: 'cubic-bezier(.4,.2,.9,.7)' },
+      { transform: `${at(0.98, 0.2)} scaleX(.7)`, opacity: 1 },
+    ], { duration: ms * (0.86 + Math.random() * 0.14), delay: i * 7 });
   }
 }
 

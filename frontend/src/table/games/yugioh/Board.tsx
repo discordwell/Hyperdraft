@@ -12,7 +12,7 @@ import { fetchPaintings } from './paintings';
 import { courtOf, type Court } from './layout';
 import { Ruin } from './Ruin';
 import { Shards } from './Shards';
-import { Life, Piles, Theirs } from './Sides';
+import { Felt, Life, Piles, Theirs } from './Sides';
 import { MOMENTS, Sign } from './signs';
 import { Place3 } from './Slab';
 import noon from './court.webp';
@@ -69,6 +69,7 @@ function Scene({ board, court }: { board: DuelBoard; court: Court }) {
         </>
       )}
       <Tray />
+      <Felt />
       <div className="yg-grit" data-of="chips" aria-hidden />
       <Shards />
       <Thrown />

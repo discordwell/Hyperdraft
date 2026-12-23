@@ -2,7 +2,6 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type RefObject } from 'react';
 import { Place, Thing, usePlay } from '../../kit';
 import { still } from '../../kit/motion';
-import { blowOf } from './Blow';
 import { dust, footOf, jolt } from './grit';
 import { hollow, laid, flat, type Block } from './layout';
 import { artWidth } from './paintings';
@@ -75,15 +74,21 @@ export function reach(court: ReturnType<typeof useCourt>, from: Block, to: Block
 /** Puts the body of a monster where it is held: under the pointer, before its target, or at home. */
 function useCarry(id: string, block: Block, side: Side, fight: Fight | null, ghost: boolean) {
   const own = useRef<HTMLDivElement>(null);
-  const court = useCourt(), { hold, by, pointer, sent, ways, aim } = usePlay<DuelBoard>(), blockOf = useBlock();
+  const court = useCourt(), { hold, by, pointer, sent, ways, aim, landed } = usePlay<DuelBoard>(), blockOf = useBlock();
   const held = !ghost && hold?.source === id, goes = fight?.a === id;
   const follows = held && !goes && !sent && !ways && by !== 'tap' && hold!.picked.length === 0 && aim !== 'table';
+  const wasAt = useRef(false);
   const [dx, dy] = goes ? reach(court, block, fight.t ? blockOf(fight.t) : null, side) : held ? [0, -10 * court.s] : [0, 0];
+  const goesNow = held && sent;
+  useLayoutEffect(() => {
+    if (goesNow) landed.current = { id, rect: own.current!.parentElement!.getBoundingClientRect() }; // it goes itself: the frame has no way to show
+  }, [goesNow, id, landed]);
   useLayoutEffect(() => {
     const el = own.current;
     if (!el) return;
     if (!follows) {
-      el.style.transition = '';
+      el.style.transition = wasAt.current && !goes ? 'transform .34s cubic-bezier(.4, 0, .2, 1) .1s' : ''; // it looks on what it has done, and goes home
+      wasAt.current = goes;
       el.style.transform = dx || dy ? `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)` : '';
       return;
     }
@@ -101,7 +106,7 @@ function useCarry(id: string, block: Block, side: Side, fight: Fight | null, gho
     };
     follow();
     return () => cancelAnimationFrame(frame);
-  }, [follows, dx, dy, pointer]);
+  }, [follows, goes, dx, dy, pointer]);
   return { own, held, goes };
 }
 
@@ -122,7 +127,7 @@ function inAir(body: HTMLElement, s: number): [Element, string][] {
 /** A stone comes down once. Yours hangs over its hollow while it is held there and falls when you let it go; another's, or one
  *  that nobody held there, is brought by the frame and falls at the end of its way. */
 function useLanding(id: string, own: RefObject<HTMLElement>, card: Card | undefined, ghost: boolean): number | null {
-  const { s } = useCourt(), { sent, table, landed } = usePlay<DuelBoard>(), beat = table.beat as { what?: string; card?: string } | null;
+  const { s } = useCourt(), { sent, table, landed, pointer } = usePlay<DuelBoard>(), beat = table.beat as { what?: string; card?: string } | null;
   const hangs = useRef<Animation[]>([]), over = ghost && !sent, falls = ghost && !!sent;
   const comes = !ghost && !hangs.current.length && (beat?.what === 'land' || beat?.what === 'lay') && beat.card === id;
   const takes = Math.min(COMES, Math.max(120, table.beatMs * 0.9));
@@ -137,8 +142,7 @@ function useLanding(id: string, own: RefObject<HTMLElement>, card: Card | undefi
     const body = own.current, block = body?.parentElement;
     if (!body || !block || still() || typeof body.animate !== 'function') return;
     if (over) {
-      const held = document.querySelector('.t-held:not([hidden]) .t-held-card')?.getBoundingClientRect(), at = block.getBoundingClientRect();
-      const from = held?.width ? `translate(${held.left + held.width / 2 - at.left - at.width / 2}px, ${held.top + held.height / 2 - at.top - at.height / 2}px) scale(${Math.min(1.6, held.width / at.width)})` : null;
+      const p = pointer.current, at = block.getBoundingClientRect(), from = p && `translate(${p.x - at.left - at.width / 2}px, ${p.y - at.top - at.height / 2}px)`;
       hangs.current = inAir(body, s).map(([el, transform], i) => el.animate([...(from && i === 0 ? [{ transform: from }] : [{ transform }]), { transform }], { duration: 130, easing: 'cubic-bezier(.2, .8, .3, 1)', fill: 'forwards' }));
     } else if (falls && hangs.current.length) {
       landed.current = { id, rect: block.getBoundingClientRect() }; // it is there: the frame has no way left to show
@@ -156,11 +160,10 @@ function useLanding(id: string, own: RefObject<HTMLElement>, card: Card | undefi
 }
 
 function Monster({ id, side, slot, row, ghost, fight }: { id: string; side: Side; slot: number; row: (string | null)[]; ghost: boolean; fight: Fight | null }) {
-  const court = useCourt(), { board, table } = usePlay<DuelBoard>(), card = useCard(id, ghost);
+  const court = useCourt(), { board } = usePlay<DuelBoard>(), card = useCard(id, ghost);
   const block = court.monster(side, slot, row, card?.stands ?? 'atk', typeof card?.atk === 'number' ? card.atk : 0), s = useSolid(block);
   const { own, held, goes } = useCarry(id, block, side, ghost ? null : fight, ghost), lands = useLanding(id, own, card, ghost);
   if (!card) return null;
-  const meets = (table.beat as { what?: string } | null)?.what === 'clash' && !!fight;
   const down = card.stands === 'set';
   const done = side === board.active && board.phase !== 'after' && card.stands === 'atk' && card.ready === false;
   const waits = card.frozen || (ghost && side === 'you' && card.stands === 'atk' && card.ready === false); // it would come too late to attack
@@ -170,7 +173,7 @@ function Monster({ id, side, slot, row, ghost, fight }: { id: string; side: Side
       data-side={side} data-tone={down && card.hidden ? side : toneOf(undefined, side)} data-stands={card.stands} data-fights={fight && (goes || fight.t === id) ? '' : undefined}
       data-done={done ? '' : undefined} data-new={lands ? '' : undefined}
     >
-      <div ref={own} className="yg-body" data-held={held ? '' : undefined} data-goes={goes ? '' : undefined} data-blow={goes && meets ? blowOf(card) : undefined} data-struck={!goes && meets && fight.t === id ? '' : undefined}>
+      <div ref={own} className="yg-body" data-held={held ? '' : undefined} data-goes={goes ? '' : undefined}>
         <Stone of={s}><Top card={card} width={artWidth(court.phone)} faded={down} />{!ghost && <Breaks id={id} />}</Stone>
         <span className="yg-edge">
           <Strength id={id} card={card} />

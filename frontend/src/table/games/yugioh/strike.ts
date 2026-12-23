@@ -1,0 +1,90 @@
+/** One blow in three parts, all on one clock: it rears back, it meets (the picture stands still for a moment), and what is struck gives
+ *  way. Every drawing, piece and sound of it is set by `meets`. */
+import { still } from '../../kit/motion';
+import { chips, dust, footOf, jolt, streak, type Way } from './grit';
+import type { BlowKind } from './Blow';
+
+/** Parts of the whole: where it is reared furthest, where it meets, and until when the picture stands. */
+const BACK = 0.26, MEETS = 0.4, HOLDS = 0.53;
+const LONGEST = 620;
+
+/** How long the whole of a blow is and when in it the two meet, in ms, from the time of its beat; `lasts` is the beat's own. */
+export function clockOf(beatMs: number, lasts = 1): { whole: number; meets: number } {
+  const whole = Math.min(LONGEST, beatMs / lasts);
+  return { whole, meets: whole * MEETS };
+}
+
+/** How hard it is, 0 to 1: by what it takes from a life, or by who is felled. */
+export const hardness = (damage: number, attack: number, fells: boolean): number => Math.min(1, Math.max(0.16, damage / 2400, attack / (fells ? 4600 : 9000)));
+
+/** Those that go at their target themselves; the others send something. */
+const NEAR: ReadonlySet<BlowKind> = new Set<BlowKind>(['slash', 'claws', 'bite', 'ram']);
+
+export interface Strike {
+  kind: BlowKind;
+  /** Up the page is -1: the way of the blow. */
+  way: -1 | 1;
+  whole: number;
+  hard: number;
+  /** The two bodies; no target when it goes at the player. */
+  from: HTMLElement | null;
+  to: HTMLElement | null;
+  falls: { from: boolean; to: boolean };
+  /** Where they meet, from the corner of the court. */
+  at: { x: number; y: number };
+  colours: { from: readonly string[]; to: readonly string[] };
+  light: string;
+  /** Whose life it takes from, and where that stands. */
+  takes: { x: number; y: number; much: number }[];
+}
+
+const animates = (el: HTMLElement | null): el is HTMLElement => !!el && typeof el.animate === 'function';
+
+/** A flash over the top of a stone, for as long as the picture stands. */
+function whiten(body: HTMLElement, delay: number, ms: number) {
+  const top = body.querySelector('.yg-top');
+  if (!top) return;
+  const white = document.createElement('i');
+  white.className = 'yg-white';
+  top.append(white);
+  const goes = white.animate([{ opacity: 1 }, { opacity: 0.9, offset: 0.45 }, { opacity: 0 }], { duration: ms, delay });
+  goes.onfinish = goes.oncancel = () => white.remove();
+}
+
+/** Sets the whole blow going; gives back how to take back what has not happened yet. */
+export function strike(s: Strike): () => void {
+  if (still()) return () => {};
+  const { way, whole, hard } = s, near = NEAR.has(s.kind), meets = whole * MEETS, holds = whole * (HOLDS - MEETS), blocked = !s.falls.to && !!s.to;
+  const y = (part: number, body: HTMLElement) => `0 ${(way * part * body.offsetHeight).toFixed(1)}px`;
+  if (animates(s.from)) {
+    const b = s.from, back = near ? 0.2 + hard * 0.14 : 0.1 + hard * 0.05, turn = s.kind === 'slash' ? 9 : s.kind === 'claws' ? -6 : 0;
+    const hit = near ? 0.2 : 0.07, after = s.falls.from ? -0.5 : blocked ? -0.34 : near ? 0.24 : -0.12;
+    b.animate([
+      { translate: '0 0', scale: '1', rotate: '0deg', easing: 'cubic-bezier(.2, .7, .4, 1)' },
+      { translate: y(-back, b), scale: near ? '.97' : '1.05', rotate: `${way * turn}deg`, offset: BACK, easing: 'cubic-bezier(.7, 0, 1, .7)' },
+      { translate: y(hit, b), scale: near ? '1.07' : '1', rotate: `${-way * turn * 0.8}deg`, offset: MEETS, easing: 'linear' },
+      { translate: y(hit, b), scale: near ? '1.07' : '1', rotate: `${-way * turn * 0.8}deg`, offset: HOLDS, easing: 'cubic-bezier(.1, .7, .3, 1)' },
+      { translate: y(after, b), scale: '1', rotate: `${blocked || s.falls.from ? 5 : 0}deg`, offset: 0.72, easing: s.falls.from ? 'linear' : 'cubic-bezier(.4, 0, .3, 1)' },
+      s.falls.from ? { translate: y(after - 0.05, b), rotate: '6deg' } : { translate: '0 0', scale: '1', rotate: '0deg' },
+    ], { duration: whole });
+    if (s.falls.from) whiten(b, meets, holds * 2.2);
+  }
+  if (animates(s.to)) {
+    const b = s.to, gives = s.falls.to ? 0.26 : 0.06 + hard * 0.05;
+    whiten(b, meets, holds * (s.falls.to ? 2.4 : 1.4));
+    b.animate([
+      { translate: '0 0', rotate: '0deg' }, { translate: y(gives * 0.3, b), rotate: '0deg', offset: 0.12 }, { translate: y(gives * 0.3, b), rotate: '0deg', offset: 0.26, easing: 'cubic-bezier(.1, .7, .3, 1)' },
+      { translate: y(gives, b), rotate: s.falls.to ? '-4deg' : '0deg', offset: 0.55 },
+      s.falls.to ? { translate: y(gives * 1.1, b), rotate: '-5deg' } : { translate: '0 0', rotate: '0deg' },
+    ], { duration: whole - meets, delay: meets });
+  }
+  const timer = setTimeout(() => {
+    const push: Way = [0, way];
+    jolt(push, blocked ? 2 + hard * 3 : 2 + hard * 9);
+    if (s.falls.from || !blocked) chips(s.at.x, s.at.y, [0, s.falls.from && !s.falls.to ? -way : way], hard, s.falls.from && !s.falls.to ? s.colours.from : s.colours.to);
+    if (blocked) chips(s.at.x, s.at.y, [0, -way], 0.12 + hard * 0.3, ['#fff6d8', '#ffdf8a', '#ffffff']);
+    dust(footOf(s.to ?? s.from), hard * 0.7);
+    for (const life of s.takes) streak(s.at, life, '#ff3d30', Math.max(120, whole - meets), life.much);
+  }, meets);
+  return () => clearTimeout(timer);
+}
