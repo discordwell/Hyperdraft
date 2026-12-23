@@ -1290,7 +1290,7 @@ export function SitePlan(props: { readonly note?: string | null; readonly over?:
   const face = 26;
   const pin = (r: Room): Point => ((at) => ({ x: at.x + face / 2, y: at.y + face / 2 }))(faceAt(r.box, sheet.grid, face));
   const goes = props.walks == null ? undefined : sheet.rooms.get(props.walks), line = map.at === null || goes === undefined ? undefined : lines.get(`${map.at}>${goes.id}`);
-  const way: Way | null = here === null || goes === undefined || line === undefined ? null : { to: goes.id, line, from: pin(here), pinned: pin(goes) };
+  const way: Way | null = here === null || goes === undefined || line === undefined ? null : { to: goes.id, line, from: pin(here), pinned: pin(goes), least: sheet.grid.x + face / 2 };
   const plan = useRef<HTMLDivElement>(null);
   useWalks(plan, way);
   const p = sheet.paper;
