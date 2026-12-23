@@ -43,7 +43,7 @@ const tell = async (title: string, tool: string, ...args: readonly string[]): Pr
 
 const at = (x: string): string => join(rows, x), fights = ["--fights", at("runs")];
 say(`HOLD FAST, acts: build ${name}, Hard, cards by looks. An act is a hand used: a grab, a move, a pass, a throw, a hit or a use.`);
-await tell("Is the counting true on this build?", "proof.ts", yard, "--runs", "3");
+await tell("Is the counting true on this build?", "proof.ts", yard, "--runs", "4", "--who", "QUICK");
 await play("runs.ts", 0.2, "--who", "TWO", "--seeds", "1001-1200", "--out", at("runs"));
 await play("runs.ts", 0.05, "--who", "FAIR", "--seeds", "1001-1200", "--out", at("runs"));
 await tell("1. TURN BY TURN, the strongest that plays whole runs and the game's own ordinary, attentive player", "turns.ts", at("runs"), "TWO-looks", "FAIR-looks");

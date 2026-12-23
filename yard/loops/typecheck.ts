@@ -37,6 +37,7 @@ const NAMED = [
   "harness/scaffold/client/test",
   "harness/starter",
   "packages/shell/test/bench",
+  "playtests/acts/hold-fast",
 ];
 
 /** Every project `pnpm typecheck` runs: the named, then each game's found under games/. */
