@@ -17,6 +17,8 @@ export const HUB_CSS = `
    presses through, and STUDY, DECK and CASE FILE did nothing when clicked). */
 .hot-label { position: absolute; left: 50%; bottom: -2px; transform: translate(-50%, 100%); display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.12em; font-size: var(--fs-xs); background: var(--ink); color: var(--paper); border: 1px solid var(--spot); padding: 2px 8px; white-space: nowrap; box-shadow: 0 2px 6px color-mix(in srgb, var(--ink) 40%, transparent); opacity: 0; }
 .hot:hover .hot-label, .hot:focus-visible .hot-label, .hot[data-lit="true"] .hot-label, .hot.hot-lit .hot-label { opacity: 1; }
+/* The lit door's names where it leads: from the door's own edge, so a long name on a small painting is whole. */
+.hot.hot-lit .hot-label { left: 0; transform: translate(0, 100%); }
 .hot[data-idle="true"]:hover .hot-label, .hot[data-idle="true"]:focus-visible .hot-label { opacity: 0.6; }
 /* A day off shut today: the thing dark, a small padlock on it, why under the pointer (first-run.new.md 18). */
 .hot[data-dayoff][data-closed="true"] { background: radial-gradient(ellipse 60% 60% at 50% 50%, color-mix(in srgb, var(--ink) 48%, transparent) 0%, color-mix(in srgb, var(--ink) 30%, transparent) 55%, transparent 100%); }

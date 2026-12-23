@@ -239,6 +239,19 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 
 /* The summary (SPEC §7.8, screen R4): the run as a row of days, the deck, the relics. */
 .over-days { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+/* A run past its first act: an act to a row, so its deck and its relics stand on the page under it. */
+@media (min-width: 1600px) {
+  .over-days[data-acts="true"] { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; }
+  .over-days[data-acts="true"] .day-tile { padding: 3px; gap: 2px; }
+}
+/* Who finished him, or whoever came home with him. */
+.end-people { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 18px; margin-block: auto; }
+.end-face { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.end-face figcaption { font-family: var(--font-display); font-size: var(--fs-lg); letter-spacing: 0.04em; text-transform: uppercase; }
+[data-form="phone"] .end-people { flex-wrap: nowrap; justify-content: flex-start; gap: 8px; }
+[data-form="phone"] .end-face { flex-direction: row; }
+/* On a phone several stand in one row, their names a tap away. */
+[data-form="phone"] .end-face:not(:only-child) figcaption { display: none; }
 .day-tile { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 4px; background: var(--ground); border: var(--stroke-hair) solid var(--line); border-radius: var(--radius); }
 .day-tile:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
 .day-pic { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 2px; }
@@ -335,7 +348,7 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
    RUN and TITLE stand on the screen (unit hermark-phone, verify r1: TITLE ran 27 px past the foot of a 390 window). */
 [data-form="phone"] .over-grid { grid-template-columns: 280px minmax(0, 1fr); gap: 16px; padding: 12px; }
 [data-form="phone"] .over-grid > section:first-child { overflow-y: auto; gap: 10px !important; }
-[data-form="phone"] .over-ending { width: auto !important; height: 112px; flex: none; align-self: flex-start; }
+[data-form="phone"] .over-ending { width: auto !important; height: 78px; flex: none; align-self: flex-start; }
 /* A day's tile on a phone is some 55 px within its padding: what the case cost and what its close healed stand closer and
    smaller there. Regression (2026-12-21, at 750 by 340): "−7 +5" ran over both edges of its tile. */
 [data-form="phone"] .day-hp { gap: 2px; justify-content: space-evenly; }

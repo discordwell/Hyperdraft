@@ -3,7 +3,7 @@
 // They are people this run has met, and he lives on them: what you deal him comes out of them first, one after another,
 // unless you have said their name. Hitting the big man with the big number is how you kill your friends.
 
-import type { EnemyDef, EnemyId, EnemySlot, FlagDef, FlagId } from "@yard/core";
+import type { EnemyDef, EnemyId, EnemySlot, FlagDef, FlagId, PersonId } from "@yard/core";
 import { caseId, enemyId, flagId, stepKey } from "@yard/core";
 import type { Fight } from "../../act2/fight.ts";
 import { action, allEnemies, always, apply, attack, cycle, defeat, gainBlock, later, says, setFlag, step, stoppedBy, summon, symbols, together } from "../../dsl.ts";
@@ -63,6 +63,9 @@ const [first, ...rest] = SLEEPERS.map((w) =>
     life: { enemy: ASHWORTH, each: A_LIFE, rises: risen(w.id) },
   }),
 );
+
+/** Who walks down with him, each by the flag that says so: the run's end page draws them (client run/Over.tsx). */
+export const WALKED_DOWN: readonly { readonly flag: FlagId; readonly who: PersonId; readonly name: string }[] = SLEEPERS.map((w) => ({ flag: home(w.id), who: w.who, name: w.name }));
 
 const flags: readonly FlagDef[] = SLEEPERS.map((w) => ({ id: home(w.id), meaning: `${w.name} walked down the hill with you.` }));
 
