@@ -14,7 +14,7 @@ import { HORIZON, makeNight } from "./night.ts";
 import type { Pen } from "./pen.ts";
 import { makePen, tint } from "./pen.ts";
 import { makePip } from "./pip.ts";
-import type { Place } from "./places.ts";
+import type { Doing, Guest, Place } from "./places.ts";
 import type { Silk } from "./silk.ts";
 import { makeShell } from "./silk.ts";
 import { makeFoe, placeOf } from "./foes.ts";
@@ -68,6 +68,8 @@ export type Lights = {
   readonly silk?: Silk | null;
   /** Another place the fight goes on in, and how far on the way there it is: 0 not yet, 1 all dark, 2 there (places.ts). */
   readonly within?: { readonly place: Place; readonly way: number } | null;
+  /** In a page's own place: what Pip does there. */
+  readonly doing?: Doing;
 };
 
 /** What the blows under way do to the light, the sea and the sky: filled afresh each frame (strikes.ts). */
@@ -139,6 +141,9 @@ const ASKS_MS = 6;
 export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number, asleep = false) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.autoClear = false;
+  // Only a page's place has a light that throws them (scenes/).
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   let asked = false;
   const render: Render = (what, by) => { if (asleep) { renderer.compile(what, by); asked = true; } else renderer.render(what, by); };
   let night = makeNight(act, beacons);
@@ -161,7 +166,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
   /** Whether something sent to be compiled is still to be asked for, and whether the blows' own colours were sent. */
   let sent = false, inked = false;
   /** The places built ahead, and how far each is on, as with the bodies. */
-  const ready = new Map<Place, "built" | "sent" | "whole">();
+  const ready = new Map<Place, "growing" | "built" | "sent" | "whole">();
   const at = new THREE.Vector3(), edge = { value: 1 };
   let half = 4, width = 0, height = 0;
   /** The sky as the last frame had it, and whether something of a card is still going out of it. */
@@ -174,7 +179,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
     act = to;
     if (width > 0) night.size(width, height);
     // Another place the old one held goes with it.
-    for (const place of ready.keys()) { const { gate } = was.build(place); scene.remove(gate); release(gate); }
+    for (const place of ready.keys()) { const { gate } = was.build(place); if (gate !== undefined) { scene.remove(gate); release(gate); } }
     ready.clear();
     // The new one is drawn with the old one's programs, so the old goes last.
     renderer.compile(night.scene, night.camera);
@@ -249,9 +254,9 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
   /**
    * One step toward having everyone in `arts` whole before they come, an art as often as it can come at once, and the
    * blows' colours before the first blow; the last of its steps let go of whoever is not among them. All the steps at once, as a boss came back in its next shape, held the page
-   * still for seconds on a slow machine. False: nothing left.
+   * still for seconds on a slow machine. `places`: the pages' own that can come. False: nothing left.
    */
-  function prepare(arts: readonly string[]): boolean {
+  function prepare(arts: readonly string[], places: readonly Place[] = []): boolean {
     if (sent) {
       if (compiled()) sent = false;
       return true;
@@ -262,13 +267,17 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       inked = true;
       return true;
     }
-    const place = placeOf(arts);
-    if (place !== null && ready.get(place) !== "whole") {
+    const theirs = placeOf(arts), wanted = theirs === null ? places : [theirs, ...places], place = wanted.find((p) => ready.get(p) !== "whole");
+    if (place !== undefined) {
       const step = ready.get(place);
       if (step === undefined) {
-        scene.add(night.build(place).gate);
-        night.build(place).gate.visible = false;
-        ready.set(place, "built");
+        const { gate } = night.build(place);
+        if (gate !== undefined) { scene.add(gate); gate.visible = false; }
+        ready.set(place, "growing");
+        return true;
+      }
+      if (step === "growing") {
+        if (night.build(place).grow?.() !== true) ready.set(place, "built");
         return true;
       }
       // As it will stand: in its own light, with the shore's put away.
@@ -277,7 +286,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       if (step === "built") {
         for (const target of [nowhere, null]) { renderer.setRenderTarget(target); renderer.compile(night.scene, night.camera); }
         renderer.setRenderTarget(null);
-        send(gate);
+        if (gate === undefined) { marked(); sent = true; } else send(gate);
       } else {
         renderer.setRenderTarget(nowhere);
         night.draw(render);
@@ -285,6 +294,13 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       }
       night.go(was);
       ready.set(place, step === "built" ? "sent" : "whole");
+      return true;
+    }
+    // A page's place is let go once Pip has left it and cannot come to it next.
+    for (const p of ready.keys()) if (!wanted.includes(p) && p !== night.place() && night.build(p).hosts !== undefined) {
+      const root = night.drop(p);
+      if (root !== null) release(root as THREE.Group);
+      ready.delete(p);
       return true;
     }
     const next = spare.find((s) => s.step !== "whole");
@@ -322,6 +338,9 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
   /** `strike` puts down the blows under way, once the figures have their places; `spots` is where they are. */
   function draw(stands: readonly Stand[], ground: number, l: Lights, strike: (pen: Pen, spots: Spots, sky: Weather) => void) {
     const { time, flame, caught, alive } = l;
+    const within = l.within ?? null, inside = within !== null && within.way >= 1, host = inside ? night.build(within.place).hosts ?? null : null;
+    let guest: Guest | null = null;
+    if (host !== null) ground = host.water;
     const here = new Set(stands.map((s) => s.id));
     for (const [id, a] of cast) if (!here.has(id)) {
       release(a.group);
@@ -345,6 +364,11 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
         cast.set(s.id, a);
       }
       const { group } = a, shown = Math.sqrt(Math.max(0, s.alpha));
+      if (host !== null) {
+        group.visible = false;
+        if (a.pip !== null) guest = { x: s.x, y: s.y, size: s.size, face: s.sx < 0 ? -1 : 1, worn: s.tells?.worn ?? 0, shown };
+        continue;
+      }
       group.visible = s.alpha > 0.01;
       const under = s.under ?? 0, down = s.sunk * s.sunk * (s.y + s.size * 0.62 - ground) + under * (s.y + s.size * (a.moves.body.high + 0.04) - ground);
       a.sinks = a.wades || s.sunk > 0 || under !== 0;
@@ -453,7 +477,6 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
     const pip = spots.find((s) => !s.foe);
     if (pip !== undefined) shell.draw(l.silk ?? null, pip, lamp ?? pip, burn, time);
     // The last beacon lit is the end of the night.
-    const within = l.within ?? null, inside = within !== null && within.way >= 1;
     const sky: Weather = { calm: 0, blood: 0, dawn: act === 3 && !inside ? 0.6 * l.beacon.beam : 0, dark: l.dark, glows: [], rings: [], knock: 0 };
     strike(air, { list: spots, lamp: lamp ?? { x: -2.4, y: 0 }, beacon: night.lampAt(half), ground, half, time }, sky);
     fading = false;
@@ -467,10 +490,10 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
     air.end();
     float.end();
 
-    const glows: Glow[] = [{ x: lamp?.x ?? 0, y: lamp?.y ?? 0, z: 0.55, reach: Math.max(0.05, reach * 1.15), power: burn, color: WARMTH.clone().lerp(HOT, Math.min(1, caught * 0.5 + flash)) }, ...blows.slice(0, 2), ...eyes];
+    const glows: Glow[] = [host !== null ? host.glow() : { x: lamp?.x ?? 0, y: lamp?.y ?? 0, z: 0.55, reach: Math.max(0.05, reach * 1.15), power: burn, color: WARMTH.clone().lerp(HOT, Math.min(1, caught * 0.5 + flash)) }, ...blows.slice(0, 2), ...eyes];
     const sway = 0.09 * Math.sin(time * 0.13);
     night.set({
-      place: inside ? within.place : null, time, half, ground, sway, glows, foes, rings: sky.rings.slice(-4), beacon: l.beacon, cover: l.cover, near: l.near, calm: sky.calm, blood: sky.blood, dawn: sky.dawn, dark: sky.dark,
+      place: inside ? within.place : null, ...(l.doing === undefined ? {} : { doing: l.doing }), guest, time, half, ground, sway, glows, foes, rings: sky.rings.slice(-4), beacon: l.beacon, cover: l.cover, near: l.near, calm: sky.calm, blood: sky.blood, dawn: sky.dawn, dark: sky.dark,
       catching: { x: lamp?.x ?? 0, z: 0.3, r: Math.max(0, l.catching) / 145, power: l.catching < 0 ? 0 : Math.max(0, 1 - l.catching / 1500) },
     });
     const seen = (inside ? 1 : 1 - 0.9 * l.cover) * (1 - sky.dark), above = night.skies();
@@ -493,8 +516,8 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
     }
     camera.position.set(-sky.knock, sky.knock * 0.4, 10);
 
-    const gate = within === null ? null : night.build(within.place).gate;
-    if (gate !== null) {
+    const gate = within === null ? undefined : night.build(within.place).gate;
+    if (gate !== undefined) {
       if (gate.parent === null) scene.add(gate);
       gate.visible = false;
     }
@@ -511,7 +534,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       stage.position.y = 0;
       for (const { line, sinks } of cast.values()) if (sinks) line?.set(1, -ground);
     });
-    if (within !== null) night.build(within.place).pass(within.way, half, lamp, time);
+    if (within !== null) night.build(within.place).pass?.(within.way, half, lamp, time);
     renderer.setClearColor(0x000000, 1);
     renderer.clear();
     night.draw(render);
@@ -523,6 +546,8 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
 
   return {
     size, sail, draw, prepare, half: () => half,
+    /** Whether a page's place is all there. */
+    has: (place: Place): boolean => ready.get(place) === "whole",
     /** Whether what is asked of it now is drawn. */
     awake: (): boolean => { if (asleep && asked && compiled()) asleep = false; return !asleep; },
     wake() { asleep = false; },
