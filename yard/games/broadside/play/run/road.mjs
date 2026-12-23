@@ -209,6 +209,7 @@ export function road(toy) {
   }
   function sails(from) {
     const { next, after } = course(from), s = then(from), lay = from.here.offer; if (lay) s.refused = [...s.refused, lay.filter((_, i) => i !== from.want.card).map(plain)].slice(-REFUSED)
+    if (!stopAt(s).id && s.at) s.log = [...s.log, { act: s.act, at: s.at, kind: stopAt(s).kind, before: from.hull, left: s.hull }]
     s.at++; s.way = [...s.way, s.at > rowsOf(s) ? null : next]; s.ordered = after; comes(s); return s
   }
   /** The run with the fight as it stands now. done: the end of it has been seen, so what comes after it may come. For a table that plays the fight itself. */
