@@ -96,8 +96,9 @@ function Pile(props: { readonly cards: readonly Listed[]; readonly zone: string;
           ),
         )
       )}
+      {/* Over its picture's corner: its words and its number are under that. */}
       {n > 1 && (
-        <span data-copies={n} aria-label={`${n} of them`} role="img" className="display" style={{ position: "absolute", right: 2, bottom: -6, padding: "3px 8px 2px", background: "var(--ink)", color: "var(--paper)", border: "2px solid var(--paper)", borderRadius: 6, fontSize: at === LISTED.phone ? "var(--fs-md)" : "var(--fs-lg)", lineHeight: 1, pointerEvents: "none" }}>
+        <span data-copies={n} aria-label={`${n} of them`} role="img" className="display" style={{ position: "absolute", right: 0, top: at.h - tallIn(at.h, c.face.cost) - 6, padding: "3px 8px 2px", background: "var(--ink)", color: "var(--paper)", border: "2px solid var(--paper)", borderRadius: 6, fontSize: at === LISTED.phone ? "var(--fs-md)" : "var(--fs-lg)", lineHeight: 1, pointerEvents: "none" }}>
           ×{n}
         </span>
       )}

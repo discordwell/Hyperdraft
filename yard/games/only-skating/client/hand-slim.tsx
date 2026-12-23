@@ -11,6 +11,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { CardProps } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { TitleWords, useFlying } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { SOFT_HYPHEN } from "../../../packages/shell/src/ui/card/name.ts";
 import { setCardFace } from "../../../packages/shell/src/ui/card/faces.ts";
 import { useFontsIn } from "../../../packages/shell/src/ui/fonts.ts";
 import { cardTop, standsAt } from "./hand-face.tsx";
@@ -28,6 +29,10 @@ const LINE = 1.08;
 const SIDE = 4;
 /** One this narrow for its height has its name on three lines sooner than smaller on two. */
 const LINES = 3;
+
+/** A name made of two words breaks between them, sooner than where the shell finds a syllable ("Noseg-rind", and "Boardslide" nowhere). */
+const HALVES = /(\p{L}{3,})(boat|bone|down|flip|grind|lash|mare|mill|plant|rail|ride|side|slide|spin|time)(?!\p{L})/giu;
+export const halved = (title: string): string => title.replace(HALVES, `$1${SOFT_HYPHEN}$2`);
 
 /** `counts`: how much of itself it counts for, where that is less than the whole (scuffed.tsx). */
 type Slim = CardProps & { readonly inSight: number; readonly counts?: number | undefined };
@@ -108,7 +113,7 @@ export function SlimFace(props: Slim) {
         </div>
         <div ref={bar} className="card-bar" style={{ flex: "none", width: sight, boxSizing: "border-box", ...BAR }}>
           <span ref={name} data-card-name="true" className="display" style={{ display: "block", width: room, fontSize: at.name[0], lineHeight: LINE, letterSpacing: sight < 80 ? "-0.02em" : 0, textAlign: "center", textWrap: "balance", hyphens: "manual" }}>
-            <TitleWords title={f.title} step={{ px: 12, wrap: true, ...(broken ? { syllables: true } : {}) }} plus={f.upgraded} />
+            <TitleWords title={broken ? halved(f.title) : f.title} step={{ px: 12, wrap: true, ...(broken ? { syllables: true } : {}) }} plus={f.upgraded} />
           </span>
         </div>
         <div ref={gives} data-card-marks="" aria-hidden="true" className="display" style={{ order: 2, flex: 1, minHeight: 0, width: sight, display: "grid", placeItems: "center", overflow: "hidden", lineHeight: 1 }}>
