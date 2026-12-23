@@ -28,7 +28,7 @@ import { useFrameNow } from "../shared/layout/phone.ts";
 import { spare } from "../shared/layout/screens.ts";
 import { WonOnHard } from "./Bench.tsx";
 import { RunScreen } from "./parts.tsx";
-import { StatementDays, StatementDeck, StatementRelics } from "./Statement.tsx";
+import { PaperDrops, StatementDays, StatementDeck, StatementRelics } from "./Statement.tsx";
 import { EndCount } from "./Streak.tsx";
 import { strandLine } from "./again.ts";
 
@@ -105,9 +105,9 @@ export function Over() {
         {/* Over a painted place the result stands on an ink cover, as the title's menu does. */}
         <section className="col" style={{ gap: 14, minHeight: 0, ...(wide ? { padding: "32px 36px", background: "var(--panel)", borderRight: "var(--stroke) solid var(--line)" } : {}) }}>
           {won && endingArt && (
-            <div className="over-ending" style={{ width: "100%", aspectRatio: "16 / 9", border: "var(--stroke) solid var(--paper)" }}>
+            <PaperDrops className="over-ending" style={{ width: "100%", aspectRatio: "16 / 9", border: "var(--stroke) solid var(--paper)" }}>
               <Art assetKey="panel/ending" act={run.act} />
-            </div>
+            </PaperDrops>
           )}
           <h1 style={{ fontSize: "calc(var(--fs-title) * 0.9)", lineHeight: 0.95 }}>{won ? "You won." : "You lost."}</h1>
           <EndCount end={snap.runEnd} />
