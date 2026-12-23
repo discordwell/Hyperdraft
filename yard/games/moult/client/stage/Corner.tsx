@@ -40,7 +40,7 @@ export function Corner(props: { readonly end: ActionKey | null; /** What it cost
         </g>
         <g className="c-ring" fill="none" strokeLinejoin="round"><path d={under(1, -1)} stroke={flake} strokeWidth={8} /><path d={under(1, -1)} stroke="var(--focus)" strokeWidth={4} /></g>
       </svg>
-      <span style={{ right: Math.round(H / 10), bottom: Math.round(H * 0.09) }}><OnEndTurn cost={props.cost} />End turn</span>
+      <span style={{ right: Math.round(H / 10), bottom: Math.round(H * 0.09) }}><OnEndTurn cost={props.cost} size={Math.round(H * 0.215)} />End turn</span>
     </ActionButton>
   );
 }
@@ -49,7 +49,10 @@ const C = 'button[data-control="end-turn"].m-corner.m-corner', FLAT = `${C}[data
 export const CORNER_CSS = `
 ${C}, ${C}:not(:disabled) { padding: 0; min-width: 0; min-height: 0; background: none; border: none; border-image: none; outline: none; opacity: 1; pointer-events: none; text-transform: none; }
 ${C} > svg { position: absolute; inset: 0; overflow: visible; } ${C} .c-press { pointer-events: all; }
-${C} > span { position: absolute; font-size: 24px; line-height: 1; white-space: nowrap; color: ${INK.flake}; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+${C} > span { position: absolute; font-size: 24px; line-height: 1; white-space: nowrap; color: ${INK.flake}; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+/* What it costs her reaches over the gold line inside the fold where the leaf is small: the line gives way round it. */
+${C} [data-region="end-costs"] { --under: ${MANNER.book.initial.skill}; text-shadow: ${[[-2, 0], [2, 0], [0, -2], [0, 2], [-2, -2], [2, -2], [-2, 2], [2, 2]].map(([x, y]) => `${x}px ${y}px 0 var(--under)`).join(", ")}; }
+${C}[data-dies] [data-region="end-costs"] { --under: ${MANNER.book.initial.attack}; }
 ${C}[data-dies] .c-ground { fill: ${MANNER.book.initial.attack}; }
 ${C} .c-line { stroke: ${INK.flake}; stroke-width: 1.2; } ${C}[data-spent] .c-line { stroke: ${MANNER.book.fillet.lit}; stroke-width: 2.2; }
 ${C} .c-curl { transform: scaleY(.42); } ${C}:hover .c-curl { transform: scaleY(.6); } ${C}[data-spent] .c-curl { transform: scaleY(.9); } ${C}[data-spent]:hover .c-curl { transform: scaleY(1); }

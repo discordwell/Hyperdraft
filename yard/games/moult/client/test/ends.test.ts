@@ -24,6 +24,6 @@ it.each([[[]], [["fare"]]])("of three men with nothing on her, with %j", (relics
 
 it("says what she loses, both numbers where she cannot know, and that she dies; and nothing where she loses none", () => {
   const says = (least: number, most: number, dies: "yes" | "maybe" | null = null): string | null => onEndTurn({ least, most, dies });
-  expect([says(9, 9), says(9, 14), says(-3, 5), says(0, 0), says(-4, -4), says(70, 70, "yes"), says(20, 60, "maybe")]).toEqual(["\u22129", "\u22129\u201314", "0\u20135", null, null, "You die", "You may die"]);
+  expect([says(9, 9), says(9, 14), says(-3, 5), says(0, 0), says(-4, -4), says(70, 70, "yes"), says(20, 60, "maybe")]).toEqual(["\u22129", "9\u201314", "0\u20135", null, null, "You die", "May die"]);
   expect(costsHer({ least: 9, most: 14, dies: null })).toBe("you lose 9 to 14 health");
 });

@@ -13,16 +13,16 @@ export function healthLost(c: EndCost, to = " to "): string {
 /** "you lose 9 health". */
 export const costsHer = (c: EndCost): string => (c.dies === "yes" ? "you die" : c.dies === "maybe" ? "you may die" : `you lose ${healthLost(c)} health`);
 
-/** On the control itself, by her heart; null where it costs nothing. */
+/** On the control itself, by her heart; null where it costs nothing. As short as can be: the corner of the leaf has room for seven letters. */
 export function onEndTurn(c: EndCost): string | null {
-  if (c.dies !== null) return c.dies === "yes" ? "You die" : "You may die";
-  return c.most <= 0 ? null : `${c.least > 0 ? "\u2212" : ""}${healthLost(c, "\u2013")}`;
+  if (c.dies !== null) return c.dies === "yes" ? "You die" : "May die";
+  return c.most <= 0 ? null : `${c.least === c.most ? "\u2212" : ""}${healthLost(c, "\u2013")}`;
 }
-export function OnEndTurn(props: { readonly cost: EndCost | null }): ReactNode {
-  const { cost } = props, says = cost === null ? null : onEndTurn(cost);
+export function OnEndTurn(props: { readonly cost: EndCost | null; /** How large, px; else as the control. */ readonly size?: number }): ReactNode {
+  const { cost, size } = props, says = cost === null ? null : onEndTurn(cost);
   return says === null ? null : (
-    <span data-region="end-costs" role="img" aria-label={`Now ${costsHer(cost!)}.`} style={{ display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap" }}>
-      {says}{cost!.dies === null && <Glyph name="health" size={22} />}
+    <span data-region="end-costs" role="img" aria-label={`Now ${costsHer(cost!)}.`} style={{ display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap", ...(size === undefined ? {} : { fontSize: size }) }}>
+      {says}{cost!.dies === null && <Glyph name="health" size={Math.round((size ?? 24) * 0.9)} />}
     </span>
   );
 }
