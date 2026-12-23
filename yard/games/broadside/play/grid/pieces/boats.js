@@ -184,10 +184,17 @@ function lights(p, dt) {
   const m = p.it.marks, n = Math.min(m.at.length, p.whole ?? 0); if (n < 2) return; if (p.shown > p.lives) { p.since = (p.since ?? OUT) + dt; if (p.since >= OUT) { p.since = 0; p.shown--; p.flare = { i: p.shown, t0: clock } } } else p.since = OUT
   if (p.over) return; p.updateMatrixWorld(true); const [w, d] = m.size; m.at.slice(0, n).forEach(([x, z], i) => { const f = p.flare?.i === i ? 1 - (clock - p.flare.t0) / 0.16 : 0; bar(p, x, m.y, z, w + 0.7, 0.3, d + 0.7, INK.space); if (i < p.shown) bar(p, x, m.y + 0.2, z, w, 0.3, d, p.it.ours ? INK.hersMark : INK.foeMark); if (f > 0) light.glow(at(p, x, m.y + 1, z), 5 * p.k, INK.fire, f) })
 }
+/** While nobody sends it anywhere it holds its place, as one does where there is nothing to hold on to: it strays a little to one side, a short burn there, and it strays back */
+const EVERY = 4.6, STRAY = 1.2, PUFF = 0.36
+function holds(p, dt) {
+  const { it } = p; if (it.swarm || !it.jets.length || isTorpedo(p)) return; const idle = !calm && !p.act && !p.dark && !p.gone && p.run < 0.05, h = p.held = clamp((p.held ?? 0) + (idle ? dt : -dt * 4)), u = (clock + p.seed) / EVERY, n = Math.floor(u), s = n % 2 ? 1 : -1, t = (u - n) * EVERY
+  p.sway.position.z = s * (1 - 2 * t / EVERY) * STRAY * h; p.sway.rotation.y = p.sway.position.z * 0.02; if (h < 1 || t > PUFF) return
+  const k = Math.sin(Math.PI * t / PUFF); for (const X of [it.long * 0.26, it.long * -0.3]) light.streak(at(p, X, 0.6, s * (it.wide * 0.4 + 9 * k)), at(p, X, 0.6, s * it.wide * 0.36), 1.7 * p.k, it.light.lamp, k, 0.15)
+}
 /** its engines and lamps, and what light falls on it */
 function lie(p, dt) {
   const { it, k } = p, l = it.light, a0 = -p.rotation.y, on = p.far && dt > 0 ? ((p.position.x - p.far.x) * Math.cos(a0) + (p.position.z - p.far.z) * Math.sin(a0)) / dt : 0; (p.far ??= V()).copy(p.position); p.going = Math.max(p.act ? p.going : 0, on > 25 && on < 900 ? clamp(on / 110) : 0) // whoever is carried forward by the table, as a tug when it pushes, burns too
-  p.run += (p.going - p.run) * (1 - Math.exp(-dt * (p.going > p.run ? 14 : 3))); p.hull.fly?.(clock + p.seed, p.run, p.load); const warm = [1, 0.7, 0.34].map((q) => q * p.warm)
+  p.run += (p.going - p.run) * (1 - Math.exp(-dt * (p.going > p.run ? 14 : 3))); holds(p, dt); p.hull.fly?.(clock + p.seed, p.run, p.load); const warm = [1, 0.7, 0.34].map((q) => q * p.warm)
   for (const g of p.turret ? [p.hull, p.turret] : [p.hull]) g.dress({ uDark: p.dark, uGone: p.gone, uWarm: warm, ...(p.hull === g && !it.swarm && { uBite: p.bite ?? [0, 0, 0] }) }); if (!p.visible) return
   if (it.marks) lights(p, dt)
   if (p.hull.through) p.hull.through.visible = !p.under && hidden(p.position)
