@@ -513,8 +513,10 @@ export function App() {
   const send = sendOf(store);
   // Whose plates and intents are drawn: on a stage that moves, those its figures stand in their places for, none until
   // it says; with no stage, at motion off (every figure there from the first frame) and with no stage part, all.
-  const present = scene === null || Stage === null || levelOf(s.settings.motion) === "off" ? null : (store.stagePresent() ?? NONE);
-  began.current = begun(began.current, kind, scene, present);
+  // Under the introduction the fight has yet to begin, and nobody stands there, whether its stage is built already or not.
+  const before = intro !== null && on === kind;
+  const present = Stage === null || levelOf(s.settings.motion) === "off" || (scene === null && !before) ? null : before ? NONE : (store.stagePresent() ?? NONE);
+  began.current = !before && begun(began.current, kind, scene, present);
   // Under the run's introduction the page is inert: no control of it takes focus or a press (ask T7-intro-keys). So is it
   // under a panel over the page (a scene the run plays) and under an open drawer: a key or a tab reaches the top layer's
   // controls alone.
@@ -531,7 +533,7 @@ export function App() {
       ) : (
         <>
           {frame !== null && <FramePage at={frame} />}
-          {scene !== null && <StageLayer box={f} scene={scene} inert={inert.page} under={intro !== null && on === kind} frame={frame} />}
+          {scene !== null && <StageLayer box={f} scene={scene} inert={inert.page} under={before} frame={frame} />}
           {frame !== null && <FrameLine at={frame} />}
           <div inert={inert.page} style={{ position: "absolute", inset: 0 }}>
             <PresenceContext.Provider value={present}>
