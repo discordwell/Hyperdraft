@@ -21,6 +21,8 @@ export type Hull = {
   readonly lean: number;
   /** Its number stands here, about 0.7 of `r` wide: keep it quiet behind that. */
   readonly number: Spot;
+  /** So far right of its middle its fires may be seen: there the numbers of the next one begin. Infinity: nothing is there. */
+  readonly free?: number;
   /** Share of its hull that is gone, 0 to 1. */
   readonly hurt: number;
   /** How far it is gripped, 0 not at all to 1 caught: it struggles, then buckles. */
