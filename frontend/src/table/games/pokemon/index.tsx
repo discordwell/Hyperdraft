@@ -149,6 +149,7 @@ function Table({ board }: BoardProps<PokemonBoard>) {
   return (
     <div className="pk" data-dark={isDark(name) ? '' : undefined} data-turn={board.whose_turn ?? 'none'} data-phase={board.phase} data-asked={board.ask?.where} data-holding={hold ? '' : undefined}>
       <Court stadium={name} />
+      <i className="pk-light" data-who="you" aria-hidden /><i className="pk-light" data-who="foe" aria-hidden />
       <div className="pk-field">
         <Prizes who="you" side={board.you} />
         <Prizes who="foe" side={board.foe} />

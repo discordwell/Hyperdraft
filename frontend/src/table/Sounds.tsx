@@ -75,8 +75,8 @@ function useHandHeard(): void {
   const letGo = useRef<number>(); // on the board with this number
   useEffect(() => {
     const prev = was.current;
-    was.current = now;
-    if (prev.n !== now.n) return; // the board has changed under the hand
+    was.current = prev.n === now.n ? now : { ...now, source: null }; // a new board puts down what was held
+    if (prev.n !== now.n) return;
     if (sent && !prev.sent) {
       letGo.current = now.n;
       return source ? say('drop') : undefined;

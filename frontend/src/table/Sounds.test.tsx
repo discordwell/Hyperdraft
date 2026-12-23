@@ -1,0 +1,73 @@
+/** What the hand and the match let be heard, as the page tells it. */
+import { render } from '@testing-library/react';
+import { beforeEach, expect, it, vi } from 'vitest';
+import { Here, type Play } from './here';
+import { Sounds } from './Sounds';
+import type { Board, Step } from './types';
+
+const said: string[] = [];
+const own: { hears?: (m: { usual: { voice: string }[] }) => unknown } = {};
+vi.mock('./audio', () => ({ listen() {}, enter() {}, leave() {}, say: (voice: string) => void said.push(voice), soundsOf: () => own }));
+
+const board = (more: object = {}): Board => ({ turn: 1, active: 'you', you: { hand: ['a'], life: 20 }, foe: { life: 20 }, cards: { a: { name: 'A' } }, ...more });
+const step = (n: number, more: Partial<Step> = {}): Step => ({ n, by: 'you', kind: 'play', label: '', source: null, targets: [], placement: null, board: board(), beats: [], undoes: null, ...more });
+const page = (play: Partial<Play> = {}, table: object = {}): Play => ({
+  game: { id: 'x' }, board: board(), raised: null, hold: null, sent: false, aim: null, marked: null, notes: null, pointer: { current: { x: 0, y: 0, touch: false } }, ...play,
+  table: { step: step(1), steps: [step(0), step(1)], coming: null, beat: null, lookingBack: false, over: null, ...table },
+}) as unknown as Play;
+const held = { hold: { source: 'a', picked: [] } };
+
+function shown(first: Play, covered = false) {
+  const at = (play: Play, under: boolean) => <Here.Provider value={play}><Sounds covered={under} /></Here.Provider>;
+  const { rerender } = render(at(first, covered));
+  return (play: Play, under = false) => {
+    said.length = 0;
+    rerender(at(play, under));
+    return [...said];
+  };
+}
+beforeEach(() => {
+  said.length = 0;
+  delete own.hears;
+});
+
+it('a card under the pointer, taken up, over a place, let go; and it does not come home once it is played', () => {
+  const next = shown(page());
+  expect(next(page({ raised: 'a' }))).toEqual(['over']);
+  expect(next(page({ raised: 'a', ...held }))).toEqual(['lift']);
+  expect(next(page({ raised: 'a', ...held, aim: 'table' }))).toEqual(['aim']);
+  expect(next(page({ ...held, aim: 'table', sent: true }))).toEqual(['drop']);
+  expect(next(page({ ...held, aim: 'table' }))).toEqual([]);
+  expect(next(page())).toEqual([]);
+  next(page({ ...held, sent: true }));
+  next(page({ ...held, sent: true }, { step: step(2) })); // the new board is there a moment before the hand is empty
+  expect(next(page({}, { step: step(2) }))).toEqual([]);
+});
+
+it('put back it goes home, and where it may not go it is refused', () => {
+  const next = shown(page(held));
+  expect(next(page())).toEqual(['back']);
+  next(page(held));
+  expect(next(page({ notes: { words: 'Too dear', at: 'thing:a', n: 1 } }))).toEqual(['refuse']);
+});
+
+it('a match begins when nothing lies over it any more, and one gone on with does not begin again', () => {
+  const fresh = page({}, { step: step(0), steps: [step(0), step(1)] });
+  const next = shown(fresh, true);
+  expect(said).toEqual([]);
+  expect(next(fresh)).toEqual(['begin', 'deal']);
+  expect(next(fresh)).toEqual([]);
+  shown(page());
+  expect(said).toEqual([]);
+});
+
+it('a game says what a move sounds like: something else, more, or nothing', () => {
+  const after = page({ board: board({ foe: { life: 17 } }) }, { step: step(2) });
+  expect(shown(page())(after)).toEqual(['hit']);
+  own.hears = ({ usual }) => [...usual, { voice: 'weld' }];
+  expect(shown(page())(after)).toEqual(['weld', 'hit', 'weld']); // the move, and what it changes
+  own.hears = () => null;
+  expect(shown(page())(after)).toEqual([]);
+  own.hears = () => { throw new Error('a board it did not expect'); };
+  expect(shown(page())(after)).toEqual(['hit']);
+});

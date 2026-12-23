@@ -23,8 +23,8 @@ const ROOM_IN = 3, ROOM_OUT = 1.4;
 const DIP = { from: -4, by: -5, down: 0.02, hold: 0.18, up: 0.5 } as const;
 const ROOMS_KEPT = 4;
 const SLICE_MS = 5;
-/** What was asked for and is there within this is heard then: the first press of all, whose own sound is still being drawn. Later is too late. */
-const OWED_MS = 160;
+/** What was asked for and is there within this is heard then. Later is too late; but the first press of all waits for the browser to open the loudspeaker. */
+const OWED_MS = 120, OWED_FIRST_MS = 280;
 /** Where a game has the one and not the other: a blow in four weights is one voice, louder and softer. */
 const INSTEAD: Record<string, readonly (readonly [voice: string, gain: number])[]> = {
   graze: [['hit', -5]], slam: [['hit', 3]], hurt: [['slam', 0], ['hit', 2]],
@@ -138,7 +138,7 @@ export class Player {
   play(cue: Cue, theirs = false): void {
     if (this.start(cue, theirs)) return;
     const now = performance.now();
-    this.owed = [...this.owed.filter((o) => o.until > now), { cue, theirs, until: now + OWED_MS }];
+    this.owed = [...this.owed.filter((o) => o.until > now), { cue, theirs, until: now + (this.last.size ? OWED_MS : OWED_FIRST_MS) }];
   }
 
   /** Something has been drawn, or the browser lets us be heard. */
