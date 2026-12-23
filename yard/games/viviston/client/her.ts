@@ -8,7 +8,7 @@ import type { CardInDeck, CardOffer, Held } from "../rules/types.ts";
 import { seatsOf } from "../rules/reckon.ts";
 import { along, boxPart } from "./racks.ts";
 import type { Part } from "./ship.ts";
-import { KINDS } from "./ship.ts";
+import { MODELS as KINDS } from "../ship/kinds.ts";
 
 /** What of the run she is drawn from. */
 export type Body = {
