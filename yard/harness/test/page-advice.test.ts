@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { Manifest } from "../../packages/core/node/manifest.ts";
 import type { Game } from "../../packages/core/src/index.ts";
 import { testDir } from "../../packages/tmp/src/test.ts";
-import { type Source, creditsAdvice, soundAdvice, sourcesOf, wordsAdvice } from "../run/page-advice.ts";
+import { type Source, creditsAdvice, sourcesOf, wordsAdvice } from "../run/page-advice.ts";
 import { game as stub } from "../scaffold/content/index.ts";
 
 const root = testDir("yard-page-advice-");
@@ -18,20 +18,13 @@ const put = (path: string, text: string): void => {
 };
 const withContent = (over: object): Game => ({ ...stub, content: { ...stub.content, ...over } }) as Game;
 
-describe("what a game's words and sound lack", () => {
+describe("what a game's words lack", () => {
   it("names a word of the workshop where a player reads it", () => {
     expect(wordsAdvice(stub)).toEqual([]);
     const [id, foe] = Object.entries(stub.content.enemies)[0]!;
     const said = wordsAdvice(withContent({ enemies: { ...stub.content.enemies, [id]: { ...foe, name: "Provost (draft)" } } }));
     expect(said.map((f) => f.path)).toEqual([`enemies.${id}.name`]);
     expect(said[0]!.message).toContain('"Provost (draft)" holds a state of the build');
-  });
-
-  it("says a client gives the page no sound only where the game has a table of it", () => {
-    expect(soundAdvice(m, null)).toEqual([]);
-    put("audio/table.ts", 'export const audio = { beds: [{ title: "Meadow Thoughts", author: "Écrivain", evidence: "https://example.org/meadow?a=1&b=2" }, { title: "hum", author: "made here", evidence: "" }] };\n');
-    expect(soundAdvice(m, null).map((f) => f.code)).toEqual(["sound"]);
-    expect(soundAdvice(m, { sounds: {} })).toEqual([]);
   });
 });
 
@@ -44,6 +37,7 @@ describe("what a game takes from elsewhere", () => {
   const said = (page: string, wiki: string | null = whole, title = button) => creditsAdvice(m, sources, { page, title, settings: button }, wiki).map((f) => `${f.path}: ${f.message}`);
 
   it("is read from its story's credits and its tracks, but for one made here", async () => {
+    put("audio/table.ts", 'export const audio = { beds: [{ title: "Meadow Thoughts", author: "Écrivain", evidence: "https://example.org/meadow?a=1&b=2" }, { title: "hum", author: "made here", evidence: "" }] };\n');
     put("bible/story.ts", `export const story = { strings: [{ path: "credits/shed", text: ${JSON.stringify(entry)} }, { path: "title", text: "Demo" }] };\n`);
     expect(await sourcesOf(m)).toEqual(sources);
   });

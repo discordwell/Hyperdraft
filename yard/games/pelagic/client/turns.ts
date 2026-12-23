@@ -8,24 +8,27 @@
 
 import type { GameClient } from "../../../packages/shell/src/game.ts";
 import { lastPress } from "../../../packages/shell/src/ui/click.ts";
+import { DARK_WATER } from "./ends.ts";
 import type { Shape } from "./shape.tsx";
 import { wonSheet, wonTurn } from "./turns-won.ts";
 
-type Move = "words" | "down" | "up" | "into" | "out" | "won" | "next";
-const MS: Readonly<Record<Move, number>> = { words: 240, down: 560, up: 420, into: 460, out: 460, won: 540, next: 300 };
+type Move = "words" | "down" | "up" | "into" | "out" | "won" | "next" | "fades";
+const MS: Readonly<Record<Move, number>> = { words: 240, down: 560, up: 420, into: 460, out: 460, won: 540, next: 300, fades: 1100 };
 
 /** The pages by the beginnings of their names, from and to; the first row that fits. A turn that is not here is the shell's own. */
 const MOVES: readonly (readonly [from: readonly string[], to: readonly string[], move: Move])[] = [
   [["title"], ["newRun"], "words"],
   [["newRun"], ["title"], "words"],
-  [["title", "newRun"], ["intro", "over:scene", "run"], "down"],
+  [["title", "newRun", "ending"], ["intro", "over:scene", "run"], "down"],
   [["intro", "over:scene"], ["run"], "down"],
   [["reward", "service:", "fight"], ["over:scene"], "down"],
   // From a hunt to the one that was beaten, and from its keepsakes to its cards.
   [["fight"], ["reward"], "won"],
+  // From the hunt a run ended in to its ending: that water goes dark, and the other comes out of the dark.
+  [["fight"], ["ending"], "fades"],
   [["reward:keepsake"], ["reward"], "next"],
   // Out of a run, wherever it is: up again to where it began.
-  [["run", "fight", "reward", "rest", "service:", "over:scene", "intro"], ["title"], "up"],
+  [["run", "fight", "reward", "rest", "service:", "over:scene", "intro", "ending"], ["title"], "up"],
   [["run"], ["fight", "rest", "service:", "reward"], "into"],
   [["fight", "rest", "service:", "reward"], ["run"], "out"],
   // From one stop straight to the next, by its button on the page of the first.
@@ -60,8 +63,8 @@ const SHEET = [
   each("words", ' [data-title-words] :is([data-region="title"],[data-region="new-run"])>:not(h1,h2)', "animation:pelagic-words 240ms cubic-bezier(.2,.8,.3,1) both"),
   each("down", OLD, "animation:pelagic-up-past var(--turn-ms) cubic-bezier(.3,.5,.3,1) both"),
   each("down", WATER, "animation:pelagic-from-below var(--turn-ms) cubic-bezier(.22,.7,.3,1) both"),
-  // The strip with the story's words stands before the water, and comes up by itself.
-  each("down", " [data-strip]", "animation:pelagic-words 320ms 160ms cubic-bezier(.2,.8,.3,1) both"),
+  // The strip with the story's words stands before the water, and comes up by itself; an ending's goes with its page.
+  each("down", ' [data-strip]:not([data-region="ending"] *)', "animation:pelagic-words 320ms 160ms cubic-bezier(.2,.8,.3,1) both"),
   each("up", OLD, "animation:pelagic-down-past var(--turn-ms) cubic-bezier(.3,.5,.3,1) both"),
   each("up", WATER, "animation:pelagic-from-above var(--turn-ms) cubic-bezier(.22,.7,.3,1) both"),
   // Into a stop: she darts to it, ahead of the slope, which comes up to the glass about the place he pressed and is gone.
@@ -81,6 +84,11 @@ const SHEET = [
   // She slept: night falls on the bed where it stands (rest.tsx `Slept`), and the slope behind it waits.
   each("out", `:has([data-region="slept"])${OLD}`, "animation:pelagic-goes 380ms ease-in-out both"),
   each("out", ':has([data-region="slept"]) [data-region="run"]', "animation:none"),
+  "@keyframes pelagic-out-of-dark{0%,42%{opacity:0}}",
+  "@keyframes pelagic-to-dark{58%,to{opacity:0}}",
+  each("fades", " body", `background:${DARK_WATER}`),
+  each("fades", OLD, "animation:pelagic-to-dark var(--turn-ms) ease-in-out both"),
+  each("fades", ' [data-region="ending"]>*', "animation:pelagic-out-of-dark var(--turn-ms) ease-in-out both"),
   ...wonSheet(each),
 ].join("\n");
 
