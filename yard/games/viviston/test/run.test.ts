@@ -344,6 +344,10 @@ describe("what a wreck offers", () => {
     }
   });
 
+  test("no part is on more than seven ships", () => {
+    for (const id of new Set(rows.flatMap(([, parts]) => parts))) expect(rows.filter(([, parts]) => parts.includes(id)).length, id).toBeLessThanOrEqual(7);
+  });
+
   test("ships that come in one boss fight have different rows", () => {
     for (const [boss, others] of [["usualChannels", ["clerk"]], ["properDistance", ["porter", "cable"]]] as const) for (const o of others) expect(CARRIES[o].filter((id) => CARRIES[boss].includes(id)), o).toEqual([]);
   });

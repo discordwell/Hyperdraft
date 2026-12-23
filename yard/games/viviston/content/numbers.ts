@@ -21,7 +21,8 @@ export const NUMBERS: Numbers = {
   weight: { common: 10, uncommon: 6, rare: 3 },
   again: 0.3,
   leaves: 2,
-  furthered: [0, 0.15, 0.3],
+  // In the last act most parts off ships have grown further already, or hardly any is worth a graft there (asked for so, 2026-12-23).
+  furthered: [0, 0.15, 0.7],
   lifeboat: 3,
   port: {
     deals: { part: 3, person: 1, surgery: 1, blood: 1 },
