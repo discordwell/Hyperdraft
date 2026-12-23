@@ -16,8 +16,6 @@ import { HUE, INK } from "./skin.tsx";
 type Step = { readonly size: number; readonly back: number };
 const PAGE: readonly Step[] = [...[24, 22, 21, 20, 19, 18, 17, 16].map((size) => ({ size, back: 0.44 })), { size: 17, back: 0.36 }, { size: 16, back: 0.36 }, { size: 16, back: 0.3 }];
 const HAND: readonly Step[] = [...PAGE, ...[15, 14, 13, 12].map((size) => ({ size, back: 0.3 }))];
-/** Narrower than this a key has a larger picture and marks for its numbers, and says its words where it is picked. */
-const NARROW = 140;
 /** The least a name is written in. A long word that is wider even then is parted where it is made of two, or between two syllables. */
 const NAME_LEAST = 16;
 const PARTED: Readonly<Record<string, string>> = { Counterweight: "Counter\u00adweight", Something: "Some\u00adthing", Scratched: "Scratch\u00aded", Shoulder: "Shoul\u00adder", Toolbox: "Tool\u00adbox", Upstairs: "Up\u00adstairs" };
@@ -66,8 +64,8 @@ export function Key({ face, w, h, zone, playable = true, selected = false, tips 
     if ((box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1) && step < steps.length - 1) setStep(step + 1);
   });
   const title = parted(face.title.replace(/\++$/, "")), last = title.lastIndexOf(" ") + 1;
-  const narrow = sight !== undefined || w < NARROW, forked = face.upgraded && !narrow;
-  const { size, back: share } = narrow ? { size: 16, back: sight === undefined ? 0.5 : 0.76 } : steps[step]!;
+  const narrow = sight !== undefined, forked = face.upgraded && !narrow;
+  const { size, back: share } = narrow ? { size: 16, back: 0.76 } : steps[step]!;
   const lip = front?.h ?? (playable ? LIP : 3);
   const sunk = front === undefined && !playable;
   const back = Math.round((h - (front?.h ?? 0)) * share);
@@ -101,9 +99,7 @@ export function Key({ face, w, h, zone, playable = true, selected = false, tips 
           {/* The fork stays by the last word. */}
           {forked ? <>{title.slice(0, last)}<span style={{ whiteSpace: "nowrap" }}>{title.slice(last)}<Fork /></span></> : title}
         </span>
-        {sight !== undefined ? null : narrow ? (
-          <span aria-label={face.text} style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "2px 8px" }}>{(face.marks ?? []).flat().map((m, i) => <span key={i} className="display" style={{ maxWidth: "100%", fontSize: 16, lineHeight: 1.15 }}>{m.glyph !== undefined && <Glyph name={m.glyph} size={20} style={{ verticalAlign: "-4px", marginRight: 3 }} />}{m.text}</span>)}</span>
-        ) : (
+        {sight === undefined && (
           <div ref={text} className="card-text" data-words="rules" style={{ flex: 1, minHeight: 0, fontSize: size, lineHeight: 1.2, overflow: "hidden" }}><RulesText text={face.text} size={size} tips={tips} was={face.was?.text} /></div>
         )}
       </div>

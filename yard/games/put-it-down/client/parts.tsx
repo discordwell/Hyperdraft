@@ -4,7 +4,6 @@ import type { ComponentProps, ReactNode } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { ActionKey, CardFace, ObsOf, ViewProps } from "../../../packages/shell/src/game.ts";
-import { marksOf } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
@@ -15,8 +14,8 @@ import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { MORNING, TURN_MINUTES } from "../content/index.ts";
-import { LIP, floorOf, leftOn } from "../content/says.ts";
-import { MARKS, WAY, rungs, words } from "../content/words.ts";
+import { LIP, floorOf, leftOn, minutes, tillNoon } from "../content/says.ts";
+import { WAY, rungs, words } from "../content/words.ts";
 import { GROUPS, KINDS } from "../fight/foes.ts";
 import { Grand } from "./building.tsx";
 import type { Shape } from "./engine.ts";
@@ -36,7 +35,7 @@ export const uidOf = (uid: string): number => Number(uid.slice(1));
 export function faceOf(id: string, level: number, uid = 0): CardFace {
   const c = words.card(id, level);
   const kind = c.cost === null ? "burden" : c.aims === "foe" ? "strike" : c.aims === "place" ? "move" : "trick";
-  return { uid, id, tier: level, title: c.name, text: c.text, kind, rarity: c.rarity === "curse" ? "special" : c.rarity, art: `card/${id}`, glyph: null, cost: c.cost, upgraded: level > 0, marks: marksOf(c.text, MARKS) };
+  return { uid, id, tier: level, title: c.name, text: c.text, kind, rarity: c.rarity === "curse" ? "special" : c.rarity, art: `card/${id}`, glyph: null, cost: c.cost, upgraded: level > 0 };
 }
 export const thingOf = (id: string): Thing => ({ picture: `relic/${id}`, name: words.name(id), text: words.artifactWords(id) });
 
@@ -53,10 +52,11 @@ export function useLeft(): readonly Left[] {
   return stays.map((s) => ({ floor: s.floor, run: s.run, says: leftOn(s.floor, whose(s.group), runs + 1 - s.run) }));
 }
 
-/** What a thing takes of the morning. */
-export const Minutes = (props: { readonly n: number | string; readonly size?: number }) => (
-  <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", fontSize: props.size ?? "var(--fs-lg)" }}><Glyph name="gold" size={20} />{props.n}</span>
-);
+/** What a thing takes of the morning; `plus`, what it gives back; `left`, how much there is. */
+export function Minutes(props: { readonly n: number; readonly size?: number; readonly plus?: true; readonly left?: true }) {
+  const tip = useTip(props.left === true ? { title: tillNoon(props.n), line: `Doors and rests take minutes, and so does every turn of a fight, ${TURN_MINUTES} of them. After noon people are home, and each floor has one more of them.` } : { title: minutes(props.n), line: props.plus === true ? "Back on the morning." : "Off the morning. After noon each floor has one more of them." });
+  return <span {...tip} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", fontSize: props.size ?? "var(--fs-lg)" }}><Glyph name="gold" size={Math.max(20, Number(props.size ?? 0))} />{props.plus === true ? "+" : ""}{props.n}</span>;
+}
 /** The time by the clock when so many minutes of the morning are left. */
 export const clock = (left: number): string => ((at) => `${Math.floor(at / 60)}:${String(at % 60).padStart(2, "0")}`)(7 * 60 + MORNING - left);
 

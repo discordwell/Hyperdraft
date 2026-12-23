@@ -174,7 +174,7 @@ export function FightPage(props: Props) {
         }}
         // Held over somebody it hangs below him, small: his face and what will be left stay in sight.
         heldOver={(place) => (place.startsWith("who-") ? { w: 96, h: 128, above: -128 - 84 } : { w: 130, h: 175, above: 8 })}
-        ghost={{ w: 130, h: 175 }}
+        ghost={{ w: 96, h: 128 }}
       />
     </div>
   );

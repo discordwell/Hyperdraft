@@ -17,8 +17,9 @@ import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { Page as RunPage } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
 import { MORNING, book } from "../content/index.ts";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { EVENTS } from "../content/events.ts";
-import { BOARD, KEYS, RESTS, floorOf, minutes, onFloor, tillNoon } from "../content/says.ts";
+import { BOARD, KEYS, RESTS, floorOf, onFloor } from "../content/says.ts";
 import { ENDINGS, PICKS, SHUT, STOPS, WAY, words } from "../content/words.ts";
 import type { Fight } from "../fight/door.ts";
 import { Building, Carried, Names, Stayed, doorOf } from "./building.tsx";
@@ -118,7 +119,7 @@ export function OfferPage(props: Props) {
   return (
     <Page
       {...props} at="reward" picture="bg/offer" title={BOARD.offer} keys="cards" region="options"
-      says={gold > 0 ? <Minutes n={`+${minutes(gold)}`} /> : undefined}
+      says={gold > 0 ? <Minutes n={gold} plus /> : undefined}
       {...(gained === null ? {} : { stands: <Standing id={gained} h={standsHigh(size, "cards")} /> })}
       items={[null, null, ...spread(cards.map((c, i) => cardKey({ id: c.id, level: c.level, at: `card:${c.id}`, uid: 1000 + i, zone: "reward" }))), act({ at: "pass", says: KEYS.none, moveOn: "leave" }), null]}
     />
@@ -136,7 +137,7 @@ function useLaid<T extends { readonly id: string }>(now: readonly T[]): readonly
 }
 
 /** What is left of the morning, where it is spent. */
-const Left = (props: { readonly m: Model }) => <Minutes n={tillNoon(props.m.obs?.gold ?? 0)} size={22} />;
+const Left = (props: { readonly m: Model }) => <Minutes n={props.m.obs?.gold ?? 0} left size={24} />;
 const shutBy = (verb: string | null): string | undefined => (verb === null ? undefined : (SHUT[verb] ?? "You can't do it now."));
 
 export function ShopPage(props: Props) {
@@ -184,15 +185,27 @@ export function PickPage(props: Props) {
 }
 
 type Uses = At<"event">["choices"][number]["pays"];
-/** One side of a trade in its words, with the card or the thing it is about. The minutes stand by their own sign. */
+/** What a trade takes or gives, as a sign and how many; what that is stands under the pointer. */
+const SIGNS: Readonly<Record<string, { readonly glyph: string; readonly plus: 1 | -1; readonly line: string }>> = {
+  heal: { glyph: "health", plus: 1, line: "So many broken rungs are whole again, his and hers. The rungs are your health." },
+  hurt: { glyph: "health", plus: -1, line: "So many rungs break, the top ones of both ladders. The rungs are your health." },
+  healthMax: { glyph: "ladder", plus: 1, line: "This one is not mended: the ladders are shorter from now on." },
+  upgrade: { glyph: "upgrade", plus: 1, line: "Choose which. It is better for the rest of the run." },
+  remove: { glyph: "remove", plus: -1, line: "Choose which. It is gone for the rest of the run." },
+};
+function Sign(props: { readonly use: Uses[number]; readonly glyph: string; readonly n: number; readonly line: string; readonly size: number }) {
+  const tip = useTip({ title: words.words([props.use]).replace(/\.$/, ""), line: props.line });
+  return <span {...tip} data-sign={props.use.v} className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: Math.round(props.size * 1.3), lineHeight: 1 }}><Glyph name={props.glyph} size={Math.round(props.size * 1.35)} />{props.n > 0 ? `+${props.n}` : `\u2212${-props.n}`}</span>;
+}
+/** One side of a trade: signs, or the card or the thing it is about, with what that does. The minutes stand by their own sign. */
 const Side = (props: { readonly of: Uses; readonly size: number }) => props.of.map((u, i) => {
-  const id = String(u["id"]);
-  if (u.v === "pay" || u.v === "gold") return <Minutes key={i} n={minutes(Number(u["n"]))} size={props.size} />;
+  const id = String(u["id"]), n = Number(u["n"]), sign = SIGNS[u.v];
+  if (u.v === "pay" || u.v === "gold") return <Minutes key={i} n={n} size={Math.round(props.size * 1.15)} />;
+  if (sign !== undefined) return <Sign key={i} use={u} glyph={sign.glyph} n={n * sign.plus} line={sign.line} size={props.size} />;
   const about = u.v === "gain" ? words.artifactWords(id) : u.v === "card" ? words.card(id, Number(u["up"] ?? 0)).text : null;
   return (
     <span key={i} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, textTransform: "none", letterSpacing: "normal" }}>
       {u.v === "gain" && <Art artKey={`relic/${id}`} w={72} h={72} style={{ width: 72, height: 72, flex: "none" }} fit="contain" />}
-      {u.v === "heal" && <Glyph name="health" size={props.size + 4} />}
       <span style={{ textAlign: u.v === "gain" ? "left" : "center" }}>
         <span className="display" style={{ display: "block", fontSize: props.size, lineHeight: 1.2 }}>{words.words([u]).replace(/\.$/, "")}</span>
         {about !== null && <span data-words="rules" style={{ display: "block", fontFamily: "var(--font-body)", fontSize: props.size - 3, lineHeight: 1.25 }}>{about}</span>}
@@ -222,7 +235,7 @@ export function RestPage(props: Props) {
     const does = book.rest?.find((r) => r.id === x.id)?.does ?? [];
     // What the last few minutes put right is what there is to put right, and no more.
     const gives = does.flatMap((u) => (u.v === "pay" ? [] : u.v === "heal" && x.mends > 0 ? [{ ...u, n: x.mends }] : [u]));
-    return trade({ at: `rest:${x.id}`, word: RESTS[x.id] ?? x.id, span: 3, size, pays: does.filter((u) => u.v === "pay"), gives: gives[0]?.v === "upgrade" ? <span style={{ fontSize: size, textTransform: "none", letterSpacing: "normal" }}>{PICKS.upgrade.gone.replace(/\.$/, "")}</span> : <Side of={gives} size={size} />, shut: x.shut, first: x === best });
+    return trade({ at: `rest:${x.id}`, word: RESTS[x.id] ?? x.id, span: 3, size, pays: does.filter((u) => u.v === "pay"), gives: <Side of={gives} size={size} />, shut: x.shut, first: x === best });
   });
   return <Page {...props} at="rest" picture="bg/rest" title={STOPS.rest.name} says={<Left m={props.model} />} keys="trades" items={spread([...trades, act({ at: "leave", says: KEYS.on, moveOn: "leave", first: best === undefined })])} />;
 }
