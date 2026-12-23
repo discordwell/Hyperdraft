@@ -72,6 +72,10 @@ button.enc-block { --tick: 1.05; }
 @keyframes enc-scry-in { from { translate: var(--from) 0; } }
 @keyframes enc-scry-up { from { scale: 0 1; } }
 @keyframes enc-scry-off { to { scale: 0 1; } }
+/* What ending the turn takes slides in behind the bar's end as he ends it, and out again with the new hand; the bar keeps its length. */
+.enc-heart { display: inline-flex; flex: none; clip-path: inset(-12px -12px -12px -3px); }
+.enc-heart > * { transition: translate calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
+.enc-heart[data-away] > * { translate: calc(-100% - 6px) 0; visibility: hidden; transition: translate calc(60ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5), visibility 0s calc(60ms * var(--pace)); }
 /* His energy goes dull when it is gone, and fills as his turn comes. */
 [data-energy-burst] .burst-art { transition: filter 90ms; }
 [data-energy="0"] > .burst-art { filter: saturate(0.4) brightness(0.62); }
@@ -106,7 +110,9 @@ button.enc-block { --tick: 1.05; }
 .enc-hand-card[data-up="true"] > .enc-lift::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: var(--under); }
 /* Pressed, its frame and its controls come out from behind it. */
 @keyframes enc-frame-out { from { outline-offset: calc(-1 * var(--stroke-heavy)); } }
-@keyframes enc-controls-out { from { clip-path: inset(0 50%); } to { clip-path: inset(0 -6px); } }
+@keyframes enc-controls-out { from { clip-path: var(--shut); } to { clip-path: inset(-6px); } }
+.enc-controls { --shut: inset(0 0 0 100%); }
+.enc-controls[data-controls-by="left"] { --shut: inset(0 100% 0 0); }
 .enc-controls { animation: enc-controls-out calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
 .enc-phone-controls > span > button { flex: 1; }
 .enc-phone-tab .enc-slot-no { left: 2px; top: 2px; }
@@ -353,8 +359,9 @@ button.pennant:disabled .pennant-label { text-shadow: none; }
 [data-waiting="true"] button.pennant:disabled { color: var(--on-pennant); }
 [data-waiting="true"] button.pennant:disabled .pennant-label { text-shadow: 3px 3px 0 var(--pennant-shadow); }
 button.pennant .pennant-label[data-long="true"] {
-  white-space: normal; text-align: center; max-width: 9em; font-size: var(--fs-lg); line-height: 0.95; text-shadow: 1.5px 1.5px 0 var(--pennant-shadow);
+  white-space: normal; text-wrap: balance; text-align: center; line-height: 0.95;
 }
+[data-form="phone"] button.pennant .pennant-label[data-long="true"] { font-size: 0.64em; }
 button.pennant .pennant-ring { fill: none; stroke: none; stroke-width: 3; stroke-linejoin: round; }
 button.pennant:hover:not(:disabled) .pennant-ring { stroke: var(--spot); }
 button.pennant:focus-visible .pennant-ring { stroke: var(--paper); stroke-width: 4; }

@@ -58,8 +58,8 @@ import { WayChips, fallsNow, sceneIntent } from "./WayChips.tsx";
 import { comingMoves } from "./IntentChips.tsx";
 import { comingRewrites } from "./band.ts";
 
-/** A foe on the page: his figure, his plate and his chips. */
-const FOES = "[data-enemy-hit], [data-enemy-uid], [data-intent-of]";
+/** What says nothing while a deed is played: a foe's figure, his plate and his chips, and how the turn would end. */
+const HUSHED = "[data-enemy-hit], [data-enemy-uid], [data-intent-of], [data-region=end-turn]";
 
 export function EncounterScreen(props: { readonly frame: Frame }) {
   const store = useStore();
@@ -96,7 +96,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   }
   // Nobody's words open over a deed as it is played.
   useEffect(() => {
-    tips.hush(snap.busy ? FOES : null);
+    tips.hush(snap.busy ? HUSHED : null);
     return () => tips.hush(null);
   }, [snap.busy]);
   // The card whose play the screen previews: the one being dragged, else the selected one.

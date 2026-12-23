@@ -1289,8 +1289,7 @@ export class Director {
     const left = [...this.rigs.values()].filter((r) => r.kind === "fighter" && typeof r.who === "number" && stands(r) && !goes.has(r.who) && r.value.final() !== CLOSED_VALUE);
     left.forEach((r, i) => {
       const at = t + DARK_EVERY * i;
-      // Bent as he comes out of a blow he has his arms down, where his rest is a club held up.
-      const sunk = this.has(r, "recover") ? "recover" : r.rest;
+      const sunk = this.env.jointed?.(r.who, "yield") === true ? "yield" : this.has(r, "recover") ? "recover" : r.rest;
       r.pose.cut(Math.max(at, r.pose.lastAt()), sunk, this.reduced ? 0 : this.blendMs(r, r.pose.final(), sunk));
       if (this.reduced) r.value.place(CLOSED_VALUE);
       else r.value.to(at, LIGHT_OFF, CLOSED_VALUE, ease.inOut);

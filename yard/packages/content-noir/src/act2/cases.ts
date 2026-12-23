@@ -6,15 +6,16 @@
 
 import type { CaseDef, EnemyId, EnemySlot, Place } from "@yard/core";
 import { caseId, leadId, stepKey, wayId } from "@yard/core";
+import type { CaseRules } from "@yard/mechanics";
 import { SHOT_OF_RYE } from "../cards/starter.ts";
-import { LAST_WAVE_TURN, action, call, cycle, defeat, fleeAll, inOrder, later, rewrite, rewritten, says, setFlag, step, symbols, together, wave } from "../dsl.ts";
+import { LAST_WAVE_TURN, action, call, cycle, defeat, fleeAll, inOrder, later, rewrite, rewritten, says, saysOnHard, setFlag, step, symbols, together, wave } from "../dsl.ts";
 import { GOON } from "../act1/enemies.ts";
 import { eliteTake } from "../act1/cases.ts";
 import { LETTER_FOUND } from "../act1/flags.ts";
 import { EMIL_OSTROW, owes } from "../favors.ts";
 import { COYLE_PAGES, HILL_SIGNED, PAYROLL_FIGURE, PLATES_READ, SPECIAL_POLICE, STRIKE_BROKEN, SURVEY_READ } from "./flags.ts";
 import { BENNY, MEN_IN_THE_FORMS, OSTROW, ROSA } from "./people.ts";
-import { BENNY_LUSK, BOOKKEEPER, BOOTLEGGER, BOUNCER, COYLE, DOCK_BOSS, FLATFOOT, GUS, MAN_AT_THE_SWITCH, PICKET_CAPTAIN, PRECINCT_DICK, SANDHOG, TORPEDO } from "./enemies.ts";
+import { BENNY_LUSK, BOOKKEEPER, BOOTLEGGER, BOUNCER, COYLE, DOCK_BOSS, FLATFOOT, GUS, MAN_AT_THE_SWITCH, PICKET_CAPTAIN, PRECINCT_DICK, SANDHOG, TAKEN, TAKEN_ON_HARD, TORPEDO } from "./enemies.ts";
 
 export const MOLLY_B = caseId("crates_off_the_molly_b");
 export const STEWARD = caseId("the_steward_in_the_footing");
@@ -292,10 +293,13 @@ export const pourNight: CaseDef = {
 // ---------------------------------------------------------------------------
 // A2-7. Benny's Envelope (elite, Hard; hint key)
 
+/** The envelope with the Grit he has from it: the slow turn is on his chips. */
+const goSlow = (grit: number): CaseRules => ({ says: { line: `Take what Benny gives you: 1 less energy and 1 card spent next turn, and he hits ${grit} harder.`, short: `Take it: he hits ${grit} harder`, sign: { pic: "envelope", n: `+${grit}` } }, rule: { id: "bought" } });
+
 /** An old friend who pours you a drink before he hits you (his opener, a temporary Bourbon). The Bell's floor again. */
 export const bennysEnvelope: CaseDef = {
   id: BENNYS_ENVELOPE, name: "Benny's Envelope", act: 2, tier: "elite", street: false,
-  mech: says("Take what Benny gives you, and next turn you have 1 less energy and spend only 1 card.", "Take it: 1 card spent next turn", { pic: "envelope", n: 1 }, { rule: { id: "bought" } }),
+  mech: saysOnHard(goSlow(TAKEN), goSlow(TAKEN_ON_HARD)),
   place: { plate: "bg/case/last_call_at_the_gilded_bell", mirror: false, ways: [] },
   opening: null,
   people: [],

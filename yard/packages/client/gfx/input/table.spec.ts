@@ -158,25 +158,28 @@ test("Duck blocks only after a drag out of hand, not a click or a release back i
   expect(errors).toEqual([]);
 });
 
-test("a click that selects a card leaves no play control under the pointer, wherever on the card it lands", async ({ page }) => {
+// And on no other card. Regression (a reviewer's film, 2026-12-23): the first card's SPEND lay on the second's picture.
+test("a click that selects a card leaves its controls on it, and none under the pointer, wherever on the card it lands", async ({ page }) => {
   const errors = await open(page, "v2-drunk", SIZES[0]);
   for (const name of ["Case File", "Jab", "Snoop"]) {
-    for (const at of [0.2, 0.55, 0.93]) {
+    for (const [across, at] of [[0.4, 0.2], [0.4, 0.55], [0.4, 0.93], [0.2, 0.35], [0.8, 0.35]] as const) {
       await page.evaluate(() => (window as unknown as { __yard: Y }).__yard.select(null));
       const hand = await handOf(page);
       const uid = hand.find((h) => h.name === name)!.uid;
       const card = page.locator(`[data-hand-uid='${uid}'] .enc-lift`);
       const box = (await card.boundingBox())!;
-      const p = { x: box.x + box.width * 0.4, y: box.y + box.height * at };
+      const p = { x: box.x + box.width * across, y: box.y + box.height * at };
       // Case File's symbols are struck, so its band is no button: a press there selects it, as on any card's face.
       await page.mouse.click(p.x, p.y);
       await hooks(page, (h) => h.settle());
       const controls = page.locator(`[data-card-controls='${uid}'] button`);
       if ((await controls.count()) === 0) continue;
+      const own = (await card.boundingBox())!;
       for (const b of await controls.all()) {
         const r = (await b.boundingBox())!;
         const under = p.x >= r.x && p.x <= r.x + r.width && p.y >= r.y && p.y <= r.y + r.height;
         expect(under, `${name} pressed at ${at} of its height: a control under the pointer`).toBe(false);
+        expect(r.x >= own.x - 1 && r.x + r.width <= own.x + own.width + 1, `${name} pressed at ${across} by ${at}: a control past its card`).toBe(true);
       }
     }
   }
