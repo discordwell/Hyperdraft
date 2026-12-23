@@ -65,7 +65,7 @@ def test_hard_stays_home_when_its_attack_leaves_it_dead():
 
 def test_a_handful_of_ninjas_takes_a_fixed_number_of_positions(monkeypatch):
     """After each swap the next ninja may come, and the one sent home too: with five of them and fourteen lands one move
-    took half a million copies of the game, forty seconds in which every other match on the server stood still."""
+    took half a million copies of the game and forty seconds of the server that all matches share."""
     s = Scene(hand=("Ninja of the Deep Hours", "Prosperous Thief", "Moon-Circuit Hacker", "Moonsnare Specialist", "Mist-Syndicate Naga"),
               mine=("Faerie Seer", "Goblin", "Goblin+1", "Goblin+2", "Soldier", "Soldier+1", "Soldier+2", "Thopter"),
               theirs=("Penumbra Spider",), colours="UB", lands=14, their_life=30)

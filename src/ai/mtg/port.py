@@ -1018,7 +1018,7 @@ def _attack_actions(game: Any, d: Decision) -> list[Action]:
 def _block_actions(game: Any, d: Decision) -> list[Action]:
     """Every way to block, fewest blockers first, up to ``MAX_LISTED``. Only pairs that may meet are put together, and
     the ways the rules refuse as a whole (a lone blocker before menace) count too: four flyers and a creature on the
-    ground against ten blockers have 1,024 ways among ten million that try to block a flyer."""
+    ground against ten blockers have 1,024 ways among sixty million that try to block a flyer."""
     cm = game.combat_manager
     may_block: dict[str, list[str]] = {}
     for blocker, attacker in _block_pairs(game, d.seat):
