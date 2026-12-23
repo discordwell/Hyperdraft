@@ -1,0 +1,69 @@
+--- a/yard/packages/shell/src/game.ts
++++ b/yard/packages/shell/src/game.ts
+@@ -1464,7 +1464,7 @@
+  * the sample rate it is drawn and kept at (absent, 48 kHz): a dark sound needs less. `layerOf`: the loop, as long as this
+  * one, that it is a layer of: it joins that one in step, wherever it stands. `enters`: a layer with a beginning that is to
+  * be heard (a boss's own part, the last page's tune) starts at it, on the next multiple of so many seconds of the loop it
+- * lies on, once the tunes before it are gone.
++ * lies on, half a second on at the soonest, and not while a sound wants to be alone (`SoundAsk.alone`).
+  */
+ export type AudioBed =
+   | { readonly files: readonly string[] }
+--- a/yard/packages/shell/src/audio/player.ts
++++ b/yard/packages/shell/src/audio/player.ts
+@@ -174,6 +174,8 @@
+   private ground: string | null = null;
+   /** No tune begins before this, on the audio clock: the last ones are going, or a sound wants to be alone. */
+   private tunesFrom = 0;
++  /** Until when a sound wants to be alone (`leaveAlone`). */
++  private aloneUntil = 0;
+   private readonly loops = new Map<string, Loop>();
+   private readonly media = new Map<string, Media | null>();
+   /** The page is hidden: its sound is stopped until it shows again (`shown`). */
+@@ -363,6 +365,7 @@
+   private leaveAlone(until: number): void {
+     for (const [id, bed] of [...this.beds]) if (id !== this.ground && bed.loop !== null) this.endBed(id, TUNE.stop);
+     this.tunesFrom = Math.max(this.tunesFrom, until);
++    this.aloneUntil = Math.max(this.aloneUntil, until);
+     this.layBeds();
+   }
+ 
+@@ -485,9 +488,10 @@
+     now.stop = (until) => src.stop(until + 0.05);
+     const under = bed.layerOf === undefined ? null : (this.beds.get(bed.layerOf)?.loop ?? null);
+     const tune = id !== this.ground;
+-    // A layer that enters is in step by its beat, and begins at its beginning.
++    // A layer that enters is in step by its beat, and begins at its beginning. What goes out meanwhile is in step with it
++    // too: a game that fades slowly (Moult, 2.6 s) does not keep it waiting, only a sound that wants to be alone does.
+     if (under !== null && bed.enters !== undefined) {
+-      const beats = Math.ceil((Math.max(ctx.currentTime, under.from, this.tunesFrom) - under.from) / bed.enters - 1e-6);
++      const beats = Math.ceil((Math.max(ctx.currentTime + TUNE.stop, under.from, this.aloneUntil) - under.from) / bed.enters - 1e-6);
+       now.loop = { from: under.from + beats * bed.enters };
+       src.start(now.loop.from);
+       return fadeIn(now.loop.from, TUNE.enters);
+--- a/yard/packages/shell/test/audio-asks.test.ts
++++ b/yard/packages/shell/test/audio-asks.test.ts
+@@ -199,10 +199,10 @@
+   });
+ 
+   // Regression (Moult, 2026-12-23): a boss's part came in wherever the ground of the road stood, in the middle of a phrase.
+-  it("begin at their beginning, one that enters, on the ground's next beat once the tune before it is gone", async () => {
++  it("begin at their beginning, one that enters, on the ground's next beat, however slowly the tune before it fades", async () => {
+     let boss = false;
+     const own: DrawnBed = { ...loop(6), layerOf: "sea", enters: 0.9 };
+-    const p = page(table({ beds: { ...BEDS, own }, bed: () => (boss ? ["sea", "own"] : ["sea", "music"]), mix: { crossfadeMs: 700 } }));
++    const p = page(table({ beds: { ...BEDS, own }, bed: () => (boss ? ["sea", "own"] : ["sea", "music"]), mix: { crossfadeMs: 2600 } }));
+     p.press();
+     await flush();
+     const from = beds(p.world, BEDS.sea)[0]!.at;
+@@ -211,8 +211,8 @@
+     p.store.newRun("regular");
+     await flush();
+     const [it] = beds(p.world, own);
+-    // Gone at 9.2 s of the ground's clock; the eleventh beat is at 9.9.
+-    expect(it!.at - from).toBeCloseTo(9.9, 5);
++    // Asked for at 8.5 s of the ground's clock, half a second on is 9; the tenth beat is there.
++    expect(it!.at - from).toBeCloseTo(9, 5);
+     expect(it!.from ?? 0).toBe(0);
+   });
+ 
