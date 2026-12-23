@@ -4,6 +4,8 @@ export const MOVE_CSS = `
 #hf-moves > .hf-moving { position: absolute; left: 0; top: 0; translate: -50% -50%; will-change: transform, opacity; }
 #hf-moves svg { display: block; } #hf-moves .hf-mark { color: #b03a5c; filter: drop-shadow(0 0 1px #ffd9d2) drop-shadow(0 2px 5px rgb(10 14 18 / .5)); } #hf-moves .hf-box { filter: drop-shadow(0 3px 5px rgb(10 14 18 / .55)); }
 #hf-moves [data-torn] :is(.hf-words, .hf-grip-of, .hf-kin, .hf-way, .fill, .rim) { animation: hf-gone var(--torn) both; } @keyframes hf-gone { to { opacity: 0; } }
+@property --hole { syntax: "<length>"; inherits: false; initial-value: 700px; }
+#hf-moves [data-round] { --hole: var(--round); mask-image: radial-gradient(circle var(--hole) at var(--middle), #000 72%, transparent); animation: hf-hole var(--torn) ease-out; } @keyframes hf-hole { from { --hole: 460px; } }
 #hf-moves .hf-took { width: 100px; height: 100px; border-radius: 50%; background: radial-gradient(circle, rgb(255 236 214 / .95), rgb(255 186 170 / .55) 34%, transparent 70%); mix-blend-mode: screen; }
 #hf-leaving { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; } #hf-leaving > * { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0; } #hf-leaving > * * { animation: none !important; transition: none !important; }
 /* A page comes as the last one goes, and can be pressed from the first moment on. */

@@ -29,7 +29,7 @@ function remember(on: Element): void {
   const page = on.closest<HTMLElement>(".hf"), cards = new Map<string, Lay>();
   const all = [...on.querySelectorAll<HTMLElement>("[data-card]"), ...(page?.querySelectorAll<HTMLElement>("[data-card]") ?? [])];
   for (const el of all) if (!cards.has(el.dataset["card"]!)) cards.set(el.dataset["card"]!, lay(el));
-  const thing = on.querySelector<HTMLElement>(".hf-card, .hf-whole, .hf-figure, .hf-photo");
+  const thing = on.querySelector<HTMLElement>(".hf-whole, .hf-figure") ?? on.querySelector<HTMLElement>(".hf-card, .hf-photo");
   const of = on.closest(".hf-wreck")?.querySelector(".hf-held") ?? on;
   last = { when: performance.now(), undo: on.matches('[data-control="undo"]'), page: page === null ? null : { el: page, at: page.getBoundingClientRect() }, source: of.getBoundingClientRect(), thing: thing === null ? null : lay(thing), cards };
 }

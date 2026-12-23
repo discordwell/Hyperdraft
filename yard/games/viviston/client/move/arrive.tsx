@@ -29,6 +29,12 @@ function torn({ el, w, h, at, pic }: Lay, ms: number): { readonly held: HTMLElem
   const whole = at.width / Math.max(1, w), from = middle(pic);
   const card = el.cloneNode(true) as HTMLElement, held = document.createElement("span");
   Object.assign(card.style, { position: "absolute", left: `${(at.left - from.x) / whole}px`, top: `${(at.top - from.y) / whole}px`, width: `${w}px`, height: `${h}px`, margin: "0" });
+  // A picture that has a dark ground of its own is seen as if through a port-hole, and not as a slate.
+  if (el.querySelector("g.hf-pic") !== null) {
+    card.dataset["round"] = "";
+    card.style.setProperty("--middle", `${(from.x - at.left) / whole}px ${(from.y - at.top) / whole}px`);
+    card.style.setProperty("--round", `${(0.56 * Math.min(pic.width, pic.height)) / whole}px`);
+  }
   held.dataset["torn"] = "";
   held.style.setProperty("--torn", `${ms}ms`);
   held.append(card);
