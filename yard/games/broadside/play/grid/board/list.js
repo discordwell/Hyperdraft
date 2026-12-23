@@ -12,10 +12,12 @@ const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const larges = new Map(), seen = new Map() // of each list by its name: what it shows large, and what was looked at last: a page that is drawn anew still shows it
 const who = (q) => `${q.id}.${q.nth ?? 0}`
 
+/** One plate, as it hangs in every list: a name, its cost, a hole with the thing in it, a sentence; tag: what is said of it then. key: what a press does, may: false where it does nothing now. cost, count, line are html. */
+export const tile = ({ key = null, may = true, cls = '', more = '', tone, name, cost = '', count = '', pic = null, line, tag = '' }) => { const is = key ? 'button' : 'div'; return `<${is} class="one${cls && ` ${cls}`}"${key ? ` data-road="${esc(key)}"${may ? '' : ' disabled'}` : ''}${more} style="--tone:${tone ?? '#7f8ea8'}"><header><span>${esc(name)}</span>${cost}${count}</header>${pic ? `<i data-pic="${esc(pic)}"></i>` : ''}<p>${line}</p>${tag ? `<strong>${esc(tag)}</strong>` : ''}</${is}>` }
 /** One card of the list. What it would be after a refit stands in it already, with the new words on a plate. */
 function one(q, i, on) {
-  const { w, was } = q, new_ = was && !q.on ? changes(was, w) : null, cls = ['one', on && 'seen', q.on && 'on', q.gone && 'gone', w.was && !new_ && 'welded'].filter(Boolean).join(' '), does = q.key ? `data-road="${esc(q.key)}"${q.may === false ? ' disabled' : ''}` : ''
-  return `<${q.key ? 'button' : 'div'} class="${cls}" ${does} data-n="${i}" style="${tone(w)}"><header><span>${esc(w.name)}</span>${new_ ? new_.cost : dots(w.cost)}${q.n > 1 ? `<em>\u00d7${q.n}</em>` : ''}</header>${pic(q, w)}<p>${new_ ? new_.line.replace(/<s>.*?<\/s>/, '') : esc(says(w))}</p>${q.tag ? `<strong>${esc(q.tag)}</strong>` : ''}</${q.key ? 'button' : 'div'}>`
+  const { w, was } = q, new_ = was && !q.on ? changes(was, w) : null, cls = [on && 'seen', q.on && 'on', q.gone && 'gone', w.was && !new_ && 'welded'].filter(Boolean).join(' ')
+  return tile({ key: q.key, may: q.may !== false, cls, more: ` data-n="${i}"`, tone: w.tone, name: w.name, cost: new_ ? new_.cost : dots(w.cost), count: q.n > 1 ? `<em>\u00d7${q.n}</em>` : '', pic: w.pic ?? q.id, line: new_ ? new_.line.replace(/<s>.*?<\/s>/, '') : esc(says(w)), tag: q.tag })
 }
 /** One card large. title: what it is of two. line, all: its sentence and its whole rule, as html. */
 const plate = (q, w, { title = '', cost = dots(w.cost), line = esc(brief(w)), all = esc(w.text), cls = '' } = {}) => `<div class="big${cls}" style="${tone(w)}">${title ? `<small>${title}</small>` : ''}<header><span>${esc(w.name)}</span>${cost}</header>${pic(q, w)}${line ? `<p class="brief">${line}</p>` : ''}${all && (!line || w.text !== brief(w)) ? `<p class="${line ? 'rule' : 'brief'}">${all}</p>` : ''}<footer>${w.goes ? `<span>${esc(w.goes)}</span>` : ''}${q.kind ?? ''}</footer></div>`
