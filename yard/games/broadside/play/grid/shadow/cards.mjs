@@ -52,7 +52,7 @@ up('tender', { mends: 4 })
 up('decoy', { hull: 3 })
 up('destroyer', { sends: 1 })
 up('layer', { lays: 3 })
-up('torpedo', { turns: 1 })
+up('torpedo', { through: 1 }) // whatever it breaks, it runs on over (the lead, 2026-12-23: that it turned once was worth nothing, taken 4 of 81 times)
 up('slow', { turns: 1 })
 up('mine', { holds: 2 })
 up('spread', { both: 1 }) // from every free bay of both sides
