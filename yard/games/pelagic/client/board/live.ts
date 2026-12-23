@@ -16,6 +16,7 @@ import type { Hand } from "./scene.ts";
 import { Scene } from "./scene.ts";
 import type { Act } from "../../skin/palette.ts";
 import { sameOrder } from "../turn.tsx";
+import { diving } from "../turns.ts";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import type { Spot } from "./stand.ts";
 
@@ -156,6 +157,7 @@ class Live {
       this.spots.clear();
       s = this.scene = new Scene(board, m, this.spots);
       s.settle();
+      if (!atOnce && diving()) s.dive();
     } else {
       if (s.m.W !== m.W || s.m.H !== m.H || s.m.k !== m.k) s.measure(m);
       else s.m = m;
@@ -202,9 +204,11 @@ class Live {
     const s = this.scene;
     if (s === null || this.pinned.size === 0) return;
     const at = livePins(s);
+    // They give to a blow as the picture does.
+    const { give } = s.blows;
     for (const [key, el] of this.pinned) {
       const p = at.get(key);
-      if (p !== undefined) put(el, p, s.m.k);
+      if (p !== undefined) put(el, { ...p, x: p.x + give.x / s.m.k, y: p.y + give.y / s.m.k }, s.m.k);
     }
   }
 

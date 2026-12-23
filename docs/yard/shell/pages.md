@@ -90,6 +90,32 @@ where the row, the open table and the places stand, and keeps which card is up i
 
 In use: `games/last-train/client/fight.tsx`, `games/mothlight/client/fight.tsx`. A new game has it from the scaffold.
 
+### How the cards of a hand move
+
+Nothing is asked for, and a hand of a game's own moves as the shared one does: the page says where each card stands, and the
+shell moves it there (`src/ui/hand/moves.ts`). It reads marks that are there already: `[data-zone="hand"]`, a card's
+`data-card-uid` and `data-card-zone="hand"` (or `data-hand-card`), and `data-peek` on a card shown large.
+
+- The cards that stay glide to their new places (180 ms at Normal).
+- A card shown large grows out of its place (100 ms) and goes back into it (80 ms). The ones it covers make way meanwhile, by at
+  most 0.4 of their own width, and the pointer still finds each where it stood. `data-peek-of`, a card's uid, says whose it is;
+  without it the shell takes the card pointed at. Give your large card a `key` of the uid, or the last one cannot go back while
+  the next one grows.
+- A card with a move of its own (`transition: left`, an animation of its `transform`) is left to it.
+- A card played goes from where it is seen to whom it acts on (140 ms), then on to its pile (200 ms). It goes to those its blow is
+  aimed at, or to whom its first effect names, or to whoever plays it. That effect lands as the card is there; a wind-up that
+  takes longer is not made longer. Nothing waits for the way to the pile, and the player's next action does not cut it short. A
+  card that lies in no pile fades into whom it acted on; one that comes back to the hand flies back.
+- Your own `card` beat out of the hand still counts. One to a pile says which pile. One to any other zone, a place in play, is
+  your flight, and it sets out at the press. A game that draws such flights itself says `handMoves: { plays: 0 }`.
+- `GameClient.handMoves` gives other times, 0 for none of one, or `false`: each stands where the page puts it at once. Nothing
+  moves with motion off or at Instant.
+
+A card that flies (a `card` beat) is a copy of the card the page draws, as large as it was seen there. What a page draws beside
+the card, over it, flies with it when an element round both is marked `data-flies`; hide your own pieces while the card is away
+with `visibility: hidden` on a child of that element (`useFlying`). Cards that leave the hand one close behind another stand as
+they stood till their own time, and a card drawn turns to its place while the row still makes room.
+
 ## A thing offered
 
 `<ThingOffer thing actionKey width take />` (`src/ui/Offer.tsx`) draws a trophy to take: its picture, its name and what it does,
