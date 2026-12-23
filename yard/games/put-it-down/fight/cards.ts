@@ -159,5 +159,9 @@ export const CARDS: Readonly<Record<string, Key>> = {
 
   rock: key("rare", "rock", "both", 2, [{ v: "rock", n: 1 }], { cost: 0 }, once),
   round: key("rare", "crates", "his", 1, [{ v: "round", n: 1 }], { does: [{ v: "round", n: 1 }, { v: "crate", e: 0, n: 1 }] }, once),
+  longway: key("rare", "crates", "hers", 2, [{ v: "high", n: 1 }], { cost: 1 }, once),
+  near: key("rare", "music", "hers", 1, [{ v: "near", n: 2 }], { does: [{ v: "near", n: 3 }] }, once),
+  second: key("rare", "low", "his", 0, [{ v: "lay", e: 0 }, { v: "draw", n: 3 }], { does: [{ v: "lay", e: 0 }, { v: "draw", n: 3 }, { v: "arms", e: 0, n: 2 }] }),
+  worn: key("rare", "low", "his", 1, [{ v: "worn", n: 1 }], { does: [{ v: "worn", n: 1 }, { v: "wornHold", n: 1 }] }, once),
   stuck: { rarity: "curse", build: "curse", by: "both", cost: null, does: [], up: [] },
 };

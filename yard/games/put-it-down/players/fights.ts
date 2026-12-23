@@ -58,11 +58,11 @@ export const PLAYERS: Readonly<Record<string, Player>> = { level, wild, oneway, 
 /** The first ten, and with six keys of each way to win. */
 export const DECKS: Readonly<Record<string, readonly string[]>> = {
   plain: book.starter,
-  rock: [...book.starter, "andup", "overto", "shoulder", "geton", "geton", "andup"],
-  crates: [...book.starter, "toolbox", "toolbox", "upstairs", "upstairs", "aside", "geton"],
-  music: [...book.starter, "middle", "play", "play", "quiet", "three", "geton"],
-  one: [...book.starter, "lend", "lend", "toolbox", "overto", "three", "geton"],
-  low: [...book.starter, "drop", "drop", "ease", "ease", "three", "play"],
+  rock: [...book.starter, "geton", "again", "shoulder", "seesaw", "wax", "andup"],
+  crates: [...book.starter, "toolbox", "upstairs", "counter", "through", "aside", "longway"],
+  music: [...book.starter, "middle", "play", "quiet", "tune", "three", "play"],
+  one: [...book.starter, "lend", "gotit", "prop", "toolbox", "straps", "counter"],
+  low: [...book.starter, "drop", "ease", "aswere", "myback", "allgot", "worn"],
 };
 export function fight(group: string, deck: readonly string[], who: Player, seed: number, health = book.numbers.health, hard = 1, rules: Record<string, number> = {}): { readonly won: boolean; readonly left: number; readonly turns: number; readonly trail: readonly string[] } {
   const cards: CardInDeck[] = deck.map((id, i) => ({ uid: `c${i}`, id, level: 0 }));
