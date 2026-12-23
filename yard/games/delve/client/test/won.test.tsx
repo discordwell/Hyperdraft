@@ -4,7 +4,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { audio } from "../audio.ts";
 import { SOUNDS } from "../../audio/cues.ts";
-import type { Gained, Model } from "../shape.tsx";
+import client from "../index.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import type { DelveObs, DelveState, Gained, Model, Shape } from "../shape.tsx";
+import { script } from "./scripted.ts";
+import { forgeOffers } from "../views.tsx";
 import { cues } from "../beats.tsx";
 import { gainedOf, healedOf } from "../slice.tsx";
 import { BREAKS, DEALT, WON, dugOnSounds, nextDealtSounds, piecesOf, wonSounds } from "../won.tsx";
@@ -101,6 +106,27 @@ describe("a dig on", () => {
     const gained: Gained = { gold: 11, ore: [{ metal: 1, n: 4 }] };
     for (const to of ["reward", "map", "encounter"]) expect([healedOf(step("reward", to), { healed: 12 }), gainedOf(step("reward", to), { gained })], to).toEqual([12, gained]);
     expect([healedOf(step("map", "map"), { healed: 12 }), gainedOf(step("map", "map"), { gained })]).toEqual([0, null]);
+  });
+
+  // Regression (a run filmed, 2026-12-23): with too little ore left for another raise, every tile on the ledge went in one
+  // frame as the card was taken, while the page still stood for the card to fly.
+  it("keeps what was raised in its place through the step that leaves the page, and shows it on no page after", () => {
+    const staged = script(null).frames.find((f) => f.id === "reward")!.save as DelveState;
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.loadFixture({ ...staged, inner: { ...staged.inner, run: { ...staged.inner.run, mech: { ...staged.inner.run.mech, course: { ore: { 2: 4 } } } } } });
+    const o = store.obs()!;
+    expect(store.press(forgeOffers(o, o.legal)[0]!.key)).toBeNull();
+    store.settleNow();
+    const raised = store.getSnapshot().model.raised;
+    expect(raised).not.toBeNull();
+    const leaves = store.obs()!.legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard")!;
+    expect(store.press(leaves.key)).toBeNull();
+    const midway = store.getSnapshot().model;
+    expect([(midway.obs as DelveObs).inner.screen.view, midway.raised]).toEqual(["reward", raised]);
+    store.settleNow();
+    const after = store.getSnapshot().model;
+    expect((after.obs as DelveObs).inner.screen.view).not.toBe("reward");
+    expect(after.raised).toBeNull();
   });
 
   // Regression (heard in a film, 2026-12-23): two cases for gold stood in the beats, the stall's first, so the pay was heard
