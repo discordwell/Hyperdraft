@@ -508,7 +508,7 @@ export function PhoneFight(props: Props) {
             const face = (
               <div {...(nameInSight(r, h.name) > 0 ? { "data-named": "" } : {})} style={{ display: "contents" }}>
                 <Card spine face={drawn} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} inSight={nameInSight(r, h.name)} marksIn={r.inSight} says={choice !== null ? choiceSays(h.uid, chosen) : full === null ? costSays(drawn, plays) : null} onPointerDown={plays.length > 0 || feeds ? drag(h.uid) : undefined} />
-                {stamp !== null && (nameInSight(r, h.name) > 0 ? <HandStamp stamp={stamp} left={4} top={Math.round(r.h * 0.58)} /> : <HandStamp stamp={stamp} brief left={26} top={4} />)}
+                {stamp !== null && (nameInSight(r, h.name) > 0 ? <HandStamp stamp={stamp} left={4} top={Math.round(r.h * 0.05)} /> : <HandStamp stamp={stamp} brief left={26} top={4} />)}
               </div>
             );
             const off = () => setPressed((p) => (p === h.uid ? null : p));
