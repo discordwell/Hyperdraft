@@ -96,7 +96,7 @@ export function FxLayer(props: { readonly act: number; /** The page's, which pla
   if (items.length === 0 && stamp === null) return null;
   return (
     <div data-region="fx" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: "var(--z-flight)" }}>
-      {stamp !== null && <ClosedStamp at={closedAt(props.size).stamp} text={stamp.words} scale={stamp.scale} />}
+      {stamp !== null && <ClosedStamp at={closedAt(props.size, store.getSnapshot().mode === "guided").stamp} text={stamp.words} scale={stamp.scale} />}
       {items.map((it) => {
         if (it.kind === "card") return t < it.keys[0]!.t ? null : <FlyingCard key={it.id} it={it} t={t} act={props.act} />;
         if (it.kind === "token") return t < it.keys[0]!.t ? null : <Token key={it.id} it={it} t={t} />;

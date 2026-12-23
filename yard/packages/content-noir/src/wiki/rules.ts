@@ -7,10 +7,10 @@
 // Owner, 2026-12-06: "you don't include the process of achieving it. You only write about the end result ... You want
 // to be both precise and concise."
 
-import { goldText } from "@yard/core";
+import { dollars } from "@yard/core";
 import { economy } from "../economy.ts";
 
-const GOLD = { normal: goldText(economy.gold.normal), elite: goldText(economy.gold.elite), boss: goldText(economy.gold.boss) };
+const GOLD = { normal: dollars(economy.gold.normal), elite: dollars(economy.gold.elite), boss: dollars(economy.gold.boss) };
 
 export const playerRules: Readonly<Record<number, string>> = {
   // Symbols and cards
@@ -37,7 +37,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   18: "Your hand holds at most 10 cards. A card you would draw into a full hand stays on top of your draw pile, and that draw ends.",
   19: "When you need to draw, your hand is not full and your draw pile is empty, your discard pile is shuffled into a new draw pile.",
   20: "If your draw pile and your discard pile are both empty, the rest of that draw is lost.",
-  21: "Your turn ends in this order: you choose the cards to spend, and whether an open optional step goes first; end-of-turn effects happen; Hunch, then effects that watch for it; your symbols are placed, with any wilds those gave; the Floor, then effects that watch for it; each spent card's Spent: text, each followed by effects that watch for that card being spent; the rest of your hand is discarded, except Pocket cards and cards an effect keeps; your Exposed and Shaken drop by 1.",
+  21: "Your turn ends in this order: you choose the cards to spend, and whether an open optional step goes first; end-of-turn effects happen; Hunch, then effects that watch for it; your symbols are placed, with any wilds those gave; the wild of a bad hand, then effects that watch for it; each spent card's Spent: text, each followed by effects that watch for that card being spent; the rest of your hand is discarded, except Pocket cards and cards an effect keeps; your Exposed and Shaken drop by 1.",
   152: "When you draw several cards, each drawn card's effects, such as Master Plan's and Matchbook's, finish before the next card is drawn.",
   160: "You can play at most 30 cards in one turn.",
   162: "Effects that happen next turn are shown until they happen.",
@@ -158,11 +158,11 @@ export const playerRules: Readonly<Record<number, string>> = {
   // Encounters and the run
   95: "A case starts in this order: the opening line, if any, is said; your deck is shuffled into your draw pile; your Drunk, Block and statuses are cleared; start-of-case effects happen in the order you got them; every enemy and the Scene show their first intents; your first turn starts.",
   175: "A case may open with a line, a beat may say one as it opens, and a step may say one as it fills, unless its speaker is an enemy neither on the board nor waiting to come in. A line shows until your next action and is never a turn.",
-  96: "When you close a case, you heal 5 HP, gain its gold, take any relic, choose 1 of 3 cards or skip, and then its follow-up leads join the board.",
+  96: "When you close a case, you heal 5 HP, gain its money, take any relic, choose 1 of 3 cards or skip, and then its follow-up leads join the board.",
   97: "When a case ends, Exhausted cards and Habits return to your deck, and your Drunk, Block and statuses are cleared.",
   98: "Your HP carries over between cases and cannot go above your max HP of 70.",
   99: "When your HP reaches 0 the run is lost, and the next run starts from the beginning.",
-  100: `A case pays ${GOLD.normal} gold. An elite case pays ${GOLD.elite} gold, your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own, or neither, and 1 of 5 cards: a power, a rare and 3 at elite odds (soured: a power, 2 rares). A boss case pays ${GOLD.boss} gold. A few cases pay by how they end, and say so.`,
+  100: `A case pays ${GOLD.normal}. An elite case pays ${GOLD.elite}, your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own, or neither, and 1 of 5 cards: a power, a rare and 3 at elite odds (soured: a power, 2 rares). A boss case pays ${GOLD.boss}. A few cases pay by how they end, and say so.`,
   101: "After the Act 1 and Act 2 bosses you also choose 1 of 3 boss relics, or leave them, and choose your card from 3 rares, and then you heal between the acts (rule 186).",
   102: "Closing the last act's boss case wins the run and pays nothing. An earlier act's boss case ends its act after its rewards.",
   // The seam between acts (story v2 BUILD R1; Her Mark stage 4, wave a, 2026-12-09): the next free number as it landed.
@@ -174,8 +174,8 @@ export const playerRules: Readonly<Record<number, string>> = {
   // they landed, after the traits (188), in the plan's order; Act 1's two chalk steps named by their cases as the game
   // shows them (the steps' own names say "mark", which the interface's words keep for the title: vocab-text.test.ts).
   189: "**The kit:** in the last act you keep a kit of ritual pieces: the book, and at most three pieces of the other kinds (bell, candle, chant and chalk), each named for where it came from. A piece leaves the kit only by rule 191.",
-  190: "Pieces come in this way: Act 1's optional step in The Jungle Under the Viaduct or in Chalk on the Water Tower puts the chalk in the kit as the last act starts; the midpoint gives the book; and a case that shows a find gives its piece as it closes if the kit lacks that kind and holds fewer than three pieces besides the book, and otherwise pays 15 gold.",
-  191: "An elite case's piece replaces the piece of its kind. If the kit holds three pieces of other kinds besides the book, you choose which of the four stays behind; leaving the new one pays 15 gold.",
+  190: "Pieces come in this way: Act 1's optional step in The Jungle Under the Viaduct or in Chalk on the Water Tower puts the chalk in the kit as the last act starts; the midpoint gives the book; and a case that shows a find gives its piece as it closes if the kit lacks that kind and holds fewer than three pieces besides the book, and otherwise pays $15.",
+  191: "An elite case's piece replaces the piece of its kind. If the kit holds three pieces of other kinds besides the book, you choose which of the four stays behind; leaving the new one pays $15.",
   192: "As the Ashworth House starts as the last act's boss case, before its form is chosen (rule 107), a kit with fewer than two pieces besides the book gets as many as it lacks, each the missing kind whose symbol your deck holds most (ties in rule 1's order).",
   193: "What a piece does in the last act's boss case is the case's own: at the Ashworth House, whose form is the one for the kit's kinds, each piece is one step of the first beat and can swap an action for the whole case (rule 139); in the others a piece starts one person's step with 1 symbol on it (rule 141).",
 
@@ -194,7 +194,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   195: "**Somebody at the door:** on each morning from the act's second on that no caller comes, somebody stands at the office door with one thing to sell. Buying takes no day, and he is gone when the day is.",
   116: "The board holds at most 4 leads that are not follow-ups. When another arrives, the one of them with the earliest last day is pushed out: the older on a tie, and never the midpoint or Hard's first elite. A lead pushed out vanishes; it never sours or sets a flag.",
   117: "Follow-up leads join the board whatever its size, never count toward the 4, and stay open for their full lifespan: their last day is the day they join plus their lifespan.",
-  118: "A lead that goes cold leaves the board and does what it showed: it **vanishes**; it **sours** into a harder version, open for 2 days, that pays gold but no card and vanishes if it goes cold in turn; or it has a **consequence**: a flag that changes a named later case, after which the lead's own case cannot be played. A lead that would sour with no day left to follow it, or a consequence whose flag no case still to come reads, vanishes instead, and the lead shows so.",
+  118: "A lead that goes cold leaves the board and does what it showed: it **vanishes**; it **sours** into a harder version, open for 2 days, that pays money but no card and vanishes if it goes cold in turn; or it has a **consequence**: a flag that changes a named later case, after which the lead's own case cannot be played. A lead that would sour with no day left to follow it, or a consequence whose flag no case still to come reads, vanishes instead, and the lead shows so.",
   119: "Following a lead plays its case. Following one route of a split lead (rule 147) closes the other route.",
   120: "Each act's midpoint lead is day 4's new lead. It never goes cold, and you must follow it on the act's last free day if it is still open then: day 11, or day 10 in an act with a late case.",
   121: "Each act offers 2 elite leads: the first arrives on a rolled day of 2, 3 or 5 (on Act 1's day 2, as one of the three leads), the second on a rolled day from 6 to 9.",
@@ -202,15 +202,15 @@ export const playerRules: Readonly<Record<number, string>> = {
   158: "A lead that would sour on the boss's day, on a late case's day or when the act ends vanishes instead, and the lead shows that it vanishes. Leads still open when the act ends go cold.",
   // The hot tip (story v2 BUILD R7; Her Mark stage 4, wave a, 2026-12-09): the next free number as it landed, after the
   // seam's order (186).
-  187: "**A hot tip:** the act's next elite lead that has not arrived, other than Hard's first, joins the board the next day as a follow-up and goes cold at the end of that day, and does not arrive again on its own day; with no such elite left, or none that could be followed that day, the tip pays 15 gold instead.",
+  187: "**A hot tip:** the act's next elite lead that has not arrived, other than Hard's first, joins the board the next day as a follow-up and goes cold at the end of that day, and does not arrive again on its own day; with no such elite left, or none that could be followed that day, the tip pays $15 instead.",
 
   // Rewards, the shop and upgrades
   123: "A card reward offers 3 different cards, each common, uncommon or rare at 60/37/3% after a normal case and 50/40/10% after an elite case.",
   124: "**Rare pity:** a bonus that starts at −5 points rises by 1 for each common card offered and resets to −5 when a rare is offered. It is added to the rare chance and taken from the common chance; the rare chance never goes below 0, so the three chances always add up to 100%.",
   125: "In Act 2 each common or uncommon card offered has a 25% chance to come upgraded, and in Act 3 a 50% chance.",
   126: "The shop sells 6 cards at rule 123's odds after a normal case, without pity, one of them at half price; 3 relics from those you do not own, other than boss relics; one boss relic from under the counter; and one card removal, never of your last Attack card. Its stock is new on every visit.",
-  127: "Cards cost 50, 75 or 150 gold by rarity, relics 150, 250 or 300 (a shop-only relic 150), the boss relic 350, and a removal 75 plus 25 for each removal already bought this run.",
-  128: "You start each run with 99 gold.",
+  127: "Cards cost $50, $75 or $150 by rarity, relics $150, $250 or $300 (a shop-only relic $150), the boss relic $350, and a removal $75 plus $25 for each removal already bought this run.",
+  128: "You start each run with $99.",
 
   // Randomness
   129: "A choice you make never changes how an unrelated random roll falls: shuffles, intents, card offers, the shop's stock, new leads, misses and dead symbols, and waves' coins are each rolled apart. The order your cards reached a pile never changes a shuffle.",

@@ -38,13 +38,13 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
   const per = enc.energyPerTurn;
   const store = enc.oneStore === true;
   const gold = enc.paysGold === true;
-  const have = gold ? `${pv.energy} gold` : store ? `Energy ${pv.energy}` : `Energy ${pv.energy} of ${per}`;
-  const after = (n: number): string => (gold ? `${n} gold after this card` : `Energy ${n} after this card`);
+  const have = gold ? `$${pv.energy}` : store ? `Energy ${pv.energy}` : `Energy ${pv.energy} of ${per}`;
+  const after = (n: number): string => (gold ? `$${n} after this card` : `Energy ${n} after this card`);
   // Where no card costs any (Fingers Farrow) the energy is drawn only in a room where it buys symbols.
   const starless = enc.playsFree === true && (enc.mech?.["case"] as CaseView | undefined)?.sale?.pays !== "energy";
   const label = `${have}${next === null ? "" : `, ${next} after this card`}`;
   // Screen look 2, defect 11 (2026-12-04): the burst had no tooltip by hover, focus or long-press.
-  const burstTip = useTip({ page: "t:energy", title: have, line: enc.playsFree === true ? "No card costs any. What you have is for the case." : gold ? "A card costs the gold on its corner. There is no energy, and what you don't spend is yours." : `A card costs the energy on its corner. ${store ? `This is all there is for the whole case${per === 0 ? "" : `, and ${per} more each turn`}.` : `Each turn starts with ${per}.`}` }, { reduced: props.reduced });
+  const burstTip = useTip({ page: "t:energy", title: have, line: enc.playsFree === true ? "No card costs any. What you have is for the case." : gold ? "A card costs the money on its corner. There is no energy, and what you don't spend is yours." : `A card costs the energy on its corner. ${store ? `This is all there is for the whole case${per === 0 ? "" : `, and ${per} more each turn`}.` : `Each turn starts with ${per}.`}` }, { reduced: props.reduced });
   const beside = (
     <>
       {next !== null && (

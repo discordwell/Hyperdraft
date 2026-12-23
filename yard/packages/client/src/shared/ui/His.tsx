@@ -70,10 +70,10 @@ function Heart(props: { readonly hp: number; readonly max: number }) {
 }
 
 function Purse(props: { readonly gold: number; readonly coming: number }) {
-  const tip = useTip({ page: "t:gold", title: `${props.gold} gold`, line: "" });
+  const tip = useTip({ page: "t:gold", title: `$${props.gold}`, line: "" });
   const swell = useSwell("purse");
   return (
-    <span {...tip} {...swell} className="leaf-purse" data-gold={props.gold} role="img" aria-label={`Gold ${props.gold}`}>
+    <span {...tip} {...swell} className="leaf-purse" data-gold={props.gold} role="img" aria-label={`$${props.gold}`}>
       <Sym name="coin" size={34} />
       {props.gold - props.coming}
     </span>
@@ -131,10 +131,13 @@ export function Clip(props: { readonly className?: string; readonly style?: CSSP
   );
 }
 
+/** What asking a favor does, and what it is worth on a case: in the office as in a fight. */
+export const favorLine = (text: string, symbols: readonly string[]): string => `${text} Once, any time on your turn, for nothing. Or spend the favor on the case: ${symbols.length} ${symbols[0] ?? ""}.`;
+
 /** Somebody who owes you one: his calling card, half under the leaf. */
 function OwesYou(props: { readonly f: FavorView }) {
   const { f } = props;
-  const tip = useTip({ page: "t:favor", title: `${f.name} owes you one`, line: `${f.text} Once, any time on your turn, for nothing.` });
+  const tip = useTip({ page: "t:favor", title: `${f.name} owes you one`, line: favorLine(f.text, f.card.symbols) });
   return (
     <span {...tip} className="leaf-card display" data-owes={f.favor} role="img" aria-label={`${f.name} owes you one. ${f.text}`}>
       {f.name.toUpperCase()}

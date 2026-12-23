@@ -28,6 +28,7 @@ const TITLES: Readonly<Record<number, string>> = {
 const POINTERS: Readonly<Record<number, readonly [string, string]>> = {
   26: ["Both cards included", "cards you played with Both included"],
   29: ["Both cards included", "cards you played with Both included"],
+  39: [" (rule 181; on Hard, rule 137)", ""],
   61: ["its printed result happens once; it may summon enemies, Rewrite steps and set flags", "what it says happens once: an enemy comes in, a step asks for more, a later case changes, or the fight ends and pays nothing"],
   76: ["at the end of their owner's side's turn: yours at the end of your turn, enemies' after the Scene acts", "at the end of their owner's turn: yours as your turn ends, an enemy's after the Scene acts"],
   86: ["then arrange them and your window's cards as your new window, in any order", "then put them and the cards you had already seen on top, in any order"],
