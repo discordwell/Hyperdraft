@@ -761,7 +761,7 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
       <RoomOpens stays />
       <Taken model={m} />
       {places.plate !== null && (
-        <HerPlate r={places.plate} hp={o.inner.run.hp} most={o.inner.run.maxHp} healed={healed}>
+        <HerPlate r={places.plate} hp={inParting(m) > 0 ? (m.view?.inner.hp ?? o.inner.run.hp) : o.inner.run.hp} most={o.inner.run.maxHp} healed={healed}>
           {(healed > 0 || (gained?.gold ?? 0) > 0 || dug.length > 0 || paid !== null) && (
             <span className="row" style={{ gap: "2px 12px", flexWrap: "wrap" }}>
               {healed > 0 && <Gain glyph="health" n={healed} size={20} font="var(--fs-lg)" says={{ title: "Health", line: healedWords(healed, o.inner.run.maxHp, o.heals) }} attrs={{ "data-healed": String(healed) }} />}

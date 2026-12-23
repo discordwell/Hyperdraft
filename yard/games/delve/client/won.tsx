@@ -15,6 +15,7 @@ import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx"
 import { metalInk } from "./bar.tsx";
 import { digBeats } from "./digon.tsx";
 import { useLively } from "./lively.ts";
+import { OUT } from "./taken.tsx";
 import type { DelveObs, Gained, Model } from "./shape.tsx";
 import { HERO, VALUE } from "./shape.tsx";
 
@@ -34,6 +35,8 @@ export const BREAKS = { first: DEALT.first - 80, next: 110 } as const;
 const SOONER = DEALT.first - 160;
 /** The page is all there. */
 const STANDS = DEALT.forge + DEALT.ms;
+/** The act's end gives its health back as she goes: a piece flies so long, so much after the one before at the most, and the last is in before the page turns (taken.tsx `OUT`). */
+const PARTS = { ms: 220, pieces: 30, by: OUT - 20 } as const;
 /** The most pieces one count comes in. */
 const MOST = 6;
 
@@ -63,13 +66,13 @@ function kindsOf(m: Won): readonly Kind[] {
 }
 
 /** One piece on its way: how much it brings, and when it leaves. */
-export type Piece = { readonly to: Count; readonly mark: string; readonly n: number; readonly i: number; readonly of: number; readonly at: number };
+export type Piece = { readonly to: Count; readonly mark: string; readonly n: number; readonly i: number; readonly of: number; readonly at: number; /** How long it flies. */ readonly ms: number };
 
 /** Every piece that comes in, ms at Normal. */
 const inPieces = (kinds: readonly Kind[]): readonly Piece[] =>
   kinds.flatMap(({ to, n, mark }, k) => {
     const of = Math.min(MOST, n);
-    return Array.from({ length: of }, (_, i) => ({ to, mark, i, of, n: Math.floor(((i + 1) * n) / of) - Math.floor((i * n) / of), at: WON.first + k * WON.kinds + i * WON.pieces }));
+    return Array.from({ length: of }, (_, i) => ({ to, mark, i, of, n: Math.floor(((i + 1) * n) / of) - Math.floor((i * n) / of), at: WON.first + k * WON.kinds + i * WON.pieces, ms: WON.ms }));
   });
 
 export const piecesOf = (m: Won): readonly Piece[] => inPieces(kindsOf(m));
@@ -79,6 +82,12 @@ const inTin = (m: Model): number => (m.dug === "tin" ? ((m.shown ?? m.obs)?.even
 const outOfTin = (n: number): readonly Piece[] => inPieces([{ to: "gold", n, mark: "[data-tin]" }]);
 /** What is heard as it lands, from the step's own replay. */
 export const goldLands = (n: number): readonly Beat[] => outOfTin(n).map((p) => ({ beat: "sound", sound: "gold.lands", rate: 1 + 0.045 * p.i, after: p.at + WON.ms }));
+
+/** The health an act's end gives back, while the page that names it still stands and she goes. */
+export const inParting = (m: Model): number => (m.shown?.inner.screen.view === "reward" && m.obs?.inner.screen.view !== "reward" ? (m.shown.next?.heal ?? 0) : 0);
+/** It flies from its mark in the act's last line (views.tsx `NextFight`). Regression (a run filmed, 2026-12-23): 65 was 69 at once, and nothing flew. */
+export const atParting = (n: number): readonly Piece[] =>
+  inPieces([{ to: "health", n, mark: "[data-act-heal]" }]).map((p) => ({ ...p, ms: PARTS.ms, at: p.of === 1 ? 0 : p.i * Math.min(PARTS.pieces, (PARTS.by - PARTS.ms) / (p.of - 1)) }));
 
 /** How many things the page offers, each dealt by itself: cards, pairs or keepsakes. */
 const offeredOf = (m: Pick<Model, "obs">): number => {
@@ -183,7 +192,7 @@ function Flies(props: Air["all"][number] & { readonly pace: number; readonly ove
         { transform: `translate(${out + (dx - out) * 0.5}px, ${up + (dy - up) * 0.36}px) scale(${(1.1 + end) / 2})`, offset: 0.7, easing: "linear" },
         { transform: `translate(${dx}px, ${dy}px) scale(${end})`, opacity: 1 },
       ],
-      { duration: WON.ms * pace, delay: p.at * pace, fill: "both" },
+      { duration: p.ms * pace, delay: p.at * pace, fill: "both" },
     );
     run.onfinish = () => {
       answers(into);
@@ -228,15 +237,15 @@ export function dugOnSounds(from: Model, to: Model): readonly SoundAsk[] | null 
 }
 
 /** What the run bar shows of what was won: `short`, how much of a count is still on its way, and `air`, what flies. */
-export function useWon(model: Model): { readonly short: (to: Count) => number; readonly air: ReactNode } {
+export function useWon(model: Model): { readonly short: (to: Count) => number; /** Her health as an act's end gives some back; null at any other time. */ readonly hp: number | null; readonly air: ReactNode } {
   const lively = useLively(), pace = speedFactor[useSnap().shell.settings.speed], gained = model.gained ?? null;
   // Read once, as the page comes with its bar.
   const [out, setOut] = useState<readonly Piece[]>(() => (lively && typeof document !== "undefined" && gained !== null && !came.has(gained) ? piecesOf(model) : []));
   const [air, setAir] = useState<Air | null>(null);
-  const tin = inTin(model), [had, setHad] = useState(tin);
-  if (tin !== had) {
-    setHad(tin);
-    if (lively && tin > 0) setOut(outOfTin(tin));
+  const tin = inTin(model), parting = lively ? inParting(model) : 0, later = parting > 0 ? atParting(parting) : tin > 0 && lively ? outOfTin(tin) : [], what = `${tin} ${parting}`, [had, setHad] = useState(what);
+  if (what !== had) {
+    setHad(what);
+    if (later.length > 0) setOut(later);
   }
   const lands = useCallback((p: Piece) => setOut((all) => all.filter((x) => x !== p)), []);
   useLayoutEffect(() => {
@@ -258,8 +267,10 @@ export function useWon(model: Model): { readonly short: (to: Count) => number; r
   }, [had]);
   const dug = useDugOre(model);
   const flying = air?.all.filter((x) => out.includes(x.p)) ?? [];
+  const short = (to: Count): number => out.reduce((n, p) => (p.to === to ? n + p.n : n), dug?.to === to ? dug.n : 0);
   return {
-    short: (to) => out.reduce((n, p) => (p.to === to ? n + p.n : n), dug?.to === to ? dug.n : 0),
+    short,
+    hp: parting > 0 ? model.shown!.inner.run.hp + parting - short("health") : null,
     air: air === null || flying.length === 0 ? null : createPortal(flying.map((x) => <Flies key={`${x.p.mark}${x.p.i}`} {...x} pace={pace} over={() => lands(x.p)} />), air.host),
   };
 }

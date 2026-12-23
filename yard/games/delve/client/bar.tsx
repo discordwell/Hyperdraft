@@ -298,7 +298,7 @@ export function TopBar(props: TopBarProps): ReactNode {
   const o = model.shown ?? model.obs;
   if (o === null) return null;
   const run = o.inner.run;
-  const heals = won.short("health"), hp = heals > 0 ? run.hp - heals : (model.view?.inner.hp ?? run.hp);
+  const heals = won.short("health"), hp = won.hp ?? (heals > 0 ? run.hp - heals : (model.view?.inner.hp ?? run.hp));
   const deck = run.deck.length;
   const ore = oreItems(o, model.view?.ore).map((x) => ({ ...x, n: x.n - won.short(`ore:${x.metal}`) - spent(x.metal) }));
   const kit = keepersHeld(o);

@@ -14,7 +14,7 @@ import { pageObs } from "../table.tsx";
 import { forgeOffers } from "../views.tsx";
 import { cues } from "../beats.tsx";
 import { gainedOf, healedOf } from "../slice.tsx";
-import { BREAKS, DEALT, WON, dugOnSounds, nextDealtSounds, piecesOf, wonSounds } from "../won.tsx";
+import { BREAKS, DEALT, WON, atParting, dugOnSounds, nextDealtSounds, piecesOf, wonSounds } from "../won.tsx";
 
 type Choice = { readonly choice: "card" | "relic"; readonly options: readonly unknown[] };
 /** A page after a fight that gave `gained`, `paid` of it by the map, offering `choice`. */
@@ -36,6 +36,15 @@ describe("what a fight won gives", () => {
       expect(sum(m, "ore:1"), String(gold)).toBe((gold % 9) + 1);
       expect(piecesOf(m).every((p) => p.n > 0)).toBe(true);
       expect(piecesOf(m).length).toBeLessThanOrEqual(12);
+    }
+  });
+
+  // Regression (a run filmed, 2026-12-23): at the act's end 65 health was 69 in one frame, and nothing flew from the +4.
+  it("brings the health of an act's end whole before the page goes, however much it is", () => {
+    for (let n = 1; n <= 70; n++) {
+      const all = atParting(n);
+      expect(all.reduce((sum, p) => sum + p.n, 0)).toBe(n);
+      expect(Math.max(...all.map((p) => p.at + p.ms)), String(n)).toBeLessThan(OUT);
     }
   });
 
