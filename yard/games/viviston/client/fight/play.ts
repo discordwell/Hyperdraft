@@ -252,7 +252,7 @@ function happen({ e, takes, last, shatters: broken }: Beat, s: Stage, v: Fight, 
       if (s.bursts(e.by ?? "")) { bits(to, "#ffb27a", 26); s.add({ k: "ring", x: to.x, y: to.y, r: 64 * z, color: "rgba(255,178,122,.5)", from: now, life: 0.35 }); }
       if (through) { open(e.now ?? (wound?.n ?? 0) + n); bits(rib, "#d2374a", 6 + Math.min(24, Math.round(1.2 * n))); s.add({ k: "say", x: rib.x, y: rib.y - 58 * z, of: { id: `w${ribAt}`, x: 0, y: -58 * z, way: { x: 0, y: -42 * z } }, text: `+${n}`, px: pxOf(n), color: "#ff7a68", from: now, life: 1, stays: true }); if (room !== null) s.struck(ribAt, n, room); }
       else {
-        if (thing !== undefined && e.t === "block") { thing.n = Math.max(0, thing.n - n); say(to, `−${n}`, "#ebe4d8", 44); }
+        if (thing !== undefined && e.t === "block") { thing.n = Math.max(0, thing.n - n); say(to, `−${n}`, "#ebe4d8", /* one that is torn: between its halves, for a hand comes to rest above */ s.her.rests === true && thing.n === 0 ? -34 : 44); }
         if (broken === true) s.shatters(id, ribAt); else if (e.t === "block") s.checks(id, e.by ?? "", ribAt, n, thing?.n ?? foe?.hull ?? n);
         bits(to, "#e8dccb", broken === true ? 24 : 9);
       }
