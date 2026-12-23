@@ -2,7 +2,7 @@
 // the last four with commas: `12 plain,rock near party,lift oil,cage`. What one key more does is in keys.ts.
 // `ahead` weighs whole turns by the door's value, and the best few of them a turn further with cards dealt again. The lazy ones have a plan.
 
-import { type End, type Fight, ENDS, broken, clone, over, people, slope } from "../fight/beam.ts";
+import { type End, type Fight, ENDS, broken, clone, lit, over, people, slope } from "../fight/beam.ts";
 import { door, readKey } from "../fight/door.ts";
 import { GROUPS } from "../fight/foes.ts";
 import { book } from "../content/index.ts";
@@ -78,15 +78,16 @@ const recipe: Player = (f) => {
 /**
  * A stranger in his first run, as the real ones played it (12-23). Tried by hand till a middle run of his on Hard ended where theirs did, on floors 10 to 13
  * (floors.ts), and not to be moved for a floor's sake. What a rung that goes red is worth to him against the numbers over their heads; one who gets on,
- * for only who is on it can be slid; how he minds an end that hangs low, and a rung more; how far out he is; how fond he is of his opening; how many ways he has in his head at once.
+ * for only who is on it can be slid; how he minds an end that hangs low, and a rung more; how far out he is; how fond he is of his opening; how many ways he has in his head at once;
+ * and at the lift a square that is lit, and that it goes down.
  */
-const HE = { rung: 28, on: 28, low: 7, high: 2, off: 10, fond: 10, wide: 3 };
+const HE = { rung: 28, on: 28, low: 7, high: 2, off: 10, fond: 10, wide: 3, square: 10, trip: 400 };
 /** What the page shows him at a glance. */
 function glance(f: Fight): number {
   if (over(f) === "won") return 1000;
   if (f.down !== null) return -1000;
   const lies = Math.min(f.h[0] - f.floor[0], f.h[1] - f.floor[1]);
-  return -people(f).reduce((n, w) => n + 8 + w.want - (w.place >= 0 ? HE.on : 0), 0) + (f.lid.includes("cake") ? 25 : 0) - HE.rung * broken(f) - HE.low * Math.max(0, 4 - lies) ** 2 + HE.high * (f.h[0] + f.h[1]);
+  return -people(f).reduce((n, w) => n + 8 + w.want - (w.place >= 0 ? HE.on : 0), 0) + (f.lid.includes("cake") ? 25 : 0) - HE.rung * broken(f) - HE.low * Math.max(0, 4 - lies) ** 2 + HE.high * (f.h[0] + f.h[1]) + HE.square * lit(f) + HE.trip * (f.lift?.gone ?? 0);
 }
 /**
  * He tries an act, looks at the pale board of END TURN after it, and tries the next on top of it; what a later turn brings he never asks. The opening

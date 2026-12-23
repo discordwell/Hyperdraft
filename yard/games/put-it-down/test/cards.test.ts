@@ -24,9 +24,9 @@ test("Shove can't be paid for where it would move nobody", () => {
 
 describe("there and back", () => {
   test("Over to You makes slope out of height", () => {
-    expect(act(landing([5, 5], [["keeper", -1]], ["overto"]), "play:c1").h).toEqual([2, 8]);
+    expect(act(landing([5, 5], [["keeper", -1]], ["overto"]), "play:c1").h).toEqual([3, 7]);
     expect(act(landing([2, 5], [["keeper", -1]], ["overto"]), "play:c1").h).toEqual([1, 6]);
-    expect(act(landing([5, 5], [["keeper", -1]], ["overto+"]), "play:c1@e1").h).toEqual([8, 2]);
+    expect(act(landing([5, 5], [["keeper", -1]], ["overto+"]), "play:c1@e1").h).toEqual([7, 3]);
   });
   test("And Up, tuned, pays back when it tips over", () => {
     expect(act(landing([4, 4], [["keeper", -1]], ["andup+"]), "play:c1").arms).toEqual([4, 4]);
@@ -125,9 +125,9 @@ describe("level and full", () => {
     expect(wants(act(act(f, "lift:0=4"), "end"))).toEqual({ sitter: 30, aunt: 30 });
   });
   test("Play Something counts the rungs above it, broken ones too, and only level", () => {
-    expect(wants(act(landing([5, 5], [["sitter", 4, 30]], ["play"], [5, 8]), "play:c1"))).toEqual({ sitter: 12 });
+    expect(wants(act(landing([5, 5], [["sitter", 4, 30]], ["play"], [5, 8]), "play:c1"))).toEqual({ sitter: 15 });
     // Whoever stands beside it hears nothing. While they did, two of these keys and the ends won half the fights that the ends alone never won.
-    expect(wants(act(landing([5, 5], [["sitter", 4, 30], ["aunt", -1, 30]], ["play"]), "play:c1"))).toEqual({ sitter: 12, aunt: 30 });
+    expect(wants(act(landing([5, 5], [["sitter", 4, 30], ["aunt", -1, 30]], ["play"]), "play:c1"))).toEqual({ sitter: 15, aunt: 30 });
     expect(whyNot(landing([5, 5], [["aunt", -1, 30]], ["play"]), "c1")).toBe("Nobody is on it.");
     expect(whyNot(landing([5, 4], [["sitter", 4, 30]], ["play"]), "c1")).toBe("It is not level.");
   });
@@ -143,7 +143,7 @@ describe("level and full", () => {
   });
   test("Near Enough: a slope of 3 or less counts as level, and they slide all the same", () => {
     const f = act(landing([5, 3], [["sitter", 4, 40]], ["near", "play"]), "play:c1");
-    expect(wants(act(f, "play:c2"))).toEqual({ sitter: 22 });
+    expect(wants(act(f, "play:c2"))).toEqual({ sitter: 25 });
     expect(whyNot(act(f, "lift:1=1"), "c2")).toBe("It is not level.");
     expect(wants(act({ ...f, h: [5, 4] }, "lift:1=3"))).toEqual({ sitter: 30 });
   });

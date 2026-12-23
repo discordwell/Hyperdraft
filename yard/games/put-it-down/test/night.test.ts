@@ -2,6 +2,7 @@
 
 import { describe, expect, test } from "vitest";
 import { sleeps } from "../fight/beam.ts";
+import { KINDS } from "../fight/foes.ts";
 import { meansOf } from "../fight/means.ts";
 import { act, landing, wants } from "./landing.ts";
 
@@ -18,8 +19,8 @@ describe("the man off the night shift", () => {
     const f = act(landing([5, 6], [["night", 4], ["boy", 7]], []), "lift:0=3");
     expect(f.who.map((w) => [w.id, w.place])).toEqual([["night", 4], ["boy", 5]]);
     const want = wants(f);
-    expect(90 - want["night"]!).toBe(80 - want["boy"]!);
-    expect(want["night"]).toBeLessThan(90);
+    expect(KINDS["night"]!.want - want["night"]!).toBe(KINDS["boy"]!.want - want["boy"]!);
+    expect(want["night"]).toBeLessThan(KINDS["night"]!.want);
   });
   test("a slope of 4 takes him with it, and he gets on again", () => {
     const f = act(landing([5, 6], [["night", 4]], []), "lift:0=2");
