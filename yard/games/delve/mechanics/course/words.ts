@@ -620,7 +620,7 @@ export function tell(ev: MechEvent, _words: Words): string | null {
   const n = ev.n;
   switch (ev.ev) {
     case "built":
-      return "A card stands on the course.";
+      return "A card stands on its block.";
     case "dug":
       return `Dug ${n} ore from the seam.`;
     case "quiet":
@@ -652,12 +652,12 @@ export function tell(ev: MechEvent, _words: Words): string | null {
     case "cleared":
       return "A thing that stood is laid over and goes to the discard pile.";
     case "widened":
-      return n === 1 ? "The course gains a block." : `The course gains ${n} blocks.`;
+      return n === 1 ? "You gain a block." : `You gain ${n} blocks.`;
     case "shied":
       return "A night thing shies from the light and loses its next move.";
     // T4 round 4 (LN87: the owner saw Light the Room not go away): a thing that leaves its block is said to go.
     case "beside":
-      return "A card moves off the course and stands beside it.";
+      return "A card leaves its block and stands beside the blocks.";
     case "stoned":
       return "A foe stops still and loses its next move.";
     case "fired":
@@ -836,7 +836,7 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
       return `${card}${at} is laid over and goes to the discard pile.`;
     // Where it went (LN87, ask T4-beside): its block is free from the next Work.
     case "beside":
-      return a.block === undefined ? `${card} moves off the course and stands beside it.` : `${card} leaves block ${a.block + 1} and stands beside the course.`;
+      return a.block === undefined ? `${card} leaves its block and stands beside the blocks.` : `${card} leaves block ${a.block + 1} and stands beside the blocks.`;
     // Leave a Gap (2026-12-22): the blocks it counts, and what they give.
     case "gapped":
       return `${card}${at} counts ${n === 1 ? "an empty block" : `${n} empty blocks`} to its right: the card past ${n === 1 ? "it" : "them"} activates ${n === 1 ? "once" : n === 2 ? "twice" : `${n} times`} more.`;
@@ -862,7 +862,7 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
 export function fireText(card: string, block: number, tier: number, times: number, own: number, byTier: boolean): string {
   const again = times > 1 ? " again" : "";
   // A thing beside the course fires as the Work starts, from no block (T4 round 4: Temper; WorkPort `fired` at -1).
-  const where = block === FROM_HAND ? "From your hand" : block < 0 ? "Beside the course" : `Block ${block + 1}`;
+  const where = block === FROM_HAND ? "From your hand" : block < 0 ? "Beside the blocks" : `Block ${block + 1}`;
   if (!byTier) return `${where}: ${card} activates${again}.`;
   const up = tier - own;
   return `${where}: ${card} activates${again}${up > 0 ? `, ${levels(up)} higher` : ""}, at ${tierName(tier)}.`;
@@ -870,7 +870,7 @@ export function fireText(card: string, block: number, tier: number, times: numbe
 
 /** The line of what a card does after this Work (port.ts `acts`): the block, the card, and the tier it fired at where its numbers come from it. */
 export const actText = (card: string, block: number, tier: number, byTier: boolean): string =>
-  `After this Work, ${block === FROM_HAND ? "from your hand" : block < 0 ? "beside the course" : `block ${block + 1}`}: ${card}${byTier ? `, at ${tierName(tier)}` : ""}.`;
+  `After this Work, ${block === FROM_HAND ? "from your hand" : block < 0 ? "beside the blocks" : `block ${block + 1}`}: ${card}${byTier ? `, at ${tierName(tier)}` : ""}.`;
 
 /**
  * The ladder, said once on the fight's screen: the word a fire's line ends on (T5 r4 looker-rules R6), and the cards in
@@ -1102,10 +1102,10 @@ const DARK: Readonly<Record<Place, string>> = {
 /** The text game's lines for the course (6.1's `narrate`). */
 export function courseLines(view: Json): string[] {
   const v = view as unknown as CourseView;
-  const lines = [`Course (${PLACE_NAMES[v.place]}, ${v.len} blocks): ${v.blocks.map(blockLine).join(" | ")}`, `  ${ladderLine(v.fixed)}`];
+  const lines = [`Blocks (${PLACE_NAMES[v.place]}, ${v.len}): ${v.blocks.map(blockLine).join(" | ")}`, `  ${ladderLine(v.fixed)}`];
   if (v.beside.length > 0)
     lines.push(
-      `  Beside the course: ${v.beside
+      `  Beside the blocks: ${v.beside
         .map((b) => {
           const fired = b.lights === undefined ? (edgesUpLine(b.edgesUp) ?? firedLine(b.n, b.grows)) : b.lights === 1 ? "1 light" : `${b.lights} lights`;
           return fired === null ? b.name : `${b.name} (${fired})`;
@@ -1114,7 +1114,7 @@ export function courseLines(view: Json): string[] {
     );
   // The course full of what stands and rime (rule course.full): said, with the way out (T5 r3 looker-screen S1).
   // Plain words, no rule id (LN34; docs/yard/harness/WORDS.md 7).
-  if (v.blocks.some((b) => b.free && b.stands !== null)) lines.push("  The course is full. You may lay a card over a thing that stands, and that thing goes to the discard pile.");
+  if (v.blocks.some((b) => b.free && b.stands !== null)) lines.push("  Every block is taken. You may lay a card over a thing that stands, and that thing goes to the discard pile.");
   const seam = v.seam.ore > 0 ? `${v.seam.ore} ${tierName(v.seam.metal)} ore left` : "dug out";
   // T5 r9 looker-first-timer F8 (b): the run line's ore stays as it was until the fight is won, so the seam says when.
   const dug = v.dug + v.loose;

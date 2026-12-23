@@ -350,7 +350,7 @@ export function blockWords(b: CourseView["blocks"][number], course: CourseView, 
   const covers = b.at === course.len - 1 && course.seam.ore > 0 ? ` ${coverWords(b.stands?.name ?? "", true)}` : "";
   // A4 r3 (LN468): a wall that holds a Lamp Niche's light says so.
   const lamp = b.stands?.lamp === true ? ` ${LAMP_WORDS(b.stands.name, b.stands.flat).line}` : b.stands?.dark === true ? ` ${TAKEN_LIGHT}` : "";
-  if (b.stands !== null) return { title: b.stands.name, line: (b.free ? "It stands here for the fight. The course is full, so a card laid here sends it to the discard pile." : b.stands.under === "man" ? UNDER_MAN : b.stands.under === "shield" ? UNDER_SHIELD : "It stands here for the fight and activates every turn.") + what + lamp + covers };
+  if (b.stands !== null) return { title: b.stands.name, line: (b.free ? "It stands here for the fight. Every block is taken, so a card laid here sends it to the discard pile." : b.stands.under === "man" ? UNDER_MAN : b.stands.under === "shield" ? UNDER_SHIELD : "It stands here for the fight and activates every turn.") + what + lamp + covers };
   if (b.rime) return { title, line: `Frozen: ${FROZEN_LINE.charAt(0).toLowerCase()}${FROZEN_LINE.slice(1)}` };
   if (b.shut !== undefined) return { title, line: `${b.shut} holds this block. No card can be laid here this turn.` };
   if (b.face && course.seam.ore > 0) return { title, line: faceWords(floor, diggers) };
@@ -393,7 +393,7 @@ export type BuiltSaid = { readonly health: Counted | null; readonly after: Count
 type Counted = TipWords & { readonly n: number | null };
 
 /** A wall the foes' shown hits bring down with a Rebuild standing, or the Work throws: its chip's words (2026-12-22). */
-const comesBack = (name: string, w: WallAfter): Counted | null => (w.back > 0 ? { title: "Comes back", line: `${w.health === 0 ? "The course throws it" : "The foes' hits break it"}: ${name} comes back to your hand next turn, ${levels(w.back)} higher.`, n: null } : null);
+const comesBack = (name: string, w: WallAfter): Counted | null => (w.back > 0 ? { title: "Comes back", line: `${w.health === 0 ? "Your Work throws it" : "The foes' hits break it"}: ${name} comes back to your hand next turn, ${levels(w.back)} higher.`, n: null } : null);
 /** Drawn as Rebuild's own face draws it: from the discard pile to the hand. */
 const BackChip = (props: { readonly said: Counted }) => <Chip glyph="discard" lead={<><span aria-hidden="true">→</span><Glyph name="card" size={14} /></>} dashed u={0.7} tip={props.said} />;
 
@@ -920,16 +920,16 @@ export function besideWords(b: Pick<BesideShown, "name" | "look" | "n"> & Partia
   switch (b.look) {
     case "lamp":
       // 2026-12-22: Glowworm Jar's number is the lights it is.
-      return { title: b.name, line: `It stands beside the course and still lights every foe.${b.n === null ? "" : ` It is ${b.n === 1 ? "1 light" : `${b.n} lights`}: one, and one more for each foe fallen this fight.`}` };
+      return { title: b.name, line: `It stands beside the blocks and still lights every foe.${b.n === null ? "" : ` It is ${b.n === 1 ? "1 light" : `${b.n} lights`}: one, and one more for each foe fallen this fight.`}` };
     case "light-room":
       // A4 r2 (2026-12-18, LN442 fault 1: "because it moves to the side it only activates once per battle"): it said it
       // grew and hit every foe for 0, a card it no longer is. It is a light that stays lit, and it lifts at every Work.
-      return { title: b.name, line: "It stands beside the course, still lit for the rest of the fight: it is one of the lights lit, so every foe is lit. As each Work starts it lifts every card you lay by the lights lit, as its card says." };
+      return { title: b.name, line: "It stands beside the blocks, still lit for the rest of the fight: it is one of the lights lit, so every foe is lit. As each Work starts it lifts every card you lay by the lights lit, as its card says." };
     case "temper":
-      return { title: count?.title ?? b.name, line: `It stands beside the course, and as each Work starts it raises the tools you lay.${count === null ? "" : ` ${count.line}`}` };
+      return { title: count?.title ?? b.name, line: `It stands beside the blocks, and as each Work starts it raises the tools you lay.${count === null ? "" : ` ${count.line}`}` };
     default:
       // 2026-12-22 (Fault Line, Ore Cart): it said each "fires as each Work starts", and neither does.
-      return { title: b.name, line: `It stands beside the course for the rest of the fight. ${b.does ?? ""}${b.edgesUp === undefined ? "" : ` ${edgesUpLine(b.edgesUp)}`}`.trim() };
+      return { title: b.name, line: `It stands beside the blocks for the rest of the fight. ${b.does ?? ""}${b.edgesUp === undefined ? "" : ` ${edgesUpLine(b.edgesUp)}`}`.trim() };
   }
 }
 
@@ -996,7 +996,7 @@ function Beside(props: { readonly m: Model; readonly o: DelveObs; readonly l: Fi
 }
 
 /** What the column beside the course is called where it lists the things in it. */
-export const BESIDE_TITLE = "Beside the course";
+export const BESIDE_TITLE = "Beside the blocks";
 
 /** The glyph a thing beside the course is listed with, by its look. */
 const BESIDE_GLYPH: Readonly<Record<BuiltLook, GlyphName>> = { wall: "wall", "wall-flat": "wall", turf: "wall", "turf-flat": "wall", hurdle: "wall", lamp: "lamp", "light-room": "light-room", temper: "edge", lode: "seam", fault: "cracks", spike: "spike", stands: "stands" };
@@ -1053,7 +1053,7 @@ function Work(props: { readonly l: FightLayout; readonly turn: CourseTurn | null
   const won = props.turn?.after.won === true;
   // The course as the cards and the keywords name it (T7 r4 fixer, 2026-12-09, looker-first-timer F5: Work called it "your row").
   // Work's page in the wiki is its term's (a hold's explanation goes there; its click is the Work's).
-  const tip = useTip({ title: "Work", line: won ? "Everything on the course activates, block by block from the left, and the fight ends." : "Everything on the course activates, block by block from the left. Then the foes act.", key: "W" }, { page: "t:work" });
+  const tip = useTip({ title: "Work", line: won ? "Everything on the blocks activates, block by block from the left, and the fight ends." : "Everything on the blocks activates, block by block from the left. Then the foes act.", key: "W" }, { page: "t:work" });
   const phone = isPhone(props.l);
   const face = workFace(props.l.work.w, props.l.work.h, phone);
   return (

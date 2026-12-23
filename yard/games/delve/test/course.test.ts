@@ -64,7 +64,7 @@ describe("promise 2: a card's width is its only cost", () => {
     const s = fightOf("pack", ["pick", "mattock", "chisel", "wall", "lamp", "brace"]);
     expect(legalActions(fixture, s).filter((l) => l.action.t !== "endTurn")).toEqual([]);
     const es = read(s);
-    for (const h of es.enc.piles.hand) expect(course.canPlay!(es, courseIn(s) as never, h.uid, { cost: 1, keywords: [], effect: [] })).toMatch(/laid on the course/);
+    for (const h of es.enc.piles.hand) expect(course.canPlay!(es, courseIn(s) as never, h.uid, { cost: 1, keywords: [], effect: [] })).toMatch(/laid on a block/);
   });
 
   it("promise 2: a Mattock is refused where it has no two touching free blocks", () => {
@@ -990,9 +990,9 @@ describe("what stands beside the course fires first (T4 round 4)", () => {
     const brace = inHand(one, "brace")[0]!;
     expect(forecast(fixture, one, `${brace}@0`)!.map((f) => [f.at, f.uid])).toEqual([[-1, tp], [0, brace]]);
     const f = forecastWork(fixture, one, `${brace}@0`)!;
-    expect(narrate(f.events, observe(fixture, one), observe(fixture, f.after))).toContain("Beside the course: Lampstone activates.");
+    expect(narrate(f.events, observe(fixture, one), observe(fixture, f.after))).toContain("Beside the blocks: Lampstone activates.");
     const two = work(one, `${brace}@0`);
-    expect(narrate(two.events, observe(fixture, one), observe(fixture, two.state))).toContain("Beside the course: Lampstone activates.");
+    expect(narrate(two.events, observe(fixture, one), observe(fixture, two.state))).toContain("Beside the blocks: Lampstone activates.");
     // Each fire names its card and its block (-1 beside the course), so a reader credits its hits without its words.
     expect(flat(two.events).flatMap((e) => (e.e === "mech" && e.by === COURSE && e.ev === "fired" ? [e.about] : []))).toEqual([{ card: tp, block: -1 }, { card: brace, block: 0 }]);
   });
@@ -1318,7 +1318,7 @@ describe("the course's words: a card's text from its course data, and the course
       `import { COURSE_TUNING as REAL, courseTuning } from "./tuning.ts";\nconst COURSE_TUNING = { ...REAL, drawOver: 3, batter: 3, digReach: 2 };`,
     ]);
     const text = (id: string) => other.rules.find((r) => r.id === id)!.text;
-    expect(text("course.draw")).toBe("Each turn Wren draws three more cards than the course has blocks.");
+    expect(text("course.draw")).toBe("Each turn Wren draws three more cards than there are blocks.");
     expect(text("course.guard-first")).toContain("Batter strikes walls 3 times as hard");
     expect(text("course.face")).toContain("no more than two below the seam's metal");
   });

@@ -497,7 +497,7 @@ function standsRule(t: CourseTuning): string {
   const one = beside.length === 1;
   // ADDENDUM-12 (2026-12-19): with the trader's Prospector's Lamp the list grew past text.rule-sentence's count, so what
   // they do beside the course is a sentence of its own.
-  return `${first} ${upFirst(listOf(beside.map(aName)))} ${one ? "keeps its block only for the Work it is laid. Then it stands beside the course: it holds no block, it activates there" : "keep their block only for the Work they are laid. Then they stand beside the course: they hold no block, they activate there"} as each later Work starts, and a light there still lights.`;
+  return `${first} ${upFirst(listOf(beside.map(aName)))} ${one ? "keeps its block only for the Work it is laid. Then it stands beside the blocks: it holds no block, it activates there" : "keep their block only for the Work they are laid. Then they stand beside the blocks: they hold no block, they activate there"} as each later Work starts, and a light there still lights.`;
 }
 
 /** Rule course.spike: the spikes that grow and those that read a count, by their data, in the order of their names. */
@@ -525,7 +525,7 @@ function temperRule(t: CourseTuning): string {
   const end = `${temperCopiesWords(t)} It rings as it is laid and in each Work it lifts a tool.`;
   if (TEMPER_BESIDE) {
     const set = t.temperSet === "fewer" ? `In the Work it is laid it lifts only the tools to its right, one step fewer: ${lifts(2, true)} for two, ${lifts(3, true)} for three.` : t.temperSet === "waits" ? "In the Work it is laid it lifts nothing." : "In the Work it is laid it lifts only the tools to its right, as much as later.";
-    return `Temper keeps its block for the Work it is laid, then stands beside the course. As each later Work starts, every tool laid gains levels by the tools laid: ${steps}. ${counted} ${set} ${end}`;
+    return `Temper keeps its block for the Work it is laid, then stands beside the blocks. As each later Work starts, every tool laid gains levels by the tools laid: ${steps}. ${counted} ${set} ${end}`;
   }
   const set = t.temperSet === "fewer" ? ` In the Work it is laid it lifts them one step fewer: ${lifts(2, true)} for two, ${lifts(3, true)} for three.` : t.temperSet === "waits" ? " In the Work it is laid it lifts nothing." : "";
   // 2026-12-23 (`temperShape` "same", `temperGrows`): one step by its own metal in the Work it is laid, and once more in each after.
@@ -546,7 +546,7 @@ const foldCopiesWords = (t: CourseTuning): string => (t.foldCopies === "add" ? "
 // A3 r2 (the true-text W6): written for six roads, where it was three; each scaler's card says its own numbers, and the
 // lights count beside the course too.
 const countRule = (): string =>
-  `Each scaler counts its own kind, and its card says its numbers. Drive Home counts the Cairns standing, Raise the Fold the other walls standing from the second, and Temper ${COURSE_TUNING.temperShape === "same" ? "the Works it has stood" : `the tools ${TEMPER_BESIDE ? "laid in the Work" : "to its right"}`}. A tool counts as one, or as many as its card says; the card after Sharpen is one for that Work alone, from its start. A card that counts what stands reads the course as it activates: a thing built to its left this Work counts, one laid to its right does not yet, and a wall that is down or gone counts for nothing. Lights count beside the course too; Cairns and walls count only on it. Drive Home's hits are separate: a hit that fells the front foe passes the next one on.`;
+  `Each scaler counts its own kind, and its card says its numbers. Drive Home counts the Cairns standing, Raise the Fold the other walls standing from the second, and Temper ${COURSE_TUNING.temperShape === "same" ? "the Works it has stood" : `the tools ${TEMPER_BESIDE ? "laid in the Work" : "to its right"}`}. A tool counts as one, or as many as its card says; the card after Sharpen is one for that Work alone, from its start. A card that counts what stands reads the blocks as it activates: a thing built to its left this Work counts, one laid to its right does not yet, and a wall that is down or gone counts for nothing. Lights count beside the blocks too; Cairns and walls count only on it. Drive Home's hits are separate: a hit that fells the front foe passes the next one on.`;
 
 /**
  * Rule course.found-draw (B12): the found cards' draw, read off the pack's `DRAW_PER_FOUND` (the content sets the
@@ -557,7 +557,7 @@ const foundDrawRule = (): string =>
 
 /** 6.1's rules, one entry each, with its text. */
 const RULES: readonly MechRule[] = [
-  { id: "course.work-order", text: "Work activates the cards on the course once, from left to right: each laid card once in its block, and every built thing, the one built this turn included." },
+  { id: "course.work-order", text: "Work activates the cards on the blocks once, from left to right: each laid card once in its block, and every built thing, the one built this turn included." },
   { id: "course.width", text: "A card takes as many touching free blocks as its width. Width is its only cost: there is no energy, and no card is played alone." },
   { id: "course.next", text: "\"Next\" is the block just right of a card's last block; with nothing there the effect does nothing. \"To the right\" is every block right of it. No card changes a card to its left unless its words say so." },
   { id: "course.tier", text: "A card activates at its level, raised by every level it gained to its left this Work. A gained level lasts this Work, stacks, and has no top. It raises the card's hits, its Guard, its walls, its Cracks and the ore it digs or counts. The levels, the lights and the cards a card gives go by its own metal, never by a level it was given. What stands keeps the level it last activated at until it activates again, and a card that adds to every dig keeps the highest it has activated at. A card that gains a level each time it activates keeps it for the rest of the fight." },
@@ -568,7 +568,7 @@ const RULES: readonly MechRule[] = [
   // A3 r1 (B1, B3): Temper and Light the Room keep their block for the fight; the sentence names what leaves it, by data.
   { id: "course.stands", text: standsRule(COURSE_TUNING) },
   // T5 r3 (LN32 (2), looker-screen S1): built things and rime filled the course, and only an empty Work was left.
-  { id: "course.full", text: "When no block is free, the course is full: a card may be laid over a thing that stands. The thing goes to the discard pile as the Work starts, and the card takes its block." },
+  { id: "course.full", text: "When no block is free, a card may be laid over a thing that stands. The thing goes to the discard pile as the Work starts, and the card takes its block." },
   // A3 r1 S16 (Turf Wall's `fall`): a wall whose card says it lies flat does so as a spike that is a wall does.
   { id: "course.wall-flat", text: "A wall at no health breaks: it goes to the discard pile, and its block is free. Raise the Fold, and a wall whose card says it stands up again, keep their block instead. Each takes no hit while it is down, and stands up again when it next activates." },
   // Round 5 (16.0 item 7): a spike grows or counts, never both, never neither (`check` holds it).
@@ -603,7 +603,7 @@ const RULES: readonly MechRule[] = [
   { id: "course.forge", text: forgeRule(COURSE_TUNING) },
   // A3 r1 S45: Keld's Heirloom's step and Keld's Commission's raises for nothing (forge.ts `raiseOf`).
   { id: "course.forge-more", text: "Keld's Heirloom rises two levels a raise, both for one raise's price, past the metal of the ore it is paid in. A raise the forge owes costs no ore, and is for a card below the metal of the act's own seams." },
-  { id: "course.draw", text: COURSE_TUNING.draw === "over" ? `Each turn Wren draws ${numberWord(COURSE_TUNING.drawOver)} more cards than the course has blocks.` : `Each turn Wren draws ${numberWord(COURSE_TUNING.drawFixed)} cards.` },
+  { id: "course.draw", text: COURSE_TUNING.draw === "over" ? `Each turn Wren draws ${numberWord(COURSE_TUNING.drawOver)} more cards than there are blocks.` : `Each turn Wren draws ${numberWord(COURSE_TUNING.drawFixed)} cards.` },
   // A3 r1 (B12): the distinct-reward draw.
   { id: "course.found-draw", text: foundDrawRule() },
   // Round 6 (2.12, promise 20). T5 r9 (looker-first-timer F3): no light that lights nothing. 2026-12-23: and no spike first.
@@ -620,11 +620,11 @@ const RULES: readonly MechRule[] = [
   { id: "light.fell", text: "On the meadow the front foe stands in the light of Wren's lamp, and stays in it for that turn if another steps in front of it. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls. A light lights every foe." },
   // T5 r2 (LN27): the meadow's first foes ask for an order.
   // A1 (text.rule-sentence): its first sentence split in two.
-  { id: "course.snaps", text: "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number. The snap is a hit of its own: it meets her Guard even from the dark, and Rise adds nothing to it. A wall laid to the left of the hits stands before they land. A foe the hit fells or stops still does not snap, nor does one struck by what stood before this Work. The Den Mother snaps past any wall, and only Guard meets it." },
+  { id: "course.snaps", text: "A foe that snaps, struck by a card laid this Work while no wall stands on the blocks, snaps back at Wren at once for its number. The snap is a hit of its own: it meets her Guard even from the dark, and Rise adds nothing to it. A wall laid to the left of the hits stands before they land. A foe the hit fells or stops still does not snap, nor does one struck by what stood before this Work. The Den Mother snaps past any wall, and only Guard meets it." },
   { id: "light.fell-shy", text: "On the meadow a night thing in the dark shies once when a set-down light first falls on it, or as it comes in to a standing light: it loses its next move." },
   // A light settles a thing: it is not Ravenous, and nothing more (2.11; the text half of ask T7-sleep-words).
   { id: "light.salt", text: "In the caves every unlit night thing is Ravenous: each of its hits deals more. A light settles it, and it is no longer Ravenous." },
-  { id: "light.hall", text: "In the Old Country the starlight is too dim to read a move by: no foe's intent shows until a light stands. What a foe does on the course, or to a light, shows all the same, and so does a move that is none of those it repeats." },
+  { id: "light.hall", text: "In the Old Country the starlight is too dim to read a move by: no foe's intent shows until a light stands. What a foe does on the blocks, or to a light, shows all the same, and so does a move that is none of those it repeats." },
   // T3 round 3 (LN53; 2.11, promise 27): the dark's answer a player can see. The order is the foe's own pattern in the
   // content, which `observe` never hides; the content's `movesShown` has the text game list it (LN67), and the plate
   // that lists it on the fight screen is ask T3-moves-order.
@@ -640,7 +640,7 @@ function mended(es: EncSim, n: number, by: EnemyUid): number {
 }
 
 /** What a foe's own rule does in its move's place, as the move it shows says it; the rule itself does it (course/foes). */
-const ASIDE_TEXT: Readonly<Record<string, string>> = { eats: "eats your newest light", fells: "brings down what has stood longest on your course" };
+const ASIDE_TEXT: Readonly<Record<string, string>> = { eats: "eats your newest light", fells: "brings down what has stood longest on your blocks" };
 
 export const course: Mechanic = {
   id: COURSE,
@@ -750,7 +750,7 @@ export const course: Mechanic = {
     },
   },
   // Said once on the hand's line (protocol text.ts); plain words, no rule id (LN34).
-  canPlay: () => "each card is laid on the course, and activates when you Work",
+  canPlay: () => "each card is laid on a block, and activates when you Work",
   endTurn: {
     none: () => "",
     menu: (es) => ["", ...grown(rowView(es, courseOf(es)), []).map(payloadOf)],

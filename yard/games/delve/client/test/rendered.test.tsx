@@ -2358,7 +2358,7 @@ describe("Guard, where Wren first gets it (looker-first-timer F4)", () => {
   it("says what Guard does, and never 'left' of Guard she did not have", () => {
     const line = nextLine({ hp: 68, block: 6, snapped: 0, struck: 0, hits: 4, next: 68, kept: 0 }, 0, false);
     expect(line).not.toMatch(/Guard left/);
-    expect(line).toContain("The course leaves you 68 health and 6 Guard.");
+    expect(line).toContain("Your Work leaves you 68 health and 6 Guard.");
     expect(line).toContain(GUARD_LINE);
     // On a card it is the word Guard that says it, pointed at (the page's keywords).
     expect(client.words.keywords?.["Guard"]).toBe(GUARD_LINE);

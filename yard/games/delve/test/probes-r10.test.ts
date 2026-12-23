@@ -122,7 +122,7 @@ describe("ask T7-refusal-fit: a refused lay names only the places the card fits,
     const problem = (row: string) => payloadsOf(courseFixture).problem(readCourse(s), row);
     const [m] = inHand(s, "mattock");
     const [p] = inHand(s, "pick");
-    expect(problem(`${m}@0`)).toBe("Mattock is 2 blocks wide, and Drystone Wall is on block 2, so Mattock fits nowhere on the course now");
+    expect(problem(`${m}@0`)).toBe("Mattock is 2 blocks wide, and Drystone Wall is on block 2, so Mattock fits on no block now");
     // A Pick one block wide fits the one free block, and is sent there.
     expect(problem(`${p}@1`)).toBe("Drystone Wall is on block 2, so lay Pick on block 1");
     expect(problem(`${p}@0`)).toBeNull();

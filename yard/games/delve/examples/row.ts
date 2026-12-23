@@ -92,7 +92,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
           { check: "energy", is: 0 },
           { check: "canPlay", card: "Mattock", is: false },
           refused("{Mattock}@0,{PickA}@2,{BraceA}@3", null),
-          refused("{PickA}@0,{BraceA}@1,{Mattock}@3", "Mattock is 2 blocks wide, so from block 4 it runs past the course's 4 blocks"),
+          refused("{PickA}@0,{BraceA}@1,{Mattock}@3", "Mattock is 2 blocks wide, so from block 4 it runs past the last of 4 blocks"),
         ],
       },
       work("{Mattock}@0,{PickA}@2,{BraceA}@3"),
@@ -160,7 +160,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "beside",
-    title: "A Lampstone leaves its block after the Work it is laid and stands beside the course, where it still lights the Digger behind the front",
+    title: "A Lampstone leaves its block after the Work it is laid and stands beside the blocks, where it still lights the Digger behind the front",
     teaches: [],
     // Under the Floor: two Diggers; on the meadow the one behind the front stands in the dark.
     setup: fight(3, [card("PickA", "pick"), card("Lamp", "lamp"), card("BraceA", "brace"), card("PickB", "pick")], { enemies: { DiggerA: 1, DiggerB: 2 } }),
@@ -386,7 +386,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   // ---- course.draw (a pile) ---------------------------------------------------------------------------------------
   {
     id: "draw",
-    title: "Wren draws six cards on the meadow's four blocks, and seven once a Set a Prop makes the course five",
+    title: "Wren draws six cards on the meadow's four blocks, and seven once a Set a Prop makes them five",
     teaches: [],
     setup: fight(
       4,

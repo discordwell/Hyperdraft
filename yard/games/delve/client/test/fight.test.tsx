@@ -665,13 +665,13 @@ describe("a waiting figure's words", () => {
   // next turn or the turn after; a won fight cancels it (2.10).
   // 2026-12-22 (noise/waits.ts): what waits still goes on to the act's boss.
   it("says who a row that ends the fight sends on to the boss, and what waited steps in front of him", () => {
-    expect(waitingWords(wolf, true, false, null, false, "the Great Tor")).toBe("The course as laid ends the fight first, so it goes on ahead and waits with the Great Tor, with 20 health.");
-    expect(waitingWords({ ...wolf, from: "cleared" }, true, false, null, false, "the Great Tor")).toBe("The course as laid ends the fight, so it never comes in.");
+    expect(waitingWords(wolf, true, false, null, false, "the Great Tor")).toBe("Your cards as laid end the fight first, so it goes on ahead and waits with the Great Tor, with 20 health.");
+    expect(waitingWords({ ...wolf, from: "cleared" }, true, false, null, false, "the Great Tor")).toBe("Your cards as laid end the fight, so it never comes in.");
     // One waits with the boss already: what goes on makes him heavier, and no second one waits (a fresh player, 2026-12-23).
     const eel = (hp: number, rise: number) => ({ kind: "delve_eel", name: "Lake Eel", level: 1, hp, rise, hit: 14 + rise });
     const joins = { was: eel(196, 4), who: eel(213, 6) };
     const heavier = "The Lake Eel waiting with the Mason comes with 213 health, not 196, and each hit 6 harder, not 4.";
-    expect(waitingWords(wolf, true, false, null, false, "the Mason", joins)).toBe(`The course as laid ends the fight first, so it goes on ahead. ${heavier}`);
+    expect(waitingWords(wolf, true, false, null, false, "the Mason", joins)).toBe(`Your cards as laid end the fight first, so it goes on ahead. ${heavier}`);
     const woke = { kind: "delve_crawler", name: "Crawler", level: 1, hp: 84, rise: 0 };
     const after = (j: typeof joins | null) => wakesOf({ won: true, noise: { woke, ahead: "the Mason", owed: woke, joins: [j] } as unknown as NoiseView });
     expect(wakeWords(after(joins)!).line).toBe(`A Crawler (84 health) is awake as the fight is won, so it goes on ahead. ${heavier}`);
@@ -698,7 +698,7 @@ describe("a waiting figure's words", () => {
   });
   it("says a row that ends the fight keeps out what waits", () => {
     for (const w of [wolf, { ...wolf, id: "wave0", from: "wave" as const }, { ...wolf, id: "wave0", from: "cleared" as const }]) {
-      expect(waitingWords(w, true)).toBe("The course as laid ends the fight, so it never comes in.");
+      expect(waitingWords(w, true)).toBe("Your cards as laid end the fight, so it never comes in.");
       expect(waitingWords(w, false)).toMatch(/comes in/);
     }
   });
@@ -926,8 +926,8 @@ describe("a light laid in the Work being replayed", () => {
     expect(lightFired(at(k + 1))).toBe(true);
     expect(darkIn(at(k + 1)), "lit once it has activated").toEqual([]);
     // Before Work, a dark foe's mark says the light laid lights it.
-    expect(marksOf(dark[0], "fell", { laid: true, lost: false }).find((x) => x.glyph === "dark")!.tip.line).toContain("The light on your course lights it when it activates.");
-    expect(marksOf(dark[0], "fell", null).find((x) => x.glyph === "dark")!.tip.line).not.toContain("The light on your course");
+    expect(marksOf(dark[0], "fell", { laid: true, lost: false }).find((x) => x.glyph === "dark")!.tip.line).toContain("The light on your blocks lights it when it activates.");
+    expect(marksOf(dark[0], "fell", null).find((x) => x.glyph === "dark")!.tip.line).not.toContain("The light on your blocks");
   });
 });
 
@@ -1164,10 +1164,10 @@ describe("a drop and a key", () => {
     const sent: unknown[] = [];
     const key = (k: string, mods: Partial<KeyboardEvent> = {}) => ({ key: k, ctrlKey: false, metaKey: false, altKey: false, ...mods }) as KeyboardEvent;
     // T7 r11 fixer, 2026-12-11 (looker-screen 5): a Work pressed shuts the tooltip open over it, by W as by a press.
-    tips.show(tips.id(), { title: "Work", line: "Everything on the course activates." }, {} as HTMLElement, false);
+    tips.show(tips.id(), { title: "Work", line: "Everything on the blocks activates." }, {} as HTMLElement, false);
     expect(views.keys!(key("w"), m, (x) => sent.push(x))).toBe(true);
     expect(tips.get()).toBeNull();
-    tips.show(tips.id(), { title: "Work", line: "Everything on the course activates." }, {} as HTMLElement, false);
+    tips.show(tips.id(), { title: "Work", line: "Everything on the blocks activates." }, {} as HTMLElement, false);
     workPressed();
     expect(tips.get()).toBeNull();
     expect(sent).toEqual([{ kind: "act", key: KEY.work }]);

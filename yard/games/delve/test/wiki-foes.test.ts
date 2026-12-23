@@ -89,7 +89,7 @@ describe("the page of a foe that asks something of its own in one room", () => {
     for (const { c, id, as } of rooms) {
       const parts = wikiData.own!.enemyParts!(id);
       expect(parts.find((p) => p.title === `In ${c.name}`)?.lines).toEqual(ruleOf(as));
-      expect(parts.find((p) => p.title === "On the course")?.lines).toEqual(expect.arrayContaining([...ruleOf(id)]));
+      expect(parts.find((p) => p.title === "On the blocks")?.lines).toEqual(expect.arrayContaining([...ruleOf(id)]));
     }
   });
 });

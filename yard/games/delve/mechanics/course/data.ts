@@ -357,7 +357,7 @@ export function rowWords(es: EncSim, c: CourseState): RowWords {
       if (by !== null) return `${foeName(es, by)} holds block ${b + 1}`;
       if (s === undefined) return `block ${b + 1} is frozen`;
       const there = `${named(s.uid)} is on block ${b + 1}`;
-      return fits.length === 0 ? `${there}, so ${named(uid)} fits nowhere on the course now` : `${there}, so lay ${named(uid)} on ${fitWords(fits)}`;
+      return fits.length === 0 ? `${there}, so ${named(uid)} fits on no block now` : `${there}, so lay ${named(uid)} on ${fitWords(fits)}`;
     },
   };
 }

@@ -1298,7 +1298,7 @@ const NIGHT: Readonly<Record<Place, string>> = {
  * wolf before the light, and the wolf behind it, marked to lose its move, bit the wall for 8).
  */
 // The course by its name, as the cards and Work call it (T7 r5 fixer, 2026-12-09, looker-first-timer F8).
-export const NIGHT_ROW: Readonly<Record<"lost" | "kept", string>> = { lost: "The light on your course does that.", kept: "The light on your course won't do that." };
+export const NIGHT_ROW: Readonly<Record<"lost" | "kept", string>> = { lost: "The light on your blocks does that.", kept: "The light on your blocks won't do that." };
 
 /** The light laid in the row as the forecast reads it for one foe: none laid, or laid and whether it takes the foe's move. */
 export type RowLight = { readonly laid: boolean; readonly lost: boolean };
@@ -1325,7 +1325,7 @@ export function marksOf(f: CourseView["foes"][number] | undefined, place: Place,
   if (f.front) out.push({ glyph: "front", n: null, tip: { title: "The front foe", line: "Your hits strike it first, unless a card says otherwise." } });
   // A light laid in the row lights it when it fires, and the mark says so before Work (T7 r6 fixer, 2026-12-09,
   // looker-first-timer F8: a dark foe's tag said nothing of the light reaching it).
-  const lights = !f.lit && light?.laid === true ? { ...unlit, line: `${unlit.line} The light on your course lights it when it activates.` } : unlit;
+  const lights = !f.lit && light?.laid === true ? { ...unlit, line: `${unlit.line} The light on your blocks lights it when it activates.` } : unlit;
   out.push(f.lit ? { glyph: "lit", n: null, tip: { title: "Lit", line: "In the light, so you can see what it will do." } } : { glyph: "dark", n: null, ...(place === "fell" && !hat ? { does: DARK_DOES.fell.filter((g) => g !== "unread") } : {}), tip: lights });
   const row = place === "fell" && !f.lit && light?.laid === true ? ` ${light.lost ? NIGHT_ROW.lost : NIGHT_ROW.kept}` : "";
   if (f.night) out.push({ glyph: "night", n: null, tip: { title: "A night thing", line: place === "fell" && f.lit ? NIGHT_LIT_FELL : `${hat && place === "salt" ? NIGHT.hall : NIGHT[place]}${row}` } });
@@ -1407,7 +1407,7 @@ function reachLine(reach: Reach, unseen: boolean): string {
   const one = reach.moves.length === 1;
   const said = listed(reachNames(reach.moves, "its"));
   const pass = `${said.charAt(0).toUpperCase()}${said.slice(1)} ${one ? "reaches" : "reach"} past your walls`;
-  if (reach.held) return `${pass}, but a card on your course makes them take it this turn.`;
+  if (reach.held) return `${pass}, but a card on your blocks makes them take it this turn.`;
   return unseen ? `${pass}, and from the dark past your Guard too.` : `${pass}. Your Guard still takes ${one ? "it" : "them"} first.`;
 }
 
@@ -2212,7 +2212,7 @@ export function scaleWords(name: string, s: Scale, size: number, bar = ""): Said
     case "hitStanding":
       return {
         title: `${name}: ${plural(s.count, "Cairn", "Cairns")}`,
-        line: s.count === 0 ? `No Cairn stands on the course when it activates, so it hits for ${size}. Each Cairn standing makes it hit harder.` : `${s.count === 1 ? "One Cairn counts" : `${s.count} Cairns count`} when it activates, so it hits for ${size * s.times}.`,
+        line: s.count === 0 ? `No Cairn stands on the blocks when it activates, so it hits for ${size}. Each Cairn standing makes it hit harder.` : `${s.count === 1 ? "One Cairn counts" : `${s.count} Cairns count`} when it activates, so it hits for ${size * s.times}.`,
       };
     case "countLaid": {
       const more = s.of - s.count;
