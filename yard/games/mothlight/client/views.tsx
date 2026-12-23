@@ -21,7 +21,7 @@ import { Boat } from "./boat.tsx";
 import { Fight, endTurnKey, framedOf } from "./fight.tsx";
 import { layerOf } from "./grid.tsx";
 import { withLesson } from "./lesson/page.tsx";
-import { Deck } from "./pages/deck.tsx";
+import { Deck, PilesOf } from "./pages/deck.tsx";
 import { windowIn } from "./phone/edges.ts";
 import { PhoneFightPage } from "./phone/fight.tsx";
 import { phoneFight } from "./phone/layout.ts";
@@ -166,7 +166,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     rest: at(Run),
     services: { fence: at(Fence), study: at((p) => <Study {...p} bar={<Bar {...p} />} />) },
     ending: at(Ending),
-    drawers: { deck: Deck },
+    drawers: { deck: Deck, draw: PilesOf("draw"), discard: PilesOf("discard"), burned: PilesOf("burned"), piles: PilesOf("draw", "discard", "burned") },
     settings: SettingsPage,
     route,
     over: (m) => (m.chart ? { name: "chart", view: at(ChartOpen) } : m.scene < scenePictures(pageObs(m)).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView } : null),
