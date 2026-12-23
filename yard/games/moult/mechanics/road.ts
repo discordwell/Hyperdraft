@@ -46,7 +46,11 @@ export type Gain =
   | { readonly cast: number; readonly lasts: Lasts }
   | { readonly foesCracked: number; readonly lasts: Lasts } | { readonly foesLeaking: number; readonly lasts: Lasts };
 
-export type Choice = { readonly label: string; readonly pays: readonly Cost[]; readonly gets: readonly Gain[] };
+export type Choice = {
+  readonly label: string; readonly pays: readonly Cost[]; readonly gets: readonly Gain[];
+  /** The last thing said or seen there, on the page that shows what the choice did. None where there is nothing worth saying. */
+  readonly after?: string;
+};
 export type EventDef = {
   /** Small letters and dashes. */
   readonly id: string;
@@ -65,7 +69,9 @@ export type EventDef = {
 type Effect = "wears" | "limb" | "holds" | "might" | "cast" | "foesWear" | "foesMight" | "foesCracked" | "foesLeaking";
 export type Owed = { readonly what: Effect; readonly n: number; readonly lasts: Lasts; readonly from: string };
 type Met = { readonly act: number; readonly stop: string; readonly event: string; readonly choice: number | "leave" };
-type Road = { readonly met: readonly Met[]; readonly owed?: readonly Owed[] };
+/** What the last choice did, thing by thing, as it was done. */
+type Did = { readonly act: number; readonly stop: string; readonly event: string; readonly choice: number; readonly pays: readonly Told[]; readonly gets: readonly Told[] };
+type Road = { readonly met: readonly Met[]; readonly owed?: readonly Owed[]; readonly did?: Did };
 const roadOf = (r: Json | null | undefined): Road => ({ met: [], ...((r ?? {}) as Partial<Road>) });
 
 // ---- which event ----------------------------------------------------------------------------------------------------
@@ -122,6 +128,10 @@ export type Told = {
   readonly glyph: "health" | "most" | "gold" | "shell" | "limb" | "holds" | "might" | "cast" | "cracked" | "leaking" | "upgrade" | "remove" | "card" | "relic" | "jar";
   readonly n: number | null;
   readonly text: string;
+  /** The same once it is done. */
+  readonly done: string;
+  /** Each card it upgrades, as it is and as it will be. */
+  readonly cards?: readonly { readonly id: CardId; readonly from: number; readonly to: number }[];
   readonly card?: { readonly id: CardId; readonly tier: number };
   readonly relic?: RelicId;
   readonly jar?: string;
@@ -131,37 +141,59 @@ const list = (xs: readonly string[]): string => (xs.length < 2 ? (xs[0] ?? "") :
 const inFights = (lasts: Lasts): string => (lasts === "run" ? "in every fight from now on" : lasts === 1 ? "in your next fight" : `in your next ${lasts} fights`);
 const starts = (lasts: Lasts): string => (lasts === "run" ? "every fight from now on" : lasts === 1 ? "your next fight" : `your next ${lasts} fights`);
 const nameOf = (game: Game, id: string): string => game.content.cards[cardId(id)]?.name ?? id;
+/** A card of her deck by its name: "a Plate" where she has more than one, so that nobody reads it as all of them. */
+function oneOf(game: Game, run: RunState, id: string): string {
+  const name = nameOf(game, id);
+  if (deckCards(run).filter((c) => c.card === cardId(id) && c.lifetime === "run").length < 2) return name;
+  return /^(An?|The|One|Two|All) /.test(name) ? `one ${name}` : `${/^[AEIOU]/.test(name) ? "an" : "a"} ${name}`;
+}
+const Upper = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 
 export function tell(game: Game, run: RunState, stop: MapStop, x: Cost | Gain, cost: boolean): Told {
-  if ("health" in x) return { glyph: "health", n: x.health, text: cost ? `Lose ${x.health} health` : `Heal ${Math.min(x.health, Math.max(0, run.maxHp - run.hp))}` };
-  if ("gold" in x) return { glyph: "gold", n: x.gold, text: cost ? `Pay ${x.gold} gold` : `Get ${x.gold} gold` };
-  if ("most" in x) return { glyph: "most", n: x.most, text: `${cost ? "Lose" : "Gain"} ${x.most} max health` };
-  if ("curse" in x) return { glyph: "card", n: null, text: `${nameOf(game, x.curse)} joins your deck`, card: { id: cardId(x.curse), tier: 0 } };
-  if ("card" in x) return { glyph: "card", n: null, text: cost ? `Give up ${nameOf(game, x.card)}` : `Get ${nameOf(game, x.card)}`, card: { id: cardId(x.card), tier: cost ? (copyOf(run, x.card)?.tier ?? 0) : 0 } };
-  if ("without" in x) return { glyph: "remove", n: null, text: `A ${nameOf(game, x.without)} goes from your deck`, card: { id: cardId(x.without), tier: copyOf(run, x.without)?.tier ?? 0 } };
+  if ("health" in x) {
+    const n = cost ? x.health : Math.min(x.health, Math.max(0, run.maxHp - run.hp));
+    return { glyph: "health", n: x.health, text: `${cost ? "Lose" : "Heal"} ${n}${cost ? " health" : ""}`, done: cost ? `${n} health lost` : `${n} health back` };
+  }
+  if ("gold" in x) return { glyph: "gold", n: x.gold, text: cost ? `Pay ${x.gold} gold` : `Get ${x.gold} gold`, done: cost ? `${x.gold} gold paid` : `${x.gold} gold` };
+  if ("most" in x) return { glyph: "most", n: x.most, text: `${cost ? "Lose" : "Gain"} ${x.most} max health`, done: `${x.most} ${cost ? "less" : "more"} max health` };
+  const joins = (id: CardId, tier: number, text: string): Told => ({ glyph: "card", n: null, text, done: `${nameOf(game, id)} is in your deck`, card: { id, tier } });
+  const goes = (glyph: "card" | "remove", id: string, text: string): Told => ({ glyph, n: null, text, done: `${Upper(oneOf(game, run, id))} is gone from your deck`, card: { id: cardId(id), tier: copyOf(run, id)?.tier ?? 0 } });
+  if ("curse" in x) return joins(cardId(x.curse), 0, `${nameOf(game, x.curse)} joins your deck`);
+  if ("card" in x) return cost ? goes("card", x.card, `Give up ${oneOf(game, run, x.card)}`) : joins(cardId(x.card), 0, `Get ${nameOf(game, x.card)}`);
+  if ("without" in x) return goes("remove", x.without, `${Upper(oneOf(game, run, x.without))} goes from your deck`);
+  const nothing = (glyph: Told["glyph"], text = "Nothing"): Told => ({ glyph, n: null, text, done: text });
   if ("draft" in x) {
     const id = drafted(game, run, stop, x.draft);
-    return id === null ? { glyph: "card", n: null, text: "Nothing" } : { glyph: "card", n: null, text: `Get ${nameOf(game, id)}`, card: { id, tier: 0 } };
+    return id === null ? nothing("card") : joins(id, 0, `Get ${nameOf(game, id)}`);
   }
-  if ("better" in x) {
-    const cards = bettered(game, run, stop, x.better);
-    return { glyph: "upgrade", n: cards.length, text: cards.length === 0 ? "Nothing left to upgrade" : `Upgrade ${list(cards.map((c) => nameOf(game, c.card)))}`, ...(cards.length === 1 ? { card: { id: cards[0]!.card, tier: cards[0]!.tier + 1 } } : {}) };
+  if ("better" in x || "betterCard" in x) {
+    const one = "better" in x ? undefined : copyOf(run, x.betterCard);
+    const cards = "better" in x ? bettered(game, run, stop, x.better) : one === undefined ? [] : [one];
+    if (cards.length === 0) return nothing("upgrade", "Nothing left to upgrade");
+    // Two of one card are said as two.
+    const names = [...new Set(cards.map((c) => c.card))].map((id) => { const n = cards.filter((c) => c.card === id).length; return n === 1 ? oneOf(game, run, id) : `${n} of your ${nameOf(game, id)} cards`; });
+    const [c] = cards as [(typeof cards)[number]];
+    return { glyph: "upgrade", n: cards.length, text: `Upgrade ${list(names)}`, done: `${Upper(list(names))} ${cards.length === 1 ? "is" : "are"} upgraded`, cards: cards.map((k) => ({ id: k.card, from: k.tier, to: k.tier + 1 })), ...(cards.length === 1 ? { card: { id: c.card, tier: c.tier + 1 } } : {}) };
   }
-  if ("betterCard" in x) return { glyph: "upgrade", n: null, text: `Upgrade ${nameOf(game, x.betterCard)}`, card: { id: cardId(x.betterCard), tier: (copyOf(run, x.betterCard)?.tier ?? 0) + 1 } };
   if ("relic" in x || "find" in x) {
     const id = "relic" in x ? relicId(x.relic) : found(game, run, stop);
-    return id === null ? { glyph: "relic", n: null, text: "Nothing" } : { glyph: "relic", n: null, text: `Get ${game.content.relics[id]?.name ?? id}`, relic: id };
+    if (id === null) return nothing("relic");
+    const name = game.content.relics[id]?.name ?? id;
+    return { glyph: "relic", n: null, text: `Get ${name}`, done: `You have ${name}`, relic: id };
   }
-  if ("jar" in x) return { glyph: "jar", n: null, text: `Get ${game.content.favors?.[favorId(x.jar)]?.name ?? x.jar}`, jar: x.jar };
-  if ("wears" in x) return { glyph: "shell", n: x.wears, text: `Walk into ${starts(x.lasts)} wearing ${x.wears} ${cost ? "less" : "more"} Shell` };
-  if ("limb" in x) return { glyph: "limb", n: x.limb, text: `Walk into ${starts(x.lasts)} ${x.limb === 1 ? "a limb" : `${x.limb} limbs`} short` };
-  if ("holds" in x) return { glyph: "holds", n: x.holds, text: `Your shell holds ${x.holds} ${cost ? "less" : "more"} ${inFights(x.lasts)}` };
-  if ("might" in x) return { glyph: "might", n: x.might, text: `Walk into ${starts(x.lasts)} with ${x.might} Might` };
-  if ("cast" in x) return { glyph: "cast", n: x.cast, text: `A cast with ${x.cast} Shell in it lies there as ${starts(x.lasts)} ${typeof x.lasts === "number" && x.lasts > 1 ? "begin" : "begins"}` };
-  if ("foesWear" in x) return { glyph: "shell", n: x.foesWear, text: `Every foe wears ${x.foesWear} Shell as ${starts(x.lasts)} ${typeof x.lasts === "number" && x.lasts > 1 ? "begin" : "begins"}` };
-  if ("foesMight" in x) return { glyph: "might", n: x.foesMight, text: `Every foe has ${x.foesMight} Might ${inFights(x.lasts)}` };
-  if ("foesCracked" in x) return { glyph: "cracked", n: x.foesCracked, text: `Every foe starts ${starts(x.lasts)} Cracked ${x.foesCracked}` };
-  return { glyph: "leaking", n: x.foesLeaking, text: `Every foe starts ${starts(x.lasts)} Leaking ${x.foesLeaking}` };
+  if ("jar" in x) { const name = game.content.favors?.[favorId(x.jar)]?.name ?? x.jar; return { glyph: "jar", n: null, text: `Get ${name}`, done: `You have ${name}`, jar: x.jar }; }
+  // What waits in the fights ahead is said the same way after as before.
+  const waits = (glyph: Told["glyph"], n: number, text: string): Told => ({ glyph, n, text, done: text.replace(/^Walk into/, "You walk into") });
+  const begins = typeof x.lasts === "number" && x.lasts > 1 ? "begin" : "begins";
+  if ("wears" in x) return waits("shell", x.wears, `Walk into ${starts(x.lasts)} wearing ${x.wears} ${cost ? "less" : "more"} Shell`);
+  if ("limb" in x) return waits("limb", x.limb, `Walk into ${starts(x.lasts)} ${x.limb === 1 ? "a limb" : `${x.limb} limbs`} short`);
+  if ("holds" in x) return waits("holds", x.holds, `Your shell holds ${x.holds} ${cost ? "less" : "more"} ${inFights(x.lasts)}`);
+  if ("might" in x) return waits("might", x.might, `Walk into ${starts(x.lasts)} with ${x.might} Might`);
+  if ("cast" in x) return waits("cast", x.cast, `A cast with ${x.cast} Shell in it lies there as ${starts(x.lasts)} ${begins}`);
+  if ("foesWear" in x) return waits("shell", x.foesWear, `Every foe wears ${x.foesWear} Shell as ${starts(x.lasts)} ${begins}`);
+  if ("foesMight" in x) return waits("might", x.foesMight, `Every foe has ${x.foesMight} Might ${inFights(x.lasts)}`);
+  if ("foesCracked" in x) return waits("cracked", x.foesCracked, `Every foe starts ${starts(x.lasts)} Cracked ${x.foesCracked}`);
+  return waits("leaking", x.foesLeaking, `Every foe starts ${starts(x.lasts)} Leaking ${x.foesLeaking}`);
 }
 
 /** Why the run cannot pay this, or cannot have it; null when it can. */
@@ -279,9 +311,14 @@ export function roadHub(events: readonly EventDef[]): RoadHub {
       if (here === null || (c === undefined ? payload !== payloadOf(here.def, "leave") : whyNot(sim.game, run, here.stop, c) !== null)) throw new Error(`no event here takes ${payload} now`);
       const road = roadOf(r);
       const owed: Owed[] = [...(road.owed ?? [])];
-      const now = (xs: readonly (Cost | Gain)[], cost: boolean): void => xs.forEach((x) => { const o = settle(sim, here.stop, x, cost, here.def.name); if (o !== null) owed.push(o); });
-      if (c !== undefined) { now(c.pays, true); now(c.gets, false); }
-      return { ...road, met: [...road.met, { act: run.act, stop: here.stop.id, event: here.def.id, choice: c === undefined ? "leave" : way }], owed } as unknown as Json;
+      const now = (xs: readonly (Cost | Gain)[], cost: boolean): Told[] => xs.map((x) => {
+        const told = tell(sim.game, run, here.stop, x, cost), o = settle(sim, here.stop, x, cost, here.def.name);
+        if (o !== null) owed.push(o);
+        return told;
+      });
+      const at = { act: run.act, stop: here.stop.id, event: here.def.id };
+      const { did: _, ...before } = road, pays = c === undefined ? [] : now(c.pays, true), gets = c === undefined ? [] : now(c.gets, false);
+      return { ...before, met: [...road.met, { ...at, choice: c === undefined ? "leave" : way }], owed, ...(c === undefined ? {} : { did: { ...at, choice: way, pays, gets } }) } as unknown as Json;
     },
     trap: (_game, payload) => events.some((e) => e.choices.some((c, i) => payloadOf(e, i) === payload && c.pays.some((p) => !("gold" in p) && !("card" in p)))),
   };
@@ -398,4 +435,15 @@ export function eventAt(game: Game, state: GameState): EventAt | null {
       return { label: c.label, pays: c.pays.map((x) => tell(game, run, stop, x, true)), gets: c.gets.map((x) => tell(game, run, stop, x, false)), key: not === null ? keyOf(i) : null, not };
     }),
   };
+}
+
+/** What the choice she has just made did, while she still stands where she made it: the page of it, before the map. */
+export type CameAt = { readonly id: string; readonly name: string; readonly who: PersonId | null; readonly label: string; readonly pays: readonly Told[]; readonly gets: readonly Told[]; /** The last word there, or null. */ readonly after: string | null };
+
+export function cameAt(game: Game, state: GameState): CameAt | null {
+  const { run } = state, { did } = roadOf(run.mech?.[MOULT] ?? null);
+  if (did === undefined || state.screen.screen !== "board" || run.map === undefined || did.act !== run.act || stopAt(run.map)?.id !== did.stop) return null;
+  const def = (modulesOf(game).find((m) => m.id === MOULT)?.hub as Partial<RoadHub> | undefined)?.events?.find((e) => e.id === did.event), choice = def?.choices[did.choice];
+  if (def === undefined || choice === undefined) return null;
+  return { id: def.id, name: def.name, who: def.who ?? null, label: choice.label, pays: did.pays, gets: did.gets, after: choice.after ?? null };
 }
