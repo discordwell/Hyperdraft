@@ -296,7 +296,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   },
   takeThis: {
     as: "The ship and the wound both lose the smaller number. At 0 the wound is closed. What is left stays on her, open.",
-    own: "The ship is hurt as before. The wound bleeds this turn, unless another hand is on it.",
+    own: "The ship is hurt as before. Only the Wound Lifter lets go of the wound. A Clot stays on it and keeps it from bleeding; other hands stay and close it as the turn ends, and what they leave bleeds.",
     metal: "The ship is not hurt now. It bleeds by the whole number as each turn ends, for the rest of the fight. On her the wound is closed.",
   },
   secondBreakfast: {

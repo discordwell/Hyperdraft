@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { book, run, tongue } from "../content/index.ts";
 import { PARTS } from "../content/cards.ts";
 import { KINDS } from "../content/foes.ts";
+import { RESTS, rests } from "../content/parts/found.ts";
 import { die, loose } from "../rules/dice.ts";
 import { drawChart, gentle } from "../rules/chart.ts";
 import { rulesOf } from "../rules/reckon.ts";
@@ -16,7 +17,7 @@ import type { Made, Route, Step } from "../wiki/odds.ts";
 import { EXACT_ARMS, EXACT_FOES, EXACT_PARTS, EXACT_PEOPLE } from "../wiki/exact.ts";
 import { anySignal, buried, layGraveyard, layLifeboat, layPort, layWrecks, show, shownAt, sold, somebody } from "../rules/stock.ts";
 import { BESIDE, LATE, lockedIn, poolOf, reckon, roll, turnsOf } from "../wiki/odds.ts";
-import { BEGIN_RULES, ENTRIES, PART_IDS, RULE_LIST, STOPS, entryAt, groupsWith, holdsBack, leadsTo, linesOf, lookUp, onlyWith } from "../wiki/pages.ts";
+import { BEGIN_RULES, ENTRIES, PART_IDS, RULE_LIST, STOPS, carriersOf, entryAt, groupsWith, holdsBack, leadsTo, linesOf, lookUp, onlyWith } from "../wiki/pages.ts";
 import { RULES as LAW } from "../fight/engine.ts";
 import { EXAMPLE, RIBS } from "../wiki/fight.ts";
 import { nameOf as inFight } from "../fight/words.ts";
@@ -29,7 +30,7 @@ import { ACT_NAMES, exactOf, nameOf, sheetOf, signalName, taleOf } from "../wiki
 import { USUAL } from "../wiki/usual.ts";
 import { buildHandbook } from "../wiki/build.ts";
 import { trip, waterOf } from "../wiki/waters.ts";
-import { ARMS_SHOWN, CITY, FOLLOWS_SAY, PEOPLE_SAY, QUESTIONS, SHIPS_SAY, percents } from "../wiki/words.ts";
+import { ARMS_SHOWN, CITY, FOLLOWS_SAY, PARTS_SAY, PEOPLE_SAY, QUESTIONS, SHIPS_SAY, percents } from "../wiki/words.ts";
 import { begin, press as play, quick } from "./quick.ts";
 import { K, ask, board, end, night, press, allowed } from "./board.ts";
 
@@ -48,6 +49,16 @@ describe("the wiki", () => {
       expect(`${e.title} ${e.text}`, e.id).not.toMatch(/undefined|NaN|\[object|[{}]/);
       for (const to of leadsTo(e.text, e.id)) expect(entryAt.has(to), `${e.id} leads to ${to}`).toBe(true);
     }
+  });
+
+  it("says of a part that rests that it does not come, and names no ship for it", () => {
+    const met = reckon(book, ACT_NAMES.map(() => (["fight", "hard", "port", "graveyard", "signal"] as const).map((kind) => ({ kind }))), { held: 1, containers: 9 });
+    for (const id of RESTS) {
+      expect(at(`c:${id}`).text, id).toContain(PARTS_SAY.rests);
+      expect(carriersOf(id), id).toEqual([]);
+      expect(met.get(id)?.seen.at(-1), id).toBe(0);
+    }
+    for (const id of PART_IDS) if (!rests(id)) expect(at(`c:${id}`).text, id).not.toContain(PARTS_SAY.rests);
   });
 
   it("shows each ship on both difficulties", () => {

@@ -7,7 +7,7 @@ import { SIEGE, harderAt } from "../../rules/siege.ts";
 import type { Rank } from "../../rules/types.ts";
 import type { Chance as Odds, Made, Means, Route, Step } from "../../wiki/odds.ts";
 import { groupsOf, howMany, lockedIn, reckon, roll, turnsOf } from "../../wiki/odds.ts";
-import { ACTS, STOPS, entryAt, groupName } from "../../wiki/pages.ts";
+import { ACTS, STOPS, entryAt, groupName, rests } from "../../wiki/pages.ts";
 import { STOP_NAMES, book, endOf, nameOf } from "../../wiki/source.ts";
 import { CHECKED, USUAL } from "../../wiki/usual.ts";
 import type { Water } from "../../wiki/waters.ts";
@@ -155,7 +155,7 @@ export function RouteShelf() {
   const many = together === null ? null : howMany(together, slowPins, as === "able", upto);
 
   const chance = (id: string): number => odds.get(id)?.[as][upto] ?? 0;
-  const all = [...odds.keys()].filter((id) => entryAt.get(pageOf(id))?.later === false && (kind === "part") === (id in book.cards)).sort((a, b) => chance(b) - chance(a) || nameOf(a).localeCompare(nameOf(b)));
+  const all = [...odds.keys()].filter((id) => entryAt.get(pageOf(id))?.later === false && !rests(id) && (kind === "part") === (id in book.cards)).sort((a, b) => chance(b) - chance(a) || nameOf(a).localeCompare(nameOf(b)));
   const open = all.filter((id) => !LOCKED.has(id)), locked = all.filter((id) => LOCKED.has(id));
   const row = (id: string): ReactNode => <li key={id}><button type="button" className="hb-ring" aria-pressed={pins.includes(id)} aria-label={`${ODDS_SAY.follow}: ${nameOf(id)}`} onClick={() => pin(id)} /><To to={pageOf(id)}><Picture e={entryAt.get(pageOf(id))!} size={40} /><b>{nameOf(id)}</b></To><Chance p={chance(id)} /></li>;
   const none = open.filter((id) => chance(id) <= 0);

@@ -1210,7 +1210,9 @@ export class Fight implements C {
     /** What it was thrown at, when nothing is left of it: it has broken on that. */
     let spentAt: string | null = null;
     this.ev.push({ t: "throw", id, to: at, n: way[0]?.m ?? 0 });
-    for (const a of hs) if (a !== back) this.release(a, [id], "throw");
+    // A wound that stays has not moved, and neither has what is on it: only the hand that threw lets go.
+    const stays = wound !== undefined && there && via !== null;
+    for (const a of hs) if (a !== back && (!stays || a === via)) this.release(a, [id], "throw");
     if (back) back.acted = back.threw = true;
     if (live) this.hurt(live, did, at);
     else if (x) {
@@ -1530,9 +1532,10 @@ export class Fight implements C {
     }
     return true;
   }
-  /** The hand whose act a throw would be. */
+  /** The hand whose act a throw would be. A wound is lifted by the hand whose words say so, whoever else is on it. */
   thrower(id: string): Arm | undefined {
-    const hs = this.holders(id).filter((a) => this.defs(a).every((d) => d.on.throws?.(this, a, d.n, id) !== false) && this.crew.every((m) => m.d.on.throws?.(this, a, m.d.n, id) !== false));
+    const lifts = (a: Arm): boolean => id.charCodeAt(0) !== 119 || this.defs(a).some((d) => d.on.flies?.(this, a, d.n, id) === true);
+    const hs = this.holders(id).filter((a) => lifts(a) && this.defs(a).every((d) => d.on.throws?.(this, a, d.n, id) !== false) && this.crew.every((m) => m.d.on.throws?.(this, a, m.d.n, id) !== false));
     if (hs.length === 0) return this.tosser(id)?.by;
     return hs.find((a) => this.ready(a)) ?? hs.find((a) => !a.threw && !a.limp && a.stuck === null && a.out <= 0 && a.waits === null && (this.thing(id)?.memo["swift"] === 1 || this.defs(a).some((d) => d.on.again?.(this, a, d.n, id)) || this.crew.some((m) => m.d.on.again?.(this, a, m.d.n, id))));
   }

@@ -273,14 +273,15 @@ export function HomePage(props: Props) {
   const gives = [...new Set(page.cards.map((c) => c.gives))];
   // What was promised for it is said once when it is the same for everybody, else on each of them.
   const [all] = gives.length === 1 ? gives : [""];
+  const pays: Will = page.price > 0 ? { containers: obs.containers - page.price } : {};
   const of = piles(obs.deck.filter((c) => at.has(c.uid)), (c) => `${at.get(c.uid)?.frees}${at.get(c.uid)?.gives}`);
   const table = tableOf(props.box, of.map((p) => p.card), wideOf(props.box), undefined, 84, (i) => (all === "" ? at.get(of[i]?.card.uid ?? "")?.gives ?? "" : ""));
   return (
     <Page {...props} at="home" rest={table.top} foot={page.back ? <Choice k="back" control="back">Back</Choice> : undefined}>
-      <Head under={<>{HOME.frees}{all !== "" && <b className="hf-promised">{all}</b>}</>}>{HOME.title}</Head>
+      <Head under={<>{HOME.pays(page.price)}{HOME.frees}{all !== "" && <b className="hf-promised">{all}</b>}</>}>{HOME.title}</Head>
       <Many props={props} of={of} table={table} k={(uid) => `home:${uid}`} control="home" each={(c) => {
         const it = at.get(c.uid);
-        return { over: { maybe: { is: "home", uid: c.uid }, will: it?.frees === true ? { rack: "free" } : {} }, ...(all === "" && it !== undefined && it.gives !== "" ? { foot: it.gives } : {}) };
+        return { over: { maybe: { is: "home", uid: c.uid }, will: { ...(it?.frees === true ? { rack: "free" } : {}), ...pays } }, ...(all === "" && it !== undefined && it.gives !== "" ? { foot: it.gives } : {}) };
       }} />
     </Page>
   );
@@ -328,6 +329,8 @@ export function PortPage(props: Props) {
   const mark = Math.min(cardW * 0.26, cardH * 0.5);
   // On a phone there is no room for a long one: it is small then, and a tap shows the whole of it.
   const bare = (card: CardOffer): boolean => letters(faceOf(card), cardW, cardH, 9) === 0;
+  // What sending a part home costs, until one has gone from here.
+  const gone = page.home.why === "done", leaves = gone ? 0 : page.home.price;
   return (
     <Page {...props} at="port" bare rest={rest} foot={<Go k="leave">{PORT.leave}</Go>}>
       <h1 className="hf-corner-head">{PORT.title}</h1>
@@ -353,9 +356,12 @@ export function PortPage(props: Props) {
             </Choice>
           );
         })}
-        <Choice k="home" className="hf-slip" control="home" can={page.home} quiet>
-          <span className="hf-slip-head" style={{ height: head }}><span><b>{PORT.home.title}</b><Wants can={page.home} done={PORT.home.done}>{PORT.home.wants}</Wants></span></span>
-          <span className="hf-goods"><Deed id="home" name={page.home.why === "done" ? PORT.home.gone.name : PORT.home.name} w={slipW - pad * 2} h={cardH} picture={<Mark name="home" size={mark} />}>{page.home.why === "done" ? PORT.home.gone.line : PORT.home.line}</Deed></span>
+        <Choice k="home" className="hf-slip" control="home" can={page.home} quiet {...(leaves > 0 ? { will: { containers: obs.containers - leaves } } : {})}>
+          <span className="hf-slip-head" style={{ height: head }}><span><b>{PORT.home.title}</b><Wants can={page.home} done={PORT.home.done}>{PORT.home.wants(leaves)}</Wants></span></span>
+          <span className="hf-goods">
+            {leaves > 0 && <Price n={leaves} have={obs.containers} racks={obs.racks.all} size={phone ? 11 : 24} />}
+            <Deed id="home" name={gone ? PORT.home.gone.name : PORT.home.name} w={leaves > 0 ? cardW : slipW - pad * 2} h={cardH} picture={<Mark name="home" size={mark} />}>{gone ? PORT.home.gone.line : PORT.home.line(page.home.next)}</Deed>
+          </span>
         </Choice>
       </div>
     </Page>

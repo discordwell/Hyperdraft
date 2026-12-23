@@ -608,12 +608,14 @@ export class Stage {
   /** Where the button that ends the turn begins: it does not shrink with the window. */
   private ends(): number { return this.w - (this.phone ? 156 : Math.max(232 * this.z, 202)); }
   private pile(deck: boolean): Spot { return { x: this.w - (deck ? 176 : 78) * this.z, y: this.h - (this.phone ? 62 : 118 * this.z) }; }
+  /** Where this belongs; a ship that draws back before its blow, and the hands on it, are drawn that far from there and are taken there. */
+  private met(id: string): Spot | undefined { const h = this.home.get(id); if (h === undefined || this.astray.size === 0) return h; const p = this.p(id), q = this.place(id); return { x: h.x + p.x - q.x, y: h.y + p.y - q.y }; }
   /** What is under the pointer: hands first, at the places where they belong and not where they are on their way. */
   under(at: Spot, ...but: readonly (string | null)[]): string | null {
     const v = this.view;
     if (v === null) return null;
     let top: string | null = null, near = 1;
-    const test = (id: string, r: number, p: Spot | undefined = this.home.get(id)): void => { if (p === undefined || but.includes(id)) return; const d = Math.hypot(p.x - at.x, p.y - at.y) / r; if (d < near) { near = d; top = id; } };
+    const test = (id: string, r: number, p: Spot | undefined = this.met(id)): void => { if (p === undefined || but.includes(id)) return; const d = Math.hypot(p.x - at.x, p.y - at.y) / r; if (d < near) { near = d; top = id; } };
     for (const a of v.arms) test(a.id, a.on === null ? 62 * this.z : 38 * this.z);
     // A container or a wreck with another hand lying over it is taken where it is nearer than that hand.
     for (const q of v.things) if (q.home === null) test(q.id, 50 * this.z);
