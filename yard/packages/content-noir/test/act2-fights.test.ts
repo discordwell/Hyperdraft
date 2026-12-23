@@ -434,6 +434,25 @@ describe("Air", () => {
     expect([caseShape(spent)[1], spent.run.lastEncounter]).toEqual(["0/4", null]);
   });
 
+  it("runs out for whoever stays down, with nobody left there and air to spare every turn", () => {
+    const alone = (relics: string[], done: boolean): GameState =>
+      edit(start(noir, { case: "air", deck: Array<string>(20).fill("duck"), relics }), (x) => {
+        enc(x).enemies = [];
+        enc(x).waves = [];
+        if (done) (enc(x).progress.beats[0]!.steps[0] as { filled: boolean }).filled = true;
+      });
+    const wait = (t: GameState): GameState => { let n = t; while (n.screen.screen === "encounter" && enc(n).turn < 40) n = end(noir, n); return n; };
+    // The turns of a dive take nothing, and the one before the first that does says so.
+    let t = alone([], true);
+    while (enc(t).turn < 7) t = end(noir, t);
+    expect([energyOf(t), byEndTurn(t)]).toEqual([10, "10 energy, next turn takes 1"]);
+    expect(energyOf(end(noir, end(noir, t)))).toBe(7);
+    // A pair of dark glasses gives 1 energy a turn, and he comes up all the same: paid for what he saw, and for nothing where he saw nothing.
+    const up = wait(alone(["smoked_glasses"], true));
+    expect([up.run.lastEncounter?.result, up.run.gold > 0]).toEqual(["victory", true]);
+    expect(wait(alone(["smoked_glasses"], false)).run.lastEncounter?.way).toBe("unpaid");
+  });
+
   it("closes nothing when the divers are down", () => {
     const punch = weak(start(noir, { case: "air", deck: Array<string>(20).fill("jab") }), "pier_diver");
     expect(play(noir, punch, 1, 1).run.lastEncounter).toBeNull();
