@@ -82,6 +82,7 @@ export const PEOPLE_SAY = {
   plain: (n: number, costless: boolean): string => `One of ${n} people there are to meet, and nobody is met twice.${costless ? " Every escape pod has somebody like this one in it, who costs you nothing." : ""}`,
   locked: (n: number, act: string): string => `Locked up in one of the ${n} prison ships of ${act.replace(/^The/, "the")}. When it is beaten they ask to come aboard.`, lockedBoss: (act: string): string => `Locked up in the ship at the way out of ${act.replace(/^The/, "the")}. When it is beaten they ask to come aboard.`,
   which: "which ship it is",
+  acts: (names: readonly string[]): string => `This one is met only in ${list(names.map(inline), "or")}.`,
   chances: "The chance to meet this one, if you have met nobody yet:",
   meetArm: "Where it comes from", armOnce: "A kind you passed over does not come back.", armShown: "Shown at the way out",
   at: { lifeboat: (n: number): string => `${n} are there, and one of them comes aboard.`, port: (lo: number, hi: number): string => `One stands at each dock, for ${cost(lo, hi)}.` },
@@ -198,7 +199,7 @@ export const TIP_SAY = {
 export const FAR_SAY = (n: number, share: string): string => `${days(n)} from the way in: ${share}`;
 
 export const HOW_SAY = { words: "The words on a part", turn: { hers: "Her turn", ends: "When you end the turn, in this order" }, turnOf: "How a turn goes",
-  // Player two, 2026-12-22: "far clearer than the mouse. Why does the page never tell me these keys?" (client/fight/mount.ts)
+  // 2026-12-22: "far clearer than the mouse. Why does the page never tell me these keys?" (client/fight/mount.ts)
   keysOf: "By keys", keys: ["1 to 9 take up the hand with that number.", "The arrows carry it from place to place, and each place says what would come of it.", "Enter lets go there. Escape takes it back.", "Space ends the turn. Ctrl+Z, on a Mac Command+Z, is Undo."],
 } as const;
 

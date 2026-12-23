@@ -61,8 +61,8 @@ export function PeopleShelf() {
 
 export function PersonPage({ id }: { readonly id: string }) {
   const n = peopleOf(book).length, plain = people[id]?.tier === "plain", free = costless(book, id), was = wasOf(id);
-  /** The chance to meet this one at the first such stop. */
-  const at = (kind: Made): number => strangersOn(book, [{ act: 1, kind, group: null, grow: 0 }], { held: 1, containers: 0 }, () => 1)[free ? "costless" : "dear"].seen[0] ?? 0;
+  /** The chance to meet this one at the first such stop of the first act they can be met in. */
+  const acts = people[id]?.acts, at = (kind: Made): number => strangersOn(book, [{ act: acts?.[0] ?? 1, kind, group: null, grow: 0 }], { held: 1, containers: 0 }, () => 1).get(id)?.seen[0] ?? 0;
   const cell = cellOf(id);
   const [from, after] = [false, true].map((later) => signalsWith(id).filter((s) => (book.signals[s]?.after !== undefined) === later)) as [string[], string[]];
   const signalRows = (of: readonly string[]) => <ul>{of.map((s) => <li key={s}><To to={`u:${s}`} className="hb-from-stop"><Mark name="signal" size={30} /><b>{entryAt.get(`u:${s}`)?.title}</b></To><i /><span>{STOPS_SAY.acts((book.signals[s]?.acts ?? [1, 2, 3]).map((a) => ACT_NAMES[a - 1] ?? ""))}</span></li>)}</ul>;
@@ -76,7 +76,7 @@ export function PersonPage({ id }: { readonly id: string }) {
       <div className="hb-two"><section className="hb-sources">
         <h2>{PEOPLE_SAY.meet}</h2>
         {plain ? <>
-          <p>{PEOPLE_SAY.plain(n, free)} {PEOPLE_SAY.chances}</p>
+          <p>{PEOPLE_SAY.plain(n, free)} {acts !== undefined && `${PEOPLE_SAY.acts(acts.map((a) => ACT_NAMES[a - 1] ?? ""))} `}{PEOPLE_SAY.chances}</p>
           <ul>{rows.map((r) => <li key={r.to}><To to={r.to} className="hb-from-stop"><StopSign kind={r.to.slice(2)} size={34} /><b>{entryAt.get(r.to)?.title}</b></To><b className="hb-odd">{oneIn(r.p)}</b><span>{r.line}</span></li>)}</ul>
         </> : cell !== undefined ? <>
           <p><Say text={rankOf(cell) === "boss" ? PEOPLE_SAY.lockedBoss(ACT_NAMES[(actsOf(cell)[0] ?? 1) - 1] ?? "") : PEOPLE_SAY.locked(hardIn(actsOf(cell)[0] ?? 1), ACT_NAMES[(actsOf(cell)[0] ?? 1) - 1] ?? "")} /></p>

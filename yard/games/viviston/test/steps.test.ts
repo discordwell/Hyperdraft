@@ -16,7 +16,7 @@ import { tongue } from "../content/game.ts";
 import { PART_IDS } from "../wiki/pages.ts";
 import { ask, board, events, press } from "./board.ts";
 
-vi.mock("../client/ship.ts", async () => ({ KINDS: (await import("../ship/kinds.ts")).MODELS }));
+vi.mock("../client/ship.ts", async () => ({ KINDS: (await import("../ship/kinds.ts")).MODELS, body: { high: 0.37, rise: () => 0 } }));
 
 /** Every text that stands on a card, with whose it is. */
 const texts: readonly (readonly [string, string])[] = [
@@ -90,7 +90,7 @@ function again(card: string, way: "own" | "metal" | null): readonly (Turned | nu
   let before = s, over = false, was = new Map(ids), came: Turned["came"] = null;
   // What she holds stands where the blow will come. Where the scene is about something else, the blow comes where nothing is.
   const aside = () => { if (cast.blow === undefined || cast.blow.at !== undefined) return; const rib = [3, 2, 1, 0].find((r) => ask(s).front(r) === undefined); s = { ...s, foes: s.foes.map((x) => ({ ...x, acts: x.acts.map((a) => ({ ...a, rib })) })) } as typeof s; };
-  return all.map(({ acts }) => {
+  return all.map(({ acts, now }) => {
     for (const act of acts) {
       over ||= act === "next";
       if (over) return null;
@@ -104,10 +104,12 @@ function again(card: string, way: "own" | "metal" | null): readonly (Turned | nu
       s = press(s, key);
       // One that is made anew takes the part of one that is gone.
       for (const e of all) if (e.t === "stow" && e.id && ![...ids.values()].includes(e.id)) { const r = boxes.find((q) => !s.things.some((x) => x.id === ids.get(q))); if (r !== undefined) ids.set(r, e.id); }
+      // One that is made, and that nobody plays yet, takes the part that the step says is here.
+      for (const e of all) if (e.t === "make" && e.id) { const r = (["box", "s", "t"] as const).find((q) => now?.[q] === "here" && !ids.has(q)); if (r !== undefined) ids.set(r, e.id); }
       if (ids.get("w") === "r4" && (s.wounds[4]?.n ?? 0) > 0) ids.set("w", "w4");
     }
-    const now = new Map(ids), then = was;
-    return { before, after: s, was: (r: Role) => then.get(r), is: (r: Role) => now.get(r), came };
+    const here = new Map(ids), then = was;
+    return { before, after: s, was: (r: Role) => then.get(r), is: (r: Role) => here.get(r), came };
   });
 }
 const sceneOf = (card: string, way: "own" | "metal" | null) => { const it = SCENES[card]; if (it === undefined) throw new Error(card); return (way === null ? undefined : it[way]) ?? it.as; };

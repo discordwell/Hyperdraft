@@ -78,7 +78,7 @@ export function effect(m: Move, before: Fight, it: Tried, end: Tried | null, rul
   /** A hand that could act and cannot any more. */
   const done = (id: string): boolean => { const a = handOf(before, id), b = handOf(it.state, id); return a !== undefined && a.acted !== true && (b === undefined || b.acted === true || b.limp === true); };
   switch (m.verb) {
-    // A wreck that would be hers if the fight ended now, and is not any more: said while it is still in the hand (player five, 2026-12-22).
+    // A wreck that would be hers if the fight ended now, and is not any more: said while it is still in the hand (2026-12-22).
     case "throw": return loses(handOf(before, m.who) === undefined ? "Throw" : "Throws the hand") + (thingOf(before, m.who)?.kind === "wreck" && rules.keeps(rules.paid(before)).includes(m.who) && !rules.keeps(rules.paid(it.state)).includes(m.who) ? ". It won't come home." : "");
     case "strike": return loses("Hit");
     case "use": return was !== undefined && is?.hull === was.hull ? "Use" : loses("Use");
@@ -95,7 +95,7 @@ export function effect(m: Move, before: Fight, it: Tried, end: Tried | null, rul
     default: {
       // Two ships of a kind, or two containers: what it takes now is this one (2026-12-22: "Lets go of the Picket. Catches it").
       const one = instead ? "this one" : "it", the = instead ? "this" : "the";
-      // A rib that a hand takes hold of itself: what comes of it, a plate before it or a wound in it (player five, 2026-12-22).
+      // A rib that a hand takes hold of itself: what comes of it, a plate before it or a wound in it (2026-12-22).
       if (m.to !== null && /^r\d$/.test(m.to)) { const made = it.events.find((e) => (e.t === "make" && e.kind === "plate") || e.t === "wound"); return made === undefined ? "Holds the rib" : made.t === "make" ? `Grows a plate of ${made.n ?? 0} here` : `Opens a wound of ${made.n ?? 0} here`; }
       // A piece that comes off in the hand is what it holds then, and not the ship.
       const torn = it.events.some((e) => e.t === "make" && e.kind === "wreck") ? thingOf(it.state, handOf(it.state, m.who)?.on ?? "") : undefined;

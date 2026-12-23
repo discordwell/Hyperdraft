@@ -26,9 +26,8 @@ const topCrate = (c: C): SeenThing | undefined => {
 // Taken rares.
 
 /** What it carries over is not carried again, by it or by another. */
-const bridges = (c: C, a: Hand, x: number): void => {
-  const f = c.foe(a.on);
-  if (!f || c.s.arms.some((b) => b.memo["carrying"] === 1)) return;
+const bridges = (c: C, a: Hand, f: SeenFoe, x: number): void => {
+  if (c.s.arms.some((b) => b.memo["carrying"] === 1)) return;
   c.memo(a, "carrying", 1);
   c.hurt(f, x, a);
   c.memo(a, "carrying", 0);
@@ -37,10 +36,10 @@ const bridges = (c: C, a: Hand, x: number): void => {
 const asked = new Set<string>();
 export const halfABridge = part({
   id: "halfABridge", name: "Pair Line", family: "taken", rarity: "rare", looks: "cable", grip: 3, places: 1, n: {},
-  text: "When another held ship is hurt, the ship it holds is hurt as much.",
+  text: "When the ship it holds is hurt, the next ship to the right is hurt as much.",
   job: "makes two of them one",
-  on: { anyHurt: (c, a, _n, f, x) => { if (f.id !== a.on && c.holders(f.id).length > 0) bridges(c, a, x); } },
-  own: { name: "Open Pair", grip: 4, text: "So it is when a ship no hand holds is hurt, too.", on: { anyHurt: (c, a, _n, f, x) => { if (f.id !== a.on) bridges(c, a, x); } } },
+  on: { hurtHeld: (c, a, _n, f, x) => { const next = c.nextFoe(f.id); if (next) bridges(c, a, next, x); } },
+  own: { name: "Open Pair", grip: 4, text: "When any other ship is hurt, the ship it holds is hurt as much.", on: { anyHurt: (c, a, _n, f, x) => { const held = c.foe(a.on); if (held && f.id !== a.on) bridges(c, a, held, x); } } },
   metal: {
     name: "Caught Together", grip: 4, text: "When another held ship is caught, the ship it holds is caught, too.",
     on: {
@@ -207,16 +206,23 @@ export const paperweight = part({
 });
 
 export const politeCough = part({
-  id: "politeCough", name: "Quick Spur", family: "taken", rarity: "uncommon", looks: "battery", grip: 2, places: 1, n: { x: 3 },
-  text: "Squeezes a ship {x:times} a turn. For catching, its grip stays as it is.",
+  id: "politeCough", name: "Quick Spur", family: "taken", rarity: "uncommon", looks: "battery", grip: 2, places: 1, n: { x: 3, at: 2 },
+  // That it catches with its grip alone stands on the card, because the owner asked whether it does (2026-12-23).
+  text: "Squeezes {at:times} when it grabs a ship, and {x:times} as each turn ends. For catching, its grip stays as it is.",
   job: "small and often",
   on: {
+    grab: (c, a, _n, id) => {
+      if (!c.foe(id)) return;
+      c.memo(a, "quick", 1);
+      c.squeeze(a);
+      c.memo(a, "quick", 0);
+    },
     work: (c, a, n, id, g) => {
       const f = c.foe(id);
       if (!f) return;
       const rest = c.s.foes.filter((h) => h.id !== id).sort((p, q) => p.slot - q.slot);
       const round = has(a, "politeCough", "metal") ? [f, ...rest.filter((h) => h.slot > f.slot), ...rest.filter((h) => h.slot < f.slot)] : [f];
-      let left = n.x + (has(a, "politeCough", "own") ? c.holders(id).length - 1 : 0);
+      let left = (a.memo["quick"] === 1 ? n.at : n.x) + (has(a, "politeCough", "own") ? c.holders(id).length - 1 : 0);
       // Each by itself, round and round; whoever is broken is passed over.
       while (left > 0 && round.some((h) => c.foe(h.id))) for (const h of round) {
         const at = left > 0 ? c.foe(h.id) : undefined;
@@ -253,15 +259,15 @@ export const sundayBest = part({
 /** Hurts this turn of the foe it holds, counted since it held it. */
 const cuts = (c: C, a: Hand): number => (a.memo["cut"] === c.s.turn ? Number(a.memo["cuts"]) : 0);
 export const goodSilver = part({
-  id: "goodSilver", name: "Flaying Edge", family: "taken", rarity: "uncommon", looks: "claw", grip: 2, places: 1, n: { x: 3, more: 2, pull: 1 },
-  text: "Each hurt to the ship it holds takes {x} more hull. The squeeze of all hands together is one hurt.",
+  id: "goodSilver", name: "Flaying Edge", family: "taken", rarity: "uncommon", looks: "claw", grip: 2, places: 1, n: { x: 1, more: 2, pull: 1 },
+  text: "Each hurt to the ship it holds takes {x} more hull for each hand on it.",
   job: "pays for how often, not how hard",
-  on: { hurts: (_c, _a, n, x) => (x > 0 ? x + n.x : x) },
+  on: { hurts: (c, _a, n, x, f) => (x > 0 ? x + n.x * c.holders(f.id).length : x) },
   own: {
     name: "Opens Further", grip: 3, text: "Each further hurt in the same turn takes {more} more than the one before.",
-    now: { text: "The next is {next} more.", n: (c, a, n) => ({ next: n.x + cuts(c, a) * n.more }) },
+    now: { text: "The next is {next} more.", n: (c, a, n) => { const f = c.foe(a.on); return f ? { next: n.x * c.holders(f.id).length + cuts(c, a) * n.more } : null; } },
     on: {
-      hurts: (c, a, n, x) => (x > 0 ? x + n.x + cuts(c, a) * n.more : x),
+      hurts: (c, a, n, x, f) => (x > 0 ? x + n.x * c.holders(f.id).length + cuts(c, a) * n.more : x),
       hurtHeld: (c, a) => {
         c.memo(a, "cuts", cuts(c, a) + 1);
         c.memo(a, "cut", c.s.turn);

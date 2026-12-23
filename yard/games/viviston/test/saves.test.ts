@@ -101,3 +101,54 @@ test("one that names what is no longer there is refused, whatever it is", () => 
   for (const harm of [(s: any) => { s.place.fight.foes[0].kind = "gone"; }, (s: any) => { s.place.fight.deck[0].card = "gone"; }]) { const s = structuredClone(fight); harm(s); expect(opened(s as RunState).kind).toBe("stale"); }
   expect(opened({} as RunState).kind).toBe("stale");
 });
+
+// Parts off the ships with new rules since 23 December 2026, with what their old rules had left behind in a fight.
+// The Reprisal is among them: for some hours of that day it had another rule, and a fight can have been saved under it.
+const REMADE = ["goodSilver", "politeCough", "looseOne", "halfABridge", "bigLoudOne", "dinnerGong", "longNose", "dogLead", "doorstop", "bagOfBolts"];
+const LEFT = { swung: 3, struck: 1, rung: 2, "hush f2": 3, quick: 0, carrying: 0, cuts: 2, cut: 3 };
+test.each([null, "own", "metal"] as const)("a run saved with the parts of old rules in play, and one of their throws in the air, goes on: %s", (way) => {
+  for (const by of [0, 4]) {
+    const saved = structuredClone(old.saves["3 fight boss late"]) as any, { fight } = saved.place, at = (i: number): string => REMADE[(i + by) % REMADE.length]!;
+    for (const [i, a] of fight.arms.entries()) Object.assign(a, { card: at(i), way, grip: 4, memo: { ...LEFT } });
+    for (const [i, c] of fight.deck.entries()) Object.assign(c, { card: at(i + fight.arms.length), way });
+    Object.assign(fight.things[0], { home: null, land: "f2", air: 1, words: { card: "bigLoudOne", way } });
+    Object.assign(fight.things[1], { home: null, rib: 2, stands: true });
+    const slot = opened(saved);
+    if (slot.kind !== "ok") throw new Error("why" in slot ? slot.why : slot.kind);
+    let s: RunState = slot.envelope.state, ended = 0;
+    for (let i = 0, dice = 11 + by; i < 200 && run.ended(s) === null; i++) {
+      const { legal } = run.observe(s);
+      dice = (dice * 48271) % 2147483647;
+      const key = i % 6 === 5 ? legal.find((a) => a.key === "f:end")?.key : undefined;
+      if (key !== undefined) ended++;
+      const r = run.step(s, key ?? legal[dice % legal.length]!.key);
+      if (!r.ok) throw new Error(r.why);
+      s = r.state;
+    }
+    expect(ended).toBeGreaterThan(1);
+  }
+});
+
+test.each(["ngaire", "pim", "keepDry", "ifeoma"])("a run saved with %s aboard, wrecks adrift and what the old rule had tied together, goes on", (who) => {
+  // Their rules are others since 23 December 2026.
+  const saved = structuredClone(old.saves["3 fight boss late"]) as any, { fight } = saved.place;
+  for (const aboard of [saved.people, fight.people]) if (!aboard.some((p: { id: string }) => p.id === who)) aboard.push({ id: who, counts: {} });
+  const [one, two, tied] = fight.things, arm = fight.arms.find((a: { on: string | null }) => a.on === null);
+  Object.assign(one, { kind: "wreck", of: "pike", n: 5, home: null, rib: null, stands: false, left: 2 });
+  Object.assign(two, { kind: "wreck", of: "oyster", n: 9, home: null, rib: null, stands: false, left: 0 });
+  Object.assign(tied, { kind: "crate", n: 14, bag: ["crate", "crate"], home: null, rib: null, stands: false, left: null, held: 1, memo: { ngaire: 1, each: 0 } });
+  expect(arm).toBeDefined();
+  arm.on = tied.id;
+  const slot = opened(saved);
+  if (slot.kind !== "ok") throw new Error("why" in slot ? slot.why : slot.kind);
+  let s: RunState = slot.envelope.state, ended = 0;
+  for (let i = 0, dice = 5; i < 120 && run.ended(s) === null; i++) {
+    const { legal } = run.observe(s), end = i % 5 === 4 ? legal.find((a) => a.key === "f:end")?.key : undefined;
+    dice = (dice * 48271) % 2147483647;
+    if (end !== undefined) ended++;
+    const r = run.step(s, end ?? legal[dice % legal.length]!.key);
+    if (!r.ok) throw new Error(r.why);
+    s = r.state;
+  }
+  expect(ended).toBeGreaterThan(1);
+});

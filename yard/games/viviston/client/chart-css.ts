@@ -2,8 +2,8 @@
 // (the look of the first chart, asked for so, 2026-12-23). It has its colours here, so that it stands on its own paper
 // whatever the other pages wear.
 
-/** What the card of a stop has left for the parts its ships may carry, by the rules below: `w` is the page, `who` what the ships take. */
-export const partsRoom = (w: number, tight: boolean, full: boolean, who: number): number => w - (tight ? 494 : 566) - (full ? (tight ? 300 : 340) : tight ? 214 : 256) - who;
+/** What the card of a stop has left for the parts its ships may carry, by the rules below: `w` is the page, `who` what the ships take, `locked` whether somebody is locked up there. */
+export const partsRoom = (w: number, tight: boolean, full: boolean, who: number, locked: boolean): number => w - (tight ? 314 : 352) - (locked ? (tight ? 450 : 520) : tight ? 180 : 214) - (full ? (tight ? 300 : 340) : tight ? 214 : 256) - who;
 /** How wide each part is where `n` stand side by side in it. */
 export const partWide = (room: number, n: number): number => Math.floor(Math.min(122, room / Math.max(1, n) - 8));
 
@@ -52,7 +52,8 @@ body[data-page-kind="title"] .pl-ground { display: none; }
 
 /* Where little blood is left: a press of its own, over Undo. */
 .pl-feed { position: absolute; z-index: 3; left: 16px; bottom: 138px; } .hf .pl-feed .hf-plain { flex-direction: column; gap: 0; padding: 7px 14px 9px; width: 164px; font-size: 18px; line-height: 1.15; } .pl-feed small { font-family: var(--font-body); font-weight: 400; font-size: 14px; line-height: 1.2; }
-.hf[data-form="phone"] .pl-feed { left: 116px; bottom: 4px; } .hf[data-form="phone"] .pl-feed .hf-plain { width: auto; font-size: 14px; padding: 3px 14px 5px; } .hf[data-form="phone"] .pl-feed small { font-size: 12px; }
+/* On the phone it stands in the band under the bar, where no stop, no ship and no way comes: beside Undo it covered a ship on every third or fourth chart (2026-12-23). A stop's card lies over it. */
+.hf[data-form="phone"] .pl-feed { z-index: auto; left: 8px; top: 3px; bottom: auto; } .hf[data-form="phone"] .pl-feed .hf-plain { width: auto; font-size: 14px; padding: 3px 14px 5px; } .hf[data-form="phone"] .pl-feed small { font-size: 12px; }
 
 .pl-city { position: absolute; text-align: center; padding: 6px 6px 5px; background: #fff; box-shadow: 0 5px 14px rgb(20 33 31 / .42); transform: rotate(1.6deg); } .pl-city b { display: block; font-family: var(--font-display); font-size: 21px; line-height: 1; margin-top: 2px; white-space: nowrap; } .pl-city small { display: block; font-size: 14px; line-height: 1.15; margin-top: 3px; text-wrap: balance; }
 .pl-city > span { display: grid; overflow: hidden; background: #020203 46% 50% / cover; } .pl-city i { background: #020203; opacity: 0; filter: blur(3px); margin: -3px; transition: opacity 1s; } .pl-city i[data-lit="false"] { opacity: .84; }
@@ -69,6 +70,12 @@ body[data-page-kind="title"] .pl-ground { display: none; }
 .pl-may { flex: 1 1 auto; } .pl-may .hf-row { flex-wrap: wrap; justify-content: flex-start; align-items: flex-start; gap: 4px 8px; } .pl-may .hf-stamp { color: var(--ink); }
 .pl-pays { flex: 0 0 214px; font-size: 16px; } .pl-last { align-self: center; max-width: 330px; font-family: var(--font-display); font-size: 21px; line-height: 1.3; } .pl-last p + p { margin-top: 8px; }
 .pl-told[data-tight="true"] { gap: 20px; padding: 16px 20px; } .pl-told[data-tight="true"] .pl-there { flex-basis: 214px; font-size: 14.5px; } .pl-told[data-tight="true"] .pl-there[data-full="true"] { flex-basis: 300px; } .pl-told[data-tight="true"] .pl-days { font-size: 16.5px; } .pl-told[data-tight="true"] .pl-pays { flex-basis: 180px; font-size: 14.5px; }
+/* Somebody is locked up there: what a wreck gives runs on in a line, and they have the room under it. */
+.pl-pays[data-locked="true"] { flex-basis: 520px; display: flex; flex-direction: column; } .pl-pays[data-locked="true"] br { display: none; } .pl-told[data-tight="true"] .pl-pays[data-locked="true"] { flex-basis: 450px; }
+.pl-locked { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; } .pl-pays .pl-locked { margin-top: auto; } .pl-locked > .hf-photo { grid-row: 1 / span 3; align-self: center; } .pl-locked b { align-self: end; } .pl-locked b, .pl-instead { font-family: var(--font-display); font-size: 19px; line-height: 1.1; } .pl-pays > .pl-instead { display: block; margin-top: 18px; } .pl-locked p { font-size: 15px; line-height: 1.22; text-wrap: pretty; } .pl-locked .hf-costs { grid-template-columns: auto 1fr; gap: 0 6px; margin: 0; } .pl-locked .hf-costs > i { color: var(--cost); } .pl-locked [data-word] { text-decoration-color: var(--faded); } 
+.pl-told[data-tight="true"] .pl-locked p { grid-column: 1 / -1; font-size: 13.5px; } .pl-told[data-tight="true"] .pl-locked > .hf-photo { grid-row: 1; } .pl-told[data-tight="true"] .pl-locked b { align-self: center; }
+.pl-who[data-stacked="true"] { flex-direction: column; align-items: flex-start; } .pl-who[data-stacked="true"] > span { flex-direction: row; gap: 7px; } .pl-who[data-stacked="true"] b { font-size: 15px; }
+.hf[data-form="phone"] .pl-locked { column-gap: 7px; margin-left: auto; } .hf[data-form="phone"] .pl-who > .pl-instead { margin-left: auto; font-size: 14px; } .hf[data-form="phone"] .pl-locked > .hf-photo { grid-row: 1; } .hf[data-form="phone"] .pl-locked b { align-self: center; } .hf[data-form="phone"] .pl-locked b { font-size: 14px; }
 .pl-told[data-tight="true"] .pl-who[data-crowd="true"] { gap: 4px 6px; } .pl-told[data-tight="true"] .pl-who[data-crowd="true"] > span { width: 104px; }
 .pl-legend { flex: 1; width: 1400px; max-width: 100%; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: .9fr .95fr 1.2fr 1fr; gap: 10px 26px; align-content: space-evenly; } .pl-legend li { display: flex; align-items: center; gap: 16px; } .pl-legend .pl-stop { flex: 0 0 52px; height: 48px; position: relative; } .hf .pl-legend .pl-stop { position: relative; }
 .pl-legend b { display: block; font-family: var(--font-display); font-size: 19px; line-height: 1.15; } .pl-legend small { display: block; color: var(--faded); font-size: 14.5px; line-height: 1.25; }

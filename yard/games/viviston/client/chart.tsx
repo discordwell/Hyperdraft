@@ -2,7 +2,7 @@
 // at a stop draws the way there and says what it costs and what stands at the end of it; one press goes.
 
 import type { CSSProperties, PointerEvent } from "react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { book } from "../content/game.ts";
 import { journeys } from "../rules/chart.ts";
@@ -18,10 +18,12 @@ import type { Cost } from "../fight/cost.ts";
 import { useCost, useReckoning } from "./cost.ts";
 import { Craft } from "./craft.tsx";
 import { groupName, nameOf } from "./engine.ts";
-import { HIGH, standAt, under } from "./her-layer.tsx";
+import { linesOf } from "./face.ts";
+import { standAt, under } from "./her-layer.tsx";
+import { body } from "./ship.ts";
 import type { Rest } from "./mouse.ts";
 import { mouseAt, moved } from "./mouse.ts";
-import { StopBadge } from "./marks.tsx";
+import { Face, StopBadge } from "./marks.tsx";
 import type { At } from "./orbit.ts";
 import { ROOM, daysOn, lay } from "./orbit.ts";
 import type { Props } from "./parts.tsx";
@@ -33,8 +35,9 @@ import { grown, kept, placeOf } from "./place.ts";
 import { drawGround } from "./plot.ts";
 import { point } from "./point.ts";
 import { beginWords } from "./say.ts";
+import { Said } from "./steps/said.tsx";
 import { hullOf, stopLine, stopName, whoOf } from "./stop.ts";
-import { CHART, SAID, STOPS, days } from "./words.ts";
+import { ABOARD, CHART, SAID, STOPS, days } from "./words.ts";
 
 /** How long she falls for each day, in ms. */
 export const DAY_MS = 330;
@@ -53,7 +56,7 @@ function layout(box: DesignBox) {
 
 /** Where she lies at a stop: beside it, on whichever side she covers no stop and least of the ways. `y0`: how far up she can lie with her stern at `left`. */
 function berth(at: At, stops: readonly At[], ways: readonly At[], w: number, ground: { readonly x0: number; readonly x1: number; readonly y0: (left: number) => number; readonly y1: number }): At {
-  const [a, b] = [w * 0.54, w * HIGH * 0.62];
+  const [a, b] = [w * 0.54, w * body.high * 0.62];
   const off = w * 0.17;
   let best: At = { x: at.x, y: at.y - b - off };
   let least = Infinity;
@@ -206,7 +209,8 @@ export function ChartPage(props: Props) {
   const w = l.phone ? 86 : 172;
   // Under a stop where ships stand, their pictures hang: she covers those as little as the stops.
   const taken = [...spots.values(), ...stops.filter((s) => s.foes.length > 0 && !s.been).map((s) => ({ x: spot(s.id).x, y: spot(s.id).y + (l.phone ? 24 : 46) }))];
-  const berthAt = (id: string): At => berth(spot(id), taken, ways.flatMap((x) => x.fall.points), w, { x0: 4, x1: box.size.w - l.city * 2.3 - 20, y0: (left) => l.bar + (l.phone ? 18 : left > 420 && local.behind === 0 ? 14 : 74), y1: box.size.h - (l.phone ? l.foot : l.strip) });
+  const feed = obs !== null && "at" in obs.page && obs.page.at === "chart" ? obs.page.feed : null;
+  const berthAt = (id: string): At => berth(spot(id), taken, ways.flatMap((x) => x.fall.points), w, { x0: 4, x1: box.size.w - l.city * 2.3 - 20, y0: (left) => l.bar + (l.phone ? (feed !== null && left < 150 ? 44 : 18) : left > 420 && local.behind === 0 ? 14 : 74), y1: box.size.h - (l.phone ? l.foot : l.strip) });
   // While the days go by she falls: from her berth onto the way, along it, and to her berth at the other end.
   useEffect(() => {
     if (sails === null) return;
@@ -235,7 +239,6 @@ export function ChartPage(props: Props) {
     return () => cancelAnimationFrame(frame);
   }, [sails]);
   const live = !model.shell.busy;
-  const feed = obs !== null && "at" in obs.page && obs.page.at === "chart" ? obs.page.feed : null;
   // A page that closed over a stop leaves the mouse lying on it: its card opens when the mouse has moved.
   const rest = useRef<Rest>(null);
   useLayoutEffect(() => { rest.current = mouseAt(); }, [live]);
@@ -296,7 +299,7 @@ export function ChartPage(props: Props) {
   }).length;
   const beside = [would, 0, 1, -1].reduce((best, side) => (hides(side) < hides(best) ? side : best));
   // Beside the name of the act stands what was left behind, and nothing else is said there (asked for so, 2026-12-23).
-  const told = local.behind > 0 && <p className="pl-says" style={l.phone ? { position: "absolute", left: 12, right: 12, top: l.bar + 2 } : undefined}>{SAID.behind(local.behind)}</p>;
+  const told = local.behind > 0 && <p className="pl-says" style={l.phone ? { position: "absolute", left: feed === null ? 12 : 150, right: 12, top: l.bar + 2 } : undefined}>{SAID.behind(local.behind)}</p>;
   return (
     <Page {...props} at="chart" without="touch" preview={false} stand={{ ...here, w }}>
       <style>{CHART_CSS}</style>
@@ -341,8 +344,25 @@ function Costs({ of }: { readonly of: Cost | "soon" }) {
   return <p>{says}{says !== "" && warns !== "" && " "}{warns !== "" && <span className="hf-bad">{warns}</span>}</p>;
 }
 
+/**
+ * Who is locked up there and asks to come aboard once the ship is beaten: the face, the name, what they do in their card's own words
+ * and what that costs. A hard fight is a wish too, and not only a danger. (Asked for by the lead, 2026-12-23: the portrait round as in
+ * the bar and larger, two lines at most; on the phone portrait and name only.)
+ */
+export function Locked({ id, size, whole }: { readonly id: string; readonly size: number; readonly whole: boolean }) {
+  const { gives, asks } = linesOf(id);
+  return (
+    <div className="pl-locked">
+      <Face id={id} size={size} />
+      <b>{nameOf(id)}</b>
+      {whole && <p><Said text={gives} /></p>}
+      {whole && asks !== null && <p className="hf-costs"><i>{ABOARD.costs}</i><span><Said text={asks} /></span></p>}
+    </div>
+  );
+}
+
 /** What stands at the stop that is pointed at, and what going there costs. */
-function Told({ box, stop, obs, phone, touch, left, send }: { readonly box: DesignBox; readonly stop: SeenStop | null; readonly obs: Observation; readonly phone: boolean; readonly touch: boolean; readonly left: boolean; readonly send: Props["send"] }) {
+export function Told({ box, stop, obs, phone, touch, left, send }: { readonly box: DesignBox; readonly stop: SeenStop | null; readonly obs: Observation; readonly phone: boolean; readonly touch: boolean; readonly left: boolean; readonly send: Props["send"] }) {
   const begins = obs.begins.map((b) => beginWords[b]).filter((x) => x !== undefined);
   const cost = useCost(stop?.meets ?? null);
   if (stop === null) {
@@ -361,22 +381,24 @@ function Told({ box, stop, obs, phone, touch, left, send }: { readonly box: Desi
   const last = stop.kind === "boss" && obs.act === obs.acts;
   // Who stands there takes what room it needs, and what they carry has the rest.
   const foes = whoOf(stop.foes);
-  const crowd = foes.length > 3;
   const tight = !phone && box.size.w < 1600;
-  const who = crowd ? (foes.length > 4 ? (tight ? 3 * 104 + 12 : 3 * 111 + 20) : 2 * 111 + 10) : foes.length * (foes.length > 2 ? 104 : 130) + (foes.length - 1) * 14;
+  // Whoever is locked up there has room for two lines, and several ships stand one under the other for it.
+  const held = pays?.person ?? null, locked = held?.is === "person" ? held.id : null, stacked = !phone && locked !== null && foes.length > 1;
+  const crowd = foes.length > 3 && !stacked;
+  const who = locked !== null && tight ? 104 : stacked ? 130 : crowd ? (foes.length > 4 ? (tight ? 3 * 104 + 12 : 3 * 111 + 20) : 2 * 111 + 10) : foes.length * (foes.length > 2 ? 104 : 130) + (foes.length - 1) * 14;
   // The one ship at the end of an act is named under the heading, and not again under its picture.
   const own = stop.kind === "boss" && stop.group !== null ? nameOf(stop.group) : null;
   const parts = [...new Set(stop.foes.flatMap((f) => f.parts))];
-  // A few stand as cards; more of them in two rows, small, their names whole under them.
-  const few = !phone && parts.length < 5;
   const bleeds = obs.blood - stop.after.blood;
   const halt = obs.chart.stops.find((s) => s.id === stop.halts);
   // What the next fight begins with; where a boss is thin is said of the boss alone.
   const starts = stop.group === null ? [] : obs.begins.filter((b) => b !== "weak" || stop.kind === "boss").flatMap((b) => beginWords[b] ?? []);
   const full = !phone && Number(bleeds > 0) + Number(halt !== undefined) + Number(own !== null) + Number(stop.kind === "hard" || cost !== null) + starts.length > 1;
   // What is left for a card of its own beside who stands there and what each wreck gives.
-  const room = partsRoom(box.size.w, tight, full, who);
+  const room = partsRoom(box.size.w, tight, full, who, locked !== null);
   const tile = partWide(room, parts.length);
+  // A few stand as cards; more of them in two rows, small, their names whole under them.
+  const few = !phone && parts.length < 5 && (locked === null || tile >= 62);
   const cols = few ? parts.length : Math.max(phone ? 6 : 0, Math.ceil(parts.length / 2));
   const stamp = few ? tile : phone ? Math.floor(442 / cols) - 8 : partWide(room, cols);
   return (
@@ -395,7 +417,7 @@ function Told({ box, stop, obs, phone, touch, left, send }: { readonly box: Desi
       </section>
       {stop.group !== null && (
         <>
-          <section className="pl-who" data-crowd={crowd} style={phone ? undefined : { flexBasis: who, maxWidth: who }}>{foes.map((f) => <span key={f.id}><Craft id={f.id} w={phone ? (crowd ? 34 : 46) : crowd ? 62 : foes.length > 2 ? 92 : 104} />{nameOf(f.id) !== own && <b>{nameOf(f.id)}{f.n > 1 && <i> &times;{f.n}</i>}</b>}</span>)}</section>
+          <section className="pl-who" data-crowd={crowd} data-stacked={stacked} style={phone ? undefined : { flexBasis: who, maxWidth: who }}>{foes.map((f) => <span key={f.id}><Craft id={f.id} w={phone ? (crowd ? 34 : 46) : stacked ? 46 : crowd ? 62 : foes.length > 2 || who < 130 ? 92 : 104} />{nameOf(f.id) !== own && <b>{nameOf(f.id)}{f.n > 1 && <i> &times;{f.n}</i>}</b>}</span>)}{phone && locked !== null && <Locked id={locked} size={40} whole={false} />}{phone && held?.is === "containers" && <b className="pl-instead">{CHART.instead(held.n)}</b>}</section>
           {last && <section className="pl-last"><p>{CHART.hull(hullOf(stop.foes[0]?.id ?? ""))}</p><p>{CHART.with(stop.after.lights)}</p></section>}
           {pays !== null && (
             <section className="pl-may">
@@ -404,11 +426,13 @@ function Told({ box, stop, obs, phone, touch, left, send }: { readonly box: Desi
             </section>
           )}
           {pays !== null && !phone && (
-            <section className="pl-pays">
+            <section className="pl-pays" data-locked={locked !== null}>
               <h3>{CHART.each}</h3>
-              <p>{CHART.shows(pays.shows)}<br />{CHART.eat(pays.eat)}<br />{CHART.strip(pays.strip, pays.feasts)}</p>
-              {pays.person && <p><b>{CHART.person}</b></p>}
+              <p>{CHART.gives(pays).map((line) => <Fragment key={line}>{line} <br /></Fragment>)}</p>
               {pays.arm && <p><b>{CHART.arm}</b></p>}
+              {held?.is === "person" && <Locked id={held.id} size={tight ? 44 : 64} whole />}
+              {held?.is === "stranger" && <p><b>{CHART.person}</b></p>}
+              {held?.is === "containers" && <b className="pl-instead">{CHART.instead(held.n)}</b>}
             </section>
           )}
         </>

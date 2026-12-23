@@ -4,13 +4,13 @@
 import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
-import { drawnBy, painted } from "./art.ts";
+import { painted } from "./art.ts";
 import type { Body } from "./her.ts";
 import { partsOf, withMaybe } from "./her.ts";
 import { point, usePoint } from "./point.ts";
 import { tendon } from "./shapes.ts";
-import type { MakeShip, Part, Ship, ViewArgs } from "./ship.ts";
-import { createShip } from "./ship.ts";
+import type { Her as Living, Mark, Part, View } from "./ship.ts";
+import { body as made } from "./ship.ts";
 
 /** The layers behind the page, which fill the window: the water, what a page draws on it, her arms that hold, and her. */
 export function under(): { readonly water: HTMLElement; readonly sheet: HTMLElement; readonly hold: HTMLElement; readonly her: HTMLElement } {
@@ -32,41 +32,36 @@ export type Stand = {
   readonly x: number;
   readonly y: number;
   readonly w: number;
-  readonly from?: ViewArgs["from"];
-  readonly turn?: number;
   /** How large a part is when it is looked at close; 1 is ordinary. */
   readonly near?: number;
   /** She is seen between these two heights only: what is written above and below never lies on her. */
   readonly band?: readonly [top: number, bottom: number];
 };
-/** How high she is for her length, arms and all. */
-export const HIGH = 0.37;
 /** Her place in a band across the window, as large as it holds. */
-export const within = (box: DesignBox, top: number, bottom: number, most = 0.94): Stand => ({ x: box.size.w / 2, y: (top + bottom) / 2, w: Math.min(box.size.w * most, (bottom - top) / HIGH), band: [top, bottom] });
-/** Late in a run her fins stand higher than her arms hang: in a band she is then drawn a little smaller and lower, or they would be cut off. */
+export const within = (box: DesignBox, top: number, bottom: number, most = 0.94): Stand => ({ x: box.size.w / 2, y: (top + bottom) / 2, w: Math.min(box.size.w * most, (bottom - top) / made.high), band: [top, bottom] });
+/** Late in a run she may stand higher than her arms hang: in a band she is then drawn a little smaller and lower, or she would be cut off. */
 const risen = (view: Stand, far = 0): Stand => {
   if (view.band === undefined) return view;
-  const up = 0.05 * Math.min(1, Math.max(0, (far - 0.35) / 0.25)), w = Math.min(view.w, (view.band[1] - view.band[0]) / (HIGH + up));
+  const up = made.rise(far), w = Math.min(view.w, (view.band[1] - view.band[0]) / (made.high + up));
   return { ...view, w, y: view.y + up * w };
 };
 
 const calm = (): boolean => new URLSearchParams(location.search).has("still") || matchMedia("(prefers-reduced-motion: reduce)").matches;
-let ship: Ship | null = null;
+let ship: Living | null = null;
 let seen = "";
 /** The heights of the window between which she is seen. */
 let shown: readonly [top: number, bottom: number] = [0, Infinity];
-function theShip(): Ship | null {
+function theShip(): Living | null {
   if (ship !== null) return ship;
   try {
-    ship = (createShip as MakeShip)(under().her, { bare: true, still: calm(), quality: innerHeight < 500 || new URLSearchParams(location.search).has("low") ? "low" : "high" });
-    drawnBy(ship);
-    (globalThis as { her?: Ship }).her = ship;
+    ship = made.make(under().her, { still: calm(), quality: innerHeight < 500 || new URLSearchParams(location.search).has("low") ? "low" : "high" });
+    (globalThis as { her?: Living }).her = ship;
   } catch (e) {
     console.warn("she cannot be drawn here", e);
   }
   return ship;
 }
-export const her = (): Ship | null => ship;
+export const her = (): Living | null => ship;
 
 /** Hurt past this a part is built anew as a scar (`ship/index.ts`), so what is only out of sight stays just under it. */
 const HIDDEN = 0.97;
@@ -83,7 +78,7 @@ function show(parts: Part[], then: () => void): void {
   if (it === null) return;
   told = wish.key;
   growing = true;
-  void it.set(parts).catch((e: unknown) => console.warn("she could not grow", e)).then(() => {
+  void it.tell({ parts }).catch((e: unknown) => console.warn("she could not grow", e)).then(() => {
     growing = false;
     under().her.dataset["here"] = "true";
     const later = next;
@@ -92,21 +87,17 @@ function show(parts: Part[], then: () => void): void {
     else show(later.parts, later.then);
   });
 }
-const look = (v: ViewArgs): void => {
-  const key = JSON.stringify(v);
+const look = (view: View): void => {
+  const key = JSON.stringify([view, innerWidth, innerHeight]);
   if (key === seen) return;
   seen = key;
-  theShip()?.view(v);
+  void theShip()?.tell({ view });
 };
 /** Puts her at a place of the page, whole. */
-export function standAt(box: DesignBox, { x, y, w, from = "side", turn = 0 }: Stand): void {
-  look({ from, zoom: (w * box.scale) / innerWidth / 0.86, turn, x: (x * box.scale + box.offset.x) / innerWidth - 0.5, y: (y * box.scale + box.offset.y) / innerHeight - 0.5 });
-}
+export function standAt(box: DesignBox, stand: Stand): void { look({ is: "whole", at: inWindow(box, stand), long: stand.w * box.scale }); }
+const inWindow = (box: DesignBox, { x, y }: Stand): { x: number; y: number } => ({ x: x * box.scale + box.offset.x, y: y * box.scale + box.offset.y });
 /** A part's place in the window. */
-export const placeOf = (part: string): { x: number; y: number; r: number } | null => {
-  const at = ship?.place(part);
-  return at === undefined || at.r === 0 ? null : { ...at };
-};
+export const placeOf = (part: string): Mark | null => ship?.place(part) ?? null;
 
 export type HerProps = Body & {
   /** The page she is on. */
@@ -126,7 +117,7 @@ export function Her({ away = false, ...props }: HerProps): ReactNode {
   return <><Drawn {...props} away={away || still !== null} />{still !== null && !away && <Painted url={still} view={risen(props.view, props.far)} />}</>;
 }
 const Painted = ({ url, view: { x, y, w, band } }: { readonly url: string; readonly view: Stand }): ReactNode => {
-  const h = band === undefined ? w * HIGH : band[1] - band[0], wide = Math.min(w, h * 3.16);
+  const h = band === undefined ? w * made.high : band[1] - band[0], wide = Math.min(w, h * 3.16);
   return <img className="hf-still-her" src={url} alt="" draggable={false} style={{ left: x - wide / 2, top: (band === undefined ? y : (band[0] + band[1]) / 2) - wide / 6.32, width: wide }} />;
 };
 function Drawn({ deck, people, arms, containers, racks, far, wounds = [], size: box, view: asked, away = false, preview = true, hidden = [] }: HerProps): ReactNode {
@@ -154,13 +145,13 @@ function Drawn({ deck, people, arms, containers, racks, far, wounds = [], size: 
       if (!close) standAt(box, view);
       show(parts.map((p) => ({ ...p, ...(p.id === lit ? { lit: 1 } : {}), ...(hidden.includes(p.id) ? { hurt: HIDDEN } : {}) })), () => {
         if (!live || !close) return;
-        look({ from: "close", part: it.look, zoom: view.near ?? 0.6, most: NEAREST * box.scale, turn: 0, x: (view.x * box.scale + box.offset.x) / innerWidth - 0.5, y: (view.y * box.scale + box.offset.y) / innerHeight - 0.5 });
+        look({ is: "close", part: it.look, near: view.near ?? 0.6, most: NEAREST * box.scale, at: inWindow(box, view) });
       });
     }, maybe === null ? 0 : 90);
     return () => { live = false; clearTimeout(wait); };
-  }, [key, maybe, lit, box, view.x, view.y, view.w, view.from, view.turn, preview, away, hidden.join()]);
+  }, [key, maybe, lit, box, view.x, view.y, view.w, preview, away, hidden.join()]);
   const open = wounds.join();
-  useEffect(() => { if (!away) wounds.forEach((how, rib) => ship?.wound(rib, how)); }, [open, away]);
+  useEffect(() => { if (!away) void ship?.tell({ wounds: { ...wounds } }); }, [open, away]);
   return null;
 }
 

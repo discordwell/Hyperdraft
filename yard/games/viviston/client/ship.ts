@@ -1,9 +1,66 @@
-// Which ship is drawn. Three are being made behind the same calls: `../ship/` and `../ship-astra/` in three dimensions,
-// `../ship-painted/` from paintings. THE ONE LINE TO CHANGE IS THE LAST: every page draws her through `<Her>`
-// (her-layer.tsx), which is given { deck, people, arms, containers, racks, wounds, size, view } and nothing else.
+// The one seam between the game and her body. The game tells her what she is (`Told`) and asks her where things are
+// (`Answers`). Which body stands behind it is said at the end of this file, and no page, no chart and no fight knows.
 
-import type { Ship } from "../ship/index.ts";
+import type { Part } from "../ship/part.ts";
+import { grown } from "../ship/her.ts";
+import type { Arms, Spot } from "./fight/arms-types.ts";
 
-export type { Origin, Part, Ship, View as ViewArgs } from "../ship/index.ts";
-export type MakeShip = (host: HTMLElement, opts: { readonly quality?: "low" | "high"; readonly still?: boolean; /** Only the containers and arms that are named. */ readonly bare?: boolean }) => Ship;
-export { KINDS, createShip } from "../ship/index.ts";
+export type { Origin, Part } from "../ship/part.ts";
+export { KINDS } from "../ship/index.ts";
+
+/** A place in the window, in its own pixels, and half as wide as what is there. */
+export type Mark = Spot & { readonly r: number };
+
+/** Where she is seen, in the window's own pixels: all of her from the side, or one part of her close by. */
+export type View =
+  | { readonly is: "whole"; /** Her middle, and how long she is. */ readonly at: Spot; readonly long: number }
+  | { readonly is: "close"; readonly part: string; readonly at: Spot; /** 1 is ordinary. */ readonly near: number; /** One length of hers takes this many pixels at the most. */ readonly most: number };
+
+/** What she is told, in the game's own words. Only what has changed is named: all else stays as it was told last. */
+export type Told = {
+  /** All that is on her, by id: `box:3` a container in the third rack, `card:s4`, `person:pim`, `arm:0`, `maybe` what is only thought of, `way` how far she has come. Each says itself where it sits, how far it has grown, and whether it is lit or out of sight. */
+  readonly parts?: readonly Part[];
+  /** How far these of her ribs stand open, 0 whole to 1. Rib 0 is by the bow, 4 by the stern. */
+  readonly wounds?: Readonly<Record<number, number>>;
+  /** Her own arms hang under her. False: they are at work, and are drawn as `Arms`. */
+  readonly hang?: boolean;
+  readonly view?: View;
+  /** Something struck her there just now, this hard: 0 to 1.4. */
+  readonly struck?: { readonly at: Spot; readonly how: number };
+};
+
+/** What she answers. She moves, so it is asked again for every picture. */
+export type Answers = {
+  /** She is still being made, and is not seen. */
+  coming(): boolean;
+  /** Where a part is, by its id, or a rib: `rib:0`, where a blow lands and her wound opens. null: she has none, or is not seen yet. */
+  place(id: string): Mark | null;
+  /** Where an arm that hangs at this x grows out of her: the way out of her there, one long, and how dark her skin has become, 0 to 1. null: she has no body there.
+   *  The x that comes back may be another one than was asked for, for a body whose arms stand in certain places only: whoever asks takes the one that comes back. */
+  under(x: number): (Spot & { readonly nx: number; readonly ny: number; readonly tone: number }) | null;
+  /** The part of her at this place in the window. */
+  pick(x: number, y: number): string | null;
+  /** The colour a container on her is painted. */
+  paint(box: string): string | null;
+  /** What she is drawn on: her shield is held round what is seen there. */
+  canvas(): HTMLCanvasElement | null;
+};
+
+export type Her = Answers & {
+  /** Settles when what is new on her is there to be looked at. */
+  tell(what: Told): Promise<void>;
+};
+
+/** A body that can stand behind the seam. */
+export type HerBody = {
+  /** Makes her in `host`, which fills the window. `still`: nothing of her moves by itself. */
+  make(host: HTMLElement, how: { readonly still: boolean; readonly quality: "low" | "high" }): Her;
+  /** Her arms at work, on canvases of their own at the end of `host`. */
+  arms(host: HTMLElement): Arms;
+  /** How high she is for her length, arms and all; and how much higher she stands when she has come so far, 0 to 1. */
+  readonly high: number;
+  rise(far: number): number;
+};
+
+/** THE ONE LINE TO CHANGE for another body. */
+export const body: HerBody = grown;

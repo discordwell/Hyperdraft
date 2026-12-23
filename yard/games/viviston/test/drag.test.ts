@@ -155,7 +155,7 @@ test("a hand that springs up in a turn comes at the end, and no other moves; wit
   expect(where(["a0", "a2", "a3", "a4", "a5"], 6)).toEqual([-2, 0, 1, 2, 3]);
   expect(where([...five, "a5", "a6"], 6)).toEqual([-3, -2, -1, 0, 1, 2, 3]);
   expect(where(["a0", "a4"], 6, 2)).toEqual([-0.5, 0.5]);
-  // A gap is taken before anybody moves (player five reached for a hand that had moved aside, 2026-12-22).
+  // A gap is taken before anybody moves (a player reached for a hand that had moved aside, 2026-12-22).
   const four = where(five, 5, 3);
   expect(where(["a0", "a2", "a3", "a4", "a5"], 5, 3)).toEqual([four[0], ...four.slice(2), four[1]]);
   // Where the button would lie over its name at the end it takes a gap; without one it hangs there all the same, and nobody moves.
@@ -384,8 +384,8 @@ test("what is hers is counted as it is paid: a wreck in The Shy One twice", () =
 });
 
 test("a hand that took something this turn and is brought to a ship says that it can throw it next turn, and it can", () => {
-  // Player four let the turn end and thought the throw was laid on (2026-12-22).
-  const s = step(K, board({ hand: ["bigLoudOne:9", "palm"], foes: ["picket"], crates: 2, turn: 3 }), "grab:a0:c1").state, f = s as unknown as Fight;
+  // A player let the turn end and thought the throw was laid on (2026-12-22).
+  const s = step(K, board({ hand: ["hug:9", "palm"], foes: ["picket"], crates: 2, turn: 3 }), "grab:a0:c1").state, f = s as unknown as Fight;
   expect(keys(K, s).some((k) => k.startsWith("throw:c1:"))).toBe(false);
   expect(rules.refuses(f, "a0", "f1")?.text).toBe("It can throw this next turn.");
   const next = step(K, s, "end").state;
@@ -403,7 +403,7 @@ test("what a throw costs is said before the hand lets go, and no ship that break
 });
 
 test("a hand that grabs a bare rib says what comes of it there", () => {
-  // Player five (2026-12-22): Thick Skin over a rib said "Holds it".
+  // A player (2026-12-22): Thick Skin over a rib said "Holds it".
   for (const [card, words] of [["thickSkin", /^Grows a plate of 7 here$/], ["nip", /^Opens a wound of 5 here$/]] as const) {
     const s = board({ hand: [card, "palm"], foes: ["picket"], turn: 2 }) as unknown as Fight, it = rules.tries(s, "grab:a0:r1");
     expect(effect(moveOf("grab:a0:r1") as Move, s, it, rules.ends(it.state), rules)).toMatch(words);
@@ -411,7 +411,7 @@ test("a hand that grabs a bare rib says what comes of it there", () => {
 });
 
 test("what cannot stand before a rib is told why, and never that it stands there already", () => {
-  // Player seven (2026-12-22): the Fourth Warden's rib answered "It stands here already.", and two shots came in.
+  // A player (2026-12-22): the Fourth Warden's rib answered "It stands here already.", and two shots came in.
   const s = board({ hand: ["palm"], foes: [{ kind: "picket", acts: [{ t: "shot", rib: 2, n: 9 }] }], crates: 1, on: { a0: "c0" }, people: ["warden"], turn: 2 }) as unknown as Fight;
   expect(rules.refuses(s, "c0", "r2")?.text).toBe("Fourth Gate lets nothing stand here.");
   expect(rules.refuses(s, "c0", "xf1.0")?.text).toBe("Fourth Gate lets nothing stand here.");
@@ -420,20 +420,20 @@ test("what cannot stand before a rib is told why, and never that it stands there
 });
 
 test("An Iron Jaw says that it can't throw, on the card and to whoever tries", () => {
-  // Player six (2026-12-22): "The Iron Jaw holds a container already. Use an empty hand.", after two turns planned on that throw.
+  // A player (2026-12-22): "The Iron Jaw holds a container already. Use an empty hand.", after two turns planned on that throw.
   const s = board({ hand: ["coldHands"], foes: ["picket"], crates: 1, on: { a0: "c0" }, turn: 3 }) as unknown as Fight;
   for (const who of ["a0", "c0"]) expect(rules.refuses(s, who, "f1")?.text, who).toBe("The Iron Jaw can't throw what it holds.");
   expect(PARTS["coldHands"]?.text).toContain("Can't throw.");
 });
 
 test("a hand on a ship brought to a wound is told of the hand, and which one can go there", () => {
-  // Player seven (2026-12-22) was told how to catch the ship. A hand that has had its act this turn: any other goes there itself.
+  // A player (2026-12-22) was told how to catch the ship. A hand that has had its act this turn: any other goes there itself.
   const at = (hand: string[]) => step(K, board({ hand, foes: ["picket"], wounds: { 3: 9 }, turn: 2 }), "grab:a0:f1").state as unknown as Fight;
   expect(rules.refuses(at(["palm", "seam"]), "f1", "w3")).toEqual({ text: "That hand is busy with the ship. Use an empty one.", light: ["a1"] });
   expect(rules.refuses(at(["palm"]), "f1", "w3")?.text).toBe("That hand is busy with the ship, and no other is free.");
 });
 
-// It lay there as bright as the others, would not be taken up, and no word said why (player nine, 2026-12-22).
+// It lay there as bright as the others, would not be taken up, and no word said why (2026-12-22).
 test("a hand that was cut says that it is no use, and is not drawn as one that is ready", () => {
   const s = step(K, board({ hand: ["palm:7", "palm"], deck: ["palm", "palm", "palm", "palm", "palm", "palm", "palm", "palm"], foes: ["cutter", "picket"], on: { a0: "f2" }, blood: 900 }), "end").state, f = s as unknown as Fight, cut = f.arms.find((a) => a.id === "a0") as Hand;
   expect(cut.out).toBe(1);

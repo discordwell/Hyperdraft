@@ -1866,7 +1866,7 @@ export class Fight implements C {
     this.all("after");
     this.foesAll("after");
     if (s.city > 0) {
-      // The ship it has always fired at, and not a window of it that has more hull left (player three, 2026-12-22).
+      // The ship it has always fired at, and not a window of it that has more hull left (2026-12-22).
       const [f] = s.foes.filter((x) => !this.kind(x).meek).sort((p, q) => q.hull - p.hull);
       if (f) {
         this.ev.push({ t: "city", to: f.id, n: s.city });
@@ -1876,7 +1876,7 @@ export class Fight implements C {
     if (s.over !== null) return;
     // 3. Wounds bleed.
     this.bleed();
-    // Who has broken the last ship is not killed by the same turn's end (player seven, 2026-12-22: the ship was gone, and the fight went on to her death).
+    // Who has broken the last ship is not killed by the same turn's end (2026-12-22: the ship was gone, and the fight went on to her death).
     if (s.blood <= 0 && this.isWon()) s.blood = 1;
     if (this.lost()) return;
     // 4. Is it won?
@@ -2050,7 +2050,7 @@ export class Fight implements C {
     const n = act.n ?? 0;
     switch (act.t) {
       case "shot": {
-        // Under a Reading Lamp she knows where it comes, though not where it was meant for (a tester, 2026-12-22).
+        // Under a Reading Lamp she knows where it comes, though not where it was meant for (2026-12-22).
         if (act.rib === null && this.peek && this.drawnTo(f) === null) return void this.ev.push({ t: "unknown", by: f.id, at: f.acts.indexOf(act), n });
         const rib = this.fires(f, act);
         return rib === null ? undefined : this.hit(rib, n, f.id);

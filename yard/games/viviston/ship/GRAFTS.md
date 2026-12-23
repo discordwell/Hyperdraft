@@ -77,7 +77,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 ### Wire Net (`bagOfBolts`), off a Fuse
 - **Was:** the cage of alloy mesh that kept a Fuse's fuel cells apart.
 - **Joined:** the mesh hangs between two slate booms that stand in one collar. A muscle draws each boom, and filaments run along the edge of the mesh. It takes hold by itself.
-- **Moves:** the booms swing wide, the mesh sweeps once through everything adrift, the booms cross, and one tight bundle hangs there.
+- **Moves:** the booms swing wide, the mesh sweeps once through everything adrift or over one stack on her back, the booms cross, and one bundle hangs there, broad enough for the ribs on both sides.
 - **Outline:** a round, lumpy bundle in mesh under two crossed booms.
 - **Own, Sorted:** clear membrane has grown across the inside, and each wreck lies in a chamber of its own.
 - **Metal, Scatter:** the edge is weighted with slate, and when it is thrown the mesh opens in flight and every ship is struck.
@@ -93,7 +93,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 ### Flaying Edge (`goodSilver`), off a Flayer
 - **Was:** the blade beside a Flayer's saws, which takes off the plate that they have cut round.
 - **Joined:** cartilage has closed over both ends of the slide. One flat muscle pulls the blade through.
-- **Moves:** whenever the ship it is on is hurt, the blade runs once along the slide and lifts one long strip of plate, which curls and drifts off.
+- **Moves:** whenever the ship it is on is hurt, the blade runs once along the slide and lifts one long strip of plate, which curls and drifts off. The more hands hold that hull still, the deeper it goes.
 - **Outline:** a long, shallow, curved blade on a straight slide, one curl of plate at its end.
 - **Own, Opens Further:** in one turn each stroke begins where the last one ended, and the strip is thicker.
 - **Metal, Engine Cut:** the slide reaches to the ship's stern, each strip takes a piece of an engine with it, and the flame gets shorter.
@@ -135,7 +135,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 ### Keel Line (`dogLead`), off The Winter Garden
 - **Was:** the arm on the long keel at which a corvette was moored.
 - **Joined:** her bone has grown on into the foot of a jointed spar. A muscle runs in the hollow of each length. The fork at its end takes hold by itself.
-- **Moves:** the fork closes on a ship, the spar swings across, and the ship stands in front of a rib with its engines still burning.
+- **Moves:** the fork closes on a ship, the spar swings across, and the ship stands in front of a rib with its engines still burning. It is braced against the spar and cannot give, so a blow goes in twice as deep.
 - **Outline:** a two-pronged fork on a jointed spar, crooked at two places.
 - **Own, Wide Line:** the fork has two more prongs of bone further out, which turn the ship lengthwise, and it covers the ribs on both sides.
 - **Metal, Tightening Line:** a slate drive in the last joint draws the fork tighter by a step with each blow the ship takes.
@@ -167,7 +167,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 ### Stoop (`bigLoudOne`), off a Peregrine
 - **Was:** the spar that carries a Peregrine up before it drops.
 - **Joined:** her bone has grown into its foot. One long muscle runs up the inside of the curve.
-- **Moves:** the spar bends far back under the load and lets go at the highest point. The load hangs over the fight for a turn, comes down on the ship, and is twice as large when it lands.
+- **Moves:** the spar bends far back under the load and lets go at the highest point. The load hangs over the fight until the turn ends, comes down on the ship, and is twice as large when it lands.
 - **Outline:** a single tall, thin spar in a high curve, a small box at its tip.
 - **Own, Breaks Up:** the load goes in a skin with many chambers, which parts at the top, and a piece falls on every ship.
 - **Metal, Pins Down:** the slate tip of the spar goes with the load, and holds the ship where it lands.
@@ -175,9 +175,9 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 ### Pair Line (`halfABridge`), off an Albatross
 - **Was:** the line between two Albatrosses, along which the sound one kept the hurt one going.
 - **Joined:** two bowed spars, each with a foot of her bone, the line drawn between their tips. Filaments go in at both ends.
-- **Moves:** another ship she holds is hurt. The spar on that side is pulled in, the pull runs along the line, and the same dent opens in the ship at this end.
+- **Moves:** the ship in this hand is hurt. The spar on that side is pulled in, the pull runs along the line, and the same dent opens in the next ship to the right.
 - **Outline:** two spars bowed towards each other, one straight line between their tips.
-- **Own, Open Pair:** the line has put out a fringe of long clear filaments that reach ships no hand holds.
+- **Own, Open Pair:** the line has put out a fringe of long clear filaments that reach every ship, and what hurts one of them comes back along the line to the ship in this hand.
 - **Metal, Caught Together:** a slate clamp at each end shuts whenever the other one does.
 
 ### Swing Spar (`somebodysAnchor`), off an Albatross
@@ -199,7 +199,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 ### Quick Spur (`politeCough`), off an Eider
 - **Was:** three of the thousand loose blades of an Eider, on the spring that lets them give.
 - **Joined:** the spring stands in a small collar. Three thin muscles, one to each blade.
-- **Moves:** one after the other the three blades go out and back, top, middle, bottom, and leave three short cuts side by side.
+- **Moves:** as the hand closes on a ship, the upper and the lower blade go out and back, and as the turn ends all three do, one after the other, top, middle, bottom, and leave short cuts side by side.
 - **Outline:** three narrow bars, square at the end, one above the other.
 - **Own, In Step:** a nerve comes in from each other hand on that ship, and for each one there is a stroke more.
 - **Metal, Passing Cuts:** every blade has a slate joint of its own, and the three go to three ships.
@@ -209,9 +209,9 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 ### Station Keeper (`doorstop`), off a Barrier
 - **Was:** the block that keeps a Barrier in one place for years, against everything that pulls at it.
 - **Joined:** a dark cube, half of it in the collar. No muscle. Filaments enter along the pale line round its middle.
-- **Moves:** the hand sets a container in front of a rib, and the cube is pressed to it. A square slice of the cube stays on it. The hand goes away, and the container stands there and does not move.
+- **Moves:** the hand sets a container in front of a rib, and the cube is pressed to it. A square slice of the cube stays on it. The hand goes away and is free again, and the container stands there and does not move.
 - **Outline:** a cube, and beside it a box with a square slice on it, a clear gap between.
-- **Own, Recovered:** one long clear filament still joins the slice to her, and draws the container in when the fight is over.
+- **Own, Recovered:** one long clear filament still joins the slice to her. When the container breaks, it draws the pieces in, and on her back they are one container again.
 - **Metal, Sealed Off:** the slice spreads out behind the container and closes on the rib, and the wound there runs dry.
 
 ### Shutter Trap (`letterbox`), off a Conclave
@@ -225,7 +225,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 ### Long Lance (`longNose`), off a Champion
 - **Was:** the one lance a Champion has, and the ship is built round it.
 - **Joined:** a collar at both ends, muscle on it all the way. What she throws is laid on it as on a rail.
-- **Moves:** the load runs down the lance, leaves its tip, goes through a ship as it breaks, and on into the next without leaving the line.
+- **Moves:** as soon as the hand has a load it can run down the lance. It leaves the tip harder than from any other arm, goes through a ship as it breaks, and on into the next without leaving the line.
 - **Outline:** one long straight line, a square block at its root.
 - **Own, Comes Round:** a long tendon goes with the load, and swings what is left of it in a wide curve back to the root.
 - **Metal, Gathers Wrecks:** a broad slate head goes ahead of the load, and takes the wreck of each ship along.
@@ -233,10 +233,10 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 ### Second Lance (`looseOne`), off a Rank
 - **Was:** one of the guides that make a Rank's blades fall as one.
 - **Joined:** on two hinged bars that join it to the shoulder of the next arm, so that it always lies as that arm lies. The collar is round the hinges.
-- **Moves:** the other arm throws. The lance leans forward by the same angle, its own load leaves in the same moment, and two loads fly side by side.
+- **Moves:** another arm closes on a ship. The lance leans over by the same angle in the same moment, and its point goes into that ship.
 - **Outline:** a leaning four-sided frame, longer than it is high.
-- **Own, Half Release:** a membrane parts the load in the middle, half of it goes, and half stays for the next throw.
-- **Metal, Answers Blows:** a slate feeler stands out in front, a blow bends it, and the load goes to whoever struck.
+- **Own, Half Release:** a membrane ties the load in the hand to the foot of the lance, and half its weight goes into the thrust.
+- **Metal, Answers Blows:** a slate feeler stands out in front, a blow bends it, and the point goes into whoever struck.
 
 ### Interdict (`kettleLid`), off an Edict
 - **Was:** the slab with which an Edict closes whatever it has forbidden.

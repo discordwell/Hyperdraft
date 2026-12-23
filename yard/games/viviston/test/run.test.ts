@@ -205,7 +205,7 @@ describe("what a fight pays", () => {
     expect(press(lifted, "over:container").asks).toHaveLength(0);
   });
 
-  // Player three, 2026-12-22: with the racks full, A Good Keel and two things more threw a container away unasked and left a new
+  // 2026-12-22: with the racks full, A Good Keel and two things more threw a container away unasked and left a new
   // rack empty; with two parts the line promised two things overboard, and none went.
   describe("with the racks full, what the line says is what is gone, and no rack stands empty for it", () => {
     /** Says what goes for as long as she is asked: a container and a part by turns. */
@@ -387,7 +387,7 @@ describe("the stops", () => {
   });
 });
 
-// Player two, 2026-12-22, "An Arm for Hire": the choice said "Take on 2 containers", no rack was free, and none came.
+// 2026-12-22, "An Arm for Hire": the choice said "Take on 2 containers", no rack was free, and none came.
 describe("what an offer says before the press is what comes of it", () => {
   /** Racks with `free` of them empty, and `missing` blood short of all she can hold; of the lights, `dark` are out. */
   const stand = (s: RunState, free: number, missing: number, dark: number): RunState => ({ ...s, containers: s.racks - grafted(s) - free, blood: s.bloodMax - missing, lights: book.numbers.start.lights - dark });
@@ -502,7 +502,7 @@ describe("what an offer says before the press is what comes of it", () => {
     expect(page.choices.find((c) => c.id === "open")?.gain).toBe("Nobody is left to come aboard: take on 2 containers for it.");
     expect(came(met, "choose:open").got.containers).toBe(1);
   });
-  // Player five, 2026-12-22: with one hand fewer to come, the same price was asked again, and nothing said that it costs nothing more.
+  // 2026-12-22: with one hand fewer to come, the same price was asked again, and nothing said that it costs nothing more.
   test("a beginning of the next fight that is there already says so, for every choice that brings one", () => {
     const at = stand(find(isAt("signal")), 1, 5, 0);
     let seen = 0;
@@ -522,7 +522,7 @@ describe("what an offer says before the press is what comes of it", () => {
   });
 });
 
-// Player four, 2026-12-22: in the fight the lights had gone out one by one, 10 to 6, and the last page said "10 lights still lit".
+// 2026-12-22: in the fight the lights had gone out one by one, 10 to 6, and the last page said "10 lights still lit".
 test("lights that went out in the last fight are out on the last page, lost or won", () => {
   const door: typeof quickDoor = { ...quickDoor, result: (f) => ({ ...quickDoor.result(f), earned: [{ v: "lights", n: -4 }] }) };
   const four = runOf({ ...book, door });

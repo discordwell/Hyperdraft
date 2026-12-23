@@ -22,16 +22,16 @@ import { PART_IDS } from "../wiki/pages.ts";
 import { tongue } from "../content/game.ts";
 
 // Her list of parts needs the kinds and not the drawing, which wants a browser.
-vi.mock("../client/ship.ts", async () => ({ KINDS: (await import("../ship/kinds.ts")).MODELS }));
+vi.mock("../client/ship.ts", async () => ({ KINDS: (await import("../ship/kinds.ts")).MODELS, body: { high: 0.37, rise: () => 0 } }));
 
 const start = run.observe(run.newRun({ seed: 3, difficulty: "hard" }));
 
-// Player one, 2026-12-22: "Nor does the thrown one." of Little Norm stood in red, the colour of a price, and is a gift.
+// 2026-12-22: "Nor does the thrown one." of Little Norm stood in red, the colour of a price, and is a gift.
 test("in red stands what somebody asks for, and nothing else", () => {
   for (const [id, p] of Object.entries(PEOPLE as unknown as Record<string, { fight?: { asks?: unknown }; run?: { asks?: unknown } }>)) expect(linesOf(id).asks !== null, id).toBe(p.fight?.asks !== undefined || p.run?.asks !== undefined);
 });
 
-// Player one, 2026-12-22: "Still Ticking joins us", and nothing said what that was.
+// 2026-12-22: "Still Ticking joins us", and nothing said what that was.
 test("a part or a person that a signal gives by name can be read before it is taken", () => {
   expect(named([{ v: "heal", n: 3 }, { v: "card", id: "stillTicking" }]).card).toEqual({ id: "stillTicking", level: 0, way: null });
   for (const s of Object.values(SIGNALS)) for (const { gain } of s.choices) for (const u of gain) if (u.v === "card" || u.v === "gain") expect(Object.keys(named([u]))).toHaveLength(1);
@@ -81,7 +81,7 @@ test("the last ship is shown once, before its fight, and let go of", () => {
   expect(update({ ...fresh, meeting: true }, { m: "met" }).meeting).toBe(false);
 });
 
-// Player one, 2026-12-22: "The Big Loud One" lay among the wrecks as an empty card; it had been written before it was drawn.
+// 2026-12-22: "The Big Loud One" lay among the wrecks as an empty card; it had been written before it was drawn.
 // What comes off a wreck shows whose it was until it is painted.
 test("every part has its picture: one painted for all of it, the sign of whose it was, or one made of her for each of its ways", () => {
   const there = (file: string): boolean => existsSync(new URL(`../${file}.webp`, import.meta.url));
@@ -95,7 +95,7 @@ test("whoever is painted whole has their face found in the picture", () => {
   for (const file of existsSync(painted) ? readdirSync(painted) : []) expect(Object.keys(HEADS)).toContain(file.replace(".webp", ""));
 });
 
-// Player two, 2026-12-22: the same two containers were yellow and blue in the top row, and red and green on her side.
+// 2026-12-22: the same two containers were yellow and blue in the top row, and red and green on her side.
 test("a container has one colour, on her side and on every page", () => {
   for (const [racks, containers, joined] of [[16, 10, 0], [16, 5, 11], [18, 9, 4], [28, 5, 0]] as const) {
     const parts: Part[] = [
@@ -111,7 +111,7 @@ test("a container has one colour, on her side and on every page", () => {
   }
 });
 
-// Player five, 2026-12-22: "after I took the Davit the hook arm is nowhere to be seen on her". It hung on her far side.
+// 2026-12-22: "after I took the Davit the hook arm is nowhere to be seen on her". It hung on her far side.
 test("an arm somebody chose hangs on the side she shows, before it is taken and after", () => {
   const plain = (n: number) => Array<string>(n).fill("plain");
   const body = (arms: readonly string[]) => ({ racks: 16, containers: 5, deck: [], people: [], arms });
@@ -123,13 +123,13 @@ test("an arm somebody chose hangs on the side she shows, before it is taken and 
   }
 });
 
-// Player five, 2026-12-22: the last page of a lost run said who, and not that 24 blood had run out of her wounds in one turn.
+// 2026-12-22: the last page of a lost run said who, and not that 24 blood had run out of her wounds in one turn.
 test("a lost run says what its last turn took", () => {
   expect(bledOf([{ t: "wound", rib: 1, n: 9 }, { t: "bleed", rib: 1, n: 15 }, { t: "bleed", rib: 3, n: 9 }])).toBe("We bled 24 on the last turn, out of 2 wounds.");
   expect(bledOf([{ t: "bleed", rib: null, n: 5 }])).toBe("We bled 5 on the last turn.");
   expect(bledOf([])).toBe("");
 });
-// Player seven, 2026-12-22: lost to the last ship at 20 of 265, and the page said only who.
+// 2026-12-22: lost to the last ship at 20 of 265, and the page said only who.
 test("a boss's fight that is lost says how much of the ship was left", () => {
   const foes = [{ id: "f1", hull: 60, max: 265 }, { id: "f2", hull: 28, max: 28 }];
   expect(nearOf(foes, [{ t: "hurt", id: "f1", left: 41 }, { t: "hurt", id: "f1", left: 20 }, { t: "hurt", id: "f2", left: 3 }])).toEqual({ left: 20, of: 265 });
