@@ -11,10 +11,12 @@ import { packWiki } from "../../../packages/wiki/src/pack.ts";
 import { CREDITS } from "../client/credits.ts";
 import { game } from "../content/index.ts";
 import { jarCards } from "../content/potions.ts";
+import { CAST, MAN, OPEN, SHELLS } from "../mechanics/beasts/loy.ts";
 import { MOULT } from "../mechanics/kinds.ts";
 import { TUNING } from "../mechanics/moult.ts";
 import { LOOK } from "./look.ts";
 import { draw, glyphs, manifest } from "./pictures.ts";
+import { LAST, PLACES, foeParts, leafPart, runParts } from "./run.ts";
 
 const { economy: eco, tuning } = game.content;
 
@@ -57,9 +59,31 @@ export const wikiData: PackWikiData = {
   },
   credits: CREDITS,
   look: LOOK,
+  own: { enemyParts: leafPart },
+  // In the game a page of his comes only once he has stood there so.
+  comesBack: { [SHELLS.king]: [...[...SHELLS.second, ...SHELLS.first].map((id) => `loy_${id}`), SHELLS.hers, CAST, OPEN, MAN] },
 };
 
-const whole = packWiki({ title: manifest.title, ...(manifest.hook === undefined ? {} : { hook: manifest.hook }), game }, wikiData, (await loadTerms(manifest)) ?? undefined);
+/**
+ * The game as the site tells it: without its last fight, the shapes of who stands in it and the flags of the story. How it
+ * ends stands on one page alone, behind a line that says so (run.ts), and that it can end two ways, nowhere.
+ */
+const told: typeof game = {
+  ...game,
+  content: {
+    ...game.content,
+    enemies: Object.fromEntries(Object.entries(game.content.enemies).filter(([id]) => !LAST.is(id))),
+    cases: Object.fromEntries(Object.entries(game.content.cases).filter(([id]) => id !== LAST.fight)),
+    people: Object.fromEntries(Object.entries(game.content.people).filter(([id]) => id !== "loy")),
+    flags: {},
+  } as typeof game.content,
+};
+const named = await loadTerms(manifest);
+/** The moult's own page has its leaf at its head. */
+const terms = named === null ? undefined : { ...named, terms: named.terms.map((t) => (t.id === "moult" ? { ...t, page: [...(PLACES["moult"] ?? []), ...t.page] } : t)) };
+// Read only where the site is built: the marks are fought for.
+const site: PackWikiData = { ...wikiData, comesBack: {}, own: { get runParts() { return runParts(); }, enemyParts: foeParts } };
+const whole = packWiki({ title: manifest.title, ...(manifest.hook === undefined ? {} : { hook: manifest.hook }), game: told }, site, terms);
 /** The whole of it, as its site is built (packages/wiki/bin/which-game.ts): with the pictures, a fight's that of the first who stands in it. */
 export const wikiGame: WikiGame = {
   ...whole,
