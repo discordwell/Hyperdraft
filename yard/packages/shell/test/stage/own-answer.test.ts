@@ -39,6 +39,16 @@ describe("a figure that answers a blow with its own body", () => {
     expect(blows).toEqual([true, true, true, false]);
   });
 
+  it("is told of the moves of the one it faces while they last, where it watches, and what it is to stand ready for", () => {
+    const table = fixtureTable({ looks: { duelist: { hit: "own", defeat: "stays" } } }), d = new Director({ ...tableEnv(table), watches: (who) => who === E(0) });
+    d.place(scene([{ id: "e0", x: 700, weight: "small", ready: "claw" }, { id: "e1", x: 800, weight: "small" }]), 0);
+    d.beat({ beat: "pose", who: "hero" as FigureId, pose: "ollie", ms: 400 }, 1000, 400);
+    const told = (n: number, t: number) => d.toldOf(d.rigs.get(E(n))!, t);
+    expect(told(0, 1100)).toMatchObject({ ready: "claw", saw: { name: "ollie", began: 1000, ms: 100 } });
+    expect(told(0, 1500)?.saw).toBeUndefined();
+    expect(told(1, 1100)?.saw).toBeUndefined();
+  });
+
   it("is told of the way it is on, and that it has just come to the end of it", () => {
     const d = stage("own");
     const at = (x: number, t: number) => d.place(scene([{ id: "e0", x, weight: "small" }]), t);

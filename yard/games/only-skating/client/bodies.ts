@@ -25,6 +25,8 @@ type ByItself = {
   readonly looks?: number;
   /** How far his front is turned to the side he goes off to, degrees: little for one whose file is guessed work from the side on. */
   readonly away?: number;
+  /** He watches her and does her tricks after her, badly (the shell's cinema/figure/copies.ts). */
+  readonly copies?: true;
   /** The part that comes to pieces as he lands, by its name in the file. */
   readonly breaks?: string;
   /** How high all of him stands under what hangs over his head, his badge and what he owes, as he breathes: a share of his own height, from sole to crown. Measured off his file, and asked of every one here (test/bodies.test.tsx). */
@@ -38,7 +40,7 @@ export type Body = (ByItself | Posed) & {
 };
 
 /**
- * How a body strikes (the rows of the shell's cinema/figure/blows.ts), by what its act is done with (beats.tsx `withOf`), and
+ * How a body strikes (the rows of the shell's cinema/figure/blows.ts), by what its act is done with (blows.ts `withOf`), and
  * by how the stage has it done where the act says nothing.
  */
 export const STRIKES = {
@@ -57,7 +59,7 @@ export const BODIES = {
   // He stands on felt with his scraper before him, and all he does to her he does with that: his boots never come out from under his coat.
   attendant: { falls: "plank", goes: "shuffles", foot: "foe.step.felt", top: 1.09, strikes: { blow: "scrape", club: "scrape", [BOOT]: "scrape", polish: "wipe", rope: "rope" } },
   // Two boards on a hinge, a hand to each: open and shut on her, flat down on her, or out of the way of a bow.
-  mummer: { falls: "heap", goes: "runs", foot: "foe.step.man", top: 1.02, strikes: { blow: "slap", club: "slap", fist: "slap", cue: "cue", cueRiding: "cues", guard: "bow", [BOOT]: "hoof" } },
+  mummer: { falls: "heap", goes: "runs", foot: "foe.step.man", copies: true, top: 1.02, strikes: { blow: "slap", club: "slap", fist: "slap", cue: "cue", cueRiding: "cues", guard: "bow", [BOOT]: "hoof" } },
   // Scuff, on a board of her own file's.
   scuff: { posed: true },
 } as const satisfies Readonly<Record<string, Body>>;

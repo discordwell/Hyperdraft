@@ -191,7 +191,7 @@ describe("the bodies out of files", () => {
     };
     expect(gap("cue", 0.5)).toBeGreaterThan(0.45);
     expect(gap("cueRiding", 0.5)).toBeGreaterThan(gap("cue", 0.5) + 0.03);
-    expect(gap("club", 0.5)).toBeLessThan(0.3);
+    expect(gap("club", 0.5)).toBeLessThan(gap("cue", 0.5) - 0.25);
     for (const using of ["cue", "cueRiding", "club"]) expect(gap(using, 1), using).toBeLessThan(0.12);
     // Told that it is his cue he makes next, he stands with them open, and shut again as he goes home from it.
     const ready = (next: string | undefined): number => {
@@ -210,6 +210,30 @@ describe("the bodies out of files", () => {
     expect(tuft()).toBeLessThan(0.25);
     for (const ms of [0, 100, 200, 300, 480, 2000]) cast.animate(2 + ms / 1000, 0, 0, null, { ...told, felled: { ms, left: 1 } });
     expect(topOfHim()).toBeLessThan(0.6);
+  });
+
+  it("has one Mummer at a time do her trick after her, back as he stood soon after, and none of it once he is struck or where nothing moves", async () => {
+    const { falls, goes, strikes } = BODIES.mummer, figure = await read("mummer"), stood = (): Cast => stand(figure, { height: 1, ground: 0, turn: -33, falls, goes, strikes: { ...STRIKES, ...strikes }, copies: () => "hop" });
+    const [one, two] = [stood(), stood()];
+    const ankles = (cast: Cast): number => (settle(cast.root), Math.min(...["shoe1", "shoe-1"].map((name) => cast.root.getObjectByName(name)!.getWorldPosition(new Vector3()).y)));
+    for (const cast of [one!, two!]) cast.animate(0, 0, 0, null, { struck: null, walked: null });
+    const stands = [ankles(one!), ankles(two!)], solesOf = (cast: Cast): number => ankles(cast) - stands[cast === one ? 0 : 1]!;
+    /** How high each of the two gets off the floor at her trick number `n`; `struck`: from when on he is, ms after hers began. */
+    const hops = (n: number, clock: (ms: number) => number, struck = Number.POSITIVE_INFINITY): readonly number[] => {
+      const most = [0, 0], began = n * 10_000;
+      for (let ms = -900; ms <= 1500; ms += 30) [one!, two!].forEach((cast, i) => {
+        cast.animate(clock(began + ms), 0, ms >= struck ? 0.5 : 0, null, { struck: null, walked: null, ...(ms >= 0 && ms < 1000 ? { saw: { name: "ollie", began, ms } } : {}) });
+        if (ms > 0 && ms % 60 === 0) most[i] = Math.max(most[i]!, solesOf(cast));
+      });
+      expect(Math.max(solesOf(one!), solesOf(two!))).toBeLessThan(0.02);
+      return most;
+    };
+    const s = (ms: number): number => ms / 1000;
+    const first = hops(1, s), second = hops(2, s);
+    expect(first.filter((up) => up > 0.03)).toHaveLength(1);
+    expect(second.filter((up) => up > 0.03)).toHaveLength(1);
+    expect(first.findIndex((up) => up > 0.03)).not.toBe(second.findIndex((up) => up > 0.03));
+    for (const up of [...hops(3, s, 700), ...hops(4, () => 0)]) expect(up).toBeLessThan(0.02);
   });
 
   it("knows who steps in later in a fight, and has the next fight's bodies fetched before the rest of the act's", () => {

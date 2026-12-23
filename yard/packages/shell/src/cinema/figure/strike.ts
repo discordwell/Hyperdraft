@@ -8,6 +8,7 @@ import type { Told } from "../../stage/director.ts";
 import type { Blow, Foot, Hand, Pose, Sinks } from "./blows.ts";
 import { BLOWS } from "./blows.ts";
 import type { Fallen } from "./falls.ts";
+import type { Copying } from "./copies.ts";
 import type { Jaws } from "./hinge.ts";
 import type { Limb, Stands } from "./limbs.ts";
 import { REACH, bends, limbOf, move, put, standsOf } from "./limbs.ts";
@@ -17,7 +18,7 @@ import type { Stride } from "./steps.ts";
 
 type Swing = NonNullable<Told["swing"]>;
 /** How far one stands ready for a blow (blows.ts `waits`), 0 to 1, and how much further open his breath has what is on a hinge, degrees. */
-export type Ready = { readonly far: number; readonly breath: number };
+export type Ready = { readonly far: number; readonly breath: number; /** What he copies as he stands (copies.ts), laid over that. */ readonly copies?: Copying | null };
 const UNREADY: Ready = { far: 0, breath: 0 };
 type Part = keyof Pose;
 const PARTS = ["hips", "trunk", "head", "front", "back", "hand", "holds", "other"] as const satisfies readonly Part[];
@@ -350,8 +351,8 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
     return Math.min(ONE.sinks * tall, Math.max(0, up - Math.sqrt(Math.max(0, most * most - across * across))));
   };
 
-  /** Puts him there. `on`: how much of it is not how he stands, 0 to 1; `walks`: how much of his legs is his walk's; `slid`: how far what he carries has run back through his hand; `own`: his hands and feet as near to him and from him as he has them himself, for a pose that is near to how he stands. */
-  function pose(p: Pose, frees: boolean, on: number, walks: number, slid = 0, own = false, takes: Taken | null = null): void {
+  /** Puts him there. `on`: how much of it is not how he stands, 0 to 1; `walks`: how much of his legs is his walk's; `slid`: how far what he carries has run back through his hand; `own`: his hands and feet as near to him and from him as he has them himself, for a pose that is near to how he stands; `whole`: how much of it is taken over from how the clips have him however near to that it is. */
+  function pose(p: Pose, frees: boolean, on: number, walks: number, slid = 0, own = false, takes: Taken | null = null, whole = 0): void {
     round.rotation.y += toward * rad(rests.hips.faces - p.hips.faces);
     const facing = round.rotation.y;
     const shift = (ahead: number, by: number): void => {
@@ -407,7 +408,7 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
       }
     }
     // Out of how the clips have him, and back into it.
-    const mine = soft(part(on, 0, 0.35));
+    const mine = Math.max(whole, soft(part(on, 0, 0.35)));
     if (mine < 1) for (const { bone, was } of held) {
       bone.quaternion.slerpQuaternions(was.turn, bone.quaternion.clone(), mine);
       bone.position.lerpVectors(was.at, bone.position.clone(), mine);
@@ -417,11 +418,14 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
   }
 
   /** His pose at a moment of a blow, and how much of it is not how he stands. */
-  function poseAt(blow: Blow, { at, left, held = 0, went = 0, gone = 0, off = 0, rises = 0 }: Swing, { far }: Ready): { readonly pose: Pose; readonly on: number; readonly slid?: number } {
+  function poseAt(blow: Blow, { at, left, held = 0, went = 0, gone = 0, off = 0, rises = 0 }: Swing, { far, copies }: Ready): { readonly pose: Pose; readonly on: number; readonly slid?: number } {
     const rest = restsBy(blow.drawn);
     if (at <= 0.5) {
       const k = 1 - (1 - at * 2) ** 2;
-      return blow.waits === undefined ? { pose: between(rest, blow.drawn, () => k), on: k } : { pose: between(between(rest, blow.waits.pose, () => far), blow.drawn, () => k), on: lerp(far, 1, k) };
+      if (blow.waits === undefined && !copies) return { pose: between(rest, blow.drawn, () => k), on: k };
+      const waits = blow.waits === undefined ? rest : between(rest, blow.waits.pose, () => far), stands = (copies?.adds ?? []).reduce((p, [by, much]) => sunk(p, by, much), waits), to = copies?.other;
+      const from = to ? between(stands, { ...stands, other: { ...to.to, at: nearest(stands.other.at, to.to.at) } }, () => to.far) : stands;
+      return { pose: between(from, blow.drawn, () => k), on: lerp(Math.max(blow.waits === undefined ? 0 : far, to?.far ?? 0), 1, k) };
     }
     // The foot he pushed off with stays where it stood as he set out, and both where they stand from the blow on, however the stage carries him.
     const behind = blow.drawn.back.ahead - went * (1 - (blow.drags ?? 0)), stays = (p: Pose): Pose => ({ ...p, back: { ...p.back, ahead: behind - gone }, front: { ...p.front, ahead: p.front.ahead - gone } });
@@ -449,7 +453,7 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
       const { held = 0, left } = swing;
       jaws?.opens(openAt(blow, swing, ready));
       // One pull, up at once and let go by the time he is let go.
-      pose(p, blow.frees === true, on, 1 - legs, slid, false, blow.takes === undefined ? null : { thing: blow.takes, pulls: Math.sin(Math.PI * Math.sqrt(held)) * left });
+      pose(p, blow.frees === true || (swing.at <= 0.5 && (ready.copies?.other?.far ?? 0) > 0), on, 1 - legs, slid, false, blow.takes === undefined ? null : { thing: blow.takes, pulls: Math.sin(Math.PI * Math.sqrt(held)) * left }, ready.copies?.on);
     },
     takes(far) {
       settle(root);

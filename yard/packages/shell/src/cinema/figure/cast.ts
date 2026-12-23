@@ -22,6 +22,8 @@ import { LEGS } from "./legs.ts";
 import { move, put, standsOf } from "./limbs.ts";
 import type { Piece, Pieces } from "./pieces.ts";
 import { piecesOf } from "./pieces.ts";
+import type { Among, Copy, Does } from "./copies.ts";
+import { AMONG, copier } from "./copies.ts";
 import type { Clips, Figure } from "./read.ts";
 import { CLIPS, cornerOf, isWeapon, meshesOf, settle } from "./read.ts";
 import { strikerOf } from "./strike.ts";
@@ -53,6 +55,8 @@ export type Stands = {
   readonly looks?: number | undefined;
   /** How far its front is turned from the one who plays, to the side it goes off to for good, degrees: less for one whose file shows nothing of its back. */
   readonly away?: number | undefined;
+  /** What it makes of a move of whoever plays, by its name, where it copies them (copies.ts). Absent: it does not. */
+  readonly copies?: ((name: string) => Copy | null) | undefined;
   /** The meshes left out of this one. */
   readonly without?: readonly string[] | undefined;
 };
@@ -68,7 +72,7 @@ const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new TH
 const DIFFER = { turn: 13, size: 0.028, look: 0.24, bend: 0.07, holds: 0.1 } as const;
 
 /** What the first of a kind finds out for the rest. */
-type Kind = { footing?: Footing; pieces?: Pieces | null; stood: number };
+type Kind = { footing?: Footing; pieces?: Pieces | null; stood: number; readonly among: Among };
 const KINDS = new WeakMap<Figure, Kind>();
 
 /** The clips, weighed against each other by how far it is into a blow, out of one and along its way. */
@@ -223,7 +227,7 @@ function broken(root: THREE.Object3D, whole: THREE.SkinnedMesh, pieces: Pieces, 
 
 /** Stands one of its kind on the stage. */
 export function stand(figure: Figure, as: Stands): Cast {
-  const kind = KINDS.get(figure) ?? { stood: 0 };
+  const kind = KINDS.get(figure) ?? { stood: 0, among: AMONG() };
   KINDS.set(figure, kind);
   const n = kind.stood++, own = (0.13 + n * 0.618) % 1, differs = (by: number, salt: number): number => by * 2 * ((0.5 + n * [0.618, 0.755, 0.57, 0.43, 0.29][salt]!) % 1 - 0.5);
   const size = (as.height / figure.tall) * (1 + differs(DIFFER.size, 0)), front = as.turn + differs(DIFFER.turn, 1), faces = as.turn <= 0 ? -1 : 1;
@@ -386,7 +390,8 @@ export function stand(figure: Figure, as: Stands): Cast {
    * by. `does`: he stands free for it; he goes, and lets it go; it is the blow he sets out in, from there; or he is struck, or has struck, and is out of it at once.
    */
   let waits: { readonly at: number; readonly far: number; readonly blow: Blow | null } = { at: 0, far: 0, blow: null };
-  function readies(next: string | undefined, time: number, does: "stands" | "goes" | "strikes" | "done"): void {
+  const copies = as.copies === undefined ? null : copier(kind.among, n, own, as.copies);
+  function readies(next: string | undefined, time: number, does: Does): void {
     const asked = next === undefined ? null : blowOf(null, next), blow = asked?.waits === undefined ? null : asked, last = waits.far === 0 ? blow : waits.blow;
     const most = time === 0 ? 1 : Math.max(0, time - waits.at) / READIES_S, to = does === "stands" && blow !== null && blow === last ? 1 : 0;
     waits = { at: time, blow: last, far: does === "done" ? 0 : does === "strikes" ? waits.far : waits.far + THREE.MathUtils.clamp(to - waits.far, -most, most) };
@@ -428,6 +433,7 @@ export function stand(figure: Figure, as: Stands): Cast {
     falls,
     lies: () => lies,
     ...(body === null ? {} : { strikes: true as const, answers: true as const, reach }),
+    ...(copies === null ? {} : { watches: true as const }),
     animate(time, attack, hit, _act, told?: Told | null) {
       const felled = told?.felled ?? null, steps = felled ? null : (told?.steps ?? null), swing = felled ? null : (told?.swing ?? null);
       // Home from a blow he backs off with his front and what he carries towards her: a stride out, run the other way. Off for good he turns and goes.
@@ -437,7 +443,8 @@ export function stand(figure: Figure, as: Stands): Cast {
       if (felled) laid ??= layLegs();
       // As he stands among the others of his kind; in his blow he is the clip's alone.
       const blow = swing && body ? blowOf(swing.by, swing.with) : null, calm = 1 - (swing ? soft(swing.left) * soft(swing.at / 0.12) : 0);
-      readies(told?.ready, time, felled || hit > 0 || (swing && swing.at >= 0.5) ? "done" : swing ? "strikes" : steps ? "goes" : "stands");
+      const does: Does = felled || hit > 0 || (swing && swing.at >= 0.5) ? "done" : swing ? "strikes" : steps ? "goes" : "stands", copied = copies?.(time, told?.saw, does) ?? null;
+      readies(told?.ready, time, does);
       bones.back();
       jaws?.opens(0);
       show(time, swing ? { at: swing.at, weight: blow ? 0 : 1 - calm } : { at: 0.5 * attack, weight: told === undefined ? soft(attack / 0.2) : 0 }, body ? 0 : hit, steps ? { at: trod! / 2, weight: clamp(Math.min(steps.at, steps.of - steps.at) * 3) } : still);
@@ -475,10 +482,14 @@ export function stand(figure: Figure, as: Stands): Cast {
         }
         over.position.y += up;
       }
-      if (swing && blow) body!.strikes(blow, swing, 1 - (stride?.on ?? 0), { far: soft(waits.far), breath });
+      if (swing && blow) body!.strikes(blow, swing, 1 - (stride?.on ?? 0), { far: soft(waits.far), breath, copies: copied });
       // It is only shown in a blow: there as it lands, as far as it is in that pose.
       else if (body && !felled && told?.shoots && attack > 0) body.strikes(blowOf(null, null)!, { at: 1, left: attack, held: 1 }, 1);
-      else if (body && waits.blow && waits.far > 0) body.strikes(waits.blow, { at: 0, left: 1 }, 1 - (stride?.on ?? 0), { far: soft(waits.far), breath });
+      else if (body && !felled && (waits.far > 0 || copied !== null)) {
+        body.strikes(waits.far > 0 && waits.blow ? waits.blow : blowOf(null, null)!, { at: 0, left: 1 }, 1 - (stride?.on ?? 0), { far: soft(waits.far), breath, copies: copied });
+        up += (copied?.lift ?? 0) * as.height;
+        over.position.y += (copied?.lift ?? 0) * as.height;
+      }
       // A blow finds him where he stands.
       if (told?.struck) big = told.struck.big;
       const far = steps || swing ? 0 : soft(clamp(hit)) * THREE.MathUtils.lerp(LIGHT, HEAVY, big ** MUCH), fallen = felled && falls.at(Math.min(LYING_MS, felled.ms), own);
