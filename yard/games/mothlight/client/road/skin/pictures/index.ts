@@ -23,7 +23,7 @@ export const paintings: readonly (readonly [id: string, act: Act])[] = [
   ["mark", 2], ["won", 3], ...ends.beaters().map((foe) => [`lost:${foe}`, 3] as const),
 ];
 
-/** The picture named `id`, painted anew each time it is asked for; the act's open sea when nothing has that name. `lost:` and a foe's id is the last page with that foe on it. `out`: with its own light gone, for one that has a light to take. */
+/** The picture named `id`, painted anew each time it is asked for; the act's open sea when nothing has that name. `lost:` and a foe's id is the last page with that foe on it. `out`: with its own light, or what else an answer takes from it, gone. */
 export function picture(id: string, act: Act, out = false): string {
   const [name, who] = id.split(":");
   return choices[name!]?.(act, out, who) ?? (places[name!] ?? sea)(act);

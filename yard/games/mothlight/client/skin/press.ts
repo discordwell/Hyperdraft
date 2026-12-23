@@ -4,7 +4,7 @@
 /** What answers so: every control but a card of the hand and a foe that is aimed at, which have a way of their own, and a copy's edge, which is a line. */
 export const ANSWERS = ":not([data-hand-card] *, [data-own-touch], [data-control=aim-at], [data-control=play-here], .edge)";
 /** What comes up in its own way already, or stands among others that make room for it. */
-const OWN_WAY = ":has([data-card]), .thing, .road-stop, .boat-thing, .string-quay button, .room-pick, .deal-mark, .deal-open";
+const OWN_WAY = ":has([data-card]), [data-ready], .thing, .road-stop, .boat-thing, .string-quay button, .room-pick, .deal-mark, .deal-open";
 const LIVE = `:root button${ANSWERS}:not(:disabled, [aria-disabled=true], [data-why-not])`;
 
 export const PRESS_CSS = `
