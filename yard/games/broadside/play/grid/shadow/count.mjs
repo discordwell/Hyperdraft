@@ -37,15 +37,17 @@ export const again = (l) => { let n = 0, same = 0; for (const { acts } of l) for
 /** One fight to its end: { won, left, turns, went: { crushed, ships, torpedoes, guns, ... } in the sizes of the foes that are gone, laid: { card: times }, did: { card: times }, lost: { card: times }, acts: what each turn did, in words that are the same when the turn is }. */
 export function fight(s, who, how, tell = null) {
   const before = s.lights, went = {}, laid = {}, did = {}, lost = {}, acts = [], idle = new Map(), take = (o, k, n = 1) => { o[k] = (o[k] ?? 0) + n }, play = player(who, how); let ms = 0, still = 0, longest = 0, most = 0, turns = 0, first = 0
+  const empty = [] // the turns in which nobody was hit, by nothing, on either side: ship, torpedo or great ship
   while (!s.over && turns < LONG) {
     if (s.waits) s = R.step(s, 'his').state // a captain orders first
-    const t = performance.now(), keys = [...play(s), 'end'], d = performance.now() - t; ms += d; longest = Math.max(longest, d); turns++; most = Math.max(most, s.ships?.length ?? 0); acts.push(doing(s, keys)); const stirred = new Set(), stood = s
+    const t = performance.now(), keys = [...play(s), 'end'], d = performance.now() - t; ms += d; longest = Math.max(longest, d); turns++; most = Math.max(most, s.ships?.length ?? 0); acts.push(doing(s, keys)); const stirred = new Set(), stood = s; let met = false
     tell?.push(`${s.turn}. she has ${s.lights}; ${s.foes.map((f) => `${f.kind} ${G.sizeOf(f)}${f.aims ? '!' : ''}`).join(', ')}; ${(s.ships ?? []).map((p) => p.kind).join(', ') || 'nothing out'}\n   ${acts.at(-1) || 'nothing'}`)
     for (const key of keys) {
       const [what, a] = key.split(':'), card = what === 'card' && s.hand.find((c) => c.uid === a)?.id; if (card) take(laid, card)
       const kinds = new Map((s.ships ?? []).map((p) => [`s${p.id}`, p.card ?? p.kind])), size = new Map(s.foes.map((f) => [G.fid(f), FOES[f.kind].size])), hits = {}, { state, events } = R.step(s, key)
       for (const p of state.ships ?? []) kinds.set(`s${p.id}`, p.card ?? p.kind)
       for (const e of events) {
+        if (['hit', 'ram', 'work', 'taken', 'brings', 'crash'].includes(e.t) || (e.t === 'gone' && e.why === 'destroyed')) met = true
         if (['go', 'shot'].includes(e.t)) stirred.add(e.id); if (tell && (e.t === 'gone' || (e.t === 'hit' && (e.dmg || e.to === 'me')))) tell.push(`     ${e.t === 'gone' ? `${size.has(e.id) ? s.foes.find((f) => G.fid(f) === e.id).kind : kinds.get(e.id) ?? 'a torpedo'}: ${e.why}` : `${e.to === 'me' ? 'she' : 'a foe'} is hit by ${e.by}: ${e.n ?? e.dmg}`}`)
         if (e.t === 'work' && kinds.has(e.id)) take(did, kinds.get(e.id))
         if (e.t === 'hit' && e.to !== 'me' && e.n) { const w = WAY(e.by, kinds); ((hits[e.to] ??= {})[w] = (hits[e.to][w] ?? 0) + e.n); if (CARDS[e.by]) take(did, e.by); else if (e.by === 'torpedo') take(did, 'torpedo') }
@@ -55,10 +57,10 @@ export function fight(s, who, how, tell = null) {
       s = state; if (s.over) break
     }
     for (const f of stood.foes) if (FOES[f.kind].go) { const k = stirred.has(G.fid(f)) ? 0 : (idle.get(f.id) ?? 0) + 1; idle.set(f.id, k); still = Math.max(still, k) }
-    if (turns === 1) first = before - s.lights
+    if (turns === 1) first = before - s.lights; if (!met) empty.push(turns)
   }
   const stands = s.over === 'won' || s.over === 'away'; if (s.him) went[s.over === 'away' ? 'away' : 'match'] = 1
-  return { won: stands, stalled: !s.over, before, left: stands ? s.lights : 0, turns, went, laid, did, lost, acts, still, ms, longest, most, first, state: s }
+  return { won: stands, away: s.over === 'away', empty, his: s.him && Math.max(0, s.him.lights), stalled: !s.over, before, left: stands ? s.lights : 0, turns, went, laid, did, lost, acts, still, ms, longest, most, first, state: s }
 }
 const slim = ({ state, ...r }) => r
 
