@@ -8,7 +8,7 @@ import { INERT_MS } from "../src/app/store.ts";
 import { memoryStore } from "../src/session/save.ts";
 import { storageKey } from "../src/game.ts";
 import { tiny } from "./fixture/game.tsx";
-import { render, tagsWith, testStore } from "./helpers.ts";
+import { choose, render, tagsWith, testStore } from "./helpers.ts";
 
 const key = (s: string) => s as never;
 
@@ -226,5 +226,45 @@ describe("the store", () => {
     expect(JSON.parse(storage.getItem("yard.tiny.settings")!)).toMatchObject({ speed: "fast", labels: true });
     const again = testStore({ storage });
     expect(again.store.getSnapshot().shell.settings.labels).toBe(true);
+  });
+
+  // Regression (a player's film, 2026-12-23): a card taken, the reward's Skip read "Go to the Fight" for the 150 ms until
+  // the page cut, and a Stash opened drew the thirteen "Fix" buttons of the page after it on itself.
+  it("leaves the page a step is taken on its own controls, by their own names, until the page changes", () => {
+    // The page holds while what was taken goes where it goes, and then cuts.
+    const beats: typeof tiny.cues.beats = (c, at) => (c.t !== "event" ? tiny.cues.beats(c, at) : c.event.e === "page" ? [{ beat: "hold", ms: 300 }] : c.event.e === "arrive" ? [{ beat: "cut" }] : tiny.cues.beats(c, at));
+    const { store, clock } = testStore({ speed: "normal", game: { ...tiny, cues: { ...tiny.cues, beats } } });
+    store.newRun("regular", { seed: 1, mode: "fixture" });
+    for (let n = 0; n < 200 && store.getSnapshot().obs?.page === "fight"; n++) {
+      store.press(choose("greedy", store.getSnapshot().legal, () => 0));
+      clock.advance(60_000);
+    }
+    const rewards = store.getSnapshot().legal.map((l) => l.key as string);
+    expect(rewards).toContain("take:hit");
+    const names = rewards.map((k) => store.nameOf(k));
+    expect(store.press("take:hit")).toBeNull();
+    const during = store.getSnapshot();
+    expect(during.shell.busy && during.shown?.page).toBe("reward");
+    expect([during.offers, during.model.legal].map((x) => x.map((l) => l.key))).toEqual([rewards, rewards]);
+    expect(rewards.map((k) => store.nameOf(k))).toEqual(names);
+    // What the step took away takes no second press, and says nothing of it.
+    const revision = during.shell.revision;
+    expect(store.press("take:hit")).toBe("skipped");
+    expect(store.getSnapshot().shell).toMatchObject({ busy: true, revision, status: null });
+    clock.advance(60_000);
+    const after = store.getSnapshot();
+    expect([after.obs?.page, after.offers]).toEqual(["fight", after.legal]);
+    expect(after.offers.map((l) => l.key)).not.toContain("take:hit");
+  });
+
+  it("offers what is legal now while a fight plays on, so the next card can be played", () => {
+    const { store } = testStore({ speed: "normal" });
+    store.newRun("regular", { seed: 1, mode: "fixture" });
+    const [first] = store.getSnapshot().legal.filter((l) => l.action.t === "play");
+    expect(store.press(first!.key)).toBeNull();
+    const s = store.getSnapshot();
+    expect(s.shell.busy).toBe(true);
+    expect(s.offers).toEqual(s.legal);
+    expect(s.offers.map((l) => l.key)).not.toContain(first!.key);
   });
 });
