@@ -90,6 +90,8 @@ export interface Rules {
   signs(f: Fight, foe: Foe, end: Tried | null): { readonly icons: readonly Sign[]; readonly words: string | null };
   /** Whether a blow of this ship is a blunt one, that leaves no wound. Without an act: what it strikes with. */
   blunt(f: Fight, foe: Foe, act?: Act): boolean;
+  /** What a blow does that nothing stops: in a sentence. */
+  gets(blunt: boolean): string;
   /** What an icon at a ship says that stands there all the time, in one or two sentences. `a`: the blow it speaks of. */
   means(f: Fight, foe: Foe, icon: "catch" | "caught" | "never" | "far" | "burn" | "blow", a?: Act): string;
   /** The one thing of it that decides whether the hand is used now, in a few words that stand under it. */

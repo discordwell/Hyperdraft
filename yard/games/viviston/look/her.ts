@@ -60,8 +60,8 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const rims = edges(whale), eye = await eyeOn(host, still);
   const leaves = await over[1]!, plate = await over[2]!;
   /** Her doors stand open: in a fight they are shut, and open everywhere else (asked for so, 2026-12-23). Since when they move; and how many racks she has, where she was told. */ let open = true, wants = true, /* it is won, and the page of the fight still stands */ early = false, moves: number | null = null, hold: number | null = null; /** Which of her containers stand in another cubicle than their own, or in a hand. */ let elsewhere: Readonly<Record<string, number | null>> = {};
-  const doorsNow = (): Now => { const t = performance.now() / 1000; return { ...nowAt(!open, moves === null ? 99 : t - moves, F.doors ?? { still: [] }), ...(knock === null ? {} : { knocked: knockedAt(knock.leaf, knock.harm, t - knock.t) }) }; };
-  /** The leaf that was knocked in last. */ let knock: { readonly leaf: number; readonly harm: number; readonly t: number } | null = null;
+  const doorsNow = (): Now => { const t = performance.now() / 1000; return { ...nowAt(!open, moves === null ? 99 : t - moves, F.doors ?? { still: [] }), ...(knocked.length === 0 ? {} : { knocked: knocked.map((q) => knockedAt(q.leaf, q.harm, t - q.t)).reduce((a, b) => a.map((n, i) => n + b[i]!)) }) }; };
+  /** The leaves that were knocked in and are not still yet. */ let knocked: readonly { readonly leaf: number; readonly harm: number; readonly t: number }[] = [];
   let gape = 0, gapes = 0, lamps: readonly { readonly x: number; readonly on: number }[] = [], glows: { x: number; on: number }[] = [], eases = 0;
   let empties = true, view: View | null = null, parts: readonly Part[] = [], racks = 16, soon: Promise<void> | null = null, dead: Told['dead'] = null, k = 0, ox = 0, oy = 0, w = 0, h = 0;
   /** The racks whose containers are in the picture of her. */ let shows: ReadonlySet<number> = new Set();
@@ -216,8 +216,8 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   }
   /** The leaf over that place is knocked in, and springs back. */
   function knocks(at: Spot, harm: number, t: number): void {
-    if (still || open || lids === null || lies.length === 0 || k <= 0) return; const X = (at.x - ox) / k, leaf = lies.reduce((a, x, i) => (Math.abs(x - X) < Math.abs(lies[a]! - X) ? i : a), 0), it = knock = { leaf, harm, t };
-    const run = (): void => { if (knock !== it) return; if (performance.now() / 1000 > t + knocksFor(harm)) knock = null; lidded(); if (knock !== null) requestAnimationFrame(run); }; run();
+    if (still || open || lids === null || lies.length === 0 || k <= 0) return; const X = (at.x - ox) / k, leaf = lies.reduce((a, x, i) => (Math.abs(x - X) < Math.abs(lies[a]! - X) ? i : a), 0); const runs = knocked.length > 0; knocked = [...knocked, { leaf, harm, t }]; if (runs) return;
+    const run = (): void => { const now = performance.now() / 1000; knocked = knocked.filter((q) => now < q.t + knocksFor(q.harm)); lidded(); if (knocked.length > 0) requestAnimationFrame(run); }; run();
   }
   /** The pieces that are in the picture of her. */
   const stands = new Set<string>();
@@ -335,7 +335,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
       for (const [rib, open] of Object.entries(what.wounds ?? {})) wounds[Number(rib)] = open;
       if (what.gapes !== undefined || what.lamps !== undefined) { gapes = what.gapes ?? gapes; lamps = what.lamps ?? lamps; if (view !== null && eases === 0) eases = requestAnimationFrame(ease); if (Object.keys(what).every((q) => q === 'gapes' || q === 'lamps')) return; }
       if (what.dead !== undefined && what.dead !== dead) { const t = performance.now() / 1000; if (what.dead === 'goes') { died = t; left = null; } else if (dead !== 'goes') { died = -99; left = null; } dead = what.dead; for (const c of sheets) if (c !== glow) dims(c, dead, still); if (eye !== null) dims(eye.canvas, dead, still); eyes?.dead(dead ?? null); goes(wants); }
-      if (what.struck !== undefined) { if (what.struck !== null) { const { at, harm, room = 9, push } = what.struck, t = performance.now() / 1000; blow = { t, harm, ...(push === undefined ? {} : { push: { ...push, back: Math.min(0.09 + 0.012 * harm, room / 4) } }) }; if (push !== undefined) knocks(at, harm, t); eyes?.struck(what.struck.at, what.struck.harm); } if (Object.keys(what).length === 1) return; }
+      if (what.struck !== undefined) { if (what.struck !== null) { const { at, harm, room = 9, push } = what.struck, t = performance.now() / 1000; blow = { t, harm, ...(push === undefined ? {} : { push: { ...push, back: Math.min(0.09 + 0.012 * harm, Math.max(0.05, room / 4)) } }) }; if (push !== undefined) knocks(at, harm, t); eyes?.struck(what.struck.at, what.struck.harm); } if (Object.keys(what).length === 1) return; }
       await anew();
     },
   };

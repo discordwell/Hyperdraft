@@ -13,7 +13,7 @@ import type { Goes, Living, Shown, Stage } from "../client/fight/stage.ts";
 import { KINDS } from "../content/foes.ts";
 import { does } from "../client/fight/foretell.ts";
 import { Givers } from "../client/fight/given.ts";
-import { lasts } from "../client/fight/play.ts";
+import { beats, lasts } from "../client/fight/play.ts";
 import { door as makeDoor } from "../fight/door.ts";
 import { keys, RULES, step } from "../fight/engine.ts";
 import type { Act, State } from "../fight/types.ts";
@@ -157,7 +157,7 @@ test("the turn that wins the fight ends with the last break, though the page aft
 
 test("a ship that fires twice, nobody knows where, has two marks at two places", async () => {
   const stage = up();
-  const s = step(K, board({ hand: ["palm"], foes: ["seenAndNotHeard"] }), "end").state, foe = s.foes[0]!;
+  const blind = { t: "shot", rib: null, n: 9, always: true } as Act, s = board({ hand: ["palm"], foes: [{ kind: "seenAndNotHeard", acts: [blind, { ...blind }] }], turn: 2 }), foe = s.foes[0]!;
   expect(foe.acts.filter((a) => a.t === "shot" && a.rib === null)).toHaveLength(2);
   stage.show({ see: s as unknown as Fight, next: s as unknown as Fight, played: null, clock: () => null, legal: new Set(keys(K, s, true)) });
   await opens(stage);
@@ -875,7 +875,7 @@ test("what a gun will fire next turn has one place at its ship, whatever holds t
 test("a container that does not hold is gone in the picture in which it is struck, and the rest of the blow is in her soon after", async () => {
   // It stood there whole with a 0 on it for a quarter of a second (asked for so, 2026-12-23).
   for (const calm of [false, true]) {
-    const s = board({ hand: ["palm:3"], foes: [{ kind: "monitor", hull: 40, acts: [{ t: "shot", n: 12, rib: 1 }] }], crates: 3, on: { a0: "c0" }, turn: 2 }), box = s.things.find((q) => q.id === "c0")!; Object.assign(box, { rib: 1, home: null });
+    const s = board({ hand: ["palm:3"], foes: [{ kind: "monitor", hull: 40, acts: [{ t: "shot", n: 12, rib: 1, blunt: false }] }], crates: 3, on: { a0: "c0" }, turn: 2 }), box = s.things.find((q) => q.id === "c0")!; Object.assign(box, { rib: 1, home: null });
     const r = step(K, s, "end"), stage = up(1728, 934, false, calm), see = (q: State): Fight => q as unknown as Fight, played = { n: 1, key: "end", events: r.events as readonly Ev[] };
     expect((r.events as readonly Ev[]).filter((e) => ["block", "gone", "wound"].includes(e.t)).map((e) => [e.t, e.n])).toEqual([["block", box.n], ["gone", undefined], ["wound", 12 - box.n]]);
     let t = 0, struck = Infinity, open = Infinity, at = { x: 0, y: 0 };
@@ -2094,7 +2094,7 @@ test("a boss comes after a moment of nothing, is there with all that is written 
     stage.show({ see: s, next: s, played: null, clock: () => null, legal: new Set(keys(K, s as unknown as State, true)) });
     await opens(stage);
     let now = 1000; const runs = (ms: number): void => { for (const end = now + ms * pace; now < end; ) frame?.((now += 16)); }, off = (): number => Math.abs((seen.pos.get("f1") as Spot).y - (seen.home.get("f1") as Spot).y);
-    const there = (): void => { expect([off() < 12, ...has("50", "8"), written.filter((q) => q.s === "9").length], what).toEqual([true, true, true, 2]); expect(said.filter((t) => t !== "touch"), what).toEqual(cut === 200 ? ["hushed", "shadows", "pushes"] : ["hushed", "shadows", "beats", "pushes", ...(cut === null ? ["snaps"] : [])]); };
+    const there = (): void => { expect([off() < 12, ...has("50", "8"), /* it strikes with a hammer: there is no wound that would say it too */ written.filter((q) => q.s === "9").length], what).toEqual([true, true, true, 1]); expect(said.filter((t) => t !== "touch"), what).toEqual(cut === 200 ? ["hushed", "shadows", "pushes"] : ["hushed", "shadows", "beats", "pushes", ...(cut === null ? ["snaps"] : [])]); };
     runs(100);
     expect([seen.p("f1").y < 0, ...has("50", "9", "8", name)], what).toEqual([true, false, false, true, false]);
     if (cut === null) {
@@ -2242,6 +2242,22 @@ test("in the new look a blow with an edge and a blunt one have a sign each, and 
     expect(told.some((q) => q.wounds !== undefined), "opens").toBe(!blunt); expect(falls > back("rib:2").y, "falls to her blood").toBe(blunt); expect(stage.view?.blood).toBe(blunt ? 41 : 50);
     stage.dispose();
   }
+});
+
+// "Hammers rain, edges stab" (asked for so, 2026-12-23): many small blows are one sign at the ship and one number at each bay, and fall one after the other while one blow would.
+test("in the new look a ship that strikes many bays says so once, each bay says what comes to it once, and all of it falls in the time of one blow", async () => {
+  const shot = (rib: number, n: number, blunt = true): Act => ({ t: "shot", rib, n, blunt }), one = [{ kind: "wrecker", hull: 90, acts: [shot(3, 4)] }], many = [{ kind: "wrecker", hull: 90, acts: [shot(3, 4), shot(0, 4), shot(4, 4), shot(1, 4)] }], blood = 50;
+  rests = painted = whole = true; const stage = up(1728, 934, false, false), s = board({ hand: ["palm"], foes: [...many, { kind: "tagalong", hull: 90, acts: [shot(3, 3), shot(2, 3)] }, { kind: "picket", hull: 90, acts: [shot(2, 11, false)] }], blood, turn: 2 }), see = s as unknown as Fight, its = stage as unknown as { icons: readonly { readonly id: string; readonly says: string }[]; incoming: ReadonlyMap<string, Spot> };
+  await lies(stage, s); const how = (n: string): number => written.filter((q) => q.s === n).length;
+  // At the ships: 4, 3 and 11. At her bays: 4, 4, 11 beside 3, 7 and 4.
+  expect([how("4"), how("3"), how("11"), how("7")]).toEqual([4, 2, 2, 1]); expect(its.incoming.get("xf1.0")).toEqual(its.incoming.get("xf2.0"));
+  expect(its.icons.filter((q) => q.id === "f1" && q.says.startsWith("Strikes")).map((q) => q.says)).toEqual(["Strikes four bays for 4 each. What gets through takes the blood at once and leaves no wound."]);
+  expect(rules.tell(see, "f1")?.now?.match(/What gets through/g), "told once").toHaveLength(1);
+  stage.dispose();
+  const played = (foes: typeof many): { readonly ms: number; readonly events: readonly Ev[]; readonly falls: readonly { readonly at: number; readonly e: Ev }[] } => { const events = step(K, board({ hand: ["palm"], foes, blood, turn: 2 }), "end").events as readonly Ev[], { list, ms } = beats(events); return { ms, events, falls: list.map(({ at, e }) => ({ at, e })) }; };
+  const all = played(many), hits = all.falls.filter(({ e }) => e.t === "batter"), lost = all.falls.filter(({ e }) => e.t === "bleed");
+  expect(hits.map(({ e }) => e.rib)).toEqual([0, 1, 3, 4]); expect(hits.slice(1).every(({ at }, i) => at > hits[i]!.at)).toBe(true); expect(hits.at(-1)!.at - hits[0]!.at).toBeLessThan(400);
+  expect(lost.map(({ e }) => e.n), "her blood goes once").toEqual([16]); expect(all.ms - played(one).ms, "hardly longer than one blow").toBeLessThan(450);
 });
 
 test("in the new look what drifts, comes loose or is not paid for says it by an icon, and in words where it is pointed at", async () => {

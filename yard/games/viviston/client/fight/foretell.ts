@@ -31,7 +31,7 @@ export function does(f: Foe, a: Act, end: Tried, caught: (id: string) => boolean
 }
 /** `caught`: whether the foe is held now. `goesOn`: whether it still does something then, by its own line. `act`: one act of a foe in the words of the fight. */
 /** `adds`: whose words make a ship lose more than their grip would, and by how much. */
-export type Ask = { readonly adds: (f: Foe) => readonly { readonly name: string; readonly n: number }[]; readonly caught: (f: Foe) => boolean; readonly goesOn: (f: Foe) => boolean; readonly act: (f: Foe, a: Act) => string; /** Who a foe is. */ readonly who: (kind: string) => string; /** The grip a hand has as the next turn begins, where that is certain. */ readonly grip: (a: Hand) => number | null };
+export type Ask = { readonly adds: (f: Foe) => readonly { readonly name: string; readonly n: number }[]; readonly caught: (f: Foe) => boolean; readonly goesOn: (f: Foe) => boolean; readonly act: (f: Foe, a: Act) => string; /** Whether this blow is a blunt one, and many of them in one sentence. */ readonly blunt: (f: Foe, a: Act) => boolean; readonly rain: (n: number, bays: number, blunt: boolean) => string; /** Who a foe is. */ readonly who: (kind: string) => string; /** The grip a hand has as the next turn begins, where that is certain. */ readonly grip: (a: Hand) => number | null };
 
 /** What happens to this as the turn ends; "": nothing that needs saying. */
 export function foretell(f: Fight, id: string, end: Tried, ask: Ask): string {
@@ -47,10 +47,13 @@ export function foretell(f: Fight, id: string, end: Tried, ask: Ask): string {
     // A lamp turns every shot to one rib: there they are told, and what is stopped of them is said once, for all of them ("Shoots 10. 8 is stopped, 12 gets through", a player, 2026-12-22).
     const goes = (a: Act): Act => { const at = a.t === "shot" ? of("aim", (e) => e.by === foe.id && e.at === foe.acts.indexOf(a))[0] : undefined; return at === undefined ? a : { ...a, rib: at.rib ?? null }; };
     const shown = done.map(goes), alike = (a: Act): readonly Act[] => shown.filter((b) => b.t === "shot" && b.rib === a.rib);
-    const acts = shown.map((a) => {
+    const acts = shown.flatMap((a) => {
+      // Many small blows are told once (asked for so, 2026-12-23).
+      const many = a.t === "shot" ? shown.filter((b) => b.t === "shot" && b.n === a.n && b.rib !== a.rib === (b !== a) && ask.blunt(foe, b) === ask.blunt(foe, a)) : [];
+      if (many.length > 1) { if (many[0] !== a) return []; const at = (t: string): number => sum(of(t, (e) => e.by === foe.id && many.some((b) => b.rib === e.rib))), stops = at("block"), through = at("batter") + at("wound"); return [said([ask.rain(a.n ?? 0, many.length, ask.blunt(foe, a)), stops > 0 ? (through > 0 ? `Of all that ${stops} is stopped, ${through} gets through.` : "Of all that nothing gets through.") : ""])]; }
       const all = a.t === "shot" ? alike(a) : [], told = all.at(-1) === a;
       const stops = told ? sum(of("block", (e) => e.by === foe.id && e.rib === a.rib)) : 0, through = told ? sum(end.events.filter((e) => goesIn(e) && e.by === foe.id && e.rib === a.rib)) : 0;
-      return said([ask.act(foe, a), stops > 0 ? `${all.length > 1 ? "Of all that " : ""}${through > 0 ? `${stops} is stopped, ${through} gets through.` : all.length > 1 ? "nothing gets through." : "It is stopped."}` : ""]);
+      return [said([ask.act(foe, a), stops > 0 ? `${all.length > 1 ? "Of all that " : ""}${through > 0 ? `${stops} is stopped, ${through} gets through.` : all.length > 1 ? "nothing gets through." : "It is stopped."}` : ""])];
     });
     // Her wounds bleed before the ships act: a turn was planned on "Does nothing this turn" when it was only that she would not live to see it (2026-12-22).
     const first = end.state.over === "lost" && !end.events.some((e) => ["wound", "batter", "block", "blank", "unknown", "act"].includes(e.t) && e.by !== undefined);
