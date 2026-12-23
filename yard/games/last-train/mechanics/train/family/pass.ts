@@ -15,7 +15,7 @@ import { forEach } from "../face.ts";
 import { layDrag } from "../foe-words/first.ts";
 import type { Family, Part, Place, Saying } from "../rows.ts";
 import { FITTING, claim, fireCar, missNext } from "../run.ts";
-import { SIDE, aCarriage, alone, carriagesOf, clause, isCarName, moreTimes, numberWord, often, reach, times } from "../say.ts";
+import { SIDE, aCarriage, alone, carriagesOf, clause, isCarName, moreTimes, numberWord, often, reach, times, ordinal } from "../say.ts";
 import { dataOfCard, sideOf } from "../side.ts";
 import { highball } from "../whistle.ts";
 import { carAt, carriages, coupledFlatcars, flatcarOf, loadedCars, swapPair } from "../who.ts";
@@ -221,9 +221,13 @@ export function howMany(who: Who): number {
   return who === "all" || who === "others" || who === "allAhead" || who === "heaters" || who === "cowed" || who === "sides" ? 2 : 1;
 }
 
-/** How a listener of a turn's start or end opens: every turn's, the fight's first, or null for any other of them. */
-const opensTurn = (which: Which, every: string, first: string): string | null =>
-  which.nth !== undefined || which.every !== undefined ? null : which.inFight !== true || which.first === undefined ? every : which.first === 1 ? first : null;
+/** How a listener of a turn's start or end opens: every turn's, or the fight's first, its second, every third of it. A turn has one of each, so `every` and `nth` count a fight's (`inFight`). */
+const opensTurn = (which: Which, side: "start" | "end"): string | null => {
+  const turn = (nth: string): string => (side === "start" ? `as your ${nth}turn starts` : `at the end of your ${nth}turn`);
+  if (which.every !== undefined) return side === "start" ? `every ${ordinal(which.every)} turn` : `at the end of every ${ordinal(which.every)} turn`;
+  if (which.nth !== undefined) return turn(`${which.nth.map(ordinal).join(" and ")} `);
+  return which.inFight !== true || which.first === undefined ? turn("") : which.first === 1 ? turn("first ") : null;
+};
 
 /** Whether an activation stands where its answer may make one (language.ts `MAY_ACTIVATE`). */
 export const mayAnswer = (hears: string): boolean => (MAY_ACTIVATE as readonly string[]).includes(hears);
@@ -351,8 +355,8 @@ export const PASS: Family<
     pass: { says: () => "a pass starts", opens: (which) => (which.first === undefined ? "as each pass starts" : null), often: 1.2 },
     repeat: { says: (which) => `${aCarriage(which.who)} repeats`, often: 1 },
     // A turn starts and ends once, so what it opens with says which only for one of the fight's.
-    turnStart: { says: () => "your turn starts", opens: (which) => opensTurn(which, "as your turn starts", "as your first turn starts"), often: 1 },
-    turnEnd: { says: () => "your turn ends", opens: (which) => opensTurn(which, "at the end of your turn", "at the end of your first turn"), often: 1 },
+    turnStart: { says: () => "your turn starts", opens: (which) => opensTurn(which, "start"), often: 1 },
+    turnEnd: { says: () => "your turn ends", opens: (which) => opensTurn(which, "end"), often: 1 },
   },
   holds: {
     twice: {

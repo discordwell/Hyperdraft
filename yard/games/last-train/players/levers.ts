@@ -3,11 +3,13 @@
 // fight, how often each notch left the most health, and what pulling it cost or saved against the plain end, early and late.
 //
 //   node games/last-train/players/levers.ts --set act1 [--fights a1_drive,...] [--builds firebox,...] [--seeds 2] [--from 0]
-//        [--samples 6] [--threads 4] [--with 'enemies.ramrod.hardBaseHp=90'] [--out rows.jsonl]
+//        [--samples 6] [--threads 4] [--fittings bigger_whistle] [--beam 6] [--with 'enemies.ramrod.hardBaseHp=90'] [--out rows.jsonl]
 //
 // - A line is the turn search's (t2) with only the ends on that notch in its list; a notch the turn cannot pay for is not read.
 // - A line is worth the health left when the fight is over, none if it is lost, a mean over the samples; every notch of a turn
 //   is read on the same ones. The best is the one ahead by `NEAR` or more; a turn where none is counts as "even".
+// - --beam: a narrower search of each line than the bot's own, for a reading of many turns.
+// - --fittings: held by every build beside its own, so that a fitting that changes the lever's price can be asked about.
 // - The fight then goes on by the best line, so the turns read are those of a player who pulls the lever where it pays.
 
 import { appendFileSync } from "node:fs";
@@ -17,7 +19,7 @@ import type { Game, GameState, Json } from "../../../packages/core/src/index.ts"
 import { cloneState, legalAction, observe, step } from "../../../packages/core/src/index.ts";
 import type { Bot } from "../../../packages/sim/src/index.ts";
 import { makeBot, mix, mixString, publicModel } from "../../../packages/sim/src/index.ts";
-import type { CardKey, FightKey } from "../content/keys.ts";
+import type { CardKey, FightKey, FittingKey } from "../content/keys.ts";
 import { card, fight, fitting } from "../content/keys.ts";
 import { EAR_TAG } from "../content/words.ts";
 import type { Lever } from "../mechanics/types.ts";
@@ -38,9 +40,11 @@ const { values: o } = parseArgs({
   args: isMainThread ? process.argv.slice(2) : (workerData as { argv: string[] }).argv,
   options: {
     set: { type: "string", default: "act1" }, builds: { type: "string" }, fights: { type: "string" }, seeds: { type: "string", default: "2" }, from: { type: "string", default: "0" },
-    samples: { type: "string", default: "6" }, threads: { type: "string", default: "4" }, with: { type: "string", multiple: true, default: [] }, out: { type: "string" },
+    samples: { type: "string", default: "6" }, threads: { type: "string", default: "4" }, fittings: { type: "string", default: "" }, beam: { type: "string" }, with: { type: "string", multiple: true, default: [] }, out: { type: "string" },
   },
 });
+
+const GIVEN = o.fittings.split(",").filter((k) => k !== "") as FittingKey[];
 
 /** The game with only the ends on one notch in the turn search's list. */
 function onNotch(game: Game, notch: Lever): Game {
@@ -71,8 +75,8 @@ function readFight(u: Unit, game: Game, tell: (r: Row) => void): void {
   const set = ACT_SETS[u.set]!;
   const b = set.builds[u.build]!;
   const deck = [...b.deck.map((k) => ({ card: card(k.replace("+", "") as CardKey), tier: k.endsWith("+") ? 1 : 0 })), { card: EAR_TAG.id, tier: 0 }];
-  let state = fightStart(game, { caseId: fight(u.fight), deck, hp: set.hp, maxHp: 80, flatcars: b.flatcars, relics: (b.fittings ?? []).map(fitting), seed: mix(mixString(u.fight), u.nth) >>> 0, difficulty: "hard" });
-  const by = Object.fromEntries(NOTCHES.map((l) => [l, makeBot(onNotch(game, l), { bot: "t2" })])) as Record<Lever, Bot>;
+  let state = fightStart(game, { caseId: fight(u.fight), deck, hp: set.hp, maxHp: 80, flatcars: b.flatcars, relics: [...new Set([...(b.fittings ?? []), ...GIVEN])].map(fitting), seed: mix(mixString(u.fight), u.nth) >>> 0, difficulty: "hard" });
+  const by = Object.fromEntries(NOTCHES.map((l) => [l, makeBot(onNotch(game, l), { bot: "t2", ...(o.beam === undefined ? {} : { t2: { beam: Number(o.beam), maxNodes: Number(o.beam) * 10, chanceSamples: 1 } }) })])) as Record<Lever, Bot>;
   const rest = makeBot(game, { bot: "t2", t2: { beam: 4, maxNodes: 20, chanceSamples: 1 } });
   while (state.screen.screen === "encounter" && state.screen.enc.turn <= 20) {
     const turn = state.screen.enc.turn;
@@ -138,7 +142,7 @@ if (isMainThread) {
     const late = xs.filter((r) => r.turn > 3);
     console.log(`${f.padEnd(16)}${String(xs.length).padStart(5)} | ${n("end")}     ${n("highball")} ${n("wide")} ${n("even")} |                                      ${gain("highball", early)} ${gain("wide", early)} |            ${gain("highball", late)} ${gain("wide", late)}`);
   }
-  console.log(`\n${units.length} fights, ${o.samples} samples a line, Hard, ${Math.round((performance.now() - t0) / 1000)} s${o.with.length === 0 ? "" : `, with ${o.with.join(" ; ")}`}`);
+  console.log(`\n${units.length} fights, ${o.samples} samples a line, Hard, ${Math.round((performance.now() - t0) / 1000)} s${GIVEN.length === 0 ? "" : `, holding ${GIVEN.join(", ")}`}${o.with.length === 0 ? "" : `, with ${o.with.join(" ; ")}`}`);
 } else {
   const game = applySets(await loadPack(), Object.fromEntries(o.with.map((w): [string, Json] => [w.slice(0, w.indexOf("=")), JSON.parse(w.slice(w.indexOf("=") + 1)) as Json])), "--with");
   parentPort!.on("message", (u: Unit | null) => {
