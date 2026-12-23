@@ -211,7 +211,7 @@ describe("the cue table on the train's whistle", () => {
     const gang = FIG.foe(gangOf(s));
     const { laid } = stepLaid(s, `play:${HB[0]}:${gang}`);
     const start = laid.find((c) => c.cue.t === "block" && c.cue.edge === "start" && c.cue.block.block === "play")!;
-    expect(start.beats).toMatchObject([{ beat: "pose", who: FIG.hero, pose: "headbutt" }, { beat: "attack", who: FIG.hero, at: [gang], hits: 1, swing: "shot", weight: "medium" }]);
+    expect(start.beats).toMatchObject([{ beat: "pose", who: FIG.hero, pose: "headbutt" }, { beat: "scenery", who: gang }, { beat: "attack", who: FIG.hero, at: [gang], hits: 1, swing: "shot", weight: "medium" }]);
   });
 });
 

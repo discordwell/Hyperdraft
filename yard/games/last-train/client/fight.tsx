@@ -412,6 +412,10 @@ function Measured(props: { readonly onHeight: (h: number) => void; readonly chil
 
 // ---- the train's parts ---------------------------------------------------------------------------------------------
 
+/** Where the shell shows a figure's numbers and stamps (page.ts `ATTR.numbersOf`), and the part of a foe they rise from. */
+const NUMBERS_OF = "data-numbers-of";
+export const numbersOn = (foe: Rect): Rect => ({ x: foe.x + foe.w / 2 - 32, y: foe.y + 0.34 * foe.h, w: 64, h: 64 });
+
 /** What keeps a carriage out of a pass, this turn's (`now`) or next turn's (`then`): Drag, or being told to miss one (its own Couple line, a foe that freezes it). */
 type HeldBack = { readonly by: "drag" | "rest"; readonly when: "now" | "then" };
 const HELD_SIGN = { drag: { glyph: "drag", ink: "var(--game-drag)", then: "Drag will hold it from next turn's pass." }, rest: { glyph: "freeze", ink: "var(--game-ink-white)", then: "It sits out next turn's pass." } } as const;
@@ -928,6 +932,8 @@ export function Fight(props: Props) {
         const plateAt = phone === null ? f.plate : plateOver(f.plate, phone.phone.band, tall[f.uid] ?? f.plate.h);
         return (
           <div key={f.uid} {...(phone !== null && key !== null ? { [HELD_AT]: "" } : {})} onPointerEnter={() => resting({ on: "foe", uid: f.uid })(true)} onPointerLeave={() => resting({ on: "foe", uid: f.uid })(false)}>
+            {/* What it takes and gains is shown on its body, where the blow lands: over its plate it hid the health it is about. */}
+            <span {...{ [NUMBERS_OF]: plate.figure }} aria-hidden="true" style={{ ...at(numbersOn(f.box)), pointerEvents: "none" }} />
             {falls && !m.shell.busy && stands(f.uid) && struckNow === undefined && <FallsMark uid={f.uid} rect={f.box} />}
             {/* A foe that falls before it can act: what it meant to do is struck out. */}
             <span data-never-acts={never ? f.uid : undefined} style={{ opacity: never ? 0.4 : 1 }}>
