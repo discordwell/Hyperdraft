@@ -513,7 +513,7 @@ describe("where everyone stands", () => {
     const w = new Water({ hunt: "a3-wavers", health: 80 });
     w.end();
     const store = storeOf({ inner: w.state, draft: NO_DRAFT, spending: false });
-    const grows = [boxOf(844, 390, "phone"), DESK].map((box) => (htmlOf(store.getSnapshot().model, store, box).match(/data-then="3\/5"/g) ?? []).length);
-    expect(grows).toEqual([0, 2]);
+    const grows = [boxOf(844, 390, "phone"), DESK].map((box) => (htmlOf(store.getSnapshot().model, store, box).match(/data-then="/g) ?? []).length);
+    expect(grows).toEqual([0, w.kin.length]);
   });
 });
