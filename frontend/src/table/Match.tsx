@@ -96,7 +96,7 @@ type Panel = 'log' | 'menu' | 'intro' | 'call' | null;
 function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule; pace: Pace; setPace: (p: Pace) => void }) {
   const go = useTurning();
   const page = table.page!;
-  const [panel, setPanel] = useState<Panel>(() => (introSeen(game.id) ? null : 'intro'));
+  const [panel, setPanel] = useState<Panel>(() => (introSeen(game.id) || game.greets ? null : 'intro'));
   const [lesson, setLesson] = useState(() => (game.lesson && !page.watch && lessonAt(game.id) === page.id ? game.lesson : null));
   const [opens] = useState(() => !!lesson && table.steps.filter((s) => s.by === 'you').length <= (lesson.before?.length ?? 0)); // a lesson's first moves are made before the board is seen
   const [ended, setEnded] = useState<'no' | 'told' | 'aside' | 'again'>('no');
@@ -380,7 +380,7 @@ function YourTurn({ table, game, opens }: { table: Table; game: GameModule; open
       setWords(say);
       if (table.step?.n && !first.current) hear('turn'); // the first of all begins with the match
       first.current = false;
-    }, Math.min(LIES_MS, table.pace * 0.3, comesDown()));
+    }, Math.max(table.rests(), Math.min(LIES_MS, table.pace * 0.3, comesDown())));
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [table.yours, turn, game]);
