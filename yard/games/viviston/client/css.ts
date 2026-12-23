@@ -87,7 +87,7 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf-windows i[data-goes="true"] { background: var(--game-hurt); animation: hf-breathe .5s infinite alternate; }
 .hf-day { font-family: var(--font-display); font-size: 16px; }
 .hf-bar > * { flex: none; } .hf-bar > .hf-crew { flex: 1 1 0; min-width: 0; justify-content: flex-end; gap: 0 !important; }
-.hf-aboard { position: relative; flex: none; } .hf-more { display: grid; place-items: center; border-radius: 50%; font-family: var(--font-display); font-size: 16px; font-weight: 700; color: var(--game-ink); background: var(--game-bone); box-shadow: 0 0 0 1.5px var(--game-chalk), 0 2px 6px rgb(0 0 0 / .4); }
+.hf-aboard { position: relative; flex: none; } .hf-aboard > .hf-photo { box-shadow: 0 0 0 1.5px var(--game-abyss); } .hf-aboard:is(:hover, :focus-visible) { z-index: 1; } .hf-aboard:hover > .hf-photo { box-shadow: 0 0 0 2px var(--game-lamp); } .hf-more { display: grid; place-items: center; border-radius: 50%; font-family: var(--font-display); font-size: 16px; font-weight: 700; color: var(--game-ink); background: var(--game-bone); box-shadow: 0 0 0 1.5px var(--game-chalk), 0 2px 6px rgb(0 0 0 / .4); }
 .hf-aboard > b { position: absolute; right: -2px; bottom: -4px; font-size: 13px; padding: 0 4px; border-radius: 8px; background: var(--game-bone); color: var(--game-ink); }
 .hf-open { display: inline-flex !important; align-items: center; gap: 7px; height: 38px; min-width: 38px !important; justify-content: center; opacity: .86; }
 .hf-open b { font-size: 18px; }
