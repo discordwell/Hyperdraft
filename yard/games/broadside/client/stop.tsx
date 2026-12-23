@@ -9,8 +9,7 @@ import { tongue } from "../content/game.ts";
 import { EVENT_NAMES } from "../content/names.ts";
 import { VOICE_NAMES } from "../content/voices.ts";
 import { BEGIN_WORDS, BUTTONS, EVENT_WORDS, TAG_WORDS } from "../content/words.ts";
-import type { Page as RunPage } from "../rules/observe.ts";
-import type { Begin, Use } from "../rules/types.ts";
+import type { Use } from "../../../packages/run/src/types.ts";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useThing } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -23,6 +22,7 @@ import { Go, Page, type Props, barOf, isPhone } from "./parts.tsx";
 import type { Facts, Free, SceneAt } from "./stops/stage.js";
 import { mountScene } from "./stops/stage.js";
 import { roadOf, under } from "./place.tsx";
+import type { Begin, Page as RunPage } from "../content/types.ts";
 
 type EventPage = Extract<RunPage, { readonly at: "event" }>;
 type Choice = EventPage["choices"][number];
@@ -136,8 +136,8 @@ const TAGS: Readonly<Record<string, (u: Use, pays: boolean) => Tag>> = {
   gold: (u) => ({ picture: pic("gold"), big: `+${n(u)}`, tone: "gold" }),
   hurt: (u) => ({ picture: pic("hull"), big: `−${n(u)}`, small: TAG_WORDS.hull, tone: "bad" }),
   heal: (u) => ({ picture: pic("hammer"), big: `+${n(u)}`, small: TAG_WORDS.hull, tone: "good" }),
-  repair: () => ({ picture: pic("hammer"), big: TAG_WORDS.all, small: TAG_WORDS.allOf, tone: "good" }),
-  hullMax: (u) => ({ picture: pic("hull"), big: `−${-n(u)}`, small: TAG_WORDS.hullMax, tone: "bad" }),
+  mend: () => ({ picture: pic("hammer"), big: TAG_WORDS.all, small: TAG_WORDS.allOf, tone: "good" }),
+  healthMax: (u) => ({ picture: pic("hull"), big: `−${-n(u)}`, small: TAG_WORDS.hullMax, tone: "bad" }),
   card: (u, pays) => pays
     ? { picture: pic("ticket"), big: nameOf(u), small: TAG_WORDS.deck, tone: "bad" }
     : { picture: pic(picturesOf(tongue.face(String(u["id"]), Number(u["up"] ?? 0)).does)[0] ?? "deck"), big: nameOf(u), small: tongue.card(String(u["id"]), Number(u["up"] ?? 0)).text, tone: "card" },
