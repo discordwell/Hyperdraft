@@ -726,7 +726,7 @@
 .scp[data-phone] .scp-asks > span { width: calc(40 * var(--u)); }
 .scp[data-phone] .scp-asks p { font-size: calc(13 * var(--u)); }
 .scp[data-phone] .scp-asks b { font-size: calc(14 * var(--u)); }
-@media (prefers-reduced-motion: reduce) { .scp-tear { display: none; } .scp-dive { transition: none; } .scp-reveal { animation: none; } .scp-fire { display: none; } :is(.scp-ashes, .scp-spread[data-burning]) .scp-card { animation: none; filter: sepia(.6) brightness(.8); } }
+@media (prefers-reduced-motion: reduce) { .scp-tear { display: none; } .scp[data-inside] .scp-dive { transform: none; transition: none; } .scp-reveal { animation: none; } .scp-fire { display: none; } :is(.scp-ashes, .scp-spread[data-burning]) .scp-card { animation: none; filter: sepia(.6) brightness(.8); } }
 
 /* what one of your lies would burn, and the cards of theirs you have seen */
 .scp-bait { display: inline-flex; align-items: center; gap: .16em; pointer-events: auto; font-size: calc(40 * var(--u)); opacity: .85; }
