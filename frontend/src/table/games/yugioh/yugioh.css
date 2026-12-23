@@ -124,6 +124,9 @@
 .yg-grit i { position: absolute; will-change: transform, opacity; }
 .yg-puff { border-radius: 50%; background: radial-gradient(closest-side at 44% 36%, #fffaf0 0 30%, #f0e3c8 62%, transparent) , radial-gradient(closest-side, rgb(190 166 126 / .9) 60%, transparent); }
 .yg-ray { border-radius: 9px; background: linear-gradient(transparent, #fff8d8 30%, #ffd873 80%, transparent); }
+.yg-eye { position: absolute; z-index: 1; aspect-ratio: 200 / 124; transform-origin: 50% 50%; pointer-events: none; }
+.yg-eye svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.yg-lash { position: fixed; z-index: 1; transform-origin: 0 50%; background: linear-gradient(#ff8a5c, #d8202f 38%, #7d1026); clip-path: polygon(0 0, 12% 22%, 88% 30%, 100% 0, 100% 100%, 87% 72%, 13% 78%, 0 100%); pointer-events: none; }
 .yg-shard { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform, opacity; }
 
 /* ---- a turn begins */
@@ -446,12 +449,12 @@
 .yg-asks { position: absolute; left: 50%; bottom: calc(224 * var(--s)); z-index: 17; display: flex; align-items: center; gap: .7em; transform: translateX(-50%); white-space: nowrap; }
 
 /* ---- their cards nobody has seen */
-.yg-unknown { display: grid; gap: 16px; }
+.yg-unknown { display: flex; flex-wrap: wrap; gap: 18px 40px; width: min(1180px, calc(100vw - 60px)); } @media (max-width: 700px) { .t-table .yg-unknown { gap: 14px; width: 100%; } .t-table .yg-unknown figure { width: 98px; } }
 .yg-unknown h3 { display: flex; gap: 8px; font-size: 16px; }
 .yg-unknown h3 span { opacity: .6; }
-.yg-unknown section > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 12px 10px; padding-top: 8px; }
-.yg-unknown figure { margin: 0; }
-.yg-unknown figcaption { padding-top: 5px; font-size: 12.5px; line-height: 1.15; text-align: center; }
+.yg-unknown section > div { display: flex; flex-wrap: wrap; gap: 12px 10px; padding-top: 8px; }
+.yg-unknown figure { width: 104px; margin: 0; }
+.yg-unknown figcaption { padding-top: 5px; font-size: 14px; line-height: 1.12; text-align: center; }
 .yg-tile { --front: #7d3640; --cut: rgb(0 0 0 / .3); position: relative; display: block; aspect-ratio: 1.1; background: #9c4b55; }
 .yg-tile[data-tone=spell] { background: #259c97; }
 .yg-tile[data-tone=trap] { background: #7d3479; }
