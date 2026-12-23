@@ -1,6 +1,7 @@
 // Small solid textures that repeat, made once: pores, cords and cloud, each with its slope beside its height.
 import * as THREE from 'three';
 import { whole } from './slices.ts';
+import { file } from './waits.ts';
 
 const N = 64;
 /** Four layers at a time. */
@@ -56,7 +57,7 @@ export function noTiles(): THREE.DataArrayTexture { const t = new THREE.DataArra
 /** Five painted surfaces, seen square on: skin, membrane, bone, tendon, metal. The file holds how light each is, one under another (tiles.mjs); here
  *  each is given its slope beside it, and all are made equally strong. */
 export async function tiles(): Promise<THREE.DataArrayTexture> {
-  const im = await createImageBitmap(await (await fetch(new URL('./tiles.webp', import.meta.url))).blob()), c = new OffscreenCanvas(T, T * LAYERS).getContext('2d', { willReadFrequently: true })!;
+  const im = await createImageBitmap(await file(new URL('./tiles.webp', import.meta.url))), c = new OffscreenCanvas(T, T * LAYERS).getContext('2d', { willReadFrequently: true })!;
   c.drawImage(im, 0, 0); im.close();
   const px = c.getImageData(0, 0, T, T * LAYERS).data, out = new Uint8Array(T * T * LAYERS * 4), v = new Float32Array(T * T), M = T - 1;
   for (let l = 0; l < LAYERS; l++) {
