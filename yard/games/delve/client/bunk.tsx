@@ -36,7 +36,7 @@ import { LISTED, LISTS, Strip, markedNew } from "./listed.tsx";
 import { Peekable, nextFace } from "./peek.tsx";
 import type { DelveObs, Model, Msg, Night, NightWork, Shape, Spent } from "./shape.tsx";
 import { CONTROL, HERO, VALUE } from "./shape.tsx";
-import { ALIKE_H } from "./phone/pages.tsx";
+import { ALIKE_H, NIGHT_CHOICE } from "./phone/pages.tsx";
 import type { NightRooms } from "./phone/pages.tsx";
 import { cardFrame } from "./skin.tsx";
 import { EAVES, roofsAt } from "./skin/bunkhouse.ts";
@@ -211,14 +211,14 @@ function NightChoice(props: { readonly on: "sleep" | NightWork; readonly nights:
   const tip = useTip({ title: words.title, line: on === "sleep" ? sleepLine(nights.heals) : workLine(on, o, cards) });
   const look: CSSProperties = { ...CARD_BUTTON, width: rooms.w, height: rooms.h, display: "flex", flexDirection: "column", justifyContent: "flex-end", opacity: 1 };
   const inside: ReactNode = (
-    <span className="col" style={{ ...ON_SLAB, height: rooms.words, flex: "none", alignItems: "center", justifyContent: "center", gap: 6, padding: "4px 10px", textAlign: "center", boxSizing: "border-box", width: "100%" }}>
+    <span className="col" style={{ ...ON_SLAB, height: rooms.words, flex: "none", alignItems: "center", justifyContent: "center", gap: rooms.w < NIGHT_CHOICE.narrow ? 4 : 6, padding: rooms.w < NIGHT_CHOICE.narrow ? 4 : "4px 10px", textAlign: "center", boxSizing: "border-box", width: "100%" }}>
       <span className="display" style={{ fontSize: props.px.title, lineHeight: 1.1, ...(cards === 0 ? { opacity: 0.55 } : {}) }}>
         {words.title}
       </span>
       {on === "sleep" || words.line === null ? (
         <HealthAfter hp={run.hp} max={run.maxHp} heals={nights.heals} height={rooms.words > 100 ? 14 : 10} font={props.px.title} runs={props.runs} />
       ) : (
-        <span data-words="rules" style={{ fontSize: props.px.line, lineHeight: 1.32, textWrap: "balance" }}>
+        <span data-words="rules" style={{ fontSize: props.px.line, lineHeight: 1.32, letterSpacing: "normal", textWrap: "balance" }}>
           <Words text={cards === 0 ? workLine(on, o, 0) : words.line} />
         </span>
       )}

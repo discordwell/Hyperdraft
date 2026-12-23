@@ -645,7 +645,7 @@ function Run(props: Props) {
   return (
     <Page {...props} region="run" body={{ padding: 0 }} her={{ place: { act: o.inner.run.act, top: 85 } }}>
       {rock !== null && <HillPicture {...rock} walk={walk} />}
-      <RunHead o={o.inner} x={box.x + box.w / 2} />
+      <RunHead o={o.inner} x={box.x + box.w / 2} to={box.x + box.w} />
       {rock !== null && <ActMap map={rock.map} place={placeOfAct(o.inner.run.act)} open={rock.open} places={rock.places} w={rock.room.w} h={rock.room.h} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} walk={props.model.walk ?? null} />}
       <div style={{ position: "absolute", right: props.box.size.w - besideHer(props.box).to, top: PAD, ...ON_SLAB }}>
         <Forge tiles={tiles} raised={props.model.raised} o={o} lay={{ cols: 1, w: FORGE_W, maxH: runForge(props.box).maxH }} pane="left" short={forgeShort(o)} />
@@ -664,17 +664,22 @@ function Run(props: Props) {
  * The place's name on a slab over the map, what the digging is for its tooltip (T7 r9 p1 fixer, 2026-12-11,
  * looker-first-timer F7, put the line on the page it is done). G2 (2026-12-12, L60): the line stood at rest under the
  * name, seven of the run page's 31 words where its budget is 24, saying what the map under it shows. A rest just taken
- * is said by her plate, on whatever page it went on to (frame/herself.tsx `Rested`).
+ * is said by her plate, on whatever page it went on to (frame/herself.tsx `Rested`). It stands over the middle of the map,
+ * `x`, and in a window too narrow for that further left, so it ends where the map does, `to`, before the forge.
  */
-export function RunHead(props: { readonly o: Observation; readonly x: number }) {
+export function RunHead(props: { readonly o: Observation; readonly x: number; readonly to: number }) {
   const place = PLACE_NAMES[placeOfAct(props.o.run.act)];
   const tip = useTip({ title: place, line: RUN_LINE }, { focusable: false });
   return (
-    <div {...tip} data-run-line={RUN_LINE} className="col" style={{ position: "absolute", top: PAD / 2, left: props.x, transform: "translateX(-50%)", alignItems: "center", whiteSpace: "nowrap", ...ON_SLAB, padding: `4px ${RUN_SLAB * 1.5}px` }}>
-      <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-lg)", lineHeight: 1.2 }}>
-        {place}
-      </h2>
-      <DarkHere o={props.o} px={16} />
+    <div style={{ position: "absolute", top: PAD / 2, left: 0, width: props.to, display: "flex", pointerEvents: "none" }}>
+      <span style={{ flex: `1 1 ${Math.max(0, 2 * props.x - props.to)}px` }} />
+      <div {...tip} data-run-line={RUN_LINE} className="col" style={{ flex: "none", alignItems: "center", whiteSpace: "nowrap", ...ON_SLAB, padding: `4px ${RUN_SLAB * 1.5}px`, pointerEvents: "auto" }}>
+        <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-lg)", lineHeight: 1.2 }}>
+          {place}
+        </h2>
+        <DarkHere o={props.o} px={16} />
+      </div>
+      <span style={{ flex: "1 1 0px" }} />
     </div>
   );
 }
@@ -755,7 +760,7 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
   useWayOut(wonWay(places, room));
   const next = o.next ?? null, healed = m.healed ?? 0, paid = o.paid ?? null, gained = m.gained ?? null, dug = dugOre(gained, paid), way = skip ?? leave;
   // Her pack's tiles lie on the ledge only while there is ore for one, and while one just raised is seen there.
-  const lies = forge.length > 0 || m.raised !== null ? onLedge(o, tiles, m.raised, w - 2 * PAD) : null;
+  const { to } = besideHer(props.box), lies = forge.length > 0 || m.raised !== null ? onLedge(o, tiles, m.raised, to - 16) : null;
   // More rows than the ledge holds stand up over it, and it with them; what a raise adds scrolls rather than move a tile.
   const { pit } = places, clear = (pit === null ? places.lies.y : pit.y + pit.h) + 8;
   const ledge = lies === null ? places.ledge : Math.max(clear, Math.min(places.ledge, room.h - lies.h - 16));
@@ -777,7 +782,7 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
           </span>
         )}
       </HerPlate>
-      <div data-tip-clear="" className="col" style={{ position: "absolute", left: marks.x, top: marks.y, right: w - besideHer(props.box).to, alignItems: "flex-start", gap: 8, pointerEvents: "none" }}>
+      <div data-tip-clear="" className="col" style={{ position: "absolute", left: marks.x, top: marks.y, right: w - to, alignItems: "flex-start", gap: 8, pointerEvents: "none" }}>
         {o.face === undefined && o.atBoss !== undefined && (
           <span style={{ ...ON_PLATE, pointerEvents: "auto" }}>
             <WaitsAhead at={o.atBoss} h={WON_H} />
@@ -825,12 +830,12 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
         </div>
       )}
       {next !== null && (
-        <span style={{ ...ON_PLATE, position: "absolute", right: w - besideHer(props.box).to, top: Math.max(8, places.way.y - 48), maxWidth: besideHer(props.box).to - 24 - ((places.offers.at(-1)?.x ?? 0) + (places.offers.at(-1)?.w ?? 0)) }}>
+        <span style={{ ...ON_PLATE, position: "absolute", right: w - to, top: Math.max(8, places.way.y - 48), maxWidth: to - 24 - ((places.offers.at(-1)?.x ?? 0) + (places.offers.at(-1)?.w ?? 0)) }}>
           <NextFight next={next} />
         </span>
       )}
       {way !== null && <WayOn r={places.way} k={way} tip={skip !== null ? skipTip : leaveTip} />}
-      {lies !== null && <Forge tiles={tiles} raised={m.raised} bare o={o} lay={{ ...lies, maxH: room.h - ledge - 16 }} pane={{ upTo: (places.offers[0]?.x ?? w) - 2 * PAD }} top={ledge + 8} stone={wonStone(places)} />}
+      {lies !== null && <Forge tiles={tiles} raised={m.raised} bare o={o} lay={{ ...lies, maxH: room.h - ledge - 16 }} pane={{ upTo: (places.offers[0]?.x ?? w) - 2 * PAD }} at={{ top: ledge + 8, mid: Math.min(w / 2, to - (lies.cols * (lies.w + 8)) / 2) }} stone={wonStone(places)} />}
     </Page>
   );
 }

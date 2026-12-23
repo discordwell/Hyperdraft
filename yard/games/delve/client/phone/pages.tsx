@@ -212,8 +212,8 @@ export function phoneRunLayout(size: Size, need: RunNeeds): Page & { readonly ma
 /** A way on from the rest: its stop and its kind's word under it. */
 export const WAY = { w: 76, h: 76 } as const;
 
-/** The bunk's choices on a phone: their names' type and their lines', the line over them and its type, the height of the words under each room, of those three lines long in a room less than so `wide`, and the gap between two. */
-export const NIGHT_CHOICE = { title: 16, line: 13, head: { w: 196, px: 14 }, words: 66, says: 84, wide: 190, gap: 8 } as const;
+/** The bunk's choices on a phone: their names' type and their lines', the line over them and its type, the height of the words under each room, of those three lines long in a room less than so `wide`, of those under a name in two lines in one less than so `narrow`, and the gap between two. */
+export const NIGHT_CHOICE = { title: 16, line: 13, head: { w: 196, px: 14 }, words: 66, says: 84, wide: 190, tall: 102, narrow: 130, gap: 8 } as const;
 
 /** Where the night's three choices stand, side by side: the first one's place, a `gap` between two, and at each one's foot its `words`, its room of the bunk over them (bunk.tsx `NightsOpen`). */
 export type NightRooms = Rect & { readonly gap: number; readonly words: number };
@@ -223,7 +223,7 @@ export function phoneNightRooms(size: Size): NightRooms {
   const c = content(size, true);
   const y = c.y + lineH(NIGHT_CHOICE.head.px) + 6 + GAP;
   const w = Math.floor(c.w / (3 + EAVES.right)) - NIGHT_CHOICE.gap;
-  return { x: c.x, y, w, h: c.y + c.h - y, gap: NIGHT_CHOICE.gap, words: w < NIGHT_CHOICE.wide ? NIGHT_CHOICE.says : NIGHT_CHOICE.words };
+  return { x: c.x, y, w, h: c.y + c.h - y, gap: NIGHT_CHOICE.gap, words: w < NIGHT_CHOICE.narrow ? NIGHT_CHOICE.tall : w < NIGHT_CHOICE.wide ? NIGHT_CHOICE.says : NIGHT_CHOICE.words };
 }
 
 /** The room the arrow takes between a card picked to raise and its raise, on a phone. */
