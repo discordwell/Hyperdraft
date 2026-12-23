@@ -20,11 +20,12 @@ const SETS_OUT = /^(travel:|mech:moult:event:)/;
 const SAID: Readonly<Record<string, SoundName>> = {
   "leaf-falls": "leaf.falls",
   "run-drawn": "pen",
+  "run-goes-by": "pen.runs",
   "jar-lands": "jar.kept",
 };
 
 /** What was pressed costs more than she has (pages/shop.tsx `Price`). */
-const tooDear = (): boolean => globalThis.document?.querySelector(":is(button, .m-dealt):hover .m-price[data-short]") != null;
+const tooDear = (): boolean => globalThis.document?.querySelector("button:hover .m-price[data-short]") != null;
 
 /** The card laid beside what it becomes goes back among the others: no leaf turns. */
 const putsBack = (id: string): boolean => id === "back" && globalThis.document?.querySelector('[data-region="study"] [data-control="back"]') != null;
@@ -33,8 +34,8 @@ export function touch(what: Touch, on: Touched): Ask | null {
   const said = what === "over" || what === "press" ? undefined : SAID[on.id];
   if (said !== undefined) return { sound: said };
   switch (what) {
+    case "down": return { sound: "down" };
     case "over": return { sound: on.kind === "card" ? "card.under" : on.id.startsWith("travel:") ? "place.under" : "tick" };
-    case "down": return null;
     case "lift": return { sound: "card.up" };
     case "back": return { sound: "card.back" };
     case "refused": return { sound: tooDear() ? "price.short" : "refused" };

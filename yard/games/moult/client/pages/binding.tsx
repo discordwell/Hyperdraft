@@ -3,6 +3,7 @@
 // map, the rules and the settings. The shell's own run bar gives the last two, and is itself no box here.
 
 import type { ReactNode } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type { FavorView, Observation } from "../../../../packages/core/src/index.ts";
 import { SETTINGS_DRAWER } from "../../../../packages/shell/src/app/store.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
@@ -20,7 +21,7 @@ import type { Shape } from "../engine.tsx";
 import { HERO } from "../table.tsx";
 import type { Frame } from "./frame.ts";
 import { frameOf, roomFrom, wholeOf } from "./frame.ts";
-import { useCounted } from "./goes.tsx";
+import { useCounted, usePace } from "./goes.tsx";
 import { grownOf } from "./kept.tsx";
 import type { Tab } from "./leather.ts";
 import { useTipOn } from "./meaning.tsx";
@@ -102,10 +103,16 @@ function Health(props: { readonly hp: number; readonly run: Run; readonly healed
 
 function Purse(props: { readonly gold: number; readonly run: Run; readonly fight: boolean }) {
   const { run } = props, tip = useTip({ title: pearls(run.gold), line: props.fight ? "Spent between fights." : "Spent at a shop." });
+  // In a fight it is not she who pays: the number says that it has just had to.
+  const el = useRef<HTMLElement>(null), was = useRef(run.gold), pace = usePace();
+  useLayoutEffect(() => {
+    if (props.fight && run.gold < was.current && pace > 0) el.current!.animate([{ color: "var(--hot)", scale: 1 }, { color: "var(--hot)", scale: 1.35, offset: 0.25 }, { scale: 1 }], { duration: 900 * pace, easing: "ease-out" });
+    was.current = run.gold;
+  }, [run.gold]);
   return (
     <span {...tip} className="m-purse" role="img" aria-label={`Pearls ${run.gold}`}>
       <Glyph name="gold" size={34} />
-      <b data-value-of="gold">{props.gold}</b>
+      <b ref={el} data-value-of="gold">{props.gold}</b>
     </span>
   );
 }

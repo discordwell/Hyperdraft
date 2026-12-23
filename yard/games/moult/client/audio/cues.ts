@@ -455,6 +455,8 @@ export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): r
   if (cue.t === "event") {
     const e = cue.event, gold: readonly Ask[] = e.e === "hit" && seen.some((b) => b.beat === "hit" && b.by === "heavy") ? [{ sound: "flakes", after: 30 }] : [];
     if (gone(e, cue.within, at) || tradeIn(inside(cue.within, "day"), at) !== null) return [];
+    // The rest of a card stops in the shell it has broken (beats.tsx): of that nothing is seen.
+    if (e.e === "hit" && seen.length === 0) return [];
     const own = (move: string): boolean => seen.some((b) => b.beat === "own" && b.move === move);
     // The blow that ends her is the worst there is, however little she had left.
     const ends = own("dies"), told = ofEvent(e, cue.within, at);
@@ -463,7 +465,7 @@ export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): r
     if (e.e === "cardUpgraded" && seen.some((b) => b.beat === "hold")) return REWRITTEN;
     const asks: readonly Ask[] = [...dries, ...(ends ? [...told.filter((a) => !a.sound.startsWith("hurt.")), { sound: "hurt.3", dip: 9 } as const, goesDown(at)] : told), ...gold];
     // Cards that come back all at once, and are not dealt, are heard one after another all the same.
-    return e.e === "cardMoved" && e.to === "hand" && !seen.some((b) => b.beat === "card") ? asks.map((a) => ({ ...a, after: 70 * dealt(e, cue.within) })) : asks;
+    return e.e === "cardMoved" && e.to === "hand" && !seen.some((b) => b.beat === "hold") ? asks.map((a) => ({ ...a, after: 70 * dealt(e, cue.within) })) : asks;
   }
   if (cue.t !== "block") return [];
   // From a boss's prize to the cards he leaves a leaf turns too.

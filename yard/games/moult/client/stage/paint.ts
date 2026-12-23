@@ -3,6 +3,7 @@
 // with that mask laid on it, one mesh a figure, and one batch of small shapes. Nothing is made anew from frame to frame.
 
 import { MANNER } from "../book/manner.ts";
+import { LINE } from "../hand/lay.ts";
 import { LEAVES } from "./leaves.ts";
 import { BOOK } from "./bestiary.ts";
 import type { Burst, Ink, Sink } from "./bits.ts";
@@ -215,12 +216,12 @@ float inked(vec4 c) { return c.a * smoothstep(0.27, 0.18, light(c)); }
 vec3 leaf() {
   vec2 p = (vec2(gl_FragCoord.x, uLeaf.w - gl_FragCoord.y) - uLeaf.xy) / uLeaf.z;
   vec3 c = texture(uVellum, p / uRule.y).rgb;
-  float y = mod(p.y - uRule.x, 26.0), line = step(25.0, y);
+  float y = mod(p.y - uRule.x, ${LINE}.0), line = step(${LINE - 1}.0, y);
   // The two lines that bound the text run up the leaf beside her.
   line = max(line, step(abs(p.x - 256.5), 0.5) + step(abs(p.x - 260.5), 0.5));
   c = mix(c, RULE, 0.3 * line);
   // Pricked by a compass where it was measured.
-  float prick = length(p - vec2(256.0, uRule.x - 26.0 * 9.0));
+  float prick = length(p - vec2(256.0, uRule.x - ${LINE}.0 * 10.0));
   return mix(c, LINE, 0.7 * smoothstep(1.7, 0.9, prick));
 }
 /** The pen's line at a point of her: thin and sure, and here and there drawn a second time, where an arm was put right. */
@@ -262,6 +263,12 @@ float scraped(float k) {
   float band = p.y / 0.13 + 0.25 * (noise(vec2(p.x * 7.0, 3.0)) - 0.5), n = floor(band);
   float goes = clamp(k * 1.7 - 0.7 * hash(vec2(n, 5.0)), 0.0, 1.0), side = mod(n, 2.0) * 2.0 - 1.0;
   return step(p.x * side + 0.08 * (noise(vec2(p.x * 3.0, band * 9.0)) - 0.5), mix(-1.3, 1.3, goes));
+}
+// Where one who is not dead ends and what was his begins, from the top down (beasts/kinds.ts, "alive").
+uniform vec2 uAlive[8];
+float alive() {
+  for (int i = 0; i < 7; i++) { vec2 p = uAlive[i], q = uAlive[i + 1]; if (vUv.y <= q.y) return step(vUv.x, mix(p.x, q.x, clamp((vUv.y - p.y) / max(q.y - p.y, 0.001), 0.0, 1.0))); }
+  return 0.0;
 }
 void main() {
   if (vUp < 0.0 && uTone.w > 0.5) discard;
@@ -350,7 +357,7 @@ void main() {
     float off = scarred() * (1.0 - 0.85 * line);
     full = mix(full, mix(mix(skin, INK, 0.55 * pen(vUv)), full, 0.1), off);
   }
-  vec3 col = mix(draft, full, laid * (1.0 - scraped(uDone.y)));
+  vec3 col = mix(draft, full, laid * (1.0 - scraped(uDone.y) * (1.0 - alive())));
   col = mix(mix(col, LINE, lag * laid), skin, uPale);
   col = mix(col, INK, 1.0 - smoothstep(0.006, 0.006 + px, vBody.y - sand));
   a *= uTone.z * mix(1.0, pen(vUv) * trace, gone);
@@ -407,6 +414,7 @@ void main() { if (uPlain) { o = vec4(vInk.rgb * vInk.a, vInk.a); return; } vec4 
 
 type Program = { readonly p: WebGLProgram; readonly u: (name: string) => WebGLUniformLocation | null };
 type Tex = { readonly t: WebGLTexture; ready: boolean };
+const DEAD = new Float32Array(16);
 const BIT_FLOATS = 8;
 const BITS_MOST = 6000;
 
@@ -622,6 +630,7 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
     g.uniform1f(p.u("uSunk"), l.sunk ?? 0);
     g.uniform3f(p.u("uHard"), m.hard[0], m.hard[1], m.would);
     g.uniform4fv(p.u("uScars[0]"), scarsOf(l, wide));
+    g.uniform2fv(p.u("uAlive[0]"), l.alive === undefined ? DEAD : l.alive.flat());
     g.uniform3f(p.u("uState"), m.cracked ? 1 : 0, m.numb ? 1 : 0, m.leaking ? 1 : 0);
   }
   function mesh(p: Program, l: Look, t: number, pad = BOOK ? PAD : 0): void {
