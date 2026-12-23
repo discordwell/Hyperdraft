@@ -33,6 +33,8 @@ Anything else a page says at its moment: `import { sound } from "./sound/mouth.t
 | `sound.feels(hand)` | The pointer lies on something: hardly there. `move/answer.ts` (`touches`) says when: 50 ms after it has come to lie, 90 ms after the last one at the least |
 | `sound.out(i)` | A new hand comes out of her, the `i`th of those that come now: each is a little higher |
 | `sound.more(n)` | What a hand holds is `n` more, or less. Several one after the other climb |
+| `sound.drifts()` | She is dead and goes: one tone that keeps its height and gets farther away; nothing of her end may sound as if it sank or went under (asked for so, 2026-12-23) |
+| `sound.skin()` | A hand that was let go over nothing is back at her |
 | `sound.arm()`, `sound.letGo()` | An arm goes out; it opens |
 | `sound.closes()` | It closes on nothing, as on the title: drawn before the first press, for it answers it |
 | `sound.grip({ whose })`, `sound.squeeze(harm, { whose })` | It closes on a ship or a wreck; it presses |

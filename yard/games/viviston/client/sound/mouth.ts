@@ -123,10 +123,14 @@ export const sound = {
   beat: (how?: How): void => { sound.blood(null); sound.open(0); say("heart", how); },
   breath: (how?: How): void => say("breath", how),
   groan: (how?: How): void => say("groan", how),
+  /** She is dead, and goes farther and farther away. */
+  drifts: (how?: How): void => say("drifts", how),
   // Her hands.
   arm: (how?: How): void => say("arm", how),
   /** One finger of hers, or the pointer, lies on something: hardly there. `hand`: it is a hand of hers that it lies on. */
   feels: (hand = false): void => say("take", hand ? { gain: -10, rate: 0.84 } : { gain: -11 }),
+  /** One that was let go over nothing is back at her. */
+  skin: (how?: How): void => say("skin", how),
   /** A new hand comes out of her, the `i`th of those that come now: its joint goes home a little higher than the one before. */
   out: (i: number, how?: How): void => say("out", { step: i, ...how }),
   /** It closes on a ship, or on what is left of one. */

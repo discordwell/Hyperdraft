@@ -17,6 +17,8 @@ const LIGHT = 450;
 const GREAT = 0.84;
 /** And between two hands that come out of her. */
 const NEXT = 60;
+/** Until a hand that was let go is back at her, or as good as. ms */
+const HOMES = 240;
 /** Shields that burn within this of each other are one burning. */
 const ONE = 900;
 /** So long is the chord her voices close on. */
@@ -65,9 +67,11 @@ export function voice(): Voice {
       // The pointer lies on something, or the arrow keys have gone to it.
       case "over": return sound.feels(id[0] === "a");
       // A new one, the `n`th that comes now, in so many ms: near as they follow each other, each is heard by itself.
-      case "out": return sound.out(n, { after: Math.max(Number(e.in ?? 0), n * NEXT) });
+      case "joins": return sound.out(n, { after: Math.max(Number(e.in ?? 0), n * NEXT) });
       // A tired hand is asked for more; a ship that is pressed is only being read.
       case "refused": return id[0] === "a" ? sound.no() : undefined;
+      // It was let go over nothing, or over somebody who does not take it, and goes home (asked for so, 2026-12-23).
+      case "homes": return sound.skin({ after: HOMES });
       case "grab": case "pass": return holds(id);
       case "squeeze": return sound.squeeze(n, whose(id));
       case "caught": return sound.caught(whose(id));
@@ -106,8 +110,8 @@ export function voice(): Voice {
         if (e.by === thrown && thrown?.[0] === "f") sound.blow("ram", n, { ...whose(thrown), gain: -3 });
         return sound.dent(n, whose(id));
       }
-      // The last of them is about to break: nothing sounds.
-      case "still": sound.still(60); sound.creeps(null); return sound.hush();
+      // The last of them is about to break: nothing sounds. It has a name of its own: the rules call it `still` when a ship is kept from acting, and with Ifeoma aboard that ended the music of a whole fight (2026-12-23).
+      case "lull": sound.still(60); sound.creeps(null); return sound.hush();
       // The last one is the loudest thing there is, and then her voices close; for a boss there are more of them, and lower.
       case "break": {
         sound.hull(e.why === undefined ? whose(id) : { ...whose(id), gain: 3 });
@@ -130,7 +134,7 @@ export function voice(): Voice {
       // She lets her breath go; not into the chord.
       case "won": return performance.now() - closed < CHORD ? undefined : sound.breath({ gain: -2 });
       case "heart": return sound.beat(n === 0 ? { gain: 4 } : { gain: 1, rate: 0.88 });
-      case "goes": return sound.groan({ gain: 2, rate: 0.82 });
+      case "goes": return sound.drifts();
       case "seize": takes(e.by); return sound.leaves({ gain: -3 });
       case "stick": return takes(e.by);
       case "cut": return sound.holds(whose(e.by));

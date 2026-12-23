@@ -196,6 +196,26 @@ export const FLESH = {
       strike(b, 2.78 - take * 0.2, 0.2, { freq: 190, ratios: BAR, ring: 0.12, secs: 0.2, hard: 0.2 }, g);
     },
   },
+  /** She is dead, and goes: one low tone of hers that keeps its height and is farther away every moment, until only the place it was in is heard. Nothing falls, sinks or closes over it (asked for so, 2026-12-23). */
+  drifts: {
+    bus: "effects", takes: 1, ms: 6200, level: -5,
+    draw: (b, _take, out) => {
+      const close = b.gain(0, out), off = b.gain(0, inside(b, 1, out)), throat = b.gain(1, close);
+      // As with anything that goes away: what comes straight from it is half as much at each doubling, the echo of it stays a while.
+      line(close.gain, [[0, 1], [0.7, 0.9], [1.4, 0.5], [2.4, 0.26], [3.6, 0.13], [5, 0.05], [6.1, 0]]);
+      line(off.gain, [[0, 0.25], [1.2, 0.5], [3, 0.42], [4.6, 0.2], [6.1, 0]]);
+      throat.connect(off);
+      moan(b, [[0, 55], [6.1, 55]], [[0, 0], [0.35, 0.8], [6.1, 0.8]], [[140, 1.6, 0.6], [330, 2.2, 1], [700, 3, 0.4]], throat, 0.012);
+    },
+  },
+  /** A hand that was let go over nothing is back: skin on skin, low and short. */
+  skin: {
+    bus: "effects", takes: 3, ms: 260, level: -15,
+    draw: (b, take, out) => {
+      thud(b, 0.004, 122 - take * 9, 66, 0.12, 0.7, out);
+      gust(b, [[0, 0], [0.02, 0.4], [0.14, 0]], "lowpass", 420 + take * 50, 0.7, out);
+    },
+  },
   /** An arm goes out: the shoulder takes the weight, everything along it draws tight, and it is there. */
   arm: {
     bus: "effects", takes: 3, ms: 1300, level: -5,

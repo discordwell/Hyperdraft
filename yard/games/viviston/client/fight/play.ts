@@ -81,7 +81,7 @@ export function beats(events: readonly Ev[], leaves: Leaves | null = null): { re
     const soon = early.get(e), far = flies.get(e), pace = k * (first >= 0 && i >= first ? brisk : 1);
     if (soon !== undefined) return { at: soon, e, takes: 0 };
     if (i === first) at += waits;
-    if (e === last) { more.push({ at, e: { t: "still", n: still }, takes: 0 }); at += still; }
+    if (e === last) { more.push({ at, e: { t: "lull", n: still }, takes: 0 }); at += still; }
     if (e.t === "lost") more.push(...DEATH.beats.map((ms, n): Beat => ({ at: at + ms, e: { t: "heart", n }, takes: 0 })), { at: at + DEATH.goes, e: { t: "goes" }, takes: 0 });
     if (far !== undefined) thrown.set(e, { at, pace });
     const was = events.slice(0, i).findLast((q) => q.t === "hurt" && q.id === e.id), b = { at, e, takes: (far ?? own(e)) * pace, ...(e.t === "break" && (thrown.size > 0 || was?.by === "hands") ? { struck: true as const } : {}), ...(broken.has(e) ? { shatters: true as const } : {}), ...(e === last && leaves !== null ? { last: leaves } : {}) };
@@ -111,7 +111,7 @@ function evening(list: readonly Beat[], ms: number, s: Stage, v: Fight): Beat[] 
 /** After these there is no fight. */
 const LAST: ReadonlySet<string> = new Set(["won", "lost"]);
 /** What is only a moment to wait: a turn that is cut short has none of it. */
-const WAITS: ReadonlySet<string> = new Set(["still", "heart"]);
+const WAITS: ReadonlySet<string> = new Set(["lull", "heart"]);
 export type Playing = { readonly ms: number; readonly last: boolean; begun: boolean; /** Whether anything happened. */ to(t: number, stage: Stage, view: Fight): boolean; /** Whatever is left, at once. */ rest(stage: Stage, view: Fight): void };
 /** `leaves`: with these events the last ship is gone, and whose it was. */
 export function play(events: readonly Ev[], leaves: Leaves | null): Playing {
@@ -151,7 +151,7 @@ function launch({ at, e, struck }: Beat, t: number, s: Stage, own: ReadonlySet<E
   if (e.t === "blast" && e.id !== undefined) s.blow(e.id, rib === null ? s.middle : s.rib(rib, true), lead, "self");
   const hand = cut.get(e) ?? null; if (hand !== null && s.pos.has(by) && (e.act === "press" ? s.takes(by, hand, lead) : s.cuts(by, hand, lead))) seen.add(e);
   if (e.t === "seize" && e.id !== undefined && s.pos.has(by) && s.takes(by, e.id, lead)) seen.add(e);
-  if (e.t === "still") s.shuts(lead);
+  if (e.t === "lull") s.shuts(lead);
   if (e.t === "break") s.falls(e.id ?? "", Math.max(0, now / 1000 - (struck === true ? HIT / 1000 : BARE)));
   // Whom she has in her hands strikes whom she wants.
   if (e.t === "gun" && e.to != null && e.id !== undefined && e.id !== e.to && s.blow(e.id, place(e.to), lead)) { seen.add(e); s.enters(e.to, place(e.id), e.id, lead * 0.8); }
@@ -184,7 +184,7 @@ function happen({ e, takes, last, shatters: broken }: Beat, s: Stage, v: Fight, 
       }
       break;
     case "mend": if (foe !== undefined) { foe.hull += n; s.counts(id, n); } break;
-    case "still": s.halt(n / 1000); break;
+    case "lull": s.halt(n / 1000); break;
     // She does not breathe any more.
     case "lost": s.her.tell({ dead: "still" }); s.hush(); break;
     case "break": {
