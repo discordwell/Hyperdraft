@@ -136,16 +136,15 @@ describe("a foe's intent and plate", () => {
     const e = enc.enemies[0]!;
     expect(traitWords(e)).toContain("The Levy");
     expect(foePlate(e, enc, null, null, o.gods).tip).toContain("The Levy");
-    const hits = intentOf(e, enc)!.chips.filter((c) => c.n !== null && c.glyph !== "waits");
+    const hits = intentOf(e, enc)!.chips.filter((c) => c.n !== null && c.glyph !== "spares");
     expect(hits.length).toBeGreaterThan(0);
     for (const c of hits) expect(c.tip).toContain("The Levy");
   });
 
-  // Rules 17: a Sister's hit and her penance were two like bells; a hit and its party's move one picture.
-  it("draw a party's hit apart from its own move", () => {
-    expect(glyphs["bell_hit"]!.svg).not.toBe(glyphs["bell"]!.svg);
-    expect(glyphs["bayonet_coin"]!.svg).not.toBe(glyphs["bayonet"]!.svg);
-    expect(glyphs["broom_hit"]!.svg).not.toBe(glyphs["broom"]!.svg);
+  // Rules 17: a Sister's hit and her penance were two like bells. One sword is every hit, and one that is more than a hit differs from it.
+  it("draw a hit that does more than hit apart from a plain one", () => {
+    const drawn = ["hit", "hit_coin", "cue", "penance", "spares"].map((g) => glyphs[g]!.svg);
+    expect(new Set(drawn).size).toBe(drawn.length);
   });
 });
 

@@ -1249,6 +1249,8 @@ export type IntentChip = {
   /** The engine's number for it (a hit's damage), or null for a chip with none. */
   readonly n: number | null;
   readonly times: number;
+  /** What it adds to something of its own: the number has a plus. */
+  readonly plus?: true;
   readonly tip: string;
   /** The wiki page of what it shows where its glyph's name says none (a move that is one foe's own: the foe's `e:<id>`). */
   readonly page?: string;

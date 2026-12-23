@@ -54,12 +54,6 @@ const spot = (shape: SpotShape, title: string): G => ({ svg: kind(SHAPE_KIND[sha
 /** A kind of trick with the forbidding ring struck across it: Old No's sign. */
 const NO = Object.fromEntries(KINDS.map((k) => [`no-${k}`, { svg: `<g transform="translate(12 12) scale(.62) translate(-12 -12)">${kind(k)}</g>` + `<g color="${SIGN_RED}">${ring(12, 12, 10, 2.8) + pen("M5 5l14 14", 2.8)}</g>`, title: `No ${k === "hands" ? "Hands" : `${k}s`}` }])) as { readonly [K in Kind as `no-${K}`]: G };
 
-/** A strike's three short marks at a glyph's top right corner: what a hit wears beside its party's picture. */
-const STRIKE = pen("M17 6.5l3-3M19 9.5l4-1M15 4.5l.5-3.5", 1.8);
-
-/** A long blade on the end of a rifle: what the Levy hit with. */
-const BAYONET = fill("M21.5 2.5l-3 7.6-7.8 7.6-4.4-4.4 7.6-7.8Z") + pen("M5.2 12.2l6.6 6.6M7.6 16.4l-5 5", 2.4);
-
 /** A god's name as a title, the story's (bible `gods`): "the Carver" said as "The Carver". */
 const godTitle = (k: keyof typeof gods): string => `${gods[k].name.charAt(0).toUpperCase()}${gods[k].name.slice(1)}`;
 
@@ -67,7 +61,10 @@ const godTitle = (k: keyof typeof gods): string => `${gods[k].name.charAt(0).toU
 const board = (y = 14, x0 = 4, x1 = 20): string => pen(`M${x0} ${y - 1.5}q1 1.5 3 1.5h10q2 0 3 -1.5`) + dot(x0 + 4, y + 2.6, 1.8) + dot(x1 - 4, y + 2.6, 1.8);
 
 /** The three a sign strikes out as well as shows. */
+const UNKNOWN = pen("M8.5 9a3.5 3.5 0 1 1 5.2 3c-1 .6-1.7 1.3-1.7 2.6M12 18.5v.5", 2.6);
 const LANDS = board(12) + pen("M12 2.5v4.5M9.5 5l2.5 2.5L14.5 5", 2) + pen("M3 21l3-3M21 21l-3-3M12 21.5v-2.5", 1.6);
+/** A hit with what differs of it in its corner. */
+const hitWith = (corner: string): string => `<g transform="translate(-1.6 -1.6) scale(.84)">${look("sword")}</g><g transform="translate(17.4 17.4) scale(.5) translate(-12 -12)">${corner}</g>`;
 const HIT = look("sword"), ARRIVE = pen("M3 12h12M10 6.5l5.5 5.5-5.5 5.5M20.5 4v16"), TRICK = board(13);
 
 const SHAPE: { readonly [K in GlyphName]: G } = {
@@ -90,7 +87,7 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   rest: { svg: pen("M3 17.5h15.5a2.5 2.5 0 0 0 0-5H8.5a3 3 0 0 0-3 3") + ring(6, 10.5, 2.6, 2) + pen("M15 4h4l-4 4h4", 1.8), title: "Rest" },
   prize: { svg: pen("M4 10h16v10H4zM3 6.5h18V10H3zM12 6.5V20") + pen("M12 6.5c-2-4-6-3-5 0M12 6.5c2-4 6-3 5 0", 1.8), title: "Prize" },
   last: { svg: pen("M5 21V3.5M5 4h12l-3 4 3 4H5"), title: "Last fight" },
-  unknown: { svg: pen("M8.5 9a3.5 3.5 0 1 1 5.2 3c-1 .6-1.7 1.3-1.7 2.6M12 18.5v.5", 2.6), title: "Unknown" },
+  unknown: { svg: UNKNOWN, title: "Unknown" },
   elite: { svg: ring(12, 12, 10, 1.8) + ring(12, 12, 7, 1.8) + fill("M12 7.5l1.3 3.2 3.2-1-1.8 2.8 2.8 1.8-3.3.4.2 3.3-2.4-2.3-2.4 2.3.2-3.3-3.3-.4 2.8-1.8-1.8-2.8 3.2 1Z"), title: "Hard fight" },
   // ---- the line ----
   line: { svg: pen("M3 17c4-1 4-8 9-8s5 6 9 4", 2) + dot(3.5, 17, 2.3) + dot(12, 9, 2.3) + dot(20.5, 13, 2.3), title: "Line" },
@@ -119,8 +116,6 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   skate: { svg: board(9, 2, 14) + board(17, 10, 22), title: "Skate with her" },
   // The Last Park's crowd: three of them, arms up.
   crowd: { svg: dot(4.4, 12, 1.6) + dot(19.6, 12, 1.6) + dot(12, 8, 2) + pen("M1.2 7.6l1.6 6.6M7.6 7.6l-1.6 6.6M16.4 7.6l1.6 6.6M22.8 7.6l-1.6 6.6M8.1 2.7l2 8M15.9 2.7l-2 8", 1.5) + fill("M2.2 22V16q0 -1.8 1.8 -1.8h0.8q1.8 0 1.8 1.8V22ZM17.4 22V16q0 -1.8 1.8 -1.8h0.8q1.8 0 1.8 1.8V22ZM9.4 22V12.8q0 -2.2 2.2 -2.2h0.9q2.2 0 2.2 2.2V22Z"), title: "The crowd" },
-  // The Receiver's reach: a hook with a board on it.
-  hook: { svg: pen("M20 2v9a5.5 5.5 0 0 1-11 0", 2.8) + pen("M9 11l-2.6 2.6M9 11l2.6 2.6", 2) + board(17.5, 2, 16), title: "Reach" },
   // The Pay Wagon's men: a crowbar, for the plate a man she stops tears off it.
   plate: { svg: pen("M5 21L15.5 8.5q2 -2.6 4.6 -0.8q1.6 1.3 0.4 3.4", 3) + pen("M3.4 19.4l3.4 3", 2.6), title: "Tears a plate off" },
   sand: { svg: ring(12, 15, 6, 2.2) + dot(12, 15, 1.8) + dot(6, 4, 1.3) + dot(10, 3, 1.3) + dot(14.5, 4.5, 1.3) + dot(18.5, 3, 1.3) + dot(8, 7, 1.1) + dot(16.5, 7.5, 1.1), title: "Sand" },
@@ -153,14 +148,15 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   stale: { svg: pen("M9.6 5.2 6 18.8", 4.2) + pen("M18 5.2l-3.6 13.6", 4.2), title: "Stale" },
   // A card gone out of the hand she is about to be dealt.
   shorthanded: { svg: pen("M3 4h10.500v16H3z", 2.4) + pen("M16.500 12h5.500", 3), title: "Shorthanded" },
-  framed: { svg: pen("M3.5 5.5h17v14h-17z", 2.6) + pen("M7 9h10v7H7z", 1.4) + pen("M8 5.5l4-3 4 3", 1.4), title: "Framed" },
+  framed: { svg: THINGS.frame!, title: "Framed" },
   // The Management's (line/habits.ts): a clock past bedtime, worms, a finger on lips, a kind of trick forbidden, a bite gone from a card.
   fat: { svg: pen("M12 2.5c4.5 5.5 6.8 9 6.8 12.2a6.8 6.8 0 0 1-13.6 0C5.2 11.5 7.5 8 12 2.5Z", 2.4) + dot(9.6, 15, 1.8) + dot(14, 17.2, 1.3), title: "Hot Fat" },
   falls: { svg: pen("M2.5 20.8h19", 2) + dot(5, 14.6, 2.8) + pen("M9 16.8h10.5", 3) + pen("M11.5 15.5l3.6-4.6 2.6 5", 2.2), title: "Goes Down" },
   gets_up: { svg: pen("M3 20.5h18", 2.6) + pen("M12 16.5V4M6.5 9.5 12 4l5.5 5.5", 2.8), title: "Gets Back Up" },
-  seen: { svg: pen("M2 12c5-8.5 15-8.5 20 0c-5 8.5-15 8.5-20 0Z", 2.4) + dot(12, 12, 3.4), title: "Seen Better" },
-  up_late: { svg: ring(12, 12, 9, 2.4) + pen("M12 12V6M12 12l-4 2.5", 2.2) + dot(12, 12, 1.4), title: "Up Late" },
-  long: { svg: pen("M6 3h12M6 21h12M7.5 3c0 5 3 6.500 4.500 9-1.500 2.500-4.500 4-4.500 9M16.500 3c0 5-3 6.500-4.500 9 1.500 2.500 4.500 4 4.500 9", 2.2) + dot(12, 17.5, 1.8), title: "Too Long" },
+  // The best landing he has seen.
+  seen: { svg: LANDS, title: "Seen Better" },
+  // How many turns she has ridden on, which he counts.
+  up_late: { svg: look("ride"), title: "Up Late" },
   worms: { svg: pen("M3 8c2.5-4 4.5 4 7 0s4.5 4 7 0 3-1 4-2M3 14c2.5-4 4.5 4 7 0s4.5 4 7 0 3-1 4-2M5 20c2.5-4 4.5 4 7 0s4.5 3 6 0", 2.2), title: "Worms" },
   hush: { svg: pen("M3.5 13.5c2.5-3 6-4 8.5-2.5 2.5-1.5 6-.5 8.5 2.5-2.500 3.500-6 5-8.500 5s-6-1.500-8.500-5Z", 2) + pen("M12 22V6.500a1.800 1.800 0 0 1 3.600 0V22", 2.2), title: "Shh" },
   ...NO,
@@ -177,35 +173,24 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   chip: { svg: pen("M3.500 4h17l-4 7h-9z", 2.2) + pen("M7.500 13.500l2.200 3 2.300-3 2.300 3 2.200-3", 2.2) + pen("M12 19v2M7 18.500l-1.500 2M17 18.500l1.500 2", 2.2), title: "Out of the Wood Chipper: one free play, then it's gone" },
   whistled: { svg: pen("M3 11h9.5a4.5 4.5 0 1 1-4.3 5.8H3z", 2) + pen("M15 6.5l2-3M18.5 8.5l3-1.5M19 12h2.5", 1.6), title: "Whistled" },
   // ---- intents, by the parties' wants and acts ----
-  jaw: { svg: look("jaw"), title: "Hit" },
-  broom: { svg: look("polish"), title: "Polish" },
-  bell: { svg: pen("M5 17.5h14l-1.5-2V10a5.5 5.5 0 0 0-11 0v5.5ZM12 4.5V3") + dot(12, 20, 1.9), title: "Per trick" },
-  burst: { svg: dot(9, 14, 5) + pen("M15 9l4-4M16.5 13h5M15 17l4 3", 2), title: "Hit" },
   whistle: { svg: pen("M3 11h9.5a4.5 4.5 0 1 1-4.3 5.8H3z", 2.4) + dot(10, 15.5, 1.4), title: "Whistle" },
-  wheel: { svg: pen("M12 2v5", 1.6) + ring(12, 14, 7, 2.4) + ring(12, 14, 2.6, 1.8), title: "Seize" },
-  hammer: { svg: pen("M17 7L5 20.5", 2.6) + inked("M13.5 4.8c2.3-2.3 5.4-2.6 7 .9l1 1-4.2 4.2-1-1c-3.5-1.6-3.2-4.7-2.8-5.1Z", "none", 2), title: "Hit" },
-  armour: { svg: look("shield"), title: "Armour" },
+  armour: { svg: look("shield"), title: "Block" },
   mend: { svg: pen("M12 4v16M4 12h16", 2.6) + pen("M8.5 6.5l1.5 1.5M14 16l1.5 1.5M16 6.5L14.5 8M9.5 16L8 17.5", 1.4), title: "Mend" },
-  cue: { svg: pen("M4 20L14 6M8 20l10-14", 2.6) + pen("M17 3.5l3-1.5M19 7.5l3 .5", 1.6), title: "Cue" },
+  cue: { svg: hitWith(look("ride")), title: "Hit, twice if you ride" },
   fee: { svg: pen("M3.5 6h13v12h-13z") + pen("M6.5 9.5h7M6.5 13h5", 1.4) + ring(17.5, 16.5, 4, 2), title: "Fee" },
   net: { svg: pen("M4 4c6 2 10 2 16 0M5 9.5c5 1.5 9 1.5 14 0M6 15c4 1.2 8 1.2 12 0M7 20.5c3 .8 7 .8 10 0M4 4l3 16.5M12 5.5v15.5M20 4l-3 16.5", 1.6), title: "Net" },
   sign: { svg: pen("M3 20h11", 1.8) + pen("M14 15l6.5-11 1.5 1-6.5 11-2.5 1.5Z", 2), title: "Sign here" },
   heave: { svg: look("heave"), title: "Heave" },
   wet: { svg: pen("M12 2.5c3.6 4.8 5.6 8 5.6 11a5.6 5.6 0 0 1-11.2 0c0-3 2-6.2 5.6-11Z") + pen("M3 21.5c2-1.4 4-1.4 6 0s4 1.4 6 0 4-1.4 6 0", 1.8), title: "Wet" },
   first: { svg: pen("M8.5 6.5L13 3v13", 3) + pen("M5 21h14", 2.4), title: "At the front" },
-  letter: { svg: pen("M3 5.5h18v13H3Z") + pen("M3.5 6.5l8.5 7 8.5-7", 2), title: "Bad news" },
+  letter: { svg: THINGS.letter!, title: "Bad news" },
   // The Pay Wagon pays its own health for each Trooper it calls (T7 r2, looker-rules 3: the call drew a question mark):
   // a minus before a cracked heart, so it never reads as a heal (T7 r6, first-timer 8: a plain heart and 13 read as one).
   // Scout the Spot: a look at the draw pile (T7 r2, looker-rules 6: it wore the Block shield).
   scout: { svg: pen("M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12Z") + ring(12, 12, 3.2, 2) + dot(12, 12, 1.3), title: "Look" },
-  // ---- a hit by the party's want: the Levy's blade, and as the broom and the bell are drawn, each titled "Hit" (T7 r1 p1 fixer) ----
-  // The broom and the bell wear the strike's three marks at the corner, so a party's hit is never its own move's picture (T7 r2,
-  // looker-rules 17: a Sister's hit and her penance were two like bells).
-  bayonet: { svg: BAYONET, title: "Hit" },
-  // The same blade with a coin under its point: a hit that takes coin where it gets through.
-  bayonet_coin: { svg: `<g transform="translate(-2.4 -1.6) scale(.86)">${BAYONET}</g><g transform="translate(17.6 17.6) scale(.42)"><path fill-rule="evenodd" d="${icons["coin"]}" fill="currentColor"/></g>`, title: "Hit, and takes coin" },
-  broom_hit: { svg: pen("M2.5 6.5l8 8", 2.6) + pen("M9 13l2.8-1.4 5.8 8.4-5 2.2-4.8-6.6Z", 2) + pen("M11.3 15.8l3 5.2M13.6 14.7l3 5.2", 1.4) + STRIKE, title: "Hit" },
-  bell_hit: { svg: pen("M3.5 18.5h13l-1.4-1.8v-5a5 5 0 0 0-10 0v5ZM10 6.7V5.3") + dot(10, 21, 1.8) + STRIKE, title: "Hit" },
+  // ---- a hit that is more than a hit: it takes coin where it gets through, and it hits once for every trick she played ----
+  hit_coin: { svg: hitWith(`<path fill-rule="evenodd" d="${icons["coin"]}" fill="currentColor"/>`), title: "Hit, and takes coin" },
+  penance: { svg: hitWith(TRICK), title: "Hit for each trick" },
   // ---- the map: each kind of stop, and each spot's shape ----
   fight: { svg: ring(12, 12, 9.5, 2) + fill("M12 6l1.4 3.3 3.4-1-1.8 3 2.9 2-3.5.3.3 3.5-2.7-2.3-2.7 2.3.3-3.5-3.5-.3 2.9-2-1.8-3 3.4 1Z"), title: "Fight" },
   hard: { svg: ring(12, 12, 10.5, 2.4) + ring(12, 12, 7.5, 2) + fill("M12 7.5l1.2 2.8 3-.9-1.6 2.6 2.5 1.7-3 .3.2 3-2.3-2-2.3 2 .2-3-3-.3 2.5-1.7-1.6-2.6 3 .9Z"), title: "Hard fight" },
@@ -226,10 +211,9 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
  * the graphics lane's): `grab` for Hands (the art pose keeps the word), and the look's `rattled` and `slowed` chips,
  * which no status of the pack wears since T4 r4 (the next screen stage brings the look's chips to the pack's).
  */
-const MORE: Readonly<Record<"unread" | "left" | "waits" | "grab" | "rattled" | "slowed", G>> = {
-  unread: { svg: pen("M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12Z") + pen("M3 21L21 3", 2.4), title: "Hidden" },
+const MORE: Readonly<Record<"unread" | "left" | "grab" | "rattled" | "slowed", G>> = {
+  unread: { svg: UNKNOWN, title: "Hidden" },
   left: { svg: pen("M4 18c4-1 7-5 9-10M13 8l-4 1M13 8l1 4M17 4v16"), title: "Left behind" },
-  waits: { svg: ring(8, 7, 2.5, 2) + pen("M5 20v-5a3 3 0 0 1 6 0v5") + ring(16, 7, 2.5, 2) + pen("M13 20v-5a3 3 0 0 1 6 0v5"), title: "Waiting" },
   grab: { svg: kind("hands"), title: "Hands" },
   rattled: { svg: look("rattled"), title: "Rattled" },
   slowed: { svg: look("slowed"), title: "Slowed" },

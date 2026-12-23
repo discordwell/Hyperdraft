@@ -417,7 +417,7 @@ export function LosesTurn(props: { readonly on: boolean; readonly size: number; 
       <span style={{ display: "inline-flex", ...(props.on ? { opacity: 0.3 } : {}) }}>{props.children}</span>
       {props.on && (
         <span aria-hidden="true" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", filter: "drop-shadow(0 0 3px var(--ink)) drop-shadow(0 0 2px var(--ink))", ...wouldCome("var(--paper)") }}>
-          <Glyph name="waits" size={props.size} />
+          <Glyph name="spares" size={props.size} />
         </span>
       )}
     </span>
@@ -466,7 +466,7 @@ export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, m
     const ban = m.bans.find((b) => b.kind === kind);
     if (ban !== undefined) return { glyph: `no-${ban.kind}`, says: `\u2212${ban.hits}` };
     if (m.hush?.next === true) return { glyph: "hush", says: "0" };
-    if (m.long?.left === 0) return { glyph: "long", says: `\u2212${m.long.hits}` };
+    if (m.long?.left === 0) return { glyph: "penance", says: `\u2212${m.long.hits}` };
     if (mech.line.board?.on === "no" && kind !== null && kind === mech.line.board.refused) return { glyph: `no-${kind}`, says: "0" };
     if (stale !== null && kind === stale) return { glyph: mech.line.marks.heckled ? "heckled" : `no-${kind}`, says: "0" };
   }

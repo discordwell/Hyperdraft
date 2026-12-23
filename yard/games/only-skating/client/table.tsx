@@ -16,7 +16,7 @@
 // An intent is a glyph by the party's want or its act and a number; a status a chip under its owner; sentences sit
 // behind a hover (L74). Every chip's words are its own part's.
 
-import type { CardFaceView, EncounterView, EnemyView, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, EncounterView, EnemyView, FoeTrait, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
 import { andList, cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, CardMark, DesignBox, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
@@ -40,6 +40,7 @@ import type { Fallen, FaceOf, FightLayout, FightMech, FightPlace, GlyphName, God
 import { ART, DRAWN_SHARE, FEET_DROP, FIG, KINDS, PLATE, SET, godGlyph, heroArt, kindGlyph, mechOf, pageObs, placeOfFight } from "./shape.tsx";
 import { LIFTS, look } from "./art.tsx";
 import { MECH_GLYPH, MECH_NUMBERED, hitGlyphOf, partyOf } from "./foe-signs.ts";
+import { thingGlyph } from "./place-marks.ts";
 import type { Span } from "./spans.ts";
 import type { SpotId } from "./spots.ts";
 import { SPOTS, spotOf } from "./spots.ts";
@@ -800,7 +801,7 @@ export function managementChips(v: ManagementView): StatusChip[] {
   return [
     ...(v.worms > 0 ? [{ glyph: "worms", n: v.worms, tip: `Worms in your bearings: ${v.worms === 1 ? "one spin" : `${v.worms} spins`} of each landing ${v.worms === 1 ? "counts" : "count"} for nothing. Beat what they came from.` }] : []),
     ...(v.hush === null ? [] : [{ glyph: "hush", n: v.hush.nth, tip: `Shh: ${v.hush.next ? "your next trick scores nothing." : `trick number ${v.hush.nth} each turn scores nothing.`}` }]),
-    ...(v.long === null ? [] : [{ glyph: "long", n: v.long.left, tip: `Too long: ${longSays(v.long)}` }]),
+    ...(v.long === null ? [] : [{ glyph: "trick", n: v.long.left, tip: `Too long: ${longSays(v.long)}` }]),
   ];
 }
 
@@ -939,16 +940,15 @@ export function traitWords(e: Pick<EnemyView, "traits">): string {
 }
 
 /** One part of an intent as a chip, with its own words: the action's name and what this part does, never the others'; a hit's with the foe's traits after it. */
-function chipOf(p: PartView, i: IntentView, party: PartyId | null, traits = "", spare = 0): IntentChip {
+function chipOf(p: PartView, i: IntentView, traits = "", spare = 0): IntentChip {
   const said = (line: string) => `${i.name}: ${line}.`;
   switch (p.part) {
     case "hit": {
       const flags = p.flags ?? [];
-      const glyph = hitGlyphOf(flags, party);
-      return { glyph, n: p.perHit, times: p.hits, tip: traits === "" ? said(hitLine(p)) : `${said(hitLine(p))} ${traits}` };
+      return { glyph: hitGlyphOf(flags), n: p.perHit, times: p.hits, tip: traits === "" ? said(hitLine(p)) : `${said(hitLine(p))} ${traits}` };
     }
     case "block":
-      return { glyph: "armour", n: p.amount, times: 1, tip: said("name" in p ? `gives ${p.amount} Block to ${p.name}` : p.to === "self" ? `gains ${p.amount} Block` : `gives ${p.amount} Block to the one on its left`) };
+      return { glyph: "armour", n: p.amount, plus: true, times: 1, tip: said("name" in p ? `gives ${p.amount} Block to ${p.name}` : p.to === "self" ? `gains ${p.amount} Block` : `gives ${p.amount} Block to the one on its left`) };
     case "mend":
       return { glyph: "mend", n: p.amount, times: 1, tip: said(p.who === "self" ? `heals itself for ${p.amount}` : `heals ${p.name} for ${p.amount}`) };
     case "heal":
@@ -979,7 +979,7 @@ function chipOf(p: PartView, i: IntentView, party: PartyId | null, traits = "", 
 
 /** What a place has standing on a foe (mechanics/line/spots.ts `stands`) that she plays by, by its trait's name, as its chip before his move. */
 const STANDS: Readonly<Record<string, IntentChip["glyph"]>> = {
-  reading: "sign",
+  reading: thingGlyph("forms"),
   his_spin: "spin",
   his_grind: "grind",
   his_hands: "hands",
@@ -995,7 +995,6 @@ const STANDS: Readonly<Record<string, IntentChip["glyph"]>> = {
   wet: "wet",
   says_hurt: "letter",
   at_front: "first",
-  in_line: "waits",
   bids_coin: "gold",
   bids_card: "upgrade",
   came_spin: "spin",
@@ -1003,7 +1002,10 @@ const STANDS: Readonly<Record<string, IntentChip["glyph"]>> = {
   came_hands: "hands",
   came_flip: "flip",
 };
-const standsChips = (e: Pick<EnemyView, "traits">): IntentChip[] => (e.traits ?? []).flatMap((t) => (STANDS[t.id] === undefined ? [] : [{ glyph: STANDS[t.id]!, n: t.n ?? null, times: 1, tip: `${t.name}. ${t.says}` }]));
+const standsChips = (e: Pick<EnemyView, "traits">): IntentChip[] => (e.traits ?? []).flatMap((t) => (t.id === "in_line" ? inLineChips(t) : STANDS[t.id] === undefined ? [] : [{ glyph: STANDS[t.id]!, n: t.n ?? null, times: 1, tip: `${t.name}. ${t.says}` }]));
+
+/** One who waits in a queue doesn't hit, and there is no saying for how many turns; beside it what he hits for at its front. */
+const inLineChips = (t: FoeTrait): IntentChip[] => [{ glyph: "spares" as const, n: null, times: 1, tip: `${t.name}. ${t.says}` }, ...(t.n === undefined ? [] : [{ glyph: "hit" as const, n: t.n, times: 1, tip: `${t.name}. ${t.says}` }])];
 
 /** Beside a hit that grows by itself: what it will be the next time, unless something is done about it. */
 const growsChip = (g: FightMech["line"]["grows"][number], times: number): IntentChip => ({
@@ -1029,7 +1031,6 @@ export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" 
   const ban = banOf(e, enc);
   if (ban !== undefined) return { chips: [{ glyph: `no-${ban.kind}`, n: ban.hits, times: 1, tip: `Each ${KIND_WORD[ban.kind].one} you play hits you for ${ban.hits}.` }], unread: false };
   if (e.intent === null) return null;
-  const party = partyOf(e.enemy as string);
   const i = e.intent;
   const traits = traitWords(e);
   const spare = (enc.mech as Partial<FightMech> | undefined)?.line?.ride.collected ?? 0;
@@ -1038,12 +1039,12 @@ export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" 
   // What he will do in place of his hit if she rides on now, by the ride's own copy: a man she stops goes for the Pay Wagon.
   const sign = (enc.mech as Partial<FightMech> | undefined)?.line?.ride.signs?.find((s) => s.foe === (e.uid as number));
   if (sign !== undefined) return { chips: [...standsChips(e), { glyph: sign.does, n: sign.n, times: 1, tip: sign.says }], unread: false };
-  const chips = [...standsChips(e), ...(i.hesitate ? [LOST_CHIP] : []), ...i.parts.flatMap((p, k) => [...(callsNobody(p) ? [] : [chipOf(p, i, party, traits, spare)]), ...(grows !== undefined && p.part === "hit" && k === first ? [growsChip(grows, p.hits)] : [])])];
+  const chips = [...standsChips(e), ...(i.hesitate ? [LOST_CHIP] : []), ...i.parts.flatMap((p, k) => [...(callsNobody(p) ? [] : [chipOf(p, i, traits, spare)]), ...(grows !== undefined && p.part === "hit" && k === first ? [growsChip(grows, p.hits)] : [])])];
   // A foe just in sits out the coming turn (core rule 54): its move shown is the one after. A waiting mark stands first
   // and each chip says so, so it is not read as this turn's hit (T7 r1 p1 fixer, 2026-12-15; the first-timer's found 10).
   if (!e.justIn) return { chips, unread: false };
   const his = waitOf(e, enc);
-  return { chips: [his === null ? WAITS_CHIP : { ...WAITS_CHIP, n: his.n > 1 ? his.n : null, tip: his.says }, ...chips.map((c) => ({ ...c, tip: `${his?.then ?? JUST_IN} ${c.tip}` }))], unread: false };
+  return { chips: [his === null ? WAITS_CHIP : { ...WAITS_CHIP, n: his.n, tip: his.says }, ...chips.map((c) => ({ ...c, tip: `${his?.then ?? JUST_IN} ${c.tip}` }))], unread: false };
 }
 
 /** A Bailiff who waits (`DebtView.waits`): how many of their turns go by before he hits, and the turn he hits on. Null for any other foe. */
@@ -1056,10 +1057,10 @@ function waitOf(e: Pick<EnemyView, "uid">, enc: Pick<EncounterView, "mech">): { 
 export const JUST_IN = "Just in: it waits out their next turn. Then:";
 
 /** A foe who has lost its turn already, before hers is over. */
-const LOST_CHIP: IntentChip = { glyph: "waits", n: null, times: 1, tip: "It has lost its turn." };
+const LOST_CHIP: IntentChip = { glyph: "spares", n: 1, times: 1, tip: "It has lost its turn." };
 
 /** The mark a just-in foe's intent opens with: it waits this turn. */
-export const WAITS_CHIP: IntentChip = { glyph: "waits", n: null, times: 1, tip: "Just in: it waits out their next turn. The move beside this mark is the one after." };
+export const WAITS_CHIP: IntentChip = { glyph: "spares", n: 1, times: 1, tip: "Just in: it waits out their next turn. The move beside this mark is the one after." };
 
 /** A foe's plate: its numbers as presented, its statuses and what it holds of hers, its intent, and its next move behind the hover. */
 /**

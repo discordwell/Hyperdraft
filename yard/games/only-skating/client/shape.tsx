@@ -575,15 +575,15 @@ export const GLYPHS = [
   // and whoever came up out of it with her: a card eaten for good if she plays it, one that waits, or one the Inspector made out again
   "worm", "put_by", "stamped", "chip",
   // a boss's: the biggest landing he has seen, which the next has to outdo, the hot fat that spits back at one, the health he gets back up with, and the tricks she may still play before each one hits her
-  "seen", "fat", "gets_up", "falls", "long",
+  "seen", "fat", "gets_up", "falls",
   // intents, by the parties' wants (packet section 4) and their acts
-  "jaw", "broom", "bell", "burst", "whistle", "wheel", "hammer", "armour", "mend", "cue", "fee", "net", "sign", "heave", "aim", "collect", "hook", "plate",
+  "whistle", "armour", "mend", "cue", "fee", "net", "sign", "heave", "aim", "collect", "plate",
   // what a place has standing on a foe: wet through, at the front of a queue, and what the Long Mask has told her
   "wet", "first", "letter",
   // a card that is no trick and gives no Block, by what it does: a look at the draw pile (Wind Up spins, Ask Them opens a debt)
   "scout",
-  // a hit by the party's want, each titled "Hit": the Levy's blade, with a coin under it where it takes coin; a polish the broom, the penance the bell
-  "bayonet", "bayonet_coin", "broom_hit", "bell_hit",
+  // a hit that takes coin too, and one for every trick she played
+  "hit_coin", "penance",
   // what a place's rule does, on its sign (spot-sign.tsx): he doesn't hit her, it hits them, the fight is over, nobody else comes, no trick goes here
   "spares", "strikes", "over", "nobody", "no-trick",
   // the line that cannot land yet
