@@ -61,8 +61,8 @@ const LINE_TO = 0.72;
 /** What hangs from the top of the stage over Scuff, the spot's rule or a choice the hand has to answer, and what is said under it. */
 export const TOP = { edge: 8, foot: 48 } as const;
 /**
- * A foe's part of the stone: his health and its bar in one row, what stands on him between them, and the bar under both
- * (sheet.ts). PLATE_W, or as wide as its chips ask, inside its own part of the width.
+ * A foe's part of the stone: his health and its bar in one row, the bar's place his landing's once there is one, and what
+ * stands on him at his feet; in a crowd his marks stand here, over the bar, and the landing at his feet (sheet.ts). PLATE_W, or as wide as its chips ask, inside its own part of the width.
  */
 export const PLATE_H = KERB.stone;
 const PLATE_W = 170;
@@ -81,7 +81,7 @@ const INTENT_GAP = 0;
 /** Where the foes' part of the width starts, as a share of it, and the least that leaves her half of the stone. */
 const FOES_FROM = 0.46;
 const HERS_LEAST = 346;
-/** Half a landing mark (line.tsx `LandMark`, 52 across): it stands over the feet of its foe. */
+/** Half the ring that stands at a foe's feet, 52 across. */
 const LAND_HALF = 26;
 /**
  * A landing's ring on a phone, a tap across (line.tsx `LandMark` `size`), and the room it keeps over its plate (phone/
@@ -343,8 +343,8 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   // A foe's plate stands under its feet, inside its own part of the width between its neighbours' feet.
   const order = [...placed].sort((a, b) => a.x - b.x);
   const apart = foes.length >= CROWDED ? 3 : PHONE.gap;
-  // Each one's intent stands on his head, over his landing's button, which stands on the iron at his feet, or higher where his
-  // marks take rows of their own over the stone (phone/fight.tsx `FootStack`); every second one of a crowd's a row under
+  // Each one's intent stands on his head, over what stands at his feet: his marks, or in a crowd his landing's button
+  // (phone/fight.tsx `FootStack`); every second one of a crowd's a row under
   // the lower of its neighbours'.
   const onHead = order.map((p) => Math.round(Math.max(stage.y + INTENT_ROOM, Math.min(p.contact - p.drawn - INTENT_GAP, kerb.y - RING_ROOM - RING_BADGE - INTENT_CHIP.below))));
   const intentY = new Map(order.map((p, i) => [p.uid, foes.length >= CROWDED && i % 2 === 1 ? Math.max(onHead[i]!, onHead[i - 1]!, onHead[i + 1] ?? 0) + INTENT_ROW : onHead[i]!]));
