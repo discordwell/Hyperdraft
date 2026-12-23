@@ -81,6 +81,8 @@ const EDGE = 16;
 const GAP = 12;
 const HERO_PLATE_W = 220;
 const PLATE_W = 200;
+/** The least a foe's plate is wide: three figures of health, the most beside them, and the bar ("161/161"). */
+const PLATE_HOLDS = 128;
 const PLATE_H = 64;
 /** The line under the plates: its chips and counts in one row, and the counter's words under it (line.tsx `LINE_ROW_H`). */
 const LINE_H = 60;
@@ -260,6 +262,22 @@ function perched(widths: readonly number[], lefts0: readonly number[], ranks: re
   return { pins: best.pins, lefts: best.lefts };
 }
 
+/** The places nearest `xs`, in their order, that stand at least `d` from each other and no further right than `most`. Pure. */
+export function apart(xs: readonly number[], d: number, most = Infinity): readonly number[] {
+  // Neighbours too close stand about their middle, as one run; a run that then meets the next takes it in.
+  const runs: { at: number; n: number }[] = [];
+  xs.forEach((x, i) => {
+    let run = { at: x - i * d, n: 1 };
+    for (let last = runs.at(-1); last !== undefined && last.at > run.at; last = runs.at(-1)) {
+      runs.pop();
+      run = { at: (last.at * last.n + run.at * run.n) / (last.n + run.n), n: last.n + run.n };
+    }
+    runs.push(run);
+  });
+  const end = most - (xs.length - 1) * d;
+  return runs.flatMap((r) => Array.from({ length: r.n }, () => Math.min(r.at, end))).map((at, i) => at + i * d);
+}
+
 /** The window a fight's perches are chosen at (`pinsOf`): the desk's design size the composed screens are read at. */
 const PERCH_AT = { w: 1440, h: 900 } as const;
 
@@ -375,8 +393,11 @@ export const layoutOf: LayoutOf = (box: DesignBox, foes, place = "holy-ground") 
     const p = placed.pins.find((x) => x.i === i);
     return p === undefined ? floorY : perchY[p.perch]!;
   });
-  // A foe's plate stands under its feet, inside its own part of the row between its neighbours' feet.
-  const bounds = feetX.map((x, i) => ({ lo: i === 0 ? from : (feetX[i - 1]! + x) / 2, hi: i === feetX.length - 1 ? to : (x + feetX[i + 1]!) / 2 }));
+  // A foe's plate stands under its feet, inside its own part of the row between its neighbours'. Where a crowd's feet
+  // stand closer than a plate's health needs, the plates stand apart as little as holds it, over the free ground by hers.
+  const least = Math.min(PLATE_HOLDS + GAP, (to - (heroX + heroPlateW / 2 + GAP)) / Math.max(1, foes.length));
+  const mids = apart(feetX, least, to - least / 2);
+  const bounds = mids.map((x, i) => ({ lo: i === 0 ? Math.min(from, x - least / 2) : (mids[i - 1]! + x) / 2, hi: i === mids.length - 1 ? to : (x + mids[i + 1]!) / 2 }));
   const heroDrawn = unit * k;
   return {
     stage,
