@@ -47,8 +47,6 @@ export type Carry = {
   readonly lays?: number;
   /** How much of the way from where one that fell went down to where the scene has it lie (StageFigure.lies) the ground has brought it, 0 to 1, in place of the stage's own even way there. */
   readonly brought?: number;
-  /** It runs farther off than its line, behind whoever stands on it: px up the ground, its shadow with it, and how large it is drawn for that. */
-  readonly far?: { readonly up: number; readonly size: number };
 };
 
 /** What a scene is drawn through: `zoom` times as large, the stage's point (`x`, `y`) staying where it is. */

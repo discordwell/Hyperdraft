@@ -14,7 +14,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { art as pictures, aspectOf } from "./art.tsx";
 import { Late } from "./iris.tsx";
-import { CAR, COUPLING } from "./layout.tsx";
+import { CAR, COUPLING, DECK } from "./layout.tsx";
 import type { Model } from "./shape.tsx";
 import { ART } from "./shape.tsx";
 import { SIZES } from "./sizes.tsx";
@@ -131,8 +131,8 @@ export const PAINTED_LOW: Readonly<Record<string, number>> = {
   "panel/a2_union": 0.3,
   "panel/a3_auction": 0,
   "panel/a1_mid": 0,
-  "panel/a1_close": 0,
-  "panel/a2_mid": 0.1,
+  "panel/a1_close": 0.15,
+  "panel/a2_mid": 0.35,
   "panel/a2_close": 0.25,
   "panel/act3_open": 0,
   "panel/a3_late": 0.35,
@@ -191,7 +191,7 @@ function engineWith(x: number, feet: number, h: number): readonly Stood[] {
   const w = (h * aspectOf(ART.engine)) / PLACE;
   return [
     { art: ART.engine, x: x + w / 2, feet, h },
-    { art: ART.hero, x: x + ((0.51 + 0.745) / 2) * w, feet: feet - h + 0.6 * h, h: 0.31 * h },
+    { art: ART.hero, x: x + DECK.at * w, feet: feet - h + DECK.floor * h, h: 0.31 * h },
   ];
 }
 

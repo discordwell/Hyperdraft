@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { PartsContext, StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { asksBack } from "../back.ts";
 import { boxAt, drawnAt } from "./page-at.tsx";
 
 describe("the title", () => {
@@ -22,5 +23,14 @@ describe("the title", () => {
       const poster = /<div data-poster="stands"[\s\S]*?data-region="title-head"/.exec(markup)?.[0] ?? "";
       for (const key of ["land/1-sky", "land/1-floor", "page/moon", "char/engine/idle", "page/menu_car"]) expect(poster, `${form}: ${key}`).toContain(key);
     }
+  });
+
+  // Regression (a look at the pages, 2026-12-23): Escape did nothing on the new-run page and at the Slag Run's door.
+  it("goes back on Escape from a page of its own, and never from under what is open over it", () => {
+    const key = { key: "Escape", repeat: false, defaultPrevented: false };
+    const open = { closest: () => null };
+    const under = { closest: () => ({}) as Element } as unknown as Pick<Element, "closest">;
+    expect(asksBack(key, open)).toBe(true);
+    expect([asksBack({ ...key, key: "Enter" }, open), asksBack({ ...key, repeat: true }, open), asksBack({ ...key, defaultPrevented: true }, open), asksBack(key, under), asksBack(key, null)]).toEqual([false, false, false, false, false]);
   });
 });

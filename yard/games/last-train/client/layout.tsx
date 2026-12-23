@@ -74,6 +74,11 @@ export function groundOf(H: number): { readonly rail: number; readonly foe: numb
  * referee finding 3): at 1.12 times a standing imp's height the man on the horse stood under a man's scale.
  */
 export const RIDER = 1.4;
+/**
+ * A hound stands this many times the one height. Regression (filmed, 2026-12-23): three of one height with a man stood in one
+ * another's legs, the forelegs of each in the hind legs of the one before it, and all of them running.
+ */
+export const HOUND = 0.87;
 /** How much of the rider's picture, a share of its width, stands empty before his horse's nose while it runs. */
 const RIDER_CLEAR = 0.14;
 /** Foes alongside share the open ground from this share of the width to the right edge. */
@@ -104,8 +109,12 @@ export const NEAR = { tall: [1.35, 1.25, 1.18, 1.11, 1.05, 1], sky: 0.05, lead: 
 /** The most carriages a train runs: eight bought, the Old Flatcar's one and Long Siding+'s two. */
 export const FLATCARS_MOST = 11;
 
-/** Daisy on the engine's open footplate (style/night-line/compose/train.json, read off the engine's final): the deck's left and right and the row of its floor, as shares of the engine's box; her height as a share of the engine's. */
-const DECK = { left: 0.51, right: 0.745, floor: 0.6 } as const;
+/**
+ * Daisy on the engine's open footplate (style/night-line/compose/train.json, read off the engine's final): her middle and
+ * the row of the floor, as shares of the engine's box; her height as a share of the engine's. Regression (filmed,
+ * 2026-12-23): in the middle of the deck the cab's foremost post stood over her muzzle; here all of her head is in its window.
+ */
+export const DECK = { at: 0.657, floor: 0.6 } as const;
 const COW = 0.31;
 /**
  * The least Daisy stands, as a share of the height, however long the train: past it she stands taller than the train's
@@ -207,17 +216,16 @@ export const SLOT = { w: 134, h: 196, gap: 10 } as const;
  * sentences whole while they stand side by side at `whole` or wider, where every card's are read at 14 px on a window 1728
  * wide or more (faces.test.tsx): eight there, six at 1440 and at 1280, four at 1024.
  */
-export const HAND_LAY: HandLay = { h: 216, w: 228, whole: 148, gap: 12 };
+export const HAND_LAY: HandLay = { h: 216, w: 228, whole: 148, covered: 148, gap: 12 };
 /** The places of `n` tickets in a row `room` wide. Those that lie over one another are as narrow as one with its sentence, so that more of each is in sight. */
-export function handSpots(n: number, room: number): readonly HandSpot[] {
-  const spots = layHand(n, room, HAND_LAY);
-  return spots.some((s) => s.narrow) ? layHand(n, room, { ...HAND_LAY, w: HAND_LAY.whole }) : spots;
-}
+export const handSpots = (n: number, room: number): readonly HandSpot[] => layHand(n, room, HAND_LAY);
 
 const enemies = game.content.enemies as Readonly<Record<string, { readonly mech?: Readonly<Record<string, unknown>> } | undefined>>;
 const foeData = (kind: string): FoeData | undefined => enemies[kind]?.mech?.[TRAIN] as FoeData | undefined;
 /** Whether a foe kind is the Devil riding: its train data's role is the Devil's (content foes.ts). */
 export const isRider = (kind: string): boolean => foeData(kind)?.role === "devil";
+/** How many times the one height a foe on the ground stands. */
+export const stature = (kind: string): number => (isRider(kind) ? RIDER : kind === "hound" ? HOUND : 1);
 /** The most models the Company Town has standing (the train's tuning). */
 const MODELS = trainTuning(game).townModels;
 
@@ -310,7 +318,7 @@ export function bareTrain(t: { readonly cars: readonly string[]; readonly rail: 
   const engine = vehicleAt(FIG.engine, ART.engine, t.x, El, t.rail, aspect);
   const Eh = engine.height;
   const heroH = COW * Eh;
-  const feet = { x: t.x + ((DECK.left + DECK.right) / 2) * El, y: t.rail - Eh + DECK.floor * Eh };
+  const feet = { x: t.x + DECK.at * El, y: t.rail - Eh + DECK.floor * Eh };
   return {
     engine,
     cars: t.cars.map((art, i) => vehicleAt(FIG.car(i + 1), deskArt(art), starts[i]!, lens[i]! * El, t.rail, aspect)),
@@ -340,7 +348,7 @@ function nearLine(o: { readonly H: number; readonly line: readonly string[]; rea
   // With one aboard the track stays: he needs all of the sky over it.
   const least = o.aboard ? usual.rail : BAR_H + NEAR.sky * H + o.engine.h;
   const rail = Math.round(Math.min(usual.rail, Math.max(least, row - over - tall)));
-  const width = (kind: string): number => tall * (isRider(kind) ? RIDER : 1) * o.wide(ART.foe(kind));
+  const width = (kind: string): number => tall * stature(kind) * o.wide(ART.foe(kind));
   // Each stands by its feet, its picture to either side of them. Regression (2026-12-23): reckoned about its middle, the
   // Yard Bull and the Gandy Dancer at the line's left lost an arm and a boot to the window's edge.
   const sides = o.line.map((kind, i) => {
@@ -410,7 +418,7 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   const ahead = ways.find((x) => x.fits) ?? ways.at(-1) ?? null;
   const usual = groundOf(H);
   const rail = ahead?.rail ?? usual.rail;
-  const foes = placed.map((f) => ({ ...f, h: (f.place.at === "aboard" ? usual.foe : (ahead?.tall ?? usual.foe)) * (isRider(f.kind) ? RIDER : 1) }));
+  const foes = placed.map((f) => ({ ...f, h: (f.place.at === "aboard" ? usual.foe : (ahead?.tall ?? usual.foe)) * stature(f.kind) }));
   const inLine = foes.filter((f) => f.place.at === "ahead");
   const alongside = foes.filter((f) => f.place.at === "alongside");
   /** Every foe on the ground this side of the track, left to right. */
@@ -438,7 +446,7 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
 
   // ---- Daisy, whole on the footplate at the train's scale
   const heroH = Math.max(COW * Eh, HERO_LEAST * H);
-  const heroFeet = { x: x0 + ((DECK.left + DECK.right) / 2) * El, y: rail - Eh + DECK.floor * Eh };
+  const heroFeet = { x: x0 + DECK.at * El, y: rail - Eh + DECK.floor * Eh };
   const heroBox = standing(heroFeet, heroH * wide(ART.hero), heroH);
 
   // ---- a car's chip: a small face of its card, as wide as a share of the car's length
@@ -463,7 +471,7 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   /** Daisy's plate for an engine `len` long from `x`. */
   const heroWishAt = (x: number, len: number): { readonly centre: number; readonly w: number } => {
     const hero = plateWish(x + len / 2, len * 0.8);
-    const feet = x + ((DECK.left + DECK.right) / 2) * len;
+    const feet = x + DECK.at * len;
     if (ahead !== null) return { ...hero, centre: Math.max(hero.centre, ahead.heroFrom + hero.w / 2) };
     return crowded ? { ...hero, centre: Math.min(hero.centre, Math.max(LO + hero.w / 2, feet + HERO_HOLD - hero.w / 2)) } : hero;
   };

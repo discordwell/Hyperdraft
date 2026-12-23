@@ -18,16 +18,19 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
+import { CINDER } from "../../content/keys.ts";
 import type { TrainState } from "../../mechanics/types.ts";
 import { art, aspectOf, stage } from "../art.tsx";
 import { Fight } from "../fight.tsx";
+import { givesOf } from "../gives.ts";
 import { glyphs } from "../glyphs.tsx";
 import { handSpots, trainLayout } from "../layout.tsx";
 import { NO_RIDING } from "../rail/parts.ts";
 import type { AshView, LtObs, LtState, LtView, Model, Shape, TrainView } from "../shape.tsx";
-import { faceOf } from "../shape.tsx";
+import { cardSides } from "../sides.ts";
 import { skins } from "../skin.tsx";
 import { viewAt } from "../table.tsx";
+import { standsIn } from "../ticket.tsx";
 
 const trainOf = (g: GameState): TrainState | null => (g.screen.screen === "encounter" ? ((g.screen.enc.mech as Record<string, unknown>)["train"] as TrainState) : null);
 
@@ -137,50 +140,77 @@ describe("a slot a played card left", () => {
   });
 });
 
-// A hand of more cards than stand whole shows each by its name and marks (the shell's NarrowFace).
-describe("the marks on a card too narrow for its words", () => {
-  const defs = Object.values(game.content.cards);
-  const marks = (id: string, tier = 0): string => (faceOf(viewAt(defs.find((d) => String(d.id) === id)!, tier), 0).marks ?? []).map((row) => row.map((m) => [m.glyph, m.text].filter((x) => x !== undefined && x !== "").join(" ")).join(", ")).join(" / ");
+// A hand of more cards than stand whole, and every hand on a phone, shows each by its name and signs (ticket.tsx).
+describe("the signs on a card too small for its words", () => {
+  const playable = Object.values(game.content.cards).filter((d) => d.type !== "junk");
+  const words = (id: string, tier = 0): string => viewAt(playable.find((d) => String(d.id) === id)!, tier).text;
+  /** Both halves: each sign and its number, in brackets where it waits, and "+" where the corner is folded. */
+  const gives = (id: string, tier = 0): string =>
+    givesOf(words(id, tier)).map(({ signs, more }) => [...signs.map((s) => [s.glyph, s.text].filter((x) => x !== undefined && x !== "").join(" ")).map((x, i) => (signs[i]!.waits === true ? `(${x})` : x)), ...(more ? ["+"] : [])].join(", ")).join(" / ");
 
   // Regression (the merge with the shell's hand, 2026-12-22): what a card gives "Couple for 1:" was left out, five shots
   // were marked as one, and the burn a card gives its own driver as a hit it deals.
   it("say what its words give, played and coupled", () => {
-    expect(marks("buckshot")).toBe("hit 2×5 / couple, hit 1×3");
-    expect(marks("clinkers_rake")).toBe("…, hit 9 / couple, …, hit 7");
-    expect(marks("runaway_boiler")).toBe("…, heat ×2");
-    expect(marks("cow_tipping")).toBe("hit =, guard / couple, hit =, guard ½");
-    expect(marks("semaphore")).toBe("exposed 2 / couple, exposed 1");
-    expect(marks("cowcatcher", 1)).toBe("guard 11 / couple, guard 5, …");
-    expect(marks("open_her_up")).toBe("highball / couple, fire, …");
-    expect(marks("kerosene", 1)).toBe("light 3 / couple, light");
-    expect(marks("condenser", 1)).toBe("heat ×2, … / couple, heat, …");
-    expect(marks("beef_up")).toBe("…, guard +1 / couple, …, guard +2");
-    expect(marks("dine_and_dash")).toBe("energy 2, draw 1, … / couple, draw, …");
-    expect(marks("calving_season", 1)).toBe("…, cows ×3 / couple, flatcar, …");
-    expect(marks("cow_pie")).toBe("hit 3, shaken 1 / couple, guard, …");
-    expect(marks("mad_cow")).toBe("hit 4, … / couple, …, hit 5");
-    expect(marks("return_ticket", 1)).toBe("…, draw 1 / couple, draw, …");
-    expect(marks("till_the_cows_come_home")).toBe("…, highball / couple, highball, …");
-    expect(marks("insurance_job")).toBe("…, energy 2 / couple, …, energy 1");
+    expect(gives("headbutt")).toBe("hit 6 / hit 2");
+    expect(gives("buckshot")).toBe("hit 2×5 / hit 1×3");
+    expect(gives("cow_tipping")).toBe("hit =, guard / hit =, guard ½");
+    expect(gives("cow_pie")).toBe("hit 3, shaken 1 / guard, +");
+    expect(gives("runaway_boiler")).toBe("heat ×2, + / ");
+    expect(gives("open_her_up")).toBe("highball / fire, +");
+    expect(gives("condenser", 1)).toBe("heat ×2, + / heat, +");
   });
 
-  // Regression (a player's run, 2026-12-23): in a hand of ten Emergency Brake was "14 Block" and no more: no pass next turn,
-  // and the carriage behind that sits out, were neither told nor hinted at. So with Crankshaft's doubling.
-  it("say that a card's words say more than they do", () => {
-    expect(marks("emergency_brake")).toBe("guard 14, … / couple, guard 6, …");
-    expect(marks("crankshaft")).toBe("hit 4, … / couple, hit 2, …");
-    expect(marks("headbutt")).toBe("hit 6 / couple, hit 2");
-    expect(marks("cinder")).toBe("");
+  // Regressions: (a player's run, 2026-12-23) in a hand of ten Emergency Brake was "14 Block" and no more: no pass next
+  // turn, and the carriage behind that sits out, were neither told nor hinted at; so with Crankshaft's doubling. And what
+  // coupling Semaphore costs was told nowhere on it.
+  it("leave the corner of a half folded over that says more than they do, and only of such a one", () => {
+    expect(gives("emergency_brake")).toBe("guard 14, + / guard 6, +");
+    expect(gives("crankshaft")).toBe("hit 4, + / hit 2, +");
+    expect(gives("cowcatcher", 1)).toBe("guard 11 / guard 5, +");
+    expect(gives("semaphore")).toBe("exposed 2 / exposed 1, +");
+    expect(givesOf(viewAt(game.content.cards[CINDER]!, 0).text)[0]).toEqual({ signs: [], more: true });
   });
 
   // Regression (a stranger's look at a hand of ten, 2026-12-23): Graze said "10 Block" for what comes with every third card.
-  it("put the dots where the words were left out: before what waits for something, after what goes on", () => {
-    expect(marks("graze")).toBe("guard 7, … / couple, …, guard 10");
-    expect(marks("rivet_gun")).toBe("hit 5, … / couple, hit 3, …");
-    expect(marks("powder_car")).toBe("hit 6, … / couple, …, hit 18");
+  it("have a number that waits for something apart from one that is given", () => {
+    expect(gives("graze")).toBe("guard 7, + / (guard 10), +");
+    expect(gives("powder_car")).toBe("hit 6, + / (hit 18), +");
+    expect(gives("clinkers_rake")).toBe("(hit 9), (draw 1), + / (hit 7), (draw 1), +");
+    expect(gives("hot_box")).toBe("heat 2, guard 6 / heat 2, (guard 2), +");
+    expect(gives("insurance_job")).toBe("(energy 2), (draw 2), + / (energy 1), (draw 1), +");
   });
 
-  it("are on every card that can be played", () => {
-    expect(defs.filter((d) => d.type !== "junk").flatMap((d) => [0, 1].filter((t) => marks(String(d.id), t) === "").map((t) => `${d.name}, ${t}`))).toEqual([]);
+  // Regression (every card looked at in signs, 2026-12-23): Cowlossus's carriage was "30 hit", the damage it takes itself;
+  // Hay Wagon's gave a cow and Barn Dance's play did, where a cow is what they ask for; Cut Loose, which uncouples, coupled.
+  it("say nothing their words don't", () => {
+    expect(gives("cowlossus")).toBe("(hit 1), + / flatcar, +");
+    expect(gives("hay_wagon")).toBe("cows 1, + / (guard 2), +");
+    expect(gives("barn_dance")).toBe("fire, + / (cows 1), +");
+    expect(gives("cut_loose")).toBe("(energy 1), + / flatcar, +");
+    const names: Readonly<Record<string, RegExp>> = { hit: /damage|\d back/, guard: /Block|hit/, heat: /Heat/, draw: /draw|card/i, energy: /energy/, cows: /cow/, fire: /activate/i, highball: /Highball/, exposed: /Flag/, shaken: /Rattle/, light: /alight/i, couple: /couple/i, flatcar: /carriage|lay/, cinder: /Cinder/, upgrade: /upgraded/ };
+    const counts: Readonly<Record<string, RegExp>> = { "1": /\b(?:1|a|an|each|first|next|this)\b/, "2": /\b(?:2|two|twice)\b/, "3": /\b(?:3|three)\b/ };
+    const faults = playable.flatMap((d) =>
+      [0, 1].flatMap((tier) =>
+        givesOf(words(String(d.id), tier)).flatMap(({ signs }, half) => {
+          const said = cardSides(words(String(d.id), tier))![half]?.text ?? "";
+          return signs.filter((s) => !names[s.glyph!]!.test(said) || (/^\d+$/.test(s.text ?? "") && !(counts[s.text!] ?? new RegExp(`\\b${s.text}\\b`)).test(said))).map((s) => `${d.name}, ${tier}: ${s.glyph} ${s.text ?? ""}: ${said}`);
+        }),
+      ),
+    );
+    expect(faults).toEqual([]);
+  });
+
+  it("or a folded corner, are on every half of every card", () => {
+    const bare = playable.flatMap((d) => [0, 1].flatMap((tier) => givesOf(words(String(d.id), tier)).slice(0, cardSides(words(String(d.id), tier))!.length).filter((g) => g.signs.length === 0 && !g.more).map(() => `${d.name}, ${tier}`)));
+    expect(bare).toEqual([]);
+  });
+
+  // The owner, 2026-12-23, of a hand's cards: "Words stand there whole or not at all: never three dots."
+  it("stand whole in the room there is, or are left out to the fold", () => {
+    const [brake] = givesOf(words("emergency_brake"));
+    const both = { signs: [{ glyph: "energy", text: "2" }, { glyph: "draw", text: "1" }], more: false } as const;
+    expect(standsIn(both, 120, 25)).toEqual(both);
+    expect(standsIn(both, 60, 25)).toEqual({ signs: both.signs.slice(0, 1), more: true });
+    expect(standsIn(brake, 20, 25)).toEqual({ signs: [], more: true });
   });
 });

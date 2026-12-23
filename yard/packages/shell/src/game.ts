@@ -9,7 +9,7 @@
 // runner and the screen checks) is ./page.ts. This file is the architect's: a builder who needs it changed writes the
 // change in their notes and works against it as it stands.
 
-import type { ComponentType, ReactNode } from "react";
+import type { ComponentType, MouseEvent, ReactNode, Ref } from "react";
 import type { Credits } from "../../protocol/src/credits.ts";
 import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapFacts, PageKind, Point, Rect, SceneFacts, Says, Size, StageProbe, AheadFacts } from "./page.ts";
 import type { Stills } from "./cinema/use-still.ts";
@@ -457,6 +457,28 @@ export type DealDress = {
   readonly told?: (mark: DealMark) => string | null;
 };
 
+/**
+ * The rules' panel as a game's own page of it is handed it (`Views.rules`, wiki/Layer.tsx). The shell keeps what opens and
+ * shuts it, the keys and the focus; the page draws the ground, the head and the head's controls, each with its name on it:
+ * `data-wiki-back`, `data-wiki-link={PLAN_PAGE}`, `data-wiki-close`. It scrolls nothing itself: what `children` hold does.
+ */
+export type RulesPage = {
+  readonly box: DesignBox;
+  /** What it is headed: the rules, or the page a run is planned from. */
+  readonly title: string;
+  readonly planning: boolean;
+  /** What makes the page's own ground the dialog: laid on the element that holds all of it. */
+  readonly dialog: { readonly ref: Ref<HTMLDivElement>; readonly tabIndex: number; readonly role: "dialog"; readonly "aria-modal": true; readonly "aria-label": string };
+  /** To the place before; null on the first. */
+  readonly back: (() => void) | null;
+  /** To the page a run is planned from; null on it, and in a build that has none. */
+  readonly plan: (() => void) | null;
+  readonly close: (e: MouseEvent) => void;
+  /** The place in the head the box to ask in comes to; laid on an element that stays while the panel is open. */
+  readonly ask: Ref<HTMLDivElement>;
+  readonly children: ReactNode;
+};
+
 export type Views<G extends GameShape> = {
   /** The shell's own when absent: the game's title and hook, CONTINUE, NEW RUN, SETTINGS. */
   readonly title?: View<G>;
@@ -484,6 +506,10 @@ export type Views<G extends GameShape> = {
   readonly drawers: Readonly<Record<string, View<G>>>;
   /** The game's own page of settings, drawn in place of the shell's drawer (ui/Settings.tsx) and opened and shut as it is. */
   readonly settings?: View<G>;
+  /** The game's own page of its credits, in place of the shell's drawer of them (ui/Credits.tsx), as `settings` is. */
+  readonly credits?: View<G>;
+  /** The game's own page for its rules to stand on, in place of the shell's panel (wiki/Layer.tsx `WikiLayer`): the head and the ground are the game's, what is read there and what each control does the shell's. */
+  rules?(props: RulesPage): ReactNode;
   route(model: ModelOf<G>, shell: ShellState): Route;
   /**
    * A panel over the page, pressed anywhere to go on (an opening, a card between acts), or null. `holds`: the step's
@@ -918,6 +944,8 @@ export type StageFigure = {
   readonly kind: "fighter" | "bystander" | "waiting" | "down";
   /** Drawn in the ground's dark ink with a pale rim: a figure past the light. */
   readonly dark: boolean;
+  /** Drawn as it was painted, with no keyline of the skin's round it (`stage.keyline`): one in a picture that is a painting whole. */
+  readonly bare?: true;
   /**
    * The figure it stood there as until now, under another id: one still to come, drawn dark in its place, that comes into
    * the fight under its own name. The stage carries that figure on, so it steps into the light where it stands. Read as
@@ -1099,8 +1127,8 @@ export type StageTable = {
     readonly floor?: false;
     /**
      * It leaps at one who stands on higher ground (a dog on the grass at a car on its rail; ask last-train
-     * T6-train-stage): its blow carries it up to its victim, and it drops back as it recoils. Absent: it strikes along
-     * the ground it stands on. `swerves`: one on wheels, which runs up to its victim's line first and along it, its shadow
+     * T6-train-stage): its blow carries it up to its victim, and it comes down in one arc on its way back to its place.
+     * Absent: it strikes along the ground it stands on. `swerves`: one on wheels, which runs up to its victim's line first and along it, its shadow
      * under it, and back to its own the same way: past whoever stands on its line, never through them. `springs`: one that
      * stands on a thing of its own (a man on a handcar), which springs off it to its victim and back onto it in one arc
      * each way, and never sets a foot beside it.
@@ -1111,6 +1139,11 @@ export type StageTable = {
      * lean or stretch between them.
      */
     readonly rigid?: true;
+    /**
+     * Left behind (`slides`), it goes past whoever stands on its line in its way, on the ground nearer the eye: a beast that
+     * has sat down. Absent: it falls off its line there, out of the picture's foot.
+     */
+    readonly passes?: true;
     /**
      * Its attack picture is of the blow as it lands, the burst painted in: it stands this many ms from the contact, and the
      * figure goes there, winds up and comes home in its rest picture. Absent: it is held through the wind-up and the blow.
@@ -2279,6 +2312,11 @@ export type WikiParts<G extends GameShape = GameShape> = {
    * slice and shuts the panel (a lesson shown again).
    */
   readonly front?: { readonly title: string; readonly says: string; readonly msg: MsgOf<G> };
+  /**
+   * A name as the game letters it: at the head of a row, of a page, and over a part of one. The panel says the name to a
+   * screen reader itself, so what this draws is seen alone. Absent: the panel's own letters.
+   */
+  lettered?(name: string, at: "row" | "page" | "part"): ReactNode;
   /**
    * The foes' pictures for their pages where the game's stage builds its figures (cinema/still.ts): the figure the player
    * meets, and each foe's key in them, by its id. Absent, or where no 3D is drawn, a page shows the foe's painted idle.

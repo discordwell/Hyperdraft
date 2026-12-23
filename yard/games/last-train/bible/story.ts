@@ -259,7 +259,7 @@ const act2: Scene[] = [
       say("player", "Not them.", { only: "billed" }),
       say("villain", "My Company Town will see to you."),
     ],
-    drawn: [{ what: "He looks along the carriages at the cows on the roofs, and he is not smiling.", hint: { cover: "a cattleman counts his herd" } }],
+    drawn: [{ what: "Seen from straight above, he rides level with the carriages the herd stands on, and nothing of his face shows under his hat.", hint: { cover: "a cattleman counts his herd" } }],
     close: shown("he spurs ahead toward the smoke"),
   },
   // The harm, seen: Bright in the wheel by the line, with the other half of Buck's yoke on.

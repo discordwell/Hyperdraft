@@ -769,6 +769,10 @@ export function Lever(props: LeverProps) {
   const moved = (e: PointerEvent): boolean => comes(press.current, { x: e.clientX, y: e.clientY }, e.pointerType);
   // It acts (`acts`): the click a pull ends in opens no page.
   const tip = useTip({ title: "The lever", line: LEVER_GRIP[useInputKind()] }, { focusable: false, acts: true });
+  // Its words, where it says any. The hand that takes the arm and the tip both hear the pointer. Regression (gfx:input
+  // tip-open, 2026-12-23): the hand alone heard it move, so on a page that came under a mouse that stood still the lever
+  // said nothing, however the mouse moved on it.
+  const says = phone || one ? null : tip;
 
   const h = HIT[phone ? "phone" : "desk"];
   const svg = (children: ReactNode, style?: CSSProperties) => (
@@ -802,7 +806,7 @@ export function Lever(props: LeverProps) {
           the shell knows a tap for the same step pressed again (App.tsx `replayTap`): it ends the turn, and pulls nothing. Its
           own outline, no box round it: UNDO stands in the corner over its shoulder. */}
       <span aria-hidden="true" data-lever-takes="" data-action-key={pulled === null ? undefined : store.lastStep()?.key} onPointerDown={tooSoon} style={over(HIT.casting, place)} />
-      <span aria-hidden="true" data-lever-takes="" data-lever-grip="" {...(phone || held || one ? {} : tip)} onPointerDown={(e) => (phone || one ? undefined : tip.onPointerDown(e), take(e))} onPointerMove={drag} onPointerUp={(e) => letGo(e, true)} onPointerCancel={(e) => letGo(e, false)} onLostPointerCapture={(e) => letGo(e, false)} onClick={GRIPS} style={{ ...over(HIT.arm, place), touchAction: "none", cursor: held ? "grabbing" : live ? "grab" : undefined, pointerEvents: live ? "auto" : "none" }} />
+      <span aria-hidden="true" data-lever-takes="" data-lever-grip="" {...(held ? {} : says)} onPointerDown={(e) => (says?.onPointerDown(e), take(e))} onPointerMove={(e) => (held ? undefined : says?.onPointerMove(e), drag(e))} onPointerUp={(e) => (says?.onPointerUp(e), letGo(e, true))} onPointerCancel={(e) => (says?.onPointerCancel(e), letGo(e, false))} onLostPointerCapture={(e) => letGo(e, false)} onClick={GRIPS} style={{ ...over(HIT.arm, place), touchAction: "none", cursor: held ? "grabbing" : live ? "grab" : undefined, pointerEvents: live ? "auto" : "none" }} />
       {stops.map((n) => (
         <NotchButton key={n} notch={n} way={way} hurry={props.hurry === true} face={notches[n]} phone={phone} place={place} hit={h[n]} lit={lit === n} live={live} moved={moved} onRest={restsOn} onRead={props.onRead} onKnock={() => play(knock(angle.current, strapAt(strapped ?? "wide") - 9), null)} onLift={() => play(LIFTS, null)} onPulled={goesOver} />
       ))}

@@ -120,6 +120,27 @@ describe("how fast the train goes", () => {
     expect(saved.way).toBe(0);
   });
 
+  // Regression (a look at a won run's page, 2026-12-23): she slid into the last field on locked wheels.
+  it("rolls in on turning wheels: as far along the line as she comes nearer, slower and slower, and then she stands", () => {
+    const travel = new Travel();
+    travel.arrives(1500, 1000);
+    const from = travel.way;
+    let pace = Number.POSITIVE_INFINITY;
+    for (let t = 0; t < 990; t += 16) {
+      travel.step(16);
+      expect(travel.way - from + travel.left).toBeCloseTo(1500, 6);
+      if (t > 0) expect(travel.pace).toBeLessThanOrEqual(pace + 1e-9);
+      pace = travel.pace;
+    }
+    for (let t = 0; t < 200; t += 16) travel.step(16);
+    expect([travel.left, travel.pace, travel.stands]).toEqual([0, 0, true]);
+    expect(travel.way - from).toBeCloseTo(1500, 6);
+    // Where nothing moves she stands there at once.
+    const there = new Travel();
+    there.arrives(1500, 0);
+    expect([there.left, there.stands]).toEqual([0, true]);
+  });
+
   it("runs quicker while the turn's cars fire, and settles by itself where nothing says they are done", () => {
     const travel = new Travel();
     travel.car();
@@ -186,44 +207,6 @@ describe("how a foe keeps up", () => {
 
 // Regression (a film of a turn's end, 2026-12-23): the Heeler that had bitten trotted home over the front one's drawing
 // while the train shot at that one, two heads on one body for half a second.
-describe("a dog with another in its way", () => {
-  const dog = (id: string, x: number): StageFigure => ({ id, art: "enemy/heeler", faces: "left", feet: { x, y: 634 }, height: 214, weight: "medium", kind: "fighter", dark: false });
-  const front = dog("e1", 1000), back = dog("e2", 1410);
-  /** Frame by frame over a run to the train and home again: where it is, how high over its line it is drawn, and how far behind. */
-  const runs = () => {
-    const bearing = new Bearing();
-    const track = [...Array.from({ length: 12 }, (_, i) => back.feet.x - 55 * i), ...Array.from({ length: 25 }, (_, i) => back.feet.x - 660 + 27.5 * i)];
-    let drawn = back.feet.y;
-    return track.map((x, i) => {
-      bearing.saw("e2", x, drawn);
-      const c = bearing.carry(back, { dx: 0, dy: 0, turn: 0, breathes: true, value: 1 }, i * 33, [front, back]);
-      drawn = back.feet.y + c.dy - (c.far?.up ?? 0);
-      return { home: i >= 12, beside: Math.abs(x - front.feet.x) < 140, high: back.feet.y - drawn, far: c.far };
-    });
-  };
-
-  it("leaps over it on the way out, and runs home behind it, farther up the grass and smaller", () => {
-    const seen = runs();
-    for (const s of seen.filter((s) => s.beside && !s.home)) expect(s.far).toBeUndefined();
-    expect(Math.max(...seen.filter((s) => s.beside && !s.home).map((s) => s.high))).toBeGreaterThan(100);
-    const homeward = seen.filter((s) => s.beside && s.home);
-    expect(homeward.length).toBeGreaterThan(6);
-    for (const s of homeward) {
-      expect(s.far!.up).toBeGreaterThan(60);
-      expect(s.far!.size).toBeLessThan(0.86);
-    }
-    expect(seen.at(-1)!.high).toBe(0);
-  });
-
-  it("gets there and back without a jump between two frames", () => {
-    const home = runs().filter((s) => s.home);
-    for (let i = 1; i < home.length; i++) {
-      expect(Math.abs(home[i]!.high - home[i - 1]!.high)).toBeLessThan(45);
-      expect(Math.abs((home[i]!.far?.size ?? 1) - (home[i - 1]!.far?.size ?? 1))).toBeLessThan(0.12);
-    }
-  });
-});
-
 // Regression (a film of a held blow, 2026-12-23): of the plates left over as her turn starts all but the first were gone from
 // the engine at once, and each came back out of nothing already falling; and they fell with the number of the blow they
 // had held still over them, as if it had beaten them off.
