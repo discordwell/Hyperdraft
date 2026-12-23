@@ -36,7 +36,7 @@ export const relics: readonly RelicDef[] = [
   // ---- common ----------------------------------------------------------------------------------------------------------
   relic("stone", "Stomach Stone", "common", "When you shed 15 Shell or more, gain 8 straight after.", [on("moulted", [shell(8)], atLeast(own("shedLast"), 15))], { emptiedBy: ["grease", "bed"] }),
   relic("token", "Rag-and-Shell Token", "common", "When you win a fight, gain gold equal to the biggest shell you shed in it.", [thing("token")], { emptiedBy: ["grease"] }),
-  relic("bud", "Spare Bud", "common", "You have a fifth limb, and draw a card more each turn for it.", [thing("bud")]),
+  relic("bud", "Spare Bud", "common", "You have a fifth limb, and draw a card more each turn for it. You walk into each fight in 5 less Shell.", [thing("bud"), thing("lighter", 5)]),
   relic("peg", "Claw Peg", "common", "The first hit each fight that would take health takes a limb instead. When you lose a limb, gain 6 Shell.", [thing("peg"), on("limb", [shell(6)])]),
   relic("jack", "Boot-jack", "common", "Moulting costs no energy while you wear 10 Shell or less.", [thing("jack", 10)], { emptiedBy: ["horn", "key", "grease"] }),
   relic("gauge", "Brass Gauge", "common", `End your turn in ${HEAVY} Shell or more and gain 1 energy next turn.`, [turnEnd([next(energy(1))], atLeast(worn, HEAVY))], { emptiedBy: ["grease"] }),
@@ -47,7 +47,7 @@ export const relics: readonly RelicDef[] = [
   relic("aniseed", "Aniseed Bag", "common", "When you moult, every foe is Cracked 1.", [on("moulted", [cracked(1, "allEnemies")])], { emptiedBy: ["grease"] }),
 
   // ---- uncommon --------------------------------------------------------------------------------------------------------
-  relic("splint", "Withy Splint", "uncommon", "When a limb grows back, gain 1 energy. Your first moult in a fight grows one more.", [on("regrown", [energy(1)]), on("moulted", [thingDoes("splint")])], { emptiedBy: ["grease"] }),
+  relic("splint", "Withy Splint", "uncommon", "When a limb grows back, gain 1 energy. Your second moult in a fight grows one more.", [on("regrown", [energy(1)]), on("moulted", [thingDoes("splint")])], { emptiedBy: ["grease"] }),
   relic("moss", "Moss Bandage", "uncommon", "A limb you have lost grows back at the start of each turn. Win a fight and heal what the first hit to hurt you took.", [thing("moss", 1), on("hurt", [thingDoes("dress", came)]), won([heal(just({ count: "mech", id: MOULT, of: "wound" satisfies ThingCount }))])]),
   relic("couple", "Two Collars", "uncommon", "Damage left over from a kill goes on to another foe. A foe left alone, or met alone, is Cracked 2.", [thing("couple", 2)]),
   relic("blanket", "Drover's Blanket", "uncommon", "The first hit of each fight misses you. A hit that misses you lands on the foe that threw it.", [thing("lure"), on("missed", [strike(came)])]),
@@ -71,7 +71,7 @@ export const relics: readonly RelicDef[] = [
   // The words of Silk, Grease and Hinge are the lead's (2026-12-23).
   relic("silk", "Oiled Silk", "rare", "End your turn Soft with energy left, and the first hit on you this turn misses.", [on("dusk", [when(isSoft, thingDoes("duck", 1))], atLeast(left, 1))]),
   relic("cuirass", "Borrowed Cuirass", "rare", "Walk into each fight with your shell full. When a foe breaks the last of your Shell, pay the owner 10 gold.", [thing("full"), on("broken", [thingDoes("owner", 10)])], { emptiedBy: ["grease"] }),
-  relic("kettle", "Fish Kettle", "rare", "When your turn ends, a cast still lying there is boiled. Next turn, for every 6 Shell in it, gain 1 energy and draw a card.", [on("dusk", [thingDoes("kettle", 6)])], { emptiedBy: ["grease", "lodger"] }),
+  relic("kettle", "Fish Kettle", "rare", "When your turn ends, a cast still lying there is boiled. Next turn, for every 10 Shell in it, gain 1 energy and draw a card.", [on("dusk", [thingDoes("kettle", 10)])], { emptiedBy: ["grease", "lodger"] }),
   relic("broom", "Broom Handle", "rare", "When you shed 20 Shell or more, the cast stands up in front of you with all of it. You cannot attack past it this turn.", [on("moulted", [thingDoes("broom", 20)])], { emptiedBy: ["grease"] }),
   relic("sledge", "Long Sledge", "rare", "Attacks that cost 2 or more cost 1 more, and happen twice.", [thing("sledge")]),
 

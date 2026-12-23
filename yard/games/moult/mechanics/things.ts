@@ -43,6 +43,8 @@ export type ThingRule =
   | "sledge"
   /** She lacks n limbs that no moult grows back, and her attacks happen twice (Gin Trap). */
   | "trap"
+  /** She walks into each fight in n less Shell (Spare Bud). */
+  | "lighter"
   /** She gains no Shell for the rest of a turn in which she moulted (Camp Bed). */
   | "bed"
   /** Where no road leads her to a stop, going there costs n health (Climbing Irons). */
@@ -95,7 +97,7 @@ export type ThingDoes =
   | "blister"
   /** The foe loses all its Shell. */
   | "bare"
-  /** The health the first hit to hurt her took, kept to be healed (Moss Bandage). Her first moult of a fight grows n limbs more (Withy Splint). */
+  /** The health the first hit to hurt her took, kept to be healed (Moss Bandage). Her second moult of a fight grows n limbs more (Withy Splint). */
   | "dress" | "splint"
   /** The next n hits on her miss, until the foes' turn is over (Oiled Silk). */
   | "duck";
@@ -226,6 +228,8 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     const takes = def.type !== "junk" && (def.mech?.[MOULT] as unknown as CardData | undefined)?.sides[es.run.deck[card]!.tier > 0 ? 1 : 0].limb === true;
     return limbs(of(s)) > (takes ? 2 : 1) && priced(es, s, card, face) > es.enc.player.energy;
   }
+  /** While what she walks in wearing goes on her. */
+  let walksIn = false;
   /** The next n hits miss her, those a foe still throws at her in this turn: a miss that kept let nothing land on her in 90 turns (the Dowager, 2026-12-23). */
   const duck = (_es: EncSim, s: Fought, n: number): void => { s.slip += n; s.things.brief += n; };
   /** The misses she had for this turn only are gone. */
@@ -294,7 +298,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       if (foe !== undefined) loseBlock(es, { unit: "enemy", uid: foe.uid }, foe.block);
     },
     dress: (_es, s, n) => void (s.things.wound ||= n),
-    splint: (_es, s, n) => void (s.moults === 1 && (s.grown += n)),
+    splint: (_es, s, n) => void (s.moults === 2 && (s.grown += n)),
     duck,
     blister(es, s, n, ctx) {
       const more = es.enc.player.statuses.grit * (n - 1);
@@ -444,7 +448,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
         const c = carried(r);
         const cord = run === undefined ? 0 : (c.trophies ?? 0) * held(game, run, "trophy");
         const cover = run !== undefined && fight === undefined && held(game, run, "cover") > 0 && (c.wore ?? 0) > 0;
-        return [inner.run?.carried?.(game, r, fight, run) ?? "", cord > 0 ? `${cord} more Might from the first moult of a fight` : "", cover ? `walks in wearing ${TUNING.wears + (c.wore ?? 0)}` : ""].filter((x) => x !== "").join("; ") || null;
+        return [inner.run?.carried?.(game, r, fight, run) ?? "", cord > 0 ? `${cord} more Might from the first moult of a fight` : "", cover ? `walks in wearing ${TUNING.wears - held(game, run, "lighter") + (c.wore ?? 0)}` : ""].filter((x) => x !== "").join("; ") || null;
       },
     },
     hub: shop,
@@ -611,7 +615,9 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
         at.things.shut = false;
         // Where the last of the foes made no move, nothing ended their turn before this.
         upright(at);
+        walksIn = es.enc.turn === 1;
         hooks.turnStart?.(es, s);
+        walksIn = false;
         if (es.enc.turn > 1 && at.lost > 0) does(es, at, "regrow", sum(es, "moss"));
         trapped(es, at);
         const { last } = at.things;
@@ -634,6 +640,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       },
       blockComing(es, s, n) {
         if (abed(es, s as unknown as Json)) return 0;
+        if (walksIn) n = Math.max(0, n - sum(es, "lighter"));
         if (n <= 0 || !has(es, "grease")) return hooks.blockComing!(es, s, n);
         duck(es, of(s), 1);
         return 0;
