@@ -93,10 +93,10 @@ const CSS = `
 .ph [data-control="undo"] { min-width: 0; min-height: 0; background: none; border: none; color: var(--paper); font-size: ${WORDS} !important; }
 .ph [data-control="undo"]:disabled { opacity: 0.45; }
 .ph-stake { display: flex; align-items: center; justify-content: flex-end; }
-.ph-on-one { gap: 7px; min-width: 0; padding: 2px 8px 2px 5px; border-radius: 9px; font-size: ${WORDS}; line-height: 1.1; }
-.ph-on-one b { font-size: calc(20px * var(--k, 1)); }
-.ph-on-one .on-one-gives { gap: 1px; }
-.ph-on-one .on-one-gives > span { gap: 4px; }
+.ph .ph-on-one { gap: 5px; padding: 2px 6px 2px 4px; border-radius: 9px; font-size: ${WORDS}; line-height: 1.1; }
+.ph .ph-on-one b { font-size: calc(20px * var(--k, 1)); }
+.ph .ph-on-one .on-one-gives { gap: 1px; }
+.ph .ph-on-one .on-one-gives > span { gap: 3px; }
 .ph-on-one [data-on="other"] { display: none; }
 .ph .ph-end { min-width: 0; min-height: 0; padding: 2px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 14px; background: #17345c; border: 1.5px solid rgba(${MOON}, 0.45); color: var(--paper); line-height: 1.1; }
 .ph-end b { font-weight: 400; font-size: 19px; }

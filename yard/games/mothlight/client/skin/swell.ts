@@ -158,7 +158,8 @@ button.turn-ends:hover:not(:focus-visible, [data-would]) { outline: none; }
 .plate [data-hp-bar] { border: none !important; border-radius: 7px !important; height: 14px !important; box-shadow: 0 0 0 3px rgba(${NIGHT}, 0.72); background: rgba(${NIGHT}, 0.72) !important; }
 .plate span:has(> [data-value-of]).display { background: rgba(${NIGHT}, 0.72) !important; padding: 3px 7px !important; border-radius: 9px !important; }
 /* What stands over the board, on the open water. 1 energy is what the game turns on, so its sign is the largest word there after the board's own. */
-.on-one { display: flex; align-items: center; gap: 12px; min-width: 146px; padding: 4px 12px 4px 9px; border-radius: 12px; background: rgba(${NIGHT}, 0.72); box-shadow: inset 0 0 0 1.5px rgba(156, 191, 210, 0.3); font: 600 18px/1.2 var(--font-body); white-space: nowrap; color: #c6d6e4; cursor: default; transition: color 160ms, box-shadow 160ms; }
+.on-one { display: flex; align-items: center; gap: 12px; padding: 4px 12px 4px 9px; border-radius: 12px; background: rgba(${NIGHT}, 0.72); box-shadow: inset 0 0 0 1.5px rgba(156, 191, 210, 0.3); font: 600 18px/1.2 var(--font-body); white-space: nowrap; color: #c6d6e4; cursor: default; transition: color 160ms, box-shadow 160ms; }
+.on-one:not(.ph-on-one) { min-width: 146px; }
 .on-one b { display: flex; align-items: center; gap: 1px; font-weight: 400; font-size: 31px; line-height: 1; }
 .on-one-gives { display: grid; gap: 3px; }
 .on-one-gives > span { display: flex; align-items: center; gap: 7px; }
