@@ -3,9 +3,10 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import type { ActionKey, CardFace } from "../src/game.ts";
 import { StoreContext } from "../src/app/context.tsx";
+import { drags } from "../src/ui/drag.ts";
 import { layHand } from "../src/ui/hand/lay.ts";
 import type { HandProps } from "../src/ui/hand/Hand.tsx";
 import { Hand } from "../src/ui/hand/Hand.tsx";
@@ -56,4 +57,14 @@ it("lays what refuses a press on a shut place over the open table, which would p
   const [table, shut] = ['data-spot="stage"', 'data-refuses="fish"'];
   expect(html.indexOf(shut)).toBeGreaterThan(html.indexOf(table));
   expect(layer(shut)).toBe(layer(table));
+});
+
+// Regression (Pelagic, 2026-12-23): let go where nothing took it, a card was seen twice while it flew home.
+it("leaves a card's place faint until the card is home", () => {
+  const flying = vi.spyOn(drags, "getBack").mockReturnValue({ uid: 2, from: "hand", x: 0, y: 0, w: 156, h: 186, id: 1, refused: true, home: row } as unknown as ReturnType<typeof drags.getBack>);
+  const html = drawn(3);
+  flying.mockRestore();
+  const at = (uid: number): string => /style="([^"]*)"/.exec(html.slice(html.indexOf(`data-hand-card="${uid}"`)))![1]!;
+  expect([at(1), at(2), at(3)].map((s) => s.includes("opacity:0.35"))).toEqual([false, true, false]);
+  expect(drawn(3)).not.toContain("opacity:0.35");
 });
