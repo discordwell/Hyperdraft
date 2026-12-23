@@ -78,7 +78,7 @@ export function CrossingPage(props: Props) {
   useEffect(() => crew.current?.lies(arms, laid, scene.inside), [host, arms, shown]);
   const mends = page?.mends ?? 0, seen = useMemo(() => (healed && mends > 0 ? { ...model, purse: { ...purse, blood: purse.blood + mends } } : model), [model, purse, healed, mends]);
   if (page === null || obs === null) return null;
-  const { city, says } = aheadOf(act, viewOf(laid)), f = scene.inside.w / FLIES[2].w, { lights, lightsMax, containers } = obs, more = containers * NUMBERS.relights, rest = barOf(shown), lies: CSSProperties = { transform: `translate(${laid.offset.x}px, ${laid.offset.y}px) scale(${laid.scale})` };
+  const { city, says } = aheadOf(act, viewOf(laid)), { lights, lightsMax, containers } = obs, more = containers * NUMBERS.relights, rest = barOf(shown), lies: CSSProperties = { transform: `translate(${laid.offset.x}px, ${laid.offset.y}px) scale(${laid.scale})` };
   return (
     <Page {...props} model={seen} at="seam" made="seam" bare rest={rest} stand={scene.stand} preview={false} foot={<Go k="on">{SEAM.on}</Go>}>
       {createPortal(
@@ -91,8 +91,8 @@ export function CrossingPage(props: Props) {
           </div>
         </div>, under().hold)}
       {createPortal(<div ref={setHost} className="lk-cross-hands" />, under().front)}
-      {/* The light on her and on her hands: these two are over all of her layers, or they would find nothing to fall on. */}
-      {createPortal(['lk-sheds', 'lk-shines'].map((name) => <i key={name} className={name} data-ends={act} style={{ transform: `${lies.transform} translate(${scene.inside.x - 485 * f}px, ${scene.inside.y - 366 * f}px) scale(${f})` }} />), under().front.parentElement!)}
+      {/* The light on her and on her hands in the shadow: these two are over all of her layers, or they would find nothing to fall on. Over the plain she is too small for them. */}
+      {act === 2 && createPortal(['lk-sheds', 'lk-shines'].map((name) => <i key={name} className={name} style={{ transform: `${lies.transform} translate(20px, 310px)` }} />), under().front.parentElement!)}
       <article className="lk-seam" data-past={past} style={{ left: scene.x, top: scene.y - rest, width: laid.size.w, height: laid.size.h, scale: `${k}` } as CSSProperties}>
         <h1 style={says.name === undefined ? undefined : { left: says.x, top: says.name, translate: '-50% 0' }}>{CHART.act[obs.act]}</h1>
         <p style={{ left: says.x - 230, top: says.y }}><b>{SEAM.left(lights)}</b> {SEAM.lights(containers, more)}</p>

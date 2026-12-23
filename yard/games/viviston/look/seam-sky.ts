@@ -12,8 +12,8 @@ export const plainIn = ({ x, y, w, h }: View): { readonly k: number; readonly x:
 
 /** What lies ahead: where she flies, where the city is, its middle and how wide it is, and where the act's name and what is said stand: the middle of them, or for a name at the upper left nothing. */
 export type Ahead = { readonly flies: Stand; readonly city: { readonly x: number; readonly y: number; readonly w: number }; readonly says: { readonly x: number; readonly y: number; readonly name?: number } };
-/** She is small over the plain, as high as the city or higher, so that it stays a landscape. */
-export const FLIES: Readonly<Record<1 | 2, Stand>> = { 1: { x: 610, y: 268, w: 440 }, 2: { x: 505, y: 676, w: 850 } };
+/** She is small over the plain, higher than the city, so that it stays a landscape and the hands that hang under her do not walk on it. */
+export const FLIES: Readonly<Record<1 | 2, Stand>> = { 1: { x: 600, y: 208, w: 420 }, 2: { x: 505, y: 676, w: 850 } };
 export function aheadOf(act: 1 | 2, view: View): Ahead {
   if (act === 2) return { flies: FLIES[2], city: { x: 1190, y: 392, w: 452 }, says: { x: 1190, y: 640 } };
   const at = plainIn(view), x = at.x + PLAIN.city[0] * at.k - PLAIN.drifts / 2; return { flies: FLIES[1], city: { x, y: at.y + PLAIN.city[1] * at.k, w: 180 * at.k }, says: { x: Math.min(x, view.x + view.w - 250), y: 178, name: 92 } };

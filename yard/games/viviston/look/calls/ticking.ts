@@ -16,7 +16,7 @@ export const ticking: Call = {
     const [cx, cy] = [Math.cos(MISSILE.turn), Math.sin(MISSILE.turn)], far = away === null ? 0 : (away.at.x - held.x) * cx + (away.at.y - held.y) * cy, nose = { x: sits.x + far * cx, y: sits.y + far * cy }, on = placed(nose, MISSILE.turn, k, [MISSILE.into, HALF]), tail = on(MISSILE.tail, HALF), out = (d: number) => ({ x: held.x + d * unit * cx, y: held.y + d * unit * cy });
     // Three times it flares and ticks; then it goes on burning, quietly.
     const beat = AT.ticks.reduce((a: number, at) => Math.max(a, t < at ? 0 : 1 - soft(at, at + 240, t)), 0), burns = soft(AT.flares, AT.flares + 160, t) * Math.max(beat, t > 1200 ? 0.5 + 0.3 * Math.sin(now * 2.6) ** 4 + 0.06 * Math.sin(now * 31) : 0.35);
-    const grip = { r: HALF * k, ms: 620, rests: 200, heavy: 110, faces: MISSILE.turn + Math.PI / 2 } as const;
+    const grip = { r: HALF * k, ms: 620, rests: 200, heavy: 110, faces: MISSILE.turn + Math.PI / 2, /* the hand that is there already takes it */ by: 0 } as const;
     return {
       deeds: { pull: { takes: 'thing', from: held, to: out(240), ...grip, heard: 'flesh', line: [-64 * unit, 320 * unit] }, move: { takes: 'thing', from: held, to: out(-64), ...grip, heard: 'flesh' }, round: { takes: 'hand', to: { x: sits.x - 46 * unit, y: sits.y - 26 * unit }, on: { x: sits.x, y: sits.y, r: 60 * unit, is: 'wound' }, by: 0, rests: 260 } },
       // A hand goes to it, and stops short of the light.
