@@ -2,6 +2,7 @@
 // where a small window would make words too small to read. One warm light: `--lamp` marks what is lit and what goes on.
 
 import { fires } from "../skin-sprites.ts";
+import { cornerStyle } from "./harbour.ts";
 
 const NIGHT = "7, 13, 34";
 const LAMP = "255, 207, 120";
@@ -97,11 +98,7 @@ ${fireInks}
 .shore button.quiet { background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); color: var(--paper); }
 .shore button.quiet:hover { border-color: rgb(${LAMP}); color: rgb(${LAMP}); }
 
-/* The shell's way to the rules and the plan, at the corner of a page with no run bar */
-[data-region="page-rules"] button { text-transform: lowercase; font-size: 19px; min-height: 44px; padding: 0 20px; border-radius: 999px; background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); }
-[data-region="page-rules"] button::first-letter { text-transform: uppercase; }
-[data-region="page-rules"] button:hover { border-color: rgb(${LAMP}); color: rgb(${LAMP}); }
-
+${cornerStyle}
 /* The run bar lies on the coast, not over it. */
 .shore [data-region="run-bar"] { background: linear-gradient(180deg, rgba(${NIGHT}, 0.88), rgba(${NIGHT}, 0.55)); border-bottom: none !important; border-radius: 0; }
 .shore [data-region="run-bar"] button { background: transparent; }

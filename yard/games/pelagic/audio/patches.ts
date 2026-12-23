@@ -390,6 +390,8 @@ const ONE: { readonly [K in One]: Patch } = {
   // ---- the hunt
   // It draws back: the water goes toward it.
   "hunt.winds": fx(520, -9, (s) => { s.rush(0, 0.46, 160, 720, 1, 0.88, 1.1); s.voice(0, 0.46, D2 * 1.06, D2 * 1.5, 0.7, 4, 0.85); }, 2),
+  // And again, out of the blow before it: shorter, and higher.
+  "hunt.comes": fx(340, -8, (s) => { s.rush(0, 0.28, 240, 1100, 0.95, 0.86, 1.15); s.voice(0, 0.28, D2 * 1.4, D2 * 2.1, 0.45, 4, 0.8); }, 2),
   "hunt.eats": fx(760, -6, (s) => { s.voice(0, 0.4, 66, 58, 0.5, 7, 0.3); s.bite(0.02, 0.13, 0.6); s.glup(0.14, 92, 0.24, 1.5); s.glup(0.36, 78, 0.26, 1.2); }),
   "hunt.grows": fx(900, -6, (s) => { s.voice(0, 0.75, D2, D2 * 1.5, 1.1, 8, 0.7); s.voice(0, 0.75, D2 * 1.06, D2 * 1.6, 0.7, 6, 0.75); s.rush(0, 0.7, 180, 520, 0.5, 0.8); }, 2),
   // More of them: dark flicks closing in.
