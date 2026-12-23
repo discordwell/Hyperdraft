@@ -43,7 +43,6 @@ export function bookCss(b: Book): string {
   ]).join("\n");
 
   const SHEETS = ':root, body, .m-page, .m-told, .m-front, .m-out, .m-large, [data-region^="drawer-"], [data-region="take-out"], [data-region="wiki"] > [role="dialog"]';
-  const SLIP = ".m-tile, .m-tile:hover, button.m-tile.m-tile:disabled";
   /** The one way on of a page. */
   const MAIN = ".m-way.m-main, .m-spread > .m-more, .m-take.m-take:not(:disabled)";
   return `
@@ -84,7 +83,6 @@ ${FLOOR_CSS}
 .b-along > img:nth-child(odd) { transform: scaleX(-1); }
 .b-miniature > .b-border { inset: 0; width: 100%; height: 100%; overflow: visible; }
 
-${SLIP} { background: ${INK.flake} ${at(b.vellum)} !important; box-shadow: none !important; border-image: ${line}; outline: none; }
 button { border-radius: 0 !important; box-shadow: none !important; }
 button[data-control="end-turn"], button[data-control="moult"], button[data-control="undo"], button[data-control="give"] { background: ${b.initial.skill}; color: ${INK.flake}; border: none; border-image: ${panel}; text-transform: lowercase; }
 button[data-control="undo"] { background: ${b.initial.junk}; }

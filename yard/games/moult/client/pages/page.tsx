@@ -55,6 +55,8 @@ export function figureOf(foe: string): string {
 export const Said = (props: { readonly children: ReactNode }): ReactNode => <span className="m-said">{props.children}</span>;
 
 export const actNow = (m: Model): number => pageObs(m)?.run.act ?? 1;
+/** The relics she has, by their ids. */
+export const relicsOf = (m: Model): readonly string[] => pageObs(m)?.run.relics.map((r) => r.relic) ?? [];
 /** A picture a page has, by its key. */
 export const pictureOf = (key: string): string | undefined => PLATES[key];
 
@@ -111,7 +113,7 @@ function Frieze(props: { readonly ground: string; readonly fell: readonly string
   return (
     <div className="m-frieze" aria-hidden="true" style={{ height: h }}>
       <Miniature ground={props.ground} field={fieldOf(props.ground)} x={20 * u} y={2} w={w - 40 * u} h={h - 2} k={0.8} along />
-      {props.fell.length > 0 && <Bodies foes={props.fell} room={{ w: 0.42 * w, h: 122 * u }} most={HERS * 1.6 * u} />}
+      {props.fell.length > 0 && <Bodies foes={props.fell} room={{ w: 0.42 * w, h: 122 * u }} most={HERS * 1.6 * u} small />}
       {her !== undefined && <img src={her} alt="" draggable={false} style={{ height: HERS * u }} />}
     </div>
   );

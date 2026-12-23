@@ -18,6 +18,7 @@
 import type { Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
 import type { Kind } from "./shape.tsx";
+import rule from "./fonts/barlow-semi-condensed-500.woff2";
 import courier from "./fonts/courier-prime-400.woff2";
 import gothic from "./fonts/league-gothic-400.woff2";
 import serifItalic from "./fonts/source-serif-4-400-italic.woff2";
@@ -98,6 +99,8 @@ const FACES: readonly ({ readonly family: string; readonly url: string; readonly
   { family: "Source Serif 4", url: serifItalic, weight: "400", style: "italic" },
   { family: "Source Serif 4", url: serifBold, weight: "600" },
   { family: "Courier Prime", url: courier, weight: "400" },
+  // Its middle weight is the one weight there is: light on dark, the thin one runs away at a card's size.
+  { family: "Barlow Semi Condensed", url: rule, weight: "400" },
 ];
 
 /** camelCase to a custom property's lower-case name: `roseDeep` is `--game-rose-deep`, `paper2` is `--game-paper-2`. */

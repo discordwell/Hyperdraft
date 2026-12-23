@@ -99,7 +99,7 @@ const SMALL: Readonly<Record<SmallThing, SoundAsk>> = { light: { sound: "city.li
 const seenOn = (page: PageKind, act: number | null): Seen | undefined => (page === "run" ? mapSeen(act) : page === "fight" || page === "rest" || page === "reward" ? page : undefined);
 
 /** Out on the road, at a Shop, a Stash or a Rest the song comes out of a small radio somebody has standing there. */
-const RADIO: HeardAs = { from: 300, to: 2500, gain: -6 };
+const RADIO: HeardAs = { from: 300, to: 2500, gain: -2 };
 /** The pages that hear it as it is: hers, and before and after a run. */
 const OPEN: readonly PageKind[] = ["title", "newRun", "fight", "ending"];
 

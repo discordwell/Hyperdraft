@@ -96,6 +96,9 @@ const HERO_TALL = 0.455;
  * lie on the vellum beside the hand.
  */
 const UNDER = { ground: 98, plate: 45, top: 80, intent: 74 };
+/** One that shows two blows is so much lower, for a second row of signs over its head (overhead.ts). */
+const TWO_ROWS = 28;
+const strikesTwo = (foe: string): boolean => (game.content.enemies as Readonly<Record<string, { readonly traits?: readonly { readonly id: string }[] } | undefined>>)[foe]?.traits?.some((t) => t.id === "waits" || t.id === "either") === true;
 
 /** The run bar's height on a page with no dress. */
 export const BAR_H = 36;
@@ -146,7 +149,7 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
   // Every second one stands a step back, and so a little higher on the page.
   const deep = (i: number): number => (row.length > 1 && i % 2 === 1 ? 14 : 0);
   const sized = row.map((e, i) => {
-    const height = fromAbove(e.enemy) ? (ground - win.y) * 1.02 : Math.min(ground - win.y - 8, loomsBy(e.enemy) * Math.min((top - deep(i)) / risesOf(e.enemy), she * tallOf(e.enemy))), [before, behind] = reachOf(e.enemy).map((n) => n * height) as [number, number];
+    const height = fromAbove(e.enemy) ? (ground - win.y) * 1.02 : Math.min(ground - win.y - 8, loomsBy(e.enemy) * Math.min((top - deep(i) - (row.length > 1 && strikesTwo(e.enemy) ? TWO_ROWS : 0)) / risesOf(e.enemy), she * tallOf(e.enemy))), [before, behind] = reachOf(e.enemy).map((n) => n * height) as [number, number];
     return { ...e, height, before, wide: before + behind };
   });
   // All of each is in the page, side by side: where there are more of them a little before one another, and then smaller.
@@ -292,7 +295,7 @@ export const countChips = (counts: readonly Count[], foe: number): StatusChip[] 
   });
 
 /** A beast's live count, and the rule of its own that it is the count of (mechanics/beasts.ts `marks`): they are one mark. */
-const COUNTS_OF: Readonly<Record<string, string>> = { bodiesLeft: "bodies", on: "stays", steps: "pit", cast: "dresses", grave: "buries", ways: "either", edge: "waits", eggs: "broods", headless: "walks", count: "knocks", counted: "door", took: "robs", red: "cooks", loaded: "loads", half: "mended", keeps: "strikesFirst" };
+const COUNTS_OF: Readonly<Record<string, string>> = { bodiesLeft: "bodies", on: "stays", steps: "pit", cast: "dresses", grave: "buries", ways: "either", edge: "waits", eggs: "broods", headless: "walks", count: "knocks", counted: "door", took: "robs", red: "cooks", loaded: "loads", half: "mended", keeps: "strikesFirst", down: "wears", line: "heads" };
 
 /** A foe's own rules as marks under it: each with its number now, where it keeps one, and its words. */
 export function traitChips(e: EnemyView): StatusChip[] {
