@@ -332,8 +332,8 @@ const heart = (s: Sea, at: number, peak: number): void => {
 const LOOM: { readonly [K in LoomSound]: Patch } = {
   // Next to nothing: what is asked for with it is that all else goes quiet.
   "boss.hush": fx(120, -48, (s) => s.press(0, 0.1, 1), 1, 0),
-  // Something as long as the page goes by, not near: the water it pushes, under everything.
-  "boss.nears": fx(1500, -6.5, (s) => { s.rush(0, 1.05, 90, 330, 1, 0.55, 0.7); s.rush(0.35, 0.8, 300, 80, 0.7, 0.35, 0.7); s.voice(0.1, 1, 52, 44, 0.9, 5, 0.5); }, 1, 0.6, 0.8),
+  // Something as long as the page goes by over her: the water it pushes, there at once, highest as it is over her, and closing behind it.
+  "boss.nears": fx(1900, -6.5, (s) => { s.rush(0, 0.7, 120, 420, 0.7, 0.2, 0.7); s.rush(0, 1.5, 90, 330, 1, 0.34, 0.7); s.rush(0.36, 1.25, 480, 110, 0.8, 0.2, 0.7); s.voice(0, 1.5, 52, 42, 0.9, 5, 0.4); s.bubbles(0.7, 0.8, 12, 210, 640, 0.3); }, 1, 0.6, 0.8),
   // One stroke, and the sword rings as he stops on it.
   "boss.darts": fx(2200, -2, (s) => {
     s.rush(0, 0.3, 260, 3900, 1, 0.93, 1.1);
