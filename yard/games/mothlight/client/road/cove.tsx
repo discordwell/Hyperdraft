@@ -22,24 +22,37 @@ export function bedShown(legal: readonly { readonly key: ActionKey; readonly act
   return { key, does: key !== null ? `Pay ${buttons(gold)}, heal ${hp}, then choose` : rest === 0 ? "You are not hurt" : !legal.some((l) => l.action.t === "offDuty" && l.action.what === "rest") ? NO_REST : hp === 0 ? "You have too few buttons" : "You have slept" };
 }
 
+/** How far the dark comes up over the foot of its picture: in the last act the light on the water shows through it. */
+export const coveShade = (act: number): string => (act === 3 ? `linear-gradient(0deg, ${night(0.7)}, transparent 24%)` : `linear-gradient(0deg, ${night(0.85)}, transparent 42%)`);
+/** The hole in the last act's cliff (skin/pictures/coves.ts), and the height its bed and its bench are at. */
+const HOLE = { left: 545, middle: 830, right: 1096, y: 446 };
+
+type At = { readonly left: number; readonly width: number; readonly top: number };
+/** Where the bed, the rest and the bench are asked for. Each stands under its part of the picture; in a narrow window they draw together, clear of Pip's boat. The things in the hole are too near one another for that, so there the bed and the bench are asked for on the cliff, either side of it, where it is wide enough. */
+function places(box: DesignBox, act: number): readonly [bed: At, rest: At, study: At] {
+  const page = wideOf(box), k = page / 1728, beside = Math.min(420, page - HOLE.right - 48);
+  if (act === 3 && beside >= 270) return [{ left: HOLE.left - 24 - beside, width: beside, top: HOLE.y }, { left: HOLE.middle - 210, width: 420, top: 716 }, { left: HOLE.right + 24, width: beside, top: HOLE.y }];
+  const wide = Math.min(420, 444 * k - 16), clear = Math.max(0, (boatOn(box) * HIGH) / box.size.h - (436 * k - wide / 2));
+  const at = (x: number): At => ({ left: x * k + clear - wide / 2, width: wide, top: 716 });
+  return [at(436), at(880), at(1324)];
+}
+
 export function Cove(props: { readonly box: DesignBox; readonly act: number; readonly rest: ActionKey | null; readonly study: ActionKey | null; readonly bed: Bed; readonly hp: number; readonly most: number; readonly heals: number; readonly upgrades: number }) {
-  // Each stands under its part of the picture; in a narrow window they draw together, clear of Pip's boat.
-  const k = wideOf(props.box) / 1728, wide = Math.min(420, 444 * k - 16), clear = Math.max(0, (boatOn(props.box) * HIGH) / props.box.size.h - (436 * k - wide / 2));
-  const at = (x: number) => ({ left: x * k + clear - wide / 2, width: wide });
+  const [bed, rest, study] = places(props.box, props.act);
   return (
-    <Place box={props.box} region="cove" picture={pictureOf("cove", props.act)} shade={`linear-gradient(0deg, ${night(0.85)}, transparent 42%)`}>
+    <Place box={props.box} region="cove" picture={pictureOf("cove", props.act)} shade={coveShade(props.act)}>
       <style>{roadStyle}</style>
-      <Do at={at(436)} actionKey={props.bed.key} control="bed" name="A warm bed" does={props.bed.does} />
-      <Do at={at(880)} actionKey={props.rest} control="rest" name="Rest" does={restSaid(props)} />
-      <Do at={at(1324)} actionKey={props.study} control="study" name="Practise" does={upgradeWord(props.upgrades, "Upgrade")} />
+      <Do at={bed} actionKey={props.bed.key} control="bed" name="A warm bed" does={props.bed.does} />
+      <Do at={rest} actionKey={props.rest} control="rest" name="Rest" does={restSaid(props)} />
+      <Do at={study} actionKey={props.study} control="study" name="Practise" does={upgradeWord(props.upgrades, "Upgrade")} />
     </Place>
   );
 }
 
-function Do(props: { readonly at: { readonly left: number; readonly width: number }; readonly actionKey: ActionKey | null; readonly control: string; readonly name: string; readonly does: string }) {
+function Do(props: { readonly at: At; readonly actionKey: ActionKey | null; readonly control: string; readonly name: string; readonly does: string }) {
   const tip = useTip({ title: props.name, line: `${props.does}.` });
   return (
-    <ActionButton actionKey={props.actionKey} control={props.control} tip={tip} className="road-answer" moveOn={props.control} style={{ position: "absolute", ...props.at, top: 716, textAlign: "center", padding: "22px 24px" }}>
+    <ActionButton actionKey={props.actionKey} control={props.control} tip={tip} className="road-answer" moveOn={props.control} style={{ position: "absolute", ...props.at, textAlign: "center", padding: "22px 24px" }}>
       <strong className="display" style={{ display: "block", fontSize: 34, fontWeight: 600 }}>{props.name}</strong>
       <span style={{ display: "block", fontSize: 21, marginTop: 6 }}>{props.does}</span>
     </ActionButton>

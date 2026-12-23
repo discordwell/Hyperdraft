@@ -35,6 +35,7 @@ import { serve } from "../packages/shell/gfx/serve.ts";
 import { loadShellClient } from "../packages/shell/node/load.ts";
 import { firstDifference } from "./whole-record.ts";
 import type { ActionKey } from "../packages/shell/src/engine.ts";
+import type { HandHook } from "../packages/shell/src/game.ts";
 import { thrown } from "../packages/sim/bin/walk-run.ts";
 import { gameRefOf, loadGame, makeBot } from "../packages/sim/src/index.ts";
 import { graphicsOf } from "./client.ts";
@@ -64,6 +65,8 @@ const OTHERS = 12;
 
 /** How often a run takes an act back. */
 const UNDOS = 5;
+/** The presses and drags one action may take by hand on a page that says where (`HandHook`). */
+const HAND_MOST = 6;
 /** How many files that are not there are named. */
 const NAMED = 5;
 
@@ -261,8 +264,8 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
     };
     /**
      * `make` for a page of the game's own, which may have no control for an action (a drag on a canvas) or one that never
-     * stands still: pressed where it is seen, a drag or a press behind another made by hand where the game says how, and
-     * taken through the page's hook when that moved nothing.
+     * stands still: made by hand where the game says where (packages/shell/src/game.ts `HandHook`), else pressed where it
+     * is seen, a drag or a press behind another as its gesture says, and taken through the page's hook when that moved nothing.
      */
     const makeOwn = async (key: ActionKey): ReturnType<typeof make> => {
       const before = await revisionOf(page);
@@ -271,16 +274,33 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
         await pastPanels(page);
         return (await revisionOf(page)) !== before;
       };
+      const kind = key.replace(/\d+/g, "#");
+      const no = (why: string): void => {
+        if (!misnamed.has(kind)) misnamed.add(kind), logged.push(`${why}; it was taken through the page's hook, so a hand was not tried`);
+      };
       const g = await page.evaluate((k) => (window as unknown as Win).__yard.gesture(k), key);
-      if (g?.kind === "click" && g.via === undefined) {
+      const next = () => page.evaluate((k) => ((window as unknown as Win).__yard.game["hand"] as HandHook | undefined)?.(k) ?? null, key);
+      let to = await next();
+      if (to !== null) {
+        for (let i = 0; to !== null && i < HAND_MOST; i++, to = await next()) {
+          if ("press" in to) await page.mouse.click(...to.press);
+          else {
+            await page.mouse.move(...to.drag[0]);
+            await page.mouse.down();
+            await page.mouse.move(...to.drag[1], { steps: 12 });
+            await page.mouse.up();
+          }
+          if (await settled()) return null;
+        }
+        no(`${key}: a hand did what the page says and the run did not move`);
+      } else if (g?.kind === "click" && g.via === undefined) {
         const at = await seenPoint(page, g.at);
         if (at !== null) await page.mouse.click(at.x, at.y);
         if (at !== null && (await settled())) return null;
       } else if (g !== null) {
-        const no = await perform(page, key).then(() => null, words);
-        if (no === null && (await settled())) return null;
-        const kind = key.replace(/\d+/g, "#");
-        if (!misnamed.has(kind)) misnamed.add(kind), logged.push(`${no ?? `${key}: its ${g.kind} was made and the run did not move`}; it was taken through the page's hook, so a hand was not tried`);
+        const why = await perform(page, key).then(() => null, words);
+        if (why === null && (await settled())) return null;
+        no(why ?? `${key}: its ${g.kind} was made and the run did not move`);
       }
       const took = await page.evaluate((k) => (window as unknown as Win).__yard.act(k), key);
       if (!took.ok) return { why: "refused", said: took.reason };
