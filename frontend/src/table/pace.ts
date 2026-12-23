@@ -172,6 +172,10 @@ function restsIn<B extends Board>(steps: readonly Step<B>[], n: number, game: Re
   return 0;
 }
 
+/** How long what `steps[n]` brought, or what fell in it (`still`, as it was told), is at it before anything else begins. */
+export const atIt = <B extends Board>(steps: readonly Step<B>[], n: number, game: Pick<GameModule<B>, 'leaves'>, still = 0): number => (
+  Math.max(still, n > 0 ? game.leaves?.(steps[n], steps[n - 1].board, steps[n + 1]) ?? 0 : 0));
+
 /** How `steps[n]` is told after the one before it. */
 export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number, game: Reader<B>, to: Listener): Telling<B> {
   const step = steps[n], last = steps[n - 1];
@@ -222,7 +226,7 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
     left -= beats[i];
   });
   if (falls(board(inside.length - 1), step.board, game.dies)) down = DOWN + (inside.length ? 0 : lands(step, SWINGS));
-  const still = Math.max(to.still ?? 0, n > 1 ? game.leaves?.(last, steps[n - 2].board, step) ?? 0 : 0);
+  const still = atIt(steps, n - 1, game, to.still);
   const told = (before: number, stands: number): Telling<B> => ({ inside, own, turned, before, stands, beats, still: Math.max(0, down, still - before - stands - all) });
   // What the step before has left to look at; one with beats has shown it.
   const was = n > 1 && others(last) ? (last.beats.length ? null : fallsOn(steps[n - 2].board, last.board, last.targets, game.dies)) : undefined;
