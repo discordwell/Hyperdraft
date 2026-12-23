@@ -7,7 +7,7 @@ Lists for the painter of what is painted again, one hand and one place: cards wh
 
 ## Painting them
 
-386 pictures in 20 lists, after the first ten. In this order; each second list is painted from the pictures of the first lists before it, so look at those before it runs.
+352 pictures in the 17 lists `kit.py` writes; what is painted is named in `want.json`. In this order; each second list is painted from the pictures of the first lists before it, so look at those before it runs.
 
 | Lists | First, second | What is in them |
 |---|---|---|
@@ -18,13 +18,13 @@ Lists for the painter of what is painted again, one hand and one place: cards wh
 | `front` | 3 | Three things the pages round the fight stand on: the goods car the title's menu is lettered on, the inside of the Engine Shed, the full moon by itself. Written by hand, not from `rows/`: `kit.py` does not know this list |
 | `want-01` | 10, 20 | The foes that were flat, Yard Bull first, then the Hangman Express, the Rail Gang, the Company Town and the others |
 | `want-02` | 25, 14 | Headbutt's and Brace's carriages, then the common cards any train meets: Rivet Gun, Sand the Rails, Axle Grease, Mail Car, Cowcatcher |
-| `want-03` | 28, 14 | The other commons, Cinder, the first uncommons |
-| `want-04` | 29, 14 | Uncommons, Ear Tag |
+| `want-03` | 24, 13 | The other commons, the first uncommons |
+| `want-04` | 27, 14 | Uncommons, Ear Tag |
 | `want-05` | 31, 15 | The last uncommons, the rares, Stoker's Pride with its card |
 | `want-06` | 12, 22 | The foes whose picture was of another place: Cow Tipper, the Chair, the Ice Car, the Turntable, the Night Mail and the others; the opening of Act 3 |
 | `want-07` | 20 | Fittings |
 | `more-01` | 21, 14 | Headbutt's card, then the other commons that came from a house, a garden or a fair: Branding Iron, Kerosene, Cattle Car, Bull Bar, Milk Run, Ratchet, Cowhand, Well Done, Cow Pie, Graze, the cards of Hot Lunch and Trip Hammer; the Brand Inspector, the Slag Ladle |
-| `more-02` | 55, 27 | The Devil on his horse, in his black coat; Her Hook; 25 uncommons and rares; the carriages at work of Dead Man's Switch, Coupling Rod, Double Shift and Runaway Boiler, whose pictures at rest stay (`kept`); nine fittings |
+| `more-02` | 53, 26 | The Devil on his horse, in his black coat; Her Hook; 24 uncommons and rares; the carriages at work of Dead Man's Switch, Coupling Rod, Double Shift and Runaway Boiler, whose pictures at rest stay (`kept`); nine fittings |
 
 The painted lists, and those written by hand, are named in `want.json`, `painted`, and stand as they are: the kit never writes one over. A row changed since is asked for again in another list, as Headbutt's card was. `came` names what is painted out of a list that is still open. In a list of `takes` every picture is asked for twice: look at both, give the better one the name without `.b`, and leave the other out (take-in passes over a name with `.b`). `card.x` in a list is x's card alone; its carriage stays where x stands.
 
@@ -61,7 +61,7 @@ What stands on wheels has other wheels now. The Ice Car, the Chair, the Turntabl
 
 A **card** has `night`, `paint`, `place` and `card`, and gives `card.<id>`. With `car`, `foot`, `high`, `long` and `painted` it gives the carriage at rest too, and with `work` the carriage at work. Without `night`, `place` and `card` it gives the carriage alone.
 
-- `shot`, `small`, `light`, in place of `place`: a card seen from somewhere of its own, as every card not painted before 23 December 2026 is. `shot`: where our eye is, and how near. `card`: who does what with what. `small`: the two or three shapes it still is at the size of a stamp. `light`: the hour, where the light comes from, the ground and how far one sees: it ends the order, so no two orders end alike. In all up to 1650 characters. What matters stands in the middle half of the width, since a card's window shows no more on a reward, and never at the top left, where its cost and its name lie. `other`: what a second take has otherwise.
+- `shot`, `small`, `light`, in place of `place`: a card seen from somewhere of its own, as every card not painted before 23 December 2026 is. `shot`: where our eye is, and how near. `card`: who does what with what. `small`: the two or three shapes it still is at the size of a stamp. `light`: the hour, where the light comes from, the ground and how far one sees: it ends the order, so no two orders end alike. Before a new one is written, look at what its neighbours in the same rarity have: from in front, from behind, from above, from below, through something, near, far, the moment just caught. One plain thing seen from the side is right where it reads best, in at most one card of four, and never twice in one rarity in the same light. In all up to 1650 characters. What matters stands in the middle half of the width, since a card's window shows no more on a reward, and never at the top left, where its cost and its name lie. `other`: what a second take has otherwise.
 - `kept`: a carriage whose picture at rest stays, by its file in `raw/night-line`, instead of `car` and what goes with it: with `work` it gives the carriage at work, painted from that picture.
 - `card`: who does what with what, large, and how high it stands in the picture. Up to 1100 characters with its place. `{colour}` where something wears the card's paint; it need not.
 - `place`: what stands behind, in one line without a verb: "the chimneys and pale furnace mouths of the Devil's steelworks going by". The night's colour and that it is quiet are added.
