@@ -411,7 +411,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       const under = [...q.spots.keys()].find((s) => s.startsWith('place:') && within(el(s), x, y));
       if (under) return under;
     }
-    if (athome(x, y)) return null;
+    if (athome(x, y) || top.closest('[data-meant]')) return null; // marked so, a place that will not have it is no way to the one beside it
     if (near || (held && hasThings(q))) {
       let best: [number, Spot] | null = null;
       for (const spot of q.spots.keys()) {

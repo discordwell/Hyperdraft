@@ -51,13 +51,15 @@ export function Star({ className = '' }: { className?: string }) {
   );
 }
 
-/** A red slip: money owed. Red is never anything else in this street. `open`: a place where one could hang. */
-export function Slip({ open = false, children, className = '' }: { open?: boolean; children?: ReactNode; className?: string }) {
+/** A red slip: money owed. Red is never anything else in this street. `open`: a place where one could hang; `locked`: it
+ *  cannot be paid back yet. */
+export function Slip({ open = false, locked = false, children, className = '' }: { open?: boolean; locked?: boolean; children?: ReactNode; className?: string }) {
   return (
     <span className={`fi-slip ${className}`} data-open={open ? '' : undefined}>
       <svg viewBox="0 0 24 32" preserveAspectRatio="none" aria-hidden>
         <path d="M1.5 1H22.5Q24.8 18 21.6 30.5Q12 27.5 .800 30.5Q3.6 18 1.5 1Z" />
-        {!open && children === undefined && <g className="fi-slip-print"><circle cx="12" cy="14" r="4" /><path d="M5.5 23H18" /></g>}
+        {locked && <g className="fi-slip-lock"><path d="M8 15V11.5a4 4 0 0 1 8 0V15" /><rect x="5.5" y="14.5" width="13" height="10" rx="2" /></g>}
+        {!open && !locked && children === undefined && <g className="fi-slip-print"><circle cx="12" cy="14" r="4" /><path d="M5.5 23H18" /></g>}
         {open && <path className="fi-slip-plus" d="M7.5 15.5h9M12 11v9" />}
       </svg>
       {children !== undefined && <b>{children}</b>}

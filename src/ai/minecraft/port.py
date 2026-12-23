@@ -96,7 +96,8 @@ def _changes(w: C.World, after: C.World, me: int, aim: Optional[str] = None) -> 
         woke = "bed" in p.card.keys and after.seats[p.owner].deaths > w.seats[p.owner].deaths
         if left != p.hp and not woke:
             rank = 0 if p.id == aim else 1 if p.owner != me else 3
-            out.append((rank, f"{'your ' if p.owner == me else ''}{title(w, p.id)} {p.hp} → {left}"))
+            comes_to = "back to hand" if now is None and p.id in after.seats[p.owner].hand else f"{p.hp} → {left}"
+            out.append((rank, f"{'your ' if p.owner == me else ''}{title(w, p.id)} {comes_to}"))
     for seat in (1 - me, me):
         mine = seat == me
         a, b = w.seats[seat], after.seats[seat]
