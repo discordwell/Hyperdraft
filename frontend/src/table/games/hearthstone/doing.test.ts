@@ -2,12 +2,13 @@ import { renderHook } from '@testing-library/react';
 import { createElement, type PropsWithChildren } from 'react';
 import { expect, it } from 'vitest';
 import { Here, type Play } from '../../here';
+import { PACES } from '../../memory';
 import game from './index';
 import { BLOW, burnsIn, doingOf, inTime, useDoing } from './doing';
 import { HIT_MS } from './paint/blow';
 import sound, { cuesOf } from './sound';
 import type { Beat, Step } from '../../types';
-import type { Hearthstone } from './types';
+import { arrived, type Hearthstone } from './types';
 
 const card = (id: string, attack: number, health: number, more: object = {}) => ({ id, name: id, kind: 'minion', class: 'Neutral', attack, health, max_health: health, keywords: [], ...more });
 const side = (who: string, minions: string[], more: object = {}) => ({ hero: `${who}-hero`, power: `${who}-power`, weapon: null, life: 30, armor: 0, damage_this_turn: 0, minions, hearth: [], face_down: [], graveyard: [], hand: [], hand_size: 0, stones: 1, dim_now: 0, dim_next: 0, mana: 2, ...more });
@@ -128,4 +129,25 @@ it('a last blow that is told once more, as the match ends with it, is still on i
   play = told(4, now());
   rerender();
   expect(result.current?.late.get('you-hero')).toBe(late);
+});
+
+it('draws your cards once the glass of the one their last blow killed is down: it rained over just the place where they came, and nobody could read them', () => {
+  const wait = (last: Partial<Step<Hearthstone>>, now: Hearthstone, next: Partial<Step<Hearthstone>> = { by: 'foe', kind: 'end' }) => {
+    const step = { kind: 'attack', source: 'wolf', targets: ['cat'], by: 'foe', beats: [], board: now, ...last } as unknown as Step<Hearthstone>;
+    return game.leaves!(step, was, next as Step<Hearthstone>) * PACES.normal;
+  };
+  const cards = [card('cat', 1, 1), card('bear', 4, 5), card('wolf', 3, 3)], was = { ...board(side('you', ['cat', 'bear']), side('foe', ['wolf']), cards), active: 'foe' } as Hearthstone;
+  const killed = board(side('you', ['bear'], { graveyard: ['cat'] }), side('foe', ['wolf']), cards), hurt = board(side('you', ['cat', 'bear']), side('foe', ['wolf']), [cards[0], card('bear', 4, 2, { max_health: 5 }), cards[2]]);
+  expect(wait({}, killed)).toBeGreaterThan(contact + 700);
+  expect(wait({ kind: 'play', source: 'bolt' }, killed)).toBeGreaterThan(700);
+  expect(wait({}, killed, { by: 'foe', kind: 'attack' })).toBe(0); // their own next blow waits for what the frame says
+  expect(wait({ targets: ['bear'] }, hurt)).toBe(0);
+});
+
+it('keeps light on who came this turn until you end it: they went out like a lamp, as if they were spent', () => {
+  const now = board(side('you', []), side('foe', []), []), later = { ...now, active: 'foe' } as Hearthstone, of = (more: object) => card('healer', 3, 3, more) as unknown as Hearthstone['cards'][string];
+  expect(arrived(now, 'you', of({ new: true, can_attack: false }))).toBe(true);
+  expect(arrived(now, 'you', of({ new: true, can_attack: true }))).toBe(false); // with Rush or Charge it has all of the light
+  expect(arrived(now, 'you', of({ new: false, can_attack: false }))).toBe(false); // it has struck
+  expect(arrived(later, 'you', of({ new: true, can_attack: false }))).toBe(false);
 });
