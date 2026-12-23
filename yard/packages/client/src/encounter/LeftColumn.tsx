@@ -12,7 +12,7 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import { EnergyBurst } from "./pulp.tsx";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
-import { Piles, pilePlaces } from "./Piles.tsx";
+import { Piles, pilePlaces, useRises } from "./Piles.tsx";
 import type { PlayAfter } from "./targeting.ts";
 import { WindowList } from "./WindowList.tsx";
 
@@ -32,6 +32,7 @@ function Aside(props: { readonly tip: TipWords; readonly u: number; readonly red
 export function LeftColumn(props: { readonly m: EncounterModel; readonly after: PlayAfter | null; readonly reduced: boolean }) {
   const { enc, pv, layout } = props.m;
   const u = layout.u;
+  const fills = useRises(pv.energy);
   const next = props.after !== null && props.after.energy !== pv.energy ? props.after.energy : null;
   // Rule 13's energy per turn, from the observation: "3/3" is the energy over it.
   const per = enc.energyPerTurn;
@@ -71,7 +72,7 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
       <div data-region="left-column" style={at(layout.leftColumn, { zIndex: 2, pointerEvents: "none" })}>
         <Piles m={props.m} reduced={props.reduced} />
         {!starless && (
-          <span {...burstTip} data-energy={pv.energy} data-energy-per={per} data-energy-burst="true" role="img" aria-label={label} style={{ position: "absolute", left: 0, bottom: 45, width: 56, height: 56, pointerEvents: "auto" }}>
+          <span {...burstTip} data-energy={pv.energy} data-energy-per={per} data-energy-burst="true" data-ticks={fills} role="img" aria-label={label} style={{ position: "absolute", left: 0, bottom: 45, width: 56, height: 56, pointerEvents: "auto" }}>
             <EnergyBurst size={58} value={pv.energy} per={per} store={store} />
           </span>
         )}
@@ -89,7 +90,7 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
   return (
     <div data-region="left-column" style={at(layout.leftColumn, { pointerEvents: "none" })}>
       {starless ? null : (
-        <span {...burstTip} data-energy={pv.energy} data-energy-per={per} data-energy-burst="true" role="img" aria-label={label} style={{ position: "absolute", left: 6 * u, top, width: size, height: size, pointerEvents: "auto" }}>
+        <span {...burstTip} data-energy={pv.energy} data-energy-per={per} data-energy-burst="true" data-ticks={fills} role="img" aria-label={label} style={{ position: "absolute", left: 6 * u, top, width: size, height: size, pointerEvents: "auto" }}>
           <EnergyBurst size={size} value={pv.energy} per={per} store={store} />
         </span>
       )}

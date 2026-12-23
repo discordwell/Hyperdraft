@@ -13,13 +13,13 @@
 // on-fill line).
 
 import type { CardSymbol, EncounterView, EnemyId, IntentView, PartView, SpendLanding, StepKey, StepView, TellView, TrackBeat } from "@yard/core";
-import { openBeatIndex } from "@yard/core";
+import { EVERYTHING, answerThing, openBeatIndex } from "@yard/core";
 import { foundIn } from "@yard/content-noir";
 import type { SymbolName } from "../shared/theme/symbols.ts";
 import { partSymbol, words } from "../shared/theme/symbols.ts";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { plainLine } from "../shared/ui/flags.ts";
-import { clearedFlags, rewriteDelta, rewriteLine } from "./chips.ts";
+import { clearedFlags, rewriteDelta, rewriteLine, signed } from "./chips.ts";
 
 /** One way a step fills (rule 37): symbols with their pips, or one enemy down. */
 export type Way =
@@ -56,6 +56,8 @@ export type Tile = {
    * Serve the papers); empty when nothing did.
    */
   readonly startedBy: readonly string[];
+  /** The relic of yours that began it; its picture stands on the step through the first turn. */
+  readonly startRelic: string | null;
   /** What the step told him, once it is filled (story/found.ts); null before, and for one that asks nothing. */
   readonly found: string | null;
   /** It would tell him something, and has not yet. */
@@ -258,6 +260,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
         ghostDone: state !== "done" && fills(inp.preview, s.key, false),
         piece: s.piece === undefined ? null : { kind: s.piece.kind, name: s.piece.name, picture: s.piece.picture },
         startedBy: s.startedBy ?? [],
+        startRelic: s.startRelic ?? null,
         found,
         asks: !filled && foundIn(enc.case.id, s.key) !== null,
         tip: tileTip(enc, s, b.any === true, state, ghost, inp.meanings, found),
@@ -292,6 +295,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
             over: false,
             piece: null,
             startedBy: [],
+            startRelic: null,
             found,
             // Nobody is told of an optional step left alone (session/found.ts).
             asks: false,
@@ -336,20 +340,37 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
   return { name, beats, optional, meter, fist, tip: { page: "t:case", title: name, line: sentence(summary) } };
 }
 
+/** A move somebody shows, whose it is (null: the room's), and whether he makes it only in the turn after. */
+export type ComingMove = { readonly intent: IntentView | null; readonly by: string | null; readonly later: boolean };
+
+/** What a coming move does to a step: how many more it will ask, or how many come off it ("all": whatever stands there next turn; null: the same count); next turn's; what stops it, where one symbol does; and a line of words. */
+export type ComingRewrite = { readonly n: number | "all" | null; readonly later: boolean; readonly stop: CardSymbol | null; readonly says: string | null };
+
 /**
- * The steps a coming move rewrites, each with how many more symbols it will take, or how many come off it (null: the same
- * count): the moves of the Scene and of everybody in the room, and what the told wave does as it first comes in (rule
- * 176, ruling 27: the car barn as the motorman's friend boards). Two at one step add up.
+ * The steps coming moves rewrite: the moves of the Scene and of everybody in the room, and what the told wave does as it
+ * first comes in (rule 176, ruling 27: the car barn as the motorman's friend boards). Two at one step in one turn add up;
+ * next turn's shows where nothing comes this turn.
  */
-export function comingRewrites(m: { readonly enc: EncounterView }, intents: readonly (IntentView | null)[], tell: TellView | null): ReadonlyMap<string, number | null> {
-  const out = new Map<string, number | null>();
+export function comingRewrites(m: { readonly enc: EncounterView }, moves: readonly ComingMove[], tell: TellView | null): ReadonlyMap<string, ComingRewrite> {
+  const out = new Map<string, ComingRewrite>();
   const steps = m.enc.beats.flatMap((b) => b.steps);
-  const parts = intents.flatMap((i) => (i === null || i.hesitate || i.nothing !== null ? [] : i.parts));
-  for (const p of [...parts, ...(tell?.onIn ?? [])]) {
+  const parts = [
+    ...moves.flatMap(({ intent: i, by, later }) => (i === null || i.hesitate || i.nothing !== null ? [] : i.parts.map((p) => ({ p, by, later, stop: i.stop?.symbol ?? null })))),
+    ...(tell?.onIn ?? []).map((p) => ({ p, by: null, later: false, stop: null })),
+  ];
+  for (const { p, by, later, stop } of [...parts].sort((a, b) => Number(a.later) - Number(b.later))) {
     if (p.part !== "rewrite") continue;
-    const by = p.back !== undefined ? -p.back : p.grows ?? rewriteDelta(p, steps);
-    const n = by === 0 ? null : by;
-    out.set(p.step, n === null && !out.has(p.step) ? null : (out.get(p.step) ?? 0) + (n ?? 0));
+    const was = out.get(p.step);
+    if (was !== undefined && later && !was.later) continue;
+    // A turn ahead nothing may stand on it yet: what he can take is what he takes.
+    const all = later && p.upTo !== undefined && p.upTo >= EVERYTHING;
+    const d = all ? "all" : p.back !== undefined ? -(later ? (p.upTo ?? p.back) : p.back) : (p.grows ?? rewriteDelta(p, steps));
+    const n = d === 0 ? null : d;
+    const says = by === null || stop === null ? null : `${later ? "Next turn" : "As this turn ends"} ${by}: ${n === null ? "it changes" : n === "all" ? "all of it off" : signed(n)}. ${capital(answerThing({ symbol: stop }, {}))} ${stop === "lips" ? "stop" : "stops"} him.`;
+    const sum = was === undefined || was.n === null ? n : n === null ? was.n : was.n === "all" || n === "all" ? "all" : was.n + n;
+    out.set(p.step, { n: sum, later, stop: was === undefined || was.stop === stop ? stop : null, says: [was?.says ?? null, says].filter((x) => x !== null).join(" ") || null });
   }
   return out;
 }
+
+const capital = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;

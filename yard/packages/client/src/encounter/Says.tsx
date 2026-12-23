@@ -2,7 +2,7 @@
 // first turn, in which nobody swings, and its short form stays by END TURN for the whole fight. Both are the case's own data
 // (mechanics case/rooms/rule.ts `Says`), so the numbers in them are the rule's.
 
-import type { PayingView, Sym } from "@yard/core";
+import type { EndTurnPlan, PayingView, Sym } from "@yard/core";
 import type { CaseView } from "@yard/mechanics";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { EncounterModel } from "./model.ts";
@@ -15,6 +15,7 @@ import { PAYS, SLIP, slipTall } from "../shared/layout/encounter.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { chipBox, faceBox, speakerHead } from "./LineBubble.tsx";
 import { thingsOf, waysListed } from "./pays.ts";
+import { lastBlows } from "./plan.ts";
 
 const saysOf = (m: EncounterModel) => (m.enc.mech?.["case"] as CaseView | undefined)?.says ?? null;
 
@@ -176,6 +177,18 @@ export function GoneNow(props: { readonly m: EncounterModel; readonly closes: bo
   return (
     <span {...tip} data-region="gone-now" data-gone={n} role="note" className="enc-says-short" style={{ fontSize: Math.max(13, 17 * props.m.layout.u), ...(props.m.layout.phone === true ? { flexBasis: "auto", padding: "3px 8px", background: "var(--panel)" } : {}) }}>
       The hatchet takes {n}
+    </span>
+  );
+}
+
+/** Over CLOSE THE CASE, where somebody lands a blow first: his chips and the heart say how hard. */
+export function LastSwings(props: { readonly m: EncounterModel; readonly plan: EndTurnPlan | null; readonly reduced: boolean }) {
+  const tip = useTip({ page: "t:hard", title: "Last swings", line: "On Hard, closing the case doesn't stop a swing that's already coming. Block it, or put him down first." }, { reduced: props.reduced });
+  if (props.plan === null || !lastBlows(props.plan)) return null;
+  const { u, phone } = props.m.layout;
+  return (
+    <span {...tip} data-region="last-swings" role="note" className="enc-says-short" style={{ fontSize: Math.max(13, 17 * u), ...(phone === true ? { flexBasis: "auto", padding: "3px 8px", background: "var(--panel)" } : {}) }}>
+      {props.plan.actors.filter((a) => a.acts && a.hits > 0).length === 1 ? "One last swing first" : "Last swings first"}
     </span>
   );
 }
