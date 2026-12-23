@@ -52,8 +52,8 @@ export const steps = (): readonly Step<State>[] => [
     // "The container took the blow": the lead's words, 2026-12-23.
     over: "Cover", state: position({ hands: ["palm"], ships: [{ kind: "wrecker", hull: 13, strikes: 4 }] }), // Only before the rib that is struck it is done, and nowhere else (asked for so, 2026-12-23).
     moves: /^(grab:a0|put):c/, also: /^put:c/, given: (s) => box(s) !== undefined && box(s)?.rib === ship(s, "f1")?.acts[0]?.rib,
-    asks: (s) => (box(s) === undefined ? `The ship will strike for ${ship(s, "f1")?.acts[0]?.n}. Drag the hand onto a container.` : "Drag it in front of the rib that is struck."),
-    then: ["The container stands in front of the rib. End the turn."],
+    asks: (s) => (box(s) === undefined ? `The ship will strike for ${ship(s, "f1")?.acts[0]?.n}. Drag the hand onto a container.` : "Drag it in front of the bay that is struck."),
+    then: ["The container stands in front of the bay. End the turn."],
     good: (s) => wounded(s) === 0, answer: (s) => `The container took the blow, and has ${box(s)?.n} left.`,
   },
   {

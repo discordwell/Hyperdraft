@@ -20,7 +20,7 @@ const PICTURE: Readonly<Record<string, string>> = {
   greenThumb: 'arm-growth-gland', nip: 'arm-bleeding-bud', takeThis: 'arm-wound-lifter', secondBreakfast: 'arm-feeding-palm', giveAHand: 'arm-shed-limb', idleHands: 'arm-storing-tendon',
   boa: 'arm-constrictor', lastGasp: 'arm-final-cramp', milkTeeth: 'arm-budding-palm', heaveHo: 'arm-linked-shoulder', fatLip: 'arm-callus', midwife: 'arm-scar-bud',
   badBlood: 'arm-shared-vein', phantomLimb: 'arm-phantom-limb', tantrum: 'arm-spasm', ticklishBit: 'arm-startle-reflex', hush: 'arm-submission-hold', welcomeAboard: 'arm-graft-bed',
-  growingPains: 'arm-mimic-bud', seam: 'arm-suture', sling: 'arm-sling', greatArm: 'arm-great-arm',
+  growingPains: 'arm-mimic-bud', /* its picture came out: it read as something it is not; the plain hand stands in until the new one is painted (asked for so, 2026-12-23) */ seam: 'arm-suture', sling: 'arm-sling', greatArm: 'arm-great-arm',
 };
 /**
  * Those that are painted, in dots of the picture; every one of them lies in its file with its forearm coming from below, and all their hands are of one size (asked for so, 2026-12-23):
@@ -56,7 +56,6 @@ const PAINTED: Readonly<Record<string, Omit<Handed, 'like'>>> = {
   'interdict': { w: 592, h: 760, wrist: { x: 443, y: 719 }, half: 37, heel: 655, pinch: { x: 323, y: 320 }, works: { x: 135, y: 155, way: -0.85 }, edge: 'above', angle: -2.289 },
   'hook': { w: 409, h: 734, wrist: { x: 320, y: 687 }, half: 73, heel: 734, pinch: { x: 107, y: 544 }, works: { x: 57, y: 534, way: 0.46 }, edge: 'below', angle: 0 },
   'jaw': { w: 592, h: 500, wrist: { x: 319, y: 458 }, half: 54, heel: 405, pinch: { x: 282, y: 260 }, works: { x: 287, y: 260, way: -0.02 }, edge: 'below', angle: 0 },
-  'arm-suture': { w: 605, h: 587, wrist: { x: 291, y: 545 }, half: 52, heel: 445, pinch: { x: 299, y: 116 }, works: { x: 325, y: 113, way: -0.01 }, edge: 'below', angle: 0 },
   'breakers-saw': { w: 286, h: 540, wrist: { x: 153, y: 497 }, half: 89, heel: 440, pinch: { x: 142, y: 145 }, works: { x: 118, y: 130, way: -1.75 }, edge: 'right', angle: -0.969 },
   'quick-spur': { w: 412, h: 483, wrist: { x: 246, y: 441 }, half: 75, heel: 430, pinch: { x: 302, y: 182 }, works: { x: 92, y: 5, way: -1.16 }, edge: 'right', angle: -0.947 },
   'second-lance': { w: 250, h: 774, wrist: { x: 120, y: 732 }, half: 62, heel: 650, pinch: { x: 147, y: 247 }, works: { x: 137, y: 0, way: -0.03 }, edge: 'right', angle: -1.545 },

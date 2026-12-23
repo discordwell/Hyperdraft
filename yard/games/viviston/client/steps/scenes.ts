@@ -264,7 +264,7 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
   },
   nip: {
     as: { cast: { w: 0, deck: true, blood: 40 }, steps: [
-      { says: "Grab an unguarded rib", acts: ["grab:me:w"], during: true },
+      { says: "Grab an unguarded bay", acts: ["grab:me:w"], during: true },
       { says: "A wound, new hands", acts: [], hands: true },
       { says: "Turn ends: it bleeds", acts: ["end"], during: true, now: { me: "gone" } },
     ] },

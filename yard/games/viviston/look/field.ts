@@ -9,7 +9,7 @@ import { onPage, type Pose } from '../client/hold-hand.ts';
 import { elbowOf, growsAt, sideOf } from './crane.ts';
 import { STRIP, wristIn } from './cuff.ts';
 import { HOLD } from './holds.ts';
-import { PALM, restsAt } from './rests.ts';
+import { atRest, PALM, restsAt, ROOTED, type Row, unfolds } from './rests.ts';
 
 /** One picture of a thing: where it comes from, how much of it from the top is drawn, and where in the thing it lies: its middle, how wide, how it is turned; all in widths of the thing. */
 export type Piece = { readonly src: string; readonly upper?: number; readonly at?: readonly [x: number, y: number]; readonly wide?: number; readonly turn?: number };
@@ -41,6 +41,8 @@ const SPREAD = 0.078, BROW = 0.31;
 const IN = { side: 0.2, foot: 0.26 } as const, EYE = 48;
 /** How large the picture of a holding hand is, in lengths of hers to one of its dots; and how long a hand takes to close, ms. */
 const HELD = 0.000262, CLOSES = 130;
+/** How much of their height her arms at rest have room for under what hangs there. */
+const ROOM = 0.55;
 const DARK = '13,3,16';
 const TAU = Math.PI * 2, ease = (q: number): number => { const t = clamp(q); return t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2; };
 const sheet = (w: number, h: number): readonly [HTMLCanvasElement, CanvasRenderingContext2D] => { const c = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) }), g = c.getContext('2d') as CanvasRenderingContext2D; g.imageSmoothingQuality = 'high'; return [c, g]; };
@@ -102,18 +104,19 @@ export class Field {
     for (const t of wants.toSorted((a, b) => Number(b.lifted) - Number(a.lifted))) {
       const mine = [...this.works].filter(([, w]) => w.on && w.work.id === t.id), taken = new Set(mine.map(([, w]) => w.work.slot)), slots = Array.from({ length: t.hands }, (_, i) => i).filter((i) => !taken.has(i));
       const free = Array.from({ length: told.hands }, (_, i) => i).filter((i) => this.works.get(i)?.on !== true), at = this.at(t);
-      const bad = (i: number): number => { const root = this.rest(i)?.root.x ?? 0; return Math.abs(root - at.x) + 2.4 * Math.max(0, 0.12 * this.long() - Math.abs(root - at.x)); };
+      const bad = (i: number): number => { const rest = this.rest(i), root = rest?.root.x ?? 0; return unfolds(rest) * this.long() + Math.abs(root - at.x) + 2.4 * Math.max(0, 0.12 * this.long() - Math.abs(root - at.x)); };
       const go = free.toSorted((a, b) => bad(a) - bad(b)).slice(0, slots.length).toSorted((a, b) => a - b); go.forEach((arm, n) => this.works.set(arm, { work: { id: t.id, slot: slots[n]!, holds: t.lifted }, far: this.works.get(arm)?.far ?? 0, on: true, short: false, shut: 0 }));
       const few = !t.lifted && mine.length + go.length < t.hands; for (const w of this.works.values()) if (w.on && w.work.id === t.id) { w.work = { ...w.work, holds: t.lifted }; w.short = few; }
     }
   }
   private long(): number { const t = this.told; return t === null ? 0 : t.stand.w * t.box.scale; }
   private mid(): number { const t = this.told!; return t.stand.x * t.box.scale + t.box.offset.x; }
-  private rest(i: number) { return restsAt(i, this.told!.hands, this.mid(), this.long()); }
+  private rest(i: number) { return restsAt(i, this.row()); }
+  private row(): Row { return { many: this.told!.hands, mid: this.mid(), long: this.long(), high: ROOM }; }
   /** Where each hand on a thing has it, and where along her its arm grows: at its own place or as near to the hand as it has to, over her back and not out of her engines or her brow, and beside the others. */
   private hold(x: Lying, now: number): readonly { readonly on: Spot; grows: number; readonly grip: Grip }[] {
     const h = this.hangs(x, now), l = this.seen.get(x.id), page = this.told!.box.scale, long = this.long(), [c, z] = [Math.cos(h.turn), Math.sin(h.turn)], from = herBack.from(), to = this.mid() + BROW * long, own = new Map([...this.works].filter(([, w]) => w.work.id === x.id).map(([i, w]) => [w.work.slot, this.rest(i)?.root.x]));
-    const all = GRIPS[Math.min(4, x.hands)]!.map((grip, slot) => { const at = l === undefined ? grip : taken(grip, l), [gx, gy] = [(at.x * (l?.across ?? 0) * h.size) / this.dots / 2, (at.y * (l?.down ?? 0) * h.size) / this.dots / 2], on = { x: h.x + gx * c - gy * z, y: h.y + gx * z + gy * c }, mine = own.get(slot) ?? on.x; return { on, grip, grows: clamp(growsAt(mine, on.x, sideOf(on.x, mine, undefined, page), 0, page), from, to) }; });
+    const all = GRIPS[Math.min(4, x.hands)]!.map((grip, slot) => { const at = l === undefined ? grip : taken(grip, l), [gx, gy] = [(at.x * (l?.across ?? 0) * h.size) / this.dots / 2, (at.y * (l?.down ?? 0) * h.size) / this.dots / 2], on = { x: h.x + gx * c - gy * z, y: h.y + gx * z + gy * c }, mine = own.get(slot) ?? on.x; return { on, grip, grows: ROOTED ? mine : clamp(growsAt(mine, on.x, sideOf(on.x, mine, undefined, page), 0, page), from, to) }; }); if (ROOTED) return all;
     for (let i = all.length - 2; i >= 0; i--) all[i]!.grows = Math.min(all[i]!.grows, all[i + 1]!.grows - SPREAD * long);
     for (let i = 0; i < all.length; i++) all[i]!.grows = Math.max(all[i]!.grows, i === 0 ? from : all[i - 1]!.grows + SPREAD * long);
     return all;
@@ -133,16 +136,16 @@ export class Field {
     g.setTransform(dots, 0, 0, dots, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight); g.imageSmoothingQuality = 'high';
     const byId = new Map(told.things.map((x) => [x.id, x])), reaches: Reach[] = [], held: Reach[] = [], poses = new Map<string, { readonly pose: Pose; readonly seen: number }[]>(), all = new Map<string, ReturnType<Field['hold']>>();
     for (let i = 0; i < told.hands; i++) {
-      const rest = this.rest(i); if (rest === null) continue; const lies: Reach = { id: `field${i}`, looks: 'palm', metal: false, root: rest.root, out: rest.out, tone: 0, palm: { x: rest.palm.x, y: rest.palm.y + (how.calm ? 0 : 0.0011 * long * Math.sin(t / 900 + i)) }, on: null, size: PALM * long, shut: 0, tremble: 0, tired: 0, limp: 0, lit: 0 };
+      const it = atRest(`field${i}`, i, this.row(), how.calm ? null : t); if (it === null) continue; const { rest, lies } = it;
       const w = this.works.get(i), x = w === undefined ? undefined : byId.get(w.work.id); if (w === undefined || x === undefined) { reaches.push(lies); continue; }
       const holds = w.work.holds && w.on; w.shut = to(w.shut, holds && w.far >= 1 ? 1 : 0, CLOSES); if (w.shut === 0 || w.on) w.far = to(w.far, w.on ? 1 : 0, MS.reaches); if (w.far === 0) { if (!w.on) this.works.delete(i); reaches.push(lies); continue; }
-      const { on, grip, grows } = (all.get(x.id) ?? all.set(x.id, this.hold(x, now)).get(x.id)!)[w.work.slot]!, root = { x: grows, y: her()?.under(grows)?.y ?? rest.root.y };
+      const { on, grip, grows } = (all.get(x.id) ?? all.set(x.id, this.hold(x, now)).get(x.id)!)[w.work.slot]!, root = ROOTED ? rest.root : { x: grows, y: her()?.under(grows)?.y ?? rest.root.y };
       if (w.shut > 0) {
         const pose = this.pose(on, root, grip, w.shut), arm = this.arm(i, pose, root); if (arm !== null) held.push(arm); poses.set(x.id, [...(poses.get(x.id) ?? []), { pose, seen: ease(w.shut) }]);
         if (w.shut >= 1) continue;
       }
       // An open hand stops short of it, on the way there from its arm: with its fingertips at the edge, or among those that are too few, far off.
-      const far = Math.max(1, Math.hypot(on.x - root.x, on.y - root.y)), off = (holds ? 1.6 : TIPS) * size, there = { x: on.x - ((on.x - root.x) / far) * off, y: on.y - ((on.y - root.y) / far) * off + 0.5 * size }, reach = w.short ? SHORT : 1, end = { x: lies.palm.x + (there.x - lies.palm.x) * reach, y: lies.palm.y + (there.y - lies.palm.y) * reach }, q = ease(w.far), slid = her()?.under(rest.root.x + (grows - rest.root.x) * q * reach);
+      const far = Math.max(1, Math.hypot(on.x - root.x, on.y - root.y)), off = (holds ? 1.6 : TIPS) * size, there = { x: on.x - ((on.x - root.x) / far) * off, y: on.y - ((on.y - root.y) / far) * off + 0.5 * size }, reach = w.short ? SHORT : 1, end = { x: lies.palm.x + (there.x - lies.palm.x) * reach, y: lies.palm.y + (there.y - lies.palm.y) * reach }, q = ease(w.far), slid = ROOTED ? null : her()?.under(rest.root.x + (grows - rest.root.x) * q * reach);
       if (w.shut < 0.5) reaches.push({ ...lies, ...(slid == null ? {} : { root: { x: slid.x, y: slid.y }, out: { x: slid.nx, y: slid.ny } }), size: lies.size * (1 + (LARGE - 1) * q), palm: bowed(lies.palm, end, q, 0.03 * long), lit: 1 });
     }
     for (const x of told.things.toSorted((a, b) => Number(a.lifted) - Number(b.lifted))) {
@@ -167,7 +170,7 @@ export class Field {
   /** The arm that goes over into the painted wrist of such a hand. */
   private arm(i: number, pose: Pose, root: Spot): Reach | null {
     const cuff = wristIn(this.hand![0], pose.hand); if (cuff === null) return null; const k = this.told!.box.scale, begins = onPage(pose, cuff.begins), whole = onPage(pose, cuff.whole), half = [cuff.begins.half * pose.size, cuff.whole.half * pose.size] as const, far = Math.max(1, Math.hypot(whole.x - begins.x, whole.y - begins.y)), [x, y] = [(whole.x - begins.x) / far, (whole.y - begins.y) / far];
-    const base = { x: root.x, y: root.y + 60 * k }, wrist = { x: begins.x - x * 1.8 * half[0], y: begins.y - y * 1.8 * half[0] }, elbow = elbowOf({ root: base, wrist, x, y, back: her()?.under(wrist.x)?.y ?? root.y, over: 0, k });
+    const base = ROOTED ? root : { x: root.x, y: root.y + 60 * k }, wrist = { x: begins.x - x * 1.8 * half[0], y: begins.y - y * 1.8 * half[0] }, elbow = elbowOf({ root: base, wrist, x, y, back: her()?.under(wrist.x)?.y ?? root.y, over: 0, k });
     return { id: `held${i}`, looks: 'plain', metal: false, root: base, palm: begins, on: null, size: half[0] * 1.7, shut: 0, tremble: 0, tired: 0, limp: 0, lit: 0, cuff: { begins, whole, half, elbow, shade: { of: cuff.strip, x: STRIP / 2, mid: cuff.whole.x, half: cuff.whole.half * (pose.other ? -1 : 1) }, past: false, dim: 0 } };
   }
   /** Plates and pieces of whoever fought here, far behind and dim. */
