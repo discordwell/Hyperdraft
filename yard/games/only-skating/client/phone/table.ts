@@ -110,8 +110,8 @@ const PLATE_CHIPPED = 62;
 const PLATE_CHIP_SLACK = PLATE_CHIPPED - PLATE_H;
 /** How far a ring's debt badge stands over the ring on a phone (line.tsx `LandMark` with `ribbon`). */
 const RING_BADGE = 4;
-/** Where a landing's ring begins over a foe's plate, which grows up under it where it has chips (`chipped`), and by a row more where it is narrow. */
-export const ringTop = (plate: Pick<Rect, "y" | "w">, chipped: boolean): number => plate.y - RING_ROOM - (chipped ? PLATE_CHIP_SLACK + (plate.w < PLATE_ONE_ROW ? PLATE_CHIPPED + PHONE_PLATE_ROW_GAP : 0) : 0);
+/** Where a landing's ring begins over a foe's plate, which grows up under it by a row for as many of its chips as it is wide for (measured at 844 by 390: 44 px high with none, 67 with one). */
+export const ringTop = (plate: Pick<Rect, "y" | "w">, chips: number): number => plate.y - RING_ROOM - 23 * Math.ceil(chips / Math.max(1, Math.floor(plate.w / PLATE_CHIP)));
 /** The least a fight's tallest figure is drawn, as a share of the box's height: past it a crowd stands closer than its rooms. */
 const LEAST_TALLEST = 0.16;
 
@@ -370,7 +370,7 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
         plate: { x: plateX, y: plateY(p.contact), w: plateW, h: PLATE_H },
         // Over its landing's ring, which stands on its plate (phone/fight.tsx `FootStack`): a plate too narrow for its
         // health and bar on one row stands two rows high. Never over the run bar.
-        intent: { x: Math.round(p.x), y: (lower.has(f.uid) ? INTENT_ROW : 0) + Math.round(Math.max(stage.y + TOP_ROOM + INTENT_ROOM, Math.min(p.contact - p.drawn - INTENT_GAP, ringTop({ y: plateY(p.contact), w: plateW }, true) - RING_BADGE - INTENT_CHIP.below))) },
+        intent: { x: Math.round(p.x), y: (lower.has(f.uid) ? INTENT_ROW : 0) + Math.round(Math.max(stage.y + TOP_ROOM + INTENT_ROOM, Math.min(p.contact - p.drawn - INTENT_GAP, plateY(p.contact) - PLATE_CHIP_SLACK - (plateW < PLATE_ONE_ROW ? PLATE_CHIPPED + PHONE_PLATE_ROW_GAP : 0) - RING_ROOM - RING_BADGE - INTENT_CHIP.below))) },
         land: { x: Math.round(landX), y: Math.round(Math.min(p.contact, plateY(p.contact)) - LAND_HALF) },
       };
     }),
