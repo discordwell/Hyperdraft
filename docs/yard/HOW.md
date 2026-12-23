@@ -29,9 +29,9 @@ line for the lead to read.
 - **Every made thing in that paragraph is told by its parts and by what it must not be taken for,** never by a word that already has a
   picture (ship, deck, station, castle): "a closed steel hull with no top and no bottom, no deck, no mast, engines at the back".
 - **What is this, and where is it?** Somebody who has been told nothing is asked that of the paragraph, which is cheap and proves nothing, and then of
-  each picture, before it is used. What they take for something else is mended in
-  words and painted again: his page holds only the others. What had to be invented goes under his page as questions (`--ask`), three at most: he may
-  have been there.
+  each picture. It is on his page as soon as it is painted, marked new; their answer stands under it when it is there. What they take for something
+  else is painted again, in other words. Nothing more is painted in a hand before its first picture was seen rightly, or he liked it. What had to be
+  invented goes under his page as questions (`--ask`), three at most: he may have been there.
 - **A fight nobody knows is judged by somebody who has not seen it grow.** After its first floor they say in one sentence what they did and why
   they won or lost: what one is there to do, what a blow is, what each thing one spends is good for, how one loses. If they can't, the
   lesson and the picture are not done, however good the fight is. (Put It Down, 12-23: everybody who praised its fight had watched it being made.)
