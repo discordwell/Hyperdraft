@@ -278,7 +278,7 @@ ${PANEL_CSS}
   [data-region="fight"]:not([data-won]) [data-hand-card]:hover > * { translate: 0 -14px; scale: 1.08; }
 }
 /* A card on its way to its pile is lit as by Pip's lantern. */
-.played > .card { box-shadow: 0 0 34px 4px rgba(${LAMP}, 0.8); }
+.played .card { box-shadow: 0 0 34px 4px rgba(${LAMP}, 0.8); }
 .played[data-burns] { animation: played-burns var(--burns, 0.62s) ease-in both; -webkit-mask: linear-gradient(to top, transparent 0 40%, #000 60%) 0 0 / 100% 260%; mask: linear-gradient(to top, transparent 0 40%, #000 60%) 0 0 / 100% 260%; }
 .shore[data-leaving]::before { display: none; }
 [data-leaving], [data-leaving] * { animation: none !important; transition: none !important; }
