@@ -27,7 +27,7 @@ const man = (id: EnemyId, name: string, does: string, how: "fist" | "bottle" | "
 export const grudgeNight: Fight = {
   kase: {
     id: CASE, name: "Grudge Night", act: 3, tier: "normal", street: false,
-    mech: says(`One man for every case you closed with fists. Each has a kid brother. ${A_ROUND} gold pays 1.`, "Each has a kid brother", { gold: { price: A_ROUND }, rule: { id: "grudge", brother: "his kid brother", share: 0.5 } }),
+    mech: says(`One man for every case you closed with fists. Each has a kid brother. Each takes 1 drink: ${A_ROUND} gold pays 1.`, "Each has a kid brother", { gold: { price: A_ROUND, each: true }, rule: { id: "grudge", brother: "his kid brother", share: 0.5 } }),
     place: { plate: "bg/case/closing_time_at_the_anchor", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: BROTHER }, says: "You won't know me. You knew my brother, for about a minute." },
     people: [],
@@ -54,7 +54,7 @@ export const grudgeNight: Fight = {
   story: {
     speaker: "bust/fulton_kid", knows: ["street"],
     cracked: ["You bought them a drink? My uncle says you're all right now. He said a different word yesterday."],
-    passed: ["That's all of them, and all their brothers. There's a cousin in Toledo, but he says it's fine."],
+    passed: ["That's all of them, and all their brothers. There's a cousin, but he says it's fine."],
     hands: {},
   },
 };

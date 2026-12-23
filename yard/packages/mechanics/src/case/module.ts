@@ -113,7 +113,7 @@ function spendOf(payload: string): { readonly spend: CardUid[]; readonly optiona
 export type CaseView = {
   readonly says?: Says;
   /** Money, your energy or your own health is a symbol on these open steps (buy.ts), and whether you have the price. */
-  readonly sale?: { readonly pays: Pays; readonly price: number; readonly steps: readonly { readonly key: string; readonly name: string }[]; readonly enough: boolean };
+  readonly sale?: { readonly pays: Pays; readonly price: number; readonly steps: readonly { readonly key: string; readonly name: string }[]; readonly enough: boolean; /** How many more it buys, where that has an end. */ readonly left?: number };
   /** The room rule it is played by, and what the screens need to show of it now (RoomRule.observe). */
   readonly rule?: string;
   readonly now?: Json;
@@ -142,7 +142,7 @@ function caseView(es: EncSim): CaseView | null {
 function caseLines(view: CaseView, words: Words): string[] {
   return [
     ...(view.says === undefined ? [] : [`The odd rule here: ${view.says.line}${shortNow(view.now) === null ? "" : ` ${view.says.short}.`}`]),
-    ...(view.sale === undefined ? [] : [`${{ gold: "Money", energy: "Energy", health: "Your health" }[view.sale.pays]} is a symbol here: ${view.sale.price} ${view.sale.pays} puts 1 on ${view.sale.steps.map((s) => `"${s.name}"`).join(" or ")}${view.sale.pays === "health" ? ", and the next costs more" : ", as often as you like"}.`]),
+    ...(view.sale === undefined ? [] : [`${{ gold: "Money", energy: "Energy", health: "Your health" }[view.sale.pays]} is a symbol here: ${view.sale.price} ${view.sale.pays} puts 1 on ${view.sale.steps.map((s) => `"${s.name}"`).join(" or ")}${view.sale.pays === "health" ? ", and the next costs more" : view.sale.left !== undefined ? `, ${view.sale.left} more times` : ", as often as you like"}.`]),
     ...(view.rule === undefined || view.now === undefined ? [] : (roomRule(view.rule)?.narrate?.(view.now, words) ?? [])),
   ];
 }

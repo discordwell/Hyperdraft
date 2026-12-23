@@ -11,8 +11,8 @@ import type { Pool } from "../place.ts";
  */
 export type Says = { readonly line: string; readonly short: string };
 
-/** Money is a symbol here (../buy.ts): this much gold is 1 on a step, on these steps, or with none named on every step that asks for symbols. */
-export type GoldForSymbols = { readonly price: number; readonly steps?: readonly StepKey[] };
+/** Money is a symbol here (../buy.ts): this much gold is 1 on a step, on these steps, or with none named on every step that asks for symbols; `each`, only once for every enemy you've met this fight. */
+export type GoldForSymbols = { readonly price: number; readonly steps?: readonly StepKey[]; readonly each?: true };
 
 /** Your own health is a symbol here (../buy.ts): this much for the first, and `rises` more for each after it, on any open step that asks for symbols, `most` times in the fight. */
 export type HealthForSymbols = { readonly price: number; readonly rises: number; readonly most: number };
@@ -42,6 +42,8 @@ export type RoomRule<S extends Json = Json> = {
   readonly hooks?: Partial<Pick<Mechanic<S>["hooks"], "turnStart" | "afterDraw" | "cardDrawn" | "cardPlayed" | "cardDone" | "statusApplied" | "turnEnd" | "blockComing">>;
   /** The turn's symbols and wilds before they are put on the case and its optional step: what goes on to them is what is returned, `over` on to the optional step alone. */
   readonly tries?: (es: EncSim, s: S, pool: Pool) => Pool & { readonly over?: Pool };
+  /** Something has been paid for 1 on this step (../buy.ts), and it is not on it yet. */
+  readonly paid?: (es: EncSim, s: S, step: StepKey) => void;
   /** The turn's cards are spent, for these symbols as they counted, and nobody has acted yet. */
   readonly pitched?: (es: EncSim, s: S, symbols: readonly CardSymbol[]) => void;
   /** A step of the case has filled, the optional one too, and what it does as it fills is done; the case may have more to come. */

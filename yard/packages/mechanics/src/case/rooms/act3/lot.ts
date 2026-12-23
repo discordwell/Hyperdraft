@@ -1,6 +1,6 @@
 // Lot Thirty-One (fights.md 52): while the lot is open a card you pitch pays what it costs you now, and shows that much
-// as wilds. Whoever has her paddle up bids before your money is counted, as often as the two of them have it in them; on
-// the floor nobody bids. The hammer falls once, so what you pay over the price buys nothing else in the case; the lot
+// as wilds. Whoever has her paddle up bids before your cards are counted, and gold you put down is topped on the spot, as
+// often as the two of them have it in them; on the floor nobody bids. The hammer falls once, so what you pay over the price buys nothing else in the case; the lot
 // beside it takes it.
 
 import type { ActionId, CardUid, EncSim, EnemyState, Json, StepKey } from "@yard/core";
@@ -37,8 +37,19 @@ function bid(es: EncSim, s: Json): void {
   }
 }
 
+/** Money on the table is answered there and then, by whichever of them did not go higher last. */
+function answered(es: EncSim, s: Json, step: StepKey): void {
+  const { left, turn } = floorOf(es, s);
+  const room = es.enc.enemies.filter((e) => dataOf(es).instead[e.enemy] !== undefined);
+  if (step !== dataOf(es).lot || left === 0 || room.length === 0) return;
+  keep(es, { left: left - 1, turn });
+  emitMech(es, "case", "bid", 1, () => "A paddle goes up: 1 more.");
+  rewriteStep(es, { step: "key", key: step }, { grow: 1 }, room[(dataOf(es).bids - left) % room.length]!.uid);
+}
+
 export const lotRule: RoomRule = {
   id: "lot",
+  paid: answered,
   symbolsOf: (es, _s, card, shows) => (lot(es) === undefined ? shows : Array.from({ length: pays(es, card) }, () => "wild" as const)),
   foes: {
     // With no money left in the room she does something else about you.

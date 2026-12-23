@@ -1,9 +1,10 @@
 // Money is a symbol (docs/yard/four-dollars/fights.md, part 9): in a case that says so (rooms/rule.ts CaseRoom `gold`),
-// that much gold puts 1 on a step, any time in your turn and as often as you like. In one that says `health`, a pint of
+// that much gold puts 1 on a step, any time in your turn and as often as you like, or once for each man you've met. In one that says `health`, a pint of
 // yours does, each dearer than the last and only so many; in one that says `energy`, what energy you have left. It is the module's one act (core mechanic.ts Acts), `buy:<step>`.
 
 import type { EncSim, StepKey, StepState } from "@yard/core";
 import { openSteps, stepSize, workStep } from "@yard/core";
+import { ruleOf } from "./rooms/index.ts";
 import { roomOf } from "./rooms/rule.ts";
 import { countsFor, payThoseDue } from "./spend.ts";
 
@@ -15,12 +16,16 @@ export type Pays = "gold" | "health" | "energy";
 /** What you have of each to pay with: the last of your health is not for sale. */
 const HAVE: Readonly<Record<Pays, (es: EncSim) => number>> = { gold: (es) => es.run.gold, health: (es) => es.run.hp - 1, energy: (es) => es.enc.player.energy };
 
-/** The open steps that take it now, what one symbol costs on them and in what; null in a case where nothing buys any. */
-export function forSale(es: EncSim): { readonly pays: Pays; readonly price: number; readonly enough: boolean; readonly steps: readonly StepState[] } | null {
+/** The open steps that take it now, what one symbol costs on them and in what, and how many more it buys where that has an end; null in a case where nothing buys any. */
+export function forSale(es: EncSim): { readonly pays: Pays; readonly price: number; readonly enough: boolean; readonly steps: readonly StepState[]; readonly left?: number } | null {
   const { gold, health, energy } = roomOf(es);
   const open = openSteps(es.enc.progress).filter((s) => !s.filled && s.placed < (stepSize(s.def) ?? 0));
   const at = (pays: Pays, price: number, steps: readonly StepState[] = open) => ({ pays, price, enough: HAVE[pays](es) >= price, steps });
-  if (gold !== undefined) return at("gold", gold.price, open.filter((s) => gold.steps === undefined || gold.steps.includes(s.key)));
+  if (gold !== undefined) {
+    const { enemies, defeated, down = [], goldPaid = 0 } = es.enc;
+    const left = gold.each === true ? enemies.length + defeated.length + down.length - Math.floor(goldPaid / gold.price) : undefined;
+    return left === 0 ? null : { ...at("gold", gold.price, open.filter((s) => gold.steps === undefined || gold.steps.includes(s.key))), ...(left === undefined ? {} : { left }) };
+  }
   if (energy !== undefined) return at("energy", energy.price);
   const given = es.enc.pints ?? 0;
   return health === undefined || given >= health.most ? null : at("health", health.price + health.rises * given);
@@ -62,6 +67,7 @@ export function buy(es: EncSim, payload: string): void {
     run.hp -= sale.price;
     log.emit({ e: "hp", unit: { unit: "player" }, delta: -sale.price, after: run.hp, cause: "damage" });
   }
+  ruleOf(es)?.paid?.(es, es.enc.mech?.["case"] ?? null, s.key);
   const had = s.placed;
   s.placed = Math.min(stepSize(s.def) ?? 0, had + countsFor(es, s.def.payroll, 1));
   enc.turnState.placed = true;
