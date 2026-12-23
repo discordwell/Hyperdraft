@@ -84,8 +84,8 @@ export type HerBody = {
   readonly grasps?: boolean;
   /** Her free hands lie folded on her back, each over its own place, and do not hang under her (asked for so, 2026-12-23). */
   readonly rests?: boolean;
-  /** A piece of a hull that broke, the `n`th of them, so long, about where the canvas stands now; false while its picture is not here. */
-  readonly shard?: (g: CanvasRenderingContext2D, n: number, long: number) => boolean;
+  /** A piece of a hull that broke, the `n`th of them, so long, about where the canvas stands now, `of` a ship of that kind; false while its picture is not here. */
+  readonly shard?: (g: CanvasRenderingContext2D, n: number, long: number, of?: string) => boolean;
   /** Where the middle of her body stands from the middle of the room a page gives her, for her length. */
   readonly sits?: { readonly x: number; readonly y: number };
   /** How high she is for her length, arms and all; and how much higher she stands when she has come so far, 0 to 1. */
