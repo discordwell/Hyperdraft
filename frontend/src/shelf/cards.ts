@@ -25,7 +25,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Evolutions open large; a first lesson on the court', at: '2026-12-23T15:05:00Z' } },
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire to feed. Every card you burn pays for the others.',
-    news: { said: 'The Moon Queen falls and burns into her hearth', at: '2026-12-23T14:39:00Z' } },
+    news: { said: 'Fresh minions stay bright; fire marks who can attack', at: '2026-12-23T17:26:00Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.',
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
     news: { said: 'A phone shows twelve creatures a side', at: '2026-12-23T16:36:17Z' } },
