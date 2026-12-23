@@ -289,7 +289,7 @@ export const PEOPLE = {
   junho: {
     tier: "plain", looks: "hook",
     fight: rule({
-      n: {}, text: "The first thing each turn that would drift goes to an empty hand.",
+      n: {}, text: "The first container, wreck or slug each turn that would drift lands in an empty hand, which can throw it at once.",
       on: {
         drifts: (c, _a, _n, x) => {
           // One that has let go this turn only if there is no other; one that has slipped has no grip to hold it with.
@@ -297,7 +297,7 @@ export const PEOPLE = {
           if (hand && x.card === null && isFirst(c, "junho", c.s.turn, x.id)) c.give(hand, x.id);
         },
       },
-      asks: { text: "It goes there wanted or not.", on: {} },
+      asks: { text: "He does not ask first: that hand is full then, wanted or not.", on: {} },
     }),
   },
   wiebke: {
