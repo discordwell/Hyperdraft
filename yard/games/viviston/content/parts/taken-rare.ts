@@ -92,7 +92,7 @@ const swing = (c: C, a: Hand, to: string, times: number): void => {
 };
 export const somebodysAnchor = part({
   id: "somebodysAnchor", name: "Swing Spar", family: "taken", rarity: "rare", looks: "cable", grip: 4, places: 1, n: {},
-  text: "Put it on a hand that holds something: from the next turn it can throw the whole chain of hands, for their grip and the numbers of what they hold. All of it comes back.", gives: "hand",
+  text: "Put it on a hand that holds something: from the next turn it can throw the whole chain, for its grip and the numbers of what it holds. All comes back.", gives: "hand",
   job: "a chain of hands is a weapon",
   now: { text: "{sum} now.", n: (c, a) => ({ sum: heft(c, a) }) },
   on: {
