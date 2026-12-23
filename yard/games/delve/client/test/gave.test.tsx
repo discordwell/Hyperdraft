@@ -130,7 +130,8 @@ describe("what a step gave to keep", () => {
 
   it("is each keepsake and card an event or the trader gave, and the card Keld raised overnight; a fight's reward is none", () => {
     const n = { trader: 0, event: 0, bunk: 0 };
-    for (const seed of [3, 11]) {
+    for (const seed of [3, 11, 5, 8, 13, 21]) {
+      if (Math.min(...Object.values(n)) > 0) break;
       const { states } = played(seed, (o) => o.inner.run.act === 3 && o.inner.screen.view === "encounter", taker);
       const seen = states.map((s): DelveObs => {
         const event = eventPage(game, s);
