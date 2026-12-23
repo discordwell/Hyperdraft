@@ -13,7 +13,7 @@ import { jumpRow } from "../../mechanics/road/chart.ts";
 import type { Laid, Pt } from "../sheet/layout.ts";
 import { chartKey, joined, layOut, onFrom, ownWays, plotted, settled, standing, takenOf, way, waysTo, wentTo } from "../sheet/layout.ts";
 import { Land } from "../sheet/land.tsx";
-import { askedBox, boardBox, pressBox, slipOf, titleOf } from "../sheet/press.ts";
+import { askedBox, boardBox, plateOf, pressBox, slipOf, titleOf } from "../sheet/press.ts";
 import { bossName } from "../chart.tsx";
 
 type Run = ReturnType<typeof newRun>["run"];
@@ -140,6 +140,8 @@ describe("what is written on the chart", () => {
                 left.push(s.name);
                 continue;
               }
+              const plate = plateOf(laid, bossName(act)!);
+              if (shared(slip, { x: laid.at[laid.end]!.x - laid.bossW / 2, y: plate.y, w: laid.bossW, h: plate.h }) > 0) wrong.push(`${s.name}, act ${act}, seed ${n}: ${name} at ${x.id} on the name of who waits`);
               for (const id of ids) {
                 const p = pictureAt(laid, id);
                 const hid = shared(slip, p) / (p.w * p.h);
