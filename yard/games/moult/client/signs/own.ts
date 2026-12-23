@@ -27,9 +27,6 @@ export const pinch = (cuff: Paint = "blue"): string => m("bone", -13, -5, -6, -1
 /** Leaves folded one in another, lying. */
 const leaf = (y: number): string => m("bone", 14, y, 14, y, 88, y, 88, y, 86, y + 15, 86, y + 15, 14, y + 15, 14, y + 15, 6, y + 8);
 const arch = (x: number): string => m("ochre", x, 91, x, 91, x, 36, x + 8, 15, x + 21, 6, x + 34, 15, x + 42, 36, x + 42, 91, x + 42, 91) + m("umber2", x + 13, 91, x + 13, 91, x + 13, 42, x + 21, 25, x + 29, 42, x + 29, 91, x + 29, 91);
-/** A candle that is lit; its rings are the hours. `top` is where it has burnt down to. */
-export const candle = (top: number): string => m("ochre", 48, top - 25, 56, top - 12, 53, top - 2, 43, top - 2, 40, top - 12) + k("bone", 35, top, 61, top, 61, 78, 35, 78)
-  + [36, 50, 64].filter((y) => y > top + 6).map((y) => l(35, y, 48, y + 2, 61, y)).join("") + m("umber", 12, 74, 12, 74, 84, 74, 84, 74, 74, 90, 74, 90, 22, 90, 22, 90);
 export const drop = (paint: Paint, x: number, y: number, size: number): string => at(x, y, size, 0, m(paint, 0, -34, 0, -34, 14, -10, 21, 8, 14, 25, 0, 31, -14, 25, -21, 8, -14, -10));
 
 /** A drug jar with its cover tied down. */
@@ -113,6 +110,6 @@ export const OWN: Readonly<Record<string, string>> = {
   undo: sign(at(48, 48, 1, 0, `<g transform="scale(-1 1)">${hand("blue")}</g>`)),
   // The shell with room on it for a number.
   worn: sign(m("blue", ...BACK), fold("blue2", 84, 40, 82, 60, 72, 74, 50, 86, 66, 66, 72, 42)),
-  // A candle, and its hours.
-  waits: sign(candle(28)),
+  // An empty stool: nothing in this game stands for anything by light (the lead, 2026-12-23).
+  waits: sign(w("umber", 11, 30, 46, 19, 89), w("umber", 11, 66, 46, 77, 89), w("umber", 11, 48, 46, 48, 80), l(27, 67, 69, 67), m("ochre", 7, 40, 12, 30, 30, 26, 66, 26, 84, 30, 89, 40, 82, 50, 64, 54, 32, 54, 14, 50)),
 };

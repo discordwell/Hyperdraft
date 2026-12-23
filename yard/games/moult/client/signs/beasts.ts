@@ -219,8 +219,8 @@ const STATES: Readonly<Record<string, string>> = {
   order: sign(scroll("bone"), l(24, 42, 42, 44, 70, 32), l(24, 56, 42, 57, 68, 46)),
   orderNext: sign(at(48, 48, 1, -24, k("bone", -40, -15, 40, -15, 40, 15, -40, 15) + o("umber", 40, 0, 8, 16) + o("bone", -40, 0, 8, 16) + k("ochre", -10, -17, 4, -17, 4, 17, -10, 17))),
   knees: sign(w("umber", 16, 40, 62, 68, 64, 72, 90), w("umber", 16, 40, 62, 36, 84, 10, 87), w("green", 26, 40, 34, 40, 64), w("bone", 11, 46, 42, 68, 38, 78, 26), head(40, 16, 13)),
-  toCast: sign(at(24, 50, 0.5, 0, nudge("umber")), at(42, 13, 0.56, 0, both(husk()))),
-  toNext: sign(at(24, 50, 0.5, 0, nudge("umber")), egg(70)),
+  toCast: sign(at(19, 2, 0.8, 0, both(husk())), at(27, 72, 0.7, 0, nudge("umber"))),
+  toNext: sign(at(-8, -3, 1.06, 0, egg(68)), at(27, 72, 0.7, 0, nudge("umber"))),
   // A shell, and the line no blow gets under.
   strikesFirst: sign(egg(48, "bone"), m("umber", 28, 62, 28, 62, 48, 60, 68, 62, 68, 62, 62, 76, 48, 87, 34, 76), L(9, 8, 62, 88, 62)),
   // Parted down the middle.
@@ -251,7 +251,7 @@ const WAITS: Readonly<Record<string, string>> = {
   wNext: sign(at(50, 50, 0.92, 0, hand("blue"))),
   // The bell goes for it.
   wDue: sign(bell("red")),
-  // The same, a turn before it goes: a candle stood here, which is a foe's that waits for her.
+  // The same, a turn before it goes.
   wOwed: sign(bell("slate")),
   // A shield put by.
   wChin: sign(m("blue", 14, 18, 14, 18, 48, 6, 48, 6, 82, 18, 82, 18, 82, 48, 70, 74, 48, 91, 26, 74, 14, 48), z("red", 11, 8, 88, 88, 8)),
