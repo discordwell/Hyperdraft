@@ -213,7 +213,7 @@ export function Arrow({ from, to, good }: { from: string; to: string; good?: boo
 }
 
 /** Where a thing held up over the table may be: under the strip, and never over your hand. */
-function roomFor(box: HTMLElement, height: number): Box {
+export function roomFor(box: HTMLElement, height: number): Box {
   const table = box.closest('.t-table'), strip = table?.querySelector('.t-strip')?.getBoundingClientRect().bottom ?? 0;
   const hand = table?.querySelector('.t-play [data-hand]')?.getBoundingClientRect(), foot = hand?.width && hand.top > window.innerHeight * 0.6 ? hand.top : window.innerHeight;
   return { left: 8, top: strip + 6, width: window.innerWidth - 16, height: Math.max(height, foot - strip - 14) };

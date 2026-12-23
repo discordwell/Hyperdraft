@@ -4,8 +4,9 @@
  *
  * A sign is sized by its `font-size`: one em is its radius.
  */
-import { useCallback, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useArrival, usePlay } from '../../kit';
+import { still } from '../../kit/motion';
 import { isUnsure } from '../../types';
 
 /** A stencil of our own, six wide and ten high, with its bridges left in. */
@@ -21,13 +22,16 @@ const CUT: Record<string, string> = {
   8: 'M2.6 1Q1.2 1 1.2 2.6V3.2Q1.2 4.8 2.6 4.9M3.4 1Q4.8 1 4.8 2.6V3.2Q4.8 4.8 3.4 4.9M2.6 5Q1 5.1 1 6.8V7.2Q1 9 2.6 9M3.4 5Q5 5.1 5 6.8V7.2Q5 9 3.4 9',
   9: 'M1.1 7.4Q1.2 9 2.9 9 5 9 5 7V2.9Q5 1 3.4 1M2.6 1Q1 1 1 2.9V3.6Q1 5.5 2.8 5.5H3.9',
   '+': 'M.9 5H5.1M3 2.9V7.1',
+  x: 'M1 3 5 7M5 3 1 7',
   '?': 'M1 3Q1 1 3 1Q5 1 5 3Q5 4.2 3.8 5Q3 5.5 3 6.8M3 8.2V9.8',
 };
-const WIDE: Record<string, number> = { 1: 4.9, '+': 5.6, '-': 6.6 };
+const WIDE: Record<string, number> = { 1: 4.9, '+': 5.6, x: 5.8, '-': 6.6 };
+/** How wide a number is drawn that is ten high. */
+export const wideOf = (n: number | string): number => [...String(n)].reduce((sum, c) => sum + (WIDE[c] ?? 6.4), 0) - 0.5;
 
 export function Digits({ n, high, ink, thick = 1.95, edge }: { n: number | string; high: number; ink: string; thick?: number; /** Its outline, all round. */ edge?: { ink: string; wide: number } }) {
   const text = String(n), k = high / 10;
-  const wide = [...text].reduce((sum, c) => sum + (WIDE[c] ?? 6.4), 0) - 0.5;
+  const wide = wideOf(n);
   let x = 0;
   const all = [...text].map((c) => {
     const at = x;
@@ -191,17 +195,35 @@ export function Sign({ kind, n, next, gone = false, went = false, off, turns, si
   );
 }
 
+/** A number that goes back to what it was by itself (`fades`) is seen to run down, one after another. Null: it does not. */
+function useRunsDown(n: unknown, fades: boolean): number | null {
+  const was = useRef(n), [at, setAt] = useState<number | null>(null), left = at !== null && typeof n === 'number' ? at - n : 0;
+  useLayoutEffect(() => {
+    const from = was.current;
+    was.current = n;
+    setAt(fades && typeof from === 'number' && !still() ? from : null);
+    // Of the moment in which it changes, and no other.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [n]);
+  useEffect(() => {
+    if (at === null) return;
+    const timer = setTimeout(() => setAt(left > 1 ? at - 1 : null), Math.min(150, 600 / Math.max(1, left)));
+    return () => clearTimeout(timer);
+  }, [at, left]);
+  return at;
+}
+
 /** A sign that reads its number off the board by its path. What the move under the pointer or the fight will make of it stands beside it in
  * chalk until that has come, and then the change flies off it: `late` ms after the beat began, and the board changes `holds` ms before. */
-export function Live({ of, n, next, gone = false, good, late = 0, holds = 0, ...rest }: SignProps & { of: string; good?: 'up' | 'down'; late?: number; holds?: number }) {
+export function Live({ of, n, next, gone = false, good, late = 0, holds = 0, fades = false, ...rest }: SignProps & { of: string; good?: 'up' | 'down'; late?: number; holds?: number; /** It is less this moment, and nobody took it (`fades.ts`). */ fades?: boolean }) {
   const { bind, preview, lands } = usePlay();
   const change = preview?.change(of), to = next !== undefined ? next : change ? change.to : undefined;
-  const { now, then, went } = useArrival(n, to === undefined || (to === n && !gone) ? null : { to, gone }, lands === null ? null : holds), will = then ?? went;
+  const { now, then, went } = useArrival(n, to === undefined || (to === n && !gone) ? null : { to, gone }, lands === null ? null : holds), runs = useRunsDown(n, fades), will = runs === null ? then ?? went : null;
   const ref = bind(`stat:${of}`);
   const own = useCallback((el: HTMLElement | null) => ref(el), [ref]);
   return (
-    <span ref={own} className="clk-live" data-good={good} data-late={late || undefined} data-above={of.endsWith('.workshop') ? undefined : ''}>
-      <Sign {...rest} n={now} next={will?.to} gone={will?.gone} went={!then} />
+    <span ref={own} className="clk-live" data-good={good} data-late={late || undefined} data-above={of.endsWith('.workshop') ? undefined : ''} data-fades={fades ? '' : undefined} data-runs={runs === null ? undefined : ''}>
+      <Sign {...rest} n={runs ?? now} next={will?.to} gone={will?.gone} went={!then} />
     </span>
   );
 }

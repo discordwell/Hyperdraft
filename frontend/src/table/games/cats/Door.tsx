@@ -93,6 +93,8 @@ const ROUND: [string, number, number, PoseName, PoseName, boolean][] = [
 
 const IN_ROUND = 1.35, KIND_U = SMALL ? 0.94 : 0.86, PATCH = SMALL ? 66 : 50;
 
+const KIND: Record<Breed, string> = { sleek: `Leads: ${rules.leads} better`, fluffy: 'Loses: goes home', scrappy: 'Leads: smaller wins', sneaky: 'Leads unseen' };
+
 /** The four patches, each on a cat that does what its kind does: it leads better, it goes home, the small one wins, nobody sees it. */
 function Kinds({ w, h }: { w: number; h: number }) {
   const floor = h - (SMALL ? 46 : 42), u = KIND_U, mid = SMALL ? w * 0.62 : w * 0.56;
@@ -104,7 +106,7 @@ function Kinds({ w, h }: { w: number; h: number }) {
       <i style={{ top: floor - 16 }} />
       {children}
       <Patch of={of} size={PATCH} style={{ position: 'absolute', left: 8, top: 8 }} />
-      <b>{rules.kinds[of]}</b>
+      <b>{KIND[of]}</b>
     </div>
   );
   return (

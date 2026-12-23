@@ -64,6 +64,16 @@ export function foil(x: number, y: number, n: number, way = 0): void {
   sheet.bits.add(burst(scrap, { x: x - home.left, y: y - home.top, dx: way, dy: -1, wide: 1.1, n, speed: 460, colours: FOIL, size: 0.7, falls: 1500, lives: 540 }));
 }
 
+/** The second of two quick taps was meant for what has gone, and not for what has come under the finger since: so long after a card has
+ *  gone, or a page or a pack has come, nothing that lies there now is taken. */
+export const DEAF_MS = 500;
+/** Whether what `at` names has stood here for that long. */
+export function useStands(at: string): () => boolean {
+  const since = useRef({ at, from: performance.now() });
+  if (since.current.at !== at) since.current = { at, from: performance.now() };
+  return () => performance.now() - since.current.from > DEAF_MS;
+}
+
 export { useCovered } from '../../../../turning';
 
 /** A slice of the pile is so wide, for its painting. */

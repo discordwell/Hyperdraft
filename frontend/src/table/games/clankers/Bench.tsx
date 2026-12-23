@@ -67,7 +67,7 @@ export function Bench({ board, hall }: { board: Clankers; hall: Hall }) {
     <div className="clk-bench" data-hand="" style={{ top: hall.bench * s, '--t-card-w': `${card * s}px` } as CSSProperties}>
       <Hand fan={0} className="clk-hand">{(c) => <Item id={c.id} card={board.cards[c.id]} i={board.you.hand.indexOf(c.id) + 6} box={{ w: card * s, h: (phone ? 96 : 158) * s }} />}</Hand>
       <Gauge board={board} hall={hall} />
-      <span ref={bind('zone:you.library')} className="clk-left" style={{ fontSize: (phone ? 11 : 16) * s }} title={`${board.you.library} cards left in your deck`}><Crate n={board.you.library} /></span>
+      <span ref={bind('zone:you.library')} className="clk-left" style={{ fontSize: Math.max(10, (phone ? 11 : 16) * s) }} title={`${board.you.library} cards left in your deck`}><Crate n={board.you.library} /></span>
       <Controls className="clk-box-of-buttons">{all && <MoveButton move={all} className="clk-all">Send all</MoveButton>}</Controls>
     </div>
   );
