@@ -9,6 +9,7 @@ import type { Hers, OfRun } from "../../wiki/hers.ts";
 import { hersOf } from "../../wiki/hers.ts";
 import { begin } from "../lesson/when.ts";
 import { Book } from "./book.tsx";
+import { type OnPage, Signs } from "./signs.tsx";
 import { LOOK_BOOK_CSS } from "../../look/book-css.ts";
 import { BOOK_CSS } from "./css.ts";
 
@@ -30,9 +31,11 @@ wiki.subscribe(() => {
   turn([...way, page]);
 });
 
-function Open({ hers }: { readonly hers: Hers | null }) {
+/** The "?" itself opens the signs of the page under it, and the wiki lies one press behind them (asked for so, 2026-12-23). */
+function Open({ hers, on }: { readonly hers: Hers | null; readonly on: OnPage | null }) {
   const [at = null] = way.slice(-1);
   const close = useCallback(() => turn([]), []);
+  const go = useCallback((page: string | null) => turn([...way, page]), []);
   useLayoutEffect(() => {
     const root = document.getElementById("root");
     if (root !== null) root.inert = true;
@@ -53,15 +56,15 @@ function Open({ hers }: { readonly hers: Hers | null }) {
   return createPortal(
     <div data-region="handbook" role="dialog" aria-modal="true" style={{ position: "fixed", inset: 0, zIndex: 1000 }}>
       <style>{BOOK_CSS + LOOK_BOOK_CSS}</style>
-      <Book at={at} go={(page) => turn([...way, page])} back={way.length > 1 ? () => turn(way.slice(0, -1)) : undefined} close={close} lesson={() => { close(); begin(); }} hers={hers} />
+      {on !== null && way.length === 1 && at === null ? <Signs on={on} go={go} close={close} /> : <Book at={at} go={go} back={way.length > 1 ? () => turn(way.slice(0, -1)) : undefined} close={close} lesson={() => { close(); begin(); }} hers={hers} />}
     </div>,
     document.body,
   );
 }
 
 /** `run`: the run it is opened in, so that what she has is marked and can be sifted by; none on the title page. */
-export function Handbook({ run = null }: { readonly run?: OfRun | null }) {
+export function Handbook({ run = null }: { readonly run?: (OfRun & OnPage) | null }) {
   const open = useSyncExternalStore(hear, () => way).length > 0;
   const hers = useMemo(() => (open && run !== null ? hersOf(run) : null), [open, run]);
-  return open ? <Open hers={hers} /> : null;
+  return open ? <Open hers={hers} on={run} /> : null;
 }

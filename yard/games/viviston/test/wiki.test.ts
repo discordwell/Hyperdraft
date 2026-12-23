@@ -24,6 +24,7 @@ import { EXAMPLE, RIBS } from "../wiki/fight.ts";
 import { nameOf as inFight } from "../fight/words.ts";
 import { RULED_ARMS, RULED_PARTS, RULED_PEOPLE } from "../wiki/rulings.ts";
 import { NEVER } from "../wiki/shape.ts";
+import { SIGNED, signsOf } from "../wiki/signs.ts";
 import { hersOf } from "../wiki/hers.ts";
 import { outcomesOf, rootOf, toldAt } from "../wiki/signals.ts";
 import { SIEGE } from "../rules/siege.ts";
@@ -37,6 +38,17 @@ import { K, ask, board, end, night, press, allowed } from "./board.ts";
 
 const at = (id: string) => entryAt(id)!;
 const START = run.newRun({ seed: 1, difficulty: "hard" });
+
+describe("the signs of a page, which the question mark opens", () => {
+  it.each(SIGNED)("on %s each say something in two to six words, and lead to a page that is there", (page) => {
+    const { page: own, bar } = signsOf(page);
+    for (const { id, to, says } of [...own, ...bar]) {
+      expect(says.split(" ").length, `${id}: "${says}"`).toBeGreaterThanOrEqual(2);
+      expect(says.split(" ").length, `${id}: "${says}"`).toBeLessThanOrEqual(6);
+      if (to !== null) expect(entryAt(to), `${id} leads to ${to}`).toBeDefined();
+    }
+  });
+});
 
 describe("the wiki", () => {
   it("has a page for every part, person, arm, ship, stop and signal, and says of each what the game says", () => {
