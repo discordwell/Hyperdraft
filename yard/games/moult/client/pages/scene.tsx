@@ -6,7 +6,6 @@ import type { ReactNode, SyntheticEvent } from "react";
 import { useEffect, useRef } from "react";
 import type { IntroDrawn, IntroLine } from "../../../../packages/shell/src/game.ts";
 import { introLine } from "../../../../packages/shell/src/game.ts";
-import { TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import type { PersonId } from "../../content/people.ts";
 import { PEOPLE } from "../../content/people.ts";
 import { fieldOf } from "../book/Leaf.tsx";
@@ -34,7 +33,7 @@ const PLACES: readonly (readonly [picture: string, ground: string])[] = [
 /** Who is in a picture whose words do not say it, or that has none: he stands there in what he bought. */
 const CAST: Readonly<Record<string, readonly Who[]>> = {
   "open-1": ["cast", "soft"], "open-2": ["loy"], "open-3": ["her", "loy-as-her"], "open-4": ["her"],
-  "hasp": ["her", "cheale"], "king-out": ["her", "king"],
+  "hasp": ["her", "cheale"], "acres": ["walkelin"], "door": ["loy"], "king-out": ["her", "king"], "minds-alone": ["her"],
   "loy-stag": ["foe:loy_stag"], "loy-wallfish": ["foe:loy_wallfish"], "loy-hornet": ["foe:loy_hornet"], "loy-nine": ["foe:loy_number_nine"], "loy-robber": ["foe:loy_robber"], "loy-victualler": ["foe:loy_victualler"],
 };
 const NAMED = new Map<string, Who>([...Object.entries(PEOPLE).map(([id, p]) => [p.name, id as PersonId] as const)]);
@@ -102,13 +101,13 @@ export function Scene(props: { readonly box: Props["box"]; readonly shown: Shown
         {/* On the last picture Skip keeps its place, unseen, so that nothing beside it moves. */}
         {of > 1 && (
           <span style={at < of - 1 ? { display: "contents" } : { visibility: "hidden" }}>
-            <TipButton words={{ title: "Skip", line: "On past the rest of the pictures." }} data-control="scene-skip" data-move-on="scene-skip" onClick={(e) => (e.stopPropagation(), onSkip())}>Skip</TipButton>
+            <button type="button" data-control="scene-skip" data-move-on="scene-skip" onClick={(e) => (e.stopPropagation(), onSkip())}>Skip</button>
           </span>
         )}
         {of > 1 && <Dots at={at} of={of} />}
-        <TipButton buttonRef={go} focusOpens={false} words={{ title: "Continue", line: at < of - 1 ? "On to the next picture." : "Back to the game." }} data-control="scene-continue" data-move-on="scene" onClick={(e) => (e.stopPropagation(), onGo())}>
+        <button type="button" ref={go} data-control="scene-continue" data-move-on="scene" onClick={(e) => (e.stopPropagation(), onGo())}>
           Continue
-        </TipButton>
+        </button>
       </Told>
     </div>
   );

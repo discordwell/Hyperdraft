@@ -2,11 +2,12 @@
 // all at one measure, her own height standing, with their feet on one line.
 
 import { useViewport } from "../../../../packages/shell/src/app/viewport.ts";
+import { INK } from "../inks.ts";
 import { standIn, tallOf } from "../stage/outline.ts";
 import { PICTURES } from "../stage/pictures.ts";
 import type { PersonId } from "../../content/people.ts";
 import { LEAVES } from "../stage/leaves.ts";
-import { PAINTED, PLATES } from "./pictures.ts";
+import { PAINTED, PLATES, SHAPES } from "./pictures.ts";
 
 /** `tall`: against her height. `wide`: against its own height; a person's is a guess, their picture says it as it comes. */
 export type Stands = { readonly of: string; readonly url: string; readonly tall: number; readonly wide: number; /** Not painted yet: its bare drawing, which stands on vellum and never on a field. */ readonly drawn: boolean };
@@ -14,7 +15,7 @@ export type Stands = { readonly of: string; readonly url: string; readonly tall:
 /** A figure of the fight by its art key, or nothing where it is not painted. */
 export function painted(of: string, key: string): readonly Stands[] {
   // The stage has her great arm apart from her, on its pin; a page has her whole.
-  if (key === "hero/idle" && PLATES[HER] !== undefined) return [{ of, url: PLATES[HER]!, tall: 1, wide: 0.88, drawn: false }];
+  if (key === "hero/idle" && PLATES[HER] !== undefined) return [{ of, url: PLATES[HER]!, tall: 1, wide: SHAPES[HER]!, drawn: false }];
   const pic = PICTURES[key];
   return pic === undefined ? [] : [{ of, url: pic.url, tall: pic.tall, wide: pic.w / pic.h, drawn: !(key in LEAVES) }];
 }
@@ -28,12 +29,30 @@ export function person(id: string): readonly Stands[] {
   return url === undefined ? [] : [{ of: `person-${id}`, url, tall, wide, drawn: !PAINTED.has(`person/${id}`) }];
 }
 
+const PENNED = new Map<string, string>();
+/** A cut shape as the pen would draw it: brown lines round every piece of it, and nothing within them. */
+function penned(key: string, cut: HTMLCanvasElement): string {
+  const had = PENNED.get(key);
+  if (had !== undefined) return had;
+  const thick = cut.height / 150, to = document.createElement("canvas"), c = to.getContext("2d")!;
+  [to.width, to.height] = [cut.width, cut.height];
+  for (let i = 0; i < 16; i++) c.drawImage(cut, thick * Math.cos((i * Math.PI) / 8), thick * Math.sin((i * Math.PI) / 8));
+  c.globalCompositeOperation = "source-in";
+  c.fillStyle = INK.line;
+  c.fillRect(0, 0, to.width, to.height);
+  c.globalCompositeOperation = "destination-out";
+  c.drawImage(cut, 0, 0);
+  const url = to.toDataURL();
+  PENNED.set(key, url);
+  return url;
+}
+
 /** A beast, painted or in outline. */
 export function beast(foe: string): Stands {
   const key = `foe/${foe.replaceAll("_", "-")}/rest`, [pic] = painted("foe", key);
   if (pic !== undefined) return { ...pic, tall: pic.tall * tallOf(foe) };
   const { canvas, w, h } = standIn(key);
-  return { of: "foe", url: canvas.toDataURL(), tall: tallOf(foe), wide: w / h, drawn: true };
+  return { of: "foe", url: penned(key, canvas), tall: tallOf(foe), wide: w / h, drawn: true };
 }
 
 /** She stands there, on a page of a phone held upright, over the words at its foot. */

@@ -65,7 +65,7 @@ const hugged = (room: Rect, shape: number, edge: number): Rect => {
 type Shows = { readonly picture?: string | undefined; readonly figures?: readonly Stands[]; readonly field: FieldOf; /** What they stand on, where a painter has made it. */ readonly ground?: string | null };
 /**
  * A picture in its frame: a painted one, or whoever is there, on a field; what is not painted yet as its bare drawing on
- * the vellum, and the frame then only ruled. `k`: how large the frame is painted.
+ * the vellum, in the same border. `k`: how large the frame is painted.
  */
 export function Picture(props: Shows & { readonly at: Rect; readonly k: number; /** The room left over their heads and beside them. */ readonly clear: number; /** Shown whole, its frame as wide as it is, in the middle of the room. */ readonly whole?: boolean }) {
   const { picture, figures = [], k, field, ground = null } = props;
@@ -78,7 +78,7 @@ export function Picture(props: Shows & { readonly at: Rect; readonly k: number; 
       {!drawn && <Field of={field} />}
       {url !== undefined ? <img className="m-picture" data-of={picture} src={url} alt="" draggable={false} /> : drawn ? null : floor === undefined ? <div className="b-floor" data-field={field} /> : <img className="b-ground" src={floor} alt="" draggable={false} />}
       {url === undefined && <div className="m-there"><Figures of={there} room={{ w: at.w - 60 * k - props.clear, h: at.h - 34 * k - props.clear }} /></div>}
-      <Border k={k} drawn={drawn} of={field} />
+      <Border k={k} of={field} />
     </div>
   );
 }

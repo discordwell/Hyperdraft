@@ -49,6 +49,9 @@ for (const kind of Object.keys(MAKE)) {
   }
   all.push(...pictures(own).map((f) => `${kind}/${id(f)}`));
 }
+// She as the pages have her, whole: the stage has her great arm apart, on its pin.
+const HER = join(root, "hero/idle.webp"), her = join(OUT, "page/her.webp");
+if (existsSync(HER) && newer(HER, her)) { MAKE.person(HER, her); console.log("page/her"); }
 const drawn = all.filter((k) => !painted.has(k));
 const line = (k) => `  "${k}": new URL("./pictures/${k}.webp", import.meta.url).href,`;
 const shape = (k) => { const [w, h] = sizeOf(join(OUT, `${k}.webp`)); return `  "${k}": ${(w / h).toFixed(3)},`; };

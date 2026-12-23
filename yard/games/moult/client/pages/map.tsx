@@ -251,7 +251,7 @@ function Boss(props: { readonly stop: MapStopView; readonly at: Point; readonly 
   const { stop: s, open, act } = props;
   const name = s.name ?? "Boss";
   const foe = foeOf(Object.values(game.content.cases).find((c) => c.name === s.name && c.act === act)), first = foe?.traits?.[0];
-  const pays = act === 3 ? "Your old squire, who took your shell and your name eleven years ago. The last fight of the run." : "The last of this act. Win and you are healed, and take one of three relics.";
+  const pays = act === 3 ? "The last fight of the run." : "The last of this act. Win and you are healed, and take one of three relics.";
   const tip = useTip({ title: name, line: pays, ...(first === undefined ? {} : { extra: { key: first.id, wide: 380, node: <div className="m-tells"><dl><div><dt>{first.name}</dt><dd>{first.says}</dd></div></dl></div> } }) });
   const id = foe?.id as string | undefined, pic = useMemo(() => (id === undefined ? undefined : figureOf(id)), [id]);
   const attrs = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": open ? "next" : (s.been ?? "ahead"), style: { left: props.at.x, top: props.at.y } };

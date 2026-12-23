@@ -7,7 +7,6 @@ import type { EndingPanel } from "../../../../packages/core/src/index.ts";
 import { useStore, useSnap } from "../../../../packages/shell/src/app/context.tsx";
 import { AgainButton, ChooseButton } from "../../../../packages/shell/src/ui/Again.tsx";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
-import { TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { EndLine } from "../../../../packages/shell/src/ui/Past.tsx";
 import { howFar } from "../../../../packages/protocol/src/index.ts";
 import { game } from "../../content/index.ts";
@@ -59,7 +58,7 @@ export function Ending(props: Props) {
       <nav className="m-foot">
         <AgainButton label="New run" difficulty={difficulty} send={props.send} className="m-way m-main" />
         <ChooseButton send={props.send} className="m-way" />
-        <TipButton words={{ title: "Title", line: "Back to the title." }} data-control="to-title" data-move-on="title" className="m-way" onClick={() => props.send({ kind: "title" })}>Title</TipButton>
+        <button type="button" data-control="to-title" data-move-on="title" className="m-way" onClick={() => props.send({ kind: "title" })}>Title</button>
       </nav>
       <section className="m-end-deck">
         <header>
@@ -74,7 +73,7 @@ export function Ending(props: Props) {
 
 /** What happened, in one line: who, with what, on which turn, and how far along the road. */
 export function lineOf(won: boolean, last: Last | null, far: string): string {
-  if (last === null) return won ? "Nobody is left on the road." : `You died ${far}.`;
+  if (last === null) return won ? "" : `You died ${far}.`;
   const { by, fight, turn } = last;
   if (won) return last.went ? `${fight} walked out on turn ${turn}.` : `${fight} was the last of them, on turn ${turn}.`;
   if (by === null) return `You died on turn ${turn} of ${fight}, ${far}.`;

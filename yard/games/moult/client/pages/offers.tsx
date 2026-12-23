@@ -19,7 +19,7 @@ import { useTipOn } from "./meaning.tsx";
 import type { Paid } from "./more.ts";
 import { moreOf } from "./more.ts";
 import type { Props } from "./page.tsx";
-import { Beside, FRIEZE, Heading, Page, Way, inAct, keyOf, onPhone, pageObs, roomOf, unitOf } from "./page.tsx";
+import { Beside, FRIEZE, Heading, Page, Way, keyOf, onPhone, pageObs, roomOf, unitOf } from "./page.tsx";
 
 export function Reward(props: Props) {
   const { model, box } = props;
@@ -39,9 +39,9 @@ export function Reward(props: Props) {
   const { fought } = moreOf(o);
   return (
     <Page {...props} region="reward" ground={chest || fought === null ? undefined : placed(groundOf({ enemies: [], case: { id: fought } } as never), o?.run.act === 3)} className="m-offer">
-      {relics.length > 0 && cards.length === 0 && <Beside box={box} act={o?.run.act ?? 1} picture={inAct("chest", model)} from={boss ? 1728 : 836} fromPhone={boss ? null : 480} />}
+      {relics.length > 0 && cards.length === 0 && <Beside box={box} act={o?.run.act ?? 1} picture="page/chest-1" from={boss ? 1728 : 836} fromPhone={boss ? null : 480} />}
       <div className="m-top">
-        <Heading>{cards.length > 0 ? "Take a card" : relics.length > 1 ? (boss ? "Take one of these off it" : "Take one") : "Take it with you"}</Heading>
+        <Heading>{cards.length > 0 ? "Take a card" : relics.length > 1 ? "Take one" : "Take it"}</Heading>
         <PaidOut paid={moreOf(o).paid} />
       </div>
       {cards.length > 0 && (

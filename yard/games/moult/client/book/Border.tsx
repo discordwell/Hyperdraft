@@ -29,11 +29,8 @@ const TRIMS: Readonly<Record<FieldOf, Trim>> = {
   blue: { bar: INK.verdigris, gold: fillet.gold, stop: fillet.gold, mark: lozenge, corner: { d: ROSE, fill: initial.skill, fine: ROSE_IN, line: fillet.lit } },
   dark: { bar: "#33262b", gold: "#b08d4a", stop: BONE, mark: three, corner: { d: SHELL, fill: BONE, fine: RIBS, line: INK.iron } },
 };
-/** How far a ruled line runs on past its corner. */
-const RUN = 9;
-
 /** `k`: how large it is painted; 1 round the miniature of a whole page. `of`: the field it is round. */
-export function Border({ k = 1, drawn = false, of = "gold" }: { readonly k?: number; readonly of?: FieldOf; /** Not painted yet: its lines are ruled, no more. */ readonly drawn?: boolean }) {
+export function Border({ k = 1, of = "gold" }: { readonly k?: number; readonly of?: FieldOf }) {
   const ref = useRef<SVGSVGElement>(null), [size, setSize] = useState<readonly [w: number, h: number]>([0, 0]);
   useLayoutEffect(() => {
     const el = ref.current?.parentElement;
@@ -48,11 +45,6 @@ export function Border({ k = 1, drawn = false, of = "gold" }: { readonly k?: num
   let from = 0;
   const along = (long: number): readonly number[] => { const n = Math.max(1, Math.round((long - 2 * MID) / APART)); return Array.from({ length: n + 1 }, (_, i) => MID + ((long - 2 * MID) * i) / n); };
   const crosses = [...along(w).flatMap((x) => [[x, MID], [x, h - MID]]), ...along(h).slice(1, -1).flatMap((y) => [[MID, y], [w - MID, y]])];
-  if (drawn) return (
-    <svg ref={ref} className="b-border" aria-hidden="true" viewBox={w === 0 ? undefined : `0 0 ${w} ${h}`}>
-      {w > 0 && [0.6, 20.4, 24].map((at) => <path key={at} d={`M${at - RUN} ${at}H${w - at + RUN}M${at - RUN} ${h - at}H${w - at + RUN}M${at} ${at - RUN}V${h - at + RUN}M${w - at} ${at - RUN}V${h - at + RUN}`} fill="none" stroke={INK.line} strokeWidth={1} opacity={0.75} />)}
-    </svg>
-  );
   const corners = [[-45, 0, 0], [45, w, 0], [-135, 0, h], [135, w, h]] as const;
   return (
     <svg ref={ref} className="b-border" aria-hidden="true" viewBox={w === 0 ? undefined : `0 0 ${w} ${h}`}>

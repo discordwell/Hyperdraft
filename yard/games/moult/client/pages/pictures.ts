@@ -2,6 +2,7 @@
 
 /** The pictures the pages draw, by the art table's key: `card/<id>`, `relic/<id>`, `jar/<id>`, `page/<name>`, `scene/<id>`, `event/<id>`, `person/<id>`. */
 export const PLATES: Readonly<Record<string, string>> = {
+  "card/cut": new URL("./pictures/card/cut.webp", import.meta.url).href,
   "relic/horn": new URL("./pictures/relic/horn.webp", import.meta.url).href,
   "person/cheale": new URL("./pictures/person/cheale.webp", import.meta.url).href,
   "person/loy": new URL("./pictures/person/loy.webp", import.meta.url).href,
@@ -22,10 +23,11 @@ export const PLATES: Readonly<Record<string, string>> = {
 };
 
 /** Which of them the book's painter has made; the others are the bare drawings of older ones, until he has. */
-export const PAINTED: ReadonlySet<string> = new Set(["relic/horn", "page/her", "scene/open-4"]);
+export const PAINTED: ReadonlySet<string> = new Set(["card/cut", "relic/horn", "page/her", "scene/open-4"]);
 
 /** How wide each is for its height: one shown whole has a frame of its own shape. */
 export const SHAPES: Readonly<Record<string, number>> = {
+  "card/cut": 1.475,
   "relic/horn": 1.000,
   "person/cheale": 0.504,
   "person/loy": 0.267,
@@ -33,7 +35,7 @@ export const SHAPES: Readonly<Record<string, number>> = {
   "person/pask": 0.505,
   "person/walkelin": 0.417,
   "page/chest-1": 1.500,
-  "page/her": 0.881,
+  "page/her": 0.909,
   "page/rest-1": 1.500,
   "page/shop-1": 1.500,
   "scene/open-1": 1.333,

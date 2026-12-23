@@ -25,10 +25,10 @@ export function Rest(props: Props) {
   const does = (what: string): ActionKey | null => keyOf(props.model.legal, (a) => a.t === "offDuty" && a.what === what);
   return (
     <Page {...props} region="rest" className="m-rest">
-      <Beside box={props.box} act={o.run.act} picture={inAct("rest", props.model)} figures={painted("her", "hero/rest")} from={600} fromPhone={256} />
+      <Beside box={props.box} act={o.run.act} picture={inAct("rest", props.model)} figures={painted("her", "hero/idle")} from={600} fromPhone={256} />
       <Heading>Rest</Heading>
       <div className="m-doings">
-        <Doing k={does("rest")} on="rest" glyph="health" name="Sleep" big={heals === 0 ? "Not hurt" : `+${heals}`} says={heals === 0 ? "You have all your health." : `${hp} to ${hp + heals} of ${maxHp} health.`} />
+        <Doing k={does("rest")} on="rest" glyph="health" name="Sleep" big={heals === 0 ? "Not hurt" : `+${heals}`} says={heals === 0 ? "" : `${hp} to ${hp + heals} of ${maxHp} health.`} />
         <Doing k={upgrades === 0 ? null : does("study")} on="study" glyph="upgrade" name="Upgrade" big={upgrades === 1 ? "1 card" : `${upgrades} cards`} says={upgrades === 0 ? "Every card you have is upgraded." : "For the rest of the run."} />
       </div>
     </Page>
@@ -40,7 +40,7 @@ function Doing(props: { readonly k: ActionKey | null; readonly on: string; reado
     <ActionButton actionKey={props.k} moveOn={props.on} className="m-doing" attrs={{ "data-does": props.on }}>
       <span>{props.name}</span>
       <b><Glyph name={props.glyph} size={60} />{props.big}</b>
-      <span>{props.says}</span>
+      {props.says !== "" && <span>{props.says}</span>}
     </ActionButton>
   );
 }

@@ -102,6 +102,9 @@ const FRONT = `
 const TOLD = `
 .m-plate { position: absolute; z-index: 2; color: ${INK.iron}; }
 .m-told .m-plate { left: calc(96 * var(--u)); right: calc(64 * var(--u)); bottom: calc(34 * var(--u)); height: calc(200 * var(--u)); display: flex; align-items: center; justify-content: space-between; gap: calc(48 * var(--u)); }
+body:has(.m-told) [data-region="page-rules"], .m-told [data-control="rules"], [data-region^="drawer-"]:not([data-region="drawer-settings"]) [data-control="rules"] { display: none; }
+/* What lies under an open drawer is shut to the hand; it does not go pale for that. */
+[inert] .m-page button:not(:disabled) { opacity: 1; }
 .m-told .m-plate[data-bare] { height: calc(56 * var(--u)); justify-content: flex-end; }
 .m-told .m-plate > div { max-width: 38em; display: grid; gap: calc(12 * var(--u)); font-size: max(15px, calc(30 * var(--u))); }
 .m-told p { line-height: 1.26; text-wrap: pretty; }
@@ -257,6 +260,7 @@ const REST = `
 .m-doing[data-does="study"]:not(:disabled) { background: ${INK.lobster}; }
 button.m-doing.m-doing:disabled { opacity: 1; background: ${INK.flake}; color: ${INK.umber}; border: none;  cursor: default; }
 .m-doing b { display: flex; align-items: center; gap: calc(18 * var(--u)); font-family: var(--font-display); font-weight: 700; font-size: max(26px, calc(84 * var(--u))); line-height: 1; white-space: nowrap; }
+.m-doing b:last-child { margin: auto 0; font-size: max(22px, calc(54 * var(--u))); }
 .m-doing b svg { width: calc(78 * var(--u)); height: calc(78 * var(--u)); }
 .m-doing span { font-family: var(--font-body); font-weight: 500; font-size: max(14px, calc(26 * var(--u))); }
 .m-doing > span:first-child { font-family: var(--font-display); font-weight: 600; font-size: max(18px, calc(42 * var(--u))); line-height: 1; }

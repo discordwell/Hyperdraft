@@ -37,6 +37,7 @@ ${P} .m-rest > .m-head { left: 16px; top: 10px; }
 ${P} .m-doings { left: 16px; top: 66px; gap: 10px; }
 ${P} .m-doing, ${P} .m-doing:hover { width: 226px; height: 126px; padding: 10px 16px 12px; }
 ${P} .m-doing b { font-size: 34px; }
+${P} .m-doing b:last-child { font-size: 25px; }
 ${P} .m-doing b svg { width: 32px; height: 32px; }
 
 ${P} .m-offer { padding: 10px 16px 8px; gap: 8px; }

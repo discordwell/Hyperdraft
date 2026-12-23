@@ -42,13 +42,13 @@ export function Title({ box, model, send }: Props) {
       {hook !== null && <p className="m-hook">{hook}</p>}
       <nav>
         {go && (
-          <TipButton words={{ title: "Continue", line: "Go back to your run, where you left it." }} data-control="continue" data-move-on="continue" className="m-way m-main" onClick={() => send({ kind: "continue" })}>
+          <button type="button" data-control="continue" data-move-on="continue" className="m-way m-main" onClick={() => send({ kind: "continue" })}>
             Continue
-          </TipButton>
+          </button>
         )}
-        <TipButton words={{ title: "New run", line: "Choose how hard, then start." }} data-control="new-run" data-move-on="new-run" className={go ? "m-way" : "m-way m-main"} onClick={() => send({ kind: "newRunPage" })}>
+        <button type="button" data-control="new-run" data-move-on="new-run" className={go ? "m-way" : "m-way m-main"} onClick={() => send({ kind: "newRunPage" })}>
           New run
-        </TipButton>
+        </button>
         <TipButton words={SETTINGS_TIP} data-control="settings" className="m-way" onClick={() => send({ kind: "drawer", open: SETTINGS_DRAWER })}>
           Settings
         </TipButton>
@@ -97,12 +97,12 @@ export function NewRun({ box, model, send }: Props) {
         </div>
       )}
       <nav>
-        <TipButton words={{ title: "Start", line: `A new run on ${difficulty === "hard" ? "Hard" : "Regular"}.` }} data-control="start" data-move-on="start" className="m-way m-main" onClick={() => send({ kind: "newRun", difficulty, variant })}>
+        <button type="button" data-control="start" data-move-on="start" className="m-way m-main" onClick={() => send({ kind: "newRun", difficulty, variant })}>
           Start
-        </TipButton>
-        <TipButton words={{ title: "Back", line: "Back to the title." }} data-control="back" className="m-way" onClick={() => send({ kind: "title" })}>
+        </button>
+        <button type="button" data-control="back" className="m-way" onClick={() => send({ kind: "title" })}>
           Back
-        </TipButton>
+        </button>
       </nav>
       <div className="m-before">
         <StreakLine difficulty={difficulty} />

@@ -31,7 +31,6 @@ export function Out(props: { readonly box: Props["box"]; readonly cards: readonl
     return () => removeEventListener("keydown", shut);
   }, []);
   const going = cards.find((c) => c.uid === picked && c.key !== null) ?? null;
-  const backTip = useTip({ title: "Back", line: "Nothing is taken out and nothing is paid." });
   const first = useTip({ title: "Take it out", line: "Pick a card first." });
   const u = unitOf(box);
   const phone = onPhone(box);
@@ -45,7 +44,7 @@ export function Out(props: { readonly box: Props["box"]; readonly cards: readonl
           {props.price}
         </ActionButton>
         {going !== null && !phone && <p>{props.gone}</p>}
-        <div className="m-foot"><button type="button" {...backTip} className="m-way" data-control={WAY_BACK} onClick={props.onBack}>Back</button></div>
+        <div className="m-foot"><button type="button" className="m-way" data-control={WAY_BACK} onClick={props.onBack}>Back</button></div>
       </div>
       <Spread
         cards={cards} keyOf={(c) => c.uid} zone="remove" gap={phone ? 12 : 26 * u} most={phone ? 0.86 : 1.16 * u} least={phone ? 0.62 : 0.8 * u}

@@ -37,7 +37,7 @@ export function Bar(props: Pick<ViewProps<Shape>, "box" | "model" | "send"> & { 
           <BarItem glyph="health" n={`${hp}/${run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${run.maxHp}`} tip={{ title: `Health ${hp} of ${run.maxHp}`, line: "At 0 the run is over. It does not come back between fights." }} />
           <BarItem glyph="gold" n={run.gold} valueOf="gold" label={`Gold ${run.gold}`} tip={{ title: `${run.gold} gold`, line: "Spent at a shop." }} />
           <Strip>
-            {gathers ? <Opens glyph="relic" word="Relics" n={run.relics.length} control="relics" onClick={() => props.send({ kind: "drawer", open: "relics" })} tip={{ title: `Your relics, ${run.relics.length}`, line: "What each of them does." }} /> : <Kept run={run} />}
+            {gathers ? <Opens glyph="relic" word="Relics" n={run.relics.length} control="relics" onClick={() => props.send({ kind: "drawer", open: "relics" })} tip={{ title: `Your relics, ${run.relics.length}`, line: "" }} /> : <Kept run={run} />}
             <Waiting of={o} />
           </Strip>
         </>
@@ -45,8 +45,8 @@ export function Bar(props: Pick<ViewProps<Shape>, "box" | "model" | "send"> & { 
       right={
         <>
           {props.jars !== false && <Jars jars={run.favors ?? []} />}
-          <Opens glyph="deck" word="Deck" n={run.deck.length} control="deck" onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${run.deck.length} cards`, line: "Every card you own." }} />
-          {run.map !== undefined && <Opens glyph="map" word="Map" control="map" here={props.map === true} onClick={() => props.send({ kind: "drawer", open: "map" })} tip={{ title: "The map", line: "Every stop of the act and the ways between them." }} />}
+          <Opens glyph="deck" word="Deck" n={run.deck.length} control="deck" onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${run.deck.length} cards`, line: "" }} />
+          {run.map !== undefined && <Opens glyph="map" word="Map" control="map" here={props.map === true} onClick={() => props.send({ kind: "drawer", open: "map" })} tip={{ title: "The map", line: "" }} />}
         </>
       }
       variant={run.tuning?.name ?? null}

@@ -6,7 +6,6 @@ import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useSnap } from "../../../../packages/shell/src/app/context.tsx";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
-import { TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { game } from "../../content/index.ts";
 import type { CameAt, Told } from "../../mechanics/road.ts";
@@ -96,9 +95,9 @@ export function After(props: Props) {
         <div data-side="gets">{did(at.gets, false)}</div>
       </section>
       <div className="m-foot">
-        <TipButton buttonRef={go} focusOpens={false} words={{ title: "Go on", line: "Back to the road." }} className="m-way" data-control="go-on" data-move-on="event" onClick={() => props.send({ kind: "local", msg: { t: "walkedOn" } })}>
+        <button type="button" ref={go} className="m-way" data-control="go-on" data-move-on="event" onClick={() => props.send({ kind: "local", msg: { t: "walkedOn" } })}>
           Go on
-        </TipButton>
+        </button>
       </div>
     </Page>
   );
