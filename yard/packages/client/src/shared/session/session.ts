@@ -9,7 +9,7 @@
 
 import type { Action, ActionKey, BoardView, CardUid, CaseId, DealId, Difficulty, EndTurnPlan, EnemyId, EnemyUid, EventBlock, Game, GameState, LeadId, LogEntry, Observation, PatternView, TuningName, View } from "@yard/core";
 
-import { NO_DEALS, actionKey, endTurnPlan, enemyPattern, gameForRun, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, scenePattern, seed, spendAction, spendPayload, step, waitingPattern, withOpenStarted } from "@yard/core";
+import { NO_DEALS, actionKey, callerTomorrow, endTurnPlan, enemyPattern, gameForRun, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, scenePattern, seed, spendAction, spendPayload, step, waitingPattern, withOpenStarted } from "@yard/core";
 import type { ClientInfo, RecorderState } from "@yard/protocol";
 import { RunRecorder, actionNames, nameActions, narrate, runLogFromActions, spokenName, stateHash } from "@yard/protocol";
 import type { Replay, ReplayKind } from "../timeline/timeline.ts";
@@ -364,7 +364,7 @@ export class Session {
       hp: after.run.hp,
       ...(before.screen.view === "encounter" ? { turn: before.screen.turn } : {}),
       ...(receipt !== null ? { closeHeal: receipt.heal } : {}),
-      ...(told !== null ? { told: told.told, ...(told.place !== null ? { place: told.place } : {}) } : {}),
+      ...(told !== null ? { told: told.told, ...(told.place !== null ? { place: told.place } : {}), ...(told.dayOff === true ? { dayOff: true } : {}) } : {}),
       ...(lead !== undefined ? { followed: { lead: lead.lead, pays: lead.pays } } : {}),
     };
     const undoable = isUndoable(this.game, legal.action, r.events);
@@ -464,6 +464,11 @@ export class Session {
 
   // -------------------------------------------------------------------------
   // The record (BRIEF 5.13; runlog.ts)
+
+  /** The painting whoever calls tomorrow is met in, or null: fetched this evening, and told to nobody. */
+  tomorrowsRoom(): string | null {
+    return callerTomorrow(this.game, this.state.run)?.at ?? null;
+  }
 
   private record(key: string, action: Action, events: readonly EventBlock[], after: GameState, undoable: boolean, ended: boolean): void {
     const rec = this.recorder;
