@@ -13,8 +13,8 @@ export const DRILLED = Object.fromEntries(Object.keys(CARDS).filter((id) => CARD
 const cards = Object.fromEntries(Object.entries(CARDS).map(([id, K]) => {
   if (id === 'jammed') return [id, { name: 'Jammed', text: 'Does nothing. Cover clears it.', brief: 'Does nothing. Cover clears it.', goes: 'It lies in your hand', tone: '#66708a', cost: 0 }]
   if (id === 'claw') return [id, { name: given.cards.grapple.name, text: 'It holds the great ship it hangs on. Any hit breaks it.', brief: 'It holds the great ship it hangs on.', goes: 'On a great ship', tone: toneOf(CARDS.grapple), pic: 'grapple', cost: 0 }] // no card: what a Grapple is while it hangs there
-  const { name, text, drilled, brief, drilledBrief, goes, short } = given.cards[plain(id)]
-  return [id, { name, text: K.of ? drilled : text, brief: K.of ? drilledBrief : brief, goes, tone: toneOf(K), pic: plain(id), cost: K.cost, ...(short && { short }), ...(K.of && { was: { text, brief, cost: CARDS[K.of].cost } /* what it said before it was refitted: ../board/weld.js */ }) }]
+  const { name, text, drilled, brief, beside = brief, drilledBrief, goes, short } = given.cards[plain(id)]
+  return [id, { name, text: K.of ? drilled : text, brief: K.of ? drilledBrief : brief, goes, tone: toneOf(K), pic: plain(id), cost: K.cost, ...(short && { short }), ...(K.of && { was: { text, brief: beside, cost: CARDS[K.of].cost } /* what it said before it was refitted, with today's number where a number changes (the lead, 2026-12-23): ../board/weld.js */ }) }]
 }))
 export const WORDS = {
   title: given.title, when: ['This turn', 'Next turn', 'The turn after'], hull: 'hull', hullOne: 'hull', first: given.first, offer: given.offer, turn: given.turn, match: given.match.map((l) => l.replace('{ram}', RULES.ram).replaceAll('{cost}', RULES.ramCost)), // match: what is new against a captain
