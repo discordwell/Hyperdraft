@@ -278,9 +278,9 @@ const LOST = `[data-lost] [data-shore] { opacity: 0; transition: opacity .7s eas
 
 /**
  * As a hunt is won her hand goes down out of sight and every number and control goes out, while he falls: what stands then
- * is what stands on the page after it (reward.tsx), which follows with no picture of this one (turns.ts `cleared`).
+ * is what stands on the page after it (reward.tsx), which follows with no picture of this one (turns.ts `cleared`). A phone's has her health in its bar.
  */
-const WON = `[data-won] > :not([data-region="band"], [data-region="run-bar"], [data-in-water]), [data-won] > [data-in-water] > :not([data-region="water"]), [data-won] [data-region="water"] > :not([data-plate-of="${FIG.hero}"]), [data-won] [data-region="piles"] { opacity: 0 !important; transition: opacity calc(.26s * var(--pace)) linear calc(.42s * var(--pace)) !important; }
+const WON = `[data-won] > :not([data-region="band"], [data-region="run-bar"], [data-in-water]), [data-won] > [data-in-water] > :not([data-region="water"]), [data-won] [data-region="water"] > :not([data-plate-of="${FIG.hero}"]), [data-won="phone"] [data-region="water"] > *, [data-won] [data-region="piles"] { opacity: 0 !important; transition: opacity calc(.26s * var(--pace)) linear calc(.42s * var(--pace)) !important; }
 [data-won] > [data-hand] { translate: 0 var(--sinks); transition: translate calc(.38s * var(--pace)) cubic-bezier(.5, 0, .9, .6) calc(.3s * var(--pace)), opacity calc(.12s * var(--pace)) linear calc(.56s * var(--pace)) !important; }`;
 
 /** While a boss is on its way in there is nothing to press yet, and none of it stands lit under the dark: it all comes up with him (board/water.tsx `LOOMS`). */
@@ -435,7 +435,7 @@ function Hunt(props: Props) {
   );
 
   return (
-    <div data-region="fight" data-looms={looming ?? undefined} {...(board.playing && board.maren.hp <= 0 ? { "data-lost": "" } : fallen(board) ? { "data-won": "" } : {})} style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none", ...({ "--pace": paceOf(m.shell.settings) / (store.replayer.progress()?.rate ?? 1), "--sinks": `${box.size.h - l.hand.y}px` } as CSSProperties) }}>
+    <div data-region="fight" data-looms={looming ?? undefined} {...(board.playing && board.maren.hp <= 0 ? { "data-lost": "" } : fallen(board) ? { "data-won": phone ? "phone" : "" } : {})} style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none", ...({ "--pace": paceOf(m.shell.settings) / (store.replayer.progress()?.rate ?? 1), "--sinks": `${box.size.h - l.hand.y}px` } as CSSProperties) }}>
       <style>{LOST + WON}</style>
       {looming !== null && <style>{LOOMS}</style>}
       <RunBar m={m} box={box} send={send} foot={l.bandTop} {...(phone ? { middle: piles } : {})} />
