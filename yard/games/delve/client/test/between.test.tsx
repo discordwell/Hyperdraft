@@ -589,12 +589,31 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
       const at = choicesAt(room, clear);
       const world = Math.round((168 * room.w) / room.h);
       const texel = (x: number) => (x / room.w) * world;
-      const r = homeyard(world, 168, Math.floor(texel(at.x)), Math.floor(texel(clear)));
+      const r = homeyard("fell", world, 168, Math.floor(texel(at.x)), Math.floor(texel(clear)));
       expect(Math.min(...columns(r, ramp(INK.lamp))), `${w}x${h}: the window`).toBeGreaterThan(0);
       const fire = columns(r, ramp(INK.flame));
       expect(Math.min(...fire), `${w}x${h}: the fire`).toBeGreaterThan(texel(room.w - clear - at.x));
       expect(Math.max(...fire), `${w}x${h}: the fire`).toBeLessThan(texel(room.w - clear));
     }
+  });
+
+  // Regression (the coordinator, 2026-12-23): in Acts 2 and 3 a rest stood in Act 1's green meadow, as if the run were back
+  // at its start; Tansy's place had the same fault (trader.test.tsx).
+  it("stands the house and Keld's fire on the act's own ground, three acts, three grounds", () => {
+    const base = frame("rest");
+    const grounds = ([1, 2, 3] as const).map((act) => {
+      const place = placeOfAct(act);
+      const page = pageOf(storeOf({ ...base, inner: { ...base.inner, run: { ...base.inner.run, act } } } as DelveState));
+      expect(page.slice(0, page.indexOf('data-cinema="rest"')), `Act ${act}`).toContain(`data-place="${place}"`);
+      const r = homeyard(place, 300, 168, 30, 60);
+      expect(r.pixels.every(Boolean), `Act ${act}: no texel left bare`).toBe(true);
+      const has = (ink: string) => r.pixels.filter((x) => ramp(ink).includes(x)).length;
+      for (const [thing, ink] of [["the fire", INK.flame], ["the window", INK.lamp], ["the door", INK.wine]] as const) expect(has(ink), `Act ${act}: ${thing}`).toBeGreaterThan(5);
+      return { place, turf: has(INK.hill), pixels: r.pixels.join() };
+    });
+    expect(new Set(grounds.map((g) => g.place)).size).toBe(3);
+    expect(new Set(grounds.map((g) => g.pixels)).size).toBe(3);
+    expect(grounds.map((g) => g.turf > 0)).toEqual([true, false, false]);
   });
 
   it("says what the sleep mended, and gives every legal action a control: each way on, and the forge", () => {

@@ -73,6 +73,20 @@ export function openingOf(step: Pick<Committed<Shape>, "before" | "after" | "sho
 }
 
 /**
+ * How many cards the fight a step opened deals, and which of them are more than the last fight opened with (2026-12-23, the
+ * coordinator: "As a fight opens with a larger hand than the last one had, the card more is seen to come in as the extra
+ * one (once, no words)"). Any other step keeps the count and has none more.
+ */
+export function handOpened(step: Pick<Committed<Shape>, "before" | "after">, local: Pick<Local, "hand">): { readonly hand: number | null; readonly more: readonly number[] } {
+  const was = step.before.inner.screen;
+  const now = step.after.inner.screen;
+  const last = local.hand ?? null;
+  if (now.view !== "encounter" || (was.view === "encounter" && was.case.id === now.case.id)) return { hand: last, more: [] };
+  const uids = now.hand.map((c) => c.uid as unknown as number);
+  return { hand: uids.length, more: last === null || uids.length <= last ? [] : uids.slice(last) };
+}
+
+/**
  * Whether a step went straight on to a fight of this act that the player did not choose: from a page that was not the
  * run page, or from the bunk's as its night was spent (a row of the map with one way on, taken as the step came to it: core
  * run/days.ts `startDay`; LN117 (2)). An act's first fight and its boss open by their own lines, and are not these.
@@ -175,6 +189,7 @@ export const slice: Slice<Shape> = {
     credits: i.local.credits ?? false,
     removed: i.local.removed ?? null,
     removing: i.local.removing ?? false,
+    more: i.local.more ?? [],
     picked: i.local.picked ?? null,
     refused: i.local.refused ?? null,
     shell: i.shell,
@@ -207,12 +222,12 @@ export const slice: Slice<Shape> = {
   // the fight.").
   // A save from before the hints were the device's keeps its hints done too, read beside the device's.
   kept: {
-    write: (local) => ({ healed: local.healed ?? 0, gained: local.gained ?? null }),
+    write: (local) => ({ healed: local.healed ?? 0, gained: local.gained ?? null, hand: local.hand ?? null }),
     read: (raw) => {
       if (typeof raw !== "object" || raw === null) return null;
-      const r = raw as { readonly healed?: unknown; readonly gained?: unknown };
+      const r = raw as { readonly healed?: unknown; readonly gained?: unknown; readonly hand?: unknown };
       const count = (n: unknown): number => (typeof n === "number" && Number.isInteger(n) && n > 0 ? n : 0);
-      return { ...NONE, hintsDone: hintsRead(raw) ?? [], healed: count(r.healed), gained: gainedRead(r.gained) };
+      return { ...NONE, hintsDone: hintsRead(raw) ?? [], healed: count(r.healed), gained: gainedRead(r.gained), hand: count(r.hand) || null };
     },
   },
   // The hints done are the device's, across runs (`Slice.device`; ask G2-device-flags, answered by harness HV-c,
@@ -255,6 +270,7 @@ export const slice: Slice<Shape> = {
       credits: false,
       removed: removedBy(step),
       removing: false,
+      ...handOpened(step, local),
       picked: null,
       refused: null,
     };
