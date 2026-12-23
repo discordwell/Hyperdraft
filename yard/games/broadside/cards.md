@@ -60,7 +60,7 @@ The owner, 23 December: each part is good by itself in most decks, and what it d
 | Second Hangar | Seven ships out, not five (until 23 December each had 1 more hull as well: it was taken 8 of 8 times) | Nothing | 2 |
 | Long Tanks | Every ship goes two spaces further (one until 23 December: taken 0 of 8 times) | A hit on a bay with something in it takes that, and hull as well | 1 |
 | Launch Rail | What is laid on her port bow bay leaves at once | No gun lies there | 1 |
-| Ram | Whoever she pushes aside takes 7, a great ship she rams as well, and it costs her nothing | Her bow begins a match with 2 armor, not 4 | 1 |
+| Ram | Whoever she pushes aside takes 7, a great ship she rams as well, and it costs her nothing (until 23 December her bow began a match with 2 armor, not 4: taken 0 of 7 times) | Nothing | 1 |
 | Magazine | Torpedoes bring 2 more, and each turns once toward him when that brings it there; with the turn of a Torpedo+ that makes two (until 23 December two lay ready in the bow bays and none turned) | Nothing | 1 |
 | Bow Thrusters | Once a fight she swings this turn | An order | 1 |
 | Throttle | Once a turn she goes one more or one less, 1 to 4, for no order (an order until 23 December: taken 1 of 11 times) | Nothing | 1 |

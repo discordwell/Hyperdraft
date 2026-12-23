@@ -301,7 +301,7 @@ function armorOf(s, a, id) {
   return Object.fromEntries(Object.keys(RULES.armor).map((side) => {
     const armor = armorAt(s, side)
     const by = new Map(), takes = []; let through = 0, hull = 0, off = 0; for (const e of a.events) if (e.t === 'hit' && e.to === id && e.side === side) { const k = CARDS[e.by]?.gun ? 'gun' : e.by; by.set(k, (by.get(k) ?? 0) + e.n); through += e.n - e.armor; hull += e.dmg; if (e.card && e.n > e.armor && !takes.includes(e.card)) takes.push(e.card); if (e.plate !== undefined) off++ }
-    return [side, { armor, ...(side === 'bow' && s.him && { of: platesOf({ ...s, worn: 0 }, side), plates: platesOf(s, side), off }), reached: [...by.values()].reduce((x, y) => x + y, 0), by: [...by].map(([id, n]) => ({ id, n })), through, hull, takes }]
+    return [side, { armor, ...(side === 'bow' && s.him && { of: RULES.armor[side], plates: platesOf(s, side), off }), reached: [...by.values()].reduce((x, y) => x + y, 0), by: [...by].map(([id, n]) => ({ id, n })), through, hull, takes }]
   }))
 }
 /** Where a great ship sets out from this turn, and how: Pushers and a Grapple that draws have moved it by then, and a broken Grapple lets it go ahead. */

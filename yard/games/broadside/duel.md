@@ -166,7 +166,7 @@ Counted in 238 matches of the strong player, decks by lot, every captain (23 Dec
 |---|---|---|
 | Second Hangar | saves: two more ships work | 0.8 with 1 more hull on every ship, which went on 23 December; not counted since |
 | Gun Deck | every loaded gun works every turn without an order, within three spaces (since 23 December; before that it gave two guns every turn) | +2.0 (24 pairs, 1.0 either way) |
-| Ram | denies nothing, hits harder | +1.3 (36 pairs, 0.6 either way) |
+| Ram | denies nothing, hits harder | +1.5 in the ram deck (80 pairs, 0.6 either way); −1.9 with 2 armor less at her bow, as it was until 23 December |
 | Standing Patrol, Standing Escort | give one laying before the first turn | 0.4, -0.1 |
 | Magazine | 2 more on every torpedo, and each turns once toward the other great ship | finished torpedo deck, act 3, hull margin a match: −1.6; two lying ready and 2 more, without the turn, −9.3; all three −1.8 (23 December) |
 | Launch Rail | gives a turn: a ship is there a turn sooner | 0.3 |

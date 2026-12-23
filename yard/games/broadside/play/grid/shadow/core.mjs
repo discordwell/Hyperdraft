@@ -172,7 +172,7 @@ export function struck(s, p) { p.hull = (p.hull ?? 1) - 1; if (p.hull <= 0) sunk
 const SIDES = ['stern', 'port', 'bow', 'starboard']
 /** The plates on a side of a great ship, whichever of the two it is, in a match. A bow loses them for good (worn).
  *  The owner, 2026-12-23: "successive damage to the front should strip armor." */
-export const platesOf = (q, side) => Math.max(0, RULES.armor[side] - (side === 'bow' ? (has(q, 'ram') ? PARTS.ram.less : 0) + (q.worn ?? 0) : 0)) + (has(q, 'plates') && (side === 'port' || side === 'starboard') ? PARTS.plates.armor : 0)
+export const platesOf = (q, side) => Math.max(0, RULES.armor[side] - (side === 'bow' ? q.worn ?? 0 : 0)) + (has(q, 'plates') && (side === 'port' || side === 'starboard') ? PARTS.plates.armor : 0)
 const sealing = (s) => (s.seal ? CARDS.seal.armor : 0)
 /** What stands on a side of her: in a match always something, and more while her bays are sealed. */
 export const armorAt = (s, side) => (s.him ? platesOf(s, side) : has(s, 'plates') && (side === 'port' || side === 'starboard') ? PARTS.plates.armor : 0) + sealing(s)

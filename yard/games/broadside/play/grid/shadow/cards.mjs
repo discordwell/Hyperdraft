@@ -77,7 +77,7 @@ export const PARTS = {
   deck2: { out: 7, from: 2 }, // (until 23 December every ship had 1 more hull as well)
   bunkers: { go: 2 }, // go: every ship goes so much further. A hit on a loaded bay costs her hull as well as what lies in it
   catapult: {}, // what is laid on her port bow bay leaves at once, and no gun lies there
-  ram: { hits: 7, less: 2 }, // hits: to whoever she pushes aside, a great ship she rams or a foe that is not crushed, and the ram costs her nothing. less: so much armor her bow is short of, in a match
+  ram: { hits: 7 }, // hits: to whoever she pushes aside, a great ship she rams or a foe that is not crushed, and the ram costs her nothing. (Until 23 December her bow began with 2 armor, not 4. That cost 3.4 hull a match, and she rammed less with the part than without. The lead: "a part for ramming that keeps her from ramming is a part against its own plan.")
   magazine: { hits: 2, turns: 1 }, // on every torpedo of hers: so much more to a hit, and so many turns more (as Torpedo+, and with it two)
   bowTugs: { cost: 1 }, // once a fight the wheel answers this turn, for so many orders
   telegraph: { slow: 1, fast: 4 }, // once a turn a space more or less, for no order

@@ -243,7 +243,7 @@ test('a bow loses one of its plates in every turn in which they stop something, 
       s = rules.now(press(s, 'end')); assert.equal(was - own(s).lights, hull); shoot(s, 0)
     }
     s = rules.now(press(shoot(begin(), 0), 'end')); assert.equal(bow(s).armor, 4, 'nothing came, nothing is gone')
-    s = begin(['ram']); assert.deepEqual([bow(s).armor, bow(s).of], [2, 2]); s = press(shoot(s, 1), 'end'); assert.equal(bow(s).armor, 1)
+    s = begin(['ram']); assert.deepEqual([bow(s).armor, bow(s).of], [4, 4], 'a Ram takes nothing from a bow')
     const old = shoot(begin(), 4); delete old.worn; delete old.him.worn; assert.equal(bow(press(old, 'end')).armor, 3, 'a fight that was saved before goes on')
     s = shoot(begin(), 3); own(s).seal = 1; assert.equal(bow(s).off, 0, 'what the shutters stop leaves the plates whole'); s = shoot(begin(), 4); own(s).seal = 1; assert.equal(bow(s).off, 1)
   }
