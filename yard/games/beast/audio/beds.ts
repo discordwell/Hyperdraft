@@ -18,7 +18,7 @@ export type BedId = "cell" | "deep-cells" | "offices" | "yard" | "boss" | "gate"
 /** A bed as beast pins it: the report's facts, the page and file it comes from, how it is cut, and where it plays. */
 export type BeastBed = {
   readonly id: BedId;
-  /** The built files' name: `<file>.webm`, `<file>.m4a`. */
+  /** The built files' name: `<file>.webm`, `<file>.m4a`. It says how the bed is made, so a machine that has it as it was makes it anew by itself, and one that has it does nothing. */
   readonly file: string;
   readonly title: string;
   readonly author: string;
@@ -46,14 +46,15 @@ const oga = (slug: string, file: string): BeastBed["page"] => ({ site: "oga", pa
 
 /**
  * How far a swell of a fight's bed may stand over the rest of it, dB: under his blows and theirs, never over them. Act 1's
- * rose 11 over, right on a guard's hit, and lay under hearing for half its length (2026-12-23).
+ * rose 11 over, right on a guard's hit, and lay under hearing for half its length (2026-12-23). The files are named by it.
  */
 const EVEN = 4;
 const HOME: ReadonlySet<BedId> = new Set(["cell", "ending"]);
 
 function bed(id: BedId, slug: string, file: string, facts: { readonly title: string; readonly author: string; readonly sha256: string; readonly seconds: number }, plays: string): BeastBed {
   const page = oga(slug, file);
-  return { id, file: id, ...facts, licence: "CC0", evidence: page.page, source: page.file, bus: "music", page, cut: HOME.has(id) ? { kind: "track" } : { kind: "track", even: EVEN }, channels: 2, plays };
+  const even = HOME.has(id) ? null : EVEN;
+  return { id, file: even === null ? id : `${id}-even${even}`, ...facts, licence: "CC0", evidence: page.page, source: page.file, bus: "music", page, cut: even === null ? { kind: "track" } : { kind: "track", even }, channels: 2, plays };
 }
 
 export const BEDS: readonly BeastBed[] = [

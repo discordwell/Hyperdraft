@@ -10,6 +10,7 @@
 import type { AudioBed, AudioSound, BedAt, GameAudio, SoundAsk } from "../../../packages/shell/src/game.ts";
 import { Synth, hashString } from "../../../packages/client/tools/audio/synth.ts";
 import type { BedId } from "../audio/beds.ts";
+import { BEDS as PINNED } from "../audio/beds.ts";
 import type { BeastSound } from "../audio/cues.ts";
 import { closing } from "./script-shots.ts";
 import { PACK_BOSSES, SCRIPT_SOUND, SOUNDS, TURN_SOUND, beatSoundOf, bedFor, busOf, soundOf, touchSound } from "../audio/cues.ts";
@@ -32,14 +33,17 @@ export const SOUND_TABLE: Readonly<Record<BeastSound, AudioSound>> = Object.from
   }),
 ) as Record<BeastSound, AudioSound>;
 
-/** The beds built in this checkout, by bed: each bed's files (`<id>.webm`, `<id>.m4a`), the first the browser plays played. */
+/** Which bed a built file is; one of a bed as it was made before (audio/beds.ts `file`) is none. */
+const BED_OF: ReadonlyMap<string, BedId> = new Map(PINNED.map((b) => [b.file, b.id]));
+
+/** The beds built in this checkout, by bed: each bed's two files, the first the browser plays played. */
 export function bedsOf(built: Readonly<Record<string, string>>): Readonly<Partial<Record<BedId, AudioBed>>> {
   const files = new Map<string, string[]>();
   for (const ext of [".webm", ".m4a"])
     for (const [path, url] of Object.entries(built)) {
       if (!path.endsWith(ext)) continue;
-      const id = path.slice(path.lastIndexOf("/") + 1, -ext.length);
-      files.set(id, [...(files.get(id) ?? []), url]);
+      const id = BED_OF.get(path.slice(path.lastIndexOf("/") + 1, -ext.length));
+      if (id !== undefined) files.set(id, [...(files.get(id) ?? []), url]);
     }
   return Object.fromEntries([...files].map(([id, f]) => [id, { files: f }]));
 }
