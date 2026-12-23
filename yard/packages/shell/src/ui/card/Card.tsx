@@ -819,7 +819,7 @@ export function Card(props: CardProps) {
   const start: Fit = { name: 0, text: Math.max(0, sizes.indexOf(phone ? Math.max(startPx, PHONE.rules) : startPx)), art: 0, tall: 0, names: "under" };
   const words = f.title.trim().includes(" ");
   const nameLeast = props.nameLeast ?? (phone ? PHONE.text : undefined);
-  const names = nameLeast === undefined ? nameSteps(narrow, words) : phoneNameSteps(narrow, words, nameLeast);
+  const names: readonly NameStep[] = [...(slots?.nameFrom?.(w) ?? []).map((px) => ({ px, wrap: false })), ...(nameLeast === undefined ? nameSteps(narrow, words) : phoneNameSteps(narrow, words, nameLeast))];
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: start });
   const fonts = useFontsIn();
   const labels = useSnap().shell.settings.labels;

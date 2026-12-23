@@ -1110,6 +1110,8 @@ export type CardSlots = {
    * between the two is kept unseen, so the words read as the engine says them. Null: they are one sentence after another.
    */
   readonly sides?: (text: string) => readonly CardSide[] | null;
+  /** The sizes a face `w` px wide tries its name at, on one line, before the shell's own (ui/card/name.ts `nameSteps`): for a display face so narrow that a short name stands larger. */
+  readonly nameFrom?: (w: number) => readonly number[];
   /**
    * Whose ink strokes a card's frame: absent or "rarity", an uncommon or rare face in its rarity's ink over the game's
    * `--card-frame`; "game", always the game's (a card wrapper may set it, as the second game's metal frames do), the
