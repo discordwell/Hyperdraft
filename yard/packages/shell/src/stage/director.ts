@@ -1843,11 +1843,19 @@ export class Director {
   /**
    * Down from its leap and home in one go from `t`: thrown off fast, on the ground again for the last of its way; its body
    * straightens from `ends`, over `ms`. Regression (filmed, ask last-train, 2026-12-23): a dog came straight down where it had
-   * bitten, into the one that stood there, and ran home from it a fifth of a second later.
+   * bitten, into the one that stood there, and ran home from it a fifth of a second later. Its blow's drawing hangs back from
+   * its feet, so with its feet at home its body was 200 px past its place, on its neighbour: its front is what comes home,
+   * and the drawing changes as it lands, its front where it was.
    */
   private leapHome(r: Rig, t: number, ends: number, ms?: number): void {
-    const way = this.walkBack(r);
-    r.lunge.to(t, way, 0, ease.soft);
+    const way = Math.max(beat.back, walkMs(Math.max(r.approach, Math.abs(r.lunge.at(t))), this.width));
+    const lands = Math.min(ends, t + LEAPS_HOME.air * way);
+    const front = (pose: string): number => this.env.front?.(r.who, pose) ?? 0.3 * r.height;
+    const off = front(r.rest) - front(r.pose.at(t));
+    r.lunge.to(t, way, off, ease.soft);
+    const at = r.lunge.at(lands) - off;
+    r.lunge.set(lands, at).to(lands, t + way - lands, 0, ease.out);
+    r.pose.cut(lands, r.rest);
     this.arc(r.leap, t, LEAPS_HOME.air * way, 0, LEAPS_HOME.rise * r.height);
     this.comesHome(r, t, Math.max(ends, t + way));
     this.home(r, ends, ms);
@@ -2271,7 +2279,7 @@ export class Director {
       this.springHome(a, recoilAt);
       return;
     }
-    if (!more && a.leap.at(t) !== 0 && a.looks.leaps === true && a.approach > 0 && a.rides === null) {
+    if (!more && a.leap.at(t) !== 0 && a.looks.leaps === true && a.rides === null) {
       a.lunge.set(t, reach);
       this.leapHome(a, recoilAt, t + dur, homeMs);
       return;
