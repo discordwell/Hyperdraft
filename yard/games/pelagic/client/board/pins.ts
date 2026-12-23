@@ -125,7 +125,8 @@ function figurePins(s: Scene): ReadonlyMap<string, Pin> {
       const a = s.actor(id);
       // Its numbers stand under it as big as it is drawn: on a phone one that waits is drawn bigger (stand.ts `roomy`).
       const wide = a !== undefined && s.m.phone && id.startsWith("f") ? Math.max(1, a.s) : 1;
-      return a === undefined ? null : { x: a.x, y: a.y, w: a.w * wide, h: a.h * wide, beside: a.beside, lie: a.lie, fade: a.gone || s.boss.pack.fed.has(a.id) ? 0 : clamp(a.fade) * (1 - s.behind(a)), up: a.up, rides: a.on !== null || a.hangs !== null };
+      return a === undefined ? null : { x: a.x, y: a.y, w: a.w * wide, h: a.h * wide, beside: a.beside, lie: a.lie, // What is written by a hunter's body goes out as it falls.
+        fade: a.gone || s.boss.pack.fed.has(a.id) || (a.end !== null && a.end.hers !== true) ? 0 : clamp(a.fade) * (1 - s.behind(a)), up: a.up, rides: a.on !== null || a.hangs !== null };
     },
     (f, i) => {
       const g = f.riders[i]!;
