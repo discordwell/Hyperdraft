@@ -54,8 +54,8 @@ export type DayOffFacts = {
   readonly off: DayOffKind;
   readonly key: string | null;
   readonly sym: "heal" | "upgrade" | "coin";
-  /** The number beside its symbol: the heal, the upgrades, your gold. */
-  readonly n: string;
+  /** The number beside its symbol: the heal, the upgrades. The shop has none: his purse there read as its price (12-23). */
+  readonly n: string | null;
   readonly title: string;
   readonly line: string;
   readonly whyNot: string;
@@ -90,12 +90,12 @@ export function useDayOff(off: DayOffKind): DayOffFacts {
         : `${place}. You heal ${heal} HP.`
       : off === "study"
         ? `${place}. ${study === null ? "Upgrade cards." : `Upgrade ${study} ${study === 1 ? "card" : "cards"}.`}`
-        : `${place}. Buy cards and relics, or get rid of a card. You have ${obs.run.gold} gold.`;
+        : `${place}. Buy cards and relics, or get rid of a card.`;
   return {
     off,
     key,
     sym: OFF_DUTY_SYM[off],
-    n: off === "rest" ? `+${heal}` : off === "study" ? (study === null ? "" : String(study)) : String(obs.run.gold),
+    n: off === "rest" ? `+${heal}` : off === "study" ? (study === null ? "" : String(study)) : null,
     title: TITLE[off],
     // The owner, 2026-12-06: a day off is looked at before it is taken.
     line: `${line} ${off === "rest" ? "It takes" : off === "study" ? "Looking is free, but your first upgrade takes" : "Looking is free, but buying something or taking out a card takes"} today and one of your days off.`,
@@ -168,6 +168,8 @@ export function DayMark(props: { readonly off: DayOffKind; readonly taken: boole
         {closed}
       </span>
     );
+  // The Fence's own symbol is a dollar: alone in its frame under his hands it read as a slot to pay into.
+  if (!props.taken && props.off === "fence") return null;
   return (
     <span className="day-mark" data-day-mark={props.taken ? "taken" : "look"}>
       <Fact
@@ -195,7 +197,7 @@ export function LookBack() {
 /** The heal Rest gives, before it is taken: the scene, the heal, BACK and REST. */
 function RestLook(props: { readonly frame: Frame }) {
   const d = useDayOff("rest");
-  const heal = Number(d.n.slice(1));
+  const heal = Number(d.n?.slice(1));
   return (
     <Rest frame={props.frame} heal={heal} look>
       <span className="row" style={{ gap: 10, flexWrap: "nowrap" }}>

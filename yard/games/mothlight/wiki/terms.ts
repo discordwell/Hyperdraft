@@ -868,9 +868,9 @@ export const terms: GameTerms = {
       short: "At 0 the run is over. A foe falls when its own is gone.",
       page: [
         `You start with ${eco.maxHp}. It isn't filled up between fights.`,
-        `You heal ${eco.healAfterCase.regular} after each fight, ${pct(eco.restHeal)} of your max health when you rest at a cove, as much again in a warm bed there for ${BED_SAYS}, and ${pct(eco.bossHealMissing.regular)} of what you have lost after a boss.`,
-        ...each(RELICS.heals, (it, n) => `The ${it} heals ${n} more after every fight you win.`),
-        `On Hard a fight heals ${eco.healAfterCase.hard === 0 ? "nothing" : eco.healAfterCase.hard}, and a boss ${pct(eco.bossHealMissing.hard)} of what you have lost.`,
+        `You heal ${pct(eco.restHeal)} of your max health when you rest at a cove, as much again in a warm bed there for ${BED_SAYS}, and ${pct(eco.bossHealMissing.regular)} of what you have lost after a boss (${pct(eco.bossHealMissing.hard)} on Hard).`,
+        `A win that lets your lantern go out heals you ${WICK_TUNING.warm} for each light in it.`,
+        ...each(RELICS.heals, (it, n) => `The ${it} heals ${n} after every fight you win.`),
       ],
       rules: [],
       glyph: "health",
@@ -910,8 +910,7 @@ export const terms: GameTerms = {
       short: `Beat every foe to win it. You get buttons, and one card of ${word(eco.offerSize)} if you want it.`,
       page: [
         `It pays ${pays("normal")} buttons.`,
-        `You heal ${eco.healAfterCase.regular} after it, and ${eco.healAfterCase.hard === 0 ? "nothing" : eco.healAfterCase.hard} on Hard.`,
-        "Win it with exactly 1 energy left and your lantern stays lit.",
+        `Win it with exactly 1 energy left and your lantern stays lit. If not, each light in it heals you ${WICK_TUNING.warm} as it goes out.`,
         "Block, Flame, marks and burned cards are over with the fight. Lost health is not.",
       ],
       rules: ["wick.carry"],
@@ -1013,7 +1012,6 @@ export const terms: GameTerms = {
       short: `Tougher foes, less healing, and ${HARD_JUNK} in your deck.`,
       page: [
         "Every foe has more health and hits harder.",
-        `A fight heals nothing. On Regular it heals ${eco.healAfterCase.regular}.`,
         `After a boss you heal ${pct(eco.bossHealMissing.hard)} of the health you have lost. On Regular it is ${pct(eco.bossHealMissing.regular)}.`,
         `You start with one ${HARD_JUNK}: a card you can't play and can't burn at a shop.`,
       ],
@@ -1058,9 +1056,9 @@ export const terms: GameTerms = {
       id: "healing",
       title: "Healing",
       text: [
-        `Rest at a cove, and you heal ${pct(eco.restHeal)} of your max health, and as much again in a warm bed there, for ${BED_SAYS}. You also heal ${eco.healAfterCase.regular} after each fight, but ${eco.healAfterCase.hard === 0 ? "nothing" : eco.healAfterCase.hard} on Hard.`,
+        `Rest at a cove, and you heal ${pct(eco.restHeal)} of your max health, and as much again in a warm bed there, for ${BED_SAYS}.`,
         `After a boss you heal ${pct(eco.bossHealMissing.regular)} of the health you have lost, or ${pct(eco.bossHealMissing.hard)} on Hard.`,
-        ...each(RELICS.heals, (it, n) => `The ${it} heals ${n} more after every fight you win.`),
+        ...each(RELICS.heals, (it, n) => `The ${it} heals ${n} after every fight you win.`),
       ].join("\n"),
       asks: ["heal", "healing", "health back", "recover", "regain health", "restore health"],
     },

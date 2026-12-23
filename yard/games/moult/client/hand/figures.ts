@@ -56,5 +56,5 @@ export function figuresOf(id: string, tier: number, words: string): readonly Car
   return about === undefined ? [] : [{ glyph: about }];
 }
 
-/** Whether a card says more than its first figure: then it is worth a look before it is played. */
-export const saysMore = (words: string): boolean => !/^(?:Deal \d+ damage|Gain \d+ (?:Shell|Might|energy)|Draw (?:a|\d+) cards?)\.$/.test(words.trim());
+/** Whether a card says more than its first figure: then it is worth a look before it is played. How often Might counts is in the figure already, whether she has any or not. */
+export const saysMore = (words: string): boolean => !/^(?:Deal \d+ damage|Gain \d+ (?:Shell|Might|energy)|Draw (?:a|\d+) cards?)\.(?:\s*(?:\(Might\s×\d+\)|Might counts (?:twice|\w+ times)\.))?$/.test(words.trim());

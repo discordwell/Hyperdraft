@@ -261,12 +261,11 @@ describe("a step's log, read", () => {
       said(LINE, LINE_EV.landed, 0),
       said(LINE, LINE_EV.ultimate, 1),
       said(DEBT, DEBT_EV.letGo, 1),
-      said(DEBT, DEBT_EV.seen, 1),
       block([said(LINE, LINE_EV.rode, 4), said(LINE, LINE_EV.held, 8), said(LINE, LINE_EV.held, 16), acts("Bailiff", [hit(-5)]), acts("Trooper", [hit(-3)]), said(LINE, LINE_EV.grip, 0), said(LINE, LINE_EV.wipedOut, 4), said(LINE, LINE_EV.decayed, 2)]),
       said(DEBT, DEBT_EV.bailiff, 1, 7),
       said(LINE, LINE_EV.skated, 1),
     ]);
-    expect([r.landed, r.closingHit, r.held, r.grip, r.wipedOut, r.decayed, r.letGo, r.seen, r.lost, r.skated]).toEqual([1, 4, 16, 1, true, 2, 1, 1, 8, true]);
+    expect([r.landed, r.closingHit, r.held, r.grip, r.wipedOut, r.decayed, r.letGo, r.lost, r.skated]).toEqual([1, 4, 16, 1, true, 2, 1, 8, true]);
     expect(r.ultimates).toEqual(["grind"]);
     expect(r.bailiffs).toEqual([7]);
     expect(r.lostTo(new Set(["Bailiff"]))).toBe(5);
