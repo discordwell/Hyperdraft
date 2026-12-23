@@ -190,7 +190,8 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
     const base = own.current?.getBoundingClientRect();
     for (const { zone } of rows) {
       for (const { id, ghost } of zone) {
-        const r = ghost ? null : play.el(`thing:${id}`)?.querySelector('.fi-drawn')?.getBoundingClientRect();
+        const it = ghost ? null : play.el(`thing:${id}`), away = stood.current.has(id) && it?.getAnimations?.().some((a) => a.id === 'blow'); // it bursts where it hangs, not where it struck
+        const r = away ? null : it?.querySelector('.fi-drawn')?.getBoundingClientRect();
         const card = board.cards[id];
         if (r?.width && base && card) stood.current.set(id, { x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height, draw: card.draw, debt: card.debt ?? 0 });
       }
@@ -241,7 +242,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
   const theirs = board.phase !== 'deal' && board.active === 'foe';
   return (
     <Here.Provider value={play as unknown as Play}>
-    <div ref={own} className="fi" data-own-light="" data-own-shown="" data-mine={coming?.by === 'you' && coming.source === table.shows?.id && !table.page?.watch ? '' : undefined} data-turn={theirs ? 'foe' : 'you'} data-closing={burst ? '' : undefined} data-rate={rate} data-phone={lay.phone ? '' : undefined} data-phase={board.phase} style={{ '--u': `${lay.u}px`, '--ledge': `${lay.H - lay.ledge}px`, '--hand': Math.max(4, board.you.hand.length) } as CSSProperties}>
+    <div ref={own} className="fi" data-beat={beat?.kind} data-own-light="" data-own-shown="" data-mine={coming?.by === 'you' && coming.source === table.shows?.id && !table.page?.watch ? '' : undefined} data-turn={theirs ? 'foe' : 'you'} data-closing={burst ? '' : undefined} data-rate={rate} data-phone={lay.phone ? '' : undefined} data-phase={board.phase} style={{ '--u': `${lay.u}px`, '--ledge': `${lay.H - lay.ledge}px`, '--hand': Math.max(4, board.you.hand.length) } as CSSProperties}>
       {[0, 1, 2, 3].map((r) => <Weathered key={r} on={r === rate} src={picture(`street-${lay.phone ? 'phone' : 'desk'}${r}`)} />)}
       <Crowd key={rate} lay={lay} rate={rate} />
       <Light lay={lay} on={theirs ? 'foe' : 'you'} />

@@ -324,7 +324,7 @@ function hears({ is, step, beat, after, before, usual }: Moment<DuelBoard>): Cue
     case 'use': return [{ voice: 'spell', gain: -4 }];
     case 'works': {
       const weather = weatherOf(card?.name);
-      return weather ? [{ voice: weather }] : null;
+      return weather && weather !== 'ring' && weather !== 'quake' ? [{ voice: weather }] : null; // those two are heard as they go off (Blow.tsx)
     }
     case 'negate': case 'nothing': return [{ voice: 'undone' }];
     case 'guess': return null; // Guessed says it, with the stamp

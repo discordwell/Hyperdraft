@@ -2,7 +2,7 @@
 import { expect, it } from 'vitest';
 import { tellingOf } from '../../pace';
 import type { Beat, Step } from '../../types';
-import { beat } from './beat';
+import { beat, flight } from './beat';
 import type { Card, KinBoard } from './types';
 
 const LATE = 9; // so many parts of the pace have gone by since the person did anything
@@ -34,4 +34,12 @@ it('says from whom what is hurt without a blow gets it', () => {
   expect(sent({ kind: 'attack', id: 'a1', on: 'b1', n: 0 }, { kind: 'hurt', id: 'b1', n: 2 }, { kind: 'hurt', id: 'b2', n: 2 }, { kind: 'hurt', id: 'a1', n: 1 })).toEqual([undefined, { from: 'b1', to: 'b2' }, { from: 'b1', to: 'a1' }, undefined]);
   expect(sent({ kind: 'fall', id: 'b2' }, { kind: 'hurt', id: 'a1', n: 2 })).toEqual([{ from: 'b2', to: 'a1' }, undefined]);
   expect(sent({ kind: 'charm', who: 'you', id: 'x' }, { kind: 'hurt', id: 'b1', n: 2 })).toEqual([undefined, undefined]);
+});
+
+it('never sets off before the moment it flies in, however short that is', () => {
+  for (let ms = 0; ms <= 1200; ms += 5) {
+    const { sets, takes } = flight(ms, 0.45, 160, 300);
+    expect(sets).toBeGreaterThanOrEqual(0);
+    expect(sets + takes).toBeCloseTo(ms);
+  }
 });

@@ -139,7 +139,7 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
       const { does, n } = doesOf(top, top.card ? card(top.card) : undefined), mark = SPELLS[does] ?? null, much = Number(n) || 2, wide = own.current?.clientWidth || 1;
       const falls = mark ? top.targets.flatMap((t) => { const at = box(t) ?? was.places.get(t); return at ? [{ t, x: at.x, y: at.y }] : []; }) : [];
       if (falls.length) say(does === 'burn' ? 'burn' : does === 'grow' ? 'grow' : does === 'back' ? 'pull' : 'snip', { pan: (falls[0].x / wide) * 1.2 - 0.6, after: does === 'burn' && was.places.has(top.id) ? 0.1 : 0, gain: does === 'burn' ? Math.min(3, much * 0.6 - 1.5) : 0 });
-      const from = does === 'burn' ? was.places.get(top.id) : undefined, flew = from ? 130 : 0; // a card that nobody saw lie there was let go of where it falls
+      const from = does === 'burn' ? was.places.get(top.id) ?? (top.kind === 'spell' ? undefined : was.places.get(top.card ?? '')) : undefined, flew = from ? 130 : 0; // a card that nobody saw lie there was let go of where it falls
       if (falls.length) there.current = performance.now() + flew + 60;
       draw(falls.map(({ x, y }) => ({ mark: mark!, x, y, dx: from ? from.x - x : 0, dy: from ? from.y - y : 0, n: null, size: does === 'burn' ? 1 + Math.min(0.5, much * 0.08) : 1.1, late: flew, flew })));
       if (!still()) for (const { t, x, y } of falls) {

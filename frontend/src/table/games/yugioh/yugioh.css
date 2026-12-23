@@ -14,9 +14,17 @@
 
 /* ---- hollows and cords */
 .yg-pits, .yg-cords { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.yg-pits { opacity: .42; transition: opacity .22s; } /* hollows are seen when there is something to put in them */
+.yg-court:is([data-picks], [data-lands], [data-asked]) .yg-pits { opacity: 1; }
 .yg-bed { fill: rgb(38 42 66 / .2); }
 .yg-bank { fill: rgb(24 28 52 / .34); }
+.yg-lit { fill: none; stroke: rgb(255 252 240 / .6); stroke-width: 1.6; stroke-linejoin: round; }
 .yg-pits g[data-side=foe] .yg-bed { fill: rgb(9 32 34 / .3); }
+.yg-pits g[data-side=foe] .yg-lit { stroke: rgb(214 246 226 / .42); }
+/* the storm gets under what lies there */
+.yg-court:has(> .yg-sky [data-kind=storm] [data-wide]) .yg-back .yg-body { animation: yg-rattle .14s linear infinite alternate; }
+.yg-court:has(> .yg-sky [data-kind=storm] [data-wide]) .yg-back:nth-child(odd) .yg-body { animation-delay: -.09s; }
+@keyframes yg-rattle { from { translate: -1px calc(-5 * var(--s)); rotate: -1.6deg; } to { translate: 2px calc(-13 * var(--s)); rotate: 1.9deg; } }
 .yg-pits g[data-open] .yg-bed { fill: rgb(20 22 48 / .55); stroke: var(--yg-gold); stroke-width: 2.5; }
 .yg-cords path { fill: none; stroke-width: calc(9 * var(--s)); stroke-linecap: round; stroke: #6d2b6b; opacity: .8; transition: opacity .16s; }
 .yg-cords path[data-tone=spell] { stroke: #17706d; }
@@ -30,6 +38,8 @@
 .yg-block.t-thing[data-acting] { scale: none; z-index: auto; }
 .yg-body { position: absolute; inset: 0; transition: transform .26s cubic-bezier(.2, .8, .25, 1); }
 .yg-body[data-held] { z-index: 6; pointer-events: none; }
+.yg-back[data-away] .yg-body { visibility: hidden; } /* it is held up: its hollow is empty until it comes back */
+.yg-face.yg-spent { position: absolute; z-index: 14; pointer-events: none; }
 .yg-body[data-goes] { z-index: 6; transition: transform .3s cubic-bezier(.3, .1, .2, 1.2); }
 .yg-shade, .yg-sides { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
 .yg-shade { z-index: -1; }
@@ -39,7 +49,7 @@
 .yg-court[data-sun=dusk] .yg-shade path[data-sun=noon] { opacity: 0; }
 .yg-front { fill: var(--front); }
 .yg-side-face { fill: var(--side); }
-.yg-grain { fill: url(#yg-grain); opacity: .28; mix-blend-mode: multiply; }
+.yg-grain { fill: url(#yg-grain); opacity: .28; } /* black where the stone is dark, clear where it is light: what `multiply` would make of it, which cost a render pass for each block in every picture */
 .yg-top { position: absolute; left: 0; top: 0; transform-origin: 0 0; background: var(--top); box-shadow: inset 0 0 0 calc(1.4 * var(--s)) var(--edge); overflow: hidden; }
 .yg-paint { position: absolute; inset: 0; margin: calc(8 * var(--s)); overflow: clip; background: var(--front); box-shadow: 0 0 0 calc(1.5 * var(--s)) var(--cut); }
 .yg-paint .t-painting { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
@@ -108,7 +118,7 @@
 /* ---- a turn begins */
 .yg-court[data-deals] :is(.t-hand-card, .yg-theirs-card) { opacity: 0; }
 .yg-water { position: absolute; left: 0; right: 0; z-index: -4; pointer-events: none; }
-.yg-water i { position: absolute; top: calc(-3 * var(--s)); width: calc(120 * var(--s)); height: calc(6 * var(--s)); border-radius: 50%; background: radial-gradient(closest-side, #fff 10%, rgb(190 244 255 / .8) 40%, transparent); opacity: 0; animation: yg-glints 6.4s ease-in-out infinite; }
+.yg-water i { position: absolute; top: calc(-3 * var(--s)); width: calc(120 * var(--s)); height: calc(6 * var(--s)); border-radius: 50%; background: radial-gradient(closest-side, #fff 10%, rgb(190 244 255 / .8) 40%, transparent); opacity: 0; animation: yg-glints 6.4s steps(9) infinite; } /* a step is a tenth of a second, the same tenth for all of them */
 .yg-sweep { position: absolute; left: 0; right: 0; top: var(--water); z-index: 5; height: 56%; opacity: 0; will-change: transform, opacity; background: linear-gradient(transparent, rgb(255 226 140 / .3) 34%, rgb(255 240 190 / .42) 56%, rgb(255 253 238 / .9) 64%, transparent 69%); pointer-events: none; }
 .yg-sweep[data-side=foe] { top: auto; bottom: calc(100% - var(--water)); background: linear-gradient(transparent 28%, rgb(44 22 84 / .82) 36%, rgb(74 44 120 / .56) 46%, rgb(74 44 120 / .34) 66%, transparent); }
 .t-table:has(.yg) .t-banner { place-items: start center; padding-top: var(--yg-water); animation: yg-called .95s both; }
@@ -160,6 +170,8 @@
 .yg-life-floor .t-then { display: none; }
 .yg-life-floor .t-stat[data-change] .t-now { opacity: 1; }
 .yg-loss { position: absolute; left: 50%; transform-origin: 0 50%; top: 86%; z-index: 7; padding: .16em .3em .06em; background: var(--yg-red); color: #fff3df; font: 400 calc(62 * var(--s))/1 Nib, var(--t-font); box-shadow: 0 .12em 0 #741020, 0 .3em .4em rgb(20 20 50 / .4); transform: translateX(-50%); white-space: nowrap; animation: yg-in .16s; }
+.yg-life[data-side=foe] .yg-loss { left: calc(100% + 6 * var(--s)); top: 16%; transform: none; }
+.yg-life[data-side=you] .yg-loss { left: 0; top: 97%; transform: none; }
 .yg-loss[data-good] { background: #1c7a5e; box-shadow: 0 .12em 0 #0f4d3b, 0 .3em .4em rgb(20 20 50 / .4); }
 .yg-loss[data-open] { background: var(--yg-chip); color: var(--yg-red); box-shadow: inset 0 0 0 .07em var(--yg-red), 0 .3em .4em rgb(20 20 50 / .4); }
 .yg-loss[data-open][data-good] { color: #1c7a5e; box-shadow: inset 0 0 0 .07em #1c7a5e, 0 .3em .4em rgb(20 20 50 / .4); }
@@ -200,7 +212,7 @@
 
 /* ---- a card as a slab: the hand, the panels, held up */
 .yg-face { --top: #f3ecdf; --front: #cfc3ae; --cut: rgb(28 33 64 / .3); --edge: #fffaf0; position: relative; display: block; width: 100%; aspect-ratio: 1 / 1.32; container-type: inline-size; background: var(--top); box-shadow: inset 0 0 0 1px var(--edge), 0 5px 0 var(--front), 0 12px 16px rgb(20 20 50 / .4); color: #1c2140; }
-.yg-face[data-tone=foe] { --top: #9c4b55; --front: #7d3640; --cut: rgb(44 8 24 / .5); --edge: #b9636c; }
+.yg-face[data-tone=foe], .t-announce-back .yg-face { --top: #9c4b55; --front: #7d3640; --cut: rgb(44 8 24 / .5); --edge: #b9636c; }
 .yg-face[data-tone=spell] { --top: #259c97; --front: #115654; --edge: #45b8b2; }
 .yg-face[data-tone=trap] { --top: #7d3479; --front: #421846; --edge: #a0539b; }
 .yg-face .yg-face-art { position: absolute; inset: 0; }
@@ -260,7 +272,8 @@
 /* ---- blows: `--light` is the monster's own colour */
 .yg-blow { position: absolute; inset: 0; z-index: 13; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .yg-core { fill: #fffbe8; }
-.yg-glow { fill: var(--light); stroke: var(--light); stroke-width: 14; stroke-linejoin: round; opacity: .75; }
+.yg-glow { fill: var(--light); stroke: var(--light); stroke-width: 9; stroke-linejoin: round; opacity: .5; }
+.yg-halo { fill: none; stroke: var(--light); stroke-width: 26; stroke-linejoin: round; opacity: .22; }
 .yg-stroke { transform-box: fill-box; transform-origin: 0 100%; animation: yg-cut .34s cubic-bezier(.2, .7, .3, 1) calc(var(--meets) - .1s + var(--w, 0s)) both; }
 .yg-jaw { animation: yg-jaw .4s cubic-bezier(.6, 0, .4, 1) calc(var(--meets) - .17s) both; }
 .yg-jaw .yg-stroke { animation: none; }
@@ -274,14 +287,14 @@
 /* the light where the two meet: there at once, whole for as long as the picture stands */
 .yg-flare { transform-box: fill-box; transform-origin: 50% 50%; animation: yg-flare .3s var(--meets) both; }
 @keyframes yg-cut { 0% { transform: scale(.05); opacity: 0; } 30% { transform: none; opacity: 1; } 62% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes yg-flare { 0% { transform: scale(.7); opacity: 0; } 1%, 24% { transform: scale(1) rotate(0deg); opacity: 1; } 100% { transform: scale(1.35) rotate(9deg); opacity: 0; } }
+@keyframes yg-flare { 0% { transform: scale(.55); opacity: 0; } 1% { transform: scale(.7); opacity: 1; } 28% { transform: scale(1.02); opacity: 1; } 100% { transform: scale(1.3); opacity: 0; } }
 @keyframes yg-jaw { 0% { transform: translateY(-84px); opacity: 0; } 42%, 70% { transform: translateY(-14px); opacity: 1; } 100% { transform: translateY(-22px); opacity: 0; } }
 @keyframes yg-fire { 0% { transform: scale(.4, .06); opacity: 0; } 8% { opacity: 1; } 32% { transform: scale(1, 1); opacity: 1; } 60% { transform: scale(1.06, .98); opacity: 1; } 100% { transform: scale(1.1, 1.05); opacity: 0; } }
 @keyframes yg-flash { 0% { opacity: 0; } 10%, 40% { opacity: 1; } 25% { opacity: .2; } 60% { opacity: .9; } 100% { opacity: 0; } }
 @keyframes yg-flies { from { transform: translateY(var(--d)) rotate(-160deg); opacity: 0; } 12%, 96% { opacity: 1; } to { transform: none; opacity: 0; } }
 @keyframes yg-surge { 0% { transform: translateY(var(--d)) scaleX(.4); opacity: 0; } 25% { opacity: 1; } 50% { transform: none; opacity: 1; } 100% { transform: translateY(-34px); opacity: 0; } }
 @keyframes yg-curl { 0% { stroke-dashoffset: 190; opacity: 1; } 60% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: -190; opacity: 0; } }
-@keyframes yg-burst { 0% { transform: scale(.15); opacity: 1; } 50% { opacity: 1; } 100% { transform: scale(1.15); opacity: 0; } }
+@keyframes yg-burst { 0% { transform: scale(.15); opacity: 0; } 1% { opacity: 1; } 50% { opacity: 1; } 100% { transform: scale(1.15); opacity: 0; } }
 
 /* ---- the great cards */
 .yg-sky, .yg-weather { position: absolute; inset: 0; z-index: 10; overflow: clip; pointer-events: none; }
@@ -295,24 +308,28 @@
 .yg-weather[data-kind=flood] i:last-child { top: var(--water); transform-origin: 50% 0; background: linear-gradient(rgb(15 88 130 / .82), rgb(46 160 196 / .86) 91%, rgb(226 250 255 / .95)); }
 .yg-weather[data-kind=flood] i::before { content: ''; position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: calc(34 * var(--s)); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 34'%3E%3Cpath d='M0 34V20C18 4 34 2 52 13 62 19 74 24 92 14 112 2 128 0 150 12 168 22 186 28 206 16 226 6 242 8 260 20V34Z' fill='%23e6fbff'/%3E%3C/svg%3E") 0 0 / calc(260 * var(--s)) 100%; }
 .yg-weather[data-kind=flood] i:last-child::before { bottom: auto; top: calc(100% - 1px); transform: scaleY(-1); }
-.yg-weather[data-kind=storm] svg { width: calc(230 * var(--s)); height: calc(230 * var(--s)); fill: none; stroke: #f0fff9; stroke-width: 7; stroke-linecap: round; animation: yg-whirl .85s cubic-bezier(.3, .2, .6, 1) both; }
-.yg-weather[data-kind=storm] [data-wide] svg { width: calc(1300 * var(--s)); height: calc(620 * var(--s)); stroke-width: 4; }
 .yg-weather[data-kind=hole] span::before { content: ''; position: absolute; left: 0; top: 0; width: calc(320 * var(--s)); height: calc(290 * var(--s)); border-radius: 50%; background: radial-gradient(#05030f 52%, #3a1a66 63%, rgb(150 90 255 / .5) 67%, transparent 71%); transform: translate(-50%, -50%); animation: yg-hole 1.16s cubic-bezier(.3, 0, .4, 1) both; } /* it closes on what it has taken (Shards.tsx) */
 .yg-weather[data-kind=hole] [data-wide]::before { width: calc(1150 * var(--s)); height: calc(900 * var(--s)); }
 .yg-weather:is([data-kind=bolts], [data-kind=swords]) svg { height: calc(330 * var(--s)); width: calc(330 * var(--s)); color: #fff7cf; filter: drop-shadow(0 0 12px #ffd84a); transform: translate(-50%, -84%); animation: yg-strikes .6s cubic-bezier(.5, 0, .9, .5) both; animation-delay: inherit; }
 .yg-weather[data-kind=swords] svg { transform: translate(-50%, -50%) rotate(180deg); animation: yg-drops .7s cubic-bezier(.5, 0, .9, .5) both; }
-.yg-weather[data-kind=ring] span::before { content: ''; position: absolute; width: calc(360 * var(--s)); height: calc(330 * var(--s)); border-radius: 50%; border: calc(34 * var(--s)) solid #ff9a2e; box-shadow: 0 0 calc(40 * var(--s)) #ff5a1f, inset 0 0 calc(40 * var(--s)) #ffe08a; transform: translate(-50%, -50%); animation: yg-ring .7s cubic-bezier(.1, .7, .3, 1) both; }
-.yg-weather[data-kind=quake] svg { width: calc(330 * var(--s)); height: calc(330 * var(--s)); fill: #fff4cf; stroke: #ff7a1f; stroke-width: 8; stroke-linejoin: round; animation: yg-burst .6s cubic-bezier(.1, .8, .3, 1) both; }
-.yg-weather[data-kind=quake] span svg { transform: none; margin: calc(-165 * var(--s)); }
+.yg-weather[data-kind=ring] svg { width: calc(440 * var(--s)); height: calc(420 * var(--s)); }
+.yg-iron { fill: #171923; stroke: #4a4e5f; stroke-width: 3; animation: yg-closes calc(var(--beat) * .86) cubic-bezier(.5, 0, .9, .6) both; }
+.yg-iron circle { fill: none; stroke: #20222d; stroke-width: 26; }
+.yg-iron circle:nth-child(2) { stroke: #767b90; stroke-width: 4; }
+.yg-iron circle:nth-child(3) { stroke: #ff7a1f; stroke-width: 9; animation: yg-glows calc(var(--beat) * .86) both; }
+.yg-bang { fill: #fffbe8; animation: yg-bang .36s calc(var(--beat) * .86) cubic-bezier(.1, .7, .4, 1) both; }
+.yg-weather[data-kind=quake] svg { width: calc(480 * var(--s)); height: calc(480 * var(--s)); fill: #fffbe8; animation: yg-burst .5s calc(var(--beat) * .86) cubic-bezier(.1, .8, .3, 1) both; }
+.yg-weather[data-kind=quake] span svg { transform: none; margin: calc(-240 * var(--s)); }
 .yg-weather[data-kind=moon] span::before { content: ''; position: absolute; width: calc(230 * var(--s)); height: calc(230 * var(--s)); border-radius: 50%; box-shadow: inset calc(46 * var(--s)) calc(18 * var(--s)) 0 #fff3b8; transform: translate(-50%, -50%); animation: yg-moon .8s both; }
 @keyframes yg-mirror { from { transform: translateY(0); opacity: 0; } 25% { opacity: 1; } to { transform: translateY(-190%); opacity: 0; } }
 @keyframes yg-mirror-down { from { transform: translateY(-60%); opacity: 0; } 25% { opacity: 1; } to { transform: translateY(120%); opacity: 0; } }
 @keyframes yg-flood { 0% { transform: scaleY(0); opacity: 1; } 45%, 62% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(1); opacity: 0; } }
-@keyframes yg-whirl { 0% { transform: translate(-50%, -50%) rotate(-240deg) scale(.4); opacity: 0; } 30%, 70% { opacity: 1; } 100% { transform: translate(-50%, -50%) rotate(140deg) scale(1.15); opacity: 0; } }
 @keyframes yg-hole { 0% { transform: translate(-50%, -50%) scale(0) rotate(0); } 34%, 76% { transform: translate(-50%, -50%) scale(1) rotate(90deg); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(0) rotate(200deg); opacity: 1; } }
 @keyframes yg-strikes { 0% { opacity: 0; } 10% { opacity: 1; } 25% { opacity: .2; } 40% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes yg-drops { 0% { transform: translate(-50%, -190%) rotate(180deg); opacity: 0; } 45%, 75% { transform: translate(-50%, -50%) rotate(180deg); opacity: 1; } 100% { transform: translate(-50%, -50%) rotate(180deg); opacity: 0; } }
-@keyframes yg-ring { from { transform: translate(-50%, -50%) scale(.2); opacity: 1; } 60% { opacity: 1; } to { transform: translate(-50%, -50%) scale(1.4); opacity: 0; } }
+@keyframes yg-closes { 0% { transform: scale(2.1) rotate(-70deg); opacity: 0; } 14% { opacity: 1; } 56% { transform: scale(.94); opacity: 1; } 64%, 99% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
+@keyframes yg-glows { 0%, 56% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes yg-bang { 0% { transform: scale(.4); opacity: 0; } 1% { opacity: 1; } 40% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1.35); opacity: 0; } }
 @keyframes yg-moon { 0% { opacity: 0; transform: translate(-50%, -20%) rotate(-40deg); } 40%, 65% { opacity: 1; transform: translate(-50%, -50%); } 100% { opacity: 0; transform: translate(-50%, -60%); } }
 
 /* ---- the question */
@@ -424,7 +441,7 @@
 .t-table .t-announce-card .t-announce-words { margin-top: 14px; border-radius: 3px; }
 .t-held-card .yg-face { box-shadow: inset 0 0 0 1px var(--edge), 0 8px 0 var(--front); }
 
-@keyframes yg-glints { 0%, 18%, 60%, 100% { opacity: 0; transform: translateX(-30%) scaleX(.3); } 32% { opacity: .95; transform: scaleX(1); } 46% { opacity: .5; transform: translateX(30%) scaleX(.7); } }
+@keyframes yg-glints { 0%, 18.75%, 60.9375%, 100% { opacity: 0; transform: translateX(-30%) scaleX(.3); } 32.8125% { opacity: .95; transform: scaleX(1); } 46.875% { opacity: .5; transform: translateX(30%) scaleX(.7); } }
 @keyframes yg-called { 0% { opacity: 0; transform: translateY(calc(34 * var(--s))) scale(.94); } 15% { opacity: 1; transform: translateY(calc(-9 * var(--s))); } 25%, 78% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(calc(16 * var(--s))); } }
 @keyframes yg-in { from { opacity: 0; } }
 @keyframes yg-rise { from { opacity: 0; transform: translateY(60px); } }
@@ -436,7 +453,7 @@
 @keyframes yg-from-below { from { transform: translateY(calc(120 * var(--s))); opacity: 0; } }
 @keyframes yg-turn { from { transform: perspective(900px) rotateY(180deg) scale(.6); } }
 @keyframes yg-beckon { 50% { transform: translateY(-3px); } }
-@media (prefers-reduced-motion: reduce) { .yg-dusk, .yg-shade path { transition: none; } .yg-water { display: none; } .t-table:has(.yg) .t-banner { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .yg-back .yg-body { animation: none !important; } .yg-dusk, .yg-shade path { transition: none; } .yg-water { display: none; } .t-table:has(.yg) .t-banner { animation: none; } }
 
 /* ---- a phone */
 .yg[data-phone] .yg-question { inset: auto 0 24px; justify-items: center; padding: 0 8px; }
@@ -465,7 +482,9 @@
 .yg[data-phone] .yg-life[data-side=you] .yg-more { left: 104px; bottom: -26px; }
 .yg[data-phone] .yg-stance { padding: 9px 12px; transform: translate(-50%, -100%); font-size: 25px; }
 .yg[data-phone] .yg-life:has(.yg-danger) { z-index: 3; }
-.yg[data-phone] .yg-loss { left: 0; top: 96%; transform: none; font-size: 30px; }
+.yg[data-phone] .yg-loss { left: 0; top: 74%; transform: none; font-size: 30px; }
+.yg[data-phone] .yg-life[data-side=foe] .yg-loss { left: calc(100% + 4px); top: 12%; }
+.yg[data-phone] .yg-life[data-side=you] .yg-loss { top: 90%; }
 .yg[data-phone] .yg-life:has(.yg-loss) { z-index: 15; }
 .yg[data-phone] .yg-mon .yg-strength { margin-left: 0; }
 .yg[data-phone] .yg-pad { z-index: 5; }
@@ -481,6 +500,7 @@
 /* What is played lies at the side, over one monster at most, and is gone while you choose: its name and words stand below. */
 .yg[data-phone] .yg-chain { --edge: 68px; left: auto; right: 10px; top: 25%; width: 116px; }
 .yg[data-phone] [data-picks] .yg-chain:not([data-under]) { display: none; }
+.yg[data-phone] [data-picks]:has(.yg-chain:not([data-under])) .yg-back[data-away] .yg-body { visibility: visible; }
 .yg[data-phone] .yg-back .yg-chip { font-size: 12px; }
 .yg[data-phone] .yg-hand .t-hand-card { top: 10px; }
 .yg[data-phone] .yg-pick { width: 92px; }

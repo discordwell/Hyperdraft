@@ -337,10 +337,9 @@
 .cats-end-garden h2 { display: flex; gap: .26em; }
 .cats-end-garden h2 > span { display: flex; }
 .cats-end-garden h2 i { display: block; font-style: normal; transform-origin: 50% 86%; }
-.cats-end-garden p { font-size: calc(44px * var(--s)); }
 .cats-end[data-won=false] h2 { color: #d9d6ea; }
 .cats-end[data-won=false] h2 > :last-child > :last-child { transform-origin: 88% 82%; rotate: 17deg; } /* the last letter leans */
-.cats-end-lap { display: grid; grid-template-columns: 1fr minmax(0, calc(690px * var(--s))) 1fr; align-items: center; gap: calc(36px * var(--s)); box-sizing: border-box; padding: calc(32px * var(--s)) calc(30px * var(--s)) calc(8px * var(--s)) calc(216px * var(--s)); }
+.cats-end-lap { left: 0; bottom: 0; display: grid; grid-template-columns: 1fr minmax(0, calc(690px * var(--s))) 1fr; align-items: center; gap: calc(36px * var(--s)); box-sizing: border-box; padding: calc(32px * var(--s)) calc(30px * var(--s)) calc(8px * var(--s)) calc(216px * var(--s)); }
 .cats-end-record { grid-column: 1; font-weight: 700; font-size: max(13px, calc(18px * var(--s))); text-shadow: 0 1px 3px rgb(20 22 70 / .9), 0 0 8px rgb(20 22 70 / .7); }
 .cats-end-patch { grid-column: 2; box-sizing: border-box; padding: calc(9px * var(--s)) calc(20px * var(--s)); border-radius: calc(14px * var(--s)); background: #fdf6e4; color: #3a2d45; text-align: center; outline: max(1.5px, calc(2px * var(--s))) dashed #c43f63; outline-offset: calc(-6px * var(--s)); box-shadow: 0 calc(3px * var(--s)) calc(8px * var(--s)) rgb(15 10 50 / .45); }
 .cats-end-patch .cats-story-rounds { height: calc(100px * var(--s)); }
@@ -355,8 +354,8 @@
 .cats-ending .cats-end-ways > .t-end-again:hover { background: #d54d71; }
 .cats-ending .cats-end-ways > button:active { transform: translateY(1px) scale(.98); }
 .cats-ending .cats-end-ways > button:focus-visible { outline: 3px solid #ffe08a; outline-offset: 2px; }
-.cats-end[data-phone] .cats-end-garden { flex-direction: column; gap: 5px; }
-.cats-end[data-phone] .cats-end-garden p { font-size: 22px; }
+.cats-end[data-phone] .cats-end-garden { gap: 12px; }
+.cats-end[data-phone] .cats-end-garden:not([data-flat]) { flex-direction: column; gap: 5px; }
 .cats-end[data-phone] .cats-end-lap { display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 7px; padding: 12px 8px 7px; }
 .cats-end[data-phone] .cats-end-record { display: none; }
 .cats-end[data-phone] .cats-end-patch { padding: 7px 9px 8px; border-radius: 10px; outline-offset: -4px; }
