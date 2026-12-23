@@ -116,7 +116,7 @@ const content: Content = {
   // The crew who speak at the seams between acts and in the chart's row scenes (seams.ts).
   people: indexById(PEOPLE),
   // A scene's narration is the story's narrator's lines alone (seams.ts marks each); Daisy's own words are drawn under
-  // her name. Regression (A1 unit chart): The First Switch printed her "Where does it go?" as narration.
+  // her name. Regression (A1 unit chart): The First Switch printed a line of hers as narration.
   narration: "marked",
   leads: indexById(LEADS),
   flags: indexById(FLAGS),
