@@ -26,14 +26,14 @@ import { game } from "../content/index.ts";
 import { FIGHTS } from "../content/keys.ts";
 import { strikeName } from "../mechanics/fall/payload.ts";
 import { unknownAt, wayCards } from "../mechanics/fall/gang.ts";
-import { deckView } from "../mechanics/fall/home.ts";
+import { advised, byHand, deckView } from "../mechanics/fall/home.ts";
 import { theHunter } from "../mechanics/fall/floor.ts";
 import { fallOf, fallRunOf } from "../mechanics/state.ts";
 import { isRefused, parseAct, parseHow } from "../mechanics/how.ts";
 import type { FallPayload, Order, StrikeRef, Thing } from "../mechanics/types.ts";
 import { COLOUR_WORD, FALL } from "../mechanics/types.ts";
 import type { ClientKey, Kept, OrderChoice, PgAction, PgObs, PgState, Shape, TurnView } from "./shape.tsx";
-import { KEY, draftOf, mechOf, readKey } from "./shape.tsx";
+import { KEY, draftOf, mechOf, moveKey, readKey } from "./shape.tsx";
 import { cameBy, lookedOn, sameStep, toldBy } from "./told.ts";
 import { turnedBy } from "./turned.ts";
 import type { TurnKeys } from "./turn.tsx";
@@ -79,7 +79,8 @@ export function safely(d: FallPayload | null, inner: GameState): FallPayload | n
 }
 
 /** A state of the pack's as this engine holds it: every follower waiting, no spend step. */
-const held = (inner: GameState): PgState => ({ inner, draft: redraft(null, inner), spending: false });
+/** Every run on the page is played by hand: she is asked who stays home for a card she takes (mechanics/fall/home.ts). */
+const held = (inner: GameState): PgState => ({ inner: { ...inner, run: byHand(inner.run) }, draft: redraft(null, inner), spending: false });
 
 // ---- the legal actions ---------------------------------------------------------------------------------------------
 
@@ -343,6 +344,9 @@ function turnRoute(start: PgState, target: FallPayload): { readonly keys: readon
   return { keys: out, state: q };
 }
 
+/** Whom the advice leaves at home for a card just taken: a player of the pack's has no view of its own on it, and its deck would only grow. */
+const stays = (s: PgState): number | null => advised(played(s.inner), s.inner.run, fallRunOf(s.inner.run));
+
 /**
  * Each of the pack's keys as this engine's, stepped on a copy so each later key meets the state the earlier made. A key
  * this engine refuses is handed on as it is: the player is asked again from where the keys lead.
@@ -361,6 +365,13 @@ function route(s: PgState, keys: readonly string[]): ActionKey[] {
     const r = stepOf(q, key as ActionKey);
     if (r.ok) q = r.state;
     out.push(key as ActionKey);
+    for (let uid = stays(q); uid !== null; uid = stays(q)) {
+      const home = moveKey(uid, "home");
+      const sent = stepOf(q, home);
+      if (!sent.ok) break;
+      q = sent.state;
+      out.push(home);
+    }
   }
   return out;
 }

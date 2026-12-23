@@ -31,7 +31,7 @@ import { FALL } from "../mechanics/types.ts";
 import { faceOf, glyphOfCard, headOf } from "./cards.tsx";
 import { LINE_W } from "./frame.ts";
 import type { Model, PgObs, Shape, Went } from "./shape.tsx";
-import { ART, THING, pageObs, placeOf } from "./shape.tsx";
+import { ART, THING, moveKey, pageObs, placeOf } from "./shape.tsx";
 
 /** "Nip", "Nip and Scraps", "Nip, Scraps and Whisk". */
 const listed = (names: readonly string[], last = "and"): string => (names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} ${last} ${names.at(-1)}`);
@@ -64,9 +64,6 @@ type Row = "home" | "down";
 const OTHER: Readonly<Record<Row, Row>> = { home: "down", down: "home" };
 /** `data-drop` of each row. */
 export const DECK_DROP: Readonly<Record<Row, string>> = { home: "deck:home", down: "deck:down" };
-
-/** The setting that moves a card to a row (mechanics/fall/home.ts `homeMenu`). */
-export const moveKey = (uid: number, to: Row): ActionKey => `setting:${FALL}:${to}:${uid}` as ActionKey;
 
 /**
  * Who is hunted next, in the map's own words: the marks of the nearest fights the ways open now lead to. None where the

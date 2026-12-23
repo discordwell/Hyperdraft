@@ -30,7 +30,7 @@ import type { Body, EatView, FallView, FollowerView, HunterView, KinView, MealVi
 import type { StrikePart, StrikerAhead } from "../mechanics/fall/block.ts";
 import type { DeckView } from "../mechanics/fall/home.ts";
 import type { CardKind, Colour, FallPayload, KinBlock, ManaCost, OrderKind, RingAhead, StingAhead, StrikeRef, Thing, Told, Way as PlayWay } from "../mechanics/types.ts";
-import { FALL_EV, parsePayload, payloadText } from "../mechanics/types.ts";
+import { FALL, FALL_EV, parsePayload, payloadText } from "../mechanics/types.ts";
 
 export type { Body, CardKind, Colour, EatView, FallPayload, FallView, StrikePart, FollowerView, KinBlock, KinView, ManaCost, OrderKind, PlayWay, StrikerAhead, StrikeRef, Thing, Told };
 
@@ -313,6 +313,9 @@ export type Ahead = {
   readonly doubt: boolean;
   readonly verdict: "wins" | "dies" | null;
 };
+
+/** The setting that moves a card home, or down with the rest (mechanics/fall/home.ts `homeMenu`). */
+export const moveKey = (uid: number, to: "home" | "down"): ActionKey => `setting:${FALL}:${to}:${uid}` as ActionKey;
 
 /** Between fights: the settings with their `now`, taken by key (core lists them outside `legal`; this client's `legal` adds them, so each has its control). */
 export type GangView = { readonly settings: readonly SettingView[] };

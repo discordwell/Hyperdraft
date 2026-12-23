@@ -18,10 +18,11 @@ import { fresh, id, offered } from "../../test/helpers/run.ts";
 import { Water } from "../../test/helpers/water.ts";
 import { FALL } from "../../mechanics/types.ts";
 import { faceOf } from "../cards.tsx";
-import { DECK_WORDS, huntsAhead, moveKey } from "../deck.tsx";
+import { DECK_WORDS, huntsAhead } from "../deck.tsx";
 import { GANG_DRAWER } from "../gang.tsx";
 import client from "../index.tsx";
 import type { PgObs, PgState, Shape } from "../shape.tsx";
+import { moveKey } from "../shape.tsx";
 
 const still: Clock = { now: () => 0, loop: () => undefined, frozen: () => true };
 const enter = (s: GameState): PgState => client.engine.pack!.enter!(s) as PgState;

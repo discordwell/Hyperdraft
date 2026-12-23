@@ -469,6 +469,8 @@ export type FallRun = {
   home: number[];
   /** Those of her first cards she put back in the deck herself: they are as chosen as one she took. */
   readonly kept?: readonly number[];
+  /** Only in a run played by hand, which is asked who stays home for a card taken (home.ts): how many she took at this stop, and who stayed for them. */
+  readonly asks?: { readonly taken: number; readonly sent: readonly number[] };
   cast: Record<string, number>;
   fed: string[];
   practised: number;
