@@ -6,7 +6,8 @@
 //   node games/moult/players/bouts.ts play --from before.jsonl --cases a2_nine,a2_robber --dial number_nine.hp=400 > bouts.jsonl
 //   node games/moult/players/bouts.ts read bouts.jsonl
 //
-// `--give ";silk;horn,oil,card.twogrew"`: the same again with these relics and cards put into every deck, one set after the other.
+// `--give ";silk;horn,oil,card.twogrew+"`: the same again with these relics and cards put into every deck, one set after the other. A set that
+// begins with `whole:NAME,` is a deck of its own, played in place of the run's, with the run's health.
 
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -78,8 +79,14 @@ if (mode !== "read" && part < 0) {
       const kept = structuredClone(b.state) as GameState;
       let state: GameState = deal === 0 ? kept : { ...kept, run: { ...kept.run, seed: seed(b.seed * 1000 + deal) } };
       const sim = { game, state, log: createLog(false) };
-      for (const x of give.split(",").filter(Boolean)) {
-        if (x.startsWith("card.")) createCard(state.run, x.slice(5) as never, 0, "run" as never, "start");
+      const things = give.split(",").filter(Boolean);
+      if (things[0]?.startsWith("whole:") === true) {
+        for (const uid of Object.keys(state.run.deck)) delete (state.run.deck as Record<string, unknown>)[uid];
+        state.run.relics.length = 0;
+        things.shift();
+      }
+      for (const x of things) {
+        if (x.startsWith("card.")) { const [, card, up] = /^card\.(\w+)(\+?)$/.exec(x)!; createCard(state.run, card as never, up === "+" ? 1 : 0, "run" as never, "start"); }
         else if (!(state.run.relics as readonly string[]).includes(x)) giveRelic(sim, x as never);
       }
       const from = state.run.hp;
@@ -92,7 +99,7 @@ if (mode !== "read" && part < 0) {
         state = went.state;
       }
       const lost = state.screen.screen === "encounter" || (state.screen.screen === "over" && (state.screen as { result: string }).result === "lost");
-      say({ dial: dials[d]!, give, pilot: b.pilot, seed: b.seed, id, from, to: lost ? 0 : state.run.hp, turns, moults });
+      say({ dial: dials[d]!, give: /^whole:(\w+)/.exec(give)?.[1] ?? give, pilot: b.pilot, seed: b.seed, id, from, to: lost ? 0 : state.run.hp, turns, moults });
     }
   }
 } else {
