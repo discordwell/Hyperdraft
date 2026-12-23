@@ -138,6 +138,8 @@ const RULES: Readonly<Record<string, string>> = {
   doors: sign(arch("ochre", "umber2"), face(48, 60, 22)),
   // A crossbow, strung.
   loads: sign(w("umber", 15, 48, 92, 48, 30), w("ochre", 13, 6, 46, 18, 26, 48, 18, 78, 26, 90, 46), L(5, 8, 48, 48, 64, 88, 48), k("slate", 40, 18, 48, 2, 56, 18, 48, 24)),
+  // A match, lit.
+  lit: sign(w("umber", 13, 48, 92, 48, 56), m("red", 48, 4, 48, 4, 64, 24, 72, 44, 62, 62, 48, 66, 34, 62, 24, 44, 32, 24), m("ochre", 48, 28, 48, 28, 58, 44, 56, 56, 48, 60, 40, 56, 38, 44)),
   // Shears.
   barbers: sign(w("slate", 15, 34, 62, 72, 8), w("slate", 15, 62, 62, 24, 8), o("umber", 24, 74, 16), o("umber", 72, 74, 16), dot("bone", 24, 74, 7), dot("bone", 72, 74, 7), dot("ink", 48, 41, 4)),
   // A needle, and the thread out of it.

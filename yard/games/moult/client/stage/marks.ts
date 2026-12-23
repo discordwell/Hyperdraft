@@ -99,6 +99,8 @@ const RULES: GlyphSet = {
   doors: { svg: line(ARCH, 2.6) + cut(round(12, 14.4, 6)), title: "Is the door" },
   // A barrel on a rest, and the ball.
   loads: { svg: cut(`M9.4 4.6H22.6V13.4H9.4ZM5.8 3.2H8.2V14.8H5.8Z${round(2.8, 9, 2.1)}M14.6 14.8H17.8L22 22.8H18.8L16.2 17.8L13.6 22.8H10.4Z`), title: "Loads" },
+  // A match, lit.
+  lit: { svg: cut("M12 1.2C15.4 4.8 17 7 17 9.6A5 5 0 0 1 7 9.6C7 7 8.6 4.8 12 1.2ZM12 7.4C10.8 8.8 10.2 9.4 10.2 10.4A1.8 1.8 0 0 0 13.8 10.4C13.8 9.4 13.2 8.8 12 7.4ZM10.4 15.6H13.6V22.8H10.4Z"), title: "Fires, alive or dead" },
   // Shears.
   barbers: { svg: line("M7.6 15.6L18 1.6M16.4 15.6L6 1.6", 2.8) + line("M6 15.8A3 3 0 1 1 5.99 15.8ZM18 15.8A3 3 0 1 1 17.99 15.8Z", 2.3), title: "Trims you" },
   // A needle, and the thread out of it.
@@ -213,7 +215,7 @@ const WAITS: GlyphSet = {
 
 /** The same thing done or standing, by another name: the state is its rule's own number. */
 const SAME: Readonly<Record<string, string>> = {
-  bodiesLeft: "bodies", grave: "buries", ways: "either", on: "stays", headless: "walks", eggs: "broods", count: "knocks", took: "robs", red: "cooks", loaded: "loads", next: "wNext", again: "wTwice", keeps: "strikesFirst",
+  bodiesLeft: "bodies", grave: "buries", ways: "either", on: "stays", headless: "walks", eggs: "broods", count: "knocks", took: "robs", red: "cooks", loaded: "loads", next: "wNext", again: "wTwice", keeps: "strikesFirst", primed: "lit",
 };
 const ALL: GlyphSet = { ...RULES, ...STATES, ...WAITS };
 /** Each mark there is, once (tools/outlines.mjs --marks). */

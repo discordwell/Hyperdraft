@@ -222,7 +222,7 @@ function tookIn(events: readonly LogEntry[]): Took {
 type Heeds = { readonly foe: number; readonly says: string };
 const HEEDS: Readonly<Record<string, string>> = { squirts: "Your Shell will not count double", shuts: "It shuts, and no blow comes", looksAway: "Its next run is not doubled", blowStops: "The blow stops here" }, STAYS_OPEN = "It stays open";
 
-/** What struck her as she fell in the middle of her turn, by the foe whose rule it was: the fight that keeps count is gone with her. */
+/** What struck her as the fight ended in the middle of her turn, by the foe whose rule it was, whether she fell or the last of them did: the fight that keeps count is gone. */
 function lastHits(events: readonly LogEntry[]): Readonly<Record<number, number>> {
   const by: Record<number, number> = {};
   let foe: number | undefined;
@@ -246,7 +246,7 @@ function triesOf(state: GameState, before: Observation): Required<Pick<Tried, "t
     // A play that draws is not told: what comes off the pile is not hers to know yet.
     if (!r.ok || walk(r.events, drew)) continue;
     const dies = r.state.screen.screen !== "encounter" && r.state.run.hp <= 0;
-    const back = r.state.screen.screen !== "encounter" ? (dies ? lastHits(r.events) : {}) : Object.fromEntries(Object.entries(struckIn(r.state.screen.enc)).flatMap(([uid, n]) => ((now) => (now > 0 ? [[uid, now]] : []))(n - (had[Number(uid)] ?? 0))));
+    const back = r.state.screen.screen !== "encounter" ? lastHits(r.events) : Object.fromEntries(Object.entries(struckIn(r.state.screen.enc)).flatMap(([uid, n]) => ((now) => (now > 0 ? [[uid, now]] : []))(n - (had[Number(uid)] ?? 0))));
     answers[l.key as string] = back;
     const took = tookIn(r.events);
     // What a moult leaves is `climb`'s to say.

@@ -1,5 +1,5 @@
 // What beasts of the later rooms do that is no blow in its turn, each set off by what a strong hand does on turns 1 and 2: the
-// Barber-Surgeon sews up whoever ends a turn in Shell. Of each: the rule, its sign, and that what the page says it costs is what it costs.
+// Barber-Surgeon sews up whoever ends a turn in Shell, the Master Gunner fires as it falls. Of each: the rule, its sign, and that what the page says it costs is what it costs.
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
@@ -81,5 +81,38 @@ describe("Barber-Surgeon", () => {
     const sewn = next(start(60)), { said, is } = cost(sewn, MOULTS);
     expect(said).toBe(is);
     expect(is - cost(next(moult(start(60))), MOULTS).is).toBe(20);
+  });
+});
+
+describe("Master Gunner", () => {
+  const gunner = (state: GameState): number => foe(state, "master_gunner").uid;
+  /** Before it, so much Shell on her and Might: it has loaded once as she comes in, or twice more with each turn she lets go by. */
+  const start = (cards: readonly string[], shell: number, turns = 0): GameState => {
+    let state = facing("a3_embrasure", cards, 200, 1);
+    for (let i = 0; i < turns; i++) { state = ended(state); }
+    foe(state, "doorhead").hp = 0.5;
+    enc(state).enemies = enc(state).enemies.filter((e) => (e.enemy as string) === "master_gunner");
+    foe(state, "master_gunner").hp = 1;
+    Object.assign(enc(state).player, { energy: 9, block: shell });
+    return state;
+  };
+  const loaded = (state: GameState): number => seen(state).enemies[0]!.traits!.find((t) => (t.id as string) === "loaded")!.n!;
+
+  it("fires as it falls in the turn it is to fire, and Shell stops of it what it can", () => {
+    const full = start(["cut", "plate"], 45, 2);
+    expect([shows(full, "master"), signs(full, "master").includes("primed"), loaded(full)]).toEqual(["fires", true, 60]);
+    const dead = step(game, full, legalActions(game, full).find(({ action }) => card(full, "cut", gunner(full))(action))!.action);
+    expect(dead.ok && full.run.hp - dead.state.run.hp).toBe(15);
+  });
+
+  it("does not on a turn it loads; and does once a moult has made it fire", () => {
+    const loads = start(["cut", "plate"], 45);
+    expect([shows(loads, "master"), signs(loads, "master").includes("primed")]).toEqual(["loads", false]);
+    const shed = moult(loads), n = loaded(shed);
+    expect([shows(shed, "master"), signs(shed, "master").includes("primed")]).toEqual(["lunge", true]);
+    for (const [state, lost] of [[loads, 0], [shed, n]] as const) {
+      const dead = step(game, state, legalActions(game, state).find(({ action }) => card(state, "cut", gunner(state))(action))!.action);
+      expect(dead.ok && state.run.hp - dead.state.run.hp).toBe(lost);
+    }
   });
 });

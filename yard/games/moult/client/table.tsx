@@ -332,11 +332,14 @@ export const countChips = (counts: readonly Count[], foe: number): StatusChip[] 
 /** A beast's live count, and the rule of its own that it is the count of (mechanics/beasts.ts `marks`): they are one mark. */
 const COUNTS_OF: Readonly<Record<string, string>> = { bodiesLeft: "bodies", on: "stays", steps: "pit", cast: "dresses", grave: "buries", ways: "either", edge: "waits", eggs: "broods", headless: "walks", count: "knocks", counted: "door", took: "robs", red: "cooks", loaded: "loads", half: "mended", keeps: "strikesFirst", down: "wears", line: "heads", sewn: "sews" };
 
+/** When a blow comes that does not wait for the turn's end: said in words in the sign over its head (overhead.ts `SAYS`). */
+const COMES: ReadonlySet<string> = new Set(["primed"]);
+
 /** A foe's own rules as marks under it: each with its number now, where it keeps one, and its words. */
 export function traitChips(e: EnemyView): StatusChip[] {
   const all = e.traits ?? [];
   // Its orders stand on the page in words, and the blow of next turn over its head (`laterOf`).
-  const own = all.filter((t) => !all.some((r) => r.id === COUNTS_OF[t.id]) && t.id !== "order" && t.id !== "orderNext" && !(t.id === "next" && t.n !== undefined));
+  const own = all.filter((t) => !all.some((r) => r.id === COUNTS_OF[t.id]) && !COMES.has(t.id) && t.id !== "order" && t.id !== "orderNext" && !(t.id === "next" && t.n !== undefined));
   return own.map((t) => {
     const live = all.find((x) => COUNTS_OF[x.id] === t.id);
     const n = live?.n ?? t.n;
@@ -383,7 +386,7 @@ function chipOf(p: PartView, i: IntentView): IntentChip {
 }
 
 /** The blow that comes a turn later, where a rule of its own tells it and its move does not: one it only puts off, the door's behind which it stands. */
-export const laterOf = (traits: EnemyView["traits"]): Intent["chips"] => (traits ?? []).flatMap((t) => (t.id === "next" && t.n !== undefined ? [{ glyph: "winds", n: t.n, times: 1, tip: `${t.name}: ${t.says}` }] : []));
+export const laterOf = (traits: EnemyView["traits"]): Intent["chips"] => (traits ?? []).flatMap((t): IntentChip[] => (t.id === "next" && t.n !== undefined ? [{ glyph: "winds", n: t.n, times: 1, tip: `${t.name}: ${t.says}` }] : COMES.has(t.id) ? [{ glyph: t.id, n: null, times: 1, tip: `${t.name}: ${t.says}` }] : []));
 /** A blow that her Shell does not stop, or that no cast standing before her takes, says so beside its number. */
 export function passing(parts: readonly PartView[], stands: boolean): Intent["chips"] {
   const has = (...flags: readonly string[]): boolean => parts.some((p) => p.part === "hit" && p.flags?.some((f) => flags.includes(f)) === true);

@@ -87,3 +87,29 @@ it("the hit that breaks the lid says what comes out from behind it, and how hard
   expect(blow).toBeDefined();
   expect(open.says).toBe(`It comes out, and hits for ${blow} next turn`);
 });
+
+// The shot of a Master Gunner killed in the turn it fires: 40 or 60 on whoever has just climbed out (2026-12-23).
+it("each card that would kill the Master Gunner says what it fires as it falls, and what of that reaches her", () => {
+  const start = newRun(game, { seed: seed(4), difficulty: "hard", relics: [], deck: [...Array.from({ length: 4 }, () => ({ card: "cut", upgraded: false })), { card: "plate", upgraded: false }] } as never);
+  startEncounter({ game, state: start, log: createLog(false) }, { caseId: "a3_embrasure" as CaseId, soured: false, street: null });
+  if (start.screen.screen !== "encounter") throw new Error("no fight");
+  const { enc } = start.screen, gunner = enc.enemies.find((e) => (e.enemy as string) === "master_gunner")!;
+  enc.enemies = [gunner];
+  Object.assign(enc.player, { energy: 9, block: 15 });
+  const told = (state: typeof start) => {
+    const o = engine.observe(state) as Tried;
+    return engine.legal(o).filter((l) => l.key.startsWith("play:")).map(({ key }) => {
+      const r = engine.step(state, key);
+      if (!r.ok) throw new Error("not played");
+      return { falls: o.tries![key]![gunner.uid] === 0, at: o.answers![key]![gunner.uid], reaches: o.hers![key]!.health, lost: state.run.hp - r.state.run.hp };
+    });
+  };
+  gunner.hp = 1;
+  // It loads: nothing comes, whoever falls. In the turn it fires, 40, and 25 of them past her Shell, on the cards that kill it and on no other.
+  expect(new Set(told(start).map((x) => JSON.stringify(x)))).toEqual(new Set([{ falls: true, reaches: 0, lost: 0 }, { falls: false, reaches: 0, lost: 0 }].map((x) => JSON.stringify(x))));
+  Object.assign(gunner, { intent: { ...gunner.intent, action: "fires" } });
+  expect(new Set(told(start).map((x) => JSON.stringify(x)))).toEqual(new Set([{ falls: true, at: 40, reaches: 25, lost: 25 }, { falls: false, reaches: 0, lost: 0 }].map((x) => JSON.stringify(x))));
+  // It would kill her.
+  start.run.hp = 5;
+  expect(told(start).filter((x) => x.at === 40 && x.reaches === 5 && x.lost === 5)).toHaveLength(4);
+});

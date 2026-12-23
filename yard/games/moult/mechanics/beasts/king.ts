@@ -21,6 +21,8 @@ export type KingRule =
   | { readonly is: "doors"; readonly on: string; readonly then: string; readonly shell: number; readonly least: number }
   /** What each turn puts in, and how many it fires at once. */
   | { readonly is: "loads"; readonly on: string; readonly n: number; readonly full: number }
+  /** The move it is to fire in; its lunge is one too. */
+  | { readonly is: "lit"; readonly on: string; readonly n: number }
   | { readonly is: "barbers"; readonly heals: number }
   /** The move in which it sews. */
   | { readonly is: "sews"; readonly on: string }
@@ -117,6 +119,18 @@ function fastens(a: At): void {
 /** It has made a move that is a blow, since it came or became what it is. */
 const hasStruck = (a: At, r: { readonly but: readonly string[] }): boolean => Object.keys(a.mine.made).some((move) => !r.but.includes(move));
 
+/** What it fires as it falls, statuses and all; 0 in a turn in which it is not to fire. */
+const shotOf = (a: At, r: { readonly on: string }): number => { const move = shows(a.e); return move === r.on || move === LUNGE ? a.hits(move).n : 0; };
+function goesOff(a: At, r: { readonly on: string; readonly n: number }): void {
+  const n = shotOf(a, r);
+  if (n === 0 || a.mine.done) return;
+  a.mine.done = true;
+  say(a, "goesOff", n, "Fires as it falls.");
+  // One that is off the board already has nothing of its own standing on it any more.
+  const here = enemyByUid(a.es, a.e.uid) !== null;
+  dealHit(a.es, { src: "enemy", enemy: a.e.uid }, unit(a.e), PLAYER, r.n * (a.mine.n + 1) + (here ? 0 : a.e.statuses.grit), true);
+}
+
 /** What no hit takes it below, as a mark of its own. */
 const notBelow = (a: At, says: string) => ({ id: "keeps", name: "Not below", n: quarterOf(a.e), says }) as const;
 
@@ -205,6 +219,14 @@ export const KING: Table<KingRule> = {
     acted: (a, r, move) => void (a.mine.n = move === r.on ? a.mine.n + 1 : 0),
     marks: (a, r) => [{ id: "loaded", name: "In the claw", n: r.n * (a.mine.n + 1), says: "What it fires if you moult now." }, ...(shows(a.e) === r.on && a.mine.n + 1 === r.full - 1 ? nextBlow(a, "fires", { n: a.mine.n + 1 }) : [])],
     worth: (a, r) => -0.4 * r.n * a.mine.n,
+  },
+  // done: it has gone off. 2026-12-23: it was always dead on the turn its shot was to come, so nobody had to ask when to kill it.
+  lit: {
+    words: { name: "Fires, alive or dead", says: () => "In a turn in which it is to fire, killing it does not stop the shot: it comes as it falls." },
+    hurt: (a, r, hit) => { if (hit !== null && a.e.hp <= 0) goesOff(a, r); },
+    // What fells it without a hit.
+    fell: goesOff,
+    marks: (a, r) => ((n) => (n > 0 ? [{ id: "primed", name: "The match is lit", n, says: `Kill it now and it fires ${n} as it falls.` }] : []))(shotOf(a, r)),
   },
   barbers: {
     words: { name: "Trims you", says: (r) => `Each turn it takes a limb off you and you heal ${r.heals}. When you have none to spare, it uses the razor.` },

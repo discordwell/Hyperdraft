@@ -48,7 +48,7 @@ export const beasts3: EnemyDef[] = [
     moves: [move("loads", "Loads", null, does("loads", 20))],
     put: [move("fires", "Fires", "gun", strikes(20))],
     lunge: move("lunge", "Fires", "gun", strikes(20)),
-    rules: [{ is: "loads", on: "loads", n: 20, full: 3 }],
+    rules: [{ is: "loads", on: "loads", n: 20, full: 3 }, { is: "lit", on: "fires", n: 20 }],
   }),
   beast("barber_surgeon", "Barber-Surgeon", {
     acts, hp: 205,
