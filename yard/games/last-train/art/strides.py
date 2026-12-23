@@ -27,6 +27,8 @@ ROWS = GAME / "client/rail/strides.json"
 RIM = 5.4  # as art/horses.py has it
 KEEP = 0.8  # of the idle painting's size: the largest page draws a foe at about 0.75 of it
 SMALL = 4  # heads are looked for in pictures this many times smaller
+# px of the idle painting to one of the sheet, by the brim of his hat (188 to 139): his idle painting is a wide step on longer legs.
+LARGE = {"repo_man": 1.35}
 # Where his hand is in each of the four drawings, px of the cut, and how far right of it the tip of his far horn, over
 # which the loop hangs; the loop's outline from the hand; and what of his attack painting, px of it, is rope, each a box.
 HANDS = [(216, 85, 116), (245, 80, 116), (330, 78, 80), (270, 80, 80)]
@@ -128,8 +130,8 @@ def cut(key, sheet, rope=False):
     ground = [boxes[1][3], boxes[3][3]]
     # The two that stand say where the ground is, each for itself; in the air it is their mean.
     under = [sum(ground) / 2, ground[0], sum(ground) / 2, ground[1]]
-    # One scale for all: standing, the figure is as tall as its idle painting.
-    k = (ib - it) / np.mean([under[i] - boxes[i][1] for i in (1, 3)])
+    # One scale for all: standing, the figure is as tall as its idle painting, but where that is no measure (LARGE).
+    k = LARGE.get(key, (ib - it) / np.mean([under[i] - boxes[i][1] for i in (1, 3)]))
     still = Image.fromarray(idle).resize((round(idle.shape[1] / k), round(idle.shape[0] / k)), Image.LANCZOS)
     *off, there = heads([*figures, np.asarray(still)])
     s = k * KEEP
