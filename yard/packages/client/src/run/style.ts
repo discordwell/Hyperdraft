@@ -326,36 +326,101 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .reward-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 /* The reward: the case's file lies open (docs/yard/four-dollars/frame.md 4). On its left side the sheet with the place's
    picture, the stamp across it, its name and what it paid; on its right side what he may take, under clips; the way out is
-   the tag on its string. The foot under it is the deck's symbols, beside the block. Lengths are the drawing's at 1728. */
-.tag-picture { display: none; }
-.offer { position: relative; }
-.offer-clip { display: none; }
-.open-file { --f: calc(var(--his-k) * 1px); --fold: linear-gradient(95deg, rgb(110 60 15 / 0.45), rgb(255 240 200 / 0.1) 4%, rgb(255 240 200 / 0.16) 40%, rgb(150 96 30 / 0.16)); }
-[data-form="desk"] .open-file { grid-template-columns: calc(404 * var(--f)) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) calc(148 * var(--f)); gap: 0; padding: calc(40 * var(--f)) calc(26 * var(--f)) 0 0; }
-[data-form="desk"] .open-file::before { content: ""; grid-area: 1 / 1 / 2 / -1; background: var(--fold), var(--file) 0 0 / 100% 100%; box-shadow: calc(10 * var(--f)) calc(14 * var(--f)) 0 rgb(14 8 8 / 0.55); }
-[data-form="desk"] .open-file::after { content: ""; grid-area: 1 / 1 / 2 / 2; background: linear-gradient(100deg, rgb(150 96 30 / 0.28), rgb(255 240 200 / 0.12) 60%, rgb(120 70 20 / 0.38)); }
-[data-form="desk"] .open-file > .reward-receipt { grid-area: 1 / 1 / 2 / 2; z-index: 1; max-width: none; overflow: visible; padding: calc(44 * var(--f)) calc(22 * var(--f)) 0 calc(24 * var(--f)); }
-[data-form="desk"] .open-file > .col { grid-area: 1 / 2 / 2 / 3; z-index: 1; }
-[data-form="desk"] .open-file > .reward-foot { grid-area: 2 / 1 / 3 / -1; z-index: 1; padding-left: calc(10 * var(--f)); }
-.file-string { position: absolute; z-index: 1; left: calc(378 * var(--f)); bottom: calc(184 * var(--f)); width: calc(820 * var(--f)); overflow: visible; pointer-events: none; }
-.open-file .receipt { position: relative; clip-path: none; rotate: -1.4deg; box-shadow: calc(4 * var(--f)) calc(6 * var(--f)) 0 rgb(30 18 10 / 0.4); }
-[data-form="desk"] .open-file .receipt { gap: calc(12 * var(--f)); padding: calc(18 * var(--f)); }
-.receipt-place { display: block; overflow: hidden; }
-[data-form="desk"] .open-file .receipt-place { height: calc(200 * var(--f)); }
-[data-form="desk"] .open-file .receipt-head { position: absolute; right: calc(10 * var(--f)); top: calc(-26 * var(--f)); width: calc(112 * var(--f)); height: calc(112 * var(--f)); }
-.open-file .stamp-big { white-space: nowrap; }
-[data-form="desk"] .open-file .stamp-big { position: absolute; z-index: 1; left: calc(-20 * var(--f)); top: calc(96 * var(--f)); font-size: calc(88 * var(--f)); transform: rotate(-6deg); }
-[data-form="desk"] .open-file .receipt-case { font-size: calc(42 * var(--f)) !important; }
-[data-form="desk"] .open-file .receipt-facts { font-size: calc(62 * var(--f)); gap: calc(10 * var(--f)) calc(30 * var(--f)); flex-wrap: wrap; border-bottom: 0; }
+   the tag on its string. The foot under it is the deck's symbols, beside the block. On a narrow page, a phone, and where more
+   than three things lie in it, the sheet goes along the file's upper edge. Lengths are the drawing's, on 1728 by 934. */
+.tag-picture, .offer-clip { display: none; }
+.open-file { --f: calc(var(--his-k) * 1px); gap: 0; }
+.open-file::before { content: ""; z-index: 1; background: linear-gradient(95deg, color-mix(in srgb, var(--manila-dark) 42%, transparent), color-mix(in srgb, var(--manila-lit) 42%, transparent) 4%, color-mix(in srgb, var(--manila-lit) 50%, transparent) 40%, color-mix(in srgb, var(--manila) 42%, transparent)), var(--file) 0 0 / 100% 100%; box-shadow: calc(10 * var(--f)) calc(14 * var(--f)) 0 color-mix(in srgb, var(--paper-shade) 55%, transparent); transform-origin: 0 50%; }
+.open-file > * { z-index: 1; }
+.open-file .offer, .open-file .relic-offer { position: relative; }
+.open-file .enc-line { color: var(--ink); }
+.open-file [data-kept-back] { border-color: var(--ink) !important; }
+.open-file .stamp-big { white-space: nowrap; flex: none; }
+.open-file .receipt { clip-path: none; }
+.open-file .receipt-facts { flex-wrap: nowrap; border-bottom: 0; }
+.open-file .receipt-facts .fact-n { font-size: inherit !important; }
+.open-file .receipt-facts .fact svg { width: 0.72em; height: 0.72em; }
+.open-file .receipt-facts [data-healed] svg { color: var(--mark); }
+.open-file .deck-strip > .fact { display: none; }
+.open-file .deck-strip .sym svg { width: 0.85em; height: 0.85em; }
+.open-file .tag-out { position: absolute; right: 0; padding: 0; background: none; border: 0; box-shadow: none; color: var(--slip-ink); min-height: 0; width: calc(298 * var(--tag)); height: calc(206 * var(--tag)); }
+.open-file .tag-picture { display: block; position: absolute; inset: 0; }
+.open-file .tag-word { position: absolute; left: calc(88 * var(--tag)); top: calc(72 * var(--tag)); width: calc(170 * var(--tag)); text-align: center; font-size: calc(74 * var(--tag)); line-height: 1.03; letter-spacing: 0.02em; rotate: 25deg; white-space: nowrap; }
+.open-file .tag-word[data-small] { font-size: calc(44 * var(--tag)); top: calc(88 * var(--tag)); }
+.open-file .tag-out:hover:not(:disabled) .tag-picture { filter: brightness(1.08); }
+[data-form="desk"] .open-file { --tag: var(--f); grid-template-columns: calc(404 * var(--f)) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) calc(148 * var(--f)); padding: calc(40 * var(--f)) calc(26 * var(--f)) 0 0; }
+[data-form="desk"] .open-file::before { grid-area: 1 / 2 / 2 / 3; }
+[data-form="desk"] .open-file::after { content: ""; grid-area: 1 / 1 / 2 / 2; background: linear-gradient(100deg, color-mix(in srgb, var(--manila-dark) 30%, transparent), color-mix(in srgb, var(--manila-lit) 45%, transparent) 60%, color-mix(in srgb, var(--manila-dark) 40%, transparent)), var(--file) 0 0 / 260% 100%; box-shadow: calc(10 * var(--f)) calc(14 * var(--f)) 0 color-mix(in srgb, var(--paper-shade) 55%, transparent); }
+[data-form="desk"] .open-file > .reward-receipt { grid-area: 1 / 1 / 2 / 2; max-width: none; overflow: visible; padding: calc(44 * var(--f)) calc(24 * var(--f)) 0; }
+[data-form="desk"] .open-file > .col { grid-area: 1 / 2 / 2 / 3; justify-content: flex-start !important; padding: calc(74 * var(--f)) calc(14 * var(--f)) 0; }
+[data-form="desk"] .open-file > .col:has(> .enc-line) { padding-top: calc(20 * var(--f)); gap: calc(46 * var(--f)) !important; }
+[data-form="desk"] .open-file > .col > .enc-line { align-self: flex-start; margin-left: calc(12 * var(--f)); font-size: calc(44 * var(--f)) !important; line-height: 1; }
+[data-form="desk"] .open-file > .col:has(.relic-offer) { padding: calc(120 * var(--f)) calc(36 * var(--f)) 0; }
+[data-form="desk"] .open-file > .reward-foot { grid-area: 2 / 1 / 3 / -1; padding: 0 0 0 calc(10 * var(--f)); }
+[data-form="desk"] .open-file .deck-strip { gap: calc(30 * var(--f)); font-size: calc(40 * var(--f)); }
+[data-form="desk"] .open-file .tag-out { bottom: calc(100 * var(--f)); }
+.file-string { position: absolute; left: calc(378 * var(--f)); bottom: calc(184 * var(--f)); width: calc(820 * var(--f)); overflow: visible; pointer-events: none; transform-origin: 3.4% 54%; }
 [data-form="desk"] .open-file .offer-clip { display: block; position: absolute; z-index: 2; left: 50%; top: calc(-54 * var(--f)); width: calc(43 * var(--f)); translate: -50% 0; fill: none; stroke-linecap: round; overflow: visible; pointer-events: none; }
-.open-file .offer, .open-file .relic-offer { filter: drop-shadow(5px 7px 0 rgb(40 22 10 / 0.45)); }
-[data-form="desk"] .open-file .reward-foot .tag-out { position: absolute; right: 0; bottom: calc(100 * var(--f)); width: calc(298 * var(--f)); height: calc(206 * var(--f)); padding: 0; background: none; border: 0; box-shadow: none; color: #1d1a19; }
-[data-form="desk"] .open-file .tag-picture { display: block; position: absolute; inset: 0; }
-[data-form="desk"] .open-file .tag-word { position: absolute; left: calc(88 * var(--f)); top: calc(72 * var(--f)); width: calc(170 * var(--f)); text-align: center; font-size: calc(74 * var(--f)); line-height: 1.03; rotate: 25deg; white-space: nowrap; }
-[data-form="desk"] .open-file .tag-word[data-small] { font-size: calc(44 * var(--f)); top: calc(86 * var(--f)); }
-.fence-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 220px 1fr; gap: 24px; padding: 16px; }
+.open-file :is(.ware-card, .ware-relic) { filter: drop-shadow(5px 7px 0 color-mix(in srgb, var(--paper-shade) 45%, transparent)); }
+.open-file[data-sheet="side"] .receipt { position: relative; rotate: -1.4deg; box-shadow: calc(4 * var(--f)) calc(6 * var(--f)) 0 color-mix(in srgb, var(--paper-shade) 40%, transparent); gap: calc(12 * var(--f)); padding: calc(18 * var(--f)); }
+.receipt-place { display: block; overflow: hidden; }
+.open-file[data-sheet="side"] .receipt-place { height: calc(200 * var(--f)); }
+.open-file[data-sheet="side"] .receipt-head { position: absolute; right: calc(8 * var(--f)); top: calc(-26 * var(--f)); width: calc(112 * var(--f)); height: calc(112 * var(--f)); }
+.open-file[data-sheet="side"] .stamp-big { position: absolute; z-index: 1; left: calc(-20 * var(--f)); top: calc(96 * var(--f)); font-size: calc(88 * var(--f)); transform: rotate(-6deg); }
+.open-file[data-sheet="side"] .receipt-case { font-size: calc(42 * var(--f)) !important; }
+.open-file[data-sheet="side"] .receipt-facts { flex-wrap: wrap; font-size: calc(62 * var(--f)); gap: calc(8 * var(--f)) calc(26 * var(--f)); }
+/* The sheet along the file's upper edge. */
+.open-file[data-sheet="edge"] .receipt { flex-direction: row; flex-wrap: nowrap; align-items: center; background: none; }
+.open-file[data-sheet="edge"] .receipt > :not(.stamp-big) { background: var(--paper); }
+.open-file[data-sheet="edge"] .receipt-place { display: none; }
+.open-file[data-sheet="edge"] .stamp-big { transform: rotate(-3deg); }
+.open-file[data-sheet="edge"] .receipt-facts { border: 0; }
+[data-form="desk"] .open-file[data-sheet="edge"] { grid-template-columns: minmax(0, 1fr); padding-top: calc(66 * var(--f)); }
+[data-form="desk"] .open-file[data-sheet="edge"]::before { grid-area: 1 / 1 / 2 / 2; }
+[data-form="desk"] .open-file[data-sheet="edge"]::after { content: none; }
+[data-form="desk"] .open-file[data-sheet="edge"] > .reward-receipt { position: absolute; inset: 0; padding: 0 0 0 calc(18 * var(--f)); pointer-events: none; }
+.open-file[data-sheet="edge"] .receipt > * { pointer-events: auto; }
+[data-form="desk"] .open-file[data-sheet="edge"] > .col { grid-area: 1 / 1 / 2 / 2; padding-top: calc(150 * var(--f)); }
+[data-form="desk"] .open-file[data-sheet="edge"] > .col:has(> .enc-line) { padding-top: calc(100 * var(--f)); }
+[data-form="desk"] .open-file[data-sheet="edge"] .receipt { gap: 14px; padding: 0; min-height: calc(104 * var(--f)); }
+[data-form="desk"] .open-file[data-sheet="edge"] .receipt > :not(.stamp-big, .receipt-head) { padding: 6px 12px; }
+[data-form="desk"] .open-file[data-sheet="edge"] .receipt-head { width: calc(88 * var(--f)); height: calc(88 * var(--f)); }
+/* What the case told him lies at the file's foot, where there is room for its lines. */
+[data-form="desk"] .open-file[data-sheet="edge"] .found-list { position: absolute; left: calc(26 * var(--f)); bottom: calc(24 * var(--f)); max-width: 60%; }
+[data-form="desk"] .open-file[data-sheet="edge"] .stamp-big { font-size: calc(72 * var(--f)); }
+[data-form="desk"] .open-file[data-sheet="edge"] .receipt-facts { font-size: calc(54 * var(--f)); }
+/* On a phone the stamp and what it paid, and the symbols on the file itself; what the case told him is in the casebook. */
+[data-form="phone"] .reward-grid.open-file { --tag: calc(0.51 * 1px); grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 48px; padding: 8px 8px 0 4px; }
+[data-form="phone"] .reward-grid.open-file[data-many] { --tag: calc(0.4 * 1px); }
+[data-form="phone"] .reward-grid.open-file::before { position: absolute; left: -8px; top: 0; right: 6px; bottom: 6px; box-shadow: 5px 6px 0 color-mix(in srgb, var(--paper-shade) 55%, transparent); }
+[data-form="phone"] .reward-grid.open-file > .reward-receipt { position: absolute; left: 0; top: -40px; grid-row: auto; overflow: visible; }
+[data-form="phone"] .reward-grid.open-file > .col { grid-area: 1 / 1 / 2 / 2; align-items: flex-start !important; justify-content: flex-start !important; }
+[data-form="phone"] .reward-grid.open-file > .reward-foot { grid-area: 2 / 1 / 3 / 2; padding-left: 8px; }
+[data-form="phone"] .reward-grid.open-file [data-region="options"] { align-self: stretch; }
+[data-form="phone"] .reward-grid.open-file .receipt { flex-direction: row; align-items: center; gap: 10px; padding: 0; height: 40px; clip-path: none; }
+[data-form="phone"] .reward-grid.open-file .receipt > :is(.receipt-head, .receipt-case, .found-list) { display: none; }
+[data-form="phone"] .reward-grid.open-file .receipt > :not(.stamp-big) { height: 36px; padding: 0 10px; box-sizing: border-box; }
+[data-form="phone"] .reward-grid.open-file .receipt-exhibit-name { display: none; }
+[data-form="phone"] .reward-grid.open-file .receipt-exhibits { flex-direction: row; align-items: center; }
+[data-form="phone"] .reward-grid.open-file .stamp-big { font-size: 32px; }
+[data-form="phone"] .reward-grid.open-file .receipt-facts { flex-wrap: nowrap; font-size: 28px; }
+[data-form="phone"] .reward-grid.open-file .deck-strip { gap: 22px; flex-wrap: nowrap; color: var(--ink); font-size: 26px; }
+[data-form="phone"] .reward-grid.open-file .reward-foot > .enc-line { margin: 0 158px 0 auto; }
+[data-form="phone"] .reward-grid.open-file .tag-out { right: -4px; bottom: 0; }
+/* It comes up from below shut and opens; as he chooses, its string pulls tight and it shuts over what is left in it. */
+.open-file::before, .open-file > .col, .file-string, .open-file .tag-out { animation: file-opens calc(240ms * var(--pace)) var(--ease-out) backwards; }
+.open-file::after { animation: from-below calc(240ms * var(--pace)) var(--ease-out) backwards; }
+.open-file > .col { transform-origin: 0 50%; }
+.open-file .tag-out { transform-origin: calc(-1000 * var(--tag)) 50%; }
+.open-file [data-region="options"] > * { animation: none; }
+@keyframes file-opens { from { translate: 0 100vh; scale: 0 1; } 55% { translate: 0 0; scale: 0 1; } }
+.open-file:has([data-goes])::before, .open-file:has([data-goes]) > .col, .open-file:has([data-goes]) .tag-out { animation: file-shuts calc(170ms * var(--pace)) var(--ease-in) calc(60ms * var(--pace)) forwards; }
+.open-file:has([data-goes]) .file-string { animation: string-tight calc(230ms * var(--pace)) var(--ease-in) forwards; }
+@keyframes file-shuts { to { scale: 0 1; } }
+@keyframes string-tight { 30% { scale: 1 0.25; } to { scale: 0 0.25; } }
+.fence-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 176px 1fr; gap: 24px 18px; padding: 16px 16px 16px 8px; }
 .fence-shelves { gap: 18px; justify-content: center; }
-.fence-cards { display: grid; grid-template-columns: repeat(6, calc(var(--card-w) * 1.15)); gap: 16px; }
+.fence-cards { display: grid; grid-template-columns: repeat(6, calc(var(--card-w) * 1.15)); gap: 10px; }
 .fence-cards { --face-k: 1.15; }
 .fence-cards .ware { padding: 0; }
 .under-counter { font-family: var(--font-display); font-size: var(--fs-sm); letter-spacing: 0.08em; color: var(--mark); }
