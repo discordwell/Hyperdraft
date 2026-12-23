@@ -2275,7 +2275,7 @@ test("in the new look a blow with an edge and a blunt one have a sign each, and 
 test("in the new look a ship that strikes many bays says so once, each bay says what comes to it once, and all of it falls in the time of one blow", async () => {
   const shot = (rib: number, n: number, blunt = true): Act => ({ t: "shot", rib, n, blunt }), one = [{ kind: "wrecker", hull: 90, acts: [shot(3, 4)] }], many = [{ kind: "wrecker", hull: 90, acts: [shot(3, 4), shot(0, 4), shot(4, 4), shot(1, 4)] }], blood = 50;
   rests = painted = whole = true; const stage = up(1728, 934, false, false), s = board({ hand: ["palm"], foes: [...many, { kind: "tagalong", hull: 90, acts: [shot(3, 3), shot(2, 3)] }, { kind: "picket", hull: 90, acts: [shot(2, 11, false)] }], blood, turn: 2 }), see = s as unknown as Fight, its = stage as unknown as { icons: readonly { readonly id: string; readonly says: string }[]; incoming: ReadonlyMap<string, Spot> };
-  await lies(stage, s); const how = (n: string): number => written.filter((q) => q.s === n).length;
+  await lies(stage, s); const how = (n: string): number => written.filter((q) => q.s === n && /* what it takes to catch a ship is smaller, and the wound to come larger */ q.px === 25).length;
   // At the ships: 4, 3 and 11. At her bays: 4, 4, 11 beside 3, 7 and 4.
   expect([how("4"), how("3"), how("11"), how("7")]).toEqual([4, 2, 2, 1]); expect(its.incoming.get("xf1.0")).toEqual(its.incoming.get("xf2.0"));
   expect(its.icons.filter((q) => q.id === "f1" && q.says.startsWith("Strikes")).map((q) => q.says)).toEqual(["Strikes four bays for 4 each. What gets through takes the blood at once and leaves no wound."]);

@@ -16,6 +16,7 @@ import { does, foretell } from "./foretell.ts";
 import type { Icon } from "../../look/icons.ts";
 import type { Act, Ev, Fight, Foe, Hand, Next, Reach, Refusal, Rules, Sign, Tried } from "./seam.ts";
 import { foeOf, handOf, isWound, outFor, stowedIn, thingOf } from "./seam.ts";
+import { lateSlot } from "./late.ts";
 
 const door = book.door as Door;
 const state = (f: Fight): State => f as unknown as State;
