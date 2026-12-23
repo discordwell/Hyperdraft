@@ -204,6 +204,12 @@ describe.skipIf(!COMMITTED)("play-build", () => {
     const deckOf = (r: KitRow): readonly string[] => r.fights[0]!.held!.deck;
     for (const r of rows.filter((x) => x.start!.endsWith("| a card"))) expect([...deckOf(r)].sort()).toEqual([...deckOf(came.find((c) => r.start!.startsWith(`${c.start} |`))!), `${stubMap.content.starterDeck[0]}+`].sort());
     expect(play("none.jsonl", ...player, "--given", join(dir, "given.json")).said).toContain("--given needs --again ROWS");
+    const refused = (rows: string, things: string, ...more: string[]): Played => play("none.jsonl", ...player, "--again", join(dir, rows), "--given", join(dir, things), ...more);
+    expect(refused("whole.jsonl", "given.json", "--tiers", "bos")).toMatchObject({ code: 1, said: expect.stringContaining("--tiers takes normal, elite, boss, with commas between, not bos") });
+    writeFileSync(join(dir, "nothing.json"), "[]");
+    expect(refused("whole.jsonl", "nothing.json")).toMatchObject({ code: 1, said: expect.stringContaining("names no thing to give") });
+    writeFileSync(join(dir, "two.jsonl"), readFileSync(join(dir, "whole.jsonl"), "utf8").repeat(2));
+    expect(refused("two.jsonl", "given.json")).toMatchObject({ code: 1, said: expect.stringContaining("more than one run of a seed") });
   }, 60_000);
 
   it("plays a fight set up by hand, by the player and by the line that goes with it", () => {
