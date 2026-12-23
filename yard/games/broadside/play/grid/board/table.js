@@ -69,7 +69,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     if (live()) await sc.arrived(); if (thought) await Promise.race([thought, wait(1500)]); if (!live()) return; root.classList.remove('enters'); draw() /* where a name stands is reckoned from where the eye has come to */; await wait(flown ? 60 : 240); if (entering === on) cardsOf.deal()
   }
   /** What she sings here (../her/sings.js): a fight, or his, nearer as he comes. How it ends is said by ending(). */
-  function sings() { if (fronts || rules.over(S)) return sc.voice.plays(null); const { him, me } = V; if (!him) return sc.voice.plays('fight'); sc.voice.plays(him.great === 'carrier' ? 'carrier' : 'captain', Math.min(1, Math.max(0, 1 - (Math.hypot(him.at[0] - me.at[0], him.at[1] - me.at[1]) - 2) / 9)), him.name) }
+  function sings() { if (fronts || rules.over(S)) return sc.voice.plays(null); const { him, me } = V; if (!him) return sc.voice.plays('fight'); sc.voice.plays(him.great === 'carrier' ? 'carrier' : 'captain', Math.min(1, Math.max(0, 1 - (Math.hypot(him.at[0] - me.at[0], him.at[1] - me.at[1]) - 2) / 9)), him.name || 'The captain' /* with no name he had no strokes, and "Look back" stopped there */) }
   /** A fight of the run that is taken up again: its orders so far, and those of this turn can be taken back as before. */
   function recall(all) {
     tape = all.map(({ key, state }) => ({ key, state })); const now = S
