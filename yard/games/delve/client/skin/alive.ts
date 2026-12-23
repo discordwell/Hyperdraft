@@ -121,8 +121,8 @@ function smoke(world: Raster, box: Lives, seed: number): Thing {
       const n = Math.max(1, Math.round((1.5+(4.5-kind)*Math.sin(Math.PI*u**.6))*k)), sway = Math.sin(u*6+kind*2.5)*1.4*k;
       r.box(Math.round(goes*u**1.4+sway), Math.round(rises*u+goes*u**1.4/4), 0, n, n, n, I.mist, "rock", -3-Math.round(u*3), kind);
     }
-    // Where the picture has nothing there is no smoke either.
-    for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) if (inkOf(world, at.x+i, at.y+j) === "") r.pixels[j*r.w+i] = "";
+    // Where the picture has nothing there is no smoke either, nor before what stands nearer.
+    for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) if (inkOf(world, at.x+i, at.y+j) === "" || box.open?.(at.x+i, at.y+j) === false) r.pixels[j*r.w+i] = "";
     return r;
   });
   return { ...at, at: (step) => shown((step+seed)%SMOKE.again) };

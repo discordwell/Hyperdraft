@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { build } from "vite";
 import type { Manifest } from "../../core/node/manifest.ts";
 import type { Asked, EarlyPage, EarlyTitles, Grid, Kept, Row } from "../src/app/early.ts";
-import { ANSWERS, EARLY, KEPT_PRESS, LATER, askedName, drawingMark, keptName, numberMark, rounded } from "../src/app/early.ts";
+import { ANSWERS, EARLY, KEPT_PRESS, LATER, SHEET, askedName, drawingMark, keptName, numberMark, rounded } from "../src/app/early.ts";
 import type { Face } from "../src/app/early-draw.tsx";
 import type { GameClient, GameShape } from "../src/game.ts";
 import type { Form } from "../src/layout/screens.ts";
@@ -213,24 +213,80 @@ const EARLY_CSS = `[${EARLY}] button { opacity: 0.5; cursor: progress; }
 [${EARLY}]:has([data-control="rules"]:not([data-region="page-rules"] *)) [data-region="page-rules"] [data-control="rules"] { display: none; }
 @media (pointer: coarse) { [${EARLY}] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }`;
 
-/** What the build puts in the page for it. */
-export type EarlyTitle = { readonly css: string; readonly early: string; readonly script: string; readonly faces: readonly Face[] };
+/** A sheet a game's module puts in the document: what the element is called, and where it stands. */
+export type OwnSheet = { readonly id: string; readonly css: string; readonly at: "head" | "body" };
+
+/** What the build puts in the page for it. `sheets`: those of the game's own its pages need besides the skin's. */
+export type EarlyTitle = { readonly css: string; readonly sheets: readonly OwnSheet[]; readonly early: string; readonly script: string; readonly faces: readonly Face[] };
+
+/**
+ * The game's client read with the module that draws its pages, and the sheets its modules put in the document as they are
+ * read, in the browser's order. Regression (2026-12-23): read where there is no document they put none in, and until the
+ * script came one game's title and another's new-run page stood bare.
+ */
+export async function clientForEarly(m: Manifest): Promise<{ readonly client: Client; readonly other: Draw; readonly sheets: readonly OwnSheet[] }> {
+  type Put = { readonly tag: string; readonly id: string; readonly textContent: string };
+  const element = (tag: string, holds: Put[] = []) => {
+    const put = (...els: Put[]) => (holds.push(...els), els[0]);
+    return { tag, id: "", textContent: "", dataset: {}, style: {}, setAttribute: () => {}, addEventListener: () => {}, append: put, prepend: put, appendChild: put };
+  };
+  const [head, body]: [Put[], Put[]] = [[], []];
+  const none = () => null, nothing = () => {};
+  const page = { head: element("head", head), body: element("body", body), documentElement: element("html"), createElement: (tag: string) => element(tag), getElementById: none, querySelector: none, querySelectorAll: () => [], addEventListener: nothing, removeEventListener: nothing };
+  const world = globalThis as { document?: unknown };
+  const had = Object.getOwnPropertyDescriptor(world, "document");
+  Object.defineProperty(world, "document", { value: page, configurable: true, writable: true });
+  try {
+    const { client, other } = await loadClientWith<Draw, Client>(m, DRAW);
+    const sheets = ([["head", head], ["body", body]] as const).flatMap(([at, els]) => els.filter((el) => el.tag === "style" && el.textContent !== "").map((el): OwnSheet => ({ id: el.id, css: el.textContent, at })));
+    return { client, other, sheets };
+  } finally {
+    if (had === undefined) delete world.document;
+    else Object.defineProperty(world, "document", had);
+  }
+}
+
+/** Of the game's own sheets those that dress a class of these pages which neither the skin's sheet nor a page's own does, and the classes nothing dresses. */
+export function dressFor(titles: Pick<EarlyTitles, "pages">, css: string, sheets: readonly OwnSheet[]): { readonly worn: readonly OwnSheet[]; readonly bare: readonly string[] } {
+  const texts = titles.pages.flatMap((p) => p.texts);
+  const all = (what: RegExp) => [...new Set(texts.flatMap((t) => [...t.matchAll(what)].map((found) => found[1]!)))];
+  const names = (sheet: string, c: string) => new RegExp(`\\.${c.replace(/[^\w-]/g, "\\$&")}(?![\\w-])`).test(sheet);
+  const dressed = [css, ...all(/<style[^>]*>([^<]*)/g)].join("\n");
+  const bare = [...new Set(all(/\sclass="([^"]*)"/g).flatMap((c) => c.split(/\s+/)))].filter((c) => c !== "" && !names(dressed, c));
+  const worn = sheets.filter((sheet) => bare.some((c) => names(sheet.css, c)));
+  return { worn, bare: bare.filter((c) => !worn.some((sheet) => names(sheet.css, c))) };
+}
 
 /** The game's title before the script with its new-run page, or why it has none: a client whose title draws only in a browser. */
 export async function earlyTitle(m: Manifest, built: Built): Promise<EarlyTitle | { readonly none: string }> {
   let titles: EarlyTitles;
   let css: string;
+  let sheets: readonly OwnSheet[];
   let faces: readonly Face[];
   try {
-    const { client, other } = await loadClientWith<Draw, Client>(m, DRAW);
+    const { client, other, sheets: all } = await clientForEarly(m);
     titles = titlesOf(client, other, m.title, built, await stillsOf(client, other));
     css = other.lookOf(client).css;
+    const { worn, bare } = dressFor(titles, css, all);
+    sheets = worn;
+    if (bare.length > 0) console.warn(`${m.id}'s pages before the script have classes that no sheet they are given dresses: ${bare.join(" ")}. Give the sheet as the skin's (game.ts \`Skin.sheet\`), or put it in as its module is read.`);
     faces = await other.facesOf(client);
   } catch (e) {
     return { none: e instanceof Error ? e.message : String(e) };
   }
-  return { css, early: EARLY_CSS, script: await scriptOf(titles), faces };
+  return { css, sheets, early: EARLY_CSS, script: await scriptOf(titles), faces };
 }
+
+/** A sheet of the game's own as the page has it, by the name the game looks for it by: its files where the build has them, and its words in another face until theirs is here. */
+const sheetFor = ({ id, css }: OwnSheet, urlOf: (file: string) => string | null): string =>
+  `<style${id === "" ? "" : ` id="${id}"`} ${SHEET}>${css
+    .replace(/url\((["']?)([^"')]+)\1\)/g, (all, _quote, file: string) => {
+      if (/^(?:data:|#)/.test(file)) return all;
+      const url = urlOf(file);
+      return url === null ? "none" : `url("${url}")`;
+    })
+    .replace(/font-display:\s*block/g, "font-display:swap")
+    .replace(/<(?=\/)/g, "\\3c ")}</style>`;
 
 /** A face as the page's own style names it, its files by the address the built page has them at; null where the build has no such file. */
 function faceCss(face: Face, urlOf: (file: string) => string | null): { readonly css: string; readonly files: readonly string[] } | null {
@@ -258,8 +314,9 @@ export function withEarlyTitle(html: string, t: EarlyTitle, urlOf: (file: string
   if (root < 0 || end < root || !html.includes("</head>")) throw new Error("the page has no place for the title before the script");
   const faces = t.faces.flatMap((f) => faceCss(f, urlOf) ?? []);
   const asked = faces.flatMap((f) => f.files).map((f) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="${f}">`);
-  const look = `${asked.join("")}<style>${faces.map((f) => f.css).join("\n")}${t.early}</style><style id="${SKIN_STYLE}">${t.css}</style>`;
-  const withLook = html.slice(0, end) + `<script>${t.script}</script>\n  ` + html.slice(end);
+  const sheets = (at: OwnSheet["at"]) => t.sheets.filter((s) => s.at === at).map((s) => sheetFor(s, urlOf)).join("");
+  const look = `${asked.join("")}<style>${faces.map((f) => f.css).join("\n")}${t.early}</style><style id="${SKIN_STYLE}">${t.css}</style>${sheets("head")}`;
+  const withLook = html.slice(0, end) + `${sheets("body")}<script>${t.script}</script>\n  ` + html.slice(end);
   return withLook.replace("</head>", () => `${look}</head>`).replace(/<script type="module" crossorigin src="([^"]+)"><\/script>/, `<link rel="modulepreload" crossorigin ${LATER} href="$1">`);
 }
 

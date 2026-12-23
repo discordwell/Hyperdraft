@@ -4,6 +4,7 @@ import type { ActionKey, DesignBox } from "../../../../packages/shell/src/game.t
 import type { Action } from "../../../../packages/core/src/index.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { buttons } from "../../content/economy.ts";
 import { bedOf } from "../../mechanics/road.ts";
 import { Place, pictureOf, upgradeWord, wideOf } from "./place.tsx";
 import { night, roadStyle, shadowText } from "./skin/look.ts";
@@ -17,7 +18,7 @@ export const restSaid = ({ rest, heals, hp, most }: { readonly rest: ActionKey |
 export function bedShown(legal: readonly { readonly key: ActionKey; readonly action: Action }[], run: Parameters<typeof bedOf>[0], rest: number): Bed {
   const key = legal.find((l) => l.action.t === "mech" && l.action.payload === "bed")?.key ?? null;
   const { hp, gold } = bedOf(run, rest);
-  return { key, does: key !== null ? `Pay ${gold} gold, heal ${hp}, then choose` : rest === 0 ? "You are not hurt" : !legal.some((l) => l.action.t === "offDuty" && l.action.what === "rest") ? NO_REST : hp === 0 ? "You have no gold for it" : "You have slept" };
+  return { key, does: key !== null ? `Pay ${buttons(gold)}, heal ${hp}, then choose` : rest === 0 ? "You are not hurt" : !legal.some((l) => l.action.t === "offDuty" && l.action.what === "rest") ? NO_REST : hp === 0 ? "You have too few buttons" : "You have slept" };
 }
 
 export function Cove(props: { readonly box: DesignBox; readonly act: number; readonly rest: ActionKey | null; readonly study: ActionKey | null; readonly bed: Bed; readonly hp: number; readonly most: number; readonly heals: number; readonly upgrades: number }) {
