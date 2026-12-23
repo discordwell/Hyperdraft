@@ -236,7 +236,7 @@ export function makeRoad(table, toy, words) {
   /** The run is over: how far she came, what was left of her on the way, and what she had with her. */
   function ends() {
     hide(); clearTimeout(guesser); const last = s.log.at(-1), fights = s.log.filter((q) => q.id && q.left && !q.away).length, buttons = '<div class="row last"><button data-road="new" class="go">New run</button>' + (host ? '' : '<button data-road="same">The same run again</button>') + (table.review ? '<button data-do="review">Look back at the last match</button>' : '') + '<button data-do="menu">Menu</button></div>'
-    table.open(`<h2>${s.end === 'won' ? 'All three gaps are open' : 'She has stopped'}</h2><p>${s.end === 'won' ? `${s.hull} of ${s.of} hull left.` : `${esc(where(s))}: ${esc(fight(s.fighting).name)}. She came to it with ${last.before} of ${s.of} hull.`} ${many(fights, 'fight')} won.</p>${trail()}${buttons}<div class="sailed"><h3>What she had</h3>${listed(s)}</div>`, 'voyage ends')
+    table.open(`<h2>${s.end === 'won' ? 'All three gaps are open' : 'She has stopped'}</h2><p>${s.end === 'won' ? `${s.hull} of ${s.of} hull left.` : `${esc(where(s))}${s.at > rows() ? '' : `: ${esc(fight(s.fighting).name)}`}. She came to it with ${last.before} of ${s.of} hull.`} ${many(fights, 'fight')} won.</p>${trail()}${buttons}<div class="sailed"><h3>What she had</h3>${listed(s)}</div>`, 'voyage ends')
   }
   const where = (q) => `${actOf(q.act)}, ${q.at > ACTS[q.act].rows ? endName(q) : q.at ? `stop ${q.at} of ${ACTS[q.act].rows}` : 'before the first stop'}`
   /** hard: as the menu has it. seed: null for a new one. */
@@ -287,6 +287,8 @@ export function makeRoad(table, toy, words) {
     /** The pictures that are wanted first, while the chart is up: what lies at this stop, then what the stops ahead carry. */
     pics: () => (sheet.hidden ? null : [...[...sheet.querySelectorAll('.has [data-pic]')], ...[...sheet.querySelectorAll('.stop:not(.past) [data-pic]')]].map((e) => e.dataset.pic)),
     title: () => (on && s.place === 'fight' ? `${s.at > rows() ? endName(s) : `Act ${s.act + 1}, stop ${s.at} of ${rows()}`}, turn` : null),
+    /** The fight she is in, order by order, as far as the run has kept it: nothing where that does not come to what stands there now, for these rules may be other ones. */
+    had: () => { const all = s.match?.keys?.length ? R.replay(s.match) : []; return all.length && JSON.stringify(all.at(-1).state) === JSON.stringify(s.fight) ? all : [] },
     /** The last match as the run has kept it, order by order: for looking back when the page was opened again since. */
     tape: () => { const m = s?.log.at(-1)?.match; return m?.keys?.length ? R.replay(m) : null },
     /** The end of a fight has been seen. */
