@@ -62,17 +62,17 @@ function layout(box: DesignBox) {
   return { phone, bar, strip, city, cityX: w - city * 1.15 - (phone ? 8 : 26), foot, x: phone ? 40 : 146, y: bar + head, w: w - (phone ? 40 + 60 + city * 2 : 146 + 70 + city * 2 + 26), h: h - bar - strip - head - foot };
 }
 
-/** Where she lies at a stop: beside it, on whichever side she covers no stop and least of the ways, least of all one she can take now (`dear`). `y0`: how far up she can lie with her stern at `left`. */
+/** Where she lies at a stop: beside it, on whichever side she covers no stop and least of the ways, least of all one she can take now (`dear`), and rather above or under the way than ahead on it (asked for so, 2026-12-23). `y0`: how far up she can lie with her stern at `left`. */
 function berth(at: At, stops: readonly At[], ways: readonly { readonly points: readonly At[]; readonly dear: boolean }[], w: number, ground: { readonly x0: number; readonly x1: number; readonly y0: (left: number) => number; readonly y1: number }): At {
   const [a, b] = [w * 0.52, w * 0.18];
   const off = w * 0.14;
   let best: At = { x: at.x, y: at.y - b - off };
   let least = Infinity;
-  for (const far of [1, 1.3, 1.65, 2, 2.5, 3, 3.4]) for (let k = 0; k < 24; k++) {
-    const turn = (k / 24) * 2 * Math.PI, c = { x: at.x + Math.cos(turn) * (a + off) * far, y: at.y + Math.sin(turn) * (b + off) * far };
+  for (const far of [1, 1.3, 1.65, 2, 2.5, 3, 3.4]) for (let k = 0; k < 48; k++) {
+    const turn = (k / 48) * 2 * Math.PI, c = { x: at.x + Math.cos(turn) * (a + off) * far, y: at.y + Math.sin(turn) * (b + off) * far };
     const over = (p: At, more: number): boolean => ((p.x - c.x) / (a + more)) ** 2 + ((p.y - c.y) / (b + more)) ** 2 < 1;
     const out = c.x - a < ground.x0 || c.x + a > ground.x1 || c.y - b < ground.y0(c.x - a) || c.y + b > ground.y1;
-    const cost = (out ? 900 : 0) + stops.filter((p) => p !== at && over(p, 30)).length * 300 + ways.reduce((sum, { points, dear }) => sum + points.filter((p) => over(p, 8)).length * (dear ? 16 : 5), 0) + (far - 1) * 14;
+    const cost = (out ? 900 : 0) + stops.filter((p) => p !== at && over(p, 30)).length * 300 + ways.reduce((sum, { points, dear }) => sum + points.filter((p) => over(p, 8)).length * (dear ? 16 : 5), 0) + (far - 1) * 14 + Math.max(0, c.x - at.x) * 0.25;
     if (cost < least) [best, least] = [c, cost];
   }
   return best;
