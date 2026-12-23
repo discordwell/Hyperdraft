@@ -83,41 +83,32 @@ export function plateUp(was: PlateUp | null, turn: string, signs: readonly Plate
   return { turn, up: [...was.up, ...up], folded: [...was.folded, ...folded] };
 }
 
-/** A plate's signs as it draws them: the ones up in their places, then what the held card brings out or puts on, and the folded. */
-export function foldSigns<T extends PlateSign>(plate: PlateUp, signs: readonly T[]): { readonly shown: readonly T[]; readonly folded: readonly T[] } {
+/**
+ * A plate's signs as it draws them: the ones up in their places, then what the held card brings out or puts on, and the
+ * folded. Those up that its room does not hold (`fits`, with whether the mark that counts the folded stands beside them)
+ * fold from the last, but for what he must act on now, its push and its place in the cage. As asked, 2026-12-23: the bodies
+ * come first, so a plate folds before it rises over the feet it stands under. A held card changes nothing of that.
+ */
+export function foldSigns<T extends PlateSign>(plate: PlateUp, signs: readonly T[], fits: (up: readonly T[], more: boolean) => boolean = () => true): { readonly shown: readonly T[]; readonly folded: readonly T[] } {
   const drawn = (keys: readonly string[]): readonly T[] => keys.flatMap((key) => signs.find((s) => s.key === key) ?? []);
-  const under = drawn(plate.folded);
+  let [up, under] = [drawn(plate.up), drawn(plate.folded)];
+  while (!fits(up, under.length > 0)) {
+    const last = up.findLast((s) => s.now !== true && s.key !== "push" && s.key !== "in-cage");
+    if (last === undefined) break;
+    [up, under] = [up.filter((s) => s !== last), [last, ...under]];
+  }
   const come = signs.filter((s) => !plate.up.includes(s.key) && !plate.folded.includes(s.key));
-  return { shown: [...drawn(plate.up), ...under.filter((s) => s.changed === true), ...come], folded: under.filter((s) => s.changed !== true) };
+  return { shown: [...up, ...under.filter((s) => s.changed === true), ...come], folded: under.filter((s) => s.changed !== true) };
 }
 
-/** Between two chips of a plate that folds some, in px. */
-export const FOLDED_GAP = 2;
-
-/**
- * The signs a plate has the room for: what stands in `rows` rows of a plate `w` wide beside its `others` (their widths; the
- * mark that says how many it folds is `more` wide), the rest folded from the last. What he must act on now, what the
- * card held changes and its push never fold so. As asked, 2026-12-23: the bodies come first, so a plate of larger letters
- * folds its signs and never rises over the feet it stands under.
- */
-export function signsInRoom<T extends PlateSign>(signs: { readonly shown: readonly T[]; readonly folded: readonly T[] }, room: { readonly w: number; readonly rows: number; readonly gap: number; readonly others: readonly number[]; readonly more: number }, wide: (s: T) => number): { readonly shown: readonly T[]; readonly folded: readonly T[] } {
-  let { shown, folded } = signs;
-  const holds = (): boolean => {
-    let [rows, at] = [1, 0];
-    const gap = folded.length > 0 ? FOLDED_GAP : room.gap;
-    for (const w of [...room.others, ...shown.map(wide), ...(folded.length > 0 ? [room.more] : [])]) {
-      if (at > 0 && at + gap + w > room.w) [rows, at] = [rows + 1, w];
-      else at += (at > 0 ? gap : 0) + w;
-    }
-    return rows <= room.rows;
-  };
-  while (!holds()) {
-    const i = shown.findLastIndex((s) => s.now !== true && s.changed !== true && s.key !== "push");
-    if (i < 0) break;
-    folded = [shown[i]!, ...folded];
-    shown = shown.filter((_, k) => k !== i);
+/** How many rows chips of these widths take across `w`, `gap` between two. */
+export function rowsOf(widths: readonly number[], w: number, gap: number): number {
+  let [rows, at] = [1, 0];
+  for (const c of widths) {
+    if (at > 0 && at + gap + c > w) [rows, at] = [rows + 1, c];
+    else at += (at > 0 ? gap : 0) + c;
   }
-  return { shown, folded };
+  return rows;
 }
 
 /** A rule's first sentence, its closing quote with it. */

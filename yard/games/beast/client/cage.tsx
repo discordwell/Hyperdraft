@@ -69,7 +69,7 @@ import { asksText, signText } from "../mechanics/cage/foes/words.ts";
 import { SEAT } from "./shares.ts";
 import { asWho, tipOf } from "./who.ts";
 import type { PlateSign, PlateUp } from "./plate-signs.ts";
-import { FOLDED_GAP, firstSentence, foldSigns, plateUp, signsInRoom } from "./plate-signs.ts";
+import { firstSentence, foldSigns, plateUp, rowsOf } from "./plate-signs.ts";
 
 // ---- words ---------------------------------------------------------------------------------------------------------------
 
@@ -749,11 +749,11 @@ export type SignChip = PlateSign & {
 /** What Cornered does to it now, for its row in the list of the folded: its tooltip opens with how it came, and gives the share for each time it got out. */
 export const corneredDoes = (x: Pick<CageThing, "name" | "out">): string => asWho(x.name, `Each of its hits lands ${harder(CAGE_TUNING.cornerBps * x.out)} until it is caged.`);
 
-/** Which of a thing's signs its plate shows now (plate-signs.ts), kept through the turn while the plate is drawn. `turn`: the turn, of whom, and what of his his figure wears, so another's plate or another stage begins again. */
-export function usePlateSigns<T extends PlateSign>(turn: string, signs: readonly T[], held: boolean): { readonly shown: readonly T[]; readonly folded: readonly T[] } {
+/** Which of a thing's signs its plate shows now (plate-signs.ts), kept through the turn while the plate is drawn. `turn`: the turn, of whom, and what of his his figure wears, so another's plate or another stage begins again. `fits`: what its room holds. */
+export function usePlateSigns<T extends PlateSign>(turn: string, signs: readonly T[], held: boolean, fits?: (up: readonly T[], more: boolean) => boolean): { readonly shown: readonly T[]; readonly folded: readonly T[] } {
   const plate = useRef<PlateUp | null>(null);
   plate.current = plateUp(plate.current, turn, signs, held);
-  return foldSigns(plate.current, signs);
+  return foldSigns(plate.current, signs, fits);
 }
 
 /** A sign's name, without the number its own tooltip's title ends in. */
@@ -811,13 +811,10 @@ function useStood(arrived: boolean, box: Rect): boolean {
 
 /** What a digit of the display face takes across, as a share of its size. */
 const DIGIT_W = 0.56;
-/** How wide a sign's chip stands (`Count`), and what the card held does to the thing (`BreakPreview`), before the page has drawn them. */
-const chipWide = (c: Pick<SignChip, "n" | "ghost">, px: number, tight: boolean): number => {
-  const letters = (n: number | string): number => String(n).length * DIGIT_W * px;
-  return px + 2 + (tight ? 7 : 13) + (c.n === null ? 0 : (tight ? 1 : 2) + letters(c.n)) + (c.ghost === null || c.ghost === undefined ? 0 : 13 + letters(`→${c.ghost}`));
-};
-const previewWide = (said: NonNullable<ReturnType<typeof breakPreview>>, pv: NonNullable<ThingPreview["preview"]>, px: number, compact: boolean): number =>
-  (compact ? 7 : 11) + `→${pv.fright}`.length * DIGIT_W * px + (said.mark === "fright" ? 0 : 20) + (said.mark === "panic" ? `+${said.added}`.length * DIGIT_W * px : 0) + (said.mark === "exact" && !compact ? 44 : 0);
+/** How wide a sign's chip stands with no card held (`Count`), before the page has drawn it. */
+const chipWide = (n: SignChip["n"], px: number, tight: boolean): number => px + 2 + (tight ? 7 : 13) + (n === null ? 0 : (tight ? 1 : 2) + String(n).length * DIGIT_W * px);
+/** Between two chips of a plate that folds some, in px. */
+const FOLDED_GAP = 2;
 
 /**
  * A thing's line under its figure (T3-cage-screen (2), (3), (5); T4-cage-marks): a pill with its Fright of its nerve and
@@ -854,21 +851,12 @@ export function ThingLine(props: ThingLineProps) {
     ...familyShown(x, pv).map((m) => ({ key: `mark-${m.id}`, now: m.lands, changed: m.ghost !== null, glyph: FAMILY_GLYPH[m.id], n: m.n, ghost: m.ghost, attrs: { "data-mark": m.id, "data-mark-of": fig, ...(m.n === null ? { "data-preview": "" } : {}) }, tip: tipOf(x.name, m.tip) })),
     ...statuses.map(([id, n]) => ({ key: `status-${id}`, glyph: STATUS_GLYPH[id]!, n: game.words?.statusCounts?.[id] === "none" ? null : game.words?.statusCounts?.[id] === "adds" ? `+${n}` : n, attrs: { "data-status-of": fig, "data-status": STATUS_GLYPH[id]! }, tip: tipOf(x.name, statusWords(id, n, countedWhy(props.enemy?.enemy))) })),
   ];
-  const signs = usePlateSigns(`${e?.enemy ?? ""} ${props.turn ?? 0} ${props.onBody?.includes("keys") === true}`, own, props.held === true || pv !== null);
   const px = read(chipSize);
-  const said = breakPreview(x, pv, props.calming === true);
   const gap = compact ? FOLDED_GAP : 4;
-  const { shown, folded } = signsInRoom(
-    signs,
-    {
-      w: props.box.w,
-      rows: Math.max(1, Math.floor((props.box.h - (compact ? 40 : 28) - gap) / 26)),
-      gap,
-      others: [...(compact && shield !== false ? [28] : []), ...(said === null || said.mark === "push" ? [] : [previewWide(said, pv!, px, compact)]), ...(props.pick === null ? [] : [px + 8])],
-      more: px * 1.4 + 6,
-    },
-    (c) => chipWide(c, px, chipSize <= 14),
-  );
+  const rows = Math.max(1, Math.floor((props.box.h - (compact ? 40 : 28) - gap) / 26));
+  const fits = (up: readonly SignChip[], more: boolean): boolean =>
+    rowsOf([...(compact && shield !== false ? [28] : []), ...up.map((c) => chipWide(c.n, px, chipSize <= 14)), ...(more ? [2 * DIGIT_W * px + 4] : [])], props.box.w, more ? FOLDED_GAP : gap) <= rows;
+  const { shown, folded } = usePlateSigns(`${e?.enemy ?? ""} ${props.turn ?? 0} ${props.onBody?.includes("keys") === true}`, own, props.held === true || pv !== null, fits);
   return (
     <div data-plate-of={fig} data-plate-owner="enemy" data-thing-line={fig} data-stand={x.inCage ? "cage" : "loose"} {...(props.held === true ? { ...CLEAR, [TIP_OVER]: "" } : {})} className="plate" role="group" aria-label={`${x.name}, Fright ${x.fright} of ${x.nerve}`} style={{ ...at(props.box, { height: undefined, transform: `translateY(min(0px, ${props.box.h}px - 100%))` }), display: "flex", flexDirection: "column", gap: compact ? 2 : 4, zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
       <span {...tip} {...CLEAR} data-pill={fig} style={{ display: "flex", alignItems: "center", flexWrap: "wrap", justifyContent: "space-between", gap: compact ? 2 : 5, minHeight: 24, padding: compact ? "1px 3px 3px" : "0 2px 0 6px", borderRadius: 12, background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke-hair) solid var(--plate-frame)" }}>

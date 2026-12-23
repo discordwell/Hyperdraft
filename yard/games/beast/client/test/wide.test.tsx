@@ -15,7 +15,7 @@ import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 import { bareMarks, packMarks } from "../fight.tsx";
-import { lineH, wrap } from "../phone/rect.tsx";
+import { wrap } from "../phone/rect.tsx";
 import { READ, readsAt } from "../skin.tsx";
 import { trophyFace } from "../trays.tsx";
 import { DECK_LEAST, deckFit } from "../views.tsx";
@@ -97,13 +97,15 @@ describe("the first fight's words in a wide window", () => {
 describe("a trophy in the Shop's machine", () => {
   // As a hatch of six holds it at 1728 by 934.
   const [w, h] = [177, 254];
-  it("says every word of every trophy at a size that is read, under a picture", () => {
+  it("says every word of every trophy it sells at a size that is read, under a picture", () => {
     for (const r of Object.values(game.content.relics)) {
+      if (r.rarity === "boss") continue;
       const t = { name: r.name, text: relicText({ game, combat: null }, r) };
       const s = trophyFace(t, w, h, READ);
       expect(Math.min(s.name, s.text), t.name).toBeGreaterThanOrEqual(READ);
-      const tall = wrap(t.name, s.name, w - 20, "display").lines * lineH(s.name) + s.pic + wrap(t.text, s.text, w - 20).lines * lineH(s.text);
-      expect(tall, `${t.name}: ${t.text}`).toBeLessThanOrEqual(h - 22);
+      // The face's lines as it draws them, and its margins.
+      const tall = wrap(t.name, s.name, w - 20, "display").lines * s.name * 1.15 + s.pic + wrap(t.text, s.text, w - 20).lines * s.text * 1.3;
+      expect(tall, `${t.name}: ${t.text}`).toBeLessThanOrEqual(h - 24);
     }
   });
 });
