@@ -533,8 +533,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       if (b.stung >= b.toughness) sinks(b);
       b.stung -= 1;
     }
-    // Mana that came after she had cast is gone.
-    hits = kept = stops = spare = 0;
+    hits = kept = stops = 0;
     if (arms !== null) gives(arms, 1, null);
     if (back !== null) {
       const again: Body = back;
