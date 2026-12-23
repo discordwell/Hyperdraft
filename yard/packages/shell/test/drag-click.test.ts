@@ -46,6 +46,17 @@ describe("a card lifted a little and let go", () => {
     });
   }
 
+  it("where it was let go is known while its drop is answered, and to nothing after it", () => {
+    const store = new DragStore();
+    let at: unknown = null;
+    const down = { x: 100, y: 600 };
+    startDrag({ uid: 7, from: "bench", event: pointer("pointerdown", down) as unknown as PointerEvent, card: { x: 80, y: 560, w: 120, h: 170 }, blocked: () => false, away: true, onDrop: (uid) => ((at = [store.letGo(uid), store.letGo(8)]), "taken"), store });
+    win.dispatchEvent(pointer("pointermove", { x: 400, y: 300 }));
+    win.dispatchEvent(pointer("pointerup", { x: 420, y: 310 }));
+    expect(at).toEqual([{ x: 400, y: 270, w: 120, h: 170 }, null]);
+    expect(store.letGo(7)).toBeNull();
+  });
+
   it("a press that never lifted its card keeps its click: a tap is a tap", () => {
     const store = new DragStore();
     startDrag({ uid: 7, from: "hand", event: pointer("pointerdown", { x: 100, y: 600 }) as unknown as PointerEvent, card: { x: 80, y: 560, w: 120, h: 170 }, blocked: () => false, onDrop: () => "none", store });
