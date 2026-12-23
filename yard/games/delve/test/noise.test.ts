@@ -471,10 +471,10 @@ describe("noise.one-a-work: while only the foes the noise woke stand, a mark wak
     const next = arrivalCost(fixture, s.run, n.sends, arrivalLevel(fixture, s.run, n.level0 + n.marks + 1));
     expect([n.marks, n.told.length, n.owed]).toEqual([0, 0, null]);
     expect(noise.value!(es, es.enc.mech!["noise"]!, 1)).toBeCloseTo(-(2 / 3) * next, 6);
-    // In the third act 3 of the 9 it takes are a third of him, come at the level the third mark brings.
+    // In the third act 3 of the 12 it takes are a quarter of him, come at the level the fourth mark brings.
     const deep = work(inAct(3), "dug:3").state;
     const at = read(deep);
-    expect(noise.value!(at, at.enc.mech!["noise"]!, 1)).toBeCloseTo(-(1 / 3) * arrivalCost(fixture, deep.run, n.sends, arrivalLevel(fixture, deep.run, 3)), 6);
+    expect(noise.value!(at, at.enc.mech!["noise"]!, 1)).toBeCloseTo(-(1 / 4) * arrivalCost(fixture, deep.run, n.sends, arrivalLevel(fixture, deep.run, 4)), 6);
     const down = edit(s, (x) => void (x.enc.enemies = []));
     const ed = read(down);
     expect(noise.value!(ed, ed.enc.mech!["noise"]!, 1)).toBeCloseTo(0, 6);

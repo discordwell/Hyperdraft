@@ -1,7 +1,7 @@
 // `noise`, delve's risk module (docs/yard/delve/mechanic/synthesis.md 2.10, 6.2, 6.3), behind the mechanic contract
 // (docs/yard/harness/X4-contract.md). As a turn ends it hears the course's `dug`, `rang` and `hushed` and counts the
 // fight's marks. One thing sleeps in the rock beside each fight's seam: the first mark of a fight wakes it in Act 1, the
-// third in Acts 2 and 3 (`wakingMark`), and each before that stirs it. The Work that passes the one that wakes
+// third in Act 2, the fourth in Act 3 (`wakingMark`), and each before that stirs it. The Work that passes the one that wakes
 // it brings it in as it ends, through the chassis's arrival, at the fight's noise level (`wakes`). What a fight heard goes on to
 // the act's count, and each later fight of the act opens at the level that count reached, so who sleeps there is heavier.
 //
