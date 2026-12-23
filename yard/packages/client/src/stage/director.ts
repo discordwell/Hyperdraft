@@ -427,7 +427,7 @@ export type Fx =
   | { readonly kind: "smear"; readonly who: Who; readonly t0: number; readonly t1: number }
   | { readonly kind: "stamp"; readonly who: Who; readonly glyph: StatusId; readonly t0: number; readonly t1: number }
   | { readonly kind: "drip"; readonly who: Who; readonly t0: number; readonly t1: number }
-  | { readonly kind: "iris"; readonly who: Who; readonly t0: number; readonly t1: number }
+  | { readonly kind: "iris"; readonly who: Who; readonly t0: number; readonly t1: number; /** With motion off the dark does not travel: it is there round his hat, and then it is shut. */ readonly cuts: boolean }
   /**
    * Where a blow lands (4.9): a paper starburst in ink at the victim's front, `high` of its height up, `size` its radius
    * at 1440 wide; a kill's throws ink flecks. `toward` is the way the blow travels on screen.
@@ -2366,7 +2366,7 @@ export class Director {
       if (!down) this.fallInto(a, t);
     } else a.pose.cut(t, "hurt");
     a.knock.to(t, 200, 10 * this.scale(), ease.out);
-    this.fx.push({ kind: "iris", who: "augie", t0: t + beat.irisAt, t1: t + beat.irisAt + (this.reduced ? 0 : IRIS.closes + IRIS.holds + IRIS.shuts) });
+    this.fx.push({ kind: "iris", who: "augie", t0: t + beat.irisAt, t1: t + beat.irisAt + IRIS.closes + IRIS.holds + IRIS.shuts, cuts: this.reduced });
   }
 
   /** Somebody's chest where he stands at `t`, not where a blow has just thrown him: what he loses is read there (encounter/fx/fx.ts). */

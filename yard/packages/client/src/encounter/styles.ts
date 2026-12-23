@@ -25,7 +25,7 @@ export const ENCOUNTER_CSS = `
 @keyframes boss-steps { 0% { translate: 0 0; } 4% { translate: 0 4px; } 14%, 33.3% { translate: 0 0; } 37% { translate: 0 7px; } 48%, 66.6% { translate: 0 0; } 70% { translate: 0 12px; } 84% { translate: 0 0; } }
 /* As a fight ends what lies on the table slides off it by the nearest edge, one after another, slow first (fx.ts
    getEnding). Won, his own bar stays, and the case's file, which comes to the middle; lost, nothing does. */
-[data-along] { translate: var(--walk, 0px); transition: opacity calc(90ms * var(--pace)); }
+[data-along] { --walk: 0px; translate: var(--walk); transition: opacity calc(90ms * var(--pace)); }
 [data-along][data-coming] { opacity: 0; }
 .enc-leaves { position: absolute; inset: 0; pointer-events: none; }
 :where(.enc-leaves > *) { pointer-events: auto; }

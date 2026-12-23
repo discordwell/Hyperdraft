@@ -54,8 +54,11 @@ export function inkFill(): ColorMatrixFilter {
 }
 
 const INK = pixiColor(skin.color.ink);
-/** The dark a lost fight ends in: ink with the light gone from it, as Room 9 begins and as a boss comes out of (encounter/BossComes.tsx). */
-const DARK = [16, 8, 0].reduce((sum, at) => sum + (Math.round(((INK >> at) & 255) * 0.4) << at), 0);
+/** The dark a lost fight ends in: the page's own (theme/css.ts `.dark`: ink at 0.18 of its light and 0.4 of its colour), as Room 9 begins. */
+const DARK = ((r, g, b) => {
+  const grey = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return [r, g, b].reduce((sum, c) => sum * 256 + Math.round(0.18 * (grey + 0.4 * (c - grey))), 0);
+})((INK >> 16) & 255, (INK >> 8) & 255, INK & 255);
 const PAPER = pixiColor(skin.color.paper);
 const DUST = pixiColor(skin.stage.shadow);
 
@@ -323,7 +326,7 @@ export class FxLayer {
 
   /** The loss: the dark closes on Augie's hat where he kneels, holds round it, and shuts (§8.5 `encounterEnded` loss). */
   private drawCurtain(t: number, fx: readonly Fx[], spots: ReadonlyMap<Who, Spot>, stage: { readonly width: number; readonly height: number }): void {
-    const iris = fx.find((f) => f.kind === "iris" && t >= f.t0);
+    const iris = fx.find((f): f is Extract<Fx, { readonly kind: "iris" }> => f.kind === "iris" && t >= f.t0);
     const c = this.curtain.clear();
     if (iris === undefined) return;
     const sp = spots.get(iris.who);
@@ -333,7 +336,7 @@ export class FxLayer {
     const e = t - iris.t0;
     const held = (IRIS.hat * stage.width) / 1440;
     const shuts = Math.min(1, Math.max(0, (e - IRIS.closes - IRIS.holds) / IRIS.shuts));
-    const r = iris.t1 <= iris.t0 ? 0 : e < IRIS.closes ? held + (far - held) * (1 - ease.inOut(e / IRIS.closes)) : held * (1 - ease.in(shuts));
+    const r = iris.cuts ? (e < IRIS.closes + IRIS.holds ? held : 0) : e < IRIS.closes ? held + (far - held) * (1 - ease.inOut(e / IRIS.closes)) : held * (1 - ease.in(shuts));
     if (r >= far) return;
     // The ink outside the opening, as one wide ring: a hole cut larger than its shape fills the whole shape.
     const outer = far + 16;
