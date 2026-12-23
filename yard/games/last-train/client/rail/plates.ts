@@ -1,12 +1,14 @@
 // Block, seen on the train: iron plates riveted over the engine's side, one for every few points of it (blow.ts
 // `platesFor`), from the cab where Daisy stands on along the boiler. They drop into place as Block is gained and stand as
 // long as it does, with motion off too. A blow they hold shakes them and rings off them; the ones it uses up fly off; and
-// what is left as a turn starts falls away behind. Drawn on the engine's own drawing (scenery.ts `dress`), in the px of
+// what is left as a turn starts falls away behind, one after another, once the number of the last blow is gone: under it
+// they would be taken for beaten off. Drawn on the engine's own drawing (scenery.ts `dress`), in the px of
 // its painting.
 
 import { Graphics } from "pixi.js";
 import type { Container } from "pixi.js";
 import { PLATES, PLATE_SITS_MS, platesFor } from "../blow.ts";
+import { NUMBER_MS } from "../numbers.tsx";
 import { DRAW } from "../skin.tsx";
 import type { Marks, Point } from "./marks.ts";
 import { Pen } from "./marks.ts";
@@ -24,6 +26,8 @@ const HANGS = [0.014, -0.02, 0.01, -0.012, 0.022, -0.008] as const;
 const FALLS = { from: 260, ms: PLATE_SITS_MS, apart: 45 } as const;
 /** It hangs still once it has fallen this many times as long as its fall. */
 const RESTS = 2.4;
+/** How long after one of the plates left over the next falls away. */
+const LEAVES_APART_MS = 40;
 /** How long a plate takes to come to rest after a blow. */
 const SHAKES_MS = 380;
 /** A blow just landed on Daisy, for so long: what Block goes then, it took. */
@@ -40,10 +44,14 @@ function plate(pen: Pen, line: number): void {
 }
 
 type Up = { readonly since: number };
+/** One left over, which hangs in its place `i` until it falls away. */
+type Left = Up & { readonly i: number; readonly from: number };
+type Sees = () => Standing | null;
 
 export class Plates {
   private readonly marks: Marks;
   private up: Up[] = [];
+  private left: readonly Left[] = [];
   private blow: { readonly at: number; readonly size: number; readonly toward: 1 | -1 } | null = null;
   private readonly drawn = new WeakMap<Container, { readonly g: Graphics; readonly pen: Pen; key: string }>();
 
@@ -57,18 +65,33 @@ export class Plates {
   }
 
   /** Her Block is `block` from `t` on. `now`: as it stands, with nothing dropped or thrown (a fight come to, a replay skipped, motion off). `engine`: where the plates that go are seen to go from. */
-  place(block: number, t: number, now: boolean, engine: Standing | null): void {
+  place(block: number, t: number, now: boolean, engine: Sees): void {
     const want = platesFor(block);
     if (now) {
       this.up = Array.from({ length: want }, () => ({ since: Number.NEGATIVE_INFINITY }));
+      this.left = [];
       return;
     }
     const has = this.up.length;
+    if (want > has) this.frame(Number.POSITIVE_INFINITY, engine, t);
     for (let i = has; i < want; i++) this.up.push({ since: t + (i - has) * FALLS.apart });
     if (want >= has) return;
+    const go = this.up.slice(want).map((p, n) => ({ ...p, i: want + n }));
     this.up = this.up.slice(0, want);
-    const by = this.blow !== null && t - this.blow.at < JUST_MS ? this.blow : null;
-    if (engine !== null) for (let i = want; i < has; i++) this.goes(i, by === null ? t + (has - 1 - i) * 40 : by.at, by, engine);
+    const { blow } = this;
+    if (blow !== null && t - blow.at < JUST_MS) for (const { i } of go) this.goes(i, blow.at, blow, engine);
+    else {
+      const from = blow === null ? t : Math.max(t, blow.at + NUMBER_MS.gone);
+      this.left = [...this.left, ...go.map((p) => ({ ...p, from: from + (has - 1 - p.i) * LEAVES_APART_MS }))];
+    }
+  }
+
+  /** Before a frame at `t` is drawn: what is left over and due by then falls away, at `at` where it goes sooner than it was to. */
+  frame(t: number, engine: Sees, at?: number): void {
+    const due = this.left.filter((p) => t >= p.from);
+    if (due.length === 0) return;
+    this.left = this.left.filter((p) => t < p.from);
+    for (const p of due) this.goes(p.i, at ?? p.from, null, engine);
   }
 
   /** Where plate `i` is on the stage. */
@@ -79,8 +102,10 @@ export class Plates {
   }
 
   /** Plate `i` goes: thrown the way the blow went, or let fall. */
-  private goes(i: number, from: number, by: { readonly size: number; readonly toward: 1 | -1 } | null, engine: Standing): void {
-    const { x, y, k } = Plates.on(engine, i);
+  private goes(i: number, from: number, by: { readonly size: number; readonly toward: 1 | -1 } | null, engine: Sees): void {
+    const stands = engine();
+    if (stands === null) return;
+    const { x, y, k } = Plates.on(stands, i);
     const ms = by === null ? 420 : 620;
     const vx = by === null ? 0.12 : by.toward * (0.34 + 0.09 * by.size + 0.05 * i);
     const vy = by === null ? -0.05 : -(0.42 + 0.07 * by.size + 0.04 * (i % 3));
@@ -100,14 +125,15 @@ export class Plates {
       this.drawn.set(layer, on);
     }
     const shaken = this.blow !== null && moving && t >= this.blow.at && t < this.blow.at + SHAKES_MS ? this.blow : null;
+    const hangs = [...this.up.map((p, i) => ({ ...p, i })), ...this.left].sort((a, b) => b.i - a.i);
     const falling = moving && this.up.some((p) => t < p.since + RESTS * FALLS.ms);
-    const key = shaken === null && !falling ? String(this.up.length) : `${t}`;
+    const key = shaken === null && !falling ? hangs.map((p) => p.i).join() : `${t}`;
     if (key === on.key) return;
     on.key = key;
     on.g.clear();
     // The cab's lies over the next, and that over the one before it.
-    for (let i = this.up.length - 1; i >= 0; i--) {
-      const u = moving ? Math.min(RESTS, (t - this.up[i]!.since) / FALLS.ms) : RESTS;
+    for (const { i, since } of hangs) {
+      const u = moving ? Math.min(RESTS, (t - since) / FALLS.ms) : RESTS;
       if (u < 0) continue;
       const settles = u - 1;
       const dy = u < 1 ? -FALLS.from * (1 - u * u) : u === RESTS ? 0 : 12 * Math.exp(-settles * 5) * Math.cos(settles * 9);

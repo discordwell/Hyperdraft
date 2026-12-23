@@ -1,15 +1,19 @@
 // The train's motion (rail/travel.ts, rail/ride.ts), stepped as the stage steps it: how fast it goes and how each car
 // rides. What it draws is looked at, not tested here.
 
+import type { Graphics } from "pixi.js";
 import { Container, Sprite } from "pixi.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { StageFigure } from "../../../../packages/shell/src/game.ts";
+import { NUMBER_MS } from "../numbers.tsx";
 import { Bearing } from "../rail/bearing.ts";
+import type { Marks } from "../rail/marks.ts";
 import { makeGear } from "../rail/gear.ts";
 import FOES from "../rail/foes.json" with { type: "json" };
 import { landFiles } from "../rail/land.ts";
-import type { Going } from "../rail/parts.ts";
+import type { Going, Standing } from "../rail/parts.ts";
 import { HARD, RUN } from "../rail/parts.ts";
+import { Plates } from "../rail/plates.ts";
 import { gaitOf, Ride } from "../rail/ride.ts";
 import { inPainting } from "../rail/scenery.ts";
 import { Travel } from "../rail/travel.ts";
@@ -177,6 +181,90 @@ describe("how a foe keeps up", () => {
     // Two drawings a bound, a bound every 430 ms at its cruise and under two and a half times as quick at the height.
     expect(changes).toBeGreaterThan(3);
     expect(changes).toBeLessThan(12);
+  });
+});
+
+// Regression (a film of a turn's end, 2026-12-23): the Heeler that had bitten trotted home over the front one's drawing
+// while the train shot at that one, two heads on one body for half a second.
+describe("a dog with another in its way", () => {
+  const dog = (id: string, x: number): StageFigure => ({ id, art: "enemy/heeler", faces: "left", feet: { x, y: 634 }, height: 214, weight: "medium", kind: "fighter", dark: false });
+  const front = dog("e1", 1000), back = dog("e2", 1410);
+  /** Frame by frame over a run to the train and home again: where it is, how high over its line it is drawn, and how far behind. */
+  const runs = () => {
+    const bearing = new Bearing();
+    const track = [...Array.from({ length: 12 }, (_, i) => back.feet.x - 55 * i), ...Array.from({ length: 25 }, (_, i) => back.feet.x - 660 + 27.5 * i)];
+    let drawn = back.feet.y;
+    return track.map((x, i) => {
+      bearing.saw("e2", x, drawn);
+      const c = bearing.carry(back, { dx: 0, dy: 0, turn: 0, breathes: true, value: 1 }, i * 33, [front, back]);
+      drawn = back.feet.y + c.dy - (c.far?.up ?? 0);
+      return { home: i >= 12, beside: Math.abs(x - front.feet.x) < 140, high: back.feet.y - drawn, far: c.far };
+    });
+  };
+
+  it("leaps over it on the way out, and runs home behind it, farther up the grass and smaller", () => {
+    const seen = runs();
+    for (const s of seen.filter((s) => s.beside && !s.home)) expect(s.far).toBeUndefined();
+    expect(Math.max(...seen.filter((s) => s.beside && !s.home).map((s) => s.high))).toBeGreaterThan(100);
+    const homeward = seen.filter((s) => s.beside && s.home);
+    expect(homeward.length).toBeGreaterThan(6);
+    for (const s of homeward) {
+      expect(s.far!.up).toBeGreaterThan(60);
+      expect(s.far!.size).toBeLessThan(0.86);
+    }
+    expect(seen.at(-1)!.high).toBe(0);
+  });
+
+  it("gets there and back without a jump between two frames", () => {
+    const home = runs().filter((s) => s.home);
+    for (let i = 1; i < home.length; i++) {
+      expect(Math.abs(home[i]!.high - home[i - 1]!.high)).toBeLessThan(45);
+      expect(Math.abs((home[i]!.far?.size ?? 1) - (home[i - 1]!.far?.size ?? 1))).toBeLessThan(0.12);
+    }
+  });
+});
+
+// Regression (a film of a held blow, 2026-12-23): of the plates left over as her turn starts all but the first were gone from
+// the engine at once, and each came back out of nothing already falling; and they fell with the number of the blow they
+// had held still over them, as if it had beaten them off.
+describe("the plates of the Block that is left as a turn starts", () => {
+  const engine: Standing = { id: "engine", art: "engine", x: 424, y: 364, w: 578, h: 187, turn: 0 };
+  const sees = () => engine;
+  /** Her Block of 12 held a blow at 1000, and is gone at 1280: how many plates hang on her, and since when each that fell does. */
+  const scene = () => {
+    const fell: number[] = [];
+    const layer = new Container();
+    const plates = new Plates({ add: (from: number) => fell.push(from) } as unknown as Marks);
+    const hang = (t: number): number => {
+      plates.frame(t, sees);
+      plates.dress(layer, t, true);
+      return (layer.children[0] as Graphics).context.instructions.length;
+    };
+    plates.place(3, 0, true, sees);
+    const one = hang(0);
+    plates.place(12, 0, true, sees);
+    plates.struck(1000, 1, 1);
+    return { plates, fell, hangs: (t: number) => hang(t) / one };
+  };
+
+  it("hang till the number of the blow they held is gone, and each until it falls", () => {
+    const { plates, fell, hangs } = scene();
+    plates.place(0, 1280, false, sees);
+    for (let t = 1280; t < 2000; t += 16) expect(hangs(t) + fell.length, String(t)).toBe(4);
+    expect(hangs(2000)).toBe(0);
+    expect(Math.min(...fell)).toBe(1000 + NUMBER_MS.gone);
+    expect(new Set(fell).size).toBe(4);
+  });
+
+  it("make way at once for new ones, and those a blow takes go with it", () => {
+    const more = scene();
+    more.plates.place(0, 1280, false, sees);
+    more.plates.place(6, 1500, false, sees);
+    expect(more.fell).toEqual([1500, 1500, 1500, 1500]);
+    const taken = scene();
+    taken.plates.place(3, 1010, false, sees);
+    expect(taken.fell).toEqual([1000, 1000, 1000]);
+    expect(taken.hangs(1016)).toBe(1);
   });
 });
 
