@@ -14,7 +14,7 @@ export function suckers(j: Joint, path: Knot[], spacing: number, side: 1 | -1) {
       const u = curve.getUtoTmapping(d/length, 0), r = thick(u), way = curve.getTangent(u)
       const size = Math.min(r*.37, spacing*.35)*T.MathUtils.smoothstep(d/length, .06, .34)
       d += Math.max(1.4, size*2.75)
-      if (size < .6) continue
+      if (size < .8) continue
       const turn = Math.atan2(CUPS.front, CUPS.side)+row*.55
       const out = new T.Vector3(way.y, -way.x, 0).normalize().multiplyScalar(side*Math.cos(turn)).setZ(Math.sin(turn))
       const at = curve.getPoint(u).addScaledVector(out, r*.93)
