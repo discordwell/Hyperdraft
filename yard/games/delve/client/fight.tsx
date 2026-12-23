@@ -18,6 +18,7 @@ import type { ActionKey, CardFace, FigureId, PlateModel, Rect, StatusChip as Sta
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
+import { CardsLevel } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "./card.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
@@ -42,6 +43,7 @@ import { cutFace, cutFaceBlock, figureAspect, holeAt, look } from "./art.tsx";
 import { INK } from "./skin.tsx";
 import { BOARD, stoneOn } from "./blocks.ts";
 import { pointAt } from "./skin/pointed.ts";
+import { ReadsLit } from "./reads.tsx";
 import { foeTouched } from "./answers.ts";
 import { TopBar } from "./bar.tsx";
 import { setDown } from "./beats.tsx";
@@ -68,7 +70,7 @@ import type { Came, Faced, FightLayout, Held, LineItem, Mark, Waiting } from "./
 import { HOLDS_CARDS, HeldCards } from "./foe-things.tsx";
 import { AtNotch, NotchCalls } from "./waits.tsx";
 import { Lip, Under, type Feet } from "./frame/frame.tsx";
-import { READ, aheadWords, hourAt, foesDid, playedGame, EDGE, cellAt, HAND_WIDEST, HAND_WORDS, JUST_IN_LINE, LINE_GAP, PEEK_LINE, VILLAIN, LINE_U, handFull, movesLine, movesOfKind, movesWith, chipItem, markName, chipNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foeNameIn, foePlate, bothSides, foeSaid, headOf, handSlots, heroPlate, heroSaid, intentOf, letGo, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, metByWalls, noiseOf, pageObs, reachHeld, reachingMoves, rosterOf, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf } from "./table.tsx";
+import { READ, aheadWords, hourAt, foesDid, playedGame, EDGE, cellAt, HAND_WIDEST, HAND_WORDS, JUST_IN_LINE, LINE_GAP, PEEK_LINE, VILLAIN, LINE_U, handFull, movesLine, movesOfKind, movesWith, chipItem, markName, chipNamePx, plateScale, courseOf, digitsOf, encounterOf, faceOf, foeNameIn, foePlate, bothSides, foeSaid, headOf, handSlots, heroPlate, heroSaid, intentOf, letGo, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, metByWalls, noiseOf, pageObs, reachHeld, reachingMoves, rosterOf, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf } from "./table.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { peekToldBy } from "./hints.tsx";
 import type { Listed } from "./phone/hand.tsx";
@@ -270,9 +272,9 @@ export const NEXT_TITLE = "When your next turn starts";
  * F8). `dark`: the foes in the dark that act, whose hits the number cannot count.
  */
 export function nextLine(h: Outcome["hero"], dark: number, won: boolean): string {
-  const snaps = h.snapped === 0 ? "" : h.snapped === 1 ? " A foe snaps back at you as the course fires." : ` Foes snap back at you ${h.snapped} times as the course fires.`;
+  const snaps = h.snapped === 0 ? "" : h.snapped === 1 ? " A foe snaps back at you as the cards activate." : ` Foes snap back at you ${h.snapped} times as the cards activate.`;
   const guard = h.kept > 0 ? ` ${guardKeptLine(h.kept)}` : h.block > 0 ? ` ${GUARD_LINE}` : "";
-  if (h.hp <= 0) return `You fall as the course fires.${snaps}`;
+  if (h.hp <= 0) return `You fall as the cards activate.${snaps}`;
   if (won) return `${h.hp} health left.${snaps} This Work ends the fight.`;
   const head = h.next <= 0 ? "You fall before your next turn." : `${dark > 0 ? "At most " : ""}${h.next} health when your next turn starts.`;
   const course = ` The course leaves you ${h.hp} health${h.block > 0 ? ` and ${h.block} Guard` : ""}.${snaps}`;
@@ -281,7 +283,7 @@ export function nextLine(h: Outcome["hero"], dark: number, won: boolean): string
 }
 
 /** An after tag's title: what the course as laid leaves once it fires (course.tsx titles a wall's the same). */
-export const AFTER_TITLE = "Once the course fires";
+export const AFTER_TITLE = "Once the cards activate";
 
 /** A foe that flees as its boss falls, in words. */
 const FLEES_LINE = "It flees as the boss falls, and the fight is won.";
@@ -1379,9 +1381,6 @@ const WIDTHS = new Map<string, number>();
 /** How many blocks a card of the pack takes as it is printed (plays.ts `widthOf`), reckoned once. */
 const wideAs = (id: string): number => WIDTHS.get(id) ?? ((n) => (WIDTHS.set(id, n), n))(widthOf(id));
 
-/** A card in the hand says how many blocks it takes by its own width, and no sign on its face says it again. */
-const bodied = (f: CardFace): CardFace => ({ ...f, text: f.text.replace(/(\{glyph:width\}\s*)+/g, "") });
-
 export function Fight(props: Props) {
   const { model: real, send, box } = props;
   // The newest model, for a drop that lands after the model it began on.
@@ -1481,7 +1480,7 @@ export function Fight(props: Props) {
     const f = faceOf(c, uid, o.inner, widths[uid], undefined, (turn ?? o.turn)?.counted[uid]);
     const chips = [...(left === null ? [] : handChips(left, uid)), ...signChips(signs.card.get(uid), signNames)];
     const line = saidLeft(c === tells ? `${f.said.line} ${PEEK_LINE}` : f.said.line, chips);
-    return [{ uid, card: c, chips, faced: { said: { title: f.said.title, line }, face: bodied(faceFor(f.face, names)) } }];
+    return [{ uid, card: c, chips, faced: { said: { title: f.said.title, line }, face: f.face } }];
   });
   const takes = hand.map((h) => widths[h.uid] ?? 1), slots = isPhone(l) ? phoneHandSlots(l, hand.map((h) => h.faced.face.title), takes).slots : handSlots(l, takes);
   // Each block of a card has its foot in the ground.
@@ -1503,7 +1502,7 @@ export function Fight(props: Props) {
   const heldFace = (uid: number): CardFace | null => {
     const inHand = hand.find((h) => h.uid === uid)?.faced.face ?? null;
     const worked = laidNow.has(uid) || inHand === null ? (rowFace(o, uid)?.face ?? null) : null;
-    return worked === null ? inHand : faceFor(worked, names);
+    return worked ?? inHand;
   };
   // Over a place that takes it, a held card is the size it lies there, so the cards beside it are seen; on a phone, whose
   // blocks are too small for a face, the least size its name and its marks read at (`HELD_LEAST`).
@@ -1692,12 +1691,14 @@ export function Fight(props: Props) {
         <>
         <Pile glyph="draw" n={dealt ? v.unseen.length : null} title="Draw pile" line="Cards still to draw. When it runs out, the discard pile is shuffled in." field={VALUE.draw} zone={ZONE.draw} r={l.piles.draw} open={{ control: CONTROL.draw, go: () => send({ kind: "drawer", open: "draw" }) }} />
         {/* A4 r3 fixer (2026-12-19; LN449): "Work" keeps one meaning, the turn's act; the line said "Cards laid and Worked". */}
-        <Pile glyph="discard" n={dealt ? v.discard.length : null} title="Discard pile" line="Cards the Work fired, and the rest of the hand at the end of the turn." field={VALUE.discard} zone={ZONE.discard} r={l.piles.discard} open={{ control: CONTROL.discard, go: () => send({ kind: "drawer", open: "discard" }) }} />
+        <Pile glyph="discard" n={dealt ? v.discard.length : null} title="Discard pile" line="Cards that have activated, and the rest of the hand at the end of the turn." field={VALUE.discard} zone={ZONE.discard} r={l.piles.discard} open={{ control: CONTROL.discard, go: () => send({ kind: "drawer", open: "discard" }) }} />
         <Pile glyph="exhausted" n={dealt ? v.exhausted.length : null} title="Out of the fight" line="Cards that stand on the course, and cards used up, until the fight ends." zone={ZONE.exhausted} r={l.piles.exhausted} />
         <div data-zone={ZONE.hand} style={{ ...at(l.hand) }}>
+          <CardsLevel>
           {hand.map((h, i) => (
-            <HandCard key={h.uid} more={m.more?.includes(h.uid) === true} faced={h.faced} ahead={ahead(i)} chips={h.chips} order={orderIn(left, h.uid)} firing={throwing === h.uid} card={h.card} o={o.inner} r={slots[i]!} full={handFull(slots[i]!, names)} z={i + 1} aimed={m.aim === h.uid} can={laysAnywhere(turn, h.uid)} says={costSays(o, h.uid)} onDown={turn !== null ? drag(h.uid) : undefined} onPick={() => turn !== null && pick(h.uid)} />
+            <HandCard key={h.uid} more={m.more?.includes(h.uid) === true} faced={h.faced} ahead={ahead(i)} chips={h.chips} order={orderIn(left, h.uid)} firing={throwing === h.uid} card={h.card} o={o.inner} r={slots[i]!} full={handFull(slots[i]!)} z={i + 1} aimed={m.aim === h.uid} can={laysAnywhere(turn, h.uid)} says={costSays(o, h.uid)} onDown={turn !== null ? drag(h.uid) : undefined} onPick={() => turn !== null && pick(h.uid)} />
           ))}
+          </CardsLevel>
         </div>
         </>
       )}
@@ -1715,6 +1716,7 @@ export function Fight(props: Props) {
       <Gifts l={l} />
       <OreFlies l={l} />
       <LiftedFromHand />
+      <ReadsLit o={o} picked={m.aim} />
       <DragLayer faceOf={heldFace} sizeAt={heldSize} />
     </div>
     </SheetRoom.Provider>

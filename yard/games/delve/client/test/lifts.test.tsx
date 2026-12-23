@@ -63,7 +63,8 @@ describe("what lifts a card", () => {
     const o = engine.observe(s), lifting = liftingOf(o.turn);
     expect([[...lifting.by.keys()], [...lifting.to]]).toEqual([[temper], [pick, last]]);
     const face = rowFace(o, pick)!.face, to = raisedTo(o, pick)!;
-    expect([to, face.was!.text.includes(to), rowFace(o, wall)!.face.was]).toEqual([expect.stringMatching(/^\{glyph:hit\}\d+$/), false, undefined]);
+    expect([to.word, face.first, rowFace(o, wall)!.face.was]).toEqual(["Hit", `Hit ${to.n}`, undefined]);
+    expect(face.was!.first).toMatch(new RegExp(`^Hit (?!${to.n}$)\\d+$`));
     for (const box of ["desk", "phone"] as const) {
       const page = render(s, box);
       expect([all(page, "data-gives"), all(page, "data-lifted")], box).toEqual([[String(temper)], [String(pick), String(last)]]);

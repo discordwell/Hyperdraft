@@ -3,13 +3,14 @@
 // them is ../beasts.ts.
 
 import type { CardUid, EffectCtx, EncSim, EnemyId, EnemyState, EnemyUid, FallenFoe, FoeAttack, FoeHit, FoeTrait, LandedOnYou, UnitRef } from "../../../../packages/core/src/index.ts";
-import { actionId, addEnemy, applyStatus, arrivalOrigin, defOf, drawFrom, emitMech, enemyByUid, enemyDef, enemyMaxHp, raiseFallen, rngKeys, showMove } from "../../../../packages/core/src/index.ts";
+import { actionId, addBlock, addEnemy, applyStatus, arrivalOrigin, defOf, drawFrom, emitMech, enemyByUid, enemyDef, enemyMaxHp, healEnemy, raiseFallen, rngKeys, showMove } from "../../../../packages/core/src/index.ts";
+import type { Rule } from "../beasts.ts";
 import { MOULT } from "../kinds.ts";
 import type { Fight } from "../moult.ts";
 import { TUNING } from "../moult.ts";
 
 /** Said of every foe that draws a blow back. */
-export const STAYS_DRAWN = "A blow it has drawn back stays drawn.";
+export const STAYS_DRAWN = "The blow it was winding up still comes.";
 /** Words on a beast's hit: it goes past Shell; it is the fall, which is as deep as the Shell she wears; it is the bang after the fist; no
  *  cast of hers takes it; it comes beside what the foe is really doing, which is no attack: it can still smell her. */
 export const PAST = "past", FALL = "fall", BANG = "bang", OVER = "over", ASIDE = "aside";
@@ -37,6 +38,8 @@ export type Beasts = {
   gluesNext?: true;
   /** The last card she played this turn; the first of a pair of claws to be known, a sham or not. */
   last: CardUid | null; sham: boolean | null;
+  /** In what is played ahead for one of the two truths she cannot tell apart (ends.ts): so the first of them is found. */
+  guess?: boolean;
   /** The card a foe has just had in her stead: it goes to the discard pile, whatever it is. */
   eaten: CardUid | null;
   /** The shells Perkin Loy has to put on, the one he wears or runs for, and the health left in that one while he is in her cast; `falls`: the shell that has still to come down on her. */
@@ -61,6 +64,8 @@ export type At = {
   readonly after: (id: string) => readonly Coming[];
   /** A move of its own or of another kind it may become, or that kind's first, as it would land next turn: its name, its first hit and how many. `kept`: what is kept of it by then, where that is another than now. */
   readonly opens: (id: string, move?: string, kept?: Partial<Own>) => { readonly name: string; readonly n: number; readonly times: number };
+  /** A move of another kind it gets up as at once, with nothing on it, as it would land this turn: its first hit and how many. */
+  readonly turnsTo: (id: string, move: string) => { readonly n: number; readonly times: number };
   /** The hardest single hit in the move another foe shows now; 0 for one that does not strike. */
   readonly blowOf: (e: EnemyState) => number;
   /** What a move lands for now, statuses and all: its first hit and how many of them, or all it does together. */
@@ -194,8 +199,29 @@ export const soft = (es: EncSim): boolean => es.enc.player.block === 0;
 export const shows = (e: EnemyState): string | null => (e.intent === null || e.intent.hesitate ? null : (e.intent.action as string));
 /** What a rule has done, in two to five words: the page puts those that change something for her on a plate over the beast (client/beats.tsx `PLATES`). */
 export const say = (a: Pick<At, "es" | "e">, ev: string, n: number, words: string | null): void => emitMech(a.es, MOULT, ev, n, () => words, { foe: a.e.uid });
-export const might = (es: EncSim, e: EnemyState, n: number): void => {
-  if (n > 0) applyStatus(es, unit(e), "grit", n, { ...SELF, source: { src: "enemy", enemy: e.uid } });
+/** Said just before a foe rises by a rule and not by the move it shows; the rule's `is` follows, and what comes to the foe by every fight's own rule is "drags". */
+export const BY = "by:";
+/** Which rule, by its `is`. */
+export type Why = Rule["is"] | "drags";
+/**
+ * What comes to a foe by a rule: the page has the rule's title stand with the number (client/beats.tsx `titled`). "The Slater's health rose
+ * from 167 to 174 and I had no idea why; I think it ate the shell I had left lying" (a stranger, 2026-12-23).
+ */
+const by = (es: EncSim, e: EnemyState, why: Why): void => emitMech(es, MOULT, BY + why, 0, () => null, { foe: e.uid });
+export const might = (es: EncSim, e: EnemyState, n: number, why: Why): void => {
+  if (n <= 0) return;
+  by(es, e, why);
+  applyStatus(es, unit(e), "grit", n, { ...SELF, source: { src: "enemy", enemy: e.uid } });
+};
+export const plates = (es: EncSim, e: EnemyState, n: number, why: Why): void => {
+  if (n <= 0) return;
+  by(es, e, why);
+  addBlock(es, unit(e), n);
+};
+export const mends = (es: EncSim, e: EnemyState, n: number, why: Why): void => {
+  if (n <= 0 || e.hp >= e.maxHp) return;
+  by(es, e, why);
+  healEnemy(es, e.uid, n);
 };
 export const nameOf = (es: EncSim, e: Pick<EnemyState, "enemy">): string => enemyDef(es.game.content, e.enemy).name;
 export const comeIn = (es: EncSim, enemy: string): EnemyUid => addEnemy(es, enemy as EnemyId, { origin: arrivalOrigin(es, enemy as EnemyId), cast: null, ownStep: null, from: null });
@@ -203,11 +229,11 @@ export const cardName = (es: EncSim, card: CardUid): string => defOf(es.game, es
 /** A few of them, in words: "a card", "two cards". */
 export const counted = (n: number, what: string): string => (n === 1 ? `a ${what}` : `${["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"][n] ?? n} ${what}s`);
 /**
- * It is another kind from here on, with `hp` health: said in the log, or the page's own count of the fight parts from it.
+ * It is another kind from here on, with `hp` health, by the rule `why` where that is no worse than it had: said in the log, or the page's own count of the fight parts from it.
  * From that moment it shows a move of the new kind's, whatever brought the change on: the one it showed, if the new kind has
  * that too, or else the first of the new kind's order, which it then begins.
  */
-export function becomes(es: EncSim, e: EnemyState, enemy: string, hp: number, maxHp = hp): void {
+export function becomes(es: EncSim, e: EnemyState, enemy: string, hp: number, why: Why | null, maxHp = hp): void {
   const delta = hp - e.hp, { actions, opener, then } = enemyDef(es.game.content, enemy as EnemyId).pattern;
   Object.assign(e, { enemy: enemy as EnemyId, hp, maxHp });
   if (e.intent !== null && !actions.some((a) => a.id === e.intent!.action)) {
@@ -217,6 +243,7 @@ export function becomes(es: EncSim, e: EnemyState, enemy: string, hp: number, ma
     if (yourTurn(es)) showMove(es, e.uid, first);
     else e.intent.action = first;
   }
+  if (delta > 0 && why !== null) by(es, e, why);
   if (delta !== 0) es.log.emit({ e: "hp", unit: unit(e), delta, after: hp, cause: delta > 0 ? "heal" : "damage" });
 }
 /** One that has just left the board gets up as another beast, whole or with `hp`, and shows `move` if it is her turn. */

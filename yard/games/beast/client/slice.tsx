@@ -52,6 +52,7 @@ const JUDGED: Readonly<Record<string, DareTold["now"] | undefined>> = { won: "wo
  */
 export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, "cue"> & Partial<Pick<Delivered<BeastEvent>, "beats" | "at">>): CageTold | null {
   for (const b of d.beats ?? []) if (b.beat === "arrive" && b.by?.pose === "allAlong") return { ...(told ?? { ran: [], burst: false }), lamps: "out", lampsAt: d.at ?? 0 };
+  for (const b of d.beats ?? []) if (b.beat === "sound" && b.sound.startsWith("tape.")) return { ...(told ?? { ran: [], burst: false }), quiet: "tape", quietAt: d.at ?? 0 };
   for (const b of d.beats ?? []) if (b.beat === "attack" && b.at.includes(HERO)) return { ...(told ?? { ran: [], burst: false }), strikes: b.who };
   // The replay waits as a fight ends only for how it is won (beats.tsx `wonBeats`).
   if (d.cue.t === "block" && d.cue.edge === "start" && d.cue.block.block === "encounterEnd" && d.beats?.some((b) => b.beat === "hold") === true) return { ...(told ?? { ran: [], burst: false }), won: true };
@@ -67,6 +68,10 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   if (told !== null && next !== undefined && (d.at ?? 0) > (told.gateAt ?? 0)) return toldAfter({ ...told, gate: next, gateAt: d.at ?? 0 }, d);
   if (told?.lamps !== undefined && (d.at ?? 0) > (told.lampsAt ?? 0)) {
     const { lamps, lampsAt, ...was } = told;
+    return toldAfter(was, d);
+  }
+  if (told?.quiet !== undefined && (d.at ?? 0) > (told.quietAt ?? 0)) {
+    const { quiet, quietAt, ...was } = told;
     return toldAfter(was, d);
   }
   if (e.e === "hit" && e.target.unit === "player" && told?.strikes !== undefined) {
@@ -93,6 +98,7 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   const sign = signIn(e);
   if (sign !== null && isMade(sign.kind) && "card" in sign.on) return { ...was, made: { foe: sign.foe, card: sign.on.card, kind: sign.kind } };
   if (sign?.kind === "sinks" && "card" in sign.on) return { ...was, sunk: [...(was.sunk ?? []), sign.on.card] };
+  if (sign?.kind === "comesUp" && "card" in sign.on) return { ...was, behind: sign.on.card };
   if (sign?.kind === "givesBack") return { ...was, gaveBack: [...(was.gaveBack ?? []), sign.foe] };
   // One that got out by a thing's own rule stands where it stood (mechanics/cage/foes).
   const out = outIn(e);
@@ -223,6 +229,8 @@ export const slice: Slice<Shape> = {
         return { ...local, heard: { n: (local.heard?.n ?? 0) + 1, what: msg.what, ...(msg.step === undefined ? {} : { step: msg.step }) } };
       case "lit":
         return local.told?.lamps === undefined ? local : { ...local, told: { ...local.told, lamps: "lit" } };
+      case "named":
+        return local.told?.quiet === undefined ? local : { ...local, told: { ...local.told, quiet: "named" } };
       case "closes":
         return local.told?.script === undefined ? local : { ...local, told: { ...local.told, script: { ...local.told.script, part: msg.part } } };
       case "over":

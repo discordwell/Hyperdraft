@@ -18,6 +18,8 @@ export { stillKey } from "./still-key.ts";
 
 /** The rows of cells a picture has, about: one cell is a whole number of the screen's own pixels. */
 const ROWS = 64;
+/** How many rows of cells the pictures of low windows go by. */
+const STEP = 8;
 /** What of an idle moment is left alone, in ms: a part of a picture takes no more. */
 const SPARE = 4;
 
@@ -60,11 +62,13 @@ const [LOW, TALL] = [TALL_STEPS[0], TALL_STEPS.at(-1)!];
 /**
  * The size of a picture in a window `w` by `h` of the screen's own pixels, in cells. One picture does for a card's window
  * at each of its heights: the tallest, which the others cut. So it can be drawn before the card is laid out, and a window
- * that grows as its picture comes has no second one drawn.
+ * that grows as its picture comes has no second one drawn. A window lower than those has one for each `STEP` cells of its
+ * height, cut the same way: a hand's windows are as low as its longest card asks, another height with every hand.
  */
 export function stillSize(w: number, h: number): string {
   const whole = h >= LOW*w-2 && h <= TALL*w+2, cell = Math.max(1, Math.round((whole ? LOW*w : h)/ROWS));
-  return `${Math.max(1, Math.round(w/cell))}x${Math.max(1, Math.round((whole ? TALL*w : h)/cell))}`;
+  const rows = whole ? Math.round(TALL*w/cell) : h < LOW*w ? Math.ceil(h/cell/STEP)*STEP : Math.round(h/cell);
+  return `${Math.max(1, Math.round(w/cell))}x${Math.max(1, rows)}`;
 }
 
 /** A picture by its key, or the last one made of its card: at another size until this one is there, and by `card/<id>` alone. */

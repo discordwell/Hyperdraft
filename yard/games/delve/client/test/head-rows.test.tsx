@@ -242,14 +242,14 @@ describe("a foe that mends itself", () => {
     whole.forEach((s, t) => {
       const [a, b] = [king(s), king(hurt[t]!)];
       expect(intentOf(a, false)!.chips.map((c) => c.glyph), `turn ${t + 2}, whole`).not.toContain("health");
-      expect(intentOf(b, false)!.chips.at(-1), `turn ${t + 2}, hurt`).toMatchObject({ glyph: "health", n: 20, times: 1, tip: `${b!.name}: it mends 20.` });
+      expect(intentOf(b, false)!.chips.at(-1), `turn ${t + 2}, hurt`).toMatchObject({ glyph: "health", n: 20, times: 1, tip: `${b!.name}: it heals 20.` });
       for (const i of [a, b]) {
         expect(intentOf(i, false)!.chips.map((c) => c.glyph)).not.toContain("act");
         const line = intentLine(i, false)!;
-        expect(line).not.toMatch(/unless|mends 0/);
+        expect(line).not.toMatch(/unless|heals 0/);
         expect(line.split(i!.name).length - 1, line).toBe(1);
       }
-      expect(intentLine(b, false)).toMatch(/It mends 20\.$/);
+      expect(intentLine(b, false)).toMatch(/It heals 20\.$/);
     });
   });
 });

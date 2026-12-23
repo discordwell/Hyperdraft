@@ -129,7 +129,7 @@ describe("the King's Miner's pick under her wall, on the page before Work", () =
     for (const box of ["desk", "phone"] as const) for (const say of ['data-sign="pick" data-sign-n="18"', "His pick is under your Drystone Wall, which does not meet it."]) expect(render(s, box), box).toContain(say);
     expect(signsListed(engine.observe(s).turn!.after.signs, { foe: () => "The Miner", thing: () => "your wall" }).map((x) => [x.title, x.line])).toEqual([
       ["Dug under", "The Miner strikes from under your wall, which does not meet it."],
-      ["Pick", "The Miner's pick fires on block 2 for 18."],
+      ["Pick", "The Miner's pick activates on block 2 for 18."],
     ]);
   });
 
@@ -213,7 +213,7 @@ describe("a laid card that a foe stops", () => {
     const other = laid([{ key: "stone", move: "Settle" }], ["pick", "mattock"], { meadow: true });
     expect(engine.observe(other).turn!.dealt[from(other, 1)]![0]!.amount).toBe(n);
     expect([stoppedOn(o, mattock), stoppedOn(o, pick)]).toEqual(["hit", null]);
-    expect(rowFace(o, mattock)!.face.text).toContain(`{glyph:hit}${n}`);
+    expect(rowFace(o, mattock)!.face).toMatchObject({ first: `Hit ${n}`, stopped: true });
     for (const box of ["desk", "phone"] as const) {
       const page = render(s, box);
       expect([...page.matchAll(/ data-stopped="(\w+)"/g)].map((x) => x[1]), box).toEqual(["hit"]);
@@ -227,9 +227,14 @@ describe("a laid card that a foe stops", () => {
   it("keeps all its numbers where it is spent on a stone, and does so for a shut shell's second card", () => {
     const spent = laid([{ key: "maren" }], ["brace"], { before: (es, c) => void (c.stones = { 0: es.enc.enemies[0]!.uid as unknown as number }) });
     const o = engine.observe(spent), brace = from(spent, 0);
-    expect([stoppedOn(o, brace), rowFace(o, brace)!.face.text]).toEqual(["all", expect.stringMatching(/\{glyph:guard\}\d/)]);
+    expect([stoppedOn(o, brace), rowFace(o, brace)!.face]).toEqual(["all", expect.objectContaining({ first: expect.stringMatching(/^Guard [1-9]/), stopped: true })]);
     const shell = laid([{ key: "shell" }], ["pick", "mattock"]), shut = engine.observe(shell), second = from(shell, 1);
-    expect([stoppedOn(shut, second), rowFace(shut, second)!.face.text]).toEqual(["hit", expect.stringMatching(/\{glyph:hit\}\d/)]);
+    expect([stoppedOn(shut, second), rowFace(shut, second)!.face]).toEqual(["hit", expect.objectContaining({ first: expect.stringMatching(/^Hit [1-9]/), stopped: true })]);
+  });
+
+  it("strikes out the sentence that says its hit, where the card says another thing first", () => {
+    const s = laid([{ key: "stone", move: "Settle" }], ["counterweight"], { meadow: true }), page = render(s, "desk");
+    expect([rowFace(engine.observe(s), from(s, 0))!.face.stopped, /data-stopped="hit" data-stopped-line="(\d)"/.exec(page)?.[1]]).toEqual([undefined, "1"]);
   });
 });
 
@@ -252,7 +257,7 @@ describe("the Shield-bearer on the page", () => {
       expect(page, box).toContain("His shield is over blocks 4 to 6.");
     }
     const o = engine.observe(s);
-    expect([stoppedOn(o, wall!), stoppedOn(o, cairn!), rowFace(o, wall!)!.face.text]).toEqual(["all", "all", expect.stringMatching(/\{glyph:wall\}\d/)]);
+    expect([stoppedOn(o, wall!), stoppedOn(o, cairn!), rowFace(o, wall!)!.face]).toEqual(["all", "all", expect.objectContaining({ first: expect.stringMatching(/^Wall [1-9]/), stopped: true })]);
     // What an empty block under it says of itself, on its hover and in a phone's list.
     const named = { thing: () => "", foe: () => "Shield-bearer" };
     expect(signsListed([{ foe: 1, kind: "covers", on: { block: 3, to: 5 } }], named).map((x) => x.line)).toEqual(["Shield-bearer's shield is over this block. Nothing here does anything but dig."]);
@@ -270,7 +275,7 @@ describe("a notch of The King's on the page before Work", () => {
     }
     // What the card's hover lists, a phone's hold too.
     const m = { obs: engine.observe(s), shown: null, view: engine.present(s) };
-    expect(signsListed(signsAt(signsOn(signsOf(m)), 3, brace), namesOn(m)).map((x) => x.line)).toContain("Pick breaks a notch. Hall Miner steps onto block 4: nothing there fires until he is felled.");
+    expect(signsListed(signsAt(signsOn(signsOf(m)), 3, brace), namesOn(m)).map((x) => x.line)).toContain("Pick breaks a notch. Hall Miner steps onto block 4: nothing there activates until he is felled.");
   });
 });
 

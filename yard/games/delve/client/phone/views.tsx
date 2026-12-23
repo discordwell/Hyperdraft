@@ -9,7 +9,7 @@ import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import type { FenceView } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Rect, Size, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { WAY_BACK, saysAttrs } from "../../../../packages/shell/src/page.ts";
-import { useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { ActionButton, UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { DragLayer } from "../../../../packages/shell/src/ui/DragLayer.tsx";
@@ -46,7 +46,7 @@ import { AddsGold, Crusher, DARK, OPEN_REMOVAL, StallTakeOut, TradeWare, lightOf
 import { dearAttrs } from "../no.ts";
 import { HandedOver, Slot, WaresComeUp, comesUp } from "../stall-moves.tsx";
 import { TRADE } from "../trade.tsx";
-import { faceFor, faceOf, pageObs } from "../table.tsx";
+import { faceOf, pageObs } from "../table.tsx";
 import { DigOnButton, MapOpens, RoomOpens } from "../digon.tsx";
 import { Taken } from "../taken.tsx";
 import { WaitsAhead } from "../waits.tsx";
@@ -483,7 +483,7 @@ export function PhoneReward(props: Props) {
         );
       })}
       {waits !== undefined && <div style={{ ...at(rectOf(l, "waits")!), display: "flex", alignItems: "center", justifyContent: "center", ...ON_PLATE, padding: 0 }}><WaitsAhead at={waits} h={30} /></div>}
-      {o.face !== undefined && <DigOnButton face={o.face} k={dig} h={rectOf(l, "dig on")!.h} tight room={won} style={at(rectOf(l, "dig on")!)} />}
+      {o.face !== undefined && <DigOnButton face={o.face} k={dig} form="phone" r={rectOf(l, "dig on")!} />}
       {cards.length > 0 && offer !== null && (
         // Cut only where the row scrolls: a card dealt onto it, or taken off it to the deck, lost its top (2026-12-23).
         <div data-zone="reward" data-glide="" {...OFFERS} style={{ ...at(offer), ...(l.cardsScroll ? { overflowX: "auto", overflowY: "hidden" } : {}) }}>
@@ -627,7 +627,6 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
   const held = t.inHand;
   const came = useCame(s);
   const lift = useLift(props, s, o.inner);
-  const names = useSnap().shell.settings.labels;
   const leaveTip = useTip({ title: "Leave", line: "Go back to the map." });
   const l = phoneTraderLayout(props.box.size, { first: s.first.length, own: s.own.length, keepsakes: s.fence.relics.length, pack: s.pack.length, line: t.line ?? "", leftover: s.rest.length });
   const shop = rectOf(l, "shop")!;
@@ -704,7 +703,7 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
       </div>
       {opened && <StallTakeOut s={s} o={o} top={BAR_H} first={props.model.removes ?? null} send={props.send} />}
       {t.pair}
-      <DragLayer faceOf={(uid) => ((c) => (c === undefined ? null : faceFor(faceOf(c.card, uid, o.inner).face, names)))(s.pack.find((x) => x.uid === uid))} />
+      <DragLayer faceOf={(uid) => ((c) => (c === undefined ? null : faceOf(c.card, uid, o.inner).face))(s.pack.find((x) => x.uid === uid))} />
     </PhonePage>
   );
 }

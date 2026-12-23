@@ -5,9 +5,9 @@
 // lifter wears its "+2" where the ledge begins, what it lifts stands up on that ledge, and the number a raised card comes
 // to is on the same colour on its face (`CardFace.was`), or, on a phone, whose blocks hold no words, on its picture.
 
-import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { at as place } from "../../../packages/shell/src/ui/place.ts";
-import type { CourseTurn, GlyphName } from "./shape.tsx";
+import type { CourseTurn } from "./shape.tsx";
 import type { Bearer } from "./signs.tsx";
 import { INK } from "./skin.tsx";
 import type { CourseBox } from "./table.tsx";
@@ -33,13 +33,15 @@ export const GivesTag = (props: { readonly uid: number; readonly n: number; read
   </span>
 );
 
-/** A raised card's number as it comes to, on its tile `w` wide on a phone; its sign too where both have the room. */
-export function RaisedNumber(props: { readonly said: string; readonly w: number }) {
-  const [, glyph, n] = /^(?:\{glyph:([\w-]+)\})?(.*)$/.exec(props.said)!;
-  const signed = glyph !== undefined && 16 + 9 + n!.length * 0.62 * 16 <= props.w;
+/** The number of a card that the row raises, and the word its sentence begins with ("Hit 15"). */
+export type Raised = { readonly word: string | null; readonly n: string };
+
+/** A raised card's number as it comes to, on its tile `w` wide on a phone; its word too where both have the room. */
+export function RaisedNumber(props: { readonly raised: Raised; readonly w: number }) {
+  const { word, n } = props.raised;
   return (
-    <span data-raised-to="" className="display" style={{ position: "absolute", left: 0, top: 0, display: "inline-flex", alignItems: "center", gap: 2, height: 18, padding: "0 3px", borderRadius: "0 0 5px 0", border: EDGE, borderWidth: "0 1.5px 1.5px 0", background: INK.moss, color: INK.key, fontSize: 16, lineHeight: 1 }}>
-      {signed && <Glyph name={glyph as GlyphName} size={16} />}
+    <span data-raised-to="" className="display" style={{ position: "absolute", left: 0, top: 0, display: "inline-flex", alignItems: "baseline", gap: 3, height: 18, padding: "0 3px", borderRadius: "0 0 5px 0", border: EDGE, borderWidth: "0 1.5px 1.5px 0", background: INK.moss, color: INK.key, fontSize: 16, lineHeight: "17px" }}>
+      {word !== null && 10 + (word.length * PHONE.text + n.length * 16) * 0.62 <= props.w && <span style={{ fontSize: PHONE.text }}>{word}</span>}
       {n}
     </span>
   );

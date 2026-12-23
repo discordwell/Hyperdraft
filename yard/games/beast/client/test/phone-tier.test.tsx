@@ -93,10 +93,10 @@ describe("the phone's pay row, by how many cells paid", () => {
   };
   it("says two cells' squares, what up to four paid, and past that how many paid, and always the pay", () => {
     for (const size of PHONE_SIZES) {
-      expect(said([2, 1], size)).toBe("2×2+1×1=+5");
-      expect(said([1, 1, 1], size)).toBe("1+1+1=+3");
-      expect(said([3, 2, 1, 1], size)).toBe("9+4+1+1=+15");
-      expect(said([1, 1, 1, 1, 1, 1], size)).toBe("×6=+6");
+      expect(said([2, 1], size)).toBe("2×2+1×1=5");
+      expect(said([1, 1, 1], size)).toBe("1+1+1=3");
+      expect(said([3, 2, 1, 1], size)).toBe("9+4+1+1=15");
+      expect(said([1, 1, 1, 1, 1, 1], size)).toBe("×6=6");
     }
   });
 });

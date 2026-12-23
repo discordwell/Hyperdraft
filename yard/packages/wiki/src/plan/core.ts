@@ -964,6 +964,7 @@ export function corePlan(source: PlanSource, own: OwnPlan = {}): RunPlan {
     game: game.content.name,
     title: source.wiki.title,
     health: healthSaid(game),
+    better: lower(upgradeWord(game).done),
     kinds: [
       { id: "card", one: "card", many: "cards", ...(steps.length > 1 ? { steps } : {}) },
       { id: "relic", one: word, many: manyOf(word), ...(own.steps?.["relic"] === undefined ? {} : { steps: own.steps["relic"] }) },

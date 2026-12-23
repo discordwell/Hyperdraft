@@ -108,7 +108,7 @@ export type MapHeads = Readonly<Record<string, Waiting>>;
  * would then wait with the act's boss (`boss`), beside him who waits now, and his health after each press to come (`steps`).
  * `last`: the choice on the page is its last, and with it she leaves the face.
  */
-export type OpenFace = { readonly last?: true } & Pick<DigOn, "ore" | "metal" | "loud" | "wait" | "more" | "made" | "left" | "steps"> & Pick<AtBoss, "boss" | "foe" | "grew">;
+export type OpenFace = { readonly last?: true } & Pick<DigOn, "ore" | "metal" | "loud" | "wait" | "more" | "made" | "left" | "steps" | "own"> & Pick<AtBoss, "boss" | "grew">;
 
 export type DelveObs = {
   /** The pack's observation, untouched: the run, the screen, the pack's own legal actions. */

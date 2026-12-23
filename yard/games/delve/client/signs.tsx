@@ -269,18 +269,18 @@ export const tagOf = (on: readonly Sign[] | undefined): Sign | null => on?.find(
 
 /** What a foe is doing there already, which the log has no line for; what it will do is said in the log's own words (`signText`). */
 const NOW_WORDS: { readonly [K in Now]: (foe: string) => string } = {
-  lit: (foe) => `A card laid here draws ${foe}'s spear once it has fired.`,
+  lit: (foe) => `A card laid here draws ${foe}'s spear once it has activated.`,
   raised: (foe) => `${foe}'s spear is up this turn, so a card laid here draws nothing. From the next turn, a card in the lamplight draws it.`,
   hangs: (foe) => `${foe} hangs over this block. Only cards under it or hitting every foe can hit it.`,
   "laid-pick": (foe) => `${foe}'s pick lies here, so no card can. It won't strike this turn.`,
   "digs-under": (foe) => `${foe}'s pick lies under this wall. It won't strike this turn.`,
   waits: (foe) => `${foe} waits over this block. It won't bite this turn.`,
   faces: (foe) => `${foe} faces this block. It won't roll this turn.`,
-  trodden: (foe) => `${foe} stands on this block. Nothing here fires or digs until he is felled.`,
+  trodden: (foe) => `${foe} stands on this block. Nothing here activates or digs until he is felled.`,
   covers: (foe) => `${foe}'s shield is over this block. Nothing here does anything but dig.`,
   cracked: (foe) => `${foe} is under this block. It won't come up this turn.`,
   staffed: (foe) => `${foe}'s staff has cracked this block. Nothing comes up through it this turn.`,
-  lies: () => "Any card can be laid here to break it. One that digs still fires. Any other does nothing.",
+  lies: () => "Any card can be laid here to break it. One that digs still activates. Any other does nothing.",
 };
 /** Of a light no page shows yet, so the log's name for it would name none she sees. */
 const AWAY_WORDS: { readonly [K in SignKind]?: (foe: string) => string } = {
