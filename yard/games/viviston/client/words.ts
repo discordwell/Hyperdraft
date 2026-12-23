@@ -32,8 +32,8 @@ export const TITLE_WORDS = {
   no: "Keep it",
 } as const;
 
-/** Where one of her cubicles is pointed at that her hide has grown over; the one under her tail is never opened (asked for so, 2026-12-23). */
-export const SHUT = { opens: "Closed over. Some finds open it.", stays: "Closed over, for good." } as const;
+/** Where one of her cubicles is pointed at that is not open; the one under her tail never will be (asked for so, 2026-12-23). */
+export const SHUT = { opens: "Closed. Some finds open it.", stays: "Closed, for good." } as const;
 
 export const BAR = {
   blood: { title: "Blood", line: "At nothing she dies. Eating wrecks brings it back, and so does the drift." },
