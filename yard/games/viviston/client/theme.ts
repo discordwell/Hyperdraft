@@ -5,6 +5,7 @@ import type { Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
 import bold from "./first/bold.woff2?inline";
 import plain from "./first/plain.woff2?inline";
+import { wanted } from "../look/wanted.ts";
 import { firstSeen } from "./first/seen.ts";
 import small from "./first/small.woff2?inline";
 import sans400 from "./fonts/averia-sans-libre-latin-400-normal.woff2";
@@ -77,7 +78,7 @@ const skin: Skin = {
   id: "papers",
   title: "Papers",
   tokens: {
-    ink: INK.ink, paper: INK.bone, onPaper: INK.ink, ground: INK.dusk, line: INK.ash, shadow: INK.abyss, focus: INK.teal,
+    ink: INK.ink, paper: INK.bone, onPaper: INK.ink, ground: /* the first the page shows, before anything of it has come, is the dark of the pages after it */ wanted ? "#0d0310" : INK.dusk, line: INK.ash, shadow: INK.abyss, focus: INK.teal,
     hot: { fill: INK.wine, text: INK.chalk },
     button: { fill: INK.bone, text: INK.ink, frame: INK.ash },
     tip: { fill: INK.chalk, text: INK.ink },

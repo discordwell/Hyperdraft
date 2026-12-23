@@ -4,6 +4,7 @@ export const LOOK_DRIFT_CSS = `
 /* Dust, wider than the page: what is behind her has its moon at the right, clear of words; what is before her lies over her belly, dark enough for the words at the foot. Both go by slower than one sees, one against the other (asked for so, 2026-12-23). */
 .lk-dust { position: absolute; left: -33.4vw; top: calc(38vh - 11.8vw); width: 150vw; height: auto; max-width: none; opacity: .5; pointer-events: none; animation: lk-by 90s ease-in-out infinite alternate; } .lk-dust[data-front] { left: -15vw; top: 82vh; width: 130vw; opacity: .92; filter: brightness(.45) saturate(1.7); animation: lk-back 70s ease-in-out infinite alternate; }
 @keyframes lk-by { from { transform: translateX(1.4%); } to { transform: translateX(-1.4%); } } @keyframes lk-back { from { transform: translateX(-5%); } to { transform: translateX(5%); } } @media (prefers-reduced-motion: reduce) { .lk-dust { animation: none !important; } }
+/* Whole, as it is painted, with nothing over it. */ .lk-home { position: absolute; z-index: 1; max-width: none; pointer-events: none; }
 .lk-laid { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; opacity: 0; }
 .hf .lk-rise .hf-part { cursor: grab; } .lk-rise [data-is="pulled"] .hf-part { cursor: grabbing; } .hf .lk-rise .hf-part:disabled { cursor: default; } .hf .lk-rise .hf-part:active { scale: none; translate: none; transform: none; }
 /* The dark behind the words is the dark of the page: the old one was seen on it as a green stain. */

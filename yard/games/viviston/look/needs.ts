@@ -3,17 +3,20 @@
 import { useEffect } from 'react';
 import type { Fight } from '../client/fight/seam.ts';
 import type { Observation } from '../rules/observe.ts';
-import { picture } from './art.ts';
+import { picture, url } from './art.ts';
 import { gripIn, gripOf } from './grips.ts';
 import { holds } from './holds.ts';
+import { homeAt } from './home.ts';
 import { partIn } from './parts.ts';
 import { isPainted, picturesOf } from './ships.ts';
 import { sentFor } from './there.ts';
 
 const all = (what: readonly Promise<unknown>[]): Promise<void> => Promise.allSettled(what).then(() => undefined);
 /** Settles when everything this page needs can be drawn. What does not come keeps nobody waiting. */
-export function brings({ page }: Pick<Observation, 'page'>): Promise<void> {
+export function brings(obs: Observation): Promise<void> {
+  const { page } = obs;
   if ('at' in page) {
+    if (page.at === 'quiet') { const home = homeAt(obs); return home === null ? all([]) : all([sentFor(url(home.file))]); }
     if (page.at !== 'fight') return all([]); const { foes, arms } = page.fight as unknown as Pick<Fight, 'foes' | 'arms'>;
     return all([import('./high-arms.ts').then((m) => m.brings()), import('./corvettes.ts'), ...new Set(foes.filter((f) => isPainted(f.kind)).flatMap((f) => picturesOf(f.kind)))].map((q) => (typeof q === 'string' ? picture(q) : q)).concat(arms.filter((a) => gripOf(a.card) !== null).map((a) => gripIn(a.card))));
   }
