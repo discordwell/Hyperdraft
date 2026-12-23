@@ -78,6 +78,9 @@ export function paintAhead(p: Picture): void {
   if (made.get(p.region)?.of !== p.of) draw(p, LATE.ahead);
 }
 
+/** Whether a page's picture is there to be shown in its first frame. */
+export const isPainted = ({ region, of }: Pick<Picture, "region" | "of">): boolean => made.get(region)?.of === of;
+
 /** Whether a page's picture is there, for the page to come with (views.tsx `whole`): it is drawn from the first ask on. */
 export function isWhole(p: Picture): boolean {
   if (made.get(p.region)?.of !== p.of) draw(p, LATE.asked);
