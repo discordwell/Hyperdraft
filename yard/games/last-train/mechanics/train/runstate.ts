@@ -216,6 +216,8 @@ function answerBuck(sim: Sim, r: TrainRun, key: string): TrainRun {
 export const trainHub: HubActs<TrainRun> = {
   menu: (game, run, r, at?: HubAt): readonly HubOffer[] => {
     if (r?.gift !== undefined && (at === undefined || at.screen === "board")) return buckOffers(game, run, r.gift);
+    // Fittings take the whole page to choose from, and the chart after them asks for the Berth's card.
+    if (at?.screen === "reward" && at.choice !== undefined && at.choice !== "card") return [];
     return berthOffers(game, run, r);
   },
   apply: (sim, r, payload) => {

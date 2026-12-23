@@ -231,11 +231,8 @@ describe("the riders", () => {
       const then = asks(next).ways.slice(0, -1).map((w) => w.payload.slice("road:".length));
       expect(then[0]).toBe(two[1]);
       expect(two).not.toContain(then[1]);
-      // She says something else the second time she is come to, and what she said the first time is said once.
-      const words = [`ride/${two[1]!}`, `ride/${two[1]!}/again`].map((id) => JSON.stringify(STOP_SCENES[id]));
-      expect(asks(next).scenes).toContain(`ride/${two[1]!}/again`);
-      expect(asks(next).scenes).toContain(`ride/${then[1]!}`);
-      expect(words[0]).not.toBe(words[1]);
+      // What she said the first time is said once: come to again she says nothing, and the one beside her hails.
+      expect(asks(next).scenes).toEqual([`ride/${then[1]!}`]);
     }
   });
 
@@ -466,15 +463,6 @@ describe("a stop that asks which one", () => {
     expect(choose(two, "enough").state.run.day).toBe(at.run.day + 1);
   });
 
-  // Its answer was said only as the last thing she could sell went, so nobody heard it.
-  it("a stop that takes as many as she likes answers her when she says that is all", () => {
-    for (const [stands, choice] of [["a3-auction", "sell"], ["a3-tent", "repent"]] as const) {
-      const at = choose(standing("unknown", { ...RICH, act: 3, stands }), choice).state;
-      const done = choose(choose(at, `it/${uidOf(at, "Headbutt")}`).state, "enough").state;
-      expect(mapView(game, done.run)!.scenes!.map((x) => x.id)).toEqual([`${stands}/${choice}`]);
-    }
-  });
-
   it("Death takes a rare card or a fitting for his favour, and nothing else", () => {
     const at = choose(standing("unknown", { ...RICH, act: 3, stands: "a3-wait" }), "favour").state;
     expect(asks(at).ways.map((w) => w.name)).toEqual(["Give him Dead Man's Switch", "Give him Cab Lantern", "Go back"]);
@@ -623,7 +611,7 @@ describe("a fight that a stop starts or puts on the line", () => {
 
   it("late: the next plain fight she comes to is a hard one, and the one after is plain again", () => {
     const s = choose(standing("unknown", { act: 3, stands: "a3-moon" }), "look").state;
-    expect(owes(s)).toContain("You are late: the next plain fight you come to is a hard one.");
+    expect(owes(s)).toContain("The next plain fight you come to is a hard one.");
     const { stops, at } = s.run.map!;
     const ahead = stops.filter((x) => stops.find((y) => y.id === at)!.to.includes(x.id));
     expect(ahead.filter((x) => x.kind === "fight")).toEqual([]);

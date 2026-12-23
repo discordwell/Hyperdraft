@@ -15,7 +15,7 @@ import type { UnitRef } from "./events.ts";
 import type { StatusId } from "./statuses.ts";
 import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, RelicId } from "./ids.ts";
 import type { CardNow, EncSim, EventLog, Game, Sim } from "./rules.ts";
-import type { DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, GameState, MapStop, ModuleWord, RunState, StopId } from "./state.ts";
+import type { DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, GameState, MapStop, ModuleWord, RewardChoice, RunState, StopId } from "./state.ts";
 import type { CardSymbol } from "./symbols.ts";
 import type { Words } from "./text/words.ts";
 import { wordsOf } from "./text/words.ts";
@@ -327,11 +327,12 @@ export const NEVER_WORTH = -1000;
  * nothing of the board's own (a Berth's card). A stop's offers are listed only by the module the kind names, only
  * while the player stands there with its next row ahead (`stopActHere`), and only until one is taken (`MapState.acted`).
  * `opening` is false at the Fence and at a stop: the run's opening choice is a reward screen's, so a menu that reads
- * `opening` past the board reads both as any later screen (only-skating's stash offer).
+ * `opening` past the board reads both as any later screen (only-skating's stash offer). `choice`: what the reward screen
+ * offers now, for a menu that keeps off a page with no room for it (last-train's Berth, beside fittings).
  */
 export type HubAt =
   | { readonly screen: "board" }
-  | { readonly screen: "reward"; readonly opening: boolean }
+  | { readonly screen: "reward"; readonly opening: boolean; readonly choice?: RewardChoice["choice"] }
   | { readonly screen: "fence"; readonly opening: false }
   | { readonly screen: "stop"; readonly act: string; readonly stop: StopId; readonly opening: false };
 export const ON_BOARD: HubAt = { screen: "board" };
@@ -347,7 +348,8 @@ export function hubAtOf(state: GameState): HubAt | null {
   if (s.screen === "fence") return AT_FENCE;
   if (s.screen !== "reward") return null;
   const head = s.queue[0];
-  return { screen: "reward", opening: (head?.choice === "card" || head?.choice === "prizeRelic") && head.opening === true };
+  const opening = (head?.choice === "card" || head?.choice === "prizeRelic") && head.opening === true;
+  return { screen: "reward", opening, ...(head === undefined ? {} : { choice: head.choice }) };
 }
 
 /**

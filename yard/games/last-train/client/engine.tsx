@@ -46,7 +46,6 @@ import { RIDERS, isRider } from "../content/riders.ts";
 import type { StartId } from "../content/starts.ts";
 import { STARTS, openFight, startRun } from "../content/starts.ts";
 import { asKeptNow, laidAgain } from "./carried.ts";
-import { standing } from "../mechanics/road/riders.ts";
 import { roadOf, trainRunOf } from "../mechanics/road/state.ts";
 import { stopNow } from "../mechanics/road/stops.ts";
 import { carriedWords } from "../mechanics/road/terms.ts";
@@ -69,7 +68,7 @@ import type { Riding } from "./rail/parts.ts";
 import { NO_RIDING, ridingAfter, ridingNext } from "./rail/parts.ts";
 import { lastWordsOf } from "./said.ts";
 import type { AshView, FightObs, Lay, LeavesEvent, LtAction, LtEvent, LtObs, LtState, LtView, Pull, PullPrice, RoadDid, RoadObs, RunTrain, Shape, Started, TrainView } from "./shape.tsx";
-import { ACT_CARD, BLOCK, layKey, liftKey, openKey, readKey } from "./shape.tsx";
+import { BLOCK, layKey, liftKey, openKey, readKey } from "./shape.tsx";
 import { ALIGHT_ALREADY } from "./words.tsx";
 
 const STATUSES = statusTableOf(game);
@@ -258,36 +257,26 @@ function walk(entries: readonly LogEntry[], test: (e: GameEvent) => boolean): bo
 /** Events that empty the presented lays as they fold: a new turn, a fight's start or end. */
 const clearsLays = (e: GameEvent): boolean => e.e === "turnStarted" || e.e === "encounterStarted" || e.e === "encounterEnded";
 
-const ACT_WORD = ["One", "Two", "Three", "Four", "Five"] as const;
-
-/**
- * The card a step that starts an act shows (core rule 186, days.ts `endDay`: the act's number and name, after the
- * heal between acts), as a panel of the seam, with the heal said under it. Regression (T7 r2 looker-rules 1): the
- * content declares no closing or opening, so Act 1's boss reward went straight into Act 2's first fight; no page said
- * the act had changed, and the heal to full happened unseen.
- */
-export function actCard(act: number, name: string, healed: number): LtState["seam"][number] {
-  const said = (says: string) => ({ name: "", says, narrated: true as const });
-  return { panel: `${ACT_CARD}${act}`, lines: [said(`Act ${ACT_WORD[act - 1] ?? act}: ${name}.`), ...(healed > 0 ? [said(`Daisy heals ${healed} on the way.`)] : [])] };
-}
-
-/** The act seam a step played: its `actEnded` panels, then the act card and the heal before it, then its `actStarted` panels. */
+/** The act seam a step played: its `actEnded` panels, then its `actStarted` panels. */
 export function seamOf(entries: readonly LogEntry[]): LtState["seam"] {
   const out: LtState["seam"][number][] = [];
-  let healed: number | null = null;
   walk(entries, (e) => {
-    if (e.e === "actEnded") {
-      out.push(...e.panels);
-      healed = 0;
-    }
-    if (e.e === "hp" && healed !== null && e.cause === "heal" && e.unit.unit === "player") healed += e.delta;
-    if (e.e === "actStarted") {
-      out.push(actCard(e.act, e.name, healed ?? 0), ...e.panels);
-      healed = null;
-    }
+    if (e.e === "actEnded" || e.e === "actStarted") out.push(...e.panels);
     return false;
   });
   return out;
+}
+
+/** What she healed between two acts in a step (core days.ts `endDay`), 0 where it started none. */
+function healedAt(entries: readonly LogEntry[]): number {
+  let [between, healed] = [false, 0];
+  walk(entries, (e) => {
+    if (e.e === "actEnded") between = true;
+    if (e.e === "actStarted") between = false;
+    if (e.e === "hp" && between && e.cause === "heal" && e.unit.unit === "player") healed += e.delta;
+    return false;
+  });
+  return healed;
 }
 
 type Train = Extract<GameEvent, { readonly e: "mech" }>;
@@ -552,16 +541,19 @@ function trainOf(g: Game, run: RunState): RunTrain {
   return {
     cars: standsOnTrain(run, r, n).map((uid) => ({ kind: uid === null ? null : String(run.deck[uid as CardUid]!.card), billed: uid !== null && bills.includes(uid) })),
     riders: (r?.riders ?? []).filter(isRider),
+    ...(hauled(run) ? { hauled: true } : {}),
   };
 }
 
-/** What a step did on the road that its pictures show: who got on and who was passed, and the train before the Devil took his carriages off it. */
-function didOnRoad(g: Game, before: RunState, after: RunState): RoadDid | null {
-  const [was, is] = [trainRunOf(before), trainRunOf(after)];
-  const taken = (is?.riders ?? []).find((k) => !(was?.riders ?? []).includes(k));
-  if (taken !== undefined && isRider(taken)) return { taken, passed: standing(before, was).filter((k) => k !== taken) };
-  const collected = after.act === 3 && before.act === 2 && (roadOf(was).bills ?? []).length > 0;
-  return collected ? { collected: trainOf(g, before) } : null;
+/** Whether the Hangman has her back carriage. */
+const hauled = (run: RunState): boolean => trainRunOf(run)?.backCar === "taken";
+
+/** What a step did on the road that the pages after it show; null for nothing. */
+function didOnRoad(g: Game, before: RunState, after: RunState, entries: readonly LogEntry[]): RoadDid | null {
+  const collected = after.act === 3 && before.act === 2 && (roadOf(trainRunOf(before)).bills ?? []).length > 0;
+  const lost = hauled(after) && !hauled(before);
+  const healed = healedAt(entries);
+  return collected || lost || healed > 0 ? { ...(collected ? { collected: trainOf(g, before) } : {}), ...(lost ? { lost } : {}), ...(healed > 0 ? { healed } : {}) } : null;
 }
 
 function stepOf(g: Game, s: LtState, a: LtAction): Stepped<Shape> | { readonly ok: false; readonly reason: string } {
@@ -571,7 +563,7 @@ function stepOf(g: Game, s: LtState, a: LtAction): Stepped<Shape> | { readonly o
   }
   const r = step(g, s.inner, a.t === "inner" ? a.action : actOf(a));
   if (!r.ok) return { ok: false, reason: REFUSED };
-  const did = didOnRoad(g, s.inner.run, r.state.run);
+  const did = didOnRoad(g, s.inner.run, r.state.run, r.events);
   return { ok: true, state: { inner: r.state, seam: seamOf(r.events), ...(did === null ? {} : { did }) }, action: a, log: r.events as unknown as Log<LtEvent> };
 }
 

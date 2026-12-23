@@ -248,6 +248,16 @@ describe("the act's chart", () => {
     expect(pickedWords(4).title).toBe("A carriage picked up: 4 now");
   });
 
+  it("says on that board what the way to a new act healed her, and the carriage the Hangman took, with how many are left", () => {
+    const at = modelOf(ways);
+    const road = { stop: null, train: { cars: [1, 2, 3].map(() => ({ kind: null, billed: false })), riders: [] } };
+    const html = draw({ ...at, obs: { ...at.obs!, road: { ...road, healed: 31 } } });
+    expect(html).toContain('aria-label="Healed 31"');
+    expect(html).toContain("+31");
+    const lost = draw({ ...at, obs: { ...at.obs!, road: { ...road, lost: true, train: { ...road.train, hauled: true } } } });
+    expect(lost).toContain('aria-label="A carriage taken: 3 now"');
+  });
+
   it("says nothing a player reads in the workshop's words", () => {
     for (const s of [ways, water, act2, rider, unknownStop]) {
       const words = readable(draw(modelOf(s)));

@@ -33,7 +33,7 @@ import { INTRO } from "./intro.ts";
 import type { BerthSet, LtEvent, LtObs, LtState, Shape, Won } from "./shape.tsx";
 import { berthSetBy, pickedBy, wonBy, wonOfTag, wonTag } from "./slice.tsx";
 import type { TurnAhead } from "./shape.tsx";
-import { FIG, VALUE, ZONE, keptDeck } from "./shape.tsx";
+import { FIG, VALUE, ZONE, inPictures, keptDeck } from "./shape.tsx";
 import { townWork } from "./table.tsx";
 
 // ---- the facts -----------------------------------------------------------------------------------------------------
@@ -423,10 +423,10 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
    */
   const seamFrames = (r: { readonly s: GameState; readonly events: readonly EventBlock[] }, before: GameState): GameState => {
     const seam = seamOf(r.events);
-    for (let k = 0; k < seam.length; k++) push(`seam-${before.run.act}${k === 0 ? "" : `-${k + 1}`}`, lt(own(r.s), seam), [`seam:${k}`]);
-    let k = seam.length;
+    let k = 0;
+    for (; k < inPictures(seam).length; k++) push(`seam-${before.run.act}${k === 0 ? "" : `-${k + 1}`}`, lt(own(r.s), seam), [`seam:${k}`]);
     for (const x of observe(g, r.s).run.map?.scenes ?? [])
-      for (let i = 0; i < x.panels.length; i++, k++) push(`scene-${x.id}${i === 0 ? "" : `-${i + 1}`}`, lt(own(r.s), seam), [`seam:${k}`]);
+      for (let i = 0; i < inPictures(x.panels).length; i++, k++) push(`scene-${x.id}${i === 0 ? "" : `-${i + 1}`}`, lt(own(r.s), seam), [`seam:${k}`]);
     return r.s;
   };
   /** The kind of stop a map's stop is, by what the chassis does there (content `StopDoes`), or null. */
@@ -478,8 +478,8 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
       continue;
     }
     if (sc.view === "board" && o.legal.some((l) => l.action.t === "mech" && l.action.payload.startsWith(`${TRAIN_ACTS.buck}:`))) {
-      // Buck's cards, held out before the run goes on; the pages of the chart are the boards after them.
-      push("run-buck", lt(own(s)), picked === null ? [] : [pickedTag(picked)]);
+      // Buck's cards, held out before the run goes on; the pages of the chart are the boards after them. On a phone he has said who he is by then.
+      push("run-buck", lt(own(s)), ["seam:1", ...(picked === null ? [] : [pickedTag(picked)])]);
     } else if (sc.view === "board") {
       // Each board by what it offers (the stops of the next row, Water's choice, a stop's offers), a Pick-up just made
       // said under the chart; the first with two stops open or more (the chart's choice, read against the act ahead:

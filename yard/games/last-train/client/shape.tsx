@@ -74,10 +74,10 @@ export type LtState = {
 
 /** A carriage of the train as it stands between fights: its card's kind, null for a bare one, and whether the Devil's bill is on it. */
 export type Coupled = { readonly kind: string | null; readonly billed: boolean };
-/** The run's own train between fights (mechanics/road/train.ts): its carriages front to back and who rides on it, in the order they got on. */
-export type RunTrain = { readonly cars: readonly Coupled[]; readonly riders: readonly RiderKey[] };
-/** `taken`: the rider the train slowed for, and those it `passed`. `collected`: the train as it was before the Devil took what his bills were on. */
-export type RoadDid = { readonly taken?: RiderKey; readonly passed?: readonly RiderKey[]; readonly collected?: RunTrain };
+/** The run's own train between fights (mechanics/road/train.ts): its carriages front to back and who rides on it, in the order they got on. `hauled`: the Hangman has her back carriage behind his own engine. */
+export type RunTrain = { readonly cars: readonly Coupled[]; readonly riders: readonly RiderKey[]; readonly hauled?: true };
+/** `collected`: the train as it was before the Devil took what his bills were on. `lost`: the Hangman took her back carriage. `healed`: what she healed as an act started. */
+export type RoadDid = { readonly collected?: RunTrain; readonly lost?: true; readonly healed?: number };
 /** A rider aboard: her name and what she does for the train. */
 export type Aboard = { readonly key: RiderKey; readonly name: string; readonly text: string };
 /** The road as the pages between fights read it. `stop`: what the stop the train stands at asks, a choice that can't be taken in it too; null in a fight. */
@@ -109,8 +109,12 @@ export type LtEvent = GameEvent | WordsEvent | SoakEvent | ThroughEvent | Leaves
  */
 export const BLOCK = { car: "car" } as const;
 
-/** An act card's panel in the seam: `act/<the act's number>` (engine.tsx `actCard`; pages.tsx `panelKey` draws it over the act's place). */
-export const ACT_CARD = "act/";
+/** The pictures a step's panels are drawn as: what one scene says in panels one after another is said under one picture of it, gone on from once. */
+export const inPictures = (panels: readonly EndingPanel[]): readonly EndingPanel[] =>
+  panels.reduce<EndingPanel[]>((all, p) => {
+    const last = all.at(-1);
+    return last?.panel === p.panel ? [...all.slice(0, -1), { ...last, lines: [...last.lines, ...p.lines] }] : [...all, p];
+  }, []);
 
 // ---- what a player may see -----------------------------------------------------------------------------------------
 

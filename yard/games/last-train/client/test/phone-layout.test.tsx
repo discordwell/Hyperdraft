@@ -286,16 +286,6 @@ describe("the line said as a fight opens, on a phone", () => {
     expect(faults.slice(0, 20)).toEqual([]);
   });
 
-  it("is said somewhere at the kit's phone sizes in the first fight", () => {
-    for (const size of PHONE_SIZES) {
-      const l = phoneTrainLayout(box(size), { flatcars: 3, cars: {}, foes: [{ uid: 1, kind: "yard_bull", place: { at: placeOfKind("yard_bull") } as FoePlace }] }, aspectOf);
-      const lines = openingOf(fight("a1_gate") as string);
-      expect(lines.length).toBeGreaterThan(0);
-      const r = phoneCaptionRoom(l, lines);
-      expect(captionNeed(r.lines, r.w, r.px), `${size.w}x${size.h}`).toBeLessThanOrEqual(r.h + EPS);
-    }
-  });
-
   // Regression (a player's run, 2026-12-22): with two dogs alongside no ground was left, and the line that says which
   // carriage they go for was not said at all. It stands on the bar, or over the engine once fittings fill the bar.
   it("is said over the first fight's two dogs, with few fittings on the bar and with many", () => {
