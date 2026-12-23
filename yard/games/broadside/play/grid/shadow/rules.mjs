@@ -21,7 +21,7 @@ function about({ foes, captain: him }) {
   const list = (l) => { const n = new Map(); for (const [, kind] of l) n.set(kind, (n.get(kind) ?? 0) + 1); const w = [...n].map(([kind, k]) => { const { name } = WORDS.kinds[kind]; return `${k === 1 && /^[AEIO]/.test(name) ? 'an' : NUMBER[k]} ${name}${k > 1 ? 's' : ''}` }); return w.length > 1 ? `${w.slice(0, -1).join(', ')} and ${w.at(-1)}` : w[0] }, big = (t) => t && t[0].toUpperCase() + t.slice(1)
   const [now, then] = [foes.filter(([t]) => !t), foes.filter(([t]) => t)]; return `${big(list(now))}.${then.length ? ` Then ${list(then)}.` : ''}`
 }
-export const FOES_OF = Object.fromEntries(FIGHTS.map((f) => [f.id, f.foes])), PLACE_OF = Object.fromEntries(FIGHTS.map((f) => [f.id, f.rubble]))
+export const FOES_OF = Object.fromEntries(FIGHTS.map((f) => [f.id, f.foes])), GROUND_OF = Object.fromEntries(FIGHTS.map((f) => [f.id, f.ground]))
 const lineups = [...FIGHTS, ...MATCHES].map((f) => ({ id: f.id, name: f.name, about: about(f) })), ids = (l) => l.map((f) => f.id)
 /** The menu of the toy by itself: three to begin with, and all the matches. */
 export const LINEUPS = [...ACTS[0].first, ...BY_ACT.flat()].map((f) => lineups.find((l) => l.id === f.id))
@@ -30,7 +30,7 @@ const captains = BY_ACT.flat().map(({ id, name, foes, captain }) => ({ id, name,
 export const DECKS = { first: [...n(2, 'fighters'), ...n(2, 'corvette'), 'tug', 'boat', ...n(3, 'torpedo'), ...n(3, 'gun')] }
 /** The matches: who sits in the other chair. The menu has them after the fights. */
 export { MATCHES }
-export const CAPTAIN_OF = {}; for (const f of MATCHES) { FOES_OF[f.id] = f.foes ?? []; PLACE_OF[f.id] = f.rubble; CAPTAIN_OF[f.id] = f.captain }
+export const CAPTAIN_OF = {}; for (const f of MATCHES) { FOES_OF[f.id] = f.foes ?? []; GROUND_OF[f.id] = f.ground; CAPTAIN_OF[f.id] = f.captain }
 /** What the run takes from here: ../../run/README.md. */
 export const ROAD = {
   trades: TRADES,
@@ -58,7 +58,7 @@ const STANDS = { telegraph: [-2, 0, 'thruster'], bowTugs: [3, 0, 'claw'], deck2:
 /** deck: one of DECKS, or in a run what she has by now: { deck, parts, lights: the hull that is left, of: how much there is, next: the harder starts, taken }. */
 export function start(seed, lineup, difficulty = 'hard', deck = 'first') {
   const has = typeof deck === 'string' ? { deck: DECKS[deck] } : deck, lights = has.of ?? HULL[difficulty], foes = [...FOES_OF[lineup], ...(has.next?.includes('tailed') ? [TAIL] : [])]
-  const s = newFight(seed, foes, { deck: has.deck.filter((id) => CARDS[id]), parts: has.parts ?? [], lights, left: has.lights ?? lights, taken: (has.taken ?? []).filter((id) => CARDS[id]), place: PLACE_OF[lineup], captain: CAPTAIN_OF[lineup] && { ...CAPTAIN_OF[lineup], ...(difficulty === 'regular' && { far: 1 }) } }) // on Regular he looks no further than his own next move
+  const s = newFight(seed, foes, { deck: has.deck.filter((id) => CARDS[id]), parts: has.parts ?? [], lights, left: has.lights ?? lights, taken: (has.taken ?? []).filter((id) => CARDS[id]), ground: GROUND_OF[lineup], captain: CAPTAIN_OF[lineup] && { ...CAPTAIN_OF[lineup], ...(difficulty === 'regular' && { far: 1 }) } }) // on Regular he looks no further than his own next move
   s.fresh = has.deck.length <= DECKS.first.length + 1 ? 1 : 0; return s // her first two fights: what everybody knows by the third is said there and no more (the lead, 2026-12-23)
 }
 export const over = (s) => s.over
@@ -205,7 +205,7 @@ function reachedBy(a, f) {
 }
 
 const cellsIn = (set) => { const out = []; for (let i = 0; i < set.length; i++) if (set[i]) out.push([i % W, Math.floor(i / W)]); return out }
-const noteOf = (s) => (s.leave ? NOTES[s.leave > 1 ? 'leaveLast' : 'leave'] : s.turn === 1 && s.rubble.length ? NOTES.rubble : undefined)
+const noteOf = (s) => (s.leave ? NOTES[s.leave > 1 ? 'leaveLast' : 'leave'] : s.turn === 1 && s.rubble.length ? NOTES[s.drift ? 'drift' : 'rubble'] : undefined)
 /** Flights whose way home closes: with two turns of fuel or one. Reckoned with where she lies after this turn, her swing in it, and with the flight where it stands if nobody sends it.
  *  [{ id, card, fuel, bays, nearer }]. bays: those it can come home to now, and next turn there will be none; empty: it is too late, or, with `nearer`, it can still get home next turn if it is sent to one of these places now.
  *  (A fresh player, 2026-12-23: "Send it to an open bay now, or it is lost" came when no bay was in its reach any more.) */
@@ -265,7 +265,7 @@ export function see(s) {
     me: greatOf(s, a), him: s.him ? himOf(s, a) : null, ...(s.him && { waits: !!s.waits, ram: ramOf(a), left: s.captain.stays ? null : RULES.lasts - s.turn + 1 }),
     foes: s.foes.map((f) => ({ ...bodyOf(f), size: bodyOf(f).hull, ...reachedBy(a, f), aims: !!f.aims, held: f.held, again: f.had, wake: inWake(s, f), line: lineOf(f, g, s).map((l) => l.cells), fires: FOES[f.kind].every === 1 || FOES[f.kind].lays ? 1 : ((1 - f.count + FOES[f.kind].every) % FOES[f.kind].every) + 1 })),
     small: [...s.ships.map((p) => ({ ...shipOf(p), on: onOf(s, p, true), bay: p.bay })), ...(s.him?.ships ?? []).map((p) => ({ ...shipOf(p), mine: false, on: onOf(s, p, false), bay: p.bay })), ...s.torps.map((p) => ({ ...smallOf(p), ...(p.kind === 'torpedo' && !over(s) && { run: runOf(s, sid(p)) }) }))],
-    rubble: s.rubble.map((i) => [i % W, Math.floor(i / W)]),
+    rubble: s.rubble.map((i) => [i % W, Math.floor(i / W)]), drift: s.drift,
     falls: fallsOf(s).map((c) => ({ id: `c${c.by}.${s.turn + c.in}` /* the same from turn to turn */, by: `f${c.by}`, kind: c.kind, in: c.in, n: c.n, cells: c.cells, at: c.mid })),
     comes: s.late.filter((q) => !q.from).map((q) => ({ id: `late.${q.kind}.${q.x}.${q.y}`, kind: q.kind, in: Math.max(1, q.t - s.turn + 1), cells: cellsOf(q), size: FOES[q.kind].size })),
   })

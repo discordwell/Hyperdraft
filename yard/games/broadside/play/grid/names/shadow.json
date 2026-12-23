@@ -42,6 +42,7 @@
   "notes": {
     "thrown": "What you do not play goes there at End turn.",
     "rubble": "Rubble lies here. No shot and no torpedo goes through it. She breaks it, but do not swing into it: that costs 2.",
+  "drift": "This rubble moves a space at the end of every turn. A ship that hides in it goes along. A torpedo it comes over is lost.",
     "leave": "Only small ones are left, and a Chaser counts as one. After this turn they break off.",
     "leaveLast": "It is turn eight. After this turn they break off.",
     "home": "{} can come home this turn, and not later.",

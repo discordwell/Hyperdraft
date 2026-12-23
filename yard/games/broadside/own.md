@@ -31,6 +31,9 @@ What every thing is called is in `names.md`. She is a ship in space, and nothing
 Space is empty, and some of it is not: here and there lie blocks of ice and rock, four to twelve cells of it, each for a reason. Every shot and every torpedo ends there. A small ship sent into it stays there, safe from anything that is shot, while she goes on: something can be left behind, or wait for him. Getting in and out costs it half its pace. A great ship goes straight through and breaks it, but her side feels it when she swings into it: that costs 2, past armor. So it shuts one of three ways for two turns, and both captains see which.
 (First a ship in rubble went along with her like any other, and was out of its cover before anybody had shot at it.)
 
+**Each act has a ground of its own** (`ground.mjs`). In act 1 the rubble lies still. **In act 2 it moves:** all of it one space, the same way, at the end of every turn, and the page shows from the first turn which way. Most of it crosses, so what covers one side now covers the other a few turns on. Whoever hides in it is carried along unseen, a torpedo has to be timed, and a small foe before it is moved along. It hurts nobody: at a great ship it breaks.
+(It moves when both great ships have gone and before the bays open. So everything this turn meets it where the page draws it, and a torpedo never leaves a bay into rubble that has just come. Whoever goes along with a great ship lets it pass: carried off, the ships beside her would have been scattered every turn by something nobody ordered.)
+
 ## What a match does that a fight does not
 
 `duel.md` is the design; these came out of playing it.

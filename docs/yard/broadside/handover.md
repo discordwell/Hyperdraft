@@ -1,6 +1,47 @@
-# Broadside: where it stands, for whoever goes on with it
+# Ponderous (`broadside`): where it stands, for whoever goes on with it
 
-Written 2026-12-22 by the lead of this game. If the branch and this page disagree, the branch is right.
+Written 2026-12-23 by the lead of this game. If the branch and this page disagree, the branch is right. The game stands on `broadside/main`, in `yard/games/broadside/`; its id, folder and saved runs keep the name `broadside`.
+
+## What it is
+
+The owner, 2026-12-23: "I do want the ponderous battleship [...] roguelike; I know it might be hard to do like a proper roguelike for this". The table game he named stays out of this repository: no name, ship, text, design or look of it.
+A run is a campaign of three acts with one great ship that grows. The other side is a captain with a ship like hers, by the same rules, and he sees what you see. Whoever plans three turns ahead gets the guns to bear. Three measures stand above every other: she is ponderous (her swing comes a turn after the order, and her weight is a weapon), where one lies matters, and small ships and torpedoes go out and work by themselves.
+
+Read, in this order, in `yard/games/broadside/`: `own.md` (his sentences and what follows from them), `reasons.md` (the one reason behind everything, which nobody in the game says), `duel.md` (the match), `cards.md`, `foes.md`, `names.md` (what a thing is called), then `play/grid/shadow/README.md` (the door between rules, page and players) and `play/run/README.md`.
+
+## How to work on it
+
+From `yard/games/broadside/play/`:
+
+- `node grid/board/build.mjs grid/shadow` builds the fight and the run as one plain page, `grid/shadow/index.html`. `#match=match.headlong` opens it at one captain after the lessons.
+- `node --test grid/shadow/test.mjs grid/shadow/foes.test.mjs grid/shadow/lessons.test.mjs grid/players/*.test.mjs run/*.test.mjs` runs every test, about a minute and a half.
+- `node grid/shadow/open.check.mjs` opens the built page and plays into a fight.
+- From `yard/`: `pnpm client:build --game broadside` builds what is hosted, and `node games/broadside/test/site.check.mjs [--phone] [--match] [--act N]` plays it as a person meets it. `--act N` sails a whole act by the strong player's advice.
+- All numbers of the run stand in `play/run/table.mjs`, how heavy each captain is in `play/grid/shadow/tuning.mjs`, every color in `play/grid/pieces/palette.js`.
+- `play/grid/shadow/count.mjs` counts matches and whole runs; what was found stands in `COUNTS.md` beside it.
+
+## What was decided, and why
+
+- **He orders first, in the open; only his swing is sealed.** So the page can say exactly what End turn does, and one thing stays to be guessed.
+- **What reaches one side in one turn is added up, and armor takes the first of it.** Things have to arrive together. That is the whole reason to plan.
+- **He is lighter than she and clever, never heavier and dull.** Two equal ships cost each other half their hull whatever either thinks, and no run was won.
+- **Where he begins decides more than his hull.** Bow to bow at 14 spaces he is on her in turn three, and a swing takes two.
+- **Bow against bow costs both one.** At three it was a trade she won against every lighter captain, and then nobody turned.
+- **The picture never turns.** It used to, so that her bow lay to the right; a fresh player lost their bearings each time, and her swing, the great moment, was not seen as hers.
+- **Whatever has a drawback can be refused, and all choices of an offer stand there at once.** Passing a card pays nothing. Both are the owner's.
+- **A part is of use in any deck and is no card.** The owner: parts may have a drawback, but should not be "one-trick-combo-ponies". A few pairs that are simply strong are fine.
+- **One sentence on a card, the whole rule when one points at it.**
+- **Hard is set by whole runs, not by single fights.** The strong player has to win a third to a half of them. That player chooses cards by what each was measured to be worth; before he did, he lost and it looked like a wall.
+
+## What is weak today
+
+- Acts 2 and 3 are played by the counting player and by nobody else yet.
+- No style is chosen. The steel of today is a stand-in; everything takes its colors from one file for that reason.
+- Nobody has heard the sound or measured a phone.
+
+# The toys before it
+
+What follows was written on 2026-12-22 about the toys this game came out of. They stand in `yard/design/broadside/` and get no more work.
 
 ## What it is for
 

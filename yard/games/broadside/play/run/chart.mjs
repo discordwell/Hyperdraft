@@ -75,10 +75,15 @@ export function apart(chart, kind, who, die) {
   const at = chart.rows.flatMap((row, r) => row.flatMap((q, l) => (q.kind === kind ? [[r, l]] : [])))
   /** Can she come from the one to the other? */
   const leads = ([q, k], [r, l]) => { let now = [k]; for (let i = q; i < r; i++) now = [...new Set(now.flatMap((n) => on(chart, i, n)))]; return now.includes(l) }
-  const near = at.map(([r, l], i) => at.flatMap(([q, k], j) => (j < i && (q === r || leads([q, k], [r, l])) ? [j] : [])))
-  const got = [], often = who.map(() => 0); let steps = 600
-  const go = (i) => i === at.length || (--steps > 0 && die.shuffle(range(who.length)).sort((a, b) => often[a] - often[b]).some((w) => { if (near[i].some((j) => got[j] === w)) return false; got[i] = w; often[w]++; if (go(i + 1)) return true; often[w]--; return false }))
-  return go(0) ? got.map((w) => who[w]) : null
+  const near = at.map(([r, l], i) => at.flatMap(([q, k], j) => (j !== i && (q === r || (q < r ? leads([q, k], [r, l]) : leads([r, l], [q, k]))) ? [j] : [])))
+  const got = at.map(() => null), often = who.map(() => 0); let steps = 100
+  /** Where the fewest can stand is asked first, so that it is soon known when it cannot be. */
+  const go = () => {
+    const open = at.flatMap((_, i) => (got[i] === null ? [{ i, may: range(who.length).filter((w) => !near[i].some((j) => got[j] === w)) }] : [])); if (!open.length) return true
+    const { i, may } = open.reduce((a, b) => (b.may.length < a.may.length ? b : a))
+    return steps-- > 0 && die.shuffle(may).sort((a, b) => often[a] - often[b]).some((w) => { got[i] = w; often[w]++; if (go()) return true; got[i] = null; often[w]--; return false })
+  }
+  return go() ? got.map((w) => who[w]) : null
 }
 /** The chart of an act: { act, cross, rows: [[{ kind, trade }]] }. fits: what else it has to be, asked of the first hundred that come out. */
 export function chart(seed, act, fits = () => true) {
