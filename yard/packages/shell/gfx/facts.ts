@@ -8,7 +8,7 @@
 //
 // `collectFacts` is the one function that reads a page. It is self-contained (no import, no module-level name) because
 // `page.evaluate` sends its source into the page. Everything else here is a pure function of a fact file: the verdicts
-// the frames pass prints and the screen checks read (harness/checks/screen/screen.ts reads version 1 and 2 alike).
+// the frames pass prints.
 
 import type { GamePageFacts, PageKind, StageProbe, WordKind } from "../src/page.ts";
 
@@ -1016,7 +1016,7 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
 }
 
 // ---------------------------------------------------------------------------
-// Verdicts from facts: what the frames pass prints and the screen checks read (through harness/checks/screen/screen.ts).
+// Verdicts from facts: what the frames pass prints.
 
 const round = Math.round;
 

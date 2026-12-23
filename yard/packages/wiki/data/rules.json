@@ -1980,7 +1980,7 @@
     {
       "n": 190,
       "section": "2.10",
-      "text": "Pieces come in this way: Act 1's optional step in The Jungle Under the Viaduct or in Chalk on the Water Tower puts the chalk in the kit as the last act starts; the midpoint gives the book; and a case that shows a find gives its piece as it closes if the kit lacks that kind and holds fewer than three pieces besides the book, and otherwise pays 15 gold.",
+      "text": "Pieces come in this way: Act 1's optional step in The Jungle Under the Viaduct or in Chalk on the Water Tower puts the chalk in the kit as the last act starts; the midpoint gives the book; and a case that shows a find gives its piece as it closes if the kit lacks that kind, and otherwise pays 15 gold. Where the kit holds three pieces besides the book, you choose which of the four stays behind.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1988,7 +1988,7 @@
     {
       "n": 191,
       "section": "2.10",
-      "text": "An elite case's piece always goes in as it closes: it replaces the piece of its kind, or, if the kit holds three pieces besides the book, the oldest of them that did not come from an elite.",
+      "text": "An elite case's piece replaces the piece of its kind.",
       "order": false,
       "terms": [],
       "cites": []

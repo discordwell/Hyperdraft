@@ -12,7 +12,7 @@
 // relics.
 
 import type { Action, ActNo, Amount, CardDef, CardFace, CardFaceView, CardSymbol, Condition, Count, DeckCard as CoreDeckCard, DeckWork, Effect, Game, HubHeal, HubOffer, LegalAction, MapView, Observation, Passives, PassPay, RelicDef, RewardCard, StaticMod, StopDoes, Sym, ThingView, Trigger, Tuning } from "@yard/core";
-import { cardsForSale, drunkChances, facesTaken, faceSymbols, fenceOnlyCards, kindPools, LAST_STOP, modulesOf, practisable, removableAt, rewardCards, secondShelfPrice, SYMBOLS, tradeWorth } from "@yard/core";
+import { cardsForSale, drunkChances, facesTaken, faceSymbols, fenceOnlyCards, fightHeal, kindPools, LAST_STOP, modulesOf, ofUse, practisable, removableAt, rewardCards, secondShelfPrice, SYMBOLS, tradeWorth } from "@yard/core";
 
 /** A sparse feature vector. */
 export type Features = Record<string, number>;
@@ -48,7 +48,11 @@ export type PlayRates = {
   readonly pays?: Readonly<Record<string, Features>>;
   /** What Drunk takes from the deck being read (deckRates; never in a table). Absent, Drunk is read as the table's `drink` weight alone. */
   readonly drunk?: DrunkRead;
-  /** The deck being read, where a module of the game says what a whole deck is worth (core Mechanic.deckWorth; ratesIn sets it, never a table): a card is then priced by what the deck is worth with it over without it. */
+  /**
+   * The deck being read, where a module of the game says what a whole deck is worth (core Mechanic.deckWorth: a card is then
+   * priced by what the deck is worth with it over without it) or what a relic is worth to one (Mechanic.relicInDeck).
+   * ratesIn sets it, never a table.
+   */
   readonly deck?: readonly DeckCard[];
 };
 
@@ -101,11 +105,15 @@ export type RunPolicy = { readonly weights: RunWeights; readonly rates: PlayRate
 /** The rates a policy prices with in the deck the run holds: read in that deck where its table says (deckRates). */
 export function ratesIn(game: Game, p: Pick<RunPolicy, "rates" | "readsDeck">, deck: readonly DeckCard[], relics: readonly string[]): PlayRates {
   const rates = p.readsDeck === true ? deckRates(game, p.rates, deck, relics) : p.rates;
-  return deckWorthOf(game) === undefined ? rates : { ...rates, deck };
+  return deckWorthOf(game) === undefined && relicInDeckOf(game) === undefined ? rates : { ...rates, deck };
 }
 
 /** What the game's modules say a whole deck is worth (core Mechanic.deckWorth), or undefined where none does. */
 const deckWorthOf = (game: Game) => modulesOf(game).find((m) => m.deckWorth !== undefined)?.deckWorth;
+/** What they say a relic is worth to a deck (core Mechanic.relicInDeck), or undefined where none does. */
+const relicInDeckOf = (game: Game) => modulesOf(game).find((m) => m.relicInDeck !== undefined)?.relicInDeck;
+/** Whether a card's price is read in the whole deck (`cardFeatures`). */
+const deckPriced = (game: Game, rates: PlayRates): boolean => rates.deck !== undefined && deckWorthOf(game) !== undefined;
 
 // ---------------------------------------------------------------------------
 // Features of what a card, a Habit or a relic does
@@ -839,7 +847,7 @@ export function cardFeatures(game: Game, card: string, upgraded: boolean, rates:
  */
 export function relicFeatures(def: RelicDef, deckSize: number, rates: PlayRates, healBase = 0, game?: Game): Features {
   const perEncounter = Math.max(1, deckSize) / Math.max(1, rates.plays);
-  const inDeck = game === undefined || rates.deck === undefined ? undefined : modulesOf(game).find((m) => m.relicInDeck !== undefined)?.relicInDeck;
+  const inDeck = game === undefined || rates.deck === undefined ? undefined : relicInDeckOf(game);
   if (inDeck !== undefined) return { misc: inDeck(game!, def.id, rates.deck as readonly CoreDeckCard[]) * perEncounter };
   const x: Features = {};
   const floor = floorOf(def.passives, rates, game?.content.tuning);
@@ -1561,8 +1569,10 @@ function doesFeatures(game: Game, b: BoardInput, does: StopDoes, row: number, ro
     }
     case "event":
       // No fight either: a choice the game's modules give there (delve's events, A4 r3), scored as a prize stop is, so a
-      // policy fitted on the prize stop it replaced (delve's bench) keeps its weight for it.
-      x["prize"] = 1;
+      // policy fitted on the prize stop it replaced (delve's bench) keeps its weight for it. One the game prices itself
+      // (`StopDoes` event `worth`) is weighed as a module's act's stop is.
+      if (def.does.worth === undefined) x["prize"] = 1;
+      else add(x, "misc", (def.does.worth * Math.max(1, b.deck.length)) / Math.max(1, p.rates.plays));
       return { x, hp };
   }
 }
@@ -1730,7 +1740,7 @@ export function eliteRisk(hp: number, rates: PlayRates): { readonly death: numbe
 function gainFeatures(game: Game, deckSize: number, day: number, card: string, upgraded: boolean, rates: PlayRates, shares: Record<Sym, number>): Features {
   const x = cardFeatures(game, card, upgraded, rates, shares);
   // A price read in the whole deck holds what one more card dilutes.
-  if (rates.deck !== undefined) return x;
+  if (deckPriced(game, rates)) return x;
   add(x, "takeDeck", Math.max(0, deckSize - 16));
   add(x, "takeDay", day / Math.max(1, game.content.economy.daysPerAct));
   return x;
@@ -1743,7 +1753,7 @@ function gainFeatures(game: Game, deckSize: number, day: number, card: string, u
  */
 function takeFeatures(game: Game, deckSize: number, day: number, card: string, upgraded: boolean, rates: PlayRates, shares: Record<Sym, number>): Features {
   const x = gainFeatures(game, deckSize, day, card, upgraded, rates, shares);
-  return rates.deck !== undefined ? x : { ...x, take: replacesItself(game, card, upgraded) ? 0 : 1 };
+  return deckPriced(game, rates) ? x : { ...x, take: replacesItself(game, card, upgraded) ? 0 : 1 };
 }
 
 /** A take's features, summed over the cards it gives: a card with a partner (core `RewardOffer`) is priced as both, the second into a deck one larger. */
@@ -1852,8 +1862,8 @@ export function fenceFeatures(game: Game, b: BoardInput, p: RunPolicy): Features
   const owned = new Set(b.relics);
   const buys: Buy[] = [];
   // Each shelf's pool as core rolls it (run/fence.ts rollFenceStock): a card only the shop sells is on the second shelf alone.
-  const cardPool = rewardCards(game);
-  const secondPool = eco.fence.secondShelf === undefined ? [] : fenceOnlyCards(game);
+  const cardPool = ofUse(game, b.deck, [], rewardCards(game));
+  const secondPool = eco.fence.secondShelf === undefined ? [] : ofUse(game, b.deck, [], fenceOnlyCards(game));
   const relicPool = Object.values(game.content.relics).filter((r) => r.rarity !== "boss" && !owned.has(r.id));
   const shelf = (group: "card" | "second", pool: readonly RewardCard[], priceOf: (c: RewardCard) => number) => {
     for (const c of pool) {
@@ -1951,7 +1961,7 @@ function buyRelicFeatures(game: Game, deckSize: number, day: number, def: RelicD
   return x;
 }
 
-function removeFeatures(game: Game, card: string, upgraded: boolean, price: number, rates: PlayRates, shares: Record<Sym, number>): Features {
+export function removeFeatures(game: Game, card: string, upgraded: boolean, price: number, rates: PlayRates, shares: Record<Sym, number>): Features {
   const x = scaled(cardFeatures(game, card, upgraded, rates, shares), -1);
   add(x, "removeCard", 1);
   add(x, "price", price / 100);
@@ -1997,7 +2007,7 @@ function passOut(game: Game, obs: Observation): number {
 function thingFeatures(game: Game, obs: Observation, thing: ThingView, p: RunPolicy, rates: PlayRates, shares: Record<Sym, number>): Features {
   if (thing.gives === "gold") return { price: -thing.n / 100 };
   // A relic by its own numbers; an exhibit about what a favor and a page for the last act are; which lead comes next, nothing it can tell.
-  if (thing.gives === "relic") return relicFeatures(game.content.relics[thing.relic]!, obs.run.deck.length, rates, game.content.economy.healAfterCase[obs.run.difficulty], game);
+  if (thing.gives === "relic") return relicFeatures(game.content.relics[thing.relic]!, obs.run.deck.length, rates, fightHeal(game.content, obs.run.act)[obs.run.difficulty], game);
   if (thing.gives === "exhibit") return { price: -0.3 };
   if (thing.gives === "lead") return {};
   if (thing.gives === "card") return takesFeatures(game, obs.run.deck.length, obs.run.day, [[thing.card.card, thing.card.upgraded]], rates, shares);
@@ -2064,7 +2074,7 @@ export function optionFeatures(game: Game, obs: Observation, p: RunPolicy): { le
         if (a.t === "mech") return [{ legal, x: {} }];
         if (a.t !== "takeRelic") return [];
         const def = game.content.relics[a.relic];
-        return [{ legal, x: def === undefined ? { unknown: 1 } : relicFeatures(def, obs.run.deck.length, rates, game.content.economy.healAfterCase[obs.run.difficulty], game) }];
+        return [{ legal, x: def === undefined ? { unknown: 1 } : relicFeatures(def, obs.run.deck.length, rates, fightHeal(game.content, obs.run.act)[obs.run.difficulty], game) }];
       });
     }
     case "fence": {

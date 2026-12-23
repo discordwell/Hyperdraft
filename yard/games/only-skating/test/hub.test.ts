@@ -11,7 +11,7 @@ import { gods, story } from "../bible/story.ts";
 import { STARTER } from "../content/keys.ts";
 import { blessingDef, blessingsOf } from "../mechanics/debt/blessings.ts";
 import type { Answer } from "../mechanics/debt/hub.ts";
-import { WALK_ON, answerPassed, debtHub, offerPlace, placesLeft, shownAt } from "../mechanics/debt/hub.ts";
+import { PUMP_ACT, WALK_ON, answerPassed, debtHub, offerPlace, placesLeft, shownAt } from "../mechanics/debt/hub.ts";
 import { debt } from "../mechanics/debt/index.ts";
 import { debtRunInit } from "../mechanics/debt/run.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
@@ -408,7 +408,7 @@ describe("the gods' offer", () => {
 const loadPack = async (): Promise<Game> => (await import("../content/index.ts")).game;
 
 describe("the gods' offer on the pack's maps", () => {
-  it("promise 24: on every act's map of the pack, the offer stands at Act 1's stash and at every Rest, and nowhere else", async () => {
+  it("promise 24: on every act's map of the pack, the offer stands after an act's first fight (Acts 1 to 3) and at every Rest, and nowhere else", async () => {
     const pack = await loadPack();
     for (const n of [1, 2, 3]) {
       const start = newRun(pack, { seed: seed(n), difficulty: "regular" });
@@ -419,7 +419,7 @@ describe("the gods' offer on the pack's maps", () => {
           const here: RunState = { ...run, map: { ...map, at: stop.id }, closed: stop.case === null ? [] : [stop.case], mech: { [DEBT]: debtRunInit(pack, run) as unknown as Json } };
           const kind = pack.content.map!.kinds[stop.kind]?.does;
           const rest = kind?.does === "either" && kind.of.includes("rest");
-          const stash = a.act === pack.content.acts[0].act && stop.row === 0;
+          const stash = Number(a.act) < PUMP_ACT && stop.row === 0;
           const listed = hubOffers(pack, here).filter((h) => h.offer.payload.startsWith("take:"));
           expect(listed.length, `seed ${n}, act ${a.act}, ${stop.id} (${stop.kind})`).toBe(rest || stash ? DEBT_TUNING.shown : 0);
         }
@@ -434,7 +434,7 @@ describe("the gods' offer on the pack's maps", () => {
 describe("the gate's check on a planted pack", () => {
   it("break: an offer's apply that writes the line's state, caught by mechanic.contract on the pack (its hub walk, L62)", { timeout: 120_000 }, async () => {
     const pack = await loadPack();
-    const check = (await import("../../../harness/checks/mechanic/contract.check.ts")).default;
+    const check = (await import("../../../packages/lint/src/mechanic/contract.ts")).default;
     const { plan } = await import("../bible/plan.ts");
     const sly = withHub(pack, {
       ...debtHub,

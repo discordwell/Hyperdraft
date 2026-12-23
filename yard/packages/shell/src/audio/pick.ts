@@ -1,6 +1,5 @@
 // What a game's sound table asks for (game.ts `GameAudio`), read pure: the sounds a cue plays, the bed under a page, and
-// the mix with the first game's numbers where the game leaves a part out. The player (player.ts) plays what these say;
-// the heard check (harness/checks/audio) holds the page to them.
+// the mix with the first game's numbers where the game leaves a part out. The player (player.ts) plays what these say.
 
 import type { AudioMix, BedAt, Delivered, EventOf, GameAudio, GameShape, ObsOf, PageKind, SoundAsk, SoundBus } from "../game.ts";
 

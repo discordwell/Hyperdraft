@@ -1,6 +1,5 @@
 // The story as data (DESIGN 6.2, 8.1): what stage T2 decided in round 4, written from
-// `docs/yard/only-skating/story/synthesis.md`. The story checks of `packages/lint/src/story` read it
-// (harness/checks/story/). Section numbers are synthesis.md's.
+// `docs/yard/only-skating/story/synthesis.md`. The story checks of `packages/lint/src/story` read it. Section numbers are synthesis.md's.
 //
 // Round 4 (2026-12-19) is the owner's send-back (LN577, LN578, LN613, LN614, LN620 to LN622, LN624, LN629). He liked the
 // intro and the story of the three acts, so they stand, and every key of theirs stands, since the pack and the client
@@ -218,8 +217,8 @@ const act1: Scene[] = [
     lines: [
       // T7 r5 (LN631, finding 2): she sits on her board, so the fourth line's wheels above the iron are in the same picture.
       say("villain", "Nice line down the steps.", { when: "a tall woman in a long black velvet coat, sitting on her board on the oldest rail in the city; her shadow on the wall behind her is bigger than she is" }),
-      // T7 r5 p1 (first-timer 4, looker-rules 8; LN578): the scene plays after the stash's first offer, and "Don't buy
-      // anything off her" warned of a choice already made. Said so it holds on either side of it.
+      // T7 r5 p1 (first-timer 4, looker-rules 8; LN578): said so it holds on either side of the stash's first offer; since
+      // 2026-12-23 the scene plays before it (content/map.ts `AT_THE_STASH`).
       say("mentor", "That's Velvet. She sells for the dark gods. Whatever you get off her, you pay for."),
       say("villain", "They always collect. They only let you off if you show them something good, like a seven-twenty."),
       say("player", "How are you doing that?", { when: "her wheels are a finger's width above the iron, and nothing holds them up", hint: { cover: "Velvet: \"Practice.\"" } }),

@@ -4,7 +4,7 @@ Started by `pnpm yard new` on 2026-12-10, from the owner's sentence:
 
 > You are the Beast, a reference to MrBeast, and you are an SCP who lives to put things into cages. SCPs are breaching and so are you, but more important than escaping is locking up all the other SCPs and the Foundation: lock everything into containment. MrBeast meets SCP, comedy meets horror; your abilities are YouTube MrBeast references.
 
-Stops: the three default stops: the theme, Act 1, the finished game. The run is `yard/runs/beast/`: its `STATUS.md` says where it stands, and `pnpm yard advance --game beast` moves it.
+Stops: the three default stops: the theme, Act 1, the finished game. The run is `yard/runs/beast/`: its `STATUS.md` says where it stands.
 
 ## This folder
 

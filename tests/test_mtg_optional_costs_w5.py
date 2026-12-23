@@ -30,9 +30,6 @@ from src.engine.mana import ManaCost  # noqa: E402
 from src.engine.targeting import Target  # noqa: E402
 from src.engine.types import ZoneType  # noqa: E402
 
-FDN, TLA, EOE = "src.cards.foundations", "src.cards.avatar_tla", "src.cards.edge_of_eternities"
-MKM, ECL = "src.cards.murders_karlov_manor", "src.cards.lorwyn_eclipsed"
-
 
 def _ids(choice) -> list:
     return [o["id"] if isinstance(o, dict) else o for o in choice.options]
@@ -46,7 +43,6 @@ def _first(t, choice) -> list:
 class Case:
     """One card: how to build a table where its optional cost can (or cannot)
     be paid, the cast's targets, and what its resolve does paid and unpaid."""
-    module: str
     name: str
     ability_id: str
     words: str
@@ -59,28 +55,28 @@ class Case:
 
 def _burst(t, payable):
     t.lands("Mountain", 5 if payable else 1)
-    return t.card(FDN, "Burst Lightning", ZoneType.HAND), [[Target(id=t.opp.id, is_player=True)]]
+    return t.card("Burst Lightning", ZoneType.HAND), [[Target(id=t.opp.id, is_player=True)]]
 
 
 def _lesson(t, payable):
     t.lands("Mountain", 5 if payable else 1)
-    t.giant = t.any_card("Fire Elemental", owner=t.opp)  # a 5/4
-    return t.card(TLA, "Firebending Lesson", ZoneType.HAND), [[t.giant.id]]
+    t.giant = t.card("Fire Elemental", owner=t.opp)  # a 5/4
+    return t.card("Firebending Lesson", ZoneType.HAND), [[t.giant.id]]
 
 
 def _charts(t, payable):
     for name in ("Forest", "Swamp", "Mountain", "Plains", "Wastes"):
-        t.any_card(name, ZoneType.LIBRARY)
+        t.card(name, ZoneType.LIBRARY)
     t.lands("Island", 4 if payable else 2)
-    return t.card(EOE, "Consult the Star Charts", ZoneType.HAND), []
+    return t.card("Consult the Star Charts", ZoneType.HAND), []
 
 
 def _pollen(t, payable):
-    t.evidence = [t.any_card("Craterhoof Behemoth" if payable else "Grizzly Bears", ZoneType.GRAVEYARD)]
-    t.bear = t.card(FDN, "Bear Cub", ZoneType.LIBRARY)
-    t.forest = t.any_card("Forest", ZoneType.LIBRARY)
+    t.evidence = [t.card("Craterhoof Behemoth" if payable else "Grizzly Bears", ZoneType.GRAVEYARD)]
+    t.bear = t.card("Bear Cub", ZoneType.LIBRARY)
+    t.forest = t.card("Forest", ZoneType.LIBRARY)
     t.lands("Forest", 1)
-    return t.card(MKM, "Analyze the Pollen", ZoneType.HAND), []
+    return t.card("Analyze the Pollen", ZoneType.HAND), []
 
 
 def _the_bear_if_offered(t, choice):
@@ -88,35 +84,35 @@ def _the_bear_if_offered(t, choice):
 
 
 def _cover_up(t, payable):
-    t.evidence = [t.any_card("Craterhoof Behemoth" if payable else "Grizzly Bears", ZoneType.GRAVEYARD)]
-    t.named = t.any_card("Shock", ZoneType.GRAVEYARD, t.opp)
+    t.evidence = [t.card("Craterhoof Behemoth" if payable else "Grizzly Bears", ZoneType.GRAVEYARD)]
+    t.named = t.card("Shock", ZoneType.GRAVEYARD, t.opp)
     t.lands("Swamp", 5)
-    return t.card(MKM, "Deadly Cover-Up", ZoneType.HAND), []
+    return t.card("Deadly Cover-Up", ZoneType.HAND), []
 
 
 def _hex(t, payable):
     if payable:
-        t.mine, t.other = t.any_card("Grizzly Bears"), t.any_card("Serra Angel")
-    t.target = t.card(FDN, "Bear Cub", owner=t.opp)
+        t.mine, t.other = t.card("Grizzly Bears"), t.card("Serra Angel")
+    t.target = t.card("Bear Cub", owner=t.opp)
     t.lands("Swamp", 1)
-    return t.card(ECL, "Requiting Hex", ZoneType.HAND), [[t.target.id]]
+    return t.card("Requiting Hex", ZoneType.HAND), [[t.target.id]]
 
 
 CASES = [
-    Case(FDN, "Burst Lightning", "hand:kicker", "kicker {4}", _burst,
+    Case("Burst Lightning", "hand:kicker", "kicker {4}", _burst,
          paid=lambda t: t.life(t.opp) == 16, unpaid=lambda t: t.life(t.opp) == 18),
-    Case(TLA, "Firebending Lesson", "hand:kicker", "kicker {4}", _lesson,
+    Case("Firebending Lesson", "hand:kicker", "kicker {4}", _lesson,
          paid=lambda t: t.giant.zone == ZoneType.GRAVEYARD,
          unpaid=lambda t: (t.giant.zone, t.giant.state.damage) == (ZoneType.BATTLEFIELD, 2)),
-    Case(EOE, "Consult the Star Charts", "hand:kicker", "kicker {1}{U}", _charts,
+    Case("Consult the Star Charts", "hand:kicker", "kicker {1}{U}", _charts,
          paid=lambda t: len(t.hand()) == 2, unpaid=lambda t: len(t.hand()) == 1),
-    Case(MKM, "Analyze the Pollen", "hand:additional", "collect evidence 8", _pollen,
+    Case("Analyze the Pollen", "hand:additional", "collect evidence 8", _pollen,
          paid=lambda t: t.bear.zone == ZoneType.HAND, unpaid=lambda t: t.forest.zone == ZoneType.HAND,
          pick=lambda t: [c.id for c in t.evidence], answer=_the_bear_if_offered),
-    Case(MKM, "Deadly Cover-Up", "hand:additional", "collect evidence 6", _cover_up,
+    Case("Deadly Cover-Up", "hand:additional", "collect evidence 6", _cover_up,
          paid=lambda t: t.named.zone == ZoneType.EXILE, unpaid=lambda t: t.named.zone == ZoneType.GRAVEYARD,
          pick=lambda t: [c.id for c in t.evidence]),
-    Case(ECL, "Requiting Hex", "hand:additional", "blight 1", _hex,
+    Case("Requiting Hex", "hand:additional", "blight 1", _hex,
          paid=lambda t: t.life() == 22 and t.target.zone == ZoneType.GRAVEYARD,
          unpaid=lambda t: t.life() == 20 and t.target.zone == ZoneType.GRAVEYARD,
          pick=lambda t: [t.other.id]),
@@ -167,7 +163,7 @@ def test_the_optional_cost_is_offered_by_name_beside_the_plain_cast_when_it_can_
 def test_a_spell_with_no_legal_target_is_offered_neither_way():
     """A guard (it passes at the base too): the target rule is the plain cast's."""
     t = Table()
-    lesson = t.card(TLA, "Firebending Lesson", ZoneType.HAND)
+    lesson = t.card("Firebending Lesson", ZoneType.HAND)
     t.lands("Mountain", 5)
     assert _casts(t, lesson) == []  # no creature anywhere
 
@@ -258,7 +254,7 @@ def test_a_bot_seat_that_takes_the_optional_cast_pays_it_with_no_question(case):
 
 def test_a_kicked_burst_lightning_asks_its_target_after_the_kick_and_before_any_payment():
     t = Table()
-    burst = t.card(FDN, "Burst Lightning", ZoneType.HAND)
+    burst = t.card("Burst Lightning", ZoneType.HAND)
     t.lands("Mountain", 5)
     t.cast(burst, ability_id="hand:kicker")
     choice = t.state.pending_choice
@@ -272,10 +268,10 @@ def test_a_kicked_burst_lightning_asks_its_target_after_the_kick_and_before_any_
 
 def test_requiting_hex_asks_the_blight_then_the_target_and_pays_after_both():
     t = Table()
-    mine = t.any_card("Grizzly Bears")
-    t.any_card("Serra Angel")  # a second creature, so the blight is asked
-    bear = t.card(FDN, "Bear Cub", owner=t.opp)
-    hex_ = t.card(ECL, "Requiting Hex", ZoneType.HAND)
+    mine = t.card("Grizzly Bears")
+    t.card("Serra Angel")  # a second creature, so the blight is asked
+    bear = t.card("Bear Cub", owner=t.opp)
+    hex_ = t.card("Requiting Hex", ZoneType.HAND)
     swamp, = t.lands("Swamp", 1)
     t.cast(hex_, ability_id="hand:additional")
     assert t.state.pending_choice.choice_type == "blight"
@@ -290,9 +286,9 @@ def test_requiting_hex_asks_the_blight_then_the_target_and_pays_after_both():
 
 def test_collect_evidence_refuses_cards_short_of_its_total():
     t = Table()
-    small = t.any_card("Grizzly Bears", ZoneType.GRAVEYARD)  # mana value 2
-    big = t.any_card("Craterhoof Behemoth", ZoneType.GRAVEYARD)  # mana value 8
-    pollen = t.card(MKM, "Analyze the Pollen", ZoneType.HAND)
+    small = t.card("Grizzly Bears", ZoneType.GRAVEYARD)  # mana value 2
+    big = t.card("Craterhoof Behemoth", ZoneType.GRAVEYARD)  # mana value 8
+    pollen = t.card("Analyze the Pollen", ZoneType.HAND)
     t.lands("Forest", 1)
     t.cast(pollen, ability_id="hand:additional")
     choice = t.state.pending_choice
@@ -309,7 +305,7 @@ def test_collect_evidence_refuses_cards_short_of_its_total():
 def test_a_kicked_spell_recast_plainly_is_not_kicked():
     from src.engine import Event, EventType
     t = Table()
-    burst = t.card(FDN, "Burst Lightning", ZoneType.HAND)
+    burst = t.card("Burst Lightning", ZoneType.HAND)
     t.lands("Mountain", 6)
     opp = Target(id=t.opp.id, is_player=True)
     t.cast(burst, [opp], ability_id="hand:kicker")

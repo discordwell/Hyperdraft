@@ -17,10 +17,9 @@ import { readManifest } from "../../packages/core/node/manifest.ts";
 import { browserHolders } from "../../packages/lock/src/index.ts";
 import { serve } from "../../packages/shell/gfx/serve.ts";
 import { removeDir, tempDir } from "../../packages/tmp/src/index.ts";
-import { UNPLAYABLE } from "../checks/types.ts";
 import { type Ask, type Checked, type Red, type Stop, compileAgain, redIn, under } from "./land-asks.ts";
 import { MODULE, reached } from "./modules.ts";
-import { playable } from "./playable.ts";
+import { UNPLAYABLE, playable } from "./playable.ts";
 import { type Timed, runTimed } from "./push.ts";
 
 const MINUTE = 60_000;

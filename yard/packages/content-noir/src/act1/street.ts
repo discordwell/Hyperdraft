@@ -62,7 +62,7 @@ export const shellGame: CaseDef = {
   people: [],
   // Everybody is on the corner as he walks up: the shell man, his muscle and the beat cop who takes a dollar a day.
   grows: GROWS,
-  mech: says(`His take is your pay: ${TAKE} gold now, and ${LESS} less every turn.`, `His take: ${LESS} gold less every turn`, { rule: { id: "the_take", opens: TAKE, less: LESS } }),
+  mech: says(`His take is your pay: ${TAKE} gold now, and ${LESS} less every turn.`, `His take: ${LESS} less every turn`, { rule: { id: "the_take", opens: TAKE, less: LESS } }),
   enemies: [cast(E.pickpocket, SHELL_MAN), cast(MUGGER, "the muscle"), cast(E.yardBull, "the beat cop")],
   waves: [],
   scene: { name: "Cable and Ninth", pattern: null },
@@ -103,7 +103,7 @@ export const coalCellar: CaseDef = {
   people: [],
   // Three rats, and a squatter who has the warm corner.
   grows: GROWS,
-  mech: says("A rat bites for as many rats as there are. One more comes up the chute every turn, until you block it.", "They bite for as many as they are", { rule: { id: "the_pack", who: E.sewerRat } }),
+  mech: says("A rat bites for as many rats as there are. One more comes up the chute every turn, until you block it.", "Each rat bites for every rat", { rule: { id: "the_pack", who: E.sewerRat } }),
   enemies: [slot(E.sewerRat), slot(E.sewerRat), slot(E.sewerRat), slot(GOON)],
   waves: [],
   scene: {
@@ -350,7 +350,7 @@ export const trolleyDips: CaseDef = {
   people: [],
   // Two dips work the car, one to jostle and one to lift, and the motorman's friend is in it with them.
   grows: GROWS,
-  mech: says(`They're after your wallet. What you don't block costs you ${A_POINT} gold a point, and health only when the gold is gone.`, `What you don't block: ${A_POINT} gold a point`, { rule: { id: "the_wallet", price: A_POINT } }),
+  mech: says(`They're after your wallet. What you don't block costs you ${A_POINT} gold a point, and health only when the gold is gone.`, `Not blocked: ${A_POINT} gold a point`, { rule: { id: "the_wallet", price: A_POINT } }),
   enemies: [cast(E.pickpocket, "the jostler"), cast(E.pickpocket, "the lifter"), cast(GOON, "the motorman's friend")],
   waves: [],
   scene: { name: "The Trolley", pattern: null },

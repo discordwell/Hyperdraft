@@ -77,9 +77,8 @@ def test_render_report_does_not_crash():
 def test_engines_registry_has_expected_engines():
     """Smoke check that the engine dispatch table is populated."""
     assert "minecraft" in ENGINES
-    assert "mtg" in ENGINES
     assert "hearthstone" in ENGINES
-    for name in ("minecraft", "mtg", "hearthstone"):
+    for name in ("minecraft", "hearthstone"):
         cfg = ENGINES[name]
         assert callable(cfg["deck_resolver"])
         assert callable(cfg["run_one"])
