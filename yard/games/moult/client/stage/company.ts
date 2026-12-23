@@ -254,6 +254,16 @@ const WITHOUT: Readonly<Record<string, Bent>> = {
 };
 /** A dead beast as it lies till the fight is over. */
 const FLAT: Bent = { sx: 0.8, sy: 0.62 };
+/** The shape `foe` ends its fall in; `lying`: it has a picture of itself down. With none a beast ends on its back, and one that stands upright flat on hers. */
+const downAs = (foe: string, beast: Beast, lying: boolean): Bent => {
+  const f = beast.falls, { w, h } = picOf(`${dirOf(foe)}/rest`) ?? { w: 1, h: 1 };
+  return lying || f.stays === true ? f.to : w < 0.95 * h ? { rot: -1.5, sy: 0.96 } : f.how === "sinks" || beast.heavy < 0.5 ? { ...f.to, rot: f.to.rot ?? 0 } : { rot: -3.02, about: 1, sy: 0.94 };
+};
+/** How `foe`, the `kin`th of its kind, lies on the pages after its fight: its picture, and how that is bent. */
+export function liesAs(foe: string, kin: number): { readonly pic: string; readonly s: Shape } {
+  const beast = beastOf(foe), f = beast.falls, dir = faceOf(foe, kin) ?? dirOf(foe), down = `${dir}/${f.pose}`, own = has(down);
+  return { pic: own ? down : `${dir}/rest`, s: add(shape(own ? {} : downAs(foe, beast, false)), f.stays === true ? {} : FLAT) };
+}
 
 /** A lord as the stage has him, his face where he is struck: seven tenths of his height up, over the ground his suit stands on. */
 function inIt(f: StageFigure, suit: StageFigure): StageFigure {
@@ -284,6 +294,12 @@ export const dirOf = (foe: string): string => {
   // What she left him he wears as he wore her old one.
   const id = foe === "loy_cast" && PICTURES["foe/loy-her/rest"] !== undefined ? "loy-her" : foe.replaceAll("_", "-"), boss = id.replace(/^loy-/, "");
   return `foe/${PICTURES[`foe/${id}/rest`] === undefined && PICTURES[`foe/${boss}/rest`] !== undefined ? boss : id}`;
+};
+
+/** Where the pictures of the second or third of a kind are, where it has a face of its own (`foe/chucker-out-2`). */
+const faceOf = (foe: string, kin: number): string | null => {
+  const dir = `${dirOf(foe)}-${kin + 1}`;
+  return kin > 0 && PICTURES[`${dir}/rest`] !== undefined ? dir : null;
 };
 
 export class Company {
@@ -1103,11 +1119,7 @@ export class Company {
     if (a.pose !== "" && has(`${dir}/${a.pose}`)) return `${dir}/${a.pose}`;
     return `${dir}/rest`;
   }
-  /** Where the pictures of the second or third of a kind are, where it has a face of its own (`foe/chucker-out-2`). */
-  private face(a: Actor): string | null {
-    const dir = `${dirOf(a.foe)}-${a.kin + 1}`;
-    return a.kin > 0 && PICTURES[`${dir}/rest`] !== undefined ? dir : null;
-  }
+  private face(a: Actor): string | null { return faceOf(a.foe, a.kin); }
   /** What sets it apart from the first of its kind. */
   private apart(a: Actor): readonly [tall: number, dark: number] {
     return a.kin === 0 || this.face(a) !== null ? KIN[0]! : KIN[a.kin % KIN.length]!;
@@ -1320,8 +1332,7 @@ export class Company {
           return { pose: f.pose, s: add(add(add(shape(), { sy: 0.8, sx: 1.08 }, settle(q, 2)), FLAT, away), { sink: sinks }), gx: d.from.gx, gy: hang * a.tall * (1 - down) * (k < f.lands ? 1 : 0) + 0.16 * a.tall * away, smear: 0 };
         }
         const hop = (f.hop ?? 0) * 4 * clamp(k / f.lands) * (1 - clamp(k / f.lands));
-        // With no picture of it down, a beast ends on its back, and one that stands upright flat on hers.
-        const to: Bent = lying || f.stays === true ? f.to : a.foe === "squire" ? { rot: -1.5, sy: 0.96 } : f.how === "sinks" || a.beast!.heavy < 0.5 ? { ...f.to, rot: f.to.rot ?? 0 } : { rot: -3.02, about: 1, sy: 0.94 };
+        const to = downAs(a.foe, a.beast!, lying);
         // A great one reels first, and then all of it comes down.
         const reels = f.reels === undefined ? 0 : 0.5 * f.lands, up = f.reels === undefined ? d.from.s : mix(d.from.s, f.reels, ease.out(clamp(k / (reels * 0.7))));
         const bent = mix(up, to, lying ? ease.in(k / swap) * 0.55 : f.reels === undefined ? ease.both(clamp(k / f.lands)) : ease.in(clamp((k - reels) / (f.lands - reels))));

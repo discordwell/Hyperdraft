@@ -83,7 +83,8 @@ const FRONT = `
 .m-figure[data-of="cast"] { margin-right: -6%; }
 .m-killed { display: block; } .m-killed > canvas { position: absolute; right: 0; bottom: 12%; } .m-killed > .m-figure { position: absolute; left: 1.5%; bottom: 0; }
 .m-frieze { position: absolute; left: 0; right: 0; top: 0; }
-.m-frieze > img { position: absolute; left: 39%; bottom: calc(21 * var(--u)); height: calc(134 * var(--u)); width: auto; }
+.m-frieze > img { position: absolute; left: 27%; bottom: calc(24 * var(--u)); width: auto; }
+.m-frieze > canvas { position: absolute; left: 38%; bottom: calc(26 * var(--u)); }
 .m-name { position: absolute; left: calc(92 * var(--u)); top: calc(74 * var(--u)); font-size: calc(218 * var(--u)) !important; font-weight: 700 !important; letter-spacing: -.015em; height: 1em; }
 .m-name span { position: absolute; left: 0; top: 0; line-height: 1; transform-origin: 0 72%; }
 .m-name-cast { color: transparent; -webkit-text-stroke: calc(2.4 * var(--u)) ${INK.line}; transform: scale(.78); }
@@ -237,6 +238,7 @@ button.m-card.m-card:disabled { opacity: 1; cursor: default; border: none; backg
 .m-offer { display: flex; flex-direction: column; padding: calc(44 * var(--u)) calc(64 * var(--u)) calc(26 * var(--u)); gap: calc(16 * var(--u)); }
 .m-frieze ~ .m-top { margin-top: calc(164 * var(--u)); }
 .m-frieze ~ .m-top + .m-deal { margin-top: calc(-8 * var(--u)); }
+.m-margin { position: absolute; right: 8px; bottom: 8px; }
 .m-top { flex: none; height: calc(104 * var(--u)); display: flex; align-items: center; justify-content: space-between; gap: calc(40 * var(--u)); }
 .m-offer .m-deal, .m-offer .m-things { flex: 1; }
 /* Never a scroller: a card that did not fit was cut off by it unseen, by the player and by the checks, which take a scroller at its word. */

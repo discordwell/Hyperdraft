@@ -23,6 +23,7 @@ import type { Stands } from "./figures.tsx";
 import type { Room } from "./figures.tsx";
 import { Figures } from "./figures.tsx";
 import { useCoins, useGoes } from "./goes.tsx";
+import { Bodies } from "./killed.tsx";
 import { moreOf } from "./more.ts";
 import { useTrade } from "./trade.ts";
 import { PAINTED, PLATES, SHAPES } from "./pictures.ts";
@@ -104,28 +105,29 @@ export function Beside(props: Pick<Shows, "picture" | "figures" | "ground"> & { 
 /** What an act's miniatures are painted on. */
 export const fieldIn = (act: number): FieldOf => (act === 1 ? "gold" : act === 2 ? "blue" : "dark");
 
-/** The fight's own miniature, low over the page that follows it: she goes on. */
-function Frieze(props: { readonly ground: string; readonly box: Box }) {
-  const u = unitOf(props.box), h = FRIEZE * u, her = pictureOf("page/her");
+/** The fight's own miniature, low over the page that follows it: they lie there, and she goes on. */
+function Frieze(props: { readonly ground: string; readonly fell: readonly string[]; readonly box: Box }) {
+  const u = unitOf(props.box), h = FRIEZE * u, her = pictureOf("page/her"), w = props.box.size.w;
   return (
     <div className="m-frieze" aria-hidden="true" style={{ height: h }}>
-      <Miniature ground={props.ground} field={fieldOf(props.ground)} x={20 * u} y={2} w={props.box.size.w - 40 * u} h={h - 2} k={0.8} along />
-      {her !== undefined && <img src={her} alt="" draggable={false} />}
+      <Miniature ground={props.ground} field={fieldOf(props.ground)} x={20 * u} y={2} w={w - 40 * u} h={h - 2} k={0.8} along />
+      {props.fell.length > 0 && <Bodies foes={props.fell} room={{ w: 0.42 * w, h: 122 * u }} most={HERS * 1.6 * u} />}
+      {her !== undefined && <img src={her} alt="" draggable={false} style={{ height: HERS * u }} />}
     </div>
   );
 }
-/** How high it stands, in `--u`. */
-export const FRIEZE = 178;
+/** How high it stands, and she in it, in `--u`. */
+export const FRIEZE = 178, HERS = 118;
 
-/** A page under the bar. `ground`: the ground of the fight it follows, as a frieze along its head. */
-export function Page(props: Pick<Props, "box" | "model" | "send"> & { readonly region: string; readonly ground?: string | undefined; readonly className?: string; /** She sleeps, and it gets dark. */ readonly asleep?: boolean; readonly children: ReactNode }) {
+/** A page under the bar. `ground`: the ground of the fight it follows, as a frieze along its head, and whoever `fell` on it. */
+export function Page(props: Pick<Props, "box" | "model" | "send"> & { readonly region: string; readonly ground?: string | undefined; readonly fell?: readonly string[]; readonly className?: string; /** She sleeps, and it gets dark. */ readonly asleep?: boolean; readonly children: ReactNode }) {
   const room = roomOf(props.box), page = useRef<HTMLDivElement>(null), goes = useGoes(page, props.model), there = useTrade(page, props.model) || goes;
   useCoins(page, moreOf(pageObs(props.model)).paid?.gold ?? 0);
   return (
     <div ref={page} className="m-page" data-form={props.box.form} style={sized(props.box)}>
       <Bar box={props.box} model={there ? { ...props.model, shown: props.model.obs } : props.model} send={props.send} map={props.region === "run"} asleep={props.asleep === true} />
       <main data-region={props.region} className={props.className} style={{ position: "absolute", left: 0, right: 0, top: room.top, bottom: 0 }}>
-        {props.ground !== undefined && !onPhone(props.box) && <Frieze ground={props.ground} box={props.box} />}
+        {props.ground !== undefined && !onPhone(props.box) && <Frieze ground={props.ground} fell={props.fell ?? []} box={props.box} />}
         {props.children}
       </main>
       {props.asleep === true && <div className="m-dusk" aria-hidden="true" />}
