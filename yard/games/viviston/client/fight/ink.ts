@@ -33,10 +33,10 @@ export function plated(g: CanvasRenderingContext2D, text: string, x: number, y: 
   g.beginPath(); g.roundRect(left - pad, y - 0.62 * px, wide + 2 * pad, 1.24 * px, 0.32 * px); g.fill(); g.stroke();
   write(g, text, x, y, px, color, align, face);
 }
-/** The dark ground under the lines of a name, as under a word on a hull: their middle at `x`, `y` (asked for so, 2026-12-23). */
-export function dark(g: CanvasRenderingContext2D, lines: readonly string[], x: number, y: number, px: number, face: Face = "serif"): void {
-  g.font = font(px, face); const wide = Math.max(...lines.map((q) => g.measureText(q).width)) + 0.8 * px, high = (lines.length - 1) * px + 1.36 * px;
-  g.fillStyle = "rgba(13,23,25,.82)"; g.beginPath(); g.roundRect(x - wide / 2, y - high / 2, wide, high, 0.36 * px); g.fill();
+/** The dark ground under the lines of a name, as under a word on a hull: their middle at `x`, `y`; `least`: at least so wide (asked for so, 2026-12-23). */
+export function dark(g: CanvasRenderingContext2D, lines: readonly string[], x: number, y: number, px: number, face: Face = "serif", least = 0): void {
+  g.save(); g.font = font(px, face); const wide = Math.max(least, ...lines.map((q) => g.measureText(q).width)) + 0.8 * px, high = (Math.max(1, lines.length) - 1) * 1.1 * px + 1.36 * px;
+  g.fillStyle = "rgba(13,23,25,.82)"; g.beginPath(); g.roundRect(x - wide / 2, y - high / 2, wide, high, 0.36 * px); g.fill(); g.restore();
 }
 /** Small words that lie on a ship or on the bright sky, on a quiet dark ground of their own (asked for so, 2026-12-23). */
 export function grounded(g: CanvasRenderingContext2D, text: string, x: number, y: number, px: number, color: string, weight = 400): void {
