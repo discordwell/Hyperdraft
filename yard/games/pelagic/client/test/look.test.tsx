@@ -12,6 +12,7 @@ import { subjectOf } from "../../skin/cast.ts";
 import { marks } from "../../skin/marks.ts";
 import { p } from "../../skin/palette.ts";
 import { figureOf } from "../../skin/roster.ts";
+import { whale } from "../../skin/story/whale.ts";
 import { art, stage } from "../art.tsx";
 import { coloursOf, headOfFace, pipsOf, printedFaceOf } from "../cards.tsx";
 import { glyphs } from "../glyphs.tsx";
@@ -131,6 +132,8 @@ it("keeps the text on each fill at WCAG AA contrast", () => {
 
 // Stamps share their original 24-unit path data with glyphs on the card frame.
 const stampPaths = new Set(Object.values(marks).flatMap(paths));
+// The story's dead whale, which draws one shape again on purpose, sinks through each act's slope too.
+const whalePaths = new Set(paths(whale(0, 0, 1, 0)));
 
 // A kin that comes back in each act is one animal (kin_squid, kin_squid_2, kin_squid_3): it keeps its picture and figure.
 const SAME_KIN = /^kin_.*_\d$/;
@@ -141,7 +144,7 @@ function check(key: string, size: { w: number; h: number }) {
   expect(svg, key).toMatch(/^<svg .*<path .+<\/svg>$/s);
   expect(svg, key).not.toMatch(/<text|<image|NaN|Infinity|undefined/);
   expect(art.standIn(key)(size), key).toBe(svg);
-  const contours = paths(svg).filter(d => !stampPaths.has(d));
+  const contours = paths(svg).filter(d => !stampPaths.has(d) && !whalePaths.has(d));
   // A card's, a keepsake's, an Unknown's or the story's picture may draw one shape again on purpose (the warm source's two flames),
   // and works out its curves.
   if (!/^(card|relic|met|panel)\//.test(key)) {

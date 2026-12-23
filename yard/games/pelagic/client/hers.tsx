@@ -105,12 +105,12 @@ function One(props: Own & { readonly at: Point; readonly end: Point; readonly fa
   );
 }
 
-/** Her gang, come down `road` to its end one after another from `from` ms on, each to its place in `places`, turned to `her`. */
-export function Gang(props: { readonly gang: readonly Own[]; readonly road: readonly Point[]; readonly places: readonly Point[]; readonly her: Point; readonly one: Size; readonly from: number; readonly still: boolean }) {
+/** Her gang, come down `road` to its end one after another from `from` ms on, each to its place in `places`, turned to `her`. `legs`: how many stops long it is, where it winds between them. */
+export function Gang(props: { readonly gang: readonly Own[]; readonly road: readonly Point[]; readonly legs?: number; readonly places: readonly Point[]; readonly her: Point; readonly one: Size; readonly from: number; readonly still: boolean }) {
   const { road, places, her } = props;
   const end = road.at(-1);
   if (end === undefined) return null;
-  const swim = Math.min(SWIM.most, SWIM.least + SWIM.leg * (road.length - 1));
+  const swim = Math.min(SWIM.most, SWIM.least + SWIM.leg * (props.legs ?? road.length - 1));
   const apart = Math.min(APART, LAST_AFTER / Math.max(1, places.length));
   return (
     <div data-gang-of-hers={props.still ? "still" : "alive"} role="group" aria-label="Your followers">
@@ -138,10 +138,10 @@ function BeatBy(props: Beater & { readonly size: number; readonly at: Point; rea
 }
 
 /**
- * She at the end of `road`, who beat her beside her, and her gang. `view`: what is seen of the page, in the px of `road`;
+ * She at the end of `road`, who beat her beside her, and her gang, which comes as that road `winds`. `view`: what is seen of the page, in the px of `road`;
  * `keep`: the places on it, from its upper left corner, that are something else's. The road lights from `from` for `lights` ms.
  */
-export function Fell(props: { readonly by: Beater | null; readonly gang: readonly Own[]; readonly road: readonly Point[]; readonly act: number; readonly view: Rect; readonly keep: readonly Rect[]; readonly form: Form; readonly from: number; readonly lights: number; readonly still: boolean }) {
+export function Fell(props: { readonly by: Beater | null; readonly gang: readonly Own[]; readonly road: readonly Point[]; readonly winds: readonly Point[]; readonly act: number; readonly view: Rect; readonly keep: readonly Rect[]; readonly form: Form; readonly from: number; readonly lights: number; readonly still: boolean }) {
   const { by, road, view, form } = props;
   const her = road.at(-1);
   if (her === undefined) return null;
@@ -165,7 +165,7 @@ export function Fell(props: { readonly by: Beater | null; readonly gang: readonl
         </div>
       </div>
       {by !== null && <BeatBy {...by} size={beater} at={hangs} right={right} />}
-      <Gang gang={props.gang} road={[{ x: first.x - 60, y: Math.min(first.y - 120, view.y - 60) }, ...road]} places={placesRound(props.gang.length, her, form, free)} her={her} one={one} from={props.from + 240} still={props.still} />
+      <Gang gang={props.gang} road={[{ x: first.x - 60, y: Math.min(first.y - 120, view.y - 60) }, ...props.winds]} legs={road.length} places={placesRound(props.gang.length, her, form, free)} her={her} one={one} from={props.from + 240} still={props.still} />
     </div>
   );
 }
