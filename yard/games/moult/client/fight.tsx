@@ -46,7 +46,8 @@ import { wouldWear } from "./stage/worth.ts";
 import { quiet } from "./stage/quiet.ts";
 import type { Over } from "./overhead.ts";
 import { GAP as BESIDE, MISSES, SAYS, SWELLS, boxOf, overHeads } from "./overhead.ts";
-import { groundOf } from "./stage/scene.ts";
+import { HurdleSays } from "./stage/Hurdle.tsx";
+import { groundOf, hurdleIn } from "./stage/scene.ts";
 import { Dragged, OVER_A_FOE } from "./hand/Dragged.tsx";
 import { Entry, EntrySlip, HAND_CSS, Inked, phoneNeeds, sumOf, useMeasure } from "./hand/Entry.tsx";
 import type { Form, Measure } from "./hand/lay.ts";
@@ -415,7 +416,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   for (const f of l.figures) stood.current.set(f.id, f);
   const end = endTurnKey(m.legal);
   const held = dealt!;
-  const hero = placed(HERO);
+  const hero = placed(HERO), hurdle = hurdleIn(l, shell, v?.block ?? enc.block);
   // A choice from the hand the engine waits on (a card to put on top, to stuff in): the hand's cards are marked for it.
   const choice: Question | null = enc.pending !== null && pending !== null && enc.pending.choice !== "scryPlace" ? { choice: enc.pending.choice, remaining: enc.pending.remaining, done: m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null } : null;
   const keyFor = (uid: number): ActionKey | null => m.legal.find((x) => x.action.t === "chooseCard" && (x.action.card as unknown as number) === uid)?.key ?? null;
@@ -541,6 +542,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <AtFeet plate={mine} name="Dame Gunnora Tull" rect={hero.plate} written={l.written!.get(HERO)!} vellum={phone} />
       {hers !== undefined && <HerSays took={hers} hp={hp} shell={v?.block ?? enc.block} at={hero} phone={phone} />}
       {shell !== null && <Shelled view={shell} adds={adds} hardens={hardens} told={o !== m.obs} climb={{ then: climb, hit: atMoult(o, enemies), ends: ((now, after) => (now === null || after === null ? null : { now, after }))(endsOf(null), endsOf([MOULT_KEY as ActionKey])) }} peeking={peeking} onPeek={setPeek} shell={v?.block ?? enc.block} field={countField("holds")} legal={m.legal} phone={box.form === "phone"} wide={l.shell.w} style={{ ...at(l.shell), height: "auto" }} />}
+      {hurdle !== null && <HurdleSays at={hurdle} held={heldUid !== null} />}
       {shell !== null && <CastPlate v={shell} at={l.cast} lodger={o.run.relics.some((r) => (r.relic as string) === "lodger")} her={hero} under={(phone ? tagsAt(box.size) : l.stage.y + INSIDE.y) + tagsTo(enc.habits.map((h) => faceOf(h)), phone)} />}
       {enemies.map((e) => {
         if (climbs(e)) return null;

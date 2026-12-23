@@ -96,8 +96,6 @@ const RULES: Readonly<Record<string, string>> = {
   lid: sign(o("slate", 48, 48, 42), L(7, 48, 48, 56, 44, 56, 58, 40, 62, 32, 46, 42, 28, 64, 30, 72, 52, 60, 72)),
   // A limb, and where it came off.
   limbs: sign(at(-4, 2, 0.86, 0, CLAW), L(8, 76, 72, 91, 88), L(8, 91, 72, 76, 88)),
-  // Three candles, and they burn down.
-  drags: sign(...([[2, 58], [31, 40], [60, 18]] as const).map(([x, y]) => m("ochre", x + 17, y - 18, x + 22, y - 8, x + 17, y - 1, x + 12, y - 8) + k("bone", x + 7, y, x + 27, y, x + 27, 80, x + 7, 80)), k("umber", 4, 78, 92, 78, 92, 91, 4, 91)),
   // Jaws to on a limb's end.
   nips: sign(w("blue", 24, 90, 48, 60, 48), m("red", 5, 10, 5, 10, 36, 8, 62, 24, 68, 44, 68, 44, 48, 44, 48, 44, 40, 32, 5, 30, 5, 30), m("red", 5, 86, 5, 86, 36, 88, 62, 72, 68, 52, 68, 52, 48, 52, 48, 52, 40, 64, 5, 66, 5, 66)),
   // The end of a wasp, and its drill through a plate.
@@ -117,6 +115,8 @@ const RULES: Readonly<Record<string, string>> = {
   broods: sign(m("umber", 6, 74, 6, 74, 8, 36, 26, 10, 48, 5, 70, 10, 88, 36, 90, 74, 90, 74, 76, 74, 76, 74, 68, 44, 48, 34, 28, 44, 20, 74, 20, 74), o("bone", 48, 52, 11, 13), o("bone", 34, 76, 11, 13), o("bone", 62, 76, 11, 13)),
   // A fist, and what comes after it.
   bangs: sign(star("ochre", 64, 48, 31), k("umber", 4, 28, 18, 28, 18, 70, 4, 70), m("red", 18, 24, 18, 24, 40, 20, 52, 30, 54, 48, 52, 66, 40, 78, 18, 74, 18, 74), l(53, 38, 38, 38), l(54, 55, 38, 55)),
+  // An arm drawn back, and the card that hangs on it by a thread.
+  hair: sign(w("umber", 17, 5, 82, 46, 82, 46, 82, 46, 40), m("red", 26, 22, 30, 6, 48, 4, 66, 8, 68, 26, 62, 42, 46, 44, 30, 40), l(48, 8, 48, 22), l(58, 9, 58, 23), L(5, 66, 18, 82, 56), k("bone", 68, 56, 94, 56, 94, 91, 68, 91)),
   // By size.
   queues: sign(...([[74, 46, 0.62], [48, 28, 0.8], [20, 8, 1]] as const).map(([x, y, s]) => at(x, y, s, 0, m("green", -17, 83 / s - y / s + 4, -17, 83 / s - y / s + 4, -17, 42, 0, 28, 17, 42, 17, 83 / s - y / s + 4, 17, 83 / s - y / s + 4) + head(0, 16, 14)))),
   // The ceiling.
@@ -138,8 +138,12 @@ const RULES: Readonly<Record<string, string>> = {
   doors: sign(arch("ochre", "umber2"), face(48, 60, 22)),
   // A crossbow, strung.
   loads: sign(w("umber", 15, 48, 92, 48, 30), w("ochre", 13, 6, 46, 18, 26, 48, 18, 78, 26, 90, 46), L(5, 8, 48, 48, 64, 88, 48), k("slate", 40, 18, 48, 2, 56, 18, 48, 24)),
+  // A match, lit.
+  lit: sign(w("umber", 13, 48, 92, 48, 56), m("red", 48, 4, 48, 4, 64, 24, 72, 44, 62, 62, 48, 66, 34, 62, 24, 44, 32, 24), m("ochre", 48, 28, 48, 28, 58, 44, 56, 56, 48, 60, 40, 56, 38, 44)),
   // Shears.
   barbers: sign(w("slate", 15, 34, 62, 72, 8), w("slate", 15, 62, 62, 24, 8), o("umber", 24, 74, 16), o("umber", 72, 74, 16), dot("bone", 24, 74, 7), dot("bone", 72, 74, 7), dot("ink", 48, 41, 4)),
+  // A needle, and the thread out of it.
+  sews: sign(z("red", 9, 78, 22, 91, 42, 66, 54, 76, 70, 70, 88, 42, 88), k("slate", 72, 5, 91, 24, 6, 91), dot("ink", 75, 21, 5)),
   // A spoon.
   tastes: sign(w("umber", 13, 88, 90, 46, 44), m("umber", 8, 12, 24, 4, 44, 14, 56, 34, 54, 50, 40, 54, 20, 44, 8, 28), fold("umber2", 18, 16, 32, 14, 46, 30, 46, 44, 30, 40, 18, 28)),
   // An axe.
@@ -195,6 +199,8 @@ const STATES: Readonly<Record<string, string>> = {
   // A leaf bitten; a leaf crossed off.
   hungry: sign(m("bone", 16, 6, 16, 6, 44, 6, 44, 6, 44, 20, 56, 24, 56, 24, 56, 38, 70, 38, 70, 38, 72, 48, 82, 48, 82, 48, 82, 91, 82, 91, 16, 91, 16, 91), l(28, 58, 68, 58), l(28, 74, 60, 74)),
   fed: sign(k("bone", 14, 6, 82, 6, 82, 91, 14, 91), l(28, 24, 68, 24), l(28, 40, 68, 40), l(28, 56, 68, 56), l(28, 72, 56, 72), L(10, 6, 20, 90, 78), L(10, 88, 14, 8, 84)),
+  // A shell, and the thread down its back.
+  sewn: sign(m("blue", 48, 5, 74, 14, 89, 48, 74, 82, 48, 92, 22, 82, 7, 48, 22, 14), l(48, 6, 48, 90), z("red", 10, 32, 18, 32, 18, 64, 30, 64, 30, 32, 44, 32, 44, 64, 57, 64, 57, 32, 71, 32, 71, 62, 82)),
   // It sits on her arm and has its legs round it.
   fast: sign(k("blue", 5, 52, 91, 52, 91, 80, 5, 80), ...[22, 48, 74].map((x) => L(8, 48 + (x - 48) * 0.7, 42, x, 56, x, 86)), m("umber", 14, 42, 26, 22, 48, 14, 70, 22, 82, 42, 66, 54, 48, 57, 30, 54), l(48, 18, 48, 54)),
   // It is in her.
@@ -234,8 +240,6 @@ const WAITS: Readonly<Record<string, string>> = {
   wTwice: sign(...[8, 52].map((x) => m("red", x, 90, x, 90, x + 6, 40, x + 8, 5, x + 8, 5, x + 32, 26, x + 28, 60, x + 20, 90, x + 20, 90))),
   // A knife where the limb was.
   wBetter: sign(k("slate", 50, 40, 82, 6, 91, 26, 62, 54), w("umber", 20, 14, 82, 40, 56), w("ochre", 11, 34, 34, 64, 64)),
-  // What is flat goes under it.
-  wHalf: sign(k("umber", 6, 5, 90, 5, 90, 52, 6, 52), l(34, 7, 34, 50), l(62, 7, 62, 50), L(8, 4, 91, 92, 91), legs([30, 78, 24, 90], [48, 78, 48, 90], [64, 78, 70, 90]), m("slate", 14, 74, 28, 64, 52, 62, 74, 66, 84, 74, 70, 82, 46, 84, 24, 81)),
   wRope: sign(m("blue", 34, 5, 56, 14, 64, 44, 56, 78, 34, 91, 12, 78, 5, 44, 12, 14), w("ochre", 13, 8, 38, 34, 44, 62, 36, 90, 20), w("ochre", 13, 8, 56, 34, 62, 62, 56, 90, 74)),
   // A knot with no end.
   wBoundless: sign(knot),

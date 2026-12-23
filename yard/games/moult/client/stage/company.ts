@@ -577,8 +577,6 @@ export class Company {
   private hung: { readonly n: number; readonly hard: number; readonly t: number; readonly off: number } | null = null;
   /** Where the picture on the leaf begins and ends across the page: they come from behind its border. */
   sides: readonly [number, number] = [36, 1692];
-  /** And how far under their feet it ends, px. */
-  under = 18;
   /** How high one stands that the page has not laid out yet (table.tsx `layoutOf`). */
   private tallAs(foe: string, feet: number): number {
     const [before, behind] = reachOf(foe);
@@ -1284,7 +1282,7 @@ export class Company {
     this.count += 1;
     const lying = this.bursts.filter((x) => x.lies === true);
     if (lying.length > 14) this.bursts.splice(this.bursts.indexOf(lying[0]!), 1);
-    const her = this.actors.get(HERO), room = b.floor === undefined || her === undefined ? {} : { room: { left: this.sides[0], right: this.sides[1], foot: her.y + this.over + this.under, deep: her.tall * 0.062 } };
+    const her = this.actors.get(HERO), room = b.floor === undefined || her === undefined ? {} : { room: { left: this.sides[0], right: this.sides[1], foot: her.y + this.over, deep: her.tall * 0.062 } };
     const red = b.red ?? (b.of === "cast/stand" ? this.lying.red : b.of?.startsWith("hero/") === true ? this.redness(b.t) : 0);
     this.bursts.push({ ...b, ...room, seed: this.count, ...(red > 0 ? { red } : {}), ...(b.kind === "chips" || b.kind === "limb" || b.kind === "claw" || b.kind === "gauntlet" ? { lies: true } : {}) });
   }

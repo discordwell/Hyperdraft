@@ -151,10 +151,12 @@ export type RuleOf<R> = {
   readonly ate?: (a: At, r: R, card: CardUid) => void;
   /** Of the Might a moult gives her now, what it takes for itself. */
   readonly sips?: (a: At, r: R) => number;
+  /** The health a moult that gives so much Might costs her now, by it. */
+  readonly tears?: (a: At, r: R, gives: number) => number;
   /** She plays a card, and it has done nothing yet. */
   readonly plays?: (a: At, r: R, card: CardUid) => void;
-  /** She has climbed out. True: it is gone with the old shell. */
-  readonly moulted?: (a: At, r: R) => void | true;
+  /** She has climbed out, and got so much Might. True: it is gone with the old shell. */
+  readonly moulted?: (a: At, r: R, gave: number) => void | true;
   /** She has ended her turn: from here to `begun` nothing that happens is her doing. */
   readonly closing?: (a: At, r: R) => void;
   /** Her turn is over. */
