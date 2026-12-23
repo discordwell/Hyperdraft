@@ -35,7 +35,7 @@ export const act = (p: Omit<Worded, "id" | "button"> & { readonly at: string; re
 const FACE = `linear-gradient(180deg, ${INK.bone} 0, ${INK.ivory} 14%, ${INK.ivory} 90%, ${INK.bone} 91%, #b9ac93 100%)`;
 const CSS = `
 .pid-white { position: absolute; bottom: 0; top: 0; border: none !important; border-radius: 0 0 9px 9px !important; margin: 0; padding: 0 4px !important; min-width: 0 !important; display: block; background: ${FACE} !important; box-shadow: inset -2px 0 0 #b9ac93, inset 2px 0 0 #fff6; color: ${INK.lacquer} !important; opacity: 1 !important; transition: transform 70ms ease-out, filter 90ms; }
-.pid-says { position: absolute; left: 4px; right: 4px; bottom: calc(var(--pid-lip) + 10px); display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.pid-says { position: absolute; left: 4px; right: 4px; bottom: calc(var(--pid-lip) + 10px); display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; text-wrap: balance; }
 .pid-plain { display: flex !important; align-items: flex-end; justify-content: center; padding-bottom: calc(var(--pid-lip) + 12px) !important; }
 .pid-lip { position: absolute; left: 0; right: 0; bottom: 0; height: var(--pid-lip); display: flex; align-items: center; justify-content: center; }
 .pid-cost { position: absolute; top: 0; left: 50%; transform: translateX(-50%); box-sizing: border-box; width: max-content; min-width: 54%; max-width: 78%; padding: 14px 16px 12px; border-radius: 0 0 7px 7px; background: linear-gradient(180deg, ${INK.lacquer} 0 80%, #3b3942 88%, ${INK.lacquer} 100%); box-shadow: 3px 5px 7px rgb(0 0 0 / 0.45), inset 3px 0 0 #4a4852; color: ${INK.ivory}; text-align: center; }
