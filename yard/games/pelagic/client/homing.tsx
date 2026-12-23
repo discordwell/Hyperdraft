@@ -106,7 +106,8 @@ button[data-taken]:disabled { opacity: 1; border-style: solid; background: var(-
 [data-lands] { animation: pelagic-lands 460ms ease-out; }
 [data-gives] { animation: pelagic-gives 300ms ease-out; }
 [data-pays] { animation: pelagic-pays 90ms ease-out 4; }
-::view-transition-group(homing), ::view-transition-new(homing) { animation: none; }
+::view-transition-group(homing) { animation: none; z-index: 3; }
+::view-transition-new(homing) { animation: none; }
 ::view-transition-old(homing) { display: none; }
 `;
 
