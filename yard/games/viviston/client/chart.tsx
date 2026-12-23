@@ -26,7 +26,7 @@ import { pace, quick, sails as wayMs } from "./move/pace.ts";
 import type { Rest } from "./mouse.ts";
 import { mouseAt, moved } from "./mouse.ts";
 import { Face } from "./marks.tsx";
-import { Bare, Node } from "./node.tsx";
+import { Bare, Light, Node, STOP_PICTURES, reach } from "./node.tsx";
 import type { At } from "./orbit.ts";
 import { ROOM, daysOn } from "./orbit.ts";
 import type { Props } from "./parts.tsx";
@@ -122,10 +122,16 @@ const shipsWide = (kind: SeenStop["kind"], n: number, phone: boolean): number =>
 /** How large the badge of a stop is: a prison ship is no common fight, and is seen to be none. */
 const badgeWide = (kind: SeenStop["kind"]): number => (kind === "boss" ? 70 : kind === "hard" ? 62 : 48);
 const badgeSize = (kind: SeenStop["kind"], phone: boolean): number => badgeWide(kind) * (phone ? 0.64 : 1);
-/** How far it reaches from its middle, its rim with it. */
-const badgeEdge = (kind: SeenStop["kind"], phone: boolean): number => badgeSize(kind, phone) / 2 + (kind === "boss" || kind === "hard" ? 4 : 2);
+/** Whether its own ships say what it is: a fight she can take now. */
+const isLight = (kind: SeenStop["kind"], ships: number): boolean => kind === "fight" && ships > 0;
+/** How wide and high its mark is, where so many ships of its own lie round it. */
+const markOf = (kind: SeenStop["kind"], ships: number, phone: boolean): readonly [w: number, h: number] => { const size = badgeSize(kind, phone); return isLight(kind, ships) ? [size * 0.6, size * 0.6] : reach(kind, size); };
+/** How far it reaches from its middle, its rim with it; round a mere light there is as much room as round a badge. */
+const badgeEdge = (kind: SeenStop["kind"], ships: number, phone: boolean): number => Math.max(badgeSize(kind, phone), markOf(kind, ships, phone)[0]) / 2 + (kind === "boss" || kind === "hard" ? 4 : 2);
 /** The fight the trial of the new look opens before (asked for so, 2026-12-23): its stop calls, and until it is fought its ships alone lie on the chart. */
 const CALLS = "lookThree";
+/** How wide the ring round it is, from its middle. */
+const CALLED = 29;
 /** Whose ships lie on the chart: of the stops she can take now, and of what ends the act. */
 const drawnIn = (stops: readonly SeenStop[]) => { const waits = stops.some((s) => s.group === CALLS && !s.been); return ({ group, foes, open, been, kind }: SeenStop): SeenStop["foes"] => (been ? [] : waits ? (group === CALLS ? foes : []) : open || kind === "boss" ? foes : []); };
 
@@ -152,14 +158,14 @@ type StopProps = {
 function Stop({ stop, act, at, ships, phone, live, touch, lit, next, onLook, onLeave }: StopProps) {
   const { kind } = stop;
   const boss = kind === "boss";
-  const [w, h] = boss ? (phone ? [84, 48] : [150, 100]) : phone ? [44, 44] : kind === "hard" ? [92, 86] : [76, 72];
-  const size = badgeSize(kind, phone);
+  const size = badgeSize(kind, phone), n = ships?.at.length ?? 0, mark = markOf(kind, n, phone);
+  const [least, h] = boss ? (phone ? [84, 48] : [150, 100]) : phone ? [44, 44] : kind === "hard" ? [92, 86] : [76, 72], w = Math.max(least, mark[0] + 8);
   const called = stopName(kind, act);
   const name = stop.group === null ? called : `${called}: ${stop.foes.map((f) => nameOf(f.id)).join(", ")}`;
   const drawn = stop.been ? <Bare size={(stop.here ? 26 : 19) * (phone ? 0.64 : 1)} here={stop.here} /> : (
     <>
       {ships !== undefined && <span className="pl-ships">{stop.foes.map((f, i) => { const c = ships.at[i] ?? at; return <i key={i} style={{ left: c.x - at.x, top: c.y - at.y }}><span className="pl-floats" style={floats(`${act}/${stop.id}/${i}`, ships.wide, phone)}><Craft id={f.id} w={ships.wide} n={i} /></span></i>; })}</span>}
-      <Sign kind={kind} size={size} whose={boss || kind === "hard" ? peopleOf(stop.foes[0]?.id ?? "") : null} />
+      {isLight(kind, n) ? <Light className="pl-sign" size={mark[0]} /> : <Sign kind={kind} size={size} whose={boss || kind === "hard" ? peopleOf(stop.foes[0]?.id ?? "") : null} />}
     </>
   );
   const attrs = { "data-stop": stop.id, "data-kind": kind, "data-been": String(stop.been), "data-lit": String(lit), "data-here": String(stop.here), ...(next === null || lit || stop.been ? {} : { "data-next": String(next), "data-off": String(!next) }) };
@@ -200,7 +206,7 @@ export function ChartPage(props: Props) {
     const spots = new Map(stops.map((s) => [s.id, { x: l.x + s.x * l.w, y: l.y + s.y * l.h }]));
     const between = stops.flatMap((s) => s.lanes.filter((x) => s.id < x.to).map((x) => ({ a: s.id, b: x.to, days: x.days })));
     const ways = grow(spots, between, ROOM[l.phone ? "phone" : "desk"]);
-    const edged = stops.map((s) => ({ id: s.id, at: spots.get(s.id) ?? { x: 0, y: 0 }, edge: badgeEdge(s.kind, l.phone) }));
+    const edged = stops.map((s) => ({ id: s.id, at: spots.get(s.id) ?? { x: 0, y: 0 }, edge: badgeEdge(s.kind, drawnOf(s).length, l.phone) }));
     const moored = moor(stops.flatMap((s, i) => { const n = drawnOf(s).length, e = edged[i]; return n === 0 || e === undefined ? [] : [{ ...e, n, wide: shipsWide(s.kind, n, l.phone) }]; }), {
       stops: edged, ways, scale: l.phone ? 0.6 : 1, page: { x0: 8, x1: box.size.w - 8, y0: l.bar + 10, y1: box.size.h - (l.phone ? 6 : l.strip + 4) },
       not: [{ x0: cityX - l.city * 1.3, x1: cityX + l.city * 1.3, y0: cityY - l.city, y1: cityY + l.city * 1.45 }, ...(l.phone ? [] : [{ x0: 40, x1: 700, y0: 0, y1: l.bar + 58 }])],
@@ -296,14 +302,14 @@ export function ChartPage(props: Props) {
   // Its name stands over a stop, or beside it where the way there comes in from above.
   const last = ways.find((x) => x.b === to?.id ? x.a === way.at(-2) : x.a === to?.id && x.b === way.at(-2));
   const comes = last?.fall.at(last.b === to?.id ? 0.8 : 0.2).p;
-  const off = to === null ? 0 : badgeWide(to.kind) * 0.61 + 6;
+  const marks = (s: SeenStop): readonly [w: number, h: number] => markOf(s.kind, s.been ? 0 : drawnOf(s).length, false), off = (s: SeenStop, side: number): number => marks(s)[side === 0 ? 1 : 0] * 0.61 + 6, toOff = (side: number): number => (to === null ? 0 : off(to, side));
   const would = goal === null || comes === undefined || comes.y > goal.y - 5 || to?.kind === "boss" ? 0 : comes.x > goal.x ? -1 : 1;
   // Never over the mark of another stop, where one of the three places is free of them: it hid the dock that came next (2026-12-23). Nor over ships, if it can be.
   const hides = (side: number): number => goal === null ? 0 : stops.reduce((sum, s) => {
-    const x = goal.x + side * (off + 100), y = goal.y - (side === 0 ? off + 15 : 0);
+    const x = goal.x + side * (toOff(side) + 100), y = goal.y - (side === 0 ? toOff(0) + 15 : 0);
     const over = (p: At, w: number, h: number): boolean => Math.abs(p.x - x) < 100 + w / 2 && Math.abs(p.y - y) < 15 + h / 2;
-    const { wide = 0, at = [] } = (s.been ? undefined : moored.get(s.id)) ?? {}, size = badgeWide(s.kind);
-    return sum + (s.id !== to?.id && over(spot(s.id), size, size) ? 10 : 0) + at.filter((c) => over(c, wide * HULL.w, wide * HULL.h)).length;
+    const { wide = 0, at = [] } = (s.been ? undefined : moored.get(s.id)) ?? {}, [w, h] = marks(s);
+    return sum + (s.id !== to?.id && over(spot(s.id), w, h) ? 10 : 0) + at.filter((c) => over(c, wide * HULL.w, wide * HULL.h)).length;
   }, 0);
   const beside = [would, 0, 1, -1].reduce((best, side) => (hides(side) < hides(best) ? side : best));
   // It calls while nothing is pointed at.
@@ -347,8 +353,8 @@ export function ChartPage(props: Props) {
           {sails === null && <path className="lies" d={lies(spot(obs.chart.at), here, w)} />}
         </svg>
         {stops.map((s) => <Stop key={s.id} stop={s} act={obs.act} at={spot(s.id)} ships={moored.get(s.id)} phone={l.phone} lit={to?.id === s.id || (sails !== null && way.includes(s.id))} next={onward === null ? null : way.includes(s.id) || onward.get(s.id)?.halts === null} live={live} onLook={lookAt} onLeave={() => { passing.current = null; }} touch={touch} />)}
-        {calls !== null && <><i className="pl-calls" style={{ left: spot(calls.id).x, top: spot(calls.id).y }} />{!l.phone && <span className="pl-tag" data-beside={1} style={{ left: spot(calls.id).x + badgeWide(calls.kind) * 0.61 + 10, top: spot(calls.id).y }}><b>{stopName(calls.kind, obs.act)}</b>{CHART.arrive(calls.days)}</span>}</>}
-        {to !== null && goal !== null && <span className="pl-tag" data-beside={beside} data-sails={sails !== null} style={{ left: Math.max(90, goal.x + beside * off), top: goal.y - (beside === 0 ? off : 0) }}><b>{stopName(to.kind, obs.act)}</b>{CHART.arrive(to.days)}</span>}
+        {calls !== null && <><i className="pl-calls" style={{ left: spot(calls.id).x, top: spot(calls.id).y }} />{!l.phone && <span className="pl-tag" data-beside={1} style={{ left: spot(calls.id).x + CALLED + 10, top: spot(calls.id).y }}><b>{stopName(calls.kind, obs.act)}</b>{CHART.arrive(calls.days)}</span>}</>}
+        {to !== null && goal !== null && <span className="pl-tag" data-beside={beside} data-sails={sails !== null} style={{ left: Math.max(90, goal.x + beside * toOff(beside)), top: goal.y - (beside === 0 ? toOff(0) : 0) }}><b>{stopName(to.kind, obs.act)}</b>{CHART.arrive(to.days)}</span>}
         <City shown={box.scale} lit={model.purse.lights} to={to === null ? null : Math.max(0, to.after.lights)} max={obs.lightsMax} r={l.city} x={cityX} y={cityY} />
       </div>
       {feed !== null && sails === null && <div className="pl-feed"><Choice k="feed" className="hf-plain" control="feed" will={{ ...daysWill(obs, feed.days, feed.after), containers: feed.containers }}><b>{CHART.feed.title}</b><small>{CHART.feed.line(feed.n, feed.days)}</small></Choice></div>}

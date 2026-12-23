@@ -17,6 +17,7 @@ import { SLIM, letters } from "./fit.ts";
 import { reaching } from "./her-layer.tsx";
 import { Box, Figure } from "./marks.tsx";
 import { pace } from "./move/pace.ts";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Props } from "./parts.tsx";
 import { Choice, Go, Lines, Page, isPhone, overhead } from "./parts.tsx";
 import type { Will } from "./point.ts";
@@ -76,6 +77,7 @@ export function PortPage(props: Props) {
   const { obs } = model;
   const page = obs !== null && "at" in obs.page && obs.page.at === "port" ? obs.page : null, dock = obs === null ? "" : `${obs.act}:${obs.chart.at}`;
   const [had] = useState(() => (seen.dock === dock ? seen.crafts : new Set<string>()));
+  const next = useTip({ title: PORT.home.name, line: PORT.home.next(page?.home.next ?? 1) });
   useEffect(() => { if (page !== null) seen = { dock, crafts: new Set([...page.deals.filter((d) => !d.done).map((d) => d.key), ...(page.home.why === "done" ? [] : ["home"])]) }; });
   if (obs === null || page === null) return null;
   const { phone, gap, rest, w, h, head, bay, cardW, cardH } = slipsOf(box.size.w, box.size.h, isPhone(box));
@@ -109,8 +111,8 @@ export function PortPage(props: Props) {
             </Slip>
           );
         })}
-        <Slip k="home" lay={had.has("home")} craft="needle" slim={phone} can={page.home} done={PORT.home.done} name={PORT.home.title} wants={PORT.home.wants(leaves)} price={price(leaves)} lies={side(all - 1)} {...(leaves > 0 ? { will: { containers: obs.containers - leaves } } : {})}>
-          <Deed id="home" name={PORT.home.name} w={cardW} h={cardH} phone={phone} picture={painted("deed/home")}>{PORT.home.line(page.home.next)}</Deed>
+        <Slip k="home" lay={had.has("home")} craft="needle" slim={phone} can={page.home} done={PORT.home.done} name={PORT.home.title} wants={PORT.home.wants(leaves)} price={price(leaves)} lies={side(all - 1)} tip={next} {...(leaves > 0 ? { will: { containers: obs.containers - leaves } } : {})}>
+          <Deed id="home" name={PORT.home.name} w={cardW} h={cardH} phone={phone} picture={painted("deed/home")}>{PORT.home.line}</Deed>
         </Slip>
       </div>
     </Page>
