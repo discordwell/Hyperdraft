@@ -137,14 +137,14 @@ function refusal(f: Fight, who: string, to: string): Refusal | null {
     if (a !== undefined) return no("There is nothing to hold here.");
     // Brought to a wound, it is the hand that was meant, and not the ship in it (2026-12-22).
     if (flies !== undefined && !e.caught(flies) && by !== undefined && to[0] === "w") return no(empty.length > 0 ? "That hand is busy with the ship. Use an empty one." : "That hand is busy with the ship, and no other is free.", empty);
-    if (flies !== undefined && !e.caught(flies)) return no("Catch it first. Then it can be thrown, or stand before a rib.");
-    if (to === "") return no("Bring it to a ship, or to a rib.");
+    if (flies !== undefined && !e.caught(flies)) return no("Catch it first. Then it can be thrown, or stand before a bay.");
+    if (to === "") return no("Bring it to a ship, or to a bay.");
     // "It stands here already." was said of a rib where the Fourth Warden lets nothing stand, and cost 30 blood (2026-12-22): it is said only where the thing does stand, and otherwise whose words are in the way.
     const shot = to[0] === "x" ? /^x(.+)\.(\d+)$/.exec(to) : null, at = shot === null ? Number(to[1]) : (foeOf(f, shot[1])?.acts[Number(shot[2])]?.rib ?? null);
     if (at !== null && (e.thing(who) ?? flies)?.rib === at) return no("It stands here already.");
     const off = at === null ? null : e.keepsOff(who, at), hand = off === null ? undefined : e.hand(off), place = hand === undefined ? undefined : s.places[hand.at];
-    if (off !== null) return no(hand === undefined ? `${tongue.name(off)} lets nothing stand here.` : `What ${tongue.name(place ?? hand.card)} holds stands before no rib.`);
-    return no("It can't stand before a rib.");
+    if (off !== null) return no(hand === undefined ? `${tongue.name(off)} lets nothing stand here.` : `What ${tongue.name(place ?? hand.card)} holds stands before no bay.`);
+    return no("It can't stand before a bay.");
   }
   return null;
 }

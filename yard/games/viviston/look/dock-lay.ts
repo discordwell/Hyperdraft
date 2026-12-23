@@ -24,3 +24,29 @@ export function along(own: readonly (number | null)[], ends: { readonly first: b
   const between = own.length > 1 && (ends.first || ends.last) ? spare / (own.length - 1) : gap; let left = ends.first ? 0 : ends.last ? w - all - between * (own.length - 1) : (w - all - gap * (own.length - 1)) / 2;
   return own.map((x) => { const at = { left, wide: x ?? share }; left += at.wide + between; return at; });
 }
+
+/** Where in its room the wrist of a hand is, if nothing it holds wants it elsewhere. */
+export const WRIST = 0.45;
+/** How far something that is held out goes to the left and to the right of the wrist, where it is 1 high. */
+export type Reach = { readonly left: number; readonly right: number };
+/** A place of a row, from the left edge of the page. */
+export type At = { readonly left: number; readonly wide: number; /** So wide is the room of the hand by itself: on a phone the words stand beside it. */ readonly hand: number; /** The middle of the collar in it. */ readonly wrist: number; /** So much smaller is what it holds, that would lie on what is beside it. */ readonly less: number; /** What it costs stands to the left of the collar, under what is held out there. */ readonly under: boolean };
+/** So wide may each of these be at the most, that all together have `room`: the broadest give way first. */
+function cap(wide: readonly number[], room: number): number {
+  let left = room, most = Infinity; const up = [...wide].sort((a, b) => a - b);
+  for (const [i, x] of up.entries()) { most = left / (up.length - i); if (x > most) return Math.max(0, most); left -= x; } return Infinity;
+}
+/** The places of a row whose hands are `high`. What is broad in its picture has a broader place, and where there is no more room it is smaller: nothing that is held out lies on what is beside it, or goes over the edge of the page (2026-12-23). `room`: somebody has one of their own. `beside`: the words stand beside each hand, and not under it. */
+export function standing(row: readonly { readonly room: number | null; readonly reach: Reach | null }[], ends: { readonly first: boolean; readonly last: boolean }, { w, gap, side, high, beside }: { readonly w: number; readonly gap: number; readonly side: number; readonly high: number; readonly beside: { readonly hand: number; readonly most: number; readonly words: number } | null }): readonly At[] {
+  const over = beside === null ? gap / 2 : 3, needs = row.map(({ reach }) => (reach === null ? 0 : (reach.left + reach.right) * high - 2 * over)), sum = (all: readonly (number | null)[]): number => all.reduce<number>((n, x) => n + (x ?? 0), 0);
+  const free = w - 2 * side - gap * (row.length - 1) - sum(row.map((r) => r.room)), others = row.filter((r) => r.room === null).length, equal = Math.min(260, free / Math.max(1, others)), broad = needs.filter((n) => n > equal);
+  // Under each hand its words: what needs more than an equal place takes it from the others, but never more than a sixteenth of theirs.
+  const most = beside?.most ?? cap(broad, free - 0.94 * equal * (others - broad.length)), hands = row.map(({ room }, i) => room ?? (beside !== null ? Math.max(beside.hand, Math.min(needs[i]!, most)) : needs[i]! > equal ? Math.min(needs[i]!, most) : null));
+  const words = beside === null ? 0 : Math.min(beside.words, (free + sum(row.map((r) => r.room)) - sum(hands)) / row.length);
+  return along(hands.map((x) => (x === null ? null : x + words)), ends, { w, gap, side, most: 260 }).map((at, i) => {
+    const { reach } = row[i]!, hand = beside === null ? at.wide : hands[i]!; if (reach === null) return { ...at, hand, wrist: WRIST * hand, less: 1, under: false };
+    // The wrist is where all wrists are, but so that nothing goes further than `over` out of the room of its hand.
+    const less = Math.min(1, (hand + 2 * over) / ((reach.left + reach.right) * high)), left = reach.left * high * less - over, right = hand + over - reach.right * high * less;
+    return { ...at, hand, wrist: Math.max(left, Math.min(right, WRIST * hand)), less, /* what is held out far to the left has the dark under it */ under: reach.left > 0.6 && reach.right < 0.3 };
+  });
+}

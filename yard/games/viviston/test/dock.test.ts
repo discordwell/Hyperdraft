@@ -8,9 +8,10 @@ import { portals, readsStores } from "../../../packages/shell/node/marked.ts";
 import { faceOf } from "../client/face.ts";
 import { highIn } from "../client/fit.ts";
 import { CARDS } from "../content/cards.ts";
-import { OVER_HER, clear } from "../look/dock-lay.ts";
+import { OVER_HER, clear, standing } from "../look/dock-lay.ts";
 import { FLANK, onBox } from "../look/flank.ts";
 import { NAMED, listed } from "../look/list-lay.ts";
+import { partIn } from "../look/parts.ts";
 import type { Observation } from "../rules/observe.ts";
 import { begin, quick, wander } from "./quick.ts";
 
@@ -22,6 +23,18 @@ it.each([["1296x700", 1440, 778], ["1280x720", 1422, 800], ["1728x934", 1665, 90
     expect(stand.y + 0.234 * stand.w).toBeLessThanOrEqual(h);
     expect(high).toBeGreaterThanOrEqual(150);
     expect(stand.w).toBeGreaterThanOrEqual(w * 0.5);
+  }
+});
+it.each([["1728x934", 1665, 14, 40, 230, null], ["1440x900", 1440, 14, 40, 268, null], ["a phone", 844, 10, 12, 90, { hand: 64, most: 78, words: 236 }]] as const)("in a window of %s no part that is held out lies on the next one, or goes over the edge of the page", (_, w, gap, side, high, beside) => {
+  const all = Object.keys(CARDS).flatMap((id) => { const hand = partIn(id)?.hand, h = (hand?.wrist.y ?? 0) + 8; return hand === undefined ? [] : [{ room: null, reach: { left: hand.wrist.x / h, right: (hand.w - hand.wrist.x) / h } }]; }), plain = { room: null, reach: null };
+  expect(all.length).toBeGreaterThan(20);
+  for (const a of all) for (const b of all) {
+    const row = [a, b, a, { room: beside === null ? 290 : 90, reach: null }, ...(beside === null ? [plain, plain, plain] : [])], at = standing(row, { first: false, last: false }, { w, gap, side, high, beside });
+    const from = (i: number): number => at[i]!.left + at[i]!.wrist - row[i]!.reach!.left * high * at[i]!.less, to = (i: number): number => at[i]!.left + at[i]!.wrist + row[i]!.reach!.right * high * at[i]!.less;
+    expect(from(0)).toBeGreaterThan(0);
+    for (const i of [0, 1]) expect(from(i + 1) - to(i)).toBeGreaterThan(-0.01);
+    for (const { less } of at) expect(less).toBeGreaterThan(0.4);
+    expect(at.at(-1)!.left + at.at(-1)!.wide).toBeLessThanOrEqual(w - side + 0.01);
   }
 });
 it("no class is laid out by two style sheets of the look: with the list there every hand of a dock lay on one place", () => {
