@@ -82,6 +82,7 @@ export const PEOPLE_SAY = {
   plain: (n: number, costless: boolean): string => `One of ${n} people there are to meet, and nobody is met twice.${costless ? " Every escape pod has somebody like this one in it, who costs you nothing." : ""}`,
   locked: (n: number, act: string): string => `Locked up in one of the ${n} prison ships of ${act.replace(/^The/, "the")}. When it is beaten they ask to come aboard.`, lockedBoss: (act: string): string => `Locked up in the ship at the way out of ${act.replace(/^The/, "the")}. When it is beaten they ask to come aboard.`,
   which: "which ship it is",
+  acts: (names: readonly string[]): string => `This one is met only in ${list(names.map(inline), "or")}.`,
   chances: "The chance to meet this one, if you have met nobody yet:",
   meetArm: "Where it comes from", armOnce: "A kind you passed over does not come back.", armShown: "Shown at the way out",
   at: { lifeboat: (n: number): string => `${n} are there, and one of them comes aboard.`, port: (lo: number, hi: number): string => `One stands at each dock, for ${cost(lo, hi)}.` },
@@ -131,7 +132,7 @@ export const SHIPS_SAY = {
 export const STOPS_SAY = {
   many: (least: number, most: number): string => (least === most ? `${least} in an act` : `${least} ${most - least > 1 ? "to" : "or"} ${most} in an act`),
   far: "Days from the way in", gives: "What it gives", choose: "Choices",
-  sample: "One chart of many", another: "Draw another", drawing: "Drawing charts", reads: "Each stroke across a lane is a day. The two posts are the way in. A stop she has not made cannot be passed by. The blood a fight costs is an estimate: the same fight, played sixteen times with her arms, parts and people as they are now, and with other dice.",
+  sample: "One chart of many", another: "Draw another", drawing: "Drawing charts", reads: "Each stroke across a lane is a day. The two posts are the way in. A stop she has not made cannot be passed by. The blood a fight costs is an estimate: the same fight is played sixteen times, with her arms, parts and people as they are now and with other dice, and the card gives the middle one, and the fourth worst for when it goes badly.",
   afterwards: "It only comes after a choice at another signal.", lies: "What can lie there beside the parts", wants: (n: number): string => (n === 1 ? "1 hand" : `${n} hands`),
   made: (n: number): string => `Read off ${n} charts drawn by the game's own rules.`,
   costs: "Costs", gets: "Gives", nothing: "Nothing", nothingYet: "Nothing at once",

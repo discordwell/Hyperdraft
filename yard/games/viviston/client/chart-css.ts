@@ -2,8 +2,8 @@
 // (the look of the first chart, asked for so, 2026-12-23). It has its colours here, so that it stands on its own paper
 // whatever the other pages wear.
 
-/** What the card of a stop has left for the parts its ships may carry, by the rules below: `w` is the page, `who` what the ships take. */
-export const partsRoom = (w: number, tight: boolean, full: boolean, who: number): number => w - (tight ? 494 : 566) - (full ? (tight ? 300 : 340) : tight ? 214 : 256) - who;
+/** What the card of a stop has left for the parts its ships may carry, by the rules below: `w` is the page, `who` what the ships take, `locked` whether somebody is locked up there. */
+export const partsRoom = (w: number, tight: boolean, full: boolean, who: number, locked: boolean): number => w - (tight ? 314 : 352) - (locked ? (tight ? 416 : 520) : tight ? 180 : 214) - (full ? (tight ? 300 : 340) : tight ? 214 : 256) - who;
 /** How wide each part is where `n` stand side by side in it. */
 export const partWide = (room: number, n: number): number => Math.floor(Math.min(122, room / Math.max(1, n) - 8));
 
@@ -69,6 +69,12 @@ body[data-page-kind="title"] .pl-ground { display: none; }
 .pl-may { flex: 1 1 auto; } .pl-may .hf-row { flex-wrap: wrap; justify-content: flex-start; align-items: flex-start; gap: 4px 8px; } .pl-may .hf-stamp { color: var(--ink); }
 .pl-pays { flex: 0 0 214px; font-size: 16px; } .pl-last { align-self: center; max-width: 330px; font-family: var(--font-display); font-size: 21px; line-height: 1.3; } .pl-last p + p { margin-top: 8px; }
 .pl-told[data-tight="true"] { gap: 20px; padding: 16px 20px; } .pl-told[data-tight="true"] .pl-there { flex-basis: 214px; font-size: 14.5px; } .pl-told[data-tight="true"] .pl-there[data-full="true"] { flex-basis: 300px; } .pl-told[data-tight="true"] .pl-days { font-size: 16.5px; } .pl-told[data-tight="true"] .pl-pays { flex-basis: 180px; font-size: 14.5px; }
+/* Somebody is locked up there: what a wreck gives runs on in a line, and they have the room under it. */
+.pl-pays[data-locked="true"] { flex-basis: 520px; display: flex; flex-direction: column; } .pl-pays[data-locked="true"] br { display: none; } .pl-told[data-tight="true"] .pl-pays[data-locked="true"] { flex-basis: 416px; }
+.pl-locked { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; } .pl-pays .pl-locked { margin-top: auto; } .pl-locked > .hf-photo { grid-row: 1 / span 3; align-self: center; } .pl-locked b { align-self: end; font-family: var(--font-display); font-size: 19px; line-height: 1.1; } .pl-locked p { font-size: 15px; line-height: 1.22; text-wrap: pretty; } .pl-locked .hf-costs { grid-template-columns: auto 1fr; gap: 0 6px; margin: 0; } 
+.pl-told[data-tight="true"] .pl-locked p { grid-column: 1 / -1; font-size: 13.5px; } .pl-told[data-tight="true"] .pl-locked > .hf-photo { grid-row: 1; } .pl-told[data-tight="true"] .pl-locked b { align-self: center; }
+.pl-who[data-stacked="true"] { flex-direction: column; align-items: flex-start; } .pl-who[data-stacked="true"] > span { flex-direction: row; gap: 7px; } .pl-who[data-stacked="true"] b { font-size: 15px; }
+.hf[data-form="phone"] .pl-locked { column-gap: 7px; margin-left: auto; } .hf[data-form="phone"] .pl-locked > .hf-photo { grid-row: 1; } .hf[data-form="phone"] .pl-locked b { align-self: center; } .hf[data-form="phone"] .pl-locked b { font-size: 14px; }
 .pl-told[data-tight="true"] .pl-who[data-crowd="true"] { gap: 4px 6px; } .pl-told[data-tight="true"] .pl-who[data-crowd="true"] > span { width: 104px; }
 .pl-legend { flex: 1; width: 1400px; max-width: 100%; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: .9fr .95fr 1.2fr 1fr; gap: 10px 26px; align-content: space-evenly; } .pl-legend li { display: flex; align-items: center; gap: 16px; } .pl-legend .pl-stop { flex: 0 0 52px; height: 48px; position: relative; } .hf .pl-legend .pl-stop { position: relative; }
 .pl-legend b { display: block; font-family: var(--font-display); font-size: 19px; line-height: 1.15; } .pl-legend small { display: block; color: var(--faded); font-size: 14.5px; line-height: 1.25; }

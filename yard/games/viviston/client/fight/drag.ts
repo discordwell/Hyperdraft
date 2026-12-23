@@ -100,7 +100,7 @@ export function effect(m: Move, before: Fight, it: Tried, end: Tried | null, rul
       // A piece that comes off in the hand is what it holds then, and not the ship.
       const torn = it.events.some((e) => e.t === "make" && e.kind === "wreck") ? thingOf(it.state, handOf(it.state, m.who)?.on ?? "") : undefined;
       if (is !== undefined && was !== undefined && torn !== undefined) return `Tears off ${torn.n}`;
-      if (is !== undefined && was !== undefined) { const pull = rules.pull(it.state, is); return (rules.caught(it.state, is) && !rules.caught(before, was) ? `Catches ${one}` : pull === null ? `Holds ${the} ship` : `Holds: ${rules.gripOn(it.state, is.id)} of ${pull}`) + louder(was, is, rules.caught(it.state, is)); }
+      if (is !== undefined && was !== undefined) { const pull = rules.pull(it.state, is); return (rules.caught(it.state, is) && !rules.caught(before, was) ? `Catches ${one}` : is.kind === "cable" ? "Hauls it in" : pull === null ? `Holds ${the} ship` : `Holds: ${rules.gripOn(it.state, is.id)} of ${pull}`) + louder(was, is, rules.caught(it.state, is)); }
       if (m.to !== null && isWound(m.to) && end !== null) { const n = end.events.find((e) => e.t === "bleed" && e.rib === Number(m.to?.[1]))?.n ?? 0; return n > 0 ? `Holds: bleeds ${n}` : `Holds ${one} shut`; }
       // What it takes hold of, by name: a hand and a ship can lie over each other (asked for so by the lead, 2026-12-22).
       const thing = m.to === null ? undefined : thingOf(before, m.to), kind = THINGS[thing?.kind ?? ""], rib = thing?.home != null && m.to !== null ? thingOf(it.state, m.to)?.rib : null, stands = rib != null, stopped = rib == null || m.to === null ? null : stops(m.to, rib, end);
