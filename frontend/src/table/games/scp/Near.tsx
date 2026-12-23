@@ -91,13 +91,10 @@ function PlayIt({ id }: { id: string }) {
   return move ? <span className="scp-playit"><MoveButton move={move} className="scp-tape">Play it</MoveButton></span> : null;
 }
 
-/** A few words by the button: what ending the turn leaves unused, and how long the match can still last. */
-function Reminder() {
-  const { board, table } = usePlay<Scp>(), { actions, side } = board.you;
-  if (!table.yours || board.run || board.question) return null;
-  const rounds = board.last_turn - board.turn;
-  const late = rounds < 5 ? (rounds === 0 ? 'Last round' : `${rounds} rounds left`) + (side === 'guards' ? ': then the thieves win' : ': then you win') : null;
-  return <small className="scp-reminder">{late ?? (actions > 0 ? `${actions} ${side === 'thieves' ? (actions === 1 ? 'match' : 'matches') : actions === 1 ? 'action' : 'actions'} left` : '')}</small>;
+/** The nights there still are, once they are few: then the match is over. */
+function Late() {
+  const { board, table } = usePlay<Scp>(), rounds = board.last_turn - board.turn;
+  return table.yours && rounds < 5 ? <span className="scp-late" data-say={SAYS.rounds(rounds, board.you.side === 'guards')}><Sign is="moon" />{rounds}</span> : null;
 }
 
 export function Near({ s, onFlame, away }: { s: Site; onFlame: (at: { x: number; y: number } | null) => void; away: boolean }) {
@@ -114,7 +111,7 @@ export function Near({ s, onFlame, away }: { s: Site; onFlame: (at: { x: number;
         {!away && (
           <div className="scp-controls" data-waits={board.run ? '' : undefined} style={box(row.controls)}>
             <Controls />
-            <Reminder />
+            <Late />
           </div>
         )}
       </div>
