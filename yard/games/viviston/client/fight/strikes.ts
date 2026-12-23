@@ -1,5 +1,4 @@
 // The blows that are on their way, land, and go home: where each ship is meanwhile, and its weapon in the picture. How a weapon moves and what it looks like is in blows.ts.
-import type { Touch } from "../../ship-painted/shield.ts";
 import type { Weapon } from "../weapons.ts";
 import type { Spot } from "./arms-types.ts";
 import type { Blow, Pose } from "./blows.ts";
@@ -101,14 +100,5 @@ export class Strikes {
       }
       g.restore();
     }
-  }
-  /** Where they are in her shield: it gives way before what is slow, and closes round it. */
-  touches(now: number, home: Home, z: number): readonly Touch[] {
-    return this.all.flatMap((s): Touch[] => {
-      const { b, p, to, has } = this.state(s, now), come = (b.by === "flies" ? (p.out ?? 0) : p.near) * has; if (come < 0.4) return [];
-      // The hole lies along the way it came in: from the middle of the ship as it strikes, or from the bow of one that stays where it is.
-      const q = home(s.id), d = stand({ ...s, to }, q, z), still = s.fixed || b.by === "flies", x = to.x + (p.aside ?? 0) * d.side * z * s.size, way = Math.atan2(to.y - q.y - (still ? s.bow.y : d.y), x - q.x - (still ? s.bow.x : d.x));
-      return [{ at: { x: x - Math.cos(way) * 14 * z, y: to.y - Math.sin(way) * 14 * z }, way, size: b.wide * z * s.size, hand: false, in: 0.1 + 0.9 * up(0.45, 0.92, come), hard: 0.6 }];
-    });
   }
 }

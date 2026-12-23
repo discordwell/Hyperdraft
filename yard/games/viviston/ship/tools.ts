@@ -14,8 +14,8 @@ const POSE: Record<Pose, readonly [number, number, number, number, number]> = {
 /** Off the Melk forged iron and its ground edges; the Court's dark block, its pale plate and the one line of light in both; the Bitaxi's pale spar, dark skin and
  *  green glass: what `ink` turns metal into (look.ts). */
 export const IRON: Opt = { is: 'metal' }, GROUND: Opt = { is: 'metal', ink: 0.5 }, COURT: Opt = { is: 'metal', ink: 0.125 }, PALE: Opt = { is: 'metal', ink: 0.375 }, GOLD: Opt = { is: 'metal', ink: 0.125, glow: 1 }, SPAR: Opt = { is: 'metal', ink: 0.625 }, VANE: Opt = { is: 'metal', ink: 0.75 }, GLASS: Opt = { is: 'metal', ink: 0.875, glow: 0.4 }, EMBER: Opt = { is: 'metal', glow: 0.55 };
-/** A brass surface, white enamel, moss. */
-export const BRASS: Opt = { is: 'metal', ink: 1 }, STEEL: Opt = { is: 'metal' }, WHITE: Opt = { is: 'bone', ink: 1 }, MOSS: Opt = { is: 'skin', ink: 1 };
+/** A brass surface, a mirror one, white enamel, moss, black leather. */
+export const MIRROR: Opt = { is: 'metal', ink: 0.5 }, BLACK: Opt = { is: 'tendon', ink: 1 }, BRASS: Opt = { is: 'metal', ink: 1 }, STEEL: Opt = { is: 'metal' }, WHITE: Opt = { is: 'bone', ink: 1 }, MOSS: Opt = { is: 'skin', ink: 1 };
 
 export type Marks = { p: V3; d: V3; r: number }[];
 export type HandOpt = { is?: Opt['is']; ink?: number; broad?: number; u?: number; fingers?: number; glow?: number; own?: number; palm?: Opt; /** its thumb on the other side */ left?: true; /** one finger and no thumb, big enough to have a nail */ alone?: true };
@@ -44,6 +44,14 @@ export function tools(g: Grow) {
     slab(at: V3, a: number, b: number, c: number, o: Opt & { ty?: number; tz?: number; round?: number } = {}, x: V3 = [1, 0, 0], y: V3 = [0, 1, 0]) {
       if (o.layer === LAYER.METALCUT) S.block(P(at), D(x), D(y), a * z, b * z, c * z, 0.004, 0, 0, HOLE); else if (o.layer !== undefined || hard({ is: 'metal', ...o })) S.block(P(at), D(x), D(y), a * z, b * z, c * z, (o.round ?? 0.02) * z, o.ty ?? 0, o.tz ?? 0, { ...o, is: o.is ?? 'metal' });
       else S.slab(P(at), D(x), D(y), a * z, b * z, c * z, (o.round ?? 0.02) * z, o.ty ?? 0, o.tz ?? 0, o);
+    },
+    /** a turned pipe from one place to another */
+    pipe(a: V3, b: V3, r0: number, r1 = r0, o: Opt & { groove?: number; grooves?: number; round?: number } = {}) {
+      const A = P(a), B = P(b), d = sub(B, A), L = len(d), q = Math.min((o.round ?? 0.012) * z, L * 0.3, r0 * z * 0.5), line: [number, number][] = [[0, 0.001], [0, r0 * z - q], [q, r0 * z]];
+      const at = (x: number) => lerp(r0, r1, x / L) * z;
+      if (o.groove && o.grooves) { const n = Math.max(1, Math.round((o.grooves / z) * L)); for (let i = 1; i <= n; i++) { const x = (i / (n + 1)) * L, w = Math.min(0.018 * z, L / n / 5), e = o.groove * z; line.push([x - w, at(x)], [x - w * 0.5, at(x) - e], [x + w * 0.5, at(x) - e], [x + w, at(x)]); } }
+      line.push([L - q, r1 * z], [L, r1 * z - q], [L, 0.001]);
+      S.turn(A, d, line, { ...o, is: o.is ?? 'metal' }, Math.max(r0, r1) * z < 0.05 ? 10 : 22);
     },
     /** a thick plate of any outline, [along x, along the third way] */
     cut(line: readonly (readonly [number, number])[], at: V3, h: number, off: number, o: Opt, edge: Opt, x: V3, y: V3) { S.cut(P(at), D(x), D(y), line.map(([a, b]) => [a * z, b * z] as const), h * z, off * z, o, edge); },

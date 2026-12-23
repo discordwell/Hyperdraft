@@ -11,7 +11,7 @@ import type { Body, Frame } from "./play.ts";
 import type { Role } from "./scenes.ts";
 
 const text = (x: number, y: number, size: number, fill: string, says: ReactNode, more: { readonly halo?: boolean; readonly from?: true } = {}): ReactNode => (
-  <text x={x} y={y + size * 0.36} textAnchor={more.from ? "start" : "middle"} fill={fill} {...(more.halo ? { stroke: ink("panel"), strokeWidth: 4, paintOrder: "stroke", strokeLinejoin: "round" as const } : {})} style={{ font: `600 ${size}px var(--font-body)`, fontVariantNumeric: "tabular-nums" }}>{says}</text>
+  <text x={x} y={y + size * 0.36} textAnchor={more.from ? "start" : "middle"} fill={fill} {...(more.halo ? { stroke: ink("panel"), strokeWidth: 4, paintOrder: "stroke", strokeLinejoin: "round" as const } : {})} style={{ font: `700 ${size}px var(--font-body)`, fontVariantNumeric: "tabular-nums" }}>{says}</text>
 );
 
 /** A ship, what is on it of the grip that catches it, and under it the blow it will strike as the turn ends. `room`: nothing stands beside its ring's words. */
@@ -21,17 +21,17 @@ function Ship({ body: b, at: { x, y }, room }: { readonly body: Body; readonly a
   return (
     <g>
       <path d={`M${x - 19} ${y - 13}H${x + 19}L${x} ${y + 21}Z`} fill={ink("steel")} stroke={ink("sheen")} strokeWidth={1.6} strokeLinejoin="round" />
-      {text(x, y - 3, 14, b.changed ? ink("hurt") : ink("chalk"), n)}
-      {ring !== null && <><circle cx={x} cy={y} r={r} fill="none" stroke={ink("gun")} strokeWidth={1.6} strokeDasharray="3 4" /><circle cx={x} cy={y} r={r} fill="none" stroke={ink("flesh")} strokeWidth={2.4} strokeDasharray={`${round * share} ${round}`} transform={`rotate(-90 ${x} ${y})`} />
-        <rect x={x - wide / 2} y={y - r - 6} width={wide} height={12} fill={ink("panel")} />{text(x, y - r, 11.5, ink("flesh"), ring)}</>}
+      {text(x, y - 3, 14, b.changed ? "#ff9384" : ink("chalk"), n)}
+      {ring !== null && <><circle cx={x} cy={y} r={r} fill="none" stroke={ink("gun")} strokeWidth={1.6} strokeDasharray="3 4" /><circle cx={x} cy={y} r={r} fill="none" stroke={ink("rose")} strokeWidth={2.4} strokeDasharray={`${round * share} ${round}`} transform={`rotate(-90 ${x} ${y})`} />
+        <rect x={x - wide / 2} y={y - r - 6} width={wide} height={12} fill={ink("panel")} />{text(x, y - r, 11.5, ink("ink"), ring)}</>}
       {blows.length > 0 && <g><path d={`M${x + 11} ${y + 22}V${y + 36}M${x + 6.5} ${y + 31.5}L${x + 11} ${y + 36}L${x + 15.5} ${y + 31.5}`} fill="none" stroke={ink("hurt")} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />{text(x + 19, y + 29.5, 13, ink("hurt"), blows.join(" "), { from: true })}</g>}
     </g>
   );
 }
 const Palm = ({ body: b, at: { x, y } }: { readonly body: Body; readonly at: Spot }) => (
-  b.gone ? <path d={`M${x - 7} ${y - 7}L${x + 7} ${y + 7}M${x + 7} ${y - 7}L${x - 7} ${y + 7}`} stroke={ink("ash")} strokeWidth={2.4} strokeLinecap="round" /> : <g opacity={b.limp ? 0.4 : 1}>
-    <g transform={`translate(${x - (PALM * 0.91) / 2} ${y - PALM / 2})`} color={b.role === "me" ? ink("heat") : ink("flesh")}><Hand size={PALM} /></g>
-    {text(x + 0.6, y + 5.4, 13, ink("ink"), written(b).n)}
+  b.gone ? <path d={`M${x - 7} ${y - 7}L${x + 7} ${y + 7}M${x + 7} ${y - 7}L${x - 7} ${y + 7}`} stroke={ink("faded")} strokeWidth={2.4} strokeLinecap="round" /> : <g opacity={b.limp ? 0.4 : 1}>
+    <g transform={`translate(${x - (PALM * 0.91) / 2} ${y - PALM / 2})`} color={b.role === "me" ? ink("wine") : ink("rose")}><Hand size={PALM} /></g>
+    {text(x + 0.6, y + 5.4, 13, b.role === "me" ? ink("chalk") : ink("ink"), written(b).n)}
   </g>
 );
 /** Of the paints of a container, one that a light number can be read on. */
@@ -45,21 +45,21 @@ const Wreck = ({ body: b, at: { x, y } }: { readonly body: Body; readonly at: Sp
 );
 
 /** New hands, as many as came. */
-const Fresh = ({ n, at: { x, y } }: { readonly n: number; readonly at: Spot }) => <g><g transform={`translate(${x - (PALM * 0.91) / 2} ${y - PALM / 2})`} color={ink("gain")}><Hand size={PALM} /></g>{text(x + 0.4, y + 5.4, 13, ink("ink"), change(n))}</g>;
+const Fresh = ({ n, at: { x, y } }: { readonly n: number; readonly at: Spot }) => <g><g transform={`translate(${x - (PALM * 0.91) / 2} ${y - PALM / 2})`} color={ink("gain")}><Hand size={PALM} /></g>{text(x + 0.4, y + 5.4, 13, ink("chalk"), change(n))}</g>;
 /** Her blood, and what goes of it. */
 const Blood = ({ n, by, at: { x, y } }: { readonly n: number; readonly by: number; readonly at: Spot }) => (
   <g><path d={`M${x} ${y - 17}C${x + 5} ${y - 9} ${x + 11} ${y - 4} ${x + 11} ${y + 3}A11 11 0 0 1 ${x - 11} ${y + 3}C${x - 11} ${y - 4} ${x - 5} ${y - 9} ${x} ${y - 17}Z`} fill={ink("blood")} />{text(x, y + 3, 13, ink("chalk"), n)}{by !== 0 && text(x + 14, y + 2, 17, by < 0 ? ink("hurt") : ink("gain"), change(by), { halo: true, from: true })}</g>
 );
 /** The places for her hands, as the small hands on a card have them, and how many of them are taken. */
-const Places = ({ n, of }: { readonly n: number; readonly of: number }) => <g>{Array.from({ length: Math.max(n, of) }, (_, i) => <g key={i} transform={`translate(${W / 2 + (i - Math.max(n, of) / 2) * 14} ${H - 7})`} color={ink("flesh")}><Hand size={13} open={i >= n} /></g>)}</g>;
+const Places = ({ n, of }: { readonly n: number; readonly of: number }) => <g>{Array.from({ length: Math.max(n, of) }, (_, i) => <g key={i} transform={`translate(${W / 2 + (i - Math.max(n, of) / 2) * 14} ${H - 7})`} color={ink("rose")}><Hand size={13} open={i >= n} /></g>)}</g>;
 
 /** A rib of hers, a piece of her side; and one with a wound, as deep as its number. */
 const Rib = ({ body: b, at: { x, y } }: { readonly body: Body; readonly at: Spot }) => (
-  <g><path d={`M${x - 27} ${y + 5}Q${x} ${y - 5} ${x + 27} ${y + 5}`} fill="none" stroke={ink("flesh")} strokeWidth={8} strokeLinecap="round" />
+  <g><path d={`M${x - 27} ${y + 5}Q${x} ${y - 5} ${x + 27} ${y + 5}`} fill="none" stroke={ink("rose")} strokeWidth={8} strokeLinecap="round" />
     {b.is === "wound" && <><path d={`M${x} ${y - 21}Q${x + 23} ${y} ${x} ${y + 21}Q${x - 23} ${y} ${x} ${y - 21}Z`} fill={ink("blood")} stroke={ink("panel")} strokeWidth={2.4} />{text(x, y, 14, ink("chalk"), written(b).n)}</>}</g>
 );
 /** Somebody aboard. */
-const Person = ({ at: { x, y } }: { readonly at: Spot }) => <g fill={ink("bone")}><circle cx={x} cy={y - 8} r={7} /><path d={`M${x - 14} ${y + 15}Q${x - 14} ${y + 2} ${x} ${y + 2}Q${x + 14} ${y + 2} ${x + 14} ${y + 15}Z`} /></g>;
+const Person = ({ at: { x, y } }: { readonly at: Spot }) => <g fill={ink("faded")}><circle cx={x} cy={y - 8} r={7} /><path d={`M${x - 14} ${y + 15}Q${x - 14} ${y + 2} ${x} ${y + 2}Q${x + 14} ${y + 2} ${x + 14} ${y + 15}Z`} /></g>;
 
 /** How far from its middle an arrow leaves a thing or comes to it. */
 const EDGE = { ship: SHIP.r + 3, hand: 16, box: 11, wreck: 13, rib: 14, wound: 14, person: 15 } as const;
@@ -84,9 +84,9 @@ function Drawing({ frame, of: most, middle, top }: { readonly frame: Frame; read
         const held = arrow !== null && arrow[0] === b.role && arrow[1] === r ? undefined : of(r);
         if (held === undefined) return null;
         const p = spot(b.role), q = spot(r);
-        if (held.is === "box" || held.is === "wreck") return Math.abs(p.x - q.x) < 8 ? null : <path key={`${b.role}${r}`} d={`M${p.x + 6 * Math.sign(q.x - p.x)} ${p.y - 16}L${q.x - 11 * Math.sign(q.x - p.x)} ${q.y + 4}`} stroke={ink("ash")} strokeWidth={1.6} strokeLinecap="round" />;
+        if (held.is === "box" || held.is === "wreck") return Math.abs(p.x - q.x) < 8 ? null : <path key={`${b.role}${r}`} d={`M${p.x + 6 * Math.sign(q.x - p.x)} ${p.y - 16}L${q.x - 11 * Math.sign(q.x - p.x)} ${q.y + 4}`} stroke={ink("faded")} strokeWidth={1.6} strokeLinecap="round" />;
         const r2 = held.is === "ship" ? SHIP.r + 2 : 14;
-        return <path key={`${b.role}${r}`} d={up(held) ? `M${p.x} ${p.y - 16}L${q.x + (p.x - q.x) * 0.4} ${q.y + r2}` : `M${p.x + 15 * Math.sign(q.x - p.x)} ${p.y}L${q.x - 15 * Math.sign(q.x - p.x)} ${q.y}`} stroke={ink("ash")} strokeWidth={1.6} strokeLinecap="round" />;
+        return <path key={`${b.role}${r}`} d={up(held) ? `M${p.x} ${p.y - 16}L${q.x + (p.x - q.x) * 0.4} ${q.y + r2}` : `M${p.x + 15 * Math.sign(q.x - p.x)} ${p.y}L${q.x - 15 * Math.sign(q.x - p.x)} ${q.y}`} stroke={ink("faded")} strokeWidth={1.6} strokeLinecap="round" />;
       }))}
       {bodies.map((b) => { const p = spot(b.role); return b.is === "ship" ? <Ship key={b.role} body={b.hits.length > 0 || from === b ? { ...b, blows: [] } : b} at={p} room={most < 3 && bodies.filter((o) => written(o).ring !== null).length < 2} /> : b.is === "hand" ? <Palm key={b.role} body={b} at={p} /> : b.is === "wreck" ? <Wreck key={b.role} body={b} at={p} /> : b.is === "box" ? <Crate key={b.role} body={b} at={p} held={b.back === true || b.over !== undefined || bodies.some((h) => h.on.includes(b.role))} /> : b.is === "person" ? <Person key={b.role} at={p} /> : <Rib key={b.role} body={b} at={p} />; })}
       {from !== undefined && to !== undefined && <Arrow from={end(from)} to={to} a={spot(end(from).role)} b={spot(to.role)} tone={ink(!struck ? "heat" : from.is === "person" && gains(to, to.hits[0] ?? 0) ? "gain" : "hurt")} />}

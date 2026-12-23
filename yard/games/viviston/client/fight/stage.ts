@@ -4,7 +4,6 @@
 import type { Arms, Reach, Spot } from "./arms-types.ts";
 import type { People } from "../peoples.ts";
 import { peopleOf as knownOf } from "../peoples.ts";
-import type { Touch } from "../../ship-painted/shield.ts";
 import { makeArms } from "./arms.ts";
 import { Aura } from "./aura.ts";
 import { pace } from "../../ship/watch.ts";
@@ -12,9 +11,10 @@ import { ready } from "../../ship-painted/ahead.ts";
 import { painted } from "../art.ts";
 import { called, effect, gripAt, taken } from "./drag.ts";
 import type { Weapon } from "../weapons.ts";
-import { weaponOf } from "../weapons.ts";
+import { takesOf, weaponOf } from "../weapons.ts";
 import { BLOWS, mark, missile } from "./blows.ts";
 import { type Aim, type Away, Strikes, stand as goesTo } from "./strikes.ts";
+import { Hauls, type Taker, TOOLS } from "./takes.ts";
 import { box, picture, plate, ship, wreck } from "./foes.ts";
 import { type Metal, metalOf } from "./metal.ts";
 import type { Hull, Hulls } from "./hulls-types.ts";
@@ -464,12 +464,41 @@ export class Stage {
   }
   /** `to`: what it strikes. The great ones, the shutters and what clings to a hand stay where they are, and whoever strikes the very hand that has it. */
   private strikesAt(f: Foe, to: Spot, self = false, held = false): Aim { return { id: f.id, weapon: this.weapon(f), to, bow: this.bow(f), size: Math.max(0.8, Math.min(1.35, this.radius(f.id) / (92 * this.z))), fixed: held || HEAVY.has(f.kind), self }; }
-  /** A ship that goes for a hand of hers: for its wrist, on the side of it where her body is. */
-  private cutsAt(f: Foe, hand: string): Aim { const p = this.p(hand), m = this.middle, x = (this.roots.get(hand) ?? p.x) - p.x, y = m.y - p.y, far = (1.7 * this.palm(hand)) / Math.max(1, Math.hypot(x, y)), a = handOf(this.view as Fight, hand); return this.strikesAt(f, { x: p.x + x * far, y: p.y + y * far }, false, a !== undefined && holds(a, f.id)); }
+  /** The wrist of a hand of hers, on the side of it where her body is. */
+  private wrist(hand: string): Spot { const p = this.p(hand), x = (this.roots.get(hand) ?? p.x) - p.x, y = this.middle.y - p.y, far = (1.7 * this.palm(hand)) / Math.max(1, Math.hypot(x, y)); return { x: p.x + x * far, y: p.y + y * far }; }
+  /** A ship that goes for a hand of hers. */
+  private cutsAt(f: Foe, hand: string): Aim { const a = handOf(this.view as Fight, hand); return this.strikesAt(f, this.wrist(hand), false, a !== undefined && holds(a, f.id)); }
+  private readonly hauls = new Hauls();
+  /** A ship with what it takes things with; `what`: a thing or a hand of hers. */
+  private taker(f: Foe, what: string | null): Taker | null {
+    const tool = takesOf(f.kind), v = this.view as Fight, q = what === null ? f.has?.at(-1) : thingOf(v, what), a = handOf(v, what), had = f.memo?.["card"]; if (tool === null) return null;
+    // A hand that is with them is the picture of its card, as it was round its wrist.
+    const slot = a !== undefined ? this.o.rules.slot(a) : typeof had === "string" && had !== "" ? this.o.rules.slot({ card: had, way: f.memo?.["way"] || null } as unknown as Hand) : null;
+    return { id: f.id, tool, what, bow: this.bow(f), size: Math.max(0.8, Math.min(1.2, this.radius(f.id) / (92 * this.z))), belly: f.acts.some((b) => b.t === "shot"), load: q !== undefined ? (g, stowed) => { g.scale(1 - 0.4 * stowed, 1 - 0.4 * stowed); this.pictured(g, q); } : slot !== null ? (g, stowed) => { g.globalAlpha *= stowed; this.disc(g, slot, 24 * this.z); } : null };
+  }
+  /** Those that have their tool out at the bow: whoever takes something this turn, whoever still has it hanging there, and the net, which is for whatever we throw. */
+  private takers(v: Fight): readonly Taker[] {
+    return v.foes.flatMap((f): Taker[] => {
+      const tool = takesOf(f.kind); if (tool === null || this.felled.has(f.id) || this.o.rules.caught(v, f)) return []; const { always, keeps } = TOOLS[tool], takes = f.acts.some((a) => ["seize", "lift", "press"].includes(a.t)), keep = (f.has?.length ?? 0) > 0 || (f.memo?.["card"] ?? "") !== "";
+      const by = takes || always === true || (keeps === true && keep) ? this.taker(f, null) : null; return by === null ? [] : [by];
+    });
+  }
+  /** The picture of a hand's card in a ring. */
+  private disc(g: CanvasRenderingContext2D, slot: string, r: number, rim = "rgba(235,228,216,.75)"): void { const im = picture(slot); if (im === null) return; const k = (r * 2.3) / Math.max(im.naturalWidth, im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; g.save(); g.beginPath(); g.arc(0, 0, r, 0, 7); g.fillStyle = "#0d1719"; g.fill(); g.save(); g.clip(); g.drawImage(im, -w / 2, -h / 2, w, h); g.restore(); g.lineWidth = 2.2 * this.z; g.strokeStyle = rim; g.stroke(); g.restore(); }
+  /** A thing of ours as it is where no light falls on it and nothing is said of it. */
+  private pictured(g: CanvasRenderingContext2D, q: Thing): void {
+    const z = this.z, im = q.kind === "wreck" && this.hulls !== null ? piece(q.of ?? "picket", q.id) : null;
+    if (q.kind === "crate") box(g, this.paint(q.id), q.home !== null ? 50 * this.k : 98 * z); else if (q.kind === "shell") missile(g, 96 * z, false, 0, this.iron()); else if (q.kind === "plate") plate(g, 50 * z); else if (im !== null) g.drawImage(im, -66 * z, -54 * z, 132 * z, 108 * z); else wreck(g, q.of ?? "pike", 54 * z);
+  }
+  /** Of the playing turn: a ship takes that thing, or that hand, in `lead` seconds. Whether that is seen. */
+  takes(id: string, what: string, lead: number): boolean {
+    const f = this.view === null ? undefined : foeOf(this.view, id), by = f === undefined ? null : this.taker(f, what); if (by === null) return false; const at = this.p(what), to = what[0] === "a" ? this.wrist(what) : at;
+    this.hauls.add(by, to, { x: to.x - at.x, y: to.y - at.y }, this.now, lead, this.o.calm); return true;
+  }
   /** Whoever strikes this turn or the next, with where to: they hold their weapons ready, for all to see. */
   private armed(v: Fight): readonly Aim[] {
     return v.foes.flatMap((f): Aim[] => {
-      if (f.kind === "everythingInItsPlace" || this.felled.has(f.id) || this.o.rules.caught(v, f)) return []; const hand = f.acts.find((a) => (a.in ?? 0) <= 1 && a.id !== undefined && handOf(v, a.id) !== undefined && a.t !== "stick")?.id; if (hand !== undefined) return [this.cutsAt(f, hand)]; const i = f.acts.findIndex((a) => ["shot", "lob", "blast", "load"].includes(a.t) && a.n !== undefined && (a.in ?? 0) <= 1), a = f.acts[i]; if (a === undefined) return [];
+      if (f.kind === "everythingInItsPlace" || this.felled.has(f.id) || this.o.rules.caught(v, f)) return []; const hand = f.acts.find((a) => (a.in ?? 0) <= 1 && a.id !== undefined && handOf(v, a.id) !== undefined && a.t !== "stick" && a.t !== "press")?.id; if (hand !== undefined) return [this.cutsAt(f, hand)]; const i = f.acts.findIndex((a) => ["shot", "lob", "blast", "load"].includes(a.t) && a.n !== undefined && (a.in ?? 0) <= 1), a = f.acts[i]; if (a === undefined) return [];
       const rib = this.aim(f, a), p = this.place(f.id); return [this.strikesAt(f, typeof rib === "number" ? this.rib(rib) : { x: p.x - 40 * this.z, y: this.rib(2).y }, a.t === "blast")];
     });
   }
@@ -748,7 +777,8 @@ export class Stage {
     }
     for (const g of this.givers.caught(this.now)) this.grows(g);
     for (const [id, q] of this.pos) if (q.seen !== this.now && this.now - q.seen > 1.2) this.pos.delete(id);
-    this.strikes.ready(this.armed(v), this.o.calm ? Infinity : dt); this.astray = this.strikes.away(this.now, this.place, this.z);
+    this.strikes.ready(this.armed(v), this.o.calm ? Infinity : dt); this.hauls.ready(this.takers(v), this.o.calm ? Infinity : dt);
+    this.astray = this.hauls.away(this.now, this.strikes.away(this.now, this.place, this.z), this.place, this.z, (hand) => { if (this.playing !== null) v.arms = v.arms.filter((a) => a.id !== hand); });
     if (pace.ratio() !== this.dots) this.sharp();
     this.draw(v);
     pace.drew();
@@ -1105,6 +1135,8 @@ export class Stage {
     for (const q of v.things) this.thing(g, t, q, end?.state ?? null, about !== null && !about.has(q.id) ? 0.5 : 1);
     for (let r = 0; r < RIBS; r++) this.wound(t, v, r, end?.events ?? null, about !== null && !about.has(`w${r}`) ? 0.4 : 1);
     this.strikes.draw(g, this.now, this.o.calm ? 0 : this.now, (id) => this.p(id), this.astray, z, (id) => (about !== null && !about.has(id) ? 0.45 : 1), (id) => metalOf(foeOf(v, id)?.kind ?? "picket"));
+    this.hauls.draw(g, t, this.now, this.o.calm ? 0 : this.now, (id) => this.p(id), this.astray, z, (id) => (about !== null && !about.has(id) ? 0.45 : 1), (id) => metalOf(foeOf(v, id)?.kind ?? "picket"));
+    this.hauls.loose(new Set(v.arms.flatMap((a) => (a.stuck == null ? [] : [a.id])))); for (const a of v.arms) { const f = foeOf(v, a.stuck); if (f !== undefined) this.hauls.tie(g, t, a.id, this.wrist(a.id), this.p(f.id), this.now, z, metalOf(f.kind)); }
     this.prey(t, v);
     this.hands(v, end?.events ?? null, about);
     this.places(t, focus, true);
@@ -1259,9 +1291,9 @@ export class Stage {
   blow(id: string, to: Spot, lead: number, how: "strikes" | "stops" | "self" = "strikes"): boolean {
     const f = this.view === null ? undefined : foeOf(this.view, id); if (f === undefined) return false;
     const from = this.p(id), at = how === "stops" ? (this.aura.skin(from, to)?.at ?? to) : to; this.strikes.add(this.strikesAt(f, at, how === "self"), this.now, lead, this.o.calm); if (this.o.calm) return true;
-    this.aura.struck(how === "stops" ? "stops" : "closes", from, to, peopleOf(f.kind), 1, this.now + lead * (how === "stops" ? 1 : 0.85)); return true;
+    this.aura.struck(how === "stops" ? "stops" : "rubs", from, to, peopleOf(f.kind), how === "stops" ? 1 : 0.6, this.now + lead * (how === "stops" ? 1 : 0.85)); return true;
   }
-  /** The same for a hand of hers. That one is out there, before her shield. */
+  /** The same for a hand of hers. */
   cuts(id: string, hand: string, lead: number): boolean { const f = this.view === null ? undefined : foeOf(this.view, id); if (f === undefined) return false; this.strikes.add(this.cutsAt(f, hand), this.now, lead, this.o.calm); return true; }
   /** Whether what it strikes with goes off where it lands. */
   bursts(id: string): boolean { const f = this.view === null ? undefined : foeOf(this.view, id); return f !== undefined && BLOWS[this.weapon(f)].by === "flies"; }
@@ -1521,7 +1553,7 @@ export class Stage {
     // One more of hers: it leaves her as the others do, under the place of whoever it is.
     const sits = (who: string): (Spot & Pick<Reach, "out" | "tone">) | null => { const at = this.o.her.place(`person:${who}`); if (at === null || at.r <= 0) return null; const side = this.o.her.under(at.x); return side === null ? { x: at.x, y: at.y } : { x: side.x, y: side.y, out: { x: side.nx, y: side.ny }, tone: side.tone }; };
     const away = this.stood && this.o.her.under(this.rib(2).x) === null, bow = this.rib(0), stern = this.rib(4); if (!away) this.aura.look(`${Math.round(this.w)} ${Math.round(this.h)} ${this.away}`, bow, stern, this.now);
-    const mine = away ? null : this.aura.drawn(bow, stern, [...this.strikes.touches(this.now, this.place, z), ...v.things.flatMap((q): Touch[] => { if (q.kind !== "shell" || typeof q.land !== "number" || handsOn(v, q.id).length > 0) return []; const p = this.p(q.id), way = this.points(q); return [{ at: { x: p.x + Math.cos(way) * 26 * z, y: p.y + Math.sin(way) * 26 * z }, way, size: 25 * z, hand: false, in: 0.30, hard: 0.6 }]; })], this.now);
+    const mine = away ? null : this.aura.drawn(bow, stern, this.now);
     this.arms.draw(away ? [] : [...list.map(reach), ...this.givers.arms(this.now, sits, 30 * z, 44 * z)], this.now, calm, [...(this.hulls?.shields?.() ?? []), ...(mine === null ? [] : [mine])]);
     // What it was told to do waits for the next turn: where it will go, and that it is not there yet. Where this turn's end is the fight's, there is none.
     for (const a of this.o.rules.over(v) === null ? v.arms : []) {
@@ -1557,9 +1589,7 @@ export class Stage {
           const own = this.phone ? 62 : 74, at = [0, 14, -14, 28, -28].map((q) => ({ x: p.x + (root - p.x) * (0.5 + q / 150), y: p.y - (own + q) * z })).find((q) => read.every((n) => Math.hypot(n.x - q.x, n.y - q.y) > r + n.r * 0.8));
           if (at !== undefined) {
             this.discs.push({ x: at.x, y: at.y, r });
-            const { x, y: up } = at, k = (r * 2.3) / Math.max(im.naturalWidth, im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
-            t.save(); t.beginPath(); t.arc(x, up, r, 0, 7); t.fillStyle = "#0d1719"; t.fill(); t.clip(); t.drawImage(im, x - w / 2, up - h / 2, w, h); t.restore();
-            t.lineWidth = 2.2 * z; t.strokeStyle = rules.grown(a) === null ? "rgba(235,228,216,.75)" : C.lamp; t.beginPath(); t.arc(x, up, r, 0, 7); t.stroke();
+            t.save(); t.translate(at.x, at.y); this.disc(t, rules.slot(a), r, rules.grown(a) === null ? "rgba(235,228,216,.75)" : C.lamp); t.restore();
           }
         }
         if (keyed && !this.phone && a.waits == null) write(t, i + 1, p.x + s * 1.25, p.y - s * 0.9, 15 * z, C.lagoon, "center", "sans");
@@ -1720,7 +1750,7 @@ export class Stage {
     const { move, from } = this.lesson, q = (this.now - from) / 2.6, a = this.p(move.who), b = this.spot(move), z = this.z;
     if (q >= 2 || b === null) { learnt("move"); this.lesson = null; return; }
     const at = ease(((q % 1) - 0.15) / 0.6), x = a.x + (b.x - a.x) * at, y = a.y + (b.y + 26 * z - a.y) * at - 60 * z * Math.sin(at * Math.PI), fade = Math.min(1, (q % 1) * 8, (1 - (q % 1)) * 6);
-    t.save(); t.globalAlpha = fade; t.strokeStyle = "#fff9ee"; t.lineWidth = 3 * z; t.lineCap = "round"; t.setLineDash([1 * z, 9 * z]);
+    t.save(); t.globalAlpha = fade; t.strokeStyle = C.lamp; t.lineWidth = 5 * z; t.lineCap = "round"; t.setLineDash([3 * z, 12 * z]);
     t.beginPath(); for (let i = 0; i <= 20; i++) { const u = (at * i) / 20; t.lineTo(a.x + (b.x - a.x) * u, a.y + (b.y + 26 * z - a.y) * u - 60 * z * Math.sin(u * Math.PI)); } t.stroke(); t.setLineDash([]);
     // Where one would press: a bright point in a ring. No hand is drawn there: the only ones there are, are hers.
     t.translate(x, y); t.fillStyle = "#fff9ee"; t.strokeStyle = "#fff9ee"; t.lineWidth = 2.4 * z;

@@ -2,7 +2,10 @@
 
 import { RULES } from "../fight/engine.ts";
 import type { RunWords } from "../rules/run-verbs.ts";
-import type { Begin, Came, Known } from "../rules/types.ts";
+import type { Begin, Came, Known, Use } from "../rules/types.ts";
+import { GROWN, TAKEN } from "../story/names.ts";
+import { PEOPLE } from "../story/people.ts";
+import { SIGNALS } from "./signals.ts";
 
 const many = (n: number, one: string, more = `${one}s`): string => (n === 1 ? `1 ${one}` : `${n} ${more}`);
 const further = (way: "own" | "metal" | null): string => (way === null ? "" : way === "own" ? ", grown further our way" : ", grown further the metal's way");
@@ -30,6 +33,26 @@ const is = (n: number, one: string, more: string): string => (n === 1 ? `one ${o
 const goes = (n: number): string => `${n === 1 ? "one container or part is" : `${n} containers or parts are`} cut loose, and we say which`;
 /** How it comes out, when that is known; null while it hangs on a later press, or nobody asked. */
 const now = (came: Came | "then" | undefined): Came | null => (came === undefined || came === "then" ? null : came);
+
+/** What a choice at a signal that follows gives, in a few words; what comes only an act after that, by whoever it brings. */
+const inShort = (u: Use): string => {
+  const n = Number(u["n"]), id = String(u["id"]);
+  switch (u.v) {
+    case "containers": return many(n, "container");
+    case "heal": return `${n} blood back`;
+    case "lights": return `${many(n, "light")} of the city`;
+    case "card": return CALLED[id]?.name ?? id;
+    case "gain": return `${CALLED[id]?.name ?? id} aboard`;
+    case "person": return "somebody aboard";
+    case "further": return "one part grown further";
+    case "parts": return `a ${u["rarity"] ?? "new"} part`;
+    case "next": return "a first turn on which they do nothing";
+    case "promise": return `${brings(id)[0]} an act later`;
+    default: throw new Error(`a promise has no words for "${u.v}"`);
+  }
+};
+const CALLED: Readonly<Record<string, { readonly name: string }>> = { ...GROWN, ...TAKEN, ...PEOPLE };
+const brings = (id: string): string[] => (SIGNALS as Readonly<Record<string, { readonly choices: readonly { readonly gain: readonly Use[] }[] }>>)[id]?.choices.map((c) => c.gain.toSorted((a, b) => Number(a.v === "next") - Number(b.v === "next")).map(inShort).join(" and ")) ?? [];
 
 export const RUN_WORDS: RunWords = {
   containers: (n, came) => {
@@ -69,7 +92,8 @@ export const RUN_WORDS: RunWords = {
   fight: (rank) => (rank === "hard" ? "Beat a prison ship first" : "Win a fight first"),
   next: (how, came) => `${BEGIN_WORDS[how]}${now(came)?.begins === 0 ? ", and that was so already" : ""}`,
   know: (what) => KNOW_WORDS[what],
-  promise: () => "We will hear of this again",
+  // It said "We will hear of this again", and nobody could tell when or what of. (Asked for so, 2026-12-23.)
+  promise: (id) => `Next act, at the first signal: ${brings(id).join(", or ")}`,
   shown: (n) => `A wreck shows ${many(n, "part")} more`,
   eats: (percent) => `Eating a wreck gives ${percent}% more blood`,
   strips: (n) => `Stripping a wreck gives ${many(n, "container")} more`,
