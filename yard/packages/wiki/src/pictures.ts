@@ -73,8 +73,8 @@ export function pointersNote(pointers: readonly string[]): string | null {
   return `${n} of the art run's finals are Git LFS pointers, not pictures, so their frames show no picture in this build. Fetch them with \`git lfs pull\` and build again.`;
 }
 
-/** A picture a game draws in code, by its art key, at a size: an SVG document (the shell's `ArtTable.standIn`). */
-export type Draw = (key: string, size: { readonly w: number; readonly h: number }) => string;
+/** A picture a game draws in code, by its art key, at a size: an SVG document (the shell's `ArtTable.standIn`); null for a key it draws nothing for. */
+export type Draw = (key: string, size: { readonly w: number; readonly h: number }) => string | null;
 
 /** The small picture a list shows of a key, where the game draws one apart from its large one; null where a list shows the large one too. */
 export type DrawSmall = (key: string) => string | null;
@@ -104,7 +104,7 @@ export function faceGlyph(key: string, cardFace: ((id: string) => FaceArt | null
 }
 
 /** A card's picture in cells, as a client that draws it in code gives it (the shell's `GameClient.wiki.cardPicture`). */
-export type Cells = { readonly w: number; readonly h: number; readonly pixels: readonly string[] };
+export type Cells = { readonly w: number; readonly h: number; readonly pixels: readonly string[]; /** True where its cells are not to be seen: they run into each other. */ readonly smooth?: boolean };
 
 /**
  * The cells a card's picture is asked for in. On its face: the shape of its frame there (site/assets.ts `.cf-art`), and half
@@ -112,10 +112,10 @@ export type Cells = { readonly w: number; readonly h: number; readonly pixels: r
  */
 export const CARD_CELLS = { face: { w: 105, h: 63 }, small: { w: 64, h: 48 } } as const;
 
-/** A picture in cells as an SVG document, its cells with sharp edges at any size. */
-export function cellsPicture({ w, h, pixels }: Cells, size: { readonly w: number; readonly h: number }): string {
+/** A picture in cells as an SVG document, its cells with sharp edges at any size, or `smooth`. */
+export function cellsPicture({ w, h, pixels, smooth }: Cells, size: { readonly w: number; readonly h: number }): string {
   const png = Buffer.from(encodeCells(w, h, pixels)).toString("base64");
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size.w}" height="${size.h}" viewBox="0 0 ${w} ${h}"><image width="${w}" height="${h}" style="image-rendering:pixelated" href="data:image/png;base64,${png}"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size.w}" height="${size.h}" viewBox="0 0 ${w} ${h}"><image width="${w}" height="${h}"${smooth === true ? "" : ' style="image-rendering:pixelated"'} href="data:image/png;base64,${png}"/></svg>`;
 }
 
 /** The ink a glyph's lines take in a picture where the glyph draws in the current colour. */
@@ -134,10 +134,10 @@ const LONG_SIDE = 480;
 
 const viewBoxOf = (svg: string): string | null => /viewBox="([^"]+)"/.exec(svg)?.[1] ?? null;
 
-/** A key's drawing as the site carries it: at its own shape where its viewBox keeps one at any size, else at a place's. */
-export function drawnSvg(draw: Draw, key: string): string {
-  const wide = viewBoxOf(draw(key, { w: 400, h: 300 }));
-  if (wide === null || wide !== viewBoxOf(draw(key, { w: 300, h: 400 }))) return draw(key, PLACE_SIZE);
+/** A key's drawing as the site carries it: at its own shape where its viewBox keeps one at any size, else at a place's; null for a key not drawn. */
+export function drawnSvg(draw: Draw, key: string): string | null {
+  const [wide, high] = [{ w: 400, h: 300 }, { w: 300, h: 400 }].map((size) => viewBoxOf(draw(key, size) ?? ""));
+  if (wide === undefined || wide === null || wide !== high) return draw(key, PLACE_SIZE);
   const [, , w = 1, h = 1] = wide.split(/[\s,]+/).map(Number);
   const k = LONG_SIDE / Math.max(w, h);
   return draw(key, { w: Math.round(w * k), h: Math.round(h * k) });
@@ -173,7 +173,9 @@ export function fillPictures(files: Map<string, string>, finals: Finals, draw?: 
         if (draw === undefined && drawing === undefined) return all;
         const small = listed && drawing === undefined ? drawSmall(named) : null;
         const site = `${ART_DIR}/${name}${small === null ? "" : ".small"}.svg`;
-        if (!drawn.has(site)) drawn.set(site, small ?? drawing ?? drawnSvg(draw!, named));
+        const svg = drawn.get(site) ?? small ?? drawing ?? drawnSvg(draw!, named);
+        if (svg === null) return all;
+        drawn.set(site, svg);
         return `${frame ?? ""}<img src="${up}${site}" data-art="${key}"`;
       }),
     );
