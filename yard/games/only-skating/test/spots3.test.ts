@@ -288,6 +288,15 @@ describe("A Long Way for a Bag", () => {
       expect(paid(events)).toBeGreaterThanOrEqual(30);
     }
   });
+  // The class of the sign that went dark at The Play, Again while its price was still taken.
+  it("goes on saying what each to come takes until nobody is", () => {
+    const land = (s: GameState) => endTurn(game, lineFor(s, 9000), `land:${uids(s)[0]!}`).state;
+    const sign = (s: GameState) => [viewOf(s).spot.trick!.still, viewOf(s).spot.trick!.says];
+    const two = land(lineFor(S, 0));
+    expect(sign(two)).toEqual([true, "Each to come takes 10 coin."]);
+    expect(two.run.gold - land(two).run.gold).toBe(20);
+    expect(sign(land(two))[0]).toBe(false);
+  });
   it("is shut once the next two have come", () => {
     const s = endTurn(game, lineFor(S, 900), `land:${uids(S)[0]!}`).state;
     expect([toCome(s), trickNow(s)!.state]).toEqual([1, "gone"]);
