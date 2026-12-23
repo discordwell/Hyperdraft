@@ -189,7 +189,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     cut(p); space.scene.add(p); on.set(b.id, p); return p
   }
   /** How her guns stand, told to her. */
-  const arm = (me, quiet = false) => { const l = guns(me), p = on.get('me'); if (l && p) ship.arm(p, l, { quiet }) }
+  const arm = (me, quiet = false) => { const p = on.get('me'); if (p && me.bays && ship.bays) return ship.bays(p, me.bays, { quiet }); const l = guns(me); if (l && p) ship.arm(p, l, { quiet }) }
   /** Everybody where they belong, at once: at the beginning, after an undo, and when a turn is over or cut short. parts: [{ on: [ahead, across], piece }] bolted to her. */
   function settle(bodies, glide = 0) {
     for (const w of [...waits]) { waits.delete(w); w.go() }

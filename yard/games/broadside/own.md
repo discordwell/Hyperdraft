@@ -1,16 +1,26 @@
-# SLOW AHEAD: what the game is
+# PONDEROUS: what the game is
 
-The owner, 23 December 2026: "This one is going to be the Ponderous Battleship where positioning matters, and you deploy fighters and smaller vessels and torpedos." And before: "in command of something that's almost unimaginably huge, powerful, ponderous."
+Four sentences of the owner. Everything is built from them, and where a page of ours says something else, they are right:
+
+> I'm kind of going for a grand spaceship theme
+
+> almost unimaginably huge, powerful, ponderous
+
+> Eventually you can gain more mobility options but you start ponderous
+
+> the Ponderous Battleship where positioning matters, and you deploy fighters and smaller vessels and torpedos
+
+What every thing is called is in `names.md`. She is a ship in space, and nothing on the page is at sea.
 
 **The one tension.** She is too heavy to turn in time and too heavy to be stopped. Whatever lies where she will be in two turns is crushed, so nobody stays there of their own will. What she is too slow for, her small ships do: they stand in the way, they hold, they shove, they arrive. A won fight is a manoeuvre one can tell.
 
 ## A turn
 
-1. You hold five cards and have three orders. A card costs what stands on it. The wheel costs one, and answers one turn later.
+1. You hold five cards and have three orders. A card costs what stands on it. A swing costs one, and she swings one turn later.
 2. **Every ship of yours that is out can be sent once a turn, for nothing.** It goes at once, and Undo takes it back. What it does there, it does when the turn ends.
 3. **End turn, always in this order:** your ships work; torpedoes run, yours and theirs; they fire where they have aimed; they move; she goes two ahead or swings, and if told to, her loaded guns fire at what comes past. Then they aim for the next turn, and you see it.
 4. **What reaches one foe in one turn is added up. If it comes to its size, it breaks; if not, nothing has happened.** Ships, torpedoes and guns count together. So the skill is that things arrive in the same turn.
-5. **Her black** is where she will lie after this turn, outlined where she will lie after the next. What cannot leave the black is crushed, whatever its size, unless it says so.
+5. **Her way** is where she will lie after this turn, outlined where she will lie after the next. What cannot get out of it is crushed, whatever its size, unless it says so.
 
 ## The deck is her hangar
 
@@ -18,9 +28,9 @@ At least half of all cards are things that go out and stay.
 
 - **A ship is laid on one of her six bays and leaves when the turn ends.** From the next turn on it can be sent. Fighters leave at once.
 - A bay holds one thing: a ship on its way out, a ship coming in, a torpedo or a loaded gun. **A shot at a bay hits what is in it and not her**; an empty bay costs hull. So one launches on the side nobody is aiming at. A bay that was hit is shut for a turn: nothing goes on it.
-- **Sent to a place, a ship keeps it beside her:** it goes along when she goes ahead. When she swings it stays where it is on the ice, and steps clear of her black. **Sent to a foe, it stays with that foe** and goes where the foe goes. It works every turn until it is sent somewhere else. Beside a foe is with that foe, however it came there; when the foe is gone, the ship keeps the place where it is, beside her.
+- **Sent to a place, a ship keeps it beside her:** it goes along when she goes ahead. When she swings it stays where it is on the ice, and steps out of her way. **Sent to a foe, it stays with that foe** and goes where the foe goes. It works every turn until it is sent somewhere else. Beside a foe is with that foe, however it came there; when the foe is gone, the ship keeps the place where it is, beside her.
 - **Sent to a free bay, it comes aboard** when the turn ends: whole again, fuel full, and in your hand next turn, on top of the five. The bay is taken for that turn.
-- A ship that is out is not in the deck. **A ship that is lost is out of the deck for the rest of the fight.** The great ones say on their card that they are lost for good, until a yard builds them again.
+- A ship that is out is not in the deck. **A ship that is lost is out of the deck for the rest of the fight.** The great ones say on their card that they are lost for good, until a foundry builds them again.
 - Fighters and Bombers have fuel for so many turns. Not aboard when it is gone, they are lost.
 - **Five ships out at most.** Parts change that.
 - **Torpedoes** leave straight out from their bay when the turn ends, run so many spaces a turn, and hit the first thing in their way, yours too. Where and when each arrives stands on the board. While a ship of yours lies right before a bay, its torpedo or gun waits.
@@ -30,7 +40,7 @@ Several ways to win come out of this, and no card names one: the swarm, a few gr
 
 ## What a run is
 
-Three acts, each a chart of nine stops and an end. On the chart too the wheel answers late: one orders two stops ahead. All choices of an offer lie there at once. Passing a card pays nothing. Whatever has a drawback can be refused. How each kind of stop gives (one chooses, is given, finds) follows from what it is: `play/run/README.md`.
+Three acts, each a map of nine stops and an end. On the map too she swings late: one orders two stops ahead. All choices of an offer lie there at once. Passing a card pays nothing. Whatever has a drawback can be refused. How each kind of stop gives (one chooses, is given, finds) follows from what it is: `play/run/README.md`.
 Hard is set against the player who knows: a first run played blind is lost, whoever knows cards well gets through the first act, and the strongest test player wins a third to a half of all Hard runs.
 
 ## What stays from before, and stands above taste

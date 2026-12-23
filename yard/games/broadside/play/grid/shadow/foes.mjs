@@ -1,7 +1,7 @@
 // Who comes at her: what each foe is, how it aims, fires and moves, what falls on her from afar, who is still to come and who breaks off. Rules only, like core.mjs, which plays the turn and calls what is exported here.
 // The two files import each other. So nothing here may use anything of core.mjs before a fight begins: only inside functions.
-import { B, CARDS, D, H, IN, RULES, W, bayAt, cell, clone, course, free, gone, grid, her, hitHer, lying, none, reach, say, smallOf, sunk } from './core.mjs'
-import { hurt, trail } from './ships.mjs'
+import { B, CARDS, D, H, IN, RULES, W, bayAt, cell, clone, course, free, gone, grid, her, hitHer, lying, none, reach, say, smallOf, struck, sunk } from './core.mjs'
+import { hurt, lure, stopper, trail } from './ships.mjs'
 
 // ---------------------------------------------------------------- what they are
 /** chain: every so many turns something comes down where she would lie, told so many turns before, for so many lights: from one ferry's side to the other's (far), or only at her bow. apart: so long the next foe waits with its own. It asks for the wheel two turns early, and no card answers it (the lead, 2026-12-22).
@@ -53,12 +53,13 @@ function shoot(s, f) {
     const far = (p) => Math.abs(p.x - f.x) + Math.abs(p.y - f.y), p = s.ships.filter((q) => q.bay === null && far(q) <= 4).sort((a, b) => far(a) - far(b))[0]
     if (p) { say({ t: 'shot', id: fid(f), cells: [], at: [p.x, p.y] }); hurt(s, p, 1, fid(f)); return }
   }
-  const ice = K.throws && f.thrown++ < K.throws ? K.ice : 0
+  const ice = K.throws && f.thrown++ < K.throws ? K.ice : 0, stops = stopper(s, f)
+  if (stops) { say({ t: 'shot', id: fid(f), cells: [], at: [stops.x, stops.y] }); hurt(s, stops, ice || K.hits, fid(f)); return }
   let lines = lineOf(f, grid(s)); if (!K.both && lines.length > 1) lines = [lines.sort((a, b) => (b.v > 2 || b.v === 1 ? 100 - b.far : 0) - (a.v > 2 || a.v === 1 ? 100 - a.far : 0))[0]]
   for (const { v, x, y, cells } of lines) {
     say({ t: 'shot', id: fid(f), cells, at: v ? [x, y] : null })
     if (v === 1) hitHer(s, x, y, f.face, ice || K.hits, fid(f), { ice })
-    else if (v >= 70) { const p = s.torps[v - 70]; if (p) sunk(s, p) } else if (v >= 40) { const p = s.ships[v - 40]; if (p) hurt(s, p, ice || K.hits, fid(f)) } else if (v >= 10) reach(s, s.foes[v - 10], K.hits, fid(f), [x, y])
+    else if (v >= 70) { const p = s.torps[v - 70]; if (p) struck(s, p) } else if (v >= 40) { const p = s.ships[v - 40]; if (p) hurt(s, p, ice || K.hits, fid(f)) } else if (v >= 10) reach(s, s.foes[v - 10], K.hits, fid(f), [x, y])
     if (s.over) return
   }
 }
@@ -118,7 +119,7 @@ export function settle(s) { const c = clone(s), g = grid(c), to = course(c); c.f
 /** Turns towards her where it stands, when she has come to rest: along that line it fires at the next END. */
 function aim(s, f, g = grid(s)) {
   const K = FOES[f.kind], fires = K.every === 1 || f.count === 1, was = f.face
-  if (f.kind !== 'ferry') { const c = { ...f, held: 1 }; moves(s, c, g, { ...course(s, 0), ...lying(s) }, 10 + s.foes.indexOf(f)); f.face = c.face }
+  if (f.kind !== 'ferry') { const c = { ...f, held: 1 }; moves(s, c, g, { ...course(s, 0), ...lying(s) }, 10 + s.foes.indexOf(f)); f.face = c.face; const p = lure(s, f); if (p) { const [x, y] = midOf(f), a = p.x - x, b = p.y - y; f.face = Math.abs(a) >= Math.abs(b) ? (a < 0 ? 2 : 0) : b < 0 ? 3 : 1 } }
   if (f.face !== was) say({ t: 'turn', id: fid(f), at: midOf(f), face: f.face, by: ((f.face - was + 5) % 4) - 1 })
   f.aims = fires ? 1 : 0
 }
@@ -171,7 +172,7 @@ export function spot(s) { s.late = s.late.map((q) => (q.from && q.t - s.turn < R
 export function come(s) { // who is due comes on; when something lies there, as near to it as there is room
   for (const q of s.late.slice()) if (q.t <= s.turn || !s.foes.length) {
     const p = q.from ? spotted(s, q) : q, g = grid(s), z = FOES[q.kind].wide; let x = 0, y = 0, far = 999; for (let a = 0; a <= W - z; a++) for (let b = 0; b <= H - z; b++) { const d = Math.abs(a - p.x) + Math.abs(b - p.y); if (d < far && free(g, a, b, z)) { far = d; x = a; y = b } }
-    s.late = s.late.filter((r) => r !== q); const f = foe(s, q.kind, x, y, p.face); f.count = 0; s.foes.push(f); say({ t: 'new', piece: bodyOf(f), due: 1 })
+    s.late = s.late.filter((r) => r !== q); const f = foe(s, q.kind, x, y, p.face); f.count = 0; s.foes.push(f); say({ t: 'new', piece: bodyOf(f), due: 1 }); trips(s, f)
   }
 }
 /** One Freighter is left, or a Laden one that is empty, nobody is due, and no hit of it can sink her: it turns away and the fight is won. (A fresh player, 2026-12-23, of the last three turns of two fights: "one lone Freighter, no danger, and I still had to wait for steam and load again". The rule is Full Side's.) many: a fight that began with one is fought to its end. */

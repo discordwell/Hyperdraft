@@ -1,7 +1,7 @@
 // What goes out of her bays and stays out: launched, sent, kept beside her or with a foe, called home, lost. The numbers are in cards.mjs, the order of a turn in core.mjs.
 // A ship: { id, kind, card, x, y, face, hull, fuel, load, guard, sent, on: the id of the foe it stays with, keep: [ahead, to starboard] beside her, bay: where it is coming aboard, prey: the torpedo it is sent for, boarded: turns with that foe }.
 import { CARDS, PARTS, plain } from './cards.mjs'
-import { D, IN, ROWS, W, berth, cell, free, gone, grid, hitHer, reach, say, smallOf, sunk } from './core.mjs'
+import { B, D, IN, ROWS, W, berth, cell, free, gone, grid, her, hitHer, reach, say, smallOf, struck, sunk } from './core.mjs'
 import { FOES, cellsOf, fid, midOf, sizeOf, trips, wideOf } from './foes.mjs'
 
 export const sid = (p) => `s${p.id}`
@@ -167,9 +167,18 @@ export function clear(s, on, dark, ahead) {
 }
 /** She has swung: they are where they were on the ice, and that is their place beside her from now on. */
 export function settled(s) { for (const p of s.ships) if (p.bay !== null) { dock(s, p); say({ t: 'shove', id: sid(p), at: [p.x, p.y], by: 'me' }) } else if (p.on === null) p.keep = rel(s, p.x, p.y) }
-/** A shot of n that meets a ship of hers. */
+/** Whom foe f shoots at, whatever lies in its line: a ship of hers that stands beside it and lets no shot past. */
+export const stopper = (s, f) => s.ships.find((p) => CARDS[p.card].stops && p.bay === null && touches(f, p.x, p.y)) ?? null
+/** The Decoy foe f turns to and not to her: the nearest, if it is nearer than she is. */
+export function lure(s, f) {
+  const hers = B.cells(her(s)); let far = 99, at = null; for (const [x, y] of hers) far = Math.min(far, away(f, x, y))
+  for (const p of s.ships) if (CARDS[p.card].lures && p.bay === null && away(f, p.x, p.y) < far) { far = away(f, p.x, p.y); at = p }
+  return at
+}
+/** A shot of n that meets a ship of hers. Drones that cover take it for whoever is within three of them. */
 export function hurt(s, p, n, by) {
   if (!s.ships.includes(p)) return
+  if (!CARDS[p.card].covers) p = s.ships.find((q) => CARDS[q.card].covers && q.bay === null && Math.abs(q.x - p.x) + Math.abs(q.y - p.y) <= CARDS[q.card].covers) ?? p
   p.hull -= n; p.struck = 1; say({ t: 'hit', by, to: sid(p), dmg: n, stopped: 0, cell: [p.x, p.y], lost: p.hull <= 0, card: p.card }); if (p.hull <= 0) lose(s, p, 'destroyed')
 }
 /** It is out of the deck for the rest of the fight, a great one for good. */
@@ -197,7 +206,7 @@ export function run(s, p, n = p.run) {
     if (v === 1) hitHer(s, x, y, p.face, p.n, sid(p))
     else if (v < 40) { const f = s.foes[v - 10]; reach(s, f, p.n + (p.mine ? s.ships.filter((q) => CARDS[q.card].torps && q.on === f.id).length : 0), 'torpedo', [x, y]) }
     else if (v < 70) hurt(s, s.ships[v - 40], p.n, p.mine ? 'torpedo' : sid(p))
-    else sunk(s, s.torps[v - 70])
+    else struck(s, s.torps[v - 70])
     sunk(s, p, 'spent')
   }
 }

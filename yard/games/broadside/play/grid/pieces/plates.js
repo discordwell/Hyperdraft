@@ -5,6 +5,7 @@ import * as T from 'three'
 import { LIT_F, LIT_V, U } from '../organ/look.js'
 import { clamp, lerp, rnd, smooth } from './hulls.js'
 import { slab } from './ridges.js'
+import { beside } from '../her/line.js'
 import { RING } from '../her/ring.js'
 
 const HOLDS = 92 // units from her side to where the ice bears her
@@ -50,8 +51,7 @@ export function opens(cells, S) { water = { cells, S } }
 /** somebody wanted to see the end */
 export function done() { was = null }
 
-/** how far from her side a place is, x along her and z across, as ../organ/look.js has it, and which way is out */
-function beside(x, z) { const bx = Math.abs(x + 54) - 82, bz = Math.abs(z) - 24, body = Math.hypot(Math.max(bx, 0), Math.max(bz, 0)) + Math.min(Math.max(bx, bz), 0) - 32, t = clamp((x - 40) / 126), bow = Math.hypot(x - 40 - 126 * t, z) - lerp(54, 5, t ** 1.7), h = clamp(0.5 + 0.5 * (bow - body) / 40); return bow + (body - bow) * h - 40 * h * (1 - h) }
+/** how far from her side a place is, x along her and z across (../her/line.js), and which way is out */
 let foot = null; const off = (x, z) => beside(x, z) - (foot?.(x) ?? 0) // from the foot of the wall under her quay, where she has one: organ/body.js
 const out = (x, z) => { const d = beside(x, z), a = beside(x + 1.5, z) - d, b = beside(x, z + 1.5) - d, l = Math.hypot(a, b) || 1; return [d - (foot?.(x) ?? 0), a / l, b / l] }
 const key = (i, j) => i * 40000 + j, chance = (x, z, n) => rnd(x * 0.137 + n * 1.7, z * 0.211 + n * 0.31)
