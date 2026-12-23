@@ -24,7 +24,7 @@ import { StopBadge } from "./marks.tsx";
 import type { At } from "./orbit.ts";
 import { ROOM, daysOn, lay } from "./orbit.ts";
 import type { Props } from "./parts.tsx";
-import { Go, Page, Tile, barOf, daysWill, isPhone } from "./parts.tsx";
+import { Choice, Go, Page, Tile, barOf, daysWill, isPhone } from "./parts.tsx";
 import type { People } from "./peoples.ts";
 import { peopleOf } from "./peoples.ts";
 import type { Place } from "./place.ts";
@@ -234,6 +234,7 @@ export function ChartPage(props: Props) {
     return () => cancelAnimationFrame(frame);
   }, [sails]);
   const live = !model.shell.busy;
+  const feed = obs !== null && "at" in obs.page && obs.page.at === "chart" ? obs.page.feed : null;
   // A page that closed over a stop leaves the mouse lying on it: its card opens when the mouse has moved.
   const rest = useRef<Rest>(null);
   useLayoutEffect(() => { rest.current = mouseAt(); }, [live]);
@@ -320,6 +321,7 @@ export function ChartPage(props: Props) {
         {to !== null && goal !== null && <span className="pl-tag" data-beside={beside} style={{ left: Math.max(90, goal.x + beside * off), top: goal.y - (beside === 0 ? off : 0) }}><b>{stopName(to.kind, obs.act)}</b>{CHART.arrive(to.days)}</span>}
         <City lit={model.purse.lights} to={to === null ? model.purse.lights : Math.max(0, to.after.lights)} max={obs.lightsMax} r={l.city} x={cityX} y={cityY} />
       </div>
+      {feed !== null && sails === null && <div className="pl-feed"><Choice k="feed" className="hf-plain" control="feed" will={{ ...daysWill(obs, feed.days, feed.after), containers: feed.containers }}><b>{CHART.feed.title}</b><small>{CHART.feed.line(feed.n, feed.days)}</small></Choice></div>}
       <Told box={box} stop={to} obs={obs} phone={l.phone} touch={touch} left={to !== null && spot(to.id).x > box.size.w * 0.5} send={send} />
     </Page>
   );
