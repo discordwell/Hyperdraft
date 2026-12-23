@@ -21,6 +21,7 @@ import { HOLD } from "./beats.tsx";
 import { Claim, EdgeWord, LAND, LINE_LOOK, afterLine, claimsOf, tookWords } from "./line.tsx";
 import type { End, FightLayout, GlyphName, LineTurn, LineView, Paid } from "./shape.tsx";
 import { CONTROL, DROP, FIG, VALUE } from "./shape.tsx";
+import { drawn as setDrawn } from "./skin/sets.ts";
 import { play, run } from "./spot-play.ts";
 import { spotOf, spotOfFight } from "./spots.ts";
 import { clamp01, useSince } from "./sum.tsx";
@@ -198,10 +199,13 @@ export function SpotThing(props: { readonly line: LineView; readonly turn: LineT
   const trick = props.line.spot.trick;
   if (trick === null) return null;
   const { at: to, own } = thingAt(props.l, trick.key);
+  // The ring stands on the thing, so it waits for the thing to be drawn.
+  const id = spotOfFight(trick.key);
+  const drawn = id !== null && setDrawn(id);
   const p = props.phone === true ? { x: to.x, y: Math.max(to.y, UNDER_THE_LINE) } : to;
   const end = props.turn?.ends.find((e) => e.kind === "thing");
   if (end !== undefined && props.line.thing !== null && props.live && props.legal.has(end.key)) return <ThingMark end={end} name={props.line.thing.name} at={p} foeName={props.name} hp={props.hp} ringed={props.ringed} ready={props.ready} {...(props.phone === true ? { phone: true } : {})} />;
-  return own ? <ChalkMark at={p} lit={props.live && wouldDo(props.turn)} size={props.phone === true ? 34 : 72} /> : null;
+  return own && drawn ? <ChalkMark at={p} lit={props.live && wouldDo(props.turn)} size={props.phone === true ? 34 : 72} /> : null;
 }
 
 const THING = { w: 156, h: 54 } as const;

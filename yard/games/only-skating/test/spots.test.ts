@@ -148,6 +148,8 @@ describe("The Teeming", () => {
   it("brings only as many as there are holes left, and is over at the third", () => {
     const one = endTurn(game, lineFor(S, 200), `land:${first(S)}`).state;
     expect(standing(one)).toHaveLength(2);
+    const few = endTurn(game, lineFor(S, 5), `land:${first(S)}`).state;
+    expect(viewOf(few).next.map((x) => x.n), "and the sign says how many").toEqual([2]);
     const two = endTurn(game, lineFor(one, 5), `land:${first(one)}`).state;
     expect(standing(two)).toHaveLength(1);
     const price = landing(lineFor(two, 5), first(two));

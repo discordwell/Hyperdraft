@@ -971,7 +971,7 @@ function chipOf(p: PartView, i: IntentView, party: PartyId | null, traits = "", 
 }
 
 /** What a place has standing on a foe (mechanics/line/spots.ts `stands`) that she plays by, by its trait's name, as its chip before his move. */
-const STANDS: Readonly<Record<string, IntentChip["glyph"]>> = { reading: "waits", his_spin: "spin", his_grind: "grind", his_hands: "hands", his_flip: "flip" };
+const STANDS: Readonly<Record<string, IntentChip["glyph"]>> = { reading: "sign", his_spin: "spin", his_grind: "grind", his_hands: "hands", his_flip: "flip" };
 const standsChips = (e: Pick<EnemyView, "traits">): IntentChip[] => (e.traits ?? []).flatMap((t) => (STANDS[t.id] === undefined ? [] : [{ glyph: STANDS[t.id]!, n: t.n ?? null, times: 1, tip: `${t.name}. ${t.says}` }]));
 
 /** Beside a hit that grows by itself: what it will be the next time, unless something is done about it. */

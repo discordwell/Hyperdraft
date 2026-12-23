@@ -233,7 +233,8 @@ function stillStands(es: EncSim, s: LineState, foe: EnemyState, deals: number): 
 /** The wave a cleared room brings, each kind of foe once with its count, or nobody; and what they hit for first, all told. */
 function nextIn(es: EncSim): Pick<LineView, "next" | "nextHits"> {
   const i = es.enc.waves.findIndex((w) => w.came === 0);
-  const slots = es.game.content.cases[es.enc.caseId]?.waves[i]?.enemies ?? [];
+  // Those of them who still come (a place can keep some away, spot-verbs.ts `onlyCome`).
+  const slots = (es.game.content.cases[es.enc.caseId]?.waves[i]?.enemies ?? []).filter((_, k) => es.enc.waves[i]!.brings?.includes(k) !== false);
   const names = slots.map((x) => es.game.content.enemies[x.enemy]?.name ?? String(x.enemy));
   const hits = slots.map((x) => {
     const { pattern } = enemyDef(es.game.content, x.enemy);
