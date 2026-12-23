@@ -28,7 +28,7 @@ import { answers, pool } from '../players/pool.mjs'
 import { HULL } from './tuning.mjs'
 import { census } from '../players/pairs.mjs'
 import { M } from '../players/chairs.mjs'
-import { FINISHED, FOR, PLANS, VALUES, kin } from '../players/plans.mjs'
+import { FINISHED, FOR, PLANS, VALUES, kin, partIn } from '../players/plans.mjs'
 import { TEMPERS } from '../players/tempers.mjs'
 import { answer, captain, looking } from '../players/captain.mjs'
 
@@ -94,7 +94,7 @@ function given(him, { parts = 0, refit = 0, swap = 0, for: ships = ['destroyer2'
   // or by name: `out` are taken from his deck, `in` come into it, `has` are parts he gets
   if (gone.length || come.length || has.length) { const deck = [...him.deck]; for (const id of gone) { const i = deck.indexOf(id); if (i < 0) throw new Error(`${him.name} has no ${id}`); deck.splice(i, 1) } return { ...him, parts: [...him.parts, ...has], deck: [...deck, ...come] } }
   const poor = [...him.deck].sort((a, b) => worthOf(a) - worthOf(b)), out = poor.slice(0, swap), rest = poor.slice(swap); let n = refit
-  const lacks = Object.keys(R.ROAD.parts).filter((p) => !him.parts.includes(p)).sort((a, b) => worthOf(b) - worthOf(a)).slice(0, parts)
+  const lacks = Object.keys(R.ROAD.parts).filter((p) => !him.parts.includes(p)).sort((a, b) => partIn(b, him.deck) - partIn(a, him.deck)).slice(0, parts)
   return { ...him, parts: [...him.parts, ...lacks], deck: [...rest.map((id) => (n > 0 && CARDS[`${id}2`] ? (n--, `${id}2`) : id)), ...out.map((_, i) => ships[i % ships.length])] }
 }
 
