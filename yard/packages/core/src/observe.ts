@@ -175,6 +175,8 @@ export type IntentView = {
   readonly heldBy?: string;
   /** What it does in order (rule 68), each number as it lands if you end your turn now (rule 47). Empty for Hesitate. */
   readonly parts: readonly PartView[];
+  /** What it would do as well if the blow got through, and your Block as it stands keeps out (ops.ts `isThroughBlock`); absent when there is no such part. */
+  readonly stopped?: readonly PartView[];
   /** What you can give him so that he does not do it (engine/answer.ts); absent when nothing stops it, and for Hesitate. */
   readonly answer?: AnswerView;
   /** What he does instead this turn, once you do what he minds (engine/second.ts); absent when there is no such thing. */

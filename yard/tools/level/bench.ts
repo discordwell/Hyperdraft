@@ -55,7 +55,7 @@ export function kindOf(id: string): Kind {
   return kind.includes("midpoint") ? "midpoint" : "ordinary";
 }
 
-type Line = { s: number; c: string; name: string; act: number; day: number; kind: Kind; hp0: number; hp1: number; max: number; lost: boolean; turns: number; way: string; by: Record<string, number>; most: number; plays: number; spent: number; deck: number; relics: number; first?: Record<string, number> };
+type Line = { s: number; c: string; name: string; act: number; day: number; kind: Kind; hp0: number; hp1: number; max: number; lost: boolean; turns: number; way: string; by: Record<string, number>; most: number; dead: number; plays: number; spent: number; deck: number; relics: number; first?: Record<string, number> };
 type Board = { s: number; row: string; act: number; day: number; c: string; kind: Kind; run: RunState };
 
 const flat = (xs: readonly unknown[], out: GameEvent[] = []): GameEvent[] => { for (const x of xs as { children?: unknown[] }[]) if (x.children !== undefined) flat(x.children, out); else out.push(x as GameEvent); return out; };
@@ -76,7 +76,7 @@ function fight(from: GameState, bot: Bot, s: number): [GameState, Line] {
   if (state.screen.screen !== "encounter") throw new Error("no fight");
   const id = state.screen.enc.caseId;
   const { day, act, hp: hp0 } = state.run;
-  let hp = hp0, turns = 1, plays = 0, spent = 0, most = 0, stood = hp0;
+  let hp = hp0, turns = 1, plays = 0, spent = 0, most = 0, dead = 0, stood = hp0;
   const by: Record<string, number> = {}, first: Record<string, number> = {};
   for (let i = 0; i < 6000; i++) {
     if (state.screen.screen !== "encounter" || state.screen.enc.caseId !== id) break;
@@ -100,6 +100,8 @@ function fight(from: GameState, bot: Bot, s: number): [GameState, Line] {
       }
     };
     walk(r.events, "");
+    // The dead cards that stay in the deck past the fight.
+    dead += events.filter((e) => e.e === "cardGained" && e.lifetime !== "encounter" && noir.content.cards[e.def]?.type === "junk").length;
     hp = hpAfterFight(events, hp);
     // What a card of yours does as you play it is yours; a rule's own word is the room's whenever it comes.
     for (const e of events) { const kind = KINDS[e.e]?.(e as never) ?? null; if (kind !== null && (a.t === "endTurn" || kind.startsWith("rule:") || kind === "took")) first[kind] ??= enc.turn; }
@@ -108,7 +110,7 @@ function fight(from: GameState, bot: Bot, s: number): [GameState, Line] {
   }
   const lost = state.screen.screen === "over" && state.run.hp <= 0;
   const c = caseDef(noir.content, id);
-  return [state, { s, c: id, name: c.name, act, day, kind: kindOf(id), hp0, hp1: lost ? 0 : hp, max: from.run.maxHp, lost, turns, way: lost ? "lost" : state.run.lastEncounter?.way ?? "?", by, most, plays, spent, deck: Object.values(state.run.deck).filter((x) => x.lifetime === "run").length, relics: from.run.relics.length, first }];
+  return [state, { s, c: id, name: c.name, act, day, kind: kindOf(id), hp0, hp1: lost ? 0 : hp, max: from.run.maxHp, lost, turns, way: lost ? "lost" : state.run.lastEncounter?.way ?? "?", by, most, dead, plays, spent, deck: Object.values(state.run.deck).filter((x) => x.lifetime === "run").length, relics: from.run.relics.length, first }];
 }
 
 const hash = (id: string): number => [...id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 1);
@@ -210,9 +212,9 @@ if (mode === "take") {
     const cost = v.map((l) => l.hp0 - l.hp1); const src: Record<string, number> = {};
     for (const l of v) for (const [w, x] of Object.entries(l.by)) src[w] = (src[w] ?? 0) + x;
     const ways: Record<string, number> = {}; for (const l of v) ways[l.way] = (ways[l.way] ?? 0) + 1;
-    return { k, n: v.length, cost: mean(cost), q: `${q(cost, 0.25)}/${q(cost, 0.5)}/${q(cost, 0.75)}`, lost: v.filter((l) => l.lost).length, turns: mean(v.map((l) => l.turns)), arrive: mean(v.map((l) => l.hp0)), ways: Object.entries(ways).map(([w, x]) => `${w} ${x}`).join(" "), most: mean(v.map((l) => l.most)), src: Object.entries(src).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([w, x]) => `${w} ${(x / v.length).toFixed(1)}`).join(", ") };
+    return { k, n: v.length, cost: mean(cost), q: `${q(cost, 0.25)}/${q(cost, 0.5)}/${q(cost, 0.75)}`, lost: v.filter((l) => l.lost).length, turns: mean(v.map((l) => l.turns)), arrive: mean(v.map((l) => l.hp0)), ways: Object.entries(ways).map(([w, x]) => `${w} ${x}`).join(" "), most: mean(v.map((l) => l.most)), dead: v.filter((l) => l.dead > 0).length, src: Object.entries(src).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([w, x]) => `${w} ${(x / v.length).toFixed(1)}`).join(", ") };
   }).sort((a, b) => a.k.split("|").slice(0, 2).join().localeCompare(b.k.split("|").slice(0, 2).join()) || a.cost - b.cost);
-  for (const o of out) console.log(`${o.k.padEnd(52)} n ${String(o.n).padStart(3)}  cost ${o.cost.toFixed(1).padStart(5)} (${o.q})  lost ${o.lost}  turns ${o.turns.toFixed(1)}  arrive ${o.arrive.toFixed(0)}  worst turn ${o.most.toFixed(0)}  ${o.ways}  ${o.src}`);
+  for (const o of out) console.log(`${o.k.padEnd(52)} n ${String(o.n).padStart(3)}  cost ${o.cost.toFixed(1).padStart(5)} (${o.q})  lost ${o.lost}  turns ${o.turns.toFixed(1)}  arrive ${o.arrive.toFixed(0)}  worst turn ${o.most.toFixed(0)}  ${o.dead > 0 ? `dead card in ${o.dead}  ` : ""}${o.ways}  ${o.src}`);
 } else if (mode === "first") {
   const lines = rest.flatMap((f) => readFileSync(f, "utf8").split("\n").filter((l) => l.startsWith("{")).map((l) => JSON.parse(l) as Line & { row: string; end?: string })).filter((l) => l.end === undefined);
   const by = new Map<string, Line[]>();

@@ -454,7 +454,7 @@ export const terms: GameTerms = {
     row({
       id: "junk",
       short: "A card you can't play or spend, with no symbols. It takes up a place in your hand.",
-      page: ["Some enemies put Junk into your discard pile, or on top of your draw pile.", "Each Junk card says when it leaves your deck.", "On Hard you start with one, the Hangover.", "A Bruise leaves when the case ends.", "A Chalked Palm leaves when the act's boss case closes. The shop can take it out sooner.", "A Hangover never leaves."],
+      page: ["Some enemies put Junk into your discard pile, or on top of your draw pile.", "Each Junk card says when it leaves your deck.", "On Hard you start with one, the Hangover.", "A Bruise leaves when the case ends.", "A Chalked Palm comes with a blow, and only if it gets through your Block. It leaves when the act's boss case closes, or at the shop.", "A Hangover never leaves."],
     }),
 
     // ---- the turn ---------------------------------------------------------------------------------------------------------
