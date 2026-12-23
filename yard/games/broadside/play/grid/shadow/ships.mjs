@@ -33,10 +33,12 @@ export const out = (s) => Math.min(mayOut(s), outside(s) + s.bays.reduce((n, c) 
 const boarded = (s, b) => !has(s, 'rail') && ((s.him?.ships ?? []).some((p) => CARDS[p.card].boards && !p.rests && partOf(s, p.x, p.y) === b) || s.foes.some((f) => FOES[f.kind].shuts && ROWS[b % 3].some((t) => { const [x, y] = cell(s, t, b < 3 ? -2 : 2); return cellsOf(f).some(([a, c]) => a === x && c === y) })))
 export const shutBy = (s, b) => s.shut[b] ?? (boarded(s, b) ? 'boarded' : null)
 export const open = (s, b) => !s.bays[b] && !shutBy(s, b)
+/** The bay a part works on that works on one (PARTS, `bay`), or -1: the one it hangs at. A captain's is the bay the table names, always, and so is hers in a match that began before 23 December 2026. One rule for the Launch Rail, the Standing Patrol and the Standing Escort. (The lead, that day: "a place she chooses for a part must mean something".) */
+export const worksOn = (s, id) => (!has(s, id) ? -1 : s.chair ? PARTS[id].bay : s.works?.[id] ?? PARTS[id].bay)
 /** Can this card go on bay b? Orders are not asked. */
 export function fits(s, id, b) {
   const K = CARDS[id]; if (K.order || !open(s, b)) return false
-  return !(K.gun && b === 0 && has(s, 'catapult'))
+  return !(K.gun && b === worksOn(s, 'catapult'))
 }
 /** Her bow has a tube, and his has one. It takes a torpedo and nothing else, and it is no bay: no Pod holds it, no blow reaches what lies in it, no full side counts it. (The lead, 2026-12-23: bow against bow, three Torpedoes in the hand could only leave sideways, and nobody passed the guns.) */
 export const inTube = (s, id) => !!CARDS[id].torp && !s.tube
@@ -47,9 +49,8 @@ export const hullOf = (id) => (CARDS[id].ship ? CARDS[id].hull : 1)
 export function load(s, id, b, part = 0, far = 1) {
   const K = CARDS[id], c = { card: id, what: whatOf(K), hull: hullOf(id), ...(part && { part }), ...(far > 1 && { far }) }
   if (s.guns[b]) { s.pile.push(s.guns[b]); s.guns[b] = null } // an empty gun makes room for any card
-  if (K.both) { const k = (b + 3) % 6; if (open(s, k) && !s.guns[k]) s.bays[k] = { ...c, part: 1 }; s.bays[b] = c } // from the bay across as well; the card itself lies on the bay that was pressed
-  else s.bays[b] = c
-  if (K.at === 'once' || (b === 0 && has(s, 'catapult'))) leaves(s, b)
+  const k = (b + 3) % 6, rail = worksOn(s, 'catapult'), both = K.both && open(s, k) && !s.guns[k]; if (both) s.bays[k] = { ...c, part: 1 } // from the bay across as well; the card itself lies on the bay that was pressed
+  s.bays[b] = c; if (K.at === 'once' || b === rail) leaves(s, b); if (both && k === rail) leaves(s, k)
 }
 const fuelOf = (s, K) => (K.fuel ? K.fuel + (has(s, 'patrol') ? PARTS.patrol.fuel : 0) : null)
 /** A ship of hers as it comes to lie at `at`, with what her parts give every one of them. */
@@ -62,6 +63,10 @@ export function hangs(s) {
   for (const [x, y] of B.cells(her(s.him))) for (const [dx, dy] of D) { const a = x + dx, b = y + dy; if (!IN(a, b) || g[b * W + a]) continue; let d = 99; for (const [p, q] of hers) d = Math.min(d, Math.abs(p - a) + Math.abs(q - b)); d = d * 10 + Math.abs(a - s.x) + Math.abs(b - s.y); if (d < far) { far = d; best = [a, b] } }
   return best
 }
+/** The turn in which a Grapple has closed on this small one is over: from now on it holds. */
+export const hooked = (p) => { if (!p.hook) return; p.held = Math.max(p.held ?? 0, p.hook.turns); if (p.hook.draws) p.drawn = p.hook.turns; delete p.hook }
+/** The ship it hangs on went on in the turn in which it closed, and may have swung: it hangs at its side again where it is nearest. */
+export function rehang(s) { const p = s.ships.find((q) => q.card === 'claw'), touch = () => B.cells(her(s.him)).find(([a, b]) => Math.abs(a - p.x) + Math.abs(b - p.y) === 1); if (!p) return; if (!touch()) { const at = hangs(s); if (!at) return; [p.x, p.y] = at; say({ t: 'shove', id: sid(p), at: [...at], by: 'him' }) } const [x, y] = touch(); p.face = facing(x - p.x, y - p.y); p.keep = rel(s.him, p.x, p.y) }
 /** It hangs there, a thing of its own: whoever breaks it frees that ship at once. draws: with every turn it holds, that ship comes a space nearer. */
 export function hang(s, K) {
   const p = Object.assign(made(s, 'claw', hangs(s), 1), { of: 1, on: 'him', draws: K.draws ? 1 : 0 }), [x, y] = B.cells(her(s.him)).find(([a, b]) => Math.abs(a - p.x) + Math.abs(b - p.y) === 1); p.face = facing(x - p.x, y - p.y); p.keep = rel(s.him, p.x, p.y); s.ships.push(p); say({ t: 'new', piece: shipOf(p) })
@@ -452,7 +457,7 @@ export function bays(s) {
   }
   for (const b of [0, 3, 1, 4, 2, 5]) if (s.bays[b] && s.bays[b].what !== 'gun' && !s.over && s.seal !== 1 && !boarded(s, b)) leaves(s, b) // behind a bay that is held shut it waits until they let go (the lead, 2026-12-23)
   tube(s)
-  for (const p of s.ships) { p.away = 0; p.sent = 0; p.back = null; p.over = null; p.prey = null; p.rests = p.twice ? 1 : 0; p.twice = 0; if (p.rests) say({ t: 'state', id: sid(p), is: 'rests' }); p.struck = 0; p.age++; if (p.held) p.held--; p.guard = CARDS[p.card].guards ?? 0; }
+  for (const p of s.ships) { p.away = 0; p.sent = 0; p.back = null; p.over = null; p.prey = null; p.rests = p.twice ? 1 : 0; p.twice = 0; if (p.rests) say({ t: 'state', id: sid(p), is: 'rests' }); p.struck = 0; p.age++; if (p.held) p.held--; hooked(p); p.guard = CARDS[p.card].guards ?? 0; }
 }
 /** Which way torpedo p flies on from here when it can still turn toward the other great ship: straight on when that brings it there, or when no turn does; else to the side on which it is there soonest. He is taken to go on straight, for a swing he has ordered is sealed. left: so many spaces it still runs this turn. gone: so many turns he has gone on since s. */
 /** What stands on a place of the grid is a torpedo of p's own side: they fly past one another. (Two of a Spread turned in the same turn, and the one behind ran into the one before it: 23 December.) */

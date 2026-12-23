@@ -7,6 +7,9 @@ import { them } from './duel.mjs'
 import { board } from './lessons.mjs'
 import { shipIn } from './ships.mjs'
 import * as rules from './rules.mjs'
+import { bodies, future } from '../board/future.js'
+import { amount, taken } from '../board/signs.js'
+import { answered, turnsOf } from '../board/back.js'
 const { refuses, see, start, step } = rules
 import { WORDS } from './words.mjs'
 
@@ -17,6 +20,12 @@ test('one that can go there is refused nowhere near it', () => { assert.equal(sa
 
 // "too far" was said where a ship of hers lay on the one space from which it could be done. (A player who won five stops, 2026-12-23.)
 test('the one space beside it is taken by a ship of hers: whose place it is, and not that it is far', () => { for (const [there, why] of [['corvette', 'A Corvette lies there'], ['fighters', 'Fighters lie there']]) assert.equal(says(board([['chaser', 9, 9, 0]], { ships: [['corvette', 5, 9], [there, 8, 9]] })), why) })
+
+// "Bow −4: Torpedo. She is lost", and no torpedo of his was out: it was the Mine that he laid in that turn. (Act 1 by hand, 2026-12-23.)
+test('what a mine will cost her is said of a mine, and not of a torpedo', () => {
+  const s = step(start(3, 'match.headlong', 'hard'), 'his:').state, [x, y] = cell(s, 5, 0); Object.assign(s, { rubble: [], ships: [], hand: [], still: 1, torps: [{ id: s.next++, kind: 'mine', card: 'mine', mine: 0, x, y, face: s.face, n: CARDS.mine.hits, run: 0, turns: 0, hull: 1 }] })
+  assert.deepEqual(rules.losses(s, 2).flatMap((q) => q.sides.flatMap((k) => k.by)), ['mine'])
+})
 
 // Fighters sent at his Guard Flight said "Takes out the torpedo", and his Corvette "2 to the bow". (A player who won act 1, 2026-12-23.)
 test('what a ship does names whom it does it to, and whose that is', () => {
@@ -54,3 +63,22 @@ test('two orders that go together go in either order, and an order that stands t
 
 // "On Fire: 3 to the first foe that passes" was read as "is my ship burning?", at both sizes. The lead's words: "When you fire: 3 to the first foe that passes." (2026-12-23, letter 38)
 test('no sentence of a card begins with "On Fire"', () => { const all = Object.values(WORDS.cards).flatMap((c) => [c.text, c.brief, c.drilled, c.drilledBrief]).filter(Boolean); assert.ok(all.includes('When you fire: 3 to the first foe that passes.')); assert.deepEqual(all.filter((l) => /^On Fire/.test(l)), []) })
+
+// "I sent four ships at his side, nothing said how much would get through, and nothing did." (A stranger, 2026-12-23, letter 46.)
+test('a side of his says how much of its armor is reached as long as nothing goes through, then what goes through, and it is what End turn takes from him', () => {
+  const s = step(start(3, 'match.sealed', 'hard'), 'his:').state, side = []; Object.assign(s, { rubble: [], torps: [], ships: [], hand: [], still: 1 }); [s.him.x, s.him.y] = cell(s, 0, 9); Object.assign(s.him, { ships: [], hand: [], still: 1, seal: 0, bays: Array(6).fill(null) })
+  for (const [card, ahead] of [['fighters', -2], ['fighters', -1], ['fighters', 0], ['corvette', 1]]) {
+    shipIn(s, card, cell(s, ahead, 7)); s.ships.at(-1).on = 'here'; const f = future(rules, s, 1), [m, ...more] = taken(f).marks.filter((q) => q.to === 'him'); assert.equal(more.length, 0)
+    assert.equal(see(s).him.hull - see(step(s, 'end').state).him.hull, m.n); side.push(amount(m))
+  }
+  assert.deepEqual(side, ['1 of 3', '2 of 3', '3 of 3', '−2'])
+})
+
+// Held by a Grapple she lost 5 to a ram, and nothing said what could have freed her. (A stranger, 2026-12-23, letters 46 and 47.)
+const gripped = (hull, fuel) => { const s = step(start(1, 'match.headlong', 'hard', { deck: ['gun'] }), 'his:').state; Object.assign(s, { rubble: [], ships: [], torps: [], hand: [], grip: 2, still: 0, lights: hull, helm: null }); [s.him.x, s.him.y] = cell(s, 10, 0); Object.assign(s.him, { ships: [], hand: [], still: 0, dash: 0, helm: null, face: (s.face + 2) % 4 }); shipIn(s, 'claw', cell(s, 4, 0)); s.him.ships = [Object.assign(s.ships.pop(), { on: 'him', keep: [4, 0] })]; shipIn(s, 'fighters', cell(s, 1, -3)); Object.assign(s.ships[0], { fuel, on: 'here' }); return s }
+test('a match that was lost to a ram in the hold of a Grapple is looked back over from the last turn in which that could be broken, and it says by whom', () => {
+  for (const [fuel, turn] of [[1, 0], [9, 1]]) { // without fuel they are gone after the first of the two turns
+    let s = gripped(4, fuel); const tape = [{ key: null, state: s }], who = `s${s.ships[0].id}`, claw = `s${s.him.ships[0].id}`; for (const key of ['end', 'his:', 'end']) { s = step(s, key).state; tape.push({ key, state: s }) }
+    assert.equal(rules.over(s), 'lost'); const turns = turnsOf(rules, WORDS, tape), { n, ways } = answered(rules, turns); assert.equal(n, turn); assert.ok(ways.some((d) => d.ship === who && d.keys[0] === `send:${who}:${claw}`), `${who} could have broken it`)
+  }
+})

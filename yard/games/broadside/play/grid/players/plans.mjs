@@ -3,8 +3,8 @@
 export const PLANS = {
   swarm: { cards: { fighters: 1.2, bombers: 1.8, drones: 1.4, lead: 2, guard: 1, scramble: 1.2, aboard: 1.2, again: 1.6, tender: 1.2 }, parts: { deck2: 5, patrol: 4, rail: 4, catapult: 3, bunkers: 2 } },
   escorts: { cards: { corvette: 1.4, frigate: 2.2, destroyer: 2.4, tender: 1.6, again: 1.8, boat: 0.8, tug: 0.4 }, parts: { deck2: 5, escort: 4, rail: 4, catapult: 3 } },
-  torpedoes: { cards: { torpedo: 1.6, slow: 2.2, spread: 1.8, rerun: 1.8, mine: 0.8, layer: 0.8, grapple: 0.6 }, parts: { magazine: 5, bowTugs: 2, rack: 2 } },
-  ram: { cards: { tug: 1.6, grapple: 1.8, ahead: 2, over: 2, seal: 1, mine: 0.6, layer: 0.6 }, parts: { ram: 6, telegraph: 5, bowTugs: 5, plates: 2 } },
+  torpedoes: { cards: { torpedo: 1.6, slow: 2.2, spread: 1.8, rerun: 1.8, mine: 0.8, grapple: 0.6 }, parts: { magazine: 5, bowTugs: 2, rack: 2 } },
+  ram: { cards: { tug: 1.6, grapple: 1.8, ahead: 2, over: 2, seal: 1, mine: 0.6 }, parts: { ram: 6, telegraph: 5, bowTugs: 5, plates: 2 } },
   side: { cards: { gun: 1.6, long: 2, close: 1.8, hold: 1.8, seal: 1, grapple: 0.8, tug: 0.6 }, parts: { gundeck: 5, telegraph: 4, plates: 3, bowTugs: 2 } },
 }
 export const OTHER = 0
@@ -24,7 +24,7 @@ export const VALUES = {
   aboard2: 0.3, drones: 0.3, over2: 0.3, ahead2: 0.2, grapple2: 0.2, hold: 0.2, gun2: 0.2, fighters: 0.2, aboard: 0.1,
   tender: 0.1, mine2: 0.1, rerun: 0.1, scramble: 0.1, boat2: 0, over: 0,
   scramble2: 0, long: 0, torpedo: 0, grapple: 0, gun: 0, tug2: -0.1, hold2: -0.2, mine: -0.2,
-  close: -0.2, boat: -0.2, rerun2: -0.3, close2: -0.3, layer: -0.3, tug: -0.3, layer2: -0.5,
+  close: -0.2, boat: -0.2, rerun2: -0.3, close2: -0.3, tug: -0.3,
   // guesses, until the players hand has counted what got another job on 23 December
   torpedo2: 0.5, guard: 0.5, guard2: 0.7,
   spread: 0.8, spread2: 0.9,
