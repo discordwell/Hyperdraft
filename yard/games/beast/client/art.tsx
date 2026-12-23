@@ -59,6 +59,7 @@ import { CAST_AIR, CAST_FEET, CAST_REACH, CAST_RIGHT } from "./skin/reach.ts";
 import { Theatre } from "./skin/site.tsx";
 import hisFace from "./skin/face.jpg?inline";
 import titleHall from "./skin/title-hall.jpg?url";
+import { titleSoft } from "./skin/title-soft.ts";
 import { BOSSES_LATER } from "./acts.ts";
 import { actOneThingId } from "../content/act1/things.ts";
 import { game as pack } from "../content/index.ts";
@@ -72,7 +73,7 @@ import { story } from "../bible/story.ts";
  * Every picture of the kept style, by its name in the art run (`char.beast_moth.idle`), each the URL of its file as the
  * build serves it. Read from the folder, so the packet's batch is drawn as soon as its finals are kept; a name kept both
  * as a PNG and a WebP draws the WebP. The pictures no page shows are left out, so nobody fetches them (2026-12-22): the
- * cards' paintings, whose cards the game draws itself (skin/stills.ts; the wiki reads its own from the folder), and the
+ * cards' paintings, whose cards the game draws itself (skin/stills.ts, and skin/plain/cards.ts for the wiki), and the
  * figures of the Counting Man and the Porter, whose places The Grey Man and the Doorman have, and a trader the game has
  * no more.
  */
@@ -1693,7 +1694,7 @@ export function standIns(): readonly StandIn[] {
 
 /** The flat plate a fight stands before where the 3D cannot be: its room's, or its act's hall for a room that has none (the Old Wing, the later acts' rooms). */
 const plateOf = (key: string): string => (FINALS[key.replaceAll("/", ".")] !== undefined || roomNamed(key) === null ? key : (actPlateOf(Object.keys(ROOMS).find((c) => roomOf(c) === key) ?? "") ?? ART.hall));
-const drawnBackdrop = (key: string): Drawn => key === CONTAINMENT || key === ART.title ? drawnRoom : hall(key.replace(/\W/g, "-"));
+const drawnBackdrop = (key: string): Drawn => (key === ART.title ? titleSoft : key === CONTAINMENT ? drawnRoom : hall(key.replace(/\W/g, "-")));
 
 /** What a card's picture stands on until it is drawn (skin/stills.ts), a scare's hot and any other's cool, as its own ground will be. */
 export const pictureGround = (card: string): Drawn => ({ w, h }) => {
@@ -1767,6 +1768,15 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_guards: "corner",
   beast_chairs: "lengthwise",
   beast_coat_rack: "cloakroom",
+  beast_room_096: "cube",
+  beast_room_1048: "bench",
+  beast_third_chair: "ramp",
+  beast_a2_quiet_room: "quiet",
+  beast_a2_late: "control",
+  beast_a2_surgery: "ward",
+  beast_a3_radio: "radio",
+  beast_a3_machine_room: "levers",
+  beast_a3_reptile: "tank",
   // 2026-12-23: the wing at the end of the block, for the thing that has been in it ten thousand years.
   beast_years: "old_wing",
   // 2026-12-23, asked for so: the Offices' fights that are told in a place of their own.
@@ -1782,6 +1792,8 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_a3_bowls: "kennels",
   beast_a3_storm_drains: "storm_drains",
   beast_a3_dock: "dock",
+  // 2026-12-23: the corridor before its chamber, half mopped.
+  beast_room_173: "chamber",
 };
 
 /**

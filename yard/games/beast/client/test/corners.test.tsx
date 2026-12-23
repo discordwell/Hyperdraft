@@ -1,8 +1,16 @@
 // The four corners of his camera's picture hold everything a run can hold, clear of the fight, at every size (client/corners.ts, finder.tsx).
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
-import type { Rect } from "../../../../packages/shell/src/game.ts";
+import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { GameShape, Rect } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { PresenceContext } from "../../../../packages/shell/src/ui/presence.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { DEALS } from "../../deals/index.ts";
 import { game } from "../../content/index.ts";
 import { cellsAt } from "../battery.tsx";
@@ -10,6 +18,8 @@ import type { HeadNeeds } from "../corners.ts";
 import { HEAD, ROW, corners, headOf, wordsWide } from "../corners.ts";
 import { CHAPTER_NARROW, DRESS } from "../dress.tsx";
 import { trophiesKept } from "../fight.tsx";
+import client from "../index.tsx";
+import type { Shape } from "../shape.tsx";
 import { framedOf, layoutFrom } from "../table.tsx";
 
 const longest = (xs: readonly string[]): string => [...xs].sort((a, b) => b.length - a.length)[0]!;
@@ -58,6 +68,17 @@ describe("the picture's corners on the desk", () => {
       for (const [name, r] of Object.entries({ battery, money, deck, route })) for (const t of things) expect(meets(r, t), `${name} ${JSON.stringify(r)} on ${JSON.stringify(t)} at ${box.size.w} by ${box.size.h}`).toBe(false);
       for (const s of l.stands.values()) expect(s.intent.y - 40, `${s.id}'s sign at ${box.size.w} by ${box.size.h}`).toBeGreaterThanOrEqual(HEAD - 40);
     }
+  });
+
+  // Regression (filmed, 2026-12-23): his health went out for near half a second as each fight opened, till he had walked in.
+  it("hold his health as a fight opens, with nobody in his place yet", () => {
+    const store = new Store<Shape>({ randomSeed: () => 7, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.newRun("regular", { seed: 7, intro: false });
+    const box = SIZES.at(-1)!, page = createElement(PresenceContext.Provider, { value: new Set<string>() }, createElement(Page, { box }));
+    const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, page)));
+    const battery = html.slice(html.indexOf("data-battery"), html.indexOf("data-cells"));
+    expect(battery).toContain('data-plate-of="hero"');
+    expect(battery).not.toContain("visibility:hidden");
   });
 
   // Regression (my own mend of the trophies' room, 2026-12-22, seen by the resize sweep and never published): read a hair

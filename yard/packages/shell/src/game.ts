@@ -1158,6 +1158,11 @@ export type CardFace = {
    * A "\n" in it sets its number on a line of its own, for a narrow face. "" for a card with nothing to say so large. Absent, as in every other game: `text` alone, drawn as it always was.
    */
   readonly first?: string;
+  /**
+   * All it says, for a game whose face draws a part of it apart from its words (the points of a trick, over its picture):
+   * its explanation says this (2026-12-23, as asked: held, a card told all but its number). Absent: `first` and `text`.
+   */
+  readonly said?: string;
   /** What `first` says comes to nothing now (a foe keeps the hit): its number stands where it was, struck through. */
   readonly stopped?: true;
   /** Its type word, for the frame's shape and its tooltip. */
@@ -1856,7 +1861,8 @@ type At = readonly [x: number, y: number];
  * `hand` among a game's hooks, for a page that no selector reaches (a canvas, a window of its own): what a hand does next
  * for `key`, a press or a drag, in the page's pixels, asked again after each until the run moves. Null: there is no way by hand.
  */
-export type HandHook = (key: ActionKey) => { readonly press: At } | { readonly drag: readonly [from: At, to: At] } | null;
+export type HandHook = (key: ActionKey) => HandMove | null | Promise<HandMove | null>;
+export type HandMove = { readonly press: At } | { readonly drag: readonly [from: At, to: At] };
 
 /** The game's own `window.__yard.game` hooks, made once the page's store exists. */
 export type GameHooks<G extends GameShape> = (api: { readonly send: Send<G>; model(): ModelOf<G> | null; obs(): ObsOf<G> | null }) => Readonly<Record<string, unknown>>;
@@ -2162,6 +2168,11 @@ export type WhyState = { readonly hand?: readonly string[]; readonly table?: unk
 export type WikiParts<G extends GameShape = GameShape> = {
   /** A card's face by its id (the wiki's page `c:<id>`), as the game draws it: a term's "Makes it" and "Reads it" and a card's page show it small; null for none. */
   cardFace?(id: string): CardFace | null;
+  /**
+   * A card's picture as its face wears it, `w` cells by `h`, for the built wiki of a game whose client draws its cards in
+   * code: each cell's ink ("#rrggbb"), row by row from the top. Absent, or null for a card, the wiki shows its face's glyph.
+   */
+  cardPicture?(id: string, w: number, h: number): { readonly w: number; readonly h: number; readonly pixels: readonly string[] } | null;
   /** The fight's state for a refused action's Why: the hand's names, the table, in the game's words; null for none. */
   why?(model: ModelOf<G>): WhyState | null;
   /**

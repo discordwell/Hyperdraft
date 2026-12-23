@@ -115,7 +115,7 @@ describe("the list on Ruth's page", () => {
     const all = engine.legal(o).filter((l) => l.action.t === "upgrade");
     expect(all.length).toBeGreaterThan(listOf(state).list.length);
     for (const l of all) {
-      const key = /data-action-key="([^"]+)"/.exec((gestures(l as never, o) as { at: string }).at)![1]!;
+      const key = /data-action-key="([^"]+)"/.exec((gestures(l as never, o) as { steps: readonly { at: string }[] }).steps[0]!.at)![1]!;
       expect(markup, l.key as string).toContain(`data-action-key="${key}"`);
       const [to, of] = [key.split(":")[1], (l.action as { card: number }).card].map((uid) => o.run.deck.find((c) => c.uid === Number(uid))!);
       expect([to!.card, to!.tier]).toEqual([of!.card, of!.tier]);

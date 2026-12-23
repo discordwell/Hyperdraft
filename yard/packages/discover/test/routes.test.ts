@@ -18,14 +18,15 @@ describe("scalers, read from content as data", () => {
   });
   it("finds what grows with a count the game keeps, and what a lasting trigger feeds", () => {
     // An amount per a status's stacks; a hit repeated against a status that adds to every hit; a repeat per cards played.
-    expect(scalerOf("haymaker")?.reads).toEqual(["statusStacks:grit"]);
-    expect(scalerOf("flurry")?.reads).toEqual(["statusStacks:grit"]);
+    // A card may read more besides, as Harrow gives it more to do.
+    expect(scalerOf("haymaker")?.reads).toContain("statusStacks:grit");
+    expect(scalerOf("flurry")?.reads).toContain("statusStacks:grit");
     expect(scalerOf("combination")?.reads).toContain("playedThisTurn");
     // A lasting trigger at each turn's start that adds to a kept count reads the turns that pass.
-    expect(scalerOf("bad_temper")).toMatchObject({ reads: ["turns"], adds: ["statusStacks:grit"] });
-    expect(scalerOf("the_long_con")).toMatchObject({ reads: ["turns"], adds: ["statusStacks:bleeding"] });
+    expect(scalerOf("bad_temper")).toMatchObject({ reads: expect.arrayContaining(["turns"]), adds: ["statusStacks:grit"] });
+    expect(scalerOf("the_long_con")).toMatchObject({ reads: expect.arrayContaining(["turns"]), adds: ["statusStacks:bleeding"] });
     // On a recurring event, it reads that event's tally.
-    expect(scalerOf("mean_drunk")?.reads).toEqual(["on:drinkPlayed"]);
+    expect(scalerOf("mean_drunk")?.reads).toContain("on:drinkPlayed");
   });
 
   it("calls nothing a scaler that grows with no count: a flat card, a one-time gain, a trigger a fight fires once", () => {

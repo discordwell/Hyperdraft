@@ -26,8 +26,6 @@ export type Mood = {
   readonly dark: number;
   /** Whose night it is: the act, 1 to 3. */
   readonly act: number;
-  /** 1: the fight is under way, a card played or a turn over: whoever is in it stands there. */
-  readonly begun: number;
   /** 0 an ordinary fight, 1 a hard one, 2 the act's keeper. */
   readonly tier: number;
   readonly flame: number;
@@ -54,7 +52,7 @@ export function nearOf(o: Observation | null): number {
 /** The light behind a page between fights: the lantern as the last one left it, and the act's beacon once its keeper is down. */
 export function moodBehind(o: (Observation & { readonly lantern: Lantern }) | null, covered: boolean, beacon: boolean): Mood {
   const act = o?.run.act ?? 1, lit = o?.lantern.lit ?? 0, last = o?.lantern.last ?? null;
-  return { page: covered ? PAGE.covered : PAGE.open, act, begun: 0, tier: 0, flame: o === null ? 5 : flameOf(lit), energy: -1, lit, beacons: act - 1, waiting: 0, near: nearOf(o), beacon: beacon ? 1 : 0, alive: lit > 0 || last === null ? 1 : 0, dark: 0 };
+  return { page: covered ? PAGE.covered : PAGE.open, act, tier: 0, flame: o === null ? 5 : flameOf(lit), energy: -1, lit, beacons: act - 1, waiting: 0, near: nearOf(o), beacon: beacon ? 1 : 0, alive: lit > 0 || last === null ? 1 : 0, dark: 0 };
 }
 
 const TIERS: Readonly<Record<string, number>> = { normal: 0, elite: 1, boss: 2 };
@@ -66,7 +64,7 @@ export function moodOf(o: Observation & { readonly lantern: Lantern }, v: View["
   const act = fight?.act ?? o.run.act;
   return {
     page: PAGE.fight, beacon: 0, alive: 1, dark: 0,
-    act, begun: enc.turn > 1 || enc.discard.length + enc.exhausted.length + enc.habits.length > 0 ? 1 : 0, tier: TIERS[fight?.tier ?? "normal"] ?? 0,
+    act, tier: TIERS[fight?.tier ?? "normal"] ?? 0,
     flame: (v?.statuses ?? enc.statuses)["grit"] ?? 0,
     energy: v === null || v.turn === 0 ? -1 : v.energy,
     lit: o.lantern.lit, beacons: act - 1, waiting: enc.nextTurn.length, near: nearOf(o),
@@ -149,6 +147,8 @@ export const say = {
   adds: (what: Adds["what"], after: number) => `adds:${what}:${Math.round(after)}`,
   /** Health goes with no blow: Bleeding, or a price. */
   bleeds: (n: number) => `bleeds:${n}`,
+  /** A foe that burns down is `n` shorter. */
+  burns: (n: number) => `burns:${n}`,
   /** The sea falls quiet before the blow this move ends in. */
   hush: "hush",
   /** The water goes dark for an act's keeper; one comes up out of it (rise.ts). */

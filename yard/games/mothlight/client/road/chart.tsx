@@ -25,6 +25,9 @@ import { MARKS, markOf } from "./skin/marks.ts";
 import { lighthouse } from "./skin/pictures/stands.ts";
 import { useSail } from "./sail.ts";
 import type { RoadView } from "./view.ts";
+import { costs } from "../lantern.tsx";
+import type { Said } from "../token.tsx";
+import { Token } from "../token.tsx";
 
 const FIRST_X = 214, LAST_X = 1392, BEACON = { x: 1588, y: 356 };
 /** The coast's name in the corner, and the highest a stop near it may stand, with Pip over it. */
@@ -288,20 +291,23 @@ function Key({ map }: { readonly map: MapView }) {
 }
 
 /** What the lantern does for the way ahead: what it shows of the dark water, and what its own dark costs past Act 1. Nothing where neither is so. */
-export function lightSaid({ lit, act, road: { reach, never, short }, dark, all }: { readonly lit: number; readonly act: number; readonly road: Pick<RoadView, "reach" | "never" | "short">; /** There is dark water ahead. */ readonly dark: boolean; /** The light reaches the beacon. */ readonly all: boolean }): string | null {
-  if (lit > 0) return !dark ? null : all ? "Your lantern shows all the water to the beacon." : `Your lantern shows the next ${reach} rows.`;
+export function lightSaid({ lit, act, road: { reach, never, short }, dark, all }: { readonly lit: number; readonly act: number; readonly road: Pick<RoadView, "reach" | "never" | "short">; /** There is dark water ahead. */ readonly dark: boolean; /** The light reaches the beacon. */ readonly all: boolean }): Said | null {
+  if (lit > 0) return !dark ? null : { title: "Your lantern", line: all ? "It shows all the water to the beacon." : `It shows the next ${reach} rows.`, sums: [["lantern"], all ? ["beacon"] : ["ahead", `${reach}`]] };
   if (never) return null;
   const lights = `Win with 1 energy left and it ${dark ? "shows what waits in the dark water" : "is lit"}.`;
-  return act > 1 ? `Your lantern is out. ${darkShort(short)}. ${lights}` : dark ? `Your lantern is out. ${lights}` : null;
+  return act > 1 ? { title: "Your lantern is out", line: `${darkShort(short)}. ${lights}`, sums: [["dark"], ...costs(short)] } : dark ? { title: "Your lantern is out", line: lights, sums: [["dark"]] } : null;
 }
+
+/** What waits in the fights ahead, each on a plate. */
+export const Ahead = ({ road, size }: { readonly road: RoadView; readonly size: number }) => road.omens.map((o) => <Token key={o.text} said={{ title: "Ahead", line: sentence(o.text), sums: o.sums }} size={size} cost={o.bad} />);
 
 /** What the lantern shows, and what waits in the fights ahead. */
 function Light(props: { readonly road: RoadView; readonly lit: number; readonly act: number; readonly dark: boolean; readonly all: boolean }) {
   const { road, lit } = props, said = lightSaid(props);
   return (
-    <div style={{ position: "absolute", right: 54, bottom: 40, width: 470, textAlign: "right", fontSize: 17, lineHeight: 1.35, textShadow: shadowText }}>
-      {road.omens.map(o => <p key={o} style={{ margin: "0 0 6px", color: "var(--pale)" }}>{sentence(o)}</p>)}
-      {said !== null && <p data-region="light" style={{ margin: 0, color: lit > 0 ? "var(--warm)" : "var(--soft)" }}>{said}</p>}
+    <div className="tokens" style={{ position: "absolute", right: 54, bottom: 36, maxWidth: 470, justifyContent: "flex-end" }}>
+      <Ahead road={road} size={23} />
+      {said !== null && <Token said={said} size={23} lit={lit > 0} region="light" />}
     </div>
   );
 }

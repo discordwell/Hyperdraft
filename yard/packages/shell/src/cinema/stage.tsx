@@ -44,6 +44,8 @@ export function makeStage(style:Cinema) {
   const flash = useRef<HTMLDivElement>(null);
   const [failed,fail] = useState(unavailable);
   const update = useRef<() => void>(() => {});
+  // Who was alive in the quiet picture it drew last (`StageScene.quiet`): with the next one in another place, they stand there.
+  const alive = useRef<readonly string[]>([]);
   const {rect,backdrop} = props.scene;
   useLayoutEffect(() => {
     const frame = whole.current;
@@ -55,6 +57,7 @@ export function makeStage(style:Cinema) {
       renamed:(was,who)=>scene.rename(was,who)});
     const director = driver.director;
     director.enters = true;
+    director.there = alive.current;
     let scene:ReturnType<typeof world>, on:Easel;
     try {
       on = easels.take();
@@ -101,6 +104,7 @@ export function makeStage(style:Cinema) {
       const idle = !current.frozen && !reduced;
       const stamp = driver.time.now();
       const {quiet} = current.scene;
+      alive.current = quiet?.alive ?? [];
       since = quiet === undefined ? null : since ?? stamp;
       const held = since ?? stamp, slow = held + (stamp-held)*QUIET.pace;
       const time = idle ? held/1000 : 0;

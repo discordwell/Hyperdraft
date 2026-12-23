@@ -66,3 +66,16 @@ it("what a moult called off its food has not eaten", () => {
   expect(signs(called)[0]).toEqual([]);
   expect(takers(fed(does(called, "endTurn")))).toContain(first);
 });
+
+// The Wallfish was fed behind its door and she moulted: it came out at her for 24, and its page said that in there it cannot smell her (a stranger, 2026-12-23).
+// What cannot smell her was marked as held back while anything of hers was done, so that what ate there was not held back after it.
+it("one behind its door eats there and does not come at a moult", () => {
+  const start = facing("a1_wallfish", "chew"), foe = () => enc(start).enemies[0]!;
+  Object.assign(foe(), { block: 55, intent: { ...foe().intent, action: "shut" } });
+  Object.assign((enc(start).mech!["moult" as never] as unknown as { beasts: { foes: Record<number, object> } }).beasts.foes[foe().uid as unknown as number]!, { in: true, done: true });
+  enc(start).player.block = 15;
+  const ate = does(start, "play"), out = does(ate, "mech");
+  const now = (state: GameState) => { const e = enc(state).enemies[0]!; return [e.intent!.action, e.intent!.hesitate]; };
+  expect([now(ate), now(out)]).toEqual([["shut", true], ["shut", true]]);
+  expect(enc(does(out, "endTurn")).enemies[0]!.hp).toBe(foe().hp);
+});
