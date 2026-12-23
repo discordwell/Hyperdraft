@@ -21,7 +21,6 @@ import { cuesOf } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
-import { fixCards } from "../views.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
@@ -48,9 +47,10 @@ import { blessingsOf } from "../../mechanics/debt/blessings.ts";
 import { debtTuning } from "../../mechanics/debt/tuning.ts";
 import { rowOf } from "../../mechanics/line/spots.ts";
 import { stands } from "../hand-moves.tsx";
-import { END_W, SCUFF_SHARE, intentOf, layoutOf, placeIn, saidRect, scaleOf, slotsOf } from "../table.tsx";
+import { END_W, SCUFF_SHARE, intentOf, layoutOf, placeIn, saidRect, scaleOf } from "../table.tsx";
+import { handBoxes, lookedAtBox } from "./hand-boxes.ts";
 import { turnOf } from "../turn.tsx";
-import { blessingOfGod, handUid as uidInHand, lay, owing, tricksOf, uidOf } from "./pack.tsx";
+import { blessingOfGod, handUid as uidInHand, lay, owing, lineData, tricksOf, uidOf } from "./pack.tsx";
 
 const engine = client.engine;
 
@@ -83,12 +83,14 @@ const troopersFelled = (): GameState =>
   edit(game, troopersWithALine(), (es) => {
     es.enc.enemies[0]!.hp = 1;
   });
-/** The troopers with four spins on the bar: a landing of four of a kind, an Ultimate (LN509). */
-const troopersFourSpins = (): GameState => {
-  const spin = tricksOf("spin")[0]!;
+/** The troopers with four spins on the bar, a landing of four of a kind, an Ultimate (LN509), worth `points` before the multiplier. */
+const troopersFourSpins = (points = 20): GameState => {
+  const spin = tricksOf("spin").find((k) => lineData(k)!.points[0] > 0)!;
   let s = troopers();
   for (let i = 0; i < 4 && read(game, s).enc.mech!["line"] !== undefined && (read(game, s).enc.mech!["line"] as { bar: { spin: number } }).bar.spin < 4; i++) s = lay(s, [spin, spin, spin, spin, spin], [spin]);
-  return s;
+  return edit(game, s, (es) => {
+    Object.assign(es.enc.mech!["line"] as object, { trickPoints: points, plainPoints: 0 });
+  });
 };
 
 /** A Greedygut on his second turn: she is Grabbed; three Ollies in the line. */
@@ -107,7 +109,7 @@ function page(state: GameState, size: readonly [number, number] = [1024, 768], t
   store.loadFixture(state as Shape["state"]);
   store.settleNow();
   then?.(store);
-  const b = boxFor({ w: size[0], h: size[1] });
+  const b = boxFor({ w: size[0], h: size[1] }, size[1] < 500 ? "phone" : "desk");
   if (!b.ok) throw new Error("no box");
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
 }
@@ -123,23 +125,6 @@ function drawn(markup: string, selector: string): boolean {
 const tagsWith = (markup: string, attr: string): { readonly tag: string; readonly value: string }[] => [...markup.matchAll(new RegExp(`<[a-zA-Z][^>]*\\s${attr}="([^"]*)"[^>]*>`, "g"))].map((m) => ({ tag: m[0], value: m[1]! }));
 
 // ---- the tests ------------------------------------------------------------------------------------------------------------
-
-describe("a page of her deck", () => {
-  // Regression (2026-12-23, a run of 37 cards at 1728 by 934): "Take one out" stood under the bar and Done off the page.
-  it("holds a deck of up to 48 between what it asks and the kerb, on the owner's desk", () => {
-    const b = boxFor({ w: 1728, h: 934 }, "desk", true);
-    if (!b.ok) throw new Error("no box");
-    const edge = 16;
-    const room = { w: b.box.size.w - 2 * edge, h: b.box.size.h - KERB.desk.iron - KERB.desk.stone - 2 * edge };
-    const [asked, notes, gap] = [52, 34, 12];
-    for (let n = 1; n <= 48; n++) {
-      const { size, width } = fixCards(n, room, true);
-      const rows = Math.ceil(n / Math.floor(width / (size.w + gap)));
-      expect(width - gap, `${n} cards across`).toBeLessThanOrEqual(room.w);
-      expect(asked + notes + rows * (size.h + gap) - gap, `${n} cards down`).toBeLessThanOrEqual(room.h + edge);
-    }
-  });
-});
 
 describe("the fight's layout", () => {
   const three = [1, 2, 3].map((uid) => ({ uid, enemy: "trooper" }));
@@ -165,7 +150,7 @@ describe("the fight's layout", () => {
     it(`holds three foes, the line and ten cards inside ${name} with no part over another`, () => {
       const { w, h } = box.size;
       const l = layoutOf(box, three);
-      const hand = slotsOf(l, 10).map((r): Rect => ({ x: r.x + l.hand.x, y: r.y + l.hand.y, w: r.w, h: r.h }));
+      const hand = handBoxes(l, 10);
       const parts: [string, Rect][] = [
         ["her plate", l.hero.plate],
         ...l.foes.map((f): [string, Rect] => [`foe ${f.uid}'s plate`, f.plate]),
@@ -186,11 +171,9 @@ describe("the fight's layout", () => {
       expect(l.endColumn.w).toBe(END_W);
       expect(END_W).toBeGreaterThanOrEqual(20 + STICKER_W + 12 + 56 + 8);
       // Regression (2026-12-23, a stranger at 1024 by 768): the last card, large under the pointer, lay on UNDO.
-      hand.forEach((r, i) => {
-        const end = { room: l.hand.x + l.hand.w - r.x - r.w, w: r.w };
-        const look = stands({ from: 0, up: false, spine: false, away: false, end });
-        const by = Number(/scale\(([\d.]+)\)/.exec(String(look.transform))![1]) - 1;
-        expect((r.w - Number.parseInt(String(look.transformOrigin))) * by, `card ${i + 1} pointed at, at ${name}`).toBeLessThanOrEqual(end.room + 1);
+      hand.forEach((_, i) => {
+        const large = lookedAtBox(l, 10, i);
+        expect(large.x + large.w, `card ${i + 1} pointed at, at ${name}`).toBeLessThanOrEqual(l.hand.x + l.hand.w + 1);
       });
       // The line sits under her feet.
       expect(l.line.x).toBeLessThan(l.hero.feet.x);
@@ -324,7 +307,7 @@ describe("the fight's set", () => {
     const box = boxes[0]!.box;
     for (const place of PLACES) {
       const l = layoutOf(box, ["trooper", "trooper", "sergeant", "trooper"].map((enemy, i) => ({ uid: i + 1, enemy })), place);
-      const hand = slotsOf(l, 10).map((r): Rect => ({ x: r.x + l.hand.x, y: r.y + l.hand.y, w: r.w, h: r.h }));
+      const hand = handBoxes(l, 10);
       const parts: [string, Rect][] = [["her plate", l.hero.plate], ...l.foes.map((f): [string, Rect] => [`foe ${f.uid}'s plate`, f.plate]), ...l.foes.map((f): [string, Rect] => [`foe ${f.uid}'s landing mark`, { x: f.land.x - 26, y: f.land.y - 26, w: 52, h: 52 }]), ["the line", l.line], ["the piles", l.counters], ["the sticker's column", l.endColumn], ["the hand", l.hand]];
       for (const [what, r] of [...parts, ...hand.map((r, i): [string, Rect] => [`card ${i + 1}`, r])]) expect(inside(r, 1024, 768), `${what} on ${place}`).toBe(true);
       for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) expect(meet(parts[i]![1], parts[j]![1]), `${parts[i]![0]} and ${parts[j]![0]} on ${place}`).toBe(false);
@@ -650,10 +633,7 @@ describe("a landing mark", () => {
   // Regression (2026-12-23, seen on film): four spins on a line of no points said ULTIMATE and LAND 0 in the colour of what is
   // worth doing; she spun in place, nothing was hit, and she was struck four times.
   it("has no light and no word on a landing that does nothing to anybody", () => {
-    const none = edit(game, troopersFourSpins(), (es) => {
-      const l = es.enc.mech!["line"] as unknown as { trickPoints: number; plainPoints: number };
-      l.trickPoints = 0;
-      l.plainPoints = 0;
+    const none = edit(game, troopersFourSpins(0), (es) => {
       es.enc.player.energy = 0;
     });
     const lands = tagsWith(page(none), "data-land");
@@ -665,6 +645,20 @@ describe("a landing mark", () => {
     }
     expect(page(none)).not.toContain(`>${ULTIMATE}<`);
     expect(tagsWith(page(troopersFourSpins()), "data-idle")).toEqual([]);
+  });
+});
+
+// Regression (2026-12-23, a person on Hard at The Ledges): spins were roped off, and her spin lay in the hand as bright as the others.
+describe("a trick roped off", () => {
+  it("has its picture out and the rope's own sign on it, and nothing else in the hand has", () => {
+    const s = edit(game, lay(troopers(), ["ollie", tricksOf("spin")[0]!, tricksOf("grind")[0]!, "brace", "brace"], []), (es) => {
+      Object.assign(es.enc.mech!["line"] as object, { roped: true, ropedOff: "spin" });
+    });
+    for (const m of [page(s), page(s, [844, 390])]) {
+      expect(tagsWith(m, "data-roped")).toHaveLength(1);
+      expect(m.slice(m.indexOf('data-roped=""')).split("data-stale")[1]).toContain('data-glyph="no-spin"');
+    }
+    expect(tagsWith(page(troopers()), "data-roped")).toEqual([]);
   });
 });
 

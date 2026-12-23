@@ -16,7 +16,7 @@ import { HAND_TALLEST, HAND_WORDS, pictureLeast } from "./table.tsx";
 const FACE_WORDS = 16;
 
 /** How high a card of that cost stands in a place `h` high. */
-const standsAt = (h: number, cost: CardProps["face"]["cost"]): number => Math.min(HAND_TALLEST, Math.round(h * tallBy(cost)));
+export const standsAt = (h: number, cost: CardProps["face"]["cost"]): number => Math.min(HAND_TALLEST, Math.round(h * tallBy(cost)));
 
 /** Where its top is in that place: it stands on the place's foot. */
 export const cardTop = (h: number, cost: CardProps["face"]["cost"]): number => h - standsAt(h, cost);
@@ -24,11 +24,11 @@ export const cardTop = (h: number, cost: CardProps["face"]["cost"]): number => h
 /** Where a stamp on it lies: on the left of its picture, under the cut of its edge, clear of the wheel its cost stands in. */
 export const stampTop = (h: number, cost: CardProps["face"]["cost"]): number => cardTop(h, cost) + Math.round(h * 0.08);
 
-/** `counts`: how much of itself it counts for, where that is less than the whole (scuffed.tsx). */
-export function HandFace({ counts, ...given }: CardProps & { readonly counts?: number | undefined }) {
+/** `upright`: it is looked at, and lies straight. `counts`: how much of itself it counts for, where that is less than the whole (scuffed.tsx). */
+export function HandFace({ upright, counts, ...given }: CardProps & { readonly upright?: boolean; readonly counts?: number | undefined }) {
   // The dearer it is the taller, standing on the same line as its neighbours.
   const h = standsAt(given.h, given.face.cost), props = { ...given, h };
-  const lies = { top: cardTop(given.h, given.face.cost), "--askew": given.zone === "peek" ? "0deg" : `${askew(given.face.uid)}deg` } as CSSProperties;
+  const lies = { top: cardTop(given.h, given.face.cost), "--askew": upright === true ? "0deg" : `${askew(given.face.uid)}deg` } as CSSProperties;
   const id = `${props.face.title}|${props.face.upgraded}|${props.w}|${props.h}`;
   const [fit, setFit] = useState({ id, words: HAND_WORDS[0] as number });
   const words = fit.id === id ? fit.words : HAND_WORDS[0];

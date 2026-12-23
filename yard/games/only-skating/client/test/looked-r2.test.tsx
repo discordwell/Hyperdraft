@@ -359,7 +359,8 @@ describe("the replay of their turn", () => {
       // On a narrow page the last boss stands near her, with no room for it between him and the page's edge: it hung over his head and his move (2026-12-23).
       const boss = layoutFor(box, encounterOf(engine.observe(lastBoss))!).foes;
       const by = boardAt(box.size.w, false, boss);
-      for (const f of boss) expect(by.x + by.w < f.intent.x - 60 || by.x > f.intent.x + 60, `${f.uid} at ${box.size.w}`).toBe(true);
+      // His row is four signs wide, near 200 px: the first of them lay under the sentence at 1728 (2026-12-23, a player on Hard).
+      for (const f of boss) expect(by.x + by.w < f.intent.x - 100 || by.x > f.intent.x + 100, `${f.uid} at ${box.size.w}`).toBe(true);
       expect(by.x).toBeGreaterThan(0);
       expect(by.x + by.w).toBeLessThanOrEqual(box.size.w);
     }
@@ -388,8 +389,9 @@ describe("the replay of their turn", () => {
       const { room, low } = besideBoard(box.size.w, layoutFor(box, encounterOf(o)!).foes, line.spot.trick, 50);
       return nextShort(line, room, low);
     };
-    // Two of these lay over the sign by 2 px, and one by 10, once a desk's small letters had grown (2026-12-23, measured on the page).
-    for (const key of ["a3-hook", "a3-seen", "a3-lost", "a3-first-brooms", "a3-bids"]) expect([key, shortAt(key, { ...boxOf(1728, 934), size: { w: 1728, h: 934 } }), shortAt(key, box1024)]).toEqual([key, false, true]);
+    // One man on the Ledges has room for his name on the narrow page too; the Lost's two, with the 12 coin they take, have not. Nor
+    // have the last two here, whose names lay 2 px over the sign once a desk's small letters had grown (2026-12-23, measured on the page).
+    for (const [key, narrow] of [["a3-hook", true], ["a3-seen", true], ["a3-lost", true], ["a3-ledges", false], ["a3-first-brooms", true], ["a3-bids", true]] as const) expect([key, shortAt(key, { ...boxOf(1728, 934), size: { w: 1728, h: 934 } }), shortAt(key, box1024)]).toEqual([key, false, narrow]);
   });
 
   // The Flyover's far man could not be told from the two on this side (2026-12-23, the same player).
