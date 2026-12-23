@@ -35,6 +35,8 @@ import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TIP_SPARE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import type { Point } from "./come.ts";
+import { usePointerMoves, wasThere } from "./come.ts";
 import { CarriageCard, StageWords, foePage, placed, refusal, whyNot } from "./wiki.tsx";
 import type { InputKind } from "../../../packages/shell/src/app/input.ts";
 import { useInputKind } from "../../../packages/shell/src/app/input.ts";
@@ -459,14 +461,15 @@ function ChipFace(props: { readonly card: TrainCard; readonly flatcar: number; r
  * taken off the page while it is rested on is rested on no more. Regression (a player's run, 2026-12-22): HIGHBALL goes
  * as it is pressed, the browser tells no one the pointer has left it, and the turn after read as another highball would
  * leave it: 10 where 12 came, 3 where 6 came. A press gives a button the focus too, which is not resting on it.
+ * `comes`: whether a pointer over it has come to it, where one may have been there before it.
  */
-function Rests(props: { readonly onRest: (on: boolean) => void; readonly children: ReactNode }) {
+function Rests(props: { readonly onRest: (on: boolean) => void; readonly comes?: (e: Press) => boolean; readonly onLeave?: () => void; readonly children: ReactNode }) {
   const { onRest } = props;
   const tell = useRef(onRest);
   tell.current = onRest;
   useEffect(() => () => tell.current(false), []);
   return (
-    <span style={{ display: "contents" }} onPointerEnter={() => onRest(true)} onPointerLeave={() => onRest(false)} onFocus={(e) => e.target.matches(":focus-visible") && onRest(true)} onBlur={() => onRest(false)}>
+    <span style={{ display: "contents" }} onPointerEnter={(e) => props.comes?.(e) !== false && onRest(true)} onPointerLeave={() => (props.onLeave?.(), onRest(false))} onFocus={(e) => e.target.matches(":focus-visible") && onRest(true)} onBlur={() => onRest(false)}>
       {props.children}
     </span>
   );
@@ -670,6 +673,8 @@ export function Fight(props: Props) {
   const heldKey = useHandNow((n) => n?.key ?? null);
   const laidHeld = useLaidHeld();
   const [rest, setRest] = useState<Rest | null>(null);
+  const pointer = useRef<Point | null>(null);
+  usePointerMoves((p) => void (pointer.current = p));
   /** How tall each foe's plate is drawn, by its uid. */
   const [tall, setTall] = useState<Readonly<Record<number, number>>>({});
   const [reads, setReads] = useState<Notch | null>(null);
@@ -868,11 +873,11 @@ export function Fight(props: Props) {
       />
       {phone !== null && <PhoneIntroRoom />}
       <div data-aim="stage" aria-hidden="true" style={{ ...at(stageAim(l)), pointerEvents: "none" }} />
-      {aim === null && choice === null && <StageWords l={l} foe={(uid) => foes.get(uid)} plateOf={plateOf} />}
+      {aim === null && choice === null && <StageWords l={l} foe={(uid) => foes.get(uid)} plateOf={plateOf} aimed={phone === null && aims.size > 0 ? sighted : null} />}
       {aim === null && choice === null && cars.map((f) => (f.coupled === null || f.marked !== null ? null : <CarriageSaid key={f.flatcar} flatcar={f.flatcar} rect={l.cars[f.flatcar - 1]!.box} words={coupled.get(f.flatcar)!} onRest={resting({ on: "carriage", flatcar: f.flatcar })} />))}
       {l.foes.map((f) => {
         const [e, key] = [foes.get(f.uid), aims.get(f.uid)];
-        return e === undefined || key === undefined ? null : <AimSight key={f.uid} foe={e} line={plateOf(e, f.place).tip} actionKey={key} rect={phone === null ? f.box : pressed(f.box)} onRest={resting({ on: "foe", uid: f.uid, sight: true })} onAim={() => taught.tell("sight")} />;
+        return e === undefined || key === undefined ? null : <AimSight key={f.uid} foe={e} line={plateOf(e, f.place).tip} actionKey={key} rect={phone === null ? f.box : pressed(f.box)} pointer={() => pointer.current} onRest={resting({ on: "foe", uid: f.uid, sight: true })} onAim={() => taught.tell("sight")} />;
       })}
       {/* What the turn leaves everyone with is on their plates: no tooltip stands over one (ui/Tip.tsx `placeTip`), nor, but for its own, over the hand and UNDO. Regression (2026-12-23): kept off the hand it stands in, a card's word had its explanation cards away. */}
       {[l.hero.plate, ...l.foes.map((f) => f.plate)].map((r, i) => <span key={i} data-tip-clear="" aria-hidden="true" style={{ ...at(r), pointerEvents: "none" }} />)}
@@ -1118,11 +1123,22 @@ function ThenMeant(props: { readonly move: IntentView }) {
   );
 }
 
-/** A foe's figure while no card is held: a press sets the train's sight on it. */
-function AimSight(props: { readonly foe: EnemyView; readonly line: string; readonly actionKey: ActionKey; readonly rect: Rect; readonly onRest: (on: boolean) => void; readonly onAim: () => void }) {
+/**
+ * A foe's figure while no card is held: a press sets the train's sight on it, and a rest on it shows the turn with the
+ * sight there. `pointer`: where the mouse is now. Regression (a player's run on Hard, 2026-12-23): a card let go on the
+ * Hangman left the mouse on him, and the plates went on with the turn as if the sight had moved there too: 73 for him,
+ * who kept his 86, and nothing for the Hook Car, which fell.
+ */
+function AimSight(props: { readonly foe: EnemyView; readonly line: string; readonly actionKey: ActionKey; readonly rect: Rect; readonly pointer: () => Point | null; readonly onRest: (on: boolean) => void; readonly onAim: () => void }) {
   const tip = useTip({ title: props.foe.name, line: `${props.line} ${AIM_HERE[useInputKind()]}` }, { focusable: true, page: foePage(String(props.foe.enemy)) });
+  const [came] = useState(props.pointer);
+  const there = useRef(true);
+  const comesTo = (e: Press): boolean => {
+    if (e.pointerType !== "mouse" || !there.current) return true;
+    return !(there.current = wasThere(came, (e.target as Element).getBoundingClientRect()));
+  };
   return (
-    <Rests onRest={props.onRest}>
+    <Rests onRest={props.onRest} comes={comesTo} onLeave={() => void (there.current = false)}>
       <span style={{ display: "contents" }} onClick={props.onAim}>
         <ActionButton actionKey={props.actionKey} tip={tip} control="aim-sight" style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "none", boxShadow: "none" }}>{null}</ActionButton>
       </span>

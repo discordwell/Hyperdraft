@@ -210,16 +210,18 @@ export function MarkSaid(props: { readonly trouble: Trouble | null; readonly sty
 }
 
 /** A figure of the stage's place on the page, which draws nothing and says what the figure is when pointed at. */
-function FigureSaid(props: { readonly figure: string; readonly rect: Rect; readonly words: TipWords; readonly page: string | null }) {
-  const tip = useTip(props.words, { focusable: false, page: props.page });
+function FigureSaid(props: { readonly figure: string; readonly rect: Rect; readonly words: TipWords; readonly page: string | null; readonly acts?: boolean }) {
+  const tip = useTip(props.words, { focusable: false, page: props.page, ...(props.acts === true ? { acts: true } : {}) });
   return <span {...tip} data-figure-said={props.figure} style={at(props.rect)} />;
 }
 
 /**
  * What stands on the stage, each saying what it is when pointed at: the locomotive, the caboose and each foe (as its
  * plate says it). Drawn under every plate, chip and count, and only while no card is picked up, whose places those are.
+ * `aimed`: the foe the sight is on while a press on another moves it there. Regression (a player's run on Hard,
+ * 2026-12-23): a press on it, to be sure of the sight, opened its wiki page over the lever, which took the next pull.
  */
-export function StageWords(props: { readonly l: TrainLayout; readonly foe: (uid: number) => EnemyView | undefined; readonly plateOf: (e: EnemyView, place: FoePlace) => PlateModel }) {
+export function StageWords(props: { readonly l: TrainLayout; readonly foe: (uid: number) => EnemyView | undefined; readonly plateOf: (e: EnemyView, place: FoePlace) => PlateModel; readonly aimed: number | null }) {
   const { l } = props;
   const phone = useForm() === "phone";
   const box = (r: Rect): Rect => (phone ? pressed(r) : r);
@@ -229,7 +231,7 @@ export function StageWords(props: { readonly l: TrainLayout; readonly foe: (uid:
       <FigureSaid figure="caboose" rect={box(l.caboose.box)} words={saysOf("caboose")} page="t:caboose" />
       {l.foes.map((f) => {
         const e = props.foe(f.uid);
-        return e === undefined ? null : <FigureSaid key={f.uid} figure={f.id} rect={box(f.box)} words={{ title: e.name, line: props.plateOf(e, f.place).tip ?? "" }} page={foePage(String(e.enemy))} />;
+        return e === undefined ? null : <FigureSaid key={f.uid} figure={f.id} rect={box(f.box)} words={{ title: e.name, line: props.plateOf(e, f.place).tip ?? "" }} page={foePage(String(e.enemy))} acts={props.aimed === f.uid} />;
       })}
     </>
   );
