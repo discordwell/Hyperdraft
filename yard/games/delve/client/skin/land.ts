@@ -383,7 +383,7 @@ export function court(r: Raster, p: Ground, depth = 5, lit: Lamps = { burning: 3
         }
       }
     }
-    if (back && seed%4===0 && p!=="hall" && p!=="rock" && (p!=="earth" || sod)) {
+    if (back && seed%4===0 && paving===undefined && p!=="hall" && p!=="rock" && (p!=="earth" || sod)) {
       const ink = ice ? I.ice : p==="salt" ? I.jade : I.turfLit;
       tuft(r,x+2,z+3,b => noise(i,b),ink,ice || p==="salt"?"glass":"leaf");
     }
