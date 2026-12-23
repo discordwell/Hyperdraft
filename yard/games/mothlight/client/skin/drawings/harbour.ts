@@ -100,6 +100,22 @@ const shipwright: Drawing = (strike, hurt) => {
     + limb(strike ? "M78 122Q58 118 46 128" : hurt ? "M78 122Q56 140 44 164" : "M78 122Q52 142 32 132", "#24507a", 10) + group(strike ? "translate(44 128) rotate(-88)" : hurt ? "translate(40 170) rotate(-150)" : "translate(28 128) rotate(-16)", mallet);
 };
 
+/** An old catfish with a rod broken off in its back and the bell still on it, and its fog along the water. */
+const catfish: Drawing = (strike, hurt) => {
+  const whisk = (d: string) => limb(d, "#dcebf2", 8) + line(d, "#ffffff", 3), puff = (y: number, n: number, paint: string, r: number) => repeat(n, i => oval(14 + (i * 232) / (n - 1), y + (i % 2 ? -7 : 5), r + (i % 3) * 5, paint, r * 0.72 + (i % 2) * 5, 0));
+  const down = hurt ? 12 : 0, bell = strike ? [58, 62, 24] as const : hurt ? [92, 40, -26] as const : [66, 38, 0] as const;
+  return path("M204 196Q202 150 222 118Q230 132 250 128Q238 156 240 200Z", weed, 4) + line("M214 188L224 134M224 188L240 140", "#14605f", 3)
+    + path(`M118 ${94 + down}Q132 ${46 + down} ${hurt ? 126 : 146} ${22 + down}Q160 ${52 + down} 178 ${64 + down}Q190 ${84 + down} 202 ${100 + down}Z`, weed, 4) + limb(`M124 ${100 + down}Q132 ${58 + down} ${hurt ? 126 : 146} ${24 + down}`, ivory, 5)
+    + path(`M92 ${132 + down}Q126 ${78 + down} 176 ${94 + down}Q222 ${116 + down} 224 214H96Z`, deep, 4) + repeat(6, i => oval(166 + i * 9, 132 + down + i * 11, 3, "#8fb6cc", 2.4))
+    + limb(`M118 ${104 + down}L${bell[0] + 38} ${bell[1] + 8}Q${bell[0] + 20} ${bell[1] - 18} ${bell[0]} ${bell[1] - 6}`, "#8a5a34", 5) + turned(bell[2], bell[0], bell[1], path(`M${bell[0] - 17} ${bell[1] + 26}Q${bell[0] - 12} ${bell[1] + 20} ${bell[0] - 10} ${bell[1] + 8}Q${bell[0] - 8} ${bell[1] - 4} ${bell[0]} ${bell[1] - 4}Q${bell[0] + 8} ${bell[1] - 4} ${bell[0] + 10} ${bell[1] + 8}Q${bell[0] + 12} ${bell[1] + 20} ${bell[0] + 17} ${bell[1] + 26}Z`, brass, 3) + oval(bell[0], bell[1] + 30, 4.5, lamp))
+    + turned(strike ? -5 : hurt ? 7 : 0, 110, 190, path("M22 190Q24 142 66 122Q112 102 156 122Q186 140 186 196Q186 222 104 224Q24 222 22 190Z", deep, 4)
+      + path("M26 192Q100 208 184 190Q184 220 104 222Q28 220 26 192Z", "#8fb8c2", 0) + line("M150 134Q170 152 168 182M162 134Q180 154 178 180", "#0d2740", 3) + line("M94 116L98 132L106 140M110 112L112 126", "#9cc3cc", 3)
+      + (strike || hurt ? path("M28 188Q104 172 182 186Q170 214 104 214Q40 214 28 188Z", "#3a1a2c", 3) + repeat(9, i => path(`M${44 + i * 15} ${183 - (i % 8 ? 2 : 0)}l4 8l4 -8Z`, ivory, 0)) : "") + line(strike || hurt ? "M24 188Q104 170 186 186" : "M24 196Q50 182 104 184Q160 184 186 194", "#9cc3cc", 8)
+      + eyes(94, 150, 42, strike ? 17 : 15, light, hurt, strike ? 26 : 14) + limb("M80 172Q70 178 70 192M108 172Q118 178 118 192", "#dcebf2", 4))
+    + whisk(strike ? "M34 192Q8 178 -18 150" : hurt ? "M34 200Q8 204 10 236" : "M34 194Q4 190 6 140Q10 104 34 106Q42 110 40 120") + whisk(hurt ? "M176 200Q210 208 212 240" : "M176 196Q214 198 216 146Q212 108 190 108Q180 112 184 124")
+    + puff(228, 10, "#4f7894", 17) + puff(240, 9, "#83aac4", 15);
+};
+
 export const harbour: Readonly<Record<string, Drawing>> = {
-  post: bollard, clam, sprat, puff: bellows, seal, port: sidelamp(red, "#ffb09a", 1), star: sidelamp("url(#green)", "#b8ffd0", -1), snuff: snuffer, master, wright: shipwright,
+  post: bollard, clam, sprat, puff: bellows, seal, port: sidelamp(red, "#ffb09a", 1), star: sidelamp("url(#green)", "#b8ffd0", -1), snuff: snuffer, master, wright: shipwright, catfish,
 };

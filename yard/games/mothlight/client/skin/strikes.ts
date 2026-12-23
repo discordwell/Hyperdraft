@@ -1058,7 +1058,93 @@ export const foeLooks: Readonly<Record<FoeBlow["move"], Look>> = {
     },
     lasts: 900,
   },
+  // A long white whisker laid across Pip, and drawn back into the fog.
+  whisk: {
+    come(c, u) { whisker(c, into(u * 1.03), 1); },
+    land(c, ms) {
+      const p = ms / 280;
+      if (p < 1) whisker(c, 1 - soft(p), 1 - p * p);
+      slash(c, mark(c), 1.15 + 0.4 * c.power, c.k % 2 ? 0.5 : 2.6, ms, C.foam);
+      struck(c, ms, 0.7 + 0.4 * c.power, C.moon);
+    },
+    lasts: 620,
+  },
+  // It comes down on its side, and the water it was in gets up and goes for Pip.
+  roll: {
+    come(c, u) {
+      const g = c.spots.ground, v = part(u, 0.12, 1), x = mix(c.from[0] - 0.7, c.to.x + 0.35, soft(v) * 0.45 + into(v) * 0.55), h = (1 + 1.2 * c.power) * out(v * 2.4);
+      splash(c, c.from[0] - 0.45, u * 340, 1.5 + c.power, C.moon);
+      crest(c, x + 0.55, h * 0.7, 2.3, 0.8, C.deep, C.moon, -1, -1);
+      crest(c, x, h, 2.5, 1.1, C.deep, C.foam, 3, -1);
+      for (let i = 0; i < 12; i++) { const q = (u * 3 + rnd(i, 3)) % 1; c.pen.put("drop", x - 0.2 + 0.9 * q + 0.3 * rnd(i, 4), g + h * (0.95 + 0.4 * sin(q * Math.PI)) - 0.2 * rnd(i, 5), 0.11, 0.06, 0.4 - q, C.foam, 0.85 * (1 - q) * v); }
+      shine(c, [x, g + h], 1.9, 0.6, C.moon);
+      ripple(c, x, 240, 1);
+    },
+    land(c, ms) {
+      const p = ms / 480;
+      if (p < 1) crest(c, c.to.x + 0.2 - 1.1 * out(p), (1 + 1.2 * c.power) * (1 - soft(p)), 2.5, 1.1 * fade(p * 0.8), C.deep, C.foam, 3, -1);
+      splash(c, c.to.x - 0.1, ms, 1.2 + c.power, C.moon);
+      splash(c, c.to.x + 0.7, ms - 70, 0.7 + 0.6 * c.power, C.deep);
+      struck(c, ms, 1 + 0.6 * c.power, C.moon);
+    },
+    lasts: 950,
+  },
+  // What lay on the bottom, stirred: it rolls along the water and comes up round Pip.
+  mud: {
+    come(c, u) {
+      const g = c.spots.ground, v = into(u) * 0.5 + u * 0.5;
+      for (let i = 0; i < 9; i++) {
+        const q = v - i * 0.075;
+        if (q > 0) smoke(c, mix(c.from[0] - 0.55, c.to.x + 0.1, q), g + 0.1 + 0.34 * rnd(i, 3) * sin(q * Math.PI), 0.55 + 0.6 * rnd(i, 5) * v, 0.8 * (1 - i / 11), i, i % 3 === 1 ? SILT_LIT : SILT);
+      }
+      ripple(c, mix(c.from[0] - 0.55, c.to.x, v), 220, 0.8);
+    },
+    land(c, ms) {
+      const p = ms / 760, g = c.spots.ground, m = mark(c);
+      for (let i = 0; i < 9 && p < 1; i++) { const f = (i - 4) / 4; smoke(c, c.to.x + f * (0.35 + 0.65 * out(p)), g + 0.1 + (0.35 + 0.75 * rnd(i, 7)) * (1 - 0.5 * abs(f)) * out(p), 0.7 + 0.5 * p, 0.85 * (1 - p), i, i % 3 === 1 ? SILT_LIT : SILT); }
+      scatter(c, "dot", m, ms, { n: 16, far: 0.9, size: 0.1, tint: SILT, up: 1.6, fall: 5, add: 0, life: 640 });
+      scatter(c, "drop", m, ms, { n: 10, far: 0.8, size: 0.08, tint: SILT_LIT, up: 1.4, fall: 4.6, life: 560, salt: 9 });
+      struck(c, ms, 0.75 + 0.4 * c.power, C.moon);
+    },
+    lasts: 950,
+  },
+  // The spine at the edge of its fin: in, held for a moment, and torn out again.
+  barb: {
+    come(c, u) { const a: P = [c.from[0] - 0.7, c.from[1] - 0.5], m = mark(c); thorn(c, over(a, m, into(u), 0.12), heading(a, m), min(1, u * 5)); },
+    land(c, ms) {
+      const a: P = [c.from[0] - 0.7, c.from[1] - 0.5], m = mark(c), p = ms / 440, back = part(p, 0.32, 1);
+      if (p < 1) thorn(c, lerp(m, a, 0.6 * back * back), heading(a, m) + 0.05 * sin(ms / 14) * (1 - part(p, 0, 0.3)), 1 - part(p, 0.55, 1));
+      slash(c, m, 1.2 + 0.4 * c.power, heading(a, m), ms, C.white);
+      struck(c, ms, 0.8 + 0.5 * c.power, C.moon);
+      drip(c, ms - 140, 8, C.brine);
+    },
+    lasts: 950,
+  },
 };
+const SILT = tint("#0f2a38"), SILT_LIT = tint("#4d7f92"), BONE = tint("#efe6d2"), HAIR = tint("#dcebf2");
+/** Grey Whiskers' long whisker, `v` of the way to Pip, from over and from under by turns; its end curls till it is there. */
+function whisker(c: Cut, v: number, alpha: number) {
+  if (v <= 0.02) return;
+  const way = c.k % 2 ? -1 : 1, a: P = [c.from[0] - 0.85, c.from[1] - 0.25], m = mark(c), curl = 1 - v;
+  const line = trail(28, (q): P => {
+    const p = over(a, [m[0] - 0.25, m[1]], v * q, way * (0.35 + 0.55 * v)), t = max(0, q - 0.55) / 0.45, r = 0.42 * curl * t, w = t * 4.6;
+    return [p[0] + r * sin(w), p[1] + way * r * (1 - cos(w)) + 0.035 * sin(q * 9 - c.spots.time * 14)];
+  });
+  const thick = (q: number) => 0.1 * (1 - 0.86 * q) + 0.012;
+  c.pen.band(line, (q) => thick(q) + 0.03, C.night, () => 0.75 * alpha, "solid", 0);
+  c.pen.band(line, thick, HAIR, () => alpha, "solid", 0);
+  c.pen.band(line, (q) => 0.45 * thick(q), C.foam, (q) => alpha * (0.2 + 0.8 * q), "light", 0.4);
+}
+/** The barbed spine of its fin, its point at `p`. */
+function thorn(c: Cut, p: P, turn: number, alpha: number) {
+  if (alpha < 0.02) return;
+  const along = (d: number, side = 0): P => [p[0] - cos(turn) * d - sin(turn) * side, p[1] - sin(turn) * d + cos(turn) * side];
+  const line = trail(8, (q) => along(1.5 * (1 - q), 0.1 * (1 - q) ** 2));
+  c.pen.band(line, (q) => 0.17 * (1 - q) + 0.035, C.night, () => 0.8 * alpha, "solid", 0);
+  for (let i = 0; i < 4; i++) c.pen.band([along(0.3 + i * 0.24), along(0.4 + i * 0.24, 0.13), along(0.54 + i * 0.24, 0.17)], (q) => 0.075 * (1 - q), BONE, () => alpha, "solid", 0);
+  c.pen.band(line, (q) => 0.13 * (1 - q) + 0.012, BONE, () => alpha, "solid", 0);
+  c.pen.band(line, (q) => 0.05 * (1 - q) + 0.01, C.foam, (q) => alpha * q, "light", 0.5);
+}
 /** A key of light, its bow at `p` and its bit at the end `turn` points to; `flat`: how much of the bit is seen, for one that turns in a lock. */
 function key(c: Cut, [x, y]: P, size: number, turn: number, alpha: number, t: Tint, flat = 1) {
   if (alpha < 0.02) return;

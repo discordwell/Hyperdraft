@@ -208,6 +208,13 @@ export const BLOWS = {
       d.burst({ at: 0, dur: 0.03, type: "bandpass", freq: 620, q: 1.4, attack: 0.002, peak: 0.5 });
     }),
   ),
+  // Fog closing: the air goes soft, and a bell a long way into it.
+  "foe.fog": fx("effects", 1200, -13, 2, (s) =>
+    room(s, 1.2, 900, -6, (d) => {
+      d.burst({ at: 0, dur: 0.75, type: "bandpass", freq: 760, to: 300, q: 0.6, attack: 0.26, peak: 1.2 });
+      bell(d, 0.12, hz("A3"), 0.8, 0.34, 5);
+    }),
+  ),
   "foe.falls": blow(1500, -2, 2, (s) =>
     room(s, 1.1, 1100, -8, (d) => {
       thud(d, 0, 82, 0.35, 0.8);
