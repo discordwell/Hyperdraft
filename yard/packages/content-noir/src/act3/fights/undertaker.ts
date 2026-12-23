@@ -26,13 +26,14 @@ const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null 
 const BOX = "the_one_thats_nailed_shut";
 const NAILS = 2;
 const measure = onHard([attack({ ...HITS_ON_HARD, ...beaten })], action("takes_your_measure", "Takes Your Measure", [attack({ ...HITS, ...beaten })], "club"));
-/** On Hard the first thing in it is your best card, and it comes back when the box is open. */
-const nails = onHard([{ op: "mech", id: "case", ev: "boxed", n: 1 }], onTheCase("key", action("nails_it_shut", "Nails It Shut", [asksMore(NAILS, BOX)])));
+/** On Hard he has your best card in it as he nails it the first time, and it comes back when the box is open. */
+const nails = onHard([asksMore(NAILS, BOX), { op: "mech", id: "case", ev: "boxed", n: 1 }], onTheCase("key", action("nails_it_shut", "Nails It Shut", [asksMore(NAILS, BOX)])));
 const nailsAgain = onTheCase("key", action("nails_it_shut_again", "Nails It Shut Again", [asksMore(NAILS, BOX)]));
 
 const people: readonly EnemyDef[] = [
+  // On Hard his sons have him on his feet again at once while one of them stands: beat them first and he hits harder, read the register and they go home.
   {
-    id: CRALE, name: "Amos Crale", named: true, acts: [3], role: "elite", hp: 136, getsUp: { after: 2, healthBps: 5000 }, triggers: [],
+    id: CRALE, name: "Amos Crale", named: true, acts: [3], role: "elite", hp: 136, getsUp: { after: 2, healthBps: 5000, soon: { who: BEARER, stands: true } }, triggers: [],
     pattern: atIt(cycle([nails], [measure, measure, nailsAgain], [onceFilled(BOX, nailsAgain, measure)])),
   },
   { id: BEARER, name: "Pallbearer", acts: [3], role: "minion", hp: 48, triggers: [], pattern: always("puts_a_shoulder_in", "Takes Hold", [attack(8)], "fist") },

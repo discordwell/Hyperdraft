@@ -88,7 +88,7 @@ function shell(whole: Game, id: string): string[] {
     `**${d.name}**, ${regular} health${hard === null ? "" : `, ${hard} on Hard`}.`,
     ...(LEAVES[id] ?? []),
     describeEnemy(whole, d).sentences.map(plainSentence).join(" "),
-    ...traitLines(d), ...marksOf(id),
+    ...traitLines(game, d), ...marksOf(id),
   ];
 }
 const end = (): OwnPart => ({

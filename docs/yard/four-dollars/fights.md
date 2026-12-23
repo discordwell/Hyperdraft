@@ -1024,7 +1024,7 @@ Crale and Sons, the back room · a room of its own, `case/the_undertaker`
 - **Breaks:** clearing the room.
 - **Best:** Shake the pallbearers, leave them up, and hit Crale or ask. **Wrong:** Back Alley Rules and Mop the Floor, and a man who hits for 46.
 - **Cost** 20 · **Needs** own rule (men beaten); gets up (his)
-- **On Hard** the first thing he nails up is your best card, *answer: key*. It comes back free when *The one that's nailed shut* is open.
+- **On Hard** he has your best card in the box as he nails it on T1: 2 more, and the card (*answer: key*, for both). It comes back free when *The one that's nailed shut* is open. And beaten while a Pallbearer stands, he is on his feet again as your next turn starts, with half his health; with none of them standing he lies there for two turns. The arrow by him has the number, 1 or 3, before you beat him, and over him once he lies there. What stops it: the register, which sends them home; the sons down first, and he hits for 8 more each, and another comes in every turn; or his two other steps done, and he stays down.
 - **Built** 2026-12-22. 15 played carefully (18 fights), 21 by the middle player and 22 blind (14 each), in about four turns; nobody died of it. The careful one leaves the pallbearers standing.
 
 #### 56. The Quiet House
