@@ -26,7 +26,7 @@ import { game } from "../../content/index.ts";
 import { COVER_DISC, COVER_LINE, COVER_TIPS, Cover } from "../cover.tsx";
 import { BOSSES_LATER, atAct, gameAt, gameOf, packRun } from "../acts.ts";
 import { story } from "../../bible/story.ts";
-import { CARRIED, CHAPTER_NARROW, ChannelMark, DRESS, DRESS_TIPS, DRESSED_BAR, DiscFace, FIGHT_LINES, CAPTION_LINES, IN_CELLS_FIELD, INKS, JOKE, LIKES, SubscribeJoke, WATCHING, beatsOf, likes, watching, captions, captionsOf, route, speakerName, givenBack } from "../dress.tsx";
+import { CARRIED, CHAPTER_NARROW, DRESS, DRESS_TIPS, DiscFace, FIGHT_LINES, CAPTION_LINES, IN_CELLS_FIELD, INKS, JOKE, LIKES, SubscribeJoke, WATCHING, beatsOf, likes, watching, captions, captionsOf, route, speakerName, givenBack } from "../dress.tsx";
 import type { BeastObs, CageTold, Shape } from "../shape.tsx";
 import { GLYPHS } from "../shape.tsx";
 import { CHALK, PALETTE } from "../skin.tsx";
@@ -301,15 +301,12 @@ describe("no dress ink is red or orange", () => {
 });
 
 describe("the window and the Route", () => {
-  it("stands the window under the dressed bar and inside the box at every size of the grid", () => {
+  // As asked, 2026-12-23: "NO STRIP ON TOP". A window that kept a margin or a bar over it would be the strip come back.
+  it("fills the box with the picture at every size of the grid, on a desk and on a phone", () => {
     for (const [w, h] of SIZE_GRID) {
       const r = boxFor({ w, h });
       if (!r.ok) throw new Error(`no box at ${w}x${h}`);
-      const win = DRESS.frame.window(r.box);
-      expect(win.y).toBeGreaterThan(DRESSED_BAR);
-      expect(win.x).toBeGreaterThan(0);
-      expect(win.x + win.w).toBeLessThan(r.box.size.w);
-      expect(win.y + win.h).toBeLessThan(r.box.size.h);
+      expect(DRESS.frame.window(r.box)).toEqual({ x: 0, y: 0, ...r.box.size });
     }
   });
   // Regression (the looker-rules, T7 r3, 2026-12-12): the Route had three parts on a run of one act, and the won ending
@@ -491,12 +488,5 @@ describe("the cover", () => {
   it("reaches the credits for a game with credits, and draws no CREDITS control for a game with none", async () => {
     expect(controls(cover(titleStore(await clientWith(CREDITS)))).map((c) => c.name)).toContain("credits");
     expect(controls(cover(titleStore(await clientWith([])))).map((c) => c.name)).not.toContain("credits");
-  });
-  it("draws his channel's mark as a picture with no words, nothing to press", async () => {
-    const store = titleStore(await clientWith(CREDITS));
-    const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(ChannelMark, { size: 44 })));
-    for (const p of PRESSABLE) expect(`mark: ${p.test(html) ? html : ""}`).toBe("mark: ");
-    expect(html).toContain('data-dress="item"');
-    expect(tokens(textOf(html))).toEqual([]);
   });
 });

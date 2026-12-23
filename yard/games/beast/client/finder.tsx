@@ -1,12 +1,13 @@
-// His camera's picture (look.ts: being tried, off for everybody; asked for so, 2026-12-23): what stood in the strip on top
-// stands in the four corners of its viewfinder. Top left the red REC light and the stop's name, under them who watches;
+// His camera's picture (asked for so, 2026-12-23: "The screen is his camera's picture, and everything on it belongs to the
+// camera or hangs on his cage. 1. NO STRIP ON TOP. The four corners of a viewfinder"): what stood in the strip on top
+// stands in the picture's four corners. Top left the red REC light and the stop's name, under them who watches;
 // top right the battery, which is his health, with his trophies under it; bottom left the tape's counter with his money
 // and the stack of tapes that is his deck; the way through the act runs along the lower edge.
 
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useState } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
-import { useSnap } from "../../../packages/shell/src/app/context.tsx";
+import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { DressItem, PlateModel, Rect } from "../../../packages/shell/src/game.ts";
 import { ATTR } from "../../../packages/shell/src/page.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
@@ -18,11 +19,13 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { gameAt } from "./acts.ts";
-import type { Dress } from "./dress.tsx";
-import { placeOf } from "./dress.tsx";
 import { Battery } from "./battery.tsx";
 import { useMoves } from "./door.tsx";
-import { ANGLE, SHADE, corners, phoneCorners } from "./look.ts";
+import type { Dress } from "./dress.tsx";
+import { CHAPTER_NARROW, placeOf } from "./dress.tsx";
+import { ANGLE, NOT_SAVING, ROW, SHADE, corners, headOf } from "./corners.ts";
+import { BAR_GAP, BAR_ITEM, NUB, rightCorner } from "./phone/bar.tsx";
+import type { phoneBar } from "./phone/bar.tsx";
 import { ART, CONTROL, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 
@@ -40,7 +43,7 @@ export function Shade(props: { readonly ground: string; readonly w: number; read
   const h = props.words * SHADE.melts;
   const down = SHADE.down.map(([at, share]) => `color-mix(in srgb, ${props.ground} ${(100 * SHADE.most * share).toFixed(1)}%, transparent) ${(100 * at) / SHADE.melts}%`).join(", ");
   const across = `linear-gradient(90deg, #000 27%, rgb(0 0 0 / ${SHADE.middle}) 42% 58%, #000 73%)`;
-  return <div data-shade="" aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: props.w, height: h, pointerEvents: "none", background: `linear-gradient(${down})`, maskImage: across, WebkitMaskImage: across }} />;
+  return <div data-head-shade="" aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: props.w, height: h, pointerEvents: "none", background: `linear-gradient(${down})`, maskImage: across, WebkitMaskImage: across }} />;
 }
 
 /** The four bright angles at the picture's corners. */
@@ -59,12 +62,12 @@ export function Angles(props: { readonly w: number; readonly h: number; readonly
 }
 
 /** The red light and its word: on while he fights, an empty ring between fights, and out as he falls. It never blinks. */
-export function Rec(props: { readonly on: boolean; readonly size?: number }) {
+export function Rec(props: { readonly on: boolean; readonly size?: number; /** False where the row has no room for the word. */ readonly word?: boolean }) {
   const s = props.size ?? 16;
   return (
     <span data-rec={props.on ? "on" : "off"} aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", gap: 7, ...(props.on ? {} : { opacity: 0.75 }) }}>
       <span style={{ width: s, height: s, boxSizing: "border-box", borderRadius: "50%", ...(props.on ? { background: PALETTE.greaseRed, border: `2px solid ${PALETTE.paper}` } : { border: `2.5px solid ${PALETTE.paper}` }) }} />
-      <span style={{ fontWeight: 700 }}>REC</span>
+      {props.word !== false && <span style={{ fontWeight: 700 }}>REC</span>}
     </span>
   );
 }
@@ -118,9 +121,10 @@ export function TapeCounter(props: { readonly gold: number; readonly tip: TipWor
 }
 
 /** His deck: a stack of tapes, how many written on the label of the one on top. A press opens it. */
-export function Tapes(props: { /** The size of its count. */ readonly px?: number; readonly count: string; readonly label: string; readonly tip: TipWords; readonly open: () => void; readonly rect: Rect }) {
+export function Tapes(props: { /** The size of its count. */ readonly px?: number; /** How far over and under it a finger may press it too. */ readonly reach?: number; readonly count: string; readonly label: string; readonly tip: TipWords; readonly open: () => void; readonly rect: Rect }) {
   const tip = useTip(props.tip);
   const { rect } = props;
+  const reach = props.reach ?? 0;
   const spine = (y: number, dx: number, ink: string) => (
     <g transform={`translate(${dx} ${y})`}>
       <rect x="1" y="1" width={rect.w - 10} height="13" rx="2.5" style={{ fill: PALETTE.ink, stroke: PALETTE.paper }} strokeWidth="1.5" />
@@ -128,14 +132,14 @@ export function Tapes(props: { /** The size of its count. */ readonly px?: numbe
     </g>
   );
   return (
-    <button type="button" {...tip} data-control={CONTROL.deck} aria-label={props.label} onClick={props.open} className="display" style={{ ...at(rect), padding: 0, minHeight: 0, minWidth: 0, border: "none", background: "transparent", color: PALETTE.paper, zIndex: "var(--z-live)" }}>
+    <button type="button" {...tip} data-control={CONTROL.deck} aria-label={props.label} onClick={props.open} className="display" style={{ ...at({ ...rect, y: rect.y - reach, h: rect.h + 2 * reach }), padding: 0, minHeight: 0, minWidth: 0, border: "none", background: "transparent", color: PALETTE.paper, zIndex: "var(--z-live)" }}>
       {/* The front one is as teal as every other thing one presses: with a paper label it was not taken for a button (a first look, 2026-12-23). */}
-      <svg aria-hidden="true" width={rect.w} height={rect.h} style={{ position: "absolute", inset: 0, overflow: "visible" }}>
+      <svg aria-hidden="true" width={rect.w} height={rect.h} style={{ position: "absolute", left: 0, top: reach, overflow: "visible" }}>
         {spine(-6, 7, PALETTE.chalk)}
         {spine(-1, 2, PALETTE.door)}
         <rect x="1" y="6" width={rect.w - 2} height={rect.h - 7} rx="4" style={{ fill: PALETTE.teal, stroke: PALETTE.paper }} strokeWidth="2" />
       </svg>
-      <span style={{ position: "absolute", left: 8, right: 8, top: 10, height: rect.h - 15, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: props.px ?? 19, lineHeight: 1, letterSpacing: 0, fontWeight: 700 }}>
+      <span style={{ position: "absolute", left: 8, right: 8, top: reach + 10, height: rect.h - 15, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: props.px ?? 19, lineHeight: 1, letterSpacing: 0, fontWeight: 700 }}>
         <Glyph name="deck" size={(props.px ?? 19) - 1} />
         <span data-value-of={VALUE.deck}>{props.count}</span>
       </span>
@@ -170,6 +174,16 @@ const IN_LESSON = `body:has([data-region="lesson"]) [data-battery] { visibility:
 [data-region="lesson"][data-form="desk"] { max-width: calc(100% - 590px); }
 [data-region="lesson"][data-form="phone"]:not([data-low][data-waits]) { left: 6px; transform: none; max-width: calc(100% - 206px); }`;
 
+/** How far down the shell takes the bar to reach on a desk: the lesson's sentence stands under it (Boards.tsx), between the two corners. */
+const BAR_ROOM = 64;
+
+/** The run's deal by name, or its tuning's in a build that is being tuned; null for a plain run. */
+function useDealName(tuning: string | null): string | null {
+  const store = useStore();
+  const plain = store.game.engine.variants.find((v) => v.name === tuning);
+  return store.deal()?.name ?? (plain === undefined || plain.isDefault ? null : plain.title);
+}
+
 /** The corners of a page of the run, on a desk. */
 export function Finder(props: {
   readonly o: Observation;
@@ -178,8 +192,7 @@ export function Finder(props: {
   readonly size: { readonly w: number; readonly h: number };
   /** The red light: on while he fights. */
   readonly live: boolean;
-  /** His health, or null where it stands at his feet. */
-  readonly plate: PlateModel | null;
+  readonly plate: PlateModel;
   readonly money: { readonly gold: number; readonly tip: TipWords; readonly waits?: boolean };
   readonly deck: { readonly count: string; readonly label: string; readonly tip: TipWords; readonly open: () => void };
   readonly held: ReactNode;
@@ -191,42 +204,38 @@ export function Finder(props: {
   const unsaved = useSnap().shell.saveError !== null;
   const place = corners(size);
   const bar = props.dress?.bar(o);
-  const right = props.plate === null ? size.w - 20 : place.battery.x - 10;
+  const where = placeOf(act, gameAt(o));
+  const variant = o.run.tuning?.name ?? null;
+  const head = headOf(size.w, { chapter: size.w > CHAPTER_NARROW ? `Act ${act}: ${where}` : where, items: bar?.items ?? [], deal: useDealName(variant), unsaved });
   return (
-    <div data-region="run-bar" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+    <div data-region="run-bar" style={{ position: "absolute", left: 0, top: 0, width: size.w, height: BAR_ROOM, pointerEvents: "none" }}>
       <style>{IN_LESSON}</style>
       <Angles w={size.w} h={size.h} />
       <div className="display" style={{ position: "absolute", left: 24, top: 18, display: "flex", alignItems: "center", gap: 14, fontSize: "var(--fs-lg)", lineHeight: "30px", zIndex: "var(--z-live)", ...ON_PICTURE }}>
         <Rec on={props.live} />
-        <span>
-          Act {act}: {placeOf(act, gameAt(o))}
-        </span>
+        {props.dress?.middle?.(o, act)}
         <span style={{ display: "contents", pointerEvents: "auto" }}>
-          <VariantMark name={o.run.tuning?.name ?? null} named />
+          <VariantMark name={variant} named={head.dealNamed} />
         </span>
       </div>
       <div className="display" style={{ position: "absolute", left: 24, top: 56, display: "flex", alignItems: "center", gap: 16, height: 24, fontSize: "var(--fs-md)", pointerEvents: "auto", zIndex: "var(--z-live)", ...ON_PICTURE }}>
         {(bar?.items ?? []).map((it, i) => (
-          <DressMark key={i} item={it} />
+          <DressMark key={i} item={head.word ? it : { ...it, word: "" }} />
         ))}
-        {unsaved && <span style={{ textTransform: "none" }}>Not saving: this browser blocked storage.</span>}
+        {unsaved && <span style={{ textTransform: "none" }}>{NOT_SAVING}</span>}
       </div>
-      <div style={{ position: "absolute", right: size.w - right, top: place.battery.y, height: place.battery.h, display: "flex", alignItems: "center", gap: 8, pointerEvents: "auto", zIndex: "var(--z-live)" }}>
+      <div style={{ position: "absolute", right: size.w - place.battery.x + 10, top: place.battery.y, height: place.battery.h, display: "flex", alignItems: "center", gap: 8, pointerEvents: "auto", zIndex: "var(--z-live)" }}>
         {props.map !== null && <MapKey {...props.map} />}
         <RulesButton style={KEY} />
         <SettingsButton style={KEY} />
-        {props.plate !== null && (
-          <span {...{ [ATTR.dress]: "face" }} aria-hidden="true" style={{ marginLeft: 10, width: 44, height: 44, borderRadius: "50%", overflow: "hidden", border: `2px solid ${PALETTE.paper}`, boxSizing: "border-box", flex: "none" }}>
-            <Art artKey={ART.face} w={40} h={40} fit="cover" />
-          </span>
-        )}
-      </div>
-      {props.plate !== null && (
-        <span data-battery="" style={{ pointerEvents: "auto" }}>
-          <Battery plate={props.plate} rect={place.battery} />
+        <span {...{ [ATTR.dress]: "face" }} aria-hidden="true" style={{ marginLeft: 10, width: 44, height: 44, borderRadius: "50%", overflow: "hidden", border: `2px solid ${PALETTE.paper}`, boxSizing: "border-box", flex: "none" }}>
+          <Art artKey={ART.face} w={40} h={40} fit="cover" />
         </span>
-      )}
-      <div className="display" style={{ position: "absolute", left: 480, right: 24, top: 57, height: 24, display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 14, fontSize: "var(--fs-md)", zIndex: "var(--z-live)", ...ON_PICTURE }}>
+      </div>
+      <span data-battery="" style={{ pointerEvents: "auto" }}>
+        <Battery plate={props.plate} rect={place.battery} />
+      </span>
+      <div className="display" style={{ position: "absolute", left: head.to + ROW.gap, right: 24, top: 57, height: 24, display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 14, fontSize: "var(--fs-md)", zIndex: "var(--z-live)", ...ON_PICTURE }}>
         <span style={{ display: "contents", pointerEvents: "auto" }}>{props.counts}</span>
         {props.held}
       </div>
@@ -250,57 +259,71 @@ function MapKey(props: { readonly tip: TipWords; readonly here: boolean; readonl
 
 /**
  * The corners on a phone held sideways, where a page fills the glass to its foot: all of it along the top edge, with no
- * strip behind it, so the money and the deck stand at one place on every page here too.
+ * strip behind it, so the money and the deck stand at one place on every page here too. phone/bar.tsx `phoneBar` says
+ * where each stands and what gives way.
  */
 export function PhoneFinder(props: {
   readonly size: { readonly w: number; readonly h: number };
+  readonly bar: ReturnType<typeof phoneBar>;
   readonly live: boolean;
   /** Who watches, whose words say the likes and the subscribed too. */
   readonly channel: DressItem | null;
-  readonly plate: PlateModel | null;
-  readonly money: { readonly gold: number; readonly tip: TipWords };
+  readonly plate: PlateModel;
+  readonly money: { readonly gold: number; readonly tip: TipWords; readonly waits?: boolean };
   readonly deck: { readonly count: string; readonly label: string; readonly tip: TipWords; readonly open: () => void };
+  /** What the run holds now, after the deck. */
   readonly held: ReactNode;
   /** The run's deal or tuning by name, or null for a plain run. */
   readonly variant: string | null;
-  readonly more: ReactNode;
+  /** UNDO in a fight, his cells between fights. */
+  readonly first: ReactNode;
   readonly map: { readonly tip: TipWords; readonly here: boolean; readonly open: () => void } | null;
 }) {
   const { size } = props;
-  const place = phoneCorners(size, props.deck.count.length);
-  const unsaved = useSnap().shell.saveError !== null;
-  const key: CSSProperties = { ...KEY, width: PHONE.tap, height: 38, minHeight: 0, fontSize: 18, flex: "none" };
+  const folds = new Set(props.bar.folds);
+  const rect = (name: string): Rect => props.bar.parts.find((p) => p.name === name)!.r;
+  /** A drawn thing `h` high in the middle of its place, which is a finger high. */
+  const drawn = (r: Rect, h: number): Rect => ({ ...r, y: (r.h - h) / 2, h });
+  const right = rightCorner(size.w);
+  const deck = rect("deck");
+  const unsaved = useSnap().shell.saveError !== null && !folds.has("unsaved");
+  const key: CSSProperties = { ...KEY, width: PHONE.tap, height: 38, fontSize: 18 };
+  const spot = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x, top: 0, width: r.w, height: r.h, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "auto", color: PALETTE.paper });
   return (
-    <div data-region="run-bar" className="display" style={{ position: "absolute", inset: 0, pointerEvents: "none", fontSize: 14, zIndex: "var(--z-live)" }}>
-     {/* The phone's own rules of the bar are for a row right under it (phone/parts.tsx `PHONE_CSS`). */}
-     <span style={{ display: "contents" }}>
-      <style>{IN_LESSON}</style>
-      <Angles w={size.w} h={size.h} inset={3} arm={18} />
-      <div style={{ position: "absolute", left: place.rec.x, top: 0, height: PHONE.bar, display: "flex", alignItems: "center", ...ON_PICTURE }}>
-        <Rec on={props.live} size={12} />
-      </div>
-      <span style={{ pointerEvents: "auto" }}>
-        <TapeCounter {...props.money} rect={place.money} />
-        <Tapes {...props.deck} rect={place.deck} px={16} />
-      </span>
-      <div style={{ position: "absolute", left: place.deck.x + place.deck.w + 8, top: 0, height: PHONE.bar, display: "flex", alignItems: "center", gap: 6, pointerEvents: "auto", ...ON_PICTURE }}>
-        {props.held}
-        {props.channel !== null && <DressMark item={props.channel} />}
-        <VariantMark name={props.variant} named={false} />
-        {unsaved && <span style={{ width: 100, fontSize: 11, lineHeight: "13px", letterSpacing: 0, textTransform: "none" }}>Not saving: this browser blocked storage.</span>}
-      </div>
-      <div style={{ position: "absolute", right: props.plate === null ? 12 : size.w - place.battery.x + 6, top: 0, height: PHONE.bar, display: "flex", alignItems: "center", gap: 5, pointerEvents: "auto", color: PALETTE.paper }}>
-        {props.more}
-        {props.map !== null && <MapKey {...props.map} style={key} />}
-        <RulesButton style={key} />
-        <SettingsButton style={key} />
-      </div>
-      {props.plate !== null && (
-        <span data-battery="" style={{ pointerEvents: "auto" }}>
-          <Battery plate={props.plate} rect={place.battery} u={PHONE.u} />
+    <div data-region="run-bar" className="display" style={{ position: "absolute", left: 0, top: 0, width: size.w, height: PHONE.bar, pointerEvents: "none", fontSize: 14, zIndex: "var(--z-live)" }}>
+      {/* The phone's own rules of the bar are for a row right under it (phone/parts.tsx `PHONE_CSS`). */}
+      <span style={{ display: "contents" }}>
+        <style>{IN_LESSON}</style>
+        <Angles w={size.w} h={size.h} inset={3} arm={18} />
+        <div style={{ ...spot(rect("rec")), justifyContent: "flex-start", pointerEvents: "none", ...ON_PICTURE }}>
+          <Rec on={props.live} size={12} word={!folds.has("rec")} />
+        </div>
+        <span style={{ pointerEvents: "auto" }}>
+          <TapeCounter {...props.money} rect={drawn(rect("prize"), 34)} />
+          <Tapes {...props.deck} rect={drawn(deck, 34)} reach={7} px={16} />
         </span>
-      )}
-     </span>
+        <div style={{ position: "absolute", left: deck.x + deck.w + BAR_GAP, top: 0, height: PHONE.bar, display: "flex", alignItems: "center", gap: BAR_GAP, pointerEvents: "auto", ...ON_PICTURE }}>
+          {props.held}
+          {props.channel !== null && !folds.has("watching") && <DressMark item={props.channel} />}
+          {!folds.has("variant") && <VariantMark name={props.variant} named={false} />}
+          {unsaved && <span style={{ width: BAR_ITEM.unsaved, fontSize: 11, lineHeight: "13px", letterSpacing: 0, textTransform: "none" }}>{NOT_SAVING}</span>}
+        </div>
+        <div style={{ ...spot(right.first), justifyContent: "flex-end" }}>{props.first}</div>
+        {props.map !== null && (
+          <div style={spot(right.map)}>
+            <MapKey {...props.map} style={key} />
+          </div>
+        )}
+        <div style={spot(right.rules)}>
+          <RulesButton style={key} />
+        </div>
+        <div style={spot(right.settings)}>
+          <SettingsButton style={key} />
+        </div>
+        <span data-battery="" style={{ pointerEvents: "auto" }}>
+          <Battery plate={props.plate} rect={{ ...drawn(right.health, 44), w: right.health.w - NUB }} u={PHONE.u} />
+        </span>
+      </span>
     </div>
   );
 }

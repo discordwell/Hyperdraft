@@ -44,7 +44,8 @@ import { SCENE_IN_MS, SCENE_ROWS, ScenePanel, SceneWindow } from "../../../packa
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { windowWhole } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
-import { BarItem, PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { PHONE } from "../../../packages/shell/src/theme/css.ts";
+import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { EndLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { shortOf, whyNot } from "../../../packages/shell/src/ui/refused.ts";
@@ -74,10 +75,9 @@ import { aheadLine } from "./cage.tsx";
 import type { FaceMark, PictureAt } from "./fight.tsx";
 import { bareMarks, FaceNumbers, Fight, Held, LoudOver, MAP_LINE, PRIZE_LINE, RESTED_CHIP, fightKeys, healedWords } from "./fight.tsx";
 import { gameAt, ruthHeld, studyCount } from "./acts.ts";
-import { BagLine, DeckItem, bagWords, deckCount, deckSays, planNote } from "./bag.tsx";
-import { DeskBar } from "./desk-bar.tsx";
+import { BagLine, bagWords, deckSays, planNote } from "./bag.tsx";
 import { Finder } from "./finder.tsx";
-import { LOOK, underCorners } from "./look.ts";
+import { underCorners } from "./corners.ts";
 import { gateAsked, gateStartOf } from "./gate.ts";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, SitePlan, blockFit, layerOf, numberWord } from "./grid.tsx";
 import { PAYS } from "./beats.tsx";
@@ -111,8 +111,7 @@ type Props = ViewProps<Shape>;
 /** A page's props with its game's dress (null: plain), as `viewsOf` hands them. */
 type Dressed = Props & { readonly dress: Dress | null };
 
-/** The run bar's own height, as the shell draws it, and the inset of a page's body in its window. */
-const BAR_H = 36;
+/** The inset of a page's body in its window. */
 const PAD = 16;
 const GAP = 12;
 /** A card's height over its width, as the shell's frame draws a hand card (120 by 170). */
@@ -121,35 +120,19 @@ export const ASPECT = 170 / 120;
 /** The page's observation: the one presented (a step's first, until a cut). */
 const pageObs = (m: Model): BeastObs | null => m.shown ?? m.obs;
 
-/** The bar's height on a page: its own, and the Route line under it when the dress draws one. */
-function barHeight(dress: Dress | null, o: Observation): number {
-  return BAR_H + (dress === null || dress.bar(o).progress === undefined ? 0 : PROGRESS_H);
-}
-
-/** The window a page of the run stands in: the dress's, or with no dress the page under the bar. */
-function windowOf(dress: Dress | null, box: DesignBox, o: Observation | null): Rect {
-  if (LOOK !== null && dress !== null && box.form !== "phone") return underCorners(box.size);
-  if (dress !== null) return dress.frame.window(box);
-  const top = o === null ? BAR_H : barHeight(null, o);
-  return { x: 0, y: top, w: box.size.w, h: box.size.h - top };
-}
+/** The part of the picture a page of the run stands in, under its two top corners. */
+const windowOf = (box: DesignBox): Rect => (box.form === "phone" ? { x: 0, y: PHONE.bar, w: box.size.w, h: box.size.h - PHONE.bar } : underCorners(box.size));
 
 /** The room inside a page's window, its body's padding taken off. */
 const inner = (r: Rect): { readonly w: number; readonly h: number } => ({ w: Math.max(0, r.w - 2 * PAD), h: Math.max(0, r.h - 2 * PAD) });
 
 // ---- the bar ------------------------------------------------------------------------------------------------------------
 
-/** Opens the plan over the page (the map drawer), from any page of the run; on the plan's own page it stands pressed. */
-export function MapButton(props: { readonly send: Props["send"]; readonly here: boolean }) {
-  // `valueOf` stated: left out, the prop reads as Object's own method and fails the type.
-  return <BarItem glyph="map" valueOf={undefined} label="Map" control={CONTROL.map} onClick={() => props.send({ kind: "drawer", open: "map" })} here={props.here} tip={{ title: "The map", line: MAP_LINE }} />;
-}
-
 /** Whether this is the first page after a fight just won, its pay still being told. */
 const justPaid = (m: Model): boolean => m.won != null && m.won.obs === m.obs;
 
 /** Whether the bar's prize money still says what it was: what a won fight paid counts up from the first of its coins (asked for so, 2026-12-23). */
-function usePurseWaits(m: Model): boolean {
+export function usePurseWaits(m: Model): boolean {
   const store = useStore();
   const told = useMoves() && justPaid(m);
   const [waits, setWaits] = useState(told);
@@ -187,58 +170,26 @@ function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pa
   const hp = props.model.view?.hp ?? o.run.hp;
   const block = o.block ?? [];
   const ahead = aheadNow(o);
-  if (LOOK !== null)
-    return (
-      <Finder
-        o={o}
-        dress={props.dress}
-        act={chapterAct(props.model)}
-        size={props.box.size}
-        live={false}
-        plate={{ figure: HERO, hp, maxHp: o.run.maxHp, block: 0, owner: "hero", statuses: [], intent: null, tip: "At 0 the run is over." }}
-        money={{ gold, tip: { title: `${o.run.gold} prize money`, line: PRIZE_LINE }, waits }}
-        deck={{ ...deckSays(mine), open: () => props.send({ kind: "drawer", open: "deck" }) }}
-        held={<Held o={o} />}
-        counts={
-          <>
-            <CellsItem block={block} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />
-            <BehindItem o={o} />
-            <OwedItem o={o} />
-            <AheadItem o={o} />
-          </>
-        }
-        map={o.run.map === undefined ? null : { tip: { title: "The map", line: MAP_LINE }, here: route(props.model).view === "run", open: () => props.send({ kind: "drawer", open: "map" }) }}
-      />
-    );
   return (
-    <DeskBar
+    <Finder
       o={o}
       dress={props.dress}
       act={chapterAct(props.model)}
-      w={props.box.size.w}
-      style={{ position: "absolute", left: 0, top: 0, right: 0, height: barHeight(props.dress, o) }}
-      counts={[`${hp}/${o.run.maxHp}`, o.run.gold, block.length || null, behindCount(gameAt(o), o), owedNow(o)?.n || null, ahead === 0 ? null : `+${ahead}`]}
-      deck={deckCount(mine)}
-      left={
+      size={props.box.size}
+      live={false}
+      plate={{ figure: HERO, hp, maxHp: o.run.maxHp, block: 0, owner: "hero", statuses: [], intent: null, tip: "At 0 the run is over." }}
+      money={{ gold, tip: { title: `${o.run.gold} prize money`, line: PRIZE_LINE }, waits }}
+      deck={{ ...deckSays(mine), open: () => props.send({ kind: "drawer", open: "deck" }) }}
+      held={<Held o={o} />}
+      counts={
         <>
-          <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "At 0 the run is over." }} />
-          <span {...(waits ? { [ATTR.valueWaits]: "" } : {})} style={{ display: "contents" }}>
-            <BarItem glyph="prize" n={gold} valueOf={VALUE.prize} label={`Prize money ${o.run.gold}`} tip={{ title: `${o.run.gold} prize money`, line: PRIZE_LINE }} />
-          </span>
-        </>
-      }
-      right={
-        <>
-          <Held o={o} />
-          <DeckItem o={mine} open={() => props.send({ kind: "drawer", open: "deck" })} />
-          {/* Read against the facts where they give it: the run page's (facts.tsx `truth`, `cells` on the board). */}
           <CellsItem block={block} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />
           <BehindItem o={o} />
           <OwedItem o={o} />
           <AheadItem o={o} />
-          {o.run.map !== undefined && <MapButton send={props.send} here={route(props.model).view === "run"} />}
         </>
       }
+      map={o.run.map === undefined ? null : { tip: { title: "The map", line: MAP_LINE }, here: route(props.model).view === "run", open: () => props.send({ kind: "drawer", open: "map" }) }}
     />
   );
 }
@@ -294,7 +245,7 @@ function Body(props: { readonly region: string; readonly window: Rect; readonly 
 /** A page of the run: the bar, and its body in the window. */
 function Page(props: Dressed & { readonly region: string; readonly children: (room: { readonly w: number; readonly h: number }, o: BeastObs) => ReactNode; readonly style?: CSSProperties }) {
   const o = pageObs(props.model);
-  const win = windowOf(props.dress, props.box, o);
+  const win = windowOf(props.box);
   return (
     <>
       <Bar {...props} />
@@ -631,9 +582,9 @@ export const studyTip = (n: number): { readonly title: string; readonly line: st
 export const REST_HEAL = "rest-heal";
 
 /** Where the plan hangs: the floor's corridor, as its fights and its other stops have it. A picture only: it takes no pointer and says nothing. */
-export function Wall(props: { readonly model: Model; readonly w: number; readonly h: number; readonly radius: number; /** Where the page it is behind stands in the picture, for a wall that goes to the edges (look.ts). */ readonly over?: { readonly x: number; readonly y: number } }) {
+export function Wall(props: { readonly model: Model; readonly w: number; readonly h: number; /** Where the page it is behind stands in the picture: the wall goes to the edges. */ readonly over: { readonly x: number; readonly y: number } }) {
   return (
-    <div aria-hidden="true" data-region="wall" style={{ position: "absolute", ...(LOOK !== null && props.over !== undefined ? { left: -props.over.x, top: -props.over.y, width: props.w, height: props.h } : { inset: 0 }), zIndex: -1, overflow: "hidden", borderRadius: props.radius, pointerEvents: "none" }}>
+    <div aria-hidden="true" data-region="wall" style={{ position: "absolute", left: -props.over.x, top: -props.over.y, width: props.w, height: props.h, zIndex: -1, overflow: "hidden", pointerEvents: "none" }}>
       <PlaceBehind place={placeOfStop(props.model)} w={props.w} h={props.h} />
       <div style={{ position: "absolute", inset: 0, ...DIMMED }} />
       <PlaceAlive place={placeOfStop(props.model)} w={props.w} h={props.h} />
@@ -666,7 +617,7 @@ function Run(props: Dressed) {
         );
         return (
           <>
-            {LOOK === null || props.dress === null ? <Wall model={props.model} w={room.w + 2 * PAD} h={room.h + 2 * PAD} radius={props.dress?.frame.radius ?? 0} /> : <Wall model={props.model} w={props.box.size.w} h={props.box.size.h} radius={0} over={underCorners(props.box.size)} />}
+            <Wall model={props.model} w={props.box.size.w} h={props.box.size.h} over={underCorners(props.box.size)} />
             {/* While a scene plays over the page the plan's key goes: the scene's lines are what is read then. */}
             <Plan model={props.model} w={room.w} h={room.h} open legend={props.model.scene >= scenesNow(props.model).length} over={over || null} />
           </>
@@ -1645,7 +1596,7 @@ function Ending(props: Dressed) {
   const phone = props.box.form === "phone";
   const o = pageObs(props.model);
   const won = o?.screen.view === "over" && o.screen.result === "won";
-  const rect = windowOf(props.dress, props.box, o);
+  const rect = windowOf(props.box);
   const pages = endingPagesOf(o);
   const n = Math.min(props.model.scene, pages.length - 1);
   const page = pages[n]!;
@@ -1944,7 +1895,7 @@ function SceneOver(props: Dressed) {
   const n = Math.min(m.scene, pictures.length - 1);
   const picture = pictures[n];
   if (picture === undefined) return null;
-  const rect = windowOf(props.dress, props.box, pageObs(m));
+  const rect = windowOf(props.box);
   return <ScenePanel at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={() => props.send({ kind: "local", msg: { t: "scene" } })} onSkip={() => props.send({ kind: "local", msg: { t: "scene", to: pictures.length } })} />;
 }
 
@@ -1986,7 +1937,7 @@ function RestedOver(props: Dressed) {
   // page's, and both changed under the words a second later (seen on the clock, 2026-12-23).
   const model = props.model.rest?.by === "acts" ? { ...props.model, shown: null } : props.model;
   const o = pageObs(model);
-  const rect = windowOf(props.dress, props.box, o);
+  const rect = windowOf(props.box);
   const tip = useTip({ title: RESTED_WORDS.title, line: words.line(heal) });
   const radius = props.dress?.frame.radius ?? 0;
   return (

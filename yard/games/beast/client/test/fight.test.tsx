@@ -167,7 +167,7 @@ describe("the fight's layout", () => {
     for (const [w, h] of SIZE_GRID) {
       const box = boxAt(w, h);
       const at = `${w}x${h}`;
-      const l = layoutFrom({ box, framed: framedOf(DRESS, box, o), roster: things.map((t) => t.uid), sizes: new Map(things.map((t) => [t.uid, sizeOf(t.enemy)])), stands: new Map(things.map((t) => [t.uid, t.stand])), fallen: [] });
+      const l = layoutFrom({ box, framed: framedOf(DRESS, box), roster: things.map((t) => t.uid), sizes: new Map(things.map((t) => [t.uid, sizeOf(t.enemy)])), stands: new Map(things.map((t) => [t.uid, t.stand])), fallen: [] });
       // Every figure on the stage, every line under its home, the cage and its plate, inside the window.
       for (const t of l.things) expect(inside(t.box, l.window, 1), `${at}: ${t.figure} inside the window`).toBe(true);
       expect(inside(l.cage, l.stage, 1), `${at}: the cage on the stage`).toBe(true);
@@ -206,7 +206,7 @@ describe("the fight's layout", () => {
       for (const [w, h] of [[1728, 934], [1280, 720], [1024, 768]] as const) {
         const box = boxAt(w, h);
         const roster = enemies.map((_, k) => k + 1);
-        const l = layoutFrom({ box, framed: framedOf(DRESS, box, o), roster, sizes: new Map(roster.map((uid, k) => [uid, sizeOf(enemies[k]!, game)])), stands: new Map(roster.map((uid) => [uid, "cage"])), fallen: [] });
+        const l = layoutFrom({ box, framed: framedOf(DRESS, box), roster, sizes: new Map(roster.map((uid, k) => [uid, sizeOf(enemies[k]!, game)])), stands: new Map(roster.map((uid) => [uid, "cage"])), fallen: [] });
         const boxes = l.things.map((t) => t.box).sort((a, b) => a.x - b.x);
         for (const [k, b] of boxes.entries()) {
           const at = `${enemies.join(" ")} at ${w}x${h}`;
@@ -218,7 +218,7 @@ describe("the fight's layout", () => {
 
   it("keeps room below five figures for a full-width bar and wrapped chips above a hand of nine", () => {
     const box = boxAt(1024, 768);
-    const l = layoutFrom({ box, framed: framedOf(DRESS, box, o), roster: [1, 2, 3, 4, 5], sizes: new Map(), stands: new Map(), fallen: [] });
+    const l = layoutFrom({ box, framed: framedOf(DRESS, box), roster: [1, 2, 3, 4, 5], sizes: new Map(), stands: new Map(), fallen: [] });
     for (const t of l.things) {
       const line = l.lines.get(t.uid)!;
       expect(t.box.y + t.box.h).toBeLessThanOrEqual(line.y);
@@ -319,7 +319,7 @@ describe("the fight's layout", () => {
   // bars, every test passed.
   it("lifts the intent of a thing in the cage over the cage's top, clear of its bars", () => {
     const box = boxAt(1440, 900);
-    const l = layoutFrom({ box, framed: framedOf(DRESS, box, o), roster: [1, 2, 3], sizes: new Map(), stands: new Map([[2, "cage"]]), fallen: [] });
+    const l = layoutFrom({ box, framed: framedOf(DRESS, box), roster: [1, 2, 3], sizes: new Map(), stands: new Map([[2, "cage"]]), fallen: [] });
     const caged = l.stands.get(thingFigure(2))!;
     expect(caged.intent.y).toBeLessThanOrEqual(l.cage.y - 6);
     expect(caged.intent.x).toBe(caged.feet.x);
@@ -330,7 +330,7 @@ describe("the fight's layout", () => {
 
   it("gives every thing one home all fight: a loose thing and its line stand where they stood before it ran in", () => {
     const box = boxAt(1440, 900);
-    const lay = (stand: "loose" | "cage") => layoutFrom({ box, framed: framedOf(DRESS, box, o), roster: [1, 2, 3], sizes: new Map(), stands: new Map([[2, stand]]), fallen: [] });
+    const lay = (stand: "loose" | "cage") => layoutFrom({ box, framed: framedOf(DRESS, box), roster: [1, 2, 3], sizes: new Map(), stands: new Map([[2, stand]]), fallen: [] });
     const before = lay("loose");
     const after = lay("cage");
     expect(after.stands.get(thingFigure(1))).toEqual(before.stands.get(thingFigure(1)));

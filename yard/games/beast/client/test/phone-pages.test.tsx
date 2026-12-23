@@ -169,7 +169,7 @@ describe("the run's pages on a phone", () => {
       const rows = Math.max(12, ...map.stops.map((x) => (x.row ?? 0) + 1));
       const perRow = Array.from({ length: rows }, (_, r) => map.stops.filter((x) => (x.row ?? 0) === r).length);
       const choice = choiceParts(model);
-      const l = phoneRunLayout(box.size, { bar: barNeedsOf(o, true), rows, perRow, rested: model.rest?.heal != null, plain: choice.plain.length });
+      const l = phoneRunLayout(box.size, { bar: barNeedsOf(o), rows, perRow, rested: model.rest?.heal != null, plain: choice.plain.length });
       const plan = tagsWith(markup, { "data-plan-across": null });
       expect(plan.length, at(s)).toBe(1);
       near(boxOf(plan[0]!), l.plan, `${at(s)} the plan`);
@@ -198,7 +198,7 @@ describe("the run's pages on a phone", () => {
       const faces = tagsWith(markup, { "data-card-zone": "reward" }).filter((t) => /data-control="face-/.test(t));
       expect(faces.length, at(s)).toBe(parts.cards.length);
       const l = phoneRewardLayout(box.size, {
-        bar: barNeedsOf(o, true),
+        bar: barNeedsOf(o),
         cell: shutInOf(o).length > 0,
         cards: parts.cards.length,
         paid: o.paid !== undefined,
@@ -227,7 +227,7 @@ describe("the run's pages on a phone", () => {
       const parts = shopParts(model);
       const trays = tagsWith(markup, { "data-tray": null });
       expect(trays.length, at(s)).toBe(parts.trays.length);
-      const l = phoneShopLayout(box.size, { bar: barNeedsOf(o, true), trays: parts.trays.length });
+      const l = phoneShopLayout(box.size, { bar: barNeedsOf(o), trays: parts.trays.length });
       // Each stands in its own hatch, measured from the machine's window, where the first one is.
       const hatch = (i: number): Rect => l.parts.find((p) => p.name === `tray ${i + 1}`)!.r;
       for (const [i, t] of trays.entries()) {

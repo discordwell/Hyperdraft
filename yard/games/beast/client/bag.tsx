@@ -5,12 +5,10 @@
 import type { CSSProperties } from "react";
 import type { Game, Observation } from "../../../packages/core/src/index.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { bagOver, freeCards } from "../mechanics/cage/bag.ts";
 import { gameAt } from "./acts.ts";
 import { doorsNote } from "./behind.ts";
-import { CONTROL, VALUE } from "./shape.tsx";
 
 type RunSeen = Pick<Observation, "run">;
 
@@ -72,12 +70,6 @@ export function deckSays(o: RunSeen, fight = false): { readonly count: string; r
   const b = bagOf(o);
   const tip = b === null ? { title: `Your deck, ${n} cards`, line: DECK_LINE } : { ...bagTip(b), line: `${DECK_LINE} ${bagTip(b).line}` };
   return { count: deckCount(o, fight), tip, label: b === null ? `Deck: ${n} cards` : `Deck: ${b.over === 0 ? `${n} of ${b.free} free` : `${n} cards, ${b.over} over`}` };
-}
-
-/** The deck on the bar, which opens its drawer. */
-export function DeckItem(props: { readonly o: RunSeen; readonly open: () => void; readonly fight?: boolean }) {
-  const { count, label, tip } = deckSays(props.o, props.fight);
-  return <BarItem glyph="deck" n={count} valueOf={VALUE.deck} label={label} control={CONTROL.deck} onClick={props.open} tip={tip} />;
 }
 
 /** The words of a `BagLine`, for the phone's layouts too, which keep them their room: at the first stop, the rule before them. */

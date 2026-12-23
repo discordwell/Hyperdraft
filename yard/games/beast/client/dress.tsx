@@ -1,8 +1,8 @@
 // How beast dresses its pages (packages/shell/src/game.ts `Frame`, `BarDress`, `Caption`; ask T6-video-bar): every
-// page is his video as it is watched, on a made-up video site that has no name (the packet, section 2). The window the
-// pages stand in, the run bar's dress (the host's face, an eye and a count, his thumbs-up, a bell and the subscribed,
-// the act as the video's chapter, the Route line), the lines said over a fight as the video's captions, the video's own
-// marks on the picture (its timeline in chapters, his channel's mark, its darkened foot), the next-video disc in the
+// page is the picture of his own camera, for a made-up video site that has no name (the packet, section 2). What stands
+// in the picture's corners (an eye and a count, his thumbs-up, a bell and the subscribed, the act as the video's
+// chapter, the Route line; finder.tsx draws them), the lines said over a fight as the video's captions, the video's own
+// marks on the picture (its timeline in chapters, its darkened foot), the next-video disc in the
 // end-turn control, and his chalk joke pointing at New Run on the cover. What the screen checks read is the shell's
 // (`screen.dress` holds it); how it looks is the skin's and this file's.
 //
@@ -10,8 +10,7 @@
 // and its rivets are drawn here once (`DiscFace`). The bar's counts each anchor a tooltip (LN230).
 //
 // 2026-12-10, beast LN18, the owner's example, loose, built first as given: "You could make it look like a video and
-// your protagonist is the beast of [the video site]." Every page stands in the player window, under the video's own
-// bar, and the Beast's face is the host's.
+// your protagonist is the beast of [the video site]." Since 2026-12-23 the frame is the camera's (`frame`).
 //
 // Nobody's site (LN24, B5.26): no name, no red, no rounded box with a white triangle (the disc is round steel and the
 // triangle is chalk), no row of views and likes under the picture, nothing in the dress that looks pressable or fires.
@@ -22,12 +21,10 @@
 import type { ReactNode } from "react";
 import type { Game, Line, Observation } from "../../../packages/core/src/index.ts";
 import type { Speaker } from "../../../packages/lint/src/story/types.ts";
-import type { BarDress, DesignBox, DressItem, Frame, ProgressLine } from "../../../packages/shell/src/game.ts";
+import type { BarDress, DressItem, Frame, ProgressLine } from "../../../packages/shell/src/game.ts";
 import { ATTR, CAPTION_WORDS } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
-import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
-import { PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { story } from "../bible/story.ts";
 import { sceneOf } from "../content/fights.ts";
 import { game } from "../content/index.ts";
@@ -39,9 +36,7 @@ import { inQuiet } from "./quiet.ts";
 import { ART, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { DEEP_CELLS } from "./skin/brush.ts";
-import { BAR_H } from "./table.tsx";
-import { LOOK, wholePicture } from "./look.ts";
-import { PHONE } from "../../../packages/shell/src/theme/css.ts";
+import { wholePicture } from "./corners.ts";
 
 /** A line as a caption draws it (the shell's `Captions`): who says it (null: the line above's), and the line. */
 export type { Said };
@@ -62,8 +57,6 @@ export type Dress = {
    * no words that takes no pointer.
    */
   timeline?(share: number, width: number, held?: number, parts?: number, coming?: number): ReactNode;
-  /** His channel's mark in the picture's corner, as a video wears its maker's: a picture `size` wide, no pointer. */
-  mark?(size: number): ReactNode;
   /** The picture darkened toward its foot, as a player's is, drawn over the stage's foot `width` wide: dress, no pointer. */
   foot?(width: number): ReactNode;
 };
@@ -96,27 +89,13 @@ export const INKS = {
 
 // ---- the window -------------------------------------------------------------------------------------------------------
 
-/** The player window's margin on the site's page, and its corners, in design px (frame.py `INSET`, `RADIUS`). */
-const INSET = 10;
-const RADIUS = 22;
-
-/** The dressed bar's height: the run bar's, and the Route line under it (the views lay the bar out to this height). */
-export const DRESSED_BAR = BAR_H + PROGRESS_H;
-
 /**
- * The picture's window on the site's paper page: under the dressed bar, with a strip of the page between, and a margin
- * of the page round its other three sides. A window round the picture, never a viewfinder over it (packet, section 2).
+ * The picture goes to the window's edges on every page and at every size: it is his own camera's, and what the strip on
+ * top held stands in its four corners (finder.tsx). Asked for so, 2026-12-23 ("NO STRIP ON TOP. The four corners of a
+ * viewfinder"), and it overrules the packet's section 2, which had a window round the picture and never a viewfinder over
+ * it. What stays of that: no filter, no grid of feeds, no lines on the picture but the four corners.
  */
-const frame: Frame = {
-  window: (box: DesignBox) => {
-    if (LOOK !== null) return wholePicture(box);
-    // A phone has no page round its video: the window is the whole page under the bar (the kit's stage 2, 2026-12-19).
-    if (box.form === "phone") return { x: 0, y: PHONE.bar, w: box.size.w, h: box.size.h - PHONE.bar };
-    const y = DRESSED_BAR + Math.round(INSET * 0.6);
-    return { x: INSET, y, w: box.size.w - 2 * INSET, h: box.size.h - y - INSET };
-  },
-  radius: LOOK === null ? RADIUS : 0,
-};
+const frame: Frame = { window: wholePicture, radius: 0 };
 
 // ---- the bar's dress ----------------------------------------------------------------------------------------------------
 
@@ -489,21 +468,6 @@ export function Timeline(props: { readonly share: number; readonly width: number
 const CHAPTER_GAP = 4;
 const CHAPTERS_MOST = 12;
 
-/**
- * His channel's mark in the picture's top corner, as a video wears its maker's (LN18, LN26): his face on a disc, faint,
- * a picture that takes no pointer and says nothing. Anyone's (LN24): no real site's or person's mark.
- */
-export function ChannelMark(props: { readonly size: number }) {
-  return (
-    <span {...{ [ATTR.dress]: "item" }} data-channel-mark="" aria-hidden="true" style={{ display: "block", width: props.size, height: props.size, borderRadius: "50%", overflow: "hidden", opacity: 0.55, border: `2px solid ${INKS.steelRing}`, boxSizing: "border-box", pointerEvents: "none" }}>
-      <Art artKey={ART.face} w={props.size - 4} h={props.size - 4} fit="cover" />
-    </span>
-  );
-}
-
-/** The channel mark's size and its inset from the picture's corner, in design px. */
-export const MARK = { size: 44, inset: 14 } as const;
-
 /** The picture darkened toward its foot (`Dress.foot`), standing on the stage's foot: under its figures' plates. */
 export function PlayerFoot(props: { readonly width: number }) {
   return <span {...{ [ATTR.dress]: "item" }} data-player-foot="" aria-hidden="true" style={{ position: "absolute", left: 0, top: -FOOT_H, width: props.width, height: FOOT_H, pointerEvents: "none", display: "block", background: `linear-gradient(to bottom, transparent, ${INKS.shade})` }} />;
@@ -545,6 +509,5 @@ export const DRESS: Dress = {
   middle: (o, act = o.run.act) => <Chapter act={act} place={placeOf(act, gameAt(o))} />,
   captions,
   timeline: (share, width, held, parts, coming) => <Timeline share={share} width={width} {...(held === undefined ? {} : { held })} {...(parts === undefined ? {} : { parts })} {...(coming === undefined ? {} : { coming })} />,
-  mark: (size) => <ChannelMark size={size} />,
   foot: (width) => <PlayerFoot width={width} />,
 };

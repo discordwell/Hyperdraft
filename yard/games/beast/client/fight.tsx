@@ -74,15 +74,14 @@ import { CagePay, CellPay, CountPay } from "./pay.tsx";
 import { Mores, RungTag, idleSign, sleeps } from "./one-hand.tsx";
 import { Twice } from "./twice.tsx";
 import type { Dress, Said } from "./dress.tsx";
-import { DRESS, INKS, MARK, TIMELINE_H, givenBack } from "./dress.tsx";
+import { DRESS, INKS, TIMELINE_H, givenBack } from "./dress.tsx";
 import { FallenSpots } from "./fallen.tsx";
 import { BOSSES_LATER, gameAt } from "./acts.ts";
 import { lastDoor, slamFor } from "./last-door.ts";
-import { DeckItem, deckCount, deckSays } from "./bag.tsx";
-import { DeskBar } from "./desk-bar.tsx";
+import { deckSays } from "./bag.tsx";
 import { Finder, Shade } from "./finder.tsx";
 import { UNDER_RAIL } from "./hang.ts";
-import { HEAD, LOOK } from "./look.ts";
+import { HEAD } from "./corners.ts";
 import { HANGS, HUNG_CSS, Peg, Rail, comesForward, hangs, useSwings } from "./rail.tsx";
 import type { Raised } from "./raised.tsx";
 import { Fingers, Rot, behindAt } from "./behind.tsx";
@@ -297,7 +296,7 @@ function trophyRoom(shelf: HTMLElement): number | null {
 /**
  * The trophies the run holds, in the run bar (on every page): each a small picture that says its name and what it does
  * when pointed at, as many as the bar has room for, and the rest in one chip that names each behind its hover. Fitted
- * before the page is painted, and again when the bar's width changes. The bar keeps the chip its room (desk-bar.tsx).
+ * before the page is painted, and again when the bar's width changes. The row under the battery keeps the chip its room (corners.ts `headOf`).
  */
 export function Held(props: { readonly o: Observation }) {
   const relics = props.o.run.relics;
@@ -371,12 +370,11 @@ export function LeftBehind(props: { readonly o: Observation }) {
 
 // ---- small parts -------------------------------------------------------------------------------------------------------
 
-/** Where his plate's row of statuses stands, under its health row (the shell's Plate: 3 padding, a 22 row, a 5 gap, 27 tall). */
-export const plateRowOf = (plate: Rect): Rect => ({ x: plate.x + 6, y: plate.y + 30, w: plate.w - 12, h: 27 });
+/** The row at his feet: what he carries stands in it (his health is the battery at the picture's corner). */
+export const plateRowOf = (plate: Rect): Rect => ({ x: plate.x + 6, y: plate.y + 4, w: plate.w - 12, h: 27 });
 
 /**
- * Where his dares stand: one dare, while he has no status, on his plate's row of statuses, which is his and stood empty;
- * else over his plate, as before. Regression (G2 r1 p1, the looker-screen, 2026-12-17): the dare's chip stood on his feet,
+ * Where his dares stand: one dare, while he has no status, in the row at his feet, which stands empty then; else over it. Regression (G2 r1 p1, the looker-screen, 2026-12-17): the dare's chip stood on his feet,
  * over his figure, above a plate whose row of statuses stood empty in every fight.
  */
 export function daresAt(l: Pick<FightLayout, "heroPlate" | "dares">, statuses: number, chips: number): Rect {
@@ -1895,12 +1893,11 @@ export function watchPointed(win: Pick<EventTarget, "addEventListener" | "remove
  * his crown at 1024, and a wrap left a word alone on a line.
  */
 export function captionSpot(l: Pick<FightLayout, "window">, figures: readonly Stand[], said: readonly Said[] = []): CSSProperties {
-  // In the look being tried (look.ts) they stand in the free middle between the two top corners.
-  const left = l.window.x + (LOOK === null ? 16 : 390);
+  // In the free middle between the picture's two top corners.
+  const left = l.window.x + CORNERS.left;
   const top = l.window.y + 12;
   const things = figures.filter((f) => f.id !== HERO);
-  // Clear of his channel's mark in the picture's top right corner (dress.tsx `ChannelMark`).
-  const wide = LOOK === null ? l.window.w - 32 - MARK_ROOM : l.window.w - 390 - 520;
+  const wide = l.window.w - CORNERS.left - CORNERS.right;
   const rows = captionRows(said, wide);
   const clear = (box: Rect): boolean =>
     rows.every((w, i) => {
@@ -1909,7 +1906,7 @@ export function captionSpot(l: Pick<FightLayout, "window">, figures: readonly St
     });
   const keep = [...things.map((f) => ({ x: f.intent.x - INTENT_REACH, y: f.intent.y - INTENT_ROOM, w: 2 * INTENT_REACH, h: INTENT_ROOM })), ...figures.filter((f) => f.id === HERO).map(headOf)];
   if (said.length > 0 && keep.every(clear)) return { position: "absolute", left, width: wide, top, flexDirection: "row", flexWrap: "wrap", justifyContent: "center", alignItems: "flex-start", textWrap: "balance" };
-  const right = Math.min(l.window.x + l.window.w - 16 - MARK_ROOM, ...things.map((f) => f.intent.x - CAPTION_CLEAR));
+  const right = Math.min(l.window.x + l.window.w - CORNERS.right, ...things.map((f) => f.intent.x - CAPTION_CLEAR));
   if (right - left >= CAPTION_LEAST) return { position: "absolute", left, width: right - left, top, alignItems: "flex-start", textWrap: "balance" };
   return { position: "absolute", left, width: wide, top, textWrap: "balance" };
 }
@@ -1951,8 +1948,8 @@ export function lensSpot(l: Pick<FightLayout, "window" | "stage">, figures: read
   const intents = figures.filter((f) => f.id !== HERO).map((f) => ({ x: f.intent.x - INTENT_REACH, y: f.intent.y - INTENT_ROOM, w: 2 * INTENT_REACH, h: INTENT_ROOM }));
   const keep = [...captions, ...bodies, ...intents];
   const apart = (a: Rect, b: Rect): boolean => a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
-  const x = l.stage.x + MARK.inset;
-  const tops = [l.stage.y + (LOOK === null ? MARK.inset : HEAD), ...captions.map((c) => c.y + c.h + CAPTION_GAP)];
+  const x = l.stage.x + 14;
+  const tops = [l.stage.y + HEAD, ...captions.map((c) => c.y + c.h + CAPTION_GAP)];
   for (const y of tops)
     for (let w = Math.round(LENS.first + (LENS.most - LENS.first) * grown); w >= LENS.least; w -= 4) {
       const box = { x, y, w, h: w, grown };
@@ -1971,8 +1968,8 @@ export function lensOn(o: Observation, g: Game = gameAt(o)): number | null {
   return runsLast && o.screen.case.id === lastCaseOf(g, o)?.id ? null : lensGrown(o.run.act, o.run.day);
 }
 
-/** The room the channel mark takes from the captions' right: the mark, its inset, and a gap. */
-const MARK_ROOM = MARK.size + MARK.inset - 16 + 8;
+/** What the picture's two top corners take of its width from the captions between them. */
+const CORNERS = { left: 390, right: 520 } as const;
 
 /** How far left of a thing's intent the captions keep (its chips stand centred on it), and the least room on his side. */
 export const CAPTION_CLEAR = 90;
@@ -2455,42 +2452,23 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     >
       {/* The ring round a thing is its look under the pointer (`AimRing`), with no second one inside it. */}
       {lifted !== null && <style>{"@media (hover: hover) { button[data-figure-tip]:hover:not(:focus-visible), button[data-plate-play]:hover:not(:focus-visible) { outline: none; } }"}</style>}
-      {LOOK !== null ? (
-        <Finder
-          o={barObs}
-          dress={dress}
-          act={chapterAct(m)}
-          size={l.size}
-          live={hp > 0}
-          plate={{ ...heroModel, statuses: [] }}
-          money={{ gold: o.run.gold, tip: { title: `${o.run.gold} prize money`, line: PRIZE_LINE } }}
-          deck={{ ...deckSays(o, true), open: () => send({ kind: "drawer", open: "deck" }) }}
-          held={<Held o={o} />}
-          counts={<LeftBehind o={o} />}
-          map={o.run.map === undefined ? null : { tip: { title: "The map", line: MAP_LINE }, here: false, open: () => send({ kind: "drawer", open: "map" }) }}
-        />
-      ) : <DeskBar
+      <Finder
         o={barObs}
         dress={dress}
         act={chapterAct(m)}
-        w={l.bar.w}
-        style={{ ...at(l.bar) }}
-        counts={[o.run.gold, behindCount(gameAt(o), o)]}
-        deck={deckCount(o, true)}
-        left={<BarItem glyph="prize" n={o.run.gold} valueOf={VALUE.prize} label={`Prize money ${o.run.gold}`} tip={{ title: `${o.run.gold} prize money`, line: PRIZE_LINE }} />}
-        right={
-          <>
-            <DeckItem o={o} open={() => send({ kind: "drawer", open: "deck" })} fight />
-            <Held o={o} />
-            <LeftBehind o={o} />
-            {o.run.map !== undefined && <BarItem glyph="map" valueOf={undefined} label="Map" control={CONTROL.map} onClick={() => send({ kind: "drawer", open: "map" })} tip={{ title: "The map", line: MAP_LINE }} />}
-          </>
-        }
-      />}
+        size={l.size}
+        live={hp > 0}
+        plate={{ ...heroModel, statuses: [] }}
+        money={{ gold: o.run.gold, tip: { title: `${o.run.gold} prize money`, line: PRIZE_LINE } }}
+        deck={{ ...deckSays(o, true), open: () => send({ kind: "drawer", open: "deck" }) }}
+        held={<Held o={o} />}
+        counts={<LeftBehind o={o} />}
+        map={o.run.map === undefined ? null : { tip: { title: "The map", line: MAP_LINE }, here: false, open: () => send({ kind: "drawer", open: "map" }) }}
+      />
       {/* The picture darkened toward its foot, as a player's is (LN26): dress, under every line and intent. */}
       {dress?.foot !== undefined && <div aria-hidden="true" style={{ position: "absolute", left: l.stage.x, top: l.stage.y + l.stage.h, width: l.stage.w, height: 0, pointerEvents: "none" }}>{dress.foot(l.stage.w)}</div>}
       <FloorOn backdrop={backdrop} stage={l.stage} window={l.window} radius={dress?.frame.radius ?? 0} />
-      {LOOK !== null && <Shade ground={floorOf(backdrop).far} w={l.size.w} words={HEAD} />}
+      <Shade ground={floorOf(backdrop).far} w={l.size.w} words={HEAD} />
       <div data-room="" data-at-once="" {...(aim === null ? {} : { [TAKES_CLICKS]: "" })} style={{ display: "contents", ...inCut(cut) }} onClick={(e) => {
         if (freeAim === null || !roomClick(e.target)) return;
         e.preventDefault();
@@ -2500,8 +2478,6 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {lit && <RoomLit rect={{ x: l.stage.x, y: l.stage.y, w: l.stage.w, h: l.bandTop - l.stage.y }} over={drag !== null && drag.over !== null} />}
       {/* The stage takes a card with no target dropped on it. */}
       <div data-drop={DROP.stage} aria-hidden="true" style={{ ...at(l.stage), pointerEvents: "none" }} />
-      {/* His channel's mark in the picture's top corner, faint: the fight is his video (LN18, LN26). A picture, never a control. */}
-      {LOOK === null && dress?.mark !== undefined && <div aria-hidden="true" style={{ position: "absolute", left: l.stage.x + l.stage.w - MARK.size - MARK.inset, top: l.stage.y + MARK.inset, pointerEvents: "none" }}>{dress.mark(MARK.size)}</div>}
       {/* SCP-3125 on his lens, from Act 2 on: a picture, never a control (`lensSpot`). */}
       {lens !== null && <OnLens lens={lens} first={firstOn} onLands={() => send({ kind: "local", msg: { t: "heard", what: "marks" } })} />}
       {/* His camera set down on the floor, pointed at him: the fight is his video (LN18, LN26). A picture, never a control. */}
@@ -2529,12 +2505,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const s = l.stands.get(thingFigure(c.into ?? c.uid));
         return s === undefined ? null : <ComingSpot key={`next-${c.uid}`} comer={c} says={comingLine(cageOf(o), c)} box={figureBox(s, c.enemy, played)} over={s.intent} />;
       })}
-      {/* One row high while its second would stand empty: it was seen as a white half from every fight's first second (the coordinator, 2026-12-23). */}
-      {LOOK === null ? (
-        <Plate plate={heroModel} name="You" rect={l.heroPlate} emptyRow={dareOnPlate(heroModel.statuses.length, dareChips)} style={lowPlate(hp, o.run.maxHp)} />
-      ) : (
-        heroModel.statuses.length > 0 && <div className="plate" style={{ ...at(l.heroPlate), height: undefined, width: undefined, padding: 4, zIndex: "var(--z-live)" }}><StatusRow figure={HERO} statuses={heroModel.statuses} u={1} /></div>
-      )}
+      {/* What he carries, at his feet; no plate stands empty there (the coordinator, 2026-12-23). */}
+      {heroModel.statuses.length > 0 && <div className="plate" style={{ ...at(l.heroPlate), height: undefined, width: undefined, padding: 4, zIndex: "var(--z-live)" }}><StatusRow figure={HERO} statuses={heroModel.statuses} u={1} /></div>}
       <div data-tip-clear="" aria-hidden="true" style={{ ...at(l.heroPlate), pointerEvents: "none" }} />
       {/* A hand card's note lies clear of the cage it changes (asked 2026-12-23). */}
       {peek !== null && <div data-tip-clear="" aria-hidden="true" style={{ ...at(l.cage), pointerEvents: "none" }} />}
@@ -2548,7 +2520,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           </span>
         </div>
       )}
-      {preview !== null && <HeroAfter preview={preview} block={v?.block ?? enc.block} hp={hp} plate={LOOK !== null && l.battery !== undefined ? { ...l.battery, y: l.battery.y + l.battery.h + 62 } : l.heroPlate} />}
+      {preview !== null && <HeroAfter preview={preview} block={v?.block ?? enc.block} hp={hp} plate={{ ...l.battery, y: l.battery.y + l.battery.h + 62 }} />}
       {/* No number of the fight before the replay has dealt it (the recipe, step 6: a step that cuts to a fight through
           another cut draws its page before the fight's start folds in). */}
       <CardBox cards={held.box} next={nextHand} spot={boxSpot(l, false)} o={o} />

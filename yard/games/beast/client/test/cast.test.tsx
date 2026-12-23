@@ -85,7 +85,7 @@ describe("the Beast in a fight", () => {
     const past = SIZE_GRID.map(([w, h]) => {
       const box = boxFor({ w, h });
       if (!box.ok) throw new Error(`no box at ${w} by ${h}`);
-      const l = layoutFrom({ box: box.box, framed: framedOf(DRESS, box.box, o), roster: [1], sizes: new Map(), stands: new Map(), fallen: [] });
+      const l = layoutFrom({ box: box.box, framed: framedOf(DRESS, box.box), roster: [1], sizes: new Map(), stands: new Map(), fallen: [] });
       const at = l.stands.get(HERO)!;
       return { size: `${w} by ${h}`, px: Math.round(l.stage.x - (at.feet.x + left * at.height * DRAWN)) };
     });

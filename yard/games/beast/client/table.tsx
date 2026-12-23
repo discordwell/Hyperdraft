@@ -22,7 +22,6 @@ import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StageScene, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import { handRow } from "../../../packages/shell/src/ui/hand.ts";
-import { PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { boxFor } from "../../../packages/shell/src/layout/screens.ts";
 import { foeOrder, movesAhead } from "../../../packages/wiki/src/behaviour.ts";
 import { LAST_TURN, ON_LAST_TURN } from "../content/act3/script.ts";
@@ -68,7 +67,7 @@ import { phoneFightLayout } from "./phone/fight.tsx";
 import { wrap } from "./phone/rect.tsx";
 import { firstSentence } from "./plate-signs.ts";
 import { UNDER_RAIL } from "./hang.ts";
-import { HAND, HEAD, LOOK, corners } from "./look.ts";
+import { HAND, HEAD, corners } from "./corners.ts";
 
 export { HERO };
 /** A thing's figure id: the template's name for `thingFigure`, kept for the files that read it (beats, facts, views). */
@@ -364,9 +363,8 @@ export function rosterOf(m: Pick<Model, "obs" | "shown" | "view">): readonly num
 
 // ---- where things stand ------------------------------------------------------------------------------------------------
 
-/** The band at the page's foot: its height, the piles' column at its left and the ends' column at its right. */
+/** The band at the page's foot: its height, and the ends' column at its right. */
 export const BAND_H = 214;
-export const HAND_X = 80;
 export const END_COLUMN = 312;
 /** UNDO's column at the band's right edge, beside the ends of the turn. */
 export const UNDO_W = 60;
@@ -438,14 +436,13 @@ const PLATE_ROOM = UNDER_FEET + PLATE_H + 6;
 /** Between two homes, and between the last and the window's edge. */
 const GAP = 12;
 const EDGE = 16;
-/** What an intent's chips stand in over a head, and the room the line said over the stage keeps at the window's top. */
+/** What an intent's chips stand in over a head. */
 const INTENT_H = 34;
 /** An intent's chips, as far as they reach each side of its centre and above its foot (the captions and the fallen keep clear of them). */
 export const INTENT_REACH = 70;
 export const INTENT_ROOM = 40;
-const CAPTION_ROOM = 58;
 /** The Beast's height at most, in design px, and a thing's beside his where the style gives none. */
-const HERO_TALLEST = 400;
+const HERO_TALLEST = 440;
 const THING_SCALE = 0.9;
 /**
  * Where the stage's parts stand across the window, as shares of its width: his feet; the open cage, between him and the
@@ -467,10 +464,9 @@ const BOX_HALF = 0.3;
 /** The run bar's height on a page with no dress. */
 export const BAR_H = 36;
 
-/** The layout a page of the run stands in: its window and the dressed bar's height over it, or none. */
-export function framedOf(dress: Dress | null, box: DesignBox, o: Observation): { readonly window: Rect; readonly bar: number } | null {
-  if (dress === null) return null;
-  return { window: dress.frame.window(box), bar: LOOK !== null && box.form !== "phone" ? 0 : BAR_H + (dress.bar(o).progress === undefined ? 0 : PROGRESS_H) };
+/** The layout a page of the run stands in: its window, and the height of a bar over it, which the dress has not; or none. */
+export function framedOf(dress: Dress | null, box: DesignBox): { readonly window: Rect; readonly bar: number } | null {
+  return dress === null ? null : { window: dress.frame.window(box), bar: 0 };
 }
 
 /** A figure's place on the stage: its feet, its height, and where its intent's chips stand. */
@@ -493,8 +489,8 @@ export type FightLayout = Layout & {
   readonly ground: number;
   /** His plate (health, Block, statuses) under his feet. */
   readonly heroPlate: Rect;
-  /** Where his health stands as the battery, in the look that is being tried (look.ts). */
-  readonly battery?: Rect;
+  /** Where his health stands: the battery at the picture's top right (corners.ts). */
+  readonly battery: Rect;
   /** Each figure's feet, height and intent point, by figure id: the hero and every thing. */
   readonly stands: ReadonlyMap<FigureId, Stand>;
   /** Each thing's line under its home, by uid: the same all fight. */
@@ -633,12 +629,11 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
   const win: Rect = i.framed?.window ?? { x: 0, y: bar.h, w: W, h: H - bar.h };
   const { w } = win;
   const slot = slotOf(i.box.size);
-  // In the look that is being tried (look.ts) the picture goes to the edges, and what stands in its corners has its own room.
-  const tried = LOOK !== null;
-  const head = tried ? HEAD : CAPTION_ROOM;
-  const handX = tried ? HAND.left : HAND_X;
-  const endColumn = tried ? END_COLUMN - HAND.right : END_COLUMN;
-  const corner = tried ? corners(i.box.size) : null;
+  // What stands in the picture's four corners has its own room (corners.ts).
+  const head = HEAD;
+  const handX = HAND.left;
+  const endColumn = END_COLUMN - HAND.right;
+  const corner = corners(i.box.size);
   // The band grows with its cards.
   const bandH = BAND_H + slot.h - SLOT.h;
   const bandTop = win.y + win.h - bandH;
@@ -650,7 +645,7 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
   const ground = stage.y + stage.h - UNDER_FEET;
   // A figure's head and its intent stay under the line said over the stage.
   const tallest = Math.max(80, ground - (stage.y + head + INTENT_H + 12));
-  const heroH = Math.min(tried ? HERO_TALLEST + 40 : HERO_TALLEST, stage.h * 0.78, tallest);
+  const heroH = Math.min(HERO_TALLEST, stage.h * 0.78, tallest);
   // The next move of one that hops stands over its head in the air (`FigureSize.air`), on the floor too, so it stays put.
   const stand = (id: FigureId, x: number, height: number, air = 0, y = ground): Stand => ({ id, feet: { x, y }, height, intent: { x, y: y - height * (1 + air) - 12 } });
   const cageFrom = win.x + w * ACROSS.cageFrom;
@@ -836,17 +831,17 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
     // The piles' column: the draw pile and the discard pile; the cards out this turn, face up (2.2); the cards used up.
     // The cards out stand a tag's height under the discard pile, so a card's tag never covers its name under NAMES
     // (T7 r10 p1, looker-screen 10, 2026-12-15: the top card's tag covered the "A" of DISCARD at 1280).
-    ...(corner === null ? {} : { battery: corner.battery }),
-    piles: corner !== null ? pilesOver(corner.money, bandTop) : { draw: { x: win.x + 8, y: bandTop + 8, w: HAND_X - 16, h: 34 }, discard: { x: win.x + 8, y: bandTop + 44, w: HAND_X - 16, h: 34 }, played: { x: win.x + 8, y: bandTop + 82 + TAG_ABOVE, w: HAND_X - 16, h: OUT_CARD.h + 4 } },
-    exhausted: corner !== null ? { x: corner.money.x + 58, y: corner.money.y - 50, w: corner.money.w - 58, h: 34 } : { x: win.x + 8, y: bandTop + 86 + TAG_ABOVE + OUT_CARD.h, w: HAND_X - 16, h: 34 },
+    battery: corner.battery,
+    piles: pilesOver(corner.money, bandTop),
+    exhausted: { x: corner.money.x + 58, y: corner.money.y - 50, w: corner.money.w - 58, h: 34 },
     camera,
     // On the rail every card hangs from its upper edge, however tall it is.
-    slots: (count) => handSlots(count, handW, tried && count >= HAND.many ? { ...slot, gap: HAND.tight } : slot).map((r) => ({ ...r, y: 0 })),
+    slots: (count) => handSlots(count, handW, count >= HAND.many ? { ...slot, gap: HAND.tight } : slot).map((r) => ({ ...r, y: 0 })),
   };
   return { layout, floor };
 }
 
-/** The piles in the look that is being tried: one under the other between the rail and the tape's counter. */
+/** The piles: one under the other between the rail and the tape's counter. */
 function pilesOver(money: Rect, bandTop: number): FightLayout["piles"] {
   const { x, w } = money;
   return {
@@ -946,12 +941,12 @@ const laidIn = (dress: Dress | null): LayoutOf => {
     // His own door shuts on the Doorman where he stands, and nothing on the floor moves for it till he is out of that cell (`layoutWith`).
     const own = ownKey(m);
     const stays = own !== null && own.loose && !own.out ? own.uid : null;
-    const input: LayoutInput = { box, framed: framedOf(dress, box, o), roster, sizes: sizesOf(m), stands: new Map(roster.map((uid) => [uid, uid === stays ? "loose" : standOf(m, uid)])), atDoor: atTheDoor(turnShown(m)?.cage ?? cageOf(o)), gap: (turnShown(m)?.cage ?? cageOf(o))?.gap, sideDoor: new Map(comersOf(m).flatMap((c) => (c.door ? [[c.into ?? c.uid, c.into === null ? "waits" : "in"] as const] : []))), cells: cellGroups(m).filter((c) => stays === null || !c.includes(stays)), pairs: cageOf(o)?.pairs, oneHand: cageOf(o)?.oneHand, fallen: fallenOf(m), aside, ...(inTheYard(o) && !inTheRoom(m) ? { roomDoor: figureReach(ROOM_DOOR_ART) } : {}) };
+    const input: LayoutInput = { box, framed: framedOf(dress, box), roster, sizes: sizesOf(m), stands: new Map(roster.map((uid) => [uid, uid === stays ? "loose" : standOf(m, uid)])), atDoor: atTheDoor(turnShown(m)?.cage ?? cageOf(o)), gap: (turnShown(m)?.cage ?? cageOf(o))?.gap, sideDoor: new Map(comersOf(m).flatMap((c) => (c.door ? [[c.into ?? c.uid, c.into === null ? "waits" : "in"] as const] : []))), cells: cellGroups(m).filter((c) => stays === null || !c.includes(stays)), pairs: cageOf(o)?.pairs, oneHand: cageOf(o)?.oneHand, fallen: fallenOf(m), aside, ...(inTheYard(o) && !inTheRoom(m) ? { roomDoor: figureReach(ROOM_DOOR_ART) } : {}) };
     if (box.form !== "phone") return layoutFrom(input);
     // A phone's box lays the same parts out for a finger (phone/fight.tsx), the fallen carried from the desk's floor.
     const laid = (x: LayoutInput) => phoneFightLayout(x, (floor) => (x.fallenShares === undefined ? fallenPlaces(x.fallen, floor) : fallenCarried(x.fallen, floor, x.fallenShares)));
     if (input.fallen.length === 0 || !FALLEN_FLOOR.ok) return laid(input);
-    const { floor } = deskFight({ ...input, box: FALLEN_FLOOR.box, framed: framedOf(dress, FALLEN_FLOOR.box, o), fallen: [] });
+    const { floor } = deskFight({ ...input, box: FALLEN_FLOOR.box, framed: framedOf(dress, FALLEN_FLOOR.box), fallen: [] });
     return laid({ ...input, fallenShares: fallenShares(fallenPlaces(input.fallen, floor), floor) });
   };
 };

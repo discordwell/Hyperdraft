@@ -16,7 +16,6 @@ import { Card } from "../pictured.tsx";
 import { CardsCell, shutInOf } from "../offer.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { shortOf, whyNot } from "../../../../packages/shell/src/ui/refused.ts";
-import { BarItem, RunBar } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
@@ -27,14 +26,13 @@ import { placeOf, route as dressRoute } from "../dress.tsx";
 import { raisedOf } from "../raised.tsx";
 import { MAP_LINE, PILE_TIPS, PRIZE_LINE, pileTip, RESTED_CHIP } from "../fight.tsx";
 import { PhoneFinder } from "../finder.tsx";
-import { LOOK } from "../look.ts";
 import { Machine, machineInside } from "../machine.tsx";
 import { RestRoom } from "../rest-room.tsx";
 import { Storeroom } from "../storeroom.tsx";
 import type { Tray } from "../trays.tsx";
 import { MiniThing, SHORT, TrophyFace, lampOver, thingName, trayCards, trayName } from "../trays.tsx";
 import { gameAt, ruthHeld } from "../acts.ts";
-import { BagInButton, BagLine, DeckItem, bagWords, deckSays, planNote } from "../bag.tsx";
+import { BagInButton, BagLine, bagWords, deckSays, planNote } from "../bag.tsx";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, DoorsNote, LOCKED_UP, PlanAcross, PlanKey, blockFit, cellTip, layerOf, moreCells } from "../grid.tsx";
 import { chapterAct } from "../seam.ts";
 import type { Lit } from "../lights-up.tsx";
@@ -47,7 +45,7 @@ import { cardNumbers, faceOf, forThisFight, pageObs, pileCards, presentedHand, r
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Gone, Offered, TakeOutState } from "../views.tsx";
-import { ASPECT, MapButton, keptWhy, MadeMark, madeTip, useStudyPlaces, bonusTaken, bonusTip, takenWords, PILE_EMPTY, ThisFight, deckGroups, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, leaveTip, PurseAt, SHOP_HEADING, TakeOutDeck, notNow, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, rewardHeading, lockerSign, rewardParts, betterOf, machineDoes, useShopParts, useStood, studyAll, PAGE_WORK, workOf, studyHeading, studyLeft, studyParts, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts, restOf, route } from "../views.tsx";
+import { ASPECT, usePurseWaits, keptWhy, MadeMark, madeTip, useStudyPlaces, bonusTaken, bonusTip, takenWords, PILE_EMPTY, ThisFight, deckGroups, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, leaveTip, PurseAt, SHOP_HEADING, TakeOutDeck, notNow, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, rewardHeading, lockerSign, rewardParts, betterOf, machineDoes, useShopParts, useStood, studyAll, PAGE_WORK, workOf, studyHeading, studyLeft, studyParts, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts, restOf, route } from "../views.tsx";
 import type { BonusOffered, BonusTaken } from "../views.tsx";
 import { TO_WIKI, thingAttr, trophyPage } from "../wiki.tsx";
 import type { BarNeeds } from "./bar.tsx";
@@ -76,99 +74,61 @@ const SLAB: CSSProperties = { boxSizing: "border-box", borderRadius: "var(--radi
 // ---- the bar ------------------------------------------------------------------------------------------------------------
 
 /** What the bar between fights holds now (phone/bar.tsx `BarNeeds`). */
-export function barNeedsOf(o: BeastObs, chapter: boolean): BarNeeds {
+export function barNeedsOf(o: BeastObs, unsaved = false): BarNeeds {
   const g = gameAt(o);
   const behind = behindCount(g, o);
   const owed = owedNow(o);
-  return { fight: false, trophies: o.run.relics.length, behind: behind !== null, owed: owed !== null && owed.n > 0, ahead: aheadNow(o) > 0, cells: (o.block ?? []).length > 0, map: o.run.map !== undefined, out: false, used: false, variant: (o.run.tuning?.name ?? null) !== null, chapter };
+  return { fight: false, trophies: o.run.relics.length, behind: behind !== null, owed: owed !== null && owed.n > 0, ahead: aheadNow(o) > 0, cells: (o.block ?? []).length > 0, map: o.run.map !== undefined, variant: (o.run.tuning?.name ?? null) !== null, unsaved };
 }
 
-/**
- * The run bar on a phone between fights: his face and the channel's counts, health and prize money, his trophies as one
- * chip, the hard rooms walked past and a forfeit owed at its left; his cells, the deck and the map at its right; the
- * place's name between where the row has room for it. Where it has not, the bar folds as phone/bar.tsx `FOLDS` say:
- * the place's name goes, then the channel's three counts become one, who is watching, whose words say all three.
- */
+/** The corners on a phone between fights: health, prize money, the deck, and what the run holds now (phone/bar.tsx). */
 export function PhoneBar(props: Dressed) {
-  const m = props.model;
-  const o = pageObs(m);
+  const o = pageObs(props.model);
   return o === null ? null : <PhoneBarOf {...props} o={o} />;
 }
 
 function PhoneBarOf(props: Dressed & { readonly o: BeastObs }) {
   const { model: m, o } = props;
+  const waits = usePurseWaits(m);
   const gold = useMoney(m) ?? o.run.gold;
   const mine = useDeckNow(m, o);
   const hp = m.view?.hp ?? o.run.hp;
-  const folds = phoneBar(props.box.size, barNeedsOf(o, props.dress?.middle !== undefined)).folds;
-  if (LOOK !== null)
-    return (
-      <>
-        <PhoneStyle />
-        <PhoneFinder
-          size={props.box.size}
-          live={false}
-          channel={props.dress === null ? null : (phoneDress(props.dress, o, true).items[0] ?? null)}
-          variant={o.run.tuning?.name ?? null}
-          plate={{ figure: HERO, hp, maxHp: o.run.maxHp, block: 0, owner: "hero", statuses: [], intent: null, tip: "At 0 the run is over." }}
-          money={{ gold, tip: { title: `${o.run.gold} prize money`, line: PRIZE_LINE } }}
-          deck={{ ...deckSays(mine), open: () => props.send({ kind: "drawer", open: "deck" }) }}
-          held={
-            <>
-              <PhoneHeld o={o} />
-              <BehindItem o={o} />
-              <OwedItem o={o} />
-              <AheadItem o={o} />
-            </>
-          }
-          more={<CellsItem block={o.block ?? []} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />}
-          map={o.run.map === undefined ? null : { tip: { title: "The map", line: MAP_LINE }, here: route(props.model).view === "run", open: () => props.send({ kind: "drawer", open: "map" }) }}
-        />
-      </>
-    );
+  const bar = phoneBar(props.box.size, barNeedsOf(o, m.shell.saveError !== null));
+  const folds = new Set(bar.folds);
   return (
     <>
       <PhoneStyle />
-      <RunBar
-        style={{ position: "absolute", left: 0, top: 0, right: 0, height: PHONE.bar }}
-        {...(props.dress === null ? {} : { dress: phoneDress(props.dress, o, folds.includes("dress")) })}
-        {...(props.dress === null || folds.includes("chapter") ? {} : { middle: props.dress.middle?.(o, chapterAct(m)) })}
-        left={
+      <PhoneFinder
+        size={props.box.size}
+        bar={bar}
+        live={false}
+        channel={props.dress === null ? null : channelOf(props.dress, o)}
+        variant={o.run.tuning?.name ?? null}
+        plate={{ figure: HERO, hp, maxHp: o.run.maxHp, block: 0, owner: "hero", statuses: [], intent: null, tip: "At 0 the run is over." }}
+        money={{ gold, tip: { title: `${o.run.gold} prize money`, line: PRIZE_LINE }, waits }}
+        deck={{ ...deckSays(mine), open: () => props.send({ kind: "drawer", open: "deck" }) }}
+        held={
           <>
-            <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "At 0 the run is over." }} />
-            <BarItem glyph="prize" n={gold} valueOf={VALUE.prize} label={`Prize money ${o.run.gold}`} tip={{ title: `${o.run.gold} prize money`, line: PRIZE_LINE }} />
             <PhoneHeld o={o} />
-            <BehindItem o={o} />
-            <OwedItem o={o} />
-            <AheadItem o={o} />
+            {!folds.has("behind") && <BehindItem o={o} />}
+            {!folds.has("owed") && <OwedItem o={o} />}
+            {!folds.has("ahead") && <AheadItem o={o} />}
           </>
         }
-        right={
-          <>
-            <CellsItem block={o.block ?? []} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />
-            <DeckItem o={mine} open={() => props.send({ kind: "drawer", open: "deck" })} />
-            {o.run.map !== undefined && <MapButton send={props.send} here={route(props.model).view === "run"} />}
-          </>
-        }
-        variant={folds.includes("variant") ? null : (o.run.tuning?.name ?? null)}
+        first={<CellsItem block={o.block ?? []} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />}
+        map={o.run.map === undefined ? null : { tip: { title: "The map", line: MAP_LINE }, here: route(m).view === "run", open: () => props.send({ kind: "drawer", open: "map" }) }}
       />
     </>
   );
 }
 
-/**
- * The dress's part of the bar on a phone: never the Route line under it (its 22 px are the page's; the map's drawer
- * heads with it), and where the row is short his face and one count, who is watching, whose words name all three.
- */
-export function phoneDress(dress: Dress, o: Observation, folded: boolean): { readonly face?: string; readonly items: ReturnType<Dress["bar"]>["items"] } {
-  const d = dress.bar(o);
-  const face = d.face === undefined ? {} : { face: d.face };
-  if (!folded || d.items.length === 0) return { ...face, items: d.items };
-  const first = d.items[0]!;
-  // Each count by its name, its number and what it means, so the three stay a hold away where the row folds (the
-  // phone unit's second player, 2026-12-19: at 750 by 340 their lines could not be reached, and it read "1 likes").
-  const line = d.items.map((x) => (x.tip === undefined ? `${x.word} ${x.n}.` : `${x.tip.title} ${x.n}: ${x.tip.line}`)).join(" ");
-  return { ...face, items: [{ ...first, tip: { title: "Your channel", line } }] };
+/** Who watches, as the one count of his channel a phone has room for: its words say the likes and the subscribed too. */
+export function channelOf(dress: Dress, o: Observation): DressItem | null {
+  const { items } = dress.bar(o);
+  // Each count by its name, its number and what it means, so the three stay a tap away (the phone unit's second player,
+  // 2026-12-19: at 750 by 340 their lines could not be reached, and it read "1 likes").
+  const line = items.map((x) => (x.tip === undefined ? `${x.word} ${x.n}.` : `${x.tip.title} ${x.n}: ${x.tip.line}`)).join(" ");
+  return items[0] === undefined ? null : { ...items[0], tip: { title: "Your channel", line } };
 }
 
 /**
@@ -335,14 +295,14 @@ export function PhoneRun(props: Dressed) {
   const note = planNote(o, Object.keys(open));
   const rows = Math.max(12, ...map.stops.map((s) => (s.row ?? 0) + 1));
   const perRow = Array.from({ length: rows }, (_, r) => map.stops.filter((s) => (s.row ?? 0) === r).length);
-  const l = phoneRunLayout(size, { bar: barNeedsOf(o, props.dress?.middle !== undefined), rows, perRow, rested: heal !== null, plain: choice.plain.length, note: note !== null });
+  const l = phoneRunLayout(size, { bar: barNeedsOf(o), rows, perRow, rested: heal !== null, plain: choice.plain.length, note: note !== null });
   const geometry = phonePlanGeometry(rows, l.plan);
   const keyR = rectOf(l, "key")!;
   const noteR = rectOf(l, "note");
   return (
     <PhonePage {...props} region={heal === null ? "run" : "rest"}>
       <div aria-hidden="true" style={{ position: "absolute", left: 0, top: PHONE.bar, width: size.w, height: size.h - PHONE.bar, isolation: "isolate", pointerEvents: "none" }}>
-        <Wall model={props.model} w={size.w} h={LOOK === null ? size.h - PHONE.bar : size.h} radius={0} {...(LOOK === null ? {} : { over: { x: 0, y: PHONE.bar } })} />
+        <Wall model={props.model} w={size.w} h={size.h} over={{ x: 0, y: PHONE.bar }} />
       </div>
       {heal !== null && rectOf(l, "rested") !== null && (
         <span role="img" aria-label={`Healed ${heal}`} className="display" style={{ ...box(rectOf(l, "rested")!), ...RESTED_CHIP, boxSizing: "border-box", justifyContent: "center", gap: 6, fontSize: 20 }}>
@@ -372,7 +332,7 @@ export function PhoneRest(props: Dressed) {
   const o = pageObs(props.model);
   if (o === null) return null;
   const rest = restOf(props.model, o);
-  const at = rectOf(phoneRestLayout(props.box.size, { bar: barNeedsOf(o, props.dress?.middle !== undefined), things: rest.things.map((t) => t.what) }), "offer")!;
+  const at = rectOf(phoneRestLayout(props.box.size, { bar: barNeedsOf(o), things: rest.things.map((t) => t.what) }), "offer")!;
   return (
     <PhonePage {...props} region="rest">
       <div style={box(at)}>
@@ -404,7 +364,7 @@ export function PhoneReward(props: Dressed) {
   const head = rewardHeading(o);
   const shut = shutInOf(o);
   const taken = bonusTaken(m);
-  const l = phoneRewardLayout(props.box.size, { lockers: parts.trophies, cell: shut.length > 0, more: o.screen.view === "reward" && o.screen.choice.choice === "card" && (o.screen.choice.picks ?? 1) > 1, bonus: parts.bonus.length + (taken === null ? 0 : 1), bar: barNeedsOf(o, props.dress?.middle !== undefined), cards: parts.cards.length, paid: o.paid !== undefined, ways: parts.plain.length, bag: parts.cards.length > 0 ? bagWords(o, 1, true) : null });
+  const l = phoneRewardLayout(props.box.size, { lockers: parts.trophies, cell: shut.length > 0, more: o.screen.view === "reward" && o.screen.choice.choice === "card" && (o.screen.choice.picks ?? 1) > 1, bonus: parts.bonus.length + (taken === null ? 0 : 1), bar: barNeedsOf(o), cards: parts.cards.length, paid: o.paid !== undefined, ways: parts.plain.length, bag: parts.cards.length > 0 ? bagWords(o, 1, true) : null });
   const shown = parts.cards.find((c) => c.uid === sheet) ?? null;
   return (
     <PhonePage {...props} region="reward">
@@ -553,7 +513,7 @@ export function PhoneShop(props: Dressed) {
     );
   const f = o.screen;
   const n = parts.trays.length;
-  const l = phoneShopLayout(props.box.size, { bar: barNeedsOf(o, props.dress?.middle !== undefined), trays: n });
+  const l = phoneShopLayout(props.box.size, { bar: barNeedsOf(o), trays: n });
   // A tray bought takes its sheet with it.
   const shown = stop !== null ? null : (parts.trays.find((t) => t.id === sheet && !t.sold) ?? null);
   const offer = takeOutOffer(f, parts, o.run.gold);
@@ -725,7 +685,7 @@ export function PhoneStudy(props: Dressed) {
     );
   const work = workOf(o);
   const held = ruthHeld(o) && work === "upgrade";
-  const l = phoneStudyLayout(props.box.size, { bar: barNeedsOf(o, props.dress?.middle !== undefined), cards: places.length, reading: held, ways: parts.plain.length });
+  const l = phoneStudyLayout(props.box.size, { bar: barNeedsOf(o), cards: places.length, reading: held, ways: parts.plain.length });
   const area = rectOf(l, "cards")!;
   const tabW = rectOf(l, "card 1")?.w ?? 128;
   const cols = Math.max(1, Math.floor((area.w + 6) / (tabW + 6)));

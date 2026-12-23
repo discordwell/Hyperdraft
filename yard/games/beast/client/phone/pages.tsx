@@ -69,7 +69,7 @@ export function phoneFightPage(l: PhoneFightLayout, need: FightNeeds): Page & { 
   parts.push(need.choice ? part("prompt", "words", l.choice, { px: 13 }) : part("captions", "words", l.phone.caption, { px: 13 }));
   parts.push(part("hero", need.free ? "control" : "explain", l.phone.heroColumn));
   parts.push(part("counts", "words", l.counts, { in: "hero", px: 12 }));
-  parts.push(part("hero plate", "words", l.heroPlate, { in: "hero", px: 13 }));
+  parts.push(part("draw", "control", l.piles.draw, { px: 13 }), part("discard", "control", l.piles.discard, { px: 13 }));
   parts.push(part("cage", need.free ? "control" : "explain", l.phone.cageColumn));
   parts.push(part("cage plate", "words", l.plate, { in: "cage", px: 12 }));
   const caged = new Set(l.things.filter((t) => t.stand === "cage").map((t) => t.uid));
@@ -83,7 +83,6 @@ export function phoneFightPage(l: PhoneFightLayout, need: FightNeeds): Page & { 
     if (!l.phone.crowded) parts.push(part(`${c.id} line`, "words", l.lines.get(uid)!, { in: c.id, px: 12 }));
     parts.push(part(`${c.id} intent`, "words", sign, { in: overCage ? "cage" : c.id, px: 12 }));
   }
-  parts.push(part("mark", "picture", l.phone.mark));
   if (need.dares) parts.push(part("dares", "explain", l.dares, { px: 12 }));
   if (need.choice) parts.push(part("done", "control", l.done, { px: 16 }));
   else if (need.hold) parts.push(part("hold door", "control", l.phone.split.top, { px: 13 }), part("end turn", "control", l.phone.split.bottom, { px: 13 }));

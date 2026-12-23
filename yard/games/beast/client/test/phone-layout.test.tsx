@@ -23,7 +23,7 @@ import type { ThingStand } from "../shape.tsx";
 import { HERO } from "../shape.tsx";
 import type { LayoutInput } from "../table.tsx";
 import { sizeOf } from "../table.tsx";
-import { BAR_ITEM, fightBarSlots, phoneBar } from "../phone/bar.tsx";
+import { phoneBar, rightCorner } from "../phone/bar.tsx";
 import type { BarNeeds } from "../phone/bar.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { CAPTION_PX, LINE, MARK_W, TAB_IN, bandHolds, captionHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneReadBand, sheetHolds } from "../phone/fight.tsx";
@@ -119,17 +119,17 @@ const TITLE = "Everybody Back In";
 const keep = (page: Page, what: string, narrow?: ReadonlySet<string>): void => expect(broken(page, narrow), `${what} at ${at(page.size)}`).toEqual([]);
 
 /** The bar with everything in it a fight, or a page between fights, can hold. */
-const FIGHT_BAR: BarNeeds = { fight: true, trophies: 9, behind: true, owed: false, cells: false, map: true, out: true, used: true, variant: true, chapter: true };
+const FIGHT_BAR: BarNeeds = { fight: true, trophies: 9, behind: true, owed: false, cells: false, map: true, variant: true, unsaved: true };
 /** Every bonus of the pack a reward page offers for its prize money. */
 const BONUSES = Object.keys(game.content.cases).flatMap((id) => ((step) => (step?.judge.judge === "or-prize" ? [step.name] : []))(stepOf(game, id)));
-const RUN_BAR: BarNeeds = { fight: false, trophies: 9, behind: true, owed: true, cells: true, map: true, out: false, used: false, variant: true, chapter: true };
+const RUN_BAR: BarNeeds = { fight: false, trophies: 9, behind: true, owed: true, cells: true, map: true, variant: true, unsaved: true };
 
 // ---- the bar ----------------------------------------------------------------------------------------------------
 
 describe("the run bar on a phone", () => {
   it("stands every item inside the box and none over another, folding what the row has no room for", () => {
     for (const s of SIZES)
-      for (const need of [FIGHT_BAR, RUN_BAR, { ...RUN_BAR, trophies: 0, behind: false, owed: false, cells: false, variant: false }, { ...FIGHT_BAR, map: false, out: false, used: false }]) {
+      for (const need of [FIGHT_BAR, RUN_BAR, { ...RUN_BAR, trophies: 0, behind: false, owed: false, cells: false, variant: false }, { ...FIGHT_BAR, map: false, unsaved: false }]) {
         const bar = phoneBar(s, need);
         keep(bar, `the bar (${need.fight ? "fight" : "run"}, folds ${bar.folds.join(" ")})`);
         // Every item is a finger's size across and the bar's height down: 48, the shell's phone bar.
@@ -137,23 +137,25 @@ describe("the run bar on a phone", () => {
       }
   });
 
-  it("keeps the fight's piles and UNDO where the fight's layout says they are, whatever the left side holds", () => {
+  it("keeps the battery, UNDO and the keys at one place, whatever the left side holds", () => {
     for (const s of SIZES) {
-      const slots = fightBarSlots(s.w);
-      for (const need of [FIGHT_BAR, { ...FIGHT_BAR, trophies: 0, out: false, used: false, behind: false }]) {
+      const at = rightCorner(s.w);
+      for (const need of [FIGHT_BAR, { ...FIGHT_BAR, trophies: 0, behind: false }]) {
         const bar = phoneBar(s, need);
-        for (const name of ["draw", "discard", "undo", "deck", "map", "settings"] as const) expect(bar.parts.find((p) => p.name === name)?.r, `${name} at ${at(s)}`).toEqual(slots[name]);
+        for (const [name, r] of [["undo", at.first], ["map", at.map], ["rules", at.rules], ["settings", at.settings], ["health", at.health]] as const) expect(bar.parts.find((p) => p.name === name)?.r, `${name} at ${s.w}`).toEqual(r);
       }
     }
   });
 
-  it("folds the dress before anything a player acts on, and keeps the dress whole at the widest", () => {
-    const wide = phoneBar(PHONE_WIDE, { ...FIGHT_BAR, trophies: 0, behind: false, out: false, used: false, variant: false });
-    expect(wide.folds).toEqual(["chapter"]);
-    const narrow = phoneBar(PHONE_NARROW, FIGHT_BAR);
-    expect(narrow.folds.slice(0, 2)).toEqual(["chapter", "dress"]);
-    expect(narrow.parts.some((p) => p.name === "channel")).toBe(true);
-    expect(BAR_ITEM.channel).toBeGreaterThanOrEqual(TAP);
+  it("gives up nothing a choice is made by: health, the purse, the deck, the trophies or a key", () => {
+    for (const s of SIZES) for (const need of [FIGHT_BAR, RUN_BAR]) {
+      const names = phoneBar(s, need).parts.map((p) => p.name);
+      for (const name of ["rec", "prize", "deck", "trophies", "health", "map", "rules", "settings"]) expect(names, `${name} at ${s.w}`).toContain(name);
+    }
+  });
+
+  it("folds nothing on the phone most hold with an ordinary run's things in it", () => {
+    expect(phoneBar({ w: 844, h: 390 }, { ...FIGHT_BAR, behind: false, variant: false, unsaved: false }).folds).toEqual([]);
   });
 });
 
@@ -193,7 +195,7 @@ const NEEDS: readonly FightNeeds[] = [
   { bar: FIGHT_BAR, hand: NAMES.slice(0, 5), hold: false, choice: false, dares: true, picked: false, raised: false, free: false },
   { bar: FIGHT_BAR, hand: NAMES.slice(0, 7), hold: true, choice: false, dares: true, picked: true, raised: false, free: true },
   { bar: FIGHT_BAR, hand: NAMES.slice(0, 3), hold: false, choice: true, dares: false, picked: false, raised: true, free: false },
-  { bar: { ...FIGHT_BAR, out: false, used: false, trophies: 0 }, hand: [], hold: false, choice: false, dares: false, picked: false, raised: false, free: false },
+  { bar: { ...FIGHT_BAR, trophies: 0 }, hand: [], hold: false, choice: false, dares: false, picked: false, raised: false, free: false },
 ];
 
 const overlap = (a: Rect, b: Rect, slack = 0.5): boolean => a.x + a.w > b.x + slack && b.x + b.w > a.x + slack && a.y + a.h > b.y + slack && b.y + b.h > a.y + slack;
@@ -258,7 +260,7 @@ describe("the fight on a phone", () => {
               expect(holds(t.box, { ...l.cage, w: l.cage.w * CAGE_BODY }), `${where}: ${t.figure} between the cage's bars`).toBe(true);
               continue;
             }
-            for (const r of [hero, l.cage, l.dares, l.phone.mark, l.ends]) expect(overlap(t.box, r), `${where}: ${t.figure} clear of ${JSON.stringify(r)}`).toBe(false);
+            for (const r of [hero, l.cage, l.dares, l.ends]) expect(overlap(t.box, r), `${where}: ${t.figure} clear of ${JSON.stringify(r)}`).toBe(false);
           }
           // A home's figure stands clear of every other home's but those of its own cell, which huddle; in a crowd, over
           // a neighbour by HUDDLE of its width at the most (and the two boxes' rounding).

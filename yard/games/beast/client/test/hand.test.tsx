@@ -73,7 +73,7 @@ describe("a hand of the most cards the game holds", () => {
     for (const [w, h] of SIZE_GRID) {
       const b = boxFor({ w, h });
       if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
-      const l = layoutFrom({ box: b.box, framed: framedOf(DRESS, b.box, o), roster: [1], sizes: new Map(), stands: new Map(), fallen: [] });
+      const l = layoutFrom({ box: b.box, framed: framedOf(DRESS, b.box), roster: [1], sizes: new Map(), stands: new Map(), fallen: [] });
       const slots = l.slots(most);
       const at = `${most} cards at ${w}x${h}`;
       expect(slots.length, at).toBeGreaterThanOrEqual(most);
@@ -133,7 +133,7 @@ describe("the peek over the hand", () => {
   const box = boxFor({ w: 1024, h: 768 });
   if (!box.ok) throw new Error("no box at 1024 by 768");
   const o = engine.observe(withHand(3, DECK));
-  const l = layoutFrom({ box: box.box, framed: framedOf(DRESS, box.box, o), roster: [], sizes: new Map(), stands: new Map(), fallen: [] });
+  const l = layoutFrom({ box: box.box, framed: framedOf(DRESS, box.box), roster: [], sizes: new Map(), stands: new Map(), fallen: [] });
   const inSlot = [{ uid: 11 }, undefined, { uid: 12 }, undefined, { uid: 13 }, undefined];
   const narrow = revealed(l.slots(6), inSlot.map((x) => x !== undefined));
 
@@ -170,7 +170,7 @@ describe("the peek over the hand", () => {
     for (const [w, h] of SIZE_GRID) {
       const b = boxFor({ w, h });
       if (!b.ok) continue;
-      const at = layoutFrom({ box: b.box, framed: framedOf(DRESS, b.box, o), roster: [1, 2, 3], sizes: new Map(), stands: new Map(), fallen: [] });
+      const at = layoutFrom({ box: b.box, framed: framedOf(DRESS, b.box), roster: [1, 2, 3], sizes: new Map(), stands: new Map(), fallen: [] });
       const row = [at.heroPlate, at.plate, ...at.lines.values()];
       expect(at.hand.y - PICK_LIFT, `${w}x${h}`).toBeGreaterThanOrEqual(Math.max(...row.map((r) => r.y + r.h)));
     }
