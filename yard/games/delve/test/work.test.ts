@@ -979,7 +979,7 @@ describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
   });
 
   it("break: Temper counting a counted edge to its left in the Work it is set, caught by the left-untouched example", async () => {
-    const m = await planted(["return temperTiers(t, countedEdges(x, end, temperAt(r.data(self.card))), set, self.stood ?? 0);", "return temperTiers(t, countedEdges(x), set, 0);"]);
+    const m = await planted(["return temperTiers(t, countedEdges(x, end, temperAt(r.data(self.card))), set, self.stood ?? 0, self.tier);", "return temperTiers(t, countedEdges(x), set, 0, self.tier);"]);
     expect(() => leftUntouched(m)).toThrow(/the counted edges to Temper's right: expected/);
   });
 
@@ -1098,15 +1098,15 @@ describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
 
   // Promise 29's and promise 12's breaks for Temper (16.3; T3 rounds 5 and 6; LN92 (4)).
   // A4 r2 (LN456): the bar is read in one place, ops/edges.ts `countedEdges`.
-  const COUNTS = "return temperTiers(t, countedEdges(x, end, temperAt(r.data(self.card))), set, self.stood ?? 0);";
+  const COUNTS = "return temperTiers(t, countedEdges(x, end, temperAt(r.data(self.card))), set, self.stood ?? 0, self.tier);";
 
   it("break: a Temper that counts stone edges, caught by promise 29", async () => {
-    const m = await planted([COUNTS, "return temperTiers(t, x.edges.filter((edges, at) => at > end && edges > 0).length, set, 0);"]);
+    const m = await planted([COUNTS, "return temperTiers(t, x.edges.filter((edges, at) => at > end && edges > 0).length, set, 0, self.tier);"]);
     expect(() => promise29(m, "fewer")).toThrow(/a stone Pick and a stone Chisel count for nothing: expected/);
   });
 
   it("break: a Temper that counts Chisels at any tier (draft-4's), caught by promise 29", async () => {
-    const m = await planted([COUNTS, 'return temperTiers(t, countedEdges(x, end) + row.filter((l) => l.at > end && l.tier === r.starterTier && l.data.kind === "edge" && l.data.ops.some((op) => op.op === "tier")).length, set);']);
+    const m = await planted([COUNTS, 'return temperTiers(t, countedEdges(x, end) + row.filter((l) => l.at > end && l.tier === r.starterTier && l.data.kind === "edge" && l.data.ops.some((op) => op.op === "tier")).length, set, 0, self.tier);']);
     expect(() => promise29(m, "fewer")).toThrow(/a stone Pick and a stone Chisel count for nothing: expected/);
   });
 
@@ -1132,7 +1132,7 @@ describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
   });
 
   it("break: a Temper that lifts nothing in the Work it is set while temperSet is fewer (the wait made a rule; LN74), caught by promise 29", async () => {
-    const m = await planted(["return temperTiers(t, countedEdges(x, end, temperAt(r.data(self.card))), set, self.stood ?? 0);", "return set ? 0 : temperTiers(t, countedEdges(x, end), set, 0);"]);
+    const m = await planted(["return temperTiers(t, countedEdges(x, end, temperAt(r.data(self.card))), set, self.stood ?? 0, self.tier);", "return set ? 0 : temperTiers(t, countedEdges(x, end), set, 0, self.tier);"]);
     expect(() => promise29(m, "fewer")).toThrow(/fewer: the Work it is set: expected/);
   });
 

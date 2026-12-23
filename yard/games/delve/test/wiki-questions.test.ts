@@ -641,15 +641,14 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "drawn-edge": {
     says: "yes",
-    shows: "a Temper lifts a Drive Home after Draw the Edge and no other Drive Home; a Pick beside the drawn one hits harder than beside another Pick; laid again with no Draw the Edge, the Drive Home hits as it always did",
+    shows: "a Temper lifts a Drive Home after Draw the Edge and no other Drive Home; Drill the Line cracks more for the drawn one than for a Pick; laid again with no Draw the Edge, the Drive Home hits as it always did",
     play: () => {
       const deck: Card[] = ["temper", "drawedge", "drive", "pick", "pick"];
       expect(dealt("temper@1 drive@2", deck)).toBe(dealt("drive@1", deck));
       expect(dealt("temper@1 drawedge@2 drive@3", deck)).toBeGreaterThan(dealt("drawedge@1 drive@2", deck));
-      // A Temper reads how many edges are there from its second Work on (2026-12-23).
-      const under = (row: string): number => fight(deck).work("temper@1").work(row).hurt();
-      const beside = (row: string): number => under(row) - under(row.replace("pick@2 ", ""));
-      expect(beside("pick@2 drawedge@3 drive@4")).toBeGreaterThan(beside("pick@2 pick2@3"));
+      // Drill the Line's Cracks go by how many edges are laid.
+      const cracks = (row: string): number => dealt(`drillline@1 ${row}`, ["drillline", ...deck]) - dealt(row, ["drillline", ...deck]);
+      expect(cracks("drawedge@2 drive@3")).toBeGreaterThan(cracks("pick@2"));
       expect(fight(deck).work("drawedge@1 drive@2").work("drive@1").hurt()).toBe(dealt("drawedge@1 drive@2", deck) + dealt("drive@1", deck));
     },
   },

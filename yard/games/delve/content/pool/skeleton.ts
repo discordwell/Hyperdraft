@@ -361,17 +361,17 @@ export const STATUS_POOL = {
 } as const satisfies Readonly<Record<StatusWord | "ravenous", StatusSkeleton>>;
 
 /**
- * Each archetype's road (synthesis 10.1; L124, B5.24-routes): its scaler, the count it reads, which the player lays, and
+ * Each archetype's road (synthesis 10.1; L124, B5.24-routes): its scaler, the count it reads, which the player lays (Temper the turns it stands, 2026-12-23), and
  * the partners of its kind its best deck holds. `scales.ts` `SCALES[count]` is the word the scaler's `scales` names.
  */
-export type RoadSkeleton = { readonly scaler: PoolKey; readonly count: Exclude<Count, "own">; readonly partners: readonly PoolKey[] };
+export type RoadSkeleton = { readonly scaler: PoolKey; readonly count: Exclude<Count, "own"> | "turns"; readonly partners: readonly PoolKey[] };
 
 export const ROAD_POOL = {
   // A4 r3 (LN467): Wedge Cairn, a Cairn that cracks, is a partner of Drive Home and of Feather and Plug.
   cairn: { scaler: "drive", count: "cairn", partners: ["cairn", "waymark", "standing", "wedgecairn", "heaped", "guide", "foot"] },
   mason: { scaler: "fold", count: "wall", partners: ["wall", "turf", "hurdle", "rampart"] },
   // A3 r2 fixer (the referee's F11): the Anvil, a maker that stands (bold R2), is a partner of Temper's.
-  edge: { scaler: "temper", count: "edges", partners: ["hone", "mark", "drawedge", "edgeonedge", "heirloom", "anvil"] },
+  edge: { scaler: "temper", count: "turns", partners: ["hone", "mark", "drawedge", "edgeonedge", "heirloom", "anvil"] },
   lamplight: { scaler: "lightroom", count: "light", partners: ["lamp", "glowworm", "moonstone", "niche", "waymark"] },
   // LN167 R5: the ore dug beyond the seam's own; 2026-12-22: and each ore dug in its Work, so an Auger on the face feeds
   // it. A3 r2 fixer (F11): Ore Cart's ore is no count's (ops/dig.ts `extra`), so it is no partner of Burst the Vein's.
@@ -392,7 +392,7 @@ export const RUN_POOL = {
     drive: ["foot", "wedgecairn", "cairn"],
     fold: ["turf", "hurdle", "raisecourse"],
     temper: ["hatchet", "drawedge", "adze"],
-    lightroom: ["glowworm", "ineyes", "dazzle"],
+    lightroom: ["glowworm", "moonstone", "niche"],
     burst: ["auger", "follow", "shake"],
     featherplug: ["wedge", "drill", "scoring"],
   },

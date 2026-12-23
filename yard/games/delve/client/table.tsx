@@ -1723,12 +1723,11 @@ export function opLine(raw: CourseOp, tier: number, t: CourseTuning, counted?: n
       // 2026-12-22: Glowworm Jar is a light more for each foe fallen.
       return `${g("lit")}${(op.n ?? 1) === 1 ? "" : `×${op.n}`}${op.fallen === true ? " +1 a fall" : ""}`;
     case "edgeTier":
-      // The tiers it lifts each edge to its right, for one, two and three edges it counts laid there.
-      // Laid, the tiers it lifts them by this Work (its `Scale`). 2026-12-23 (`temperGrows`): one, and then its step for each edge a Work.
+      // Laid, the tiers it lifts each edge to its right by this Work (its `Scale`); before, its first Work's, and what each Work adds is its
+      // spike's sign (`faceLine`, 2026-12-23). Under a shape that counts edges, for one, two and three of them.
       if (counted !== undefined) return `${g("tier")}+${counted}${g("edge")}${op.at === "next" ? ` ${REACH.next}` : ""}`;
-      if (t.temperGrows) return `${g("tier")}+${t.temperFirst}${THEN}then +${temperStep(t, 1)}${g("edge")}${op.at === "next" ? ` ${REACH.next}` : ""}`;
-      if (op.at === "next") return `${g("tier")}+${temperStep(t, 1)}${g("edge")} ${REACH.next}`;
-      return `${g("tier")}+${steps([1, 2, 3].map((k) => temperStep(t, k)))}${g("edge")}`;
+      if (op.at === "next" || t.temperShape === "same") return `${g("tier")}+${temperStep(t, 1, own)}${g("edge")}${op.at === "next" ? ` ${REACH.next}` : ""}`;
+      return `${g("tier")}+${steps([1, 2, 3].map((k) => temperStep(t, k, own)))}${g("edge")}`;
     case "foldMend": {
       // Laid, what a card next to a wall gives it by the walls it counts this Work. Regression (a fresh player, 2026-12-22):
       // a laid Fold still said its three numbers, too small to read, over the chip that counts the walls.
@@ -1963,7 +1962,9 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
   const rings = data.kind === "spike" && data.spike !== undefined && data.spike.ring !== "ore" ? opLine({ op: "noise", n: 1 }, tier, t) : "";
   if (rings !== "" && data.wall === undefined) parts.push(rings);
   // One that is a light says so by the light's sign, which stands as every light does (2026-12-23: with its second block Light the Room had no room for both).
-  if (data.spike !== undefined && (data.spike.grows > 0 || (data.wall === undefined && !data.ops.some((op) => op.op === "light")))) parts.push(data.spike.grows > 0 ? `${g("spike")}+${data.spike.grows}` : g("spike"));
+  // Temper's is what each Work it stands adds to its lift (2026-12-23).
+  const grows = data.spike?.grows || (t.temperGrows && t.temperShape === "same" && data.ops.some((op) => op.op === "edgeTier") ? temperStep(t, 1, own) : 0);
+  if (data.spike !== undefined && (grows > 0 || (data.wall === undefined && !data.ops.some((op) => op.op === "light")))) parts.push(grows > 0 ? `${g("spike")}+${grows}` : g("spike"));
   // A4 r2 (LN446, LN457): laid, with the Work as laid previewed, the hits it shows are the hits it deals (`dealt`, the
   // preview's own turn end), in the place of its first op that hits; an op that hits and deals nothing this Work (a
   // digger on the face, a foe already down) shows none, but one that counted nothing says its 0 (2026-12-22, played: a
@@ -2500,13 +2501,14 @@ export function scaleWords(name: string, s: Scale, size: number, bar = ""): Said
       return { title, line: `${stand}: each card you lay just left of a wall mends it ${s.gives * size}${s.hitsNone === true ? "" : `; just right, that wall hits for ${s.gives * size}`}.${more}` };
     }
     case "edgeTier": {
-      const title = `${name}: ${plural(s.count, "edge", "edges")}`;
+      const title = `${name}: ${plural(s.tiers, "tier", "tiers")}`;
       // A3 r3 (2026-12-18; LN426): the line follows the pool's rule. Temper keeps its block and reads the row to its
       // right (rule course.temper-row). A4 r2 (LN456): it counts the edges there, as the game's own sentence says.
       if (!s.counts) return { title, line: "Two of these don't add up: only one counts, so this one raises nothing." };
-      if (s.next === true) return { title, line: `${s.count === 0 ? "The next card is no edge it counts, so it raises nothing." : `The next card is an edge${s.count === 1 ? "" : ` and counts as ${s.count}`}, so it fires ${s.tiers === 1 ? "a tier" : `${s.tiers} tiers`} higher.`} ${bar}`.trimEnd() };
-      if (s.count === 0 || s.tiers === 0) return { title, line: `${s.count === 0 ? "No edge it counts is laid to its right" : "Not enough edges are laid to its right in the Work it is laid"}, so it raises nothing. ${bar}`.trimEnd() };
-      return { title, line: `${s.count === 1 ? "One edge is laid" : `${s.count} edges are laid`} to its right, so each edge laid there fires ${s.tiers === 1 ? "a tier" : `${s.tiers} tiers`} higher. ${bar}`.trimEnd() };
+      if (s.count === 0) return { title, line: `${s.next === true ? "The next card is no edge it counts" : "No edge it counts is laid to its right"}, so it raises nothing. ${bar}`.trimEnd() };
+      if (s.tiers === 0) return { title, line: `Not enough edges are laid to its right in the Work it is laid, so it raises nothing. ${bar}`.trimEnd() };
+      // 2026-12-23 (`temperGrows`): the number that climbs, and by how much.
+      return { title, line: `${s.next === true ? "The next card is an edge, so it" : "Each edge to its right"} fires ${s.tiers === 1 ? "a tier" : `${s.tiers} tiers`} higher this Work${s.more === 0 ? "" : `, and ${s.more} more each Work after`}. ${bar}`.trimEnd() };
     }
   }
 }

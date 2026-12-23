@@ -9,7 +9,7 @@
 // the roads' words and rules. Each deliberate break is run through the same example as the module and shown caught.
 
 import { describe, expect, it } from "vitest";
-import type { CardUid, EventBlock, Game, GameState, Mechanic, PatternDef } from "../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EventBlock, Game, GameState, Mechanic, PatternDef } from "../../../packages/core/src/index.ts";
 import { addEnemy, arrivalOrigin, cloneState, createLog, enemyPattern, hesitate, legalAction, legalActions, newRun, observe, payloadForecast, seed, step } from "../../../packages/core/src/index.ts";
 import { narrate, renderObservation } from "../../../packages/protocol/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
@@ -28,7 +28,6 @@ import { rowView } from "../mechanics/course/data.ts";
 import type { CourseState } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
 import type { Entry } from "./helpers/course-fixture.ts";
-import { STARTER_TIER } from "./helpers/fake-port.ts";
 import { plantedCopy } from "./helpers/planted.ts";
 import { COLOUR, FOE, RAVENOUS_STATUS, courseEvents, courseIn, deckOf, edit, fightOf, fixture, flat, foeAt, foeId, handKinds, inHand, raise, read, withCard, withCourse, withTuning, work } from "./helpers/course-fixture.ts";
 
@@ -522,165 +521,79 @@ describe("promise 16: progress never falls", () => {
   });
 });
 
-describe("promise 20: a fight's first hand holds up to two built things: a spike first, then the shuffle's order", () => {
+describe("promise 20: a fight's first hand holds up to two built things, in the shuffle's order", () => {
   it("promise 20: the starter opens with its wall and its lampstone in every one of twenty shuffles where there is a foe behind the front", () => {
     const starter: readonly Entry[] = ["pick", "pick", "mattock", "chisel", "swing", "grain", "brace", "brace", "wall", "lamp"];
     for (let seed = 1; seed <= 20; seed++) expect(handKinds(fightOf("pack", starter, { seed }))).toEqual(expect.arrayContaining(["wall", "lamp"]));
   });
 
-  // The spikes dealt first are the ones that count; LN98 deals the two that grow (Light the Room, Struck Lode) as any card.
-  const SPIKES = new Set<string>(["temper", "fold"].map((k) => kindId(k as KindKey)));
-  const GROWING = new Set<string>(["lightroom", "lode"].map((k) => kindId(k as KindKey)));
-  // A3 r1: the pool's Hone is a move, so the built things these decks hold are walls, Lampstones and Cairns.
-  const BUILT = new Set<string>([...SPIKES, ...["wall", "lamp", "cairn"].map((k) => kindId(k as KindKey))]);
-  const [FOLD, TEMPER, WALL, LAMP] = (["fold", "temper", "wall", "lamp"] as const).map((k) => kindId(k) as string);
+  // A3 r1: the pool's Hone is a move, so the built things these decks hold are walls, the Fold among them, Lampstones and Cairns.
+  const BUILT = new Set<string>(["fold", "wall", "lamp", "cairn"].map((k) => kindId(k as KindKey)));
+  const [WALL, LAMP] = (["wall", "lamp"] as const).map((k) => kindId(k) as string);
 
   /**
-   * Over twenty shuffles of `deck` in the fixture's fight `key` (a hand of six on the meadow), the hand as the rule deals
-   * it (2.12, promise 20; LN98; T5 r9 looker-rules R2, looker-first-timer F3): a counting spike whose kind the deck holds
-   * (a Fold: a drystone wall; Temper: an edge above the starter's tier), the one whose kind the deck holds more of, then
-   * the higher tier, then the shuffle's first; for a Fold, the first wall the shuffle gave; then the other built things in the shuffle's
-   * order (a Fold with no wall to count among them, as a wall), no second of the spike's road, no Temper with nothing to
-   * count and no light where it lights nothing; two in all; then the rest of the pile in the shuffle's order. Returns the seeds where the hand is not that, and the seeds whose hand holds no spike that counts.
+   * Over twenty shuffles of `deck` in the fixture's fight `key` (a hand of six on the meadow), the seeds whose hand is not the one the
+   * rule deals (2.12, promise 20): the first two built things the shuffle gave, no light where it lights nothing, then the rest of the
+   * pile in the shuffle's order.
    */
-  function firstHand(game: Game, deck: readonly Entry[], key = "pack", lightsNothing = false): { readonly bad: number[]; readonly noSpike: number[] } {
+  function badHands(game: Game, deck: readonly Entry[], key = "pack", lightsNothing = false): number[] {
     const bad: number[] = [];
-    const noSpike: number[] = [];
     for (let seed = 1; seed <= 20; seed++) {
       const log = createLog(true);
       const s = fightOf(key, deck, { seed, game, log });
       const order = flat(log.take()).find((e) => e.e === "shuffled")!;
       if (order.e !== "shuffled") throw new Error("no shuffle");
       const card = (u: number) => s.run.deck[u as never]!.card as string;
-      const all = Object.values(s.run.deck);
-      const walls = all.filter((d) => d.card === WALL).length;
-      const raised = all.filter((d) => ["pick", "mattock", "sledge", "chisel"].some((k) => kindId(k as KindKey) === d.card) && d.tier > STARTER_TIER).length;
-      const feeds = (u: number) => (card(u) === FOLD ? walls : card(u) === TEMPER ? raised : 0);
-      // A Fold with no wall to count stands as a wall; a Temper with no edge it counts (the fixture's bar "raised": an
-      // edge above stone) is dealt as any card.
-      const built = order.order.filter((u) => BUILT.has(card(u)) && !(card(u) === TEMPER && feeds(u) === 0) && !(lightsNothing && card(u) === LAMP));
-      const tier = (u: number) => s.run.deck[u as never]!.tier;
-      const spike = built.filter((u) => SPIKES.has(card(u)) && feeds(u) > 0).reduce<number | undefined>((b, u) => (b === undefined || feeds(u) > feeds(b) || (feeds(u) === feeds(b) && tier(u) > tier(b)) ? u : b), undefined);
-      const partner = spike !== undefined && card(spike) === FOLD ? built.find((u) => card(u) === WALL) : undefined;
-      const rest = built.filter((u) => u !== spike && u !== partner && !(spike !== undefined && card(u) === card(spike)));
-      const first = [...(spike === undefined ? [] : [spike]), ...(partner === undefined ? [] : [partner]), ...rest].slice(0, 2);
+      const first = order.order.filter((u) => BUILT.has(card(u)) && !(lightsNothing && card(u) === LAMP)).slice(0, 2);
       const expected = [...first, ...order.order.filter((u) => !first.includes(u))].slice(0, 6);
-      const hand = read(s, game).enc.piles.hand.map((h) => h.uid);
-      if (JSON.stringify(hand) !== JSON.stringify(expected)) bad.push(seed);
-      if (!hand.some((u) => SPIKES.has(card(u)))) noSpike.push(seed);
+      if (JSON.stringify(read(s, game).enc.piles.hand.map((h) => h.uid)) !== JSON.stringify(expected)) bad.push(seed);
     }
-    return { bad, noSpike };
+    return bad;
   }
+
+  /** The course with its first hand dealt so: `lead` of the pile first, then the built things, two in all. */
+  const leading = (lead: (es: EncSim, pile: readonly CardUid[]) => readonly CardUid[]): Mechanic => ({
+    ...course,
+    init: (...a: Parameters<NonNullable<Mechanic["init"]>>) => {
+      const es = a[0];
+      const before = [...es.enc.piles.unseen];
+      const st = course.init!(...a);
+      const first = [...new Set([...lead(es, before), ...before.filter((u) => BUILT.has(es.run.deck[u]!.card))])].slice(0, 2);
+      es.enc.piles.unseen = [...first, ...before.filter((u) => !first.includes(u))];
+      return st;
+    },
+  });
+  const ofKinds = (...keys: KindKey[]) => (es: EncSim, pile: readonly CardUid[]) => pile.filter((u) => keys.some((k) => es.run.deck[u]!.card === kindId(k)));
 
   const FOLD_DECK: readonly Entry[] = ["fold", "wall", "lamp", "cairn", "cairn", "pick", "pick", "pick", "pick", "pick"];
   const NO_SPIKE: readonly Entry[] = ["wall", "lamp", "cairn", "cairn", "pick", "pick", "pick", "pick", "pick", "pick"];
+  const TEMPERS: readonly Entry[] = ["temper", "wall", "lamp", "cairn", ["pick", 2], ["pick", 2], "pick", "pick", "brace", "brace"];
+  // LN98 (2026-12-11, the maintainer): dealt first, Light the Room cost the starter 14.5 and 18.0 points of Hard runs won
+  // on two seed sets, and Struck Lode 11.5; dealt as any other card, 0.0 and 5.0.
+  const GROWERS: readonly Entry[] = ["lightroom", "lode", "wall", "lamp", "cairn", "pick", "pick", "pick", "pick", "pick"];
 
-  it("promise 20: a deck with a Fold and four other built things opens with the Fold and the wall it counts in every one of twenty shuffles", () => {
-    expect(firstHand(fixture, FOLD_DECK)).toEqual({ bad: [], noSpike: [] });
-    for (let seed = 1; seed <= 20; seed++) expect(handKinds(fightOf("pack", FOLD_DECK, { seed }))).toEqual(expect.arrayContaining(["fold", "wall"]));
-  });
-
-  it("promise 20: a deck with no spike opens as before, with the first two built things the shuffle gave", () => {
-    expect(firstHand(fixture, NO_SPIKE).bad).toEqual([]);
+  // Regression (a stranger, 2026-12-23): a deck with Temper "opened every fight with nearly the same four cards", for Temper, and the Fold
+  // with a wall, were dealt first in each.
+  it("promise 20: the first two built things the shuffle gave open every fight, whatever spike the deck holds", () => {
+    for (const deck of [NO_SPIKE, FOLD_DECK, TEMPERS, GROWERS]) expect([deck[0], badHands(fixture, deck)]).toEqual([deck[0], []]);
+    for (const [k, deck] of [["fold", FOLD_DECK], ["temper", TEMPERS]] as const)
+      expect(Array.from({ length: 20 }, (_, i) => handKinds(fightOf("pack", deck, { seed: i + 1 }))).filter((h) => !h.includes(k)).length, k).toBeGreaterThan(3);
   });
 
   it("break: a first hand of three built things, caught by promise 20's example", () => {
-    expect(firstHand(withTuning({ firstHand: 3 }), FOLD_DECK).bad.length).toBeGreaterThan(0);
+    expect(badHands(withTuning({ firstHand: 3 }), FOLD_DECK).length).toBeGreaterThan(0);
   });
 
-  // Round 5's first hand (2.12): the shuffle's order alone, so a deck with more walls saw its Fold later.
-  it("break: a first hand in the shuffle's order alone (round 5's), caught by promise 20's example", () => {
-    const shuffleOnly: Mechanic = {
-      ...course,
-      init: (...a: Parameters<NonNullable<Mechanic["init"]>>) => {
-        const es = a[0];
-        const before = [...es.enc.piles.unseen];
-        const st = course.init!(...a);
-        const first = before.filter((u) => BUILT.has(es.run.deck[u]!.card)).slice(0, 2);
-        es.enc.piles.unseen = [...first, ...before.filter((u) => !first.includes(u))];
-        return st;
-      },
-    };
-    const r = firstHand(withCourse(shuffleOnly), FOLD_DECK);
-    expect(r.bad.length).toBeGreaterThan(0);
-    expect(r.noSpike.length).toBeGreaterThan(0);
-  });
-
-  // The T4 r4 verifier's break I2: with two spikes in the deck, each counting as many, the one dealt first is the first the
-  // shuffle gave. Temper counts an edge raised past stone (the fixture's bar): one Pick at bluesilver.
-  const TWO_SPIKES: readonly Entry[] = ["fold", "temper", "wall", "lamp", "cairn", ["pick", 2], "pick", "pick", "pick", "pick"];
-
-  it("promise 20: a deck with two spikes that count as many opens with the first spike the shuffle gave", () => {
-    expect(firstHand(fixture, TWO_SPIKES)).toEqual({ bad: [], noSpike: [] });
-  });
-
-  it("break: the last spike the shuffle gave dealt first, caught by the two-spike example", () => {
-    const lastSpike: Mechanic = {
-      ...course,
-      init: (...a: Parameters<NonNullable<Mechanic["init"]>>) => {
-        const es = a[0];
-        const before = [...es.enc.piles.unseen];
-        const st = course.init!(...a);
-        const built = before.filter((u) => BUILT.has(es.run.deck[u]!.card));
-        const spike = built.findLast((u) => SPIKES.has(es.run.deck[u]!.card))!;
-        const first = [spike, ...built.filter((u) => u !== spike)].slice(0, 2);
-        es.enc.piles.unseen = [...first, ...before.filter((u) => !first.includes(u))];
-        return st;
-      },
-    };
-    expect(firstHand(withCourse(lastSpike), TWO_SPIKES).bad.length).toBeGreaterThan(0);
-  });
-
-  // Regression (T5 r9 looker-rules R2): the first spike the shuffle gave was dealt whatever the deck was built on, so a
-  // mason that took Temper opened without its Fold in 451 of 1,444 fights and fell 23 points of Hard runs won; and a
-  // second Fold was dealt beside the first in place of the wall both count (the mason from 80% to 3%).
-  const MASON_TEMPER: readonly Entry[] = ["fold", "temper", "wall", "wall", "wall", "lamp", ["mattock", 2], "pick", "pick", "brace"];
-  const TWO_FOLDS: readonly Entry[] = ["fold", "fold", "wall", "lamp", "cairn", "pick", "pick", "pick", "brace", "brace"];
-
-  it("R2: a mason's deck that took Temper opens with its Fold and a wall in every one of twenty shuffles", () => {
-    expect(firstHand(fixture, MASON_TEMPER)).toEqual({ bad: [], noSpike: [] });
-    for (let seed = 1; seed <= 20; seed++) expect([seed, handKinds(fightOf("pack", MASON_TEMPER, { seed }))]).toEqual([seed, expect.arrayContaining(["fold", "wall"])]);
-  });
-
-  it("R2: a deck with two Folds opens with one Fold and the wall, never the second Fold in the wall's place", () => {
-    expect(firstHand(fixture, TWO_FOLDS)).toEqual({ bad: [], noSpike: [] });
-    for (let seed = 1; seed <= 20; seed++) expect([seed, handKinds(fightOf("pack", TWO_FOLDS, { seed })).includes("wall")]).toEqual([seed, true]);
-  });
-
-  // Regression (T5 r10 looker-rules R3; LN111): of two Folds, which count the same walls, the shuffle's first was dealt,
-  // so a mason that forged one Fold opened about half its fights with the stone one, and the larger counted only once it
-  // was laid on a second block ("Two Folds do not add up: the larger counts").
-  const RAISED_AND_STONE: readonly Entry[] = ["fold", ["fold", 3], "wall", "lamp", "cairn", "pick", "pick", "pick", "brace", "brace"];
-
-  it("R3: a deck with a Fold at tier 3 and a stone Fold opens with the tier-3 Fold in every one of twenty shuffles", () => {
-    expect(firstHand(fixture, RAISED_AND_STONE)).toEqual({ bad: [], noSpike: [] });
-    const FOLD3 = (s: ReturnType<typeof fightOf>) => read(s).enc.piles.hand.filter((h) => s.run.deck[h.uid as never]!.card === FOLD).map((h) => s.run.deck[h.uid as never]!.tier);
-    for (let seed = 1; seed <= 20; seed++) expect([seed, FOLD3(fightOf("pack", RAISED_AND_STONE, { seed })).includes(3)]).toEqual([seed, true]);
-  });
-
-  // Regression (A1 r1 verifier break B23): with "no second of the first's kind" removed, a deck with two Tempers opened
-  // with both, so the second held the hand's place of a wall or a light; no test failed. Two Tempers do not add up.
-  const TWO_TEMPERS: readonly Entry[] = ["temper", "temper", "wall", "lamp", ["pick", 2], ["pick", 2], "pick", "pick", "brace", "brace"];
-
-  it("B23: a deck with two Tempers opens with one Temper and another built thing, never the second Temper beside it", () => {
-    expect(firstHand(fixture, TWO_TEMPERS)).toEqual({ bad: [], noSpike: [] });
-    for (let seed = 1; seed <= 20; seed++) {
-      const s = fightOf("pack", TWO_TEMPERS, { seed });
-      const two = read(s).enc.piles.hand.slice(0, 2).map((h) => s.run.deck[h.uid as never]!.card as string);
-      expect([seed, two[0], two.filter((c) => c === TEMPER).length]).toEqual([seed, TEMPER, 1]);
-    }
-  });
-
-  it("R2: Temper with no edge it counts in the deck counts nothing, and is dealt as any other card", () => {
-    const DEAD_TEMPER: readonly Entry[] = ["temper", "wall", "lamp", "cairn", "pick", "pick", "pick", "pick", "brace", "brace"];
-    expect(firstHand(fixture, DEAD_TEMPER).bad).toEqual([]);
+  it("break: the Fold, Temper or a spike that grows dealt first (the rules before), caught by promise 20's example", () => {
+    for (const [keys, deck] of [[["fold", "wall"], FOLD_DECK], [["temper"], TEMPERS], [["lightroom", "lode"], GROWERS]] as const)
+      expect(badHands(withCourse(leading(ofKinds(...keys))), deck).length, keys.join()).toBeGreaterThan(0);
   });
 
   // Regression (T5 r9 looker-first-timer F3; LN88): on the meadow the front foe stands in Wren's lamp, so in a one-foe
   // fight a light dealt first held a place in the hand and lit nothing; the King's fight with the sack is lit already.
   it("F3: a first hand on the meadow against one foe, or in a fight the sack lights, deals no light first", () => {
-    expect(firstHand(fixture, NO_SPIKE, "tor", true).bad).toEqual([]);
-    expect(firstHand(withTuning({ firstHand: 6 }), NO_SPIKE, "tor", true).bad.length).toBeGreaterThan(0);
+    expect(badHands(fixture, NO_SPIKE, "tor", true)).toEqual([]);
+    expect(badHands(withTuning({ firstHand: 6 }), NO_SPIKE, "tor", true).length).toBeGreaterThan(0);
     const lampless = (key: string, flags: readonly string[] = []) => {
       let n = 0;
       for (let seed = 1; seed <= 20; seed++) {
@@ -693,31 +606,6 @@ describe("promise 20: a fight's first hand holds up to two built things: a spike
     };
     // The wall, dealt first, is in every hand; the Lampstone in place of it in none.
     expect([lampless("tor"), lampless("lit", [COLOUR])]).toEqual([0, 0]);
-  });
-
-  // LN98 (2026-12-11, the maintainer): dealt first, Light the Room cost the starter 14.5 and 18.0 points of Hard runs won
-  // on two seed sets, and Struck Lode 11.5; dealt as any other card, 0.0 and 5.0.
-  const GROWERS: readonly Entry[] = ["lightroom", "lode", "wall", "lamp", "cairn", "pick", "pick", "pick", "pick", "pick"];
-
-  it("promise 20: Light the Room and Struck Lode come as any other card: a deck with both opens with the first two other built things the shuffle gave", () => {
-    expect(firstHand(fixture, GROWERS).bad).toEqual([]);
-  });
-  it("break: the spikes that grow dealt first (round 6's rule before LN98), caught by the growing spikes' example", () => {
-    const growersFirst: Mechanic = {
-      ...course,
-      init: (...a: Parameters<NonNullable<Mechanic["init"]>>) => {
-        const es = a[0];
-        const before = [...es.enc.piles.unseen];
-        const st = course.init!(...a);
-        const card = (u: CardUid) => es.run.deck[u]!.card as string;
-        const built = before.filter((u) => BUILT.has(card(u)) || GROWING.has(card(u)));
-        const spike = built.find((u) => SPIKES.has(card(u)) || GROWING.has(card(u)));
-        const first = (spike === undefined ? built : [spike, ...built.filter((u) => u !== spike)]).slice(0, 2);
-        es.enc.piles.unseen = [...first, ...before.filter((u) => !first.includes(u))];
-        return st;
-      },
-    };
-    expect(firstHand(withCourse(growersFirst), GROWERS).bad.length).toBeGreaterThan(0);
   });
 });
 
@@ -1411,18 +1299,15 @@ describe("the course's words: a card's text from its course data, and the course
     const text = (id: string) => course.rules.find((r) => r.id === id)?.text ?? "";
     for (const id of ["course.spike", "course.count", "course.fold-strike", "course.temper-row", "course.first-hand", "course.forge"]) expect([id, text(id).length > 0]).toEqual([id, true]);
     expect(text("course.temper-row")).toMatch(/Temper stands on its block for the fight/);
-    // A4 r2 (LN449, LN456): its steps are the shipped tuning's, by the edges there, and no word "worked".
-    // 2026-12-23 (`temperGrows`): a tier in its first Work, and the step once more in each after.
-    const at = (stood: number) => [1, 2, 3].map((k) => temperTiers(COURSE_TUNING, k, false, stood));
-    const [two, three] = [at(1), at(2)];
-    expect(text("course.temper-row")).toContain("In the Work it is laid it lifts every edge to its right a tier.");
-    expect(text("course.temper-row")).toContain(`Each Work it has stood adds ${COURSE_TUNING.temperPer} tiers for each edge there: in its second Work ${two[0]} tiers with one edge, ${two[1]} with two, ${two[2]} with three; in its third ${three[0]}, ${three[1]} and ${three[2]}.`);
+    // A4 r2 (LN449, LN456): its steps are the shipped tuning's, and no word "worked". 2026-12-23: one step by its own metal, and once more
+    // in each Work it has stood.
+    expect(text("course.temper-row")).toContain("a tier at stone or under, 2 at bluesilver, 4 at lake-iron, 8 at roots-metal. Each Work it has stood adds as much again: at stone a tier, then 2, then 3.");
     for (const r of course.rules) expect([r.id, /\bworked\b/i.test(r.text)]).toEqual([r.id, false]);
     expect(text("course.temper-row")).toMatch(/their lifts add up/);
     expect(text("course.temper-row")).not.toMatch(/one step fewer|lifts nothing/);
     expect(text("course.fold-strike")).toMatch(/With two Folds standing, what each gives adds up/);
     expect(text("course.fold-strike")).not.toMatch(/do not add up/);
-    expect(text("course.count")).toMatch(/Temper the edges to its right/);
+    expect(text("course.count")).toMatch(/Temper the Works it has stood/);
     expect(new Set(course.rules.map((r) => r.id)).size).toBe(course.rules.length);
   });
 

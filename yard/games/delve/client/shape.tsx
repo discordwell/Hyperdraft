@@ -328,15 +328,19 @@ export type Beside = {
  *
  * - `hitStanding` (Drive Home): `count` Cairns standing as it fires; it hits `times` of its size.
  * - `foldMend` (Raise the Fold): `count` other walls standing (standing.ts `foldCounted`); a card laid just left of a wall mends it `gives` times the Fold's own size, and just right has it hit for as much.
- * - `edgeTier` (Temper): `count` edges it counts laid this Work; every edge laid fires `tiers` higher; `next`: the next card alone (Pass It Down).
+ * - `edgeTier` (Temper): `count` edges it counts laid this Work, with none it lifts nothing; every edge to its right fires `tiers` higher, and `more` higher
+ *   still in each later Work; `next`: the next card alone (Pass It Down).
  * - `countLaid` (Counting Stones): `count` cards counted once the Work is done, since the last that fired more; every
  *   `of`th fires `times` times.
  */
 export type Scale =
   | { readonly op: "hitStanding"; readonly count: number; readonly times: number }
   | { readonly op: "foldMend"; readonly count: number; readonly gives: number; readonly counts: boolean; /** The other Folds standing, which it never counts; left out with none. */ readonly folds?: number; /** Under a deal the walls gain and hit nobody. */ readonly hitsNone?: true }
-  | { readonly op: "edgeTier"; readonly count: number; readonly tiers: number; readonly counts: boolean; readonly next?: true }
+  | { readonly op: "edgeTier"; readonly count: number; readonly tiers: number; readonly more: number; readonly counts: boolean; readonly next?: true }
   | { readonly op: "countLaid"; readonly count: number; readonly of: number; readonly times: number };
+
+/** The number a road's chip shows: what it counts, or the tiers Temper gives, which climb by the Works it has stood and not by the edges there (2026-12-23). */
+export const scaleNumber = (s: Scale): number => (s.op === "edgeTier" ? s.tiers : s.count);
 
 /**
  * What a Work does with the cards left in the hand (2026-12-22: the hand shows it), read off the forecast's own Work: the

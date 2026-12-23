@@ -341,7 +341,7 @@ describe("promise 9: one Work wakes one arrival, at the fight's noise level", ()
     const v = observe(fixture, fight("first")).screen;
     if (v.view !== "encounter") throw new Error("not a fight");
     const view = v.mech?.["noise"] as unknown as NoiseView;
-    expect([view.rings, view.of, view.level, view.next]).toEqual([0, NOISE_TUNING.mark, 0, { kind: STIRRER, name: "Stirrer", level: 1, hp: 20, rise: 0 }]);
+    expect([view.rings, view.of, view.level, view.next]).toEqual([0, NOISE_TUNING.mark, 0, { kind: STIRRER, name: "Stirrer", level: 1, hp: 20, rise: 0, hit: expect.any(Number) }]);
     const two = observe(fixture, work(fight("first"), "dug:5").state).screen;
     if (two.view !== "encounter") throw new Error("not a fight");
     expect(two.mechLines?.[0]).toBe("Noise: 2 of 3. Nothing is left here to wake.");
