@@ -330,33 +330,36 @@ describe("taken commons", () => {
 
 describe("taken uncommons", () => {
   const up = (hand: string, foes: readonly Post[]): State => press(board({ hand: [hand, "palm"], crates: 1, foes }), "grab:a0:c0", "end", "throw:c0:f1");
-  it("The Big Loud One: it goes up, doubles, and comes down when the next turn ends; the rest drifts", () => {
-    let s = up("bigLoudOne", [{ hull: 10 }, {}]);
-    expect(hulls(s)).toEqual([10, 100]);
-    s = end(s);
+  it("Stoop: thrown in the turn of the grab, it lands as that turn ends, twice as large, and the rest drifts", () => {
+    const s = press(board({ hand: ["bigLoudOne"], crates: 1, foes: [{ hull: 10, shots: [shot(2, 9)] }, {}] }), "grab:a0:c0", "throw:c0:f1");
     expect([hulls(s), s.things[0]?.n]).toEqual([[10, 100], 14]);
-    s = end(s);
-    expect(hulls(s)).toEqual([100]);
-    expect(drifts(s).filter((x) => x.kind === "crate").map((x) => x.n)).toEqual([4]);
-  });
-  it("The Big Loud One: its foe gone it comes down on the weakest; a hand can have it back out of the air", () => {
-    const s = press(board({ hand: ["bigLoudOne", "bootScraper"], crates: 1, foes: [{ hull: 7 }, {}, { hull: 60 }] }), "grab:a0:c0", "end", "throw:c0:f1", "end", "strike:a1:f1", "end");
-    expect(hulls(s)).toEqual([100, 46]);
-    const t = press(up("bigLoudOne", [{}]), "end", "grab:a1:c0", "end");
+    const t = end(s);
     expect(hulls(t)).toEqual([100]);
-    expect(inHand(t, "a1")?.n).toBe(14);
+    // It had landed before the ships acted.
+    expect(wound(t, 2)).toBe(0);
+    expect(drifts(t).filter((x) => x.kind === "crate").map((x) => x.n)).toEqual([4]);
   });
-  it("The Big Loud One, Rain: on every foe, whole", () => {
-    const s = press(up("bigLoudOne+own", [{}, { hull: 5 }, {}]), "end", "end");
+  it("Stoop: that ship gone, it lands on the one with the least hull; a hand can take it out of the air first", () => {
+    const s = board({ hand: ["bigLoudOne", "bootScraper", "palm"], crates: 1, foes: [{ hull: 7 }, {}, { hull: 60 }] });
+    expect(hulls(press(s, "grab:a0:c0", "throw:c0:f1", "strike:a1:f1", "end"))).toEqual([100, 46]);
+    const t = press(s, "grab:a0:c0", "throw:c0:f2", "grab:a2:c0", "end");
+    expect(hulls(t)).toEqual([7, 100, 60]);
+    expect(inHand(t, "a2")?.n).toBe(14);
+  });
+  it("Stoop: a ship it threw flies as from any hand, and not in the turn of the grab", () => {
+    const s = press(board({ hand: ["bigLoudOne"], foes: [{ pull: 2, hull: 30 }, {}] }), "grab:a0:f1");
+    expect(allowed(s, "throw:f1:f2")).toBe(false);
+    expect(hulls(press(s, "end", "throw:f1:f2"))).toEqual([100 - 27]);
+  });
+  it("Stoop, Breaks Up: on every ship, whole", () => {
+    const s = press(board({ hand: ["bigLoudOne+own"], crates: 1, foes: [{}, { hull: 5 }, {}] }), "grab:a0:c0", "throw:c0:f1", "end");
     expect(hulls(s)).toEqual([86, 86]);
     expect(s.things.filter((x) => x.kind === "crate")).toEqual([]);
   });
-  it("The Big Loud One, Crater: the foe it lands on does nothing that turn", () => {
-    const s = press(board({ hand: ["bigLoudOne+metal", "palm"], crates: 1, foes: [{ shots: [shot(2, 3)] }] }), "grab:a0:c0", "put:c0:0", "end", "throw:c0:f1", "end");
-    expect(wound(s, 2)).toBe(6);
-    const t = end(s);
-    expect(hulls(t)).toEqual([86]);
-    expect(wound(t, 2)).toBe(6);
+  it("Stoop, Pins Down: the ship it lands on does nothing that turn", () => {
+    const s = press(board({ hand: ["bigLoudOne+metal"], crates: 1, foes: [{ shots: [shot(2, 3)] }] }), "grab:a0:c0", "throw:c0:f1", "end");
+    expect([hulls(s), wound(s, 2)]).toEqual([[86], 0]);
+    expect(wound(end(s), 2)).toBe(3);
   });
 
   it("Long Nose: what is left flies on, and what is left of that drifts", () => {

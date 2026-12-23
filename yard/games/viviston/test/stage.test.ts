@@ -533,7 +533,9 @@ test("what is thrown high hangs beside the ship it comes down on, whole in the w
   for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) {
     let s = board({ hand: ["bigLoudOne:9", "palm"], foes: ["boom", "picket"].map((kind) => ({ kind, hull: 90, acts: [] })), crates: 3, on: { a0: "c2" }, turn: 3 });
     const key = keys(K, s).find((k) => k === "throw:c2:f2") as string, stage = up(w, h, phone), seen = stage as unknown as { p(id: string): Spot };
+    // In a run saved before 23 December 2026 one can be on its way for a turn more.
     s = step(K, s, key).state;
+    s = { ...s, things: s.things.map((q) => (q.id === "c2" ? { ...q, air: 1 } : q)) };
     expect(typeof s.things.find((q) => q.id === "c2")?.land).toBe("string");
     for (const when of ["lands next turn", "lands this turn"]) {
       await lies(stage, s);

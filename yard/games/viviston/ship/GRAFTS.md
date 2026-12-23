@@ -167,7 +167,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 ### Stoop (`bigLoudOne`), off a Peregrine
 - **Was:** the spar that carries a Peregrine up before it drops.
 - **Joined:** her bone has grown into its foot. One long muscle runs up the inside of the curve.
-- **Moves:** the spar bends far back under the load and lets go at the highest point. The load hangs over the fight for a turn, comes down on the ship, and is twice as large when it lands.
+- **Moves:** the spar bends far back under the load and lets go at the highest point. The load hangs over the fight until the turn ends, comes down on the ship, and is twice as large when it lands.
 - **Outline:** a single tall, thin spar in a high curve, a small box at its tip.
 - **Own, Breaks Up:** the load goes in a skin with many chambers, which parts at the top, and a piece falls on every ship.
 - **Metal, Pins Down:** the slate tip of the spar goes with the load, and holds the ship where it lands.

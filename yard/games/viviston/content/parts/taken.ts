@@ -384,21 +384,22 @@ export const jackInTheBox = part({
 // Uncommons.
 
 export const bigLoudOne = part({
-  id: "bigLoudOne", name: "Stoop", family: "taken", rarity: "uncommon", looks: "battery", grip: 3, places: 1, n: { x: 2, later: 1 },
-  text: "Throws a container, wreck or missile slowly: it lands when the next turn ends, {x:times} as large.",
-  job: "a throw that can be taken back, and grows for waiting",
+  id: "bigLoudOne", name: "Stoop", family: "taken", rarity: "uncommon", looks: "battery", grip: 3, places: 1, n: { x: 2 },
+  text: "Can throw a container, wreck or missile in the turn it grabs it. It lands as the turn ends, {x:times} as large.",
+  job: "a throw that comes late and hard",
   on: {
+    again: (c, _a, _n, id) => c.thing(id) !== undefined,
     hurls: (c, a, n, id, to) => {
       const x = c.thing(id);
       if (!x || !c.foe(to)) return false;
       c.words(x, a);
-      c.loft(x, to, n.later);
+      c.grow(x, x.n * (n.x - 1), a.id);
+      c.loft(x, to);
       return true;
     },
-    aloft: (c, x, n) => c.grow(x, x.n * (n.x - 1)),
   },
   own: {
-    name: "Breaks Up", grip: 4, text: "It lands on every ship.",
+    name: "Breaks Up", grip: 4, text: "It hits every ship, not only that one.",
     on: { lands: (c, x) => { for (const f of c.s.foes.slice()) c.hurt(f, x.n, x.id); return true; } },
   },
   metal: {

@@ -308,19 +308,19 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
     ] },
   },
   bigLoudOne: {
-    as: { cast: { f: [36, 9], box: 7, deck: true }, steps: [
-      { says: "Throw it, slowly", acts: ["grab:me:box", "end", "throw:box:f"] },
-      { says: "Next turn: twice", acts: ["end"], now: { me: "gone" } },
-      { says: "Then it hits", acts: ["end"], during: true, arrow: ["box", "f"], hits: ["f"] },
+    as: { cast: { f: [36, 9], box: 7 }, steps: [
+      { says: "Grab it", acts: ["grab:me:box"] },
+      { says: "Throw it at once", acts: ["throw:box:f"] },
+      { says: "Twice, as turn ends", acts: ["end"], during: true, arrow: ["box", "f"], hits: ["f"] },
     ] },
-    own: { cast: { f: [36, 9], g: [30, 9], box: 7, deck: true }, steps: [
-      { says: "Throw it, slowly", acts: ["grab:me:box", "end", "throw:box:f"] },
-      { says: "Next turn: twice", acts: ["end"], now: { me: "gone" } },
+    own: { cast: { f: [36, 9], g: [30, 9], box: 7 }, steps: [
+      { says: "Grab it", acts: ["grab:me:box"] },
+      { says: "Throw it at once", acts: ["throw:box:f"] },
       { says: "It hits every ship", acts: ["end"], during: true, arrow: null, hits: ["f", "g"] },
     ] },
-    metal: { cast: { f: [36, 9], box: 7, blow: { by: "f", ns: [6] }, deck: true }, steps: [
-      { says: "Throw it, slowly", acts: ["grab:me:box", "end", "throw:box:f"] },
-      { says: "Next turn: twice", acts: ["end"], now: { me: "gone" } },
+    metal: { cast: { f: [36, 9], box: 7, blow: { by: "f", ns: [6] } }, steps: [
+      { says: "Grab it", acts: ["grab:me:box"] },
+      { says: "Throw it at once", acts: ["throw:box:f"] },
       { says: "It hits: no blow", acts: ["end"], during: true, arrow: ["box", "f"], hits: ["f"] },
     ] },
   },

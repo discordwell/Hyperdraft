@@ -163,7 +163,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   },
   // Taken, uncommon.
   bigLoudOne: {
-    as: "You name the ship when it throws. On its way no hand is on it. It doubles at the end of this turn and lands at the end of the next, before the ships act. If that ship is gone, it lands on the one with the least hull. Until then any hand can take hold of it, at the number it has then. What is left of it drifts.",
+    as: "You name the ship when it throws. It doubles then, and on its way no hand is on it. It lands before the ships act. If that ship is gone, it lands on the one with the least hull. Until then any hand can take hold of it, as large as it is now. What is left of it drifts.",
     own: "Its whole number on each of them. Nothing is left of it.",
     metal: "If it lives.",
   },
