@@ -24,7 +24,8 @@ const MOVES: readonly (readonly [from: readonly string[], to: readonly string[],
   // From a hunt to the one that was beaten, and from its keepsakes to its cards.
   [["fight"], ["reward"], "won"],
   [["reward:keepsake"], ["reward"], "next"],
-  [["run"], ["title"], "up"],
+  // Out of a run, wherever it is: up again to where it began.
+  [["run", "fight", "reward", "rest", "service:", "over:scene", "intro"], ["title"], "up"],
   [["run"], ["fight", "rest", "service:", "reward"], "into"],
   [["fight", "rest", "service:", "reward"], ["run"], "out"],
   // From one stop straight to the next, by its button on the page of the first.
@@ -64,9 +65,10 @@ const SHEET = [
   each("up", OLD, "animation:pelagic-down-past var(--turn-ms) cubic-bezier(.3,.5,.3,1) both"),
   each("up", WATER, "animation:pelagic-from-above var(--turn-ms) cubic-bezier(.22,.7,.3,1) both"),
   // Into a stop: she darts to it, ahead of the slope, which comes up to the glass about the place he pressed and is gone.
-  "@keyframes pelagic-nears{45%{opacity:1}to{opacity:0;transform:scale(2.6)}}",
-  "@keyframes pelagic-she-goes{55%,to{translate:var(--her-dx) var(--her-dy)}}",
-  "@keyframes pelagic-she-dives{25%{transform:rotate(var(--her-turn)) scale(1.18,.82)}55%{transform:rotate(var(--her-turn)) scale(.86,1.08);opacity:1}to{transform:rotate(var(--her-turn)) scale(2);opacity:0}}",
+  // She is gone before it: she is in the page that comes, too.
+  "@keyframes pelagic-nears{54%{opacity:1}to{opacity:0;transform:scale(2.6)}}",
+  "@keyframes pelagic-she-goes{48%,to{translate:var(--her-dx) var(--her-dy)}}",
+  "@keyframes pelagic-she-dives{25%{transform:rotate(var(--her-turn)) scale(1.18,.82)}48%{transform:rotate(var(--her-turn)) scale(.86,1.08);opacity:1}66%,to{transform:rotate(var(--her-turn)) scale(1.5);opacity:0}}",
   each("into", " [data-her]", `view-transition-name:${HER}`),
   each("into", OLD, "transform-origin:var(--turn-x) var(--turn-y);animation:pelagic-nears var(--turn-ms) cubic-bezier(.5,.1,.7,.6) both"),
   each("into", `::view-transition-group(${HER})`, "animation:pelagic-she-goes var(--turn-ms) cubic-bezier(.3,.1,.3,1) both"),
