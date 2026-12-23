@@ -12,7 +12,7 @@ import { actionDef, enemyDef, enemyId } from "../../../../packages/core/src/inde
 import type { Colour, FallCase, FallState, FoeEv, Follower, OwnRule } from "../types.ts";
 import { COLOURS, FALL } from "../types.ts";
 import { cardByUid, cardOf, caseOf, comesOn, faceAt, foeOf, idOf, moreCome, wholeCost } from "./data.ts";
-import { allMine, foeRead, has, hunterOf, kinOf, kinPower, powerOf, toughnessOf } from "./floor.ts";
+import { allMine, foeRead, has, hunterOf, keepsakeStatic, kinOf, kinPower, powerOf, toughnessOf } from "./floor.ts";
 import { ROSE } from "./ledger.ts";
 import type { Deeds, With, Yield } from "./middling.ts";
 import { NOTHING, deedsOf, keepsakeYield, plus, priceOf } from "./middling.ts";
@@ -123,6 +123,8 @@ type Ahead = {
   /** Places on her floor in every other hunt, and how many kin stand at most. */
   readonly floor: number;
   readonly draws: number;
+  /** What a keepsake adds to her first striker in each of the turns to come, which nothing then blocks. */
+  readonly leads: readonly number[];
 };
 
 function bodyOf(es: EncSim, s: FallState, f: Follower, kin: With): Body {
@@ -248,7 +250,14 @@ function aheadOf(es: EncSim, s: FallState, hunter: EnemyState): Ahead {
     coming,
     mine: allMine(s).map((f) => bodyOf(es, s, f, kin)),
     food: s.fall, mana: s.sources.length + s.stones.n, colours, sources, most: s.sources.length + s.stones.n + sources + mean.left, inks: s.ledger.fight.inks, hand, mean, arms, heard, cheaper: eachRise(es, s), floor: tuning.floor, draws: tuning.draw.perTurn,
+    leads: leadsOf(es, s),
   };
+}
+
+/** What a keepsake adds to her first striker, for each turn after this one. */
+function leadsOf(es: EncSim, s: FallState): readonly number[] {
+  if (keepsakeStatic(es, s, "firststriker") <= 0) return [];
+  return Array.from({ length: TURNS }, (_, k) => keepsakeStatic({ ...es, enc: { ...es.enc, turn: es.enc.turn + k + 1 } }, s, "firststriker"));
 }
 
 /** How much of what the drawn cards could do she gets done with them: they do not all come when they are wanted. */
@@ -587,6 +596,8 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       }
     }
     if (h.tails) for (const b of out) b.stunned = true;
+    const lead = a.leads[k - 1] ?? 0;
+    const first = lead > 0 ? out.shift() : undefined;
     for (const x of kin) {
       if (x.tapped || out.length === 0) continue;
       let at = out.findIndex((b) => b.power - x.shell < x.health && b.toughness <= x.power);
@@ -597,8 +608,10 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       if (b!.power - x.shell >= x.health) x.health = 0;
       if (b!.toughness <= x.power) sinks(b!);
     }
+    if (first !== undefined) out.unshift(first);
     for (const b of out) {
-      if (!buried) hits += cap === Infinity ? strikeOf(b) : Math.min(cap, b.power) * Math.max(1, Math.round(strikeOf(b) / Math.max(1, b.power)));
+      const more = b === first ? lead : 0;
+      if (!buried) hits += cap === Infinity ? strikeOf(b) + more : Math.min(cap, b.power + more) * Math.max(1, Math.round(strikeOf(b) / Math.max(1, b.power)));
       gives(b.deeds.strikes, 1, b);
       if (own?.word !== "mouth" || turned !== null) continue;
       mine.splice(mine.indexOf(b), 1);
