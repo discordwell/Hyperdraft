@@ -59,7 +59,7 @@ const act3 = {
 }
 const list = (o = {}) => Object.entries(o).map(([id, f]) => ({ id: `road.${id}`, rubble: [], ...f }))
 /** The matches, act by act: a captain in the other chair, by the same rules (../../../duel.md). Whoever `stays` is the end of the act. part: the first of his own, and what the map shows. */
-export const BY_ACT = CAPTAINS.map((l) => l.map(({ id, name, foes = [], rubble = [], ...captain }) => ({ id: `match.${id}`, name, part: captain.parts[0], foes, rubble, captain: { name, ...captain } })))
+export const BY_ACT = CAPTAINS.map((l) => l.map(({ id, name, foes = [], rubble = [], ...captain }) => ({ id: `match.${id}`, name, part: captain.parts[0], foes, rubble, captain: { name, great: id, ...captain } })))
 /** Two matches for the tests: a plain captain with a plain deck. at: ahead of her, to her starboard, face against hers. */
 const d = (o) => Object.entries(o).flatMap(([id, n]) => Array(n).fill(id))
 const PLAIN = [
