@@ -26,6 +26,8 @@ const title = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  * "Rockfish" was cut beside it on a narrow face (the slice's fixer, 2026-12-20).
  */
 const COST_MARK = 12;
+/** A colour's mark, larger than the pearl beside a number: small, nobody could say what it was (three first looks, 2026-12-23). */
+const COLOUR_MARK = 18;
 
 function cost(face: CardFace) {
   const head = headOfFace(face);
@@ -36,17 +38,22 @@ function cost(face: CardFace) {
   for (const c of new Set(colours)) words.push(`${pips[c]} ${title(c)}`);
   if (head.free) words.push("nothing now");
   if (!words.length) return null;
-  return <span data-cost="" aria-label={`costs ${words.join(" and ")}${head.less ? ", less than its card says" : ""}`} style={{
-    display: "inline-flex", flexDirection: "column", alignItems: "center", flex: "none",
+  const young = head.young === undefined ? "" : `, or ${head.young} mana as a small one`;
+  const price: CSSProperties = { display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 1 };
+  const pearls = (n: number) => <span style={{ display: "flex", alignItems: "center", gap: 1 }}>{mark("generic", COST_MARK)}{n}</span>;
+  return <span data-cost="" aria-label={`costs ${words.join(" and ")}${head.less ? ", less than its card says" : ""}${young}`} style={{
+    display: "inline-flex", alignItems: "flex-start", flex: "none", ...(onPhone() ? { flexDirection: "column", gap: 1 } : { gap: 4 }),
     background: p.ink, color: p.paper, borderRadius: 5, fontSize: "var(--pg-cost, 13px)", fontWeight: 800,
-    lineHeight: 1, padding: 1, gap: 1, ...(head.less ? { boxShadow: `0 0 0 1.5px ${p.ink}, 0 0 0 4px var(--game-grown)`, margin: "0 4px 0 3px" } : {}),
+    lineHeight: 1, padding: 1, ...(head.less ? { boxShadow: `0 0 0 1.5px ${p.ink}, 0 0 0 4px var(--game-grown)`, margin: "0 4px 0 3px" } : {}),
   }}>
-    {(generic > 0 || head.free) && <span style={{ display: "flex", alignItems: "center", gap: 1 }}>
-      {mark("generic", COST_MARK)}{generic}
-    </span>}
-    {!!colours.length && <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", maxWidth: 2 * COST_MARK }}>
-      {colours.map((c, i) => mark(c, COST_MARK, i))}
-    </span>}
+    <span style={price}>
+      {(generic > 0 || head.free) && pearls(generic)}
+      {!!colours.length && <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", maxWidth: 2 * COLOUR_MARK }}>
+        {colours.map((c, i) => mark(c, COLOUR_MARK, i))}
+      </span>}
+    </span>
+    {/* Its other price. A Wreckfish of 4, bright with 1 to spend, was read as a fault by four who saw it first; one over the other they were read as a sum and as a fraction (2026-12-23). */}
+    {head.young !== undefined && <span data-cost-young={head.young} style={{ display: "flex", alignItems: "center", gap: 4, paddingRight: 2 }}><span style={{ fontWeight: 600 }}>or</span>{pearls(head.young)}</span>}
   </span>;
 }
 
@@ -55,7 +62,7 @@ const digitsOf = (b: { readonly power: number; readonly toughness: number }): nu
 function bodyTag(body: Exclude<NonNullable<ReturnType<typeof headOfFace>>["body"], undefined | null>, style: CSSProperties) {
   const { power, toughness, powerIs = "printed", toughnessIs = "printed" } = body;
   const tone = (is: typeof powerIs): CSSProperties => ({ color: is === "more" ? p.leaf : is === "less" ? p.pink : p.paper });
-  return <span data-body={`${power}/${toughness}`} data-digits={digitsOf(body)} className="display" aria-label={`${power} power, ${toughness} toughness`} style={{ background: p.ink, color: p.paper, fontWeight: 800, lineHeight: 1, letterSpacing: 0, fontVariantNumeric: "tabular-nums", ...style }}>
+  return <span data-body={`${power}/${toughness}`} className="display" aria-label={`${power} power, ${toughness} toughness`} style={{ background: p.ink, color: p.paper, fontWeight: 800, lineHeight: 1, letterSpacing: 0, fontVariantNumeric: "tabular-nums", ...style }}>
     <span data-against={powerIs} style={tone(powerIs)}>{power}</span>/<span data-against={toughnessIs} style={tone(toughnessIs)}>{toughness}</span>
   </span>;
 }
@@ -65,8 +72,8 @@ function bodyTag(body: Exclude<NonNullable<ReturnType<typeof headOfFace>>["body"
  */
 const onPhone = (): boolean => typeof document !== "undefined" && document.querySelector('[data-form="phone"]') !== null;
 /** What a title keeps free at its right end on a desk's card, in design px: the pearls, and a follower's numbers beside them, by how many digits both have together. */
-export const PEARL_ROOM = 8;
-export const bodyRoom = (digits: number): number => PEARL_ROOM + 16 + 11 * digits;
+const PEARL_ROOM = 8;
+const bodyRoom = (digits: number): number => PEARL_ROOM + 16 + 11 * digits;
 
 function rarity(face: CardFace) {
   const count = pearlCount(face.rarity);
