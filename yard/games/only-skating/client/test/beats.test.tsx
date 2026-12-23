@@ -368,6 +368,8 @@ describe("a ride and their turn", () => {
     const cut = laid.find((c) => c.beats.some((b) => b.beat === "cut"))!;
     expect(cut.at - blow.at).toBeGreaterThanOrEqual(1200);
     expect(cut.at - blow.at).toBeLessThanOrEqual(1500);
+    // Once: a press that went on from there stood before the dark for a second one.
+    expect(beatsOf(laid, "cut")).toHaveLength(1);
   });
 
   // Regression (seen on film, 2026-12-23): she did what the place asks and died of the ride it asks for: the page took the
