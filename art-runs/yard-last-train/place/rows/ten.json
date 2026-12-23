@@ -13,7 +13,9 @@
   "who": "the railway policeman of the Devil's stockyards, who shuts the gate before a stolen engine gets out",
   "look": "A huge bull on two legs, nearly as broad as he is tall, stooped, his great head carried low in front of his chest. He has two big upswept horns set wide apart, a dark forelock, small angry lemon-yellow eyes, a broad muzzle, and through his nose one thick pale steel ring with a policeman's whistle hanging from it. He wears a short tight waistcoat with wide lapels, shirt sleeves rolled up over enormous forearms, a broad band round one upper arm, heavy gloves, and trousers tucked into short boots. In both fists, like a club, he holds an iron hand lantern by its long handle. It is read by its silhouette: two wide horns over a stooping mass, and a lantern. His hide is a cool cocoa brown, his muzzle soft greyish pink, his horns bone white; the waistcoat dusty sage green, the lapels, gloves, trousers and boots slate blue, the shirt bone white, the lantern's glass lemon-white; the lantern's hood, the armband and the cuffs of his boots are {raspberry}.",
   "parts": "horns, forelock, nose ring and whistle, waistcoat, armband, gloves, boots, lantern",
-  "idle": "standing square across the way, feet planted wide and knees bent, head down, glowering from under his forelock, the lantern held low across his body in both fists"
+  "idle": "standing square across the way, feet planted wide and knees bent, head down, glowering from under his forelock, the lantern held low across his body in both fists",
+  "attack": "swinging the lantern as a gang swings a sledgehammer: both fists on the end of its long handle, his whole back turned into the blow, head down and horns foremost, one boot stamped forward; low at screen-left the lantern's iron hood strikes with a hard burst of lemon-white sparks, its glass whole and trailing one broad curved streak of light, and the whistle swings forward on its ring",
+  "hit": "knocked back on the heels of his boots, for once bolt upright: head flung back, horns to the sky, forelock on end, eyes round, one arm thrown wide and the lantern swung up behind his shoulder in the other fist; the breath bursts out through his nose in two short jets of pale steam, and the whistle on his ring stands straight out in it and shrills"
  },
  {
   "kind": "foe",
@@ -23,7 +25,9 @@
   "who": "one of the Devil's own riders, sent ahead of him to rope the carriages of a stolen train",
   "look": "A lean imp leaning forward in the saddle of a long-legged pony. His slouch hat is low, two small horns standing up through it, two long pointed ears sticking out under it. Against her engine's smoke he has pulled his neckerchief up over his nose, and its two long ends fly out behind him like a pennant; his pony wears one tied over its own nose in just the same way. Between hat and kerchief only his narrow lemon-yellow eyes show. In one raised hand he swings a wide open loop of thick rope over his hat. It is read by its silhouette: a pony at full stretch, a rider leaning forward, a loop of rope above him and a kerchief flying behind. His skin is grey-green like dead grass, his hat, trousers and boots slate blue, his short waistcoat dusty sage green, his shirt sleeves bone white, the rope pale bone grey; the pony is bone white with a cocoa-brown neck, mane and tail and slate hooves; both kerchiefs and the saddle blanket are {raspberry}.",
   "parts": "hat, horns, ears, kerchief over the nose, waistcoat, loop of rope, the pony's kerchief and brown neck",
-  "idle": "the pony at a flat gallop, long and low, all four hooves off the ground, the rider bent forward over its neck, the loop of rope open and level above his hat"
+  "idle": "the pony at a flat gallop, long and low, all four hooves off the ground, the rider bent forward over its neck, the loop of rope open and level above his hat",
+  "attack": "the throw: the pony flat out, its neck stretched long, the rider standing in his stirrups and bent far over its head, his rope arm flung straight out toward screen-left; from his fist the thick rope runs ahead in one straight line, and at its end the loop, wide open and upright like a hoop, drops with a sharp lemon-white flash at its front edge; both kerchiefs stream straight back",
+  "hit": "the pony sits back hard on its haunches, fore legs braced stiff before it, its kerchief slipped down off a startled nose; the rider is thrown back in the saddle with his hat jumped off his horns, and his own loop has come down over him and pulled tight, both arms pinned to his sides, the loose end of the rope curling up in the air; over his kerchief his eyes are quite round"
  },
  {
   "kind": "foe",
@@ -39,7 +43,9 @@
   "who": "the Devil's refrigerator car, which rides up beside her with its door open to put her fire out",
   "look": "A short, tall ice car, about twice as long as it is high: a thick-walled plank body under a low rounded roof, on two small four-wheeled iron trucks, a coupler at each end. Hard snow lies along the roof like a fat cushion, with a few thick icicles of different lengths under its edge. In the middle of the near side the heavy door, as thick as a mattress, is slid wide open. In the doorway, on a snowy sill, stands the iceman, the one imp in Hell who is cold: short and round in a huge shaggy sheepskin coat, a knitted scarf up to his long nose, two small horns through his fur cap, big pale steel tongs in his mittens with one square block of ice in them. There is only ice in the car, and no face on it. It is read by its silhouette: a tall snowed-in box on wheels, hung with icicles. The planks are bone white, frame, door and trucks slate iron, the snow white, the ice pale blue; the scarf and one broad band along the car's side are {raspberry}.",
   "parts": "snow on the roof, icicles, open door, iceman, scarf, tongs, block of ice, wheels",
-  "idle": "side-on and level on its wheels, the door open, the iceman in it with the block of ice held ready in his tongs, looking out over his scarf toward screen-left"
+  "idle": "side-on and level on its wheels, the door open, the iceman in it with the block of ice held ready in his tongs, looking out over his scarf toward screen-left",
+  "attack": "the cold snap: the iceman leans far out of the doorway and has slung his block of ice off the open tongs, and it strikes ahead of the car's left-hand end with a sharp lemon-white flash at its corner; out of the open door behind him rolls one thick blast of white frost, bending toward screen-left along the car's side, and his scarf streams back",
+  "hit": "rocked back with its left-hand wheels in the air; the whole fat cushion of snow has slid off the roof and come down in front of the open door, on top of the iceman: only his fur cap with its two horns and his two mittens, still holding up the tongs, stick out of the heap; three icicles have snapped off and fly"
  },
  {
   "kind": "card",
@@ -64,7 +70,8 @@
   ],
   "high": 1.5,
   "long": "two thirds",
-  "painted": "The planks of both crates are freshly painted {paint}, with slate corner irons; the timber is bare ash-grey wood."
+  "painted": "The planks of both crates are freshly painted {paint}, with slate corner irons; the timber is bare ash-grey wood.",
+  "work": "a blow has struck the front of the stack, toward screen-left: one wide flat burst of lemon-white sparks stands against the ends of both crates, the upper crate has jumped back a little on the lower one, the plum strap is stretched tight, the timber prop bends like a bow and holds, and pale dust jumps out of every seam"
  },
  {
   "kind": "card",
@@ -83,7 +90,8 @@
   ],
   "high": 1.5,
   "long": "two thirds",
-  "painted": "The crates and the barrel are freshly painted {paint}, with pale steel hoops and corner irons; the sack is pale bone grey."
+  "painted": "The crates and the barrel are freshly painted {paint}, with pale steel hoops and corner irons; the sack is pale bone grey.",
+  "work": "the pile has thrown itself forward: the strap has burst open, the upper crate, the barrel and the sack have slid toward screen-left and hang out over the front end of the two bottom crates, which have not moved, and the little top crate flies ahead of them with a sharp lemon-white flash at its corner"
  },
  {
   "kind": "card",
@@ -96,7 +104,13 @@
    "caboose"
   ],
   "place": "the sheer wall of a deep canyon and one far mesa",
-  "card": "Her train climbs a canyon wall backwards. It ran in along the lower track to its very end, and now it goes up the upper one tail first, so that what was last is in front. At the upper right, leading, nearest to us and largest, comes the last carriage with its little railed platform, its planks {colour}, its tail lamp throwing a lemon-white beam up the grade; behind it two loaded flatcars; and at the lower left the locomotive, now at the back, pushing hard, sparks under its wheels and white steam standing up from its stack. The train is one bold slanting line from the lower left to the upper right. Under it the lower track, pale steel and empty, leaves the same points at the left edge and slants away the other way, down to the lower right, so that the two tracks together cut one sharp zigzag into the dark rock. Nobody is in the picture."
+  "card": "Her train climbs a canyon wall backwards. It ran in along the lower track to its very end, and now it goes up the upper one tail first, so that what was last is in front. At the upper right, leading, nearest to us and largest, comes the last carriage with its little railed platform, its planks {colour}, its tail lamp throwing a lemon-white beam up the grade; behind it two loaded flatcars; and at the lower left the locomotive, now at the back, pushing hard, sparks under its wheels and white steam standing up from its stack. The train is one bold slanting line from the lower left to the upper right. Under it the lower track, pale steel and empty, leaves the same points at the left edge and slants away the other way, down to the lower right, so that the two tracks together cut one sharp zigzag into the dark rock. Nobody is in the picture.",
+  "car": "A switchback car: a flatcar carrying a piece of zigzag railway on a solid bank of timbers: from low down toward screen-left one straight steep track climbs toward screen-right to a short landing, and from there a second one climbs back toward screen-left and ends high up, right over the start, at a stout buffer beam. The two tracks and the plank walls under them make one bold sharp zigzag, all straight edges. At the foot of the lower track stands one small square slate iron wagon.",
+  "foot": "bank of timbers",
+  "high": 1.5,
+  "long": "two thirds",
+  "painted": "The plank walls under both tracks and the buffer beam are freshly painted {paint}; the rails are pale steel.",
+  "work": "the little wagon has run up both tracks and stands at the very top, hard against the buffer beam, with one sharp lemon-white flash between the two, and a few low lemon-white sparks lie on the rails all along the way it came"
  },
  {
   "kind": "card",
@@ -113,7 +127,13 @@
    "imp"
   ],
   "place": "the fences and cattle pens of the Devil's stockyards rushing by",
-  "card": "On the open deck of a carriage at full speed Daisy has just kicked, as a cow kicks. She stands left of the middle, her head toward the left, all her weight on her two forelegs, her hind quarters up and both hind legs shot straight out behind her toward the right, with a sharp lemon-white flash at the hooves. The imp who had climbed aboard is leaving: he flies away to the right, off the end of the carriage, folded in the middle, seat first, both long arms and both boots stretched out toward her, his mouth wide open, his hat left behind in the air. Her look is level and a little bored. The carriage's deck, with its low side of {colour} planks, runs along the bottom of the picture and ends beneath his boots; under him there is only the track going by. Cow and imp are both large, with clear air between them. Nobody else is in the picture."
+  "card": "On the open deck of a carriage at full speed Daisy has just kicked, as a cow kicks. She stands left of the middle, her head toward the left, all her weight on her two forelegs, her hind quarters up and both hind legs shot straight out behind her toward the right, with a sharp lemon-white flash at the hooves. The imp who had climbed aboard is leaving: he flies away to the right, off the end of the carriage, folded in the middle, seat first, both long arms and both boots stretched out toward her, his mouth wide open, his hat left behind in the air. Her look is level and a little bored. The carriage's deck, with its low side of {colour} planks, runs along the bottom of the picture and ends beneath his boots; under him there is only the track going by. Cow and imp are both large, with clear air between them. Nobody else is in the picture.",
+  "car": "A kicking car: a flatcar carrying a machine built like the hind end of a cow, all iron and no animal: on a heavy slate cradle on the front half of the deck lies one big round iron barrel, closed at its front end by a flat riveted plate, rounded at its back end like a cow's behind, with a short stiff tail of thick cream rope; and from that end two huge jointed iron hind legs, drawn up tight against it and bent like springs, their big cloven slate hooves held just above the planks and pointing toward screen-right.",
+  "foot": "cradle",
+  "high": 1.5,
+  "long": "two thirds",
+  "painted": "The barrel and the upper halves of the legs are freshly painted {paint}; their lower halves are pale steel.",
+  "work": "both legs have shot straight out behind the barrel toward screen-right, level, side by side, with one sharp lemon-white flash at the soles of the hooves; the barrel has pitched down at its front end with the force of it, and the rope tail stands straight up"
  },
  {
   "kind": "icon",

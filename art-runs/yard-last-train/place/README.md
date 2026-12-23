@@ -2,19 +2,42 @@
 
 Lists for the painter of what is painted again, one hand and one place: cards whose picture came from a house, a kitchen or a fair, foes and fittings that are flat and cut in facets. The six cards every new one is measured by are Coal Shovel, Steam Hammer, Runaway Boiler, Coupling Rod, Double Shift and Dining Car; the painter is handed two of them with each card. All else, the style, the ground, the deck, the paints, the words that are refused, is [`../grown/kit.py`](../grown/kit.py)'s, word for word. The lists are made: change a row, never a list.
 
-    python3 kit.py ten          rows/ten.json gives ten.jobs-1.json, and ten.jobs-2.json when a row has a pose at work
-    python3 kit.py              every row file
+    python3 kit.py                every row, and the lists want.json cuts out of them
+    python3 kit.py cards-fair     reads these rows only and says what is wrong; writes nothing
 
-| List | Pictures | What is in it |
+## Painting them
+
+263 pictures in 13 lists, after the first ten. In this order; each second list is painted from the pictures of the first lists before it, so look at those before it runs.
+
+| Lists | First, second | What is in them |
 |---|---|---|
-| `ten.jobs-1.json` | 10 | The cards Brace, Full Freight, Switchback, Get Off My Train; the carriages Brace and Full Freight at rest; Yard Bull, the Outrider and the Ice Car standing; the Salvage Hook |
+| `ten` | 10 | The first ten, across all kinds. Its list stands as it was painted |
+| `want-01` | 10, 24 | The foes that were flat, Yard Bull first, then the Hangman Express, the Rail Gang, the Company Town and the others |
+| `want-02` | 28, 17 | Headbutt's and Brace's carriages, then the common cards any train meets: Rivet Gun, Sand the Rails, Axle Grease, Mail Car, Cowcatcher |
+| `want-03` | 29, 14 | The other commons, Cinder, the first uncommons |
+| `want-04` | 29, 14 | Uncommons, Ear Tag |
+| `want-05` | 30, 15 | The last uncommons, the rares |
+| `want-06` | 11, 22 | The foes whose picture was of another place: Cow Tipper, the Chair, the Ice Car, the Turntable, the Night Mail and the others; the opening of Act 3 |
+| `want-07` | 20 | Fittings |
 
-Paint it, look at all ten, and only then write more:
+The old pictures stand until the new ones are in. A card's picture may go in by itself; a carriage goes in with its picture at work, and a foe with all three of its poses, since the old ones show another thing.
 
     git lfs pull --include "art-runs/yard-last-train/raw/night-line/**"     the pictures the prompts are given
-    python3 yard/tools/art/codex_image.py batch art-runs/yard-last-train/place/ten.jobs-1.json
+    python3 yard/tools/art/codex_image.py batch art-runs/yard-last-train/place/want-01.jobs-1.json
 
-Everything goes to `raw/` here, under the names the game has already, so the results take the places of the old ones: "Into the game" in [`../grown/README.md`](../grown/README.md) holds, with `--from ../art-runs/yard-last-train/place/raw`. `cold_front` keeps its id; its name is The Ice Car. A picture's words in `art/tables.ts` change with it.
+To paint a picture of the ten again, change its row and run `kit.py`: a picture whose words are no longer those it was painted from comes back into its list. Delete the old file, and what was painted from it.
+
+Everything goes to `raw/` here, under the names the game has already, so the results take the places of the old ones: "Into the game" in [`../grown/README.md`](../grown/README.md) holds, with `--from ../art-runs/yard-last-train/place/raw`. A picture's words in `art/tables.ts` change with it.
+
+## What changes with its picture
+
+| Id | Is now | Becomes |
+|---|---|---|
+| `cold_front` | The Cold Front, foe and fight; "He's melted" in its last line | The Ice Car; "It's melted" |
+| `turntable` | its moves Skip a Groove, Slow Number | Round Again, Creep |
+| `trestle_foreman` | its move Charge the Sawhorse | Rough Cut |
+
+What stands on wheels has other wheels now. The Ice Car, the Chair, the Turntable, Model Two, Model T-Bone and the engine and both vans of the Night Mail roll on their own, the Rail Gang stands on its own hand car, and the Hangman's engine, the Hook Car and the Town are cut again: `client/rail/foes.json` and `gear.ts` hold what was measured on the old pictures. Coyote's attack is one of its two running strides, so it has no flash.
 
 ## What a picture must be
 
@@ -28,15 +51,15 @@ Everything goes to `raw/` here, under the names the game has already, so the res
 
 `rows/ten.json` is the example. The parts are those of `../grown/README.md`, "Writing a row", but for these:
 
-A **card** has `night`, `paint`, `place` and `card`, and gives `card.<id>`. With `car`, `foot`, `high`, `long` and `painted` it gives the carriage at rest too, and with `work` the carriage at work.
+A **card** has `night`, `paint`, `place` and `card`, and gives `card.<id>`. With `car`, `foot`, `high`, `long` and `painted` it gives the carriage at rest too, and with `work` the carriage at work. Without `night`, `place` and `card` it gives the carriage alone.
 
 - `card`: who does what with what, large, and how high it stands in the picture. Up to 1100 characters with its place. `{colour}` where something wears the card's paint; it need not.
 - `place`: what stands behind, in one line without a verb: "the chimneys and pale furnace mouths of the Devil's steelworks going by". The night's colour and that it is quiet are added.
 - `also`: who and what is in it that has a picture already: `daisy`, `engine`, `flatcar`, `caboose`, `clinker`, `imp`, `cow`, `cows`, or `{"file", "words"}` for another in `raw/night-line`. A card that names Daisy or the locomotive without it is refused. Two are good, three the most.
 - `measure`: two of the six, if others than the night's own suit it better: `coal_shovel` for somebody at work, `steam_hammer` for a machine, `dining_car` for cows aboard.
 
-A **foe** or a **rider**: `attack` and `hit` may wait until the standing figure has been looked at; put them in the same row then. It is painted beside two or three figures of the round hand, by default the Brand Hand and the Hound, the Devil on his horse, Model One or the engine, by its `like`; `beside` names others (`["brand_hand", "ox"]`). A flat picture is refused there: what players know a foe by, its outline and its colours, is said in `look`. The herd and the Devil are painted from themselves, as before.
+A **foe** or a **rider**: `attack` and `hit` may wait until the standing figure has been looked at; put them in the same row then. It is painted beside two or three figures of the round hand, by default the Brand Hand and the Hound, the Devil on his horse, Model One or the engine, by its `like`; `beside` names others (`["brand_hand", "ox"]`). A flat picture is refused there: what players know a foe by, its outline and its colours, is said in `look`. `known`, `{"file", "words"}`, hands over a picture that shows this very foe in the round hand already (the Hangman's engine, the Town of a scene). `group`: several in one figure (the Drovers). The herd and the Devil are painted from themselves, as before.
 
-An **icon** is as before.
+An **icon** is as before. A **panel** is a scene of the story: `refs`, `people` (what each of them shows) and `scene`.
 
 The kit asks about words out of a house or a fair ("is this on her train or beside its line?"). It cannot see whether the picture shows the rule, or whether it could only be this game.

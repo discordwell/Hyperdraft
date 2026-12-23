@@ -1,0 +1,15 @@
+[
+ {
+  "kind": "panel",
+  "id": "act3_open",
+  "name": "The opening of Act 3",
+  "refs": [
+   "sheet.player.png",
+   "char.villain.idle.png",
+   "char.devil_rider.idle.png",
+   "char.engine.idle.png"
+  ],
+  "people": "the first shows Daisy, a brown-and-white dairy cow, the second shows the Devil, a very tall gentleman, here in a long black frock coat over his waistcoat and without his book, the third shows how he sits on his huge black horse, the fourth shows the locomotive and its coal tender",
+  "scene": "Side-on and from a little below, at night, on the rim of a deep canyon of violet rock. At the left a long slate-blue steam locomotive with raspberry-pink driving wheels thunders toward screen-left on its rails along the rim, sparks streaming back from its stack. On its open footplate stands a brown-and-white dairy cow with a lemon-yellow ear tag, facing forward, looking straight ahead and not at him. Close beside the line, nearer to us and just right of the middle, large, a very tall old gentleman rides a huge black horse at full gallop toward screen-left, level with the engine, the horse's head beside the coal tender: man and horse together are as tall as the engine from its rails to the top of its stack. He wears a new long black frock coat of deep charcoal slate, open over a raspberry-pink waistcoat, its long tails flying straight out behind him over the horse's back like two black wings; he has pale ash-grey skin, a white moustache and two short bone horns through his wide flat hat. One hand holds the reins, with two fingers of the other he settles the brim of his hat, and he looks across at the cow and does not smile. Behind them at the right the tall wooden trestle bridge they have just crossed is on fire from end to end, lemon-white flames with pale lime edges, so that he rides dark against the fire; and under the bridge, down in the canyon, hangs a huge lime-green full moon and shines up through its timbers. The night sky is a deep bottle green with green smoke, and in the smoke, faint and as tall as hills, ride two dark riders on horseback. Far off at the left edge, low along the farthest rim, lies one thin line of pale rose and lemon first light. Every person and animal is whole and inside the middle band of the picture: above them only sky and below them only ground. The cattle are all real cattle, on four legs."
+ }
+]
