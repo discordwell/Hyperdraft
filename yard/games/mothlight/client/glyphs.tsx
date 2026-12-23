@@ -35,6 +35,7 @@ export const glyphs: GlyphSet = {
   fights: { svg: line("M7 3v9a3.500 3.500 0 0 1-4 3.400M17 3v9a3.500 3.500 0 0 0 4 3.400M7 3l10 18M17 3L7 21"), title: "Next fight" },
   beacon: { svg: line("M9.500 10L8 21h8l-1.500-11M8.500 10h7M10 10V6h4v4M9.500 6L12 3l2.500 3M8.700 15.500h6.600M2 5l4 1.500M22 5l-4 1.500"), title: "At the beacon" },
   win: { svg: line("M7.500 3.500h9V10a4.500 4.500 0 0 1-9 0ZM7.500 5.500H4c0 3.200 1.200 5 3.700 5.400M16.500 5.500H20c0 3.200-1.200 5-3.700 5.400M12 14.500V18M8.500 20.500h7"), title: "A win" },
+  book: { svg: line("M12 6.5C9.5 4.700 6 4.300 3 5v13.500c3-.7 6.500-.3 9 1.500 2.500-1.800 6-2.200 9-1.500V5c-3-.7-6.500-.3-9 1.500ZM12 6.500V20"), title: "Its page" },
   turn: { svg: line("M6.500 3h11M6.500 21h11M8 3c0 5 2.500 6.500 4 9-1.500 2.500-4 4-4 9M16 3c0 5-2.500 6.500-4 9 1.500 2.500 4 4 4 9") + fill("M12 15.500c-1.300 1.300-2.300 2.500-2.600 4.300h5.200c-.3-1.800-1.300-3-2.600-4.300Z"), title: "The turn's end" },
   twice: { svg: line("M4 7h10v13H4zM8.500 4H18v13"), title: "Happens twice" },
   elite: { svg: line("M5 5l14 14M19 5L5 19M3 16l5 5M16 3l5 5M8 3L3 8M21 16l-5 5"), title: "Hard fight" },
