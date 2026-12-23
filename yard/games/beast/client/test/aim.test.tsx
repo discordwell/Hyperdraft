@@ -445,10 +445,12 @@ describe("a press with a card in the air belongs to the thing it is on, or the n
   const holds = (b: Rect, p: { readonly x: number; readonly y: number }): boolean => covers(b, { ...p, w: 0, h: 0 }, 0);
   const LONG = ["guard", "security", "director", "fence_walker", "gate_guard"] as const;
   /** The fight with one such thing in it, a card picked up, and the thing's own box. */
-  const fight = (key: string, box: DesignBox) => {
-    const f = foeFight([key, "monitor"], ["surprise"], { bars: 6 });
+  const fight = (key: string, box: DesignBox) => inRow([key, "monitor"], key, box);
+  /** The same of one of a row of things. */
+  const inRow = (row: readonly string[], key: string, box: DesignBox) => {
+    const f = foeFight(row, ["surprise"], { bars: 6 });
     const s = f.s as BeastState;
-    const [uid, card] = [f.things[0]!, f.hand[0] as unknown as number];
+    const [uid, card] = [f.things[row.indexOf(key)]!, f.hand[0] as unknown as number];
     const t = table(s, box);
     const l = fightLayout(DRESS, t.model(), box)!;
     const enemyOf = (u: number): string => encOf(s).enemies.find((e) => (e.uid as unknown as number) === u)?.enemy ?? "";
@@ -470,11 +472,11 @@ describe("a press with a card in the air belongs to the thing it is on, or the n
     expect(t.acts()).toEqual([playOn(card, uid)]);
   });
 
-  it("is on a thing anywhere in its own box and 60 px beside it, whatever sign takes the press, and further off or over the hand puts the card back", () => {
+  it("is on a thing anywhere in its own box and 60 px beside it and its sign, whatever sign takes the press, and further off or over the hand puts the card back", () => {
     for (const key of LONG) {
       const { x, y, w, h } = fight(key, DESK).own;
       const right = x + w;
-      const spots = [[x + 2, y + h * 0.5, true], [right - 2, y + h * 0.4, true], [x + w / 2, y + 2, true], [x + w / 2, y + h - 2, true], [x + w / 2, y - 50, true], [x + w / 2, y - 75, false], [x + w / 2, fight(key, DESK).l.bandTop + 1, false]] as const;
+      const spots = [[x + 2, y + h * 0.5, true], [right - 2, y + h * 0.4, true], [x + w / 2, y + 2, true], [x + w / 2, y + h - 2, true], [x + w / 2, y - 50, true], [x + w / 2, y - 120, false], [x + w / 2, fight(key, DESK).l.bandTop + 1, false]] as const;
       for (const [px, py, plays] of spots) {
         const { t, uid, card } = fight(key, DESK);
         press(t.draw(), '[data-region="fight"]', MOUSE, { x: px, y: py });
@@ -493,6 +495,32 @@ describe("a press with a card in the air belongs to the thing it is on, or the n
       expect(landsAt(room, { x: own.x, y: l.hand.y + 4 })).toBeNull();
       press(t.draw(), '[data-region="fight"]', MOUSE, mid(own));
       expect(t.acts()).toEqual([playOn(card, uid)]);
+    }
+  });
+
+  // The Canteen's four, and the Radio Room's as they stand on its fifth turn, a crawler 64 tall between two of 150.
+  const ROWS = [["specimen", "clerk", "lab_rat", "white"], ["gate_guard", "crawler", "scp_1048", "bear", "moth"]] as const;
+
+  it("on the sign over a thing's head or the plate at its feet it is on that thing, to their ends and the sign's top edge, however tall the one beside it is", () => {
+    for (const box of [DESK, boxAt(844, 390, "phone")]) {
+      for (const row of ROWS) {
+        for (const key of row) {
+          const { l, uid, enemyOf } = inRow(row, key, box);
+          const { intent } = l.stands.get(thingFigure(uid))!, plate = l.lines.get(uid)!;
+          const sign = box === DESK ? { x: intent.x - 40, y: intent.y - 39, w: 80, h: 38 } : (l as PhoneFightLayout).phone.intents.get(uid)!;
+          const room = roomOf(l as PhoneFightLayout, box === DESK ? l.bandTop : l.hand.y, enemyOf, game);
+          for (const r of [sign, plate])
+            for (const x of [r.x + 1, r.x + r.w / 2, r.x + r.w - 1]) for (const y of [r.y + 1, r.y + r.h / 2]) expect([key, x, y, landsAt(room, { x, y })]).toEqual([key, x, y, DROP.thing(uid)]);
+        }
+      }
+    }
+    for (const [row, key] of [[ROWS[0], "lab_rat"], [ROWS[1], "crawler"]] as const) {
+      for (const [dx, dy] of [[-40, -20], [40, -20], [0, -39]] as const) {
+        const { t, l, uid, card } = inRow(row, key, DESK);
+        const { intent } = l.stands.get(thingFigure(uid))!;
+        press(t.draw(), `[data-intent-of="${thingFigure(uid)}"]`, MOUSE, { x: intent.x + dx, y: intent.y + dy });
+        expect([key, dx, dy, t.acts()]).toEqual([key, dx, dy, [playOn(card, uid)]]);
+      }
     }
   });
 });
