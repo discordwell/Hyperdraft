@@ -13,6 +13,7 @@ import { site, type Site } from './plan';
 import { Reveal, Spread, greatPower } from './Reveal';
 import { Says } from './Says';
 import { known, placeNumber, type Run, type Scp } from './types';
+import { CURTAIN } from './tempo';
 import { useLeaving } from './useLeaving';
 import type { Shown } from './words';
 
@@ -51,6 +52,17 @@ function Asks() {
   return null;
 }
 
+/** A break-in that ends with the curtain is left while the curtain covers it: what is won flies through the house, not through the corridor. */
+function useOut(covered: boolean, { coming, step }: BoardProps<Scp>['table']): boolean {
+  const acting = coming ?? step, ends = acting?.board.run === null ? acting.n : null, [out, setOut] = useState<number | null>(null);
+  useEffect(() => {
+    if (!covered || ends === null) return;
+    const timer = setTimeout(() => setOut(ends), CURTAIN.tears);
+    return () => clearTimeout(timer);
+  }, [covered, ends]);
+  return ends !== null && out === ends;
+}
+
 /** What comes down on the board is heard for what it is: iron before a cell, cloth drawn over it, somebody in the water. */
 function useLandings(own: RefObject<HTMLElement | null>, board: Scp) {
   const now = useRef(board);
@@ -71,7 +83,7 @@ export function Table({ board, table }: BoardProps<Scp>) {
   const [own, s] = useSite();
   const [flame, setFlame] = useState<{ x: number; y: number } | null>(null);
   const beat = table.beat, reveal = beat?.kind === 'reveal' ? (beat as Shown) : null;
-  const scene = useLeaving<Run>(board.run, 320), veil = useLeaving(reveal, 470);
+  const scene = useLeaving<Run>(useOut(reveal !== null, table) ? null : board.run, 320), veil = useLeaving(reveal, 470);
   const run = scene.shown;
   usePaintings(table.steps);
   const hangs = run && !run.office ? board.cells[placeNumber(run.place) - 1]?.heat : undefined, at = run ? placeNumber(run.place) + 1 : 0;
