@@ -28,7 +28,8 @@ export class Givers {
   /** Somebody, called `text`, gives this to a hand; it lies at `from`. */
   add({ who, thing, more }: Omit<Gift, "grows">, text: string, from: Spot, now: number, calm: boolean): void {
     const g: Giver = this.all.get(who) ?? { text, catches: [], palm: null, named: { near: thing, since: now, until: now, off: null, at: null } }, since = Math.max(now, g.catches.at(-1)?.done ?? now);
-    if (!calm) g.catches.push({ thing, more, met: false, from, since, done: since + OUT + OVER, has: true, at: from, start: null });
+    // With reduced motion no arm comes: it is caught at once, and what it grows by is still told.
+    g.catches.push({ thing, more, met: false, from, since: calm ? now : since, done: calm ? -Infinity : since + OUT + OVER, has: !calm, at: from, start: null });
     g.named = { near: thing, since: g.named.until > now ? g.named.since : now, until: (calm ? now : since) + NAMED, off: null, at: null };
     this.all.set(who, g);
   }
@@ -40,6 +41,8 @@ export class Givers {
     }
     return null;
   }
+  /** Whether an arm has this still, or comes for it. */
+  holds(thing: string): boolean { return [...this.all.values()].some((g) => g.catches.some((c) => c.thing === thing && c.has)); }
   /** So much of a thing's number is still to come: it grows in the hand that catches it. */
   owed(thing: string): number { return [...this.all.values()].flatMap((g) => g.catches).reduce((n, c) => n + (c.thing === thing && !c.met ? c.more : 0), 0); }
   /** What has been caught since this was last asked, and by how much it grows now. `by`: whether the arm took hold of it, or somebody was quicker. */

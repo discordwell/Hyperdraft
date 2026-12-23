@@ -105,7 +105,7 @@ export type Shown = {
   readonly legal: ReadonlySet<string>;
 };
 export type Fx =
-  | { readonly k: "say"; readonly x: number; readonly y: number; readonly text: string; readonly color: string; readonly from: number; readonly life: number }
+  | { readonly k: "say"; readonly x: number; readonly y: number; readonly text: string; readonly color: string; readonly from: number; readonly life: number; /** It is still read when the turn it came in is over. */ readonly stays?: true }
   | { readonly k: "beam"; readonly a: Spot; readonly b: Spot; readonly n: number; readonly color: string; readonly from: number; readonly life: number }
   | { readonly k: "ray"; readonly a: Spot; readonly b: Spot; readonly r: number; readonly from: number; readonly life: number }
   | { readonly k: "bits"; readonly x: number; readonly y: number; readonly n: number; readonly color: string; readonly from: number; readonly life: number; readonly seed: number }
@@ -721,7 +721,7 @@ export class Stage {
   /** The page has gone on to this state: what was playing is over, also when not one picture of it was drawn (a hidden window). */
   private settle(s: Shown): void {
     if (this.playing?.begun === true) this.playing.rest(this, this.view as Fight);
-    if (this.playing !== null) this.fx = this.fx.filter((e) => e.k !== "say");
+    if (this.playing !== null) this.fx = this.fx.filter((e) => e.k !== "say" || e.stays === true);
     this.playing = null; this.going = null; this.idle = null; this.view = clone(s.see);
   }
   /** Since when a turn waits to begin. */
@@ -746,15 +746,16 @@ export class Stage {
     return { x: found.x - p.x, y: found.y - p.y };
   }
   /** Somebody aboard puts this thing into a hand of hers. */
-  gives(g: Gift): void { this.givers.add(g, this.o.rules.took(this.view as Fight, `q${g.who}`), this.at()(g.thing), this.now, this.o.calm); if (this.o.calm) this.grows({ ...g, by: false }); }
+  gives(g: Gift): void { this.givers.add(g, this.o.rules.took(this.view as Fight, `q${g.who}`), this.at()(g.thing), this.now, this.o.calm); }
   /** Whether the number of this has still to jump. */
   owes(id: string): boolean { return this.givers.owed(id) !== 0; }
   /** It is caught: chalk flies off the palm (asked for by the lead, 2026-12-23), and what the rules let it grow by is seen on it. */
   private grows({ thing, more, by }: { readonly thing: string; readonly more: number; readonly by: boolean }): void {
     if (thingOf(this.view as Fight, thing) === undefined) return;
-    const { x, y } = this.p(thing), { now, z } = this;
+    const { x, y } = this.p(thing), { now, z } = this, says = by ? 0 : this.freeAt(this.view as Fight, this.homeOf(thing), RING, this.homeOf);
     if (by) this.add({ k: "dust", x, y, from: now, life: 1.1, seed: now * 7 + x });
-    if (more !== 0) this.add({ k: "say", x, y: y - 52 * z, text: `+${more}`, color: C.good, from: now, life: 1 });
+    // What no arm carries off is in its hand already: over "ready to throw" there, if that stands above.
+    if (more !== 0) this.add({ k: "say", x, y: y + (says < 0 ? says - 26 * z : -52 * z), text: `+${more}`, color: C.good, from: now, life: 1, stays: true });
   }
   /** Whether a hand can throw this at once because somebody has just given it to it. */
   private quick(v: Fight, id: string): boolean { return !this.busy && this.given.get(id) === v.turn && this.moves.some((m) => m.verb === "throw" && m.who === id); }
@@ -1035,6 +1036,8 @@ export class Stage {
     const eye: Eye = { z, now: this.now, calm: this.o.calm, p: (id) => this.p(id), mark: (f) => this.mark(f), r: (id) => this.radius(id), rib: (n) => this.rib(n), front: (n) => this.frontOf(n) }, quiet = (id: string): number => (about !== null && !about.has(id) ? 0.45 : 1);
     behind(g, standing === v.foes ? v : { ...v, foes: [...standing] }, eye, quiet, this.hulls !== null, this.hulls?.there?.("station") !== false);
     this.talk(t, v);
+    // Chalk hangs over the hands and under every number.
+    this.effects(t, this.fx.filter((e) => e.k === "dust"));
     const small = this.phone ? 11.5 : 18 * z, inHand = (id: string): Spot | null => (v.arms.some((a) => a.on === id) ? this.p(id) : null);
     for (const n of this.givers.names(this.now, this.o.calm, inHand, (id, text) => this.nameAt(v, id, speech(t, text, 400 * z, small)))) { t.save(); t.globalAlpha = n.seen; quote(t, [n.text], n.at.x, n.at.y, small, C.chalk); t.restore(); }
     // The page's own line of hers has the same place: one of the two at a time.
@@ -1081,7 +1084,7 @@ export class Stage {
     if (!busy) this.wayOut(t);
     this.teach(t, v);
     this.word(t, v);
-    this.effects(t);
+    this.effects(t, this.fx.filter((e) => e.k !== "dust"));
     if (this.cold) this.warm(t);
     g.restore(); t.restore();
     // Why nothing came of it is read first; the card of the same thing lies where that stands (asked for so by the lead, 2026-12-22).
@@ -1239,9 +1242,11 @@ export class Stage {
     const left = end === null || typeof q.land === "number" ? q.n : (thingOf(end, q.id)?.n ?? 0);
     // What the price of somebody aboard leaves out, though she holds it (asked for so by the lead, 2026-12-22).
     const goes = left === q.n && this.leaves.has(q.id), quick = held && this.quick(v, q.id);
-    if (goes || quick || (held && this.unpaid.has(q.id))) {
+    // It can be thrown while an arm still brings it; that is said in words when it is there.
+    const says = quick ? (this.givers.holds(q.id) ? null : "ready to throw") : goes ? "comes loose this turn" : held && this.unpaid.has(q.id) ? "not paid" : null;
+    if (says !== null) {
       // The bar says one container fewer: this is the one (player seven, 2026-12-22; its words were asked for so by the lead).
-      write(t, quick ? "ready to throw" : goes ? "comes loose this turn" : "not paid", p.x + j.x, p.y + (quick ? this.freeAt(v, this.homeOf(q.id), RING, this.homeOf) : this.freeAt(v, p, 0, (id) => this.p(id))), this.phone ? 11 : 15 * z, quick ? C.lamp : "#ffb3a5", "center", "sans");
+      write(t, says, p.x + j.x, p.y + (quick ? this.freeAt(v, this.homeOf(q.id), RING, this.homeOf) : this.freeAt(v, p, 0, (id) => this.p(id))), this.phone ? 11 : 15 * z, quick ? C.lamp : "#ffb3a5", "center", "sans");
     }
     // Its edge shows through the hands that lie on it.
     if (quick && q.kind !== "crate") { t.strokeStyle = C.lamp; t.lineWidth = 2.4 * z; t.beginPath(); t.arc(p.x + j.x, p.y + j.y, 42 * z, 0, 7); t.stroke(); }
@@ -1710,11 +1715,14 @@ export class Stage {
           t.globalAlpha = faint * (1 - q) * (0.35 + 0.65 * ((w * 9.7) % 1)); t.lineWidth = grain; t.beginPath(); t.moveTo(e.x + x * was, e.y + y * was); t.lineTo(e.x + x * now, e.y + y * now + 0.01); t.stroke();
         }
       } else if (e.k === "dust") {
-        // It goes out quickly, thins, and drifts on the way it went: nothing falls out here.
-        for (let i = 0; i < 13; i++) {
-          const u = Math.abs(Math.sin(e.seed + i * 12.9898) * 43.7585) % 1, w = Math.abs(Math.sin(e.seed * 3 + i * 78.233) * 12.5431) % 1, way = u * 6.283, far = (12 + 44 * w) * (1 - (1 - q) ** 4) * z, r = (7 + 15 * ((u * 7.7) % 1) + 16 * q) * z, x = e.x + Math.cos(way) * far + 26 * q * z, y = e.y + Math.sin(way) * far * 0.8 - 14 * q * z, soft = t.createRadialGradient(x, y, 0, x, y, r);
-          soft.addColorStop(0, "rgba(240,238,230,.5)"); soft.addColorStop(0.5, "rgba(236,234,226,.2)"); soft.addColorStop(1, "rgba(236,234,226,0)");
-          t.globalAlpha = faint * (1 - q) ** 1.6 * (0.45 + 0.55 * w); t.fillStyle = soft; t.beginPath(); t.arc(x, y, r, 0, 7); t.fill();
+        // It goes out quickly, thins, and drifts on the way it went: nothing falls out here. Three soft ones to every two grains.
+        for (let i = 0; i < 40; i++) {
+          const u = Math.abs(Math.sin(e.seed + i * 12.9898) * 437.585) % 1, w = Math.abs(Math.sin(e.seed * 3 + i * 78.233) * 125.431) % 1, way = (i + u) * 2.4, far = (16 + 62 * w) * (0.35 + 0.65 * (1 - (1 - q) ** 4)) * z, x = e.x + Math.cos(way) * far + 30 * q * z, y = e.y + Math.sin(way) * far * 0.85 - 16 * q * z;
+          t.globalAlpha = faint * (1 - q) ** 1.5 * (0.35 + 0.65 * u);
+          if (i % 5 > 2) { t.globalAlpha *= 0.7; t.fillStyle = "#efece4"; t.beginPath(); t.arc(x, y, (0.4 + 0.9 * u) * z, 0, 7); t.fill(); continue; }
+          const r = (9 + 15 * u + 18 * q) * z, soft = t.createRadialGradient(x, y, 0, x, y, r);
+          soft.addColorStop(0, "rgba(240,238,230,.30)"); soft.addColorStop(0.45, "rgba(236,234,226,.13)"); soft.addColorStop(1, "rgba(236,234,226,0)");
+          t.fillStyle = soft; t.beginPath(); t.arc(x, y, r, 0, 7); t.fill();
         }
       } else if (e.k === "drops") for (let i = 0; i < e.n; i++) { const s = Math.min(1, Math.max(0, q * 1.35 - i * 0.05)); if (s > 0 && s < 1) { t.globalAlpha = faint * (1 - s); drop(t, e.x + Math.sin(i * 7.3 + e.from) * 24 * z, e.y + 130 * s * s * z, 6 * z); } }
       else { t.globalAlpha = faint * (1 - q); t.strokeStyle = e.color; t.lineWidth = 7 * z * (1 - q) + 1; t.beginPath(); t.arc(e.x, e.y, e.r * (1.5 - 0.5 * ease(q)), 0, 7); t.stroke(); }
