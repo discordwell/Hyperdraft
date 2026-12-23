@@ -22,7 +22,7 @@ export interface CardGame {
 export const CARD_GAMES: readonly CardGame[] = [
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire to feed. Every card you burn pays for the others.',
-    news: { said: 'See what their fire can deal', at: '2026-12-23T01:35:00Z' } },
+    news: { said: 'Polish: every blow winds up, lands and breaks glass', at: '2026-12-23T06:52:00Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.', old: true,
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
     news: { said: 'Izzet Lessons stands a chance.', at: '2026-12-23T02:00:00Z' } },
@@ -32,24 +32,24 @@ export const CARD_GAMES: readonly CardGame[] = [
     faces: ['ygo/89631139.jpg', 'ygo/2460565.jpg'],
     news: { said: 'Polish: a stone lands with its weight', at: '2026-12-23T06:54:00Z' } },
   { id: 'kindling', name: 'Kindling', line: 'You’ve got six candles. Feed small creatures until they’re enormous: each one that falls puts candles out.',
-    news: { said: 'The six decks are closer matched', at: '2026-12-23T04:38:00Z' } },
+    news: { said: 'New: a first lesson on the table', at: '2026-12-23T07:00:00Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.', old: true, yields: 'kindling',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
     news: { said: 'Polish: Energy flies to its Pokémon and lands', at: '2026-12-23T06:50:00Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.', old: true,
     news: { said: 'Polish: the land is there when you arrive', at: '2026-12-23T06:51:00Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.', old: true,
-    news: { said: 'Polish: cats crouch, strike and send each other flying', at: '2026-12-23T07:00:00Z' } },
+    news: { said: 'Polish: the house is heard, paws, purrs and all', at: '2026-12-23T07:10:00Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.', old: true,
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
-    news: { said: 'Gold marks who can fire now', at: '2026-12-23T01:30:00Z' } },
+    news: { said: 'Polish: hear the torpedo leave, and feel it land', at: '2026-12-23T07:05:00Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'You guard the monsters, or you’re the one breaking in to steal them. Some of the cells are traps.', old: true,
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'See which lies it could be', at: '2026-12-23T03:20:00Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
-    news: { said: 'Two cards cost less than before', at: '2026-12-23T05:03:00Z' } },
+    news: { said: 'Polish: iron hits, parts fly', at: '2026-12-23T06:58:00Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
-    news: { said: 'Two Cash on your first day', at: '2026-12-23T05:45:00Z' } },
+    news: { said: 'Polish: blows tear the banners, and balloons burst', at: '2026-12-23T06:59:00Z' } },
 ];
 
 /** The games with a box, and the ones behind "Older boards". A game whose board lands (`table/games/<id>/`) gets its box
