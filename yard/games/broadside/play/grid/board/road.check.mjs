@@ -13,7 +13,7 @@ import { road } from '../../run/road.mjs'
 import { ways } from '../../run/chart.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url)), cache = join(homedir(), '.cache/ms-playwright'), KINDS = ['fight', 'hard', 'hail', 'works', 'wreck', 'quiet'], DESK = { width: 1728, height: 934 }, PHONE = { width: 844, height: 390 }
-const { chromium } = createRequire(join(here, '../../../../packages/shell/package.json'))('@playwright/test')
+const { chromium } = createRequire(join(here, '../../../../../packages/shell/package.json'))('@playwright/test')
 const shell = existsSync(cache) ? readdirSync(cache).filter((d) => /^chromium-/.test(d)).sort().reverse().flatMap((d) => readdirSync(join(cache, d)).map((e) => join(cache, d, e, 'chrome'))).find(existsSync) : undefined
 const browser = await chromium.launch({ executablePath: shell, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 

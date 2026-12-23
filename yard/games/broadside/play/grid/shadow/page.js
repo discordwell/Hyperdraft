@@ -31,13 +31,13 @@ function ahead(t, f) {
 }
 function ice(t, me, after) {
   const { low } = t.scene
-  t.scene.opens(me.wake) // her wake is the lane she leaves in the ice, and the ice draws it: ../her/ring.js
   t.scene.heaps(me.ridge, after.ridge) // ice pressed up, one wall where the cells touch: ../pieces/ridges.js
-  const dark = me.shadow.filter((c) => !has(me.cells, c)), then = after.shadow.filter((c) => !has(me.shadow, c) && !has(me.cells, c))
-  for (const c of then) low.poly(t.scene.poly(c), DARK, 0.5, 0.3)
+  const dark = me.shadow.filter((c) => !has(me.cells, c))
+  t.scene.opens(me.wake, dark) // her wake is the lane she leaves in the ice, and where she comes down next it is breaking already: the ice draws both, ../her/ring.js
+  const then = after.shadow.filter((c) => !has(me.shadow, c) && !has(me.cells, c))
+  for (const c of then) low.poly(t.scene.poly(c), DARK, 0.18, 0.3)
   if (then.length) t.outline(low, then, THEN, 0.75, { w: 2.4, dash: 11, y: 0.5 })
-  for (const c of dark) low.poly(t.scene.poly(c), DARK, 0.93, 0.35)
-  if (dark.length) t.outline(low, dark, EDGE, 0.95, { w: 3.2, y: 0.6 })
+  if (dark.length) t.outline(low, dark, EDGE, 0.42, { w: 1.8, y: 0.6 })
   for (const b of broke) cracks(t, b.cells, b.wide)
 }
 /** The ice where she came down on somebody: broken outward from the middle, the same way each time it is drawn. wide: over half the picture, when a Deep Note stands on a bay and nobody can move. */
@@ -116,7 +116,7 @@ const outOf = (hits) => new Set(hits.filter((h) => h.lost && h.card !== 'tug').f
 /** One bay. Empty: its outline on her deck. Loaded: a mark beside her rail, and a line to where it lies. */
 function bay(t, me, c, v, hits = []) {
   const sc = t.scene, o = c.side === 'port' ? -1 : 1, at = sc.flat(c.at)
-  t.outline(sc.high, c.cells, '#ffffff', c.id ? 0.75 : 0.32, { w: 1.4, y: sc.UP + 0.3 })
+  t.outline(sc.high, c.cells, '#ffffff', c.id ? 0.75 : 0.22, { w: 1.4, y: sc.UP + 0.3 })
   if (!c.id && !c.tug) return
   const beside = [...v.foes, ...v.small.filter((q) => !q.rides)].some((q) => q.cells.some((w) => c.cells.some((d) => Math.abs(w[0] - d[0]) + Math.abs(w[1] - d[1]) <= 1))), to = sc.flat([c.at[0] - o * me.facing[1] * (beside ? 0.1 : 1.15), c.at[1] + o * me.facing[0] * (beside ? 0.1 : 1.15)])
   if (!beside) sc.high.line([at, to], 1.6, '#ffffff', 0.7, { y: 2 })

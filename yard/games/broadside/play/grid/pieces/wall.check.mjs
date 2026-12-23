@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url)), cache = join(homedir(), '.cache/ms-playwright'), toys = process.argv.length > 2 ? process.argv.slice(2) : ['shadow#wall']
-const { chromium } = createRequire(join(here, '../../../../packages/shell/package.json'))('@playwright/test')
+const { chromium } = createRequire(join(here, '../../../../../packages/shell/package.json'))('@playwright/test')
 const shell = existsSync(cache) ? readdirSync(cache).filter((d) => /^chromium/.test(d)).sort().reverse().flatMap((d) => readdirSync(join(cache, d)).flatMap((e) => ['chrome', 'chrome-headless-shell'].map((n) => join(cache, d, e, n)))).find(existsSync) : undefined
 const browser = await chromium.launch({ executablePath: shell, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 
