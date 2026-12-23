@@ -7,7 +7,7 @@
 
 A sheet stands on one flat ground (tools/art/codex_image.py matte takes it away); what stands apart on it is cut apart, from left to right,
 and named in that order. `--tall`: how high each stands on a board of 934 px; it is kept at twice that. `--scale`: how high the tallest
-stands, the others as they were painted beside him. `--hands`: where each holds on, as a share of his width and of his height over his feet.
+stands, the others as they were painted beside him. `--hands`: where each holds on, as a share of his width and of his height over his feet (- for one who does not).
 """
 import argparse, json, subprocess, sys, tempfile
 from pathlib import Path
@@ -83,7 +83,7 @@ def main():
         ones.append(one.crop(Image.fromarray(np.where(mine[..., 3] > 40, 255, 0).astype("uint8")).getbbox()))
     if a.scale:
         talls = [round(a.scale * one.height / max(o.height for o in ones)) for one in ones]
-    hands = [[float(n) for n in h.split(",")] for h in a.hands.split("/")] if a.hands else [None] * len(poses)
+    hands = [None if h == "-" else [float(n) for n in h.split(",")] for h in a.hands.split("/")] if a.hands else [None] * len(poses)
     for one, pose, tall, hand in zip(ones, poses, talls, hands):
         w = round(one.width * tall / one.height)
         name = base + (f".{pose}" if pose else "")

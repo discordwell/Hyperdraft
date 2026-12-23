@@ -238,7 +238,8 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown, grip: Grip = (
           // To the edge of the lid, where his arms are on it, and up.
           const mid = mix(wind, at, 0.42), hung = { x: s1.x - holds[0], y: Math.min(l.floor - floor(t)[b.side] * l.u, s1.y + holds[1]) };
           if (t < mid) return ((u) => stand({ x: mix(s0.x, hung.x, u), y: mix(s0.y, hung.y, u), turn: 0 }, { up: arc(u) * 22 }))(part(t, wind, mid));
-          return ((u) => stand({ x: mix(hung.x, s1.x, u), y: mix(hung.y, s1.y, smooth(u)), turn: s1.turn * u }, { sx: 1 - 0.05 * arc(u), sy: 1 + 0.06 * arc(u) }))(part(t, mid, at));
+          // Until one foot is on it; then he sits.
+          return ((u) => stand({ x: mix(hung.x, s1.x, 0.5 * u), y: mix(hung.y, s1.y + 0.45 * holds[1], smooth(u)), turn: s1.turn * u }, { sx: 1 - 0.05 * arc(u), sy: 1 + 0.06 * arc(u) }))(part(t, mid, at));
         }
         if (t < at) return ((u) => stand({ x: mix(s0.x, s1.x, u), y: mix(s0.y, s1.y, u), turn: s1.turn * u }, { up: arc(u) * 74, sx: 0.93, sy: 1.1 }))(part(t, wind, at));
         return stand(s1, lands(0.32));

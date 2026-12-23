@@ -215,7 +215,9 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, glides }: P
     const looks = [...(box?.querySelectorAll<HTMLElement>("[data-from]") ?? [])], from = looks.map((x) => Number(x.dataset["from"]));
     if (looks.length > 1) looks.forEach((x, i) => film(x, over, (t) => ({ opacity: t >= from[i]! && t < (from[i + 1] ?? Infinity) ? 1 : 0, easing: "step-end" }), own));
     film(shade, over, (t) => ((p) => ({ transform: shadeAt(p), opacity: 0.22 * p.there * Math.max(0.35, 1 - p.up / 160) }))(pose(t)), own);
-    if (!own) film(find(`data-chip="${b.uid}"`), over, (t) => ((p) => ({ transform: chipAt(p), opacity: p.there }))(pose(t)));
+    // His number is over his head in each of them: it was laid out for the last.
+    const tall = looks.map((x) => Number(x.dataset["tall"])), more = (t: number): number => (looks.length < 2 ? 0 : tall[Math.max(0, from.findLastIndex((f) => t >= f))]! - tall.at(-1)!);
+    if (!own) film(find(`data-chip="${b.uid}"`), over, (t) => ((p) => ({ transform: chipAt({ ...p, up: p.up + more(t) }), opacity: p.there }))(pose(t)));
   };
   for (const b of now.who) carry(b, ms, false, find(`data-box="${b.uid}"`), find(`data-shade="${b.uid}"`), (t) => moves.body(b, t));
 

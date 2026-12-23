@@ -78,8 +78,28 @@
    101
   ]
  },
+ "foe.sitter.climbs": {
+  "w": 122,
+  "h": 162,
+  "hand": [
+   98,
+   90
+  ]
+ },
+ "foe.sitter.hangs": {
+  "w": 90,
+  "h": 181,
+  "hand": [
+   62,
+   177
+  ]
+ },
  "foe.sitter.sits": {
   "w": 115,
+  "h": 126
+ },
+ "foe.sitter.sits.waits": {
+  "w": 112,
   "h": 126
  },
  "foe.sitter.slides": {
@@ -165,5 +185,17 @@
    7,
    184
   ]
+ },
+ "relic.ladder": {
+  "w": 84,
+  "h": 94
+ },
+ "relic.sewing": {
+  "w": 81,
+  "h": 66
+ },
+ "relic.thermos": {
+  "w": 26,
+  "h": 92
  }
 }
