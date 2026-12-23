@@ -128,7 +128,7 @@ export function EndPage(props: Props) {
   const city = won ? { w: w * 0.64, x: w * 0.37, y: limb.y(w * 0.6) - w * 0.64 * CITY + h * 0.015 } : { w: w * 0.11, x: w * 0.878, y: limb.y(w * 0.94) - w * 0.11 * CITY - h * 0.012 };
   const lit = won ? tale.lights : obs.lights, sum = (n: number, words: string): ReactNode => <li><b>{n}</b><span>{words.replace(/^\d+ /, "")}</span></li>;
   return (
-    <Page {...props} at="end" place={won ? (obs.lights > 0 ? "arrived" : "dark") : "end"} last stand={lies(box, won)} hidden={Array.from({ length: tale.boxes }, (_, i) => boxPart(i))} foot={<><button type="button" className="hf-plain" data-control="to-title" onClick={() => send({ kind: "title" })}>{END.title}</button><button type="button" className="hf-go" data-control="again" data-move-on="again" onClick={() => send({ kind: "newRun", difficulty: obs.difficulty, variant: null, again: true })}>{END.again(obs.difficulty === "hard")}<Mark name="go" size={18} /></button></>}>
+    <Page {...props} at="end" dead={!won} place={won ? (obs.lights > 0 ? "arrived" : "dark") : "end"} last stand={lies(box, won)} hidden={Array.from({ length: tale.boxes }, (_, i) => boxPart(i))} foot={<><button type="button" className="hf-plain" data-control="to-title" onClick={() => send({ kind: "title" })}>{END.title}</button><button type="button" className="hf-go" data-control="again" data-move-on="again" onClick={() => send({ kind: "newRun", difficulty: obs.difficulty, variant: null, again: true })}>{END.again(obs.difficulty === "hard")}<Mark name="go" size={18} /></button></>}>
       <City box={box} {...city} lit={lit} of={obs.lightsMax} />
       <div className="hf-end" data-won={won}>
         <h1>{won ? END.won : END.lost}{how.map((line) => <small key={line}>{line}</small>)}</h1>
