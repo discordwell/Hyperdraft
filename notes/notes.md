@@ -272,3 +272,9 @@
 - Trunk 1e11e1925f dropped a meant 0 from a dazzled strike's words: ours says sized: true, harness has the one condition for core.
 - 10:45 UTC: 30th link 719ddd15884cb41ad0a155742c9da411cb31f3e9: one Maren (13), so all fifteen points are up; the three pairs; blows' last. blows' word that a hunt's turn runs in a third of its time after an early END TURN: measured, six turns after 300 ms to 6 s of waiting, all 3.8 to 5.4 s: not so on the page (the camera's clock, I think).
 - Carmine and Kettle + Warm Stone: falls on turn 1, rises whole, fight lasts to turn 5 or 6; the bot lost 3 of 3 with the pair and won 3 of 3 without. value measures 12 decks x 7 ways.
+- 10:51 UTC: Maren leapt as every run began (bar's find): our sheet for the page that comes also took the page that goes. Mended in client/turns.ts; test/turns.browser.ts watches it. Under it a fault of the shell's (play() on a cancelled animation), proven and told to yardkit.
+- Kettle: "Vent the food that fell this turn", so the whale's 20 at Carmine is hers to eat or burn (Kettle alone lost 4 of 12 there, none without).
+- 10:53 UTC: 31st link 919607bb4d9645aa61771ea5103622793bf9023a: mix's order of loudness, the leap at a run's beginning, works' ink.
+- 10:58 UTC: 32nd link a2b5d706977075b4ac6c3230276f60575b93c2b3: smooth took away getImageData in every frame of a carry (6.5 s of waiting in one carry here); works' Vent.
+- 11:13 Kettle burns only what fell this turn (value, 90fa825828). Played by mouse: Wreckfish drops 2, the preview says 58 to 46 and the fall 3 to 0 before END TURN, so no count is needed in its sentence; an ember in what will burn is asked of works.
+- 11:13 a body's plate never says less than 0 (it read 2/-1 on one that was sunk).

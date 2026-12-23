@@ -16,3 +16,12 @@
 
 10:11 UTC landed 9141e921c5: body where it is drawn (cast.slice, bodyOf, holdOf); source token -> cup (pool.tsx; beats `lays` 240 ms, `laid` 0); turn's refill drops 45 ms apart. land with ~/play/works/land.sh "message" tests...; audit of all hunters: ~/play/works/audit.sh CARDX TAG hunts... (pictures in ~/play/works/h). Next Punch/Grab.
 - 10:29 LANDED 6ddde6f94a Punch (knocks), Grab (holds), Cannonball (hurls): client/works.ts BESIDE/WAITS, board/works.ts knocked/holds/hurls, skin-works wayBehind/wayRound. Shell's played card takes no gap now (timing.plays): never subtract FLIES_MS for the played card. Before-times of ink (film i1, nip into her arm): ink 0-180, card flies from the HAND to the pile at 180 (not from her arm), cloud 320, does its work at 680; heat: kin die one after another 90 ms each, 1190 in all; glow 920; drift 910. Boil Up 1840 (stir 70, pump 130, drop 90, vent 420, 240; twice).
+
+## 10:45 to 11:10 UTC: Vent, food, growing up
+Before (dump, ms from let go to all told): Boil Up 1840, Spout 1290, Hot Plume 1377, Scald Them killing three 2604. Vent was a small orange dot, 420 ms on its way each time, one after another. After: 948, 914, 660, 1672; contact 320 ms after it is told (450 where food falls first). Landed 2cbcba6712.
+Decided: what is Vented is the food itself: it glows where it lies, bursts and goes up in a jet of its own into one place (works.ts `vents`, skin-works.ts `vented`). Kin of Hot Plume in the same frame. In a row 270, 230, 200, 175, 155 ms apart (client/works.ts ventsOf).
+Ring of a held card on a dived hunter: pins.ts boxesOf, stand.ts seenOf.
+Growing up before: no beat at all, a young one was drawn as large as a grown one, numbers only. After: young at 0.64 (stand.ts YOUNG), beat `grown` 400: draws together 120, then large at once, white flash, two rings, jaws open, the others bob.
+Food dropped by a card before: small pearls sank in over the heap for 700 ms, from nowhere, the number changed 100 ms after the card. After: out of the card where it was let go, 230 ms, counted as it is there (beat `falls`, then `drop` 50).
+Gulp (Gobble) before: food faded in the heap. After: it goes up to the mouth one after another, first there 170 ms.
+Found by the way: a pearl at one's mouth left for the next one's as more food fell (new food goes under what is spoken for now, scene.ts shed).

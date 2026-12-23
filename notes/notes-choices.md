@@ -12,3 +12,6 @@ ms are the page's own time from the press, filmed every 50 ms at 1728 x 934.
 | A follower that names another (Cleaner Shrimp, Sixgill, Black Swallower) | let go on the open water it went back to the hand; a Sixgill came young unasked; rings cut in and out; a swallowed kin sank like a beaten one | it swims from where it was let go to its berth and waits there pale; WHICH KIN?; the ones it may name are ringed, the ring pressed opens; it is solid at once | landed 09:53; keys, INSTANT and motion off checked 10:08 |
 | MATH | its numbers cut in and out in one frame | they come in 190 ms and go in 130 | landed 09:53 |
 | The look nobody is asked about after END TURN (a practised Whisk eats) | both cards laid on the spent pile; the one taken flew and was not in the hand till her next turn | they come out of the deck, stand 640 ms, the taken one goes to the hand, the other under the deck | landed 10:12 (d42f5ab738), a test in beats.test.tsx |
+
+
+Closed 11:08. Played by a hurried mouse and by touch: 36 runs, about 840 steps, at any moment of a replay (the first 11 runs did not know the looks and the stones, the later 25 did); no page error, nothing left standing, no card unseen in the hand.

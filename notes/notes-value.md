@@ -373,3 +373,11 @@ Two copies against two Rockfish in their place, random Act 2 decks of the card's
 - Table of it running on w2: carmine-pairs (12 decks x 7 ways) -> /tmp/carmine-pairs.jsonl, out /tmp/carmine-pairs.out
 - Old jobs of mine on the old rules (one-2b-b, then8.sh, two2.sh) stopped; w2 ~/results/old-rules-one-2b-b.jsonl keeps 212 rows.
 - NEXT: singles at boss-2 and boss-3 and keepsake pairs on the landed commit; table 36.
+- 10:49 Carmine table added to 35-pairs.txt: Kettle -14.1±8.0 (lost 4/12), Kettle+Warm Stone -18.2±5.6 (5/12), none 0/12 cost 45.3, Warm Stone +11.3±7.3, Ambergris +16.9±5.9, Nine Brains -9.1±7.9, NB+Ambergris +36.2±5.6. Told the lead, recommended to leave Kettle; Carmine's numbers are his.
+- RUNNING: /tmp/a1/new.sh (log /tmp/num/new.out, ends "new done"), tree value-one = 9a2e49880d on w2: new-2b, new-3b (singles at bosses, 12 each), new-2h, new-3h (halves + 34 pairs). Read: ksread.py. Then table 36.
+- 10:50 LEAD: Kettle changes to 'As your turn ends, Vent the food that fell this turn.' (not more than is left). Then: 12 decks at Carmine (Kettle, Kettle+Warm Stone), built decks at Act 2 hunts (pair still ends one by turn 4-5?). If Kettle alone loses <=1 of 12 and the pair still sings: land without asking. Rest stays, Carmine too. own.test is mended on the trunk by harness.
+
+## 10:58 LANDED 90fa825828: Kettle "As your turn ends, Vent the food that fell this turn." (ledger count `fell`). Suite 1723/1723 on 0367352f64, then only client files merged.
+- Carmine 12 decks: none 0 lost 45.3; Kettle 1 lost 39.0; pair 0 lost 35.2 (8.2 turns). Built decks Act 2 hunts: none 52.1 (2 lost, 8.9 turns), Kettle 39.8 (7.0), pair 8.4 (3.8 turns, 89% by turn 4). Real decks: 8.5 / 8.4 / 2.6 (3.5 turns). In 35-pairs.txt.
+- Running: new.sh: new-2b on 9a2e49880d (old Kettle), new-3b, new-2h, new-3h on value-one = 90fa825828; then kettle-2b.sh (new-2b-kettle). Then table 36.
+- 10:58 the '5 now' in my board line and message was wrong (keepsakes show no count); corrected in both; dead row in words.ts removed locally, lands with the next landing.
