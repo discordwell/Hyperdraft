@@ -1,0 +1,124 @@
+[
+ {
+  "kind": "foe",
+  "id": "yard_bull",
+  "name": "Yard Bull",
+  "like": "imp",
+  "beside": [
+   "brand_hand",
+   "hound",
+   "ox"
+  ],
+  "unlike": "a bull on two legs, in a policeman's waistcoat",
+  "who": "the railway policeman of the Devil's stockyards, who shuts the gate before a stolen engine gets out",
+  "look": "A huge bull on two legs, nearly as broad as he is tall, stooped, his great head carried low in front of his chest. He has two big upswept horns set wide apart, a dark forelock, small angry lemon-yellow eyes, a broad muzzle, and through his nose one thick pale steel ring with a policeman's whistle hanging from it. He wears a short tight waistcoat with wide lapels, shirt sleeves rolled up over enormous forearms, a broad band round one upper arm, heavy gloves, and trousers tucked into short boots. In both fists, like a club, he holds an iron hand lantern by its long handle. It is read by its silhouette: two wide horns over a stooping mass, and a lantern. His hide is a cool cocoa brown, his muzzle soft greyish pink, his horns bone white; the waistcoat dusty sage green, the lapels, gloves, trousers and boots slate blue, the shirt bone white, the lantern's glass lemon-white; the lantern's hood, the armband and the cuffs of his boots are {raspberry}.",
+  "parts": "horns, forelock, nose ring and whistle, waistcoat, armband, gloves, boots, lantern",
+  "idle": "standing square across the way, feet planted wide and knees bent, head down, glowering from under his forelock, the lantern held low across his body in both fists"
+ },
+ {
+  "kind": "foe",
+  "id": "outrider",
+  "name": "The Outrider",
+  "like": "horseman",
+  "who": "one of the Devil's own riders, sent ahead of him to rope the carriages of a stolen train",
+  "look": "A lean imp leaning forward in the saddle of a long-legged pony. His slouch hat is low, two small horns standing up through it, two long pointed ears sticking out under it. Against her engine's smoke he has pulled his neckerchief up over his nose, and its two long ends fly out behind him like a pennant; his pony wears one tied over its own nose in just the same way. Between hat and kerchief only his narrow lemon-yellow eyes show. In one raised hand he swings a wide open loop of thick rope over his hat. It is read by its silhouette: a pony at full stretch, a rider leaning forward, a loop of rope above him and a kerchief flying behind. His skin is grey-green like dead grass, his hat, trousers and boots slate blue, his short waistcoat dusty sage green, his shirt sleeves bone white, the rope pale bone grey; the pony is bone white with a cocoa-brown neck, mane and tail and slate hooves; both kerchiefs and the saddle blanket are {raspberry}.",
+  "parts": "hat, horns, ears, kerchief over the nose, waistcoat, loop of rope, the pony's kerchief and brown neck",
+  "idle": "the pony at a flat gallop, long and low, all four hooves off the ground, the rider bent forward over its neck, the loop of rope open and level above his hat"
+ },
+ {
+  "kind": "foe",
+  "id": "cold_front",
+  "name": "The Ice Car",
+  "like": "train",
+  "beside": [
+   "engine",
+   "model_one",
+   "brand_hand"
+  ],
+  "unlike": "with no boiler, no stack and no cab",
+  "who": "the Devil's refrigerator car, which rides up beside her with its door open to put her fire out",
+  "look": "A short, tall ice car, about twice as long as it is high: a thick-walled plank body under a low rounded roof, on two small four-wheeled iron trucks, a coupler at each end. Hard snow lies along the roof like a fat cushion, with a few thick icicles of different lengths under its edge. In the middle of the near side the heavy door, as thick as a mattress, is slid wide open. In the doorway, on a snowy sill, stands the iceman, the one imp in Hell who is cold: short and round in a huge shaggy sheepskin coat, a knitted scarf up to his long nose, two small horns through his fur cap, big pale steel tongs in his mittens with one square block of ice in them. There is only ice in the car, and no face on it. It is read by its silhouette: a tall snowed-in box on wheels, hung with icicles. The planks are bone white, frame, door and trucks slate iron, the snow white, the ice pale blue; the scarf and one broad band along the car's side are {raspberry}.",
+  "parts": "snow on the roof, icicles, open door, iceman, scarf, tongs, block of ice, wheels",
+  "idle": "side-on and level on its wheels, the door open, the iceman in it with the block of ice held ready in his tongs, looking out over his scarf toward screen-left"
+ },
+ {
+  "kind": "card",
+  "id": "brace",
+  "name": "Brace",
+  "paint": "white",
+  "night": 2,
+  "measure": [
+   "double_shift",
+   "coal_shovel"
+  ],
+  "also": [
+   "daisy",
+   "flatcar"
+  ],
+  "place": "the chimneys and pale furnace mouths of the Devil's steelworks going by",
+  "card": "On the open deck of a carriage of her moving train, Daisy holds the wall. Left of the middle stands a stack of two huge long plank crates, {colour}, one on the other, strapped down to the deck by one broad deep plum strap, four fifths of the picture's height. Close behind it Daisy, on her four legs, has put her lowered head and her shoulder hard against the crates and leans on them with all her weight, her hind legs stretched far back and her hooves dug into the planks, her ears flat, her look level and unimpressed. On the other side of the crates, at the left, a foe's blow has just landed: one wide flat burst of lemon-white sparks. The crates have jumped a finger's breadth, and they hold. The tall pale block and the brown-and-white cow leaning on it make one solid wedge. Nobody else is in the picture.",
+  "car": "A barricade car: a flatcar carrying a stack of two huge long plank crates, one exactly on the other, side-on, with one broad deep plum strap over the top of them and down to the deck; behind the stack, toward screen-right, one thick squared timber leans against it as a prop, slanting from the deck up to the edge of the upper crate.",
+  "foot": [
+   "lower crate",
+   "timber prop"
+  ],
+  "high": 1.5,
+  "long": "two thirds",
+  "painted": "The planks of both crates are freshly painted {paint}, with slate corner irons; the timber is bare ash-grey wood."
+ },
+ {
+  "kind": "card",
+  "id": "full_freight",
+  "name": "Full Freight",
+  "paint": "blue",
+  "night": 3,
+  "also": [
+   "engine"
+  ],
+  "place": "a long bare pass of the high range and one far ridge",
+  "card": "Her train with every carriage full, seen from beside the line close to its tail. Nearest to us, large and just right of the middle, runs the last carriage, a flatcar stacked to the sky: crates and barrels of {colour} and fat pale sacks, strapped into one leaning tower four fifths of the picture's height, so heavy that the rails bow under its wheels and throw lemon-white sparks. On the very top of the tower, small and quite calm, stands a black-and-white cow, chewing. Ahead of it, smaller and smaller along one long bend to the left, go the other carriages, every one loaded high, and far in front the black locomotive, pulling with all it has, its steam streaming back over the whole train. The tower reads first, then the line of the train that leads away from it.",
+  "car": "A freight car: a flatcar carrying one towering pile of freight, side-on, packed close with no gaps: at the bottom two huge plank crates side by side; on them one smaller crate and one fat barrel lying on its side; on those one plump sack; and at the very top one little crate, set crooked. The pile narrows as it climbs and leans a little toward screen-right, and one broad deep plum strap goes over the whole of it and down to the deck.",
+  "foot": [
+   "two bottom crates"
+  ],
+  "high": 1.5,
+  "long": "two thirds",
+  "painted": "The crates and the barrel are freshly painted {paint}, with pale steel hoops and corner irons; the sack is pale bone grey."
+ },
+ {
+  "kind": "card",
+  "id": "switchback",
+  "name": "Switchback",
+  "paint": "white",
+  "night": 1,
+  "also": [
+   "engine",
+   "caboose"
+  ],
+  "place": "the sheer wall of a deep canyon and one far mesa",
+  "card": "Her train climbs a canyon wall backwards. It ran in along the lower track to its very end, and now it goes up the upper one tail first, so that what was last is in front. At the upper right, leading, nearest to us and largest, comes the last carriage with its little railed platform, its planks {colour}, its tail lamp throwing a lemon-white beam up the grade; behind it two loaded flatcars; and at the lower left the locomotive, now at the back, pushing hard, sparks under its wheels and white steam standing up from its stack. The train is one bold slanting line from the lower left to the upper right. Under it the lower track, pale steel and empty, leaves the same points at the left edge and slants away the other way, down to the lower right, so that the two tracks together cut one sharp zigzag into the dark rock. Nobody is in the picture."
+ },
+ {
+  "kind": "card",
+  "id": "get_off_my_train",
+  "name": "Get Off My Train",
+  "paint": "blue",
+  "night": 1,
+  "measure": [
+   "runaway_boiler",
+   "coal_shovel"
+  ],
+  "also": [
+   "daisy",
+   "imp"
+  ],
+  "place": "the fences and cattle pens of the Devil's stockyards rushing by",
+  "card": "On the open deck of a carriage at full speed Daisy has just kicked, as a cow kicks. She stands left of the middle, her head toward the left, all her weight on her two forelegs, her hind quarters up and both hind legs shot straight out behind her toward the right, with a sharp lemon-white flash at the hooves. The imp who had climbed aboard is leaving: he flies away to the right, off the end of the carriage, folded in the middle, seat first, both long arms and both boots stretched out toward her, his mouth wide open, his hat left behind in the air. Her look is level and a little bored. The carriage's deck, with its low side of {colour} planks, runs along the bottom of the picture and ends beneath his boots; under him there is only the track going by. Cow and imp are both large, with clear air between them. Nobody else is in the picture."
+ },
+ {
+  "kind": "icon",
+  "id": "salvage_hook",
+  "name": "Salvage Hook",
+  "object": "the great hook of a wrecking crane: a thick pale steel hook under a fat slate iron pulley block with one jade-green band, and hanging in the hook, caught by its rim, one iron carriage wheel with a piece broken out of it"
+ }
+]

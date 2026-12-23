@@ -1,0 +1,42 @@
+# The pictures once more: the thing at work, in its place
+
+Lists for the painter of what is painted again, one hand and one place: cards whose picture came from a house, a kitchen or a fair, foes and fittings that are flat and cut in facets. The six cards every new one is measured by are Coal Shovel, Steam Hammer, Runaway Boiler, Coupling Rod, Double Shift and Dining Car; the painter is handed two of them with each card. All else, the style, the ground, the deck, the paints, the words that are refused, is [`../grown/kit.py`](../grown/kit.py)'s, word for word. The lists are made: change a row, never a list.
+
+    python3 kit.py ten          rows/ten.json gives ten.jobs-1.json, and ten.jobs-2.json when a row has a pose at work
+    python3 kit.py              every row file
+
+| List | Pictures | What is in it |
+|---|---|---|
+| `ten.jobs-1.json` | 10 | The cards Brace, Full Freight, Switchback, Get Off My Train; the carriages Brace and Full Freight at rest; Yard Bull, the Outrider and the Ice Car standing; the Salvage Hook |
+
+Paint it, look at all ten, and only then write more:
+
+    git lfs pull --include "art-runs/yard-last-train/raw/night-line/**"     the pictures the prompts are given
+    python3 yard/tools/art/codex_image.py batch art-runs/yard-last-train/place/ten.jobs-1.json
+
+Everything goes to `raw/` here, under the names the game has already, so the results take the places of the old ones: "Into the game" in [`../grown/README.md`](../grown/README.md) holds, with `--from ../art-runs/yard-last-train/place/raw`. `cold_front` keeps its id; its name is The Ice Car. A picture's words in `art/tables.ts` change with it.
+
+## What a picture must be
+
+1. **On her train, beside its line, or in the Devil's stockyards, works or desert, at night.** One that could hang in a house, a kitchen, a fair or a harbour is wrong.
+2. **What the card does, seen,** as the card reads today.
+3. **A joke is a cow's or a train's,** and comes from what she does with the thing.
+4. Daisy is brown and white with a yellow tag. Other cows are the herd.
+5. A card reads at 124 by 61 px: one subject, large, the place behind it quiet. A fitting reads at 40 px: one object, no place. A carriage is known by its outline at 120 px, and carries what its card shows.
+
+## Writing a row
+
+`rows/ten.json` is the example. The parts are those of `../grown/README.md`, "Writing a row", but for these:
+
+A **card** has `night`, `paint`, `place` and `card`, and gives `card.<id>`. With `car`, `foot`, `high`, `long` and `painted` it gives the carriage at rest too, and with `work` the carriage at work.
+
+- `card`: who does what with what, large, and how high it stands in the picture. Up to 1100 characters with its place. `{colour}` where something wears the card's paint; it need not.
+- `place`: what stands behind, in one line without a verb: "the chimneys and pale furnace mouths of the Devil's steelworks going by". The night's colour and that it is quiet are added.
+- `also`: who and what is in it that has a picture already: `daisy`, `engine`, `flatcar`, `caboose`, `clinker`, `imp`, `cow`, `cows`, or `{"file", "words"}` for another in `raw/night-line`. A card that names Daisy or the locomotive without it is refused. Two are good, three the most.
+- `measure`: two of the six, if others than the night's own suit it better: `coal_shovel` for somebody at work, `steam_hammer` for a machine, `dining_car` for cows aboard.
+
+A **foe** or a **rider**: `attack` and `hit` may wait until the standing figure has been looked at; put them in the same row then. It is painted beside two or three figures of the round hand, by default the Brand Hand and the Hound, the Devil on his horse, Model One or the engine, by its `like`; `beside` names others (`["brand_hand", "ox"]`). A flat picture is refused there: what players know a foe by, its outline and its colours, is said in `look`. The herd and the Devil are painted from themselves, as before.
+
+An **icon** is as before.
+
+The kit asks about words out of a house or a fair ("is this on her train or beside its line?"). It cannot see whether the picture shows the rule, or whether it could only be this game.
