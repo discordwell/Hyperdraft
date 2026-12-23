@@ -229,7 +229,7 @@ export function makeRoad(table, toy, words) {
   // ------------------------------------------------ going on
   function enter() { over = null; view = null; ended(); const film = phone && draws && !calm; if (s.place === 'fight') { hide(); begins = true; table.begin(s.fight) } else if (s.end) ends(); else { side = film ? 'chart' : 'stop'; draw() } }
   /** A fight that is over has its page before anything else, wherever he comes from. */
-  function ended() { if (s.place === 'fight' && toy.over(s.fight)) { s = host ? host.run() : R.stands(s, s.fight, true); keep() } }
+  function ended() { if (s.place === 'fight' && toy.over(s.fight)) { s = host ? host.run() : R.stands(s, s.fight, true); keep(); const n = s.here?.won?.mended; if (n) table.scene.voice.mends(n) } }
   /** She goes along her lane to the next stop. Any press shows the end. */
   function sails(then) { if (phone && side !== 'chart') { side = 'chart'; draw() } s = then; keep(); goes(() => W.sails([then.at - 1, laneOf(then.at - 1)], [then.at, laneOf(then.at)], SAILS / 1000), SAILS, 'sailing') }
   /** Something is seen for so many milliseconds; then, or at any press, she is there. */
@@ -241,6 +241,7 @@ export function makeRoad(table, toy, words) {
     if (what === 'side') { side = arg; return draw() }
     if (!R.legal(s).some((k) => k.key === key)) return
     const then = host ? host.step(key) : R.step(s, key).state; if (!then) return; if (key === 'sail') return sails(then)
+    if (then.hull > s.hull) table.scene.voice.mends(then.hull - s.hull)
     s = then; keep(); draw()
   }
   /** Every stop of the run, and what was left of her there. */
