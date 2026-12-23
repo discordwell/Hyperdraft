@@ -5,7 +5,7 @@
 // table.host: who holds the run when this page stands in the shell (../../../client/play.tsx). Then it is asked for every step and no run is written down here.
 import { road } from '../../run/road.mjs'
 import { ACTS, CAPTAIN, END, FIGHT, QUIET, REGULAR, SIGNALS, TAKEN, told, TURNED, WRECK, YARD } from '../../run/table.mjs'
-import { tokens } from '../pieces/palette.js'
+import { INK, tokens } from '../pieces/palette.js'
 import { after, lays } from './after.js'
 import { brief, cardFace, counted } from './card.js'
 import { hung, plate, plates, said, stand } from './hangs.js'
@@ -168,9 +168,9 @@ export function makeRoad(table, toy, words) {
   const thin = () => none('None', `Your deck stays at <b>${s.deck.length}</b> cards.`), neither = (title) => { const free = s.sits.filter((id) => !id).length; return none(title, free ? `<b>${free}</b> of her bays ${free === 1 ? 'stays' : 'stay'} free.` : 'All her parts stay.') }
   const offers = () => `<div class="picks">${s.here.offer.map((id, i) => pick(`card:${i}`, face(id) + ofTrade(id), s.want.card === i)).join('')}${pick('card:none', thin(), s.want.card === null)}</div>`
   const own = () => [...new Set(s.deck)]
-  /** For a list (list.js): a card with how many of it there are, and one that a refit makes better. Those of one kind lie together, and a refitted one beside what it was. */
-  const entry = (id, more = {}) => ({ id, w: card(id), kind: kindOf(id), ...more }), better = (id, more = {}) => ({ id, was: card(id), w: card(R.refitted(id)), kind: kindOf(id), ...more })
-  const rank = (id) => T.cards[plainOf[id] ?? id]?.[0] ?? 9, order = (ids) => { const plain = ids.map((id) => plainOf[id] ?? id); return ids.toSorted((a, b) => rank(a) - rank(b) || plain.indexOf(plainOf[a] ?? a) - plain.indexOf(plainOf[b] ?? b) || (a in plainOf) - (b in plainOf)) }
+  /** For a list (list.js): a card with how many of it there are, and one that a refit makes better. Those of one color lie together, and a refitted one beside what it was. */
+  const entry = (id, more = {}) => ({ id, w: card(id), kind: kindOf(id), ...more }), better = (id, more = {}) => ({ id, was: { ...card(id), ...card(R.refitted(id)).was }, w: card(R.refitted(id)), kind: kindOf(id), ...more })
+  const kinds = [INK.craft, INK.escort, INK.ordnance, INK.order], rank = (id) => { const at = kinds.indexOf(card(id).tone); return at < 0 ? 9 : at }, order = (ids) => { const plain = ids.map((id) => plainOf[id] ?? id); return ids.toSorted((a, b) => rank(a) - rank(b) || plain.indexOf(plainOf[a] ?? a) - plain.indexOf(plainOf[b] ?? b) || (a in plainOf) - (b in plainOf)) }
   /** The card that has just been refitted is cut and welded: from the first picture its page is whole, and what is seen ends at the next press, wherever it falls. */
   function welds() {
     const e = sheet.querySelector('.cards .now'); if (!e) return
