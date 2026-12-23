@@ -175,7 +175,7 @@ function happen({ e, takes, last, shatters: broken }: Beat, s: Stage, v: Fight, 
   const open = (left: number): void => { if (wound === undefined || ribAt === null) return; wound.n = left; s.her.tell({ wounds: { [ribAt]: gape(left) } }); };
   switch (e.t) {
     case "throw": s.flings(id, e.to ?? "", takes / 1000); break;
-    case "strike": lunge(e.arm, at(e.to ?? ""), 14); break;
+    case "strike": if (s.her.rests === true && e.arm != null) s.flings(e.arm, e.to ?? "", takes / 1000); /* on trial her fist is drawn back and swung as what she throws is */ else lunge(e.arm, at(e.to ?? ""), 14); break;
     case "squeeze": s.presses(id, takes / 1000, foe === undefined ? 0 : n / Math.max(1, foe.hull)); break;
     case "hurt": if (foe !== undefined) {
         foe.hull = e.left ?? foe.hull - n; s.counts(id, -n);

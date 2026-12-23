@@ -21,7 +21,7 @@ export type Reach = {
   readonly tone?: number;
   readonly palm: Spot;
   /** What it holds: its middle, how large it is, and what: a ship, a wound of hers, or another thing. The fingers close round it. Null: it holds nothing. */
-  readonly on: (Spot & { readonly r: number; readonly is?: "ship" | "wound" | "thing"; /** A place on a hull that is this hand's own, and `r` is half as thick as the hull is there: the fingers lie over it, or the whole hand is behind it. */ readonly hull?: "over" | "under" }) | null;
+  readonly on: (Spot & { readonly r: number; readonly is?: "ship" | "wound" | "thing"; /** A place on a hull that is this hand's own, and `r` is half as thick as the hull is there: the fingers lie over it, or the whole hand is behind it; "box": it hangs from the hand, that lies on its upper edge. */ readonly hull?: "over" | "under" | "box" }) | null;
   /** Half the width of the palm. */
   readonly size: number;
   /** How far the fingers are closed, 0 open to 1 shut. */
@@ -38,6 +38,8 @@ export type Reach = {
   readonly lit: number;
   /** What people aboard have left on it (asked for by the lead, 2026-12-23): white chalk on its palm, a small steady warm light under its skin, a broad band of worn orange webbing round its wrist. */
   readonly chalk?: boolean; readonly light?: boolean; readonly band?: boolean;
+  /** It is on its way to strike, and shut. */
+  readonly fist?: boolean;
   /** Its palm is towards us and not its back. */
   readonly palmOut?: boolean;
   /** Its hand is a picture that another lays over the end of it: only the arm is drawn, `palm` is its wrist, and this is the way that hand goes from there, in radians: 0 up, turning as a clock does. */

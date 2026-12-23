@@ -4,14 +4,10 @@ import type { Spot } from '../client/fight/arms-types.ts';
 import { boxPaint, paintNumber } from '../client/racks.ts';
 import { skin } from '../painted/page.ts';
 import { clamp, hash, layer, picture } from './art.ts';
-import { FLANK as F } from './flank.ts';
+import { FLANK as F, SITS } from './flank.ts';
 
 /** Out of sight for now, or gone. */
 const HIDDEN = 0.97;
-/** Her picture stands in the lower part of the room she is given: her arms rise over her back. */
-const LOW = (0.40 - F.h / F.w) / 2 + 0.034;
-/** And a little to the right: what the turn costs is written on the left. */
-const ASIDE = 0.036;
 /** How far her lower jaw goes down for each dot from the corner of her mouth, when it is open. */
 const GAPE = 0.17;
 /** The light in a bay: how far it reaches, in dots, and its colour. */
@@ -20,14 +16,16 @@ type Place = { readonly x: number; readonly y: number; readonly r: number };
 
 export async function makeHer(host: HTMLElement, { still }: { readonly still: boolean }): Promise<Her> {
   const [canvas, g] = layer(host); canvas.dataset['her'] = 'coming';
-  const [whale, ...boxes] = await Promise.all([F.picture, 'box-0', 'box-1', 'box-2', 'box-3', 'box-4', 'box-5'].map(picture)) as [HTMLImageElement, ...HTMLImageElement[]];
+  const [whale, ...boxes] = await Promise.all([F.picture, 'box-0', 'box-1', 'box-2', 'box-3', 'box-4', 'box-5'].map(picture)) as [HTMLImageElement, ...HTMLImageElement[]], cut = await picture('wound-small');
   const bright = document.createElement('canvas'); bright.width = F.w; bright.height = F.h; light(bright.getContext('2d')!, whale);
   const rims = edges(whale);
   let gape = 0, gapes = 0, lamps: readonly { readonly x: number; readonly on: number }[] = [], glows: { x: number; on: number }[] = [], eases = 0;
   let view: View | null = null, parts: readonly Part[] = [], racks = 16, soon: Promise<void> | null = null, dead: Told['dead'] = null, k = 0, ox = 0, oy = 0, w = 0, h = 0;
   let blow = { t: -9, harm: 0 }, died = -9; const wounds = [0, 0, 0, 0, 0], places = new Map<string, Place>();
   F.lanes.forEach(([x, y], i) => places.set(`rib:${i}`, { x, y, r: 30 }));
-  skin.at = () => F.skin;
+  // What her skin is where an arm grows out of it, as she is lit.
+  const dots = bright.getContext('2d')!.getImageData(0, 0, F.w, F.h).data;
+  skin.at = (x, y) => { if (k <= 0) return F.skin; const X = Math.round(clamp((x - ox) / k, 0, F.w - 1)); let Y = Math.round(clamp((y - oy) / k, 0, F.h - 1)); while (Y < F.h * 0.4 && dots[(Y * F.w + X) * 4 + 3]! < 250) Y += 2; const i = ((Y + 6) * F.w + X) * 4; return dots[i + 3]! < 250 ? F.skin : [dots[i]! / 255, dots[i + 1]! / 255, dots[i + 2]! / 255]; };
 
   /** Rack 0 is by the stern, on the floor. */
   const berth = (rack: number): Place & { readonly l: number; readonly t: number } => { const { x, floor, up, across, w: W, h: H } = F.hold, c = Math.min(across - 1, Math.floor(rack / up)), l = x + c * W, t = floor - ((rack % up) + 1) * H; return { l, t, x: l + W / 2, y: t + H / 2, r: H * 0.6 }; };
@@ -47,7 +45,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   function back(t: number): readonly [number, number] { const x = t * F.w, l = F.back, i = Math.max(1, l.findIndex((p) => p[0] >= x)), at = x > l.at(-1)![0] ? l.length - 1 : i, [a, b] = [l[at - 1]!, l[at]!], u = clamp((x - a[0]) / (b[0] - a[0])); return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; }
   function aim(): void {
     if (view === null) return; w = innerWidth; h = innerHeight; const long = view.is === 'whole' ? view.long : view.most * 3 * view.near; k = long / F.w;
-    const p = view.is === 'close' ? places.get(view.part) : undefined; ox = view.at.x - (p?.x ?? F.w / 2) * k + (view.is === 'whole' ? ASIDE * long : 0); oy = view.at.y - (p?.y ?? F.h / 2) * k + (view.is === 'whole' ? LOW * long : 0);
+    const p = view.is === 'close' ? places.get(view.part) : undefined; ox = view.at.x - (p?.x ?? F.w / 2) * k + (view.is === 'whole' ? SITS.x * long : 0); oy = view.at.y - (p?.y ?? F.h / 2) * k + (view.is === 'whole' ? SITS.y * long : 0);
   }
   function paint(): void {
     soon = null; if (view === null) return; aim(); lay();
@@ -67,7 +65,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     g.restore();
     head(g, bright, gape);
     for (const l of glows) if (l.on > 0.01) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = l.on; g.beginPath(); g.rect(l.x - LAMP.r, 0, LAMP.r * 2, F.h); g.clip(); g.drawImage(rims(l.x), l.x - LAMP.r, 0); g.restore(); }
-    wounds.forEach((o, i) => { if (o > 0.01) gash(g, F.lanes[i]!, o, i); });
+    wounds.forEach((o, i) => { if (o > 0.01) { /* it lies askew as it is painted, 520 dots from end to end, and gapes the more the worse it is */ const [x, y] = F.lanes[i]!, s = (76 + 96 * o) / 520; g.save(); g.translate(x, y); g.scale(s, s * (1.3 + 1.3 * o)); /* its rim is her own skin, wherever it opens: it only shades it, with a little of its own light */ for (const [how, much] of [['multiply', 1], ['source-over', 0.24]] as const) { g.globalCompositeOperation = how; g.globalAlpha = much; g.drawImage(cut, -cut.width / 2, -cut.height / 2); } g.restore(); } });
     for (const q of parts) { const s = q.lit && q.kind !== 'container' && /* what is only thought of has a lamp */ glows.length === 0 ? places.get(q.id) : undefined; if (s === undefined) continue; g.lineWidth = 3 / k; g.strokeStyle = `rgba(255,214,140,${0.9 * (q.lit ?? 0)})`; g.beginPath(); g.arc(s.x, s.y, s.r * 1.25, 0, 7); g.stroke(); }
     canvas.dataset['her'] = 'here';
   }
@@ -142,13 +140,4 @@ function edges(her: HTMLImageElement): (x: number) => HTMLCanvasElement {
     const near = b.createRadialGradient(LAMP.r, (top + floor) / 2, 30, LAMP.r, (top + floor) / 2, LAMP.r); near.addColorStop(0, '#000'); near.addColorStop(0.55, 'rgba(0,0,0,.8)'); near.addColorStop(1, 'rgba(0,0,0,0)'); b.fillStyle = near; b.fillRect(0, 0, LAMP.r * 2, F.h);
     had.set(x, rim); return rim;
   };
-}
-
-/** An open wound: a long torn mouth in her flank, dark within. */
-function gash(g: CanvasRenderingContext2D, [x, y]: readonly [number, number], open: number, seed: number): void {
-  const long = 34 + 46 * open, wide = 5 + 17 * open, n = 12, r = (i: number): number => hash(`${seed}.${i}`) - 0.5;
-  const mouth = (more: number): void => { g.beginPath(); for (const side of [1, -1]) for (let i = 0; i <= n; i++) { const t = side > 0 ? i / n : 1 - i / n, bulge = Math.sin(Math.PI * t) ** 0.7; g.lineTo((t - 0.5) * 2 * (long + more), side * (wide * bulge * (1 + 0.6 * r(i + (side > 0 ? 0 : 40))) + more * bulge)); } g.closePath(); };
-  g.save(); g.translate(x, y); g.rotate(-0.32); g.lineJoin = 'round';
-  for (const [more, css] of [[8, '#5d2c45'], [5, '#b0707e'], [2.5, '#6b1c33'], [0, '#2c0615']] as const) { mouth(more); g.fillStyle = css; g.fill(); }
-  g.restore();
 }

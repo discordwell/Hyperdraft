@@ -2,6 +2,7 @@
 // stands for it. What is no ship, a line or a shutter, is a dark shape with the light of its people.
 
 import type { CSSProperties, ReactNode } from "react";
+import { smallShip } from "../look/corvettes.ts";
 import { painted } from "./art.ts";
 import type { People } from "./peoples.ts";
 import { LIGHT, peopleOf, standIn } from "./peoples.ts";
@@ -36,10 +37,12 @@ const SHAPES: Readonly<Record<People, (light: string) => ReactNode>> = {
 
 const NO_SHIP: ReadonlySet<string> = new Set(["station", "cable"]);
 /** The address of its picture; null for what is no ship. */
-/** The small ships of the Melk are the corvette of the new look (its trial, 2026-12-23). */
-export const craftOf = (id: string): string | null => (peopleOf(id) === "melk" && standIn(id) === "picket" ? painted("look/corvette") : null) ?? painted(`foe/${id}`) ?? (NO_SHIP.has(id) ? null : painted(`foe/${standIn(id)}`));
+export const craftOf = (id: string): string | null => painted(`foe/${id}`) ?? (NO_SHIP.has(id) ? null : painted(`foe/${standIn(id)}`));
 
-export function Craft({ id, w, dead = false }: { readonly id: string; readonly w: number; /** Nothing on it is lit any more. */ readonly dead?: boolean }) {
+export function Craft({ id, w, n = 0, dead = false }: { readonly id: string; readonly w: number; /** Which of its fight it is: the corvettes beside one another are not the same. */ readonly n?: number; /** Nothing on it is lit any more. */ readonly dead?: boolean }) {
+  // On trial a ship is the very one that is met then (asked for so, 2026-12-23).
+  const corvette = smallShip(id, n);
+  if (corvette !== null) return <span className="pl-craft" data-dead={dead || undefined} style={{ display: "inline-block", width: w, height: w * 0.7, rotate: "-13deg", background: corvette.map((x) => `url("${x}") center / contain no-repeat`).join() }} />;
   const url = craftOf(id);
   if (url !== null) return <img className="pl-craft" data-dead={dead || undefined} src={url} alt="" style={{ width: w, height: w * 0.7, objectFit: "contain" }} />;
   const people = peopleOf(id) ?? "melk";

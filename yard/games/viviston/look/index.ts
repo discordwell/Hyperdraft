@@ -3,6 +3,7 @@ import type { Her, HerBody, Told } from '../client/ship.ts';
 import type { Arms } from '../client/fight/arms-types.ts';
 import type { Hulls } from '../client/fight/hulls-types.ts';
 import { makeArms } from '../client/fight/arms.ts';
+import { SITS } from './flank.ts';
 
 export const wanted = new URLSearchParams(globalThis.location?.search ?? '').get('her') !== 'old';
 if (wanted && typeof document !== 'undefined') { document.documentElement.dataset['look'] = 'new'; const s = document.createElement('style'); s.textContent = '[data-look="new"] #hf-under{background:#0d0310}[data-look="new"] .hf-water:not([data-place="chart"]){background:#0d0310!important}[data-look="new"] .hf-water:not([data-place="chart"])>*{display:none!important}[data-look="new"] .hf-bar{background:linear-gradient(180deg,rgba(38,14,36,.96),rgba(28,9,28,.80) 74%,transparent)}'; document.head.append(s); }
@@ -11,6 +12,7 @@ export const whale: HerBody = {
   high: 0.40,
   grasps: true,
   rests: true,
+  sits: SITS,
   rise: () => 0,
   *preparing() { /* a few pictures, and nothing to make */ },
   make(host, how) {
@@ -21,6 +23,7 @@ export const whale: HerBody = {
       tell: async (what: Told) => { await (await made).tell(what); },
     };
   },
+  shard(g, n, long) { const im = splinters; if (im === null) { fetched ??= import('./art.ts').then(async (m) => { splinters = await m.picture('splinters'); }); return false; } const [x, y, w, h] = SPLINTERS[n % SPLINTERS.length]!, k = long / w; g.drawImage(im, x, y, w, h, (-w * k) / 2, (-h * k) / 2, w * k, h * k); return true; },
   arms(host) {
     const behind = canvas(), front = canvas(); /* what lies behind a held thing lies behind all things of the fight */ host.prepend(behind); host.append(front);
     // The shields are nobody's body: they are drawn as before, over the arms.
@@ -33,6 +36,9 @@ export const whale: HerBody = {
     };
   },
 };
+/** Where each piece lies in the sheet of them: four torn plates, the two halves of a bow, an engine, a strip. */
+const SPLINTERS = [[9, 41, 134, 78], [140, 28, 116, 95], [269, 30, 125, 94], [399, 39, 123, 82], [23, 152, 192, 45], [23, 199, 193, 44], [261, 163, 100, 71], [381, 154, 140, 87]] as const;
+let splinters: HTMLImageElement | null = null, fetched: Promise<void> | null = null;
 /** One over the other wherever they are put: only the fight's own page lays its canvases so. */
 const canvas = (): HTMLCanvasElement => { const c = Object.assign(document.createElement('canvas'), { className: 'hff-look' }); c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'; return c; };
 
@@ -47,8 +53,10 @@ export function withCorvettes(host: HTMLElement, hulls: Hulls): Hulls {
   };
 }
 
-/** What is left of a corvette, as a picture of this size. */
-export async function broken(w: number, h: number): Promise<string> {
-  const im = await (await import('./art.ts')).picture('corvette-broken'), c = Object.assign(document.createElement('canvas'), { width: Math.round(w), height: Math.round(h) }), g = c.getContext('2d')!, k = Math.min(w / im.width, h / im.height) * 1.02;
-  g.imageSmoothingQuality = 'high'; g.translate(w / 2, h / 2); g.rotate(-0.22); g.drawImage(im, (-im.width * k) / 2, (-im.height * k) / 2, im.width * k, im.height * k); return c.toDataURL();
+/** What is left of a ship of this kind, as a picture of this size; null: it is not painted in this look. */
+export async function broken(kind: string, w: number, h: number): Promise<string | null> {
+  const { isPainted, shipOf, WRECKAGE } = await import('./ships.ts'); if (!isPainted(kind)) return null;
+  const s = shipOf(kind, 0)!, { picture } = await import('./art.ts'), names = WRECKAGE(s), got = new Map(await Promise.all(names.map(async (n) => [n, await picture(n)] as const))), { paintWreck } = await import('./hull.ts');
+  const c = Object.assign(document.createElement('canvas'), { width: Math.round(w), height: Math.round(h) }), g = c.getContext('2d')!;
+  g.imageSmoothingQuality = 'high'; g.translate(w / 2, h / 2); g.rotate(-0.22); paintWreck(g, (name) => got.get(name)!, s, Math.min(w, h / 0.35) * 1.02); return c.toDataURL();
 }
