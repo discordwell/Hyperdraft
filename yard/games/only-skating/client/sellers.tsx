@@ -38,8 +38,10 @@ export const PERSON_CANVAS = { aspect: 0.85 } as const;
  * gods' gifts). Velvet's shadow lies on the flags bigger than she is (story 7.5; packet 5, `velvet-shadow`). `body` is
  * how far across her canvas she herself is (Wheels pulls her cart behind her).
  */
-const WHEELS = { id: "mentor", pose: "idle", who: "She runs the cart.", shadow: false, shows: 0.66, body: 0.79 } as const;
-const VELVET = { id: "villain", pose: "sit", who: "She sells the dark gods' gifts, to anybody.", shadow: true, shows: 0.8, body: 0.55 } as const;
+export const HOME_PEOPLE = {
+  wheels: { id: "mentor", pose: "idle", who: "She runs the cart.", shadow: false, shows: 0.66, body: 0.79 },
+  velvet: { id: "villain", pose: "sit", who: "She sells the dark gods' blessings, to anybody.", shadow: true, shows: 0.8, body: 0.55 },
+} as const;
 
 /** A person of the stash, standing on its ground: named when pointed at, never a control. */
 function HomePerson(props: { readonly id: string; readonly pose: string; readonly who: string; readonly shadow: boolean; readonly shows: number; readonly box: CSSProperties; readonly w: number; readonly h: number }) {
@@ -69,7 +71,7 @@ function HomePerson(props: { readonly id: string; readonly pose: string; readonl
 }
 
 /** One of them, `h` tall, her feet at `feet` and herself `x` across. */
-function Person(props: { readonly who: typeof WHEELS | typeof VELVET; readonly x: number; readonly feet: number; readonly h: number }) {
+function Person(props: { readonly who: (typeof HOME_PEOPLE)[keyof typeof HOME_PEOPLE]; readonly x: number; readonly feet: number; readonly h: number }) {
   const p = props.who, w = Math.round((props.h / p.shows) * PERSON_CANVAS.aspect);
   return <HomePerson id={p.id} pose={p.pose} who={p.who} shadow={p.shadow} shows={p.shows} w={w} h={props.h} box={{ top: props.feet - props.h, left: Math.round(props.x - w * p.body) }} />;
 }
@@ -111,8 +113,8 @@ export function Sellers(props: { readonly o: SkateObs; readonly parts: readonly 
         <div data-region="reward" style={{ position: "absolute", left: 0, top, width: w, height: h, overflow: "hidden" }}>
           <div data-region="home" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
             <Art artKey={ART.home} w={w} h={h} fit="cover" />
-            <Person who={WHEELS} x={phone ? HAND.seller * 0.52 : left + partsW * 0.56} feet={phone ? h - 14 : trayY + 6} h={tall} />
-            <Person who={VELVET} x={phone ? w - HAND.seller * 0.52 : right + giftsW * 0.5} feet={phone ? h - 14 : trayY + 6} h={tall} />
+            <Person who={HOME_PEOPLE.wheels} x={phone ? HAND.seller * 0.52 : left + partsW * 0.56} feet={phone ? h - 14 : trayY + 6} h={tall} />
+            <Person who={HOME_PEOPLE.velvet} x={phone ? w - HAND.seller * 0.52 : right + giftsW * 0.5} feet={phone ? h - 14 : trayY + 6} h={tall} />
           </div>
           {tray(left, partsW, WHEELS_TRAY, "options", parts.map((p, i) => <PartCell key={p.relic} part={p} k={keep(p.relic)} fit={fit(p.relic)} wide={partsW / parts.length} phone={phone} first={i === 0} />))}
           {gifts.length > 0 && tray(right, giftsW, GODS_TRAY, "offer", (
