@@ -12,7 +12,7 @@ import { SOUNDS, bedFor, busOf, cueOf, cueOfBeat } from "./cues.ts";
 import { MIX } from "./mix.ts";
 import { PATCHES } from "./patches.ts";
 import type { Held } from "./touch.ts";
-import { changed, hand, overTurned, turned } from "./touch.ts";
+import { hand, overTurned, turned } from "./touch.ts";
 
 export { MIX };
 
@@ -52,7 +52,7 @@ export function pelagicAudio<G extends GameShape>({ at, held }: Read<G>, beds: R
     touch: hers.touch,
     page: (from, to) => (hers.acted(), turned(from, to)),
     over: overTurned,
-    model: (from, to) => changed(held(from), held(to)),
+    model: (from, to) => hers.changed(held(from), held(to)),
     at,
     bed: (page, where) => {
       const id = bedFor(page, where);

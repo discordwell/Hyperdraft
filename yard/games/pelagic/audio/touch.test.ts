@@ -189,6 +189,12 @@ describe("a touch", () => {
     expect(passes()).toBe(true);
   });
 
+  test("of a card on the deck's page or in one of Maren's arms is heard by where it goes, and of a pearl by the stone it falls into", () => {
+    const { does } = handled();
+    for (const zone of ["home", "down", "arms"]) expect(does("press", { ...card, zone }), zone).toBeNull();
+    expect([does("back", on("stone:glow")), does("back", on("hole:glow"))]).toEqual(["ui.back", "ui.put"]);
+  });
+
   test("of the pointer is heard now and then in a sweep, and not on the heels of a press", () => {
     const h = handled();
     let heard = 0;
@@ -229,7 +235,21 @@ describe("the page", () => {
     expect(change({ orders: new Map([...HELD.orders, [7, "w>"]] as const) })).toBeNull();
   });
 
-  test("a card moved on the deck's page is heard as it comes there; one that goes home for a card just taken has its cue", () => {
+  test("the pointer passes over a place unheard with a fish in the hand, until it is put there", () => {
+    const at = { ms: 0 };
+    const h = hand(() => at.ms);
+    const passes = () => ((at.ms += 1000), h.touch("over", on("plan")) !== null);
+    h.changed(HELD, { ...HELD, fish: 3 });
+    expect(passes()).toBe(false);
+    h.changed({ ...HELD, fish: 3 }, HELD);
+    expect(passes()).toBe(true);
+    h.touch("lift", on("follower:3"));
+    expect(passes()).toBe(false);
+    h.changed(HELD, { ...HELD, orders: new Map([...HELD.orders, [3, "s>"]] as const) });
+    expect(passes()).toBe(true);
+  });
+
+  test("a card moved on the deck's page is heard; one that goes home for a card just taken has its cue", () => {
     expect(change({ drawer: "gang", home: "11" }, { drawer: "gang" })).toBe("ui.put");
     expect(change({ home: "11" })).toBeNull();
   });
