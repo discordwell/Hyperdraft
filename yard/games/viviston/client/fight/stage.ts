@@ -1310,7 +1310,7 @@ export class Stage {
     const v = this.view as Fight, a = this.grab === null ? undefined : handOf(v, this.grab.by), to = this.beneath();
     return a !== undefined && to !== null && handOf(v, to) !== undefined && this.o.rules.tosses(a) && this.moves.some((m) => m.who === to && m.verb === "throw") ? to : null;
   }
-  private send(key: string): void { if (this.busy || (this.shown?.legal.has(key) !== true && !this.stowing.has(key))) return; if (key !== "end") learnt("move"); if (key.startsWith("throw:f")) learnt("fling"); if (key.startsWith("move:")) learnt("holds"); this.o.act(key); }
+  private send(key: string): void { if (this.busy || (this.shown?.legal.has(key) !== true && !this.stowing.has(key))) return; if (key !== "end") learnt("move"); if (key.startsWith("throw:f")) learnt("fling"); if (key.startsWith("move:")) learnt("holds"); if (key.startsWith("stow:")) learnt("wreck shown"); this.o.act(key); }
   /** Somebody is there: nothing needs showing. */
   private stir(): void { this.sat = 0; if (this.lesson !== null && this.now - this.lesson.from > 0.4) this.lesson = null; }
   /** The line of teaching has been read. */
@@ -2693,8 +2693,8 @@ export class Stage {
     }
   }
   /** A cubicle that is free, while something is held that can go into it: quietly lit; the one it would go into now clearly, with it standing in there, pale (asked for so, 2026-12-23). */
-  private opensTo(t: CanvasRenderingContext2D, m: Move): void {
-    const p = this.o.her.place(`cubicle:${m.to!.slice(1)}`), q = thingOf(this.view as Fight, m.who), hot = m.key === this.aimed, z = this.z; if (p?.wide === undefined || p.high === undefined) return;
+  private opensTo(t: CanvasRenderingContext2D, m: Move, hot = m.key === this.aimed): void {
+    const p = this.o.her.place(`cubicle:${m.to!.slice(1)}`), q = thingOf(this.view as Fight, m.who), z = this.z; if (p?.wide === undefined || p.high === undefined) return;
     const edge = 3 * z; t.save(); t.beginPath(); t.roundRect(p.x - p.wide / 2 - edge, p.y - p.high / 2 - edge, p.wide + 2 * edge, p.high + 2 * edge, 4 * z); t.fillStyle = hot ? "rgba(255,226,190,.2)" : "rgba(255,226,190,.09)"; t.fill();
     /* pale, and gone where the thing itself is held before it */ const held = this.p(m.who), off = Math.min(1, Math.hypot(held.x - p.x, held.y - p.y) / p.wide);
     if (hot && q !== undefined && off > 0.1) { t.save(); t.globalAlpha = 0.55 * off; t.translate(p.x, p.y); this.stores(t, q, p.wide, p.high); t.restore(); }
@@ -2931,29 +2931,32 @@ export class Stage {
       if (p !== null) { t.save(); t.strokeStyle = C.lamp; t.lineWidth = 3.4 * this.z; t.beginPath(); const lifted = this.hung(v, at); /* round what she holds up it is close, off its hand's number (asked for so, 2026-12-23) */ if (lifted !== null) t.roundRect(p.x - lifted.wide / 2 - 10 * this.z, p.y - lifted.high / 2 - 10 * this.z, lifted.wide + 20 * this.z, lifted.high + 20 * this.z, 12 * this.z); else t.arc(p.x, p.y, (handOf(v, at) !== undefined ? 27 : 56) * this.z, 0, 7); t.stroke(); t.restore(); }
     }
     // The movement, once, to one who sits still. The lesson shows each one it asks for, as long as it waits for it.
-    if ((leads() ? s.legal.size > 0 && !s.legal.has(END) : !known("move")) && this.lesson === null && this.grab === null && this.sat > (leads() ? 1.6 : 8)) {
+    if ((leads() ? s.legal.size > 0 && !s.legal.has(END) : !known("move")) && this.lesson === null && this.grab === null && this.sat > (!leads() ? 8 : /* what comes after the last word */ [...s.legal].every((k) => k.startsWith("stow:")) ? 0.8 : 1.6)) {
       const key = this.o.rules.best(s.see, [...s.legal]) ?? (leads() ? [...s.legal][0] ?? null : null), move = key === null ? null : moveOf(key);
       this.sat = 0;
       if (move !== null) this.lesson = { move, from: this.now };
     }
-    // What a line speaks of is shown, once, to one who sits before it: the first ship that can be thrown, a container for the rib that is hit, and a hand for a wound.
+    // What a line speaks of is shown, once, to one who sits before it: the first ship that can be thrown, a container for the rib that is hit, a hand for a wound, and a wreck into a cubicle.
     const { said } = this, shown = said === null ? "" : `${said.what} shown`, fights = this.o.rules.over(v) === null;
-    if (said !== null && /^(fling|cover|wound)/.test(said.what) && !known(shown) && fights && this.lesson === null && this.grab === null && this.sat > 4) {
+    if (said !== null && /^(fling|cover|wound|wreck)/.test(said.what) && !known(shown) && fights && this.lesson === null && this.grab === null && this.sat > 4) {
       const all = [...s.legal].map((q) => ({ q, to: thingOf(v, q.split(":")[2] ?? "") })), crates = all.filter(({ q, to }) => q.startsWith("grab:") && to?.kind === "crate" && to.home !== null), near = crates.filter(({ to }) => `w${to?.home}` === said.at);
-      const key = this.o.rules.best(s.see, (said.what === "fling" ? all.filter(({ q }) => q.startsWith(`throw:${said.at}:`)) : said.what.startsWith("wound") ? all.filter(({ q }) => q.startsWith("grab:") && q.endsWith(`:${said.at}`)) : near.length > 0 ? near : crates).map(({ q }) => q)), move = key === null ? null : moveOf(key);
-      learnt(shown); this.sat = 0;
-      if (move !== null) this.lesson = { move, from: this.now };
+      const key = this.o.rules.best(s.see, (said.what === "fling" ? all.filter(({ q }) => q.startsWith(`throw:${said.at}:`)) : said.what === "wreck" ? all.filter(({ q }) => q.startsWith(`stow:${said.at}:`)) : said.what.startsWith("wound") ? all.filter(({ q }) => q.startsWith("grab:") && q.endsWith(`:${said.at}`)) : near.length > 0 ? near : crates).map(({ q }) => q)), move = key === null ? null : moveOf(key);
+      this.sat = 0;
+      if (move !== null) { learnt(shown); this.lesson = { move, from: this.now }; }
     }
     // Whatever is done meanwhile is what one looks at: the line ran on over a breaking ship.
     if (this.busy || !fights) this.lesson = null;
     if (this.lesson === null) return;
     const { move, from } = this.lesson, q = (this.now - from) / 2.6, a = this.p(move.who), b = this.spot(move), z = this.z;
     if (q >= 2 || b === null) { if (!leads()) learnt("move"); this.lesson = null; return; }
-    const at = ease(((q % 1) - 0.15) / 0.6), x = a.x + (b.x - a.x) * at, y = a.y + (b.y + 26 * z - a.y) * at - 60 * z * Math.sin(at * Math.PI), fade = Math.min(1, (q % 1) * 8, (1 - (q % 1)) * 6);
+    const /* into a cubicle and not under it */ stows = move.verb === "stow", low = stows ? 0 : 26 * z, at = ease(((q % 1) - 0.15) / 0.6), x = a.x + (b.x - a.x) * at, y = a.y + (b.y + low - a.y) * at - 60 * z * Math.sin(at * Math.PI), fade = Math.min(1, (q % 1) * 8, (1 - (q % 1)) * 6);
+    // The lesson asks for no stowing: once it is shown, the hand does it (asked for so, 2026-12-23).
+    if (stows && leads() && at >= 1) { this.lesson = null; queueMicrotask(() => this.send(move.key)); return; }
     // The container that is taken lights up as it is reached, and the rib it will stand before.
     const crate = thingOf(v, move.to), rib = /^r\d$/.test(move.to ?? "") ? move.to!.slice(1) : (crate?.home ?? null), near = ease(2 * at - 1) * Math.max(0, fade); if (rib !== null) this.kindles(`rib:${rib}`, near); if (crate !== undefined) this.kindles(this.berths.get(crate.id), near);
+    if (stows) { t.save(); t.globalAlpha = Math.max(0, fade); for (const m of this.moves) if (m.verb === "stow" && m.who === move.who) this.opensTo(t, m, m.key === move.key && at > 0.5); t.restore(); }
     t.save(); t.globalAlpha = fade; t.strokeStyle = C.lamp; t.lineWidth = 5 * z; t.lineCap = "round"; t.setLineDash([3 * z, 12 * z]);
-    t.beginPath(); for (let i = 0; i <= 20; i++) { const u = (at * i) / 20; t.lineTo(a.x + (b.x - a.x) * u, a.y + (b.y + 26 * z - a.y) * u - 60 * z * Math.sin(u * Math.PI)); } t.stroke(); t.setLineDash([]);
+    t.beginPath(); for (let i = 0; i <= 20; i++) { const u = (at * i) / 20; t.lineTo(a.x + (b.x - a.x) * u, a.y + (b.y + low - a.y) * u - 60 * z * Math.sin(u * Math.PI)); } t.stroke(); t.setLineDash([]);
     // Where one would press: a bright point in a ring. No hand is drawn there: the only ones there are, are hers.
     t.translate(x, y); t.fillStyle = "#fff9ee"; t.strokeStyle = "#fff9ee"; t.lineWidth = 2.4 * z;
     t.beginPath(); t.arc(0, 0, 5.5 * z, 0, 7); t.fill(); t.beginPath(); t.arc(0, 0, 17 * z, 0, 7); t.stroke();

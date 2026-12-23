@@ -36,7 +36,7 @@ export const carries: Hears = (would) => hears?.(would);
 
 export type Line = { readonly what: string; readonly at: string; readonly text: string };
 /** Lines that ask for something to be done: they may stand a second turn. All others are read in one. */
-const ASKS: ReadonlySet<string> = new Set(["wound", "cable", "shell", "drifts", "half", "fling", "holds", "cover", "front"]);
+const ASKS: ReadonlySet<string> = new Set(["wound", "cable", "shell", "drifts", "half", "fling", "holds", "cover", "front", /* a hand can stow it in the turn after it took it, and that is shown then (asked for so, 2026-12-23) */ "wreck"]);
 /** Whether a line goes on standing where it stands: it is still true of the same thing, and has not had its time. `turn`: when it was first seen. */
 export const stays = (said: Line & { readonly turn: number | null }, now: Line | null, turn: number): boolean => now?.what === said.what && now.at === said.at && (said.turn === null || turn - said.turn < (ASKS.has(said.what) ? 2 : 1));
 /** The line that stands, with the numbers of this moment: a blow made smaller was still told at its first size beside a rib that said the new one. */

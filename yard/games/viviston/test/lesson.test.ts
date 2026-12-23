@@ -56,7 +56,11 @@ describe("the six steps", () => {
       const { text, good } = told(l, s);
       expect(text).toMatch(/^[A-Z].*\.$/);
       if (good === false) expect(l.wrong).toBeDefined();
-      if (played(l, s)) { expect(open(l, s)).toEqual([]); expect(s.blood).toBeGreaterThan(0); continue; }
+      if (played(l, s)) {
+        // What the board shows by itself then changes no word, and nothing comes after it.
+        for (const k of open(l, s)) { expect(k).toMatch(l.shows ?? /^$/); const then = step(known, s, k).state; expect(told(l, then)).toEqual(told(l, s)); expect(open(l, then)).toEqual([]); }
+        expect(s.blood).toBeGreaterThan(0); continue;
+      }
       expect(open(l, s).length).toBeGreaterThan(0);
       // An order that was given wrong can be given anew, and the end of a turn always leads on.
       if (told(l, s).waits === "end") expect(open(l, s)).toContain(END);
@@ -84,6 +88,17 @@ describe("the container", () => {
     expect(told(cover, at(struck), at(struck))).toMatchObject({ waits: "end" });
     // It is let go of first: over the right rib it does not stand there yet.
     expect(told(cover, at(others[0] as number), at(struck))).toMatchObject(away);
+  });
+});
+
+describe("stowing", () => {
+  it("is seen once, when the container has taken its blow: it can be put into a cubicle, and that is not asked for", () => {
+    const cover = six[1] as Step<State>, over = press(cover, press(cover, cover.state, "grab:a0:c8"), END), keys = open(cover, over);
+    expect(told(cover, over)).toMatchObject({ waits: null, good: true });
+    expect(keys.length).toBeGreaterThan(0);
+    const then = press(cover, over, keys[0] as string);
+    expect(then.arms.find((a) => a.id === "a0")).toMatchObject({ on: null, limp: false });
+    expect(six.filter((l) => [l.asks, ...l.then, l.answer].some((x) => /stow/i.test(typeof x === "string" ? x : x(over, cover.state))))).toEqual([]);
   });
 });
 
