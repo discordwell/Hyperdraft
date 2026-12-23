@@ -162,6 +162,8 @@ export class Field {
       S.glow[j] = S.glow[j]! + (glow - S.glow[j]!) * t; S.u[j] = S.u[j]! + (tu[j]! - S.u[j]!) * t; S.ink[j] = S.ink[j]! + (ink - S.ink[j]!) * t;
       S.qx[j] = S.qx[j]! + (tx[j]! - S.qx[j]!) * t; S.qy[j] = S.qy[j]! + (ty[j]! - S.qy[j]!) * t; S.qz[j] = S.qz[j]! + (tz[j]! - S.qz[j]!) * t;
       if (S.part[j] === part) S.own[j] = S.own[j]! + (own - S.own[j]!) * t;
+      // two limbs that touch: each stays its own up to there, or what lies between them is left hanging when they fold away
+      else if (part !== 0 && S.part[j] !== 0 && own > 0.9 && S.own[j]! > 0.9) { if (t >= 0.5) { S.part[j] = part; S.own[j] = own; } }
       else if (t >= 0.5) { S.part[j] = part; S.own[j] = (2 * t - 1) * own; }
       else S.own[j] = S.own[j]! * (1 - 2 * t);
     }
