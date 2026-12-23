@@ -23,7 +23,7 @@ export const CAPTAINS = [[
     asks: 'Keep flights at home for his torpedoes, or be somewhere else when they arrive.',
     deck: [...n(2, 'slow2', 'torpedo2', 'corvette'), ...n(1, 'slow', 'torpedo', 'spread', 'guard', 'tug', 'gun')] },
   { id: 'fullside', name: 'Full Side', hull: 11, parts: ['gundeck'], temper: like('wall', { near: 5, pull: 3, nerve: 0.3, wish: { along: 14, closed: 10 } }), far: 2, at: [0, 10, 0], rubble: [...rock(8, 5), ...rock(13, -4)],
-    ...comes(7, like('wall', { near: 4, pull: 5, care: 7, bite: 12, guns: 4, ram: 30, wish: { along: 24, closed: 8, meet: 14 } })),
+    ...comes(5, like('wall', { near: 4, pull: 5, care: 7, bite: 12, guns: 4, ram: 30, wish: { along: 24, closed: 8, meet: 14 } })),
     asks: 'He begins beside you and goes your way. Never lie beside three loaded guns: lie before him, behind him, or beside him while they are empty.',
     deck: [...n(4, 'gun'), ...n(2, 'close', 'corvette', 'torpedo'), ...n(1, 'grapple', 'tug')] },
   { id: 'interceptor', name: 'Interceptor', hull: 10, parts: ['patrol'], temper: like('hunter', { wish: { home: 24 } }), far: 2, at: [20, -9, 2], rubble: [...rock(7, -5), ...rock(12, 2)],
@@ -47,6 +47,7 @@ export const CAPTAINS = [[
 ], [
   // ------------------------------------------------ act 2: six with two things that work together
   { id: 'belt', name: 'Mine Belt', hull: 13, parts: ['rack'], temper: like('wall', { near: 13, pull: 0.6, guns: 0.5, stern: 2, salvo: 2, bow: 0, ram: 0, nerve: 0.4, wish: { leads: 24, mined: 14 } }), far: 3, at: [16, -5, 0], rubble: [...rock(9, -9), ...rock(4, -7), ...rock(15, 2)], drift: 'starboard',
+    ...comes(7, like('ram', { near: 4, pull: 4, care: 7, ram: 30, wish: { mined: 14, meet: 14 } })),
     asks: 'He goes before you and leaves mines behind him. Sweep them, or do not follow.',
     deck: [...n(3, 'mine2', 'corvette'), ...n(2, 'layer2', 'bombers2', 'grapple'), ...n(1, 'frigate', 'torpedo2')] },
   { id: 'escort', name: 'Close Escort', hull: 13, parts: ['escort'], temper: like('wall', { near: 7, ships: 1.6, guns: 1.4, stern: 9, wish: { guarded: 6 } }), far: 3, at: [19, -9, 2], rubble: [...rock(14, 2), ...rock(6, 6), ...rock(10, -4)], drift: 'port',
