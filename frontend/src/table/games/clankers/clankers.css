@@ -103,8 +103,8 @@
 .clk-marks { transition: opacity .1s; }
 /* At rest whoever is awake stands on its springs, each in its own time. */
 .clk-whole { transform-origin: 50% 97%; }
-@media (prefers-reduced-motion: no-preference) { .clk-robot:not([data-tired], [data-hangs], [data-ghost], [data-held], [data-goes], [data-hit]) .clk-whole { animation: clk-idles 1.7s cubic-bezier(.45, 0, .55, 1) calc(var(--row) * -.37s) infinite alternate; } }
-@keyframes clk-idles { to { scale: 1.003 1.013; } }
+@media (prefers-reduced-motion: no-preference) { .clk-robot:not([data-tired], [data-hangs], [data-ghost], [data-held], [data-goes], [data-hit]) .clk-whole { animation: clk-idles 1.8s step-end calc(var(--row) * -.37s) infinite alternate; } }
+@keyframes clk-idles { 0% { scale: 1 1; } 10% { scale: 1 1.0004; } 20% { scale: 1 1.0015; } 30% { scale: 1 1.0032; } 40% { scale: 1 1.0054; } 50% { scale: 1 1.0076; } 60% { scale: 1 1.0097; } 70% { scale: 1 1.0115; } 80% { scale: 1 1.0126; } 90% { scale: 1 1.0130; } } /* ten pictures, no more: it goes a hair's breadth, and all the time */
 /* While you hold a card, whoever cannot take it steps back. */
 .clk-robot .clk-body, .clk-robot .clk-part > .clk-cut { transition: filter .14s; }
 .clk[data-lift]:has(.clk-robot[data-can=spot]) .clk-robot:not([data-can=spot], [data-aimed]) .clk-whole { filter: brightness(.66) saturate(.6); }
