@@ -203,17 +203,18 @@ const audio = installAudio(store, browserWorld(), windowPresses, pageShown, page
 const parts: readonly Later<unknown>[] = [stagePart(game.stage), PANEL].filter((p) => p !== null);
 if (hooks) installHooks(store, clock, () => Promise.all([ready, named, ...parts.map((p) => p.want())]).then(() => undefined), audio);
 
-/** He has gone on from the title, and from the story a run opens with: their pictures are waited for no more. */
-const goneOn = new Promise<void>((on) => {
-  const look = () => {
-    const { screen, intro } = store.getSnapshot().shell;
-    if (screen === "title" || intro) return;
-    stop();
-    on();
-  };
-  const stop = store.subscribe(look);
-  look();
-});
+/** Resolves once he is on neither the title nor the story a run opens with: their pictures are waited for no more. */
+const goneOn = (): Promise<void> =>
+  new Promise((on) => {
+    const look = () => {
+      const { screen, intro } = store.getSnapshot().shell;
+      if (screen === "title" || intro) return;
+      stop();
+      on();
+    };
+    const stop = store.subscribe(look);
+    look();
+  });
 
 if (newest !== null) {
   let at = "";
@@ -273,5 +274,5 @@ void Promise.all([ready, next() === null ? null : named]).then(() => {
   );
   // Each on the page the one before brought: a turn would have left the old one standing, and the next press found nothing.
   if (run === null) doLeft(root, left, (press) => atOnce(() => flushSync(press)), focusQuietly);
-  void behind(parts, () => Promise.race([quiet(), goneOn])).then(wantPages);
+  void behind(parts, () => Promise.race([quiet(), goneOn()])).then(wantPages);
 });

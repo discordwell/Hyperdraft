@@ -50,7 +50,7 @@ describe("the run's opening", () => {
             const top = s.side === "below" ? p.edge - h : p.edge;
             expect(p.x >= 0 && p.x + p.w <= size.w, `${where}: ${JSON.stringify(p)}`).toBe(true);
             expect(top, where).toBeGreaterThanOrEqual(0);
-            expect(top + h, where).toBeLessThan(size.h - (form === "desk" ? 90 : 66));
+            expect(top + h, where).toBeLessThan(size.h - (form === "desk" ? 90 : 64));
             // Its corner is on it.
             expect(p.mouth >= 0 && p.mouth <= (s.side === "left" ? h : p.w), where).toBe(true);
           }

@@ -511,7 +511,7 @@ export function App() {
   }, [variant?.name, store.commit]);
 
   // The figures the pages just ahead may stand on their stage: their pictures are loaded while the player is still here.
-  const soon = s.screen === "game" ? (views.soon?.(snap.model) ?? []) : [];
+  const soon = s.screen === "game" && !alone ? (views.soon?.(snap.model) ?? []) : [];
   useEffect(() => {
     if (soon.length > 0) load?.(store.game, soon);
   }, [soon.join("|")]);
