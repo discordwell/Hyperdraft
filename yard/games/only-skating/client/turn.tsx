@@ -219,7 +219,7 @@ export function godsOfRun(g: Game, act: number, r: DebtRun | null): Gods {
       return { act: a, blessing: b === undefined ? null : { id: b.id, name: blessingDef(b.id).name, god: b.god }, dark: b === undefined && act > a };
     });
   });
-  return { places, owed: (r?.owed ?? []).map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, bailiff: null, asks: askWords(d.god, act, r?.seen ?? []) })), letGo: r?.letGo.length ?? 0, yours: blessings.filter((b) => r?.letGo.includes(b.debt)).map((b) => ({ id: b.debt, god: b.god, per: perTrick(g, act), hits: 0 })), seen: [...(r?.seen ?? [])], line: null };
+  return { places, owed: (r?.owed ?? []).map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, bailiff: null, asks: askWords(d.god, act, r?.seen ?? []) })), letGo: r?.letGo.length ?? 0, yours: blessings.filter((b) => r?.letGo.includes(b.debt)).map((b) => ({ id: b.debt, god: b.god, per: perTrick(g, act), hits: 0 })), seen: [...(r?.seen ?? [])], waits: [], line: null };
 }
 
 /** The run's gods of a state and its observation: the fight's own view while a fight stands (a card or a foe may change them), the run's otherwise. */
