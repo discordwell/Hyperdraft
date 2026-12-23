@@ -67,12 +67,13 @@ function dresses(a: At): void {
 /** The shells after the one he wears or runs for. */
 const rest = (a: At): readonly Coming[] => a.s.beasts.loy!.shells.slice(a.s.beasts.loy!.at + 1).map((id) => whole(a.es, id));
 
+/** What he has to hand, from whichever of them he is met in first (the wiki plays each of them by itself). */
+const comes = (a: At): void => void (a.s.beasts.loy ??= { shells: [SHELLS.king, broken(a, SHELLS.second), broken(a, SHELLS.first), SHELLS.hers], at: 0, left: 0 });
+
 export const LOY: Table<LoyRule> = {
   wears: {
     words: { name: "Perkin Loy", says: (r) => (r.last === true ? "Break the shell. There is no next one." : "Break the shell and Loy runs for the next one.") },
-    begins(a) {
-      a.s.beasts.loy ??= { shells: [SHELLS.king, broken(a, SHELLS.second), broken(a, SHELLS.first), SHELLS.hers], at: 0, left: 0 };
-    },
+    begins: comes,
     moulted: seesCast,
     gone: (a, _r, was) => void (was.was.hp <= 0 && out(a, was, (a.e.enemy as string) === CAST)),
     toCome: (a) => ((a.e.enemy as string) === CAST ? [{ ...whole(a.es, a.s.beasts.loy!.shells[a.s.beasts.loy!.at]!), hp: a.s.beasts.loy!.left }, ...rest(a)] : rest(a)),
@@ -81,6 +82,7 @@ export const LOY: Table<LoyRule> = {
   runs: {
     words: { name: "In the open", says: () => "Loy has nothing on and does not hit you. Health Loy loses now is missing from the next shell. If your cast lies there when Loy moves, that is the next shell." },
     live: true,
+    begins: comes,
     put: (a) => (a.mine.n > 0 ? "tumbles" : null),
     takes: (a, _r, n) => (a.mine.done ? 0 : n),
     settled: (a) => void (a.mine.done = false),

@@ -4,7 +4,8 @@
 // What she wears is what plays. In her shell, one part; from 8 on, another; from 20 on, all three, struck low. Out of
 // it, her breath and somebody else's music far off. Under half her health a short bow rubs; nearly dead, there is one
 // high note and a nail. A boss has his own part, and once he is under half his health he has less patience. Each act
-// has its own instruments for all of it (hanger.ts, hasp.ts, king.ts).
+// has its own instruments for all of it (hanger.ts, hasp.ts, king.ts). Perkin Loy has as many parts as shells, and each
+// has less in it than the one before.
 
 import type { BedAt, ObsOf } from "../../../../packages/shell/src/game.ts";
 import type { PageKind } from "../../../../packages/shell/src/page.ts";
@@ -37,6 +38,9 @@ const partsOf = (act: number | null): Parts => ACTS[act === 2 || act === 3 ? act
 /** The bosses, by foe id, and the part each has of his own. */
 const FIGURES = [["stag", "stag"], ["wallfish", "wallfish"], ["hornet", "hornet"], ["number_nine", "nine"], ["robber", "robber"], ["victualler", "victualler"], ["kings_tongue", "tongue"], ["dowager", "dowager"], ["king_at_nineteen", "nineteen"], ["loy", "loy"]] as const satisfies readonly (readonly [string, BedName])[];
 
+/** What Loy is in, by what is heard: the King's; a beast's (its own part, and he over it); hers; her cast; nothing, and running; nothing, and sitting there. */
+const LOY = [["loy_king", ["hauled"]], ["loy_number_nine", ["nine", "lodged"]], ["loy_robber", ["robber", "lodged"]], ["loy_victualler", ["victualler", "lodged"]], ["loy_stag", ["stag", "lodged"]], ["loy_wallfish", ["wallfish", "lodged"]], ["loy_hornet", ["hornet", "lodged"]], ["loy_her", ["dressed"]], ["loy_cast", ["lodged"]], ["loy_open", ["bolting"]], ["loy", []]] as const satisfies readonly (readonly [string, readonly BedName[]])[];
+
 /** Where a fight stands, as the music reads it. */
 type Now = {
   /** 0 with nothing on; then by how much she wears. */
@@ -51,21 +55,21 @@ type Now = {
   readonly won: boolean;
   /** Pictures are being told: who has what she broke. */
   readonly told: boolean;
-  /** The last fight is over and nobody has said so: he sits on the floor with nothing on. */
-  readonly still: boolean;
+  /** The last fight, by what he is in: its place in LOY and one, or 0. */
+  readonly loy: number;
 };
 // The shell hands on one number (BedAt.part).
-const pack = (n: Now): number => n.worn + 4 * (n.hurt + 3 * (Number(n.hard) + 2 * (Number(n.late) + 2 * (Number(n.won) + 2 * (Number(n.told) + 2 * (Number(n.still) + 2 * n.boss))))));
+const pack = (n: Now): number => n.worn + 4 * (n.hurt + 3 * (Number(n.hard) + 2 * (Number(n.late) + 2 * (Number(n.won) + 2 * (Number(n.told) + 2 * (n.loy + (LOY.length + 1) * n.boss))))));
 function unpack(p: number): Now {
   const digit = (of: number): number => {
     const d = p % of;
     p = Math.floor(p / of);
     return d;
   };
-  return { worn: digit(4) as Now["worn"], hurt: digit(3) as Now["hurt"], hard: digit(2) === 1, late: digit(2) === 1, won: digit(2) === 1, told: digit(2) === 1, still: digit(2) === 1, boss: p };
+  return { worn: digit(4) as Now["worn"], hurt: digit(3) as Now["hurt"], hard: digit(2) === 1, late: digit(2) === 1, won: digit(2) === 1, told: digit(2) === 1, loy: digit(LOY.length + 1), boss: p };
 }
 
-const figureOf = (enemy: string): number => FIGURES.findIndex(([id]) => enemy.startsWith(id)) + 1;
+const figureOf = (enemy: string): number => FIGURES.findIndex(([id]) => enemy === id || enemy.startsWith(`${id}_`)) + 1;
 const roleOf = (enemy: string): string | undefined => (game.content.enemies as Readonly<Record<string, { readonly role: string } | undefined>>)[enemy]?.role;
 /** Who waits at the end of the act's road, by the name on the map. */
 function ahead(obs: ObsOf<Shape>): number {
@@ -78,13 +82,13 @@ export function at(obs: ObsOf<Shape>): BedAt {
   const s = obs.screen;
   const share = obs.run.hp / Math.max(1, obs.run.maxHp);
   const hurt = share > 0.5 ? 0 : share > 0.22 ? 1 : 2;
-  if (s.view !== "encounter") return { act: obs.run.act, boss: false, part: pack({ worn: 0, hurt, hard: false, late: false, won: s.view === "over" && s.result === "won", told: (obs.run.map?.scenes ?? []).length > 0, still: false, boss: ahead(obs) }) };
+  if (s.view !== "encounter") return { act: obs.run.act, boss: false, part: pack({ worn: 0, hurt, hard: false, late: false, won: s.view === "over" && s.result === "won", told: (obs.run.map?.scenes ?? []).length > 0, loy: 0, boss: ahead(obs) }) };
   // Whoever has a part of his own is heard as a boss is, wherever he stands.
   const boss = s.enemies.find((e) => figureOf(e.enemy) > 0);
   return {
     act: obs.run.act, boss: boss !== undefined,
     part: pack({
-      worn: s.block <= 0 ? 0 : s.block < 8 ? 1 : s.block < 20 ? 2 : 3, hurt, won: false, told: false, still: boss?.enemy === "loy",
+      worn: s.block <= 0 ? 0 : s.block < 8 ? 1 : s.block < 20 ? 2 : 3, hurt, won: false, told: false, loy: LOY.findIndex(([id]) => id === boss?.enemy) + 1,
       hard: s.enemies.some((e) => roleOf(e.enemy) === "elite"), late: boss !== undefined && boss.hp * 2 <= boss.maxHp, boss: boss === undefined ? ahead(obs) : figureOf(boss.enemy),
     }),
   };
@@ -95,25 +99,31 @@ const when = (yes: boolean, ...beds: readonly BedName[]): readonly BedName[] => 
 export function bed(page: PageKind, { act, part = 0, boss }: BedAt): readonly BedName[] {
   const now = unpack(part);
   if (page === "title" || page === "newRun") return ["wood", "hers"];
-  // A run won short of the King ends on the road to him, with Loy behind it.
-  if (page === "ending" && now.won) return act === 3 ? ["wood", "hers"] : ["king", "loy"];
+  // A run won short of the King ends on the road to him, with Loy behind it. One that is lost ends where it was lost.
+  if (page === "ending" && now.won) return act === 3 ? ["wood", "home"] : ["king", "loy"];
   const p = partsOf(act);
+  if (page === "ending") return [p.ground, "lost"];
   if (page !== "fight") return now.told ? [p.ground, "loy"] : page === "run" ? [p.ground, p.sparse, p.far] : [p.ground, p.sparse];
-  if (now.still) return [p.ground];
+  const his = LOY[now.loy - 1];
+  if (his?.[0] === "loy") return ["sits"];
+  // Her own part stays under his, so that she still hears what she wears; but not the drum, which is quicker than he is.
+  if (his !== undefined) return [p.ground, ...his[1], now.hurt === 2 ? p.dying : now.worn === 0 ? p.soft : p.worn[0]];
   const own = boss ? FIGURES[now.boss - 1]?.[1] : undefined;
   const last = now.hurt === 2;
+  // Beside a boss her knocking stops: his part has its own steps, and is to be known by them at once.
   return [
     p.ground,
     ...(own === undefined ? when(!last, ...when(now.hard, p.hard), ...when(!now.hard && (now.worn === 0 || now.hurt === 0), p.far)) : [own, ...when(now.late, p.late)]),
     ...when(now.worn === 0, p.soft),
-    ...(last ? [p.dying] : [...when(now.worn > 0, p.worn[0]), ...when(now.worn > 1, p.worn[1]), ...when(now.worn > 2, p.worn[2]), ...when(now.hurt === 1, p.hurt)]),
+    ...(last ? [p.dying] : [...when(now.worn > 0, p.worn[0]), ...when(now.worn > 1 && own === undefined, p.worn[1]), ...when(now.worn > 2, p.worn[2]), ...when(now.hurt === 1, p.hurt)]),
   ];
 }
 
-/** What the act will want, soonest first: drawn while she is on the road. */
+/** What the act will want, soonest first: drawn while she is on the road, and the next act's ground before its first page. */
 export function soon(_: PageKind, { act, part = 0 }: BedAt): readonly BedName[] {
   if (act === null) return [];
-  const p = partsOf(act);
-  const own = FIGURES[unpack(part).boss - 1]?.[1];
-  return [p.ground, p.worn[0], p.worn[1], p.soft, p.far, p.worn[2], p.hurt, p.sparse, p.hard, p.dying, ...(own === undefined ? [] : [own]), p.late];
+  const p = partsOf(act), now = unpack(part), own = FIGURES[now.boss - 1]?.[1];
+  // Before him and with him: what he is in next is not known here, so what is his in any case.
+  if (own === "loy") return ["hauled", "bolting", "lodged", "dressed", "sits", p.worn[0], p.soft, p.dying, "home"];
+  return [p.ground, p.worn[0], p.worn[1], p.soft, p.far, p.worn[2], p.hurt, p.sparse, p.hard, p.dying, ...(own === undefined ? [] : [own]), p.late, ...(act === 3 ? [] : [partsOf(act + 1).ground])];
 }

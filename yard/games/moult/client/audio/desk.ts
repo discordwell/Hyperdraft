@@ -24,9 +24,9 @@ export type Place = { readonly gain?: number; readonly pan?: number; readonly fa
 
 /** Where it is played: the wood; a house of thick walls and long corridors; the hall over the King. */
 export type Room = "wood" | "house" | "hall";
-const LONG: Readonly<Record<Room, number>> = { wood: 2.4, house: 0.9, hall: 4.2 };
+const LONG: Readonly<Record<Room, number>> = { wood: 2.4, house: 0.9, hall: 2.1 };
 
-/** Walls: many close answers and a floor that goes at once, boxy; or a hall, which goes on and gets darker. */
+/** Walls: many close answers and a floor that goes at once, boxy; or a hall with people and hangings in it, which goes on a little and gets darker. */
 function walls(ctx: BaseAudioContext, rng: Rng, hall: boolean): Float32Array {
   const rate = ctx.sampleRate;
   const x = new Float32Array(Math.ceil(LONG[hall ? "hall" : "house"] * rate));
@@ -35,12 +35,12 @@ function walls(ctx: BaseAudioContext, rng: Rng, hall: boolean): Float32Array {
   let last = 0;
   for (let i = 0; i < x.length; i++) {
     const t = i / rate;
-    const u = t / (hall ? 3.9 : 0.62);
+    const u = t / (hall ? 1.9 : 0.62);
     low += (rng() * 2 - 1 - low) * (hall ? 0.5 * Math.exp(-1.9 * t) + 0.03 : 0.34 * Math.exp(-3 * t) + 0.05);
     // What a small room keeps: a little of 190 Hz.
     boxy += low * 0.12 - boxy * 0.02 - last * 0.0007;
     last += boxy;
-    x[i] = (low + (hall ? 0 : 0.25 * boxy)) * Math.exp(-6.9 * u) * Math.min(1, t / (hall ? 0.05 : 0.004));
+    x[i] = (low + (hall ? 0 : 0.25 * boxy)) * Math.exp(-6.9 * u) * Math.min(1, t / (hall ? 0.03 : 0.004));
   }
   const sum = Math.sqrt(x.reduce((s, v) => s + v * v, 0));
   return x.map((v) => v / sum);
@@ -78,6 +78,9 @@ export class Desk {
   readonly seconds: number;
   readonly tail: number;
   readonly near: GainNode;
+  /** A loop of many beats goes through what it has more than once, and never twice alike: which time this is, and when it begins, s. */
+  pass = 0;
+  from = 0;
   private readonly far: GainNode;
 
   constructor(ctx: BaseAudioContext, id: string, seconds: number, tail: number, gain: number, where: Room = "wood") {
@@ -107,6 +110,23 @@ export class Desk {
   }
   between(a: number, b: number): number {
     return a + this.rng() * (b - a);
+  }
+  /** The bars as they are written, and then again and again in another order till the loop is full; the first stays the first of each round, since that is what the rest is heard against. */
+  private rounds(bars: readonly string[]): readonly string[] {
+    const many = Math.round(this.seconds / ((bars[0]!.length / 2) * BEAT)), order = bars.map((_, i) => i);
+    while (order.length < many) {
+      const k = order.length % bars.length === 0 ? 0 : Math.floor(this.rng() * bars.length);
+      order.push(k === order.at(-1) ? (k + 1) % bars.length : k);
+    }
+    return order.slice(0, many).map((k) => bars[k]!);
+  }
+  /** Marks (`marks`) for the whole loop; past the first time through, a soft one is left out here and put in there. */
+  marks(bars: readonly string[]): ReturnType<typeof marks> {
+    return marks(this.rounds(bars).map((bar, b) => (b < bars.length ? bar : [...bar].map((c, i) => (c === "o" && this.rng() < 0.4 ? "." : c === "." && i % 2 === 1 && this.rng() < 0.05 ? "o" : c)).join(""))));
+  }
+  /** A line of plucked notes for the whole loop, a letter each. */
+  line(bars: readonly string[]): string {
+    return this.rounds(bars).join("");
   }
   /** The nearest pitch that goes round a whole number of times in the loop, so what never stops meets itself. */
   whole(f: number): number {
@@ -206,8 +226,8 @@ export class Desk {
     const s = this.ctx.createBufferSource();
     s.buffer = b;
     s.playbackRate.value = rate;
-    s.connect(this.gain(gain)).connect(to);
-    s.start(at);
+    s.connect(this.gain(gain * (this.pass === 0 ? 1 : this.between(0.8, 1.08)))).connect(to);
+    s.start(this.from + at);
   }
 
   private readonly shapes = new Map<string, PeriodicWave>();
@@ -226,6 +246,7 @@ export class Desk {
    */
   horn(to: AudioNode, n: number, at: number, dur: number, loud = 0.4, o: { readonly rise?: number; readonly swell?: boolean } = {}): void {
     const { ctx } = this;
+    at += this.from;
     const f = harmonic(n);
     const rise = Math.min(o.rise ?? 0.11, dur * 0.4);
     const end = at + dur;
@@ -304,6 +325,7 @@ export class Desk {
   /** One short stroke of a bow, all bite and no song; or a longer one that slides from `f` to `to`. */
   stroke(out: AudioNode, f: number, at: number, dur: number, hard: number, slide = f): void {
     const { ctx } = this;
+    at += this.from;
     const end = at + dur;
     const osc = ctx.createOscillator();
     osc.type = "sawtooth";
@@ -331,8 +353,12 @@ export const marks = (bars: readonly string[]): readonly { readonly i: number; r
 /** A gut string plucked near its middle: the parts of a string, the high ones gone first. */
 export const plucked = (f: number, t = 0.9): Body => Array.from({ length: 11 }, (_, i) => i + 1).map((k) => ({ f: f * k * (1 + 0.0004 * k * k), t: t * k ** -1.15, a: Math.abs(Math.sin(k * 1.35)) * k ** (k < 4 ? 0.25 : -0.35) }));
 
-/** A loop of so many beats. `rate`: a dark one needs less. */
-export function loop(id: string, beats: number, tail: number, rate: number, gain: number, lay: (d: Desk) => void | Promise<void>, layerOf?: string, where: Room = "wood"): Drawn {
-  const seconds = beats * BEAT;
-  return { seconds, tail, rate, ...(layerOf === undefined ? {} : { layerOf }), draw: (ctx) => lay(new Desk(ctx, id, seconds, tail, gain, where)) };
+/** A loop of so many beats, gone through `passes` times (`Desk.pass`). `rate`: a dark one needs less. */
+export function loop(id: string, beats: number, tail: number, rate: number, gain: number, lay: (d: Desk) => void | Promise<void>, layerOf?: string, where: Room = "wood", passes = 1): Drawn {
+  const once = beats * BEAT, seconds = once * passes;
+  const draw = async (ctx: BaseAudioContext): Promise<void> => {
+    const d = new Desk(ctx, id, seconds, tail, gain, where);
+    for (; d.pass < passes; d.pass++, d.from += once) await lay(d);
+  };
+  return { seconds, tail, rate, ...(layerOf === undefined ? {} : { layerOf }), draw };
 }

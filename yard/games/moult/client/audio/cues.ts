@@ -8,6 +8,7 @@ import type { ActionCardDef, CardDef, GameEvent } from "../../../../packages/cor
 import { opsIn } from "../../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, ObsOf, SoundAsk } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
+import { MANNER } from "../book/manner.ts";
 import { MOULT as MOULT_MS } from "../stage/told.ts";
 import { MOULT, viewOf } from "./view.ts";
 import type { Shape } from "../engine.tsx";
@@ -18,6 +19,8 @@ import type { SoundName } from "./table.ts";
 
 /** A sound asked for by a name the table has. */
 export type Ask = SoundAsk & { readonly sound: SoundName };
+/** The page is a leaf of the bestiary: a heavy blow knocks gold off it, and the dead are scraped off with a knife. */
+const LEAF = MANNER.book !== null;
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 type Event<K extends GameEvent["e"]> = Extract<GameEvent, { readonly e: K }>;
 type Within = readonly Block<GameEvent>[];
@@ -258,21 +261,31 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
       if (foe.bare === true) return [];
       if (foe.oneMan !== true && rises(e.enemy, within)) return foe.rises === undefined ? [] : [{ sound: foe.rises, rate: foe.size, dip: 8 }];
       if (e.how === "fled") return foe.goes === undefined ? [] : [{ sound: foe.goes, rate: foe.size, gain: -3 }];
-      if (GREAT.has(foe.falls)) return [{ sound: foe.falls, after: comesDown(id, foe, 1), dip: 12, alone: 4200 }];
-      return [{ sound: foe.falls, rate: foe.size, after: comesDown(id, foe, foe.size), dip: 3 }, ...(foe.oneMan === true ? [] : [{ sound: foe.voice, rate: foe.size * 0.86, gain: -9 } as const])];
+      // As it lies there: company.ts SCRAPES_MS, from a moment after it is down. Of several at once, the first two.
+      const dead = (within[0] === undefined ? [] : flat(within[0])).filter((x) => x.e === "defeated" && x.how === "killed").indexOf(e);
+      const scraped: Ask[] = LEAF && dead < 2 ? [{ sound: "scraped", after: Math.round(landing(id)) + 140 + 70 * dead, gain: -4 * dead }] : [];
+      if (GREAT.has(foe.falls)) return [{ sound: foe.falls, after: comesDown(id, foe, 1), dip: 12, alone: 4200 }, ...scraped];
+      return [...scraped, { sound: foe.falls, rate: foe.size, after: comesDown(id, foe, foe.size), dip: 3 }, ...(foe.oneMan === true ? [] : [{ sound: foe.voice, rate: foe.size * 0.86, gain: -9 } as const])];
     }
     case "encounterStarted": return [{ sound: tierOf(at) === null ? "fight.begins" : "fight.hard", dip: 4 }];
-    case "day": return [{ sound: "road" }];
+    case "day": return [{ sound: "pen" }, { sound: "road", after: 130 }];
     // The last of it is a man on a floor, and then pictures.
     case "runEnded": return e.result === "won" && overHim(at) ? [] : [e.result === "won" ? { sound: "run.won", after: 1200, dip: 12, alone: 4200 } : { sound: "run.lost", dip: 14, alone: 5200 }];
     default: return [];
   }
 }
 
+/** What lies under their turn, once for every three of them; nothing where nobody has anything to do, and nothing under him who sits there. */
+function theirs(turn: Block<GameEvent>, at: At, gain: number): Ask[] {
+  const act = (at.before ?? at.obs)?.run.act;
+  return overHim(at) || !turn.children.some((c) => "children" in c && c.block === "enemyAct") ? [] : [{ sound: act === 2 ? "their.house" : act === 3 ? "their.king" : "their.wood", gain }];
+}
+
 /** The sounds of one cue; `seen` is what the stage shows for it. */
 export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): readonly Ask[] {
   if (cue.t === "event") {
-    const asks = ofEvent(cue.event, cue.within, at), e = cue.event;
+    const e = cue.event, gold: readonly Ask[] = LEAF && e.e === "hit" && seen.some((b) => b.beat === "hit" && b.by === "heavy") ? [{ sound: "flakes", after: 30 }] : [];
+    const asks = [...ofEvent(e, cue.within, at), ...gold];
     // Cards that come back all at once, and are not dealt, are heard one after another all the same.
     return e.e === "cardMoved" && e.to === "hand" && !seen.some((b) => b.beat === "card") ? asks.map((a) => ({ ...a, after: 70 * dealt(e, cue.within) })) : asks;
   }
@@ -284,13 +297,15 @@ export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): r
     return [{ sound: "card.lay" }, ...(seen.some((b) => b.beat === "attack") && toolOf(cue.block.label) === "blow.crusher" ? [{ sound: "crusher.opens", after: 60 } as const] : [])];
   }
   if (block === "endTurn") return [{ sound: "turn.over" }];
+  if (block === "enemyTurn") return theirs(cue.block, at, 0);
   if (block === "encounterEnd") return tierOf(at) === "boss" ? [] : flat(cue.block).some((e) => e.e === "encounterEnded" && e.result === "victory") ? [{ sound: "fight.won", after: Math.max(620, lastDown(at) - 50) }] : [];
   if (block !== "enemyAct") return [];
   const who = actor(cue.within, cue.block, at);
   if (who === null) return [];
-  const move = who.foe.moves?.[who.move];
-  if (move !== undefined) return [{ sound: move, rate: who.foe.size }];
-  return speaks(who.uid, at) ? [{ sound: who.foe.voice, rate: who.foe.size, gain: -8 }] : [];
+  const move = who.foe.moves?.[who.move], turn = inside(cue.within, "enemyTurn") ?? cue.within.at(-1), k = turn === undefined ? 0 : turn.children.filter((c) => "children" in c && c.block === "enemyAct").indexOf(cue.block);
+  const low = k > 0 && k % 3 === 0 && turn !== undefined ? theirs(turn, at, -2) : [];
+  if (move !== undefined) return [...low, { sound: move, rate: who.foe.size }];
+  return speaks(who.uid, at) ? [...low, { sound: who.foe.voice, rate: who.foe.size, gain: -8 }] : low;
 }
 
 /** The stage's cue table with its sounds. */

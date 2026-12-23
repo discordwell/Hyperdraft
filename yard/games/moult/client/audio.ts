@@ -19,5 +19,5 @@ export const audio: GameAudio<Shape> = {
   soon,
   // A fight begun and a fight ended have their own.
   page: (from, to) => (to === "fight" || from === "fight" || to === "ending" ? null : { sound: "page" }),
-  over: (from, to) => (from === null && to === null ? null : { sound: "page" }),
+  over: (from, to) => (from === null && to === null ? null : { sound: "corner" }),
 };
