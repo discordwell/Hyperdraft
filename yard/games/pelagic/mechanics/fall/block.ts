@@ -16,7 +16,8 @@ import type { BlockWhy, Ev, FallState, FallTuning, Follower, KinBlock, Order, St
 import { FALL_EV, payloadText } from "../types.ts";
 import { FALL_SOURCE, acts, fallIntentHidden, foeCause, foeData, foeTakes, ruleCause, showMarks, shownAction } from "./foes.ts";
 import { anyStatic, byId, canBlock, causeOf, floorStatic, foeMark, foeRead, has, isKin, keepsakeStatic, kinBySize, kinPower, leftOf, powerOf, sizeOf, staticOf, strikesOf, theHunter, topOf, toughnessOf } from "./floor.ts";
-import { ownBitten, ownHears, ownHeeds } from "./own.ts";
+import { ownBitten, ownFlings, ownHears, ownHeeds } from "./own.ts";
+import { lift } from "./verbs/join.ts";
 import { ordersTaken } from "./payload.ts";
 import { ENDED, bearerId, happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { fallTurnEnd, setOut, strikersOf } from "./round.ts";
@@ -337,6 +338,13 @@ function meets(es: EncSim, s: FallState, e: EnemyState, g: Follower, n: number, 
   const back = powerOf(es, s, g);
   const takes = Math.max(0, n - shell);
   const bites = kin || ownBitten(es, s);
+  if (!kin && ownFlings(es, s)) {
+    oneThing(es, s, () => {
+      tell(es, s, FALL_EV.guard, 0, { who, foe, cause, strike: strikeOf(es, s, e.uid) });
+      lift(es, s, g, cause);
+    });
+    return o.through === null ? 0 : Math.max(0, n - shell - room - o.through);
+  }
   oneThing(es, s, () => {
     tell(es, s, FALL_EV.guard, Math.min(takes, room), { who, foe, cause, strike: strikeOf(es, s, e.uid) });
     g.damage += takes;

@@ -53,6 +53,7 @@ const WHO: Readonly<Record<FightKey, string>> = {
   "a2-swallower": "A thin black fish with a stomach that hangs under it like a sack. It can hold a fish ten times its own weight.",
   "a2-phronima": "A small clear shrimp with claws and enormous eyes. It hollows out other animals and sails about in what is left.",
   "boss-2": "An anglerfish as big as the mouth of the canyon she sits in. Carmine promised her every fish that follows Maren.",
+  "boss-2-c": "x",
   "boss-2-b": "An octopus who holds on to whatever he meets, as big as Maren and bigger. Carmine promised him one of hers for every arm.",
   "a3-first-slime": "Hagfish tied in a knot, in a cloud of their own slime.",
   "a3-first-shells": "A woodlouse of the sea bed, as long as a cat. It can live for years on one meal.",
