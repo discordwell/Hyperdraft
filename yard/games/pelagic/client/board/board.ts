@@ -39,6 +39,8 @@ export type Fish = {
   readonly art: string;
   readonly view: FollowerView;
   readonly order: OrderChoice;
+  /** Its place in the plan: of the guards on one strike, the first of them meets it first. */
+  readonly nth: number;
   /** What its plate says: its numbers now. */
   readonly plate: PlateNumbers;
   /** What they come to this turn by the plan (it eats, it strikes), with the key in the hand let go (a card, an Act, an ink), where that is not what they are. */
@@ -283,6 +285,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
       art: figureOf("follower", f.kind),
       view: f,
       order: draft === null ? { kind: "w" } : orderOf(draft, f.id),
+      nth: draft?.orders.findIndex((x) => x.follower === f.id) ?? -1,
       plate: f.plate,
       then: other(comes, f.plate),
       fresh: f.isNew && !f.ready,

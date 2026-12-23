@@ -4,8 +4,9 @@ import { describe, expect, it } from "vitest";
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { kinBlocks, shownStrikes } from "../mechanics/fall/block.ts";
+import { fallEndTurn } from "../mechanics/fall/payload.ts";
 import type { FallPayload, Order } from "../mechanics/types.ts";
-import { parsePayload } from "../mechanics/types.ts";
+import { parsePayload, payloadText } from "../mechanics/types.ts";
 import { endTurn, fallIn, read } from "./helpers/fight.ts";
 import type { Stage, TestCard, TestHunt } from "./helpers/hunt.ts";
 import { foeAt, follower, stage, standing, strike, toldIn, wait, withCards, withHunt } from "./helpers/hunt.ts";
@@ -75,6 +76,21 @@ describe("a strike of the hunt's", () => {
     // 20, less 2 and 1, less 3 and 2, less 4 and 3.
     expect(lost(g, s, "1:g>h,2:g>h,3:g>h")).toBe(5);
     expect(lost(g, s, "2:g>h")).toBe(16);
+  });
+
+  it("meets its guards in the order she put them there, whichever joined first, and one order always means the same", () => {
+    // Regression (three runs by hand, 2026-12-23): the small one named first stood second, and the big one was lost.
+    const [g, s] = at(hunts([strike(9, "heavy")]), { floor: [body(5, 5), body(0, 1), body(3, 9)] });
+    const left = (text: string): readonly number[] => standing(g, endTurn(g, s, text).state);
+    expect([left("2:g>h,1:g>h"), left("1:g>h,2:g>h"), left("3:w,2:g>h,1:g>h")]).toEqual([[1, 3], [2, 3], [1, 3]]);
+    // What she typed is written in one way, said in that order, and read back the same.
+    const written = ["2:g>h,1:g>h", "2:g>h,3:s,1:g>h", "1:g>h,2:g>h"].map((x) => payloadText(parsePayload(x) as FallPayload));
+    expect(written).toEqual(["2:g>h,1:g>h", "2:g>h,1:g>h,3:s", "1:g>h,2:g>h"]);
+    expect(written.map((x) => payloadText(parsePayload(x) as FallPayload))).toEqual(written);
+    const name = fallEndTurn.name(written[0]!, () => "", read(g, s));
+    expect(name).toMatch(/^End turn: \S+ 2, then \S+ 1 guard the hunter's strike$/);
+    // What the game proposes puts them there as they joined.
+    for (const p of [...fallEndTurn.menu(read(g, s)), ...fallEndTurn.search!.seeds(read(g, s), false)]) expect(p, p).toBe([...p.split(",")].sort((a, b) => parseInt(a) - parseInt(b)).join(","));
   });
 
   it("each of a hunter's strikes has its own guards", () => {

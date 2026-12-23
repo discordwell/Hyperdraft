@@ -567,8 +567,7 @@ export function postOf(b: Board, f: Fish): { readonly ref: StrikeRef; readonly j
   const ref = f.pulled ?? (f.order.kind === "g" ? (f.order.guards ?? null) : null);
   if (ref === null) return null;
   const met = b.lanes.find((l) => l.ref === ref)?.guards.map((g) => g.follower) ?? [];
-  const size = (x: Fish): number => x.plate.power + x.plate.toughness;
-  const rest = b.fish.filter((x) => (x.pulled ?? (x.order.kind === "g" ? x.order.guards : null)) === ref && !met.includes(x.id)).sort((a, z) => size(a) - size(z));
+  const rest = b.fish.filter((x) => (x.pulled ?? (x.order.kind === "g" ? x.order.guards : null)) === ref && !met.includes(x.id)).sort((a, z) => a.nth - z.nth);
   const list = [...met, ...rest.map((x) => x.id)];
   return { ref, j: Math.max(0, list.indexOf(f.id)), n: Math.max(1, list.length) };
 }

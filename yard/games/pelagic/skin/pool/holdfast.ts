@@ -175,8 +175,8 @@ function holdfast({ body, moves }: Rig) {
     { side: -1, path: [[26, -6, 18, 8.4], [49, -12, 30, 7.2], [56, -31, 38, 5.6], [46, -45, 45, 4], [34, -36, 49, 2.6], [36, -28, 50, 1.3], [40, -30, 50, .1]] },
   ].map(({ side, path }) => {
     const arm = limb(body, path as Knot[], side, UNDER)
-    // Its end lies over the jelly in a flat drawing too, which has it once more for that.
-    if (!body.detail) limb(arm, path.slice(2).map(([x, y, z, r]): Knot => [x! - path[0]![0]!, y! - path[0]![1]!, z! - path[0]![2]!, r!]), side)
+    // Its end lies over the jelly in a flat drawing too, which has it once more for that, a hair thicker so that it covers the first.
+    if (!body.detail) limb(arm, path.slice(2).map(([x, y, z, r]): Knot => [x! - path[0]![0]!, y! - path[0]![1]!, z! - path[0]![2]!, r! + .6]), side)
     return arm
   })
   // The same three once they are empty: they come for Maren with the rest.
