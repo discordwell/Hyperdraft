@@ -55,7 +55,7 @@ const SENTENCES: readonly (readonly [RegExp, (m: RegExpMatchArray, before: GameS
   [/^(\d+) more health for good$/, (m) => ({ has: { most: Number(m[1]), health: Number(m[1]) } })],
   [/^One more carriage$/, () => ({ has: { carriages: 1 } })],
   [/^(\d+) more carriages$/, (m) => ({ has: { carriages: Number(m[1]) } })],
-  [/^An Ear Tag goes into your deck$/, () => ({ has: { cards: 1 } })],
+  [/^An Ear Tag joins your deck for good: a card that can't be played$/, () => ({ has: { cards: 1 } })],
   [/^Choose 1 of (\d+) (?:commons|rare cards), upgraded$/, (m) => ({ has: {}, page: { cards: Number(m[1]), upgraded: true } })],
   [/^Choose 1 of (\d+) [a-z ]+ fittings$/, (m) => ({ has: {}, page: { fittings: Number(m[1]) } })],
   [/^Choose any rare fitting$/, (_m, s) => ({ has: {}, page: { fittings: relicPool(game, s.run, ["rare"]).length } })],
