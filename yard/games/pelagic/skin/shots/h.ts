@@ -58,14 +58,18 @@ export const shots: Scenes = {
       glow(440,570,340,230,'#ffb52e') + vein('M590 480Q470 400 340 460T190 430M1050 480Q1180 380 1320 440T1450 420M1120 520Q1240 520 1300 600T1440 620M740 540Q730 620 690 650M890 560Q960 600 980 660M650 440Q590 380 500 390',16) + vein('M780 360Q760 480 740 560M820 360Q850 480 890 580',28) + food(440,574,96,'#ffd23a') +
       vein('M790 350C740 450 640 420 540 440C400 430 300 500 316 600Q340 700 450 700T566 610M810 350C860 440 960 440 1060 484T1160 540',36) + shape('M706 356Q722 246 800 246T894 356Q800 392 706 356Z',coat('#e1bacc','#c0607e'))
   })),
-  // Whoever comes after it gets the light in his open mouth.
-  bomber_worm: () => scene(['#0e322f','#14443c','#1f5c46'],(() => {
-    const body = trunk([[740,500],[660,410],[550,450],[450,370],[370,370]],[26,58,74,76,66])
-    const hairs = (long: number) => many(6,i => [-1,1].map(k => { const q = body.on(.06+i*.145,k*.7), a = (q.turn+128*k)*PI/180, l = long*(.86+.14*sin(i*2)); return `M${q.x} ${q.y}l${round(l*cos(a))} ${round(l*sin(a))}M${q.x} ${q.y}l${round(l*.88*cos(a-.42*k))} ${round(l*.88*sin(a-.42*k))}` }).join(''))
-    const sac = (x: number, y: number) => stroke(`M380 ${y < 340 ? 320 : 410}L${x} ${y}`,line(),26) + oval(x,y,76,76,line()) + oval(x,y,62,62,coat('#9cc83c','#cfef8c')) + oval(x-14,y-16,28,22,p.core)
-    return glow(880,400,900,640,'#a8e04a',.8) + shape('M1700 -80H1040C930 -40 860 20 834 100L880 174Q1110 190 1220 310Q1270 410 1210 510Q1100 620 880 626L840 710C900 810 1020 860 1180 880H1700Z',coat('#3c5a62','#9fd06a')) + path('M880 174Q1110 190 1220 310Q1270 410 1210 510Q1100 620 880 626Q1060 540 1080 400Q1060 260 880 174Z','#4a1830') +
-      shape('M864 144L922 312L988 164L1056 346L1112 200L1164 350L1206 240L1170 190ZM864 656L922 490L988 640L1056 456L1112 602L1164 452L1206 560L1170 616Z',p.foam) + stroke('M1170 76L1296 134L1160 190',line(),30) + shape(burst(870,400,11,250,140,.12),'#c4f43c') + path(burst(870,400,11,184,116,.22),p.foam) +
-      sac(300,200) + sac(462,170) + sac(306,580) + sac(470,616) + stroke(hairs(150),line(),46) + stroke(hairs(142),'#fff3c8',24) + shape(body.all,coat('#e9c4cc','#c7b5cf')) + many(4,i => { const q = body.on(.24+i*.2); return at(q.x,q.y,oval(0,0,42,29,'#733d6e'),q.turn) }) + shape(ring(356,374,72,66),coat('#efd0d6','#c7b5cf'))
+  // What the last one saw who came after it: his own teeth, two green suns, and a behind.
+  bomber_worm: () => scene(['#124a40','#1c6a4c','#2f8a50'],(() => {
+    const body = trunk([[850,590],[930,480],[1040,480],[1100,370],[1200,330]],[24,58,70,66,58]), gum = '#0b2a2b'
+    const hairs = (long: number) => many(6,i => [-1,1].map(k => { const q = body.on(.05+i*.145,k*.7), a = (q.turn+128*k)*PI/180, l = long*(.86+.14*sin(i*2)); return `M${q.x} ${q.y}l${round(l*cos(a))} ${round(l*sin(a))}M${q.x} ${q.y}l${round(l*.88*cos(a-.42*k))} ${round(l*.88*sin(a-.42*k))}` }).join(''))
+    const sac = (x: number, y: number) => oval(x,y,68,68,line()) + oval(x,y,54,54,coat('#9cc83c','#cfef8c')) + oval(x-13,y-15,25,20,p.core)
+    const sun = (x: number, y: number, r: number, t: number) => shape(burst(x,y,11,r,r*.58,t),'#c4f43c') + path(burst(x,y,11,r*.74,r*.47,t+.1),p.foam)
+    // The rims of his jaws, and a tooth that stands on one of them.
+    const rim = (x: number, up: boolean) => { const t = (x+60)/1720, s = 2*t*(1-t); return round(up ? 300-360*s : 520+350*s) }
+    const fang = (x: number, w: number, h: number) => { const y = rim(x,h > 0), l = rim(x-w,h > 0), r = rim(x+w,h > 0), b = h > 0 ? -20 : 20; return `M${x-w} ${l+b}Q${x-round(w*.4)} ${y+round(h*.5)} ${x+round(w*.1)} ${y+h}Q${x+round(w*.7)} ${y+round(h*.5)} ${x+w} ${r+b}Z` }
+    return glow(540,410,900,560,'#d2f97a',.95) + stroke('M1210 320L1170 230M1220 310L1306 250M1230 330L1370 380M1220 350L1300 480',line(),30) + sac(1166,220) + sac(1312,246) + sac(1376,384) + sac(1290,500) + stroke(hairs(140),line(),46) + stroke(hairs(132),'#fff3c8',24) + shape(body.all,coat('#e9c4cc','#c7b5cf')) + many(4,i => { const q = body.on(.24+i*.2); return at(q.x,q.y,oval(0,0,40,28,'#733d6e'),q.turn) }) + shape(ring(1212,336,68,64),coat('#efd0d6','#c7b5cf')) +
+      sun(540,390,300,.1) + sun(836,270,150,.3) + shape(fang(96,100,170)+fang(300,96,130)+fang(690,76,130)+fang(1010,96,130)+fang(1500,100,170)+fang(180,100,-150)+fang(980,90,-90)+fang(1180,96,-130)+fang(1410,104,-190),'#e6efc8') + shape('M-60 -60V300Q800 -60 1660 300V-60ZM-60 860V520Q800 870 1660 520V860Z',gum) +
+      shape('M200 900Q250 690 500 660Q780 670 860 900Z',coat('#8a3050','#c4567a')) + stroke('M506 716Q520 760 516 820',line(),16)
   })()),
   // The roof has lost a tile, and whoever has it does not know what to think.
   scale_worm: () => scene(['#5b4a80','#a08098','#e8c46a'],inked('sparks',() => {
