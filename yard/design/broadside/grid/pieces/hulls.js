@@ -74,6 +74,8 @@ const SHAPES = {
   charge(g) { hue(g, '#e9f2f6', 0.7).spun(0, 0, 0, [[0, -1.7], [1.15, -1.7], [1.15, 1.7], [0, 1.7]], 10); for (const x of [-0.95, 0.95]) hue(g, '#7fa80c', 1).spun(0, 0, 0, [[1.2, x - 0.25], [1.2, x + 0.25]], 10) },
   /** a raft that waits, with its feelers out */
   mine(g) { g.rim = false; hue(g, STEEL.paint, 0.15, 0.4).lathe([[2.1, -0.6], [2.1, 0.7], [1.8, 0.9], [0, 0.9]], 12); g.rim = g.thin; hue(g, '#b8e81a', 1.1).at(0, 0.9, 0, 0, () => g.lathe([[0.8, 0], [0.7, 0.5], [0, 0.8]], 10)); for (let i = 0; i < 6; i++) { const a = i * PI / 3; hue(g, STEEL.deck, 0.2).pipe([[Math.cos(a) * 2, 0.4, Math.sin(a) * 2], [Math.cos(a) * 3.1, 0.4, Math.sin(a) * 3.1]], 0.14, 0.14, 4) } },
+  /** the same raft from her own yards: warm where theirs is green */
+  mineOurs(g) { g.rim = false; hue(g, '#7a3a2a', 0.15, 0.4).lathe([[2.1, -0.6], [2.1, 0.7], [1.8, 0.9], [0, 0.9]], 12); g.rim = g.thin; hue(g, '#ffb03a', 1.1).at(0, 0.9, 0, 0, () => g.lathe([[0.8, 0], [0.7, 0.5], [0, 0.8]], 10)); for (let i = 0; i < 6; i++) { const a = i * PI / 3; hue(g, '#b98a50', 0.2).pipe([[Math.cos(a) * 2, 0.4, Math.sin(a) * 2], [Math.cos(a) * 3.1, 0.4, Math.sin(a) * 3.1]], 0.14, 0.14, 4) } },
   torpedo(g) { g.rim = false; hue(g, STEEL.paint, 0.2, 0.3).spun(0, 0, 0, [[0.3, -6], [0.75, -5], [0.75, 0]], 10); g.rim = g.thin; hue(g, '#ffffff', 2.2).spun(0, 0, 0, [[0.75, 0], [0.75, 3], [0.62, 4.6], [0.06, 6]], 10) },
   /** hers: all engine, and a great fender at its bow */
   tug(g) { hull(g, lines(13, 3.2, 0.2, 0.9), 1.1, { paint: '#7a3a2a', deck: '#b98a50' }); house(g, 1.8, 1.18, 0.9, 0.8, 2.6, '#fff2da'); hue(g, '#c8863a', 0.4).box(-0.6, 1.18, 0.6, 0.45, 1.2, 0.35, { bev: 0 }).box(-0.6, 1.18, -0.6, 0.45, 1.2, 0.35, { bev: 0 }); hue(g, '#d9a765', 0.2, 0, 1).box(-4, 1.18, 0, 2.6, 0.3, 1.6, { bev: 0 }); hue(g, '#2a1c18', 0).prism(both([[5.2, 1.1], [6.7, 0.7], [7, 0]]), 0, 1.4, { bev: 0.1 }) },
@@ -112,6 +114,7 @@ export const BOATS = {
   minelayer: { long: 25, wide: 4.4, light: LEAF, lamps: [[5.3, 3.3, 0, 0.8], ...rail(25, 4.4, 1.35, 4)], jets: [[-12.8, 0, 0.7]], wake: [40, 2.8] },
   powderboat: { long: 24, wide: 4.8, light: LEAF, lamps: [[-10.3, 3.9, 0, 0.8], ...rail(24, 4.8, 1.35, 3, -0.47, -0.36), [2.6, 2, 2, 0.4], [2.6, 2, -2, 0.4]], jets: [[-12.2, 0, 0.7]], wake: [46, 3], holes: true },
   mine: { long: 6, wide: 6, light: LEAF, lamps: [[0, 2, 0, 1.5, 2.2], ...Array.from({ length: 6 }, (_, i) => [Math.cos(i * PI / 3) * 3.1, 0.6, Math.sin(i * PI / 3) * 3.1, 0.5])], jets: [], wake: null, still: true },
+  mineOurs: { long: 6, wide: 6, light: WARM, lamps: [[0, 2, 0, 1.5, 2.2], ...Array.from({ length: 6 }, (_, i) => [Math.cos(i * PI / 3) * 3.1, 0.6, Math.sin(i * PI / 3) * 3.1, 0.5])], jets: [], wake: null, still: true },
   torpedo: { long: 12, wide: 1.5, light: { lamp: '#ffffff', drive: '#8fe0ff', ice: '#6fc0f0' }, lamps: [[5.6, 0.4, 0, 1.3]], jets: [[-6.2, 0, 1]], wake: [86, 1] },
   tug: { long: 13, wide: 3.2, light: WARM, lamps: [[1.7, 3.1, 0, 0.9], ...rail(13, 3.2, 1.35, 7)], jets: [[-6.8, 0, 0.8]], wake: [26, 2.1] },
   ferry: { long: 36, wide: 6.8, light: COLD, lamps: [[0, 4, 0, 0.9], [18, 1.1, 0, 0.8], [-18, 1.1, 0, 0.8], ...rail(36, 6.8, 1.35, 6, -0.42, 0.42)], jets: [], wake: null, chain: 120 },
