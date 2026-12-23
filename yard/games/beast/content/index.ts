@@ -234,7 +234,7 @@ const words: Partial<Words> = {
   // LN161 (ask T5-clear-line): a fight is won only by clearing the room, so its goal is one line at every tier.
   goal: "one",
   // LN161 (ask T7-junk-words): the hard setting's junk says why it is in the deck.
-  hardJunk: "Hard puts it in your deck, and the Shop never takes it out.",
+  hardJunk: "Hard puts it in your deck, and it stays for good.",
   // LN229 (asks T5-status-count, T7-shaken-count): Cornered and the count are what they add. A3 r1 (synthesis 3, B6):
   // Starstruck stacks, read by Short Circuit and counted by Never Seen This Before, so its count is said as the chassis
   // says a count.
