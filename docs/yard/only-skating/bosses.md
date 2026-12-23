@@ -191,6 +191,7 @@ Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where all his numbers a
 - **No turn-1 kill.** Turn 3 is the soonest.
 - **On Regular:** 65 in 100 of his health, a mark costs him 52, three marks bring him out, and one costs her 1, 1 and 2.
 
+- **Tried first:** three floors of 2,400 each, a mark at 1 all through, him in reach from the start, and two marks off for
   each cloth: 6 to 7 turns. Then 1,700, 2,400 and 3,400 with both Attendants back at every call and 20 for his own blow:
   7 to 10 turns, and half of the runs ended there. With every blow at once that was 64 in a turn, which is a whole run's
   health; now it is 58 at the most beside the marks, and it is said a turn ahead.
