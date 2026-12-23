@@ -4,7 +4,7 @@
 import * as T from 'three'
 import { beside, between, slowly, stands } from './flight.js'
 
-const BOW = 170, LONG = 178, WIDTH = 0.80, NEAR = 600, HIGH = 130 // how far ahead her bow is, how long half of him is with his engines, and how much of the width of the picture he takes when he is nearest; how far the eye is from him then, and how high over the board
+const BOW = 170, LONG = 178, WIDTH = 0.80, NEAR = 600, HIGH = 130, ROOM = 0.95 // how far ahead her bow is, how long half of him is with his engines, and how much of the width of the picture he takes when he is nearest; how far the eye is from him then, and how high over the board; and how far to the side of the picture an end of him may come
 /** How long he goes by, when the eye leaves her bow and how long it takes to where the board has it, in seconds: for a captain on the way, and for him who holds the end of an act. (The lead, 2026-12-23: 1.2 and 2; and no name is written over him, "The coming of the body is enough", so the eye leaves as soon as he has filled the picture: the first card 1.4 and 2.15 after he begins.) */
 export const PACE = [{ seconds: 1.2, rises: 0.5, rise: 0.9 }, { seconds: 2, rises: 1.1, rise: 1.05 }]
 const clamp = (q) => Math.min(1, Math.max(0, q)), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), smooth = (a, b, q) => { q = clamp((q - a) / (b - a)); return q * q * (3 - 2 * q) }
@@ -28,8 +28,14 @@ export function crosses(him, aspect) {
   } }
 }
 
+const P = new T.Vector3()
+/** All of him is in the picture, from the end of his fire to his bow (reach): where the eye would lose an end of him it looks a little to that side, and where he is longer than the picture it sees a little more. (A film of 2026-12-23: his stern was outside for 750 ms.) k: how much of that counts. */
+function holds(eye, { x, z, turn }, [stern, bow, wide], k = 1) {
+  const c = Math.cos(turn), n = Math.sin(turn), at = [[stern, 0], [bow, wide], [bow, -wide]].map(([l, w]) => P.set(x + c * l - n * w, 20, z + n * l + c * w).project(eye).x), [a, b] = [Math.min(...at), Math.max(...at)], half = (b - a) / 2, mid = (a + b) / 2, less = 1 + k * (Math.min(1, ROOM / half) - 1), room = Math.max(0, ROOM - half * less), m = eye.projectionMatrix.elements
+  m[0] *= less; m[5] *= less; m[8] = m[8] * less - k * (Math.min(room, Math.max(-room, mid * less)) - mid * less); eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert(); return eye
+}
 /** The eye of the scene while he comes: low at her bow for `seconds`, and from `rises` on, in `rise` seconds, up to where the fight has it. him: his piece, her: hers, as they stand in the fight. moves(clock) puts him where he is by then. */
-export function entrance({ him, her, aspect, seconds, rises, rise, pose, lights, with: near = [], shows }) {
+export function entrance({ him, her, aspect, reach, seconds, rises, rise, pose, lights, with: near = [], shows }) {
   const { x, z, turn } = him.at0, c = Math.cos(her.at0.turn), n = Math.sin(her.at0.turn), a = x - her.at0.x, b = z - her.at0.z, way = crosses({ x: a * c + b * n, z: b * c - a * n, turn: turn - her.at0.turn }, aspect), low = new T.PerspectiveCamera(); let t0 = null
   const world = (p) => ({ x: her.at0.x + p.x * c - p.z * n, z: her.at0.z + p.x * n + p.z * c, turn: her.at0.turn + (p.turn ?? 0) })
   const row = near.map((p) => ({ p, at: { ...p.at0 }, by: turn })), lies = () => { pose(him, { x, z, turn, burn: null }); for (const { p, at } of row) pose(p, { x: at.x, z: at.z, turn: at.turn }); shows(1) } // whoever is his goes with him, each at his place beside him
@@ -38,9 +44,9 @@ export function entrance({ him, her, aspect, seconds, rises, rise, pose, lights,
     moves(clock) { t0 ??= clock; const t = clock - t0, q = clamp(t / seconds); if (q >= 1) return lies(); const w = world(way.way(q)), by = w.turn - turn, u = Math.cos(by), v = Math.sin(by); pose(him, { ...w, burn: 1 - 0.75 * smooth(0.7, 1, q) }); lights?.(him, q); for (const { p, at } of row) pose(p, { x: w.x + (at.x - x) * u - (at.z - z) * v, z: w.z + (at.x - x) * v + (at.z - z) * u, turn: at.turn + by }) },
     seen(cam, _, clock) {
       const t = clock - (t0 ??= clock), k = slowly((t - rises) / rise); shows(smooth(0.3, 0.9, k)); way.eye(low, clamp(t / seconds)); const at = world(low.position), to = low.getWorldDirection(new T.Vector3()); low.position.set(at.x, low.position.y, at.z); low.lookAt(at.x + to.x * c - to.z * n, low.position.y + to.y, at.z + to.x * n + to.z * c); low.updateMatrixWorld(true)
-      const eye = k > 0 ? between(beside(stands(low), him.at0), stands(cam), him.at0, k, 0) : low; eye.aspect = cam.aspect; eye.low = 8 * (1 - k); eye.disc = (d) => ({ ...d, k }); return eye
+      const eye = k > 0 ? between(beside(stands(low), him.at0), stands(cam), him.at0, k, 0) : low; holds(eye, him.at0, reach, 1 - smooth(0.85, 1, k)); eye.aspect = cam.aspect; eye.low = 8 * (1 - k); eye.disc = (d) => ({ ...d, k }); return eye
     },
   }
 }
 /** The same for the map, from where the eye comes down (chart.js): where he is so many seconds before it begins, and how the eye stands to see him, both from her. */
-export function begins(him, aspect, last) { const way = crosses(him, aspect), eye = new T.PerspectiveCamera(), { seconds } = PACE[+last]; return { him: (left) => way.way(-left / seconds), low: (left) => beside(stands(way.eye(eye, -left / seconds)), { x: 0, z: 0, turn: 0 }) } }
+export function begins(him, aspect, last, reach) { const way = crosses(him, aspect), eye = new T.PerspectiveCamera(), { seconds } = PACE[+last]; return { him: (left) => way.way(-left / seconds), low: (left) => beside(stands(holds(way.eye(eye, -left / seconds), way.way(-left / seconds), reach)), { x: 0, z: 0, turn: 0 }) } }

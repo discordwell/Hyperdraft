@@ -220,6 +220,7 @@ test('of a refitted card the page knows what is new and what is gone', () => {
 test('where the words of a card change the old ones stand over the new, and what lies close together is one change', () => {
   assert.deepEqual(pairs('4, once. Then they must come aboard to load.', '4, twice. Then they must come aboard to load.'), [['4,'], ['once.', 'twice.'], ['Then they must come aboard to load.']])
   assert.deepEqual(pairs('It hits. Ends there.', 'It hits. Ends there. Fuel 5.'), [['It hits. Ends there.'], ['', 'Fuel 5.']]); assert.deepEqual(pairs('A great one by one space.', 'A small one along.'), [['A'], ['great one by one space.', 'small one along.']])
+  assert.deepEqual(pairs('3 to the first foe that passes.', '3 to the first foe that passes, 5 if it lies alone.'), [['3 to the first foe that passes,'], ['', '5 if it lies alone.']])
 })
 // (23 December: the deck page's `.over` had laid a dark pane over a fight, whose labels have that class too.)
 test('no style of the run reaches past its own sheet', () => {

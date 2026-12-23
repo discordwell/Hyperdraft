@@ -191,10 +191,10 @@ function leads(t, e, b) {
   const [x, y] = t.scene.px(t.scene.flat(q.at), 4), cx = (n.left + n.right) / 2, cy = (n.top + n.bottom) / 2, d = Math.hypot(x - cx, y - cy), r = n.height / 2; i.hidden = d < r + 26
   i.style.cssText = `left:${(cx - b.left).toFixed(1)}px;top:${(cy - b.top).toFixed(1)}px;width:${Math.max(0, d - 8).toFixed(1)}px;rotate:${Math.atan2(y - cy, x - cx).toFixed(3)}rad`
 }
-/** The way of what lies in a bay or in the tube at a bow. A Spread leaves the tube as three, side by side: three lines, and one number where the first of them meets somebody. */
+/** The way of what lies in a bay or in the tube at a bow. A Spread leaves as three, side by side: three lines, and one number where the first of them meets somebody. */
 function courses(t, g, c, mine) {
-  const [a, b] = g.facing, abeam = (q) => (c.side === 'bow' ? Math.round((q[1] - c.at[1]) * a - (q[0] - c.at[0]) * b) : 0), hit = c.run.find((l) => l.meets), first = hit && Math.min(...hit.cells.map((q) => Math.abs(abeam(q)))), told = hit && abeam(hit.cells.find((q) => Math.abs(abeam(q)) === first))
-  for (const o of new Set(c.run.flatMap((l) => l.cells).map(abeam))) track(t, { at: from(g, c.side === 'bow' ? 3 : 0, 0).map((n, i) => (c.side === 'bow' ? n + o * [-b, a][i] : c.at[i])), face: (g.face + { port: 3, bow: 0, starboard: 1 }[c.side]) % 4, mine, run: c.run.map((l) => ({ ...l, cells: l.cells.filter((q) => abeam(q) === o), meets: o === told ? l.meets : null, broken: l.broken?.filter((q) => abeam(q.at) === o) })) })
+  const hit = c.run.find((l) => l.meets), told = hit && c.runs.findIndex(({ run }) => run.some((l) => l.in === hit.in && l.meets)), face = (g.face + { port: 3, bow: 0, starboard: 1 }[c.side]) % 4
+  c.runs.forEach(({ at, run }, i) => track(t, { at, face, mine, run: run.map((l) => (!l.meets ? l : i === told ? { ...l, n: hit.n } : { ...l, meets: null })) }))
 }
 /** A card over a bay, before it is laid. A torpedo: its way for three turns, and which of the ways he can take lead him into it. A gun: the spaces it comes to this turn, and fainter next turn. (The lead, 2026-12-23.) */
 function tries(t, now) {
