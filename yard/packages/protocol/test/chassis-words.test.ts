@@ -48,9 +48,10 @@ describe("a game's words for the chassis's text", () => {
   });
 
   it("names a foe no screen shows by its kind in words where the game says twins, and by its number where it says every", () => {
-    // One called in and gone within a step: no screen ever stands it, so no name of its own reaches the log.
+    // One called in and gone within a step: no screen ever stands it, and a log from before 2026-12-23 holds no name of it.
+    const came = { e: "arrived", enemy: 6, def: "debtor", hp: 9, cast: null, from: null };
     const events = [
-      { e: "arrived", enemy: 6, def: "debtor", hp: 9, cast: null, from: null },
+      came,
       { e: "hit", source: { src: "card", card: uid(1) }, target: { unit: "enemy", uid: 7 }, amount: 6, absorbed: 0, attack: true },
     ] as never;
     const told = (words: Partial<Words>) => {
@@ -59,6 +60,9 @@ describe("a game's words for the chassis's text", () => {
     };
     expect(told({ foeNumbers: "twins" })).toEqual(["A debtor arrives (HP 9).", "An enemy takes 6."]);
     expect(told({ foeNumbers: "every" })).toEqual(["Enemy 6 arrives (HP 9).", "Enemy 7 takes 6."]);
+    // Since then its arrival brings its kind's name (a guest of Mothlight's read "A moth 3 drop arrives").
+    const own = fight({ foeNumbers: "twins" });
+    expect(narrate([{ ...came, name: "Moth" }] as never, own, copy(own))).toEqual(["Moth arrives (HP 9)."]);
   });
 
   it("notes a status from the turn an intent names it, where the game says so, and once it stands where it states none", () => {

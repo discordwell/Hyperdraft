@@ -1,195 +1,33 @@
-"""Hearthstone's bot: it plans its turn, looks at the answer, and plays the plan up to the first thing it could not know.
+"""The bots of Hearthstone, called Nine Fires: they look for whole turns, and Hard tries the best of them out.
 
-``ranked`` searches the seat's own turn in a world dealt from what the seat may see (``redeal``): a beam over the moves,
-positions reached twice kept once. A move that turns something up (a draw, a roll) ends a line there: nobody plans with
-a card they have not drawn. The best few lines are then played again in other worlds, the turn is ended, the enemy
-answers with a small search of its own, and what is left is judged by ``value``.
+``plans`` searches the seat's own turn in a world dealt from what the seat may see (``redeal``): a beam over the moves,
+positions reached twice kept once, each judged by what ``judge`` has learned. A move that turns something up (a draw, a
+roll) ends a line there: nobody plans with a card they have not drawn. ``carried_on`` plays a dealt world on with a quick
+player on both sides for a few turns and asks the judge who stands better: far less left to luck than the end of a whole
+match, and quicker. ``Bot`` spreads its tries over the plans, most on those that are close.
 
-Hard looks at many lines and several worlds; Regular at few lines, one world, and no answer from the enemy.
+Hard looks for a sure win first (``win``), leaves out the plans after which the other side has one in sight, and tries the
+rest out; Regular looks at few and takes the one that looks best as the turn ends.
 """
 from __future__ import annotations
 
 import random
-import time
 from dataclasses import dataclass
 from typing import Any, Callable, Optional
 
-from src.engine.hearthstone_core import (CARDS, HAND_MAX, HEARTH_MAX, LIFESTEAL, POISON, SHIELD, STEALTH, TAUNT, WINDFURY,
-                                         Card, Game, Minion, Move)
+from src.ai.hearthstone.judge import Judge, judge
+from src.ai.hearthstone.win import Eyes, Search, Sight
+from src.engine.hearthstone_core import CARDS, STEALTH, Game, Illegal, Minion, Move
 
-WIN = 10_000.0
-AVERAGE_CARD = 2.7  # a card not yet seen
-BODY, ATTACK, HEALTH = 0.7, 1.05, 0.95  # a minion, each point of its Attack, each of its health
-CARD, CARD_COST = 1.9, 0.28  # a card in the hand, each mana of its printed cost
-FAR = 0.8  # how much of that is left for each mana it is out of reach
-LIVES = 1.0  # life, against everything else
-TRAP_SET, GLOWING = 2.2, 1.6
-STONES = 1.0
-INVEST = 0.12  # each mana of a stone's printed cost: it gets cheaper there and can come back
-RIPE = 0.12  # each mana it has got cheaper there
-WEAPON = 0.75  # each point of its Attack, each time it can still strike
-UNSWUNG = 0.65  # each point of a weapon's Attack that was not used this turn
-MANA_LEFT = 0.55  # mana still to be spent after something was turned up
-STONE = (4.6, 4.5, 4.2, 3.8, 3.3, 2.8, 2.3, 1.8, 1.4, 1.0)  # the first stone, the second, ...
+END = Move("end")
+OPEN = 0.12  # what mana still unspent after a surprise is worth, each, up to three
+ENOUGH = 0.01  # a move has to better the position by this much
+ALIKE = 2  # of the lines tried out, how many may use the same cards
+MORE = 3  # so many times the plans tried out are looked through for those that do not lose at once
+FEW = 3  # with fewer plans than this that do not lose at once, more are looked for
+FAR = 10  # a win is not looked for where ``Search.far`` leaves the hero more life than this
+A_TRY = 75  # so many positions looked at for a win take as long as playing one world on
 
-
-@dataclass(frozen=True)
-class Level:
-    width: int  # lines kept at each step
-    nodes: int  # positions looked at in one plan
-    finals: int  # lines that are played out in the other worlds
-    worlds: int
-    answer: int  # positions the enemy's answer looks at, 0 for none
-    ceiling: float  # seconds, when a clock is given
-
-
-LEVELS = {
-    "hard": Level(width=14, nodes=1400, finals=8, worlds=3, answer=90, ceiling=3.0),
-    "regular": Level(width=3, nodes=90, finals=1, worlds=1, answer=0, ceiling=1.0),
-}
-
-
-# ── what a position is worth ─────────────────────────────────────────────────
-
-def minion_value(g: Game, seat: int, m: Minion, louder: float = 0.8) -> float:
-    """``louder``: what a point of damage on every spell is worth to its owner."""
-    d = CARDS[m.key]
-    atk, hp, kw = m.atk, m.hp, m.kw
-    if hp <= 0:
-        return 0.0
-    v = BODY + ATTACK * atk + HEALTH * hp + d.worth
-    if kw:
-        if kw & SHIELD:
-            v += 0.9 + 0.35 * atk
-        if kw & TAUNT:
-            v += 0.4 + 0.15 * hp
-        if kw & WINDFURY:
-            v += 0.6 * atk
-        if kw & LIFESTEAL:
-            v += 0.4 * atk
-        if kw & POISON:
-            v += 2.0
-        if kw & STEALTH:
-            v += 0.8
-    if d.spell_damage:
-        v += louder
-    if atk == 0 and not d.worth:
-        v -= 0.6
-    if m.frozen and g.active != seat:
-        v -= 0.35 * atk
-    return v
-
-
-def life_value(n: int) -> float:
-    """What ``n`` life and armour are worth: the last points most."""
-    if n <= 0:
-        return -30.0
-    v = 0.0
-    if n > 20:
-        v += 0.28 * (min(n, 45) - 20)
-        n = 20
-    if n > 10:
-        v += 0.42 * (n - 10)
-        n = 10
-    return v + 0.95 * n - 9.5
-
-
-def card_value(g: Game, seat: int, card: Card, stones: int) -> float:
-    """A card in the hand: more when it is big, less when it is far from being playable."""
-    d = CARDS[card.key]
-    if d.trap is not None:
-        return 2.2 if stones < HEARTH_MAX else 0.4
-    cost = max(0, d.cost - card.less)
-    if d.price is not None:
-        cost = max(0, cost - d.price(g, seat, card))
-    v = CARD + CARD_COST * min(d.cost, 9) + 0.25 * (card.atk + card.hp)
-    late = cost - stones - 2
-    if late > 0:
-        v *= FAR ** late
-    if card.less > 0:
-        v += 0.5 * card.less
-    return v
-
-
-def side_value(g: Game, seat: int, known: Optional[frozenset]) -> float:
-    """``known``: the ids whose names count; any other card in the hand counts as an average one."""
-    s = g.sides[seat]
-    v = LIVES * life_value(s.life + s.armor)
-    louder = 0.8
-    if known is not None:
-        louder = 0.2 + 0.6 * min(3, sum("{" in CARDS[c.key].text for c in s.hand if c.id in known))
-    for m in s.board:
-        v += minion_value(g, seat, m, louder)
-    n = len(s.hearth)
-    v += STONES * _STONES[n]
-    for stone in s.hearth:
-        d = CARDS[stone.card.key]
-        if stone.down:
-            v += TRAP_SET
-        elif d.glow is not None or d.glow_aura is not None:
-            v += GLOWING
-        v += INVEST * d.cost + RIPE * min(stone.card.less, d.cost)
-    hand = s.hand
-    if known is None:
-        v += AVERAGE_CARD * len(hand)
-    else:
-        for card in hand:
-            v += card_value(g, seat, card, n) if card.id in known else AVERAGE_CARD
-    if len(hand) > HAND_MAX - 2:
-        v -= 1.8 * (len(hand) - HAND_MAX + 2)
-    if s.weapon is not None:
-        v += WEAPON * s.blade[0] * min(s.blade[1], 3)
-    if s.dim:
-        v -= 1.15 * min(s.dim, n)
-    if len(s.deck) < 4:
-        v -= 1.2 * (4 - len(s.deck)) + 0.6 * s.tired
-    return v
-
-
-_STONES = [sum(STONE[:i]) for i in range(len(STONE) + 1)]
-
-
-def reach(g: Game, seat: int) -> int:
-    """The damage ``seat``'s side in play can deal to the other hero in a turn of its own, past no Taunt."""
-    foe = g.sides[1 - seat]
-    if any(m.kw & TAUNT and not m.kw & STEALTH for m in foe.board):
-        return 0
-    s = g.sides[seat]
-    n = sum(g.attack_of(seat, m) * (2 if m.kw & WINDFURY else 1) for m in s.board if not m.frozen)
-    return n + (s.blade[0] if s.weapon is not None else 0)
-
-
-def unswung(g: Game, me: int) -> float:
-    """What it costs to end the turn with a weapon that could have struck."""
-    s = g.sides[me]
-    return 0.0 if s.weapon is None or g.hero_ready(me) is not None else UNSWUNG * s.blade[0]
-
-
-def value(g: Game, me: int, known: Optional[frozenset] = None) -> float:
-    """How good the position is for ``me``."""
-    if g.over:
-        return 0.0 if g.winner is None else WIN if g.winner == me else -WIN
-    foe = 1 - me
-    v = side_value(g, me, known) - side_value(g, foe, None)
-    # Whoever is about to be hit feels it now.
-    hit = reach(g, foe if g.active == me else me)
-    if g.active == me:
-        v -= unswung(g, me)
-        left = g.sides[me].life + g.sides[me].armor - hit
-        if left <= 0:
-            v -= 26
-        elif left <= 6:
-            v -= 1.1 * (7 - left)
-    else:
-        left = g.sides[foe].life + g.sides[foe].armor - hit
-        if left <= 0:
-            v += 14
-        elif left <= 6:
-            v += 0.7 * (7 - left)
-    return v
-
-
-# ── the moves worth looking at ───────────────────────────────────────────────
 
 def _twin(m: Minion) -> tuple:
     return (m.key, m.atk, m.hp, m.kw, m.temp, m.sick, m.swings, m.frozen)
@@ -246,159 +84,16 @@ def moves(g: Game) -> list[Move]:
     return out
 
 
-def _digest(g: Game) -> tuple:
+def digest(g: Game) -> tuple:
+    """Equal for two positions of one turn that are the same but for the order of the moves that led there."""
     out = []
     for s in g.sides:
-        out.append((s.life, s.armor, s.mana, s.power_used, s.tended, s.free_burns, s.swings, s.hero_atk, s.blade[0],
-                    s.blade[1], s.dim, s.dimmed, len(s.deck), s.played, s.melted, tuple(sorted(c.id for c in s.hand)),
-                    tuple(sorted((x.card.id, x.down) for x in s.hearth)), tuple(sorted(_twin(m) for m in s.board))))
+        out.append((s.life, s.armor, s.mana, s.power_used, s.tended, s.extra_burns, s.swings, s.hero_atk, *s.blade, s.dim,
+                    s.dimmed, len(s.deck), s.played, s.melted, tuple([c.id for c in s.hand]), tuple(s.hearth),
+                    tuple([(m.id, m.key, m.atk, m.hp, m.kw, m.temp, m.sick, m.swings, m.frozen) for m in s.board])))
     ask = g.ask
     out.append((g.active, ask and (ask.source, ask.note, ask.ids)))
     return tuple(out)
-
-
-class _Line:
-    __slots__ = ("game", "moves", "score", "open")
-
-    def __init__(self, game: Game, moves: tuple, score: float, open: bool):
-        self.game, self.moves, self.score, self.open = game, moves, score, open
-
-
-def _search(root: Game, me: int, width: int, nodes: int, known: Optional[frozenset],
-            late: Callable[[], bool]) -> list[_Line]:
-    """Lines of ``me``'s turn from ``root``, best first; every one may be ended where it stops."""
-    front = [_Line(root, (), value(root, me, known), True)]
-    done = [front[0]]
-    seen = {_digest(root)}
-    left = nodes
-    while front and left > 0:
-        nxt = []
-        for line in front:
-            for mv in moves(line.game):
-                if mv.kind == "end":
-                    continue
-                if left <= 0 or (left & 31) == 0 and late():
-                    left = 0
-                    break
-                left -= 1
-                g = line.game.clone()
-                g.do(mv)
-                key = _digest(g)
-                if key in seen:
-                    continue
-                seen.add(key)
-                score = value(g, me, known)
-                more = line.moves + (mv,)
-                if g.over:
-                    if g.winner == me:
-                        return [_Line(g, more, WIN, False)]
-                    done.append(_Line(g, more, score, False))
-                    continue
-                if g.blind:  # what comes next hangs on what was turned up: the mana left is worth something
-                    s = g.sides[me]
-                    if g.active == me:
-                        score += MANA_LEFT * min(s.mana, 1 + 2 * len(s.hand))
-                    done.append(_Line(g, more, score, False))
-                    continue
-                if g.ask is None and g.active == me:
-                    done.append(_Line(g, more, score, True))
-                nxt.append(_Line(g, more, score, True))
-            if left <= 0:
-                break
-        nxt.sort(key=lambda x: -x.score)
-        front = nxt[:width]
-    done.sort(key=lambda x: -x.score)
-    return done
-
-
-def _finish(g: Game, me: int, level: Level, known: Optional[frozenset], rng: random.Random) -> float:
-    """The worth of ending the turn here, once the enemy has answered."""
-    if g.over:
-        return value(g, me, known)
-    if not level.answer or g.ask is not None:
-        return value(g, me, known)
-    s = g.sides[me]
-    bonus = MANA_LEFT * min(s.mana, 1 + 2 * len(s.hand)) if g.blind and g.active == me else 0.0
-    g = g.clone()
-    if g.active == me and g.phase == "main":
-        bonus -= unswung(g, me)
-        g.end_turn()
-    if g.over:
-        return value(g, me, known)
-    foe = g.active
-    if foe == me:
-        return value(g, me, known) + bonus
-    best = _search(g, foe, 3, level.answer, None, lambda: False)[0]
-    after = best.game
-    if not after.over and after.ask is None and after.active == foe:
-        after = after.clone()
-        after.fire("end", foe)
-        after.settle()
-        # judged as my turn begins: what the enemy left standing is there to hit me again
-    return value(after, me, known) + bonus
-
-
-def ranked(game: Game, me: int, level: Level, rng: random.Random,
-           late: Callable[[], bool] = lambda: False) -> list[tuple[Move, ...]]:
-    """The best few ways to play on from here, best first, each up to and including the first move that turns something up."""
-    from src.ai.hearthstone.port import redeal
-    worlds = []
-    for _ in range(level.worlds):
-        w = game.clone()
-        redeal(w, me, rng)
-        worlds.append(w)
-    known = frozenset(c.id for c in game.sides[me].hand) | frozenset(s.card.id for s in game.sides[me].hearth)
-    lines = _search(worlds[0], me, level.width, level.nodes, known, late)[:level.finals]
-    if len(lines) == 1:
-        return [lines[0].moves]
-    judged = []
-    for line in lines:
-        total = 0.0
-        for k, w in enumerate(worlds):
-            if k == 0:
-                g = line.game
-            else:
-                g = w.clone()
-                for mv in line.moves:
-                    if g.over or g.seat != me or mv not in g.legal():
-                        break
-                    g.do(mv)
-                    if g.blind and mv is not line.moves[-1]:
-                        break
-            total += _finish(g, me, level, known, rng)
-        judged.append((total, line.moves))
-        if late():
-            break
-    judged.sort(key=lambda x: -x[0])
-    return [moves for _, moves in judged]
-
-
-def quick(g: Game, until: int) -> Game:
-    """``g`` played on for both sides, up to the turn ``until``, by one who makes the best-looking move, one at a time:
-    some 25 ms a match. ``g`` is a world already dealt, and is used up."""
-    while not g.over and g.turn < until:
-        me = g.seat
-        if g.phase == "mulligan":
-            for id in toss(g, me):
-                g.do(Move("toss", id))
-            g.do(Move("done"))
-            continue
-        hand = frozenset(c.id for c in g.sides[me].hand) | frozenset(s.card.id for s in g.sides[me].hearth)
-        best, top = None, value(g, me, hand) + 0.05 if g.ask is None else -2 * WIN
-        for mv in moves(g):
-            if mv.kind == "end":
-                continue
-            after = g.clone()
-            after.blind = False
-            after.do(mv)
-            worth = value(after, me, hand) + (0.5 if after.blind and after.active == me else 0.0)
-            if worth > top:
-                best, top = after, worth
-        if best is None:
-            g.do(Move("end"))
-        else:
-            g = best
-    return g
 
 
 def toss(game: Game, me: int) -> list[int]:
@@ -417,41 +112,325 @@ def toss(game: Game, me: int) -> list[int]:
     return out
 
 
+class _Line:
+    __slots__ = ("game", "moves", "score")
+
+    def __init__(self, game: Game, moves: tuple[Move, ...], score: float):
+        self.game, self.moves, self.score = game, moves, score
+
+
+def worth(g: Game, me: int, weigh: Judge, known: Optional[frozenset] = None) -> float:
+    """The judge's word. A card that asks something is worth what its best answer makes of it: halfway through it has
+    only cost something, and would never be played."""
+    if g.ask is None or g.over or g.seat != me:
+        return weigh.value(g, me, known)
+    best = -1e9
+    for mv in moves(g):
+        after = g.clone()
+        after.do(mv)
+        best = max(best, worth(after, me, weigh, known))
+    return best
+
+
+def _steps(g: Game) -> list[tuple[tuple[Move, ...], Game]]:
+    """What may be done next, each with the position it leads to; a stone taken back also goes on to be
+    played, or the search would drop it for the poorer position in between."""
+    out = []
+    for mv in moves(g):
+        if mv.kind == "end":
+            continue
+        after = g.clone()
+        after.do(mv)
+        out.append(((mv,), after))
+        if mv.kind == "take" and after.ask is None and not after.over:
+            for play in moves(after):
+                if play.kind == "play" and play.src == mv.src:
+                    then = after.clone()
+                    then.do(play)
+                    out.append(((mv, play), then))
+    return out
+
+
+def plans(root: Game, me: int, weigh: Judge, width: int, nodes: int, known: Optional[frozenset],
+          late: Callable[[], bool] = lambda: False) -> list[_Line]:
+    """Ways to play ``me``'s turn on from ``root``, best first, each up to the first thing it turns up."""
+    front = [_Line(root, (), weigh.value(root, me, known))]
+    done = [front[0]] if root.ask is None else []
+    seen, left = {digest(root)}, nodes
+    while front and left > 0:
+        found = []
+        for line in front:
+            if left <= 0 or late():
+                left = 0
+                break
+            for did, g in _steps(line.game):
+                left -= 1
+                key = digest(g)
+                if key in seen:
+                    continue
+                seen.add(key)
+                next_ = _Line(g, line.moves + did, worth(g, me, weigh, known))
+                if g.over:
+                    if g.winner == me:
+                        return [next_]
+                    done.append(next_)
+                elif g.blind:
+                    if g.active == me:
+                        next_.score += OPEN * min(3, g.sides[me].mana)
+                    done.append(next_)
+                else:
+                    if g.ask is None:
+                        done.append(next_)
+                    if g.seat == me:
+                        found.append(next_)
+        found.sort(key=lambda x: -x.score)
+        front = found[:width]
+    done.sort(key=lambda x: -x.score)
+    return done
+
+
+def _apart(found: list[_Line], most: int) -> list[_Line]:
+    """The best ``most``, at most ``ALIKE`` of them using the same cards: how they are aimed is a smaller question than
+    which are used."""
+    met: dict[frozenset, int] = {}
+    out = []
+    for line in found:
+        used = frozenset((m.kind, m.src) for m in line.moves if m.kind != "attack")
+        met[used] = met.get(used, 0) + 1
+        if met[used] <= ALIKE:
+            out.append(line)
+            if len(out) == most:
+                break
+    return out
+
+
+def _free_blows(g: Game, me: int) -> tuple[tuple[Move, ...], bool]:
+    """The minions, and the weapon, that could still hit the enemy hero do so: two lines that differ only in that look
+    alike to the tries, and nobody forgives a bot that forgets. A weapon saved for a later minion won no more matches
+    than one that always strikes (341, Warrior and Rogue). And whether that turned something up or won."""
+    foe, out = g.sides[1 - me], []
+    if any(s.down for s in foe.hearth):
+        return (), False
+    for id in [m.id for m in g.sides[me].board if not m.kw & STEALTH] + [g.sides[me].hero_id]:
+        blow = Move("attack", id, foe.hero_id)
+        if blow in g.legal():
+            g = g.clone()
+            g.do(blow)
+            out.append(blow)
+            if g.over or g.blind:
+                return tuple(out), True
+    return tuple(out), False
+
+
+def turns(world: Game, me: int, weigh: Judge, most: int, width: int, nodes: int,
+          late: Callable[[], bool] = lambda: False) -> list[tuple[Move, ...]]:
+    """The best few ways to play ``me``'s turn in ``world``, a deal of what is hidden, best first, each with the turn's
+    end unless it turns something up first, which may change what follows."""
+    s = world.sides[me]
+    known = frozenset(c.id for c in s.hand) | frozenset(x.card.id for x in s.hearth)
+    out = []
+    for line in _apart(plans(world, me, weigh, width, nodes, known, late), most):
+        g = line.game
+        if g.over or line.moves and g.blind or g.active != me or g.ask is not None:
+            out.append(line.moves)
+        else:
+            blows, goes_on = _free_blows(g, me)
+            out.append(line.moves + blows + (() if goes_on else (END,)))
+    return out
+
+
+def standing(eyes: Eyes, lines: list[tuple[Move, ...]], most: int, nodes: int) -> list[tuple[Move, ...]]:
+    """The first ``most`` of the ``lines`` after which the other side has no win in sight, and others like that where they are few."""
+    held, until = [], eyes.looked + 2 * nodes
+    for line in lines:
+        if eyes.holds(line, nodes // 4):
+            held.append(line)
+        if len(held) == most or eyes.looked > until:
+            break
+    if len(held) < min(FEW, len(lines)):
+        held += [line for line in eyes.ways_out(eyes.world, nodes, FEW) if line not in held]
+    return held
+
+
+def keeps(game: Game, me: int) -> list[tuple[Move, ...]]:
+    """Ways to answer the mulligan: the usual one, that with one card more or less put back, and the whole hand kept."""
+    usual = frozenset(toss(game, me))
+    wanted = [usual, *(usual ^ {c.id} for c in game.sides[me].hand), frozenset()]
+    now = frozenset(game.tossed)
+    return [tuple(Move("toss", id) for id in sorted(back ^ now)) + (Move("done"),) for back in dict.fromkeys(wanted)]
+
+
+def reached(game: Game, me: int, line: tuple[Move, ...], seed: int) -> Game:
+    """Where ``line`` leads in the deal ``seed`` makes of what is hidden, up to where the deal has no such move."""
+    from src.ai.hearthstone.port import redeal
+    g = game.clone()
+    redeal(g, me, random.Random(seed))
+    for mv in line:
+        if g.over or g.seat != me:
+            break
+        try:
+            g.do(mv)
+        except Illegal:
+            break
+    return g
+
+
+def tried(game: Game, me: int, line: tuple[Move, ...], weigh: Judge, ahead: int, seed: int) -> float:
+    """``me``'s chance after ``line`` in the deal ``seed`` makes of what is hidden, ``ahead`` turns on. Where the deal has
+    no such move, the quick player goes on from there."""
+    g = reached(game, me, line, seed)
+    if g.turn != game.turn:
+        ahead -= 1
+    return weigh.chance(g, me) if g.over else carried_on(g, me, weigh, ahead)
+
+
+def slain(game: Game, me: int, line: tuple[Move, ...], weigh: Judge, nodes: int, seed: int) -> Optional[bool]:
+    """Whether the other side has a win right after ``line`` in the deal ``seed`` makes of what is hidden. None: it wins
+    without looking for it, so ``tried`` has counted that deal as lost."""
+    g = reached(game, me, line, seed)
+    if not g.over and g.active == me:
+        g = quick_turn(g, weigh)
+        if not g.over:
+            g.end_turn()
+    if g.over or g.active == me:
+        return None
+    quick = quick_turn(g.clone(), weigh)
+    if quick.over and quick.winner != me:
+        return None
+    search = Search(g.active, ((), ()), nodes)
+    return search.far(g) <= FAR and search.line(Sight(g, ((),))) is not None
+
+
+def quick_turn(g: Game, weigh: Judge) -> Game:
+    """The seat to act plays its turn, or answers what it is asked, up to where it would end the turn."""
+    me = g.active
+    while not g.over and g.active == me:
+        seat = g.seat
+        asked = g.ask is not None
+        best, top = None, -1e9 if asked else weigh.value(g, seat) + ENOUGH
+        for mv in moves(g):
+            if mv.kind == "end":
+                continue
+            after = g.clone()
+            after.do(mv)
+            now = worth(after, seat, weigh)
+            if now > top:
+                best, top = after, now
+        if best is None:
+            break
+        g = best
+    return g
+
+
+def carried_on(g: Game, me: int, weigh: Judge, turns: int) -> float:
+    """``me``'s chance after ``turns`` more turns of either side, the one running included. Uses ``g`` up."""
+    while g.phase == "mulligan":
+        for id in toss(g, g.active):
+            g.do(Move("toss", id))
+        g.do(Move("done"))
+    while True:
+        g = quick_turn(g, weigh)
+        turns -= 1
+        if g.over or turns <= 0:
+            mover = g.active
+            chance = weigh.chance(g, mover)
+            return chance if mover == me else 1.0 - chance
+        g.end_turn()
+        if g.over:
+            return weigh.chance(g, me)
+
+
+@dataclass(frozen=True)
+class Level:
+    width: int  # lines kept at each step
+    nodes: int  # positions looked at in one search
+    lines: int = 1  # plans tried out
+    tries: int = 0  # worlds played on, over all plans; 0: the plan that looks best is taken
+    ahead: int = 4  # turns of either side each of them is played on
+    seconds: float = 2.0  # when a person waits
+    sure: int = 0  # positions looked at for a win this turn, and as many again for a way not to lose in the next; 0: it looks for neither
+
+
+LEVELS = {
+    "hard": Level(width=14, nodes=1000, lines=8, tries=90, sure=6000),
+    "regular": Level(width=2, nodes=300, seconds=1.0),
+}
+
+
 class Bot:
     """``decide(game, decision, port) -> Action`` for one seat. ``clock`` is set when a person is waiting."""
 
-    def __init__(self, seat: int, level: str | Level, rng: random.Random):
+    def __init__(self, seat: int, level: str | Level, rng: random.Random, weigh: Optional[Judge] = None):
         self.seat = seat
         self.level = LEVELS[level] if isinstance(level, str) else level
         self.rng = rng
+        self.weigh = weigh or judge()
         self.clock: Optional[Callable[[], float]] = None
         self.queue: list[Move] = []
         self.turn = -1
+        self.sound = False  # whether the queue wins, or leaves the other side no win in sight
+        self.news = False  # whether the last move turned something up
+
+    def pick(self, game: Game) -> tuple[Move, ...]:
+        """How to play on from here, up to the first thing that is turned up."""
+        from src.ai.hearthstone.port import redeal
+        me, e, late = self.seat, self.level, lambda: False
+        if self.clock is not None:
+            clock, until = self.clock, self.clock() + e.seconds
+            late = lambda: clock() >= until
+        eyes = Eyes(game, late) if e.sure and game.phase == "main" else None
+        self.sound = True
+        if eyes is not None and (won := eyes.winning(e.sure)) is not None:
+            return won
+        world = game.clone()
+        redeal(world, me, self.rng)
+        most = e.lines if eyes is None else MORE * e.lines
+        lines = keeps(game, me) if game.phase == "mulligan" else turns(world, me, self.weigh, most, e.width, e.nodes, late)
+        tries = e.tries
+        if eyes is not None:
+            held = standing(eyes, lines, e.lines, e.sure)
+            self.sound, lines = bool(held), held or lines[:e.lines]
+            tries = max(tries // 3, tries - eyes.looked // A_TRY)
+        if len(lines) < 2 or not tries:
+            return lines[0] if lines else ()
+        total, count, alive = [0.0] * len(lines), [0] * len(lines), list(range(len(lines)))
+        rounds = (len(lines) - 1).bit_length()
+        for r in range(rounds):
+            for _ in range(max(1, tries // rounds // len(alive))):
+                if late():
+                    break
+                deal = self.rng.getrandbits(40)
+                for i in alive:
+                    total[i] += tried(game, me, lines[i], self.weigh, e.ahead, deal)
+                    count[i] += 1
+            alive.sort(key=lambda i: -total[i] / max(1, count[i]))
+            if r < rounds - 1:
+                alive = alive[:(len(alive) + 1) // 2]
+        return lines[alive[0]]
 
     def move(self, game: Game) -> Move:
         """The next move, for the core."""
-        if game.phase == "mulligan":
-            wanted = [i for i in toss(game, self.seat) if i not in game.tossed]
-            return Move("toss", wanted[0]) if wanted else Move("done")
         legal = game.legal()
         if len(legal) == 1:
+            if self.queue and self.queue[0] == legal[0]:
+                self.queue.pop(0)
             return legal[0]
         if self.turn != game.turn:
-            self.queue, self.turn = [], game.turn
-        if self.queue:
-            nxt = self.queue.pop(0)
-            if nxt in legal:
-                return nxt
-            self.queue = []
-        late = lambda: False
-        if self.clock is not None:
-            clock, until = self.clock, self.clock() + self.level.ceiling
-            late = lambda: clock() >= until
-        line = ranked(game, self.seat, self.level, self.rng, late)[0]
-        if not line:
-            return Move("end") if game.ask is None else legal[0]
-        self.queue = list(line[1:])
-        return line[0] if line[0] in legal else Move("end") if game.ask is None else legal[0]
+            self.queue, self.turn, self.news = [], game.turn, False
+        if self.news and self.queue:
+            rest, sound = self.queue, self.sound
+            self.queue = list(self.pick(game))
+            if sound and not self.sound:
+                self.queue = rest
+        if not self.queue or self.queue[0] not in legal:
+            self.queue = list(self.pick(game))
+        move = self.queue.pop(0) if self.queue else END if game.ask is None else legal[0]
+        move = move if move in legal else END if END in legal else legal[0]
+        if self.level.sure and self.queue:
+            after = game.clone()
+            after.do(move)
+            self.news = after.blind
+        return move
 
     def decide(self, game: Any, decision: Any, port: Any) -> Any:
         return port.action(game, self.move(game.core))

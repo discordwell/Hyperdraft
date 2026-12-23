@@ -17,14 +17,15 @@ import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
 import { FOE_EV } from "../mechanics/line/foes.ts";
+import type { SpotDone, SpotMoved } from "../mechanics/types.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
 import { bestOf, bestRead, leftOf, leftRead } from "./end.tsx";
 import { NEW_ROAD, hindsight, roadAfter, roadRead } from "./hindsight.ts";
 import { cardLanding, landedIn, landedOn } from "./playback.ts";
-import type { Answer, Beaten, EndingKey, Fallen, Local, Said, SeamPicture, Shape, SkateObs, Turned } from "./shape.tsx";
+import type { Beaten, EndingKey, Fallen, Local, Paid, Said, SeamPicture, Shape, SkateObs, Turned } from "./shape.tsx";
 import { ART, FIG, placeOfFight, readHub } from "./shape.tsx";
 
-const NONE: Local = { aim: null, rest: null, scene: 0, said: null, answer: null, seam: null };
+const NONE: Local = { aim: null, rest: null, scene: 0, said: null, seam: null };
 
 type Of<K extends GameEvent["e"]> = Extract<GameEvent, { readonly e: K }>;
 
@@ -34,33 +35,18 @@ const flat = (xs: readonly (GameEvent | Block<GameEvent>)[]): GameEvent[] => xs.
 /** A cutscene's picture as the shell's scene panel draws it: its art key, its lines by who says them, narration by none. */
 export const pictureOf = (p: EndingPanel): SeamPicture => ({ picture: p.panel, lines: p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })) });
 
-/** The act card's words: the story's (`seams`, an `act-card` step), else the act's number and name. */
-function actCardWords(act: number, name: string): string {
-  const seam = story.seams.find((x) => x.to === act);
-  const card = seam?.steps.find((x): x is Extract<typeof x, { readonly kind: "act-card" }> => x.kind === "act-card");
-  return card?.words ?? `Act ${act}: ${name}`;
-}
-
-/** The next act's card: its place, its number and name, and the health the way between acts gave back. */
-function actCard(act: number, name: string, heal: number): SeamPicture {
-  return { picture: ART.plate(act), lines: [{ by: null, text: actCardWords(act, name) }, ...(heal > 0 ? [{ by: null, text: `You heal ${heal} on the way.` }] : [])] };
-}
-
 /**
- * The seam a step played between two acts (core rule 186: the ending act's closing, the heal between acts, the next act's
- * card and its opening; core run/days.ts `endDay`), as pictures over the page, or null for a step that ends no act.
- * T7 r2 (looker-rules 1): since T5 the acts place their seams, and the client drew none of them; the act's heal was
- * said as a rest she never took.
+ * The seam a step played between two acts (core rule 186: the ending act's closing and the next act's opening; core
+ * run/days.ts `endDay`), as pictures over the page, or null for a step that ends no act or plays none. The next act's name
+ * is in the run bar, and so is the health the way there gave back (`healedBefore`).
  */
 export function seamOf(shown: Log<GameEvent>): readonly SeamPicture[] | null {
   const evs = flat(shown);
   const ended = evs.find((e): e is Of<"actEnded"> => e.e === "actEnded");
   const started = evs.find((e): e is Of<"actStarted"> => e.e === "actStarted");
   if (ended === undefined && started === undefined) return null;
-  const from = ended === undefined ? 0 : evs.indexOf(ended);
-  const to = started === undefined ? evs.length : evs.indexOf(started);
-  const heal = evs.slice(from, to).reduce((n, e) => (e.e === "hp" && e.cause === "heal" && e.unit.unit === "player" && e.delta > 0 ? n + e.delta : n), 0);
-  return [...(ended?.panels ?? []).map(pictureOf), ...(started === undefined ? [] : [actCard(started.act, started.name, heal)]), ...(started?.panels ?? []).map(pictureOf)];
+  const pictures = [...(ended?.panels ?? []), ...(started?.panels ?? [])].map(pictureOf);
+  return pictures.length > 0 ? pictures : null;
 }
 
 /** A cutscene's pictures as the pack places them, each slot's first choice, named as core names them (core run/rewards.ts `panelsOf`). */
@@ -81,13 +67,13 @@ function slotPictures(slots: readonly EndingSlot[]): SeamPicture[] {
   });
 }
 
-/** The seam after act `from` as the pack places it, for a frame of it (facts.tsx `seam:<act>`): no heal is said, none being played. */
+/** The seam after act `from` as the pack places it, for a frame of it (facts.tsx `seam:<act>`). */
 export function seamFromContent(from: number): readonly SeamPicture[] | null {
   const acts = game.content.acts;
   const ended = acts.find((a) => a.act === from);
   const next = acts.find((a) => a.act === from + 1);
   if (ended === undefined || next === undefined) return null;
-  return [...slotPictures(ended.closing ?? []), actCard(next.act, next.name, 0), ...slotPictures(next.opening ?? [])];
+  return [...slotPictures(ended.closing ?? []), ...slotPictures(next.opening ?? [])];
 }
 
 const NONE_TURNED: readonly Turned[] = [];
@@ -139,6 +125,22 @@ export function fallenAt(d: Pick<Delivered<GameEvent>, "cue" | "beats" | "replay
   return fallen;
 }
 
+/** The spot's trick as it is done (the line's `spotDone`), with what it pays, or its thing as it moves (`spotMoved`); any other cue leaves it. */
+export function paidAt(d: Pick<Delivered<GameEvent>, "cue" | "replay" | "at">, paid: Paid | null): Paid | null {
+  const e = d.cue.t === "event" ? d.cue.event : null;
+  if (e === null || e.e !== "mech" || e.by !== LINE) return paid;
+  const when = { foe: (e.about?.foe as number | undefined) ?? null, replay: d.replay, at: d.at };
+  if (e.ev === LINE_EV.spotDone) {
+    const own = e.about?.own as unknown as SpotDone | undefined;
+    return { pays: own?.pays ?? [], thing: own?.thing ?? null, to: null, ...when };
+  }
+  if (e.ev === LINE_EV.spotMoved) {
+    const own = e.about?.own as unknown as SpotMoved | undefined;
+    return { pays: [], thing: own?.thing ?? null, to: own?.at ?? 0, ...when };
+  }
+  return paid;
+}
+
 /** The card a cue says did something (the line's `fired`), counted on so the same card twice lights twice; any other cue leaves it. */
 export function firedAt(d: Pick<Delivered<GameEvent>, "cue">, fired: Fired | null): Fired | null {
   const c = d.cue;
@@ -147,38 +149,16 @@ export function firedAt(d: Pick<Delivered<GameEvent>, "cue">, fired: Fired | nul
   return uid === undefined ? fired : { uid: uid as number, n: (fired?.n ?? 0) + 1 };
 }
 
-/**
- * What she says as a fight she won closes (the case's `told`, core rewards.ts: logged as its rewards open), said on the
- * fight's reward pages as its coin is (`wonOf`), and gone with it. T7 r6 (first-timer 2): "Get your own!" lived only in
- * the screen reader's region.
- */
-export function toldOf(step: { readonly before: Pick<SkateObsLike, "screen">; readonly after: Pick<SkateObsLike, "screen">; readonly shown: Log<GameEvent> }, local: Pick<Local, "told">): string | null {
-  if (step.before.screen.view === "encounter" && step.after.screen.view === "reward") return flat(step.shown).find((e): e is Of<"told"> => e.e === "told")?.says ?? null;
-  if (paysFight(step.before.screen) && paysFight(step.after.screen)) return local.told ?? null;
-  return null;
-}
-
-/** The gods' answer to a step on their offer: a blessing taken (by its god), or walked on; null for any other step. */
-export function answerOf(action: Action, key: string): Answer | null {
-  if (action.t !== "mech") return null;
-  const h = readHub(key);
-  if (h === null) return null;
-  if (h.t === "walk") return { t: "refused" };
-  return { t: "taken", god: blessingDef(h.id).god };
-}
-
 /** Escape (`Slice.cancel`): the pick goes, or nothing is held. */
 export const cancel = (l: Local): Local | null => (l.aim === null ? null : { ...l, aim: null });
 
 /**
- * What a step healed the hero before a fight began in it, or null: a rest taken (a day off, a map's rest stop), and on
- * a run that goes straight on from a stop with one way on, the fight it came to in the same step (ask beast
- * T7-rest-seen: the rest happened off screen, the page opening on the next fight).
+ * What a step healed the hero before a fight began in it, or null: a rest taken (a day off, a map's rest stop), the way
+ * from one act to the next, and on a run that goes straight on from a stop with one way on, the fight it came to in the
+ * same step (ask beast T7-rest-seen: the rest happened off screen, the page opening on the next fight).
  */
 export function healedBefore(shown: Log<GameEvent>): number | null {
   let heal = 0;
-  // The heal between acts is the seam's, which its act card says (`seamOf`): no rest was taken (T7 r2, looker-rules 1).
-  let between = false;
   const walk = (xs: readonly (GameEvent | Block<GameEvent>)[]): boolean => {
     for (const x of xs) {
       if ("children" in x) {
@@ -186,9 +166,7 @@ export function healedBefore(shown: Log<GameEvent>): number | null {
         continue;
       }
       if (x.e === "encounterStarted") return true;
-      if (x.e === "actEnded") between = true;
-      if (x.e === "actStarted") between = false;
-      if (!between && x.e === "hp" && x.cause === "heal" && x.unit.unit === "player" && x.delta > 0) heal += x.delta;
+      if (x.e === "hp" && x.cause === "heal" && x.unit.unit === "player" && x.delta > 0) heal += x.delta;
     }
     return false;
   };
@@ -221,7 +199,8 @@ export function beatenOf(step: { readonly before: { readonly screen: { readonly 
   if (step.after.screen.view !== "reward") return null;
   if (step.before.screen.view !== "encounter") return paysFight(step.before.screen) && paysFight(step.after.screen) && local.beaten != null ? local.beaten : null;
   const fight = game.content.cases[step.before.screen.case?.id as keyof typeof game.content.cases];
-  const enemy = fight?.tier === "boss" ? fight.enemies.find((e) => game.content.enemies[e.enemy]?.role === "boss")?.enemy : undefined;
+  // Most of them come in last, behind their own people's rooms.
+  const enemy = fight?.tier === "boss" ? [fight, ...fight.waves].flatMap((room) => room.enemies).find((e) => game.content.enemies[e.enemy]?.role === "boss")?.enemy : undefined;
   return enemy === undefined ? null : { enemy: String(enemy), name: game.content.enemies[enemy]!.name };
 }
 
@@ -267,20 +246,22 @@ export function bibleScene(key: string): readonly SeamPicture[] {
   const scene = story.scenes.find((x) => x.key === key);
   if (scene === undefined) return [];
   const all = [...(scene.opening === undefined ? [] : [scene.opening]), ...(scene.lines ?? []), ...(scene.close === undefined ? [] : [scene.close])];
-  const pictures: { n: number; lines: { by: string | null; text: string }[] }[] = [{ n: 1, lines: [] }];
+  const pictures: { n: number; shown?: true; lines: { by: string | null; text: string }[] }[] = [{ n: 1, lines: [] }];
   for (const l of all) {
     const n = pictureNo(l.when);
     if (n !== null && n > pictures.at(-1)!.n) pictures.push({ n, lines: [] });
-    if (l.text === "") continue;
+    if (l.text === "") {
+      pictures.at(-1)!.shown = true;
+      continue;
+    }
     const by = l.by === "narrator" ? null : l.by === "player" ? HERO_NAME : (story.cast.find((c) => c.id === l.by)?.name ?? null);
     pictures.at(-1)!.lines.push({ by: by === null ? null : `${by.charAt(0).toUpperCase()}${by.slice(1)}`, text: l.text });
   }
   const out: SeamPicture[] = [];
   for (const p of pictures) {
     const picture = scenePictureKey(key, p.n);
-    // A later picture the bible gives no words is drawn with none; a scene with no words at all plays nothing, as before.
     if (p.lines.length === 0) {
-      if (p.n > 1) out.push({ picture, lines: [] });
+      if (p.shown === true) out.push({ picture, lines: [] });
       continue;
     }
     for (let i = 0; i < p.lines.length; i += 2) out.push({ picture, lines: p.lines.slice(i, i + 2) });
@@ -298,7 +279,7 @@ const kept = (raw: unknown, key: string): unknown => (typeof raw === "object" &&
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, scene: i.local.scene, said: i.local.said, landed: i.local.landed ?? null, fallen: i.local.fallen ?? null, answer: i.local.answer, seam: i.local.seam ?? null, won: i.local.won ?? null, turned: i.local.turned ?? NONE_TURNED, beaten: i.local.beaten ?? null, told: i.local.told ?? null, ending: i.local.ending ?? null, fired: i.local.fired ?? null, pops: i.local.pops ?? NO_POPS, greeted: i.local.greeted ?? false, best: i.local.best ?? null, left: i.local.left ?? null, nibs: i.local.nibs ?? null, shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, scene: i.local.scene, said: i.local.said, landed: i.local.landed ?? null, fallen: i.local.fallen ?? null, paid: i.local.paid ?? null, seam: i.local.seam ?? null, won: i.local.won ?? null, turned: i.local.turned ?? NONE_TURNED, beaten: i.local.beaten ?? null, ending: i.local.ending ?? null, fired: i.local.fired ?? null, pops: i.local.pops ?? NO_POPS, greeted: i.local.greeted ?? false, best: i.local.best ?? null, left: i.local.left ?? null, hindsight: i.local.hindsight ?? null, shell: i.shell }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
@@ -329,7 +310,7 @@ export const slice: Slice<Shape> = {
     // The scenes a step comes to are the step's own: none of their pictures has been gone on from yet.
     const left = leftOf(step);
     const road = roadAfter(step, local.road ?? NEW_ROAD);
-    return { aim: null, rest: healed === null ? null : { heal: healed }, scene: 0, said: null, answer: answerOf(step.action, step.key as string), seam: seamOf(step.shown), won: wonOf(step, local), beaten: beatenOf(step, local), told: toldOf(step, local), ending: endingOf(step), best: bestOf(step, local.best ?? null), left, road, nibs: hindsight(step, left, road) };
+    return { aim: null, rest: healed === null ? null : { heal: healed }, scene: 0, said: null, seam: seamOf(step.shown), won: wonOf(step, local), beaten: beatenOf(step, local), ending: endingOf(step), best: bestOf(step, local.best ?? null), left, road, hindsight: hindsight(step, left, road) };
   },
   onCue: (d, local) => {
     // The golden hand has the stage to itself: what is said over it, and the landing's sum, step aside until it is gone.
@@ -338,23 +319,24 @@ export const slice: Slice<Shape> = {
     const own = d.cue.t === "event" ? cardLanding(d.cue.event) : null;
     const landed = own !== null ? { foe: null, own: own.landing, replay: d.replay, at: d.at } : d.cue.t === "block" && d.cue.edge === "start" && landedIn(d.cue.block) !== null ? { foe: landedOn(d.cue.block.children), replay: d.replay, at: d.at } : (local.landed ?? null);
     const fallen = fallenAt(d, local.fallen ?? null);
+    const paid = paidAt(d, local.paid ?? null);
     const fired = firedAt(d, local.fired ?? null);
     const pops = poppedAt(d, local.pops ?? NO_POPS);
     const over = turnedIn(d);
     const turned = over === null ? (local.turned ?? NONE_TURNED) : [...(local.turned ?? NONE_TURNED), over];
-    return said === local.said && landed === (local.landed ?? null) && fallen === (local.fallen ?? null) && fired === (local.fired ?? null) && pops === (local.pops ?? NO_POPS) && over === null ? local : { ...local, said, landed, fallen, fired, pops, turned, greeted: said === local.said && local.greeted === true };
+    return said === local.said && landed === (local.landed ?? null) && fallen === (local.fallen ?? null) && paid === (local.paid ?? null) && fired === (local.fired ?? null) && pops === (local.pops ?? NO_POPS) && over === null ? local : { ...local, said, landed, fallen, paid, fired, pops, turned, greeted: said === local.said && local.greeted === true };
   },
   // Once the player can act, nothing is said over the stage any more, but the last fight's turns (`SAID_TO_READ`): a line said is a moment of the replay, never a word at rest.
-  onSettle: (obs, local) => ({ ...local, said: toRead(local.said) ? local.said : null, landed: null, fallen: null, greeted: false, aim: local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local.aim : null }),
+  onSettle: (obs, local) => ({ ...local, said: toRead(local.said) ? local.said : null, landed: null, fallen: null, paid: null, greeted: false, aim: local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local.aim : null }),
   cancel,
   // A seam not yet gone through: core keeps it in the step's log alone, so a reload on it would lose it.
   // The story's ending a Last Park win plays: the step chose it, and the over view does not say which (`endingOf`).
   kept: {
-    write: (local) => ({ seam: local.seam ?? null, ...(local.ending == null ? {} : { ending: local.ending }), ...(local.best == null ? {} : { best: local.best }), ...(local.left == null ? {} : { left: local.left }), ...(local.road === undefined ? {} : { road: local.road }), ...(local.nibs == null ? {} : { nibs: local.nibs }) }),
+    write: (local) => ({ seam: local.seam ?? null, ...(local.ending == null ? {} : { ending: local.ending }), ...(local.best == null ? {} : { best: local.best }), ...(local.left == null ? {} : { left: local.left }), ...(local.road === undefined ? {} : { road: local.road }), ...(local.hindsight == null ? {} : { hindsight: local.hindsight }) }),
     read: (raw) => {
       const seam = typeof raw === "object" && raw !== null ? seamRead((raw as { readonly seam?: unknown }).seam) : null;
       const e = typeof raw === "object" && raw !== null ? (raw as { readonly ending?: unknown }).ending : null;
-      return { ...NONE, seam, ending: e === "a4-free" || e === "a4-down" ? e : null, best: bestRead(raw), left: leftRead(raw), road: roadRead(kept(raw, "road")), nibs: typeof kept(raw, "nibs") === "string" ? (kept(raw, "nibs") as string) : null };
+      return { ...NONE, seam, ending: e === "a4-free" || e === "a4-down" ? e : null, best: bestRead(raw), left: leftRead(raw), road: roadRead(kept(raw, "road")), hindsight: typeof kept(raw, "hindsight") === "string" ? (kept(raw, "hindsight") as string) : null };
     },
   },
 };

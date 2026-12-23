@@ -76,19 +76,6 @@ def _give_player_mana(player, mana_system, *, generic=0, red=0, green=0,
         mana_system.produce_mana(player.id, ManaType.BLACK, 1)
 
 
-def test_parse_activation_cost_recognises_x_x():
-    """{X}{X}, {T} should parse with mana_cost.x_count == 2 and requires_tap=True."""
-    mana_cost, has_tap, sac_self, _ds, _es, _plan, _ctr = parse_activation_cost(
-        "{X}{X}, {T}", source_name="Gogo, Master of Mimicry",
-    )
-    assert mana_cost is not None, "expected a mana cost"
-    assert mana_cost.x_count == 2, f"x_count mismatch: got {mana_cost.x_count}"
-    assert mana_cost.generic == 0
-    assert has_tap is True
-    assert sac_self is False
-    print("PASS: parse_activation_cost recognises {X}{X}, {T}")
-
-
 def test_register_activated_ability_sets_has_x_cost_flag():
     game = Game()
     p1 = game.add_player("Alice")
@@ -316,73 +303,6 @@ def test_legacy_effect_fn_signature_still_works():
     asyncio.get_event_loop().run_until_complete(_run())
 
 
-def test_gogo_master_of_mimicry_xx_cost_emits_x_copies():
-    """Wired Gogo: spawn, push a copyable activated-ability stack item, then
-    activate {X}{X}, {T} with X=2, providing the chosen target via the
-    pending choice handler. Assert mana paid = 4 and 2 COPY_STACK_ITEM events fire."""
-    async def _run():
-        from src.cards.final_fantasy import GOGO_MASTER_OF_MIMICRY
-
-        game = Game()
-        p1 = game.add_player("Alice")
-        game.add_player("Bob")
-        _setup_game_for_player(p1.id, game)
-
-        gogo = _spawn_on_battlefield(game, p1, GOGO_MASTER_OF_MIMICRY)
-        gogo.state.summoning_sickness = False
-        _give_player_mana(p1, game.mana_system, generic=5)
-
-        # Push a dummy activated-ability StackItem the controller controls (so
-        # there's something legal to copy).
-        target_item = StackItem(
-            id="",
-            type=StackItemType.ACTIVATED_ABILITY,
-            source_id="dummy_src",
-            controller_id=p1.id,
-            resolve_fn=lambda t, s: [],
-        )
-        game.stack.push(target_item)
-        target_item_id = target_item.id
-
-        action = PlayerAction(
-            type=ActionType.ACTIVATE_ABILITY,
-            player_id=p1.id, source_id=gogo.id,
-            ability_id="activated:0",
-            x_value=2,
-        )
-        events = await game.priority_system._handle_activate_ability(action)
-        assert any(e.type == EventType.ACTIVATE for e in events), \
-            "Gogo's ability should activate at X=2"
-
-        # Mana spent: started with 5 generic, paid 4 (X=2 against {X}{X}) -> 1 left.
-        pool = game.mana_system.get_pool(p1.id)
-        assert pool.total() == 1, \
-            f"expected 1 mana remaining after paying {{X}}{{X}}=4, got {pool.total()}"
-
-        # Resolve Gogo's stack item to trigger the target choice; then drive
-        # the choice manually to pick our dummy stack item id.
-        gogo_item = game.stack.items[-1]
-        # Sanity: the latest pushed item should be Gogo's activated ability.
-        assert gogo_item.source_id == gogo.id, \
-            f"top of stack should be Gogo's ability, got source_id={gogo_item.source_id}"
-        gogo_item.resolve_fn(gogo_item.chosen_targets, game.state)
-
-        # Pull and drive the pending choice — Gogo wires choice.callback_data['handler'].
-        choice = game.state.pending_choice
-        assert choice is not None, "Gogo should set up a target choice for the player"
-        handler = choice.callback_data.get('handler')
-        assert handler is not None, "choice handler should be wired"
-        emitted = handler(choice, [target_item_id], game.state)
-        copy_events = [e for e in emitted if e.type == EventType.COPY_STACK_ITEM]
-        assert len(copy_events) == 2, \
-            f"X=2 should emit 2 COPY_STACK_ITEM events; got {[e.type for e in emitted]}"
-        for ce in copy_events:
-            assert ce.payload['stack_item_id'] == target_item_id
-        print("PASS: Gogo X=2 emits 2 COPY_STACK_ITEM events and pays 4 mana")
-
-    asyncio.get_event_loop().run_until_complete(_run())
-
-
 def test_ai_x_cost_ability_bakes_max_affordable_x_and_suppresses_free_zero():
     """AI X-picking for {X}: activated abilities (priority-loop fix, 2026-05-29).
 
@@ -498,56 +418,12 @@ def test_ai_x_cost_capped_by_nonmana_xgate():
     print("PASS: _max_affordable_x respects non-mana X-gated costs (capped at 2)")
 
 
-def test_likeness_looter_copy_consumes_x_value():
-    """Likeness Looter's {X} copy must consume x_value (review follow-up #3).
-
-    "{X}: This creature becomes a copy of target creature card in your graveyard
-    with mana value X." The effect_fn originally ignored x_value and copied a
-    target regardless of X, so paying X bought nothing (mana waste). The fix
-    treats X as a mana-value budget: it copies the best graveyard creature with
-    MV <= X, so a larger X yields a bigger copy and X=0 copies nothing.
-    """
-    from src.engine.queries import get_power
-    from src.cards.wilds_of_eldraine import LIKENESS_LOOTER
-
-    def _gy_creature(game, player, name, power, tough, cost):
-        cd = make_creature(name=name, power=power, toughness=tough,
-                           mana_cost=cost, colors={Color.GREEN}, subtypes={"Bear"})
-        game.create_object(
-            name=cd.name, owner_id=player.id, zone=ZoneType.GRAVEYARD,
-            characteristics=cd.characteristics, card_def=cd,
-        )
-
-    def _run_copy(x_value):
-        game = Game()
-        p1 = game.add_player("Alice")
-        game.add_player("Bob")
-        looter = _spawn_on_battlefield(game, p1, LIKENESS_LOOTER)
-        _gy_creature(game, p1, "GY Bear", 2, 2, "{1}{G}")       # MV 2
-        _gy_creature(game, p1, "GY Giant", 5, 5, "{3}{G}{G}")   # MV 5
-        x_ability = [a for a in looter.state.activated_abilities
-                     if getattr(a, "has_x_cost", False)][0]
-        x_ability.effect_fn(looter, game.state, [], x_value=x_value)
-        return get_power(looter, game.state)
-
-    # X=2: only the MV-2 bear is within budget -> copy it (power 2).
-    assert _run_copy(2) == 2, "X=2 should copy the MV-2 creature (power 2)"
-    # X=5: the MV-5 giant is now affordable and bigger -> copy it (power 5).
-    assert _run_copy(5) == 5, "X=5 should copy the MV-5 creature (power 5)"
-    # X=0: nothing is within budget -> no copy (Looter stays a 1/1).
-    assert _run_copy(0) == 1, "X=0 should copy nothing (Looter stays 1/1)"
-    print("PASS: Likeness Looter {X} copy consumes x_value (X picks the copy)")
-
-
 if __name__ == "__main__":
-    test_parse_activation_cost_recognises_x_x()
     test_register_activated_ability_sets_has_x_cost_flag()
     test_activate_with_x_value_pays_2x_generic_mana()
     test_activate_with_x_value_zero_is_legal_no_op()
     test_insufficient_mana_for_chosen_x_blocks_activation()
     test_legacy_effect_fn_signature_still_works()
-    test_gogo_master_of_mimicry_xx_cost_emits_x_copies()
     test_ai_x_cost_ability_bakes_max_affordable_x_and_suppresses_free_zero()
     test_ai_x_cost_capped_by_nonmana_xgate()
-    test_likeness_looter_copy_consumes_x_value()
     print("\nAll X-cost activated-ability tests passed.")

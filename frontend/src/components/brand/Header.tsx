@@ -20,7 +20,6 @@ const NAV_ITEMS: { label: string; to: string }[] = [
   { label: 'Watch', to: '/watch/live' },
   { label: 'Replays', to: '/replays' },
   { label: 'Decks', to: '/deckbuilder' },
-  { label: 'Cards', to: '/gatherer' },
 ];
 
 export function Header({ right }: HeaderProps) {

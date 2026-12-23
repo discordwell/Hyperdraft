@@ -3,8 +3,8 @@
 import { describe, expect, test } from "vitest";
 import { book, run } from "../content/index.ts";
 import { ALWAYS, LINES } from "../content/voices.ts";
-import type { RunEvent, RunState } from "../rules/types.ts";
 import { pilot } from "../players/run.ts";
+import type { RunEvent, RunState } from "../content/types.ts";
 
 type Step = { readonly from: RunState; readonly to: RunState; readonly key: string; readonly events: readonly RunEvent[] };
 
@@ -13,7 +13,7 @@ function drive(seed: number, fights: number): Step[] {
   const steps: Step[] = [];
   const wheel = pilot(undefined, seed);
   let s = run.newRun({ seed, difficulty: "regular" });
-  while (run.ended(s) === null && (s.story?.fights ?? 0) <= fights) {
+  while (run.ended(s) === null && (s.own?.fights ?? 0) <= fights) {
     const acts = run.legal(s);
     const inFight = s.place.at === "fight" && s.asks.length === 0;
     const key = inFight ? wheel(s) : (acts[(seed + steps.length) % acts.length] as { key: string }).key;
@@ -31,7 +31,7 @@ describe("voices", () => {
 
   test("four lines carry the story in every run, each at its place", () => {
     for (const steps of runs) {
-      expect(steps[0]?.from.story?.now.lines).toEqual([{ who: "pell", says: ALWAYS.opening.says }]);
+      expect(steps[0]?.from.own?.now.lines).toEqual([{ who: "pell", says: ALWAYS.opening.says }]);
       const all = steps.flatMap(voices);
       const inFight = all.filter((v) => v.says === ALWAYS.failed.says || v.says === ALWAYS.license.says);
       expect(inFight.map((v) => v.who)).toEqual(["gloria", "pell"]);
@@ -85,18 +85,18 @@ describe("voices", () => {
     for (const steps of runs) {
       let was = 0;
       for (const { to } of steps) {
-        const score = to.story?.worst?.score ?? 0;
+        const score = to.own?.worst?.score ?? 0;
         expect(score).toBeGreaterThanOrEqual(was);
         was = score;
       }
-      const lost = steps.at(-1)?.to.tally.hullLost ?? 0;
+      const lost = steps.at(-1)?.to.tally.healthLost ?? 0;
       if (lost > 0) expect(was).toBeGreaterThan(0);
     }
   });
 
   test("the voices never change what the run does", () => {
     const [steps] = runs;
-    const strip = (s: RunState): RunState => ({ ...s, story: null });
+    const strip = (s: RunState): RunState => ({ ...s, own: null });
     for (const { from, to, key } of steps ?? []) {
       const silent = run.step(strip(from), key);
       if (!silent.ok) throw new Error(silent.why);

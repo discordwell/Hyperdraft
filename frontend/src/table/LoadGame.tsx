@@ -1,6 +1,7 @@
 /** Loads a game's module, dresses the page in its theme, and says so when something is not there. */
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { Component, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { anewIfOld } from '../anew';
 import { DRAFT } from '../routes';
 import { loadGame, type GameModule } from './module';
 import './table.css';
@@ -31,7 +32,7 @@ export function useGameModule(id: string | null): Loaded {
   return loaded;
 }
 
-export function Dressed({ game, page, children }: { game: GameModule; page: 'door' | 'match'; children: ReactNode }) {
+export function Dressed({ game, page, children }: { game: GameModule; page: 'door' | 'match' | 'run'; children: ReactNode }) {
   useEffect(() => {
     const was = document.title;
     document.title = `${game.name} · HYPERDRAFT`;
@@ -39,7 +40,20 @@ export function Dressed({ game, page, children }: { game: GameModule; page: 'doo
       document.title = was;
     };
   }, [game]);
-  return <div className="t-table" data-game={game.id} data-page={page} style={game.theme as CSSProperties}>{children}</div>;
+  return <Whole><div className="t-table" data-game={game.id} data-page={page} style={game.theme as CSSProperties}>{children}</div></Whole>;
+}
+
+/** A game's drawing that trips must not leave a blank page: it says so, and loading the page again brings the match back. */
+class Whole extends Component<{ children: ReactNode }, { tripped: boolean }> {
+  state = { tripped: false };
+  static getDerivedStateFromError = () => ({ tripped: true });
+  componentDidCatch() {
+    void anewIfOld(); // an older page may not know what a newer server tells it
+  }
+  render() {
+    if (!this.state.tripped) return this.props.children;
+    return <Plain title="The table tripped. Your match is kept."><button type="button" className="t-button t-main" onClick={() => location.reload()}>Pick it up</button></Plain>;
+  }
 }
 
 /** A page with one thing to say and the ways on. */

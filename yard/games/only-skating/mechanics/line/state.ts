@@ -1,12 +1,14 @@
 // The line's fight state made and emptied (synthesis 9.1). Unit `line-bar`.
 
 import type { CardUid, EncSim } from "../../../../packages/core/src/index.ts";
+import { caseDef } from "../../../../packages/core/src/index.ts";
 import { part } from "../../content/keys.ts";
-import type { Bar, CaseLine, LineRun, LineState } from "../types.ts";
+import type { Bar, CaseLine, LineRun, LineState, Remembered } from "../types.ts";
 import { KINDS, emptyBar } from "../types.ts";
 import { refusedNext, tallyAfter } from "./boards.ts";
 import { NO_COMPANY, lineStarts, noCompany } from "./company.ts";
 import { caseLineOf } from "./data.ts";
+import { spotStarts } from "./spots.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** The spot of a fight whose case names none (the check names it): a floor, the plainest ground, of spin. */
@@ -48,7 +50,8 @@ export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
     noSaves: false,
     wipedOut: false,
     deathGrip: { armed: false, spent: false },
-    spot: { shape: kase.spot, kinds: [...kase.kinds], ultimate, bonus: true },
+    spot: { shape: kase.spot, kinds: [...kase.kinds], ultimate, bonus: kase.trick === undefined && kase.bare !== true, ...(kase.bare === true ? { bare: true as const } : {}), trick: spotStarts(kase) },
+    marks: kept?.marks?.act === es.run.act ? kept.marks : { act: es.run.act, of: {} },
     grabbedBy: null,
     roped: false,
     whistled: false,
@@ -61,6 +64,7 @@ export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
     mostTaken: [],
     gotUp: [],
     keptDown: [],
+    keeps: false,
     biggestOn: [],
     called: null,
     receiver: false,
@@ -88,10 +92,19 @@ export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
     did: emptyBar(),
     didMost: null,
     mostTricks: 0,
+    ...(kept?.record === undefined ? {} : { record: kept.record }),
+    firsts: [],
   };
 }
 
-/** What the run keeps of the line as a fight closes: under Long Ride Home, the bar it was won with; the Notched Deck's points; what whoever came with her has done; how many times over the last landing that won a fight could have won it all; and what the run counts of its tricks and is refused next (`boards.ts`). Null for nothing. */
+/** What the run remembers of her landings once this fight is over: the biggest at an ordinary one, and how she began the last she landed in. */
+function remembered(es: EncSim, s: LineState | null, before: Remembered | undefined): Remembered | undefined {
+  if (s === null || s.landings === 0) return before;
+  const top = caseDef(es.game.content, es.enc.caseId).tier === "normal" ? Math.max(0, ...s.biggestOn) : 0;
+  return { best: Math.max(before?.best ?? 0, top), firsts: (s.firsts ?? []).length > 0 ? s.firsts! : (before?.firsts ?? []) };
+}
+
+/** What the run keeps of the line as a fight closes: under Long Ride Home, the bar it was won with; the Notched Deck's points; what whoever came with her has done; the marks the act's spots have left her with; how many times over the last landing that won a fight could have won it all; and what the run counts of its tricks and is refused next (`boards.ts`). Null for nothing. */
 export function keepLine(es: EncSim, s: LineState | null, before: LineRun | null): LineRun | null {
   // A copy the Wood Chipper made has its card's points, and is gone with the fight.
   const notches = Object.fromEntries(Object.entries(s?.notches ?? before?.notches ?? {}).filter(([uid]) => s?.chips?.includes(Number(uid)) !== true));
@@ -99,7 +112,10 @@ export function keepLine(es: EncSim, s: LineState | null, before: LineRun | null
   const company = s?.company ?? before?.company ?? NO_COMPANY;
   const over = s?.over ?? before?.over ?? null;
   const tally = tallyAfter(es, s, before?.tally);
-  return bar === null && Object.keys(notches).length === 0 && noCompany(company) && over === null && tally === undefined ? null : { bar, notches, company, over, ...(tally === undefined ? {} : { tally }), ...refusedNext(es, s) };
+  const held = s?.marks ?? before?.marks;
+  const marks = held === undefined || Object.keys(held.of).length === 0 ? {} : { marks: held };
+  const record = remembered(es, s, before?.record);
+  return bar === null && Object.keys(notches).length === 0 && noCompany(company) && over === null && tally === undefined && Object.keys(marks).length === 0 && record === undefined ? null : { bar, notches, company, over, ...(tally === undefined ? {} : { tally }), ...refusedNext(es, s), ...marks, ...(record === undefined ? {} : { record }) };
 }
 
 /** A Stash made a double of one of her cards: it has the points that card has gained for good, and is free if that one is the Inspector's. */

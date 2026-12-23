@@ -17,9 +17,11 @@ Most of what a player gets comes with nothing written. The rest is one field, on
 | A hand that is read from a chair, its pictures kept | `roomyRow` and `textLeast` | [pages.md](pages.md) |
 | Wins in a row, his best, his last runs and what beat him | `runSaid`, and three small components on pages the game draws itself | [pages.md](pages.md) |
 | The title and the new-run page before the script has come | nothing, while the page can be drawn in Node | [pages.md](pages.md) |
+| A new run on the newest build, in a tab he left open too | nothing | [pages.md](pages.md) |
 | Pictures no larger than they are drawn, fetched before they are needed | `sent` and `nextPictures`, or nothing | [pages.md](pages.md) |
 | Nine sounds and a track in a game with none of its own | `audio` | [sound.md](sound.md) |
 | A figure that makes a move of its own | `animate` and `plays` on the stage's cast | [moves.md](moves.md) |
+| One page fades into the next, the page that comes live at once; a turn in the game's own manner | nothing, or `turn` and the game's own sheet | [turns.md](turns.md) |
 | A run goes on in the next build, in the middle of a fight too; one no build can open yet is set aside, not written over | `anyBuild` in the pack, `migrateSave` in the engine; a higher `schema` when the state's shape changes | `src/engine.ts` |
 | UNDO as a word, Command+Z, play again in one press, Escape shuts what is open | nothing | |
 

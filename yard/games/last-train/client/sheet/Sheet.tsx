@@ -32,7 +32,7 @@ import { useTaught } from "../taught.tsx";
 import { Line, Pencil, Ring, Track, mix, n1 } from "./draw.tsx";
 import { landInks } from "./skin.ts";
 import type { Laid, Place, Pt, StopState, Stood, Turn, Way, Ways } from "./layout.ts";
-import { RUN, YARD, alongWay, chartKey, clamp, hash, joined, keyTo, layOut, onFrom, ownWays, plotted, settled, standing, takenOf, waysAhead, waysTo, wentTo } from "./layout.ts";
+import { RUN, YARD, alongWay, chartKey, clamp, hash, joined, keyTo, layOut, onFrom, ownWays, plotted, ranMs, settled, standing, takenOf, waysAhead, waysTo, wentTo } from "./layout.ts";
 import { Land } from "./land.tsx";
 import { Engine, StopPicture } from "./pictures.tsx";
 import { askedBox, boardBox, plateOf, pressBox, slipOf, titleOf } from "./press.ts";
@@ -550,7 +550,7 @@ function useRun(on: boolean): number {
   useEffect(() => {
     if (!on) return set(0);
     let frame = requestAnimationFrame(function tick() {
-      set(Math.min(RUN.all, store.replayer.progress()?.t ?? 0));
+      set(ranMs(store.replayer.progress()));
       frame = requestAnimationFrame(tick);
     });
     return () => cancelAnimationFrame(frame);
