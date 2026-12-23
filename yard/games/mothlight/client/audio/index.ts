@@ -4,6 +4,7 @@
 import type { GameAudio } from "../../../../packages/shell/src/game.ts";
 import type { MothObs, Shape } from "../engine.tsx";
 import { weightOf } from "../table.tsx";
+import { beats, heartHeard } from "./hurt.ts";
 import { BEDS, SOUNDS } from "./table.ts";
 import type { BedName } from "./table.ts";
 
@@ -44,6 +45,11 @@ export const audio: GameAudio<Shape> = {
   },
   // A keeper's music is ready long before he is: some seconds' drawing, done while the act's first fights are played.
   soon: (_, at) => (at.act === null ? [] : [seaOf(at.act), ...(at.act === 2 ? ["hymn"] : []), "cove", `keeper.${actOf(at.act)}`, `keeper.${actOf(at.act)}.late`]),
+  // Called at every change of the page. The page's loops stand down for nothing here; it is the heart that is told.
+  hush: (page, obs, model) => {
+    beats(model !== null && heartHeard(page, obs, model.view), model?.shell.settings ?? null);
+    return 0;
+  },
   // A fight begun and a fight ended have their own.
   page: (from, to) => (to === "fight" || from === "fight" || to === "ending" ? null : { sound: "page" }),
   // What the mouse goes over is only just heard; a press, a card taken up and a thing that does not give are felt.
