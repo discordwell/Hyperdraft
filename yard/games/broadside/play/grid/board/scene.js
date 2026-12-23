@@ -218,7 +218,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   }
   /** What is on its way to her, and in how many turns: [{ id, by, kind, in, cells, at }], as a toy's `see` gives it in `falls` (README.md). */
   /** ice pressed up, on these cells; left: those of them where it still stands when the turn is over */
-  const heaps = (cells, left) => ridges.stand(cells.map(flat), left?.map(flat), S)
+  const heaps = (cells, left, way) => ridges.stand(cells.map(flat), left?.map(flat), way) // way: which way it moves at the end of the turn
   /** the dark mass of act 3, on its middle; null: there is none */
   const mass = (at) => massAt(space, at && flat(at), S)
   const falls = (list = []) => blows.coming(list.map((q) => { const p = on.get(q.by); return { ...q, at: flat(q.at), pts: q.cells.map(flat), from: p ? [p.at0.x, p.at0.z] : null } }))

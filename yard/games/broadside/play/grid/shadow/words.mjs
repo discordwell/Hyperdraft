@@ -1,6 +1,7 @@
 // The words of the game: ../names/shadow.json, with the color of each card. brief: one sentence, true by itself, for the face of the card; text: the whole rule. short: the name where there is little room.
 import given from '../names/shadow.json' with { type: 'json' }
 import { CARDS, plain } from './cards.mjs'
+import { RULES } from './core.mjs'
 import { INK } from '../pieces/palette.js'
 
 const toneOf = (K) => (K.order ? INK.order : !K.ship ? INK.ordnance : K.fly ? INK.craft : INK.escort)
@@ -15,7 +16,7 @@ const cards = Object.fromEntries(Object.entries(CARDS).map(([id, K]) => {
   return [id, { name, text: K.of ? drilled : text, brief: K.of ? drilledBrief : brief, goes, tone: toneOf(K), pic: plain(id), cost: K.cost, ...(short && { short }), ...(K.of && { drilled: true }) }]
 }))
 export const WORDS = {
-  title: given.title, when: ['This turn', 'Next turn', 'The turn after'], hull: 'hull', hullOne: 'hull', first: given.first, offer: given.offer, turn: given.turn, match: given.match, // match: what is new against a captain
+  title: given.title, when: ['This turn', 'Next turn', 'The turn after'], hull: 'hull', hullOne: 'hull', first: given.first, offer: given.offer, turn: given.turn, match: given.match.map((l) => l.replace('{ram}', RULES.ram).replaceAll('{cost}', RULES.ramCost)), // match: what is new against a captain
   decks: Object.fromEntries(given.decks.map((d) => [d.id, d.name])), about: Object.fromEntries(given.decks.map((d) => [d.id, d.text])),
   cards, parts: given.parts, ground: given.ground, // ground: of each act, in a sentence
   ran: (q) => (q.length === 1 ? `the ${q[0].name} breaks off: you win` : 'they break off: you win'),
