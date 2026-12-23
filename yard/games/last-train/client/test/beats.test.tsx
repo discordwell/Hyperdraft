@@ -9,10 +9,9 @@
 import { describe, expect, it } from "vitest";
 import type { CardUid, Game, GameState, RngKey } from "../../../../packages/core/src/index.ts";
 import { SCHEMA, contentHash, createLog, encounterKey, initialRun, rngKeys, seed, startEncounter } from "../../../../packages/core/src/index.ts";
-import type { ActionKey, Beat, Block, Cue } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, Beat, Block, Cue, MotionLevel } from "../../../../packages/shell/src/game.ts";
 import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
-import { STAMP } from "../../../../packages/shell/src/stage/timing.ts";
 import { seedsOf } from "../../../../packages/sim/src/index.ts";
 import { ROOMS } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
@@ -50,13 +49,13 @@ function fightStart(g: Game, key: FightKey): LtState {
 type Stepped = { readonly state: LtState; readonly laid: readonly Laid<Shape>[] };
 
 /** One step by key, its replay laid out at light motion, at Normal, as the page plays it. */
-function stepLaid(s: LtState, key: string): Stepped {
+function stepLaid(s: LtState, key: string, level: MotionLevel = "light"): Stepped {
   const before = engine.observe(s);
   const r = engine.step(s, key as ActionKey);
   if (!r.ok) throw new Error(`${key} was refused: ${r.reason}`);
   const after = engine.observe(r.state);
   const shown = engine.shown(r.log, before, after);
-  const laid = layoutReplay<Shape>(engine.present(s), { shown, panels: [] }, { engine, cues, obs: after, before, timing: { level: "light", reach: () => 0 } }, "normal").cues;
+  const laid = layoutReplay<Shape>(engine.present(s), { shown, panels: [] }, { engine, cues, obs: after, before, timing: { level, reach: () => 0 } }, "normal").cues;
   return { state: r.state, laid };
 }
 
@@ -272,16 +271,19 @@ describe("a foe's coming on", () => {
 describe("a foe who comes aboard", () => {
   const BOARDS_AT = Object.entries(ROOMS).filter(([, room]) => room.some((kind) => /"board"|"?board:/.test(JSON.stringify(game.content.enemies[kind as keyof typeof game.content.enemies]))));
 
-  it("lands his blow as he goes, and is told no more of until he stands there", () => {
+  // Regression (seen on a film, 2026-12-23): with Motion off he stood aboard as his blow landed, and his boots were heard
+  // 130 ms after his Strength, at the end of a way there that was not to be seen.
+  it.each(["light", "off"] as const)("lands his blow as he goes, and is told no more of until he stands there (motion %s)", (level) => {
+    const there = level === "off" ? { after: 0, leaps: 0 } : BOARDS;
     const seen = { blows: 0, strong: 0 };
     for (const [key] of BOARDS_AT) {
       // Three cards laid on the train, and turns ended.
       let { state: s } = steps(fightStart(game, key as FightKey), [HB[0], BR[0], BR[1]].map((card, i) => layKey({ card, flatcar: i + 1 }) as string));
       for (let turn = 0; turn < 4 && engine.observe(s).inner.screen.view === "encounter"; turn++) {
-        const { state, laid } = stepLaid(s, engine.observe(s).inner.legal.map((l) => l.key as string).find((k) => k.startsWith("endTurn:"))!);
+        const { state, laid } = stepLaid(s, engine.observe(s).inner.legal.map((l) => l.key as string).find((k) => k.startsWith("endTurn:"))!, level);
         s = state;
-        const acts = laid.flatMap((c) => (c.cue.t === "event" ? [{ at: c.at, e: c.cue.event as { readonly e: string; readonly ev?: string; readonly about?: { readonly foe?: number }; readonly unit?: { readonly uid?: number } }, within: c.cue.within.at(-1) }] : []));
-        for (const [n, { at, e, within }] of acts.entries()) {
+        const acts = laid.flatMap((c) => (c.cue.t === "event" ? [{ at: c.at, boots: c.beats.flatMap((b) => (b.beat === "sound" && b.sound === "wood.0" ? [c.at + (b.after ?? 0)] : [])), e: c.cue.event as { readonly e: string; readonly ev?: string; readonly about?: { readonly foe?: number }; readonly unit?: { readonly uid?: number } }, within: c.cue.within.at(-1) }] : []));
+        for (const [n, { at, boots, e, within }] of acts.entries()) {
           if (e.ev !== "board") continue;
           const rest = acts.slice(n + 1).filter((x) => x.within === within);
           const blows = rest.filter((x) => ["hit", "soak", "through"].includes(x.e.e));
@@ -290,9 +292,11 @@ describe("a foe who comes aboard", () => {
             seen.blows++;
             expect(blows[0]!.at, `${key}: his blow`).toBe(at);
           }
+          const lands = blows.length === 0 ? at + there.leaps : blows.at(-1)!.at + there.after;
+          expect(blows.length === 0 ? boots : blows.at(-1)!.boots, `${key}: his boots`).toEqual([lands]);
           if (strong === undefined) continue;
           seen.strong++;
-          expect(strong.at + STAMP.land, `${key}: his Strength`).toBeGreaterThanOrEqual(blows.length === 0 ? at + BOARDS.leaps : blows.at(-1)!.at + BOARDS.after);
+          expect(strong.at, `${key}: his Strength`).toBeGreaterThanOrEqual(lands);
         }
       }
     }
