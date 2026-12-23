@@ -63,11 +63,14 @@ def play(seed, lists, numbers, first, level):
         name, make = FIELD.get(k, (k.split()[-1].lower(), lambda n: n))
         setattr(C.CARDS[card], name, make(numbers[k]) if k in numbers else AS_SERVED[k])
     f = C.new_floor(seed, tuple([C.CARDS[c] for c, n in x.items() for _ in range(n)] for _, x in lists), first)
-    ms = [mind(level or 'hard', i, seed * 2 + 1 + i) for i in (0, 1)]; last = None; k = 0; t = time.process_time()
+    ms = [mind(level or 'hard', i, seed * 2 + 1 + i) for i in (0, 1)]; last = None; k = 0; t = time.process_time(); played = [set(), set()]; seen = [set(), set()]
     while f.winner is None and f.turn < 120 and k < 3000:
         i = C.to_move(f); k += 1; m, cl = ms[i]; late = None
         if cl:
             if i != last: cl[0].begin()
             until = cl[0]() + cl[1]; late = lambda: cl[0]() > until
-        last = i; mv = m.move(f, late); why = C.apply(f, mv); assert why is None, (mv, why); f.log = []
-    return dict(w=f.winner, turn=f.turn, t=round(time.process_time() - t, 2))
+        last = i; mv = m.move(f, late)
+        for j in (0, 1): seen[j].update(c.name for _, c in f.seats[j].hand)
+        if mv[0] == 'play': played[i].add(next(c for x, c in f.seats[i].hand if x == mv[1]).name)
+        why = C.apply(f, mv); assert why is None, (mv, why); f.log = []
+    return dict(w=f.winner, turn=f.turn, t=round(time.process_time() - t, 2), played=[sorted(x) for x in played], seen=[sorted(x) for x in seen])

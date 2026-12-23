@@ -12,6 +12,7 @@ fast cloud tells what changes do and slower matches of the served lists where th
   --hold           hold a fifth of the drawn rows back: does the fit foretell them better than the plain table?
   --worth          what each change is worth, in points of 100 at an even pairing, +- its margin; then against each deck
   --pick OUT.json  search the changes with the worst pairing nearest to even, for several prices of a change; the one of --price is written
+  --test ROWS      rows the fit has not seen (the pick played for proof): what was foretold, what was played, and which is nearer
   --price 0.004    what one changed card or number costs, as a share           --most 4  swaps a deck at most
   --show PICK.json foretell the table of this pick       --from PICK.json  the search starts there      --ban NAME,NAME  never these"""
 import argparse, json, math, random, sys
@@ -21,7 +22,7 @@ from cloud import game, reach
 import numpy as np
 
 q = argparse.ArgumentParser(); q.add_argument('game'); q.add_argument('rows', nargs='+')
-for k, v in dict(main='', like='', beside='', pick='', price=.004, most=4, show='', ban='', seed=1).items(): q.add_argument('--' + k, type=type(v), default=v)
+for k, v in dict(main='', like='', beside='', pick='', price=.004, most=4, show='', test='', ban='', seed=1).items(): q.add_argument('--' + k, type=type(v), default=v)
 q.add_argument('--from', dest='start', default=''); q.add_argument('--hold', action='store_true'); q.add_argument('--worth', action='store_true')
 
 
@@ -177,7 +178,15 @@ if __name__ == '__main__':
     def tables(pick):
         told(*fit.table(T, pick), D)
         for level, f2, T2 in besides: print('   and at', level); told(*f2.table(T2, pick), D)
-    if o.show or not o.pick: pick = json.load(open(o.show)) if o.show else dict(decks={}, numbers={}); print('\nThe table with', words(G, pick)); tables(pick)
+    if o.test:
+        rows = [r for r in map(json.loads, open(o.test)) if 'err' not in r and r['w'] in (0, 1)]; plain = Fit(G, [r for r in every if r['level'] == main and not (r['da'] or r['db'] or r['num'])], main, plain=True); x = plain.loss(rows) - fit.loss(rows)
+        print(f'\n{o.test}: {len(rows)} matches the fit has not seen; it foretells them better than the table of the served lists by {1000 * x.mean():.1f} +-{1960 * x.std() / len(x) ** .5:.1f} thousandths a match'); cell = {}
+        for r in rows:
+            a, b, da, db, w = (r['a'], r['b'], r['da'], r['db'], r['w'] == 0) if D.index(r['a']) < D.index(r['b']) else (r['b'], r['a'], r['db'], r['da'], r['w'] == 1); c = cell.setdefault((a, b, json.dumps([da, db, r['num']])), [0, 0]); c[0] += w; c[1] += 1
+        for (a, b, k), (w, n) in sorted(cell.items(), key=lambda x: (D.index(x[0][0]), D.index(x[0][1]))):
+            da, db, num = json.loads(k); P, p = fit.table(T, dict(decks={a: da, b: db}, numbers=num)); i = P.index((a, b)); s = 1 / (1 + math.exp(-plain.t[plain.at['pair', a, b]]))
+            if n >= 10: print(f'  {a:16}{b:16}served {100 * s:3.0f}   foretold {100 * p[:, i].mean():3.0f} +-{196 * p[:, i].std():<3.0f} played {100 * w / n:3.0f} +-{196 * (w / n * (1 - w / n) / n) ** .5:<3.0f}of {n}')
+    if o.show or not (o.pick or o.test): pick = json.load(open(o.show)) if o.show else dict(decks={}, numbers={}); print('\nThe table with', words(G, pick)); tables(pick)
     if o.pick:
         start = json.load(open(o.start)) if o.start else dict(decks={}, numbers={}); ban = set(filter(None, o.ban.split(',')))
         for price in sorted({.001, .002, .004, .008, .015, o.price}):

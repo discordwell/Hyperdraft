@@ -12,27 +12,21 @@ DECKS = {d.name: dict(Counter(d.main)) for d in SERVED.values()}
 NUMBERS = {}                                       # printed cards: no number is ever changed
 # Two copies of a card move at a time, which tells four times as much as one. Of a card that the served decks hold only one of
 # (Pot of Greed, Mirror Force, Black Luster Soldier ..) or that the lists of 2005 held at one (Lightning Vortex) no deck gets a second.
+# These are the choices of the second cloud: those that point the right way. The first (~/lab/ygo/even/yugioh.c1.py) had 9 out and 8 in for
+# every deck, half of each two copies; wide.py beside it is a scan of all cards that might fit, at Regular.
 OUT = {
-    "Warriors": {"The A. Forces": 2, "Command Knight": 2, "Elemental HERO Wildheart": 2, "Warrior Lady of the Wasteland": 2, "Goblin Attack Force": 2,
-                 "Don Zaloog": 2, "Sakuretsu Armor": 2, "Bottomless Trap Hole": 2, "Smashing Ground": 2},
-    "Goat Control": {"Sakuretsu Armor": 2, "Dekoichi the Battlechanted Locomotive": 2, "Spirit Reaper": 2, "Magician of Faith": 2, "Nobleman of Crossout": 2,
-                     "Metamorphosis": 1, "Scapegoat": 1, "Man-Eater Bug": 1, "Solemn Judgment": 1, "Bottomless Trap Hole": 1},
-    "Monarchs": {"Mystic Tomato": 2, "Gravekeeper's Guard": 2, "Dekoichi the Battlechanted Locomotive": 2, "Soul Exchange": 2, "Enemy Controller": 2,
-                 "Brain Control": 2, "Raiza the Storm Monarch": 2},
-    "Burn": {"Des Koala": 2, "Giant Germ": 2, "Solar Flare Dragon": 2, "Dimension Wall": 2, "Chain Strike": 2, "Poison of the Old Man": 2, "Stealth Bird": 1,
-             "Lava Golem": 1, "Just Desserts": 1, "Secret Barrel": 1, "Ojama Trio": 1, "Wave-Motion Cannon": 1},
-    "Dragons": {"Cards of Consonance": 2, "Trade-In": 2, "Ancient Rules": 2, "Decoy Dragon": 2, "Stamping Destruction": 2, "Masked Dragon": 2, "Blizzard Dragon": 2,
-                "Spear Dragon": 2, "Dragon's Mirror": 1},
+    "Warriors": {"Don Zaloog": 2, "Warrior Lady of the Wasteland": 2, "Command Knight": 2, "Elemental HERO Wildheart": 1},
+    "Goat Control": {"Spirit Reaper": 2, "Sakuretsu Armor": 2, "Solemn Judgment": 1, "Dust Tornado": 1, "Man-Eater Bug": 1, "Bottomless Trap Hole": 1},
+    "Monarchs": {"Raiza the Storm Monarch": 2, "Cyber Dragon": 1, "Mobius the Frost Monarch": 1, "Brain Control": 1, "Dekoichi the Battlechanted Locomotive": 2},
+    "Burn": {"Just Desserts": 1, "Stealth Bird": 1, "Des Koala": 2, "Dimension Wall": 2, "Chain Strike": 2, "Giant Germ": 2},
+    "Dragons": {"Decoy Dragon": 2, "Stamping Destruction": 2, "Exploder Dragon": 1, "Bottomless Trap Hole": 1, "Dragon's Mirror": 1},
 }
 IN = {
-    "Warriors": {"Blade Knight": 2, "Obnoxious Celtic Guard": 2, "Mataza the Zapper": 2, "Mystic Swordsman LV2": 2, "Amazoness Swords Woman": 2,
-                 "My Body as a Shield": 2, "Enemy Controller": 2, "Nobleman of Crossout": 1, "Smashing Ground": 1, "Bottomless Trap Hole": 1},
-    "Goat Control": {"Dust Tornado": 2, "Enemy Controller": 2, "Smashing Ground": 2, "Tsukuyomi": 2, "Blade Knight": 2, "Mystic Swordsman LV2": 2, "Cannon Soldier": 2},
-    "Monarchs": {"Cyber Dragon": 2, "Smashing Ground": 2, "Compulsory Evacuation Device": 2, "Nobleman of Crossout": 2, "Dust Tornado": 2, "Magician of Faith": 2,
-                 "Caius the Shadow Monarch": 1, "Thestalos the Firestorm Monarch": 1},
-    "Burn": {"Marshmallon": 2, "Cannon Soldier": 2, "Nightmare Wheel": 2, "Compulsory Evacuation Device": 2, "Sakuretsu Armor": 2, "Book of Moon": 2, "Waboku": 2},
-    "Dragons": {"Smashing Ground": 2, "Sakuretsu Armor": 2, "Bottomless Trap Hole": 2, "Exploder Dragon": 2, "Enemy Controller": 2, "Mystical Space Typhoon": 2,
-                "Nobleman of Crossout": 2, "Luster Dragon": 1, "Lightning Vortex": 1},
+    "Warriors": {"Smashing Ground": 1, "Sakuretsu Armor": 1, "Nobleman of Crossout": 1, "Bottomless Trap Hole": 1, "Amazoness Swords Woman": 1, "Elemental HERO Stratos": 1},
+    "Goat Control": {"Blade Knight": 2, "Smashing Ground": 2, "Magician of Faith": 1, "Dekoichi the Battlechanted Locomotive": 1, "Cannon Soldier": 2},
+    "Monarchs": {"Enemy Controller": 1, "Soul Exchange": 1, "Smashing Ground": 2, "Magician of Faith": 2, "Gravekeeper's Guard": 1, "Compulsory Evacuation Device": 2},
+    "Burn": {"Sakuretsu Armor": 2, "Cannon Soldier": 2, "Compulsory Evacuation Device": 2, "Book of Moon": 2},
+    "Dragons": {"Nobleman of Crossout": 2, "Trade-In": 1, "Ancient Rules": 1, "Luster Dragon": 1, "Spear Dragon": 1, "Cards of Consonance": 1},
 }
 
 

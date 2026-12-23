@@ -1,0 +1,111 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Riverpyre Verge, Stock Up, Spell Snare, Hallowed Fountain, Stock Up, Hallowed Fountain, Jeskai Revelation
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Riverpyre Verge, Stock Up, Spell Snare, Hallowed Fountain, Stock Up, Hallowed Fountain, Jeskai Revelation
+   B: 20 life, 0 lands (0 up), [] [] hand: Qarsi Revenant, Gloomlake Verge, Doomsday Excruciator, Watery Grave, Swamp, Qarsi Revenant, Swamp
+  A MAIN      main     => Play Hallowed Fountain  (0.02s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Pay 2 life  (0.01s)
+--- turn 2 (B)
+   A: 18 life, 1 lands (1 up), [] [] hand: Riverpyre Verge, Stock Up, Spell Snare, Stock Up, Hallowed Fountain, Jeskai Revelation
+   B: 20 life, 0 lands (0 up), [] [] hand: Qarsi Revenant, Gloomlake Verge, Doomsday Excruciator, Watery Grave, Swamp, Qarsi Revenant, Swamp, Undercity Sewers
+  B MAIN      main     => Play Watery Grave  (0.02s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Tapped  (0.01s)
+--- turn 3 (A)
+   A: 18 life, 1 lands (1 up), [] [] hand: Riverpyre Verge, Stock Up, Spell Snare, Stock Up, Hallowed Fountain, Jeskai Revelation, Jeskai Revelation
+   B: 20 life, 1 lands (0 up), [] [] hand: Qarsi Revenant, Gloomlake Verge, Doomsday Excruciator, Swamp, Qarsi Revenant, Swamp, Undercity Sewers
+  A MAIN      main     => Play Riverpyre Verge  (0.02s)
+--- turn 4 (B)
+   A: 18 life, 2 lands (2 up), [] [] hand: Stock Up, Spell Snare, Stock Up, Hallowed Fountain, Jeskai Revelation, Jeskai Revelation
+   B: 20 life, 1 lands (1 up), [] [] hand: Qarsi Revenant, Gloomlake Verge, Doomsday Excruciator, Swamp, Qarsi Revenant, Swamp, Undercity Sewers, Watery Grave
+  B MAIN      main     => Play Undercity Sewers  (0.02s)
+  B MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => None  (0.00s)
+--- turn 5 (A)
+   A: 18 life, 2 lands (2 up), [] [] hand: Stock Up, Spell Snare, Stock Up, Hallowed Fountain, Jeskai Revelation, Jeskai Revelation, Steam Vents
+   B: 20 life, 2 lands (1 up), [] [] hand: Qarsi Revenant, Gloomlake Verge, Doomsday Excruciator, Swamp, Qarsi Revenant, Swamp, Watery Grave
+  A MAIN      main     => Play Hallowed Fountain  (0.06s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Pay 2 life  (0.03s)
+  A MAIN      main     => Cast Stock Up  (0.00s)
+  A MAIN      target   target: Stock Up: put two of these into your hand (the res => Get Lost, Consult the Star Charts  (0.04s)
+--- turn 6 (B)
+   A: 16 life, 3 lands (0 up), [] [] hand: Spell Snare, Stock Up, Jeskai Revelation, Jeskai Revelation, Steam Vents, Get Lost, Consult the Star Charts
+   B: 20 life, 2 lands (2 up), [] [] hand: Qarsi Revenant, Gloomlake Verge, Doomsday Excruciator, Swamp, Qarsi Revenant, Swamp, Watery Grave, Qarsi Revenant
+  B MAIN      main     => Play Gloomlake Verge  (0.05s)
+  B MAIN      main     => Cast Qarsi Revenant  (0.00s)
+--- turn 7 (A)
+   A: 16 life, 3 lands (3 up), [] [] hand: Spell Snare, Stock Up, Jeskai Revelation, Jeskai Revelation, Steam Vents, Get Lost, Consult the Star Charts
+   B: 20 life, 3 lands (0 up), [Qarsi Revenant 3/3] [] hand: Doomsday Excruciator, Swamp, Qarsi Revenant, Swamp, Watery Grave, Qarsi Revenant
+  A MAIN      main     => Play Steam Vents  (0.05s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Tapped  (0.07s)
+  A MAIN      main     => Cast Get Lost → Qarsi Revenant  (0.04s)
+--- turn 8 (B)
+   A: 16 life, 4 lands (1 up), [] [] hand: Spell Snare, Stock Up, Jeskai Revelation, Jeskai Revelation, Consult the Star Charts, Get Lost
+   B: 20 life, 3 lands (3 up), [] ['Map', 'Map'] hand: Doomsday Excruciator, Swamp, Qarsi Revenant, Swamp, Watery Grave, Qarsi Revenant, Watery Grave
+  B MAIN      main     => Play Swamp  (0.06s)
+  B MAIN      main     => Cast Qarsi Revenant  (0.00s)
+  B MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Qarsi Revenant  (0.00s)
+  B MAIN      choice   explore: Qarsi Revenant explores: Bitter Triumph is on top  => Leave Bitter Triumph on top  (0.01s)
+--- turn 9 (A)
+   A: 16 life, 4 lands (4 up), [] [] hand: Spell Snare, Stock Up, Jeskai Revelation, Jeskai Revelation, Consult the Star Charts, Get Lost
+   B: 20 life, 4 lands (0 up), [Qarsi Revenant 4/4] ['Map'] hand: Doomsday Excruciator, Swamp, Watery Grave, Qarsi Revenant, Watery Grave
+  A MAIN      main     => Cast Stock Up  (0.07s)
+  A MAIN      target   target: Stock Up: put two of these into your hand (the res => Quantum Riddler, Quantum Riddler  (0.35s)
+  A MAIN      main     => Play Floodfarm Verge  (0.04s)
+  A MAIN      main     => Cast Get Lost → Qarsi Revenant  (0.00s)
+--- turn 10 (B)
+   A: 16 life, 5 lands (0 up), [] [] hand: Spell Snare, Jeskai Revelation, Jeskai Revelation, Consult the Star Charts, Quantum Riddler, Quantum Riddler
+   B: 20 life, 4 lands (4 up), [] ['Map', 'Map', 'Map'] hand: Doomsday Excruciator, Swamp, Watery Grave, Qarsi Revenant, Watery Grave, Bitter Triumph
+  B MAIN      main     => Play Swamp  (0.18s)
+  B MAIN      main     => Cast Qarsi Revenant  (0.00s)
+  B MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Qarsi Revenant  (0.00s)
+  B MAIN      choice   explore: Qarsi Revenant explores: Shoot the Sheriff is on t => Leave Shoot the Sheriff on top  (0.03s)
+  B MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Qarsi Revenant  (0.02s)
+  B MAIN      choice   explore: Qarsi Revenant explores: Shoot the Sheriff is on t => Leave Shoot the Sheriff on top  (0.01s)
+--- turn 11 (A)
+   A: 16 life, 5 lands (5 up), [] [] hand: Spell Snare, Jeskai Revelation, Jeskai Revelation, Consult the Star Charts, Quantum Riddler, Quantum Riddler
+   B: 20 life, 5 lands (0 up), [Qarsi Revenant 5/5] ['Map'] hand: Doomsday Excruciator, Watery Grave, Watery Grave, Bitter Triumph
+  A MAIN      main     => Cast Quantum Riddler  (0.04s)
+--- turn 12 (B)
+   A: 16 life, 5 lands (0 up), [Quantum Riddler 4/6] [] hand: Spell Snare, Jeskai Revelation, Jeskai Revelation, Consult the Star Charts, Quantum Riddler, Consult the Star Charts, Stock Up
+   B: 20 life, 5 lands (5 up), [Qarsi Revenant 5/5] ['Map'] hand: Doomsday Excruciator, Watery Grave, Watery Grave, Bitter Triumph
+  B MAIN      main     => Play Watery Grave  (0.41s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Tapped  (0.92s)
+  B MAIN      main     => Cast Shoot the Sheriff → Quantum Riddler  (0.44s)
+  B MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Qarsi Revenant  (0.00s)
+  B MAIN      main     => Pass  (0.05s)
+  B DECLARE_A attack   => Qarsi Revenant → P1  (0.00s)
+  B MAIN      main     => Pass  (0.05s)
+--- turn 13 (A)
+   A: 11 life, 5 lands (5 up), [] [] hand: Spell Snare, Jeskai Revelation, Jeskai Revelation, Consult the Star Charts, Quantum Riddler, Consult the Star Charts, Stock Up
+   B: 25 life, 6 lands (2 up), [Qarsi Revenant 5/5t] [] hand: Doomsday Excruciator, Watery Grave, Bitter Triumph, Gloomlake Verge
+  A MAIN      main     => Cast Quantum Riddler  (0.13s)
+  A MAIN      main     => Play Meticulous Archive  (0.03s)
+  A MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => Sunbillow Verge  (0.00s)
+  B END_STEP  respond  => Cast Bitter Triumph (choose one (discard a card / pay 3 life)) → Quantum Riddler  (0.06s)
+  B END_STEP  choice   additional_cost_or: Choose an additional cost to cast Bitter Triumph => discard a card  (0.03s)
+  B END_STEP  choice   discard: Additional cost: discard 1 card(s) to cast Bitter  => Watery Grave  (0.02s)
+--- turn 14 (B)
+   A: 11 life, 6 lands (0 up), [] [] hand: Spell Snare, Jeskai Revelation, Jeskai Revelation, Consult the Star Charts, Consult the Star Charts, Stock Up, Sunbillow Verge
+   B: 25 life, 6 lands (6 up), [Qarsi Revenant 5/5] [] hand: Doomsday Excruciator, Gloomlake Verge, Restless Reef
+  B MAIN      main     => Play Restless Reef  (0.24s)
+  B MAIN      main     => Cast Doomsday Excruciator  (0.00s)
+  B DECLARE_A attack   => Qarsi Revenant → P1  (0.00s)
+--- turn 15 (A)
+   A: 6 life, 6 lands (6 up), [] [] hand: Spell Snare, Jeskai Revelation, Jeskai Revelation, Consult the Star Charts, Consult the Star Charts, Stock Up, Sunbillow Verge
+   B: 30 life, 7 lands (0 up), [Qarsi Revenant 5/5t; Doomsday Excruciator 6/6] [] hand: Gloomlake Verge
+  A MAIN      main     => Play Sunbillow Verge  (0.25s)
+  A MAIN      main     => Cast Jeskai Revelation → Qarsi Revenant, Doomsday Excruciator  (0.01s)
+  A CLEANUP   choice   discard: discard a card => Plains  (0.04s)
+--- turn 16 (B)
+   A: 10 life, 7 lands (0 up), [Monk 1/1; Monk 1/1] [] hand: Spell Snare, Jeskai Revelation, Consult the Star Charts, Consult the Star Charts, Stock Up, Mountain, Floodfarm Verge
+   B: 30 life, 7 lands (7 up), [Doomsday Excruciator 6/6] [] hand: Gloomlake Verge, Qarsi Revenant
+  B MAIN      main     => Play Gloomlake Verge  (0.61s)
+  B MAIN      main     => Activate Restless Reef: {2}{U}{B}: This land becomes a 4/4 Shark creature with deathtouch until end of turn.  (0.18s)
+  B MAIN      main     => Activate Qarsi Revenant: Renew — {2}{B}, Exile this card from your graveyard: Put a flying counter, a deathtouch counter, and a lifelink counter on ta  (0.01s)
+  B DECLARE_A attack   => Restless Reef → P1, Doomsday Excruciator → P1  (0.00s)
+  B DECLARE_A target   target: Choose a player to mill four cards => P1  (0.02s)
+END 731 jeskai_control_n sc64_2026_02_02_ hard hard winner B life turn 16 decisions 91
+A turn cpu median 0.07 max 0.25; one decision median 0.013 max 0.35
+B turn cpu median 0.14 max 0.95; one decision median 0.002 max 0.92
