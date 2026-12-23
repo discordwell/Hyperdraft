@@ -26,7 +26,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'The rules on cards have their own letters', at: '2026-12-23T12:10:00Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.', old: true,
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
-    news: { said: 'The last page is sewn on the bare loom', at: '2026-12-23T11:10:00Z' } },
+    news: { said: 'Spells fly at their victims, and fire is woven', at: '2026-12-23T13:25:00Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
     news: { said: 'The end stands in the carriage windows', at: '2026-12-23T11:14:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.', old: true,
