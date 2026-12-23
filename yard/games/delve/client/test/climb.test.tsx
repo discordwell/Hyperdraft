@@ -13,6 +13,7 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import type { CourseRun } from "../../mechanics/types.ts";
 import { audioOf } from "../audio.ts";
@@ -27,6 +28,7 @@ import type { Dug, Hollow } from "../skin/lastdig.ts";
 import { ROWS, mouthOf } from "../skin/lastdig.ts";
 import { takeBeds } from "../skin/quiet.ts";
 import type { Raster } from "../skin/voxels.ts";
+import { BAR } from "../views.tsx";
 import { script } from "./scripted.ts";
 
 vi.mock("../skin/alive.ts", async (real) => ({ ...(await real<typeof import("../skin/alive.ts")>()), live: () => () => {} }));
@@ -49,7 +51,7 @@ const box = (w: number, h: number, form: "desk" | "phone"): DesignBox => {
 const BOXES = [box(1728, 934, "desk"), box(844, 390, "phone"), box(1024, 900, "desk"), box(1000, 380, "phone")];
 /** A page's body under the strip on top, and its picture's measure. */
 function pageAt(b: DesignBox, dug: Dug) {
-  const form = b.form!, bar = form === "phone" ? 44 : 36, reached = dug.hollows.at(-1)!.act;
+  const form = b.form!, bar = form === "phone" ? PHONE.bar : BAR, reached = dug.hollows.at(-1)!.act;
   return { form, body: { w: b.size.w, h: b.size.h - bar, top: bar }, measure: digFrame(digRoom({ w: b.size.w, h: b.size.h - bar }, form, reached, false, false)!, form, b.scale, reached) };
 }
 const wayOf = (b: DesignBox, dug: Dug, speed: "normal" | "fast" = "normal") => {
@@ -161,7 +163,7 @@ beforeEach(() => {
   vi.stubGlobal("cancelAnimationFrame", (id: number) => (nextFrame[id - 1] = () => {}));
 });
 const paints = () => {
-  for (let i = 0; i < idle.length; i++) idle[i]!();
+  for (let i = 0; i < idle.length; i++) idle.splice(i, 1, () => {})[0]!();
 };
 
 /** What the page's sound is asked for, in order. */
