@@ -5,8 +5,12 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { readManifest } from "../../../packages/core/node/manifest.ts";
 import { loadClientWith } from "../../../packages/shell/node/load.ts";
 import { portals, readsStores } from "../../../packages/shell/node/marked.ts";
+import { faceOf } from "../client/face.ts";
+import { highIn } from "../client/fit.ts";
+import { CARDS } from "../content/cards.ts";
 import { OVER_HER, clear } from "../look/dock-lay.ts";
 import { FLANK, onBox } from "../look/flank.ts";
+import { NAMED, listed } from "../look/list-lay.ts";
 import type { Observation } from "../rules/observe.ts";
 import { begin, quick, wander } from "./quick.ts";
 
@@ -24,6 +28,27 @@ it("a container is gripped at every place of it, not only near its middle", () =
   const { w, h } = FLANK.hold;
   for (const [x, y] of [[0, 0], [0.48, 0], [-0.48, 0], [0.48, 0.48], [-0.48, -0.48]] as const) expect(onBox(x * w, y * h)).toBeLessThan(1);
   expect(onBox(w, 0)).toBeGreaterThan(1);
+});
+
+describe("a list of her parts, where one is chosen or only looked at", () => {
+  const ids = Object.keys(CARDS);
+  it.each([["1728x934", "desk", 1665, 900, 1.0377, 16], ["1440x900", "desk", 1440, 900, 1, 15], ["1280x692", "desk", 1440, 779, 0.889, 14], ["a phone", "phone", 844, 390, 1, 12]] as const)("in a window of %s all of it is read, in letters large enough, and from one to the next there is no gap", (_, form, w, h, scale, least) => {
+    for (const n of [5, 8, 12, 17, 24]) for (const from of [0, 20, 45]) {
+      const says = ids.slice(from, from + n).map((id) => ({ ...faceOf({ id, way: "own" }), broad: 0.8 })), at = listed({ form, size: { w, h } }, [{ cells: says }], form === "phone" ? 40 : 54), pad = form === "phone" ? 5 : 8;
+      expect(at.letters * scale).toBeGreaterThanOrEqual(least);
+      expect(at.cells).toHaveLength(says.length);
+      at.cells.forEach((c, i) => {
+        expect(highIn(says[i]!, c.w - 2 * pad, at.letters, NAMED[form])).toBeLessThanOrEqual(c.words);
+        expect(c.words + c.hand).toBeLessThanOrEqual(c.h);
+        const next = at.cells[i + 1]; if (next === undefined) return;
+        // The next one begins where this one ends, or the next row where this row does.
+        if (next.y === c.y) expect(next.x).toBeCloseTo(c.x + c.w, 3); else expect(next.y).toBeCloseTo(c.y + c.h, 3);
+      });
+      // What is pointed at stands under the list and beside her, over nobody.
+      expect(at.place.x + at.place.w <= at.stand.x - 0.46 * at.stand.w || at.place.y + at.place.h <= at.stand.y - 0.026 * at.stand.w).toBe(true);
+      expect(at.view.y + at.view.h <= at.place.y || at.view.x + at.view.w <= at.place.x).toBe(true);
+    }
+  });
 });
 
 const count = (html: string, what: string): number => html.split(what).length - 1;

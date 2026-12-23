@@ -21,8 +21,6 @@ export type View =
   | { readonly is: "close"; readonly part: string; readonly at: Spot; /** 1 is ordinary. */ readonly near: number; /** One length of hers takes this many pixels at the most. */ readonly most: number };
 
 /** What she is told, in the game's own words. Only what has changed is named: all else stays as it was told last. */
-/** Somebody who looks out between two of her ribs. `head`: the middle of the face from the left and from the top of the picture, and how wide a round window over the head is, all in widths of it; `lit`: they are pointed at. */
-export type Aboard = { readonly id: string; readonly picture: HTMLImageElement; readonly head: readonly [x: number, y: number, wide: number]; readonly lit: boolean };
 export type Told = {
   /** All that is on her, by id: `box:3` a container in the third rack, `card:s4`, `person:pim`, `arm:0`, `maybe` what is only thought of, `way` how far she has come. Each says itself where it sits, how far it has grown, and whether it is lit or out of sight. */
   readonly parts?: readonly Part[];
@@ -49,8 +47,6 @@ export type Told = {
   readonly golden?: Readonly<Record<string, number>>;
   /** What her eye is on, a place in the window; null: nothing. It stays as it was told last. */
   readonly sees?: Spot | null;
-  /** Who looks out between her ribs, from her bow on. It stays as it was told last. */
-  readonly aboard?: readonly Aboard[];
   /** How far she opens her mouth, 0 shut to 1. It stays as it was told last. */
   readonly gapes?: number;
 };
