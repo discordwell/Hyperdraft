@@ -14,6 +14,7 @@ import { DOWN, STANDS, placeFor, sizeOf } from "../skin/numbers.ts";
 import { HEAVY, heftOf, holdOf } from "../skin/heft.ts";
 import { HUSH_MS, makeQuake } from "../skin/quake.ts";
 import { strikes } from "../skin/sway.ts";
+import { enemyId } from "../table.tsx";
 
 /** Every beat a step is told in, and when its cue comes and ends. */
 function told(state: GameState, key: string, level: MotionLevel = "light"): readonly { readonly b: Beat; readonly at: number; readonly end: number }[] {
@@ -55,6 +56,15 @@ it("says of every blow what went through, what a shield took, and of Bleeding wh
   expect([took.b.beat === "own" && took.b.who, own(took.b)]).toEqual(["e1", say.bleeds(had.screen.enemies[0]!.statuses.bleeding!)]);
   expect(took.end - took.at).toBeGreaterThan(0);
   expect(told(salt, "endTurn:", "off").find(({ b }) => own(b)?.startsWith("bleeds:"))!.b).toMatchObject({ ms: 0 });
+});
+
+// From film, 2026-12-23: the Great Candle's own burning stood over it in Bleeding's green, with Bleeding's drop and toll.
+it("says that a foe that burns down lost it to its own flame", () => {
+  const s = hp(fight(wall, { room: "2_candles" }), 200), was = client.engine.observe(s).screen;
+  if (was.view !== "encounter") throw new Error("no fight");
+  const candle = was.enemies.find((e) => e.enemy === "moth_2_candle")!;
+  const lost = told(s, "endTurn:").flatMap(({ b }) => (b.beat === "own" && /^(burns|bleeds):/.test(b.move) ? [[b.who, b.move]] : []));
+  expect(lost).toEqual([[enemyId(candle.uid), say.burns(20)]]);
 });
 
 // From film, 2026-12-23: 22 and 36 sounded alike, and neither moved the sea.
