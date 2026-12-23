@@ -8,8 +8,10 @@
 
 import type { IntentView } from "../../../packages/core/src/index.ts";
 import type { IntentChip, Rect } from "../../../packages/shell/src/game.ts";
+import { overlaps } from "../../../packages/shell/src/layout/screens.ts";
 import { IntentChipView } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import type { FoeHit, TurnAhead } from "../mechanics/train/forecast.ts";
+import { chipsAt } from "./ahead.tsx";
 import { isTakes } from "./shape.tsx";
 
 /** One thing one foe does to one carriage this turn, as its sign: a blow with its number, a boarding or a taking with none. */
@@ -81,12 +83,23 @@ export function movedOff<C extends Pick<IntentChip, "glyph" | "n" | "times">>(ch
   });
 }
 
-/** A carriage's signs on its deck, side by side where several foes go for it. */
-export function StruckSigns(props: { readonly signs: readonly Struck[]; readonly car: Rect; readonly u: number }) {
-  const { signs, car, u } = props;
+/**
+ * Where a carriage's `n` signs stand, each about `w` px wide: on its deck, or over all that says what a foe aboard will do
+ * (`means`), where that hangs there. Regression (2026-12-23): on a phone what a foe aboard means to do hangs on the deck
+ * too, and the blow at that carriage lay over it, so a finger could not reach it.
+ */
+export function struckRect(car: Rect, n: number, w: number, means: readonly Rect[]): Rect {
+  const on = chipsAt({ x: car.x + car.w / 2, y: car.y + car.h }, n, w);
+  // The lowest first, so one step up past each is enough.
+  return [...means].sort((a, b) => b.y - a.y).reduce((r, m) => (overlaps(m, r) ? { ...r, y: m.y - r.h } : r), on);
+}
+
+/** A carriage's signs in their place (`struckRect`), side by side where several foes go for it. */
+export function StruckSigns(props: { readonly signs: readonly Struck[]; readonly rect: Rect; readonly u: number }) {
+  const { signs, rect, u } = props;
   if (signs.length === 0) return null;
   return (
-    <span data-struck={signs[0]!.flatcar} data-tip-clear="" style={{ position: "absolute", left: car.x + car.w / 2, top: car.y + car.h, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", display: "flex", gap: 4 * u }}>
+    <span data-struck={signs[0]!.flatcar} data-tip-clear="" style={{ position: "absolute", left: rect.x + rect.w / 2, top: rect.y + rect.h, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", display: "flex", gap: 4 * u }}>
       {signs.map((s, i) => <IntentChipView key={i} chip={s.chip} u={u} />)}
     </span>
   );

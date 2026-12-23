@@ -19,6 +19,8 @@ import { fightStart, trainOf } from "../../players/record.ts";
 import { edit } from "../../test/helpers/train-fixture.ts";
 import { Fight } from "../fight.tsx";
 import { client } from "../index.tsx";
+import { drawnAt, redraw } from "./page-at.tsx";
+import { states } from "./signs.tsx";
 import type { LtState, Shape } from "../shape.tsx";
 
 const boxes = (["desk", "phone"] as const).map((form) => {
@@ -131,6 +133,31 @@ describe("the carriage that will be hit says so itself", () => {
     expect(Object.keys(page(third).struck)).toEqual(["3"]);
     expect(page(third).means[man!]![0]).toBe("car-hit");
     expect(Object.keys(page(front).struck)).toEqual(["2"]);
+  });
+});
+
+describe("a carriage with a foe aboard, on a phone", () => {
+  // Regression (2026-12-23, a fight played by finger): the blow at the carriage lay over the signs of the foe who stood on
+  // it, both hung on its deck, and over the Devil's second move by them: what they mean to do could not be held.
+  it.each(["foe brand_hand: Iron It Out", "foe devil_aboard: Tickets, Please"])("has the blow over all that says what the foe will do: %s", (name) => {
+    const size = { w: 844, h: 390 };
+    const { store } = drawnAt("fight-three-places", size, "phone", "touch", (st) => {
+      st.loadFixture(states().find(([x]) => x === name)![1]);
+      st.settleNow();
+    });
+    const { markup } = redraw(store, size, "phone");
+    const px = (tag: string, side: string): number => Number(tag.match(new RegExp(`${side}:([\\d.]+)px`))![1]);
+    /** The tag the last thing before `at` is placed by. */
+    const placed = (at: number): string => markup.slice(0, at).match(/.*(<div style="position:absolute;left:[^"]*")/s)![1]!;
+    const struck = [...markup.matchAll(/<span data-struck="\d+"[^>]*>/g)].map((m) => ({ x: px(m[0], "left"), foot: px(m[0], "top") }));
+    const CHIP = 21;
+    const said = [
+      ...[...markup.matchAll(/data-intent-of="[^"]*"/g)].map((m) => ({ x: px(placed(m.index), "left"), top: px(placed(m.index), "top") - CHIP })),
+      ...[...markup.matchAll(/data-then-act=""/g)].map((m) => ({ x: px(placed(m.index), "left") + px(placed(m.index), "width") / 2, top: px(placed(m.index), "top") })),
+    ];
+    const there = struck.flatMap((k) => said.filter((m) => Math.abs(m.x - k.x) < 40).map((m) => ({ k, m })));
+    expect(there.length).toBeGreaterThanOrEqual(name.includes("devil") ? 2 : 1);
+    for (const { k, m } of there) expect(k.foot).toBeLessThanOrEqual(m.top);
   });
 });
 

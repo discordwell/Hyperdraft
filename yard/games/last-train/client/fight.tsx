@@ -56,7 +56,7 @@ import { BurntAfter, CHIP_W, CarriageWork, Comes, CowsMark, FoeBadge, GoneMark, 
 import { aspectOf, hasOwnCar } from "./art.tsx";
 import { Purse } from "./clopper.tsx";
 import { BAR_LAYER, DAYS, FittingsHeld } from "./chart.tsx";
-import { StruckSigns, TORN, movedOff, struckOf } from "./struck.tsx";
+import { StruckSigns, TORN, movedOff, struckOf, struckRect } from "./struck.tsx";
 import { over as sceneOver } from "./pages.tsx";
 import type { LeverPlace } from "./layout.tsx";
 import { EDGE, INTENT, NUMBER, PLATE, RACK, UNDO, captionRoom, crateRect, firstClear, handSpots, intentRect, leverPlace, leverRect, leverRows, plateRow, undoPlace } from "./layout.tsx";
@@ -863,6 +863,15 @@ export function Fight(props: Props) {
       return [[f.uid, f.intent.w === undefined ? chipsAt(pointOf(f), plateOf(e, f.place).intent?.chips.length ?? 1, phone === null ? CHIP_W : PHONE.tap) : chipsAt(f.intent, 1, f.intent.w)] as const];
     }),
   );
+  /** A foe's second move in the turn as it is shown (foes.ts `movesAgain`). */
+  const againOf = (uid: number): IntentView | null => turn?.acts.filter((a) => a.foe === uid)[1]?.move ?? null;
+  /** That, or the move of its next turn where something lets the player see it; one that falls has no next turn to show. */
+  const thenOf = (uid: number): IntentView | null => againOf(uid) ?? (turn?.foes[String(uid)]?.falls != null ? null : (fight?.after?.[String(uid)] ?? null));
+  /** All that says what a foe will do, as drawn: its signs, and on a phone the words by them. */
+  const said = [...meant].flatMap(([uid, r]): readonly Rect[] => {
+    const own = phone === null ? null : wordsWide(foes.get(uid)!.justIn, thenOf(uid));
+    return neverActs(turn, uid) ? [] : own === null ? [r] : [r, { ...wordsBy(phone!, uid, r.w, own.w, own.h), ...own }];
+  });
   /** Whether a card played now would do nothing, for no carriage has a card on it yet. */
   const idlePlay = (h: { readonly card: unknown; readonly tier: number }): boolean => coupledNow === 0 && playsOnCarriages(String(h.card), h.tier);
   const heldIdle = held.hand.some((h) => h.uid === heldUid && idlePlay(h) && playsOf(m.legal, h.uid).length > 0);
@@ -1003,10 +1012,7 @@ export function Fight(props: Props) {
         const eyed = rests?.on === "foe" && rests.uid === f.uid && rests.sight === true;
         const never = neverActs(turn, f.uid);
         const falls = turn?.foes[String(f.uid)]?.falls != null;
-        // Its second move in the turn as it is shown (foes.ts `movesAgain`), or the move of its next turn, where something lets the player see that.
-        const again = turn?.acts.filter((a) => a.foe === f.uid)[1]?.move ?? null;
-        // One that falls has no next turn to show.
-        const then = again ?? (falls ? null : (fight?.after?.[String(f.uid)] ?? null));
+        const again = againOf(f.uid), then = thenOf(f.uid);
         const comes = becomes(turn, f.uid, String(e.enemy));
         const struck = meant.get(f.uid)!;
         const struckNow = now?.foes[String(f.uid)];
@@ -1044,6 +1050,7 @@ export function Fight(props: Props) {
         const top = f.marked ?? f.coupled;
         const gone = goneFrom(f);
         const alight = alightNow(f);
+        const hits = struckAt.filter((s) => s.flatcar === f.flatcar);
         const marks = (
           <>
             {gone !== null && <GoneMark at={gone} now={alight} times={fight?.makes?.alight ?? 2} chip={spot.chip} />}
@@ -1064,7 +1071,7 @@ export function Fight(props: Props) {
             {f.marked !== null && <MarkedChip f={f} card={f.marked} rect={raised} work={turn === null ? "" : workLine(turn.cars, f.marked.uid, nameOfFoe)} marks={marks} torn={loses.has(f.marked.uid)} held={heldBy(f)} places={laidPlaces} aloft={laidHeld?.card === f.marked.uid} onRest={resting({ on: "carriage", flatcar: f.flatcar })} />}
             {laidHeld !== null && f.coupled === null && f.marked === null && <LaidRing rect={spot.drop} lit={laidHeld.to.to === "carriage" && laidHeld.to.flatcar === f.flatcar} />}
             {alight && <PlainFire car={spot.box} />}
-            <StruckSigns signs={struckAt.filter((s) => s.flatcar === f.flatcar)} car={spot.box} u={phone === null ? 1 : PHONE.u} />
+            <StruckSigns signs={hits} rect={struckRect(spot.box, hits.length, phone === null ? CHIP_W : PHONE.tap, said)} u={phone === null ? 1 : PHONE.u} />
             {turn !== null && top !== null && (details || heldAt === f.flatcar || (rest?.on === "carriage" && rest.flatcar === f.flatcar)) && <CarriageWork chips={workOf(turn.cars, heldAt === f.flatcar ? heldUid! : top.uid)} over={raised} gap={10} under={phone !== null} />}
             {turn !== null && top === null && heldAt === f.flatcar && <CarriageWork chips={workOf(turn.cars, heldUid!)} over={raised} gap={10} under={phone !== null} />}
           </div>
@@ -1225,6 +1232,9 @@ const LATER_W = 25;
 const thenWide = (move: IntentView): number => intentOf(move, false)!.chips.reduce((w, c) => w + 21 + (c.n === null ? 0 : 7 * (c.times > 1 ? `${c.times}×${c.n}` : String(c.n)).length), 32);
 /** A line of them, with the room under it. */
 const WORDS_H = 20;
+/** The room the words by a foe's signs take: the hourglass of one that came in now, and the move after the one it shows; null for none. */
+const wordsWide = (later: boolean, then: IntentView | null): { readonly w: number; readonly h: number } | null =>
+  !later && then === null ? null : { w: Math.max(later ? LATER_W : 0, then === null ? 0 : thenWide(then)), h: (later ? WORDS_H : 0) + (then === null ? 0 : WORDS_H) };
 
 /**
  * What a foe means to do: its chips over their point; or, where the layout gives it a room of its own, one joined plate, a
@@ -1244,7 +1254,7 @@ function Meant(props: { readonly then: IntentView | null; readonly now: boolean;
       {props.later && <Later u={props.u} />}
     </>
   );
-  const own = worded && props.words !== null ? { w: Math.max(props.later ? LATER_W : 0, then === null ? 0 : thenWide(then)), h: (props.later ? WORDS_H : 0) + (then === null ? 0 : WORDS_H) } : null;
+  const own = props.words === null ? null : wordsWide(props.later, then);
   const place = own === null ? null : props.words!(own.w, own.h);
   return (
     <>
