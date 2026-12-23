@@ -705,8 +705,6 @@ const MURMUR: { readonly [K in Murmur]: Patch } = {
   // The one whose mouth it is breathes: a great deal of water, in and out again.
   "place.jaw": fx(3900, -21, (s) => { s.rush(0, 1.9, 120, 300, 1, 0.6, 0.7); s.rush(1.8, 2, 280, 95, 0.9, 0.3, 0.7); s.bubbles(2.1, 0.9, 5, 260, 620, 0.12); }, 2, 0.6, 0.8),
   "place.bubbles": fx(1300, -16, (s) => { for (let i = 0, at = 0, f = s.between(560, 680); i < 5; i++) { s.drop(at, f, s.between(0.05, 0.08), 0.9 - i * 0.13, 1.4); at += s.between(0.08, 0.26); f *= s.between(1.08, 1.26); } }, 3, 0.8, 0.7),
-  // She breathes out in her sleep or nearly, and one bubble goes up.
-  "place.sleeps": fx(2300, -22, (s) => { s.rush(0, 0.9, 260, 520, 0.6, 0.6, 0.8); s.rush(0.95, 1.1, 480, 190, 0.9, 0.25, 0.8); s.drop(1.5, s.between(300, 360), 0.09, 0.4, 1.4); }, 3, 0.6, 0.6),
   // A hoop of the yard swings on its cord and touches the next.
   "place.hoop": fx(700, -17, (s) => { s.shell(0, s.vary(330, 0.05), 0.09, 0.8); s.shell(s.between(0.16, 0.24), s.vary(415, 0.05), 0.07, 0.35); s.rush(0, 0.4, 380, 800, 0.2, 0.5); }, 3, 0.7, 0.5),
   // Something in the hoard slips a little and lies still: shell on shell, and a coin after it.

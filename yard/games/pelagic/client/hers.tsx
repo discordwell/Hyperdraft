@@ -137,14 +137,17 @@ function BeatBy(props: Beater & { readonly size: number; readonly at: Point; rea
   );
 }
 
+/** How high up the slope she lies at the most: all of her is seen, at the first stop too. */
+export const lowEnough = (form: Form): number => SIZE[form].her * 0.36;
+
 /**
  * She at the end of `road`, who beat her beside her, and her gang, which comes as that road `winds`. `view`: what is seen of the page, in the px of `road`;
  * `keep`: the places on it, from its upper left corner, that are something else's. The road lights from `from` for `lights` ms.
  */
 export function Fell(props: { readonly by: Beater | null; readonly gang: readonly Own[]; readonly road: readonly Point[]; readonly winds: readonly Point[]; readonly act: number; readonly view: Rect; readonly keep: readonly Rect[]; readonly form: Form; readonly from: number; readonly lights: number; readonly still: boolean }) {
   const { by, road, view, form } = props;
-  const her = road.at(-1);
-  if (her === undefined) return null;
+  const her = props.winds.at(-1);
+  if (her === undefined || road.length === 0) return null;
   const { beater, off, one, her: wide } = SIZE[form];
   const was = road.at(-2);
   // It hangs where the way did not come from, if there is room; else on the other side.

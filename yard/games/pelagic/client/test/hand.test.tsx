@@ -1,6 +1,6 @@
 // The hand as this client lays it (table.tsx `slotsOf`; the T7 fight unit, round 1, 2026-12-20; side by side always since
 // 2026-12-22): a hand of twelve (she ends a turn with eight, and draws and rises past it) stands inside the hand's row at
-// every size of both forms, no card over another, each with its picture, its cost, its name whole and a fish its numbers.
+// every size of both forms, no card over more of another than its edge, each with its picture, its cost, its name whole and a fish its numbers.
 // A slot draws only a card (ask T7-hand-wells: a well the size of a card
 // read as a missing card). Each card that can be played says it leaves the hand on its plays, and the engine's step
 // holds it to that. From yard/:
@@ -66,7 +66,7 @@ const GRIDS: readonly { readonly form: "desk" | "phone"; readonly sizes: readonl
 ];
 
 describe("a hand of the most cards the game holds", () => {
-  it("stands inside its row at every size of both forms, side by side, no card over another and each a finger wide", () => {
+  it("stands inside its row at every size of both forms, side by side, no card over more than the edge of another and each a finger wide", () => {
     const m = storeOf(firstFight()).getSnapshot().model;
     const most = MOST;
     for (const { form, sizes } of GRIDS)
@@ -83,7 +83,8 @@ describe("a hand of the most cards the game holds", () => {
           if (form === "desk") expect(s.x + s.w, at).toBeLessThanOrEqual(laid.hand.w + 0.5);
           expect(s.w, at).toBeGreaterThanOrEqual(PHONE.tap);
         }
-        for (let i = 1; i < slots.length; i++) expect(slots[i]!.x, at).toBeGreaterThanOrEqual(slots[i - 1]!.x + slots[i - 1]!.w);
+        // A desk's full hand closes up over the frame of each card and the room inside it (9 px), and over none of its words.
+        for (let i = 1; i < slots.length; i++) expect(slots[i]!.x, at).toBeGreaterThanOrEqual(slots[i - 1]!.x + slots[i - 1]!.w - (form === "desk" ? 9 : 0));
       }
   });
 

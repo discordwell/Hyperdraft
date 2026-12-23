@@ -10,9 +10,10 @@ import type { ActionKey, MotionLevel, Rect } from "../../../packages/shell/src/g
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
+import { lastPress } from "../../../packages/shell/src/ui/click.ts";
 import { DARK_WATER } from "./ends.ts";
 import { mapRows } from "./grid.tsx";
-import { type Beater, Fell, type Own } from "./hers.tsx";
+import { type Beater, Fell, type Own, lowEnough } from "./hers.tsx";
 import { DEEP } from "./later.tsx";
 import { SeaKey, SeaMap, thread } from "./map.tsx";
 import { type Point, along, bent, chartOf, highOf } from "./map-lie.ts";
@@ -70,6 +71,7 @@ const DRESS = `
 @keyframes slope-she-is-back { from { transform: scale(.3); opacity: 0; } }
 [data-comes="whole"] [data-part="waits"] { animation: slope-stirs 1300ms 420ms cubic-bezier(.16,.8,.3,1) backwards; }
 @keyframes slope-stirs { from { translate: 130px 36px; scale: .8; opacity: 0; } }
+:root:not([data-input="keys"]) [data-slope] [data-stop-kind="last"]:hover { outline: none; }
 [data-ended] [data-stop]:not([data-stop-been="taken"]) { pointer-events: none; }
 [data-ended] [data-lives]:not([data-lives-how="taken"]) { opacity: .16; }
 [data-ended] [data-lives-how="taken"] { opacity: 1; }
@@ -174,7 +176,8 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
   const hers = scrolls ? HER_W.phone : HER_W.desk;
   // Before the act's first stop she hangs between the first two open to her, or beside the only one.
   const [a, b] = next.map(chart.at).sort((p, q) => p.x - q.x);
-  const her = map.at !== null ? chart.at(map.at) : a === undefined ? null : { x: b === undefined ? a.x - 1.4 * hers : (a.x + b.x) / 2, y: Math.max(hers * 0.45, a.y - 6) };
+  const stop = map.at === null ? null : chart.at(map.at);
+  const her = stop !== null ? (ended === undefined ? stop : { x: stop.x, y: Math.max(stop.y, lowEnough(scrolls ? "phone" : "desk")) }) : a === undefined ? null : { x: b === undefined ? a.x - 1.4 * hers : (a.x + b.x) / 2, y: Math.max(hers * 0.45, a.y - 6) };
   // Her health hangs under her, but over her where a stop open to her lies close beneath: it hid that one and its way.
   const closeUnder = her !== null && her.y > 90 && next.some((id) => { const p = chart.at(id); return Math.abs(p.x - her.x) < 95 && p.y > her.y && p.y - her.y < 96; });
   const to = pointed === null ? null : chart.at(pointed);
@@ -193,6 +196,9 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
   };
 
   const point = (e: PointerEvent | FocusEvent) => {
+    // A mouse that still lies where it pressed the page before points at nothing: CONTINUE and END TURN lie where the boss does.
+    const press = lastPress();
+    if ("clientX" in e && press !== null && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 4) return;
     const id = (e.target as Element).closest<HTMLElement>("[data-stop]")?.dataset["stop"] ?? null;
     if (id === pointed) return;
     const s = id === null ? undefined : map.stops.find((x) => x.id === id);
@@ -248,7 +254,7 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
       </div>
     </>
   );
-  const attrs = { "data-region": "slope", "data-slope": alive ? "alive" : "", ...(ended === undefined ? {} : { "data-ended": alive ? "alive" : "", ...(boss ? { "data-ended-by": "boss", "data-ended-act": act } : {}) }), ...(coming ? { "data-comes": how.how } : {}), ...(wakes ? { "data-slope-wakes": "" } : {}), onPointerOver: point, onClickCapture: pressing, onPointerLeave: () => setPointed(null), onFocus: point, onBlur: () => setPointed(null) };
+  const attrs = { "data-region": "slope", "data-slope": alive ? "alive" : "", ...(ended === undefined ? {} : { "data-ended": alive ? "alive" : "", ...(boss ? { "data-ended-by": "boss", "data-ended-act": act } : {}) }), ...(coming ? { "data-comes": how.how } : {}), ...(wakes ? { "data-slope-wakes": "" } : {}), onPointerOver: point, onPointerMove: point, onClickCapture: pressing, onPointerLeave: () => setPointed(null), onFocus: point, onBlur: () => setPointed(null) };
   return scrolls ? (
     <div ref={box} data-scrolls="down" {...attrs} style={{ ...at(rect), overflowX: "hidden", overflowY: "auto", overscrollBehavior: "contain" }}>
       {page}

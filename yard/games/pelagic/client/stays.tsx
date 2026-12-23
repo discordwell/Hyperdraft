@@ -200,7 +200,7 @@ export function Stays(props: { readonly m: Model; readonly box: DesignBox }) {
       {!over && (
         <span aria-hidden="true" className="stays-word" style={{ position: "absolute", left: at.ask.x - bank.x, top: at.ask.y - bank.y, height: lay.one.h + 22, width: lay.ask, display: "flex", alignItems: "center", fontSize: lay.head, ...way(0, MOVES.first, MOVES.comes) }}>{DECK_WORDS.who}</span>
       )}
-      <div style={{ position: "absolute", left: row.x - bank.x, top: row.y - bank.y, width: most.current * every, height: lay.one.h + 26, pointerEvents: "auto" }}>
+      <div style={{ position: "absolute", left: row.x - bank.x, top: row.y - bank.y, width: most.current * every, height: lay.one.h + 26, pointerEvents: over ? "none" : "auto" }}>
         {asked.map((kind, i) => <One key={kind.card.card} kind={kind} i={i} lay={lay} every={every} phone={phone} style={way(i, MOVES.first + i * MOVES.each, MOVES.comes)} />)}
         {leaves.all.map((x) => (
           <span key={`${leaves.n}:${x.i}`} data-one="" aria-hidden="true" style={{ left: x.i * every + (every - lay.one.w) / 2, zIndex: 1, pointerEvents: "none", ...way(x.i, x.to === "home" ? 0 : 40 * x.i, x.to === "home" ? MOVES.off : MOVES.back) }}>

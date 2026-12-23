@@ -7,7 +7,7 @@ import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { AudioBed, AudioMix, AudioSound, Beat, BedHand, EventOf, GameAudio, GameShape, ModelOf } from "../../../packages/shell/src/game.ts";
 import { Synth, hashString } from "../../../packages/client/tools/audio/synth.ts";
 import { conductor } from "./chain.ts";
-import type { Cue, PelagicSound } from "./cues.ts";
+import type { Cue, PelagicSound, Where } from "./cues.ts";
 import { SOUNDS, bedFor, busOf, cueOf, cueOfBeat } from "./cues.ts";
 import { MIX } from "./mix.ts";
 import { PATCHES } from "./patches.ts";
@@ -67,11 +67,11 @@ export function pelagicAudio<G extends GameShape>({ at, held }: Read<G>, beds: R
       return hers.changed(was, is);
     },
     at,
-    bed: (page, where) => {
+    bed: (page, where: Where) => {
       const id = bedFor(page, where);
       return beds[id] === undefined ? null : id;
     },
-    // Eleven beds: a page fetches the ones it plays.
+    // Many beds: a page fetches the ones it plays.
     loads: "wanted",
     // Her hand's sounds are drawn before her first press, so that one is heard too.
     early: true,

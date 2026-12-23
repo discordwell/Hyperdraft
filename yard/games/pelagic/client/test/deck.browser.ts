@@ -60,10 +60,17 @@ async function took(key: string, what: string): Promise<void> {
   await still(page);
   if ((await mine()) !== JSON.stringify(obs())) fault(what, key, "the page and the copy differ");
 }
+/** Where a hand goes for it: as soon as it stands in the page and has come to rest (the sand of the note comes up from under the page), and no later: what it leaves behind may not lie over it. */
 const middle = async (sel: string): Promise<{ x: number; y: number }> => {
-  const b = await page.locator(sel).first().boundingBox();
-  if (b === null) throw new Error(`${sel} is not drawn`);
-  return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  for (let was = -1, i = 0; i < 100; i++) {
+    const b = await page.locator(sel).first().boundingBox();
+    if (b === null) throw new Error(`${sel} is not drawn`);
+    const at = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    if (at.y === was && at.y < 934) return at;
+    was = at.y;
+    await page.waitForTimeout(16);
+  }
+  throw new Error(`${sel} never comes to rest in the page`);
 };
 const press = async (sel: string): Promise<void> => {
   const at = await middle(sel);
