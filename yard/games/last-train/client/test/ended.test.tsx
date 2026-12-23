@@ -10,11 +10,15 @@ import { game } from "../../content/index.ts";
 import { trainRunOf } from "../../mechanics/road/state.ts";
 import { answerAt } from "../ended.tsx";
 import { STOPS, lostLayout, lostRail, wonLayout } from "../ends.ts";
+import type { FieldSeen } from "../last-field.ts";
+import { ROLLS, downAt } from "../last-field.ts";
+import { picturesOver } from "../pages.tsx";
 import { PLACE } from "../phone/fight.tsx";
 import { PHONE_GRID, TAP, TEXT_LEAST, inside, least, meets, textW } from "../phone/rect.tsx";
 import type { Running } from "../scene.tsx";
 import { stageScene } from "../scene.tsx";
 import type { LtState } from "../shape.tsx";
+import { pageObs } from "../shape.tsx";
 import { aspectDrawn } from "../staged.tsx";
 import { PHONES, drawnAt, frameOf, redraw, tagsWith } from "./page-at.tsx";
 
@@ -109,6 +113,32 @@ describe("a run's last page", () => {
           }
           expect(at.y, where).toBeGreaterThanOrEqual(form === "phone" ? 46 : 37);
         }
+  });
+});
+
+describe("the last field", () => {
+  // Regression (a look at a won run's page, 2026-12-23): her train slid in on locked wheels, a picture of the page's own, and
+  // the herd faded in see-through. The stage has them now, once the story's last picture is gone on from.
+  it("is the stage's: her train on its rails, and everybody who comes down off it into the grass", () => {
+    for (const [form, size] of [["desk", { w: 1728, h: 934 }], ["phone", { w: 844, h: 390 }]] as const) {
+      const { model, box } = drawnAt("ending-won", size, form);
+      const seen = (seamAt: number): FieldSeen | null => {
+        const field = (stageScene({ ...model, seamAt }, box, "ending")?.scenery as unknown as Running | undefined)?.field;
+        return field === undefined ? null : (JSON.parse(field) as FieldSeen);
+      };
+      const over = picturesOver(model).length;
+      expect(over, form).toBeGreaterThan(0);
+      expect(seen(over - 1), form).toBeNull();
+      const { herd } = seen(over)!;
+      const rail = (stageScene({ ...model, seamAt: over }, box, "ending")!.scenery as unknown as Running).rail;
+      expect(herd.map((g) => g.art), form).toEqual(expect.arrayContaining(["player", "ox", "stoker", ...(pageObs(model)!.aboard ?? []).slice(0, 2).map((a) => a.key)]));
+      for (const g of herd) {
+        expect(g.from.feet, `${g.art} rides, ${form}`).toBeLessThan(rail);
+        expect(g.feet, `${g.art} stands, ${form}`).toBeGreaterThan(rail);
+        const down = downAt(g, ROLLS.down * 2, ROLLS.down);
+        expect([down.x, down.y, down.h].map((n) => Math.round(n)), `${g.art} comes to stand there, ${form}`).toEqual([g.x, g.feet, g.h].map((n) => Math.round(n)));
+      }
+    }
   });
 });
 
