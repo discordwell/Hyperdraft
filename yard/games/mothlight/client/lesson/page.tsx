@@ -99,7 +99,9 @@ const onFight = (Fight: ComponentType<Props>) => (props: Props): ReactNode => {
 const onReward = (Reward: ComponentType<Props>) => (props: Props): ReactNode => {
   useSnap();
   const store = useStore();
-  if (store.lesson() !== null) return <><Shore box={props.box} model={props.model} region="water" open /><Led {...props} /></>;
+  const said = store.lesson();
+  // What the lantern keeps for the next fight is the last water's matter.
+  if (said !== null) return <><Shore box={props.box} model={props.model} region="water" open {...(said.at + 1 < said.of ? { left: null } : {})} /><Led {...props} /></>;
   return isDue(store) ? <Before {...props} /> : <Reward {...props} />;
 };
 
