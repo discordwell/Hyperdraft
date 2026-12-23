@@ -19,6 +19,8 @@ export class Seats {
     }
     return { among: this.among, seat: (id) => this.at.get(id) ?? 0 };
   }
+  /** Whose place that is; undefined: it has none yet. */
+  of(id: string): number | undefined { return this.at.get(id); }
   private spread(hands: readonly string[]): void {
     this.at.clear();
     hands.forEach((id, i) => this.at.set(id, i));

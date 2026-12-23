@@ -1,5 +1,7 @@
 // Her picture and its numbers, and nowhere else: another picture (another flank, folds in place of ribs) gets its own numbers here, and no other line of code changes.
 // All in dots of the picture, whose bow is on the right.
+import { bay, type Bays } from './bays.ts';
+
 export type Flank = {
   /** the picture, a file of `art/`: the openings in it are cut clean through */ picture: string; w: number; h: number;
   /** the five lanes, from the bow on: where a blow lands and her wound opens */ lanes: readonly (readonly [number, number])[];
@@ -8,6 +10,7 @@ export type Flank = {
   /** the line between her lips, from its corner to the tip of her bow: what is under it is her lower jaw. Left out, her mouth stays shut */ mouth?: readonly (readonly [number, number])[];
   /** the middle of her eye. Left out, she has none */ eye?: readonly [number, number];
   /** the skin an arm grows out of */ skin: readonly [number, number, number];
+  /** her hold is open: five bays, one at each rib, and what stands in them. Left out, her containers lie behind her ribs as `hold` says */ bays?: Bays;
 };
 /** Cut out of the picture of her whole body, her arms taken away. */
 export const CUT: Flank = {
@@ -27,8 +30,20 @@ export const BARE: Flank = {
   eye: [1188, 168],
   skin: [0.80, 0.64, 0.62],
 };
+/** Her hold open to us, to the sky behind her and at the top: five bays of two storeys, and between them uprights that end in a saddle, where an arm stands. */
+const HOLD = { floors: [292, 128], tops: [172, 8], box: { wide: 146, high: 60 } } as const, BAYS = [[1252, 152], [1028, 172], [796, 164], [553, 186], [299, 178]] as const;
+export const OPEN: Flank = {
+  picture: 'bays-frame', w: 1736, h: 446,
+  lanes: [[1252, 362], [1028, 366], [796, 366], [553, 366], [304, 360]],
+  back: [[150, 12], [180, 8], [210, 6], [1326, 6], [1366, 1], [1450, 0], [1500, 1], [1600, 9]],
+  hold: { x: 210, floor: 292, across: 5, up: 4, w: HOLD.box.wide, h: 67 },
+  skin: [0.32, 0.21, 0.36],
+  bays: { at: BAYS.map(([x, wide]) => bay({ x, wide, ...HOLD })), uprights: [[184, 8], [424, 6], [672, 6], [908, 6], [1146, 6], [1368, 1]].map(([x = 0, y = 0]) => ({ x, y })) },
+};
+/** A window as low as a phone's: there she still lies in the body she had (asked for so, 2026-12-23). */
+const phone = typeof innerHeight === 'number' && innerHeight < 500;
 /** THE ONE LINE TO CHANGE for another flank. */
-export const FLANK: Flank = BARE;
+export const FLANK: Flank = phone ? BARE : OPEN;
 /** How far the middle of her stands from the middle of the room a page gives her, for her length: lower, for her arms rise over her back, and a little to the right, for what the turn costs is written on the left. */
 export const SITS = { x: 0.036, y: (0.40 - FLANK.h / FLANK.w) / 2 + 0.034 };
 /** Whether a place so far from the middle of a container, in dots, is on it: below 1 it is, at any place of it that is seen and not only near its middle. */

@@ -10,7 +10,7 @@ import { drawChart, journeys, stopOf } from "./chart.ts";
 import { die, newDice, pick, some, whole } from "./dice.ts";
 import type { FightAct, FightResult } from "./fight-door.ts";
 import { dealNo, homeNo, type Observation, observe, quietNo, thingNo } from "./observe.ts";
-import { asked, choiceNo, daysCost, daysMore, eatOf, fedBy, freeRacks, furtherable, grafted, healOf, homeFor, joinedParts, meetingOf, relitAt, rulesOf, untold } from "./reckon.ts";
+import { asked, choiceNo, daysCost, daysMore, eatOf, fedBy, freeRacks, furtherable, grafted, healOf, homeFor, housed, joinedParts, meetingOf, relitAt, rulesOf, untold } from "./reckon.ts";
 import type { Hands } from "./run-verbs.ts";
 import { anySignal, isShown, layGraveyard, layLifeboat, layPort, layWrecks, mayRefuse, prisoner, show, shownAt, somebody } from "./stock.ts";
 import type { Act, Ask, Asker, Came, CardInDeck, CardOffer, Deal, Did, Difficulty, Known, Line, Moment, Place, Rank, Refused, RunEvent, RunState, Signal, Stepped, Tally, Thing, Unasked, Use, Way, Wreck } from "./types.ts";
@@ -492,7 +492,7 @@ class Work {
   /** A part leaves her for good. */
   away(card: CardInDeck, what: "home" | "overboard"): void {
     const { s } = this;
-    s.deck = s.deck.filter((c) => c !== card);
+    housed(s.deck); s.deck = s.deck.filter((c) => c !== card);
     this.log.push({ e: "part", what, uid: card.uid, id: card.id, level: card.level, way: card.way });
     this.tell({ what, id: card.id });
   }
@@ -617,7 +617,7 @@ class Work {
   grownOn({ id, level, way }: CardOffer, from: string): void {
     const { s, book } = this;
     const uid = `c${s.nextUid++}`;
-    s.deck.push({ uid, id, level, way, from });
+    s.deck.push({ uid, id, level, way, from }); housed(s.deck);
     const rarity = book.cards[id]?.rarity;
     if (isShown(rarity)) s.tally.joined[rarity]++;
     this.log.push({ e: "part", what: "joined", uid, id, level, way });
