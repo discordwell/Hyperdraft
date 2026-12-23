@@ -6,12 +6,14 @@ import * as rules from '../grid/shadow/rules.mjs'
 import { road } from '../run/road.mjs'
 
 const thinks = player('looks', { match: REGULAR }), his = (s) => (s.waits ? rules.step(s, `his:${captain(rules.veiled(rules.turned(s)), s.captain.temper, REGULAR).join(';')}`).state : s)
-/** That fight as the turn `at` begins, and with her orders given but End turn: { begins, given }. Null when it was over sooner. lineup: 'match.headlong', or the id of a short fight. */
-export function fight(lineup, at, { seed = 3, hard = 'hard' } = {}) {
-  let s = his(rules.start(seed, lineup, hard)), given = s
-  for (;;) { given = s; for (const k of thinks(s)) if (!rules.over(given) && rules.legal(given).some((q) => q.key === k)) given = rules.step(given, k).state; if (s.turn >= at || rules.over(given)) break; const next = rules.step(given, 'end').state; if (rules.over(next)) return null; s = his(next) }
-  return { begins: s, given: rules.over(given) ? s : given }
+/** Turn by turn through a fight: { begins, given }, the state as the turn begins, and with her orders given but End turn. lineup: 'match.headlong', or the id of a short fight. */
+export function* turns(lineup, { seed = 3, hard = 'hard' } = {}) {
+  for (let s = his(rules.start(seed, lineup, hard)); ;) { let given = s; for (const k of thinks(s)) if (!rules.over(given) && rules.legal(given).some((q) => q.key === k)) given = rules.step(given, k).state; yield { begins: s, given: rules.over(given) ? s : given }; const next = rules.over(given) ? given : rules.step(given, 'end').state; if (rules.over(next)) return; s = his(next) }
 }
+/** That fight in that turn, or null when it was over sooner. */
+export function fight(lineup, at, how) { for (const q of turns(lineup, how)) if (q.begins.turn >= at) return q; return null }
+/** The first turn of any fight in which test(state) gives something, as the turn begins or with her orders given: [state, what it gave]. */
+export function moment(test, { seeds = 12, of = rules.LINEUPS.map((l) => l.id), hard } = {}) { for (let seed = 1; seed <= seeds; seed++) for (const lineup of of) for (const { begins, given } of turns(lineup, { seed, hard })) for (const s of [begins, given]) { const found = test(s, rules); if (found) return [s, found] } return null }
 /** A run that stands where `there(state, R)` says yes, whoever sails it: at every fork one way by the dice, and every fight is won. */
 export function run(there, { seeds = 60, hard = 'hard' } = {}) {
   const R = road(rules)

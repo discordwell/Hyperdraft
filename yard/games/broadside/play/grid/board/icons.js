@@ -7,7 +7,7 @@ import CSS from './icons.css?inline'
 /** name: what it is called. says: what it means, in one or two sentences; every word in it that has a `word` here is explained under it. Some have no drawing: they are told of an element that is there already. */
 export const ICONS = {
   // her, and what she has
-  hull: { name: 'Hull', word: /\bhull\b/i, says: 'What a great ship can lose. At 0 it breaks up.' },
+  hull: { name: 'Hull', word: /\bhull\b/i, says: 'What she can lose, and a captain too. At 0 the ship breaks up.' },
   steel: { name: 'Steel', word: /\bsteel\b/i, says: 'What she pays with. It is cut out of wrecks.' },
   hour: { name: 'Hours', word: /\bhours?\b/i, says: 'Each thing that is done at Cover takes one.' },
   turn: { name: 'Turn', says: 'This turn, and the last one. Each notch is one.' },
@@ -21,7 +21,7 @@ export const ICONS = {
   fuel: { name: 'Fuel', word: /\bfuel(ed)?\b/i, says: 'Turns a flight can be out. Coming aboard fills it up.' },
   armor: { name: 'Armor', word: /\barmor\b/i, says: 'Taken off all that hits this side in one turn. The stern has none.' },
   // what a turn brings
-  coming: { name: 'Already coming', says: 'What is on its way to her and strikes next turn, if nobody gives another order.' },
+  coming: { name: 'Already coming', says: 'What is on its way to her and strikes next turn, if nothing is done about it.' },
   breaks: { name: 'Breaks', says: 'As things stand, it is gone when this turn is over.' },
   sinkable: { name: 'Can be broken now', says: 'All that she has out, brought to one side of him, would break him this turn.' },
   held: { name: 'Held', says: 'She does not go and does not swing.' },
@@ -35,6 +35,23 @@ export const ICONS = {
   beaten: { name: 'Beaten', says: 'Half of his hull is gone, so she has won when he breaks off after these turns.' },
   comes: { name: 'Comes', says: 'It is there when these turns are over.' },
   rock: { name: 'Rubble', word: /\brubble\b/i, says: 'Blocks of rock. No shot and no torpedo goes through it.' },
+  // between two fights
+  captain: { name: 'Captain', word: /\bcaptain\b/i, says: 'A match against one ship as large as hers.' },
+  mend: { name: 'Mends', says: 'Her hull gets so much back.' },
+  refit: { name: 'Refit', word: /\brefit(s|ted)?\b/i, says: 'One card is made better, for the rest of the run.' },
+  strike: { name: 'Strike off', says: 'One card goes out of her deck, for the rest of the run.' },
+  build: { name: 'Build again', says: 'A ship that was lost for good is built again, and its card is back in her deck.' },
+  jammed: { name: 'Jammed', word: /\bJammed\b/, says: 'A card that does nothing and lies in her hand. An hour at Cover clears it.' },
+  tailed: { name: 'Followed', says: 'The next fight begins with one more of them, already behind her.' },
+  unseen: { name: 'Not seen yet', says: 'What it is one sees when one is there.' },
+  nothing: { name: 'Nothing', says: 'Costs nothing and brings nothing.' },
+  swap: { name: 'One comes off', says: 'All six bays are full: one part of hers comes off for it and stays behind.' },
+  craft: { name: 'Small Craft', says: 'Flights: they go over everything and come home for fuel.' },
+  escort: { name: 'Escorts', says: 'Small ships that go out and stay with her.' },
+  ordnance: { name: 'Ordnance', says: 'Guns, torpedoes and mines.' },
+  plain: { name: 'Plain', says: 'The most common cards.' },
+  uncommon: { name: 'Uncommon', says: 'Rarer than a plain card.' },
+  rare: { name: 'Rare', says: 'The rarest cards.' },
   none: { name: 'Nobody in reach', says: 'No loaded gun of hers has anybody before it this turn.' },
 }
 /** Words that have no sign, and stand in what is said of one. */
@@ -72,9 +89,9 @@ const under = (ids) => ids.map((id) => `<p class="also"><b>${esc(ALL[id].name)}.
 /** What the box says of these signs: the first one whole, and with it whatever word it uses. */
 export function box(all) {
   const texts = all.map(({ id, says, more, turns }) => [says || ICONS[id]?.says || '', more, turns != null ? (turns > 1 ? `In ${turns} turns: this one is the first.` : 'At the end of this turn.') : ''].filter(Boolean)), own = all.map((q) => q.id)
-  return all.map(({ id, n, name, his, turns }, i) => `<h3${his ? ' class="his"' : ''}>${ICONS[id] ? drawn(id) : ''}${esc(name || ICONS[id]?.name || '')}${n != null && n !== '' ? `<span>${turns != null ? '<i class="in"></i>' : ''}${esc(n)}</span>` : ''}</h3>${texts[i].map((l) => `<p>${esc(l)}</p>`).join('')}`).join('') + under(words(texts.flat().join(' '), own))
+  return all.map(({ id, n, name, his, harm, turns }, i) => `<h3 class="${his ? 'his' : ''}${harm ? ' harm' : ''}">${ICONS[id] ? drawn(id) : ''}${esc(name || ICONS[id]?.name || '')}${n != null && n !== '' ? `<span>${turns != null ? '<i class="in"></i>' : ''}${esc(n)}</span>` : ''}</h3>${texts[i].map((l) => `<p>${esc(l)}</p>`).join('')}`).join('') + under(words(texts.flat().join(' '), own))
 }
-const read = (e) => { const { icon: id, n = null, says = '', more = '', name = '', turns = null } = e.dataset; return { id, n, says, more, name, turns: turns === null ? null : Number(turns), his: e.classList.contains('his') } }
+const read = (e) => { const { icon: id, n = null, says = '', more = '', name = '', turns = null } = e.dataset; return { id, n, says, more, name, turns: turns === null ? null : Number(turns), his: e.classList.contains('his'), harm: e.classList.contains('harm') } }
 
 /** Opens the box of whatever sign the pointer is on, the keyboard has come to or a finger is held on, for everything that ever stands under `root`. A finger that was held presses nothing when it is let go, and the box stays until the next touch. */
 const HOLD = 330 /* milliseconds a finger rests */, ROOM = 24 /* so near it has hit a sign */
@@ -86,7 +103,7 @@ export function explains(root) {
   const sign = (t, x, y, room = 0) => { const own = t?.closest?.('[data-icon]'); if (own && root.contains(own)) return own; const near = [...root.querySelectorAll(room ? '[data-icon]' : '.tb-tags [data-icon]')].map((q) => [far(q, x, y), q]).filter(([d, q]) => d <= room && seen(q)).sort((a, b) => a[0] - b[0])[0]; return near?.[1] ?? null }
   function shuts() { if (!at) return; at = null; kept = false; e.hidden = true }
   function opens(q, all = [q], above = false) {
-    if (q === at && !above) return; at = q; e.innerHTML = box(all.map(read)); e.hidden = false; const r = q.getBoundingClientRect(), w = e.offsetWidth, h = e.offsetHeight, gap = above ? 26 : 9, up = r.top - gap - h, down = r.bottom + gap, x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2))
+    if (q === at && !above) return; at = q; e.innerHTML = box(all.map(read)); e.hidden = false; const own = q.getBoundingClientRect(), whole = (q.closest('.tb-right, button') ?? q).getBoundingClientRect() /* what it stands on is not covered */, r = { left: own.left, right: own.right, width: own.width, top: whole.top, bottom: whole.bottom }, w = e.offsetWidth, h = e.offsetHeight, gap = above ? 26 : 9, up = r.top - gap - h, down = r.bottom + gap, x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2))
     const y = (above || r.top > innerHeight / 2) && up >= 6 ? up : down + h <= innerHeight - 6 ? down : up >= 6 ? up : Math.max(6, innerHeight - h - 6), beside = y < r.bottom && y + h > r.top; e.style.left = `${beside ? (r.right + gap + w < innerWidth - 8 ? r.right + gap : Math.max(8, r.left - gap - w)) : x}px`; e.style.top = `${y}px`
   }
   root.addEventListener('pointermove', (v) => { if (v.pointerType === 'touch') { if (finger && Math.hypot(v.clientX - finger.x, v.clientY - finger.y) > 9) { clearTimeout(rests); finger = null } return } last = [v.clientX, v.clientY]; if (v.buttons) return shuts(); const q = sign(v.target, v.clientX, v.clientY); q ? opens(q) : shuts() })

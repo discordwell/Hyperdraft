@@ -36,7 +36,7 @@ test('the wall in his hull is the rule: with that much left when he breaks off h
 })
 test('End turn says in the last turns how he would leave as this one leaves him, and nothing says it before, nor of one who stays; a short fight says its last turn from the first', () => {
   const { of, half } = WORDS.lasts(see(match(1, (all) => all))), says = (turn, n) => WORDS.lasts(see(match(turn, () => n))).soon(n)
-  assert.equal(says(of - 3, half), null); assert.equal(says(of - 2, half), 'beaten in 3'); assert.equal(says(of - 1, half + 1), 'away in 2'); assert.equal(says(of, half), null, 'on the last turn End turn says it itself')
+  assert.equal(says(of - 3, half), null); assert.deepEqual(says(of - 2, half), { id: 'beaten', in: 3 }); assert.deepEqual(says(of - 1, half + 1), { id: 'leaves', in: 2 }); assert.equal(says(of, half), null, 'on the last turn End turn says it itself')
   assert.equal(WORDS.lasts(see(start(5, 'match.carrier', 'hard'))), null)
   let s = start(5, 'road.picket', 'hard'); const { of: last } = WORDS.lasts(see(s)); s.lights = 400; let n = 0; while (!s.over) { s = step(s, 'end').state; n++ } assert.equal(n, last)
 })
