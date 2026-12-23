@@ -24,8 +24,6 @@ ${P} .m-offer .m-foot .m-way { min-height: 44px; }
 ${P} .m-rewrite { flex-direction: row; gap: 26px; }
 ${P} .m-pair { gap: 12px; }
 ${P} .m-gilt { inset: -5px; padding: 4px; }
-${P} .m-offer .m-things { gap: 14px; }
-${P} .m-offer .m-things .m-tile { width: 240px; min-height: 200px; }
 
 ${P} .m-event { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; justify-items: start; align-content: start; padding: 10px 16px 12px; gap: 10px 14px; }
 ${P} .m-event .m-head { grid-column: 1 / 3; width: 560px; padding: 2px 0 0; gap: 6px; }
