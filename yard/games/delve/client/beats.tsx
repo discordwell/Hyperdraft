@@ -468,9 +468,10 @@ function subjectOf(cue: EventCue, struckNext: boolean): number | null {
  * that takes nothing shows no figure: the card stuck in the stone is the answer. Hold that for every foe."). The shell
  * writes a number for every `hit`, so this is no `hit`.
  */
-const takesNothing = (foe: number, at: At): readonly Beat[] => [
-  { beat: "own", move: STOPPED, who: foeFigure(foe), ms: "level" in at && at.level === "off" ? 0 : HOLD.stopped },
-  { beat: "sound", sound: "hit.guarded" },
+const takesNothing = (foe: number, at: At, splits = false): readonly Beat[] => [
+  { beat: "own", move: STOPPED, who: foeFigure(foe), ms: "level" in at && at.level === "off" ? 0 : HOLD.stopped, ...(splits ? { n: 1 } : {}) },
+  // The one that splits the stone goes through it (2026-12-23): it was the same dull thud as the two that stuck.
+  ...(splits ? ([{ beat: "sound", sound: "hit.foe" }, { beat: "sound", sound: "course.broke", rate: 0.8 }] as const) : ([{ beat: "sound", sound: "hit.guarded" }] as const)),
 ];
 
 /**
@@ -612,7 +613,10 @@ function signBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
   const off = "level" in at && at.level === "off";
   if (sign.kind === "sets") return off || !("block" in sign.on) ? [] : [{ beat: "own", move: KING_SETS, who: foeFigure(sign.foe), n: sign.on.block, ms: 0 }];
   if (sign.kind === "cracks") return [{ beat: "own", move: GOES_UNDER, who: foeFigure(sign.foe), ms: off ? 0 : HOLD.under }];
-  if (stoppedBy(e) !== null) return takesNothing(sign.foe, at);
+  if (stoppedBy(e) !== null) {
+    const next = list[i + 1], then = next === undefined || isBlock(next) || next.e !== "mech" ? null : signIn(next);
+    return takesNothing(sign.foe, at, then?.kind === "splits" && then.foe === sign.foe);
+  }
   if (!strikes(sign)) return [];
   // What one does as it falls is on its way since it fell (`lastBeats`), and lands now. With motion off it is seen on Wren alone, after a moment to read its line.
   if (list.slice(0, i).flatMap(flat).some((x) => x.e === "defeated" && (x.enemy as number) === sign.foe)) return off ? [{ beat: "hold", ms: HOLD.moves }] : [];

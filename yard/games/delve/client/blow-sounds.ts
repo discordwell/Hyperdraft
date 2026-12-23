@@ -145,6 +145,11 @@ const SIGNS: Readonly<Partial<Record<FoeSign["kind"], readonly Ask[]>>> = {
   loosens: [ask("move.drag", { gain: -4 })],
   turns: [ask("move.drag", { gain: -5, rate: 1.2 })],
   lowers: [ask("move.drag", { gain: -5, rate: 0.9 })],
+  // What a Root Gnawer gnaws through comes down, and what digs under a block breaks out of it.
+  gnaws: [ask("course.toppled")],
+  bursts: [ask("course.broke", { rate: 0.85 })],
+  // A Hound of stone runs on along the course: four feet on it.
+  nears: [0, 70, 160, 230].map((after) => ask("body.stone", { after, gain: -11, rate: 1.4 })),
 };
 
 /** One goes down: it is heard as it meets the floor, a stone one by breaking on it. The blow that fells it may have thrown it down before its fall is told, and then it was heard there (beats.tsx `goesDown`). */

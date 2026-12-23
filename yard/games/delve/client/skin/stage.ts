@@ -293,6 +293,8 @@ export class FightStage {
     }
     const out = hero !== undefined && actor.busy(t);
     for (const b of d.beats) if (b.beat === "hit" && b.amount > 0) this.meets(b.who, b.amount, b.blocked, b.toward === 1 || b.who !== HERO ? 1 : -1, t);
+    // What sticks in a stone strikes a few chips from it, and what splits it a great many.
+    for (const b of d.beats) if (b.beat === "own" && b.move === STOPPED) this.meets(b.who, b.n === undefined ? 5 : 24, false, 1, t);
     // A foe that strikes at her strikes where she is.
     const home = hero?.slot.final() ?? 0, away = out && d.beats.some(b => b.beat === "attack" && b.who !== HERO);
     if (away) hero!.slot.place(actor.x(t));
