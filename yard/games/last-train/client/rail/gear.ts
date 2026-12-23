@@ -9,6 +9,8 @@ import { CUTS, FLAT_WHEELS } from "./gear-cuts.ts";
 import STANDS from "./stands.json" with { type: "json" };
 import type { Gear, Going, Standing } from "./parts.ts";
 import { FULL_ENGINE, saltOf } from "./parts.ts";
+import { MENU_CAR } from "../front.ts";
+import { ART } from "../shape.tsx";
 
 const files = import.meta.glob<string>("../../../../../art-runs/yard-last-train/final/night-line/gear/*.webp", { eager: true, query: "?url", import: "default" });
 const fileOf = (name: string): string | undefined => Object.entries(files).find(([path]) => path.endsWith(`/${name}.webp`))?.[1];
@@ -121,7 +123,7 @@ const WHEELS = STANDS.wheels as unknown as Readonly<Record<string, ByPose<Wheel>
 /** The middle and the span of the boots of each who stands on a trolley. */
 const BOOTS = STANDS.boots as unknown as Readonly<Record<string, ByPose<number>>>;
 /** What a figure turns: its wheels' places, or null for one that has none. */
-const wheelsOf = (id: string): ByPose<Wheel> | null => (id === "car_flat" ? { idle: FLAT_WHEELS } : WHEELS[id]) ?? null;
+const wheelsOf = (id: string): ByPose<Wheel> | null => (id === ART.flat ? { idle: FLAT_WHEELS } : id === ART.menu ? { idle: MENU_CAR.wheels } : WHEELS[id]) ?? null;
 
 function rolling(paint: Paint, group: Container, id: string, width: number, wheels: ByPose<Wheel>): Run {
   const most = Math.max(0, ...Object.values(wheels).map((w) => w.length));
@@ -267,9 +269,9 @@ function assemble(paint: Paint, group: Container, art: string): Run | null {
   if (art === "engine") return locomotive(paint, group);
   const id = paintedId(art);
   if (!id) return null;
-  const bounds = id === "car_flat" ? null : figureSheet(id, "idle")?.box;
-  if (bounds === undefined) return null;
-  const width = bounds === null ? 1144 : bounds[2] - bounds[0];
+  const bounds = figureSheet(id, "idle")?.box;
+  const width = id === ART.flat ? 1144 : id === ART.menu ? MENU_CAR.w : bounds === undefined ? null : bounds[2] - bounds[0];
+  if (width === null) return null;
   const rig = rigOf(id);
   if (rig === "engine") return locomotive(paint, group, width);
   if (rig === "town") return town(paint, width);
@@ -336,10 +338,12 @@ export function makeGear(): Gear {
   ];
   const rigs = new WeakMap<Container, { art: string; run: Run | null }>();
   return {
+    horses: () => horses,
     dress(who, art, layer, g) {
       const id = paintedId(art.art);
       const runs = id !== null && rigOf(id) === "horse";
-      layer.visible = g.moving && (runs ? horses !== null : ready);
+      // Standing, it is as it is painted.
+      layer.visible = g.moving && g.pace > 0 && (runs ? horses !== null : ready);
       if (!layer.visible) return false;
       let rig = rigs.get(layer);
       if (!rig || rig.art !== art.art) {

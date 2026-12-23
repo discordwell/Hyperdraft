@@ -20,7 +20,7 @@
 
 import type { Action, CardFaceView, EndingPanel, EnemyView, GameEvent, GameState, IntentView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import { cardDef, cardLabel } from "../../../packages/core/src/index.ts";
-import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Point, Rect, ShellState } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, CardFace, DesignBox, Difficulty, FigureId, Legal, Point, Rect, ShellState } from "../../../packages/shell/src/game.ts";
 import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { marksOf } from "../../../packages/shell/src/ui/hand/marks.ts";
 import type { AshView } from "../mechanics/ash/index.ts";
@@ -270,6 +270,8 @@ export type Local = {
   readonly lesson?: Lesson;
   /** The step of it that stands on the page now (absent: none). */
   readonly step?: Step;
+  /** How hard the new-run page stands picked, which the stage shows (absent on every other page). */
+  readonly asks?: Difficulty;
 };
 
 /** Which end of the turn is played out: where the lever was pulled to. */
@@ -349,7 +351,9 @@ export type Msg =
   /** The chart has opened over the land, and nothing of it is seen any more. */
   | { readonly t: "covered" }
   /** The lesson ended for good, or asked for again from its first step. */
-  | { readonly t: "lesson"; readonly to: "skip" | "again" };
+  | { readonly t: "lesson"; readonly to: "skip" | "again" }
+  /** The new-run page stands on a difficulty, or is gone. */
+  | { readonly t: "asks"; readonly how: Difficulty | null };
 
 export type Model = {
   readonly obs: LtObs | null;
@@ -375,6 +379,7 @@ export type Model = {
   readonly details?: true;
   /** The lesson of this run: absent on a page that is no run of the player's, and once a run was finished on this device unless he asked for it again. */
   readonly lesson?: Lesson & { readonly step: Step | null };
+  readonly asks?: Difficulty;
   readonly shell: ShellState;
 };
 
@@ -402,6 +407,9 @@ export const FIG = {
   hero: "hero",
   engine: "engine",
   caboose: "caboose",
+  menu: "menu",
+  /** The Devil after her train, on the new-run page. */
+  devil: "devil",
   car: (flatcar: number): FigureId => `car:${flatcar}`,
   foe: (uid: number): FigureId => `e${uid}`,
 } as const;
@@ -420,6 +428,8 @@ export const ART = {
   empty: "car_empty",
   /** A bare flatcar as the desk's train draws it: short and low, room for a card (layout.tsx `BARE`). */
   flat: "car_flat",
+  /** The car behind the engine on the title, which the menu is lettered on (front.ts). */
+  menu: "car_menu",
   car: (kind: string): string => `car_${kind}`,
   foe: (kind: string): string => `enemy/${drawnAs(kind)}`,
 } as const;

@@ -6,6 +6,7 @@ import type { Going, Land } from "./parts.ts";
 import { BAND } from "../layout.tsx";
 import { onRails } from "./ride.ts";
 import { CUTS } from "./land-cuts.ts";
+import { FROM, SKY, airAt, farAt, nearAt } from "./lies.ts";
 
 const urls = import.meta.glob<string>("../../../../../art-runs/yard-last-train/final/night-line/land/*.webp", { eager: true, query: "?url", import: "default" });
 type Act = Going["act"];
@@ -164,6 +165,8 @@ function hash(n: number): number {
 }
 
 const DEPTH = 1.3;
+/** Whether the title or the new-run page stands on it. */
+const moonlit = (g: Going): boolean => g.page === "title" || g.page === "newRun";
 const middle = (g: Going) => (g.view.left + g.view.right) * .5;
 const railed = new Map<string, boolean>();
 
@@ -352,8 +355,9 @@ function chimneys(g: Going, pool: ReturnType<typeof cutouts>, puffs: Texture[],
   pool.end();
 }
 
-function horizon(act: Act, back: Container, art: Sheet, add: Add) {
+function horizon(act: Act, back: Container, art: Sheet, add: Add, aloft: Container) {
   const sky = add("sky");
+  back.addChild(aloft);
   const ghosts = cutouts(back, 20);
   const mist = act !== 2 ? add("mist") : null;
   const distant = cutouts(back, act === 2 ? 260 : 0);
@@ -370,15 +374,17 @@ function horizon(act: Act, back: Container, art: Sheet, add: Add) {
   return (g: Going) => {
     const { rail, clock, way, view, rush, scale } = g;
     const mid = middle(g);
-    const air = Math.max(rail / sky.height, .52 + .26 * scale);
-    const top = rail - 366 * air;
-    sky.draw(g, top, rail - top, air, 836 - .019 * way);
+    // Under the moon of the title and the new-run page (heaven.ts) the sky is clear: no riders in its clouds, no lamp behind them.
+    const clear = moonlit(g);
+    const air = airAt(rail, scale);
+    const top = rail - SKY.h * air;
+    sky.draw(g, top, rail - top, air, FROM - .019 * way);
     if (act === 2) ghosts.put(art["light"]!, mid, rail - 157 * air, air);
     const period = 1770;
     const start = mid + ((way * .034) % period - 836) * air;
     // The riders in the clouds give way to one who comes nearer.
     const thin = 1 - .85 * thickness(looming(g).u);
-    for (let base = start - period * air * 3; act !== 2 && base < view.right; base += period * air) {
+    for (let base = start - period * air * 3; act !== 2 && !clear && base < view.right; base += period * air) {
       if (base < view.left - period * air) continue;
       for (let i = 0; i < 3; ++i) {
         const phase = clock * .0025 + i * 12.1;
@@ -389,14 +395,15 @@ function horizon(act: Act, back: Container, art: Sheet, add: Add) {
           k, k, (i === 0 ? 1 : i === 1 ? .83 : .58) * thin, .012 * Math.cos(phase));
       }
     }
-    if (act === 1) ghosts.put(art["light"]!, mid + (view.right - view.left) * .16, rail - 190 * air, air);
+    if (act === 1 && !clear) ghosts.put(art["light"]!, mid + (view.right - view.left) * .16, rail - 190 * air, air);
     ghosts.end();
+    if (mist) mist.mesh.visible = !clear;
     mist?.draw(g, rail - 242 * air, mist.height * air, air, 540 - .05 * way);
-    const farScale = .81 + .19 * scale;
-    const farShift = 836 - .119 * way;
+    const farScale = farAt(scale);
+    const farShift = FROM - .119 * way;
     if (act === 2) chimneys(g, distant, puffs, stacks, farScale, far.width, farShift, true);
     far.draw(g, rail - far.height * farScale, far.height * farScale, farScale, farShift, rush);
-    giant(g, 1 - .6 * rush);
+    if (!clear) giant(g, 1 - .6 * rush);
     if (act === 3) {
       const s = farScale;
       const start = mid - (farShift % far.width) * s;
@@ -426,8 +433,8 @@ function horizon(act: Act, back: Container, art: Sheet, add: Add) {
       }
       bridge.end();
     }
-    const k = .43 + .57 * scale;
-    const shift = 836 - .534 * way;
+    const k = nearAt(scale);
+    const shift = FROM - .534 * way;
     if (act === 2) chimneys(g, plumes, puffs, torches, k, near.width, shift, false);
     near.draw(g, rail - near.height * k, near.height * k, k, shift, rush);
     const first = mid - (shift % near.width) * k;
@@ -471,6 +478,14 @@ function wayside(act: Act, back: Container, front: Container, art: Sheet, add: A
     const mid = middle(g);
     const shift = 673 - way;
     const reach = (mid - view.left) / scale + 180;
+    // The poles and what stands by the line would go by before the letters: the title's line has none.
+    if (moonlit(g)) {
+      line.mesh.visible = false;
+      signs.end();
+      grass.end();
+      return;
+    }
+    line.mesh.visible = true;
     line.mesh.alpha = act === 2 ? .72 : .77;
     line.draw(g, rail - line.height * scale, line.height * scale, scale, shift, rush);
     // One landmark between every two or three pairs of poles.
@@ -527,7 +542,7 @@ function sideTrack(track: ReturnType<typeof strip>) {
   };
 }
 
-function country(act: Act, images: Images, program: GlProgram) {
+function country(act: Act, images: Images, program: GlProgram, aloft: Container) {
   const back = new Container();
   const front = new Container();
   const { strips, frames } = table[act]!;
@@ -541,7 +556,7 @@ function country(act: Act, images: Images, program: GlProgram) {
     back.addChild(layer.mesh);
     return layer;
   };
-  const landscape = horizon(act, back, art, add);
+  const landscape = horizon(act, back, art, add, aloft);
   const passing = wayside(act, back, front, art, add);
   const floor = add("floor");
   const ground = stones(back, art);
@@ -559,14 +574,14 @@ function country(act: Act, images: Images, program: GlProgram) {
       const { scale, rail, view, way, rush } = g;
       landscape(g);
       passing(g);
-      floor.draw(g, rail, view.height - rail, scale, 836 - way, rush, DEPTH, true);
+      floor.draw(g, rail, view.height - rail, scale, FROM - way, rush, DEPTH, true);
       ground(g);
       big(g, beside(g));
-      if (gorge) gorge.draw(g, rail, gorge.height * scale, .43 + .57 * scale, 836 - .534 * way, rush);
+      if (gorge) gorge.draw(g, rail, gorge.height * scale, nearAt(scale), FROM - .534 * way, rush);
       const travel = g.speed * Math.max(16.67, g.dt);
       const blur = Math.min(4, Math.max(4 * rush, Math.log2(1 + travel / 7.8)));
       track.draw(g, rail, scale * track.height, scale, middle(g) / scale - way, blur);
-      if (rim) rim.draw(g, rail, rim.height * scale, .43 + .57 * scale, 836 - .534 * way, rush);
+      if (rim) rim.draw(g, rail, rim.height * scale, nearAt(scale), FROM - .534 * way, rush);
     },
     destroy() {
       for (const l of layers) l.destroy();
@@ -578,7 +593,8 @@ function country(act: Act, images: Images, program: GlProgram) {
   };
 }
 
-export function makeLand(_art: ArtTable): Land {
+/** `aloft`: what stands in its sky, before the clouds and behind the country (heaven.ts). */
+export function makeLand(_art: ArtTable, aloft: Container): Land {
   const back = new Container();
   const front = new Container();
   const program = new GlProgram({ vertex, fragment, preferredFragmentPrecision: "highp" });
@@ -619,7 +635,7 @@ export function makeLand(_art: ArtTable): Land {
           stops = refused.map((url) => again(url, () => void (--left === 0 && act === wanted && land.place(act))));
           return;
         }
-        const next = country(act, images, program);
+        const next = country(act, images, program, aloft);
         showing?.destroy();
         showing = next;
         back.addChild(next.back);
@@ -639,6 +655,8 @@ export function makeLand(_art: ArtTable): Land {
     destroy() {
       wanted = null;
       for (const stop of stops) stop();
+      // Its own maker's to destroy.
+      aloft.removeFromParent();
       showing?.destroy();
       showing = null;
       loaded = false;

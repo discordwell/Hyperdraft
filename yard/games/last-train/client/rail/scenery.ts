@@ -8,12 +8,14 @@ import { Container } from "pixi.js";
 import type { Beat, FigureId, StageFigure, StageScene } from "../../../../packages/shell/src/game.ts";
 import type { Camera, Carry, Scenery, SceneryFrame, SceneryMaker, SceneryView } from "../../../../packages/shell/src/stage/scenery.ts";
 import { aspectOf, sentShare } from "../art.tsx";
+import type { Night } from "../front.ts";
 import type { Running } from "../scene.tsx";
 import { FIG, flatcarOfFigure } from "../shape.tsx";
 import { Cows } from "./cows.ts";
 import { Fires } from "./fire.ts";
 import { Kit } from "./flames.ts";
 import { makeGear } from "./gear.ts";
+import { makeHeaven } from "./heaven.ts";
 import { makeLand } from "./land.ts";
 import { Light } from "./light.ts";
 import { Outlines } from "./outline.ts";
@@ -23,6 +25,7 @@ import { Pass } from "./pass.ts";
 import { Ride } from "./ride.ts";
 import { smokeAtlas } from "./smoke-atlas.ts";
 import { makeSmoke } from "./smoke.ts";
+import { stands } from "./stands.ts";
 import { Travel } from "./travel.ts";
 import { Under } from "./under.ts";
 import { Wide } from "./wide.ts";
@@ -32,6 +35,8 @@ const OPEN = { nearest: 1.9, least: 1.16, ms: 900, car: 95 } as const;
 /** How long the land takes to a new page's rail and scale, and to the train's new scale on the same rail: the shell's own times (stage/director.ts `beat`). */
 const MOVE_MS = 700;
 const SHUNT_MS = 320;
+
+const STILL: Carry = { dx: 0, dy: 0, turn: 0, breathes: false, value: 1 };
 
 const smooth = (u: number): number => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 
@@ -69,8 +74,9 @@ export function inPainting(at: { readonly art: string; readonly pose: string; re
 export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   const travel = new Travel();
   const ride = new Ride(travel);
-  const land = makeLand(art);
   const gear = makeGear();
+  const heaven = makeHeaven(art, gear);
+  const land = makeLand(art, heaven.root);
   const atlas = smokeAtlas();
   const smoke = makeSmoke(atlas);
   const outlines = new Outlines(art);
@@ -96,6 +102,10 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   let snapped = false;
   const rail = new Eased();
   const scale = new Eased();
+  /** How large the land is drawn, where the page draws it by another scale than the train's; and how far it has gone by, in px of that scale. */
+  const landScale = new Eased();
+  let landWay = 0;
+  let wayWas = 0;
   let heat = 0;
   let night = 0;
   let opening: { readonly at: number; readonly zoom: number; readonly ms: number } | null = null;
@@ -106,6 +116,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   const widthOf = (f: StageFigure): number => f.height * aspectOf(f.art);
   const carryOf = (f: StageFigure): Carry | null => {
     const n = place(f.id);
+    // The menu is lettered on its car and the railway's mark on the tender (../title.tsx): nothing that is read sways.
+    if (f.id === FIG.menu || (running.page === "title" && n !== null)) return STILL;
     if (n !== null) return { ...ride.vehicle(f.id, n, f.feet.x, widthOf(f), running.engine / FULL_ENGINE), value: pass.value(f.id, travel.clock, f.value ?? 1) };
     if (f.id === FIG.hero || f.rides !== undefined) return null;
     return ride.foe(f.id, f.art, f.height, saltOf(f.id));
@@ -134,6 +146,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       const ms = Math.abs(was.rail - running.rail) > 1 ? MOVE_MS : SHUNT_MS;
       rail.aim(running.rail, travel.clock, now, ms);
       scale.aim(running.engine / FULL_ENGINE, travel.clock, now, ms);
+      landScale.aim(running.land ?? running.engine / FULL_ENGINE, travel.clock, now, ms);
       if (first) heat = running.heat;
       const aboard = running.page === "fight" ? aboardIn(running.aboard) : NOBODY;
       if (running.page !== "fight" || was.fight !== running.fight) {
@@ -151,7 +164,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       }
       // What they stand on, and the herd's painting: a still stage draws once these are in.
       const wanted = aboard.loads.length > 0 || aboard.cab > 0 ? [cows.ready, ...s.figures.filter((x) => place(x.id) !== null).map((x) => outlines.load(x.art))] : [];
-      return [...land.place(running.act as 1 | 2 | 3), ...wanted];
+      return [...land.place(running.act as 1 | 2 | 3), ...heaven.place(running.night === undefined ? null : (JSON.parse(running.night) as Night), now), ...wanted];
     },
     covers: () => land.ready(),
     beat(b: Beat) {
@@ -203,6 +216,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       late = [];
       rail.land();
       scale.land();
+      landScale.land();
       opening = null;
       travel.stop();
       pass.ran(travel.clock);
@@ -215,6 +229,13 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       moving = f.moving;
       if (moving) {
         const hard = travel.hard;
+        // Where the page's own picture of her train still lies over it, the train stands as that shows it, and then pulls out.
+        const waits = stands() && running.page !== "run" && running.page !== "fight";
+        if (waits) travel.stand();
+        else if (travel.setOff()) {
+          const e = figure(FIG.engine);
+          if (e !== null) smoke.burst("whistle", e);
+        }
         travel.step(f.dt);
         const due = late.filter((x) => x.at <= travel.clock);
         late = late.filter((x) => x.at > travel.clock);
@@ -252,13 +273,17 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         engine: all.find((s) => s.id === FIG.engine) ?? { id: FIG.engine, art: "engine", x: view.left + running.engine / 2, y: running.rail, w: running.engine, h: running.engine / 3.1, turn: 0 },
         standing: all,
       };
-      land.draw(going);
-      under.draw(going, (id) => place(id) !== null);
+      const drawn = moving ? landScale.value(travel.clock) : (running.land ?? going.scale);
+      landWay = moving ? landWay + ((going.way - wayWas) * going.scale) / drawn : 0;
+      wayWas = going.way;
+      land.draw(drawn === going.scale && landWay === going.way ? going : { ...going, scale: drawn, way: landWay, speed: (going.speed * going.scale) / drawn });
+      heaven.draw(going);
+      under.draw(going, (id) => place(id) !== null || id === FIG.menu);
       pass.draw(going);
       night = Math.max(fires.draw(going, light), wide.draw(going, light));
       cows.draw(going, (card) => fires.hotOf(card));
       light.draw(going, night);
-      smoke.draw(going);
+      if (going.pace > 0 || !moving) smoke.draw(going);
     },
     carry(who) {
       const f = scene?.figures.find((x) => x.id === who);
@@ -284,6 +309,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     camera: () => camera,
     destroy() {
       land.destroy();
+      heaven.destroy();
       gear.destroy();
       smoke.destroy();
       fires.destroy();

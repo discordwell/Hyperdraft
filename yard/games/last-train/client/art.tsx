@@ -31,6 +31,7 @@ import { ART } from "./shape.tsx";
 import { folk, folkAspect, isFolk } from "./folk.tsx";
 import MIDDLES from "./middles.json" with { type: "json" };
 import { gaitOf, mirrored } from "./rail/ride.ts";
+import { MENU_CAR as MENU_BOX } from "./front.ts";
 import { SIZES, type FinalSize } from "./sizes.tsx";
 import type { Act } from "./skin.tsx";
 import { DRAW, NIGHT, PAINT } from "./skin.tsx";
@@ -51,6 +52,15 @@ const FINALS: Readonly<Record<string, string>> = Object.fromEntries(
  * not one of them. Undefined in a build without it: the painted flatcar stands in its place, squeezed to its length.
  */
 const FLAT_CAR = Object.values(import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/gear/flatcar.webp", { eager: true, query: "?url", import: "default" }))[0];
+
+/** The two pages' own things beside the finals (night.tsx): the car the menu is lettered on, the moon, the land's strips lying still. */
+const BESIDE: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.entries({
+    ...import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/page/*.webp", { eager: true, query: "?url", import: "default" }),
+    ...import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/land/1-*.webp", { eager: true, query: "?url", import: "default" }),
+  }).map(([path, url]) => [path.split("/").slice(-2).join("/").replace(".webp", ""), url]),
+);
+const MENU_CAR = BESIDE["page/menu_car"];
 
 /** The finals this client serves, by their names in the art run. */
 export const FINAL_NAMES: readonly string[] = Object.keys(FINALS).sort();
@@ -86,6 +96,7 @@ export function figureId(key: string): string | null {
 export function paintedId(key: string): string | null {
   const id = figureId(key);
   if (id === ART.flat) return FLAT_CAR === undefined ? ART.empty : id;
+  if (id === ART.menu) return MENU_CAR === undefined ? ART.empty : id;
   if (id === null || !id.startsWith("car_") || isPainted(id)) return id;
   return CARD_KINDS.has(id.slice("car_".length)) && FINALS[`char.${ART.empty}.idle`] !== undefined ? ART.empty : id;
 }
@@ -107,6 +118,7 @@ export function figureUrl(key: string, pose: string): string | null {
   const id = paintedId(key);
   if (id === null) return null;
   if (id === ART.flat) return FLAT_CAR ?? null;
+  if (id === ART.menu) return MENU_CAR ?? null;
   const p = poseOf(id, pose);
   return p === null ? null : (FINALS[`char.${id}.${p}`] ?? null);
 }
@@ -114,7 +126,7 @@ export function figureUrl(key: string, pose: string): string | null {
 /** The pose a figure's picture for a pose is of, by its key. Null: it has no picture. */
 export function drawnPose(key: string, pose: string): string | null {
   const id = paintedId(key);
-  return id === null ? null : id === ART.flat ? "idle" : poseOf(id, pose);
+  return id === null ? null : OWN_BOX[id] !== undefined ? "idle" : poseOf(id, pose);
 }
 
 /** `drawnPose` of a painted id. */
@@ -131,8 +143,9 @@ function poseOf(id: string, pose: string): string | null {
  */
 export function sentShare(key: string, pose: string, w: number): number {
   const id = paintedId(key);
-  const p = id === null || id === ART.flat ? null : poseOf(id, pose);
-  const painting = id === ART.flat ? FLAT_BOX.w : p === null ? undefined : figureSheet(id!, p)?.w;
+  const own = id === null ? undefined : OWN_BOX[id];
+  const p = id === null || own !== undefined ? null : poseOf(id, pose);
+  const painting = own !== undefined ? own.w : p === null ? undefined : figureSheet(id!, p)?.w;
   return painting === undefined ? 1 : w / painting;
 }
 
@@ -388,7 +401,7 @@ export function standInKind(key: string): StandInKind {
 // ---- the tables ---------------------------------------------------------------------------------------------------
 
 export const art: ArtTable = {
-  picture: (key) => FINALS[key.replaceAll("/", ".")] ?? null,
+  picture: (key) => FINALS[key.replaceAll("/", ".")] ?? BESIDE[key] ?? null,
   middle: (key) => (MIDDLES as unknown as Readonly<Record<string, readonly [number, number]>>)[key.replaceAll("/", ".")] ?? null,
   figure: figureUrl,
   hero: HERO_ART,
@@ -422,7 +435,7 @@ export const stage: StageTable = {
   // ./skin/theatre.tsx) once the commit that holds it is named and merged. Until then no renderer: the 2D stage and the
   // painted poses below are the fallback every screen check reads, and stay so after it lands.
   // Every pose the style painted for the figure, idle first; a stand-in leans its one drawing as idle, attack and hit.
-  poses: (key) => (paintedId(key) === ART.flat ? ["idle"] : figureUrl(key, "idle") === null ? ["idle", "attack", "hit"] : POSES.filter((p) => poseOf(paintedId(key)!, p) === p)),
+  poses: (key) => (OWN_BOX[paintedId(key) ?? ""] !== undefined ? ["idle"] : figureUrl(key, "idle") === null ? ["idle", "attack", "hit"] : POSES.filter((p) => poseOf(paintedId(key)!, p) === p)),
   // A struck figure flashes toward white fire, never red (packet section 7). The train is there already, running, and
   // never walks; a foe draws up beside it, and beaten it is left behind, a man off his feet (the owner's pitch, BRIEF 5.37).
   // To strike the train a dog or a man leaps up at it, and a machine drives up against it. Regression (a player's look,
@@ -440,13 +453,14 @@ export const stage: StageTable = {
   pool: null,
 };
 
-/** The bare flatcar's alpha box (gear/flatcar.webp). */
-const FLAT_BOX = { w: 1144, h: 255 } as const;
+/** The alpha boxes of the two cars that are no finals: the bare flatcar's (gear/flatcar.webp) and the menu's. */
+const OWN_BOX: Readonly<Record<string, { readonly w: number; readonly h: number }>> = { [ART.flat]: { w: 1144, h: 255 }, [ART.menu]: MENU_BOX };
 
 /** A figure's idle box in its own pixels: what its sheet holds, or null for a figure with no picture. */
 function idleBox(key: string): { readonly w: number; readonly h: number } | null {
   const id = paintedId(key);
-  if (id === ART.flat) return FLAT_BOX;
+  const own = id === null ? undefined : OWN_BOX[id];
+  if (own !== undefined) return own;
   const s = id === null ? null : figureSheet(id, "idle");
   if (s === null) return null;
   const [l, t, r, b] = s.box;
