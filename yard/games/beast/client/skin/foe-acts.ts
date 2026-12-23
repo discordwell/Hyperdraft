@@ -56,8 +56,10 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   stepsOut: { ms: 640, aim: "none", at: (t) => ({ spin: 2 * PI * ease(t, 0, 520), up: leap(t, 60, 420, 0.1), wide: 1 - 0.55 * swell(t, 0, 240, 520) }) },
   // A Hall Moth lifts off, wings going, and is in behind the other.
   follows: { ms: 640, aim: "none", at: (t) => ({ up: 0.34 * trip(t, 0, 200, 400, 640), tip: 0.2 * sin(t / 24) * trip(t, 0, 160, 440, 640), attack: 0.7 * trip(t, 60, 220, 380, 640) }) },
-  // The Night Guard goes up to the cage and snips twice.
-  cutsBars: { ms: 780, aim: "on", at: (t, to) => ({ across: short(to, 0.8, -0.7) * trip(t, 0, 200, 500, 780), tip: 0.16 * trip(t, 80, 220, 480, 700), attack: swell(t, 140, 220, L) + swell(t, L, 380, 500) }) },
+  // The Night Guard goes up to the cage and throws its door to, all his weight on it.
+  shutsDoor: { ms: 820, aim: "on", at: (t, to) => ({ across: short(to, 0.7, -0.7) * trip(t, 0, L, 520, 820), tip: -0.18 * swell(t, 60, 180, L - 20) + 0.34 * trip(t, 190, L, 500, 720), attack: trip(t, 160, L, 480, 700), wide: 1 + 0.1 * swell(t, L - 30, L + 20, 480) }) },
+  // With too few bars up it swings straight back at him: he is thrown off it, and whoever is in there walks out.
+  walksOut: { ms: 860, aim: "on", at: (t, to) => ({ across: short(to, 0.7, -0.7) * trip(t, 0, 200, L, 760), tip: 0.26 * swell(t, 80, 200, L) - 0.36 * swell(t, L - 20, 400, 760), up: leap(t, L, 520, 0.14), attack: trip(t, 80, 200, L, 460) }) },
   // What winds up leans away from him, its blow held back, and settles.
   winds: { ms: 760, aim: "none", at: (t) => ({ tip: -0.3 * trip(t, 0, L, 460, 760) + 0.03 * sin(t / 22) * trip(t, 200, L, 440, 560), attack: 0.5 * trip(t, 60, L, 460, 760), tall: 1 + 0.12 * trip(t, 0, L, 460, 760) }) },
   windsLong: { ms: 760, aim: "none", at: (t) => ({ tip: -0.3 * trip(t, 0, L, 460, 760) + 0.03 * sin(t / 22) * trip(t, 200, L, 440, 560), attack: 0.5 * trip(t, 60, L, 460, 760), tall: 1 + 0.12 * trip(t, 0, L, 460, 760) }) },

@@ -787,6 +787,26 @@ describe("what rolls off an Office Chair", () => {
   });
 });
 
+describe("the Night Guard at the cage's door (2026-12-23)", () => {
+  const ran = { key: "clerk", fright: 9 } as const;
+  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("has his hand on it while he is loose, and says before the card is let go that it shuts, or how many bars short it is and who walks out, on %s", (_, wide, high) => {
+    const at = (bars: number, held: number | null): string => page(foeFight([ran, "guard"], ["hello", "duck"], { bars }), held, wide, high);
+    const f = foeFight([ran, "guard"], ["hello", "duck"], { bars: 30 });
+    const [clerk, guard] = f.things;
+    expect(drawn(at(30, null), "data-his-door")).toEqual([{ v: String(guard), then: false }]);
+    expect([drawn(at(30, 1), "data-shuts-now"), drawn(at(30, 1), "data-shuts-short")]).toEqual([[], []]);
+    expect([drawn(at(30, 0), "data-shuts-now"), drawn(at(30, 0), "data-walks-out")]).toEqual([[{ v: "0", then: true }], []]);
+    const short = foeFight([ran, "guard"], ["hello", "duck"], { bars: 1 });
+    const out = playIn(short, 0).signs.filter((s) => s.kind === "walksOut");
+    expect(out.map((s) => s.on)).toEqual([{ thing: clerk }]);
+    expect([drawn(at(1, 0), "data-shuts-short"), drawn(at(1, 0), "data-walks-out")]).toEqual([[{ v: String(out[0]!.n), then: true }], [{ v: String(clerk), then: true }]]);
+  });
+
+  it("has nobody's hand on it with him in the cage", () => {
+    expect(drawn(page(foeFight([{ key: "guard", in: true }, "clerk"], ["duck"], { bars: 30 })), "data-his-door")).toEqual([]);
+  });
+});
+
 describe("the end of the turn, by Act 1's own rules", () => {
   it("the Thing in the Wall's steps lead into the cage until a Loud card is held or played", () => {
     const f = foeFight(["tapper"], ["hello", "duck"], { bars: 10 });
