@@ -1,0 +1,4 @@
+2952 tests dealt:
+984 passed in 173.80s (0:02:53)
+983 passed, 1 skipped in 114.24s (0:01:54)
+984 passed in 158.23s (0:02:38)

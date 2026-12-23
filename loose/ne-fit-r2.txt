@@ -1,0 +1,69 @@
+31423 matches; 31423 of regular (main)
+a change is worth +-2.5 points against all, +-1.8 more against one deck (what the rows say of changes as a whole)
+held back, each fifth in its turn (24226): the fit foretells better than the plain table by 18.0 +-2.4 thousandths of a unit a match
+who begins: +4.0 +-0.6
+
+#### price 0.001: 11 changes: Hunter: +1 wandering_healer, -1 powder_keg; Mage: +1 rising_tide, -1 cloud_reader; Paladin: +1 old_river, +1 ember_mountain, -1 lay_down_arms, -1 oath; Priest: +1 silver_lancer, +1 old_river, -1 burning_prayer, -1 red_sky_dragon; Rogue: +1 red_sky_dragon, -1 stone_breaker; Shaman: +1 ember_mountain, +1 mirror_maiden, +1 coal_thrower, -1 red_sky_dragon, -2 black_storm; Warlock: +1 spirit_steed, -1 hearth_keeper
+                     Druid     Hunter       Mage    Paladin     Priest      Rogue     Shaman    Warlock    Warrior    all
+Druid                    -   49 +-6     57 +-7     47 +-7     41 +-7     50 +-7     56 +-9     49 +-6     44 +-5     49.3
+Hunter            51 +-6            -   42 +-7     56 +-8     47 +-8     46 +-7     47 +-10    44 +-7     58 +-6     49.1
+Mage              43 +-7     58 +-7            -   47 +-8     39 +-9     50 +-8     55 +-11    57 +-7     51 +-7     50.1
+Paladin           53 +-7     44 +-8     53 +-8            -   57 +-9     44 +-8     58 +-10    57 +-8     52 +-7     52.1
+Priest            59 +-7     53 +-8     61 +-9     43 +-9            -   56 +-10    55 +-11    43 +-9     54 +-8     52.8
+Rogue             50 +-7     54 +-7     50 +-8     56 +-8     44 +-10           -   43 +-11    57 +-8     49 +-6     50.4
+Shaman            44 +-9     53 +-10    45 +-11    42 +-10    45 +-11    57 +-11           -   47 +-10    45 +-9     47.3
+Warlock           51 +-6     56 +-7     43 +-7     43 +-8     57 +-9     43 +-8     53 +-10           -   45 +-6     48.8
+Warrior           56 +-5     42 +-6     49 +-7     48 +-7     46 +-8     51 +-6     55 +-9     55 +-6            -   50.1
+worst pairing: 61 to 39 if the fit is right; 65 expected; all within 60 to 40: 0 in 100; pairings beyond it: 5.5
+
+#### price 0.002: 9 changes: Druid: +1 wandering_healer, -1 ashborn_falconer; Hunter: +1 wandering_healer, -1 smoke_drinker; Mage: +1 red_sky_dragon, +1 smoke_drinker, -1 cloud_reader, -1 ash_gleaner; Paladin: +1 ember_mountain, -1 lay_down_arms; Priest: +1 silver_lancer, -1 last_rites; Rogue: +1 red_sky_dragon, -1 ashborn_falconer; Shaman: +1 ember_mountain, +1 mirror_maiden, -2 black_storm
+                     Druid     Hunter       Mage    Paladin     Priest      Rogue     Shaman    Warlock    Warrior    all
+Druid                    -   50 +-7     58 +-9     46 +-7     42 +-8     52 +-8     53 +-10    48 +-7     48 +-6     49.6
+Hunter            50 +-7            -   43 +-8     58 +-7     42 +-7     44 +-8     46 +-10    42 +-6     60 +-6     48.1
+Mage              42 +-9     57 +-8            -   48 +-9     41 +-9     50 +-9     55 +-10    58 +-8     56 +-8     50.9
+Paladin           54 +-7     42 +-7     52 +-9            -   60 +-7     42 +-7     57 +-9     57 +-6     56 +-6     52.5
+Priest            58 +-8     58 +-7     59 +-9     40 +-7            -   53 +-8     55 +-9     42 +-6     57 +-6     52.7
+Rogue             48 +-8     56 +-8     50 +-9     58 +-7     47 +-8            -   40 +-10    57 +-7     55 +-6     51.4
+Shaman            47 +-10    54 +-10    45 +-10    43 +-9     45 +-9     60 +-10           -   47 +-9     48 +-8     48.7
+Warlock           52 +-7     58 +-6     42 +-8     43 +-6     58 +-6     43 +-7     53 +-9            -   45 +-5     49.1
+Warrior           52 +-6     40 +-6     44 +-8     44 +-6     43 +-6     45 +-6     52 +-8     55 +-5            -   47.0
+worst pairing: 60 to 40 if the fit is right; 66 expected; all within 60 to 40: 0 in 100; pairings beyond it: 6.6
+
+#### price 0.004: 8 changes: Hunter: +1 wandering_healer, -1 smoke_drinker; Mage: +1 rising_tide, +1 smoke_drinker, -1 cold_moon, -1 cloud_reader; Paladin: +1 ember_mountain, -1 lay_down_arms; Priest: +1 silver_lancer, -1 red_sky_dragon; Rogue: +1 red_sky_dragon, -1 red_cut; Shaman: +1 coal_thrower, +1 mirror_maiden, -1 black_storm, -1 red_sky_dragon
+                     Druid     Hunter       Mage    Paladin     Priest      Rogue     Shaman    Warlock    Warrior    all
+Druid                    -   47 +-6     54 +-8     43 +-6     38 +-6     46 +-7     53 +-7     44 +-5     44 +-5     46.1
+Hunter            53 +-6            -   43 +-8     58 +-7     41 +-7     44 +-7     49 +-8     42 +-6     60 +-6     48.8
+Mage              46 +-8     57 +-8            -   46 +-9     42 +-10    47 +-9     56 +-10    58 +-8     54 +-8     50.7
+Paladin           57 +-6     42 +-7     54 +-9            -   60 +-8     42 +-8     57 +-8     57 +-6     56 +-6     53.2
+Priest            62 +-6     59 +-7     58 +-10    40 +-8            -   53 +-8     54 +-9     42 +-7     58 +-6     53.3
+Rogue             54 +-7     56 +-7     53 +-9     58 +-8     47 +-8            -   39 +-9     58 +-7     55 +-6     52.5
+Shaman            47 +-7     51 +-8     44 +-10    43 +-8     46 +-9     61 +-9            -   50 +-8     45 +-7     48.5
+Warlock           56 +-5     58 +-6     42 +-8     43 +-6     58 +-7     42 +-7     50 +-8            -   45 +-5     49.2
+Warrior           56 +-5     40 +-6     46 +-8     44 +-6     42 +-6     45 +-6     55 +-7     55 +-5            -   47.7
+worst pairing: 62 to 38 if the fit is right; 66 expected; all within 60 to 40: 0 in 100; pairings beyond it: 7.3
+
+#### price 0.008: 6 changes: Mage: +1 rising_tide, -1 cloud_reader; Paladin: +1 ember_mountain, -1 lay_down_arms; Priest: +1 silver_lancer, -1 stone_breaker; Rogue: +1 red_sky_dragon, -1 ashborn_falconer; Shaman: +1 wandering_healer, +1 mirror_maiden, -2 black_storm
+                     Druid     Hunter       Mage    Paladin     Priest      Rogue     Shaman    Warlock    Warrior    all
+Druid                    -   43 +-5     57 +-7     43 +-6     38 +-6     47 +-7     51 +-9     44 +-5     44 +-5     45.9
+Hunter            57 +-5            -   48 +-7     62 +-6     46 +-6     47 +-6     48 +-9     47 +-5     65 +-5     52.6
+Mage              43 +-7     52 +-7            -   44 +-8     37 +-8     44 +-8     53 +-10    55 +-7     51 +-7     47.4
+Paladin           57 +-6     38 +-6     56 +-8            -   62 +-7     42 +-7     56 +-9     57 +-6     56 +-6     53.1
+Priest            62 +-6     54 +-6     63 +-8     38 +-7            -   53 +-8     54 +-10    41 +-7     57 +-7     52.7
+Rogue             53 +-7     53 +-6     56 +-8     58 +-7     47 +-8            -   41 +-10    57 +-7     55 +-6     52.5
+Shaman            49 +-9     52 +-9     47 +-10    44 +-9     46 +-10    59 +-10           -   48 +-9     45 +-8     48.8
+Warlock           56 +-5     53 +-5     45 +-7     43 +-6     59 +-7     43 +-7     52 +-9            -   45 +-5     49.5
+Warrior           56 +-5     35 +-5     49 +-7     44 +-6     43 +-7     45 +-6     55 +-8     55 +-5            -   47.6
+worst pairing: 65 to 35 if the fit is right; 67 expected; all within 60 to 40: 0 in 100; pairings beyond it: 7.6
+
+#### price 0.015: 4 changes: Mage: +1 rising_tide, -1 cloud_reader; Priest: +1 lantern_goblin, -1 red_sky_dragon; Rogue: +1 red_sky_dragon, -1 red_cut; Shaman: +1 mirror_maiden, -1 black_storm
+                     Druid     Hunter       Mage    Paladin     Priest      Rogue     Shaman    Warlock    Warrior    all
+Druid                    -   43 +-5     57 +-7     36 +-4     37 +-6     46 +-7     48 +-6     44 +-5     44 +-5     44.3
+Hunter            57 +-5            -   48 +-7     57 +-4     46 +-7     47 +-6     46 +-6     47 +-5     65 +-5     51.6
+Mage              43 +-7     52 +-7            -   38 +-7     36 +-8     44 +-8     49 +-8     55 +-7     51 +-7     46.1
+Paladin           64 +-4     43 +-4     62 +-7            -   66 +-6     47 +-7     59 +-6     64 +-5     62 +-4     58.4
+Priest            63 +-6     54 +-7     64 +-8     34 +-6            -   55 +-8     51 +-8     41 +-7     60 +-6     52.9
+Rogue             54 +-7     53 +-6     56 +-8     53 +-7     45 +-8            -   33 +-7     58 +-7     55 +-6     50.9
+Shaman            52 +-6     54 +-6     51 +-8     41 +-6     49 +-8     67 +-7            -   53 +-7     48 +-6     51.8
+Warlock           56 +-5     53 +-5     45 +-7     36 +-5     59 +-7     42 +-7     47 +-7            -   45 +-5     47.9
+Warrior           56 +-5     35 +-5     49 +-7     38 +-4     40 +-6     45 +-6     52 +-6     55 +-5            -   46.2
+worst pairing: 67 to 33 if the fit is right; 69 expected; all within 60 to 40: 0 in 100; pairings beyond it: 10.9

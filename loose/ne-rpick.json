@@ -1,0 +1,33 @@
+{
+ "decks": {
+  "Hunter": {
+   "smoke_drinker": -1,
+   "wandering_healer": 1
+  },
+  "Mage": {
+   "rising_tide": 1,
+   "cold_moon": -1,
+   "smoke_drinker": 1,
+   "cloud_reader": -1
+  },
+  "Paladin": {
+   "lay_down_arms": -1,
+   "ember_mountain": 1
+  },
+  "Priest": {
+   "silver_lancer": 1,
+   "red_sky_dragon": -1
+  },
+  "Rogue": {
+   "red_sky_dragon": 1,
+   "red_cut": -1
+  },
+  "Shaman": {
+   "black_storm": -1,
+   "coal_thrower": 1,
+   "red_sky_dragon": -1,
+   "mirror_maiden": 1
+  }
+ },
+ "numbers": {}
+}

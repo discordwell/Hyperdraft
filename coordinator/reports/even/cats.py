@@ -41,6 +41,21 @@ else: IN = ALL_IN
 NUMBERS = {}
 
 
+BEFORE = {      # as they were served until 23 December
+    "Couch Empire": "mittens crumpet ottoman snuggles toby brigadier whiskers primadonna pomf biscuit inkblot duchess burglar bartholomew",
+    "Naptime Tyrants": "bartholomew loafington landlord pomf marshmallow toby doctor biscuit whiskers tabitha duchess cinnamon knives delilah",
+    "Snack Rush": "snuggles cinnamon dinners kevin mayhem pomf eduardo earl whiskers brigadier carnage delilah toby eclipse",
+    "Shadow Cats": "unobserved delilah twin knives whispertoes shadowloaf burglar eclipse pancake dinners mayhem phantom eduardo kevin",
+    "Greg's Diary": "tufts phantom knives crumpet cinnamon brigadier biscuit loafington pillow kevin hairball inkblot mayhem garyjunior",
+    "Naptime Denial": "eclipse hairball earl kevin inkblot landlord dinners phantom snuggles mayhem shadowloaf whispertoes stranger doctor",
+}
+
+
+def cost(decks):
+    """How many cats a player would find changed."""
+    return sum(DECKS[d].get(c, 0) + decks.get(d, {}).get(c, 0) > 0 for d in DECKS for c in CATS if c not in BEFORE[d].split())
+
+
 def allowed(decks):
     """Every cat keeps a house, and none is in more than four (``decks``: the changes of each deck)."""
     n = dict.fromkeys(CATS, 0)
