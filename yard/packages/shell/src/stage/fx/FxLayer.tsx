@@ -47,7 +47,7 @@ function OnBody(props: { readonly it: Pop; readonly since: number; readonly left
   const slam = it.still ? 1 : 1 + 0.25 * (1 - ease(Math.min(1, since / ON_BODY.lands)));
   return (
     <div data-fx="pop" data-fx-of={it.of} data-fx-who={it.who} data-fx-still={it.still ? "true" : undefined} style={{ position: "absolute", left: it.at.x, top: it.at.y - POP_RISE * going ** 2, opacity: 1 - going, transform: `translate(-50%, -50%) scale(${slam})` }}>
-      <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: "0.12em", fontSize: popSize(it), lineHeight: 1, whiteSpace: "nowrap", color: it.force > 0.45 ? "var(--pop-hot, inherit)" : undefined, textShadow: "var(--pop-edge, 0 0 4px var(--ink), 0 2px 0 var(--ink))" }}>
+      <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: "0.12em", fontSize: popSize(it), lineHeight: 1, whiteSpace: "nowrap", color: it.force > 0.45 ? "var(--game-pop-hot, inherit)" : undefined, textShadow: "var(--game-pop-edge, 0 0 4px var(--ink), 0 2px 0 var(--ink))" }}>
         {it.of === "blocked" && <Glyph glyphs={props.glyphs} name={props.glyphs["guard"] === undefined ? "block" : "guard"} size="0.72em" />}
         <span>
           <span data-fx-sign={popSign(it)}>{popSign(it)}</span>
