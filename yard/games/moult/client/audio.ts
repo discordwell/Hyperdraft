@@ -11,8 +11,16 @@ import type { Shape } from "./engine.tsx";
 
 export { heard } from "./audio/cues.ts";
 
-/** An act's map as it is first seen (pages/map.tsx `useGrowing`): before her first step on it. */
-const grows = (obs: ObsOf<Shape> | null): { readonly sound: SoundName } | null => (obs?.run.map == null || obs.run.map.at !== null ? null : { sound: obs.run.act === 2 ? "grows.town" : obs.run.act === 3 ? "grows.king" : "grows.wood" });
+const grown = new Set<string>();
+/** An act's map as it is first seen (pages/map.tsx `useGrowing`): before her first step on it, and once. */
+function grows(obs: ObsOf<Shape> | null): { readonly sound: SoundName } | null {
+  const map = obs?.run.map;
+  if (obs == null || map == null || map.at !== null) return null;
+  const { act } = obs.run, sign = `${act} ${map.stops.map((s) => s.id + s.kind).join()}`;
+  if (grown.has(sign)) return null;
+  grown.add(sign);
+  return { sound: act === 2 ? "grows.town" : act === 3 ? "grows.king" : "grows.wood" };
+}
 
 export const audio: GameAudio<Shape> = {
   sounds: SOUNDS,
@@ -23,8 +31,9 @@ export const audio: GameAudio<Shape> = {
   bed,
   soon,
   touch,
-  // A fight begun has its own. A new run opens on the first picture of the story, which has its own (`over`).
-  page: (from, to, obs) => (to === "fight" || to === "ending" || (from === "newRun" && to === "run") ? null : (to === "run" ? grows(obs) : null) ?? { sound: "page" }),
+  // A fight begun has its own. A new run opens on the first picture of the story, which has its own (`over`). Between two acts
+  // pictures lie over the map: it is not seen to grow, nor heard to, till the last of them is gone (`over`).
+  page: (from, to, obs) => (to === "fight" || to === "ending" || (from === "newRun" && to === "run") ? null : (to === "run" && (obs?.run.map?.scenes ?? []).length === 0 ? grows(obs) : null) ?? { sound: "page" }),
   // From one picture of the story to the next is a leaf turned, and after the last of them the act's map comes up.
   over: (from, to, obs) => {
     const picture = /^intro:([0-3])$/.exec(to ?? "")?.[1];
