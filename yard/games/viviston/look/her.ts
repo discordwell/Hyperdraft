@@ -293,7 +293,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
       const q = parts.find((o) => o.id === id), p = !seen() ? undefined : id.startsWith('box:') ? standing(bays).get(Number(id.slice(4))) : q?.seat === undefined ? undefined : { ...seatAt(bays, q.seat), deck: true }; if (p === undefined) return null;
       return { x: ox + p.x * k, y: oy + p.y * k, wide: p.wide * k, high: p.high * k, deck: p.deck, deep: id.startsWith('box:') ? 0 : FOOT * p.high * k };
     },
-    arm: ([i, among]) => { if (!seen()) return null; const p = footOf(i, among), rests = restOf('back', i, among, false); return { root: { x: ox + p.x * k, y: oy + p.y * k }, rests: { x: ox + (p.x + rests.x * F.w) * k, y: oy + (p.y + rests.y * F.w) * k }, palm: palmOf(among) * F.w * k }; },
+    arm: ([i, among]) => { if (!seen()) return null; const p = footOf(i, among), rests = restOf('back', among); return { root: { x: ox + p.x * k, y: oy + p.y * k }, rests: { x: ox + (p.x + rests.x * F.w) * k, y: oy + (p.y + rests.y * F.w) * k }, palm: palmOf(among) * F.w * k }; },
     look: (id) => { if (!id.startsWith('box:')) { const q = parts.find((o) => o.id === id); return q?.what === undefined ? null : { piece: pieceOf(q.what), twin: twinOf(q) }; } const paint = boxPaint(Number(id.slice(4)), racks); return { picture: boxes[paintNumber(paint)] ?? boxes[0]!, paint }; }, dot: () => k,
     back: (x) => oy + back((x - ox) / k / F.w)[1] * k,
     sinks: (id, how) => { const { [id]: was, ...others } = sinks; if (how === null && was === undefined) return; if (how !== null) fresh.add(id); if (how === 0) unheard.add(id); sinks = how === null ? others : { ...others, [id]: how }; void anew(); },

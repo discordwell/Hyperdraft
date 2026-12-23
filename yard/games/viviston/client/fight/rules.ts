@@ -34,6 +34,8 @@ function spoils(s: State, x: Foe, a: Act): string | null {
 }
 const actOf = (f: Fight, x: Foe, a: Act, arms = false): string => spoils(state(f), x, a) ?? door.ask({ ...state(f), ...(arms ? {} : { arms: [] }), foes: state(f).foes.map((q) => (q.id === x.id ? { ...q, acts: [a], still: 0, kept: 0, thin: null } : q)) } as unknown as State).tell(x.id).now ?? "";
 
+/** A part as it has grown. */
+const faceOf = (a: Hand): { readonly grip?: number; readonly places?: number } | null | undefined => { const { card, way } = a as unknown as Arm, it = CARDS[card]; return (way === null || way === undefined ? it : way === "both" ? it?.both : it?.ways?.[way]) ?? it; };
 /** The hands an act drew are not shown, and a rib nobody had seen is not seen. */
 function hidden(before: State, after: State): State {
   const drawn = new Set(before.deck.map((c) => c.id)), blind = new Set(before.foes.filter((x) => x.acts.some((a) => a.rib === null)).map((x) => x.id));
@@ -234,7 +236,8 @@ export const rules: Rules = {
   // Two parts of her first body have a hand painted for themselves; the others are drawn by what they look like.
   looks: (a) => ({ looks: a.card === "seam" || a.card === "sling" ? a.card : (CARDS[a.card]?.looks ?? "plain"), metal: PARTS[a.card]?.family === "taken" || (a as unknown as Arm).way === "metal" }),
   name: (a) => tongue.name(a.card),
-  fresh: (a) => { const { card, way } = a as unknown as Arm, it = CARDS[card]; return (way === "both" ? it?.both : way === null ? it : it?.ways?.[way])?.grip ?? 3; },
+  fresh: (a) => faceOf(a)?.grip ?? 3,
+  places: (a) => faceOf(a)?.places ?? 1,
   grown: (a) => { const { card, way } = a as unknown as Arm; return way === null ? null : (tongue.card(card, way).called ?? null); },
   changes: (f, a) => may(f).some((key) => { const [verb, by, to = ""] = key.split(":"); return verb === "move" && by === a.id && handOf(f, to) === undefined; }),
   forHand: (a) => { const { card, way } = a as unknown as Arm, it = PARTS[card]; return it?.gives === "hand" && !(way === "both" ? [it.own, it.metal] : way === null ? [] : [it[way]]).some((w) => w?.gives === "anywhere"); },

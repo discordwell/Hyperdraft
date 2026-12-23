@@ -66,6 +66,8 @@ export interface Rules {
   name(hand: Hand): string;
   /** The grip it has when it comes. */
   fresh(hand: Hand): number;
+  /** How many of her places it takes: what takes two is seen to (asked for so, 2026-12-23). */
+  places(hand: Hand): number;
   /** What the way it has grown is called; null: it has not grown further. */
   grown(hand: Hand): string | null;
   /** Where a hand's own picture is, as `part/palm`: the one on its card. */
