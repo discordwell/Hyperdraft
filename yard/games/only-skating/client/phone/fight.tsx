@@ -576,7 +576,8 @@ export function PhoneFight(props: Props) {
         draw={(face, w, h) => (
           <Carried w={w} h={h} own={{ w, h }}>
             <Scuffed counts={mech?.line.worn[String(inTheAir())]} uid={inTheAir() ?? 0}>
-              <Card face={face} w={w} h={h} kindWord={false} />
+              {/* A card of the hand is as narrow in the air as in its row, and shows what it shows there: words begun on it were cut (2026-12-23). */}
+              {inTheAir() !== null ? <SlimFace face={face} w={w} h={h} inSight={w} /> : <Card face={face} w={w} h={h} kindWord={false} />}
             </Scuffed>
           </Carried>
         )}
