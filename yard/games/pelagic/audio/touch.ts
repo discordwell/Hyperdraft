@@ -69,8 +69,9 @@ export const LOOM = "looms:";
 const SINKS: Readonly<Partial<Record<LoomSound, number>>> = { "boss.hush": 46, "boss.nears": 46 };
 const loomed = (what: Touch, on: Touched): Ask | null => {
   if (what !== "back" || !on.id.startsWith(LOOM)) return null;
-  const sound = on.id.slice(LOOM.length) as LoomSound;
-  return ask(sound, { dip: SINKS[sound] ?? 10 });
+  const [sound, ready] = on.id.slice(LOOM.length).split("@") as [LoomSound, string?];
+  // Asked for once ahead of time and not heard: the shell draws a sound when it is first wanted, and these are wanted to the moment.
+  return ask(sound, ready === undefined ? { dip: SINKS[sound] ?? 10 } : { gain: -100 });
 };
 
 /** A fish is a bigger thing in the hand than a card, and a pearl a smaller one. */

@@ -56,7 +56,7 @@ describe("a boss", () => {
       if (t < how.comes) expect(a.shape).toBe(1);
     }
     expect(dark).toBe(1);
-    expect(heard.filter(([sound]) => sound !== "boss.hush").map(([sound]) => sound)).toEqual(["boss.nears", `boss.${how.way}`]);
+    expect(heard.filter(([sound]) => sound !== "boss.hush" && !sound.endsWith("@ready")).map(([sound]) => sound)).toEqual(["boss.nears", `boss.${how.way}`]);
     expect(Math.abs(heard.at(-1)![1] - how.comes)).toBeLessThan(0.02);
     expect(far).toBeLessThan(12);
     expect({ looms: s.looms, shape: a.shape, gloom: s.gloom }).toEqual({ looms: null, shape: 0, gloom: 0 });

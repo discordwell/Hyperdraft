@@ -29,7 +29,9 @@ export const NAMED = { secs: 1.2, shrinks: 0.32 } as const;
 export const loomsMs = (c: Coming): number => Math.round(1000 * (c.comes + 0.6 * c.secs));
 
 /** What is heard of it, and when, s: nothing, for as long as the light sinks; the water it pushes as it goes by; and itself. */
-export const loomsHeard = (c: Coming): readonly { readonly at: number; readonly sound: LoomSound }[] => [
+export const loomsHeard = (c: Coming): readonly { readonly at: number; readonly sound: LoomSound | `${LoomSound}@ready` }[] => [
+  { at: 0, sound: "boss.nears@ready" } as const,
+  { at: 0, sound: `boss.${c.way}@ready` } as const,
   // The shell's dip lets go at once, so it is asked for again for as long as the dark lasts.
   ...Array.from({ length: Math.floor(c.comes / HUSH) }, (_, i) => ({ at: HUSH * i, sound: "boss.hush" }) as const),
   { at: SINKS, sound: "boss.nears" } as const,

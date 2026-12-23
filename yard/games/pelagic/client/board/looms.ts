@@ -3,14 +3,14 @@
 // frozen page) has everyone in their places at once.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
-import type { LoomSound } from "../../audio/cues.ts";
 import type { Coming, Way } from "../looms.ts";
 import { NAMED, SHOWS, SINKS, loomsHeard } from "../looms.ts";
 import { TAU, clamp, lerp, smooth } from "./measure.ts";
 import type { Pt } from "./measure.ts";
 import type { Actor, Scene } from "./scene.ts";
 
-export type Looms = { readonly who: FigureId; readonly at: number; readonly how: Coming; /** Its kin come in after it. */ readonly kin: readonly FigureId[]; /** What is yet to be heard of it. */ readonly heard: ReturnType<typeof loomsHeard>[number][] };
+export type Looms = { readonly who: FigureId; readonly at: number; readonly how: Coming; /** Its kin come in after it. */ readonly kin: readonly FigureId[]; /** What is yet to be heard of it. */ readonly heard: Heard[] };
+type Heard = ReturnType<typeof loomsHeard>[number];
 
 /** Where it is, which way it faces and how large, how much of it is only a shape, and how it holds itself. */
 type Pose = Pt & { readonly rot: number; readonly s: number; readonly f: number; readonly shape: number; readonly coil?: number; readonly strike?: number };
@@ -102,7 +102,7 @@ export function looms(s: Scene, how: Coming): void {
 }
 
 /** What is heard of it now. What a long frame went past together is heard together, the hush once. */
-export function heardNow({ at, heard }: Looms, clock: number): readonly LoomSound[] {
+export function heardNow({ at, heard }: Looms, clock: number): readonly Heard["sound"][] {
   const due = heard.findIndex((x) => at + x.at > clock);
   return [...new Set(heard.splice(0, due < 0 ? heard.length : due).map((x) => x.sound))];
 }
