@@ -1,0 +1,219 @@
+// The new look on trial (asked for so, 2026-12-23): what strikes there is another thing than what strikes in the old one, and her hands are bare. Each
+// sound is of what one sees: one gesture, heavy, their metal in something that lives; and what her hands do is skin and weight, no metal in it.
+// It begins as it touches her, at 0: what opens, flies or swings out there on its way is not heard, for nothing carries it. How long it
+// stays is the board's to say (client/fight/blows.ts, `ram`: 0.55 s, then it goes home), and the times below follow it.
+
+import type { Drawn } from "./flesh.ts";
+import { GIVES, grains, gust, hit, stretch, strike, thud, wet } from "./flesh.ts";
+import type { Bench, Points } from "./kit.ts";
+import { PLATE, line, mix } from "./kit.ts";
+import { grind, near } from "./them.ts";
+
+/** Metal as heavy as a house, laid against her: it is dull, and what rings of it is over at once, for she lies on it. */
+const slab = (b: Bench, at: number, freq: number, loud: number, out: AudioNode, ring = 0.16): void => strike(b, at, loud, { freq, ratios: PLATE.slice(0, 7), ring, secs: ring * 1.6, hard: 0.2 }, out);
+/** She gives under it: what is alive bends, slip after slip, before it breaks. */
+const yields = (b: Bench, from: number, until: number, freq: Points, loud: number, out: AudioNode): void =>
+  stretch(b, from, until - from, freq, [[0, 24], [(until - from) * 0.75, 130], [until - from, 30]], loud, out);
+/** Points that go in one after another, each a small dull blow with flesh round it. */
+function points(b: Bench, from: number, until: number, n: number, low: number, loud: number, out: AudioNode): void {
+  for (let i = 0; i < n; i++) {
+    const at = mix(from, until, n === 1 ? 0 : i / (n - 1)) + b.between(0, 0.006), f = low * b.between(0.86, 1.2);
+    thud(b, at, f, f * 0.5, 0.08, loud * b.between(0.7, 1), out);
+    gust(b, [[at, 0], [at + 0.004, 0.5 * loud], [at + 0.03, 0]], "bandpass", b.between(700, 1300), 1.2, out);
+  }
+}
+/** Skin that rubs: it sticks and slips, softly, and is higher the harder it is pressed. */
+function rubs(b: Bench, loud: Points, freq: Points, out: AudioNode, slips = 24): void {
+  const from = loud[0]![0], until = loud.at(-1)![0], g = b.gain(0.6, out);
+  b.noise(from, until, b.filter("lowpass", slips, 0.7, b.into(1.7, g.gain)), 0.6);
+  gust(b, loud, "bandpass", freq, 1.1, g);
+  gust(b, loud.map(([t, v]) => [t, v * 0.35] as const), "bandpass", freq.map(([t, f]) => [t, f * 2.3] as const), 1.4, g);
+}
+/** Muscle at work, some eighteen times a second: felt more than heard, and the tighter it is the more of it there is. */
+function trembles(b: Bench, loud: Points, freq: number, out: AudioNode): void {
+  const from = loud[0]![0], until = loud.at(-1)![0], g = b.gain(0, out);
+  line(g.gain, loud);
+  for (const [r, l] of [[1, 0.6], [2, 0.42], [3, 0.24]] as const) {
+    const shakes = b.gain(0.55, g);
+    b.osc("sine", 18.3 + r, from, until, b.into(0.45, shakes.gain));
+    const o = b.osc("sine", freq * r, from, until, b.gain(l, shakes));
+    b.noise(from, until, b.filter("lowpass", 14, 0.7, b.into(freq * r * 0.12, o.frequency)), 0.5);
+  }
+}
+/** A finger of hers comes to lie on something, or leaves it: `loud` less than 0.5 is hardly there. */
+function finger(b: Bench, at: number, low: number, loud: number, out: AudioNode): void {
+  thud(b, at, low, low * 0.6, 0.09, 0.55 * loud, out);
+  gust(b, [[at, 0], [at + 0.007, loud], [at + 0.06, 0]], "bandpass", b.between(380, 620), 0.9, out);
+}
+
+export const BITES = {
+  // What strikes her.
+  /** The Raider bites: both halves of its bow shut on the rib, the lower a little after the upper, teeth sink in; it bears down, and comes out of her. */
+  "raider.look": {
+    bus: "effects", takes: 2, ms: 1100, level: 0,
+    draw: (b, take, out) => {
+      const g = near(b, 0.14, out), hard = b.strain(2.8, g), under = 0.024 + take * 0.006;
+      // Shut: two halves of a bow, and the rib between them.
+      for (const [at, f, l] of [[0, 168 - take * 9, 0.85], [under, 122 - take * 6, 1]] as const) {
+        thud(b, at, f, f * 0.36, 0.26, l, hard);
+        slab(b, at, f * 1.4, 0.7 * l, hard, 0.09);
+        gust(b, [[at, 0], [at + 0.002, 1.1 * l], [at + 0.03, 0.5 * l], [at + 0.05, 0]], "bandpass", [[at, 1500], [at + 0.05, 620]], 0.8, hard);
+      }
+      points(b, 0.03, 0.12, 5, 230, 0.4, g);
+      // It has her between its teeth and does not let go: bone gives by single cracks, far apart.
+      stretch(b, 0.16, 0.36, [[0, 210], [0.36, 330 + take * 24]], [[0, 9], [0.36, 26]], 1.5, g);
+      trembles(b, [[0.12, 0], [0.24, 0.45], [0.5, 0.5], [0.55, 0]], 88, g);
+      // And out.
+      wet(b, 0.54, 0.8, 340, 1200, 0.75, g);
+      thud(b, 0.55, 128, 70, 0.12, 0.35, g);
+    },
+  },
+  /** The Slick runs its row of teeth along the rib, tooth after tooth, from one end of it to the other: a rasp as long as a ship. */
+  "slick.look": {
+    bus: "effects", takes: 2, ms: 950, level: -3,
+    draw: (b, take, out) => {
+      const g = near(b, 0.1, out), hard = b.strain(1.6, g), way = b.gain(0, hard), chop = b.gain(0.5, way);
+      thud(b, 0, 150, 90, 0.08, 0.35, hard);
+      line(way.gain, [[0, 0], [0.03, 0.9], [0.3, 1], [0.52, 0.85], [0.57, 0]]);
+      // Slower as she holds it back, and off at the end.
+      line(b.osc("sawtooth", 40, 0, 0.6, b.into(0.5, chop.gain)).frequency, [[0, 44], [0.22, 24 - take * 2], [0.4, 28], [0.58, 54]]);
+      // Where it is on the bone: near the thick end it is lower, and higher at the thin one.
+      for (const [r, q, l] of [[1, 3, 1], [1.9, 3.6, 0.8], [3.3, 4.4, 0.3]] as const) { const at = b.filter("bandpass", 340 * r, q, b.gain(l * 2.1, chop)); line(at.frequency, [[0, 340 * r], [0.58, (560 + take * 40) * r]]); b.noise(0, 0.6, at, 0.8); b.osc("sawtooth", 147 + take * 9, 0, 0.6, b.gain(0.45, at)); }
+      wet(b, 0.03, 0.74, 420, 1500, 0.7, g);
+    },
+  },
+  /** The Snatcher's hook goes in; its chain draws tight; it hauls at what it has caught, which comes away. */
+  "snatcher.look": {
+    bus: "effects", takes: 2, ms: 1350, level: -0.5,
+    draw: (b, take, out) => {
+      const g = near(b, 0.16, out), hard = b.strain(1.8, g);
+      thud(b, 0, 142 - take * 9, 52, 0.12, 0.8, hard);
+      slab(b, 0.001, 124 + take * 9, 0.4, hard, 0.12);
+      wet(b, 0.004, 0.13, 260, 900, 0.6, g);
+      // Link upon link, until there is none left that hangs.
+      for (const [at, l, r] of [[0.08, 1, 0.84], [0.12, 1.2, 0.76], [0.155, 1.5, 0.7]] as const) hit(b, "chain", 0, at, l, g, r);
+      // It hauls, and what it has caught comes after it, higher and higher, until it is torn.
+      stretch(b, 0.17, 0.38, [[0, 260], [0.38, 920 + take * 50]], [[0, 40], [0.36, 210], [0.38, 90]], 1.1, g);
+      grind(b, [[0.18, 62], [0.55, 118]], [[0.18, 0], [0.3, 0.3], [0.53, 0.6], [0.55, 0]], g);
+      wet(b, 0.54, 0.84, 420, 1700, 1.1, g);
+      thud(b, 0.555, 190, 62, 0.2, 0.9, hard);
+      hit(b, "chain", 0, 0.7, 0.8, g, 0.86);
+    },
+  },
+  /** The Scavenger swings its lump of wrecks: the heaviest thing there is, and it is not one thing. What it is made of gives way after it, and its chains come down. */
+  "scavenger.look": {
+    bus: "effects", takes: 2, ms: 1500, level: 0.5,
+    draw: (b, take, out) => {
+      const g = near(b, 0.2, out), hard = b.strain(2.1, g);
+      thud(b, 0, 92, 33, 0.42, 1.2, hard);
+      for (const [at, f, l] of [[0.002, 71, 0.7], [0.026, 103, 0.55], [0.06, 58, 0.6], [0.11, 139, 0.35]] as const) slab(b, at + take * 0.005, f * (1 + take * 0.06), l, hard, 0.2);
+      yields(b, 0.03, 0.34, [[0, 210], [0.31, 130]], 0.7, g);
+      grains(b, 0.05, 0.95, 24, 170, 720, 0.85, g, 1.7, 0.05);
+      for (const [at, l, r] of [[0.36, 0.9, 0.6], [0.5, 0.7, 0.68]] as const) hit(b, "chain", 0, at + take * 0.03, l, g, r);
+      thud(b, 0.6, 84, 42, 0.26, 0.5, hard);
+    },
+  },
+  /** The Boarder is on her wrist: eight cutters round it, each in its place, and then all of them press in, and it stays. */
+  "boarder.look": {
+    bus: "effects", takes: 2, ms: 1150, level: -1,
+    draw: (b, take, out) => {
+      const g = near(b, 0.14, out), hard = b.strain(1.8, g);
+      // Eight, one after another round her wrist, each a little faster on the one before.
+      for (let i = 0; i < 8; i++) { const at = 0.3 * (1 - (1 - i / 8) ** 1.7); points(b, at, at, 1, 300 - i * 12 - take * 16, 0.28 + i * 0.045, g); slab(b, at, 262 + take * 18, 0.2, g, 0.05); }
+      stretch(b, 0.22, 0.34, [[0, 230], [0.34, 330 + take * 26]], [[0, 30], [0.3, 150], [0.34, 60]], 0.7, g);
+      wet(b, 0.2, 0.62, 260, 820, 0.8, g);
+      trembles(b, [[0.12, 0], [0.5, 0.7], [0.555, 0]], 82, hard);
+      // Shut: there is a ring of iron round her wrist.
+      thud(b, 0.555, 124, 46, 0.26, 1.25, hard);
+      slab(b, 0.557, 118 + take * 8, 0.8, hard, 0.16);
+    },
+  },
+  /** The Lurker's missile is a slab, blunt and slow: it lies against her, all of it, goes on leaning, and slides off. */
+  "lurker.look": {
+    bus: "effects", takes: 2, ms: 1500, level: -2,
+    draw: (b, take, out) => {
+      const g = near(b, 0.3, out), hard = b.strain(1.6, g);
+      thud(b, 0, 70 - take * 4, 33, 0.55, 1.2, hard);
+      // Its flat side, a moment after its nose.
+      thud(b, 0.09 + take * 0.01, 58, 30, 0.5, 1, hard);
+      slab(b, 0.002, 47 + take * 4, 0.6, hard, 0.36);
+      gust(b, [[0, 0], [0.02, 0.5], [0.25, 0.2], [0.6, 0]], "lowpass", [[0, 300], [0.6, 100]], 0.8, hard);
+      yields(b, 0.14, 0.5, [[0, 92], [0.36, 118]], 0.7, g);
+      rubs(b, [[0.42, 0], [0.58, 0.5], [1, 0]], [[0.42, 240], [1, 140]], g, 9);
+    },
+  },
+  /** The Fuse goes: six tanks, one lights the next, and all of it is one push against the whole of her; then its frames come after, in pieces. */
+  "fuse.look": {
+    bus: "effects", takes: 1, ms: 2200, level: -2,
+    draw: (b, _take, out) => {
+      const g = near(b, 0.5, out), hard = b.strain(2.4, g), push = b.gain(0, hard);
+      for (const [i, at] of [0, 0.055, 0.1, 0.136, 0.166, 0.19].entries()) thud(b, at, 86 + i * 13, 34, 0.3, 0.55 + i * 0.13, hard);
+      line(push.gain, [[0, 0], [0.19, 0.9], [0.45, 0.7], [1.4, 0]]);
+      for (const [f, l] of [[44, 0.6], [88, 0.5], [132, 0.4], [176, 0.2]] as const) line(b.osc("sine", f, 0, 1.41, b.gain(l, push)).frequency, [[0, f * 0.9], [0.19, f * 1.4], [1.4, f * 0.7]]);
+      gust(b, [[0, 0], [0.19, 1], [0.5, 0.45], [1.6, 0]], "lowpass", [[0, 300], [0.19, 620], [1.6, 90]], 0.7, hard);
+      yields(b, 0.2, 0.7, [[0, 190], [0.5, 120]], 0.7, g);
+      grains(b, 0.24, 1.85, 24, 150, 640, 0.9, g, 1.5, 0.07);
+    },
+  },
+  /** The Catcher's net draws shut on what was thrown: a weight falls into cable, and one after another every cable of it is tight. */
+  "catcher.look": {
+    bus: "effects", takes: 2, ms: 1200, level: -3,
+    draw: (b, take, out) => {
+      const g = near(b, 0.22, out);
+      thud(b, 0, 108 - take * 6, 60, 0.24, 0.45, g);
+      for (const [i, n] of [40, 43, 41, 46, 48, 52, 55].entries()) hit(b, "wire", n + take, 0.03 + 0.5 * (1 - (1 - i / 7) ** 1.5), 0.9 - i * 0.05, g);
+      stretch(b, 0.1, 0.48, [[0, 220], [0.48, 640]], [[0, 16], [0.4, 150], [0.48, 40]], 0.5, g);
+      thud(b, 0.59, 146, 66, 0.18, 0.7, g);
+      hit(b, "wire", 33 + take, 0.592, 0.8, g);
+    },
+  },
+
+  // Her hands.
+  /** Her bare hand closes: the palm lies down, four fingers and a thumb come round, skin draws over what it holds, and then she has the weight of it. */
+  "grip.look": {
+    bus: "effects", takes: 3, ms: 1450, level: -1,
+    draw: (b, take, out) => {
+      const g = near(b, 0.22, out);
+      thud(b, 0.01, 108 - take * 5, 58, 0.2, 0.7, g);
+      gust(b, [[0, 0], [0.012, 0.8], [0.13, 0]], "lowpass", 520, 0.7, g);
+      for (let i = 0; i < 5; i++) finger(b, 0.17 + i * 0.075 + b.between(-0.012, 0.012), 150 - i * 7, 0.6, g);
+      rubs(b, [[0.12, 0], [0.4, 0.5], [0.78, 0.75], [0.96, 0]], [[0.12, 300], [0.96, 520 + take * 30]], g);
+      trembles(b, [[0.45, 0], [0.92, 0.75], [1.2, 0]], 58 + take * 2, g);
+      thud(b, 0.62 + take * 0.014, 98, 52, 0.2, 0.4, g);
+      // It is held. It weighs what a ship weighs.
+      thud(b, 0.96 + take * 0.012, 84, 37, 0.38, 1.1, g);
+    },
+  },
+  /** And presses: all of the hand draws tight, shakes with it, and what is in it gives way under the skin. */
+  "squeeze.look": {
+    bus: "effects", takes: 3, ms: 900, level: 0,
+    draw: (b, take, out) => {
+      const g = near(b, 0.2, out);
+      thud(b, 0.008, 96, 56, 0.12, 0.4, g);
+      rubs(b, [[0, 0], [0.05, 0.6], [GIVES, 1], [0.27, 0.25], [0.5, 0]], [[0, 360], [GIVES, 760 + take * 40], [0.5, 280]], g, 34);
+      trembles(b, [[0, 0], [GIVES, 1], [0.24, 0.2], [0.5, 0]], 66 + take * 3, g);
+      thud(b, GIVES, 104 - take * 5, 38, 0.34, 1.2, g);
+      gust(b, [[GIVES, 0], [GIVES + 0.01, 0.7], [GIVES + 0.16, 0]], "lowpass", 480, 0.7, g);
+      wet(b, GIVES + 0.01, 0.46, 170, 480, 0.4, g);
+    },
+  },
+  /** And lets go: the skin comes away a finger at a time, the weight is off it, and the arm rises. */
+  "letGo.look": {
+    bus: "effects", takes: 3, ms: 1100, level: -5,
+    draw: (b, take, out) => {
+      const g = near(b, 0.2, out);
+      let t = 0.015;
+      for (let i = 0; i < 5; i++) { finger(b, t, 128 + i * 11, 0.85 - i * 0.1, g); t += b.between(0.055, 0.085); }
+      rubs(b, [[0, 0], [0.06, 0.6], [t, 0.35], [t + 0.16, 0]], [[0, 480 + take * 30], [t + 0.16, 250]], g);
+      gust(b, [[t - 0.05, 0], [t + 0.12, 0.6], [t + 0.6, 0]], "bandpass", [[t - 0.05, 260], [t + 0.12, 330], [t + 0.6, 110]], 0.9, g);
+      thud(b, t + 0.02, 72, 98, 0.3, 0.6, g);
+    },
+  },
+} as const satisfies Record<string, Drawn>;
+export type Bite = Exclude<keyof typeof BITES, "grip.look" | "squeeze.look" | "letGo.look">;
+
+/** With which sound each strikes there, or takes something: by their ids in the rules. The large ones and the last of the act bite as the Raider does until each has a picture of its own. */
+const SOUNDS: Readonly<Record<string, Bite>> = {
+  picket: "raider.look", greaser: "slick.look", bailiff: "snatcher.look", wrecker: "scavenger.look", limpet: "boarder.look", tagalong: "lurker.look", fireship: "fuse.look", bumboat: "catcher.look",
+};
+export const biteOf = (kind: string): Bite => SOUNDS[kind] ?? "raider.look";

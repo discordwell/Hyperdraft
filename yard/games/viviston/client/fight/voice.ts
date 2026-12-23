@@ -3,12 +3,13 @@
 
 import type { People } from "../peoples.ts";
 import { peopleOf } from "../peoples.ts";
+import { biteOf } from "../sound/bites.ts";
 import type { How } from "../sound/mouth.ts";
 import { sound } from "../sound/mouth.ts";
 import { weighs } from "../../ship/struck.ts";
 import { KNOCKS } from "./quill.ts";
 import type { Weapon } from "../weapons.ts";
-import { takesOf, weaponOf } from "../weapons.ts";
+import { isOfNewLook, takesOf, weaponOf } from "../weapons.ts";
 import type { Ev, Fight, Thing } from "./seam.ts";
 
 /** Between two lights that go out together. */
@@ -24,6 +25,9 @@ const CHORD = 2900;
 /** What a ship does to her hands with an edge or a weight, by the name of the act (content/foes). */
 const EDGES: Readonly<Record<string, Weapon>> = { snip: "shears", needles: "saw", squeeze: "press", tidy: "blade" };
 
+/** In the new look: whose missile, or who as one, comes nearer all the while. */
+const NEARS: ReadonlySet<string> = new Set(["tagalong", "fireship"]);
+
 /** Who sent a missile is known of it, though nothing that is drawn asks for it. */
 type Sent = Thing & { readonly by?: string | null };
 
@@ -37,11 +41,15 @@ export function voice(): Voice {
 
   /** What somebody strikes her with is in the rib now; what has no weapon is heard by the wound alone. */
   const strikes = (by: string | null | undefined, n: number, how: How = {}): void => {
-    const weapon = weaponOf(kinds.get(by ?? "") ?? "");
+    const kind = kinds.get(by ?? "") ?? "", weapon = weaponOf(kind);
+    // The one at the end of the act bites with a bow of forty.
+    // One that goes off has been heard as it went ("blast").
+    if (isOfNewLook(kind)) return kind === "fireship" ? undefined : sound.bite(biteOf(kind), n, kind === "usualChannels" ? { ...how, rate: GREAT } : how);
     if (weapon !== null) sound.blow(weapon, n, { ...how, ...whose(by) });
   };
   const takes = (by: string | null | undefined): void => {
-    const tool = takesOf(kinds.get(by ?? "") ?? "");
+    const kind = kinds.get(by ?? "") ?? "", tool = takesOf(kind);
+    if (isOfNewLook(kind)) return kind === "wrecker" ? sound.taking("magnet") : sound.bite(biteOf(kind));
     if (tool !== null) sound.taking(tool);
   };
 
@@ -89,7 +97,7 @@ export function voice(): Voice {
       case "throw": thrown = id; return sound.tumble(id[0] === "f" ? { rate: 0.86 } : {});
       // A container that is no more bursts, whatever it was thrown at; the hull it struck says so by itself.
       case "gone": return id[0] === "c" ? sound.burst(10) : undefined;
-      case "blast": return sound.blow("missile", n + 8, { ...whose(id), gain: 2 });
+      case "blast": return isOfNewLook(kinds.get(id) ?? "") ? sound.bite(biteOf(kinds.get(id) ?? ""), n + 8, { gain: 2 }) : sound.blow("missile", n + 8, { ...whose(id), gain: 2 });
       case "gun": return strikes(id, n, { gain: -5 });
       case "lob": return sound.tumble();
       // It is held at her shield, and does not get in.
@@ -168,6 +176,6 @@ export function voice(): Voice {
 /** How near the nearest thing is that creeps toward her, 0 to 1; null: nothing does. It comes nearer as her hands are spent, and by the turn. */
 export function creeping(f: Fight): number | null {
   const spent = f.arms.length === 0 ? 1 : f.arms.filter((a) => a.acted || a.on !== null).length / f.arms.length;
-  const all = f.foes.filter((x) => weaponOf(x.kind) === "missile").flatMap((x) => x.acts.filter((a) => a.t === "shot" || a.t === "blast").map((a) => (0.25 + 0.75 * spent) / (1 + (a.in ?? 0))));
+  const all = f.foes.filter((x) => weaponOf(x.kind) === "missile" || (isOfNewLook(x.kind) && NEARS.has(x.kind))).flatMap((x) => x.acts.filter((a) => a.t === "shot" || a.t === "blast").map((a) => (0.25 + 0.75 * spent) / (1 + (a.in ?? 0))));
   return f.over !== null || all.length === 0 ? null : Math.max(...all);
 }
