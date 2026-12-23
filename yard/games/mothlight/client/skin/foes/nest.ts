@@ -16,10 +16,13 @@ const hemp = fade(["#5b3a1e", 0.05, 0.8, 0.02], ["#d9b173", 0.05, 0.75, 0.07], 0
 /** A pile driven into the harbour bed: tarred at its foot, barnacled where the water stands, an iron band about its head. */
 function pile(part: Part, x: number, z: number, top: number, wide: number, seed: number): void {
   const roll = dice(seed);
-  part.skin(fade(wet, wood, 0, 1), 22, 10, (u, v) => { const a = u * TAU, r = wide * (1 + 0.06 * cos(a * 5 + seed) + 0.04 * v); return [x + r * sin(a), mix(top, -52, v), z + r * cos(a)]; }, true, (u, v) => (1 - v) * 0.75 + 0.3 * max(0, sin(u * TAU * 5 + seed)) - 0.1);
+  part.skin(fade(wet, wood, 0, 1), 22, 10, (u, v) => { const a = u * TAU, r = wide * (1 + 0.06 * cos(a * 5 + seed) + 0.04 * v); return [x + r * sin(a), mix(top, -60, v), z + r * cos(a)]; }, true, (u, v) => (1 - v) * 0.75 + 0.3 * max(0, sin(u * TAU * 5 + seed)) - 0.1);
   part.vessel(["#8d6a48", 0.08, 0.75, 0.06], x, top, z, [[wide * 1.02, -0.4], [wide * 0.9, 1], [0, 1.2]], 22);
   times(9, () => { const a = (roll() - 0.5) * PI, r = 0.8 + 1.1 * roll(), y = -50 + 13 * roll() ** 1.6; part.vessel(["#b9c6c4", 0.05, 0.75, 0.07], x + wide * 1.04 * sin(a), y, z + wide * 1.04 * cos(a), [[r * 1.2, -r * 0.5], [r, r * 0.4], [r * 0.45, r], [0, r * 0.4]], 6); });
 }
+
+/** The sea, white where it goes round them. */
+const froth = (part: Part, x: number, z: number, wide: number, deep: number): void => part.tube(["#eaf8f6", 0.04, 0.5, 0.2], 60, 6, (t) => [x + wide * sin(t * TAU), -55.4 + 0.5 * sin(t * TAU * 6), z + deep * cos(t * TAU)], (t) => 0.8 + 0.4 * sin(t * TAU * 9));
 
 /** A nest of weed: wound round and round, and hanging down over the edge. */
 function nest(part: Part, y: number, wide: number, high: number, seed: number, wisps: number): void {
@@ -37,8 +40,9 @@ function nest(part: Part, y: number, wide: number, high: number, seed: number, w
 
 export const blackback: Build = (kit) => {
   const { body, joint } = kit;
-  kit.tall = 1.24;
-  kit.wide = 1.5;
+  kit.tall = 1.34;
+  kit.wide = 1.62;
+  kit.float = -0.1;
   kit.wades = true;
   kit.halos = 4;
   kit.rest = { health: 1, next0: 1 };
@@ -47,6 +51,7 @@ export const blackback: Build = (kit) => {
   pile(seat, -13, 5, -28, 8.4, 1);
   pile(seat, 14, 6, -30, 8, 2);
   pile(seat, 2, -9, -26, 8.6, 3);
+  froth(seat, 0.5, 0, 25, 19);
   for (const [y, tilt] of [[-36.5, 0.05], [-38.6, 0.03], [-40.7, 0.06]] as const) seat.rope(hemp, (t) => { const a = t * TAU; return [0.5 + 23.6 * sin(a), y + 23 * tilt * sin(a), 1 + 17.4 * cos(a)]; }, 1.25, 122, 60);
   seat.plume(["#d9b173", 0.05, 0.75, 0.07], 1, [9, -38, 17.6, 1.1], [11.6, -42, 18.6, 1.2], [10, -47, 18, 0.9]);
   seat.ring(["#6d6f86", 0.7, 0.35, 0.06], -14, -44, 14.6, 3.6, 0.9);
@@ -160,13 +165,15 @@ const OVAL = (v: number): P2 => { const t = v * PI; return [16.6 * sin(t) * (1 -
 
 export const egg: Build = (kit: Kit) => {
   const { body, joint } = kit;
-  kit.tall = 0.8;
-  kit.wide = 1;
+  kit.tall = 0.89;
+  kit.wide = 1.1;
+  kit.float = -0.09;
   kit.wades = true;
   kit.halos = 2;
   kit.rest = { health: 1, next0: 1, hatches: 2 };
   const seat = joint(body, 0, 0, 0);
   pile(seat, 0, 0, -17, 12.4, 5);
+  froth(seat, 0, 0, 14.6, 14.6);
   for (const y of [-26, -28.5, -31]) seat.rope(hemp, (t) => { const a = t * TAU; return [13.6 * sin(a), y + 0.6 * sin(a), 13.6 * cos(a)]; }, 1.35, 86, 48);
   nest(seat, -13, 25, 12, 31, 7);
 

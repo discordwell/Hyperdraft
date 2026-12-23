@@ -190,6 +190,7 @@ export const horse: Build = (kit) => {
     });
     forelock.rotation.z = 0.12 * sin(time * 2.3) + toss * (0.7 * wind - 0.6 * strike);
     rope.rotation.z = -head.rotation.z - front.rotation.z + 0.22 * sin(time * 1.5) + 0.9 * toss * strike - 0.5 * wind;
+    tail.scale.setScalar(max(0.01, 1 - ramp(k, 0.12, 0.5)));
     tail.rotation.z = 0.12 * sin(time * 1.4) + 0.55 * clamp(gallop + trample) * (wind + strike) - 0.2 * ebb;
     wisp.rotation.z = 0.16 * sin(time * 1.4 - 0.9) + 0.3 * gallop * strike;
 

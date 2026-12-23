@@ -9,7 +9,7 @@ const { sin, cos, abs, floor, PI } = Math;
 
 const white: Finish = ["#fbf6ff", 0.08, 0.4, 0.21], shade: Finish = ["#a79bd0", 0.1, 0.46, 0.09], down: Finish = ["#dcd2f0", 0.08, 0.46, 0.19];
 const black: Finish = ["#1a1330", 0.3, 0.3, 0.04], soot: Finish = ["#3d2f63", 0.26, 0.34, 0.06];
-const rose: Finish = ["#ffc4b0", 0.14, 0.3, 0.2], horn: Finish = ["#c8705f", 0.2, 0.36, 0.08], froth: Finish = ["#eef6ff", 0.04, 0.5, 0.2], swell: Finish = ["#8d86c4", 0.1, 0.4, 0.1], web: Finish = ["#b88bb0", 0.12, 0.42, 0.1];
+const rose: Finish = ["#ffc4b0", 0.14, 0.3, 0.2], horn: Finish = ["#c8705f", 0.2, 0.36, 0.08], froth: Finish = ["#eef6ff", 0.04, 0.5, 0.2], web: Finish = ["#b88bb0", 0.12, 0.42, 0.1];
 /** How long each part of an open wing is, from the shoulder out: 166 in all. */
 const ARM = 42, FORE = 56, HAND = 68;
 const round = (t: number, by: number): number => (t < by ? (1 - (1 - t / by) ** 2) ** 0.5 : 1);
@@ -30,8 +30,8 @@ export const albatross: Build = (kit) => {
   const girth = line([[15, 20, 15], [21, 25, 23], [22, 26, 26], [19, 24, 25], [14, 18, 19], [9, 10, 10]]);
   trunk.skin(fade(shade, white, 0, 1), 34, 32, (u, v) => { const a = u * TAU, r = (1 - abs(2 * v - 1) ** 3) ** 0.5, g = girth(v); return [mix(-41, 47, v), -36 + 9 * v * v + (cos(a) > 0 ? g.x : g.y) * cos(a) * r, g.z * sin(a) * r]; }, true, (u, v) => 0.74 + 0.4 * cos(u * TAU) - 0.22 * v + 0.1 * sin(u * 44 + v * 9) * sin(v * 38));
   // The sea is pushed up a little all along it.
-  const wash = joint(body, 0, -43, 0);
-  for (const [r, thick, k] of [[1, 1.5, 7], [1.16, 0.7, 11]] as const) wash.tube(k === 7 ? froth : swell, 72, 6, (t) => [2 + 45 * r * cos(t * TAU), 0.7 * sin(t * TAU * k), 26 * r * sin(t * TAU)], (t) => thick * (0.75 + 0.45 * sin(t * TAU * (k + 4))));
+  const wash = joint(body, 0, -49.5, 0);
+  wash.tube(froth, 72, 6, (t) => [2 + 44 * cos(t * TAU), 0.7 * sin(t * TAU * 7), 25 * sin(t * TAU)], (t) => 1.5 * (0.75 + 0.45 * sin(t * TAU * 11)));
   const tail = joint(trunk, 40, -26, 0);
   times(5, (i) => tail.plume(i % 2 ? white : fade(white, soot, 8, 22, "x"), 0.3, [-6, 0, i * 3 - 6, 3.4], [8, 1 + i * 0.4, i * 4 - 8, 4.8], [22 - abs(i - 2) * 2, 0.4 + i * 0.7, i * 5 - 10, 0.5]));
   const feet = sides.map((s) => {
@@ -53,8 +53,8 @@ export const albatross: Build = (kit) => {
     };
     times(5, (i) => feather(black, [22 - i * 2, 3 - i * 1.4], [86 - i * 6, 13 - i * 4.4], 0.6 + i * 0.7, 4, soot));
     times(7, (i) => feather(i % 2 ? black : soot, [10 - i, 3 - i * 1.6], [59 - i * 5, -1 - i * 3], 3.6 + i * 0.7, 5.2, down));
-    times(8, (i) => feather(fade(white, down, 0, 34, "x"), [0, 5 - i * 2], [40 - i * 4.4, 3 - i * 3.2], 7.4 + i * 0.4, 5.4, shade));
-    times(6, (i) => feather(white, [-6, 5 - i * 2.4], [20 - i * 2.8, 5 - i * 3.6], 10.6 + i * 0.3, 4.8, shade));
+    times(6, (i) => feather(fade(white, down, 0, 34, "x"), [0, 5 - i * 2], [40 - i * 4.4, 3 - i * 3.2], 7.4 + i * 0.4, 5.4, shade));
+    times(4, (i) => feather(white, [-6, 5 - i * 2.4], [20 - i * 2.8, 5 - i * 3.6], 10.6 + i * 0.3, 4.8, shade));
     wing.oval(fade(down, white, -8, 6), -2, 0.6, s * 7, 13.5, 10.4, 7.4, -0.35);
     return wing;
   });
@@ -130,9 +130,9 @@ export const albatross: Build = (kit) => {
     // Aloft it turns its breast to you, further off, and goes round slowly on the wind.
     const down = up * clamp(is(0, strike) + is(1, strike)), beats = is(2, wind + strike) + is(3, wind + strike);
     body.rotation.set(0.04 + 0.05 * up * sin(time * 0.7), mix(0.24, 1.04, up) + 0.03 * sin(time * 0.5) + (1 - up) * 0.5 * clamp(beats) - 0.3 * is(1, strike), 0.018 * sin(time * 0.8) + 0.09 * up * sin(time * 0.62) - 0.1 * is(0, wind) + 0.12 * is(0, strike) - 0.03 * struck);
-    kit.lift = up * (76 + 3.4 * sin(time * 1.24)) - 52 * down;
+    kit.lift = up * (56 + 3.4 * sin(time * 1.24)) - 36 * down;
     body.position.set(4 * struck + 6 * up * sin(time * 0.31), kit.lift + 1.4 * sin(time * 0.8 + 0.5) * (1 - up) + 2 * loose + 10 * is(0, wind) + (1 - up) * 12 * is(0, strike) - 12 * tell("fallen"), 0);
-    body.scale.setScalar(mix(1, 0.68, up * (1 - down)));
+    body.scale.setScalar(mix(1, 0.62, up * (1 - down)));
   };
   kit.moves(({ time, wind, strike, hit, blow, move, tell }) => {
     const up = ramp(tell("aloft"), 0, 1), loose = clamp(tell("wing")) * (1 - up), fallen = tell("fallen"), struck = clamp(hit * 8), is = (n: number, x: number): number => (move === n ? x : 0);
@@ -146,11 +146,11 @@ export const albatross: Build = (kit) => {
       wing.rotation.set(-s * 0.4 * raise, s * -0.35 * raise, 0.02 * breath + 0.9 * raise);
     });
     // The beat of them: slow aloft, hard for a blow of wings, drawn back for a stoop.
-    const flap = 0.13 * sin(time * 1.24 + 0.6) + beats * (0.62 * wind - 0.8 * strike) + ill * (0.5 * wind - 0.35 * strike + 0.1 * sin(time * 15) * strike);
+    const flap = 0.13 * sin(time * 1.24 + 0.6) + beats * (0.62 * wind - mix(0.4, 0.8, up) * strike) + ill * (0.5 * wind - 0.35 * strike + 0.1 * sin(time * 15) * strike);
     const swept = stoop * (0.25 * wind + 0.75 * strike), flat = glide * strike;
     for (const { arm, fore, hand, s } of open) {
       arm.visible = wide > 0.03;
-      arm.scale.setScalar(max(0.01, mix(0.35, 1, wide)));
+      arm.scale.setScalar(mix(0.12, 1, ramp(wide, 0, 0.75)));
       const fold = 1 - wide, tip = 0.16 * sin(time * 1.24 - 0.5);
       arm.rotation.set(-s * (mix(0.2, 0.44, up) + flap + 0.2 * stoop * wind), s * (1.25 * fold + 0.5 * swept), mix(-1.12, -0.5, flat) - 0.3 * flap);
       fore.rotation.set(0, s * (-2.5 * fold + mix(0.24, 0.34, up) - 0.7 * swept + 0.3 * flap - 0.1 * flat), 0);
