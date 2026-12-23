@@ -121,8 +121,8 @@ describe("the pool's words", () => {
           "Put two Kickflips in your hand for this fight.",
         ],
         [
-          "+2 to the line. A flip. Lose 1 health for each other flip on the bar. This is back in hand. Never stale.",
-          "+2 to the line. Two flips. Lose 1 health for each other flip on the bar. This is back in hand. Never stale.",
+          "+2 to the line. A flip. Lose 1 health for each other flip this turn. This is back in hand. Never stale.",
+          "+2 to the line. Two flips. Lose 1 health for each other flip this turn. This is back in hand. Never stale.",
         ],
         [
           "Style. When you land, your next line starts with 3 points for each landing this fight.",

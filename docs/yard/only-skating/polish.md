@@ -137,7 +137,7 @@ He draws back on his own spot for 150, weapon over his shoulder. Then he walks t
 The cyan is hers alone: no foe trails it and no blow of theirs flashes it.
 Block takes all of it: her board is up between them before he comes, the board has the light and the sparks go off sideways, nothing white is on her, she stands, and he bounces off it. Block takes some of it: the board gives and she is hit, both seen. The contact, the number and her bar are one frame.
 She comes off her board (a bail): he is home first. The health it costs stands as a number at her body on the frame she comes off.
-A debt let go: the god's line begins, 500 later the horned one turns and walks off, and 250 after that the new turn goes on under him. His line stands until she acts.
+A debt let go: the god's line begins, 500 later the horned one turns and walks off, and 250 after that the new turn goes on under him. What the gods say to it is sprayed over the whole sky in their violet, 480 from left to right, stands 1600 and goes in 220 (`let-off.tsx`), on a phone 560, where it lies over all of them and is gone before the first blow; then the same words stand small where everything said stands, until she acts. A press that acts ends both.
 Still to do: her plate jolts 4 for 60. Coin a foe takes (20): three to six coins leave her at the contact and fly to him, 260, 40 apart, instead of a stamp at his plate (`lootOf`; the coins of `PayFlight` are there). Grabbed, Roped, Whistled and Sanded come from the one who does it, 200, and land on her as the stamp.
 Why: one must see who did it, with what, and what it cost.
 

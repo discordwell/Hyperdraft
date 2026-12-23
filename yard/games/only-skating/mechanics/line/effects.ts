@@ -15,7 +15,7 @@ import { card, part } from "../../content/keys.ts";
 import { blessingWorks, blessingsCounted, debtsLetGo, lineOf } from "../state.ts";
 import type { ActKey, BarRead, Clause, CountKey, Do, Gives, IfKey, Kind, LineCard, LineState, Moment, Purse, StandKey, StayKey, TimesPart } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, emptyBar, kindsOn } from "../types.ts";
-import { blessingSize, holds, spotPays, symbolBlock, symbolParts, symbolsHere, timesOf, timesParts } from "./bar.ts";
+import { blessingSize, countFlips, holds, spotPays, symbolBlock, symbolParts, symbolsHere, timesOf, timesParts } from "./bar.ts";
 import { countedFx, countsTimes } from "./boards.ts";
 import { POOL } from "./cards.ts";
 import { crowdPart } from "./crowd.ts";
@@ -155,6 +155,8 @@ export const COUNTS: Readonly<Record<CountKey, CountRow>> = {
   grindBlock: { said: "the Block of your grind tricks", noun: true, scale: "Block of the grind tricks in the line", usual: 6, terms: ["grind", "block"], read: (at) => grindBlockOf(at.es, at.s) },
   blessings: { said: "for each blessing you hold", scale: "blessings held", usual: 1, terms: ["blessing"], read: (at) => blessingsCounted(at.es) },
   debtsLetGo: { said: "for each debt let go this run", scale: "debts let go this run", usual: 1, terms: ["debt"], read: (at) => debtsLetGo(at.es) },
+  // Primo's price. It goes on over a landing in the middle of the turn, which empties the bar: a line that lands by itself (Hair Trigger) would be paid for with the same three health for ever.
+  otherFlipsTurn: { said: "for each other flip this turn", scale: "other flips this turn", usual: 1.5, terms: ["flip"], read: (at) => Math.max(0, (at.s.flipsThisTurn ?? 0) - (at.bar.flip - at.was.bar.flip)) },
   // A clause's: everything there is, the card's own print too.
   grinds: { said: "for each grind on the bar", scale: "grinds on the bar", usual: 2.5, terms: ["grind"], read: (at) => at.bar.grind },
   hands: { said: "for each hand trick on the bar", scale: "hand tricks on the bar", usual: 2.5, terms: ["hands"], read: (at) => at.bar.hands },
@@ -277,6 +279,7 @@ const nextTurn = (c: Clause): string => ((c.next === true || !NOW.has(c.on)) && 
 /** Puts symbols on the bar that no trick's print puts there: each hand trick gives its Grip, and the spot and her parts their Block, as ever. True where there were any. */
 function putMore(at: At, add: BarRead): boolean {
   for (const k of KINDS) at.s.bar[k] += add[k];
+  countFlips(at.s, add);
   at.s.grip += add.hands;
   addBlock(at.es, PLAYER, symbolBlock(at.es, at.s, add));
   symbolParts(at.es, add);
@@ -1151,7 +1154,7 @@ export function fxNow(es: EncSim, s: LineState, by: CardUid, print: BarRead, blo
     const bar = { ...s.bar };
     for (const k of KINDS) bar[k] += print[k];
     const grip = s.grip + print.hands;
-    const after: LineState = { ...s, bar, grip, tricksThisTurn: s.tricksThisTurn + (kindsOn(print).length > 0 ? 1 : 0) };
+    const after: LineState = { ...s, bar, grip, flipsThisTurn: (s.flipsThisTurn ?? 0) + print.flip, tricksThisTurn: s.tricksThisTurn + (kindsOn(print).length > 0 ? 1 : 0) };
     const spent = priceNow(es, after, by, c);
     const n = spent === null ? 0 : amountOf(d, atNow(es, after, by, { was: { bar: s.bar, grip: s.grip }, block: es.enc.player.block + block, spent }));
     const share = shareNext(es, s, by);

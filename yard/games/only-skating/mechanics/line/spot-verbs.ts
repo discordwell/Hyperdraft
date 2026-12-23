@@ -7,7 +7,7 @@ import type { PartKey } from "../../content/keys.ts";
 import type { FoeKey } from "../../content/keys.ts";
 import { foe, part } from "../../content/keys.ts";
 import { bailiffsStanding, debtsOwed } from "../state.ts";
-import type { ActMark, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotMoved, SpotNow, SpotPay, SpotSign } from "../types.ts";
+import type { ActMark, HitCards, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotMoved, SpotNow, SpotPay, SpotSign } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { loseHealth } from "./effects.ts";
 import { numberWord } from "./say.ts";
@@ -148,7 +148,7 @@ export type SpotRow = {
   readonly chalked?: (at: SpotAt) => readonly (number | null)[];
   /** The kinds of trick it asks for, in order, and whether the line has each; and whom the thing on the stage is at now. */
   readonly asks?: (at: SpotAt) => readonly { readonly kind: Kind; readonly has: boolean }[];
-  readonly who?: (at: SpotAt) => number | null;
+  readonly who?: (at: SpotAt) => readonly number[];
   readonly worth?: (at: SpotAt) => number;
   /** The health of those it has still to bring in, each as he comes. The test player owes it from the first turn, so that having one come costs it nothing. */
   readonly brings?: (at: SpotAt) => number;
@@ -156,7 +156,7 @@ export type SpotRow = {
 
 /** What a place does to her, and the sentence that says it before: on the button, or on the sign of who is next in. */
 /** `noHit`: it is health lost, and Block does not stop it. `hit`: what a landing costs is a hit, and Block does. */
-export type SpotBlow = { readonly n: number; readonly says: string; readonly noHit?: true; readonly hit?: true };
+export type SpotBlow = { readonly n: number; readonly says: string; readonly noHit?: true; readonly hit?: true; /** Where it is cards that hit her: how many of the landing's, and how many still in her hand. */ readonly cards?: HitCards };
 
 // ---- what it pays --------------------------------------------------------------------------------------------------------
 
