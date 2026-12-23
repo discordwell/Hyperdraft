@@ -867,7 +867,7 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
     ...(will === null ? [] : [`It will then have ${will.n}${will.of === null ? "" : ` of ${will.of}`} ${will.what}.`]),
     ...(v.stuns.length === 0 ? [] : [`${v.hunter?.own?.word === "hooks" ? "Its hooks hold" : "Its tail stuns"} ${named(v.stuns)}, which ${v.stuns.length === 1 ? "stays" : "stay"} tapped next turn.`]),
     ...(v.crosses.length === 0 ? [] : [`What is left of ${named(v.crosses)} joins the hunt.`]),
-    ...(v.bitten.length === 0 ? [] : [`${andList(v.bitten.map((b) => `${v.kin.find((k) => k.uid === b.foe)?.name ?? "A kin"} ${b.foe} bites ${b.n} toughness out of ${named([b.follower])}`))}, for good.`]),
+    ...(v.bitten.length === 0 ? [] : [`${andList(v.bitten.map((b) => `${v.kin.find((k) => k.uid === b.foe)?.name ?? "A kin"} ${b.foe} bites ${b.n} power and ${b.n} toughness out of ${named([b.follower])}`))}, for good.`]),
     ...bossSaid(v, named),
     ...(v.crowded.length === 0 ? [] : [`${named(v.crowded)} ${v.crowded.length === 1 ? "finds" : "find"} your floor full, and ${v.crowded.length === 1 ? "sinks" : "sink"} to make room.`]),
     ...v.eats.map((e) => eatSaid(e, v.hunter?.uid ?? null)),

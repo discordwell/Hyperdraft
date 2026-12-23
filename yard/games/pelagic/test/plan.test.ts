@@ -13,6 +13,7 @@ import { SLICE_KEEPSAKES } from "../content/keepsakes.ts";
 import { FIGHTS, KIN } from "../content/keys.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { unknownPool } from "../mechanics/fall/gang.ts";
+import { marks } from "../skin/marks.ts";
 import { wikiData } from "../wiki/index.ts";
 import { own } from "../wiki/plan.ts";
 
@@ -27,6 +28,11 @@ describe("the plan of a run", () => {
     expect(planFaults(plan)).toEqual([]);
     const undrawn = Object.entries(SLICE_KEEPSAKES).flatMap(([k, r]) => (FIGHTS.some((f) => f.key === r.of && f.undrawn === true) ? [`r:${idOf(k)}`] : []));
     expect(unplanned(source, plan).sort()).toEqual([...KIN.flatMap((k) => [1, 2, 3].map((act) => `c:${idOf(k)}_${act}`)), ...undrawn].sort());
+  });
+
+  it("marks each stop as the slope does", () => {
+    const { "stop-fight": Fight, "stop-hard": hard, "stop-unknown": Unknown, "stop-treasure": Treasure, "stop-shop": Shop, "stop-rest": Rest, "stop-last": Boss } = marks;
+    expect(Object.fromEntries(plan.stops.map((s) => [s.name, s.sign]))).toEqual({ Fight, "Hard fight": hard, Unknown, Treasure, Shop, Rest, Boss });
   });
 
   // What counts as a surprise in Pelagic beside the Unknowns (its lead, 2026-12-22): who waits past Act 1, Carmine, who

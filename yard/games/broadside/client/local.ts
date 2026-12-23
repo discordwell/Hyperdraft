@@ -1,6 +1,6 @@
 // What the page remembers that the run does not: which pile is open, how it is sorted, which card is picked out.
 
-import type { Difficulty } from "../rules/types.ts";
+import type { Difficulty } from "../../../packages/run/src/types.ts";
 import type { Fought, Picked } from "./engine.ts";
 
 /** What can be opened over any page. */
