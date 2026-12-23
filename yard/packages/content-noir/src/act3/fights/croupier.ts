@@ -15,7 +15,7 @@ const ORR = enemyId("valentine_orr");
 /** What each energy on the card is worth to him on red. */
 const AN_ENERGY = 18;
 const AN_ENERGY_ON_HARD = 26;
-const rule = (each: number): CaseRules => ({ says: { line: `On red, what your next card costs hits you, ${each} an energy. On black, it's yours.`, short: `Red, ${each} an energy. Black, it's yours` } });
+const rule = (each: number): CaseRules => ({ says: { line: `On red, what your next card costs hits you, ${each} an energy. On black, it's yours.`, short: `Red hits for ${each} an energy` } });
 const topCost = (per: number) => ({ base: 0, per, of: { count: "topCost" } }) as const;
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });

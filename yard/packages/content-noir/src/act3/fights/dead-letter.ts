@@ -23,7 +23,7 @@ const people: readonly EnemyDef[] = [
 export const deadLetterOffice: Fight = {
   kase: {
     id: CASE, name: "Dead Letter Office", act: 3, tier: "normal", street: false,
-    mech: says(`What you Exhaust comes back to your hand next turn. Each one makes Loom hit ${EACH} harder.`, `Exhausted cards come back: Loom +${EACH} each`, { rule: { id: "returned", who: LOOM, each: EACH, letter: cardId("burn_the_letter") } }),
+    mech: says(`What you Exhaust comes back to your hand next turn. Each one makes Loom hit ${EACH} harder.`, "Exhausted cards come back", { rule: { id: "returned", who: LOOM, each: EACH, letter: cardId("burn_the_letter") } }),
     place: { plate: "bg/case/dead_letter_office", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: LOOM }, says: "This one's yours, Mr. Sloane. It keeps coming back." },
     people: [],
