@@ -156,8 +156,15 @@ function Struck({ beat, strike, ms }: { beat: PkBeat; strike: Strike; ms: number
     after.width = Math.ceil(c.canvas.width / 4);
     after.height = Math.ceil(c.canvas.height / 4);
     const court = colour ? c.canvas.closest<HTMLElement>('.pk') : null;
-    if (court) court.dataset.struck = 'dark';
-    const lights = [setTimeout(() => { if (court) court.dataset.struck = 'light'; }, ms * 1.25 + hold), setTimeout(() => { delete court?.dataset.struck; }, ms * 1.25 + hold + 300)];
+    if (court) {
+      court.dataset.struck = 'dark';
+      court.style.setProperty('--pk-lit', colour!); // the number's star is lit by it too
+    }
+    const ends = () => {
+      delete court?.dataset.struck;
+      court?.style.removeProperty('--pk-lit');
+    };
+    const lights = [setTimeout(() => { if (court) court.dataset.struck = 'light'; }, ms * 1.25 + hold), setTimeout(ends, ms * 1.25 + hold + 300)];
     let frame = 0, seen = performance.now();
     const began = seen;
     const next = (now: number) => {
@@ -187,7 +194,7 @@ function Struck({ beat, strike, ms }: { beat: PkBeat; strike: Strike; ms: number
       cancelAnimationFrame(frame);
       stop.forEach(clearTimeout);
       lights.forEach(clearTimeout);
-      delete court?.dataset.struck;
+      ends();
       over();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -258,9 +265,9 @@ function Burst({ at, type, words, note, hard = 0.4, late = 0 }: { at: { x: numbe
     <div className="pk-burst" style={{ left: at.x, top: at.y, '--w': `${at.w}px`, '--big': 0.62 + 0.72 * hard, '--bead': COLOURS[type], animationDelay: `${late}s`, '--late': `${late}s` } as CSSProperties}>
       <svg viewBox="-100 -100 200 200" className="pk-star">
         <defs>
-          {([['far', 0.95, lightOf(type)], ['near', 1, '#fff']] as const).map(([name, solid, colour]) => (
+          {([['far', 0.95, `var(--pk-lit, ${lightOf(type)})`], ['near', 1, '#fff']] as const).map(([name, solid, colour]) => (
             <radialGradient key={name} id={`${own}${name}`} gradientUnits="userSpaceOnUse" cx="0" cy="0" r={name === 'far' ? 98 : 74}>
-              <stop offset=".45" stopColor={colour} stopOpacity={solid} /><stop offset="1" stopColor={colour} stopOpacity="0" />
+              <stop offset=".45" style={{ stopColor: colour }} stopOpacity={solid} /><stop offset="1" style={{ stopColor: colour }} stopOpacity="0" />
             </radialGradient>
           ))}
         </defs>

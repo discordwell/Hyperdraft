@@ -15,7 +15,7 @@
 .t-table:has(.yg) .t-read-words::after { content: ''; position: absolute; inset: 5px; box-shadow: inset 0 0 0 1px var(--cut), inset 0 0 0 2px var(--lit); pointer-events: none; }
 .t-table:has(.yg) .t-read[data-up] .t-read-words { margin-top: -1px; box-shadow: inset 1px 0 0 var(--edge), inset -1px 0 0 var(--edge), inset 0 -1px 0 var(--edge), 0 7px 0 var(--front); }
 .t-table:has(.yg) .t-read-name { font: 700 20px/1.1 var(--t-display); }
-.t-table:has(.yg) .t-read-line { font-size: 15px; white-space: pre-line; opacity: .8; }
+.t-table:has(.yg) .t-read-line { font-size: 16px; white-space: pre-line; opacity: .8; }
 .t-table:has(.yg) .t-read-why { color: inherit; font-weight: 700; }
-.t-table:has(.yg) .t-read-terms { font-size: 15px; opacity: .9; }
+.t-table:has(.yg) .t-read-terms { font-size: 16px; opacity: .9; }
 .t-table:has(.yg-court[data-reads]) .t-read:not([data-pinned]) { display: none; } /* its words stand over it */

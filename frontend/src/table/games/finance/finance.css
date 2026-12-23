@@ -382,9 +382,8 @@ button.fi-pin { cursor: pointer; }
 /* What an order does has been thrown from it at each of them: no line says so again. */
 @media (prefers-reduced-motion: no-preference) { .t-table[data-game=finance] .t-announce-card ~ .t-line, .t-table:has(.fi[data-beat=hurt]) .t-line:not([data-quiet]) { display: none; } }
 
-/* The words are on the card that is held up; pointed at, it shows its picture, and the words stand beside it. */
-.t-table:has(.fi) .t-announce-words, .t-inspect-face .fi-card-text { display: none; }
-.t-inspect-face .fi-card-sky { flex-basis: 66%; }
+/* The words are on the card that is held up. */
+.t-table:has(.fi) .t-announce-words { display: none; }
 
 /* ---- a blow lands, an order flies */
 .fi-throws { position: absolute; inset: 0; z-index: 49; pointer-events: none; }
