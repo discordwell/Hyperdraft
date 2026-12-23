@@ -690,7 +690,7 @@ export const SYMBOL_PAGE: { readonly [S in SymbolName]: string | null } = {
  */
 export const SLOTS: { readonly [slot: string]: readonly SymbolName[] } = {
   /** An intent chip, its riders, a room chip, the tell, an on-fill tab. */
-  intent: ["energy", "tag", "fist", "knife", "club", "hook", "bite", "bottle", "gun", "flame", "water", "earth", "reach", "hatchet", "shield", "exposed", "shaken", "bleeding", "grit", "arrive", "again", "flee", "junk", "gift", "pour", "hesitate", "cuff", "hidden", "clock", "justIn", "advance", "rewrite", "saw", "stove", "mover", "swap", "heal", "clue", "coin"],
+  intent: ["energy", "tag", "fist", "knife", "club", "hook", "bite", "bottle", "gun", "flame", "water", "earth", "reach", "hatchet", "shield", "exposed", "shaken", "bleeding", "grit", "arrive", "again", "flee", "junk", "gift", "pour", "hesitate", "cuff", "hidden", "clock", "justIn", "advance", "rewrite", "saw", "stove", "mover", "swap", "heal", "clue", "coin", "wild", "deck"],
   /** A status row under a body, Augie's with the Drunk chip and its two marks. Block is not a status (rule 78): its shield stands at the bar's left. */
   status: ["exposed", "shaken", "bleeding", "grit", "drunk", "miss", "dead"],
   /** A step tile, its on-fill tab and the band's joins. */
@@ -715,10 +715,13 @@ export const HOW_SYMBOL: { readonly [H in HowDone]: SymbolName } = { fist: "fist
   earth: "earth", reach: "reach", hatchet: "hatchet" };
 
 /** What a move or a step tells a fight's own rule (mechanics case/rooms), by the word it says it with. */
-const MECH_SYMBOL: { readonly [ev: string]: SymbolName } = { sway: "saw", pot: "coin", bought: "coin", slow: "spend", crash: "wheel", hatchet: "hatchet", burn: "stove", carry: "mover", back: "mover" };
+const MECH_SYMBOL: { readonly [ev: string]: SymbolName } = { sway: "saw", pot: "coin", bought: "coin", slow: "spend", crash: "wheel", hatchet: "hatchet", burn: "stove", carry: "mover", back: "mover", habit: "deck", boxed: "deck" };
 
-/** The number beside it where that is no gain (`+n`): what you may spend next turn, what somebody else is hit for, one card burned, a thing carried out. */
-export const mechNumber = (ev: string, n: number): string | null => (ev === "slow" ? "1" : ev === "hatchet" ? String(n) : ev === "burn" ? (n > 1 ? String(n) : null) : ev === "carry" ? `\u2212${n}` : `+${n}`);
+/** The number beside it where that is no gain (`+n`): what you may spend next turn, what somebody else is hit for, one card burned, a thing carried out, a card of yours taken. */
+export const mechNumber = (ev: string, n: number): string | null => (ev === "slow" ? "1" : ev === "hatchet" ? String(n) : ev === "burn" ? (n > 1 ? String(n) : null) : ev === "carry" || mechHarms(ev) ? `\u2212${n}` : `+${n}`);
+
+/** What of it takes a card of yours, so its sign is red. */
+export const mechHarms = (ev: string): boolean => ev === "habit" || ev === "boxed";
 
 export const STATUS_SYMBOL: { readonly [S in StatusId]: SymbolName } = { exposed: "exposed", shaken: "shaken", bleeding: "bleeding", grit: "grit" };
 
@@ -759,6 +762,8 @@ export function partSymbol(p: PartView): SymbolName {
       return "pour";
     case "advance":
       return "advance";
+    case "fill":
+      return "wild";
     // Rule 60 (Her Mark 4b, K5): the water a Scene raises hurts the kinds it names, drawn as the water's hit; a drain
     // takes boxes off the red track, drawn as its advance with a minus.
     case "harm":

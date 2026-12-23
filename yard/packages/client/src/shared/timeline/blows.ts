@@ -4,6 +4,7 @@
 // (cue.ts `EventCue.blow`).
 
 import type { BlockKind, GameEvent, LogEntry } from "@yard/core";
+import type { Cue } from "./cue.ts";
 
 /** Whom a blow fells: a foe, the fight's last one standing in the way, or Augie. */
 export type Fells = "foe" | "last" | "augie";
@@ -17,6 +18,21 @@ export type Blow = {
 
 /** Whether the deed goes on to another blow after this one. */
 export const goesOn = (b: Blow | undefined): boolean => b !== undefined && b.nth < b.of - 1;
+
+/**
+ * How the fight ends with a stamp that has just come down on a step, read off what is still to be shown, and who goes off
+ * before it does: null while another stamp or a blow is still to fall.
+ */
+export function endsOnStamp(pending: Iterable<{ readonly cue: Cue }>): { readonly how: "won" | "lost"; readonly goes: ReadonlySet<number> } | null {
+  const goes = new Set<number>();
+  for (const { cue } of pending) {
+    if (cue.t !== "event") continue;
+    if (cue.event.e === "stepFilled" || cue.event.e === "hit") return null;
+    if (cue.event.e === "defeated") goes.add(cue.event.enemy);
+    if (cue.event.e === "encounterEnded") return { how: cue.event.result === "victory" ? "won" : "lost", goes };
+  }
+  return null;
+}
 
 /** The blocks that are one deed: its blows are one row. */
 const DEEDS: ReadonlySet<BlockKind> = new Set<BlockKind>(["play", "enemyAct", "sceneAct", "trigger"]);
