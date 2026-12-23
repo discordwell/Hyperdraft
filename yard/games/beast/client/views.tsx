@@ -532,19 +532,16 @@ export function choiceParts(m: Model): { readonly things: readonly Offer[]; read
 
 /**
  * What each thing a stop offers says on its control and behind its hover: sleep and its heal, Ruth's page, the shop.
- * `held`: Ruth is held (acts.ts `ruthHeld`; story 6.4: "While she is held in Act 2 he reads it himself"), and he
- * has her book.
  */
-export function offerWords(what: Offer["what"], heal: number, held = false, study: number = game.content.economy.studyUpgrades): { readonly glyph: GlyphName; readonly label: string; readonly n: number | null; readonly tip: { readonly title: string; readonly line: string } } {
+export function offerWords(what: Offer["what"], heal: number, study: number = game.content.economy.studyUpgrades): { readonly glyph: GlyphName; readonly label: string; readonly n: number | null; readonly tip: { readonly title: string; readonly line: string } } {
   switch (what) {
     case "rest":
-      return { glyph: "rest", label: "Sleep", n: heal, tip: { title: `Sleep: heal ${heal}`, line: "You sleep in the bunk room, and heal." } };
+      return { glyph: "rest", label: "Sleep", n: heal, tip: { title: `Sleep: heal ${heal}`, line: "" } };
     case "study":
       // How many cards the page makes better is the pack's (economy `studyUpgrades`), as the plan's tooltip says (grid.tsx
       // `doesSays`). Regression (G2 r1 p1, the looker-rules and the first-timer, 2026-12-17): the plan said "Ruth makes
       // three of your cards better" and this choice "Pick one card", so a player believed the page and skipped two.
-      if (held) return { glyph: "page", label: studyLabel(study), n: null, tip: heldTip(study) };
-      return { glyph: "page", label: studyLabel(study), n: null, tip: { title: "Ruth reads you a page", line: `Pick ${cardsWord(study)} of your deck, one at a time, and she makes each better.` } };
+      return { glyph: "page", label: studyLabel(study), n: null, tip: studyTip(study) };
     case "fence":
       return { glyph: "shop", label: "Shop", n: null, tip: { title: SHOP_HEADING, line: "Buy a tray of two things, or pay to take a card out." } };
   }
@@ -556,8 +553,8 @@ export const cardsWord = (n: number): string => `${numberWord(n)} ${n === 1 ? "c
 /** The Rest room's control for Ruth's page: how many cards she makes better. */
 export const studyLabel = (n: number): string => `Make ${cardsWord(n)} better`;
 
-/** What his own reading says while Ruth is held, on the Rest room's choice and on the reading's picture. */
-export const heldTip = (n: number): { readonly title: string; readonly line: string } => ({ title: "You read the book yourself", line: `Ruth is held, and she has pushed her book out to you. Pick ${cardsWord(n)} of your deck, one at a time, and make each better.` });
+/** What a page says, on the Rest room's choice and on his own reading's picture. */
+export const studyTip = (n: number): { readonly title: string; readonly line: string } => ({ title: studyLabel(n), line: `Pick ${cardsWord(n)} of your deck, one at a time.` });
 
 /** The field a Rest's heal is drawn under, as the client template's run layer and the facts name it. */
 export const REST_HEAL = "rest-heal";
@@ -566,7 +563,7 @@ export const REST_HEAL = "rest-heal";
 const CHOICE_H = 52;
 
 /** The things a Rest room offers, one or the other, each its control, over the plan (LN126: no way on until one is taken). */
-function Choice(props: { readonly things: readonly Offer[]; readonly heal: number; readonly held: boolean; readonly study: number }) {
+function Choice(props: { readonly things: readonly Offer[]; readonly heal: number; readonly study: number }) {
   return (
     <div data-region="choice" className="row" style={{ height: CHOICE_H, gap: 14, alignItems: "center", justifyContent: "center", flexWrap: "nowrap", flex: "none" }}>
       {props.things.map((t, i) => (
@@ -576,15 +573,15 @@ function Choice(props: { readonly things: readonly Offer[]; readonly heal: numbe
               or
             </span>
           )}
-          <OfferButton offer={t} heal={props.heal} held={props.held} study={props.study} />
+          <OfferButton offer={t} heal={props.heal} study={props.study} />
         </span>
       ))}
     </div>
   );
 }
 
-function OfferButton(props: { readonly offer: Offer; readonly heal: number; readonly held: boolean; readonly study: number }) {
-  const w = offerWords(props.offer.what, props.heal, props.held, props.study);
+function OfferButton(props: { readonly offer: Offer; readonly heal: number; readonly study: number }) {
+  const w = offerWords(props.offer.what, props.heal, props.study);
   const tip = useTip(w.tip);
   return (
     <ActionButton actionKey={props.offer.k} tip={tip} control={`choose-${props.offer.what}`} style={{ display: "inline-flex", alignItems: "center", gap: 10, height: CHOICE_H, padding: "0 18px", textTransform: "none", fontSize: "var(--fs-lg)" }}>
@@ -643,7 +640,7 @@ function Run(props: Dressed) {
                 <span>+{heal}</span>
               </span>
             )}
-            {choice.things.length > 0 && <Choice things={choice.things} heal={o.screen.view === "board" ? o.screen.restHeals : 0} held={ruthHeld(o)} study={studyCount(o)} />}
+            {choice.things.length > 0 && <Choice things={choice.things} heal={o.screen.view === "board" ? o.screen.restHeals : 0} study={studyCount(o)} />}
             <Plain legal={choice.plain} />
             {/* While a scene plays over the page the plan's key goes: the scene's lines are what is read then. */}
             <Plan model={props.model} w={room.w} h={room.h - over} open legend={props.model.scene >= scenesNow(props.model).length} />
@@ -1315,7 +1312,7 @@ const READING_MOST = 160;
  * down"): its picture over the page, what it is behind its hover. A picture, never a control; the cards are the same.
  */
 export function Reading(props: { readonly w: number; readonly h: number; readonly n: number }) {
-  const words = heldTip(props.n);
+  const words = studyTip(props.n);
   const tip = useTip(words, { focusable: false });
   return (
     <span {...tip} role="img" aria-label={words.title} data-reading="" style={{ width: props.w, height: props.h, flex: "none", borderRadius: "var(--radius-card)", overflow: "hidden", border: "var(--stroke) solid var(--line)", boxSizing: "border-box" }}>
@@ -1502,7 +1499,7 @@ export function caughtAtGate(g: Game, o: Pick<Observation, "run">): readonly str
 /** What the gate's mark on the end card says behind its hover. */
 export const gateTip = (caught: readonly string[]): { readonly title: string; readonly line: string } => ({
   title: `Caught at the gate: ${caught.length}`,
-  line: `What got out of the hard rooms you walked past waited for you at the front gate, and you caught it there: ${andList([...caught])}.`,
+  line: `From the Hard rooms you walked past: ${andList([...caught])}.`,
 });
 
 /** The hard rooms walked past, caught at the gate, on a won run's end card: the gate's mark and how many, who behind its hover. */

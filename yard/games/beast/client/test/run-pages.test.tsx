@@ -427,7 +427,7 @@ describe("the run on the Site's plan", () => {
     expect(ahead("rest").length).toBeGreaterThan(0);
     for (const s of ahead("rest")) {
       const [heal, cards] = [...core.get(s.id)!.matchAll(/\d+/g)].map((x) => Number(x[0]));
-      expect(s.says).toBe(`sleep, and heal up to ${heal}, or Ruth makes ${["no", "one", "two", "three"][cards!]} of your cards better`);
+      expect(s.says).toBe(`sleep, and heal up to ${heal}, or make ${["no", "one", "two", "three"][cards!]} of your cards better`);
     }
     // Act 1's boss ends the act; the last act's, the run (A4: three acts in the pack).
     expect(stopSays(o, { id: "x", kind: LAST_STOP })).toBe("the last fight of the act");
@@ -661,21 +661,20 @@ describe("a Rest room, one thing or the other (LN125, LN126)", () => {
   it("says each thing it offers once, with 'or' before the last", () => {
     const o = page("board");
     const said = eitherSays(o, ["rest", "study"]);
-    // How many cards Ruth makes better is the pack's (economy `studyUpgrades`: three since T5 r9), so no count is held here.
-    expect(said).toMatch(/^sleep, and heal up to \d+, or Ruth makes \w+ of your cards better$/);
+    // How many cards it makes better is the pack's (economy `studyUpgrades`: three since T5 r9), so no count is held here.
+    expect(said).toMatch(/^sleep, and heal up to \d+, or make \w+ of your cards better$/);
     expect(said).not.toMatch(/sleep, or/);
-    expect(eitherSays(o, ["rest", "study", "fence"])).toMatch(/^sleep, and heal up to \d+, Ruth makes \w+ of your cards better, or buy a tray of two things, or pay to take a card out$/);
+    expect(eitherSays(o, ["rest", "study", "fence"])).toMatch(/^sleep, and heal up to \d+, make \w+ of your cards better, or buy a tray of two things, or pay to take a card out$/);
   });
 
-  // Regression (G2 r1 integrator, 2026-12-17): while Ruth is held in Act 2 (story 6.4) the Rest room's choice said he
-  // reads her book himself (views.tsx `offerWords`), and the plan's tooltip for the same room still said Ruth made the
-  // card better.
-  it("says he reads Ruth's book himself while she is held, on the plan as in the room", () => {
+  // Regression (G2 r1 integrator, 2026-12-17): while Ruth is held in Act 2 (story 6.4) the plan's tooltip still said she
+  // made the card better.
+  it("never says Ruth does it, while she is held or before", () => {
     const o = page("board");
     const held = { ...o, run: { ...o.run, act: 2, flags: [...o.run.flags, RUTH_HELD] } } as BeastObs;
     const said = eitherSays(held, ["rest", "study"]);
-    expect(said).toMatch(/^sleep, and heal up to \d+, or you read Ruth's book, and make \w+ of your cards better$/);
-    expect(said).not.toMatch(/Ruth makes/);
+    expect(said).toBe(eitherSays(o, ["rest", "study"]));
+    expect(said).not.toMatch(/Ruth/);
   });
 
   it("waits on the run page with a control for each thing, its heal the core's, and no room open until one is taken", () => {
@@ -874,7 +873,7 @@ describe("Ruth's page, which makes more than one card better", () => {
     const all = game.content.economy.studyUpgrades + 1;
     const b = /<button[^>]*data-control="choose-study"[^>]*>[\s\S]*?<\/button>/.exec(renderPage(glasses))?.[0] ?? "";
     expect(html2text(b)).toContain(`>${studyLabel(all)}<`);
-    expect(eitherSays(obsOf(glasses), ["rest", "study"])).toContain(`Ruth makes ${cardsWord(all).split(" ")[0]} of your cards better`);
+    expect(eitherSays(obsOf(glasses), ["rest", "study"])).toContain(`make ${cardsWord(all).split(" ")[0]} of your cards better`);
   });
 
   // Regression (G2 r1 p1, the looker-rules and the first-timer, 2026-12-17): the plan said "Ruth makes three of your cards
@@ -1004,7 +1003,7 @@ describe("the pages between fights", () => {
     expect(viewsOf(null).rest).toBeNull();
     expect(layerOf(m).map).toBeDefined();
     const run = renderView(PAGES.get("board")!, viewsOf(null).run as never, m);
-    expect(run).toContain('aria-label="Slept, and healed 13"');
+    expect(run).toContain('aria-label="Healed 13"');
     const over = client.views.over({ ...modelOf(page("fence")), rest: { heal: 21, by: "rest" as const } })!;
     const drawn = renderView(PAGES.get("fence")!, over.view as never, { ...modelOf(page("fence")), rest: { heal: 21, by: "rest" as const } });
     expect(drawn).toContain(`aria-label="${RESTED_WORDS.label(21)}"`);
@@ -1017,7 +1016,7 @@ describe("the pages between fights", () => {
   });
 
   // Regression (T7 r10 p1, looker-rules 9, 2026-12-15): he slept at 9B, the next row's scene played, and only then the
-  // Rest said "You slept.": the Rest happened first, so it is said first, and the scene after it.
+  // Rest said its own: the Rest happened first, so it is said first, and the scene after it.
   it("says the Rest first when a scene of the next row plays too, then the scene", () => {
     const base = modelOf(page("fence"));
     const scenes = [{ id: "a1-home", panels: [{ panel: "scene/a1-home", lines: [{ name: "Nan", says: "Take one." }] }] }];

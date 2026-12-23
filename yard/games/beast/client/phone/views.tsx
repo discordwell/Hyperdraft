@@ -39,7 +39,7 @@ import { cardNumbers, faceOf, forThisFight, pageObs, pileCards, presentedHand } 
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Offer, Offered, TakeOutState, TrophyOffered } from "../views.tsx";
-import { MapButton, MadeMark, madeTip, useStudyPlaces, bonusTaken, bonusTip, takenWords, NAN_TIP, PILE_EMPTY, ThisFight, deckGroups, NanPicture, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, heldTip, leaveTip, nanSays, NanTakeOut, notNow, offerWords, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, rewardHeading, rewardParts, shopParts, studyAll, PAGE_WORK, workOf, studyHeading, studyLeft, studyParts, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts } from "../views.tsx";
+import { MapButton, MadeMark, madeTip, useStudyPlaces, bonusTaken, bonusTip, takenWords, NAN_TIP, PILE_EMPTY, ThisFight, deckGroups, NanPicture, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, leaveTip, nanSays, NanTakeOut, notNow, offerWords, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, rewardHeading, rewardParts, shopParts, studyAll, PAGE_WORK, workOf, studyHeading, studyLeft, studyParts, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts } from "../views.tsx";
 import type { BonusOffered, BonusTaken } from "../views.tsx";
 import { TO_WIKI, keepWords, thingAttr, trophyPage } from "../wiki.tsx";
 import type { BarNeeds } from "./bar.tsx";
@@ -305,7 +305,7 @@ export function PhoneRun(props: Dressed) {
         <Wall w={size.w} h={size.h - PHONE.bar} radius={0} />
       </div>
       {heal !== null && rectOf(l, "rested") !== null && (
-        <span role="img" aria-label={`Slept, and healed ${heal}`} className="display" style={{ ...box(rectOf(l, "rested")!), ...RESTED_CHIP, boxSizing: "border-box", justifyContent: "center", gap: 6, fontSize: 20 }}>
+        <span role="img" aria-label={`Healed ${heal}`} className="display" style={{ ...box(rectOf(l, "rested")!), ...RESTED_CHIP, boxSizing: "border-box", justifyContent: "center", gap: 6, fontSize: 20 }}>
           <Glyph name="rest" size={26} />
           <span>+{heal}</span>
         </span>
@@ -344,7 +344,7 @@ export function PhoneRun(props: Dressed) {
 /** One thing a Rest room offers, its control at its place in the row over the plan. */
 function PhoneOffer(props: { readonly offer: Offer; readonly r: Rect; readonly o: BeastObs }) {
   const o = props.o;
-  const w = offerWords(props.offer.what, o.screen.view === "board" ? o.screen.restHeals : 0, ruthHeld(o), studyCount(o));
+  const w = offerWords(props.offer.what, o.screen.view === "board" ? o.screen.restHeals : 0, studyCount(o));
   const tip = useTip(w.tip);
   return (
     <ActionButton actionKey={props.offer.k} tip={tip} control={`choose-${props.offer.what}`} style={{ ...box(props.r), display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, padding: "0 8px", minHeight: TAP, textTransform: "none", fontSize: 13, whiteSpace: "nowrap" }}>
@@ -977,4 +977,4 @@ export function PhoneMapDrawer(props: { readonly model: Model; readonly size: { 
 }
 
 export { drawerBodyW };
-export { leaveTip, heldTip };
+export { leaveTip };
