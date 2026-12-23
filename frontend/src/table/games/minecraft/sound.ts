@@ -174,7 +174,7 @@ export default {
     press: voice(110, -13, (s) => { wood(s, 0, 520, 0.9); s.tone({ type: 'sine', freq: 210, to: 150, at: 0, dur: 0.05, attack: 0.001, peak: 0.6 }); }),
     // cards
     draw: voice(150, -13, (s) => s.burst({ at: 0, dur: 0.11, type: 'bandpass', freq: s.vary(2300, 0.07), to: 900, q: 1, attack: 0.024 })),
-    deal: voice(140, -14, (s) => { s.burst({ at: 0, dur: 0.08, type: 'bandpass', freq: s.vary(2000, 0.08), to: 1000, q: 1, attack: 0.012 }); wood(s, 0.05, 560, 0.35); }),
+    dealt: voice(140, -12, (s) => { s.burst({ at: 0, dur: 0.08, type: 'bandpass', freq: s.vary(2000, 0.08), to: 1000, q: 1, attack: 0.012 }); wood(s, 0.05, 560, 0.35); }),
     play: voice(190, -13, (s) => { s.burst({ at: 0, dur: 0.14, type: 'bandpass', freq: s.vary(900, 0.08), to: 2100, q: 0.9, attack: 0.04 }); wood(s, 0, 620, 0.2); }),
     // blows
     graze: voice(230, -7, (s) => { weight(s, 0, 160, 0.12, 0.7); s.burst({ at: 0, dur: 0.07, type: 'bandpass', freq: s.vary(1700, 0.08), q: 0.7, attack: 0.003, peak: 0.7 }); s.tone({ type: 'triangle', freq: s.vary(290, 0.06), to: 160, at: 0, dur: 0.12, attack: 0.002, peak: 0.9 }); }),

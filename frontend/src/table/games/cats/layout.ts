@@ -24,7 +24,7 @@ export interface HouseAt {
   rule: Area;
   /** How far down the sunbeam the first row of cats lies: what is over it is behind something. */
   beamFrom: number;
-  /** Where each place's number stands (its middle), and how high it is. */
+  /** Where each place's number stands (its middle), and how high it is. The sunbeam's never on a cat that lies there: yours on the window sill, on a phone beside the light, theirs where the wall ends. */
   signs: Record<PlaceName, { x: number; y: number }>;
   sign: number;
   /** What to touch when a place is meant. */
@@ -104,7 +104,7 @@ function large(W: number, H: number): Omit<Layout, 's'> {
       shelf: { x: X(1322), y: 232 + more * 0.3, w: 226 },
       score: { x: X(1508), y: 176 + more * 0.3, h: 104 },
       rule: { x: X(1452), y: 262 + more * 0.3, w: 236, h: 84 },
-      signs: { couch: { x: X(1449), y: 652 + more * 0.8 }, sunbeam: { x: X(560), y: 500 + more * 0.45 }, bowl: { x: X(236), y: 616 + more * 0.7 } },
+      signs: { couch: { x: X(1449), y: 652 + more * 0.8 }, sunbeam: { x: X(500), y: 440 + more * 0.45 }, bowl: { x: X(236), y: 616 + more * 0.7 } },
       sign: 44,
       touch: {
         couch: { x: X(1180), y: 424 + more * 0.7, w: 536, h: 274 + more * 0.1 },
@@ -122,7 +122,7 @@ function large(W: number, H: number): Omit<Layout, 's'> {
       shelf: { x: X(572), y: 104, w: 108 },
       score: { x: X(664), y: 78, h: 56 },
       rule: { x: X(812), y: 42, w: 236, h: 60 },
-      signs: { couch: { x: X(363), y: 236 }, sunbeam: { x: X(588), y: 168 }, bowl: { x: X(938), y: 216 } },
+      signs: { couch: { x: X(363), y: 236 }, sunbeam: { x: X(774), y: 147 }, bowl: { x: X(938), y: 216 } },
       sign: 32,
       touch: {
         couch: { x: X(206), y: 98, w: 304, h: 160 },
@@ -165,7 +165,7 @@ function small(H: number): Omit<Layout, 's'> {
       shelf: { x: 40, y: 396 + top + room * 0.3, w: 70 },
       score: { x: 109, y: 372 + top + room * 0.3, h: 42 },
       rule: { x: 6, y: 404 + top + room * 0.3, w: 140, h: 40 },
-      signs: { couch: { x: 268, y: 441 + top + room * 0.5 }, sunbeam: { x: 196, y: 478 + top + room * 0.6 }, bowl: { x: 83, y: 541 + top + room * 0.8 } },
+      signs: { couch: { x: 268, y: 441 + top + room * 0.5 }, sunbeam: { x: 371, y: 467 + top + room * 0.5 + Math.min(0, more) * 0.17 }, bowl: { x: 83, y: 541 + top + room * 0.8 } },
       sign: 25,
       touch: {
         couch: { x: 148, y: 326 + top + room * 0.4, w: 240, h: 132 },
@@ -183,7 +183,7 @@ function small(H: number): Omit<Layout, 's'> {
       shelf: { x: 166, y: 54, w: 50 },
       score: { x: 208, y: 38, h: 33 },
       rule: { x: 266, y: 14, w: 99, h: 42 },
-      signs: { couch: { x: 91, y: 127 }, sunbeam: { x: 186, y: 91 }, bowl: { x: 316, y: 115 } },
+      signs: { couch: { x: 91, y: 127 }, sunbeam: { x: 251, y: 72 }, bowl: { x: 316, y: 115 } },
       sign: 19,
       touch: {
         couch: { x: 24, y: 62, w: 132, h: 82 },
