@@ -149,11 +149,13 @@ const PLATES: ReadonlySet<string> = new Set([
   "stops", "disobeys", "sham", "real", "drinks", "whirls", "headless", "roused", "breaks", "cracksYou", "movesUp", "ceiling", "robbed", "drops", "cools", "lays", "undoes", "glues", "blunders",
   "drinksDeep", "seen", "tasted", "trims", "bursts", "fastens", "head", "tears", "bare", "sits", "takesRoot", "climbsOut",
 ]);
+/** And what one of her own things did, over her. */
+const OVER_HER: ReadonlySet<string> = new Set(["paysOwner"]);
 /** What Moult's own rules and the beasts' say has happened, as the stage shows it: and whoever speaks in it is heard. */
 function told(e: Extract<GameEvent, { readonly e: "mech" }>, at: At): readonly Beat[] {
   if (e.by !== "moult") return [];
   const foe = (e.about as { readonly foe?: number } | undefined)?.foe, words = e.told ?? null, said = /“([^”]+)”/.exec(words ?? "")?.[1];
-  const aloud = foe === undefined || words === null ? [] : said !== undefined ? [own(`says:${said}`, enemyId(foe), 0)] : PLATES.has(e.ev) ? [own(`did:${words}`, enemyId(foe), 0)] : [];
+  const aloud = words === null ? [] : OVER_HER.has(e.ev) ? [own(`did:${words}`, HERO, 0)] : foe === undefined ? [] : said !== undefined ? [own(`says:${said}`, enemyId(foe), 0)] : PLATES.has(e.ev) ? [own(`did:${words}`, enemyId(foe), 0)] : [];
   return [...happened(e, at), ...aloud];
 }
 /** A beast takes the shape a rule has put it in, as it stands once the step is over. */

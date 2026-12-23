@@ -349,7 +349,7 @@ export function intentOf(i: IntentView | null, hidden: boolean, traits: EnemyVie
   if (i === null) return null;
   // One that was made to stop makes no move, and that too stands over it; and what it only puts off, as a blow that comes a turn later.
   const later = (traits ?? []).find((t) => t.id === "next" && t.n !== undefined);
-  if (i.parts.length === 0) return { chips: [{ glyph: eats(traits) ? "busy" : "still", n: null, times: 1, tip: eats(traits) ? "It is eating and makes no move." : "It makes no move." }, ...(later === undefined ? [] : [{ glyph: "winds", n: later.n!, times: 1, tip: `${later.name}: ${later.says}` }])], unread: false };
+  if (i.parts.length === 0) return { chips: [{ glyph: eats(traits) ? "busy" : "still", n: null, times: 1, tip: eats(traits) ? "It is eating and makes no move." : "It makes no move." }, ...(later === undefined ? [] : [{ glyph: "winds", n: later.n!, times: 1, tip: later.says }])], unread: false };
   return { chips: i.parts.map((p) => chipOf(p, i)), unread: false };
 }
 
