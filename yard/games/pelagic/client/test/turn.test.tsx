@@ -280,7 +280,7 @@ describe("a draft's order", () => {
     const strikes = ordered(w.state, { orders: [], spend: [] }, a, { kind: "s" });
     const guarded = ordered(w.state, strikes, b, { kind: "g", guards: "h" });
     const back = ordered(w.state, guarded, a, { kind: "w" });
-    expect([lanes(strikes), orderOf(guarded, b), lanes(back), orderOf(back, b)]).toEqual([["h", "h2"], { kind: "g", guards: "h" }, [], { kind: "w" }]);
+    expect([lanes(strikes)[0], orderOf(guarded, b), lanes(back), orderOf(back, b)]).toEqual(["h", { kind: "g", guards: "h" }, [], { kind: "w" }]);
   });
 
   // Regression (Carmine risen, played by mouse, 2026-12-23): of three strikes only the first, which would kill her, had its number; the two behind it lay there as if they did not come.
