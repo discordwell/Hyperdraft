@@ -1182,12 +1182,14 @@ function Meal(props: { readonly eats: EatView; readonly size: number }) {
 function OwnRule(props: { readonly own: Own; readonly size: number; readonly width: number | null }) {
   const { says, count, then, wakes, later, turns } = props.own;
   const now = wakes === null ? props.own.now : `This wakes it: it strikes from turn ${wakes}.`;
+  // One light, two lights.
+  const what = (n: number): string => (n === 1 ? (count?.what ?? "").replace(/s$/, "") : (count?.what ?? ""));
   const tip = useTip({ title: "Its own rule", line: [says, now, later].filter((x) => x !== null).join(" ") });
   if (props.width === null) {
     const short = FOLDED(props.own) ?? [wakes === null ? props.own.now : "This wakes it", says].find((x) => x !== null && x.length <= 42) ?? "Its own rule";
     return (
       <span {...tip} data-region="own-rule" className="display" style={{ ...ROW, height: "1.7em", fontSize: props.size, fontWeight: 750, background: "var(--ink)", color: "var(--game-hunt)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
-        {count === null || count.what === "health to go" ? short.replace(/\.$/, "") : `${count.n}${then === null ? "" : ` → ${then}`} ${count.of === null ? count.what : `of ${count.of}`}`}
+        {count === null || count.what === "health to go" ? short.replace(/\.$/, "") : `${count.n}${then === null ? "" : ` → ${then}`} ${count.of === null ? what(then ?? count.n) : `of ${count.of}`}`}
       </span>
     );
   }
@@ -1203,7 +1205,7 @@ function OwnRule(props: { readonly own: Own; readonly size: number; readonly wid
           <span>
             <span data-own-count="">{count.n}</span>
             {then !== null && <span style={{ color: "var(--paper)" }}> → <span data-own-then="">{then}</span></span>}
-            {count.of === null ? ` ${count.what}` : ` of ${count.of}`}
+            {count.of === null ? ` ${what(then ?? count.n)}` : ` of ${count.of}`}
           </span>
         </span>
       )}
