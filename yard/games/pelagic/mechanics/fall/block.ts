@@ -456,4 +456,5 @@ export function fallAfterHit(es: EncSim, s: FallState, hit: IncomingHit): void {
   if (lost <= 0) return;
   s.touched = true;
   if (hit.source.src === "enemy") tell(es, s, FALL_EV.reaches, lost, { foe: { e: hit.source.enemy }, cause: foeCause(es, hit.source.enemy), strike: strikeOf(es, s, hit.source.enemy) });
+  if (hit.source.src === "enemy" && hit.source.enemy === theHunter(es)) ownHears(es, s, "reached", lost);
 }

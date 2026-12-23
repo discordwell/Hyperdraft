@@ -11,17 +11,17 @@ import type { FallState, Follower, OwnRule, OwnWord } from "../types.ts";
 import { FALL_EV } from "../types.ts";
 import { foeOf, idOf } from "./data.ts";
 import { strikePower, struck } from "./block.ts";
-import { foeMark, foeRead, isKin, lastOf, leftOf, stands, theHunter, topOf } from "./floor.ts";
-import { HUNTS, TURNED, blotted, foeGrows, growsNow, huntLeaves, joinsHunt, keptAway, kinFeed, onHealth, rakes, ruleCause, showMarks, shownAction, turnsHunt, writtenFor } from "./foes.ts";
+import { foeMark, foeRead, isKin, lastOf, leftOf, smallest, stands, theHunter, topOf } from "./floor.ts";
+import { HUNTS, TURNED, blotted, foeCause, foeGrows, growsNow, huntLeaves, joinsHunt, keptAway, kinFeed, onHealth, rakes, ruleCause, showMarks, shownAction, turnsHunt, writtenFor } from "./foes.ts";
 import { makeRoom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
-import { eatsSmallest, frees, goesIn, heldAtFirst, swimOut } from "./verbs/join.ts";
+import { eatsSmallest, frees, goesIn, heldAtFirst, sink, swimOut } from "./verbs/join.ts";
 import { numberWord } from "./words.ts";
 
 /** The hunt with its hunter and the rule, as a word reads them. */
 type At<R> = { readonly es: EncSim; readonly s: FallState; readonly e: EnemyState; readonly own: R };
 /** What the rule counts, as the plate shows it: 5 of 7 food; 8 food where there is no end to it (`of` null). `each`: how much health one of them is, where they are of its health. */
-export type OwnCount = { readonly n: number; readonly of: number | null; readonly what: "strikes" | "food" | "places" | "hits" | "toughness" | "arms" | "breaths" | "damage" | "health to go"; readonly each?: number };
+export type OwnCount = { readonly n: number; readonly of: number | null; readonly what: "strikes" | "food" | "places" | "hits" | "toughness" | "arms" | "breaths" | "lights" | "damage" | "health to go"; readonly each?: number };
 
 /** The moments its rule may do something at, and what each hands it. */
 type Moments = {
@@ -44,7 +44,7 @@ type Moments = {
   /** The hunter has swallowed one of hers, `n` toughness. */
   readonly swallowed: readonly [n: number, f: Follower];
   /** One of hers has sunk of what the hunter did, and all that set off is done. */
-  readonly sank: readonly [f: Follower];
+  readonly reached: readonly [lost: number];
   /** It has fallen and risen again, and ate the `kin` that stood by it, `power` in all. */
   readonly rose: readonly [kin: number, power: number];
   /** The round is over. */
@@ -279,6 +279,12 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       return all.filter((f) => left > 0 && ((left -= strikePower(es, s, f)), true));
     },
   },
+  lights: {
+    count: ({ es, s }) => ({ n: shining(es, s), of: null, what: "lights" }),
+    now: ({ es, s, own }) => (shining(es, s) >= own.from ? "Your strikes cannot find it now." : null),
+    figure: ({ es, s, own }) => (shining(es, s) >= own.from ? 1 : 0),
+    hides: ({ es, s, own }) => shining(es, s) >= own.from,
+  },
   tires: {
     // -1 before it has come; then 0 with all its strength, and up to 2 as that goes, a little further every turn.
     figure: ({ es, e }) => {
@@ -300,7 +306,18 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     },
   },
   barrels: {
-    sank: ({ es, s, own }, f) => joinsHunt(es, s, own.kin, { who: { f: f.id }, was: lastOf(es, s, f) }),
+    // How many reached her this turn: none while she gives orders.
+    figure: ({ s }) => s.flags[REACHED] ?? 0,
+    reached: ({ s }) => void (s.flags[REACHED] = (s.flags[REACHED] ?? 0) + 1),
+    over: ({ es, s, e, own }) => {
+      for (let n = s.flags[REACHED] ?? 0; n > 0; n--) {
+        const f = smallest(es, s);
+        if (f === null) return;
+        const was = lastOf(es, s, f);
+        sink(es, s, f, foeCause(es, e.uid));
+        if (!stands(s, f)) joinsHunt(es, s, own.kin, { who: { f: f.id }, was });
+      }
+    },
   },
   races: { feeds: ({ es, s }) => kinFeed(es, s) },
   bites: { bites: true },
@@ -392,6 +409,10 @@ function mealsOf({ es, s, own }: At<Extract<OwnRule, { readonly word: "smallest"
   if (es.enc.turn >= (s.flags[TURNED] ?? Infinity)) return own.risen + pack;
   return pack > 0 ? 0 : 1;
 }
+/** The flag that keeps how many of the hunt's strikes have taken health off her this turn. */
+const REACHED = "turn.reached";
+/** How many of its kin shine: one that is Dazzled does not. */
+const shining = (es: EncSim, s: FallState): number => es.enc.enemies.filter((k) => isKin(es, k) && k.hp > 0 && foeRead(s, k.uid).dazzled <= 0).length;
 /** The flag that keeps how much health the hunter has lost this turn, of one that is then out of reach. */
 export const TOOK = "turn.took";
 /** The flag that keeps the turn of hers which the hunter began with nothing to hold before it. */

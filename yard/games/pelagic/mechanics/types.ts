@@ -333,9 +333,11 @@ export type FallFoe = {
  * - `cuts`: each of hers that took health off it, once its strikes of the moment are done, is hit for as many as struck this
  *   turn, itself too: a hit as a Rake is, and no strike.
  * - `jets`: it loses `most` health a turn at the most. Then it is out of reach of everything until her next turn starts.
+ * - `lights`: no strike of hers finds it while `from` of its kin stand that are not Dazzled.
  * - `tires`: its strikes are weaker each turn, as its turns are written.
  * - `holds`: its turns swallow her biggest; once what it holds comes to `at` toughness it floats away, and that is a hunt won.
- * - `barrels`: each of hers that it sinks stands with it as a kin, `kin`, while there is room.
+ * - `barrels`: for each strike of the hunt's that took health off her, her smallest sinks as the round ends and stands with it
+ *   as a kin, `kin`, while there is room.
  * - `smells`: each of its strikes is 1 stronger for each food in the fall as the hunt's turn begins.
  * - `arms`: it strikes once more, for `each`, for every follower that struck this turn, `most` times at the most.
  * - `buried`: no strike of hers finds it, and a guard hits it back as it would a kin.
@@ -376,6 +378,7 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "cap"; readonly most: number }
   | { readonly word: "cuts" }
   | { readonly word: "jets"; readonly most: number }
+  | { readonly word: "lights"; readonly from: number }
   | { readonly word: "tires" }
   | { readonly word: "holds"; readonly at: number }
   | { readonly word: "barrels"; readonly kin: string }
@@ -386,7 +389,7 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "smallest"; readonly risen: number }
 );
 export type OwnWord = OwnRule["word"];
-export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told", "sleeps", "cap", "cuts", "jets", "tires", "holds", "barrels", "races", "bites", "smells", "arms", "buried", "ribbons", "breath", "keeps", "hungry", "carries", "watch", "sword", "mouth", "smallest"];
+export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told", "sleeps", "cap", "cuts", "jets", "lights", "tires", "holds", "barrels", "races", "bites", "smells", "arms", "buried", "ribbons", "breath", "keeps", "hungry", "carries", "watch", "sword", "mouth", "smallest"];
 /**
  * A foe's word to the fall in its intent. A strike is core's `attack` with its words; a Call is core's `summon`. `rest`
  * is a hunter's quiet turn; `tail` stuns each follower that struck this turn, which stays tapped through her next; `swallow`

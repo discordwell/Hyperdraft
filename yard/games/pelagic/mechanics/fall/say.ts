@@ -416,7 +416,7 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.stays:
       return `${foeOfTold(es, t, who)} waits, and can block`;
     case FALL_EV.fed:
-      return `${foeOfTold(es, t, who)} has eaten, and cannot block`;
+      return `${foeOfTold(es, t, who)} has eaten, and can still block`;
     case FALL_EV.rests:
       return `${foeOfTold(es, t, who)} strikes nothing this turn`;
     case FALL_EV.fewer:
