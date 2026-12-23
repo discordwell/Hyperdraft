@@ -13,7 +13,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Point } from "../../../packages/shell/src/page.ts";
 import { useRef } from "react";
-import type { Action, CardDef, CardFaceView, CardId, CardView, HubView, Observation } from "../../../packages/core/src/index.ts";
+import type { Action, CardDef, CardFaceView, CardId, HubView, Observation } from "../../../packages/core/src/index.ts";
 import { mechCardHead, mechCardText, relicsOffered, tierMark } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Legal, Rect, Send, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
@@ -33,17 +33,16 @@ import { terms } from "../wiki/terms.ts";
 import { FALL } from "../mechanics/types.ts";
 import { frame, spots } from "../skin/unknowns/frame.ts";
 import { RunBar, barHeight, lostNow } from "./bar.tsx";
-import { faceOf, upgradesOf } from "./cards.tsx";
+import { faceOf } from "./cards.tsx";
 import { DRESS } from "./dress.tsx";
 import { LINE_W } from "./frame.ts";
 import { Lying } from "./lying.tsx";
 import { Pass } from "./pass.tsx";
-import type { Learner } from "./yard.tsx";
-import { Yard } from "./yard.tsx";
+import { YardPage, learners } from "./yard.tsx";
 import { Place } from "./place.tsx";
 import { SaidLine } from "./said.tsx";
 import type { Out } from "./reward.tsx";
-import type { GlyphName, Model, PgFace, PgObs, Shape } from "./shape.tsx";
+import type { GlyphName, Model, PgObs, Shape } from "./shape.tsx";
 import { ART, THING, pageObs, placeOf } from "./shape.tsx";
 
 type Props = ViewProps<Shape>;
@@ -549,9 +548,11 @@ export function Unknown(props: Props) {
       {now !== null && now.step !== null && <p style={{ margin: 0, fontSize: "var(--fs-md)" }}>{STOP_WORDS.step[now.step] ?? ""}</p>}
     </div>
   );
+  const met = piece === null ? {} : { met: { art: ART.met(piece), piece, picture: l.body, words: l.body, over: false, dim: true } };
+  if (now?.step === "practise") return <YardPage m={m} box={props.box} send={props.send} region="unknown" zone="unknown" all={learners(now.cards)} title={head} under={24 + l.gap} foot={foot} {...met} />;
   return (
-    <StopPage m={m} box={props.box} send={props.send} region="unknown" foot={foot} head={head} {...(piece === null ? {} : { met: { art: ART.met(piece), piece, picture: l.body, words: l.body, over: false, dim: true } })}>
-      {now !== null && now.cards.length > 0 && (now.step === "practise" ? <Yard all={learners(now.cards)} zone="unknown" act={o.run.act} box={props.box} room={roomUnder(l, 24 + l.gap)} settings={m.shell.settings} /> : <Offered zone="unknown" size={faces} gap={l.gap} cards={now.cards.map((c) => ({ face: c.face, uid: c.uid, key: c.key, tip: { title: c.name, line: c.face.text } }))} />)}
+    <StopPage m={m} box={props.box} send={props.send} region="unknown" foot={foot} head={head} {...met}>
+      {now !== null && now.cards.length > 0 && <Offered zone="unknown" size={faces} gap={l.gap} cards={now.cards.map((c) => ({ face: c.face, uid: c.uid, key: c.key, tip: { title: c.name, line: c.face.text } }))} />}
     </StopPage>
   );
 }
@@ -591,13 +592,3 @@ function WayFaces(props: { readonly cards: readonly CardFaceView[] }) {
   );
 }
 const SMALL_TIP: Size = sized(196);
-
-/** The cards a hub's practice names, each with what it becomes; none for one that becomes nothing. */
-export const learners = (cards: readonly StepCard[]): readonly Learner[] =>
-  cards.flatMap((c): Learner[] => {
-    const up = upgradesOf(faceOf(c.face, c.uid))?.[0];
-    return up === undefined ? [] : [{ was: c.face as CardView, up, k: c.key }];
-  });
-
-/** The room a page's body has under its title, and `under` px of what is said there. */
-export const roomUnder = (l: StopLayout, under: number): Size => ({ w: l.body.w - 2 * (l.pad + l.side), h: l.body.h - 2 * l.pad - l.head - l.gap - under });

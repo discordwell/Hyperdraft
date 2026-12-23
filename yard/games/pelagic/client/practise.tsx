@@ -14,8 +14,8 @@ import { FALL } from "../mechanics/types.ts";
 import type { PgObs, Shape } from "./shape.tsx";
 import { ART, CONTROL, THING, VALUE, pageObs } from "./shape.tsx";
 import type { StepCard } from "./stops.tsx";
-import { StopPage, Title, learners, roomUnder, stopLayout } from "./stops.tsx";
-import { Yard } from "./yard.tsx";
+import { Title, stopLayout } from "./stops.tsx";
+import { YardPage, learners } from "./yard.tsx";
 
 export const PRACTISE_WORDS = {
   practise: "PRACTISE",
@@ -85,27 +85,13 @@ export function Practise(props: ViewProps<Shape>) {
   const said = (
     <>
       <Cost n={o.deck?.practice ?? 0} on={cards.map((c) => c.key)} />
-      {o.deck !== null && <span style={{ fontSize: "var(--fs-sm)" }}>{PRACTISE_WORDS.next(o.deck.dearer)}</span>}
+      {o.deck !== null && <span style={{ fontSize: "var(--fs-md)" }}>{PRACTISE_WORDS.next(o.deck.dearer)}</span>}
     </>
   );
-  // On a phone the price stands beside the title, so a line of pairs stands whole under it.
-  const phone = props.box.form === "phone";
   const title = (
     <Title word={PRACTISE_WORDS.title} thing={THING.term(TERM.practised)} box={props.box}>
-      {!phone && said}
+      {said}
     </Title>
   );
-  const head = phone ? (
-    <div className="row" style={{ gap: 16, alignItems: "center", justifyContent: "center", flex: "none" }}>
-      {title}
-      {said}
-    </div>
-  ) : (
-    title
-  );
-  return (
-    <StopPage m={props.model} box={props.box} send={props.send} region="practise" foot={foot} head={head} behind={{ art: ART.stop(`shop-${o.run.act}`) }}>
-      <Yard all={learners(cards)} zone="unknown" act={o.run.act} box={props.box} room={roomUnder(l, phone ? 0 : 48)} settings={props.model.shell.settings} />
-    </StopPage>
-  );
+  return <YardPage m={props.model} box={props.box} send={props.send} region="practise" zone="unknown" all={learners(cards)} title={title} under={48} foot={foot} behind={{ art: ART.stop(`shop-${o.run.act}`) }} />;
 }

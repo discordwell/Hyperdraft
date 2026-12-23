@@ -14,7 +14,8 @@ import { game } from "../../content/index.ts";
 import { Water } from "../../test/helpers/water.ts";
 import { engine } from "../engine.tsx";
 import { cardOf, faceAt } from "../../mechanics/fall/data.ts";
-import { KIND_WORD, faceInHand, faceOf, glyphOfCard, headOf, headOfFace, pipsOf, printedFaceOf, upgradesOf } from "../cards.tsx";
+import { KIND_WORD, faceInHand, faceOf, glyphOfCard, headOf, headOfFace, pipsOf, printedFaceOf, saidAs, upgradesOf } from "../cards.tsx";
+import { newIn } from "../../../../packages/shell/src/ui/card/diff.ts";
 import { marks } from "../../skin/marks.ts";
 import { GLYPHS, mechOf } from "../shape.tsx";
 import { handViewOf } from "../table.tsx";
@@ -100,6 +101,19 @@ describe("every card of the pool, at both tiers", () => {
         const at = `${def.id} at tier ${tier}`;
         expect([slots.cost?.(face), slots.rarity?.(face), slots.band?.(face)].flatMap((n, i) => dupes(n, `${at}, part ${i}`, [])), at).toEqual([]);
       }
+  });
+
+  // The critic, 2026-12-23: "takes 1 and is Stung" had its 1 marked, for "takes 1." before.
+  it("marks no word as new that has only another stop or comma after it", () => {
+    const [was, now] = ["A foe that hits it takes 1.", "A foe that hits it takes 1 and is Stung 1."];
+    const marked = (a: string, b: string) => newIn(a, b).flat().flatMap((p) => (p.fresh ? [p.text] : []));
+    expect(marked(was, now)).toEqual(["1 and is Stung"]);
+    expect(marked(saidAs(was, now), now)).toEqual(["and is Stung 1."]);
+    const words = (text: string) => text.split(/\s+/).map((w) => w.replace(/[.,:;]+$/, ""));
+    for (const def of POOL) {
+      const [a, b] = [printedFaceOf(def.id, 0)!.text, printedFaceOf(def.id, TOP)!.text];
+      expect(words(saidAs(a, b)), def.id).toEqual(words(a));
+    }
   });
 
   it("shows its practised face as its upgrade while plain, and none once practised", () => {

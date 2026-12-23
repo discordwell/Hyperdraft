@@ -2,33 +2,42 @@
 // the stones of the yard, each as itself with its name; the one pointed at comes up out of the row, and over them all is seen
 // what it is now, the hoop it goes through, and what it is on the other side (2026-12-23: twelve pairs of cards at once were
 // too small to read). A press on one, or on its two cards, practises it. Nobody is chosen: the first is only shown first. On a
-// phone the pairs themselves lie side by side and slide, each the button that practises it, and a touch on one of the gang
-// slides to its pair.
+// phone the pairs lie side by side and slide, each the button that practises it, the gang is at the foot, and a touch on one
+// of them slides to its pair.
 
-import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
+import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode, RefObject } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { CardFaceView, CardView } from "../../../packages/core/src/index.ts";
-import type { ActionKey, DesignBox, Settings, Size } from "../../../packages/shell/src/game.ts";
+import type { CardView } from "../../../packages/core/src/index.ts";
+import type { ActionKey, DesignBox, Send, Settings, Size } from "../../../packages/shell/src/game.ts";
 import { useLater } from "../../../packages/shell/src/app/later.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
-import { betterThan, faceOf } from "./cards.tsx";
+import { betterThan, faceOf, upgradesOf } from "./cards.tsx";
 import { StaysHome, inOrder } from "./deck.tsx";
 import { DEEP } from "./later.tsx";
 import { paceOf } from "./offered.tsx";
-import type { PgFace } from "./shape.tsx";
+import type { Model, PgFace, Shape } from "./shape.tsx";
+import { pageObs } from "./shape.tsx";
 import { Figure } from "./stays.tsx";
+import type { StepCard } from "./stops.tsx";
+import { StopPage, stopLayout } from "./stops.tsx";
 
 /** One of hers who can be practised: what it is, what it becomes, and the key that makes it so, null where it cannot be pressed now. */
 export type Learner = { readonly was: CardView; readonly up: PgFace; readonly k: ActionKey | null };
-/** What it becomes, as the engine's list of what can be improved has it. */
-export const becomes = (up: CardFaceView, uid: number): PgFace => faceOf(up, -uid);
+/** The cards a hub's practice names, each with what it becomes; none for one that becomes nothing. */
+export const learners = (cards: readonly StepCard[]): readonly Learner[] =>
+  cards.flatMap((c): Learner[] => {
+    const up = upgradesOf(faceOf(c.face, c.uid))?.[0];
+    return up === undefined ? [] : [{ was: c.face as CardView, up, k: c.key }];
+  });
 
 /** A card's face is laid out at this share of the size it is drawn at, so that its words are larger than the shell's largest. */
 const DRAWN = 1.25;
+/** The room between the two of a phone's pair, as a share of their height. */
+const PHONE_HOOP = 0.16;
 const CARD_SHAPE = 152 / 212;
-/** The room of one on the stones at the least and the most, how high a row of them is, and one of them. */
-const PLACE = { least: 106, most: 150, high: 132, figure: 64 } as const;
+/** The room of one on the stones at the least and the most; how high a row of them is, and one of them, in up to two rows and in more. */
+const PLACE = { least: 106, most: 150, few: { row: 132, figure: 64 }, many: { row: 108, figure: 48 } } as const;
 /** The two cards at the largest and the least, the hoop between them as a share of their height, and the water under them. */
 const PAIR = { most: 410, least: 268, hoop: 0.36, under: 22 } as const;
 /** How long a pointer rests on one before it comes up, once one is up: the way from it to its cards leads over others. */
@@ -36,12 +45,13 @@ const RESTS = 70;
 /** ms at Normal. */
 const COMES = 240;
 
-export type YardLay = { readonly across: number; readonly rows: number; readonly every: number; readonly high: number };
+export type YardLay = { readonly across: number; readonly every: number; readonly high: number; readonly row: number; readonly figure: number };
 /** Where `n` of them lie in a room `w` by `h`: in as few rows as they have their place in, and the cards as large as is left. */
 export function yardLay(n: number, w: number, h: number): YardLay {
   const rows = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(w / PLACE.least))));
   const across = Math.ceil(n / rows);
-  return { across, rows, every: Math.min(PLACE.most, Math.floor(w / across)), high: Math.round(Math.max(PAIR.least, Math.min(PAIR.most, h - rows * PLACE.high - PAIR.under))) };
+  const lies = rows > 2 ? PLACE.many : PLACE.few;
+  return { across, every: Math.min(PLACE.most, Math.floor(w / across)), high: Math.round(Math.max(PAIR.least, Math.min(PAIR.most, h - rows * lies.row - PAIR.under))), ...lies };
 }
 
 const CSS = `
@@ -50,10 +60,11 @@ const CSS = `
 [data-yard] [data-learner] [data-lifts] { display: block; transition: transform 170ms cubic-bezier(.3,1.5,.5,1); }
 [data-yard] [data-learner][data-up] [data-lifts] { transform: translateY(-9px) scale(1.22); }
 [data-yard] [data-learner] > button:active [data-lifts] { transform: translateY(-2px) scale(1.08); transition-duration: 60ms; }
-[data-yard] .yard-name { display: block; position: relative; margin-top: 25px; font-family: var(--font-display); font-size: 17px; line-height: 1.05; text-align: center; text-wrap: balance; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; }
+[data-yard] .yard-name { display: block; position: relative; margin-top: 27px; font-family: var(--font-display); font-size: 17px; line-height: 1.05; text-align: center; text-wrap: balance; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; }
 [data-yard] [data-up] .yard-name { color: var(--game-lit); }
 [data-yard] [data-learner] > button:focus-visible .yard-name { text-decoration: underline 2px; text-underline-offset: 3px; }
 [data-yard] .yard-pair { cursor: pointer; }
+[data-yard] button[data-learner]:hover:not(:focus-visible) { outline: none; }
 [data-yard="still"] * { transition: none !important; }
 @keyframes yard-was { from { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.2); } 45% { opacity: 1; } }
 @keyframes yard-up { from { opacity: 0; transform: translateX(-46%) scale(.86); } 30% { opacity: 0; } }
@@ -81,7 +92,7 @@ function Face(props: { readonly face: PgFace; readonly high: number; readonly zo
 function Two(props: { readonly of: Learner; readonly high: number; readonly zone: string; readonly act: number; readonly phone: boolean }) {
   const { of, high, zone, phone } = props;
   const { it } = useLater(DEEP);
-  const drawn = phone ? 1 : DRAWN, room = Math.round(high * (phone ? 0.16 : PAIR.hoop)), ry = Math.round(high * 0.27), rx = Math.round(ry * 0.3);
+  const drawn = phone ? 1 : DRAWN, room = Math.round(high * (phone ? PHONE_HOOP : PAIR.hoop)), ry = Math.round(high * 0.27), rx = Math.round(ry * 0.3);
   return (
     <>
       <span data-was="" style={{ display: "block" }}><Face face={faceOf(of.was, of.was.uid)} high={high} zone={zone} drawn={drawn} /></span>
@@ -97,14 +108,44 @@ function Two(props: { readonly of: Learner; readonly high: number; readonly zone
   );
 }
 
-export type YardProps = { readonly all: readonly Learner[]; readonly zone: string; readonly act: number; readonly box: DesignBox; /** The room for it, under the page's title. */ readonly room: Size; readonly settings: Pick<Settings, "motion" | "speed"> };
+/** What a page says over its yard, and what stands at its foot. */
+type YardPage = {
+  readonly m: Model;
+  readonly box: DesignBox;
+  readonly send: Send<Shape>;
+  readonly region: string;
+  readonly zone: string;
+  readonly all: readonly Learner[];
+  /** The page's title and what is said under it, `under` px of that. */
+  readonly title: ReactNode;
+  readonly under: number;
+  /** The way back, and what else can be done here. */
+  readonly foot: ReactNode | null;
+} & Pick<Parameters<typeof StopPage>[0], "behind" | "met">;
 
-export function Yard(props: YardProps) {
+export function YardPage(props: YardPage) {
+  const { m, box, send, region, zone, title, under, foot, behind, met } = props;
   const all = [...props.all].sort((a, b) => inOrder(a.was, b.was));
-  return all.length === 0 ? null : props.box.form === "phone" ? <Slides {...props} all={all} /> : <Stones {...props} all={all} />;
+  const act = pageObs(m)!.run.act;
+  const pairs = useRef<HTMLDivElement>(null);
+  const [at, slid] = useState(0);
+  const page = { m, box, send, region, ...(behind === undefined ? {} : { behind }), ...(met === undefined ? {} : { met }) };
+  if (box.form !== "phone") {
+    const l = stopLayout(box, pageObs(m), foot !== null);
+    const room = { w: l.body.w - 2 * (l.pad + l.side), h: l.body.h - 2 * l.pad - l.head - l.gap - under };
+    return <StopPage {...page} head={title} foot={foot}>{all.length > 0 && <Stones all={all} zone={zone} act={act} room={room} settings={m.shell.settings} />}</StopPage>;
+  }
+  const l = stopLayout(box, pageObs(m), true);
+  return (
+    <StopPage {...page} head={null} foot={<><Strip all={all} at={at} to={(i) => void pairs.current?.scrollTo({ left: i * pairs.current.clientWidth, behavior: "smooth" })} />{foot}</>}>
+      <Slides all={all} zone={zone} act={act} room={{ w: l.body.w - 2 * l.pad, h: l.body.h - 2 * l.pad }} title={title} pairs={pairs} slid={slid} />
+    </StopPage>
+  );
 }
 
-function Stones({ all, zone, act, room, settings }: YardProps) {
+type Lies = { readonly all: readonly Learner[]; readonly zone: string; readonly act: number; /** The room for them. */ readonly room: Size };
+
+function Stones({ all, zone, act, room, settings }: Lies & { readonly settings: Pick<Settings, "motion" | "speed"> }) {
   const [shown, show] = useState<number | null>(null);
   const up = all.find((x) => x.was.uid === shown) ?? all[0]!;
   const at = all.indexOf(up);
@@ -121,7 +162,7 @@ function Stones({ all, zone, act, room, settings }: YardProps) {
   // Where the one that is up lies, from the middle of its card.
   const col = at % lay.across, row = Math.floor(at / lay.across), last = Math.min(lay.across, all.length - row * lay.across);
   const dx = (col - (last - 1) / 2) * lay.every + lay.high * (CARD_SHAPE + PAIR.hoop) * 0.5;
-  const dy = lay.high / 2 + PAIR.under + (row + 0.3) * PLACE.high;
+  const dy = lay.high / 2 + PAIR.under + (row + 0.3) * lay.row;
   // A finger points as it presses: its first touch on one shows it, and the next practises it.
   const finger = useRef(false);
   const { it } = useLater(DEEP);
@@ -133,7 +174,7 @@ function Stones({ all, zone, act, room, settings }: YardProps) {
         <Two of={up} high={lay.high} zone={zone} act={act} phone={false} />
       </div>
       <div ref={gang} data-zone={zone} style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", width: lay.every * lay.across, position: "relative" }}>
-        {lies.map((src, i) => <img key={i} aria-hidden="true" alt="" draggable={false} src={src} style={{ position: "absolute", left: "50%", transform: "translateX(-50%)", maxWidth: "none", top: i * PLACE.high + PLACE.figure - 20, pointerEvents: "none" }} />)}
+        {lies.map((src, i) => <img key={i} aria-hidden="true" alt="" draggable={false} src={src} style={{ position: "absolute", left: "50%", transform: "translateX(-50%)", maxWidth: "none", top: i * lay.row + lay.figure - 22, pointerEvents: "none" }} />)}
         {all.map((x) => {
           const uid = x.was.uid as number;
           return (
@@ -141,7 +182,7 @@ function Stones({ all, zone, act, room, settings }: YardProps) {
               key={uid}
               data-learner={uid}
               {...(x === up ? { "data-up": "" } : {})}
-              style={{ width: lay.every, height: PLACE.high }}
+              style={{ width: lay.every, height: lay.row }}
               onPointerEnter={(e: ReactPointerEvent) => e.pointerType !== "touch" && points(uid, shown === null)}
               onPointerLeave={() => clearTimeout(rests.current)}
               onFocus={() => !finger.current && points(uid, true)}
@@ -149,7 +190,7 @@ function Stones({ all, zone, act, room, settings }: YardProps) {
               onClickCapture={(e) => { if (finger.current) e.stopPropagation(); finger.current = false; }}
             >
               <ActionButton actionKey={x.k} tip={null}>
-                <span data-lifts="" style={{ height: PLACE.figure }}><Figure card={x.was.card} w={Math.min(lay.every - 14, 118)} h={PLACE.figure} /></span>
+                <span data-lifts="" style={{ height: lay.figure }}><Figure card={x.was.card} w={Math.min(lay.every - 14, 118)} h={lay.figure} /></span>
                 <span className="yard-name">{x.was.name}</span>
               </ActionButton>
             </span>
@@ -160,16 +201,14 @@ function Stones({ all, zone, act, room, settings }: YardProps) {
   );
 }
 
-/** One of the gang on a phone's strip, and what the strip leaves for the pairs. */
-const STRIP = { every: 74, figure: 30, high: 52 } as const;
-function Slides({ all, zone, act, room }: YardProps) {
-  const pairs = useRef<HTMLDivElement>(null);
-  const [at, set] = useState(0);
-  const high = Math.max(150, room.h - STRIP.high - 8);
+/** The pairs of a phone, one at a time across the page, and the page's title at the side of them. */
+function Slides({ all, zone, act, room, title, pairs, slid }: Lies & { readonly title: ReactNode; readonly pairs: RefObject<HTMLDivElement | null>; readonly slid: (at: number) => void }) {
+  const high = Math.min(room.h, 300);
+  const side = (room.w - high * (2 * CARD_SHAPE + PHONE_HOOP)) / 2;
   return (
-    <div data-yard="still" className="col" style={{ width: "100%", alignItems: "stretch", gap: 8 }}>
+    <div data-yard="still" style={{ position: "relative", width: "100%", height: high }}>
       <style>{CSS}</style>
-      <div ref={pairs} data-zone={zone} onScroll={(e) => set(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))} style={{ display: "flex", overflowX: "auto", scrollSnapType: "x mandatory", scrollbarWidth: "none", overscrollBehaviorX: "contain" }}>
+      <div ref={pairs} data-zone={zone} onScroll={(e) => slid(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))} style={{ display: "flex", overflowX: "auto", overflowY: "hidden", scrollSnapType: "x mandatory", scrollbarWidth: "none", overscrollBehaviorX: "contain" }}>
         {all.map((x) => (
           <span key={x.was.uid} style={{ flex: "0 0 100%", display: "flex", justifyContent: "center", scrollSnapAlign: "center" }}>
             <ActionButton actionKey={x.k} tip={null} attrs={{ "data-pair": String(x.was.uid) }} style={{ display: "flex", alignItems: "center", padding: 0, border: "none", background: "none", minHeight: 0, textTransform: "none" }}>
@@ -178,14 +217,27 @@ function Slides({ all, zone, act, room }: YardProps) {
           </span>
         ))}
       </div>
-      <div style={{ display: "flex", overflowX: "auto", scrollbarWidth: "none", height: STRIP.high }}>
-        {all.map((x, i) => (
-          <button key={x.was.uid} type="button" className="plain" aria-label={x.was.name} data-learner={x.was.uid} {...(i === at ? { "data-up": "" } : {})} onClick={() => pairs.current?.scrollTo({ left: i * pairs.current.clientWidth, behavior: "smooth" })} style={{ flex: `0 0 ${STRIP.every}px`, padding: 0, border: "none", background: "none", color: "var(--paper)", textTransform: "none", minHeight: STRIP.high }}>
-            <Figure card={x.was.card} w={STRIP.every - 14} h={STRIP.figure} />
-            <span className="yard-name" style={{ fontSize: 12, marginTop: 1 }}>{x.was.name}</span>
-          </button>
-        ))}
+      <div className="col" style={{ position: "absolute", left: 0, top: 0, width: side - 10, height: "100%", justifyContent: "center", alignItems: "center", textAlign: "center", gap: 2, pointerEvents: "none" }}>
+        <span className="col" style={{ pointerEvents: "auto", alignItems: "center" }}>{title}</span>
       </div>
+    </div>
+  );
+}
+
+/** One of the gang at a phone's foot. */
+const STRIP = { every: 94, figure: 32, high: 54 } as const;
+function Strip(props: { readonly all: readonly Learner[]; readonly at: number; readonly to: (i: number) => void }) {
+  const strip = useRef<HTMLDivElement>(null);
+  // `scrollTo` gives a promise in some browsers, which is no clean-up.
+  useEffect(() => void strip.current?.scrollTo({ left: (props.at + 0.5) * STRIP.every - strip.current.clientWidth / 2, behavior: "smooth" }), [props.at]);
+  return (
+    <div ref={strip} data-yard="still" style={{ flex: "1 1 0", minWidth: 0, display: "flex", overflowX: "auto", scrollbarWidth: "none", height: STRIP.high }}>
+      {props.all.map((x, i) => (
+        <button key={x.was.uid} type="button" aria-label={x.was.name} data-learner={x.was.uid} {...(i === props.at ? { "data-up": "" } : {})} onClick={() => props.to(i)} style={{ flex: `0 0 ${STRIP.every}px`, padding: 0, border: "none", background: "none", color: "var(--paper)", textTransform: "none", minHeight: STRIP.high, minWidth: 0 }}>
+          <span style={{ display: "block", height: STRIP.figure, paddingTop: 3, scale: i === props.at ? "1.12" : undefined }}><Figure card={x.was.card} w={STRIP.every - 26} h={STRIP.figure - 3} /></span>
+          <span className="yard-name" style={{ fontSize: 12, marginTop: 5, whiteSpace: "nowrap", letterSpacing: 0 }}>{x.was.name}</span>
+        </button>
+      ))}
     </div>
   );
 }

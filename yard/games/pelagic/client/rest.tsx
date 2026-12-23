@@ -14,11 +14,12 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TERM } from "../content/term-ids.ts";
 import { den, frame } from "../skin/stops/frame.ts";
 import { RunBar, barHeight, lostNow } from "./bar.tsx";
+import { faceOf } from "./cards.tsx";
 import { Place, withHer } from "./place.tsx";
 import type { GlyphName, Model, PgObs, Shape } from "./shape.tsx";
 import { ART, THING, VALUE, pageObs } from "./shape.tsx";
-import { Foot, MoveOn, STOP_WORDS, StopPage, Title, at, isWide, keyWhere, othersOf, roomUnder, stopLayout } from "./stops.tsx";
-import { Yard, becomes } from "./yard.tsx";
+import { Foot, MoveOn, STOP_WORDS, Title, at, isWide, keyWhere, othersOf, stopLayout } from "./stops.tsx";
+import { YardPage } from "./yard.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -201,19 +202,15 @@ function Practise(props: Props) {
     if (was === undefined) return [];
     const key = keyWhere(m.legal, (a) => a.t === "upgrade" && a.card === up.uid);
     if (key !== null) drawn.add(key);
-    return [{ was, up: becomes(up, up.uid as number), k: key }];
+    return [{ was, up: faceOf(up, -up.uid), k: key }];
   });
   const others = othersOf(m, drawn);
-  const l = stopLayout(props.box, o, true);
   const back = s.back === true;
   const foot = (
     <Foot box={props.box} others={others}>
       {finish !== null && <MoveOn k={finish} word={back ? STOP_WORDS.back : STOP_WORDS.done} moveOn={back ? "back" : "done"} tip={back ? STOP_WORDS.backTip : STOP_WORDS.doneTip} box={props.box} />}
     </Foot>
   );
-  return (
-    <StopPage m={m} box={props.box} send={props.send} region="study" foot={foot} behind={{ art: ART.stop(denArt(o)) }} head={<Title word={STOP_WORDS.practise} thing={THING.term(TERM.practised)} box={props.box}><span>{STOP_WORDS.practiseLeft(s.left)}</span></Title>}>
-      <Yard all={pairs} zone="study" act={o.run.act} box={props.box} room={roomUnder(l, 26)} settings={m.shell.settings} />
-    </StopPage>
-  );
+  const title = <Title word={STOP_WORDS.practise} thing={THING.term(TERM.practised)} box={props.box}><span>{STOP_WORDS.practiseLeft(s.left)}</span></Title>;
+  return <YardPage m={m} box={props.box} send={props.send} region="study" zone="study" all={pairs} title={title} under={26} foot={foot} behind={{ art: ART.stop(denArt(o)) }} />;
 }
