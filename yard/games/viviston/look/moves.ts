@@ -14,6 +14,8 @@ const way = (turns: number, pose: (t: number) => Pose, more: Partial<Way> = {}):
 export const BITES = way(0.3, (t) => ({ near: comes(t), open: t < 0 ? up(-0.6, -0.2, t) * (1 - fall(-0.09, 0, t, 1)) : 0.45 * up(WORKS, WORKS + 0.12, t) * (1 - up(0.8, 1.2, t)) }));
 /** It runs along her: bow first and level, and the row of teeth under it goes over the rib from the bow to past its middle. */
 export const SLIDES = way(0.1, (t) => ({ near: t < 0 ? up(-SETS, -0.02, t) : 1 - up(WORKS, WORKS + HOME, t), aside: t < 0 ? 78 + 150 * (1 - up(-0.6, 0, t)) : 78 - 236 * clamp(t / WORKS), bite: up(-0.03, 0.03, t) * (1 - up(0.5, 0.6, t)) }), { lies: 0.21 });
+/** The Flayer runs along her as well: all its spines lie back until it is on her, then turn over at once and go through her against the grain, and lie down again as it leaves. */
+export const FLAYS: Way = { ...SLIDES, pose: (t) => ({ ...SLIDES.pose(t), open: up(-0.22, -0.02, t) * (1 - up(WORKS + 0.05, WORKS + 0.3, t)) }) };
 /** It comes a part of the way and throws its hook the rest: chain taut at 0.15, it hauls until the hook tears free, and winds it in. */
 export const HOOKS = way(0.25, (t) => ({ near: t < 0 ? -0.10 * up(-SETS, -0.5, t) + 0.50 * up(-0.52, -0.06, t) : (0.40 - 0.14 * up(0.02, 0.15, t) - 0.05 * up(0.15, WORKS, t) + 0.012 * Math.sin(t * 70) * up(0.12, 0.18, t)) * (1 - up(WORKS, WORKS + HOME, t)), out: t < 0 ? fall(-0.34, 0, t, 1.7) : 1 - up(WORKS, WORKS + 0.5, t), turn: t < 0 ? 0.5 * Math.sin((t + 0.34) * 16) * up(-0.34, -0.2, t) * (1 - up(-0.14, 0, t)) : 0.05 * Math.sin(t * 60) * up(0.12, 0.2, t) * (1 - up(0.5, 0.6, t)), bite: up(0, 0.05, t) * (1 - up(0.5, 0.6, t)) }));
 /** It comes down with its cutters open, they touch, and it presses them in. */
@@ -23,7 +25,7 @@ export const LETS_GO = way(0.22, (t) => ({ near: t < 0 ? 0.36 * up(-SETS, -0.3, 
 /** It throws its lump round on its chains: it hits with all of its weight, the chains go slack and settle from 0.3 to 0.6, and it is hauled back to the plate. */
 export const SWINGS = way(0.3, (t) => ({ near: t < 0 ? -0.10 * up(-SETS, -0.5, t) + 0.66 * up(-0.55, -0.08, t) : (0.56 + 0.03 * up(0, 0.12, t)) * (1 - up(WORKS, WORKS + HOME, t)), out: t < 0 ? fall(-0.42, 0, t, 1.5) : 1 - 0.07 * up(0.02, 0.3, t) - 0.93 * up(WORKS, 1.1, t), turn: t < 0 ? 0.7 * Math.sin(Math.PI * clamp((t + 0.42) / 0.42)) : 0.10 * Math.sin((t - 0.02) * 17) * Math.exp(-t * 5), bite: up(-0.02, 0.02, t) * (1 - up(0.18, 0.3, t)) }));
 /** Its doors fly open on the way, and what stands behind the middle one knocks. */
-export const KNOCKS = way(0.25, (t) => ({ near: comes(t), open: up(-0.36, -0.14, t) * (1 - up(0.75, 1, t)), bite: up(-0.02, 0.02, t) * (1 - up(0.2, 0.32, t)) }));
+export const KNOCKS = way(0.25, (t) => ({ near: comes(t), large: 1 + 0.18 * (t < 0 ? up(-0.55, -0.05, t) : 1 - up(WORKS, WORKS + HOME, t)), open: up(-0.36, -0.14, t) * (1 - up(0.75, 1, t)), bite: up(-0.02, 0.02, t) * (1 - up(0.2, 0.32, t)) }));
 /** It is the missile itself: it creeps, then comes, and is there until it goes. */
 export const GOES_OFF = way(0.25, (t) => ({ near: t < 0 ? fall(-0.95, 0, t, 1.7) : 1, open: 0.4 + 0.6 * up(-0.95, -0.1, t) }), { sets: 0.95, stays: 0.6, home: 0.05 });
 /** How large the Ambush is as it strikes, against what it is in its place. */
@@ -38,5 +40,11 @@ export const LOOMS = way(0.3, (t) => ({
   sets: 1.25, longer: 0.5,
   again: way(0.3, (t) => ({ near: comes(t), large: 1 + (GREAT - 1) * (t < 0 ? 1 : 1 - up(WORKS, WORKS + HOME, t)), dark: t < 0 ? 0 : 0.9 * up(0.6, 0.9, t) * (1 - up(0.95, WORKS + HOME, t)), open: blades(t) })),
 });
+/** The Harrow opens its rake along its whole length on the way, comes down with it on all the ribs it reaches, and it shuts there as far as they let it; then it tears free, wide open once more. A second blow of the same turn goes on from the first. */
+const rakes = (from: number) => (t: number): Pose => ({
+  near: t < 0 ? -0.10 * from * up(-SETS, -0.5, t) + (1 + 0.10 * from) * fall(-0.5, 0, t, 2.4) : 1 - up(WORKS, WORKS + HOME, t) + 0.016 * Math.sin(t * 40) * Math.exp(-t * 6), large: 1 + 0.16 * (t < 0 ? up(-0.6, -0.05, t) : 1 - up(WORKS, WORKS + HOME, t)),
+  open: t < 0 ? (1 - from + from * up(-0.72, -0.24, t)) * (1 - 0.62 * fall(-0.08, 0, t, 1)) : 0.38 - 0.08 * up(0.05, 0.5, t) + 0.6 * up(WORKS, 0.68, t) * (1 - up(0.8, 1.15, t)) - 0.28 * up(0.8, 1.15, t), dark: 0, bite: up(-0.02, 0.03, t) * (1 - up(0.42, WORKS, t)),
+});
+export const RAKES = way(0.3, rakes(1), { slant: 2.6, again: way(0.3, rakes(0.35)) });
 /** It stays where it is: what it does is done by others, or at its own place. */
 export const STAYS = way(0.05, () => ({ near: 0 }));

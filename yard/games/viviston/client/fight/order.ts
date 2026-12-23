@@ -13,16 +13,17 @@ export type Turned = { at: number; winds?: number; rests?: number };
 /**
  * `told`: by the time they come. `hits`: what is stopped at her or goes into her: whoever strikes next waits until she lies level. `strikes`: the blows of ships. `hands`: what
  * her hands do before them. `room`: how much longer all of it may take for the order; where that is not enough all of them are nearer to each other. `k`: how much quicker than usual she lies level.
+ * `longer`: so many ms more a ship has for its first blow, whatever room there is.
  */
-export function inTurn<B extends Told>(told: readonly B[], hits: (e: Ev) => boolean, strikes: (e: Ev) => boolean, hands: (e: Ev) => boolean, room: number, k: number): { readonly of: ReadonlyMap<B, Turned>; readonly late: number } {
+export function inTurn<B extends Told>(told: readonly B[], hits: (e: Ev) => boolean, strikes: (e: Ev) => boolean, hands: (e: Ev) => boolean, room: number, k: number, longer: (by: string) => number): { readonly of: ReadonlyMap<B, Turned>; readonly late: number } {
   const pass = (q: number): { readonly of: Map<B, Turned>; readonly late: number } => {
-    const of = new Map<B, Turned>(); let late = 0, level = 0, free = 0, before = null as { readonly by: string; readonly it: Turned; readonly from: number } | null;
+    const of = new Map<B, Turned>(), came = new Set<string>(); let late = 0, level = 0, free = 0, before = null as { readonly by: string; readonly it: Turned; readonly from: number } | null;
     for (const b of told) {
       const { e } = b, it: Turned = { at: 0 }; if (hits(e)) late = Math.max(late, level - b.at); if (before === null && hands(e)) free = b.at + late;
       if (strikes(e)) {
         const by = e.by ?? "", stays = before === null ? 0 : STAYS; let from: number = before?.from ?? 0;
         if (by !== before?.by) {
-          const gap = b.at + late - free, more = Math.max(0, WINDS + stays - gap) * q, all = gap + more; late += more;
+          const gap = b.at + late - free, wants = WINDS + stays - gap, more = Math.max(0, Math.max(0, wants) * q + Math.min(0, wants) + (came.has(by) ? 0 : longer(by))), all = gap + more; late += more; came.add(by);
           it.winds = Math.max(240, all - Math.min(stays, 0.3 * all)); if (before !== null) before.it.rests = Math.max(60, all - it.winds); from = b.at + late - it.winds;
         } else it.winds = b.at + late - from;
         free = b.at + late; before = { by, it, from };
