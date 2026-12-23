@@ -105,7 +105,7 @@ const DESK = { from: 0.405, wide: 690, beside: 580, text: 20, line: 24, foot: 11
 /** On a phone it is the top row's middle, from who is next in to the buttons: under it the foes' intents stand. */
 const TOUCH = { from: 334, right: 222, text: 13, line: 14 } as const;
 /** Under it, where a kind has its own pay: between the end of her line's counts and the number over the first foe. */
-const TAB = { x: 382, w: 96 } as const;
+const TAB = { x: 380, w: 93, text: 12 } as const;
 const CHAIN = 9;
 /** Up to so many pays stand in words beside the place's name; more of them stand as their marks, and the tip has the words. */
 const WORDED = 2;
@@ -175,7 +175,7 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
   const marks = pays.map((x, i) => (
     <span key={i} style={{ opacity: had(x) ? 0.3 : 1 }}>
       {row.either === true && i > 0 && "or "}
-      <PayMark pay={x} size={13} />
+      <PayMark pay={x} size={under ? TAB.text : 13} />
     </span>
   ));
   const chain: CSSProperties = { position: "absolute", bottom: "100%", width: 0, height: CHAIN + r.drop, borderLeft: "3px dotted var(--game-iron-edge)" };
@@ -185,7 +185,7 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
         {!p && <span aria-hidden="true" style={{ ...chain, left: 26 }} />}
         {!p && <span aria-hidden="true" style={{ ...chain, right: 26 }} />}
         {under && (
-          <span aria-hidden="true" data-spot-pays-tab="" className="display" style={{ ...LINE_LOOK, position: "absolute", left: TAB.x - r.x, top: "100%", boxSizing: "border-box", width: TAB.w, display: "grid", gridTemplateColumns: "1fr 1fr", columnGap: 4, padding: "1px 5px 2px", borderTop: "none", borderRadius: "0 0 6px 6px", borderColor: "var(--game-iron-edge)", fontSize: 13, lineHeight: "15px" }}>
+          <span aria-hidden="true" data-spot-pays-tab="" className="display" style={{ ...LINE_LOOK, position: "absolute", left: TAB.x - r.x, top: "100%", boxSizing: "border-box", width: TAB.w, display: "grid", gridTemplateColumns: "auto auto", justifyContent: "start", columnGap: 4, padding: "1px 4px 2px", borderTop: "none", borderRadius: "0 0 6px 6px", borderColor: "var(--game-iron-edge)", fontSize: TAB.text, lineHeight: "15px" }}>
             {marks}
           </span>
         )}
@@ -331,13 +331,13 @@ function NewNumber(props: { readonly paid: Paid; readonly stage: Rect }) {
 }
 
 /** Where a place has the rule's own numbers chalked on it, as shares of its stage, left to right: on the Bell Tower's three bells, at either lip of the Flyover's gap, over the eyes in the pit, on the palm of the stone hand, on the thing under the cloth and on the floor of the Deep End. */
-const CHALKED: Readonly<Record<string, readonly Share[]>> = {
+const CHALKED: Readonly<Record<string, readonly (Share & { /** And on a phone. */ readonly near?: Share })[]>> = {
   "a1-bells": [
     { x: 0.56, y: 0.21 },
     { x: 0.724, y: 0.21 },
     { x: 0.922, y: 0.21 },
   ],
-  "a2-boss": [{ x: 0.4, y: 0.535 }],
+  "a2-boss": [{ x: 0.412, y: 0.572, near: { x: 0.386, y: 0.56 } }],
   "a2-gap": [
     { x: 0.272, y: 0.585 },
     { x: 0.447, y: 0.715 },
@@ -354,7 +354,7 @@ function ChalkedNumbers(props: { readonly trick: SpotTrickView; readonly stage: 
   return (
     <>
       {props.trick.chalked.map((n, i) => {
-        const to = CHALKED[props.trick.key]?.[i];
+        const at = CHALKED[props.trick.key]?.[i], to = props.phone ? (at?.near ?? at) : at;
         return to === undefined || n === null ? null : (
           <span key={i} aria-hidden="true" data-chalked={n} className="display" style={{ position: "absolute", left: stage.x + to.x * stage.w, top: stage.y + to.y * stage.h, transform: "translate(-50%, -100%) rotate(-5deg)", fontSize: props.phone ? 17 : 40, lineHeight: 1, color: props.lit ? "var(--hot)" : "var(--paper)", opacity: props.lit ? 1 : 0.85, textShadow: "0 2px 6px var(--ink)", pointerEvents: "none", zIndex: "var(--z-live)" }}>
             {n}

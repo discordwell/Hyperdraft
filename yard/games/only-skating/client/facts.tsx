@@ -28,8 +28,8 @@ import { blessingDef } from "../mechanics/debt/blessings.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { cardLineOf } from "../mechanics/line/data.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
-import type { BlessingId, DebtRun, Kind } from "../mechanics/types.ts";
-import { BLESSINGS, DEBT, KINDS } from "../mechanics/types.ts";
+import type { BlessingId, DebtRun, Kind, LineState } from "../mechanics/types.ts";
+import { BLESSINGS, DEBT, KINDS, LINE } from "../mechanics/types.ts";
 import { behindCount } from "./behind.ts";
 import { CREDITS } from "./credits.ts";
 import { engine } from "./engine.tsx";
@@ -217,6 +217,9 @@ function encOf(s: S): EncounterView | null {
 
 const inFight = (s: S): boolean => s.screen.screen === "encounter";
 
+/** The act's last fight of Act 2, whose pots a walk has to tip. */
+const SUET = "a2_boss";
+
 /** The state after one key, through the client's engine; a refusal is a missed moment, with the engine's words. */
 function press(s: S, key: string): S {
   const r = engine.step(s, key as ActionKey);
@@ -274,7 +277,9 @@ function endOf(s: S): string {
   const foe = (uid: number | null) => encOf(s)?.enemies.find((e) => (e.uid as number) === uid);
   const hp = (uid: number | null): number => foe(uid)?.hp ?? Number.POSITIVE_INFINITY;
   const bailiff = lands.find((e) => bailiffGod(String(foe(e.foe)?.enemy ?? "")) !== null);
-  const best = lands.find((e) => e.took.some((t) => t.falls)) ?? bailiff ?? [...lands].sort((a, b) => hp(a.foe) - hp(b.foe))[0];
+  // Suet stands behind his pots, and only a landing on the pot tips one.
+  const pot = s.screen.screen === "encounter" && String(s.screen.enc.caseId) === SUET ? skateObs(s).turn?.ends.find((e) => e.kind === "thing") : undefined;
+  const best = pot ?? lands.find((e) => e.took.some((t) => t.falls)) ?? bailiff ?? [...lands].sort((a, b) => hp(a.foe) - hp(b.foe))[0];
   return best?.key ?? must(s, (k) => k === END.ride, "end of the turn");
 }
 
@@ -304,13 +309,17 @@ const withHealth = (s: S, h: Health): S => ({ ...s, run: { ...s.run, ...h } });
 const TOUGH: Health = { hp: 999, maxHp: 999 };
 /**
  * Turns a walk fights before its foes are worn to 1 health: `turn` is no player, a swarm that calls more outlasts its
- * starter deck, and the park's Bailiffs, whose hook doubles each turn, are past any health by their ninth.
+ * starter deck, and the park's Bailiffs, whose hook doubles each turn, are past any health by their ninth. Suet takes
+ * four turns however little is left, one for each pot, and he has to be through by then.
  */
-const WALK_TIRES = 8;
-/** A fight's foes at 1 health, for a walk that has gone on too long. */
+const WALK_TIRES = 4;
+/** A fight's foes at 1 health, and Suet's pot as cold, for a walk that has gone on too long. */
 function worn(s: S): S {
   const out = structuredClone(s);
-  if (out.screen.screen === "encounter") for (const e of out.screen.enc.enemies) if (e.hp > 1) e.hp = 1;
+  if (out.screen.screen !== "encounter") return out;
+  for (const e of out.screen.enc.enemies) if (e.hp > 1) e.hp = 1;
+  const pot = String(out.screen.enc.caseId) === SUET ? (out.screen.enc.mech?.[LINE] as unknown as LineState | undefined)?.spot.trick : null;
+  if (pot != null && pot.n > 1) pot.n = 1;
   return out;
 }
 /**

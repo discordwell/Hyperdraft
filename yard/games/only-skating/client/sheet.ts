@@ -4,6 +4,7 @@
 
 import { CURVE } from "./pace.ts";
 import { RULE } from "./skin/inks.ts";
+import { STICKERS } from "./stickers.ts";
 import { TURNS } from "./turns.ts";
 
 /** League Gothic is drawn a quarter larger than a size says (skin.tsx): the size that comes out `px` high. */
@@ -103,6 +104,28 @@ ${PLAIN}:active { translate: 0 2px; filter: brightness(0.8); transition-duration
 button[data-selected="true"]:focus-visible { outline: 3px solid var(--focus); }
 `;
 
+/** The plate of a Bailiff who has been paid goes as he does (fallen.tsx `PLATE_GOES`). */
+const leaves = `
+@keyframes skate-plate-goes { to { opacity: 0; } }
+`;
+
+/**
+ * The kerb (kerb.tsx, kerb-bar.tsx). The rules' and the settings' buttons are the shell's own: they stand after the map in
+ * the row's order, bare, and the radio lies on the settings' sign. The way on is the whole of its tail.
+ */
+const RUN = '[data-region="kerb"] > [data-region="run-bar"]', ON = '[data-region="tail"] > button';
+const kerb = `
+${RUN} > :is([data-control="rules"], [data-control="settings"]) { flex: none; background: none; color: var(--game-bone); }
+${RUN} > [data-control="rules"] { order: 1; font-size: 44px !important; line-height: 1; padding: 0 4px !important; }
+${RUN} > [data-control="settings"] { order: 2; width: var(--radio-w); padding: 0 !important; font-size: 0 !important; background: var(--radio) 50% 50% / contain no-repeat; }
+${RUN} > [data-deal] { order: 4; }
+${RUN} > span:empty:not([data-region], [aria-hidden]) { order: 5; }
+${RUN} > .small { order: 7; }
+[data-form="phone"] ${RUN} > [data-control="rules"] { display: none; }
+${ON} { flex: 1; height: 100%; min-height: 0; box-sizing: border-box; padding: 0 26px 12px 34px; border: none; background: var(--tail) 0 0 / 100% 100% no-repeat; color: var(--game-bone); font-family: var(--font-display); font-size: 42px; line-height: 1; letter-spacing: 0.02em; text-transform: none; white-space: nowrap; text-shadow: 0 2px 3px var(--game-night); }
+[data-form="phone"] ${ON} { padding: 0 16px 6px 22px; font-size: 26px; }
+`;
+
 /**
  * What is not to be had does what a board does with its wheels locked (ui/refused.ts of the shell says when): it rolls
  * off, the wheels lock and its nose goes down as they drag, the tail drops, and it rolls back. `ui.no` is its sound.
@@ -119,4 +142,4 @@ const refused = `
 [data-refused] { animation: yard-refused var(--roll, 380ms) linear; }
 `;
 
-export const SHEET = [letters, refused, buttons, title, newRun, picture, story, TURNS].join("\n");
+export const SHEET = [letters, STICKERS, leaves, refused, buttons, kerb, title, newRun, picture, story, TURNS].join("\n");

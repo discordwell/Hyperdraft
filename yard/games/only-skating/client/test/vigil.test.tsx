@@ -22,6 +22,7 @@ import { parsePosePlan } from "../../../../tools/art/check/game.ts";
 import { art } from "../../art/tables.ts";
 import { game } from "../../content/index.ts";
 import { POOL } from "../../mechanics/line/cards.ts";
+import { rowOf } from "../../mechanics/line/spots.ts";
 import { aliases, makeCast, setPose } from "../skin/cast.ts";
 import { BELOW_IDS } from "../skin/below/names.ts";
 import { heights, panel } from "../skin/pictures.ts";
@@ -1238,12 +1239,10 @@ describe("the look in the played game (T7 r5)", () => {
   // two fifths of itself on any surface, and in a third of the fights it lay broken over folds, half behind a foe, over a
   // word or on the bare wall beside the thing.
   it("lays each trick's mark whole on its thing, nobody before it, no letter and nothing of the page over it", async () => {
-    // Their marks lie on steps, spokes, folds and water: each comes off the list as its thing is given a face to chalk on.
-    const later = "a2-first-scouts a2-bigger a2-gap a2-boss a3-rewrite a3-private a3-famous new-boots first-boots first-bell first-shrine pilgrims knees hung rite example curfew shares again marble statue bridge walker orders under-robe under-hush under-last".split(" ").map((x) => (/^a\d-/.test(x) ? x : `a1-${x}`));
     const wrong: string[] = [];
-    for (const fight of SPOT_IDS.flatMap((id) => spotOf(id).fights).filter((f) => !later.includes(f))) {
+    for (const fight of SPOT_IDS.flatMap((id) => spotOf(id).fights)) {
       for (const [w, h] of PAGES) {
-        const stage = await stageOf(fight, w, h), at = signAt(stage), fault = at === null ? null : faultOf(ringOn(stage, at));
+        const stage = await stageOf(fight, w, h), at = rowOf(fight) === null ? null : signAt(stage), fault = at === null ? null : faultOf(ringOn(stage, at));
         if (fault !== null) wrong.push(`${fight} at ${w} by ${h}: ${fault}`);
       }
     }

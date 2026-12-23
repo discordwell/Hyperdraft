@@ -49,7 +49,7 @@ function fightCast(key: string, mode: Step, rank: number) {
 }
 
 /** How a Bailiff who is paid goes: the share of it he takes to turn his back, the steps he walks off in, how far that is in his heights, and how he rocks over each foot. */
-const GOES = { turn: .2, steps: 6, far: 3.6, up: .022, rock: .035 };
+const GOES = { turn: .16, steps: 6, far: 2.3, up: .022, rock: .035 };
 
 /** He turns his back and walks off to the side he came in from, as he walked in, a step at a time; once off he stays off. */
 function leaving(rig: Pick<Cast, 'animate' | 'plays'>, root: Group): Pick<Cast, 'animate' | 'plays'> {
@@ -63,7 +63,8 @@ function leaving(rig: Pick<Cast, 'animate' | 'plays'>, root: Group): Pick<Cast, 
       const at = act?.name === LEAVES ? act.at : 1, round = Math.min(1, at/GOES.turn), foot = Math.max(0, at-GOES.turn)/(1-GOES.turn)*GOES.steps;
       const part = foot-Math.floor(foot), swing = foot > 0 && foot < GOES.steps ? Math.sin(part*Math.PI) : 0;
       root.rotation.set(0, Math.PI*round*round*(3-2*round), swing*GOES.rock*(Math.floor(foot)%2 ? 1 : -1));
-      return [(Math.floor(foot)+part*part*(3-2*part))/GOES.steps*GOES.far, swing*GOES.up];
+      root.position.x += (Math.floor(foot)+part*part*(3-2*part))/GOES.steps*GOES.far;
+      root.position.y += swing*GOES.up;
     },
   };
 }
