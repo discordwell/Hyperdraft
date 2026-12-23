@@ -1241,7 +1241,7 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
  */
 const THROWS: { readonly [K in BeastSound]?: number } = {
   "card.play": 2, "card.shuffle": 1, "card.back": 6, "card.spent": 21, "rot.comes": 2, "thing.lunge": 5, "comes.paws": 2, "comes.heap": 6, "comes.arms": 17, "bars.shiver": 2, "hype.up": 17, "lands.rug": 1, "lands.person": 2,
-  "hit.blocked": 6, "block.breaks": 2, "plan.walks": 2, "plan.lands": 1,
+  "hit.blocked": 6, "block.breaks": 2, "plan.walks": 2, "plan.lands": 1, "tape.winds": 1,
 };
 
 export const PATCHES = Object.fromEntries(
