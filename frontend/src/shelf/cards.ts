@@ -27,7 +27,7 @@ const GAMES: readonly CardGame[] = [
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
     news: { said: 'Polish: creatures stand large and clear on the cloth', at: '2026-12-23T10:15:00Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
-    news: { said: 'Polish: tear the packs, drag your picks, hear them.', at: '2026-12-23T08:12:00Z' } },
+    news: { said: 'Polish: life changes when the blow lands', at: '2026-12-23T10:38:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.', old: true,
     faces: ['ygo/89631139.jpg', 'ygo/2460565.jpg'],
     news: { said: 'Polish: guess right, and you see what it was', at: '2026-12-23T10:12:00Z' } },
@@ -42,14 +42,14 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'New: a first lesson, and fights that fill the garden', at: '2026-12-23T10:20:00Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.', old: true,
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
-    news: { said: 'New: a first lesson; their cards turn into boats', at: '2026-12-23T08:22:00Z' } },
+    news: { said: 'Polish: a hull changes when the torpedo hits', at: '2026-12-23T10:38:00Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'You guard the monsters, or you’re the one breaking in to steal them. Some of the cells are traps.', old: true,
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'New: a first lesson. Burned cards burn, doors stay open', at: '2026-12-23T09:58:00Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
     news: { said: 'Polish: a crowd strikes blow on blow, ever faster', at: '2026-12-23T10:20:00Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
-    news: { said: 'Polish: who tramples goes on through into the banner', at: '2026-12-23T09:57:00Z' } },
+    news: { said: 'Polish: capital changes when the blow lands', at: '2026-12-23T10:38:00Z' } },
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */
