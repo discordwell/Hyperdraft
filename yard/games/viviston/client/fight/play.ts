@@ -2,6 +2,7 @@
 // long a turn takes is known beforehand (`lasts`), because the page waits for it.
 
 import type { Spot } from "./arms-types.ts";
+import type { Leaves } from "./ends.ts";
 import { STILL } from "./ends.ts";
 import { letsAt } from "./flights.ts";
 import { gifts } from "./given.ts";
@@ -43,10 +44,10 @@ function tosses(events: readonly Ev[]): Tossed {
   return { flies, along };
 }
 
-/** `takes`: milliseconds until what comes of it: what is thrown hits, a hull that is pressed gives. `struck`: it breaks in the grip or the hit itself. `last`: when it breaks, the fight is won. */
-type Beat = { readonly at: number; readonly e: Ev; readonly takes: number; readonly struck?: true; readonly last?: true };
+/** `takes`: milliseconds until what comes of it: what is thrown hits, a hull that is pressed gives. `struck`: it breaks in the grip or the hit itself. `last`: with it nobody is left. */
+type Beat = { readonly at: number; readonly e: Ev; readonly takes: number; readonly struck?: true; readonly last?: Leaves };
 /** In the order they were told in; what burns her may come sooner than what was told before it. */
-export function beats(events: readonly Ev[], boss = false): { readonly list: readonly Beat[]; readonly ms: number } {
+export function beats(events: readonly Ev[], leaves: Leaves | null = null): { readonly list: readonly Beat[]; readonly ms: number } {
   // What somebody aboard gives to a hand grows on the way there: nothing waits for that.
   const given = new Set(gifts(events).map((g) => g.grows)), { flies, along } = tosses(events), takes = (e: Ev): number => { const far = flies.get(e); return far !== undefined ? far + HIT : given.has(e) || along.has(e) ? 0 : ofItself(e); };
   if (events.every((e) => QUIET.has(e.t) || (TAKES[e.t] === undefined && !flies.has(e)) || given.has(e))) return { list: [], ms: 0 };
@@ -58,19 +59,19 @@ export function beats(events: readonly Ev[], boss = false): { readonly list: rea
   const after = first < 0 ? 0 : sum(events.slice(first).filter((e) => !early.has(e))) * k, brisk = waits === 0 ? 1 : Math.max(events.filter((e) => HITS.has(e.t)).length > 1 ? BRISK : ALONE, Math.min(1, (1.1 * all - TAIL - before - waits) / Math.max(1, after)));
   let at = 0;
   const thrown = new Map<Ev, { readonly at: number; readonly pace: number }>();
-  // Before the last ship breaks nothing moves.
-  const last = events.some((e) => e.t === "won") ? events.findLast((e) => e.t === "break") : undefined, still = STILL[boss ? "boss" : "last"] * 1000; let stands: Beat | null = null;
+  // Before the last ship breaks nothing moves. The page goes on no later for it.
+  const last = leaves === null ? undefined : events.findLast((e) => e.t === "break"), still = leaves === null ? 0 : STILL[leaves] * 1000, more: Beat[] = [];
   const list = events.map((e, i): Beat => {
     const soon = early.get(e), far = flies.get(e), pace = k * (first >= 0 && i >= first ? brisk : 1);
     if (soon !== undefined) return { at: soon, e, takes: 0 };
     if (i === first) at += waits;
-    if (e === last) { stands = { at, e: { t: "still", n: still }, takes: 0 }; at += still; }
+    if (e === last) { more.push({ at, e: { t: "still", n: still }, takes: 0 }); at += still; }
     if (far !== undefined) thrown.set(e, { at, pace });
-    const was = events.slice(0, i).findLast((q) => q.t === "hurt" && q.id === e.id), b = { at, e, takes: (far ?? own(e)) * pace, ...(e.t === "break" && (thrown.size > 0 || was?.by === "hands") ? { struck: true as const } : {}), ...(e === last ? { last: true as const } : {}) };
+    const was = events.slice(0, i).findLast((q) => q.t === "hurt" && q.id === e.id), b = { at, e, takes: (far ?? own(e)) * pace, ...(e.t === "break" && (thrown.size > 0 || was?.by === "hands") ? { struck: true as const } : {}), ...(e === last && leaves !== null ? { last: leaves } : {}) };
     at += own(e) * pace + (LAST.has(e.t) ? takes(e) : 0);
     return b;
   }).map((b): Beat => { const with_ = along.get(b.e), t = with_ === undefined ? undefined : thrown.get(with_.of); return with_ === undefined || t === undefined ? b : { ...b, at: t.at + with_.after * t.pace }; });
-  return { list: stands === null ? list : [...list, stands], ms: Math.round(at + TAIL) };
+  return { list: [...list, ...more], ms: Math.round(at - (last === undefined ? 0 : still) + TAIL) };
 }
 export const lasts = (events: readonly Ev[]): number => beats(events).ms;
 /** Milliseconds until this event of them comes; past the last one, until all have. */
@@ -88,14 +89,17 @@ function evening(list: readonly Beat[], ms: number, s: Stage, v: Fight): Beat[] 
 
 /** After these there is no fight. */
 const LAST: ReadonlySet<string> = new Set(["won", "lost"]);
+/** What is only a moment to wait: a turn that is cut short has none of it. */
+const WAITS: ReadonlySet<string> = new Set(["still"]);
 export type Playing = { readonly ms: number; readonly last: boolean; begun: boolean; /** Whether anything happened. */ to(t: number, stage: Stage, view: Fight): boolean; /** Whatever is left, at once. */ rest(stage: Stage, view: Fight): void };
-export function play(events: readonly Ev[], boss: boolean): Playing {
-  const { list: told, ms } = beats(events, boss); let list = told.toSorted((a, b) => a.at - b.at); const own = blows(events), cut = new Map(events.map((e, i) => [e, cuts(events, i)] as const));
+/** `leaves`: with these events the last ship is gone, and whose it was. */
+export function play(events: readonly Ev[], leaves: Leaves | null): Playing {
+  const { list: told, ms } = beats(events, leaves); let list = told.toSorted((a, b) => a.at - b.at); const own = blows(events), cut = new Map(events.map((e, i) => [e, cuts(events, i)] as const));
   let next = 0, sent = 0;
   return {
     ms, last: events.some((e) => LAST.has(e.t)), begun: false,
     to(t, stage, view) { if (!this.begun) list = evening(list, ms, stage, view); this.begun = true; const from = next; while (sent < list.length && (list[sent] as Beat).at <= t + LEAD) launch(list[sent++] as Beat, t, stage, own, cut); while (next < list.length && list[next]!.at <= t) happen(list[next++]!, stage, view, list.slice(next)); return next > from; },
-    rest(stage, view) { while (next < list.length) happen(list[next++]!, stage, view, []); },
+    rest(stage, view) { while (next < list.length) { const b = list[next++] as Beat; if (!WAITS.has(b.e.t)) happen(b, stage, view, []); } },
   };
 }
 
@@ -138,7 +142,7 @@ const setHand = (v: Fight, id: string | null | undefined, to: Partial<Hand>): vo
 const aThing = (id: string, kind: string, n: number, more: Partial<Thing>): Thing => ({ ...{ stands: false, held: 0, aim: null, bag: [], by: null, air: 0, words: null, card: null, plan: [], memo: {} }, id, kind, n, of: null, rib: null, home: null, left: null, land: null, ...more });
 
 function happen({ e, takes, last }: Beat, s: Stage, v: Fight, later: readonly Beat[]): void {
-  s.voice(last === undefined ? e : { ...e, why: v.rank === "boss" ? "boss" : "last" });
+  s.voice(last === undefined ? e : { ...e, why: last });
   const now = s.now, z = s.unit, at = s.at(), id = e.id ?? "", n = e.n ?? 0, foe = foeOf(v, id), thing = thingOf(v, id), next = s.next;
   const say = (p: Spot, text: string, color: string, up = 52): void => s.add({ k: "say", x: p.x, y: p.y - up * z, text, color, from: now, life: 1 });
   const bits = (p: Spot, color: string, many: number): void => s.add({ k: "bits", x: p.x, y: p.y, n: many, color, from: now, life: 0.75, seed: now * 7 + p.x });
@@ -159,7 +163,7 @@ function happen({ e, takes, last }: Beat, s: Stage, v: Fight, later: readonly Be
     case "mend": if (foe !== undefined) { foe.hull += n; s.counts(id, n); } break;
     case "still": s.halt(n / 1000); break;
     case "break": {
-      const p = at(id); bits(p, "#aebccb", 30); s.jolt(0.7); s.breaks(id, e.wreck ?? null, last);
+      const p = at(id); bits(p, "#aebccb", 30); s.jolt(0.7); s.breaks(id, e.wreck ?? null, last ?? null);
       v.foes = v.foes.filter((f) => f.id !== id);
       if (e.wreck !== undefined && e.wreck !== null) {
         if (thingOf(v, e.wreck) === undefined) v.things.push(aThing(e.wreck, "wreck", n || (thingOf(next, e.wreck)?.n ?? 0) - later.reduce((m, { e: q }) => m + (q.id !== e.wreck ? 0 : q.t === "grow" ? (q.n ?? 0) : q.t === "block" ? -(q.n ?? 0) : 0), 0), { of: foe?.kind ?? null, rib: foe?.rib ?? null }));

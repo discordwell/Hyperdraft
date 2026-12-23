@@ -13,6 +13,8 @@ import type { Ev, Fight, Thing } from "./seam.ts";
 const LIGHT = 450;
 /** Shields that burn within this of each other are one burning. */
 const ONE = 900;
+/** So long is the chord her voices close on. */
+const CHORD = 2900;
 /** What a ship does to her hands with an edge or a weight, by the name of the act (content/foes). */
 const EDGES: Readonly<Record<string, Weapon>> = { snip: "shears", needles: "saw", squeeze: "press", tidy: "blade" };
 
@@ -23,7 +25,7 @@ export type Voice = { readonly knows: (f: Fight) => void; readonly say: (e: Ev) 
 export function voice(): Voice {
   const kinds = new Map<string, string>();
   const whose = (id: string | null | undefined): { readonly whose: People } => ({ whose: peopleOf(kinds.get(id ?? "") ?? "") ?? "melk" });
-  let burnt = -ONE;
+  let burnt = -ONE, closed = -CHORD;
   /** What was thrown last. */
   let thrown: string | null = null;
 
@@ -94,7 +96,7 @@ export function voice(): Voice {
       // The last one is the loudest thing there is, and then her voices close; for a boss there are more of them, and lower.
       case "break": {
         sound.hull(e.why === undefined ? whose(id) : { ...whose(id), gain: 3 });
-        if (e.why !== undefined) sound.chord({ after: 420 });
+        if (e.why !== undefined) { closed = performance.now(); sound.chord({ after: 420 }); }
         return e.why === "boss" ? sound.chord({ after: 330, rate: 0.75, gain: -2 }) : undefined;
       }
       case "gold": return sound.rack({ gain: -6 - 0.4 * n, rate: 0.9 + 0.035 * n });
@@ -106,6 +108,8 @@ export function voice(): Voice {
       case "enter": return sound.comes(whose(id));
       // Her heart stands still.
       case "lost": sound.blood(null); sound.open(0); return sound.groan({ after: 160, rate: 0.92 });
+      // She lets her breath go; not into the chord.
+      case "won": return performance.now() - closed < CHORD ? undefined : sound.breath({ gain: -2 });
       case "seize": takes(e.by); return sound.leaves({ gain: -3 });
       case "stick": return takes(e.by);
       case "cut": return sound.holds(whose(e.by));

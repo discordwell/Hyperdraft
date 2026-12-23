@@ -2,6 +2,8 @@
 
 /** Seconds in which nothing moves and nothing is heard before it breaks, and before a boss does. */
 export const STILL = { last: 0.16, boss: 0.3 } as const;
+/** Whose break it is that leaves nobody. */
+export type Leaves = keyof typeof STILL;
 export type Finale = { readonly from: number; readonly boss: boolean; readonly kind: string; readonly at: { readonly x: number; readonly y: number }; readonly r: number };
 
 const smooth = (a: number, b: number, x: number): number => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };

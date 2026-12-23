@@ -189,8 +189,6 @@ export const sound = {
   day: (how?: How): void => say("day", how),
   choice: (how?: How): void => say("choice", how),
   no: (how?: How): void => say("no", how),
-  /** The music goes, over so many ms, and none comes until another page brings its own. The shell cannot be asked for that yet: nothing happens. */
-  still: (_over: number): void => {},
   /** The act was skipped: what sounds stops (the heart goes on). */
   hush: (): void => mouth?.skip(),
 } as const;
