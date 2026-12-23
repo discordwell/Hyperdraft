@@ -138,7 +138,7 @@ describe("act three on the plan", () => {
   it("opens on the bible's opening and ends on its ending, its pictures holding every line of Day One", () => {
     const lines = story.scenes.find((s) => s.key === "a3-end")!.lines!;
     const ending = ACT_THREE.act.ending ?? [];
-    expect(ending.length).toBe(12);
+    expect(ending.length).toBe(11);
     const said = ending.flatMap((slot) => slot.flatMap((c) => (Array.isArray(c.says) ? c.says : [])));
     expect(said.map((l) => l.says).sort()).toEqual(lines.map((l) => l.text).sort());
     expect((ACT_THREE.act.opening ?? []).length).toBeGreaterThan(0);

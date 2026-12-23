@@ -7,7 +7,7 @@ import { greyMan } from "./shut_in.ts";
 // drawn over it as the fight shows him (doorman.ts), and what the Porter hid and he does not is drawn again. The cells,
 // the lights, the door in his hand and the Beast stay the painting's own. All of it is in the painting's own measure.
 
-const INK = "#023627";
+export const INK = "#023627";
 const DARK = "#023627", SOFFIT = "#23535b", LINTEL = "#5082a5", JAMB = "#2e5d72";
 const TILE = "#71bcbe", TILE_HIGH = "#69b7bb", JOINT = "#26706d", JOINT_UP = "#358b87", JOINT_LIGHT = "#9fe0e1";
 const BOARD = "#3a8671", LAMP = "#fbfcfb", GLOW = "#4fb67c", FOOT = "#064f38", SKIRT = "#66b0a1", FLOOR_LIT = "#c4f4d6", FLOOR = "#98dbbb";
@@ -29,7 +29,7 @@ function band([x0, y0]: Pt, slope: number, x1: number, x2: number, deep: number)
 }
 
 /** What stood behind the Porter and no longer hides behind the Doorman, each edge where the painting's own runs on. */
-function behindHim(): string {
+export function behindHim(): string {
   let out = "";
   // The next cell's doorway: its frame, the dark in it, and the wall over it.
   out += flat(poly([[640, 122], [712, 70], [800, 46], [812, 70], [760, 90]]), TILE_HIGH) + stroke("M709.5 60V90", JOINT, 2.6);
@@ -63,7 +63,7 @@ function keys(x: number, y: number): string {
 const keyhole = (x: number, y: number, r: number): string => flat(`${ellipse(x, y - r * 0.4, r * 0.62, r * 0.62)}M${n(x - r * 0.3)} ${n(y)}L${n(x + r * 0.3)} ${n(y)}L${n(x + r * 0.55)} ${n(y + r)}L${n(x - r * 0.55)} ${n(y + r)}Z`, INK);
 
 /** The Doorman from behind, his face to the cell: one hand on its door, the other in the small of his back. */
-function doorman(): string {
+export function doorman(): string {
   let out = "";
   // His legs and his shoes, heels to us.
   const shoe = "M700 881C676 884 662 872 645 878C626 884 617 898 620 912C626 926 652 924 668 922L668 931L709 934L711 890Z";
@@ -128,7 +128,7 @@ function head(): string {
 }
 
 /** The Doorman from the front, turned to screen-left, as his figure stands (doorman.ts): one hand held out, the other on his heart. */
-function doormanToUs(): string {
+export function doormanToUs(): string {
   let out = "";
   // The tail of his coat behind him, his legs, his shoes.
   out += inked("M548 440C584 500 612 600 630 712C590 680 556 620 540 540Z", WINE) + flat("M566 476C592 530 612 610 624 696C606 640 580 560 556 500Z", WINE_SHADE);
