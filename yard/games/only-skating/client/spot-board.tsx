@@ -278,7 +278,7 @@ export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn:
   return null;
 }
 
-/** Where a place has the rule's own numbers chalked on it, as shares of its stage, left to right: on the Bell Tower's three bells, at either lip of the Flyover's gap, over the eyes in the pit, on the palm of the stone hand and on the thing under the cloth. */
+/** Where a place has the rule's own numbers chalked on it, as shares of its stage, left to right: on the Bell Tower's three bells, at either lip of the Flyover's gap, over the eyes in the pit, on the palm of the stone hand, on the thing under the cloth and on the floor of the Deep End. */
 const CHALKED: Readonly<Record<string, readonly Share[]>> = {
   "a1-bells": [
     { x: 0.56, y: 0.21 },
@@ -293,6 +293,7 @@ const CHALKED: Readonly<Record<string, readonly Share[]>> = {
   "a2-road": [{ x: 0.398, y: 0.4 }],
   "a3-oath": [{ x: 0.424, y: 0.62 }],
   "a3-private": [{ x: 0.428, y: 0.36 }],
+  "a3-boss": [{ x: 0.445, y: 0.72 }],
 };
 
 /** The rule's own numbers, in chalk on the place, once its set is drawn. */
