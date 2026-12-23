@@ -12,8 +12,8 @@ import { BEHIND, metal, PICTURES, STANDS, things } from './things.js'
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
 /** where the light stands, for whoever looks: over the left shoulder, so that the side one sees is lit. right, up, towards the eye */
 const SHOULDER = [-0.50, 0.72, 0.48]
-/** where in the picture the thing stands: its middle, and how wide and how high it may be, of the whole. Nothing lies over it any more (board/list.js): a picture is 8 to 5, a window cuts it round its middle, and the lowest one, on a phone, leaves the middle half of its height */
-const CARD = { at: [0.5, 0.5], wide: 0.86, high: 0.66 }
+/** where in the picture the thing stands: its middle, and how wide and how high it may be, of the whole. Nothing lies over it any more (board/list.js): a picture is 8 to 5, a window cuts it round its middle: one leaves four fifths of its width, and the lowest one, on a phone, the middle half of its height */
+const CARD = { at: [0.5, 0.5], wide: 0.76, high: 0.66 }
 
 /** draw(id, w, h, later): a canvas with the picture on it, w by h points, or null; its `none`: nothing came of it, and it is not to be kept. later: a promise of it, and the page does not wait for the graphics card meanwhile. ids(): the pictures there are. above(list, w, h, upright): herself with her parts */
 export function makeCards({ R }) {
