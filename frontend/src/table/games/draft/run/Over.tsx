@@ -10,6 +10,7 @@ import { draft, nameAt, runOf, type Settled } from './api';
 import { Cloth, Disc, Num, PeopleDefs, Person, isPerson } from '../car';
 import { Curve, Lines, Stacks, byCost } from './piles';
 import { useCovered } from './feel';
+import { rowSays } from './Four';
 import { Cards, useGlide, usePhone } from './touch';
 import { Window, countOf } from './Window';
 
@@ -61,7 +62,7 @@ export function Over({ run }: { run: Settled }) {
         <div className="dr-over-table">
           <div className="dr-over-heads" role="tablist" aria-label="The four decks">
             {run.table.map((row) => (
-              <button key={row.seat} type="button" role="tab" aria-selected={row.seat === open} onClick={() => setOpen(row.seat)}>
+              <button key={row.seat} type="button" role="tab" aria-selected={row.seat === open} data-say={rowSays(run, row)} onClick={() => setOpen(row.seat)}>
                 {isPerson(row.name) && <span className="dr-bust"><Person name={row.name} /></span>}
                 <b>{nameAt(run, row)}</b><span>{[...row.colours].map((c) => <Pip key={c} of={c} />)}</span><strong>{row.won}–{row.lost}</strong>
               </button>

@@ -114,7 +114,7 @@
 .yg-ask { color: #fff; background: var(--yg-red); box-shadow: 0 .09em 0 #741020, 0 .22em .3em rgb(20 20 50 / .38); animation: yg-beckon 2.4s ease-in-out infinite; }
 .yg-passed { position: absolute; left: 50%; width: max-content; z-index: 1; display: grid; justify-items: center; gap: .2em; transform: translateX(-50%); font: 400 max(12px, calc(20 * var(--s)))/1 Nib, var(--t-font); white-space: nowrap; pointer-events: none; }
 .yg-block[data-side=foe] .yg-passed { top: -.5em; }
-.yg-block[data-side=you] .yg-passed { top: -.6em; }
+.yg-block[data-side=you] .yg-passed { bottom: calc(100% - .66em); } /* two lines of it grow over the river, and not over what the card answers */
 .yg-let, .yg-out { display: inline-flex; align-items: center; gap: .24em; padding: .16em .34em .1em; background: rgb(28 33 64 / .86); color: #f4e6c4; }
 .yg-let { flex-wrap: wrap; justify-content: center; row-gap: .1em; max-width: calc(var(--w) * 1.3); }
 .yg-let > span { display: inline-flex; align-items: center; gap: .24em; }
@@ -137,6 +137,7 @@
 .yg-plate[data-of=went] [data-name=by] { opacity: .72; }
 .yg-plate[data-of=out] { position: relative; }
 .yg-plate[data-of=out]::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top right, transparent 46%, #ff5b50 46% 54%, transparent 54%); }
+.wiki-signs .yg-plate { gap: .42em; margin: 0; }
 .yg-plate [data-name=up] { width: .62em; color: #1c7a5e; }
 .yg-plate [data-name=down] { width: .62em; color: #6d2b6b; }
 

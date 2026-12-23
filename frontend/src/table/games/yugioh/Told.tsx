@@ -1,7 +1,10 @@
-/** A text with signs in it, as the wiki has them: "{red:blade 1900}" is a plate as it stands on the table (`src/wiki/yugioh.py`, section "signs"). */
+/** Signs as the wiki shows them: in a text, "{red:blade 1900}" is a plate as it stands on the table (`src/wiki/yugioh.py`, section "signs"); over a
+ *  card's own words, what it answers (`answers.json`, from the rules). */
 import { Fragment, type ReactNode } from 'react';
 import { Skull } from '../../kit';
+import answers from './answers.json';
 import { Sign, isSign } from './signs';
+import { Waits } from './Slab';
 
 const PLATE = /\{([^{}]+)\}/;
 
@@ -24,4 +27,9 @@ export function withSigns(text: string): ReactNode {
     const of = parts[i - 1], [, word = '', rest = ''] = /^(\S*)([\s\S]*)$/.exec(part) ?? [];
     return of ? <Fragment key={i}><span className="yg-inline"><Plate of={of} />{word}</span>{rest}</Fragment> : <Fragment key={i}>{part}</Fragment>;
   });
+}
+
+export function withAnswers({ name }: { name: string }): ReactNode {
+  const own = (answers as Record<string, string[]>)[name];
+  return own && <span className="yg-plate" data-of="plain"><Waits answers={own} /></span>;
 }

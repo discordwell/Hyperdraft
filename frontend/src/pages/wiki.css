@@ -75,6 +75,8 @@
 .wiki-cost { flex: none; font: 700 20px/1.1 var(--w-display); font-variant-numeric: tabular-nums; }
 .wiki .wiki-line { display: flex; flex-wrap: wrap; gap: 0 12px; margin-top: 3px; font-size: 14px; color: var(--w-ink-2); }
 .wiki-line b { color: var(--w-ink); }
+.wiki .wiki-signs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 10px; font: 700 21px/1 var(--w-display); }
+.wiki-signs span { display: inline-flex; align-items: center; gap: .1em; }
 .wiki .wiki-text { margin-top: 9px; font-size: 15.5px; line-height: 1.45; white-space: pre-line; }
 .wiki .wiki-flavor { margin-top: 8px; font-style: italic; font-size: 14.5px; color: var(--w-ink-2); }
 .wiki .wiki-stats { margin-top: 10px; font-size: 13.5px; }

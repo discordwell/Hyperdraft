@@ -13,7 +13,7 @@ import { Ending, cutAhead } from './Ending';
 import { ends } from './Ruin';
 import { Story } from './Story';
 import terms from './terms.json';
-import { withSigns } from './Told';
+import { withAnswers, withSigns } from './Told';
 import { SIDES, type Card, type DuelBoard, type Side } from './types';
 import './yugioh.css';
 import './read.css';
@@ -147,6 +147,7 @@ export default defineGame<DuelBoard>({
   Picture: Court,
   DeckFace: DeckStone,
   signs: withSigns,
+  uses: withAnswers,
   terms,
   plain: ['Guess'], // the card that may be guessed at says it itself; touched there, it says the rest
   about,

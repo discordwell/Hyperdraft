@@ -303,6 +303,8 @@ def test_the_signs_as_the_wiki_tells_it():
     names = {part for plate in re.findall(r"\{\w+:([^{}]+)\}", told) for part in plate.split(" ") if part.isalpha()}
     assert names - {"skull"} == drawn - unseen, "the skull is the frame's"
     assert all(f"{{plain:{said[m][0]}}}{said[m][1]}" in told for m in played)
+    over = {c.name: [m for m in wiki.MOMENTS if m in c.answers] for c in wiki._served() if c.answers}
+    assert json.loads(client_source("games/yugioh/answers.json")) == over, "the signs over a card's words in the wiki"
 
 
 def test_the_wiki_shows_every_card_and_says_what_the_board_says():
