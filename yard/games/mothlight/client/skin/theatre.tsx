@@ -234,6 +234,9 @@ const PLAIN: Mood = { page: PAGE.fight, beacon: 0, alive: 1, dark: 0, act: 1, ti
 
 /** How long Pip takes from its place on one page to its place on the next, and to turn round on the way. */
 const GOES_MS = 760, TURNS_MS = 260;
+/** Flat as he is, he never turns quite edge on: he was gone for some frames of it (filmed 2026-12-23). */
+const EDGEWISE = 0.3;
+const turned = (face: number): number => (face < 0 ? -1 : 1) * (EDGEWISE + (1 - EDGEWISE) * Math.abs(face));
 
 /** Where Pip stands on the page. From another page it goes there; anywhere else it is simply there. */
 function makeHome() {
@@ -253,7 +256,7 @@ function makeHome() {
       face.send(t + (ms === 0 || to === face.to ? 0 : 120), to, ms === 0 ? 0 : TURNS_MS);
       stood = true;
     },
-    at: (t: number) => ({ x: x.at(t), feet: feet.at(t), height: height.at(t), face: face.at(t) }),
+    at: (t: number) => ({ x: x.at(t), feet: feet.at(t), height: height.at(t), face: turned(face.at(t)) }),
     moving: (t: number) => !x.still(t) || !feet.still(t) || !height.still(t) || !face.still(t),
   };
 }
