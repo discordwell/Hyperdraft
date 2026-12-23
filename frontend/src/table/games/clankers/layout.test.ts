@@ -99,6 +99,19 @@ it('who has a place keeps it: only a fourth, an eighth and a fifteenth make the 
   }
 });
 
+// The attack still names who has fallen in it, and the page threw for want of a place at home (a match played by the machine, 2026-12-23).
+it('when one falls in the middle of a fight, everybody else fights on where he stands', () => {
+  for (const [w, h] of [[1728, 894], [390, 800]]) for (const sent of [2, 3, 5, 8]) for (const blocked of [0, 1, 2]) {
+    const at = hallFor(w, h), all = hall(sent + 1, 4, 'foe', sent, blocked), zone = (board: Clankers) => (who: 'you' | 'foe') => board[who].robots, homes = homesOf(at, all, zone(all)), before = placesOf(at, all, zone(all), homes);
+    for (const fallen of ['foe0', 'foe1', ...(blocked ? ['you0'] : [])]) {
+      const then = { ...all, foe: { ...all.foe, robots: all.foe.robots.filter((id) => id !== fallen) }, you: { ...all.you, robots: all.you.robots.filter((id) => id !== fallen) } } as Clankers;
+      const after = placesOf(at, then, zone(then), homesOf(at, then, zone(then), homes));
+      for (const id of [...then.foe.robots, ...then.you.robots]) expect(after.get(id)).toMatchObject({ x: before.get(id)!.x, y: before.get(id)!.y });
+      expect(placesOf(at, then, zone(then), homesOf(at, { ...then, attack: null }, zone(then))).size).toBeGreaterThan(sent);
+    }
+  }
+});
+
 it('a crowd that attacks goes straight ahead from where it stands, and those that stay home are no toys', () => {
   for (const [w, h] of [[1728, 894], [1280, 680], [390, 800]]) for (let n = 3; n <= 12; n++) for (let sent = 1; sent <= n; sent++) {
     const at = hallFor(w, h), board = hall(n, 2, 'foe', sent, 0), zone = (who: 'you' | 'foe') => board[who].robots, home = placesOf(at, { ...board, attack: null }, zone), goes = placesOf(at, board, zone);
