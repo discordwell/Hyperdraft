@@ -746,7 +746,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
           if (id === null || !isCard(id) || pressed.current !== press || press.pulled) return;
           pressed.current = null;
           opened = { press, before: live.current };
-          drop();
+          if (live.current.hold?.source === id || !live.current.hold) drop(); // what is taken up waits while something else is read
           look(id, true);
         }), PRESS_MS);
       }
