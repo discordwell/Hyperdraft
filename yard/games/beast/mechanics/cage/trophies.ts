@@ -187,7 +187,7 @@ const TROPHY_RULES: Readonly<Partial<Record<TrophyKey, TrophyRule>>> = {
     worth: () => noiseWorth(N.boombox.noise),
   },
   clicker: {
-    text: () => `${plainSaid("clicker")} Cards that count heads in the cage count ${N.clicker.heads} more.`,
+    text: () => `${plainSaid("clicker")} Cards that count things in the cage count ${N.clicker.heads} more.`,
     // A head is about 3 Fright or 3 Block to a card that counts it, one of which a deck that holds them plays a turn.
     worth: () => N.clicker.heads * 3 * BLOCK * FIGHT.turns * FIGHT.drawn * FIGHT.reader,
   },
@@ -196,12 +196,12 @@ const TROPHY_RULES: Readonly<Partial<Record<TrophyKey, TrophyRule>>> = {
     worth: () => N.toolbox.bars * BAR,
   },
   hard_hat: {
-    text: () => `Each card that puts up bars gives ${PLAIN.hard_hat.block} Block; as your turn ends, ${N.hard_hat.block} more for every ${N.hard_hat.per} bars up.`,
+    text: () => `Each card that puts up bars gives ${PLAIN.hard_hat.block} Block. As your turn ends, every ${N.hard_hat.per} bars up give ${N.hard_hat.block}.`,
     // A deck that builds its bars ends its turns with about 40 up; a plain one with fewer than 10.
     worth: () => N.hard_hat.block * Math.floor(40 / N.hard_hat.per) * FIGHT.reader * FIGHT.turns * BLOCK,
   },
   night_vision: {
-    text: () => `What runs in puts up ${barsWord(N.night_vision.base)}, and ${N.night_vision.bars} more for each Creeped Out on it.`,
+    text: () => `What runs in puts up ${barsWord(N.night_vision.base)}, and ${N.night_vision.bars} more for each Chill on it.`,
     worth: () => (N.night_vision.base + N.night_vision.bars * FIGHT.creeped * FIGHT.reader) * FIGHT.runIns * BAR,
   },
   padded: {
@@ -230,7 +230,7 @@ const TROPHY_RULES: Readonly<Partial<Record<TrophyKey, TrophyRule>>> = {
     worth: () => hypeWorth(FIGHT.chained * N.foam_finger.hype),
   },
   folding_chairs: {
-    text: () => `Each door leaves ${barsWord(N.folding_chairs.bars)} standing for each head it shuts on.`,
+    text: () => `Each door leaves ${barsWord(N.folding_chairs.bars)} standing for each thing it shuts on.`,
     worth: () => N.folding_chairs.bars * FIGHT.heads * FIGHT.doors * BAR * FIGHT.later,
   },
   tally_wall: {
@@ -248,7 +248,7 @@ const TROPHY_RULES: Readonly<Partial<Record<TrophyKey, TrophyRule>>> = {
     worth: () => (FIGHT.hype / N.teleprompter.per) * FIGHT.turns * FIGHT.card * FOE_HP * FIGHT.reader,
   },
   studio_audience: {
-    text: () => `Each fight starts with ${N.studio_audience.block} Block and ${N.studio_audience.hype} Hype for each head in the block's biggest cell.`,
+    text: () => `Each fight starts with ${N.studio_audience.block} Block and ${N.studio_audience.hype} Hype for each thing in this run's fullest cell.`,
     worth: () => hypeWorth(N.studio_audience.hype * FIGHT.biggestCell) + N.studio_audience.block * FIGHT.biggestCell * BLOCK,
   },
   echo_chamber: {
@@ -268,7 +268,8 @@ const TROPHY_RULES: Readonly<Partial<Record<TrophyKey, TrophyRule>>> = {
   },
   // The Jittery hit is the marks family's (ops/marks.ts `aim`), which reads this trophy's times; its price is here.
   seekers_lamp: {
-    text: () => `${plainSaid("seekers_lamp")} Each Jittery counts ${timesSaid(N.seekers_lamp.times)}. Price: what you aimed a card at this fight pushes ${N.seekers_lamp.push} more.`,
+    text: () =>
+      `Each fight's first things take ${PLAIN.seekers_lamp.jitter * N.seekers_lamp.times} more Fright when aimed at. Cards that add to it add ${timesSaid(N.seekers_lamp.times)} as much. Price: what you aimed at this fight pushes ${N.seekers_lamp.push} more.`,
     worth: () => (N.seekers_lamp.times - 1) * FIGHT.jittery * FIGHT.aimed * FOE_HP * FIGHT.reader - N.seekers_lamp.push * FIGHT.runIns * FIGHT.caged * BAR,
   },
   // The noise summed over a fight: each turn after the first starts with every turn's before it, for the noise readers a
@@ -511,7 +512,7 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
     case "double":
       return `${name}: ${n} Hype more.`;
     case "clicker":
-      return `${name}: this card counts ${n} more ${n === 1 ? "head" : "heads"}.`;
+      return `${name}: this card counts ${n} more in the cage.`;
     case "padded":
     case "hard_hat":
     case "late_checkout":

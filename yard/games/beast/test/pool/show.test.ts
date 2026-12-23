@@ -391,7 +391,7 @@ describe("Running Commentary (boss trophy): a card that gave Hype and frightened
   it("is worded from its numbers, and worth more than nothing to a run", () => {
     const rule = trophyRule("commentary")!;
     expect(rule.by.part).toBe("P-show");
-    expect(rule.text(game)).toBe("The first card you aim each fight draws you 2 cards. Cards that give Hype and frighten draw a card. Price: all that give Hype get Loud +2, which draws nothing.");
+    expect(rule.text(game)).toBe("The first card you aim each fight draws you 2 cards. Cards that give Hype and frighten draw a card. Price: all that give Hype get Loud +2.");
     expect(rule.worth(game)).toBeGreaterThan(0);
   });
 });
@@ -472,18 +472,18 @@ describe("the Show's words, as the cage renders them", () => {
   it("say each new word as it plays", () => {
     // A3 r2: it reads Hype too, so a deck of On Camera's makers holds a reader of what On Camera makes; the referee's G3:
     // as Block, not as The Unboxing's Fright.
-    expect(text("thumbnail")).toBe("Frighten a thing 5. Gain 1 Block for each Hype. Put it On Camera. Loud 1.");
+    expect(text("thumbnail")).toBe("Frighten a thing 5 and put it On Camera. Gain 1 Block for each Hype. Loud 1.");
     expect(text("like_sub")).toBe("Put every loose thing On Camera. Loud 2.");
-    expect(text("live_stream")).toBe("This fight, gain 1 Hype each turn for each loose On Camera. Gain 2 Hype. Used up. Loud 1.");
+    expect(text("live_stream")).toBe("This fight, each loose thing On Camera gives 1 Hype a turn. Gain 2 Hype. Used up. Loud 1.");
     // A3 r2 (page.look-alike): its floor and its reader one clause, so it does not open "Gain # Hype." as the Hype cards that do not stay do.
     expect(text("going_live")).toBe("Gain 1 Hype, plus the big noise. Draw a card. Stays until played. Quiet.");
-    expect([text("front_row"), text("front_row", 1)]).toEqual(["This fight, when you gain Hype, gain as much Block. Used up. Loud 2.", "This fight, when you gain Hype, gain as much Block, +1 once a card. Used up. Loud 2."]);
-    expect(text("superfan")).toBe("This fight, cards that give Hype get Loud +1 for each. Gain 2 Hype. Used up. Loud 2.");
+    expect([text("front_row"), text("front_row", 1)]).toEqual(["This fight, when you gain Hype, gain as much Block. Used up. Loud 2.", "This fight, when you gain Hype, gain as much Block, +1 for each card. Used up. Loud 2."]);
+    expect(text("superfan")).toBe("This fight, each Hype a card gives makes it 1 louder. Gain 2 Hype. Used up. Loud 2.");
     // The cards round's better faces, 2026-12-22.
     expect(text("hype_man", 1)).toBe("Gain 2 Hype, +3 for each loose thing. Loud 3.");
-    expect(text("like_sub", 1)).toBe("Put every loose thing On Camera, and gain 1 Hype for each loose On Camera. Loud 2.");
-    expect(text("live_stream", 1)).toBe("Gain 2 Hype, and this fight 1 each turn, +1 for each loose On Camera. Used up. Loud 1.");
-    expect(text("superfan", 1)).toBe("This fight, cards that give Hype give +1, and Loud +1 for each. Gain 2 Hype. Used up. Loud 2.");
+    expect(text("like_sub", 1)).toBe("Put every loose thing On Camera. Gain 1 Hype for each On Camera. Loud 2.");
+    expect(text("live_stream", 1)).toBe("This fight, gain 1 Hype a turn, +1 for each loose thing On Camera. Gain 2 Hype. Used up. Loud 1.");
+    expect(text("superfan", 1)).toBe("This fight, cards that give Hype give 1 more and are 1 louder for each. Gain 2 Hype. Used up. Loud 2.");
     expect(text("reaction_shot", 1)).toBe("Gain 5 Block. Gain 2 Hype, plus 1½ times the extra push in the cage. Calm the cage. Quiet.");
     expect(text("premiere")).toBe("Spend all your Hype: frighten a thing 6 for each. Loud 3.");
   });

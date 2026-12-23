@@ -126,6 +126,9 @@ export const DRESS_TIPS = {
   subscribed: { title: "Subscribed", line: "Everything you've shut in a cell this run." },
 } as const;
 
+/** What the three of them say in one, where a phone has room for one of them. */
+export const CHANNEL_LINE = "They grow with each thing you shut in a cell, and change nothing in a fight.";
+
 /** What the camera's red light says when pointed at, on and gone out; and the act beside it, and the line of the way along the foot. */
 export const CAMERA_TIPS = {
   on: { title: "Recording", line: "Your camera runs while you fight. It changes nothing." },

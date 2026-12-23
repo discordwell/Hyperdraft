@@ -7,23 +7,25 @@
 // nobody got to three). At the feet of each thing left out stands what it would add and what its door would then cost
 // him (`Mores`), and over END TURN what he leaves behind by ending now (`Leaving`), shorter with each one he shuts in.
 
-import { Fragment } from "react";
+import { Fragment, useLayoutEffect, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { Intent, Rect } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { arrivedStyle, useAlong } from "../../../packages/shell/src/ui/presence.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { numberWord, oneMoreCosts, rungPays } from "../mechanics/cage/words.ts";
 import type { CageTurn, CageView, PlayPreview, ThingAfter } from "./shape.tsx";
-import { VALUE } from "./shape.tsx";
+import { VALUE, thingFigure } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 
 type Room = NonNullable<CageView["oneHand"]>;
 type Rung = Room["rungs"][number];
 
-const ASLEEP_LINE = "It's asleep. It hits nobody unless a card of yours frightens it. Noise doesn't.";
+const cap = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
+const ASLEEP_LINE = "It hits nobody unless a card of yours frightens it. Noise doesn't wake it.";
 const BEHIND_LINE = "It's awake, but of those left outside only the one that hits hardest gets to you.";
 const ASLEEP: Intent = { chips: [{ glyph: "asleep", n: null, times: 1, tip: ASLEEP_LINE }], unread: false };
 const BEHIND: Intent = { chips: [{ glyph: "lost", n: null, times: 1, tip: BEHIND_LINE }], unread: false };
@@ -145,7 +147,7 @@ function Pays(props: { readonly r: Rung; readonly size: number; /** The number i
         ))}
       </>
     );
-  if (r.pays !== "money") return <Glyph name={r.pays === "page" ? "raised" : r.pays === "copy" ? "deck" : "exhausted"} size={size} />;
+  if (r.pays !== "money") return <Glyph name={r.pays === "page" ? "raised" : r.pays === "copy" ? "deck" : "gone"} size={size} />;
   return (
     <>
       <Glyph name="prize" size={Math.round(size * 0.8)} />
@@ -277,6 +279,9 @@ function CopySign(props: { readonly r: Rung; readonly size: number; readonly dra
  * foretold numbers are, and says it from the cage on. Regression (a player, 2026-12-22): "a card out, 6 health", solid
  * under the Night Guard, looked like a price on a button. On a phone it is dashed and no more, so that a row of four fits
  * side by side before things who are hardly taller than it.
+ *
+ * It comes in with its thing, as the thing's line does, and from then on stays: one that is his stands there after its
+ * thing went into the cage. Regression (filmed, 2026-12-23): the prices stood on an empty floor for a second before anybody came.
  */
 function Adds(props: { readonly uid: number; readonly rungs: readonly Rung[]; readonly bed: boolean; readonly now: "lit" | "held" | "off"; /** Null once it is in. */ readonly then: Then | null; readonly name: string; readonly at: Feet; readonly phone: boolean; readonly drawn?: DrawCopy | undefined }) {
   const { rungs, now, phone, then, name } = props;
@@ -284,12 +289,14 @@ function Adds(props: { readonly uid: number; readonly rungs: readonly Rung[]; re
   const words = addsTip(rungs, name, now === "lit" ? null : then);
   const tip = useTip(words, { focusable: false });
   const size = addSize(phone, props.bed);
+  const arrived = useAlong(thingFigure(props.uid)), stood = useRef(false);
+  useLayoutEffect(() => { if (arrived) stood.current = true; }, [arrived]);
   // A whole card stands past its thing, in the room its home keeps for it, for it is as tall as the thing; what it costs
   // stands under it: beside it the last thing's went past the edge of the picture.
   const whole = props.drawn !== undefined && rungs.some((r) => r.card != null);
   const stands: CSSProperties = { position: "absolute", left: whole ? props.at.beside : props.at.x, top: props.at.y, transform: whole ? "translateY(-100%)" : "translate(-50%, -100%)", zIndex: 2 };
   return (
-    <div {...tip} role="img" aria-label={`${words.title}: ${words.line}`} {...(props.bed ? { "data-sleeps-on": props.uid } : { "data-one-more": props.uid })} {...(now === "off" ? {} : { [now === "lit" ? "data-lit" : "data-preview"]: "" })} className="display" style={{ ...PAPER, ...(props.bed ? {} : WOULD), ...stands, padding: phone ? 1 : 2, fontSize: signFont(phone, props.bed) }}>
+    <div {...tip} role="img" aria-label={`${words.title}: ${words.line}`} {...(props.bed ? { "data-sleeps-on": props.uid } : { "data-one-more": props.uid })} {...(now === "off" ? {} : { [now === "lit" ? "data-lit" : "data-preview"]: "" })} className="display" style={{ ...PAPER, ...(props.bed ? {} : WOULD), ...stands, ...arrivedStyle(arrived || stood.current), padding: phone ? 1 : 2, fontSize: signFont(phone, props.bed) }}>
       <span style={{ display: "inline-flex", ...(whole ? { flexDirection: "column" } : {}), alignItems: "center", gap: signGap(phone), padding: whole ? 0 : phone ? 1 : "2px 6px", ...inkOf(now) }}>
         {!props.bed && !phone && <span aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", gap: 1 }}><Glyph name="cage" size={20} />→</span>}
         {rungs.map((r, i) => (r.pays === "copy" ? <CopySign key={i} r={r} size={size} drawn={props.drawn} /> : <Pays key={i} r={r} size={size} />))}
@@ -343,7 +350,7 @@ export function Mores(props: { readonly cage: CageView; readonly turn: CageTurn 
 export function Leaving(props: { readonly room: Room | undefined; readonly inControl?: true }) {
   const left = (props.room?.rungs ?? []).filter((r) => r.now === undefined);
   const small = props.inControl === true;
-  const tip = useTip({ title: "You leave behind", line: left.map((r) => rungTip(r, null).line).join(" ") }, { focusable: false });
+  const tip = useTip({ title: "You leave behind", line: left.length === 0 ? "" : `${cap(left.map((r) => rungPays(r)).join("; "))}.` }, { focusable: false });
   if (left.length === 0) return null;
   return (
     <span {...(small ? {} : tip)} data-leaving={left.length} role="img" aria-label={`You leave behind: ${left.map((r) => rungPays(r)).join("; ")}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: small ? 11 : 16, lineHeight: 1, whiteSpace: "nowrap", flex: "none" }}>

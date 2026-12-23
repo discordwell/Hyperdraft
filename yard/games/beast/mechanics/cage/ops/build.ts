@@ -110,11 +110,11 @@ function shareBefore(n: number, noun: string): string {
 function liftWords(n: number): string {
   switch (n) {
     case 50:
-      return "half again as many";
+      return "half again as many bars";
     case 100:
-      return "twice as many";
+      return "twice as many bars";
     default:
-      return `${n}% more`;
+      return `${n}% more bars`;
   }
 }
 
@@ -377,36 +377,39 @@ const points: Points = {
   },
 };
 
+/** What two that fight lose, and what it is to you. */
+const FOUGHT = "each loses the smaller push. Gain it as";
+
 // ---- the words --------------------------------------------------------------------------------------------------------
 
 function text(ev: PoolCardEv, k: number, q: (noun: (n: number) => string) => string, who: string, said: Said): string {
   const num = q(() => "");
   switch (ev) {
     case "spareTurn":
-      return "this turn, doors take only the bars they need";
+      return "this turn, bars a door does not need stay up";
     case "cheapHold":
       return `this turn, holding the door costs ${num} health a bar`;
     case "spareHalf":
-      return k === 50 ? "this turn, doors take only half the bars they need, rounded up" : `this turn, a shut door leaves up every bar it did not need, and ${k}% of those it did, rounded down`;
+      return k === 50 ? "this turn, doors take only half the bars they need" : `this turn, a shut door leaves up every bar it did not need, and ${k}% of those it did, rounded down`;
     // On a face it is said in `scaffold`'s sentence (words.ts).
     case "scaffoldMore":
       return `a shut door puts up ${q((m) => (m === 1 ? "more bar" : "more bars"))}`;
     case "halfHold":
       return `this turn, holding the door costs 1 health for every ${num} bars short`;
     case "releaseOne":
-      return "the weakest pusher gets out, halfway to breaking";
+      return "whatever pushes least gets out, halfway to breaking";
     case "releaseNear":
-      return `the weakest pusher gets out, ${num} short of breaking`;
+      return `whatever pushes least gets out, ${num} short of breaking`;
     case "brawl":
-      return `the two hardest pushers fight: take the weaker's push off both as ${said.block}`;
+      return `the two that push hardest fight: ${FOUGHT} ${said.block}`;
     case "brawlOn":
-      return `while two push, the hardest two fight: take the weaker's push off both as ${said.block}`;
+      return `while two push, the hardest two fight: ${FOUGHT} ${said.block}`;
     case "drawByCells":
       return `draw a card, +${num} for each cell this fight`;
     case "barsByOut":
       return `put up ${k === 1 ? "as many bars" : `${num} times as many bars`} as it pushed`;
     case "barsByDrew":
-      return `put up ${q((m) => (m === 1 ? "bar" : "bars"))} for each card this draws`;
+      return `put up ${q((m) => (m === 1 ? "bar" : "bars"))} for each card drawn`;
     case "barsByCaught":
       return `put up a bar for every ${num} shut in this run`;
     case "barsByCaughtAgain":
@@ -414,7 +417,7 @@ function text(ev: PoolCardEv, k: number, q: (noun: (n: number) => string) => str
     case "blockToBars":
       return `turn ${shareBefore(k, "your Block")} into bars`;
     case "barsUp":
-      return `this fight, cards that put up bars put up ${liftWords(k)}`;
+      return `this fight, cards put up ${liftWords(k)}`;
     // A3 r2 (judge-true-text, minor): the number, as Brace Yourself and Spare Key print theirs.
     case "holdNow":
       return `shut the door. Each bar short costs ${k > 0 ? k : said.doorPrice} health`;
@@ -427,11 +430,11 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
   const it = names[0] ?? "A thing";
   switch (ev) {
     case "build:spare":
-      return "This turn, doors take only the bars they need.";
+      return "This turn, bars a door does not need stay up.";
     case "build:cheap":
       return `This turn, holding the door costs ${n} health for each bar short.`;
     case "build:half":
-      return `This turn, a shut door leaves up every bar it did not need, and ${n === 50 ? "half" : `${n}%`} of those it did.`;
+      return `This turn, bars a door does not need stay up, and so do ${n === 50 ? "half" : `${n}%`} of those it needs.`;
     case "build:halfHold":
       return `This turn, holding the door costs 1 health for every ${n} bars short.`;
     case "build:brawl":

@@ -11,8 +11,8 @@
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import type { BarNeeds } from "./bar.tsx";
 import { phoneBar } from "./bar.tsx";
-import type { CardSheet, PhoneFightLayout, ReadBand } from "./fight.tsx";
-import { GAP, READ_FACE_LEAST, READ_FACE_MOST, cornerOf, phoneCardSheet, phoneHandSlots, phoneReadBand, tabName } from "./fight.tsx";
+import type { CardSheet, PhoneFightLayout } from "./fight.tsx";
+import { GAP, HELD_PX, READ_FACE_LEAST, READ_FACE_MOST, cornerOf, heldFace, phoneCardSheet, phoneHandSlots, tabName } from "./fight.tsx";
 import type { Page, Part } from "./rect.tsx";
 import { BAR_H, FOOT, SAID_TAB, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
 import { takeInLocker } from "../in-locker.ts";
@@ -50,10 +50,10 @@ export type FightNeeds = {
   readonly hold: boolean;
   readonly choice: boolean;
   readonly dares: boolean;
-  /** A card picked (its read band), or held (its whole face). */
+  /** A card picked, or a finger held on one: its whole face over his side. */
   readonly picked: boolean;
   readonly raised: boolean;
-  /** The card picked aims at no thing: PLAY in its band, and his column and the cage's play it too (the desk's free play). */
+  /** The card picked aims at no thing: his column and the cage's play it (the desk's free play). */
   readonly free: boolean;
 };
 
@@ -95,20 +95,9 @@ export function phoneFightPage(l: PhoneFightLayout, need: FightNeeds): Page & { 
     // A tab scrolled past the hand's window stands outside it: the wireframes draw it, the tests read the window.
     if (at.x + at.w <= l.hand.x + l.hand.w + 0.5) parts.push(part(`tab ${i + 1}`, "control", at, { in: "hand", px: tabName(need.hand[i]!, r.w, r.h).px }));
   });
-  if (need.picked) parts.push(...bandParts(phoneReadBand(l.phone.band, need.free), 2));
+  if (need.picked) parts.push(part("card picked", "control", heldFace(l), { layer: 2, px: HELD_PX, rules: true }));
   if (need.raised) parts.push(...sheetParts(phoneCardSheet({ x: 0, y: 0, w: size.w, h: size.h }), 3));
   return { size, parts, handScrolls: tabs.scrolls };
-}
-
-/** A picked card's read band as parts, on `layer`. */
-export function bandParts(b: ReadBand, layer: number): Part[] {
-  return [
-    part("band", "area", b.box, { layer }),
-    part("band face", "control", b.face, { in: "band", layer }),
-    part("band words", "words", b.words, { in: "band", layer, px: 12, rules: true }),
-    part("band close", "control", b.close, { in: "band", layer }),
-    ...(b.play === null ? [] : [part("band play", "control", b.play, { in: "band", layer, px: 14 })]),
-  ];
 }
 
 /** A card's sheet as parts, on `layer`. */
@@ -195,13 +184,11 @@ export function phonePlanGeometry(rows: number, box: Rect): PlanGeometry {
 export const columnsOf = (n: number): readonly number[] => (n <= 1 ? [3] : n === 2 ? [2, 4] : n === 3 ? [1, 3, 5] : [0, 2, 4, 6]);
 
 /** The run page's needs: the bar, the plan's rows and each row's rooms, a heal just taken. */
-export type RunNeeds = { readonly bar: BarNeeds; readonly rows: number; readonly perRow: readonly number[]; readonly rested: boolean; readonly plain: number; /** What waits with the Doorman has words to say (behind.ts `doorsNote`). */ readonly note?: boolean };
+export type RunNeeds = { readonly bar: BarNeeds; readonly rows: number; readonly perRow: readonly number[]; readonly rested: boolean; readonly plain: number };
 
 /** A plain action's control, and the rest just taken's chip ("+99" at 20 px). */
 const PLAIN_W = 112;
 const RESTED_W = 96;
-/** The least room the note on the Doorman's doors is written in (behind.ts `doorsNote`): two lines of 13 px take nine names. */
-const NOTE_LEAST = 560;
 
 /**
  * The run page: the row over the plan (the heal just taken; any plain action; the plan's key, a tap away), and the plan across under it, the whole width. His block between fights is the
@@ -219,12 +206,8 @@ export function phoneRunLayout(size: Size, need: RunNeeds): Page & { readonly pl
   const width = row.reduce((a, x) => a + x.w, 0) + Math.max(0, row.length - 1) * GAP;
   const room = key.x - GAP - c.x;
   const rowScrolls = width > room + 0.5;
-  // What waits with the Doorman stands between the row and the key, where its words have the room (`NOTE_LEAST`).
-  const noteX = c.x + (row.length === 0 ? 0 : width + GAP);
-  const noted = need.note === true && key.x - GAP - noteX >= NOTE_LEAST;
-  if (noted) parts.push(part("note", "words", { x: noteX, y: c.y, w: key.x - GAP - noteX, h: TAP }, { px: 13 }));
   // The row stands in the middle of the room left of the key, as the desk's choice stands in the middle of the page.
-  let x = rowScrolls || noted ? c.x : Math.round(c.x + (room - width) / 2);
+  let x = rowScrolls ? c.x : Math.round(c.x + (room - width) / 2);
   for (const it of row) {
     const r = { x, y: c.y, w: it.w, h: TAP };
     if (r.x + r.w <= key.x - GAP + 0.5) parts.push(part(it.name, it.kind, r, { px: it.px }));

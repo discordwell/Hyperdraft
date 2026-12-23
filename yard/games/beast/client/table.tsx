@@ -1800,11 +1800,11 @@ export function countedWhy(enemy: string | undefined, g: Game = game): string | 
 
 /**
  * Why a hit lands at its number, from the statuses on it now and those it will hold by then (core `ByThen`), each said as
- * part of the number already given, never as more on top of it: "It's Cornered: it got out of your cage, and each of its
- * hits lands half again as hard for each time, until it is caged." Empty for a plain hit. Regression (round 1's lookers,
+ * part of the number already given, never as more on top of it: "It got out of your cage, and each of its hits lands half
+ * again as hard for each time, until a door shuts on it." Empty for a plain hit. Regression (round 1's lookers,
  * 2026-12-11): a thing's hit went 5, 3, 6 and 10 while its tooltip only ever said its number.
  */
-export function hitWhy(byThen: readonly { readonly status: string; readonly on: string; readonly stacks: number }[], now: Readonly<Record<string, number>> = {}, counted: string | null = null): string {
+export function hitWhy(byThen: readonly { readonly status: string; readonly on: string; readonly stacks: number }[], now: Readonly<Record<string, number>> = {}): string {
   // A status on it now (its chip under it) counts as much as one it will have by then: core's `byThen` lists only what the
   // screen does not show yet.
   const shown = Object.entries(now).filter(([k, n]) => n > 0 && !byThen.some((b) => b.on === "it" && b.status === k)).map(([status, stacks]) => ({ status, on: "it", stacks, shown: true }));
@@ -1812,8 +1812,11 @@ export function hitWhy(byThen: readonly { readonly status: string; readonly on: 
     if (b.on !== "it" || b.stacks <= 0) return [];
     const def = (game.statuses ?? []).find((d) => d.id === b.status);
     if (def === undefined || (def.behaviour !== "dealsLess" && def.behaviour !== "hitBonus")) return [];
-    const line = [statusLine(b.status), ...(b.status === COUNTED && counted !== null ? [counted] : [])].join(" ");
-    return [b.shown ? `It's ${def.name}: ${line.charAt(0).toLowerCase()}${line.slice(1)}` : `By then it will be ${def.name}: ${line.charAt(0).toLowerCase()}${line.slice(1)}`];
+    // Only Starstruck is a word of the cards', so what it does is its own explanation's; the rest are said by what they do (2026-12-23).
+    if (def.behaviour === "dealsLess") return [`${b.shown ? "It's" : "By then it will be"} ${def.name}, so its hits land softer.`];
+    if (b.status === BAG) return ["Every hit is harder for each card of your deck over the ones he lets in free."];
+    const line = firstSentence(statusLine(b.status));
+    return [b.shown ? line : `By then ${line.charAt(0).toLowerCase()}${line.slice(1)}`];
   });
   return why.join(" ");
 }
@@ -1826,11 +1829,11 @@ export function hitWhy(byThen: readonly { readonly status: string; readonly on: 
  * behind the Doorman's doors (`CageView.waiting`), whose first All Doors Open lets in. Regression (the Hard tuning,
  * 2026-12-22): that part drew nothing, so no page said on the turn before that anyone was coming in.
  */
-export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: Readonly<Record<string, number>> = {}, waiting: readonly string[] = [], counted: string | null = null): IntentChip[] {
+export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: Readonly<Record<string, number>> = {}, waiting: readonly string[] = []): IntentChip[] {
   const said = (line: string) => `${i.name}: ${line}.`;
   switch (p.part) {
     case "hit": {
-      const why = hitWhy(p.byThen as readonly { readonly status: string; readonly on: string; readonly stacks: number }[], now, counted);
+      const why = hitWhy(p.byThen as readonly { readonly status: string; readonly on: string; readonly stacks: number }[], now);
       // With its reasons, the number is said as the whole of it ("in all"); several hits say their sum as the whole.
       const all = why === "" ? "" : " in all";
       return [{ glyph: "hit", n: p.perHit, times: p.hits, tip: `${said(p.hits > 1 ? `it hits you ${p.hits} times, for ${p.perHit} each${all === "" ? "" : `: ${p.hits * p.perHit} in all`}` : `it hits you for ${p.perHit}${all}`)}${why === "" ? "" : ` ${why}`}` }];
@@ -1845,7 +1848,7 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
       // A4 r3 (LN715): a spider entity's Derealizing says so, with its own glyph.
       if (p.ev === "fade") return [{ glyph: "fade", n: null, times: 1, tip: said(p.text.replace(/\.$/, "")) }];
       if (p.ev === "winds" || p.ev === "windsLong") return [{ glyph: "winds", n: p.n, times: 1, later: true, tip: said(p.text.replace(/\.$/, "")) }];
-      if (p.ev === "burn") return [{ glyph: "cell", n: null, times: 1, tip: said(p.text.replace(/\.$/, "")) }];
+      if (p.ev === "burn") return [{ glyph: "burst", n: null, times: 1, tip: said(p.text.replace(/\.$/, "")) }];
       if (p.ev === "swing") return [{ glyph: "swing", n: p.n, times: 1, tip: said(p.text.replace(/\.$/, "")) }];
       if (p.ev === "open") return waiting.length === 0 ? [] : [{ glyph: "call", n: null, times: 1, tip: said(`${waiting[0]!} comes in, unless ${numberWord(p.n)} things are out already`) }];
       return p.ev === "cut" ? [{ glyph: "cut", n: p.n, times: 1, tip: said(p.text.replace(/\.$/, "")) }] : p.ev === "call" ? [{ glyph: "call", n: null, times: 1, tip: said(p.text.replace(/\.$/, "")) }] : [];
@@ -1866,7 +1869,7 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
  * What the "lost" chip says: why a thing loses its next move, by the mark it wears or by its own rule (`lostBy`); no
  * reason where there is none to read. One that counts (the Counting Man, 12.4) still counts the move it loses, as the cage
  * writes it (LN249). Regression (T7 r10 p1, looker-rules 6, 2026-12-15): it said "it does nothing on its next turn" while
- * his Counted went from +2 to +3 on the move he lost. Regression (the first player, 2026-12-22): SCP-173 was looked at,
+ * his count went from +2 to +3 on the move he lost. Regression (the first player, 2026-12-22): SCP-173 was looked at,
  * and the sign said it held a prize it did not hold; so did a thing Cut to Black had stopped.
  */
 export function lostTip(by: LostBy, counts: number): string {
@@ -1875,7 +1878,7 @@ export function lostTip(by: LostBy, counts: number): string {
   if (by === "writes") return "His slip is full and he's writing it down, so he makes no move this turn.";
   if (by !== null && typeof by === "object") return waitsBehind(by.behind);
   const why = by === "prize" ? "It holds a prize, so it loses its next move." : by === "stopped" ? "It stopped 1 short of breaking, so it loses its next move." : by === "turn" ? "The Doorman hits this turn, so it waits its turn and makes no move." : "It loses its next move.";
-  return counts > 0 ? `${why} It still counts that move: its Counted goes up by ${counts}.` : why;
+  return counts > 0 ? `${why} That move still adds ${counts} to its hits.` : why;
 }
 
 /**
@@ -1909,8 +1912,8 @@ export function withHarder(i: Intent | null, ends: readonly FoeSign[], uid: numb
   return i === null || n === 0 ? i : { ...i, chips: [...i.chips, { glyph: "hit", n, times: 1, adds: true, later: true, tip: `Your Block is short of this move: every hit after it is ${n} harder.` }] };
 }
 
-/** What the cage chip says over a thing in the cage that every end of the turn shuts in: it never moves again. */
-export const CAUGHT_TIP = "It's in the cage, and the door shuts on it when you end the turn: it's caught in a cell and never moves again.";
+/** What the cage chip says over a thing in the cage that every end of the turn shuts in. It said "never moves again" until 2026-12-23: the Masked Man burns the last cell open. */
+export const CAUGHT_TIP = "It's in the cage, and the door shuts on it as you end the turn.";
 /** The same over the Doorman's first form, which no cell holds. Regression (2026-12-22): it said he was caught in a cell and never moved again, and the press brought in his second form. */
 export const UNLOCKS_TIP = "He's in the cage, and the door shuts on him when you end the turn: he unlocks the cell and comes back changed.";
 
@@ -1935,7 +1938,7 @@ function intentSays(e: Parameters<typeof intentOf>[0], caught: boolean, g: Game,
   if (i.hesitate && lost !== null && typeof lost === "object") return { chips: [{ glyph: "waits", n: lost.behind, times: 1, tip: lostTip(lost, 0) }], unread: false };
   if (i.hesitate) return { chips: [{ glyph: "lost", n: null, times: 1, tip: lostTip(lost, data?.counts ?? 0) }], unread: false };
   const now = (e.statuses ?? {}) as unknown as Readonly<Record<string, number>>;
-  return { chips: i.parts.flatMap((p) => chipsOf(p, i, now, waiting, countedWhy(e.enemy, g))), unread: false };
+  return { chips: i.parts.flatMap((p) => chipsOf(p, i, now, waiting)), unread: false };
 }
 
 /**
@@ -1968,35 +1971,28 @@ const HOVER = { w: 286, px: 14 } as const;
 export const hoverHolds = (words: string): boolean => wrap(words, HOVER.px, HOVER.w).lines <= HOVER_LINES - 2;
 
 /**
- * What a thing's hover says of it, in the lines it has (`HOVER_LINES`): what its kind does, first; where it stands (`stands`,
- * fight.tsx `figureLine`, which opens with what it asks of him); its moves in order, or where they don't fit the next
- * three; then as many of its other traits as fit. The rest is on its wiki page, a press away, and each sign says its own.
+ * What a thing's hover says of it, in the lines it has (`HOVER_LINES`): what its kind does (`stands`, fight.tsx
+ * `figureLine`, which opens with what it asks of him), then its moves in order, or where they don't fit the next three;
+ * in the cage none (`caught`). The rest is on its wiki page, a press away, and each sign says its own.
  * Regression (two first-time players at the front gate, 2026-12-22): pointing at the Doorman opened some 24 lines, the
  * owner's oldest complaint ("Too many words"). `asks`: whether `stands` opens with a rule of its own. `next`: its view, for its next move.
  */
-export function hoverSays(t: { readonly enemy: string; readonly stands: string; readonly asks: boolean; readonly next: Pick<EnemyView, "intent" | "intentHidden">; readonly also?: string }, g: Game = game): string {
+export function hoverSays(t: { readonly enemy: string; readonly stands: string; readonly asks: boolean; readonly next: Pick<EnemyView, "intent" | "intentHidden">; readonly also?: string; readonly caught?: boolean }, g: Game = game): string {
   const def = (g.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[t.enemy];
   const whole = (parts: readonly (string | null)[]): string => parts.filter((p) => p !== null && p !== "").join(" ");
   if (def === undefined) return whole([t.also ?? null, t.stands]);
-  const said = (def.traits ?? []).map((x) => ({ name: x.name, says: /[.!?]["”]?$/.test(x.says) ? x.says : `${x.says}.` }));
-  const first = t.asks ? undefined : said[0];
+  const first = t.asks ? undefined : def.traits?.[0];
   // A move it hides is not told here.
   const next = t.next.intentHidden === true ? null : t.next.intent;
-  const moves = movesLine(t.enemy, g, next?.action ?? null);
-  const ahead = next === null || next.hesitate ? null : `Next: ${movesAhead(g, def, next.action, 3).join(", then ")}.`;
+  const moves = t.caught === true ? null : movesLine(t.enemy, g, next?.action ?? null);
+  const ahead = t.caught === true || next === null || next.hesitate ? null : `Next: ${movesAhead(g, def, next.action, 3).join(", then ")}.`;
   // Its order starts after the move over it where that one comes once ("After this move comes ..."), and names it nowhere.
   const now = def.pattern.actions.find((a) => a.id === next?.action)?.name;
   const order = ahead !== null && now !== undefined && moves?.includes(now) !== true ? ahead : moves;
-  const rule = first === undefined ? null : `${first.name}: ${first.says}`;
+  const rule = first === undefined ? null : `${first.name}: ${/[.!?]["”]?$/.test(first.says) ? first.says : `${first.says}.`}`;
   const short = first === undefined ? null : `${first.name}: ${firstSentence(first.says)}`;
   const ways = [[rule, order], [rule, ahead], [short, ahead], [short, null]].map(([r, m]) => whole([t.also ?? null, r ?? null, t.stands, m ?? null]));
-  let words = ways.find(hoverHolds) ?? ways.at(-1)!;
-  for (const x of t.asks ? said : said.slice(1)) {
-    const more = `${words} ${x.name}: ${x.says}`;
-    if (!hoverHolds(more)) break;
-    words = more;
-  }
-  return words;
+  return ways.find(hoverHolds) ?? ways.at(-1)!;
 }
 
 /** Whether every end of the turn offered now shuts a thing in (it is caught whatever he picks): its intent is the cage. */

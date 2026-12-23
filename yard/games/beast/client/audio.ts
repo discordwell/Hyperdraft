@@ -26,7 +26,7 @@ import { FEAR, FEAR_BED, isAfraid } from "./low-health.tsx";
 import type { BeastObs, Heard, Model, Shape } from "./shape.tsx";
 import { HERO } from "./shape.tsx";
 import { standOf } from "./table.tsx";
-import { wonModel } from "./room-behind.tsx";
+import { justPaid, wonModel } from "./room-behind.tsx";
 import { endOf, moveOf, rewardPart } from "./turns.ts";
 
 /** A take's seed, as `renderPatch` seeds it: the sound's id hashed, and a prime step for each take. */
@@ -188,7 +188,7 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
       return turnSound(from ?? page, to ?? page);
     },
     // The room is still at the close of the last room's script: the beds are gone, in dB no one hears. And it is quiet from
-    // the door that wins a fight until the page that pays, so the slam and the prices are heard alone (asked for so, 2026-12-23);
+    // the door that wins a fight until its pay has been counted, so the slam and the prices are heard alone (asked for so, 2026-12-23);
     // a boss's last door ends the fight's music (last-door.ts). The hum of the lamps stops with them (all-along.ts), and before
     // the other bosses there is his tape alone (quiet.ts). As the lamps come up over what he does for a won fight, the hall's
     // hum comes back, low; and the picture that stops then cuts it off, as a paused video does, until he goes on (as asked,
@@ -197,7 +197,8 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
       if (m === null) return 0;
       if (closing(m) !== null || (page === "fight" && (unlit(m) || inQuiet(m)))) return 80;
       if (page === "fight" && runIsWon(m)) return 80;
-      if (page === "reward") return wonModel(m) !== null ? 80 : 0;
+      // Regression (filmed, 2026-12-23): it stayed quiet for as long as the won fight's picture stood there, till a card was taken.
+      if (page === "reward") return justPaid(m) && m.won?.counted !== true && wonModel(m) !== null ? 80 : 0;
       if (page !== "fight" || !lastShut(m)) return 0;
       return lastDoor(m.won?.shown) === "boss" ? 80 : m.told?.won === true ? HUM : 20;
     },

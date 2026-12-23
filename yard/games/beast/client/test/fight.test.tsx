@@ -633,7 +633,7 @@ describe("a door shut on the things in the cage", () => {
     const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: boxAt(1440, 900) })));
     expect(page).toContain('data-paid-cell="2"');
     expect(page).toContain(`data-value-of="${VALUE.paid}">4<`);
-    expect(page).toContain("each pays the square of its head count");
+    expect(page).toContain("A cell pays the square of how many are in it: a cell of 2 pays 4.");
   });
 
   // Regression (T7 r10 p1, the three lookers, 2026-12-15): on the press that shut the room's last things, they walked out
@@ -782,7 +782,7 @@ describe("Hype in a deck that reads none", () => {
     expect(markup).toMatch(new RegExp(`data-value-of="${VALUE.hype}"[^>]*>${raised}<`));
     expect(markup).toContain(`data-tip-line="${HYPE_UNREAD}"`);
     // Regression (G2 r2 p0, the first-timer 7, 2026-12-17): the words left out the cards Turn It Up draws for Hype.
-    for (const line of [HYPE_UNREAD, client.words.keywords!["Hype"]!]) expect(line).toContain("cards drawn");
+    for (const line of [HYPE_UNREAD, client.words.keywords!["Hype"]!]) expect(line).toMatch(/cards drawn|draw cards/);
     expect(client.facts.truth(o)[VALUE.hype]).toBe(raised);
     expect(hypeDrawn({ hype: 5 }, 2)).toEqual({ n: 5, read: true });
     expect(hypeDrawn({ hype: null }, 0)).toBeNull();
@@ -859,7 +859,7 @@ describe("a card in the Cardboard Box", () => {
       const { markup } = render(s, w, h);
       expect(onPage(markup, `[data-card-uid="${uid}"][data-card-zone="box"]`), `${w}x${h}`).toBe(true);
       expect(markup).toMatch(new RegExp(`data-value-of="${VALUE.box}"[^>]*>1<`));
-      expect(markup).toContain("Duck. They come back to your hand as your next turn starts, besides your five.");
+      expect(markup).toContain("Duck. They come back as your next turn starts, and you hold 6 then.");
     }
   });
 });
@@ -1013,7 +1013,7 @@ describe("a thing that holds a prize", () => {
     const lost = (enemy: string) => intentOf({ intent: { hesitate: true, parts: [] } as never, enemy: enemy as never } as Parameters<typeof intentOf>[0], false, game, [], "prize")!.chips[0]!;
     const boss = lost(thingId("grey"));
     expect(boss.glyph).toBe("lost");
-    expect(boss.tip).toMatch(/loses his next move\. He still counts that move: his Counted goes up by \d+\./);
+    expect(boss.tip).toMatch(/loses his next move\. That move still adds \d+ to his hits\./);
     expect(lost(thingId("moth")).tip).toBe("It holds a prize, so it loses its next move.");
     for (const t of [boss.tip, lost(thingId("moth")).tip]) expect(t).not.toMatch(/does nothing/);
   });

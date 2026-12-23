@@ -24,7 +24,7 @@ import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { behindCount } from "../behind.ts";
 import type { Dress } from "../dress.tsx";
-import { placeOf, route as dressRoute } from "../dress.tsx";
+import { CHANNEL_LINE, placeOf, route as dressRoute } from "../dress.tsx";
 import { raisedOf } from "../raised.tsx";
 import { MAP_LINE, PILE_TIPS, PRIZE_LINE, pileTip, RESTED_CHIP } from "../fight.tsx";
 import { PhoneFinder } from "../finder.tsx";
@@ -34,10 +34,10 @@ import { Storeroom } from "../storeroom.tsx";
 import type { Tray } from "../trays.tsx";
 import { MiniThing, SHORT, TrophyFace, lampOver, thingName, trayCards, trayName } from "../trays.tsx";
 import { gameAt, ruthHeld } from "../acts.ts";
-import { BagInButton, BagLine, bagMatters, bagWords, deckSays, planNote } from "../bag.tsx";
+import { BagInButton, BagLine, bagMatters, bagWords, deckSays } from "../bag.tsx";
 import { NEXT_PHONE, ON_PICTURE, phoneFrame } from "../end-screen.tsx";
 import { wonModel } from "../room-behind.tsx";
-import { BLOCK_W, BehindItem, BlockCard, CellsItem, DoorsNote, LOCKED_UP, PlanAcross, PlanKey, blockFit, cellTip, layerOf, moreCells } from "../grid.tsx";
+import { BLOCK_W, BehindItem, BlockCard, CellsItem, LOCKED_UP, PlanAcross, PlanKey, blockFit, cellTip, layerOf, moreCells } from "../grid.tsx";
 import type { Lit } from "../lights-up.tsx";
 import type { BeastObs, Model, Shape } from "../shape.tsx";
 import { HERO, VALUE, ZONE } from "../shape.tsx";
@@ -131,9 +131,9 @@ export function channelOf(dress: Dress, o: Observation, folds: readonly Fold[]):
   const items = dress.bar(o).items.map((x) => ({ ...x, word: "" }));
   if (folds.includes("watching")) return [];
   if (!folds.includes("subscribed")) return items;
-  // Each count by its name, its number and what it means, so the three stay a tap away (the phone unit's second player,
-  // 2026-12-19: at 750 by 340 their lines could not be reached, and it read "1 likes").
-  const line = items.map((x) => (x.tip === undefined ? `${x.word} ${x.n}.` : `${x.tip.title} ${x.n}: ${x.tip.line}`)).join(" ");
+  // Each count by its name and its number, so the three stay a tap away (the phone unit's second player, 2026-12-19: at
+  // 750 by 340 their lines could not be reached, and it read "1 likes").
+  const line = `${items.map((x) => `${x.tip?.title ?? x.word} ${x.n}`).join(", ")}. ${CHANNEL_LINE}`;
   return items.slice(0, folds.includes("likes") ? 1 : 2).map((x, i) => (i > 0 ? x : { ...x, tip: { title: "Your channel", line } }));
 }
 
@@ -148,7 +148,10 @@ export function PhoneHeld(props: { readonly o: Observation }) {
   const first = relics[0]!;
   return (
     <span {...tip} {...(relics.length === 1 ? trophyThing(first.relic) : {})} role="img" aria-label={`Trophies: ${relics.length}`} data-region="relics" data-held-more={relics.length} className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 3, minWidth: TAP, minHeight: TAP, flex: "none", fontSize: 14 }}>
-      <Art artKey={`relic/${first.relic}`} w={24} h={24} fit="contain" />
+      {/* On paper, as its lines are ink: on the bar's green a toolbox was a box and a speck over it (played by finger, 2026-12-23). */}
+      <span style={{ display: "inline-flex", padding: 2, borderRadius: 7, background: "var(--paper)" }}>
+        <Art artKey={`relic/${first.relic}`} w={24} h={24} fit="contain" />
+      </span>
       {relics.length > 1 && <span>+{relics.length - 1}</span>}
     </span>
   );
@@ -298,13 +301,11 @@ export function PhoneRun(props: Dressed) {
     );
   const size = props.box.size;
   const open = Object.fromEntries(layer.open.map((x) => [x.place.id, x.key] as const));
-  const note = planNote(o, Object.keys(open));
   const rows = Math.max(12, ...map.stops.map((s) => (s.row ?? 0) + 1));
   const perRow = Array.from({ length: rows }, (_, r) => map.stops.filter((s) => (s.row ?? 0) === r).length);
-  const l = phoneRunLayout(size, { bar: barNeedsOf(o), rows, perRow, rested: heal !== null, plain: choice.plain.length, note: note !== null });
+  const l = phoneRunLayout(size, { bar: barNeedsOf(o), rows, perRow, rested: heal !== null, plain: choice.plain.length });
   const geometry = phonePlanGeometry(rows, l.plan);
   const keyR = rectOf(l, "key")!;
-  const noteR = rectOf(l, "note");
   return (
     <PhonePage {...props} region={heal === null ? "run" : "rest"}>
       <div aria-hidden="true" style={{ position: "absolute", left: 0, top: PHONE.bar, width: size.w, height: size.h - PHONE.bar, isolation: "isolate", pointerEvents: "none" }}>
@@ -324,7 +325,6 @@ export function PhoneRun(props: Dressed) {
           </div>
         );
       })}
-      {note !== null && noteR !== null && <DoorsNote note={note} style={{ ...box(noteR), padding: "0 8px", display: "flex", alignItems: "center", fontSize: 13, lineHeight: 1.25, overflow: "hidden" }} />}
       <button type="button" {...keyTip} data-control="plan-key" aria-label={KEY_TIP.title} style={{ ...box(keyR), padding: 0, minHeight: TAP, minWidth: TAP, display: "grid", placeItems: "center", fontSize: 18 }} className="display">
         ?
       </button>
@@ -370,12 +370,12 @@ export function PhoneReward(props: Dressed) {
   const head = rewardHeading(o);
   const shut = shutInOf(o);
   const taken = bonusTaken(m);
-  const l = phoneRewardLayout(props.box.size, { lockers: parts.trophies, cell: shut.length > 0, more: o.screen.view === "reward" && o.screen.choice.choice === "card" && (o.screen.choice.picks ?? 1) > 1, bonus: parts.bonus.length + (taken === null ? 0 : 1), bar: barNeedsOf(o), cards: parts.cards.length, paid: o.paid !== undefined, ways: parts.plain.length, bag: parts.cards.length > 0 && bagMatters(o) ? bagWords(o, 1, true) : null, beside: wonModel(m) !== null });
+  const l = phoneRewardLayout(props.box.size, { lockers: parts.trophies, cell: shut.length > 0, more: o.screen.view === "reward" && o.screen.choice.choice === "card" && (o.screen.choice.picks ?? 1) > 1, bonus: parts.bonus.length + (taken === null ? 0 : 1), bar: barNeedsOf(o), cards: parts.cards.length, paid: o.paid !== undefined, ways: parts.plain.length, bag: parts.cards.length > 0 && bagMatters(o) ? bagWords(o, 1) : null, beside: wonModel(m) !== null });
   const shown = parts.cards.find((c) => c.uid === sheet) ?? null;
   return (
     <PhonePage {...props} region="reward">
       {head !== null && rectOf(l, "heading") !== null && <PhoneHeading glyph={head.glyph} words={head.words} r={rectOf(l, "heading")!} />}
-      {rectOf(l, "bag") !== null && <BagLine o={o} by={1} said style={{ ...ON_PICTURE, ...box(rectOf(l, "bag")!), fontSize: 12, lineHeight: `${lineH(12)}px` }} />}
+      {rectOf(l, "bag") !== null && <BagLine o={o} by={1} style={{ ...ON_PICTURE, ...box(rectOf(l, "bag")!), fontSize: 12, lineHeight: `${lineH(12)}px` }} />}
       {o.paid !== undefined && rectOf(l, "paid") !== null && <PhonePaid paid={o.paid} r={rectOf(l, "paid")!} />}
       {parts.trophies.length > 0 && (
         <div style={box(rectOf(l, "offer")!)}>
@@ -429,20 +429,21 @@ export function PhoneReward(props: Dressed) {
  * in the same finger's row, what a Hard fight or a floor's boss paid on top (the desk's `CellsPaid` draws it at its row's
  * end; LN540). Regression (beast-wiki mend r2, 2026-12-20, after the lane's A4 r2 joined this branch): the phone drew
  * the cells' pay alone, so after a Hard fight the money rose by more than the page said.
- * The row says two cells' squares, what up to four cells paid, or how many paid (`PAID_ROW`), so the pay itself always
- * stands in the column. Regression (2026-12-21): three cells' squares were wider than the column, which cut the first
- * cell's mark and the whole of the pay.
+ * The row says so many cells' squares, what so many paid, or how many paid (`PAID_ROW`, fewer where the sum stands beside
+ * them), so the pay itself always stands in the column. Regression (2026-12-21): three cells' squares were wider than the
+ * column, which cut the first cell's mark and the whole of the pay. Regression (played by finger, 2026-12-23): two cells'
+ * squares and a bonus ran under the sum, whose + lay on their last numbers.
  */
-const PAID_ROW = { squares: 2, pays: 4 } as const;
+const PAID_ROW = { alone: { squares: 2, pays: 4 }, summed: { squares: 1, pays: 3 } } as const;
 function PhonePaid(props: { readonly paid: NonNullable<BeastObs["paid"]>; readonly r: Rect }) {
   const p = props.paid;
   const tip = useTip({ title: paidTitle(p), line: paidLine(p) }, { focusable: false });
   const n = p.cells.length;
-  const short = n > PAID_ROW.squares;
-  // One part past the cells is said by its name; more than one, each by its mark, their names a tap away. All the purse
-  // gained stands beside them, the largest number there is, as on a desk (end-screen.tsx).
+  // Each part past the cells by its mark and its number, its name a tap away. All the purse gained stands beside them, the
+  // largest number there is, as on a desk (end-screen.tsx).
   const parts = paidParts(p);
-  const one = parts.length === 1;
+  const most = parts.length === 0 ? PAID_ROW.alone : PAID_ROW.summed;
+  const short = n > most.squares;
   const all = (field: string, pay: number) => (
     <span style={{ flex: "none", color: CHALK, fontSize: parts.length > 2 ? 17 : 22, lineHeight: 1 }}>
       +<span data-value-of={field}>{pay}</span>
@@ -451,10 +452,10 @@ function PhonePaid(props: { readonly paid: NonNullable<BeastObs["paid"]>; readon
   const cells = (
     <>
       {short && <Glyph name="shut" size={14} />}
-      {n > PAID_ROW.pays && <span data-paid-cells={n}>×{n}</span>}
-      {(n > PAID_ROW.pays ? [] : p.cells).map((c, i) => (
+      {n > most.pays && <span data-paid-cells={n}>×{n}</span>}
+      {(n > most.pays ? [] : p.cells).map((c, i) => (
         <span key={i} data-paid-cell={c.heads} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
-          {i > 0 && <span style={{ marginRight: short ? 2 : 4 }}>+</span>}
+          {i > 0 && <span style={{ marginRight: short ? 0 : 4 }}>+</span>}
           {!short && <Glyph name="shut" size={14} />}
           <span>{short ? c.pays : `${c.heads}×${c.heads}${c.pays > c.heads * c.heads ? "×2" : ""}`}</span>
         </span>
@@ -463,7 +464,7 @@ function PhonePaid(props: { readonly paid: NonNullable<BeastObs["paid"]>; readon
       {parts.length === 0 ? all(VALUE.paid, p.pay) : <span data-value-of={VALUE.paid}>{p.pay}</span>}
     </>
   );
-  const row = { display: "flex", alignItems: "center", justifyContent: "center", gap: short ? 3 : 5 } as const;
+  const row = { display: "flex", alignItems: "center", justifyContent: "center", gap: !short ? 5 : parts.length === 0 ? 3 : 2 } as const;
   return (
     <div {...tip} data-paid="" role="img" aria-label={paidTitle(p)} className="display" style={{ ...box(props.r), ...SLAB, ...row, ...(parts.length === 0 ? {} : { gap: 6 }), fontSize: 13, whiteSpace: "nowrap", overflow: "hidden" }}>
       {parts.length === 0 ? (
@@ -472,12 +473,12 @@ function PhonePaid(props: { readonly paid: NonNullable<BeastObs["paid"]>; readon
         <>
           <span style={{ display: "grid", justifyItems: "end", minWidth: 0, lineHeight: "18px" }}>
           <span style={row}>{cells}</span>
-          <span style={{ ...row, gap: one ? 4 : 3, maxWidth: "100%" }}>
+          <span style={{ ...row, gap: 4 }}>
             {parts.map((x) => (
-              <span key={x.field} {...x.attrs} style={{ display: "inline-flex", alignItems: "center", gap: one ? 4 : 1, minWidth: 0 }}>
-                {one ? <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{x.short}</span> : <Glyph name={x.glyph} size={13} />}
+              <span key={x.field} {...x.attrs} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
+                <Glyph name={x.glyph} size={13} />
                 <span>
-                  {x.n < 0 ? "−" : one ? "+" : ""}
+                  {x.n < 0 ? "−" : parts.length > 2 ? "" : "+"}
                   <span data-value-of={x.field}>{Math.abs(x.n)}</span>
                 </span>
               </span>
