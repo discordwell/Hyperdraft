@@ -404,7 +404,7 @@ describe("the pages between fights on a phone", () => {
         for (const t of of) {
           const on = inLocker(t, locker, "phone");
           const name = wrap(t.name, on.name, locker.w - 3 * on.pad - TAKE.phone.w, "display");
-          expect([t.name, name.fits, name.lines * lineH(on.name) <= TAKE.phone.h], at(s)).toEqual([t.name, true, true]);
+          expect([t.name, name.fits, name.lines * lineH(on.name) <= on.head], at(s)).toEqual([t.name, true, true]);
           expect(on.tag - on.pad, `${at(s)}: the tag of ${t.name}, one of ${n}`).toBeLessThanOrEqual(locker.h);
           // On the lowest boxes a boss's three have words alone.
           if (s.h >= PHONE_NARROW.h) expect(on.thing, `${at(s)}: the picture of ${t.name}, one of ${n}`).toBeGreaterThanOrEqual(30);

@@ -103,7 +103,7 @@ function TrayForSale(props: { readonly t: Tray; readonly o: Observation; readonl
   if (t.sold) return <SoldTray what={trayName(t)} size={size} />;
   const off = t.k === null;
   const button = (
-    <ActionButton actionKey={t.k} reason={short} {...(off ? { tip: why } : {})} control={`tray-${t.id}`} style={{ position: "relative", ...size, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "block", textAlign: "left" }}>
+    <ActionButton actionKey={t.k} reason={short} {...(off ? { tip: why } : {})} control={`tray-${t.id}`} style={{ position: "relative", ...size, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "block", textAlign: "left", ...(over && !off ? { outline: "none" } : {}) }}>
       <span style={{ position: "absolute", left: 0, top: 0, display: "flex", gap: GAP, borderRadius: "var(--radius-card)", ...(over && !off ? { outline: `3px solid ${PALETTE.pink}`, outlineOffset: 3 } : {}), ...(off ? SHORT : {}) }}>
         {t.things.map((x) => (
           <ThingOnTray key={thingName(x)} t={x} o={props.o} w={w} h={h} short={off ? short : null} />

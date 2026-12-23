@@ -61,7 +61,7 @@ function InLocker(props: { readonly t: TrophyOffered; readonly size: Size; reado
     <div {...read} {...thingAttr(trophyPage(t.relic))} data-offer={`relic/${t.relic}`} style={box}>
       {picture}
       <span style={tag}>
-        <span style={{ flex: "none", height: TAKE.phone.h, display: "flex", alignItems: "center", gap: at.pad }}>
+        <span style={{ flex: "none", height: at.head, display: "flex", alignItems: "center", gap: at.pad }}>
           {name}
           <ActionButton {...button} style={{ ...BARE, flex: "none", width: TAKE.phone.w, minHeight: TAKE.phone.h }}>
             {takes}
