@@ -27,6 +27,8 @@ const BEGINS = [0.08, 0.08, 0.1, 0.18];
 const NOTHING = [0, 0, 0, 0];
 /** One beat; `lasts` of the beat counts against this. */
 const BEAT = [0.3, 0.14, 0.3, 0.42];
+/** A beat that is only there to show something (the card they took) is seen, however late it is. */
+const SHOWS = 0.27;
 /** One after another on the same thing. */
 const THERE = 0.82;
 /** A blow needs this much to get there, however late it is. */
@@ -220,9 +222,17 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   const used = theirs ? usedBefore(steps, n, others) : 0, readable = theirs ? game.reads?.(step) : false;
   const first = used || readable === null ? null : hold(cardOf(step, last.board), last.board, theirs && readable !== false);
   const own = acts && !first?.fresh ? null : first;
+  // What the step before only pointed at (they chose it): it points there still, and that has been seen.
+  const newly = (n: number): string[] => {
+    const { targets, beats } = steps[n], before = steps[n - 1];
+    const aimed = n > 1 && others(before) && !before.beats.length && !beats.length && fallsOn(steps[n - 2].board, before.board, [], game.dies) !== OnYou ? before.targets : [];
+    return targets.filter((id) => !aimed.includes(id));
+  };
+  const points = newly(n);
   const onWith = (n: number) => n > 1 && n < steps.length && others(steps[n]) && others(steps[n - 1])
     && (game.goesOn?.(steps[n], steps[n - 1]) ?? ANSWERS.test(steps[n].kind));
-  const goesOn = onWith(n);
+  const goesOn = onWith(n) || (theirs && step.targets.length > 0 && !points.length);
+  if (step.placement !== null && step.placement in last.board.cards) points.push(step.placement);
   const reads = words.length ? reading(words[0]) * tempo(to.waited, OnYou) * (onWith(n + 1) ? ASKS : 1) : 0;
   const swift = USED[Math.min(used, USED.length - 1)] * (goesOn ? GOES_ON : 1); // what falls on you keeps its time
   const turned = inside.map((b) => hold(cardIn(b.beat), b.board));
@@ -236,12 +246,12 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   const beats = inside.map(({ beat }, i) => {
     if (turned[i]) return Math.max(upTo(turned[i]!), TURNED * (beat.lasts ?? 0)); // known or not, it is first to be turned up
     run = i && inside[i - 1].beat.kind === beat.kind ? run + 1 : 0;
-    const f = on[i] === Aside && beat.lasts !== undefined && beat.lasts > 1 ? OnThem : on[i];
+    const shows = (beat.lasts ?? 1) > 1 && on[i] !== OnYou && !at[i].some((id) => id in last.board.cards), f = shows ? OnThem : on[i];
     // The blow is on its way: what comes of it has the time.
     const leads = f === OnYou && on[i + 1] === OnYou && fallsOn(board(i - 1), board(i), [], game.dies) !== OnYou;
     const there = i > 0 && !turned[i - 1] && at[i].some((id) => at[i - 1].includes(id)); // the eye is on it already
     const all = BEAT[!theirs && f !== Aside ? OnYou : leads ? OnThem : f] * (beat.lasts ?? 1) * again(run) * (there && (beat.lasts ?? 1) <= 1 ? THERE : 1) * tempo(to.waited, f) * (f === OnYou ? 1 : swift);
-    return leads ? Math.max(all, Math.min(FLIES, BEAT[OnThem] * (beat.lasts ?? 1))) : all;
+    return leads ? Math.max(all, Math.min(FLIES, BEAT[OnThem] * (beat.lasts ?? 1))) : shows ? Math.max(all, SHOWS) : all;
   });
   const all = beats.reduce((sum, b) => sum + b, 0);
   // What of it is still falling when it has been told: that long after its blow has landed. What fell or came before it may take longer.
@@ -255,13 +265,12 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   const still = atIt(steps, n - 1, game, to.still);
   const told = (before: number, stands: number): Telling<B> => ({ inside, own, turned, before, stands, beats, still: Math.max(0, down, still - before - stands - all) });
   // What the step before has left to look at; one with beats has shown it.
-  const was = n > 1 && others(last) ? (last.beats.length ? null : fallsOn(steps[n - 2].board, last.board, last.targets, game.dies)) : undefined;
+  const was = n > 1 && others(last) ? (last.beats.length ? null : fallsOn(steps[n - 2].board, last.board, newly(n - 1), game.dies)) : undefined;
   if (!theirs) {
     return told(step.kind === 'turn' ? Math.max(restsIn(steps, n, game), still) : 0, inside.length && others(last) ? LEFT[OnThem] : 0);
   }
 
   // The step itself.
-  const points = [...step.targets, ...(step.placement !== null && step.placement in last.board.cards ? [step.placement] : [])];
   const f = Math.max(fallsOn(last.board, step.board, points, game.dies), ...on) as Falls;
   let alike = 0;
   while (others(steps[n - 1 - alike]) && steps[n - 1 - alike].kind === step.kind && !own?.fresh) alike++;

@@ -150,6 +150,12 @@ describe('the length of the other side\'s turn', () => {
       expect(all(throws) + all(more)).toBeLessThan((all(apart[2]) + all(apart[3])) * 0.7);
     });
 
+    it('however late in their turn it is, the card they take is there long enough to be known', () => {
+      const takes = foe('pick', ['h1'], { beats: [{ kind: 'find', seat: 'foe', names: ['Earthen Vessel'], lasts: 2, set: {} } as Step['beats'][number]] });
+      const [, told] = inTurn(stepsOf([foe('play', ['h1', 'v']), takes]), {}, { waited: 12 });
+      expect(told.beats[0] * PACE_MS).toBeGreaterThan(300);
+    });
+
     const ability = (hand: string[], more: Partial<Step> = {}) => foe('ability', hand, { source: 'k', ...more });
     it('the same thing used again in one turn goes by faster each time and is not held up again; in the next turn it is', () => {
       const told = inTurn(stepsOf([
@@ -163,6 +169,12 @@ describe('the length of the other side\'s turn', () => {
       const hits = (n: number) => ability([], { targets: ['mine'], board: board([], 20 - n) });
       const told = inTurn(stepsOf([{ board: board([]) }, hits(1), hits(2), hits(3)]), {});
       expect(all(told[3]) * PACE_MS).toBeGreaterThan(400);
+    });
+    it('and what they have pointed at once is not pointed at again by the ability that was chosen for: it is done', () => {
+      const goesOff = (chosen: string[]) => inTurn(stepsOf([
+        { board: board([]) }, foe('resolve', [], { source: 'k' }), foe('choose', [], { targets: chosen }), foe('trigger', [], { source: 'k', targets: ['mine'] }), foe('resolve', [], { source: 'k', board: board([], 18) }),
+      ]), {}).slice(3).reduce((sum, told) => sum + all(told), 0);
+      expect(goesOff(['mine'])).toBeLessThan(goesOff([]) - 0.5);
     });
     it('and what a game says needs no card held up is only seen going where it goes', () => {
       const [, told] = inTurn(stepsOf([{ board: board(['v']) }, foe('energy', [], { source: 'v', targets: ['k'] })]), { reads: () => null }, { read: () => false });
