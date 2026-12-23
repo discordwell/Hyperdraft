@@ -89,3 +89,4 @@ What is let go goes where it is seen to be let go (letter 41)
 - One line for each gun, to the one it hits. How far each comes, and those that have nobody, only while Fire is pointed at, before the press or after it.
 - With nobody in reach a press on Fire is a No and takes no order (`early`, press.js). Asked of 222 such turns in matches against the captains: in none of them did somebody come into reach after all.
 - End turn says two certain things: what this turn costs, and "already coming: −6", what is on its way and will strike if nobody gives another order. What he only could bring is no number there; while one points at End turn it stands, dashed, on whoever could bring it, and not on what is on its way already.
+- The line in his hull has its sentence under it in the last three turns only, "At this line when turn 12 ends, he is beaten.", and before that while he is pointed at. Whether one has played a match before is no longer kept.
