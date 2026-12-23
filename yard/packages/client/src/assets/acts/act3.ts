@@ -11,8 +11,11 @@ function houseCases(): readonly string[] {
 }
 
 export const act3Look: ActLook = {
-  asleep: ["the_midnight_incline"],
+  asleep: { the_midnight_incline: { nell: "nell_asleep", doc: "doc_asleep", rosa: "rosa_asleep", tuesday: "tuesday_asleep", ida: "ida_asleep" } },
   onHisBack: ["ten_cards"],
+  // The room as painted is a box with its lid up out of the picture, so he sits in it, a step back. In a picture that shows the
+  // lid under him, at 52% of its height, his seat is at 0.3.
+  seats: { ten_cards: { man_on_the_lid: { x: 0.65, lift: 0.03 } } },
   settings: {
     the_civic_improvement_ball: s("crown_hill", "room", "hearth", "the Civic Improvement Ball in the Athenaeum's ballroom"),
     the_reading_room: s("crown_hill", "room", "shelves", "the Athenaeum's reading room at night"),

@@ -37,6 +37,30 @@ function scene(uids: readonly number[]): StageScene {
 const look = (d: Director, who: "augie" | number, t: number) => sample(d.rigs.get(who)!, t, { now: 0, reduced: false, drunk: 0 });
 
 describe("the director", () => {
+  it("brings Augie down on one knee to hit what is on the floor, and not to hit a man", () => {
+    for (const [height, pose] of [[100, "low"], [280, "boot"]] as const) {
+      const d = new Director({ ...env, playPose: () => "boot", playTarget: () => 1, painted: () => true });
+      const at = scene([1]);
+      d.place({ ...at, enemies: [{ ...at.enemies[0]!, height }] }, 0);
+      d.playCard(3, 0);
+      d.hit(1, 6, 0, "augie", 700, 200);
+      expect(look(d, "augie", 701).pose).toBe(pose);
+    }
+  });
+
+  it("lets one with a seat reach for a card out of it, and shows nobody else's blow for that", () => {
+    for (const sits of [true, false]) {
+      const d = new Director({ ...env, painted: () => true });
+      const at = scene([1]);
+      d.place({ ...at, enemies: [{ ...at.enemies[0]!, ...(sits ? { sits } : {}) }] }, 0);
+      const { x } = look(d, 1, 0);
+      d.takesCard(1, 100, 200);
+      expect(look(d, 1, 400).pose).toBe(sits ? "attack" : "idle");
+      expect(look(d, 1, 400).x).toBeCloseTo(x, 0);
+      expect(look(d, 1, 2000).pose).toBe("idle");
+    }
+  });
+
   it("turns a killed enemy to ink, drains it, and closes the row only after it is gone", () => {
     const d = new Director(env);
     d.place(scene([1, 2]), 0);

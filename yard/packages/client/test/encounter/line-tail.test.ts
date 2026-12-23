@@ -68,6 +68,8 @@ describe("two who come in at once on a phone", () => {
       const m = encounterModel(t.store.getSnapshot(), f.frame, noir.content);
       const rule = m == null ? null : ruleLine(m);
       if (m == null || rule === null) continue;
+      // The box with a man sitting on its lid (Ten Cards) lets nobody in, and he sits where they would stand.
+      if (m.layout.enemyFeet.some((p) => p.y < m.layout.floor)) continue;
       ruled++;
       const u = m.layout.u;
       const slots = placeWays(m, [2, 1].map((chips) => standSpec(m, [], { x: 0.86, lift: 0.3 }, 1, arrivalW(chips, true))));

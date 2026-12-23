@@ -120,6 +120,9 @@ Who has only been painted standing fights all the same: his standing body strike
   coat, and a `y` of about 0.4 so that it passes in front of him. It comes home the short way by itself.
 - **An arm half behind his side is a strip of cloth**, and raised it is a string. Name it after `body`, cut at the edge you see,
   and give it an `under` as wide as a sleeve is (Royce).
+- Any other pose of the fight that has no painting is his standing body's too once it is written here (the detective's `guard`,
+  `lens` or `lips` in his diving dress, `augie_diver`). `takes` is how many seconds he needs to get there, where a blow's 0.07
+  is too quick for him.
 - `move` is for one who strikes nobody, and is what he does on his turn: he goes between `wound` and `lands`, `beats` times a
   second (the bandsman claps, the well-wisher waves his flag).
 - After a change to `acts`, `tools/relief/person.sh acts goon` writes it into the baked body at once. His film shows each act.
