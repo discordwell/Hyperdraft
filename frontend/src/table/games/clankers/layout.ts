@@ -313,7 +313,7 @@ function asideOf(hall: Hall, board: Clankers, who: Who, rest: readonly string[],
   const stay = new Map(rest.filter((id) => clear(board, id, home.get(id)!, fight.spots)).map((id) => [id, home.get(id)!])), goes = rest.filter((id) => !stay.has(id));
   if (!goes.length) return stay;
   const free = fight.aside.flatMap((floor) => [0, 1, 2, 3].flatMap((more) => ranks(hall, who, rest.length + more, floor))), high = Math.min(...ranks(hall, who, rest.length, fight.aside[0]).map((spot) => spot.h));
-  for (const least of [0.85, 0.65]) {
+  for (const least of board.attack?.by === who ? [0.85] : [0.85, 0.65]) { // while somebody is put in the way the others move as little as can be
     const out = new Map(stay);
     for (const id of goes) {
       const { x, y } = home.get(id)!, far = (spot: Spot) => Math.hypot(spot.x - x, spot.y - y), taken = new Map([...fight.spots, ...out]);
