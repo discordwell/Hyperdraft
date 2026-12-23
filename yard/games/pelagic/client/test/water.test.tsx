@@ -653,6 +653,27 @@ describe("where everyone stands", () => {
     }
   });
 
+  it("writes the strikes of one that strikes twice one by one where the first is the harder, and they come to what the hunter loses", () => {
+    // Regression (a stranger's play, 2026-12-23): "37 x2" was read as 74 and dealt 70, for the Bill Chip adds to the first alone.
+    const said = (keepsakes: string[]): { readonly b: Board; readonly tag: string } => {
+      const w = new Water({ hunt: "a1-shark", floor: ["grouper^5"], keepsakes: ["rent-book", ...keepsakes] });
+      const store = storeOf({ inner: w.state, draft: { orders: [{ follower: w.follower("grouper").id, kind: "s" }], spend: [] }, spending: false });
+      live.setMath(true);
+      const m = store.getSnapshot().model;
+      const html = htmlOf(m, store);
+      live.setMath(false);
+      return { b: boardOf(m)!, tag: (/data-value-of="f\d+:strikes".*?<\/div>/.exec(html)?.[0] ?? html.slice(0, 200)).replace(/<svg.*?<\/svg>/g, "").replace(/<[^>]*>/g, " ").replace(/^[^>]*>/, "").replace(/\s+/g, " ").trim() };
+    };
+    const both = said(["bill-chip"]);
+    const [f] = both.b.fish;
+    expect(f!.blows).toHaveLength(2);
+    expect(f!.blows[0]! - f!.blows[1]!).toBe(f!.parts.find((p) => p.by === "first")!.n);
+    expect(both.b.hunter!.hp - both.b.hunter!.after!).toBe(f!.blows[0]! + f!.blows[1]!);
+    expect(both.tag).toBe(`${f!.blows[0]} first + ${f!.blows[1]}`);
+    const even = said([]);
+    expect(even.tag).toBe(`${even.b.fish[0]!.blows[0]} ×2`);
+  });
+
   it("counts the turns under the hunter's life: a bead for each up to its frenzy, and from there what it has grown", () => {
     // Two strangers, 2026-12-23, read the three stages with their turns that stood here as its strengths.
     const w = new Water({ hunt: "a1-shark" });

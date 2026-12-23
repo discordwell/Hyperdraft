@@ -71,6 +71,8 @@ export type Fish = {
   readonly rise: RiseView | null;
   readonly takes: number;
   readonly strike: { readonly n: number; readonly at: number | "h" } | null;
+  /** Each of its strikes, in order: the first may be the harder one ("37 x2" was read as 74 and dealt 70: a stranger's play, 2026-12-23). */
+  readonly blows: readonly number[];
   /** What it throws at a hunter that does not take all of it: no hit takes so much from it, its kin ward it, or it is curled up; null where all of it lands. */
   readonly cut: number | null;
   /** It strikes at one that lies under the mud, or stands too high for it, and does nothing to it. */
@@ -323,6 +325,12 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
       rise: f.rise,
       takes: a?.takes ?? 0,
       strike: capped ? { n: most, at: "h" } : (a?.strike ?? null),
+      blows: (a?.lands ?? []).map((x, i, all) => {
+        if (i === 0) return capped ? most : (a?.strike?.n ?? x.n);
+        // Of a blow that a kin or the hunter's last health stops short it is said what it throws, as of the first one.
+        const short = x.at !== "h" || ((fall.hunter !== null && out?.after.foes[fall.hunter.uid]?.dies === "end") && i === all.length - 1);
+        return Math.min(x.at === "h" ? most : Infinity, short ? Math.max(x.n, throws - (out?.strikers[f.id]?.parts.find((p) => p.by === "first")?.n ?? 0)) : x.n);
+      }),
       cut: cut ? throws : null,
       lost: (out?.told ?? []).some((x) => x.ev === FALL_EV.unfound && isOf(x, f.id)),
       feeds: (out?.told ?? []).some((x) => x.ev === FALL_EV.feeds && isOf(x, f.id)),
