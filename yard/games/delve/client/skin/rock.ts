@@ -51,14 +51,14 @@ const rocks = cached(6, key => {
       fill(side ? b.x+b.w+1 : b.x-4, y, 3, 2+s%3, tone(stone, s%3 ? 3 : 5));
     }
   }
-  under(r, deep, g.strata[1]![0], pale);
+  under(r, deep, g.under, pale);
   root(fill, Math.round(w*.87), deep-47);
   arch(fill, way, pale);
   if (pit !== null) hollow(fill, pit, g.lip, stone, pale);
   return r;
 });
 
-/** The ground below her, course under course and darker as it goes down (2026-12-23, asked for: "so the page ends in the rock and not in a colour"). */
+/** The ground below her, course under course and darker as it goes down (2026-12-23, asked for: "so the page ends in the rock and not in a colour"). It is the rock the hand lay before in the fight (frame/draw.ts `under`), so the ground keeps its colour as the page turns. */
 function under(r: Raster, from: number, ink: string, pale: string) {
   const put = (x: number, y: number, w: number, h: number, of: string) => r.fill(x, r.h-y-h, w, h, of);
   for (let j = 0; from+j*B < r.h; j++) for (let i = -1; i*B < r.w; i++) {
