@@ -62,3 +62,16 @@ it("is kept clear by the guide's words, as all else they name is on a fight's pa
   expect(clear).toContain("[data-work-lamp]");
   for (const [, name] of clear.matchAll(/\[(data-[a-z-]+)/g)) if (name !== "data-stage-line") expect(page, name).toContain(name);
 });
+
+// Found 2026-12-23: the dust off a row that lands stood over the names of the cards laid on it.
+it("has the row's dust behind a laid card", () => {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.setSettings({ speed: "instant" });
+  store.openBoards(LESSON_STEPS.indexOf("order"));
+  const [card, at] = LESSON_ROWS.order[0]!, uid = store.obs()!.inner.run.deck.find((d) => d.card === kindId(card))!.uid as unknown as number;
+  expect(store.press(KEY.lay(uid, at))).toBeNull();
+  store.settleNow();
+  const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as never }, createElement(Page, { box: desk.box })));
+  const depth = (mark: string): number => Number(/z-index:(\d+)/.exec(new RegExp(`<[^>]*${mark}[^>]*>`).exec(page)![0])![1]);
+  expect(depth("data-row-dust")).toBeLessThan(depth(KEY.lift(uid)));
+});

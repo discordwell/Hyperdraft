@@ -1021,7 +1021,7 @@ export function scalesOnBlocks(course: CourseView, row: readonly Laid[], turn: P
 /** An empty picture over the tops of the blocks: the stage draws the dust off them here as the last of a row lands (skin/theatre.tsx `dust`). */
 function RowDust({ l }: { readonly l: FightLayout }) {
   const cell = unitOf(l.stage), wide = Math.ceil(l.stage.w / cell);
-  return <canvas data-row-dust="" aria-hidden="true" width={wide} height={OVER_ROW.high} style={{ position: "absolute", left: l.stage.x, top: cellAt(l.course, 0).y - OVER_ROW.up * cell, width: wide * cell, height: OVER_ROW.high * cell, imageRendering: "pixelated", pointerEvents: "none", zIndex: 5 }} />;
+  return <canvas data-row-dust="" aria-hidden="true" width={wide} height={OVER_ROW.high} style={{ position: "absolute", left: l.stage.x, top: cellAt(l.course, 0).y - OVER_ROW.up * cell, width: wide * cell, height: OVER_ROW.high * cell, imageRendering: "pixelated", pointerEvents: "none", zIndex: 1 }} />;
 }
 
 /** What a hand is given of the course: how a laid card is picked up, and what the pointer stands over with a card picked. */
@@ -1215,7 +1215,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
       {course.blocks.map((b) => (
         <Block key={b.at} done={done} b={b} o={o} course={course} l={l} aim={fired === 0 && !taken.has(b.at) ? held : null} turn={turn} lit={lit === b.at ? firesWide(b.at) : 0} covered={under.has(b.at)} act={props.act} say={props.say} over={props.hands.over} wallAfter={fired === 0 && !under.has(b.at) ? (shownTurn?.after.walls.find((w) => w.at === b.at) ?? null) : null} firesAt={raisedAt(b)} won={fired === 0 && shownTurn?.after.won === true} floor={floor} diggers={diggers} listed={marksListed(b.at)} taken={digs} signs={blockSigns(b.at, under.has(b.at) ? null : (b.stands?.uid ?? null))} coveredBy={under.has(b.at) ? coverName(b.at) : null} {...(seamOver?.at === b.at ? { seamOver: true } : {})} />
       ))}
-      {/* Behind the cards laid and the chips over them: before them it lay over their names as it rose. */}
+      {/* Over the blocks and behind the cards laid on them (theirs is 2), whose names it hid as it rose. */}
       <RowDust l={l} />
       <FoeThings layer="front" course={course} covered={under} signs={did} will={told} l={l} inRow={crawlers} />
       {dugOut > 0 && (
