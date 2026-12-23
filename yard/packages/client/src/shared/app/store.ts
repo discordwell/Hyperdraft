@@ -35,7 +35,7 @@ import { stageReach } from "../../stage/reach.ts";
 import { firstDeal } from "./opening.ts";
 import { paced } from "./pace.ts";
 import type { Cutscene, CutsceneId, Seam, SeamPhase } from "./seam.ts";
-import { endingScene, firstPhase, nextPhase, seamPlanOf } from "./seam.ts";
+import { endingScene, firstPhase, nextPhase, scenePictures, seamPlanOf, withoutSeen } from "./seam.ts";
 
 export type ScreenKind = "title" | "newRun" | "encounter" | "board" | "reward" | "fence" | "study" | "room9" | "over";
 
@@ -665,9 +665,9 @@ export class Store {
   /**
    * The run's opening moves on (story v3 7.1; the owner, 2026-12-08, BRIEF 5.17: black opens every run; 2026-12-20:
    * it carries Augie's line, the hook): the freeze always to black, Esc too; black to the panels while the profile has
-   * not seen this intro (`INTRO_VERSION`), else to the fight; Esc (`toCard`) on black or a panel to the fight. Showing
-   * the last panel marks the intro seen, so a run that leaves it early plays it again next time. Settings' replay marks
-   * nothing.
+   * not seen this intro (`INTRO_VERSION`), else to the fight; Esc (`toCard`) on black or a panel to the fight. The last
+   * panel marks the intro seen, and so does Esc on any of them: what he has waved away once does not stand in his way
+   * again. Settings' replay marks nothing.
    */
   advancePrologue(toCard = false): void {
     const p = this.prologue;
@@ -685,7 +685,7 @@ export class Store {
     else if (p.phase === "black") next = panels > 0 ? { phase: "panel", panel: 0, ...more } : bare ? null : { phase: "act" };
     // After the last panel, Act 1's card (story v3 7, 7.1; Her Mark stage 1's look, defect 4); a replay ends on the panels.
     else next = p.panel + 1 < panels ? { phase: "panel", panel: p.panel + 1, ...more } : bare ? null : { phase: "act" };
-    if (!replay && next !== null && next.phase === "panel" && next.panel === PROLOGUE_PANELS - 1) s.markIntroSeen(INTRO_VERSION);
+    if (!replay && ((next?.phase === "panel" && next.panel === PROLOGUE_PANELS - 1) || (toCard && p.phase === "panel"))) s.markIntroSeen(INTRO_VERSION);
     this.prologue = next;
     if (next === null && !replay) {
       this.nameTheCase();
@@ -713,9 +713,10 @@ export class Store {
     this.emit();
   }
 
-  /** Settings' PROLOGUE (office-and-city.md §1.2): Augie's line and the four panels again, over the run as it stands. */
+  /** Settings' PROLOGUE (office-and-city.md §1.2): Augie's line and the four panels again, over the run as it stands. Who asks for the story has the pictures between the acts again too, as they come. */
   replayPrologue(): void {
     if (this.session === null) return;
+    this.session.markScenes(null);
     this.drawer = null;
     this.prologue = { phase: "black", replay: true };
     this.emit();
@@ -772,8 +773,10 @@ export class Store {
     const c = this.cutscene;
     if (c === null) return;
     if (!toEnd && c.at + 1 < c.panels.length) this.cutscene = { ...c, at: c.at + 1 };
-    else if (this.seam !== null && (this.seam.phase === "closing" || this.seam.phase === "opening")) this.toPhase(nextPhase(this.seam.plan, this.seam.phase));
-    else this.cutscene = null;
+    else if (this.seam !== null && (this.seam.phase === "closing" || this.seam.phase === "opening")) {
+      this.session?.markScenes(scenePictures(c));
+      this.toPhase(nextPhase(this.seam.plan, this.seam.phase));
+    } else this.cutscene = null;
     this.emit();
   }
 
@@ -1193,7 +1196,8 @@ export class Store {
     if (plan !== null) {
       this.timeline.play(r.replay);
       this.timeline.finish();
-      this.seam = { plan, phase: firstPhase(plan) };
+      const due = withoutSeen(plan, new Set(this.session?.profile.scenesSeen));
+      this.seam = { plan: due, phase: firstPhase(due) };
       this.enterPhase(this.seam.phase);
       this.emit();
       return;

@@ -19,6 +19,7 @@ import { Beats } from "../../src/run/Seam.tsx";
 import { sceneLabel } from "../../src/run/hub/Office.tsx";
 import { saveSession, seamState } from "../../src/shared/hooks/fixtures.ts";
 import { memoryStore, envelopeOf, writeSave } from "../../src/shared/session/save.ts";
+import { Session } from "../../src/shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
 import { assets, render, tagsWith } from "../encounter/helpers.ts";
@@ -126,6 +127,21 @@ describe("from Act 1's boss's last reward to Act 2's day 1 (rule 186)", () => {
     const markup = render(store);
     expect(tagsWith(markup, { "data-region": "office" })).toHaveLength(1);
     expect(tagsWith(markup, { "data-region": "encounter" })).toHaveLength(0);
+  });
+
+  it("plays an act's pictures once in a browser: the next run goes from the close over the heal and the card to the office, until he asks for the story", () => {
+    const { store } = storeAt(bossReward());
+    const again = () => {
+      store.load(new Session(noir, bossReward(), { mode: "fixture", store: null, profile: store.getSnapshot().profile }));
+      answerReward(store);
+      return pressThrough(store);
+    };
+    answerReward(store);
+    const first = pressThrough(store);
+    expect(again()).toEqual(["close", "heal", "act"]);
+    store.replayPrologue();
+    store.advancePrologue(true);
+    expect(again()).toEqual(first);
   });
 
   it("shows the heal as the HP bar from what the boss left to all of it, and the act card with its number and no name", () => {

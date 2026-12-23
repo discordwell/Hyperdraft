@@ -556,6 +556,7 @@ ${frontCss((n) => `calc(${n}px * var(--k))`)}
 .front-side { position: absolute; inset: 0; }
 .front-menu { position: absolute; left: calc(64px * var(--k)); right: 0; bottom: 0; display: flex; flex-direction: column; align-items: flex-start; gap: calc(9px * var(--k)); }
 .front-menu .serif { font-size: max(15px, calc(18px * var(--k))) !important; line-height: 1.3; max-width: calc(480px * var(--k)); }
+.front-menu .hard-does { max-width: none; white-space: nowrap; padding-bottom: calc(6px * var(--k)); }
 .front-menu [data-region="streaks"] { padding-bottom: calc(8px * var(--k)); }
 .new-run-start { padding-bottom: calc(6px * var(--k)); }
 .front-small { gap: calc(16px * var(--k)); }
