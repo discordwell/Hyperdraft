@@ -101,7 +101,7 @@ export function PayMark(props: { readonly pay: SpotPay; readonly size: number; r
 // ---- the board ---------------------------------------------------------------------------------------------------------------
 
 /** On a desk it hangs from the top row, and a sentence takes one line of it: the foes' intents begin at `foot`, all but a knight's. `chips`: half a foe's intent and a gap; `edge`: as near the page's edge as it goes. */
-const DESK = { from: 0.405, wide: 690, text: 20, line: 24, foot: 118, chips: 90, edge: 16 } as const;
+const DESK = { from: 0.405, wide: 690, beside: 580, text: 20, line: 24, foot: 118, chips: 90, edge: 16 } as const;
 /** On a phone it is the top row's middle, from who is next in to the buttons: under it the foes' intents stand. */
 const TOUCH = { from: 334, right: 222, text: 13, line: 14 } as const;
 const CHAIN = 9;
@@ -110,13 +110,15 @@ const WORDED = 2;
 
 /**
  * Where the board hangs: over the middle of the stage, in the same place in every fight but one. A knight stands so high
- * that the move over his head would be behind it: there it hangs left of him.
+ * that the move over his head would be behind it: there it hangs left of him, no wider than leaves room for what is on the bar.
  */
 export function boardAt(w: number, phone: boolean, foes: FightLayout["foes"] = []): { readonly x: number; readonly w: number } {
   if (phone) return { x: TOUCH.from, w: w - TOUCH.from - TOUCH.right };
   const at = { x: Math.round(w * DESK.from), w: Math.min(DESK.wide, Math.round(w * 0.4)) };
   const high = foes.filter((f) => f.intent.y < DESK.foot).map((f) => f.intent.x - DESK.chips);
-  return high.length === 0 ? at : { ...at, x: Math.max(DESK.edge, Math.min(at.x, ...high.map((x) => x - at.w))) };
+  if (high.length === 0) return at;
+  const wide = Math.min(at.w, DESK.beside);
+  return { x: Math.max(DESK.edge, Math.min(at.x, ...high.map((x) => x - wide))), w: wide };
 }
 
 /** Whether the line as it stands would do the trick, by one end of the turn or another. */
@@ -318,8 +320,8 @@ const CHALKED: Readonly<Record<string, readonly Share[]>> = {
     { x: 0.447, y: 0.715 },
   ],
   "a2-road": [{ x: 0.398, y: 0.4 }],
-  "a3-oath": [{ x: 0.424, y: 0.62 }],
-  "a3-private": [{ x: 0.428, y: 0.36 }],
+  "a3-oath": [{ x: 0.424, y: 0.443 }],
+  "a3-private": [{ x: 0.428, y: 0.331 }],
   "a3-boss": [{ x: 0.445, y: 0.72 }],
 };
 
