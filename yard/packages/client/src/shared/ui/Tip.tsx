@@ -47,6 +47,11 @@ export type TipWords = {
   readonly page?: string | null | undefined;
   /** The card it explains: its words' meanings stand under the line and, held, its upgrade (TipLayer.tsx `CardPart`). */
   readonly card?: CardFaceView | undefined;
+  /**
+   * For a card that lies beside others to be compared: until it is held only these of its words are said, a term's id each
+   * (wiki/pages.ts `newOn`); null: nothing is, and the pointer opens nothing.
+   */
+  readonly only?: readonly string[] | null | undefined;
   /** The terms a card's marks stand for now (it misses, it is Paired), explained before those of its text. */
   readonly marks?: readonly string[] | undefined;
   /**
@@ -125,8 +130,9 @@ type PointerAt = { readonly pointerType: string; readonly clientX: number; reado
 
 /** Hover opens after this, long-press after that (ui-v2 section 9). */
 export const TIP_HOVER_MS = 250;
-/** A card of the hand answers the pointer by standing up, so its words come later: he reads the card first. */
-export const TIP_HAND_MS = 400;
+/** A card of the hand answers the pointer by standing up, so its words come later: he reads the card first, as he does an offered one; and on END TURN he is on his way to press. */
+export const TIP_LATER_MS = 400;
+const LATER = "[data-hand-uid], [data-offer], [data-region=end-turn]";
 export const TIP_PRESS_MS = 400;
 
 /** How far a finger may move, in the window's px, and still be a tap or a hold (touch rule 2: a moved press is no hold). */
@@ -437,6 +443,7 @@ export class Tips {
   show(id: number, words: TipWords, el: HTMLElement, pinned: boolean, from?: HTMLElement, by?: InputKind): void {
     // A held explanation stays: a focus or a hover elsewhere opens nothing in its place.
     if (!pinned && this.open?.pinned === true && this.open.id !== id) return;
+    if (!pinned && words.only === null) return;
     this.clearPin();
     const was = this.open?.id === id ? this.open : null;
     // A card held is a look at its upgrade. A thing opened large with no title (a card in the door) is looked at by its
@@ -724,7 +731,7 @@ export class Tips {
       this.hoverTimer = setTimeout(() => {
         this.hoverTimer = null;
         show();
-      }, h.el.closest?.("[data-hand-uid]") == null ? TIP_HOVER_MS : TIP_HAND_MS);
+      }, h.el.closest?.(LATER) == null ? TIP_HOVER_MS : TIP_LATER_MS);
   }
   /** While `anchors` (a selector) is set, nothing in them opens by hovering, and what one of them has open closes: a deed is played there, and he looks at it. */
   hush(anchors: string | null): void {
