@@ -8,9 +8,9 @@ import { bodyOf, cutOf } from './art';
 import { sideOf, styleOf, timesOf, type Blow } from './beat';
 import type { Struck } from './Board';
 import { standsAt } from './Floor';
-import { sizeOf, type Hall, type Spot } from './layout';
+import { across, sizeOf, type Hall, type Spot } from './layout';
 import { bolted, partsOf } from './Machine';
-import { after, burst, dust, flash, glow, grit, muzzle, onward, salvo, shards, shot, weld, type At, type Paint } from './paints';
+import { after, burst, dust, flash, glow, grit, muzzle, onward, ram, salvo, shards, shot, weld, type At, type Paint } from './paints';
 import { picture } from './pictures';
 import { cheers, drops, fires, isShot, nowOf, settles } from './strike';
 import { bulkOf, hangs, isDead, isPart, shopOf, type Clankers, type Robot } from './types';
@@ -132,7 +132,9 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
     };
 
     const nth = way && b.thrown ? was[way > 0 ? 'foe' : 'you'].machines.indexOf(b.thrown) : -1, foot = nth < 0 ? null : standsAt(hall, way > 0 ? 'foe' : 'you', nth);
-    const throws = foot ? { x: foot.x, y: foot.y - (hall.phone ? 40 : 120) } : point(b.thrown, 0.62);
+    // A program strikes from where it hangs.
+    const sheet = !foot && (table.coming ?? step)?.kind === 'run' && (b.thrown === was.you.core || b.thrown === was.foe.core) ? canvas.current?.parentElement?.querySelector('.clk-load')?.getBoundingClientRect() : undefined, all = sheet && canvas.current!.getBoundingClientRect();
+    const throws = foot ? { x: foot.x, y: foot.y - (hall.phone ? 40 : 120) } : sheet ? { x: (sheet.left - all!.left) / hall.s, y: (sheet.top - all!.top) / hall.s } : point(b.thrown, 0.62);
     if (throws && at && !striker) {
       later(0, salvo(throws, at, s(clock.hits), (0.75 + 0.3 * hardness(b.hit ?? b.through ?? 0)) * u, seed, !!foot));
       hear(foot ? 'spray' : 'scrap', 0, throws.x);
@@ -152,6 +154,12 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
       }
     } else if (b.kind === 'blow' && at && b.side) {
       strikes();
+      if (b.press) {
+        later(0, ram({ x: across(hall, b.side, hall.phone ? 146 : 742 * hall.k), y: hall.phone ? hall.wall - 74 : 112 }, u, s(clock.hits), holds));
+        hear('chain', 0, at.x, 2, -4);
+        hear('slam', clock.hits, at.x, -1, -5);
+        later(clock.hits, dust({ x: across(hall, b.side, hall.phone ? 146 : 742 * hall.k), y: hall.phone ? hall.wall + 12 : 348 }, 300 * u, 1));
+      }
       workshop(b.side, b.through ?? 0, clock.hits, way);
     } else if (b.kind === 'shot' && at) {
       strikes();

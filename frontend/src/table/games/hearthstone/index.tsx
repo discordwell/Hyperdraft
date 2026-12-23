@@ -2,6 +2,7 @@ import type { Step } from '../../types';
 import { defineGame } from '../../module';
 import { slug } from '../../kit/Inspect';
 import { Table } from './Board';
+import { cutAhead, Ending } from './Ending';
 import { Face, wordsOf } from './Face';
 import { ends } from './Fall';
 import { BurnScreen, FightScreen, DeckWindow, DoorWindow } from './Screens';
@@ -62,7 +63,8 @@ export default defineGame<Hearthstone>({
   ],
   lesson,
   tell,
-  ends,
+  ends: (steps) => { cutAhead(steps); return ends(steps); }, // the words are cut while he falls
+  Ending,
   turnName: (board) => (board.phase === 'mulligan' ? 'Opening hand' : `Turn ${board.turn}`),
   banner: (board) => (board.phase === 'mulligan' ? null : 'Your turn'),
   endWord: (move) => (move.kind === 'done' ? move.label : 'End turn'),
