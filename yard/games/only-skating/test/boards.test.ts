@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import type { Action, Game, GameState } from "../../../packages/core/src/index.ts";
 import { contentHash, continueRetired, dealsOf, gameForRun, legalActions, newRun, observe, playsDeal, rewardCards, seed, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
-import { fight } from "../content/keys.ts";
+import { card, fight } from "../content/keys.ts";
 import { boards } from "../deals/index.ts";
 import { ENCORE, HOLD_TIMES, NO_SKIN, NO_TIMES, ONE_A_TURN, PONY_TIMES, RIDE_FIRST, SKIN_COSTS, TEN_BETTER, godsMayShow } from "../mechanics/line/boards.ts";
 import { PRINTED, cardLineOf, lineHeld } from "../mechanics/line/data.ts";
@@ -303,7 +303,7 @@ describe("The Same Ten", () => {
     const [kickflip, ollie] = lineIn(g, s).cards.map((c) => c.uid);
     const better = { [kickflip!]: TEN_BETTER, [ollie!]: TEN_BETTER };
     expect(lineIn(g, s)).toMatchObject({ trickPoints: base, plainPoints: plain, notches: better });
-    expect(lineHeld(g, cardLineOf(game, game.content.cards["ollie"]!)!, 0, { ...PRINTED, notches: better }, ollie).more).toBe(TEN_BETTER);
+    expect(lineHeld(g, cardLineOf(game, game.content.cards[card("ollie")]!)!, 0, { ...PRINTED, notches: better }, ollie).more).toBe(TEN_BETTER);
     for (const e of read(g, s).enc.enemies) e.hp = 1;
     const won = endTurn(g, s, `land:${read(g, s).enc.enemies[0]!.uid}`).state;
     expect(lineRunOf(won.run)?.notches).toEqual(better);

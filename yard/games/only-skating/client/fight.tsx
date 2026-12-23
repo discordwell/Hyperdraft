@@ -209,6 +209,29 @@ export function costSays(face: Pick<CardFace, "cost">, plays: readonly { readonl
   return { what: "costs", of: VALUE.energy, n: face.cost, on: plays.map((p) => p.key) };
 }
 
+/** A hand card's cost as she plans with it: what is off only the first card of the turn is off none of them till she has one in her hand to play (`held`); `OnceOff` says what it is. */
+export function plannedCost(line: LineView | null, uid: number, held: boolean): number | null {
+  return held ? null : (line?.once.full[String(uid)] ?? null);
+}
+
+/** What is off the first card she plays this turn and off no other, by the wheel it saves on; gone once it is spent. */
+export function OnceOff(props: { readonly line: LineView; readonly phone?: boolean }) {
+  const { first, grind } = props.line.once;
+  const tip = useTip({ title: "Once a turn", line: [first > 0 ? `The first card you play this turn costs ${first} less.` : "", grind ? "The first grind you play this turn costs nothing." : ""].filter((x) => x !== "").join(" ") }, { focusable: false });
+  if (first === 0 && !grind) return null;
+  const phone = props.phone === true;
+  return (
+    <span {...tip} data-once="" className="display" style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 2, fontSize: phone ? 11 : "var(--fs-sm)", lineHeight: 1.1, whiteSpace: "nowrap", color: "var(--game-spin)" }}>
+      {first > 0 && <span>{phone ? "1st" : "First card"} −{first}</span>}
+      {grind && (
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+          {phone ? "1st" : "First"} <Glyph name="grind" size={phone ? 11 : 15} /> 0
+        </span>
+      )}
+    </span>
+  );
+}
+
 /** What a hand card says while the engine waits on a choice from the hand: the card picked leaves the hand. */
 export function choiceSays(uid: number, chosen: ActionKey | null): Says | null {
   return chosen === null ? null : { what: "leaves", of: `card:${uid}`, n: null, on: [chosen] };
@@ -680,6 +703,7 @@ export function Fight(props: Props) {
             <Pile glyph="draw" n={held.draw} title="Draw pile" line="Cards still to draw." valueOf={VALUE.draw} zone={ZONE.draw} />
             <Pile glyph="discard" n={held.discard} title="Discard pile" line="Played and spent cards." valueOf={VALUE.discard} zone={ZONE.discard} />
           </span>
+          {mech !== null && dealt && <OnceOff line={mech.line} />}
         </div>
         {/* Its own stacking context: the fan's order and the peek over it stay under the page's panels, drawers and tips. */}
         <div data-zone={ZONE.hand} style={{ position: "absolute", left: l.hand.x, top: l.hand.y - l.bandTop, width: l.hand.w, height: l.hand.h, isolation: "isolate" }}>
@@ -694,10 +718,11 @@ export function Fight(props: Props) {
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
             const feeds = choice === null && feedOf(m.legal, h.uid) !== null;
             const stamp = stampOf(h, mech, holdsPart(o, "locals_only"));
-            const drawn = faceOf(h, h.uid, herOf(o, mech));
+            const full = plannedCost(mech?.line ?? null, h.uid, heldUid === h.uid);
+            const drawn = faceOf(full === null ? h : { ...h, cost: full }, h.uid, herOf(o, mech));
             const face = (
               <>
-                <HandFace face={drawn} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} inSight={nameInSight(r, h.name, "desk")} marksIn={r.inSight} says={choice === null ? costSays(drawn, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 || feeds ? drag(h.uid) : undefined} />
+                <HandFace face={drawn} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} inSight={nameInSight(r, h.name, "desk")} marksIn={r.inSight} says={choice !== null ? choiceSays(h.uid, chosen) : full === null ? costSays(drawn, plays) : null} onPointerDown={plays.length > 0 || feeds ? drag(h.uid) : undefined} />
                 {stamp !== null && <HandStamp stamp={stamp} left={4} top={Math.round(r.h * 0.36)} />}
               </>
             );

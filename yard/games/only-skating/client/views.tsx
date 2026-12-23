@@ -51,6 +51,7 @@ import { ART, FIG, PLATE, TERM, VALUE, ZONE, isUnder, offerOf, pageObs, plateNow
 import type { ShelfCard, Size } from "./shop.tsx";
 import { PartsForSale, Price, SHELF_WORDS, ShopWithDeck, TakeOutTile, shelfName, shopOf } from "./shop.tsx";
 import { bibleScene, pictureOf, scenePictureKey } from "./slice.tsx";
+import { Barred } from "./barred.tsx";
 import { FitStrip, fitsOf } from "./fit.tsx";
 import { QuitsHead } from "./quits.tsx";
 import { StashThings, WORK } from "./stash.tsx";
@@ -361,7 +362,7 @@ function Choice(props: { readonly k: ActionKey; readonly glyph: string; readonly
  */
 const HOME_PEOPLE = [
   { id: "mentor", pose: "idle", at: 0.25, who: "She runs the cart.", shadow: false, shows: 0.66 },
-  { id: "villain", pose: "sit", at: 0.75, who: "She sells the dark gods' gifts, to anybody.", shadow: true, shows: 0.8 },
+  { id: "villain", pose: "sit", at: 0.75, who: "She sells the dark gods' blessings, to anybody.", shadow: true, shows: 0.8 },
 ] as const;
 
 /**
@@ -893,7 +894,7 @@ export function byForm(name: keyof PhonePages, desk: View<Shape>, pages: PhonePa
   if (Phone === undefined) return desk;
   const Desk = desk as ComponentType<Props>;
   return function Formed(props: Props) {
-    return props.box.form === "phone" ? <Phone {...props} /> : <Desk {...props} />;
+    return <Barred.Provider value={pageObs(props.model)?.barred ?? null}>{props.box.form === "phone" ? <Phone {...props} /> : <Desk {...props} />}</Barred.Provider>;
   };
 }
 

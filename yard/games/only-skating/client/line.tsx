@@ -533,7 +533,7 @@ export function Line(props: { readonly line: LineView; readonly cards: readonly 
         </span>
         <Count glyph="grip" n={v.grip} valueOf={VALUE.grip} title="Grip" term={TERM.grip} line="Each Grip covers one turn of theirs that takes your health while you ride, so you don't wipe out. Hand tricks give it." />
         <Count glyph="closing" n={v.closing.next} valueOf={VALUE.closing} title="Closing in" term={TERM.closing} line={closingWords(v.closing)} />
-        {v.held > 0 && <Count glyph="held" n={v.held} valueOf={VALUE.held} title="Hanging" term={TERM.godTrick.hands} line={`Dead Hang has ${v.held} hanging over you. It all lands on you when you come down, unless your landing ends the fight.`} />}
+        {v.held > 0 && <Count glyph="held" n={v.held} valueOf={VALUE.held} title="Hanging" term={TERM.godTrick.hands} line={`Dead Hang has ${v.held} hanging over you. It all lands on you when you come down, unless your landing ends the fight, and as soon as it is more than your health.`} />}
         {v.marks.sand > 0 && <Count glyph="sand" n={`−${v.marks.sand}`} valueOf={VALUE.sand} title="Sand" line={`Your next landing deals ${v.marks.sand} less.`} />}
       </div>
       {v.counter !== null && <Counter words={v.counter} feat={props.feat ?? null} />}
@@ -655,6 +655,10 @@ export const LAND_H = 76;
 
 /** The widths of what a landing button says, in em of the plain face the narrow one falls back to. */
 const EM = { digit: 0.57, letter: 0.7, arrow: 1.6, land: 2.8 } as const;
+/** What a landing deals, as its button writes it: on a phone's there is no room for "million". */
+const dealt = (deals: number, phone: boolean): string => (phone ? figure(deals) : said(deals));
+/** What a landing on Velvet at 1 does. */
+const LETS_OUT = "Lets it out";
 /** The smallest a landing's numbers are written, in px: under it the word beside them goes, and the health it starts from is left to the foe's plate. */
 const LEAST = 11;
 
@@ -667,8 +671,8 @@ export function landSizes(wide: number, deals: number, from: number, to: number,
   const figures = (n: number): number => String(n).length * EM.digit;
   const room = wide - (phone ? 10 : 18);
   const beside = (phone ? 12 : 16) * EM.land + (phone ? 4 : 7);
-  const written = (taken: number): number => Math.min(phone ? 15 : 26, Math.floor((room - taken) / [...said(deals)].reduce((n, c) => n + (/[a-z]/.test(c) ? EM.letter : EM.digit), 0)));
-  const word = written(beside) >= LEAST;
+  const written = (taken: number): number => Math.min(phone ? 15 : 26, Math.floor((room - taken) / [...dealt(deals, phone)].reduce((n, c) => n + (/[a-z]/.test(c) ? EM.letter : EM.digit), 0)));
+  const word = written(beside) >= (phone ? LEAST : 17);
   const most = phone ? 11 : 16;
   const marks = (phone ? 13 : 19) + (up === null ? 0 : phone ? 13 : 20) + (also === 0 ? 0 : phone ? 22 : 36);
   const fits = (em: number): number => Math.min(most, Math.floor((room - marks) / em));
@@ -714,14 +718,14 @@ export function LandMark(props: { readonly end: End; readonly rect: Rect; readon
       {phone && e.ultimates.length > 0 && <EdgeWord word={ULTIMATE} phone />}
       <span className="display" style={{ display: "inline-flex", alignItems: "baseline", gap: phone ? 4 : 7, fontSize: phone ? 12 : "var(--fs-md)", lineHeight: 1 }}>
         {size.word && LAND}
-        <span data-value-of={e.foe === null || said(deals) !== String(deals) ? undefined : VALUE.lands(e.foe)} style={{ fontSize: size.deals, lineHeight: 1 }}>
-          {said(deals)}
+        <span data-value-of={e.foe === null || dealt(deals, phone) !== String(deals) ? undefined : VALUE.lands(e.foe)} style={{ fontSize: size.deals, lineHeight: 1 }}>
+          {dealt(deals, phone)}
         </span>
       </span>
       {/* On Velvet at 1 no health moves: what the landing does is let the Receiver out of her. */}
-      <span className="display" data-leaves={leavesAt(e, props.foeHp)} style={{ display: "inline-flex", alignItems: "center", gap: phone ? 2 : 4, fontSize: e.brings ? (phone ? PHONE.text : "var(--fs-md)") : size.leaves, lineHeight: 1, whiteSpace: "nowrap" }}>
+      <span className="display" data-leaves={leavesAt(e, props.foeHp)} style={{ display: "inline-flex", alignItems: "center", gap: phone ? 2 : 4, fontSize: e.brings ? Math.min(phone ? 11 : 16, Math.floor((props.rect.w - (phone ? 10 : 18) - (also.length === 0 ? 0 : phone ? 22 : 36)) / (LETS_OUT.length * EM.letter))) : size.leaves, lineHeight: 1, whiteSpace: "nowrap" }}>
         {e.brings ? (
-          "Lets it out"
+          LETS_OUT
         ) : (
           <>
             <Glyph name="health" size={phone ? 11 : 15} {...(lit ? { style: ON_LIT } : {})} />
@@ -778,7 +782,7 @@ export function EdgeWord(props: { readonly word: string; readonly trick?: boolea
   const small = props.phone === true || props.edge === true;
   const ink: CSSProperties = trick ? { background: "var(--paper)", color: "var(--on-paper)", border: "2px solid var(--hot)" } : { background: "var(--game-spin)", color: "var(--ink)" };
   return (
-    <span className="display" data-words="line" {...(trick ? { "data-does-trick": "" } : {})} style={{ whiteSpace: "nowrap", borderRadius: 4, ...ink, ...(small && !trick ? { fontSize: PHONE.text, lineHeight: 1, padding: "0 4px" } : { position: "absolute", bottom: `calc(100% ${props.over === true ? "+ 16" : "- 3"}px)`, left: "50%", transform: "translateX(-50%)", padding: small ? "0 4px" : "1px 6px", fontSize: small ? PHONE.text : "var(--fs-sm)", lineHeight: small ? 1.1 : undefined, zIndex: 1 }) }}>
+    <span className="display" data-words="line" {...(trick ? { "data-does-trick": "" } : {})} style={{ whiteSpace: "nowrap", borderRadius: 4, ...ink, ...(small && !trick ? { fontSize: PHONE.text, lineHeight: 1, padding: "0 4px" } : { position: "absolute", bottom: `calc(100% + ${props.over === true ? 19 : 0}px)`, left: "50%", transform: "translateX(-50%)", padding: small ? "0 4px" : "1px 6px", fontSize: small ? PHONE.text : "var(--fs-sm)", lineHeight: small ? 1.1 : undefined, zIndex: 1 }) }}>
       {props.word}
     </span>
   );

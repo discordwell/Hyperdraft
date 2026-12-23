@@ -6,7 +6,7 @@ import type { Best } from "../end.tsx";
 import { game } from "../../content/index.ts";
 import { fight } from "../../content/keys.ts";
 import { fightOf } from "../../test/helpers/fight.ts";
-import { bestOf, bestRead, endingTitle, heldWords, leftOf, leftRead, leftWords, runSaid } from "../end.tsx";
+import { bestOf, bestRead, markBurns, heldWords, leftOf, leftRead, leftWords, runSaid } from "../end.tsx";
 import { engine } from "../engine.tsx";
 
 type Step = Parameters<typeof bestOf>[0];
@@ -62,7 +62,7 @@ describe("what beat her", () => {
     const s = structuredClone(fightOf(game, fight("a2-trench"), ["kickflip", "kickflip", "ollie", "ollie", "ollie"]));
     s.run.hp = 1;
     if (s.screen.screen !== "encounter") throw new Error("no fight");
-    const names = s.screen.enc.enemies.map((e) => game.content.enemies[e.enemy as keyof typeof game.content.enemies].name);
+    const names = s.screen.enc.enemies.map((e) => game.content.enemies[e.enemy]!.name);
     const beat: (string | undefined)[] = [];
     for (let block = 0; block < 90; block++) {
       const at = structuredClone(s);
@@ -80,10 +80,10 @@ describe("what beat her", () => {
   });
 });
 
-describe("a won ending's title", () => {
-  it("says there is another ending until he has seen both, whatever else this browser kept", () => {
-    expect(endingTitle("Down at Last", "a4-down", ["hard", "few"])).toBe("Down at Last, one of its two endings.");
-    expect(endingTitle("Down at Last", "a4-down", ["hard", "free"])).toBe("Down at Last");
-    expect(endingTitle("Free and Clear", "a4-free", ["down"])).toBe("Free and Clear");
+describe("the picture a won run keeps", () => {
+  it("has the gods' mark burning over the plain ending until he has seen the other, whatever else this browser kept", () => {
+    expect(markBurns("a4-down", ["hard", "down"])).toBe(true);
+    expect(markBurns("a4-down", ["hard", "free"])).toBe(false);
+    expect(markBurns("a4-free", [])).toBe(false);
   });
 });

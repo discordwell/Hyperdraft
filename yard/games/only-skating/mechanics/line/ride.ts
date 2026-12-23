@@ -48,6 +48,18 @@ const ownHit = (hit: IncomingHit): boolean => hit.source.src === "module" && hit
  */
 const hpBefore = new WeakMap<object, number>();
 
+/** The health a copy of the fight has over hers, so that no hit ends it (`observe.ts` `rideCopy`), by fight. */
+const lent = new WeakMap<object, number>();
+
+/** Gives a copy of the fight `n` more health than she has; a rule that asks how much she has still reads hers (`healthOf`). */
+export function lendHealth(es: EncSim, n: number): void {
+  lent.set(es.enc, n);
+  es.run.hp += n;
+}
+
+/** Her own health, in the fight and on a copy of it that was lent some. */
+const healthOf = (es: EncSim): number => es.run.hp - (lent.get(es.enc) ?? 0);
+
 /** Whether nobody can close in: every foe standing has only just come in, and sits their next turn out (core rule 54). */
 export const allJustIn = (es: EncSim): boolean => es.enc.enemies.length > 0 && es.enc.enemies.every((e) => e.justIn);
 
@@ -56,8 +68,8 @@ export const hadEnough = (es: EncSim): boolean => es.enc.turn >= lineTuning(es.g
 
 /** The next closing-in hit (promise 7; none while `allJustIn`, nor on a turn she has landed in until they have had enough): first times growth to the count of turns since her last landing, or since they had enough, less a Grip a point at a Hands spot, later under Loophole. */
 export function closingHit(es: EncSim, s: LineState): number {
-  if (ropeUp(es, s) || spotQuiet(es, s)) return 0;
   const enough = hadEnough(es);
+  if (ropeUp(es, s) || (spotQuiet(es, s) && !enough)) return 0;
   // They close in on a turn that ends without a landing: one she landed in, and went on with, is none.
   if (allJustIn(es) || (s.landedOn.length > 0 && !enough)) return 0;
   const t = lineTuning(es.game);
@@ -123,7 +135,7 @@ export function rideOn(es: EncSim, s: LineState): void {
   const did = on === null ? would(es, s, { t: "ride" }) : on.did;
   if (on === null) setOff(es, s, did);
   if (es.enc.outcome !== null) return;
-  const quiet = spotQuiet(es, s);
+  const quiet = spotQuiet(es, s) && !hadEnough(es);
   spotRides(es, s, did);
   if (es.enc.outcome !== null) return;
   const trick = s.cards.length > 0 ? rideTrickOf(s.bar) : null;
@@ -161,10 +173,15 @@ export function closeInAnyway(es: EncSim, s: LineState): void {
   pitPays(es, hit);
 }
 
-/** They close in with `hit`, said as `ev`: on her line under Hangtime, held over her under Dead Hang, else on her. */
+/**
+ * They close in with `hit`, said as `ev`: on her line under Hangtime, held over her under Dead Hang, else on her. Neither
+ * bears more than she has health: past that they have come close enough to pull her down, and it lands. A line that could
+ * end the fight was ridden on for ever otherwise, since what hung never fell on the turn it was landed (2026-12-23, a
+ * fresh player: seven rides past two last troopers, 248 hanging, nothing lost).
+ */
 function closeIn(es: EncSim, s: LineState, trick: LineState["riding"], hit: number, ev: typeof LINE_EV.rode | typeof LINE_EV.closedIn): void {
   const hung = hit > 0 ? standing(es, s, "hang") : 0;
-  if (hung > 0) {
+  if (hung > 0 && hit < healthOf(es)) {
     addPoints(s, null, hit * hung);
     stood(es, s, "hang");
     emitMech(es, LINE, ev, 0);
@@ -174,6 +191,7 @@ function closeIn(es: EncSim, s: LineState, trick: LineState["riding"], hit: numb
     s.held += hit;
     emitMech(es, LINE, ev, 0);
     if (hit > 0) emitMech(es, LINE, LINE_EV.held, s.held);
+    if (s.held > healthOf(es)) payHeld(es, s);
   } else {
     emitMech(es, LINE, ev, hit);
     if (hit > 0 && es.enc.outcome === null) dealHit(es, LINE_SOURCE, null, { unit: "player" }, hit, false);
@@ -186,7 +204,7 @@ export function rideTakes(es: EncSim, s: LineState): "grip" | "health" | "fall" 
   const bald = holds(es, "bald_grip_tape");
   const shaken = s.tookOnRide && canFall(es, s);
   if (s.grip > 0) return shaken || bald ? "grip" : null;
-  if (bald && es.run.hp > lineTuning(es.game).parts.baldHealth) return "health";
+  if (bald && healthOf(es) > lineTuning(es.game).parts.baldHealth) return "health";
   return shaken ? "fall" : null;
 }
 

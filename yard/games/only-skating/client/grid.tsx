@@ -38,6 +38,7 @@ import { readsKinds, rowOf, spotSays } from "../mechanics/line/spots.ts";
 import type { CaseLine } from "../mechanics/types.ts";
 import { LINE } from "../mechanics/types.ts";
 import { POCKET, SIGN_RED } from "./skin/palette.ts";
+import { StopBarred } from "./barred.tsx";
 import { WantsOut, heldAt, quitterOf } from "./quits.tsx";
 import { behindCount, mapWithBehind } from "./behind.ts";
 import type { GlyphName, Kind, Model, PartyId, Shape, SpotShape } from "./shape.tsx";
@@ -746,6 +747,7 @@ function ZineStop(props: {
     return (
       <ActionButton actionKey={props.actionKey!} tip={tip} control={`stop-${s.id}`} attrs={attrs} style={look}>
         {face}
+        {(props.glyph === "fight" || props.glyph === "hard" || props.glyph === "boss") && <StopBarred size={size} />}
       </ActionButton>
     );
   if (ahead)
