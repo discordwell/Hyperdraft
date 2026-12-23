@@ -104,7 +104,7 @@ describe("inside SCP-3125's room", () => {
     };
     const line = [1, 0.74, 0.59, 0.49, 0.42].map((tall, k) => depth(stanced("enemy/beast_a3_spider", ...inLine(k)), tall));
     for (let k = 1; k < line.length; k++) expect(line[k]!.near, `place ${k}`).toBeLessThan(line[k - 1]!.far);
-    expect(depth("enemy/beast_a3_portal", 1.55).near, "the star").toBeLessThan(line.at(-1)!.far);
+    expect(depth("enemy/beast_a3_portal", 1.15).near, "the star, as small as it stands on a phone").toBeLessThan(line.at(-1)!.far);
   });
 
   it("keeps the tear behind the row, the laptop clear at the front and every spider over its own plate", () => {

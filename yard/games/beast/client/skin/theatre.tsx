@@ -22,8 +22,8 @@ export const cast = (key: string) => {
   const figure = figureOf(key);
   const built = figure === "fallen" ? makeFallen(key) : makeCast(key);
   if (key === PORTER) built.root.position.z = PORTER_AHEAD;
-  // Behind the Beast too, who goes about behind everything else (places.ts).
-  if (key === "enemy/beast_a3_portal") built.root.position.z = -3;
+  // Behind the Beast too, who goes about behind everything else (places.ts), and behind the last in the spiders' line (foe-acts.ts `farBack`).
+  if (key === "enemy/beast_a3_portal") built.root.position.z = -6;
   return built;
 };
 
