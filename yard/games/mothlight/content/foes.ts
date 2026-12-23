@@ -117,8 +117,9 @@ const choir = {
   beadle: foe(2, "beadle", "Beadle", "regular", 80, [{ is: "counts", every: 5, hit: 6 }], ["Tut", on("shaken", 1), hit(6)], ["Rap", hit(10)]),
   gargoyle: foe(2, "stone", "Gargoyle", "regular", 78, [{ is: "hide", n: 4 }], ["Grind", hit(14)], ["Perch", block(9), hit(6)]),
   effigy: foe(2, "effigy", "Effigy", "regular", 105, [{ is: "asleep" }], ["Topple", hit(18)], ["Grope", hit(8, 2)]),
-  // Louder each time round: with the Great Bell to come at once after the last of them, one alone was let sing for a hundred turns (a test player, 2026-12-23).
-  chorister: foe(2, "chorister", "Chorister", "regular", 38, [{ is: "shoal", n: 2 }], ["Sing", hit(4)], ["Descant", hit(3), on("exposed", 1), flame(1)]),
+  // It played as the Sprat of Act 1 did (three guests, 2026-12-23): now many light hits are safe, or one that fells it, and with the
+  // Great Bell after them, who minds many hits, the two ask for opposite things. The Flame grows each time round: with the Great Bell to come at once after the last of them, one alone was let sing for a hundred turns (a test player, 2026-12-23).
+  chorister: foe(2, "chorister", "Chorister", "regular", 38, [{ is: "echoes" }], ["Sing", hit(7)], ["Descant", hit(5), on("exposed", 1), flame(1)]),
   ray: foe(2, "ray", "Organ Ray", "elite", 165, [{ is: "tolls", n: 2 }], ["Undertow", hit(11), on("shaken")], ["Breach", hit(12)], ["Bass note", on("exposed"), block(12)]),
   pane: foe(2, "pane", "Pane", "regular", 75, [], ["Shard", hit(13)], ["Glint", hit(9), on("bleeding")]),
   precentor: foe(2, "cantor", "Precentor", "elite", 136, [{ is: "leads" }], ["Give the note", rally(2), hit(9)], ["Beat time", hit(20)]),
@@ -132,7 +133,7 @@ const bell = foe(2, "bell", "The Great Bell", "boss", 190, [{ is: "swells", n: 2
 const mother = foe(2, "boss", "Mother of Bells", "boss", 140, [
   { is: "answers" }, returns("When it falls, 3 Choristers rise. When they fall, the Great Bell.", [choir.chorister, choir.chorister, choir.chorister], [bell])],
   { after: ["Refrain", hit(7, 2)], attack: ["Toll", hit(17)] }, { after: ["Undersong", block(12), flame(1), hit(9)], attack: ["Final chord", hit(22)] });
-const organist = foe(2, "organist", "The Organist", "boss", 185, [{ is: "dial" }], ["Bass", hit(24)], ["Rest", block(14)], ["Trill", hit(6, 3)]);
+const organist = foe(2, "organist", "The Organist", "boss", 185, [{ is: "dial" }], ["Bass", hit(24)], ["Rest", block(10), hit(5)], ["Trill", hit(6, 3)]);
 const eel = foe(2, "pipe", "Pipe Eel", "boss", 38, [{ is: "shoal", n: 2 }], ["Blast", hit(5)], ["Wheeze", hit(3), on("shaken", 1)]);
 const organ = foe(2, "organ", "The Drowned Organ", "boss", 145, [
   { is: "counts", every: 5, hit: 8 }, returns("When it falls, 3 Pipe Eels swim free. When they fall, the Organist.", [eel, eel, eel], [organist])],
@@ -144,8 +145,8 @@ const sound = {
   droplet: foe(3, "drop", "Droplet", "regular", 24, [{ is: "joins", into: enemyId("moth_3_jelly"), name: "Moon Drop" }], ["Drip", hit(8)], ["Burst", hit(11)]),
   pearl: foe(3, "crab", "Black Pearl", "regular", 142, [{ is: "hide", n: 8, cracks: 20 }], ["Pincer", hit(21)], ["Black nacre", block(16), shadow], ["Scuttle", hit(10, 2)]),
   heron: foe(3, "gull", "Night Heron", "regular", 172, [{ is: "cornered" }], ["Snatch", shadow, hit(13)], ["Stab", hit(18)], ["Bank", block(8), hit(13)]),
-  angler: foe(3, "angler", "Angler", "regular", 155, [{ is: "drinks", n: 5 }], ["Lure", hit(11)], ["Bite", hit(16)]),
-  gloam: foe(3, "gloam", "Gloam", "regular", 144, [{ is: "last" }], ["Close in", hit(26)], ["Smother", on("bleeding"), hit(18)]),
+  angler: foe(3, "angler", "Angler", "regular", 155, [{ is: "baits", n: 4 }], ["Lure", hit(13)], ["Bite", hit(18)]),
+  gloam: foe(3, "gloam", "Gloam", "regular", 144, [{ is: "last" }], ["Smother", on("bleeding"), hit(16)], ["Close in", hit(26)]),
   urchin: foe(3, "urchin", "Black Urchin", "regular", 112, [{ is: "spines", n: 3 }], ["Roll", hit(16)], ["Bristle", block(12), hit(9)]),
   // Two of three guests struck 200 to 300 with a dozen small hits and never met its blow (2026-12-22): here a few great ones count.
   weight: foe(3, "weight", "Deadweight", "regular", 180, [{ is: "heavy", n: 5 }], ["Haul up", block(14), hit(8)], ["Drop", hit(30)]),

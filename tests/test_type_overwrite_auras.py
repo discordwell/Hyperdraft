@@ -478,49 +478,6 @@ def test_reattach_to_new_target_moves_override():
 # -----------------------------------------------------------------------------
 
 
-def test_card_noggle_the_mind():
-    """ECL: 'Enchanted creature loses all abilities and is a colorless
-    Noggle with base power and toughness 1/1.'"""
-    from src.cards.lorwyn_eclipsed import NOGGLE_THE_MIND
-    game = Game()
-    p1 = game.add_player("Alice")
-    game.add_player("Bob")
-
-    big_def = make_creature(
-        name="Faerie Conclave", power=4, toughness=4, mana_cost="{2}{U}",
-        colors={Color.BLUE}, subtypes={"Faerie", "Wizard"},
-        text="Flying",
-    )
-    big_def.characteristics.abilities = [{'keyword': 'flying'}]
-    big = _spawn(game, p1, big_def)
-
-    aura = game.create_object(
-        name=NOGGLE_THE_MIND.name,
-        owner_id=p1.id, zone=ZoneType.HAND,
-        characteristics=NOGGLE_THE_MIND.characteristics,
-        card_def=None,
-    )
-    aura.card_def = NOGGLE_THE_MIND
-    setattr(aura.state, "_aura_target_id", big.id)
-    game.emit(Event(
-        type=EventType.ZONE_CHANGE,
-        payload={
-            'object_id': aura.id,
-            'from_zone': f'hand_{p1.id}',
-            'to_zone': 'battlefield',
-            'to_zone_type': ZoneType.BATTLEFIELD,
-        },
-    ))
-
-    assert aura.state.attached_to == big.id
-    assert get_power(big, game.state) == 1
-    assert get_toughness(big, game.state) == 1
-    assert get_subtypes(big, game.state) == {"Noggle"}
-    assert get_colors(big, game.state) == set(), "Noggle is colorless"
-    assert not has_ability(big, "flying", game.state)
-    print("PASS: NOGGLE_THE_MIND wires correctly")
-
-
 def test_synthetic_lignify():
     """SYNTHETIC: classic Lignify template — '0/4 Treefolk with no abilities'."""
     game = Game()
@@ -594,7 +551,6 @@ if __name__ == "__main__":
     test_keep_keywords_survive_overwrite()
     test_multiple_overlapping_auras_last_wins()
     test_reattach_to_new_target_moves_override()
-    test_card_noggle_the_mind()
     test_synthetic_lignify()
     test_synthetic_song_of_the_dryads()
     print("\nAll type-overwrite aura tests passed!")

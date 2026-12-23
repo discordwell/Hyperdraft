@@ -76,7 +76,8 @@ const shown = (e: EnemyView): number => (e.intent?.parts ?? []).reduce((n, p) =>
 function end(state: GameState): GameState {
   const s = page(state);
   const next = play(state, "endTurn:");
-  expect(state.run.hp - next.run.hp, "what was shown").toBe(Math.max(0, s.enemies.reduce((n, e) => n + shown(e), 0) - s.block));
+  expect(s.incoming.afterBlock, "the plates and the sum").toBe(Math.max(0, s.enemies.reduce((n, e) => n + shown(e), 0) - s.block));
+  expect(state.run.hp - next.run.hp, "what was shown").toBe(s.incoming.lost);
   return next;
 }
 
@@ -318,7 +319,7 @@ describe("what your cards do to its blow", () => {
     expect(play(s, "play:1:e1").run.hp).toBe(s.run.hp - 9);
     expect(play(s, "play:1:e2").run.hp).toBe(s.run.hp);
     // What a habit does by itself as your turn starts draws no blood.
-    const chorus = fight("3_trench", ["chorus", ...FILL, ...FILL, ...FILL], { hp: 200 });
+    const chorus = fight("3_glass", ["chorus", ...FILL, ...FILL, ...FILL], { hp: 200 });
     const sung = end(play(chorus, "play:1"));
     expect(hps(sung)[0]).toBeLessThan(hps(chorus)[0]!);
   });
@@ -455,10 +456,10 @@ describe("the Verger's locks", () => {
 });
 
 describe("what it takes from you", () => {
-  it("a thief has the last card left in your hand until it falls", () => {
-    const deck = [...FILL, "beam", "beam", "beam", "beam", "wake", "beam", "beam", "beam", "beam", "beam"];
+  it("a thief has the costliest card left in your hand until it falls, and a second thief the next one", () => {
+    const deck = [...FILL, "beam", "sweep", "flash", "beam", "soot", "beam", "beam", "beam", "beam", "beam"];
     const s = end(fight("1_mast", deck, { hp: 200 }));
-    const held = page(s).hand.at(-1)!.uid;
+    const held = page(s).hand.find((c) => c.name === "Sweep")!.uid;
     const gone = end(s);
     const cards = (state: GameState) => page(state).hand.length + page(state).discard.length + page(state).unseenCount;
     expect(marks(gone)).toEqual({ thief: 1 });
@@ -469,6 +470,9 @@ describe("what it takes from you", () => {
     gone.screen.enc.enemies[0]!.hp = 1;
     const back = play(gone, `play:${page(gone).hand[0]!.uid}:e1`);
     expect(page(back).hand.map((c) => c.uid)).toContain(held);
+    const two = end(end(fight("1_roost", deck, { hp: 200 })));
+    expect([marks(two), marks(two, 1)]).toEqual([{ thief: 1 }, { thief: 1 }]);
+    expect(cards(two)).toBe(deck.length - 2);
   });
 
   it("the Lamprey mends with each card that costs nothing, and with no other", () => {
@@ -478,6 +482,16 @@ describe("what it takes from you", () => {
     expect(hps(play(s, "play:1:e2"))[1]).toBe(60 - 5 + 8);
     expect(hps(play(s, "play:1:e1", "play:2", "play:4:e1"))[1]).toBe(60 + 16);
     expect(hps(end(s))[1]).toBe(60);
+  });
+
+  it("the Angler puts a Firefly in your hand each turn, and gains Flame for each one you play", () => {
+    const s = fight("3_lights", ["match", "fold", "fold", "fold", "fold", ...FILL], { hp: 200, lit: 1 }), flies = (state: GameState) => laid.page(state).hand.filter((c) => c.name === "Firefly");
+    expect(flies(s)).toHaveLength(1);
+    const flame = (state: GameState) => foes(state)[0]!.statuses.grit ?? 0, bait = `play:${flies(s)[0]!.uid}`;
+    expect(marks(s)).toEqual({ baits: 4 });
+    expect([flame(play(s, `${bait}:e2`)) - flame(s), flame(play(s, "play:2")) - flame(s)]).toEqual([4, 0]);
+    expect(shown(foes(play(s, `${bait}:e2`))[0]!) - shown(foes(s)[0]!)).toBe(4);
+    expect(flies(end(s))).toHaveLength(1);
   });
 
   // Three guests of three won on Hard with hands of 300 and more, and the late foes fell before they had moved (2026-12-23).
@@ -496,7 +510,7 @@ describe("what it takes from you", () => {
     it("then it falls, and who comes next has not moved", () => {
       const over = end(down());
       expect(names(over)).toEqual(["Black Urchin"]);
-      expect(over.run.hp).toBe(200 - shown(foes(down())[0]!));
+      expect(over.run.hp).toBe(200 - page(down()).incoming.lost!);
     });
 
     it("Bleeding ends it before its move", () => {
@@ -530,6 +544,17 @@ describe("what it takes from you", () => {
     (s.screen as unknown as { enc: { enemies: Stood[] } }).enc.enemies.splice(1);
     const two = (state: GameState) => play(play(state, "endTurn:"), "endTurn:"), blows = [s, two(s), two(two(s))].map((at) => foes(at)[0]!.statuses["grit"] ?? 0);
     expect(blows).toEqual([0, 1, 2]);
+  });
+
+  it("a Chorister sings back half of the hardest hit a card gave it, this turn only", () => {
+    const s = fight("2_pool", ["ember", "flash", "fold", "fold", "fold", ...FILL], { hp: 300, lit: 1 }), light = play(s, "play:2:e1"), hard = play(light, "play:1:e1");
+    const took = (from: GameState, to: GameState) => hps(from)[0]! - hps(to)[0]!, blow = (state: GameState) => shown(foes(state)[0]!);
+    expect(marks(s)).toEqual({ echoes: 0 });
+    expect([blow(light) - blow(s), blow(hard) - blow(s)]).toEqual([Math.floor(took(s, light) / 2), Math.floor(took(light, hard) / 2)]);
+    expect(took(light, hard)).toBeGreaterThan(took(s, light));
+    // The others heard nothing, and a lighter hit after it adds nothing.
+    expect(foes(hard).slice(1).map(shown)).toEqual(foes(s).slice(1).map(shown));
+    expect(marks(end(hard))).toEqual({ echoes: 0 });
   });
 
   it("the Blue Chime rings: every foe gains Flame as your second turn starts, and as each after it does", () => {
@@ -680,7 +705,7 @@ describe("a boss in its shapes", () => {
     expect(marks(risen)).toHaveProperty("rising");
     expect(hps(play(risen, "play:4"))).toEqual(hps(risen));
     // Regression (a test player, 2026-12-23): the sign said nothing hurts it, and Fishhook's Bleeding took 14 from it and 11 more as it moved.
-    expect(plateOf(risen)["rising"]).toMatch(/^Only Bleeding hurts it /);
+    expect(plateOf(risen)["rising"]).toMatch(/only Bleeding hurts it, and nothing you set/);
     const bled = structuredClone(risen);
     for (const e of foesOf(bled)) e.statuses.bleeding = 4;
     expect(hps(end(bled))).toEqual(hps(risen).map((n) => n - 4));
@@ -698,11 +723,11 @@ describe("a boss in its shapes", () => {
 
   // Regression (a first player, 2026-12-22): Dawn Chorus felled two forms of the last boss while the hand was still being drawn.
   it("is not hurt by what lands as your next turn begins, or as you draw", () => {
-    const s = laid.play(laid.fight(["chorus", "beam", ...FILL, ...FILL, ...FILL], { room: "2_beacon", foes: [1], relics: ["owl"] }), "play:1", "play:2:e1");
+    const s = laid.play(laid.fight(["chorus", "beam", ...FILL, ...FILL, ...FILL], { room: "2_beacon", foes: [1], relics: ["chart"] }), "play:1", "play:2:e1");
     const risen = laid.page(s).enemies.map((e) => e.hp);
     expect(names(s)).toEqual(["Chorister", "Chorister", "Chorister"]);
     const next = laid.play(s, "endTurn:");
-    expect(laid.hand(next)).toHaveLength(6);
+    expect(laid.hand(next)).toHaveLength(7);
     expect(laid.page(next).enemies.map((e) => e.hp)).toEqual(risen);
     expect(marks(next)).not.toHaveProperty("rising");
   });
@@ -909,6 +934,13 @@ describe("a second wave", () => {
     }
   });
 
+  // One, two or three cards a turn, always the number that left the Organist at Rest, held a fight still for fifty turns (2026-12-23).
+  it("strikes with every move of a foe whose move your cards choose", () => {
+    const chosen = Object.values(built.content.enemies).filter((e) => (e.mech?.["foes"] as readonly { is: string }[] | undefined)?.some((t) => t.is === "dial"));
+    expect(chosen.map((e) => e.name).sort()).toEqual(["Bottlecap", "Star Dial", "The Organist"]);
+    for (const e of chosen) for (const a of e.pattern.actions) expect(JSON.stringify(a), `${e.name}: ${a.name}`).toContain('"op":"attack"');
+  });
+
   // Rest was told of the Organist, and a guest's Sea Wall felled the one before him as the turn ended: he came with Bass, for 37 (2026-12-22).
   it("says of one that turns with each card what it comes with on the next, and what if your turn's end brings it", () => {
     const eels = down(play(down(fight("2_organ", Array.from({ length: 20 }, () => "flash"), { hp: 500 })), "play:1:e1", "endTurn:"));
@@ -940,7 +972,7 @@ describe("a second wave", () => {
     expect(plateOf(s)["next"]).toMatch(/^When the Precentor falls, the others leave and 3 more Choristers \(\d+ health each\) come, and strike at once if this falls on your turn, not if it bleeds out on its own\./);
     const after = play(s, "play:1:e1");
     expect(names(after)).toEqual(["Chorister", "Chorister", "Chorister"]);
-    expect(plateOf(after)["rising"]).toContain("Only Bleeding hurts it");
+    expect(plateOf(after)["rising"]).toContain("only Bleeding hurts it");
   });
 
   it("comes with Flame while your lantern is dark, as those before it did", () => {

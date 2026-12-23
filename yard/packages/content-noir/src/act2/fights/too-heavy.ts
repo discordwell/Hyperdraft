@@ -42,7 +42,7 @@ export const tooHeavy: Fight = {
     }),
     // Turned round: the gap in the rail is on Augie's side, and the crate where the two sit.
     place: { plate: "bg/case/too_heavy", mirror: true, ways: [] },
-    opening: { who: { by: "person", person: TOOMEY }, says: "Throw your hat in too. I mean it." },
+    opening: null,
     people: [{ who: TOOMEY, at: 0.085 }],
     enemies: [slot(SITTER), slot(SITTER)],
     waves: [],
@@ -67,7 +67,7 @@ export const tooHeavy: Fight = {
   leads: [
     {
       def: { id: leadId("a2_45_too_heavy"), act: 2, kind: "pool", title: "Too Heavy", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: HEAVY }, reads: [] },
-      says: "They're clearing the Cut tonight, and Peg Toomey's boat is the last one out. It holds forty. There's ninety on the dock.",
+      says: "They're clearing the Cut tonight. Peg Toomey's boat holds forty, and there's ninety on the dock.",
       by: "bust/stevedore",
       story: { channel: "door", circles: ["cut", "river"] },
     },
@@ -75,7 +75,7 @@ export const tooHeavy: Fight = {
   spot: { district: "cut", spot: [0.65, 0.85] },
   story: {
     speaker: "bust/stevedore", knows: ["cut", "river"],
-    cracked: ["Ninety across. The piano didn't make it. Nobody misses it but the Kowalskis."],
+    cracked: [],
     hands: {},
   },
 };

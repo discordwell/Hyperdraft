@@ -7,7 +7,7 @@
 
 | File | What is in it |
 |---|---|
-| `own.md` | the game's one tension, and what it does its own way in place of the starter's counts. Written before the cards |
+| `own.md` | his message, whole; then the game's one tension, and what it does its own way in place of the starter's counts. Written before the cards |
 | `game.json` | its name, address and what the harness should know of it |
 | `content/index.ts` | cards, foes, fights, relics, statuses, the map, the economy, and the rule of its own |
 | `content/events.ts` | the stops where nobody fights: a choice, its price, what it gives |
@@ -73,14 +73,15 @@ help them:
 
 - the title begins a run at `data-control="new-regular"` and `"new-hard"`;
 - a control that takes an action says so, `data-action-key="<key>"`. What has none, a drag on a canvas, is taken by the page's hook;
-- the pack gives a door to its fight, `game.content.door` with `forecast` and `value` (`games/broadside/rules/fight-door.ts`). A player then looks an
+- the pack gives a door to its fight, `game.content.door` with `forecast` and `value` (`packages/run/src/fight-door.ts`). A player then looks an
   action ahead. With none, players pick at random and die in the first act;
 - its own two players are `pilots` in `players/run.ts`, `{ looks: (seed) => (s) => key, knows: (seed) => (s) => key }` (`loops/heads.ts`): one that
   chooses as a newcomer does, by looks, and one that knows what things are worth. Write both with the first table of the game's balance: the
-  first act is set by the first, the last by the second. The second walks the later acts here. A single `pilot()` is read as the second.
+  first act is set by the first, the last by the second. Both walk here, and what each won is said: he lies between them. Until a game on
+  `packages/run` has its own, that package lends it two. A single `pilot()` is read as the second.
 
 `pnpm play`, `sim:runs` and `gfx:hand` read core's rules and refuse it by name: it brings players of its own (`games/broadside/players/`).
-`node loops/own-walk.ts --game X` is its sixty runs alone, in half a minute.
+`node loops/own-walk.ts --game X` is these runs alone, in a minute or two.
 
 ## A run that outlives its build
 

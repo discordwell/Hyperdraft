@@ -1,4 +1,4 @@
-// Whoever went down the hole meets one of the undercity again, once, later in the run: a picture with a sign, that asks
+// Whoever went down the hole meets one of the undercity again, once, later in the run: a picture, that asks
 // nothing and does nothing. Which one is the seed's, among those she met there and not the one who came up with her:
 //
 // - the worms, in Act 2's first Shop, among the customers;
@@ -11,25 +11,24 @@
 import type { ReactNode } from "react";
 import type { CardFaceView, Game, GameState, Observation } from "../../../packages/core/src/index.ts";
 import { offerView } from "../../../packages/core/src/index.ts";
-import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import type { PartKey } from "../content/keys.ts";
 import { fight, part } from "../content/keys.ts";
 import type { Figure } from "./quits.tsx";
-import { FIGURES, SIGN, Standing } from "./quits.tsx";
+import { FIGURES, Standing } from "./quits.tsx";
 import type { SkateObs, Trace } from "./shape.tsx";
 import { mechOf } from "./shape.tsx";
 import { faceOf } from "./table.tsx";
 
 type Who = Trace["who"];
 
-/** Each of them: the fight she met it in, the part it comes up as, its figure, how tall it stands (a share of the page's height), and its sign. */
-const BACK: Readonly<Record<Who, { readonly met: string; readonly quits?: PartKey; readonly figure: Figure; readonly tall: number; readonly says: string }>> = {
-  worms: { met: "a1-under-robe", quits: "can_of_worms", figure: FIGURES.handful, tall: 0.2, says: "Just browsing" },
-  lost: { met: "a1-under-hush", quits: "finders_keepers", figure: FIGURES.lost, tall: 0.3, says: "Yours?" },
-  inspector: { met: "a1-under-safety", quits: "stamp_of_approval", figure: FIGURES.inspector, tall: 0.42, says: "Not up to code" },
-  bedtime: { met: "a1-under-safety", figure: FIGURES.bedtime, tall: 0.46, says: "You're late" },
-  quiet: { met: "a1-under-hush", figure: FIGURES.quiet, tall: 0.5, says: "Shhh" },
+/** Each of them: the fight she met it in, the part it comes up as, its figure, and how tall it stands (a share of the page's height). */
+const BACK: Readonly<Record<Who, { readonly met: string; readonly quits?: PartKey; readonly figure: Figure; readonly tall: number }>> = {
+  worms: { met: "a1-under-robe", quits: "can_of_worms", figure: FIGURES.handful, tall: 0.2 },
+  lost: { met: "a1-under-hush", quits: "finders_keepers", figure: FIGURES.lost, tall: 0.3 },
+  inspector: { met: "a1-under-safety", quits: "stamp_of_approval", figure: FIGURES.inspector, tall: 0.42 },
+  bedtime: { met: "a1-under-safety", figure: FIGURES.bedtime, tall: 0.46 },
+  quiet: { met: "a1-under-hush", figure: FIGURES.quiet, tall: 0.5 },
 };
 const WHO: readonly Who[] = ["worms", "lost", "inspector", "bedtime", "quiet"];
 /** The kind of stop each of them turns up at in Act 2, the first of it she comes to. */
@@ -78,14 +77,12 @@ export function traceIn(g: Game, state: GameState, obs: Observation): Trace | nu
 
 /** Them, on the foot of a box `w` by `h`, at its left or its right, `foot` over it where something stands there; or in the row they are put in (`row`). A picture, never a control. */
 export function TurnedUp(props: { readonly o: Observation | null; readonly w: number; readonly h: number; readonly side: "left" | "right" | "row"; readonly foot?: number }): ReactNode {
-  const phone = useForm() === "phone";
   const trace = (props.o as SkateObs | null)?.trace;
   if (trace === undefined) return null;
-  const { figure, tall: share, says } = BACK[trace.who];
+  const { figure, tall: share } = BACK[trace.who];
   const tall = props.h * share;
   return (
-    <div data-region="turned-up" data-who={trace.who} aria-hidden="true" className="col" style={{ ...(props.side === "row" ? { alignSelf: "center" } : { position: "absolute", [props.side]: props.w * 0.03, bottom: (props.foot ?? 0) + props.h * 0.03 }), alignItems: "center", gap: phone ? 3 : 8, pointerEvents: "none" }}>
-      <span className="display" style={{ ...SIGN, transform: "rotate(-3deg)", fontSize: phone ? "var(--fs-sm)" : "var(--fs-lg)" }}>{says}</span>
+    <div data-region="turned-up" data-who={trace.who} aria-hidden="true" style={{ ...(props.side === "row" ? { alignSelf: "center" } : { position: "absolute", [props.side]: props.w * 0.03, bottom: (props.foot ?? 0) + props.h * 0.03 }), pointerEvents: "none" }}>
       <span style={{ position: "relative" }}>
         <Standing figure={figure} tall={tall} />
         {trace.card !== undefined && (

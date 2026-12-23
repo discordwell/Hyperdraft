@@ -31,7 +31,7 @@ const caller = (c: Omit<CallerDef, "act">): CallerDef => ({ act: 2, ...c });
 
 export const act2Callers: readonly CallerDef[] = [
   caller({
-    id: "after_the_ragman", name: "The Morning After the Ragman", by: "bust/dot", says: "You slept in your hat, mister. The telephone's been ringing.", on: { act: 2, day: 1 },
+    id: "after_the_ragman", name: "The Morning After the Ragman", by: "bust/dot", on: { act: 2, day: 1 },
     ways: [
       way("sleep", "Sleep till noon", [], [{ heal: "all" }]),
       way("files", "Let Dot go through the files", [], [{ favors: [MRS_ABERNATHY, CAPTAIN_TOOMEY, EMIL_OSTROW, JUDGE_BIRDSALL, LT_STRAND] }]),
@@ -39,7 +39,7 @@ export const act2Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "docs_table", name: "Doc's Table", by: "bust/doc", says: "Sit. Not there.", needs: { hurt: true },
+    id: "docs_table", name: "Doc's Table", by: "bust/doc", at: "dayoff/rest.a2", needs: { hurt: true },
     ways: [
       way("sew", "\"Sew it up properly\"", [{ days: 1 }], [{ heal: 30 }]),
       way("needle", "\"Something for the pain\"", [{ holds: HANGOVER }], [{ heal: 30 }]),
@@ -47,7 +47,7 @@ export const act2Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "the_wrong_coat", name: "Somebody Else's Coat", by: "bust/nightbird", says: "One of these is yours, honey. I'm only going to turn around once.",
+    id: "the_wrong_coat", name: "Somebody Else's Coat", by: "bust/nightbird", at: "bg/case/last_call_at_the_gilded_bell",
     ways: [
       way("left", "The left pocket", [], [{ relics: 2 }, lends(coat, -50)]),
       way("right", "The right pocket", [], [gold(45)]),
@@ -55,7 +55,7 @@ export const act2Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "the_strike_fund", name: "The Strike Fund", by: "bust/shift_boss", says: "Whatever you can stand, Sloane. The hat's been round twice.",
+    id: "the_strike_fund", name: "The Strike Fund", by: "bust/shift_boss", at: "bg/case/the_women_at_the_gate",
     ways: [
       way("fifty", "Put in fifty", [gold(50)], [lends(local, 72)]),
       way("line", "Put in a day on the line", [{ days: 1 }], [{ favors: [LOCAL_12] }, { heal: 10 }]),
@@ -63,7 +63,7 @@ export const act2Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "miss_toole_trades", name: "Miss Toole Proposes a Trade", by: "bust/miss_vera_toole", says: "That one, Sloane. You don't know how to use it.",
+    id: "miss_toole_trades", name: "Miss Toole Proposes a Trade", by: "bust/miss_vera_toole", at: "bg/case/closing_time_at_the_anchor",
     ways: [
       way("give", "Give it to her", [{ card: "best" }], [{ relics: 3 }]),
       way("cut", "\"Cut you for it\"", [{ card: "any" }], [{ cards: "any", better: true }]),
@@ -71,7 +71,7 @@ export const act2Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "ostrows_studio", name: "Ostrow's Studio", by: "bust/ostrow", says: "I can print anything twice. Even you.",
+    id: "ostrows_studio", name: "Ostrow's Studio", by: "bust/ostrow", at: "bg/case/glass_plates",
     ways: [
       way("print", "Pay him for a print", [gold(45)], [{ work: "copy" }]),
       way("sit", "Sit for a portrait", [{ days: 1 }], [{ work: "upgrade", n: 2 }]),
@@ -79,7 +79,7 @@ export const act2Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "the_company_tonic", name: "The Company Doctor's Tonic", by: "bust/company_doctor", says: "All the men take it. Sign here, and here.",
+    id: "the_company_tonic", name: "The Company Doctor's Tonic", by: "bust/company_doctor", at: "bg/case/the_women_at_the_gate", says: "All the men on the deep shift take it.",
     ways: [
       way("drink", "Drink it, and sign", [{ holds: STATEMENT }], [{ heal: "all" }, { maxHp: 8 }]),
       way("doc", "Take the bottle to Doc", [], [{ exhibit: TONIC_BOTTLE }], "In Act 3 it is one symbol already served on Ashworth."),
@@ -87,7 +87,7 @@ export const act2Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "the_headline", name: "The Headline", by: "bust/june", says: "Give me a name, Sloane, or I'll give you one.",
+    id: "the_headline", name: "The Headline", by: "bust/june", at: "bg/case/stop_press",
     ways: [
       way("picture", "\"Name and picture\"", [], [lends(picture, 36)]),
       way("out", "\"Keep me out of it\"", [], [lends(quiet, 40)]),

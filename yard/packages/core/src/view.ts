@@ -305,6 +305,12 @@ function apply(v: MView, ev: GameEvent, table: StatusTable): void {
         if (s !== undefined) s.placed = ev.after;
       }
       return;
+    case "unplaced":
+      if (enc !== null) {
+        const s = stepOf(enc, ev.step);
+        if (s !== undefined) s.placed = ev.after;
+      }
+      return;
     case "stepFilled":
       if (enc !== null && !ev.optional) {
         const s = stepOf(enc, ev.step);

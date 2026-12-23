@@ -1,9 +1,9 @@
 // An Observation as plain text for a person or a model player (bible part 3
 // Tier 2). Unit: protocol (U7).
 
-import type { BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceCardView, FenceView, HandCardView, HubView, IntentView, IntroData, Observation, OfferedFaceView, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words, ThingView } from "@yard/core";
+import type { AnswerView, BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceCardView, FenceView, HandCardView, HubView, IntentView, IntroData, Observation, OfferedFaceView, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words, ThingView } from "@yard/core";
 import { andList, answerThing, beatWord, blockWord, cagedWord, cardLabel, cardsForSale, goldBounds, goldText, healthWord, heroHealthWord, joinedLine, midSentence, moneyWord, payWithoutZero, pluralOf, relicWord, ruleCited, secondWhen, statusNameIn, statusSaid, studyBackWord, thingSaid, UNKNOWN_STOP, exhibitSaid } from "@yard/core";
-import { actionNames, foeName, hubName, vocabularyOf } from "./names.ts";
+import { actionNames, foeName, hubName, settingLine, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
 import type { NamedAction } from "./names.ts";
 
@@ -165,6 +165,15 @@ function byThen(i: IntentView, table: StatusTable, w: Pick<Words, "statusCounts"
   return [...new Set(i.parts.flatMap((p) => (p.part === "hit" ? p.byThen.map((b) => `${b.on === "you" ? "your" : "its"} ${said(b.status, b.stacks)}`) : [])))];
 }
 
+/** What stops his move, after it: " (a boot stops it)"; "" when nothing does. Said for a hidden intent too, as the slot shows on the page. */
+function stoppedBy(a: AnswerView | undefined, w: Words): string {
+  if (a === undefined) return "";
+  const thing = answerThing(a, w), cannot = a.open ? "" : ", and you cannot now";
+  if (a.symbol !== null && a.does !== undefined) return ` (${thing}: ${a.does.name.toLowerCase()}${cannot})`;
+  const orCard = a.symbol === null && a.cards.length > 0 ? `${a.afford ? "" : ", which you have not got"}; so does the dearest card in your hand, for him to keep` : null;
+  return ` (${thing} ${a.symbol === "lips" ? "stop" : "stops"} it${orCard ?? cannot})`;
+}
+
 /**
  * "intends Bite 2", with the statuses its hit counts that differ from the
  * screen's (rule 47); an action that would do nothing now is named with why
@@ -172,8 +181,8 @@ function byThen(i: IntentView, table: StatusTable, w: Pick<Words, "statusCounts"
  * pilot 1, wording 3); a Scene without a pattern, or Quiet, does nothing;
  * under V34f an enemy's intent is hidden.
  */
-function intent(i: IntentView | null, hidden: boolean, names: Vocabulary, plainEnd: string | null = null): string {
-  if (hidden) return "intent hidden";
+function intent(i: IntentView | null, hidden: boolean, names: Vocabulary, plainEnd: string | null = null, answer?: AnswerView): string {
+  if (hidden) return `intent hidden${stoppedBy(answer, names.words)}`;
   if (i === null) return "does nothing";
   // A move lost, in the game's words for it (Words.hesitates, HG): "loses its next move".
   if (i.hesitate && names.words.hesitates !== undefined) return names.words.hesitates;
@@ -183,7 +192,7 @@ function intent(i: IntentView | null, hidden: boolean, names: Vocabulary, plainE
   if (i.nothing !== null) return `“${i.text}” does nothing now${i.nothing === "noEffect" && plainEnd !== null ? ` ${plainEnd}` : ""}: ${nothing(i.nothing, names.words)}${ruleCited(names.words, "rule 155")}`;
   // The intent's text already carries its numbers ("Two Swings 7x2"); "The Peacoat arrives" reads "intends the Peacoat arrives".
   const counts = byThen(i, names.statuses, names.words);
-  return `intends ${midSentence(i.text)}${counts.length === 0 ? "" : ` (counts ${counts.join(" and ")} by then${names.words.ruleNumbers ? ", rule 47" : ""})`}${i.answer === undefined ? "" : i.answer.symbol !== null && i.answer.does !== undefined ? ` (${answerThing(i.answer, names.words)}: ${i.answer.does.name.toLowerCase()}${i.answer.open ? "" : ", and you cannot now"})` : ` (${answerThing(i.answer, names.words)} ${i.answer.symbol === "lips" ? "stop" : "stops"} it${i.answer.symbol === null && i.answer.cards.length > 0 ? `${i.answer.afford ? "" : ", which you have not got"}; so does the dearest card in your hand, for him to keep` : i.answer.open ? "" : ", and you cannot now"})`}${i.second === undefined ? "" : `; ${secondWhen(i.second.when, i.second.step, i.second.but)} and it is ${midSentence(i.second.text)} instead`}`;
+  return `intends ${midSentence(i.text)}${counts.length === 0 ? "" : ` (counts ${counts.join(" and ")} by then${names.words.ruleNumbers ? ", rule 47" : ""})`}${stoppedBy(answer, names.words)}${i.second === undefined ? "" : `; ${secondWhen(i.second.when, i.second.step, i.second.but)} and it is ${midSentence(i.second.text)} instead`}`;
 }
 
 function step(s: StepView | OptionalStepView, n: string, open: boolean): string {
@@ -276,6 +285,7 @@ function marks(h: HandCardView, v: EncounterView): string {
   const out: string[] = [];
   if (h.miss === "misses") out.push("[misses this turn]");
   if (h.miss === "paid") out.push(`[marked to miss: +${v.drinking.relief.missPaid} energy to hit]`);
+  if (h.health !== undefined) out.push(`[you are short of energy: playing it takes ${h.health} health too]`);
   if (h.deadSymbols.length > 0) out.push(`[dead symbols: ${h.deadSymbols.join(", ")}${v.drinking.relief.deadSpendsWild ? "; spends as 1 wild" : ""}]`);
   if (h.struck !== undefined) out.push(`[dead this turn: ${h.struck.join(", ")}]`);
   return out.length === 0 ? "" : ` ${out.join(" ")}`;
@@ -295,6 +305,12 @@ export function movesLine(m: MovesView): string {
       : `${m.then.order.map((n, i) => mark(n, m.opener.length + i)).join(", ")}${m.then.order.length === 1 ? " every turn" : " over and over"}`;
   const tail = m.instead !== undefined ? `; this turn ${m.instead} instead` : m.then.kind === "pick" || listed.length === 0 ? "" : m.next === undefined ? "; which is next is not seen" : "";
   return `Moves: ${opener.length === 0 ? "" : `${opener.join(", ")} once, then `}${rest}${tail}`;
+}
+
+/** What your next turn finds gone, where it is not the hits past Block alone: Bleeding a move lays on you, a price of the turn, less what heals you (Mothlight's lead, 2026-12-23: 32 said, 34 lost). */
+function lostInAll(v: EncounterView, w: Words): string {
+  const { lost, afterBlock, unknown } = v.incoming;
+  return lost === afterBlock || lost < 0 ? "" : `; ${unknown.length > 0 ? "at least " : ""}${lost} ${heroHealthWord(w)} lost by your next turn`;
 }
 
 /** " (18 from the Lit Stick in your hand)": what of the coming hits your own hand does as the turn ends; "" with none. */
@@ -347,7 +363,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     const who = foeName(e, everyone, w, e.cast === null ? e.name : `${e.cast} (${e.name})`);
     // Rule 54 (2026-12-06, BRIEF 5.8): one just in sits out this enemy turn, and its intent is its move in the one after.
     // V34f hides every enemy's intent; a module may hide one enemy's (ask T3-contract 6).
-    const shown = intent(e.intent, v.intentsHidden || e.intentHidden === true, names, plainEnd);
+    const shown = intent(e.intent, v.intentsHidden || e.intentHidden === true, names, plainEnd, e.answer);
     const move = e.justIn ? `just in, does not act this turn${rule(w, 54)}; next turn: ${shown}` : shown;
     // A foe that is a creature with a body of its own ("1/5"; core mechanic.ts `foeBody`) is said by it, and by its Block
     // only with some; one no card can touch, by neither.
@@ -383,7 +399,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   });
   const unnamed = hidden.length > named.length ? ", and what the hidden intents bring" : "";
   // Without Block the sum of the foes' numbers is nobody's: the module's lines say what will reach the hero.
-  if (uses("block")) lines.push(allHidden && v.enemies.length > 0 && named.length === 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}${fromHand(v)}, ${v.incoming.afterBlock} ${w.incomingAfter ?? "after Block"}${plainEnd === null ? "" : ` ${plainEnd}`}${named.length === 0 ? "" : `; ${named.join("; ")}`}${unnamed}`);
+  if (uses("block")) lines.push(allHidden && v.enemies.length > 0 && named.length === 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}${fromHand(v)}, ${v.incoming.afterBlock} ${w.incomingAfter ?? "after Block"}${plainEnd === null ? "" : ` ${plainEnd}`}${named.length === 0 ? "" : `; ${named.join("; ")}`}${unnamed}${plainEnd === null ? lostInAll(v, w) : ""}`);
   // Each module's own lines (core mechanic.ts narrate), as the observation carries them.
   for (const l of v.mechLines ?? []) lines.push(l);
   if (v.job !== undefined) lines.push(`${v.job.name}. ${v.job.says}`);
@@ -496,7 +512,7 @@ function mapHubLines(hub: BoardView["hub"], named: readonly NamedAction[], deck:
  */
 function settingLines(settings: BoardView["settings"]): string[] {
   if (settings === undefined) return [];
-  return ["You can set these as often as you like, typed as each reads:", ...settings.map((x) => `  ${x.name}${x.now === undefined ? "" : ` (${x.now})`}`)];
+  return ["You can set these as often as you like, typed as each reads:", ...settings.map((x) => `  ${settingLine(x)}`)];
 }
 
 /**
@@ -519,7 +535,8 @@ function hiddenAhead(m: MapView): number {
         grew = true;
       }
   }
-  return m.stops.filter((s) => s.kind === UNKNOWN_STOP && s.been === undefined && reach.has(s.id)).length;
+  // One a module names is not hidden from this run.
+  return m.stops.filter((s) => s.kind === UNKNOWN_STOP && s.name === undefined && s.been === undefined && reach.has(s.id)).length;
 }
 
 /**
@@ -583,6 +600,7 @@ export function mapLines(m: MapView, w: Pick<Words, "money" | "relic" | "unknown
   // What a hidden stop may hold, where the game says it (ask beast T7-unknown-ahead), so a route through one is planned.
   const may = w.unknownHolds === undefined ? "" : `: ${hidden === 1 ? "it" : "each"} may be ${w.unknownHolds}`;
   if (hidden > 0) lines.push(`  ${hidden} ${hidden === 1 ? "stop is" : "stops are"} ${(m.kinds[UNKNOWN_STOP] ?? "unknown").toLowerCase()} until reached${may}.`);
+  if (m.owes !== undefined) lines.push(...m.owes.map((x) => `  ${x}`));
   return lines;
 }
 

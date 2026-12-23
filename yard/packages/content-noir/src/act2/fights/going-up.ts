@@ -34,7 +34,7 @@ export const goingUp: Fight = {
     id: GOING_UP, name: "Going Up", act: 2, tier: "normal", street: false,
     mech: says("The car holds three. Drop a man, and the doors open for the next one.", "One off, one on", { rule: { id: "coat", who: FITCH, step: IN_HIS_COAT, less: DOWN } }),
     place: { plate: "bg/case/going_up", mirror: false, ways: [] },
-    opening: { who: { by: "person", person: CLEO }, says: "Step in or step off." },
+    opening: null,
     people: [{ who: CLEO, at: { x: 0.035, lift: 0.05 } }],
     enemies: [slot(CLERK), slot(FITCH), slot(BOUNCER, ELEVENTH)],
     waves: [wave([slot(PRECINCT_DICK)], null), wave([slot(TORPEDO)], null), wave([slot(TORPEDO)], null), wave([slot(TORPEDO)], null), wave([slot(TORPEDO)], null)],
@@ -53,7 +53,7 @@ export const goingUp: Fight = {
   leads: [
     {
       def: { id: leadId("a2_43_going_up"), act: 2, kind: "pool", title: "Going Up", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: GOING_UP }, reads: [] },
-      says: "Alderman Fitch carries it in his coat, and he never takes the stairs. I run his elevator.",
+      says: "Alderman Fitch carries the mayor's payroll in his coat, and he never takes the stairs.",
       by: "bust/nell",
       story: { channel: "phone", circles: ["hill", "precinct"] },
     },
@@ -61,8 +61,7 @@ export const goingUp: Fight = {
   spot: { district: "lantern_row", spot: [0.55, 0.28] },
   story: {
     speaker: "bust/nell", knows: ["hill", "precinct"],
-    cracked: ["Every man the mayor pays. Fitch kept the list in with his cigars."],
-    passed: ["Every man the mayor pays. Fitch kept the list in with his cigars."],
+    cracked: [],
     hands: {},
   },
 };

@@ -282,11 +282,11 @@ function Key({ map }: { readonly map: MapView }) {
 }
 
 /** What the lantern does for the way ahead: what it shows of the dark water, and what its own dark costs past Act 1. Nothing where neither is so. */
-export function lightSaid({ lit, act, road: { reach, never }, dark, all }: { readonly lit: number; readonly act: number; readonly road: Pick<RoadView, "reach" | "never">; /** There is dark water ahead. */ readonly dark: boolean; /** The light reaches the beacon. */ readonly all: boolean }): string | null {
+export function lightSaid({ lit, act, road: { reach, never, short }, dark, all }: { readonly lit: number; readonly act: number; readonly road: Pick<RoadView, "reach" | "never" | "short">; /** There is dark water ahead. */ readonly dark: boolean; /** The light reaches the beacon. */ readonly all: boolean }): string | null {
   if (lit > 0) return !dark ? null : all ? "Your lantern shows all the water to the beacon." : `Your lantern shows the next ${reach} rows.`;
   if (never) return null;
   const lights = `Win with 1 energy left and it ${dark ? "shows what waits in the dark water" : "is lit"}.`;
-  return act > 1 ? `Your lantern is out. ${darkShort}. ${lights}` : dark ? `Your lantern is out. ${lights}` : null;
+  return act > 1 ? `Your lantern is out. ${darkShort(short)}. ${lights}` : dark ? `Your lantern is out. ${lights}` : null;
 }
 
 /** What the lantern shows, and what waits in the fights ahead. */
