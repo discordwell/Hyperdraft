@@ -4,10 +4,9 @@
 
 import { p as C } from "../../skin/palette.ts";
 import type { Contact, Mark } from "./blows.ts";
-import { MARKED } from "./blows.ts";
 import type { Pt } from "./measure.ts";
 import { TAU, along, clamp, lerp, smooth } from "./measure.ts";
-import type { Actor, Scene } from "./scene.ts";
+import type { Scene } from "./scene.ts";
 import type { G } from "./skin-paint.ts";
 import { DOOM, LOSS, WATER, armOf, late, tentacle } from "./skin-paint.ts";
 
@@ -85,20 +84,18 @@ export function burst(g: G, c: Contact, clock: number): void {
 }
 
 /** The mark a blow leaves, sore and gone again after a while: two rows of teeth that face each other, a row of round suckers, or one long weal. */
-export function mark(g: G, a: Actor, q: Mark, clock: number): void {
+function mark(g: G, q: Mark, clock: number): void {
   const t = clock - q.at;
-  const on = clamp(t / 0.05) * (1 - smooth(MARKED * 0.6, MARKED, t)) * clamp(a.fade);
+  const on = clamp(t / 0.05) * (1 - smooth(q.secs * 0.6, q.secs, t));
   if (on < 0.02) return;
-  const r = (15 + 17 * q.k) * Math.min(1, a.h / 150 + 0.3);
+  const { r } = q;
   const n = Math.round(3 + 3 * q.k);
   const at = (i: number): number => (i / (n - 1)) * 2 - 1;
-  const c = Math.cos(a.rot);
-  const s = Math.sin(a.rot);
-  const [x, y] = [q.x * a.f * a.w, q.y * a.h];
+  const p = q.on();
   g.save();
   g.globalAlpha *= on;
-  g.translate(a.x + x * c - y * s, a.y + x * s + y * c);
-  g.rotate(a.rot + q.rot);
+  g.translate(p.x, p.y);
+  g.rotate(p.rot);
   for (const [col, by] of [[LOSS, 1.75], [DOOM, 1]] as const) {
     g.fillStyle = col;
     g.beginPath();
@@ -149,11 +146,42 @@ export function paintLimb(g: G, s: Scene): void {
   }
 }
 
+/** A sheet of its own, on which the marks are cut to the body they are on. */
+let sheet: G | null = null;
+function sheetOf(): G | null {
+  const canvas = document.createElement("canvas");
+  // A small one is kept off the graphics card, and what is on the card would have to be fetched for it.
+  canvas.width = canvas.height = 512;
+  return canvas.getContext("2d");
+}
+
+/** The marks on one body, cut to it as it is drawn now. */
+function marks(g: G, s: Scene, from: HTMLCanvasElement, all: readonly Mark[]): void {
+  sheet ??= sheetOf();
+  if (sheet === null) return;
+  const at = all.map((q) => ({ ...q.on(), r: q.r * 1.7 }));
+  const x = Math.min(...at.map((q) => q.x - q.r));
+  const y = Math.min(...at.map((q) => q.y - q.r));
+  const w = Math.max(...at.map((q) => q.x + q.r)) - x;
+  const h = Math.max(...at.map((q) => q.y + q.r)) - y;
+  const k = g.canvas.height / s.m.H;
+  const [W, H] = [Math.ceil(w * k), Math.ceil(h * k)];
+  const { canvas } = sheet;
+  if (canvas.width < W) canvas.width = W;
+  if (canvas.height < H) canvas.height = H;
+  sheet.setTransform(1, 0, 0, 1, 0, 0);
+  sheet.clearRect(0, 0, canvas.width, canvas.height);
+  sheet.setTransform(k, 0, 0, k, -x * k, -y * k);
+  for (const q of all) mark(sheet, q, s.clock);
+  sheet.globalCompositeOperation = "destination-in";
+  const by = from.height / s.m.H;
+  sheet.drawImage(from, x * by, y * by, w * by, h * by, x, y, w, h);
+  sheet.globalCompositeOperation = "source-over";
+  g.drawImage(canvas, 0, 0, W, H, x, y, W / k, H / k);
+}
+
 /** Everything of the blows that goes over the animals. */
 export function paintBlows(g: G, s: Scene): void {
-  for (const [id, all] of s.blows.marks) {
-    const a = s.actor(id);
-    if (a !== undefined && !a.gone) for (const q of all) mark(g, a, q, s.clock);
-  }
+  if (s.bodies !== null) for (const [id, all] of s.blows.marks) if (s.actor(id)?.gone === false) marks(g, s, s.bodies, all);
   for (const c of s.blows.contacts) burst(g, c, s.clock);
 }

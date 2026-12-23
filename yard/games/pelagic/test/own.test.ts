@@ -473,13 +473,13 @@ describe("the Hairy Crab's Wavers", () => {
 });
 
 describe("The One That Hasn't Eaten", () => {
-  it("gets 8 health for each of hers it sinks, and nothing for one who sinks by her own doing", () => {
+  it("gets 7 health for each of hers it sinks, and nothing for one who sinks by her own doing", () => {
     const w = new Water({ hunt: "a3-unfed", floor: ["krill", "goatfish", "ghost"], hand: ["krill", "krill", "krill", "krill"] });
     for (let i = 0; i < 4; i++) w.cast("krill");
     w.es.enc.enemies[0]!.hp -= 20;
     expect([w.floor.length, w.dealt, own(w).count]).toMatchObject([6, 20, { n: 0, what: "health gained" }]);
     const heard = saidAs(w, () => w.end([["goatfish", "g>h"], ["ghost", "g>h2"]]));
-    expect([w.dealt, own(w).count!.n, own(w).figure, heard.filter((x) => /^The hunter eats (Whisk|Ghost) /.test(x)).length]).toEqual([4, 16, 2, 2]);
+    expect([w.dealt, own(w).count!.n, own(w).figure, heard.filter((x) => /^The hunter eats (Whisk|Ghost) /.test(x)).length]).toEqual([6, 14, 2, 2]);
   });
 
   // Regression (two players by hand, 2026-12-23): at full health it was fed for nothing, so whoever sank early cost her nothing.
@@ -487,7 +487,7 @@ describe("The One That Hasn't Eaten", () => {
     const w = new Water({ hunt: "a3-unfed", floor: ["goatfish", "ghost"] });
     const { hp, maxHp } = w.es.enc.enemies[0]!;
     w.end([["goatfish", "g>h"], ["ghost", "g>h2"]]);
-    expect([w.es.enc.enemies[0], own(w).count!.n]).toMatchObject([{ hp: hp + 16, maxHp: maxHp + 16 }, 16]);
+    expect([w.es.enc.enemies[0], own(w).count!.n]).toMatchObject([{ hp: hp + 14, maxHp: maxHp + 14 }, 14]);
   });
 });
 
@@ -756,12 +756,47 @@ describe("Auntie Glim", () => {
     expect([own(w).count, own(w).turned]).toMatchObject([{ n: 1, what: "health to go" }, null]);
     // The one whose strike puts it out comes home.
     const last = w.follower("rockfish").id;
-    expect(endAhead(w.es, `${last}:s`)).toMatchObject({ enters: [], own: { turned: 4, now: "Her light is out." } });
+    expect(endAhead(w.es, `${last}:s`)).toMatchObject({ enters: [], own: { turned: 4, now: "Her light is out: she strikes three times more this turn." } });
     w.end([["rockfish", "s"]]);
     expect(w.floor).toEqual(["krill 1/1", "rockfish 5/5", "grouper 4/5"]);
     expect([w.kin, inside(w), fallView(w.es, w.s).arrivals, comes(w)]).toEqual([[], [["Whisk", true]], [], [8, 10, 4]]);
     w.end();
     expect(comes(w)).toEqual([14, 7, 5]);
+  });
+
+  // Four careful players put her light out with everybody at once and paid next to nothing for it (2026-12-23).
+  it("strikes three times more in the turn her light goes out, told before the turn ends; who struck is not there to guard, and who stayed at home is", () => {
+    const w = alone(toGo(new Water({ hunt: "boss-2", floor: ["grouper^9", "rockfish^9"] }), 5));
+    const [striker, idle] = w.s.followers.map((f) => f.id) as [number, number];
+    const lit = comes(w);
+    const dark = comes(w, parsed(`${striker}:s`));
+    expect([own(w).later, lit.length, dark.slice(0, lit.length), dark.length]).toEqual([expect.stringContaining("she strikes three times more"), 2, lit, 5]);
+    // Whoever puts it out swims home, and is on no guard this turn.
+    const all = endAhead(w.es, `${striker}:s,${idle}:s`)!;
+    expect([all.reaches, all.met]).toEqual([dark.reduce((n, x) => n + x, 0), []]);
+    const kept = `${striker}:s,${idle}:g>h4`;
+    const home = endAhead(w.es, kept)!;
+    expect([home.met.map((m) => m.follower), home.reaches]).toEqual([[idle], all.reaches - dark[3]!]);
+    const before = w.hurt;
+    w.take({ t: "endTurn", payload: kept });
+    expect(w.hurt - before).toBe(home.reaches);
+    // From the next turn she frenzies, and strikes three times and no more.
+    expect(comes(w)).toHaveLength(3);
+  });
+
+  it("strikes in the dark in the turn a trick puts her light out too, and not on turn 1", () => {
+    const w = alone(toGo(new Water({ hunt: "boss-2", hand: ["nip"] }), 1));
+    const lit = comes(w).length;
+    w.cast("nip", { at: "hunter" });
+    expect([lit, comes(w).length, own(w).now]).toEqual([2, 5, "Her light is out: she strikes three times more this turn."]);
+    const ahead = endAhead(w.es, "")!.reaches;
+    const before = w.hurt;
+    expect(w.end().hurt - before).toBe(ahead);
+    expect([comes(w).length, own(w).now]).toEqual([3, "Her light is out."]);
+    const quiet = alone(toGo(new Water({ hunt: "boss-2", hand: ["nip"], first: "set" }), 1));
+    quiet.cast("nip", { at: "hunter" });
+    expect([own(quiet).now, comes(quiet), endAhead(quiet.es, "")!.reaches]).toEqual(["Her light is out.", [], 0]);
+    expect(comes(quiet.end())).toHaveLength(3);
   });
 
   // Regression (who played her by hand, 2026-12-22): a fry that joins the strike was "one of yours 9" as she closed her mouth on it, and one that came out on to a full floor sank unsaid.

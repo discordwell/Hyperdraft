@@ -423,7 +423,7 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "cannibal"; readonly each: number; readonly most: number }
   | { readonly word: "bites" }
   | { readonly word: "sword" }
-  | { readonly word: "mouth"; readonly at: number; readonly holds: string }
+  | { readonly word: "mouth"; readonly at: number; /** How many strikes more she makes in the turn her light goes out. */ readonly answers: number; readonly holds: string }
   | { readonly word: "smallest"; readonly risen: number; readonly jets: number }
   | { readonly word: "blood"; readonly at: number; readonly kin: string; readonly more: number }
   | { readonly word: "clasp"; readonly at: number; readonly most: number; readonly holds: string }
