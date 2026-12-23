@@ -47,7 +47,7 @@ import { TAKES_CLICKS, TIP_OVER, TIP_SPARE, focusQuietly, useTip } from "../../.
 import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import type { HandKey } from "../../../packages/shell/src/ui/hand/now.ts";
 import { HAND_KEYS, takeHandKeys } from "../../../packages/shell/src/ui/hand/now.ts";
-import { keyDoes } from "./hand-keys.ts";
+import { keyDoes } from "../../../packages/shell/src/ui/hand/keys.ts";
 import { wornBy } from "./plate-signs.ts";
 import { CAGE_BODY } from "./shares.ts";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
@@ -63,7 +63,7 @@ import { slotsOf } from "../mechanics/cage/row.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import { behindCount, behindTip, lastCaseOf, moreAhead } from "./behind.ts";
 import { lensGrown, look } from "./art.tsx";
-import { CageCounts, CagePairs, CagePlate, Count, DareChips, DoorWay, Ends, NextUp, ThingLine, aimSays, asksOf, breakPreview, cardSays, endKeyStale, endKeyTaken, freeNow, nothingLeft, picksOn, playNow, shutInSays, signMarks, WARN } from "./cage.tsx";
+import { CageCounts, CagePairs, CagePlate, Count, DareChips, DoorWay, Ends, NextUp, ThingLine, aimSays, asksOf, breakPreview, cardSays, endKeyStale, endKeyTaken, freeNow, nothingLeft, picksOn, playNow, shutInSays, signMarks, WARN, barsMore } from "./cage.tsx";
 import { OfferFan } from "./offer.tsx";
 import type { Door, HisCell, Inside } from "./door.tsx";
 import { CageBars, CellGoes, CellLeft, Slammed, useCounted } from "./door.tsx";
@@ -83,13 +83,14 @@ import { Fingers, Rot, behindAt } from "./behind.tsx";
 import { FitsMark, fitsSlip } from "./slip.tsx";
 import { RaisedFace, raiseLine, raisedOf, tookPress } from "./raised.tsx";
 import type { CageTold, BeastObs, CageThing, CageView, CageTurn, GlyphName, Healed, Healer, Keys, Model, Over, PlayPreview, Shape, ThingStand } from "./shape.tsx";
-import { CONTROL, DRAWER, DROP, HERO, SIGN_GLYPH, TAKES_THING, VALUE, ZONE, lostBy, thingFigure } from "./shape.tsx";
+import { CONTROL, DRAWER, DROP, HERO, SIGN_GLYPH, TAKES_THING, VALUE, ZONE, lostBy, thingFigure, barsDrawn } from "./shape.tsx";
 import type { Signed, SignsProps } from "./signs.tsx";
 import { OnLens } from "./on-lens.tsx";
 import { OwnDoor, doorsHeld } from "./own-door.tsx";
 import { CLERKS_IN, ComesBack, CutStamp, OVER_IT, StaysNote, TimesOver, TypedKey, WishMark, clerksIn, cutOf, endsHeld, landsOn, missedBy, overAgain, Signs, sureOf, typedCard, wishOf } from "./signs.tsx";
 import { CHALK, Loud, PALETTE, TAG_ABOVE, TAG_OVER } from "./skin.tsx";
 import { floorOf, litBy } from "./skin/brush.ts";
+import { inFront } from "./skin/front.ts";
 import { chapterAct } from "./seam.ts";
 import { asWho } from "./who.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
@@ -101,7 +102,7 @@ import { RoomLight } from "./room-light.tsx";
 import { comesInDark } from "./all-along.ts";
 import { Lamps } from "./lamps.tsx";
 import { ScriptOver, inCut, GateSays } from "./script-stage.tsx";
-import { LowRoom, lowPlate } from "./low-health.tsx";
+import { Fear, lowPlate } from "./low-health.tsx";
 import { PhoneFight } from "./phone/play.tsx";
 import type { PhoneFightLayout } from "./phone/fight.tsx";
 
@@ -1484,11 +1485,11 @@ export function FigureTip(props: { readonly box: Rect; /** A card is held (`OVER
   const held = props.held === true ? OVER_IT_ATTRS : {};
   if (props.actionKey !== undefined && props.actionKey !== null)
     return (
-      <ActionButton actionKey={props.actionKey} tip={tip} attrs={{ "data-figure-tip": props.id, ...held, ...(props.thing === undefined ? {} : { "data-thing": props.thing }) }} style={{ ...box, padding: 0, minHeight: 0, minWidth: 0, background: "transparent", border: "none", zIndex: 2 }}>
+      <ActionButton actionKey={props.actionKey} tip={tip} attrs={{ "data-figure-tip": props.id, [ATTR.points]: props.id, ...held, ...(props.thing === undefined ? {} : { "data-thing": props.thing }) }} style={{ ...box, padding: 0, minHeight: 0, minWidth: 0, background: "transparent", border: "none", zIndex: 2 }}>
         <span />
       </ActionButton>
     );
-  return <div {...tip} data-figure-tip={props.id} {...held} {...(props.thing === undefined ? {} : { "data-thing": props.thing })} aria-hidden="true" style={props.wrong === true ? { ...box, cursor: "not-allowed" } : box} />;
+  return <div {...tip} data-figure-tip={props.id} {...{ [ATTR.points]: props.id }} {...held} {...(props.thing === undefined ? {} : { "data-thing": props.thing })} aria-hidden="true" style={props.wrong === true ? { ...box, cursor: "not-allowed" } : box} />;
 }
 
 /** What the bar over the hand says: a part for each thing of the fight, and how each stands. */
@@ -1740,12 +1741,20 @@ export function CagedIntents(props: { readonly cage: Rect; readonly top: number;
 export const insideOf = (l: Pick<FightLayout, "things" | "stands" | "stage">): readonly Inside[] => l.things.flatMap((t) => (t.stand === "cage" && l.stands.has(t.figure) ? [{ figure: t.figure, x: l.stands.get(t.figure)!.feet.x - l.stage.x }] : []));
 
 /**
+ * Whoever goes out over the stage to strike him, drawn once more over the cage and the cells (skin/front.ts): those are
+ * laid over the stage's picture, so everybody passed behind the bars, the cage's and the cells' (2026-12-23).
+ */
+export function InFront(props: { readonly stage: Rect }) {
+  return <canvas ref={inFront} data-in-front="" aria-hidden="true" style={{ ...at(props.stage), zIndex: 1, pointerEvents: "none" }} />;
+}
+
+/**
  * The open cage (2.4; packet 9: a steel base and top, four thick bars, his pink tag), drawn over what stands in it. While
  * a card with one play and no thing to aim at is picked up (`play`), a click on the cage plays it. `under`: a cell just
  * shut still stands in its place (door.tsx).
  */
-function OpenCage(props: { readonly keys: HisCell | null; readonly rect: Rect; readonly inside: readonly Inside[]; readonly onLands: () => void; readonly onStands: () => void; readonly heads: number; readonly play: FreePlay | null; readonly shut: boolean; readonly under: boolean; readonly tight: boolean; readonly burst: boolean; readonly tally: Tally | null }) {
-  const bars = <CageBars size={{ w: props.rect.w, h: props.rect.h }} under={props.under} onStands={props.onStands} inside={props.inside} onLands={props.onLands} tight={props.tight} burst={props.burst} />;
+function OpenCage(props: { readonly keys: HisCell | null; readonly rect: Rect; readonly inside: readonly Inside[]; readonly onLands: () => void; readonly onStands: () => void; readonly heads: number; readonly play: FreePlay | null; readonly shut: boolean; readonly under: boolean; readonly tight: boolean; readonly burst: boolean; readonly tally: Tally | null; readonly up: number; readonly more: number; readonly onRod: (step: number) => void }) {
+  const bars = <CageBars size={{ w: props.rect.w, h: props.rect.h }} under={props.under} onStands={props.onStands} inside={props.inside} onLands={props.onLands} tight={props.tight} burst={props.burst} up={props.up} more={props.more} onRod={props.onRod} />;
   const tip = useSaid(props.shut && props.keys === null ? { title: "The door shuts", line: "The door shuts on the last of them, and the fight is won." } : props.play === null ? { title: "The cage", line: "A thing runs in the moment its Fright reaches its nerve, and no card can aim at it in here. When you end the turn, the door shuts on everything in it if the bars hold." } : { title: `Play ${props.play.name}`, line: "Click to play it." }, { focusable: false });
   // The door that wins the fight, shut on what stands in the cage: the same cage with its gate to (skin/cage.ts `cell`).
   if (props.shut)
@@ -2265,8 +2274,11 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // What the turn's end does by the things' rules, and which bars count at its door: as it stands, or with the card held.
   const signsNow = shownTurn?.signs ?? [];
   const ends = endsHeld(heldPlays, signsNow);
-  // What the turn's end does to the Doorman by his own doors, drawn on him (own-door.tsx; 2026-12-22).
-  const doors = doorsHeld(heldPlays, shownTurn?.doors ?? null);
+  // What the turn's end does to the Doorman by his own doors, drawn on him (own-door.tsx; 2026-12-22) until he goes to do it:
+  // the cell drawn round him stood there empty as he struck, and he came back into it through its bars (2026-12-23).
+  const doorsOn = doorsHeld(heldPlays, shownTurn?.doors ?? null);
+  const goes = doorsOn === null ? null : thingFigure(doorsOn.on);
+  const doors = goes !== null && (m.told?.strikes === goes || m.told?.struck?.includes(goes) === true) ? null : doorsOn;
   const doorsNew = JSON.stringify(doors) !== JSON.stringify(shownTurn?.doors ?? null);
   const clerksCaught = clerksIn(cage, heldPlays);
   const barsAt = cage === null ? null : (preview ?? cage);
@@ -2443,7 +2455,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         e.preventDefault();
         act(freeAim.key);
       }}>
-      <LowRoom rect={l.stage} hp={hp} max={o.run.maxHp} />
+      <Fear hp={hp} max={o.run.maxHp} bars={cage?.bars ?? 0} />
       {lit && <RoomLit rect={{ x: l.stage.x, y: l.stage.y, w: l.stage.w, h: l.bandTop - l.stage.y }} over={drag !== null && drag.over !== null} />}
       {/* The stage takes a card with no target dropped on it. */}
       <div data-drop={DROP.stage} aria-hidden="true" style={{ ...at(l.stage), pointerEvents: "none" }} />
@@ -2499,7 +2511,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {dealt && dare !== null && <DareChips dare={dare} owed={owed} box={daresAt(l, heroModel.statuses.length, dareChips)} told={m.told?.dares ?? []} />}
       {/* Each shut thing down in its cell, what the cell pays on its tag; the open cage over what stands in it, bars in front (2.4; packet 9). */}
       <ShutCells m={m} l={l} enemyOf={enemyOf} g={played} theatre={theatre} cage={dealt ? cage : null} door={door} onDoor={setDoor} onHeard={(what) => send({ kind: "local", msg: { t: "heard", what } })} tally={tally} />
-      <OpenCage keys={hisCell(m)} rect={l.cage} inside={insideOf(l)} onLands={() => send({ kind: "local", msg: { t: "heard", what: "lands" } })} onStands={() => send({ kind: "local", msg: { t: "heard", what: "sits" } })} heads={inCage} play={freeAim} shut={shutting} under={door === "there"} tight={tight} burst={burst} tally={tally} />
+      <OpenCage keys={hisCell(m)} rect={l.cage} inside={insideOf(l)} onLands={() => send({ kind: "local", msg: { t: "heard", what: "lands" } })} onStands={() => send({ kind: "local", msg: { t: "heard", what: "sits" } })} heads={inCage} play={freeAim} shut={shutting} under={door === "there"} tight={tight} burst={burst} tally={tally} up={cage === null ? 0 : barsDrawn(cage)} more={cage === null ? 0 : barsMore(cage, preview)} onRod={(step) => send({ kind: "local", msg: { t: "heard", what: "rod", step } })} />
+      {theatre && <InFront stage={l.stage} />}
       {dealt && cage !== null && !shutting && door === null && <CagePay pays={cage.pays} preview={preview} rect={l.cage} tight={tight} burst={burst} clear={lifted !== null} />}
       {dealt && cage?.pairs !== undefined && !shutting && door === null && <CagePairs cage={cage} preview={preview} rect={l.cage} things={l.things} />}
       {dealt && cage?.oneHand !== undefined && !shutting && door === null && <RungTag room={cage.oneHand} plays={heldPlays} rect={l.cage} />}
@@ -2546,7 +2559,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           </div>
         );
       })}
-      <Signs things={signed} atDoor={atTheDoor(cage)} door={cage?.door ?? null} cage={l.cage} stage={l.stage} preview={preview} typed={typed} sure={sureOf(heldPlays)} ends={ends} endsNow={signsNow} bars={barsThen} him={{ x: hero.feet.x - hero.height * 0.3, y: hero.feet.y - hero.height, w: hero.height * 0.6, h: hero.height }} block={{ now: v?.block ?? enc.block, end: preview?.block ?? v?.block ?? enc.block }} small={smallCard} made={m.told?.made} told={m.told ?? null} pile={l.piles.discard} still={levelOf(m.shell.settings.motion) === "off"} mouth={{ x: hero.feet.x + hero.height * 0.14, y: hero.feet.y - hero.height * 0.82 }} hand={{ x: hero.feet.x + hero.height * 0.5, y: hero.feet.y - hero.height * 0.58 }} />
+      <Signs things={signed} atDoor={atTheDoor(cage, m.told ?? null)} door={cage?.door ?? null} cage={l.cage} stage={l.stage} preview={preview} typed={typed} sure={sureOf(heldPlays)} ends={ends} endsNow={signsNow} bars={barsThen} him={{ x: hero.feet.x - hero.height * 0.3, y: hero.feet.y - hero.height, w: hero.height * 0.6, h: hero.height }} block={{ now: v?.block ?? enc.block, end: preview?.block ?? v?.block ?? enc.block }} small={smallCard} made={m.told?.made} told={m.told ?? null} pile={l.piles.discard} still={levelOf(m.shell.settings.motion) === "off"} mouth={{ x: hero.feet.x + hero.height * 0.14, y: hero.feet.y - hero.height * 0.82 }} hand={{ x: hero.feet.x + hero.height * 0.5, y: hero.feet.y - hero.height * 0.58 }} />
       <ComesBack cards={givenBack(m)} from={{ x: l.cage.x + l.cage.w / 2, y: l.cage.y + l.cage.h * 0.55 }} pile={l.piles.discard} small={smallCard} stage={l.stage} rate={levelOf(m.shell.settings.motion) === "off" ? 0 : speedFactor[m.shell.settings.speed]} />
       {doors !== null && signed.filter((t) => t.x.uid === doors.on).map((t) => <OwnDoor key="own-door" doors={doors} faint={doorsNew} him={t.box} tips={lifted === null} />)}
       <CagedIntents

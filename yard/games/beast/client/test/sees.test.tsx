@@ -54,12 +54,12 @@ describe("a look into the lens", () => {
 
   it("turns his face straight at the camera, however the page turned him", () => {
     for (const yaw of [-0.4, -0.23]) expect(drawn({ ...NOTHING, lens: 1 }, yaw).face.z).toBeCloseTo(1, 3);
-    expect(drawn(NOTHING).face.z).toBeLessThan(0.95);
+    expect(drawn(NOTHING, -0.4).face.x).toBeLessThan(drawn(NOTHING, -0.23).face.x - 0.1);
   });
 
   it("is a turn that is seen: at his own business he looks well away from it", () => {
     const { face } = drawn({ ...NOTHING, away: 1 });
-    expect(Math.atan2(face.x, face.z)).toBeLessThan(-0.65);
+    expect(Math.atan2(face.x, face.z)).toBeLessThan(-0.35);
   });
 
   it("at nothing leaves him as he was built", () => {

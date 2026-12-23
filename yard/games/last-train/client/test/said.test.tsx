@@ -15,7 +15,7 @@ const words = (s: string): number => s.split(/\s+/).filter((w) => w !== "").leng
 
 describe("a fight's opening line", () => {
   it("is said for every fight the pack deals whose scene opens on a spoken line, whole, within a caption's words", () => {
-    let said = 0;
+    const said: string[] = [];
     for (const k of FIGHT_KEYS) {
       const line = story.scenes.find((s) => s.key === FIGHTS[k].scene)?.opening;
       const got = openingOf(fight(k) as string);
@@ -23,14 +23,15 @@ describe("a fight's opening line", () => {
         expect(got, k).toEqual([]);
         continue;
       }
-      said++;
+      said.push(k);
       expect(got.length, k).toBeGreaterThan(0);
       expect(got[0]!.by, k).not.toBeNull();
       expect(got.slice(1).every((b) => b.by === null), k).toBe(true);
       expect(got.map((b) => b.text).join(" "), k).toBe(line.text);
       for (const b of got) expect(words(b.text) + (b.by === null ? 0 : words(b.by)), `${k}: "${b.text}"`).toBeLessThanOrEqual(CAPTION_WORDS);
     }
-    expect(said).toBeGreaterThanOrEqual(FIGHT_KEYS.length - 2);
+    // The rest open on their picture alone.
+    expect(said).toEqual(["a1_heelers", "a1_hangman", "a2_town", "a3_devil"]);
   });
 
   it("cuts a long sentence at its comma nearest the middle", () => {

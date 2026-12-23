@@ -71,6 +71,7 @@ function security(kit: Kit) {
   chest.box(steel, 0, -15.5, 16.5, 11, 6.6, 2.4);
   chest.box(ink, 0, -15.5, 18, 6.6, 3, 1);
   const head = joint(chest, 0, 25, 3);
+  kit.face(head);
   head.box(face, 0, 0, 0, 33, 26, 28);
   for (const side of sides) {
     chest.ball(night, side * 23, 8, 0, 10, 10, 13);
@@ -163,6 +164,7 @@ function clerk(kit: Kit) {
 
   back.ball(skin, 0, 36, 4, 6, 8, 6);
   const head = joint(back, 0, 47, 7);
+  kit.face(head);
   head.ball(skin, 0, 0, 0, 15.6, 16.3, 14);
   head.box(hair, 0, 13.6, 0, 30, 7.5, 24);
   head.ball(hair, -4, 13.6, 9, 12, 3.3, 5.3, .11);
@@ -225,6 +227,7 @@ const flameBlue = coat(0x2276f5, .04, .82), ice = coat(0xafffff, .02, .84);
 // The Captain's face is entirely behind glass and a projecting circular filter.
 function respirator(kit: Kit, chest: Piece) {
   const head = kit.joint(chest, 0, 23, 4);
+  kit.face(head);
   head.box(rubber, 0, 1, 0, 39, 33, 33);
   const cap = peakedCap(kit, head, 12.8, true);
   cap.scale.set(1.21, 1.06, 1.21);
@@ -644,6 +647,7 @@ function wrongCopy(kit: Kit) {
   for (let i = 0; i < 3; i++) suit.ball(shadow, -11 + i * 2, i * 2 - 2, 23, 11 - i, 1.7, 1, -.16);
 
   const head = joint(suit, -2, 30, 5);
+  kit.face(head);
   head.ball(shadow, 0, 0, 0, 30, 23, 21);
   for (let i = 0; i < 17; i++) {
     const angle = 2 * PI * i / 17;
@@ -733,6 +737,7 @@ function labRat(kit: Kit) {
   rat.ball(fur, 6, -3, 0, 51, 38, 33, .13);
   rat.ball(white, 8, .5, 0, 49.5, 37, 33.6, .14);
   const head = joint(rat, -36, 2, 12);
+  kit.face(head);
   head.ball(white, 0, 1, 0, 26, 26, 24);
   head.shape(white, lathe([0, 0], [21, 3], [18, 11], [13, 24], [6, 37], [0, 40])
     .scale(1, 1, .78).rotateX(PI / 2 + .2), 0, -2, 3);

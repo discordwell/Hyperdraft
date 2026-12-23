@@ -19,10 +19,10 @@ import { useMoves } from "./door.tsx";
 import type { Dress } from "./dress.tsx";
 import { CellOver, DrawnBox, cellDrawn } from "./fight.tsx";
 import type { Model } from "./shape.tsx";
-import { thingFigure } from "./shape.tsx";
+import { barsDrawn, thingFigure } from "./shape.tsx";
 import { floorOf, litBy } from "./skin/brush.ts";
 import { Corridor } from "./skin/site.tsx";
-import { cagedOf, encounterOf, fightLayout, pageObs, sceneOf, standOf, standing } from "./table.tsx";
+import { cageOf, cagedOf, encounterOf, fightLayout, pageObs, sceneOf, standOf, standing } from "./table.tsx";
 
 /**
  * How much of the picture is left under a page: white in it comes to no lighter than the bare page's green was, so no
@@ -75,6 +75,7 @@ function RoomWon(props: { readonly won: Model; readonly dress: Dress | null; rea
     return [...enc.enemies, ...standing(won)].find((e) => (e.uid as unknown as number) === uid)?.enemy ?? caught.find((c) => c.uid === uid)?.enemy ?? "";
   };
   // The door that won it shut on what stands in the cage (fight.tsx).
+  const cage = cageOf(pageObs(won));
   const shut = l.things.some((t) => t.stand === "cage" && caught.some((c) => c.uid === t.uid));
   return (
     <>
@@ -84,7 +85,7 @@ function RoomWon(props: { readonly won: Model; readonly dress: Dress | null; rea
         const drawn = cell.length > 1 || enemies.some((e) => cellDrawn(look.cagePainted(look.figureArt(e)), theatre));
         return drawn && <CellOver key={cell[0]} stands={cell.map((f) => l.stands.get(f)!)} enemies={enemies} g={g} />;
       })}
-      <DrawnBox svg={(shut ? look.cell : look.cage)({ w: l.cage.w, h: l.cage.h })} w={l.cage.w} h={l.cage.h} attrs={{ "data-cage-behind": shut ? "shut" : "open" }} style={{ position: "absolute", left: l.cage.x, top: l.cage.y, zIndex: 1 }} />
+      <DrawnBox svg={shut ? look.cell({ w: l.cage.w, h: l.cage.h }) : look.cage({ w: l.cage.w, h: l.cage.h }, undefined, { up: cage === null ? 0 : barsDrawn(cage) })} w={l.cage.w} h={l.cage.h} attrs={{ "data-cage-behind": shut ? "shut" : "open" }} style={{ position: "absolute", left: l.cage.x, top: l.cage.y, zIndex: 1 }} />
     </>
   );
 }

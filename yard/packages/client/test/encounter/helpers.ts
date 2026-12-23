@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { CardUid, EncounterView } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { Screen } from "../../src/shared/app/App.tsx";
-import { CutscenePlayer } from "../../src/run/Seam.tsx";
+import { Beats } from "../../src/run/Seam.tsx";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import { BETWEEN, FIGHT } from "../../src/shared/app/parts.ts";
 import type { Store } from "../../src/shared/app/store.ts";
@@ -73,7 +73,7 @@ export function render(store: Store, frame: Frame = frameAt(1440, 900)): string 
 /** The screen and, as App lays it over all, the cutscene playing (a seam's, the notebook's, the won run's ending). */
 export function renderWithCutscene(store: Store, frame: Frame = frameAt(1440, 900)): string {
   const c = store.getSnapshot().cutscene;
-  const layers = [createElement(Screen, { key: "screen", frame }), c === null ? null : createElement(CutscenePlayer, { key: "cutscene", scene: c, next: () => store.advanceCutscene() })];
+  const layers = [createElement(Screen, { key: "screen", frame }), c === null ? null : createElement(Beats, { key: "cutscene", beat: { at: "cutscene", scene: c, again: false }, next: () => store.advanceCutscene() })];
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, ...layers));
 }
 

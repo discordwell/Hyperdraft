@@ -39,6 +39,8 @@ export const ATTR = {
   control: "data-control",
   actionKey: "data-action-key",
   moveOn: "data-move-on",
+  /** A thing that answers a pointer over it, whether or not it takes a press, by a figure's id: it is heard (audio/touch.ts), and the figure looks at it (cinema/stage.tsx). */
+  points: "data-points",
   /** A card: its uid and the zone it is drawn in (the game's word: `hand`, `bench:2`, `reward`). */
   cardUid: "data-card-uid",
   cardZone: "data-card-zone",
@@ -57,6 +59,8 @@ export const ATTR = {
   plateOf: "data-plate-of",
   /** Where the numbers that rise from a figure are born, by the figure's id: over the top edge of this element. A figure with none has them over its plate. */
   numbersOf: "data-numbers-of",
+  /** Where on a figure a blow's number stands, by the figure's id: its middle on this element's, and no wider than it. A figure with none has it as its other numbers. */
+  blowsOn: "data-blows-on",
   /** A figure's intent, by the figure's id; each chip inside it is a glyph, with the engine's number and how many times. */
   intentOf: "data-intent-of",
   /** Anything else of a game's own that goes with a figure on its way to a new place, by the figure's id, as its plate and its intent do (ui/presence.ts `useAlong`). */
@@ -508,7 +512,7 @@ export type SoundOutcome =
 /** A sound a cue asked for: by the table's id, which rule named it, its bus, and what became of it. */
 export type SoundLog = {
   readonly sound: string;
-  readonly from: "event" | "beat" | "page" | "touch";
+  readonly from: "event" | "beat" | "page" | "touch" | "far";
   readonly outcome: SoundOutcome;
   readonly bus: "effects" | "ui" | null;
   readonly replay: number;

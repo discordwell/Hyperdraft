@@ -9,8 +9,8 @@
 // table (theme/symbols.ts) filled from the same observation, so the glyph and
 // the sentence cannot say two things.
 
-import type { EncounterView, EnemyId, IfClearedView, IntentView, PartView, StatusId, Statuses, StepView, TellView } from "@yard/core";
-import { STATUSES, SYMBOLS, orList } from "@yard/core";
+import type { EncounterView, EnemyId, IfClearedView, IntentView, PartView, StatusId, Statuses, StepView, Sym, TellView } from "@yard/core";
+import { EVERYTHING, STATUSES, SYMBOLS, orList } from "@yard/core";
 import type { ChipFamily } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import type { SymbolName } from "../shared/theme/symbols.ts";
@@ -40,6 +40,8 @@ export type Chip = {
   readonly riders: readonly Rider[];
   /** Who comes in, one face for each kind. */
   readonly faces: readonly EnemyId[];
+  /** The symbols a step takes from now on, where a move turns it round. */
+  readonly takes?: readonly Sym[];
   readonly tip: TipWords;
   /** For the truth checks (e2e/displayed.ts): the hit as it lands, before Block. */
   readonly hit: { readonly perHit: number; readonly hits: number } | null;
@@ -88,6 +90,12 @@ export function rewriteLine(p: Extract<PartView, { readonly part: "rewrite" }>, 
   const asks = p.goals.map((g) => (g.goal === "symbols" ? `${g.count} of ${orList(SYMBOLS.filter((s) => g.accepts.includes(s)))}` : g.goal === "deed" ? g.says : `defeat ${who(g.enemy, g.cast)}`)).join(", or ");
   return words("rewrite", { change: now === p.name ? `"${now}" now asks ${asks}.` : `"${now}" turns into "${p.name}" (${asks}).` }).line;
 }
+
+/** Whether the step takes other symbols by it than it did. */
+const turned = (p: Extract<PartView, { readonly part: "rewrite" }>, step: StepView | undefined): boolean => {
+  const takes = (gs: readonly { readonly goal: string; readonly accepts?: readonly string[] }[] | undefined): string => JSON.stringify(gs?.flatMap((g) => g.accepts ?? []));
+  return step !== undefined && takes(p.goals) !== takes(step.goals);
+};
 
 /** A signed count: "+1", "−2". */
 export const signed = (n: number): string => (n > 0 ? `+${n}` : `−${-n}`);
@@ -270,7 +278,12 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         const said = rewriteLine(p, step?.name ?? p.name, (_e, cast) => cast ?? "this one");
         // Two who each make it longer by 1 say 1 each; the step's own tile has the sum.
         const own = p.grows ?? d;
-        out.push(plain("case", own === null ? null : signed(own), { title: `${i.name} · Rewrite`, line: said + counts }));
+        // Symbols taken off it, and the step as it was; or the step turned round, which its own symbols say.
+        const on = `"${step?.name ?? p.name}"`;
+        const off = p.upTo === undefined ? null : p.upTo >= EVERYTHING ? `Everything on ${on} comes off.` : `${p.upTo} ${p.upTo === 1 ? "comes" : "come"} off ${on}.`;
+        const line = [...(off === null ? [] : [off]), ...(off !== null && own === 0 && !turned(p, step) ? [] : [said + counts])].join(" ");
+        const chip = plain("case", p.upTo !== undefined ? (p.upTo < EVERYTHING ? signed(-p.upTo) : p.back! > 0 ? signed(-p.back!) : "all") : own === null || own === 0 ? null : signed(own), { title: `${i.name} · Rewrite`, line });
+        out.push(turned(p, step) && to?.goal === "symbols" ? { ...chip, takes: to.accepts } : chip);
         break;
       }
       case "swap":
@@ -360,6 +373,9 @@ export function aimChip(c: IfClearedView): Chip {
   const line = c.then === "again" ? "They come back each time the room is cleared." : "The room is clear, so the next wave comes in at once.";
   return { family: "board", sym: c.then === "again" ? "again" : "arrive", times: null, n: String(count), byThen: null, nothing: false, riders: [], faces: [...new Set(c.comes.map((a) => a.enemy))], tip: { title, line, page: "t:wave" }, hit: null };
 }
+
+/** What somebody has once you have changed places with him (core plan.ts `trade`): the health the swings leave you. */
+export const swapChip = (had: number): Chip => ({ family: "board", sym: "swap", times: null, n: String(had), byThen: null, nothing: false, riders: [], faces: [], tip: { title: `He has ${had} next turn`, line: "You change places when everyone has swung: your health is his." }, hit: null });
 
 const SETS = ", which sets ";
 

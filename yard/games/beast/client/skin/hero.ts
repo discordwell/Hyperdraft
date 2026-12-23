@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { shaking } from './fear.ts';
 import { walkMs, type Act } from '../../../../packages/shell/src/stage/director.ts';
 import type { Sight } from '../../../../packages/shell/src/cinema/sight.ts';
 import type { Kit, Motion as Move, Piece } from './kit.ts';
@@ -93,7 +94,7 @@ export const actGoes = (name: string): false | 'goes' => (actNamed(name) === nul
  * Builds him on `kit`: `root` holds what flies and what he has let go of, `mover` carries him about, `close` keeps his
  * raised hand in by his head. `finish` closes a piece's shape in his own gloss.
  */
-export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly eyes: (...at: Parameters<Kit['eyes']>) => Piece; readonly root: THREE.Group; readonly mover: THREE.Group; readonly close: boolean; readonly finish: (piece: Piece) => void; /** What he sees now. */ readonly sight: () => Sight }): Hero {
+export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly eyes: (...at: Parameters<Kit['eyes']>) => Piece; readonly root: THREE.Group; readonly mover: THREE.Group; readonly close: boolean; readonly finish: (piece: Piece) => void; /** What he sees now. */ readonly sight: () => Sight; /** How afraid he is, 0 to 1. */ readonly fear?: () => number }): Hero {
   const { body, joint, hand, root, mover, close } = kit;
   const legs: Piece[] = [], feet: Piece[] = [];
   for (const side of sides) {
@@ -131,13 +132,17 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
   head.box(chalk, -25, 14, 12, 5, 20, 5, .51);
   head.ball(0xff9ede, -29.5, 22.5, 12, 2.4, 1.3, 2.5, .51);
   const eyes = kit.eyes(head, 6, 21, 7.2, 4.1);
-  head.ball(ink, 0, -6, 19, 22, 10, 5);
+  // His grin is a joint of its own, as his jaw is: afraid, he shuts both, and what is left is a small crooked mouth.
+  const grin = joint(head), lips = joint(head, 0, -8, 0);
+  grin.ball(ink, 0, -6, 19, 22, 10, 5);
+  lips.ball(grape, 0, 0, 17, 15, 7, 5.5);
+  lips.cord(lilac, 1.5, [-10, -3.2, 20.4], [-5, .6, 22.2], [0, -.6, 23], [5, 1, 22.2], [10, -3.2, 20.4]);
   const jaw = joint(head, 0, -11, 20);
   jaw.ball(grape, 0, -2, -3, 18, 7, 6);
   jaw.ball(ink, 0, 1, 0, 17, 6, 4);
   jaw.ball(0xb64c80, 0, .4, 4, 8, 2, 1);
   for (let tooth = -3; tooth <= 3; tooth++) {
-    head.box(white, tooth * 5.55, -4 + tooth ** 2 * .46, 24 - tooth ** 2 * .29, 5.35, 6.6, 3.1, tooth * .15);
+    grin.box(white, tooth * 5.55, -4 + tooth ** 2 * .46, 24 - tooth ** 2 * .29, 5.35, 6.6, 3.1, tooth * .15);
     jaw.box(cream, tooth * 5, -.3 + tooth ** 2 * .45, 4.6 - tooth ** 2 * .25, 4.8, 4.1, 2.7, tooth * .15);
   }
   const arms = sides.map((side) => {
@@ -153,7 +158,17 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     return { side, wave, arm, elbow, palm };
   });
 
-  /** As he stands between cards, and as the shell's own blow leans him: the figure's first motions, unchanged. */
+  /** Shuts his grin by so much: gone at a half, and his small mouth there from then on. */
+  const shuts = (f: number): void => {
+    const open = max(.001, 1 - 2 * f), small = max(.001, 2 * f - 1);
+    // Shut, they are a point and no longer a line: teeth of no height are two white lines across his face still.
+    const wide = open > .001 ? 1 : .001;
+    grin.scale.set(wide, open, wide);
+    jaw.scale.set(wide, open, wide);
+    lips.scale.set(small, small, 1);
+  };
+
+  /** As he stands between cards, and as the shell's own blow leans him: the figure's first motions, unchanged; and afraid. */
   const rest: Move = (time, attack, hit) => {
     suit.position.y = -9;
     suit.rotation.set(0, 0, .035 * sin(time * 2) - .29 * attack + .26 * hit);
@@ -167,6 +182,31 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
       arm.rotation.set(0, -side * (wave ? (close ? .75 : 0) * (1 - attack) + 1.21 * attack : .22 + .5 * attack), side * (.07 * sin(time * 2) + hit * .52));
       elbow.rotation.set(.16 + .32 * attack, 0, (wave ? (close ? 0 : .18) : -1.14) + (wave ? -1.77 : -.46) * attack);
       palm.rotation.set(.95 * attack, 0, (wave ? .33 * sin(time * 5) : .27) * (1 - attack));
+      arm.position.y = 9;
+    }
+    // Under a quarter of his health (asked for so, 2026-12-23): "his mouth shuts, his shoulders sink, he breathes fast"; and he trembles.
+    const f = (kit.fear?.() ?? 0) * (1 - attack);
+    shuts(f);
+    eyes.scale.x = 1 + .14 * f;
+    if (f === 0) { eyes.scale.y = min(1, eyes.scale.y); return; }
+    // Wide, and he blinks twice as often.
+    eyes.scale.y = (1 + .2 * f) * (1 - .95 * max(0, sin(time * 3.3)) ** 130);
+    const breath = sin(time * 9.5);
+    suit.position.y -= f * (3.5 - 1.3 * breath);
+    suit.rotation.x += .13 * f;
+    head.position.y -= f * (5 + .8 * breath);
+    head.rotation.x += .06 * f;
+    // He trembles, and the bars with him.
+    const shiver = f * shaking();
+    suit.rotation.z += .055 * shiver;
+    head.rotation.z -= .13 * shiver;
+    for (const { side, wave, arm, elbow, palm } of arms) {
+      arm.position.y -= f * (5 - 1.6 * breath);
+      // His hands come in: the one he waves with to his mouth, the other before his belly.
+      arm.rotation.z = mix(arm.rotation.z, side * -.34, f) + side * .09 * shiver;
+      arm.rotation.y = mix(arm.rotation.y, -side * (wave ? 1.05 : .95), f);
+      elbow.rotation.z = mix(elbow.rotation.z, side * (wave ? .5 : 1.25), f);
+      palm.rotation.z = mix(palm.rotation.z, 0, f) + .3 * shiver;
     }
     look(kit.sight(), time);
   };
@@ -227,7 +267,7 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
   }
 
   // ---- a stance on his joints -------------------------------------------------------------------------------------------
-  const joints: readonly THREE.Group[] = [body, suit, head, jaw, eyes, ruff, fringe, ...legs, ...feet, ...arms.flatMap((a) => [a.arm, a.elbow, a.palm])];
+  const joints: readonly THREE.Group[] = [body, suit, head, jaw, grin, lips, eyes, ruff, fringe, ...legs, ...feet, ...arms.flatMap((a) => [a.arm, a.elbow, a.palm])];
   type Still = { readonly p: THREE.Vector3; readonly q: THREE.Quaternion; readonly s: THREE.Vector3 }[];
   const still = (): Still => joints.map(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3() }));
   const last = still(), from = still(), idle = still();
@@ -263,7 +303,8 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     head.rotation.set(s.nod, s.turn, s.tilt);
     head.position.y = 31 - 3 * low;
     jaw.position.y = -10.5 - 7 * s.jaw;
-    eyes.scale.y = max(.05, s.eyes);
+    eyes.scale.set(1, max(.05, s.eyes), 1);
+    shuts(0);
     ruff.rotation.z = swing * .5;
     fringe.rotation.z = swing;
     legs.forEach((leg, k) => {
