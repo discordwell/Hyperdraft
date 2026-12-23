@@ -189,9 +189,10 @@ export function clasped(s: Scene, n: number): void {
   now.arms = Math.max(now.arms, n);
 }
 
-/** She goes down: every arm lets go but the first, and Maren has whoever was still in one of them out of it. */
+/** She goes down: every arm lets go but the first, which takes hold as she does if none had yet, and Maren has whoever was still in one of them out of it. */
 export function lost(s: Scene, H: Actor): void {
   const now = s.boss.hold;
+  now.arms = Math.max(1, now.arms);
   if (now.has !== null) now.freed = s.clock;
   if (!now.let && !s.calm) now.jelly = { at: s.clock, from: lapOf(s, H) };
 }

@@ -1973,7 +1973,7 @@ export class Scene {
     a.tween = null;
     if (this.board.hunter?.fate?.word === "clasp") {
       letGo(this, a);
-      if (this.boss.hold.arms > 0) this.parts();
+      this.parts();
     }
     a.play = { hit: 1, dead: 0.5, tense: 0 };
     a.shake = this.calm ? 0 : 1.6;
