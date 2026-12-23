@@ -212,6 +212,18 @@ def test_a_win_is_sure_only_when_no_card_of_their_deck_could_stop_it(lies, elsew
     assert (win.winning(s.d, 2000)[0] is not None) is sure
 
 
+def test_the_search_for_a_win_stops_when_its_moves_or_the_seconds_are_used_up():
+    """Four attackers before four face-down cards: one attack led to more positions than the memory held (seen in a match,
+    2026-12-23). Here it is 7,477 without the bound."""
+    s = Scene(mine=["Elemental HERO Stratos", "Elemental HERO Wildheart", "Elemental HERO Stratos", "Command Knight"], theirs=["Gravekeeper's Spy/set"],
+              their_backs=["Torrential Tribute", "Book of Moon", "Compulsory Evacuation Device", "Brain Control"], their_deck=["Enemy Controller"] * 3,
+              life=(8000, 3000), plain=False)
+    line, tried = win.winning(s.d, 2000)
+    assert line is None and tried < 2100
+    open_field = Scene(mine=["Luster Dragon"], life=(8000, 1900), plain=False).d
+    assert win.winning(open_field, 2000)[0] and win.winning(open_field, 2000, lambda: True)[0] is None
+
+
 def test_what_wrong_guesses_ruled_out_still_leaves_a_spell_or_trap():
     """With nothing left that fitted, a face-down card was dealt as any card at all, and a Kuriboh there broke the match."""
     s = Scene(mine=["Luster Dragon"], their_backs=["Mirror Force", "Trade-In"], their_hand=["Kuriboh"] * 3, plain=False)

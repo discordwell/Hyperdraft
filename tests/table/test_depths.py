@@ -104,6 +104,18 @@ def test_a_launched_boat_can_guard_at_once_but_acts_only_from_the_next_turn():
     assert Move("guard", "Hammerhead", ("Triton",)) in C.moves(s)
 
 
+def test_the_board_tells_a_boat_that_must_wait_from_a_quick_one_until_the_turn_ends():
+    s = sea({"Hammerhead": SURFACE}, hand=("Escort Frigate", "Drone Swarm"))
+    s.find(s.flagship(1))
+    C.do(s, Move("launch", "Escort Frigate", depth=SURFACE))
+    C.do(s, Move("play", "Drone Swarm"))
+    mine = [(b, board(DepthsGame(s), "p1")["cards"][b.id]) for b in s.of(0)]
+    assert {b.card.name for b, told in mine if told["waits"]} == {"Escort Frigate"}
+    assert all(told["waits"] != bool(fires(s, b.id)) for b, told in mine)
+    C.do(s, Move("end"))
+    assert not any(board(DepthsGame(s), "p1")["cards"][b.id]["waits"] for b in s.of(0))  # there it may guard
+
+
 def test_the_light_sinks_and_shows_what_lies_in_it():
     s = sea({}, {"Triton": PERISCOPE})
     assert not s.seen(s.boats["Triton"])
