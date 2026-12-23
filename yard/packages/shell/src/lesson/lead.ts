@@ -26,10 +26,12 @@ export type Step<S> = {
   readonly answer: Say<S>;
   /** Why it went wrong; a step that cannot go wrong has none. */
   readonly wrong?: Say<S>;
+  /** On a phone its box stands low, over the hand, till it is played: what it speaks of is at the page's top, where the box is. */
+  readonly low?: true;
 };
 
 /** What stands in the box: where in the lesson, the heading, the sentence, and what can be pressed. `waits`: for an order, for the end of a turn, or for nothing more. */
-export type Said = { readonly at: number; readonly of: number; readonly over: string; readonly text: string; readonly waits: "order" | "end" | null; readonly good: boolean | null; readonly buttons: readonly { readonly word: string; readonly is: "on" | "skip" | "plain"; go(): void }[] };
+export type Said = { readonly at: number; readonly of: number; readonly over: string; readonly text: string; readonly waits: "order" | "end" | null; readonly good: boolean | null; readonly low?: true; readonly buttons: readonly { readonly word: string; readonly is: "on" | "skip" | "plain"; go(): void }[] };
 
 export type Turns = { readonly turn: number };
 /** The order that ends a turn, whatever the game calls it (`Lesson.order`). */
@@ -58,7 +60,7 @@ export function lead<S extends Turns>(table: Table<S>, steps: readonly Step<S>[]
     const l = steps[at] as Step<S>, mine = ++run, last = at + 1 >= steps.length, next = { word: last ? "Done" : "Next", go: last ? out("done") : () => ask(at + 1) };
     const box = (now: S): void => {
       const it = told(l, now), good = it.good;
-      say({ at, of: steps.length, over: l.over, ...it, buttons: [...(good === false ? [{ word: "Again", is: "on" as const, go: () => ask(at) }] : []), ...(good === null ? [] : [{ ...next, is: good ? ("on" as const) : ("plain" as const) }]), { word: "Skip", is: "skip", go: out("skipped") }] });
+      say({ at, of: steps.length, over: l.over, ...it, ...(l.low === true ? { low: true } : {}), buttons: [...(good === false ? [{ word: "Again", is: "on" as const, go: () => ask(at) }] : []), ...(good === null ? [] : [{ ...next, is: good ? ("on" as const) : ("plain" as const) }]), { word: "Skip", is: "skip", go: out("skipped") }] });
     };
     let newest = l.state;
     table.begin(l.state, (now, key) => opens(l, now, key), (now, shown) => {
