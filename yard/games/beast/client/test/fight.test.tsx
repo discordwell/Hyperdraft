@@ -706,6 +706,20 @@ describe("his dare", () => {
     }
     expect(daresAt({ heroPlate: { x: 0, y: 100, w: 200, h: 34 }, dares: { x: 0, y: 30, w: 200, h: 30 } }, 1, 1).y).toBe(30);
     expect(daresAt({ heroPlate: { x: 0, y: 100, w: 200, h: 34 }, dares: { x: 0, y: 30, w: 200, h: 30 } }, 0, 2).y).toBe(30);
+    // A third lifts them by a row: it stood on his health.
+    expect(daresAt({ heroPlate: { x: 0, y: 100, w: 200, h: 34 }, dares: { x: 0, y: 30, w: 200, h: 30 } }, 0, 3).y).toBe(0);
+  });
+});
+
+describe("his plate", () => {
+  // Regression (the coordinator, 2026-12-23): its lower half stood empty from every fight's first second.
+  it("is one row high with nothing to say, and has its second for a status or for the one dare that stands there", () => {
+    const row = (state: BeastState): boolean => onPage(render(state).markup, `[data-status-row="${HERO}"]`);
+    const bare = foeFight(["bear"], []).s as BeastState;
+    expect(row(bare)).toBe(false);
+    const marked = foeFight(["bear"], [], { before: (es) => { es.enc.player.statuses = { ...es.enc.player.statuses, grit: 2 }; } }).s as BeastState;
+    expect(row(marked)).toBe(true);
+    expect(row(script().frames.find((x) => x.id === "dare")!.save as BeastState)).toBe(true);
   });
 });
 

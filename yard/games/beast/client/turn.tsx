@@ -106,6 +106,7 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
     caught: does === "shut" ? inside.filter((uid) => !outs.includes(uid)) : [],
     out: does === "burst" ? inside : [],
     walksIn: inside.filter((uid) => !now.includes(uid)),
+    slips: does === "shut" ? inside.filter((uid) => outs.includes(uid)).length : 0,
     clears: p.closes,
     // Any part that cannot be known (a hidden intent, a card not yet seen): the numbers are then the known part.
     hits: { total, bars, afterBlock, unknown },

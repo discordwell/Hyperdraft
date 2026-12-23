@@ -39,8 +39,11 @@ export type Source =
   | { readonly site: "freesound"; readonly page: string };
 
 export type Cut =
-  /** Leading and trailing silence cut; plays as it is, looping at its end. */
-  | { readonly kind: "track" }
+  /**
+   * Leading and trailing silence cut; plays as it is, looping at its end. `even`: its swells held down and its hollows
+   * brought up, so that no 400 ms of it stands more than this many dB over the whole (absent: as published).
+   */
+  | { readonly kind: "track"; readonly even?: number }
   /** `seconds` taken from the steadiest stretch, its tail crossfaded over its head so it loops without a seam. */
   | { readonly kind: "loop"; readonly seconds: number; readonly xfade: number };
 
@@ -293,6 +296,41 @@ function eburPcm(raw: Buffer, ch: number): string {
   return runFfmpeg(["-f", "f32le", "-ar", String(RATE), "-ac", String(ch), "-i", "-", "-af", "ebur128=peak=true:framelog=quiet", "-f", "null", "-"], raw);
 }
 
+/** The loudness of each 400 ms, one every 100 ms and each by its end (LUFS), and of the whole. */
+function momentary(x: Float32Array, ch: number): { readonly each: readonly number[]; readonly whole: number } {
+  const text = runFfmpeg(["-v", "verbose", "-f", "f32le", "-ar", String(RATE), "-ac", String(ch), "-i", "-", "-af", "ebur128=framelog=verbose", "-f", "null", "-"], Buffer.from(x.buffer, x.byteOffset, x.byteLength));
+  return { each: [...text.matchAll(/\bM:\s*(-?[\d.]+|-?inf|nan)\s+S:/g)].map((m) => (Number.isFinite(Number(m[1])) ? Number(m[1]) : -120)), whole: integratedIn(text) };
+}
+const loudestOver = (x: Float32Array, ch: number): number => {
+  const { each, whole } = momentary(x, ch);
+  return Math.max(...each) - whole;
+};
+
+/**
+ * Its swells pressed down under `even` dB over the whole, the more the higher they stand, and what lies more than 6 dB
+ * under it brought half the way up, by 8 at most. The gain moves over half a second, ahead of what it answers, and round
+ * the loop's end into its beginning.
+ */
+function evened(x: Float32Array, ch: number, even: number): Float32Array {
+  const { each, whole } = momentary(x, ch);
+  const n = each.length, at = (i: number): number => ((i % n) + n) % n;
+  const want = each.map((m) => {
+    const over = m - whole;
+    return over > 0 ? -(over - even * (1 - Math.exp(-over / even))) : over < -6 ? Math.min(8, (-6 - over) / 2) : 0;
+  });
+  // The least of what is near, so a swell is held from before it begins; then round.
+  const near = want.map((_, i) => Math.min(...[-3, -2, -1, 0, 1, 2, 3, 4, 5].map((k) => want[at(i + k)]!)));
+  const round = near.map((_, i) => [-3, -2, -1, 0, 1, 2, 3].reduce((sum, k) => sum + near[at(i + k)]!, 0) / 7);
+  const out = new Float32Array(x.length), step = RATE / 10;
+  for (let f = 0; f < x.length / ch; f++) {
+    // Each value stands for the middle of its 400 ms.
+    const i = f / step + 1, k = Math.floor(i), w = i - k;
+    const g = 10 ** ((round[at(k)]! * (1 - w) + round[at(k + 1)]! * w) / 20);
+    for (let c = 0; c < ch; c++) out[f * ch + c] = x[f * ch + c]! * g;
+  }
+  return out;
+}
+
 /**
  * The download, whole and the file pinned: the copy at `dest` when it has the pinned sha256, else a fresh download
  * there. Throws when the page's declared byte count or the pinned sha256 disagrees with what came. Every game's beds are
@@ -343,6 +381,11 @@ export function masterBed(audioPath: string, ch: 1 | 2, cut: Cut, lufs: number, 
     const r = trimSilence(x, ch);
     x = r.pcm;
     trim = r.leadS < 0.01 && r.tailS < 0.01 ? "as published" : `silence cut: ${r.leadS.toFixed(2)} s lead, ${r.tailS.toFixed(2)} s tail`;
+    if (cut.even !== undefined) {
+      const was = loudestOver(x, ch);
+      for (let pass = 0; pass < 3; pass++) x = evened(x, ch, cut.even);
+      trim += `; evened: its loudest 400 ms ${was.toFixed(1)} dB over the whole, now ${loudestOver(x, ch).toFixed(1)}`;
+    }
   } else {
     const len = Math.round(cut.seconds * RATE);
     const xf = Math.round(cut.xfade * RATE);
@@ -429,10 +472,15 @@ const round1 = (n: number): number => Math.round(n * 10) / 10;
 
 function parseSummary(text: string): { readonly integrated: number; readonly truePeak: number } {
   const s = text.slice(text.lastIndexOf("Summary:"));
-  const i = /I:\s+(-?[\d.]+) LUFS/.exec(s);
   const p = /Peak:\s+(-?[\d.]+) dBFS/.exec(s);
-  if (i === null || p === null) throw new Error(`ebur128: ${s.slice(0, 300)}`);
-  return { integrated: Number(i[1]), truePeak: Number(p[1]) };
+  if (p === null) throw new Error(`ebur128: ${s.slice(0, 300)}`);
+  return { integrated: integratedIn(text), truePeak: Number(p[1]) };
+}
+function integratedIn(text: string): number {
+  const s = text.slice(text.lastIndexOf("Summary:"));
+  const i = /I:\s+(-?[\d.]+) LUFS/.exec(s);
+  if (i === null) throw new Error(`ebur128: ${s.slice(0, 300)}`);
+  return Number(i[1]);
 }
 
 /** What decides a bed's output; a change rebuilds it. */

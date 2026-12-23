@@ -523,16 +523,16 @@ function arm(k: number, grown: number): string {
 
 /**
  * SCP-3125 as his camera has it: a soft pale mark on the glass with no ink line, `grown` from 0, where it could be a
- * thumb's, to 1, where the glass shows what stands up at the gate (skin/scp_3125.ts): five arms bent over at their ends,
+ * thumb's but for five ends that show in it (2026-12-23: with none it was taken for a fault of the picture), to 1, where the glass shows what stands up at the gate (skin/scp_3125.ts): five arms bent over at their ends,
  * about nothing. Nobody ever says it (the coordinator, 2026-12-23, ADDENDUM-289: "a little larger each time, and the
  * last boss is that shape standing up"). `id` keeps two of one picture apart.
  */
 function smudge(id = "smudge", grown = 1): Drawing {
-  const by = (from: number, to: number): number => from + (to - from) * grown;
-  const arms = `<path d="${ARMS.map((_, k) => arm(k, grown)).join("")}" fill="${PALETTE.creamLight}"/>`;
+  const out = 0.3 + 0.7 * grown, by = (from: number, to: number): number => from + (to - from) * out;
+  const arms = `<path d="${ARMS.map((_, k) => arm(k, out)).join("")}" fill="${PALETTE.creamLight}"/>`;
   const middle = `<circle cx="100" cy="100" r="${n(by(30, 24))}" fill="none" stroke="${PALETTE.creamLight}" stroke-width="${n(by(60, 20))}"/>`;
   // While it is small a thumb's ridges lie in it.
-  const ridges = [12, 23, 34].map((r, i) => `<ellipse cx="100" cy="${n(98 + i * 3)}" rx="${r}" ry="${n(r * 1.35)}" fill="none" stroke="${PALETTE.paper}" stroke-opacity="${n(Math.max(0, 0.8 - 2 * grown))}" stroke-width="3"/>`).join("");
+  const ridges = [12, 23, 34].map((r, i) => `<ellipse cx="100" cy="${n(98 + i * 3)}" rx="${r}" ry="${n(r * 1.35)}" fill="none" stroke="${PALETTE.paper}" stroke-opacity="${n(Math.max(0, 0.8 - 2 * out))}" stroke-width="3"/>`).join("");
   return {
     box: "0 0 200 200",
     body: `<defs><filter id="${id}" filterUnits="userSpaceOnUse" x="0" y="0" width="200" height="200"><feGaussianBlur stdDeviation="${n(by(8, 2.8))}"/></filter></defs><g opacity="${n(by(0.6, 0.82))}"><g filter="url(#${id})">${middle}${arms}</g>${ridges}</g>`,
@@ -955,8 +955,8 @@ function onHisLens(scene: Scene | undefined, view: View): string {
 }
 
 /** SCP-3125 on his lens over a fight's picture, as far as it has `grown` (`lensGrown`), drawn to `size`. */
-export function lensSmudgeSvg(size: Size, grown: number): string {
-  const d = smudge("lens-smudge", grown);
+export function lensSmudgeSvg(size: Size, grown: number, id = "lens-smudge"): string {
+  const d = smudge(id, grown);
   return svg(size, d.body, d.box, "xMidYMid meet");
 }
 

@@ -79,6 +79,8 @@ export type EndOffer = {
   readonly out: readonly number[];
   /** Those of `caught` and `out` that are loose now and walk into the cage by themselves before the door is judged (the Thing in the Wall). By uid. */
   readonly walksIn: readonly number[];
+  /** How many get out of the door as it shuts, by a rule of their own (mechanics/cage/foes `slips`). */
+  readonly slips: number;
   /** The door clears the room: the fight is won at the press, and nothing hits him first (mechanics/cage/foes `last`). */
   readonly clears: boolean;
   /**
@@ -316,9 +318,9 @@ export type WasCut = { readonly card: number; readonly n: number };
 /**
  * What the page itself makes heard, that no cue tells (audio.ts `modelSound`), the `n`th since it began: a thing that ran in
  * is up against the cage's bars, one more of the prices a cell pays is counted, the `step`th, or a cell shut is carried off
- * to its place or is set down in it (door.tsx; 2026-12-23).
+ * to its place or is set down in it (door.tsx; 2026-12-23). `marks`: SCP-3125 lands on his lens (on-lens.tsx).
  */
-export type Heard = { readonly n: number; readonly what: "lands" | "counts" | "goes" | "sits" | "rod" | ScriptHeard; readonly step?: number };
+export type Heard = { readonly n: number; readonly what: "lands" | "counts" | "goes" | "sits" | "marks" | "rod" | ScriptHeard; readonly step?: number };
 /** The close of the last room's script: the room goes still, the machine asks, her finger is on ENTER, and it is down. */
 export type ClosePart = "still" | "asks" | "finger" | "down";
 /** What is heard of the last room's lines as they are drawn (script-stage.tsx): the window up and back, his line and hers, the machine's keys and hers, ENTER, and the ENTER that ends it. */
@@ -394,17 +396,20 @@ export type CageTold = {
   /**
    * The dares judged since the step began, in the order the dare told them (`won`, `lost`): the page marks its open dares
    * so as they are judged, the fight's last door's among them. Regression (T7 r10 p1, looker-rules 7, 2026-12-15): a dare
-   * met by the door that ended the fight paid on the reward page with no word that it was won.
+   * met by the door that ended the fight paid on the reward page with no word that it was won. `n`: what it paid or cost.
    */
-  readonly dares?: readonly ("won" | "lost")[];
+  readonly dares?: readonly DareTold[];
   /**
    * The bars a door told since the step began took, once a door has shut on the cage (absent: none has). The door shuts
    * on everything in the cage and its cell takes the bars, so the plate draws the cage emptied. Regression (G2 r2 p0, the
    * first-timer 1, 2026-12-17): through the door's beat the plate kept its bars, push and short chip.
    */
   readonly shut?: number;
-  /** The bars told since the step began, those that went up less those that came down: they go up as his gate comes down, and not once the card is over (2026-12-23). */
+  /** The fight is won, and the stillness after its last door is over (last-door.ts; 2026-12-23). */
+  readonly won?: true | undefined;
+  /** How many bars went up or came down since the step began, and how much Hype, but for what a door took: the count goes with the sound of it (`cageNow`). */
   readonly bars?: number;
+  readonly hype?: number;
   /** What came out of SCP-914 as the turn ended (mechanics/cage/foes/scp_914.ts; 2026-12-22): the card it worked on, and what it did to it. */
   readonly made?: { readonly foe: number; readonly card: number; readonly kind: MadeSign };
   /** The cards SCP-106 has taken since the step began (mechanics/cage/foes/scp_106.ts; 2026-12-23), and the things that have given back all they had. */
@@ -413,9 +418,12 @@ export type CageTold = {
   /** The thing whose blow is on its way to him, and those whose blow has landed since the step began (2026-12-22): they are not ready to strike any more (skin/foe-acts.ts `READY`). */
   readonly strikes?: FigureId;
   readonly struck?: readonly FigureId[];
-  /** What the front gate's chain has told since the step began (mechanics/cage/gate.ts): the cell the Doorman was shut in stands `open` with him in it as he was, he `changes` there (`gateAt`: when that was told), then he is `free` of it and goes to his place; or the Beast `goes` to the open door of SCP-3125's room, is `in` it while the light is full, and what is in there is `there`. */
-  readonly gate?: "open" | "changes" | "free" | "goes" | "in" | "there";
+  /** What the front gate's chain has told since the step began (mechanics/cage/gate.ts): the cell the Doorman was shut in stands `open` with him in it as he was, he `changes` there (`gateAt`: when that was told), then he is `free` of it and goes to his place; or the Beast `goes` to the open door of SCP-3125's room, is `in` it while the light is full, is `there` as it falls on the empty room and SCP-3125 unfolds in it, and then that `stands`. */
+  readonly gate?: "open" | "changes" | "free" | "goes" | "in" | "there" | "stands";
   readonly gateAt?: number;
+  /** The Grey Man's coming in (lamps.tsx): the lamps are `out`, stuttering, or `lit` on him; `lampsAt`: when that was told. */
+  readonly lamps?: "out" | "lit";
+  readonly lampsAt?: number;
   /** The last room's script (content/act3/script.ts; 2026-12-23): its turn, which of the turn's lines was told last and when in the replay, and whether what follows it is on; `part`: how far the close is. */
   readonly script?: { readonly turn: number; readonly line: number; readonly at: number; readonly over?: true; readonly part?: ClosePart };
 };
@@ -424,6 +432,8 @@ export type Msg =
   | { readonly t: "drop" }
   /** The close of the last room's script goes on (script-lines.ts `CLOSE`). */
   | { readonly t: "closes"; readonly part: ClosePart }
+  /** The lamps stay on, on the Grey Man (lamps.tsx). */
+  | { readonly t: "lit" }
   /** Something on the page is to be heard. */
   | ({ readonly t: "heard" } & Omit<Heard, "n">)
   /** The card he holds came over something it can be played on, or left it. */
@@ -712,6 +722,7 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   walksOut: "burst",
   noBars: "block",
   stepsOut: "burst",
+  letOut: "burst",
   walksIn: "push",
   rams: "hit",
   cuts: "hit",
@@ -936,13 +947,16 @@ export type ThingLineProps = {
  * its offer's `name`, its label chip "End turn"; while the pack offers `hold`, a second control beside it
  * (`CONTROL.holdDoor`) with its own name and price. Each anchors a tooltip; the hits after each are under it.
  */
-export type EndsProps = { readonly ends: readonly EndOffer[]; readonly free: number; readonly box: Rect; readonly send: Send<Shape>; readonly disabled: boolean };
+export type EndsProps = { readonly ends: readonly EndOffer[]; readonly free: number; /** No card of his hand can be played (cage.tsx `nothingLeft`). */ readonly lit?: boolean; readonly box: Rect; readonly send: Send<Shape>; readonly disabled: boolean };
 
 /** The counts by his plate that a card brings (2.9): Hype once a card names it, the big noise on the speaker, the Stick of Chalk. */
 export type CageCountsProps = { readonly cage: CageView; readonly chalk: number; readonly box: Rect; readonly preview: PlayPreview | null; readonly held?: number | undefined };
 
+/** A dare the replay has told judged: won and what it paid, or lost and its forfeit. */
+export type DareTold = { readonly now: "won" | "lost"; readonly n: number };
+
 /** The open dares and the forfeits due, as chips by his plate (6): the bet, the forfeit, the pay. */
-export type DareChipsProps = { readonly dare: DareView; readonly owed: readonly number[]; readonly box: Rect; readonly told?: readonly ("won" | "lost")[] };
+export type DareChipsProps = { readonly dare: DareView; readonly owed: readonly number[]; readonly box: Rect; readonly told?: readonly DareTold[] };
 
 // ---- the look's drawn parts (art.tsx) -----------------------------------------------------------------------------------
 
