@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Up or down</title>
+<style>
+:root{--ida:#e07b28;--bo:#2f74cf;--bad:#c8322f;--ink:#23262b;--card:#fbfaf7;--wall:#d9dbd8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--wall);color:var(--ink);font:600 16px/1.2 ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+#all{position:fixed;inset:0;display:flex;flex-direction:column}
+#stage{flex:1;min-height:0;width:100%;display:block}
+#bar{height:252px;display:flex;gap:14px;align-items:stretch;padding:12px 18px 16px;background:#b9bcb9;border-top:3px solid #9da19e}
+#nerve{width:190px;background:#2b2e33;color:#fff;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;justify-content:space-between}
+#nerve b{font-size:15px;letter-spacing:.12em;color:#c9ccd1}#nerve .n{font-size:58px;line-height:1;font-weight:800}#nerve .to{font-size:24px;font-weight:800}
+#nerve .b{height:12px;border-radius:6px;background:#50545b;overflow:hidden;position:relative}#nerve .b i{position:absolute;inset:0 auto 0 0;background:var(--bad)}#nerve .b u{position:absolute;inset:0 auto 0 0;background:#f2f0ea}
+#moves{width:168px;display:flex;flex-direction:column;gap:10px}
+button{font:inherit;color:inherit;border:0;border-radius:14px;background:#f4f2ec;box-shadow:0 5px 0 #8d918e;cursor:pointer;padding:6px 10px}button:active{transform:translateY(3px);box-shadow:0 2px 0 #8d918e}
+button:disabled{opacity:.38;cursor:default}
+#moves button{flex:1;font-size:20px;font-weight:800;line-height:1.1}button small{display:block;font-size:13px;font-weight:600;opacity:.75;margin-top:3px}
+#flip{background:#ffdf6b!important}
+#hand{flex:1;display:flex;gap:12px;justify-content:center;min-width:0}
+.card{position:relative;flex:0 1 186px;min-width:0;background:var(--card);border-radius:14px;box-shadow:0 6px 0 #8d918e;padding:10px 12px;display:flex;flex-direction:column;cursor:grab;transition:transform .12s,opacity .15s;overflow:hidden}
+.card:hover{transform:translateY(-10px)}.card.off{background:#dcdcd6;color:#75787c}.card.sel{transform:translateY(-22px);outline:5px solid #ffd23f}.card.lift{cursor:grabbing;z-index:9;pointer-events:none;transition:none}
+.card .nm{font-size:20px;font-weight:800;white-space:nowrap}.card .cost{display:flex;gap:4px;align-items:center;min-height:30px;margin:5px 0;flex-wrap:wrap}
+.card .big{font-size:36px;font-weight:800;line-height:1;margin:2px 0 6px}.card .tx{font-size:15px;font-weight:600;color:#4d5157;line-height:1.22}.card .k{position:absolute;right:8px;bottom:6px;font-size:13px;opacity:.45}
+.card .st{position:absolute;right:8px;top:10px;font-size:18px}
+.card.off .need{opacity:1}
+#ends{width:180px;display:flex;flex-direction:column;gap:10px}#end{flex:2;font-size:24px;font-weight:800;background:#3aa655;color:#fff;box-shadow:0 5px 0 #26743a}#undo{flex:1;font-size:18px}
+#menu{position:fixed;right:14px;top:12px;z-index:5;display:flex;gap:8px;align-items:center}#menu select,#menu button{font:600 15px/1 inherit;font-family:inherit;padding:9px 10px;border:0;border-radius:10px;background:#f4f2ec;box-shadow:none}
+#say{position:fixed;left:18px;top:12px;max-width:calc(100vw - 560px);background:#23262b;color:#fff;border-radius:12px;padding:10px 18px;font-size:19px;text-align:center;z-index:4;pointer-events:none}#say:empty{display:none}#mm{display:none}
+#say.teach{background:#ffdf6b;color:#23262b;pointer-events:auto}#say button{margin-left:14px;padding:5px 12px;box-shadow:none;font-size:15px}
+#done{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#23262bb0;z-index:8}#done>div{background:#f4f2ec;border-radius:22px;padding:30px 44px;text-align:center;font-size:20px}#done h1{margin:0 0 8px;font-size:38px}#done button{margin:18px 6px 0;font-size:19px;padding:12px 22px}
+svg text{font-family:inherit;font-weight:800;fill:var(--ink)}
+.mv{transition:transform var(--ms,320ms) cubic-bezier(.3,1.25,.5,1)}.walk{transition:transform var(--ms,320ms) ease-in-out}
+.fade{transition:opacity .2s}.hot{cursor:pointer}.grab{cursor:grab}
+@keyframes pop{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(-60px);opacity:0}}.pop{animation:pop 1.1s ease-out forwards}
+@keyframes shake{0%,100%{transform:translate(0,0)}20%{transform:translate(-9px,6px)}50%{transform:translate(8px,-5px)}75%{transform:translate(-4px,3px)}}.shake{animation:shake .4s}
+@keyframes beat{0%,100%{opacity:1}50%{opacity:.35}}.beat{animation:beat 1s infinite}
+@media (max-height:520px){
+ #bar{height:128px;gap:7px;padding:6px 8px 9px}#nerve{width:92px;padding:6px 8px;border-radius:9px}#nerve b{font-size:10px}#nerve .n{font-size:31px}#nerve .to{font-size:14px}#nerve .b{height:7px}
+ #moves{width:86px;gap:7px}#moves button{font-size:13px;padding:3px}button small{font-size:10px;margin-top:1px}button{border-radius:9px;box-shadow:0 3px 0 #8d918e}
+ #hand{gap:6px}.card{padding:6px 7px;border-radius:9px;flex-basis:106px;box-shadow:0 3px 0 #8d918e}.card .nm{font-size:12.5px}.card .cost{min-height:19px;margin:2px 0;gap:2px}.card .cost svg{height:17px;width:auto}.card .big{font-size:21px;margin:0 0 2px}.card .tx{font-size:10.5px;line-height:1.12}.card .k{display:none}.card .st{font-size:12px;top:6px;right:6px}
+ #ends{width:88px;gap:7px}#end{font-size:15px}#undo{font-size:12px}#say{font-size:13px;padding:5px 10px;top:5px}#say button{font-size:12px;padding:3px 8px}#menu{top:5px;right:6px;gap:4px}#menu select,#menu button{font-size:11px;padding:6px}
+ #mm{display:block!important}#menu .wide{display:none}#menu.open .wide{display:block}#say{left:8px;max-width:calc(100vw - 60px)}
+ #done h1{font-size:24px}#done>div{padding:14px 26px;font-size:15px}#done button{font-size:14px;padding:8px 14px;margin-top:10px}
+}
+</style></head><body>
+<div id="all"><svg id="stage" viewBox="0 0 1600 600" preserveAspectRatio="xMidYMid meet"></svg>
+<div id="bar"><div id="nerve"></div><div id="moves"><button id="flip"></button><button id="walk"></button></div><div id="hand"></div><div id="ends"><button id="undo">UNDO</button><button id="end">END TURN</button></div></div></div>
+<div id="say"></div><div id="menu"></div><div id="done"></div>
+<script type="module">
+/*RULES*/
+const $ = (q) => document.querySelector(q), NS = 'http://www.w3.org/2000/svg'
+const HUE = { aunt: ['#8d5fc4', '#6b429e'], pupil: ['#e9b824', '#bb8d0c'], bailiff: ['#c9403c', '#982a27'], sleeper: ['#2a9d94', '#1b756e'], sitter: ['#6da63a', '#4d7b24'], porter: ['#454a57', '#2a2d36'] }
+let S, past = [], sel = null, busy = false, hurry = false, hover = null, opt = { fight: 'first', deck: 'plain', seed: 1 + Math.floor(Math.random() * 900) }, lesson = null
+const st = $('#stage'), FLOOR = 330, LANE = 474, X0 = 215
+let SX = 60
+const X = (p) => X0 + p * SX
+const el = (tag, a = {}, kids = '') => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (kids) e.innerHTML = kids; return e }
+const handIcon = (m, w = 26) => `<svg width="${w}" height="${w}" viewBox="0 0 26 26"><circle cx="13" cy="13" r="11" fill="var(--${m})"/><path d="M8 13v-4M11.4 12V6.6M14.8 12V6.8M18 13V9M8 13q0 7 5 7 5 0 5-7" stroke="#fff" stroke-width="2.3" fill="none" stroke-linecap="round"/></svg>`
+const armIcon = (m, w = 14) => `<svg width="${w}" height="26" viewBox="0 0 14 26"><rect x="2" y="3" width="10" height="20" rx="3" fill="var(--${m})"/></svg>`
+
+// ---- the stage: standing scenery once, the rest moved by transforms
+let G = {}
+function scene() {
+  SX = Math.min(74, 1130 / S.len); st.innerHTML = ''; G = { people: {} }
+  const end = X(S.len) + 135
+  let b = `<rect x="-900" y="-300" width="3400" height="${300 + FLOOR - 62}" fill="#d9dbd8"/><rect x="-900" y="${FLOOR - 62}" width="3400" height="520" fill="#c4c6c1"/><rect x="-900" y="${FLOOR - 70}" width="3400" height="10" fill="#aeb1ac"/>`
+  for (let i = 0; i <= S.len; i++) b += `<rect x="${X(i) - 2}" y="${FLOOR + 14}" width="4" height="${i % 5 ? 14 : 26}" fill="#90948f"/>`
+  for (let i = 0; i < 7; i++) b += `<path d="M${end + i * 46} ${FLOOR + 40 - i * 34 - 34}h400v34h-400z" fill="${i % 2 ? '#f0d48a' : '#f6dfa0'}"/><path d="M${end + i * 46} ${FLOOR + 40 - i * 34}h400v300h-400z" fill="#d1b568"/>`
+  b += `<path d="M${end + 26} ${FLOOR - 90}l0-60m-20 22l20-24 20 24" stroke="#8b6f1f" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".0"/>`
+  st.append(el('g', {}, b))
+  G.reach = el('rect', { y: FLOOR + 8, height: 150, rx: 18, fill: '#ffdf6b', opacity: 0, class: 'fade' }); st.append(G.reach)
+  G.ghost = el('g', { opacity: 0 }, pianoArt(true)); st.append(G.ghost)
+  G.shadow = el('ellipse', { rx: 175, ry: 13, fill: '#00000030', cy: 0 }); G.sh = el('g', { class: 'walk' }); G.sh.append(G.shadow); st.append(G.sh)
+  G.crew = el('g', { class: 'walk' }); st.append(G.crew)
+  G.bo = el('g'); G.ida = el('g'); G.piano = el('g', { class: 'mv grab' }); G.pianoIn = el('g', { class: 'mv' }, pianoArt()); G.on = el('g'); G.pianoIn.append(G.on); G.piano.append(G.pianoIn)
+  G.crew.append(G.bo, G.ida, G.piano); G.armsBo = el('g'); G.armsIda = el('g'); G.crew.append(G.armsBo, G.armsIda); G.meters = el('g'); G.crew.append(G.meters)
+  G.lines = el('g'); st.append(G.lines); G.folk = el('g'); st.append(G.folk); G.air = el('g'); st.append(G.air)
+  G.piano.addEventListener('pointerdown', grabPiano)
+}
+function pianoArt(ghost) {
+  const f = ghost ? 'none' : null, o = ghost ? ' stroke="#23262b" stroke-width="5" stroke-dasharray="12 9"' : ''
+  const p = (d, c) => `<path d="${d}" fill="${f ?? c}"${o}/>`
+  // origin: middle of the piano on the floor; keys to the left, the lid open to the viewer
+  return p('M-96 -66h13l-3 66h-8zM-20 -60h13l-3 60h-8zM78 -66h13l-3 66h-8z', '#15171b')
+    + p('M-112 -104h224q10 0 8 12l-6 28q-2 8-12 8h-206q-14 0-14-14v-22q0-12 6-12z', '#2c3037') + (ghost ? '' : '<path d="M-112 -104h224q10 0 8 12h-238q0-12 6-12z" fill="#4b515b"/>')
+    + p('M-60 -106q20-62 92-84 62-16 86 6l-2 78z', '#3a3f48') + (ghost ? '' : '<path d="M-44 -108q20-50 80-68 54-14 74 2l-2 66z" fill="#8a6a3a"/><path d="M-30 -110L70 -166M0 -110L88 -160M34 -110L100 -146" stroke="#d3b26e" stroke-width="2"/><rect x="58" y="-168" width="6" height="64" fill="#1b1d22"/><rect x="-138" y="-92" width="32" height="13" rx="2" fill="#f8f6ef"/><path d="M-131 -92v8M-124 -92v8M-117 -92v8" stroke="#23262b" stroke-width="3"/><path d="M-138 -79h34v10h-28z" fill="#1b1d22"/><path d="M-92 -106l10-34h34l-6 34z" fill="#23262b"/>')
+}
+function person(kind) {
+  const [c, d] = HUE[kind]
+  const eyes = (x, y) => `<circle cx="${x - 9}" cy="${y}" r="4" fill="#fff"/><circle cx="${x + 9}" cy="${y}" r="4" fill="#fff"/>`
+  return {
+    aunt: `<circle cx="7" cy="-46" r="44" fill="${d}"/><circle cy="-46" r="44" fill="${c}"/><circle cy="-100" r="22" fill="${c}"/><circle cy="-126" r="11" fill="${d}"/>${eyes(0, -100)}`,
+    pupil: `<path d="M8 -100l44 100h-88z" fill="${d}"/><path d="M0 -100l44 100h-88z" fill="${c}"/><circle cy="-96" r="21" fill="${c}"/>${eyes(0, -96)}`,
+    bailiff: `<path d="M-34 -84h68l9-8v84l-9 8h-68z" fill="${d}"/><rect x="-38" y="-84" width="72" height="84" fill="${c}"/><rect x="-21" y="-124" width="38" height="36" fill="${c}"/><rect x="-28" y="-130" width="52" height="9" fill="${d}"/>${eyes(-2, -104)}`,
+    sleeper: `<path d="M-52 0q0-70 58-70 56 0 56 70z" fill="${d}"/><path d="M-58 0q0-70 58-70 56 0 56 70z" fill="${c}"/><circle cy="-82" r="21" fill="${c}"/><path d="M-22 -90q18-34 50-8l-10 10q-20-8-40-2z" fill="${d}"/><path d="M-14 -80h10M4 -80h10" stroke="#fff" stroke-width="4"/>`,
+    sitter: `<rect x="-20" y="-112" width="50" height="112" rx="22" fill="${d}"/><rect x="-28" y="-112" width="50" height="112" rx="22" fill="${c}"/><circle cx="-3" cy="-122" r="20" fill="${c}"/>${eyes(-3, -122)}`,
+    porter: `<path d="M6 -128l46 26v76l-46 26-46-26v-76z" fill="${d}"/><path d="M0 -128l44 26v76l-44 26-44-26v-76z" fill="${c}"/><circle cy="-128" r="22" fill="${c}"/><rect x="-26" y="-150" width="52" height="10" fill="#e6c14a"/>${eyes(0, -126)}<circle cx="20" cy="-46" r="9" fill="none" stroke="#e6c14a" stroke-width="5"/>`,
+  }[kind]
+}
+const GL = {
+  shout: (c) => `<path d="M-15 -12h30q5 0 5 5v11q0 5-5 5h-16l-9 9v-9h-5q-5 0-5-5v-11q0-5 5-5z" fill="${c}"/>`,
+  thing: (c) => `<path d="M-6 -13h12l-3 6q10 6 6 14-3 6-9 6t-9-6q-4-8 6-14z" fill="${c}"/>`,
+  seal: (c) => `<path d="M0 -14l5 5 7-1 0 7 5 5-5 5 0 7-7-1-5 5-5-5-7 1 0-7-5-5 5-5 0-7 7 1z" fill="${c}"/><circle cy="1" r="5" fill="#fff"/>`,
+  play: (c) => `<path d="M-4 9V-12l14-3V6" stroke="${c}" stroke-width="4" fill="none"/><circle cx="-8" cy="9" r="6" fill="${c}"/><circle cx="6" cy="6" r="6" fill="${c}"/>`,
+  sleep: (c) => `<path d="M-10 -10h13l-13 17h14M6 -3h8l-8 12h9" stroke="${c}" stroke-width="4" fill="none" stroke-linejoin="round"/>`,
+  sit: (c) => `<path d="M-9 -14v26M-9 2h17v10" stroke="${c}" stroke-width="5" fill="none"/>`,
+  hang: (c) => `<path d="M0 -14v20M-9 0l9 11 9-11" stroke="${c}" stroke-width="5" fill="none"/>`,
+  pleased: (c) => `<path d="M0 -13v24M-12 -1h24" stroke="${c}" stroke-width="6"/>`,
+}
+GL.stamp = GL.shout
+const WORD = { shout: (n) => `nerve -${n}`, stamp: (n) => n ? `nerve -${n}` : `-1 a step`, thing: (n) => `lays ${n} on`, seal: () => 'sticks a seal', play: (n) => `plays ${n} of ${VERSES}`, sleep: () => 'sleeps', sit: () => 'sits on it', hang: (n) => `Bo's arms -${n}`, pleased: (n) => `want +${n}` }
+const ABOUT = {
+  aunt: 'Aunt wants a sideboard. Standing: she lays things on it, and each makes it 1 arm heavier for both.',
+  pupil: 'Pupil wants to play it. Standing: she plays. After 2 verses she is content, goes, and nerve +4. The others hear it and come 2 nearer.',
+  bailiff: 'Bailiff wants to keep it. Standing: he sticks a seal on it. Lifting tears it: nerve -4 each.',
+  sleeper: 'Sleeper wants quiet. In the air: every step you walk this turn costs 1 nerve. Standing: he sleeps.',
+  sitter: 'Sitter wants a seat. Standing: he sits on it, and nobody lifts it until he is pushed off. In the air he hangs on it.',
+  porter: 'Porter wants to be obeyed. Not done: nerve -8. Done: he wants 3 more. The stair is shut while he stands there; each step pushed against him, want -2.',
+}
+
+// where they are drawn: at their own step, but never on top of each other
+function spots(s) {
+  const w = 158, a = s.people.filter((p) => s.sitting !== p.id).sort((p, q) => p.x - q.x || p.id.localeCompare(q.id)).map((p) => ({ id: p.id, x: Math.max(90, Math.min(1510, X(p.x) + (p.x < s.pos ? -36 : 36))) }))
+  for (let k = 0; k < 30; k++) for (let i = 1; i < a.length; i++) { const over = w - (a[i].x - a[i - 1].x); if (over > 0) { a[i - 1].x -= over / 2; a[i].x += over / 2 } if (a[0].x < 84) a[0].x = 84; if (a.at(-1).x > 1516) a.at(-1).x = 1516 }
+  return Object.fromEntries(a.map((q) => [q.id, q.x]))
+}
+const sag = (s, m) => s.up ? 34 + 34 * (s.arms[m] / s.armsMax[m]) : 0
+
+function draw(s = S, playing = false) {
+  const f = playing || s.over ? null : forecast(s), cx = X(s.pos)
+  const ms = getComputedStyle(document.body).getPropertyValue('--ms')
+  G.crew.style.transform = `translate(${cx}px,${FLOOR}px)`; G.sh.style.transform = `translate(${cx}px,${FLOOR + 4}px)`; G.shadow.setAttribute('opacity', s.up ? .5 : 1)
+  const hb = sag(s, 'bo'), hi = sag(s, 'ida'), tilt = Math.atan2(hb - hi, 230) * 57.3
+  G.piano.style.transform = `translate(0px,${-(hb + hi) / 2}px)`; G.pianoIn.style.transform = `rotate(${tilt}deg)`
+  // things and seals on it
+  let on = ''
+  const canThing = !playing && has('clear:thing'), canSeal = !playing && has('clear:seal')
+  for (let i = 0; i < Math.min(9, s.things); i++) on += `<g class="${canThing ? 'hot' : ''}" data-clear="thing" transform="translate(${-100 + (i % 3) * 26},${-104 - Math.floor(i / 3) * 26})"><circle r="24" cy="-10" fill="transparent"/>${i % 2 ? '<path d="M-10 0h20l-4 -8q8 -8 2 -16h-16q-6 8 2 16z" fill="#b79be0" stroke="#6b429e" stroke-width="3"/>' : '<path d="M-15 0q15 -15 30 0z" fill="#efe6fb" stroke="#6b429e" stroke-width="3"/><circle cy="-10" r="7" fill="#b79be0" stroke="#6b429e" stroke-width="3"/>'}</g>`
+  for (let i = 0; i < s.seals; i++) on += `<g class="${canSeal ? 'hot' : ''}" data-clear="seal" transform="translate(${-62 + i * 40},-80) scale(1.25)"><circle r="20" fill="transparent"/>${GL.seal('#e2453f')}</g>`
+  if (s.sitting) { const p = s.people.find((q) => q.id === s.sitting); on += `<g transform="translate(46,-178) scale(.82)" class="hot" data-person="${p.id}">${person(p.kind)}</g>` }
+  G.on.innerHTML = on
+  crew(s, hb, hi, f)
+  G.reach.setAttribute('opacity', s.up ? 0 : .38); G.reach.setAttribute('x', X(s.pos - 2) - 30); G.reach.setAttribute('width', 4 * SX + 60)
+  // people
+  const at = spots(s), seen = new Set()
+  G.lines.innerHTML = ''
+  for (const p of s.people) {
+    seen.add(p.id); let g = G.people[p.id]
+    if (!g) { g = G.people[p.id] = el('g', { class: 'walk hot', 'data-person': p.id }); g.append(el('g'), el('g')); g.children[0].innerHTML = person(p.kind); G.folk.append(g); g.addEventListener('pointerenter', () => { hover = p.id; tell(ABOUT[p.kind]) }); g.addEventListener('pointerleave', () => { hover = null; tell('') }) }
+    const sits = s.sitting === p.id, x = sits ? X(s.pos) : at[p.id]
+    g.style.transform = `translate(${x}px,${LANE}px)`; g.children[0].style.opacity = sits ? 0 : 1
+    g.children[1].innerHTML = plate(s, p, f)
+    if (!sits && !playing) {
+      const a = f?.after.people.find((q) => q.id === p.id)
+      G.lines.innerHTML += `<path d="M${X(p.x) - 9} ${FLOOR + 46}h18l-9 -15z" fill="${HUE[p.kind][0]}"/>`
+      if (a && a.x !== p.x) { const y = FLOOR + 40, d = Math.sign(a.x - p.x); G.lines.innerHTML += `<path d="M${X(p.x) + d * 12} ${y}H${X(a.x) - d * 8}m${-d * 10} -9l${d * 12} 9l${-d * 12} 9" stroke="${HUE[p.kind][0]}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".75"/>` }
+    }
+  }
+  for (const id in G.people) if (!seen.has(id)) { const g = G.people[id]; delete G.people[id]; g.style.transition = 'transform .6s,opacity .6s'; g.style.opacity = 0; g.style.transform += ' translate(0,90px)'; setTimeout(() => g.remove(), 620) }
+  hud(s, f, playing)
+}
+function plate(s, p, f) {
+  const pl = plan(s, p), next = p.kind === 'porter' ? orderOf(p, 1) : null, my = f && f.events.filter((e) => e.who === p.id && !['comes', 'want', 'gone'].includes(e.t)), idle = f && !my.length
+  const w = 150
+  let o = `<rect x="${-w / 2}" y="8" width="${w}" height="20" rx="10" fill="#8b8f8c"/><rect x="${-w / 2}" y="8" width="${w * p.want / p.wantMax}" height="20" rx="10" fill="${HUE[p.kind][0]}"/><text x="0" y="25" text-anchor="middle" font-size="20" style="fill:#fff">${p.want}</text>`
+  const row = (which, y) => {
+    const a = pl[which], lit = s.up === (which === 'up'), good = a.do === 'sleep' || a.do === 'play', far = lit && idle && a.do !== 'sleep' && a.do !== 'stamp'
+    const bg = !lit ? '#e9e8e3' : '#fff', c = !lit ? '#a2a5a6' : far ? '#a2a5a6' : good ? '#2c7f45' : a.do === 'pleased' ? '#8b6f1f' : '#c8322f'
+    return `<g opacity="${lit ? 1 : .62}"><rect x="${-w / 2}" y="${y}" width="${w}" height="33" rx="8" fill="${bg}" ${lit ? `stroke="${c}" stroke-width="3"` : ''}/><path d="${which === 'up' ? `M${-w / 2 + 7} ${y + 22}h12l-6 -12z` : `M${-w / 2 + 7} ${y + 11}h12l-6 12z`}" fill="${lit ? '#23262b' : '#a2a5a6'}"/><g transform="translate(${-w / 2 + 39},${y + 17}) scale(.8)">${GL[a.do](c)}</g><text x="${-w / 2 + 57}" y="${y + 23}" font-size="${17}" style="fill:${c}">${far ? 'too far off' : WORD[a.do](a.n)}</text></g>`
+  }
+  o += row('up', 33) + row('down', 69)
+  if (next) o += `<g><rect x="-62" y="-206" width="124" height="48" rx="12" fill="#fff" stroke="#454a57" stroke-width="4"/><text x="0" y="-174" text-anchor="middle" font-size="27">${orderOf(p) === 'up' ? '▲ UP' : '▼ DOWN'}</text><text x="0" y="-216" text-anchor="middle" font-size="18" style="fill:#5a5e66">then ${next === 'up' ? '▲ up' : '▼ down'}</text></g>`
+  return o
+}
+function crew(s, hb, hi, f) {
+  const bx = -178, ix = 178
+  G.bo.innerHTML = `<rect x="${bx - 30}" y="-120" width="72" height="104" rx="22" fill="#1f549b"/><rect x="${bx - 38}" y="-120" width="72" height="104" rx="22" fill="var(--bo)"/><path d="M${bx - 24} -22v22M${bx + 18} -22v22" stroke="#1b2b44" stroke-width="20" stroke-linecap="round"/><circle cx="${bx}" cy="-142" r="27" fill="#d9a77e"/><path d="M${bx - 28} -146q28 -42 56 0z" fill="#1f549b"/>`
+  G.ida.innerHTML = `<rect x="${ix - 14}" y="-104" width="46" height="88" rx="17" fill="#a85716"/><rect x="${ix - 22}" y="-104" width="46" height="88" rx="17" fill="var(--ida)"/><path d="M${ix - 10} -20v20M${ix + 12} -20v20" stroke="#4a2a10" stroke-width="13" stroke-linecap="round"/><circle cx="${ix}" cy="-126" r="22" fill="#e6bd97"/><path d="M${ix - 22} -128q4 -26 26 -24 24 2 20 34 -8 -18 -46 -10z" fill="#a85716"/>`
+  const arm = (m, i, k) => {
+    const n = s.handsMax[m], left = s.hands[m], free = i < left, dir = m === 'bo' ? 1 : -1, sx = (m === 'bo' ? bx : ix) + dir * 14, sy = m === 'bo' ? -98 : -86, w = m === 'bo' ? 17 : 11
+    let hx, hy
+    const h = m === 'bo' ? hb : hi
+    if (s.up && !(i === n - 1 && s.off[m])) { hx = dir * -112 + dir * i * 24; hy = -58 - h + 4 } else if (s.up) { hx = sx - dir * 60; hy = -150 } else if (free) { hx = sx + dir * (6 + i * 34) - dir * 34; hy = -176 - (i % 2) * 14 + (m === 'bo' ? -14 : 4) } else { hx = sx - dir * 40 - dir * (n - 1 - i) * 16; hy = -34 }
+    const col = free ? `var(--${m})` : '#9a9da0'
+    return `<g><path d="M${sx} ${sy}Q${(sx + hx) / 2} ${Math.max(sy, hy) + (s.up ? 22 : -6)} ${hx} ${hy}" stroke="${m === 'bo' ? '#1f549b' : '#a85716'}" stroke-width="${w}" fill="none" stroke-linecap="round"/><g class="${free && !s.up ? 'grab' : ''}" data-hand="${m}"><circle cx="${hx}" cy="${hy}" r="30" fill="transparent"/><circle cx="${hx}" cy="${hy}" r="${m === 'bo' ? 17 : 14}" fill="${col}" stroke="#fff" stroke-width="4"/></g></g>`
+  }
+  for (const [m, g] of [['bo', G.armsBo], ['ida', G.armsIda]]) { let h = ''; for (let i = 0; i < s.handsMax[m]; i++) h += arm(m, i); g.innerHTML = h }
+  let o = ''
+  for (const m of MOVERS) {
+    const max = s.armsMax[m], now = s.arms[m], aft = f ? f.after.over && !f.dropped ? now : f.after.arms[m] : now, w = 15, x0 = (m === 'bo' ? bx - 24 : ix + 24) - max * w / 2, gone = f?.dropped
+    const cost = holdCost(s, m), fails = s.up && cost > now
+    o += `<text x="${x0}" y="-236" font-size="22" style="fill:var(--${m})">${m === 'bo' ? 'BO' : 'IDA'}</text><text x="${x0 + max * w}" y="-236" font-size="22" text-anchor="end">${fails && f ? '<tspan style="fill:var(--bad)">gives out</tspan>' : now + (aft !== now ? ' → ' + aft : '')}</text>`
+    for (let i = 0; i < max; i++) { const full = i < now, lost = full && i >= aft, back = !full && i < aft; o += `<rect x="${x0 + i * w + 1.5}" y="-228" width="${w - 3}" height="26" rx="4" fill="${full ? (fails && f ? 'var(--bad)' : `var(--${m})`) : '#a9aca9'}" opacity="${lost ? .38 : 1}" ${back ? `stroke="var(--${m})" stroke-width="3"` : ''}/>` }
+  }
+  G.meters.innerHTML = o
+}
+const has = (k) => LEGAL.has(k)
+let LEGAL = new Set(), ACTS = []
+function hud(s, f, playing) {
+  const after = f ? s.nerve + f.nerve : s.nerve, pc = (n) => 100 * Math.max(0, n) / s.nerveMax
+  $('#nerve').innerHTML = `<b>NERVE</b><div class="n">${s.nerve}</div><div class="to" style="color:${after < s.nerve ? '#ff8b84' : after > s.nerve ? '#86dd9a' : '#c9ccd1'}">${f ? '→ ' + after + (s.calm ? ` <span style="color:#9cc7ff;font-size:.7em">calm ${s.calm}</span>` : '') : '&nbsp;'}</div><div class="b"><i style="width:${pc(s.nerve)}%"></i><u style="width:${pc(Math.min(after, s.nerve))}%"></u></div>`
+  const flip = $('#flip'), walk = $('#walk')
+  flip.innerHTML = s.up ? '▼ SET DOWN<small>free</small>' : `▲ LIFT<small>1 hand, ${liftCost(s)} arm${liftCost(s) > 1 ? 's' : ''} each</small>`; walk.innerHTML = '▶ WALK 1<small>1 arm each</small>'
+  flip.disabled = playing || !(has('down') || has('lift')); walk.disabled = playing || !has('walk')
+  $('#undo').disabled = playing || !past.length; $('#end').disabled = playing && !busy; $('#end').textContent = busy ? 'FASTER' : 'END TURN'
+  if (playing) { $('#hand').style.opacity = .5; return }
+  $('#hand').style.opacity = 1
+  $('#hand').innerHTML = s.hand.map((h, i) => {
+    const c = CARDS[h.card], can = ACTS.some((a) => a.key.startsWith('play:' + h.id + ':') || a.key === 'play:' + h.id)
+    let cost = ''
+    if (c.arms) for (const m of MOVERS) cost += armIcon(m).repeat(c.arms[m]); else for (const m of MOVERS) cost += handIcon(m).repeat(c.hands[m] ?? 0)
+    if (!c.arms && s.up && !c.floor) for (const m of MOVERS) if (c.hands[m]) cost += armIcon(m).repeat(LET_GO)
+    const big = c.steps ? '▶ ' + (c.steps + (c.stay ? 0 : 2 * s.stays.instep)) : c.want ? '−' + c.want : c.all || c.slam ? '−' + (c.all || c.slam) + ' all' : c.calm ? '+' + c.calm : c.rest ? '+4 +2' : c.stay ? 'stays' : '▲'
+    return `<div class="card ${can ? '' : 'off'} ${sel === h.id ? 'sel' : ''}" data-card="${h.id}"><div class="nm">${c.name}</div><div class="cost">${cost || '<span style="opacity:.6">free</span>'}</div><div class="big">${big}</div><div class="tx">${c.text}</div><div class="st" style="color:${c.arms || c.floor ? (can ? '#23262b' : 'var(--bad)') : 'transparent'}">${c.arms ? '▲' : c.floor ? '▼' : ''}</div><div class="k">${i + 1}</div></div>`
+  }).join('')
+}
+const tell = (t) => { if (lesson) return; $('#say').className = ''; $('#say').textContent = t }
+
+// ---- doing
+function refresh() { ACTS = legal(S); LEGAL = new Set(ACTS.map((a) => a.key)); draw() }
+const wait = (ms) => new Promise((r) => { const t0 = performance.now(), tick = () => (hurry && performance.now() - t0 > 40) || performance.now() - t0 > ms ? r() : setTimeout(tick, 16); tick() })
+function pop(x, y, text, color, size = 40) { const g = el('g', { transform: `translate(${x},${y})` }); g.append(el('text', { class: 'pop', 'text-anchor': 'middle', 'font-size': size, style: `fill:${color};paint-order:stroke;stroke:#fff;stroke-width:8px` })); g.firstChild.textContent = text; G.air.append(g); setTimeout(() => g.remove(), 1150) }
+function shake() { st.classList.remove('shake'); void st.getBoundingClientRect(); st.classList.add('shake') }
+function show(e, s) {
+  const p = e.who && (s.people.find((q) => q.id === e.who) || S.people.find((q) => q.id === e.who)), px = p ? (spots(s)[p.id] ?? X(s.pos)) : X(s.pos)
+  const hue = p ? HUE[p.kind][0] : '#23262b'
+  if (e.t === 'nerve') { if (e.n) { pop(150, 560, '−' + e.n, '#c8322f', 64); if (e.n > 5) shake() } if (e.soaked) pop(230, 560, 'calm', '#2f74cf', 40); if (e.by === 'stand') pop(X(s.pos), 90, 'why not leave it here?', '#c8322f', 34) }
+  if (e.t === 'shout') pop(px, LANE - 140, '−' + e.n, '#c8322f', 54)
+  if (e.t === 'want') pop(px, LANE - 130, '−' + e.n, hue, 54)
+  if (e.t === 'gone') pop(X(s.pos), 200, e.happy ? 'content' : e.help ? 'lends a hand' : 'steps aside', '#2c7f45', 44)
+  if (e.t === 'play') pop(X(s.pos) - 90, 150, '♪', '#bb8d0c', 90)
+  if (e.t === 'drop') { shake(); pop(X(s.pos), 120, 'IT DROPS', '#c8322f', 70) }
+  if (e.t === 'slam') { shake() }
+  if (e.t === 'pleased') pop(px, LANE - 140, '+' + e.n, '#8b6f1f', 54)
+  if (e.t === 'hang') pop(X(s.pos) - 178, 60, '−' + e.n, 'var(--bo)', 54)
+}
+const PACE = { hold: 420, comes: 430, shout: 330, nerve: 260, thing: 480, seal: 480, sit: 480, play: 620, walk: 330, lift: 330, down: 260, drop: 800, slam: 420, want: 340, gone: 520, pushed: 320, rest: 420, won: 500, pleased: 420, hang: 420, clear: 200, card: 0, done: 0, deal: 0, turn: 60 }
+async function act(key) {
+  if (busy || S.over || !legal(S).some((l) => l.key === key)) return
+  const from = S, { state, events } = step(S, key, true)
+  sel = null; ghost(null); busy = true; hurry = false
+  if (key === 'end' || events.some((e) => e.t === 'deal')) past = []; else past.push(S)
+  document.body.style.setProperty('--ms', '300ms')
+  if (key === 'end') { $('#end').textContent = 'FASTER' }
+  for (const e of events) { if (!e.s) continue; document.body.style.setProperty('--ms', hurry ? '60ms' : '320ms'); show(e, e.s); if (PACE[e.t]) { draw(e.s, true); await wait(key === 'end' ? PACE[e.t] : PACE[e.t] * .55) } }
+  S = state; busy = false; refresh()
+  if (lesson) return taught(key, from)
+  if (S.over) finish()
+}
+function undo() { if (busy || !past.length) return; S = past.pop(); sel = null; refresh() }
+function finish() {
+  const won = S.over === 'won', d = $('#done')
+  d.innerHTML = `<div><h1>${won ? (S.pos >= S.len ? 'Up the next stair' : 'Nobody wants it put down any more') : 'The piano stays here'}</h1>${won ? `Turn ${S.turn}, nerve ${S.nerve}` : 'Your nerve is gone.'}<br><button data-go="again">Again</button><button data-go="next">${won ? 'Next fight' : 'New seed'}</button></div>`
+  d.style.display = 'flex'
+  d.onclick = (e) => { const g = e.target.dataset?.go; if (!g) return; if (g === 'next') { opt.seed++; if (won) opt.fight = { first: 'hard', hard: 'boss', boss: 'first' }[opt.fight] } begin() }
+}
+function begin() { $('#done').style.display = 'none'; past = []; sel = null; busy = false; S = start(opt); scene(); menu(); refresh(); tell('') }
+function menu() {
+  const o = (map, v) => Object.entries(map).map(([k, n]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${n}</option>`).join('')
+  $('#menu').innerHTML = `<button id="mm">☰</button><select class="wide" id="mf">${o(FIGHTNAMES, opt.fight)}</select><select class="wide" id="md">${o(DECKNAMES, opt.deck)}</select><button class="wide" id="ms">New seed</button><button class="wide" id="ml">Lesson</button>`
+  $('#mf').onchange = (e) => { opt.fight = e.target.value; stopLesson() }; $('#md').onchange = (e) => { opt.deck = e.target.value; stopLesson() }
+  $('#ms').onclick = () => { opt.seed = 1 + Math.floor(Math.random() * 9999); stopLesson() }; $('#ml').onclick = () => teach(0); $('#mm').onclick = () => $('#menu').classList.toggle('open')
+}
+
+// ---- before you do it: what would be
+function ghost(key) {
+  if (!key) { G.ghost.setAttribute('opacity', 0); if (!busy) draw(); return }
+  const n = step(S, key).state; if (key === 'end') return
+  const f = n.over ? null : forecast(n)
+  if (n.pos !== S.pos || n.up !== S.up) { G.ghost.setAttribute('opacity', .55); G.ghost.setAttribute('transform', `translate(${X(n.pos)},${FLOOR - (n.up ? (sag(n, 'bo') + sag(n, 'ida')) / 2 : 0)})`) }
+  crew({ ...n, up: S.up, off: S.off, hands: S.hands, handsMax: S.handsMax }, sag(S, 'bo'), sag(S, 'ida'), null)
+  for (const p of S.people) { const q = n.people.find((r) => r.id === p.id), g = G.people[p.id]; g.children[1].innerHTML = q ? plate(n, q, f) : `<text y="40" text-anchor="middle" font-size="28" style="fill:#2c7f45">steps aside</text>` }
+  const a = f ? n.nerve + f.nerve : n.nerve, t = $('#nerve .to'); t.textContent = n.over === 'won' ? 'PAST' : '→ ' + a; t.style.color = a < S.nerve ? '#ff8b84' : '#86dd9a'
+}
+const keysOf = (id) => ACTS.filter((a) => a.key === 'play:' + id || a.key.startsWith('play:' + id + ':')).map((a) => a.key)
+function useCard(id) {
+  const ks = keysOf(id); if (!ks.length) { const c = CARDS[S.hand.find((h) => h.id === id).card]; tell(c.arms && !S.up ? 'Only while it is up.' : c.floor && S.up ? 'Only while it stands.' : c.on === 'beside' && !S.people.some((p) => beside(S, p)) ? 'Nobody is beside it.' : c.arms ? 'Not enough arms.' : 'No free hand.'); return }
+  if (ks.length === 1) return act(ks[0])
+  sel = sel === id ? null : id; draw(); if (sel) tell('To whom?')
+}
+function personAt(x, y) { const r = document.elementsFromPoint(x, y).map((e) => e.closest?.('[data-person]')).find(Boolean); return r?.dataset.person }
+
+// pointer: cards are dragged or pressed, the piano is pulled up, down or along, a hand is dragged to where it should help
+let drag = null
+const pt = (e) => { const m = st.getScreenCTM().inverse(); return { x: e.clientX * m.a + m.e, y: e.clientY * m.d + m.f } }
+function grabPiano(e) { if (busy || S.over || e.target.closest('[data-clear],[data-person]')) return; const p = pt(e); drag = { what: 'piano', x: p.x, y: p.y, cx: e.clientX, cy: e.clientY }; e.preventDefault() }
+addEventListener('pointerdown', (e) => {
+  if (busy) { if (!e.target.closest('#menu')) hurry = true; return }
+  const c = e.target.closest?.('.card'), h = e.target.closest?.('[data-hand]')
+  if (c) drag = { what: 'card', id: c.dataset.card, el: c, cx: e.clientX, cy: e.clientY }
+  else if (h && !drag) drag = { what: 'hand', m: h.dataset.hand, cx: e.clientX, cy: e.clientY }
+})
+let over1 = null
+addEventListener('pointermove', (e) => {
+  if (!drag) {
+    if (busy) return
+    const c = e.target.closest?.('.card'), b = e.target.closest?.('#flip,#walk'), k = c ? keysOf(c.dataset.card) : null, id = c ? 'c' + c.dataset.card : b ? b.id : null
+    if (id !== over1) { over1 = id; if (k?.length === 1) quietGhost(k[0]); else if (b && !b.disabled) quietGhost(b.id === 'walk' ? 'walk' : S.up ? 'down' : 'lift'); else if (!sel) quietGhost(null) }
+    return
+  }
+  const dx = e.clientX - drag.cx, dy = e.clientY - drag.cy; if (Math.hypot(dx, dy) > 8) drag.moved = true
+  if (drag.what === 'card' && drag.moved) {
+    drag.el.classList.add('lift'); drag.el.style.transform = `translate(${dx}px,${dy}px) scale(.8)`
+    const ks = keysOf(drag.id), who = personAt(e.clientX, e.clientY), k = ks.length === 1 && dy < -40 ? ks[0] : ks.find((q) => q.endsWith(':' + who))
+    if (k !== drag.k) { drag.k = k; keepCard(() => quietGhost(k ?? null)) }
+  }
+  if (drag.what === 'piano' && drag.moved) {
+    const p = pt(e), gx = p.x - drag.x, gy = p.y - drag.y
+    let k = null, n = 0
+    if (S.up && gy > 40 && gy > Math.abs(gx)) k = 'down'; else if (!S.up && gy < -34) k = 'lift'; else if (S.up && gx > SX * .5) { n = Math.round(gx / SX); k = 'walk' }
+    n = Math.min(n, Math.min(S.arms.ida, S.arms.bo))
+    if (k !== drag.k || n !== drag.n) { drag.k = k; drag.n = n; if (k === 'walk') { let s = S, i = 0; while (i < n && legal(s).some((l) => l.key === 'walk')) { s = step(s, 'walk').state; i++ } drag.n = n; const f = s.over ? null : forecast(s); G.ghost.setAttribute('opacity', .55); G.ghost.setAttribute('transform', `translate(${X(s.pos)},${FLOOR - (sag(s, 'bo') + sag(s, 'ida')) / 2})`); crew(s, sag(S, 'bo'), sag(S, 'ida'), f); $('#nerve .to').textContent = s.over ? 'PAST' : '→ ' + (s.nerve + f.nerve) } else quietGhost(k && has(k) ? k : null) }
+  }
+  if (drag.what === 'hand' && drag.moved) { const p = pt(e); let l = G.air.querySelector('#pull'); if (!l) { l = el('path', { id: 'pull', stroke: `var(--${drag.m})`, 'stroke-width': 14, 'stroke-linecap': 'round', fill: 'none', opacity: .8 }); G.air.append(l) } const m = drag.m === 'bo' ? -160 : 160; l.setAttribute('d', `M${X(S.pos) + m} ${FLOOR - 100}L${p.x} ${p.y}`); l.style.pointerEvents = 'none' }
+})
+const quietGhost = (k) => { G.ghost.setAttribute('opacity', 0); draw(); if (k) ghost(k) }
+// drawing the hand anew would drop the card being dragged, so it is kept
+function keepCard(f) { const hand = $('#hand'), kids = [...hand.childNodes]; f(); hand.replaceChildren(...kids) }
+addEventListener('pointerup', async (e) => {
+  const d = drag; drag = null; G.air?.querySelector('#pull')?.remove(); if (!d) return
+  if (busy) return
+  if (d.what === 'card') { if (!d.moved) return useCard(d.id); if (d.k) return act(d.k); draw(); if (d.moved && e.clientY < $('#bar').getBoundingClientRect().top && !keysOf(d.id).length) useCard(d.id); return }
+  if (d.what === 'piano') { G.ghost.setAttribute('opacity', 0); if (!d.moved) { tell(S.up ? 'Pull it along to walk, down to set it down.' : 'Pull it up to lift it.'); return } if (d.k === 'walk') { for (let i = 0; i < d.n && has('walk') && !S.over; i++) await act('walk'); return } if (d.k && has(d.k)) return act(d.k); if (d.k === 'lift') tell(S.sitting ? 'Somebody sits on it.' : 'It takes one free hand and arms of each.'); draw(); return }
+  if (d.what === 'hand') {
+    const who = personAt(e.clientX, e.clientY), on = document.elementsFromPoint(e.clientX, e.clientY).map((q) => q.closest?.('[data-clear]')).find(Boolean)
+    if (!d.moved) { tell(d.m === 'bo' ? "Bo's free hand pushes one beside back 3. Drag it to him." : "Ida's free hand takes one thing or seal off the piano. Press it."); return }
+    if (d.m === 'bo' && who) { if (has('push:' + who)) return act('push:' + who); tell('Bo cannot reach.') }
+    if (d.m === 'ida' && on && has('clear:' + on.dataset.clear)) return act('clear:' + on.dataset.clear)
+  }
+})
+st.addEventListener('click', (e) => {
+  if (busy || S.over) return
+  const c = e.target.closest('[data-clear]'), p = e.target.closest('[data-person]')
+  if (c) { const k = 'clear:' + c.dataset.clear; return has(k) ? act(k) : tell('That takes a free hand of Ida.') }
+  if (p) { const id = p.dataset.person; if (sel) { const k = keysOf(sel).find((q) => q.endsWith(':' + id)); if (k) return act(k); tell('He is too far off for that.'); return } if (has('push:' + id)) return act('push:' + id); const k = S.people.find((q) => q.id === id); if (k) tell(ABOUT[k.kind]); return }
+  if (sel) { sel = null; draw(); tell('') }
+})
+$('#flip').onclick = () => act(S.up ? 'down' : 'lift'); $('#walk').onclick = () => act('walk'); $('#undo').onclick = undo; $('#end').onclick = () => { if (busy) hurry = true; else act('end') }
+addEventListener('keydown', (e) => {
+  if (e.key >= '1' && e.key <= '9') { const h = S.hand[e.key - 1]; if (h && !busy) useCard(h.id) }
+  if (e.key === ' ') { e.preventDefault(); act(S.up ? 'down' : 'lift') } if (e.key === 'w' || e.key === 'ArrowRight') act('walk')
+  if (e.key === 'e' || e.key === 'Enter') { if (busy) hurry = true; else act('end') } if (e.key === 'u' || e.key === 'Backspace') undo(); if (e.key === 'Escape') { sel = null; draw() }
+})
+/*LESSON*/
+begin()
+let seenIt = false; try { seenIt = localStorage.getItem('updown-lesson') === '1' } catch {}
+if (!seenIt && typeof teach === 'function' && !location.hash.includes('fight')) teach(0)
+window.__toy = { get S() { return S }, act, begin: (o) => { Object.assign(opt, o); lesson = null; $('#say').className = ''; begin() }, X, get busy() { return busy } }
+</script></body></html>
