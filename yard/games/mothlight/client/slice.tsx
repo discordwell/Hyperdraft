@@ -8,7 +8,7 @@ import type { Gust } from "./line.ts";
 import { NO_LOCKS, before, settled, told } from "./locks.tsx";
 import { deedOf } from "./road/deed.ts";
 import { say, struckOf } from "./skin/light.ts";
-import { HEAVY } from "./skin/quake.ts";
+import { HEAVY } from "./skin/heft.ts";
 import { HERO } from "./table.tsx";
 
 const NONE: Local = { burnt: [], fired: null, paid: null, aim: null, rest: null, lit: null, chart: false, scene: 0, locks: NO_LOCKS, won: false, played: null, waits: false, got: null, deed: null, landed: [], comes: null, flares: {}, gust: null };
@@ -54,7 +54,7 @@ export function comesBy({ cue, beats, at }: Pick<Delivered<GameEvent>, "cue" | "
 
 /** A blow heavy enough that all there is jolts with it (skin/theatre.tsx strikes its quake by the same rule) stirs the string of lights. */
 export function gustBy(beats: Delivered<GameEvent>["beats"], was: Gust | null): Gust | null {
-  const hard = Math.max(0, ...beats.flatMap((b) => { const blow = b.beat === "own" ? struckOf(b.move) : null; return blow === null || b.beat !== "own" || blow.share < HEAVY || (b.who !== HERO && blow.through < 20) ? [] : [(b.who === HERO ? 0.6 : 0.35) + blow.share]; }));
+  const hard = Math.max(0, ...beats.flatMap((b) => { const blow = b.beat === "own" ? struckOf(b.move) : null; return blow === null || b.beat !== "own" || blow.heft < HEAVY ? [] : [(b.who === HERO ? 0.55 : 0.3) + 0.6 * blow.heft]; }));
   return hard === 0 ? was : { n: (was?.n ?? 0) + 1, hard: Math.min(1.3, hard) };
 }
 

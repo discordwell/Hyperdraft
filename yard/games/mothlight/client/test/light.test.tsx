@@ -10,6 +10,7 @@ import { guardCards } from "../../content/cards/guard.ts";
 import client from "../index.tsx";
 import type { Shape } from "../engine.tsx";
 import { FELT_MS } from "../fell.ts";
+import { drawnOf } from "../skin/heft.ts";
 import { blowOf, blowOfDef, foeBlow } from "../skin/blows.ts";
 import { AFTER_MS, beaconAt, BEACON, burnOf, eclipseOf, givenAt, moodOf, nearOf, reachOf, say, lingers } from "../skin/light.ts";
 import { PAINT, answerToLight } from "../skin/dusk.ts";
@@ -135,12 +136,13 @@ it("fits a blow to a card nobody has named, by what it does", () => {
   for (const c of guardCards) expect(blowOf(c.id).plan).toBe("guard");
 });
 
-it("shows a card's own blow, and waits for it only as long as it takes to come", () => {
+it("shows a card's own blow, and waits for it only as long as it takes to come and a heavy one to be drawn back for", () => {
   const state = fight("1_pier", ["breakers", "fold", "fold", "fold", "fold"], (enc) => { enc.player.block = 5; });
   const play = toldOf(state, "play:1").find((c) => c.of === "play")!.beats;
   expect(kind(play, "pose")).toMatchObject({ who: "hero", pose: "moth_breakers", as: "play" });
   expect(kind(play, "attack")).toMatchObject({ hits: 2, swing: "shot" });
-  expect(kind(play, "hold")!.ms).toBe(blowOf("moth_breakers").lead);
+  expect(kind(play, "hold")!.ms).toBeGreaterThanOrEqual(blowOf("moth_breakers").lead);
+  expect(kind(play, "hold")!.ms).toBeLessThanOrEqual(blowOf("moth_breakers").lead + drawnOf(1));
   expect(Math.max(...Object.keys(game.content.cards).map((id) => blowOf(id).lead))).toBeLessThanOrEqual(420);
   expect(kind(toldOf(state, "play:1", "off").find((c) => c.of === "play")!.beats, "hold")!.ms).toBe(0);
 });

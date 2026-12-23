@@ -14,7 +14,7 @@
 // Cards that stay in play lie there from the start, as if played on an earlier turn, and the foes have health without end.
 
 import type { Action, CardDef, CardUid, CaseId, EncSim, Game, GameState, RelicDef, RunState } from "@yard/core";
-import { blockWord, cardId, cloneState, compareRiskWrites, endTurn, endTurnThroughEnemyTurn, faceNow, handChoiceOptions, mechActName, mechActs, mechOfferCards, mechOffersRelic, mechState, mechValue, payloadsOf, playActionsOf, playCost, rngKeys, scryMenu, seed as seedOf, shuffled, statusTableOf, step, wordsOf } from "@yard/core";
+import { blockWord, cardId, cloneState, compareRiskWrites, endTurn, endTurnThroughEnemyTurn, faceNow, handChoiceOptions, isOffered, mechActName, mechActs, mechOfferCards, mechOffersRelic, mechState, mechValue, payloadsOf, playActionsOf, playCost, rngKeys, scryMenu, seed as seedOf, shuffled, statusTableOf, step, wordsOf } from "@yard/core";
 import type { Rand } from "./bot.ts";
 import { encounterState, rand } from "./bot.ts";
 import { countRefs, readCount } from "./counts.ts";
@@ -130,9 +130,9 @@ export class LoopFinder {
     this.game = { ...game, content: { ...game.content, economy: { ...economy, playsPerTurn: { ...economy.playsPerTurn, limit: LIMIT } } } };
     this.starters = [...new Set(starterDeck)];
     this.pool = [
-      // No reward and no shop has a "special" card: a foe or another card gives it (rule 144).
-      ...Object.values(cards).flatMap((c) => (c.type === "junk" || c.rarity === "special" || "favor" in c ? [] : [`${c.id}+`, ...(covers(c.upgraded, c.base) ? [] : [c.id])])),
-      ...Object.values(relics).flatMap((x) => (x.place?.at === "none" ? [] : [`relic ${x.id}`])),
+      // No reward and no shop has a "special" card: a foe or another card gives it (rule 144). Nor has either what a deal leaves out.
+      ...Object.values(cards).flatMap((c) => (c.type === "junk" || c.rarity === "special" || "favor" in c || !isOffered(game, c.id) ? [] : [`${c.id}+`, ...(covers(c.upgraded, c.base) ? [] : [c.id])])),
+      ...Object.values(relics).flatMap((x) => (x.place?.at === "none" || !isOffered(game, x.id) ? [] : [`relic ${x.id}`])),
       ...Object.keys(favors ?? {}).map((id) => `jar ${id}`),
     ];
     // An ordinary fight of the first act, with as many foes as one has.

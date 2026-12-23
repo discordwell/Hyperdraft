@@ -25,7 +25,7 @@ body h1, body h2, body h3, body .display, body button { text-transform: none; le
 body .card { font-family: var(--font-body); font-weight: 500; letter-spacing: 0; }
 body .card .display { letter-spacing: 0; }
 body .card-text { text-wrap: pretty; box-sizing: border-box; padding: 0 3px 3px; }
-body .card-kind { font-family: var(--font-body); font-weight: 700; font-size: 16px; height: 19px; line-height: 18px; letter-spacing: 0.01em; padding: 0 8px; background: var(--kind, var(--card)); color: var(--card); }
+body .card-kind { word-spacing: 0.08em; font-family: var(--font-body); font-weight: 700; font-size: 16px; height: 19px; line-height: 18px; letter-spacing: 0.01em; padding: 0 8px; background: var(--kind, var(--card)); color: var(--card); }
 body .card-kind::first-letter { text-transform: uppercase; }
 /* A page of a few large cards draws them larger as a whole. */
 body .deal-card .card-kind { font-size: 10.5px; height: 13px; line-height: 13px; padding: 0 7px; }
@@ -45,8 +45,10 @@ ${PAIR} [data-tip-close] { position: absolute; right: 0; top: -38px; margin: 0 !
 ${PAIR} [data-upgrade-faces] { overflow: visible !important; padding: 0 !important; }
 ${PAIR} [data-upgrade] .card { box-shadow: 0 0 34px rgba(${LAMP}, 0.5); border-radius: 12px; }
 ${BARE}:has(.tip[data-pinned] [data-upgrade]) :is(.deck-pile:not(:has([data-held-card])), .shore-coast, .shore-head, .shore-side, .shore-foot, .road-picture, .road-pick:not(:has([data-held-card])), .trader-slot:not(:has([data-held-card])), .trader-board, .trader-rail, .road-answer, .road-quiet) { filter: brightness(0.42) saturate(0.8); }
-.gem { position: absolute; left: 50%; bottom: -5px; width: 18px; height: 18px; transform: translateX(-50%); z-index: 1; }
-.gem svg { display: block; overflow: visible; }
+/* A card's rarity: its frame's colour, and a word before its kind where a card is read whole. It was a diamond or a star in the foot of the frame: "small signs without words" (a stranger, 2026-12-23). */
+.card[data-rarity="uncommon"] .card-kind::before { content: "Uncommon "; }
+.card[data-rarity="rare"] .card-kind::before { content: "Rare "; }
+[data-zone="hand"] .card-kind::before { content: none !important; }
 .card { --kind: #44607c; isolation: isolate; }
 .card[data-card-kind="attack" i] { --kind: #a8404a; }
 .card[data-card-kind="skill" i] { --kind: #1f7183; }
@@ -134,8 +136,8 @@ ${cornerStyle}
 @keyframes moth-flap { from { transform: scaleX(1); } to { transform: scaleX(0.35); } }
 
 /* What a fight paid */
-.paid { display: flex; flex-direction: column; gap: ${u(4)}; align-items: flex-start; }
-.paid-row { display: flex; align-items: center; justify-content: flex-start; gap: ${u(10, 5)}; font-family: var(--font-display); font-size: ${u(34, 17)}; line-height: 1; }
+.paid { display: flex; flex-direction: column; gap: ${u(12)}; align-items: center; }
+.paid-row { display: flex; flex-direction: column; align-items: center; gap: ${u(8, 4)}; font-family: var(--font-display); font-size: ${u(26, 17)}; line-height: 1; white-space: nowrap; }
 .paid-row i { display: block; width: ${u(68, 32)}; height: ${u(68, 32)}; }
 .paid-row i[data-counted] { display: flex; align-items: center; width: auto; }
 .paid-row i[data-counted] b { display: block; width: ${u(40, 20)}; height: ${u(40, 20)}; }
@@ -346,8 +348,6 @@ ${SHEET}[data-sheet] { padding: 6px 12px 0 !important; }
 /* What is stamped on a plate as it changes (its Flame, each turn) goes over the name there and not across it. */
 [data-region="app"]:has([data-keeper-name]) [data-fx="stamp"] { margin-top: -24px; }
 ${SWELL_CSS}
-/* A button gives under the finger. */
-:is([data-control="end-turn"], [data-control="done-choosing"], [data-control="undo"], .harbour nav button, .road-main, .road-quiet):is(:active, [data-down]):not(:disabled) { translate: 0 2px; }
 /* What the end of a turn would do is said once the turn is yours. */
 [data-control="end-turn"] :is(small, [data-region="turn-cost"]) { transition: opacity 180ms ease-out; }
 [data-waits] [data-control="end-turn"] :is(small, [data-region="turn-cost"]) { opacity: 0; transition-duration: 90ms; }

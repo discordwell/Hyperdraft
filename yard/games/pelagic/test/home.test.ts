@@ -2,10 +2,10 @@
 // waits for the deck's page behind one switch, and is held here with the switch on.
 
 import { describe, expect, it } from "vitest";
-import type { Game, GameState } from "../../../packages/core/src/index.ts";
+import type { CardUid, Game, GameState } from "../../../packages/core/src/index.ts";
 import { cloneState, deckCards, legalAction, legalActions, observe, step } from "../../../packages/core/src/index.ts";
 import { fallRunOf } from "../mechanics/state.ts";
-import { leastIn } from "../mechanics/fall/home.ts";
+import { advised, byHand, deckView, leastIn } from "../mechanics/fall/home.ts";
 import type { FallRun } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
 import { flat } from "./helpers/fight.ts";
@@ -81,6 +81,56 @@ describe("a card taken", () => {
     const back = take(g, board(taking(g, cast(start, { scraps: 0 }), ["lanternfish"])), `${SETTING}:down:${uidOf(start, "scraps")}`);
     const kept = taking(g, cast(back, { scraps: 0 }), ["glass-shrimp"]);
     expect(runOf(kept).home).not.toContain(uidOf(start, "scraps"));
+  });
+});
+
+// The critic, 2026-12-23: the game itself picked who stays at home. Nothing is chosen for the player.
+describe("a card taken in a run played by hand", () => {
+  const mine = (s: GameState): GameState => ({ ...s, run: byHand(s.run) });
+  const asks = (s: GameState): string[] => deckView(g, s.run, runOf(s)).asks.map(({ uid, n }) => `${s.run.deck[uid as CardUid]!.card} ${n}`);
+  const sent = (s: GameState): readonly number[] => deckView(g, s.run, runOf(s)).sent;
+
+  it("goes into the deck and nobody leaves by himself: she is asked, one of each kind she started with", () => {
+    expect(asks(mine(start))).toEqual([]);
+    const s = taking(g, mine(start), ["lanternfish"]);
+    expect(runOf(s).home).toEqual([]);
+    expect(down(g, s)).toHaveLength(leastIn(g, 1) + 1);
+    const kinds = new Map<string, number>();
+    for (const c of deckCards(start.run)) if (down(g, start).includes(c.card) && ![id("grouper"), id("goatfish")].includes(c.card)) kinds.set(c.card, (kinds.get(c.card) ?? 0) + 1);
+    expect(asks(s).sort()).toEqual([...kinds].map(([card, n]) => `${card} ${n}`).sort());
+  });
+
+  it("asks about one for each card taken, takes a word back, and leaves everyone in the deck as she goes on", () => {
+    const s = board(taking(g, mine(cast(start, { scraps: 1 })), ["lanternfish"]));
+    const home = uidOf(s, "scraps");
+    const one = take(g, s, `${SETTING}:home:${home}`);
+    expect([asks(one), sent(one), runOf(one).home]).toEqual([[], [home], [home]]);
+    const back = take(g, one, `${SETTING}:down:${home}`);
+    expect([asks(back), sent(back), runOf(back).home]).toEqual([asks(s), [], []]);
+    const two = taking(g, one, ["glass-shrimp"]);
+    expect(asks(two)).not.toEqual([]);
+    const on = step(g, two, legalActions(g, two).find((l) => l.action.t === "travel")!.action);
+    if (!on.ok) throw new Error(on.rejected.reason);
+    expect([asks(on.state), sent(on.state), runOf(on.state).home]).toEqual([[], [], [home]]);
+  });
+
+  it("follows the advice to the very deck of a run that is not asked", () => {
+    const keys = ["lanternfish", "coelacanth", "glass-shrimp", "punch", "strawberry-squid"];
+    const auto = taking(g, cast(start, { nip: 1, scraps: 2 }), keys);
+    const hand = keys.reduce((at, k) => {
+      const s = board(taking(g, at, [k]));
+      const who = advised(g, s.run, runOf(s));
+      return who === null ? s : take(g, s, `${SETTING}:home:${who}`);
+    }, mine(cast(start, { nip: 1, scraps: 2 })));
+    expect(runOf(hand).home).toEqual(runOf(auto).home);
+    expect([plain(hand), down(g, hand)]).toEqual([plain(auto), down(g, auto)]);
+  });
+
+  it("is not asked about with a deck no larger than the act's least", () => {
+    const s = cloneState(taking(g, mine(start), ["lanternfish"]));
+    s.run.act = 2;
+    expect(down(g, s).length).toBeLessThanOrEqual(leastIn(g, 2));
+    expect(asks(s)).toEqual([]);
   });
 });
 
