@@ -1,6 +1,6 @@
 // Whole fights and whole runs of the game, played by the players of ../players/, over several threads. What it found: COUNTS.md, newest first.
 //   node grid/shadow/count.mjs fights [who=looks,park] [fight=channel,old] [act=1] [deck=first] [seeds=8]     what each fight costs her of 12 with this deck, how long it lasts, and how whoever is gone went
-//   node grid/shadow/count.mjs runs   [who=looks] [plan=any] [seeds=8]     whole runs: how many are won, what each kind of stop costs, where the others end
+//   node grid/shadow/count.mjs runs   [who=looks] [plan=any,swarm,knows] [acts=3] [seeds=8]     whole runs, or their first acts: how many are won, what each kind of stop costs, where the others end
 //   node grid/shadow/count.mjs cards  [who=looks] [cards=tug,mine] [fight=...] [seeds=6] [copies=2]     each card: the same fights with it and without it, how often it is laid and how often it does something
 //   node grid/shadow/count.mjs pairs  [act=1] [plain=charge] [fight=...] [seeds=1] [more=4] [top=12]     every two cards or parts together, in the middle deck of an act: ../players/pairs.mjs
 //   node grid/shadow/count.mjs wide   [fight=...] [seeds=8] [by=1,2,4]     is the search wide enough? the same fights with every step of it so many times as wide
@@ -57,10 +57,10 @@ const slim = ({ state, ...r }) => r
 const JOBS = {
   fight: ({ who, how, lineup, deck, parts = [], lights, of, at, act, seed }) => slim(fight(R.start(seed, lineup, 'hard', { deck, parts, lights, of, at, act }), who, how)),
   pair({ tell, ...j }) { const out = tell ? [`${tell}:`] : null, r = fight(R.start(j.seed, j.lineup, 'hard', { deck: j.deck, parts: j.parts, act: j.act, at: j.at }), j.who, j.how, out); return { won: r.won, cost: r.before - r.left, turns: r.turns, still: r.still, same: again([r]), tell: out?.join('\n') } },
-  run({ who, how, plan, seed }) {
+  run({ who, how, plan, seed, acts = 3 }) {
     const W = road(R), sails = sailor(W, R, plan), stops = []; let s = W.start(seed)
-    while (!s.end) { if (s.place !== 'fight') { s = sails(s); continue } const { at, fighting, hull } = s, act = s.act + 1, { kind } = W.stopAt(s), f = fight(s.fight, who, how); stops.push({ act, at, kind, id: fighting, had: hull, deck: s.deck.length, parts: s.parts.length, ...slim(f) }); if (f.stalled) { return { seed, plan, end: 'stalled', stops } } s = W.stands(s, f.state, true) }
-    return { seed, plan, end: s.end, left: s.hull, deck: s.deck, parts: s.parts, stops }
+    while (!s.end && s.act < acts) { if (s.place !== 'fight') { s = sails(s); continue } const { at, fighting, hull } = s, act = s.act + 1, { kind } = W.stopAt(s), f = fight(s.fight, who, how); stops.push({ act, at, kind, id: fighting, had: hull, deck: s.deck.length, parts: s.parts.length, ...slim(f) }); if (f.stalled) { return { seed, plan, end: 'stalled', stops } } s = W.stands(s, f.state, true) }
+    return { seed, plan, end: s.end ?? 'won', act: s.act + 1, left: s.hull, deck: s.deck, parts: s.parts, stops }
   },
 }
 answers((j) => JOBS[j.job](j))
@@ -92,7 +92,7 @@ if (isMainThread && process.argv[1] === fileURLToPath(import.meta.url)) {
     const jobs = seeds.flatMap((seed) => fights.flatMap((lineup) => hows.map((h, w) => ({ job: 'fight', who: o.who, how: h, lineup, deck: first, seed, w })))), out = await go(jobs, hows.length), of = (w) => out.filter((_, i) => jobs[i].w === w), base = of(0)
     for (const [w, h] of hows.entries()) { const l = of(w), d = l.map((r, i) => cost(base[i]) - cost(r)), m = mean(d); console.log(`${JSON.stringify(h).padEnd(30)} ${w ? `saves ${f1(m).padStart(4)} (${f1(Math.sqrt(mean(d.map((x) => (x - m) ** 2)) / d.length))} either way)` : `${l.length} fights`.padEnd(28)}, ${row(l)}, ${Math.round(mean(l.map((r) => r.ms / r.turns)))} ms a turn`) }
   } else if (what === 'runs') {
-    const plans = list(o.plan).map((p) => (/^\d$/.test(p) ? +p : p)), jobs = seeds.flatMap((seed) => list(o.who).flatMap((who) => plans.map((plan) => ({ job: 'run', who, how, plan, seed })))), out = await go(jobs, list(o.who).length * plans.length)
+    const plans = list(o.plan).map((p) => (/^\d$/.test(p) ? +p : p)), jobs = seeds.flatMap((seed) => list(o.who).flatMap((who) => plans.map((plan) => ({ job: 'run', who, how, plan, seed, acts: +(o.acts ?? 3) })))), out = await go(jobs, list(o.who).length * plans.length)
     for (const who of list(o.who)) {
       const mine = out.filter((_, i) => jobs[i].who === who), stops = mine.flatMap((r) => r.stops), kinds = [...new Set(stops.map((q) => q.kind))]
       console.log(`${who}: ${pc(mine.filter((r) => r.end === 'won').length, mine.length)} of 100 won, ${mine.length} runs; by plan ${plans.map((p) => { const l = mine.filter((r) => r.plan === p); return `${p} ${pc(l.filter((r) => r.end === 'won').length, l.length)}` }).join(', ')}`)
