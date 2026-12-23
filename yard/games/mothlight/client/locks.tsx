@@ -4,6 +4,7 @@ import type { GameEvent, Observation } from "../../../packages/core/src/index.ts
 import type { Block, Committed } from "../../../packages/shell/src/game.ts";
 import type { FoesView } from "../mechanics/foes.ts";
 import type { Model, Shape } from "./engine.tsx";
+import { PADLOCK } from "./skin/locks.ts";
 import { encounterOf } from "./table.tsx";
 
 /**
@@ -44,11 +45,11 @@ export function Lock({ on, size, seen }: { readonly on: number | "sprung" | null
   return (
     <span aria-hidden="true" className="lock" data-lock={on} style={{ gridTemplateColumns: `${seen}px` }}>
       <svg className="lock-body" width={size} height={size * 1.2} viewBox="0 0 40 48">
-        <path className="lock-bow" d="M11 24V14.5a9 9 0 0 1 18 0V24" fill="none" stroke="#101734" strokeWidth="8.5" />
-        <path className="lock-bow" d="M11 24V14.5a9 9 0 0 1 18 0V24" fill="none" stroke="#c9d8ee" strokeWidth="4.5" />
-        <rect x="3.5" y="21" width="33" height="25" rx="4.5" fill="#e7a44c" stroke="#101734" strokeWidth="2.5" />
-        <path d="M6.5 25.5q0-2 2-2h23q2 0 2 2" fill="none" stroke="#ffe3a6" strokeWidth="2" strokeLinecap="round" />
-        {sprung ? <path d="M20 29a3.5 3.5 0 0 1 2 6.3l1 5.2h-6l1-5.2a3.5 3.5 0 0 1 2-6.3Z" fill="#101734" /> : <text x="20" y="41.5" textAnchor="middle" fontSize="20" fontWeight="700" fill="#101734">{on}</text>}
+        <path className="lock-bow" d="M11 24V14.5a9 9 0 0 1 18 0V24" fill="none" stroke={PADLOCK.ink} strokeWidth="8.5" />
+        <path className="lock-bow" d="M11 24V14.5a9 9 0 0 1 18 0V24" fill="none" stroke={PADLOCK.steel} strokeWidth="4.5" />
+        <rect x="3.5" y="21" width="33" height="25" rx="4.5" fill={PADLOCK.brass} stroke={PADLOCK.ink} strokeWidth="2.5" />
+        <path d="M6.5 25.5q0-2 2-2h23q2 0 2 2" fill="none" stroke={PADLOCK.shine} strokeWidth="2" strokeLinecap="round" />
+        {sprung ? <path d="M20 29a3.5 3.5 0 0 1 2 6.3l1 5.2h-6l1-5.2a3.5 3.5 0 0 1 2-6.3Z" fill={PADLOCK.ink} /> : <text x="20" y="41.5" textAnchor="middle" fontSize="20" fontWeight="700" fill={PADLOCK.ink}>{on}</text>}
       </svg>
     </span>
   );
