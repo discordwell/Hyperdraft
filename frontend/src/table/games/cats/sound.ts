@@ -122,6 +122,13 @@ function ofBeat({ beat, before, after, usual }: Moment<CatsBoard>): Cue[] {
   return cues; // a fight, and a cat that comes down, are said by the scene that shows them (scene.ts)
 }
 
+/** What is heard the moment a move is made. Your own cat has been heard by then, as the hand let go of it; one of theirs is heard when it jumps off the hedge (`overHedge`), or here where it comes under a blanket and nobody sees who. */
+function ofMove({ step: { kind, by }, after, usual }: Moment<CatsBoard>): Cue[] | undefined {
+  if (kind === 'place' && by === 'you') return [{ voice: 'drop', gain: -2, pan: PAN.you }]; // no cat was in the hand
+  const seen = by === 'you' || !after.trick?.covered || !!after.trick.lead;
+  return seen && (kind === 'lead' || kind === 'answer') ? usual.filter((cue) => cue.voice !== 'play') : undefined;
+}
+
 export default {
   voices: {
     // the hand
@@ -149,17 +156,17 @@ export default {
       paw(s, 0, 0.5);
     }),
     // a cat goes somewhere and comes down
-    play: voice(230, -13, (s) => {
-      fur(s, 0, 0.18, 520, 1700);
+    play: voice(140, -17, (s) => { // one of theirs lets go of the hedge; of yours the hand has said it (`drop`)
+      fur(s, 0, 0.12, 620, 1900);
       paw(s, 0, 0.7, 0.4);
     }),
     pad: voice(110, -15, (s) => {
       paw(s, 0);
       paw(s, 0.042, 0.65);
     }),
-    thump: voice(200, -13, (s) => {
-      wood(s, 0, 196, 0.55, 0.12);
-      thud(s, 0, 140, 0.11, 0.4);
+    thump: voice(140, -16, (s) => { // onto the sill, twice in every trick: the most heard of all, so a light cat hardly is, and a heavy one is (`downScene`)
+      wood(s, 0, 196, 0.55, 0.09);
+      thud(s, 0, 140, 0.09, 0.4);
       paw(s, 0, 1, 0.8);
       paw(s, 0.034, 0.8, 0.8);
       s.tone({ type: 'sine', freq: 170, to: 95, at: 0, dur: 0.1, attack: 0.002, peak: 0.6 });
@@ -257,6 +264,11 @@ export default {
       chirrup(s, 0, 0.21, 460, 780);
       bell(s, 0.16, 2350, 0.3, 0.16);
     }),
+    // The couch does more for the cats of your hand than before, or less: one string for each, higher from cat to cat, or lower.
+    better: voice(230, -17, (s) => {
+      pluck(s, 0, note('D5'), 0.17, 0.8);
+      bell(s, 0, note('D7'), 0.16, 0.1);
+    }),
     theirs: voice(300, -18, (s) => s.through([s.filter('lowpass', 1200)], () => chirrup(s, 0, 0.24, 420, 330)), 2),
     round: voice(700, -13, (s) => {
       struck(s, { at: 0, f: note('E6'), ring: 0.5, peak: 0.55, modes: [1, 1.5, 2.4, 3.6], dull: 1.1 });
@@ -346,6 +358,6 @@ export default {
     return ['house', late || at.page === 'end' ? 'evening' : 'garden'];
   },
   hears(m) {
-    return m.is === 'beat' ? ofBeat(m) : undefined;
+    return m.is === 'beat' ? ofBeat(m) : ofMove(m);
   },
 } satisfies Palette<CatsBoard>;
