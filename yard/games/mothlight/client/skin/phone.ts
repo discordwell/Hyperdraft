@@ -226,8 +226,9 @@ const CSS = `
 .ph-last > * { flex: none; }
 .ph-last header { display: flex; align-items: center; gap: 20px; min-height: 45%; ${RIM} }
 .ph-last header > div:first-child { flex: 1; min-width: 0; display: grid; gap: 6px; font-size: 15px; }
-/* With deals offered, their words stand in sight at once. */
-.ph-last:has(> [data-region="deals"]) header { min-height: 0; }
+/* The ferry has come in, and nothing stands over her or Pip until it is drawn up over them. */
+.ph-last[data-won] { padding-top: 42%; }
+.ph-last[data-won] header { min-height: 0; }
 /* Who ended it stands under the Rules button of the page's corner. */
 .ph-last header > :nth-child(2) { align-self: end; margin-top: 54px; }
 .ph-last header p { margin: 0; font-size: 15px; line-height: 1.3; text-wrap: balance; }

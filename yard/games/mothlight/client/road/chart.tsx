@@ -14,6 +14,7 @@ import { game } from "../../content/index.ts";
 import type { Lantern } from "../../mechanics/wick.ts";
 import { darkShort } from "../../mechanics/wick.ts";
 import { art } from "../art.tsx";
+import { HER_LAYERS } from "./ferry.tsx";
 import { HIGH, Mark, Painted, Place, paint, pictureOf, upgradeWord, wideOf } from "./place.tsx";
 import type { Point } from "./skin/chart.ts";
 import { PLACES, chartArt } from "./skin/chart.ts";
@@ -140,7 +141,7 @@ export function useSweep(onLit: (() => void) | undefined, moving: boolean): void
 export function usePaintedAhead(map: MapView, road: RoadView, act: number): void {
   const near = ["lost", ...map.next.flatMap(id => { const s = map.stops.find(stop => stop.id === id)!; return s.kind === LAST_STOP ? (act === 3 ? ["won"] : []) : ["cove", "shop", "wreck"].includes(s.kind) ? [s.kind] : s.kind === "dark" ? [road.dark[id]] : []; }).filter(id => id !== undefined)].join();
   useEffect(() => {
-    const t = setTimeout(() => near.split(",").forEach(id => void paint(pictureOf(id, act))), 500);
+    const t = setTimeout(() => near.split(",").flatMap(id => [pictureOf(id, act), ...(id === "won" ? HER_LAYERS : [])]).forEach(of => void paint(of)), 500);
     return () => clearTimeout(t);
   }, [near, act]);
 }

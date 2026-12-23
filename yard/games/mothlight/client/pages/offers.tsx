@@ -335,7 +335,9 @@ export function Study(props: PageProps) {
     return { copies: uids.slice(1).map(better), face: { ...faceOf(c), ...(was === undefined ? {} : { was: { text: was.text, cost: was.cost } }) }, now: was === undefined ? undefined : faceOf(was), deed: "Upgrade", k: better(c.uid) };
   });
   return (
+    // With more than one to be made better, each is a page of its own: the card goes, and what is left is laid out again.
     <Shore
+      key={left}
       {...props}
       region="study"
       open

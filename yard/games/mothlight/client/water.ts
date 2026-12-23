@@ -29,7 +29,7 @@ export function pipOn(page: PageKind, box: DesignBox): Standing {
 /** The lantern in Pip's hand, on a page of a run. */
 export const lampOn = (box: DesignBox): { readonly x: number; readonly y: number } => {
   const { feet, height } = pipOn("reward", box);
-  return { x: feet.x + height * 0.42, y: feet.y - height * 0.36 };
+  return { x: feet.x + height * 0.355, y: feet.y - height * 0.2 };
 };
 
 /** The width of Pip's side of a page of a run. */

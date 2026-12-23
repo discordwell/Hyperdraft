@@ -47,8 +47,14 @@ export const roadStyle = `
 @keyframes road-in{from{opacity:0}}
 @property --open{syntax:"<length>";inherits:false;initial-value:0px}
 .asleep{position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(circle at var(--lamp),transparent calc(var(--open)*.2),${night(0.6)} calc(var(--open)*.6),${night(0.985)} var(--open))}
+.deal-marks{display:inline-flex;align-items:center}
+.deal-marks-with{font-size:18px;white-space:nowrap;margin-right:4px;text-shadow:${shadowText}}
+[data-form="phone"] .deal-marks-with{font-size:14px;margin-right:0}
+.shore button.deal-mark,button.deal-mark{display:block;padding:0;border:0;background:none;box-shadow:none;min-width:0;min-height:0;border-radius:50%;transition:transform .14s,filter .14s}
+button.deal-mark:hover,button.deal-mark:focus-visible,button.deal-mark[aria-expanded="true"]{transform:translateY(-3px) scale(1.06);filter:drop-shadow(0 0 12px ${warm(0.7)});outline:none}
+.shore button.deal-open,.deal-open{display:block;padding:0;border:0;background:none;box-shadow:none;min-width:0;min-height:0;text-align:left;color:inherit;pointer-events:none;animation:road-in .15s both}
+button.deal-open{pointer-events:auto}
 .road-flare{position:absolute;width:260px;height:260px;border-radius:50%;opacity:0;pointer-events:none;background:radial-gradient(circle,${warm(0.95)},${warm(0.35)} 40%,transparent 68%)}
-@keyframes road-late{from{opacity:0;visibility:hidden;transform:translateY(-10px)}}
 @keyframes road-kindle{from{opacity:0;transform:scale(.3)}}
 @keyframes road-sweep{from{transform:rotate(-196deg)}to{transform:rotate(-20deg)}}
 `;

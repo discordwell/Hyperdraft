@@ -9,7 +9,7 @@ import type { ActionKey, DesignBox, ViewProps } from "../../../../packages/shell
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { AgainButton, ChooseButton, useEndingOffer } from "../../../../packages/shell/src/ui/Again.tsx";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
-import { DealOffer, RunDeal } from "../../../../packages/shell/src/ui/Deals.tsx";
+import { RunDeal } from "../../../../packages/shell/src/ui/Deals.tsx";
 import { FoePicture } from "../../../../packages/shell/src/ui/Foe.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { BeatBy, EndLine, LastRuns } from "../../../../packages/shell/src/ui/Past.tsx";
@@ -25,7 +25,9 @@ import { nameOfAnswer, GLYPH, answerKey } from "../road/dark.tsx";
 import { stopsOpen } from "../grid.tsx";
 import { useArrival } from "../road/arrive.ts";
 import { burnedWords, endedWords } from "../road/ending.tsx";
+import { FerryIn } from "../road/ferry.tsx";
 import { moves, obsOf } from "../road/index.tsx";
+import { DealMarks } from "../road/offered.tsx";
 import type { Picture } from "../road/place.tsx";
 import { Mark, Painted, RelicPicture, pictureOf, upgradeWord } from "../road/place.tsx";
 import { SELL, lightSale } from "../road/sale.ts";
@@ -71,12 +73,13 @@ function fireOn(box: DesignBox): { readonly left: number; readonly top: number }
   return { left: 1572 * k - 130, top: h / 2 + (560 - 449) * k - 130 };
 }
 
-function Ground(props: { readonly box: DesignBox; readonly of: Picture; readonly shade?: string; readonly children?: ReactNode }) {
+function Ground(props: { readonly box: DesignBox; readonly of: Picture; readonly shade?: string; /** What moves in the picture, under the shade. */ readonly over?: ReactNode; readonly children?: ReactNode }) {
   return (
     <div aria-hidden="true" style={{ ...ROAD, ...overWindow(props.box) }}>
       <style>{roadStyle}</style>
       <Painted of={props.of} />
-      {props.shade !== undefined && <div style={{ position: "absolute", inset: 0, background: props.shade }} />}
+      {props.over}
+      {props.shade !== undefined && <div data-shade="" style={{ position: "absolute", inset: 0, background: props.shade }} />}
       {props.children}
     </div>
   );
@@ -259,16 +262,17 @@ export function PhoneEnding(props: ViewProps<Shape>) {
       model={props.model}
       region="ending"
       wide
-      ground={<Ground box={box} of={pictureOf(won ? "won" : "lost", run.act)} shade={`linear-gradient(180deg, transparent 20%, ${night(0.72)} 52%, ${night(0.92)})`} />}
+      ground={<Ground box={box} of={pictureOf(won ? "won" : "lost", run.act)} over={won && <FerryIn wide={windowIn(box).w} high={windowIn(box).h} />} shade={`linear-gradient(180deg, transparent 20%, ${night(0.72)} 52%, ${night(0.92)})`} />}
       foot={
         <>
           <button type="button" className="quiet" data-control="to-title" data-move-on="title" onClick={() => send({ kind: "title" })}>Title</button>
           <ChooseButton<Shape> send={send} deals={!offer} className="quiet" />
+          {offer && <DealMarks send={send} phone />}
           <AgainButton<Shape> label="Again" difficulty={run.difficulty} send={send} noDeal={offer} className="go" />
         </>
       }
     >
-      <div ref={comes} className="ph-last" data-scrolls="">
+      <div ref={comes} className="ph-last" data-won={won ? "" : undefined} data-scrolls="">
         <header>
           <div>
             <h1>{won ? "She sees your light." : "Your light went out."}</h1>
@@ -283,7 +287,6 @@ export function PhoneEnding(props: ViewProps<Shape>) {
             </span>
           )}
         </header>
-        {offer && <DealOffer<Shape> send={send} none={false} style={{ height: 184 }} />}
         <Way way={road.way} won={won} wide={box.size.w - 48} />
         <div className="ph-last-row">
           <Relics o={o} most={12} size={36} />

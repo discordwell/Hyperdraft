@@ -111,10 +111,7 @@ export class Paint {
   water(over = "", still = false): void {
     const n = this.night, deep = H - this.hz;
     this.add(`<rect y="${this.hz}" width="${W}" height="${deep}" fill="${this.lin([[0, n.low], [0.1, n.far], [0.4, n.water], [1, n.deep]])}"/>`);
-    if (over !== "") {
-      const wave = this.def(id => `<filter id="${id}" filterUnits="userSpaceOnUse" x="0" y="${this.hz}" width="${W}" height="${deep}" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".004 .11" numOctaves="2" seed="4"/><feColorMatrix values="1 0 0 0 0 0 0 0 0 .5 0 0 0 0 0 0 0 0 0 1" result="w"/><feDisplacementMap in="SourceGraphic" in2="w" scale="${still ? 4 : 34}" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation="${still ? 0.4 : 1.1}"/></filter>`);
-      this.add(`<g mask="${this.fade([[0, "#fff", still ? 0.75 : 0.62], [0.7, "#fff", still ? 0.4 : 0.1], [1, "#fff", 0]], [0, this.hz, 0, H])}"><g filter="${wave}"><g transform="translate(0 ${2 * this.hz}) scale(1 -1)">${over}</g></g></g>`);
-    }
+    if (over !== "") this.add(this.mirror(over, this.hz, still));
     if (still) return;
     let light = "", dark = "";
     for (let i = 0; i < 250; i++) {
@@ -123,6 +120,12 @@ export class Paint {
       if (i % 3 === 0) dark += d; else light += d;
     }
     this.add(`<path d="${light}" stroke="${n.rim}" stroke-opacity=".13" stroke-width="1.5" fill="none"/><path d="${dark}" stroke="${n.deep}" stroke-opacity=".5" stroke-width="2.4" fill="none"/>`);
+  }
+  /** What the water gives back of `over`, that stands on it at `foot`. */
+  mirror(over: string, foot: number, still = false): string {
+    const deep = H - this.hz;
+    const wave = this.def(id => `<filter id="${id}" filterUnits="userSpaceOnUse" x="0" y="${this.hz}" width="${W}" height="${deep}" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".004 .11" numOctaves="2" seed="4"/><feColorMatrix values="1 0 0 0 0 0 0 0 0 .5 0 0 0 0 0 0 0 0 0 1" result="w"/><feDisplacementMap in="SourceGraphic" in2="w" scale="${still ? 4 : 34}" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation="${still ? 0.4 : 1.1}"/></filter>`);
+    return `<g mask="${this.fade([[0, "#fff", still ? 0.75 : 0.62], [0.7, "#fff", still ? 0.4 : 0.1], [1, "#fff", 0]], [0, this.hz, 0, H])}"><g filter="${wave}"><g transform="translate(0 ${2 * foot}) scale(1 -1)">${over}</g></g></g>`;
   }
   /** A light lying broken on the water under `x`. */
   glitter(x: number, reach: number, wide: number, color: string, a = 0.7, from = this.hz + 2): void {

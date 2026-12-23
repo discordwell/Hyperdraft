@@ -243,12 +243,15 @@ function go(over: HTMLElement | null): readonly Animation[] {
         continue;
       }
       // A thing goes, and what was said of it stays behind.
-      const words = piece.querySelector(".thing-words"), from = middle(piece.querySelector(".thing-picture") ?? thing!, copy), x = to.x - from.x, y = to.y - from.y;
+      const words = piece.querySelector(".thing-words"), shown = piece.querySelector(".thing-picture") ?? thing!, from = middle(shown, copy), x = to.x - from.x, y = to.y - from.y;
       // One card of a pile goes: those under it stay behind with the rest.
       for (const more of piece.querySelectorAll(".under, .count")) if (moves(more)) ends.push(more.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120 * pace, fill: "both" }));
       if (moves(words)) ends.push(words.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160 * pace, fill: "both" }));
       piece.style.zIndex = "1";
-      const face = piece.querySelector(".deal-face"), sewn = sews(copy) && moves(face) ? sew(face, pace) : [], after = sewn.length === 0 ? 0 : TURNS.sews * pace;
+      // It grows small about what is seen of it: about the middle of a lantern and its words, it came down beside Pip's hand.
+      const about = middle(shown, piece);
+      piece.style.transformOrigin = `${about.x}px ${about.y}px`;
+      const face = thing!.querySelector(".deal-face"), sewn = sews(copy) && moves(face) ? sew(face, pace) : [], after = sewn.length === 0 ? 0 : TURNS.sews * pace;
       const way = fly(piece, x, y, TURNS.flies * pace, 0.1, after);
       const was = piece.querySelector<HTMLElement>(".was-card");
       if (was !== null && moves(face)) ends.push(under(was, face, copy, pace));
@@ -289,6 +292,7 @@ export function useTurning(form: PageForm, pace: number): RefObject<HTMLDivEleme
     if (el === null) return;
     const { form: into, pace: takes } = now.current;
     const last = el.dataset["region"] === "ending";
+    if (left !== null) el.dataset["follows"] = "";
     if (left?.bare === true) document.querySelector('[data-region="run-bar"]')?.setAttribute("data-comes", "");
     if (into === "open" && left !== null && left.dark !== null) keepsDark(el, left.dark);
     if (into === "covered" && takes > 0 && moves(el) && (left !== null || last)) {
