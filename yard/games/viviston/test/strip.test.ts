@@ -3,7 +3,7 @@
 import { expect, test } from "vitest";
 import { can, cubiclesIn, keys, lay, racksIn, step } from "../fight/engine.ts";
 import { K, board } from "./board.ts";
-import { BAYS, bayAt, cargoIn, cradlesOf, cubiclesOf, IN_BAY, isMachine } from "../rules/cubicles.ts";
+import { BAYS, bayAt, cargoIn, cradlesOf, cubiclesOf, isMachine } from "../rules/cubicles.ts";
 
 const count = (racks: number, parts: number, is: string): number => cubiclesOf(racks, parts).filter((c) => c.is === is).length;
 const machines = (racks: number, parts: number): readonly string[] => Array.from({ length: BAYS }, (_, i) => BAYS - 1 - i).map((bay) => [false, true].map((low) => (isMachine(cubiclesOf(racks, parts), bay, low) ? (low ? "low" : "high") : "")).join(""));
@@ -11,12 +11,14 @@ const fight = (racks: number, parts: number, containers: number) => lay({ seed: 
 
 test("whatever has joined her and whatever she has found, counting her cubicles gives her racks", () => {
   for (const racks of [12, 14, 16, 18, 20, 22, 24]) for (let parts = 0; parts <= racks; parts++) {
-    const inside = Math.min(parts, BAYS * IN_BAY);
+    const inside = Math.min(parts, racks - cradlesOf(racks));
     expect(count(racks, parts, "part"), `${parts} of ${racks}`).toBe(inside);
     expect(cargoIn(racks, parts, 0).length, `${parts} of ${racks}`).toBe(racks - parts);
     expect(count(racks, parts, "hers") + inside + cradlesOf(racks), `${parts} of ${racks}`).toBe(racks);
   }
-  expect([count(16, 0, "shut"), count(18, 0, "shut"), count(20, 0, "shut"), count(14, 0, "broken"), count(18, 0, "broken")]).toEqual([4, 2, 0, 2, 0]);
+  expect([count(16, 0, "shut"), count(18, 0, "shut"), count(20, 0, "shut"), count(14, 0, "broken"), count(18, 0, "broken")]).toEqual([4, 2, 1, 2, 0]);
+  // Under her tail no container has room.
+  expect(cubiclesOf(24, 0)[18]).toEqual({ is: "shut" });
 });
 
 test("two parts make a machine of the upper half of a bay, three of the whole of it, from her tail on", () => {

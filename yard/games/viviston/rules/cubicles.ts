@@ -15,15 +15,15 @@ export const STACKING = [0, 1, 3, 4, 2] as const;
 /** A cradle outside her counts on after her twenty cubicles, and hangs at the bay by her tail. */
 export const bayAt = (cubicle: number): number => Math.min(BAYS - 1, Math.floor(cubicle / IN_BAY));
 /** The sixteen she sets out with, in the order in which parts take them: from her tail on three of each bay, and four of the one at her head. */
-const FIRST: readonly number[] = [4, 3, 2, 1, 0].flatMap((bay) => (bay === 0 ? [0, 1, 2, 3] : [0, 1, 2]).map((at) => bay * IN_BAY + at));
-/** The four behind plates. A find opens the ones nearest her head first: there what has grown in comes last. */
-const PLATED: readonly number[] = [1, 2, 3, 4].map((bay) => bay * IN_BAY + 3);
-/** How a bay is loaded: two that are alike, then two that are not, so that some always stand below as well. */
-const LOADED: readonly (readonly number[])[] = [[0, 1, 2, 3], [0, 2, 1, 3], [0, 1, 2, 3], [0, 1, 2, 3], [0, 2, 1, 3]];
+const FIRST: readonly number[] = [[0, 1, 3], [0, 1, 2], [0, 1, 2], [0, 1, 2], [0, 1, 2, 3]].flatMap((ats, i) => ats.map((at) => (BAYS - 1 - i) * IN_BAY + at));
+/** Behind plates. A find opens the ones nearest her head first: there what has grown in comes last. The last cubicle under her tail is never opened: her belly rises there, and no container fits into it. */
+const PLATED: readonly number[] = [1, 2, 3].map((bay) => bay * IN_BAY + 3);
+/** How each bay is loaded, bay 0 first: some fill their upper half before the lower one and some do not, so that containers always stand below as well. */
+const LOADED: readonly (readonly number[])[] = [[0, 1, 2, 3], [0, 2, 1, 3], [0, 1, 2, 3], [0, 1, 2, 3], [0, 3, 1, 2]];
 /** One after another the bays in the order in which they are loaded, and round again. */
 export const TURNS: readonly number[] = [0, 1, 2, 3].flatMap((round) => STACKING.map((bay) => bay * IN_BAY + LOADED[bay]![round]!));
 /** How many of these racks are more than her body has cubicles for: they hang on her stem. */
-export const cradlesOf = (racks: number): number => Math.max(0, racks - BAYS * IN_BAY);
+export const cradlesOf = (racks: number): number => Math.max(0, racks - FIRST.length - PLATED.length);
 /** The cubicles that are open to her, in the order in which parts take them. */
 const openIn = (racks: number): readonly number[] => [...FIRST, ...PLATED].slice(0, racks);
 /** All twenty, by their number. A part that finds the sixteen taken goes behind an opened plate. */
