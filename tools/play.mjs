@@ -83,6 +83,7 @@ for (; n < Number(count); n++) {
   }
   const from = m.source ? await thing(m.source) : null, to = await spots(m)
   if (m.source && from && to.includes(null)) { await tap(from); await wait(400); if (fresh) await shot(name + '-ways') // some places come up only once it is lifted
+    const use = page.locator('.mx-use').filter({ visible: true }), u = await use.count() ? use.filter({ hasText: m.label.replace(/^[^:]*: /, '').split(' →')[0] }).first() : null; if (u && await u.count()) { const r = await u.boundingBox(); if (r) { await tap({ x: r.x + r.width / 2, y: r.y + r.height / 2 }); await wait(500) } } // a creature's own ability: its button first, then the graveyards open
     if (!(await spots(m)).includes(null)) for (let i = 0; i < to.length; i++) { const g = (await spots(m))[i]; if (!g) break; await tap(g); await wait(420); if (touch && (await now()).last === s.last) await tap(g); await wait(200) }
     if ((await now()).last !== s.last) { await wait(120); continue }
     const own = page.locator(`.t-choice-one[data-move="${q(m.id)}"]`), b = await own.count() ? own : page.locator('.t-choice-one').filter({ hasText: m.label }), any = page.locator('.t-choice-one'); const c = await b.count() ? b.first() : any.first(); if (await c.count()) { await c.click(); await wait(200); if ((await now()).last === s.last) await c.click().catch(() => {}) } }

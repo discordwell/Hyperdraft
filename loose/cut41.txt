@@ -1,0 +1,4 @@
+build 41 = 28b05f793ae7e86f0331605d64a964ae9da4d59f
+changed on the server: src/engine/finance_core.py src/engine/hearthstone_core.py src/table/games/finance.py src/wiki/hearthstone.py 
+older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
+matches: cats phone hearthstone desk pokemon phone mtg desk yugioh phone depths desk scp phone clankers desk finance phone minecraft desk kindling phone draft desk

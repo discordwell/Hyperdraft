@@ -2,7 +2,7 @@
 import { open, SIZES } from '~/tools/browse.mjs'
 import { film, listenIn } from '~/tools/film.mjs'
 const [, , size, port, id, name, secs = '6'] = process.argv, base = `http://127.0.0.1:${port}`, wait = (ms) => new Promise((r) => setTimeout(r, ms))
-const { page, problems, close } = await open({ size, delay: 0 }); await listenIn(page); if (process.env.STILL) await page.emulateMedia({ reducedMotion: 'reduce' })
+if (process.env.HIGH) SIZES[size].height = Number(process.env.HIGH); const { page, problems, close } = await open({ size, delay: 0 }); await listenIn(page); if (process.env.STILL) await page.emulateMedia({ reducedMotion: 'reduce' })
 await page.addInitScript(() => { try { localStorage.setItem('hyperdraft:table:intro', JSON.stringify(['cats'])) } catch { /* */ } })
 let let_go; const held = new Promise((r) => { let_go = r }); let first = true
 await page.route(`**/api/table/${id}?since=*`, async (route) => {
