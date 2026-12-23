@@ -6,6 +6,7 @@
 import { Fragment, type CSSProperties, type ReactNode } from 'react';
 import { usePlay } from '../../kit';
 import { betAt, betOf, between, outcomes, rivalsSay, signed, takes, usually, wayOf, type Bet, type Rival, type Span } from './bets';
+import { LANDS_MS, goes } from './beats';
 import { Drawing, Head, Num } from './Drawn';
 import type { Area } from './layout';
 import rules from './rules.json';
@@ -83,19 +84,19 @@ const goodFor = (who: Who) => (who === 'foe' ? 'down' : undefined);
 
 /** What a place is worth now, and beside it what the move in the hand would make of it, or may, while that hangs on a cat you cannot see. */
 export function PlaceSign({ who, place, size, over, style }: { who: Who; place: PlaceName; size: number; over: PlaceName | null; style?: CSSProperties }) {
-  const { board, bind, preview, hold } = usePlay<CatsBoard>(), house = board[who], couch = place === 'couch', sick = place === 'bowl' && house.sick;
+  const { board, bind, preview, hold, table: { beat } } = usePlay<CatsBoard>(), late = goes(beat) ? LANDS_MS : undefined, house = board[who], couch = place === 'couch', sick = place === 'bowl' && house.sick;
   const better = useChange(`${who}.couch_better`), points = useChange(`${who}.points.${place}`);
   const bet = betAt(board, hold, place), blind = !!board.trick?.covered && hold !== null, meant = over === place || blind;
   const eats = (preview?.board as CatsBoard | undefined)?.[who].counts.bowl;
   return (
     <span className="cats-sign" data-place-sign={place} data-sick={sick ? '' : undefined} data-dim={over && over !== place ? '' : undefined} style={{ '--h': `${size}px`, ...style } as CSSProperties}>
       {couch && (
-        <span ref={bind(`stat:${who}.couch_better`)} data-good={goodFor(who)} className="cats-brass" aria-label={`couch: ${signed(house.couch_better)}`}>
+        <span ref={bind(`stat:${who}.couch_better`)} data-late={late} data-good={goodFor(who)} className="cats-brass" aria-label={`couch: ${signed(house.couch_better)}`}>
           <Num size={`calc(var(--h) * ${house.couch_better > 9 || house.couch_better < -9 ? 0.52 : 0.66})`}>{signed(house.couch_better)}</Num>
         </span>
       )}
       {(!couch || house.points.couch !== 0) && (
-        <span ref={bind(`stat:${who}.points.${place}`)} data-good={goodFor(who)} className={`cats-plate ${couch ? 'cats-pays' : ''}`} aria-label={`${place}: ${house.points[place]} points`}>
+        <span ref={bind(`stat:${who}.points.${place}`)} data-late={late} data-good={goodFor(who)} className={`cats-plate ${couch ? 'cats-pays' : ''}`} aria-label={`${place}: ${house.points[place]} points`}>
           <Num size="calc(var(--h) * .66)">{house.points[place]}</Num>
         </span>
       )}
