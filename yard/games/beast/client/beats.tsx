@@ -46,7 +46,8 @@ import { HERO, MARK_GLYPH, SIGN_GLYPH, ZONE, isMade, thingFigure } from "./shape
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
 import type { BeastSound } from "../audio/cues.ts";
 import { BOSS_SLAM, COMES_SOUND, slam, struck } from "../audio/cues.ts";
-import { bodyKind, slamOf } from "./skin/foe-bodies.ts";
+import { bodyKind, slamOf, type BodyKind } from "./skin/foe-bodies.ts";
+import { type LandsSound, LANDS_SOUND } from "../audio/kinds.ts";
 import { FIRST_NAMES } from "./skin/names.ts";
 import { ANSWERS, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, RUNS_OFF, RUNS_OFF_MS, SEAMS, UNLOCKS, foeActOf } from "./skin/foe-acts.ts";
 import { INTO_THE_LIGHT, LIGHT_FALLS, LIGHT_FULL, ROOM_OPENS, STANDS_EMPTY, UNFOLDS } from "./room-door.ts";
@@ -257,10 +258,23 @@ function swingOf(uid: number, at: At): Swing {
   return how === undefined ? "blow" : (SWING[how] ?? "blow");
 }
 
+/** The kind of body it is heard by, coming for him and landing on him; null for a boss, which keeps the sounds it had. */
+function heardBy(uid: number, at: At): BodyKind | null {
+  const def = standing(uid, at)?.def;
+  if (def === undefined || def.role === "boss") return null;
+  const id = (def.id as string).replace(/^beast_/, "");
+  return bodyKind(FIRST_NAMES[id] ?? id);
+}
+
 /** What it is heard as when it comes for him: its kind of body's own, else a growl. */
-function comesAs(uid: number, at: At): BeastSound {
-  const id = ((standing(uid, at)?.def?.id as string | undefined) ?? "").replace(/^beast_/, "");
-  return COMES_SOUND[bodyKind(FIRST_NAMES[id] ?? id)] ?? "thing.lunge";
+const comesAs = (uid: number, at: At): BeastSound => COMES_SOUND[heardBy(uid, at) ?? ""] ?? "thing.lunge";
+
+/** What a thing's blow adds to the blow's own sound as it lands on him, by its kind of body; none outside a thing's act. */
+function landsAs(cue: EventCue, at: At): LandsSound | null {
+  const i = cue.within.findIndex((b) => b.block === "enemyAct");
+  const uid = i < 0 ? null : actorOf(cue.within[i]!, cue.within.slice(0, i), at);
+  const kind = uid === null ? null : heardBy(uid, at);
+  return kind === null ? null : (LANDS_SOUND[kind] ?? null);
 }
 
 /** Who acts in an `enemyAct` block: the k-th thing of the row as the turn stands (the core runs one a row, left to right). */
@@ -1067,7 +1081,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       // Block that gives way is a blow of its own, held and heard first; then what came through it lands (2026-12-23).
       const held = his && !lastBlow(cue) ? heldOf(e) : 0, after = held > 0 ? BREAKS : 0;
       const breaks: readonly Beat[] = held > 0 ? [{ beat: "hit", who: HERO, amount: held, blocked: true, by: null }, { beat: "sound", sound: "block.breaks", instead: true }] : [];
-      const heard: readonly Beat[] = force === 0 ? [] : lands("hit.beast", force, true, after);
+      const colour = force > 0 && e.attack ? landsAs(cue, at) : null;
+      const heard: readonly Beat[] = force === 0 ? [] : [...lands("hit.beast", force, true, after), ...(colour === null ? [] : [{ beat: "sound", sound: colour, gain: 4 * (force - 1), ...(after === 0 ? {} : { after }) } as const])];
       return [...breaks, { beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null, ...(force === 0 ? {} : { force }), ...(after === 0 ? {} : { after }) }, ...heard, ...(his ? fallsBeats(cue, at) : [])];
     }
     case "block":
