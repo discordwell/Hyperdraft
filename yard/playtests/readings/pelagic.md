@@ -1,4 +1,4 @@
-# Pelagic: Hard with pairs that meet more often, 23 December 2026 (1b71ca653), read by 13:55 UTC
+# Pelagic: Hard with pairs that meet more often, 23 December 2026 (1b71ca653), read by 13:50 UTC
 
 - **A strong human should win about half the runs on Hard.** Our strongest test player, going boldly over the map, won 16 of 30, so 36 to 70 in 100, as on the build before (719ddd158).
 - **A player with a person's habits wins about one run in three:** 11 of 30, so 22 to 54 in 100. It was 8 of the same 30 two builds before. One of its runs found no end within an hour and counts as not won.
