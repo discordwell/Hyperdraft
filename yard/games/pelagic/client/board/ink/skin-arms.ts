@@ -6,11 +6,13 @@
 
 import type { Measure, Pt } from "../measure.ts";
 import { TAU, lerp, smooth } from "../measure.ts";
+import type { Act } from "../../../skin/palette.ts";
+import { hers, outline } from "../../../skin/palette.ts";
 
 type G = CanvasRenderingContext2D;
 
 /** Her own colours, as the stage's light makes them (skin/cephalopods.ts `maren`). */
-const SKIN = { line: "#571a73", rim: "#b8a0b4", body: "#93688a", lit: "#a97e9e", glint: "#f5d4ec", spot: "#73506a", sucker: "#ecc9e0", hollow: "#b27f9f" } as const;
+const SKIN = { rim: "#cf8dab", body: "#a8577f", lit: "#c7779d", glint: "#fac0d6", spot: "#6b3050", sucker: hers.ring, hollow: hers.deep } as const;
 
 /** Where a card rests in an arm, and how big it is there, in the stage's units; `s` is against the hand's card. */
 export type Slot = Pt & { readonly w: number; readonly h: number; readonly s: number; readonly rot: number; readonly side: 1 | -1 };
@@ -135,7 +137,7 @@ export function reach(i: number, n: number, m: Measure, slot: Slot, o: Doing): P
 export type Tint = { readonly cols: readonly string[]; /** How far down from its end the colour has come, 0 to 1. */ readonly fill: number };
 
 /** An arm drawn along its points, from `from` to `to` of them: line, body, light, spots and suckers, and a card's colour running down it. */
-export function limb(g: G, pts: readonly Pt[], o: { readonly up: number; readonly clock: number; readonly side: 1 | -1; readonly alpha?: number; readonly dusk?: number; readonly tint?: Tint | null; readonly from?: number; readonly to?: number; /** How much thicker than one that holds a card. */ readonly thick?: number }): void {
+export function limb(g: G, act: Act, pts: readonly Pt[], o: { readonly up: number; readonly clock: number; readonly side: 1 | -1; readonly alpha?: number; readonly dusk?: number; readonly tint?: Tint | null; readonly from?: number; readonly to?: number; /** How much thicker than one that holds a card. */ readonly thick?: number }): void {
   const n = pts.length - 1;
   const [from, to] = [o.from ?? 0, o.to ?? n];
   const base = lerp(15, 25, o.up);
@@ -172,7 +174,7 @@ export function limb(g: G, pts: readonly Pt[], o: { readonly up: number; readonl
   };
   g.save();
   g.globalAlpha *= o.alpha ?? 1;
-  g.fillStyle = SKIN.line;
+  g.fillStyle = outline[act];
   g.fill(band(-1, 1, 2.7));
   tip(last.w + 2.7);
   g.fillStyle = SKIN.rim;
@@ -209,15 +211,15 @@ export function limb(g: G, pts: readonly Pt[], o: { readonly up: number; readonl
     g.ellipse(q.x + q.nx * d, q.y + q.ny * d, q.w * 0.34, q.w * 0.28, 0, 0, TAU);
     g.fill();
   }
-  // Suckers, on the side it closes with.
+  // Two rows of suckers, on the side it closes with.
   g.globalAlpha = (o.alpha ?? 1) * smooth(0.1, 0.5, o.up);
-  for (let i = 12; i < n - 1; i += 2) if (i >= from && i <= to) {
+  for (let i = 12; i < n - 1; i++) if (i >= from && i <= to) {
     const q = way[i]!;
-    const d = -o.side * q.w * 0.62;
+    const d = -o.side * q.w * (i % 2 === 0 ? 0.68 : 0.06);
     const [x, y] = [q.x - q.nx * d, q.y - q.ny * d];
     g.fillStyle = SKIN.sucker;
     g.beginPath();
-    g.arc(x, y, q.w * 0.3, 0, TAU);
+    g.arc(x, y, q.w * 0.28, 0, TAU);
     g.fill();
     g.fillStyle = SKIN.hollow;
     g.beginPath();

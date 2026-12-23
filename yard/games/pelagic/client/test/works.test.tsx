@@ -118,6 +118,45 @@ describe("a number", () => {
   });
 });
 
+describe("her ink", () => {
+  const ink = (colour: "glow" | "drift" | "heat", hand = ["nip"]): Told => played({ hand, health: 60 } as Setting, inkKey(hand.map((_, i) => ({ card: i + 1, colour }))));
+  type Own = { readonly beat: "own"; readonly move: string; readonly who: string; readonly to?: string; readonly n?: number };
+
+  // Regression (the film of 2026-12-23): what an ink was made of flew to the spent pile out of the hand, where it was no more.
+  it("is told the cards that go into it, and none of them leaves the hand by itself", () => {
+    const beats = laidOf(ink("heat")).laid.flatMap((c) => c.beats);
+    expect(beats.flatMap((b) => (b.beat === "own" && b.move === "ink" ? [b.to] : []))).toEqual(["1:heat"]);
+    expect(beats.filter((b) => b.beat === "card" || b.beat === "pose")).toEqual([]);
+  });
+
+  // Regression (the film of 2026-12-23): the kin that died of it fell first, one after another, and the hunter's number stood 500 ms before its health fell.
+  it("burns all at once, and what dies of it dies together", () => {
+    const t = ink("heat");
+    const all = stood(t);
+    const { laid } = laidOf(t);
+    const at = (is: (b: Own) => boolean): readonly number[] => laid.flatMap((c) => c.beats.flatMap((b) => (b.beat === "own" && is(b as Own) ? [c.at] : [])));
+    const [burnt, died] = [at((b) => b.move === "scald"), at((b) => b.move === "die")];
+    // The hunter, and each of its kin, which all die of it.
+    expect(burnt.length).toBeGreaterThan(2);
+    expect([new Set(burnt).size, died.length, new Set(died).size]).toEqual([1, burnt.length - 1, 1]);
+    const was = all[0]!.board.hunter!.hp;
+    expect(all.find((x) => x.board.hunter!.hp < was)!.at).toBe(burnt[0]);
+  });
+
+  // Regression (the film of 2026-12-23): the ghost stood in its place from the moment the card was given to Maren.
+  it("draws together into its ghost, which is not there before", () => {
+    const t = ink("drift");
+    const ghost = FIG.follower(mechOf(engine.observe(t.after))!.fall.followers.at(-1)!.id);
+    const seen: boolean[] = [];
+    const { s } = tell(t, 1, (x) => {
+      const a = x.actor(ghost);
+      seen.push(a !== undefined && !a.out);
+    }, undefined, { x: 380, y: 190 })!;
+    expect([seen[0], seen.at(-1)]).toEqual([false, true]);
+    expect(s.actor(ghost)!.gone).toBe(false);
+  });
+});
+
 describe("what a card of hers throws", () => {
   const SHARK: Setting = { hand: ["nip", "jet", "scald-them", "nip"], health: 60 } as Setting;
 

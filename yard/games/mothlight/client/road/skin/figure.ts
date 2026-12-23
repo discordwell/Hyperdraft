@@ -28,6 +28,9 @@ export const figureStyle = `
 .road-figure:not([data-still]) .fig-far{animation:fig-far 4.3s linear infinite}
 .road-figure:not([data-still]):is([data-stance="sleeps"],[data-stance="fallen"]) .fig-breath{animation-name:fig-asleep;animation-duration:5.4s}
 .road-figure:is([data-stance="sleeps"],[data-stance="fallen"]) :is(.fig-head,.fig-eyes,.fig-wings,.fig-scarf,.fig-lantern){animation:none!important}
+.road-figure[data-lamp="out"] .fig-low{animation:none!important;opacity:1;transition:opacity .2s}
+.road-figure[data-lamp="full"] .fig-low{animation:none!important;opacity:0;transition:opacity .2s}
+.road-figure[data-lamp="out"] :is(.fig-near,.fig-far){animation:none!important;opacity:0}
 .road-figure[data-when="asleep"]{opacity:0}
 [data-asleep] .road-figure[data-when="asleep"]{opacity:1;animation:fig-comes .24s ease-out backwards}
 [data-asleep] .road-figure[data-when="awake"]{opacity:0;animation:fig-goes .16s ease-in backwards}

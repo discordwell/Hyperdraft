@@ -9,7 +9,7 @@ import { Paint, nights } from "./kit.ts";
 import { cove, sea, shop, wreck } from "./stands.ts";
 import type { Act } from "./stands.ts";
 
-const choices: Readonly<Record<string, (act: Act, who?: string) => string>> = { ...act1, ...act2, ...act3, won: ends.won, lost: ends.lost, mark };
+const choices: Readonly<Record<string, (act: Act, out?: boolean, who?: string) => string>> = { ...act1, ...act2, ...act3, won: ends.won, lost: (act, _, who) => ends.lost(act, who), mark };
 const places: Readonly<Record<string, (act: Act) => string>> = { cove, sea, shop, wreck };
 
 /** No painting, only who stands on the chart. */
@@ -22,8 +22,8 @@ export const paintings: readonly (readonly [id: string, act: Act])[] = [
   ["mark", 2], ["won", 3], ...ends.beaters().map((foe) => [`lost:${foe}`, 3] as const),
 ];
 
-/** The picture named `id`, painted anew each time it is asked for; the act's open sea when nothing has that name. `lost:` and a foe's id is the last page with that foe on it. */
-export function picture(id: string, act: Act): string {
+/** The picture named `id`, painted anew each time it is asked for; the act's open sea when nothing has that name. `lost:` and a foe's id is the last page with that foe on it. `out`: with its own light gone, for one that has a light to take. */
+export function picture(id: string, act: Act, out = false): string {
   const [name, who] = id.split(":");
-  return choices[name!]?.(act, who) ?? (places[name!] ?? sea)(act);
+  return choices[name!]?.(act, out, who) ?? (places[name!] ?? sea)(act);
 }

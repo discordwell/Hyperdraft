@@ -4,6 +4,7 @@
 import type { GameAudio } from "../../../../packages/shell/src/game.ts";
 import type { MothObs, Shape } from "../engine.tsx";
 import { weightOf } from "../table.tsx";
+import { beats, heartHeard } from "./hurt.ts";
 import { BEDS, SOUNDS } from "./table.ts";
 import type { BedName } from "./table.ts";
 
@@ -15,6 +16,9 @@ function keeperPart(obs: MothObs): number | null {
 
 const actOf = (act: number | null) => (act === 2 ? 2 : act === 3 ? 3 : 1);
 const seaOf = (act: number | null) => `sea.${actOf(act)}` as const;
+
+/** The part of a run that lies at a choice in the dark water (`at`). */
+const LIES = 0;
 
 /** A control of the page's own, by its name; what an action of the game does is heard by what comes of it. */
 const isControl = (id: string): boolean => /^[a-z][a-z0-9-]*$/.test(id) && id !== "end-turn";
@@ -28,7 +32,10 @@ export const audio: GameAudio<Shape> = {
     const part = keeperPart(obs);
     // Off a fight, a part means the run is over and won.
     const home = obs.screen.view === "over" && obs.screen.result === "won" ? 1 : null;
-    return { act: obs.run.act, boss: part !== null, ...(part === null && home === null ? {} : { part: part ?? home! }) };
+    // Between fights it says the boat lies at something in the dark water, on the page the chart has too.
+    const lies = obs.screen.view === "board" && obs.road.choice !== null ? LIES : null;
+    const at = part ?? home ?? lies;
+    return { act: obs.run.act, boss: part !== null, ...(at === null ? {} : { part: at }) };
   },
   bed: (page, at): readonly BedName[] => {
     const sea = seaOf(at.act);
@@ -40,10 +47,16 @@ export const audio: GameAudio<Shape> = {
       const tune = `keeper.${actOf(at.act)}` as const;
       return at.part === 2 ? [sea, tune, `${tune}.late`] : [sea, tune];
     }
-    return page === "rest" || page === "service" ? [...night, "cove"] : night;
+    if (page === "rest" || page === "service") return [...night, "cove", "near"];
+    return page === "run" && at.part === LIES ? [...night, "near"] : night;
   },
   // A keeper's music is ready long before he is: some seconds' drawing, done while the act's first fights are played.
-  soon: (_, at) => (at.act === null ? [] : [seaOf(at.act), ...(at.act === 2 ? ["hymn"] : []), "cove", `keeper.${actOf(at.act)}`, `keeper.${actOf(at.act)}.late`]),
+  soon: (_, at) => (at.act === null ? [] : [seaOf(at.act), ...(at.act === 2 ? ["hymn"] : []), "cove", "near", `keeper.${actOf(at.act)}`, `keeper.${actOf(at.act)}.late`]),
+  // Called at every change of the page. The page's loops stand down for nothing here; it is the heart that is told.
+  hush: (page, obs, model) => {
+    beats(model !== null && heartHeard(page, obs, model.view), model?.shell.settings ?? null);
+    return 0;
+  },
   // A fight begun and a fight ended have their own.
   page: (from, to) => (to === "fight" || from === "fight" || to === "ending" ? null : { sound: "page" }),
   // What the mouse goes over is only just heard; a press, a card taken up and a thing that does not give are felt.

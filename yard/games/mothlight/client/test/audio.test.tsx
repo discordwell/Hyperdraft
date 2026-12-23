@@ -307,7 +307,9 @@ describe("the beds", () => {
       const night = act === 2 ? ["sea.2", "hymn"] : [`sea.${act}`];
       expect(under("ending", act)).toEqual(night);
       expect(under("fight", act)).toEqual(night);
-      expect(under("rest", act)).toEqual([...night, "cove"]);
+      expect(under("rest", act)).toEqual([...night, "cove", "near"]);
+      // Lying at something in the dark water, on the page the chart has too.
+      expect(audio.bed("run", { act, boss: false, part: 0 })).toEqual([...night, "near"]);
       expect(under("fight", act, 1)).toEqual([`sea.${act}`, `keeper.${act}`]);
       expect(under("fight", act, 2)).toEqual([`sea.${act}`, `keeper.${act}`, `keeper.${act}.late`]);
     }

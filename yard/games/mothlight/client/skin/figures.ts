@@ -126,6 +126,8 @@ export function drawFigure(cast: Cast, f: Figure): { readonly url: string; reado
   const pose = POSES[f.stance];
   if (pip !== null) {
     pip.light(lit ? 1 : 0);
+    // His feelers hang, as at the end of a fight that went badly.
+    if (f.stance === "fallen") pip.worn(2);
     pip.animate(0, 0, 0);
     strike(pip.joints, pose, f.look);
     // Shut, they are a thin line that gives no light.
