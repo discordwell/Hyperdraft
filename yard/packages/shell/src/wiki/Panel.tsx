@@ -14,6 +14,7 @@ import { Art, Picture } from "../ui/Art.tsx";
 import { Glyph } from "../ui/Glyph.tsx";
 import { foeFrame, paintedOf, useFoePicture } from "../ui/Foe.tsx";
 import { Card, FACE_ASPECT, NARROW_UNDER } from "../ui/card/Card.tsx";
+import { ScrollMore } from "../ui/ScrollMore.tsx";
 import { Words } from "../ui/Words.tsx";
 import type { ModelAnswer, WhyBody } from "./ask.ts";
 import { askFile, askModel, cutQuestion, hostedPage } from "./ask.ts";
@@ -80,11 +81,23 @@ function installRowCss(): void {
   document.head.append(el);
 }
 
+/** A name in the game's own letters where it has some for it (game.ts `WikiParts.lettered`), said once. */
+function Name(props: { readonly of: string; readonly at: "row" | "page" | "part" }) {
+  const drawn = useStore().game.wiki?.lettered?.(props.of, props.at);
+  return drawn === undefined ? props.of : (
+    <>
+      <span className="sr-only">{props.of}</span>
+      {drawn}
+    </>
+  );
+}
+
 /**
  * The panel's insides. `tap`: the least a control of it is high. `head`: where the panel's own head keeps a place for the
- * ask box, as a sheet over a phone does, whose height is dear.
+ * ask box, as a sheet over a phone does, whose height is dear, and a page of the game's own. `more`: it says that it goes
+ * on (ui/ScrollMore.tsx).
  */
-export function WikiBody(props: { readonly tap: number; readonly head?: HTMLElement | null }) {
+export function WikiBody(props: { readonly tap: number; readonly head?: HTMLElement | null; readonly more?: boolean }) {
   installRowCss();
   const { tap } = props;
   const state = useSyncExternalStore(wiki.subscribe, wiki.get, wiki.get)!;
@@ -154,6 +167,7 @@ export function WikiBody(props: { readonly tap: number; readonly head?: HTMLElem
           <PageView id={place} byId={byId} tap={tap} />
         )}
       </div>
+      {props.more === true && <ScrollMore list={body} name="wiki" />}
     </>
   );
 }
@@ -272,7 +286,7 @@ function Links(props: { readonly ids: readonly string[]; readonly byId: Readonly
   if (ids.length === 0) return null;
   return (
     <section style={{ marginTop: 10 }}>
-      {props.heading !== undefined && <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-md)" }}>{props.heading}</h3>}
+      {props.heading !== undefined && <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-md)" }}><Name of={props.heading} at="part" /></h3>}
       <div className="row" style={{ gap: 6, flexWrap: "wrap", alignItems: "flex-start" }}>
         {ids.map((id) => (
           <PageLink key={id} id={id} byId={props.byId} tap={props.tap} face={props.faces === true} />
@@ -306,7 +320,7 @@ export function AnswerView(props: AnswerProps) {
   }, [props.answer, props.byId, terms, title]);
   return (
     <section data-wiki-answer="" data-from={props.answer.from} aria-live="polite">
-      {(props.answer.from === "rules" || props.answer.reason !== undefined) && <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-md)" }}>{WIKI_WORDS.why}</h3>}
+      {(props.answer.from === "rules" || props.answer.reason !== undefined) && <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-md)" }}><Name of={WIKI_WORDS.why} at="part" /></h3>}
       {/* What a term is, or a question of the game's own: its name, or the question, over its page's words for it. */}
       {heads !== undefined && (
         <h3 data-wiki-meaning="" style={{ margin: "0 0 4px", fontSize: "var(--fs-md)" }}>
@@ -343,7 +357,9 @@ export function AnswerView(props: AnswerProps) {
 function PageRow(props: { readonly page: AskPage; readonly says: string; readonly tap: number }) {
   return (
     <button type="button" className="wiki-row" data-wiki-link={props.page.id} onClick={() => wiki.open(props.page.id)} style={{ minHeight: props.tap }}>
-      <span className="kw">{props.page.title}</span> {props.says}
+      <span className="kw">
+        <Name of={props.page.title} at="row" />
+      </span> {props.says}
     </button>
   );
 }
@@ -362,7 +378,9 @@ function Like(props: { readonly of: readonly Answered[]; readonly tap: number; r
   if (props.of.length === 0) return null;
   return (
     <div data-wiki-like="" style={{ marginTop: 10 }}>
-      <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-md)" }}>{WIKI_WORDS.like}</h3>
+      <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-md)" }}>
+        <Name of={WIKI_WORDS.like} at="part" />
+      </h3>
       {props.of.map((x) => (
         <button key={x.question.id} type="button" className="wiki-row" data-wiki-like-one={x.question.id} onClick={() => props.onChoose?.(x)} style={{ minHeight: props.tap }}>
           {x.question.q}
@@ -382,7 +400,9 @@ export function WordsIndex(props: { readonly pages: readonly AskPage[]; readonly
   const termsOf = props.pages.filter((p) => p.kind === "term").sort((a, b) => at(a) - at(b));
   return (
     <section data-wiki-page="index">
-      <h3 style={{ margin: "0 0 6px", fontSize: "var(--fs-md)" }}>{WIKI_WORDS.words}</h3>
+      <h3 style={{ margin: "0 0 6px", fontSize: "var(--fs-md)" }}>
+        <Name of={WIKI_WORDS.words} at="part" />
+      </h3>
       {termsOf.map((p) => (
         <PageRow key={p.id} page={p} says={p.short ?? ""} tap={props.tap} />
       ))}
@@ -395,7 +415,9 @@ function Questions(props: { readonly of: readonly Question[]; readonly own: stri
   if (props.of.length === 0) return null;
   return (
     <section data-wiki-questions="" style={{ marginTop: 10 }}>
-      <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-md)" }}>{WIKI_WORDS.questions}</h3>
+      <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-md)" }}>
+        <Name of={WIKI_WORDS.questions} at="part" />
+      </h3>
       <dl style={{ margin: 0 }}>
         {props.of.map((x) => (
           <div key={x.id} style={{ margin: "0 0 8px" }}>
@@ -500,19 +522,25 @@ export function PageView(props: { readonly id: string; readonly byId: ReadonlyMa
   });
   return (
     <article data-wiki-page={p.id} data-wiki-kind={p.kind}>
-      <PagePicture page={p} />
-      <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-lg)" }}>{p.title}</h3>
-      {p.short !== undefined && (
-        <p data-wiki-short="" style={{ margin: "0 0 8px", fontWeight: 700 }}>
-          <Words text={p.short} not={own} way="link" />
-        </p>
-      )}
-      {out}
-      <Questions of={p.questions ?? []} own={own} />
-      {p.kind === "term" && <Links heading={WIKI_WORDS.makes} ids={p.makes ?? []} byId={props.byId} tap={props.tap} faces />}
-      {p.kind === "term" && <Links heading={WIKI_WORDS.reads} ids={p.reads ?? []} byId={props.byId} tap={props.tap} faces />}
-      <Links heading={WIKI_WORDS.rests} ids={rests} byId={props.byId} tap={props.tap} />
-      {p.kind !== "term" && <Links heading={WIKI_WORDS.see} ids={rest} byId={props.byId} tap={props.tap} />}
+      <div data-wiki-part="says">
+        <PagePicture page={p} />
+        <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-lg)" }}>
+          <Name of={p.title} at="page" />
+        </h3>
+        {p.short !== undefined && (
+          <p data-wiki-short="" style={{ margin: "0 0 8px", fontWeight: 700 }}>
+            <Words text={p.short} not={own} way="link" />
+          </p>
+        )}
+        {out}
+        <Questions of={p.questions ?? []} own={own} />
+      </div>
+      <div data-wiki-part="lists">
+        {p.kind === "term" && <Links heading={WIKI_WORDS.makes} ids={p.makes ?? []} byId={props.byId} tap={props.tap} faces />}
+        {p.kind === "term" && <Links heading={WIKI_WORDS.reads} ids={p.reads ?? []} byId={props.byId} tap={props.tap} faces />}
+        <Links heading={WIKI_WORDS.rests} ids={rests} byId={props.byId} tap={props.tap} />
+        {p.kind !== "term" && <Links heading={WIKI_WORDS.see} ids={rest} byId={props.byId} tap={props.tap} />}
+      </div>
     </article>
   );
 }
