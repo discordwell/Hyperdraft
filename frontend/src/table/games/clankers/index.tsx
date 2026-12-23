@@ -66,7 +66,7 @@ export default defineGame<Clankers>({
   calmDeck: true,
   intro: [
     { title: 'What you weld on last is shot off first', text: 'Each part adds its power and body at once. A new robot attacks from your next turn on.', picture: <WeldScreen /> },
-    { title: 'What is left of a hit goes on', text: `Bring their workshop from ${SAID.numbers.workshop} to 0. What came off lies in the yard: ${SAID.numbers.yard} compute for either side. A robot you send to attack cannot block in their next turn.`, picture: <HitScreen /> },
+    { title: 'What is left of an attack goes on', text: `Bring their workshop from ${SAID.numbers.workshop} to 0. What came off lies in the yard: ${SAID.numbers.yard} compute for either side. A robot you send to attack cannot block in their next turn.`, picture: <HitScreen /> },
   ],
   tell,
   beat,
@@ -74,6 +74,8 @@ export default defineGame<Clankers>({
   banner: (board) => (board.phase === 'mulligan' ? null : board.phase === 'blocks' ? 'They attack' : 'Your turn'),
   turnName: (board) => (board.phase === 'mulligan' ? 'Before the first turn' : `Turn ${board.turn}`),
   endMove: (moves) => ['fight', 'hold', 'keep', 'end'].flatMap((kind) => moves.filter((m) => m.kind === kind))[0] ?? moves.find((m) => m.kind === 'pick' && m.source === null && !m.targets.length),
+  pickWord: () => 'This one',
+  gathers: { kind: 'back under', word: (n) => `Put back ${n}` },
   endWord: (move, board) => ({
     fight: 'Attack', keep: 'Keep these', end: 'End turn', hold: board.attack?.lanes.some((l) => l.blocker) ? 'Fight it out' : 'Let them through', pick: 'Nothing',
   })[move.kind] ?? move.label,
@@ -82,4 +84,5 @@ export default defineGame<Clankers>({
     return over.won === null ? over.cause : `${over.cause} brought ${shop} down`;
   },
   dies: (from, to) => /robots/.test(from) && to === null,
+  saysGone: (step) => step.kind === 'climb', // it is a part now
 });

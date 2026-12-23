@@ -103,7 +103,7 @@ MANUAL = (
     ), (
         ("How do I get rid of it?", "Strike it yourself, or with a mob in the lane before it."),
         ("Can it act in the turn it comes?", "No, unless it is quick or a card says so."),
-        ("Does it leave in the morning?", "No. It stays until it is destroyed."),
+        ("Does it leave at daybreak?", "No. It stays until it is destroyed."),
         ("Can I build where it stands?", "No."),
     ), "test_the_base_as_the_wiki_tells_it"),
     ("crafting", "Crafting", (
@@ -128,10 +128,9 @@ MANUAL = (
     ("turn", "The start, and a turn", (
         "Each begins with {HAND} cards. The second player has {MORE}, and the first player does not draw in their first turn.",
         "In your turn you draw a card. Then play cards, craft, act yourself and use your mobs, in any order.",
-        "A deck is {DECK} cards, {COPIES} of each.",
+        "A deck is {DECK} cards, and at most {COPIES} are the same.",
     ), (
         ("How many cards can I hold?", "{HAND_LIMIT}. With a full hand you draw none, and the card stays in your deck."),
-        ("When do things happen that say “each morning”?", "When your turn begins. “Each evening” is when it ends."),
     ), "test_a_turn_as_the_wiki_tells_it"),
 )
 

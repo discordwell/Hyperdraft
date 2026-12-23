@@ -5,19 +5,22 @@ export type Depth = 0 | 1 | 2 | 3 | 4;
 export const DEPTHS = [0, 1, 2, 3, 4] as const;
 export const DEPTH_NAMES = ['Surface', 'Periscope', 'Mid', 'Deep', 'Crush'] as const;
 
-/** What a boat that steps into a torpedo's way takes, and what it gives back. */
+/** The hull of every boat that a shot leaves with another than it has now, whatever took it: 0 for one that sinks. */
+export type HullLeft = Record<string, number>;
+
+/** What comes of it when a boat steps into a torpedo's way: what it takes, and what it gives back. */
 export interface Answer {
   takes: number;
-  sinks: boolean;
   back: number;
-  sinks_it: boolean;
+  hull_left: HullLeft;
 }
 
 /** What one of my boats would do to an enemy it can aim at. */
 export interface Aim {
   damage: number;
-  sinks: boolean;
   loss: number;
+  /** If nobody steps in. */
+  hull_left: HullLeft;
   /** Boats of theirs in the torpedo's way that may take it instead; null for a dark shape, which may be anything. */
   guards: Record<string, Answer | null>;
 }
@@ -48,6 +51,8 @@ export interface Card {
   flagship?: boolean;
   left?: number;
   fresh?: boolean;
+  /** Launched this turn: its torpedo lies ready, and may not be fired before its side's next turn. Of a card: so it would be. */
+  waits?: boolean;
   moved?: boolean;
   aims?: Record<string, Aim>;
   /** What diving costs one of my boats. */
@@ -91,7 +96,8 @@ export interface Shot {
   to: string;
   power: number;
   damage: number;
-  sinks: boolean;
+  /** If nobody steps in. */
+  hull_left: HullLeft;
   seen: boolean;
   look: number;
   guards: Record<string, Answer>;
@@ -120,6 +126,9 @@ export const sideOf = (board: DepthsBoard, id: string): Who | null =>
 /** How a boat stands before the eye: its painting, its own shadow (it is known, and dark), or a shape nobody can read. */
 export type Seen = 'hull' | 'shade' | 'dark';
 export const howSeen = (card: Card, mine: boolean): Seen => (mine || card.seen ? 'hull' : card.known ? 'shade' : 'dark');
+
+/** One of my boats that can fire now, at something it reaches. */
+export const canFire = (card: Card): boolean => Object.keys(card.aims ?? {}).length > 0;
 
 /** It is in the water, and not in a hand. */
 export const isBoat = (card: Card): boolean => typeof card.depth === 'number';

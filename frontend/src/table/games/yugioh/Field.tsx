@@ -4,7 +4,7 @@ import { Place, Thing, usePlay } from '../../kit';
 import { blowOf } from './Blow';
 import { hollow, laid, flat, type Block } from './layout';
 import { Sign } from './signs';
-import { Breaks, Chip, Passed, Stone, Strength, Top, Waits, boxStyle, toneOf, useCourt, useSolid } from './Slab';
+import { Breaks, Chip, Passed, Stone, Strength, Top, Waits, boxStyle, toneOf, useCourt, useSolid, useStopped } from './Slab';
 import type { Card, DuelBoard, Side } from './types';
 
 /** An attack that is being looked at, asked about or carried out. */
@@ -110,6 +110,7 @@ function Monster({ id, side, slot, row, ghost, fight }: { id: string; side: Side
   const meets = (table.beat as { what?: string } | null)?.what === 'clash' && !!fight;
   const down = card.stands === 'set', now = table.beat as { what?: string; card?: string } | null;
   const done = side === board.active && board.phase !== 'after' && card.stands === 'atk' && card.ready === false;
+  const waits = card.frozen || (ghost && side === 'you' && card.stands === 'atk' && card.ready === false); // it would come too late to attack
   return (
     <Thing
       id={id} ghost={ghost} className="yg-block yg-mon" style={{ ...boxStyle(s), '--w': `${s.box.width}px` } as CSSProperties}
@@ -120,7 +121,7 @@ function Monster({ id, side, slot, row, ghost, fight }: { id: string; side: Side
         <Stone of={s}><Top card={card} width={s.size[0]} faded={down} />{!ghost && <Breaks id={id} />}</Stone>
         <span className="yg-edge">
           <Strength id={id} card={card} />
-          {card.frozen && <Chip className="yg-sleeps"><Sign name="waits" /></Chip>}
+          {waits && <Chip className="yg-sleeps"><Sign name="waits" /></Chip>}
           {!!card.charge && <Chip className="yg-charge"><Sign name="charge" />{card.charge > 1 && <b>{card.charge}</b>}</Chip>}
         </span>
       </div>
@@ -181,10 +182,10 @@ function usePads(): Pads | null {
 
 /** A piece of the floor to put a card on, with what it means there. */
 function Pad({ way, at, card, wide }: { way: Way; at: Block; card: Card; wide: number }) {
-  const court = useCourt(), { aim } = usePlay<DuelBoard>(), monster = card.kind === 'monster';
+  const court = useCourt(), { aim, board, hold } = usePlay<DuelBoard>(), monster = card.kind === 'monster', late = way === 'atk' && !!board.no_attack?.includes(hold?.source ?? '');
   const quad = flat(court, at, 4), box = { left: Math.min(quad[0][0], quad[3][0]), top: quad[0][1] };
   const size: [number, number] = [at.w * court.s, at.d * 0.91 * court.s];
-  const sign = way === 'atk' ? 'blade' : way === 'play' ? 'spell' : monster ? 'shield' : 'waits';
+  const sign = late ? 'waits' : way === 'atk' ? 'blade' : way === 'play' ? 'spell' : monster ? 'shield' : 'waits';
   const own = {
     className: 'yg-pad', 'data-way': way, 'data-row': monster ? 'monsters' : 'backs',
     style: { left: box.left, top: box.top, width: Math.max(quad[1][0], quad[2][0]) - box.left, height: quad[2][1] - box.top },
@@ -192,7 +193,7 @@ function Pad({ way, at, card, wide }: { way: Way; at: Block; card: Card; wide: n
   const top = (
     <span className="yg-pad-top" style={{ width: size[0], height: size[1], transform: laid(size[0], size[1], quad.map(([x, y]) => [x - box.left, y - box.top])), fontSize: `${Math.min(wide * court.s * 0.26, 52)}px` }}>
       <span data-tone={way === 'atk' ? 'attack' : 'guard'}><Sign name={sign} />{monster && (way === 'atk' ? card.atk : card.def)}</span>
-      <small>{WAYS[way].word}</small>
+      <small>{late ? 'No attack this turn' : WAYS[way].word}</small>
     </span>
   );
   // To play a spell it may be let go anywhere on the open table: this only says so.
@@ -232,6 +233,14 @@ function Acts() {
   );
 }
 
+/** Said on your monsters that will not attack any more once what you hold is played, on the one in the middle. */
+function Stops() {
+  const court = useCourt(), blockOf = useBlock(), blocks = useStopped().flatMap((id) => blockOf(id) ?? []);
+  if (!blocks.length) return null;
+  const mid = blocks.sort((a, b) => a.x - b.x)[(blocks.length - 1) >> 1], q = flat(court, mid, mid.h), of = (i: 0 | 1) => (q[0][i] + q[1][i] + q[2][i] + q[3][i]) / 4;
+  return <span className="yg-says yg-stops" style={{ left: of(0), top: of(1) }}>Ends the battle</span>;
+}
+
 /** Cards that hold a monster: a cord on the floor between the two. */
 function Cords({ block }: { block: (id: string) => Block | null }) {
   const court = useCourt(), { board } = usePlay<DuelBoard>();
@@ -239,9 +248,9 @@ function Cords({ block }: { block: (id: string) => Block | null }) {
     const on = id === null ? null : board.cards[id]?.holds, to = on ? block(on) : null;
     if (!id || !to) return [];
     const from = court.back(side, slot, board[side].backs, true), a = court.project(from.x, 0, from.z), b = court.project(to.x, 0, to.z);
-    return [{ id, tone: board.cards[id].kind, d: `M${a.join(' ')}L${b.join(' ')}` }];
+    return [{ id, ties: `${id} ${on}`, tone: board.cards[id].kind, d: `M${a.join(' ')}L${b.join(' ')}` }];
   }));
-  return <svg className="yg-cords" aria-hidden>{cords.map((c) => <path key={c.id} d={c.d} data-tone={c.tone} />)}</svg>;
+  return <svg className="yg-cords" aria-hidden>{cords.map((c) => <path key={c.id} d={c.d} data-tone={c.tone} data-ties={c.ties} />)}</svg>;
 }
 
 export function Field({ risen }: { risen: readonly string[] }) {
@@ -277,6 +286,7 @@ export function Field({ risen }: { risen: readonly string[] }) {
       {stands('foe')}
       {lies('foe')}
       <Acts />
+      <Stops />
       {/* What has two ways to go has a place for each; a trap has all of your rows, and nothing else: elsewhere it goes back. */}
       <div className="yg-around" data-place={monster ? 'set' : undefined}><Place name={pads ? undefined : 'set'} exact className="yg-lane" style={mine.backs} label="Your set cards">
         <div className="yg-home" style={{ left: -mine.backs.left, top: -mine.backs.top }}>{pads?.row === 'backs' && inHand && <PadsOf pads={pads} card={inHand} />}{lies('you')}</div>

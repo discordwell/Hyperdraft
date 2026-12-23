@@ -113,6 +113,10 @@ export interface DuelBoard extends Board {
   guess: { at: string[]; cost: number; done: boolean };
   asks: { asked: Side; card: string | null; what: string; may?: boolean } | null;
   clashes: Record<string, Record<string, Clash>>;
+  /** The moves, by id, that close the battle while another monster could still attack. */
+  ends_battle?: string[];
+  /** The monsters of your hand that would not attack this turn, came they now. */
+  no_attack?: string[];
   unseen: Unseen[];
   cards: Record<string, Card & Record<string, unknown>>;
 }

@@ -8,7 +8,7 @@ Two houses, each with a couch, a sunbeam and a bowl. Ten rounds: one side leads 
 
 The bigger number wins, a tie goes to the lead. Sleek cats lead 2 better. Fluffy cats, when they lose, lie down in their owner's house. When a scrappy cat leads, the smaller number wins. Sneaky cats lead unseen.
 
-Five cats to a hand, five more after round 5. Every cat you hold gets played, so the question is only against what.
+Six cats at the start, five more after round 5. You play one a round, so one of the eleven is never played: hold back the one that would do you harm, or the one you have no trick for.
 
 ## Leading
 

@@ -4,13 +4,13 @@ Spend tomorrow's mana today, and win before tomorrow comes.
 
 Early, be a turn ahead: Fox Spirits, Tide Walker, Thunderbolt. Dim costs little when next turn's hand is cheap.
 
-In the middle, Eye of the Storm in play keeps your stones from being dimmed at all, and as a stone one of them each time: with it Black Storm, Stone Elder and Four Winds are simply cheap. Without it, Clear Sky after a turn of large Dims gives the mana back, today's and tomorrow's, and draws a card.
+In the middle, Eye of the Storm in play keeps your stones from being dimmed at all (as a stone it spares one each time): with it Black Storm, Stone Elder and Four Winds are simply cheap. Without it, Clear Sky after a turn of large Dims gives the mana back, today's and tomorrow's, and draws a card.
 
 Late, Tide Dragon costs 1 less for each stone dimmed for next turn, has Shield, and hits twice the turn it arrives. Five Stars gives the mana of all your stones a second time and dims them: a turn of everything you hold, and Tide Dragon for almost nothing at its end.
 
 ## What to keep
 
-Tide Walker, Fox Spirits, Thunderbolt, Wind Singer. Burn a Tide Dragon first.
+Eye of the Storm, to burn first (12 more matches won in 100), and Four Winds. Thunderbolt is a poor first burn (10 fewer): its Ember wants something to hit.
 
 ## Lines
 
@@ -25,5 +25,6 @@ Tide Walker, Fox Spirits, Thunderbolt, Wind Singer. Burn a Tide Dragon first.
 
 ## Traps
 
+- Time is against you: you win more than half of the matches that end within seven turns each, and four in ten of the longer ones.
 - Two turns of heavy Dim in a row leave you with a full hand and no mana. Dim big when it wins the table, not to fill the curve.
 - Eye of the Storm also keeps Tide Walker from growing and Tide Dragon dear: nothing is dimmed.

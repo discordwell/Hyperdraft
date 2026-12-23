@@ -88,7 +88,7 @@ class Card:
     n: int = 0  # its place in the card list: one number for each name
 
     def __post_init__(self) -> None:
-        faults.spare(self, self.name, aims=())
+        faults.spare(self, self.name, aims=lambda *_: [])  # a list: compiled, ``aims_of`` takes no tuple
 
     def ability_named(self, *names: str) -> bool:
         return self.ability is not None and self.ability.name in names
