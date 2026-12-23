@@ -2,22 +2,21 @@
 
 import { type Act, type C, foe, type SeenFoe } from "../../fight/types.ts";
 import { CARRIES } from "../parts/found.ts";
-import { rain } from "./common.ts";
 
 const asked = (c: C): number => c.s.did.filter((d) => d.verb === "grab" || d.verb === "pass" || d.verb === "throw").length;
 
 /** What do you ask for first, when the first thing comes late? There was always one act that could wait, a hand on the ship itself: it is two of them now (asked for so by the lead, 2026-12-23). Held, it was a shield and broke without a word, so half gone it tears itself out of our hands, once, and comes down with all it has (a player's report, 2026-12-23). */
 export const usualChannels = foe({
-  act: 1, blunt: true, hull: 50, pull: 11, wreck: 16, parts: CARRIES.usualChannels, frees: "esperanza", calls: "As the turn ends, a Runner comes out.", n: { opens: 3, first: 3, big: 5, small: 3, clerks: 2, late: 2, half: 2, ram: 18 },
+  act: 1, hull: 50, pull: 11, wreck: 16, parts: CARRIES.usualChannels, frees: "esperanza", calls: "As the turn ends, a Runner comes out.", n: { opens: 3, first: 6, big: 9, small: 2, clerks: 2, late: 2, half: 2, ram: 18 },
   text: "Can't be caught before the {opens:nth} turn. Until it is, our first {late:word} acts a turn happen next turn, unless they're hits. Once it's half gone, it tears loose, and rams us the turn after. Caught or not, a Runner comes every second turn, up to {clerks:word}.",
   plan: (f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
-    if (turn === 1) return rain(roll, 2, n.first);
+    if (turn === 1) return [shot(n.first)];
     const rams = f.memo["torn"] === turn - 1;
     // Somebody comes every second turn, so that it can't all be held still for two together.
-    if (turn % 2 === 0) return [{ t: "call", of: "clerk", most: n.clerks, always: true }, ...(rams ? [shot(n.ram)] : rain(roll, 2, n.small))];
+    if (turn % 2 === 0) return [{ t: "call", of: "clerk", most: n.clerks, always: true }, shot(rams ? n.ram : n.small)];
     if (rams) return [shot(n.ram)];
-    return turn % 4 === 3 ? rain(roll, 3, n.big) : rain(roll, 4, n.small);
+    return turn % 4 === 3 ? [shot(n.big)] : [shot(n.small), shot(n.small)];
   },
   on: {
     // It shows what it does before a good hand can end it.
@@ -44,14 +43,13 @@ export const clerk = foe({
 
 /** How many hands do you put on the rope, with holes in you? */
 export const properDistance = foe({
-  act: 2, hull: 86, pull: 19, wreck: 18, parts: CARRIES.properDistance, frees: "obuya", calls: "A Lapwing is on its way.", n: { first: 6, big: 20, small: 10, light: 5, cables: 1, porters: 2 },
+  act: 2, hull: 86, pull: 19, wreck: 18, parts: CARRIES.properDistance, frees: "obuya", calls: "A Lapwing is on its way.", n: { first: 11, big: 22, small: 10, cables: 1, porters: 2 },
   text: "Out of reach until its tether is hauled in. When half of its hull is gone it backs off once, and there's another tether. Caught or not, a Lapwing comes every second turn, up to {porters:word}.",
   plan: (_f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
-    // It does both: one great edge, or many small blows (asked for so, 2026-12-23).
-    if (turn === 1) return rain(roll, 2, n.first, { blunt: true });
+    if (turn === 1) return [shot(n.first)];
     if (turn % 2 === 0) return [{ t: "call", of: "porter", most: n.porters, always: true }, shot(n.small)];
-    return turn % 4 === 3 ? [shot(n.big)] : rain(roll, 4, n.light, { blunt: true });
+    return turn % 4 === 3 ? [shot(n.big)] : [shot(n.small), shot(n.small)];
   },
   on: {
     canGrab: (c, f, _n, g) => (g.id === f.id && c.s.foes.some((x) => x.kind === "cable") ? false : undefined),
@@ -126,8 +124,8 @@ export const everythingInItsPlace = foe({
 });
 /** One of ninety. */
 export const station = foe({
-  act: 0, blunt: true, hull: 28, pull: 12, wreck: 6, parts: [], n: { hit: 7, bays: 2 }, meek: true,
+  act: 0, hull: 28, pull: 12, wreck: 6, parts: [], n: { hit: 16 }, meek: true,
   // A player asked on the last day whether the shutters have to go too (2026-12-22).
-  text: "Strikes {bays:word} bays when it's open. A hand on a shut one holds it shut. We don't have to break it.",
-  plan: (_f, _turn, roll, n) => rain(roll, n.bays, n.hit),
+  text: "Strikes when it's open. A hand on a shut one holds it shut. We don't have to break it.",
+  plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
 });

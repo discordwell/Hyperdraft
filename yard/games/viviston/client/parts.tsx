@@ -274,7 +274,7 @@ function Blood({ purse, will }: { readonly purse: Purse; readonly will: Will | n
   const then = will?.blood;
   const share = (n: number): string => `${(100 * Math.max(0, Math.min(1, n / purse.bloodMax))).toFixed(1)}%`;
   return (
-    <span className="hf-blood" {...tip} data-value-of="blood" data-low={purse.blood < purse.bloodMax * 0.3}>
+    <span className="hf-blood" {...tip} data-value-of="blood" data-both={(then ?? purse.blood) !== purse.blood && (will?.bloodMax ?? purse.bloodMax) !== purse.bloodMax} data-low={purse.blood < purse.bloodMax * 0.3}>
       <Mark name="blood" size={20} /><Turns now={purse.blood} then={then} /><small>/{will?.bloodMax === undefined || will.bloodMax === purse.bloodMax ? purse.bloodMax : <Turns now={purse.bloodMax} then={will.bloodMax} />}</small>
       <i className="hf-vessel"><i style={{ width: share(Math.min(purse.blood, then ?? purse.blood)) }} />{then !== undefined && then !== purse.blood && <i data-to={then > purse.blood ? "good" : "bad"} style={{ left: share(Math.min(purse.blood, then)), width: `calc(${share(Math.abs(then - purse.blood))})` }} />}</i>
     </span>

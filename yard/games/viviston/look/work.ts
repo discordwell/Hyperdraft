@@ -6,8 +6,8 @@ import type { Bays, Room } from './bays.ts';
 import { EDGE, HER, rests } from './cranes.ts';
 
 export type Kind = 'open' | 'grips';
-/** One crane: `post` is the one it stands on, 0 at her tail; `hand` its wrist, `sway` how far it leans, in radians. */
-export type Crane = { readonly post: number; readonly hand: Spot; readonly kind: Kind; readonly sway: number; /** the container it has */ readonly box: number | null };
+/** One crane: `post` is the one it stands on, 0 at her tail; `hand` its wrist, `leans` how far all of it leans over its foot while it rests, for its height. */
+export type Crane = { readonly post: number; readonly hand: Spot; readonly kind: Kind; readonly leans: number; /** the container it has */ readonly box: number | null };
 export type Moment = {
   readonly cranes: readonly Crane[];
   /** Which of her containers stand elsewhere than in their own cubicle, by their number; null: a hand has it. The same object as long as nothing has changed. */ readonly elsewhere: Elsewhere;
@@ -30,6 +30,8 @@ const HOLDS = [2, 4] as const;
 const CLEAR = 14;
 /** The eye goes to it so long before its crane sets out, and so long it is quiet between two of them, at least and at most. */
 const LOOKS = 0.8, QUIET = [2, 3] as const;
+/** So far it leans to each side while it rests, for its height: a pixel or two at its bend. */
+const LEANS = 0.011;
 /** Each part of the way, from when to when: the hand goes over it, comes down, closes; it goes up, over, down; the hand opens, goes up, and home. Two of them overlap, so that no corner is sharp. */
 const TAKE = { over: [0, 1.2], down: [0.9, 2.1], shut: 2.45, up: [2.45, 3.6] } as const, SET = { over: [0, 1.4], down: [1.2, 2.3], free: 2.65, up: [2.65, 3.6], home: [3.2, 4.2] } as const;
 /** From its first part to its second one, when one hand does both; and from its own last part to its place at rest. */
@@ -73,8 +75,8 @@ export class Works {
   private open(i: number): readonly number[] { const taken = new Set(this.stands.values()); return this.own(i).filter((n) => !taken.has(n) && (this.free.has(n) || this.boxes.includes(n))); }
   /** The wrist is here when what it has goes free over the posts of this bay. */
   private clear(i: number): number { return Math.min(...this.own(i).map((n) => { const { y, high } = this.hold.cubicles[n]!; return y - high / 2; })) - CLEAR - this.hold.box.high - EDGE; }
-  /** Where its hand is when it has nothing to do. One with a container has it over the posts, or right between those of a cubicle, and there it sways no farther than there is room. */
-  private rests(i: number): Spot & { readonly room: number } { const { x, y } = HANGS[i]!, n = this.has[i] === null ? undefined : this.own(i).find((q) => Math.abs(this.cell(q).x - x) < 4); return n !== undefined ? { x: this.cell(n).x, y, room: 0.7 } : { x, y: this.has[i] === null ? y : Math.min(y, this.clear(i)), room: 1.4 }; }
+  /** Where its hand is when it has nothing to do. One with a container has it over the posts, or right between those of a cubicle. */
+  private rests(i: number): Spot { const { x, y } = HANGS[i]!, n = this.has[i] === null ? undefined : this.own(i).find((q) => Math.abs(this.cell(q).x - x) < 4); return n !== undefined ? { x: this.cell(n).x, y } : { x, y: this.has[i] === null ? y : Math.min(y, this.clear(i)) }; }
   private takes(i: number, box: number): void { this.has[i] = box; this.stands.delete(box); this.said(box, null); }
   private said(box: number, n: number | null): void { const { [`box:${box}`]: _, ...others } = this.place; this.place = n === this.boxes[box] ? others : { ...others, [`box:${box}`]: n }; }
 
@@ -110,10 +112,10 @@ export class Works {
       if (u >= lasts(now.is)) { this.turn = null; this.since[crane] = this.ended[crane] = t; this.next = t + mix(QUIET[0], QUIET[1], this.random()) - LOOKS; }
     }
     const turn = this.turn, hands = this.posts.map((i): Crane => {
-      const box = this.has[i]!, p = this.sways[i]!, s = Math.sin((t * (0.55 + 0.3 * p)) + 9 * p), works = turn !== null && turn.is.crane === i && t > turn.at, /* it hangs still before it sets out, and begins again slowly when it is back */ still = turn !== null && turn.is.crane === i ? 1 - eased((t - turn.at) / LOOKS + 1) : eased((t - this.ended[i]!) / 2); if (!works) { const { x, y, room } = this.rests(i); return { post: i, hand: { x: x + room * s * still, y }, kind: box === null ? 'open' : 'grips', sway: 0.003 * s * still, box }; }
+      const box = this.has[i]!, p = this.sways[i]!, s = Math.sin((t * (0.55 + 0.3 * p)) + 9 * p), works = turn !== null && turn.is.crane === i && t > turn.at, /* it hangs still before it sets out, and begins again slowly when it is back */ still = turn !== null && turn.is.crane === i ? 1 - eased((t - turn.at) / LOOKS + 1) : eased((t - this.ended[i]!) / 2); if (!works) return { post: i, hand: this.rests(i), kind: box === null ? 'open' : 'grips', leans: LEANS * s * still, box };
       // It closes on it before it lifts it, and opens after it has set it down.
       const { from, to } = turn.is, v = t - turn.at, shut = from !== null && v >= TAKE.shut - 0.2 && v < TAKE.shut, frees = to !== null && v < (from === null ? 0 : ON) + SET.free - 0.15 && v >= (from === null ? 0 : ON);
-      return { post: i, hand: this.way(turn.is, v), kind: box !== null || shut || frees ? 'grips' : 'open', sway: 0, box };
+      return { post: i, hand: this.way(turn.is, v), kind: box !== null || shut || frees ? 'grips' : 'open', leans: 0, box };
     });
     const looks = turn === null ? null : this.has[turn.is.crane] === turn.is.box ? hands.find((c) => c.post === turn.is.crane)!.hand : this.cell(this.stands.get(turn.is.box)!);
     return { cranes: hands, elsewhere: this.place, did, sees: looks === null ? null : { x: looks.x, y: looks.y + EDGE + this.hold.box.high / 2 } };

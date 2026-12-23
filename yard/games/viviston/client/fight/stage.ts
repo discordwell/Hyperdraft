@@ -84,7 +84,7 @@ const PLATES = 3;
 const when = (turns: number): string => (turns <= 1 ? "next turn" : `in ${turns} turns`);
 
 /** What the board needs of her: what her body answers and is told (`../ship.ts`), her arms, and what is on her back. */
-export type Her = Pick<Answers & HerBody, "place" | "coming" | "under" | "paint" | "canvas" | "arms" | "grasps" | "rests" | "stacks" | "shard" | "tool"> & Partial<Pick<Answers, "pick">> & {
+export type Her = Pick<Answers & HerBody, "place" | "coming" | "under" | "paint" | "canvas" | "arms" | "grasps" | "rests" | "stacks" | "shard" | "tool"> & Partial<Pick<Answers, "pick" | "falls">> & {
   /** The run ends, and her hands will leave her back (`HerBody.loosens`). */
   readonly loosens?: (won: boolean) => Loosens | null;
   tell(what: Pick<ToHer, "wounds" | "struck" | "dead" | "hang" | "golden" | "lights" | "sees" | "pulled" | "open" | "swings">): void;
@@ -95,9 +95,9 @@ export type Her = Pick<Answers & HerBody, "place" | "coming" | "under" | "paint"
 };
 export type Voice = (what: Ev) => void;
 /** Her blood, the containers she would have if the fight ended now, and the lights of Viviston that burn. */
-export type Living = { readonly blood: number; readonly bloodMax: number; readonly containers: number; readonly lights: number };
+export type Living = { readonly blood: number; readonly bloodMax: number; readonly containers: number; readonly lights: number; /** The last ship is broken, and what is left of it still drifts. */ readonly won: boolean };
 /** Only what will be different. */
-export type Goes = Partial<Omit<Living, "bloodMax">>;
+export type Goes = Partial<Omit<Living, "bloodMax" | "won">>;
 /** The edges of what is said, in the window. */
 export type Edges = { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number };
 export type Options = {
@@ -164,6 +164,8 @@ function summed(all: { readonly id: string; readonly text: string; readonly rib?
 }
 /** Seconds in which the parts of several hands run to where their sum will stand. */
 const RUNS = 0.13;
+/** So long after the doors over her back begin to fall the first ship sets out, in seconds: they begin slowly, and the first is seen to fall then; and so long it waits for them at most. */
+const BEFORE = 0.36, HOLDS = 12;
 /** What is done in the middle of a place where several things can be done: the first of these. */
 const FIRST: readonly string[] = ["pass", "grab", "strike", "use", "sit", "drop", "put", "throw", "move", "stow"];
 const ease = (k: number): number => (k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k));
@@ -318,6 +320,9 @@ export class Stage {
   /** In the lesson, and in the fight after it, one board makes room for the next as one movement (asked for so by the lead, 2026-12-23): the ships fly in and off over the top, and her hands go in and grow out. */
   private arrives: boolean;
   private cameAt: number | null = null;
+  /** The ships of a new fight come in a moment after the doors over her back begin to fall, so that it is seen why they do (asked for so, 2026-12-23). */
+  private heldOff = 0;
+  private holdsOff(dt: number): boolean { const falls = this.o.her.falls?.() ?? Infinity; if (!this.young || this.grab !== null || this.now - this.hurried < 0.5 || falls >= BEFORE || (this.heldOff += dt) > HOLDS) return false; this.cameAt = this.now; return true; }
   private get young(): boolean { return this.arrives && this.now - (this.cameAt ??= this.now) < 1.4; }
   /** How much is seen of what is written about the ships: as a fight begins they fly in with none of it, and it comes all at once when they are there. Her hands and what she has are there from the start, and so is the end of the turn: nobody waits (asked for so by the lead, 2026-12-23). */
   private legible = 1;
@@ -1423,7 +1428,7 @@ export class Stage {
     if (this.cleared !== null) for (const [id, p] of at) at.set(id, this.outside(id, p));
     this.pushes(v, at); this.ducks(v, at); this.pulls(v, at);
     if (this.entry !== null) this.approaches(v, at, this.entry);
-    const out: (readonly [id: string, x: number])[] = [];
+    const out: (readonly [id: string, x: number])[] = [], away = this.holdsOff(dt);
     for (const [id, to] of at) {
       const q = this.pos.get(id), on = handOf(v, id)?.on ?? null, thrown = this.flights.at(id) ?? (on === null ? null : this.flights.grip(id, on));
       // Whoever throws is still swinging when it lets go.
@@ -1434,6 +1439,7 @@ export class Stage {
       if (q === undefined) { this.pos.set(id, { ...((id[0] === "a" && !this.o.calm) || young ? this.outside(id, to) : to), vx: 0, vy: 0, shake: 0, seen: this.now }); continue; }
       if (this.drags(id) || !v.arms.some((a) => a.on === id)) this.givers.lets(id, this.now);
       const held = this.givers.carried(id, to, this.now);
+      if (away && foeOf(v, id) !== undefined) { q.seen = this.now; continue; }
       if (held !== null) { Object.assign(q, held, { vx: 0, vy: 0, shake: 0, seen: this.now }); continue; }
       if (this.drags(id) || (this.poised?.id === id && !(this.now - this.poised.since > (this.poised.until ?? Infinity))) || (on !== null && this.drags(on))) {
         // It goes with the pointer without lag; only where it is brought to something and stands at its edge it slides there. The way it goes tips it over.
@@ -1890,7 +1896,7 @@ export class Stage {
   /** The fight a playing turn is on its way to. */
   get next(): Fight { const s = this.shown as Shown; return s.next ?? s.see; }
   /** The fight is won. */
-  homeward(): void { const v = this.view as Fight; /* it is won: the doors of her back rise, before her hands come up on the next page (asked for so, 2026-12-23) */ this.o.her.tell({ open: true, swings: "early" }); /* The last ship of the run is broken: her hands rise, and go on rising as the page changes (asked for so, 2026-12-23). */ if (this.o.rules.over(v) === "in" && this.o.her.loosens !== undefined) { this.hushed = true; this.host.dataset["over"] = "won"; this.floating = this.o.her.loosens(true); this.letsLoose(); this.doubled = true; } const ids = this.o.rules.keeps(v); const own = ids.filter((id) => (thingOf(v, id)?.home ?? null) !== null).sort((a, b) => this.p(a).x - this.p(b).x); this.going = { from: this.now, ids: new Set(ids), out: new Set(ids), gold: new Map(own.map((id, i) => [id, golden(i, own.length)])) }; takes(ids.flatMap((id) => { const q = thingOf(v, id); return q?.kind === "wreck" ? [{ id, kind: q.of ?? "picket" }] : []; })); }
+  homeward(): void { const v = this.view as Fight; /* it is won: the doors of her back rise, before her hands come up on the next page (asked for so, 2026-12-23) */ this.o.her.tell({ open: true }); /* The last ship of the run is broken: her hands rise, and go on rising as the page changes (asked for so, 2026-12-23). */ if (this.o.rules.over(v) === "in" && this.o.her.loosens !== undefined) { this.hushed = true; this.host.dataset["over"] = "won"; this.floating = this.o.her.loosens(true); this.letsLoose(); this.doubled = true; } const ids = this.o.rules.keeps(v); const own = ids.filter((id) => (thingOf(v, id)?.home ?? null) !== null).sort((a, b) => this.p(a).x - this.p(b).x); this.going = { from: this.now, ids: new Set(ids), out: new Set(ids), gold: new Map(own.map((id, i) => [id, golden(i, own.length)])) }; takes(ids.flatMap((id) => { const q = thingOf(v, id); return q?.kind === "wreck" ? [{ id, kind: q.of ?? "picket" }] : []; })); }
   /** The paint of a container, the same in her hand as on her back. */
   private paint(id: string): string | null {
     const at = this.berths.get(id), now = at === undefined ? null : this.o.her.paint(at);
@@ -2169,7 +2175,7 @@ export class Stage {
     const it = focus ?? (this.grab !== null && lastBy() === "keys" && this.stepped?.at !== this.mouse ? this.grab.by : null);
     const palm = it === null ? undefined : handOf(v, it), sign = it === null || !this.iconic || this.grab !== null ? undefined : this.iconAt(this.mouse), whole = it === null || it === this.refusal?.at ? null : it === "blood" ? { title: "Her blood", words: "" } : this.words(v, it), /* an icon explains itself, and the ship all of itself */ words = whole === null || sign === undefined || sign.id !== it ? whole : { title: sign.title ?? whole.title, words: sign.says }, told = words === null || (this.finger && this.pill !== null) || (palm !== undefined && this.saysAll(v, palm, words)) ? null : words;
     if (it !== null) this.asked = new Set([it, ...(about ?? [])]);
-    this.card = this.o.tell(told === null || it === null ? null : { told, ...(this.trial ? { stands: this.saysOf(it) } : {}), now: momentOf(rules, v), steps: palm === undefined ? null : stepsNow(v, palm.id), art: palm === undefined ? null : painted(rules.slot(palm)), at: this.cardAt(v, it), clear: this.spares(v, it) }) ?? null;
+    this.card = this.o.tell(told === null || it === null ? null : { told, ...(this.trial ? { stands: this.saysOf(it) } : {}), now: momentOf(rules, v), /* in the new look its words and the icons say it whole, and small drawings under them were not to be read (asked for so, 2026-12-23) */ steps: palm === undefined || this.trial ? null : stepsNow(v, palm.id), art: palm === undefined ? null : painted(rules.slot(palm)), at: this.cardAt(v, it), clear: this.spares(v, it) }) ?? null;
     void rules;
   }
   /** Where the words about this stand: always in the one place, and beside it if it is there itself (asked for so, 2026-12-23). */
@@ -2455,7 +2461,7 @@ export class Stage {
   falls(id: string, after: number): void { if (!this.o.calm) this.hulls?.falls?.(id, after); }
   /** It breaks: for a moment everything stands still, and the hands that were on it are thrown open. What is left of it is at first as large as it was. `last`: no other is left. */
   breaks(id: string, into: string | null, last: Leaves | null = null): void {
-    if (last !== null) this.finale = this.now;
+    if (last !== null) { this.finale = this.now; this.won = true; }
     if (last === "boss" && !this.o.calm) this.past.breaks(this.p(id), this.now);
     if (this.trial && !this.o.calm && this.hulls?.great?.(this.kindOf(id) ?? "") === true) this.ended = this.now;
     this.hulls?.breaks(id, into); if (into !== null) this.pieces.set(into, { r: this.radius(id), from: this.now }); if (this.o.calm) return;
@@ -3039,11 +3045,16 @@ export class Stage {
   /** What is in her hands, and would be hers if the fight ended so. */
   /** So many containers she has when the fight is over, if that is how it ends. */
   private crates(at: Fight, v: Fight): number { const { rules } = this.o; return rules.keeps(at).reduce((n, id) => n + ((thingOf(at, id) ?? thingOf(v, id))?.kind === "crate" ? rules.pays(at, id) : 0), 0); }
+  /** The last ship is broken: the doors over her back rise while it still drifts (asked for so, 2026-12-23). */
+  private won = false;
+  /** While nothing plays the fight as it is says whether it is won: asked once for each. */
+  private judged: Fight | null = null;
   /** What the bar was told last. */
   private told = "";
   private living(v: Fight, end: Fight | null): void {
     if (this.o.living === undefined) return;
-    const now: Living = { blood: v.blood, bloodMax: v.max, containers: this.crates(v, v), lights: v.lights ?? 0 };
+    const see = this.shown?.see ?? null; if (this.playing === null && see !== null && this.judged !== see) { this.judged = see; this.won = ["take", "in"].includes(this.o.rules.over(see) ?? ""); }
+    const now: Living = { blood: v.blood, bloodMax: v.max, containers: this.crates(v, v), lights: v.lights ?? 0, won: this.won };
     const at = end === null || this.lies === null ? now : { blood: end.blood, containers: this.crates(this.lies, v), lights: end.lights ?? 0 };
     const goes: Goes = { ...(at.blood === now.blood ? {} : { blood: at.blood }), ...(at.containers === now.containers ? {} : { containers: at.containers }), ...(at.lights === now.lights ? {} : { lights: at.lights }) }, all = JSON.stringify([now, goes]);
     if (all !== this.told) { this.told = all; this.o.living(now, goes); }

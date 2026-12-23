@@ -47,6 +47,10 @@ export const knockedAt = (leaf: number, harm: number, t: number): readonly numbe
   const u = t / knocksFor(harm), deep = 0.075 + 0.0085 * Math.min(20, harm), IN = 0.08, way = u <= 0 || u >= 1 ? 0 : u < IN ? Math.sin((Math.PI / 2) * (u / IN)) : Math.exp(-4.4 * (u - IN)) * Math.cos(8 * (u - IN)) * (1 - smooth((u - 0.8) / 0.2));
   return all(true, (i) => (i === leaf ? deep * way : /* the other one over the same bay */ i === (leaf ^ 1) ? 0.4 * deep * way : 0));
 };
+/** So long after the leaves beside it stand an arm over her back comes up, and it takes so long. */
+const COMES = { after: 0.1, runs: 0.42 } as const;
+/** How far an arm that stands there has come up, `t` seconds after they began to rise: not at all as long as a leaf beside it is on its way. */
+export const grownAt = (t: number, x: number, { flat }: Pick<Doors, 'flat'>): number => { const off = flat.map(({ hinge }) => Math.abs(hinge[0] - x)), near = Math.min(...off) + 30, last = off.reduce((a, d, i) => (d <= near ? i : a), 0); return smooth((t - last * OPENS.each - OPENS.runs - COMES.after) / COMES.runs); };
 /** The doors at one moment, `t` seconds after they began. `knocked`: how much farther in than shut a leaf is. */
 export type Now = { readonly knocked?: readonly number[]; readonly shut: readonly number[]; readonly tremble: readonly number[]; readonly still: readonly number[]; readonly light: readonly number[] };
 export const nowAt = (shuts: boolean, t: number, { still }: Pick<Doors, 'still'>): Now => ({ shut: shutAt(shuts, t), tremble: trembleAt(shuts, t), still: stillAt(shuts, t, still.length), light: lightAt(shuts, t) });

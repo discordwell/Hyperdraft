@@ -199,7 +199,7 @@ describe("until The Harrow is caught, our first two acts of a turn come with the
     const held = at({ hand: ["palm:6", "palm:6", "palm:9", "palm:9"], foes: [{ kind: "usualChannels", acts: [{ t: "shot", rib: 0, n: n("big") }] }], on: { a0: "f1", a1: "f1" }, wounds: {}, turn: 3 });
     const whole = end(held), torn = end({ ...held, foes: held.foes.map((f) => ({ ...f, hull: 30 })) });
     expect([on(whole).slice(0, 2), hurt(whole)]).toEqual([["f1", "f1"], 0]);
-    expect([on(torn).slice(0, 2), hurt(torn), blows(torn), end(torn).blood < torn.blood]).toEqual([[null, null], 0, [n("ram")], true]);
+    expect([on(torn).slice(0, 2), hurt(torn), blows(torn), hurt(end(torn)) > 0]).toEqual([[null, null], 0, [n("ram")], true]);
     // Two hands come late, so it takes the third to hold it before it comes.
     const strong = { ...torn, arms: torn.arms.map((a) => ({ ...a, grip: 12 })) }, [x, y, z] = strong.arms.filter((a) => a.on === null).map((a) => a.id), again = press(strong, `grab:${x}:c0`, `grab:${y}:c1`, `grab:${z}:f1`);
     expect(ask(again).caught(again.foes[0]!)).toBe(true);

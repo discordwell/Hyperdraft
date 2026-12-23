@@ -893,7 +893,7 @@ export class Fight implements C {
   }
   /** Whether a blow takes the blood at once, or opens a wound. */
   blunt(f: Foe, act: Act): boolean {
-    return act.t === "lob" || act.t === "blast" || (act.blunt ?? this.kind(f).blunt ?? false);
+    return act.blunt ?? this.kind(f).blunt ?? false;
   }
   hit(rib: number, n: number, by: string, blunt = false): void {
     const { s } = this;
@@ -2057,7 +2057,7 @@ export class Fight implements C {
       }
       if (!g) {
         this.vanish(x);
-        this.hit(land as number, n, x.by ?? x.id, true);
+        this.hit(land as number, n, x.by ?? x.id);
         continue;
       }
       // As a throw does: both lose the smaller number. What is left of it drifts.
