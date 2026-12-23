@@ -44,7 +44,7 @@ export const hullOf = (id) => (CARDS[id].ship ? CARDS[id].hull : 1)
 export function load(s, id, b) {
   const K = CARDS[id], c = { card: id, what: whatOf(K), hull: hullOf(id) }
   if (s.guns[b]) { s.pile.push(s.guns[b]); s.guns[b] = null } // an empty gun makes room for any card
-  if (K.side) { const q = K.both ? [0, 1, 2, 3, 4, 5] : [0, 1, 2].map((i) => b - (b % 3) + i); for (const k of q) if (k === b || (open(s, k) && !s.guns[k])) s.bays[k] = { ...c, part: k === b ? 0 : 1 } } // the card itself lies on the bay that was pressed
+  if (K.both) { const k = (b + 3) % 6; if (open(s, k) && !s.guns[k]) s.bays[k] = { ...c, part: 1 }; s.bays[b] = c } // from the bay across as well; the card itself lies on the bay that was pressed
   else s.bays[b] = c
   if (K.at === 'once' || (b === 0 && has(s, 'catapult'))) leaves(s, b)
 }
@@ -65,6 +65,11 @@ export function hang(s, K) {
 function leaves(s, b) {
   const c = s.bays[b], K = CARDS[c.card], face = (s.face + (b < 3 ? 3 : 1)) % 4, [x, y] = berth(s, b)
   if (K.ship && outside(s) + pieces(c.card) > mayOut(s)) return // as many as may be are out: it waits in its bay, and goes when one is lost or comes home. (2026-12-23: with five out, a ship card could only be thrown away, and an act that does nothing is the worst trade there is.)
+  if (K.side) { // a Spread: three side by side, each of them where there is room for it
+    const o = b < 3 ? -1 : 1, g = grid(s), rows = [0, -1, 1].map((i) => [2, 0, -2][b % 3] + i).filter((t) => { const [a, c] = cell(s, t, o * 2); return IN(a, c) && !g[c * W + a] }); if (!rows.length) return
+    s.bays[b] = null; if (!c.part) s.pile.push(c.card)
+    for (const t of rows) { const p = freed(s, c.card, cell(s, t, o), face, b), [a, c1] = cell(s, t, o * 2); p.x = a; p.y = c1; say({ t: 'go', id: sid(p), at: [a, c1] }) } return
+  }
   if (!K.ship && (!IN(x, y) || grid(s)[y * W + x])) return // somebody lies right before it: a torpedo or a mine waits in its bay. Hitting whoever came alongside at once, a Torpedo was the answer to everything (23 December)
   s.bays[b] = null
   if (K.ship) for (let i = 0; i < pieces(c.card); i++) {

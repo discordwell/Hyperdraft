@@ -14,7 +14,7 @@ export const CARDS = {
   boat: { cost: 1, ship: 1, go: 4, hull: 1, boards: 2, upto: 6 },
   frigate: { cost: 2, ship: 1, go: 2, hull: 4, hits: 3, holds: 1 }, // `great` on a card: lost, it is out of the run until a yard builds it. No card has it since 23 December: it was the third rule on two of them
   tender: { cost: 1, ship: 1, go: 3, hull: 2, mends: 2, loads: 1 }, // mends: so near it, whoever lies there is whole again, burns no fuel, and has its bombs back
-  decoy: { cost: 0, ship: 1, go: 2, hull: 1, lures: 1 },
+  decoy: { cost: 0, ship: 1, go: 2, hull: 1, lures: 1 }, // in no pool and in no captain's deck since 23 December (two tries, neither worth more than a blank card); a run saved before that may hold one
   destroyer: { cost: 2, ship: 1, go: 3, hull: 3, hits: 2, sends: 2 }, // sends: a torpedo straight ahead every so many turns
   layer: { cost: 1, ship: 1, go: 3, hull: 1, lays: 1 },
   // ordnance

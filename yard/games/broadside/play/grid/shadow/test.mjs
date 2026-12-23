@@ -409,6 +409,14 @@ test('with a Throttle she goes one space more or less at once, once a turn and f
   assert.equal(t.orders, 0); assert.equal(goes(rules.see(t)), was + 1); assert.deepEqual(keys(t), []); assert.equal(keys(press(t, 'end', 'his:')).length, 2, 'and again next turn')
   const h = structuredClone(s); h.him.parts = ['telegraph']; h.him.orders = 0; swap(h); assert.ok(canRing(h, 1)); ring(h, 1); assert.equal(h.orders, 0); assert.ok(!canRing(h, 1) && !canRing(h, -1))
 })
+test('a Spread leaves one bay as three side by side, drilled three more leave the bay across, and the board tells the way of each', () => { // the lead, 2026-12-23: nothing small gets round it
+  for (const [id, sides] of [['spread', 1], ['spread2', 2]]) for (const b of [0, 1, 2]) {
+    const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })); Object.assign(s, { waits: 0, helm: null, rubble: [], hand: [{ uid: 'x', id }], bays: Array(6).fill(null), ships: [] })
+    const t = press(s, `card:x:${b}`), { bays } = rules.see(t).me, after = press(t, 'end'), lanes = after.torps.filter((p) => p.mine).map((p) => { const [dx, dy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][after.face], x = p.x - after.x, y = p.y - after.y; return [x * dx + y * dy, y * dx - x * dy] })
+    assert.equal(bays.filter((c) => c.holds).length, sides); assert.ok(bays.filter((c) => c.holds).every((c) => c.runs.length === 3)); assert.equal(lanes.length, 3 * sides)
+    for (const o of sides > 1 ? [-2, 2] : [-2]) { const at = lanes.filter((q) => q[1] === o).map((q) => q[0]).sort((x, y) => x - y); assert.deepEqual(at.map((n) => n - at[0]), [0, 1, 2], 'side by side') }
+  }
+})
 test('a Pusher sent to the other great ship moves it a space, and the page has told where to', () => {
   let s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })); s.rubble = []; s.him.face = s.face; [s.him.x, s.him.y] = cell(s, 0, 7); shipIn(s, 'tug', cell(s, 0, 4)); s.waits = 1; s = press(s, 'his:')
   const way = rules.legal(s).find((k) => k.kind === 'send' && k.key.includes(':him:')); s = press(s, way.key); const v = rules.see(s), next = rules.see(press(s, 'end'))
