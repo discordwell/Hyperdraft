@@ -22,8 +22,14 @@ function whole(R) { for (let seed = 1; seed < 500; seed++) { const s = R.start(s
 
 // ------------------------------------------------ what is done in the page
 const helpers = () => {
-  window.beaten = (fight) => { const f = structuredClone(fight); if ('over' in f) f.over = 'won'; else { f.foes = f.foes.filter((q) => q.kind === 'hulk'); f.due = [] } return f }
+  window.beaten = (fight) => { const f = structuredClone(fight); if (f.over === null) f.over = 'won'; else { f.foes = f.foes.filter((q) => q.kind === 'hulk'); f.due = [] } return f }
   window.odd = (sel) => document.querySelector(sel).innerText.match(/.{0,40}(undefined|NaN|\[object).{0,20}/)?.[0] ?? null
+  /** What does not stand whole on the page as long as nothing is scrolled. Only a list of the deck's cards may be longer than its place, and then it says so. (A fresh player, 23 December: the way out of a hail lay half below the edge, and a list ended there without a word.) */
+  window.cut = () => [...document.querySelectorAll('.road .here [data-road], .road .rd-top [data-road]')].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').flatMap((e) => {
+    const q = e.getBoundingClientRect(), list = e.closest('.tale,.has'), w = list?.getBoundingClientRect() ?? { left: 0, top: 0, right: innerWidth, bottom: innerHeight }, down = list?.scrollTop ?? 0, by = Math.round(Math.max(w.left - q.left, w.top - q.top - down, q.right - Math.min(w.right, innerWidth), q.bottom + down - Math.min(w.bottom, innerHeight)))
+    const says = list && (list.matches('.more') || down + list.clientHeight >= list.scrollHeight - 2)
+    return by <= 2 || (says && /^(drill|strike|off)/.test(e.dataset.road)) ? [] : [`${e.dataset.road || 'sail'} is cut off by ${by} px${says ? '' : ', and nothing says so'}`]
+  })
   /** What can be pressed on the road's page now: where it is, and whether it lies on top there. */
   window.buttons = () => [...document.querySelectorAll('.road [data-road]')].filter((b) => b.dataset.road && !b.disabled && getComputedStyle(b).visibility !== 'hidden' && b.getClientRects().length).map((b) => {
     if (b.closest('.tale,.has')) b.scrollIntoView({ block: 'nearest' }); const q = b.getBoundingClientRect(), x = q.x + q.width / 2, y = q.y + Math.min(q.height / 2, b.matches('.stop') ? 20 : 999), top = document.elementFromPoint(x, y)
@@ -36,7 +42,7 @@ async function wanders(seed) {
   const die = () => { n = (Math.imul(n, 1103515245) + 12345) >>> 0; return (n >>> 8) / 16777216 }, look = (sel) => { const q = window.odd(sel); if (q) bad.push(q) }
   r.state = R.start(seed, seed % 2 ? 'hard' : 'regular')
   for (let i = 0; i < 1500 && !r.state.end; i++) {
-    const s = r.state, keys = R.legal(s), go = keys.find((k) => k.kind === 'go'), key = (go && die() < 0.4 ? go : keys[Math.floor(die() * keys.length)]).key; look('.road')
+    const s = r.state, keys = R.legal(s), go = keys.find((k) => k.kind === 'go'), key = (go && die() < 0.4 ? go : keys[Math.floor(die() * keys.length)]).key; look('.road'); bad.push(...window.cut().map((q) => `${R.see(s).stop.kind}: ${q}`))
     if (die() < 0.05) for (const at of [...document.querySelectorAll('.road [data-stop]')].map((e) => e.dataset.stop)) { document.querySelector(`.road [data-stop="${at}"] *`).dispatchEvent(new PointerEvent('pointerover', { bubbles: true })); look('.tip') }
     if (key !== 'sail') { r.act(key); continue }
     const t = R.step(s, key).state; r.state = t.place !== 'fight' || t.end ? t : seed % 3 === 0 && t.at > 4 ? { ...t, place: 'end', end: 'lost', districts: 0, log: [...t.log, { at: t.at, id: t.fighting, kind: 'fight', before: t.districts, left: 0 }] } : R.stands(t, window.beaten(t.fight), true)
@@ -51,7 +57,7 @@ async function sail(toy, size, touch) {
   /** Pressed where it stands on the page, and only if it lies on top there. */
   const press = async (sel, at) => {
     const q = await page.evaluate((sel) => { const e = [...document.querySelectorAll(sel)].find((b) => !b.disabled && b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden'); if (!e) return null; if (e.closest('.tale,.has')) e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(), x = b.x + b.width / 2, y = b.y + Math.min(b.height / 2, e.matches('.stop') ? 20 : 999), top = document.elementFromPoint(x, y); return { x, y, free: e.contains(top), under: top?.outerHTML.slice(0, 120) } }, sel)
-    assert.ok(q, `${name}, ${at}: there is no ${sel}`); assert.ok(q.free, `${name}, ${at}: ${sel} cannot be pressed at ${Math.round(q.x)}, ${Math.round(q.y)}, under ${q.under}`); await tap(q.x, q.y); await page.waitForTimeout(30); fine(`${at}, after ${sel}`)
+    assert.ok(q, `${name}, ${at}: there is no ${sel}`); assert.ok(q.free, `${name}, ${at}: ${sel} cannot be pressed at ${Math.round(q.x)}, ${Math.round(q.y)}, under ${q.under}`); assert.deepEqual(await page.evaluate(() => window.cut()), [], `${name}, ${at}`); await tap(q.x, q.y); await page.waitForTimeout(30); fine(`${at}, after ${sel}`)
   }
   await page.goto(`file://${join(here, '..', toy, 'index.html')}?ship=block`); await page.waitForFunction(() => window.table?.road && window.table.guided, null, { polling: 50 }); await page.evaluate(helpers)
   await press('.tb-guide .skip', 'the lessons'); await press('.tb-panel [data-road=new]', 'the menu'); await page.waitForFunction(() => !document.querySelector('.road').hidden && !document.querySelector('.road').matches('.coming'), null, { polling: 50 })
