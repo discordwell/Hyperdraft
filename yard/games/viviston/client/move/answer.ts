@@ -4,34 +4,37 @@
 import type { No } from "../../rules/observe.ts";
 import { pace } from "./pace.ts";
 
-/** The pointer has to lie on a thing for so long before it is felt, and two things are never felt nearer than that: a sweep over many of them is silent. ms */
-const RESTS = 50, APART = 80;
+/** The pointer has to lie on a thing for so long before it is felt, and two things are never felt nearer than that: a quick sweep over many of them is silent. ms */
+const RESTS = 50, APART = 90;
 /** What a thing is short of, and where in the bar that stands. */
 const SHORT: Readonly<Partial<Record<No, "racks" | "blood">>> = { racks: "racks", containers: "racks", whole: "blood", blood: "blood" };
 
-type Says = { readonly take: (how: { readonly gain: number }) => void; readonly lay: (how: { readonly gain: number }) => void; readonly no: () => void };
+type Says = { readonly feels: () => void; readonly lay: (how: { readonly gain: number }) => void; readonly no: () => void };
 let sound: Says;
 
 const button = (e: Event): HTMLElement | null => (e.target instanceof Element ? e.target.closest<HTMLElement>("button:not(:disabled)") : null);
 
-let on: HTMLElement | null = null;
+let on: unknown = null;
 /** Where the mouse was last. An event that says a thing is newly under it does not say whether the mouse moved or the page. */
 let was = { x: -1, y: -1 };
 let felt = 0;
 let resting: ReturnType<typeof setTimeout> | undefined;
+/** The mouse lies on this now, a button or a thing of the fight's (`fight/mount.ts`), or on nothing: null. `moved`: it was the mouse that came to it. */
+export function touches(it: unknown, moved: boolean, feel: () => void): void {
+  if (it === on) return;
+  on = it;
+  clearTimeout(resting);
+  if (it === null || !moved) return;
+  resting = setTimeout(() => {
+    felt = performance.now();
+    feel();
+  }, Math.max(RESTS, felt + APART - performance.now()));
+}
 function over(e: PointerEvent): void {
   const el = button(e), moved = e.clientX !== was.x || e.clientY !== was.y;
   was = { x: e.clientX, y: e.clientY };
-  if (el === on) return;
-  on = el;
-  clearTimeout(resting);
   // A finger feels nothing before it presses, and a page that comes under a mouse that lies still has not been pointed at.
-  if (el === null || e.pointerType !== "mouse" || !moved) return;
-  resting = setTimeout(() => {
-    if (performance.now() - felt < APART || !el.isConnected) return;
-    felt = performance.now();
-    sound.take({ gain: -14 });
-  }, RESTS);
+  touches(el, moved && e.pointerType === "mouse", () => { if (el?.isConnected === true) sound.feels(); });
 }
 
 const SHAKE = [0, -10, 8, -4, 0].map((x) => ({ translate: `${x}px 0` }));
