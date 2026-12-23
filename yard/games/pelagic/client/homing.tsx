@@ -8,11 +8,13 @@
 // said at once.
 
 import { useEffect } from "react";
+import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Clock, Committed, MotionLevel } from "../../../packages/shell/src/game.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { sayTouch } from "../../../packages/shell/src/audio/touch.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
+import { lastPress } from "../../../packages/shell/src/ui/click.ts";
 import type { One } from "../audio/cues.ts";
 import { HOMING } from "../audio/touch.ts";
 import { offeredAs } from "./deck.tsx";
@@ -22,31 +24,44 @@ import { ART, VALUE } from "./shape.tsx";
 
 // ---- what a step brought ---------------------------------------------------------------------------------------------------
 
-/** What a step between two hunts changed of what she holds. `cards`: each with the offer it was taken from, where it was one. */
+/**
+ * What a step between two hunts changed of what she holds, or the catch a hunt that is over has paid (`hunt`). `cards`: each
+ * with the offer it was taken from, where it was one. `lost` and `got`: health, each by itself, since a step can do both.
+ */
 export type Brought = {
   readonly cards: readonly { readonly uid: number; readonly offer: { readonly uid: number; readonly from: string } | null }[];
   readonly bettered: readonly number[];
   readonly gone: readonly number[];
   readonly relics: readonly string[];
   readonly gold: number;
-  readonly hp: number;
+  readonly lost: number;
+  readonly got: number;
+  /** The hunt it won, whose catch comes out of the one that was beaten (`comesOut`). */
+  readonly hunt?: true;
 };
 
-/** What a step brought, or null where it was a hunt's or changed nothing she holds. */
-export function broughtBy({ before, after }: Pick<Committed<Shape>, "before" | "after">): Brought | null {
-  if (before.screen.view === "encounter") return null;
+/** Every change of her health in a step's log. */
+const healthIn = (log: readonly unknown[]): readonly number[] =>
+  (log as readonly (GameEvent | { readonly children: readonly unknown[] })[]).flatMap((x) => ("children" in x ? healthIn(x.children) : x.e === "hp" && x.unit.unit === "player" ? [x.delta] : []));
+
+/** What a step brought, or null where it changed nothing she holds; of a hunt only what winning it paid. */
+export function broughtBy({ before, after, shown }: Pick<Committed<Shape>, "before" | "after" | "shown">): Brought | null {
+  const gold = after.run.gold - before.run.gold;
+  if (before.screen.view === "encounter") return after.screen.view === "reward" && gold > 0 ? { cards: [], bettered: [], gone: [], relics: [], gold, lost: 0, got: 0, hunt: true } : null;
   const had = new Map(before.run.deck.map((c) => [c.uid as number, c]));
   const has = new Set(after.run.deck.map((c) => c.uid as number));
   const held = new Set(before.run.relics.map((r) => r.relic as string));
+  const health = healthIn(shown);
   const b: Brought = {
     cards: after.run.deck.flatMap((c) => (had.has(c.uid) ? [] : [{ uid: c.uid as number, offer: offeredAs(before, c.card) }])),
     bettered: after.run.deck.flatMap((c) => ((had.get(c.uid)?.tier ?? c.tier) < c.tier ? [c.uid as number] : [])),
     gone: [...had.keys()].filter((uid) => !has.has(uid)),
     relics: after.run.relics.flatMap((r) => (held.has(r.relic) ? [] : [r.relic as string])),
-    gold: after.run.gold - before.run.gold,
-    hp: after.run.hp - before.run.hp,
+    gold,
+    lost: health.reduce((n, d) => n + Math.max(0, -d), 0),
+    got: health.reduce((n, d) => n + Math.max(0, d), 0),
   };
-  return b.cards.length + b.bettered.length + b.gone.length + b.relics.length === 0 && b.gold === 0 && b.hp === 0 ? null : b;
+  return b.cards.length + b.bettered.length + b.gone.length + b.relics.length + b.lost + b.got === 0 && b.gold === 0 ? null : b;
 }
 
 // ---- what is under way -----------------------------------------------------------------------------------------------------
@@ -81,11 +96,14 @@ const SHEET = `
 [data-homing] > * { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 [data-homing] [data-own] * { animation-duration: 190ms !important; animation-delay: 0ms !important; }
 [data-away] { visibility: hidden !important; }
+button[data-taken]:disabled { opacity: 1; border-style: solid; background: var(--hot); color: var(--on-hot); border-color: var(--hot); }
 [data-counts] { position: relative; color: transparent !important; }
 [data-counts]::after { content: attr(data-counts); position: absolute; left: 0; top: 0; color: var(--paper); white-space: nowrap; }
 @keyframes pelagic-lands { 0% { transform: scale(1); } 28% { transform: scale(1.5) rotate(-5deg); filter: brightness(1.5) drop-shadow(0 0 7px var(--game-glow)); } 60% { transform: scale(.93); filter: drop-shadow(0 0 5px var(--game-glow)); } 100% { transform: scale(1); } }
+@keyframes pelagic-gives { 15% { translate: -9px 5px; } 35% { translate: 7px -4px; } 55% { translate: -4px 2px; } 78% { translate: 2px -1px; } }
 @keyframes pelagic-pays { 40% { transform: translateY(2px) scale(.9); } }
 [data-lands] { animation: pelagic-lands 460ms ease-out; }
+[data-gives] { animation: pelagic-gives 300ms ease-out; }
 [data-pays] { animation: pelagic-pays 90ms ease-out 4; }
 ::view-transition-group(homing), ::view-transition-new(homing) { animation: none; }
 ::view-transition-old(homing) { display: none; }
@@ -167,6 +185,29 @@ function bubbles(g: Going, at: number, p: Point, n: number, wide: number, seed =
       draw: (k) => {
         b ??= hung(g, '<svg viewBox="0 0 20 20" width="100%" height="100%"><circle cx="10" cy="10" r="8" fill="#e8f7d033" stroke="#e9f7cf" stroke-width="2.4"/><circle cx="7" cy="7" r="2" fill="#fff"/></svg>', { ...from, w: size, h: size });
         b.to(from.x + 8 * Math.sin(5 * k + i), from.y - up * slowed(k), 0.5 + 0.6 * k, 0, 1 - k ** 2);
+      },
+      end: () => b?.el.remove(),
+    });
+  }
+}
+
+/** What lay on a thing or under it runs off as it is lifted at `p`, `wide` to each side: pearls and bits of shell of a hoard, or the sand it lay in. */
+function spills(g: Going, at: number, p: Point, wide: number, of: "hoard" | "sand"): void {
+  const bits = of === "sand" ? 16 : 11;
+  for (let i = 0; i < bits; i++) {
+    const r = (k: number): number => ((Math.sin((i + 3) * 41.17 * k) * 9631.31) % 1 + 1) % 1;
+    const size = of === "sand" ? 4 + 5 * r(1) : 14 + 14 * r(1);
+    const from = { x: p.x + (r(2) - 0.5) * 2 * wide, y: p.y - 0.5 * wide * r(3) };
+    const side = (from.x - p.x) / wide;
+    const fill = of === "sand" ? "#e6dca0" : ["#fff8ee", "#f2dc8e", "#f6dccb", "#d8cfe0"][i % 4]!;
+    let b: Carried | null = null;
+    g.parts.push({
+      at: at + 90 * r(4),
+      ms: 420 + 160 * r(5),
+      draw: (k) => {
+        b ??= hung(g, `<svg viewBox="0 0 20 20" width="100%" height="100%"><circle cx="10" cy="10" r="8" fill="${fill}" ${of === "sand" ? 'opacity=".8"' : 'stroke="var(--ink)" stroke-width="3"'}/></svg>`, { ...from, w: size, h: size }, 2);
+        // Up a little with it, then down past where it lay.
+        b.to(from.x + side * 46 * k, from.y - (of === "sand" ? 16 : 34) * Math.sin(Math.PI * Math.min(1, 1.5 * k)) + 0.8 * wide * k * k, 1, 200 * side * k, k < 0.7 ? 1 : (1 - k) / 0.3);
       },
       end: () => b?.el.remove(),
     });
@@ -345,6 +386,91 @@ function paid(g: Going, n: number, thing: Box): { readonly at: number; readonly 
   return { at: done + 45, push };
 }
 
+// ---- what she gets and what she loses ---------------------------------------------------------------------------------------
+
+/** The health she gets back comes out of her where she lies, as the bar's own hearts, one behind another, and goes into the bar's, which has so much more of it with each. */
+function healed(g: Going, at: number, n: number, her: Box): void {
+  const glyph = valueOf(g.app, VALUE.hp)?.previousElementSibling ?? null;
+  const heart = glyph === null ? null : boxOf(g.app, glyph);
+  if (glyph === null || heart === null) return;
+  const hearts = Math.max(3, Math.min(6, Math.round(n / 5)));
+  const [every, rises] = [85, 640];
+  const large = Math.min(3.4, (0.07 * g.app.offsetHeight) / heart.h);
+  for (let i = 0; i < hearts; i++) {
+    let h: Carried | null = null;
+    const side = i % 2 ? 1 : -1;
+    const from = { x: her.x + side * her.w * (0.1 + 0.09 * i), y: her.y - her.h * 0.1 * (i % 3) };
+    const over = { x: from.x + side * 0.1 * her.w, y: Math.max(heart.y + 0.12 * g.app.offsetHeight, from.y - 0.75 * her.h) };
+    const share = Math.round((n * (i + 1)) / hearts) - Math.round((n * i) / hearts);
+    g.parts.push({
+      at: at + i * every,
+      ms: rises,
+      draw: (k) => {
+        if (h === null) {
+          const c = glyph.cloneNode(true) as HTMLElement;
+          Object.assign(c.style, { width: "100%", height: "100%" });
+          h = hung(g, c, heart, large);
+          Object.assign(h.el.style, { color: "var(--game-lit)", filter: "drop-shadow(0 0 5px var(--game-glow))" });
+        }
+        // It swells out of her and hangs, and is drawn away to the bar.
+        const p = bend(from, over, heart, both(k));
+        h.to(p.x + 7 * Math.sin(k * 9 + i) * (1 - k), p.y, k < 0.35 ? lerp(0.3, large, slowed(k / 0.35)) : lerp(large, 1, (k - 0.35) / 0.65), 8 * Math.sin(k * 8 + i) * (1 - k), Math.min(1, k * 6));
+      },
+      end: () => {
+        h?.el.remove();
+        g.owed[VALUE.hp] = (g.owed[VALUE.hp] ?? 0) + share;
+        if (i === 0) say("heal");
+        lands(g, glyph);
+        rings(g, g.t, heart, 22);
+      },
+    });
+  }
+}
+
+/** When what a choice costs her in health is felt. */
+const FELT = 130;
+/** It hurts: the picture gives, she is lit red where she is, what it took stands over her a moment, and the bar's heart has it less. Returns when it is over. */
+function hurt(g: Going, n: number, her: Box): number {
+  const glyph = valueOf(g.app, VALUE.hp)?.previousElementSibling ?? null;
+  const hard = Math.min(1, 0.5 + n / 16);
+  const size = 1.5 * Math.max(her.w, her.h);
+  let red: Carried | null = null;
+  let said: Carried | null = null;
+  g.parts.push(
+    { at: FELT, ms: 0, end: () => {
+      say(n >= 8 ? "maren.heavy" : "maren.light");
+      g.owed[VALUE.hp] = (g.owed[VALUE.hp] ?? 0) - n;
+      if (glyph !== null) lands(g, glyph, "data-pays");
+      const met = g.app.querySelector('[data-region="met"]');
+      if (met !== null) lands(g, met, "data-gives");
+      bubbles(g, g.t, { x: her.x, y: her.y }, 9, her.w * 0.4, n);
+    } },
+    { at: FELT, ms: 420, draw: (k) => {
+      if (red === null) {
+        red = hung(g, "", { ...her, w: size, h: size });
+        red.el.style.background = "radial-gradient(closest-side, var(--game-hurt) 12%, transparent)";
+      }
+      red.to(her.x, her.y, 0.8 + 0.3 * slowed(k), 0, hard * (1 - k) ** 1.6);
+    }, end: () => red?.el.remove() },
+    { at: FELT, ms: 700, draw: (k) => {
+      if (said === null) {
+        const high = Math.round(0.085 * g.app.offsetHeight);
+        said = hung(g, `<b class="display" style="display:block;text-align:center;font-size:${high}px;line-height:1;color:color-mix(in srgb, var(--game-hurt), white 34%);-webkit-text-stroke:${Math.round(high / 6)}px var(--ink);paint-order:stroke fill">\u2212${n}</b>`, { ...her, w: 3 * high, h: high });
+      }
+      const t = k * 700;
+      said.to(her.x, her.y - her.h * 0.35 - 46 * slowed(k), t < 160 ? 0.4 + 0.75 * slowed(t / 160) : 1 + 0.15 * Math.exp(-(t - 160) / 70), 0, Math.min(1, (700 - t) / 220));
+    }, end: () => said?.el.remove() },
+  );
+  return FELT + 300;
+}
+
+/** A card she has given away turns over once and goes down into the dark. */
+function leaves(g: Going, c: Carried, at: number): void {
+  g.parts.push({ at: at + 60, ms: 0, end: () => say("card.gone") });
+  g.parts.push({ at, ms: 620, draw: (k) => { const q = k * k; c.to(c.x + 26 * Math.sin(k * 5), c.y - 16 * Math.sin(Math.PI * Math.min(1, k * 3)) + 0.5 * g.app.offsetHeight * q, 1 - 0.45 * q, 16 * k * Math.sin(k * 4), 1 - q); }, end: () => c.el.remove() });
+  for (const k of [0.3, 0.5, 0.7]) g.parts.push({ at: at + 620 * k, ms: 0, end: () => { const b = boxOf(g.app, c.el); if (b !== null) bubbles(g, g.t, b, 4, b.w * 0.35, k); } });
+}
+
 // ---- a card is practised ---------------------------------------------------------------------------------------------------
 
 /** What of a card's face is not as it was: each thing on the new one to lead the eye to. */
@@ -425,9 +551,39 @@ function practised(g: Going, pair: Element): ((at: number) => void) | null {
 
 /** How long a keepsake is held up to be looked at before it goes. */
 const LIFTS = 250;
+/** How long she has slept, or eaten, before it does her good. */
+const RESTS = 300;
 
-/** What a step brought, seen: read off the page that stands before it, as the page after it is about to be drawn. */
-function begins(app: HTMLElement, b: Brought, act: number, rate: number): Going {
+/** A keepsake that was in the picture and not on the page: it comes up out of it as itself, and goes home. */
+function rises(g: Going, art: string, at: number, from: Box): void {
+  const held = (): Element | null => g.app.querySelector(`[data-held="${art}"]`);
+  let c: Carried | null = null;
+  const large = (): number => (c === null ? 1 : (0.17 * g.app.offsetHeight) / c.h);
+  const top = { x: from.x, y: from.y - 0.09 * g.app.offsetHeight };
+  g.parts.push({ at, ms: 0, end: () => {
+    const el = held();
+    c = el === null ? null : copied(g, el, 8);
+    if (c === null) return void ((g.rules.textContent = ""), say("keepsake"));
+    const it = c;
+    it.to(from.x, from.y, 0.2, 0, 0);
+    rings(g, g.t, from, 0.2 * g.app.offsetHeight);
+    bubbles(g, g.t, from, 9, 0.08 * g.app.offsetHeight, 3);
+    g.parts.push({ at: g.t, ms: 2 * LIFTS, draw: (k) => { const q = slowed(k); it.to(lerp(from.x, top.x, q), lerp(from.y, top.y, q), lerp(0.2, large(), Math.min(1, q * 1.2)), 9 * Math.sin(Math.PI * 2 * k) * (1 - k), Math.min(1, k * 4)); it.el.style.filter = `drop-shadow(0 0 ${14 * q}px var(--game-glow))`; } });
+    home(g, it, g.t + 2 * LIFTS, () => ({ ...top, size: large() }), held, (mark) => arrives(g, mark));
+  } });
+}
+
+/** A keepsake is in its place on the bar, which stood empty for it, and lights there once. */
+function arrives(g: Going, mark: Element): void {
+  g.rules.textContent = "";
+  say("keepsake");
+  lands(g, mark);
+  const at = boxOf(g.app, mark);
+  if (at !== null) rings(g, g.t + 90, at, 54);
+}
+
+/** The layer over the page that what goes home is seen in. */
+function laid(app: HTMLElement, act: number, rate: number): Going {
   const layer = document.createElement("div");
   layer.setAttribute("data-homing", "");
   layer.setAttribute("data-fx", "");
@@ -438,7 +594,21 @@ function begins(app: HTMLElement, b: Brought, act: number, rate: number): Going 
   const rules = document.createElement("style");
   layer.append(sheet, rules);
   app.appendChild(layer);
-  const g: Going = { app, layer, rules, act, parts: [], t: 0, rate, owed: {}, put: [] };
+  return { app, layer, rules, act, parts: [], t: 0, rate, owed: {}, put: [] };
+}
+
+/** Where the last press was made, on the page; its middle where there was none. */
+function pressed(app: HTMLElement): Point {
+  const p = lastPress();
+  const a = app.getBoundingClientRect();
+  const k = a.width / app.offsetWidth;
+  return p === null ? { x: app.offsetWidth / 2, y: app.offsetHeight / 2 } : { x: (p.x - a.left) / k, y: (p.y - a.top) / k };
+}
+
+/** What a step brought, seen: read off the page that stands before it, as the page after it is about to be drawn. */
+function begins(app: HTMLElement, b: Brought, act: number, rate: number): Going {
+  const g = laid(app, act, rate);
+  const { rules } = g;
 
   const pay = (thing: Box | null): { readonly at: number; readonly push: Point } => (b.gold < 0 && thing !== null ? paid(g, -b.gold, thing) : { at: 0, push: { x: 0, y: -8 } });
   const things = (): readonly { readonly el: Element; readonly goes: (c: Carried, at: number, push: Point) => void }[] => [
@@ -456,8 +626,9 @@ function begins(app: HTMLElement, b: Brought, act: number, rate: number): Going 
       return [{ el, goes: (c: Carried, at: number, push: Point) => {
         const large = Math.max(1, (0.15 * app.offsetHeight) / c.h);
         const up = { x: c.x + push.x, y: c.y - 0.05 * app.offsetHeight };
+        if (el.closest("[data-lying]") !== null) spills(g, at + 40, { x: c.x, y: c.y + 0.42 * c.h }, 0.4 * c.w, el.closest('[data-region="treasure"]') !== null ? "hoard" : "sand");
         g.parts.push({ at, ms: LIFTS, draw: (k) => { const q = slowed(k); c.to(lerp(c.x, up.x, q), lerp(c.y, up.y, q), lerp(1, large, q), 7 * Math.sin(Math.PI * 2 * k) * (1 - k)); c.el.style.filter = `drop-shadow(0 0 ${14 * q}px var(--game-glow))`; } });
-        home(g, c, at + LIFTS, () => ({ ...up, size: large }), held, (mark) => { rules.textContent = ""; say("keepsake"); lands(g, mark); const m = boxOf(app, mark); if (m !== null) rings(g, g.t + 90, m, 54); });
+        home(g, c, at + LIFTS, () => ({ ...up, size: large }), held, (mark) => arrives(g, mark));
       } }];
     }),
   ];
@@ -474,22 +645,100 @@ function begins(app: HTMLElement, b: Brought, act: number, rate: number): Going 
     return [{ c, goes }];
   });
   const better = pair === null ? null : practised(g, pair);
-  if (carried.length === 0 && better === null) return g;
+  const spot = (of: string): Box | null => { const el = app.querySelector(of); return el === null ? null : boxOf(app, el); };
+  // Where she is in the picture, and what is in it that a choice takes from or gives to.
+  const [her, it] = [spot("[data-she]"), spot("[data-it]")];
+  const given = b.gone.flatMap((uid) => {
+    const el = app.querySelector(`[data-card-uid="${uid}"][data-card-zone="unknown"]`);
+    const c = el === null ? null : copied(g, el);
+    if (el !== null && c !== null) away(g, el);
+    return c === null ? [] : [c];
+  });
+  const found = b.relics.map((relic) => ART.relic(relic)).filter((art) => app.querySelector(`[data-home="${art}"]`) === null);
+  const seen = carried.length + given.length > 0 || better !== null || her !== null || it !== null || b.gold > 0;
+  if (!seen) return g;
+  // The bar's numbers go with what is seen of them, from the press on.
+  if (b.gold > 0 || (lay ?? it) !== null) g.owed[VALUE.gold] = -b.gold;
+  if (her !== null) g.owed[VALUE.hp] = b.lost - b.got;
+  if (it !== null) for (const art of found) rules.textContent += `[data-held="${art}"]{visibility:hidden}`;
   // The page after it is there by now, and whoever is on it.
   g.parts.push({ at: 0, ms: 0, end: () => {
-    const { at, push } = pay(lay);
+    const { at, push } = pay(lay ?? it);
     carried.forEach(({ c, goes }, i) => goes(c, at + 90 * i, push));
     better?.(Math.max(0, at - 120));
+    given.forEach((c, i) => leaves(g, c, 90 * i));
+    let next = at;
+    if (b.lost > 0 && her !== null) next = hurt(g, b.lost, her);
+    // What is given with nothing else comes out of the picture, or from the control that was pressed.
+    if (b.gold > 0) caught(g, b.gold, it ?? pressed(app), next);
+    if (it !== null) for (const art of found) (rises(g, art, next, it), (next += 200));
+    if (b.got > 0 && her !== null) healed(g, found.length > 0 ? next + LIFTS : Math.max(next, RESTS), b.got, her);
   } });
   return g;
 }
 
+/**
+ * What she is given of catch swims from `from` to the bar, fish by fish, and is counted as it gets there; `at`: when the
+ * first sets out. The more there is, the more of them.
+ */
+function caught(g: Going, n: number, from: Point, at: number): void {
+  const number = valueOf(g.app, VALUE.gold);
+  const glyph = number?.previousElementSibling ?? null;
+  const purse = glyph === null ? null : boxOf(g.app, glyph);
+  if (number === null || glyph === null || purse === null) return;
+  const fish = Math.max(3, Math.min(11, Math.round(n / 4)));
+  const every = 38;
+  const [out, swims] = [170, 400];
+  g.owed[VALUE.gold] = -n;
+  for (let i = 0; i < fish; i++) {
+    let f: Carried | null = null;
+    const r = (k: number): number => ((Math.sin((i + 1) * 12.9898 * k) * 43758.5453) % 1 + 1) % 1;
+    // Out of it every way first, and then all of them one way.
+    const turn = -Math.PI * (0.08 + 0.84 * r(1));
+    const far = 46 + 54 * r(2);
+    const near = { x: from.x + 1.5 * far * Math.cos(turn), y: from.y + far * Math.sin(turn) };
+    const over = { x: lerp(near.x, purse.x, 0.45), y: Math.min(near.y, purse.y) + (0.5 - r(3)) * 90 + 0.3 * Math.abs(near.y - purse.y) };
+    const large = 1.5 + 0.7 * r(4);
+    g.parts.push({
+      at: at + i * every,
+      ms: out + swims,
+      draw: (k) => {
+        if (f === null) {
+          const c = glyph.cloneNode(true) as HTMLElement;
+          Object.assign(c.style, { width: "100%", height: "100%" });
+          f = hung(g, c, purse, 3);
+          f.el.style.color = "var(--paper)";
+          f.el.style.filter = "drop-shadow(0 1px 2px var(--ink))";
+        }
+        const t = k * (out + swims);
+        if (t < out) {
+          const q = slowed(t / out);
+          f.to(lerp(from.x, near.x, q), lerp(from.y, near.y, q), large * q, Math.abs((turn * 180) / Math.PI) > 90 ? (turn * 180) / Math.PI + 180 : (turn * 180) / Math.PI);
+          return;
+        }
+        const q = both((t - out) / swims) * 0.7 + 0.3 * ((t - out) / swims) ** 2;
+        const p = bend(near, over, purse, q);
+        f.to(p.x, p.y + 6 * Math.sin(t / 34 + i) * (1 - q), lerp(large, 1, q ** 2), Math.abs(p.angle) > 90 ? p.angle - 180 : p.angle);
+      },
+      end: () => {
+        f?.el.remove();
+        g.owed[VALUE.gold] = Math.round((n * (i + 1)) / fish) - n;
+        if (i === 0) say("catch.in");
+        lands(g, glyph, i === fish - 1 ? "data-lands" : "data-pays");
+      },
+    });
+  }
+}
+
 /** What a step brought, said with nothing moving. */
 function heardOnly(b: Brought): void {
+  if (b.lost > 0) say("maren.light");
+  if (b.got > 0) say("heal");
   if (b.gold < 0) say("catch.out");
+  if (b.gold > 0) say("catch.in");
   if (b.bettered.length > 0) say("card.better");
   else if (b.relics.length > 0) say("keepsake");
-  else if (b.cards.length > 0) say("card.gain");
+  else if (b.cards.some((c) => c.offer !== null)) say("card.gain");
   else if (b.gone.length > 0) say("card.gone");
 }
 
@@ -554,17 +803,48 @@ function run(clock: Clock): void {
  */
 export function tell(m: Pick<Model, "local" | "obs" | "shell">, clock: Clock, level: MotionLevel = levelOf(m.shell.settings.motion)): void {
   const b = m.local.brought ?? null;
-  if (b === null || told.has(b)) return;
+  // What a hunt paid waits for the page of the one that was beaten.
+  if (b === null || b.hunt === true || told.has(b)) return;
   told.add(b);
   const factor = speedFactor[m.shell.settings.speed];
-  const app = typeof document === "undefined" ? null : document.querySelector<HTMLElement>('[data-region="app"]');
-  if (level === "off" || factor === 0 || app === null || app.offsetWidth === 0) return heardOnly(b);
+  const app = appOf();
+  if (level === "off" || factor === 0 || app === null) return heardOnly(b);
   const g = begins(app, b, m.obs?.run.act ?? 1, 1 / factor);
   // Nothing of it was on the page.
   if (g.parts.length === 0) {
     ends(g);
     return heardOnly(b);
   }
+  under.add(g);
+  count();
+  run(clock);
+}
+
+/** The app's own box, once it is laid out. */
+function appOf(): HTMLElement | null {
+  const app = typeof document === "undefined" ? null : document.querySelector<HTMLElement>('[data-region="app"]');
+  return app === null || app.offsetWidth === 0 ? null : app;
+}
+
+/**
+ * What is won comes out of the one that was beaten, at `from` on the page that has just come (reward.tsx): the water is
+ * stirred as each thing leaves it, `leaves` in ms, and the catch the hunt paid swims to the bar.
+ */
+export function comesOut(m: Pick<Model, "local" | "obs" | "shell">, clock: Clock, from: Point, leaves: readonly number[]): void {
+  const b = m.local.brought ?? null;
+  const paid = b === null || b.hunt !== true || told.has(b) ? null : b;
+  if (paid !== null) told.add(paid);
+  const factor = speedFactor[m.shell.settings.speed];
+  const app = appOf();
+  if (levelOf(m.shell.settings.motion) === "off" || factor === 0 || app === null) return paid === null ? undefined : heardOnly(paid);
+  const g = laid(app, m.obs?.run.act ?? 1, 1 / factor);
+  if (paid !== null) caught(g, paid.gold, from, 120);
+  leaves.forEach((at, i) => {
+    // The page's own time has the player's speed in it already.
+    const t = at / factor;
+    if (i === 0) g.parts.push({ at: t, ms: 0, end: () => say("won.out") });
+    bubbles(g, t, from, 7, 60, i + 2);
+  });
   under.add(g);
   count();
   run(clock);

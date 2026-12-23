@@ -142,6 +142,9 @@ export function swimway(S: Pt, a: Pt, b: Pt, E: Pt, n = 34): Way {
   return { pts, len: s };
 }
 
+/** The way straight from one place to another. */
+export const straight = (S: Pt, E: Pt): Way => swimway(S, { x: lerp(S.x, E.x, 0.34), y: lerp(S.y, E.y, 0.34) }, { x: lerp(S.x, E.x, 0.67), y: lerp(S.y, E.y, 0.67) }, E, 6);
+
 /** The point `s` along a way. */
 export function along(way: Way, s: number): Step {
   const { pts, len } = way;

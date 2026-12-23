@@ -66,9 +66,9 @@ const note = (hz: number, level: number): AudioSound => ({ bus: "effects", varia
 describe("the mix", () => {
   // The shell took the limiter's own gain off the page (f43a145cac, 2026-12-23), and this mix was built on it: everything
   // came out 15 dB softer, and a blow was bent flat at -26 dBFS.
-  test("a sound that is not loud leaves the page as loud as it was drawn", async () => {
+  test("a sound that is not loud leaves the page as loud as the mix says", async () => {
     const x = await played({ soft: note(500, -20) }, [{ sound: "soft" }], 1);
-    const drawn = MIX.busPeak.effects - 20 - MIX.momentaryUnderPeak;
+    const drawn = MIX.busPeak.effects - 20 - MIX.momentaryUnderPeak + MIX.gain.master;
     expect(Math.abs(rms(x, 0.4, 0.8) - drawn)).toBeLessThan(1.5);
   });
 

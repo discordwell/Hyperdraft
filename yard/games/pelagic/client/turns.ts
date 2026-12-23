@@ -9,9 +9,10 @@
 import type { GameClient } from "../../../packages/shell/src/game.ts";
 import { lastPress } from "../../../packages/shell/src/ui/click.ts";
 import type { Shape } from "./shape.tsx";
+import { wonSheet, wonTurn } from "./turns-won.ts";
 
-type Move = "words" | "down" | "up" | "into" | "out";
-const MS: Readonly<Record<Move, number>> = { words: 240, down: 560, up: 420, into: 460, out: 460 };
+type Move = "words" | "down" | "up" | "into" | "out" | "won" | "next";
+const MS: Readonly<Record<Move, number>> = { words: 240, down: 560, up: 420, into: 460, out: 460, won: 460, next: 300 };
 
 /** The pages by the beginnings of their names, from and to; the first row that fits. A turn that is not here is the shell's own. */
 const MOVES: readonly (readonly [from: readonly string[], to: readonly string[], move: Move])[] = [
@@ -20,6 +21,9 @@ const MOVES: readonly (readonly [from: readonly string[], to: readonly string[],
   [["title", "newRun"], ["intro", "over:scene", "run"], "down"],
   [["intro", "over:scene"], ["run"], "down"],
   [["reward", "service:", "fight"], ["over:scene"], "down"],
+  // From a hunt to the one that was beaten, and from its keepsakes to its cards.
+  [["fight"], ["reward"], "won"],
+  [["reward:keepsake"], ["reward"], "next"],
   // Out of a run, wherever it is: up again to where it began.
   [["run", "fight", "reward", "rest", "service:", "over:scene", "intro"], ["title"], "up"],
   [["run"], ["fight", "rest", "service:", "reward"], "into"],
@@ -29,8 +33,11 @@ const MOVES: readonly (readonly [from: readonly string[], to: readonly string[],
 ];
 
 const place = (name: string): string => name.split(":").slice(0, name.startsWith("service:") ? 2 : 1).join(":");
-/** The move from one page to another; between two parts of one page, none of these. */
-export const moveOf = (from: string, to: string): Move | null => place(from) === place(to) ? null : MOVES.find(([f, t]) => f.some((x) => from.startsWith(x)) && t.some((x) => to.startsWith(x)))?.[2] ?? null;
+/** The move from one page to another; between two parts of one page, only a row that is for its parts. */
+export const moveOf = (from: string, to: string): Move | null => {
+  const move = MOVES.find(([f, t]) => f.some((x) => from.startsWith(x)) && t.some((x) => to.startsWith(x)))?.[2] ?? null;
+  return place(from) === place(to) && move !== "next" ? null : move;
+};
 
 /** A rule for every turn of one move: `part` is what follows the page's root in it. */
 const each = (move: Move, part: string, css: string): string =>
@@ -74,6 +81,7 @@ const SHEET = [
   // She slept: night falls on the bed where it stands (rest.tsx `Slept`), and the slope behind it waits.
   each("out", `:has([data-region="slept"])${OLD}`, "animation:pelagic-goes 380ms ease-in-out both"),
   each("out", ':has([data-region="slept"]) [data-region="run"]', "animation:none"),
+  ...wonSheet(each),
 ].join("\n");
 
 /**
@@ -124,6 +132,7 @@ const SHEET_ID = "pelagic-turns";
 export const turn: NonNullable<Exclude<GameClient<Shape>["turn"], false>> = (from, to) => {
   const move = moveOf(from, to);
   if (move === null) return undefined;
+  if (move === "won") wonTurn();
   if (to === "fight") dove = performance.now();
   if (move === "into" && typeof document !== "undefined") {
     const her = document.querySelector("[data-her]");
