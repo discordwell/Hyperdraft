@@ -40,10 +40,10 @@ export type PackWikiData = {
   readonly differ?: (Omit<WikiData["differ"], "different"> & { readonly different: readonly (Omit<WikiDiffer, "rules"> & { readonly rules: readonly (string | number)[] })[] }) | undefined;
   /**
    * Its glyphs by name (the client's glyph set): the drawing, an SVG body on a 24 by 24 grid, and its name; `line` says
-   * what it means on an intent. A glyph with no drawing is shown by its name in words (W1 r2, looker-rules F3: every
+   * what it means on an intent. Absent, the client's drawing and name (`drawn`) stand. A glyph with no drawing is shown by its name in words (W1 r2, looker-rules F3: every
    * intent chip was an empty pill, and its glossary entry a bare id with no line).
    */
-  readonly glyphs?: Readonly<Record<string, { readonly svg?: string; readonly title: string; readonly line?: string }>>;
+  readonly glyphs?: Readonly<Record<string, { readonly svg?: string; readonly title?: string; readonly line?: string }>>;
   /** The glyph each part of an intent draws, by the part's name (`hit`, `block`, `arrives`); absent, the part's name, and a status its id. */
   readonly partGlyphs?: Readonly<Record<string, string>>;
   /** The chips its fight screen draws for an enemy's operation of its own mechanic (intents.ts `MechChips`); absent, none. */
@@ -211,7 +211,7 @@ export function packArt(game: Game, data: PackWikiData = {}): GameArt {
     ...(data.hitGlyph === undefined ? {} : { hitGlyph: data.hitGlyph }),
     glyphWords: (g) => {
       const d = glyphs[g];
-      return d === undefined ? null : { name: d.title, line: d.line ?? "" };
+      return d === undefined ? null : { name: d.title ?? g, line: d.line ?? "" };
     },
     card: (id: CardId) => pic(`card/${id}`),
     relic: (id: RelicId) => pic(`relic/${id}`),
