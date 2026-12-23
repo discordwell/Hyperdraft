@@ -27,6 +27,32 @@ function wallCanvas(k = onPhone() ? PHONE_WALL : 1) {
 /** What the sign over the wall's door says: the place's name, that he is on air, or no sign at all. */
 type Sign = "place" | "on air" | "none";
 
+/** The sign over the wall's door: how wide and tall, and how far up from the door's middle, in the wall's px; the door's middle is `DOOR` down. */
+const SIGN = { w: 316, h: 65, up: 326 }, DOOR = 483;
+function signOver({ rect, text }: ReturnType<typeof brush>, { deep, steel }: (typeof PLACES)[number], says: string, onAir = false): void {
+  rect(-SIGN.w / 2, -SIGN.up, SIGN.w, SIGN.h, deep);
+  rect(-146, -318, 292, 48, onAir ? "#c23125" : steel);
+  text(says, 0, -281, 35, "#fff5d8");
+}
+
+/** A sign with another name on it, to hang over the wall's own. */
+function hungSign(backdrop: string, says: string): THREE.Mesh {
+  const canvas = document.createElement("canvas");
+  canvas.width = SIGN.w * 2;
+  canvas.height = SIGN.h * 2;
+  const paint = canvas.getContext("2d")!;
+  paint.scale(2, 2);
+  paint.translate(SIGN.w / 2, SIGN.up);
+  const palette = placeInks(backdrop);
+  signOver(brush(paint, palette), palette, says);
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(SIGN.w / 100, SIGN.h / 100), new THREE.MeshBasicMaterial({ map }));
+  // The wall is 100 px to a unit, its middle at the stage's.
+  mesh.position.set(0, (540 - DOOR + SIGN.up - SIGN.h / 2) / 100, -5.79);
+  return mesh;
+}
+
 /** The wall of a place, painted: 3840 by 1080, or `k` of it. */
 export function paintedWall(backdrop: string, sign: Sign, k?: number): HTMLCanvasElement {
   const palette = placeInks(backdrop);
@@ -116,7 +142,7 @@ export function paintedWall(backdrop: string, sign: Sign, k?: number): HTMLCanva
     }
   }
   paint.save();
-  paint.translate(0, 483);
+  paint.translate(0, DOOR);
   function arc(radius: number, width: number, color: string, start = 0, end = tau) {
     paint.beginPath();
     paint.arc(0, 0, radius, start, end);
@@ -158,11 +184,7 @@ export function paintedWall(backdrop: string, sign: Sign, k?: number): HTMLCanva
       caution(left + 29, top + 31, 56, 16);
     }
   }
-  if (sign !== "none") {
-    rect(-158, -326, 316, 65, deep);
-    rect(-146, -318, 292, 48, sign === "on air" ? "#c23125" : steel);
-    text(sign === "on air" ? "●  ON AIR" : label, 0, -281, 35, "#fff5d8");
-  }
+  if (sign !== "none") signOver(brush(paint, palette), palette, sign === "on air" ? "●  ON AIR" : label, sign === "on air");
   paint.restore();
   rect(-1920, 518, 3840, 210, shade(518, 728, deep + "00", deep + "ac"));
   glow(0, 686, 1780, 135, light + "39");
@@ -237,7 +259,7 @@ const shafts = `
     #include <colorspace_fragment>
   }`;
 
-export function makeWorld(backdrop: string, title: boolean): { root: THREE.Group; animate(time: number): void } {
+export function makeWorld(backdrop: string, title: boolean): { root: THREE.Group; animate(time: number, scenery?: Readonly<Record<string, string | number>>): void } {
   if (backdrop === CONTAINMENT) return containment(wallCanvas());
   const root = new THREE.Group();
   const palette = placeInks(backdrop);
@@ -307,13 +329,22 @@ export function makeWorld(backdrop: string, title: boolean): { root: THREE.Group
   dust.setAttribute("position", new THREE.BufferAttribute(motes, 3));
   const air = new THREE.Points(dust, new THREE.PointsMaterial({ color: 0xfff1c4, size: .032, transparent: true, opacity: .56, depthWrite: false, blending: THREE.AdditiveBlending }));
   root.add(air);
+  /** The name hung over the door, once a scene has said one (StageScene.scenery `sign`). */
+  let hung: { readonly says: string; readonly mesh: THREE.Mesh } | null = null;
   return {
     root,
-    animate(time) {
+    animate(time, scenery) {
       clock.value = time;
       const bright = afraid() ? failing(time) : 1;
       his.tube.color.set(tube.color).multiplyScalar(.12 + .88 * bright);
       his.light.set(palette.light).multiplyScalar(bright);
+      const says = scenery?.["sign"];
+      if (typeof says === "string" && hung?.says !== says) {
+        hung?.mesh.removeFromParent();
+        hung = { says, mesh: hungSign(backdrop, says) };
+        root.add(hung.mesh);
+      }
+      if (hung !== null) hung.mesh.visible = says !== undefined;
       warning.color.set(palette.signal).multiplyScalar(.55 + .45 * Math.sin(time * 4));
       air.position.y = .19 * Math.sin(time * .42);
       air.rotation.z = .03 * Math.cos(time * .29);

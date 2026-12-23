@@ -94,7 +94,7 @@ export const LANDS = 0.19;
 
 export type MotionName =
   | "pounce" | "shout" | "wave" | "pop" | "gift" | "bars" | "duck" | "selfie" | "tiptoe" | "weld"
-  | "hug" | "slam" | "point" | "stomp" | "read" | "lights" | "dance" | "bang" | "hush" | "dare" | "chase" | "falls" | "thumb";
+  | "hug" | "slam" | "point" | "stomp" | "read" | "lights" | "dance" | "bang" | "hush" | "dare" | "chase" | "falls" | "thumb" | "rears";
 
 export const MOTIONS: Readonly<Record<MotionName, Motion>> = {
   // Pounce, bars, duck and weld are the second hand's (Codex, 2026-12-22), kept as the better of two of each.
@@ -277,6 +277,14 @@ export const MOTIONS: Readonly<Record<MotionName, Motion>> = {
     wind: st({ jaw: 1, eyes: 1.3, near: [34, 40, 26], far: [-34, 42, 22], curl: 0.9 }),
     hit: st({ jaw: 1, eyes: 1.3, near: [34, 40, 26], far: [-34, 42, 22], curl: 0.9 }),
     hold: st({ jaw: 0.6, near: [36, 20, 28], far: [-36, 22, 24], curl: 0.9 }),
+  },
+  // Down, and up as high as he goes: his horn over his head, his mouth wide, the other hand a claw.
+  rears: {
+    go: "run", stand: "home", fly: "voice", grip: "near",
+    wind: st({ yaw: 0.35, crouch: 0.85, bow: 0.34, nod: 0.24, jaw: 0, eyes: 0.6, near: [28, -12, 32], far: [-30, -14, 28], curl: 0.8, wide: 0.2, held: [0, 0, -0.5] }),
+    hit: st({ yaw: 0.3, crouch: -0.5, up: 0.05, bow: -0.2, nod: -0.24, jaw: 1, eyes: 1.35, near: [27, 50, 14], far: [-38, 34, 18], curl: 0.7, stepNear: 0.2, stepFar: -0.15, wide: 0.5, held: [0, 0, 0.12] }),
+    hold: st({ yaw: 0.3, crouch: -0.42, bow: -0.16, nod: -0.2, jaw: 0.95, eyes: 1.25, near: [27, 49, 15], far: [-38, 32, 20], curl: 0.75, stepNear: 0.18, stepFar: -0.12, wide: 0.46, held: [0, 0, 0.06] }),
+    more: (s, m) => { if (m.o > 0 && m.o < 0.5) { const w = sin(m.o * 150) * (1 - 2 * m.o); s.lean += 0.03 * w; s.tilt += 0.05 * w; s.held[2] += 0.08 * w; } },
   },
   // Off his feet and over onto his back, away from what hit him: one bounce, his legs drop, and he lies there, eyes shut.
   falls: {

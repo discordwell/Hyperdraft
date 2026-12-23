@@ -84,7 +84,7 @@ const CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", just
 /** The play disc, the word for what it plays on a chip under it: CONTINUE, or NEW RUN where no run is saved, then START. */
 function PlayDisc(props: { readonly words: TipWords; readonly control: string; readonly phone: boolean; readonly onClick: () => void; readonly children: string }) {
   return (
-    <TipButton words={props.words} data-control={props.control} data-move-on={props.control} onClick={props.onClick} style={DISC_BUTTON}>
+    <TipButton words={props.words} data-control={props.control} data-move-on={props.control} data-wheel="" onClick={props.onClick} style={DISC_BUTTON}>
       <DiscFace size={props.phone ? PHONE_DISC : COVER_DISC} mark="play" />
       <span className="display" style={props.phone ? { ...CHIP, height: 26, padding: "0 10px", fontSize: 13 } : CHIP}>
         {props.children}
