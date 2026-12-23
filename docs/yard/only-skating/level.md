@@ -59,9 +59,8 @@ then 10 more a turn up to 60 (26, 7 and 45 on Regular), her own Block not counte
 
 ## In Act 3 whoever steps in does his own trick
 
-The owner's own deck won 27 of 27 fights on 23 December 2026, and Act 3's ordinary rooms were a walk for it. A strong deck
-clears a room a turn, and whoever steps in sits that turn out, so in most rooms hardly a foe lived to do what it is there
-for. More health or harder hits would have ended the middling decks first. So the newcomer does the room's own thing as he
+Act 3's ordinary rooms were a walk for a strong deck. It clears a room a turn, and whoever steps in sits that turn out, so in
+most rooms hardly a foe lived to do what it is there for. More health or harder hits would have ended the middling decks first. So the newcomer does the room's own thing as he
 comes in (`arrives` on the place's row, `mechanics/line/spots3.ts`; the rules are in `mechanics/line/arrives.ts`). NEXT IN shows it
 from the first turn and LAND says what this landing would bring, from the same function that does it. It takes cards, a kind
 of trick, Block, coin or a scoring trick more than health, and she can always answer it with how she lands.
