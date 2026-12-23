@@ -11,7 +11,7 @@ const fill = (g, a, b, s, top, c = O.slab) => { hue(g, O.side).prism(rect(a - 1,
 
 /** EVERYTHING TWICE: two ships side by side in one frame, each with a bow, a ridge, a bridge and an engine of its own, and between them a lit cleft from end to end. On every gap stand two bombers */
 function twice(g) {
-  hue(g, O.side).prism(rect(-150, 118, -22, 22), -16, 4, { bev: 0.6 }); frame(g); nest(g, -150, 176, -3.4, 3.4, 5)
+  hue(g, O.side).prism(rect(-150, 118, -22, 22), -16, 4, { bev: 0.6 }); frame(g); hue(g, O.side).prism(rect(-150, 112, -4, 4), 4, 20, { bev: 0 }); nest(g, -84, 118, -4, 4, 21)
   g.sides((s) => {
     const mid = s * 32; g.at(0, 0, mid, 0, () => { beak(g, [[190, 0], [190, 2], [146, 22], [112, 27]], { h: 25, k: 0.3, thick: 16, low: -20 }); beak(g, [[164, 0], [164, 1], [138, 13], [112, 16]], { h: 34, k: 0.3, thick: 12, low: 4, wall: 14, c: O.slab }) })
     for (const [i, [a, b]] of [[-152, -60], [-60, 32], [32, 118]].entries()) for (const [z0, z1] of [[13, 4.4], [13, 22]]) plate(g, [[a, s * z0], [b, s * z0], [b, s * z1], [a, s * z1]], (x, z) => 26 - 0.9 * Math.abs(Math.abs(z) - 13), i % 2 ? O.slab : O.deck, { thick: 16 })
@@ -33,11 +33,12 @@ function deadstop(g) {
 function blindside(g) {
   spine(g, 124); frame(g)
   for (const e of [1, -1]) {
-    const o = (l) => l.map(([x, z]) => [e * x, e * z]), l = [[108, -61], [140, -68], [172, -52], [189, -20], [192, 16], [184, 48], [176, 22], [164, -6], [144, -24], [124, -26], [108, -22]], y = (x) => 21 - 0.10 * Math.max(0, Math.abs(x) - 120), n = e > 0 ? 1 : 0.94, p = o(l).map(([x, z]) => [x * n, z])
-    hue(g, O.side).prism(p, -20, 4, { bev: 0.6 }); plate(g, p, y, O.deck, { thick: 18, edge: 2 }); rim(g, [...o([[108, -64.6], [141, -71.8], [175, -54.6], [192.6, -21], [195.6, 17], [185, 54]]), ...o(l.slice(0, 6)).reverse()].map(([x, z]) => [x * n, z]), (x) => y(x) - 2)
-    plate(g, o([[110, -52], [138, -58], [162, -44], [176, -18], [178, 4], [160, -20], [140, -36], [110, -36]]).map(([x, z]) => [x * n, z]), (x) => y(x) + 8, O.slab, { thick: 9, edge: 1.6 })
-    for (const x of [120, 134, 148]) g.at(e * x * n, 0, e * -66, e * -Math.PI / 2, () => bell(g, -9, -8, 0, 7, { long: 13, skin: O.steel, inner: INK.himDark }))
-    const z = e * 40; hue(g, O.side).prism(rect(e * 110 * n, e * 138 * n, e * 18, e * 60), -18, 6, { bev: 0.6 }); plate(g, rect(e * 110 * n, e * 140 * n, e * 17, e * 61), () => 13, O.slab, { thick: 10, edge: 1.6 }); for (const d of [-7, 7]) gun(g, e * 125 * n + d, 19, e * 100, 4, 56); drum(g, e * 125 * n, 12, z, 14, 12, O.deck)
+    const X = (x) => (e > 0 ? x : -140 - (x - 108) * 0.62) /* behind his last bay there is less room */, o = (l) => l.map(([x, z]) => [X(x), e * z]), y = (x) => 21 - 0.10 * Math.max(0, Math.abs(x) - 120)
+    const l = [[108, -61], [140, -68], [172, -52], [189, -20], [192, 16], [184, 48], [176, 22], [164, -6], [144, -24], [124, -26], [108, -22]]
+    hue(g, O.side).prism(o(l), -20, 4, { bev: 0.6 }); plate(g, o(l), y, O.deck, { thick: 18, edge: 2 }); rim(g, [...o([[108, -64.6], [141, -71.8], [175, -54.6], [192.6, -21], [195.6, 17], [185, 54]]), ...o(l.slice(0, 6)).reverse()], (x) => y(x) - 2)
+    plate(g, o([[110, -52], [138, -58], [162, -44], [176, -18], [178, 4], [160, -20], [140, -36], [110, -36]]), (x) => y(x) + 8, O.slab, { thick: 9, edge: 1.6 })
+    for (const x of [120, 134, 148]) g.at(X(x), 0, e * -66, e * -Math.PI / 2, () => bell(g, -9, -8, 0, 7, { long: 13, skin: O.steel, inner: INK.himDark }))
+    const at = X(125), [a, b] = [X(110), X(140)].sort((p, q) => p - q); hue(g, O.side).prism(rect(a + 1, b - 1, e * 18, e * 60), -18, 6, { bev: 0.6 }); plate(g, rect(a, b, e * 17, e * 61), () => 13, O.slab, { thick: 10, edge: 1.6 }); for (const d of [-7, 7]) gun(g, at + d, 19, e * 100, 4, 56); drum(g, at, 12, e * 40, 14, 12, O.deck)
   }
   g.sides((s) => { for (const [a, b] of GAPS) { fill(g, a, b, s, 12); for (const x of [a + 12, b - 12]) gun(g, x, 17, s * 92, 4, 62) } })
 }
@@ -47,7 +48,7 @@ function onepass(g) {
   for (const [z, y] of [[-42, -4], [0, 4], [42, -4]]) { engine(g, -196, z, 20, y, 30); hue(g, O.deck, KIND.bare, 0.4).spun(-166, y, z, [[0, -4], [13, -3], [17, 3], [17, 14], [12, 19], [0, 20]], 16); hue(g, LIP, KIND.rim).spun(-154, y, z, [[17.6, -1.4], [18.6, 0], [17.6, 1.4]], 16) }
   both(g, (o, s) => {
     for (const [a, b] of GAPS) { fill(g, a, b, s, 8); for (const x of [a + 6, a + 20, a + 34]) { plate(g, o([[x + 8, 21], [x + 1, 21], [x - 11, 68], [x - 6, 68]]), (q, z) => 24 - 0.16 * Math.abs(z), O.deck, { thick: 12, edge: 1.2 }); rim(g, o([[x + 10.6, 21], [x + 8, 21], [x - 6, 68], [x - 3.4, 68]]), (q, z) => 23 - 0.16 * Math.abs(z)) } }
-    plate(g, o([[-88, 15], [-146, 15], [-172, 21], [-150, 21], [-90, 21]]), () => 21, O.slab, { thick: 10 }); plate(g, o([[112, 40], [112, 60], [92, 74], [106, 40]]), () => 9, O.slab, { thick: 8 }); rim(g, o([[115, 40], [115, 61.6], [90, 78], [92, 74], [112, 60], [112, 40]]), () => 8)
+    plate(g, o([[-88, 15], [-146, 15], [-172, 21], [-150, 21], [-90, 21]]), () => 21, O.slab, { thick: 10 }); plate(g, o([[128, 32], [126, 56], [108, 78], [112, 40]]), () => 9, O.slab, { thick: 8 }); rim(g, o([[131, 32], [129, 57.6], [106, 82], [108, 78], [126, 56], [128, 32]]), () => 8)
   })
   hue(g, O.slab).prism(mirror([[-140, 11], [-70, 9], [-40, 1]]), 15, 30, { bev: 0.8, taper: 3 })
 }
@@ -71,12 +72,12 @@ function more(g) {
     for (const x of [-52, 14]) { hue(g, O.slab).spun(x, 32, s * 14.6, [[0, -4], [4.4, -2], [5.6, 4], [5.6, 46]], 12); hue(g, L).spun(x + 46, 32, s * 14.6, [[5, 0], [4.4, 6], [0, 13]], 12) }
     for (const [m, big] of [[-63, 1], [35, 1]]) { drum(g, m, 24, s * 37, 17, 12, O.slab); for (const d of [-7, 0, 7]) g.at(m + d, 31, s * 92, s > 0 ? 0 : Math.PI, () => barrel(g, 0, 0, 3.2, 52, { gun: O.red, plain: true })); drum(g, m, 35, s * 34, 9, 5 * big, O.deck) }
     hue(g, O.red).ball(-150, 14, s * 47, 11, 12, 6); hue(g, O.red).ball(-150, 14, s * 24, 11, 12, 6); bell(g, -188, 16, s * 26, 9, { long: 20, skin: O.steel, inner: INK.himDark })
-    g.at(126, -4, s * 72, 0, () => { hue(g, L).prism(rect(-10, 10, -5, 5), -5, 5, { bev: 1 }); bell(g, -11, 0, 0, 4.4, { long: 8, skin: O.steel, inner: INK.himDark }) })
+    g.at(124, 2, s * 70, 0, () => { hue(g, O.red).prism(rect(-10, 10, -5, 5), -5, 5, { bev: 1 }); bell(g, -11, 0, 0, 4.4, { long: 8, skin: O.steel, inner: INK.himDark }) })
   })
   nest(g, -72, 112, -6, 6, 34.4); for (const x of [-40, 10, 60]) dart(g, x, 35, 0, 1.3)
   hue(g, O.deck).prism(mirror([[-136, 10], [-100, 10], [-90, 5]]), 42, 56, { bev: 1, taper: 2.4 }); hue(g, O.slab).prism(mirror([[-128, 5.4], [-108, 5.4], [-102, 2.4]]), 55, 66, { bev: 0.9, taper: 1.4 }); hue(g, INK.lamp, KIND.lamp).box(-95, 48, 0, 1.6, 2, 9, { bev: 0 }); hue(g, L).prism(rect(-117, -113, -22, 22), 60, 63, { bev: 0.4 })
 }
-const RED = { [INK.her]: INK.him, [INK.herToo]: INK.himToo, [INK.herSide]: INK.himToo, [INK.herDark]: INK.himDark, [INK.herEdge]: INK.himEdge, [INK.bay]: INK.himBay }
+const RED = { [INK.her]: INK.foe, [INK.herToo]: INK.himToo, [INK.herSide]: INK.himToo, [INK.herDark]: INK.himDark, [INK.herEdge]: INK.himEdge, [INK.bay]: INK.himBay }
 
 /** by the ids of ../shadow/captains.mjs */
 export const ACT3 = {
