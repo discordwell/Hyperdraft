@@ -31,10 +31,11 @@ type Effect = {
 
 function effectOf(): Effect {
   const root = new Container();
-  const spark = new Graphics().poly([0, -22, 22, 0, 0, 22, -22, 0]).fill({ color: INK.white }).stroke({ color: INK.lemon, width: 5 });
+  const spark = new Graphics().poly([0, -17, 4, -4, 17, 0, 4, 4, 0, 17, -4, 4, -17, 0, -4, -4]).fill({ color: INK.white }).stroke({ color: INK.lemon, width: 2 });
   const link = new Graphics().roundRect(-20, -5, 40, 10, 3).fill({ color: INK.steel }).stroke({ color: INK.plum, width: 4 });
   const dust = new Graphics();
-  for (const x of [-30, 30]) dust.poly([x - 20, 0, x - 10, -20, x + 12, -16, x + 20, 4, x + 8, 15, x - 12, 13]).fill({ color: INK.boneDim }).stroke({ color: INK.plum, width: 4 });
+  // Low puffs under the wheels at both ends, not under its middle.
+  for (const x of [-84, -66, 66, 84]) dust.poly([x - 9, 0, x - 6, -6, x, -8, x + 6, -6, x + 9, 0]).fill({ color: INK.boneDim }).stroke({ color: INK.plum, width: 2 });
   const empty = new Sprite(Texture.EMPTY);
   const carriage = new Sprite(Texture.EMPTY);
   empty.visible = false;
@@ -122,7 +123,8 @@ export class Couplings {
       e.link.visible = since >= 0 && age < END_MS;
       e.link.scale.set(g.scale * Math.max(0, 1 - since / (END_MS - COUPLE_LAND_MS)));
       e.dust.visible = since >= 0 && since < 120;
-      e.dust.scale.set(g.scale * Math.max(0, 1 - since / 120));
+      const puff = Math.max(0, Math.min(1, since / 120));
+      e.dust.scale.set(g.scale * (1 + 0.25 * puff), g.scale * (1 - puff));
     }
   }
 
