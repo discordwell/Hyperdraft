@@ -8,3 +8,7 @@ Plan: targets by class -> levels; contact at 0 ms in every blow; Maren's blow as
 - Captures: ~/play/mix/cap-before, cap-now (oncam.sh LIST DIST OUT WORKER, from a built page: /tmp/mix-dist/before|now|now2). mixdown.ts runs in Node now; ENDS=1 for the music's end. Sheets: ~/play/mix/sheets.
 - ringOn NOT taken: what is laid behind a cue (SoundAsk.after) would then come after a press has gone past it. Wish for the shell: on a skip let what has begun ring out, and drop what has not.
 - Left: other bosses' ways in, card up/let go, lesson right/wrong, bed under growing danger, final loudness (rec.ts), sheets for each changed sound, final list.
+## 11:20 UTC
+- LANDED 31aabf9b61. audit.py over 23 scenes: 68 blows, 44 breaks of the order before, 1 now (a hit of 4 beside the hiss of a harder one in the same moment). Sims 0.9 LU quieter, record of three turns 1.0 louder.
+- capture lists need 'wait 50' after each roll, or the next load hangs on the held clock.
+- 11:47 landed: guard.heavy, heardOnGuard (client/blow.ts heardOn), strikesIn().hard. Sheet guards.png, boss-3.png. The whole client suite runs on w3 (/tmp/mix-client4.log). Left: read that, stop my servers (/tmp/mix-*.pid), last message.

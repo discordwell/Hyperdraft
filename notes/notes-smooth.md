@@ -7,3 +7,14 @@ Tool: ~/play/smooth/cost.ts (a copy of the pages' scenes in it). Page: see below
 - At rest the page's thread still wakes 5 to 16 times a second on the living pages with nothing to do (2 to 6 ms each): guess: React listens for `animationiteration`, so every infinite animation wakes it once a round. To prove.
 - Layers: slopes 21 to 27 MP at 1x (so 85 to 107 MP at 2x), den 18, Unknowns 23 to 28, others 5 to 12.
 - Busy: the long tasks are single presses: END TURN 134 to 161 ms, into a boss 283, a prize taken 137 and 106, a purchase 75, a card picked up 76.
+## Landed
+- 10:55 a2b5d70697: skin-cloud.ts ghostly() no getImageData (was 6.5 s of GPU waits in one carry here).
+- 11:16 83a75268f1: glass.ts (contexts and programs kept), ready.ts inTurn/useHuntReady, cast.ts fore measured as made. WebGL waits into Broadbill 980 ms -> 0 to 12 (tool ~/play/smooth/gl.ts NAME...). Pages before: ~/play/smooth/h2.log (h2 = screen of 10:49 + the first mend).
+- Shell experiment (NOT to land, for the lead): ~/wt/smooth-shell: Card memo, textParts cache; builds shell1-names.
+## 11:40
+- Local, landing after the suite: ddb8dbe34b (glass.ts learn(): the chip is asked for a hunt's programs on the slope; card pictures drawn ahead only while the pointer rests 400 ms). WebGL waits in both boss hunts: 0 (gl.ts a4).
+- live.ts plates layer change: patch ~/play/smooth/live.patch, build a6 (with) and a6-flat (without); raster1.log compares the tiles. Not committed until it is shown to help.
+- New check client/test/still.browser.ts (uncommitted until still1.log is green): counts painted area over 60 frames per page at rest, and readbacks in a carry; ends with a page made bad to prove the count.
+- iter.log: the pages at rest with and without React's `animationiteration` listener (NOITER=1 in cost.ts). mem1.log: true memory at 2x (mem.ts).
+### What each number is limited by
+- 11:42 DROPPED: a layer for each riding plate (live.patch). raster1.log: a whole END TURN draws 28 to 51 tiles anew in 2 to 8 ms in all without it; with it nine more layers and the same two window-sized layers still recorded. Nothing gained that can be shown.

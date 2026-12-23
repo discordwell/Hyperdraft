@@ -278,3 +278,5 @@
 - 10:58 UTC: 32nd link a2b5d706977075b4ac6c3230276f60575b93c2b3: smooth took away getImageData in every frame of a carry (6.5 s of waiting in one carry here); works' Vent.
 - 11:13 Kettle burns only what fell this turn (value, 90fa825828). Played by mouse: Wreckfish drops 2, the preview says 58 to 46 and the fall 3 to 0 before END TURN, so no count is needed in its sentence; an ember in what will burn is asked of works.
 - 11:13 a body's plate never says less than 0 (it read 2/-1 on one that was sunk).
+- 11:33 Cold Squid and They're Not Waving a step down (ADDENDUM-165). 22 decks each, one fight: Cold Squid as it was 27.7 and 4 lost; strikes an eighth lower 26.0 and 4; health 49 with the old strikes 26.7 and 4; one squid fewer 27.1 and 5; both together 21.1 and 3: taken. Wavers 14.3 and 2 lost; strikes an eighth lower 12.7 and 1: taken; health 78 15.5: not. My first three runs were worthless: the tree did not read the changed numbers (v0 and v1 were equal to the last digit, which told me).
+- 11:33 a full hand no longer picks a card for her (choices has it): nothing is ever chosen for the player.

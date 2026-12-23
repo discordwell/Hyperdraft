@@ -25,3 +25,18 @@ Growing up before: no beat at all, a young one was drawn as large as a grown one
 Food dropped by a card before: small pearls sank in over the heap for 700 ms, from nowhere, the number changed 100 ms after the card. After: out of the card where it was let go, 230 ms, counted as it is there (beat `falls`, then `drop` 50).
 Gulp (Gobble) before: food faded in the heap. After: it goes up to the mouth one after another, first there 170 ms.
 Found by the way: a pearl at one's mouth left for the next one's as more food fell (new food goes under what is spoken for now, scene.ts shed).
+
+## 11:10 to 11:30 UTC: joining, Kettle
+Before: a follower's fish stood at the let-go place with its bubble round it and swam across Maren's face, and a second small card of it flew to the spent pile. Spawning Run: the card flew to Maren and the pile, its fry came 140 and 370 ms after from beside Maren. The Bones Rise: the fish stood in the water where the trick was let go before its card had left the look.
+After: the card IS the fish (beats.tsx `stays`); it swims home BEHIND Maren (scene.ts Actor.away, draw.ts order, behind()), its numbers and eye not seen through her; at home the bubble closes with a ring. What a trick brings bursts out of it at 0 and 140 ms (OUT_OF.card). What comes back rises from the bed at 230 ms (OUT_OF.bed, `back`).
+Kettle (lead 11:01): Pearl.hot; FallView.simmers = min(fell, fall); hot ones lie on top, are claimed and Vented last by cards, first as the turn ends. skin-works.ts simmering.
+Lead 11:09: "Nothing to eat yet" now under Maren's health (fight.tsx Said).
+
+## 11:30 to 11:40 UTC: keepsakes, stings, standing words
+Before: Cracked Stone hit four foes one after another from Maren, 1040 ms after the source was laid (4 x 260); nothing said which keepsake it was. Jelly Bloom stung her three followers one after another, 200 ms each; a Sting was the short white current of every answer. Light Up's +1 for all had no picture (numbers only).
+After: `sends` (works.ts): a pearl with torn water behind it out of the keepsake on the page (live.ts keptAt, `data-kept`), 230 ms, all foes in one frame; the keepsake jumps (beat `kept` on its `sounds`). A follower that hits several foes sends the same way. `stings`: three beaded threads from Maren or the one that stings, 160 ms there, cling, drawn in by 450. `swells`: all hers at once with their +n.
+
+## 11:45 UTC: Glow on a hunter that stands otherwise; the numbers of what sinks; the hunt eating
+Glow on the Snake Mackerel: the flash stood 60 px above its head for its whole 0.9 s. Cause: cast.ts eyeIn looked for the eye in the posture the model was measured in last (n = 1: dived), so the mark hung in the water for every hunter whose body changes with n; its crossed-out eye as it dies used the same mark. Now looked for at rest; the flash asks for the mark. Filmed: rays centred on the eye 850 to 1400 ms.
+A guard that sinks keeps the numbers it died with (told.ts lookedOn: each stand keeps those the last one had who are gone now).
+The hunt eating (Tiger Shark, scene h1): each food snaps at its mouth with the count, then it winds up and strikes; what it grew by is told at turn's end with a ring. Good as it is, nothing done.
