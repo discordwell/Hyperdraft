@@ -2,7 +2,7 @@
 import type { Preview } from '../../kit';
 import { isUnsure, type Who } from '../../types';
 import { struck } from './layout';
-import type { Clankers, Robot } from './types';
+import type { Attack, Clankers, Robot } from './types';
 
 export interface Foreseen {
   /** The number a robot's body goes to; 0 and it breaks. */
@@ -21,6 +21,9 @@ export interface Foreseen {
 const NOTHING: Foreseen = { body: new Map(), power: new Map(), lost: new Set(), shop: {}, attack: null, if: {} };
 
 const robotsOf = (board: Clankers): string[] => [...board.you.robots, ...board.foe.robots].filter((id) => typeof id === 'string');
+
+/** A match begun before 23 December 2026 may stand on a board that does not say it. */
+const atTheEnd = (attack: Attack): number => attack.workshop_at_the_end_of_the_turn ?? attack.workshop_after;
 
 export function foresee(board: Clankers, preview: Preview | null, happening: boolean): Foreseen {
   if (happening) return NOTHING;
@@ -58,13 +61,13 @@ export function foresee(board: Clankers, preview: Preview | null, happening: boo
       }
     }
     // Their attack is followed by the end of their turn, and what fires then is certain as well: one number for both.
-    const who = struck(attack), left = who === 'you' ? attack.workshop_at_the_end_of_the_turn : attack.workshop_after;
+    const who = struck(attack), left = who === 'you' ? atTheEnd(attack) : attack.workshop_after;
     if (left !== board[who].workshop) shop[who] = left;
   }
   // Whoever is sent cannot stand in the way afterwards: what that lets in is seen while they are sent, and at the end of the turn.
   const back = attack?.by === 'you' ? then.you.workshop_if_they_all_strike_back : preview?.move.kind === 'end' ? board.you.workshop_if_they_all_strike_back : null;
   const conditions: Foreseen['if'] = attack?.by === 'you' && board.phase !== 'blocks' ? { foe: 'if nobody blocks' }
-    : attack?.by === 'foe' && attack.workshop_at_the_end_of_the_turn !== attack.workshop_after ? { you: 'at turn’s end' } : {};
+    : attack?.by === 'foe' && atTheEnd(attack) !== attack.workshop_after ? { you: 'at turn’s end' } : {};
   if (typeof back === 'number' && back < board.you.workshop && shop.you === undefined) {
     shop.you = back;
     conditions.you = 'if they all hit back';
