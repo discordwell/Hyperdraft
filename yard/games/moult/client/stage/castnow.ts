@@ -5,12 +5,12 @@
 
 import { STAND, type Meant } from "./meant.ts";
 
-let lost = 0, place: "lies" | "stands" | null | undefined;
+let lost = 0, place: "lies" | "stands" | "both" | null | undefined;
 const heard = new Set<() => void>();
 
 export const castNow = {
   get: (): number => lost,
-  /** Where it is in the step that plays, null when it has left her: its number is written nowhere else. Undefined while none plays. */
+  /** Which of the two are hers in the step that plays: the number of one that has left her is written nowhere. Undefined while none plays. */
   place: (): typeof place => place,
   subscribe: (f: () => void): (() => void) => {
     heard.add(f);
@@ -99,6 +99,10 @@ function shared<T>(first: T): { readonly get: () => T; readonly subscribe: (f: (
 export const dry = shared(false);
 /** The Shell the card pointed at would leave her in; null for none. */
 export const would = shared<number | null>(null);
+/** How a great foe's name stands in the upper border: written, or going again. */
+export const named = shared<"is" | "goes" | null>(null);
+/** What of the Shell she climbs out of is still on her, in the moult that plays; null while none does. */
+export const climbs = shared<number | null>(null);
 /** What stands over each foe of what it means to do, in the step that plays. */
 export const meant = shared<Meant>(STAND);
 
@@ -119,6 +123,8 @@ export const alone = {
 };
 
 export type Aims = { readonly at: readonly string[]; readonly over: string | null };
+/** `over`, where the card needs no aim: whoever it is for has it if it is let go. */
+export const ALL = "*";
 const NOBODY: Aims = { at: [], over: null };
 let aims = NOBODY;
 const looks = new Set<() => void>();
