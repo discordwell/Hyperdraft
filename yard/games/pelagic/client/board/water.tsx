@@ -1237,7 +1237,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure; /** A s
 
 /**
  * The turns of its hunt under its life: a bead for each up to its frenzy, full behind us, this turn's lit, and at their end
- * its face in a rage, lit once it is there, with how much stronger it has grown since. Two strangers, 2026-12-23, read the row
+ * its face in a rage, lit once it is there; what it grows by from then on is in `Grown` beside it. Two strangers, 2026-12-23, read the row
  * that stood here (a hat 1, a fin 2, fins 8+1) as its strengths, and counted the turns on their fingers.
  */
 function Turns(props: { readonly v: HunterView; readonly turn: number; readonly size: number; /** What its own rule does on a turn, among the beads (signs.ts `beadsOf`), and that rule. */ readonly marks: ReadonlyMap<number, GlyphName>; readonly says: string }) {
@@ -1252,7 +1252,6 @@ function Turns(props: { readonly v: HunterView; readonly turn: number; readonly 
   const mark = Math.round(size * 1.15);
   const gap = Math.max(2, Math.round(size * 0.22));
   const bead = Math.round(Math.min(size * 0.7, (size * (9 - marks.size)) / (last - 1 - marks.size) - gap));
-  const more = (turn - last) * v.frenzyGrows;
   return (
     <span {...tip} data-region="turns" data-turn={turn} data-last={last} role="img" aria-label={`Turn ${turn}, its frenzy ${turn >= last ? "is here" : `on turn ${last}`}`} className="display" style={{ ...ROW, fontSize: size, gap, padding: "0 .2em 0 .5em", background: "var(--ink)", color: "var(--paper)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
       {Array.from({ length: last - 1 }, (_, i) => i + 1).map((n) => marks.has(n)
@@ -1260,7 +1259,6 @@ function Turns(props: { readonly v: HunterView; readonly turn: number; readonly 
         : <span key={n} data-bead={n} data-now={n === turn ? "" : undefined} style={{ width: n === turn ? bead + 5 : bead, height: n === turn ? bead + 5 : bead, boxSizing: "border-box", borderRadius: 99, transition: "all calc(.25s * var(--pace, 1))", ...(n === turn ? { background: "var(--paper)", border: "2.4px solid var(--game-hunt)", boxShadow: "0 0 6px var(--game-hunt)" } : n < turn ? { background: "var(--game-hunt)", opacity: 0.62 } : { border: `1.6px ${v.sooner ? "dashed" : "solid"} var(--game-hunt)`, opacity: 0.8 }) }} />)}
       <span data-frenzy="" data-now={turn >= last ? "" : undefined} style={{ ...ROW, height: "1.28em", padding: "0 .3em", ...(turn >= last ? { background: "var(--game-hunt)", color: "var(--ink)" } : {}) }}>
         <Glyph name="frenzies" size={mark} />
-        {more > 0 && <span>+{more}</span>}
       </span>
     </span>
   );

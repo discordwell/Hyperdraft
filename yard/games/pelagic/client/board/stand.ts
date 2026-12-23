@@ -510,7 +510,7 @@ export function hunterTag(b: Pick<Board, "hunter" | "lanes">, m: Measure, of: Pi
   if (of?.flags.includes("sword") === true) return ((letter(m, 20, 13) * (m.phone ? 2.4 : 1.16 * (2 + of.flags.length))) / 2 + 6) / m.k;
   const first = m.phone ? 104 : 46;
   if (b.hunter === null) return first;
-  const box = lifeBox(m, { moves: b.hunter.after !== b.hunter.hp, doubt: false, marks: statusesOn(b.hunter.foe) });
+  const box = lifeBox(m, { moves: b.hunter.after !== b.hunter.hp, doubt: false, marks: Math.max(1, statusesOn(b.hunter.foe)) });
   const left = lifeLeft(m, m.hunterBar.x, box, false);
   const wide = first + (m.hunterBar.x * m.k - (box.w - box.more) / 2 - left) / m.k;
   // A narrow hunter throws from over its own life, and one that strikes twice from level with it: all its numbers stand

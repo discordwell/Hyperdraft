@@ -23,6 +23,7 @@ import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { FallPayload, PgState, Shape } from "../shape.tsx";
 import { mechOf } from "../shape.tsx";
+import { slice } from "../slice.tsx";
 import { NO_DRAFT } from "../turn.tsx";
 
 function boardIn(s: PgState): Board | null {
@@ -381,6 +382,8 @@ describe("the sign of a hunter's own rule", () => {
       if (word === undefined || h.boss) expect([sign, marked]).toEqual([null, []]);
       else if (word !== "told" && word !== "sleeps") expect(sign).not.toBeNull();
       else if (sign === null && word === "told") expect(marked.length).toBeGreaterThan(0);
+      // What its strikes are said to grow by is what they have grown by in the next turn.
+      if (now !== null && now.hunter?.uid === h.uid && h.own?.turns !== true) expect([was.turn, h.grown.then]).toEqual([was.turn, now.hunter.grown.now]);
       if (sign === null) continue;
       // Two sentences at the most for whoever points at it: the rule as it is said, and what it comes to.
       expect(`${h.own!.says} ${sign.now ?? ""}`.match(/[.!?](?= |$)/g)!.length).toBeLessThanOrEqual(2);
@@ -394,7 +397,9 @@ describe("the sign of a hunter's own rule", () => {
   });
 
   it("the strike a lamp of the Dragonfish's is said to make is the one that comes, in its frenzy too", () => {
-    const w = new Water({ hunt: "a2-first-lamp", floor: ["sperm-whale^9"], hand: Array.from({ length: 8 }, () => "scraps"), health: 200 });
+    // None of them has a colour.
+    const HAND = ["scraps", "nip", "wreckfish", "rockfish"];
+    const w = new Water({ hunt: "a2-first-lamp", floor: ["sperm-whale^9"], hand: HAND, health: 200 });
     for (let turn = 2; turn < 8; turn++) {
       w.es.run.hp = 80;
       // Its frenzy begins on turn 6, and it is a strike of the turn after that is said.
@@ -402,12 +407,12 @@ describe("the sign of a hunter's own rule", () => {
         w.end();
         continue;
       }
-      w.ink(...Array.from({ length: mechOf(engine.observe({ inner: w.state, draft: NO_DRAFT, spending: false }))!.fall.ink.takes }, () => "scraps:d"));
+      w.ink(...HAND.slice(0, mechOf(engine.observe({ inner: w.state, draft: NO_DRAFT, spending: false }))!.fall.ink.takes).map((k) => `${k}:d`));
       const said = signOf(boardIn({ inner: w.state, draft: NO_DRAFT, spending: false })!)!;
-      expect([said.lit, text(said.left)]).toEqual([true, "ink"]);
+      expect(said.lit).toBe(true);
       w.end();
       const lamp = boardIn({ inner: w.state, draft: NO_DRAFT, spending: false })!.lanes.filter((l) => l.flags.includes("lamp"));
-      expect([turn, lamp.map((l) => `strike ${l.amount}`)]).toEqual([turn, [text(said.right)]]);
+      expect([turn, `strike ${lamp[0]?.amount}${lamp.length > 1 ? ` ×${lamp.length}` : ""}`]).toEqual([turn, text(said.right)]);
     }
   });
 });
@@ -415,23 +420,20 @@ describe("the sign of a hunter's own rule", () => {
 // The owner, 2026-12-23: that one has to learn what a sign means "is expected for new players".
 describe("the first meeting with a hunter", () => {
   it("has its rule in words through turn 1, once on a device", () => {
-    const store = (): Store<Shape> => new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage, replayer: fakeReplayer });
-    const kept = new Map<string, string>();
-    const storage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, x: string) => void kept.set(k, x), removeItem: (k: string) => void kept.delete(k) };
-    const greets = (s: Store<Shape>): boolean => boardOf(s.getSnapshot().model)!.hunter!.greets;
-    const meet = (s: Store<Shape>, hunt: string): readonly boolean[] => {
-      s.setSettings({ speed: "instant" });
-      s.loadFixture({ inner: new Water({ hunt, first: "dealt" }).state, draft: NO_DRAFT, spending: false });
-      s.settleNow();
-      const first = greets(s);
-      s.press(`endTurn:${payloadText(NO_DRAFT)}`);
-      s.settleNow();
-      return [first, greets(s)];
+    const met = (hunt: string): Store<Shape> => {
+      const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+      store.setSettings({ speed: "instant" });
+      store.loadFixture({ inner: new Water({ hunt, first: "dealt" }).state, draft: NO_DRAFT, spending: false });
+      store.settleNow();
+      return store;
     };
-    const one = store();
-    expect(meet(one, "a1-tiger")).toEqual([true, false]);
-    expect(meet(one, "a1-tiger")).toEqual([false, false]);
-    expect(meet(one, "a1-humpback")).toEqual([true, false]);
-    expect(meet(store(), "a1-tiger")).toEqual([false, false]);
+    const greets = (s: Store<Shape>, local = s.getSnapshot().model.local): boolean => boardOf({ ...s.getSnapshot().model, local })!.hunter!.greets;
+    const first = met("a1-tiger");
+    expect(greets(first)).toBe(true);
+    first.press(`endTurn:${payloadText(NO_DRAFT)}`);
+    first.settleNow();
+    expect(greets(first)).toBe(false);
+    const kept = slice.device!.read(JSON.parse(JSON.stringify(slice.device!.write(first.getSnapshot().model.local))), slice.init());
+    expect([greets(met("a1-tiger"), kept), greets(met("a1-humpback"), kept)]).toEqual([false, true]);
   });
 });

@@ -63,8 +63,8 @@ export const marks = {
   strike: claw,
   guard,
   toughness: fill('M2 11Q1 5 6 5Q12 -2 18 5Q23 5 22 11L15 21H9ZM7 9L11 18L10 8ZM17 9L13 18L14 8Z'),
-  eat: fill('M1 16Q3 3 22 3L16 8L8 12L18 17L23 15Q20 24 3 20Z' +
-    bead(7,9,1.5) + bead(19,11,2.6)),
+  // The round mouth and food that stand on the bottom where hers eat (client/board/skin-paint.ts `sign`): whoever eats has it.
+  eat: fill('M8.8 12L15.2 5.4A9 9 0 1 0 15.2 18.6Z' + bead(15.4, 12, 2) + bead(21.4, 12, 2.3)),
   // What a follower does by itself, at once: a bolt, and the bubbles it stirs. No ring round it: a sign in a disc is Magic's.
   act: fill('M13 1L3.5 13.5H10L7.5 23L18.5 9H12Z' + bead(20, 16.5, 2.4) + bead(16, 21, 1.5)),
   // It goes back to her hand: the card with the fish in it.
@@ -86,8 +86,9 @@ export const marks = {
   tail: fill('M3 23Q3 7 22 1Q12 8 10 14Q16 15 20 21Q12 17 8 18Z'),
   // Up to the top of the water, and the bubbles it lets go on the way.
   air: line('M2 4.6Q7 1 12 4.6T22 4.6', 2.6) + line('M12 22V11M7 15L12 10L17 15', 3) + fill(bead(19.4, 12.6, 2.1) + bead(4.6, 18, 1.7) + bead(18.6, 20, 1.3)),
-  // A wide mouth, and the fish that goes in.
-  swallow: fill('M14 2Q2 2 1.5 12Q2 22 14 22Q19 21.6 22 18.6L10.5 12L22 5.4Q19 2.4 14 2Z') + fill('M14.6 12Q17 9 20 12Q17 15 14.6 12ZM19.4 12L23.4 9.2V14.8Z'),
+  // Alive inside: the round window its belly has where one it swallowed looks out. A round mouth with a fish stood for it, and
+  // the round mouth is who eats (a stranger, 2026-12-23).
+  swallow: line(bead(12, 12, 10.2), 2.5) + fill(small(5.4, 12, 1.3)),
   beckon: tendril,
   gape: fill('M2 3H22L18 12L15 6L12 10L9 6L6 12ZM2 21H22L18 13L14 18L12 14L9 18L6 13Z'),
   hidden,

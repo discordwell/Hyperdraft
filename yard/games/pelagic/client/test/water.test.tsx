@@ -702,15 +702,16 @@ describe("where everyone stands", () => {
     home("once it is given");
   });
 
-  it("counts the turns under the hunter's life: a bead for each up to its frenzy, and from there what it has grown", () => {
+  it("counts the turns under the hunter's life: a bead for each up to its frenzy, and what its strikes have grown by beside them", () => {
     // Two strangers, 2026-12-23, read the three stages with their turns that stood here as its strengths.
     const w = new Water({ hunt: "a1-shark" });
     for (const turn of [2, 3, 4, 5, 6, 7, 8, 9, 10]) {
       expect(w.es.enc.turn).toBe(turn);
       const store = storeOf({ inner: w.state, draft: NO_DRAFT, spending: false });
-      const row = /<span[^>]*data-region="turns".*?data-frenzy="".*?<\/svg>(?:<\/span>)?(?:<span>\+\d+<\/span>)?/s.exec(htmlOf(store.getSnapshot().model, store))![0];
+      const html = htmlOf(store.getSnapshot().model, store);
+      const row = /<span[^>]*data-region="turns".*?data-frenzy=""/s.exec(html)![0];
       const last = Number(/data-last="(\d+)"/.exec(row)![1]);
-      expect([row.match(/data-bead=/g)!.length, /data-bead="(\d+)" data-now/.exec(row)?.[1] ?? null, /\+(\d+)/.exec(row)?.[1] ?? null], `turn ${turn}`).toEqual([last - 1, turn < last ? String(turn) : null, turn > last ? String(turn - last) : null]);
+      expect([row.match(/data-bead=/g)!.length, /data-bead="(\d+)"(?: data-does="\w+")? data-now/.exec(row)?.[1] ?? null, /data-region="grown".*?\+(\d+)/s.exec(html)![1]], `turn ${turn}`).toEqual([last - 1, turn < last ? String(turn) : null, String((w.es.enc.enemies[0]!.statuses as Record<string, number>)["grown"])]);
       w.end();
     }
   });
