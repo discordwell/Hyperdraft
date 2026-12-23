@@ -150,19 +150,6 @@ describe("a hunter's page", () => {
     expect(w.state.screen.screen).toBe("reward");
   });
 
-  it("of the hungry one says what it does over so much food, and that is what comes", () => {
-    const strikes = (key: string, turn: number): string => linesOf(key, "Turn by turn").find((l) => l.startsWith(`Turn ${turn}.`))!;
-    const heavy = (line: string): number => Number(/heavy strike for (\d+)/.exec(line)![1]);
-    expect(linesOf("a3-unfed", "Its own rule")[0]).toBe("Leave it 3 food, and it eats instead of its heavy strike.");
-    const w = new Alone({ hunt: "a3-unfed", food: 3 });
-    w.end();
-    expect([w.hurt, w.food]).toEqual([sum("a3-unfed", strikes("a3-unfed", 2)) - heavy(strikes("a3-unfed", 2)), 0]);
-    // Nothing is left for it: it makes every strike of its turn, 3 stronger each.
-    w.clear();
-    w.end();
-    expect(w.hurt).toBe(sum("a3-unfed", strikes("a3-unfed", 3)) + 3 * [...strikes("a3-unfed", 3).matchAll(/strike for/g)].length);
-  });
-
   it("of one no striker finds says that guards hit it back, and they do, for what they are worth", () => {
     expect(linesOf("a3-lizardfish", "Its own rule")[0]).toBe("Your strikers cannot find it, but your guards hit it back.");
     const w = new Water({ hunt: "a3-lizardfish", floor: ["grouper", "rockfish"] });
@@ -205,7 +192,9 @@ describe("a hunter's page", () => {
       const said = linesOf(key, "Who comes").join(" ");
       const [, from, most] = /on turn (\d), and one more on every turn after it, while fewer than (\w+)/.exec(said) ?? [];
       if (from !== undefined) {
-        expect([key, ...come]).toEqual([key, ...Array.from({ length: NUMBER[most!]! }, (_, i) => Number(from) + i)]);
+        const start = /^(\w+) \w+ are there from the start/.exec(said);
+        const there = start === null ? 0 : NUMBER[start[1]!.toLowerCase()]!;
+        expect([key, ...come]).toEqual([key, ...Array(there).fill(1), ...Array.from({ length: NUMBER[most!]! - there }, (_, i) => Number(from) + i)]);
         continue;
       }
       const turns = [...(said.includes("from the start") ? [1] : []), ...[...said.matchAll(/turns? ([\d, and]+)/g)].flatMap(([, list]) => list!.match(/\d+/g)!.map(Number))].flatMap((turn) => {

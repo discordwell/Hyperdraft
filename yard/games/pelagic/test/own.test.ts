@@ -336,24 +336,52 @@ describe("the Carrier Crab", () => {
 
 describe("the Hairy Crab's Wavers", () => {
   it("strike and then grow, every turn, and one that a guard sinks grows no more", () => {
-    const w = new Water({ hunt: "a3-wavers", first: "set", floor: ["wreckfish"] });
+    const w = new Water({ hunt: "a3-wavers", first: "set", floor: ["sperm-whale"] });
     w.end();
     const there = w.kin;
-    expect(new Set(there)).toEqual(new Set(["kin-waver-3 2/4"]));
-    w.end([["wreckfish", "g>kin-waver-3"]]);
-    expect(w.kin.filter((k) => k === "kin-waver-3 3/5")).toHaveLength(there.length - 1);
+    expect(new Set(there)).toEqual(new Set(["kin-waver-3 2/5"]));
+    w.end([["sperm-whale", "g>kin-waver-3"]]);
+    expect(w.kin.filter((k) => k === "kin-waver-3 3/6")).toHaveLength(there.length - 1);
   });
 });
 
 describe("The One That Hasn't Eaten", () => {
-  it("eats 3 food in place of its heavy strike, where her orders leave it so much, and is as much stronger from the next turn", () => {
-    const w = new Water({ hunt: "a3-unfed", food: 4, floor: ["grouper"] });
-    const [light, heavy] = comes(w, [{ follower: w.follower("grouper").id, kind: "e" }]);
-    expect(comes(w)).toEqual([light]);
-    expect(heavy).toBeGreaterThan(light!);
-    const heard = saidAs(w, () => w.end());
-    expect(heard).toContain("The hunter finds 3 food, and eats instead of its heavy strike.");
-    expect([w.hurt, w.food, own(w).figure, fallView(w.es, w.s).hunter!.growth]).toEqual([light, 1, 3, 4]);
+  it("gets 8 health back for each of hers it sinks, and nothing for one who sinks by her own doing", () => {
+    const w = new Water({ hunt: "a3-unfed", floor: ["krill", "goatfish", "ghost"], hand: ["krill", "krill", "krill", "krill"] });
+    for (let i = 0; i < 4; i++) w.cast("krill");
+    w.es.enc.enemies[0]!.hp -= 20;
+    expect([w.floor.length, w.dealt, own(w).count]).toMatchObject([6, 20, { n: 0, what: "health back" }]);
+    const heard = saidAs(w, () => w.end([["goatfish", "g>h"], ["ghost", "g>h2"]]));
+    expect([w.dealt, own(w).count!.n, own(w).figure, heard.filter((x) => /^The hunter eats (Whisk|Ghost) /.test(x)).length]).toEqual([4, 16, 2, 2]);
+  });
+});
+
+describe("the Hairy Crab", () => {
+  it("is hit for 2 less for each Waver that stands, and says how much that is", () => {
+    const w = new Water({ hunt: "a3-wavers", floor: ["sperm-whale", "krill"] });
+    for (const e of w.es.enc.enemies.slice(1)) foeMark(w.s, e.uid).dazzled = 2;
+    const n = 2 * w.kin.length;
+    expect(own(w).count).toMatchObject({ n, what: "off each hit" });
+    const { power } = w.follower("sperm-whale");
+    w.end([["sperm-whale", "s"], ["krill", "s"]]);
+    expect(w.dealt).toBe(power - n);
+  });
+});
+
+describe("the Giant Isopod", () => {
+  it("curls up once a strike has hurt it, and through her next turn nothing hurts it; a trick does not curl it up", () => {
+    const w = alone(new Water({ hunt: "a3-first-shells", floor: ["grouper", "krill"], hand: ["nip", "nip", "nip"] }));
+    w.cast("nip", { at: "hunter" });
+    const nip = w.dealt;
+    expect([nip > 0, endAhead(w.es, "")!.own!.now]).toEqual([true, null]);
+    const orders = [["grouper", "s"], ["krill", "s"]] as const;
+    expect(saidAs(w, () => w.end(orders)).filter((x) => x === "The hunter curls up, and nothing hurts it in your next turn.")).toHaveLength(1);
+    const cost = w.dealt;
+    expect([cost > nip, own(w)]).toMatchObject([true, { now: "It is curled up, and nothing hurts it this turn.", figure: 1 }]);
+    alone(w).cast("nip", { at: "hunter" }).end([["krill", "s"]]);
+    expect([w.dealt, own(w).now]).toEqual([cost, null]);
+    alone(w).end([["krill", "s"]]);
+    expect(w.dealt).toBeGreaterThan(cost);
   });
 });
 
