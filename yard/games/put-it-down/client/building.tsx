@@ -118,10 +118,10 @@ export function Carried(props: { readonly map: MapFacts; readonly p: Plan }) {
   const url = whole("map.two");
   if (url === null) return null;
   const h = p.tall * (here === undefined ? 1.5 : 1.16), w = (h * 466) / 276;
-  // They stand a little to the side that no stair goes on from.
+  // They stand a little to the side that no stair goes on from, and never before the floor's number.
   const on = here === undefined ? [] : (map.next ?? []).map((id) => Math.sign(p.x(id) - p.x(here.id)));
   const aside = on.length > 0 && on.every((d) => d === on[0]) ? -on[0]! * w * 0.26 : 0;
-  const [x, foot] = here === undefined ? [Math.max(w / 2 + 4, p.side - w * 0.44), p.h - 4] : [Math.min(p.w - w / 2 - 2, p.x(here.id) + aside), p.y(rowOf(here)) + 4];
+  const [x, foot] = here === undefined ? [Math.max(w / 2 + 4, p.side - w * 0.44), p.h - 4] : [Math.min(p.right - w / 2, Math.max(p.left + w / 2, p.x(here.id) + aside)), p.y(rowOf(here)) + 4];
   return <img alt="" src={url} data-carried="" style={{ position: "absolute", left: x - w / 2, top: foot - h, width: w, height: h, zIndex: 3, pointerEvents: "none" }} />;
 }
 
