@@ -131,13 +131,13 @@ function Blocks({ b, row, at, heard }: { readonly b: Bench; readonly row: Settin
   );
 }
 
-function Drawer({ b, way, at }: { readonly b: Bench; readonly way: SettingWay; readonly at: Cells }) {
+function Drawer({ b, way, at, phone }: { readonly b: Bench; readonly phone: boolean; readonly way: SettingWay; readonly at: Cells }) {
   const r = drawer(JSON.stringify([at.w, at.h])), tip = useTip({ title: way.title, line: way.line });
   return (
     <button type="button" {...tip} className="bench-drawer" data-control={way.id} aria-label={way.title} style={{ background: "none", ...px(b, at) }} onClick={way.go}>
       <Thing b={b} r={r} x={0} foot={at.h} />
       <b className="display">{way.title}</b>
-      {way.note !== undefined && <small>{way.note}</small>}
+      {way.note !== undefined && <small>{phone ? way.line : way.note}</small>}
     </button>
   );
 }
@@ -167,7 +167,7 @@ export function SettingsBench({ box }: ViewProps<Shape>) {
         <Lever b={b} row={row("labels")!} at={b.labels} />
         <Lever b={b} row={record} at={b.record} />
         <p style={px(b, b.note)}><Thing b={b} r={paper} x={0} foot={b.note.h} /><span>{record.note}</span></p>
-        {ways.map((way, i) => <Drawer key={way.id} b={b} way={way} at={{ ...b.drawers, x: b.drawers.x+i*(wide+2), w: wide }} />)}
+        {ways.map((way, i) => <Drawer key={way.id} b={b} phone={phone} way={way} at={{ ...b.drawers, x: b.drawers.x+i*(wide+2), w: wide }} />)}
       </div></div>
       <button type="button" {...closes} className="bench-close" data-control="drawer-close" aria-label="Close" onClick={close}>✕</button>
     </div>
@@ -194,8 +194,10 @@ const CSS = `
 .bench p span{position:absolute;inset:0;display:flex;align-items:center;padding:6px 8px 0;text-wrap:pretty}
 .bench-drawer{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 .bench .bench-drawer b{position:relative;font-size:var(--title);line-height:1;text-transform:uppercase}
+.bench[data-phone] .bench-drawer b{font-size:var(--word)}
+.bench[data-phone] [role=radio] span{padding:3px 5px}
 .bench-drawer small{position:relative;font-size:var(--note);line-height:1.1;font-weight:600;max-width:78%;text-align:center;text-wrap:balance}
 @media (hover:hover){.bench-drawer:hover{translate:0 4px}}
-.bench .bench-close{position:absolute;right:12px;top:10px;width:52px;height:52px;font-size:26px;}
+.bench .bench-close{position:absolute;right:12px;top:10px;width:52px;height:52px;font-size:26px;background:${I.work};color:${I.text}}
 .bench[data-phone] .bench-close{top:3px;right:8px;width:44px;height:44px;font-size:20px}
 `;

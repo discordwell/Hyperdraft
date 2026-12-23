@@ -16,6 +16,8 @@ export type Bench = {
   readonly w: number;
   readonly h: number;
   readonly top: Cells;
+  /** Where its planks meet, clear of every word. */
+  readonly joints: readonly number[];
   readonly front: Cells;
   readonly drawers: Cells;
   readonly music: Groove;
@@ -43,15 +45,16 @@ export function benchOf({ w: wide, h: high }: DesignBox["size"], phone: boolean)
   const left = m+pad, span = w-2*left, lever = phone ? 46 : Math.round(span*.115), right = Math.round(span*(phone ? .45 : .385)), gap = phone ? 9 : Math.round(span*.026);
   const pitch = Math.floor((span-lever-right-3*gap)/BLOCKS), x = left+lever+gap+Math.floor((span-lever-right-3*gap-pitch*BLOCKS)/2), over = w-left-right;
   // The foot of its right side: two levers, each as wide as its title, and the scrap of paper, which may reach further left than what is over them.
-  const half = phone ? 44 : 31, scrap = Math.max(phone ? 72 : 34, right-2*half-8), low = phone ? 100 : 102, from = w-left-scrap-2*half-8;
+  const half = phone ? Math.ceil(101/unit) : 31, scrap = Math.max(phone ? Math.ceil(166/unit) : 34, right-2*half-8), low = phone ? 100 : 102, from = w-left-scrap-2*half-8;
   return {
     unit, w, h: ROWS, top, front,
+    joints: phone ? [21, 42, 72, 98, 119] : [19, 42, 67, 91, 111],
     drawers: { x: m+3, y: front.y+(phone ? 3 : 5), w: top.w-6, h: phone ? front.h-4 : 18 },
     music: { x, pitch, foot: phone ? 42 : 45, out: phone ? 57 : 61 },
     effects: { x, pitch, foot: phone ? 81 : 84, out: phone ? 96 : 100 },
     sound: { x: left, y: phone ? 26 : 27, w: lever, h: 42 },
-    speed: { x: over, y: phone ? 23 : 24, w: right, h: phone ? 31 : 30 },
-    motion: { x: over, y: phone ? 57 : 58, w: right, h: phone ? 41 : 36 },
+    speed: { x: over, y: phone ? 22 : 24, w: right, h: phone ? 31 : 30 },
+    motion: { x: over, y: phone ? 53 : 58, w: right, h: phone ? 44 : 33 },
     labels: { x: from, y: low, w: half, h: phone ? 34 : 29 },
     record: { x: from+half+4, y: low, w: half, h: phone ? 34 : 29 },
     note: { x: w-left-scrap, y: low, w: scrap, h: phone ? 37 : 28 },
@@ -75,16 +78,16 @@ export const benchTop = cached(3, key => {
   for (let y=0;y<b.h;y+=2) for (let x=0;x<b.w;x+=3) put(x,y,3,2,tone(I.peat,-5-(noise(x,y,3)%5 === 0 ? 1 : 0)+(noise(x,y,4)%9 === 0 ? 1 : 0)));
   for (let y=10;y<b.h;y+=17) for (let x=(y%2)*11;x<b.w;x+=29) { put(x,y,29,1,tone(I.peat,-8)); put(x,y,1,17,tone(I.peat,-8)); }
   // Its planks: by how far the lamp reaches, in steps.
-  const planks = 5, deep = top.h/planks;
+  const butts = [b.music.x+9*b.music.pitch,b.music.x-6,b.speed.x-8,b.vice.x+7,b.labels.x-7];
   for (let y=top.y;y<foot;y++) {
-    const p = Math.floor((y-top.y)/deep), into = y-top.y-Math.round(p*deep), butt = top.x+Math.round(top.w*[.505,.125,.58,.045,.585][p]!);
+    const p = b.joints.findLastIndex(j => j <= y), into = y-b.joints[p]!, butt = butts[p]!;
     for (let x=top.x;x<top.x+top.w;x++) {
       const far = Math.hypot(x-lamp.x-5,(y-lamp.foot+9)*1.5)+noise(x>>1,y>>1,9)%9, end = x === butt;
       const grain = noise((x+p*31)>>3,y,20+p)%6 === 0 ? -1 : noise((x+p*17)>>4,y,30)%9 === 0 ? 1 : 0;
       const lit = far < 26 ? 3 : far < 58 ? 2 : far < 110 ? 1 : 0;
       put(x,y,1,1,into === 0 || end ? tone(I.oak,-4) : tone(I.wood,lit+grain+[0,-1,0,1,-1][p]!+(into === 1 ? 1 : 0)));
     }
-    if (into === 4 || into === Math.round(deep)-4) for (const x of [butt-3,butt+3]) put(x,y,1,1,tone(I.oak,-5));
+    if (into === 4 || y === (b.joints[p+1] ?? foot)-5) for (const x of [butt-3,butt+3]) put(x,y,1,1,tone(I.oak,-5));
   }
   put(top.x,top.y,top.w,1,tone(I.wood,3));
   for (const g of [b.music,b.effects]) groove(put, g);
@@ -101,7 +104,7 @@ export const benchTop = cached(3, key => {
   vice(put, box, b.vice.x, b.vice.foot);
   shavings(put, b);
   const room = b.labels.x-lamp.x-32;
-  if (room > 30) pick(put, lamp.x+22, lamp.foot-9, Math.min(58,room));
+  if (room > 30) pick(put, lamp.x+22, lamp.foot-12, Math.min(58,room));
   lampOn(r, box, lamp.x, lamp.foot);
   return r;
 });
@@ -177,7 +180,7 @@ function pick(put: Put, x: number, y: number, long: number) {
   put(x+2,y+3,long-6,1,tone(I.oak,-4));
   for (let a=0;a<long-4;a++) { put(x+a,y,1,1,tone(I.oak,3)); put(x+a,y+1,1,2,tone(I.oak,(a>>2)%5 === 0 ? -1 : 0)); }
   put(x+4,y,9,3,tone(I.scarf,-1)); put(x+4,y,9,1,tone(I.scarf,2));
-  for (let b=-11;b<=10;b++) {
+  for (let b=-10;b<=9;b++) {
     const at = x+long-3-Math.round(b*b/22), w = Math.abs(b) > 8 ? 2 : Math.abs(b) > 4 ? 4 : 5;
     put(at+1,y+b+3,w,1,tone(I.oak,-4));
     put(at,y+b+1,w,1,tone(I.iron,-2)); put(at,y+b+1,1,1,tone(I.iron,3));
@@ -203,7 +206,7 @@ const OF = { music: I.bluesilver, effects: I.gemLight } as const;
 const DEEP = 6;
 export const block = cached(80, key => {
   const [of, i, pitch, is] = JSON.parse(key) as [keyof typeof OF, number, number, BlockIs], w = pitch-2, h = tallOf(i), r = new Raster(w+3, h+3);
-  r.box(0,0,0,w,h,DEEP,is === "lit" ? OF[of] : is === "still" ? I.slate : I.oak,is === "out" ? "grain" : "rock",is === "lit" ? 1 : is === "still" ? -4 : 0,i);
+  r.box(0,0,0,w,h,DEEP,is === "lit" ? OF[of] : is === "still" ? I.basalt : I.oak,is === "out" ? "grain" : "rock",is === "lit" ? 1 : is === "still" ? -1 : 0,i);
   return r;
 });
 /** The most a groove's blocks reach over their feet. */
@@ -233,7 +236,7 @@ export const drawer = cached(8, key => {
   const [w, h] = JSON.parse(key) as [number, number], r = new Raster(w, h), { put, box } = hand(r);
   for (let y=0;y<h;y++) for (let x=0;x<w;x++) put(x,y,1,1,tone(I.wood,-1+(noise((x+w)>>3,y,7)%6 === 0 ? -1 : noise(x>>4,y,8)%8 === 0 ? 1 : 0)));
   put(0,0,w,1,tone(I.wood,3)); put(0,0,1,h,tone(I.wood,2)); put(0,h-1,w,1,tone(I.oak,-5)); put(w-1,0,1,h,tone(I.oak,-4));
-  for (const x of [4,w-9]) { put(x,Math.round(h/2)+1,5,3,tone(I.oak,-3)); box(x,Math.round(h/2)+2,0,4,4,3,I.brass,"steel",1); }
+  for (const x of [3,w-7]) { put(x,Math.round(h/2)+1,5,3,tone(I.oak,-3)); box(x,Math.round(h/2)+2,0,4,4,3,I.brass,"steel",1); }
   return r;
 });
 
