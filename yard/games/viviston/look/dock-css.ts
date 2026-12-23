@@ -12,12 +12,11 @@ export const LOOK_DOCK_CSS = `
 .lk-collar { position: absolute; left: var(--wrist); bottom: -5px; width: calc(var(--high) * .38); translate: -50% 0; overflow: visible; }
 .lk-held { position: absolute; left: var(--wrist); bottom: 0; width: 0; height: 0; transition: transform .18s cubic-bezier(.2, .8, .3, 1.2), filter .2s; } .lk-held img, .lk-held > .lk-thing, .lk-held svg { position: absolute; max-width: none; } .lk-thing > :is(img, svg) { left: 0; top: 0; width: 100%; height: 100%; } .lk-held [data-ghost="true"] { opacity: .28; } :is(.lk-thing, .lk-things) > [data-round="true"] { -webkit-mask: radial-gradient(closest-side, #000 74%, transparent); mask: radial-gradient(closest-side, #000 74%, transparent); filter: url(#lk-knife); }
 /* Whoever is painted (somebody.tsx): what goes over an edge ends at that edge, and shoulders that are broader than the painting go out into the dark. */
-.lk-hand[data-stands] { clip-path: inset(-999px -999px 0); } .lk-thing > img[data-broad] { -webkit-mask: linear-gradient(90deg, transparent, #000 14% 86%, transparent); mask: linear-gradient(90deg, transparent, #000 14% 86%, transparent); }
+.lk-hand[data-stands] { clip-path: inset(-999px -999px 0); }
 /* A picture stands there as it is; what of it would be behind the bar above is not seen (asked for so, 2026-12-23). */
 .lk-thing > img[data-place] { clip-path: inset(var(--cut) 0 0); }
 .lk-bust { position: absolute; inset: 0; overflow: hidden; } .lk-place { z-index: 2; } .lk-place[data-behind="true"] { z-index: 0; }
 .lk-place[data-end="first"] :is(.lk-name, .lk-says) { margin-left: 16px; } .lk-place[data-end="last"] :is(.lk-name, .lk-says) { margin-right: 16px; }
-.lk-held [data-floats] { animation: lk-floats 9s ease-in-out infinite alternate; } @keyframes lk-floats { from { transform: translate(-3px, 4px) rotate(-1.4deg); } to { transform: translate(4px, -5px) rotate(1.6deg); } } @media (prefers-reduced-motion: reduce) { .lk-held [data-floats] { animation: none; } }
 .lk-empty { display: none; } .lk-held[data-bare="true"] > .lk-empty { display: block; }
 .lk-hand > .hf-grip-of { position: absolute; left: 2px; top: calc(var(--row) - var(--high) + 2px); color: #fff6ea; } .lk-hand > .hf-grip-of b { text-shadow: 0 0 3px #0d0310, 0 0 5px #0d0310, 0 0 9px #0d0310, 0 0 2px #0d0310; } .lk-hand > .hf-grip-of > span { filter: drop-shadow(0 0 2px #0d0310); }
 /* A hand comes up out of its collar when it is painted, one a little after the other, and all that is said of it comes with it (asked for so, 2026-12-23). */

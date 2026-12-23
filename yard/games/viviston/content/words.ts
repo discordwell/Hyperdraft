@@ -10,12 +10,13 @@ import { SIGNALS } from "./signals.ts";
 const many = (n: number, one: string, more = `${one}s`): string => (n === 1 ? `1 ${one}` : `${n} ${more}`);
 const further = (way: "own" | "metal" | null): string => (way === null ? "" : way === "own" ? ", grown further our way" : ", grown further the metal's way");
 
+// Short, for they stand on the chart while they are so, where all else is a mark and its number (asked for so, 2026-12-23).
 export const BEGIN_WORDS: Readonly<Record<Begin, string>> = {
-  seen: "In the next fight they strike half again as hard on the first turn",
-  tired: "In the next fight we have one hand fewer on the first turn",
-  unseen: "In the next fight they do nothing on the first turn",
-  rested: "In the next fight we have one hand more on the first turn",
-  wounded: `The next fight starts with a wound of ${RULES.wounded} already open`,
+  seen: "Next fight: on the first turn their blows are half again as hard",
+  tired: "Next fight: one hand fewer on our first turn",
+  unseen: "Next fight: they do nothing on the first turn",
+  rested: "Next fight: one hand more on our first turn",
+  wounded: `Next fight: a wound of ${RULES.wounded} is open from the start`,
   weak: "We know where the ship at the way out is thin: the first hand on it has twice its grip",
 };
 

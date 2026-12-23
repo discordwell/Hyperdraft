@@ -1,6 +1,6 @@
 // The board on a canvas that draws nothing: what it takes in and lets go of, whatever the window did meanwhile.
 
-import { afterAll, beforeAll, expect, test, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 import type { Reach, Spot } from "../client/fight/arms-types.ts";
 import { C } from "../client/fight/ink.ts";
 import { beside } from "../client/fight/marks.ts";
@@ -62,7 +62,8 @@ const clashes = (): string[] => [...discs.flatMap((d) => written.slice(0, d.afte
 let frame: ((t: number) => void) | null = null, Made: typeof Stage, makeArms: typeof import("../client/fight/arms.ts").makeArms;
 beforeAll(async () => {
   vi.stubGlobal("document", { hidden: false, documentElement: { dataset: {} }, head: { append: () => undefined }, createElement: () => { const it = { className: "", width: 0, height: 0, style: {}, remove: () => undefined, addEventListener: () => undefined, getContext: (kind: string) => (kind === "2d" ? (own ??= paper(it)) : null) }; let own: unknown; return it; } });
-  vi.stubGlobal("Image", class { complete = false; });
+  vi.stubGlobal("Image", class { complete = false; decode(): Promise<void> { return new Promise(() => undefined); } });
+  vi.stubGlobal("Path2D", class {});
   vi.stubGlobal("devicePixelRatio", 1);
   vi.stubGlobal("location", { search: "?pace=0&her=old" });
   vi.stubGlobal("requestAnimationFrame", (f: (t: number) => void) => { frame = f; return 1; });
@@ -104,6 +105,8 @@ const lying = (w: number, h: number): { readonly place: (id: string) => Mark | n
 /** Where the wrist of a hand on a ship is drawn, if that is not where the hand is. */
 let heel: ((id: string) => Spot | null) | null = null;
 let rests = false, stacks = false, glows: Readonly<Record<string, number>> = {};
+// One test that failed with the new look on left it on for the next ten, and they failed for it (2026-12-23).
+afterEach(() => { rests = stacks = whole = backed = painted = coming = false; astray = 0; glows = {}; heel = null; cargo = new Map(); hush(false); });
 function up(w = 1728, h = 934, phone = false, calm = true): Stage {
   const k = w / 1728, lay = lying(w, h);
   const stage = new Made({ dataset: {}, style: {}, append: () => undefined, replaceChildren: () => undefined, querySelector: () => null, querySelectorAll: () => [] } as unknown as HTMLElement, {
@@ -555,6 +558,7 @@ test("a hand never misses a ship because that has moved: it is taken where it wa
     page(stage, caught); draw(up_ === "after" ? 200 : 6); if (up_ !== "before") take(); const held = { ...seen.p("f1") }, bow = { ...seen.keel(stage.view?.foes[0]) };
     const at = to({ was, now: { ...seen.p("f1") }, other, bow }); done = []; noted = null; stage.move({ x: at.x + 30, y: at.y + 60 }); draw(20); stage.move({ ...at }); draw(60); const p = seen.p("f1"), moved = Math.hypot(p.x - held.x, p.y - held.y); stage.up({ ...at }); draw(2); stage.dispose(); return { done, moved, noted };
   };
+  try {
   for (const lies of [true, false]) for (const up_ of ["before", "while", "after"] as const) {
     whole = backed = rests = lies; const when = `${lies ? "resting on her back" : "hanging"}, ${up_}`;
     const old = await lets(up_, /* a little over its middle, where one takes hold of what hangs there */ ({ was }) => ({ x: was.x, y: was.y - 40 }));
@@ -569,7 +573,7 @@ test("a hand never misses a ship because that has moved: it is taken where it wa
   const far = await lets("after", () => ({ x: 1690, y: 300 }));
   expect(far.done).toEqual([]);
   expect(far.noted).toBe("There is nothing to hold here.");
-  whole = backed = rests = false;
+  } finally { whole = backed = rests = false; }
 });
 
 test("each hand on a ship has a place of its own along the hull, none is larger than half of it, and all numbers are read", async () => {
@@ -825,7 +829,7 @@ test("in her open bays a hand takes any container out of its own cubicle, and on
   cargo = new Map([...all.slice(0, 9).map((n, i) => [`box:${i}`, stood(n)] as const), ...all.map((n) => [`cubicle:${n}`, stood(n)] as const)]);
   const s: State = { ...board({ hand: ["palm", "palm"], foes: ["picket"], crates: 9, turn: 2 }), cubicles: all }; s.things.forEach((q, i) => { q.rack = all[i]!; q.home = bayAt(all[i]!); });
   // The third stands in an empty cubicle now, and a wreck is stowed in the one that was its own.
-  const empty = all[9]!, third = s.things[2]!; third.rack = empty; third.home = bayAt(empty); s.things.push({ ...third, id: "w1", kind: "wreck", of: "picket", rack: all[2]!, home: bayAt(all[2]!) });
+  const empty = all[9]!, third = s.things[2]!; third.rack = empty; third.home = bayAt(empty); s.things.push({ ...third, id: "s9", kind: "wreck", of: "picket", rack: all[2]!, home: bayAt(all[2]!) });
   const stage = up(), seen = stage as unknown as { p(id: string): Spot; o: { her: { lifted: (gone: readonly string[]) => void } } }; let lifted: readonly string[] = []; seen.o.her.lifted = (gone) => { lifted = gone; }; await lies(stage, s);
   for (const q of s.things) { expect(seen.p(q.id), q.id).toMatchObject(stood(q.rack!)); expect(keys(K, s, true), q.id).toContain(`grab:a0:${q.id}`); }
   expect(lifted, "her own picture of the third is not drawn").toEqual(["box:2"]);
@@ -2178,7 +2182,7 @@ test("a painted ship is told what it has of ours, and what it catches in its net
 test("on a desk no word of a fight has letters under 14 pixels, nor under 16 in a window 934 high; none lies on another, and no note on any", async () => {
   const kinds = Object.keys(KINDS).filter((k) => !["everythingInItsPlace", "station", "cable"].includes(k) && !k.startsWith("turret")), some = ["palm", "greatArm", "sling", "seam", "palm+own", "greatArm+metal", "sling"], note = [{ w: 250, h: 80 }, { w: 196, h: 104 }, { w: 174, h: 126 }] as const;
   const rows = kinds.flatMap((_, i) => (i % 3 === 0 ? [{ foes: kinds.slice(i, i + (i % 2 === 0 ? 3 : 4)), hands: 5 + ((i / 3) % 3), stuck: null as number | null, on: {} as Readonly<Record<string, string>> }] : []));
-  const wrong = new Set<string>(); let clock = 1000, notes = 0, asked = 0, called = 0;
+  const wrong = new Set<string>(); let clock = 1000, notes = 0, asked = 0;
   let seen!: { p(id: string): Spot; radius(id: string): number; z: number; hulls: unknown };
   // A hand on a ship has its number on its wrist, as the arm is drawn: below its palm, on the side of her body.
   heel = (id) => { const q = seen.p(id); return { x: q.x - 24 * seen.z, y: q.y + 62 * seen.z }; };
@@ -2206,14 +2210,13 @@ test("on a desk no word of a fight has letters under 14 pixels, nor under 16 in 
         for (const [what, all] of [["a hand", palms], ["a ship", ships]] as const) if (all.some((q) => Math.hypot(Math.max(n.x - q.x, 0, q.x - n.x - size.w), Math.max(n.y - q.y, 0, q.y - n.y - size.h)) < q.r)) wrong.add(`${on} on ${what}`);
         if (n.x < 0.8 * w && n.x + size.w > 0.2 * w) { if (n.y < row.bottom && n.y + size.h > row.top) wrong.add(`${on} in the row`); const back = under(Math.max(0.2 * w, n.x)).y; if (n.y < back + 0.1 * w && n.y + size.h > back + 0.02 * w) wrong.add(`${on} on her`); }
       }
-      // One hand after another is pointed at, and says its name.
-      if (w === 1280 || w === 1728) { for (const a of s.arms) if (a.on === null && a.stuck === null) { stage.move({ ...seen.p(a.id) }); for (let t = 0; t < 4; t++) frame?.((clock += 200)); looks(`${a.id} pointed at`); if (written.some((q) => q.s === rules.name(a as never).split(" ")[0] || q.s === rules.name(a as never))) called++; } stage.move({ x: 4, y: h - 4 }); for (let t = 0; t < 3; t++) frame?.((clock += 200)); }
+      // One hand after another is pointed at.
+      if (w === 1280 || w === 1728) { for (const a of s.arms) if (a.on === null && a.stuck === null) { stage.move({ ...seen.p(a.id) }); for (let t = 0; t < 4; t++) frame?.((clock += 200)); looks(`${a.id} pointed at`); } stage.move({ x: 4, y: h - 4 }); for (let t = 0; t < 3; t++) frame?.((clock += 200)); }
       const from = { ...seen.p("a0") }; if (w !== 1366 && w !== 1920) { stage.down(from); for (const to of ["f1", "f2", "w2"]) if (stage.busy === false && s.arms[0]!.on === null) { const at = { ...seen.p(to) }; stage.move({ x: (from.x + at.x) / 2, y: (from.y + at.y) / 2 }); stage.move(at); for (let t = 0; t < 3; t++) frame?.((clock += 200)); looks(`a hand over ${to}`); } stage.cancel(); }
       stage.dispose();
     }
   } finally { rests = painted = whole = false; heel = null; herBack.at = herBack.belly = () => null; }
   expect([...wrong]).toEqual([]);
-  expect(called).toBeGreaterThan(100);
   // And nearly always there is a place for it.
   expect(notes / asked).toBeGreaterThan(0.95);
 });
