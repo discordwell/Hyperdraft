@@ -311,14 +311,14 @@ export class Stage {
     return { at: [eye[0] + ray[0] * d, eye[1] + ray[1] * d - 0.62 * size, eye[2] + ray[2] * d], size };
   }
 
-  /** A match begins: these two come down onto the land, one after the other. */
-  enter(ids: string[]) {
+  /** A match begins: these two come down onto the land, one after the other; not while the page before still lies over it. */
+  enter(ids: string[], covered: boolean) {
     if (calm()) return;
     ids.forEach((id, i) => {
       const l = this.live.get(id);
       if (!l) return;
-      l.born = now() + 300 + i * 190; // once the page has been turned
-      this.lands(l.a, l.born + COMES * LANDS);
+      l.born = covered ? Infinity : now() + 40 + i * 190;
+      if (!covered) this.lands(l.a, l.born + COMES * LANDS);
     });
     this.wake(1400);
   }
@@ -734,6 +734,9 @@ export class Stage {
               case 'blast': { go(0.12, 1.5); const q = g > 0.6 ? 1 + (g - 0.6) * 0.8 : 1; squash[0] *= q; squash[1] *= q; squash[2] *= q; if (met) fade = 0; break; }
               default: go(0.24); lean(12); up += met ? Math.sin(back * Math.PI) * 0.12 : Math.sin(g * Math.PI) * 0.16; press(squash, coil * 0.11); if (g > 0 && g < 0.5) how = 'walk';
             }
+          } else if (act.blow === 'blast') { // it stands where it is, and swells
+            for (const i of [0, 1, 2]) squash[i] *= 1 + g * 0.34;
+            if (met) fade = 0;
           } else up += Math.abs(Math.sin((gone / over) * Math.PI * 2)) * 0.1;
         }
       }
