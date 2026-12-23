@@ -126,7 +126,7 @@ describe("Act 3's hard fights, against a line that multiplies", () => {
 });
 
 describe("a foe that gets back up", () => {
-  const TWICE = [["a1-under-last", "old_no"], ["a2-hunt", "huntsman"]] as const;
+  const TWICE = [["a2-hunt", "huntsman"]] as const;
   const BIG = 90_000;
   const upWith = (s: GameState) => managementNow(read(game, s), lineIn(game, s)).getsUp;
   const landing = (s: GameState, k: FoeKey) => landingOf(read(game, s), lineIn(game, s), boss(s, k).uid as number);

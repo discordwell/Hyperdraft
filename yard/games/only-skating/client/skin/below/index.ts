@@ -7,11 +7,12 @@ import { quiet } from './quiet.ts';
 import { inspector } from './inspector.ts';
 import { lost } from './lost.ts';
 import { oldNo } from './old-no.ts';
+import { noFlip, noGrind, noHands, noSpin } from './sign.ts';
 import { DIE, RISE, type BelowId } from './names.ts';
 import type { Move } from '../poses.ts';
 
 /** The people of the undercity, by their foe's id. Each is its own body (kit.ts), `tall` of a person's height at rest. */
-const BELOW: Readonly<Record<BelowId, { readonly tall: number; make(rank: number): Figure }>> = { many, handful, bedtime, quiet, inspector, lost, old_no: oldNo };
+const BELOW: Readonly<Record<BelowId, { readonly tall: number; make(rank: number): Figure }>> = { many, handful, bedtime, quiet, inspector, lost, old_no: oldNo, no_spin: noSpin, no_grind: noGrind, no_hands: noHands, no_flip: noFlip };
 
 /** One of them as the cast holds a figure: feet on the ground, one unit tall at rest. It stays as it fell once it has died. */
 export function belowRig(key: string, id: BelowId, rank: number) {

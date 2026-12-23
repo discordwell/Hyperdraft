@@ -6,14 +6,17 @@
 //
 // What makes each harder is its one number: `FIST`, `STARES`, `NOISE`.
 
-import { pushEffect } from "../../../../packages/core/src/index.ts";
+import { capitalize, enemyDef, enemyMaxHp, pushEffect } from "../../../../packages/core/src/index.ts";
+import type { FoeKey } from "../../content/keys.ts";
 import { foe } from "../../content/keys.ts";
-import { numberWord } from "./say.ts";
-import { barSize } from "../types.ts";
+import type { Bar, Kind } from "../types.ts";
+import { KINDS, barSize } from "../types.ts";
+import { deckTricks } from "./crowd.ts";
+import { KIND_WORD, numberWord } from "./say.ts";
 import { timesOf } from "./bar.ts";
 import { timesNow } from "./landing.ts";
 import type { SpotAt, SpotRow } from "./spot-verbs.ts";
-import { PLACE, isHard, moved, placeHitsHer } from "./spot-verbs.ts";
+import { PLACE, isHard, kindOf, moved, placeHitsHer, stepsIn } from "./spot-verbs.ts";
 
 /** The stone hand has five fingers. */
 const FINGERS = 5;
@@ -44,7 +47,62 @@ export const NOISE = { hard: 8, regular: 5 } as const;
 const noise = (hard: boolean): number => (hard ? NOISE.hard : NOISE.regular);
 const woken = (tricks: number): number => Math.floor(tricks / LOUD);
 
+/** Old No's signs, by the kind of trick each is against. */
+export const SIGNS: Readonly<Record<Kind, FoeKey>> = { spin: "no_spin", grind: "no_grind", hands: "no_hands", flip: "no_flip" };
+const oldNo = ({ es }: Pick<SpotAt, "es">): number | null => kindOf(es, "old_no")[0] ?? null;
+/** The kinds with a sign up against them, once those of `felled` are down. */
+const banned = ({ es }: Pick<SpotAt, "es">, felled: readonly number[] = []): Kind[] => KINDS.filter((k) => kindOf(es, SIGNS[k]).some((uid) => !felled.includes(uid)));
+/** The kind his next sign is against: of those with none, the one she plays most by `played`; null with one up against each. */
+function nextSign(at: Pick<SpotAt, "es">, played: Bar, felled: readonly number[] = []): Kind | null {
+  const up = banned(at, felled);
+  return [...KINDS].filter((k) => !up.includes(k)).sort((a, b) => played[b] - played[a])[0] ?? null;
+}
+const nextNo = (k: Kind): string => `no ${KIND_WORD[k].many} next`;
+const signSays = (k: Kind): string => `Old No puts up a sign: no ${KIND_WORD[k].many}.`;
+/** He bangs on his floor, and it comes up in the row right before him. */
+function plants(at: SpotAt, played: Bar): void {
+  const [him, kind] = [oldNo(at), nextSign(at, played)];
+  if (him === null || kind === null) return;
+  moved(at.es, KINDS.indexOf(kind), 1, () => signSays(kind), him, "sign");
+  stepsIn(at.es, SIGNS[kind], at.es.enc.enemies.findIndex((e) => (e.uid as number) === him));
+}
+
 export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
+  // He can't lie down while there is a sign up: somebody might skate.
+  "a1-under-last": {
+    says: "He gets up as long as one of his signs stands.",
+    rule: "He opens with a sign against the kind of trick your deck has most of. As each of your turns starts he puts up one more, against the kind you did most in your last that has none yet: four at the most. A trick with a sign against it hits you. While one of them stands he gets back up with half his health, every time he falls. A landing on a sign goes on through it, so one that takes the last of them down and then him keeps him down.",
+    name: "One more sign",
+    thing: "signs",
+    pays: [],
+    place: true,
+    allFight: true,
+    hard: true,
+    boss: "old_no",
+    opens: (at) => plants(at, deckTricks(at.es, at.s)),
+    // What she did in the turn just over, for the sign that goes up as the next one starts.
+    turnEnds: ({ s, now }) => void (now.on = KINDS.map((k) => s.printed[k])),
+    turnStarts: (at) => {
+      if (at.es.enc.turn > 1) plants(at, Object.fromEntries(KINDS.map((k, i) => [k, at.now.on[i] ?? 0])) as Bar);
+    },
+    // The board says which is next; a landing says it only where it fells the sign that kind would have had.
+    note: (at) => {
+      const kind = nextSign(at, at.s.printed);
+      return kind === null ? null : nextNo(kind);
+    },
+    does: (at, end) => {
+      if (end.t !== "land" || end.landing.endsFight) return null;
+      const kind = nextSign(at, at.s.printed, end.landing.fells);
+      return kind === null || kind === nextSign(at, at.s.printed) ? null : { n: 1, later: true, name: capitalize(nextNo(kind)), says: signSays(kind) };
+    },
+    // Half of what he came with each time, and not of what he last got up with.
+    rises: (at, enemy, felled) => {
+      if (enemy !== foe("old_no")) return null;
+      const half = Math.ceil(enemyMaxHp(at.es.game, at.es.run, enemyDef(at.es.game.content, enemy)) / 2);
+      return { yet: banned(at, felled).length === 0 ? [] : [half], whole: half, says: `As long as one of his signs stands he gets back up with ${half} health.` };
+    },
+    at: (at) => banned(at).length / KINDS.length,
+  },
   // The pit took the road, and is awake to anybody who makes a noise on what is left of it.
   "a2-road": {
     says: (h) => `Every sixth trick of a turn wakes a Crawler, and it bites you for ${noise(h)}.`,

@@ -24,7 +24,7 @@ import { isChip } from "./chipper.ts";
 import { costsNothing, eats, lineStarts, playedOnce, waited } from "./company.ts";
 import { ANSWER_FIRST, crowdAsks, crowdCount, ofTheCall } from "./crowd.ts";
 import { cardLineOf, heavyPoints, isPlain, pointsAt } from "./data.ts";
-import { hushedNow, trickAgainstSign, trickTooMany } from "./habits.ts";
+import { hushedNow, trickAgainst, trickTooMany } from "./habits.ts";
 import { partDid } from "./parts.ts";
 import { KIND_WORD } from "./say.ts";
 import { spotDrawn, spotJoined, spotMinds, spotNumbers, spotPlayed, spotStops } from "./spots.ts";
@@ -114,7 +114,7 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number, share: number, 
   if (share > 0) gotBetter(es, s, uid);
   emitMech(es, LINE, LINE_EV.trick, points + read, undefined, { card: uid });
   if (ofTheCall(s, s.cards.at(-1)!)) emitMech(es, LINE, LINE_EV.cheered, crowdCount(s));
-  if (trick) trickAgainstSign(es, s, kind);
+  if (trick) trickAgainst(es, kind);
   if (trick) trickTooMany(es, s);
   if (trick) spotJoined(es, s);
   if (es.enc.outcome !== null) return;

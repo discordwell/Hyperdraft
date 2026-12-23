@@ -322,9 +322,9 @@ export const spotBehind = (es: EncSim, s: LineState, uid: number): boolean => {
 };
 
 /** What the place has him get back up with when he falls; null where it has no say. */
-export const spotRises = (es: EncSim, s: LineState, enemy: EnemyId): Rises | null => {
+export const spotRises = (es: EncSim, s: LineState, enemy: EnemyId, felled: readonly number[] = []): Rises | null => {
   const at = openAt(es, s);
-  return at?.row.rises?.(at, enemy) ?? null;
+  return at?.row.rises?.(at, enemy, felled) ?? null;
 };
 
 /** The one a boss's fight is about, while he stands: the fight is over when he is down. */

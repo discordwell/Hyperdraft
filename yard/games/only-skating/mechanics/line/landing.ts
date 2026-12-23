@@ -310,7 +310,7 @@ function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number, ti
     if (!r.fells) hurts[uid] = off;
     if (r.fells) {
       fells.push(uid);
-      const back = getsUpWith(es, s, e);
+      const back = getsUpWith(es, s, e, fells);
       if (back > 0 && !keepsDown(es, s, e)) up.push(uid);
       else takes += back;
     }

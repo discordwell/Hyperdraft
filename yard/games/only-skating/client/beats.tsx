@@ -51,6 +51,7 @@ import type { GlyphName, Shape } from "./shape.tsx";
 import { FIG, SEVEN_TWENTY, ZONE, cardSlug, mechOf } from "./shape.tsx";
 import { cardLanding, forceOf, landedIn, landedOn, landingAt, landingOn, playbackOf } from "./playback.ts";
 import { flightOf, hurts, joltOf } from "./blows.ts";
+import { SIGNS } from "../mechanics/line/spots-hard.ts";
 import { DIE, LEAVES, RISE, endsItself, isBelow } from "./skin/below/names.ts";
 import { BOSS_GOES, FIVE_OVER, SLAM_LANDS, inLine, slam, trickFor } from "./skin/plays.ts";
 import { PACE } from "./pace.ts";
@@ -208,6 +209,8 @@ const isReceiver = (uid: number, at: At): boolean => [at.before, at.obs].some((o
 const END = { ms: 1250, after: 140, watched: 1100 } as const;
 /** The Pay Wagon goes over on its side: its two knocks are those of `boss.falls`, 700 and 1100 ms after the blow (skin/cast.ts). */
 const WAGON_END = { ms: 1400, after: 140, watched: 1360 } as const;
+/** One of Old No's signs swings up out of his heap in this long. */
+const SIGN_UP = 620;
 /** A Handful is on the stage, still unseen, this long before it gets up: a figure has to stand there to move. */
 const UP_AFTER = 50;
 
@@ -311,8 +314,13 @@ const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, { readonly sou
     sand2: { sounds: [{ sound: "mark.sanded", rate: 0.72 }, { sound: "case.floor", rate: 0.55, after: 520 }], ms: 900 },
   },
 };
-/** The place does something by itself: a boss's own move, else the floor under what came down. */
-function movedBeats(thing: string | undefined, at: At): readonly Beat[] {
+/** The place does something by itself: a boss's own move, else the floor under what came down; and Old No's hammer on his floor, for a sign to come up. */
+function movedBeats(e: Mech, at: At): readonly Beat[] {
+  const thing = (e.about?.own as SpotMoved | undefined)?.thing;
+  if (thing === "sign" && e.about?.foe !== undefined) {
+    const who = FIG.foe(e.about.foe as number);
+    return [{ beat: "turn", who }, { beat: "attack", who, at: [], hits: 0, swing: "blow", weight: weightOf(who, at) }, { beat: "sound", sound: "case.floor", rate: 0.62, after: 180, dip: 6 }];
+  }
   const own = BOSS_MOVES[mechOf(at.before ?? null)?.line.spot.trick?.key ?? ""]?.[thing ?? ""];
   if (own !== undefined) return [...own.sounds.map((s): Beat => ({ beat: "sound", ...s })), hold(own.ms, at.level)];
   return [{ beat: "sound", ...PLACE }, hold(thing === undefined ? HOLD.place : HOLD.comes, at.level)];
@@ -360,11 +368,15 @@ function fellBefore(uid: number, cue: EventCue): boolean {
   const { list, i } = placeOf(cue);
   return list.slice(0, i).some((x) => !isBlock(x) && x.e === "defeated" && x.enemy === uid);
 }
-const risen = (e: Of<"arrived">, at: At): boolean => (e.def as string) === "handful" && at.level !== "off";
-/** The Handful that came in just before this event, getting up. */
+/** Who comes up out of the floor: a Handful, and one of Old No's signs. */
+const isSign = (enemy: string): boolean => Object.values(SIGNS).some((k) => k === enemy);
+const risen = (e: Of<"arrived">, at: At): boolean => ((e.def as string) === "handful" || isSign(e.def as string)) && at.level !== "off";
+/** The one that came in just before this event, getting up: a sign is up in one swing, and rings. */
 function getsUp(cue: EventCue, at: At): readonly Beat[] {
   const { list, i } = placeOf(cue), last = list[i - 1];
-  return last !== undefined && !isBlock(last) && last.e === "arrived" && risen(last, at) ? [{ beat: "pose", who: FIG.foe(last.enemy), pose: RISE, as: "move", ms: END.ms }] : [];
+  if (last === undefined || isBlock(last) || last.e !== "arrived" || !risen(last, at)) return [];
+  const up = (ms: number): Beat => ({ beat: "pose", who: FIG.foe(last.enemy), pose: RISE, as: "move", ms });
+  return isSign(last.def as string) ? [up(SIGN_UP), { beat: "sound", sound: "foe.block", rate: 0.7, after: 300 }, hold(SIGN_UP, at.level)] : [up(END.ms)];
 }
 
 /** A figure's weight, read where it stands: the step's first observation, then its last (a foe the step felled is gone from the last). */
@@ -747,7 +759,7 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
     case LINE_EV.spotDone:
       return [{ beat: "sound", ...TRICK }, trickHold(e, at)];
     case LINE_EV.spotMoved:
-      return movedBeats((e.about?.own as SpotMoved | undefined)?.thing, at);
+      return movedBeats(e, at);
     case LINE_EV.held:
     case LINE_EV.heldLanded:
       return [stamp(HERO, "held", e.n)];
@@ -793,10 +805,6 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       return e.about?.foe === undefined ? [] : [{ beat: "defeat", who: FIG.foe(e.about.foe as number), how: "fall", weight: weightOf(FIG.foe(e.about.foe as number), at) }, hold(HOLD.forGood, at.level)];
     case FOE_EV.ate:
       return e.about?.foe === undefined ? [] : [stamp(FIG.foe(e.about.foe as number), "eaten")];
-    case FOE_EV.signed: {
-      const kind = KINDS[e.n];
-      return kind === undefined ? [] : [stamp(HERO, `no-${kind}`)];
-    }
     case FOE_EV.polished:
     case FOE_EV.eaten:
     case FOE_EV.freed:

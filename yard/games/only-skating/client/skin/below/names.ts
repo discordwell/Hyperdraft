@@ -1,5 +1,5 @@
 /** The people of the undercity by their foe's id, and the moves they have that no one else has: what a beat reads of them (beats.tsx) without their bodies. */
-export const BELOW_IDS = ['many', 'handful', 'bedtime', 'quiet', 'inspector', 'lost', 'old_no'] as const;
+export const BELOW_IDS = ['many', 'handful', 'bedtime', 'quiet', 'inspector', 'lost', 'old_no', 'no_spin', 'no_grind', 'no_hands', 'no_flip'] as const;
 export type BelowId = (typeof BELOW_IDS)[number];
 export const isBelow = (name: string): name is BelowId => (BELOW_IDS as readonly string[]).includes(name);
 

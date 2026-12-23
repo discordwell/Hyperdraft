@@ -23,12 +23,13 @@
 // The gods' Bailiffs are content/gods.ts's, and the Last Park's foes content/park.ts's.
 
 import type { ActDef, ActNo, ActionDef, ActionId, Amount, CaseDef, CaseId, EnemyDef, EnemySlot, HowDone, LeadDef, LeadKind, Line, NonEmpty, Op, TraitDef } from "../../../packages/core/src/index.ts";
-import { HERO, actionId, leadId } from "../../../packages/core/src/index.ts";
+import { HERO, actionId, capitalize, leadId } from "../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../packages/lint/src/story/types.ts";
 import { parties, story } from "../bible/story.ts";
 import type { CaseLine, DebtFoeEv, FoeDebt, FoeHabit, FoeParts, FoeLine, HitFlag, Kind, LineFoeEv } from "../mechanics/types.ts";
 import { DEBT, KINDS, LINE, SHAPE_KIND } from "../mechanics/types.ts";
 import { habitTrait, getsUpTrait } from "../mechanics/line/habits.ts";
+import { KIND_WORD } from "../mechanics/line/say.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
 import { backPay } from "../mechanics/line/spots-bosses.ts";
 import type { ActPack, FoeKey, FoeKind, FoeSpec } from "./keys.ts";
@@ -156,7 +157,9 @@ const WALL = (block_: number, shove: number): Move => move("Plate Wall", "club",
 
 const CAPTAIN = { wall: WALL(14, 5), turn: TURN(7) };
 const hammer = (r: number): Move => move("Great Hammer", "club", hit(13 + 3 * (r - 1)));
-const OLD_NO = { post: move("Mind the Post", "club", block(12), hit(7)), nono: move("No, No, No", "club", hits(5, 3)) };
+const OLD_NO = { post: move("Mind the Post", "club", block(6), hit(6)), nono: move("No, No, No", "club", hits(4, 3)) };
+/** One of his signs: it does nothing in his turn, and is against one kind of trick in hers. */
+const sign = (kind: Kind): Foe => ({ name: `No ${capitalize(KIND_WORD[kind].many)}`, hp: 14, habit: { does: "bans", kind, n: 2, hard: 4 }, cycle: [move("Stands There", null)] });
 const PROVOST = { whistle: move("Whistle", "fist", hit(7), line("whistle")), call: move("Call the Watch", null, { call: "trooper", upTo: 2 }) };
 const pistol = (r: number): Move => move("Pistol", "gun", hit(12 + 3 * (r - 1)));
 const CATHEDRAL = { glass: move("Stained Glass", "club", block(10), hit(7)) };
@@ -238,13 +241,15 @@ export const ACT1_FOES: Readonly<Partial<Record<FoeKey, Foe>>> = {
   lost: { name: "Lost Property", hp: 33, habit: { does: "keeps", n: 4 }, cycle: [move("Umbrella", "knife", hit(9)), move("Rummage", "fist", hits(4, 2)), move("Chew", "club", hit(11))] },
   old_no: {
     name: "Old No",
-    hp: 84,
-    habit: { does: "signs", n: 4 },
-    // Told to go, he says his own name. The landing that keeps him down holds three kinds, and his sign is on one of them.
-    getsUp: true,
-    ...rounds((r) => [move("No", "club", hit(15 + 3 * (r - 1))), OLD_NO.post, OLD_NO.nono]),
+    hp: 92,
+    // The small one first: nobody is met with a No before she has seen what his signs do.
+    ...rounds((r) => [OLD_NO.post, move("No", "club", hit(11 + 3 * (r - 1))), OLD_NO.nono]),
     traits: [{ id: "firmer", name: "Firmer Each Time", says: "His No hits 3 more each time he says it." }],
   },
+  no_spin: sign("spin"),
+  no_grind: sign("grind"),
+  no_hands: sign("hands"),
+  no_flip: sign("flip"),
 };
 
 // ---- a fight's spot (LN616, LN617, LN638; mechanic synthesis 2.9; story 6.9) ---------------------------------------------
