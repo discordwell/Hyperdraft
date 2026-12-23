@@ -167,7 +167,7 @@ door("lastdoor", "Last-Door Protocol", "core/last-door-protocol",
 door("hallway", "The Recursive Hallway", "core/recursive-hallway",
      "1 stronger each time it is broken.", door=WALL, strength=4, cost=1, _when_broken=_grow)
 door("labyrinth", "The Bureaucratic Labyrinth", "core/bureaucratic-labyrinth",
-     "As strong as the thieves have cards in hand.", door=WALL, strength=1, cost=1,
+     "1 stronger for each card in the thieves' hand.", door=WALL, strength=1, cost=1,
      _strong=lambda s, c, p: len(s.hand[THIEVES]))
 door("lattice", "The Silver Lattice", "szb/szb-silver-lattice-anomaly",
      "Breaking it wrecks it.", door=WALL, strength=6, cost=1, _when_broken=lambda s, c: s.wreck(c))
@@ -186,7 +186,7 @@ door("siren", "The Leaked Siren", "szb/szb-leaked-siren-anomaly",
      "It also puts 1 heat on every other laid card.", door=ALARM, strength=4, cost=1, bite=1, _bit=_sirens)
 door("theater", "The Blindfold Theater", "szb/szb-blindfold-theater-anomaly",
      "After it there is no turning back.", door=ALARM, strength=4, cost=1, bite=1, _bit=_no_way_back)
-FRONT = door("front", "The Front Desk", "core/site-19-intake-wing", "", door=WALL, strength=4, cost=0)
+FRONT = door("front", "The Front Desk", "core/site-19-intake-wing", "It cannot be wrecked.", door=WALL, strength=4, cost=0)
 
 
 # ------------------------------------------------------------------ posts: they stay

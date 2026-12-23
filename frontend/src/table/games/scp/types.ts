@@ -58,7 +58,19 @@ export interface Cell {
   doors: string[];
   card: string | null;
   changed?: boolean;
+  /** The most a lie here can burn now, and what each lie it could be would take: your own or one you have seen, else every trap still unseen. */
   lie_burns?: number;
+  lies?: Lie[];
+}
+
+/** A lie a curtain may hide. Without a name: any other card that is no monster. */
+export interface Lie {
+  name?: string;
+  art?: string;
+  text?: string;
+  left: number;
+  burns: number;
+  money: number;
 }
 
 export interface Run {
@@ -72,12 +84,21 @@ export interface Run {
   door: string | null;
   heat: number;
   lie_burns: number;
+  lies?: Lie[];
 }
 
 /** The guards' cards the thieves have not seen, wherever they lie: how many, and the monsters among them. In a preview it may be unsure. */
 export interface Unseen {
   cards: number;
-  monsters: { name: string; art: string; need: number; worth: number; left: number }[];
+  monsters: Suspect[];
+}
+export interface Suspect {
+  name: string;
+  art: string;
+  text?: string;
+  need: number;
+  worth: number;
+  left: number;
 }
 
 export interface Scp extends Board {
