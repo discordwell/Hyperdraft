@@ -251,7 +251,7 @@ type StopProps = { readonly stop: MapStopView; readonly relics: ChartProps["reli
 function Stop({ stop: s, relics, word, at, actionKey, next, climb, up, quiet, here, marked: mark, off, plan, says, beside, spared, act, met, on, onGo }: StopProps) {
   const store = useStore();
   const words = wordsOf(s, word, relics, act, met, on);
-  const tip = useTip(climb === 0 ? words : { ...words, line: `No road leads there: the climb costs you ${climb} health. ${words.line}` }, { anchor: () => beside.current });
+  const tip = useTip(climb === 0 ? words : { ...words, line: `The climb there costs you ${climb} health. ${words.line}` }, { anchor: () => beside.current });
   const open = actionKey !== undefined;
   const attrs = {
     "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (next ? "next" : "ahead"), "data-off": off ? "" : undefined, "data-gone": off && !plan && !here ? "" : undefined, "data-mark": mark ? "" : undefined, [TIP_SPARE]: spared ? "stop" : undefined,
