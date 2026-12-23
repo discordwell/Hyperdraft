@@ -3,8 +3,6 @@
 
 export type People = "melk" | "bitaxi" | "court";
 export const LIGHT: Readonly<Record<People, string>> = { melk: "#d9702a", bitaxi: "#5fbf8a", court: "#d8cfa2" };
-/** Who holds each act. */
-export const HOLDS = ["melk", "bitaxi", "court"] as const satisfies readonly People[];
 
 const SHIPS: Readonly<Record<People, readonly string[]>> = {
   melk: ["picket", "greaser", "bailiff", "tagalong", "bumboat", "wrecker", "limpet", "fireship", "seenAndNotHeard", "handsToYourself", "usualChannels", "clerk", "ram", "lighter"],
