@@ -391,7 +391,7 @@ export const RUN_POOL = {
   partners: {
     drive: ["foot", "wedgecairn", "cairn"],
     fold: ["turf", "hurdle", "raisecourse"],
-    temper: ["hatchet", "drawedge", "adze"],
+    temper: ["drill", "drawedge", "adze"],
     lightroom: ["glowworm", "moonstone", "niche"],
     burst: ["auger", "follow", "shake"],
     featherplug: ["wedge", "drill", "scoring"],

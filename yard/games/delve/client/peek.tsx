@@ -23,7 +23,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Card } from "./card.tsx";
 import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import type { Rect } from "../../../packages/shell/src/game.ts";
-import { cardText, tierName } from "../mechanics/course/words.ts";
+import { cardText, levelName } from "../mechanics/course/words.ts";
 import type { Raised, SheetNote } from "./phone/sheet.tsx";
 import { PhoneSheet, SheetRoom } from "./phone/sheet.tsx";
 import type { Model, Msg } from "./shape.tsx";
@@ -53,10 +53,10 @@ export function nextFace(c: CardFaceView, uid: number, o: Observation, to?: { re
   if (c.upgrade === null || !raisesTo(c)) return null;
   to ??= risesPast(c, o);
   const tier = to?.tier ?? c.tier + 1;
-  const up: CardFaceView = { ...c, tier, upgraded: true, cost: c.upgrade.to.cost, text: to?.text ?? c.upgrade.to.text, tierMark: { word: c.tierMark.word === null ? null : tierName(tier), plus: c.tierMark.plus + tier - c.tier }, upgrade: null };
+  const up: CardFaceView = { ...c, tier, upgraded: true, cost: c.upgrade.to.cost, text: to?.text ?? c.upgrade.to.text, tierMark: { word: c.tierMark.word === null ? null : levelName(tier), plus: c.tierMark.plus + tier - c.tier }, upgrade: null };
   // The card the forge would make, without the tiers it keeps in this fight (A4 r2 fixer, 2026-12-19).
   const f = faceOf(up, uid, o, undefined, undefined, undefined, null, undefined, false);
-  return { tier, face: f.face, said: { title: `${c.name}, raised to ${tierName(tier)}`, line: f.said.line } };
+  return { tier, face: f.face, said: { title: `${c.name}, raised to ${levelName(tier)}`, line: f.said.line } };
 }
 
 /** Where a peek stands by its card. */

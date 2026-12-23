@@ -36,7 +36,6 @@ import { choicesAt, nightsAt, openNight, phoneBack, pickNight, roomsOn, spentWor
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
 import { CONTROL, COUNTS, DRAWER, FRAME, PANEL_COUNTS, VALUE } from "../shape.tsx";
-import { metalName } from "../bar.tsx";
 import { nextFace } from "../peek.tsx";
 import { INK, RUN, ramp, tierPinned } from "../skin.tsx";
 import { bunkhouse } from "../skin/bunkhouse.ts";
@@ -155,7 +154,7 @@ describe("the run page's words at rest (L60: no label names what the screen show
     const forge = page.slice(page.indexOf('data-region="forge"'));
     const names = tiles.map((t) => ("open" in t ? t.open.card! : t.short.card).name);
     expect([...forge.matchAll(/data-tile-name=""[^>]*>([^<]*)</g)].map((m) => m[1])).toEqual(names.map(html));
-    for (const name of names) expect(forge, name).toContain(`aria-label="${html(`Forge ${name} to`)}`);
+    for (const name of names) expect(forge, name).toContain(`aria-label="${html(`Raise ${name} to`)}`);
     for (const t of tiles) {
       const c = "open" in t ? t.open.card! : t.short.card, uid = c.uid as unknown as number;
 const from = forge.indexOf(`data-peek-of="${uid}"`), next = forge.indexOf("data-peek-of=", from + 1), tile = forge.slice(from, next < 0 ? undefined : next);
@@ -215,10 +214,10 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
     }));
     const past = offers.filter((f) => made.get(f.card!.uid as unknown as number)! > f.card!.tier + 1);
     expect(past.length, "a card that rises more than one level is among them").toBeGreaterThan(0);
-    const metal = (f: (typeof offers)[number]) => metalName(made.get(f.card!.uid as unknown as number)!);
+    const title = (f: (typeof offers)[number]) => `${/^Raise /.test(f.card!.name) ? "" : "Raise "}${f.card!.name} to level ${made.get(f.card!.uid as unknown as number)!}`;
     for (const f of offers) {
       const uid = f.card!.uid as unknown as number;
-      expect([f.to, offerWords(f).title, nextFace(f.card!, uid, o.inner)?.tier], f.hub.name).toEqual([made.get(uid), `Forge ${f.card!.name} to ${metal(f)}`, made.get(uid)]);
+      expect([f.to, offerWords(f).title, nextFace(f.card!, uid, o.inner)?.tier], f.hub.name).toEqual([made.get(uid), title(f), made.get(uid)]);
     }
     const phone = boxFor({ w: 750, h: 340 }, "phone");
     if (!phone.ok) throw new Error("no phone box");
@@ -229,7 +228,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
         const from = page.indexOf(`data-action-key="${html(f.key)}"`);
         expect(from, `${box.form}: ${f.hub.name} has a tile`).toBeGreaterThan(-1);
         const tile = page.slice(page.lastIndexOf("<", from), page.indexOf("</button>", from));
-        expect([/data-tile-tier="\d-(\d)"/.exec(tile)?.[1], tile.includes(`aria-label="${html(`Forge ${f.card!.name} to ${metal(f)}`)}. `)], `${box.form}: ${f.hub.name}`).toEqual([String(f.to), true]);
+        expect([/data-tile-tier="\d-(\d)"/.exec(tile)?.[1], tile.includes(`aria-label="${html(title(f))}. `)], `${box.form}: ${f.hub.name}`).toEqual([String(f.to), true]);
       }
       // The card raised keeps its place in the forge, at the tier it stands at now.
       store.send({ kind: "act", key: past[0]!.key });
@@ -243,7 +242,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
 
   // Regression (a fresh player, 2026-12-22): under Night's Bargain, which fires every card a tier higher, no card outside
   // the Work said so: the tile's number, its words and the raised face each read the card's own metal.
-  it("says on its tile, in its words and on the raised face the tier and numbers the card will fire at under a keepsake, and names the metal it is made of", () => {
+  it("says on its tile, in its words and on the raised face the tier and numbers the card will fire at under a keepsake, and names the level it goes to", () => {
     const base = frame("run");
     const s = withOre({ ...base, inner: { ...base.inner, run: { ...base.inner.run, relics: [keepsakeId("bargain")] } } } as unknown as DelveState, { "2": 99 });
     const o = engine.observe(s);
@@ -255,7 +254,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
       const from = page.indexOf(`data-action-key="${html(f.key)}"`);
       const tile = page.slice(from, page.indexOf("</button>", from));
       const words = offerWords(f);
-      expect([/data-tile-tier="\d-(\d)"/.exec(tile)?.[1], String(tierPinned(up.face.pinned)), words.title], f.hub.name).toEqual([String(f.to + 1), String(f.to + 1), `Forge ${f.card!.name} to ${metalName(f.to)}`]);
+      expect([/data-tile-tier="\d-(\d)"/.exec(tile)?.[1], String(tierPinned(up.face.pinned)), words.title], f.hub.name).toEqual([String(f.to + 1), String(f.to + 1), `Raise ${f.card!.name} to level ${f.to}`]);
       expect(up.said.line, "the peek says the forge's own words").toContain(f.hub.gives!);
       for (const line of [words.line, up.said.line]) expect(line).toContain(liftWords(1));
     }
@@ -476,7 +475,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
     expect(top, "the forge raises the Pick to roots-metal").toBeDefined();
     const page = pageOf(storeOf(s));
     expect(page).toContain("data-top-tier");
-    expect(page).toContain(html("Roots-metal is the top of the ladder."));
+    expect(page).toContain(html("Level 4 is as high as a card goes."));
   });
 });
 

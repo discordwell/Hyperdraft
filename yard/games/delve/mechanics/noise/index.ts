@@ -563,7 +563,7 @@ const TELLS: Readonly<Record<NoiseEvent, (n: number) => string>> = {
   arrived: (n) => (n > 1 ? "It comes out of the dark, heavier for all the noise." : "It comes out of the dark."),
   forward: () => "What waited here steps in front of the boss.",
   neverCame: (n) => (n === 1 ? "What stirred in the dark never came." : `${n} things that stirred in the dark never came.`),
-  waits: () => "What stirred in the dark goes on ahead. It waits with the act's boss.",
+  waits: () => "What stirred in the dark goes on ahead. It joins the boss of this act.",
 };
 
 /**
@@ -592,8 +592,8 @@ export const bossOf = (game: Game, run: Pick<RunState, "act">): CaseDef | undefi
 
 const inSentence = (name: string): string => name.replace(/^The /, "the ");
 
-/** That boss as a sentence says him: "the Great Tor". */
-export const bossName = (game: Game, run: Pick<RunState, "act">): string => inSentence(bossOf(game, run)?.name ?? "the act's boss");
+/** That boss as a sentence says him before his fight: by no name, since she has not met him yet (2026-12-23). */
+export const THE_BOSS = "the boss of this act";
 
 /** The foe he is, whose head the pages show. */
 export const bossFoe = (game: Game, run: Pick<RunState, "act">): string => bossOf(game, run)?.enemies.find((e) => game.content.enemies[e.enemy]?.role === "boss")?.enemy ?? "";
@@ -625,7 +625,7 @@ export type OneMore = { readonly who: ArrivalView; readonly was: ArrivalView | n
 /** He who waits, before one more joined him and after. */
 export type Heavier = { readonly who: ArrivalView; readonly was: ArrivalView };
 
-/** That in words, his health, and his hits where they grow too: "The Lake Eel waiting with the Mason comes with 213 health, not 196, and each hit 6 harder, not 4". */
+/** That in words, his health, and his hits where they grow too: "The Lake Eel waiting with the boss of this act comes with 213 health, not 196, and each hit 6 harder, not 4". */
 export const heavierWords = ({ who, was }: Heavier, where: string): string =>
   `The ${was.name} waiting ${where} comes with ${who.hp} health, not ${was.hp}${who.rise === was.rise ? "" : `, and each hit ${who.rise} harder${was.rise === 0 ? "" : `, not ${was.rise}`}`}`;
 
@@ -635,10 +635,10 @@ export const oneMore = (game: Game, run: RunState, w: Wait, grows: number, room:
   return { who: arrivalView(game, run, then), was: waitsView(game, run, room) };
 };
 
-/** That in words: "A Starving Wolf (16 health) goes to wait with the Great Tor", or how the one who waits grows: his health, and his hits where they do. */
+/** That in words: "A Starving Wolf (16 health) joins the boss of this act", or how the one who waits grows: his health, and his hits where they do. */
 export const oneMoreWords = (game: Game, run: RunState, m: OneMore, room: WaitRoom = "boss"): string => {
-  const where = room === "boss" ? `with ${bossName(game, run)}` : "in the next fight";
-  return m.was === null ? `${cap(weightText(m.who))} goes to wait ${where}` : heavierWords({ who: m.who, was: m.was }, where);
+  const boss = room === "boss";
+  return m.was === null ? `${cap(weightText(m.who))} ${boss ? `joins ${THE_BOSS}` : "goes to wait in the next fight"}` : heavierWords({ who: m.who, was: m.was }, boss ? `with ${THE_BOSS}` : "in the next fight");
 };
 
 /**
@@ -786,7 +786,7 @@ export const noise: Mechanic = {
     carried: (game, _r, fight, run) => {
       if (fight !== undefined || run === undefined) return null;
       const [next, boss] = [waitsView(game, run, "next"), waitsView(game, run)];
-      const lines = [...(next === null ? [] : [`waiting in the next fight: ${weightText(next)}`]), ...(boss === null ? [] : [`waiting with ${bossName(game, run)}: ${weightText(boss)}`])];
+      const lines = [...(next === null ? [] : [`waiting in the next fight: ${weightText(next)}`]), ...(boss === null ? [] : [`waiting with ${THE_BOSS}: ${weightText(boss)}`])];
       return lines.length === 0 ? null : lines.join(", ");
     },
     init: (_game, run) => ({ act: run.act, count: 0 }) satisfies NoiseRun,
@@ -867,7 +867,7 @@ export const noise: Mechanic = {
       owed: n.owed === null ? null : at(n.owed),
       told: n.told.map((x) => ({ ...arrivalView(es.game, es.run, x), turns: Math.max(1, comesAt(x) - es.enc.turn), ...(x.waited === undefined ? {} : { waited: x.waited }), ...lowView(es, x) })),
       forward: n.forward?.turn === es.enc.turn ? n.forward.uid : null,
-      ahead: leadsOn(es) ? bossName(es.game, es.run) : null,
+      ahead: leadsOn(es) ? THE_BOSS : null,
       joins: goesOn(es, n).map((x, k, on) => {
         const was = joined(waitsIn(es.run), on.slice(0, k));
         return was === null ? null : { who: arrivalView(es.game, es.run, joined(was, [x])!), was: arrivalView(es.game, es.run, was) };

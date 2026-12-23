@@ -664,17 +664,17 @@ describe("a waiting figure's words", () => {
   // next turn or the turn after; a won fight cancels it (2.10).
   // 2026-12-22 (noise/waits.ts): what waits still goes on to the act's boss.
   it("says who a row that ends the fight sends on to the boss, and what waited steps in front of him", () => {
-    expect(waitingWords(wolf, true, false, null, false, "the Great Tor")).toBe("Your cards as laid end the fight first, so it goes on ahead and waits with the Great Tor, with 20 health.");
-    expect(waitingWords({ ...wolf, from: "cleared" }, true, false, null, false, "the Great Tor")).toBe("Your cards as laid end the fight, so it never comes in.");
+    expect(waitingWords(wolf, true, false, null, false, "the boss of this act")).toBe("Your cards as laid end the fight first, so it goes on ahead and joins the boss of this act, with 20 health.");
+    expect(waitingWords({ ...wolf, from: "cleared" }, true, false, null, false, "the boss of this act")).toBe("Your cards as laid end the fight, so it never comes in.");
     // One waits with the boss already: what goes on makes him heavier, and no second one waits (a fresh player, 2026-12-23).
     const eel = (hp: number, rise: number) => ({ kind: "delve_eel", name: "Lake Eel", level: 1, hp, rise, hit: 14 + rise });
     const joins = { was: eel(196, 4), who: eel(213, 6) };
-    const heavier = "The Lake Eel waiting with the Mason comes with 213 health, not 196, and each hit 6 harder, not 4.";
-    expect(waitingWords(wolf, true, false, null, false, "the Mason", joins)).toBe(`Your cards as laid end the fight first, so it goes on ahead. ${heavier}`);
+    const heavier = "The Lake Eel waiting with the boss of this act comes with 213 health, not 196, and each hit 6 harder, not 4.";
+    expect(waitingWords(wolf, true, false, null, false, "the boss of this act", joins)).toBe(`Your cards as laid end the fight first, so it goes on ahead. ${heavier}`);
     const woke = { kind: "delve_crawler", name: "Crawler", level: 1, hp: 84, rise: 0 };
-    const after = (j: typeof joins | null) => wakesOf({ won: true, noise: { woke, ahead: "the Mason", owed: woke, joins: [j] } as unknown as NoiseView });
+    const after = (j: typeof joins | null) => wakesOf({ won: true, noise: { woke, ahead: "the boss of this act", owed: woke, joins: [j] } as unknown as NoiseView });
     expect(wakeWords(after(joins)!).line).toBe(`A Crawler (84 health) is awake as the fight is won, so it goes on ahead. ${heavier}`);
-    expect(wakeWords(after(null)!).line).toBe("A Crawler (84 health) is awake as the fight is won, so it goes on ahead and waits with the Mason.");
+    expect(wakeWords(after(null)!).line).toBe("A Crawler (84 health) is awake as the fight is won, so it goes on ahead and joins the boss of this act.");
     expect(waitingWords({ ...wolf, waited: "boss", rise: 2 }, false)).toBe("It has waited here for you, and it steps in front of him next turn, with 20 health, each hit 2 harder.");
     // 2026-12-23: or as soon as the boss is down to his notch, which the row as laid may bring him to.
     const low = { ...wolf, waited: "boss" as const, low: { foe: 1, hp: 61 } };
@@ -1054,8 +1054,8 @@ describe("an after tag's words", () => {
     expect(afterLine(foe, false)).toContain("The foes act after that.");
     // Wren's tag (ADDENDUM-13 item 1): a winning row says the fight ends, and never that the foes act.
     const hero = { hp: 47, block: 0, snapped: 1, struck: 0, hits: 0, next: 47, kept: 0 };
-    expect(nextLine(hero, 0, true)).not.toContain("foes");
-    expect(nextLine(hero, 0, true)).toContain("This Work ends the fight.");
+    expect(nextLine(hero, true)).not.toContain("foes");
+    expect(nextLine(hero, true)).toContain("This Work ends the fight.");
   });
 });
 
@@ -1363,7 +1363,7 @@ describe("a foe's crowded line", () => {
   });
 
   it("leaves more of them to the count where they would not be read at their size, and never what the row leaves of it", () => {
-    const signs = [status("cracks", 12), status("ravenous", 3), mark("snap", 6), mark("reach"), mark("closing", 3), mark("stuck", 2)];
+    const signs = [status("cracks", 12), status("ravenous", 3), mark("loosed", 6), mark("reach"), mark("closing", 3), mark("stuck", 2)];
     for (const [w, phone] of [[208, false], [150, false], [94, true], [74, true]] as const) {
       const held = foeLineHeld(signs, { ...left, bite: 12, hit: [{ n: 6, times: 2, glyph: "hit" } as never] }, { w, h: phone ? 22 : 32 }, false, () => true, phone);
       expect(held.u, `${w} wide`).toBeGreaterThanOrEqual(phone ? LINE_U : READ_SCALE);

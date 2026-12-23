@@ -13,7 +13,7 @@ import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { DealInBar } from "../../../../packages/shell/src/ui/Deals.tsx";
 import { CLOSE_TIP } from "../../../../packages/shell/src/ui/Drawer.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
-import { RulesButton, SettingsButton } from "../../../../packages/shell/src/ui/RunBar.tsx";
+import { OPENS_ONLY, RulesButton, SettingsButton } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { type TipWords, tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { GOLD_LINE, ORE_LINE, UNKEPT, dugWords, kitDoes, metalHex, oreInks, oreItems, oreWords } from "../bar.tsx";
 import { STILL_CSS, usePixels } from "../card.tsx";
@@ -244,7 +244,7 @@ function Depth(props: { readonly o: DelveObs; readonly size: Size; readonly phon
   const deep = Math.min(LAYERS.all, (act - 1) * LAYERS.act + Math.max(1, row)), cells = (d: number) => Math.round(d / cell);
   const w = WALL[form], top = (phone ? 1 : 6) + 2 * STONE[form].h - (phone ? 6 : 3), h = H - BELT[form] - top, turf = 5 * cell, lampAt = turf + ((deep - 0.5) * (h - turf)) / LAYERS.all, pressed = Math.max(w, phone ? STONE.phone.w : 0), under = phone ? 6 : 0;
   return (
-    <button type="button" {...tip} data-region="depth" data-control={CONTROL.stats} data-depth={`${act}.${row}`} aria-label={`${depthWords(o).title}. ${depthWords(o).line}`} onClick={props.open} style={{ all: "unset", position: "absolute", left: W - pressed, top: top + under, width: pressed, height: Math.min(H - BELT[form], props.to) - top - under, cursor: "pointer", zIndex: "var(--z-live)" }}>
+    <button type="button" {...tip} {...OPENS_ONLY} data-region="depth" data-control={CONTROL.stats} data-depth={`${act}.${row}`} aria-label={`${depthWords(o).title}. ${depthWords(o).line}`} onClick={props.open} style={{ all: "unset", position: "absolute", left: W - pressed, top: top + under, width: pressed, height: Math.min(H - BELT[form], props.to) - top - under, cursor: "pointer", zIndex: "var(--z-live)" }}>
       <span aria-hidden="true" style={{ position: "absolute", right: 0, top: -under, pointerEvents: "none" }}>
         <Cells of={wall(`${cells(w)}:${cells(h)}:${deep}`)} cell={cell} />
       </span>
@@ -279,7 +279,7 @@ export function Stones(props: { readonly w: number; readonly phone: boolean; rea
 function Pack(props: { readonly n: number; readonly w: number; readonly h: number; readonly phone: boolean; readonly cell: number; readonly open: () => void }) {
   const { n, w, h, phone, cell } = props, tip = useTip({ title: `Your deck, ${n} cards`, line: "Every card you own." }), cells = (d: number) => Math.round(d / cell);
   return (
-    <button type="button" {...tip} data-control={CONTROL.deck} aria-label={`Deck, ${n} cards`} onClick={props.open} style={{ all: "unset", position: "absolute", right: phone ? 2 : 6, bottom: 0, width: w, height: h, cursor: "pointer", transformOrigin: "50% 100%" }}>
+    <button type="button" {...tip} {...OPENS_ONLY} data-control={CONTROL.deck} aria-label={`Deck, ${n} cards`} onClick={props.open} style={{ all: "unset", position: "absolute", right: phone ? 2 : 6, bottom: 0, width: w, height: h, cursor: "pointer", transformOrigin: "50% 100%" }}>
       <span aria-hidden="true" style={{ position: "absolute", left: 0, bottom: 0 }}>
         <Cells of={pack(`${cells(w)}:${cells(h)}:${n}`)} cell={cell} />
       </span>

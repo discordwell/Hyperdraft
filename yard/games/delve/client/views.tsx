@@ -90,15 +90,17 @@ import { Taken, offerUid } from "./taken.tsx";
 import { WaitsAhead } from "./waits.tsx";
 import { comesUp } from "./stall-moves.tsx";
 import { useWalk, useWayOut } from "./walk.tsx";
-import { dugOre } from "./won.tsx";
+import type { OreWon } from "./won.tsx";
+import { oreWon } from "./won.tsx";
 import { Stats } from "./stats.tsx";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { forgeMenu, forgePrice } from "../mechanics/course/forge.ts";
+import { raiseName } from "../mechanics/course/words.ts";
 import { GO_ON } from "../mechanics/course/events.ts";
 import type { EventChoiceView } from "./event.ts";
 import { dearAttrs } from "./no.ts";
 import { DigPage } from "./dig.tsx";
-import { DARK_DOES, HAND_WIDEST, darkLine, faceOf, firesAtMetal, liftWords, playedGame, raisedTier, sceneOf } from "./table.tsx";
+import { HAND_WIDEST, darkLine, faceOf, firesAtMetal, liftWords, playedGame, raisedTier, sceneOf } from "./table.tsx";
 import { useListed } from "./listed.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { SettingsBench } from "./bench.tsx";
@@ -214,10 +216,10 @@ export function offerWords(offer: RaiseWords): { readonly title: string; readonl
   const c = offer.card;
   const cost = `It costs ${offer.hub.price}.${otherWays(offer.ore, offer.ways ?? [])}`;
   // A raise to the top of the ladder says so: it is the ladder's jump (screens.json, Smithing).
-  const top = c !== null && offer.to === TOP_TIER ? ` ${metalName(TOP_TIER).replace(/^./, (a) => a.toUpperCase())} is the top of the ladder.` : "";
+  const top = c !== null && offer.to === TOP_TIER ? ` Level ${TOP_TIER} is as high as a card goes.` : "";
   const more = `${offer.fires > offer.to ? ` ${liftWords(offer.fires - offer.to)}` : ""}${top}`;
   return {
-    title: c === null ? offer.hub.name : `Forge ${c.name} to ${metalName(offer.to)}`,
+    title: c === null ? offer.hub.name : raiseName(c.name, offer.to),
     line: `${offer.hub.gives === undefined ? cost : `${cost} Then it will read: ${offer.hub.gives}`}${more}`,
     costs: `${cost}${more}`,
   };
@@ -346,7 +348,7 @@ export const forgeTop = (o: Observation): number => courseTuning(playedGame(o)).
 /** The forge's words: where ore comes from, and how high it raises a card here. */
 export function forgeWords(o: Observation): string {
   const top = forgeTop(o);
-  return `Ore comes from the seam you dig in a fight. A raised card stays raised for the rest of the run.${top === 0 ? "" : ` Here the forge raises a card as high as ${metalName(top)}.`}`;
+  return `Ore comes from the seam you dig in a fight. A raised card stays raised for the rest of the run.${top === 0 ? "" : ` Here the forge raises a card as high as level ${top}.`}`;
 }
 
 /**
@@ -416,8 +418,11 @@ export const paidWords = (ore: string): string => `The fight paid ${ore} on top 
 /** The gold a fight won put in the run, as its mark on the reward says it. */
 export const wonGoldWords = (n: number): string => `The fight paid ${n} gold.`;
 
-/** The ore a fight won dug, as its mark on the reward says it. */
-export const dugWords = (n: number, metal: number): string => `You dug ${n} ${metalName(metal)} ore in the fight.`;
+/** The ore a fight won put in the run, as its mark on the reward says it: what she dug, and what the fight paid on top. */
+export const oreWonWords = ({ n, metal, paid }: OreWon): string => {
+  const ore = (x: number) => `${x} ${metalName(metal)} ore`;
+  return paid === 0 ? `You dug ${ore(n)} in the fight.` : paid === n ? paidWords(ore(n)) : `You dug ${ore(n - paid)}, and the fight paid ${paid} more.`;
+};
 
 /**
  * Something the reward gives, drawn as her belt draws what it counts: the glyph (ore in its metal's ink) and "+N", with
@@ -436,6 +441,10 @@ export function Gain(props: { readonly glyph: GlyphName; readonly n: number; rea
     </span>
   );
 }
+
+/** The ore a won fight put in the run, a mark a metal. */
+export const oreGains = (won: readonly OreWon[], font: string) =>
+  won.map((x) => <Gain key={`ore-${x.metal}`} glyph="ore" n={x.n} size={20} font={font} metal={x.metal} says={{ title: "Ore", line: oreWonWords(x) }} attrs={{ "data-won-ore": String(x.n), "data-won-metal": String(x.metal), ...(x.paid > 0 ? { "data-paid": String(x.paid) } : {}) }} />);
 
 /** The reward's line for the fight its choice opens at once, and the act's end's heal. */
 export function NextFight(props: { readonly next: Next; readonly px?: number }) {
@@ -634,11 +643,11 @@ export function RunHead(props: { readonly o: Observation; readonly x: number; re
   return (
     <div style={{ position: "absolute", top: PAD / 2, left: 0, width: props.to, display: "flex", pointerEvents: "none" }}>
       <span style={{ flex: `1 1 ${Math.max(0, 2 * props.x - props.to)}px` }} />
-      <div {...tip} data-run-line={RUN_LINE} className="col" style={{ flex: "none", alignItems: "center", whiteSpace: "nowrap", ...ON_SLAB, padding: `4px ${RUN_SLAB * 1.5}px`, pointerEvents: "auto" }}>
+      <div {...tip} data-run-line={RUN_LINE} className="row" style={{ flex: "none", alignItems: "center", gap: 10, whiteSpace: "nowrap", ...ON_SLAB, padding: `4px ${RUN_SLAB * 1.5}px`, pointerEvents: "auto" }}>
         <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-lg)", lineHeight: 1.2 }}>
           {place}
         </h2>
-        <DarkHere o={props.o} px={16} />
+        <DarkHere o={props.o} px={24} />
       </div>
       <span style={{ flex: "1 1 0px" }} />
     </div>
@@ -646,24 +655,17 @@ export function RunHead(props: { readonly o: Observation; readonly x: number; re
 }
 
 /**
- * What the dark does in this act, under its name on its map: the dark's sign as a foe's plate draws it here, and one line.
- * 2026-12-23, a fresh player: "Light changes its meaning between the acts without a word."
+ * The dark's sign beside the act's name on its map, and in its tooltip what the dark does in this act. 2026-12-23, a fresh
+ * player: "Light changes its meaning between the acts without a word." As asked the same evening: one sign and no sentence.
  */
 export function DarkHere(props: { readonly o: Observation; readonly px: number }) {
   const { o, px } = props;
   const place = placeOfAct(o.run.act);
-  const { ravenous } = courseTuning(playedGame(o));
+  const line = darkLine(place, courseTuning(playedGame(o)).ravenous);
+  const tip = useTip({ title: "The dark", line }, { focusable: false });
   return (
-    <span data-dark-here={place} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontFamily: "var(--font-body)", fontSize: px, lineHeight: 1.25, textTransform: "none", letterSpacing: "normal" }}>
-      <span aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 2, flex: "none" }}>
-        {(["dark", ...DARK_DOES[place]] as const).map((g) => (
-          <Glyph key={g} name={g} size={px + 2} />
-        ))}
-        {place === "salt" && ravenous}
-      </span>
-      <span data-words="rules">
-        <Named text={darkLine(place, ravenous)} />
-      </span>
+    <span {...tip} data-dark-here={place} role="img" aria-label={`The dark. ${line}`} style={{ display: "inline-flex", flex: "none", padding: 6, margin: -6 }}>
+      <Glyph name="dark" size={px} />
     </span>
   );
 }
@@ -719,7 +721,7 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
   const raising = raisingIn(m), pace = usePace(), strikes = useMemo(() => (raising === null || pace === 0 ? null : { of: raising, lead: BLOW * pace }), [raising, pace]);
   useStone(true);
   useWayOut(wonWay(places, room));
-  const next = o.next ?? null, healed = m.healed ?? 0, paid = o.paid ?? null, gained = m.gained ?? null, dug = dugOre(gained, paid), way = skip ?? leave;
+  const next = o.next ?? null, healed = m.healed ?? 0, gained = m.gained ?? null, ore = oreWon(gained, o.paid ?? null), way = skip ?? leave;
   // Her pack's tiles lie on the ledge only while there is ore for one, and while one just raised is seen there.
   const { to } = besideHer(props.box), lies = forge.length > 0 || m.raised !== null ? onLedge(o, tiles, m.raised, to - 16) : null;
   // More rows than the ledge holds stand up over it, and it with them; what a raise adds scrolls rather than move a tile.
@@ -732,14 +734,11 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
       <RoomOpens stays />
       <Taken model={m} />
       <HerPlate r={places.plate} hp={o.inner.run.hp} most={o.inner.run.maxHp} healed={healed}>
-        {(healed > 0 || (gained?.gold ?? 0) > 0 || dug.length > 0 || paid !== null) && (
+        {(healed > 0 || (gained?.gold ?? 0) > 0 || ore.length > 0) && (
           <span className="row" style={{ gap: "2px 12px", flexWrap: "wrap" }}>
             {healed > 0 && <Gain glyph="health" n={healed} size={20} font="var(--fs-lg)" says={{ title: "Health", line: healedWords(healed, o.inner.run.maxHp, o.heals) }} attrs={{ "data-healed": String(healed) }} />}
             {gained !== null && gained.gold > 0 && <Gain glyph="gold" n={gained.gold} size={20} font="var(--fs-lg)" says={{ title: "Gold", line: wonGoldWords(gained.gold) }} attrs={{ "data-won-gold": String(gained.gold) }} />}
-            {dug.map((x) => (
-              <Gain key={x.metal} glyph="ore" n={x.n} size={20} font="var(--fs-lg)" metal={x.metal} says={{ title: "Ore", line: dugWords(x.n, x.metal) }} attrs={{ "data-dug": String(x.n), "data-dug-metal": String(x.metal) }} />
-            ))}
-            {paid !== null && <Gain glyph="ore" n={paid.n} size={20} font="var(--fs-lg)" metal={paid.metal} says={{ title: "Ore", line: paidWords(paid.says) }} attrs={{ "data-paid": "", "data-pay": String(paid.n) }} />}
+            {oreGains(ore, "var(--fs-lg)")}
           </span>
         )}
       </HerPlate>

@@ -12,9 +12,10 @@ import { tideCards } from "../../content/cards/tide.ts";
 import { wingCards } from "../../content/cards/wing.ts";
 import { wickOf } from "../../mechanics/wick.ts";
 import type { MothObs, Shape } from "../engine.tsx";
-import { actorOf, rowOf } from "../beats.tsx";
+import { actorOf, buriedIn, burnsDown, rowOf } from "../beats.tsx";
 import { FELT_MS, comersWith, fallBy, felledByBlow } from "../fell.ts";
 import { deedOf } from "../road/deed.ts";
+import { TAKEN_MS } from "../pace.ts";
 import { HEAVY, holdOf } from "../skin/heft.ts";
 import { BEACON, aimsOf, say, struckOf } from "../skin/light.ts";
 import { HUSHED, HUSH_MS, TORN_MS } from "../skin/quake.ts";
@@ -22,6 +23,8 @@ import { COMES, fromTheSea } from "../skin/rise.ts";
 import { HURT } from "../skin/tells.ts";
 import { enemyId, marksOf, weightOf } from "../table.tsx";
 import { comesIn, helpedIn } from "../rises.tsx";
+import { GOES_MS } from "../taken.ts";
+import { LANDS, TURNS } from "../turning.ts";
 import { deedAsks } from "./answers.ts";
 import { biteOf } from "./bites.ts";
 import { COMING } from "./blows.ts";
@@ -214,7 +217,7 @@ function moved(e: Event<"cardMoved">, within: Within): Ask[] {
   const k = Math.max(0, alike.indexOf(e));
   if (e.to === "exhausted") return [{ sound: "card.burn", gain: -Math.min(6, 2 * k), after: Math.min(240, 60 * k) }];
   if (e.to === "habits") return [{ sound: "habit" }];
-  if (e.to === "taken") return [{ sound: "card.gulp", rate: semitones(-2 * k), gain: -2 * k, after: 90 * k }];
+  if (e.to === "taken") return buriedIn(e, within) ? [] : [{ sound: "card.gulp", rate: semitones(-2 * k), gain: -2 * k, after: 90 * k }];
   if (e.to === "hand" && e.from !== "resolving") return [{ sound: "card.draw", rate: semitones(Math.min(9, k)), gain: -Math.min(3, k / 2) }];
   if (e.from === "hand" && e.to === "discard") return k > 5 ? [] : [{ sound: "card.drop", rate: semitones(-k), gain: -k, after: 38 * k }];
   return [];
@@ -249,6 +252,24 @@ const isBoss = (foe: string | null): boolean => foe !== null && weightOf(foe) ==
 /** A foe going down into the sea, and its own voice with it. */
 const falls = (foe: string | null, after = 0): Ask[] => [{ sound: "foe.falls" } as const, ...(foe === null ? [] : call(foe, -5, GOING))].map((a) => (after === 0 ? a : { ...a, after }));
 
+/** When what is taken on a page gets to where it is kept, as the page sends it there (turning.ts, taken.ts), in ms at the plain speed; null where nothing flies. */
+function landsAt(at: At): number | null {
+  const view = at.level === "off" ? undefined : at.before?.screen.view;
+  return view === "reward" ? LANDS * TURNS.flies : view === "study" ? TURNS.sews + LANDS * TURNS.flies : view === "fence" ? LANDS * GOES_MS : null;
+}
+/** Something taken: it is lifted, and heard for what it is as it lands. */
+function taken(lift: Ask, is: Ask, at: At): Ask[] {
+  const lands = landsAt(at);
+  return lands === null ? [is] : [lift, { ...is, after: Math.round(lands) + (is.after ?? 0) }];
+}
+/** What a fight paid is heard one by one as it gets to the boat (taken.ts `pour`), and so is what a shop gives for a light. */
+const poured = (at: At): boolean => at.level !== "off" && (at.before?.screen.view === "fence" || (fightOf(at.before) !== null && at.obs?.screen.view === "reward"));
+/** A foe's mark by its name, as a page has it. */
+const marked = (o: MothObs | null | undefined, uid: number, mark: string): boolean => marksOf(o ?? null, uid).some((m) => m.id === mark);
+/** The hit that puts the Albatross out of your reach: its wings are heard to come open. */
+const takesWing = (e: Event<"hit">, within: Within, at: At): boolean =>
+  e.target.unit === "enemy" && marked(at.before, e.target.uid, "wing") && marked(at.obs, e.target.uid, "aloft") && within[0] !== undefined && flat(within[0]).findLast((x) => x.e === "hit" && x.target.unit === "enemy" && x.amount - (x.taken ?? 0) > x.absorbed) === e;
+
 function ofEvent(e: GameEvent, within: Within, at: At, seen: readonly Beat[]): Ask[] {
   switch (e.e) {
     case "hit": {
@@ -258,11 +279,12 @@ function ofEvent(e: GameEvent, within: Within, at: At, seen: readonly Beat[]): A
       return [
         ...(e.absorbed <= 0 || foeOf(e.target.uid, at) !== PLANKED ? blow(e, within, at, heft) : [...blow(e, within, at, heft).filter((s) => s.sound !== "blow.held"), { sound: "planks.off", rate: semitones(3 - Math.min(8, e.absorbed / 3)) } as const]),
         ...(fell === null || isBoss(foeOf(e.target.uid, at)) ? [] : [...falls(foeOf(e.target.uid, at), FELT_MS), ...ends(fell, within, at, CHORD_MS)]),
+        ...(takesWing(e, within, at) ? [{ sound: "wings.open", after: 90 } as const] : []),
       ];
     }
     case "hp":
       if (e.cause === "heal") return e.delta > 0 ? [{ sound: "heal" }] : [];
-      return [...(e.cause === "bleeding" ? [{ sound: "bleed.toll" } as const] : []), ...low(e, at)];
+      return [...(e.cause === "bleeding" ? [{ sound: burnsDown(e) ? "wax.sinks" : "bleed.toll" } as const] : []), ...low(e, at)];
     case "block":
       if (e.delta <= 0) return [];
       if (e.unit.unit === "enemy" && foeOf(e.unit.uid, at) === PLANKED) return [{ sound: "planks.on", rate: semitones(3 - Math.min(8, e.after / 6)) }];
@@ -278,22 +300,23 @@ function ofEvent(e: GameEvent, within: Within, at: At, seen: readonly Beat[]): A
       if (blockOf(within, "encounterStart") !== null && isBoss(fightOf(at.obs)?.enemies[0]?.enemy ?? null)) return [];
       return [{ sound: "card.shuffle", gain: e.from === "deck" ? -6 : 0 }];
     case "cardGained":
-      return [{ sound: JUNK.has(e.def) ? "card.shadow" : "card.gain" }];
+      return taken({ sound: "card.draw" }, { sound: JUNK.has(e.def) ? "card.shadow" : "card.gain" }, at);
     case "cardUpgraded":
-      return [{ sound: "card.better" }];
+      return at.before?.screen.view === "study" && landsAt(at) !== null ? taken({ sound: "card.better" }, { sound: "card.stow" }, at) : [{ sound: "card.better" }];
     case "cardRemoved":
       // A fight's own cards go with the fight, unheard.
-      return fightOf(at.before) === null ? [{ sound: "card.gone" }] : [];
+      return fightOf(at.before) === null ? taken({ sound: "card.draw" }, { sound: "card.gone", after: -60 }, at) : [];
     case "relic":
-      return [{ sound: "relic" }];
+      return taken({ sound: "take.up" }, { sound: "relic" }, at);
     case "gold":
-      return e.delta === 0 ? [] : [{ sound: e.delta > 0 ? "gold.in" : "gold.out" }];
+      return e.delta === 0 || (e.delta > 0 && poured(at)) ? [] : [{ sound: e.delta > 0 ? "gold.in" : "gold.out" }];
     case "intent":
       return e.hesitate && blockOf(within, "play") !== null ? [{ sound: "hush" }] : [];
     case "mech":
       // A room of the Nautilus lights up: each one deeper in is a note higher.
       if (e.by === "foes" && e.ev === "learns") return [{ sound: "foe.learns", rate: semitones([0, 5, 7, 12, 17, 19, 24][Math.min(6, e.n - 1)]!), gain: -Math.min(4, e.n - 1), after: 60 }];
       if (e.by === "foes" && e.ev === "steals") return [{ sound: "card.draw", rate: semitones(-5) }];
+      if (e.by === "foes" && e.ev === "buries") return [{ sound: "card.draw", rate: semitones(-5) }, { sound: "card.buried", after: TAKEN_MS }];
       if (e.by === "foes") return e.ev === "locks" ? [{ sound: "lock.shut" }] : e.ev === "opens" ? [{ sound: "lock.open", dip: 3 }] : [];
       if (e.by !== "wick") return [];
       return e.ev === "carried" ? [{ sound: "lantern.carried", dip: 4 }] : e.ev === "catch" ? caught(e, within, at) : [];
@@ -304,10 +327,13 @@ function ofEvent(e: GameEvent, within: Within, at: At, seen: readonly Beat[]): A
     }
     case "defeated": {
       const foe = foeOf(e.enemy, at);
+      if (e.how === "fled" && marked(at.before, e.enemy, "hatches")) return [{ sound: "egg.opens", real: true }];
       // A keeper that comes back as something else has not fallen yet: its great fall is for the fight's end.
       if (isBoss(foe) && fightOf(at.obs) === null) return [{ sound: "keeper.falls", dip: 10, alone: 4000 }];
       return felledByBlow(e, within) && !isBoss(foe) ? [] : [...falls(foe), ...ends(e, within, at, 300)];
     }
+    case "turnStarted":
+      return (fightOf(at.obs)?.enemies ?? []).some((x) => marked(at.obs, x.uid, "wave") !== marked(at.before, x.uid, "wave") && marked(at.before, x.uid, "wave") !== marked(at.before, x.uid, "tide")) ? [{ sound: "tide.turns", real: true }] : [];
     case "encounterStarted":
       return [{ sound: (fightOf(at.obs)?.enemies ?? []).some((x) => weightOf(x.enemy) !== "medium") ? "fight.hard" : "fight.begins", dip: 4 }];
     case "day":

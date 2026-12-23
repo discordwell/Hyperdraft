@@ -41,24 +41,23 @@ const MOST = 6;
 type Count = "health" | "gold" | `ore:${number}`;
 type Kind = { readonly to: Count; readonly n: number; /** Its mark on the page. */ readonly mark: string };
 
-/** The ore a fight dug, by metal: what it put in the run less what the map's fight paid on top (`DelveObs.paid`), which has a mark of its own. */
-export const dugOre = (gained: Gained | null, paid: DelveObs["paid"]): Gained["ore"] =>
-  (gained?.ore ?? []).flatMap((x) => {
-    const n = x.n - (paid != null && paid.metal === x.metal ? paid.n : 0);
-    return n > 0 ? [{ metal: x.metal, n }] : [];
-  });
+/** The ore a won fight put in the run, one sum a metal (2026-12-23): `paid`, the part of it the map's fight paid on top of what was dug (`DelveObs.paid`), and that part alone where the page knows no more. */
+export type OreWon = { readonly metal: number; readonly n: number; readonly paid: number };
+export function oreWon(gained: Gained | null, paid: DelveObs["paid"]): readonly OreWon[] {
+  const all = (gained?.ore ?? []).map((x) => ({ ...x, paid: paid != null && paid.metal === x.metal ? paid.n : 0 }));
+  return paid == null || all.some((x) => x.metal === paid.metal) ? all : [...all, { metal: paid.metal, n: paid.n, paid: paid.n }];
+}
 
 type Won = Pick<Model, "gained" | "healed" | "obs">;
 /** What comes in on a page, in the order of its marks; nothing on any page but a won fight's reward. */
 function kindsOf(m: Won): readonly Kind[] {
   const s = m.obs?.inner.screen, gained = m.gained ?? null;
   if (m.obs == null || gained === null || s?.view !== "reward" || s.opening === true) return [];
-  const paid = m.obs.paid ?? null, healed = m.healed ?? 0;
+  const healed = m.healed ?? 0;
   return [
     ...(healed > 0 ? [{ to: "health", n: healed, mark: "[data-healed]" } as const] : []),
     ...(gained.gold > 0 ? [{ to: "gold", n: gained.gold, mark: "[data-won-gold]" } as const] : []),
-    ...dugOre(gained, paid).map((x) => ({ to: `ore:${x.metal}`, n: x.n, mark: `[data-dug-metal="${x.metal}"]` }) as const),
-    ...(paid === null ? [] : [{ to: `ore:${paid.metal}`, n: paid.n, mark: "[data-paid]" } as const]),
+    ...oreWon(gained, m.obs.paid ?? null).map((x) => ({ to: `ore:${x.metal}`, n: x.n, mark: `[data-won-metal="${x.metal}"]` }) as const),
   ];
 }
 
@@ -116,7 +115,7 @@ export function nextDealtSounds(from: Model, to: Model): readonly SoundAsk[] | n
 
 const REWARD = '[data-region="reward"]';
 /** The marks of what the fight gave: what flies leaves from them, so they are there first. */
-const MARKS = "[data-healed],[data-won-gold],[data-dug-metal],[data-paid],[data-next-fight]";
+const MARKS = "[data-healed],[data-won-gold],[data-won-metal],[data-next-fight]";
 const OFFERED = `:is(${REWARD}>[data-zone="reward"],${REWARD}>[data-region="options"])`;
 /**
  * The page's things as they come: its words and marks at once, each card dealt off the pack on her belt one after another,

@@ -70,6 +70,23 @@ it("leaves a card's place faint until the card is home", () => {
   expect(drawn(3)).not.toContain("opacity:0.35");
 });
 
+// Regression (Mothlight, 2026-12-23): a tap on a card that could not be paid for said why, and the card itself was read nowhere.
+it("reads a card large over the row while a finger has its words open, and raises it beside the others for the mouse's", () => {
+  const cards: HandCard[] = Array.from({ length: 12 }, (_, i) => ({ uid: i + 1, face: face(i + 1), ways: [], why: "It costs 1, and you have none." }));
+  const on = { isConnected: true, closest: () => ({ dataset: { handCard: "5" } }) } as unknown as HTMLElement;
+  const read = (by: "touch" | "mouse", up: number | null = null) => {
+    tips.show(tips.id(), { title: "Card 5", line: "It costs 1, and you have none." }, on, true, on, { by });
+    const html = markup({ cards, up });
+    tips.clear();
+    return { peek: /data-peek-of="(\d+)"/.exec(html)?.[1], raised: /data-raised="(\d+)"/.exec(html)?.[1] };
+  };
+  expect(read("touch")).toEqual({ peek: "5", raised: undefined });
+  expect(read("mouse")).toEqual({ peek: "5", raised: "5" });
+  // One that is up stays where the finger holds it.
+  expect(read("touch", 5)).toEqual({ peek: "5", raised: "5" });
+  expect(markup({ cards })).not.toContain("data-peek");
+});
+
 // Regression (Moult, 2026-12-23): a card a second press plays is an answer while it is up, and an answer said nowhere that it
 // was up, so it was lifted without its sound, and nothing that looks for the lifted card found it.
 it("says of the card that is up that it is, though a second press on it plays it", () => {

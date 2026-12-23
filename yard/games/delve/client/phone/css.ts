@@ -14,7 +14,7 @@ import { TAP } from "./rect.tsx";
 const WORD_CSS = `[data-form="phone"] .kw:not(.kw-in, .kw-link) { position: relative; } [data-form="phone"] .kw:not(.kw-in, .kw-link)::after { content: ""; position: absolute; inset: -14px -6px; } [data-form="phone"] [data-opening-lines=""] .kw::after { bottom: 0; } [data-form="phone"] [data-opening-lines="morning"] .kw::after { bottom: -28px; } [data-form="phone"] [data-under-name] .kw { pointer-events: none; } [data-form="phone"] [data-under-name] .kw::after { inset: 4px -2px -12px; pointer-events: auto; } [data-pair-says="finger"] .kw { pointer-events: auto; }`;
 
 export const PHONE_CSS = [
-  `[data-form="phone"] :is([data-kit-taken], [data-slept], [data-healed], [data-won-gold], [data-dug-metal], [data-paid], [data-gave-much], [data-count], [data-stat]) { min-height: ${TAP}px; min-width: ${TAP}px; justify-content: center; box-sizing: border-box; }`,
+  `[data-form="phone"] :is([data-kit-taken], [data-slept], [data-healed], [data-won-gold], [data-won-ore], [data-gave-much], [data-count], [data-stat]) { min-height: ${TAP}px; min-width: ${TAP}px; justify-content: center; box-sizing: border-box; }`,
   // The forge's head never shrinks under its words: its least height stood in for its words' own in a short panel, and
   // its line lay over the first raise (verify-r1).
   `[data-form="phone"] [data-region="forge"] > [role="img"] { min-height: ${TAP}px; flex: none; }`,

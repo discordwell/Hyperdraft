@@ -1,6 +1,6 @@
 // Voxel coverage, geometry, contrast and the shell's contracts.
 import { monolith } from "../skin/cards.ts";
-import { construction, farHit, guardStone, implement, tiers } from "../skin/equipment.ts";
+import { construction, farHit, implement, tiers } from "../skin/equipment.ts";
 import { panel } from "../skin/story.ts";
 import { figure } from "../skin/cast.ts";
 import { room, section } from "../skin/rooms.ts";
@@ -121,11 +121,11 @@ describe("the glyphs", () => {
     expect(Object.values(glyphs).map((g) => g.title)).not.toContain("Block");
   });
 
-  // Packet section 8: a falling pick-head for a hit, three stones for Guard, a horn for the call, a shut eye for an
+  // Packet section 8: a falling pick-head for a hit, the plate's shield for Guard, a horn for the call, a shut eye for an
   // intent the dark hides.
   it("draws the intents as the packet gives them, each in an ink of its own", () => {
     expect(coloursIn(glyphs.hit.svg)).toContain(INK.hit);
-    expect(glyphs.guard.svg.split(`fill="${INK.guard}"`).length - 1).toBe(3);
+    expect(coloursIn(glyphs.guard.svg)).toContain(INK.guard);
     expect(coloursIn(glyphs.arrive.svg)).toContain(INK.gold);
     expect(coloursIn(glyphs.unread.svg)).toContain(INK.unread);
     expect(glyphs.unread.svg).not.toMatch(/\?|<text/);
@@ -321,7 +321,6 @@ describe("the drawings made in code", () => {
   });
 
   it("uses the equipment projections in the marks, at the shell's glyph size", () => {
-    expect(glyphs.guard.svg.split(guardStone().paths())).toHaveLength(4);
     expect(glyphs.far.svg).toContain(farHit().paths());
     expect(glyphs.stands.svg).toContain(monolith(INK.slateLight).paths());
     expect(glyphs.tier.svg).toContain(tiers().paths());
@@ -453,6 +452,12 @@ describe("the skin", () => {
       console.log("LN9", name, report);
       expect(failed, name+" "+report).toBe(false);
     });
+  });
+
+  // As asked, 2026-12-23: Guard has one sign. Three cubes stood over the foe who would gain it, and a shield on his plate once he had it.
+  it("draws Guard over a head as the shield a plate holds it in", () => {
+    const shield = /viewBox="0 0 24 26"[^>]*>\s*<path d="(M[^"]+Z)" style={{ fill: "currentColor"/.exec(readFileSync(new URL("../../../../packages/shell/src/ui/plate/PlateParts.tsx", import.meta.url), "utf8"))![1]!;
+    expect(glyphs.guard.svg).toContain(shield);
   });
 
   // T7 r9 p1 fixer, 2026-12-11 (looker-screen 2; L74): a plate's chips took the plate's own ink, so the Guard shield (the

@@ -16,7 +16,7 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
-import { tierName } from "../../mechanics/course/words.ts";
+import { levelName } from "../../mechanics/course/words.ts";
 import { TIER_NAMES } from "../../mechanics/types.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
@@ -124,7 +124,7 @@ describe("a card's next tier", () => {
         const truth = faceOf({ ...cardIn(up, uid), upgrade: null }, uid, up);
         expect(next!.face, `${c.name} at ${t}`).toEqual(truth.face);
         expect(next!.said.line, `${c.name} at ${t}`).toBe(truth.said.line);
-        expect(next!.said.title).toBe(`${c.name}, raised to ${tierName(t + 1)}`);
+        expect(next!.said.title).toBe(`${c.name}, raised to ${levelName(t + 1)}`);
       }
     }
   });

@@ -1,7 +1,7 @@
 // What delve gives the shell's in-game wiki (packages/shell/src/game.ts `WikiParts`, `upgradesOf`, `TutorialStep`; the
 // YARD kit's design 2.2 and 2.5, GRAMMAR.md): its cards' faces as its own pages draw them (`cardFace`, and each card's
-// faces a tier up, `upgradesOf`), the fight as a refused action's Why sends it (`why`), the first fight's guide
-// (`tutorial`). The page each of its own things opens is things.tsx's.
+// faces a tier up, `upgradesOf`), their pictures for the built wiki (`cardPicture`), the fight as a refused action's Why
+// sends it (`why`), the first fight's guide (`tutorial`). The page each of its own things opens is things.tsx's.
 
 import type { CardDef, Observation } from "../../../packages/core/src/index.ts";
 import type { CardFace, TutorialSeen, TutorialStep, WhyState } from "../../../packages/shell/src/game.ts";
@@ -18,6 +18,9 @@ import { sayFor } from "./phone/words.tsx";
 import type { HintId, Model, Shape } from "./shape.tsx";
 import { CONTROL } from "./shape.tsx";
 import { pinnedOf } from "./skin.tsx";
+import { pictured } from "./skin/still.ts";
+import { TAKES } from "./skin/takes.ts";
+import type { Raster } from "./skin/voxels.ts";
 import { wordsNow } from "./face-words.ts";
 import { encounterOf, pageObs, playedGame, windowGlyph } from "./table.tsx";
 
@@ -47,6 +50,15 @@ export function cardFace(id: string): CardFace | null {
 export function cardFaceAt(id: string, tier: number, held: readonly string[] = []): CardFace | null {
   const def = defOf(game, id);
   return def === undefined ? null : packFace(game, def, tier, held);
+}
+
+/** A card's picture as its face wears it (skin/still.ts), for the wiki's pages; null for one with none yet, which shows its sign there too. */
+export function cardPicture(id: string, w: number, h: number): Raster | null {
+  if (TAKES[id] === undefined) return null;
+  for (const parts = pictured(id, w, h);;) {
+    const next = parts.next();
+    if (next.done) return next.value;
+  }
 }
 
 /**

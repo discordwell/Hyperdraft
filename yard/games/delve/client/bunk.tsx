@@ -27,7 +27,6 @@ import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { NIGHT_ACT, burnsWith } from "../mechanics/course/bunk.ts";
-import { metalName } from "./bar.tsx";
 import { besideHer, hersIn } from "./frame/herself.tsx";
 import { OverPage } from "./frame/over.tsx";
 import { WALL, overBelt } from "./frame/room.ts";
@@ -46,7 +45,7 @@ import { Bunkhouse, useNightAhead } from "./skin/theatre.tsx";
 import { GOES, Morning, NightPasses, mended, raisedIn, rises } from "./nightfall.tsx";
 import { useReplayed } from "./replayed.ts";
 import { raisesFrom } from "../mechanics/course/forge.ts";
-import { NEVER_RAISED, neverRaised, numberWord } from "../mechanics/course/words.ts";
+import { NEVER_RAISED, neverRaised, numberWord, raiseName } from "../mechanics/course/words.ts";
 import { faceOf, playedGame, raisedTier } from "./table.tsx";
 import { Alike, DeckOut, TAKE_OUT_WORDS, eachForFire } from "./takeout.tsx";
 import type { Faced } from "./table.tsx";
@@ -106,7 +105,7 @@ const KEPT = ["No higher in this act", "As high as it goes", "The forge can't ra
 function staysAs(c: CardView, o: DelveObs): { readonly why: (typeof KEPT)[number]; readonly line: string } {
   const g = playedGame(o.inner);
   if (g.content.cards[c.card]?.type === "junk" || neverRaised(g, c.card)) return { why: KEPT[2], line: NEVER_RAISED };
-  const now = `It's ${metalName(c.tier)} now`;
+  const now = `It is level ${c.tier} now`;
   return raisesFrom(g, c.card, c.tier).length === 0 ? { why: KEPT[1], line: `${now}, and it goes no higher.` } : { why: KEPT[0], line: `${now}, and it goes no higher in this act.` };
 }
 
@@ -138,17 +137,17 @@ export function workLine(work: NightWork, o: DelveObs, cards: number): string {
   const g = playedGame(o.inner);
   const never = [...new Set(o.inner.run.deck.filter((c) => neverRaised(g, c.card)).map((c) => c.name))];
   const not = never.length === 0 ? "" : ` The forge can't raise ${never.join(" or ")}.`;
-  return cards > 0 ? `Pick a card below ${metalName(top)}. It goes up a level, for no ore. You get no sleep.${not}` : `No card in your deck can go higher here.${not}`;
+  return cards > 0 ? `Pick a card below level ${top}. It goes up a level, for no ore. You get no sleep.${not}` : `No card in your deck can go higher here.${not}`;
 }
 
 /** The heading over the list of cards to raise. */
 export const LIST_LINE = "Pick the card you raise.";
 
 /** A listed card's tooltip: what a press does to it. */
-export const pickWords = ({ card: c, to }: RaisedCard): { readonly title: string; readonly line: string } => ({ title: `Raise ${c.name} to ${metalName(to.tier)}`, line: "It costs no ore. You get no sleep." });
+export const pickWords = ({ card: c, to }: RaisedCard): { readonly title: string; readonly line: string } => ({ title: raiseName(c.name, to.tier), line: "It costs no ore. You get no sleep." });
 
 /** What a night spent on a card did, once it is done; `n`: how many copies burned. */
-export const spentWords = (work: NightWork, c: CardView, n = 1): string => (work === "sit" ? `You raised ${c.name} to ${metalName(c.tier)}.` : n > 1 ? `You burned ${numberWord(n)} copies of ${c.name}.` : `You burned ${c.name}.`);
+export const spentWords = (work: NightWork, c: CardView, n = 1): string => (work === "sit" ? `You raised ${c.name} to level ${c.tier}.` : n > 1 ? `You burned ${numberWord(n)} copies of ${c.name}.` : `You burned ${c.name}.`);
 
 /** The messages that open a night's list, pick a card to raise, and shut a list with the night still to spend. */
 export const openNight = (work: NightWork): Msg => ({ t: "night", open: work });

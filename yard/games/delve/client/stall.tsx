@@ -39,7 +39,7 @@ import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { cardPage } from "../../../packages/shell/src/wiki/pages.ts";
-import { cardText, tierName } from "../mechanics/course/words.ts";
+import { cardText, levelName } from "../mechanics/course/words.ts";
 import type { Change } from "./event.ts";
 import { Card, OFFERS } from "./card.tsx";
 import { useDragged } from "./course.tsx";
@@ -353,7 +353,7 @@ export function inMetal(c: CardFaceView, tier: number, o: Observation): CardFace
   const g = playedGame(o);
   const def = g.content.cards[c.card];
   const text = def === undefined || tier === c.tier ? null : cardText(g, def, tier, o.run.relics.map((r) => r.relic));
-  return text === null ? c : { ...c, tier, text, upgrade: null, tierMark: { word: c.tierMark.word === null ? null : tierName(tier), plus: c.tierMark.plus + tier - c.tier } };
+  return text === null ? c : { ...c, tier, text, upgrade: null, tierMark: { word: c.tierMark.word === null ? null : levelName(tier), plus: c.tierMark.plus + tier - c.tier } };
 }
 
 /** How one of hers stands: at rest, lit for the card held, dark for it, or traded. `gold`: what the card held needs on top for it. */
@@ -817,7 +817,7 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
       </div>
       <div className="col" {...shut} style={{ flex: "none", width: l.pack.w, alignItems: "center", justifyContent: "center", gap: 0, position: "relative" }}>
         {/* Why a card of the pack trades for nothing stands in the caption's room, by the card. */}
-        {t.line === null ? <Caption of="data-pack-caption" text="Your pack" line="Leave a card on the cart and take one of the same rarity. It comes in your card's metal." /> : <Why text={t.line} />}
+        {t.line === null ? <Caption of="data-pack-caption" text="Your pack" line="Leave a card on the cart and take one of the same rarity. It comes at your card's level." /> : <Why text={t.line} />}
         <div className="col" style={{ gap: 0, width: "100%", maxHeight: l.pack.h }}>
           <div ref={list} data-zone={ZONE.hand} {...leave} style={{ display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${STRIP.wide}px, 1fr))`, gridAutoRows: "max-content", gap: PACK_GAP, padding: PACK_GAP, flex: "0 1 auto", minHeight: 0, overflowY: "auto", overflowX: "hidden" }}>
             {pack.map((k) => (

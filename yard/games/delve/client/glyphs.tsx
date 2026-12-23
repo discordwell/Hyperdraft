@@ -3,7 +3,7 @@
 // legibility at the smallest chip size.
 import { forge, monolith } from "./skin/cards.ts";
 import { courseStone } from "./skin/rooms.ts";
-import { construction, crossed, cuttingEdge, farHit, guardStone, implement, tiers, whetted } from "./skin/equipment.ts";
+import { construction, crossed, cuttingEdge, farHit, implement, tiers, whetted } from "./skin/equipment.ts";
 import { Raster } from "./skin/voxels.ts";
 import type { GlyphName } from "./shape.tsx";
 import { INK, RUN } from "./skin.tsx";
@@ -12,12 +12,8 @@ function miniature(r: Raster) {
   return `<svg width="24" height="24" viewBox="0 0 ${r.w} ${r.h}" shape-rendering="crispEdges">${r.paths()}</svg>`;
 }
 
-function guard() {
-  const block = guardStone();
-  return [[0,12],[12,12],[6,0]].map(([x,y]) =>
-    `<svg x="${x}" y="${y}" width="12" height="12" viewBox="0 0 ${block.w} ${block.h}" shape-rendering="crispEdges">${block.paths()}</svg>`
-  ).join("");
-}
+/** The shield a plate holds her Guard in (the shell's BlockShield), the one sign of Guard everywhere (as asked, 2026-12-23). */
+const guard = (): string => `<g transform="translate(0.9 0.2) scale(0.92)">${inked("M12 1L22 5V12C22 18 17.5 22.5 12 25C6.5 22.5 2 18 2 12V5Z", INK.guard)}</g>`;
 
 function lampstone() {
   const r = new Raster(18,18);
@@ -72,7 +68,6 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // ---- intents and a hit's words ----
   // A pick's head coming down: a wedge with a notch.
   hit: { svg: inked(PICK_HEAD, INK.hit), title: "Hit" },
-  // A wall of three stones.
   guard: { svg: guard(), title: "Guard" },
   rise: { svg: keyed("M4.2 10.8L12 3L19.8 10.8", INK.moss) + keyed("M4.2 19.2L12 11.4L19.8 19.2", INK.moss), title: "Rise" },
   // The fang: the caves' things, starved in the dark.
@@ -83,8 +78,9 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   batter: { svg: block(12, 2.4, 9.6, 9, INK.stone) + block(12, 12.6, 9.6, 9, INK.stone) + line("M15 3.6L17.4 8.4L15.4 12.6L17.8 18", 1.4, INK.key) + line("M1.8 7.2L6 12L1.8 16.8M6 7.2L10.2 12L6 16.8", 2.2, INK.hit), title: "Batters walls" },
   stretch: { svg: block(1.6, 7.2, 6.4, 6.4, INK.stone) + block(8.8, 7.2, 6.4, 6.4, INK.stone) + block(16, 7.2, 6.4, 6.4, INK.stone) + line("M2.4 18.6H21.6", 2.6, INK.hit), title: "Each block of your longest stretch" },
   snap: { svg: line("M20.4 8.4C16 3 7 4 5.4 10.8", 2.2) + line("M2.8 8.2L5.4 11.4L8.6 9", 2.2) + keyed("M4.8 19.2L7.2 15.6L9.6 19.2L12 15.6L14.4 19.2L16.8 15.6L19.2 19.2", INK.hit, 2.2), title: "Snaps back" },
-  // A horn: the call that brings more in (packet section 8).
-  arrive: { svg: miniature(implement("horn")), title: "Arrives" },
+  // A horn: the call that brings more in (packet section 8). As asked (2026-12-23), the one horn of the game, only where a
+  // foe calls others or a room cleared brings them, its number how many come: the health of one on his way wears the heart.
+  arrive: { svg: inked("M1.2 9L4.8 7.8C6 13.2 9 15 12 13.2C14.4 11.7 15 8.4 13.2 4.2L21.6 1.2C24.6 10.2 21.6 18 15 20.7C8.4 23.4 1.8 18 1.2 9Z", INK.gold) + line("M6 19.2L9.6 13.8M15.6 20.4L13.4 11.9", 1.6, INK.key), title: "Calls" },
   // Who sleeps in the rock by the seam (2026-12-23, a first-time player: he and one who comes this turn wore one sign and one number, "only hover tells them apart").
   asleep: { svg: line("M2.4 9.6H12.6L2.4 21.6H12.6", 2.8, INK.rime) + line("M14.4 2.4H21.6L14.4 10.8H21.6", 2.4, INK.rime), title: "Asleep" },
   flee: { svg: block(15.6, 3.6, 7.2, 16.8, INK.unread) + line("M13.2 12H2.4M6.6 7.8L2.4 12L6.6 16.2", 2.2), title: "Flees" },
@@ -138,8 +134,6 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   carried: { svg: solid("M7.2 1.2H16.8V12.6H7.2Z") + line("M3.4 9V18.6H20.6V9", 3.6), title: "Carried off" },
   claim: { svg: solid("M4.8 1.2H19.2V10.8H4.8Z") + line("M6.4 9.6V18M10.4 9.6V21.6M14.4 9.6V20.4M18.1 9.6V16.2M18.6 3.6L22.2 9.6", 3), title: "Taken" },
   boulder: { svg: `<path d="M2.4 22.2L1.2 13.8L4.8 6L11.4 1.8L18.6 3.6L22.8 11.4V22.2ZM5.6 8.6L10 11.4L8.8 20.4L11.4 20.4L12.4 11.4L18.4 5.4L16.6 4.6L11 9.4L6.8 6.8Z" fill="currentColor" fill-rule="evenodd"/>`, title: "Stone" },
-  // A horn, its mouth to the left.
-  horn: { svg: solid("M1.2 4.8L6 3.6L10.2 9.6C13.2 13.2 16.8 13.8 22.8 12.6V16.2C15.6 18.6 9 17.4 4.8 13.2L1.2 12.6Z") + line("M4.2 17.4L1.8 20.4M8.4 19.8L7.2 22.8", 2.2), title: "Calls" },
   // A rock on its way, what it leaves behind it on the right.
   broken: { svg: `<path d="M1.2 7.2H22.8V22.2H1.2ZM10.8 7.2L7.2 12L11.4 15L8.4 22.2H12L15.6 14.4L11.4 11.4L14.4 7.2Z" fill="currentColor" fill-rule="evenodd"/>` + line("M12 1.8V5.4M6 2.4L7.8 5.4M18 2.4L16.2 5.4", 2.2), title: "Broken ground" },
   rolls: { svg: `<path d="M8.4 5.4L14.4 8.4L16.2 14.4L13.2 20.4L7.2 22.2L2.4 18.6L1.2 12L3.6 7.2ZM6.6 10.2L9.6 12.6L8.4 17.4H10.8L12 12L8.4 9Z" fill="currentColor" fill-rule="evenodd"/>` + line("M13.2 3.6H22.8M18 9H22.8M18.6 15H22.8", 2.6), title: "Rolls here" },
