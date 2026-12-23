@@ -149,15 +149,16 @@ export function nextUp(es: EncSim): void {
   drawCards(es, 1);
 }
 
-/** The cards the next one comes from, and how many of them would stop him; null in any other run, and once one has. */
-export function comesNext(es: EncSim): { readonly of: number; readonly stops: number } | null {
+/** The cards the next one comes from, how many of them would stop him, and how many more come up before one could; null in any other run, and once one has. */
+export function comesNext(es: EncSim): { readonly of: number; readonly stops: number; readonly safe: number } | null {
   const piles = es.enc.piles;
   if (!holdsOne(es.game) || piles.hand.some((h) => isJunk(es, h.uid))) return null;
-  const safe = es.enc.turnState.played + piles.hand.length + 1 <= CRISP.safe;
+  const good = (uids: readonly CardUid[]): number => uids.filter((uid) => !isJunk(es, uid)).length;
   const pile = piles.unseen.length > 0 ? piles.unseen : comesBack(es);
-  const from = safe && pile.every((uid) => isJunk(es, uid)) ? [...new Set([...pile, ...comesBack(es)])] : pile;
-  const stops = from.filter((uid) => isJunk(es, uid)).length;
-  return safe && stops < from.length ? { of: from.length - stops, stops: 0 } : { of: from.length, stops };
+  const early = Math.max(0, Math.min(CRISP.safe - es.enc.turnState.played - piles.hand.length, good([...new Set([...pile, ...comesBack(es)])])));
+  if (early === 0 && good(pile) < pile.length) return { of: pile.length, stops: pile.length - good(pile), safe: 0 };
+  const safe = good(pile) < pile.length ? early : Math.max(early, pile.length);
+  return { of: Math.max(good(pile), safe), stops: 0, safe };
 }
 
 /** Whether a card that has come up ends his turn and bursts the cage. */

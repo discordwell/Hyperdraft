@@ -1311,8 +1311,8 @@ export type CageView = {
   readonly giving?: { readonly loud: number; readonly draw: number };
   /** The cards he starts his next turn with, where some come back beside his five (box.ts `nextHand`); absent while none do. */
   readonly nextHand?: number;
-  /** While he holds one card and the next comes up as he plays it (deals.ts `comesNext`): how many cards it comes from, and how many of those are Buffering. */
-  readonly next?: { readonly of: number; readonly stops: number };
+  /** While he holds one card and the next comes up as he plays it (deals.ts `comesNext`): how many cards it comes from, how many of those are Buffering, and how many more come up before Buffering can. */
+  readonly next?: { readonly of: number; readonly stops: number; readonly safe: number };
   /** Cells shut this fight, and the things shut in them. */
   readonly cells: number;
   readonly caged: number;
@@ -1600,10 +1600,10 @@ export function storedSaid({ heads, push }: Pick<NonNullable<CageView["stored"]>
 }
 
 /** What comes up once he plays the one card he holds, and the odds that it stops him (`CageView.next`). */
-export function nextSaid({ of, stops }: NonNullable<CageView["next"]>): string {
+export function nextSaid({ of, stops, safe }: NonNullable<CageView["next"]>): string {
   if (of === 0) return "No card is left to come up this turn.";
   if (stops === of) return "The next card up is Buffering.";
-  if (stops === 0) return of === 1 ? "One card is left to come up, and it isn't Buffering." : `The next card is one of ${of}, and none of them is Buffering.`;
+  if (stops === 0) return safe === 1 ? "The next card isn't Buffering." : `None of the next ${numberWord(safe)} cards is Buffering.`;
   return `The next card is one of ${of}, and ${stops === 1 ? "one of them is" : `${numberWord(stops)} of them are`} Buffering.`;
 }
 
