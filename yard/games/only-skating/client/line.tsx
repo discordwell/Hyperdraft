@@ -889,26 +889,28 @@ const LEAST = 11;
 /**
  * The sizes a landing button writes its numbers at, so that they stay inside it however many figures they have (`wide`:
  * the button's own width). `word`: there is room for "Land" beside what it deals. `before`: there is room for the foe's
- * health now, and not only what is left of it; on a desk that is said at its full size or not at all, as it stands right over it.
+ * health now, and not only what is left of it. `heart`: and for a heart before it, which goes first: "→ 0" beside a heart
+ * read as if his health were missing (2026-12-23, a player at Lord Alabaster). `over`: the sign lies over that health, and says it always.
  */
-export function landSizes(wide: number, deals: number, from: number, to: number, up: number | null, phone: boolean, also = 0, twice = false): { readonly deals: number; readonly word: boolean; readonly leaves: number; readonly before: boolean } {
+export function landSizes(wide: number, deals: number, from: number, to: number, up: number | null, phone: boolean, also = 0, twice = false, over = false): { readonly deals: number; readonly word: boolean; readonly leaves: number; readonly before: boolean; readonly heart: boolean } {
   const figures = (n: number): number => String(n).length * EM.digit;
   const room = wide - (phone ? 10 : 18);
   const flat = isFlat(wide, phone);
   const beside = (phone ? 12 : 16) * EM.land + (phone ? 4 : 7);
   const most = phone ? 11 : 16;
-  const marks = (phone ? 13 : 19) + (up === null ? 0 : phone ? 13 : 20) + (also === 0 || flat ? 0 : phone ? 22 : 36);
+  const glyph = over ? 0 : phone ? 13 : 19;
+  const marks = (up === null ? 0 : phone ? 13 : 20) + (also === 0 || flat ? 0 : phone ? 22 : 36);
   const after = EM.arrow + figures(to) + (up === null ? 0 : figures(up) + (twice ? EM.arrow + EM.digit : 0));
   const em = [...dealt(deals, phone)].reduce((n, c) => n + (/[a-z]/i.test(c) ? EM.letter : EM.digit), 0);
-  const kept = flat ? FLAT_GAP + marks + after * LEAST : 0;
+  const kept = flat ? FLAT_GAP + glyph + marks + after * LEAST : 0;
   const written = (taken: number): number => Math.min(phone ? 15 : 26, Math.floor((room - kept - taken) / em));
   const word = written(beside) >= (phone ? LEAST : 17);
   const size = written(word ? beside : 0);
   const rest = flat ? room - FLAT_GAP - size * em - (word ? beside : 0) : room;
-  const fits = (wants: number): number => Math.min(most, Math.floor((rest - marks) / wants));
-  const both = fits(figures(from) + after);
-  const before = both >= (phone ? LEAST : most);
-  return { deals: size, word, leaves: before ? both : Math.max(LEAST, fits(after)), before };
+  const fits = (wants: number, heart: number): number => Math.min(most, Math.floor((rest - marks - heart) / wants));
+  const all = fits(figures(from) + after, glyph), bare = fits(figures(from) + after, 0);
+  const whole = !over && all >= most, before = over || whole || bare >= LEAST;
+  return { deals: size, word, leaves: Math.max(LEAST, whole ? all : before ? bare : fits(after, glyph)), before, heart: whole || !before };
 }
 
 /** The size of `LETS_OUT`, beside what the landing deals where the sign is flat, else in a row with whoever else goes. */
@@ -1009,7 +1011,7 @@ function LandCollects(props: { readonly of: NonNullable<End["collects"]>; readon
   );
 }
 
-type LandProps = { readonly end: End; readonly then?: EndNumbers | null | undefined; readonly rect: Rect; readonly foeHp: number; readonly name: (uid: number) => string; readonly hp?: number | null; readonly ringed?: boolean; readonly ready?: boolean; readonly phone?: boolean; /** How many words there is room for over it, under what its foe is about to do. */ readonly tags?: number; /** How far over it they stand, where it has no room for them right on its top edge (a phone's, on the stone: over the iron). */ readonly tagsOver?: number; /** A card held can be played on this foe: a press on him, wherever on him, plays it and never ends the turn, so the sign stands back. */ readonly aimed?: boolean; /** Its place among them, the nearest foe first. */ readonly nth?: number };
+type LandProps = { readonly end: End; readonly then?: EndNumbers | null | undefined; readonly rect: Rect; readonly foeHp: number; readonly name: (uid: number) => string; readonly hp?: number | null; readonly ringed?: boolean; readonly ready?: boolean; readonly phone?: boolean; /** How many words there is room for over it, under what its foe is about to do. */ readonly tags?: number; /** How far over it they stand, where it has no room for them right on its top edge (a phone's, on the stone: over the iron). */ readonly tagsOver?: number; /** It lies over its foe's health (a crowd's on a phone), so it says that itself. */ readonly over?: boolean; /** A card held can be played on this foe: a press on him, wherever on him, plays it and never ends the turn, so the sign stands back. */ readonly aimed?: boolean; /** Its place among them, the nearest foe first. */ readonly nth?: number };
 function LandFace(props: LandProps & { readonly fell: boolean; readonly mark: { readonly current: HTMLSpanElement | null } }) {
   const e = props.end;
   const deals = e.deals ?? 0;
@@ -1019,7 +1021,7 @@ function LandFace(props: LandProps & { readonly fell: boolean; readonly mark: { 
   const tip = useTip({ title: `Land on ${props.name(e.foe ?? 0)}: ${whole(deals)} damage`, line: `${e.words}${ult}${took === "" ? "" : ` ${took}.`}${e.goesOn === true ? "" : ` ${afterLine(e, props.hp ?? null)}`}` });
   // Its foe first: a mark never stands at an empty spot (ui/presence.ts). It goes along with it, as its plate and its intent do.
   const arrived = useAlong(FIG.foe(e.foe ?? 0));
-  const phone = props.phone === true;
+  const phone = props.phone === true, over = props.over === true;
   // One that does nothing at all to anybody has no light and no word of praise. Regression (2026-12-23, seen on film: four
   // spins on a line of no points): every sign said ULTIMATE and LAND 0 in the colour of what is worth doing.
   const idle = deals === 0 && e.took.length === 0 && e.letsGo === 0 && e.trick === undefined && !e.wins && !e.brings;
@@ -1027,7 +1029,7 @@ function LandFace(props: LandProps & { readonly fell: boolean; readonly mark: { 
   const lit = ready || props.ringed === true;
   const also = alsoFall(e);
   const twice = e.took.some((x) => x.uid === e.foe && x.twice === true);
-  const size = landSizes(props.rect.w, deals, props.foeHp, leavesAt(e, props.foeHp), upAt(e), phone, also.length, twice);
+  const size = landSizes(props.rect.w, deals, props.foeHp, leavesAt(e, props.foeHp), upAt(e), phone, also.length, twice, over);
   const then = props.then ?? null;
   const thenDeals = then === null || then.deals === null ? undefined : then.deals === UNSURE ? UNSURE : dealt(then.deals, phone);
   const steps = (thenDeals !== undefined && thenDeals !== dealt(deals, phone)) || props.then === null;
@@ -1044,7 +1046,7 @@ function LandFace(props: LandProps & { readonly fell: boolean; readonly mark: { 
   /** What it leaves him at, the health he gets up with and who goes with him, as they are or as the card makes them. */
   const row = { leaves: then?.leaves ?? leavesAt(e, props.foeHp), up: then === null ? upAt(e) : then.up, also: then?.also ?? also.length };
   const known = (n: N | null): number | null => (n === UNSURE ? 0 : n);
-  const fits = then === null ? size : landSizes(props.rect.w, deals, props.foeHp, known(row.leaves) ?? 0, known(row.up), phone, Math.max(also.length, known(row.also) ?? 0), then.down === true && row.up !== null);
+  const fits = then === null ? size : landSizes(props.rect.w, deals, props.foeHp, known(row.leaves) ?? 0, known(row.up), phone, Math.max(also.length, known(row.also) ?? 0), then.down === true && row.up !== null, over);
   /** What a landing the card takes away would have done. */
   const gone: CSSProperties = props.then === null ? { opacity: 0.35 } : {};
   const told = (now: number | null, n: N | null, worse: Worse = "more"): CSSProperties => (now === n ? {} : wouldCome(wayInk(now ?? 0, n ?? 0, worse, ON_PAPER)));
@@ -1084,7 +1086,7 @@ function LandFace(props: LandProps & { readonly fell: boolean; readonly mark: { 
               LETS_OUT
             ) : (
               <>
-                <Glyph name="health" size={phone ? 11 : 15} {...(lit ? { style: ON_LIT } : {})} />
+                {fits.heart && <Glyph name="health" size={phone ? 11 : 15} {...(lit ? { style: ON_LIT } : {})} />}
                 {fits.before && props.foeHp} → <span key={`${row.leaves}${goes}`} {...(goes ? { "data-goes": "" } : {})} style={told(leavesAt(e, props.foeHp), row.leaves)}>{goes ? <Glyph name="falls" size={phone ? 11 : 15} {...(lit ? { style: ON_LIT } : {})} /> : sign(row.leaves)}</span>
                 {row.up !== null && (
                   <span data-up={upAt(e) ?? undefined} style={{ display: "inline-flex", alignItems: "center", gap: phone ? 1 : 2, marginLeft: phone ? 2 : 4, ...told(upAt(e), row.up) }}>
@@ -1127,14 +1129,14 @@ function LandFace(props: LandProps & { readonly fell: boolean; readonly mark: { 
  * Under a foe's health while the line is empty and a card is looked at: the landing that will stand there once it is
  * played, in the same place and the same words, in the light of what is not yet. It is pressed by nothing.
  */
-export function LandComes(props: { readonly then: EndNumbers | null; readonly rect: Rect; readonly foeHp: number; readonly hp: number | null; readonly phone?: boolean }) {
+export function LandComes(props: { readonly then: EndNumbers | null; readonly rect: Rect; readonly foeHp: number; readonly hp: number | null; readonly phone?: boolean; readonly over?: boolean }) {
   const { then, rect, foeHp } = props;
   const phone = props.phone === true;
   if (then === null) return null;
   const n = (x: N, most: number): number => (x === UNSURE ? most : x);
   const deals = n(then.deals ?? 0, 0);
   const also = n(then.also, 0);
-  const size = landSizes(rect.w, deals, foeHp, n(then.leaves, foeHp), then.up === null ? null : n(then.up, foeHp), phone, also, then.down === true && then.up !== null);
+  const size = landSizes(rect.w, deals, foeHp, n(then.leaves, foeHp), then.up === null ? null : n(then.up, foeHp), phone, also, then.down === true && then.up !== null, props.over === true);
   const sign = (x: N): ReactNode => (x === UNSURE ? <Glyph name="unknown" size={phone ? 11 : 15} /> : x);
   const end = { goesOn: then.goesOn === true, wins: then.wins === true, after: sureAfter(then.after), ...(then.own === UNSURE || then.own === 0 ? {} : { own: then.own }) };
   return (
@@ -1150,7 +1152,7 @@ export function LandComes(props: { readonly then: EndNumbers | null; readonly re
         }
         leaves={
           <span style={{ display: "inline-flex", alignItems: "center", gap: phone ? 2 : 4, fontSize: size.leaves }}>
-            <Glyph name="health" size={phone ? 11 : 15} />
+            {size.heart && <Glyph name="health" size={phone ? 11 : 15} />}
             {size.before && foeHp} → <span style={{ color: WOULD_INK }}>{then.goes === true ? <Glyph name="falls" size={phone ? 11 : 15} /> : sign(then.leaves)}</span>
             {then.up !== null && (
               <>
