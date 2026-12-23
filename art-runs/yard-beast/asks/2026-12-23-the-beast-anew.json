@@ -1,0 +1,1055 @@
+{
+ "how": "Today each of the twelve is put together by the game: a painting or an empty plate below, the old painted Beast (`char.player.*.webp`) stood on it, and the rest (doors, cages, the Doorman) drawn in code. Now each is one painting, whole, with nobody pasted on: `today` is the picture as the game shows it now, and the one new thing in it is him. One job a picture, in the order one meets them: 1 to 12 after the win, 13 to 15 the opening. `what` goes to the hand as it is, with `today` for the scene and the place of everything, `also_send` for him, and `hand` for the manner of painting. `stays` and `changes` are for whoever judges it. `keep_out` is for whoever judges the picture and is never sent: a hand often paints what it is told to leave out. `keep_in_px` are boxes [left, top, right, foot] in the picture's own 1672 by 941: every frame of the game, a phone's too, shows all of them, so these things have to be where they are; if one moves, say where to. `he_stands`: the middle between his feet and his height to the top of his hair, in the same pixels.",
+ "save_as": "Save each finished painting as its `file`: WebP, 1672 by 941, about 100 to 250 KB. It takes the place of nothing in the folder: the paintings and plates of today stay there.",
+ "read_by_says": "The change in the code is one table in client/art.tsx and is made when the first painting comes: a painting that is there is shown whole, one that is not leaves today's picture. So they can come one at a time, in any order.",
+ "him": "He is the Beast of the stills: a big squat monster, nearly as wide as he is tall, his head half of him and set straight on his body with no neck. His face is smooth and dark wine purple. Round it stands a ruff of short pointed locks, like a hedgehog's, and over his brow hangs one row of thick blunt locks; behind the ruff his head is bald and round. His mouth goes right across his face, black inside, with seven big square white teeth above, the outer ones standing higher, seven smaller cream ones below, and a thick lower lip. Close above it, well apart, stand two big round white eyes in dark rims, with black pupils that look to the side. A stick of hot pink chalk is stuck in his hair over his right ear, on our left as he faces us. He wears a dark teal suit too small for him: short round sleeves with a torn, lighter edge, trousers that end at the knee in one thin bright turquoise ring, a dark zip with four steel studs, and on his right breast, on our left, a cream patch with four strokes of pink chalk and a fifth across them. His arms are smooth and heavy, thickest below the elbow, with one or two dark spikes there. Each hand has three thick fingers and a thumb, a lilac palm and lilac pads; the fingertips of his right hand, and of that one alone, are dipped in pink chalk. His legs are short and thick, his feet big smooth ovals with three round lilac toes. There is no shaggy fur on his arms, his legs or his body.",
+ "his_colours": {
+  "face, arms, feet": "#743573, in shade #482456",
+  "suit": "#097b77",
+  "rings at his knees, edges in the light": "#72ece0",
+  "palms, pads, toes": "#d9afd8",
+  "chalk, fingertips": "#ff38ad",
+  "upper teeth": "#fffdf0",
+  "lower teeth, patch": "#ffedbf",
+  "mouth, pupils": "#102538",
+  "says": "As the figure is built; the stills show them in the fights' light, cool from behind and warm from the front left. In a scene he takes the scene's light."
+ },
+ "his_size": {
+  "the_doorman": 1.17,
+  "ruth": 0.6,
+  "a_guard": 0.7,
+  "says": "Their heights to the top of the cap or the hair, in his. Ruth's is from the paintings."
+ },
+ "stills": "art-runs/yard-beast/refs/. They are the game's own figure and say his shape, his colours, his face and his hands, never the manner of painting. His hands on the stills in poses are stiffer than a hand that holds something: in the painting the fingers close round the camera and the chalk.",
+ "never": "No scene is thrown away and none is told anew: the scene, the light, the composition and everybody else in it stay; only he is painted right.",
+ "subjects": [
+  {
+   "key": "a3-end",
+   "no": 1,
+   "name": "On every screen",
+   "file": "art-runs/yard-beast/final/gloss/whole.scene.a3-end.webp",
+   "size": [
+    1672,
+    941
+   ],
+   "where": "After the win, the first page and the second, when SCP-3125 is shut in.",
+   "said_over_it": "Everybody, this is SCP-3125. It makes whoever sees it forget it. Let's see it manage all of you at once! / Stop looking at me. / Congratulations! You're famous.",
+   "today": "art-runs/yard-beast/refs/today/a3-end.jpg",
+   "today_is_made_of": [
+    "the plate bg.yard.gate.png",
+    "the old painted Beast (char.player.camattack.webp)",
+    "the cage, SCP-3125 and the screens, drawn in code"
+   ],
+   "in_it_today": "The yard at night. The old Beast at the left in a long step, his camera high in his right hand and his left palm out flat; in the middle SCP-3125, a red eye with five white clawed arms, in a steel cage with a pink tag; at the right a wall of nine screens that all show it, and the striped post of the gate behind.",
+   "stays": "The cage and what is in it, the tag, the nine screens, the striped post, the floodlight and its pool, the fence and the town. He keeps his place, his step, the camera high, the palm out.",
+   "changes": "He is the one of the stills. His mouth open as in beast-face-mouth-open.jpg. The camera is the same cream one, in his pink-tipped hand.",
+   "what": "The yard of the Site at night: a violet sky, one tall floodlight at the left that throws a pool of pale turquoise light on the blue ground, a wire fence with the small lights of a town far behind it, a dark green bank. In the middle stands a cage of thick steel bars with a pink tag on it, and in it a thing like a starfish of five white bent arms with dark claws round one great red eye. At the right a rack of nine screens, three by three, in blue steel frames, every one of them showing the same thing, near or far; behind it a post with yellow and blue stripes. At the left, before the cage, stands the Beast in one long step toward it, leaning back, delighted: his right arm is up over his head with a cream security camera in the hand, its lens on the cage, and his left palm is held out flat at our right, to show everybody what is in there. His mouth is wide open, laughing. He is the Beast of the stills: a big squat monster, nearly as wide as he is tall, his head half of him and set straight on his body with no neck. His face is smooth and dark wine purple. Round it stands a ruff of short pointed locks, like a hedgehog's, and over his brow hangs one row of thick blunt locks; behind the ruff his head is bald and round. His mouth goes right across his face, black inside, with seven big square white teeth above, the outer ones standing higher, seven smaller cream ones below, and a thick lower lip. Close above it, well apart, stand two big round white eyes in dark rims, with black pupils that look to the side. A stick of hot pink chalk is stuck in his hair over his right ear, on our left as he faces us. He wears a dark teal suit too small for him: short round sleeves with a torn, lighter edge, trousers that end at the knee in one thin bright turquoise ring, a dark zip with four steel studs, and on his right breast, on our left, a cream patch with four strokes of pink chalk and a fifth across them. His arms are smooth and heavy, thickest below the elbow, with one or two dark spikes there. Each hand has three thick fingers and a thumb, a lilac palm and lilac pads; the fingertips of his right hand, and of that one alone, are dipped in pink chalk. His legs are short and thick, his feet big smooth ovals with three round lilac toes. There is no shaggy fur on his arms, his legs or his body. Painted as the picture sent for its manner is: dark ink outlines of an even weight, clear flat colours, one soft shade on each thing, every part of the scene whole and sharp to the edges. He is painted in that manner too, not as a model. Wide picture, 16 to 9. Nothing is written on anything.",
+   "hand": "art-runs/yard-beast/final/gloss/panel.intro_1.webp",
+   "also_send": [
+    "art-runs/yard-beast/refs/beast-front.jpg",
+    "art-runs/yard-beast/refs/beast-face-mouth-shut.jpg",
+    "art-runs/yard-beast/refs/pose-camera-high-and-palm-out.jpg",
+    "art-runs/yard-beast/refs/beast-face-mouth-open.jpg"
+   ],
+   "he_stands": {
+    "feet": [
+     330,
+     876
+    ],
+    "tall": 530
+   },
+   "keep_in_px": {
+    "his hand with the camera": [
+     90,
+     195,
+     325,
+     335
+    ],
+    "his head": [
+     228,
+     340,
+     440,
+     555
+    ],
+    "what is in the cage": [
+     745,
+     440,
+     1090,
+     800
+    ],
+    "the screens it is on": [
+     1060,
+     75,
+     1412,
+     240
+    ]
+   },
+   "the_game_writes_over_it": null,
+   "same_scene_as": null,
+   "read_by": "client/art.tsx, one table of whole paintings: key `scene/a3-end`. The file is there: it is shown whole, laid in the frame by `keep_in_px` (client/framing.ts `PAGE_KEPT`). It is not: today's picture.",
+   "keep_out": "Words, letters, numbers. A second Beast, or any of the old one: fur in rags down his arms and legs, shaggy ankles, a fourth finger, a collar, a plain pink patch, a mouth with one row of teeth. A model's shine, plastic, a photograph. Anything of dreams or light: haze, rays, sparkles, a glow or a blur that is not in today's picture. Anybody or anything that is not there today, and anybody moved."
+  },
+  {
+   "key": "a3-end-room-open",
+   "no": 2,
+   "name": "The room left open",
+   "file": "art-runs/yard-beast/final/gloss/whole.scene.a3-end-room-open.webp",
+   "size": [
+    1672,
+    941
+   ],
+   "where": "After the win, the first page, in place of the one before, when he walked away from SCP-3125's room.",
+   "said_over_it": "I left that room's door open behind me. I can't remember why that matters.",
+   "today": "art-runs/yard-beast/refs/today/a3-end-room-open.jpg",
+   "today_is_made_of": [
+    "the plate bg.yard.gate.png",
+    "the old painted Beast (char.player.host.webp), mirrored",
+    "the gatehouse, the door, the fingers and the light, drawn in code"
+   ],
+   "in_it_today": "The yard at night with the gatehouse at the right. Its blue door stands open with a paper taped to it, violet and white light comes out over the ground, and five long white fingers hold the door's post from inside; their shadows lie across the light. The old Beast at the left, mirrored, his camera beside his face and his left thumb up. He looks away from the door.",
+   "stays": "The open door, the light out of it, the fingers on the post and their shadows, the paper (empty: see the_game_writes_over_it), the window, the yard. He keeps his place, his camera, his thumb, and does not see the hand.",
+   "changes": "He is the one of the stills, and no longer mirrored: the chalk in his hair and the patch are on our left, the pink tips on the hand with the camera.",
+   "what": "The yard of the Site at night: a violet sky, one tall floodlight at the left that throws a pool of pale turquoise light on the blue ground, a wire fence with the small lights of a town far behind it, a dark green bank. At the right the wall of the gatehouse, pale green under a flat dark blue roof, with a small barred window, warm light behind it, and a blue steel door in a blue frame under a lamp. The door stands wide open to the right, with a blank cream paper held on it by a strip of tape. Out of the dark violet room comes a cold white light that falls over the ground toward us, and five long bony white fingers have hold of the door post from inside; their long shadows lie in that light. At the left, on the pool of light, stands the Beast facing us, pleased with himself and quite unaware of the hand behind him: his right hand holds a cream security camera up beside his face, on our left, its lens on him, and his left thumb is up before his belly. He is the Beast of the stills: a big squat monster, nearly as wide as he is tall, his head half of him and set straight on his body with no neck. His face is smooth and dark wine purple. Round it stands a ruff of short pointed locks, like a hedgehog's, and over his brow hangs one row of thick blunt locks; behind the ruff his head is bald and round. His mouth goes right across his face, black inside, with seven big square white teeth above, the outer ones standing higher, seven smaller cream ones below, and a thick lower lip. Close above it, well apart, stand two big round white eyes in dark rims, with black pupils that look to the side. A stick of hot pink chalk is stuck in his hair over his right ear, on our left as he faces us. He wears a dark teal suit too small for him: short round sleeves with a torn, lighter edge, trousers that end at the knee in one thin bright turquoise ring, a dark zip with four steel studs, and on his right breast, on our left, a cream patch with four strokes of pink chalk and a fifth across them. His arms are smooth and heavy, thickest below the elbow, with one or two dark spikes there. Each hand has three thick fingers and a thumb, a lilac palm and lilac pads; the fingertips of his right hand, and of that one alone, are dipped in pink chalk. His legs are short and thick, his feet big smooth ovals with three round lilac toes. There is no shaggy fur on his arms, his legs or his body. Painted as the picture sent for its manner is: dark ink outlines of an even weight, clear flat colours, one soft shade on each thing, every part of the scene whole and sharp to the edges. He is painted in that manner too, not as a model. Wide picture, 16 to 9. Nothing is written on anything.",
+   "hand": "art-runs/yard-beast/final/gloss/panel.intro_1.webp",
+   "also_send": [
+    "art-runs/yard-beast/refs/beast-front.jpg",
+    "art-runs/yard-beast/refs/beast-face-mouth-shut.jpg",
+    "art-runs/yard-beast/refs/pose-camera-and-thumb.jpg",
+    "art-runs/yard-beast/refs/beast-thumb.jpg"
+   ],
+   "he_stands": {
+    "feet": [
+     470,
+     800
+    ],
+    "tall": 610
+   },
+   "keep_in_px": {
+    "his hand with the camera": [
+     186,
+     188,
+     359,
+     356
+    ],
+    "his head": [
+     367,
+     212,
+     632,
+     378
+    ],
+    "the fingers round the door": [
+     1018,
+     297,
+     1134,
+     543
+    ],
+    "the door's sign": [
+     1319,
+     275,
+     1505,
+     425
+    ]
+   },
+   "the_game_writes_over_it": "DO NOT REMEMBER, on the paper on the door. Paint the paper empty, its middle at (1412, 350), about 172 by 106, leaning a little with the door.",
+   "same_scene_as": null,
+   "read_by": "client/art.tsx, one table of whole paintings: key `scene/a3-end-room-open`. The file is there: it is shown whole, laid in the frame by `keep_in_px` (client/framing.ts `PAGE_KEPT`). It is not: today's picture.",
+   "keep_out": "Words, letters, numbers. A second Beast, or any of the old one: fur in rags down his arms and legs, shaggy ankles, a fourth finger, a collar, a plain pink patch, a mouth with one row of teeth. A model's shine, plastic, a photograph. Anything of dreams or light: haze, rays, sparkles, a glow or a blur that is not in today's picture. Anybody or anything that is not there today, and anybody moved."
+  },
+  {
+   "key": "a3-end-room-shut",
+   "no": 3,
+   "name": "The room shut",
+   "file": "art-runs/yard-beast/final/gloss/whole.scene.a3-end-room-shut.webp",
+   "size": [
+    1672,
+    941
+   ],
+   "where": "After the win, the third page, when SCP-3125 is shut in.",
+   "said_over_it": "It's small enough to carry now. I've shut it in the one room it's never been in.",
+   "today": "art-runs/yard-beast/refs/today/a3-end-room-shut.jpg",
+   "today_is_made_of": [
+    "the plate bg.yard.gate.png",
+    "the old painted Beast (char.player.host.webp)",
+    "the gatehouse and the door, drawn in code"
+   ],
+   "in_it_today": "The same yard and gatehouse with the door shut: the paper on it, one stroke of pink chalk under the paper, a thin line of white light at its foot. The old Beast stands left of it, turned to it, his camera up in his left hand and his right thumb up.",
+   "stays": "The shut door, its one chalk stroke, the light at its foot, the paper (empty), the window, the yard. He keeps his place, his camera, his thumb.",
+   "changes": "He is the one of the stills. The pink tips are on the hand with the thumb up, not on the one with the camera.",
+   "what": "The yard of the Site at night: a violet sky, one tall floodlight at the left that throws a pool of pale turquoise light on the blue ground, a wire fence with the small lights of a town far behind it, a dark green bank. At the right the wall of the gatehouse, pale green under a flat dark blue roof, with a small barred window, warm light behind it, and a blue steel door in a blue frame under a lamp. The door is shut. A blank cream paper is held on it by a strip of tape, under the paper is one upright stroke of pink chalk, and a thin line of white light shows at the door's foot. Left of the door, on the pool of light, stands the Beast, very pleased: his left hand holds a cream security camera up at our right, its lens on him and the door, and his right thumb is up before his belly. He is the Beast of the stills: a big squat monster, nearly as wide as he is tall, his head half of him and set straight on his body with no neck. His face is smooth and dark wine purple. Round it stands a ruff of short pointed locks, like a hedgehog's, and over his brow hangs one row of thick blunt locks; behind the ruff his head is bald and round. His mouth goes right across his face, black inside, with seven big square white teeth above, the outer ones standing higher, seven smaller cream ones below, and a thick lower lip. Close above it, well apart, stand two big round white eyes in dark rims, with black pupils that look to the side. A stick of hot pink chalk is stuck in his hair over his right ear, on our left as he faces us. He wears a dark teal suit too small for him: short round sleeves with a torn, lighter edge, trousers that end at the knee in one thin bright turquoise ring, a dark zip with four steel studs, and on his right breast, on our left, a cream patch with four strokes of pink chalk and a fifth across them. His arms are smooth and heavy, thickest below the elbow, with one or two dark spikes there. Each hand has three thick fingers and a thumb, a lilac palm and lilac pads; the fingertips of his right hand, and of that one alone, are dipped in pink chalk. His legs are short and thick, his feet big smooth ovals with three round lilac toes. There is no shaggy fur on his arms, his legs or his body. Painted as the picture sent for its manner is: dark ink outlines of an even weight, clear flat colours, one soft shade on each thing, every part of the scene whole and sharp to the edges. He is painted in that manner too, not as a model. Wide picture, 16 to 9. Nothing is written on anything.",
+   "hand": "art-runs/yard-beast/final/gloss/panel.intro_1.webp",
+   "also_send": [
+    "art-runs/yard-beast/refs/beast-front.jpg",
+    "art-runs/yard-beast/refs/beast-face-mouth-shut.jpg",
+    "art-runs/yard-beast/refs/pose-camera-and-thumb.jpg",
+    "art-runs/yard-beast/refs/beast-thumb.jpg"
+   ],
+   "he_stands": {
+    "feet": [
+     560,
+     800
+    ],
+    "tall": 610
+   },
+   "keep_in_px": {
+    "his head": [
+     411,
+     213,
+     660,
+     400
+    ],
+    "his hand with the camera": [
+     670,
+     186,
+     845,
+     372
+    ],
+    "the door's sign": [
+     1107,
+     259,
+     1292,
+     382
+    ],
+    "the mark on the door": [
+     1150,
+     407,
+     1181,
+     519
+    ]
+   },
+   "the_game_writes_over_it": "DO NOT REMEMBER, on the paper on the door. Paint the paper empty, its middle at (1198, 322), about 165 by 102.",
+   "same_scene_as": "a3-end-room-open",
+   "read_by": "client/art.tsx, one table of whole paintings: key `scene/a3-end-room-shut`. The file is there: it is shown whole, laid in the frame by `keep_in_px` (client/framing.ts `PAGE_KEPT`). It is not: today's picture.",
+   "keep_out": "Words, letters, numbers. A second Beast, or any of the old one: fur in rags down his arms and legs, shaggy ankles, a fourth finger, a collar, a plain pink patch, a mouth with one row of teeth. A model's shine, plastic, a photograph. Anything of dreams or light: haze, rays, sparkles, a glow or a blur that is not in today's picture. Anybody or anything that is not there today, and anybody moved."
+  },
+  {
+   "key": "a3-end-kept",
+   "no": 4,
+   "name": "This one is staying",
+   "file": "art-runs/yard-beast/final/gloss/whole.scene.a3-end-kept.webp",
+   "size": [
+    1672,
+    941
+   ],
+   "where": "After the win, the next page, when a spider entity is in one of his cells.",
+   "said_over_it": "This one's staying. It's the only thing out of that room anybody remembers.",
+   "today": "art-runs/yard-beast/refs/today/a3-end-kept.jpg",
+   "today_is_made_of": [
+    "the plate bg.yard.gate.png",
+    "the old painted Beast (char.player.idle.webp)",
+    "the gatehouse, the door, the cage and the spider, drawn in code"
+   ],
+   "in_it_today": "The same yard and the same shut door, half behind a low cage of steel bars. In the cage a round white porcelain spider on five long thin legs with violet joints, five small red eyes in a dark mask. The old Beast beside it, his right hand up, his left held out to the cage.",
+   "stays": "The cage, the spider, the shut door with its paper (empty) and its chalk stroke, the window, the yard. He keeps his place and both his hands.",
+   "changes": "He is the one of the stills.",
+   "what": "The yard of the Site at night: a violet sky, one tall floodlight at the left that throws a pool of pale turquoise light on the blue ground, a wire fence with the small lights of a town far behind it, a dark green bank. At the right the wall of the gatehouse, pale green under a flat dark blue roof, with a small barred window, warm light behind it, and a blue steel door in a blue frame under a lamp. The door is shut, with a blank cream paper taped to it. Before it stands a low cage of steel bars, and in it a round white porcelain spider with violet spots, five long thin white legs with violet joints, and five small red eyes in a five-sided dark mask. Left of the cage, on the pool of light, stands the Beast facing us and presents it like a prize: his right hand is up and open beside his head, his left held out, palm up, toward the cage. He is the Beast of the stills: a big squat monster, nearly as wide as he is tall, his head half of him and set straight on his body with no neck. His face is smooth and dark wine purple. Round it stands a ruff of short pointed locks, like a hedgehog's, and over his brow hangs one row of thick blunt locks; behind the ruff his head is bald and round. His mouth goes right across his face, black inside, with seven big square white teeth above, the outer ones standing higher, seven smaller cream ones below, and a thick lower lip. Close above it, well apart, stand two big round white eyes in dark rims, with black pupils that look to the side. A stick of hot pink chalk is stuck in his hair over his right ear, on our left as he faces us. He wears a dark teal suit too small for him: short round sleeves with a torn, lighter edge, trousers that end at the knee in one thin bright turquoise ring, a dark zip with four steel studs, and on his right breast, on our left, a cream patch with four strokes of pink chalk and a fifth across them. His arms are smooth and heavy, thickest below the elbow, with one or two dark spikes there. Each hand has three thick fingers and a thumb, a lilac palm and lilac pads; the fingertips of his right hand, and of that one alone, are dipped in pink chalk. His legs are short and thick, his feet big smooth ovals with three round lilac toes. There is no shaggy fur on his arms, his legs or his body. Painted as the picture sent for its manner is: dark ink outlines of an even weight, clear flat colours, one soft shade on each thing, every part of the scene whole and sharp to the edges. He is painted in that manner too, not as a model. Wide picture, 16 to 9. Nothing is written on anything.",
+   "hand": "art-runs/yard-beast/final/gloss/panel.intro_1.webp",
+   "also_send": [
+    "art-runs/yard-beast/refs/beast-front.jpg",
+    "art-runs/yard-beast/refs/beast-face-mouth-shut.jpg",
+    "art-runs/yard-beast/refs/beast-as-in-the-fight.jpg",
+    "art-runs/yard-beast/refs/beast-hand-with-the-pink-tips.jpg"
+   ],
+   "he_stands": {
+    "feet": [
+     500,
+     800
+    ],
+    "tall": 600
+   },
+   "keep_in_px": {
+    "his raised hand": [
+     292,
+     199,
+     458,
+     365
+    ],
+    "his head": [
+     440,
+     247,
+     684,
+     434
+    ],
+    "what is in the cage": [
+     873,
+     438,
+     1219,
+     740
+    ],
+    "the door's sign": [
+     1107,
+     259,
+     1287,
+     382
+    ]
+   },
+   "the_game_writes_over_it": "DO NOT REMEMBER, on the paper on the door. Paint the paper empty, its middle at (1198, 322), about 165 by 102.",
+   "same_scene_as": "a3-end-room-shut",
+   "read_by": "client/art.tsx, one table of whole paintings: key `scene/a3-end-kept`. The file is there: it is shown whole, laid in the frame by `keep_in_px` (client/framing.ts `PAGE_KEPT`). It is not: today's picture.",
+   "keep_out": "Words, letters, numbers. A second Beast, or any of the old one: fur in rags down his arms and legs, shaggy ankles, a fourth finger, a collar, a plain pink patch, a mouth with one row of teeth. A model's shine, plastic, a photograph. Anything of dreams or light: haze, rays, sparkles, a glow or a blur that is not in today's picture. Anybody or anything that is not there today, and anybody moved."
+  },
+  {
+   "key": "a3-end-gate",
+   "no": 5,
+   "name": "The gate, shut from the inside",
+   "file": "art-runs/yard-beast/final/gloss/whole.scene.a3-end-gate.webp",
+   "size": [
+    1672,
+    941
+   ],
+   "where": "After the win, in every run.",
+   "said_over_it": "Come on. I'll walk you down.",
+   "today": "art-runs/yard-beast/refs/today/a3-end-gate.jpg",
+   "today_is_made_of": [
+    "the plate bg.yard.gate.png",
+    "the old painted Beast (char.player.idle.webp)",
+    "the gate, the road and the Doorman, drawn in code"
+   ],
+   "in_it_today": "The yard from inside the front gate: two leaves of pointed steel bars between two posts with yellow and blue stripes, a bolt across the middle with one pink stroke on it, outside a road away into dark hills. The Doorman stands before it with his hand on the bolt. The old Beast at the left, his right hand up, his left held out to him.",
+   "stays": "The Doorman whole, with his hand on the bolt and his keys; the gate, the bolt and its stroke, the posts, the road, the yard. He keeps his place and both his hands.",
+   "changes": "He is the one of the stills. His size beside the Doorman as in beast-beside-the-doorman.jpg: the Doorman to the top of his cap is 1.17 times as tall as he is. The Doorman stays as today's picture has him; the still of him is for the size alone.",
+   "what": "The yard of the Site at night: a violet sky, one tall floodlight at the left that throws a pool of pale turquoise light on the blue ground, a wire fence with the small lights of a town far behind it, a dark green bank. At the right the front gate, shut, seen from the inside: two leaves of tall pointed steel bars between two posts striped yellow and blue with a round lamp on each, and across the middle a heavy bolt whose blue plate has one stroke of pink chalk on it. Through the bars a road goes away into dark hills. Before the gate, a little right of the middle, stands the Doorman, a thin smiling young man with orange hair, white shining eyes and a round red bellboy's cap, in a red tail coat with gold shoulders and gold buttons, dark trousers with a gold stripe, white gloves and a ring of keys at his belt; he has turned to the gate with one white hand on the bolt. At the left stands the Beast, a head shorter than the Doorman and three times as wide, and holds out his left hand to him, palm up, to take him along; his right hand is up and open beside his head. He is the Beast of the stills: a big squat monster, nearly as wide as he is tall, his head half of him and set straight on his body with no neck. His face is smooth and dark wine purple. Round it stands a ruff of short pointed locks, like a hedgehog's, and over his brow hangs one row of thick blunt locks; behind the ruff his head is bald and round. His mouth goes right across his face, black inside, with seven big square white teeth above, the outer ones standing higher, seven smaller cream ones below, and a thick lower lip. Close above it, well apart, stand two big round white eyes in dark rims, with black pupils that look to the side. A stick of hot pink chalk is stuck in his hair over his right ear, on our left as he faces us. He wears a dark teal suit too small for him: short round sleeves with a torn, lighter edge, trousers that end at the knee in one thin bright turquoise ring, a dark zip with four steel studs, and on his right breast, on our left, a cream patch with four strokes of pink chalk and a fifth across them. His arms are smooth and heavy, thickest below the elbow, with one or two dark spikes there. Each hand has three thick fingers and a thumb, a lilac palm and lilac pads; the fingertips of his right hand, and of that one alone, are dipped in pink chalk. His legs are short and thick, his feet big smooth ovals with three round lilac toes. There is no shaggy fur on his arms, his legs or his body. Painted as the picture sent for its manner is: dark ink outlines of an even weight, clear flat colours, one soft shade on each thing, every part of the scene whole and sharp to the edges. He is painted in that manner too, not as a model. Wide picture, 16 to 9. Nothing is written on anything.",
+   "hand": "art-runs/yard-beast/final/gloss/panel.intro_1.webp",
+   "also_send": [
+    "art-runs/yard-beast/refs/beast-front.jpg",
+    "art-runs/yard-beast/refs/beast-face-mouth-shut.jpg",
+    "art-runs/yard-beast/refs/beast-beside-the-doorman.jpg",
+    "art-runs/yard-beast/refs/beast-as-in-the-fight.jpg"
+   ],
+   "he_stands": {
+    "feet": [
+     446,
+     790
+    ],
+    "tall": 560
+   },
+   "keep_in_px": {
+    "his raised hand": [
+     250,
+     230,
+     404,
+     382
+    ],
+    "his head": [
+     393,
+     274,
+     620,
+     436
+    ],
+    "the Doorman under his hat": [
+     786,
+     138,
+     930,
+     313
+    ],
+    "his hand on the bolt": [
+     1004,
+     316,
+     1078,
+     415
+    ],
+    "the bolt with its mark": [
+     1086,
+     316,
+     1320,
+     420
+    ]
+   },
+   "the_game_writes_over_it": null,
+   "same_scene_as": null,
+   "read_by": "client/art.tsx, one table of whole paintings: key `scene/a3-end-gate`. The file is there: it is shown whole, laid in the frame by `keep_in_px` (client/framing.ts `PAGE_KEPT`). It is not: today's picture.",
+   "keep_out": "Words, letters, numbers. A second Beast, or any of the old one: fur in rags down his arms and legs, shaggy ankles, a fourth finger, a collar, a plain pink patch, a mouth with one row of teeth. A model's shine, plastic, a photograph. Anything of dreams or light: haze, rays, sparkles, a glow or a blur that is not in today's picture. Anybody or anything that is not there today, and anybody moved."
+  },
+  {
+   "key": "a3-end-after-you",
+   "no": 6,
+   "name": "After you",
+   "file": "art-runs/yard-beast/final/gloss/whole.scene.a3-end-after-you.webp",
+   "size": [
+    1672,
+    941
+   ],
+   "where": "After the win, in every run.",
+   "said_over_it": "After you.",
+   "today": "art-runs/yard-beast/refs/today/a3-end-after-you.jpg",
+   "today_is_made_of": [
+    "the painting panel.intro_2.webp",
+    "the old painted Beast (char.player.idle.webp)",
+    "the cell without him and the Doorman, drawn in code"
+   ],
+   "in_it_today": "The long corridor at night, green light along the floor, every cell door open down to the end. At the right his own cell, its door open toward us, tally marks in pink chalk on its dark wall, the bed. The Doorman stands inside it, one hand on his heart, the other held out. The old Beast stands before the door in the corridor, large, his right hand up, his left held out to the cell.",
+   "stays": "The corridor with all its open doors, the lamps, the cell with its marks and bed, the Doorman whole with both his hands. He keeps his place, his size and both his hands.",
+   "changes": "He is the one of the stills.",
+   "what": "A long prison corridor at night in green and turquoise light: lamps under the ceiling, a line of lit strips along the foot of the wall, and down the left a whole row of blue steel cell doors standing open, smaller and smaller to the far end. At the right, near us, the open door of one cell and the dark room behind it, with rows of tally marks in pink chalk on its wall and a narrow steel bed. In that cell stands the Doorman, a thin smiling young man with orange hair, white shining eyes and a round red bellboy's cap, in a red tail coat with gold shoulders and gold buttons, dark trousers with a gold stripe, white gloves and a ring of keys at his belt, one hand on his heart, the other held out in a polite after-you. In the corridor before the door, large and near, stands the Beast facing us, enormously polite: his left hand is held out, palm up, to show the way into the cell, his right is up and open beside his head. He is the Beast of the stills: a big squat monster, nearly as wide as he is tall, his head half of him and set straight on his body with no neck. His face is smooth and dark wine purple. Round it stands a ruff of short pointed locks, like a hedgehog's, and over his brow hangs one row of thick blunt locks; behind the ruff his head is bald and round. His mouth goes right across his face, black inside, with seven big square white teeth above, the outer ones standing higher, seven smaller cream ones below, and a thick lower lip. Close above it, well apart, stand two big round white eyes in dark rims, with black pupils that look to the side. A stick of hot pink chalk is stuck in his hair over his right ear, on our left as he faces us. He wears a dark teal suit too small for him: short round sleeves with a torn, lighter edge, trousers that end at the knee in one thin bright turquoise ring, a dark zip with four steel studs, and on his right breast, on our left, a cream patch with four strokes of pink chalk and a fifth across them. His arms are smooth and heavy, thickest below the elbow, with one or two dark spikes there. Each hand has three thick fingers and a thumb, a lilac palm and lilac pads; the fingertips of his right hand, and of that one alone, are dipped in pink chalk. His legs are short and thick, his feet big smooth ovals with three round lilac toes. There is no shaggy fur on his arms, his legs or his body. Painted as the picture sent for its manner is: dark ink outlines of an even weight, clear flat colours, one soft shade on each thing, every part of the scene whole and sharp to the edges. He is painted in that manner too, not as a model. Wide picture, 16 to 9. Nothing is written on anything.",
+   "hand": "art-runs/yard-beast/final/gloss/panel.intro_2.webp",
+   "also_send": [
+    "art-runs/yard-beast/refs/beast-front.jpg",
+    "art-runs/yard-beast/refs/beast-face-mouth-shut.jpg",
+    "art-runs/yard-beast/refs/beast-as-in-the-fight.jpg",
+    "art-runs/yard-beast/refs/beast-beside-the-doorman.jpg"
+   ],
+   "he_stands": {
+    "feet": [
+     600,
+     925
+    ],
+    "tall": 790
+   },
+   "keep_in_px": {
+    "his raised hand": [
+     326,
+     134,
+     550,
+     340
+    ],
+    "his head": [
+     519,
+     200,
+     828,
+     410
+    ],
+    "his open hand": [
+     884,
+     408,
+     1075,
+     562
+    ],
+    "the Doorman under his cap": [
+     1300,
+     186,
+     1448,
+     370
+    ],
+    "the Doorman's hand": [
+     1100,
+     484,
+     1192,
+     554
+    ]
+   },
+   "the_game_writes_over_it": null,
+   "same_scene_as": null,
+   "read_by": "client/art.tsx, one table of whole paintings: key `scene/a3-end-after-you`. The file is there: it is shown whole, laid in the frame by `keep_in_px` (client/framing.ts `PAGE_KEPT`). It is not: today's picture.",
+   "keep_out": "Words, letters, numbers. A second Beast, or any of the old one: fur in rags down his arms and legs, shaggy ankles, a fourth finger, a collar, a plain pink patch, a mouth with one row of teeth. A model's shine, plastic, a photograph. Anything of dreams or light: haze, rays, sparkles, a glow or a blur that is not in today's picture. Anybody or anything that is not there today, and anybody moved."
+  },
+  {
+   "key": "a3-end-inside",
+   "no": 7,
+   "name": "Not going anywhere",
+   "file": "art-runs/yard-beast/final/gloss/whole.scene.a3-end-inside.webp",
+   "size": [
+    1672,
+    941
+   ],
+   "where": "After the win, in every run.",
+   "said_over_it": "After you. / Oh, I'm not going anywhere.",
+   "today": "art-runs/yard-beast/refs/today/a3-end-inside.jpg",
+   "today_is_made_of": [
+    "the painting panel.intro_1.webp, darkened in code",
+    "the block by night, the lamp and the Doorman, drawn in code"
+   ],
+   "in_it_today": "His cell that night, the lamp off, in blue half light. The Doorman stands inside and holds the door open with one long arm over his head, the other hand on his heart. The old Beast sits on his bed, very large, and looks up at the camera with his chalk in his hand. Pink tally marks all over the walls; through the door a shut cell across the corridor with one pink stroke on it.",
+   "stays": "The Doorman whole with his long arm, the open door and the shut one behind it, the marks on the walls, the camera on its bracket, the bed, the light. He keeps his seat, his size, his chalk and his look at the camera.",
+   "changes": "He is the one of the stills, seated as in pose-on-his-bed.jpg but as large as today and with his feet on the floor.",
+   "what": "His cell, seen from the front: pale green wall above, turquoise tiles below, a floor of small cream tiles, one long lamp under the ceiling, a security camera on its bracket in the upper right corner, and at the left the heavy blue steel door, standing open. A narrow steel bed with a cream mattress and a pillow stands along the back wall. It is night: the lamp is off, and everything lies in a dim blue light with one paler patch on the floor from the open door. The walls are covered in rows of tally marks in pink chalk. Through the doorway one sees a shut cell door across the corridor with one pink stroke on it. Just inside the door, left of the bed, stands the Doorman, a thin smiling young man with orange hair, white shining eyes and a round red bellboy's cap, in a red tail coat with gold shoulders and gold buttons, dark trousers with a gold stripe, white gloves and a ring of keys at his belt; one arm goes up over his head to hold the door open, the other hand lies on his heart. The Beast sits on the bed, in the right half of the picture, as large as he sits there today, and fills it: his right hand rests on the mattress at our left, its pink tips over the edge, his left is up beside his head at our right with a stub of pink chalk between finger and thumb, his feet stand on the floor. He looks up and to our right, at the camera in the corner, and grins: he is staying. He is the Beast of the stills: a big squat monster, nearly as wide as he is tall, his head half of him and set straight on his body with no neck. His face is smooth and dark wine purple. Round it stands a ruff of short pointed locks, like a hedgehog's, and over his brow hangs one row of thick blunt locks; behind the ruff his head is bald and round. His mouth goes right across his face, black inside, with seven big square white teeth above, the outer ones standing higher, seven smaller cream ones below, and a thick lower lip. Close above it, well apart, stand two big round white eyes in dark rims, with black pupils that look to the side. A stick of hot pink chalk is stuck in his hair over his right ear, on our left as he faces us. He wears a dark teal suit too small for him: short round sleeves with a torn, lighter edge, trousers that end at the knee in one thin bright turquoise ring, a dark zip with four steel studs, and on his right breast, on our left, a cream patch with four strokes of pink chalk and a fifth across them. His arms are smooth and heavy, thickest below the elbow, with one or two dark spikes there. Each hand has three thick fingers and a thumb, a lilac palm and lilac pads; the fingertips of his right hand, and of that one alone, are dipped in pink chalk. His legs are short and thick, his feet big smooth ovals with three round lilac toes. There is no shaggy fur on his arms, his legs or his body. Painted as the picture sent for its manner is: dark ink outlines of an even weight, clear flat colours, one soft shade on each thing, every part of the scene whole and sharp to the edges. He is painted in that manner too, not as a model. Wide picture, 16 to 9. Nothing is written on anything.",
+   "hand": "art-runs/yard-beast/final/gloss/panel.intro_1.webp",
+   "also_send": [
+    "art-runs/yard-beast/refs/beast-front.jpg",
+    "art-runs/yard-beast/refs/beast-face-mouth-shut.jpg",
+    "art-runs/yard-beast/refs/pose-on-his-bed.jpg",
+    "art-runs/yard-beast/refs/beast-beside-the-doorman.jpg",
+    "art-runs/yard-beast/refs/beast-face-three-quarters.jpg"
+   ],
+   "he_stands": {
+    "sits": true,
+    "head_top_y": 122,
+    "feet_y": 890,
+    "middle_x": 1090
+   },
+   "keep_in_px": {
+    "his head": [
+     845,
+     122,
+     1240,
+     341
+    ],
+    "his hand with the chalk": [
+     1297,
+     250,
+     1450,
+     418
+    ],
+    "the Doorman under his cap": [
+     420,
+     146,
+     586,
+     340
+    ],
+    "his hand on the door": [
+     130,
+     104,
+     192,
+     172
+    ]
+   },
+   "the_game_writes_over_it": null,
+   "same_scene_as": null,
+   "read_by": "client/art.tsx, one table of whole paintings: key `scene/a3-end-inside`. The file is there: it is shown whole, laid in the frame by `keep_in_px` (client/framing.ts `PAGE_KEPT`). It is not: today's picture.",
+   "keep_out": "Words, letters, numbers. A second Beast, or any of the old one: fur in rags down his arms and legs, shaggy ankles, a fourth finger, a collar, a plain pink patch, a mouth with one row of teeth. A model's shine, plastic, a photograph. Anything of dreams or light: haze, rays, sparkles, a glow or a blur that is not in today's picture. Anybody or anything that is not there today, and anybody moved."
+  },
+  {
+   "key": "a3-end-waiting",
+   "no": 8,
+   "name": "Still waiting",
+   "file": "art-runs/yard-beast/final/gloss/whole.scene.a3-end-waiting.webp",
+   "size": [
+    1672,
+    941
+   ],
+   "where": "After the win, in every run: the page after the one before, later that night.",
+   "said_over_it": "He's still waiting.",
+   "today": "art-runs/yard-beast/refs/today/a3-end-waiting.jpg",
+   "today_is_made_of": [
+    "the painting panel.intro_1.webp, darkened in code",
+    "the block by night and the Doorman, drawn in code"
+   ],
+   "in_it_today": "The same picture with the light gone: nearly black, a pale patch from the door, and out of the dark the Doorman's white eyes and smile and the old Beast's eyes and teeth.",
+   "stays": "Everything of the page before in the same place to the pixel: it is the same moment, later. His eyes and teeth and the Doorman's eyes are the brightest things in it.",
+   "changes": "He is the one of the stills: here above all his mouth across the whole face, with both rows of teeth.",
+   "what": "His cell, seen from the front: pale green wall above, turquoise tiles below, a floor of small cream tiles, one long lamp under the ceiling, a security camera on its bracket in the upper right corner, and at the left the heavy blue steel door, standing open. A narrow steel bed with a cream mattress and a pillow stands along the back wall. It is the middle of the night: nearly black, only a pale strip of light from the corridor on the floor and along the door. The rows of tally marks on the walls can just be made out. Inside the door, left of the bed, the Doorman still stands as before, a thin man in a round cap and a red tail coat, one arm up over his head on the open door, a hand on his heart; his eyes shine white and his smile can just be seen. The Beast sits on the bed, in the right half of the picture, as large as he sits there today, and fills it: his right hand rests on the mattress at our left, its pink tips over the edge, his left is up beside his head at our right with a stub of pink chalk between finger and thumb, his feet stand on the floor. Of him one sees his outline, and bright out of the dark his two eyes, looking up at the camera, and all his teeth. He is the Beast of the stills: a big squat monster, nearly as wide as he is tall, his head half of him and set straight on his body with no neck. His face is smooth and dark wine purple. Round it stands a ruff of short pointed locks, like a hedgehog's, and over his brow hangs one row of thick blunt locks; behind the ruff his head is bald and round. His mouth goes right across his face, black inside, with seven big square white teeth above, the outer ones standing higher, seven smaller cream ones below, and a thick lower lip. Close above it, well apart, stand two big round white eyes in dark rims, with black pupils that look to the side. A stick of hot pink chalk is stuck in his hair over his right ear, on our left as he faces us. He wears a dark teal suit too small for him: short round sleeves with a torn, lighter edge, trousers that end at the knee in one thin bright turquoise ring, a dark zip with four steel studs, and on his right breast, on our left, a cream patch with four strokes of pink chalk and a fifth across them. His arms are smooth and heavy, thickest below the elbow, with one or two dark spikes there. Each hand has three thick fingers and a thumb, a lilac palm and lilac pads; the fingertips of his right hand, and of that one alone, are dipped in pink chalk. His legs are short and thick, his feet big smooth ovals with three round lilac toes. There is no shaggy fur on his arms, his legs or his body. Painted as the picture sent for its manner is: dark ink outlines of an even weight, clear flat colours, one soft shade on each thing, every part of the scene whole and sharp to the edges. He is painted in that manner too, not as a model. Wide picture, 16 to 9. Nothing is written on anything.",
+   "hand": "art-runs/yard-beast/final/gloss/panel.intro_1.webp",
+   "also_send": [
+    "art-runs/yard-beast/refs/beast-front.jpg",
+    "art-runs/yard-beast/refs/beast-face-mouth-shut.jpg",
+    "art-runs/yard-beast/refs/pose-on-his-bed.jpg",
+    "art-runs/yard-beast/refs/beast-face-three-quarters.jpg"
+   ],
+   "he_stands": {
+    "sits": true,
+    "head_top_y": 122,
+    "feet_y": 890,
+    "middle_x": 1090
+   },
+   "keep_in_px": {
+    "his head": [
+     845,
+     122,
+     1240,
+     341
+    ],
+    "his hand with the chalk": [
+     1297,
+     250,
+     1450,
+     418
+    ],
+    "the Doorman under his cap": [
+     420,
+     146,
+     586,
+     340
+    ],
+    "his hand on the door": [
+     130,
+     104,
+     192,
+     172
+    ]
+   },
+   "the_game_writes_over_it": null,
+   "same_scene_as": "a3-end-inside: made from that finished painting",
+   "read_by": "client/art.tsx, one table of whole paintings: key `scene/a3-end-waiting`. The file is there: it is shown whole, laid in the frame by `keep_in_px` (client/framing.ts `PAGE_KEPT`). It is not: today's picture.",
+   "keep_out": "Words, letters, numbers. A second Beast, or any of the old one: fur in rags down his arms and legs, shaggy ankles, a fourth finger, a collar, a plain pink patch, a mouth with one row of teeth. A model's shine, plastic, a photograph. Anything of dreams or light: haze, rays, sparkles, a glow or a blur that is not in today's picture. Anybody or anything that is not there today, and anybody moved."
+  },
+  {
+   "key": "a3-end-page",
+   "no": 9,
+   "name": "His page",
+   "file": "art-runs/yard-beast/final/gloss/whole.scene.a3-end-page.webp",
+   "size": [
+    1672,
+    941
+   ],
+   "where": "After the win, in every run.",
+   "said_over_it": "There's a word for the one that holds all the rest. I never thought I'd write it.",
+   "today": "art-runs/yard-beast/refs/today/a3-end-page.jpg",
+   "today_is_made_of": [
+    "the page, the binder and the pencil, drawn in code",
+    "the old painted Beast (char.player.idle.webp)"
+   ],
+   "in_it_today": "Ruth's cream ring binder lies open on turquoise tiles, leaning a little. On the left page, under a paper clip, a photograph of the old Beast waving before a green wall with a measuring scale; on the right page his class, KETER crossed out and THAUMIEL written under it in pencil, pale lines of print, a pink thumbprint in the corner; a yellow pencil lies across it.",
+   "stays": "The binder and its place, the photograph's place, border and clip, the wall with the scale, the rings, the pencil, the thumbprint, the tiles. The upper half of the right page is left empty: see the_game_writes_over_it.",
+   "changes": "Only the Beast in the photograph, and his whole figure is in it, both hands too.",
+   "what": "Seen from straight above: a cream ring binder lies open on a floor of turquoise tiles, turned a little to the left, three steel rings down its middle. On the left page a square photograph with a white border is held by a paper clip, two pale blue lines under it. The right page is blank but for four pale blue lines across its lower half and a small thumbprint of pink chalk in its upper corner. A yellow pencil with an eraser lies across that page's lower right corner. In the photograph the Beast stands before a pale green wall with a scale of short dark strokes at its left, whole, small, facing us: his right hand is up and open beside his head, his left held out, palm up. He is the Beast of the stills: a big squat monster, nearly as wide as he is tall, his head half of him and set straight on his body with no neck. His face is smooth and dark wine purple. Round it stands a ruff of short pointed locks, like a hedgehog's, and over his brow hangs one row of thick blunt locks; behind the ruff his head is bald and round. His mouth goes right across his face, black inside, with seven big square white teeth above, the outer ones standing higher, seven smaller cream ones below, and a thick lower lip. Close above it, well apart, stand two big round white eyes in dark rims, with black pupils that look to the side. A stick of hot pink chalk is stuck in his hair over his right ear, on our left as he faces us. He wears a dark teal suit too small for him: short round sleeves with a torn, lighter edge, trousers that end at the knee in one thin bright turquoise ring, a dark zip with four steel studs, and on his right breast, on our left, a cream patch with four strokes of pink chalk and a fifth across them. His arms are smooth and heavy, thickest below the elbow, with one or two dark spikes there. Each hand has three thick fingers and a thumb, a lilac palm and lilac pads; the fingertips of his right hand, and of that one alone, are dipped in pink chalk. His legs are short and thick, his feet big smooth ovals with three round lilac toes. There is no shaggy fur on his arms, his legs or his body. Painted as the picture sent for its manner is: dark ink outlines of an even weight, clear flat colours, one soft shade on each thing, every part of the scene whole and sharp to the edges. He is painted in that manner too, not as a model. Wide picture, 16 to 9. Nothing is written on anything.",
+   "hand": "art-runs/yard-beast/final/gloss/panel.intro_1.webp",
+   "also_send": [
+    "art-runs/yard-beast/refs/beast-front.jpg",
+    "art-runs/yard-beast/refs/beast-face-mouth-shut.jpg",
+    "art-runs/yard-beast/refs/beast-as-in-the-fight.jpg"
+   ],
+   "he_stands": {
+    "feet": [
+     487,
+     617
+    ],
+    "tall": 290
+   },
+   "keep_in_px": {
+    "his picture": [
+     255,
+     205,
+     716,
+     697
+    ],
+    "what the page calls him": [
+     890,
+     193,
+     1405,
+     487
+    ],
+    "her pencil": [
+     1158,
+     602,
+     1522,
+     712
+    ]
+   },
+   "the_game_writes_over_it": "OBJECT CLASS, KETER crossed out and THAUMIEL, in the right page's upper half, from (890, 193) to (1405, 487). Paint that part empty.",
+   "same_scene_as": null,
+   "read_by": "client/art.tsx, one table of whole paintings: key `scene/a3-end-page`. The file is there: it is shown whole, laid in the frame by `keep_in_px` (client/framing.ts `PAGE_KEPT`). It is not: today's picture.",
+   "keep_out": "Words, letters, numbers. A second Beast, or any of the old one: fur in rags down his arms and legs, shaggy ankles, a fourth finger, a collar, a plain pink patch, a mouth with one row of teeth. A model's shine, plastic, a photograph. Anything of dreams or light: haze, rays, sparkles, a glow or a blur that is not in today's picture. Anybody or anything that is not there today, and anybody moved."
+  },
+  {
+   "key": "a3-end-morning",
+   "no": 10,
+   "name": "The morning",
+   "file": "art-runs/yard-beast/final/gloss/whole.scene.a3-end-morning.webp",
+   "size": [
+    1672,
+    941
+   ],
+   "where": "After the win, in every run.",
+   "said_over_it": "Morning. Same rules as always. No boxes, no locks, and no counting.",
+   "today": "art-runs/yard-beast/refs/today/a3-end-morning.jpg",
+   "today_is_made_of": [
+    "the painting panel.intro_1.webp, its marks painted out in code",
+    "the Doorman, drawn in code"
+   ],
+   "in_it_today": "His cell by day, the lamp on, every mark washed off the walls. Ruth has come in at the door with his breakfast on a tray; the Doorman still stands there holding the door open over her head. The old Beast sits on his bed with his chalk and looks up at the camera.",
+   "stays": "Ruth with the tray and the binder, the Doorman whole with his long arm, the clean walls, the open door, the camera on its bracket, the bed. He keeps his seat, his size, his chalk and his look at the camera.",
+   "changes": "He is the one of the stills. Ruth stays as today's picture has her; ruth.jpg only shows that she is the same person in the fights.",
+   "what": "His cell, seen from the front: pale green wall above, turquoise tiles below, a floor of small cream tiles, one long lamp under the ceiling, a security camera on its bracket in the upper right corner, and at the left the heavy blue steel door, standing open. A narrow steel bed with a cream mattress and a pillow stands along the back wall. It is morning: the lamp is on, the light is clear and even, and the walls are clean, with no mark on them. In the doorway at the left stands Ruth, a young woman in her twenties with dark blue hair tied behind, a slate blue cardigan, a pale shirt and a pass on a ribbon, who holds a tray with a cup and a bowl and has a cream binder under her arm. Between her and the bed stands the Doorman, a thin smiling young man with orange hair, white shining eyes and a round red bellboy's cap, in a red tail coat with gold shoulders and gold buttons, dark trousers with a gold stripe, white gloves and a ring of keys at his belt; one arm goes up over her head to hold the door open, the other hand lies on his heart. The Beast sits on the bed, in the right half of the picture, as large as he sits there today, and fills it: his right hand rests on the mattress at our left, its pink tips over the edge, his left is up beside his head at our right with a stub of pink chalk between finger and thumb, his feet stand on the floor. He looks up and to our right, at the camera in the corner, and grins. He is the Beast of the stills: a big squat monster, nearly as wide as he is tall, his head half of him and set straight on his body with no neck. His face is smooth and dark wine purple. Round it stands a ruff of short pointed locks, like a hedgehog's, and over his brow hangs one row of thick blunt locks; behind the ruff his head is bald and round. His mouth goes right across his face, black inside, with seven big square white teeth above, the outer ones standing higher, seven smaller cream ones below, and a thick lower lip. Close above it, well apart, stand two big round white eyes in dark rims, with black pupils that look to the side. A stick of hot pink chalk is stuck in his hair over his right ear, on our left as he faces us. He wears a dark teal suit too small for him: short round sleeves with a torn, lighter edge, trousers that end at the knee in one thin bright turquoise ring, a dark zip with four steel studs, and on his right breast, on our left, a cream patch with four strokes of pink chalk and a fifth across them. His arms are smooth and heavy, thickest below the elbow, with one or two dark spikes there. Each hand has three thick fingers and a thumb, a lilac palm and lilac pads; the fingertips of his right hand, and of that one alone, are dipped in pink chalk. His legs are short and thick, his feet big smooth ovals with three round lilac toes. There is no shaggy fur on his arms, his legs or his body. Painted as the picture sent for its manner is: dark ink outlines of an even weight, clear flat colours, one soft shade on each thing, every part of the scene whole and sharp to the edges. He is painted in that manner too, not as a model. Wide picture, 16 to 9. Nothing is written on anything.",
+   "hand": "art-runs/yard-beast/final/gloss/panel.intro_1.webp",
+   "also_send": [
+    "art-runs/yard-beast/refs/beast-front.jpg",
+    "art-runs/yard-beast/refs/beast-face-mouth-shut.jpg",
+    "art-runs/yard-beast/refs/pose-on-his-bed.jpg",
+    "art-runs/yard-beast/refs/beast-face-three-quarters.jpg",
+    "art-runs/yard-beast/refs/ruth.jpg"
+   ],
+   "he_stands": {
+    "sits": true,
+    "head_top_y": 122,
+    "feet_y": 890,
+    "middle_x": 1090
+   },
+   "keep_in_px": {
+    "his head": [
+     845,
+     122,
+     1240,
+     341
+    ],
+    "his hand with the chalk": [
+     1297,
+     250,
+     1450,
+     418
+    ],
+    "the Doorman under his cap": [
+     420,
+     146,
+     586,
+     340
+    ],
+    "his hand on the door": [
+     130,
+     104,
+     192,
+     172
+    ],
+    "Ruth's head": [
+     165,
+     252,
+     320,
+     380
+    ],
+    "his breakfast": [
+     260,
+     520,
+     447,
+     597
+    ]
+   },
+   "the_game_writes_over_it": null,
+   "same_scene_as": "a3-end-inside, by day",
+   "read_by": "client/art.tsx, one table of whole paintings: key `scene/a3-end-morning`. The file is there: it is shown whole, laid in the frame by `keep_in_px` (client/framing.ts `PAGE_KEPT`). It is not: today's picture.",
+   "keep_out": "Words, letters, numbers. A second Beast, or any of the old one: fur in rags down his arms and legs, shaggy ankles, a fourth finger, a collar, a plain pink patch, a mouth with one row of teeth. A model's shine, plastic, a photograph. Anything of dreams or light: haze, rays, sparkles, a glow or a blur that is not in today's picture. Anybody or anything that is not there today, and anybody moved."
+  },
+  {
+   "key": "day-one",
+   "no": 11,
+   "name": "Day one",
+   "file": "art-runs/yard-beast/final/gloss/whole.panel.day_one.webp",
+   "size": [
+    1672,
+    941
+   ],
+   "where": "After the win, the last page of every run: it stands in the middle of his whole block, with every cell this run shut round it. There it is shown from x 26 to 1566.",
+   "said_over_it": "Day one.",
+   "today": "art-runs/yard-beast/refs/today/day-one.jpg",
+   "today_is_made_of": [
+    "the morning's picture",
+    "the stroke, drawn in code"
+   ],
+   "in_it_today": "The morning's picture with one stroke of pink chalk on the clean wall, between the Doorman and him.",
+   "stays": "Everything of the morning's picture in the same place to the pixel.",
+   "changes": "Nothing but the one stroke: made from the finished morning.",
+   "what": "His cell, seen from the front: pale green wall above, turquoise tiles below, a floor of small cream tiles, one long lamp under the ceiling, a security camera on its bracket in the upper right corner, and at the left the heavy blue steel door, standing open. A narrow steel bed with a cream mattress and a pillow stands along the back wall. It is morning, the light clear and even, and on the clean wall, between the Doorman and the bed's end, is one single upright stroke of pink chalk, about 120 high, from (700, 150) to (690, 268). Ruth stands in the doorway at the left with a tray, the Doorman beside her holds the door open over her head. The Beast sits on the bed, in the right half of the picture, as large as he sits there today, and fills it: his right hand rests on the mattress at our left, its pink tips over the edge, his left is up beside his head at our right with a stub of pink chalk between finger and thumb, his feet stand on the floor. He looks up and to our right, at the camera in the corner, and grins. He is the Beast of the stills: a big squat monster, nearly as wide as he is tall, his head half of him and set straight on his body with no neck. His face is smooth and dark wine purple. Round it stands a ruff of short pointed locks, like a hedgehog's, and over his brow hangs one row of thick blunt locks; behind the ruff his head is bald and round. His mouth goes right across his face, black inside, with seven big square white teeth above, the outer ones standing higher, seven smaller cream ones below, and a thick lower lip. Close above it, well apart, stand two big round white eyes in dark rims, with black pupils that look to the side. A stick of hot pink chalk is stuck in his hair over his right ear, on our left as he faces us. He wears a dark teal suit too small for him: short round sleeves with a torn, lighter edge, trousers that end at the knee in one thin bright turquoise ring, a dark zip with four steel studs, and on his right breast, on our left, a cream patch with four strokes of pink chalk and a fifth across them. His arms are smooth and heavy, thickest below the elbow, with one or two dark spikes there. Each hand has three thick fingers and a thumb, a lilac palm and lilac pads; the fingertips of his right hand, and of that one alone, are dipped in pink chalk. His legs are short and thick, his feet big smooth ovals with three round lilac toes. There is no shaggy fur on his arms, his legs or his body. Painted as the picture sent for its manner is: dark ink outlines of an even weight, clear flat colours, one soft shade on each thing, every part of the scene whole and sharp to the edges. He is painted in that manner too, not as a model. Wide picture, 16 to 9. Nothing is written on anything.",
+   "hand": "art-runs/yard-beast/final/gloss/panel.intro_1.webp",
+   "also_send": [
+    "art-runs/yard-beast/refs/beast-front.jpg",
+    "art-runs/yard-beast/refs/beast-face-mouth-shut.jpg",
+    "art-runs/yard-beast/refs/pose-on-his-bed.jpg"
+   ],
+   "he_stands": {
+    "sits": true,
+    "head_top_y": 122,
+    "feet_y": 890,
+    "middle_x": 1090
+   },
+   "keep_in_px": {
+    "his head": [
+     845,
+     122,
+     1240,
+     341
+    ],
+    "his hand with the chalk": [
+     1297,
+     250,
+     1450,
+     418
+    ],
+    "the Doorman under his cap": [
+     420,
+     146,
+     586,
+     340
+    ],
+    "his hand on the door": [
+     130,
+     104,
+     192,
+     172
+    ],
+    "Ruth's head": [
+     165,
+     252,
+     320,
+     380
+    ],
+    "his breakfast": [
+     260,
+     520,
+     447,
+     597
+    ],
+    "the one stroke": [
+     682,
+     142,
+     708,
+     276
+    ]
+   },
+   "the_game_writes_over_it": null,
+   "same_scene_as": "a3-end-morning: made from that finished painting",
+   "read_by": "client/art.tsx `dayOneCell`, from the same table: key `panel/day_one`. If the morning is there and this is not, the game draws the stroke on the morning by itself, so this job may be left out.",
+   "keep_out": "Words, letters, numbers. A second Beast, or any of the old one: fur in rags down his arms and legs, shaggy ankles, a fourth finger, a collar, a plain pink patch, a mouth with one row of teeth. A model's shine, plastic, a photograph. Anything of dreams or light: haze, rays, sparkles, a glow or a blur that is not in today's picture. Anybody or anything that is not there today, and anybody moved."
+  },
+  {
+   "key": "end-card",
+   "no": 12,
+   "name": "The end card",
+   "file": "art-runs/yard-beast/final/gloss/whole.panel.end_card.webp",
+   "size": [
+    1672,
+    941
+   ],
+   "where": "In the History, beside a won run, 72 by 44 pixels: the smallest place of all, so the last of the twelve.",
+   "said_over_it": null,
+   "today": "art-runs/yard-beast/refs/today/end-card.jpg",
+   "today_is_made_of": [
+    "the plate bg.block.home.png",
+    "the old painted Beast (char.player.idle.webp)",
+    "the board washed and the stroke, drawn in code"
+   ],
+   "in_it_today": "His block by day, seen flat from the front: a green board with one pink stroke in its corner and a small camera on it, a dark open doorway, a barred cell with violet curtains. The old Beast in the middle, his right hand up, his left held out.",
+   "stays": "The board and its one stroke, the camera, the doorway, the curtains, the bands of the wall and the floor. He keeps his place and both his hands.",
+   "changes": "He is the one of the stills. At 72 by 44 his grin and his ruff must still be told.",
+   "what": "The hall before his cells, seen flat from the front: a pale green wall with a strip of turquoise tiles, a cream band and a blue floor, three lamps above. At the left a large plain green board with one upright stroke of pink chalk in its upper left corner and a small security camera on its upper edge; left of the middle a dark doorway with its blue door open; at the right a barred cell with violet curtains drawn before a round window. In the middle, before all of it, stands the Beast facing us: his right hand is up and open beside his head, his left held out, palm up. He is the Beast of the stills: a big squat monster, nearly as wide as he is tall, his head half of him and set straight on his body with no neck. His face is smooth and dark wine purple. Round it stands a ruff of short pointed locks, like a hedgehog's, and over his brow hangs one row of thick blunt locks; behind the ruff his head is bald and round. His mouth goes right across his face, black inside, with seven big square white teeth above, the outer ones standing higher, seven smaller cream ones below, and a thick lower lip. Close above it, well apart, stand two big round white eyes in dark rims, with black pupils that look to the side. A stick of hot pink chalk is stuck in his hair over his right ear, on our left as he faces us. He wears a dark teal suit too small for him: short round sleeves with a torn, lighter edge, trousers that end at the knee in one thin bright turquoise ring, a dark zip with four steel studs, and on his right breast, on our left, a cream patch with four strokes of pink chalk and a fifth across them. His arms are smooth and heavy, thickest below the elbow, with one or two dark spikes there. Each hand has three thick fingers and a thumb, a lilac palm and lilac pads; the fingertips of his right hand, and of that one alone, are dipped in pink chalk. His legs are short and thick, his feet big smooth ovals with three round lilac toes. There is no shaggy fur on his arms, his legs or his body. Painted as the picture sent for its manner is: dark ink outlines of an even weight, clear flat colours, one soft shade on each thing, every part of the scene whole and sharp to the edges. He is painted in that manner too, not as a model. Wide picture, 16 to 9. Nothing is written on anything.",
+   "hand": "art-runs/yard-beast/final/gloss/panel.intro_1.webp",
+   "also_send": [
+    "art-runs/yard-beast/refs/beast-front.jpg",
+    "art-runs/yard-beast/refs/beast-face-mouth-shut.jpg",
+    "art-runs/yard-beast/refs/beast-as-in-the-fight.jpg"
+   ],
+   "he_stands": {
+    "feet": [
+     869,
+     866
+    ],
+    "tall": 527
+   },
+   "keep_in_px": {
+    "him": [
+     690,
+     330,
+     1190,
+     880
+    ],
+    "the one stroke": [
+     105,
+     120,
+     135,
+     235
+    ]
+   },
+   "the_game_writes_over_it": null,
+   "same_scene_as": null,
+   "read_by": "client/art.tsx, one table of whole paintings: key `panel/end_card`. The file is there: it is shown whole, laid in the frame by `keep_in_px` (client/framing.ts `PAGE_KEPT`). It is not: today's picture.",
+   "keep_out": "Words, letters, numbers. A second Beast, or any of the old one: fur in rags down his arms and legs, shaggy ankles, a fourth finger, a collar, a plain pink patch, a mouth with one row of teeth. A model's shine, plastic, a photograph. Anything of dreams or light: haze, rays, sparkles, a glow or a blur that is not in today's picture. Anybody or anything that is not there today, and anybody moved."
+  },
+  {
+   "key": "intro-1",
+   "no": 13,
+   "name": "His cell",
+   "file": "art-runs/yard-beast/final/gloss/whole.panel.intro_1.webp",
+   "size": [
+    1672,
+    941
+   ],
+   "where": "The opening, its first page.",
+   "said_over_it": "Hi, everybody! I'm the Beast, and this is day ninety-nine in a cell with no lock. I've never once wanted to leave it. / Morning. Same rules as always. No boxes, no locks, and no counting.",
+   "today": "art-runs/yard-beast/refs/today/intro-1.jpg",
+   "today_is_made_of": [
+    "the painting panel.intro_1.webp as it is"
+   ],
+   "in_it_today": "His cell by day: Ruth in the doorway with a tray, rows of pink tally marks on every wall, the open door, the camera on its bracket. The old Beast sits on his bed, very large, his chalk in his hand, and looks up at the camera.",
+   "stays": "Ruth at the door with the tray, all the tally marks, the open door without a lock, the camera, the bed. He keeps his seat, his size, his chalk and his look at the camera.",
+   "changes": "He is the one of the stills. Ruth to the top of her head is about 0.6 of his height when he stands.",
+   "what": "His cell, seen from the front: pale green wall above, turquoise tiles below, a floor of small cream tiles, one long lamp under the ceiling, a security camera on its bracket in the upper right corner, and at the left the heavy blue steel door, standing open. A narrow steel bed with a cream mattress and a pillow stands along the back wall. It is day, the lamp is on, the light clear and even. Every wall is covered in neat rows of tally marks in pink chalk, four strokes and one across. In the doorway at the left stands Ruth, a young woman in her twenties with dark blue hair tied behind, a slate blue cardigan, a pale shirt and a pass on a ribbon, who holds a tray with a cup and a bowl and has a cream binder under her arm. The Beast sits on the bed, in the right half of the picture, as large as he sits there today, and fills it: his right hand rests on the mattress at our left, its pink tips over the edge, his left is up beside his head at our right with a stub of pink chalk between finger and thumb, his feet stand on the floor. He looks up and to our right, at the camera in the corner, and grins. He is the Beast of the stills: a big squat monster, nearly as wide as he is tall, his head half of him and set straight on his body with no neck. His face is smooth and dark wine purple. Round it stands a ruff of short pointed locks, like a hedgehog's, and over his brow hangs one row of thick blunt locks; behind the ruff his head is bald and round. His mouth goes right across his face, black inside, with seven big square white teeth above, the outer ones standing higher, seven smaller cream ones below, and a thick lower lip. Close above it, well apart, stand two big round white eyes in dark rims, with black pupils that look to the side. A stick of hot pink chalk is stuck in his hair over his right ear, on our left as he faces us. He wears a dark teal suit too small for him: short round sleeves with a torn, lighter edge, trousers that end at the knee in one thin bright turquoise ring, a dark zip with four steel studs, and on his right breast, on our left, a cream patch with four strokes of pink chalk and a fifth across them. His arms are smooth and heavy, thickest below the elbow, with one or two dark spikes there. Each hand has three thick fingers and a thumb, a lilac palm and lilac pads; the fingertips of his right hand, and of that one alone, are dipped in pink chalk. His legs are short and thick, his feet big smooth ovals with three round lilac toes. There is no shaggy fur on his arms, his legs or his body. Painted as the picture sent for its manner is: dark ink outlines of an even weight, clear flat colours, one soft shade on each thing, every part of the scene whole and sharp to the edges. He is painted in that manner too, not as a model. Wide picture, 16 to 9. Nothing is written on anything.",
+   "hand": "art-runs/yard-beast/final/gloss/panel.intro_1.webp",
+   "also_send": [
+    "art-runs/yard-beast/refs/beast-front.jpg",
+    "art-runs/yard-beast/refs/beast-face-mouth-shut.jpg",
+    "art-runs/yard-beast/refs/pose-on-his-bed.jpg",
+    "art-runs/yard-beast/refs/beast-face-three-quarters.jpg",
+    "art-runs/yard-beast/refs/beast-beside-a-guard-and-ruth.jpg"
+   ],
+   "he_stands": {
+    "sits": true,
+    "head_top_y": 122,
+    "feet_y": 890,
+    "middle_x": 1090
+   },
+   "keep_in_px": {
+    "his head": [
+     845,
+     122,
+     1240,
+     341
+    ],
+    "his hand with the chalk": [
+     1297,
+     250,
+     1450,
+     418
+    ],
+    "Ruth's head": [
+     165,
+     252,
+     320,
+     380
+    ],
+    "his breakfast": [
+     260,
+     520,
+     447,
+     597
+    ]
+   },
+   "the_game_writes_over_it": null,
+   "same_scene_as": "a3-end-morning",
+   "read_by": "client/art.tsx, one table of whole paintings: key `panel/intro_1`. The file is there: it is shown whole, laid in the frame by `keep_in_px` (client/framing.ts `PAGE_KEPT`). It is not: today's picture. The painting of today stays in the folder: other pictures still stand on it.",
+   "keep_out": "Words, letters, numbers. A second Beast, or any of the old one: fur in rags down his arms and legs, shaggy ankles, a fourth finger, a collar, a plain pink patch, a mouth with one row of teeth. A model's shine, plastic, a photograph. Anything of dreams or light: haze, rays, sparkles, a glow or a blur that is not in today's picture. Anybody or anything that is not there today, and anybody moved."
+  },
+  {
+   "key": "intro-2",
+   "no": 14,
+   "name": "Every door open",
+   "file": "art-runs/yard-beast/final/gloss/whole.panel.intro_2.webp",
+   "size": [
+    1672,
+    941
+   ],
+   "where": "The opening, its second page.",
+   "said_over_it": "After you. / No, after you.",
+   "today": "art-runs/yard-beast/refs/today/intro-2.jpg",
+   "today_is_made_of": [
+    "the painting panel.intro_2.webp",
+    "the old painted Beast (char.player.idle.webp), mirrored",
+    "the Doorman, drawn in code"
+   ],
+   "in_it_today": "The long corridor at night in green light, every door open. The Doorman walks at the left with his keys. At the right the old Beast, mirrored, stands in his own open doorway before the bed and the marks, his left hand up, his right held out to the Doorman.",
+   "stays": "The corridor and its open doors, the lamps, the Doorman whole with his keys, the cell with its marks and bed. He keeps his place, his size and both his hands.",
+   "changes": "He is the one of the stills, and no longer mirrored: the chalk in his hair and the patch are on our left, the pink tips on the hand he holds out.",
+   "what": "A long prison corridor at night in green and turquoise light: lamps under the ceiling, a line of lit strips along the foot of the wall, a whole row of blue steel cell doors standing open, smaller and smaller to the far end at the left. Left of the middle, by an open cell, stands the Doorman, a thin smiling young man with orange hair, white shining eyes and a round red bellboy's cap, in a red tail coat with gold shoulders and gold buttons, dark trousers with a gold stripe, white gloves and a ring of keys at his belt. At the right, near us, is one more cell with its door open toward us, dark inside, with rows of tally marks in pink chalk on its wall and a narrow steel bed. In that doorway, large and near, stands the Beast facing us, surprised and hospitable: his left hand, at our right, is up and open beside his head, his right, at our left, is held out, palm up, toward the Doorman. He is the Beast of the stills: a big squat monster, nearly as wide as he is tall, his head half of him and set straight on his body with no neck. His face is smooth and dark wine purple. Round it stands a ruff of short pointed locks, like a hedgehog's, and over his brow hangs one row of thick blunt locks; behind the ruff his head is bald and round. His mouth goes right across his face, black inside, with seven big square white teeth above, the outer ones standing higher, seven smaller cream ones below, and a thick lower lip. Close above it, well apart, stand two big round white eyes in dark rims, with black pupils that look to the side. A stick of hot pink chalk is stuck in his hair over his right ear, on our left as he faces us. He wears a dark teal suit too small for him: short round sleeves with a torn, lighter edge, trousers that end at the knee in one thin bright turquoise ring, a dark zip with four steel studs, and on his right breast, on our left, a cream patch with four strokes of pink chalk and a fifth across them. His arms are smooth and heavy, thickest below the elbow, with one or two dark spikes there. Each hand has three thick fingers and a thumb, a lilac palm and lilac pads; the fingertips of his right hand, and of that one alone, are dipped in pink chalk. His legs are short and thick, his feet big smooth ovals with three round lilac toes. There is no shaggy fur on his arms, his legs or his body. Painted as the picture sent for its manner is: dark ink outlines of an even weight, clear flat colours, one soft shade on each thing, every part of the scene whole and sharp to the edges. He is painted in that manner too, not as a model. Wide picture, 16 to 9. Nothing is written on anything.",
+   "hand": "art-runs/yard-beast/final/gloss/panel.intro_2.webp",
+   "also_send": [
+    "art-runs/yard-beast/refs/beast-front.jpg",
+    "art-runs/yard-beast/refs/beast-face-mouth-shut.jpg",
+    "art-runs/yard-beast/refs/beast-front.jpg",
+    "art-runs/yard-beast/refs/beast-hand-open.jpg",
+    "art-runs/yard-beast/refs/beast-beside-the-doorman.jpg"
+   ],
+   "he_stands": {
+    "feet": [
+     1270,
+     890
+    ],
+    "tall": 715
+   },
+   "keep_in_px": {
+    "the Doorman under his hat": [
+     420,
+     205,
+     560,
+     370
+    ],
+    "the Beast's hand": [
+     812,
+     385,
+     1000,
+     535
+    ],
+    "the Beast's head": [
+     1060,
+     178,
+     1370,
+     370
+    ]
+   },
+   "the_game_writes_over_it": null,
+   "same_scene_as": null,
+   "read_by": "client/art.tsx, one table of whole paintings: key `panel/intro_2`. The file is there: it is shown whole, laid in the frame by `keep_in_px` (client/framing.ts `PAGE_KEPT`). It is not: today's picture.",
+   "keep_out": "Words, letters, numbers. A second Beast, or any of the old one: fur in rags down his arms and legs, shaggy ankles, a fourth finger, a collar, a plain pink patch, a mouth with one row of teeth. A model's shine, plastic, a photograph. Anything of dreams or light: haze, rays, sparkles, a glow or a blur that is not in today's picture. Anybody or anything that is not there today, and anybody moved."
+  },
+  {
+   "key": "intro-3",
+   "no": 15,
+   "name": "His hand takes the camera",
+   "file": "art-runs/yard-beast/final/gloss/whole.panel.intro_3.webp",
+   "size": [
+    1672,
+    941
+   ],
+   "where": "The opening, its third page.",
+   "said_over_it": "Don't mind me. / I had one day to go! Right. Everybody back in.",
+   "today": "art-runs/yard-beast/refs/today/intro-3.jpg",
+   "today_is_made_of": [
+    "the painting panel.intro_3.webp",
+    "the Doorman and the Grey Man, drawn in code"
+   ],
+   "in_it_today": "The corridor at night. The old Beast very near at the left, cut off by the picture's edge, looks back over his shoulder up at the camera he has just pulled off the wall, its bracket torn, in his raised hand. Far down the corridor the Doorman, from behind, holds a cell door, and the Grey Man, a man in a grey suit with a white blur for a face, comes out of it.",
+   "stays": "The hand with the camera and the torn bracket in the middle above, the corridor, the Doorman from behind at the door, the Grey Man. He keeps his place, his size, his look into the lens.",
+   "changes": "He is the one of the stills. The hand with the camera is his left, so its tips are lilac, not pink; the chalk in his hair and the patch are on our left.",
+   "what": "A long prison corridor at night, dark blue above and green along the floor, blue steel cell doors standing open down both sides, one large and near at the right edge. Far down it, small, the Doorman in his red tail coat and round red cap, seen from behind, holds a cell door open, and a man in a grey suit whose face is only a smear of white comes out of it. Very near at the left, cut off by the edges below and at the left, is the Beast from the chest up. His left arm goes up in the middle of the picture, and in that hand he holds a cream security camera he has just pulled off the wall, a piece of torn bracket still on it, its lens on him. He looks up into it with his head turned to our right and grins. He is the Beast of the stills: a big squat monster, nearly as wide as he is tall, his head half of him and set straight on his body with no neck. His face is smooth and dark wine purple. Round it stands a ruff of short pointed locks, like a hedgehog's, and over his brow hangs one row of thick blunt locks; behind the ruff his head is bald and round. His mouth goes right across his face, black inside, with seven big square white teeth above, the outer ones standing higher, seven smaller cream ones below, and a thick lower lip. Close above it, well apart, stand two big round white eyes in dark rims, with black pupils that look to the side. A stick of hot pink chalk is stuck in his hair over his right ear, on our left as he faces us. He wears a dark teal suit too small for him: short round sleeves with a torn, lighter edge, trousers that end at the knee in one thin bright turquoise ring, a dark zip with four steel studs, and on his right breast, on our left, a cream patch with four strokes of pink chalk and a fifth across them. His arms are smooth and heavy, thickest below the elbow, with one or two dark spikes there. Each hand has three thick fingers and a thumb, a lilac palm and lilac pads; the fingertips of his right hand, and of that one alone, are dipped in pink chalk. His legs are short and thick, his feet big smooth ovals with three round lilac toes. There is no shaggy fur on his arms, his legs or his body. Painted as the picture sent for its manner is: dark ink outlines of an even weight, clear flat colours, one soft shade on each thing, every part of the scene whole and sharp to the edges. He is painted in that manner too, not as a model. Wide picture, 16 to 9. Nothing is written on anything.",
+   "hand": "art-runs/yard-beast/final/gloss/panel.intro_3.webp",
+   "also_send": [
+    "art-runs/yard-beast/refs/beast-front.jpg",
+    "art-runs/yard-beast/refs/beast-face-mouth-shut.jpg",
+    "art-runs/yard-beast/refs/beast-face-three-quarters.jpg",
+    "art-runs/yard-beast/refs/pose-camera-and-thumb.jpg",
+    "art-runs/yard-beast/refs/beast-hand-open.jpg"
+   ],
+   "he_stands": {
+    "from_the_chest_up": true,
+    "head_top_y": 205
+   },
+   "keep_in_px": {
+    "the raised hand with the camera": [
+     600,
+     10,
+     1160,
+     382
+    ],
+    "his face": [
+     250,
+     297,
+     520,
+     519
+    ],
+    "the Doorman's head": [
+     1176,
+     469,
+     1230,
+     540
+    ],
+    "the Grey Man's head": [
+     1376,
+     488,
+     1460,
+     548
+    ]
+   },
+   "the_game_writes_over_it": null,
+   "same_scene_as": null,
+   "read_by": "client/art.tsx, one table of whole paintings: key `panel/intro_3`. The file is there: it is shown whole, laid in the frame by `keep_in_px` (client/framing.ts `PAGE_KEPT`). It is not: today's picture.",
+   "keep_out": "Words, letters, numbers. A second Beast, or any of the old one: fur in rags down his arms and legs, shaggy ankles, a fourth finger, a collar, a plain pink patch, a mouth with one row of teeth. A model's shine, plastic, a photograph. Anything of dreams or light: haze, rays, sparkles, a glow or a blur that is not in today's picture. Anybody or anything that is not there today, and anybody moved."
+  }
+ ],
+ "not_yet": [
+  {
+   "key": "scene/a1-close",
+   "what": "Act 1's close: he sits by the Grey Man's cage and chalks a mark, Ruth writes on the floor."
+  },
+  {
+   "key": "scene/a2-close",
+   "what": "Act 2's close: he holds a cell's door open for Ruth, his camera high; O-5 in a cage. Its second page (`scene/a2-close-book`) has Ruth and O-5 alone, and stays."
+  },
+  {
+   "key": "scene/a3-home",
+   "what": "Before Act 3's first row: he sits by the Grey Man's shut cell, mirrored, his chalk up."
+  },
+  {
+   "key": "scene/a3-open",
+   "what": "Act 3's opening: he stands at the open gate with his camera and his thumb up as everything walks out."
+  },
+  {
+   "key": "panel/loss",
+   "what": "A lost run: he sulks behind bars with a padlock on the door."
+  },
+  {
+   "key": "panel/together",
+   "what": "The end of the lesson: he films himself beside two Little Bears in one cage."
+  },
+  {
+   "key": "panel/reading",
+   "what": "A Rest while Ruth is held: he holds her book upside down. Five small portraits of him hang on the wall too."
+  },
+  {
+   "key": "face/host",
+   "what": "His face in a round, in the bar above every page and on the plan; drawn in code, a few pixels wide."
+  }
+ ]
+}

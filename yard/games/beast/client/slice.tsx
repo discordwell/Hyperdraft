@@ -73,6 +73,10 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
     const { strikes, ...was } = told;
     return { ...was, struck: [...(was.struck ?? []), strikes] };
   }
+  if (e.e === "mech" && e.by === DARE && e.ev === "forfeit") {
+    const was = told ?? { ran: [], burst: false };
+    return { ...was, forfeits: [...(was.forfeits ?? []), e.n] };
+  }
   const dare = e.e === "mech" && e.by === DARE ? JUDGED[e.ev] : undefined;
   if (e.e === "mech" && dare !== undefined) {
     const was = told ?? { ran: [], burst: false };
