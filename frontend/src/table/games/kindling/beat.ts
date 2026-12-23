@@ -103,6 +103,15 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
     const those = all.slice(at + 1).filter((x) => !/^(draw|take|regain|candles|relight|place|turn|attack)$/.test(x.kind)).map((x) => x.to ?? x.id);
     return [...new Set(those)].filter((x) => x !== id && sideOf(board, x)).slice(0, 5);
   };
+  /** What a card of theirs is burnt on: the one creature of theirs it does something to, as it stands there, or the matches they get by it. */
+  const burnsOn = (): string | undefined => {
+    if (who !== 'foe') return undefined;
+    const to = /^(rage|guard|heal|light|dye)$/.test(after?.kind ?? '') ? after.to ?? after.id : undefined;
+    if (to && sideOf(board, to) === who && reaches().length === 1) return to;
+    return (step.board[who].cards_to_feed ?? 0) > (me.cards_to_feed ?? 0) ? 'matches' : undefined;
+  };
+  /** One of the matches is gone with what is fed. */
+  const matchGoes = () => { if (step.board[who].cards_to_feed !== undefined) set[`${who}.cards_to_feed`] = step.board[who].cards_to_feed; };
   switch (b.kind) {
     case 'draw':
     case 'take':
@@ -145,13 +154,14 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
       return { ...raw, kind: 'front', comes, set };
     }
     case 'feed':
-      if (step.kind === 'feed') drop(who);
+      if (step.kind === 'feed') drop(who), matchGoes();
       if (b.to && eater) set[`${b.to}.lights`] = [...(eater.lights ?? []), ...lit];
       filled(b.to);
       return { ...raw, kind: 'feed', lights: lit, set };
     case 'eat': {
       const whose = board.you.ghosts.includes(id ?? '') ? 'you' : 'foe';
       set[`${whose}.ghosts`] = board[whose].ghosts.filter((g) => g !== id);
+      if (step.kind === 'feed') matchGoes();
       if (b.to && eater) set[`${b.to}.lights`] = [...(eater.lights ?? []), ...lit];
       if (b.to && step.board.cards[b.to]?.haunts) set[`${b.to}.haunts`] = step.board.cards[b.to].haunts;
       filled(b.to);
@@ -196,7 +206,7 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
       return { ...raw, kind: b.kind, set };
     case 'charm':
       drop(who);
-      return { ...raw, kind: 'charm', reaches: reaches(), set };
+      return { ...raw, kind: 'charm', reaches: reaches(), burnsOn: burnsOn(), set };
     case 'place':
       drop(who);
       if (id && known('place')) {

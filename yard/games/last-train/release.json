@@ -1,14 +1,14 @@
 {
- "commit": "892d9334a256a005aa6550eba87ecdd2e314e495",
+ "commit": "7bf5bad100e7526c151b907b3efdcf7047ea4f1a",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-23T14:53:22Z",
+ "moved": "2026-12-23T18:44:55Z",
  "news": {
-  "said": "A fight is won",
-  "at": "2026-12-23T14:53:22Z"
+  "said": "Rest stops are Cowtrain stations",
+  "at": "2026-12-23T18:44:55Z"
  }
 }

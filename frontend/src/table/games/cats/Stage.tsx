@@ -15,7 +15,6 @@ import { Cat, Drawing, bodyOf, catJob, tagAt } from './Drawn';
 import { edgeAt, ringOf, seats, type Layout, type Seat } from './layout';
 import type { Mood } from './paint/cat';
 import type { PoseName } from './paint/poses';
-import { signed } from './bets';
 import rules from './rules.json';
 import { Patch, Tag } from './Signs';
 import { PLACES, type CatCard, type CatsBoard, type Mark, type PlaceName, type Who } from './types';
@@ -62,8 +61,8 @@ export function numberOf(mark: Mark | undefined, card: CatCard | undefined, over
   return Math.max(...all) === least ? least : `${least}+`;
 }
 
-/** Where the cats of a house's place lie, those a preview would bring among them. `awake`: so many waves of them have sat up. */
-function lying(at: Layout, board: CatsBoard, zone: (path: string) => Shown[], find: (id: string) => CatCard | undefined, who: Who, awake: number): Spot[] {
+/** Where the cats of a house's place lie, those a preview would bring among them. `awake`: so many waves of them have sat up. `sits`: who has sat up for a moment, on the part of the page where it lies: nothing goes anywhere. */
+function lying(at: Layout, board: CatsBoard, zone: (path: string) => Shown[], find: (id: string) => CatCard | undefined, who: Who, awake: number, sits: ReadonlySet<string>): Spot[] {
   const house = at[who], out: Spot[] = [];
   for (const place of PLACES) {
     const all = zone(`${who}.${place}`), standing = all.filter((c) => !c.ghost), ghosts = all.filter((c) => c.ghost);
@@ -71,12 +70,12 @@ function lying(at: Layout, board: CatsBoard, zone: (path: string) => Shown[], fi
     const seat = seats(house, place, cats.map((c) => c.id), (id) => find(id)?.key ?? id, sick);
     const [top, end] = who === 'you' ? [at.floor - at.you.couch.w * 0.3, at.lap.y] : [at.opp.floor - 40 * at.s, at.opp.y + at.opp.h];
     cats.forEach((c, i) => {
-      const card = find(c.id), rows = who === 'you' ? 11 : 3, up = awake > 0 && waveOf(seat[i].x, at.W) < awake;
+      const card = find(c.id), rows = who === 'you' ? 11 : 3, up = awake > 0 && waveOf(seat[i].x, at.W) < awake, counted = !c.ghost && sits.has(c.id);
       let s: Seat = up ? { ...seat[i], pose: 'sit' } : seat[i];
       const [bx, by, w, h] = bodyOf(card?.key ?? 'tabitha', s.pose, s.u * at.s, s.flip);
       if (who === 'you') s = { ...s, x: s.x + Math.max(0, 4 - s.x - bx) - Math.max(0, s.x + bx + w + 4 - at.W) }; // nobody lies half out of the window
       out.push({
-        ...s, id: c.id, ghost: c.ghost, card, where: 'house', who, place, mood: sick && !up ? 'sick' : 'up',
+        ...s, ...(counted ? { pose: 'sit' as const } : {}), id: c.id, ghost: c.ghost, card, where: 'house', who, place, mood: sick && !up && !counted ? 'sick' : 'up',
         z: (who === 'you' ? Z.you : Z.foe) + Math.max(0, Math.min(rows, Math.round(((s.y - top) / (end - top)) * rows))),
         box: { x: s.x + bx, y: s.y + by, w, h },
       });
@@ -86,9 +85,9 @@ function lying(at: Layout, board: CatsBoard, zone: (path: string) => Shown[], fi
 }
 
 /** `struck`: the fight on the sill is decided. `awake`: how far the house that won has woken up. `better`: by how much the couch does more for your hand than on the board before, and when it does. */
-export function useSpots(at: Layout, over: PlaceName | null, struck: boolean, awake = 0, better: { by: number; after: number } | 0 = 0): Spot[] {
+export function useSpots(at: Layout, over: PlaceName | null, struck: boolean, awake = 0, better: { by: number; after: number } | 0 = 0, sits: ReadonlySet<string> = new Set()): Spot[] {
   const play = usePlay<CatsBoard>(), { board, zone, card: find } = play, { trick } = board, settled = struck || board.phase !== 'answer', stage = stageOf(board, play.table); // before that nobody is seen to have won
-  const out: Spot[] = (['you', 'foe'] as const).flatMap((who) => lying(at, board, zone, find, who, awake && play.table.over?.won === (who === 'you') ? awake : 0));
+  const out: Spot[] = (['you', 'foe'] as const).flatMap((who) => lying(at, board, zone, find, who, awake && play.table.over?.won === (who === 'you') ? awake : 0, sits));
   // Who has gone somewhere from the last trick, home, back to a hand or out into the garden, is not on the sill any more.
   const home = new Set([...out, ...['you.hand', 'foe.hand', 'gone'].flatMap(zone)].filter((s) => !s.ghost).map((s) => s.id));
 
@@ -250,6 +249,10 @@ function useNear({ stage, act, to, grow, run }: Near, spot: Spot, at: Layout, bo
     }
     if (!bout) return;
     const runs = [moves(el, wins ? bout.best : bout.lost, bout.ms), moves(el, bout.home(to), bout.ms)];
+    if (!wins && bout.flat) { // under it lies another picture of the same cat
+      const [from, until] = bout.flat.map((ms) => ms / bout.ms), turns = (a: number, b: number): Keyframe[] => [[0, a], [from, a], [from, b], [until, b], [until, a], [1, a]].map(([offset, opacity]) => ({ offset, opacity }));
+      runs.push(moves(el.querySelector('.cats-upright'), turns(1, 0), bout.ms), moves(el.querySelector('.cats-flat'), turns(0, 1), bout.ms));
+    }
     was?.cancel();
     run.current = null;
     return () => runs.forEach((one) => one?.cancel());
@@ -257,20 +260,21 @@ function useNear({ stage, act, to, grow, run }: Near, spot: Spot, at: Layout, bo
   }, [stage, waiting, bout]);
 }
 
-/** `waits`: at the deal it is still in the basket. `stands`: the room stood before this cat came. `struck`: the fight is decided. `veiled`: it is the one that lay under the blanket, and nobody knew who it was. */
-export function Stander({ spot, at, bout, struck, order, waits, stands, veiled }: { spot: Spot; at: Layout; bout: Bout | null; struck: boolean; order: number; waits: boolean; stands: boolean; veiled: boolean }) {
+/** `waits`: at the deal it is still in the basket. `stands`: the room stood before this cat came. `veiled`: it is the one that lay under the blanket, and nobody knew who it was. */
+export function Stander({ spot, at, bout, order, waits, stands, veiled }: { spot: Spot; at: Layout; bout: Bout | null; order: number; waits: boolean; stands: boolean; veiled: boolean }) {
   const { card, box, where, id, ghost } = spot, s = at.s, key = card?.key, act = useRef<HTMLSpanElement>(null), run = useRef<Animation | null>(null), { mid, half, grow } = ringOf(at);
   const play = usePlay<CatsBoard>(), stage = where === 'sill' && !ghost ? stageOf(play.board, play.table) : null, near: Near = { stage, act, to: mid + (spot.who === 'you' ? half : -half) - spot.x, grow, run };
   const { air, leaps, ownWay } = useLeap(spot, at, waits, stands, veiled, near), held = play.hold?.source === id && !ghost, up = where === 'hand' && !ghost && (held || (play.raised === id && !play.hold));
   const [px, py] = [spot.x - box.x, spot.y - box.y], u = spot.u * s;
   const first = where === 'hand' || where === 'sill';
   const wins = play.board.trick?.winner === spot.who, fights = bout && where === 'sill' && !ghost ? (wins ? 'won' : 'lost') : undefined;
-  const away = at.stand[spot.who === 'you' ? 'foe' : 'you'].x - spot.x;
   useNear(near, spot, at, bout, wins, air !== null, leaps && !veiled);
+  const { trick } = play.board, flattened = !!stage && !!trick?.winner && !wins && play.board.cards[(trick.winner === trick.by ? trick.lead : trick.answer) ?? '']?.breed === 'fluffy';
   useEffect(() => { // it glares as it comes down, and one of the two has its ears back when they part
     if (stage && key) for (const mood of ['cross', 'back'] as const) void bake(catJob(key, 'sit', u, mood), FIRST);
+    if (flattened && key) void bake(catJob(key, 'flat', u, 'back'), FIRST);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage !== null, key]);
+  }, [stage !== null, flattened, key]);
   const [whisked, whisk] = useState(false), under = useRef(!!spot.covered || veiled);
   useLayoutEffect(() => { // who it was is seen now: the blanket is pulled off
     const was = under.current;
@@ -289,15 +293,17 @@ export function Stander({ spot, at, bout, struck, order, waits, stands, veiled }
       style={{ left: box.x, top: box.y, width: box.w, height: box.h, zIndex: spot.z, '--nth': order, ...(spot.aside ? { '--aside': spot.aside.toFixed(2) } : {}) } as CSSProperties}
     >
       <span ref={act} className="cats-act" style={{ left: px, top: py }}>
-        {spot.covered && spot.who === 'foe' ? <Drawing name="blanket" u={u} />
-          : key && (air && air !== 'up' ? <Cat k={key} pose="leap" u={u} flip={air === 'left'} live={false} style={{ top: -box.h * 0.3 }} />
-            : <Cat k={key} pose={spot.pose} mood={spot.mood} u={u} flip={spot.flip} live={!ghost} first={first} />)}
-        {spot.covered && spot.who === 'you' && !air && <Drawing name="drape" u={u} />}
-        {!key && <span className="cats-nobody">?</span>}
-        {whisked && <span className="cats-whisk" data-who={spot.who} onAnimationEnd={() => whisk(false)}><Drawing name={spot.who === 'you' ? 'drape' : 'blanket'} u={u} /></span>}
-        {!air && tag != null && <Tag key={way ? `${tag}` : ''} r={r} won={spot.won} way={way} style={{ left: tx, top: ty }}>{tag}</Tag>}
-        {!air && card?.breed && where !== 'hand' && <Patch of={card.breed} size={where === 'sill' ? r * 1.5 : Math.max(13, 23 * u)} idle={spot.idle} plain={where === 'house' || where === 'gone'} style={{ position: 'absolute', left: tx, top: ty, translate: where === 'sill' ? '35% 20%' : '-50% -50%' }} />}
-        {where === 'sill' && !air && spot.won && bout && struck && <Margin side={away > 0 ? 'right' : 'left'} />}
+        {fights === 'lost' && bout?.flat && key && <Cat k={key} pose="flat" mood="back" u={u} live={false} className="cats-flat" />}
+        <span className="cats-upright">
+          {spot.covered && spot.who === 'foe' ? <Drawing name="blanket" u={u} />
+            : key && (air && air !== 'up' ? <Cat k={key} pose="leap" u={u} flip={air === 'left'} live={false} style={{ top: -box.h * 0.3 }} />
+              : <Cat k={key} pose={spot.pose} mood={spot.mood} u={u} flip={spot.flip} live={!ghost} first={first} />)}
+          {spot.covered && spot.who === 'you' && !air && <Drawing name="drape" u={u} />}
+          {!key && <span className="cats-nobody">?</span>}
+          {whisked && <span className="cats-whisk" data-who={spot.who} onAnimationEnd={() => whisk(false)}><Drawing name={spot.who === 'you' ? 'drape' : 'blanket'} u={u} /></span>}
+          {!air && tag != null && <Tag key={way ? `${tag}` : ''} r={r} won={spot.won} way={way} style={{ left: tx, top: ty }}>{tag}</Tag>}
+          {!air && card?.breed && where !== 'hand' && <Patch of={card.breed} size={where === 'sill' ? r * 1.5 : Math.max(13, 23 * u)} idle={spot.idle} plain={where === 'house' || where === 'gone'} style={{ position: 'absolute', left: tx, top: ty, translate: where === 'sill' ? '35% 20%' : '-50% -50%' }} />}
+        </span>
       </span>
       {where === 'hand' && !ghost && (
         <>
@@ -310,11 +316,4 @@ export function Stander({ spot, at, bout, struck, order, waits, stands, veiled }
       )}
     </Thing>
   );
-}
-
-/** by how much, on the side the winner comes from: ahead of it there may be no room */
-function Margin({ side }: { side: 'left' | 'right' }) {
-  const { board: { trick } } = usePlay<CatsBoard>();
-  const by = trick?.number != null && trick.answer_number != null ? Math.abs(trick.number - trick.answer_number) : 0;
-  return by && trick?.why !== 'power' ? <span className="cats-margin" style={{ [side]: 'calc(40px * var(--k))', '--by': Math.min(9, by) } as CSSProperties}>{signed(by)}</span> : null;
 }

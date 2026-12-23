@@ -93,6 +93,8 @@ interface Body {
   known: boolean;
   shake: number;
   sinking: number | null;
+  /** From where it went down. */
+  sank?: number;
   /** Seen for the first time: it comes up out of nothing. */
   born: number;
   ghost: boolean;
@@ -130,6 +132,8 @@ export interface Blow {
 /** Something is heard, now or `after` seconds; `pan` -1 at the left edge, 1 at the right. */
 /** What the water lets be heard by itself, on the picture where it happens (`sound.ts` has them all). */
 export type Heard = 'tube' | 'launch' | 'rush' | 'seeks' | 'runs' | 'closes' | 'barrels' | 'pressure' | 'graze' | 'hit' | 'slam' | 'hurt' | 'blocked' | 'mend' | 'sinks' | 'wreck' | 'ping' | 'echo';
+/** So much has just been taken from a boat (below 0), or mended on it, by the blow that lands in this picture. */
+export type Tells = (id: string, by: number) => void;
 export type Say = (voice: Heard, how: { gain?: number; pan?: number; after?: number }) => void;
 
 /** What a card does to its targets when it is not a torpedo from a tube. */
@@ -181,8 +185,9 @@ interface Speck { x: number; y: number; vx: number; vy: number; s: number; l: nu
 interface Ring { o: XY; id: string; t: number; far: number; dur: number; cone: boolean; to?: string; blow?: Blow }
 type Glow = { depth: number; colour: string; x: [number, number]; a: number; on: boolean };
 
-/** A boat that is hit for good is out of sight after so many seconds. */
-const FALLS = 2.1;
+/** A boat that is hit for good goes down through so many depths, and the dark has it after so many seconds (`DROWNS` in beats.ts waits for it). */
+const FALLS = 1.5;
+const FAR_DOWN = 2.5;
 /** For so long a boat's lamps blink when it passes an order on. */
 const SIGNALS = 0.6;
 /** Where the water carries an element's top left corner. Of what hangs on it, from `left` on and down to `foot`, nothing comes into the
@@ -256,7 +261,7 @@ export class Stage {
   /** When each was hit last by something that was seen to come. */
   private fresh = new Map<string, number>();
 
-  constructor(private sea: HTMLCanvasElement, private live: HTMLCanvasElement, private still = false, private say: Say = () => {}) {
+  constructor(private sea: HTMLCanvasElement, private live: HTMLCanvasElement, private still = false, private say: Say = () => {}, private tells: Tells = () => {}) {
     void picture(torpedoUrl).then((i) => { this.torpedo = i; });
     setTimeout(readyBlasts, 700);
   }
@@ -585,8 +590,8 @@ export class Stage {
       if (b) b.shake = 0.6;
       this.say('pressure', { pan: this.pan(base.x) });
     } else if (how === 'volley') {
-      const n = Math.max(1, out.length);
-      (out.length ? out : [base]).forEach((a, i) => this.torpedoes.push(flying({ from: '', to: first.id, a, b: { x: first.x + (i - (out.length - 1) / 2) * 24, y: first.y }, c: course(a, first, i % 2 ? -46 : 46), size: 0.5, dur: has, delay: i * 0.05, blow: { ...blowOf(first.id), n: Math.max(1, Math.ceil(blowOf(first.id).n / n)) } })));
+      const all = blowOf(first.id), k = Math.max(1, out.length), part = (i: number) => Math.floor((all.n * i) / k); // each takes its own, and says so
+      (out.length ? out : [base]).forEach((a, i) => this.torpedoes.push(flying({ from: '', to: first.id, a, b: { x: first.x + (i - (out.length - 1) / 2) * 24, y: first.y }, c: course(a, first, i % 2 ? -46 : 46), size: 0.5, dur: has, delay: i * 0.07, blow: { n: part(i + 1) - part(i), sinks: all.sinks && i === k - 1 } })));
       this.say('launch', { pan: this.pan(base.x), gain: -2 });
     } else {
       const thrown = how === 'dive' ? this.bodies.get(base.id) : undefined;
@@ -597,8 +602,9 @@ export class Stage {
     }
   }
 
-  mend(id: string): void {
+  mend(id: string, n: number): void {
     const b = this.bodies.get(id);
+    this.tells(id, n);
     for (let i = 0; b && i < 22; i++) this.bubble(b, '#a9ecc4');
     if (b) this.say('mend', { pan: this.pan(b.x) });
   }
@@ -652,7 +658,10 @@ export class Stage {
     this.splash(at.x, at.y, clamp(0.2 + n * 0.09, 0.3, 1), true);
     this.flash = Math.max(this.flash, last ? 1.2 : clamp(0.1 + n * 0.07, 0.15, 0.7));
     const own = b?.who === 'you';
-    if (b) this.fresh.set(id, this.T);
+    if (b) {
+      this.fresh.set(id, this.T);
+      if (n > 0) this.tells(id, -n);
+    }
     if (b && !this.still) {
       const light = 1.3 - this.weight(b.card) * 0.6;
       b.shake = Math.min(1.4, 0.4 + n * 0.13);
@@ -692,6 +701,7 @@ export class Stage {
       return;
     }
     b.sinking = 0;
+    b.sank = b.y;
     b.veil = 0;
     this.parts = this.T + 0.7;
     if (b.card.flagship && !this.still) { // `founder` has the rest
@@ -740,6 +750,14 @@ export class Stage {
   where(id: string): XY | null {
     const b = this.bodies.get(id);
     return b ? this.centre(b) : null;
+  }
+
+  /** Over its tower, where there is only water. */
+  above(id: string): XY | null {
+    const b = this.bodies.get(id), m = this.view?.m;
+    if (!b || !m) return null;
+    const c = this.centre(b), tower = b.y + this.bob(b) - this.anchor(b) * this.high(b);
+    return { x: c.x, y: Math.max(tower, c.y - b.long * 0.3, m.water * 0.5 + (m.phone ? 22 : 0)) }; // no higher than the masts of a ship reach, and under the strip
   }
 
   /** The middle of a boat once it lies still in its place. */
@@ -929,7 +947,6 @@ export class Stage {
         at.y = b.y;
         at.x = b.x;
         k = 1;
-        b.vy += (90 + 330 * b.sinking) * dt * (m.phone ? 0.6 : 1);
         want = (b.seed % 3 ? -0.62 : 0.5) * dir * smooth(0, 1.1, b.sinking);
       }
       const c = 2 * Math.sqrt(k) * 0.82;
@@ -937,6 +954,8 @@ export class Stage {
       b.vy += ((at.y - b.y) * k - b.vy * c) * dt;
       b.x += b.vx * dt;
       b.y += b.vy * dt;
+      if (b.sinking !== null && !this.still) b.y = b.sank! + FAR_DOWN * m.pitch * Math.min(1, b.sinking / FALLS) ** 1.5;
+      if (b.falls && b.y - b.vy * dt < m.water && b.y >= m.water && at.y > m.water + 24) this.blasts.wash({ x: b.x, y: m.water }, Math.max(b.long, m.boat * 0.66), 0.4 + 0.4 * this.weight(b.card), true); // through the surface, on its way down
       if (b.falls && Math.hypot(at.x - b.x, at.y - b.y) < b.long * 0.12) {
         b.falls = false;
         this.launched(b, at.y);
@@ -960,7 +979,7 @@ export class Stage {
       if (yet && b.who === 'foe') b.veil = 1;
       else b.veil = clamp(b.veil + (veiled ? 1 : -1) * dt * (ring ? 5 : 2.2), 0, 1);
       if (b.sinking !== null) {
-        if (Math.random() < dt * 70) this.bubble(b);
+        if (Math.random() < dt * 110) this.bubble(b);
         if (b.sinking > FALLS) this.bodies.delete(b.id);
       }
     }
@@ -1405,7 +1424,7 @@ export class Stage {
     const an = this.anchor(b);
     const c = this.centre(b);
     const dir = b.who === 'you' ? 1 : -1;
-    const gone = b.sinking === null || (b.card.flagship && !this.still) ? 1 : 1 - smooth(FALLS * 0.5, FALLS, b.sinking);
+    const gone = b.sinking === null || (b.card.flagship && !this.still) ? 1 : 1 - smooth(FALLS * 0.6, FALLS, b.sinking);
     const alpha = b.born * gone;
     const away = Math.abs(b.turn) > 0.001;
     g.save();

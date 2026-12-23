@@ -166,7 +166,7 @@ function closes(spread: HTMLElement, into: Element, play: Play<PokemonBoard>) {
   spread.dataset.goes = '';
   spread.setAttribute('aria-hidden', 'true');
   into.append(spread);
-  const goes = spread.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(22px) scale(.975)' }], { duration: 170, easing: 'ease-in', fill: 'forwards' });
+  const goes = spread.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: spread.style.getPropertyValue('--pile') || 'translateY(22px) scale(.975)' }], { duration: 170, easing: 'ease-in', fill: 'forwards' });
   goes.onfinish = goes.oncancel = () => spread.remove();
 }
 

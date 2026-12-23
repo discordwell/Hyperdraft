@@ -10,7 +10,7 @@ import { brought } from './ahead';
 import { TableError, table } from './api';
 import { cardOf, type Held } from './beats';
 import { markRead, wasRead } from './memory';
-import { PACE_MS, atIt, inPart, printed, tellingOf, type Reader } from './pace';
+import { PACE_MS, atIt, inPart, printed, tellingOf, upFor, type Reader } from './pace';
 import type { Beat, Board, Move, Page, Preview, Step } from './types';
 
 /** Held up for so much of the pace, a card has been read. */
@@ -43,6 +43,8 @@ export interface Table<B extends Board = Board> {
   rests: () => number;
   /** The card held up over the board for `coming`: the one that is played, or the one its last beat turned up. */
   shows: Held | null;
+  /** How long that card is up from when it came, in ms, if nobody keeps it: until what it does takes it down. */
+  upMs: number;
   /** It stays up while somebody reads on (the pointer is on it), and goes on at once when they are done. */
   keep: (on: boolean) => void;
   /** Steps are still being shown, or somebody else is thinking. */
@@ -294,6 +296,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
   const beats = useMemo(() => (coming && told ? told.inside.slice(0, begun).map((b) => b.beat) : []), [coming, told, begun]);
   const shows = coming && told ? told.turned[begun - 1] ?? (beats.some((b) => b.down) ? null : told.own) : null;
   reads.current.up = shows !== null;
+  const upMs = shows && told ? pace * upFor(told, begun) : 0;
   const board = (coming && begun ? told?.inside[begun - 1]?.board : null) ?? step?.board ?? null;
   const beatMs = pace * (told?.beats[begun - 1] ?? 0), standsMs = coming ? pace * (told?.stands ?? 0) : 0;
 
@@ -316,7 +319,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
   }, [current, watch, gameId, game]);
 
   return useMemo<Table<B>>(() => ({
-    page, steps, step, board, coming, beats, beat: beats[beats.length - 1] ?? null, beatMs, standsMs, pace, shows, keep,
+    page, steps, step, board, coming, beats, beat: beats[beats.length - 1] ?? null, beatMs, standsMs, pace, shows, upMs, keep,
     rests: () => (rest.current.n !== at ? 0 : Math.max(0, pace * atIt(steps, at, (game ?? {}) as Reader<B>, rest.current.still) - (Date.now() - rest.current.at))),
     watching: page !== null && (page.turn === 'foe' || !caughtUp),
     thinking: page?.turn === 'foe' && caughtUp,
@@ -354,5 +357,5 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
     skip: () => show(held.current.length - 1),
     revisit: setBack,
     gone, offline,
-  }), [game, at, page, steps, step, board, coming, beats, beatMs, pace, shows, told, begun, back, paused, shown, show, caughtUp, yours, busy, watch, refused, gone, offline, id, send, line, keep]);
+  }), [game, at, page, steps, step, board, coming, beats, beatMs, pace, shows, upMs, told, begun, back, paused, shown, show, caughtUp, yours, busy, watch, refused, gone, offline, id, send, line, keep]);
 }

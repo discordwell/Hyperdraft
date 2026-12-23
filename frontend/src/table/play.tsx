@@ -710,7 +710,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       pressedAt.current = { x: e.clientX, y: e.clientY };
       if (e.button !== 0) return;
       const read = s.looking;
-      if (!read || !game.says || touch || read.pinned || !read.at?.matches('.t-hand-card') || !read.at.contains(target)) setLooking(null); // one that is read is taken up as large as it is read
+      if (!read || touch || read.pinned || !read.at?.matches('.t-hand-card') || !read.at.contains(target)) setLooking(null); // one that is read is taken up as large as it is read
       if (target.closest('button, a, input, select, [data-own-touch]')) return;
       acting.current = e.pointerId;
       opened = null;
@@ -828,6 +828,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
       const out = !was.hand || dataset(target, 'hand') === null; // else it slid along the hand, and was let go in it
       const early = s.table.page!.turn === 'you' && !s.table.lookingBack && (!s.table.yours || s.sent);
       if (was.slid && out && early && was.id !== null) note(NOT_YET, POINTER);
+      // A card of the hand that is an answer is pulled as every card is: let go outside, it is pointed out as if it had been pressed.
+      const pulled = was.slid && was.hand && out && !early && !s.hold && was.id !== null && s.asked.spots.has(thing(was.id)) ? el(thing(was.id)) : null;
+      if (pulled) return tap(pulled, was.x, was.y, was.touch, was.at);
       if (was.slid && (out || (early && !was.touch))) return;
       tap(target, e.clientX, e.clientY, was.touch, was.at);
     };
@@ -914,7 +917,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     const at = letGoOn.current;
     if (!at || !table.yours || !table.step || table.step.n <= at.n) return;
     letGoOn.current = null;
-    if (game.asking?.(board) !== at.source) return;
+    if (game.asking?.(board, at.on) !== at.source) return;
     const meant = moves.filter((m) => can(m) && m.source === null && m.targets.length === 1 && m.targets[0] === at.on);
     if (meant.length === 1) make(meant[0]);
   }, [table.yours, table.step, moves, board, game, make]);
@@ -925,7 +928,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     if (put && s.hold === put.hold && !s.sent && !pointer.current.touch) setAim(spotAt(pointer.current.x, pointer.current.y, false));
   }, [put, spotAt]);
 
-  useReading({ parts: [mount, panels], live, pointer, setLooking, setRaised, drop, own: !!game.says });
+  useReading({ parts: [mount, panels], live, pointer, setLooking, setRaised, drop });
 
   const root = useCallback((el: HTMLElement | null) => {
     bind('root')(el);

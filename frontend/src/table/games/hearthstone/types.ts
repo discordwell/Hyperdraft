@@ -24,6 +24,8 @@ export interface Card {
   printed_health?: number;
   keywords?: string[];
   can_attack?: boolean;
+  /** It came since its side's turn began. */
+  new?: boolean;
   /** What a card that counts something of the whole match has counted by now. */
   count?: number;
   frozen?: boolean;
@@ -98,6 +100,10 @@ export interface Hearthstone extends Board {
 
 /** Whether this card can be known: a preview that turns something up may only say that it is there. */
 export const known = (card: Card | undefined): card is Card => typeof card?.name === 'string';
+
+/** One of yours that came this turn and can do nothing yet: it keeps most of its light until you end the turn, for it is what you have
+ * just done and not one that is spent. Those that can attack have all of it. */
+export const arrived = (board: Hearthstone, who: 'you' | 'foe', card: Card): boolean => who === 'you' && board.active === 'you' && !!card.new && !card.can_attack;
 
 /** What a side's hero loses in blows between two boards, also what is more than he has left. In a preview any number may be open. */
 export function dealt(was: Hearthstone, now: Hearthstone, who: 'you' | 'foe'): number {

@@ -60,3 +60,10 @@ it('what is told of one card among several covers none of those it is compared w
     expect(covered(to, cards)).toBe(0);
   }
 });
+
+it('the only card of an open pile is told wholly in the window, beside it where there is no room above or below', () => {
+  const at = { left: 540, top: 370, width: 116, height: 158 }, own = { width: 345, height: 481 }, to = amongOf(at, own, [], room);
+  expect(covered(to, [at])).toBe(0);
+  expect(to.top).toBeGreaterThanOrEqual(room.top);
+  expect(to.top + own.height).toBeLessThanOrEqual(room.top + room.height);
+});

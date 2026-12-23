@@ -16,7 +16,7 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
   Picture, DeckFace, DoorTop,                 // the door: its picture, a deck's face card, something above the decks
   Art,                                        // a card's picture in the wiki, for a game that draws its own (its `art` is "cat:tabitha")
   Run, after,                                 // a page over several matches (`/draft/<id>/run/<run>`), and where a match of one leads back to
-  terms: { Taunt: 'Must be attacked first.' }, about: (card) => ({ text, line, flavour, terms }), wiki: true,   // hover
+  terms: { Taunt: 'Must be attacked first.' }, about: (card) => ({ text, now, line, flavour, terms }), says: (card, where) => ['name'], wiki: true,   // see The card under the pointer
   spoken: { Bed: 'You wake in it.' },   // only where a card's text is not to be read for `terms`: keywords that are everyday verbs ("it burns the first thing")
   signs: (text) => withSigns(text),           // how "{2}{W}" in a text or a cost is drawn in the wiki
   tell: (step, before) => 'plays Fireball',   // a step in the log, after the name of who did it; from its verb on
@@ -48,16 +48,44 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
 | `<Hand />` | `you.hand` in a fan that fits. Give it a width; `--t-card-w` sizes the cards. |
 | `<Controls />` | Undo and End turn. **Stand it by your hand.** Without it the frame puts one in the corner. |
 | `<MoveButton move={m}>` | A move that is neither: "Pass", "Draw a card". Resting on it previews it. |
-| `<Pile of="you.graveyard" label="Your graveyard" />` | Count and top card, read by pointing at it, opened by a tap. With a number (`you.library`) it only counts; pointing at it says how many are left, and your module's `emptyDeck` ("Every draw from an empty deck costs 1 life"). |
+| `<Pile of="you.graveyard" label="Your graveyard" />` | Count and top card, read by pointing at it, opened by a tap. With a number (`you.library`) it only counts; pointing at it says how many are left, and your module's `emptyDeck` ("Every draw from an empty deck costs 1 life"). Open, it is a panel beside the pile (see Panels). |
 | `<CardFace name art cost left right />`, `<Painting art width />` | A plain face (painting full, `--t-frame` colours it) and a picture: `art` is a path under `/api/pic/`, such as `card/depths/submarine_fleet/x.png`. |
 | `<Arrow from={id} to={id} />` | A lasting line between two things: who blocks whom, what a spell on the stack is aimed at. `good` makes it green. |
 | `<Choice moves>`, `<Sheet>` | Pick one of these moves, as cards or words; a panel. |
+
+## The card under the pointer
+
+`kit/Inspect.tsx` does it for every game, under 100 ms, and a finger that rests on a card gets the same. One picture, never two:
+
+- **A card of the hand** comes up itself: your `Face` at `large`, standing on the window's lower edge, its neighbours aside (`makesWay` in `kit/read.ts`). It can be taken from there.
+- **A thing on the table** stays as it is. Beside it, never over it, stands what cannot be seen on it. One smaller than about 84 px is held up with its picture, unless its words are printed on its face and would be too small there.
+- **One of several to choose from** (`data-look` on its element, or anything in a `Choice`, a pack, an open pile) stays where it lies, and what is told stands at its foot or head and covers none of the others.
+
+What is told is on a strip of your game's own stuff, in `games/<id>/read.css`: `.t-read-words` is the strip, with `-name`, `-line`, `-why` (it cannot be played), `-text`, `-terms`, `-flavour` in it; `.t-read[data-up]` has the card over it, `[data-side]` says where it stands, `[data-pinned]` that it is held open. `--t-read-w` is how wide a card of the hand comes up, `--t-read-words` how wide the strip may be, `--t-read-small` the picture of a small thing. At a desk no letter under 16 px.
+
+What the module says:
+
+- `about(card, id, board)`: `text` (what is printed), `now` (what is on it now), `line` (its kind), `terms` (words it has that its text does not say), `made` (what it is made of, drawn by you).
+- `says(card, where)`: what the face says already in the `hand`, in a `row`, on the `table`: any of "name", "line", "text". That is not told again.
+- `plain`: words of `terms` that the first two pages explain and the table shows. They are told only when somebody touches them in a card held open.
+
+On an element: `data-small` holds a large thing up with its picture all the same (a shadow that will be somebody), `data-small="no"` never; `data-says="name"` is `says` for this one; `data-asks` on a question of yours keeps the strip off it.
+
+## Panels
+
+What opens over the board (an open pile, a choice, what happened, the menu, the first pages, any `<Sheet>`) is made of the same stuff as the strip a card's words are on. All have the class **`t-stuff`**: your `games/<id>/read.css` says there what it is, its ground, edge, corners, its `font` and the colour of its letters; `.t-read-words` adds only its room, and **`.t-stuff.t-large`** what is larger on something as large as a table (a plank, a lead bar, a screw). `--rim` is the room at the edge of a small one, and `--key`, `--key-ink`, `--key-edge`, `--key-round` are what can be pressed on it: a slab, a strip of tape, a pane. `--mine` and `--theirs` are the marks of the two sides in what happened, if the theme's are lost on your ground; `--rim-phone` is the edge of a large one on a phone.
+
+- `.t-sheet` never scrolls, `.t-sheet-body` in it does: what you draw on `::before` and `::after` of the sheet stays where it is.
+- **An open pile** (`<Pile>`, or your own `<Sheet from="zone:you.graveyard" lies={n}>` with `.t-sheet-cards` in it) stands beside its pile and never over it, its cards as large as there is room for (`kit/tray.ts`), at most `--t-lie-w`. It comes out of the pile and goes back into it. `data-of` has the pile's key, for one that is theirs. `--lean` on each card (-1 to 1) is how crooked it lies, if your cards are laid down by hand.
+- **A choice** (`<Choice>`) comes out of the thing it stands by. Cards that are held out to you, with no thing to stand by, have the card that asks beside them (`.t-choice-by`), unless it stands on the board: then they come out of it. A picker of your own is made of it by the same two classes.
+- **A panel of the strip** (`<Sheet opened="menu">`) comes out of the button with that `data-opens` and goes back into it: `log`, `menu`, `intro`, `call`. At a desk what happened stands at the side and is only as tall as it must be, and the menu hangs under its button: the match stays in sight behind both.
+- A panel is off the page the moment it is closed; what goes back into the pile is a picture (`.t-goes`).
 
 ## What moves by itself
 
 Every `Thing`, and every card of a `<Hand>`, has this without asking; a game that draws its own hand has it too, as soon as its cards are `Thing`s.
 
-- **A card in the hand** rises under the pointer and its neighbours make room. Taken up, it hangs on the pointer (`kit/carry.ts`): it lags, leans the way it is pulled, and throws a shadow that says how high it is. `.t-held` holds it: `data-aimed` while something will have it, `data-falls` once it is let go, `data-from` "hand" or "table". A card whose move asks for a target stays raised, and a line goes from it (`data-raised`). For a finger it hangs above the finger.
+- **A card in the hand** comes up large under the pointer and its neighbours make room (see The card under the pointer). Taken up, it hangs on the pointer (`kit/carry.ts`): it lags, leans the way it is pulled, and throws a shadow that says how high it is. `.t-held` holds it: `data-aimed` while something will have it, `data-falls` once it is let go, `data-from` "hand" or "table". A card whose move asks for a target stays raised, and a line goes from it (`data-raised`). For a finger it hangs above the finger.
 - **Let go**: over its place it goes down there; not played it goes home, refused it shakes its head first. The thing itself has `data-carried` as long as it is with the pointer.
 - **It comes down** with a weight, and what stands beside it feels it. At that moment the thing sends **`t-lands`** (it bubbles; `detail`: `id`, `heavy` 0 to 1, `x`, `y` in the window): hang your dust, sparks or light on that. `heavy` is read off `cost`, `value`, `level` or `power`; the module's `heavy(card, id, board)` says better.
 - **Drawn cards** come from the element bound as `zone:<side>.deck` or `.library` (a `<Pile>` is), one after another, back first. The back is your `Face` without a card.
@@ -137,7 +165,7 @@ The other side's moves are shown one at a time at the pace the person set. A car
 
 **How long each thing takes** is worked out in `pace.ts` from what it is to the person, and a game sets nothing for it. What falls on them (a blow, a thing of theirs that dies, a line that points at them) has the most time; what happens to the other side's own things less; a count that changes (a card drawn, mana) a moment; a step that changes nothing anybody can see none. The third of a kind in a row is quicker than the first, and a turn that goes on for long speeds up. What their last deed took from the person is seen before “Your turn”. So send small things as they happen, each a beat of its own, and use `lasts` only where your drawing needs it. `pace.test.ts` works out whole turns of recorded matches.
 
-The card held up comes from somewhere (`kit/shown.ts`): from where it lies on the table, or out of the other side's hand with its back up (your `Face` without a card), turning over on the way, and it sways a little while it is read. Say with `data-their-hand` where they hold their cards, if that is no `zone:foe.hand`. `data-own-shown` on your board's root: you bring it in yourself. It goes from there to its place or its pile by itself (`kit/motion.tsx`).
+The card held up comes from somewhere (`kit/shown.ts`): from where it lies on the table, or out of the other side's hand with its back up (your `Face` without a card), turning over on the way. While it is read it never stands: it goes on slowly toward what it is for (its place, whom it is aimed at, its pile), over none of it, and from there into its act (`kit/drift.ts`); the pointer on it stops it. `drifts` in your module says how it goes at your table: `slides`, `heavy`, `floats`, `swings`, `blown`. So ask where it is when you take it on from there, in the moment you do, and not once as it comes. Say with `data-their-hand` where they hold their cards, if that is no `zone:foe.hand`. `data-own-shown` on your board's root: how it comes up is in your CSS. It goes from there to its place or its pile by itself (`kit/motion.tsx`).
 
 The card held up moves off whatever it is aimed at (`kit/clear.ts`), from where your CSS puts it. On a phone the strip has two lines for a step's words, or three small ones: about 100 letters.
 

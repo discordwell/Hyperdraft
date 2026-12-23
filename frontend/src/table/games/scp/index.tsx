@@ -1,13 +1,14 @@
-import { defineGame } from '../../module';
+import { useMaybePlay } from '../../here';
+import { defineGame, type FaceProps } from '../../module';
 import { Table } from './Board';
 import { Ending } from './Ending';
-import { Face } from './Face';
+import { Back, Face } from './Face';
 import { BreakScreen, DeckPicture, DoorPicture, HouseScreen } from './Screens';
 import { Story } from './Story';
 import { Curtained } from './Suspects';
 import { beat, goesOn, lands, leaves } from './sent';
 import { TERMS, aboutCard, cause, tell } from './words';
-import type { Scp } from './types';
+import type { Card, Scp } from './types';
 import lesson from './lesson.json';
 import './scp.css';
 import './read.css';
@@ -20,6 +21,12 @@ const Credit = () => (
   </>
 );
 
+/** A back of which nobody says whose it is: the frame turns it over to what is held up, which is theirs, or deals it to you. */
+function Turned({ size }: Pick<FaceProps<Card>, 'size'>) {
+  const board = useMaybePlay()?.board as Scp | undefined;
+  return <Back side={board?.[size === 'large' ? 'foe' : 'you'].side} />;
+}
+
 export default defineGame<Scp>({
   id: 'scp',
   name: 'SCP: Subvert',
@@ -31,8 +38,9 @@ export default defineGame<Scp>({
     '--t-accent': '#2f6d63', '--t-accent-ink': '#f6f2e6', '--t-can': '#f0d64a', '--t-aim': '#f0d64a', '--t-good': '#2f6d63', '--t-bad': '#c2183a', '--t-radius': '5px',
     '--t-display': "'Adventor', 'ITC Avant Garde Gothic', 'Century Gothic', Futura, sans-serif", '--t-font': "'Lato', 'Avenir Next', 'Helvetica Neue', Arial, sans-serif",
   },
+  drifts: 'floats', // it has come up out of the water
   Board: Table,
-  Face: (p) => (p.size === 'large' && p.card?.hidden && p.card.laid ? <Curtained id={p.id} /> : <Face {...p} />),
+  Face: (p) => (p.size === 'large' && p.card?.hidden && p.card.laid ? <Curtained id={p.id} /> : p.card ? <Face {...p} /> : <Turned size={p.size} />),
   Story,
   Ending,
   Picture: DoorPicture,
@@ -54,7 +62,7 @@ export default defineGame<Scp>({
   goesOn,
   leaves,
   cause,
-  ends: () => 1750, // until the crew is off with the box, or the water has closed over them (`data-won`)
+  ends: () => 1900, // until the crew is off with the box, or every ladder is shut and the water has closed over them (`data-won`, `Fallen`)
   turnName: (board) => `Round ${board.turn} of ${board.last_turn}`,
   banner: () => 'Your turn',
   pickWord: (m) => (m.kind === 'drop' ? 'Throw away' : m.label),

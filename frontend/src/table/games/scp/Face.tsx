@@ -41,12 +41,13 @@ export function Back({ side }: { side?: string }) {
   </svg></div></div>;
 }
 
-export function Face({ card, size }: FaceProps<Card>) {
+/** `short`: there is not the money for it now, and its price says so. */
+export function Face({ card, size, short }: FaceProps<Card> & { short?: boolean }) {
   const side = card?.side;
   if (!known(card)) return <Back side={side} />;
   const large = size === 'large', numbers = <Numbers card={card} />;
   return (
-    <div className="scp-card" data-size={size} data-kind={card.kind} data-side={card.side}><div className="scp-card-in">
+    <div className="scp-card" data-size={size} data-kind={card.kind} data-side={card.side} data-short={short ? '' : undefined}><div className="scp-card-in">
       <Painting className="scp-card-art" art={card.art} width={large ? 320 : 160} focus={focusOf(card)} alt="" />
       {card.kind !== 'monster' && card.kind !== 'trap' && card.kind !== 'boss' && !card.shut && <span className="scp-card-cost" aria-label={`Costs ${card.cost}`}>{card.cost}</span>}
       <div className="scp-card-foot">

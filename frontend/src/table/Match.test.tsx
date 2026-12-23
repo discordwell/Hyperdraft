@@ -268,6 +268,24 @@ describe('a match in the page', () => {
     expect(early).toEqual([]);
   });
 
+  // "Summon one" lit two cards of the hand, and pulling at them did nothing (2026-12-23, Yu-Gi-Oh!).
+  it('a card of the hand that is an answer is pointed out when it is pulled, and taken by the button', async () => {
+    first = page([step(0, board())], { ask: 'pick', moves: ['bolt', 'rock'].map((id) => move(`take ${id}`, { kind: 'pick', targets: [id] })) });
+    render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
+    const rock = await screen.findByLabelText('Rock');
+    await waitFor(() => expect(rock.dataset.can).toBe('spot'));
+    under(rock);
+    await act(() => new Promise((r) => setTimeout(r, 30)));
+    point('pointerdown', rock, 10, 200);
+    point('pointermove', window, 40, 100);
+    under(screen.getByLabelText('Your field'));
+    point('pointermove', window, 50, 20);
+    point('pointerup', window, 50, 20);
+    expect(moves()).toEqual([]);
+    fireEvent.click(await screen.findByRole('button', { name: 'take rock' }));
+    await waitFor(() => expect(moves()).toEqual(['take rock']));
+  });
+
   it('Escape puts a dragged card back though the button is still down', async () => {
     await sit();
     const imp = screen.getByLabelText('Imp');
@@ -726,7 +744,7 @@ describe('a match in the page', () => {
     point('pointermove', window, 60, 20, 'touch');
     picture.mockRestore();
     act(() => late.forEach((then) => then(performance.now())));
-    expect(document.querySelector('.t-inspect')).toBeNull();
+    expect(document.querySelector('.t-read')).toBeNull();
     expect(bolt.dataset.held).toBe('drag');
   });
 
@@ -741,9 +759,9 @@ describe('a match in the page', () => {
     };
     under(bolt);
     at('pointerdown', bolt, 0);
-    await waitFor(() => expect(document.querySelector('.t-inspect')).not.toBeNull());
+    await waitFor(() => expect(document.querySelector('.t-read')).not.toBeNull());
     at('pointerup', window, held);
-    expect(document.querySelector('.t-inspect') === null).toBe(by !== undefined);
+    expect(document.querySelector('.t-read') === null).toBe(by !== undefined);
     expect(bolt.dataset.held).toBe(by);
   });
 
@@ -1554,6 +1572,17 @@ describe('a match in the page', () => {
     const lines = within(await screen.findByRole('dialog', { name: 'What happened' })).getAllByRole('listitem').map((l) => l.textContent);
     expect(lines).toEqual(expect.arrayContaining(['Beta springs the trap Jaws', expect.stringMatching(/Imp.*2.*1/), expect.stringContaining('Imp')]));
     expect(lines[lines.length - 1]).toContain('Beta');
+  });
+
+  // In Magic, where the last step is often one that says nothing, and after every Undo, what happened opened at its very beginning (2026-12-23).
+  it('what happened opens at the last thing told, though the step after it says nothing or takes something back', async () => {
+    vi.mocked(loadGame).mockResolvedValue({ ...small, tell: (s) => (s.kind === 'quiet' ? '' : s.label) });
+    const by = { by: 'you' as const };
+    first = page([step(0, board()), step(1, board(), { ...by, label: 'waits' }), step(2, board(), { ...by, label: 'hurries' }), step(3, board(), { ...by, kind: 'undo', undoes: 2, label: 'takes it back' }), step(4, board(), { ...by, kind: 'quiet' })]);
+    await sit();
+    fireEvent.click(screen.getByLabelText('What happened'));
+    const lines = within(await screen.findByRole('dialog', { name: 'What happened' })).getAllByRole('button').filter((b) => b.dataset.kind);
+    expect(lines.map((b) => [b.textContent, b.getAttribute('aria-current')]).pop()).toEqual(['You wait', 'step']);
   });
 
   // Asked something in their half of the turn, one's own half was then not called out (Kindling, 2026-12-22).
