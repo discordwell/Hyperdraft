@@ -203,13 +203,11 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
     [{ floor: ["wreckfish", "krill"], hand: ["pilotfish"] }, (w) => w.board("wreckfish", "pilotfish"), { floor: ["wreckfish 5/7", "krill 1/1"] }],
     [{ floor: ["wreckfish"], hand: ["pilotfish", "anglers-mate"] }, (w) => w.board("wreckfish", "pilotfish", "anglers-mate"), { floor: ["wreckfish 5/8"] }],
   ],
-  // Your biggest follower strikes once more if you leave 2 mana unspent. One with two guests does so for nothing. (4 and 1 is a strike of 5, twice, though it is the biggest too.)
+  // Your biggest follower strikes once more for each 2 mana you leave unspent. (A Frilled Shark strikes three times by itself.)
   "rent-book": [
-    [{ floor: ["wreckfish", "rockfish"] }, (w) => { leave(w, 2); w.end([["wreckfish", "s"], ["rockfish", "s"]]); }, { dealt: 4 + 4 + 2 }],
+    [{ floor: ["wreckfish", "rockfish"] }, (w) => { leave(w, 5); w.end([["wreckfish", "s"], ["rockfish", "s"]]); }, { dealt: 4 + 4 + 4 + 2 }],
     [{ floor: ["wreckfish", "rockfish"] }, (w) => { leave(w, 1); w.end([["wreckfish", "s"], ["rockfish", "s"]]); }, { dealt: 4 + 2 }],
-    [{ floor: ["wreckfish"], hand: ["pilotfish"] }, (w) => { w.board("wreckfish", "pilotfish"); leave(w, 0); w.end([["wreckfish", "s"]]); }, { dealt: 5 }],
-    [{ floor: ["wreckfish"], hand: ["pilotfish", "anglers-mate"] }, (w) => { w.board("wreckfish", "pilotfish", "anglers-mate"); leave(w, 0); w.end([["wreckfish", "s"]]); }, { dealt: 5 + 5 }],
-    [{ floor: ["wreckfish"], hand: ["pilotfish", "anglers-mate"] }, (w) => w.board("wreckfish", "pilotfish", "anglers-mate").end([["wreckfish", "s"]]), { dealt: 5 + 5 }],
+    [{ floor: ["frilled-shark"] }, (w) => { leave(w, 4); w.end([["frilled-shark", "s"]]); }, { dealt: 3 + 2 }],
   ],
 
   // ---- ink and tricks

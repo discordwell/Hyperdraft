@@ -121,7 +121,7 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   driftwood: keepsake("Driftwood", "uncommon", "Each source you ink with, or that sinks, gives you 2 mana of any colour.", "ink if inkedsources>0: mana(2*inkedsources)", "sourcesinks: mana(2)"),
   cairn: keepsake("Cairn", "rare", "You can lay two sources a turn.", "static lays: 1"),
   "mooring-rope": waits(4, keepsake("Mooring Rope", "common", "Your guards have +0/+1. A follower with a guest has +0/+2.", "static guard_tough: 1", "static host_tough: 2")),
-  "rent-book": waits(4, keepsake("Rent Book", "rare", "Your biggest follower strikes once more if you leave 2 mana unspent. One with two guests does so for nothing.", "static big_strikes: 1 if unspent>=2 else 0", "static two_guests: 1")),
+  "rent-book": waits(4, fromActTwo(keepsake("Rent Book", "rare", "Your biggest follower strikes once more for each 2 mana you leave unspent.", "static big_strikes: unspent//2"))),
   "leather-trunk": keepsake("Leather Trunk", "uncommon", "Your Young need 2 less food to grow up.", "static young_less: 2"),
   ambergris: fromActTwo(keepsake("Ambergris", "uncommon", "When the hunter takes exactly 1, draw a card.", "bleeds if n==1: draw(1)")),
   "twin-pearl": keepsake("Twin Pearl", "rare", "The first follower you cast each fight that costs 4 or more joins with a twin. Its printed cost counts, also when you cast it young.", "static twin: 4"),

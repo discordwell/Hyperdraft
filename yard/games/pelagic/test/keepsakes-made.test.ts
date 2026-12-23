@@ -84,7 +84,7 @@ const KEEPSAKES: Readonly<Record<string, readonly Test[]>> = {
   driftwood: [[{ hand: ["quake"], sources: ["source-heat"] }, (w) => w.cast("quake", { name: ["source-heat"] }), { dealt: 3, hand: [], sources: 0 }]],
   cairn: [[{ hand: ["source-heat", "source-glow", "source-drift"] }, (w) => { w.end().cast("source-heat").cast("source-glow"); expect(() => w.cast("source-drift")).toThrow(); }, { sources: 2 }]],
   "mooring-rope": [[{ floor: ["big"], hand: ["rider"] }, (w) => aboard(w, "rider", "big"), { floor: ["big 5/8"] }]],
-  "rent-book": [[{ floor: ["big"], hand: ["rider", "rider"] }, (w) => aboard(aboard(w, "rider", "big"), "rider", "big").end([["big", "s"]]), { dealt: 10 }]],
+  "rent-book": [[{ floor: ["big", "plain"] }, (w) => { w.s.mana.any = 4; w.end([["big", "s"], ["plain", "s"]]); }, { dealt: 5 * 3 + 2 }]],
   "leather-trunk": [[{ hand: ["wreckfish", "feed"], food: 3 }, (w) => w.cast("wreckfish", { young: true }).cast("feed", { name: ["wreckfish"] }), { floor: ["wreckfish 5/5"] }]],
   ambergris: [[{ floor: ["wee"], hand: ["cannonball"], deck: TWO }, (w) => w.cast("cannonball", { name: ["wee"] }), { dealt: 1, hand: ["nip"] }]],
   "twin-pearl": [[{ hand: ["plain", "big", "big"] }, (w) => w.cast("plain").cast("big").cast("big"), { floor: ["plain 2/2", "big 5/5", "big 5/5", "big 5/5"] }]],
