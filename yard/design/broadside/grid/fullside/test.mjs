@@ -237,10 +237,9 @@ test('each part on her deck gives what it says and takes what it says', () => {
   assert.deepEqual(with_('bench', { port: { 3: 'gap', 1: 'reckon' }, foes: [toll(0), foe(2, 'toll', 2, -4, 1, 1), ...far] }).map((s) => { const a = end(s), b = end(a); return [a.hand.some((c) => c.id === 'gap'), b.hand.some((c) => c.id === 'reckon') && b.out.length === 0] }), [[false, false], [true, true]])
   assert.equal(with_('bench', { port: { 3: 'gap', 1: 'reckon' }, foes: [toll(0), foe(2, 'toll', 2, -4, 1, 0), ...far] }).map((s) => end(s).hand.filter((c) => ['gap', 'reckon'].includes(c.id)).length).join(), '0,2') // every one of a turn
   const starts = (...parts) => rules.start(3, 'three', 'hard', { deck: rules.DECKS.first, parts, lights: 12, of: 12 })
-  assert.deepEqual([starts(), starts('deck'), starts('bench')].map((s) => [s.hand.length, s.hand.filter((c) => c.own).length, end(s).hand.length]), [[5, 0, 5], [5, 1, 5], [4, 0, 5]])
-  assert.deepEqual(with_('boatyard', { hand: ['bombers'], foes: far }).map((s) => [rules.step(s, 'card:x0:#8').state, rules.step(s, 'wheel:1').state].map((q) => q.orders)), [[2, 2], [3, 1]])
-  assert.deepEqual(with_('boatyard', { foes: [foe(1, 'toll', 0, 4, 1, 0, { fighters: 1, flies: 'fighters' }), ...far] }).map((s) => end(s).out), [['fighters'], []])
-  const own = starts('deck').hand.find((c) => c.own); assert.equal(rules.step(starts('deck'), rules.legal(starts('deck')).find((k) => k.card === own.uid).key).state.orders, 2) // an order, as for any others
+  assert.deepEqual([starts(), end(end(starts('deck'))), starts('bench')].map((s) => [s.hand.length, s.hand.filter((c) => c.own).length, end(s).hand.length]), [[5, 0, 5], [5, 1, 5], [4, 0, 5]])
+  assert.deepEqual([starts(), starts('boatyard')].map((s) => [rules.see(s).small.filter((q) => q.kind === 'barge').length, rules.step(s, 'wheel:1').state.orders]), [[0, 2], [2, 1]])
+  const third = end(end(starts('deck'))), own = third.hand.find((c) => c.own); assert.equal(rules.step(third, rules.legal(third).find((k) => k.card === own.uid).key).state.orders, third.orders - 1) // an order, as for any others
   for (const id of [...Object.keys(rules.ROAD.parts), ...rules.ROAD.ways]) assert.ok(rules.ROAD.seats[id] >= 0 && WORDS.parts[id].text, id)
 })
 test('at the chain a line holds the wheel, coming up against it makes it smaller, and whoever breaks it is through', () => {

@@ -104,11 +104,12 @@ for (const [id, more] of Object.entries(DRILLED)) CARDS[`${id}*`] = { ...CARDS[i
  *  (The lead, 2026-12-22: "a first deck that a card player would call a deck"; then, after a fresh player found that "most hands looked alike": "Try six and one more card with a question".) */
 export const START = [...Array(6).fill('shell'), 'shutter', 'shutter', 'breath', 'double', 'fighters', 'tow']
 /** Where each part sits on a voyage: its row, 0 at the bow. guns: it is for the two guns of that row; over: those fire over that end of her. */
-export const SEAT = { battery: { row: 0, guns: 1, over: 1 }, ironbow: { row: 0 }, doors: { row: 0 }, magazine: { row: 1, guns: 1 }, mast: { row: 1 }, passage: { row: 2, guns: 1 }, gallery: { row: 2 }, bench: { row: 2 }, anchor: { row: 3 }, fires: { row: 3 }, deck: { row: 4 }, boatyard: { row: 4 } }
+export const SEAT = { battery: { row: 0, guns: 1, over: 1 }, ironbow: { row: 0 }, doors: { row: 0 }, magazine: { row: 1, guns: 1 }, mast: { row: 1 }, passage: { row: 2, guns: 1 }, gallery: { row: 2 }, bench: { row: 2 }, anchor: { row: 3 }, fires: { row: 3 }, deck: { row: 4 }, boatyard: { row: 4, guns: 1 } }
 /** Each part gives something and takes something away (the lead, 2026-12-22: "a small one helps, a great one changes how the deck is played. Each takes something away"). What it takes: DEAR, a hit there costs one district more; and in the words of the others. */
 const DEAR = ['battery'], has = (s, id) => s.parts.includes(id)
+const flies = (s) => has(s, 'deck') && s.turn % 5 === 3
 /** How many cards she draws: a Workshop takes one on the first turn, and so do the Fighters that stand ready on a Flight Deck. */
-const draws = (s) => RULES.hand - (has(s, 'bench') && s.turn === 1) - (has(s, 'deck') && s.turn % 5 === 1)
+const draws = (s) => RULES.hand - (has(s, 'bench') && s.turn === 1) - flies(s)
 export const GUNS = [0, 1, 2, 3, 4], other = { L: 'R', R: 'L' }, OUT = { L: -1, R: 1 }
 
 // ---------------------------------------------------------------- what is told
@@ -159,12 +160,13 @@ export function newFight(seed, lineup, { deck = START, parts = [], hull = RULES.
     const jf = Math.abs(f) < 3 && !FOES[kind].wide && kind !== 'torpedoer' ? Math.max(-2, Math.min(2, f + Math.floor(rnd(s) * 3) - 1)) : f
     if (t) s.late.push({ t, kind, f: jf, l: l * mirror, wait, quiet }); else come(s, kind, jf, l * mirror, wait ?? 1 + ((s.next - 1) % 2))
   }
+  if (parts.includes('boatyard')) for (const l of [-2, 2]) s.pieces.push({ id: s.next++, kind: 'barge', card: 'barge', side: 'mine', f: -2, l, needs: 2 }) // one made fast on each side, at gun 5. (Small ships for no order, and never lost, gave nothing: one in seven of her cards is one. README.md, 2026-12-23)
   plans(s); draw(s, draws(s)); fly(s)
   return s
 }
-/** Flight Deck: every fifth turn, from the first, Fighters stand on it. They cost an order like others (2026-12-23: for nothing they took the first blow of every fight, and The Boats came through 91 of 100 roads, 78 without). They are the deck's own, and go to no pile.
+/** Flight Deck: every fifth turn, from the third, Fighters stand on it. They cost an order like others. (2026-12-23: from the first turn on they took the first blow of every fight, and The Boats came through 90 of 100 roads, 78 without.) They are the deck's own, and go to no pile.
  *  (Counted 2026-12-22 on Hard, the last fight won of 100: every turn 89 against 32 without a part, every second turn 80 against 51, every third 80 against 20, every fourth 67 against 18, every fifth 46. When the deck only brought ships home, it did nothing in 100 of 100 fights with the first deck. That the two guns beside it held no cards changed little, 80 and 84, and is gone.) */
-const fly = (s) => { if (s.parts.includes('deck') && s.turn % 5 === 1) s.hand.push({ uid: `${s.turn}d`, id: 'fighters', own: 1 }) }
+const fly = (s) => { if (flies(s)) s.hand.push({ uid: `${s.turn}d`, id: 'fighters', own: 1 }) }
 function come(s, kind, f, l, wait, quiet) {
   const p = { id: s.next++, kind, side: 'foe', f, l, needs: FOES[kind].needs, wait, home: l < 0 ? -1 : 1, to: null, ...(quiet ? { quiet } : {}) };
   [p.f, p.l] = room(s, p, f, l); if (kind === 'fireboat') p.row = Math.max(-1, Math.min(2, p.f))
@@ -198,7 +200,7 @@ export const size = (s, p) => (p.spotter ? Math.max(1, p.needs - ships(s)) : p.n
 const watched = (s, p) => ['L', 'R'].some((S) => GUNS.some((g) => inLane(s, S, g)[0] === p))
 
 // ---------------------------------------------------------------- hits
-const home = (s, card, shot) => (shot && !has(s, 'boatyard') ? s.out : s.parts.includes('deck') ? s.back : s.pile).push(card) // what is shot down is out for this fight
+const home = (s, card, shot) => (shot ? s.out : s.parts.includes('deck') ? s.back : s.pile).push(card) // what is shot down is out for this fight
 function gone(s, p, why = 'destroyed') {
   s.pieces = s.pieces.filter((q) => q !== p); say({ t: 'gone', id: name(p), at: at(s, p), why }); if (p.kind === 'chain') s.through = 1
   if (p.fighters === 1) home(s, p.flies); if (p.bombers) home(s, p.bombs); if (p.spotter) spotOn(s, p); if (p.kind === 'barge') home(s, p.card, why === 'destroyed')
@@ -244,7 +246,7 @@ export const shoots = (p) => p.side === 'foe' && !['crash', 'line', 'chain'].inc
 export const line_ = (p) => p.kind === 'tug' && p.wait === 0 && beside(zone(p))
 const tied = (s) => s.pieces.some(line_)
 /** Costs no order: a small ship that has just been called home, or a card whose own words say so: in gun g of side S, or anywhere. */
-export const free = (s, c, S, g) => !!(c.free || (CARDS[c.id].ship && (s.cast >= s.turn || has(s, 'boatyard'))) || CARDS[c.id].free?.(s, S, g))
+export const free = (s, c, S, g) => !!(c.free || (CARDS[c.id].ship && s.cast >= s.turn) || CARDS[c.id].free?.(s, S, g))
 /** What it costs: an order, or none; Fighters two, once some are lost. (Counted 2026-12-22: a second Fighters brought home 22 voyages of 100 more, far above every other card, now 12, and the first deck, which has one, wins what it did. The lead: "A card that is always right is no choice", "rather by what it asks than by a smaller number".) */
 export const price = (s, c, S, g) => (free(s, c, S, g) ? 0 : CARDS[c.id].price?.(s) ?? 1)
 /** A drilled Winch brings one ahead or astern round to a side: -5 to port, 5 to starboard. */
