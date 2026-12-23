@@ -197,6 +197,12 @@ it("a shell of his that breaks is a kill to the card that broke it: it is hers t
   expect(cast(broken("tryon", "loy_cast"))).toBe(0);
 });
 
+/** The jar on her rack, thrown. */
+function thrown(state: GameState): GameState {
+  const done = step(game, state, legalActions(game, state).find(({ action }) => action.t === "play" && state.run.deck[action.card]?.lifetime === "favor")!.action);
+  if (!done.ok) throw new Error("refused");
+  return done.state;
+}
 /** What stands on him, by sign. */
 const signsOn = (state: GameState) => { const { screen } = observe(game, state); return screen.view === "encounter" ? Object.fromEntries((screen.enemies[0]!.traits ?? []).map((t) => [t.id, t] as const)) : {}; };
 /** Every card in her hand is this one from here on. */
@@ -232,12 +238,17 @@ describe("her own old shell, the last", () => {
 
 it("a jar that breaks his shell is over when it is empty: the next card does what it says", () => {
   // Quicklime broke the King's shell, and a Cut that said 25 did nothing (2026-12-23, by hand).
-  const state = facing(10, [], ["lime"]);
-  const thrown = step(game, state, legalActions(game, state).find(({ action }) => action.t === "play" && state.run.deck[action.card]?.lifetime === "favor")!.action);
-  if (!thrown.ok) throw new Error("refused");
-  const { maxHp, hp } = enc(thrown.state).enemies[0]!;
-  expect([enc(thrown.state).enemies[0]!.enemy, hp]).toEqual(["loy_open", maxHp]);
-  expect(maxHp - enc(act(thrown.state, "play")).enemies[0]!.hp).toBe(6);
+  const out = thrown(facing(10, [], ["lime"])), { enemy, maxHp, hp } = enc(out).enemies[0]!;
+  expect([enemy, hp]).toEqual(["loy_open", maxHp]);
+  expect(maxHp - enc(act(out, "play")).enemies[0]!.hp).toBe(6);
+});
+it("a jar that breaks the last of them leaves him to her: the next card finds him", () => {
+  const state = facing(1, [], ["lime"]), { loy } = (enc(state).mech as unknown as { moult: { beasts: { loy: { shells: string[]; at: number } } } }).moult.beasts;
+  loy.at = loy.shells.length - 1;
+  const out = thrown(state);
+  expect(enc(out).enemies.map((e) => e.enemy)).toEqual(["loy"]);
+  expect(ended(act(out, "play"))).toMatchObject({ over: true, dead: true });
+  expect(ended(act(act(out, "endTurn"), "endTurn"))).toMatchObject({ over: true, dead: false, left: true });
 });
 
 describe("what comes next turn", () => {
