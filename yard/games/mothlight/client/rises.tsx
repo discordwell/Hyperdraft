@@ -133,7 +133,8 @@ function keep() {
     host.append(glow, el);
     const r = w.rises[0]!, from = performance.now(), all = RISES.hops * pace;
     const count = () => {
-      el.textContent = String(Math.round(r.from + (r.to - r.from) * Math.min(1, (performance.now() - from) / (RISES.counts * pace))));
+      const says = String(Math.round(r.from + (r.to - r.from) * Math.min(1, (performance.now() - from) / (RISES.counts * pace))));
+      if (el.textContent !== says) el.textContent = says;
       if (el.isConnected) requestAnimationFrame(count);
     };
     count();
