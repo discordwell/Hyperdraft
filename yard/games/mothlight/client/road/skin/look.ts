@@ -51,9 +51,8 @@ export const roadStyle = `
 .deal-marks-with{font-size:18px;white-space:nowrap;margin-right:4px;text-shadow:${shadowText}}
 [data-form="phone"] .deal-marks-with{font-size:14px;margin-right:0}
 .shore button.deal-mark,button.deal-mark{display:block;padding:0;border:0;background:none;box-shadow:none;min-width:0;min-height:0;border-radius:50%;transition:transform .14s,filter .14s,opacity .14s}
-button.deal-mark:hover,button.deal-mark:focus-visible,button.deal-mark[aria-expanded="true"]{transform:translateY(-3px) scale(1.06);filter:drop-shadow(0 0 12px ${warm(0.7)});outline:none}
-.shore button.deal-open,.deal-open{display:block;padding:0;border:0;background:none;box-shadow:none;min-width:0;min-height:0;text-align:left;color:inherit;pointer-events:none;animation:road-in .15s both}
-button.deal-open{pointer-events:auto}
+button.deal-mark:hover,button.deal-mark:focus-visible,button.deal-mark[data-lit]{transform:translateY(-3px) scale(1.06);filter:drop-shadow(0 0 12px ${warm(0.7)});outline:none}
+.shore button.deal-open,.deal-open{display:block;padding:0;border:0;background:none;box-shadow:none;min-width:0;min-height:0;text-align:left;color:inherit;cursor:pointer;animation:road-in .15s both}
 .road-flare{position:absolute;width:260px;height:260px;border-radius:50%;opacity:0;pointer-events:none;background:radial-gradient(circle,${warm(0.95)},${warm(0.35)} 40%,transparent 68%)}
 .road-stays{position:absolute;border-radius:50%;pointer-events:none}
 .road-stays[data-is="dark"]{background:radial-gradient(circle,${night(0.9)},${night(0.74)} 34%,${night(0.3)} 62%,transparent 72%)}
