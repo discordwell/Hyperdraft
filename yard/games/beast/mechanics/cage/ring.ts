@@ -29,4 +29,4 @@ export const ringSays = (step: number): string => `He has a key for each card yo
 export const ringTip = (step: number, { hung, turned }: NonNullable<GateState["ring"]>, unlocked: boolean): string =>
   unlocked
     ? `${hung - turned} still to turn, one each turn. The next makes his hits land ${keyWorth(step, turned + 1)} harder.`
-    : `${hung} on it, one for each card you have at work. Once he is unlocked he turns one each turn: ${grows(step)}.`;
+    : `${hung === 1 ? "1 key" : `${hung} keys`}, one for each card you have at work. Once he is unlocked he turns one each turn: ${grows(step)}.`;

@@ -11,6 +11,7 @@ import { changed } from "../src/plan/changed.ts";
 import { writePlanPage } from "../src/plan/load.ts";
 import type { PlanLook } from "../src/plan/look.ts";
 import { DEEP, PLAN_CSS, contrast, lookOf } from "../src/plan/look.ts";
+import { paidAlong, paidSays } from "../src/plan/met.ts";
 import { planPage, planScript } from "../src/plan/page.ts";
 import type { RunPlan, Stop } from "../src/plan/plan.ts";
 import { planFaults } from "../src/plan/plan.ts";
@@ -105,6 +106,25 @@ describe("the page a run is planned from", () => {
 
   it("says where the hard fights stand", () => expect(words(html)).toContain("2 hard fights between stops 2 and 3."));
 
+  it("says beside a way what its stops pay in all, each act's own, and what it cannot say of them", () => {
+    const [act] = plan.acts;
+    const gold = (least: number, most: number) => [{ what: "gold", least, most }];
+    const second = { ...act!, name: "Act 2", pays: { fight: gold(14, 24), hard: [...gold(30, 44), { what: "iron ore", least: 0, most: 6, but: true as const }] } };
+    const paying: RunPlan = {
+      ...plan,
+      stops: plan.stops.map((s) => (s.id === "event" ? { ...s, mayPay: true } : s)),
+      acts: [{ ...act!, pays: { fight: gold(12, 20), hard: gold(28, 40) } }, second],
+    };
+    expect(planFaults(paying)).toEqual([]);
+    const usual = [["fight", "event", "hard"], ["fight", "hard@The Drowned King", "hard"]];
+    expect(paidSays(paidAlong(paying, usual))).toBe("Pays 114 to 172 gold and up to 12 iron ore in all. Some fights pay otherwise, each named under What each stop gives. What you do there can pay more: Unknown.");
+    expect(paidSays(paidAlong(paying, [["event"], []]))).toBe("");
+    expect(words(planPage(paying))).toContain("Pays 110 to 172 gold and up to 6 iron ore in all.");
+    // A plan that puts no number on its stops says nothing of it.
+    expect(html).not.toContain('class="pl-paid"');
+    expect(planFaults({ ...paying, acts: [{ ...act!, pays: { shop: gold(1, 2), fight: gold(5, 2) } }] })).toEqual(["Act 1 says what a shop pays, which is no stop of the plan", "a fight of Act 1 pays 5 to 2 gold"]);
+  });
+
   it("writes the usual way's chances in, for a browser that runs no script", () => {
     // Two fights, each with two cards: 1 - (1/4)^2 of a common one, 1 - (3/4)^2 of a rare one, twice; no card stands twice in one offer.
     const ends = (id: string): string => /data-end="0">([^<]*)</.exec(new RegExp(`data-id="${id}"[\\s\\S]*?</li>`).exec(html)![0])![1]!;
@@ -112,6 +132,15 @@ describe("the page a run is planned from", () => {
     expect(ends("c:heave")).toBe("100%");
     expect(ends("r:bell")).toBe("50%");
     expect(html).toContain("You start with four.");
+  });
+
+  it("says over a list how many of it a run meets by the end of each act, and how often at least one", () => {
+    const fight = plan.stops.map((s) => (s.id === "fight" ? { ...s, offers: [{ how: "choose" as const, draws: [{ pool: "cards" }] }] } : s));
+    const page = planPage({ ...plan, stops: fight });
+    // One of the two at each of two fights, so each of them three times in four; the hands he starts with no stop offers.
+    expect([...page.matchAll(/<div class="pl-met">[\s\S]*?<\/div>/g)].map((m) => words(m[0]))).toEqual([" End Yours to take, on average 1.5 At least one of them 100% "]);
+    // Of the charms one alone stands open, whose own row says all there is to say.
+    expect(page.indexOf('class="pl-met"')).toBeLessThan(page.indexOf('id="pl-l-card"'));
   });
 
   it("keeps a surprise behind a press that says so, and out of what the script reads", () => {

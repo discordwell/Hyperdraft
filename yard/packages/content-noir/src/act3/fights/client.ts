@@ -46,7 +46,7 @@ const people: readonly EnemyDef[] = [
 export const clientWantsToGo: Fight = {
   kase: {
     id: CASE, name: "The Client Wants to Go", act: 3, tier: "normal", street: false,
-    mech: says("They only want him. Do nothing, and they take him, and you're paid. Hit one, and that one turns on you.", "Do nothing, and he goes"),
+    mech: says("They only want him. Do nothing, and they take him, and you're paid. Hit one, and that one turns on you.", "Do nothing, and he goes to Ashworth"),
     place: { plate: "bg/case/the_client_wants_to_go", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: LUND }, says: "I sold them my years in 1911, and I enjoyed them. No fuss, please." },
     people: [],
@@ -61,7 +61,7 @@ export const clientWantsToGo: Fight = {
     rival: { name: "The way to Lund", meter: STEPS, advancedBy: [TALL_MAN], result: [setFlag(LUND_WENT), { op: "getOut", paid: true }] },
     onClose: [], followUps: [],
     pays: [
-      { when: [{ cond: "flag", flag: LUND_WENT, set: true }], says: "They take him", gold: { min: 75, max: 95 }, card: false },
+      { when: [{ cond: "flag", flag: LUND_WENT, set: true }], says: "They take him, and he stands with Ashworth at the last case", gold: { min: 75, max: 95 }, card: false },
       { when: [], says: "He stays", gold: 0, card: true, owes: CASPAR_LUND },
     ],
   },
@@ -77,8 +77,10 @@ export const clientWantsToGo: Fight = {
   ],
   spot: { district: "lantern_row", spot: [0.58, 0.48] },
   story: {
-    speaker: "augie", knows: ["lantern"],
-    cracked: [], passed: [],
+    speaker: "bust/night_man", knows: ["lantern"],
+    cracked: ["Mr. Lund is taking breakfast. He asks what one does after that."],
+    passed: ["The elevator is out of order, sir. There's a gentleman in it."],
+    swap: [{ when: [{ cond: "flag", flag: LUND_WENT, set: true }], then: { cracked: ["Mr. Lund has gone out, sir. The rooms are to let."] } }],
     hands: {},
   },
 };

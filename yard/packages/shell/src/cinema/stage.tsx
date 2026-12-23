@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { stageGaveUp } from "./available.ts";
 import { type Cinema, unavailable, world } from "./scene.tsx";
 import type { StageProps, StageProbe } from "../game.ts";
 import { StandardStage } from "../stage/Stage.tsx";
@@ -32,7 +33,7 @@ export function makeStage(style:Cinema) {
     director.enters = true;
     let scene:ReturnType<typeof world>;
     try { scene = world(surface,style,backdrop); }
-    catch (error) { console.warn("Using illustrated stage",error); fail(true); return; }
+    catch (error) { console.warn("Using illustrated stage",error); fail(true); stageGaveUp(); return; }
     const told = new Told(clock,ids => latest.current.onPresent(ids));
     let active = true, renders = 0, previous = -100;
     let facts:StageProbe;
@@ -105,7 +106,7 @@ export function makeStage(style:Cinema) {
     const drawn = () => {
       if (!active) return;
       try { draw(); }
-      catch (error) { active = false; console.warn("Using illustrated stage",error); fail(true); }
+      catch (error) { active = false; console.warn("Using illustrated stage",error); fail(true); stageGaveUp(); }
     };
     const end = frameEnd(drawn);
     // The painted stage takes over only where the graphics the browser took stay away. Regression (the kit, 2026-12-22):

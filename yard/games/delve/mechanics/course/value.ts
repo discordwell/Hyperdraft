@@ -26,6 +26,7 @@ import type { OneMore } from "../noise/index.ts";
 import { arrivalCost } from "../noise/index.ts";
 import { cardData, frontOf, isNight, metalOf, widthOf } from "./data.ts";
 import { counted, driveTimes, foldGives, perCount, temperTiers } from "./standing.ts";
+import { moveHit } from "./foes/hits.ts";
 import { drawLength } from "./foes/holds.ts";
 import { oreCarried } from "./foes/noonman.ts";
 import { foesOwn, shutBlocks, worksLeft } from "./foes/index.ts";
@@ -236,16 +237,11 @@ export function orePaid(c: CourseState, t: CourseTuning): number {
   return c.loose + extra + (c.seam.start === 0 ? 0 : (c.dug * c.dug) / c.seam.start);
 }
 
-/** The blocks a Lake Eel's Shock is read at where no row says (2026-12-22): most of the caves' five, with a gap left. */
-const LIKELY_STRETCH = 3;
-
-/** A foe's hits a turn on average over its pattern's moves (each attack's amount times its hits), on Hard at Hard's sizes. */
+/** A foe's hits a turn on average over its pattern's moves (`moveHit`), on Hard at Hard's sizes. */
 function meanHit(def: EnemyDef | undefined, difficulty: Difficulty): number {
   if (def === undefined) return 0;
   const moves = def.pattern.actions;
-  let sum = 0;
-  for (const a of moves) for (const op of (difficulty === "hard" ? a.hardEffect : undefined) ?? a.effect) if (op.op === "attack" && typeof op.amount === "number") sum += op.amount * (typeof op.times === "number" ? op.times : 1) * (op.flags?.includes("stretch") === true ? LIKELY_STRETCH : 1);
-  return sum / moves.length;
+  return moves.reduce((sum, a) => sum + moveHit(a, difficulty), 0) / moves.length;
 }
 
 /**

@@ -120,16 +120,21 @@ export function SentMark(props: { readonly line: LineView; readonly foe: number;
   );
 }
 
+/** How many of her parts have a word over the cards she is offered (`OfferNotes`). */
+export const offerNotes = (run: Observation["run"], all: boolean): number =>
+  run.relics.filter((r) => (all && r.relic === ("shopping_cart" satisfies PartKey as string)) || r.relic === ("dumpster_key" satisfies PartKey as string) || r.relic === ("no_skating_sign" satisfies PartKey as string)).length;
+
 /** What her parts change about the cards she is offered: all or none of them, one thrown away for a skip, one kind and no other. */
 export function OfferNotes(props: { readonly run: Observation["run"]; readonly all: boolean; readonly phone?: boolean }) {
   const { run, all } = props;
+  if (offerNotes(run, all) === 0) return null;
   const note = { relics: run.relics, phone: props.phone === true };
   const only = mostKind(run.deck.flatMap((c) => game.content.cards[c.card] ?? []));
   return (
     <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "8px 24px" }}>
       {all && <PartNote part="shopping_cart" {...note} />}
       <PartNote part="dumpster_key" {...note} />
-      <PartNote part="no_skating_sign" says={`Only ${KIND_WORD[only].many} here.`} {...note} />
+      <PartNote part="no_skating_sign" says={`No tricks here but ${KIND_WORD[only].many}.`} {...note} />
     </div>
   );
 }

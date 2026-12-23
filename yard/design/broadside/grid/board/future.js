@@ -7,9 +7,10 @@ export const bodies = (seen) => [{ ...seen.me, id: 'me', mine: true }, ...seen.f
 function read(events, before, after, sure) {
   const at = new Map(bodies(before).map((b) => [b.id, b])), paths = new Map(), shots = [], bumps = [], hurt = new Map(), gone = []
   let shot = null
-  const go = (id, to) => { if (!paths.has(id)) paths.set(id, [at.get(id)?.at ?? to]); paths.get(id).push(to) }
+  // who only turns where it lies goes nowhere: a ship held fast was drawn with the arrow of a later turn (a fresh player, 2026-12-22)
+  const go = (id, to, turns) => { const from = paths.get(id)?.at(-1) ?? at.get(id)?.at ?? to; if (turns && String(from) === String(to)) return; if (!paths.has(id)) paths.set(id, [from]); paths.get(id).push(to) }
   for (const e of events) {
-    if (e.t === 'go' || e.t === 'shove' || e.t === 'turn') { go(e.id, e.at); shot = null }
+    if (e.t === 'go' || e.t === 'shove' || e.t === 'turn') { go(e.id, e.at, e.t === 'turn'); shot = null }
     else if (e.t === 'gun') { if (shot?.guns && shot.by === e.id && shot.side === e.side) shot.lines.push({ from: e.from, cells: e.cells }); else shots.push(shot = { n: shots.length + 1, by: e.id, side: e.side, guns: true, lines: [{ from: e.from, cells: e.cells }], hits: [] }) }
     else if (e.t === 'shot') shots.push(shot = { n: shots.length + 1, by: e.id, lines: [{ cells: e.cells, at: e.at }], hits: [] })
     else if (e.t === 'hit') { const h = hurt.get(e.to) ?? { dmg: 0, stopped: 0 }; h.dmg += e.dmg; h.stopped += e.stopped ?? 0; hurt.set(e.to, h); (shot ? shot.hits : bumps).push(e) }
@@ -20,21 +21,29 @@ function read(events, before, after, sure) {
   return { before, after, events, paths, shots, bumps, hurt, gone, sure: new Set(sure) }
 }
 
-/** The next ends from here: { seen, turns: [as above], cost: what the next END takes off her hull, over }. */
+/** The next ends from here: { state, seen, turns: [as above], cost: what the next END takes off her hull, over }. */
 export function future(rules, state, ends = 2) {
   const seen = rules.see(state)
   let before = seen
-  const turns = coming(rules, state, ends).map(({ state: s, events, sure }) => { const after = rules.see(s), t = read(events, before, after, sure); before = after; t.over = rules.over(s); return t })
-  return { seen, turns, cost: turns.length ? seen.me.hull - turns[0].after.me.hull : 0, over: turns[0]?.over ?? null }
+  const turns = coming(rules, state, ends).map(({ state: s, events, sure }) => { const after = rules.see(s), t = read(events, before, after, sure); before = after; t.over = rules.over(s); t.state = s; return t })
+  return { state, seen, turns, cost: turns.length ? seen.me.hull - turns[0].after.me.hull : 0, over: turns.length ? turns[0].over : rules.over(state), why: turns[0]?.over === 'lost' ? rules.why?.(turns[0].state) : undefined }
 }
+
+/** The futures the wheel can choose from, for the rows beside the board. Each says where all stand (V), what the END after it brings (F), how it ends (over), and what hit her on the way because she ran over it (crash).
+ *  F goes on from `lived`, where the toy gives it: a turn that is the end of her does not make the turn after it look free. */
+export const rowsOf = (rules, state) => rules.deals(state).map((d) => {
+  const on = d.lived ?? d.state
+  return { ...d, over: rules.over(d.state), V: rules.see(d.state), before: rules.before(d.state), shut: rules.shut?.(d.state), F: rules.over(on) ? null : future(rules, on, 1), crash: d.events.filter((e) => e.t === 'hit' && e.to === 'me' && e.who) }
+})
 
 /** What each side would take if it were told to fire now: { port: shot, starboard: shot }, for the sides that may. */
 export function sides(rules, state) {
   const out = {}, seen = rules.see(state)
   for (const k of rules.legal(state)) if (k.to?.side && !k.card && k.kind === 'fire') {
-    const s = rules.step(state, k.key).state, r = rules.step(s, 'end'), t = read(r.events, seen, rules.see(r.state), [])
+    // a side fires at END, or at once when the toy says so: then its shots are among the events of the order itself
+    const first = rules.step(state, k.key), r = rules.over(first.state) ? { state: first.state, events: [] } : rules.step(first.state, 'end'), t = read([...first.events, ...r.events], seen, rules.see(r.state), [])
     const shot = t.shots.find((q) => q.by === 'me' && q.side === k.to.side) ?? null, hit = new Set(shot?.hits.map((h) => h.to))
-    if (shot) shot.sunk = t.gone.filter((e) => hit.has(e.id) && e.why !== 'spent').length
+    if (shot) { shot.gone = t.gone.filter((e) => hit.has(e.id) && e.why !== 'spent').map((e) => e.id); shot.sunk = shot.gone.length }
     out[k.to.side] = { key: k.key, shot }
   }
   return out

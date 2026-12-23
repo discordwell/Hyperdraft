@@ -88,9 +88,19 @@ describe("Soldier Dace", () => {
     expect(hpOf(play(noir, next, view(next).hand[0]!.uid as number, 1), "soldier_dace")).toBe(at - 6);
   });
 
+  it("and a card that hits again says what its second hit does to him", () => {
+    const t = start(noir, { case: "soldier_dace", deck: ["knock_heads", "duck", "jab", "jab", "jab"] });
+    const card = view(t).hand.find((h) => h.card === "knock_heads")!;
+    expect([card.paired, card.text]).toEqual([true, "Deal 5 damage to all enemies. Paired: deal 1 and 5 damage to all enemies."]);
+    const u = play(noir, t, card.uid as number);
+    expect([hpOf(t, "soldier_dace") - hpOf(u, "soldier_dace"), hpOf(t, "sweets_malloy") - hpOf(u, "sweets_malloy")]).toEqual([6, 10]);
+  });
+
   it("feels every hit once the second step is full", () => {
     const told = edit(s, (x) => { for (const b of enc(x).progress.beats.slice(0, 2)) for (const st of b.steps) (st as { filled: boolean }).filled = true; });
     expect(traits(told, "soldier_dace")).toEqual([]);
+    // And the words by END TURN say so. Regression (with the cuffs', 2026-12-22): "He feels one hit a turn" stood there to the end.
+    expect([byEndTurn(s), byEndTurn(told)]).toEqual(["He feels one hit a turn", "He feels every hit now"]);
     expect(hpOf(play(noir, play(noir, told, 1, 1), 2, 1), "soldier_dace")).toBe(68);
   });
 
@@ -286,24 +296,24 @@ describe("The Roxy", () => {
   const s = start(noir, { case: "the_roxy", deck: Array<string>(12).fill("jab") });
 
   it("lets a man see you once the picture is down to his number, whatever you have done to him", () => {
-    const long = start(noir, { case: "the_roxy", deck: Array<string>(32).fill("jab") });
+    const long = start(noir, { case: "the_roxy", deck: Array<string>(28).fill("jab") });
     const left = (x: GameState): number => enc(x).piles.unseen.length + enc(x).piles.window.length;
-    expect([left(long), shows(long)]).toEqual([27, Array(4).fill("looks_for_you")]);
+    expect([left(long), shows(long)]).toEqual([23, Array(4).fill("looks_for_you")]);
     expect(shows(play(noir, long, view(long).hand[0]!.uid as number, 2))).toEqual(Array(4).fill("looks_for_you"));
-    // Three run by between the turns and you draw five: 19, and the first man's number is 20.
+    // Four run by between the turns and you draw five: 14, and the first man's number is 15.
     const t = end(noir, long);
-    expect([left(t), enc(t).piles.discard.length, shows(t)]).toEqual([19, 8, ["flashlight", "looks_for_you", "looks_for_you", "looks_for_you"]]);
+    expect([left(t), enc(t).piles.discard.length, shows(t)]).toEqual([14, 9, ["flashlight", "looks_for_you", "looks_for_you", "looks_for_you"]]);
     expect([traits(t, "roxy_dick"), traits(t, "roxy_torpedo")]).toEqual([[], ["cant_see_you"]]);
-    expect(end(noir, t).run.hp).toBe(t.run.hp - 10);
+    expect(end(noir, t).run.hp).toBe(t.run.hp - 7);
   });
 
   it("puts the lights up for good on the draw that takes the last card, though the discards are shuffled in at once", () => {
-    // Twelve cards: five, three run by, and the second hand takes the four that are left.
+    // Twelve cards: five, four run by, and the second hand takes the three that are left.
     const t = well(end(noir, s));
     expect(enc(t).piles.unseen.length + enc(t).piles.window.length).toBeGreaterThan(0);
     expect(shows(t)).toEqual(["flashlight", "shoots", "flashlight", "shoots"]);
     const u = end(noir, t);
-    expect(u.run.hp).toBe(t.run.hp - 40);
+    expect(u.run.hp).toBe(t.run.hp - 26);
     expect(shows(u)).toEqual(shows(t));
   });
 });
@@ -337,7 +347,7 @@ describe("Air", () => {
 
   it("never comes up on a symbol the wreck has no use for, unless you put it there", () => {
     const deep = pitch(start(noir, { case: "air", deck: Array<string>(20).fill("roundhouse") }), "roundhouse", "roundhouse");
-    expect(caseShape(deep)).toEqual(["done", "0/4", "0/5"]);
+    expect(caseShape(deep)).toEqual(["done", "0/4", "0/4"]);
     const spent = pitch(deep, "roundhouse");
     expect([caseShape(spent)[1], spent.run.lastEncounter]).toEqual(["0/4", null]);
   });
@@ -409,10 +419,10 @@ describe("Both Sides of the Street", () => {
   });
 
   it("has a truck come on at you and the strikers, harder each turn, until it is stopped", () => {
-    expect([view(s).incoming.total, byEndTurn(s)]).toEqual([6, "The truck is coming"]);
+    expect([view(s).incoming.total, byEndTurn(s)]).toEqual([5, "The truck is coming"]);
     const t = end(noir, s);
-    expect([t.run.hp, who(t)["Stan Novak"]]).toEqual([s.run.hp - 6, who(s)["Stan Novak"]! - 6 - 10]);
-    expect(view(t).incoming.total).toBe(12);
+    expect([t.run.hp, who(t)["Stan Novak"]]).toEqual([s.run.hp - 5, who(s)["Stan Novak"]! - 5 - 10]);
+    expect(view(t).incoming.total).toBe(10);
     const stopped = pitch(nearly(t, 1), "jab");
     expect([stopped.run.hp, byEndTurn(stopped)]).toEqual([t.run.hp, "A Special you hit comes for you"]);
   });
@@ -422,7 +432,7 @@ describe("Both Sides of the Street", () => {
     const hit = play(noir, t, view(t).hand[0]!.uid as number, 3);
     expect(shows(hit)[2]).toBe("comes_for_you");
     const u = end(noir, hit);
-    expect([u.run.hp, who(u)["Stan Novak"]]).toEqual([hit.run.hp - 14, who(hit)["Stan Novak"]]);
+    expect([u.run.hp, who(u)["Stan Novak"]]).toEqual([hit.run.hp - 10, who(hit)["Stan Novak"]]);
     expect(shows(u)[2]).toBe("axe_handle_stan_novak");
   });
 
@@ -459,12 +469,12 @@ describe("The Night Exchange", () => {
 
   it("hits you for each line left ringing, those of the last turn too", () => {
     const t = end(noir, s);
-    expect(view(t).incoming.total).toBe(18);
-    expect(pitch(t, "snoop", "snoop").run.hp).toBe(t.run.hp - 12);
+    expect(view(t).incoming.total).toBe(24);
+    expect(pitch(t, "snoop", "snoop").run.hp).toBe(t.run.hp - 16);
     let u = t;
     for (let i = 0; i < 3; i++) u = end(noir, well(u));
     const { hp, maxHp } = end(noir, well(u)).run;
-    expect(hp).toBe(maxHp - 18 + noir.content.economy.healAfterCase.regular);
+    expect(hp).toBe(maxHp - 24 + noir.content.economy.healAfterCase.regular);
   });
 
   it("tells the page which lines went dead", () => {
@@ -485,12 +495,26 @@ describe("The Judge's Private Bottle", () => {
   const s = start(noir, { case: "the_judges_private_bottle", deck: Array<string>(20).fill("sweet_talk") });
 
   it("asks one less for each Drunk you are, and one more again as it wears off", () => {
-    expect(caseShape(s)).toEqual(["0/12"]);
+    expect(caseShape(s)).toEqual(["0/16"]);
     const t = play(noir, s, uidOf(s, "good_scotch"));
-    expect(caseShape(t)).toEqual(["0/10"]);
+    expect(caseShape(t)).toEqual(["0/14"]);
     const u = pitch(t, "sweet_talk", "sweet_talk");
     const drunk = enc(u).player.drunk;
-    expect(caseShape(u)).toEqual([`2/${12 - drunk}`]);
+    expect(caseShape(u)).toEqual([`2/${16 - drunk}`]);
+  });
+
+  it("has a nephew on his feet again after one turn on the floor, with half his health", () => {
+    const t = start(noir, { case: "the_judges_private_bottle", deck: Array<string>(20).fill("jab") });
+    const hit = play(noir, weak(t, "judges_nephew_1"), uidOf(t, "jab"), man(t, "judges_nephew_1")!.uid as number);
+    const lies = end(noir, hit);
+    const up = end(noir, lies);
+    expect([hit, lies, up].map((x) => man(x, "judges_nephew_1")?.hp)).toEqual([undefined, undefined, 18]);
+  });
+
+  it("is over with nothing signed once he has poured the last glass", () => {
+    let t = s;
+    while (t.screen.screen === "encounter") t = pitch(t);
+    expect([t.run.lastEncounter?.way, t.run.lastEncounter?.turns, t.run.gold]).toEqual(["unpaid", 5, s.run.gold]);
   });
 });
 
@@ -575,6 +599,14 @@ describe("The Long Drift", () => {
     for (let i = 0; i < 4; i++) { seen.push(here(t).length); t = end(noir, t); }
     expect(seen).toEqual([0, 0, 0, 5]);
     expect(effectiveCase(noir, { ...t.run, difficulty: "hard" }, caseId("the_long_drift"), false).waves[0]!.turn).toBe(4);
+  });
+
+  // 2026-12-22: it was won and paid before its first turn, with nobody here and nobody to come.
+  it("is still to be done where something you carry keeps everybody away", () => {
+    let t = start(noir, { case: "the_long_drift", deck: Array<string>(20).fill("cross_reference"), relics: ["a_quiet_week"] });
+    expect([t.screen.screen, enc(t).turn]).toEqual(["encounter", 1]);
+    for (let i = 0; i < 12 && t.screen.screen === "encounter"; i++) t = pitch(t, "cross_reference", "cross_reference");
+    expect([t.run.lastEncounter?.way, t.run.hp]).toEqual(["cracked", t.run.maxHp]);
   });
 });
 
