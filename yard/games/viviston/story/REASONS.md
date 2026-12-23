@@ -154,9 +154,9 @@ What each one was, and whether somebody who meets it can tell why. Prices, gains
 | Signal | The reason it gets |
 |---|---|
 | An Arm Overdue (`sister`) | Maud hires out arms; one of us came aboard in one of hers and never gave it back, so her fitter has come for it. |
-| One Degree Too Warm (`usher`) | At the Court everybody has the same body heat by law; Low Fever had a human body made for himself, which runs one degree too warm, and his ship put him off. |
+| One Degree Too Warm (`usher`) | At the Court everybody has the same body heat by law; Low Fever had a human body made for himself, which is warmer than that, and his ship threw him out for having a fever. A player reads only the fever (asked for so, 2026-12-23: the plain fact, and nothing that has to be worked out). |
 | The Stowaway (`knocking`) | A stowaway lives in one of our containers on what is in it. |
-| The Sleeping Sentry (`asleep`) | A Melk sentry at his lance, whom nobody has relieved for sixteen watches, because his gang has run. |
+| The Sleeping Sentry (`asleep`) | A Melk sentry at his lance, whom nobody has relieved for days, because his gang has run. |
 | An Arm for Hire (`rentedArm`) | A dock's crane is broken, and we have the only arms that size. |
 | A Missile in Our Side (`ticking`) | A missile went in slowly, as they do, and has not gone off yet. |
 | A Worn-Out Crew (`vote`) | Our crew is worn out, and half want to stop and half want to press on. |
@@ -173,7 +173,7 @@ What each one was, and whether somebody who meets it can tell why. Prices, gains
 | A Letter from Home (`wilfWrites`) | The first of ours to go home has a body to himself again, and is lonely in it; his blood is still ours. |
 | Back from Home (`wilfBack`) | The same man has come after us in a pod, for his old place. |
 | The Officer Returns (`usherAgain`) | Low Fever has his post back, and orders to stop us; he owes us the tow. |
-| The Officer Deserts (`usherLast`) | He has grown too warm for the Court altogether, and deserts. |
+| The Officer Deserts (`usherLast`) | He has had enough of the Court, and deserts. |
 | The Stowaway's Loot (`supperPaid`) | The stowaway whom we fed through the wall has got off, and left what they had stolen. |
 | The Sentry Again (`blanketBack`) | The sentry whom we left food and blankets now guards our way, and owes us. |
 | The Dock Master Again (`armBack`) | The dock master who had our arm wants it again, and has brought his surgeon. |
