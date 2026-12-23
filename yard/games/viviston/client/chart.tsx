@@ -124,9 +124,10 @@ const badgeWide = (kind: SeenStop["kind"]): number => (kind === "boss" ? 70 : ki
 const badgeSize = (kind: SeenStop["kind"], phone: boolean): number => badgeWide(kind) * (phone ? 0.64 : 1);
 /** How far it reaches from its middle, its rim with it. */
 const badgeEdge = (kind: SeenStop["kind"], phone: boolean): number => badgeSize(kind, phone) / 2 + (kind === "boss" || kind === "hard" ? 4 : 2);
-/** The fight the trial of the new look is about (asked for so, 2026-12-23): its stop calls, and its ships alone lie on the chart. */
+/** The fight the trial of the new look opens before (asked for so, 2026-12-23): its stop calls, and until it is fought its ships alone lie on the chart. */
 const CALLS = "lookThree";
-const drawnOf = ({ group, foes }: SeenStop): SeenStop["foes"] => (group === CALLS ? foes : []);
+/** Whose ships lie on the chart: of the stops she can take now, and of what ends the act. */
+const drawnIn = (stops: readonly SeenStop[]) => { const waits = stops.some((s) => s.group === CALLS && !s.been); return ({ group, foes, open, been, kind }: SeenStop): SeenStop["foes"] => (been ? [] : waits ? (group === CALLS ? foes : []) : open || kind === "boss" ? foes : []); };
 
 /** Whose ship lies across the end of this act. */
 const lastOf = (obs: Observation): People | null => peopleOf(obs.chart.stops.find((s) => s.kind === "boss")?.foes[0]?.id ?? "");
@@ -157,7 +158,7 @@ function Stop({ stop, act, at, ships, phone, live, touch, lit, next, onLook, onL
   const name = stop.group === null ? called : `${called}: ${stop.foes.map((f) => nameOf(f.id)).join(", ")}`;
   const drawn = stop.been ? <Bare size={(stop.here ? 26 : 19) * (phone ? 0.64 : 1)} here={stop.here} /> : (
     <>
-      {ships !== undefined && <span className="pl-ships">{drawnOf(stop).map((f, i) => { const c = ships.at[i] ?? at; return <i key={i} style={{ left: c.x - at.x, top: c.y - at.y }}><span className="pl-floats" style={floats(`${act}/${stop.id}/${i}`, ships.wide, phone)}><Craft id={f.id} w={ships.wide} /></span></i>; })}</span>}
+      {ships !== undefined && <span className="pl-ships">{stop.foes.map((f, i) => { const c = ships.at[i] ?? at; return <i key={i} style={{ left: c.x - at.x, top: c.y - at.y }}><span className="pl-floats" style={floats(`${act}/${stop.id}/${i}`, ships.wide, phone)}><Craft id={f.id} w={ships.wide} /></span></i>; })}</span>}
       <Sign kind={kind} size={size} whose={boss || kind === "hard" ? peopleOf(stop.foes[0]?.id ?? "") : null} />
     </>
   );
@@ -193,6 +194,7 @@ export function ChartPage(props: Props) {
   const high = obs?.act === 1 && !l.phone;
   const cityX = high ? box.size.w - 338 : l.cityX, cityY = high ? l.bar + 98 : l.y + l.h * (obs?.act === 1 ? 0.6 : obs?.act === 2 ? 0.3 : 0.44);
   const seed = `${obs?.act ?? 0}/${stops.map((s) => `${s.x},${s.y}`).join()}`;
+  const drawnOf = drawnIn(stops);
   const { place, spots, ways, moored, fine } = useMemo(() => {
     const place = placeOf(obs?.act ?? 1, l);
     const spots = new Map(stops.map((s) => [s.id, { x: l.x + s.x * l.w, y: l.y + s.y * l.h }]));
@@ -206,7 +208,7 @@ export function ChartPage(props: Props) {
     // No moon stands among the ships, and none behind Undo or in the bearing circle.
     const drawn = [...[16, 40, 64].map((x) => ({ x, y: box.size.h - (l.phone ? 24 : 110) })), ...(l.phone ? [] : [-0.06, 0, 0.06]).flatMap((x) => [-0.06, 0, 0.06].map((y) => ({ x: box.size.w * 0.07 + x * box.size.h, y: box.size.h * (0.78 + y) }))), ...ways.flatMap((x) => x.fall.points), ...spots.values(), ...[...moored.values()].flatMap(({ wide, at }) => at.flatMap((c) => [-0.4, 0, 0.4].map((x) => ({ x: c.x + x * wide, y: c.y }))))];
     return { place: kept(place, drawn, l.phone ? 14 : 24), spots, ways, moored, fine: twigs(ways, [...spots.values()], [...moored.values()].flatMap((m) => m.at), l.phone ? 0.6 : 1) };
-  }, [seed, l.x, l.y, l.w, l.h]);
+  }, [seed, stops.map((s) => drawnOf(s).length).join(), l.x, l.y, l.w, l.h]);
   const spot = (id: string): At => spots.get(id) ?? { x: 0, y: 0 };
   const w = l.phone ? 112 : 224;
   // She covers the ships of others as little as the stops.
@@ -306,6 +308,8 @@ export function ChartPage(props: Props) {
   const beside = [would, 0, 1, -1].reduce((best, side) => (hides(side) < hides(best) ? side : best));
   // It calls while nothing is pointed at.
   const calls = to === null && sails === null ? (stops.find((s) => s.open && !s.been && s.group === CALLS) ?? null) : null;
+  // The made-up run has a way out into a real one (asked for so, 2026-12-23).
+  const trial = stops.some((s) => s.group === CALLS);
   // She came along these.
   const { trail } = obs.chart;
   const came = new Set(trail.slice(1).flatMap((b, i) => pairs(journeys(obs.chart, trail[i] as string, trail.slice(0, i + 1)).get(b)?.way ?? [])));
@@ -349,6 +353,7 @@ export function ChartPage(props: Props) {
         <City shown={box.scale} lit={model.purse.lights} to={to === null ? null : Math.max(0, to.after.lights)} max={obs.lightsMax} r={l.city} x={cityX} y={cityY} />
       </div>
       {feed !== null && sails === null && <div className="pl-feed"><Choice k="feed" className="hf-plain" control="feed" will={{ ...daysWill(obs, feed.days, feed.after), containers: feed.containers }}><b>{CHART.feed.title}</b><small>{CHART.feed.line(feed.n, feed.days)}</small></Choice></div>}
+      {trial && to === null && sails === null && !l.phone && <button type="button" className="hf-plain pl-new" data-control="title" onClick={() => send({ kind: "title" })}>{CHART.fresh}</button>}
       <Told box={box} stop={to} obs={obs} phone={l.phone} touch={touch} left={to !== null && spot(to.id).x > box.size.w * 0.5} send={send} />
     </Page>
   );

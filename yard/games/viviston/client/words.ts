@@ -118,6 +118,7 @@ export const CHART = {
   sheet: (hard: boolean, act: number): string => `${hard ? "Hard" : "Regular"}, act ${act}`,
   feed: { title: "Eat a container", line: (n: number, d: number): string => `+${n} blood, ${days(d)}` },
   point: "Each stroke across a way is a day. Point at a stop to see the way there.",
+  fresh: "New run",
 } as const;
 
 export const WRECKS = {
