@@ -4,7 +4,7 @@
 import type { Book } from "./book.ts";
 import { cargoIn } from "./cubicles.ts";
 import type { Meeting } from "./fight-door.ts";
-import type { CardInDeck, Choice, Deal, Difficulty, Group, Known, Rank, Rules, RunState, Stop, StopKind, Thing } from "./types.ts";
+import type { Arrives, CardInDeck, Choice, Deal, Difficulty, Group, Known, Rank, Rules, RunState, Stop, StopKind, Thing } from "./types.ts";
 import type { Look } from "./verbs.ts";
 
 export const lookOf = (book: Book, s: RunState): Look => ({
@@ -51,10 +51,11 @@ export function daysCost(book: Book, s: RunState, n: number): { lights: number; 
 export const relitAt = (book: Book, s: RunState, stop: Stop, lights: number): number =>
   stop.kind === "boss" && s.act === book.numbers.acts ? Math.max(0, Math.min(s.containers * book.numbers.relights, book.numbers.start.lights - lights)) : 0;
 
+const arrivesIn = ({ arrives }: Group): { readonly arrives?: Arrives } => (arrives === undefined ? {} : { arrives });
 /** What she comes to a fight with: it begins from this, and what it will about cost is reckoned from this before she goes. `then`: her blood and the lights by the time she is there. */
 export function meetingOf(book: Book, s: RunState, rank: Rank, group: string, then: { readonly blood: number; readonly lights: number } = s): Meeting {
   return {
-    act: s.act, rank, group, foes: (book.groups[group] as Group).foes,
+    act: s.act, rank, group, foes: (book.groups[group] as Group).foes, ...arrivesIn(book.groups[group] as Group),
     deck: s.deck, people: s.people, arms: s.arms, blood: then.blood, bloodMax: s.bloodMax, containers: s.containers, cubicles: cargoIn(s.racks, grafted(s), s.containers), lights: then.lights, city: rank === "boss" && s.act === book.numbers.acts ? then.lights : 0,
     rules: rulesOf(book, s), begins: s.begins.filter((b) => b !== "weak" || rank === "boss"), carry: s.carry,
   };

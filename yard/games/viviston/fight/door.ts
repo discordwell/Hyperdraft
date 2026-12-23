@@ -56,7 +56,7 @@ export function door(book: FightBook): Door {
   return {
     known: k,
     start: (o) => start(k, {
-      seed: o.seed, group: o.group, act: o.act, rank: o.rank, foes: o.foes, deck: o.deck.map((c) => ({ uid: c.uid, id: c.id, way: c.both ? "both" : c.way })), people: o.people, places: o.arms, blood: o.blood, max: o.bloodMax,
+      seed: o.seed, group: o.group, act: o.act, rank: o.rank, foes: o.foes, ...(o.arrives === undefined ? {} : { arrives: o.arrives }), deck: o.deck.map((c) => ({ uid: c.uid, id: c.id, way: c.both ? "both" : c.way })), people: o.people, places: o.arms, blood: o.blood, max: o.bloodMax,
       containers: o.containers, lights: o.lights, city: o.city, hits: o.rules.foeHits, hulls: o.rules.foeHull, ...(o.cubicles === undefined ? {} : { cubicles: o.cubicles }), begins: o.begins, carry: o.carry,
     }),
     legal: (s) => keys(k, s).map((key) => act(s, key)),
@@ -67,7 +67,7 @@ export function door(book: FightBook): Door {
     },
     forecast: (s) => forecast(k, s).state,
     over: (s) => s.over,
-    health: (s) => ({ you: s.blood, youMax: s.max, foes: s.foes.reduce((n, f) => n + f.hull, 0), foesMax: s.foes.reduce((n, f) => n + f.max, 0) }),
+    health: (s) => { const coming = (s.comes ?? []).reduce((n, x) => n + Math.round((k.foes.get(x.kind)?.hull ?? 0) * (s.hulls ?? 1)), 0); return { you: s.blood, youMax: s.max, foes: s.foes.reduce((n, f) => n + f.hull, coming), foesMax: s.foes.reduce((n, f) => n + f.max, coming) }; },
     value: (s) => value(k, s),
     guess: (s, seed) => guess(k, s, seed),
     see: (s) => ({ ...s, dice: 0, deck: s.deck.slice().sort((a, b) => (a.id < b.id ? -1 : 1)) }),
