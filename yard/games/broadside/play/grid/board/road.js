@@ -199,7 +199,9 @@ export function makeRoad(table, toy, words) {
   }
 
   // ------------------------------------------------ going on
-  function enter() { over = null; view = null; const film = phone && draws && !calm; if (s.place === 'fight') { hide(); begins = true; table.begin(s.fight) } else if (s.end) ends(); else { side = film ? 'chart' : 'stop'; draw() } }
+  function enter() { over = null; view = null; ended(); const film = phone && draws && !calm; if (s.place === 'fight') { hide(); begins = true; table.begin(s.fight) } else if (s.end) ends(); else { side = film ? 'chart' : 'stop'; draw() } }
+  /** A fight that is over has its page before anything else, wherever he comes from. */
+  function ended() { if (s.place === 'fight' && toy.over(s.fight)) { s = R.stands(s, s.fight, true); if (s.end) leaves(); keep() } }
   /** She goes along her lane to the next stop. Any press shows the end. */
   function sails(then) {
     if (phone && side !== 'chart') { side = 'chart'; draw() }
@@ -220,10 +222,10 @@ export function makeRoad(table, toy, words) {
     s = then; keep(); draw()
   }
   /** The road is over: the wall and what she has become, or where she stopped. */
-  async function ends() {
+  async function ends(again = false) {
     hide(); const s1 = s, last = s.log.at(-1), list = `<div class="sailed"><h3>What she sailed with</h3>${deck({ then: s }).match(/<ul[\s\S]*<\/ul>/)[0]}</div>`
     const fights = s.log.filter((q) => q.left > 0).length, buttons = '<div class="row last"><button data-road="new" class="go">New road</button><button data-road="same">The same road again</button><button data-do="menu">Menu</button></div>'
-    if (s.end === 'won') { const before = past.before; await table.dawn?.(); if (s !== s1) return; const w = s.here.won; const { place, says } = SAID.chain.won; return table.open(`<h2>The first wall is open</h2><p class="place">${esc(place)}</p>${spoken(says)}<p>${many(fights, 'fight')} won, ${thousands(s.people)} people picked up. She came to it with ${many(w.left, 'district')} at work. ${w.mended ? `${w.mended} ${w.mended === 1 ? 'is' : 'are'} back, and` : 'She has'} ${w.more} more than she ever had: ${s.districts} of ${s.of}.</p><p>${s.goodwill ? `<b>${s.goodwill} goodwill is left, and it goes to the Harbormaster:</b> ${many(s.goodwill * WALL.stoves, 'stove')} ashore ${s.goodwill === 1 ? 'is' : 'are'} lit again tonight.` : 'No goodwill is left for the stoves ashore.'}${before ? ` The most so far: ${before}.` : ''}</p><p><b>Here the road ends for now.</b> Beyond the wall are the Cracks, and that road is not built yet.</p>${buttons}${list}`, 'voyage ends') }
+    if (s.end === 'won') { const before = past.before; if (!again) await table.dawn?.(); if (s !== s1) return; const w = s.here.won; const { place, says } = SAID.chain.won; return table.open(`<h2>The first wall is open</h2><p class="place">${esc(place)}</p>${spoken(says)}<p>${many(fights, 'fight')} won, ${thousands(s.people)} people picked up. She came to it with ${many(w.left, 'district')} at work. ${w.mended ? `${w.mended} ${w.mended === 1 ? 'is' : 'are'} back, and` : 'She has'} ${w.more} more than she ever had: ${s.districts} of ${s.of}.</p><p>${s.goodwill ? `<b>${s.goodwill} goodwill is left, and it goes to the Harbormaster:</b> ${many(s.goodwill * WALL.stoves, 'stove')} ashore ${s.goodwill === 1 ? 'is' : 'are'} lit again tonight.` : 'No goodwill is left for the stoves ashore.'}${before ? ` The most so far: ${before}.` : ''}</p><p><b>Here the road ends for now.</b> Beyond the wall are the Cracks, and that road is not built yet.</p>${buttons}${list}`, 'voyage ends') }
     table.open(`<h2>She has stopped</h2><p>${esc(where())}. ${last ? `She came into that fight with ${many(last.before, 'district')} at work. ` : ''}${fights ? `${many(fights, 'fight')} won before it. ` : ''}Those who fought her bring her home, and it takes all of them.</p><p>${past.drawer ? `The last card you learned, ${esc(card(past.drawer).name)}, stays in the drawer for the next captain.` : ''}</p>${buttons}${list}`, 'voyage ends')
   }
   const where = () => { const q = R.stopAt(s); return `In the Harbor, at ${s.at > R.HARBOR.rows ? 'the Chain' : `stop ${s.at} of ${R.HARBOR.rows}`}: ${fight(s.fighting).name}` }
@@ -240,13 +242,13 @@ export function makeRoad(table, toy, words) {
     if (key === 'new') return start(table.choice.hard); if (key === 'same') return start(s.hard, s.seed); if (key === 'on') { on = true; keep(); root.querySelector('.tb-panel').hidden = true; return enter() }
     if (key) act(key)
   })
-  addEventListener('resize', () => { if (!sheet.hidden && W && !W.gone) { sailing?.done(); W.fit(room()); draw() } })
+  addEventListener('resize', () => { if (!sheet.hidden && W && !W.gone) { sailing?.done(); if (sheet.hidden || W.gone) return /* she has come to a fight, and the eye is the table's */; W.fit(room()); draw() } })
   sheet.addEventListener('pointerdown', () => { if (sailing) { const { done } = sailing; setTimeout(done) } }, true)
   sheet.addEventListener('scroll', more, true)
   sheet.addEventListener('pointerover', (e) => { if (phone || e.target === sheet) return /* a finger does not hover, and the pages were just drawn anew under a pointer that rests */; const k = e.target.closest('[data-stop]')?.dataset.stop ?? null; if (k !== over && e.pointerType !== 'touch') { over = k; tip() } })
   addEventListener('keydown', (e) => {
     if (sheet.hidden || !root.querySelector('.tb-panel').hidden || e.metaKey || e.ctrlKey || e.altKey) return
-    e.stopImmediatePropagation()
+    e.stopImmediatePropagation(); if (e.repeat) return
     if (sailing) return sailing.done()
     if (e.key === 'Escape') { if (view) { view = null; return draw() } return table.menu() }
     if (e.key === 'Enter') { e.preventDefault(); const b = sheet.querySelector('.sail'); if (!b.disabled) act(b.dataset.road); return }
@@ -264,9 +266,10 @@ export function makeRoad(table, toy, words) {
     pics: () => (sheet.hidden ? null : [...[...sheet.querySelectorAll('.has [data-pic]')], ...[...sheet.querySelectorAll('.stop:not(.past) [data-pic]')]].map((e) => e.dataset.pic)),
     title: () => (on && s.place === 'fight' ? `${s.at > R.HARBOR.rows ? 'The Chain' : `Stop ${s.at} of ${R.HARBOR.rows}`}, turn` : null),
     /** The end of a fight has been seen. */
-    landed: () => { if (!on || s.place !== 'fight') return false; overheard = unread(); s = R.stands(s, table.state, true); if (s.end) leaves(); keep(); enter(); return true },
+    landed: () => { if (!on) return false; if (s.place !== 'fight' || s.end) { if (s.end) ends(true); return true } // the menu was closed at a stop, or after the last page
+      overheard = unread(); s = R.stands(s, table.state, true); if (s.end) leaves(); keep(); enter(); return true },
     /** Where he left off, when the page is opened again. */
-    open: () => { if (!on) return; if (s.place === 'fight' && toy.over(s.fight)) { s = R.stands(s, s.fight, true); if (s.end) leaves(); keep() } enter() },
+    open: () => { if (on) enter() },
     get state() { return s }, set state(q) { met.clear(); s = q; on = true; keep(); enter() }, get on() { return on }, act, rules: R,
   }
 }
