@@ -47,7 +47,7 @@ export function bodyLine(c: Pick<KinView, "plate" | "printed" | "damage">): stri
 
 /** Whether a kin can block now, and whom it will block and why, in words. `names`: a follower's name by its id. */
 export function kinLine(k: KinView, names: (id: number) => string): string {
-  if (k.tapped) return "It is tapped, so it cannot block this turn.";
+  if (k.tapped) return "It is tired, so it cannot block this turn.";
   if (!k.canBlock) return "It cannot block this turn.";
-  return k.blocks === null ? "It is untapped, so it can block." : `It ${blockSaid(k.blocks, names(k.blocks.striker))}.`;
+  return k.blocks === null ? "It is not tired, so it can block." : `It ${blockSaid(k.blocks, names(k.blocks.striker))}.`;
 }
