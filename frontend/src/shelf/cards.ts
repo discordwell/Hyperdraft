@@ -49,7 +49,7 @@ export const CARD_GAMES: readonly CardGame[] = [
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
     news: { said: 'Twelve cards have a new trick.', at: '2026-12-22T15:05:00Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
-    news: { said: 'Groundhog may leave the Rate be', at: '2026-12-22T23:58:00Z' } },
+    news: { said: 'The six decks are closer now.', at: '2026-12-23T01:35:00Z' } },
 ];
 
 /** The games with a box, and the ones behind "Older boards". A game whose board lands (`table/games/<id>/`) gets its box
