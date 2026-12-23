@@ -8,8 +8,10 @@ import type { Act, Told } from "../stage/director.ts";
 import { graphicsOf } from "../stage/graphics.ts";
 import { stageResolution } from "../stage/resolution.ts";
 import { unavailable } from "./available.ts";
+import { type Easel, easel } from "./easel.ts";
 import { drawFaint } from "./faint.ts";
 import { paintedTexture } from "./painted-texture.ts";
+import { holdShaders } from "./shaders.ts";
 import { type Sight, LENS, TAPS, atLens, intoLens, lookout, ownBusiness, watchSomebody } from "./sight.ts";
 
 /**
@@ -314,11 +316,9 @@ export function light(scene: THREE.Scene, style: Pick<Cinema, "rim" | "key">) {
   scene.add(new THREE.HemisphereLight(0xb9dfff,0x65426a,1.15),rim,key);
 }
 
-export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, title=false) {
-  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:style.over === true || style.front !== undefined, powerPreference:"high-performance"});
-  renderer.autoClear = false;
-  // See-through for the sake of `front` alone: over what it is cleared to it looks as it does with no way through.
-  if (style.over !== true && style.front !== undefined) canvas.style.background = renderer.getClearColor(new THREE.Color()).getStyle();
+/** A place and those in it, drawn on a canvas of its own, or on one that outlives it (`Easel`): that one is as it was when this is gone, but for the shaders, which stay linked. */
+export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:string, title=false) {
+  const {canvas,renderer} = "renderer" in on ? on : easel(on,style);
   const sky = new THREE.Scene();
   const scenery = style.makeWorld(backdrop,title);
   sky.add(scenery.root);
@@ -493,6 +493,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     renderer.render(sky,seaCamera);
     renderer.clearDepth();
     drawFaint(renderer,actors,camera,[...cast.values()].filter(figure => figure.group.visible && figure.alpha < 1).map(({group,root,alpha}) => ({group,body:root,alpha})));
+    holdShaders(renderer);
   }
   /** Whether the figure standing as `id` has a move by this name. */
   const plays = (id:string, name:string) => cast.get(id)?.plays(name) ?? false;
@@ -510,7 +511,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     actors, destroy() {
     release(actors);
     release(sky);
-    renderer.dispose();
+    if (on === canvas) renderer.dispose();
   }};
 }
 
