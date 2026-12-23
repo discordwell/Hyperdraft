@@ -24,7 +24,7 @@ import type { RunTally, TrainCtx, TurnTally } from "../types.ts";
 import { at } from "../types.ts";
 import { doActs } from "./acts.ts";
 import { answer, happens, hear, tallied } from "./hear.ts";
-import { held, holding, holdsNow, stays } from "./holds.ts";
+import { held, holding, holdsNow, stays, wear } from "./holds.ts";
 import { isBoxcar, sideOf } from "./side.ts";
 import { standing } from "./strike.ts";
 import { carAt, carriages, coupledFlatcars, flatcarOf } from "./who.ts";
@@ -278,6 +278,24 @@ export function leave(ctx: TrainCtx, flatcar: number, to: "discard" | "hand" | "
   climb(ctx, carAt(ctx, "behind", flatcar) ?? carAt(ctx, "ahead", flatcar), cows, own);
   hear(ctx, "lost", about, nth, own);
   return uid;
+}
+
+/**
+ * A foe's word destroys the carriage on this flatcar (`told`, its event). One that `holds` takes `wreck` damage of it, and
+ * goes once it has taken its number in all. Returns whether it is gone; one that stands says what it took (`worn`).
+ * Regression (a look at the Devil, 2026-12-23): nothing he did counted for a Cowlossus, so he took no carriage and never
+ * climbed, for twelve turns.
+ */
+export function wreck(ctx: TrainCtx, flatcar: number, told: string): boolean {
+  const { s, port, t } = ctx;
+  const card = s.cars[at(flatcar)];
+  if (card === undefined) return false;
+  const { inAll, worn } = wear(ctx, flatcar);
+  const n = Math.max(0, Math.min(t.wreck, inAll - worn));
+  if (n > 0) s.fight.worn[String(card)] = worn + n;
+  if (leave(ctx, flatcar, "discard", undefined, told) !== null) return true;
+  port.emit("worn", n, { card, flatcar });
+  return false;
 }
 
 /** n cows climb onto the car on this flatcar, as many as it has room for, and the rest into the cab, as all do with none there; each is heard as it climbs aboard. */

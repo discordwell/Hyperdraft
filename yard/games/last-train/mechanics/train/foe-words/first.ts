@@ -7,7 +7,7 @@ import { byRole, foeOwn, holds } from "../foes.ts";
 import { happens } from "../hear.ts";
 import { holding } from "../holds.ts";
 import { numberWord } from "../say.ts";
-import { LIT_BY_FOE, leave, light, newChain, standing } from "../run.ts";
+import { LIT_BY_FOE, leave, light, newChain, standing, wreck } from "../run.ts";
 import { TRAIN_TUNING } from "../tuning.ts";
 import { FOE_CAR, boardsAt, foesCar } from "./cars.ts";
 import type { FoeTrait, FoeTraitRow, FoeWord, FoeWordRow, Said } from "./rows.ts";
@@ -138,7 +138,7 @@ export const FIRST_WORDS: Readonly<Record<Extract<FoeWord, "drag" | "board" | "l
       const flatcar = foesCar(ctx, "hardest", null);
       // Mabel, aboard, answers for Daisy the first time (mechanics/road/fights.ts).
       if (flatcar !== null && takesNote(ctx, "answers")) ctx.port.emit("answered", 0);
-      else if (flatcar !== null) leave(ctx, flatcar, "discard", undefined, "pull");
+      else if (flatcar !== null) wreck(ctx, flatcar, "pull");
     },
     // With no car's hit last run the reach takes the front car, and says so (T4 r1 verifier, finding 9).
     says: () => `destroys ${FOE_CAR.hardest}`,
