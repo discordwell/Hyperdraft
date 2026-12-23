@@ -49,14 +49,14 @@ export function burst(layer: Element | null, b: Burst): void {
     const a = ((b.way + (Math.random() - 0.5) * b.wide) * Math.PI) / 180, r = b.far * (0.35 + 0.65 * Math.random()), size = 40 * b.size * (0.6 + 0.7 * Math.random()), spin = (Math.random() - 0.5) * 320;
     const bit = document.createElement('i');
     bit.className = 'cats-bit';
-    bit.style.cssText = `left:${b.x - size / 2}px;top:${b.y - size / 2}px;width:${size}px;height:${size}px`;
+    bit.style.cssText = `left:${b.x - size / 2}px;top:${b.y - size / 2}px;width:${size}px;height:${size}px;opacity:0`; // until it flies
     bit.innerHTML = `<svg viewBox="-20 -20 40 40" width="100%" height="100%"><path d="${SHAPES[b.shape]}" fill="${b.ink[i % b.ink.length]}"/></svg>`;
     layer.append(bit);
     const [x, y] = [Math.cos(a) * r, Math.sin(a) * r], ms = b.ms * (0.7 + 0.5 * Math.random());
     const at = (t: number, sink: number, turn: number, scale: number) => `translate(${(x * t).toFixed(1)}px, ${(y * t + b.sinks * sink).toFixed(1)}px) rotate(${(spin * turn).toFixed(0)}deg) scale(${scale})`;
     const flies = bit.animate([
       { transform: at(0, 0, 0, 0.5), opacity: 1, easing: 'cubic-bezier(.1,.7,.4,1)' }, { transform: at(0.86, 0.12, 0.5, 1), opacity: 1, offset: 0.4, easing: 'ease-in' }, { transform: at(1, 1, 1, 0.7), opacity: 0 },
-    ], { duration: ms, delay: b.after ?? 0, fill: 'both' });
+    ], { duration: ms, delay: b.after ?? 0, fill: 'forwards' });
     flies.onfinish = flies.oncancel = () => bit.remove();
   }
 }

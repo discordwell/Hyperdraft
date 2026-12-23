@@ -27,6 +27,7 @@ import { Bare, Grain, Ground, Ribs, Tree, u } from './Cloth';
 import type { Dye } from './cloth/dye';
 import { crownOf } from './cloth/plants';
 import { dyesOf, manaOf, sizeOf } from './cut';
+import { laidDown } from './returns';
 import { banners, abreast, outside, cluster, inTwo, layout, line, rows, under, type Body, type Layout, type Spot } from './layout';
 
 const SIDES = ['foe', 'you'] as const;
@@ -85,6 +86,8 @@ function fallsOf(board: MagicBoard, then: MagicBoard | null, fight: Combat | nul
   for (const [, to, n] of struck) at(to).hurt = Math.max(0, at(to).hurt - n);
   for (const id of [...(fight?.result?.dies ?? []), ...fallen]) at(id).dies = true;
   if (then) for (const [id, fate] of fatesOf(board, then, dies)) if (fate.kind === 'dies') at(id).dies = true;
+  // A land that fights and is struck down is a land again; one that only lies down does that as the turn ends.
+  if (then?.turn === board.turn) for (const id of laidDown(board, then!)) at(id).dies = true;
   return falls;
 }
 

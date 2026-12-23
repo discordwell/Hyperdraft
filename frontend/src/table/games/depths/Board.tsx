@@ -258,7 +258,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       else if (beat.kind === 'strike') s.strike(beat.how!, beat.sources!, beat.hits!, beat.whose!, table.beatMs, blow);
       else if (beat.kind === 'mend') s.mend(beat.to!, beat.n ?? 1);
       else if (beat.kind === 'hurt') s.hit(beat.to!, beat.n ?? 1);
-      else if (beat.kind === 'mine') s.hit(beat.to!, blow(beat.to!).n);
+      else if (beat.kind === 'mine') s.tears(beat.from!, beat.to!);
       else if (beat.kind === 'sunk') s.sink(beat.to!);
       else if (beat.kind === 'found') s.ping(flag(sideOf(board, beat.to!) === 'you' ? 'foe' : 'you'), beat.to!);
       if (beat.answer) s.answer(beat.answer.by, beat.answer.at, table.beatMs, beat.answer.blow);
@@ -468,6 +468,10 @@ function Boat({ b, m, stage, lie, then, may, quiet, saved, guards, finds, lensed
     return () => s.follow(id, null);
   });
   const dark = !mine && !card.seen;
+  useLayoutEffect(() => { // theirs: what is left to be known of it comes with the dark
+    const tags = dark ? el(`thing:${id}`)?.querySelector('.dp-tags') : null, late = (stage.current?.darkIn(id) ?? 0) * 1000;
+    if (tags && late && typeof tags.animate === 'function') tags.animate([{ opacity: 0 }, { opacity: 0, offset: late / (late + 160) }, { opacity: 1 }], { duration: late + 160 });
+  }, [dark]);
   const spot = !!hold && open(`thing:${id}`);
   const numbers = b.seen !== 'dark' && typeof card.left === 'number';
   const { now, then: will, went, came } = useArrival(card.left, then === undefined || then === card.left ? null : then, lands), changes = will !== null, comes = will ?? went;

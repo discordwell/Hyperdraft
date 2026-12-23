@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import type { Play } from '../here';
-import { comesFrom, comesUp, type Goes } from './shown';
+import { asPlayed, comesFrom, comesUp, type Goes } from './shown';
+import type { Board } from '../types';
 
 afterEach(() => { document.body.innerHTML = ''; vi.restoreAllMocks(); });
 
@@ -14,6 +15,7 @@ it('a card held up comes from where it was let go, else from where it lies, else
   at(bunch, 0, 0, 0, 0); // a bunch without a size of its own is where its first card is
   at(bunch.children[0], 600, 0, 40, 60);
   expect(comesFrom(play({ 'thing:a': lies }, { id: 'a', rect: new DOMRect(300, 400, 100, 140) }), 'a', 'foe', 250)).toEqual({ x: 350, y: 470, w: 100, hidden: false });
+  expect(comesFrom(play({ 'thing:a': lies }, { id: 'a', rect: new DOMRect(300, 400, 100, 140), hidden: true }), 'a', 'foe', 250)).toEqual({ x: 350, y: 470, w: 100, hidden: true, seen: true }); // out of a deck
   expect(comesFrom(play({ 'thing:a': lies }), 'a', 'foe', 250)).toEqual({ x: 140, y: 160, w: 80, hidden: false });
   expect(comesFrom(play({}), 'a', 'foe', 250)).toEqual({ x: 620, y: 30, w: 40, hidden: true });
   bunch.children[0].insertAdjacentHTML('afterend', '<b data-leaves></b>');
@@ -86,4 +88,12 @@ it('is on its way from the moment it comes until it is taken down, and stands on
     const next = made[made.length - 1];
     expect([goes.playState, next.playState, next.currentTime]).toEqual(['idle', 'running', 700]);
   });
+});
+
+// Thousand-Eyes Restrict was held up with the attack of what it had not swallowed yet (critic-4, 2026-12-23).
+it('holds a card up as it is where it is used, and one that is played or turned up as it is known then', () => {
+  const before = { cards: { eyes: { name: 'Thousand-Eyes', attack: 0 }, small: { name: 'Ralts' }, order: { name: 'Audit', face_down: true } }, foe: { field: ['eyes', 'small', 'order'] } } as unknown as Board;
+  const after = { cards: { eyes: { name: 'Thousand-Eyes', attack: 1500 }, small: { name: 'Kirlia' }, order: { name: 'Audit' }, new: { name: 'Token' } }, foe: { field: ['eyes', 'small', 'new'], discard: ['order'] } } as unknown as Board;
+  expect(asPlayed('eyes', before, after)).toEqual({ card: before.cards.eyes, board: before });
+  expect(['small', 'order', 'new'].map((id) => asPlayed(id, before, after).card)).toEqual([after.cards.small, after.cards.order, after.cards.new]);
 });

@@ -21,7 +21,7 @@ export const goesFar = (wide: number, ms: number): number => (SPEED * wide * (ms
 
 const STEP = 3;
 /** Off the straight way, in degrees, where something lies in it. */
-const BENDS = [0, 20, -20, 40, -40, 60, -60, 80, -80, 100, -100];
+const BENDS = [0, 20, -20, 40, -40, 60, -60, 80, -80, 90, -90, 100, -100];
 const CLOSE = 4;
 
 export const middleOf = (b: Box): Point => ({ x: b.left + b.width / 2, y: b.top + b.height / 2 });
