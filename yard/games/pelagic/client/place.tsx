@@ -9,7 +9,7 @@ import { useLater } from "../../../packages/shell/src/app/later.ts";
 import type { MotionLevel } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { HEARD_AT, type PlaceKind } from "../audio/murmurs.ts";
-import { DEEP } from "./later.tsx";
+import { DRAWINGS } from "./later.tsx";
 import { useMurmurs } from "./murmur.ts";
 import { fewByFew, inTurn } from "./ready.ts";
 
@@ -26,7 +26,7 @@ const nameOf = (art: string): string => art.slice(art.indexOf("/") + 1);
 const ready = new Map<string, readonly HTMLImageElement[]>();
 /** Holds the places (`arts`) she can go to from this page ready, alive at `level` and `w` by `h`, so that one stands whole as she comes. */
 export function usePlacesReady(arts: readonly string[], w: number, h: number, level: MotionLevel, lost: number): void {
-  const { it } = useLater(DEEP);
+  const { it } = useLater(DRAWINGS);
   const all = [...new Set(arts)].join(" ");
   useEffect(() => {
     if (it === null || level === "off" || all === "") return;
@@ -42,7 +42,7 @@ export function usePlacesReady(arts: readonly string[], w: number, h: number, le
 /** `level`: how much it moves; `lit`: she is at it, and it does not only lie behind another page; `lost`: how much of her arms is without strength (`lostNow`). */
 export const Place = memo(function Place(props: { readonly art: string; readonly w: number; readonly h: number; readonly level: MotionLevel; readonly lit: boolean; readonly lost: number }) {
   const { art, w, h, level, lit, lost } = props;
-  const { it } = useLater(DEEP);
+  const { it } = useLater(DRAWINGS);
   const name = nameOf(art), met = art.startsWith("met/");
   const frozen = typeof document !== "undefined" && document.documentElement.dataset["frozen"] !== undefined, here = lit && !frozen;
   useMurmurs(here ? kindOf(art) : null);

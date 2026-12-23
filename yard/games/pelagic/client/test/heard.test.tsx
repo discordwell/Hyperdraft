@@ -19,7 +19,7 @@ import { NO } from "../shop.tsx";
 import { bedFor } from "../../audio/cues.ts";
 import { hand } from "../../audio/touch.ts";
 import { bedAt } from "../audio.ts";
-import { route } from "../views.tsx";
+import { route } from "../route.ts";
 import { fallView } from "./held.ts";
 import { come, stood } from "./stood.ts";
 

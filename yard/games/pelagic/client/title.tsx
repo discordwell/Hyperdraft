@@ -130,15 +130,17 @@ function Maren(props: { readonly still: boolean; readonly box: DesignBox; readon
     const c = canvas.current!;
     let made: Scene | null = null;
     let on = true;
-    void HER.want().then(() => {
+    // One who pressed START before the script stood is taken on from here at once, and what draws her would come before what he waits for.
+    const asks = setTimeout(() => void HER.want().then(() => {
       if (!on) return;
       made = HER.now().it!.meet(c, still);
       setScene({ it: made, since: store.clock.now() });
     }).catch((error: unknown) => {
       console.warn("Maren did not come alive on the title", error);
       if (on) setFlat(true);
-    });
+    }), 0);
     return () => {
+      clearTimeout(asks);
       on = false;
       made?.destroy();
     };

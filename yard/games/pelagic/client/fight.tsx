@@ -41,7 +41,7 @@ import { homes, kinSize } from "./board/stand.ts";
 import { Water, useHeld, useLooming, useMath, useRiser } from "./board/water.tsx";
 import { faceInHand, faceOf } from "./cards.tsx";
 import { CHIP, Count } from "./count.tsx";
-import { GANG_DRAWER } from "./gang.tsx";
+import { GANG_DRAWER } from "./drawers.ts";
 import { packOf } from "./gestures.tsx";
 import { Askew, Ground, Heaps, Hollows, Stone, riseOf, stands } from "./ground.tsx";
 import { Backs, Names, PhoneLook, WhileHeld, cardsOf, heldOver, layerOf, placesOf, ringOf, useCardHeld, useEnterFrom, useSmall } from "./hand.tsx";

@@ -1,4 +1,4 @@
-// The map of an act, laid on its slope (slope.tsx) or in the drawer over any page (views.tsx): what lives at each stop
+// The map of an act, laid on its slope (slope.tsx) or in the drawer over any page (pages.tsx): what lives at each stop
 // (skin/map/stops.ts), and between them the currents she may go down, each run's in their own places (map-lie.ts). The
 // shell's map (packages/shell/src/ui/RunMap.tsx) lies over it unseen and is what is pressed, read and gone through by keys.
 //
@@ -17,7 +17,7 @@ import { termPage } from "../../../packages/shell/src/wiki/terms.ts";
 import type { Layers, Look } from "../skin/map/stops.ts";
 import { p } from "../skin/palette.ts";
 import { mapGlyphs } from "./grid.tsx";
-import { DEEP, type Deep } from "./later.tsx";
+import { DRAWINGS, type Drawings } from "./later.tsx";
 import type { Chart, Point, Way } from "./map-lie.ts";
 import { along } from "./map-lie.ts";
 import { DEPTH_OF_ACT } from "./shape.tsx";
@@ -113,12 +113,12 @@ const isLook = (kind: string): kind is Look => (LOOKS as readonly string[]).incl
 const seedOf = (id: string): number => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
 
 /** Every picture that stands on a map and in the key beside it, by its address. */
-export const livesOf = (it: Deep, map: MapFacts, act: number): readonly string[] =>
+export const livesOf = (it: Drawings, map: MapFacts, act: number): readonly string[] =>
   map.stops.flatMap((s) => (isLook(s.kind) ? [seedOf(s.id), 0].flatMap((seed) => Object.values(it.stopPictures(s.kind as Look, DEPTH_OF_ACT[act]!, seed)).filter((src) => src !== undefined)) : []));
 
 /** One stop's own picture, `w` across. */
 const Lives = memo(function Lives(props: { readonly stop: MapStopFacts; readonly act: number; readonly how: "next" | "ahead" | "taken" | "passed"; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly pointed: boolean; readonly pressed: boolean }) {
-  const { stop, how, x, y, w, h } = props, { it } = useLater(DEEP);
+  const { stop, how, x, y, w, h } = props, { it } = useLater(DRAWINGS);
   if (it === null || !isLook(stop.kind)) return null;
   const seed = seedOf(stop.id), all = it.stopPictures(stop.kind, DEPTH_OF_ACT[props.act]!, seed), here = how === "next" || how === "ahead";
   const layer = (src: string | undefined, more: Record<string, unknown> = {}) => src === undefined ? null : <img alt="" draggable={false} src={src} {...more} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", maxWidth: "none", ...(more["style"] as CSSProperties | undefined) }} />;
@@ -207,7 +207,7 @@ const UNSEEN = { taken: "transparent", ahead: "transparent", open: "transparent"
  */
 export function SeaMap(props: { readonly map: MapFacts; readonly act: number; readonly chart: Chart; readonly open: Readonly<Record<string, ActionKey>>; readonly next: readonly string[]; readonly alive: boolean; readonly her?: Point | null; readonly pointed?: string | null; readonly pressed?: string | null; readonly lit?: readonly Way[]; readonly dark?: boolean }) {
   const { map, act, chart, open, alive, her = null, pointed = null, pressed = null, lit = [], dark = false } = props;
-  const { it } = useLater(DEEP);
+  const { it } = useLater(DRAWINGS);
   const next = props.next.join(" "), { picture, tap } = chart;
   const box = useGaze(alive && !dark, her, (picture.w / 240) * 7);
   const planned = usePlanned(box);
@@ -241,7 +241,7 @@ export function SeaMap(props: { readonly map: MapFacts; readonly act: number; re
 
 /** What each picture is, small, for one who is new here: pointed at, it says what such a place holds, and all of its kind on the map lean out. */
 export function SeaKey(props: { readonly map: MapFacts; readonly act: number; readonly across: number; readonly style: CSSProperties }) {
-  const { it } = useLater(DEEP), { map } = props;
+  const { it } = useLater(DRAWINGS), { map } = props;
   if (it === null) return null;
   return (
     <div data-sea-key="" data-region="map-key" style={{ position: "absolute", display: "grid", gridTemplateColumns: `repeat(${props.across}, max-content)`, gap: "2px 16px", alignItems: "center", ...props.style }}>

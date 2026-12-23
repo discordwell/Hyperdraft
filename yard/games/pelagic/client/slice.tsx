@@ -20,9 +20,8 @@
 
 import type { LogEntry } from "../../../packages/core/src/index.ts";
 import type { Slice } from "../../../packages/shell/src/game.ts";
-import { wentAfter } from "./deck.tsx";
+import { broughtBy, wentAfter } from "./brought.ts";
 import { keptBy } from "./engine.tsx";
-import { broughtBy } from "./homing.tsx";
 import type { ActBegun, Kept, Local, Model, Shape } from "./shape.tsx";
 
 const NONE: Local = { hand: null, arms: [], laid: 0, act: null, pick: null, scene: null, removal: false, kept: null, went: null };

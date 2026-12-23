@@ -24,9 +24,10 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { game } from "../content/index.ts";
 import { cardsArt, knotArt, leadArt, lineArt, netArt, seahorseArt, snailArt } from "../skin/line.ts";
-import { Deeds, KIT_MARK, Kit, MAP_DRAWER, SAY, depthName, kitLine, spentOf } from "./bar.tsx";
+import { Deeds, KIT_MARK, Kit, SAY, kitLine, spentOf } from "./bar.tsx";
+import { GANG_DRAWER, MAP_DRAWER } from "./drawers.ts";
 import { LINE_W } from "./frame.ts";
-import { GANG_DRAWER } from "./gang.tsx";
+import { depthName } from "./run-said.ts";
 import type { Shape } from "./shape.tsx";
 import { ART, THING, VALUE, mechOf } from "./shape.tsx";
 
