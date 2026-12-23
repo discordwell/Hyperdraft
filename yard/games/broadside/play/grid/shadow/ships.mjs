@@ -375,7 +375,7 @@ export function bays(s) {
   tube(s)
   for (const p of s.ships) { p.sent = 0; p.prey = null; p.rests = p.twice ? 1 : 0; p.twice = 0; if (p.rests) say({ t: 'state', id: sid(p), is: 'rests' }); p.struck = 0; p.age++; if (p.held) p.held--; p.guard = CARDS[p.card].guards ?? 0; }
 }
-/** One torpedo goes n spaces. It hits the first thing in its way, whosever it is. */
+/** One torpedo goes n spaces. It hits the first thing in its way, whosever it is; one that goes `through` runs on over whatever it breaks, until something holds. */
 export function run(s, p, n = p.run) {
   for (let i = 0; i < n && s.torps.includes(p) && !s.over; i++) {
     const [dx, dy] = D[p.face], x = p.x + dx, y = p.y + dy; if (!IN(x, y)) { sunk(s, p, 'left'); break }
@@ -391,6 +391,7 @@ export function run(s, p, n = p.run) {
     else if (v >= 55 && v < 70) them(s, () => hurt(s, q, n, sid(p)))
     else if (v < 70) hurt(s, q, n, p.mine ? 'torpedo' : sid(p))
     else struck(s, s.torps[v - 70])
+    if (CARDS[p.card]?.through && v !== 1 && v !== 3 && !grid(s)[y * W + x]) { p.x = x; p.y = y; say({ t: 'go', id: sid(p), at: [x, y] }); if (p.mine ? them(s, () => guarded(s, p)) : guarded(s, p)) return; continue }
     sunk(s, p, 'spent')
   }
 }
