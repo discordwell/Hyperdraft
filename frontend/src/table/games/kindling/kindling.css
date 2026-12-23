@@ -514,3 +514,6 @@
 @media (max-width: 700px) { .t-table[data-game=kindling] .t-float { margin-top: -26px; font-size: 20px; } }
 /* An attack ends the turn: the bell stirs while one is aimed. */
 .kin[data-aims=attack] .kin-bell { opacity: 1; animation: kin-ring .7s infinite; transform-origin: 50% 0; }
+.kin-comet { position: absolute; animation: kin-to-them both cubic-bezier(.5, 0, .9, .6); }
+.kin-comet i { position: absolute; width: calc(var(--s) * 3); height: var(--s); left: calc(var(--s) * -2.5); top: calc(var(--s) / -2); transform-origin: 83.4% 50%; background: radial-gradient(circle calc(var(--s) / 2) at 83.4% 50%, #fffef4 32%, var(--l) 58%, transparent), linear-gradient(to right, transparent, color-mix(in srgb, var(--l) 80%, #fff6c8) 78%, transparent 84%); -webkit-mask: radial-gradient(ellipse at 80% 50%, #000 30%, transparent 72%); mask: radial-gradient(ellipse at 80% 50%, #000 30%, transparent 72%); }
+@keyframes kin-to-them { from { opacity: 0; } 12% { opacity: 1; } 99% { opacity: 1; } to { opacity: 0; translate: var(--dx) var(--dy); } }

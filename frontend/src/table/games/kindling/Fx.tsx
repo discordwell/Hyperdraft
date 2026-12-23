@@ -7,7 +7,7 @@ import { EATS, STANDS_UP, force, givesWay, strikes, strikesAgain, thrown } from 
 import { BLOWS, PLAIN } from './blows';
 import { measure, paper, shadow, smoke, turned } from './figures';
 import { COLOURS, StateSign } from './signs';
-import { Crack, Dust, Light, Scraps, Sparks, Throw, jitter, landing, px, type Point } from './Throw';
+import { Comet, Crack, Dust, Light, Scraps, Sparks, Throw, jitter, landing, px, type Point } from './Throw';
 import { Slip } from './Slip';
 import { paintNow } from './warm';
 import { SIDES, type Card, type KinBoard, type Light as Lit } from './types';
@@ -187,7 +187,7 @@ function Ash({ of, at, form, mirror, burns, lies }: { of: HTMLElement; at: Point
 
 function show(beat: Beat, s: Stage) {
   if (still()) return;
-  const b = beat as Beat & { id?: string; to?: string; on?: string | null; n?: number; left?: number; lights?: Lit[]; who?: Who; side?: Who; name?: string; form?: string; from?: string; by?: string; force?: number; struck?: boolean; how?: string; striker?: string; more?: boolean; last?: boolean; comes?: boolean };
+  const b = beat as Beat & { id?: string; to?: string; on?: string | null; n?: number; left?: number; lights?: Lit[]; who?: Who; side?: Who; name?: string; form?: string; from?: string; by?: string; force?: number; struck?: boolean; how?: string; striker?: string; more?: boolean; last?: boolean; comes?: boolean; reaches?: string[] };
   const { board, unit, quick } = s;
   const cardOf = (id?: string): Card | undefined => (id ? board.cards[id] : undefined);
   const sideOf = (id?: string): Who => (id && (board.you.front === id || board.you.bench.includes(id)) ? 'you' : 'foe');
@@ -240,6 +240,11 @@ function show(beat: Beat, s: Stage) {
       run(el?.closest('.kin-spot'), [{ zIndex: 6 }, { zIndex: 6 }], { duration: moved.ms });
       const mouth = { ...from, x: from.x + d * from.w * 0.22, y: from.y - from.h * 0.12 };
       s.add(<>{flying.map((t, i) => <Throw key={i} t={t} from={mouth} to={to} unit={unit * (to.h < 170 * unit ? 0.62 : 1)} d={d} lands={lands} />)}</>, lands + 900);
+      if (b.on && !b.force) { // it does nothing: paper on paper
+        const h = Math.min(to.h, 360 * unit);
+        run(bodyOf(s.el(b.on)), [{}, { transform: thrown(d, h, 0), offset: 0.25, easing: 'ease-in-out' }, {}], { duration: 260, delay: lands, easing: 'ease-out' });
+        s.add(<Dust x={to.x - d * to.w * 0.2} y={to.y} w={h * 0.4} delay={lands} />, lands + 700);
+      }
       if (!candle) return;
       blows(s, other, d, 0.8, lands - 90);
       const x0 = facing.x - d * facing.w * 0.3;
@@ -427,6 +432,10 @@ function show(beat: Beat, s: Stage) {
       const at: { x: number; y: number } = s.landed && s.landed.id === b.id ? s.landed : { x: 864 * unit, y: 380 * unit };
       if (card && b.who === 'you') s.add(<><span className="kin-charm" style={{ left: px(at.x), top: px(at.y), '--w': px(150 * unit) } as CSSProperties}><Slip id={b.id ?? ''} card={card} size="hand" /><i /></span>
         <Sparks x={at.x} y={at.y} w={150 * unit} h={170 * unit} n={12} size={12 * unit} colours={['#fff3b0', COLOURS[card.gives?.[0] ?? 'sun']]} delay={200} /></>, 1100);
+      const from = b.who === 'you' ? at : s.shown() ?? s.rect('kin:hand:foe') ?? at, goes = between(160, s.ms * 0.45, 300);
+      for (const to of (b.reaches ?? []).map(s.thing)) {
+        if (to) s.add(<Comet from={from} to={to} size={54 * unit} colour={COLOURS[card?.gives?.[0] ?? 'sun']} ms={goes} delay={s.ms - goes} />, s.ms + 80);
+      }
       return;
     }
     case 'place': {

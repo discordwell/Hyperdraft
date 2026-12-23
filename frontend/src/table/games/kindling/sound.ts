@@ -337,7 +337,7 @@ const BY_KIND: Record<string, string> = {
   guard: 'block', rage: 'rage', power: 'power', swallow: 'gulp', home: 'back', back: 'hush', gone: 'hush', unlight: 'dim',
 };
 
-type Told = Moment<KinBoard>['beat'] & { id?: string; to?: string; who?: 'you' | 'foe'; n?: number; force?: number; lights?: Light[]; comes?: boolean; how?: string; struck?: boolean };
+type Told = Moment<KinBoard>['beat'] & { id?: string; to?: string; who?: 'you' | 'foe'; n?: number; force?: number; on?: string | null; lights?: Light[]; comes?: boolean; how?: string; struck?: boolean };
 
 /** Yours are heard a little to the left, where they stand, and theirs to the right. */
 const SIDE = 0.35;
@@ -363,7 +363,7 @@ function hears({ is, beat, step, before, after, theirs, usual }: Moment<KinBoard
     case 'eat': return [{ voice: 'eat', pan }, ...notes(0.45)];
     case 'light': case 'dye': return notes(0.1);
     case 'grow': return [{ voice: card?.size === 'vast' ? 'tower' : 'grow', pan: pan / 2 }];
-    case 'blow': return [{ voice: 'leap', pan }];
+    case 'blow': return [{ voice: 'leap', pan }, ...(b.on && !b.force ? [{ voice: 'blocked', after: 0.32, gain: -3, pan: -pan }] : [])]; // it does nothing: paper on paper
     case 'hurt': {
       const n = b.force ?? b.n ?? 1;
       if (!n) return [{ voice: 'blocked', pan }];
