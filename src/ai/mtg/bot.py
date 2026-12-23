@@ -416,7 +416,7 @@ class Bot:
     def _attack(self, game: Any) -> Action:
         snapshot = W.grown(combat.snapshot_of(game, self.seat), game.state, False)
         snapshot = replace(snapshot, units=snapshot.units + tuple(u for u in self.coming if u.id not in snapshot.by_id))
-        plan = combat.plan_attack(snapshot, self._score(), self.tier.attack)
+        plan = combat.plan_attack(snapshot, W.burns(game, W.Eye.of(game, self.seat), self._score()), self.tier.attack)
         attacks = plan.attacks
         if plan.value < W.WIN / 2:
             missing, everybody = win.short(game, self.seat)
@@ -428,7 +428,7 @@ class Bot:
     def _block(self, game: Any) -> Action:
         attacker = P._other(game, self.seat)
         attacks = tuple((a.attacker_id, a.defending_player_id) for a in game.combat_manager.combat_state.attackers)
-        blocks = combat.plan_blocks(combat.snapshot_of(game, attacker), attacks, self._score()).blocks
+        blocks = combat.plan_blocks(combat.snapshot_of(game, attacker), attacks, W.burns(game, W.Eye.of(game, self.seat), self._score())).blocks
         label = ", ".join(f"{P._name(game, b)} blocks {P._name(game, a)}" for b, a in blocks) or "No blocks"
         return Action("block:" + ",".join(f"{b}>{a}" for b, a in blocks), label, "block", blocks=tuple(blocks))
 
@@ -465,7 +465,7 @@ class Bot:
         P.let_it_happen(world)
         world, seen = self._settle(world, eye)
         base, best = self._value(world, seen), passing
-        margin = ANSWER_FOR
+        margin = W.K.get("margin", ANSWER_FOR)
         for a in tried:
             if self._late():
                 break
@@ -622,7 +622,10 @@ class Bot:
         lands = sum(1 for o in state.zones["battlefield"].objects if state.objects[o].controller == self.seat
                     and CardType.LAND in state.objects[o].characteristics.types)
         held = sum(1 for o in _hand(game, self.seat) if CardType.LAND in state.objects[o].characteristics.types and o != obj.id)
-        return W.land_in_hand(lands, held)
+        worth = W.land_in_hand(lands, held)
+        if W.K.get("picks"):
+            worth += W.K["picks"] * self._brings(game, W.Eye.of(game, self.seat), W.colours_of(obj))
+        return worth
 
 
 def _only_arrives(game: Any, a: Action) -> bool:
