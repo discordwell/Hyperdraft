@@ -218,7 +218,7 @@ function tookIn(events: readonly LogEntry[]): Took {
 }
 
 type Heeds = { readonly foe: number; readonly says: string };
-const HEEDS: Readonly<Record<string, string>> = { squirts: "Your Shell will not count double", shuts: "It shuts, and no blow comes", blowStops: "The blow stops here" };
+const HEEDS: Readonly<Record<string, string>> = { squirts: "Your Shell will not count double", shuts: "It shuts, and no blow comes", blowStops: "The blow stops here" }, STAYS_OPEN = "It stays open";
 
 /** What struck her as she fell in the middle of her turn, by the foe whose rule it was: the fight that keeps count is gone with her. */
 function lastHits(events: readonly LogEntry[]): Readonly<Record<number, number>> {
@@ -235,7 +235,7 @@ function lastHits(events: readonly LogEntry[]): Readonly<Record<number, number>>
 /** `before` is the fight as it stands. What a play leaves is read off its state: a view of it for each card in the hand cost more than all the rest of the page. */
 function triesOf(state: GameState, before: Observation): Required<Pick<Tried, "tries" | "breaks" | "blows" | "shells" | "wears" | "answers" | "hers" | "costs" | "heeds">> {
   if (before.screen.view !== "encounter" || state.screen.screen !== "encounter") return { tries: {}, breaks: {}, blows: {}, shells: {}, wears: {}, answers: {}, hers: {}, costs: {}, heeds: {} };
-  const g = played(state), had = struckIn(state.screen.enc), foes = before.screen.enemies;
+  const g = played(state), had = struckIn(state.screen.enc), foes = before.screen.enemies, open = foes.filter((e) => (e.traits ?? []).some((t) => t.id === "openDoor")).map((e) => e.uid);
   const wears: Record<string, number> = {}, heeds: Record<string, Heeds> = {}, breaks: Record<string, readonly number[]> = {}, out: Record<string, Record<number, number>> = {}, shells: Record<string, Record<number, number>> = {}, blows: Record<string, Readonly<Record<number, Blows>>> = {}, answers: Record<string, Readonly<Record<number, number>>> = {}, hers: Record<string, Took> = {}, costs: Record<string, number> = {};
   for (const l of before.legal) {
     const climbs = (l.key as string) === MOULT_KEY;
@@ -254,6 +254,8 @@ function triesOf(state: GameState, before: Observation): Required<Pick<Tried, "t
     const left = r.state.screen.screen === "encounter" ? r.state.screen.enc.enemies : dies ? state.screen.enc.enemies : [];
     blows[l.key as string] = blowsIn(r.events);
     walk(r.events, (e) => {
+      const hit = e.e === "hit" && e.target.unit === "enemy" ? e.target.uid : null;
+      if (hit !== null && open.includes(hit) && left.some((x) => x.uid === hit && x.hp > 0)) heeds[l.key as string] ??= { foe: hit, says: STAYS_OPEN };
       if (e.e !== "mech" || HEEDS[e.ev] === undefined) return false;
       const { foe } = e.about as { readonly foe: number }, kind = (of: readonly { readonly uid: number; readonly enemy: string }[]): string | undefined => of.find((x) => x.uid === foe)?.enemy;
       // At a floor of its health the number says so itself ("no lower").
