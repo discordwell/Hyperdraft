@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { Piece, chalk, coat, cream, grape, ink, lilac, navy, plum, pool, steel, teal } from './kit.ts';
+import { Piece, chalk, coat, cream, grape, ink, lilac, navy, plum, pool, slate, steel, teal } from './kit.ts';
 
 // What stands about in a card's picture that he does not hold (staged.ts): built from the kit's shapes in the cast's own
 // gloss, in his build's units (about a hundred and fifteen to his height), each round its own middle with its face to us.
 
-const wood = coat(0xb9814f, 0, .06), card = coat(0xcf9d63, 0, .08), flap = coat(0xe0b378, 0, .1), shade = coat(0x8d6238, 0, .02), night = coat(0x14202e, 0, 0), dark = coat(0x150a1c, 0, 0), beam = coat(0xfff3bd, 0, 1), paper = coat(0xfff6df, 0, .3), red = coat(0xe0453a, 0, .12), sheet = coat(0xc9b8ea, 0, .1), gilt = coat(0xf2b632, .5, .16), tang = coat(0xff8a2a, 0, .16), noon = coat(0xf6e7a8, 0, 1);
+const wood = coat(0xb9814f, 0, .06), card = coat(0xcf9d63, 0, .08), flap = coat(0xe0b378, 0, .1), shade = coat(0x8d6238, 0, .02), night = coat(0x14202e, 0, 0), dark = coat(0x150a1c, 0, 0), beam = coat(0xfff3bd, 0, 1), paper = coat(0xfff6df, 0, .3), red = coat(0xe0453a, 0, .12), sheet = coat(0xc9b8ea, 0, .1), gilt = coat(0xf2b632, .5, .16), tang = coat(0xff8a2a, 0, .16), noon = coat(0xf6e7a8, 0, 1), glowing = coat(0xffd98a, 0, .8), dusk = coat(0x4a2a74, 0, .5);
 
 const { PI } = Math;
 /** A plain board, its sides as flat as card is: a wide one from the kit's own rounded box looks swollen. */
@@ -250,6 +250,36 @@ const BUILDS = {
     for (const k of [-1, 1]) { p.shape(navy, new THREE.CylinderGeometry(25, 25, 12, 36).rotateX(PI / 2), k * 24, 46, -4); p.shape(steel, new THREE.CylinderGeometry(8, 8, 13, 24).rotateX(PI / 2), k * 24, 46, -4); for (let n = 0; n < 3; n++) { const a = n * 2 * PI / 3; p.shape(ink, new THREE.CylinderGeometry(5, 5, 13, 16).rotateX(PI / 2), k * 24 + Math.sin(a) * 15, 46 + Math.cos(a) * 15, -4); } }
     p.box(beam, -10, 2, 20.4, 30, 22, 1.6); p.ball(red, 20, 12, 21, 6);
     for (const x of [-1, 0, 1]) p.cord(steel, 3.4, [0, -30, 0], [x * 18, -64, x === 0 ? 14 : 0], [x * 36, -110, x === 0 ? 28 : 0]);
+  },
+  /** A tent with a lamp in it, from the front. */
+  tent: (p) => {
+    p.shape(glowing, new THREE.CylinderGeometry(1, 96, 130, 4).rotateY(PI / 4).scale(1.1, 1, .4), 0, 0, -30);
+    for (const k of [-1, 1]) p.cord(wood, 3, [k * 78, -66, 0], [k * 39, 2, -6], [k * -6, 78, -14]);
+    p.box(wood, 0, -66, 4, 170, 5, 5);
+  },
+  /** The foot of a bed, from the pillow: a hill of blanket with two small feet in it, and the rail. */
+  bed_foot: (p) => {
+    for (const k of [-1, 1]) { p.ball(sheet, k * 26, -10, 0, 22, 24, 20); post(p, wood, k * 100, 0, -40, 6, 96); }
+    p.ball(sheet, 0, -46, 14, 116, 36, 50); p.box(wood, 0, 24, -40, 200, 9, 7); p.box(wood, 0, -8, -40, 200, 6, 5);
+  },
+  /** The way of the air into a room: its frame, and slats that one can see between. */
+  grille: (p) => {
+    for (const k of [-1, 1]) { p.box(steel, k * 98, 0, 0, 14, 112, 12); p.box(steel, 0, k * 52, 0, 208, 14, 12); for (const n of [-1, 1]) p.ball(navy, k * 98, n * 52, 7, 3.6); }
+    for (let k = -2; k <= 2; k++) p.shape(slate, new THREE.BoxGeometry(186, 9, 3).rotateX(-.7), 0, k * 18, 0);
+    board(p, dark, 0, 0, -70, 230, 130, 2);
+  },
+  /** A blanket with somebody under it, and the gap he looks out of. */
+  lump: (p) => {
+    p.ball(red, 0, 0, -10, 84, 54, 50); p.ball(red, 58, -18, 0, 48, 34, 40); p.ball(red, -58, -20, 0, 46, 32, 40);
+    p.ball(dark, 0, -20, 30, 44, 24, 18);
+    for (let k = -3; k <= 3; k++) p.ball(k % 2 === 0 ? red : 0xb52a3a, k * 15, 6 - Math.abs(k) * 3.4, 42 - Math.abs(k) * 2, 10, 9, 8);
+    for (const k of [-1, 1]) for (let n = 0; n < 3; n++) p.ball(chalk, k * (26 + n * 9), -36 + n * 2, 48 - n * 3, 5.4);
+  },
+  /** A corridor away from us, its walls, its ceiling, and a light at its end. */
+  hall: (p) => {
+    for (const k of [-1, 1]) { board(p, dusk, k * 92, 0, -220, 3, 170, 700); board(p, k > 0 ? dark : dusk, 0, k * 84, -220, 186, 3, 700); }
+    board(p, beam, 0, 0, -570, 186, 170, 2);
+    for (const [x, z] of [[-1, -60], [-1, -330], [1, -190]] as const) { board(p, wood, x * 89, -16, z, 4, 134, 66); p.ball(gilt, x * 85, -18, z + 24, 4); }
   },
 } satisfies Readonly<Record<string, (p: Piece) => void>>;
 

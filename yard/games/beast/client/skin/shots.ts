@@ -76,8 +76,6 @@ export const SHOTS: Readonly<Record<string, Row>> = {
   thumbnail: ["scare", { tone: 2, view: 0.8, marks: [["arrow", 0.62, 0.24, 0.5]] }],
   premiere: ["scare", { tone: 3, turn: 0.5 }],
   boo: ["scare", { tone: 1, view: 0.8, face: [0.36, 0.5] }],
-  bring_friend: ["scare", { tone: 1, at: 0.43, view: 0.95, face: [0.4, 0.6] }],
-  domino: ["scare", { tone: 3 }],
   bet_cant: ["scare", { tone: 3, turn: 0.4 }],
 
   // ---- for every loose thing: all of them do
@@ -89,12 +87,6 @@ export const SHOTS: Readonly<Record<string, Row>> = {
 
   // ---- the ones that creep: a night with eyes in it
   trick_or_treat: ["dread", { things: EVERY, marks: [] }],
-  overnight: ["dread", { at: 0.43, marks: [["glow", 0.6, 0.5, 0.8]] }],
-  night_terrors: ["dread"],
-  flicker: ["dread", { marks: [["glow", 0.62, 0.8, 0.9]] }],
-  ghost_story: ["dread"],
-  monster_vents: ["dread", { at: 0.6 }],
-  across_hall: ["dread", { at: 0.6 }],
   contagious: ["dread", { things: EVERY, marks: [["slime", 0.6, 0.55, 0.6]] }],
   nightmare_fuel: ["dread", { marks: [["slime", 0.7, 0.6, 0.6]] }],
   double_feature: ["dread", { turn: 0.5, marks: [["glow", 0.9, 0.76, 0.6]] }],
@@ -104,7 +96,6 @@ export const SHOTS: Readonly<Record<string, Row>> = {
 
   // ---- for the cage: it is in the picture
   packed_house: ["bars", { tone: 1, things: HEADS }],
-  not_you: ["bars", { tone: 1, view: 0.95, face: [0.27, 0.5] }],
   carry_set: ["bars", { at: 0.55, view: 0.95, face: [0.25, 0.38] }],
   bars_house: ["bars", { tone: 1, at: 0.56, view: 0.88, face: [0.27, 0.38], marks: [["hearts", 0.5, 0.3, 0.4]] }],
   deluxe_cage: ["bars", { tone: 1, at: 0.55, view: 0.95, face: [0.25, 0.38], marks: [["stars", 0.56, 0.24, 0.7]] }],
@@ -116,15 +107,12 @@ export const SHOTS: Readonly<Record<string, Row>> = {
 
   // ---- for himself: it comes at him and he is behind something
   duck: ["block", { at: 0.8, view: 0.74, face: [0.36, 0.56], things: [[0.74, 0.24, 0.52]], marks: [["dash", 0.93, 0.26, 0.4]] }],
-  under_covers: ["block", { at: 0.8 }],
-  brace: ["block", { at: 0.6, view: 0.9, face: [0.36, 0.4] }],
   cage_match: ["block"],
   clear_shelves: ["block", { turn: 0.6, marks: [["dash", 0.7, 0.8, 0.4]] }],
 
   // ---- for the audience: a stage, and the crowd before him
   crowd_wild: ["crowd"],
   go_viral: ["crowd", { marks: [["confetti", 0.9, 0.2, 0.7]] }],
-  group_photo: ["crowd", { view: 0.9, face: [0.44, 0.5], marks: [["flash", 0.86, 0.3, 0.5]] }],
   megaphone: ["crowd", { marks: [["rings", 0.92, 0.4, 0.5]] }],
   make_noise: ["crowd", { turn: 0.6 }],
   front_row: ["crowd"],

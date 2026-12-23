@@ -546,4 +546,86 @@ export const STAGED: Readonly<Record<string, Staged>> = {
     him: { at: [0, -0.02, -0.12], stance: { yaw: 0.2, near: [32, 6, 40], far: [-32, 2, 40], stepNear: 0.5, stepFar: -0.4, curl: 1 } },
     things: [{ name: "speaker_box", at: [0, 0.0, 0.42], size: 0.95, turn: [0.15, 0, 0.04] }, { name: "speaker_box", at: [-0.02, 0.62, 0.4], size: 0.85, turn: [0.05, 0, -0.06] }],
   },
+  // From out in the dark: a tent with a lamp in it, and what the lamp shows of who is in there.
+  overnight: {
+    kind: "dread", eye: { from: [0, -0.05, 2.8], to: [0, -0.02, 0], sees: 26 }, middle: [0.5, 0.5],
+    him: { at: [0.02, -0.08, -0.02], size: 0.78, stance: { yaw: -0.4, near: [34, 40, 16], far: [-40, 30, 16], jaw: 0.6, curl: 1.3 }, shade: [0x5a2a10, 0xfff3c8] },
+    things: [{ name: "tent", at: [0, 0.03, 0], size: 0.95 }],
+    moths: [{ at: [0.62, -0.3, 0.6], tall: 0.36, turn: [Math.PI - 0.2] }],
+  },
+  // From the pillow: two feet under the blanket, and who stands at the end of the bed.
+  night_terrors: {
+    kind: "dread", eye: { from: [0, 0.12, 2.3], to: [0, 0.02, 0], sees: 29 }, middle: [0.5, 0.45],
+    him: { at: [0, 0.02, -0.6], size: 1.15, stance: { yaw: 0, nod: 0.25, jaw: 0.4, near: [36, 10, 30], far: [-36, 10, 30], curl: 1.4 }, shade: [0x120818, 0xfff3c8] },
+    things: [{ name: "bed_foot", at: [0, -0.26, 0.5], size: 0.85 }],
+  },
+  // A bulb, and what cannot keep away from it.
+  flicker: {
+    kind: "dread", eye: { from: [0, 0, 2], to: [0, 0.02, 0], sees: 30 }, middle: [0.5, 0.5],
+    things: [{ name: "bulb", at: [-0.06, -0.06, 0], size: 2.5 }],
+    moths: [{ at: [0.42, -0.1, 0.1], tall: 0.56, turn: [-0.6, 0, -0.2], thrown: 0.4 }],
+    marks: [["glow", 0.46, 0.56, 0.9]],
+  },
+  // The torch is under his chin.
+  ghost_story: {
+    kind: "dread", eye: { from: [0, 0.0, 1.6], to: [0, 0.12, 0], sees: 32 }, middle: [0.5, 0.45],
+    him: { at: [0, 0, 0], stance: { yaw: 0, jaw: 0.7, eyes: 1.3, nod: 0.1, near: [8, -2, 40], far: [-34, 22, 26], curl: 1.4 } },
+    things: [{ name: "flashlight", at: [0.04, -0.2, 0.42], size: 1.1, turn: [0, 0, Math.PI / 2] }],
+    lamp: { from: [0, -3, 2.4], key: 1.6, sky: 0.12, rim: 0.3 },
+  },
+  // Between the slats.
+  monster_vents: {
+    kind: "dread", eye: { from: [0, 0, 1.9], to: [0, 0, 0], sees: 30 }, middle: [0.5, 0.5],
+    him: { at: [0, -0.125, -0.3], size: 1.2, stance: { yaw: 0, jaw: 0.6, near: [30, -10, 10], far: [-30, -10, 10] }, shade: [0x4a2070, 0xfff3c8] },
+    things: [{ name: "grille", at: [0, 0, 0.12], size: 0.95 }],
+  },
+  // A hill in the bed, with eyes.
+  under_covers: {
+    kind: "block", eye: { from: [0, -0.05, 2.4], to: [0, 0, 0], sees: 27 }, middle: [0.5, 0.5],
+    things: [{ name: "lump", at: [0, -0.14, 0], size: 0.9 }, { name: "eyes", at: [0, -0.28, 0.4], size: 0.95 }],
+    moths: [{ at: [0.24, 0.42, 0], tall: 0.36, turn: [0, 0.2, -0.15] }],
+  },
+  // All the way down the corridor: he has only just looked round his door.
+  across_hall: {
+    kind: "dread", eye: { from: [0, 0, 1.6], to: [0, 0, 0], sees: 50 }, middle: [0.5, 0.5], edge: null,
+    him: { at: [0.34, -0.2, -1.65], size: 1.05, stance: { tilt: 0.3, lean: 0.2, jaw: 0.6, far: [-40, 20, 20], near: [30, 0, 0], curl: 1 }, shade: [0x1a0c26, 0xfff3c8] },
+    things: [{ name: "hall", at: [0, 0, 0] }],
+    moths: [{ at: [-0.3, -0.3, 0.2], tall: 0.5, turn: [Math.PI + 0.1], shade: [0x1a0c26, 0x1a0c26] }],
+  },
+  // From the end of his own arm, over everybody's heads.
+  group_photo: {
+    kind: "crowd", eye: { from: [0.2, 1.1, 1.7], to: [0, 0.1, 0], sees: 34, tips: 0.12 }, middle: [0.5, 0.5], crowd: "away",
+    him: { at: [0, 0, 0], stance: { yaw: 0, nod: -0.4, jaw: 1, near: [42, 6, 14], far: [-42, 6, 14] } },
+    moths: [{ at: [-0.42, 0, 0.18], tall: 0.56, turn: [0.28, -0.4, 0.2] }, { at: [0.44, 0, 0.18], tall: 0.56, turn: [0.28, -0.4, -0.2], gasps: true }, { at: [-0.12, -0.24, 0.52], tall: 0.46, turn: [0.28, -0.4] }],
+    marks: [["flash", 0.86, 0.14, 0.4]],
+  },
+  // From over the balloon, down its string.
+  bring_friend: {
+    kind: "scare", tone: 1, eye: { from: [0.1, 1.9, 1.0], to: [0, 0.2, 0], sees: 36 }, middle: [0.5, 0.45], burst: [0.6, 0.6],
+    him: { at: [0.2, -0.3, 0], stance: { yaw: -0.1, nod: -0.7, jaw: 0.8, near: [30, -8, 10], far: [-18, 44, 22], curl: 1.4 } },
+    things: [{ name: "balloon", at: [-0.05, 0.42, 0.28], size: 1.35, turn: [0, 0.1, 0.1] }],
+    moths: [{ at: [0.66, -0.2, 0.2], tall: 0.4, turn: [0, -0.7] }],
+  },
+  // Along the row as it falls, toward us.
+  domino: {
+    kind: "scare", tone: 3, eye: { from: [-0.5, 0.35, 1.9], to: [0.05, -0.04, 0], sees: 32 }, middle: [0.5, 0.5], burst: [0.7, 0.3],
+    things: [
+      ...([[0.72, 1.1], [0.5, 0.92], [0.28, 0.7], [0.06, 0.46], [-0.16, 0.22], [-0.4, 0]] as const).map(([x, falls]) => ({ name: "domino" as const, at: [x - 0.2 * falls, -0.1 - 0.09 * falls, 0.2 - x * 0.9 + 0.16 * falls] as const, size: 0.95, turn: [-0.85, falls] as const })),
+      { name: "taps", at: [0.62, 0.1, -0.35], size: 1.5 },
+    ],
+    moths: [{ at: [-0.62, -0.2, 0.8], tall: 0.36, turn: [Math.PI - 0.5], gasps: true }],
+  },
+  // He has hold of the post, and the wind has hold of him.
+  brace: {
+    kind: "block", eye: { from: [0, 0, 2.8], to: [0, 0, 0], sees: 26 }, middle: [0.5, 0.5],
+    him: { at: [0.06, 0.08, 0], turn: [0.5, 0, -1.35], stance: { near: [16, 44, 20], far: [-10, 46, 22], jaw: 0.9, eyes: 1.5, stepNear: 0.5, stepFar: -0.6, wide: 0.6, curl: 1.4 } },
+    things: [{ name: "dark_bar", at: [0.56, 0, 0.14] }],
+    marks: [["dash", 0.12, 0.3, 0.3], ["dash", 0.16, 0.74, 0.3]],
+  },
+  // The sign is for whoever is behind us.
+  not_you: {
+    kind: "bars", tone: 1, eye: { from: [0, -0.2, 1.8], to: [0, 0.1, 0], sees: 34 }, middle: [0.5, 0.45], floor: null,
+    him: { at: [0.26, -0.02, -0.5], looks: 0, stance: { yaw: -0.2, jaw: 0, eyes: 0.6, near: [20, 16, 36], far: [-28, 10, 40], curl: 1.4 } },
+    things: [{ name: "stop_sign", at: [-0.1, -0.42, 0.45], size: 1.6, turn: [0, 0, 0.1] }],
+  },
 };
