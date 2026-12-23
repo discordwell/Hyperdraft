@@ -75,8 +75,18 @@ export const PIECES: Readonly<Record<string, Thing>> = {
   }),
   captainsChair: piece((q) => { for (const [a, n, h, c] of [[0.7, 0.42, 0.13, 0.47], [0.5, 0.62, 0.1, 0.32], [0.24, 0.79, 0.08, 0.17]] as const) q.box([-0.03, n, 0], a, h, c, COURT); for (const [a, n, c] of [[0.51, 0.553, 0.33], [0.25, 0.722, 0.18]] as const) q.box([-0.03, n, 0], a, 0.01, c, GOLD); q.bed(rect(0.72, 0.47), 0.55); }),
   doorstop: piece((q) => { const x = turned(0.5), y: V3 = [0.16, 1, -0.2]; q.box([0, 0.5, 0], 0.4, 0.38, 0.4, COURT, x, y); q.box([0, 0.62, 0], 0.406, 0.014, 0.406, GOLD, x, y); q.bed(rect(0.41, 0.41), 0.7, { x }); }),
-  // the plate that shakes when it is struck: it stands free, on one stalk of hers
-  dinnerGong: piece((q) => { q.box([0, 0.4, 0], 0.3, 0.1, 0.3, COURT, turned(0.785)); q.box([0, 0.51, 0], 0.31, 0.01, 0.31, GOLD, turned(0.785)); q.cut(rect(0.45, 0.45), [0, 0.7, 0], PALE, { h: 0.035, off: 0.03, x: turned(0.785), y: [0.05, 1, -0.06] }); q.bed(rect(0.32, 0.32), 0.5, { x: turned(0.785) }); }),
+  // a pale plate that has been struck: it has burst from the place where the blow fell, and there is light under it
+  dinnerGong: piece((q) => {
+      q.box([0, 0.4, 0], 0.4, 0.1, 0.4, COURT, turned(0.785)); q.box([0, 0.52, 0], 0.4, 0.01, 0.4, GOLD, turned(0.785));
+      const H = 0.46, hit: P2 = [0.07, -0.05], A = [0.25, 0.95, 1.9, 2.75, 3.7, 4.75, 5.55], edge = (a: number): P2 => { const c = Math.cos(a), s = Math.sin(a), k = Math.min(((c > 0 ? H : -H) - hit[0]) / (c || 1e-6), ((s > 0 ? H : -H) - hit[1]) / (s || 1e-6)); return [hit[0] + c * k, hit[1] + s * k]; };
+      const X = turned(0.785), Z = turned(0.785 + 1.571), corners = [[H, H], [-H, H], [-H, -H], [H, -H]].map((c) => ({ c: c as unknown as P2, a: (Math.atan2(c[1]! - hit[1], c[0]! - hit[0]) + 6.283) % 6.283 }));
+      A.forEach((a, i) => {
+        const b = A[i + 1] ?? A[0]! + 6.283, near = (v: number, r: number): P2 => [hit[0] + Math.cos(v) * r, hit[1] + Math.sin(v) * r], line: P2[] = [near(a, 0.05), edge(a), ...corners.map((c) => ({ ...c, a: c.a < a ? c.a + 6.283 : c.a })).filter((c) => c.a > a && c.a < b).sort((x, y) => x.a - y.a).map((c) => c.c), edge(b), near(b, 0.05)];
+        const m: P2 = [line.reduce((v, p) => v + p[0], 0) / line.length, line.reduce((v, p) => v + p[1], 0) / line.length], in0 = line.map(([f, s]): P2 => [(f - m[0]) * 0.93, (s - m[1]) * 0.93]), l = Math.hypot(m[0] - hit[0], m[1] - hit[1]), t = [(m[0] - hit[0]) / l * 0.3, (m[1] - hit[1]) / l * 0.3] as const;
+        q.cut(in0, [X[0] * m[0] + Z[0] * m[1], 0.62 + 0.09 * l, X[2] * m[0] + Z[2] * m[1]], PALE, { h: 0.035, off: 0.02, x: [X[0], t[0], X[2]], y: [-(X[0] * t[0] + Z[0] * t[1]), 1, -(X[2] * t[0] + Z[2] * t[1])] });
+      });
+      q.bed(rect(0.42, 0.42), 0.5, { x: turned(0.785) });
+    }),
   oneWithButtons: piece((q) => {
     q.cut(rect(0.6, 0.44, 0.24), [0, 0.52, 0], PALE, { h: 0.06, off: 0.03 }); q.box([0, 0.44, 0], 0.62, 0.012, 0.455, GOLD);
     // her nerves have found their way over it

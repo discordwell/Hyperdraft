@@ -18,5 +18,11 @@ export const CRAFT = {
   bitaxi3: { picture: 'navy/bitaxi-largest', form: 'planes', gun: [0.03, 0.95], size: 3.1, hold: [0.30, 0.64] },
   court1: { picture: 'navy/court-corvette', form: 'round', gun: [0.30, 0.72], size: 1.3 },
   court2: { picture: 'navy/court-larger', form: 'round', gun: [0.03, 0.96], size: 1.55 },
+  // What is left of the Tether in a hand. It is baked from a drawing, not painted (ship/bake.mjs, `organ`); while it is fast to her it is the rope of shots.ts.
+  cable: { picture: 'craft/cable', form: 'round', lift: 0.9 },
   court3: { picture: 'navy/court-largest', form: 'round', gun: [0.03, 0.96], size: 3.1, hold: [0.30, 0.64] },
+  // The last ship and its shutters: from the same photograph (absolute.mjs). As large as `longship` in client/fight/kinds.ts says.
+  everythingInItsPlace: { picture: 'craft/everythingInItsPlace', form: 'round', vast: true, gun: [0.02, 0.5] },
+  station: { picture: 'craft/station', form: 'slab', size: 0.66 },
+  stationOpen: { picture: 'craft/stationOpen', form: 'slab', size: 0.66 },
 };

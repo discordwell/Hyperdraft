@@ -105,6 +105,8 @@ const shipsWide = (kind: SeenStop["kind"], n: number, phone: boolean): number =>
 const markWide = (kind: SeenStop["kind"]): number => (kind === "boss" ? 58 : kind === "hard" ? 54 : 32);
 
 /** The mark of a kind of stop, on a piece of night of its own. A prison ship and the ship at the end of an act have the colour of the people `whose` they are. */
+/** Whose ship lies across the end of this act. */
+const lastOf = (obs: Observation): People | null => peopleOf(obs.chart.stops.find((s) => s.kind === "boss")?.foes[0]?.id ?? "");
 const Sign = ({ kind, size, whose = null }: { readonly kind: SeenStop["kind"]; readonly size: number; readonly whose?: People | null }) => <span className="pl-sign" style={{ width: size * 1.7, height: size * 1.7, ...(whose === null ? {} : { color: LIGHT[whose] }) }}><Mark name={STOP_MARK[kind]} size={size} /></span>;
 
 type StopProps = {
@@ -311,8 +313,8 @@ function Told({ box, stop, obs, phone, touch, left, send }: { readonly box: Desi
     if (phone) return null;
     return (
       <aside className="pl-told" data-solid="">
-        <ul className="pl-legend">{(["fight", "hard", "port", "quiet", "lifeboat", "graveyard", "signal"] as const).map((kind) => (
-          <li key={kind}><span className="pl-stop" data-kind={kind}><Sign kind={kind} size={kind === "hard" ? 46 : 32} whose={kind === "hard" ? HOLDS[obs.act - 1] ?? null : null} /></span><span><b>{STOPS[kind].name}</b><small>{STOPS[kind].line}</small></span></li>
+        <ul className="pl-legend">{(["fight", "hard", "port", "quiet", "lifeboat", "graveyard", "signal", "boss"] as const).map((kind) => (
+          <li key={kind}><span className="pl-stop" data-kind={kind}><Sign kind={kind} size={kind === "hard" ? 46 : kind === "boss" ? 40 : 32} whose={kind === "hard" ? HOLDS[obs.act - 1] ?? null : kind === "boss" ? lastOf(obs) : null} /></span><span><b>{stopName(kind, obs.act)}</b><small>{STOPS[kind].line}</small></span></li>
         ))}
           <li className="pl-next">{obs.lights <= 0 && <b className="hf-bad">{CHART.dark(obs.dark)}</b>}{begins.map((b) => <b key={b}>{b}.</b>)}{obs.lights > 0 && begins.length === 0 && <small>{CHART.point}</small>}</li>
         </ul>

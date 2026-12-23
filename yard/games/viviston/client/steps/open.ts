@@ -80,7 +80,9 @@ let made: Shelf | null = null;
 const shelf = (): Shelf => (made ??= new Shelf());
 const openCard = (el: Element, words: boolean): void => card.open(el, [...(words ? wordsOn(el).map((w) => means(w, nowOf(el))) : []), stepsIn(el)], (w, h, page) => {
   const pic = words ? null : el.querySelector(".hf-organ")?.getBoundingClientRect();
-  return (pic == null ? null : onPicture(pic, w, h, page)) ?? beside(el.getBoundingClientRect(), w, h, page);
+  // A small card has a large one beside it while it is pointed at.
+  const id = el.closest<HTMLElement>("[data-card]")?.dataset["card"] ?? el.querySelector<HTMLElement>("[data-card]")?.dataset["card"], large = el.closest(".hf-onher") === null && id !== undefined ? document.querySelector(`.hf-onher [data-card="${id}"]`) : null;
+  return (pic == null ? null : onPicture(pic, w, h, page)) ?? beside(el.getBoundingClientRect(), w, h, page, large?.getBoundingClientRect() ?? null);
 });
 const over = (e: Event, css: string): HTMLElement | null => (e.target instanceof Element ? e.target.closest<HTMLElement>(css) : null);
 

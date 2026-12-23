@@ -364,5 +364,43 @@
    0.96
   ],
   "size": 1.55
+ },
+ "foe/cable": {
+  "w": 904,
+  "h": 708,
+  "glows": true,
+  "gun": [
+   0.5,
+   0.5
+  ]
+ },
+ "foe/everythingInItsPlace": {
+  "w": 1700,
+  "h": 536,
+  "glows": true,
+  "gun": [
+   0.02,
+   0.5
+  ]
+ },
+ "foe/station": {
+  "w": 632,
+  "h": 396,
+  "glows": true,
+  "gun": [
+   0.5,
+   0.5
+  ],
+  "size": 0.66
+ },
+ "foe/stationOpen": {
+  "w": 632,
+  "h": 396,
+  "glows": true,
+  "gun": [
+   0.5,
+   0.5
+  ],
+  "size": 0.66
  }
 }

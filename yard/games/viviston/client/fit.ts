@@ -12,7 +12,7 @@ export function fit(n: number, w: number, h: number, tall: number, most: number,
 }
 
 /** What is written on a card. */
-export type Written = { readonly name: string; readonly way: string | null; readonly text: string; /** The same words in pieces: those that a way has changed are written stronger. */ readonly spans?: readonly { readonly text: string; readonly changed: boolean }[] };
+export type Written = { /** What stands under its words, on lines of its own. */ readonly foot?: string; readonly name: string; readonly way: string | null; readonly text: string; /** The same words in pieces: those that a way has changed are written stronger. */ readonly spans?: readonly { readonly text: string; readonly changed: boolean }[] };
 
 /** A card lower than this for its width lies on its side: the picture left, the words beside it. */
 export const lies = (w: number, h: number): boolean => h < w * 0.84;
@@ -51,7 +51,7 @@ export function letters(card: Written, w: number, h: number, least = 11, most = 
   const lying = lies(w, h), [across, down] = lying ? [w * (0.95 - aside(w)) - 3, h * 0.89] : [w * 0.885 - 3, h * 0.67];
   for (let size = most; size >= least; size -= 0.5) {
     const em = across / size;
-    const high = lines([{ text: card.name, in: "name" }], em / 1.3) * 1.38 + (card.way === null ? 0 : lines([{ text: card.way, in: "way" }], em / 1.04) * 1.11) + lines(said(card), em) * 1.26 + (lying ? 0.4 : 0.8 + Math.max(14.4 / size, 0.99));
+    const high = lines([{ text: card.name, in: "name" }], em / 1.3) * 1.38 + (card.way === null ? 0 : lines([{ text: card.way, in: "way" }], em / 1.04) * 1.11) + lines(said(card), em) * 1.26 + (card.foot === undefined ? 0 : lines([{ text: card.foot, in: "strong" }], em) * 1.26 + 0.4) + (lying ? 0.4 : 0.8 + Math.max(14.4 / size, 0.99));
     if (high * size <= down) return size;
   }
   return 0;
