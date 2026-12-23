@@ -148,8 +148,9 @@ function goes(s: Scene, a: Actor, l: LaneNow, from: number, to: number, secs: nu
 export function lands(s: Scene, a: Actor, by: Actor | undefined, l: LaneNow | undefined, n: number, secs: number): void {
   const now = s.blows;
   const hers = a.side === "hers";
-  const k = force(n);
   const her = a.id === FIG.hero;
+  // One of hers is struck as hard as the strike comes, however little of it that one can take.
+  const k = force(her ? n : Math.max(n, l?.way.lane.amount ?? 0));
   const on = now.on;
   now.on = null;
   const reached = l === undefined ? null : meets(l, a);
