@@ -22,7 +22,7 @@
 .mc[data-over] .mc-sky { transform: none; }
 :is(.mc[data-over] .mc-gives, .mc-body[data-out] .mc-plate) { visibility: hidden; } /* they would lie over who comes to the front */
 @media (prefers-reduced-motion: reduce) { .mc[data-over] :is(.mc-world, .mc-banks, .mc-over-world) { transition: none; } }
-.mc-over-world { position: absolute; inset: 0; opacity: 0; transition: opacity .3s .3s; }
+.mc-over-world { position: absolute; inset: 0; z-index: 0; opacity: 0; transition: opacity .3s .3s; }
 .mc[data-standing] .mc-over-world { opacity: 1; }
 
 /* ---- what can be touched lies over the scene and is not seen: the scene marks the ground */
@@ -31,9 +31,14 @@
 @media (prefers-reduced-motion: no-preference) { .t-play:has(.mc) ~ .t-overlay:not(:has(.t-announce-card)) .t-line[data-sure]:not([data-quiet]) { display: none; } } /* who strikes whom is seen: they go there */
 .mc .mc-body[data-acting] { scale: 1; }
 .mc .mc-body[data-ghost] { opacity: .85; }
-.mc .mc-body { z-index: 1; }
-.mc .mc-figure { z-index: 2; }
-.mc .mc-body:is([data-aimed], [data-struck], :hover) { z-index: 5; }
+/* What is seen is what is meant: all the plates lie before all the figures, so that pointing at a plate is pointing at whose it is. */
+.mc-hit { position: absolute; inset: 0; z-index: 1; }
+.mc-figure > .mc-hit { z-index: 2; }
+.mc-body:is([data-aimed], [data-struck], :hover) > .mc-hit { z-index: 3; }
+.mc-body > .mc-plate { z-index: 4; pointer-events: auto; }
+.mc-body:is([data-aimed], [data-struck], :hover) > .mc-plate { z-index: 5; }
+.mc-body[data-ghost] > * { pointer-events: none; }
+.mc-body > :is(.t-fate, .t-gathered, .t-chosen) { z-index: 6; }
 .mc-body:is([data-held=drag], [data-held=click]) .mc-plate { visibility: hidden; }
 .mc .t-fate { background: none; font-size: 58px; color: var(--bone); filter: drop-shadow(0 0 0 var(--ink)) drop-shadow(3px 3px 0 var(--ink)); }
 .t-table:has(.mc) [data-gone] .t-fate { display: none; } /* it has come true */
@@ -83,12 +88,14 @@
 .mc-bits { display: inline-flex; flex-wrap: wrap; justify-content: center; }
 .mc-bits .mc-bit { margin: 0 -.06em; }
 .mc-lack { filter: grayscale(1) brightness(1.15); opacity: .5; }
-.mc-gives { position: absolute; font-size: 21px; transform: translate(-50%, -112%); filter: drop-shadow(0 2px 0 rgb(35 26 51 / .6)); }
+.mc-gives { position: absolute; z-index: 3; font-size: 21px; transform: translate(-50%, -112%); filter: drop-shadow(0 2px 0 rgb(35 26 51 / .6)); }
 .mc-gives .mc-bits { flex-wrap: nowrap; }
 .mc-gives[data-mined] { opacity: .25; filter: grayscale(1); }
 
 /* ---- the life of a side: a heart over its base */
 .mc-life { position: absolute; top: 12px; display: flex; align-items: flex-start; gap: 12px; }
+.mc-life, .mc-life-more { pointer-events: none; } /* they lie over the world: only what is drawn of them is theirs */
+.mc-life-more > *, .mc-heart { pointer-events: auto; }
 .mc-life[data-who=you] { left: 20px; }
 .mc-life[data-who=foe] { right: 20px; flex-direction: row-reverse; text-align: right; }
 .mc-life strong { padding: 3px 9px 5px; background: var(--ink); font-weight: 400; font-size: 20px; line-height: 1; }
@@ -258,9 +265,9 @@
 .mc[data-phone] .mc-foe { top: 6px; right: 62px; gap: 7px; padding: 2px 6px; }
 .mc[data-phone] :is(.mc-foe .mc-stuff, .mc-count, .mc-foe .t-pile) { gap: 2px; font-size: 18px; }
 .mc[data-phone] .mc-foe :is(.mc-stuff .mc-bit, .mc-sign) { width: 15px; height: 15px; }
-.mc[data-phone] .mc-num { height: 18px; padding: 0 3px; font-size: 16px; line-height: 18px; gap: 2px; box-shadow: 0 0 0 1.5px var(--ink); }
-.mc[data-phone] .mc-num .mc-sign { width: 10px; height: 10px; }
-.mc[data-phone] .mc-plate { outline-width: 2px !important; outline-offset: 1.5px !important; gap: 1.5px; top: calc(100% - 8px); }
+.mc[data-phone] .mc-num { height: 18px; padding: 0 2px; font-size: 16px; line-height: 18px; gap: 1px; box-shadow: 0 0 0 1.5px var(--ink); }
+.mc[data-phone] .mc-num .mc-sign { width: 9px; height: 9px; }
+.mc[data-phone] .mc-plate { outline-width: 2px !important; outline-offset: 1.5px !important; gap: 1.5px; top: calc(100% - 8px + var(--under, 0px)); }
 .mc[data-phone] .mc-plate[data-quiet] { top: calc(100% - 10px + var(--under, 0px)); }
 .mc[data-phone] .mc-plate[data-quiet] .mc-num { height: 15px; padding: 0 2px; font-size: 13px; line-height: 15px; }
 .mc[data-phone] .mc-plate[data-quiet] .mc-sign { width: 8px; height: 8px; }
@@ -335,6 +342,20 @@
   .mc:not([data-phone]) .t-controls { --apart: 7px; }
   .mc:not([data-phone]) .t-controls .t-end:not([data-quiet]) { min-height: 42px; }
   .mc:not([data-phone]) .mc-right .t-pile { font-size: 17px; }
+}
+@media (max-height: 500px) { /* a phone on its side: the numbers are no larger than those they belong to, and stand clear of the hand (`line` in places.ts) */
+  .mc:not([data-phone]) .mc-plate { gap: 1.5px; outline-width: 2px !important; outline-offset: 1.5px !important; }
+  .mc:not([data-phone]) .mc-foe { gap: 7px; padding: 2px 6px; } /* clear of the numbers of the lane at the back */
+  .mc:not([data-phone]) :is(.mc-foe .mc-stuff, .mc-count, .mc-foe .t-pile) { gap: 2px; font-size: 18px; }
+  .mc:not([data-phone]) .mc-foe :is(.mc-stuff .mc-bit, .mc-sign) { width: 15px; height: 15px; }
+  .mc:not([data-phone]) .mc-body .mc-num { height: 18px; padding: 0 2px; font-size: 16px; line-height: 18px; gap: 1px; box-shadow: 0 0 0 1.5px var(--ink); }
+  .mc:not([data-phone]) .mc-body .mc-num .mc-sign { width: 9px; height: 9px; }
+  .mc:not([data-phone]) .mc-body[data-crowd] .mc-num { padding: 0 1px; }
+}
+@media (max-width: 388px) { /* Undo and the diamonds beside each other */
+  .mc[data-phone] .mc-foot .mc-purse { grid-template-columns: repeat(5, 26px); gap: 4px; padding-left: 54px; }
+  .mc[data-phone] .t-controls { gap: 6px; }
+  .mc[data-phone] .t-controls .t-undo { width: 48px; font-size: 14px; }
 }
 
 @media (prefers-reduced-motion: reduce) { .mc *, .mc *::before, .mc *::after { transition: none !important; animation: none !important; } }

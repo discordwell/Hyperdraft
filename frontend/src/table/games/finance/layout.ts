@@ -72,7 +72,7 @@ export function spots(lay: Layout, box: Box, rows: readonly (readonly (Card | un
     const wish = (phone ? 62 + 8 * cost : 132 + 17 * cost) * u * (near(card) ? 1.1 : 1) * (phone ? Math.max(Math.min(1, room / (78 * u) + 0.12), Math.min(1.45, room / (105 * u))) : Math.min(1, room / (215 * u) + 0.12)); // one or two on a phone have the street to themselves
     const scale = Math.min(wish / Math.sqrt(s.w * s.h), (room * 1.16) / s.w, (tall - foot * 1.7) * (phone ? 1 : 0.92) / s.h), most = phone && rows.length < 2 ? Infinity : tall - foot * 1.7;
     const y = box.y + tall * (r + 1) - foot - (!phone && row.length > 5 && i % 2 ? 16 * u : 0), half = scale * s.w * 0.54 + 2 * u;
-    const past = phone && box.x < lay.half.you.x && y > lay.H * 0.44 + 8 * u ? lay.half.you.x - box.x : 0; // beside your banner, which hangs from there
+    const past = phone && box.x < lay.half.you.x && y > lay.H * 0.44 - 6 * u ? lay.half.you.x - box.x : 0; // beside your banner, which hangs from there
     const x = box.x + box.w / 2 + at * room + past;
     return { x: phone ? Math.max(half, Math.min(lay.W - half, x)) : x, y, scale, room, most };
   }));

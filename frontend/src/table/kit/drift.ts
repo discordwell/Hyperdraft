@@ -50,6 +50,9 @@ export function wayOf(home: Box, goal: Point, about: readonly Box[], room: Box, 
   return { from: { x: -x * best.back, y: -y * best.back }, to: { x: x * best.on, y: y * best.on } };
 }
 
+/** What was read and hangs there until it happens goes on for so many px, as fast as it was going and then more and more gently. */
+export const hangsOn = (wide: number, px: number) => ({ duration: (1500 * px) / (SPEED * wide), easing: 'cubic-bezier(.3, .45, .6, 1)' });
+
 const INTO = 0.4;
 /** Where a card goes in the end that was on its way to `goal`: into that, small, or on its `pile` where it was going there all the time. */
 export function endOf(card: Box, goal: Point | null, pile: Box | undefined): Box | undefined {

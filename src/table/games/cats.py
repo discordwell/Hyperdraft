@@ -12,7 +12,7 @@ from src.ai.cat_house.port import PORT, SEATS, action, cat_id, covered, heard
 from src.ai.cats import registry
 from src.ai.core.fork import as_world
 from src.ai.core.port import Action
-from src.cards.cats.house import BREED_SHORT, BREED_TEXT, DECKS
+from src.cards.cats.house import BREED_TEXT, DECKS
 from src.engine import cat_house as E
 from src.table import telling
 from src.table.game import Dealt, Deck, Setup, TableGame
@@ -131,8 +131,8 @@ class Cats(TableGame):
         def face(cat: int) -> dict[str, Any]:
             spec = h.cats[cat]
             return {"name": spec.name, "kind": "cat", "key": spec.key, "number": spec.number, "breed": spec.breed,
-                    "text": spec.power.text, "short": spec.power.short, "breed_text": BREED_TEXT[spec.breed],
-                    "breed_short": BREED_SHORT[spec.breed], "flavor": spec.flavor, "owner": WHO[cat // E.SIDE != me]}
+                    "text": spec.power.text, "says": spec.power.says, "breed_text": BREED_TEXT[spec.breed],
+                    "flavor": spec.flavor, "owner": WHO[cat // E.SIDE != me]}
 
         def show(cat: int) -> str:
             cards[cat_id(cat)] = face(cat)
@@ -141,14 +141,17 @@ class Cats(TableGame):
         def house(side: int) -> dict[str, Any]:
             t, head, who = h.totals[side], h.heads[side], WHO[side != me]
             hand = h.hand[side] if side == me else [c for c in h.hand[side] if h.seen[me] >> c & 1]
-            says = head.text if side == me else head.theirs
-            cards[f"{who}_head"] = {"name": head.name, "kind": "head", "key": head.key, "text": says,
-                                    "short": head.short, "flavor": head.flavor}
+            says = head.says if side == me else head.theirs
+            cards[f"{who}_head"] = {"name": head.name, "kind": "head", "key": head.key, "text": E.plain(says),
+                                    "says": says, "flavor": head.flavor}
+            if h.next[side]:
+                cards[f"{who}_next"] = {"name": f"{'Your' if side == me else 'Their'} next cat", "kind": "sign", "key": "next",
+                                        "text": f"It is {h.next[side]} better, in one trick."}
             for place, text in zip((*E.PLACES, "points"), (*_says(h, side), _sum(h, side))):
                 cards[f"{who}_{place}"] = {"name": f"{'Your' if side == me else 'Their'} {place}", "kind": "place",
                                            "key": place, "text": text}
             cards[f"{who}_points"]["number"] = E.score(h, side)
-            return {"head": {"key": head.key, "name": head.name, "text": says},
+            return {"head": {"key": head.key, "name": head.name, "text": E.plain(says)},
                     "hand": [show(c) for c in hand], "hand_size": len(h.hand[side]), "library": len(h.library[side]),
                     **{E.PLACES[p]: [show(c) for c in h.lie[side][p]] for p in range(3)},
                     "counts": {E.PLACES[p]: t[p] for p in range(3)},
@@ -162,6 +165,8 @@ class Cats(TableGame):
         held = len([c for c in h.hand[1 - me] if not h.seen[me] >> c & 1])
         cards["foe_unseen"] = {"name": "Behind the hedge", "kind": "place", "key": "hedge",
                                "text": _still(h, unknown, held), "number": held}
+        name, text = _stake(h, me)
+        cards["stake"] = {"name": name, "kind": "sign", "key": "stake", "text": text}
         return {"turn": min(h.round, E.ROUNDS), "rounds": E.ROUNDS, "phase": h.phase, "leader": WHO[h.leader != me],
                 "trick": self._trick(h, me, show), "marks": self._marks(h, me), "bets": _bets(h, me) if bet else {},
                 "you": house(me), "foe": house(1 - me), "gone": [show(c) for c in h.gone], "cards": cards}
@@ -264,6 +269,17 @@ def _gains(was: E.House, event: dict[str, Any], side: int) -> list[tuple[str, di
         if n:
             cats.setdefault(cat, {})[where] = n
     return [(cat_id(cat), parts) for cat, parts in cats.items() if sum(parts.values()) > 0]
+
+
+def _stake(h: E.House, me: int) -> tuple[str, str]:
+    """What the signs between the two cats say, in words, for who points at them."""
+    if h.phase == E.LEAD:
+        return ("You lead", "Take a cat to one of your places. They answer it, and the winner takes both cats home to that place."
+                ) if h.leader == me else ("They lead", "They take a cat to a place, and you answer it.")
+    if h.phase == E.PLACE:
+        return "Any place", "The winner says where both cats lie down."
+    number = "smaller" if not covered(h, me) and h.trick.lead is not None and E.low_wins(h, h.trick.lead) else "bigger"
+    return f"The {number} number wins", "The winner takes both cats home to this place. On a tie the cat that led wins."
 
 
 def _says(h: E.House, side: int) -> tuple[str, str, str]:

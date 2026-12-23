@@ -284,7 +284,6 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
         onClick={() => (back ? lay(null, true) : undo.can ? void undo.take() : note(waits || plays ? NOT_YET : undo.why ?? 'Nothing to undo', 'controls'))}
       >
         <span aria-hidden>↶</span> Undo
-        {!back && !undo.can && undo.why && table.yours && <small>{undo.why}</small>}
       </button>}
       {children}
       {fires ? <MoveButton move={fires} className="t-end">{(game.pickWord ?? labelOf)(fires, board)}</MoveButton>

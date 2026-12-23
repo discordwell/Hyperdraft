@@ -254,3 +254,40 @@ it('a card in the hand of a phone says each kind it costs once, with how many of
   vi.stubGlobal('innerHeight', 934);
   expect(said()).toEqual(['name']);
 });
+
+it('a square of a base that lets monsters in says so, and one that is lit or built on says nothing', async () => {
+  const base = world.you.base.map((square, q) => ({ ...square, lit: q !== 0 && q !== 7 }));
+  const board: McBoard = { ...world, clock: { ...world.clock, now: 'night', next: 'day' }, you: { ...world.you, base } };
+  await open({ ...page, steps: [{ ...page.steps[0], board }] });
+  const says = (q: number) => document.querySelector(`[data-place="sq${q}"]`)!.getAttribute('title');
+  expect(says(0)).toMatch(/^Dark and empty: a monster can come here\./);
+  expect([says(1), says(7)]).toEqual([null, null]);
+});
+
+it('the heart and the red corners go by the rules, and not by what happens to stand there', async () => {
+  const zombie = { name: 'Sleep-Stealer', kind: 'monster' as const, side: 'foe' as const, attack: 2, health: 3, max_health: 3, inside: true, square: 5, keywords: [], says: '', text: '' };
+  const golem = { ...zombie, name: 'Iron Golem', side: 'you' as const, inside: false, square: undefined, lane: 'forest', guards: true };
+  const board: McBoard = {
+    ...world, cards: { ...world.cards, s: zombie, g: golem }, lanes: world.lanes.map((l, n) => (n ? l : { ...l, you: { ...l.you, mobs: ['g'] } })),
+    you: { ...world.you, stands: 'cave', open: false, kept_awake_by: 's', base: world.you.base.map((q, n) => (n === 5 ? { ...q, piece: 's' } : q)) },
+    foe: { ...world.foe, stands: 'hills', open: true },
+  };
+  await open({ ...page, steps: [{ ...page.steps[0], board }] });
+  const says = (at: string) => document.querySelector<HTMLElement>(at)!.dataset.say;
+  expect(says('[data-thing=p1]')).toMatch(/guards you here/);
+  expect(says('[data-thing=p2]')).toMatch(/you can strike them here/);
+  const heart = (who: string) => document.querySelector<HTMLElement>(`.mc-life[data-who=${who}] .mc-heart`)!;
+  expect([heart('you').dataset.broken, heart('foe').dataset.broken]).toEqual(['', undefined]);
+  expect(heart('you').dataset.say).toMatch(/Sleep-Stealer .* at 0 you lose/);
+});
+
+it('what the plate under a mob says is the first of what is told of it, once', () => {
+  const golem = { name: 'Iron Golem', kind: 'folk' as const, side: 'you' as const, lane: 'forest', attack: 5, health: 3, max_health: 7, keywords: ['Reach'], says: 'Guards.', text: '' };
+  const told = (more: object) => minecraft.about!({ ...golem, ...more } as never, 'g', world as never);
+  expect(told({}).line).toMatch(/^Attack 5, health 3 of 7/);
+  expect(told({ tired: true })).toMatchObject({ line: expect.stringMatching(/^Tired · Attack 5/), terms: ['Tired', 'Reach'] });
+  expect(told({ tired: true, frozen: true })).toMatchObject({ line: expect.stringMatching(/^Frozen · Attack 5/), terms: ['Frozen', 'Reach'] });
+  for (const word of ['Tired', 'Frozen']) expect(minecraft.terms![word]).toBeTruthy();
+  expect(told({ side: undefined, lane: undefined }).line).not.toMatch(/Attack/); // in the hand its face says it
+  expect(told({ name: 'Torch', kind: 'block', keywords: ['Glows'] }).line).toBe('Block');
+});

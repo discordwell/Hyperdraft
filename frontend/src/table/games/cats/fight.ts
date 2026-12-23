@@ -9,10 +9,10 @@ import type { CatsBoard, Breed, Trick } from './types';
 
 /** All times below are of a fight this long; it is played in the time its beat has. */
 const PLAN = 1365;
-/** Before that they glare: hardly at one you know, and longer at one of theirs whose words stand beside it for the first time. */
-export const GLARES = { known: 90, fresh: 400 };
+/** Before that they glare, hardly. */
+const GLARE = 90, WHOLE = GLARE + PLAN;
 /** How much of its pace a beat takes for so much of the plan, theirs a little slower: what `lasts` of the fight is (beats.ts). */
-export const lastsOf = (glare: number, theirs: boolean): number => ((glare + PLAN) / 1000) * (theirs ? 2.28 : 1.7);
+export const lastsOf = (theirs: boolean): number => (WHOLE / 1000) * (theirs ? 2.28 : 1.7);
 /** How long who is sat on lies flat under a large cat, legs to both sides. */
 const FLAT = [560, 1080] as const;
 /** How long a hit is held. */
@@ -43,9 +43,9 @@ export function hardOf(trick: Trick, board: Pick<CatsBoard, 'turn' | 'rounds'>):
 }
 
 /** `away`: from the winner to the other in the ring, in pixels, to the left below 0. `px`: pixels to one of the desk's drawing. `wide`: how wide a cat is. `grow`: how much larger all this is seen there, so that they jump less high. */
-export function boutOf(breed: Breed, away: number, hard: number, beatMs: number, px: number, wide = 142 * px, grow = 1, glare = GLARES.known): Bout {
-  const WHOLE = glare + PLAN, d = Math.sign(away) || 1, far = (20 + 54 * hard) * px, turn = 8 + 16 * hard;
-  const k = (at: number, transform: string, more: Keyframe = {}): Keyframe => ({ offset: (at + glare) / WHOLE, transform, ...more });
+export function boutOf(breed: Breed, away: number, hard: number, beatMs: number, px: number, wide = 142 * px, grow = 1): Bout {
+  const d = Math.sign(away) || 1, far = (20 + 54 * hard) * px, turn = 8 + 16 * hard;
+  const k = (at: number, transform: string, more: Keyframe = {}): Keyframe => ({ offset: (at + GLARE) / WHOLE, transform, ...more });
   const high = px / grow ** 1.25;
   /** The winner: so much of the way to the other, so high over the sill. */
   const w = (part: number, up = 0, more = '') => `translate(${(away * part).toFixed(1)}px, ${(-up * high).toFixed(1)}px) ${more}`;
@@ -102,14 +102,14 @@ export function boutOf(breed: Breed, away: number, hard: number, beatMs: number,
       };
     },
   }[breed]();
-  /** Down on its paws, then up, as large as it can make itself, and it shivers with it. */
-  const z = beatMs / WHOLE, up = (n: number, turn: number): Keyframe => ({ offset: (n * glare) / WHOLE, transform: `scale(1.04, 1.09) rotate(${(turn * d).toFixed(1)}deg)` });
-  const glares: Keyframe[] = [{ offset: 0, transform: 'scale(1.09, .88)', easing: 'cubic-bezier(.2,.8,.3,1)' }, ...(glare > 200 ? [up(0.3, 0), up(0.42, 1), up(0.54, -1), up(0.66, 1), up(0.78, -1), up(0.88, 0.6)] : [up(0.6, 0)])];
+  /** Down on its paws, then up, as large as it can make itself. */
+  const z = beatMs / WHOLE;
+  const glares: Keyframe[] = [{ offset: 0, transform: 'scale(1.09, .88)', easing: 'cubic-bezier(.2,.8,.3,1)' }, { offset: (0.6 * GLARE) / WHOLE, transform: 'scale(1.04, 1.09)' }];
   const home = (x: number): Keyframe[] => {
     const there = nearAt(x, grow), sat = nearAt(0, 1);
-    return [{ offset: 0, ...there }, { offset: (1075 + glare) / WHOLE, ...there, easing: 'cubic-bezier(.4,0,.4,1)' }, { offset: (1290 + glare) / WHOLE, ...sat }, { offset: 1, ...sat }];
+    return [{ offset: 0, ...there }, { offset: (1075 + GLARE) / WHOLE, ...there, easing: 'cubic-bezier(.4,0,.4,1)' }, { offset: (1290 + GLARE) / WHOLE, ...sat }, { offset: 1, ...sat }];
   };
-  return { ms: beatMs, met: glare * z, hits: HITS[breed].map((at) => (at + glare) * z), hold: HOLD * z, flat: breed === 'fluffy' ? [(FLAT[0] + glare) * z, (FLAT[1] + glare) * z] : undefined, best: [...glares, ...way.best], lost: [...glares, ...way.lost], home };
+  return { ms: beatMs, met: GLARE * z, hits: HITS[breed].map((at) => (at + GLARE) * z), hold: HOLD * z, flat: breed === 'fluffy' ? [(FLAT[0] + GLARE) * z, (FLAT[1] + GLARE) * z] : undefined, best: [...glares, ...way.best], lost: [...glares, ...way.lost], home };
 }
 
 /** So far from where it sits, and so large there. */
