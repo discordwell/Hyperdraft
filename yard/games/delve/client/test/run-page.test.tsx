@@ -1,6 +1,6 @@
 // Delve's pages between fights (views.tsx, grid.tsx): the run page is the act's map, drawn by the shell's RunMap from
 // the run's own map (core `MapView`), every stop open now a control and every stop's kind shown ahead; the harder way is
-// marked "Harder" with the keepsake it pays and a plain fight with its ore; the reward and the run page give every legal action a control (the cards,
+// marked with the keepsake it pays and a plain fight with its ore; the reward and the run page give every legal action a control (the cards,
 // skip, a relic, the forge); the forge's offers are read as cards of the deck with a price in ore. Each page's model is
 // built from the pack's own run as the contract types it (shape.tsx `DelveObs`, inner actions wrapped).
 //
@@ -25,7 +25,7 @@ import { plainPay, plainPayWords } from "../../mechanics/course/forge.ts";
 import { metalInk } from "../bar.tsx";
 import { DIG_ON_KEY } from "../digon.tsx";
 import { waitingAt } from "../../mechanics/course/hard-rooms.ts";
-import { HARDER, layerOf, mapGlyphs, markH, paysAhead, stopPays, stopsOpen, wayWords } from "../grid.tsx";
+import { layerOf, mapGlyphs, markH, paysAhead, stopPays, stopsOpen, wayWords } from "../grid.tsx";
 import { deskPlaces, hillOf, roomStates } from "../hillmap.tsx";
 import { GROUND } from "../skin.tsx";
 import { PLACE } from "../skin/cut.ts";
@@ -151,21 +151,24 @@ describe("the run page: the act's map", () => {
       const tag = tagsWithAttr(page, "data-stop").find((t) => t.includes(`data-stop="${stop.id}"`))!;
       expect(tag, stop.id).toMatch(new RegExp(` data-tip(-line)?="${html(map.kinds[stop.kind]!)}`));
     }
-    for (const stop of map.stops.filter((x) => x.been === undefined && x.says !== "")) expect(page, stop.id).toContain(html(stop.says));
+    for (const stop of map.stops.filter((x) => x.been === undefined && x.says !== "")) expect(page.toLowerCase(), stop.id).toContain(html(stop.says).toLowerCase());
   });
 
   // Regression (played by finger on a phone, 2026-12-23): a hold on a stop set its kind and all it says as the title, nine
   // lines of capitals over the stops beside it.
-  it("titles a stop by its kind or who waits there alone, and says the rest under it as sentences", () => {
+  // As asked (2026-12-23): "the title is the kind of stop, one line under it the pay".
+  it("titles a stop by its kind alone, and says under it who waits there and what it pays, or what it was", () => {
     const map = layerOf(modelOf(obsOf(board))).map!;
     for (const stop of map.stops) {
       const word = map.kinds[stop.kind]!;
       const words = wayWords(stop, word);
       expect(words.title, stop.id).toBe(word);
-      if ((stop.says ?? "") !== "") expect(words.line.toLowerCase(), stop.id).toContain(stop.says!.toLowerCase());
+      if (stop.been === undefined && (stop.says ?? "") !== "") expect(words.line.toLowerCase(), stop.id).toBe(`${stop.says!.toLowerCase()}.`);
+      if (stop.been === "taken") expect(words.line, stop.id).toBe(`${stop.name!}.`);
       expect(words.line, stop.id).toMatch(/^$|^[A-Z0-9]/);
       expect(words.line, stop.id).not.toMatch(/\.\./);
-      expect(wayWords(stop, word, "Shield-bearer").title, stop.id).toBe("Shield-bearer");
+      expect(wayWords(stop, word, "Shield-bearer").title, stop.id).toBe(word);
+      if (stop.been === undefined) expect(wayWords(stop, word, "Shield-bearer").line, stop.id).toBe(`Shield-bearer. ${words.line}`.trim());
     }
   });
 
@@ -217,9 +220,9 @@ describe("the run page: the act's map", () => {
   });
 
   // B5.24-harder-shown and LN46 (the owner, 2026-12-10: "I don't know what the hard fight is"): the harder way is marked
-  // harder, and each fight ahead shows what it pays before it is taken (2026-12-23: a harder one its keepsake, a plain one
+  // harder, by its sign (2026-12-23, as asked: "Harder" goes, the +1 stays), and each fight ahead shows what it pays before it is taken (a harder one its keepsake, a plain one
   // the ore the course pays, `Mechanic.pays`), so the two are read against each other on the map.
-  it("marks each harder stop ahead with Harder and its keepsake, each plain fight with its ore in its metal's ink, and no other stop", () => {
+  it("marks each harder stop ahead with its keepsake and no word, each plain fight with its ore in its metal's ink, and no other stop", () => {
     for (const [i, s] of boards.entries()) {
       const act = i + 1;
       const map = obsOf(s).inner.run.map!;
@@ -231,7 +234,7 @@ describe("the run page: the act's map", () => {
       for (const stop of ahead) {
         const at = page.indexOf(`data-pays-of="${stop.id}"`);
         const mark = page.slice(at, Math.min(...["data-pays-of=", "</div>"].map((x) => page.indexOf(x, at + 1)).filter((x) => x > 0)));
-        expect(mark.includes(`>${HARDER}<`), stop.id).toBe(isHarder(stop.kind));
+        expect(mark, stop.id).not.toContain("Harder");
         expect(mark.includes("data-pay-keepsake"), stop.id).toBe(isHarder(stop.kind));
         // The ore the stop says it pays is what the course's close pays for a plain fight of this act; a harder one pays none.
         const more = plainPay(game, s.run.map!.stops.find((x) => x.id === stop.id)!.case!);
@@ -246,8 +249,7 @@ describe("the run page: the act's map", () => {
     }
   });
 
-  // A sign stands in its room of the picture (hillmap.tsx `deskPlaces`), and what the room pays hangs under the sign: from
-  // its left edge on in a hard room, where whoever waits stands at the sign's left.
+  // A sign stands in its room of the picture (hillmap.tsx `deskPlaces`), and what the room pays hangs under the sign.
   it("stands each sign in its room of the rock and hangs its mark under it, at every size of the grid", () => {
     for (const s of boards) {
       const map = obsOf(s).inner.run.map!;
@@ -264,7 +266,7 @@ describe("the run page: the act's map", () => {
           expect(x >= r.x && x + drawn <= r.x + r.w && y + drawn <= r.y + r.h, `${at}: in its room`).toBe(true);
           const mark = tagsWithAttr(page, "data-pays-of").find((t) => t.includes(`data-pays-of="${stop.id}"`));
           if (mark === undefined) continue;
-          expect(Math.abs(px(mark, "left") - (isHarder(stop.kind) ? x : sign.x)), at).toBeLessThanOrEqual(0.5);
+          expect(Math.abs(px(mark, "left") - sign.x), at).toBeLessThanOrEqual(0.5);
           expect(px(mark, "top"), `${at}: under its sign`).toBeGreaterThan(sign.y);
         }
       }
@@ -325,7 +327,7 @@ describe("the run page: the act's map", () => {
   });
 
   // 2026-12-23 (a first player: "The map shows what each room pays before you go in, but not who is in it").
-  it("draws who waits in each hard room and with the boss while it is ahead, and says his name first, before what the room pays", () => {
+  it("draws who waits in each hard room and with the boss while it is ahead, and says his name before what the room pays", () => {
     for (const s of [...boards, harderNow, harderBehind]) {
       const page = render(s);
       const map = obsOf(s).inner.run.map!;
@@ -341,9 +343,8 @@ describe("the run page: the act's map", () => {
         expect(mark.includes("data-stop-reach"), stop.id).toBe(who !== null && ["next", "ahead"].includes(hill.rooms[i]!.state));
         if (who === null) continue;
         const tag = mark.slice(0, mark.indexOf(">"));
-        expect(/data-tip="([^"]*)"/.exec(tag)![1], stop.id).toBe(html(who.name));
-        const pays = `${map.kinds[stop.kind]!}${stop.says === "" ? "" : `: ${stop.says}`}.`;
-        expect(/data-tip-line="([^"]*)"/.exec(tag)![1]!.startsWith(html(pays)), stop.id).toBe(true);
+        expect(/data-tip="([^"]*)"/.exec(tag)![1], stop.id).toBe(html(map.kinds[stop.kind]!));
+        expect(/data-tip-line="([^"]*)"/.exec(tag)![1]!.startsWith(html(`${who.name}. ${stop.says[0]!.toUpperCase()}${stop.says.slice(1)}.`)), stop.id).toBe(true);
       }
     }
   });

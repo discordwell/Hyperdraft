@@ -848,6 +848,8 @@ export const GLYPHS = [
   // house (a rest at the bunk); a keeper's thing the kit holds (content/kit.ts); a card's next tier on its peek. Each
   // stands in glyphs.tsx as a placeholder until the look unit draws it.
   "depth", "stats", "hint", "house", "kit", "peek",
+  // a stall on the map, and the act in the statistics (2026-12-23)
+  "stall", "signpost",
   // G2 r1 p1 (2026-12-12, looker-screen 2, looker-first-timer F2): a card of the deck the trader takes out, on its price
   "out",
   // G2 r2 (looker-first-timer F5, F6): a card's own picture where it has none, so no two cards the forge raises share

@@ -257,6 +257,11 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // The house (packet section 4, `bg.home.day`): a front of cut blue-grey stone under its flat roof, the green hill
   // behind it, its door shut and its two windows lit.
   house: { svg: block(6, 1.2, 12, 5.4, INK.turf) + block(3.6, 9.6, 16.8, 12.6, INK.stone) + block(1.8, 6.6, 20.4, 3.6, INK.slateDeep) + flat(10.2, 14.4, 3.6, 7.8, INK.dress) + flat(5.4, 12.6, 3, 3, INK.lamp) + flat(15.6, 12.6, 3, 3, INK.lamp), title: "House" },
+  // A stall by the road, its awning over its counter, in one tone. As asked (2026-12-23): "a small stall with an awning", so
+  // that on the map the coin is gold and nothing else.
+  stall: { svg: inked("M5.4 10.8H7.8V16.2H16.2V10.8H18.6V16.2H21.6V22.2H2.4V16.2H5.4Z", INK.paper) + inked("M4.2 1.8H19.8L22.8 7.8V12H18.6V10.2H14.1V12H9.9V10.2H5.4V12H1.2V7.8Z", INK.paper) + line("M8.7 1.8L7.6 10.2M15.3 1.8L16.4 10.2", 1.4, INK.key), title: "Stall" },
+  // The act she is in, a signpost in one tone: the depth beside it counts her rows (2026-12-23, as asked: one sign for each).
+  signpost: { svg: inked("M10.2 1.2H13.8V4.2H18.6L22.8 8.4L18.6 12.6H13.8V22.8H10.2V12.6H3.6V4.2H10.2Z", INK.paper), title: "Act" },
   // A keeper's thing the kit holds (content/kit.ts): a pack strapped shut, its buckle gold.
   kit: { svg: line("M7.2 9.6C7.2 2.4 16.8 2.4 16.8 9.6", 2.2, INK.wood) + block(3, 8.4, 18, 13.8, INK.pack) + block(3, 8.4, 18, 5.4, INK.apron) + flat(10.8, 12, 2.4, 3.6, INK.gold), title: "Keeper" },
   // A card's next tier: the card, and behind it the same card raised to bluesilver, its corner turned up.
