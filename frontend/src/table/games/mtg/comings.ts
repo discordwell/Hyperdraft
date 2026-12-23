@@ -11,7 +11,7 @@ import { INK, LAND } from './cloth/dye';
 import { manaOf } from './cut';
 import { coloursOf } from './threads';
 
-const WEAVES = 320, SETTLES = 200, ROWS = 14;
+const WEAVES = 320, SETTLES = 200, ROWS = 14, GOES = 170;
 
 /** The shuttle, back and forth over the row that is being woven. */
 const shuttle = (x: number, y: number, w: number, h: number, colours: readonly string[], after: number): Bit => ({
@@ -41,8 +41,21 @@ const shuttle = (x: number, y: number, w: number, h: number, colours: readonly s
 /** Slides the frame has just begun; `keep` those it is to have. */
 const stop = (el: HTMLElement) => el.getAnimations().forEach((a) => a.constructor === Animation && a.cancel());
 
+/** The card of a spell as it lies on the table, kept for when it is gone from there. */
+interface Laid { strip: HTMLElement; rect: DOMRect }
+
+/** The card goes to where its creature will stand and is picked apart there from its foot up, while the creature is woven. */
+function becomes({ strip, rect }: Laid, on: HTMLElement, home: DOMRect, to: DOMRect): void {
+  const small = Math.min(1, (to.height * 0.95) / rect.height), dx = to.left + to.width / 2 - rect.left - rect.width / 2, dy = to.bottom - rect.bottom + (rect.height * (1 - small)) / 2, there = `translate(${dx}px, ${dy}px) scale(${small})`;
+  Object.assign(strip.style, { left: `${rect.left - home.left}px`, top: `${rect.top - home.top}px`, width: `${rect.width}px`, height: `${rect.height}px` });
+  on.append(strip);
+  strip.animate([{ transform: 'none' }, { transform: there }], { duration: GOES, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });
+  strip.animate([{ clipPath: 'inset(-9% -9% -4% -9%)' }, { clipPath: 'inset(-9% -9% 100% -9%)' }], { duration: WEAVES, delay: GOES, easing: `steps(${ROWS})`, fill: 'both' }).onfinish = () => strip.remove();
+}
+
 export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | null>): void {
   const { table: { step, lookingBack, over }, board, el, card } = usePlay<MagicBoard>();
+  const laid = useRef(new Map<string, Laid>());
   const was = useRef<{ n: number; creatures: Set<string>; lands: Set<string>; others: Set<string>; active: string } | null>(null);
 
   useLayoutEffect(() => {
@@ -50,13 +63,24 @@ export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | n
     was.current = { n, creatures, lands, others: new Set([...board.you.others, ...board.foe.others]), active: board.active };
     const home = own.current?.getBoundingClientRect(), table = own.current?.parentElement;
     if (!before || lookingBack || n < before.n || step?.undoes != null || !home || !table) return;
+    const spells = laid.current;
+    laid.current = new Map(board.stack.flatMap(({ id, card: of, kind, by }) => {
+      const face = kind === 'spell' && of && !still() ? el(`thing:${id}`)?.querySelector<HTMLElement>('.ty-face') : null;
+      if (!face) return [];
+      const strip = document.createElement('span');
+      strip.className = 'ty-item';
+      strip.dataset.by = by;
+      strip.dataset.next = '';
+      strip.append(face.cloneNode(true));
+      return [[of!, { strip, rect: face.getBoundingClientRect() }] as const];
+    }));
     const pan = (x: number) => (x / (home.width || 1)) * 1.2 - 0.6;
 
     let nth = 0;
     for (const id of creatures) {
       // A land that begins to fight has been there all along.
       if (before.creatures.has(id) || before.lands.has(id)) continue;
-      const thing = el(`thing:${id}`), on = thing?.querySelector<HTMLCanvasElement>('.ty-on'), power = Number(card(id)?.power ?? 1), after = nth++ * 130;
+      const thing = el(`thing:${id}`), on = thing?.querySelector<HTMLCanvasElement>('.ty-on'), power = Number(card(id)?.power ?? 1), from = spells.get(id), after = nth++ * 130 + (from && !still() ? GOES : 0);
       if (!thing) continue;
       const late = (after + WEAVES + 40) / 1000;
       if (!still()) stop(thing); // it does not slide in, it is woven where it stands
@@ -64,6 +88,7 @@ export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | n
       say('weave', { after: after / 1000, pan: pan(x + r.width / 2) });
       say('beater', { after: late, pan: pan(x + r.width / 2), gain: Math.min(3, power * 0.7 - 2) });
       if (still()) continue;
+      if (from) becomes(from, own.current!, home, r);
       const time = { duration: WEAVES, delay: after, easing: `steps(${ROWS})`, fill: 'backwards' as const };
       on?.animate([{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], time);
       thing.querySelector<HTMLElement>('.ty-lift')?.animate([
