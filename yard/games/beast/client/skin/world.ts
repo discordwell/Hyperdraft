@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { paintedTexture } from "../../../../packages/shell/src/cinema/painted-texture.ts";
 import { PLACES, brush, placeInks, randomSource } from "./brush.ts";
 import { containment } from "./containment.ts";
 import { afraid, failing } from "./fear.ts";
@@ -15,14 +16,16 @@ export const PHONE_WALL = 2 / 3;
 /** Whether the page is laid out for a phone now (the shell's app root says its form). */
 const onPhone = (): boolean => typeof document !== "undefined" && document.querySelector('[data-form="phone"]') !== null;
 
-function wallCanvas(k = onPhone() ? PHONE_WALL : 1) {
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(3840 * k);
-  canvas.height = Math.round(1080 * k);
-  const paint = canvas.getContext("2d")!;
-  if (k !== 1) paint.scale(k, k);
-  paint.translate(1920, 0);
-  return paint;
+/** Has a pen go by a wall's own px on a canvas `k` of its 3840 by 1080: across from its middle, down from its top. */
+const byTheWall = (pen: CanvasRenderingContext2D, k: number): void => pen.setTransform(k, 0, 0, k, 1920 * k, 0);
+
+/** A wall as a texture, a smaller one on a phone. */
+function wallTexture(paint: (pen: CanvasRenderingContext2D) => void): THREE.CanvasTexture {
+  const k = onPhone() ? PHONE_WALL : 1;
+  return paintedTexture(Math.round(3840 * k), Math.round(1080 * k), (pen) => {
+    byTheWall(pen, k);
+    paint(pen);
+  });
 }
 
 /** What the sign over the wall's door says: the place's name, that he is on air, or no sign at all. */
@@ -38,15 +41,12 @@ function signOver({ rect, text }: ReturnType<typeof brush>, { deep, steel }: (ty
 
 /** A sign with another name on it, to hang over the wall's own. */
 function hungSign(backdrop: string, says: string): THREE.Mesh {
-  const canvas = document.createElement("canvas");
-  canvas.width = SIGN.w * 2;
-  canvas.height = SIGN.h * 2;
-  const paint = canvas.getContext("2d")!;
-  paint.scale(2, 2);
-  paint.translate(SIGN.w / 2, SIGN.up);
   const palette = placeInks(backdrop);
-  signOver(brush(paint, palette), palette, says);
-  const map = new THREE.CanvasTexture(canvas);
+  const map = paintedTexture(SIGN.w * 2, SIGN.h * 2, (paint) => {
+    paint.scale(2, 2);
+    paint.translate(SIGN.w / 2, SIGN.up);
+    signOver(brush(paint, palette), palette, says);
+  });
   map.colorSpace = THREE.SRGBColorSpace;
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(SIGN.w / 100, SIGN.h / 100), new THREE.MeshBasicMaterial({ map }));
   // The wall is 100 px to a unit, its middle at the stage's.
@@ -54,10 +54,19 @@ function hungSign(backdrop: string, says: string): THREE.Mesh {
   return mesh;
 }
 
-/** The wall of a place, painted: 3840 by 1080, or `k` of it. */
-export function paintedWall(backdrop: string, sign: Sign, k?: number): HTMLCanvasElement {
+/** The wall of a place, `k` of its 3840 by 1080, to paint with at once: nothing paints it again. */
+export function paintedWall(backdrop: string, sign: Sign, k: number): HTMLCanvasElement {
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(3840 * k);
+  canvas.height = Math.round(1080 * k);
+  const paint = canvas.getContext("2d")!;
+  byTheWall(paint, k);
+  paintWall(paint, backdrop, sign);
+  return canvas;
+}
+
+function paintWall(paint: CanvasRenderingContext2D, backdrop: string, sign: Sign): void {
   const palette = placeInks(backdrop);
-  const paint = wallCanvas(k);
   const { deep, steel, light, signal, label } = palette;
   const outside = palette === PLACES[2];
   const offices = palette === PLACES[1];
@@ -189,22 +198,12 @@ export function paintedWall(backdrop: string, sign: Sign, k?: number): HTMLCanva
   paint.restore();
   rect(-1920, 518, 3840, 210, shade(518, 728, deep + "00", deep + "ac"));
   glow(0, 686, 1780, 135, light + "39");
-  return paint.canvas;
 }
 
 function cyclorama(backdrop: string, title: boolean) {
-  const texture = new THREE.CanvasTexture(paintedWall(backdrop, title ? "on air" : "place"));
+  const texture = wallTexture((paint) => paintWall(paint, backdrop, title ? "on air" : "place"));
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
-}
-
-/** A small picture of its own, `w` by `h`, as a texture. */
-function picture(w: number, h: number, draw: (paint: CanvasRenderingContext2D) => void): THREE.CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  draw(canvas.getContext("2d")!);
-  return new THREE.CanvasTexture(canvas);
 }
 
 /** The cells that live, from the wall's middle out: on the title both sides, in a fight his own alone, since the other has the plates of what is loose before it. */
@@ -229,7 +228,7 @@ function wallLives(backdrop: string, title: boolean, plane: THREE.PlaneGeometry)
   const dark = (map: THREE.Texture | null, more: THREE.MeshBasicMaterialParameters = {}) => new THREE.MeshBasicMaterial({ color: "#02060e", transparent: true, depthWrite: false, map, ...more });
   const dims: { readonly mesh: ReturnType<typeof over>; readonly at: (t: number) => number }[] = [];
   const cells = CELLS[title ? "title" : "fight"], holes = cells.map(([side, bay]) => openingOf(backdrop, side, bay));
-  const round = picture(64, 64, (paint) => {
+  const round = paintedTexture(64, 64, (paint) => {
     const g = paint.createRadialGradient(32, 32, 0, 32, 32, 32);
     for (const [at, a] of [[0, 0.94], [0.4, 0.88], [0.7, 0.5], [1, 0]] as const) g.addColorStop(at, `rgb(255 255 255 / ${a})`);
     paint.fillStyle = g;
@@ -245,14 +244,14 @@ function wallLives(backdrop: string, title: boolean, plane: THREE.PlaneGeometry)
   }
   // He is drawn between the bars, which stand before him, and in the offices behind the panes; the picture of him goes by in the opening.
   const { w, h } = holes[0]!, high = h * PASSER.h, broad = h * PASSER.w;
-  const he = picture(160, 300, (paint) => {
+  const he = paintedTexture(160, 300, (paint) => {
     paint.fillStyle = "#fff";
     paint.filter = "blur(2px)";
     paint.translate(5, 5);
     paint.fill(new Path2D(passerPath(150, 300)));
   });
   he.repeat.set(w / broad, h / high);
-  const between = picture(w, h, (paint) => {
+  const between = paintedTexture(w, h, (paint) => {
     paint.fillStyle = "#fff";
     paint.fillRect(0, 0, w, h);
     paint.fillStyle = "#2a2a2a";
@@ -350,7 +349,7 @@ const shafts = `
   }`;
 
 export function makeWorld(backdrop: string, title: boolean): { root: THREE.Group; animate(time: number, mood?: Readonly<Record<string, number>>, scenery?: Readonly<Record<string, string | number>>): void } {
-  if (backdrop === CONTAINMENT) return containment(wallCanvas());
+  if (backdrop === CONTAINMENT) return containment(wallTexture);
   const root = new THREE.Group();
   const palette = placeInks(backdrop);
   const clock = { value: 0 };

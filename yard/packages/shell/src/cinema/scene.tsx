@@ -4,9 +4,11 @@ import { useDesignBox } from "../app/box.ts";
 import type { Rect, StageScene } from "../game.ts";
 import type { Form } from "../layout/screens.ts";
 import type { Act, Told } from "../stage/director.ts";
+import { graphicsOf } from "../stage/graphics.ts";
 import { stageResolution } from "../stage/resolution.ts";
 import { unavailable } from "./available.ts";
 import { drawFaint } from "./faint.ts";
+import { paintedTexture } from "./painted-texture.ts";
 import { type Sight, LENS, TAPS, atLens, intoLens, lookout, ownBusiness, watchSomebody } from "./sight.ts";
 
 /**
@@ -120,17 +122,15 @@ export function release(group: THREE.Object3D) {
 }
 
 function glow() {
-  const image = document.createElement("canvas");
-  image.width = image.height = 128;
-  const ctx = image.getContext("2d")!;
-  const gradient = ctx.createRadialGradient(64,64,0,64,64,64);
-  gradient.addColorStop(0,"white");
-  gradient.addColorStop(.14,"#ffffff88");
-  gradient.addColorStop(.52,"#ffffff23");
-  gradient.addColorStop(1,"#ffffff00");
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0,0,128,128);
-  return new THREE.CanvasTexture(image);
+  return paintedTexture(128,128,ctx => {
+    const gradient = ctx.createRadialGradient(64,64,0,64,64,64);
+    gradient.addColorStop(0,"white");
+    gradient.addColorStop(.14,"#ffffff88");
+    gradient.addColorStop(.52,"#ffffff23");
+    gradient.addColorStop(1,"#ffffff00");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0,0,128,128);
+  });
 }
 
 /** Light added over a picture the canvas stands on: the alpha is left alone, so what is under it is lit, not covered. */
@@ -615,9 +615,11 @@ export function makeTitle(style:Cinema) {
     draw(previous);
     if (!still) frame = requestAnimationFrame(tick);
     redraw.current = () => draw(previous);
+    // A still one is drawn once, so nothing else would draw it again.
+    const graphics = graphicsOf(canvas,{now:() => performance.now()},redraw.current);
     const resize = new ResizeObserver(() => draw(previous));
     resize.observe(canvas);
-    return () => { cancelAnimationFrame(frame); leave?.(); resize.disconnect(); redraw.current = () => {}; scene.destroy(); for (const a of under?.getAnimations() ?? []) a.play(); };
+    return () => { cancelAnimationFrame(frame); leave?.(); graphics.stop(); resize.disconnect(); redraw.current = () => {}; scene.destroy(); for (const a of under?.getAnimations() ?? []) a.play(); };
   },[still]);
   // A new scale or form leaves the canvas's own size as it was, so no resize is seen: drawn again at its resolution.
   useLayoutEffect(() => { redraw.current(); },[fit.current.scale,fit.current.form]);
