@@ -704,6 +704,8 @@ export type LineView = {
   readonly management: ManagementView;
   /** Who steps in once the room is cleared, by name with how many: a landing carries nothing on to them. Empty with nobody left to come. */
   readonly next: readonly { readonly name: string; readonly n: number }[];
+  /** What they hit for between them on the first turn they do anything, all told; null with nobody to come, or where it goes by who stands. */
+  readonly nextHits: number | null;
   readonly tricksThisTurn: number;
   /** The Last Park's crowd; null in any other fight. */
   readonly crowd: CrowdView | null;
