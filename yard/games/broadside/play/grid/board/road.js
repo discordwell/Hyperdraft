@@ -371,7 +371,7 @@ export function makeRoad(table, toy, words) {
   function cover(v, from) {
     const { bar, refits, ships, whole } = hours(v), does = (s.want.does ?? []).map((d) => d.split(':')), there = stops(), m = W.moors(there.key, s.at, laneOf(s.at), there, from), box = laid(v), px = (q) => `${Math.round(q)}px`, hour = (q) => many(QUIET[q].watches, 'hour'), may = (key) => (R.legal(s).some((k) => k.key === key) ? '' : ' disabled'), all = ways(), of = all.includes(list) ? list : all.find((id) => id === 'refit' || id === 'strip')
     m.fit(box); m.shows(); m.choose(does.map(([w]) => w), does.filter(([w]) => w === 'strip').map(([, id]) => picOfCard(id)).at(-1), v.then.deck.filter(R.isShip).map(picOfCard)[0])
-    const costs = (q, gives, more = '') => `<p class="costs free"><i>Costs</i> ${hour(q)}${more}</p>${gives ? `<p class="gives"><i>Gives</i> ${gives}</p>` : ''}`, one = (id, key, name, html) => `<button class="hang slim${of === id ? ' hung' : ''}" data-road="${key}"${key.startsWith('list') ? '' : may(key)}><header><span>${name}</span></header>${html}</button>`
+    const costs = (q, gives, more = '') => `<p class="costs free${gives ? '' : ' only'}"><i>Costs</i> ${hour(q)}${more}</p>${gives ? `<p class="gives"><i>Gives</i> ${gives}</p>` : ''}`, one = (id, key, name, html) => `<button class="hang slim${of === id ? ' hung' : ''}" data-road="${key}"${key.startsWith('list') ? '' : may(key)}><header><span>${name}</span></header>${html}</button>`
     const plates = { mend: () => one('mend', 'mend', 'Mend', whole ? '<p class="gives only">She is whole.</p>' : costs('mend', `${QUIET.mend.hull} hull`)), clear: () => one('clear', 'clear', 'Clear a Jammed card', costs('clear', !phone && 'one Jammed fewer' /* its name says so */)), refit: () => one('refit', 'list:refit', 'Refit a card', `<p class="costs free only"><i>Costs</i> ${hour('refit')}</p>`), strip: () => one('strip', 'list:strip', 'Break up a ship', costs('strip', `${QUIET.strip.hull} hull`, ', and the card')) }
     const takes = phone && ((q) => (q.on ? 'Take it back' : `${of === 'strip' ? 'Break up' : 'Refit'}, ${hour(of)}`))
     return `<div class="hangs stand lists" style="--how:${px(box.how)}"><div class="hours" style="right:${phone ? 326 : Math.round(586 * fit())}px"><h2>Cover</h2>${bar}</div>${phone ? '' : `<svg>${leads(m, box, all, does.map(([w]) => w))}</svg>`}<div class="rack" style="left:${px(box.cols[0].x)};top:${px(box.top)};column-gap:${box.gap}px;grid-template-columns:${box.cols.map((q) => px(q.w)).join(' ')}">${all.map((id) => plates[id]()).join('')}</div>${of ? cards(of, [{ all: of === 'strip' ? ships : refits }], { takes }) : ''}</div>`
@@ -560,10 +560,12 @@ export function makeRoad(table, toy, words) {
   sheet.addEventListener('pointerup', (e) => { if (holds && !(spoke ? Math.hypot(e.clientX - holds.x, e.clientY - holds.y) < 12 : holds.card.matches('.up'))) lets() }); sheet.addEventListener('pointercancel', lets)
   sheet.addEventListener('contextmenu', (e) => { if (holds || sinks) e.preventDefault() })
   for (const k of ['click', 'keydown']) addEventListener(k, (e) => (pressed = e), true)
+  let passes = false /* the finger came down while she was still on her way: what it lies on when it is lifted is not taken, even if she has arrived by then */; addEventListener('pointerdown', () => { passes = !!sailing }, true); addEventListener('keydown', () => { passes = false }, true)
   root.addEventListener('click', (e) => {
     if (sailing?.by === e) return
     if (spoke) { spoke = false; e.stopPropagation(); return }
     if (sailing) { e.stopPropagation(); e.preventDefault(); return sailing.done() } // any press shows the end, and does nothing else
+    if (passes) { passes = false; e.stopPropagation(); return }
     if (e.looked) return // a finger's first tap on a card of a list shows it (list.js)
     if (phone && !sheet.hidden) { const q = e.target.closest('[data-shows]'); beside(q); if (q?.matches('.rd-top *')) return } // the first tap on a name shows it, and Go decides
     const at = phone && e.target.closest('[data-stop]')?.dataset.stop; if (at) { over = at; tip() } // a tap says what it is, and orders it where it can be ordered

@@ -41,5 +41,5 @@ function looks(e) {
 export function listens(root) {
   root.addEventListener('pointerover', (e) => { const q = e.pointerType !== 'touch' && e.target.closest?.('.cards .one'); if (q) looks(q) })
   root.addEventListener('focusin', (e) => { if (e.target.matches('.cards .one:focus-visible') && !root.matches('.phone')) looks(e.target) })
-  root.addEventListener('click', (e) => { const q = (e.pointerType === 'touch' || root.matches('.phone')) && e.target.closest('.cards .one'); if (q && looks(q)) e.looked = true })
+  root.addEventListener('click', (e) => { const q = e.target.closest('.cards .one'); if (q && looks(q) && (e.pointerType === 'touch' || root.matches('.phone'))) e.looked = true })
 }
