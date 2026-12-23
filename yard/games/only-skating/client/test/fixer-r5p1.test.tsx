@@ -255,9 +255,6 @@ describe("the line's more chip (looker-screen 7)", () => {
   });
 });
 
-  });
-});
-
 // ---- first-timer 5: a bought card stayed on the shelf ----------------------------------------------------------------------
 
 describe("a card bought at the Shop (first-timer 5)", () => {
