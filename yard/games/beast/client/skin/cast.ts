@@ -121,6 +121,8 @@ export type Figure = {
   readonly sees?: (at: Sight) => void;
   /** How far it looks into the lens, 0 to 1 (the shell's cinema/scene.tsx `Cast`). */
   readonly lens?: (held: number) => void;
+  /** Stands the Beast in a stance of a picture's own (hero.ts `poses`): only he does. */
+  readonly poses?: Hero['poses'];
 };
 
 /** The start of a head that finds the lens, over the ms since: thrown up in a frame or three, and down again to stay. */
@@ -757,7 +759,7 @@ export function makeCast(key: string, close = false): Figure {
     return true;
   };
   const fears = (is: boolean) => { feared = is ? 1 : 0; };
-  if (hero !== null) return { root, animate, becomes, plays: actGoes, sees: (at) => { sight = at; }, fears, wins: (so) => { won = so; }, watches: (is) => { if (gazes !== is) left = is || last === 0 ? null : last; gazes = is; } };
+  if (hero !== null) return { root, animate, becomes, plays: actGoes, sees: (at) => { sight = at; }, fears, wins: (so) => { won = so; }, watches: (is) => { if (gazes !== is) left = is || last === 0 ? null : last; gazes = is; }, poses: hero.poses };
   const looks = (held: number): void => { lens = ways.get('sleeps')?.on === true || mood.down > 0 ? 0 : held; };
   return { root, animate, becomes, lens: looks, plays: foePlays, fears };
 }

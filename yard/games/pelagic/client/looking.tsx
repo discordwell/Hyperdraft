@@ -14,11 +14,14 @@ import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { designRect } from "../../../packages/shell/src/ui/drag.ts";
 import { homeFocus } from "../../../packages/shell/src/ui/Sort.tsx";
 import { sortKey, sortWords } from "../../../packages/shell/src/ui/sort.ts";
-import { focusQuietly, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { focusQuietly } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Board } from "./board/board.ts";
 import type { Measure } from "./board/measure.ts";
 import { faceOf } from "./cards.tsx";
-import { Said, apartMs, comesMs, goesMs, landed, nudge, offerPlaces, paceOf, saidRoom, setAway, swim } from "./offered.tsx";
+import { useCardTip } from "./meant.ts";
+import { readable } from "./letters.ts";
+import { Said, apartMs, comesMs, goesMs, landed, nudge, offerPlaces, saidEnd, saidRoom, setAway, swim } from "./offered.tsx";
+import { paceOf } from "./pace.ts";
 import type { Model } from "./shape.tsx";
 import { ZONE, mechOf } from "./shape.tsx";
 import { HAND_WORDS, encounterOf } from "./table.tsx";
@@ -108,7 +111,7 @@ export function Looking(props: { readonly m: Model; readonly stage: Rect; readon
     <div ref={root} data-region="look" style={{ display: "contents" }}>
       <style>{`${CSS}${going.filter((g) => g.to === "hand").map((g) => `${inHand(g.card.uid as number)}{opacity:0}`).join("")}`}</style>
       {look?.asks === true && words !== null && (
-        <Said key={look.id} x={(places[0]!.x + places.at(-1)!.x + places.at(-1)!.w) / 2} y={places[0]!.y - saidRoom(phone)} phone={phone} pace={pace}>
+        <Said key={look.id} x={(places[0]!.x + places.at(-1)!.x + places.at(-1)!.w) / 2} y={places[0]!.y - saidRoom(phone)} end={saidEnd(stage, board, u, places[0]!.y - saidRoom(phone))} phone={phone} pace={pace}>
           {words.take(look.cards.length)}
         </Said>
       )}
@@ -139,7 +142,7 @@ function Shown(props: { readonly card: CardView; readonly at: Rect; readonly nth
   const uid = card.uid as number;
   const face = faceOf(card, uid);
   const key = sortKey([uid], new Set()) as ActionKey;
-  const tip = useTip({ title: face.title, line: sortWords(LET_GO.bottom).takeTip }, { focusOpens: false });
+  const tip = useCardTip(card, { focusOpens: false });
   const mover = useRef<HTMLSpanElement>(null);
   const sides = useRef<HTMLSpanElement>(null);
   const moves = useRef<readonly Animation[]>([]);
@@ -203,7 +206,7 @@ function Shown(props: { readonly card: CardView; readonly at: Rect; readonly nth
         <span style={{ ...LAID, ...(pace > 0 && turned && to === null ? { animation: `pg-look-stands ${3.4 + nth * 0.5}s ease-in-out infinite` } : {}) }}>
           <span ref={sides} style={{ ...LAID, transformStyle: "preserve-3d" }}>
             {/* A finger's hold reads the card; its words open on their own only for a mouse. */}
-            <span data-side="face"><Card face={face} w={at.w} h={at.h} zone="look" tips={!phone && to === null} kindWord={false} textLeast={HAND_WORDS} wordsFirst /></span>
+            <span data-side="face"><Card face={face} w={at.w} h={at.h} zone="look" tips={!phone && to === null} kindWord={false} {...readable(phone, at.w)} textLeast={HAND_WORDS} wordsFirst /></span>
             {(!turned || to === "draw") && <span data-side="back" style={{ transform: "rotateY(180deg)" }}><Card face={face} w={at.w} h={at.h} faceDown tips={false} /></span>}
           </span>
         </span>

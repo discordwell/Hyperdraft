@@ -5363,3 +5363,68 @@ What it asks, for every invented body, machine and place:
   space behind; uprights between them and one level rib through the middle of all
   five. An upgrade that costs room for cargo stands in a bay where that cargo
   was.
+
+### 5.125 HOLD FAST: a whale first, a ship second, and the strip that tells the run (2026-12-23)
+
+> also I don't want to duplicate Neow but I do like the aesthetic of multiple eyes. Maybe, like, instead of being a whale with a whale mouth the ship should have more ship parts (and eyes) but that is extremely evocative of a whale.
+
+> ironic that I would say this but I feel like the new designs don't read as whale-like enough
+>
+> figure out where it makes sense to place the eyes. I also feel like they should read a spaceship parts, so maybe like eyes in domes? that's not quite right. Again, as with the terratos, I want you to think like a bioengineer and spaceship builder. Again, like Tolkein inventing a language and then not really using it, we're going to be doing background work to make a good design and then it's just there. Maybe large eyes in front and smaller eyes throughout.
+>
+> I don't want such a hefty flesh bottom; that's fine for a boat but spaceships are usually in 0g. Maybe a slightly larger middle.
+
+Then, with four whales before him, of which the third was the sperm whale:
+
+> I think that three is the strongest. The thing is that the hands are kind of on the central pillars again because we need the hands as cargo cranes' identity. I don't think we need fins. We don't need front fins. We can have a little tail kind of thing at the back. We don't need multiple eyes in front. I think we have a large eye. When I say large eye I mean large compared to the other eyes. It doesn't have to be like a giant whale eye because eyes are small on whales, but a larger eye and then sort of smaller eyes dotted around the ship, because you want your optical sensors all over.
+>
+> Kind of like the view for number one, even if we are going to see it from the side. The harbor cranes are big and they need support but they need access to the containers. It's not covered, open on one side and covered on the other. It's symmetrical around the "back". Again the hands are placed on top of the ribs and then they're Mostly reaching down instead of reaching around the side. also the middle strip can be a bit larger. We could have it. I like the identity because the middle strip And the forward cargo spaces are going to be where the upgrades take place. The thing is we have more than 10 cargo spaces and we have 5 ribs or 5 targeting points so I don't know.
+>
+> You could have every individual item give something that kind of shows up on the center strip. As the strip progresses from back to front, you kind of fill the containers with mechanical pieces, like mechanical fleshy pieces, showing sort of where it's from. so we keep the five spaces but once it progresses, each one gets filled by a thing.
+
+> And those things are taken back if you remove a card for example. but why would anyone ever do that?
+
+Her body:
+
+- The outline of a sperm whale, no fins, a small tail. One larger eye in the
+  head and small ones wherever she must see what she does. No row of eyes in
+  front, no heavy underside.
+- The arms stand on top of the ribs and reach straight down into the bays.
+  Nothing is covered, and the far side is as open as the near one.
+- The strip through her middle tells the run: each part that joins her leaves a
+  piece on it, from the tail forward, and shows whose it was. The bays beside a
+  filled stretch fill with machinery. Five bays and five places to be hit stay.
+- A part that leaves takes its piece along. The cards she starts with leave none.
+
+For any game whose hero is a body or a machine that grows: what was taken shows
+on it, in the order it came, and whose it was can be seen. Not for a game whose
+hero stays who they are.
+
+### 5.126 HOLD FAST: cranes, hatches, and a picture that must also work in play (2026-12-23)
+
+On the first painting of the body in 5.125, and on the game with it:
+
+> It works; Do you think that the new picture is a bit uglier than the original picture? And you have different-sized hands. I guess that is where it makes sense to have a big base because they do come out of the bottom. The problem is these look ungainly at the pillars.
+>
+> For the art of the ship by itself, I want it to be evocative of cargo cranes, for where the hands are positioned when you're doing battle. Honestly it makes a lot of sense. I hate this but it makes sense to have them at the top. It just looks really ungainly right now. You have these big muscly arms. Sometimes the base of the arm is bigger than the pillar.
+
+> Maybe we could have hatches so it does look closed and then in the art of the full whale, we show it with the hatches open. Also we have things that will modify the number of hands. Again this is a thing where it's sort of art versus how it works under dynamic gameplay conditions.
+
+> Remember it does need space where the ships can block, which is another reason to have the hands. I guess that is the main reason to have the hands on the bottom because we have to be able to show, or we place the blocking space higher above. I don't know. Give me a couple alternatives here and draw them out.
+
+- The arms are slender harbour cranes of one make, with hands of one size. A foot
+  is never wider than what it stands on.
+- In a fight her cargo bays are shut by hatches flush in the hide, and she looks
+  whole; the great pictures show them open. A bay that has become a machine stays
+  open for good.
+- Any number of hands must look as right as five do. What blocks has a row of its
+  own.
+
+For every game:
+
+- **A picture and a page of play are two orders.** The picture shows one good
+  moment. The page has to hold when there are three or nine of a thing, when a
+  thing is gone, and when something must stand in front of something else. Work
+  out those cases before the page is painted, and paint both from one design.
+- **Where the arrangement is open, draw two or three** of the same moment side by
+  side, with the real pieces of the game, and say which one you would build.

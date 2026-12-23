@@ -20,7 +20,9 @@
 // adds them beside this stage (LN381): a test that names a card, a foe or a number reads it from the pack.
 
 import type { Action, CardFaceView, GameEvent, GameState, Observation, Profile, SettingView, View } from "../../../packages/core/src/index.ts";
-import type { Brought } from "./homing.tsx";
+import { asked } from "./asked.ts";
+import type { Brought } from "./brought.ts";
+import type { Stir } from "./stirs.ts";
 import type { Told as ToldSoFar } from "./told.ts";
 import type { Turned } from "./turned.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Rect, ShellState } from "../../../packages/shell/src/game.ts";
@@ -30,7 +32,7 @@ import type { Body, EatView, FallView, FollowerView, HunterView, KinView, MealVi
 import type { StrikePart, StrikerAhead } from "../mechanics/fall/block.ts";
 import type { DeckView } from "../mechanics/fall/home.ts";
 import type { CardKind, Colour, FallPayload, KinBlock, ManaCost, OrderKind, RingAhead, StingAhead, StrikeRef, Thing, Told, Way as PlayWay } from "../mechanics/types.ts";
-import { FALL_EV, parsePayload, payloadText } from "../mechanics/types.ts";
+import { FALL, FALL_EV, parsePayload, payloadText } from "../mechanics/types.ts";
 
 export type { Body, CardKind, Colour, EatView, FallPayload, FallView, StrikePart, FollowerView, KinBlock, KinView, ManaCost, OrderKind, PlayWay, StrikerAhead, StrikeRef, Thing, Told };
 
@@ -94,13 +96,17 @@ export function draftOf(payload: string): FallPayload | null {
  * turn's own end among them, each stays where the player left it while it still stands and may still act there, and waits
  * where it may not (engine.tsx `redraft`): the game gives no order of its own.
  * `spending` is the spend step: END TURN was pressed with the hand above its limit, and `draft.spend` is being marked.
+ * `named`: what she had marked there when she went back to this turn, marked again when the step opens once more.
  * `stands`: a water of the first lesson (lesson/waters.ts), whose fight stays on the page when it is won or lost.
  */
 export type PgState = {
   readonly inner: GameState;
   readonly draft: FallPayload | null;
   readonly spending: boolean;
+  readonly named?: readonly number[];
   readonly stands?: true;
+  /** What was done between two hunts since the last step that is for good, oldest first: all of it can be taken back. */
+  readonly undoable?: readonly ActionKey[];
 };
 
 /** An action: the pack's own (by the pack's key), or one of the client's own keys. */
@@ -182,6 +188,8 @@ export type After = {
   readonly hp: number;
   /** The fall as the hunt's turn ends. */
   readonly fall: number;
+  /** Whether each of the fight's deeds is done by then. */
+  readonly deeds: readonly boolean[];
   /** Each strike at Maren in the hunt's turn, in the order they come. */
   readonly hunt: readonly HuntStrike[];
   /**
@@ -242,10 +250,11 @@ export type TurnView = {
    */
   readonly blocks: readonly KinBlock[];
   /**
-   * The spend step: open, how many must go as this turn ends, those of them she knows (once it is open), and the cards that
-   * come to her hand before then, null for one nobody has seen. What is not marked of `extra` is cards nobody has seen. Null: none needed.
+   * The spend step: open, how many must go as this turn ends, those she named (once it is open), how many more she has to
+   * name before DONE, and the cards that come to her hand before then, null for one nobody has seen. The rest of `extra`
+   * is cards nobody has seen. Null: none needed.
    */
-  readonly spend: { readonly open: boolean; readonly extra: number; readonly marked: readonly number[]; readonly comes: readonly (number | null)[] } | null;
+  readonly spend: { readonly open: boolean; readonly extra: number; readonly marked: readonly number[]; readonly short: number; readonly comes: readonly (number | null)[] } | null;
   /** What END TURN sends now: `spend:open` while the hand will be above its limit and the step is shut, else the pack's end. `why`: the module's refusal while it takes no end of the turn (her stones wait for their colours). */
   readonly end: { readonly key: ActionKey; readonly name: string; readonly why: string | null };
   readonly outcome: Outcome | null;
@@ -311,6 +320,9 @@ export type Ahead = {
   readonly verdict: "wins" | "dies" | null;
 };
 
+/** The setting that moves a card home, or down with the rest (mechanics/fall/home.ts `homeMenu`). */
+export const moveKey = (uid: number, to: "home" | "down"): ActionKey => `setting:${FALL}:${to}:${uid}` as ActionKey;
+
 /** Between fights: the settings with their `now`, taken by key (core lists them outside `legal`; this client's `legal` adds them, so each has its control). */
 export type GangView = { readonly settings: readonly SettingView[] };
 
@@ -332,6 +344,10 @@ export type PgObs = Observation & {
   readonly foot: string;
   /** Who a lost run was lost to, by its id in the content; null while it goes on, for one won, and where no hunt ended it. */
   readonly beatBy: string | null;
+  /** How many hunts of this run she has won. */
+  readonly hunts: number;
+  /** `PgState.undoable`: a thing bought or a card taken by one of these can be put back (shelf.ts). */
+  readonly undoable: readonly ActionKey[];
 };
 
 /** The presented view: the pack's own (core `View`), folded by core's `foldPlayerEvents` as the template does; and the fight's numbers as the last event told left them (told.ts); and the cards a look nobody was asked about has turned up (turned.ts). */
@@ -368,16 +384,20 @@ export type Local = {
    * this turn: UNDO says it where it stands while nothing is left to take back (undo.tsx; the owner, 2026-12-21).
    */
   readonly kept: Kept | null;
-  /** Who went home, who came back by themselves and who grew for the run, told under the bar until she travels on (deck.tsx). */
+  /** Who came back by themselves and who grew for the run, told under the bar until she travels on (deck.tsx). */
   readonly went: Went | null;
   /** Whether the newest step was a night's sleep at a Rest, whose den stands over the slope a moment (rest.tsx `Slept`). */
   readonly slept?: boolean;
   /** What the newest step brought her between two hunts, seen home once (homing.tsx). */
   readonly brought?: Brought | null;
+  /** The words the seahorse has stirred for on this device (stirs.ts), the one RULES opens at now, and the one still to be seen in the step that is told. */
+  readonly asked: readonly string[];
+  readonly asks: string | null;
+  readonly stirs: Stir | null;
 };
 
-/** The cards a step sent home, those it brought back into the deck, and those with a bigger body in the fights to come, by uid. */
-export type Went = { readonly out: readonly number[]; readonly back: readonly number[]; readonly grew: readonly number[] };
+/** The cards a step brought back into the deck, and those with a bigger body in the fights to come, by uid. */
+export type Went = { readonly back: readonly number[]; readonly grew: readonly number[] };
 
 /**
  * What a step showed that keeps it from undo: a card drawn, cards seen (a look at the pile), the pile shuffled, a move
@@ -394,7 +414,9 @@ export type Msg =
   | { readonly t: "arms"; readonly arms: readonly InkCard[] }
   /** The picture of the act that begins, put over the page, or gone on from. */
   | { readonly t: "scene"; readonly act: ActBegun | null }
-  | { readonly t: "removal"; readonly open: boolean };
+  | { readonly t: "removal"; readonly open: boolean }
+  /** RULES is open at the word the seahorse stirred for. */
+  | { readonly t: "heard" };
 
 /** What the views draw from (Slice.model). `obs` is the newest; `shown` the page presented now (a step's first, until a cut). */
 export type Model = {
@@ -452,6 +474,8 @@ export type CardHead = {
   readonly free?: boolean;
   /** It costs less now than its card says: the cost stands in a bright ring. */
   readonly less?: boolean;
+  /** What else it may be cast for from her hand: a 1/1 for this much mana, that must eat first (Young). */
+  readonly young?: number;
 };
 
 /**
@@ -496,7 +520,10 @@ export const ART = {
   /** Maren's model: the art table's `hero` (her finals are `char.maren.<pose>`). */
   hero: "maren",
   /** A card's picture: `card/<card id>`. */
-  card: (card: string) => `card/${card}`,
+  card: (card: string) => {
+    asked.add(card);
+    return `card/${card}`;
+  },
   /** A hunter's figure, by its id in the content: `enemy/<enemy id>`. */
   foe: (enemy: string) => `enemy/${enemy}`,
   /** A follower's figure, by its card: `crew/<card id>`. */
@@ -507,6 +534,8 @@ export const ART = {
   intro: (n: number) => `panel/intro_${n}`,
   /** The picture an act begins on: `panel/act_2`, `panel/act_3`, and by the boss just won where it was the act's other one: `panel/act_2_boss-1b`. */
   act: (n: ActBegun, won: string | null) => `panel/act_${n}${won !== null && SECOND_BOSSES.includes(won) ? `_${won}` : ""}`,
+  /** Maren where a lost run of that act ended: `her/fell_2`. */
+  fell: (act: number) => `her/fell_${act}`,
   /** The picture a won run ends on. */
   won: "panel/won",
   /** The picture an Unknown opens on, by its piece in the story: `met/a1-net`. */
@@ -556,6 +585,11 @@ export const THING = {
 
 /** `data-zone`: where a card flies from and to (a `card` beat). The floor and the sources are where a laid card stands. */
 export const ZONE = { hand: "hand", draw: "draw", discard: "discard", exhausted: "exhausted", floor: "floor", sources: "sources", fall: "fall" } as const;
+/** What a card of words hides as little of as it can (Tip.tsx `TIP_SPARE`): what she weighs a card by, all alike. The lead, 2026-12-23: a card's words lay over the strikes and her life. */
+export const SPARED = { "data-tip-spare": "fight" } as const;
+/** Where a keepsake hangs, as a place cards come out of: what it draws or takes back for her comes from there. */
+export const keptZone = (relic: string): string => `kept:${relic}`;
+export const readKept = (place: string): string | null => (place.startsWith("kept:") ? place.slice(5) : null);
 
 /**
  * `data-drop`: where a drag lands. `stage` takes a card that names nothing (a source, a follower, an untargeted trick);
@@ -594,6 +628,7 @@ export const CONTROL = {
   spendBack: "spend-back",
   setting: (key: string) => `setting:${key}`,
   removal: "removal",
+  keepsake: (relic: string) => `keepsake:${relic}`,
   back: "back",
 } as const;
 
@@ -682,9 +717,8 @@ export type FightLayout = {
   readonly undo: Rect;
   readonly endTurn: Rect;
   readonly verdict: Rect | null;
-  /** The toggle of the numbers' working, in the water's corner. */
-  /** Null on a phone, whose bar holds it (fight.tsx). */
-  readonly math: Rect | null;
+  /** The toggle of the numbers' working: in the water's corner, on a phone between where hers strike and the hunter. */
+  readonly math: Rect;
 };
 
 // ---- what each file exports (the table every unit codes against) -----------------------------------------------------

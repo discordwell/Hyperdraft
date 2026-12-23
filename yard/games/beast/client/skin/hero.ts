@@ -99,7 +99,13 @@ export type Hero = {
   readonly plays: (act: Act | null) => boolean;
   /** How far the act he plays has his eyes in the lens (motions.ts `lens`), 0 to 1. */
   readonly lens: () => number;
+  /**
+   * Stands him in a stance no act has, for a card's picture (staged.ts), with what he holds in his hand, until he is next
+   * animated. `palms`: how each hand is turned on its arm, the one to the right first, where the stance's `curl` does not do.
+   */
+  readonly poses: (stance: Stance, held?: Held, palms?: readonly [Spot, Spot]) => void;
 };
+export type Held = { readonly name: PropName; readonly size?: number; readonly grip?: Motion['grip'] };
 /** The shell's question: `goes` for every act of his, for each carries him there and back by itself. */
 export const actGoes = (name: string): false | 'goes' => (actNamed(name) === null ? false : 'goes');
 
@@ -484,7 +490,26 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     else goal.set(act.to.across, -.5 + act.to.tall * .55, .4);
   }
 
-  /** What he holds: in his hand and turned as the stance turns it, thrown so that it lands on the blow, or left where the blow put it. */
+  /** What he holds, `size` large: in his hand and turned as the stance turns it, or on his head. */
+  function grasp(name: PropName | undefined, grip: Motion['grip'], face: 1 | -1, s: Loose, size: number): void {
+    const near = face > 0 ? 1 : 0, worn = name !== undefined && HEAD_WORN.has(name);
+    if (worn) { if (holder.parent !== head) head.add(holder); holder.position.set(0, 0, 0); holder.quaternion.identity(); }
+    else {
+      if (grip === 'both' && !twin.visible) holder.position.copy(palms[0]!).add(palms[1]!).multiplyScalar(.5);
+      else holder.position.copy(palms[grip === 'far' ? 1 - near : near]!);
+      // Turned in the picture: what his body and his suit turn it by is taken off again.
+      turned.copy(body.quaternion).multiply(suit.quaternion).invert();
+      holder.quaternion.copy(turned).multiply(back.setFromEuler(euler.set(s.held[0], s.held[1] * face, s.held[2] * face)));
+    }
+    holder.scale.set(max(.001, size) * (worn || (name !== undefined && LETTERED.has(name)) ? 1 : face), max(.001, size), max(.001, size));
+    if (twin.visible) {
+      twin.position.copy(palms[grip === 'far' ? near : 1 - near]!);
+      twin.quaternion.copy(turned).multiply(back.setFromEuler(euler.set(s.held[0], -s.held[1] * face, -s.held[2] * face)));
+      twin.scale.copy(holder.scale);
+    }
+  }
+
+  /** What he holds as an act goes on: in his hand, thrown so that it lands on the blow, or left where the blow put it. */
   function hold(act: Act, t: number, o: number, s: Loose, place: Place, motion: Motion, row: CardAct, room: Room): void {
     const size = row.size ?? 1, lets = row.lets ?? motion.lets;
     const worn = row.hand !== undefined && HEAD_WORN.has(row.hand);
@@ -493,21 +518,7 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     // His own thumb is there as he is, and stays with him (`thumb`).
     const shown = motion.lies === true ? out(.1, .18, t) : out(.02, .14, t) * (1 - over(worn ? .7 : door ? .06 : .62, worn ? .9 : door ? .2 : .82, o));
     if (!let_go) {
-      const near = place.face > 0 ? 1 : 0;
-      if (worn) { if (holder.parent !== head) head.add(holder); holder.position.set(0, 0, 0); holder.quaternion.identity(); }
-      else {
-        if (motion.grip === 'both' && !twin.visible) holder.position.copy(palms[0]!).add(palms[1]!).multiplyScalar(.5);
-        else holder.position.copy(palms[motion.grip === 'far' ? 1 - near : near]!);
-        // Turned in the picture: what his body and his suit turn it by is taken off again.
-        turned.copy(body.quaternion).multiply(suit.quaternion).invert();
-        holder.quaternion.copy(turned).multiply(back.setFromEuler(euler.set(s.held[0], s.held[1] * place.face, s.held[2] * place.face)));
-      }
-      holder.scale.set(max(.001, shown * size) * (worn || (row.hand !== undefined && LETTERED.has(row.hand)) ? 1 : place.face), max(.001, shown * size), max(.001, shown * size));
-      if (twin.visible) {
-        twin.position.copy(palms[motion.grip === 'far' ? near : 1 - near]!);
-        twin.quaternion.copy(turned).multiply(back.setFromEuler(euler.set(s.held[0], -s.held[1] * place.face, -s.held[2] * place.face)));
-        twin.scale.copy(holder.scale);
-      }
+      grasp(row.hand, motion.grip, place.face, s, shown * size);
       if (row.hand !== undefined && ((lets === 'throws' && t >= .41) || (lets !== undefined && t >= .5))) {
         root.updateWorldMatrix(true, true);
         root.attach(holder);
@@ -566,5 +577,19 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     joints.forEach((_, k) => { from[k]!.p.copy(last[k]!.p); from[k]!.q.copy(last[k]!.q); from[k]!.s.copy(last[k]!.s); });
     Object.assign(left, spot);
   }
-  return { rest, act, lens: () => (playing?.motion.lens === true ? 1 : 0), plays: (one) => one !== null && actNamed(one.name) !== null };
+  const poses: Hero['poses'] = (stance, held, turns) => {
+    playing = null;
+    let_go = false;
+    flies.none();
+    suit.add(holder);
+    take(held?.name);
+    const s = loose(stance), at = { ...HOME };
+    stand(s, at);
+    if (turns !== undefined) turns.forEach((turn, k) => arms[1 - k]!.palm.rotation.set(...turn));
+    carry(at);
+    if (held !== undefined) grasp(held.name, held.grip ?? 'near', 1, s, held.size ?? 1);
+    // The next act or none finds him somewhere he did not walk to, and brings him home at once.
+    away = true;
+  };
+  return { rest, act, poses, lens: () => (playing?.motion.lens === true ? 1 : 0), plays: (one) => one !== null && actNamed(one.name) !== null };
 }

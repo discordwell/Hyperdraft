@@ -764,7 +764,8 @@ export const terms: GameTerms = {
       name: "Quiet",
       kind: "keyword",
       forms: ["quiet"],
-      short: "A quiet card makes no noise: it frightens nothing but what its words say.",
+      // A quiet card wears no mark, so the word says how it is known (as asked, 2026-12-23).
+      short: "A card with no Loud number on it is quiet: it frightens nothing but what its words say.",
       page: ["A quiet card frightens nothing by its noise.", "A thing a quiet card breaks exactly runs in with no extra push."],
       rules: ["cage.loud"],
     }),

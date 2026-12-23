@@ -55,7 +55,7 @@ import type { Wholes } from "./whole.ts";
 import { DAY_ONE, wholeOf, wholesIn } from "./whole.ts";
 import { unstanced } from "./skin/foe-acts.ts";
 import { everyDoorShut, everyoneLeaves, heldByTheBook, letOut, onEveryScreen, onEveryScreenLoose } from "./skin/leaving.ts";
-import { CAST_AIR, CAST_REACH } from "./skin/reach.ts";
+import { CAST_AIR, CAST_FEET, CAST_REACH, CAST_RIGHT } from "./skin/reach.ts";
 import { Theatre } from "./skin/site.tsx";
 import hisFace from "./skin/face.jpg?inline";
 import titleHall from "./skin/title-hall.jpg?url";
@@ -262,6 +262,11 @@ export const reachDrawn = (key: string): boolean => figureUrl(key, "idle") === n
 
 /** How far off the floor a thing that hops is in the air, in its own heights (skin/reach.ts `CAST_AIR`); 0 for one that does not. */
 export const figureAir = (key: string): number => CAST_AIR[key] ?? 0;
+
+/** How far right of its place in the row it is drawn at the most (skin/reach.ts `CAST_RIGHT`); as far as it reaches, where nobody has measured it. */
+export const figureRight = (key: string): number => CAST_RIGHT[key] ?? figureReach(key);
+/** How far right of the middle of all it is drawn with its feet are (skin/reach.ts `CAST_FEET`). */
+export const figureFeet = (key: string): number => CAST_FEET[key] ?? 0;
 
 export function figureReach(key: string): number {
   // Act 3's things the style painted before the pool named them stand in the 3D cast as figures of their own, so they are
@@ -961,11 +966,14 @@ export function smudgeIn(scene: Scene | undefined): "lens" | "standing" | "caged
 /** How tall it is drawn by a story picture's height. */
 const lensShare = (grown: number): number => 0.13 + 0.2 * grown;
 
+/** Where it begins across a picture whose upper left corner has his raised hand with the camera, which it lay over. */
+const LENS_LEFT: Readonly<Record<string, number | undefined>> = { "a2-close": 0.205 };
+
 /** SCP-3125 on his lens in a story picture's upper left corner, larger every day; nothing on a day it is not there. */
 function onHisLens(scene: Scene | undefined, view: View): string {
   if (scene === undefined || smudgeIn(scene) !== "lens") return "";
   const grown = lensGrown(scene.act, scene.day)!, tall = view.h * lensShare(grown);
-  return smudgeAt("smudge-lens", view.x + view.w * 0.03 + tall / 2, view.y + view.h * 0.04 + tall, tall, grown);
+  return smudgeAt("smudge-lens", view.x + view.w * (LENS_LEFT[scene.key] ?? 0.03) + tall / 2, view.y + view.h * 0.04 + tall, tall, grown);
 }
 
 /** SCP-3125 on his lens over a fight's picture, as far as it has `grown` (`lensGrown`), drawn to `size`. */
@@ -1077,8 +1085,17 @@ const STAGED: Readonly<Record<string, Staging>> = {
   "a3-end": { pose: "host", x: 0.27, others: [0.64, 0.87] },
 };
 
+/**
+ * How much of the room beside a painting narrower than its frame lies on its left, where that is not half. The lesson's last
+ * words and their SKIP stand at the head of its picture's middle, and on a phone lay over the lens he holds up there (2026-12-23).
+ */
+const ROOM_LEFT: Readonly<Record<string, number | undefined>> = { [ART.together]: 0.75 };
+
 /** The part of a page's painting a frame shows (framing.ts). */
-const viewOf = (key: string, size: Size): View => layIn(PLATE, size, PAGE_KEPT[key] ?? {});
+const viewOf = (key: string, size: Size): View => {
+  const view = layIn(PLATE, size, PAGE_KEPT[key] ?? {}), beside = view.w - PLATE.w, left = ROOM_LEFT[key];
+  return beside > 0 && left !== undefined ? { ...view, x: -beside * left } : view;
+};
 
 /** A page in the paintings' measure (`PLATE`), laid in its frame so that what it names stays in it, SCP-3125 on his lens over it. */
 const framed = (key: string, page: string): Drawn => (size) => {
