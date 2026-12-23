@@ -30,18 +30,20 @@ export const BARE: Flank = {
   eye: [1188, 168],
   skin: [0.80, 0.64, 0.62],
 };
-/** Her hold open to us, to the sky behind her and at the top: five bays of two storeys. Cut roughly out of her painted body, until that comes empty. */
-const HOLD = { floors: [330, 160], tops: [188, 20], box: { wide: 166, high: 70 } } as const, BAYS = [[1263, 193], [1022, 195], [793, 194], [551, 202], [305, 206]] as const;
+/** Her hold open to us, to the sky behind her and at the top: five bays of two storeys. Cut out of the painting of her whole body, until that comes empty. */
+const HOLD = { floors: [328, 162], tops: [187, 21], box: { wide: 166, high: 70 } } as const, BAYS = [[1258, 180], [1030, 199], [798, 188], [555, 213], [304, 206]] as const;
 export const OPEN: Flank = {
-  picture: 'bays-frame', w: 1736, h: 438,
-  lanes: [[1263, 377], [1022, 384], [793, 384], [551, 384], [305, 376]],
-  back: [[130, 56], [180, 40], [200, 22], [429, 20], [907, 20], [1364, 20], [1404, 29], [1520, 38], [1580, 48]],
-  hold: { x: 202, floor: 330, across: 5, up: 4, w: HOLD.box.wide, h: 78 },
-  skin: [0.80, 0.52, 0.50],
-  bays: { at: BAYS.map(([x, wide]) => bay({ x, wide, ...HOLD })), uprights: [[186, 24], [429, 20], [674, 20], [907, 20], [1143, 20], [1384, 24]].map(([x = 0, y = 0]) => ({ x, y })) },
+  picture: 'bays-frame', w: 1736, h: 474,
+  lanes: [[1258, 394], [1030, 398], [798, 398], [555, 398], [304, 392]],
+  back: [[130, 45], [180, 30], [205, 21], [427, 21], [911, 21], [1345, 21], [1400, 12], [1500, 18], [1560, 25]],
+  hold: { x: 202, floor: 328, across: 5, up: 4, w: HOLD.box.wide, h: 78 },
+  skin: [0.32, 0.21, 0.36],
+  bays: { at: BAYS.map(([x, wide]) => bay({ x, wide, ...HOLD })), uprights: [[187, 24], [427, 21], [686, 21], [911, 21], [1138, 21], [1366, 21]].map(([x = 0, y = 0]) => ({ x, y })) },
 };
+/** A window as low as a phone's: there she still lies in the body she had (asked for so, 2026-12-23). */
+const phone = typeof innerHeight === 'number' && innerHeight < 500;
 /** THE ONE LINE TO CHANGE for another flank. */
-export const FLANK: Flank = OPEN;
+export const FLANK: Flank = phone ? BARE : OPEN;
 /** How far the middle of her stands from the middle of the room a page gives her, for her length: lower, for her arms rise over her back, and a little to the right, for what the turn costs is written on the left. */
 export const SITS = { x: 0.036, y: (0.40 - FLANK.h / FLANK.w) / 2 + 0.034 };
 /** Whether a place so far from the middle of a container, in dots, is on it: below 1 it is, at any place of it that is seen and not only near its middle. */

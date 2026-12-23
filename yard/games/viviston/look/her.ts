@@ -45,7 +45,9 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   /** Her outline from her back to her belly, her openings with it. */
   const low = line.map((top, X) => { if (top === null) return null; for (let Y = F.h - 1; Y > top; Y--) if (dots[(Y * F.w + X) * 4 + 3]! > 128) return Y; return top; }), outline = new Path2D(); { const on = line.flatMap((top, X) => (top === null ? [] : [X])); for (const X of on) outline.lineTo(X, line[X]! + 1); for (const X of on.reverse()) outline.lineTo(X, low[X]! - 1); outline.closePath(); }
   herBack.from = () => (seen() ? ox + F.back[0]![0] * k + shift().x : -Infinity);
-  herBack.at = (x) => { if (!seen()) return null; const o = shift(), X = (x - ox - o.x) / k, Y = line[Math.round(X)]; return Y == null ? null : oy + Y * k + o.y; };
+  // Over an open bay there is nothing an arm could go over into: only on its upright.
+  const open = (X: number): boolean => F.bays !== undefined && F.bays.at.some(({ storeys: [, high] }) => Math.abs(X - high.x) < high.wide / 2);
+  herBack.at = (x) => { if (!seen()) return null; const o = shift(), X = (x - ox - o.x) / k, Y = open(X) ? null : line[Math.round(X)]; return Y == null ? null : oy + Y * k + o.y; };
 
   if (F.bays !== undefined) herBack.stands = true;
   herBack.belly = (x) => { if (!seen()) return null; const o = shift(), Y = low[Math.round((x - ox - o.x) / k)]; return Y == null ? null : oy + Y * k + o.y; };
@@ -217,6 +219,8 @@ function light(g: CanvasRenderingContext2D, her: HTMLImageElement): void {
   const over = (how: GlobalCompositeOperation, fill: CanvasGradient, ...stops: readonly (readonly [number, string])[]): void => { for (const [at, css] of stops) fill.addColorStop(at, css); g.globalCompositeOperation = how; g.fillStyle = fill; g.fillRect(0, 0, F.w, F.h); };
   g.drawImage(her, 0, 0, F.w, F.h);
   over('soft-light', g.createRadialGradient(F.w * 0.36, -40, 40, F.w * 0.36, -40, F.w * 0.66), [0, 'rgba(255,226,196,.80)'], [1, 'rgba(255,226,196,0)']);
+  // This painting has its own light, and her belly is pale.
+  if (F.bays !== undefined) { g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, F.w, F.h); g.drawImage(her, 0, 0, F.w, F.h); over('multiply', g.createLinearGradient(0, F.h * 0.4, 0, F.h), [0, '#ffffff'], [0.4, '#e4cdda'], [1, '#8a6480']); g.globalCompositeOperation = 'destination-in'; g.drawImage(her, 0, 0, F.w, F.h); return; }
   over('multiply', g.createLinearGradient(0, F.h * 0.42, 0, F.h), [0, '#ffffff'], [0.45, '#a07f98'], [1, '#2a1230']);
   over('multiply', g.createLinearGradient(F.w * 0.70, 0, F.w, F.h * 0.4), [0, '#ffffff'], [1, '#8a6f8c']);
   g.globalCompositeOperation = 'destination-in'; g.drawImage(her, 0, 0, F.w, F.h);
