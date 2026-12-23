@@ -286,3 +286,7 @@ test('a deck of every card, plain or drilled, can be played to the end, and ever
   const all = Object.keys(rules.ROAD.drilled)
   for (let seed = 1; seed < 13; seed++) play(seed, seed % 2 ? 'three' : 'behind', { deck: all.filter((_, i) => (i + seed) % 2).concat('shell', 'shell').map((id) => (seed % 4 > 1 ? rules.ROAD.drilled[id] : id)), parts: [], lights: 12, of: 12 }, (s) => { if (seed < 3) for (const k of rules.legal(s)) rules.step(s, k.key); rules.see(s) })
 })
+test('no two cards of a hand have the same uid, whatever draws in the middle of a turn', () => { // 23 December: the Boat Yard drew one with the uid of a card that lay there, and a press on it laid a Petition into a gun
+  const uids = (s) => assert.equal(new Set(s.hand.map((c) => c.uid)).size, s.hand.length, s.hand.map((c) => `${c.uid} ${c.id}`).join(', '))
+  for (let seed = 1; seed < 25; seed++) play(seed, 'three', { deck: ['barge', 'barge', 'fighters', 'bombers', 'castoff', 'castoff*', 'spotter', 'empty', 'shell', 'shell', 'petition', 'petition'], parts: ['boatyard'], lights: 12, of: 12 }, uids)
+})

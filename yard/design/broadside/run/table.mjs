@@ -19,8 +19,8 @@ export const ROADS = [
 ]
 /** No way through a chart passes more fights than this one after another, hard ones counted; and none passes two of these running. */
 export const RUNNING = { fights: 3, never: ['hard', 'works', 'quiet', 'wreck'] }
-/** An order on the chart that is taken back brings so many petitions. */
-export const TAKEN_BACK = { petitions: 1 }
+/** An order on the chart that is taken back brings so many petitions. (One until 23 December: quiet water answered it with a watch that was left over, and a fresh player called it almost nothing. Two take the day a card would be drilled in.) */
+export const TAKEN_BACK = { petitions: 2 }
 
 /** How many there are once the pool is whole. A trade is one of the picked fight's three plans. */
 export const POOLS = {
@@ -96,6 +96,10 @@ export const STOPS = {
   adrift: { name: 'Adrift', road: 'mile', at: 'hail', ship: 'tug', choices: { night: [{ districts: 2 }, { promise: 'prompt' }], line: [{ petition: 1 }, { ship: 'tug' }], past: [{}, {}] } },
   prompt: { name: 'The Prompt', road: 'mile', at: 'last', choices: { tell: [{ now: 'first' }, { order: 'old' }], place: [{}, {}] } },
 }
+/** While the road where a promise is kept is not built, its answer gives this instead: nothing that only another road can use. `chain`: kept before the last fight of the Harbor. An entry goes when its road is there. (A fresh player, 23 December: "not built yet" inside the Harbormaster's offer broke the spell, and talked him out of the boilers.) */
+export const UNTIL = { harbor: { fewer: 1 }, six: { chain: 'six' } }
+/** An answer as it stands today: [costs, gives]. */
+export const choice = (stop, id) => { const [costs, { promise, ...gives }] = STOPS[stop].choices[id]; return [costs, promise ? { ...gives, ...(UNTIL[promise] ?? { promise }) } : gives] }
 /** The small ship that stands for each name in the picked fight: Full Side, Six Sides, Her Shadow. */
 export const SHIPS = { tug: ['Tug', 'Tug', 'Tug'], fighters: ['Fighters', 'Fighters', 'Fighters'], third: ['Bombers', 'Decoy', 'Bombers'] }
 
@@ -106,10 +110,11 @@ const COSTS = {
   next: (how) => `The next fight: ${NEXT[how]}`, now: (how) => `This fight: ${NEXT[how]}`,
 }
 const GIVES = {
-  districts: (n) => `${many(n, 'district')} back`, goodwill: (n) => `${n} goodwill`, drill: () => 'One card drilled, and you say which', order: (r) => (r === 'old' ? 'An old card' : 'A rare card'), machine: () => 'A part',
+  districts: (n) => `${many(n, 'district')} back`, goodwill: (n) => `${n} goodwill`, drill: () => 'One card drilled, and you say which', order: (r) => (r === 'old' ? 'A rare card' : 'An uncommon card'), machine: () => 'A part',
   ship: (id) => `${{ tug: 'A Tug comes', fighters: 'Fighters come', third: 'A small ship comes' }[id]} along`, fewer: () => 'One of them fewer in the last fight',
-  promise: (id) => { const { road, at, gives } = PROMISES[id], what = Object.entries(gives).map(([v, x]) => GIVES[v](x).replace(/^(A|An|One) /, (a) => a.toLowerCase())); return `A promise, kept at the ${at} stop ${ROADS.find((q) => q.id === road).where}: ${what.join(', and ')}` }, desk: () => 'One card of the three, drilled, in the first hand', drawer: () => 'The last card the last captain learned',
+  promise: (id) => { const { road, at } = PROMISES[id]; return `A promise, kept at the ${at} stop ${ROADS.find((q) => q.id === road).where}: ${keeps(id)}` }, chain: (id) => `A promise, kept at the Chain: ${keeps(id)}`, desk: () => 'One card of the three, drilled, in the first hand', drawer: () => 'The last card the last captain learned',
 }
+const keeps = (id) => Object.entries(PROMISES[id].gives).map(([v, x]) => GIVES[v](x).replace(/^(A|An|One) /, (a) => a.toLowerCase())).join(', and ')
 const said = (verbs, what) => { const all = Object.entries(what).map(([v, x]) => verbs[v](x)); return all.length ? `${all.join('. ')}.` : 'Nothing.' }
 /** A choice, or a promise kept, as the page says it. */
 export const told = ([costs, gives]) => ({ costs: said(COSTS, costs), gives: said(GIVES, gives) })

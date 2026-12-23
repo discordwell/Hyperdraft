@@ -4,7 +4,7 @@
 // While she fights, the keys are the toy's own. Every number stands in table.mjs.
 import { chart as deal, on, ways } from './chart.mjs'
 import { dice } from './dice.mjs'
-import { FIGHT, HARD, WALL, DISTRICTS, LUCK, PAGES, POOLS, QUIET, REGULAR, ROADS, START, STOPS, TAKEN_BACK, WORKS, WRECK } from './table.mjs'
+import { choice, FIGHT, HARD, WALL, DISTRICTS, LUCK, PAGES, POOLS, PROMISES, QUIET, REGULAR, ROADS, START, STOPS, TAKEN_BACK, WORKS, WRECK } from './table.mjs'
 
 /** A saved road is opened again only by rules that write the same kind of state. */
 export const VERSION = 2
@@ -14,7 +14,7 @@ const without = (list, one) => { const i = list.indexOf(one); return i < 0 ? lis
 const count = (list, one) => list.filter((q) => q === one).length
 
 export function road(toy) {
-  const T = toy.ROAD, drilled = (id) => T.drilled[id] ?? id, seat = (id) => T.seats?.[id] ?? id
+  const T = toy.ROAD, drilled = (id) => T.drilled[id] ?? id, plain = (id) => Object.keys(T.drilled).find((q) => T.drilled[q] === id) ?? id, seat = (id) => T.seats?.[id] ?? id
   const isCard = (id) => !!toy.NAMES[id] && !T.parts[id], lineup = (id) => [...toy.LINEUPS, ...T.lineups].find((l) => l.id === id)
   /** What the toy, or else the road by the toy's own keys, can make a fight begin with. */
   const begins = [...new Set([...T.next, 'underWay', 'first'])]
@@ -98,7 +98,7 @@ export function road(toy) {
     desk(s, { offer, drawer }, { card }) { const id = card === 'drawer' ? drawer : offer[card]; if (id) gets(s, id) },
     fight(s, { offer }, { card }) { if (offer[card]) gets(s, offer[card]) },
     hard(s, { part, offer }, { card, part: takes }) { if (part && takes) bolt(s, part); if (offer[card]) gets(s, offer[card]) },
-    hail: answer, chain: answer,
+    hail: answer, chain(s, here, want) { if (want.kept !== false) for (const { ship } of here.kept ?? []) gets(s, ship); answer(s, here, want) },
     wreck(s, { finds }, { keep = {} }) { for (const [i, f] of finds.entries()) if (keep[i]) { if (f.card) gets(s, f.card); else if (f.part) bolt(s, f.part); else mend(s, WRECK.spares) } },
     quiet(s, here, { does = [] }) { for (const d of does) { const [what, id] = d.split(':'); if (what === 'mend') mend(s, QUIET.mend.districts); else if (what === 'answer') s.deck = without(s.deck, 'petition'); else drill(s, id) } },
     works(s, { stock, way, strike }, { buys = [], way: learns, strike: out }) {
@@ -109,13 +109,14 @@ export function road(toy) {
   }
   function answer(s, { hail, part, card }, want) {
     if (!want.answer) return
-    const [costs, gives] = STOPS[hail].choices[want.answer]
+    const [costs, gives] = choice(hail, want.answer)
     s.districts -= costs.districts ?? 0; s.goodwill -= costs.goodwill ?? 0; petitions(s, costs.petition ?? 0)
     for (const how of [costs.next, costs.now]) if (how) s.next = [...s.next, how]
     mend(s, gives.districts ?? 0); s.goodwill += gives.goodwill ?? 0
     if (want.gift !== false) { if (gives.ship) gets(s, T.ships[gives.ship]); if (gives.order) gets(s, card); if (gives.machine) bolt(s, part) }
     if (gives.drill && want.drill) drill(s, want.drill)
-    if (gives.promise) s.promises = [...s.promises, gives.promise]
+    for (const id of [gives.promise, gives.chain]) if (id) s.promises = [...s.promises, id]
+    if (gives.fewer) s.fewer = gives.fewer
   }
   /** What she is once she has sailed from here: his answer done, and the order that was taken back paid for. */
   function then(s) {
@@ -131,14 +132,15 @@ export function road(toy) {
   /** An answer of a hail or at the chain: null where the toy cannot do what it asks for or gives, else whether she can pay it. */
   function answers(s) {
     const { hail, part, card } = s.here
-    return Object.entries(STOPS[hail].choices).map(([id, [costs, gives]]) => {
+    return Object.keys(STOPS[hail].choices).map((id) => {
+      const [costs, gives] = choice(hail, id)
       if ([costs.next, costs.now].some((how) => how && !begins.includes(how)) || (gives.machine && !part) || (gives.order && !card) || (gives.drill && !canDrill(s).length)) return null
       return { id, costs, gives, can: (costs.districts ?? 0) < s.districts && (costs.goodwill ?? 0) <= s.goodwill }
     }).filter(Boolean)
   }
   /** What comes with the answer he points at and can be left, as whatever has a drawback can: { card } or { part }, or null. `want.gift` false leaves it, and the rest of the answer stands. */
   function gift(s) {
-    const [, gives] = STOPS[s.here?.hail]?.choices[s.want.answer] ?? [, {}]
+    const [, gives] = s.here?.hail && s.want.answer ? choice(s.here.hail, s.want.answer) : [, {}]
     return gives.ship ? { card: T.ships[gives.ship], what: 'ship' } : gives.order ? { card: s.here.card, what: 'order' } : gives.machine ? { part: s.here.part, what: 'machine' } : null
   }
   const watches = (does) => does.reduce((n, d) => n + QUIET[d.split(':')[0]].watches, 0)
@@ -147,7 +149,7 @@ export function road(toy) {
     const { kind } = stopAt(s), w = s.want, t = then(s)
     if (crowded(t)) return 'off'
     if (['desk', 'fight', 'hard'].includes(kind) && w.card === undefined) return 'card'
-    if (['hail', 'chain'].includes(kind)) { if (!w.answer) return 'answer'; if (STOPS[s.here.hail].choices[w.answer][1].drill && !w.drill) return 'drill' }
+    if (['hail', 'chain'].includes(kind)) { if (!w.answer) return 'answer'; if (choice(s.here.hail, w.answer)[1].drill && !w.drill) return 'drill' }
     if (kind === 'wreck' && s.here.finds.slice(0, s.here.shown).some((_, i) => w.keep?.[i] === undefined)) return 'keep'
     return course(s).set ? null : 'course'
   }
@@ -160,7 +162,8 @@ export function road(toy) {
     if (['hail', 'chain'].includes(kind)) {
       for (const a of answers(s)) if (a.can) add(`answer:${a.id}`, { answer: a.id, gift: undefined, drill: undefined, off: [] })
       if (gift(s)) { add('gift:take', { gift: true }); add('gift:leave', { gift: false, off: [] }) }
-      if (w.answer && STOPS[h.hail].choices[w.answer][1].drill) for (const id of canDrill(s)) add(`drill:${id}`, { drill: id })
+      if (h.kept?.length) { add('kept:take', { kept: true }); add('kept:leave', { kept: false }) }
+      if (w.answer && choice(h.hail, w.answer)[1].drill) for (const id of canDrill(s)) add(`drill:${id}`, { drill: id })
     }
     if (kind === 'wreck') {
       for (let i = 0; i < h.shown; i++) for (const yes of [true, false]) add(`${yes ? 'keep' : 'leave'}:${i}`, { keep: { ...w.keep, [i]: yes }, off: [] })
@@ -191,7 +194,11 @@ export function road(toy) {
     const stop = stopAt(s), die = dice(s.seed, 'stop', s.at, s.way.at(-1)); s.want = {}; s.here = null; s.place = 'stop'
     if (stop.kind === 'fight' || stop.kind === 'hard') return fights(s, stop.id)
     if (stop.kind === 'hail') s.here = { hail: stop.hail, part: parts(s, die)[0] ?? null, card: draw(s, die, TRADES, { odds: { seldom: 1 } }) }
-    if (stop.kind === 'chain') s.here = { hail: 'chain', card: draw(s, die, TRADES, { odds: { seldom: 1 } }) }
+    if (stop.kind === 'chain') { // the last fight is all that is left: her card is one of the trade she has most of, drilled, and what was promised her comes now
+      const many = TRADES.map((t) => s.deck.filter((id) => T.cards[plain(id)]?.[0] === t).length), kept = s.promises.filter((id) => PROMISES[id].road !== H.id)
+      s.here = { hail: 'chain', card: drilled(draw(s, die, [many.indexOf(Math.max(...many))], { odds: { seldom: 1 } })), kept: kept.map((id) => ({ id, ship: T.ships[PROMISES[id].gives.ship], districts: Math.min(s.of - s.districts, PROMISES[id].gives.districts ?? 0) })) }
+      for (const { districts } of s.here.kept) mend(s, districts); s.promises = s.promises.filter((id) => !kept.includes(id))
+    }
     if (stop.kind === 'quiet') s.here = {}
     if (stop.kind === 'wreck') {
       const finds = [], had = (k) => finds.map((f) => f[k]).filter(Boolean)
@@ -204,7 +211,8 @@ export function road(toy) {
     let f = toy.start(seedOf(s), id, s.hard, { deck: s.deck, parts: [...s.parts, ...s.ways.filter((w) => !isCard(w))], lights: s.districts, of: s.of, taken: s.taken, next: s.next.filter((how) => T.next.includes(how)) })
     const by = { underWay: () => toy.legal(f).find((k) => k.to?.wheel)?.key, first: () => 'end' }
     for (const how of s.next) if (!T.next.includes(how) && !toy.over(f)) { const key = by[how]?.(); if (key) f = toy.step(f, key).state }
-    s.taken = []; s.next = []; s.met = {}; s.place = 'fight'; s.fighting = id; meets(s, f); if (toy.over(f)) fought(s) // a harder start can be the end of her
+    if (s.fewer) for (const list of ['late', 'due']) if (f[list]?.length) f = { ...f, [list]: f[list].slice(s.fewer) } // whoever would have come next stays away
+    s.taken = []; s.next = []; s.fewer = 0; s.met = {}; s.place = 'fight'; s.fighting = id; meets(s, f); if (toy.over(f)) fought(s) // a harder start can be the end of her
   }
   /** The fight as it stands now, and everybody who has come to it. */
   function meets(s, f) { const met = { ...s.met }; for (const q of toy.see(f).foes) met[q.id] ??= q.hullMax ?? q.hull; s.met = met; s.fight = f }
@@ -226,7 +234,7 @@ export function road(toy) {
   /** drawer: the last card the last captain learned. people: who is aboard already. */
   function start(seed, hard = 'hard', { drawer = null, people = 0 } = {}) {
     const deck = [...(toy.VOYAGE?.deck ?? Object.values(toy.DECKS)[0])], of = DISTRICTS[hard][HARBOR]
-    const s = { v: VERSION, seed, hard, place: 'stop', at: 0, way: [], ordered: null, chart: charted(seed), here: null, want: {}, deck, parts: [], ways: [], districts: of, of, goodwill: START.goodwill, people, luck: LUCK.old.start, promises: [], struck: 0, next: [], taken: [], met: {}, fight: null, fighting: null, log: [], learned: null, end: null }
+    const s = { v: VERSION, seed, hard, place: 'stop', at: 0, way: [], ordered: null, chart: charted(seed), here: null, want: {}, deck, parts: [], ways: [], districts: of, of, goodwill: START.goodwill, people, luck: LUCK.old.start, promises: [], struck: 0, next: [], fewer: 0, taken: [], met: {}, fight: null, fighting: null, log: [], learned: null, end: null }
     const die = dice(seed, 'desk'), { offer: laid } = START
     s.here = { offer: offer(s, die, laid), drawer: drawer && isCard(drawer) ? drawer : null }
     return s
@@ -270,7 +278,7 @@ export function road(toy) {
   function opens(s) {
     try {
       if (s.v !== VERSION) return 'rules'
-      const cards = [...s.deck, ...s.taken, ...(s.here?.offer ?? []), ...(s.here?.finds ?? []).map((f) => f.card), s.here?.card, s.here?.drawer].filter(Boolean), rows = s.chart.rows.flat()
+      const cards = [...s.deck, ...s.taken, ...(s.here?.offer ?? []), ...(s.here?.finds ?? []).map((f) => f.card), s.here?.card, s.here?.drawer, ...(s.here?.kept ?? []).map((q) => q.ship)].filter(Boolean), rows = s.chart.rows.flat()
       if (cards.some((id) => !toy.NAMES[id])) return 'cards'
       if ([...s.parts, ...rows.map((q) => q.part), ...(s.here?.stock ?? []).map((q) => q.id)].some((id) => id && !T.parts[id]) || [...s.ways, ...rows.map((q) => q.way)].some((id) => id && !T.ways.includes(id))) return 'parts'
       if ([...rows.map((q) => q.id), s.chart.last].some((id) => id && !lineup(id))) return 'fights'

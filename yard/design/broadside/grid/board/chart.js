@@ -98,9 +98,9 @@ export function chart({ R, cam, space, ship, her }, { rows, calm = false, phone 
   const aim = () => space.aim(cam, eye.x, eye.z, Math.max(1500, eye.far * 0.44), { far: 0.3, w: W, h: H, px: 1 })
   /** free: the part of the page the chart has, in pixels: left, top, right, bottom. columns: the first and the last that have to be seen. */
   function fit(free, columns = [0, rows + 2]) { R.getSize(size); W = size.x; H = size.y; box = free; span = columns; eye = whole(); stand(eye); aim(); stale = true }
-  const put = (x, z, turn) => ship.pose(her, { x, z, turn })
+  const put = (x, z, turn) => ship.pose(her, { x, z, turn }), moves = () => !!(goes || from || turns)
   const self = {
-    fit, px: (at, lane, x = 0) => { const [a, z] = place(at, lane); return px([a + x, z]) }, get gone() { return gone }, get still() { return !goes && !from && !turns },
+    fit, px: (at, lane, x = 0) => { const [a, z] = place(at, lane); return px([a + x, z]) }, get gone() { return gone }, get still() { return !stale && !moves() },
     /** A picture for a card is taken meanwhile: everybody who is put away for the chart is there again as long as that takes. */
     apart(f) { for (const o of away) o.visible = true; try { return f() } finally { for (const o of away) o.visible = false; stale = true } },
     /** The crack between two stops on the page, in pixels. bow: only from there on, for she lies over the beginning of it. */
@@ -116,7 +116,7 @@ export function chart({ R, cam, space, ship, her }, { rows, calm = false, phone 
     /** Whatever goes on is over. */
     now() { from = null; t0 = null; if (goes) { const [x, z] = goes.b; put(x, z, goes.turn); goes = null } if (turns) { put(turns.x, turns.z, turns.from + turns.by); turns = null } stand(eye); aim(); stale = true },
     frame(dt, time) {
-      if (self.still && !stale) return; stale = !self.still; swell += Math.min(dt, 0.1)
+      if (self.still) return; stale = moves(); swell += Math.min(dt, 0.1)
       clock = time; if (from) { t0 ??= clock; const q = (clock - t0) / NEARS, k = slowly(q); stand({ x: lerp(from.x, eye.x, k), z: lerp(from.z, eye.z, k), far: from.far * (eye.far / from.far) ** k }); if (q >= 1) { from = null; t0 = null; stand(eye) } aim() }
       if (goes) { goes.t0 ??= clock; const q = clamp((clock - goes.t0) / goes.seconds), k = slowly(q) * 0.55 + smooth(0, 1, q) * 0.45, [a, b] = [goes.a, goes.b], way = Math.atan2(b[1] - a[1], b[0] - a[0]); put(lerp(a[0], b[0], k), lerp(a[1], b[1], k), goes.from + wrap(way - goes.from) * smooth(0, 0.25, q) + wrap(goes.turn - way) * smooth(0.8, 1, q)); if (q >= 1) goes = null }
       if (turns) { turns.t0 ??= clock; const q = clamp((clock - turns.t0) / 0.9); put(turns.x, turns.z, turns.from + turns.by * slowly(q)); if (q >= 1) turns = null }

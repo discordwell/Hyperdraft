@@ -35,25 +35,25 @@ export const PEOPLE = given.said
 export const WHERE = given.where.paragraphs.map(({ title, text }) => ({ title, text: text.replace('timer is 0', 'timer says now') }))
 /** (A player, 2026-12-23: the first page says "no loss" on a loaded gun, and Hard lets some of it through. So it says for which of the two it holds.) */
 export const LESSONS = given.lessons.map((l, i) => (i ? l : { ...l, answer: `${l.answer} On Regular it stops the whole hit, on Hard 1 of it.` }))
-/** The road's more cards: names and texts are mine (2026-12-22) until the lead gives others; pic is a picture that is there already, until the artist has one. */
+/** The road's more cards: names and texts are mine (2026-12-22) until the lead gives others; pic is its picture in ../pieces/cards.js. */
 const more = (name, tone, pic, text, goes = 'In an open gun', rest = {}) => ({ name, text, goes, tone, pic, ...rest })
 const MORE = {
-  allfive: more('All Five', RED, 'allHands', 'Counts 1, or 3 while all five guns of its side are loaded.'),
-  follow: more('Follow On', RED, 'echo', 'Counts 1. Costs no order on a side with three loaded guns.', undefined, { short: 'Follow' }),
-  runon: more('Straight Through', RED, 'doubleCharge', 'Counts 1. Its shot loses nothing in what it wrecks.', undefined, { short: 'Through' }),
-  reload: more('Quick Hands', RED, 'drill', 'Counts 1. When its side fires, those guns can be loaded again at once.', undefined, { short: 'Quick' }),
-  weight: more('Her Whole Weight', GOLD, 'longRoll', 'Counts as much as the rest of its side. Once a fight.', undefined, { short: 'Weight' }),
-  castoff: more('Boats Away', BLUE, 'volunteers', 'Costs no order. Draw a card for each small ship out. Small ships cost no order this turn.', 'On her'),
+  allfive: more('All Five', RED, 'allFive', 'Counts 1, or 3 while all five guns of its side are loaded.'),
+  follow: more('Follow On', RED, 'followOn', 'Counts 1. Costs no order on a side with three loaded guns.', undefined, { short: 'Follow' }),
+  runon: more('Straight Through', RED, 'through', 'Counts 1. Its shot loses nothing in what it wrecks.', undefined, { short: 'Through' }),
+  reload: more('Quick Hands', RED, 'quickHands', 'Counts 1. When its side fires, those guns can be loaded again at once.', undefined, { short: 'Quick' }),
+  weight: more('Her Whole Weight', GOLD, 'wholeWeight', 'Counts as much as the rest of its side. Once a fight.', undefined, { short: 'Weight' }),
+  castoff: more('Boats Away', BLUE, 'boatsAway', 'Costs no order. Draw a card for each small ship out. Small ships cost no order this turn.', 'On her'),
   convoy: more('Convoy', RED, 'escort', 'Counts 1, and 1 more for each small ship out.'),
   spotter: more('Spotter', BLUE, 'spotter', 'Costs no order. Sits on a foe: for each small ship out, 1 less wrecks it. Comes home.', 'On a foe'),
-  empty: more('Empty Boat', BLUE, 'beacon', 'Nobody is aboard. Hits a foe for 1 at once, and 2 more for each small ship out. It is lost.', 'On a foe'),
-  allboats: more('All Boats', GOLD, 'bombers', 'Every small ship out hits one foe for 3, all together. Once a fight.', 'On a foe'),
-  plate: more('Old Plate', GREEN, 'shutter', 'Takes three hits. Counts 1, and 2 more for each hit it has taken.', undefined, { short: 'Plate' }),
+  empty: more('Empty Boat', BLUE, 'emptyBoat', 'Nobody is aboard. Hits a foe for 1 at once, and 2 more for each small ship out. It is lost.', 'On a foe'),
+  allboats: more('All Boats', GOLD, 'allTogether', 'Every small ship out hits one foe for 3, all together. Once a fight.', 'On a foe'),
+  plate: more('Old Plate', GREEN, 'oldPlate', 'Takes three hits. Counts 1, and 2 more for each hit it has taken.', undefined, { short: 'Plate' }),
   putback: more('Back in Place', VIOLET, 'volunteers', 'Costs no order. The last card knocked out comes back to your hand.', 'On her'),
-  gap: more('Fill the Gap', RED, 'scattershot', 'Counts 1, or 3 in a gun where a card was knocked out.', undefined, { short: 'Gap' }),
-  word: more('Last Word', RED, 'returnFire', 'Counts 1. When it is knocked out, it fires for the number of its side.', undefined, { short: 'Word' }),
-  reckon: more('Reckoning', RED, 'alarmBell', 'Counts 1, this turn too, and 3 more for each card knocked out last turn.'),
-  pays: more('Everybody Pays', VIOLET, 'trapdoor', 'This turn, whoever hits you is hit for 5. Once a fight.', 'On her'),
+  gap: more('Fill the Gap', RED, 'fillsTheGap', 'Counts 1, or 3 in a gun where a card was knocked out.', undefined, { short: 'Gap' }),
+  word: more('Last Word', RED, 'lastWord', 'Counts 1. When it is knocked out, it fires for the number of its side.', undefined, { short: 'Word' }),
+  reckon: more('Reckoning', RED, 'reckoning', 'Counts 1, this turn too, and 3 more for each card knocked out last turn.'),
+  pays: more('Everybody Pays', VIOLET, 'everybodyPays', 'This turn, whoever hits you is hit for 5. Once a fight.', 'On her'),
 }
 export const WORDS = {
   title: given.title, hull: 'districts', hullOne: 'district', size: true, first: given.first, offer: 'Two of one card, or none. You hold both when the next fight begins.', // the lead's words for Six Sides, 2026-12-22
@@ -119,7 +119,7 @@ export const WORDS = {
     torpedo: ['the side it left.', 'the side it left, and runs on through a wreck.'],
     tow: ['a foe beside you one or two guns along, either way.', 'a foe beside you one or two guns along, either way, or one ahead or astern round to a side.'],
   }),
-  parts: Object.fromEntries(Object.entries({ battery: 'endGuns', passage: 'crossPassage', deck: 'flightDeck', magazine: 'bellows', anchor: 'anchor', fires: 'secondEngine' }).map(([id, was]) => [id, { name: given.parts[was].name, pic: was, text: SITS[id] ?? given.parts[was].text }]).concat(Object.entries({ ironbow: ['Iron Bow', 'ironBow'], doors: ['Blast Doors', 'returnFire'], mast: ['Signal Mast', 'beacon'], gallery: ['Long Gallery', 'breech'], bench: ['Workshop', 'crew'], boatyard: ['Boat Yard', 'slipway'] }).map(([id, [name, pic]]) => [id, { name, pic, text: SITS[id] }]))), // the last six are mine (2026-12-23) until the lead gives others
+  parts: Object.fromEntries(Object.entries({ battery: 'endGuns', passage: 'crossPassage', deck: 'flightDeck', magazine: 'bellows', anchor: 'anchor', fires: 'secondEngine' }).map(([id, was]) => [id, { name: given.parts[was].name, pic: was, text: SITS[id] ?? given.parts[was].text }]).concat(Object.entries({ ironbow: ['Iron Bow', 'ironBow'], doors: ['Blast Doors', 'returnFire'], mast: ['Signal Mast', 'signalMast'], gallery: ['Long Gallery', 'longRoll'], bench: ['Workshop', 'workshop'], boatyard: ['Boat Yard', 'slipway'] }).map(([id, [name, pic]]) => [id, { name, pic, text: SITS[id] }]))), // the last six are mine (2026-12-23) until the lead gives others
   seat,
   kinds: {
     her: { name: 'She', text: 'Five guns a side. None at her ends.' },

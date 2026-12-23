@@ -3,7 +3,7 @@
 For the run of *Slow Ahead* ([`run.md`](run.md)), 2026-12-22. The first and the last stop of each road, and six who hail her on the way.
 Voices and tone are the bible's ([`bible.md`](bible.md), chapters 3 and 4): the captain is never heard, so an answer is an order. The words belong to no fight; where a small ship is only "a small ship", it is Bombers in Full Side and Her Shadow and the Decoy in Six Sides.
 
-Prices and gains stand in `STOPS` and `PROMISES` of [`run/table.mjs`](../../../../yard/design/broadside/run/table.mjs), word for word as here; the test compares them. One answer of each stop always costs nothing, and whoever wants to come along can be told no. Five of them promise something, and it is kept.
+Prices and gains stand in `STOPS` and `PROMISES` of [`run/table.mjs`](../../../../yard/design/broadside/run/table.mjs), word for word as here; the test compares them. One answer of each stop always costs nothing, and whoever wants to come along can be told no. Five of them promise something, and it is kept. While the road where a promise is kept is not built, the page gives something in the Harbor instead (`UNTIL`): the boilers keep one of them out of the last fight, and the six come to the Chain.
 
 | Promise | Made at | Kept |
 |---|---|---|
@@ -86,6 +86,8 @@ A grain ship and a ferry lie across the way out with their bows locked. There is
 
 *The last stop of the Harbor, before its last fight.*
 
+**If you turned for the six,** and as long as the Last Mile is not built: the tug lies at the chain ahead of you, with the six made fast behind her, the coat hook last. "You turned for us. Where do you want us?" *Gives: A Tug comes along. 3 districts back.*
+
 A chain lies across the way out. There is a house on the middle link, with a fence around it, and smoke coming out of the chimney. Everything that floats has made fast to it. A mile behind the house the way out ends in ice. It shut in the night. The Harbormaster stands at her gate in a coat and slippers.
 
 > **The Harbormaster:** "You're taking the heat out of my children's stove."
@@ -95,7 +97,7 @@ A chain lies across the way out. There is a house on the middle link, with a fen
 | Your order | Costs | Gives | And then |
 |---|---|---|---|
 | **Send them the boilers of two districts** | 2 districts. | A promise, kept at the first stop in the Cracks: Fighters come along, and 20 goodwill. | Sabine: "Kiln End and the Nurseries say they can sit three to a blanket. The boilers are going over now." |
-| **Ask her what she would do** | This fight: they go first. | A rare card. | "I'd have asked us first." Then she tells you what else, and it is good advice. The boats use the time. |
+| **Ask her what she would do** | This fight: they go first. | An uncommon card. | "I'd have asked us first." Then she tells you what else, and it is good advice. The boats use the time. |
 | **Go on** | Nothing. | Nothing. | At the house, somebody takes in the washing. |
 
 *When it is won.* She turns her side to the ice, and on every gun the needle goes round to forty. She fires everything she has at something that isn't an enemy. Nothing happens. People have begun to talk again when the deck starts to hum. A crack runs along the wall, faster than any boat, and it stands open. A street comes loose and turns slowly in the gap, with all its doors locked. Far down in her three more engines have turned over.
@@ -120,8 +122,8 @@ Behind her lies the lane, black and as wide as she is. On both sides the ice is 
 
 | Your order | Costs | Gives | And then |
 |---|---|---|---|
-| **Go slow, so that it stays open** | The next fight: one more of them, already astern. | A promise, kept at the first stop on the Last Mile: an old card. | By evening the one who was rowing has caught up. So has somebody who wasn't rowing. |
-| **Give them a line, all thirty** | 1 district. | A rare card. | West Ferry has thirty ropes on its railings and can't open a door. Kit: "They were arguing about which end of you was the front. One of them used to be a pilot." |
+| **Go slow, so that it stays open** | The next fight: one more of them, already astern. | A promise, kept at the first stop on the Last Mile: a rare card. | By evening the one who was rowing has caught up. So has somebody who wasn't rowing. |
+| **Give them a line, all thirty** | 1 district. | An uncommon card. | West Ferry has thirty ropes on its railings and can't open a door. Kit: "They were arguing about which end of you was the front. One of them used to be a pilot." |
 | **Go on as we are** | Nothing. | Nothing. | In the morning the ice is shut behind her. Kit saw them back as far as the harbor, and counted them in. |
 
 ## 7. By Hand
@@ -187,7 +189,7 @@ The way runs between two floes, each as large as a county, and it is getting nar
 
 **If you let the six cross:** six tugs come up the lane from astern, and none of them is small. The last still has an anchor the size of a coat hook. "You turned for us. It took us all winter to catch you up." *Gives: A Tug comes along. 3 districts back.*
 
-**If you went slow for the thirty:** the thirty boats are four hundred now. They came by the lane, and they have a school with them. "We found this in the ice. It's addressed to you." *Gives: An old card.*
+**If you went slow for the thirty:** the thirty boats are four hundred now. They came by the lane, and they have a school with them. "We found this in the ice. It's addressed to you." *Gives: A rare card.*
 
 The ice here is swept into two banks that still show the broom. A mooring buoy has fresh paint and a coiled line on it. A board beside it says RESERVED, and a date, and under the date "not yet", once a year. The board is taller than a house.
 
@@ -237,7 +239,7 @@ The last wall is ahead. Seven small ships lie before it in one line, evenly spac
 
 | Your order | Costs | Gives | And then |
 |---|---|---|---|
-| **Signal: we stopped for water, and it was warm** | This fight: they go first. | An old card. | "We always thought it was something we had done." She has kept an order of yours, in case it was wanted. She sends it over, and then she opens fire. |
+| **Signal: we stopped for water, and it was warm** | This fight: they go first. | A rare card. | "We always thought it was something we had done." She has kept an order of yours, in case it was wanted. She sends it over, and then she opens fire. |
 | **Take the place in the line** | Nothing. | Nothing. | They let you come. Then the doors open, all in the same second. |
 
 *When it is won.* Teo plays the one pipe first, twice, so that whoever is behind the wall can step back. Then she turns her side to it, and the needles go round to forty. Behind the ice are stairs, and chimneys, and washing lines. It is the harbor, from the back. Some children are standing on the lowest step, each with one red ear. Sabine reads twenty-four names, and has twenty-four answers.
