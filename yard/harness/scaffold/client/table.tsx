@@ -10,6 +10,7 @@ import type { HandLay } from "../../../packages/shell/src/ui/hand/lay.ts";
 import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { marksOf } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { game } from "../content/index.ts";
+import { art } from "./art.tsx";
 import type { Count } from "./engine.tsx";
 import { glyphs, wordGlyph } from "./glyphs.tsx";
 import { glyphOf, spokenText, terms } from "./pack.tsx";
@@ -239,6 +240,8 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, c
 export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number = c.uid ?? 0): CardFace {
   const { word, plus } = c.tierMark;
   const text = spokenText(c.card, plus > 0 ? 1 : 0, c.text);
+  // Its own picture once the art table has one (art.tsx `FINALS`), and until then what it does, as a sign.
+  const picture = art.picture(`card/${c.card}`) === null ? null : `card/${c.card}`;
   return {
     uid,
     title: word !== null ? cardLabel(c) : `${c.name}${"+".repeat(Math.max(0, plus - 1))}`,
@@ -246,7 +249,7 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
     marks: marksOf(text, MARKS),
     kind: c.type,
     rarity: c.rarity,
-    art: null,
+    art: picture,
     glyph: glyphOf(c.card, plus > 0 ? 1 : 0),
     cost: c.cost,
     upgraded: plus > 0,
