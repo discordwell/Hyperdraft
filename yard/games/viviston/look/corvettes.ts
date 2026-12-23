@@ -3,6 +3,7 @@ import type { Spot } from '../client/fight/arms-types.ts';
 import type { Hull, Hulls } from '../client/fight/hulls-types.ts';
 import { reaches } from '../client/fight/quill.ts';
 import { clamp, hash, picture, url } from './art.ts';
+import { lights } from './light.ts';
 import { leftOf, paintShip, paintWreck, type Stands, turnedBy } from './hull.ts';
 import { type Parting, parts, SINKS } from './parting.ts';
 import { forPage, isBeaten, isPainted, type P, PICTURES, type Ship, shipOf } from './ships.ts';
@@ -16,12 +17,12 @@ const soft = (a: number, b: number, t: number): number => { const k = clamp((t -
 export async function corvettesOn(over: HTMLCanvasElement, all: Hulls): Promise<Hulls> {
   const names = ['fire', ...PICTURES], got = await Promise.all(names.map(picture)), had = new Map(names.map((n, i) => [n, got[i]!])), art = (name: string): HTMLImageElement => had.get(name)!, g = over.getContext('2d')!;
   const room = new Map<string, number>(), born = new Map<string, Parting>(), seen = new Map<string, Hull>(), which = new Map<string, number>(), near = new Map<string, number>(), jaws = new Map<string, number>(), stowed = new Map<string, number>(), since = new Map<string, { readonly t: number; readonly from: Spot | null }>(); let parting: Parting[] = [], d = 1, shown = false, last = 0, clock = 0;
-  const mine = (q: Hull): boolean => isPainted(q.kind) && q.ghost !== true;
+  const glow = lights(), mine = (q: Hull): boolean => isPainted(q.kind) && q.ghost !== true;
   // No two beside one another are the same.
   const ship = (q: Hull): Ship => { let n = which.get(q.id); if (n === undefined) which.set(q.id, (n = which.size)); return shipOf(q.kind, n)!; };
   /** How large a flame is behind its engine, for how high the engine is. A ship is a little smaller where the next one stands close: its fires end before the numbers of that one (asked for so, 2026-12-23). */
   const FLAME = 0.8, wanted = (q: Hull): number => { const { w, long } = ship(q); return (q.r * (long.far + (long.held - long.far) * (near.get(q.id) ?? 0))) / w; }, stern = (q: Hull): number => { const s = ship(q); return Math.max(...s.fires.map(([x, , high]) => x - s.mid[0] + FLAME * high)); };
-  const size = (q: Hull): number => wanted(q) * (room.get(q.id) ?? 1), turned = (q: Hull): number => (ship(q).great?.turn ?? TURN) - 0.06 * (near.get(q.id) ?? 0) + /* so much weight tips slowly */ (ship(q).great === undefined ? 1 : 0.5) * q.lean;
+  const size = (q: Hull): number => wanted(q) * (room.get(q.id) ?? 1), turned = (q: Hull): number => (ship(q).great?.turn ?? ship(q).turn ?? TURN) - 0.06 * (near.get(q.id) ?? 0) + /* so much weight tips slowly */ (ship(q).great === undefined ? 1 : 0.5) * q.lean;
   const put = (q: Hull, [x, y]: readonly [number, number]): Spot => { const s = ship(q), k = size(q), a = (x - s.mid[0]) * k, b = (y - s.mid[1]) * k, c = Math.cos(turned(q)), z = Math.sin(turned(q)); return { x: q.at.x + a * c - b * z, y: q.at.y + a * z + b * c }; };
   /** A place of the page in the dots of its picture. */
   const own = (q: Hull, p: Spot): P => { const s = ship(q), k = size(q), x = p.x - q.at.x, y = p.y - q.at.y, c = Math.cos(turned(q)), z = Math.sin(turned(q)); return [s.mid[0] + (x * c + y * z) / k, s.mid[1] + (y * c - x * z) / k]; };
@@ -54,12 +55,13 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls): Promise<
     const s = ship(q), comes = calm ? 1 : clamp((now - (since.get(q.id)?.t ?? -9)) / OUT), large = (q.blow?.p.large ?? 1) * (0.3 + 0.7 * soft(0, 1, comes)), /* a great one hangs half in the dark, and comes out of it as it comes in or strikes */ dark = s.great === undefined ? (q.blow?.p.dark ?? 0) : s.great.dark + (0.97 - s.great.dark) * soft(0, 0.42, q.far ?? 0) - 0.42 * soft(1, 1.14, large), k = size(q) * large, tip = put(q, s.bow), hold = near.get(q.id) ?? 0, open = jaws.get(q.id) ?? 0, shy = calm ? 0 : hold * 1.6 * Math.sin(now * 31 + q.r), buckled = 0.09 * hold + 0.10 * clamp(q.squeezed ?? 0), thin = 1 - 0.22 * clamp(q.squeezed ?? 0);
     g.setTransform(d, 0, 0, d, (tip.x + shy) * d, tip.y * d); g.rotate(turned(q)); g.scale(k, k * thin); g.translate(-s.bow[0], -s.bow[1]); g.globalAlpha = q.alpha;
     // Its way is seen behind it: thin violet, and a small hard fire.
-    const clear = q.free === undefined ? Infinity : (q.free - 6) / k / Math.cos(turned(q)) + s.mid[0], fire = art('fire');
+    const clear = q.free === undefined ? Infinity : (q.free - 6) / k / Math.cos(turned(q)) + s.mid[0], fire = art(s.flame ?? 'fire');
     // In the dark there is no fire: it only falls.
     if (hold < 0.9 && (dark < 0.02 || s.great !== undefined)) for (const [x, y, high] of s.fires) { const long = Math.min((620 * s.w) / 1185, clear - x - high); if (long < high) continue; const way = g.createLinearGradient(x + high, 0, x + high + long, 0), half = high / 9; way.addColorStop(0, `rgba(150,96,160,${0.55 * (1 - hold)})`); way.addColorStop(1, 'rgba(110,60,130,0)'); g.fillStyle = way; g.beginPath(); g.moveTo(x + 0.7 * high, y - half); g.lineTo(x + high + long, y - 1); g.lineTo(x + high + long, y + 1); g.lineTo(x + 0.7 * high, y + half); g.fill(); }
     if (dark < 0.02 || s.great !== undefined) s.fires.forEach(([x, y, high], i) => { const f = (calm ? 1 : 0.9 + 0.16 * Math.sin(now * 23 + i * 2 + s.w) + 0.10 * Math.sin(now * 41 + i)) * (hold < 0.5 ? 1 : /* in her hand it only coughs now and then */ calm ? 0 : clamp(Math.sin(now * 3.1 + i * 2.3) * Math.sin(now * 17 + i) * 2 - 0.9) * 0.6); if (f > 0.03) g.drawImage(fire, x - high / 6, y - high / 2, (fire.width * 0.95 * f * high) / 60, high); });
     g.filter = q.lit > 0.02 || q.shake > 0.02 ? `brightness(${(1 + 0.18 * q.lit + 0.45 * q.shake).toFixed(2)})` : 'none';
     if (s.great !== undefined && q.knocks != null) tine(g, s.great, own(q, q.knocks.to), q.knocks.t);
+    if (s.glass !== undefined) { const how = Math.max(q.blow?.p.near ?? 0, hold); if (how > 0.05) glow.shine(q.id, put(q, s.glass), 0.42 * k * s.w, q.alpha * clamp(how * 1.4)); }
     const bite = q.blow?.p.bite ?? 0; paintShip(g, art, s, { open, buckled, burst: hold > 0.05 ? clamp(s.great === undefined ? hold * 1.6 : 0.8 * (hold - 0.4) / 0.3) : 0, runs: { teeth: calm ? 0 : -now * 26, fast: q.blow == null ? 0 : clamp((q.blow.t + 0.6) / 0.3) * clamp((0.9 - q.blow.t) / 0.3) }, out: out(q), load: load(q), grown: q.how ?? 0, dark, dusk: s.great === undefined ? 0 : 0.30 * (1 - soft(1, 1.14, large)), white: s.tanks === undefined || q.blow == null ? 0 : clamp((q.blow.t + 0.3) / 0.3) ** 2 });
     if (s.great !== undefined && !calm) for (const { t, from } of since.values()) if (from !== null) gate(s.great.gate, (now - t) / OUT);
     g.filter = 'none'; if (bite > 0.02 && q.blow != null && !calm) flecks(q.blow.to, bite, s.made.t === 'row' ? 0.25 : -Math.PI / 2, now, q.r / 80);
@@ -102,7 +104,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls): Promise<
         if (q.load == null) stowed.set(q.id, 0); else { const to = q.takes != null && q.takes.t >= 0 && s.made.t === 'tool' ? 1 - q.takes.p.out : 1, had = stowed.get(q.id); stowed.set(q.id, had === undefined || calm ? to : had + (to - had) * (1 - Math.exp(-dt * 9))); }
         jaws.set(q.id, opens !== undefined ? (s.tanks === undefined ? opens : Math.max(opens, jaw)) : (calm ? want : jaw + (want - jaw) * (1 - Math.exp(-dt * 12))));
       }
-      parting = parting.filter((p) => now - p.t < p.lasts); if (seen.size === 0 && parting.length === 0 && !shown) return; shown = seen.size > 0 || parting.length > 0; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, over.width, over.height); g.imageSmoothingQuality = 'high';
+      glow.sweeps(); parting = parting.filter((p) => now - p.t < p.lasts); if (seen.size === 0 && parting.length === 0 && !shown) return; shown = seen.size > 0 || parting.length > 0; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, over.width, over.height); g.imageSmoothingQuality = 'high';
       // The great one is behind all others.
       for (const q of [...seen.values()].toSorted((a, b) => Number(ship(b).great !== undefined && !b.wreck) - Number(ship(a).great !== undefined && !a.wreck))) {
         if (!q.wreck) { draw(q, now, calm); continue; }
@@ -114,6 +116,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls): Promise<
       for (const p of parting) parts(g, art, p, now - p.t, d);
       g.globalAlpha = 1; g.filter = 'none';
     },
+    dispose() { glow.dark(); all.dispose(); },
     breaks(id, wreck) { const p = leaves(id, false); if (p !== null && wreck !== null) { born.set(wreck, p); which.set(wreck, which.get(id) ?? 0); } all.breaks(id, wreck); },
     goesOff: (id) => leaves(id, true) !== null || (all.goesOff?.(id) ?? false),
     gun(id) { const q = seen.get(id); return q === undefined || q.wreck ? all.gun(id) : put(q, ship(q).bow); },

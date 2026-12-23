@@ -55,7 +55,7 @@ export function withCorvettes(host: HTMLElement, hulls: Hulls): Hulls {
   const now = (): Hulls => it ?? hulls;
   return {
     draw: (...a) => { last = a; now().draw(...a); }, falls: (...a) => now().falls?.(...a), breaks: (...a) => now().breaks(...a), struck: (...a) => now().struck?.(...a) ?? false, shields: () => now().shields?.() ?? [], gun: (id) => now().gun(id), there: (kind) => now().there?.(kind) ?? true, way: wayOf, pushed: (id) => now().pushed?.(id) ?? [], great: (kind) => isGreat(kind) || (hulls.great?.(kind) ?? false), goesOff: (id) => now().goesOff?.(id) ?? false, hides: (at, but) => now().hides?.(at, but) ?? false, outline: (kind) => now().outline?.(kind) ?? null, shoots: (id, g) => now().shoots?.(id, g) ?? false, ...(hulls.long === undefined ? {} : { long: (kind) => (now().long ?? hulls.long)?.(kind) as number }),
-    size(...a) { size = a; now().size(...a); }, dispose() { over.remove(); hulls.dispose(); },
+    size(...a) { size = a; now().size(...a); }, dispose() { over.remove(); now().dispose(); },
   };
 }
 

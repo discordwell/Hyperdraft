@@ -74,7 +74,7 @@ export class Strikes {
     for (const { aim, back } of this.held.values()) if (blowOf(aim).by === "ship" && !aim.fixed && back > 0.01) { const d = stand(aim, home(aim.id), z); add(aim.id, { x: -d.x * BACK * back, y: -d.y * BACK * back, lean: blowOf(aim).lies === undefined ? d.lean * 0.7 * back : 0, how: 0 }); }
     for (const s of this.all) {
       const { p, to, has } = this.state(s, now), d = stand({ ...s, to }, home(s.id), z), near = p.near * has, aside = s.fixed ? 0 : (p.aside ?? 0) * d.side * z * s.size * clamp(near);
-      add(s.id, { x: d.x * near + aside, y: d.y * near, lean: d.lean * Math.max(0, near), how: clamp(Math.max(near, p.dark ?? 0)) });
+      add(s.id, { x: d.x * near + aside, y: d.y * near, lean: d.lean * (p.leans === undefined ? Math.max(0, near) : p.leans * has), how: clamp(Math.max(near, p.dark ?? 0)) });
     }
     return out;
   }

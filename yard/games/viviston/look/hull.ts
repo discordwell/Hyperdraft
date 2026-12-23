@@ -65,6 +65,15 @@ function whole(g: G, art: Art, { made, tanks, mid, hangs }: Ship, { open, runs, 
       if (open > 0.02) { const far = x - 60, c = Math.cos(WIDE * open), z = Math.sin(WIDE * open); g.fillStyle = '#17070f'; g.beginPath(); g.moveTo(x, y - 26); g.lineTo(x - far * 0.55 * c, y - far * 0.55 * z); g.lineTo(x - far * 0.30, y); g.lineTo(x - far * 0.55 * c, y + far * 0.55 * z); g.lineTo(x, y + 26); g.closePath(); g.fill(); }
       part(made.body); for (const [name, side] of [[made.beak, 1], [made.jaw, -1]] as const) { g.save(); g.translate(x, y); g.rotate(side * WIDE * open); g.translate(-x, -y); part(name); g.restore(); } return;
     }
+    case 'lance': {
+      if (open < 0.01) { part(made.rest); return; } const im = art(made.rest), from = made.point * open; g.save(); g.beginPath(); g.rect(from, -im.height, im.width, 3 * im.height); g.clip(); part(made.rest); g.restore(); return;
+    }
+    case 'shears': {
+      if (Math.abs(open) < 0.01) { part(made.rest); return; } const im = art(made.rest), [x, y] = made.hinge, w = im.width, h = im.height;
+      // Each blade turns about the joint, a little of it under the joint and what is behind that.
+      for (const side of [1, -1] as const) { g.save(); g.translate(x, y); g.rotate(side * made.shuts * open); g.translate(-x, -y); g.beginPath(); g.rect(-w, side < 0 ? -h : y, x + 16 + w, side < 0 ? h + y : 2 * h); g.clip(); part(made.rest); g.restore(); }
+      g.save(); g.beginPath(); g.rect(x, -h, 2 * w, 3 * h); g.moveTo(x + made.round, y); g.arc(x, y, made.round, 0, 7); g.clip(); part(made.rest); g.restore(); return;
+    }
     case 'rake': {
       const rest = art(made.rest), was = g.globalAlpha, on = clamp(open / 0.24), [[ux, uy], [lx, ly]] = made.hinges, [ax, ay] = made.at, far = rest.width, high = rest.height; if (on <= 0) { part(made.rest); return; }
       // Each half swings out from under the hull: shut, the lower one lies a little higher than it is painted, and both open wider than that.
