@@ -14,7 +14,6 @@ import { useLively } from "../lively.ts";
 import { live } from "./alive.ts";
 import { flat, surface } from "./paint.ts";
 import { DigScene, ROWS, type DigRoom } from "./digs.ts";
-import { COURSE_UP } from "./pieces.ts";
 import { room as placeRoom, unitOf } from "./rooms.ts";
 import { OVER_ROW, rowOf, type Hour } from "../plan.ts";
 import { drawLies, rock, type Lies, type Rock } from "./rock.ts";
@@ -25,7 +24,7 @@ import { DARK } from "./nights.ts";
 import type { CartAt } from "./stall.ts";
 import { cached, type Raster } from "./voxels.ts";
 import { wayside, type Glows, type How, type Stop } from "./wayside.ts";
-import { chamber, entrance, garden, roadside, titleHero } from "./world.ts";
+import { entrance, garden, roadside, titleHero } from "./world.ts";
 import { batch, type Stamp } from "./batch.ts";
 import { NAME, name } from "./name.ts";
 import { knocks } from "./quiet.ts";
@@ -164,26 +163,14 @@ export type OpenRoom = { readonly room: DigRoom; readonly made: number; readonly
 /** A card she strikes on the stone before her (raise.tsx): which raise it is, and in how many ms her blow lands. */
 export type Strikes = { readonly of: object; readonly lead: number };
 
-/** `open`: the face she may dig on in, where the page leaves her room for it. */
-export function RewardRoom(props: { readonly open?: OpenRoom | null; readonly strikes?: Strikes | null }) {
-  return <>
-    <Behind scene="reward" paints={chamber} />
-    {props.open != null && <Digging {...props.open} strikes={props.strikes ?? null} />}
-  </>;
-}
-
 /** The room a fight was won in, as it stays (../slabs.tsx): the fight's own painting `high` px of the page, the rock over it, and who lies before it. */
 export type WonPaint = { readonly place: Place; readonly hour: Hour; readonly high: number; readonly rock: Rock; readonly lies: Lies | null; /** She goes out by the dark way, over so long (ms). */ readonly out: number | null; /** How long till her blow opens the rock, as the page comes and for a second choice on it (ms). */ readonly breaks: { readonly first: number; readonly next: number } };
+/** With Wren in it (digs.ts), under the page's own things. */
 export function WonRoom(props: OpenRoom & { readonly strikes: Strikes | null; readonly won: WonPaint; /** What is offered: another choice, another blow. */ readonly offers: string }) {
-  return <Digging {...props} />;
-}
-
-/** Wren at the open face (digs.ts), over the room's painting and under the page's own things. */
-function Digging(props: OpenRoom & { readonly strikes: Strikes | null; readonly won?: WonPaint; readonly offers?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null), latest = useRef(props), dug = useRef(props.made), struck = useRef<object | null>(props.strikes?.of ?? null);
   const stage = useRef<{ readonly scene: DigScene; readonly draw: () => void; readonly slow: number } | null>(null);
   latest.current = props;
-  const { home, face, hole, w: wide } = props.room, rows = props.room.won?.rows ?? ROWS, form = useForm();
+  const { home, face, hole, w: wide, rows } = props.room, form = useForm();
   useLayoutEffect(() => {
     const el = canvas.current!, scene = new DigScene(latest.current.room);
     const slow = parseFloat(getComputedStyle(el).getPropertyValue("--t-slow")) || 320;
@@ -200,13 +187,10 @@ function Digging(props: OpenRoom & { readonly strikes: Strikes | null; readonly 
         ctx.globalAlpha = opacity;
         ctx.drawImage(image, x, y, width, height);
       };
-      if (p.won !== undefined) behind(paint(null), p.won, p.room.won!.unit, wide, !p.lively || scene.open(performance.now()));
+      behind(paint(null), p.won, p.room.unit, wide, !p.lively || scene.open(performance.now()));
       scene.draw(paint(null), paint, performance.now(), p, !p.lively);
     }
-    if (latest.current.lively) {
-      if (latest.current.won === undefined) scene.comes(performance.now(), slow);
-      else scene.breaks(performance.now(), latest.current.won.breaks.first);
-    }
+    if (latest.current.lively) scene.breaks(performance.now(), latest.current.won.breaks.first);
     stage.current = { scene, draw, slow };
     draw();
     const resize = new ResizeObserver(draw);
@@ -226,12 +210,12 @@ function Digging(props: OpenRoom & { readonly strikes: Strikes | null; readonly 
       stage.current = null;
     };
   }, [home, face, hole, wide, rows, form]);
-  const offered = useRef(props.offers), out = props.won?.out ?? null;
+  const offered = useRef(props.offers), { out } = props.won;
   useLayoutEffect(() => {
     const s = stage.current;
-    if (props.offers !== offered.current && props.lively) s?.scene.breaks(performance.now(), props.won!.breaks.next);
+    if (props.offers !== offered.current && props.lively) s?.scene.breaks(performance.now(), props.won.breaks.next);
     offered.current = props.offers;
-    if (props.made > dug.current && props.lively) s?.scene.dig(performance.now(), s.slow, props.made, props.ore, props.ink);
+    if (props.made > dug.current && props.lively) s?.scene.dig(performance.now(), s.slow, props.ore, props.ink);
     dug.current = props.made;
     if (props.strikes !== null && props.strikes.of !== struck.current && props.lively) s?.scene.strike(performance.now(), props.strikes.lead);
     struck.current = props.strikes?.of ?? struck.current;
@@ -242,8 +226,8 @@ function Digging(props: OpenRoom & { readonly strikes: Strikes | null; readonly 
   }, [out]);
   return <div data-behind="" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: -1 }}>
     <canvas ref={canvas} data-dig-room="" style={{ display: "block", width: "100%", height: "100%", imageRendering: "pixelated" }} />
-    {/* Where the course she digs next stands: its ore flies from there to the pack (digon.tsx). */}
-    <span data-dig-face="" style={{ position: "absolute", left: `${100*(face+4)/wide}%`, top: `${100*(props.room.won === undefined ? props.room.floor-6-(props.of-props.made+.5)*COURSE_UP : props.room.floor+6)/rows}%` }} />
+    {/* Where she digs on: its ore flies from there to the pack (digon.tsx). */}
+    <span data-dig-face="" style={{ position: "absolute", left: `${100*(face+4)/wide}%`, top: `${100*(props.room.floor+6)/rows}%` }} />
   </div>;
 }
 

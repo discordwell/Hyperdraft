@@ -1,11 +1,12 @@
-// The room after a fight with Wren at the open face (skin/digs.ts): where it has room for her, and that a dig on is told in
-// its order, the blow, what it broke, and what heard it.
+// The room a fight was won in, with Wren in it (skin/digs.ts, slabs.tsx): where everything stands in it, that her blow opens
+// the rock, and that a dig on is told in its order, the blow, what it broke, and what heard it.
 
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { Stamp } from "../skin/batch.ts";
-import { DIG, DigScene, ROWS, digRoom } from "../skin/digs.ts";
-import { openFace } from "../skin/pieces.ts";
-import { INK, METAL } from "../skin.tsx";
+import { DIG, DigScene } from "../skin/digs.ts";
+import { METAL } from "../skin.tsx";
+import { wonPlaces } from "../slabs.tsx";
+import type { Rect } from "../../../../packages/shell/src/game.ts";
 
 // No canvas in Node: a picture is known by its own element, and holds nothing.
 beforeAll(() => {
@@ -13,35 +14,41 @@ beforeAll(() => {
   vi.stubGlobal("document", { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) });
 });
 
-/** What the reward's own things take across the middle of a desk's page (views.tsx `forgeWidth`). */
-const TAKEN = 794, BAR = 36, SLOW = 320;
+const SLOW = 320, WOLF = { enemy: "delve_wolf", i: 0, of: 1 };
+const placesOf = (w: number, h: number, n = 3) => wonPlaces({ w, h }, WOLF, { n, least: { w: 150, h: 210 }, most: 200, dig: true });
+const apart = (a: Rect, b: Rect): boolean => a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
 
-describe("the room after a fight", () => {
-  it.each([[1665, 900], [1440, 900], [1600, 900], [1800, 900]])("has her, the face and the hole at the sides of a page %i by %i, under none of its own things", (w, h) => {
-    const r = digRoom(w, h - BAR, TAKEN)!, side = ((w - TAKEN) / 2) * (ROWS / (h - BAR));
-    expect(r.home).toBeGreaterThan(8);
-    expect(r.face + 18).toBeLessThanOrEqual(side);
-    expect(r.hole - 20).toBeGreaterThanOrEqual(r.w - side - 1);
-    expect(r.hole + 20).toBeLessThan(r.w);
+describe("the room a fight was won in", () => {
+  // 2026-12-23, asked for: "Three slabs stand in the wall where she struck ... the black opening in the rock at the right is the way on ... the hole in the floor is Dig on."
+  it.each([[1024, 768], [1280, 720], [1440, 900], [1800, 900]])("on %i by %i has the slabs in the rock beside her, the dark way right of them, and the hole in the floor under them all", (w, h) => {
+    const p = placesOf(w, h), all = [...p.offers, p.way, p.pit!];
+    expect(p.offers).toHaveLength(3);
+    for (const r of all) expect([r.x >= 0, r.y >= 0, r.x + r.w <= w, r.y + r.h <= p.ledge]).toEqual([true, true, true, true]);
+    for (const [i, a] of all.entries()) for (const b of all.slice(i + 1)) expect(apart(a, b), JSON.stringify([a, b])).toBe(true);
+    for (const r of p.offers) {
+      expect(r.x).toBeGreaterThan(p.room.home * p.unit);
+      expect(r.x + r.w).toBeLessThan(p.way.x);
+      expect(r.y + r.h).toBeLessThan(p.foot);
+      expect(r.w).toBeGreaterThanOrEqual(150);
+    }
+    expect(p.pit!.y).toBeGreaterThan(p.foot);
   });
 
-  it("is none on a page too narrow for her", () => {
-    expect(digRoom(1024, 768 - BAR, TAKEN)).toBeNull();
+  it("opens the rock as her blow lands, and is still soon after", () => {
+    const scene = new DigScene(placesOf(1440, 900).room);
+    scene.breaks(0, 400);
+    expect([scene.open(399), scene.open(400), scene.moving(500), scene.moving(3000)]).toEqual([false, true, true, false]);
   });
 
-  it("breaks the face as the blow lands, and what hears it comes after and is gone at the end", () => {
-    const room = digRoom(1665, 900 - BAR, TAKEN)!, scene = new DigScene(room), ink = METAL.bluesilver;
-    const see = { made: 1, of: 3, ink, who: "enemy/delve_wolf" };
-    scene.dig(0, SLOW, 1, 1, ink);
+  it("is heard as she digs on: what hears her comes after the blow, turns, and is gone at the end", () => {
+    const { room } = placesOf(1440, 900), scene = new DigScene(room), ink = METAL.bluesilver;
+    scene.dig(0, SLOW, 1, ink);
     const at = (slow: number) => {
-      const drawn: { readonly img: unknown; readonly x: number; readonly turned: boolean }[] = [];
-      const to = (turned: boolean): Stamp => (img, x) => void drawn.push({ img, x, turned });
-      scene.draw(to(false), () => to(true), slow * SLOW, see, false);
-      const face = [0, 1, 2, 3].find((n) => drawn.some((d) => d.img === openFace(ink, n, 3).img));
-      return { face, far: drawn.filter((d) => d.x > room.w / 2 && d.x < room.w).length, turned: drawn.some((d) => d.turned) };
+      const drawn: { readonly x: number; readonly turned: boolean }[] = [];
+      const to = (turned: boolean): Stamp => (_, x) => void drawn.push({ x, turned });
+      scene.draw(to(false), () => to(true), slow * SLOW, { ink, who: "enemy/delve_wolf" }, false);
+      return { far: drawn.filter((d) => d.x > room.w / 2 && d.x < room.w).length, turned: drawn.some((d) => d.turned) };
     };
-    expect([at(0.1).face, at(DIG.blow - 0.05).face, at(DIG.blow + 0.05).face]).toEqual([0, 0, 1]);
-    // The hole alone; then he stands in the light; then he is turned and on his way; then the hole alone.
     const alone = at(DIG.blow).far;
     expect(at(DIG.out).far).toBeGreaterThan(alone);
     expect([at(DIG.out).turned, at(DIG.turns + 0.5).turned]).toEqual([false, true]);
@@ -49,9 +56,9 @@ describe("the room after a fight", () => {
     expect(scene.moving((DIG.gone + 1) * SLOW)).toBe(false);
   });
 
-  it("stands as the page has it where nothing moves", () => {
-    const scene = new DigScene(digRoom(1665, 864, TAKEN)!), drawn: unknown[] = [];
-    scene.draw((img) => void drawn.push(img), () => () => { throw new Error("nobody runs"); }, 0, { made: 2, of: 3, ink: INK.bluesilver, who: "enemy/delve_wolf" }, true);
-    expect(drawn).toContain(openFace(INK.bluesilver, 2, 3).img);
+  it("has nobody but her where nothing moves", () => {
+    const { room } = placesOf(1440, 900), scene = new DigScene(room), far: number[] = [];
+    scene.draw((_, x) => void (x > room.w / 2 && far.push(x)), () => () => { throw new Error("nobody runs"); }, 0, { ink: METAL.bluesilver, who: "enemy/delve_wolf" }, true);
+    expect(far).toEqual([]);
   });
 });

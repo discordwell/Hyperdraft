@@ -26,7 +26,7 @@ import { useLively } from "./lively.ts";
 import { useComes } from "./won.tsx";
 import type { OpenFace } from "./shape.tsx";
 import { INK, METAL } from "./skin.tsx";
-import { DIG, ROWS, digRoom, struckAt } from "./skin/digs.ts";
+import { DIG } from "./skin/digs.ts";
 import type { DigRoom } from "./skin/digs.ts";
 import type { OpenRoom } from "./skin/theatre.tsx";
 import { FoeHead } from "./heads.tsx";
@@ -178,28 +178,10 @@ function useDug(face: OpenFace, heard: number): { readonly n: number | null; rea
   return seen;
 }
 
-/** The room behind the page after a fight, with Wren at the open face, or null where the page's own things, `taken` px across its middle, leave no room for her. */
-export function useOpenRoom(face: OpenFace | undefined, page: { readonly w: number; readonly h: number }, taken: number): OpenRoom | null {
-  const lively = useLively();
-  const room = face === undefined ? null : digRoom(page.w, page.h, taken);
-  if (face === undefined || room === null) return null;
-  const name = TIER_NAMES[face.metal];
-  return { room, made: face.made, of: face.made + face.left, ore: face.ore, ink: name === undefined ? INK.slateLight : METAL[name], who: look.figureArt(face.wait.kind), lively };
-}
-
 /** She in the room a fight was won in (slabs.tsx), whether or not its face stands open. */
 export function useOpenFace(face: OpenFace | undefined, room: DigRoom, lively: boolean): OpenRoom {
   const name = face === undefined ? undefined : TIER_NAMES[face.metal];
   return { room, made: face?.made ?? 0, of: face === undefined ? 0 : face.made + face.left, ore: face?.ore ?? 0, ink: name === undefined ? INK.slateLight : METAL[name], who: face === undefined ? "" : look.figureArt(face.wait.kind), lively };
-}
-
-/** The dark way out of that room, in parts of a window `h` px tall with a bar of `bar` at its top, for the page to close in on as she goes on (walk.tsx). */
-export const wayThrough = (room: DigRoom, h: number, bar: number): { readonly x: number; readonly y: number } => ({ x: room.hole / room.w, y: (bar + 0.63 * (h - bar)) / h });
-
-/** Where a card lies on the stone before her in that room as she strikes it, its near edge under her hammer (raise.tsx), in px of a page `h` tall with a bar of `bar` at its top. */
-export function stoneIn(room: DigRoom, h: number, bar: number): { readonly x: number; readonly y: number; readonly w: number } {
-  const cell = (h - bar) / ROWS, at = struckAt(room), w = 16;
-  return { x: (at.x + w / 2 - 2) * cell, y: bar + (at.y + 7) * cell, w: w * cell };
 }
 
 /** The plate his health stands on: dark, as a foe's own is in a fight. */

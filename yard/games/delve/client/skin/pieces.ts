@@ -81,24 +81,6 @@ const faces = cached(12, key => {
   for (const [y, z] of [[7,-5],[13,-1],[19,-5],[22,3],[12,5]] as const) m.add(ink, -3, y, z, 3, 4, 5, "steel", 1);
   return sprite(m, k);
 });
-/** How high one course of the face that stands open after a fight is, in her cells. */
-export const COURSE_UP = 10;
-const open = cached(16, key => {
-  const [ink, made, of] = JSON.parse(key) as [string, number, number];
-  const m = new Model();
-  for (let i = 0; i < of; i++) {
-    // Dug from the top down: a course dug out leaves the rock behind it.
-    const y = (of-1-i)*COURSE_UP, dug = i < made, deep = i%2 ? I.slate : I.slateDeep;
-    m.add(deep, 9, y, -8, 8, COURSE_UP, 19, "rock", -2);
-    if (dug) continue;
-    m.add(I.slate, -2, y, -8, 11, COURSE_UP, 19, "rock", i%2);
-    for (const [up, z] of i%2 ? [[1, 3], [5, -5]] as const : [[2, -6], [4, 2]] as const) m.add(ink, -3, y+up, z, 3, 4, 6, "steel", 1);
-  }
-  return sprite(m, 1);
-});
-/** The face that stands open in the room after a fight, `made` of its `of` courses dug, one of its cells to one of the room's. */
-export const openFace = (ink: string, made: number, of: number) => open(JSON.stringify([ink, made, of]));
-
 /** Which cells of a step between two take the upper one: a four by four weave, so that light thins out with no rings. */
 const WEAVE = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
 /** A disc of light about a point of the stage, `open` cells wide; or, `dark`, the dark over all but that disc. */

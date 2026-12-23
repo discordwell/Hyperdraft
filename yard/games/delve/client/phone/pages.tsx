@@ -485,7 +485,9 @@ function wonLayout(size: Size, need: RewardNeeds): ReturnType<typeof phoneReward
     parts.push(part(`leftover ${i}`, "control", { x: col.x, y: foot - TAP, w: col.w, h: TAP }, { px: 14 }));
     foot -= TAP + GAP;
   }
-  let forge: Rect | null = ledge ? { x: c.x, y: c.y + c.h - row, w: c.w, h: row } : null;
+  // On the shortest phone what the fight gave needs the page's whole height, and the tiles start beside it.
+  const past = ledge && need.gains * GAIN.h > room.h ? GAIN.w + GAP : 0;
+  let forge: Rect | null = ledge ? { x: c.x + past, y: c.y + c.h - row, w: c.w - past, h: row } : null;
   if (beside) {
     forge = { x: col.x, y: foot - row, w: col.w, h: row };
     foot -= row + GAP;
@@ -523,9 +525,10 @@ function wonLayout(size: Size, need: RewardNeeds): ReturnType<typeof phoneReward
     relicsScroll = r.scrolls;
   }
   const across = Math.max(1, Math.min(3, Math.floor((left - c.x) / (GAIN.w + 3))));
-  for (let i = 0; i < need.gains; i++) parts.push(part(`gain ${i + 1}`, "explain", { x: c.x + (i % across) * (GAIN.w + 3), y: c.y + Math.floor(i / across) * (GAIN.h + 2), w: GAIN.w, h: GAIN.h }, { px: 16 }));
+  const gainRows = Math.ceil(need.gains / across), step = Math.max(GAIN.h, Math.min(GAIN.h + 2, Math.floor(room.h / Math.max(1, gainRows))));
+  for (let i = 0; i < need.gains; i++) parts.push(part(`gain ${i + 1}`, "explain", { x: c.x + (i % across) * (GAIN.w + 3), y: c.y + Math.floor(i / across) * step, w: GAIN.w, h: GAIN.h }, { px: 16 }));
   if (need.next && !over) {
-    const y = c.y + Math.ceil(need.gains / across) * (GAIN.h + 2);
+    const y = c.y + gainRows * step;
     if (y + TAP <= room.y + room.h) parts.push(part("next", "explain", { x: c.x, y, w: left - c.x - GAP, h: room.y + room.h - y }, { px: 11 }));
   }
   return { size, parts, face, pair, cardsScroll, relicsScroll, forgeScrolls: forge !== null && need.tiles * (TILE.w + TILE_GAP) > forge.w };

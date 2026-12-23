@@ -62,7 +62,7 @@ export function wonPlaces(size: DesignBox["size"], fell: Fell | null, need: WonN
   const ch = Math.round(cw * shape), all = n * cw + (n - 1) * gap, x0 = Math.round(left + (span - all) / 2), top = Math.max(12, Math.min(18, Math.round((foot - ch) / 2)));
   const ledge = l.bandTop - bar, high = l.stage.h, pitH = Math.min(92, ledge - ground - 3 * unit);
   return {
-    room: { w: w / unit, home, face, hole: (way.x + way.w / 2) / unit, floor: ground / unit, won: { unit, rows: (h - bar) / unit, k, sill } },
+    room: { w: w / unit, home, face, hole: (way.x + way.w / 2) / unit, floor: ground / unit, unit, rows: (h - bar) / unit, k, sill },
     unit, high, ledge, from, foot, way,
     offers: Array.from({ length: n }, (_, i) => ({ x: x0 + i * (cw + gap), y: top, w: cw, h: ch })),
     pit: need.dig ? { x: Math.round(face - 4) * unit, y: ground + 5 * unit, w: Math.min(540, w - 40), h: pitH } : null,
@@ -77,7 +77,7 @@ export function phonePlaces(size: DesignBox["size"], bar: number, r: { readonly 
   const home = (SIDE_W + tall * 0.33) / unit, face = home + REACH * k, sill = r.sill / unit, first = r.offers[0]?.x ?? size.w / 2, mid = r.offers.length === 0 ? size.w / 2 : (first + r.offers.at(-1)!.x + r.offers.at(-1)!.w) / 2;
   const way = r.way === null ? { x: size.w - 160, y: 8, w: 150, h: ground - sill * unit - 8 } : under(r.way);
   return {
-    room: { w: size.w / unit, home, face, hole: (way.x + way.w / 2) / unit, floor: ground / unit, won: { unit, rows: h / unit, k, sill } },
+    room: { w: size.w / unit, home, face, hole: (way.x + way.w / 2) / unit, floor: ground / unit, unit, rows: h / unit, k, sill },
     unit, high: ground + 10, ledge, foot: ground - r.sill, way, from: Math.round(Math.min(face - 3, first / unit - 12)),
     offers: r.offers.map((x) => under(x)), pit: r.pit === null ? null : under(r.pit, 4),
     lies: { x: mid, y: ground, tall: tall * 0.9 },
@@ -90,7 +90,7 @@ export const wonWay = ({ way }: WonPlaces, size: DesignBox["size"], bar: number)
 
 /** Where a card lies before her as she strikes it (raise.tsx), in px of the whole page. */
 export function wonStone({ room, unit }: WonPlaces, bar: number): Stone {
-  const on = struckAt(room), w = 16 * room.won!.k;
+  const on = struckAt(room), w = 16 * room.k;
   return { x: (on.x + w / 2) * unit, y: bar + (on.y + 7) * unit, w: w * unit };
 }
 
@@ -110,7 +110,7 @@ export function WonPlace(props: { readonly model: Model; readonly size: DesignBo
   const hour: Hour = o.won === undefined ? DUSK : hourAt(place, o.inner.run.map, o.won.fight), ground = groundOf(place, hour);
   const open = useOpenFace(props.face, p.room, lively);
   const art = fell === null ? null : look.figureArt(fell.enemy), out = m.took != null && m.took.cards.length === 0 && m.took.relic === null;
-  const rock: Rock = { w: Math.ceil(size.w / unit), h: Math.ceil((size.h - bar) / unit), from: p.from, foot: Math.round(p.foot / unit), ground, beds: p.offers.map((r) => cells(r, unit)), way: cells(p.way, unit), pit: p.pit === null ? null : cells(p.pit, unit), lamp: { x: Math.round(p.room.home + 8), y: Math.round(p.room.floor - 44 * p.room.won!.k) } };
+  const rock: Rock = { w: Math.ceil(size.w / unit), h: Math.ceil((size.h - bar) / unit), from: p.from, foot: Math.round(p.foot / unit), ground, beds: p.offers.map((r) => cells(r, unit)), way: cells(p.way, unit), pit: p.pit === null ? null : cells(p.pit, unit), lamp: { x: Math.round(p.room.home + 8), y: Math.round(p.room.floor - 44 * p.room.k) } };
   const block = cutFaceBlock({ w: size.w, h: p.high }), low = size.h - bar - p.high;
   const cut = useMemo(() => cutFace(ground, block)({ w: size.w, h: low }), [ground, block, size.w, low]);
   return (
