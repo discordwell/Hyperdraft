@@ -34,7 +34,7 @@ export type Tally = {
   /** What she had as the last fight ended, before it paid, and the stop it was at. */
   readonly had?: Had & { readonly stop: string | null };
 };
-type InFight = { might: number; blow: Blow; /** Her health as it began. */ hp?: number; by?: Tally["by"]; had?: Had; /** What each foe has struck her for in this fight, before Shell, by uid. */ struck?: Record<number, number>; /** How hard the blow lands that is landing now. */ lands?: number };
+type InFight = { might: number; blow: Blow; /** Her health as it began. */ hp?: number; by?: Tally["by"]; had?: Had; /** What each foe has struck her for in this fight, before Shell, by uid. */ struck?: Record<number, number>; /** How hard the blow lands that is landing now. */ lands?: number; /** What the card being played has struck each foe for so far, by uid: all its hits on one foe are one blow (nine of 24 were told as 24, 2026-12-23). */ strikes?: Record<number, number> };
 const NO_BLOW: Blow = { n: 0, card: null };
 const NONE: Tally = { fights: 0, turns: 0, moults: 0, might: 0, blow: NO_BLOW, cast: null };
 
@@ -80,10 +80,19 @@ export function withTally(inner: Mechanic): Mechanic {
         const { tally } = of(s);
         if (put.unit.unit === "player") tally.might = Math.max(tally.might, es.enc.player.statuses.grit);
       },
+      cardDone: (es, s, card, target) => {
+        delete of(s).tally.strikes;
+        inner.hooks.cardDone?.(es, s, card, target);
+      },
     },
     afterFoeHit: (es, s, hit) => {
-      const { tally } = of(s), { source } = hit;
-      tally.blow = harder(tally.blow, { n: hit.amount, card: cardOf(es, source.src === "card" || source.src === "habit" ? source.card : es.enc.piles.resolving) });
+      const { tally } = of(s), { source } = hit, card = source.src === "card" || source.src === "habit" ? source.card : es.enc.piles.resolving;
+      let n = hit.amount;
+      if (source.src === "card" && source.card === es.enc.piles.resolving) {
+        const strikes = (tally.strikes ??= {}), foe = hit.foe as number;
+        n = strikes[foe] = (strikes[foe] ?? 0) + n;
+      }
+      tally.blow = harder(tally.blow, { n, card: cardOf(es, card) });
       inner.afterFoeHit?.(es, s, hit);
     },
     beforeBlock: (es, s, hit) => {
