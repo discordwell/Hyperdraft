@@ -14,9 +14,9 @@ const LOUD = 0.9 // the master level
 /** How loud each thing is as a whole, in dB: the one place to make one of them louder or softer. In this order: bed < page < launch < gun < full side < torpedo in the hull < ram < the end; play/_bench/sound.mjs measures it */
 const LEVEL = {
   sings: -2, bed: 6.7, loads: 11.1, groan: 1.1,
-  'sails on': 9.8, 'sails into': 0.8, 'sails first': -3, 'lands yard': -0.1, 'lands wreck': 4.1, 'lands quiet': -2.2, 'lands signal': 14.6, steel: 14.6, clank: 5.5, raps: 10,
+  'sails on': 9.8, 'sails into': -1.4, 'sails meets': -2, 'sails first': -3, 'lands yard': -0.1, 'lands wreck': 4.1, 'lands quiet': -2.2, 'lands signal': 14.6, steel: 14.6, clank: 5.5, raps: 10,
   laid: 14.6, taken: 16.2, dead: 14.5, turn: 2.5, pressed: 17, lifted: 17.6, drawn: 13.1, spent: 8.6,
-  'far goes': 12.3, 'far turns': 15.1, 'far shot': 10.8, 'far gun': 11.8, 'far hit': 12.6, 'far stopped': 16.8, 'far held': 16.9, 'far in': 15.7, 'far lost': 15.3, 'far breaks': 21.6, 'far dries': 11.5, 'far sweeps': 16.3, 'far blunt': 16, 'far blown': 9.3, runs: 11.6, 'stops his': 18.1, 'stops hers': 14.6,
+  'far goes': 12.3, 'far turns': 15.1, 'far shot': 10.8, 'far gun': 11.8, 'far hit': 12.6, 'far stopped': 16.8, 'far held': 16.9, 'far in': 15.7, 'far lost': 15.3, 'far breaks': 21.6, 'far bursts': 8.2, counts: 9, 'far dries': 11.5, 'far sweeps': 16.3, 'far blunt': 16, 'far blown': 9.3, runs: 11.6, 'stops his': 18.1, 'stops hers': 14.6,
   'lies gun': 8.4, 'lies again': 7.2, 'lies torpedo': 13.4, 'lies ship': 14.7, lid: 5.9, 'leaves flight': 6.6, 'leaves ship': 7, 'leaves torpedo': 2.5, home: 9.5, mends: 5.3,
   aims: 8.7, 'gun 1': 3.6, 'gun 2': 1, 'gun 3': -3,
   'knock shots': 10.6, 'knock gun': 18.2, 'knock torpedo': 6.3, 'knock torpedo into': -9.3, 'knock ice': -4.1, held: 3.2, 'out shots': 1.6, 'out gun': -1.9, 'out torpedo': -4, 'out torpedo into': -8.6, 'out ice': -4.1, 'out ram': -5.6,
@@ -28,7 +28,7 @@ const times = (dB) => 10 ** (dB / 20)
 let level = 1, lies = false // of what is being said; lies: it goes on under everything else, and gives way to the greatest blows
 /** on: a context, one without a loudspeaker too. at: then the second it is. work: how its pieces of work are done */
 export function build(ctx, { at = null, work = slowly } = {}) {
-  A = ctx; told = at; made = {}; last = {}; act = 0; far = {}; tore = {}; broke = hush = -9; rows = {}; quiet = -99; stood = false
+  A = ctx; told = at; made = {}; last = {}; act = 0; far = {}; tore = {}; broke = hush = summed = -9; rows = {}; quiet = -99; stood = false
   // One limiter for everything, and behind it a wall: whatever still comes over 0.7 is bent, and nothing leaves above 0.84, which leaves room for what lies between two samples
   const press = A.createDynamicsCompressor(), wall = A.createWaveShaper(), N = 2049; press.threshold.value = -5; press.knee.value = 3; press.ratio.value = 20; press.attack.value = 0.002; press.release.value = 0.16
   wall.curve = Float32Array.from({ length: N }, (_, i) => { const v = (i / (N - 1) * 2 - 1) * 2, a = Math.abs(v); return Math.sign(v) * (a < 0.7 ? a : 0.7 + 0.14 * Math.tanh((a - 0.7) / 0.14)) }); const deep = A.createBiquadFilter(); deep.type = 'highpass'; deep.frequency.value = 36; deep.Q.value = 0.7; deep.connect(press); master = gain(0, deep); press.connect(gain(0.5 * UNDO, wall)); wall.connect(A.destination)
@@ -64,9 +64,9 @@ let song = null, sung = null // what is asked for before there is anything to pl
 const stroked = (who) => { const h = [...who].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7); return { n: 2 + h % 3, gap: 0.40 + 0.07 * ((h >>> 4) % 4), rate: 0.74 + 0.08 * ((h >>> 7) % 5) } }
 
 /** One thing is heard. at: in so many seconds; k: how loud; rate: larger or smaller than it was made; p: from the left (-1) to the right of the picture; wet: how much of it goes into the steel; low, high: only what is below or above. Never one of the last two, and never quite as it was: a little larger or smaller, a little brighter or duller, and what is heard every turn differs more than what is rare. */
-function play(name, { at = 0, k = 1, rate = 1, p = 0, wet = 0.5, low = 0, high = 0, onto = lies ? acts?.[act].low : acts?.[act] } = {}) {
+function play(name, { at = 0, k = 1, rate = 1, p = 0, wet = 0.5, low = 0, high = 0, exact = false, onto = lies ? acts?.[act].low : acts?.[act] } = {}) {
   const all = made[name]; if (!on || !all || (onto !== page && now() + shift + at < hush)) return null
-  const had = (last[name] ??= []), often = onto === page || !wet, by = often ? 0.09 : 0.05; let i; do i = Math.floor(r() * all.length); while (had.includes(i)); had.push(i); if (had.length > Math.min(2, all.length - 1)) had.shift()
+  const had = (last[name] ??= []), often = onto === page || !wet, by = exact ? 0.006 : often ? 0.09 : 0.05; let i; do i = Math.floor(r() * all.length); while (had.includes(i)); had.push(i); if (had.length > Math.min(2, all.length - 1)) had.shift()
   const t = now() + Math.max(0, at) + shift + 0.004, s = A.createBufferSource(), g = gain(k * level * (0.9 + 0.2 * r())); s.buffer = all[i]; s.playbackRate.value = rate * (1 + by * (2 * r() - 1)); const tilt = A.createBiquadFilter(); tilt.type = 'highshelf'; tilt.frequency.value = 350 * 3.5 ** r(); tilt.gain.value = (often ? 5 : 2.5) * (2 * r() - 1); let n = s.connect(tilt)
   for (const [type, f] of [['lowpass', low], ['highpass', high]]) if (f) { const q = A.createBiquadFilter(); q.type = type; q.frequency.value = f; q.Q.value = 0.5; n = n.connect(q) }
   n.connect(g); if (wet) g.connect(gain(wet, onto.steel)); if (p) { const q = A.createStereoPanner(); q.pan.value = clamp(p, -1, 1) * 0.6; g.connect(q); q.connect(onto.into) } else g.connect(onto.into)
@@ -119,7 +119,7 @@ export const voice = {
   /** What she sings, by where she is: a score of sings.js, 'won' or 'lost' for how it ends, null for nothing. It fades over, and a place goes on where it was when one was there last. near: how near he is, 0 to 1; who: his name, which are his strokes; later: in so many seconds */
   plays(what, near = 0, who = '', later = 0) { sung = [what, near, who]; wait(later, () => song?.plays(what, near, who ? stroked(who) : null)) },
   /** She goes from one place to another and the eye goes with her, in so many seconds: one stroke of her engines, there from the first moment and over when she has come, and never two. how: a row of WAYS */
-  sails(sec, how = 'on') { const { k, high, top, gives } = WAYS[how]; under(sec, k, high, top); if (gives) play(how === 'first' ? 'moan' : 'groan', { at: sec * (top - 0.42), k: gives, rate: how === 'first' ? 0.72 : 0.8, wet: 0.9, low: 1800 }) },
+  sails(sec, how = 'on') { const { k, high, top, gives, meets = 0 } = WAYS[how]; under(sec, k, high, top); if (meets) { const at = sec * 0.93; play('shut', { at, k: 0.9 * meets, rate: 0.6, low: 1300, wet: 0.7 }); play('inside', { at: at + 0.02, k: 0.6 * meets, rate: 0.7, low: 700, wet: 0.8 }); if (how === 'meets') { play('slam', { at: at + 0.03, k: 0.13, rate: 0.7, low: 900, wet: 0.7 }); play('groan', { at: at + 0.25, k: 0.12, rate: 0.7, low: 1200, wet: 0.9 }) } } if (gives) play(how === 'first' ? 'moan' : 'groan', { at: sec * (top - 0.42), k: gives, rate: how === 'first' ? 0.72 : 0.8, wet: 0.9, low: 1800 }) },
   /** She has come to a stop, and what is there touches her. kind: as the map names it; in a fight it is the fight that does */
   lands(kind) {
     if (kind === 'yard') { play('shut', { k: 0.30, rate: 0.8, p: -0.6, wet: 0.7 }); play('shut', { at: 0.19 + 0.06 * r(), k: 0.24, rate: 0.88, p: 0.6, wet: 0.7 }); play('bolt', { at: 0.03, k: 0.15, rate: 0.72, p: -0.6, wet: 0.5 }); play('bolt', { at: 0.42 + 0.05 * r(), k: 0.18, rate: 0.7, p: 0.6, wet: 0.5 }) } // two clamps, and she is held
@@ -208,7 +208,7 @@ export const voice = {
   /** Hers: it runs through her from where she was struck, faster and faster, she gives, and the engines go out. After that there is nothing */
   lost(p, step = 0.1, breaks = 1.35) { yields(); const n = Math.floor(breaks / step) - 2, at = breaks; later(n, (i) => play('inside', { at: step * i + 0.05 * r(), k: (0.06 + 0.018 * i) * (0.6 + 0.8 * r()), rate: 1.05 - 0.035 * i, p: p + (-2 * p * i) / n, wet: 0.6 })); play('slam', { at, k: 1.25, rate: 0.85, wet: 1 }); play('split', { at, k: 1, rate: 0.76, p, wet: 0.8 }); play('buckles', { at: at + 0.1, k: 0.75, rate: 0.68, wet: 0.9 }); play('torn', { at: at + 0.05, k: 0.6, rate: 0.8, wet: 0.6 }); play('crushed', { at: at + 0.03, k: 0.9, rate: 0.85, wet: 0.7, high: 90 }); play('shove', { at: at + 0.1, k: 0.3, rate: 0.9, wet: 0.5, high: 45 }); play('moan', { at: at + 0.4, k: 0.12, rate: 0.95, wet: 0.7 }); play('loose', { at: at + 0.5, k: 0.2, wet: 0.6, rate: 1 }) },
   /** Anywhere but at her: next to nothing, and only so that the eye finds it. kind: a row of FAR */
-  far(p = 0, kind = 'shot') { const t = A && now() + shift; if (!A || t < Math.max(far[kind] ?? -9, kind === 'sweeps' ? -9 : far.none ?? -9)) return; far[kind] = t + (kind === 'goes' || kind === 'turns' ? 0.35 + 0.3 * r() : 0.09); level *= again(kind, 1.5, 0.8, 0.4); for (const [name, o] of FAR[kind]) play(name, { ...o, p, wet: 0 }) },
+  far(p = 0, kind = 'shot') { if (A && kind === 'breaks' && now() + shift - summed < 0.8) return voice.far(p, 'bursts'); const t = A && now() + shift; if (!A || t < Math.max(far[kind] ?? -9, kind === 'sweeps' ? -9 : far.none ?? -9)) return; far[kind] = t + (kind === 'goes' || kind === 'turns' ? 0.35 + 0.3 * r() : 0.09); level *= again(kind, 1.5, 0.8, 0.4); for (const [name, o] of FAR[kind]) play(name, { ...o, p, wet: 0 }) },
   /** A torpedo runs. near: how near to her, 0 to 1; his: it is meant for her; slow: the heavy one; last: it runs in now. It is the one small thing out there she listens for, so of all that is far it is the one that is heard */
   runs(p, near = 0, his = true, slow = false, last = false) {
     const t = A && now() + shift, who = his ? 'runs' : 'ours'; if (!A || !last && t < (far[who] ?? -9)) return; far[who] = t + 0.22
@@ -221,6 +221,8 @@ export const voice = {
     const { n, gap, rate } = stroked(who); let at = 0.5 /* her cards have come by then */
     later(n, (i) => { play('stroke', { at, k: 0.34 + 0.13 * i, rate, p: p * (1 - 0.2 * i), wet: 0.45 }); at += gap * (1 - 0.08 * i) }); play('drives', { at: at - gap * 0.35, k: 0.62, rate, p: p * 0.3, wet: 0.5 })
   },
+  /** Another blow lands on the same small ship in this turn. k: the how manyth, and each lies a tone higher than the one before and is a little louder. What breaks right after it breaks with all of them behind it (far, breaks) */
+  counts(k = 1, x = 0) { const n = Math.min(k, 9) - 1; summed = now() + shift; play('counted', { k: 0.16 * times(1.5 * n), rate: 1.122 ** n, p: x, wet: 0.12, exact: true }) },
   /** What comes to him of a blow. how: his armor 'stopped' it, what lay in a bay 'held' it, or it is 'in'; lost: what lay there is gone */
   his(p, how, by, lost = false) { if (/^torpedo/.test(by)) voice.far(p, how === 'stopped' ? 'blunt' : 'blown'); else if (!/^(ram|crush)$/.test(by)) voice.far(p, lost ? 'lost' : how) },
   /** The page, of the same steel. laid: an order or a card; taken: it is taken back; turn: the turn ends; dead: it does not go */
@@ -239,7 +241,7 @@ export const voice = {
 }
 for (const [name, say] of Object.entries(voice)) voice[name] = (...what) => { const was = level, under = lies, row = ROW[name] ? `${name} ${ROW[name](...what)}` : name; level = times(LEVEL[row] ?? 0); lies = name === 'groan' || name === 'ice'; say(...what); level = was; lies = under }
 Object.defineProperty(voice, 'later', { get: () => shift }) // in how many seconds what is said now is heard: for whoever writes it down
-let far = {}, tore = {}, broke = -9, said = 0 // when the last of these was heard: many at once are one. said: when the page last answered a press
+let summed = -9, far = {}, tore = {}, broke = -9, said = 0 // when the last of these was heard: many at once are one. said: when the page last answered a press
 /** What is seen somewhere else, by kind: what of it is played, dry. A swarm that sets off asks for each of its ships: one hears a few of them */
 const FAR = {
   goes: [['pushed', { k: 0.05, rate: 1.7, low: 900, high: 220 }]], turns: [['bolt', { k: 0.03, rate: 1.3, high: 400 }]], shot: [['grain', { k: 0.08 }]], gun: [['rap', { k: 0.10, rate: 0.55, low: 1200, high: 160 }]], hit: [['rap', { k: 0.08, rate: 1.35, high: 400 }]],
@@ -251,6 +253,7 @@ const FAR = {
   // a torpedo of hers: armor throws it off, or it is in him. His strikes her as hard
   blunt: [['stopped', { k: 0.12, rate: 0.7, high: 200 }], ['torpedo', { at: 0.03, k: 0.06, low: 700, high: 110 }]], blown: [['torpedo', { k: 0.26, rate: 0.9, low: 1500, high: 60 }], ['torn', { at: 0.12, k: 0.09, rate: 0.9, high: 250 }], ['loose', { at: 0.4, k: 0.05, high: 400 }]],
   lost: [['inside', { k: 0.12, rate: 1.05, low: 1600, high: 110 }], ['torn', { at: 0.06, k: 0.06, rate: 1.3, high: 350 }], ['loose', { at: 0.25, k: 0.04, high: 500 }]], breaks: [['torn', { k: 0.05, rate: 1.7, high: 400 }], ['loose', { at: 0.05, k: 0.03, rate: 1.4, high: 600 }]],
+  bursts: [['split', { k: 0.34, rate: 1.25, low: 3200 }], ['inside', { at: 0.01, k: 0.34, rate: 1.15 }], ['torn', { at: 0.06, k: 0.22, rate: 1.45, high: 250 }], ['loose', { at: 0.22, k: 0.13, rate: 1.25, high: 400 }]],
 }
 /** something lands on her. through: it is not stopped */
 function blow(p, by, through) {
@@ -263,8 +266,8 @@ function blow(p, by, through) {
   else if (by === 'ice') { play('ice', { k: 0.42, rate: 0.7, p, wet: 0.5 }); play('torn', { at: 0.05, k: 0.26, rate: 0.62, p, low: 1300, wet: 0.6 }) }
   else if (by === 'gun') { play('stopped', { k: through ? 0.40 : 0.50, rate: through ? 0.7 : 0.84, p, wet: through ? 0.4 : 0.2 }); if (through) play('inside', { k: 0.62, rate: 0.95, p, wet: 0.6 }) }
 }
-/** Her ways outside a fight: how loud, how high it opens, where in its time it is at its height, and how much her hull gives. on: to the next stop; into: down to a fight, and it grows until she is there; first: the one way of the eye from the first page into the run, into an act, and to the last page */
-const WAYS = { on: { k: 0.22, high: 1500, top: 0.45, gives: 0 }, into: { k: 0.42, high: 2300, top: 0.82, gives: 0.13 }, first: { k: 0.46, high: 1900, top: 0.55, gives: 0.2 } }
+/** Her ways outside a fight: how loud, how high it opens, where in its time it is at its height, and how much her hull gives. on: to the next stop; into: down to a fight, and it grows until she is there and what lies there knocks on her, low and once (meets); meets: the same to a captain, and heavier; first: the one way of the eye from the first page into the run, into an act, and to the last page */
+const WAYS = { on: { k: 0.22, high: 1500, top: 0.45, gives: 0 }, into: { k: 0.42, high: 2300, top: 0.82, gives: 0.13, meets: 0.2 }, meets: { k: 0.46, high: 2000, top: 0.86, gives: 0.16, meets: 0.36 }, first: { k: 0.46, high: 1900, top: 0.55, gives: 0.2 } }
 function under(sec, k, high, top) {
   const b = made.burn?.[0], onto = acts?.[act]; if (!on || !b || now() + shift < hush) return; const t = now() + shift + 0.004, s = A.createBufferSource(), f = A.createBiquadFilter(), g = gain(0), up = Float32Array.from({ length: 65 }, (_, i) => { const u = i / 64; return Math.sin(Math.PI / 2 * (u < top ? u / top : (1 - u) / (1 - top))) ** 1.6 }), rate = 0.72 + 0.08 * r()
   s.buffer = b; s.loop = true; f.type = 'lowpass'; f.Q.value = 0.6; f.frequency.setValueCurveAtTime(up.map((v) => 150 + (high - 150) * v), t, sec); s.playbackRate.setValueCurveAtTime(up.map((v) => rate * (0.8 + 0.4 * v)), t, sec); g.gain.setValueCurveAtTime(up.map((v) => v * k * level), t, sec)
