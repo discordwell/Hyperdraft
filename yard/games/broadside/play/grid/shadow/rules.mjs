@@ -92,9 +92,11 @@ const silent = (s) => (s.fire || canFire(s) ? null : s.aim === 1 ? 'fire is held
 export function refuses(s, id) {
   const list = [], p = s.ships.find((q) => sid(q) === id), c = s.hand.find((q) => q.uid === id), no = (b, why, wide) => { if (why) for (const at of [...outer(s, b), ...(wide ? beside(s, b) : [])]) list.push({ to: { own: at }, why }) }
   if (p && p.bay === null) {
-    const to = ways(s, p), stuck = p.sent ? 'Sent already this turn' : p.held ? 'Held: it cannot be sent' : null, far = `Too far: goes ${p.go}`, home = homes(s, p, to)
-    const shut = (cells, why = far) => { for (const at of cells) list.push({ to: { cell: at }, why: stuck ?? why }) }
-    for (let b = 0; b < 6; b++) if (!home.includes(b)) no(b, stuck ?? (CARDS[p.card].stays ? 'Drones never come back' : full(s, b) ?? SHUT[shutBy(s, b)] ?? far))
+    const to = ways(s, p), stuck = p.sent ? 'Sent already this turn' : p.held ? 'Held: it cannot be sent' : null, home = homes(s, p, to), g = grid(s)
+    // Why a place cannot be reached, in the lead's words of 2026-12-23 (a stranger dragged a ship to a foe four times and was told nothing): no free place beside it, too many spaces, or somebody in the way
+    const because = (cells) => { const free = cells.flatMap(([x, y]) => B.dirs.map(([a, b]) => [x + a, y + b])).filter(([x, y]) => IN(x, y) && (!g[y * W + x] || g[y * W + x] === 2) || x === p.x && y === p.y); return !free.length ? 'No room beside it' : Math.min(...free.map(([x, y]) => Math.abs(x - p.x) + Math.abs(y - p.y))) > p.go ? `Too far: ${p.go} spaces a turn` : 'Its way is closed' }
+    const shut = (cells, why = because(cells)) => { for (const at of cells) list.push({ to: { cell: at }, why: stuck ?? why }) }
+    for (let b = 0; b < 6; b++) if (!home.includes(b)) no(b, stuck ?? (CARDS[p.card].stays ? 'Drones never come back' : full(s, b) ?? SHUT[shutBy(s, b)] ?? because(outer(s, b))))
     for (const f of s.foes) if (stuck || !besideFoe(p, f, to)) shut(cellsOf(f))
     if (s.him) {
       for (const at of PARTS_OF) if (stuck || !nearest(p, (x, y) => partOf(s.him, x, y) === at, to)) shut(partCells(s.him, at))

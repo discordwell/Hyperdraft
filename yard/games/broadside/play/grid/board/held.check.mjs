@@ -19,7 +19,17 @@ const helpers = () => {
 }
 const lies = (page) => page.evaluate(() => ({ menu: !document.querySelector('.tb-panel').hidden, text: document.querySelector('.tb-panel').innerText.slice(0, 60), road: !!document.querySelector('.road') && !document.querySelector('.road').hidden }))
 
+/** A match in which the next End turn takes four off him: his bare stern has Bombers behind it. */
+const [{ lessons }, duel] = await Promise.all([import('../shadow/lessons.mjs'), import('../shadow/rules.mjs')]), struck = duel.step({ ...structuredClone(lessons[5].state) }, 'send:s1:him:stern').state
+
 const CASES = {
+  'both bars say the hull that is left, whether a turn is seen, skipped, taken back or opened again': async (page) => { // (a stranger, 2026-12-23: "0" at his name and 1 in his box)
+    const bars = () => page.evaluate(() => { const v = window.table.seen, n = (q) => Number(document.querySelector(q).textContent); return n('.tb-him b') === v.him.hull && n('.tb-hull b') === v.me.hull ? null : `${n('.tb-him b')} of ${v.him.hull}, ${n('.tb-hull b')} of ${v.me.hull}` }), quiet = () => page.waitForFunction(() => !window.table.busy, null, { timeout: 40000 })
+    const had = struck.him.lights
+    for (const ms of [null, 0, 900, 1800]) { await page.evaluate((s) => window.table.begin(s), struck); await quiet(); await page.evaluate((ms) => { void window.table.press('end', true); if (ms !== null) setTimeout(() => window.table.skip(), ms) }, ms); await page.waitForTimeout(200); await quiet(); for (const wait of [0, 900]) { await page.waitForTimeout(wait); const bad = await bars(); if (bad) return `${ms === null ? 'seen' : `skipped after ${ms} ms`}: ${bad}` } if (await page.evaluate(() => window.table.seen.him.hull) >= had) return 'nothing hit him' }
+    await page.evaluate(() => { const t = window.table, k = t.keys().find((q) => /^(card|send|wheel)/.test(q)); if (k) t.press(k); t.undo() }); await page.waitForTimeout(300); const bad = await bars(); if (bad) return `taken back: ${bad}`
+    await page.evaluate(() => { const s = window.table.state, r = window.table.road, q = r.rules.step(window.quay(), 'sail').state; r.state = { ...q, fight: s, match: null } }); await page.waitForTimeout(300); await quiet(); await page.reload(); await page.waitForFunction(() => window.table?.state && document.querySelector('.tb-him b')); await quiet(); const again = await bars(); return !again || `opened again: ${again}`
+  },
   'Enter held on Sail ends no turn': async (page) => {
     await page.evaluate(() => { window.table.road.state = window.quay() }); await page.waitForTimeout(300)
     for (let i = 0; i < 25; i++) { await page.keyboard.down('Enter'); await page.waitForTimeout(40) } await page.keyboard.up('Enter')
