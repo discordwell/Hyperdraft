@@ -25,7 +25,7 @@ import { type Metal, metalOf } from "./metal.ts";
 import type { Hull, Hulls } from "./hulls-types.ts";
 import { makeHulls, piece } from "./hulls.ts";
 import { columnsOf, type Free, SIGN, type Stood } from "./blow-column.ts";
-import { fine, fromUnder, hidden, inRing, noted as notes } from "./finger.ts";
+import { HAND, fine, fromUnder, hidden, inRing, noted as notes } from "./finger.ts";
 import { C, dark, type Face, NAMES, NAMES_PHONE, UNDER, drop, even, fold, font, grounded, named, palm, pitch, plated, quote, speech, standing, under, wiped, write } from "./ink.ts";
 import { city, ray } from "./city.ts";
 import { among, type Grasp, grasp, PLACED, sized, strewn } from "./grasp.ts";
@@ -619,8 +619,18 @@ export class Stage {
   /** Where stands what it will fire and when: under what it burns, or before its bow. It looked for a free place in every picture, and hopped about (asked for so, 2026-12-23). Null: it lies before a rib, or is no ship. */
   private loads(f: Foe): Spot | null {
     if (!this.inRow(f)) return null;
-    const m = this.mark(f), p = this.p(f.id); if (this.phone) return inRing(this.nudged(f), this.radius(f.id)).loads; return this.leftOf(f) === null ? { x: p.x - this.radius(f.id) - 24 * this.z, y: p.y - 6 * this.z } : { x: m.x, y: m.y + (this.great(f) ? 103 : 74) * this.z };
+    const m = this.mark(f), p = this.p(f.id); 
+    if (this.phone) {
+      const at = inRing(this.nudged(f), this.radius(f.id)).loads, v = this.view as Fight;
+      if (this.trial && this.behindIt.get(f.id) !== v.turn && v.things.some((q) => q.home === null && !this.drags(q.id) && [0, 1, 2].some((i) => this.covers(q.id, { x: at.x + i * HAND, y: at.y }, 0.5 * HAND)))) this.behindIt.set(f.id, v.turn);
+      return this.behindIt.get(f.id) === v.turn ? { x: at.x + 0.8 * this.radius(f.id), y: at.y } : at;
+    }
+    return this.leftOf(f) === null ? { x: p.x - this.radius(f.id) - 24 * this.z, y: p.y - 6 * this.z } : { x: m.x, y: m.y + (this.great(f) ? 103 : 74) * this.z };
   }
+  /** Whether a container or a wreck that is not in her lies there, as large as it is drawn. */
+  private covers(id: string, at: Spot, more = 0): boolean { const p = this.p(id); return Math.abs(p.x - at.x) < 0.5 * this.crate(id) + more && Math.abs(p.y - at.y) < 0.5 * this.deep(id) + more; }
+  /** On a phone the ships are close over what blocks: where a container lies under the bow, what the ship will fire stands behind that. It keeps its place for the turn (asked for so, 2026-12-23). */
+  private readonly behindIt = new Map<string, number>();
   /** Where the same stands beside a ship before a rib, from its middle, and how far something else reached into it when it was put there. */
   private readonly settled = new Map<string, Spot & { readonly over: number; readonly turn: number }>();
   /** The room that is taken by the numbers of a ship: its hull and what is left of it, what it burns, what it will fire. */
@@ -1285,7 +1295,8 @@ export class Stage {
     this.refusal = null;
     this.home = this.layout(this.view as Fight);
     if (this.grab?.stuck === true) { this.release(); return; }
-    if (this.finger && this.iconic && this.iconAt(at) !== undefined) return;
+    // An icon that a finger touches says what it means; but what she can take is taken where it is, whatever is written on it.
+    if (this.finger && this.iconic && this.iconAt(at) !== undefined && !(this.view as Fight).things.some((q) => q.home === null && this.covers(q.id, at) && this.legalFor(q.id).length > 0)) return;
     const id = this.under(at);
     if (id !== null && this.legalFor(id).length === 0) {
       // A hand that can do nothing now says why, each time it is pulled at.
