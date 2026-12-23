@@ -21,13 +21,19 @@ export function bay({ x, wide, floors, tops, box }: { readonly x: number; readon
   return { storeys: [room(0), room(1)], places: [stack(floors[0], 2, false), stack(floors[1], 2, false), stack(tops[1], 6, true)] };
 }
 
-/** How far beside the first a second arm on the same upright grows. */
+/** How far beside the first a second arm on the same rib grows. */
 const BESIDE = 13;
-/** THE TABLE OF HER ARMS: on which upright the `i`-th of so many stands, from her stern on, whatever it reaches for. Up to as many as there are uprights each has its own, side by side in her middle, so that one more moves none of the others; with more they are spread evenly, and two share one. Null: no upright is left for it (asked for so, 2026-12-23). */
-export function rootOf({ roots: { above: all } }: Bays, i: number, many: number): Spot | null {
-  if (many <= all.length) return all[Math.floor((all.length - many) / 2) + i] ?? null;
-  const nearest = (n: number): number => { const x = all[0]!.x + (n * (all.at(-1)!.x - all[0]!.x)) / (many - 1); return all.reduce((best, u, j) => (Math.abs(u.x - x) < Math.abs(all[best]!.x - x) ? j : best), 0); };
-  if (i < 0 || i >= many) return null; const at = nearest(i), before = Array.from({ length: i }, (_, n) => n).filter((n) => nearest(n) === at).length; return { x: all[at]!.x + before * BESIDE, y: all[at]!.y };
+/** Where two hands hang over the same bay: so far from its middle each, for what lies between two ribs. */
+const SHARES = 0.2;
+/** Where an arm stands: its root, where along her its hand hangs, and whether it grows on a rib under her and reaches up. */
+export type Stand = Spot & { readonly hangs: number; readonly below: boolean };
+/** THE TABLE OF HER ARMS. The first of them stand on the ribs of her upper storey, one on each, from her stern on, and each hangs straight down over the open bay beside its own rib. The sixth and the seventh grow on ribs of her lower storey and reach straight up. Those after them stand on the upper ribs again and hang over the bay on the other side. So one more moves none of the others off its rib. Fewer than there are ribs stand in her middle. Null: she has no such hand (asked for so, 2026-12-23). */
+export function standOf({ at: bays, roots: { above, below } }: Bays, i: number, many: number): Stand | null {
+  if (i < 0) return null; const apart = (above.at(-1)!.x - above[0]!.x) / (above.length - 1), mids = bays.map((b) => b.storeys[1].x), /* to which side its own bay is: past the last rib there is one, or there is none */ own = mids.some((x) => x > above.at(-1)!.x) ? 1 : -1;
+  const over = (x: number, way: number): number => mids.filter((m) => (m - x) * way > 0 && Math.abs(m - x) < apart).sort((a, b) => Math.abs(a - x) - Math.abs(b - x))[0] ?? x + (way * apart) / 2;
+  const all: readonly (Spot & { readonly bay: number; readonly below: boolean })[] = [...above.map(({ x, y }) => ({ x, y, bay: over(x, own), below: false })), ...below.map(({ x, y }) => ({ x, y, bay: over(x, own), below: true })), ...above.map(({ x, y }) => ({ x: x - own * BESIDE, y, bay: over(x, -own), below: false }))];
+  const first = Math.max(0, Math.floor((above.length - many) / 2)), has = Array.from({ length: Math.min(many, above.length) }, (_, n) => first + n), order = [...has, ...all.map((_, n) => n).filter((n) => !has.includes(n))], one = all[order[i % all.length]!]!, taken = order.slice(0, Math.max(many, i + 1)).map((n) => all[n]!);
+  return { x: one.x + BESIDE * Math.floor(i / all.length), y: one.y, below: one.below, hangs: one.bay + (taken.filter((q) => q.bay === one.bay && q.below === one.below).length > 1 ? Math.sign(one.x - one.bay) * SHARES * apart : 0) };
 }
 /** The upright an arm at this place grows out of. */
 export const uprightAt = ({ roots: { above } }: Bays, x: number): Spot => { const u = above.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a)); return { x: u.x + Math.max(-BESIDE, Math.min(BESIDE, 0.2 * (x - u.x))) / 2, y: u.y }; };

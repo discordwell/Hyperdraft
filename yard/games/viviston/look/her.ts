@@ -7,7 +7,7 @@ import { MAYBE } from '../client/her.ts';
 import { skin } from '../painted/page.ts';
 import { dims, drifts } from '../ship/dead.ts';
 import { clamp, hash, herBack, layer, picture, url } from './art.ts';
-import { type Bays, type Room, roomIn, rootOf, standsIn, uprightAt } from './bays.ts';
+import { type Bays, type Room, roomIn, standOf, standsIn, uprightAt } from './bays.ts';
 import { eyeOn } from './eye.ts';
 import { looseOf } from './parts.ts';
 import { type Grown, stow, type Stowed } from './stow.ts';
@@ -62,7 +62,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     if (box !== undefined) racks = Math.max(1, Math.round((0.66 * (Number(box.id.slice(4)) + 0.5)) / (0.83 - box.at!)));
     for (const q of parts) {
       if (q.kind === 'way') continue;
-      if (q.id.startsWith('arm:') && F.bays !== undefined) { const p = rootOf(F.bays, Number(q.id.slice(4)), parts.filter((o) => o.id.startsWith('arm:')).length); if (p !== null) places.set(q.id, { ...p, r: 26 }); continue; }
+      if (q.id.startsWith('arm:') && F.bays !== undefined) { const p = standOf(F.bays, Number(q.id.slice(4)), parts.filter((o) => o.id.startsWith('arm:')).length); if (p !== null) places.set(q.id, { x: p.x, y: p.y, r: 26 }); continue; }
       if (q.id.startsWith('arm:')) { const [x, y] = back(0.14 + 0.72 * clamp(1 - (q.at ?? 0.5))); places.set(q.id, { x, y, r: 26 }); continue; }
       const rack = q.at === undefined ? -1 : clamp(Math.round(((0.83 - q.at) * racks) / 0.66 - 0.5), 0, racks - 1);
       if (F.bays !== undefined) { if (q.berth !== undefined) places.set(q.id, took(roomIn(F.bays, q.berth, berthed()))); }
@@ -175,9 +175,9 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   /** In an open hold the place of a rack that is empty is where a container would stand that came into it. */
   const rackOf = (id: string): Place => { const n = Math.max(0, Number(id.slice(5))); return F.bays !== undefined ? took(boxesIn(F.bays, [...new Set([...stowed(true), n])].sort((a, b) => a - b)).get(n)!) : ribRack(n); };
   const ribRack = (n: number): Place => berth(Math.floor((n * F.hold.up * F.hold.across) / Math.max(racks, F.hold.up * F.hold.across)));
-  /** `arm:2/5`: the third of five, whoever they are. */
-  const stem = (id: string): Place | undefined => { const [i, many] = id.slice(4).split('/').map(Number) as [number, number], p = F.bays === undefined ? null : rootOf(F.bays, i, many); return p === null ? undefined : { ...p, r: 26 }; };
-  const place: Answers['place'] = (id, level = false) => { const s = !seen() ? undefined : id.startsWith('rack:') ? rackOf(id) : id.startsWith('meets:') ? meets(Number(id.slice(6))) : id.startsWith('arm:') && id.includes('/') ? stem(id) : places.get(id); if (s === undefined) return null; const at = { x: ox + s.x * k, y: oy + s.y * k }; if (level) return { ...at, r: s.r * k }; const o = shift(); return { ...moved(at.x, at.y, o), r: s.r * k * o.s }; };
+  /** `arm:2/5`: the third of five, whoever they are, and `hand:2/5` the place on the line of her back, or under her, that its hand hangs over. */
+  const stem = (id: string): Place | undefined => { const [what, at] = id.split(':') as [string, string], [i, many] = at.split('/').map(Number) as [number, number], p = F.bays === undefined ? null : standOf(F.bays, i, many); return p === null ? undefined : { x: what === 'hand' ? p.hangs : p.x, y: p.y, r: 26 }; };
+  const place: Answers['place'] = (id, level = false) => { const s = !seen() ? undefined : id.startsWith('rack:') ? rackOf(id) : id.startsWith('meets:') ? meets(Number(id.slice(6))) : /^(arm|hand):.*\//.test(id) ? stem(id) : places.get(id); if (s === undefined) return null; const at = { x: ox + s.x * k, y: oy + s.y * k }; if (level) return { ...at, r: s.r * k }; const o = shift(); return { ...moved(at.x, at.y, o), r: s.r * k * o.s }; };
   return {
     place, coming: () => canvas.dataset['her'] === 'coming', canvas: () => canvas,
     under(x) { if (!seen()) return null; const o = shift(), t = clamp((x - o.x - ox) / (F.w * k), 0.12, 0.80), up = F.bays === undefined ? null : uprightAt(F.bays, (x - o.x - ox) / k), [X, Y] = up === null ? back(t) : [up.x, up.y]; return { ...moved(ox + X * k, oy + (Y + 6) * k, o), nx: 0, ny: -1, tone: 0 }; },
