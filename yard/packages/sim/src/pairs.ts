@@ -199,25 +199,39 @@ export async function census(s: Setting, play: Play): Promise<CensusResult> {
     const long = mean(fs.map((f) => f.turns)) / board.turns;
     return { board, rate: mean(fs.map((f) => lossRate(f))), long, acted: mean(fs.map((f) => (f.foeTurns === 0 ? 0 : f.acted / f.foeTurns))) };
   });
-  const screens = [...worth].sort((a, b) => b.rate * Math.min(1, b.long / 0.7) - a.rate * Math.min(1, a.long / 0.7)).slice(0, 2);
+  const good = (w: (typeof worth)[number]): number => w.rate * Math.min(1, w.long / 0.7) ** 2;
+  const byGood = [...worth].sort((a, b) => good(b) - good(a));
+  // One of the first act where it has one that bites, so a pair is seen as early as it can be had.
+  const early1 = byGood.find((w) => w.board.act === 1 && w.rate > 0.03);
+  const screens = distinctBy([...(early1 === undefined ? [] : [early1]), ...byGood], (w) => w.board.case).slice(0, 2);
   if (screens.length === 0) throw new Error("the game has no fight with one foe and no boss in its first two acts");
   if (screens.length === 1) screens.push(screens[0]!);
   say(`tried in ${screens.map((x) => `${x.board.case} (the starting deck loses ${Math.round(100 * x.rate)}% of its health a turn there)`).join(" and ")}`);
 
   // Every thing alone, then every pair, once on each of the two boards: one thinks, one plays what is tried first.
-  const tries = (things: readonly string[], shuffles: number): FightJob[] =>
-    Array.from({ length: shuffles }, (_, k) => screens.map((x, i): FightJob => ({ things, board: { ...x.board, seed: seedOf(10 + k), dealt: true }, who: i === 0 ? "quick" : "eager" }))).flat();
+  const tries = (things: readonly string[], shuffles: number, quit?: (i: number) => FightJob["quit"]): FightJob[] =>
+    Array.from({ length: shuffles }, (_, k) => screens.map((x, i): FightJob => {
+      const q = quit?.(i);
+      return { things, board: { ...x.board, seed: seedOf(10 + k), dealt: true }, who: i === 0 ? "quick" : "eager", fast: true, ...(q === undefined ? {} : { quit: q }) };
+    })).flat();
   const keys = s.things.map((t) => t.key);
   const ones = await play("alone", keys.map((k): Unit => ({ pair: [k], jobs: tries([k], 4) })));
-  type Seen = { readonly rate: number; readonly burst: number; readonly late: number; readonly plays: number };
+  type Seen = { readonly rate: number; readonly burst: number; readonly late: number; readonly plays: number; readonly lost: number; readonly dealt: number };
+  /** A pair that by this turn lost as much as its better thing alone, and hit no harder, is let go. */
+  const QUIT = 4;
   const seen = (fs: readonly Fight[], i: number): Seen => {
     const mine = fs.filter((_, k) => k % 2 === i);
-    return { rate: mean(mine.map((f) => lossRate(f))), burst: mean(mine.map(burst)), late: mean(mine.map((f) => late(f) / Math.max(1, f.foe))), plays: mean(mine.map((f) => Math.max(0, ...f.plays))) };
+    return { rate: mean(mine.map((f) => lossRate(f))), burst: mean(mine.map(burst)), late: mean(mine.map((f) => late(f) / Math.max(1, f.foe))), plays: mean(mine.map((f) => Math.max(0, ...f.plays))), lost: mean(mine.map((f) => f.hp0 - (f.hp[QUIT - 1] ?? (f.end === "lost" ? 0 : f.hp.at(-1)!)))), dealt: mean(mine.map((f) => f.dealt.slice(0, QUIT).reduce((x, y) => x + y, 0))) };
+  };
+  const quitOf = (pair: readonly string[]) => (i: number): FightJob["quit"] => {
+    const both = pair.map((k) => alone.get(k)![i]!);
+    const lost = Math.round(0.75 * Math.min(...both.map((b) => b.lost)));
+    return lost < 4 ? undefined : { turn: QUIT, lost, dealt: Math.round(1.25 * Math.max(...both.map((b) => b.dealt))) };
   };
   const alone = new Map(keys.map((k, i) => [k, [seen(ones[i]!, 0), seen(ones[i]!, 1)] as const]));
   const pairs = pairsOf(s.things);
   say(`${s.things.length} things, ${pairs.length} pairs`);
-  const once = await play("every", pairs.map((p): Unit => ({ pair: p, jobs: tries(p, 1) })));
+  const once = await play("every", pairs.map((p): Unit => ({ pair: p, jobs: tries(p, 1, quitOf(p)) })));
   const scored = pairs.map((pair, n) => {
     const [a, b] = [alone.get(pair[0]!)!, alone.get(pair[1]!)!];
     const gap = [0, 1].map((i) => {
@@ -352,6 +366,12 @@ export const sure = (f: Found): number => low({ did: f.start.did + f.usual.did, 
 function distinct(pairs: readonly (readonly string[])[]): string[][] {
   const out = new Map<string, string[]>();
   for (const p of pairs) if (!out.has(keyOf(p))) out.set(keyOf(p), [...p]);
+  return [...out.values()];
+}
+
+function distinctBy<T>(xs: readonly T[], key: (x: T) => string): T[] {
+  const out = new Map<string, T>();
+  for (const x of xs) if (!out.has(key(x))) out.set(key(x), x);
   return [...out.values()];
 }
 

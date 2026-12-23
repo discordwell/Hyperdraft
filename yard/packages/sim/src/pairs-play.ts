@@ -54,7 +54,18 @@ export type Who = "quick" | "patient" | "eager" | "careless" | "rote";
 /** How often each act was done of the times it could be: what a player that goes by rote goes by. */
 export type Rote = Readonly<Record<string, readonly [done: number, open: number]>>;
 
-export type FightJob = { readonly things: readonly string[]; readonly board: Board; readonly who: Who; readonly rote?: Rote; /** Keep what was done each turn. */ readonly watch?: true };
+export type FightJob = {
+  readonly things: readonly string[];
+  readonly board: Board;
+  readonly who: Who;
+  readonly rote?: Rote;
+  /** Keep what was done each turn. */
+  readonly watch?: true;
+  /** The narrowest search, for the first round. */
+  readonly fast?: true;
+  /** Leave the fight after this turn if by then as much health is lost, or more, and no more is taken from the foe. */
+  readonly quit?: { readonly turn: number; readonly lost: number; readonly dealt: number };
+};
 
 export type TurnSeen = {
   /** What was done, in words. */
@@ -92,6 +103,7 @@ export type Fight = {
 };
 
 const optional = core as unknown as {
+  readonly compareRiskWrites?: (on: boolean) => void;
   readonly isOffered?: (game: Game, id: string) => boolean;
   readonly mechOfferCards?: (game: Game, run: RunState, cards: readonly { readonly id: CardId }[]) => readonly { readonly id: CardId }[];
   readonly mechOffersRelic?: (game: Game, run: RunState, id: RelicId) => boolean;
@@ -101,6 +113,8 @@ const optional = core as unknown as {
 // ---- what can be owned ----------------------------------------------------------------------------------------------
 
 const HARD: Difficulty = "hard";
+// A check of the rules' own hygiene at every hook: a quarter of a fight's time, and the build's gates have made it.
+optional.compareRiskWrites?.(false);
 const quietLog = core.createLog(false);
 
 export type Usual = { readonly act: number; readonly tier: string; readonly run: RunState };
@@ -172,8 +186,8 @@ const cardIn = (key: string): { readonly id: CardId; readonly up: number } | nul
 
 /** The run of `base` with the things put in it as a reward puts them, and none of `clear` in it before. */
 function runWith(game: Game, base: RunState, act: number, things: readonly string[], clear: readonly string[]): GameState {
-  const fresh = core.newRun(game, { seed: core.seed(1), difficulty: HARD });
-  const state: GameState = core.cloneState({ schema: fresh.schema, contentHash: fresh.contentHash, run: base, screen: { screen: "board" } });
+  const { schema, contentHash } = started(game);
+  const state: GameState = core.cloneState({ schema, contentHash, run: base, screen: { screen: "board" } });
   const run = state.run;
   run.act = act as ActNo;
   const cards = new Set(clear.flatMap((k) => cardIn(k)?.id ?? []));
@@ -196,7 +210,7 @@ const DEALS = 24;
 
 /** The fight of `board` as it begins, with `things` owned. `pair`: both things of the pair, whichever are owned. */
 export function begin(game: Game, usual: readonly Usual[], board: Board, things: readonly string[], pair: readonly string[] = things): GameState {
-  const base = board.base === "start" ? startRun(game) : usual[board.base]!.run;
+  const base = board.base === "start" ? started(game).run : usual[board.base]!.run;
   const own = runWith(game, base, board.act, things, pair);
   own.run.hp = Math.max(1, Math.round(own.run.maxHp * board.health));
   const cards = things.flatMap((k) => cardIn(k)?.id ?? []);
@@ -227,12 +241,12 @@ export function begin(game: Game, usual: readonly Usual[], board: Board, things:
   return state;
 }
 
-const starts = new WeakMap<Game, RunState>();
+const starts = new WeakMap<Game, GameState>();
 /** What a run begins with on Hard. */
-function startRun(game: Game): RunState {
-  let run = starts.get(game);
-  if (run === undefined) starts.set(game, (run = core.newRun(game, { seed: core.seed(7), difficulty: HARD }).run));
-  return run;
+function started(game: Game): GameState {
+  let state = starts.get(game);
+  if (state === undefined) starts.set(game, (state = core.newRun(game, { seed: core.seed(7), difficulty: HARD })));
+  return state;
 }
 
 // ---- players --------------------------------------------------------------------------------------------------------
@@ -241,6 +255,7 @@ function startRun(game: Game): RunState {
 const QUICK: T2Params = { ...T2_DEFAULTS, beam: 4, maxNodes: 24, chanceSamples: 0, habitSamples: 1, maxSteps: 300 };
 /** The same, to whom a foe's health is worth a quarter: it would rather keep the foe from acting than hit it. */
 const PATIENT: T2Params = { ...QUICK, weights: { ...EVAL_WEIGHTS, enemyHp: EVAL_WEIGHTS.enemyHp / 4, enemyAlive: EVAL_WEIGHTS.enemyAlive / 4 } };
+const fastOf = (p: T2Params): T2Params => ({ ...p, beam: 3, maxNodes: 10, maxSteps: 140 });
 /** Moves in one turn after which it is ended: a turn that never ends is told by its plays. */
 const MOST_MOVES = 60;
 
@@ -259,7 +274,8 @@ class Player {
   constructor(game: Game, job: FightJob) {
     this.game = game;
     this.job = job;
-    this.params = job.who === "patient" ? PATIENT : QUICK;
+    const params = job.who === "patient" ? PATIENT : QUICK;
+    this.params = job.fast === true ? fastOf(params) : params;
     this.cards = new Set(job.things.flatMap((k) => cardIn(k)?.id ?? []));
   }
 
@@ -476,6 +492,8 @@ export function playFight(game: Game, usual: readonly Usual[], job: FightJob, pa
       did = [];
     }
     state = next.state;
+    const { quit } = job;
+    if (quit !== undefined && action.t === "endTurn" && hp.length === quit.turn && !over && hp0 - state.run.hp >= quit.lost && dealt.reduce((x, y) => x + y, 0) <= quit.dealt) break;
   }
   const over = state.screen.screen !== "encounter";
   const won = over && state.run.lastEncounter?.result === "victory";
@@ -497,28 +515,40 @@ export function usualRuns(game: Game, bot: { reset(): void; decide(obs: ReturnTy
   const out: Usual[] = [];
   let state = core.newRun(game, { seed: core.seed(runSeed), difficulty: HARD });
   bot.reset();
+  // The fights are the census's own quick player's: the choices between them are the build's.
+  const fighter = new Player(game, { things: [], board: { case: "", act: 1, base: "start", seed: 0, health: 1, long: 1, turns: 0 }, who: "quick", fast: true });
+  let n = 0;
   for (let i = 0; i < MOST_CARRIED && state.screen.screen !== "over"; i++) {
     if (state.screen.screen === "encounter") {
       const { enc } = state.screen;
       const carried = core.cloneState(state);
       if (carried.run.hp < carried.run.maxHp * 0.7) carried.run.hp = carried.run.maxHp;
       if (enc.turn > CARRIED_TURNS && carried.screen.screen === "encounter") for (const e of carried.screen.enc.enemies) e.hp = Math.min(e.hp, 1);
-      state = carried;
+      const action = fighter.act(carried, n);
+      const next = core.step(game, carried, action, { events: false });
+      state = next.ok ? next.state : must(core.step(game, carried, endOf(game, carried), { events: false }));
+      n = action.t === "endTurn" || !next.ok ? 0 : n + 1;
+      continue;
     }
+    n = 0;
     const obs = core.observe(game, state);
     const { key } = bot.decide(obs, publicModel(game, state));
     const legal = core.legalAction(game, state, key as never);
     if (legal === null) throw new Error(`the usual run: ${key} is not legal`);
-    const next = core.step(game, state, legal.action, { events: false });
-    if (!next.ok) throw new Error(`the usual run: ${key} was refused`);
-    if (state.screen.screen !== "encounter" && next.state.screen.screen === "encounter") {
-      const { tier } = core.caseDef(game.content, next.state.screen.enc.caseId);
+    const after = must(core.step(game, state, legal.action, { events: false }));
+    if (after.screen.screen === "encounter") {
+      const { tier } = core.caseDef(game.content, after.screen.enc.caseId);
       if (tier !== "normal") out.push({ act: state.run.act, tier, run: core.cloneState(state).run });
     }
-    state = next.state;
+    state = after;
   }
   return out;
 }
+
+const must = (r: ReturnType<typeof core.step>): GameState => {
+  if (!r.ok) throw new Error("the usual run: an act the game listed was refused");
+  return r.state;
+};
 
 // ---- the build ------------------------------------------------------------------------------------------------------
 
