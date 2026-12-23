@@ -44,8 +44,10 @@ import { cardPictured, drawnPicture } from "./skin/pictures.ts";
 import { DOORMAN_DRAWN, greyManLetOut, noAfterYou } from "./skin/after_you.ts";
 import { afterYou, dayOne, gateShut, hisPage, morning, notGoing, roomLeftOpen, roomShut, spiderKept, stillWaiting } from "./skin/day_one.ts";
 import { greyManShutIn } from "./skin/shut_in.ts";
+import type { View } from "./framing.ts";
 import { PAGE_KEPT, carriedOn, layIn, standIn } from "./framing.ts";
 import { unstanced } from "./skin/foe-acts.ts";
+import { everyDoorShut, everyoneLeaves, heldByTheBook, letOut, onEveryScreen } from "./skin/leaving.ts";
 import { CAST_AIR, CAST_REACH } from "./skin/reach.ts";
 import { Theatre } from "./skin/site.tsx";
 import { BOSSES_LATER } from "./acts.ts";
@@ -100,7 +102,7 @@ const PAINTED: Readonly<Record<string, string>> = Object.fromEntries(
   // the Thing from the Bottom and the Site's guard, standing and caught (the Director, the
   // office security and Gus in Acts 2 and 3), and him waving (the end card, his own reading). His poses with the camera
   // in a scene of his own (`STAGED`): waving at somebody, his hand held out, hugging it.
-  Object.entries(import.meta.glob("../../../../art-runs/yard-beast/final/gloss/char.{player.host,player.idle,player.defeat,player.camidle,player.camhit,player.camattack,trader.idle,keeper.idle,runner.idle,beast_guard.idle,beast_guard.defeat,beast_moth.idle,beast_hands.idle}.webp", { eager: true, query: "?url", import: "default" }) as Record<string, string>).map(
+  Object.entries(import.meta.glob("../../../../art-runs/yard-beast/final/gloss/char.{player.host,player.idle,player.defeat,player.camidle,player.camhit,player.camattack,trader.idle,keeper.idle,runner.{idle,attack},beast_guard.{idle,attack,defeat},fence_walker.attack,kennel_dog.attack,beast_moth.{idle,attack},beast_eyes.attack,beast_hands.idle}.webp", { eager: true, query: "?url", import: "default" }) as Record<string, string>).map(
     ([path, url]) => [path.split("/").at(-1)!.replace(/\.webp$/, ""), url] as const,
   ),
 );
@@ -129,6 +131,11 @@ const REDRAWN: Readonly<Record<string, { readonly painting: string; readonly on:
   [ART.intro(2)]: { painting: "panel.intro_2", on: noAfterYou },
   [ART.intro(3)]: { painting: "panel.intro_3", on: greyManLetOut },
   [ART.close(1)]: { painting: "panel.act1_close", on: greyManShutIn },
+  "scene/a2-close": { painting: "panel.act1_close", on: letOut },
+  "scene/a2-close-book": { painting: "panel.act1_close", on: heldByTheBook },
+  "scene/a3-open": { painting: "bg.yard.gate", on: everyoneLeaves },
+  "scene/a3-home": { painting: "panel.intro_1", on: everyDoorShut },
+  "scene/a3-end": { painting: "bg.yard.gate", on: onEveryScreen },
   "scene/a3-end-room-open": { painting: "bg.yard.gate", on: roomLeftOpen },
   "scene/a3-end-room-shut": { painting: "bg.yard.gate", on: roomShut },
   "scene/a3-end-kept": { painting: "bg.yard.gate", on: spiderKept },
@@ -146,18 +153,18 @@ const himIn: Him = (pose, x, foot, tall, left = false) => {
   return `<g data-who="player">${(hero > 0 ? painted(HERO_ART, pose, x, foot, tall / hero, left) : null) ?? ""}</g>`;
 };
 
-/** His cell on day one as markup in the plates' measure (`PLATE`), for the ending's last picture (back_in.tsx); null until its painting is kept. */
-export const dayOneCell = (): string | null => (FINALS["panel.intro_1"] === undefined ? null : dayOne(FINALS["panel.intro_1"], PLATE, himIn, othersIn));
-
-/** The art run's id of a fallen person's figure, by role: `char.fallen_<role>.<pose>` (art/tables.ts `cast`). */
-const FALLEN_PREFIX = "fallen/";
-const fallenRoleOf = (key: string): FallenRole | null => {
 /** Everybody else painted, `tall` in the drawing's measure, and a painting of the story's by its name. */
 const othersIn: Others = {
   as: (who, pose, x, foot, tall, left = false) => painted(who, pose, x, foot, tall / (MANIFEST?.characters?.[who]?.height ?? 1), left) ?? "",
   painting: (name) => FINALS[name] ?? "",
 };
 
+/** His cell on day one as markup in the plates' measure (`PLATE`), for the ending's last picture (back_in.tsx); null until its painting is kept. */
+export const dayOneCell = (): string | null => (FINALS["panel.intro_1"] === undefined ? null : dayOne(FINALS["panel.intro_1"], PLATE, himIn, othersIn));
+
+/** The art run's id of a fallen person's figure, by role: `char.fallen_<role>.<pose>` (art/tables.ts `cast`). */
+const FALLEN_PREFIX = "fallen/";
+const fallenRoleOf = (key: string): FallenRole | null => {
   const role = key.startsWith(FALLEN_PREFIX) ? key.slice(FALLEN_PREFIX.length) : null;
   return role === "dclass" || role === "scientist" || role === "soldier" ? role : null;
 };
@@ -916,6 +923,13 @@ export function smudgeIn(scene: Scene | undefined): "lens" | "standing" | "caged
 /** How tall it is drawn by a story picture's height. */
 const lensShare = (grown: number): number => 0.13 + 0.2 * grown;
 
+/** SCP-3125 on his lens in a story picture's upper left corner, larger every day; nothing on a day it is not there. */
+function onHisLens(scene: Scene | undefined, view: View): string {
+  if (scene === undefined || smudgeIn(scene) !== "lens") return "";
+  const grown = lensGrown(scene.act, scene.day)!, tall = view.h * lensShare(grown);
+  return smudgeAt("smudge-lens", view.x + view.w * 0.03 + tall / 2, view.y + view.h * 0.04 + tall, tall, grown);
+}
+
 /** SCP-3125 on his lens over a fight's picture, as far as it has `grown` (`lensGrown`), drawn to `size`. */
 export function lensSmudgeSvg(size: Size, grown: number): string {
   const d = smudge("lens-smudge", grown);
@@ -1045,7 +1059,7 @@ function panel(key: string): Drawn {
   if (redrawn !== undefined && painting !== undefined) {
     return (size) => {
       const view = layIn(PLATE, size, PAGE_KEPT[key] ?? {});
-      return svg(size, carriedOn(redrawn.on(painting, PLATE, himIn, othersIn), PLATE, view), `${n(view.x)} ${n(view.y)} ${n(view.w)} ${n(view.h)}`, "none");
+      return svg(size, carriedOn(redrawn.on(painting, PLATE, himIn, othersIn), PLATE, view) + onHisLens(sceneOf(key), view), `${n(view.x)} ${n(view.y)} ${n(view.w)} ${n(view.h)}`, "none");
     };
   }
   const scene = sceneOf(key);
@@ -1117,11 +1131,7 @@ function panel(key: string): Drawn {
     const host = painted(HERO_ART, staged?.pose ?? "host", fx, foot, s, staged?.left === true);
     out += `${shadowUnder(place, fx, foot, fh * 0.4)}<g data-who="player">${host ?? `<g transform="translate(${n(fx - (fh * 124) / 400)} ${n(foot - fh)}) scale(${n(fh / 200)})">${him.body}</g>`}</g>`;
     out += room === null ? edgesOver(place, size) : frontOf(room, place, size);
-    // On his lens, in the picture's upper left corner over the wall or the sky, on no figure: larger every day.
-    if (it === "lens") {
-      const grown = lensGrown(scene!.act, scene!.day)!, tall = h * lensShare(grown);
-      out += smudgeAt("smudge-lens", w * 0.03 + tall / 2, h * 0.04 + tall, tall, grown);
-    }
+    out += onHisLens(scene, { x: 0, y: 0, w, h });
     return svg(size, out, `0 0 ${n(w)} ${n(h)}`, "none");
   };
 }
