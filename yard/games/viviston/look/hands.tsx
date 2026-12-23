@@ -114,7 +114,11 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, at,
     for (const x of [behindHer, beforeHer]) x.style.visibility = "hidden";
     put([behindHer, beforeHer]);
     const behind = body.arms(back), alone = body.arms(lone), before = body.arms(fore), still = calm(), seats = new Map<string, Seat>(), stood = new Map<number, Stood>(), pictures = new Map<string, HTMLElement>(), sizes = new Map<string, InHand>();
-    let size = "", frame = 0, last = 0, folded = false, empty = true;
+    let size = "", frame = 0, last = 0, folded = false, empty = true, bent: Spot | null = null;
+    /** On which side of the arm that carries each of the others stands clear of it. */
+    const clears = new Map<number, 1 | -1>();
+    /** So far another hand leans away from where that arm bends (asked for so, 2026-12-23). */
+    const clear = (arm: number, x: number, k: number): number => { if (bent === null) return 0; const off = x - bent.x, was = clears.get(arm), way = was !== undefined && Math.abs(off) < 60 * k ? was : off < 0 ? -1 : 1; clears.set(arm, way); return way * 105 * k * Math.exp(-((off / (210 * k)) ** 2)); };
     /** What is not in her hands any more goes its way: a part that she builds in has one of its own (`move/arrive.tsx`). */
     const lets = (now: ReadonlySet<string>): void => {
       let nth = 0;
@@ -145,7 +149,7 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, at,
         const size = sizeOf(mine, hand) * k, long = Math.hypot(hand.wrist.x - hand.pinch.x, hand.wrist.y - hand.pinch.y) * size, was = stood.get(arm), own = stern.x + (bow.x - stern.x) * rootAt(Math.max(0, arm), arms), all = [...host.querySelectorAll<HTMLImageElement>(`[data-hand="${arm}"] > img`)], imgs = all.filter((el) => el.dataset["ghost"] === undefined);
         let g: Spot = { x: 0, y: 0 }, over = 0;
         has.forEach((q, j) => {
-          const wants = (q.grows ?? 1) * (q.id === near && lifted === null ? NEAR : 1) * (q.breathes === true && !still ? 1 + 0.05 * Math.sin(t / 900 + i) : 1), home = { x: q.thing.x * k + box.offset.x, y: q.thing.y * k + box.offset.y - (wants - 1) * long + sinksBy(q) * k + (still ? 0 : Math.sin(t / 1150 + i * 1.7) * 3.2 * k) }, had = seats.get(q.id);
+          const wants = (q.grows ?? 1) * (q.id === near && lifted === null ? NEAR : 1) * (q.breathes === true && !still ? 1 + 0.05 * Math.sin(t / 900 + i) : 1), home = { x: q.thing.x * k + box.offset.x + (lifted === null || fronted || q.waits === true ? 0 : clear(arm, q.thing.x * k + box.offset.x, k)), y: q.thing.y * k + box.offset.y - (wants - 1) * long + sinksBy(q) * k + (still ? 0 : Math.sin(t / 1150 + i * 1.7) * 3.2 * k) }, had = seats.get(q.id);
           // It comes up from behind her in the hand that has it.
           const from: Seat = still ? { ...home, s: wants } : had ?? { x: home.x, y: home.y + 190 * k, s: 0.8 }, to = up && at !== undefined ? at.current : home, a = share(up ? 26 : 9);
           const p: Seat = { x: from.x + (to.x - from.x) * a, y: from.y + (to.y - from.y) * a, s: from.s + (wants - from.s) * share(9) };
@@ -176,7 +180,9 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, at,
         const begins = onPage(pose, cuff.begins), ends = onPage(pose, cuff.whole), half = [cuff.begins.half * large, cuff.whole.half * large] as const, far = Math.max(1, Math.hypot(ends.x - begins.x, ends.y - begins.y)), [x, y] = [(ends.x - begins.x) / far, (ends.y - begins.y) / far];
         // Deep behind her back: where it begins is never seen.
         const base = { x: spot.x, y: spot.y + (mine.waits === true ? 24 : 60) * k }, wrist = { x: begins.x - x * 1.8 * half[0], y: begins.y - y * 1.8 * half[0] };
-        return [{ id: `h${arm}`, looks: "plain", metal: false, root: base, palm: begins, on: null, size: half[0] * 1.7, shut: 0, tremble: 0, tired: 0, limp: 0, lit: 0, before: fronted, cuff: { begins, whole: ends, half, elbow: elbowOf({ root: base, wrist, x, y, back: backAt(wrist.x).y, over, k }), shade: { of: cuff.strip, x: STRIP / 2, mid: cuff.whole.x, half: cuff.whole.half * (other ? -1 : 1) }, past: false, dim } }];
+        const elbow = elbowOf({ root: base, wrist, x, y, back: backAt(wrist.x).y, over, k });
+        if (fronted) bent = over > 0.3 ? elbow : null;
+        return [{ id: `h${arm}`, looks: "plain", metal: false, root: base, palm: begins, on: null, size: half[0] * 1.7, shut: 0, tremble: 0, tired: 0, limp: 0, lit: 0, before: fronted, cuff: { begins, whole: ends, half, elbow, shade: { of: cuff.strip, x: STRIP / 2, mid: cuff.whole.x, half: cuff.whole.half * (other ? -1 : 1) }, past: false, dim } }];
       });
       const more = also?.(t / 1000) ?? [], onHer = more.filter((a) => a.on?.is === "wound"), over = drawn.filter((a) => a.before);
       behind.draw([...more.filter((a) => !onHer.includes(a)), ...drawn.filter((a) => !a.before)], t / 1000, still);

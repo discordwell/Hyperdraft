@@ -82,6 +82,8 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
     if (mine !== wreck || (verb === "graft" && find === card)) return null;
     return { to: verb === "eat" ? (onHer()?.mouth ?? null) : null };
   };
+  // Under the name of every wreck, with the signs of the drops at her mouth and her racks (asked for so, 2026-12-23).
+  const worth = <Worth blood={page.eat} containers={page.feasts || page.strip.open ? page.strip.n : 0} both={page.feasts} small={phone} />;
   const placed = (t: Sized): CSSProperties => ({ left: t.x - t.w / 2, top: t.y - t.h / 2, width: t.w, height: t.h });
   const off = (t: HandSpot): object => (now !== null && now.id !== t.id ? { "data-off": "" } : {});
   const seen = (t: HandSpot): object => ({ onPointerEnter: (e: Pointed) => { if (e.pointerType !== "touch") nears(t.id); }, onPointerLeave: () => nears(null), onFocus: (e: FocusEvent) => { if (e.target.matches(":focus-visible")) nears(t.id); }, onBlur: () => nears(null) });
@@ -96,13 +98,13 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
               <button type="button" className="hf-part" data-control={`lift-${t.id.replace(":", "-")}`} {...thing(t.id)} onContextMenu={(e) => { if (t.card !== null) { e.preventDefault(); e.stopPropagation(); send({ kind: "local", msg: { m: "pair", pair: t.card } }); } }}>
                 {t.card !== null
                   ? <><Told card={t.card} t={t} phone={phone} /><span className="hf-hold-grip" style={{ left: t.all.w / 2 - t.thing.w * 0.5, top: t.all.h - t.thing.h * 0.98 }}><Grip face={faceOf(t.card)} size={phone ? 24 : 44} /></span></>
-                  : <span className="hf-hold-told" style={{ fontSize: phone ? 12 : 18 }}><b>{nameOf(t.foe)}</b></span>}
+                  : <span className="hf-hold-told" style={{ fontSize: phone ? 12 : 18 }}><b>{nameOf(t.foe)}</b>{worth}</span>}
                 <Find t={t} held={t.card === null && (now === null || now.id === t.id) || now?.id === t.id} />
               </button>
             </span>
           ))}
         </section>
-        {waiting.map((t) => <button key={t.id} type="button" className="hf-waits" data-end={t.end} data-control={`wreck-${t.wreck}`} {...(now === null ? {} : { "data-off": "" })} style={placed(t.all)} onClick={(e) => { e.stopPropagation(); if (now !== null) back(); choose(t.wreck); }}><Find t={t} held={false} /><b>{nameOf(t.foe)}</b></button>)}
+        {waiting.map((t) => <button key={t.id} type="button" className="hf-waits" data-end={t.end} data-control={`wreck-${t.wreck}`} {...(now === null ? {} : { "data-off": "" })} style={placed(t.all)} onClick={(e) => { e.stopPropagation(); if (now !== null) back(); choose(t.wreck); }}><Find t={t} held={false} /><b>{nameOf(t.foe)}</b>{worth}</button>)}
         <Goals looked={looked} lifted={now !== null} goal={goal} can={can} box={box} obs={obs} says={{
           ribs: <>{looked?.card != null && faceOf(looked.card).name}{page.graft.overboard && <small><Exchange obs={obs} room={page.graft} /></small>}</>,
           mouth: <><Mark name="blood" size={phone ? 13 : 19} />{obs.blood} → <u>{obs.blood + page.eat}</u>{page.feasts && page.strip.n > 0 && <><Box i={obs.containers} racks={obs.racks.all} size={phone ? 9 : 14} />{obs.containers} → <u>{obs.containers + page.strip.n}</u></>}</>,
@@ -110,11 +112,15 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
         }} full={!page.strip.open && !page.feasts}>
           {(g) => <span {...place(g)}>{(g === "ribs" ? up.filter((t) => t.card !== null) : up.slice(0, 1)).map((t) => <ActionButton key={t.id} actionKey={keyOf(t, g)} className="hf-put" control={`${DOES[g]}-${t.wreck}`} tip={null} attrs={now !== null && can(g, now) && (g !== "ribs" || t.id === now.id) ? { "data-on": "" } : {}}>{null}</ActionButton>)}</span>}
         </Goals>
-        {/* These words, and only the first two times (asked for so, 2026-12-23). */}
-        {says && page.strip.open && !page.feasts && <p className="hf-pull" {...(waiting.length > 0 ? { "data-aside": "" } : {})}>Take one: pull it to her ribs to keep it, to her mouth for blood, to her racks for a container.</p>}
+        {/* These words, only the first two times, and there until something is taken (asked for so, 2026-12-23). */}
+        {says && page.strip.open && !page.feasts && page.wrecks.every((w) => w.fate === null) && <p className="hf-pull" {...(waiting.length > 0 ? { "data-aside": "" } : {})}>Take one. A part goes to her ribs. A wreck goes to her mouth for blood, or to her racks for a container.</p>}
       </div>
     </Page>
   );
+}
+/** What a wreck is good for: so much blood, or, where she `both` eats and strips, and so many containers. */
+function Worth({ blood, containers, both, small }: { readonly blood: number; readonly containers: number; readonly both: boolean; readonly small: boolean }) {
+  return <span className="hf-worth" aria-label={[...(blood > 0 ? [`${blood} blood`] : []), ...(containers > 0 ? [`${containers} container${containers === 1 ? "" : "s"}`] : [])].join(both ? " and " : ", or ")}>{blood > 0 && <><Mark name="blood" size={small ? 11 : 17} />{blood}</>}{blood > 0 && containers > 0 && <i>{both ? "and" : "or"}</i>}{containers > 0 && <><Box i={0} size={small ? 8 : 13} />{containers}</>}</span>;
 }
 const keyOf = (t: HandSpot, goal: Goal): string => `${DOES[goal]}:${t.wreck}${goal === "ribs" ? `:${t.card?.id}` : ""}`;
 /** Whether this is one of the first two times that the page is there. */
