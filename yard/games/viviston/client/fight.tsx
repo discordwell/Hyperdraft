@@ -13,7 +13,7 @@ import { Board, ms, useLifted } from "./fight/board.tsx";
 import { rules } from "./fight/rules.ts";
 import type { Fight } from "./fight/seam.ts";
 import { under } from "./her-layer.tsx";
-import { lies } from "../look/stand.ts";
+import { fights } from "../look/stand.ts";
 import { Mark } from "./marks.tsx";
 import type { Props } from "./parts.tsx";
 import { Page, isPhone } from "./parts.tsx";
@@ -80,9 +80,10 @@ export function FightPage(props: Props) {
   const phone = isPhone(box);
   const { w, h } = box.size;
   return (
-    <Page {...props} model={{ ...model, purse: fighting(model.purse, live?.now ?? null) }} {...(live === null ? {} : { goes: live.goes })} at="fight" stand={lies(box)} without="touch" bare hidden={lifted} foot={<ActionButton actionKey={`${FIGHT}end`} className={spent ? "hf-go hf-next" : "hf-go"} control="end-turn" moveOn="end-turn" tip={end}>{dims ? <span className="hf-dims">{words.title}<small>{WORDS.dims.mark}</small></span> : words.title}<Mark name="go" size={18} /></ActionButton>}>
+    <Page {...props} model={{ ...model, purse: fighting(model.purse, live?.now ?? null) }} {...(live === null ? {} : { goes: live.goes })} at="fight" stand={fights(box)} without="touch" bare hidden={lifted} foot={<ActionButton actionKey={`${FIGHT}end`} className={spent ? "hf-go hf-next" : "hf-go"} control="end-turn" moveOn="end-turn" tip={end}>{dims ? <span className="hf-dims">{words.title}<small>{WORDS.dims.mark}</small></span> : words.title}<Mark name="go" size={18} /></ActionButton>}>
       <Board
         see={page.fight}
+        obs={model.obs}
         next={next !== undefined && "at" in next && next.at === "fight" ? next.fight : null}
         played={model.local.played}
         clock={() => { const at = store.replayer.progress(); return at === null ? null : at.t / at.factor; }}

@@ -10,7 +10,7 @@ import type { Observation } from "../rules/observe.ts";
 import { painted } from "./art.ts";
 import { PartStamp } from "./card.tsx";
 import { CITY, City } from "./city.tsx";
-import { groupName, nameOf } from "./engine.ts";
+import { groupName, groupSaid, nameOf } from "./engine.ts";
 import { lineOf, piles } from "./face.ts";
 import { keepLook } from "./last.ts";
 import type { Stand } from "./her-layer.tsx";
@@ -122,7 +122,7 @@ export function EndPage(props: Props) {
   if (obs === null || page === null) return null;
   const phone = isPhone(box);
   const { w, h } = box.size, before = painted("ship/start"), limb = arc(w, h);
-  const how = (won ? [] : [obs.tally.lostTo === null ? "" : END.lostLine(groupName(obs.tally.lostTo), model.local.played?.step.near ?? null), bledOf(model.local.played?.step.events ?? [])]).filter((line) => line !== "");
+  const how = (won ? [] : [obs.tally.lostTo === null ? "" : END.lostLine(groupSaid(obs.tally.lostTo), model.local.played?.step.near ?? null), bledOf(model.local.played?.step.events ?? [])]).filter((line) => line !== "");
   const count = won ? tale.boxes : obs.containers, all = won ? page.arrived : obs.containers;
   const small = phone ? (parts.length > 14 ? 24 : 30) : Math.min(58, w * 0.0336);
   const across = all > 12 ? 6 : 5, wide = phone ? 36 : Math.min(100, w * 0.055), rows = Math.ceil(all / across), base = h * (phone ? 0.19 : 0.28) + rows * wide * 0.735;

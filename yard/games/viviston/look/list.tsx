@@ -1,0 +1,140 @@
+// Whatever of hers is asked about or looked at, all of it is read at once: the number, the name and all of its words, over the hand that has it. What is pointed at stands large at the foot, always in one place that covers
+// nobody, today's words at the left and tomorrow's beside them, and she raises that one hand (asked for so by the owner, 2026-12-23). Of the many hands nothing is seen but the hands: her arms are her own hide, and no rows of them stand there.
+import type { CSSProperties, ReactNode, RefObject } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import type { CardOffer } from '../rules/types.ts';
+import type { DesignBox } from '../../../packages/shell/src/game.ts';
+import { Does, Grip } from '../client/card.tsx';
+import { nameOf } from '../client/engine.ts';
+import { faceOf, lineOf, linesOf } from '../client/face.ts';
+import type { Written } from '../client/fit.ts';
+import { lettersIn } from '../client/fit.ts';
+import type { Painted } from '../client/hold-hand.ts';
+import { highOf, takenBy } from '../client/hold-hand.ts';
+import { calm } from '../client/her-layer.tsx';
+import { Face } from '../client/marks.tsx';
+import { boxPaint, paintNumber } from '../client/racks.ts';
+import { Said } from '../client/steps/said.tsx';
+import { ROOM } from '../client/words.ts';
+import { url } from './art.ts';
+import { handOf } from './grow.tsx';
+import { deedOf, handAt } from './great.ts';
+import type { InHand } from './hands.tsx';
+import { EMPTY, HOLD, holds } from './holds.ts';
+import type { Area, Cell, Group, Listed } from './list-lay.ts';
+import { AIR, NAMED, listed } from './list-lay.ts';
+import { pictureOf } from './station.tsx';
+import { imageOf, picturesOf } from './there.ts';
+
+/** One of hers, or as many as are the same. `note`: a line of this page about it alone, and `good`: that is something she gets. */
+export type Item = { readonly id: string; readonly n: number; readonly note?: string; readonly good?: boolean } & (
+  | { readonly is: 'part'; readonly card: CardOffer }
+  | { readonly is: 'container'; /** Which one, of how many racks. */ readonly box: readonly [i: number, racks: number] }
+  | { readonly is: 'person' | 'arm'; readonly kind: string });
+
+/** What she has chosen herself stands first, then what she grew, and what she set out with last, the plainest at the very end (asked for so, 2026-12-23). */
+export const chosenFirst = <T extends { readonly card: CardOffer }>(all: readonly T[]): readonly T[] => { const of = ({ card }: T): number => ({ taken: 0, grown: 1, start: 2 })[faceOf(card).family] * 2 + (card.level > 0 ? 0 : 1); return [...all].sort((a, b) => of(a) - of(b)); };
+
+export function nameIn(one: Item): string { return one.is === 'part' ? faceOf(one.card).name : one.is === 'container' ? ROOM.container : nameOf(one.kind); }
+/** All that is written on it. */
+function written(one: Item): Written {
+  const name = `${nameIn(one)}${one.n > 1 ? ` x${one.n}` : ''}`, foot = one.note === undefined ? {} : { foot: one.note };
+  if (one.is === 'part') { const { way, text, spans } = faceOf(one.card); return { name, way, text, spans, ...foot }; }
+  if (one.is === 'container') return { name, way: null, text: '', ...foot };
+  const { gives, asks } = one.is === 'person' ? linesOf(one.kind) : { gives: lineOf(one.kind), asks: null };
+  return { name, way: null, text: gives, ...(asks === null ? foot : { foot: asks }) };
+}
+/** It in a hand of hers: the picture of that hand with it, or what lies between the fingers of one. */
+export function inHand(one: Item): Pick<InHand, 'id' | 'whole' | 'looks' | 'find'> & { readonly src: string | null; readonly pictures: readonly string[] } {
+  const whole = one.is === 'part' ? handOf(one.card) : one.is === 'arm' ? (handAt(deedOf(one.kind)) ?? EMPTY) : null, by = one.is === 'part' && whole === null ? pictureOf(one.card) : null, src = by?.src ?? (one.is === 'container' ? url(`box-${paintNumber(boxPaint(...one.box))}`) : null);
+  return { id: one.id, whole, src, looks: src === null ? null : <img src={src} alt="" draggable={false} data-round={by?.round === true} />, find: one.is === 'part' ? one.card.id : null, pictures: one.is === 'person' ? [] : picturesOf({ whole, src }) };
+}
+
+/** Where all of them stand. */
+export function useListed(box: Pick<DesignBox, 'size' | 'form'>, groups: readonly { readonly items: readonly Item[]; readonly round?: true }[], bar: number): Listed {
+  const all = groups.map((g): Group => ({ cells: g.items.map((one) => ({ ...written(one), broad: broad(one) })), ...(g.round === true ? { round: true } : {}) })), { w, h } = box.size;
+  return useMemo(() => listed(box, all, bar), [w, h, box.form, bar, JSON.stringify(all)]);
+}
+
+/** How wide its picture is for its height. */
+function broad(one: Item): number { const { whole } = inHand(one); return one.is === 'person' ? 1 : whole === null ? 0.8 : whole.hand.w / heelOf(whole.hand); }
+const heelOf = (hand: Painted): number => hand.heel ?? hand.wrist.y - 135;
+/** The hand alone, as high and as wide as there is room: it stands on the line, and its arm goes into the dark at once. */
+function small(one: Item, high: number, wide: number): { readonly w: number; readonly looks: ReactNode } {
+  if (one.is === 'person') return { w: high, looks: <Face id={one.kind} size={high} /> };
+  const { whole, src, find } = inHand(one);
+  if (whole !== null) { const { hand } = whole, s = Math.min(high / heelOf(hand), wide / hand.w), w = hand.w * s; return { w, looks: <span className="lk-small" style={{ width: w, height: heelOf(hand) * s }}><img src={whole.src} alt="" draggable={false} style={{ left: 0, top: 0, width: w, height: hand.h * s }} /></span> }; }
+  // What has no hand of its own lies between the fingers and the thumb of one. All in heights of the thing: how far it is over the hand, and how far the hand's fingers are from its left.
+  const pic = src === null ? null : imageOf(src), by = pic === null || pic.naturalHeight === 0 ? 1 : pic.naturalWidth / pic.naturalHeight, [tx, ty] = takenBy(find, pic, false), k = 0.0019, up = Math.max(0, ty - HOLD.pinch.y * k), across = HOLD.pinch.x * k, left = Math.max(0, tx * by - across), all = left + Math.max(HOLD.w * k, across + (1 - tx) * by), tall = Math.min(high / (up + HOLD.heel * k), wide / all), hand = { left: left * tall, top: up * tall, width: HOLD.w * k * tall, height: HOLD.h * k * tall };
+  return { w: all * tall, looks: (
+    <span className="lk-small" style={{ width: all * tall, height: (up + HOLD.heel * k) * tall }}>
+      <img src={holds(false)} alt="" draggable={false} style={hand} />{src !== null && <img src={src} alt="" draggable={false} style={{ left: (left + across - tx * by) * tall, top: (up + HOLD.pinch.y * k - ty) * tall, width: by * tall, height: tall }} />}<img src={holds(true)} alt="" draggable={false} style={hand} />
+    </span>
+  ) };
+}
+/** It, raised over her back: all of the hand is seen, and its arm comes out from behind her. */
+export function raises(one: Item, { x, y, w, h }: Area): InHand & { readonly pictures: readonly string[] } {
+  const has = inHand(one), mid = x + w / 2, foot = y + h - 6;
+  if (has.whole === null) { const tall = h * 0.82; return { ...has, arm: 0, thing: { x: mid, y: foot - 0.44 * tall, w: tall, h: tall } }; }
+  const { hand } = has.whole, heel = Math.min(heelOf(hand), hand.wrist.y - 60), s = Math.min((h - 6) / heel, (0.45 * w) / hand.w, (h * 1.4) / 620), high = (s * highOf(hand)) / 1.5;
+  return { ...has, arm: 0, thing: { x: mid, y: foot - (heel - hand.pinch.y) * s - Math.max(0, hand.pinch.y * s - 0.57 * high), w: high, h: high } };
+}
+const Name = ({ one }: { readonly one: Item }): ReactNode => <>{nameIn(one)}{one.n > 1 && <small> ×{one.n}</small>}</>;
+/** What it does, and under that what this page says of it alone, or what somebody asks for. */
+function Says({ one, way = true }: { readonly one: Item; readonly way?: boolean }): ReactNode {
+  const note = one.note !== undefined && <small data-good={one.good === true}>{one.note}</small>;
+  if (one.is === 'part') { const face = faceOf(one.card); return <>{way && face.way !== null && <i>{face.way}</i>}<span><Does face={face} /></span>{note}</>; }
+  if (one.is === 'container') return note;
+  const { gives, asks } = one.is === 'person' ? linesOf(one.kind) : { gives: lineOf(one.kind), asks: null };
+  return <><span><Said text={gives} /></span>{asks !== null && <small data-asks=""><Said text={asks} /></small>}{note}</>;
+}
+
+/** All of them. What answers to the pointer is the place of each, from one to the next without a gap, and nothing that moves. `press`: what that place does, with all that is seen of it inside. */
+export function Rows({ at, items, phone, root, there, near, gone = null, press, more = 'more', ...on }: {
+  readonly at: Listed; readonly items: readonly Item[]; readonly phone: boolean; readonly root?: RefObject<HTMLDivElement | null>; readonly there: (some: readonly string[]) => boolean;
+  /** The one that is pointed at, and the one that is out of its place, in the hand that she raises. */ readonly near: string | null; readonly gone?: string | null;
+  readonly press: (one: Item, place: { readonly className: string; readonly style: CSSProperties }, inside: ReactNode) => ReactNode;
+  readonly onClickCapture?: (e: React.MouseEvent) => void; /** What it says lies below. */ readonly more?: string;
+}) {
+  const own = useRef<HTMLDivElement>(null), list = root ?? own, { view, high, letters } = at, far = high - view.h, [top, scrolls] = useState(0), [air, between] = AIR[phone ? 'phone' : 'desk'], pad = phone ? 5 : 8;
+  return <>
+    <div ref={list} className="lk-list" data-near={near !== null} data-above={top > 4} data-below={far > 4 && top < far - 4} style={{ left: view.x, top: view.y, width: view.w, height: view.h, fontSize: letters, '--named': `${NAMED[phone ? 'phone' : 'desk']}em` } as CSSProperties} onScroll={(e) => scrolls(e.currentTarget.scrollTop)} {...on}>
+      <div style={{ height: high }}>
+        {items.map((one, i) => {
+          const { x, y, w, h, hand, words } = at.cells[i] as Cell; if (!there(inHand(one).pictures)) return null;
+          const seen = small(one, hand, w - 2 * pad), face = one.is === 'part' ? faceOf(one.card) : null, number = phone ? 20 : 32;
+          return press(one, { className: 'hf-thing-at lk-cell', style: { left: x, top: y, width: w, height: h } }, (
+            <span className="lk-of" {...(near === one.id ? { 'data-near': '' } : {})} {...(gone === one.id ? { 'data-gone': '' } : {})}>
+              <span className="lk-says" style={{ left: pad, right: pad, top: h - air - hand - words }}><b><Name one={one} /></b><Says one={one} /></span>
+              <span className="lk-shows" style={{ bottom: air - between, height: hand }}>{seen.looks}{face !== null && <span className="lk-number" style={{ left: Math.max(pad / 2, (w - seen.w) / 2 - number * (face.places > 1 ? 1.9 : 0.62)) }}><Grip face={face} size={number} /></span>}</span>
+            </span>
+          ));
+        })}
+      </div>
+    </div>
+    {far > 4 && <button type="button" className="lk-more" data-on={top < far - 4} tabIndex={-1} style={{ left: at.more.x, top: at.more.y, width: at.more.w, height: at.more.h }} onClick={() => list.current?.scrollBy({ top: view.h * 0.86, behavior: calm() ? 'auto' : 'smooth' })}>{more}<i aria-hidden="true" /></button>}
+  </>;
+}
+
+/** One column of what is pointed at: what it is there (`tag`), and whose way that is. */
+export type Column = { readonly tag: string | null; readonly way: 'now' | 'own' | 'metal' | 'goes' | 'waits'; readonly one: Item };
+/** The place for what is pointed at. Its letters are as large as the longest of them allows, and all are of one size. */
+export function Place({ at, all, phone, children }: { readonly at: Area; readonly all: readonly Column[]; readonly phone: boolean; /** While nothing is pointed at. */ readonly children?: ReactNode }) {
+  // On a phone what it becomes is called by its way alone: the name is over it already.
+  const alone = ({ one, way }: Column): string | null => (phone && (way === 'own' || way === 'metal') && one.is === 'part' ? faceOf(one.card).way : null), gap = phone ? 5 : 30, n = all.length, tags = all.some((c) => c.tag !== null), high = phone ? (at.h - gap * (n - 1)) / Math.max(1, n) : at.h, wide = phone ? at.w : Math.min(460, (at.w - gap * Math.max(1, n - 1)) / Math.max(n, 2)), [least, most] = phone ? [10.5, 13.5] : [15.8, 20];
+  const letters = Math.min(most, ...all.map((c) => { const { one, tag } = c, words = written(one), by = alone(c); return lettersIn({ ...words, way: by === null ? words.way : null, name: `${tag !== null && phone ? `${tag}: ` : ''}00 ${by ?? nameIn(one)}` }, wide, high - (tags && !phone ? 1.3 * most : 0), least, most, true, 1.3) || least; }));
+  return (
+    <div className="lk-place" data-n={n} style={{ left: at.x, top: at.y, width: at.w, height: at.h, gap, fontSize: letters }}>
+      {n === 0 && children}
+      {all.map((c) => { const { tag, way, one } = c, by = alone(c); return (
+        <div key={`${way}/${one.id}`} data-way={way} style={phone ? {} : { width: wide }}>
+          {tags && <i className="lk-tag">{tag ?? ' '}</i>}
+          {one.is === 'person' && <Face id={one.kind} size={phone ? 44 : 84} />}
+          <b>{one.is === 'part' && <span className="lk-grip" data-by=""><Grip face={faceOf(one.card)} size={letters * 1.4} /></span>}{by ?? <Name one={one} />}</b><Says one={one} way={by === null} />
+        </div>
+      ); })}
+    </div>
+  );
+}
+/** What is asked, in one line over all of them. */
+export const Title = ({ at, title, under }: { readonly at: Area; readonly title: string; readonly under?: ReactNode }) => <header className="lk-title" style={{ left: at.x, top: at.y, width: at.w, height: at.h }}><h1>{title}</h1>{under !== undefined && under !== '' && <p>{under}</p>}</header>;
