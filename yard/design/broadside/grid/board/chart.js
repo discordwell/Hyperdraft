@@ -9,7 +9,7 @@ const STEP = 420, WIDE = 540, PITCH = 1.0, NEARS = 1.7, LANE = 96 // units from 
 const NOISE = `float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
   float soft(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }`
 const slowly = (q) => { q = clamp(q); return q * q * q * (q * (6 * q - 15) + 10) }, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
-/** Where a stop lies: at 0 is her quay, then the rows, the chain and the lamp. lane: 0 to 2, 1 is the middle. */
+/** Where a stop lies: at 0 is her quay, then the rows, the chain and the wall. lane: 0 to 2, 1 is the middle. */
 export const place = (at, lane = 1) => [at * STEP, (lane - 1) * WIDE], CHAIN = 236 // how far beyond her last stop the chain lies
 
 /** A crack from one stop to another: it breaks and does not bend. The same two stops always have the same one. */

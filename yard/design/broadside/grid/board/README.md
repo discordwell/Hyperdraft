@@ -98,7 +98,7 @@ Every foe there stands in a cell of his own colour, dashed where her hull hides 
 A board with an edge that she never leaves the middle of: `export const TURNS = { pitch: 0.74 }` in the rules. The picture turns with her, her bow is always to the right, and the rows run up and down; pitch says how
 steeply it looks down (0.9 without it). While she swings nothing is previewed (`table.swings`): what is drawn then would stand where she will lie and not where she is.
 
-**A voyage** (`voyage.js`): three fights in a row with one deck. It is the first line of the menu as soon as a toy brings two things in its `rules.mjs`:
+**A voyage** (`voyage.js`): three fights in a row with one deck. It is in the menu, under the road, as soon as a toy brings two things in its `rules.mjs`:
 
     export const VOYAGE = { fights, cards, parts, mends } // cards: one pool, or one pool for each plan, and then an offer holds one of each
 
@@ -121,6 +121,12 @@ the toy's business. The names and texts come from `words.cards` and `words.parts
 `options.first?.(table)` is called over the board that stands already, before every voyage and before the first single fight begun from the menu (`table.opening(voyage)`): the first look, `../pieces/firstlook.js`. A toy that wants none gives `first: null`.
 `options.dawn?.(table)` is called when the last fight is won, and awaited before the last page. `table.voyage` is `{ seed, leg, deck, parts, lights, offer }`, or null.
 Everything but the pages runs in node, so whole voyages can be counted: `sail`, `fight`, `beaten`, `take`.
+
+**The road** (`road.js`, `chart.js`, `marks.js`, `road.css`): the first road of a run, from her quay to the first wall: a chart of nine stops, what each stop has, and the way from one to the next. It is the first line of the menu as soon as a toy's `rules.mjs` exports
+`ROAD`. The rules of it are `../../run/road.mjs`, what a toy brings is in `../../run/README.md`, the words of the stops in `../../run/words.mjs`. `table.js` plays the fights and knows nothing else of it. The chart is a guest on the board's stage (`scene.lend`): plain
+ice, the cracks she can go by and the lane behind her are one shader, and a new picture is drawn only while something moves. The road is saved in the browser at every step, under the toy's title. `table.road.state` is where she is, and can be set.
+
+`node grid/board/road.check.mjs [toy ...]` opens the built page and takes a road through every kind of stop to the open wall, with a mouse and with a finger; the fights are settled, not fought. Run it before a build goes to anybody: the tests in node open no page.
 
 ## What the address of a toy can open
 - `#dawn` opens the first lamp at once (`../pieces/dawn.js`): the end of a won voyage. `#look` opens the first look: her town at night, and the eye draws back until it is the board. `#fight` opens a fight without the refresher.
