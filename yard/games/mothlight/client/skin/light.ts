@@ -12,6 +12,9 @@ export const CATCHES = 1;
 /** Where the sea is seen: under a fight, behind an open page, or not at all, under a page that covers it. */
 export const PAGE = { fight: 0, open: 1, covered: 2 } as const;
 
+/** The scene's word for whom the next stops hold, whose bodies are to be ready (ahead.ts). */
+export const AHEAD = "ahead";
+
 export type Mood = {
   /** One of `PAGE`. */
   readonly page: number;
@@ -123,6 +126,8 @@ export const say = {
   bleeds: (n: number) => `bleeds:${n}`,
   /** The sea falls quiet before the blow this move ends in. */
   hush: "hush",
+  /** The water goes dark for an act's keeper; one comes up out of it (rise.ts). */
+  awaits: "sky:waits", rises: "rises",
 } as const;
 
 /** What `say.struck` said; null for another move. */

@@ -7,6 +7,7 @@ import { deedOf, timesOf } from "./road/deed.ts";
 import { blowOf, foeBlow } from "./skin/blows.ts";
 import { AFTER_MS, BEACON, LOST_MS, moodOf, say } from "./skin/light.ts";
 import { HUSHED } from "./skin/quake.ts";
+import { COMES } from "./skin/rise.ts";
 import { beakOf } from "./outcome.tsx";
 import { HERO, enemyId, weightOf } from "./table.tsx";
 
@@ -109,6 +110,20 @@ function endOf(e: Extract<GameEvent, { e: "encounterEnded" }>, at: At): readonly
   return tell(last === "lit" || last === "kept" ? say.kept : say.spent, off ? 0 : AFTER_MS);
 }
 
+/** The fight that begins is an act's keeper's, and it is seen to come. */
+const awaited = (at: At): boolean => at.level !== "off" && at.obs != null && moodOf(at.obs, null)?.tier === 2;
+const inside = (cue: Cue<GameEvent>, kind: Block<GameEvent>["block"]): boolean => cue.t === "event" && cue.within.some((b) => b.block === kind);
+
+/**
+ * Those who come in together. A keeper comes up out of the water, and nothing goes on until it has: as the fight begins,
+ * and in the middle of one, where it is another's next shape. With motion off it is there at once, as any foe is.
+ */
+function comeBeats(comers: readonly Extract<GameEvent, { e: "arrived" }>[], cue: Cue<GameEvent>, at: At): readonly Beat[] {
+  const all = comers.map((x): Beat => ({ beat: "arrive", who: enemyId(x.enemy), from: "right" })), keepers = comers.filter((x) => weightOf(x.def) === "boss");
+  if (keepers.length === 0 || at.level === "off") return all;
+  return [...all, ...keepers.map((x): Beat => ({ beat: "own", move: say.rises, who: enemyId(x.enemy), ms: 0 })), wait(inside(cue, "encounterStart") ? COMES.all : COMES.again, at)];
+}
+
 function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] {
   const comers = cue.t === "event" ? comersWith(e, cue.within) : [];
   switch (e.e) {
@@ -127,7 +142,7 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
       if (e.cause === "bleeding" && e.delta < 0) return [{ beat: "own", move: say.bleeds(-e.delta), who: whoOf(e.unit), ms: at.level === "off" ? 0 : TOLL_MS }];
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived":
-      return comers[0] === e ? comers.map((x) => ({ beat: "arrive", who: enemyId(x.enemy), from: "right" })) : [];
+      return comers[0] === e ? comeBeats(comers, cue, at) : [];
     case "defeated":
       // The theatre has a foe go down with its blow itself (fell.ts), and a keeper after it.
       return [{ beat: "defeat", who: enemyId(e.enemy), how: e.how === "fled" ? "flee" : "fall", weight: weightAt(enemyId(e.enemy), at), late: true }];
@@ -148,8 +163,11 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
       return [{ beat: "turn", who: HERO }];
     case "triggered":
       return goesOff(e, cue, at);
-    case "encounterEnded":
     case "encounterStarted":
+      // The water lies dark for a keeper. One press goes to the end of all of it (`cues`).
+      if (awaited(at)) return [{ beat: "cut" }, { beat: "pace", rate: 1, press: "ends" }, { beat: "own", move: say.awaits, who: HERO, ms: 0 }, { beat: "hold", ms: COMES.dark }];
+      return [{ beat: "cut" }];
+    case "encounterEnded":
     case "day":
     case "runEnded":
       return [{ beat: "cut" }];
@@ -174,7 +192,8 @@ export const cues: CueTable<Shape> = {
     const deed = deedBeats(cue, at);
     if (deed !== null) return deed;
     if (cue.t === "event") return eventBeats(cue.event, cue, at);
-    if (cue.t !== "block" || cue.edge !== "start") return [];
+    if (cue.t !== "block") return [];
+    if (cue.edge === "end") return cue.block.block === "encounterStart" && awaited(at) ? [{ beat: "pace", rate: 1 }] : [];
     const b = cue.block;
     if (b.block === "play") {
       const card = playedIn(b, at);
