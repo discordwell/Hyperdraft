@@ -52,8 +52,6 @@ const RULES: GlyphSet = {
   lid: { svg: cut("M12 1.8A10.2 10.2 0 1 1 11.99 1.8ZM12 5A7 7 0 1 0 12.01 5Z") + line("M12 7.6A4.4 4.4 0 1 1 8.4 14.6M12 10.4A1.8 1.8 0 1 1 11.99 10.4", 1.9), title: "Shuts its door" },
   // A limb, and where it came off.
   limbs: { svg: cut("M2.6 11L4.8 6.8L12 3.4L13.6 6.4L6.6 12ZM16.4 9.4L19.2 8.4L22 22.6L18.4 19.2Z") + line("M12.4 12.4L20 2", 2), title: "Takes limbs" },
-  // Sand run down.
-  drags: { svg: cut("M3.4 1.4H20.6V4.4H3.4ZM3.4 19.6H20.6V22.6H3.4ZM9 7.4H15L12 11.2ZM12 13.4L16.4 18.4H7.6Z") + line("M5.8 4V6.4C5.8 9.6 10.4 10.4 10.4 12S5.8 14.4 5.8 17.6V20M18.2 4V6.4C18.2 9.6 13.6 10.4 13.6 12S18.2 14.4 18.2 17.6V20", 1.8), title: "Dragging on" },
   // Feelers up.
   smells_moult: { svg: cut("M10.6 22.6L9.4 14.8L11.8 14.2L13.2 22.6ZM8.6 13.4L2 10.4L3.2 7.8L10 11.6ZM9.6 11L5.4 4.4L7.8 2.8L11.6 10.2ZM12 10L11.6 1.6L14.4 1.4L14.2 10ZM14.8 10.8L17.8 3L20.4 4.2L16 11.8Z"), title: "Smells a moult" },
   // Jaws to on a limb's end.
@@ -88,6 +86,9 @@ const RULES: GlyphSet = {
   // The copper, and the fire under it.
   cooks: { svg: cut("M1.8 4H22.2V6.8H1.8ZM3.8 8.2H20.2V11.4C20.2 14.4 17 15.6 12 15.6S3.8 14.4 3.8 11.4ZM6.4 17C8.8 18.4 9.4 21 8 23H5.2C4 21 6.6 19.6 6.4 17ZM11.8 17C14.2 18.4 14.8 21 13.4 23H10.6C9.4 21 12 19.6 11.8 17ZM17.2 17C19.6 18.4 20.2 21 18.8 23H16C14.8 21 17.4 19.6 17.2 17Z"), title: "Cooks you" },
 
+  // An arm drawn back, and the card that hangs on it by a thread.
+  hair: { svg: cut("M8.6 1.6H15.4V9.6H13.4V22.4H1.6V18.6H9.6V9.6H8.6ZM17.6 13.6H23V22.4H17.6Z") + line("M15.4 5L20.4 13.6", 1.5), title: "Hair trigger" },
+
   // The King. What eats a plate.
   sours: { svg: cut("M7.6 1.8C9.6 4.8 10.6 6.2 10.6 7.9A3 3 0 0 1 4.6 7.9C4.6 6.2 5.6 4.8 7.6 1.8ZM16.4 1.8C18.4 4.8 19.4 6.2 19.4 7.9A3 3 0 0 1 13.4 7.9C13.4 6.2 14.4 4.8 16.4 1.8ZM1.8 13.4H4.6A3 3 0 0 0 10.6 13.4H13.4A3 3 0 0 0 19.4 13.4H22.2V21.8H1.8Z"), title: "Sours your shell" },
   squirts: { svg: cut("M7.6 1.8C9.6 4.8 10.6 6.2 10.6 7.9A3 3 0 0 1 4.6 7.9C4.6 6.2 5.6 4.8 7.6 1.8ZM16.4 1.8C18.4 4.8 19.4 6.2 19.4 7.9A3 3 0 0 1 13.4 7.9C13.4 6.2 14.4 4.8 16.4 1.8ZM1.8 13.4H4.6A3 3 0 0 0 10.6 13.4H13.4A3 3 0 0 0 19.4 13.4H22.2V21.8H1.8Z"), title: "Sprays when hit" },
@@ -99,8 +100,12 @@ const RULES: GlyphSet = {
   doors: { svg: line(ARCH, 2.6) + cut(round(12, 14.4, 6)), title: "Is the door" },
   // A barrel on a rest, and the ball.
   loads: { svg: cut(`M9.4 4.6H22.6V13.4H9.4ZM5.8 3.2H8.2V14.8H5.8Z${round(2.8, 9, 2.1)}M14.6 14.8H17.8L22 22.8H18.8L16.2 17.8L13.6 22.8H10.4Z`), title: "Loads" },
+  // A match, lit.
+  lit: { svg: cut("M12 1.2C15.4 4.8 17 7 17 9.6A5 5 0 0 1 7 9.6C7 7 8.6 4.8 12 1.2ZM12 7.4C10.8 8.8 10.2 9.4 10.2 10.4A1.8 1.8 0 0 0 13.8 10.4C13.8 9.4 13.2 8.8 12 7.4ZM10.4 15.6H13.6V22.8H10.4Z"), title: "Fires, alive or dead" },
   // Shears.
   barbers: { svg: line("M7.6 15.6L18 1.6M16.4 15.6L6 1.6", 2.8) + line("M6 15.8A3 3 0 1 1 5.99 15.8ZM18 15.8A3 3 0 1 1 17.99 15.8Z", 2.3), title: "Trims you" },
+  // A needle, and the thread out of it.
+  sews: { svg: cut("M18.6 1.2L22.8 5.4L1.6 22.4ZM18.4 3.9A1.5 1.5 0 1 0 18.41 3.9Z") + line("M20 5.4C23.4 9.6 14.6 11.6 17.6 15.6S20 22 11.6 21.4", 1.9), title: "Sews you up" },
   // A fork.
   tastes: { svg: cut("M6 1.4H8.4V8H10.8V1.4H13.2V8H15.6V1.4H18V9.6C18 12 16.2 13.2 13.8 13.6V22.6H10.2V13.6C7.8 13.2 6 12 6 9.6Z"), title: "Tastes everything first" },
   // An axe.
@@ -166,6 +171,8 @@ const STATES: GlyphSet = {
   fed: { svg: cut("M4 1.6H20V22.4H4ZM6.6 12.4L10.8 17L17.6 8.6L15.4 6.8L10.6 12.8L8.6 10.6Z"), title: "Has had its taste" },
   // A hand held up.
   late: { svg: cut("M6 12.6V5.4H8.4V11H9.4V3H11.8V11H12.8V3.6H15.2V11H16.2V6H18.6V15C18.6 19.4 15.8 22 12.2 22C9 22 7.2 20.4 5.8 17.6L2.4 12L4.6 10.4Z"), title: "Kept waiting" },
+  // A shell, and the thread down its back.
+  sewn: { svg: line("M12 2.2C17 2.6 20.6 6.4 20.6 12S17 21.4 12 21.8C7 21.4 3.4 17.6 3.4 12S7 2.6 12 2.2Z", 2.2) + line("M8.4 5.2L15.6 8.4L8.4 11.6L15.6 14.8L8.4 18", 2.2), title: "Sewn shut" },
   // Clasped round.
   fast: { svg: cut("M10 1.2H14V22.8H10Z") + line("M8.4 5.2H3.4V10.8H8.4M15.6 5.2H20.6V10.8H15.6M8.4 13.4H3.4V19H8.4M15.6 13.4H20.6V19H15.6", 2.4), title: "On you" },
   inYou: { svg: cut(`${round(12, 4, 3)}M4 8.4H20V22.6H4ZM12 10.4A2.6 2.6 0 1 0 12.01 10.4ZM11.2 16.6V21H12.8V16.6ZM8.8 15L6.4 19.4L8 20.2L10.2 16.2ZM15.2 15L17.6 19.4L16 20.2L13.8 16.2Z`), title: "In you" },
@@ -196,7 +203,6 @@ const WAITS: GlyphSet = {
   wAgain: { svg: cut("M3 3L12.4 12L3 21V15.8L6.8 12L3 8.2ZM11.6 3L21 12L11.6 21V15.8L15.4 12L11.6 8.2Z"), title: "And again" },
   wTwice: { svg: cut("M5.4 2L10.6 7.2L7.8 21.6H3L5.6 9ZM15.4 2L20.6 7.2L17.8 21.6H13L15.6 9Z"), title: "More hits" },
   wBetter: { svg: cut("M3 20L10.4 12.6L13.2 15.4L5.8 22.8ZM12 11L14.8 13.8L21.8 8.6L20.2 2.2L15.6 4.2Z") + line("M9 9.4L16.4 16.8", 1.8), title: "A limb instead" },
-  wHalf: { svg: cut("M2 19.4H22V22H2ZM3.4 17.6L20.6 17.6L20.6 9Z") + line("M4 3H20", 2.4), title: "Under the door" },
   wRope: { svg: line("M4 4C10 4 4 12 10 12S14 20 20 20M9 4C15 4 9 12 15 12S15 4 20 4M4 20C8 20 8 16 9 14", 2.2), title: "Tied to the cast" },
   wBoundless: { svg: line("M12 12C9.6 7.6 3 7 3 12S9.6 16.4 12 12S21 7 21 12S14.4 16.4 12 12Z", 2.8), title: "No end to it" },
   wNext: { svg: cut("M3 3H9V6H6V18H9V21H3ZM10.4 9.8H15.4V6L21.6 12L15.4 18V14.2H10.4Z"), title: "Still to come" },
@@ -209,7 +215,7 @@ const WAITS: GlyphSet = {
 
 /** The same thing done or standing, by another name: the state is its rule's own number. */
 const SAME: Readonly<Record<string, string>> = {
-  bodiesLeft: "bodies", grave: "buries", ways: "either", on: "stays", headless: "walks", eggs: "broods", count: "knocks", took: "robs", red: "cooks", loaded: "loads", next: "wNext", again: "wTwice", keeps: "strikesFirst",
+  bodiesLeft: "bodies", grave: "buries", ways: "either", on: "stays", headless: "walks", eggs: "broods", count: "knocks", took: "robs", red: "cooks", loaded: "loads", next: "wNext", again: "wTwice", keeps: "strikesFirst", primed: "lit", atFirst: "hair",
 };
 const ALL: GlyphSet = { ...RULES, ...STATES, ...WAITS };
 /** Each mark there is, once (tools/outlines.mjs --marks). */

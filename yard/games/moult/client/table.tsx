@@ -30,7 +30,7 @@ import type { Word } from "./plates.ts";
 import { DESK, GAP, PHONE, PLATE_LEAST, linesAt, wordsIn } from "./plates.ts";
 import { phoneLayout, rowOf } from "./stage/phone.tsx";
 import { SUIT, inSuit, lordAt, lordOf, onKnees } from "./stage/suit.ts";
-import { underLeg, waitingOn, waitingOnFoe } from "./stage/waits.ts";
+import { sewnShut, underLeg, waitingOn, waitingOnFoe } from "./stage/waits.ts";
 
 export const HERO: FigureId = "player";
 export const enemyId = (uid: number): FigureId => `e${uid}`;
@@ -319,6 +319,8 @@ export function statusChips(s: Statuses): StatusChip[] {
   });
 }
 
+/** Might, as the pack names it (content/index.ts). */
+const MIGHT = "grit";
 /** The field a count's number is known by on the page and in the facts (counts.tsx, facts.tsx `truth`). */
 export const countField = (id: string): string => `count:${id}`;
 
@@ -330,13 +332,16 @@ export const countChips = (counts: readonly Count[], foe: number): StatusChip[] 
   });
 
 /** A beast's live count, and the rule of its own that it is the count of (mechanics/beasts.ts `marks`): they are one mark. */
-const COUNTS_OF: Readonly<Record<string, string>> = { bodiesLeft: "bodies", on: "stays", steps: "pit", cast: "dresses", grave: "buries", ways: "either", edge: "waits", eggs: "broods", headless: "walks", count: "knocks", counted: "door", took: "robs", red: "cooks", loaded: "loads", half: "mended", keeps: "strikesFirst", down: "wears", line: "heads" };
+const COUNTS_OF: Readonly<Record<string, string>> = { bodiesLeft: "bodies", on: "stays", steps: "pit", cast: "dresses", grave: "buries", ways: "either", edge: "waits", eggs: "broods", headless: "walks", count: "knocks", counted: "door", took: "robs", red: "cooks", loaded: "loads", half: "mended", keeps: "strikesFirst", down: "wears", line: "heads", sewn: "sews" };
+
+/** When a blow comes that does not wait for the turn's end: said in words in the sign over its head (overhead.ts `SAYS`). */
+const COMES: ReadonlySet<string> = new Set(["atFirst", "primed"]);
 
 /** A foe's own rules as marks under it: each with its number now, where it keeps one, and its words. */
 export function traitChips(e: EnemyView): StatusChip[] {
   const all = e.traits ?? [];
   // Its orders stand on the page in words, and the blow of next turn over its head (`laterOf`).
-  const own = all.filter((t) => !all.some((r) => r.id === COUNTS_OF[t.id]) && t.id !== "order" && t.id !== "orderNext" && !(t.id === "next" && t.n !== undefined));
+  const own = all.filter((t) => !all.some((r) => r.id === COUNTS_OF[t.id]) && !COMES.has(t.id) && t.id !== "order" && t.id !== "orderNext" && !(t.id === "next" && t.n !== undefined));
   return own.map((t) => {
     const live = all.find((x) => COUNTS_OF[x.id] === t.id);
     const n = live?.n ?? t.n;
@@ -383,7 +388,7 @@ function chipOf(p: PartView, i: IntentView): IntentChip {
 }
 
 /** The blow that comes a turn later, where a rule of its own tells it and its move does not: one it only puts off, the door's behind which it stands. */
-export const laterOf = (traits: EnemyView["traits"]): Intent["chips"] => (traits ?? []).flatMap((t) => (t.id === "next" && t.n !== undefined ? [{ glyph: "winds", n: t.n, times: 1, tip: `${t.name}: ${t.says}` }] : []));
+export const laterOf = (traits: EnemyView["traits"]): Intent["chips"] => (traits ?? []).flatMap((t): IntentChip[] => (t.id === "next" && t.n !== undefined ? [{ glyph: "winds", n: t.n, times: 1, tip: `${t.name}: ${t.says}` }] : COMES.has(t.id) ? [{ glyph: t.id, n: null, times: 1, tip: `${t.name}: ${t.says}` }] : []));
 /** A blow that her Shell does not stop, or that no cast standing before her takes, says so beside its number. */
 export function passing(parts: readonly PartView[], stands: boolean): Intent["chips"] {
   const has = (...flags: readonly string[]): boolean => parts.some((p) => p.part === "hit" && p.flags?.some((f) => flags.includes(f)) === true);
@@ -443,7 +448,7 @@ type Presented = NonNullable<View["encounter"]>;
 export function heroPlate(o: Observation, enc: EncounterView, v: Presented | null, hp: number, cost: EndCost | null = null): PlateModel {
   const least = Math.max(0, cost?.least ?? 0), loses = cost?.dies === "yes" ? hp : Math.max(0, Math.min(hp, cost?.most ?? 0));
   const after = loses === 0 ? "If you end the turn now you lose none." : loses === hp ? `If you end the turn now you ${cost?.dies === "yes" ? "" : "may "}die.` : `If you end the turn now you have ${hp - loses}${least === loses ? "" : ` to ${hp - least}`}.`;
-  return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: [...statusChips(v?.statuses ?? enc.statuses), ...((w) => (w === null ? [] : waitingOn(w, enc)))(viewOf(enc)), ...underLeg(beastsIn(enc)?.under, "her")], intent: null, ...(cost !== null ? { tip: `Health ${hp} of ${o.run.maxHp}. ${after}` } : {}), ...(loses > 0 ? { soon: { hp, loses } } : {}) };
+  return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: [...statusChips(v?.statuses ?? enc.statuses), ...((w) => (w === null ? [] : waitingOn(w, enc)))(viewOf(enc)), ...sewnShut(beastsIn(enc)?.sewn, viewOf(enc)), ...underLeg(beastsIn(enc)?.under, "her")], intent: null, ...(cost !== null ? { tip: `Health ${hp} of ${o.run.maxHp}. ${after}` } : {}), ...(loses > 0 ? { soon: { hp, loses } } : {}) };
 }
 
 /**
@@ -461,7 +466,8 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, c
   const next = e.intent === null ? "" : hidden ? " Its next move is hidden." : e.intent.parts.length === 0 ? " It makes no move." : ` Next: ${e.intent.text}.${changed}`;
   // Loy out of his shells: what is on his plate is the next one's.
   const runs = (e.enemy as string) === OPEN ? beastsIn(enc)?.loy.runsFor ?? null : null, keeps = runs === null ? beastsIn(enc)?.floors[e.uid] : undefined;
-  return { figure: enemyId(e.uid), hp, maxHp: e.maxHp, block: suit ? 0 : shell, ...(runs === null ? {} : { instead: { drawn: <NextShell figure={enemyId(e.uid)} shell={runs.shell} hp={hp} max={e.maxHp} keeps={runs.keeps} phone={phone} />, said: `the next shell, health ${hp} of ${e.maxHp}`, bar: true as const } }), ...(keeps === undefined ? {} : { instead: { drawn: <><Kept figure={enemyId(e.uid)} max={e.maxHp} keeps={keeps} /><HpNumbers figure={enemyId(e.uid)} hp={hp} max={e.maxHp} u={1} /></>, said: `health ${hp} of ${e.maxHp}, no less than ${keeps}`, bar: true as const } }), ...(suit ? { instead: { drawn: <span className="display" style={{ fontSize: 22, lineHeight: 1 }}>{game.words?.block ?? "Shell"} {shell}</span>, said: `Shell ${shell}` } } : {}), owner: "enemy", statuses: [...(lordOf(e.enemy as string) !== undefined ? [] : traitChips(e)), ...(suit && enc !== null ? enc.enemies.filter((x) => lordOf(x.enemy as string) !== undefined).slice(0, 1).flatMap(traitChips) : []), ...statusChips(p?.statuses ?? e.statuses), ...countChips(counts, e.uid), ...((w) => (w === null ? [] : waitingOnFoe(w, e.uid)))(enc === null ? null : viewOf(enc)), ...underLeg(beastsIn(enc)?.under, e.uid as unknown as number)], intent: lands, tip: `${suit ? `Shell ${shell}, and no health of its own` : runs !== null ? `The next shell: health ${hp} of ${e.maxHp}, no less than ${runs.keeps}` : `Health ${hp} of ${e.maxHp}${keeps === undefined ? "" : `, no less than ${keeps}`}`}.${next}` };
+  const long = beastsIn(enc)?.drags[e.uid];
+  return { figure: enemyId(e.uid), hp, maxHp: e.maxHp, block: suit ? 0 : shell, ...(runs === null ? {} : { instead: { drawn: <NextShell figure={enemyId(e.uid)} shell={runs.shell} hp={hp} max={e.maxHp} keeps={runs.keeps} phone={phone} />, said: `the next shell, health ${hp} of ${e.maxHp}`, bar: true as const } }), ...(keeps === undefined ? {} : { instead: { drawn: <><Kept figure={enemyId(e.uid)} max={e.maxHp} keeps={keeps} /><HpNumbers figure={enemyId(e.uid)} hp={hp} max={e.maxHp} u={1} /></>, said: `health ${hp} of ${e.maxHp}, no less than ${keeps}`, bar: true as const } }), ...(suit ? { instead: { drawn: <span className="display" style={{ fontSize: 22, lineHeight: 1 }}>{game.words?.block ?? "Shell"} {shell}</span>, said: `Shell ${shell}` } } : {}), owner: "enemy", statuses: [...(lordOf(e.enemy as string) !== undefined ? [] : traitChips(e)), ...(suit && enc !== null ? enc.enemies.filter((x) => lordOf(x.enemy as string) !== undefined).slice(0, 1).flatMap(traitChips) : []), ...statusChips(p?.statuses ?? e.statuses).map((c) => (long === undefined || c.glyph !== MIGHT ? c : { ...c, tip: `${c.tip} From turn ${long.from} every foe gains ${long.n} Might as each turn starts.` })), ...countChips(counts, e.uid), ...((w) => (w === null ? [] : waitingOnFoe(w, e.uid)))(enc === null ? null : viewOf(enc)), ...underLeg(beastsIn(enc)?.under, e.uid as unknown as number)], intent: lands, tip: `${suit ? `Shell ${shell}, and no health of its own` : runs !== null ? `The next shell: health ${hp} of ${e.maxHp}, no less than ${runs.keeps}` : `Health ${hp} of ${e.maxHp}${keeps === undefined ? "" : `, no less than ${keeps}`}`}.${next}` };
 }
 
 /**

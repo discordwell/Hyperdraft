@@ -97,8 +97,9 @@ export const ACT3: Readonly<Record<string, Beast>> = {
     ...PLAIN, breath: [3300, 0.011], heavy: 1.1, hurt: { x: -0.08, bend: 0.12, rot: -0.03 }, falls: { ms: 1300, reels: { bend: 0.1 }, to: { sy: 0.58, bend: 0.2 }, pose: "dead", lands: 0.75, force: 0.1, how: "flat" },
     moves: {
       trims: point({ wind: 300, wait: 240, go: 50, stop: 120, stay: 260, back: 420, step: 0.75, draw: { lean: 0.08, rear: 0.04 }, hit: { lean: 0.14, reach: 0.1 }, mark: "none", at: 0.6, force: 0.2 }),
+      // The same, and he does not let go of her: in and out, three times.
+      sews: point({ wind: 300, wait: 240, go: 50, stop: 120, stay: 1100, back: 420, step: 0.75, draw: { lean: 0.08, rear: 0.04 }, hit: { lean: 0.14, reach: 0.1, shake: 0.006 }, mark: "none", at: 0.6, force: 0.2 }),
       razor: point({ wind: 340, wait: 260, go: 70, stop: 160, stay: 120, back: 460, step: 0.85, draw: { rear: 0.1, lean: -0.1 }, hit: { lean: 0.2, reach: 0.12, rot: 0.03 }, mark: "rake", at: 0.8, force: 0.85 }),
-      lunge: point({ wind: 60, wait: 0, go: 90, stop: 110, draw: {}, hit: { lean: 0.22, reach: 0.14 }, poses: ["rest", "strike"], mark: "snip", at: 0.7, force: 0.7 }),
     },
   },
   // Leans in and prods, as if to see whether it is done. Hit, it spits something out; dead, it looks thoughtful, and sits.

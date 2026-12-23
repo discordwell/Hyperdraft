@@ -43,8 +43,10 @@ export function climbWords(v: MoultView, { then, hit, ends }: Climb): string {
     // One she had fed comes as well, and its move with it (a player lost a limb and 7 health to it, 2026-12-23).
     return `${them.length > 1 ? "Each " : ""}${n} smells it${them.some((e) => v.busy.includes(e.uid)) ? ", stops eating and comes" : ""}.`;
   }).join(" ");
+  // A moult is no card, and leaves her bare under the Thumb-splitter's arm: that is said before the press (2026-12-23).
+  const falls = then.enemies.filter((e) => e.intent?.action === ("blow" as string) && (e.traits ?? []).some((t) => t.id === "atFirst")).map((e) => ` The ${e.name}'s arm is still folded back: the next card you play brings it down on ${then.block > 0 ? `${then.block} Shell` : "a bare body"}.`).join("");
   const cost = ends === null ? "" : ((was, is) => ` End the turn then and ${is}${was === is ? "" : ends.now.dies === null && ends.after.dies === null ? `, not ${healthLost(ends.now)}` : `; end it now and ${was}`}.`)(costsHer(ends.now), costsHer(ends.after));
-  return `${v.moult.health > 0 ? `Costs ${v.moult.health} health. ` : ""}${gives}${(v.moult.taken ?? 0) > 0 ? ` The other ${v.moult.taken} Might goes to them.` : ""}${smell === "" ? "" : ` ${smell}`}${hit === undefined ? "" : ` ${hit.by} hits you for ${hit.n} at once.`}${cost}`;
+  return `${v.moult.health > 0 ? `Costs ${v.moult.health} health. ` : ""}${gives}${(v.moult.taken ?? 0) > 0 ? ` The other ${v.moult.taken} Might goes to them.` : ""}${smell === "" ? "" : ` ${smell}`}${hit === undefined ? "" : ` ${hit.by} hits you for ${hit.n} at once.`}${falls}${cost}`;
 }
 
 /** M climbs out, as the control does, when nothing lies over the page and no field is being typed in. */
