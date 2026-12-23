@@ -109,11 +109,13 @@ export const SOFT_HYPHEN = "­";
 
 const VOWEL = /[aeiouy]/i;
 const LETTER = /\p{L}/u;
+/** Two consonants a syllable opens with. */
+const ONSET = /^(s[cklmnptw]|[bcdfgkpt][lr]|[cstw]h)$/i;
 
 /**
  * A word with a soft hyphen at each syllable break a line may take: before a consonant that opens a syllable (a vowel,
- * then one consonant and a vowel: EVE-RY, BO-DY) and between two consonants between vowels (BAR-RIER), never leaving
- * fewer than three letters on either side. A word of six letters or fewer is left whole.
+ * then one consonant and a vowel: EVE-RY, BO-DY), between two consonants between vowels (BAR-RIER), and after the first
+ * of three where the other two open a word (MOON-STONE), never leaving fewer than three letters on either side. A word of six letters or fewer is left whole.
  */
 export function syllables(word: string): string {
   const letters = [...word];
@@ -125,7 +127,8 @@ export function syllables(word: string): string {
   const breaks = new Set<number>();
   for (let i = 1; i < letters.length; i++) {
     const opens = isC(i) && isV(i + 1) && (isV(i - 1) || (isC(i - 1) && isV(i - 2)));
-    if (opens && before(i) >= 3 && total - before(i) >= 3) breaks.add(i);
+    const opensTwo = isC(i) && isV(i + 2) && isC(i - 1) && isV(i - 2) && ONSET.test(letters.slice(i, i + 2).join(""));
+    if ((opens || opensTwo) && before(i) >= 3 && total - before(i) >= 3) breaks.add(i);
   }
   return letters.map((c, i) => (breaks.has(i) ? SOFT_HYPHEN + c : c)).join("");
 }

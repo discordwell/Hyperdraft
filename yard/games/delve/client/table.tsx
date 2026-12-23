@@ -186,7 +186,7 @@ export const NAMES_ROOM = 52;
 const HERO_PLATE_W = 214;
 /** How far Wren's figure reaches in front of her feet, as a share of her height: the voxel idle's alpha box (0.293). */
 const HERO_FRONT = 0.3;
-/** 214 before its numbers were read at 16 px on a desk (2026-12-23): two signs of a crowded line gave way to the "…". */
+/** 214 before its numbers were read at 16 px on a desk (2026-12-23): two signs of a crowded line were folded away. */
 const FOE_PLATE_W = 238;
 /**
  * The widest plate of a hard fight's foe or a boss, whose line holds what no other's does at once: his Rise, his Cracks,
