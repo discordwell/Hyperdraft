@@ -430,7 +430,7 @@ export function termsFor(g: Game): GameTerms {
     mark("heckled", "Heckled"),
     mark("shorthanded", "Shorthanded"),
     mark("framed", "Framed"),
-    { id: "stale", name: "Stale", kind: "term", forms: ["stale"], short: `The same card again in one line counts ${stepsSaid(t)}. The cards it draws and the energy it gives stay whole.`, rules: only("line.stale"), glyph: "stale" },
+    { id: "stale", name: "Stale", kind: "term", forms: ["stale"], short: `The same card again in one line counts ${stepsSaid(t)}. The cards it draws stay whole. So does the energy it gives, until it counts for nothing.`, rules: only("line.stale"), glyph: "stale" },
     { id: "sand", name: "Sand", kind: "term", forms: ["Sand"], short: about("line.marks", "Sand")[0] ?? "", rules: only("line.marks"), page: about("line.marks", "Sand"), glyph: "sand" },
 
     // The feats (LN509, LN611, LN615, LN621): what each is, read off the feats' own function, and in which acts it lets a debt go.

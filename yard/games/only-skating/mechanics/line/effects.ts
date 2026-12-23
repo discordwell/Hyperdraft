@@ -373,7 +373,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
       const t = trickBefore(at);
       if (t === null) return false;
       let did = false;
-      for (let i = 0; i < n; i++) did = doAgain(at.es, at.s, t, at.now) || did;
+      for (let i = 0; i < n; i++) did = doAgain(at.es, at.s, t.uid as CardUid, countsFor(t), at.now) || did;
       return did;
     },
     say: (_n, by, _d, on) => (on === "hit" ? "the last trick in your line happens again" : `do the trick before it again${by}`),
@@ -451,9 +451,10 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
     terms: [],
   },
   twice: {
+    // The trick that has just joined, one that does another again too: that is part of what it does.
     apply: (at) => {
-      const t = lastBefore({ es: at.es, s: at.s, mine: null });
-      return t !== null && doAgain(at.es, at.s, t);
+      const t = lastTrick(at.s);
+      return t !== null && doAgain(at.es, at.s, t.uid as CardUid, countsFor(t));
     },
     say: () => "happen twice",
     worth: (_n, p) => 6 * p.point + p.symbol("spin"),
@@ -858,11 +859,12 @@ function run(es: EncSim, s: LineState, by: By, mine: LineCard | null, on: Moment
 function happen(es: EncSim, s: LineState, by: By, mine: LineCard | null, on: Moment, brings: Brings): void {
   for (const c of isPart(by) ? (PART_ROWS[by].fx ?? NONE) : clausesOf(es, by)) {
     if (c.on !== on || !c.do.some((d) => open(es, d)) || (c.if !== undefined && !IFS[c.if].so(s))) continue;
-    // A trick done again does less, by its place in the line, or as it is played; one that does nothing any more takes no price for it.
+    // A trick done again does less, by its place in the line, or as it is played; what it has nothing left of takes no price either.
     const share = isPart(by) ? 1 : mine !== null ? countsFor(mine) : on === "play" ? shareNow(es, s, by) : 1;
     const inHand = c.next === undefined && (brings.now ?? inHerTurn(on));
-    const sized = (d: Do, n: number): number => (on === "play" && staysWhole(d.act, inHand) ? n : worn(n, share));
-    if (share === 0 && c.do.every((d) => sized(d, 1) === 0)) continue;
+    const whole = (d: Do): boolean => on === "play" && staysWhole(d.act, inHand, share);
+    const sized = (d: Do, n: number): number => (whole(d) ? n : worn(n, share));
+    if (!c.do.some((d) => whole(d) || (d.per === undefined ? worn(d.n, share) : share) > 0)) continue;
     const spent = priceNow(es, s, by, c);
     if (spent === null) continue;
     const ops: Op[] = [];
@@ -1126,7 +1128,8 @@ export function fxNow(es: EncSim, s: LineState, by: CardUid, print: BarRead, blo
     const after: LineState = { ...s, bar, grip, tricksThisTurn: s.tricksThisTurn + (kindsOn(print).length > 0 ? 1 : 0) };
     const spent = priceNow(es, after, by, c);
     const n = spent === null ? 0 : amountOf(d, atNow(es, after, by, { was: { bar: s.bar, grip: s.grip }, block: es.enc.player.block + block, spent }));
-    return { n: staysWhole(d.act, c.next === undefined) ? n : worn(n, shareNext(es, s, by)), d, c };
+    const share = shareNext(es, s, by);
+    return { n: staysWhole(d.act, c.next === undefined, share) ? n : worn(n, share), d, c };
   }
   return null;
 }

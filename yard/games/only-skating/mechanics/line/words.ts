@@ -226,7 +226,7 @@ export function rulesAt(t: LineTuning): readonly MechRule[] {
     { id: "line.hand", text: `Land more tricks in one line than ever before in the run, ${numberWord(t.hand.tricks)} at the least, and a golden hand comes down with a ${GREETING.high_five} and ${t.hand.coin} coin. For more than ${numberWord(t.hand.tricks)}, it is a ${GREETING.fist_bump}.` },
     {
       id: "line.stale",
-      text: `The same card played again in one line, or in one turn, is stale: it counts ${stepsSaid(t)}. That goes for its points, its symbols, its Block and all else it does, but the cards it draws and the energy it gives stay whole. Another card of the same name is another card. Land the line and end the turn, and everything is fresh. A trick that happens again counts as it did the first time, and is no staler for it.`,
+      text: `The same card played again in one line, or in one turn, is stale: it counts ${stepsSaid(t)}. That goes for its points, its symbols, its Block and all else it does, but the cards it draws stay whole. The energy it gives stays whole too, until the card counts for nothing. Another card of the same name is another card. Land the line and end the turn, and everything is fresh. A trick that happens again counts as it did the first time, and is no staler for it.`,
     },
     { id: "line.ultimate", text: `Four of one kind on the bar is that kind's Ultimate. Spin's is the ${GOD_TRICK_NAME.seven20}.` },
     {

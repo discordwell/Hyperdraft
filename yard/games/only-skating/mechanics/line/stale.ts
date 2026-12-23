@@ -1,6 +1,7 @@
 // The law of every skating game: the same trick again in one line is worth less each time (`LineTuning.stale`). The very
-// same card counts whole, then half, a quarter, and then for nothing, in all it does but the cards it draws and the energy
-// it gives: a deck of a few cards may go round for as long as it likes, and pays for about two laps.
+// same card counts whole, then half, a quarter, and then for nothing, in all it does but the cards it draws, which stay
+// whole, and the energy it gives, which stays whole until the card counts for nothing: a deck of a few cards may go round
+// for as long as its cards draw each other, and pays for about two laps.
 //
 // The owner, 2026-12-23: "So help figure out how to keep the fun but give it some challenge".
 //
@@ -90,15 +91,20 @@ export const holdsOn = (c: LineCard): boolean => worn(1, shareOf(c)) > 0;
 const WHOLE: ReadonlySet<ActKey> = new Set(["draw", "energy", "scry", "redeal", "top", "hand", "later", "clear", "shave"]);
 /** Of those, what is worth something later: it is as printed only where it comes at once. */
 const AT_ONCE: ReadonlySet<ActKey> = new Set(["draw", "energy"]);
+/** And what gives energy: a card that counts for nothing gives none, or two that give back what they cost never end a turn. */
+const PAYS: ReadonlySet<ActKey> = new Set(["energy", "later"]);
 
-/** Whether an act is done as printed by a card that counts for less: `now`, as she plays it, in her own turn. */
-export const staysWhole = (act: ActKey, now: boolean): boolean => WHOLE.has(act) && (now || !AT_ONCE.has(act));
+/** Whether an act is done as printed by a card at this share of itself: `now`, as she plays it, in her own turn. */
+export const staysWhole = (act: ActKey, now: boolean, share: number): boolean => WHOLE.has(act) && (now || !AT_ONCE.has(act)) && (share > 0 || !PAYS.has(act));
+/** The energy a card's face gives at once, at this share. */
+export const energyLeft = (n: number, share: number): number => (share > 0 ? n : 0);
 
-/** A card's own operations at this share: its Block, what it sets for next turn and what it says to the line. Its points and its clauses are the line's to count (`cardop.ts` `join`, `effects.ts` `fire`). */
+/** A card's own operations at this share: its Block, its energy, what it sets for next turn and what it says to the line. Its points and its clauses are the line's to count (`cardop.ts` `join`, `effects.ts` `fire`). */
 export function wornOps(effect: Effect, share: number): Effect {
   if (share === 1) return effect;
   return effect.flatMap((op): Op[] => {
     if (op.op === "block" && typeof op.amount === "number") return some({ ...op, amount: worn(op.amount, share) }, worn(op.amount, share));
+    if (op.op === "gainEnergy" && typeof op.n === "number") return some(op, energyLeft(op.n, share));
     if (op.op === "delay") return op.effect.flatMap((o) => (o.op === "gainEnergy" && typeof o.n === "number" ? some({ ...op, effect: [{ ...o, n: worn(o.n, share) }] }, worn(o.n, share)) : [op]));
     if (op.op === "mech" && op.id === LINE && (CARD_ACTS as readonly string[]).includes(op.ev) && typeof op.n === "number") return some({ ...op, n: worn(op.n, share) }, worn(op.n, share));
     return [op];
@@ -111,7 +117,7 @@ const some = (op: Op, n: number): Op[] => (n > 0 ? [op] : []);
 /** A clause at this share, as it is said: an amount for each thing counted keeps its fraction, since the count is rounded and never the step. */
 function wornClause(c: Clause, share: number): Clause[] {
   if (c.on === "held") return [c];
-  const does = c.do.flatMap((d) => (c.on === "play" && staysWhole(d.act, c.next === undefined) ? [d] : [{ ...d, n: d.per === undefined ? worn(d.n, share) : d.n * share }].filter((x) => x.n > 0)));
+  const does = c.do.flatMap((d) => (c.on === "play" && staysWhole(d.act, c.next === undefined, share) ? [d] : [{ ...d, n: d.per === undefined ? worn(d.n, share) : d.n * share }].filter((x) => x.n > 0)));
   return does.length === 0 ? [] : [{ ...c, do: does }];
 }
 export const wornFx = (fx: ByTier<readonly Clause[]>, share: number): ByTier<readonly Clause[]> => [fx[0].flatMap((c) => wornClause(c, share)), fx[1].flatMap((c) => wornClause(c, share))];

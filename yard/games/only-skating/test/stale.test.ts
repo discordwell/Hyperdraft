@@ -1,11 +1,16 @@
 // A trick again is worth less (mechanics/line/stale.ts): the very same card in one line counts whole, half, a quarter and
-// then for nothing; what it draws and the energy it gives stay.
+// then for nothing; what it draws stays, and the energy it gives until it counts for nothing.
 
 import { describe, expect, it } from "vitest";
-import type { CardUid, GameState } from "../../../packages/core/src/index.ts";
-import { cardId } from "../../../packages/core/src/index.ts";
+import type { CardUid, Game, GameState } from "../../../packages/core/src/index.ts";
+import { cardId, gameForRun, observe } from "../../../packages/core/src/index.ts";
 import type { CardKey } from "../content/keys.ts";
+import { CARD_KEYS } from "../content/keys.ts";
 import { game as pack } from "../content/index.ts";
+import { PONY_TIMES } from "../mechanics/line/boards.ts";
+import { POOL } from "../mechanics/line/cards.ts";
+import { glanceOf } from "../mechanics/line/glance.ts";
+import { PRINTED } from "../mechanics/line/data.ts";
 import { lineObserve } from "../mechanics/line/observe.ts";
 import { edit, endTurn, fightOf, lineIn, play, read } from "./helpers/fight.ts";
 import type { LineView } from "../mechanics/types.ts";
@@ -51,8 +56,8 @@ describe("the same trick again in one line", () => {
     const both = play(game, play(game, s, a).state, b).state;
     expect(line(both).trickPoints).toBe(2 * line(play(game, s, a).state).trickPoints);
   });
-  it("leaves the cards it draws and the energy it gives", () => {
-    let s = at(["scout", "mixtape", ...Array.from({ length: 12 }, () => "ollie" as const)]);
+  it("leaves the cards it draws", () => {
+    let s = at(["scout", ...Array.from({ length: 12 }, () => "ollie" as const)]);
     s = edit(game, s, (es) => {
       const p = es.enc.piles;
       p.unseen.push(...p.hand.splice(0).map((h) => h.uid));
@@ -60,6 +65,32 @@ describe("the same trick again in one line", () => {
     const got = (k: CardKey) => (from: GameState): number => read(game, from).enc.piles.hand.length;
     const all = times(s, "scout", 4);
     expect(steps(all.map(got("scout"))).slice(1).every((n) => n === steps(all.map(got("scout")))[1] && n > 0)).toBe(true);
+  });
+  // Regression, 2026-12-23: energy stayed whole for ever, so two cards that gave back what they cost played one turn without end.
+  it("leaves the energy it gives until it counts for nothing, and then gives none", () => {
+    for (const [k, gives] of [["mixtape", 1], ["not_a_scratch", 1], ["look_no_hands", 1]] as const) {
+      const free = POOL[k].cost[0];
+      const all = times(edit(game, at([k]), (es) => void (lineIn(game, es.state).grip = 9)), k, 5).map((s) => read(game, s).enc.player.energy - 30 + free);
+      expect(all, k).toEqual([gives, gives, gives, 0, 0]);
+    }
+  });
+  it("and the card says so, in its words and in its signs", () => {
+    const text = (s: GameState): string => {
+      const uid = uidOf(s, "mixtape");
+      const back = edit(game, s, (es) => void (es.enc.piles.discard.splice(0), es.enc.piles.hand.push({ uid, paired: false })));
+      const h = observe(game, back).screen as unknown as { readonly hand: readonly { readonly uid: number; readonly text: string }[] };
+      return h.hand.find((x) => x.uid === uid)!.text;
+    };
+    const all = times(at(["mixtape"]), "mixtape", 3);
+    expect(text(all[1]!)).toContain("energy");
+    expect(text(all[2]!)).not.toContain("energy");
+    const icons = (worn: number): number => glanceOf(game, game.content.cards[cardId("mixtape")]!, 0, { ...PRINTED, worn: { 1: worn } }, 1).energy;
+    expect([icons(1 / 4), icons(0)]).toEqual([1, 0]);
+  });
+  // Regression, 2026-12-23: at a quarter there was nothing left of it to pay for.
+  it("asks no price for what it has nothing left of", () => {
+    const s = edit(game, at(["kickflip", "fingerflip"]), (es) => void (lineIn(game, es.state).grip = 20));
+    expect(times(again(s, "kickflip"), "fingerflip", 4).map((x) => line(x).grip)).toEqual([18, 16, 16, 16]);
   });
   it("is fresh again with the next line, and not with a ride", () => {
     const [once, twice] = times(at(["kickflip", "ollie"]), "kickflip", 2) as [GameState, GameState];
@@ -121,9 +152,67 @@ describe("Bail Money", () => {
   });
 });
 
+// Regression, 2026-12-23: what happens again was the last trick in the line, so with a card that lays another it was that other,
+// whole, however often the card itself had been played: a Double Take with nothing left in it laid a Darkslide a play for ever.
+describe("a trick that happens again by a part, a board or a Style", () => {
+  const pony = withTestFoes(gameForRun(pack, { tuning: "deal-one-trick-pony" }));
+  /** This card alone in hand at no cost, with everything it may ask for, and played; `first`: as the turn's first trick. */
+  const plays = (g: Game, s: GameState, k: CardKey, first: boolean): { readonly was: GameState; readonly now: GameState } => {
+    const uid = uidOf(s, k);
+    const was = edit(g, s, (es) => {
+      Object.assign(es.enc.piles, { hand: [{ uid, paired: false, free: true }], window: [], unseen: [], discard: [] });
+      es.enc.player.energy = 30;
+      lineIn(g, es.state).grip = 20;
+      if (first) lineIn(g, es.state).tricksThisTurn = 0;
+      for (const e of es.enc.enemies) Object.assign(e, { hp: 1e6, maxHp: 1e6 });
+    });
+    return { was, now: play(g, was, uid).state };
+  };
+  const twin = { name: "Twin Tail", g: game, parts: ["twin_tail"], styles: [], first: false } as const;
+  const board = { name: "One-Trick Pony", g: pony, parts: [], styles: [], first: true } as const;
+  const style = { name: "Déjà Vu", g: game, parts: [], styles: ["deja_vu"], first: true } as const;
+  type Way = typeof twin | typeof board | typeof style;
+  const begin = ({ g, parts, styles }: Way, deck: readonly CardKey[], fixed: boolean): GameState =>
+    edit(g, fightOf(g, testFight("dummy"), [...deck, ...styles], { fixed: fixed ? deck.map((_, i) => i) : [], parts, hp: 70 }), (es) => {
+      for (const k of styles) es.enc.piles.habits.push(uidOf(es.state, k));
+    });
+  const keys = (s: GameState): readonly string[] => line(s).cards.map((c) => c.key);
+
+  it.each([[twin, 2], [board, PONY_TIMES], [style, 2]] as const)("is the card she played, all it does: $name", (way, n) => {
+    const s = plays(way.g, begin(way, ["darkslide", "double_take"], true), "darkslide", false).now;
+    const laid = keys(s).length;
+    const did = keys(plays(way.g, s, "double_take", true).now).slice(laid);
+    expect([...did].sort()).toEqual([...Array.from({ length: n }, () => "darkslide"), ...Array.from({ length: n }, () => "double_take")]);
+  });
+  it.each([twin, board, style])("adds nothing once that card counts for nothing, whatever trick it is: $name", { timeout: 120_000 }, (way) => {
+    const { g, first } = way;
+    const has = (s: GameState): Readonly<Record<string, number>> => {
+      const [l, { player, enemies }] = [line(s), read(g, s).enc];
+      const { bar, mult, grip, windUps } = l;
+      return { ...bar, mult, grip, windUps, points: l.trickPoints + l.plainPoints, cardsNext: l.next.draw + l.next.back.length, energyNext: l.next.energy, asleep: l.flinch.length, block: player.block, energy: player.energy, health: s.run.hp, coin: s.run.gold, dealt: enemies.reduce((n, e) => n + 1e6 - e.hp, 0) };
+    };
+    // Primo is never stale, and pays for it.
+    for (const k of CARD_KEYS.filter((x) => x !== "primo" && x !== "darkslide")) for (const fixed of [false, true]) {
+      if (Object.keys(POOL[k].symbols?.[fixed ? 1 : 0] ?? {}).length === 0) continue;
+      let s = plays(g, begin(way, ["darkslide", k], fixed), "darkslide", true).now;
+      for (let i = 0; i < 3; i++) s = plays(g, s, k, first).now;
+      for (let i = 0; i < 2; i++) {
+        const { was, now } = plays(g, s, k, first);
+        const before = has(was);
+        // The cards it draws stay whole, so what it asks for them does too.
+        expect(Object.entries(has(now)).filter(([what, n]) => n > before[what]!), `${k}${fixed ? "+" : ""}`).toEqual([]);
+        s = now;
+      }
+    }
+  });
+});
+
 describe("a line that goes on for ever", () => {
-  // The owner found one in a run (2026-12-23), and these are some that the search named before a trick done again was worth less.
-  it.each([["quick_feet", "ollie_180+", "ollie_180+", "darkslide+"], ["quick_feet", "where_am_i", "japan+", "japan+"], ["push+", "where_am_i+", "where_am_i+"], ["duck+", "duck+"]])("adds nothing more in the end: %s %s %s %s", (...deck) => {
+  // Some that the search (packages/sim/src/loops.ts) named: before a trick done again was worth less, and before one that counts for nothing gave no energy and nothing by the Twin Tail.
+  it.each([
+    ["quick_feet", "ollie_180+", "ollie_180+", "darkslide+"], ["quick_feet", "where_am_i", "japan+", "japan+"], ["push+", "where_am_i+", "where_am_i+"], ["duck+", "duck+"],
+    ["mixtape", "mixtape"], ["drop_in", "drop_in+"], ["not_a_scratch", "not_a_scratch+"], ["relic twin_tail", "double_take+", "double_take+", "darkslide+"], ["relic twin_tail", "fingerflip", "fingerflip", "ollie_flip+"],
+  ])("adds nothing more in the end: %s %s %s %s", (...deck) => {
     expect(new LoopFinder(pack).endless(deck.filter((k) => k !== undefined))).toBeNull();
   });
   it("Primo's costs a health more each time round, with Bail Money behind it too", () => {

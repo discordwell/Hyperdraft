@@ -28,7 +28,7 @@ import { hushedNow, trickAgainst, trickTooMany } from "./habits.ts";
 import { partDid } from "./parts.ts";
 import { KIND_WORD } from "./say.ts";
 import { spotDrawn, spotJoined, spotMinds, spotNumbers, spotPlayed, spotStops } from "./spots.ts";
-import { playCounts, shareNext, shareNow, shareOf, worn, wornBar, wornOps } from "./stale.ts";
+import { playCounts, shareNext, shareNow, worn, wornBar, wornOps } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
 import { numberWord, trickOpWords } from "./words.ts";
 
@@ -123,15 +123,13 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number, share: number, 
 }
 
 /**
- * A trick in the line happens again: it joins once more for as much of its points as it counted for, its other words (Block, a draw, its
+ * A trick happens again at the `share` it counted for: it joins once more for as much of its points, its other words (Block, a draw, its
  * clauses) done again to the same share, and is no staler for it (`stale.ts`). Out of her own turn (`now` false) the cards and the energy it gives wait for her next. True when it did.
  */
-export function doAgain(es: EncSim, s: LineState, t: LineCard, now = true): boolean {
-  const uid = t.uid as CardUid;
+export function doAgain(es: EncSim, s: LineState, uid: CardUid, share: number, now = true): boolean {
   const at = dataOf(es, uid);
   const face = es.run.deck[uid] === undefined ? null : faceOf(es.game, es.run, uid);
   if (at === null || face === null) return false;
-  const share = shareOf(t);
   join(es, s, uid, pointsAt(at.d, at.tier), share, now);
   const rest = wornOps(face.effect, share).filter((op) => !(op.op === "mech" && op.id === LINE && op.ev === "trick")).flatMap((op) => {
     if (now) return [op];
@@ -151,7 +149,7 @@ function printsNow(es: EncSim, s: LineState, card: CardUid): boolean {
   return at !== null && barSize(printOf(es, s, at.d, at.tier)) > 0;
 }
 
-/** What is added to a play after all its card does, the trick again: by the Twin Tail, and by the board of one trick a turn. */
+/** What is added to a play after all its card does, the same card again, whatever that laid after it: by the Twin Tail, and by the board of one trick a turn. */
 const TWIN = "twin";
 const PONY = "pony";
 /** The place counts the cards she plays (spots.ts `spotPlayed`): heard once all a card does is done. */
@@ -185,7 +183,8 @@ export const lineCardOp: {
     if (ev === PLACE) return spotPlayed(es, s);
     if (ev === "fx" || ev === "fxNext") return firePlay(es, s, at.card, at.target, ev === "fx");
     if (ev === TWIN || ev === PONY) {
-      if (ACTS.twice.apply(atNow(es, s, at.card), 1, { act: "twice", n: 1 }) && ev === TWIN) partDid(es, "twin_tail", 1);
+      const share = shareNow(es, s, at.card);
+      if (doAgain(es, s, at.card, share) && share > 0 && ev === TWIN) partDid(es, "twin_tail", 1);
       return;
     }
     if (!(CARD_ACTS as readonly string[]).includes(ev)) throw new Error(`a card says ${ev} to the line, a word it does not know (line.check refuses it)`);
