@@ -38,6 +38,8 @@ export type Reach = {
   readonly lit: number;
   /** What people aboard have left on it (asked for by the lead, 2026-12-23): white chalk on its palm, a small steady warm light under its skin, a broad band of worn orange webbing round its wrist. */
   readonly chalk?: boolean; readonly light?: boolean; readonly band?: boolean;
+  /** It is on its way to strike, and shut. */
+  readonly fist?: boolean;
   /** Its palm is towards us and not its back. */
   readonly palmOut?: boolean;
 };

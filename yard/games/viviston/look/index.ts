@@ -23,6 +23,7 @@ export const whale: HerBody = {
       tell: async (what: Told) => { await (await made).tell(what); },
     };
   },
+  shard(g, n, long) { const im = splinters; if (im === null) { fetched ??= import('./art.ts').then(async (m) => { splinters = await m.picture('splinters'); }); return false; } const [x, y, w, h] = SPLINTERS[n % SPLINTERS.length]!, k = long / w; g.drawImage(im, x, y, w, h, (-w * k) / 2, (-h * k) / 2, w * k, h * k); return true; },
   arms(host) {
     const behind = canvas(), front = canvas(); /* what lies behind a held thing lies behind all things of the fight */ host.prepend(behind); host.append(front);
     // The shields are nobody's body: they are drawn as before, over the arms.
@@ -35,6 +36,9 @@ export const whale: HerBody = {
     };
   },
 };
+/** Where each piece lies in the sheet of them: four torn plates, the two halves of a bow, an engine, a strip. */
+const SPLINTERS = [[9, 41, 134, 78], [140, 28, 116, 95], [269, 30, 125, 94], [399, 39, 123, 82], [23, 152, 192, 45], [23, 199, 193, 44], [261, 163, 100, 71], [381, 154, 140, 87]] as const;
+let splinters: HTMLImageElement | null = null, fetched: Promise<void> | null = null;
 /** One over the other wherever they are put: only the fight's own page lays its canvases so. */
 const canvas = (): HTMLCanvasElement => { const c = Object.assign(document.createElement('canvas'), { className: 'hff-look' }); c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'; return c; };
 
