@@ -72,6 +72,7 @@ export function Battery(props: { readonly plate: PlateModel; readonly rect: Rect
         plate={{
           ...plate,
           statuses: [],
+          tip: `Health ${plate.hp} of ${plate.maxHp}. At 0 the run is over.`,
           instead: {
             said: health,
             drawn: (

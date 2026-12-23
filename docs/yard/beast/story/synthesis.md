@@ -394,7 +394,9 @@ as round 3 wrote it. The Director has to be able to see her on it.
 - **The Route bar is no clock** (draft-codex). It shows how far up the night he has got, in three parts for the acts.
   It moves when a room is entered or a seam is crossed, has no time scale, cannot be dragged and fires nothing (L75).
 - **A video watched, never a camera's view.** A player frame around the picture, not a viewfinder laid over it: no
-  recording frame, battery mark or focus corners (`look-4`), and no grid of feeds (`comedy-7`).
+  recording frame, battery mark or focus corners (`look-4`), and no grid of feeds (`comedy-7`). **Overruled
+  2026-12-23, as asked:** the picture is his camera's, with the four corners of a viewfinder round it (REC and the
+  stop's name, his health as the battery, the money on the tape's counter, his deck as tapes). No grid of feeds stays.
 - **The views are never a resource.** The count is the Site watching. Nothing a fight or the plan does feeds it or
   spends it, and it never rises with how dangerous a thing on screen is (`comedy-34`).
 - **Nobody's site.** No real site's name, logo, mark, page layout or type; no red rounded box with a white triangle; no
@@ -962,7 +964,7 @@ lines are marked. The marks are `yard/games/beast/bible/screens.json`; the table
 | Title and character select | changed | One hero, so no character select. The title screen is his video's cover: his cell wall and the camera on its bracket. New run, continue, Regular or Hard, the run's seed. No ascension ladder |
 | Neow (run start) | changed | Nan's three things, through the bars of Cell One, at home after the first fight. No blessing-giver |
 | Map | changed | The floor's plan off its guard post's wall (6.1). Every affordance of the reference's map is kept: the whole floor, every room's kind before choosing, the boss's page at the top, a key of plain words, drawing on it in chalk, opened from any screen. Changed: two spine rooms every path crosses; a Rest row under the stair; a Hard fight left behind is arrowed up the sheet and is at the gate |
-| Top bar (every screen) | changed | The video's own bar, the game's own design (LN18, dated): health, prize money, trophies, the deck, the plan, a count of the hard fights loose ahead, and the Route bar that fires nothing. A thumbs-up, a bell and a view count as dress, none a resource or a control. No real site's look, no viewfinder or feed |
+| Top bar (every screen) | changed | The video's own bar, the game's own design (LN18, dated): health, prize money, trophies, the deck, the plan, a count of the hard fights loose ahead, and the Route bar that fires nothing. A thumbs-up, a bell and a view count as dress, none a resource or a control. No real site's look, no feed. Since 2026-12-23, as asked, the bar's things stand in the four corners of his camera's viewfinder |
 | Combat | ours | The turn is T3's. Intents as a symbol and a number, statuses as chips (L74). The end-turn control is the play triangle and says End turn (LN17, dated; LN24). No timer. A cage is a frame and a few thick bars. Comic shots far, dread close |
 | Card reward | ours | One of three or skip; the raised face on inspect; a boss offers rares; a Hard fight offers better, as the key said |
 | Combat rewards | ours | Prize money, a trophy, a card reward, each taken or left. What he beat goes to his block on its own |
@@ -1034,6 +1036,7 @@ gone from this story. "Keepsakes" is the second game's word, and the relics here
   wiki's statue (173), whose photograph the research names as not under the licence. It is thin, many-jointed and
   pale, not a concrete figure, and nothing about it moves when unwatched.
 - **The frame.** A player frame, not a viewfinder: no recording dot, no battery mark, no frame lines (`look-4`).
+  **Overruled 2026-12-23, as asked:** see the frame above; the corners are of our own drawing.
 - **SCP-3125.** The wiki's page shows no picture of it, in any revision, so there is no look to copy and none to
   avoid. Ours is a pale smudge that stands up on five blunt arms. It must not read as the tall thing of *Very Still*
   (thin, many-jointed) or as the Thing from the Bottom (grey hide and eyes): it has no eyes, no face and no joints.

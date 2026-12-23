@@ -22,7 +22,7 @@ import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StageScene, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import type { HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
-import { PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
+
 import { foeOrder, movesAhead } from "../../../packages/wiki/src/behaviour.ts";
 import { LAST_TURN, ON_LAST_TURN } from "../content/act3/script.ts";
 import { ownStage } from "../../../packages/shell/src/cinema/available.ts";
@@ -56,7 +56,6 @@ import type { LastDoor } from "./last-door.ts";
 import { AT_LAPTOP, ENTER_KEY, closing, cutOf, enterStands, scriptNow } from "./script-shots.ts";
 import type { Cut } from "./script-shots.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
-import { TAG_ABOVE } from "./skin.tsx";
 import type { Dress } from "./dress.tsx";
 import type { BeastObs, CageThing, CageTurn, CageView, CardPick, EncounterOf, Fallen, FoeSign, GlyphName, Layout, LayoutOf, LostBy, Model, SceneOf, ThingAfter, ThingStand, PlayPreview } from "./shape.tsx";
 import { ART, HERO, SCENE_FIGURE, dueOf, thingFigure } from "./shape.tsx";
@@ -67,7 +66,8 @@ import { phoneFightLayout } from "./phone/fight.tsx";
 import { wrap } from "./phone/rect.tsx";
 import { firstSentence } from "./plate-signs.ts";
 import { UNDER_RAIL } from "./hang.ts";
-import { HAND, HEAD, LOOK, corners } from "./look.ts";
+import { HEAD, corners, handSides } from "./corners.ts";
+import { TAG_ABOVE } from "./skin.tsx";
 
 export { HERO };
 /** A thing's figure id: the template's name for `thingFigure`, kept for the files that read it (beats, facts, views). */
@@ -363,9 +363,8 @@ export function rosterOf(m: Pick<Model, "obs" | "shown" | "view">): readonly num
 
 // ---- where things stand ------------------------------------------------------------------------------------------------
 
-/** The band at the page's foot: its height, the piles' column at its left and the ends' column at its right. */
+/** The band at the page's foot: its height, and the ends' column at its right. */
 export const BAND_H = 214;
-export const HAND_X = 80;
 export const END_COLUMN = 312;
 /** UNDO's column at the band's right edge, beside the ends of the turn. */
 export const UNDO_W = 60;
@@ -385,6 +384,8 @@ export function endDisc(b: Rect): Rect {
   const d = Math.max(32, Math.min(88, w - 8, b.h - ENDS.labelH - ENDS_UNDER - 2 * ENDS.gap));
   return { x: Math.round(b.x + b.w - (w + d) / 2), y: Math.round(b.y + b.h - ENDS_UNDER - ENDS.labelH - 2 * ENDS.gap - d), w: d, h: d };
 }
+/** What the turn's end keeps free under it: the tape's running line goes along there. */
+const UNDER_ENDS = 14;
 /** UNDO, across, design px. */
 const UNDO = 56;
 
@@ -436,14 +437,15 @@ const GAP = 12;
 const EDGE = 16;
 /** Between the picture's edge and the furthest anybody is drawn. */
 const PICTURE_EDGE = 5;
-/** What an intent's chips stand in over a head, and the room the line said over the stage keeps at the window's top. */
+/** What an intent's chips stand in over a head. */
 const INTENT_H = 34;
 /** An intent's chips, as far as they reach each side of its centre and above its foot (the captions and the fallen keep clear of them). */
 export const INTENT_REACH = 70;
 export const INTENT_ROOM = 40;
-const CAPTION_ROOM = 58;
-/** The Beast's height at most, in design px, and a thing's beside his where the style gives none. */
-const HERO_TALLEST = 400;
+/** The Beast's height at most, in design px, so that beside three things the fallen still have their floor; and a thing's beside his where the style gives none. */
+const HERO_TALLEST = 404;
+/** How far left of his feet the hand he waves with goes, as a share of his height: it stays in the picture. */
+const WAVES = 0.44;
 const THING_SCALE = 0.9;
 /**
  * Where the stage's parts stand across the window, as shares of its width: his feet; the open cage, between him and the
@@ -465,10 +467,9 @@ const BOX_HALF = 0.3;
 /** The run bar's height on a page with no dress. */
 export const BAR_H = 36;
 
-/** The layout a page of the run stands in: its window and the dressed bar's height over it, or none. */
-export function framedOf(dress: Dress | null, box: DesignBox, o: Observation): { readonly window: Rect; readonly bar: number } | null {
-  if (dress === null) return null;
-  return { window: dress.frame.window(box), bar: LOOK !== null && box.form !== "phone" ? 0 : BAR_H + (dress.bar(o).progress === undefined ? 0 : PROGRESS_H) };
+/** The layout a page of the run stands in: its window, and the height of a bar over it, which the dress has not; or none. */
+export function framedOf(dress: Dress | null, box: DesignBox): { readonly window: Rect; readonly bar: number } | null {
+  return dress === null ? null : { window: dress.frame.window(box), bar: 0 };
 }
 
 /** A figure's place on the stage: its feet, its height, and where its intent's chips stand. */
@@ -491,8 +492,8 @@ export type FightLayout = Layout & {
   readonly ground: number;
   /** His plate (health, Block, statuses) under his feet. */
   readonly heroPlate: Rect;
-  /** Where his health stands as the battery, in the look that is being tried (look.ts). */
-  readonly battery?: Rect;
+  /** Where his health stands: the battery at the picture's top right (corners.ts). */
+  readonly battery: Rect;
   /** Each figure's feet, height and intent point, by figure id: the hero and every thing. */
   readonly stands: ReadonlyMap<FigureId, Stand>;
   /** Each thing's line under its home, by uid: the same all fight. */
@@ -628,12 +629,11 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
   const win: Rect = i.framed?.window ?? { x: 0, y: bar.h, w: W, h: H - bar.h };
   const { w } = win;
   const slot = slotOf(i.box.size);
-  // In the look that is being tried (look.ts) the picture goes to the edges, and what stands in its corners has its own room.
-  const tried = LOOK !== null;
-  const head = tried ? HEAD : CAPTION_ROOM;
-  const handX = tried ? HAND.left : HAND_X;
-  const endColumn = tried ? END_COLUMN - HAND.right : END_COLUMN;
-  const corner = tried ? corners(i.box.size) : null;
+  // What stands in the picture's four corners has its own room (corners.ts).
+  const head = HEAD;
+  const sides = handSides(i.box.size);
+  const endColumn = END_COLUMN - sides.right;
+  const corner = corners(i.box.size);
   // The band grows with its cards: they hang from its rail, and what is under them stays under them. Regression
   // (2026-12-23, seen by wide.test.tsx): the taller cards hung over the window's foot.
   const bandH = BAND_H + slot.h - SLOT.h;
@@ -647,7 +647,7 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
   const ground = stage.y + stage.h - UNDER_FEET;
   // A figure's head and its intent stay under the line said over the stage.
   const tallest = Math.max(80, ground - (stage.y + head + INTENT_H + 12));
-  const heroH = Math.min(tried ? HERO_TALLEST + 40 : HERO_TALLEST, stage.h * 0.78, tallest);
+  const heroH = Math.min(HERO_TALLEST, stage.h * 0.78, tallest, (w * ACROSS.hero) / WAVES);
   // The next move of one that hops stands over its head in the air (`FigureSize.air`), on the floor too, so it stays put.
   const stand = (id: FigureId, x: number, height: number, air = 0, y = ground): Stand => ({ id, feet: { x, y }, height, intent: { x, y: y - height * (1 + air) - 12 } });
   const cageFrom = win.x + w * ACROSS.cageFrom;
@@ -810,11 +810,11 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
   // By his plate, right of his camera on the floor (a count never stands over the dress's drawing).
   const camera = cameraSpot(win, ground, hero);
   const fallen = column === 0 ? [] : fallenLaid(i.fallen, { ground, tall: heroH, right: to + GAP / 2, standing: [cage, ...homes] });
-  const handW = w - handX - endColumn;
+  const handW = w - sides.left - endColumn;
   const endsX = win.x + w - endColumn;
   const countsX = Math.max(heroPlate.x, camera.w > 24 ? camera.x + camera.w + 6 : heroPlate.x);
   const counts: Rect = { x: countsX, y: heroPlate.y - 34, w: Math.max(PLATE_LEAST, heroPlate.x + heroPlate.w - countsX), h: 30 };
-  const ends: Rect = { x: endsX, y: bandTop + 34, w: endColumn - 8 - UNDO_W, h: bandH - 42 };
+  const ends: Rect = { x: endsX, y: bandTop + 34, w: endColumn - 8 - UNDO_W, h: bandH - 34 - UNDER_ENDS };
   const disc = endDisc(ends);
   return {
     size: { w: W, h: H },
@@ -837,32 +837,33 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
     counts,
     dares: { ...counts, y: counts.y - 34 },
     notes: { ...counts, y: counts.y - 68 },
-    hand: { x: win.x + handX, y: bandTop + UNDER_RAIL, w: handW, h: slot.h + 8 },
+    hand: { x: win.x + sides.left, y: bandTop + UNDER_RAIL, w: handW, h: slot.h + 8 },
     ends,
     undo: { x: ends.x + ends.w + 1, y: disc.y + (disc.h - UNDO) / 2, w: UNDO, h: UNDO },
     choice: { x: endsX + 8, y: bandTop + 30, w: endColumn - 16 - UNDO_W, h: 40 },
     // Under where END TURN and HOLD DOOR stand, never over either. Regression (a fresh player, 2026-12-22): DONE stood on
     // END TURN's own place, the last pick closed the choice by itself, and the click he meant for DONE ended his turn.
-    done: { x: endsX + 24, y: bandTop + 34 + (bandH - 42) - ENDS_UNDER, w: END_COLUMN - 48 - UNDO_W, h: ENDS_UNDER },
-    // The piles' column: the draw pile and the discard pile; the cards out this turn, face up (2.2); the cards used up.
-    // The cards out stand a tag's height under the discard pile, so a card's tag never covers its name under NAMES
-    // (T7 r10 p1, looker-screen 10, 2026-12-15: the top card's tag covered the "A" of DISCARD at 1280).
-    ...(corner === null ? {} : { battery: corner.battery }),
-    piles: corner !== null ? pilesOver(corner.money, bandTop) : { draw: { x: win.x + 8, y: bandTop + 8, w: HAND_X - 16, h: 34 }, discard: { x: win.x + 8, y: bandTop + 44, w: HAND_X - 16, h: 34 }, played: { x: win.x + 8, y: bandTop + 82 + TAG_ABOVE, w: HAND_X - 16, h: OUT_CARD.h + 4 } },
-    exhausted: corner !== null ? { x: corner.money.x + 58, y: corner.money.y - 50, w: corner.money.w - 58, h: 34 } : { x: win.x + 8, y: bandTop + 86 + TAG_ABOVE + OUT_CARD.h, w: HAND_X - 16, h: 34 },
+    done: { x: endsX + 24, y: ends.y + ends.h - ENDS_UNDER, w: endColumn - 48 - UNDO_W, h: ENDS_UNDER },
+    battery: corner.battery,
+    ...pilesOver(corner.money, bandTop),
     camera,
     // On the rail every card hangs from its upper edge, however tall it is.
     slots: (count) => handSlots(count, handW, slot),
   };
 }
 
-/** The piles in the look that is being tried: one under the other between the rail and the tape's counter. */
-function pilesOver(money: Rect, bandTop: number): FightLayout["piles"] {
-  const { x, w } = money;
+/**
+ * The piles between the rail and the tape's counter: the draw pile, the discard pile and the cards used up one under the
+ * other, and beside them the cards out this turn, face up (2.2). Those stand a tag's height lower, so a card's tag never
+ * covers a pile's name under NAMES (T7 r10 p1, looker-screen 10, 2026-12-15: the top card's tag covered the "A" of
+ * DISCARD at 1280).
+ */
+function pilesOver(money: Rect, bandTop: number): Pick<FightLayout, "piles" | "exhausted"> {
+  const top = bandTop + 12, h = Math.min(38, Math.floor((money.y - 4 - top) / 3));
+  const row = (k: number): Rect => ({ x: money.x, y: top + k * h, w: 62, h });
   return {
-    draw: { x, y: bandTop + 13, w, h: 32 },
-    discard: { x, y: bandTop + 46, w, h: 32 },
-    played: { x, y: money.y - 4 - OUT_CARD.h - 2, w: 54, h: OUT_CARD.h + 2 },
+    piles: { draw: row(0), discard: row(1), played: { x: money.x + 64, y: top + TAG_ABOVE, w: OUT_CARD.w + 4, h: OUT_CARD.h + 2 } },
+    exhausted: row(2),
   };
 }
 
@@ -987,7 +988,7 @@ const laidIn = (dress: Dress | null): LayoutOf => {
     // His own door shuts on the Doorman where he stands, and nothing on the floor moves for it till he is out of that cell (`layoutWith`).
     const own = ownKey(m);
     const stays = own !== null && own.loose && !own.out ? own.uid : null;
-    const input: LayoutInput = { box, framed: framedOf(dress, box, o), roster, sizes: sizesOf(m), stands: new Map(roster.map((uid) => [uid, uid === stays ? "loose" : standOf(m, uid)])), atDoor: atTheDoor(turnShown(m)?.cage ?? cageOf(o)), gap: (turnShown(m)?.cage ?? cageOf(o))?.gap, hasSideDoor: doorRoom(o), sideDoor: new Map(comersOf(m).flatMap((c) => (c.door ? [[c.into ?? c.uid, c.into === null ? "waits" : "in"] as const] : []))), cells: cellGroups(m).filter((c) => stays === null || !c.includes(stays)), pairs: cageOf(o)?.pairs, oneHand: cageOf(o)?.oneHand, fallen: fallenOf(m), aside, ...(inTheYard(o) && !inTheRoom(m) ? { roomDoor: figureReach(ROOM_DOOR_ART) } : {}) };
+    const input: LayoutInput = { box, framed: framedOf(dress, box), roster, sizes: sizesOf(m), stands: new Map(roster.map((uid) => [uid, uid === stays ? "loose" : standOf(m, uid)])), atDoor: atTheDoor(turnShown(m)?.cage ?? cageOf(o)), gap: (turnShown(m)?.cage ?? cageOf(o))?.gap, hasSideDoor: doorRoom(o), sideDoor: new Map(comersOf(m).flatMap((c) => (c.door ? [[c.into ?? c.uid, c.into === null ? "waits" : "in"] as const] : []))), cells: cellGroups(m).filter((c) => stays === null || !c.includes(stays)), pairs: cageOf(o)?.pairs, oneHand: cageOf(o)?.oneHand, fallen: fallenOf(m), aside, ...(inTheYard(o) && !inTheRoom(m) ? { roomDoor: figureReach(ROOM_DOOR_ART) } : {}) };
     // A phone's box lays the same parts out for a finger (phone/fight.tsx).
     return box.form === "phone" ? phoneFightLayout(input) : layoutFrom(input);
   };
@@ -1265,7 +1266,7 @@ export function upIn(l: Pick<FightLayout, "size" | "window" | "bandTop" | "hand"
 /** The narrowest a hand card is drawn with its words. */
 export const CARD_WHOLE_LEAST = 96;
 /** So many cards at the most give of their width to stand side by side; more give a few px, and else lie one over the other at their size (asked for so, 2026-12-23). */
-const SIDE_BY_SIDE = 7, GIVES = 4;
+const SIDE_BY_SIDE = 7, GIVES = 8;
 
 /**
  * The hand's places in a row `room` wide (the shell's ui/hand/lay.ts): side by side with their words while that fits;
