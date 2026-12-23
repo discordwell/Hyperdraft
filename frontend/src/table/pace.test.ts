@@ -156,6 +156,12 @@ describe('the length of the other side\'s turn', () => {
       expect(told.beats[0] * PACE_MS).toBeGreaterThan(300);
     });
 
+    it('what you answer to theirs happens as you have said it, where a game says that it goes on with it', () => {
+      const falls = { beats: [{ kind: 'blow', struck: 'mine', set: {} } as Step['beats'][number]], board: board([], 18) };
+      const waits = (goesOn?: Reader['goesOn']) => inTurn(stepsOf([{ board: board([]) }, foe('fight', []), { by: 'you', kind: 'done', ...falls }]), { goesOn })[2].stands;
+      expect([waits(() => true), waits() > 0]).toEqual([0, true]);
+    });
+
     const ability = (hand: string[], more: Partial<Step> = {}) => foe('ability', hand, { source: 'k', ...more });
     it('the same thing used again in one turn goes by faster each time and is not held up again; in the next turn it is', () => {
       const told = inTurn(stepsOf([

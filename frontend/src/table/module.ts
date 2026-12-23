@@ -173,7 +173,7 @@ export interface GameModule<B extends Board = Board> {
   reads?: (step: Step<B>) => boolean | null;
   /** Whether this step of theirs only goes on with what their `last` one began (the card says "throw two away", and this throws them): the two are
    * told as one movement, with nothing waited for between them. True: whomever it falls on (their spell was read, and now it happens), and
-   * also where `last` was your own (you fire, and this is their answer).
+   * also where `last` was your own (you fire, and this is their answer), or this is yours to theirs (they attack, and you have said who blocks).
    * Default, and for undefined: what is picked or chosen (`ANSWERS` in pace.ts), which still has its time when it falls on you. */
   goesOn?: (step: Step<B>, last: Step<B>) => boolean | undefined;
   /** How long what this step brought is still at it on the board (a creature is woven, a small one grows into a giant), as a part of the pace:
