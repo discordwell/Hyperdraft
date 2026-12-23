@@ -52,6 +52,7 @@ import { cardLanding, forceOf, landedIn, landedOn, landingAt, landingOn, playbac
 import { DIE, RISE, isBelow } from "./skin/below/names.ts";
 import { FIVE_OVER, SLAM_LANDS, inLine, slam, trickFor } from "./skin/plays.ts";
 import { weightOf as sceneWeight } from "./table.tsx";
+import { isWays, waysBeats } from "./ways.ts";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 type EventCue = Extract<Cue<GameEvent>, { readonly t: "event" }>;
@@ -665,6 +666,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
 }
 
 function ownBeats(cue: EventCue, at: At): readonly Beat[] {
+  if (isWays(cue, at)) return waysBeats(cue, at);
   const e = cue.event;
   switch (e.e) {
     case "mech":
@@ -707,10 +709,7 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
       return cardBeats(e, cue);
     case "turnStarted":
       return [{ beat: "turn", who: HERO }];
-    case "encounterStarted":
     case "encounterEnded":
-    case "day":
-    case "runEnded":
       return [{ beat: "cut" }];
     default:
       return [];

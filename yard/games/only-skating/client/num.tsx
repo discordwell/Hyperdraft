@@ -1,6 +1,7 @@
 // A number of the fight's page while a card is under the pointer: what it would be with that card played stands in its
 // place, in the page's own light, and what it is steps aside, small, before a small arrow or over the new one, so that
-// both are read at once and which way it goes with them. Nothing else on the page moves for it. What the numbers are is would.ts's.
+// both are read at once and which way it goes with them. What was there stands aside from the first frame and only the
+// new number comes in, so no two ever cross. Nothing else on the page moves for it. What the numbers are is would.ts's.
 
 import type { CSSProperties, ReactNode } from "react";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -13,7 +14,7 @@ export type N = number | typeof UNSURE;
 /** The room of the arrow after a number that steps to the left, in its own em. */
 export const ARROW = 0.55;
 
-/** How long a number takes to change, in ms: none with motion off. The fight's page sets it once (`wouldPace`). */
+/** How long a new number takes to come in, in ms: none with motion off. The fight's page sets it once (`wouldPace`). */
 const PACE = "var(--would-ms, 0ms)";
 export const wouldPace = (still: boolean): CSSProperties => ({ ["--would-ms" as string]: still ? "0ms" : "90ms" });
 export const WOULD_FRAMES = `@keyframes skate-would { from { opacity: 0; transform: translateY(0.18em) } }
@@ -47,7 +48,7 @@ export function Num(props: { readonly now: string; readonly would?: string | und
   const from = props.holds === true || by.to === "left" ? ({ left: 0, justifyContent: "flex-start" } as const) : ({ left: "50%", justifyContent: "center" } as const);
   return (
     <span style={{ position: "relative", display: "inline-block", whiteSpace: "nowrap", ...(props.holds === true && changes && would !== UNSURE ? { minWidth: `${Math.max(now.length, would.length)}ch` } : {}), ...props.style }}>
-      <span {...props.attrs} {...(changes ? { "data-was": by.to } : {})} style={{ position: "relative", display: "inline-block", transition: `transform ${PACE} ease-out, opacity ${PACE} ease-out`, ...(changes ? { ...aside(by), opacity: 0.8 } : {}) }}>
+      <span {...props.attrs} {...(changes ? { "data-was": by.to } : {})} style={{ position: "relative", display: "inline-block", ...(changes ? { ...aside(by), opacity: 0.8 } : {}) }}>
         {changes && props.sign}
         {now}
       </span>
