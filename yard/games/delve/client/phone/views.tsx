@@ -35,7 +35,7 @@ import { CONTROL, DROP, VALUE, ZONE, keepsakeArt } from "../shape.tsx";
 import { Bunkhouse, RoadsideStall } from "../skin/theatre.tsx";
 import { UnderCart } from "../stall-life.tsx";
 import { GOES, Morning, rises } from "../nightfall.tsx";
-import { FireOut, LIST_LINE, NIGHT_LINE, NightKept, NightPick, NightsOpen, PaneFace, RAISE, RaiseIt, phoneBack, pickWords, pickedOf, roomsOn, sleptWords, SpentFace, spentCard, spentWords } from "../bunk.tsx";
+import { FireOut, Forged, LIST_LINE, NIGHT_LINE, NightKept, NightPick, NightsOpen, PaneFace, RAISE, RaiseIt, phoneBack, pickWords, pickedOf, roomsOn, sleptWords, SpentFace, spentCard, spentWords } from "../bunk.tsx";
 import type { KeptCard, RaisedCard } from "../bunk.tsx";
 import type { Change } from "../event.ts";
 import { changes } from "../found.tsx";
@@ -60,8 +60,9 @@ import type { EventChoiceView, Gave } from "../event.ts";
 import { Given } from "../gave.tsx";
 import { EventPlace } from "../places.tsx";
 import { stopOf } from "../skin/wayside.ts";
-import { DarkHere, Forge, Gain, NextFight, ON_TAG, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, EmptyPlace, CARD_BUTTON, CardForGold, WarePrice, dugWords, forgeGrid, forgeShort, healedWords, leftOver, pageLegal, paidWords, PHONE_TILE, rewardHeading, rewardKind, rewardParts, runParts, skipWords, stockLine, wareInk, wonGoldWords } from "../views.tsx";
-import type { Stock } from "../views.tsx";
+import { Forge } from "../forge.tsx";
+import { DarkHere, Gain, NextFight, ON_TAG, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, EmptyPlace, CARD_BUTTON, CardForGold, WarePrice, dugWords, forgeShort, healedWords, leftOver, pageLegal, paidWords, rewardHeading, rewardKind, rewardParts, runParts, skipWords, stockLine, wareInk, wonGoldWords } from "../views.tsx";
+import type { ForgeTile, Stock } from "../views.tsx";
 import type { Page as Laid } from "./rect.tsx";
 import { GAP } from "./fight.tsx";
 import { TAB_GHOST } from "./hand.tsx";
@@ -70,7 +71,7 @@ import { Herself, NARROW, hersIn, narrowIn } from "../frame/herself.tsx";
 import { BAR_H, SIDE, TAP } from "./rect.tsx";
 import { useSaid } from "./words.tsx";
 import type { EventNeeds, WareAt } from "./pages.tsx";
-import { CHOICE, choiceH, KEEPSAKE_PIC, NIGHT_CHOICE, PAIRS_LINES_PX, phoneEventLayout, phoneNightLayout, phoneNightRooms, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout, COL_W, WON_SILL, wonGround, PACK_TAB_GAP, PACK_TAB_H } from "./pages.tsx";
+import { CHOICE, choiceH, KEEPSAKE_PIC, NIGHT_CHOICE, PAIRS_LINES_PX, phoneEventLayout, phoneNightLayout, phoneNightRooms, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout, STRIP_GAP, COL_W, WON_SILL, wonGround, PACK_TAB_GAP, PACK_TAB_H } from "./pages.tsx";
 import { acrossCentres, PhoneMap } from "./map.tsx";
 
 type Props = ViewProps<Shape>;
@@ -128,22 +129,24 @@ function Ways(props: { readonly l: Laid; readonly keys: readonly (readonly [stri
   );
 }
 
-/** The forge in the column's room `r`: one tile a row, the rest scrolling under them. */
-function ForgeColumn(props: { readonly r: Rect | null; readonly m: Model; readonly o: DelveObs; readonly tiles: Parameters<typeof forgeGrid>[1] }) {
+/** The forge in the column's room `r`: a card under a card, the rest scrolling. */
+function ForgeColumn(props: { readonly r: Rect | null; readonly m: Model; readonly o: DelveObs; readonly tiles: readonly ForgeTile[] }) {
   if (props.r === null) return null;
   return (
     <div data-phone-forge="" style={{ ...at(props.r), ...SLAB, padding: 1, overflowY: "auto", overflowX: "hidden", display: "flex", justifyContent: "center" }}>
-      <Forge grid={forgeGrid(props.o, props.tiles, props.m.raised, 1, props.r.h - 60, 0, PHONE_TILE)} o={props.o} short={forgeShort(props.o)} />
+      <Forge tiles={props.tiles} raised={props.m.raised} o={props.o} lay={IN_COLUMN} short={forgeShort(props.o)} />
     </div>
   );
 }
 
-/** Her pack's tiles in a won fight's room: a row on its ledge, or one over the other where a short phone has them beside it. */
-function LedgeTiles(props: { readonly r: Rect; readonly m: Model; readonly o: DelveObs; readonly tiles: Parameters<typeof forgeGrid>[1] }) {
+const IN_COLUMN = { cols: 1, w: COL_W - 8, narrow: true } as const;
+
+/** Her pack's cards in a won fight's room: a row on its ledge, or one over the other where a short phone has them beside it. */
+function LedgeTiles(props: { readonly r: Rect; readonly m: Model; readonly o: DelveObs; readonly tiles: readonly ForgeTile[] }) {
   const across = props.r.w > COL_W;
   return (
     <div data-phone-forge="" style={{ ...at(props.r), overflowX: across ? "auto" : "hidden", overflowY: across ? "hidden" : "auto", display: "flex", justifyContent: across ? "flex-start" : "center" }}>
-      <Forge grid={forgeGrid(props.o, props.tiles, props.m.raised, across ? 99 : 1, across ? props.r.h : 999, 0, { ...PHONE_TILE, on: "var(--plate)", h: Math.min(PHONE_TILE.h, props.r.h - 4) })} bare o={props.o} />
+      <Forge tiles={props.tiles} raised={props.m.raised} bare o={props.o} lay={across ? { row: props.r.h - 4 } : IN_COLUMN} />
     </div>
   );
 }
@@ -217,8 +220,9 @@ export function PhoneRun(props: Props) {
 }
 
 /**
- * The cards to raise on a phone (bunk.tsx `NightList`), in one row over the page: a tap picks a card, which takes the row's
- * place with its raise beside it, and a tap on the raise spends the night. Back goes to the row, then shuts it unspent.
+ * The cards to raise on a phone (bunk.tsx `NightList`), each a strip with all it says, in columns over the page: a tap picks a
+ * card, which stands large over the list as it is and as the forge would make it, and a tap on the raise spends the night.
+ * Back goes to the list, which stands where it was, then shuts it unspent.
  */
 function PhoneNightList(props: { readonly picks: readonly RaisedCard[]; readonly kept: readonly KeptCard[]; readonly picked: number | null; readonly o: DelveObs; readonly size: Size; readonly send: Props["send"] }) {
   const { o } = props;
@@ -236,31 +240,23 @@ function PhoneNightList(props: { readonly picks: readonly RaisedCard[]; readonly
       <UiButton control={WAY_BACK} tip={backTip} onClick={() => props.send({ kind: "local", msg: phoneBack(held !== null) })} style={{ ...placed("back"), minHeight: TAP }}>
         Back
       </UiButton>
-      {held === null ? (
-        <div data-zone="sit" style={{ ...placed("row"), display: "flex", gap: 12, alignItems: "flex-start", justifyContent: l.scrolls ? "flex-start" : "center", padding: "6px 0", boxSizing: "border-box", overflowX: "auto", overflowY: "hidden" }}>
-          {props.picks.map((p) => (
-            <NightPick key={p.key} pick={p} picked={false} o={o} size={l.face} send={props.send} />
-          ))}
-          {props.kept.map((k) => (
-            <NightKept key={`kept-${k.card.uid}`} kept={k} o={o} size={l.face} />
-          ))}
-        </div>
-      ) : (
+      <div data-zone="sit" inert={held !== null} style={{ ...placed("cards"), display: "grid", gridTemplateColumns: `repeat(${l.cols}, minmax(0, 1fr))`, gridAutoRows: "max-content", gap: STRIP_GAP, overflowY: "auto", overflowX: "hidden", ...(held === null ? {} : { visibility: "hidden" }) }}>
+        {props.picks.map((p) => (
+          <NightPick key={p.key} pick={p} picked={p === held} o={o} strip={l.strip} send={props.send} />
+        ))}
+        {props.kept.map((k) => (
+          <NightKept key={`kept-${k.card.uid}`} kept={k} o={o} strip={l.strip} />
+        ))}
+      </div>
+      {held !== null && (
         <div data-night-pane={String(held.card.uid)}>
           <span style={placed("now")}>
             <PaneFace faced={faceOf(held.card, held.card.uid as unknown as number, o.inner)} tier={held.card.tier} size={l.face} />
           </span>
-          <span aria-hidden="true" className="display" style={{ ...at(shift(between(rectOf(l, "now")!, rectOf(l, "raise")!), list)), display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>
-            →
-          </span>
+          <Forged style={at(shift(between(rectOf(l, "now")!, rectOf(l, "raise")!), list))} />
           <span style={placed("raise")}>
             <RaiseIt pick={held} live o={o} size={l.face} />
           </span>
-          <p data-words="rules" style={{ ...placed("will read"), margin: 0, fontSize: 14, lineHeight: 1.32, display: "flex", alignItems: "center" }}>
-            <span>
-              <Words text={`It will read: ${held.to.text}`} />
-            </span>
-          </p>
         </div>
       )}
     </div>

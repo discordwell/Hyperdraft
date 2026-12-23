@@ -33,9 +33,9 @@ function countsOf(key: KindKey, own: number): Game {
   const { onBuild, ...rest } = level(d);
   const built = of(onBuild ?? []);
   const data: CourseCardData = { ...rest, ops: of(d.ops), ...(built.length === 0 ? {} : { onBuild: built }) };
-  // Temper's step by metal is the tuning's (2026-12-23).
+  // Temper's steps by metal are the tuning's (2026-12-23).
   const tuning = PACK.content.tuning as DelveTuning;
-  const mech = { ...tuning.mech, course: { ...tuning.mech[COURSE], temperPer: stepsAt(COURSE_TUNING.temperPer, own) } };
+  const mech = { ...tuning.mech, course: { ...tuning.mech[COURSE], temperPer: stepsAt(COURSE_TUNING.temperPer, own), temperGrows: stepsAt(COURSE_TUNING.temperGrows, own) } };
   const levelled: DelveTuning = { ...tuning, mech };
   return { ...PACK, content: { ...PACK.content, tuning: levelled, cards: { ...PACK.content.cards, [def.id]: { ...PACK.content.cards[def.id]!, mech: { ...def.mech, [COURSE]: data as never } } as typeof def } } };
 }
