@@ -3,6 +3,7 @@
  * `Stage`; what stands here is what a hand can take hold of, and the numbers that ride on the boats.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { say } from '../../audio';
 import { Controls, Hand, Painting, Pile, Place, Skull, Stat, Thing, usePlay, type Play } from '../../kit';
 import { TABLE } from '../../kit/acting';
 import { still } from '../../kit/motion';
@@ -226,7 +227,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   // The stage hears first what happened, then how things stand.
   const told = useRef<{ beat: unknown; step: number | null }>({ beat: null, step: null });
   useLayoutEffect(() => {
-    const s = stage.current ??= new Stage(sea.current!, live.current!, still());
+    const s = stage.current ??= new Stage(sea.current!, live.current!, still(), say);
     const n = table.step?.n ?? null;
     if (table.lookingBack || (n !== told.current.step && (table.step?.kind === 'undo' || (told.current.step !== null && n !== null && Math.abs(n - told.current.step) > 1)))) s.settle();
     if (beat && beat !== told.current.beat) {
