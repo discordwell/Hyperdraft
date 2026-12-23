@@ -139,7 +139,7 @@ export function chart({ R, cam, space, ship, her, flies = () => false }, { rows,
     },
     /** She lies at this stop, her bow the way everything goes there: every course begins so. */
     /** What is bolted to her: on the map she has it as she has it in a match. */
-    wears(list) { if (ship.fit(her, list)) stale = true },
+    wears(list, hull = null, of = 0) { if (ship.fit(her, list)) stale = true; if (hull !== null && ship.marks(her, hull, of)) stale = true }, // and what is left of her: her lamps, and how she hangs (../her/lives.js)
     lies(at, lane) { const [x, z] = place(at, lane), [a, b] = flow(at, lane); if (goes || dive) return; if (Math.hypot(her.at0.x - x, her.at0.z - z, wrap(Math.atan2(b, a) - her.at0.turn)) > 0.001) { stale = true; put(x, z, Math.atan2(b, a)) } },
     /** She goes there in so many seconds, and her line grows behind her. near: how the fight that waits there will show her, { x, y, far, turn, him } (scene.js, seen and lies): then the eye comes down on her while she goes. */
     sails(from, to, seconds, near = null) { self.now(); goes = { f: course(from, to), seconds, t0: null, end: to, near }; if (near) dives(to[0] > rows ? [rows + 1, null] : to, near); grows.draw([{ way: line(from, to), ink: INK.herEdge, plain: 1, wide: phone ? 2 : 2.8 }]); grows.u.uRun.value = 0; grows.m.visible = true },
