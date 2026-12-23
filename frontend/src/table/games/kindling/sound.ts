@@ -363,7 +363,7 @@ type Told = Moment<KinBoard>['beat'] & { id?: string; to?: string; who?: 'you' |
 /** Yours are heard a little to the left, where they stand, and theirs to the right. */
 const SIDE = 0.35;
 function hears({ is, beat, step, before, after, theirs, usual }: Moment<KinBoard>): Cue[] | undefined {
-  if (is === 'move') return step.kind === 'play' ? [{ voice: 'play' }] : /^(open|lay|feed|eat|grow|attack|promote|step_back)$/.test(step.kind) ? [] : usual;
+  if (is === 'move') return step.kind === 'play' && theirs ? [{ voice: 'play' }] : /* yours has been heard as it left the hand */ /^(open|lay|feed|eat|grow|attack|promote|step_back|play)$/.test(step.kind) ? [] : usual;
   if (!beat) {
     const passes = before.turn_of === 'you' && after.turn_of === 'foe' && !/^end/.test(step.kind); // an attack ends the turn too, without the bell
     return passes ? [{ voice: 'theirs', after: 0.15 }] : step.beats.length ? [] : undefined;
