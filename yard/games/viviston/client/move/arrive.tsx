@@ -74,11 +74,13 @@ function drops(n: number, from: (i: number) => Spot, to: () => Spot | null, k: n
 }
 /** Containers go from one place to another, one after another. `lost`: nobody is there who takes them. */
 function boxes(all: readonly number[], racks: number, from: (i: number) => Spot | null, to: (i: number) => Spot | null, k: number, lost = false): void {
+  // On the way they are seen near by; on a phone their racks are smaller, and so are they.
+  const near = innerHeight < 500 ? 0.6 : 1.5;
   all.forEach((i, nth) => {
     const start = from(i);
     if (start === null) return;
     const path = way(start, () => to(i), 0.09);
-    move(drawn(<Box i={i} racks={racks} size={13} />), leaves("box", nth, all.length), FLIGHT.box.ms * k, (t) => { const p = path(t); return p === null ? null : { ...p, scale: 1 + 1.5 * Math.sin(Math.PI * Math.min(1, 0.22 + t * 0.78)), turn: 14 * some(i) * Math.sin(Math.PI * t), seen: Math.min(1, t / 0.1, lost ? (1 - t) / 0.4 : 1) }; });
+    move(drawn(<Box i={i} racks={racks} size={13} />), leaves("box", nth, all.length), FLIGHT.box.ms * k, (t) => { const p = path(t); return p === null ? null : { ...p, scale: 1 + near * Math.sin(Math.PI * Math.min(1, 0.22 + t * 0.78)), turn: 14 * some(i) * Math.sin(Math.PI * t), seen: Math.min(1, t / 0.1, lost ? (1 - t) / 0.4 : 1) }; });
   });
 }
 
