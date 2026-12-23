@@ -5,6 +5,7 @@ import type { Shape } from "./engine.tsx";
 import { comersWith, fallBy } from "./fell.ts";
 import { blowOf, foeBlow } from "./skin/blows.ts";
 import { AFTER_MS, BEACON, LOST_MS, moodOf, say } from "./skin/light.ts";
+import { beakOf } from "./outcome.tsx";
 import { HERO, enemyId, weightOf } from "./table.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -64,6 +65,13 @@ function struckBy(log: readonly (GameEvent | Block<GameEvent>)[], i: number): Fi
   return foes;
 }
 
+/** The beak a card comes back from: a thief drops what it took as it falls. */
+function droppedBy(e: GameEvent, cue: Cue<GameEvent>): string | undefined {
+  const log = cue.t === "event" ? cue.within.at(-1)?.children ?? [] : [];
+  const fell = log.slice(0, log.indexOf(e)).findLast((x) => !("children" in x) && x.e === "defeated");
+  return fell !== undefined && !("children" in fell) && fell.e === "defeated" ? beakOf(enemyId(fell.enemy)) : undefined;
+}
+
 function goesOff(e: Extract<GameEvent, { e: "triggered" }>, cue: Cue<GameEvent>, at: At): readonly Beat[] {
   const log = cue.t === "event" ? cue.within.at(-1)?.children ?? [] : [], foes = struckBy(log, log.indexOf(e));
   const card = e.by.src === "habit" ? cardOf(e.by.card, at) : null;
@@ -113,10 +121,13 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
         const all = (cue.within.at(-1)?.children ?? []).filter((x): x is typeof e => "e" in x && x.e === "cardMoved" && x.to === "taken" && x.by === e.by);
         if (all.length > 0 && all.indexOf(e) === 0) return [{ beat: "pose", who: enemyId(e.by), pose: say.gulp(all.length), as: "idle" }, wait(520, at)];
       }
-      const from = ZONE[e.from];
+      // What a thief drops as it falls comes back from where it fell.
+      const from = e.from === "deck" && e.to === "hand" ? droppedBy(e, cue) : ZONE[e.from];
       const to = ZONE[e.to];
       return from === undefined || to === undefined || from === to ? [] : [{ beat: "card", uid: e.card, from, to }];
     }
+    case "mech":
+      return e.by === "foes" && e.ev === "steals" && e.about?.foe !== undefined ? [{ beat: "own", move: say.takes, who: enemyId(e.about.foe), ms: 0 }] : [];
     case "turnStarted":
       return [{ beat: "turn", who: HERO }];
     case "triggered":

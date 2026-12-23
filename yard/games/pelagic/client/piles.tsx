@@ -8,7 +8,7 @@ import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { faceOf } from "./cards.tsx";
-import { DECK_WORDS, GROUND, Sources, deckLayout, inOrder, useDeckCss } from "./deck.tsx";
+import { DECK_WORDS, Ground, Sources, behind, deckLayout, inOrder, useDeckCss } from "./deck.tsx";
 import type { PgObs, Shape } from "./shape.tsx";
 import { THING, pageObs } from "./shape.tsx";
 
@@ -49,17 +49,19 @@ export function Piles(props: ViewProps<Shape>) {
               <span style={{ flex: 1 }} />
               {sources > 0 && <Sources plain={all.filter(plain).map((c) => ({ uid: c.uid as number, card: c.card as string }))} line={sources === 1 ? "1 source" : `${sources} sources`} why={PILE_WORDS[kind].head} phone={phone} />}
             </header>
-            <div
-              data-row={kind}
-              data-zone={`pile-${kind}`}
-              className="row"
-              style={{ gap: l.gap, padding: l.pad, minHeight: l.card.h + 2 * l.pad, borderRadius: "var(--radius)", background: GROUND[kind === "draw" ? "home" : "down"], ...(l.strip ? { flexWrap: "nowrap", overflowX: "auto", overflowY: "hidden", scrollbarWidth: "none" } : { flexWrap: "wrap", alignContent: "flex-start" }) }}
-            >
-              {cards.map((c) => (
-                <Lying key={c.uid} c={c} w={l.card.w} h={l.card.h} phone={phone} zone={`pile-${kind}`} />
-              ))}
-              {all.length === 0 && <span style={{ alignSelf: "center", margin: "0 auto", opacity: 0.85 }}>{PILE_WORDS[kind].none}</span>}
-            </div>
+            <Ground {...behind.down(o)} {...(kind === "draw" ? { shade: behind.home(o).shade } : {})} w={props.box.size.w - 24}>
+              <div
+                data-row={kind}
+                data-zone={`pile-${kind}`}
+                className="row"
+                style={{ gap: l.gap, padding: l.pad, minHeight: l.card.h + 2 * l.pad, position: "relative", flex: "1 1 auto", minWidth: 0, ...(l.strip ? { flexWrap: "nowrap", overflowX: "auto", overflowY: "hidden", scrollbarWidth: "none" } : { flexWrap: "wrap", alignContent: "flex-start" }) }}
+              >
+                {cards.map((c) => (
+                  <Lying key={c.uid} c={c} w={l.card.w} h={l.card.h} phone={phone} zone={`pile-${kind}`} />
+                ))}
+                {all.length === 0 && <span style={{ alignSelf: "center", margin: "0 auto", opacity: 0.85 }}>{PILE_WORDS[kind].none}</span>}
+              </div>
+            </Ground>
           </section>
         );
       })}
