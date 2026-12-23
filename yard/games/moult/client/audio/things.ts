@@ -4,6 +4,7 @@
 
 import { fx, ground, hollow, horn, plate, swell, timber } from "./matter.ts";
 import type { Body, Take } from "./matter.ts";
+import { COMES } from "../stage/told.ts";
 
 /** What a bowed string stands on (desk.ts `box`). */
 const gutBox: Body = [{ f: 225, t: 0.03, a: 1 }, { f: 430, t: 0.022, a: 0.8 }, { f: 118, t: 0.05, a: 0.9 }, { f: 1050, t: 0.01, a: 0.35 }];
@@ -33,6 +34,9 @@ const scrape = (t: Take, at: number, dur: number, peak: number): void => {
 };
 /** Coins of the country: thick, dull, in a bag. */
 const coin = (t: Take, at: number, peak: number): void => t.strike(at, [{ f: t.vary(1480, 0.12), t: 0.035, a: 1 }, { f: t.vary(2350, 0.12), t: 0.025, a: 0.7 }, { f: t.vary(3900, 0.1), t: 0.015, a: 0.3 }, { f: 320, t: 0.02, a: 0.5 }], peak, 0.0005);
+
+/** They stand there, s after a fight's page has come. */
+const STAND = (COMES.from + COMES.ms) / 1000;
 
 export const THINGS = {
   // The three things done most in a fight, and so hardly there (2026-12-23, the lead): a card under the pointer, taken up, put back.
@@ -185,19 +189,17 @@ export const THINGS = {
   /** Something laid over the page, or taken off it: the corner of a leaf. */
   "corner": fx(170, -16, 3, (t) => slip(t, 0, 0.12, 900, 1700, 1), "ui"),
   /** Something in the leaves stops moving, and then it does not. */
-  "fight.begins": fx(900, -4, 2, (t) => {
-    t.grains(0, 0.24, { rate: 700, f: [1400, 3900], peak: 0.5, shape: (u) => swell(u, 0.5, 0.1) });
-    t.strike(0.42, hollow(104, 0.18), 1, 0.0024);
-    t.strike(0.424, ground(80), 0.6, 0.004);
-    t.strike(0.62, hollow(116, 0.14), 0.4, 0.0022);
+  "fight.begins": fx(1150, -5, 2, (t) => {
+    t.grains(0.16, 0.5, { rate: 520, f: [1400, 3900], peak: 0.32, shape: (u) => swell(u, 0.5, 0.2) });
+    t.strike(STAND, hollow(104, 0.18), 1, 0.0024);
+    t.strike(STAND + 0.004, ground(80), 0.6, 0.004);
     t.trunks(-15);
   }),
-  "fight.hard": fx(1400, 0, 1, (t) => {
-    t.creak(0, 0.55, { slips: [24, 68], body: hollow(130, 0.07), peak: 0.7, rise: 0.8, fall: 0.1 });
-    t.strike(0.6, hollow(78, 0.3), 1.2, 0.003);
-    t.thump(0.6, 52, 0.4, 0.9);
-    t.strike(0.82, hollow(88, 0.24), 0.7, 0.003);
-    t.strike(1.0, hollow(82, 0.24), 0.4, 0.003);
+  "fight.hard": fx(1500, 0, 1, (t) => {
+    t.creak(0.1, 0.55, { slips: [24, 68], body: hollow(130, 0.07), peak: 0.7, rise: 0.8, fall: 0.1 });
+    t.strike(STAND, hollow(78, 0.3), 1.2, 0.003);
+    t.thump(STAND, 52, 0.4, 0.9);
+    t.strike(STAND + 0.26, hollow(88, 0.24), 0.6, 0.003);
     t.trunks(-13);
   }),
   /** It is over: she draws herself up, plate by plate, and lets her breath go. Then the leaf turns. */
@@ -206,9 +208,11 @@ export const THINGS = {
     t.creak(0, 0.24, { slips: [130, 52], body: plate(610, 0.02), peak: 0.35, rise: 0.3, fall: 0.4 });
     t.breath(0.24, 0.5, { peak: 0.6 });
   }),
-  /** She sits down in the leaves and does not get up. */
-  "run.lost": fx(3000, -4, 1, (t) => {
+  /** She is on her knees, and then down her whole length, and does not get up. */
+  "run.lost": fx(3300, -4, 1, (t) => {
     t.creak(0, 0.5, { slips: [70, 26], body: hollow(150, 0.06), peak: 0.5 });
+    t.strike(0.19, ground(104), 0.5, 0.005);
+    t.strike(0.198, plate(360, 0.05), 0.35, 0.0016, 0.3);
     t.strike(0.52, hollow(84, 0.26), 1, 0.004);
     t.strike(0.524, ground(68), 0.9, 0.006);
     t.grains(0.52, 0.6, { rate: 1300, f: [1300, 3900], peak: 0.5, shape: (u) => (1 - u) ** 2 });

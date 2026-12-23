@@ -9,10 +9,11 @@ import { opsIn } from "../../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, ObsOf, SoundAsk } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
 import { lead } from "../stage/blows.ts";
-import { CATCH_MS, LANDS_MS, LAST, MOULT as MOULT_MS, cardBlow, moveBlow } from "../stage/told.ts";
+import { CATCH_MS, COMES, HERS, LANDS_MS, LAST, MOULT as MOULT_MS, cardBlow, moveBlow } from "../stage/told.ts";
 import { MOULT, viewOf } from "./view.ts";
 import type { Shape } from "../engine.tsx";
 import { HUSK, beastOf } from "../stage/beasts.ts";
+import { fromAbove } from "../stage/reach.ts";
 import { COIN, DEALS, TAKES_MS, WALK_MS, WALK_STEPS } from "../pages/times.ts";
 import type { Fall, Foe } from "./foes.ts";
 import { FALLS, GREAT, STUFF, foeOf } from "./foes.ts";
@@ -162,6 +163,8 @@ function speaks(uid: number, at: At): boolean {
 /** Her Shell: a click and a seat as it goes on, the lower the more there is; the crack of all that broke, the lower the more it was. */
 function shell(e: Event<"block">, within: Within, at: At): Ask[] {
   const hers = e.unit.unit === "player";
+  // What she walks in with is laid on her from the feet up.
+  if (e.delta > 0 && hers && fightOf(at.before) === null && at.level !== "off") return [{ sound: "shell.climbs" }];
   if (e.delta > 0) return [{ sound: "shell.on", rate: hers ? semitones(held(4 - e.after / 5, -5, 4)) : 0.8, gain: hers ? 0 : -5 }];
   if (e.after > 0 || inside(within, "enemyTurn") === null) return [];
   if (hers) return [{ sound: "shell.breaks", rate: semitones(held(6 - 0.45 * -e.delta, -10, 5)), dip: 5 }];
@@ -305,6 +308,34 @@ const kept = (within: Within, at: At): boolean => at.level !== "off" && ["fence"
 /** At a rest: what a night does, up to the next day. */
 const sleeps = (within: Within): boolean => within.some((b) => b.block === "day" && b.label === "offDuty");
 
+/** What her foot comes down on, by the act. */
+const footOf = (act: number | null | undefined): SoundName => (act === 2 ? "foot.stone" : act === 3 ? "foot.shell" : "foot.wood");
+/** A fight opens: she walks in, and they do (company.ts `walksOn`), each step heard as it is set down. Whoever has a sound of his own coming in has it at `arrived`. */
+function walkOn(at: At): Ask[] {
+  if (at.level === "off") return [];
+  const foot = footOf(at.obs?.run.act), step = COMES.ms / COMES.steps;
+  const her = Array.from({ length: COMES.steps }, (_, k): Ask => ({ sound: foot, after: Math.round(COMES.from + step * (k + 1)), rate: k % 2 === 0 ? 1 : 0.94, gain: -2 * (k % 2) }));
+  const theirs = (fightOf(at.obs)?.enemies ?? []).filter((e) => foeOf(e.enemy).comes === undefined && !fromAbove(e.enemy) && beastOf(e.enemy).hangs === undefined).slice(0, 2).flatMap((e, i): Ask[] => {
+    const from = COMES.from + 40 * (i + 1), soft = STUFF[foeOf(e.enemy).on].sets === "sets.soft", gain = -4 * i;
+    if (soft) return [{ sound: "sets.soft", after: from + 200, gain }];
+    if (roleOf(e.enemy) === "boss") return [1, 2].map((k) => ({ sound: foot, after: Math.round(from + (COMES.ms * k) / 2), rate: 0.6, gain: 2 + gain }));
+    if (roleOf(e.enemy) === "elite") return Array.from({ length: COMES.steps }, (_, k) => ({ sound: foot, after: Math.round(from + step * (k + 1)), rate: 0.76 - 0.03 * (k % 2), gain }));
+    return [{ sound: "patters", after: from + 90, rate: foeOf(e.enemy).size, gain }];
+  });
+  return [...her, ...theirs];
+}
+
+/** She has died by then in this step: nothing more is told of it (beats.tsx `gone`), and nothing more is heard. */
+const died = (at: At): boolean => at.obs?.screen.view === "over" && at.obs.screen.result === "lost" && at.obs.run.hp <= 0;
+const gone = (e: GameEvent, within: Within, at: At): boolean => {
+  if (!died(at) || within[0] === undefined) return false;
+  const all = flat(within[0]);
+  return all.slice(0, all.indexOf(e)).some((x) => x.e === "hp" && x.unit.unit === "player" && x.after <= 0);
+};
+/** She goes to her knees and down her whole length, `FLOOR_MS` into the sound: laid on the picture's own floor (stage/told.ts HERS). */
+const FLOOR_MS = 520;
+const goesDown = (at: At): Ask => ({ sound: "run.lost", after: at.level === "off" ? 0 : HERS.holds + HERS.down - FLOOR_MS, dip: 14, alone: 4200 });
+
 /** He sits on the floor with nothing on: nothing is played over what comes of it. */
 const overHim = (at: At): boolean => (fightOf(at.before)?.enemies ?? []).some((x) => foeOf(x.enemy).bare === true);
 
@@ -354,9 +385,9 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
       return fellTo(e.enemy, within, at) === null ? falls(e.enemy, within, at, 0) : [];
     }
     case "encounterEnded": return e.result === "victory" ? deals(at) : [];
-    case "encounterStarted": return [{ sound: tierOf(at) === null ? "fight.begins" : "fight.hard", dip: 4 }];
-    // The last of it is a man on a floor, and then pictures.
-    case "runEnded": return e.result === "won" && overHim(at) ? [] : [e.result === "won" ? { sound: "run.won", after: 1200, dip: 12, alone: 4200 } : { sound: "run.lost", dip: 14, alone: 5200 }];
+    case "encounterStarted": return [{ sound: tierOf(at) === null ? "fight.begins" : "fight.hard", dip: 4 }, ...walkOn(at)];
+    // The last of it is a man on a floor, and then pictures; and if she died, that has been heard.
+    case "runEnded": return (e.result === "won" ? overHim(at) : died(at)) ? [] : [e.result === "won" ? { sound: "run.won", after: 1200, dip: 12, alone: 4200 } : { sound: "run.lost", dip: 14, alone: 5200 }];
     default: return [];
   }
 }
@@ -371,7 +402,10 @@ function theirs(turn: Block<GameEvent>, at: At, gain: number): Ask[] {
 export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): readonly Ask[] {
   if (cue.t === "event") {
     const e = cue.event, gold: readonly Ask[] = e.e === "hit" && seen.some((b) => b.beat === "hit" && b.by === "heavy") ? [{ sound: "flakes", after: 30 }] : [];
-    const asks = [...ofEvent(e, cue.within, at), ...gold];
+    if (gone(e, cue.within, at)) return [];
+    const ends = seen.some((b) => b.beat === "own" && b.move === "dies"), told = ofEvent(e, cue.within, at);
+    // The blow that ends her is the worst there is, however little she had left.
+    const asks: readonly Ask[] = [...(ends ? [...told.filter((a) => !a.sound.startsWith("hurt.")), { sound: "hurt.3", dip: 9 } as const, goesDown(at)] : told), ...gold];
     // Cards that come back all at once, and are not dealt, are heard one after another all the same.
     return e.e === "cardMoved" && e.to === "hand" && !seen.some((b) => b.beat === "card") ? asks.map((a) => ({ ...a, after: 70 * dealt(e, cue.within) })) : asks;
   }
@@ -386,7 +420,7 @@ export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): r
   if (block === "day") {
     if (sleeps(cue.within)) return [{ sound: "sleeps", dip: 10 }];
     if (cue.block.label !== "travel" || at.level === "off") return [];
-    const act = (at.before ?? at.obs)?.run.act, foot = act === 2 ? "foot.stone" : act === 3 ? "foot.shell" : "foot.wood";
+    const foot = footOf((at.before ?? at.obs)?.run.act);
     return [
       ...Array.from({ length: WALK_STEPS }, (_, k): Ask => ({ sound: foot, after: Math.round((WALK_MS * (k + 1)) / WALK_STEPS), rate: k % 2 === 0 ? 1 : 0.94, gain: k % 2 === 0 ? 0 : -2 })),
       ...(atOyster(at.obs) ? [{ sound: "oyster.opens", after: WALK_MS + 180 } as const] : []),

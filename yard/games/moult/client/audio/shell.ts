@@ -26,6 +26,8 @@ function seam(t: Take, at: number, dur: number, from: number, to: number, count:
 export const SHELL = {
   /** Shell gained: a click and a seat. */
   "shell.on": fx(210, -5, 4, (t) => seat(t, 0, t.vary(430, 0.05), 1)),
+  /** What she walks into a fight with: plate after plate from her feet up, the small ones last (company.ts, 420 ms). */
+  "shell.climbs": fx(620, -7, 3, (t) => [300, 342, 390, 446, 520, 610].forEach((f, i) => seat(t, Math.max(0, 0.072 * i + t.between(-0.006, 0.006)), t.vary(f, 0.03), 0.95 - 0.09 * i))),
   /** More than she can wear: it slides off and is gone. */
   "shell.over": fx(260, -15, 2, (t) => {
     t.creak(0, 0.12, { slips: [300, 170], body: plate(900, 0.014), peak: 0.7 });

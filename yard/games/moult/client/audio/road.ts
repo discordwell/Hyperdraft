@@ -94,6 +94,13 @@ export const ROAD = {
   "foot.wood": fx(220, -7, 4, (t) => foot(t, 0.012, 1, onLeaves(t))),
   "foot.stone": fx(200, -9, 4, (t) => foot(t, 0, 1, onStone(t))),
   "foot.shell": fx(240, -9, 4, (t) => foot(t, 0, 1, onShell(t))),
+  /** Something small comes in on its own feet: five quick ones, 90 ms apart, as they are seen. */
+  "patters": fx(520, -11, 4, (t) => {
+    for (let k = 0; k < 5; k++) for (const [late, f] of [[0, 1180], [0.021, 1420]] as const) {
+      t.strike(0.004 + 0.09 * k + late, horn(t.vary(f, 0.1), 0.016), (0.55 + 0.1 * k) * t.between(0.7, 1), 0.0006, 0.4);
+      t.strike(0.004 + 0.09 * k + late, ground(t.vary(240, 0.08)), 0.1 + 0.02 * k, 0.002, 0.3);
+    }
+  }),
 
   // ---- an act's map, the first time it is seen: it grows from its foot up (pages/times.ts GROWS_MS) ----
   /** The beech: it goes up in the trunk, and then the leaves come out all over it. */
