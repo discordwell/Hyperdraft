@@ -20,7 +20,7 @@ import { ALL_ALONG, LAYS, LIT_AT_LEAST, PALM, ROOM_ACTS, WIPES } from "../skin/r
 import { hisDark } from "../skin/his-lights.tsx";
 import type { CagedScene } from "../skin/theatre.tsx";
 import { toldAfter } from "../slice.tsx";
-import { sceneWith } from "../table.tsx";
+import { sceneWith, withTaken } from "../table.tsx";
 
 const e = client.engine;
 type Told = { readonly at: number; readonly told: CageTold | null; readonly beats: readonly Beat[]; readonly event: BeastEvent | null };
@@ -96,6 +96,14 @@ describe("the Grey Man's field takes a card", () => {
     expect([laid[i]!, laid[i + 1]!].map((x) => hushed(x.told))).toEqual([80, 80]);
     expect(hushed(laid[i - 1]?.told ?? null)).toBe(0);
     expect(hushed(null)).toBe(0);
+  });
+
+  // It is wiped out in his palm and not lost: his sign says where it is.
+  it("says over his head, on being pointed at, that the card goes to the discard pile", () => {
+    const f = new Fight("grey", ["duck", "duck", "duck"]);
+    f.step("play:");
+    const { turn } = e.observe(f.s);
+    for (const pv of [null, { takes: 1 }]) expect(withTaken(null, turn, f.him, pv)?.chips.map((c) => [c.glyph, c.n, /in your discard pile\.$/.test(c.tip)])).toEqual([["discard", 1, true]]);
   });
 
   it("only empties his hand with motion off", () => {

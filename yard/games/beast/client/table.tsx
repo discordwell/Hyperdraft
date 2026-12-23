@@ -1901,7 +1901,7 @@ export function withTaken(i: Intent | null, turn: Pick<CageTurn, "field"> | null
   const field = turn?.field?.by === uid ? turn.field : null;
   const n = field === null ? 0 : pv === null ? Number(field.next) : pv.takes;
   if (n === 0) return i;
-  const chip = { glyph: "discard", n, times: 1, tip: pv === null ? "The next card you play also takes a random card from your hand." : "This card also takes a random card from your hand." };
+  const chip = { glyph: "discard", n, times: 1, tip: pv === null ? "The next card you play also puts a random card from your hand in your discard pile." : "This card also puts a random card from your hand in your discard pile." };
   const block = (field?.block ?? 0) * n;
   const pays = block === 0 ? [] : [{ glyph: "block", n: block, times: 1, tip: `The card it takes gives you ${block} Block.` }];
   return { chips: [...(i?.chips ?? []), chip, ...pays], unread: i?.unread ?? false };
