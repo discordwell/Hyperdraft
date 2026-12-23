@@ -178,4 +178,24 @@ describe("the skull and the blow", () => {
     expect(p.means[foe!]).toBeUndefined();
     expect([p.struck, p.torn]).toEqual([{}, []]);
   });
+
+  // Regression (two walks, 2026-12-23): the turn is shown until it has played out, and the page went blank as a foe who had
+  // struck fell in it and as the blow landed that ended the run: nobody had a place there any more.
+  it("is drawn at every moment of the turn that ends the fight, won by a foe's fall after its blow or lost to one", () => {
+    const last = at(edit(started("a1_gate", ["brace", "brace", "brace", "brace", "brace"]), (es) => { es.run.hp = 1; }, game));
+    for (const [s, over] of [[dog(1), "reward"], [last, "over"]] as const) {
+      const clock = new ManualClock();
+      const store = new Store<Shape>({ game: client, clock, storage: null, strict: true, randomSeed: () => 1, replayer: fakeReplayer });
+      store.loadFixture(s);
+      for (let turn = 0; turn < 3 && store.getSnapshot().obs!.inner.screen.view === "encounter"; turn++) {
+        store.send({ kind: "act", key: "endTurn:" as never });
+        for (let ms = 0; store.getSnapshot().shell.busy && ms < 20000; ms += 100) {
+          const { model } = store.getSnapshot();
+          renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box: boxes[0]!.box, model, send: sendOf(store) })));
+          clock.advance(100);
+        }
+      }
+      expect(store.getSnapshot().obs!.inner.screen.view).toBe(over);
+    }
+  });
 });

@@ -830,7 +830,10 @@ export function Fight(props: Props) {
   // A blow that has taken its carriage does not go back over the foe while the turn plays on.
   const aboard = new Set([...standing.keys(), ...(m.shell.busy ? (m.lost ?? []).flatMap((x) => x.card ?? []) : [])]);
   /** What the foes do to the carriages, and the cards of those destroyed for it. */
-  const struckAt = struckOf(turn, standing, (uid, again) => (again !== null ? intentOf(again, false)! : bareOf(foes.get(uid)!, l.foes.find((f) => f.uid === uid)!.place).intent)?.chips ?? []);
+  const struckAt = struckOf(turn, standing, (uid, again) => {
+    const e = foes.get(uid), at = l.foes.find((f) => f.uid === uid);
+    return e === undefined || at === undefined ? null : ((again !== null ? intentOf(again, false) : bareOf(e, at.place).intent)?.chips ?? []);
+  });
   const loses = new Set(turn?.acts.flatMap((a) => a.loses) ?? []);
   const plateOf = (e: EnemyView, place: FoePlace) => {
     const p = bareOf(e, place), uid = e.uid as unknown as number;

@@ -39,13 +39,17 @@ function blowsOf(hits: readonly FoeHit[], standing: ReadonlyMap<number, number>)
 
 /**
  * Every sign that stands at a carriage, in the order the foes act. `standing`: the flatcar each card of the train stands on,
- * laid or coupled. `chips`: what a foe's move is drawn with, by the foe, and by the move where it is its second of the turn.
+ * laid or coupled. `chips`: what a foe's move is drawn with, by the foe, and by the move where it is its second of the turn;
+ * null for one that stands no more, whose signs went with it.
+ * Regression (two walks, 2026-12-23): the turn is shown until it has played out, and the page went blank as a foe who had
+ * struck fell in it, and as the blow landed that ended the run: nobody had a place there any more.
  */
-export function struckOf(a: TurnAhead | null, standing: ReadonlyMap<number, number>, chips: (foe: number, again: IntentView | null) => readonly IntentChip[]): readonly Struck[] {
+export function struckOf(a: TurnAhead | null, standing: ReadonlyMap<number, number>, chips: (foe: number, again: IntentView | null) => readonly IntentChip[] | null): readonly Struck[] {
   if (a === null) return [];
   const there = new Set(standing.values());
   return a.acts.flatMap(({ foe, move, hits, boards, takes, wears }) => {
     const its = chips(foe, move);
+    if (its === null) return [];
     const tip = its.find((c) => c.glyph === "car-hit")?.tip ?? "";
     const does = (flatcar: number | null, is: (glyph: string) => boolean): readonly Struck[] => {
       const chip = its.find((c) => is(c.glyph));
