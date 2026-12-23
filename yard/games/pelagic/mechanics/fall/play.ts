@@ -14,13 +14,15 @@ import { actText, howText, isRefused, parseAct, parseHow } from "../how.ts";
 import type { Ask, Cause, Colour, Face, FallAct, FallCard, FallState, Follower, Thing, Way } from "../types.ts";
 import { COLOURS, FALL_EV, PLAY } from "../types.ts";
 import { cardByUid, cardOf, faceAt, wholeCost, wordsOf, youngOf } from "./data.ts";
-import { allMine, biggest, byId, causeOf, floorStatic, floorSum, guestsMost, has, isFoe, isFollower, isKin, keepsakeOf, keepsakeStatic, keptStatic, kinBySize, ready, sizeOf, smallest, sourcesOf, stands, theHunter, topOf, wordsNow } from "./floor.ts";
+import { PULLEY, allMine, biggest, byId, causeOf, floorStatic, floorSum, guestsMost, has, isFoe, isFollower, isKin, keepsakeOf, keepsakeStatic, keptStatic, kinBySize, ready, sizeOf, smallest, sourcesOf, stands, theHunter, topOf, wordsNow } from "./floor.ts";
 import type { Body, CardLine, CardRef, Words } from "./lines.ts";
 import { Ctx, exprOf } from "./lines.ts";
 import { CAST, costFree, costNow, pay, payProblem } from "./mana.ts";
+import { ownHears } from "./own.ts";
 import type { Named } from "./queue.ts";
 import { NOTHING_NAMED, THRICE, atOnce, firstId, happen, oneThing, tell } from "./queue.ts";
 import { castOnce } from "./run.ts";
+import { seen } from "./stand.ts";
 import { actWords, playWords } from "./say.ts";
 import { LOOKED, askLooks, costOf, dearest, handOf, kindOf, lies, looked, moveCard, spentOf } from "./verbs/card.ts";
 import { PLAYED } from "./verbs/index.ts";
@@ -163,6 +165,8 @@ function sets(es: EncSim, s: FallState, ask: Ask, me: Follower | CardRef, least:
 }
 /** How much she would miss a card of her hand: a source she cannot lay soon least, then what she cannot pay for, then by cost. */
 function missed(es: EncSim, s: FallState, uid: number): number {
+  // Nothing plays a Silt, so nothing is lost with it.
+  if (kindOf(es, uid) === null) return -1;
   if (kindOf(es, uid) === "source") {
     const others = es.enc.piles.hand.filter((h) => h.uid !== uid && kindOf(es, h.uid) === "source").length;
     return sourcesOf(s) >= 5 || others > 1 ? 0 : sourcesOf(s) >= 3 || others === 1 ? 1.5 : 4;
@@ -185,8 +189,9 @@ const hasWord = (face: Face, kw: string): boolean => face.keywords.some((k) => k
 const hosts = (es: EncSim, s: FallState): readonly Follower[] => s.followers.filter((f) => f.guests.length < guestsMost(es, s, f));
 /** What a card asks for in this way: one cast young has no words yet. */
 const askIn = (face: Face, way: Way): Ask | undefined => (way.way === "young" ? undefined : face.ask);
-/** A trick, and a source, wants what it names; a follower may join with nothing named, and picks for itself. */
-const leastOf = (card: FallCard, ask: Ask | undefined): number => (card.kind === "follower" ? 0 : (ask?.least ?? 0));
+/** How many it cannot be let go without. A trick, and a source, wants what it names; a follower wants it where there is one, and joins all the same where there is none. */
+const leastOf = (es: EncSim, s: FallState, uid: number, card: FallCard, ask: Ask | undefined): number =>
+  ask === undefined || (card.kind === "follower" && each(es, s, ask, { uid }).length < ask.least) ? 0 : ask.least;
 
 function wayProblem(es: EncSim, s: FallState, uid: number, card: FallCard, face: Face, way: Way): string | null {
   if (way.way === "young" && (card.kind !== "follower" || youngOf(face) === 0)) return "it is never young";
@@ -203,6 +208,10 @@ function wayProblem(es: EncSim, s: FallState, uid: number, card: FallCard, face:
 const WHOLE: Way = { way: "whole" };
 const YOUNG: Way = { way: "young" };
 
+/** Whether young is a way of its own now: not where the whole one can be paid for and costs no more, for who would. A play that says young is taken all the same. */
+export const youngAsked = (es: EncSim, s: FallState, uid: number, card: FallCard, face: Face): boolean =>
+  youngOf(face) > 0 && (wholeCost(costNow(es, s, uid, true)) < wholeCost(costNow(es, s, uid)) || wayProblem(es, s, uid, card, face, WHOLE) !== null);
+
 /** Why this card cannot be played now in any way, or null. */
 export function fallCanPlay(es: EncSim, s: FallState, uid: CardUid, _face: CardFace): string | null {
   if (waits(s)) return WAITS;
@@ -213,7 +222,7 @@ export function fallCanPlay(es: EncSim, s: FallState, uid: CardUid, _face: CardF
   const young = youngOf(face) === 0 ? whole : wayProblem(es, s, uid, card.data, face, YOUNG);
   if (whole !== null && young !== null) return young === whole ? whole : `${young}, even young`;
   const { ask } = face;
-  if (ask === undefined || leastOf(card.data, ask) === 0) return null;
+  if (ask === undefined || leastOf(es, s, uid, card.data, ask) === 0) return null;
   const there = ask.most === 1 ? each(es, s, ask, { uid }).length : sets(es, s, ask, { uid }, ask.least).length;
   // "A card" would be a lie over a spent pile of tricks and sources.
   return there > 0 ? null : `there is not ${ask.of === "spent" && ask.that?.includes("follower(") === true ? "a follower in your spent pile" : WANTS[ask.of]}`;
@@ -230,7 +239,7 @@ export const fallPlays: Plays<FallState> = {
       if (hasWord(face, "guest")) for (const f of bySize(es, s)) if (hosts(es, s).includes(f)) ways.push({ way: "guest", host: f.id });
       ways.push(WHOLE);
     }
-    if (youngOf(face) > 0 && wayProblem(es, s, uid, card.data, face, YOUNG) === null) ways.push(YOUNG);
+    if (youngAsked(es, s, uid, card.data, face) && wayProblem(es, s, uid, card.data, face, YOUNG) === null) ways.push(YOUNG);
     return ways.flatMap((way) => picks(es, s, askIn(face, way), { uid }, card.data.kind !== "follower").map((p): PlayWay => ({ target: p.target as EnemyUid | null, how: howText({ way, things: p.things }) })));
   },
   problem: (es, s, uid, { target, how }) => {
@@ -241,7 +250,7 @@ export const fallPlays: Plays<FallState> = {
     if (isRefused(parsed)) return parsed.refused;
     const face = faceAt(card.data, card.tier);
     const ask = askIn(face, parsed.way);
-    return wayProblem(es, s, uid, card.data, face, parsed.way) ?? askProblem(es, s, ask, { uid }, { target, things: parsed.things }, leastOf(card.data, ask));
+    return wayProblem(es, s, uid, card.data, face, parsed.way) ?? askProblem(es, s, ask, { uid }, { target, things: parsed.things }, leastOf(es, s, uid, card.data, ask));
   },
   name: (es, s, uid, way) => playWords(es, s, uid, way),
 };
@@ -258,6 +267,7 @@ function play(es: EncSim, s: FallState, uid: CardUid, target: EnemyUid | null, h
   s.playing = { card: uid, to: kind === "trick" ? "discard" : "exhausted" };
   castOnce(es, uid);
   if (kind !== "source") pay(es, s, uid, costNow(es, s, uid, way.way === "young"));
+  seen(es, s, null);
   if (kind === "trick" && s.flags[NEXT_FREE] !== undefined) {
     // One that costs nothing without it leaves it for the next.
     delete s.flags[NEXT_FREE];
@@ -266,6 +276,8 @@ function play(es: EncSim, s: FallState, uid: CardUid, target: EnemyUid | null, h
   if (s.memo[String(uid)]?.off !== undefined) delete s.memo[String(uid)]!.off;
   s.ledger.turn.cards += 1;
   oneThing(es, s, () => {
+    atOnce(es, s, { what: "plays", who: { c: uid }, n: s.ledger.turn.cards, cause });
+    if (es.enc.outcome !== null) return;
     if (kind === "source") {
       s.lays -= 1;
       lay(es, s, uid, cause, named);
@@ -285,10 +297,11 @@ function cast(es: EncSim, s: FallState, uid: number, way: Way, named: Named, cau
     s.flags[TWIN] = 1;
     copy(es, s, f, { by: "keepsake", key: "twin_pearl" });
   }
-  if (firstOf("first_less") || firstOf("first_thrice")) s.flags[CAST.follower] = 1;
+  if (firstOf("first_rise")) s.flags[`${PULLEY}${uid}`] = 1;
+  if (["first_less", "first_thrice", "first_rise"].some(firstOf)) s.flags[CAST.follower] = 1;
 }
 /** Twin Pearl has had its follower this fight. */
-const TWIN = "twin";
+export const TWIN = "twin";
 
 /** A trick she took hold of this turn, by its card. */
 const TAKEN = "turn.taken.";
@@ -391,6 +404,8 @@ export function playAside(es: EncSim, s: FallState): void {
     const cause: Cause = { by: "card", key: card.key, id: a.card };
     tell(es, s, FALL_EV.aside, a.card, { who: { c: a.card }, cause });
     s.ledger.turn.cards += 1;
+    atOnce(es, s, { what: "plays", who: { c: a.card }, n: s.ledger.turn.cards, cause });
+    if (es.enc.outcome !== null) return;
     if (card.data.kind === "follower") oneThing(es, s, () => void join(es, s, { card: a.card }, { cause }));
     else if (card.data.kind === "source") lay(es, s, a.card, cause);
     else {
@@ -491,6 +506,7 @@ function ink(es: EncSim, s: FallState, a: InkAct): void {
     toDiscard(es, card as CardUid);
   }
   const times = floorStatic(es, s, "ink_twice") > 0 ? 2 : 1;
+  ownHears(es, s, "inked", clouds.length * times);
   oneThing(es, s, () => {
     for (let i = 0; i < times; i++)
       for (const { card, colours } of clouds) {

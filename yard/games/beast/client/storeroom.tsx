@@ -1,12 +1,11 @@
-// The run's first trophy (2026-12-23): after the first fight, a storeroom of low security that nobody guards. Three wire
-// lockers stand open with a thing in each (low-security.tsx draws them), and he takes one or leaves them. As he takes one
-// the shutters of the others drop, so the press that takes it goes on once they are down.
+// Where a trophy is chosen (2026-12-23): in wire lockers that stand open with nobody by them, a thing in each
+// (low-security.tsx draws them), the first one's in a storeroom of low security. He takes one or leaves them. As he takes
+// one the shutters of the others drop, so the press that takes it goes on once they are down.
 
 import type { CSSProperties, MouseEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { Size } from "../../../packages/shell/src/game.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
-import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -16,6 +15,7 @@ import { TAKE, inLocker } from "./in-locker.ts";
 import { Lockers, SHUTTER_MS, lockersInside } from "./low-security.tsx";
 import { lineH } from "./phone/rect.tsx";
 import { PALETTE } from "./skin.tsx";
+import { TrophyPicture } from "./trophy-picture.tsx";
 import type { TrophyOffered } from "./views.tsx";
 import { keepWords, thingAttr, trophyPage } from "./wiki.tsx";
 
@@ -42,7 +42,7 @@ function InLocker(props: { readonly t: TrophyOffered; readonly size: Size; reado
   const box: CSSProperties = { width: "100%", height: "100%", boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "stretch", visibility: props.out ? "hidden" : undefined };
   const picture = (
     <span aria-hidden="true" style={{ flex: 1, minHeight: 0, display: "grid", placeItems: "center" }}>
-      <Art artKey={`relic/${t.relic}`} w={at.thing} h={at.thing} fit="contain" />
+      <TrophyPicture relic={t.relic} side={at.thing} />
     </span>
   );
   const tag: CSSProperties = { flex: "none", boxSizing: "border-box", padding: at.pad, display: "flex", flexDirection: "column", gap: at.pad, background: PALETTE.paper, color: PALETTE.ink, textAlign: "center" };
@@ -61,7 +61,7 @@ function InLocker(props: { readonly t: TrophyOffered; readonly size: Size; reado
     <div {...read} {...thingAttr(trophyPage(t.relic))} data-offer={`relic/${t.relic}`} style={box}>
       {picture}
       <span style={tag}>
-        <span style={{ flex: "none", height: TAKE.phone.h, display: "flex", alignItems: "center", gap: at.pad }}>
+        <span style={{ flex: "none", height: at.head, display: "flex", alignItems: "center", gap: at.pad }}>
           {name}
           <ActionButton {...button} style={{ ...BARE, flex: "none", width: TAKE.phone.w, minHeight: TAKE.phone.h }}>
             {takes}
@@ -73,8 +73,8 @@ function InLocker(props: { readonly t: TrophyOffered; readonly size: Size; reado
   );
 }
 
-/** The row of lockers `w` by `h` with what stands in them; `label` names the page to what reads it (the sign alone is seen). */
-export function Storeroom(props: { readonly things: readonly TrophyOffered[]; readonly label: string; readonly w: number; readonly h: number; readonly form: LockerForm }) {
+/** The row of lockers `w` by `h` with what stands in them; `label` names the page to what reads it (its `sign` alone is seen). */
+export function Storeroom(props: { readonly things: readonly TrophyOffered[]; readonly sign: string; readonly label: string; readonly w: number; readonly h: number; readonly form: LockerForm }) {
   const { things, w, h, form } = props;
   const store = useStore();
   const moves = useMoves();
@@ -94,7 +94,7 @@ export function Storeroom(props: { readonly things: readonly TrophyOffered[]; re
   const inside = lockersInside(w, h, things.length);
   return (
     <div data-region="options" role="group" aria-label={props.label} style={{ flex: "none", width: w, height: h }}>
-      <Lockers w={w} h={h} taken={taken} still={!moves}>
+      <Lockers sign={props.sign} w={w} h={h} taken={taken} still={!moves}>
         {things.map((t, i) => (
           <div key={t.relic} data-trophy-of={t.relic} onClickCapture={hold(i)} style={{ width: "100%", height: "100%" }}>
             <InLocker t={t} size={inside[i]!} form={form} out={taken === i} />

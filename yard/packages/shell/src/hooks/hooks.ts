@@ -6,7 +6,7 @@
 import type { GameShape, TestClock } from "../game.ts";
 import { introFacts } from "../game.ts";
 import type { AudioProbe, GamePageFacts, Rect, ShellHooks, StageCueRecord } from "../page.ts";
-import { ATTR, DEALS_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, NAMES_TAG, STRUCK_POSES, introScreenOf, isPageKind } from "../page.ts";
+import { ATTR, INTRO_TAG, MOMENT_TAG, MOTION_TAG, NAMES_TAG, STRUCK_POSES, dealsDrawn, introScreenOf, isPageKind } from "../page.ts";
 import type { MotionSetting } from "../game.ts";
 import { pageKindOf } from "../app/App.tsx";
 import { stateHash } from "../../../protocol/src/runlog/hash.ts";
@@ -16,6 +16,8 @@ import { artErrors } from "../art/resolve.ts";
 import { glyphErrors } from "../ui/Glyph.tsx";
 import { gestureFor } from "../app/gesture.ts";
 import { isGuarded, isGuarding } from "../ui/click.ts";
+import { handMoving } from "../ui/hand/moves.ts";
+import { numbersMoving } from "../ui/numbers.ts";
 import { allSettled, wouldTake } from "../ui/settle.ts";
 
 const frame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r()));
@@ -57,7 +59,7 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
 
   const idle = (): boolean => {
     const s = store.getSnapshot().shell;
-    return !s.busy && !s.inert && store.turning === null;
+    return !s.busy && !s.inert && store.turning === null && !handMoving() && !numbersMoving() && store.fx.active().length === 0;
   };
   /** Waits for the page to be still: on a frozen clock nothing moves by waiting, so what plays is ended at once. */
   const untilIdle = async (): Promise<void> => {
@@ -125,7 +127,7 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
       await untilIdle();
     },
     place: async (tags) => {
-      store.openDeals(tags.includes(DEALS_TAG));
+      store.openDeals(dealsDrawn(tags));
       const page = tagValue(tags, "page");
       if (page === "newRun") store.openNewRun();
       const drawer = tagValue(tags, "drawer");

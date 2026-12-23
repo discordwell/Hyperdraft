@@ -94,6 +94,27 @@ function notes(c:Paper,x:number,y:number,w:number,n:number,dy:number,ink:string)
   }
 }
 
+// The dome in the shop's hand: blue inside, iron ribs run together at the top, two hoops round them and a kerb with its
+// door. `x`, `y` the middle of its foot, `w` half as wide as it stands, `h` its height.
+function ribs(c:Paper,x:number,y:number,w:number,h:number) {
+  c.save(); c.translate(x,y);
+  const over='M'+(-w)+' 0C'+(-w)+' '+(-h*.72)+' '+(-w*.52)+' '+(-h)+' 0 '+(-h)+'S'+w+' '+(-h*.72)+' '+w+' 0Z';
+  wash(c,over,'#45679559');
+  for(let i=-4;i<=4;i++) {
+    const u=i/5*w;
+    stroke(c,'M0 '+(-h)+'C'+(u*.62)+' '+(-h*.97)+' '+u+' '+(-h*.66)+' '+u+' 0',graphite,7);
+    stroke(c,'M0 '+(-h)+'C'+(u*.62)+' '+(-h*.97)+' '+u+' '+(-h*.66)+' '+u+' 0','#a9b8c4',3);
+  }
+  for(const [k,v] of [[.36,.93],[.7,.68]] as const) {
+    stroke(c,'M'+(-w*v)+' '+(-h*k)+'Q0 '+(-h*k+15)+' '+(w*v)+' '+(-h*k),graphite,7);
+    stroke(c,'M'+(-w*v)+' '+(-h*k)+'Q0 '+(-h*k+15)+' '+(w*v)+' '+(-h*k),'#a9b8c4',3);
+  }
+  stroke(c,over,graphite,13); stroke(c,over,chalk,5.5);
+  stroke(c,'M'+(-w-13)+' 4Q0 17 '+(w+13)+' 2',graphite,15); stroke(c,'M'+(-w-13)+' 4Q0 17 '+(w+13)+' 2',chalk,6);
+  stroke(c,'M0 '+(-h)+'v-24M-17 '+(-h-12)+'h34',graphite,5);
+  c.restore();
+}
+
 function poolDrawing(c:Paper) {
   const r=random(721);
   notes(c,86,136,536,6,32,'#e7e1bbba');
@@ -123,18 +144,12 @@ function poolDrawing(c:Paper) {
   stroke(c,deep,chalk,7);
   stroke(c,'M789 208Q1104 98 1460 210M791 232H1461M797 213Q800 632 1141 620Q1440 614 1447 245',graphite,9);
   for(let j=0;j<4;j++) stroke(c,'M808 '+(196-j*12)+'Q1111 '+(93-j*8)+' 1454 '+(204-j*12),j%2?lead:graphite,4);
+  // The dome its keeper has built over it: the same ribs the road's page ends at.
+  ribs(c,1126,206,338,178);
   for(let j=0;j<6;j++) {
     const x=884+j*13;
-    stroke(c,'M'+x+' 151l-8 20 8 133',lead,3);
+    stroke(c,'M'+x+' 216l-8 12 8 82',lead,3);
   }
-  // The same number that survives on the far wall at the Deep End.
-  c.save();c.translate(989,282);c.rotate(-.077);
-  const digits='M-13 9L94 1Q42 76 22 180 M137 47C148-26 247-16 220 64C209 94 150 130 125 177L225 173 M331 8C272-20 252 159 298 175C377 201 386 8 331 8Z';
-  stroke(c,digits,'#05091a',39);
-  stroke(c,digits,chalk,26);
-  stroke(c,digits,'#fffdec',16);
-  c.translate(-7,-5); stroke(c,digits,'#f3ebc3c7',8);
-  c.restore();
   stroke(c,'M799 257Q875 724 1283 551Q1386 498 1420 346l-40 54M1420 346l8 63',pen,8);
   stroke(c,'M821 239Q882 738 1311 540',pen,3.2);
   spot(c,1062,548,28,10,graphite);
@@ -266,25 +281,13 @@ function roadDrawing(c:Paper) {
     const x=557+r()*237, y=175+r()*44;
     stroke(c,'M'+x+' '+y+'l-42 -44m37 48l-57 -42','#1d2029b6',2.5);
   }
-  // Great iron ribs on the far side of the war.
-  c.save(); c.translate(949,385);
-  const dome='M-128 3Q-125-94-14-118Q116-108 125-3Q37 36-128 3Z';
-  wash(c,dome,'#191d29');
-  stroke(c,dome,graphite,7);
-  for(let i=-4;i<=4;i++){
-    stroke(c,'M-16 -115Q'+(i*31)+' -98 '+(i*28)+' '+(12-i*i*.84),'#8793a3',2.8);
-  }
-  for(let j=0;j<4;j++){
-    stroke(c,'M-130 '+(-16+j*10)+'q118 32 261 -4',j%2?graphite:lead,4);
-  }
-  stroke(c,'M-34-120H6M-15-150V-119M-141 25Q47 56 152 18',graphite,5);
-  c.restore();
-  // The pool seen from above, the scratched number on the other spread.
-  spot(c,1322,253,125,67,graphite);
-  for(let j=0;j<5;j++)ring(c,1320,247,125-12*j,60-j*9,j%2?'#586571':'#e2dbc0',j===0?6:3);
-  for(let i=0;i<6;i++)stroke(c,'M'+(1319+i*8)+' 175l-8 45',graphite,3);
+  // The end of the road: the pool, seen from above through the ribs of the dome that stands over it.
+  spot(c,1303,284,116,29,graphite);
+  spot(c,1303,281,106,25,'#8fb6cf');
+  spot(c,1303,286,88,17,'#1b2c42');
+  ribs(c,1303,316,146,146);
   const start='M216 598C295 539 363 566 337 495S283 402 403 390Q483 388 497 356';
-  const road=start+'C569 291 728 469 831 467S1097 466 1133 386S1101 287 1215 270';
+  const road=start+'C569 291 728 469 831 467S1097 466 1133 386S1112 338 1176 328';
   stroke(c,road,graphite,32);
   stroke(c,road,'#b9b7a5',19);
   stroke(c,road,'#404650',11);

@@ -2,11 +2,13 @@
 // that goes, what a turn is called and how long it takes, and when there is none.
 
 import { describe, expect, it, vi } from "vitest";
-import type { GameClient, Route, ShellState } from "../src/game.ts";
+import type { GameAudio, GameClient, Route, ShellState } from "../src/game.ts";
 import { TURN_MS, installTurns, standing, turnOf } from "../src/app/turn.ts";
 import type { TurnWorld } from "../src/app/turn.ts";
 import { BrowserClock } from "../src/stage/clock.ts";
 import { INERT_MS, Store } from "../src/app/store.ts";
+import { installAudio } from "../src/audio/install.ts";
+import { RecordingWorld } from "../node/audio-world.ts";
 import type { TinyShape } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";
 import { fakeReplayer } from "./fixture/replayer.ts";
@@ -26,17 +28,17 @@ function owed(): { readonly promise: Promise<void>; readonly keep: () => void; r
 function turning(game: Partial<GameClient<TinyShape>> = {}, opts: { readonly speed?: "normal" | "fast" | "instant"; readonly frozen?: boolean; readonly hidden?: boolean; readonly alone?: boolean } = {}) {
   const { store } = testStore({ speed: opts.speed ?? "normal", game: { ...tiny, ...game } });
   store.setSettings({ motion: "full" });
-  const begun: { change: () => void; changed: () => void; gone: (failed?: boolean) => void; ended: boolean }[] = [];
+  const begun: { change: () => void; changed: () => void; drawn: () => void; gone: (failed?: boolean) => void; ended: boolean }[] = [];
   const dressed: (string | null)[] = [];
   const late: (() => void)[] = [];
   const held = new Set<object>();
   const clock = { get stands() { return held.size; }, frozen: () => opts.frozen === true, stand: () => ((by) => (held.add(by), () => void held.delete(by)))({}) };
   const world: TurnWorld = {
     begin: (change) => {
-      const [changed, gone] = [owed(), owed()];
-      const t = { change, changed: changed.keep, gone: (failed = false) => (failed ? gone.fail() : gone.keep()), ended: false };
+      const [changed, drawn, gone] = [owed(), owed(), owed()];
+      const t = { change, changed: changed.keep, drawn: drawn.keep, gone: (failed = false) => (failed ? gone.fail() : gone.keep()), ended: false };
       begun.push(t);
-      return { changed: changed.promise, gone: gone.promise, end: () => void (t.ended = true) };
+      return { changed: changed.promise, drawn: drawn.promise, gone: gone.promise, end: () => void (t.ended = true) };
     },
     hidden: () => opts.hidden === true,
     draw: (change) => change(),
@@ -54,10 +56,19 @@ function turning(game: Partial<GameClient<TinyShape>> = {}, opts: { readonly spe
   };
   if (opts.alone !== true) store.page.subscribe(draw);
   const on = (): string => ((s) => s.over ?? s.page)(standing(store.game.views, store.page.getSnapshot()));
-  return { store, clock, begun, dressed, late, drawn, on, picture: () => (begun.at(-1)!.change(), begun.at(-1)!.changed(), settled()), gone: (failed?: boolean) => (begun.at(-1)!.gone(failed), settled()) };
+  return { store, clock, begun, dressed, late, drawn, on, change: () => (begun.at(-1)!.change(), begun.at(-1)!.changed(), settled()), seen: () => (begun.at(-1)!.drawn(), settled()), picture: () => (begun.at(-1)!.change(), begun.at(-1)!.changed(), begun.at(-1)!.drawn(), settled()), gone: (failed?: boolean) => (begun.at(-1)!.gone(failed), settled()) };
 }
 
 describe("a turn of the page", () => {
+  it("names both ends on the page's root only as it changes, so the game's sheet moves nothing of the page that goes before its picture is taken", async () => {
+    // Regression (2026-12-23, filmed): a page that comes in from the side had the page that goes photographed out there too, so an empty window went.
+    const t = turning();
+    t.store.openNewRun();
+    expect([t.store.turning, t.dressed]).toEqual(["goes", []]);
+    await t.picture();
+    expect([t.store.turning, t.dressed]).toEqual(["comes", [`title > newRun ${TURN_MS.page}`]]);
+  });
+
   it("is drawn from the page on the glass until the browser has its picture, then from the newest", async () => {
     const t = turning();
     t.store.openNewRun();
@@ -74,6 +85,44 @@ describe("a turn of the page", () => {
     expect([t.store.turning, t.dressed]).toEqual([null, [`title > newRun ${TURN_MS.page}`, null]]);
   });
 
+  // Regression (the end of a fight in one game, filmed 2026-12-23): its sound came 0.2 s before the page that comes was on
+  // the glass, whose first frame was slow, and its replay and stage had begun meanwhile.
+  it("is heard, and the page that comes begins, once that page is on the glass, whatever changes on it before", async () => {
+    const heard: string[] = [];
+    const audio: GameAudio<TinyShape> = { sounds: {}, beds: {}, bed: () => null, page: (from, to) => (heard.push(`${from} ${to}`), null) };
+    const t = turning({ audio });
+    installAudio(t.store, new RecordingWorld(), () => () => undefined);
+    t.store.openNewRun();
+    await t.change();
+    t.store.setSettings({ labels: true });
+    expect([t.drawn, t.store.turning, t.clock.stands, heard]).toEqual([["newRun", "newRun"], "comes", 1, []]);
+    await t.seen();
+    expect([t.clock.stands, heard]).toEqual([0, ["title newRun"]]);
+    await t.gone();
+    // A picture the browser gave up leaves nothing standing.
+    t.store.toTitle();
+    await t.change();
+    await t.gone(true);
+    expect([t.clock.stands, t.store.turning, heard]).toEqual([0, null, ["title newRun", "newRun title"]]);
+  });
+
+  // Regression (the lead of Delve!, 2026-12-23): the turn was heard at the press, before the page that comes was drawn.
+  it("is heard as the page that comes is drawn, and one that draws nothing does not turn a page alone", async () => {
+    const heard: string[] = [];
+    const audio: GameAudio<TinyShape> = { sounds: {}, beds: {}, bed: () => null, page: (from, to) => (heard.push(`${from} ${to}`), null) };
+    const t = turning({ audio });
+    installAudio(t.store, new RecordingWorld(), () => () => undefined);
+    t.store.openNewRun();
+    expect([t.store.getSnapshot().shell.screen, heard]).toEqual(["newRun", []]);
+    await t.picture();
+    expect([t.drawn, heard]).toEqual([["newRun"], ["title newRun"]]);
+    await t.gone();
+    const alone = turning({ audio }, { alone: true });
+    installAudio(alone.store, new RecordingWorld(), () => () => undefined);
+    alone.store.openNewRun();
+    expect([alone.begun.length, heard]).toEqual([0, ["title newRun", "title newRun"]]);
+  });
+
   it("gives way to the next one made under its picture, and is over when the browser gives it up", async () => {
     const t = turning();
     t.store.openNewRun();
@@ -83,8 +132,10 @@ describe("a turn of the page", () => {
     // The first one's end is not the second's.
     t.begun[0]!.gone(true);
     await settled();
-    expect([t.store.turning, t.dressed.at(-1)]).toEqual(["goes", `newRun > title ${TURN_MS.page}`]);
+    // The page that goes stands still for its picture, whatever brought it.
+    expect([t.store.turning, t.dressed.at(-1)]).toEqual(["goes", null]);
     await t.picture();
+    expect([t.store.turning, t.dressed.at(-1)]).toEqual(["comes", `newRun > title ${TURN_MS.page}`]);
     await t.gone(true);
     expect([t.on(), t.store.turning, t.clock.stands]).toEqual(["title", null, 0]);
   });

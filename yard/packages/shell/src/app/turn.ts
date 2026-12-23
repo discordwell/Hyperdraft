@@ -28,14 +28,15 @@ import type { Snapshot, Store } from "./store.ts";
 /** What stands on the glass: the page, and what lies over it. */
 export type Stands = { readonly page: string; readonly over: string | null };
 
-/** What a snapshot of the store draws: its page by its kind, a service by its own name, with the page's part (game.ts `Route`), and the topmost of what lies over it. */
+/** What a snapshot of the store draws: its page by its kind, a service by its own name, with the page's part (game.ts `Route`; in the lesson its board, and which try at it), and the topmost of what lies over it. */
 export function standing<G extends GameShape>(views: Pick<Views<G>, "route" | "over">, { shell, model }: Pick<Snapshot<G>, "shell" | "model">): Stands {
   const drawer = shell.drawer === null ? null : `drawer:${shell.drawer}`;
   if (shell.screen !== "game") return { page: shell.screen, over: drawer };
   const route = views.route(model, shell);
   const page = route.view === "service" ? `service:${route.service}` : route.view;
   const panel = views.over(model);
-  return { page: route.part === undefined ? page : `${page}:${route.part}`, over: drawer ?? (shell.intro ? "intro" : panel === null ? null : `over:${panel.name}`) };
+  const l = shell.boards ?? null, part = l === null ? route.part : `lesson-${l.at}-${l.wrong}`;
+  return { page: part === undefined ? page : `${page}:${part}`, over: drawer ?? (shell.intro ? "intro" : panel !== null ? `over:${panel.name}` : (shell.coached ?? null) !== null ? "lesson" : null) };
 }
 
 /** How long a turn takes at Normal, in ms: from one page to another, and where only what lies over a page comes or goes. */
@@ -53,8 +54,11 @@ export function turnOf(game: Pick<GameClient<GameShape>, "turn">, from: Stands, 
 
 /** What the browser does for a turn. */
 export type TurnWorld = {
-  /** Keeps a picture of the page, then runs `change` and lets the picture go: `changed` once `change` has run, `gone` once the picture is. */
-  readonly begin: (change: () => void) => { readonly changed: Promise<unknown>; readonly gone: Promise<unknown>; end(): void };
+  /**
+   * Keeps a picture of the page, then runs `change` and lets the picture go: `changed` once `change` has run, `drawn` once
+   * the page that comes is on the glass and the picture begins to go, `gone` once it has.
+   */
+  readonly begin: (change: () => void) => { readonly changed: Promise<unknown>; readonly drawn: Promise<unknown>; readonly gone: Promise<unknown>; end(): void };
   /** Whether nobody sees the page now. */
   readonly hidden: () => boolean;
   /** Draws what `change` brings about before it returns. */
@@ -63,6 +67,21 @@ export type TurnWorld = {
   /** Writes both ends, the time and the last press on the page's root for the game's sheet, or takes them off. */
   readonly dress: (turn: { readonly from: string; readonly to: string; readonly ms: number } | null) => void;
 };
+
+/**
+ * Holds what a turn moves at its first instant until the page that comes is on the glass, then lets it go. Regression (the
+ * end of a fight, filmed 2026-12-23): Safari's engine counts the fade from before the page that comes is first drawn, so one
+ * whose first frame took 200 ms had nothing left of its 220 and cut. Chrome waits by itself.
+ */
+async function onTheGlass(ready: Promise<unknown>): Promise<void> {
+  await ready;
+  // What goes round for ever is no part of a turn, and may be a sheet's to stop.
+  const moves = document.getAnimations().filter((a) => a.startTime === null && a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity);
+  for (const a of moves) a.pause();
+  // It is drawn in the first frame, and seen as the second begins.
+  await new Promise((seen) => requestAnimationFrame(() => requestAnimationFrame(seen)));
+  for (const a of moves) a.play();
+}
 
 /** The browser's own, or null where it has no such thing. */
 export function browserTurns(): TurnWorld | null {
@@ -77,8 +96,7 @@ export function browserTurns(): TurnWorld | null {
         change();
       });
       // One given up for the next, or for a page that is hidden, has still changed the page.
-      t.ready.catch(() => {});
-      return { changed: t.updateCallbackDone, gone: t.finished, end: () => t.skipTransition() };
+      return { changed: t.updateCallbackDone, drawn: onTheGlass(t.ready).catch(() => {}), gone: t.finished, end: () => t.skipTransition() };
     },
     hidden: () => document.visibilityState === "hidden",
     draw: (change) => flushSync(change),
@@ -114,8 +132,16 @@ type Standing = { frozen(): boolean; stand(): () => void };
 export function installTurns<G extends GameShape>(store: Store<G>, clock: Standing, world: TurnWorld | null = browserTurns()): void {
   if (world === null || store.game.turn === false) return;
   const listeners = new Set<() => void>();
+  const followers = new Set<() => void>();
   const tell = () => {
     for (const fn of [...listeners]) fn();
+  };
+  const seen = () => {
+    for (const fn of [...followers]) fn();
+  };
+  const joins = (who: Set<() => void>) => (fn: () => void) => {
+    who.add(fn);
+    return () => who.delete(fn);
   };
   const read = () => {
     const snap = store.getSnapshot();
@@ -126,18 +152,24 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
   /** Whether the page that goes is still on the glass, and React reads `shown` in place of the store. */
   let goes = false;
   let turns = 0;
+  /** The turn whose page is drawn and not yet on the glass, or 0. */
+  let unseen = 0;
 
   function turn(how: NonNullable<ReturnType<typeof turnOf>>): void {
     const mine = ++turns;
     goes = true;
+    // One made under the last one's picture: the page that goes now stands still for its own.
+    if (store.turning !== null) world!.dress(null);
+    unseen = mine;
     store.turning = "goes";
     const go = clock.stand();
-    world!.dress(how);
     const change = () => {
       if (!goes || mine !== turns) return;
       goes = false;
       store.turning = "comes";
       shown = read();
+      // From here on and not before: the sheet moves the page that comes, and would have moved the one that goes out of its picture.
+      world!.dress(how);
       world!.draw(tell);
     };
     const t = world!.begin(change);
@@ -145,9 +177,15 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
       change();
       t.end();
     });
+    let begun = false;
+    // The page that comes begins as it is seen: its clock, and what is heard of it.
     const began = () => {
       late();
+      if (begun) return;
+      begun = true;
+      if (unseen === mine) unseen = 0;
       go();
+      seen();
     };
     const over = () => {
       began();
@@ -155,7 +193,8 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
       store.turning = null;
       world!.dress(null);
     };
-    void t.changed.finally(began);
+    t.changed.then(late, late);
+    t.drawn.then(began, began);
     t.gone.then(over, over);
   }
 
@@ -168,12 +207,7 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
     if (how !== null) return turn(how);
     shown = next;
     tell();
+    if (unseen === 0) seen();
   });
-  store.page = {
-    subscribe: (fn) => {
-      listeners.add(fn);
-      return () => listeners.delete(fn);
-    },
-    getSnapshot: () => (goes ? shown.snap : store.getSnapshot()),
-  };
+  store.page = { subscribe: joins(listeners), getSnapshot: () => (goes ? shown.snap : store.getSnapshot()), follow: joins(followers) };
 }

@@ -26,8 +26,8 @@ const NEW: Kept = { save: false, runs: 0, streak: false, device: null };
 const FIRST_RUN: Asked = { hard: false, save: false, streak: false, notice: false };
 const NUMBER = /-?\d+(?:\.\d+)?(?:e-?\d+)?/g;
 
-/** Markup with what stands in for its pictures and the marks of his last runs out of it: a drawing is stretched to its place, and the marks are not shown. */
-const bare = (html: string): string => html.replace(/data:image\/(?:svg\+xml|webp)[^&]*/g, "").replace(/\ue001\d+\ue002/g, "").replace(/<span[^>]*data-past-run=.*?<\/svg><\/span>/g, "");
+/** Markup with what stands in for its pictures and the marks of his last runs out of it, and how far a move that goes by the clock has got: a drawing is stretched to its place, and the marks are not shown. */
+const bare = (html: string): string => html.replace(/data:image\/(?:svg\+xml|webp)[^&]*/g, "").replace(/animation-delay:-?[\d.]+m?s/g, "").replace(/\ue001\d+\ue002/g, "").replace(/<span[^>]*data-past-run=.*?<\/svg><\/span>/g, "");
 
 describe("the title before the script", () => {
   it.each(shellGameIds().filter((id) => !IN_A_BROWSER.includes(id)))("%s's is the one the script draws", async (id) => {
@@ -164,6 +164,12 @@ describe("what a browser keeps, before the script can say", () => {
     // A win on Hard opens the deals, where the game has them: that page is the script's.
     expect(asked({ ...records, deals: true })).toBeNull();
     expect(askedNow({ ...records, deals: true }, storage(), NEW)).not.toBeNull();
+    // So does a run lost far enough in, which lays one out (core deals.ts `DealBook.early`).
+    const lost = played(storage()), save = JSON.parse(lost.getItem(saveKey)!);
+    const asks = () => askedNow({ ...records, deals: true }, lost, keptNow(titles, lost)!);
+    expect(asks()).not.toBeNull();
+    lost.setItem(saveKey, JSON.stringify({ ...save, profile: { ...save.profile, deals: { early: 1 } } }));
+    expect(asks()).toBeNull();
   });
 
   it("is his finished runs, whether his wins say anything, and what the game keeps on the device", () => {

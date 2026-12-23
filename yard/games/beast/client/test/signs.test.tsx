@@ -282,6 +282,14 @@ describe("SCP-3125's room on the page", () => {
       const markup = page(room(null), null, w, h);
       expect(markup.match(/data-control="go-in"/g), `${w} by ${h}`).toHaveLength(1);
       expect(markup).toContain("GO IN");
+      // 2026-12-23, as asked: two choices of one size, each saying what it does, and the open door itself goes in when pressed.
+      expect(markup).toContain("WALK AWAY");
+      expect(markup).not.toContain("END TURN");
+      const [enter, leave, door] = ["go-in", "end-turn", "open-door"].map((c) => new RegExp(`<button[^>]*data-control="${c}"[^>]*>`).exec(markup)?.[0] ?? "");
+      const size = (b: string | undefined): readonly string[] => [...(b ?? "").matchAll(/[;"](width|height):([\d.]+px)/g)].map((x) => `${x[1]} ${x[2]}`);
+      expect(size(enter)).toHaveLength(2);
+      expect(size(leave)).toEqual(size(enter));
+      expect(door).toContain('data-action-key="endTurn:enter"');
     }
   });
 

@@ -120,15 +120,17 @@ const BACK_OFFICE: Way = { id: wayId("back_office"), at: { x: 0.95, lift: 0.06 }
  * row is the bible's day less one (`ACT_TWO.caseRows`).
  */
 export const ACT_TWO_PIECES: readonly Piece[] = [
-  // The cold opens, one a run: the top of the stairs, Ruth behind him. Together.
+  // The cold opens, one a run: the top of the stairs, Ruth behind him. Neither has one more at its door on Hard, so nobody
+  // meets that before the act has been seen (2026-12-23, test/hard.test.ts). Together.
   // 2026-12-22: the second guard comes in once the first is shut in; side by side they hit for 14 on the first
   // turn. On the same decks the room costs 11 health on Hard where it cost 15.
   { key: "a2_nets", scene: "a2-first-nets", kind: "open", things: ["security"], then: { things: ["security"], via: STAIR_TOP }, people: [RUTH_BEHIND] },
   // Two rats. 2026-12-22: there were three. On the same decks the room costs 9 health on Hard where it cost 20.
-  { key: "a2_rats", scene: "a2-first-rats", kind: "open", things: ["lab_rat", "lab_rat"], hardDoor: true, people: [RUTH_BEHIND] },
+  { key: "a2_rats", scene: "a2-first-rats", kind: "open", things: ["lab_rat", "lab_rat"], people: [RUTH_BEHIND] },
 
-  // Row 2 (the bible's day 2). Three typewriters typing the same page.
-  { key: "a2_typing", scene: "a2-typing", kind: "fight", things: ["typewriter", "typewriter", "typewriter"], hardDoor: true },
+  // Row 2 (the bible's day 2). Three typewriters typing the same page. 2026-12-23: one more at the door on Hard made it 12
+  // health for the test player with a person's habits, where it cost 7, so nobody stands there.
+  { key: "a2_typing", scene: "a2-typing", kind: "fight", things: ["typewriter", "typewriter", "typewriter"] },
   // Clerks in the drawers: one shows, one hides in its drawer.
   { key: "a2_filing", scene: "a2-filing", kind: "odd", things: ["clerk", "clerk"], hardDoor: true, hides: ["clerk"] },
   // One hand long (content/one-hand.ts): four asleep in the canteen queue, the front one badly.

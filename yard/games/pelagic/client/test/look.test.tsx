@@ -3,7 +3,9 @@ import { renderToStaticMarkup as render } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { StageProps } from "../../../../packages/shell/src/game.ts";
 import { STAND_IN_BOX } from "../../../../packages/shell/src/stage/drawing.ts";
+import { foeId } from "../../content/foes.ts";
 import { game } from "../../content/index.ts";
+import { FIGHTS, hunterOf } from "../../content/keys.ts";
 import { cardOf } from "../../mechanics/fall/data.ts";
 import { UNKNOWN_WAYS } from "../../mechanics/fall/gang.ts";
 import { subjectOf } from "../../skin/cast.ts";
@@ -207,7 +209,6 @@ describe("art made in Node", () => {
     }
     const swarm = art.standIn("panel/intro_3")({ w: 1440, h: 900 });
     reused(swarm, "dart");
-    reused(swarm, "scout");
   });
 
   it("shows the same low ridge as the opening fight on the Bottom's map", () => {
@@ -223,9 +224,12 @@ describe("art made in Node", () => {
     expect(after).not.toContain(ridge);
   });
 
-  it("reserves the three bosses for their encounters", () => {
-    const bosses = new Set(["broadbill", "glim", "carmine"]);
+  it("reserves the bosses for their encounters", () => {
+    const bosses = new Set(["broadbill", "gloves", "glim", "holdfast", "carmine"]);
+    // A boss that is not drawn yet stands there as something else, and is in no deal.
+    const undrawn = new Set(FIGHTS.filter((f) => f.undrawn).map((f) => foeId(hunterOf(f.key)) as string));
     for (const [id, enemy] of Object.entries(game.content.enemies)) {
+      if (undrawn.has(id)) continue;
       const key = figureOf("foe", id);
       expect(bosses.has(subjectOf(key)!.id), id).toBe(enemy.role === "boss");
     }

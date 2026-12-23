@@ -243,8 +243,10 @@ export function describeWaves(game: Game, c: CaseDef): string[] {
     // A game whose fights have no steps wins one only by clearing the room, in its own word for it (W1 r1, looker-rules
     // F13: "the fight is passed" on the third game's pages, which say "won").
     const passed = hasSteps(game) ? "passed" : wordsOf(game).passed;
+    // It comes by its turn while a wave before it still waits for the cleared room (Delve!'s one more foe on Hard).
+    const waits = w.turn !== null && all.slice(0, i).some((x) => x.turn === null);
     // Only a game with a second way to finish a fight brings an elite's or boss's last wave again (engine/waves.ts checkCleared).
-    const last = i !== all.length - 1 && i !== c.waves.length - 1 ? "" : i !== all.length - 1 ? " It is the last wave on Regular." : c.tier === "normal" || !game.rules.mechanics.defining.secondWay ? ` It is the last wave: clear the room after it and the ${wordsOf(game).fight} is ${passed} (rule 181).` : ` It is the last wave, and it comes in again each time the room is cleared, up to ${LAST_WAVE_AGAIN} times${stronger} (rule 182).`;
+    const last = i !== all.length - 1 && i !== c.waves.length - 1 ? "" : i !== all.length - 1 ? " It is the last wave on Regular." : c.tier === "normal" || !game.rules.mechanics.defining.secondWay ? (waits ? ` The ${wordsOf(game).fight} is ${passed} once the room is clear and nobody is left to come (rule 181).` : ` It is the last wave: clear the room after it and the ${wordsOf(game).fight} is ${passed} (rule 181).`) : ` It is the last wave, and it comes in again each time the room is cleared, up to ${LAST_WAVE_AGAIN} times${stronger} (rule 182).`;
     const n = [...counts.values()].reduce((a, b) => a + b, 0);
     // Rule 176 (ruling 27, 2026-12-04): what the wave does the first time it comes in.
     const onIn = w.onIn === undefined || w.onIn.length === 0 ? "" : ` The first time it comes in, ${clauses(tc, w.onIn)}.`;

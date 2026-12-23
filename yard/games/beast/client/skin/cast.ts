@@ -13,11 +13,12 @@ import { ACT_ONE_ELITES } from './elites1.ts';
 import { ACT_TWO_ELITES } from './elites2.ts';
 import { ACT_THREE_ELITES } from './elites3.ts';
 import { OLD_THINGS } from './old_things.ts';
+import { SIDE_DOOR_FIGURE } from './side_door.ts';
 import { actGoes, buildHero, type Hero } from './hero.ts';
 import type { Room } from './places.ts';
 import type { Act, Told } from '../../../../packages/shell/src/stage/director.ts';
 import type { Stance } from './foe-acts.ts';
-import { BURSTS, FLEES, foeActOf, isShut, middleOf, standing, unstanced } from './foe-acts.ts';
+import { BURSTS, FLEES, farBack, foeActOf, isShut, middleOf, standing, unstanced } from './foe-acts.ts';
 import { BODIES, SETTLES, bodyKind, flinchOf } from './foe-bodies.ts';
 import { both } from './foe-pose.ts';
 
@@ -42,6 +43,7 @@ const FIGURES: Readonly<Record<string, Build>> = {
   ...GREY_MAN_FIGURES, ...O5_FIGURES, ...DOORMAN_FIGURES, ...SCP_3125_FIGURES,
   ...ACT_ONE_ELITES, ...ACT_TWO_ELITES, ...ACT_THREE_ELITES,
   ...OLD_THINGS,
+  ...SIDE_DOOR_FIGURE,
 };
 
 /**
@@ -88,7 +90,7 @@ export function makeCast(key: string, close = false): Figure {
   };
   // How far it is into a blow: whichever way it stood, it strikes out of that, and goes back to it.
   let blow = 0;
-  const its = bodyKind(kind), mood: { -readonly [K in keyof Mood]: Mood[K] } = { eyes: 1, down: 0, flees: 0, pale: 0 };
+  const its = bodyKind(kind), mood: { -readonly [K in keyof Mood]: Mood[K] } = { eyes: 1, down: 0, flees: 0, pale: 0, comes: null };
   let last = 0;
   // Its own idle's clock: a thing behind a door goes quite still (foe-bodies.ts `waits`), so it stops there, and goes on from there.
   let idle = 0;
@@ -562,12 +564,14 @@ export function makeCast(key: string, close = false): Figure {
     mood.eyes = pose?.eyes ?? 1;
     mood.down = pose?.down ?? 0;
     mood.flees = pose?.flees ?? 0;
+    mood.comes = pose?.comes ?? null;
     mood.pale = struck === null || struck.flash ? paled(power, hero !== null) : 0;
     charge.value = Math.max(0, leant);
     pallor.value = mood.pale;
     body.rotation.set(.1 * leant, facing * (turn + .04 * sin(idle * 1.7)), facing * (.15 * hit - .08 * leant));
     for (const motion of motions) motion(idle, leant, hit);
     if (hero !== null) return hero.act(time, act, room);
+    for (const [so, way] of ways) root.position.z -= farBack(so) * into(way, time);
     if (pose !== null) {
       // The shell finds the root as it was built every frame, and brings it home from wherever this leaves it.
       const [across, up] = middleOf(pose);

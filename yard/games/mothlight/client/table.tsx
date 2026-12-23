@@ -59,8 +59,8 @@ export const BAR_H = 36;
 /** The run bar's height: on a phone, a thumb's. */
 export const barOf = (box: DesignBox): number => (box.form === "phone" ? Math.ceil(44 / Math.min(1, box.scale)) : BAR_H);
 
-/** How much bigger than the rest a foe stands: keepers tower, the old anchor is a giant for an ordinary foe, and a Bellows is no Sprat. */
-const GROWN: Readonly<Record<string, number>> = { moth_3_weight: 1.2, moth_1_puff: 1.25 };
+/** How much bigger than the rest a foe stands: keepers tower, the old anchor is a giant for an ordinary foe, and a Bellows is no Sprat. Nothing is as large as the Whale, but what is inside it. */
+const GROWN: Readonly<Record<string, number>> = { moth_3_weight: 1.2, moth_1_puff: 1.25, moth_3_whale: 1.5, moth_3_rib: 2.3, moth_3_heart: 2.1 };
 const stature = (def: string): number => GROWN[def] ?? { boss: 1.4, heavy: 1.15, medium: 1, small: 1 }[weightOf(def)];
 
 export function layoutOf(box: DesignBox, enemies: readonly Pick<EnemyView, "uid" | "enemy">[], framed: { readonly window: Rect; readonly bar: number } | null = null): Layout {
@@ -101,7 +101,7 @@ export function encounterOf(o: Observation | null): EncounterView | null {
 }
 
 /** A card of the hand as the page presents it. */
-export type HandCard = CardFaceView & { readonly uid: number; readonly playable: boolean };
+export type HandCard = CardFaceView & { readonly uid: number; readonly playable: boolean; /** The page still shows a turn the game has left: the card goes nowhere now, and it isn't for want of energy. */ readonly waits: boolean };
 
 export function presentedHand(m: { readonly obs: Observation | null; readonly shown: Observation | null; readonly view: View | null }) {
   const page = encounterOf(m.shown ?? m.obs);
@@ -111,11 +111,14 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
   const faces = new Map<number, CardFaceView & { readonly uid: number }>();
   for (const c of (m.obs ?? m.shown)!.run.deck) faces.set(c.uid as unknown as number, c as CardFaceView & { readonly uid: number });
   for (const h of [...page.hand, ...page.habits, ...(newest?.hand ?? []), ...(newest?.habits ?? [])]) faces.set(h.uid as unknown as number, h as unknown as CardFaceView & { readonly uid: number });
-  const playable = new Map((newest?.hand ?? []).map((h) => [h.uid as unknown as number, h.playable]));
+  // What can be played is the newest turn's to say, once the page has come to it. Until then (the blow that won the fight,
+  // the turn just ended) a card stands as it stood: every card left was struck out with the winning blow (filmed 2026-12-23).
+  const waits = newest === null || v?.turn !== newest.turn;
+  const playable = new Map((waits ? page : newest).hand.map((h) => [h.uid as unknown as number, h.playable]));
   const uids = v === null ? [] : v.hand.map((h) => h.uid as unknown as number);
   const hand = uids.flatMap((uid) => {
     const f = faces.get(uid);
-    return f === undefined ? [] : [{ ...f, uid, playable: playable.get(uid) ?? false }];
+    return f === undefined ? [] : [{ ...f, uid, playable: playable.get(uid) ?? waits, waits }];
   });
   /** The Powers in play, oldest first, each saying what it goes on doing. */
   const inPlay = (v?.habits ?? []).flatMap((uid) => {

@@ -307,6 +307,23 @@ describe("the Crowd's trophies (synthesis 6; the fixer's F1)", () => {
     expect(cagePush(plain.s, plain.port, plain.ctx)).toBe(12);
   });
 
+  it("Velvet Rope: the first thing to run in each turn pushes half, for as long as it is in the cage", () => {
+    const r = room([{ nerve: 8, push: 8 }, { nerve: 8, push: 8 }, { nerve: 8, push: 8 }], ["velvet_rope"]);
+    const runs = (uid: number): void => {
+      applyCardEv(r.s, r.port, "aimed", 0, uid, r.ctx);
+      applyCardEv(r.s, r.port, "scare", 8, uid, r.ctx);
+      applyCardEv(r.s, r.port, "loud", 0, uid, r.ctx);
+    };
+    turnStartRules(r.s, r.port, r.ctx, 1);
+    runs(1);
+    expect(cagePush(r.s, r.port, r.ctx)).toBe(4);
+    runs(2);
+    expect(cagePush(r.s, r.port, r.ctx)).toBe(4 + 8);
+    turnStartRules(r.s, r.port, r.ctx, 2);
+    runs(3);
+    expect(cagePush(r.s, r.port, r.ctx)).toBe(4 + 8 + 4);
+  });
+
   it("Clown Car: things push a quarter less, and a held door costs twice its price", () => {
     const specs = [{ nerve: 8, push: 8, fright: 8 }];
     const r = room(specs, ["clown_car"], { inside: [1], s: { bars: 2 } });
@@ -318,9 +335,9 @@ describe("the Crowd's trophies (synthesis 6; the fixer's F1)", () => {
 
   it("each is worded from its numbers and the pack's cards, and is worth something to a run", () => {
     expect((["velvet_rope", "name_tags", "collector_shelf", "clown_car"] as const).map((k) => poolRelicText(game, k))).toEqual([
-      "A Special Guest pushes half as hard in the cage.",
+      "The first thing to run in each turn pushes half as hard in the cage, as does each Special Guest.",
       "Each turn, what runs in after the first becomes a Special Guest.",
-      "Each Special Guest counts as two more heads in the cage, not one.",
+      "The first of each kind you shut in pays 2 prize money. Special Guests count as three heads.",
       "Things push a quarter less in the cage. Price: holding the door costs twice as much.",
     ]);
     for (const k of ["velvet_rope", "name_tags", "collector_shelf", "clown_car"] as const) expect([k, trophyRule(k)!.worth(game) > 0]).toEqual([k, true]);

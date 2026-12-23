@@ -16,14 +16,18 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { DIG_ON, digOnOreWords } from "../mechanics/course/digon.ts";
 import { timesWord } from "../mechanics/course/words.ts";
 import { oneOf } from "../mechanics/noise/index.ts";
-import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
+import { game } from "../content/index.ts";
+import { noiseTuning } from "../mechanics/noise/tuning.ts";
+import { stepsInWords } from "../mechanics/noise/waits.ts";
 import { COURSE, TIER_NAMES } from "../mechanics/types.ts";
 import { metalInk } from "./bar.tsx";
 import { figureAspect, look } from "./art.tsx";
 import { useLively } from "./lively.ts";
+import { useComes } from "./won.tsx";
 import type { OpenFace } from "./shape.tsx";
 import { INK, METAL } from "./skin.tsx";
 import { DIG, digRoom } from "./skin/digs.ts";
+import type { DigRoom } from "./skin/digs.ts";
 import type { OpenRoom } from "./skin/theatre.tsx";
 import { FoeHead } from "./heads.tsx";
 import { GrowingFigure, Rise, WaitFigure, grewWords, useGrowing } from "./waits.tsx";
@@ -32,17 +36,13 @@ import { GrowingFigure, Rise, WaitFigure, grewWords, useGrowing } from "./waits.
 export const DIG_ON_KEY = `mech:${COURSE}:${DIG_ON}`;
 
 /**
- * The page after a fight opens out of the dark, and its things come up one after another (2026-12-22): it cut from the
- * last foe's fall to a page that was all there.
+ * The page after a fight opens out of the dark, and its things come up one after another (2026-12-22; won.tsx): it cut from
+ * the last foe's fall to a page that was all there.
  */
-const OPENS_CSS = `
-@keyframes delve-room-comes{from{opacity:0;translate:0 16px}}
-[data-region="reward"]>:not([data-behind],[data-opens]),[data-region="reward"] [data-zone="reward"]>*{animation:delve-room-comes var(--t-slow) calc(var(--t-slow)*.4) ease-out backwards}
-[data-region="reward"] [data-zone="reward"]>:nth-child(1){animation-delay:calc(var(--t-slow)*.7)}
-[data-region="reward"] [data-zone="reward"]>:nth-child(2){animation-delay:calc(var(--t-slow)*.95)}
-[data-region="reward"] [data-zone="reward"]>:nth-child(n+3){animation-delay:calc(var(--t-slow)*1.2)}
-[data-region="reward"]>[data-region="forge"]{animation-delay:calc(var(--t-slow)*1.4)}`;
-export const RoomOpens = () => (useLively() ? <OutOfDark long={1.6} z={-1} css={OPENS_CSS} /> : null);
+export function RoomOpens() {
+  const lively = useLively(), css = useComes();
+  return lively ? <OutOfDark long={1.6} z={-1} css={css} /> : null;
+}
 /** The act's map after it, out of the same dark. */
 export const MapOpens = () => (useLively() ? <OutOfDark long={1.2} z={2} css="" /> : null);
 
@@ -61,7 +61,7 @@ const listed = (ns: readonly number[]): string => `${ns.slice(0, -1).join(", ")}
 export function digOnWords(f: OpenFace): string {
   if (f.left === 0) return "This face is dug out.";
   const { who, was } = f.more;
-  const goes = was === null ? `Its noise wakes ${oneOf(who.name)} with ${who.hp} health, which waits with ${f.boss} and steps in front of him on turn ${NOISE_TUNING.waitTurn}.` : `The ${was.name} waiting with ${f.boss} comes with ${who.hp} health, not ${was.hp}.`;
+  const goes = was === null ? `Its noise wakes ${oneOf(who.name)} with ${who.hp} health, which waits with ${f.boss} and steps in front of him ${stepsInWords(noiseTuning(game))}.` : `The ${was.name} waiting with ${f.boss} comes with ${who.hp} health, not ${was.hp}.`;
   const grown = was === null ? "" : grewWords(f.grew, was, f.boss);
   return `${grown === "" ? "" : `${grown} `}Take ${digOnOreWords(f)} at ${f.loud} noise. ${goes} You can do this ${timesWord(f.left)}${f.made > 0 ? " more" : ""} here${f.left > 1 ? `, to ${listed(f.steps)} health` : ""}. Once you take or skip what's offered, you leave the face.`;
 }
@@ -73,6 +73,17 @@ export const leavesFace = (f: OpenFace | undefined): string => (f !== undefined 
 const over = (from: number, long: number): string => `calc(var(--t-slow) * ${long}) calc(var(--t-slow) * ${from})`;
 /** When the blow lands and when what it woke has heard it, in the same: in the room, and on the control alone. */
 const BEATS = { room: { blow: DIG.blow, heard: DIG.out }, control: { blow: 0.75, heard: 2.4 } } as const;
+/** How long its ore flies to the bar, and when what it woke runs off over the control alone, in the same. */
+const ORE_FLIES = 2.4, GOES = 1.1;
+const slowMs = (): number => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--t-slow")) || 320;
+/**
+ * When, in ms from its press, a dig on's blow lands, what it wakes opens its eyes and comes out of its hole (null where the
+ * page has no room behind it to show that), it goes on ahead, and the ore is on the bar.
+ */
+export function digBeats(): { readonly blow: number; readonly eyes: number | null; readonly out: number | null; readonly goes: number; readonly lands: number } {
+  const slow = slowMs(), room = document.querySelector("[data-dig-face]") !== null, { blow } = room ? BEATS.room : BEATS.control;
+  return { blow: blow * slow, eyes: room ? DIG.heard * slow : null, out: room ? DIG.comes * slow : null, goes: (room ? DIG.turns : GOES) * slow, lands: (blow + ORE_FLIES) * slow };
+}
 const SWING_CSS = `
 @keyframes delve-dig-pick{0%{opacity:0;transform:rotate(-75deg)}18%{opacity:1;transform:rotate(-95deg)}50%{opacity:1;transform:rotate(8deg)}66%{opacity:1;transform:rotate(-10deg)}80%{opacity:1;transform:rotate(-6deg)}100%{opacity:0;transform:rotate(-6deg)}}
 @keyframes delve-dig-block{0%,99%{opacity:1}100%{opacity:0}}
@@ -116,7 +127,7 @@ function Swing(props: { readonly n: number; readonly h: number; readonly metal: 
       {at !== null && (
         <>
           {!room && (
-            <span style={{ position: "absolute", left: at.fx, top: 0, opacity: 0, "--gx": `${at.gx}px`, animation: `delve-dig-goes ${over(1.1, 2.2)} linear` } as CSSProperties}>
+            <span style={{ position: "absolute", left: at.fx, top: 0, opacity: 0, "--gx": `${at.gx}px`, animation: `delve-dig-goes ${over(GOES, 2.2)} linear` } as CSSProperties}>
               <span style={{ display: "block", transform: "scaleX(-1)" }}>
                 <Art artKey={art} w={w} h={h} fit="contain" />
               </span>
@@ -127,7 +138,7 @@ function Swing(props: { readonly n: number; readonly h: number; readonly metal: 
             CHIPS.map(([cx, cy], i) => (
               <span key={i} style={{ position: "absolute", left: at.x + at.b * 0.3, top: at.y + at.b * 0.3, width: at.b * 0.42, height: at.b * 0.42, background: props.ink, border: "1px solid var(--ink)", opacity: 0, "--cx": `${cx * at.b}px`, "--cy": `${cy * at.b}px`, animation: `delve-dig-chip ${over(blow, 1.1)} ease-out` } as CSSProperties} />
             ))}
-          <span style={{ position: "absolute", left: at.from[0] - h * 0.25, top: at.from[1] - h * 0.25, opacity: 0, "--ox": `${at.ox}px`, "--oy": `${at.oy}px`, animation: `delve-dig-ore ${over(blow, 2.4)} ease-in` } as CSSProperties}>
+          <span style={{ position: "absolute", left: at.from[0] - h * 0.25, top: at.from[1] - h * 0.25, opacity: 0, "--ox": `${at.ox}px`, "--oy": `${at.oy}px`, animation: `delve-dig-ore ${over(blow, ORE_FLIES)} ease-in` } as CSSProperties}>
             <Glyph name="ore" size={Math.round(h * 0.5)} />
           </span>
           {/* Its head's point on the block, turning about the hand that holds it, down and to the left. */}
@@ -160,8 +171,7 @@ function useDug(face: OpenFace, heard: number): { readonly n: number | null; rea
   const { before } = seen;
   useEffect(() => {
     if (before === null) return;
-    const slow = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--t-slow")) || 320;
-    const id = setTimeout(() => setSeen((s) => ({ ...s, before: null })), slow * heard);
+    const id = setTimeout(() => setSeen((s) => ({ ...s, before: null })), slowMs() * heard);
     return () => clearTimeout(id);
   }, [before, heard]);
   return seen;
@@ -175,6 +185,9 @@ export function useOpenRoom(face: OpenFace | undefined, page: { readonly w: numb
   const name = TIER_NAMES[face.metal];
   return { room, made: face.made, of: face.made + face.left, ore: face.ore, ink: name === undefined ? INK.slateLight : METAL[name], who: look.figureArt(face.wait.kind), lively };
 }
+
+/** The dark way out of that room, in parts of a window `h` px tall with a bar of `bar` at its top, for the page to close in on as she goes on (walk.tsx). */
+export const wayThrough = (room: DigRoom, h: number, bar: number): { readonly x: number; readonly y: number } => ({ x: room.hole / room.w, y: (bar + 0.63 * (h - bar)) / h });
 
 /** The plate his health stands on: dark, as a foe's own is in a fight. */
 const HIS_PLATE: CSSProperties = { display: "flex", background: "var(--plate)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--ink)", borderRadius: 4 };
@@ -195,6 +208,9 @@ export function DigOnButton(props: { readonly face: OpenFace; readonly k: Action
   const ink = metalInk(f.metal);
   const fill = ink === undefined ? {} : ({ "--ore-fill": ink, "--ore-vein": "var(--game-ink-paper)" } as CSSProperties);
   const pip = tight ? 8 : Math.round(h * 0.24);
+  // As wide as it has been: each dig takes a figure off its tally, and "You won the fight." beside it went 17 px along (seen in a film, 2026-12-23).
+  const box = useRef<HTMLSpanElement | null>(null), widest = useRef(0);
+  useLayoutEffect(() => void (widest.current = Math.max(widest.current, box.current?.offsetWidth ?? 0)));
   // On a phone they stand between the line of the ore and the noise and his health, whatever height the column had left.
   const headH = Math.round(tight ? Math.min(h * 0.42, h - 31) : h * 0.8);
   const waitH = Math.round(headH * (tight ? 0.95 : 0.9));
@@ -267,13 +283,13 @@ export function DigOnButton(props: { readonly face: OpenFace; readonly k: Action
     </span>
   );
   return (
-    <span style={{ position: "relative", display: "inline-flex", height: h, ...props.style }}>
+    <span ref={box} style={{ position: "relative", display: "inline-flex", height: h, ...props.style }}>
       <ActionButton
         actionKey={f.left > 0 ? props.k : null}
         tip={tip}
         reason={words}
         attrs={{ "data-dig-on": String(f.left), "data-dig-ore": String(f.ore) }}
-        style={{ display: "inline-flex", alignItems: "center", justifyContent: tight ? "space-between" : "center", gap: tight ? 4 : Math.round(h * 0.2), height: h, minHeight: h, padding: `0 ${tight ? 7 : 10}px`, whiteSpace: "nowrap", ...(tight ? { width: "100%", letterSpacing: "normal" } : {}), ...fill }}
+        style={{ display: "inline-flex", alignItems: "center", justifyContent: tight ? "space-between" : "center", gap: tight ? 4 : Math.round(h * 0.2), height: h, minHeight: h, padding: `0 ${tight ? 7 : 10}px`, whiteSpace: "nowrap", ...(tight ? { width: "100%", letterSpacing: "normal" } : widest.current > 0 ? { minWidth: widest.current } : {}), ...fill }}
       >
         {tight ? (
           <>

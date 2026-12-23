@@ -416,23 +416,21 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "behind-stops": {
     says: "fact",
-    shows: "on Hard in Act 2 from the third turn half of a hit of 8 passes a wall it could not break; a Brace, or a Stand Behind the Stones with no Cairn, takes that half and leaves the wall the other; with Get Behind the Wall laid the wall takes the whole hit; on turn two it takes it whole with none",
+    shows: "on Hard in Act 2 from the second turn half of a hit of 8 passes a wall it could not break; a Brace, or a Stand Behind the Stones with no Cairn, takes that half and leaves the wall the other; with Get Behind the Wall laid the wall takes the whole hit; on turn one it takes it whole with none",
     play: () => {
       const deck: Card[] = [["wall", 3], "brace", "behindstones", "getbehind"];
       const hole: Setup = { place: "salt", foes: [{ hit: 8 }], hard: 2 };
-      const third = (row: string) => {
+      const second = (row: string) => {
         const f = fight(deck, hole).work("wall@1");
-        const second = f.hp;
-        f.work();
-        expect([second, f.hp]).toEqual([HP, HP]);
+        expect(f.hp).toBe(HP);
         const stood = f.on(1)!.health;
         f.work(row);
         return { lost: HP - f.hp, wall: f.on(1)!.health - stood };
       };
-      const none = third("");
+      const none = second("");
       expect(none.lost).toBe(4);
-      for (const row of ["brace@2", "behindstones@2"]) expect(third(row).lost, row).toBe(0);
-      const all = third("getbehind@2");
+      for (const row of ["brace@2", "behindstones@2"]) expect(second(row).lost, row).toBe(0);
+      const all = second("getbehind@2");
       expect([all.lost, none.wall - all.wall]).toEqual([0, 4]);
     },
   },
@@ -648,8 +646,10 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       const deck: Card[] = ["temper", "drawedge", "drive", "pick", "pick"];
       expect(dealt("temper@1 drive@2", deck)).toBe(dealt("drive@1", deck));
       expect(dealt("temper@1 drawedge@2 drive@3", deck)).toBeGreaterThan(dealt("drawedge@1 drive@2", deck));
-      const beside = (row: string): number => dealt(row, deck) - dealt(row.replace("pick@2 ", ""), deck);
-      expect(beside("temper@1 pick@2 drawedge@3 drive@4")).toBeGreaterThan(beside("temper@1 pick@2 pick2@3"));
+      // A Temper reads how many edges are there from its second Work on (2026-12-23).
+      const under = (row: string): number => fight(deck).work("temper@1").work(row).hurt();
+      const beside = (row: string): number => under(row) - under(row.replace("pick@2 ", ""));
+      expect(beside("pick@2 drawedge@3 drive@4")).toBeGreaterThan(beside("pick@2 pick2@3"));
       expect(fight(deck).work("drawedge@1 drive@2").work("drive@1").hurt()).toBe(dealt("drawedge@1 drive@2", deck) + dealt("drive@1", deck));
     },
   },

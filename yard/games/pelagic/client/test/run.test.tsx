@@ -16,6 +16,7 @@ import { boxOf } from "../../../../packages/shell/src/layout/screens.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { render, tagsWith, testStore } from "../../../../packages/shell/test/helpers.ts";
 import { game } from "../../content/index.ts";
+import { Water } from "../../test/helpers/water.ts";
 import { TERM } from "../../content/term-ids.ts";
 import { KEEPSAKE_DRAWER, RunBar, keepsakesFit } from "../bar.tsx";
 import { layerOf, mapRows } from "../grid.tsx";
@@ -24,7 +25,9 @@ import { ART, THING, VALUE } from "../shape.tsx";
 import { gangOf } from "../turn.tsx";
 import { walk } from "./runs.ts";
 import { WIKI_PAGES, hiddenFoe } from "./wiki-pages.ts";
-import { ENDING_PICTURE, ENDING_SAID, SERVICE, route, viewsOf } from "../views.tsx";
+import { ENDING_SAID, WON_PICTURE, runSaid } from "../ended.tsx";
+import { engine } from "../engine.tsx";
+import { SERVICE, route, viewsOf } from "../views.tsx";
 
 const box = (w: number, h: number): DesignBox => {
   const r = boxOf({ w, h }, ["desk", "phone"]);
@@ -40,7 +43,7 @@ const views = viewsOf(null);
 function modelOf(s: GameState): Model {
   const o = observe(game, s);
   return {
-    obs: { ...o, turn: null, plan: null, gang: gangOf(o), deck: null, won: null },
+    obs: { ...o, turn: null, plan: null, gang: gangOf(o), deck: null, ways: {}, unknown: null, won: null, foot: "boss-1", beatBy: null },
     shown: null,
     view: null,
     legal: legalActions(game, s).map((l) => ({ key: actionKey(l.action) as string as ActionKey, action: { t: "pack", action: l.action } as const })),
@@ -187,6 +190,14 @@ describe("the keepsakes held", () => {
     expect(region.replace(/<[^>]+>/g, "")).toBe("");
   });
 
+  it("are faint once they do nothing more this turn", () => {
+    const w = new Water({ hunt: "a1-shark", hand: ["nip"], keepsakes: ["music-box", "jawbone"] });
+    const faint = (): readonly string[] => [...drawn(DESK, createElement(RunBar, { m: modelOf(w.state), box: DESK, send })).matchAll(/data-spent=.*?data-held="([^"]+)"/g)].map((x) => x[1]!);
+    expect(faint()).toEqual([]);
+    w.cast("nip", { at: "hunter" });
+    expect(faint()).toEqual([ART.relic("music_box" as RelicId)]);
+  });
+
   // Every keepsake the content declares, held at once: more than the smallest phone's bar has room for.
   it("on a phone, are as many as the bar has room for, every one of them in the keepsakes' drawer", () => {
     const at = WON.find((s) => s.screen.screen === "board")!;
@@ -271,19 +282,19 @@ describe("the ending", () => {
   const LOST = lostWalk(7);
   const lost = modelOf(LOST[LOST.length - 1]!);
 
-  it("is a run's end either way: its own picture, the run's summary and the way back to the title", () => {
+  it("is a run's end either way: its own picture, the run's summary, the way back to the title and the next run", () => {
     expect([won.obs!.screen.view === "over" && won.obs!.screen.result, lost.obs!.screen.view === "over" && lost.obs!.screen.result]).toEqual(["won", "lost"]);
     for (const [m, picture] of [
-      [won, ENDING_PICTURE.won],
-      [lost, ENDING_PICTURE.lost],
+      [won, WON_PICTURE],
+      [lost, ART.slope(lost.obs!.run.act, lost.obs!.foot)],
     ] as const) {
       expect(routeName(m)).toBe("ending");
       const html = drawn(DESK, createElement(views.ending!, { model: m, box: DESK, send }));
       expect(tagsWith(html, { "data-art": picture })).toHaveLength(1);
       expect(tagsWith(html, { "data-control": "to-title" })).toHaveLength(1);
+      expect(tagsWith(html, { "data-control": "again" })).toHaveLength(1);
       expect(tagsWith(html, { "data-value-of": VALUE.hp })).toHaveLength(1);
     }
-    expect(ENDING_PICTURE.won).not.toBe(ENDING_PICTURE.lost);
   });
 
   it("says in words how the run ended, either way (the lost page said nothing of the loss; only TITLE's tooltip did)", () => {
@@ -298,11 +309,19 @@ describe("the ending", () => {
     expect(ENDING_SAID.lost).toMatch(/health ran out/);
   });
 
-  it("has Old Hollis say his line of Carmine in the won run's picture, where the window shows him", () => {
-    const hollis = (m: typeof won, box: typeof DESK) => drawn(box, createElement(views.ending!, { model: m, box, send })).includes('data-region="hollis"');
-    expect(hollis(won, { ...DESK, size: { w: 1728, h: 934 } })).toBe(true);
-    expect(hollis(lost, { ...DESK, size: { w: 1728, h: 934 } })).toBe(false);
-    expect(hollis(won, { ...DESK, size: { w: 1024, h: 768 } })).toBe(false);
+  it("shows a lost run where it ended: who beat her, her gang, and no stop open", () => {
+    const o = engine.observe({ inner: LOST[LOST.length - 1]!, draft: null, spending: false });
+    const last = LOST[LOST.length - 2]!;
+    const hunter = last.screen.screen === "encounter" ? (last.screen.enc.enemies[0]!.enemy as string) : null;
+    expect(hunter).not.toBeNull();
+    expect(o.beatBy).toBe(hunter);
+    expect(runSaid(o, null).by?.foe).toBe(hunter);
+    for (const b of [DESK, PHONE_BOX]) {
+      const html = drawn(b, createElement(views.ending!, { model: { ...lost, obs: o }, box: b, send }));
+      expect(tagsWith(html, { "data-region": "beat-by" })).toHaveLength(1);
+      expect(tagsWith(html, { "data-stop-been": "next" })).toHaveLength(0);
+      expect(html).toMatch(/data-gang-of-hers="[^"]*"[^>]*><span/);
+    }
   });
 
   it("plays the won run's ending pictures over its page first, where the content gives them", () => {

@@ -1,5 +1,5 @@
 // Act two's encounters, the King's Stair (A4, the acts rough, the act-two author, 2026-12-18), written from the story's
-// act (bible/story.ts `act2`; story synthesis 7.2): its three cold opens, its middle fight, its pool, its two harder
+// act (bible/story.ts `act2`; story synthesis 7.2): its three cold opens, its three middle fights, its pool, its two harder
 // fights and its boss. The probe pack's seven caves fights keep their ids and foes (`delve_fight_8` to `14`), so every
 // frame, fixture and measure that plays one still plays it; the story's other pieces are new, each `delve_a2_<piece>`.
 //
@@ -48,6 +48,12 @@ export type ActTwoFight = {
    * that felled the first." On Hard a strong row felled both watches in one Work.
    */
   readonly after?: true;
+  /**
+   * On Hard, who joins the first from turn two (content/second.ts), so the room asks its question of one row twice
+   * (2026-12-23, as asked: "Reach it by what the room asks, not by a bigger number alone, and never on turn one"). Coming
+   * one after the other, a third and a fourth foe cost the strongest player nothing more. Empty: nobody.
+   */
+  readonly hard?: readonly InActTwo[];
   /** The turn the second wave is in the room at the latest, whether the first has fallen or not (core `WaveDef.turn`). Absent: it waits for the cleared room. */
   readonly by?: number;
   /** What foes of the first wave do on the foes' first turn, by their place in `foes` (2026-12-22, the first turn: "Unavoidable damage on the first turn feels bad"; test/first-turn.test.ts). */
@@ -84,14 +90,31 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   { key: "a2.open.crawlers", id: kept(10), slot: "cold-open", foes: ["crawler", "crawler"], turnOne: { 1: "waits" }, then: ["crawler"], sends: "crawler" },
   // In order: one comes down off the shelf, then the other (the two at once cost the strong player 24 health as a cold
   // open, 2 of 14 runs lost there, where as the probe pack's middle fight they cost 16).
-  { key: "a2.open.watch", id: kept(11), slot: "cold-open", foes: ["watch"], then: ["watch"], after: true, sends: "crawler" },
+  // Nobody more on Hard (2026-12-23): with a third Watch in on turn two, two of them struck together, 44 in one turn, and nine
+  // whole runs of the strongest paid nothing here or 62 and more.
+  { key: "a2.open.watch", id: kept(11), slot: "cold-open", foes: ["watch"], then: ["watch"], after: true, sends: "crawler", hard: [] },
 
-  // ---- the middle fight, every route's: the Mason takes Marl (story 7.2, boss-2.harm) ----------------------------------
-  // In order: one of the watch who took him, come back for the lamp, with a crawler it drew; then another crawler.
+  // ---- the middle fights, one a run: the Mason has taken Marl (story 7.2, boss-2.harm) ----------------------------------
+  // Three since 2026-12-23, as asked: the same fight stood there in every run. Each asks one thing of the row she lays, and
+  // turn one is free in each.
+  //
+  // Which blocks are hers: his lamp lights one she keeps off, and a crawler hangs over one she wants a card under. In order: one of the watch who took him, come back for the lamp, with a crawler it drew; then another crawler.
   // 2026-12-22 (the first turn), as asked: "turn one asks one question ... the spear comes on turn two and is seen being
   // lowered on turn one; what comes on turn one with nothing laid is 20 at most on Hard." The Watch's Strike beside the
   // Crawler's Bite was 38, and the players' boards lost most of the room's whole cost there.
-  { key: "a2.mid", id: own("lamp"), slot: "midpoint", foes: ["watch", "crawler"], turnOne: { 0: { opensWith: [actionId("watch_4")] } }, then: ["crawler"], after: true, sends: "crawler", over: "last" },
+  // On Hard a climber comes out of the ravine on turn two, and grabs her past her walls in a turn no card has hit it
+  // (2026-12-23: the lightest room of thirty whole runs, 7 health in 26 meetings, asked for at about 15). Two of them took
+  // 36 in eight fights of those runs' decks, most of it at once on turn two, and she lost two of the eight.
+  { key: "a2.mid", id: own("lamp"), slot: "midpoint", foes: ["watch", "crawler"], turnOne: { 0: { opensWith: [actionId("watch_4")] } }, then: ["crawler"], after: true, hard: ["climber"], sends: "crawler", over: "last" },
+  // How long her row runs unbroken: the eel's Shock grows with every block of it, and the hod-carrier behind her gap drops a
+  // stone on each block she leaves. The eel coils on turn one, and bites on turn two, so her Shock is seen coming to turn
+  // three (2026-12-23): on turn two it met a full row before any wall, up to 47 on Hard, and what the room cost was nothing
+  // or the whole run. On Hard a crawler comes from turn two; a second eel shocked the same row twice.
+  { key: "a2.mid.pack", id: own("mid_pack"), slot: "midpoint", foes: ["hod", "eel"], turnOne: { 1: { opensWith: [actionId("eel_2"), actionId("eel_1")] } }, hard: ["crawler"], sends: "eel" },
+  // Which card strikes whom: one card a Work gets into the shell-beast, and the climber behind it that nothing hits grabs her
+  // past her walls. The one uncoils on turn one and the other sits it out: unlit, its Climb Out beside that was 26 on Hard
+  // with nothing laid. On Hard there are two climbers to reach from turn two, and a hod-carrier's stones where she leaves a gap.
+  { key: "a2.mid.rope", id: own("mid_rope"), slot: "midpoint", foes: ["shell", "climber"], turnOne: { 0: { opensWith: [actionId("shell_4")] }, 1: "waits" }, hard: ["climber", "hod"], sends: "crawler" },
 
   // ---- the pool ----------------------------------------------------------------------------------------------------
   // Together: the shell-beast alone (the probe pack's fight 9).
@@ -147,11 +170,13 @@ export const nameOf = (f: ActTwoFight): string => sceneTwo(f.key).title;
 function caseOf(f: ActTwoFight): CaseDef {
   const course: CourseCaseData = { place: "salt", ...(f.seam === undefined ? {} : { seam: f.seam }), ...(f.over === undefined ? {} : { over: f.over }), ...(f.noHole === undefined ? {} : { noHole: f.noHole }) };
   const noise: NoiseCaseData = { sends: foeIdTwo(f.sends) };
+  // Who else comes on Hard (content/second.ts).
+  const joins = f.hard ?? (f.slot === "elite" ? [f.sends] : f.by === undefined && (f.slot === "cold-open" || f.slot === "pool") ? [f.foes[0]!] : undefined);
   const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: slotsTwo(f.then) as [EnemySlot, ...EnemySlot[]], turn: f.by ?? null, ...(f.after === true ? { afterTurnEnd: true } : {}) }];
   return {
     id: f.id, name: nameOf(f), act: 2, tier: tierOf(f.slot), street: false,
     place: { plate: `bg/case/${f.id}`, mirror: false, ways: [] },
-    opening: f.slot === "boss" ? BOSS_SAYS.mason : null, people: [], enemies: slotsTwo(f.foes, f.turnOne), waves, ...(f.slot === "elite" ? { hardWaves: [second(slotsTwo([f.sends]))] } : {}),
+    opening: f.slot === "boss" ? BOSS_SAYS.mason : null, people: [], enemies: slotsTwo(f.foes, f.turnOne), waves, ...(joins === undefined || joins.length === 0 ? {} : { hardWaves: [second(slotsTwo(joins))] }),
     scene: { name: "The King's Stair", pattern: null },
     // No step: the cleared room passes the case (content/fights.ts).
     beats: [],

@@ -46,6 +46,7 @@ import { placeOfAct } from "./grid.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { SHAKE_CSS, shake, useMoves } from "./refused.tsx";
+import { Crushing, HandedOver, Slot, WaresComeUp, comesUp } from "./stall-moves.tsx";
 import type { DelveObs, Msg, Shape, TradePick } from "./shape.tsx";
 import { CRUSHER_ART, CRUSHER_SPENT_ART, DROP, VALUE, ZONE } from "./shape.tsx";
 import { ROWS } from "./skin/digs.ts";
@@ -56,7 +57,7 @@ import { DeckOut, GoldPrice, TAKE_OUT_WORDS, removalCosts, staysWhy } from "./ta
 import { whyMore } from "./things.tsx";
 import { TRADE, TradePair } from "./trade.tsx";
 import type { Stock } from "./views.tsx";
-import { BAR, CARD, CARD_BUTTON, KeepsakeWare, Leftover, ON_TAG, PAD, PRICE_TAG, Page, SMALL, STOCK_INK, SmallCard, SoldMark, CardForGold, WarePrice, leftOver, pageObs, SMALL_LAYOUT, goneWords, stockLine } from "./views.tsx";
+import { BAR, CARD, CARD_BUTTON, KeepsakeWare, Leftover, ON_TAG, PAD, PRICE_TAG, Page, SMALL, SmallCard, EmptyPlace, CardForGold, WarePrice, leftOver, pageObs, SMALL_LAYOUT, goneWords, stockLine } from "./views.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -445,26 +446,25 @@ export function TradeWare(props: { readonly c: OnSale<FenceView["cards"][number]
   const f = faceOf(shown, uid, props.o);
   const tip = useSaid({ title: f.said.title, line: `${tradeLine(c.slot, props.s.starter)} ${f.said.line}` });
   const costs = lit.key === null || lit.gold === 0 ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: lit.gold, on: [lit.key] });
-  const style: CSSProperties = { position: "relative", display: "block", width: size.w, height: size.h, ...lightOf(props.picked ? "lit" : lit.as, over || props.picked) };
+  const style: CSSProperties = { position: "relative", display: "block", width: size.w, height: size.h };
+  const light = lightOf(props.picked ? "lit" : lit.as, over || props.picked);
   const clear = props.clear === true ? { "data-tip-clear": "" } : {};
-  const face = (
-    <span style={{ display: "block", opacity: c.slot.sold ? STOCK_INK.sold : 1 }}>
-      <SmallCard layout={layout} size={size}>
-        <Card face={faceFor(f.face, names)} w={layout.w} h={layout.h} zone="shop" tips kindWord={false} />
-      </SmallCard>
-    </span>
-  );
   return (
     <span className="col" style={{ alignItems: "center", gap: 4, width: size.w }} data-trade={c.slot.card.card} data-stock={c.slot.sold ? "sold" : undefined} data-lit={lit.as} onPointerEnter={() => props.ask(c.slot.sold ? null : c.slot.card.card)} onPointerLeave={() => props.ask(null)}>
       <Peekable change={c.slot.sold ? undefined : { adds: [shown.card], drops: held === null ? [] : [held.uid] }} card={shown} uid={uid} o={props.o} w={size.w} h={size.h} face={layout}>
         {c.slot.sold ? (
           <span {...tip} {...clear} role="img" aria-label={f.said.title} style={style}>
-            {face}
-            <SoldMark glyph="deck" />
+            <EmptyPlace {...size} />
           </span>
         ) : (
           <UiButton control={TRADE.hers(c.slot.card.card)} label={f.said.title} tip={tip} selected={props.picked} onClick={props.press} attrs={{ "data-drop": target, ...clear }} style={{ ...CARD_BUTTON, ...style }}>
-            {face}
+            <span {...comesUp(over)} style={{ display: "block" }}>
+              <span style={{ display: "block", ...light }}>
+                <SmallCard layout={layout} size={size}>
+                  <Card face={faceFor(f.face, names)} w={layout.w} h={layout.h} zone="shop" tips kindWord={false} />
+                </SmallCard>
+              </span>
+            </span>
           </UiButton>
         )}
       </Peekable>
@@ -478,8 +478,8 @@ export function TradeWare(props: { readonly c: OnSale<FenceView["cards"][number]
 
 /** The crusher's picture, `w` wide: a card going down between its stones, or none once it has had its card. Its price stands on its slab. */
 const crusherSize = (w: number): Size => ({ w, h: Math.round((w * CRUSHER.h) / CRUSHER.w) });
-/** What of the picture the card it took shows in: over the round tops of its stones, and down into the gap between them. */
-const OVER = `polygon(0 0, 100% 0, ${[...OVER_STONES].reverse().map(([x, y]) => `${(100 * x) / CRUSHER.w}% ${100 - (100 * y) / CRUSHER.h}%`).join(", ")})`;
+/** Where the card it took shows: over the round tops of its stones as it comes to them, and down into the gap between them. */
+const OVER = `polygon(-20% -80%, 120% -80%, ${[...OVER_STONES].reverse().map(([x, y]) => `${(100 * x) / CRUSHER.w}% ${100 - (100 * y) / CRUSHER.h}%`).join(", ")})`;
 
 /** The light round the crusher while the card held can go in, on its own outline. */
 const CRUSHER_LIT: CSSProperties = { filter: "drop-shadow(0 0 3px var(--game-lit)) drop-shadow(0 0 12px var(--game-lit))" };
@@ -507,7 +507,10 @@ export function Crusher(props: { readonly s: Stall; readonly held: PackCard | nu
   return (
     <span data-removal={s.removal} data-lit={as} style={{ position: "absolute", left: r.x, top: r.y + r.h - size.h, width: size.w, height: size.h }}>
       <TakeOutPress s={s} tip={tip} label={gone === null ? says.title : `${gone.name} is out of your deck`} open={props.open} style={{ position: "relative", display: "block", width: size.w, height: size.h, transition: EASE, ...(as === "lit" ? (over ? CRUSHER_OVER : CRUSHER_LIT) : as === "dark" ? DARK : s.removal === "short" ? CRUSHER_SHORT : {}) }}>
-        <Art artKey={s.removal === "used" ? CRUSHER_SPENT_ART : CRUSHER_ART} w={size.w} h={size.h} fit="contain" />
+        <span data-crusher="" style={{ display: "block" }}>
+          <Art artKey={s.removal === "used" ? CRUSHER_SPENT_ART : CRUSHER_ART} w={size.w} h={size.h} fit="contain" />
+        </span>
+        <Crushing gone={gone} size={size} />
         {gone !== null && <Crushed card={gone} o={props.o} in={size} />}
       </TakeOutPress>
       <span style={{ position: "absolute", left: 0, right: (size.w * 6) / CRUSHER.w, top: size.h - 14, display: "grid", justifyItems: "center", pointerEvents: "none" }}>
@@ -706,7 +709,7 @@ function Why(props: { readonly text: string }) {
 
 export function Trader(props: Props) {
   const o = pageObs(props.model);
-  const s = o === null ? null : stallOf(o, props.model.legal);
+  const s = o === null ? null : stallOf(o, o.legal);
   if (o === null || s === null) return <Page {...props} region="fence">{null}</Page>;
   return <DeskStall {...props} o={o} s={s} />;
 }
@@ -733,7 +736,10 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
   return (
     <Page {...props} region="fence" body={{ flexDirection: "row", alignItems: "stretch", justifyContent: "flex-end", isolation: "isolate", userSelect: "none" }}>
       <style>{SHAKE_CSS}</style>
+      <WaresComeUp />
       <RoadsideStall place={placeOfAct(o.run.act)} cart={l.cart} />
+      <Slot cart={l.cart} h={props.box.size.h - BAR} />
+      <HandedOver paid={props.model.paid ?? null} o={props.o} />
       <div {...shut} style={{ position: "absolute", inset: 0 }}>
         <div data-zone="shop" {...OFFERS}>
           {s.first.map((c, i) => (

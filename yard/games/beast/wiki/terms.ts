@@ -21,7 +21,7 @@ import { FIELD_NAME } from "../mechanics/cage/field-words.ts";
 import { keptNames } from "../mechanics/cage/ops/giveaway.ts";
 import { statusNames } from "../mechanics/cage/rules.ts";
 import type { CageCardEv, TrophyKey } from "../mechanics/types.ts";
-import { acts, actsNamed, bagFree, bossHeals, bossPays, bossesBefore, cage, cellOf, dare, dareSizes, doorPrice, hardCard, hardMore, hardNerve, hardPays, listedAnd, makersOf, numberWord, readMakes, restHeals, storesOffer } from "./pack.ts";
+import { acts, actsNamed, bagFree, bossHeals, bossPays, bossesBefore, cage, cellOf, dare, dareSizes, doorPrice, guestMakers, hardCard, hardMore, hardNerve, hardPays, listedAnd, numberWord, readMakes, restHeals, storesOffer } from "./pack.ts";
 import { QUESTIONS } from "./questions.ts";
 
 const GAME = "beast";
@@ -376,7 +376,7 @@ export const TROPHY_TERMS: Readonly<Record<TrophyKey, Says>> = {
   pleaser: HYPE,
   stunt_mat: NONE,
   double: { makes: [T.hype], reads: [T.hype] },
-  mixed_bag: NONE,
+  mixed_bag: { makes: [T.block, T.bars, T.hype] },
   boombox: { makes: [T.noise] },
   creepy_doll: CREEP,
   bedtime: CREEP,
@@ -391,7 +391,7 @@ export const TROPHY_TERMS: Readonly<Record<TrophyKey, Says>> = {
   clipboard: NONE,
   night_vision: { makes: [T.bars], reads: [T.creeped] },
   whistle: BARS,
-  laugh_track: { makes: [T.hype], reads: [T.panic] },
+  laugh_track: { makes: [T.fright, T.hype], reads: [T.panic] },
   catch_release: HYPE,
   foam_finger: HYPE,
   velvet_rope: { reads: [T.guest] },
@@ -903,7 +903,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["Special Guests?"],
       short: "In the cage it counts 1 more head for each, at its door, in its cell and in a dare.",
-      page: [`${listedAnd(makersOf("Special Guest"))} make a thing a Special Guest: in the cage it counts 1 more head for each.`],
+      page: [`${listedAnd(guestMakers)} make a thing a Special Guest: in the cage it counts 1 more head for each.`],
       rules: [],
     }),
     // 2026-12-22 (the cards round): the one word for what stays on a thing and shows on its line, and for nothing else.
@@ -1128,7 +1128,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["[Ss]ponsors?"],
       short: "A deal you can take as you start a run on Hard: a gift with a catch, and both last the whole run.",
-      page: ["Win a run on Hard, and sponsors' deals are laid out each time you start one on Hard. You take one or none.", "A deal is a gift with a catch, and both last the whole run.", ...dealsOf(game).map((d) => `${d.name}: ${d.face}`)],
+      page: [`Win a run on Hard, and three sponsors' deals are laid out each time you start one there. Until then, each run on Hard you lose in Act ${game.tunings!.asks!.lostIn} adds one, up to three. You take one or none.`, "A deal is a gift with a catch, and both last the whole run.", ...dealsOf(game).map((d) => `${d.name}: ${d.face}`)],
       rules: [],
     }),
   ],

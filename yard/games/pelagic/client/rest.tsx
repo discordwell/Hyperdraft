@@ -2,7 +2,7 @@
 // (skin/stops/rest.ts, one an act), and its two choices are two places in it: the bed Maren sleeps in, and the yard the gang
 // practises in. Each is lit as the pointer finds it, and has a plate beside it with its word and what it gives.
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 import type { CardView } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Rect, Size, ViewProps } from "../../../packages/shell/src/game.ts";
@@ -15,10 +15,11 @@ import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TERM } from "../content/term-ids.ts";
-import { frame } from "../skin/stops/frame.ts";
+import { den, frame } from "../skin/stops/frame.ts";
 import { RunBar, barHeight } from "./bar.tsx";
-import { faceOf } from "./cards.tsx";
+import { betterThan, faceOf } from "./cards.tsx";
 import { StaysHome } from "./deck.tsx";
+import { Place } from "./place.tsx";
 import type { GlyphName, Model, PgObs, Shape } from "./shape.tsx";
 import { ART, THING, VALUE, pageObs } from "./shape.tsx";
 import { CARD, Foot, MoveOn, STOP_WORDS, StopPage, Title, at, facesFor, isWide, keyWhere, othersOf, stopLayout } from "./stops.tsx";
@@ -43,6 +44,8 @@ const PLACES = {
 const TOP = 130;
 const FOOT = 936;
 
+/** How high the den stands in a page `w` by `h`: the whole of it, or on a page narrower than its bed and yard as much as shows both. */
+const denHigh = (w: number, h: number): number => Math.min(h, Math.round((w * frame.h) / den.w));
 /** A den's two places on this page, each cut to what the window shows of it. */
 export function denLayout(r: { readonly w: number; readonly h: number }) {
   const k = Math.max(r.w / frame.w, r.h / frame.h);
@@ -55,7 +58,9 @@ export function denLayout(r: { readonly w: number; readonly h: number }) {
     const from = Math.max(0, x(p.light[0]));
     return { press, plate: x(p.plate) - left, light: { x: from, w: Math.min(r.w, x(p.light[1])) - from } };
   };
-  return { rest: place(PLACES.rest), practise: place(PLACES.practise) };
+  // Where she lies in her bed (skin/stops/places.ts `sleeper`).
+  const her: CSSProperties = { left: x(380), top: y(380), width: 300 * k, height: 220 * k };
+  return { rest: place(PLACES.rest), practise: place(PLACES.practise), her };
 }
 
 const DRESS = `
@@ -64,6 +69,13 @@ button[data-place]:is(:hover, :focus-visible):not(:disabled) { outline: none; bo
 [data-lights] > [data-light] { opacity: 0; transition: opacity 120ms ease-out; }
 [data-lights]:is(:hover, :focus-visible) > [data-light] { opacity: 1; }
 [data-lights]:is(:hover, :focus-visible) > .plate { background: var(--hot); color: var(--on-hot); border-color: var(--hot); }
+/* A living den has its lights in it (skin/stops/rest.ts), under what moves there. */
+[data-part^="light-"] { opacity: 0; transition: opacity 120ms ease-out; }
+[data-region="rest"]:has([data-control="rest-rest"][data-lights]:is(:hover, :focus-visible)) [data-part="light-sleep"], [data-region="rest"]:has([data-control="rest-practise"]:is(:hover, :focus-visible)) [data-part="light-practise"] { opacity: 1; }
+[data-region="rest"]:has([data-part^="light-"]) [data-light] { display: none; }
+[data-asleep] { opacity: 0; }
+[data-asleep="now"] { opacity: 1; transition: opacity 240ms ease-in; }
+[data-asleep="now"] ~ button :is(.plate, [data-light]) { opacity: 0 !important; transition: opacity 200ms ease-in; }
 @keyframes pelagic-slept { 0%, 45% { opacity: 1; } 100% { opacity: 0; } }
 `;
 
@@ -77,28 +89,31 @@ function Den(props: Props) {
   const study = keyWhere(m.legal, (a) => a.t === "offDuty" && a.what === "study");
   const others = othersOf(m, new Set<string>([rest, study].flatMap((k) => (k === null ? [] : [k]))));
   const l = stopLayout(props.box, o, others.length > 0);
-  const d = denLayout(l.body);
+  // The page's part the den's picture has; what is left under it is the ground.
+  const body: Rect = { ...l.body, h: denHigh(l.body.w, l.body.h) };
+  const d = denLayout(body);
   const art = denArt(o, heal === 0);
   return (
     <>
       <style>{DRESS}</style>
-      <div data-region="rest" style={{ ...at(l.body), overflow: "hidden" }}>
-        <div aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
-          <Art artKey={ART.stop(art)} w={l.body.w} h={l.body.h} />
+      <div data-region="rest" style={{ ...at(l.body), overflow: "hidden", background: den.ground[o.run.act as 1 | 2 | 3] }}>
+        <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: body.w, height: body.h }}>
+          <Place art={ART.stop(art)} w={body.w} h={body.h} level={levelOf(m.shell.settings.motion)} lit />
         </div>
         {/* Made ready here, unseen, for the moment after she lies down (`Slept`). */}
         {heal > 0 && (
-          <div aria-hidden="true" style={{ position: "absolute", inset: 0, opacity: 0, pointerEvents: "none" }}>
-            <Art artKey={ART.stop(`${art}-asleep`)} w={l.body.w} h={l.body.h} />
+          <div aria-hidden="true" data-asleep={m.local.slept === true && o !== m.obs ? "now" : ""} style={{ position: "absolute", left: 0, top: 0, width: body.w, height: body.h, pointerEvents: "none" }}>
+            <Art artKey={ART.stop(`${art}-asleep`)} w={body.w} h={body.h} />
+            <i data-she="" style={{ position: "absolute", ...d.her }} />
           </div>
         )}
         {rest !== null && (
-          <Choice k={rest} at={d.rest} body={l.body} box={props.box} lit={heal > 0 ? `${art}-sleep` : null} glyph="stop-rest" word={STOP_WORDS.rest} tip={STOP_WORDS.restTip(heal)} page={THING.term(TERM.rest)} claim={heal > 0 ? saysAttrs({ what: "gains", of: VALUE.hp, n: heal, on: [rest] }) : {}}>
+          <Choice k={rest} at={d.rest} body={body} box={props.box} lit={heal > 0 ? `${art}-sleep` : null} glyph="stop-rest" word={STOP_WORDS.rest} tip={STOP_WORDS.restTip(heal)} page={THING.term(TERM.rest)} claim={heal > 0 ? saysAttrs({ what: "gains", of: VALUE.hp, n: heal, on: [rest] }) : {}}>
             <Glyph name="health" size={props.box.form === "phone" ? 16 : 20} /> {STOP_WORDS.heal(heal)}
           </Choice>
         )}
         {study !== null && (
-          <Choice k={study} at={d.practise} body={l.body} box={props.box} lit={`${art}-practise`} glyph="practise" word={STOP_WORDS.practise} tip={STOP_WORDS.practiseTip} page={THING.term(TERM.practised)} claim={{}}>
+          <Choice k={study} at={d.practise} body={body} box={props.box} lit={`${art}-practise`} glyph="practise" word={STOP_WORDS.practise} tip={STOP_WORDS.practiseTip} page={THING.term(TERM.practised)} claim={{}}>
             {STOP_WORDS.practiseLine}
           </Choice>
         )}
@@ -166,7 +181,9 @@ export function Slept(props: { readonly m: Model; readonly o: PgObs; readonly bo
   return (
     <div aria-hidden="true" data-region="slept" onAnimationEnd={() => end(true)} style={{ position: "absolute", left: 0, top, width: w, height: h - top, overflow: "hidden", background: "var(--ink)", pointerEvents: "none", opacity: 0, animation: `pelagic-slept ${SLEPT_MS}ms ease-in-out` }}>
       <style>{DRESS}</style>
-      <Art artKey={ART.stop(`${denArt(props.o)}-asleep`)} w={w} h={h - top} />
+      <div style={{ height: denHigh(w, h - top) }}>
+        <Art artKey={ART.stop(`${denArt(props.o)}-asleep`)} w={w} h={denHigh(w, h - top)} />
+      </div>
     </div>
   );
 }
@@ -218,13 +235,13 @@ function Pair(props: { readonly was: CardView; readonly up: CardView; readonly k
   const tips = useForm() !== "phone";
   return (
     <span style={{ display: "inline-flex" }}>
-      <ActionButton actionKey={props.k} tip={tip} style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: 4, minHeight: 0, textTransform: "none" }}>
+      <ActionButton actionKey={props.k} tip={tip} attrs={{ "data-pair": String(props.was.uid) }} style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: 4, minHeight: 0, textTransform: "none" }}>
         <Card face={faceOf(props.was, props.was.uid)} w={props.size.w} h={props.size.h} zone="study" tips={tips} kindWord={false} />
         <span aria-hidden="true" className="display">
           →
         </span>
         <StaysHome uid={props.was.uid} />
-        <Card face={faceOf(props.up, -props.up.uid)} w={props.size.w} h={props.size.h} tips={tips} kindWord={false} />
+        <Card face={betterThan(faceOf(props.up, -props.up.uid), props.was)} w={props.size.w} h={props.size.h} tips={tips} kindWord={false} />
       </ActionButton>
     </span>
   );

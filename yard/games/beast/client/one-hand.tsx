@@ -326,7 +326,12 @@ export function Mores(props: { readonly cage: CageView; readonly turn: CageTurn 
   return <>{signs.map((x) => <Adds key={x.uid} {...x} at={{ ...x.at, y: x.at.y - up(x) * rowUp(phone, x.bed) }} phone={phone} drawn={props.drawn} />)}</>;
 }
 
-/** What he leaves behind by ending the turn now, by END TURN: every sign that is not his as the cage stands. Nothing once all are. `inControl`: small, inside a phone's END TURN, whose own hold is read there. */
+/**
+ * What he leaves behind by ending the turn now, by END TURN: every sign that is not his as the cage stands. Nothing once
+ * all are. `inControl`: small, inside a phone's END TURN, whose own hold is read there. Its words stand in two short
+ * lines beside the signs. Regression (2026-12-23): in one line, over four signs, it was wider than the ends' room, and
+ * the hand's last card cut it off.
+ */
 export function Leaving(props: { readonly room: Room | undefined; readonly inControl?: true }) {
   const left = (props.room?.rungs ?? []).filter((r) => r.now === undefined);
   const small = props.inControl === true;
@@ -334,7 +339,7 @@ export function Leaving(props: { readonly room: Room | undefined; readonly inCon
   if (left.length === 0) return null;
   return (
     <span {...(small ? {} : tip)} data-leaving={left.length} role="img" aria-label={`You leave behind: ${left.map((r) => rungPays(r)).join("; ")}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: small ? 11 : 16, lineHeight: 1, whiteSpace: "nowrap", flex: "none" }}>
-      {!small && "YOU LEAVE"}
+      {!small && <span style={{ width: "min-content", whiteSpace: "normal", textAlign: "right", fontSize: 13 }}>YOU LEAVE</span>}
       <span style={{ ...PAPER, borderWidth: 0, gap: small ? 3 : 6, padding: small ? "1px 3px" : "2px 6px" }}>
         {left.map((r, i) => <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}><Pays r={r} size={small ? 13 : 22} plain /></span>)}
       </span>

@@ -87,7 +87,7 @@ Curtains|cash in the Bleeding
 Pick the Lock|free card, two if Paired
 Inside Man|Block, and free if Paired
 Sleeve Card|kept until the crowd swings
-Jimmy|take back what you pitched last turn
+Jimmy|take back what you pitched last turn, and pitch one more
 Palm a Card|put two back, draw three
 Pass the Hat|Block for each Paired card held
 Two Fingers|energy for a drink, more if Paired

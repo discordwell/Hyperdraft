@@ -14,16 +14,22 @@ Each asks for something that would be wrong in an ordinary hunt. Twelve do it by
 | 1, plain | From Underneath | Snake Mackerel | Every other turn it dives, and nothing strikes you. | everyone out, then everyone in | none |
 | 1, hard | Mind the Tail | Thresher | When its tail is up, your strikers stay tapped next turn. | everyone home while the tail is up, everyone out while it is not | F |
 | 1, hard | The Closing Ring | Humpback | Each turn its ring takes one of your places, down to three. | grow few, cast few | E |
-| 2, plain | Don't Wake It | Hooded Seal | It sleeps until turn 5, or a hit of 3 or more. | hold back, then one great blow | C, A |
+| 2, plain | Don't Wake It | Hooded Seal | Asleep, it puts on 18 health a turn until something wakes it. | wake it now, or grow one turn more | C, A |
+| 2, first | A Little Lamp | Dragonfish | Each cloud you ink lights a lamp that strikes you next turn. | what a cloud is worth to you | U |
 | 2, plain | A Sea Serpent | Oarfish | Each hit on it takes 4 health at most. | many strikes, not big ones | C |
-| 2, plain | Round Holes | Cookiecutters | Cookiecutters bite your biggest, not you, and the holes never close. | who is worth a guard | H |
-| 2, plain | One Long Run | Blackfish | It tires: each turn its strikes are weaker. | bodies first, then no hurry | none |
+| 2, plain | Round Holes | Cookiecutters | The small ones bite your biggest, and the holes never close. | who is worth a guard | H |
+| 2, first | Teeth That Don't Fit | Daggertooth | However many strike it, each takes that much damage. | how many to send | K |
+| 2, hard | The Long Arms | The Long Arms | It takes 20 damage a turn at most, then jets away. | just enough, and the rest on guard | L |
+| 2, first | Cold Squid | Cold Squid | It eats its own dead, and strikes once more for each. | whom to let live | I |
+| 2, plain | One Long Run | Blackfish | Each turn it tires. On turn 5 it runs again. | guard, strike, guard, strike | none |
+| 2, hard | Fangtooth | Fangtooth | Its strikes are 1 stronger for each of your followers. | how many you can afford to have there | T |
+| 2, hard | A Red Light | Stoplight Loosejaw | While two Lightfish shine, nothing you do can find it. | put the lights out before anything else | S |
 | 2, hard | How Much Bigger? | Swallower | It swallows your biggest. Once it holds 15 toughness, you win. | who is your biggest when it opens its mouth | B |
-| 2, hard | Somebody's Inside | Pram Bug | What it sinks joins it as a 3/3 Pram. | give no small body away | D |
+| 2, hard | Somebody's Inside | Pram Bug | Each turn it makes your smallest its Pram, until it has two. | who is your smallest as the turn ends | D |
 | 3, plain | They Can Smell It | Rattails | Its strikes are 1 stronger for each food in the fall. | eat to guard yourself | G |
 | 3, plain | Something in the Mud | Deep-Sea Lizardfish | Your strikers cannot find it, but your guards hit it back. | attack by guarding | C |
-| 3, plain | They're Not Waving | Hairy Crab | Its Wavers strike every turn, and then grow 1. | the kin first, at once | none |
-| 3, plain | It's Carrying Something | Carrier Crab | Its Sponge blocks your biggest striker that cannot sink it. | many of one size, or one past 9; and be ready for the turn it has none | J |
+| 3, plain | They're Not Waving | Hairy Crab | Each Waver that stands takes 2 off every hit on it. | the kin first, before one blow at the crab | M |
+| 3, plain | It's Carrying Something | Carrier Crab | It holds its Sponge out before your biggest striker, whoever that is. | whom to spend on it, and be ready for the turn it has none | J |
 | 3, hard | Eleven Arms | Brisinga | It strikes once more for each of yours that strikes. | send only who is worth an arm | A |
 | 3, hard | One Breath | Goosebeak | After turn 7 it must go up for air, and you win. | last seven turns | B |
 | 3, hard | Four Ribbons | Phantom Jelly | Each turn one more of its four arms comes down. | which body for which arm | none |
@@ -32,10 +38,10 @@ Each asks for something that would be wrong in an ordinary hunt. Twelve do it by
 
 0. **The shape, once.** A hunter's own rule stands as data beside its `turns` in `content/foes.ts`, with its sentence. One place in `mechanics/fall/` reads it, at the moments a rule can speak: its turn is drawn and the hunt's turn begins (`drawHunt`, `huntBegins`), it is hit (`foeTakes`), a guard has met its strike (`meets`), it has eaten (`eats`), her turn starts (`turn.ts`). `foesCheck`, the words, the view, `wiki/foes.ts` and `value.ts` (which reads only the printed turns, so the players' search misjudges a rule it is not told) learn each word as it comes. In the same step, for content: a quiet turn for a hunter, with a plain word of its own (Wait says "so it can block in your next turn", which is not true of a hunter); several kin on one turn; kin that Grow; names for five strikes and more.
 1. **Act 1.** Word A, a count picks which form of its turn stands: the Barracudinas, by health left. Word B, it goes away and the hunt is won: the Tiger Shark, by food eaten. Word F, a stun for those that struck: the Thresher. Word E, places on her floor that change by turn: the Humpback.
-2. **Act 2.** Word C, what a hit does to it: the Oarfish (a cap) and the Hooded Seal (it wakes, and A picks the form). B again after a swallow: the Swallower, by toughness held. Word D, what it sinks joins its side: the Pram Bug.
+2. **Act 2.** Word C, what a hit does to it: the Oarfish (a cap) and the Hooded Seal (it wakes, and A picks the form). B again after a swallow: the Swallower, by toughness held. Word D, one of hers joins its side: the Pram Bug.
 3. **Act 3.** A again, by her strikers: the Brisinga, which needs the shown strikes to read her orders. B again, by the turn: the Goosebeak. C the other way round: the Lizardfish. Word G, strikes made stronger by a count: the Rattails, put on as growth and taken off again.
 
-Since then, H and I: what a kin's strike does that nobody met (the Cookiecutters), and kin that eat before hers do (the Cold Squid). And J: a kin that comes back once it is gone (the Carrier Crab).
+Since then, H and I: what a kin's strike does that nobody met (the Cookiecutters), and a hunter that eats its own dead and strikes the more (the Cold Squid; until 23 December its Squids ate before hers did). And J: a kin that comes back once it is gone (the Carrier Crab). K, L, S and T are Act 2's of 23 December: a cut for whoever strikes it (the Daggertooth), only so much a turn (the Long Arms), kin that hide it (the Loosejaw), and strikes made stronger by how many of hers there are (the Fangtooth). M, N and O: kin that take from every hit (the Hairy Crab), health back for what it sinks (The One That Hasn't Eaten), and a shell that shuts on the turn after a hit (the Giant Isopod). P, Q and R: a body that only the strong reach, higher each turn (Long Legs), guards that stay tapped (the Frozen Squid), and strikers at half their power until they eat (the Hagfish Knot). U: what she inks with strikes back a turn later (the Dragonfish).
 
 Free of the engine: Gannets, Snake Mackerel, Blackfish, Hairy Crab, Phantom Jelly. The two that have a quiet turn wait for step 0.
 
@@ -168,66 +174,71 @@ What a turn asks was seen by hand on Hard: to wake the Seal, or feed the floor o
 
 **Mended on 23 December, after a model that had not seen the design played all eight by hand.** A Cracked Stone woke the Seal on turn 1 with its 1 damage, before she had done anything: now it sleeps through any hit under 3, and strikes for 2 or 3 more once it is awake, since it wakes later. The Cookiecutters were a plain hunt with a crowd in it: they have a rule now, and come two at a time on turns 3, 4 and 5. The Cold Squid, the act's dullest old hunt, has a rule too (its section is the last of this act). The Oarfish cost our playing models 20 health and ended runs: one strike of each turn is 1 less, and it frenzies on turn 7, since a deck of few big bodies needs that long for nine hits. The Swallower's plate says that its floating away is a win. The Pram Bug's kin is a Pram, since a Barrel Shrimp is one of hers. By the searching bot on Hard, drafted decks and finished ones: Seal 6.1, Oarfish 4.0 (8.8 before), Cookiecutters 6.8, Cold Squid 6.0 health.
 
+**Harder on the evening of 23 December.** Four careful players won four whole runs by hand on Hard, and their hunts of this act died on turn 3 or 4, before a rule had worked. Against the decks they had (`hand-2.1` to `hand-2.4`, players/run-decks.json) an ordinary hunt now lives to turn 5 or 6 and a hard one to turn 6 or 7, and it does so by what it asks on turns 2 and 3 before it does so by its health.
+
+**Mended in the night of 23 December.** Two careful players met every hunt of this act by hand with the strongest decks and won all 24, most of them for nothing. A rule that stood on small kin died with one inking of Heat, and she inks every turn. So: *A Little Lamp* has a rule now, and it is about the ink; the Cold Squid's rule feeds on its dead; the Pram Bug takes somebody whatever she guards; nothing at all finds the Loosejaw behind its lights; the Seal is worth more for each turn it is let sleep. What a hunt does once every foe has acted (the Seal's 18, the Pram) is played by END TURN's forecast like everything else, so it is seen before.
+
 ### Don't Wake It (`a2-seal`, plain)
 
-**Hooded Seal**, health 68, family eye. **It sleeps until turn 5, or a hit of 3 or more.**
+**Hooded Seal**, health 60, family eye. **Asleep, it puts on 18 health a turn until something wakes it.**
 
 A hooded seal can dive deeper than a kilometre, and on some dives it stops swimming and only drifts down, which is thought to be how it rests. A male in a temper blows a red balloon out of one nostril.
 
 - **Kin.** One Little Light (2/3, as today) on each of turns 1, 2 and 3.
-- **Turns.** Asleep: rest. From the turn it wakes, that turn too: heavy(16), light(8) / light(10), light(8), light(5) / heavy(17), light(8) / light(11), light(9), light(5). These numbers are what lands; it never grew. Woken on turn 1 it still does nothing on turn 1, and turn 2 is its first waking turn.
-- **Frenzy.** From turn 8: light(10), heavy(15), light(5); grows 1.
-- **What it asks.** She holds everything back, feeds it, and wakes the seal with one great blow; until then only the Little Lights strike, for 2 each. Turn 4: her six strikers would do 30, and it wakes and 26 comes back (16, 8 and a Light's 2). If four of them eat 8 food instead, all six strike for 38 on turn 5, as it wakes by itself.
-- **Who shines.** Lifts Vent, Gulp and every slow deck, which gets its time. Whoever hits for 1 or 2 may scratch at it all the while it sleeps: fry, thorns, small Sting, the 1 of a Heat ink. A fast deck of big bodies has nothing to hit but the Lights without paying for it.
-- **What is seen.** It hangs nose down, eyes shut, sinking like a leaf, and has no strike on the board. Tell one follower to strike it and the forecast shows its eye open and its strikes with their numbers; take the order back and it sleeps again. Awake, a red balloon stands out of its nose.
+- **The rule.** It sleeps until a hit takes 3 or more of its health, or until turn 5. Each turn it sleeps through puts 18 on it, its most health with it.
+- **Turns.** Asleep: rest. From the turn it wakes, that turn too: heavy(16), light(9), light(5) / light(10), light(8), light(6) / heavy(17), light(10), light(5) / light(11), light(9), light(6). These numbers are what lands; it never grew. Woken on turn 1 it still does nothing on turn 1, and turn 2 is its first waking turn.
+- **Frenzy.** From turn 8: light(11), heavy(15), light(6); grows 1.
+- **What it asks.** When. It is worth 60 on turn 1, 78 on turn 2, 96 on turn 3 and 114 on turn 4, and it strikes for 30 a turn from the moment it wakes. A floor that puts on more than 18 a turn's worth of power should wait and wake it with one great blow; one that does not should wake it at once. In an ordinary hunt a turn without a strike is a turn lost.
+- **Who shines.** Lifts Vent, Gulp and every deck that grows faster than the seal does. Whoever hits for 1 or 2 may scratch at it all the while it sleeps: fry, thorns, small Sting, the 1 of a Heat ink.
+- **What is seen.** It hangs nose down, eyes shut, sinking like a leaf, and has no strike on the board. Its health says 60 -> 78 before END TURN, and with each turn slept through it is bigger. Tell one follower to strike it and the forecast shows its eye open and its strikes with their numbers; take the order back and it sleeps again. Awake, a red balloon stands out of its nose.
 - **Figure.** A long grey seal with black blotches, thick in the middle, small flippers. Two states that must be told apart at a glance: asleep, nose down, eyes shut, turning slowly as it sinks, all grey; awake, upright, mouth open, a red balloon as big as its head out of one nostril. idle and coil in each state; strike: lunges from the chest, balloon swinging. hit, asleep: the eyes snap open.
 - **Engine.** Words A and C together: it is asleep or awake, which foeTakes (the one place that hurts a foe) or turn 5 changes, and that picks the form of its turn. Its waking turns are counted from the turn it woke. The form is picked again as the hunt's turn begins, so that this turn's blow wakes it in time to strike back; never before turn 2.
-- **In the tries.** Cost 4.0, 6.6 turns.
+- **By hand.** Hard, 80 health: two finished decks won on turn 4. One woke it at once and lost 6; the other let it sleep to 96, woke it with a blow of 46 and lost 14.
 
 ### A Sea Serpent (`a2-oarfish`, plain)
 
-**Oarfish**, health 36, family eye. **Each hit on it takes 4 health at most.**
+**Oarfish**, health 44, family eye. **Each hit on it takes 4 health at most.**
 
 The oarfish is the longest fish that has bones, a silver ribbon of up to eleven metres with a red crest, and many a sailor's sea serpent may have been one. Nearly every big one ever found had lost the end of its tail, and had lived on without it.
 
 - **Kin.** None.
-- **Turns.** grow(1) / light(6), light(3) / heavy(10), light(4) / light(7), light(4) / heavy(11), light(4) / light(7), light(5)
-- **Frenzy.** From turn 7: light(7), heavy(10); grows 1.
-- **What it asks.** She counts strikers and not their strength: it takes nine hits, however big. Turn 5, it has 17: Sea Cucumber 6/8, Herring Ball 2/5 and Coelacanth 7/6 strike with 15 and take 10 (4, 2 and 4). So the food goes to the Ball, whose 2 can still become 4, and the Coelacanth, worth no more than a 4/4 on the attack, is the one to stand in front of the 11.
+- **Turns.** grow(1) / light(7), light(4) / heavy(11), light(6) / light(8), light(6) / heavy(12), light(6) / light(8), light(7)
+- **Frenzy.** From turn 7: light(8), heavy(11); grows 1.
+- **What it asks.** She counts strikers and not their strength: it takes eleven hits, however big. Turn 5, it has 17: Sea Cucumber 6/8, Herring Ball 2/5 and Coelacanth 7/6 strike with 15 and take 10 (4, 2 and 4). So the food goes to the Ball, whose 2 can still become 4, and the Coelacanth, worth no more than a 4/4 on the attack, is the one to stand in front of the 13.
 - **Who shines.** Lifts Shoal, followers that strike two or three times, thorns and tricks: each is a hit of its own. The Big One's strike is worth 4, so it stands guard and shares its food out; a great heap of Sting is one hit a turn.
-- **What is seen.** A silver ribbon across the whole water, marked off in nine bands, and nine marks on its health bar. A hit breaks off one band at most, which drifts away still shining, however hard the blow.
+- **What is seen.** A silver ribbon across the whole water, marked off in bands, and eleven marks on its health bar. A hit breaks off one band at most, which drifts away still shining, however hard the blow.
 - **Figure.** A flat silver ribbon hung across the picture in a long S, a red fin rippling all along its back, a red crest standing up on a small blunt head at the left, the tail end at the right. Nine bands with a dark seam between them, each a part: they go from the tail end, so that it gets shorter and the head never changes. idle: one wave runs down the fin. strike: the front third whips forward. hit: a band snaps off and turns over as it sinks. It is the longest and thinnest hunter there is.
 - **Engine.** Word C, what a hit does to it: a cap in foeTakes, so that strikes, tricks, Sting and ink all meet it.
 - **In the tries.** Cost 3.8, 5.9 turns.
 
 ### Round Holes (`a2-cookies`, plain)
 
-**Cookiecutters**, health 50, family teeth. **Cookiecutters bite your biggest, not you, and the holes never close.**
+**Cookiecutters**, health 62, family teeth. **The small ones bite your biggest, and the holes never close.**
 
 A cookiecutter shark is no longer than your forearm; it sucks itself on to something far bigger, turns, and takes out a plug as round as if a cutter had done it. In the 1970s they bit holes in the rubber noses of American submarines, and the boats had to go in for repair.
 
-- **Kin.** Two Cookiecutters on each of turns 3, 4 and 5. New kind, Cookiecutter: 2/1, family teeth, its round is strike, strike.
-- **The rule.** A Cookiecutter's strike that nobody guards leaves Maren alone and lands on her biggest, as that one stands then, wherever it is put: it loses that much toughness for the rest of the fight. A guard stops the bite and hits back, and keeps the hole that was meant for the other. With nobody on her floor they bite her.
-- **Turns.** grow(1) / light(6) / light(5) / heavy(9), light(3) / light(6), light(3)
-- **Frenzy.** From turn 6: light(6), heavy(9); grows 1.
-- **What it asks.** Who is worth a guard. Turn 3 shows 2 and 2 at a Wreckfish 7/7: left alone it ends the turn 7/3, and two more come. A Rockfish in front of one kills it and is gone; the Wreckfish itself can stand there and bite back, and then it does not strike. Hurting her health is the hunter's work alone, so every guard given to a small shark is one that does not stand in front of the 10.
-- **Who shines.** Lifts whoever has something small to spare, fry and ghosts, and every deck whose strength lies in many: a hole in a 2/2 is a small loss. The Big One has everything to lose. One inking of Heat still sinks a pair, and there are three pairs, and the third inking takes three cards.
-- **What is seen.** Pairs of green lights far down in the dark, a pair for each turn to come. The current of each small shark runs as far as a guard could stop it, and turns off there to whom it will bite, who wears a pale round where each hole will be, and says 7/7 -> 7/3. The holes stay in its picture.
+- **Kin.** Two Cookiecutters on each of turns 1 to 5. New kind, Cookiecutter: 2/4, family teeth, its round is strike, strike.
+- **The rule.** A Cookiecutter's strike that nobody guards leaves Maren alone and lands on her biggest, as that one stands then, wherever it is put: it loses that much power and that much toughness for the rest of the fight. A guard stops the bite and hits back, and keeps the hole that was meant for the other. With nobody on her floor they bite her.
+- **Turns.** grow(1) / light(7), light(4) / heavy(11), light(5) / light(8), light(6) / heavy(12), light(6)
+- **Frenzy.** From turn 6: light(9), heavy(10); grows 1.
+- **What it asks.** Who is worth a guard. Turn 3 shows 2 and 2 at a Wreckfish 7/7: left alone it ends the turn 3/3, and two more come. A Rockfish in front of one kills it and is gone; the Wreckfish itself can stand there and bite back, and then it does not strike. Hurting her health is the hunter's work alone, so every guard given to a small shark is one that does not stand in front of the 10.
+- **Who shines.** Lifts whoever has something small to spare, fry and ghosts, and every deck whose strength lies in many: a hole in a 2/2 is a small loss. The Big One has everything to lose. No one inking of Heat sinks a pair, and there are five pairs.
+- **What is seen.** Pairs of green lights far down in the dark, a pair for each turn to come. The current of each small shark runs as far as a guard could stop it, and turns off there to whom it will bite, who wears a pale round where each hole will be, and says 7/7 -> 3/3. The holes stay in its picture.
 - **Figure.** The hunter is the biggest of them: a cigar-brown shark, short blunt snout, one very large green eye, a dark collar behind the head, a pale green glow along the belly that stops at the collar, round lips. The kin, Cookiecutter: the same at a third of the size and thinner, its mouth always a perfect round with a saw of teeth below. It needs a far form, only a pair of green points, for turns 1 and 2. strike: darts, sticks, spins once about itself, drops off.
-- **Engine.** Word H: a strike of the hunter's kin that met no guard lands on her biggest (block.ts `bites`), and toughness lost so is kept apart from damage (`Follower.holes`).
-- **By hand.** Hard, 80 health: a finished deck won on turn 6 and lost 24, 11 of it on a last turn without a guard.
+- **Engine.** Word H: a strike of the hunter's kin that met no guard lands on her biggest (block.ts `bites`), and what is lost so is kept apart from damage (`Follower.holes`).
+- **By hand.** Hard, 80 health: two finished decks won on turns 4 and 5 and lost 11 and 7, and carried the holes to the end.
 
 ### One Long Run (`a2-blackfish`, plain)
 
-**Blackfish**, health 54, family teeth. **It tires: each turn its strikes are weaker.**
+**Blackfish**, health 62, family teeth. **Each turn it tires. On turn 5 it runs again.**
 
 Blackfish is the sailors' old name for the pilot whale, which sprints down through the dark at up to nine metres a second after something big. The people who measured it called them the cheetahs of the deep sea: one long run, and then there is no breath for another.
 
 - **Kin.** None.
-- **Turns.** rest / light(13), light(6) / light(11), light(5) / light(9), light(4) / light(7), light(3) / light(5), light(2) / light(3), light(2) / light(2) / light(1). These numbers are what lands; it does not grow on turn 1.
-- **Frenzy.** From turn 10, when it has its breath again: light(13), light(6); grows 1.
-- **What it asks.** She puts bodies down on turns 1 and 2 before anything else, gives them up without regret, and then takes her time. Turn 3 shows 11 and 5 to two Coelacanths 7/6. In an ordinary hunt they strike, for 14, and she takes 16. Here they guard, one sinks and 4 gets through, because turn 4 brings 13, turn 5 10 and turn 7 only 4: every turn she lasts makes the next one cheaper.
-- **Who shines.** Lifts Bones and cheap bodies, ghosts, walls, and every slow deck once turn 4 is past. Hard for whoever has nothing on the floor on turn 2: it strikes for 19 then.
+- **Turns.** rest / light(13), light(6) / light(10), light(5) / light(5), light(3) / light(15), light(8) / light(12), light(6) / light(6), light(4). These numbers are what lands; it does not grow on turn 1.
+- **Frenzy.** From turn 8, a third run: light(15), light(8); grows 1.
+- **What it asks.** When to strike. She puts bodies down on turns 1 and 2 before anything else and gives them up without regret; turn 4 is the one to strike with all of them, for 5 and 3 come back; and on turn 5, when an ordinary hunt is won by striking once more, 15 and 8 come at whoever has nobody at home. As it was at first, it tired once and for good, and after turn 4 there was nothing left to decide.
+- **Who shines.** Lifts Bones and cheap bodies, ghosts, walls, and every slow deck, which has turns 4 and 7 to itself. Hard for whoever has nothing on the floor on turn 2: it strikes for 19 then.
 - **What is seen.** It comes in out of the dark in one long straight line, and the trail of bubbles behind it is shorter each turn, like the numbers of its strikes.
 - **Figure.** A long black body with a round bulging forehead, no beak, a low hooked fin and a pale anchor-shaped mark on the throat. idle on turn 1: small and far off, coming head on. strike: stretched out flat, it crosses the picture from right to left with a white trail behind. Three steps of tiredness: a long trail and a level body; half the trail; no trail, tail hanging, mouth open. hit: the head jerks up.
 - **Engine.** Nothing, once a hunter can have a quiet turn (its turn 1).
@@ -235,67 +246,164 @@ Blackfish is the sailors' old name for the pilot whale, which sprints down throu
 
 ### How Much Bigger? (`a2-swallower`, hard)
 
-**Swallower**, health 80, family jaws. **It swallows your biggest. Once it holds 15 toughness, you win.**
+**Swallower**, health 76, family jaws. **It swallows your biggest. Once it holds 15 toughness, you win.**
 
 The black swallower takes fish twice as long as itself into a belly that stretches until you can see through it; one of 19 centimetres was found with a snake mackerel of 86 in it. A meal that big can go bad before it is digested, and the gas floats the swallower up to the top, dead.
 
 - **Kin.** None.
-- **Turns.** grow(1) / light(6), light(4) / swallow, heavy(11), light(4) / light(7), light(5) / swallow, heavy(12), light(5) / light(8), heavy(9). swallow is new and comes before the strikes: it takes her biggest off the floor as it stands. That one has not sunk, leaves no food, and is back when the fight ends.
-- **Frenzy.** From turn 7: swallow, light(8), heavy(10); grows 1.
-- **What it asks.** She chooses who is biggest when the mouth opens, and never leaves the guard that matters to that one. Turn 5: it holds 5 and shows a swallow, 13 and 6, and she has Bosun 3/4 and a new Rockfish 2/2. If Bosun is to guard the 13, he is swallowed first and all 13 lands. If he strikes, he does his 3 and then goes in (it holds 9), and the Rockfish stops the 13. Fed on purpose it is gone on turn 7: 5, 4 and one body of 6 make 15.
+- **Turns.** grow(1) / light(6), light(4), light(2) / swallow, heavy(11), light(4) / light(7), light(5), light(2) / swallow, heavy(11), light(5) / light(8), heavy(9). swallow is new and comes before the strikes: it takes her biggest off the floor as it stands. That one has not sunk, leaves no food, and is back when the fight ends.
+- **Frenzy.** From turn 7: swallow, light(8), heavy(9); grows 1.
+- **What it asks.** She chooses who is biggest when the mouth opens, and never leaves the guard that matters to that one. Turn 5: it holds 5 and shows a swallow, 12 and 6, and she has Bosun 3/4 and a new Rockfish 2/2. If Bosun is to guard the 12, he is swallowed first and all 12 lands. If he strikes, he does his 3 and then goes in (it holds 9), and the Rockfish stops the 12. Fed on purpose it is gone on turn 5: a body of 6 and one of 9 make 15.
 - **Who shines.** Lifts Shoal, whose biggest is a small loss, and Rise and Jet Away: the big one is in the hand when the mouth opens. The Big One has to think, for its one body goes in on turn 3; or it feeds the fish until it floats.
-- **What is seen.** A small black fish over a belly that you can see through, and whoever it has swallowed sits in there and looks out. The belly says 5 of 15. Too full, it turns over and floats up, belly first.
+- **What is seen.** A small black fish over a belly that you can see through, and whoever it has swallowed sits in there and looks out. The belly says 5 of 15, and its plate on which turn it swallows next. Too full, it turns over and floats up, belly first.
 - **Figure.** A small black fish, all lower jaw, hung over a round clear belly four times its size with veins across it. The belly is a part that grows in five steps, and up to three dark shapes of swallowed followers show inside it, each with an open eye. idle: the fish hardly moves, the belly swings. reach: the jaw unhooks and opens wider than the head. strike: snaps, the belly lagging behind. Leaving: rolls over and rises belly up. Her own Black Swallower is drawn with one long fish curled in its belly; here it is the several faces looking out, and the open jaw in front, that tell the two apart.
 - **Engine.** Word B again, with a swallow before it: the first thing the hunter does on that turn is to take her biggest off the floor. It sets off nothing that hears a sinking, adds its toughness to what the hunter holds, and a guard that is swallowed guards nothing. At 15 the hunter goes away and the hunt is won. In bible/story.ts this page is a plain fight and has to become a hard one.
 - **In the tries.** Cost 8.7, 5.5 turns.
 
 ### Somebody's Inside (`a2-phronima`, hard)
 
-**Pram Bug**, health 68, family slime. **What it sinks joins it as a 3/3 Pram.**
+**Pram Bug**, health 74, family slime. **Each turn it makes your smallest its Pram, until it has two.**
 
 The pram bug is a clear shrimp-like thing no bigger than the end of your thumb, which hollows out a jelly, moves in, and pushes its young about in the barrel. People like to say that the monster in the film Alien was drawn from it.
 
-- **Kin.** None at first; what the hunter sinks comes over to it. New kind, Pram: 3/3, family slime, its round is strike, wait.
-- **Turns.** grow(1) / light(4), light(2) / heavy(9), light(2) / light(5), light(2) / heavy(10), light(2) / light(5), heavy(7)
-- **Frenzy.** From turn 7: light(5), heavy(9); grows 1.
-- **What it asks.** She stops giving small bodies away. Turn 4 shows 6 and 4 to Rockfish 5/5, Wreckfish 5/5 and two ghosts 0/3. In any other hunt a ghost stands in front of the 6; here it stops 4 of it, sinks and is a Pram that strikes for 3 every other turn. The Wreckfish in front of the 4 lives and gives it nothing. So the thick one guards, the Rockfish strikes, and the 6 is let through.
-- **Who shines.** Lifts a big guard that lives, walls, Rise (who leaves has not sunk) and Heat ink, 3 to every kin, which clears the Prams. Bones and Shoal think: their cheap dead are its army.
-- **What is seen.** What it sinks turns clear as glass where it lay, drifts across the water and stands up on the other side as a Pram in the same outline, with two red eyes inside.
+- **Kin.** One Pram on turn 1, which was somebody before you came. New kind, Pram: 3/3, family slime, its round is strike, wait.
+- **The rule.** From turn 2, once every foe has acted, it takes her smallest that has lived through the turn: that one sinks, leaves its food, and stands across the water as a Pram. While two Prams stand it takes nobody.
+- **Turns.** grow(1) / light(5), light(4) / light(8), light(4) / light(6), light(5), light(2) / light(9), light(5) / light(7), light(6), light(2)
+- **Frenzy.** From turn 7: light(8), heavy(8); grows 1.
+- **What it asks.** Who is her smallest as the turn ends, and whether a Pram is better left alive. In an ordinary hunt a kin that strikes for 3 every other turn is sunk on sight; here a third is made of hers the moment one of two is gone. So she keeps a fry or a ghost by to be taken, spends the smallest on guard so that it is not there to take, or leaves two Prams standing and guards against them.
+- **Who shines.** Lifts whoever has a fry to spare, ghosts, and guards that are meant to sink. Whoever has three big bodies pays with one of them. Heat ink still clears the Prams, and each cleared one costs her another of hers.
+- **What is seen.** Its hook hangs over the water from the first turn on, and stops over whoever it will take by the orders as they stand; put another there who is smaller and it swings over to that one. As the turn ends it closes, the one it has turns clear as glass, drifts across and stands up on the other side in the same outline, with two red eyes inside.
 - **Figure.** A clear glassy shrimp, bent like a comma, nearly all of its head two huge dark red eyes, sitting in the mouth of a clear barrel that it holds with its claws; small red dots, its young, along the barrel's inside. idle: the barrel turns slowly. strike: it leans out of the barrel with two long claws. hit: pulls itself back in. The kin, Pram: a clear empty shell, wide as a fist beside the hunter, in the rough outline of a fish or a shrimp, with two red eyes in it and nothing else. It must read as hollow: rim light, dark middle.
-- **Engine.** Word D: a follower that sinks under the hunter's own strike joins its side as a kin. Asked where a guard has met its strike (meets in block.ts), six kin at most. The follower leaves its food as ever. The Pram does nothing until the hunt's next turn, but it can block in her turn before that.
-- **In the tries.** Cost 15.7, 6.3 turns.
+- **Engine.** Word D, `barrels`: at a moment of its own, `done`, once every foe has acted and before the turn is over (core hook `foesDone`), so that the forecast plays it. Until the night of 23 December a strike that reached Maren took the smallest; two players in two let nothing through, or let a fry through, and never saw a Pram.
+- **By hand.** Hard, 80 health: one finished deck won on turn 7 and lost 21; one that inks three ghosts a turn won on turn 6 and lost nothing.
 
 ### Cold Squid (`a2-first-cold`, one of the first)
 
-**Cold Squid**, health 51, family flashes. **Its Squids eat before your followers do.**
+**Cold Squid**, health 58, family flashes. **It eats its own dead, and strikes once more for each.**
 
-Squid grow faster than nearly anything else in the sea, and many eat a tenth of their own weight in a day. They are quick, they hunt in packs, and what sinks past a pack does not get far. These came down after Carmine and have had little.
+Squid grow faster than nearly anything else in the sea, and many eat a tenth of their own weight in a day. They are quick, they hunt in packs, and what sinks past a pack does not get far. And they eat each other: of the deep kinds that were filmed with a meal in their arms, about two in five were eating one of their own.
 
-- **Kin.** One Squid (2/3) on each of turns 1, 2, 3 and 4. In this act its round is eat 2, strike: with no food down it strikes at once.
-- **The rule.** The Squids that show Eat go for the food as she ends her turn, before any of hers eats or strikes, in the order they came. What sinks after that lies there for the turn after.
-- **Turns.** grow(1) / light(4), light(2) / heavy(8), light(2) / light(5), light(2) / heavy(9), light(2)
-- **Frenzy.** From turn 6: light(4), light(2), heavy(7); grows 1.
-- **What it asks.** What lies in the fall as her turn ends is theirs before it is hers. Each Squid eats on one turn and strikes on the next, so she counts who eats now: drop food on the turn they strike, and let guards sink on the turn before that and not after it. A Squid that has eaten is tapped, so the turns they feed are the turns to strike the hunter.
-- **Who shines.** Lifts whoever uses food in her own turn, Vent and Act, and whoever needs none. A deck that lives on what its own dead leave feeds them: two Squids that eat twice are 6/7.
-- **What is seen.** The food that they will have lies in their arms before END TURN, and what is left for hers lies on the ground; each says what it will be, 2/3 -> 4/5.
-- **Engine.** Word I, `races`: the kin that show Eat eat at a moment of their own, before her eaters (round.ts `setOut`), and do not again in the hunt's turn.
-- **By hand.** Hard, 80 health: a finished deck won on turn 6 and lost 17. A drafted deck of eaters whose guards sank on the turn before the Squids fed was losing on turn 7, with two of them 8/9.
+- **Kin.** Two Squids (2/3) on turn 1, one on turn 3 and one on turn 4. In this act its round is strike, eat 2.
+- **The rule.** A Squid that sinks, by whatever hand, is eaten: it leaves no food, and from then on the Cold Squid strikes once more every turn, a light strike of 2 and what it has grown.
+- **Turns.** grow(1) / light(5), light(4) / heavy(8), light(4) / light(6), light(4) / heavy(9), light(4)
+- **Frenzy.** From turn 6: light(5), light(4), heavy(8); grows 1.
+- **What it asks.** Whom to let live. A living Squid strikes for 2 every other turn and nearly anything stops it; a dead one is a strike of the hunter's every turn, for good, and grows with it. In an ordinary hunt the first inking of Heat clears the small ones away and that is all profit; here it is two strikes more.
+- **Who shines.** Lifts whoever goes straight for the hunter, whoever has many small bodies to stand before many small strikes, and Glow, which dims without killing. Heat ink and thorns think twice, and so does a deck that lives on what dead kin leave.
+- **What is seen.** A Squid that sinks does not go down: it goes into the Cold Squid's arms and is eaten. The plate counts them, and in each strike that is owed to one there is that one, small, behind the number. A guard that would sink one shows the strike it will bring before END TURN.
+- **Engine.** Word I, `cannibal`: heard where a kin sinks, and a form of its turn for each it has eaten. With Blot it eats nobody on a turn she inks.
+- **By hand.** Hard, 80 health: two finished decks won on turns 5 and 6 and lost 8 and 10. Each had inked Heat over both Squids on turn 1, and by turn 5 stood against six strikes.
+
+### Fangtooth (`a2-fangtooth`, hard)
+
+**Fangtooth**, health 72, family jaws. **Its strikes are 1 stronger for each of your followers.**
+
+For its size no fish in the sea has longer teeth; two of them slide up into sockets on either side of the brain when the mouth is shut. It cannot see much. It swims into whatever is there and bites, and the more there is to swim into, the better it does.
+
+- **Kin.** None.
+- **The rule.** As its turn begins her followers are counted, tapped or not, those on guard too, and each of its strikes that turn is that much stronger, on a guard as on Maren.
+- **Turns.** grow(1) / light(4), light(3) / heavy(7), light(2) / light(4), light(3) / heavy(8), light(3) / light(5), light(4)
+- **Frenzy.** From turn 7: light(5), heavy(7); grows 1.
+- **What it asks.** How many she can afford to have there. Turn 4 shows two strikes: with three followers they are 8 and 7, with six of them 11 and 10. So a fry that neither strikes nor stops anything is worth less than nothing, what can be put on top of another goes there, food goes into one body, and a weak one is let go before END TURN.
+- **Who shines.** Lifts The Big One, guests on a host, whoever strikes three times alone, and tricks. The wide floors have to win a turn sooner or hold somebody back in the hand.
+- **What is seen.** The plate counts her followers. Each strike's number goes up by one as another joins and down as one leaves, while she is still choosing; as it strikes it gathers itself once for all of them.
+- **Engine.** Word T, `crowds`: counted as the hunt's turn begins and put on as growth for that turn alone, as the Rattails' food is.
+
+### A Red Light (`a2-red`, hard)
+
+**Stoplight Loosejaw**, health 75, family lure. **While two Lightfish shine, nothing you do can find it.**
+
+Red light does not get far in the sea, and most of what lives down there cannot see it at all. The stoplight loosejaw makes its own and sees by it, so it looks at you for a long while before you know that anything is there.
+
+- **Kin.** Two Lightfish (2/2) on turn 1 and one on each of turns 2 to 5. A Lightfish strikes every turn, so it blocks only on the turn it comes.
+- **The rule.** While two or more of them stand there that are not Dazzled, nothing of hers takes health off the hunter: no strike, no trick, no Vent. Only the Sting that is already in it does. It is no longer a dark hunter: its strikes show their numbers.
+- **Turns.** grow(1) / light(7), light(5) / light(8), light(5) / heavy(12), light(5) / light(8), light(6) / heavy(12), light(6)
+- **Frenzy.** From turn 7: light(8), heavy(11); grows 1.
+- **What it asks.** The lights first. In an ordinary hunt nobody guards against a kin that strikes for 2; here somebody with 2 power has to, for a guard bites back, and that is how a light goes out. One more comes on each turn until the fifth, so all that shine as her turn ends have to be bitten, or next turn her strikers stay home.
+- **Who shines.** Lifts guards that bite, Heat ink, and Dazzle, which puts a light out for the turn; and Sting laid on it while it is plain to see. A floor that only strikes stands there and is hit, and so does one that only Vents.
+- **What is seen.** The lights hang in front of it and it is a shape behind them, with one red spot; with one light or none it is plain to see. A strike that will not find it ends at the lights.
+- **Engine.** Word S, `lights`: nothing finds it while so many of its kin stand.
+- **By hand.** Hard, 80 health: one finished deck won on turn 5 and lost 8; another drew its best three cards at once and won on turn 3 for 4. It is the lightest of the hard ones.
+
+### A Little Lamp (`a2-first-lamp`, one of the first)
+
+**Dragonfish**, health 58, family lure. **Each cloud you ink lights a lamp that strikes you next turn.**
+
+A dragonfish carries its light on a thread under its chin, and lights along its sides besides; it hangs still in the dark, and whoever comes to look at the light is eaten.
+
+- **Kin.** One Little Light (2/3) on turn 1 and one on turn 3.
+- **The rule.** For each card she inks with, one light strike more in its next turn, of 3 and what it has grown, and in that turn alone. Nothing she inks with this turn strikes this turn.
+- **Turns.** grow(1) / heavy(9, beckon), light(5) / light(6), heavy(5) / heavy(10), light(4) / light(7), light(4)
+- **Frenzy.** From turn 6: light(6), light(3), heavy(9, beckon); grows 1.
+- **What it asks.** What a cloud is worth to her. Everywhere else she inks with all she may, every turn, since it costs a card she would not have played; here three clouds are three strikes of 4 on the turn after. So she inks with one, or with three on a turn after which she has guards for all of them, or with everything on the turn that wins.
+- **Who shines.** Lifts Drift, whose ghosts stand in front of what they brought, whoever has many small guards, and every deck that plays its cards. The one that inks its whole hand each turn pays for it.
+- **What is seen.** As she inks, lamps light up on a string out of its jaws, one for each cloud, and the plate counts them and says for how much. In its next turn each of them hangs in a strike of its own, behind the number, and goes out with it.
+- **Engine.** Word U, `lamps`: counted as she inks, and a form of its turn for each number of lamps.
+- **By hand.** Hard, 80 health: two finished decks won on turns 4 and 5 and lost 17 and 15.
+
+### Teeth That Don't Fit (`a2-first-teeth`, one of the first)
+
+**Daggertooth**, health 58, family jaws. **However many strike it, each takes that much damage.**
+
+A daggertooth is a thin, soft fish as long as your arm with teeth like slivers of glass, too long for the mouth they are in. It seizes a squid from behind and saws, and leaves long straight cuts: salmon come up from the deep with them down their sides.
+
+- **Kin.** None.
+- **The rule.** Each that takes health off it, once its strikes of the turn are done, is hit for as many as struck this turn, itself too. All of them strike first with all they have. It is a hit and no strike: no guard stops it, Shell makes it smaller, and one that a kin blocks is counted and not cut.
+- **Turns.** grow(1) / light(5), light(4) / heavy(10, gape), light(4) / light(6), light(4), light(2) / heavy(10, gape), light(5), light(2)
+- **Frenzy.** From turn 6: light(7), light(3), heavy(10, gape); grows 1.
+- **What it asks.** How many to send. Turn 4, five of hers can strike, 4/6, 3/4, 3/4, 3/3 and 1/1: all five do 14 and four of them are gone; the three thickest do 10 and all live, and the others stand in front of the 7 and the 5. In an ordinary hunt one more striker is always more; here it is one more tooth in everybody.
+- **Who shines.** Lifts The Big One and thick bodies, who can go four together, tricks and Vent, which nothing cuts, and Rise. Shoal and fry think: many small ones may go together on the last turn, when it does not matter who lives.
+- **What is seen.** As many teeth stand out of its mouth as she has told to strike it, one more with each order; each of hers that is going wears the number it will take, and who will sink of it is marked before END TURN.
+- **Engine.** Word K, `cuts`: at the moment one of hers is done striking (round.ts `strikes`), a Rake on that one alone, for as many as have set out this turn. The orders that the game proposes never send one that it would sink.
+
+### The Long Arms (`a2-giant`, hard)
+
+**The Long Arms**, health 70, family eye. **It takes 20 damage a turn at most, then jets away.**
+
+A giant squid that is touched does not stay to fight. It empties its whole mantle at once and is somewhere else, and its two long arms, which are longer than all the rest of it, come back for you out of the dark.
+
+- **Kin.** None.
+- **The rule.** It loses 20 health a turn at the most, by strikes, tricks, Vents and Sting together. What is more is lost, and a strike that comes after finds nothing. As her next turn starts it is back.
+- **Turns.** grow(1) / light(5), light(4), light(2) / heavy(10), light(4), light(2) / light(5), light(5), light(3) / heavy(11), light(5), light(3) / light(6), light(5), light(4), light(2)
+- **Frenzy.** From turn 7: heavy(9), light(5), light(4), light(3); grows 1.
+- **What it asks.** Exactly 20, with as few as can make it, and everybody else in front of its arms: three or four of them every turn, so that one wall is not enough. A floor that can do 40 has twenty to spare for guarding or for growing, and saves its tricks for the turn after.
+- **Who shines.** Lifts whoever has many bodies, some to strike and more to guard, and Dazzle, which dims every arm. A deck that wins in one great turn has to win in five good ones.
+- **What is seen.** The plate counts, 0 of 20 damage, and by her orders what it will come to. At 20 it is gone out of the light in one pulse, and a strike sent after it goes through ink.
+- **Engine.** Word L, `jets`: a cap over the turn in foeTakes, and at that count no strike of hers finds it.
 
 ## Act 3, the Bottom
 
-**As built** (2026-12-22, `content/foes.ts`, which is what holds). The numbers below are the designers' first; they were written again after the seven were played by hand and by the bot. What changed beside the numbers: every hunter Grows 1 on turn 1, and only the Goosebeak has no turn after its frenzy, which is its turns 6 and 7. The Rattails read the food once her eaters have eaten and what her turn's end drops has fallen, and never strike for 1, since Regular could not make that softer. A Waver has 4 toughness, not 3, so that one card of Heat ink no longer sinks a pair of them: two cards do, or a guard with the bite for it. A kin that Grows grows in power and toughness both, as every body does, so a Waver left alone is 3/6 and then 5/8. The Hairy Crab itself strikes once on turns 2 and 4, so that the Wavers are what hurts. Each of the Brisinga's arms strikes for 4. The Carrier's sentence says whom its Sponge blocks: "Its Sponge blocks your biggest striker that cannot sink it." On the turn the Goosebeak goes up it strikes first, and the forecast says what lands beside "you win".
+**As built** (2026-12-22, `content/foes.ts`, which is what holds). The numbers below are the designers' first; they were written again after the seven were played by hand and by the bot. What changed beside the numbers: every hunter Grows 1 on turn 1, and only the Goosebeak has no turn after its frenzy, which is its turns 6 and 7. The Rattails read the food once her eaters have eaten and what her turn's end drops has fallen, and never strike for 1, since Regular could not make that softer. A Waver has 4 toughness, not 3, so that one card of Heat ink no longer sinks a pair of them: two cards do, or a guard with the bite for it. A kin that Grows grows in power and toughness both, as every body does, so a Waver left alone is 3/6 and then 5/8. The Hairy Crab itself strikes once on turns 2 and 4, so that the Wavers are what hurts. Each of the Brisinga's arms strikes for 4. On the turn the Goosebeak goes up it strikes first, and the forecast says what lands beside "you win".
 
 **Mended on 2026-12-23, after a player who had not seen the design played all of them by hand.** Every hunt of the act strikes harder: against the decks of whole runs a plain one cost about 4 and a hard one 3, and most were over on turn 5 before their rule had been felt twice. No hunter has more health for it, and Long Legs, the Unfed, the Carrier and the Phantom have a little less than they had.
 
 - **The Rattails** stir 2 food up out of the mud every turn, once they have struck. One good meal used to end the rule for the whole fight; now the heap is a question on every turn, and one eater answers it. (A foe's word of its own, `stir`: the forecast, the page and the log say it, and the next turn's strikes count it.)
-- **The Wavers** strike every turn, for what they have, and then grow 1. They used to wave one turn and strike the next, and the hunt was won by not looking at them. Two are there from the start, and one more comes on turn 2 and on turn 3.
 - **The Carrier** picks up another Sponge when it has had none for one whole turn of hers. Whoever sinks the Sponge, or takes it for herself, has that one turn for everything she has, and the plate says when the next one comes. (Word J: a kin that comes back. No Sponge comes once she has Blotted the water, as with every kin.)
 - **The Phantom's** arms are four different ones, always in this order: a plain heavy 7; a light 4 that Beckons, so that her smallest body meets it and leaves whatever it was guarding; a light 6, which is Through as every light strike is; and a heavy 9 that Gapes. Which arm to stop, and with whom, is the question, and the smallest guard is never safe on the fourth.
 - **The Goosebeak's** last two turns are its worst: four strikes each, and the hardest of the fight on turn 7. Turn 6 used to be softer than turn 5.
-- **The One That Hasn't Eaten** (an old hunt, and the dullest of the act) has a rule from its name: "Leave it 3 food, and it eats instead of its heavy strike." The fall opens on 3. What it eats is in each of its strikes for the rest of the fight, so food left lying is a guard for once, and dear: hungry early, fed late.
-- **Long Legs** (an old hunt) says on its plate what the player had to find out: "An Isopod that strikes cannot block in your next turn." Nothing changed in what it does but its numbers.
+
+**Mended again on 2026-12-23, after four careful players each won a whole run on Hard.** With a floor of five or six ready on turn 2 the act's hunts were dead on turn 3 or 4, whatever their sentence said. Each now asks something of a full floor on turn 2 and on turn 3, and only then has health for it.
+
+- **They're Not Waving.** "Each Waver that stands takes 2 off every hit on it." (Word M, `wards`.) Two Wavers are there from the start and one more comes every turn, 2/5 each, and they strike and grow as before. Six bodies of 3 do 6 to the crab past two Wavers, and nothing past three. So the first turn goes to the Wavers, and what hits every kin at once is worth more here than anywhere.
+- **The One That Hasn't Eaten.** "Each of yours it sinks gives it 8 health." (Word N, `feeds`. At full health it gets them on top.) Its first strike of every turn Gapes, so nothing small stands in front of it for nothing. Which guard to give up was never a question before: here it is worth more to take 7 than to lose a 1/1. What sinks by itself, or in its strike back at a striker, feeds it nothing.
+- **Shell and Legs** (Giant Isopod, an old hunt that had no sentence). "Strike it, and nothing hurts it in your next turn." (Word O, `curls`.) A Vent, a trick and Sting do not curl it up, and do nothing to it either while it is curled. So she holds back until one turn can carry everything, and stands guard with everybody on the turn after.
+- **Long Legs** (an old hunt). "It stands taller each turn, and only strong strikes reach it." (Word P, `tall`, in place of a sentence about its Isopods; none come any more.) A sea spider's body hangs between eight legs ten times as long, and what is small swims under it. A strike of 3 reaches it on turn 2, 4 on turn 3, 5 on turn 4, and the plate says this turn's and the next one's. It is the strike that counts, with Shoal and all else that is on it. The rest have a use, since four strikes come. A Vent, a trick and Sting reach it as ever.
+- **Frozen Squid** (an old hunt that had no sentence). "Whoever guards against it stays tapped in your next turn." (Word Q, `hooks`.) The hooks on a colossal squid's arms turn in their sockets and do not let go. A thick guard is what any other hunt wants there; here it pays with its next turn, and a thin one that sinks pays nothing.
+- **Hagfish** (an old hunt that had no sentence). "Whoever strikes it comes back slimed: half power until they eat." (Word R, `slimes`.) A shark that bites a hagfish lets go with its mouth full. So hers strike one turn and eat the next, not all of them on the same turn, and Gulp washes it off by itself. The slime is on the follower's own number, on guard too.
+- **The Carrier.** Its Sponge has no eyes, and nothing Dazzles it (`blind`, a kin's own). Glim's Rod used to put it off its one task on every turn.
+- **Four Ribbons.** The first arm is down on turn 1, though it does nothing yet, so two strike on turn 2, three on turn 3 and all four from turn 4, and it has 150 health. The hunt was over with two of them still rolled up.
+- **Eleven Arms.** It strikes harder by itself, 10 and 7 on turn 2 and 16 and 9 on turn 3, so that sending nobody is no answer either. An arm is 3 and not 4: at 4 a floor of small ones lost whatever it did.
+- **One Breath.** 240 health, and strikes a step harder. The decks that win a run took 160 off it by turn 5, and the breath that the hunt is about was never counted out.
+- **The Rattails and the Lizardfish** keep their rules, with more health, and the first strike of the Rattails is 1 harder on turns 2 to 4.
 
 What the crab's plate said when the Sponge was gone, what the Rattails had "Grown", and why a kin let her strikers by are mended with them.
+
+**Mended a third time on 2026-12-23, after two hand players played all twelve.** No health and no strike changed; what was flat was a rule.
+
+- **The Carrier.** Its Sponge stood aside for whoever could sink it, so a big one never met it and the rest hardly noticed. Now the crab holds it out before her biggest striker whoever that is, also where nothing can block her strikers (Sea Glass). It costs her best strike on turn 2, or a small body beside bigger ones that stay home, and the turn after it has none.
+- **Long Legs.** A bar of 4 power that never moved was passed on turn 3 and forgotten, and a deck of small ones never passed it (48 health in the planner's hands). Now the bar rises by one a turn from 3 on turn 2, the strike counts and not the bare power, and it stands higher in the water each turn. The small deck pays 27, in a race it can win.
+- **The One That Hasn't Eaten** eats at full health too: the first ones it sank gave it nothing, and the sentence was not true.
+- **The Wavers** take nothing off Sting, as no shell does. **The Lizardfish** is found by whatever strikes it in its own turn, as the Alarm Jelly's friend does.
+- **Said better.** The forecast names whom a Beckon pulls in its way and off which strike; nothing "hits for 7" after it is defeated; a count of one is "1 follower"; the Rattails' plate gives the food there is now and what there will be as it strikes.
 
 ### They Can Smell It (`a3-rattails`, plain)
 
@@ -332,7 +440,7 @@ The deep-sea lizardfish lies still on the mud with its head propped up, and wait
 
 ### They're Not Waving (`a3-wavers`, plain)
 
-**Hairy Crab**, health 88, family legs. **Its Wavers strike every turn, and then grow 1.** (As first built it had no sentence, and they struck every other turn: the lines below are of that.)
+**Hairy Crab**, health 95, family legs. **Each Waver that stands takes 2 off every hit on it.** (As first built it had no sentence, and the Wavers struck every other turn: the lines below are of that.)
 
 These crabs grow their own food: bacteria, on the hairs of their arms. They wave the arms slowly over a vent or a seep to feed the bacteria, and then comb them off and eat them.
 
@@ -348,18 +456,18 @@ These crabs grow their own food: bacteria, on the hairs of their arms. They wave
 
 ### It's Carrying Something (`a3-carrier`, plain)
 
-**Carrier Crab**, health 90, family legs. **Its Sponge blocks your biggest striker that cannot sink it.**
+**Carrier Crab**, health 90, family legs. **It holds its Sponge out before your biggest striker, whoever that is.**
 
 A carrier crab holds a live sponge or a coral over itself with its hind legs wherever it goes. One was filmed on the floor of the Mediterranean fending off a sixgill shark with its sponge.
 
 - **Kin.** One Sponge on turn 1. New kind, Sponge: 0/9, family legs, its round is wait, wait: it never strikes and can block every turn.
 - **Turns.** grow(1) / heavy(10), light(5) / light(7), light(5) / heavy(13), light(5) / light(8), heavy(9), light(4)
 - **Frenzy.** From turn 6: light(7), heavy(11), light(4); grows 2.
-- **What it asks.** She sends many of one size, or grows one past the sponge. Turn 3: Coelacanth 7/6, Bosun 4/5 and Rockfish 3/3 strike for 14 and the sponge takes the 7, so 7 lands. If the Coelacanth eats instead, only 3 lands now; but at 9/8 it strikes hard enough to sink the sponge, which does not step in front of that and takes Bosun's 4: on turn 4, 12 of 16 lands. A Nip first and then a 7 sinks it too.
-- **Who shines.** Lifts Shoal, which loses one small strike a turn, strikers that cannot be blocked, and any trick that takes a kin away: on her side the Sponge is the best wall of the act. The Big One thinks, until it has 9 power.
+- **What it asks.** She sends many of one size, or one great one to break the sponge. Turn 3: Coelacanth 7/6, Bosun 4/5 and Rockfish 3/3 strike for 14 and the sponge takes the 7, so 7 lands. If the Coelacanth eats instead, only 3 lands now; but at 9/8 it sinks the sponge on turn 4, and on turn 5 there is none and everything lands. A Nip first and then a 7 sinks it too.
+- **Who shines.** Lifts Shoal, which loses one small strike a turn, strikers with Through, and any trick that takes a kin away: on her side the Sponge is the best wall of the act. The Big One thinks. That nothing can block her strikers is no help here.
 - **What is seen.** The crab holds a great sponge over itself, and as soon as followers are told to strike it swings it round in front of the biggest of them. Change the orders and the sponge moves.
 - **Figure.** The hunter: a tall thin-legged red crab, small body high up, long front claws, and the last pair of legs bent up over its back like hooks. The kin, Sponge: a big pale yellow lump full of holes, as wide as the crab's body, that stands over and before the crab as if held by those hooks. idle: the crab rocks, the sponge with it. When the Sponge blocks, it tips forward in front of the crab; the crab's strike comes out from under it. hit, for the Sponge: it dents and fills out again.
-- **Engine.** Nothing: the sponge is a kin of 0 power that always waits, and today's rule for blocking does the rest (it steps in front of the biggest striker that it lives through). In content: the new kin.
+- **Engine.** Word J, `carries`: the Sponge blocks out of turn and by no choice of its own (`holdsOut` in `mechanics/fall/own.ts`). In content: the new kin.
 - **In the tries.** Cost 7.2, 5.8 turns.
 
 ### Eleven Arms (`a3-brisinga`, hard)

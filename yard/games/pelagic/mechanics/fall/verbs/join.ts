@@ -10,12 +10,12 @@ import { fallRunOf } from "../../state.ts";
 import type { Cause, FallState, Follower, Off, ToldOf, Was, Who } from "../../types.ts";
 import { FALL_EV } from "../../types.ts";
 import { hasSunk } from "../block.ts";
-import { cardByUid, faceAt, foeOf, holds, owns, wholeCost, wordsOf } from "../data.ts";
+import { cardByUid, cardOf, faceAt, foeOf, holds, owns, wholeCost, wordsOf } from "../data.ts";
 import { HAD, byId, causeOf, floorStatic, foeMark, foeRead, guestsMost, hostOf, isKin, keepLast, keepsakeOf, keepsakeStatic, keptStatic, kinBySize, kinPower, kinSize, lastOf, ownStatic, powerOf, sizeOf, smallest, stands, theHunter, topOf, wasOf, wordsNow, youngNeeds } from "../floor.ts";
-import { foeCause, foeGrows, ruleCause } from "../foes.ts";
+import { foeCause, foeGrows, kinRoom, ruleCause } from "../foes.ts";
 import { ROSE, SANK } from "../ledger.ts";
 import { costNow } from "../mana.ts";
-import { HOLDER, floorNow, ownHears, ownKeeps } from "../own.ts";
+import { HOLDER, floorNow, ownEatsDead, ownHears, ownKeeps } from "../own.ts";
 import type { Named } from "../queue.ts";
 import { ENDED, SAME, firstId, happen, makeRoom, oneThing, tell } from "../queue.ts";
 import { fallTuning } from "../tuning.ts";
@@ -94,6 +94,13 @@ export function join(es: EncSim, s: FallState, who: Newcomer, o: JoinOpts): Foll
   let f: Follower;
   let growth = o.growth ?? 0;
   let { keepsake } = o;
+  s.ledger.fight.joins += 1;
+  // Counted here and not heard: what the third brings with it as it joins is not to be taken for the third.
+  const third = s.ledger.fight.joins % 3 === 0 ? keepsakeStatic(es, s, "third_grown") : 0;
+  if (third > 0) {
+    growth += third;
+    keepsake = keepsakeOf(es, s, "third_grown", third);
+  }
   if ("card" in who) {
     const card = cardByUid(es, who.card);
     if (card === null || card.data.kind !== "follower") throw new Error(`card ${who.card} is no follower`);
@@ -116,13 +123,6 @@ export function join(es: EncSim, s: FallState, who: Newcomer, o: JoinOpts): Foll
     countJoin(es, s, who.card);
   } else {
     f = newBody(id, who.key, who.tier ?? 0, null, who.power, who.toughness);
-    if (who.key === "fry") {
-      s.ledger.fight.fries += 1;
-      if (s.ledger.fight.fries % 3 === 0 && keepsakeStatic(es, s, "third_pup") > 0) {
-        f = newBody(id, "pup", 0, null, 3, 3);
-        keepsake = keepsakeOf(es, s, "third_pup");
-      }
-    }
     f.young = o.needs ?? null;
   }
   f.growth = growth;
@@ -154,6 +154,8 @@ function hadKeywords(es: EncSim, s: FallState, f: Follower): void {
 function hasJoined(es: EncSim, s: FallState, f: Follower, cause: Cause, named?: Named, keepsake?: ToldOf["keepsake"]): void {
   // "All followers join Quick" (The Night Rise): from her hand, again, off a host's back, or grown up.
   if (s.kept.length > 0 && keptStatic(es, s, "nightrise") > 0) f.quick = true;
+  const spot = keepsakeStatic(es, s, "clean_quick");
+  if (spot > 0 && s.ledger.last.bled <= spot) f.quick = true;
   const who = { f: f.id };
   tell(es, s, FALL_EV.join, f.id, { who, cause, was: lastOf(es, s, f), ...(keepsake === undefined ? {} : { keepsake }) });
   happen(es, s, { what: "joins", who, n: s.ledger.turn.joined + 1, cause }, { body: f, ...(named === undefined ? {} : { named }) });
@@ -268,13 +270,23 @@ export function takenWhole(es: EncSim, s: FallState, f: Follower, by: Who, n: nu
 
 // ---- held by the hunter, and out of it again: in Auntie Glim's mouth, in the Lancetfish --------------------------------------
 
-/** The one of hers she had before the fight, by the uid of its card: it stays in there until she is beaten. */
+/** The one of hers she had before the fight, by the uid of its card, or less than 0 for one that is no card in the deck: its number on the floor, with a minus. */
 const FIRST_HELD = "own.first";
-/** The card of this key is in her mouth as the fight opens, where she has one: it lies in no pile of hers. */
-export function heldAtFirst(es: EncSim, s: FallState, key: string, by: Who): void {
+/**
+ * The card of this key is held as the fight opens, where she has one: it lies in no pile of hers. `always`: where her deck
+ * has none, the hunter holds one that is no card, since the story says it does.
+ */
+export function heldAtFirst(es: EncSim, s: FallState, key: string, by: Who, always = false): void {
   const uid = [...es.enc.piles.unseen, ...es.enc.piles.window].find((c) => cardByUid(es, c)?.key === key);
   const card = uid === undefined ? null : cardByUid(es, uid);
-  if (uid === undefined || card === null) return;
+  if (uid === undefined || card === null) {
+    if (!always) return;
+    const own = faceAt(cardOf(es.game, key)!, 0).body!;
+    s.flags[FIRST_HELD] = -s.nextId;
+    (s.mouth ??= []).push(newBody(s.nextId, key, 0, null, own.power, own.toughness));
+    s.nextId += 1;
+    return;
+  }
   const body = faceAt(card.data, card.tier).body!;
   (s.mouth ??= []).push(newBody(s.nextId, card.key, card.tier, uid, body.power, body.toughness));
   s.nextId += 1;
@@ -303,12 +315,18 @@ function swallowsSunk(es: EncSim, s: FallState, f: Follower, cause: Cause): void
   happen(es, s, { what: "leaves", n: f.growth, ...own }, { body: f });
 }
 /** Those that come out as her light does: all but the one she had before the fight. */
-export const willSwimOut = (s: FallState): readonly Follower[] => (s.mouth ?? []).filter((f) => f.card === null || f.card !== s.flags[FIRST_HELD]);
+export const willSwimOut = (s: FallState): readonly Follower[] => (s.mouth ?? []).filter((f) => (f.card ?? -f.id) !== s.flags[FIRST_HELD]);
 /** Her light is out: all who struck her join again, in the order they went in, unhurt and with all they had grown. */
 export function swimOut(es: EncSim, s: FallState, by: Who): void {
   const out = willSwimOut(s);
   tell(es, s, FALL_EV.lightOut, out.length, { who: by, cause: ruleCause("own") });
   for (const f of out) letGo(es, s, f);
+}
+/** She lets go of the one she had before the fight: it joins, whole. */
+export function letsGoFirst(es: EncSim, s: FallState, by: Who, n: number): void {
+  const f = (s.mouth ?? []).find((x) => (x.card ?? -x.id) === s.flags[FIRST_HELD]);
+  tell(es, s, FALL_EV.letsGo, n, { who: by, cause: ruleCause("own") });
+  if (f !== undefined) letGo(es, s, f);
 }
 /** The hunter `by` lets go of the biggest it holds, of two the same the first it swallowed. */
 export function frees(es: EncSim, s: FallState, by: Who): void {
@@ -376,12 +394,13 @@ export function sinkKin(es: EncSim, s: FallState, e: EnemyState, cause: Cause, e
   if (es.enc.outcome !== null || !es.enc.enemies.includes(e)) return;
   const was = keepLast(es, s, e);
   const printed = e.maxHp - foeRead(s, e.uid).growth;
-  const food = eaten ? 0 : Math.min(fallTuning(es.game).deathMost, Math.max(1, printed));
+  const food = eaten || ownEatsDead(es, s) ? 0 : Math.min(fallTuning(es.game).deathMost, Math.max(1, printed));
   const who = { e: e.uid as number };
   defeatEnemies(es, [e.uid], "killed");
   tell(es, s, FALL_EV.sink, food, { who, cause, was });
   drop(es, s, food, cause, false);
   happen(es, s, { what: "sinks", who, n: s.ledger.fight.mysunk, cause, was }, { body: e });
+  if (!eaten) ownHears(es, s, "kinSank", who, was);
 }
 
 /** Back to her hand. One with no card is gone. Returns whether anything left. */
@@ -570,7 +589,8 @@ export function spit(es: EncSim, s: FallState, f: Follower, cause: Cause, mine: 
       join(es, s, { key: enemy, power, toughness }, { cause, growth });
       continue;
     }
-    if (s.risen) continue;
+    // Regression (random fights, 2026-12-23): a seventh came out among six, which the hunt's own arrivals never do. It is gone then.
+    if (s.risen || !kinRoom(es)) continue;
     const uid = addEnemy(es, enemy, { origin: arrivalOrigin(es, enemy), cast: null, ownStep: null, from: null });
     foeMark(s, uid);
     if (growth > 0) foeGrows(es, s, uid, growth);

@@ -46,12 +46,19 @@ vi.mock("../raised.tsx", () => ({
 const html2text = (x: string): string => x.replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&#x27;", "'").replaceAll("&amp;", "&");
 const obsOf = (s: GameState): BeastObs => client.engine.observe(s as BeastState);
 const legalOf = (o: Observation): Legal<Shape>[] => o.legal.map((l) => ({ key: l.key as unknown as ActionKey, action: l.action }));
-const modelOf = (o: BeastObs, more: Partial<Model> = {}): Model => ({ obs: o, shown: o, view: null, legal: legalOf(o), aim: null, rest: null, scene: 0, shell: {} as ShellState, ...more });
+/** The shell as the store hands it to a page, its settings with it: the ending's pictures come in by its motion. */
+const SHELL: ShellState = storeWith().getSnapshot().shell;
+const modelOf = (o: BeastObs, more: Partial<Model> = {}): Model => ({ obs: o, shown: o, view: null, legal: legalOf(o), aim: null, rest: null, scene: 0, shell: SHELL, ...more });
 const count = (markup: string, attr: string): number => markup.split(attr).length - 1;
 
-function storeOf(state: GameState): Store<Shape> {
+function storeWith(): Store<Shape> {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
+  return store;
+}
+
+function storeOf(state: GameState): Store<Shape> {
+  const store = storeWith();
   store.loadFixture(JSON.parse(JSON.stringify(state)) as BeastState);
   return store;
 }
@@ -143,7 +150,8 @@ describe("a boss's trophies (screens.json 'Boss relic choice': one of three from
     for (const t of parts.trophies) expect(t.k, t.name).not.toBeNull();
     expect(parts.plain.map((l) => l.action.t)).toEqual(["leaveRelic"]);
     const markup = renderPage(s);
-    expect(html2text(markup)).toContain(`>${boss}'s room: pick a trophy<`);
+    // On the page the lockers' sign says whose room; the words name the choice to what reads it.
+    expect(html2text(markup)).toContain(`aria-label="${boss}'s room: pick a trophy"`);
     for (const t of parts.trophies) expect(markup).toContain(`data-action-key="${t.k}"`);
     // The leave of three says "them", as the engine's name does, and says what it does behind its hover.
     const leave = new RegExp(`<button[^>]*data-action-key="${parts.plain[0]!.key}"[^>]*>`).exec(markup)?.[0] ?? "";
@@ -205,7 +213,7 @@ describe("the Rest room while Ruth is held (story 6.4: he reads it himself, with
     // The run may hold Reading Glasses, which make it four.
     const said = offerWords("study", 10, studyAll(obsOf(state))).tip;
     expect(`${said.title} ${said.line}`).not.toMatch(/Ruth/);
-    const markup = renderView(state, viewsOf(null).run, modelOf(held(obsOf(state))));
+    const markup = renderView(state, viewsOf(null).rest!, modelOf(held(obsOf(state))));
     const b = /<button[^>]*data-control="choose-study"[^>]*>/.exec(markup)?.[0] ?? "";
     expect(html2text(b)).toContain(`data-tip="${said.title}"`);
   });

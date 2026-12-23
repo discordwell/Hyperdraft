@@ -4,7 +4,7 @@
 
 import type { Act } from "../../skin/palette.ts";
 import { p as C } from "../../skin/palette.ts";
-import type { Board, Coming } from "./board.ts";
+import type { Board, Coming, Ghost } from "./board.ts";
 import { drawFlat } from "./cast.ts";
 import type { Measure, Pt } from "./measure.ts";
 import { TAU, letter } from "./measure.ts";
@@ -34,7 +34,7 @@ function nest(g: G, at: Pt, clock: number): void {
   g.beginPath();
   g.arc(0, 0, 66, 0, TAU);
   g.fill();
-  g.globalAlpha = 0.85;
+  g.globalAlpha *= 0.85;
   g.strokeStyle = C.foam;
   g.lineWidth = 3;
   g.setLineDash([9, 9]);
@@ -53,7 +53,7 @@ export type Edge = { readonly turns: readonly (Pt & { readonly turn: number; rea
 export function edgeOf(b: Pick<Board, "comes" | "hunter" | "turn">, m: Measure): Edge {
   const { comes } = b;
   if (atTheTop(b.hunter)) return skyOf(comes, m);
-  if (comes.some((c) => c.kin.some(bites))) return darkOf(comes, b.turn, m);
+  if (comes.some((c) => c.kin.some(bites))) return darkOf(comes, b.turn, m.phone ? 0 : ruleFoot(b, m) + (b.turn === 1 ? 30 : 0), m);
   const turns: (Pt & { turn: number; kin: Coming["kin"] })[] = [];
   const kin: Waits[] = [];
   const size = (letter(m, 16, 11.5) / m.k) * 1.42;
@@ -78,14 +78,17 @@ export function edgeOf(b: Pick<Board, "comes" | "hunter" | "turn">, m: Measure):
   return { turns, kin };
 }
 
-/** Where the small sharks still to come are: a cluster for each turn, off in the dark behind the hunter's kin; the sooner its turn, the nearer and the wider apart, each cluster under its number. */
-function darkOf(comes: Board["comes"], turn: number, m: Measure): Edge {
+/** Where the small sharks still to come are: a cluster for each turn, off in the dark behind the hunter's kin; the sooner its turn, the nearer and the wider apart, each cluster under its number, and that under what is written of the hunter. */
+function darkOf(comes: Board["comes"], turn: number, foot: number, m: Measure): Edge {
   const size = (letter(m, 16, 11.5) / m.k) * 1.42;
   const turns: (Pt & { turn: number; kin: Coming["kin"] })[] = [];
   const kin: Waits[] = [];
   comes.forEach((c, j) => {
     const near = [1, 0.5, 0.26, 0.12][Math.min(3, Math.max(0, c.turn - turn - 1))]!;
-    const at = { x: m.W - 118 - 60 * near, y: Math.min(m.y(500 + 104 * j), m.H - 40) };
+    const top = Math.max(m.y(500), foot + 54 + size);
+    const deep = top + 104 * j;
+    // Of four, the last two are as deep as one another, side by side.
+    const at = { x: m.W - 118 - 60 * near - (j > 2 ? 112 : 0), y: Math.min(deep, m.H - 40) };
     turns.push({ x: at.x, y: at.y - 24 - 26 * near - size / 2, turn: c.turn, kin: c.kin });
     c.kin.forEach((k, i) => kin.push({ x: at.x + (i - (c.kin.length - 1) / 2) * (30 + 50 * near), y: at.y + [5, -7, 9][i % 3]! * (0.4 + near), art: k.art, name: k.name, h: 30, turn: c.turn, i, near }));
   });
@@ -174,24 +177,58 @@ function lights(g: G, s: Scene): void {
   }
 }
 
-/** Every pale shape there is now. */
+/** The pale shapes in the water, each since when, by whom they are: whom she would bring by one play or another is one shape. */
+type Pale = { readonly since: number; readonly x: Ghost; readonly p: Pt; readonly from: Ghost["from"] | undefined; went: number | null };
+const pales = new WeakMap<Scene, Map<string, Pale>>();
+/** How long one takes to be seen and to be gone, in seconds. */
+const SEEN = 0.12;
+
+/** One of them, where it is by now: `k` of it to be seen. */
+function paintOne(g: G, s: Scene, act: Act, w: Pale, k: number): void {
+  const { m, clock } = s;
+  const { x, since, from } = w;
+  // Out of the card that was let go to the place it waits in, slowing as it gets there.
+  const t = from === undefined || from.ms === 0 || s.calm ? 1 : Math.min(1, ((clock - since) * 1000) / from.ms);
+  const left = (1 - t) ** 2.6;
+  const p = from === undefined ? w.p : { x: w.p.x + (from.x - w.p.x) * left, y: w.p.y + (from.y - w.p.y) * left };
+  const bob = s.calm ? 0 : 3 * Math.sin(clock * 1.9 + (x.late ? x.id : 0));
+  const sleeps = x.sleeps && !x.goes;
+  g.save();
+  g.globalAlpha *= k;
+  if (!x.goes && !sleeps) nest(g, w.p, clock);
+  const size = fishSize(x);
+  pale(g, { art: x.art, at: { x: p.x, y: p.y + bob }, h: size.h * 0.92, f: from !== undefined && t < 0.9 && from.x > w.p.x + 40 ? -1 : 1, rot: x.goes ? 0.3 : 0 }, act, x.goes ? 0.42 : x.late ? 0.5 : from !== undefined ? 0.8 : 0.66);
+  if (sleeps) {
+    // Regression (the lead, 2026-12-22): it hung there with an open eye, was let go in front of a strike, slept, and the strike came through.
+    bubble(g, p.x, p.y + bob, Math.min(Math.max(size.w, size.h) * 0.52, Math.max(m.col * 0.5, p.x - m.col)), clock, 1);
+    const e = eyeAt(x.art);
+    if (e !== null) shut(g, p.x + e.x * size.w * 0.92, p.y + bob + e.y * size.h * 0.92, Math.max(e.r * size.h * 0.92, 4), 0, 1);
+  }
+  g.restore();
+}
+
+/** Every pale shape there is now, and those that are going: none is there, or gone, from one frame to the next. */
 export function paintPale(g: G, s: Scene, act: Act): void {
   const { m, board: b, clock } = s;
   alsoGuards(g, s);
   const at = ghostsAt(b as Board, s.spots, m);
-  for (const x of b.ghosts) {
+  const were = pales.get(s) ?? new Map<string, Pale>();
+  pales.set(s, were);
+  const here = new Set<string>();
+  b.ghosts.forEach((x, i) => {
     const p = at.get(x.id);
-    if (p === undefined) continue;
-    const bob = s.calm ? 0 : 3 * Math.sin(clock * 1.9 + x.id);
-    const sleeps = x.sleeps && !x.goes;
-    if (!x.goes && !sleeps) nest(g, p, clock);
-    const { w, h } = fishSize(x);
-    pale(g, { art: x.art, at: { x: p.x, y: p.y + bob }, h: h * 0.92, f: 1, rot: x.goes ? 0.3 : 0 }, act, x.goes ? 0.42 : x.late ? 0.5 : 0.66);
-    if (!sleeps) continue;
-    // Regression (the lead, 2026-12-22): it hung there with an open eye, was let go in front of a strike, slept, and the strike came through.
-    bubble(g, p.x, p.y + bob, Math.min(Math.max(w, h) * 0.52, Math.max(m.col * 0.5, p.x - m.col)), clock, 1);
-    const e = eyeAt(x.art);
-    if (e !== null) shut(g, p.x + e.x * w * 0.92, p.y + bob + e.y * h * 0.92, Math.max(e.r * h * 0.92, 4), 0, 1);
+    if (p === undefined) return;
+    const key = `${x.art}:${b.ghosts.slice(0, i).filter((o) => o.art === x.art).length}`;
+    here.add(key);
+    const was = were.get(key);
+    const since = was === undefined || was.went !== null ? clock : was.since;
+    were.set(key, { since, x, p, from: x.from ?? was?.from, went: null });
+  });
+  for (const [key, w] of were) {
+    if (!here.has(key)) w.went ??= clock;
+    const gone = w.went === null ? 0 : (clock - w.went) / SEEN;
+    if (gone >= 1 || (gone > 0 && s.calm)) were.delete(key);
+    else paintOne(g, s, act, w, s.calm ? 1 : Math.min(1, (clock - w.since) / SEEN) * (1 - gone));
   }
   lights(g, s);
   for (const k of edgeOf(b, m).kin.slice(s.arrived)) if (!bites(k)) pale(g, { art: k.art, at: { x: k.x, y: k.y + (s.calm ? 0 : 1.6 * Math.sin(clock * 1.1 + k.y)) }, h: k.h, f: -1 }, act, 0.55);

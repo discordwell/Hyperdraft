@@ -22,12 +22,11 @@ line for the lead to read.
 | **5. The real fight.** See "Two ways in" | The fight on its page | 3 h 8 |
 | **6. Act 1,** New Run to its boss, 25 to 40 cards | The game. "Small pool: judge the turn" | three acts in 23 min, once |
 | **7. The pool, Acts 2 and 3, look, sound,** side by side, in parts | A build whenever something is better | a pool: 10 h |
-| **8. Polish,** before any new card. Somebody plays the hosted build by mouse as if they had paid for it, from the title to the first boss, and writes down each moment that is not seen, is seen and not heard, jumps where it should move, is a stand-in, or comes from another hand than the screen before it. Mended in this order: the first minute, the fight, what a run meets ten times, the rare things | A build for each thing mended | |
+| **8. Polish,** before any new card. Each moment of [BAR.md](BAR.md), from the title to the first boss, is filmed on the hosted build (`pnpm yard film`, [how](../../yard/harness/film/README.md)) and marked by somebody who sees only the film (section 6). Mended in this order: the first minute, the fight, what a run meets ten times, the rare things; in each, what stands at 0 first | A build for each thing mended | |
 | **9. He plays.** His run is read within the hour and the worst thing is mended | What changed because of him | |
 
 - **Two ways in at step 5.** A turn of cards starts from `pnpm yard new "<his sentence>" --game X`: a game that plays, at an address, in
-  under a minute. A fight with ground of its own brings that fight and one Book to `yard/packages/run` and has a whole run: map, stops,
-  shops, rewards, or places of its own in their stead. Start from the ten lines its `README.md` names, which already play to an end.
+  under a minute. A fight with ground of its own starts from the same line with `--ground`: a whole run round a small fight on squares, which its lead throws away.
 - **Every made thing in that paragraph is told by its parts and by what it must not be taken for,** never by a word that already has a
   picture (ship, deck, station, castle): "a closed steel hull with no top and no bottom, no deck, no mast, engines at the back".
 - **What is this, and where is it?** Somebody who has been told nothing is asked that of the paragraph (with `--once`, of one finished
@@ -107,9 +106,15 @@ The pool is as large as its jobs.
 
 ## 6. Finished
 
-He starts it again on another day, unprompted. A stranger works the first fight with the words covered. Each boss is feared for
-a trick of its own. Several decks win, and no one card does it. Its `own.md` is answered. A given rare shows in under half of runs. END TURN is right. 200 runs by
-machine, one by mouse and one by finger find no dead end. Sound, rules inside, his whole window, a phone.
+**Every moment of [BAR.md](BAR.md) that the game has is filmed, and none stands at 0.**
+
+**The mark comes from somebody who sees only the film.** A fresh agent gets the sheets and the bar and nothing else: not the game, not its
+code, not what its lead thinks of it. It marks each moment 0 to 3 with what on the sheet says so, and names the moments no sheet shows.
+What stands at 0 or 1 is mended, the heaviest first, and filmed again.
+
+What no film shows: he starts it again on another day, unprompted. A stranger works the first fight with the words covered. Each boss is
+feared for a trick of its own. Several decks win, and no one card does it. A given rare shows in under half of runs. Its `own.md` is
+answered, and the rules are inside. 200 runs by machine, one by mouse and one by finger find no dead end.
 
 ## 7. What is shared
 

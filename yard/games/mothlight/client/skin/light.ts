@@ -32,12 +32,22 @@ export type Mood = {
   readonly beacons: number;
   /** Things set to come next turn. */
   readonly waiting: number;
+  /** How near the act's own beacon is: 0 at the first stop of its coast, 1 at its foot. */
+  readonly near: number;
 };
+
+/** How near the beacon is from where a run stands on its chart, a stop nearer each time; with no run, at its foot. */
+export function nearOf(o: Observation | null): number {
+  const map = o?.run.map;
+  if (map === undefined) return 1;
+  // The keeper's own row comes after the last of them.
+  return (map.stops.find((s) => s.id === map.at)?.row ?? 0) / Math.max(1, map.rows);
+}
 
 /** The light behind a page between fights: the lantern as the last one left it, and the act's beacon once its keeper is down. */
 export function moodBehind(o: (Observation & { readonly lantern: Lantern }) | null, covered: boolean, beacon: boolean): Mood {
   const act = o?.run.act ?? 1, lit = o?.lantern.lit ?? 0, last = o?.lantern.last ?? null;
-  return { page: covered ? PAGE.covered : PAGE.open, act, tier: 0, flame: o === null ? 5 : flameOf(lit), energy: -1, lit, beacons: act - 1, waiting: 0, beacon: beacon ? 1 : 0, alive: lit > 0 || last === null ? 1 : 0 };
+  return { page: covered ? PAGE.covered : PAGE.open, act, tier: 0, flame: o === null ? 5 : flameOf(lit), energy: -1, lit, beacons: act - 1, waiting: 0, near: nearOf(o), beacon: beacon ? 1 : 0, alive: lit > 0 || last === null ? 1 : 0 };
 }
 
 const TIERS: Readonly<Record<string, number>> = { normal: 0, elite: 1, boss: 2 };
@@ -52,7 +62,7 @@ export function moodOf(o: Observation & { readonly lantern: Lantern }, v: View["
     act, tier: TIERS[fight?.tier ?? "normal"] ?? 0,
     flame: (v?.statuses ?? enc.statuses)["grit"] ?? 0,
     energy: v === null || v.turn === 0 ? -1 : v.energy,
-    lit: o.lantern.lit, beacons: act - 1, waiting: enc.nextTurn.length,
+    lit: o.lantern.lit, beacons: act - 1, waiting: enc.nextTurn.length, near: nearOf(o),
   };
 }
 
@@ -62,8 +72,8 @@ export const reachOf = (flame: number, caught = 0): number => 0.95 + 1.14 * Math
 /** How bright it burns: a third at none, and never past what a page can be read over. */
 export const burnOf = (flame: number, caught = 0): number => 0.34 + 2.05 * (1 - Math.exp(-Math.max(0, flame) / 13)) + 0.42 * caught;
 
-/** How much of the moon the eclipse has taken: none before Act 3, a bite in its fights, all of it before its keeper. */
-export const eclipseOf = (act: number, tier: number): number => (act < 3 ? 0 : tier === 2 ? 1 : tier === 1 ? 0.8 : 0.68);
+/** How much of the moon the eclipse has taken: none before Act 3, more with every stop of it, all of it before its keeper. */
+export const eclipseOf = (act: number, tier: number, near = 1): number => (act < 3 ? 0 : tier === 2 ? 1 : 0.4 + 0.32 * near + (tier === 1 ? 0.12 : 0));
 
 /** The beacon's own moment, in ms from the fall of its keeper: the wick, the beam coming round, the fog going. */
 export const BEACON = { wick: 350, beam: 800, sweep: 2600, fog: 1200, all: 3400 } as const;
@@ -99,8 +109,24 @@ export const say = {
   again: (card: string | null, hits: number) => `again:${card ?? ""}:${hits}`,
   /** What was set to come last turn comes: `hits` blows of it. */
   later: (hits: number) => `later::${hits}`,
+  /** A foe takes a card, and has it from here on. */
+  takes: "takes",
+  /** A foe swallows `n` cards. */
+  gulp: (n: number) => `gulp:${n}`,
   /** The fight is won with the wick alight, or without; it is lost; its beacon is lit, by itself or by the lantern's lights. */
   kept: "lantern:kept", spent: "lantern:out", lost: "sky:dark", beacon: "sky:beacon", given: "sky:beacon:given",
   /** A foe goes down with the blow just struck (fell.ts). */
   fells: "fells",
+  /** A blow lands: what goes through, what a shield takes of it, and the share of all the health of whom it strikes that is. */
+  struck: (through: number, held: number, share: number) => `struck:${through}:${held}:${share.toFixed(3)}`,
+  /** Health goes with no blow: Bleeding, or a price. */
+  bleeds: (n: number) => `bleeds:${n}`,
+  /** The sea falls quiet before the blow this move ends in. */
+  hush: "hush",
 } as const;
+
+/** What `say.struck` said; null for another move. */
+export function struckOf(move: string): { readonly through: number; readonly held: number; readonly share: number } | null {
+  const m = /^struck:(\d+):(\d+):([\d.]+)$/.exec(move);
+  return m === null ? null : { through: Number(m[1]), held: Number(m[2]), share: Number(m[3]) };
+}

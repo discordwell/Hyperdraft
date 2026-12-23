@@ -299,6 +299,9 @@ describe("the run's pages on a phone", () => {
       expect(cards, at(s)).toBeGreaterThan(0);
       const widths = [...markup.matchAll(/data-zone="reward"[^>]*>(.*?)data-card-zone="reward"/gs)];
       expect(widths.length).toBeGreaterThan(0);
+      // A card dealt onto the row, or taken off it, is cut only where the row scrolls (seen in a film, 2026-12-23).
+      const row = tagsWith(markup, { "data-zone": "reward" })[0]!;
+      expect(row.includes("overflow-y:hidden"), at(s)).toBe(row.includes("overflow-x:auto"));
       const skip = tagsWith(markup, { "data-move-on": "skip" });
       expect(skip.length, at(s)).toBe(1);
       expect(boxOf(skip[0]!).h).toBeGreaterThanOrEqual(TAP);

@@ -9,7 +9,7 @@ import game from "virtual:yard-game";
 import { App } from "./app/App.tsx";
 import { installAudio, pageShown, pageTouched, windowPresses } from "./audio/install.ts";
 import { browserWorld } from "./audio/player.ts";
-import { readBuildCommit } from "./app/build.ts";
+import { readBuild } from "./app/build.ts";
 import { PartsContext, StoreContext } from "./app/context.tsx";
 import { doLeft, leftStills, takeEarly } from "./app/early.ts";
 import { trackInput } from "./app/input.ts";
@@ -17,8 +17,9 @@ import type { Later } from "./app/later.ts";
 import { behind } from "./app/later.ts";
 import { keepStills, quiet } from "./art/coming.ts";
 import { trackWikiLinks } from "./app/looks.ts";
+import { browserNewest, dropNext, isOther, nextRun } from "./app/newest.ts";
 import { Store } from "./app/store.ts";
-import { installTurns } from "./app/turn.ts";
+import { installTurns, standing } from "./app/turn.ts";
 import type { GameShape } from "./game.ts";
 import { clientRefusal } from "./game.ts";
 import { installHooks } from "./hooks/hooks.ts";
@@ -31,9 +32,13 @@ import { createReplayer } from "./stage/timeline.ts";
 import { installSkin } from "./theme/css.ts";
 import { installTouchPage } from "./theme/touch.ts";
 import { drags } from "./ui/drag.ts";
+import { movesOf, watchHand } from "./ui/hand/moves.ts";
+import { countsOf } from "./ui/count.ts";
+import { watchNumbers } from "./ui/numbers.ts";
 import { focusQuietly } from "./ui/Tip.tsx";
 import { PANEL } from "./wiki/Layer.tsx";
 import { wantPages } from "./wiki/pages.ts";
+import { wiki } from "./wiki/store.ts";
 
 const id = import.meta.env["VITE_YARD_GAME"] as string | undefined;
 const refused = clientRefusal(game, id);
@@ -56,7 +61,29 @@ const storage = browserStore(game.ns);
 // beside the page's start, never before it: awaited here, the store and the test hooks waited on the file, so a loop
 // that opened the page and asked `__yard.ready()` at once found no hooks while it was slow (HI check, 2026-12-09: a
 // gate's resize sweep on a loaded machine), and a player's page drew nothing. `ready()` waits for it.
-const commitRead = readBuildCommit(document.baseURI);
+const buildRead = readBuild(document.baseURI);
+// A run is begun on the newest build, whatever build the tab was opened on (app/newest.ts). A page under test hooks is
+// the build it was opened on.
+const tab = browserStore(game.ns, true);
+const mine = { base: document.baseURI, script: import.meta.url, commit: null as string | null };
+let opened: typeof buildRead | null = buildRead;
+const newest = hooks
+  ? null
+  : browserNewest({
+      ns: game.ns,
+      tab,
+      // The file is read as the page opens: its first answer is that one.
+      there: () => {
+        const there = opened ?? readBuild(document.baseURI);
+        opened = null;
+        return there;
+      },
+      isOther: (there) => isOther(there, mine),
+      idle: () => {
+        const { shell } = store.getSnapshot();
+        return shell.screen === "title" && shell.save.kind !== "ok" && shell.drawer === null && !wiki.isOpen() && store.turning === null;
+      },
+    });
 // Recording what players do (the owner, 2026-12-06, BRIEF 5.13): where a run's record goes is a build setting,
 // `VITE_YARD_RUNLOG` (default `runlog` beside the page; empty or "off" sends nowhere, and the browser still keeps its
 // history). A page under test hooks records nothing, but with `&record=1`: the whole-game test (loops/whole.ts) plays
@@ -109,13 +136,17 @@ const store: Store<GameShape> = new Store<GameShape>({
   inTuning: import.meta.env["VITE_YARD_IN_TUNING"] === true,
   planned: import.meta.env["VITE_YARD_PLANNED"] === true,
   commit: null,
+  by: new URL(mine.script).pathname.split("/").at(-1)!,
   // A run a test or a check plays through the hooks is nobody's: it counts in no row of wins (session/past.ts).
   uncounted: hooks,
   letGo: drags.letGo,
+  ...(newest === null ? {} : { newest: newest.begin }),
 });
-const named = commitRead.then((c) => {
-  if (runlog !== null) runlog.commit = c;
-  store.nameCommit(c);
+const named = buildRead.then((there) => {
+  // A page the browser had kept may stand beside a newer build's file.
+  mine.commit = there === null || isOther(there, mine) ? null : there.commit;
+  if (runlog !== null) runlog.commit = mine.commit;
+  store.nameCommit(mine.commit);
 });
 installSkin(store.skin);
 keepStills(leftStills());
@@ -148,6 +179,8 @@ if (start !== null) store.openStart(start);
 // Every face loaded before the first layout (FontSet.load): a layout measured on a fallback face moved chips. A test's
 // `ready()` waits for the commit too, so a run it records names it.
 const ready = store.skin.fonts.load(document.fonts);
+// Before the sound, which follows the page as the turn draws it.
+installTurns(store, clock);
 // The game's sound, when its client gives a table the shell plays (audio/install.ts): nothing sounds before a press.
 const audio = installAudio(store, browserWorld(), windowPresses, pageShown, pageTouched);
 // What the title is drawn without, nearest first (app/later.ts); the wiki file comes after it, so a click on a thing
@@ -168,12 +201,40 @@ const goneOn = new Promise<void>((on) => {
   look();
 });
 
-installTurns(store, clock);
+if (newest !== null) {
+  let at = "";
+  const look = () => {
+    if (["title", "newRun", "ending"].includes(at) && document.visibilityState === "visible") void newest.look();
+  };
+  const turned = () => {
+    const page = standing(game.views, store.getSnapshot()).page.split(":")[0]!;
+    if (page === at) return;
+    at = page;
+    look();
+  };
+  store.subscribe(turned);
+  turned();
+  document.addEventListener("visibilitychange", look);
+  addEventListener("focus", look);
+  addEventListener("pageshow", look);
+}
 const root = document.getElementById("root");
 if (root === null) throw new Error("no #root");
-void ready.then(() => {
+watchHand(root, {
+  moves: () => (clock.frozen() || document.visibilityState === "hidden" ? null : movesOf(game.handMoves, store.getSnapshot().shell.settings)),
+  away: (uid) => String(drags.get()?.uid) === uid || store.fx.flying(Number(uid)),
+});
+watchNumbers(root, {
+  counts: () => (clock.frozen() || document.visibilityState === "hidden" ? null : countsOf(game.counts, store.getSnapshot().shell.settings, { replay: store.replayer.progress(), sinceStep: clock.now() - store.changedAt })),
+});
+// A run the page before this one left it to begin is this build's, and its record says so.
+const next = () => nextRun(tab, game.ns, Date.now());
+void Promise.all([ready, next() === null ? null : named]).then(() => {
   // The page that stood before the script (app/early.ts) gives way in one draw, and what he pressed on it is done.
   const left = takeEarly(root);
+  const run = next();
+  dropNext(tab, game.ns);
+  if (run !== null) store.newRun(run.difficulty, { variant: run.variant, intro: !run.again });
   flushSync(() =>
     createRoot(root).render(
       <StoreContext.Provider value={store}>
@@ -183,6 +244,6 @@ void ready.then(() => {
       </StoreContext.Provider>,
     ),
   );
-  doLeft(root, left, flushSync, focusQuietly);
+  if (run === null) doLeft(root, left, flushSync, focusQuietly);
   void behind(parts, () => Promise.race([quiet(), goneOn])).then(wantPages);
 });

@@ -178,7 +178,7 @@ export function tagBox(t: Tag): { readonly w: number; readonly h: number } {
 /** Where the map's pins stand: parted by `separate`, then untangled. `tags`, each one's tag as drawn, once it is; `names`, as `untangle`'s `soft`. */
 export function pinSpots(points: readonly { readonly x: number; readonly y: number }[], fixed: readonly Box[], bounds: Box, tags: readonly Tag[] = [], names: readonly Box[] = []): { x: number; y: number }[] {
   const boxes = points.map((_, i) => (tags[i] === undefined ? null : tagBox(tags[i])));
-  const wide = boxes.map((b) => (b === null ? PIN_BOX.w : b.w + TAG_GAP));
+  const wide = boxes.map((b) => (b === null ? PIN_BOX.w : Math.max(2 * PIN_BOX.top, b.w + TAG_GAP)));
   const tall = boxes.map((b) => (b === null ? PIN_BOX.h : PIN_BOX.top + TAG_DROP + b.h));
   return untangle(separate(points, [...fixed, ...names], wide, tall, PIN_BOX.top, 60, bounds), fixed, wide, tall, PIN_BOX.top, bounds, names);
 }

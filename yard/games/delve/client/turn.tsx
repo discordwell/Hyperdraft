@@ -230,8 +230,8 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
     if (at !== undefined && e.e === "mech") walls.push({ at, health: 0, left: 0, back: e.n });
   }
   // What Keld's Mark gives the edges in this Work, and the cards honed once it is done (2026-12-22).
-  const upNow = new Map((before.screen.view === "encounter" ? (before.screen.mech?.[COURSE] as CourseView | undefined) : undefined)?.blocks.flatMap((b) => (b.stands?.edgesUp === undefined ? [] : [[b.stands.uid, b.stands.edgesUp] as const])) ?? []);
-  const edgesUp = Object.fromEntries((course?.blocks ?? []).flatMap((b) => (b.stands?.edgesUp === undefined || b.stands.edgesUp === (upNow.get(b.stands.uid) ?? 0) ? [] : [[b.stands.uid, b.stands.edgesUp - (upNow.get(b.stands.uid) ?? 0)] as const])));
+  const upNow = new Map(edgesUpOf(before.screen.view === "encounter" ? (before.screen.mech?.[COURSE] as CourseView | undefined) : undefined));
+  const edgesUp = Object.fromEntries(edgesUpOf(course).flatMap(([uid, n]) => (n === (upNow.get(uid) ?? 0) ? [] : [[uid, n - (upNow.get(uid) ?? 0)] as const])));
   // What the snaps take from Wren in the Work (T7 r3 fixer, 2026-12-09, looker-first-timer F8: her tag read "28 health
   // left" and nothing said three snaps cost the 18).
   const snapped = f === null ? 0 : flat(f.events).filter((e) => e.e === "mech" && e.by === COURSE && e.ev === "snapped").length + f.signs.filter((s) => s.kind === "snaps").length;
@@ -436,17 +436,20 @@ function gapsOf(f: Preview | null, widths: Readonly<Record<number, number>>): Re
   return out;
 }
 
+/** The tiers each Keld's Mark has given the edges, by its uid, on its stone or beside the course. */
+const edgesUpOf = (course: CourseView | undefined): (readonly [number, number])[] => (course === undefined ? [] : [...course.blocks.flatMap((b) => (b.stands === null ? [] : [b.stands])), ...course.beside].flatMap((x) => (x.edgesUp === undefined ? [] : [[x.uid, x.edgesUp] as const])));
+
 /**
  * What stands beside the course (the course view's `beside`, in its order), each with its card and its own fires in the
  * Work as laid (`Fire.at` -1), so two things beside the course are never one card firing twice (asks T4-beside,
- * T5-beside-marks). Its number is the view's for a thing that grows (Light the Room) or is several lights (Glowworm Jar), 0 for any other.
+ * T5-beside-marks). Its number is the view's for a thing that grows, is several lights (Glowworm Jar) or lifts the edges (Keld's Mark), 0 for any other.
  */
 function besideOf(inner: GameState, course: CourseView, fires: readonly Fire[]): Beside[] {
   return course.beside.map((b) => ({
     uid: b.uid,
     card: inner.run.deck[b.uid as keyof GameState["run"]["deck"]]?.card ?? "",
     name: b.name,
-    n: b.grows > 0 ? b.n : (b.lights ?? 0),
+    n: b.grows > 0 ? b.n : (b.lights ?? b.edgesUp ?? 0),
     grows: b.grows,
     fires: fires.filter((x) => x.at < 0 && x.uid === b.uid && x.after !== true),
   }));
@@ -543,7 +546,7 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
         // count got back from the lift no longer names the cards).
         const lift = firedNow.has(uid) ? (c.built.find((b) => b.uid === uid)?.n ?? null) : null;
         const count = countEdges(edgesLaid, s.end, r.t, r.starterTier, c.seam.metal, op.at);
-        out[uid] = { op: "edgeTier", count, tiers: lift ?? temperTiers(r.t, count, s.laid), counts: r.t.temperCopies === "add" || only("edgeTier") || rang.has(uid), ...(op.at === "next" ? { next: true as const } : {}) };
+        out[uid] = { op: "edgeTier", count, tiers: lift ?? temperTiers(r.t, count, s.laid, c.built.find((b) => b.uid === uid)?.stood ?? 0), counts: r.t.temperCopies === "add" || only("edgeTier") || rang.has(uid), ...(op.at === "next" ? { next: true as const } : {}) };
         break;
       }
     }

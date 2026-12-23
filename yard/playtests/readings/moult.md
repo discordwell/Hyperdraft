@@ -1,9 +1,10 @@
-# Moult: the build of 23 December 2026, 05:22 (9a26d19d6), read by 05:46
+# Moult: the build in which old Shell counts double (34a77dd4e), read by 09:38 UTC on 23 December 2026
 
-- **A strong human should win about half to two thirds of the runs on Hard, and taking the hard fights is what decides it.** The game's own test player, which knows how a moult pays, won 20 of 30 when it took five hard fights a run, and 13 of the same 30 when it took one. The game's lead counts 42 in 100 for the same player on other starts.
-- **The hard fights are too kind.** They cost that player 5 of 70 health each and ended 2 of 155, and a run that takes them ends with 12 relics where the other has 7. Only The King at Nineteen bites: 20 health, and 2 of 6 ended.
-- **Perkin Loy asks something now:** 8 to 12 health in nine or ten turns where he took nothing. He ended 2 of 35.
-- **The bosses of Act 2 are softer than on the build before:** 6 to 12 health where they took 18, and they ended 1 of 47 where they ended 5 of 28.
-- **No ordinary room of Act 3 stands out any more.** Taster and Headsman takes 9 where it took 27.
-- **A player with a person's habits still loses nearly every run** (2 of 30), now mostly in Act 2, whose ordinary rooms ended 14 of 62. Two Chuckers-out ended 4 of the 5 that met it.
-- **What to change first:** the hard fights up, Act 1's most of all; Act 2's ordinary rooms not. (How: 90 runs on Hard from the same 30 starts, by the game's own player on two roads and by one with a person's habits; they see only what a player sees. The kinds of deck were not played.)
+- **A strong human who plans two turns ahead still wins nearly every run on Hard.** Five starts were played by hand and all five were won, with 46, 50, 50, 10 and 68 of 70 health at the end. On the build before (b9351856d) it was nine of ten.
+- **Waiting with the moult is a choice now, but only sometimes.** Of 86 first moults in Acts 2 and 3, 71 came on turn 1 and 15 on turn 2. Waiting nearly always paid: 32 Might instead of 16 against Thumb-splitter, 52 instead of 10 against Perkin Loy.
+- **Gin Trap takes that choice away.** With it nearly every hand ends the fight at once, so there is nothing to wait for. The four runs that had it waited 8 times in 70 and never in Act 3; the one without it waited 7 times in 16 and went best.
+- **Act 3 before its boss is still too kind.** Doorhead and Master Gunner fell on turn 1 in all four runs that met them, and The King's Tongue, with 560 health, in all three.
+- **Three things stand up:** Perkin Loy (2 to 60 health, 4 to 7 turns), Sir Aubrey's Sac (24 to 36 health, whatever you hold) and Two Coursers, whose blows double when you have too little Shell on.
+- **Nothing to decide:** The Queue, Three Gentlemen of the Seam, and Four Pismires in Act 1.
+- **What to change first:** Gin Trap, then more foes of Act 3 that punish a moult made too early, as the Coursers do. Loy is hard enough. (He was made a little harder after this build.)
+- How: five runs on Hard played card by card by readers who see only the screen. The computer players were not run on this build; on the one before they won 11 of 30 and, with a person's habits, 1 of 30.

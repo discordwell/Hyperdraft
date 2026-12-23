@@ -51,6 +51,8 @@ export const ATTR = {
   veil: "data-veil",
   /** A number shown, by the field of `ShellHooks.facts().truth` it shows: its text's first whole number is the value. */
   valueOf: "data-value-of",
+  /** Round numbers that keep saying what they said until this mark goes, and count then (ui/numbers.ts): money that starts with the first coin. */
+  valueWaits: "data-value-waits",
   /** The plate under a figure, by the figure's id: its statuses are drawn under it. */
   plateOf: "data-plate-of",
   /** Where the numbers that rise from a figure are born, by the figure's id: over the top edge of this element. A figure with none has them over its plate. */
@@ -248,6 +250,10 @@ export const INTRO_TAG = "intro";
 
 /** The tag of a frame drawn with the game's deals laid out, as for a player who has won on Hard (engine.ts `DealTable`). */
 export const DEALS_TAG = "deals";
+/** The tag of a lost ending's frame drawn as for a player whose first deal this very run laid out (engine.ts `DealTable.fresh`). */
+export const FRESH_DEAL_TAG = "deal-fresh";
+/** How a frame's tags have the deals drawn (`Store.openDeals`). */
+export const dealsDrawn = (tags: readonly string[]): boolean | "lost" => (tags.includes(FRESH_DEAL_TAG) ? "lost" : tags.includes(DEALS_TAG));
 
 /**
  * `intro-screen:<n>`: on a frame tagged `intro`, the screen of an introduction of screens drawn, from 1 (absent: the

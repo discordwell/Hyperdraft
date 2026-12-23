@@ -10,12 +10,21 @@ import { walkRun } from "../../packages/sim/bin/walk-run.ts";
 import { checkFrames } from "../../packages/shell/gfx/frames.ts";
 import { typeErrors } from "../../packages/shell/node/type-errors.ts";
 import type { Engine, GameShape } from "../../packages/shell/src/engine.ts";
-import type { Intent } from "../../packages/shell/src/game.ts";
+import type { GameClient, Gesture, Intent } from "../../packages/shell/src/game.ts";
+import { KEY, storageKey } from "../../packages/shell/src/game.ts";
+import { Store } from "../../packages/shell/src/app/store.ts";
+import { lessonKey, playLesson } from "../../packages/shell/src/lesson/play.ts";
+import { memoryStore } from "../../packages/shell/src/session/save.ts";
+import { ManualClock, fakeReplayer } from "../../packages/shell/test/fixture/replayer.ts";
+import type { RunState } from "../../packages/run/src/index.ts";
+import { packOf, pilotsOf } from "../../packages/run/src/index.ts";
 import { refusal, titleOf, writeGame } from "../cmd/new.ts";
 import { worldOf } from "../run/own.ts";
 import { emptyYard } from "./empty-yard.ts";
 
 const LAMPS = { id: "relit-lamps", title: "The Lamps", sentence: `a keeper sails out to relight the "last" lamps` };
+
+const GROUND = { ...LAMPS, ground: true };
 
 describe("yard new", () => {
   it("writes a game under its own name, with the sentence as its hook and its first words", async () => {
@@ -88,5 +97,116 @@ describe("yard new", () => {
 
   it("takes a title from the id", () => {
     expect(titleOf("night-ferry")).toBe("Night Ferry");
+  });
+});
+
+describe("yard new --ground", () => {
+  it("writes a game on packages/run under its own name, whose runs end and whose END TURN says the health the turn leaves", async () => {
+    const yard = emptyYard();
+    writeGame(yard, GROUND);
+    const dir = join(yard, "games/relit-lamps");
+    const said = `A keeper sails out to relight the "last" lamps.`;
+    expect(JSON.parse(readFileSync(join(dir, "game.json"), "utf8"))).toMatchObject({ id: "relit-lamps", title: "The Lamps", hook: said, rules: "own" });
+    const files = readdirSync(dir, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name));
+    expect(files.filter((f) => /second-door|Low Cellar/.test(readFileSync(f, "utf8")))).toEqual([]);
+    expect(worldOf(readFileSync(join(dir, "own.md"), "utf8"))).toBe(LAMPS.sentence);
+    const from = async (file: string): Promise<unknown> => import(pathToFileURL(join(dir, file)).href);
+    const pack = (await from("content/index.ts")) as { readonly OPENING: readonly string[]; readonly game: unknown; readonly ask: { readonly game: string; readonly title: string } };
+    expect(pack.OPENING[0]).toBe(said);
+    expect(pack.ask).toMatchObject({ game: "relit-lamps", title: "The Lamps" });
+
+    const { content: book, rules: run } = packOf(pack.game)!;
+    const forecast = (s: RunState): number | null => (s.place.at === "fight" && s.asks.length === 0 ? book.door.health(book.door.forecast(s.place.fight)).you : null);
+    for (const seed of [1, 2, 3]) {
+      let s = run.newRun({ seed, difficulty: "regular" });
+      const player = pilotsOf(book, run).knows(seed);
+      for (let n = 0; run.ended(s) === null; n++) {
+        expect(n, `seed ${seed} goes on for ever`).toBeLessThan(2000);
+        const key = player(s);
+        const will = forecast(s);
+        const r = run.step(s, key);
+        if (!r.ok) throw new Error(r.why);
+        s = r.state;
+        const now = forecast(s) === null ? null : book.door.health((s.place as { readonly fight: unknown }).fight).you;
+        if (key === "f:end" && now !== null) expect(now).toBe(will);
+      }
+    }
+  });
+
+  // A lead's own fight called its places otherwise, and the page's gestures still named the starter's (2026-12-23).
+  it("drags a card to the place the board names, whatever the board calls it, and goes on with a run an earlier build saved", async () => {
+    const yard = emptyYard();
+    writeGame(yard, GROUND);
+    const board = join(yard, "games/relit-lamps/fight/board.tsx");
+    writeFileSync(board, readFileSync(board, "utf8").replace("`sq-${s}`", "`landing-${s}`"));
+    const { default: client } = (await import(pathToFileURL(join(yard, "games/relit-lamps/client/index.tsx")).href)) as { readonly default: { readonly engine: Engine<GameShape>; gestures(l: { readonly key: string }): Gesture } };
+    expect(client.gestures({ key: "f:play:c4@12" })).toMatchObject({ kind: "drag", to: '[data-drop="landing-12"]' });
+    const state = client.engine.newRun({ seed: 1, difficulty: "hard", variant: null }, client.engine.profiles.fresh);
+    expect(client.engine.migrateSave!(JSON.parse(JSON.stringify(state)), "an older build's", client.engine.contentHash(null)!)).toEqual(state);
+  });
+
+  it("is clean for the compiler, its page and its fight with it", async () => {
+    const yard = emptyYard();
+    writeGame(yard, GROUND);
+    expect(await typeErrors(yard, GROUND.id)).toBe("");
+    const file = join(yard, "games/relit-lamps/fight/board.tsx");
+    writeFileSync(file, readFileSync(file, "utf8").replace("struck.has(s)", "struck.hass(s)"));
+    expect(await typeErrors(yard, GROUND.id)).toMatch(/games\/relit-lamps\/fight\/board\.tsx\(\d+,\d+\): error TS\d+: .*'hass'/);
+  });
+});
+
+describe("the lesson of a game on the ground", () => {
+  async function begun() {
+    const yard = emptyYard();
+    writeGame(yard, GROUND);
+    const { default: game } = (await import(pathToFileURL(join(yard, "games/relit-lamps/client/index.tsx")).href)) as { readonly default: GameClient<GameShape> };
+    const storage = memoryStore();
+    const clock = new ManualClock();
+    const store = new Store<GameShape>({ game, clock, storage, strict: true, randomSeed: () => 7, replayer: fakeReplayer });
+    store.setSettings({ speed: "instant" });
+    store.newRun("regular");
+    store.closeIntro();
+    const act = (key: string): string | null => {
+      const no = store.send({ kind: "act", key: key as never });
+      clock.advance(1000);
+      return no;
+    };
+    const saved = (): string | null => storage.getItem(storageKey(game.ns, KEY.save));
+    return { store, left: () => storage.getItem(lessonKey(game.ns)), act, saved, go: (word: string) => store.lesson()!.buttons.find((b) => b.word === word)!.go() };
+  }
+
+  it("is played to its end by what each step asks for, and the run stands as it stood", async () => {
+    const { store, left, act, saved, go } = await begun();
+    const [before, run] = [saved(), store.obs()];
+    playLesson(store);
+    for (const [play, ...ends] of [["f:play:c1@19", "f:end"], ["f:play:c1@17", "f:end"], ["f:play:c1@20"]] as const) {
+      expect(store.lesson()).toMatchObject({ waits: "order", good: null });
+      expect(act("f:end")).not.toBeNull();
+      for (const key of [play, ...ends]) expect(act(key)).toBeNull();
+      await new Promise((done) => setTimeout(done));
+      expect(store.lesson()).toMatchObject({ waits: null, good: true });
+      expect(store.getSnapshot().legal).toEqual([]);
+      go(store.lesson()!.at === 2 ? "Done" : "Next");
+    }
+    expect([store.lesson(), store.sessionMode(), saved()]).toEqual([null, "run", before]);
+    expect(store.obs()).toBe(run);
+    expect(left()).toBe("done");
+  });
+
+  it("can be left at every moment: skipped, or for the title, where the run waits", async () => {
+    const { store, act, saved, go } = await begun();
+    const before = saved();
+    playLesson(store);
+    act("f:play:c1@19");
+    go("Skip");
+    expect([store.lesson(), store.sessionMode()]).toEqual([null, "run"]);
+    playLesson(store);
+    act("f:play:c1@19");
+    act("f:end");
+    store.toTitle();
+    await new Promise((done) => setTimeout(done));
+    expect(store.lesson()).toBeNull();
+    expect(store.continueRun()).toBe(true);
+    expect(saved()).toBe(before);
   });
 });

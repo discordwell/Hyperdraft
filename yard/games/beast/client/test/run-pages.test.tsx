@@ -101,6 +101,7 @@ import {
   offerWords,
   overOf,
   owedNow,
+  lockerSign,
   rewardHeading,
   rewardParts,
   route,
@@ -677,7 +678,7 @@ describe("a Rest room, one thing or the other (LN125, LN126)", () => {
     expect(said).not.toMatch(/Ruth/);
   });
 
-  it("waits on the run page with a control for each thing, its heal the core's, and no room open until one is taken", () => {
+  it("is a page of its own with a control for each thing, its heal the core's, and no room of the plan until one is taken", () => {
     const state = PAGES.get("choice")!;
     const o = obsOf(state);
     const m = modelOf(o);
@@ -687,6 +688,7 @@ describe("a Rest room, one thing or the other (LN125, LN126)", () => {
     expect(layerOf(m).open).toEqual([]);
     // Every legal action of the page is one of its choices.
     expect(keysOf(parts.things.map((t) => t.k))).toEqual(keysOf(m.legal.map((l) => l.key)));
+    expect(route(m)).toEqual({ view: "rest" });
     const markup = renderPage(state);
     const heal = o.screen.view === "board" ? o.screen.restHeals : -1;
     for (const t of parts.things) {
@@ -696,8 +698,8 @@ describe("a Rest room, one thing or the other (LN125, LN126)", () => {
       expect(html2text(/data-tip="([^"]*)"/.exec(b)?.[1] ?? ""), t.what).toBe(w.tip.title);
     }
     expect(markup).toMatch(new RegExp(`\\+<span data-value-of="rest-heal">${heal}<`));
-    expect(markup).toContain('data-region="choice"');
-    expect(markup).not.toMatch(/data-stop-been="next"/);
+    expect(html2text(markup)).toContain(`${o.run.hp} → ${o.run.hp + heal}/${o.run.maxHp}`);
+    expect(markup).not.toContain('data-region="map"');
   });
 
   // Regression (G2 r1 p1, the looker-rules, 2026-12-17): the Rest room he stood in said "Done." behind its hover while
@@ -705,7 +707,8 @@ describe("a Rest room, one thing or the other (LN125, LN126)", () => {
   it("says the room he stands in waits on his choice, never that it is done, while the choice is open", () => {
     const state = PAGES.get("choice")!;
     const o = obsOf(state);
-    const markup = renderPage(state);
+    // The plan is a press of the bar's button away.
+    const markup = renderView(state, client.views.drawers["map"]! as never, modelOf(o));
     const here = new RegExp(`<[^>]*data-stop="${o.run.map!.at}"[^>]*>`).exec(markup)?.[0] ?? "";
     expect(here).not.toBe("");
     const line = html2text(/data-tip-line="([^"]*)"/.exec(here)?.[1] ?? "");
@@ -714,9 +717,9 @@ describe("a Rest room, one thing or the other (LN125, LN126)", () => {
     expect(roomLine({ ...o.run.map!.stops.find((x) => x.id === o.run.map!.at)!, been: "taken" }, "")).toContain("Done.");
   });
 
-  // Regression (a fresh player, 2026-12-23): the choice, and then the "+21" of his sleep, each took a row over the plan, so
+  // Regression (a fresh player, 2026-12-23): the "+21" of his sleep took a row over the plan, so
   // every room moved down and up again, and a click where one had just been fell on nothing.
-  it("keeps the plan and every room on it where they are while the choice, then what he healed, stand on it, then neither", () => {
+  it("keeps the plan and every room on it where they are while what he healed stands on it, and after", () => {
     const state = bare(PAGES.get("choice")!);
     const m = modelOf(obsOf(state));
     const slept = step(gameForRun(game, state.run), state, state.screen.screen === "board" ? m.legal.find((l) => l.key === choiceParts(m).things.find((t) => t.what === "rest")!.k)!.action : { t: "endTurn" } as never);
@@ -735,12 +738,10 @@ describe("a Rest room, one thing or the other (LN125, LN126)", () => {
       const still = at(on, {});
       expect(still.split("\n").length).toBeGreaterThan(10);
       expect(at(on, { rest: heal }), `${w}x${h}: healed`).toBe(still);
-      if (on === next) expect(at(state, {}), `${w}x${h}: choosing`).toBe(still);
       // A scene over the page takes the cards beside the sheet away and not their room.
       const told = { ...on, run: { ...on.run, map: { ...on.run.map!, scenes: PAGES.get("board")!.run.map!.scenes } } } as GameState;
       expect(at(told, {}), `${w}x${h}: told`).toBe(still);
     }
-    expect(renderPage(state)).toMatch(/data-over-plan[\s\S]*data-region="choice"/);
   });
 
   it("opens Ruth's page with BACK while no card is made better, and BACK goes back to the choice", () => {
@@ -859,8 +860,16 @@ describe("the storeroom and the machine", () => {
     expect(rewardHeading(page("prizeRelic"))?.words).toMatch(/^The Stores/);
   });
 
+  it("stands every trophy that is offered in lockers under the sign of their place: the Stores', a Hard fight's", () => {
+    for (const [p, sign] of [["opening", "LOW SECURITY"], ["prizeRelic", "THE STORES"], ["eliteRelic", "HIGH SECURITY"]] as const) {
+      const o = page(p);
+      expect(lockerSign(o), p).toBe(sign);
+      expect(renderPage(PAGES.get(p)!).split("data-locker=").length - 1, p).toBe(rewardParts(modelOf(o)).trophies.length);
+    }
+  });
+
   it("drops the shutters of the others as he takes one, and none before", () => {
-    const shutters = (taken: number | null): readonly string[] => [...renderToStaticMarkup(createElement(Lockers, { w: 1000, h: 500, taken, still: true, children: [1, 2, 3].map((k) => createElement("i", { key: k })) })).matchAll(/data-shutter="([a-z]+)"/g)].map((m) => m[1]!);
+    const shutters = (taken: number | null): readonly string[] => [...renderToStaticMarkup(createElement(Lockers, { sign: "LOW SECURITY", w: 1000, h: 500, taken, still: true, children: [1, 2, 3].map((k) => createElement("i", { key: k })) })).matchAll(/data-shutter="([a-z]+)"/g)].map((m) => m[1]!);
     expect(shutters(null)).toEqual(["up", "up", "up"]);
     expect(shutters(1)).toEqual(["down", "up", "down"]);
   });
@@ -1052,7 +1061,6 @@ describe("the pages between fights", () => {
     expect(overOf(modelOf(page("fence")))).toBeNull();
     const m = { ...modelOf(page("board")), rest: { heal: 13, by: "rest" as const } };
     expect(route(m)).toEqual({ view: "run" });
-    expect(viewsOf(null).rest).toBeNull();
     expect(layerOf(m).map).toBeDefined();
     const run = renderView(PAGES.get("board")!, viewsOf(null).run as never, m);
     expect(run).toContain('aria-label="Healed 13"');
@@ -1419,6 +1427,11 @@ describe("the pages between fights", () => {
     expect(markup).toContain(">Take one card out of your deck<");
     expect(markup).toContain(">KEEP THEM ALL<");
     expect(markup).not.toMatch(/better<|REMOVECARD/);
+    // His whole deck stands there. Regression (2026-12-23): the last Hello, Everybody! was left off the page, and nothing said why.
+    expect(parts.cards.map((c) => c.uid).sort()).toEqual(obsOf(state).run.deck.map((c) => c.uid).sort());
+    const kept = parts.cards.filter((c) => c.k === null);
+    expect(kept.map((c) => c.card.name)).toContain("Hello, Everybody!");
+    for (const c of kept) expect(html2text(markup)).toContain(`${c.card.name}. ${keptWhy(c.card, null, true)}`);
   });
 
   // Regression (a first-time player, 2026-12-22, shots 0143 and 0144): a card made better left the row, and the cards after

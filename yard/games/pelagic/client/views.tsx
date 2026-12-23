@@ -1,6 +1,6 @@
 // Pelagic's pages (packages/shell/src/game.ts `Views`): where the run is (`route`), the run page between fights, the
-// ending either way, the map's drawer, and the picture an act begins on, over its first page. The fight is fight.tsx's;
-// the reward, the Rest, an Unknown, the Treasure and the cleaners are the stops' (stops.tsx, rest.tsx, shop.tsx); the Gang page,
+// map's drawer, and the picture an act begins on, over its first page. The fight is fight.tsx's;
+// the ending is ended.tsx's; the reward, the Rest, an Unknown, the Treasure and the cleaners are the stops' (stops.tsx, rest.tsx, shop.tsx); the Gang page,
 // its drawer is gang.tsx's; the bar is bar.tsx's.
 //
 // The run page is the slope drawn as a thing of the sea (B5.27): the act's map going down toward the whale, over the
@@ -10,7 +10,7 @@
 // On a phone the map scrolls down in its own box, the key at its foot, so every stop stays a finger's size.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Rect, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
@@ -18,23 +18,23 @@ import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { RulesControl } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { game } from "../content/index.ts";
-import { Catch, DepthItem, Health, KEEPSAKE_DRAWER, Keepsakes, KeepsakesDrawer, MAP_DRAWER, RunBar, barHeight, healthOf } from "./bar.tsx";
-import { frame } from "../skin/story/frame.ts";
+import { KEEPSAKE_DRAWER, KeepsakesDrawer, MAP_DRAWER, RunBar, barHeight } from "./bar.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
+import { Ended } from "./ended.tsx";
 import { GANG_DRAWER, GangDrawer } from "./gang.tsx";
-import { MapKey, layerOf, mapGlyphs, mapRows, stopsOpen } from "./grid.tsx";
-import { BEGUN, HOME, TAKEN, line } from "./intro.ts";
+import { MapKey, layerOf, mapGlyphs, stopsOpen } from "./grid.tsx";
 import { Fight, fightKeys, sceneOf } from "./later.tsx";
-import { Lines, ScenePage } from "./scenes.tsx";
+import { ScenePage } from "./scenes.tsx";
 import type { ActBegun, Model, Shape } from "./shape.tsx";
 import { ART, pageObs } from "./shape.tsx";
 import { Rest, Slept } from "./rest.tsx";
 import { Shop } from "./shop.tsx";
-import { Reward, Treasure, Unknown, isWide } from "./stops.tsx";
+import { Reward } from "./reward.tsx";
+import { SCROLL_BAR, Slope, keyUnder, mapHeight } from "./slope.tsx";
+import { Treasure, Unknown, isWide } from "./stops.tsx";
 import { Title } from "./title.tsx";
 
 type Props = ViewProps<Shape>;
@@ -72,7 +72,7 @@ export function route(m: Pick<Model, "obs" | "shown">): Route {
     case "encounter":
       return { view: "fight" };
     case "reward":
-      return s.choice.choice === "prizeRelic" ? { view: "service", service: SERVICE.treasure } : { view: "reward" };
+      return s.choice.choice === "prizeRelic" ? { view: "service", service: SERVICE.treasure } : { view: "reward", ...(s.choice.choice === "card" ? {} : { part: "keepsake" }) };
     case "fence":
       return { view: "service", service: SERVICE.fence };
     case "study":
@@ -99,17 +99,6 @@ function bodyOf(dress: Dress | null, box: DesignBox, o: Observation | null): Rec
 
 const at = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h });
 
-/** The room between a stop and the next row's, at the least: a finger's stop and a gap. */
-const ROW_MIN = PHONE.tap + 4;
-/** The room round the map's stops, as the shell's map keeps it (RunMap `mapGeometry`: three quarters of a stop). */
-const MAP_PAD = Math.ceil(PHONE.tap * 0.75);
-/** The height the map's stops are drawn whole in, every row a finger apart. */
-export const mapHeight = (map: MapFacts): number => (mapRows(map) - 1) * ROW_MIN + 2 * MAP_PAD;
-/** The key under a map drawn with its own (the shell's RunMap `keyHeight`): one line on a wide map, two on a narrow one. */
-const keyUnder = (w: number): number => (w >= 640 ? 40 : 72);
-/** Room for a scroll bar beside a map that scrolls, so nothing in it is cut at its side. */
-const SCROLL_BAR = 16;
-
 /**
  * The run page's parts, in the body: the map, and the key to its marks beside it on a desk (on a phone it stands at the
  * map's foot, inside the box that scrolls).
@@ -122,41 +111,9 @@ export function runLayout(box: DesignBox, body: Rect): { readonly map: Rect; rea
   const top = { x: body.x + pad, y: body.y + pad, w: body.w - 2 * pad, h: body.h - 2 * pad };
   return {
     map: { ...top, w: phone ? top.w : top.w - keyW - gap },
-    key: phone ? null : { x: top.x + top.w - keyW, y: top.y, w: keyW, h: top.h },
+    // Under where the note of who stays home comes (deck.tsx).
+    key: phone ? null : { x: top.x + top.w - keyW, y: top.y + 124, w: keyW, h: top.h - 124 },
   };
-}
-
-/**
- * The act's map in its rect: whole where every row is a finger apart, else in a box that scrolls down with the key to
- * its marks at its foot, opened on the stops open now (or where the player stands), so the choice is the first thing
- * seen.
- */
-function Slope(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly act: number; readonly rect: Rect }) {
-  const box = useRef<HTMLDivElement>(null);
-  const scrolls = props.rect.h < mapHeight(props.map);
-  const w = scrolls ? props.rect.w - SCROLL_BAR : props.rect.w;
-  const h = scrolls ? mapHeight(props.map) + keyUnder(w) : props.rect.h;
-  const focus = Object.keys(props.open).join(" ") || (props.map.at ?? "");
-  useLayoutEffect(() => {
-    const el = box.current;
-    if (!scrolls || el === null) return;
-    const stops = focus.split(" ").flatMap((id) => (id === "" ? [] : [...el.querySelectorAll<HTMLElement>(`[data-stop="${id}"]`)]));
-    if (stops.length === 0) return;
-    const mid = stops.reduce((n, s) => n + s.offsetTop + s.offsetHeight / 2, 0) / stops.length;
-    el.scrollTop = Math.max(0, mid - el.clientHeight / 2);
-  }, [scrolls, focus]);
-  const map = <RunMap map={props.map} open={props.open} w={w} h={h} glyphs={mapGlyphs()} backdrop={ART.slope(props.act)} direction="down" legend={scrolls} />;
-  if (!scrolls)
-    return (
-      <div data-region="slope" style={at(props.rect)}>
-        {map}
-      </div>
-    );
-  return (
-    <div ref={box} data-region="slope" data-scrolls="down" style={{ ...at(props.rect), overflowX: "hidden", overflowY: "auto", overscrollBehavior: "contain" }}>
-      {map}
-    </div>
-  );
 }
 
 /** The run page: the bar; the slope's map with the stops open now; and the key to its marks. */
@@ -169,10 +126,10 @@ function Run(props: Dressed) {
   return (
     <>
       <RunBar m={props.model} box={props.box} send={props.send} dress={props.dress} />
-      <div data-region="run" style={at(body)}>
-        {layer.map !== undefined && <Slope map={layer.map} open={stopsOpen(props.model.legal)} act={o.run.act} rect={l.map} />}
+      <div data-region="run" style={{ ...at(body), isolation: "isolate" }}>
+        {layer.map !== undefined && <Slope key={o.run.act} map={layer.map} open={stopsOpen(props.model.legal)} act={o.run.act} foot={o.foot} rect={{ x: 0, y: 0, w: body.w, h: body.h }} inside={l.map} level={levelOf(props.model.shell.settings.motion)} />}
         {layer.map !== undefined && l.key !== null && (
-          <div style={{ ...at(l.key), display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <div style={{ ...at(l.key), pointerEvents: "none", display: "flex", alignItems: "flex-start", justifyContent: "flex-end" }}>
             <MapKey map={layer.map} />
           </div>
         )}
@@ -191,7 +148,8 @@ function MapDrawer(props: Props) {
   // body scrolls: the map is drawn to its width, every row a finger apart, its key under it.
   const w = phone ? Math.round(Math.max(360, props.box.size.w * 0.64)) - 2 * PHONE.edge - SCROLL_BAR : 320;
   const h = Math.max(mapHeight(map) + keyUnder(w), phone ? 0 : props.box.size.h - 140);
-  return <RunMap map={map} open={{}} w={w} h={h} glyphs={mapGlyphs()} backdrop={ART.slope(pageObs(props.model)?.run.act ?? 1)} direction="down" />;
+  const o = pageObs(props.model);
+  return <RunMap map={map} open={{}} w={w} h={h} glyphs={mapGlyphs()} backdrop={ART.slope(o?.run.act ?? 1, o?.foot)} direction="down" />;
 }
 
 // ---- the picture an act begins on, over its first page --------------------------------------------------------------------
@@ -213,7 +171,7 @@ function Begun(props: Dressed) {
   return (
     <div data-region="scene-over" onClick={on} style={{ position: "absolute", inset: 0 }}>
       <ScenePage
-        picture={ART.act(act)}
+        picture={ART.act(act, pageObs(props.model)?.won ?? null)}
         region="scene-picture"
         box={props.box}
         level={levelOf(props.model.shell.settings.motion)}
@@ -222,95 +180,32 @@ function Begun(props: Dressed) {
             CONTINUE
           </TipButton>
         }
-      >
-        <Lines lines={BEGUN[act].map(line)} phone={props.box.form === "phone"} />
-      </ScenePage>
-    </div>
-  );
-}
-
-// ---- the ending ----------------------------------------------------------------------------------------------------------
-
-/**
- * The ending's picture (story synthesis 8.4 and 8.5, bible/screens.json "Death and victory"): a won run, Maren at home in
- * the whale's jaw, her eggs hung from the bone; a lost one, the whale years on with a reef over its bones. The same for
- * every run.
- */
-export const ENDING_PICTURE = { won: ART.ending("won"), lost: ART.ending("lost") } as const;
-
-/**
- * What the ending says in words, over its summary: how the run ended (the slice's fixer, 2026-12-20: the lost page said
- * nothing of the loss, only TITLE's tooltip did).
- */
-export const ENDING_SAID = { won: "The run is won.", lost: "Maren's health ran out. The run is over." } as const;
-
-/**
- * The ending, either way: its picture over the whole window, and on the strip how the run ended, its summary (how deep
- * she got, her health, the catch, the keepsakes held) and the way back to the title. A won run's says first what is said
- * in the picture, and Old Hollis has his word in it.
- */
-function Ending(props: Dressed) {
-  const o = pageObs(props.model);
-  if (o === null || o.screen.view !== "over") return null;
-  const result = o.screen.result === "won" ? "won" : "lost";
-  const won = result === "won";
-  const phone = props.box.form === "phone";
-  return (
-    <div data-region="ending" data-result={o.screen.result} style={{ position: "absolute", inset: 0 }}>
-      <ScenePage
-        picture={ENDING_PICTURE[result]}
-        region="ending-picture"
-        box={props.box}
-        level={levelOf(props.model.shell.settings.motion)}
-        left={<RulesControl />}
-        right={
-          <TipButton words={{ title: "Title", line: won ? "Back to the title. The run is won." : "Back to the title, to start again." }} data-control="to-title" data-move-on="title" onClick={() => props.send({ kind: "title" })} style={{ flex: "none", minHeight: phone ? PHONE.tap : undefined }}>
-            TITLE
-          </TipButton>
-        }
-      >
-        <div className="col" style={{ alignItems: "center", alignSelf: "center", gap: phone ? 2 : 6 }}>
-          {won && <Lines lines={HOME.map(line)} phone={phone} inRow />}
-          <p data-words="result" className="display" style={{ margin: 0, fontSize: won ? (phone ? 24 : 44) : phone ? 18 : 28, lineHeight: 1.2, textAlign: "center", ...(won ? { color: "var(--hot)" } : {}) }}>
-            {ENDING_SAID[result]}
-          </p>
-          <div data-region="summary" className="row display" style={{ columnGap: 18, rowGap: 4, alignItems: "center", justifyContent: "center" }}>
-            <DepthItem act={o.run.act} />
-            <Health hp={healthOf(props.model, o)} max={o.run.maxHp} />
-            <Catch n={o.run.gold} />
-            <Keepsakes o={o} />
-          </div>
-        </div>
-      </ScenePage>
-      {won && <HollisSays box={props.box} />}
-    </div>
-  );
-}
-
-/** Where Old Hollis swims in the won run's picture (skin/story/end.ts `won`), in the picture's own measure: his middle, and just under him. */
-const HOLLIS = { x: 1790, y: 385 } as const;
-
-/** What Old Hollis says of Carmine, whose fight has no reward's page to say it on: under him in the picture, where the window shows him. */
-function HollisSays(props: { readonly box: DesignBox }) {
-  const { w, h } = props.box.size;
-  const s = Math.max(w / frame.w, h / frame.h);
-  const x = w / 2 + (HOLLIS.x - frame.w / 2) * s;
-  const y = h / 2 + (HOLLIS.y - frame.h / 2) * s;
-  // His head is 130 before his middle: a window that cuts his tail away still shows who speaks.
-  if (x - 50 > w) return null;
-  const small = !isWide(props.box);
-  const wide = small ? 118 : 208;
-  return (
-    <div data-region="hollis" data-words="story" className="plate" style={{ position: "absolute", left: Math.min(x - wide / 2, w - wide - 8), top: y, width: wide, padding: small ? "4px 8px" : "8px 12px", fontSize: small ? "var(--fs-xs)" : "var(--fs-md)", lineHeight: 1.25, pointerEvents: "none" }}>
-      <span className="display" style={{ fontSize: "var(--fs-xs)", opacity: 0.85 }}>
-        {TAKEN.by}:{" "}
-      </span>
-      {TAKEN.text}
+      />
     </div>
   );
 }
 
 // ---- the pages -------------------------------------------------------------------------------------------------------------
+
+/** Whether a page is on its way out: it still presents what it stood for, and the game is on another page already. */
+function leaves(m: Model): boolean {
+  if (m.shown === null || m.obs === null || m.shown === m.obs) return false;
+  const [now, next] = [route(m), route({ obs: m.obs, shown: null })];
+  return now.view !== next.view || (now.view === "service" && next.view === "service" && now.service !== next.service);
+}
+
+/**
+ * A stop's page goes as it stood. What may be done by then is the next page's: with no place of its own here, each of the
+ * ways on would get a button in the foot (stops.tsx `othersOf`) while the page turns.
+ */
+const stop = (V: (p: Props) => ReactNode) =>
+  function Stop(p: Props) {
+    const stood = useRef(p.model.legal);
+    if (leaves(p.model)) return <V {...p} model={{ ...p.model, legal: stood.current }} />;
+    stood.current = p.model.legal;
+    return <V {...p} />;
+  };
+const PAGES = { reward: stop(Reward), rest: stop(Rest), shop: stop(Shop), unknown: stop(Unknown), treasure: stop(Treasure) };
 
 /** The pages, dressed as `dress` says (dress.tsx), or plain with none. */
 export function viewsOf(dress: Dress | null): Views<Shape> {
@@ -324,10 +219,10 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     run: dressed(Run),
     layer: layerOf,
     fight: Fight,
-    reward: Reward,
-    rest: Rest,
-    services: { [SERVICE.fence]: Shop, [SERVICE.unknown]: Unknown, [SERVICE.treasure]: Treasure },
-    ending: dressed(Ending),
+    reward: PAGES.reward,
+    rest: PAGES.rest,
+    services: { [SERVICE.fence]: PAGES.shop, [SERVICE.unknown]: PAGES.unknown, [SERVICE.treasure]: PAGES.treasure },
+    ending: Ended,
     drawers: { [GANG_DRAWER]: GangDrawer, [MAP_DRAWER]: MapDrawer, [KEEPSAKE_DRAWER]: KeepsakesDrawer },
     route,
     // The picture is a page of its own: `scene:<act>` (page.ts SCENE_OVER).

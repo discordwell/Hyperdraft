@@ -26,7 +26,7 @@ import { game } from "../../content/index.ts";
 import { COVER_DISC, COVER_LINE, COVER_TIPS, Cover } from "../cover.tsx";
 import { BOSSES_LATER, atAct, gameAt, gameOf, packRun } from "../acts.ts";
 import { story } from "../../bible/story.ts";
-import { CARRIED, CHAPTER_NARROW, ChannelMark, DRESS, DRESS_TIPS, DRESSED_BAR, DiscFace, FIGHT_LINES, CAPTION_LINES, IN_CELLS_FIELD, INKS, JOKE, LIKES, SubscribeJoke, WATCHING, beatsOf, likes, watching, captions, captionsOf, route, speakerName } from "../dress.tsx";
+import { CARRIED, CHAPTER_NARROW, ChannelMark, DRESS, DRESS_TIPS, DRESSED_BAR, DiscFace, FIGHT_LINES, CAPTION_LINES, IN_CELLS_FIELD, INKS, JOKE, LIKES, SubscribeJoke, WATCHING, beatsOf, likes, watching, captions, captionsOf, route, speakerName, givenBack } from "../dress.tsx";
 import type { BeastObs, Shape } from "../shape.tsx";
 import { GLYPHS } from "../shape.tsx";
 import { CHALK, PALETTE } from "../skin.tsx";
@@ -215,9 +215,8 @@ describe("the lines said over a fight", () => {
     expect(beats[1]![0]!.text.startsWith(CARRIED)).toBe(true);
   });
   // A4 r3 (the act-three author, 2026-12-21): the front gate's lines follow its chain (mechanics/cage/gate.ts), not the
-  // fight's turn: the Doorman's line as he lets himself out (LN696), Ruth's at the room's open door, and the script's
-  // lines by its own turn (LN699), the terminal's spinner verb among them.
-  it("say the front gate's lines by its chain's stage and the script's turn", () => {
+  // fight's turn: the Doorman's line as he lets himself out (LN696), and Ruth's at the room's open door.
+  it("say the front gate's lines by its chain's stage", () => {
     const o = opening();
     if (o.screen.view !== "encounter") throw new Error("not a fight");
     const gate = (stage: string, turn: number): BeastObs => {
@@ -232,10 +231,29 @@ describe("the lines said over a fight", () => {
     expect(text(gate("two", 1))).toBe("I am the key and guardian of the gate. Past, present, future, all are one in me.");
     expect(text(gate("two", 2))).toBe("");
     expect(text(gate("door", 1))).toBe(boss.lines![5]!.text);
-    expect(text(gate("script", 1))).toBe(["claude --dangerously-skip-permissions", "/fast", "/ultracode"].join(" "));
-    expect(text(gate("script", 3))).toContain("Cogitating…");
-    expect(captions(at(gate("script", 3), 1)).length).toBeLessThanOrEqual(CAPTION_LINES);
+    // The script's own lines come from who says them (script.test.tsx).
+    expect(text(gate("script", 1))).toBe("");
     expect(captions(at(gate("one", 0), 1))).toEqual([]);
+  });
+
+  // Regression (seen on film, 2026-12-23): its last line stood on for three seconds after the door had shut on it.
+  it("say nothing more of SCP-3125's part once the door has shut on it", () => {
+    const o = opening();
+    if (o.screen.view !== "encounter") throw new Error("not a fight");
+    const part = o.screen.enemies[0]!;
+    const mech = { ...(o.screen.mech ?? {}), cage: { ...((o.screen.mech?.["cage"] as object | undefined) ?? {}), gate: { stage: "part", turn: 1 } } };
+    const room = { ...o, screen: { ...o.screen, case: { id: BOSSES_LATER.cases.gate, name: "The Front Gate" }, mech, enemies: [{ ...part, enemy: BOSSES_LATER.enemies.scp3125 }] } } as BeastObs;
+    const page = at(room, 1);
+    const has = (enemies: readonly { readonly uid: unknown }[]) => ({ ...page, view: { ...page.view!, encounter: { ...page.view!.encounter!, enemies } } }) as typeof page;
+    expect(captions(has([{ uid: part.uid }]))).not.toEqual([]);
+    expect(captions(has([]))).toEqual([]);
+    // Then all its field took comes back, but what he has drawn again since.
+    const [drawn] = room.screen.view === "encounter" ? room.screen.hand : [];
+    const kept = drawn!.uid as unknown as number;
+    const gate = { stage: "part", turn: 1, taken: [901, kept, 902] };
+    const took = (page: ReturnType<typeof has>) => ({ ...page, shown: { ...room, screen: { ...room.screen, mech: { ...mech, cage: { ...mech.cage, gate } } } } as unknown as BeastObs });
+    expect(givenBack(took(has([{ uid: part.uid }])))).toEqual([]);
+    expect(givenBack(took(has([])))).toEqual([901, 902]);
   });
 
   it("say nothing before the fight's first turn folds in, or off a fight", () => {
@@ -415,16 +433,16 @@ describe("the cover", () => {
       expectPlay(html, "new-run");
     }
   });
-  // Regression (Chromium, 2026-12-21): at 50 px the title in the Arial fallback measured 546 px with tracking.
-  // The last N ran off the paper. Keep the whole line between the cover's two insets.
-  it("fits the title on its paper even in the wider fallback face", async () => {
+  // Regression (Chromium, 2026-12-21): the title's last N ran off its paper in the Arial fallback. It goes over as many
+  // lines as it needs; its longest word, 6.37 times its size across in Arial's bold, stands whole in its own column.
+  it("keeps the title's longest word whole even in the wider fallback face", async () => {
     const client = await clientWith(CREDITS);
     const store = titleStore({ ...client, words: { ...client.words, title: "Everybody Back In" } });
     for (const [w, h] of SIZE_GRID) {
       const html = cover(store, w, h);
-      const paper = Number(/data-region="cover"[^>]*width:(\d+)px/.exec(html)![1]);
-      const cap = Number(/<h1[^>]*font-size:min\(var\(--fs-title\), (\d+)px\)/.exec(html)![1]);
-      expect(cap * (546 / 50)).toBeLessThanOrEqual(paper - 48);
+      const column = Number(/data-region="cover"[^>]*width:(\d+)px/.exec(html)![1]);
+      const size = Number(/<h1[^>]*font-size:(\d+)px/.exec(html)![1]);
+      expect(size * 6.37).toBeLessThanOrEqual(column);
     }
   });
   it("says its tagline in his chalk, and the game's title and hook", async () => {

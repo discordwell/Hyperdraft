@@ -26,14 +26,20 @@ const FORMS = [["desk", { w: 1728, h: 934 }], ["phone", { w: 844, h: 390 }]] as 
 const frames = script(null).frames;
 const frame = (id: string): DelveState => structuredClone(frames.find((f) => f.id === id)!.save) as DelveState;
 
-function page(s: DelveState, form: "desk" | "phone", size: { readonly w: number; readonly h: number }): string {
+function storeOf(s: DelveState): Store<Shape> {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(s);
+  return store;
+}
+
+function drawn(store: Store<Shape>, form: "desk" | "phone", size: { readonly w: number; readonly h: number }): string {
   const b = boxFor(size, form);
   if (!b.ok) throw new Error(`no ${form} box`);
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }))));
 }
+
+const page = (s: DelveState, form: "desk" | "phone", size: { readonly w: number; readonly h: number }): string => drawn(storeOf(s), form, size);
 
 /** What the control shows, or null where it is not drawn. */
 function shown(markup: string) {
@@ -134,7 +140,7 @@ describe("dig on's control", () => {
 
   it("says the same in words, and names itself to a reader of the page", () => {
     const s = frame("reward");
-    expect(digOnWords(engine.observe(s).face!)).toBe(`Take 1 bluesilver ore at ${HEARD + 1} noise. Its noise wakes a Starving Wolf with ${A} health, which waits with the Great Tor and steps in front of him on turn 2. You can do this 3 times here, to ${A}, ${A + B} and ${A + B + C} health. Once you take or skip what's offered, you leave the face.`);
+    expect(digOnWords(engine.observe(s).face!)).toBe(`Take 1 bluesilver ore at ${HEARD + 1} noise. Its noise wakes a Starving Wolf with ${A} health, which waits with the Great Tor and steps in front of him on turn 2, or as soon as he has lost half his health. You can do this 3 times here, to ${A}, ${A + B} and ${A + B + C} health. Once you take or skip what's offered, you leave the face.`);
     expect(digOnWords(engine.observe(press(s)).face!)).toBe(`Take 1 bluesilver ore at ${HEARD + 2} noise. The Starving Wolf waiting with the Great Tor comes with ${A + B} health, not ${A}. You can do this twice more here, to ${A + B} and ${A + B + C} health. Once you take or skip what's offered, you leave the face.`);
     expect(page(s, "desk", FORMS[0][1])).toContain(`aria-label="Dig on: 1 bluesilver ore. A Starving Wolf (${A} health) goes to wait with the Great Tor"`);
   });
@@ -180,6 +186,26 @@ describe("dig on's control", () => {
     const first = page(grown(null), form, size);
     expect(shown(first)).toMatchObject({ gained: OWN });
     expect(first).not.toContain("data-wait-gains");
+  });
+
+  // Regression (a walk through Act 1, 2026-12-23): the card raised left the forge's row as she dug on, and every tile after
+  // it moved one place, under a hand that raises, digs and raises again.
+  it.each(FORMS)("on a %s, leaves every tile of the forge in its place, the raised card's too", (form, size) => {
+    const s = frame("reward"), run = s.inner.run;
+    const store = storeOf({ ...s, inner: { ...s.inner, run: { ...run, mech: { ...run.mech, course: { ore: { "2": 9 } } } } } } as unknown as DelveState);
+    const row = () => [...drawn(store, form, size).matchAll(/data-(?:action-key="[^"]*raise:|raise-short="|raised=")(\d+)"/g)].map((m) => m[1]);
+    const press = (key: ActionKey) => {
+      expect(store.send({ kind: "act", key }), key).toBeNull();
+      store.settleNow();
+    };
+    const raise = () => press(store.obs()!.legal.find((l) => l.key.includes(":raise:"))!.key);
+    raise();
+    const before = row();
+    expect(before.length).toBeGreaterThan(2);
+    press(DIG_ON_KEY as ActionKey);
+    expect(row()).toEqual(before);
+    raise();
+    expect(row().slice(0, before.length)).toEqual(before);
   });
 
   it("is on no page but one after a fight won", () => {

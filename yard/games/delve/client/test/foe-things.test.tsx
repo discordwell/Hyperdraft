@@ -218,8 +218,9 @@ describe("what a foe holds or does on the stage", () => {
 
   // Regression (2026-12-22, seen at the Risen Stone): the rules tell no hit of a blow a foe stops, so she never swung with that
   // card, and the Stone's health was gone before she had set out.
-  it.each(["stone", "shell"])("strikes with a card that a foe's own rule stops, and what comes of it waits for the blow (%s)", (key) => {
-    const f = foeFight([{ key }, { key: "household" }], ["pick", "pick"], { hard: true, len: 6, lit: true, before: (es, c) => void (key === "stone" && (c.foes = { [es.enc.enemies[0]!.uid]: { ask: "stone", n: 2 } } as never)) });
+  // And again at a Shell with rings on it (2026-12-23): the card that breaks one was fired, and nobody struck.
+  it.each([["stone", 2], ["shell", 0], ["shell", 2]] as const)("strikes with a card that a foe's own rule stops, and what comes of it waits for the blow (%s, %i)", (key, n) => {
+    const f = foeFight([{ key }, { key: "household" }], ["pick", "pick"], { hard: true, len: 6, lit: true, before: (es, c) => void (n > 0 && (c.foes = { [es.enc.enemies[0]!.uid]: { ask: key, n } } as never)) });
     const { laid } = flights({ inner: f.s, row: f.uids.map((uid, at) => ({ uid: uid as unknown as number, at })) });
     const who = foeFigure(f.foes[0]!), stopped = laid.findIndex((c) => c.beats.some((b) => b.beat === "own" && b.who === who && b.move === STOPPED));
     const swings = laid.slice(0, stopped).filter((c) => c.beats.some((b) => b.beat === "attack" && b.who === HERO && b.at.includes(who)));
@@ -446,7 +447,7 @@ describe("what a foe holds or does on the stage", () => {
 
   it("gets a foe the fight already had up where it lay, and walks one called in onto the stage, though each has its place in the line", () => {
     const came = { e: "arrived", enemy: 3, def: "delve_household", hp: 45, cast: null, from: null, at: 0 } as unknown as DelveEvent;
-    const beat = (had: readonly number[]) => cues.beats({ t: "event", event: came, within: [] }, { view: { row: [] } as unknown as DelveView, obs: null, before: { foes: had.map((uid) => ({ uid })) } as unknown as DelveObs })[0];
+    const beat = (had: readonly number[]) => cues.beats({ t: "event", event: came, within: [] }, { view: { row: [] } as unknown as DelveView, obs: null, before: { foes: had.map((uid) => ({ uid })), inner: { screen: {} } } as unknown as DelveObs })[0];
     expect(beat([1, 3])).toMatchObject({ beat: "own", move: "gets-up", who: foeFigure(3) });
     expect(beat([1])).toMatchObject({ beat: "arrive", who: foeFigure(3) });
   });

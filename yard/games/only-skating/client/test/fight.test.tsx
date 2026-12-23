@@ -43,6 +43,7 @@ import { CONTROL, DRAWN_SHARE, DROP, END, FEET_DROP, GLYPHS, KINDS, PARTY_FACES,
 import { KIND_FOR, LINE_UID, SKATE_WITH_HER, STICKER_W, ULTIMATE, featTerm } from "../line.tsx";
 import { blessingsOf } from "../../mechanics/debt/blessings.ts";
 import { debtTuning } from "../../mechanics/debt/tuning.ts";
+import { rowOf } from "../../mechanics/line/spots.ts";
 import { BAR_H, END_W, SCUFF_SHARE, intentOf, layoutOf, placeIn, saidRect, scaleOf, slotsOf } from "../table.tsx";
 import { turnOf } from "../turn.tsx";
 import { blessingOfGod, handUid as uidInHand, lay, owing, tricksOf, uidOf } from "./pack.tsx";
@@ -211,6 +212,18 @@ describe("the fight's layout", () => {
       }
     });
   }
+
+  // Regression (2026-12-23, three troopers and three Bailiffs at 1728 by 934): the first two plates came out 87 and 105
+  // wide, and their health's bars stuck out of them, one under the next.
+  it("gives each foe of a crowd a plate that holds three figures of health and its bar", () => {
+    const six = ["trooper", "trooper", "trooper", "bailiff_spin", "bailiff_grind", "bailiff_hands"].map((enemy, i) => ({ uid: i + 1, enemy }));
+    const b = boxFor({ w: 1728, h: 934 });
+    if (!b.ok) throw new Error("no box");
+    const l = layoutOf(b.box, six);
+    for (const f of l.foes) expect(f.plate.w, `foe ${f.uid}'s plate`).toBeGreaterThanOrEqual(128);
+    expect(l.foes[0]!.plate.x).toBeGreaterThanOrEqual(l.hero.plate.x + l.hero.plate.w + 12);
+    for (const [i, f] of l.foes.entries()) if (i > 0) expect(meet(l.foes[i - 1]!.plate, f.plate)).toBe(false);
+  });
 
   // T7 r5 (packet-vigil.md section 4): the composed screens stand Scuff 0.279 of the stage, a trooper 0.358, an Attendant
   // 0.483, a Bailiff 0.526, a Greedygut 0.586 and an Unbending Sentry 0.615; the stage's 3D cast is scaled by these heights.
@@ -667,7 +680,8 @@ describe("the sticker", () => {
       const ride = turnOf(s)!.ends.find((e) => e.key === END.ride)!;
       const drawn = sticker(page(s));
       expect(ride.after!.takes).toBeGreaterThan(0);
-      expect(drawn.words).toBe(`Ride on −${ride.after!.takes}`);
+      // The stair's trick is done by riding on, and the button names it (spots1.ts).
+      expect(drawn.words).toBe(`Ride on −${ride.after!.takes} ${rowOf("a1-first-boots")!.name}`);
       expect(drawn.tag).toContain(`data-action-key="${END.ride}"`);
       const r = engine.step(s, END.ride);
       if (!r.ok) throw new Error(r.reason);
@@ -708,7 +722,7 @@ describe("the fight's glyphs", () => {
     }
   });
 
-  it("draws a trooper's hit as the Levy's empty sack and its number", () => {
+  it("draws a trooper's hit as the Levy's blade over a coin and its number", () => {
     const s = troopers();
     const enc = engine.observe(s).screen;
     if (enc.view !== "encounter") throw new Error("not a fight");
@@ -718,7 +732,7 @@ describe("the fight's glyphs", () => {
       expect(chips.length).toBe(e.intent!.parts.length);
       for (const [i, p] of hits.entries()) {
         const chip = chips[e.intent!.parts.indexOf(p)]!;
-        expect(chip.glyph, `trooper ${e.uid}'s hit ${i + 1}`).toBe("sack");
+        expect(chip.glyph, `trooper ${e.uid}'s hit ${i + 1}`).toBe("bayonet_coin");
         expect(chip.n).toBe(p.part === "hit" ? p.perHit : null);
       }
     }
