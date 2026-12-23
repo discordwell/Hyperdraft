@@ -8,16 +8,19 @@ import { Container } from "pixi.js";
 import type { Beat, FigureId, StageFigure, StageScene } from "../../../../packages/shell/src/game.ts";
 import type { Camera, Carry, Scenery, SceneryFrame, SceneryMaker, SceneryView } from "../../../../packages/shell/src/stage/scenery.ts";
 import { turnsAbout } from "../../../../packages/shell/src/stage/drawing.ts";
+import { domLocate } from "../../../../packages/shell/src/stage/fx/fx.ts";
 import { aspectOf, sentShare } from "../art.tsx";
 import type { Running } from "../scene.tsx";
 import { ART, FIG, flatcarOfFigure } from "../shape.tsx";
 import { deckAt } from "../going.ts";
 import type { Size } from "../blow.ts";
-import { LAYS_MS, shotOf, sizeOf } from "../blow.ts";
+import { DRIVES_MS, HOOKED_MS, LAYS_MS, shotOf, sizeOf } from "../blow.ts";
+import { signOf } from "../gains.tsx";
 import { KINDS } from "../../mechanics/train/cards.ts";
 import { PAINT, DRAW } from "../skin.tsx";
 import { Bearing } from "./bearing.ts";
 import { Cows } from "./cows.ts";
+import { Drives } from "./drives.ts";
 import { Fires } from "./fire.ts";
 import { Kit } from "./flames.ts";
 import { makeGear } from "./gear.ts";
@@ -33,6 +36,7 @@ import { Pass } from "./pass.ts";
 import { Plates } from "./plates.ts";
 import { Ride } from "./ride.ts";
 import { rings, shoot } from "./shots.ts";
+import { Signs } from "./signs.ts";
 import { smokeAtlas } from "./smoke-atlas.ts";
 import { makeSmoke } from "./smoke.ts";
 import { Travel } from "./travel.ts";
@@ -66,6 +70,8 @@ const BRACED = 0.35;
 /** How far a laid card presses its flatcar down, px at scale 1, and a carriage off the train pushes the ones beside it. */
 const CARD_PRESSES = 7;
 const TORN_PUSH = 12;
+/** How long a machine that strikes again has for it, at the least: as long as the blow before it is watched, ms at Normal. */
+const AGAIN_MS = 220;
 /** How high over its flatcar a carriage that couples comes from, as a share of the engine's height. */
 const COMES_FROM = 0.52;
 /** Where on the open ground a carriage torn off comes down, as a share of the way from the rail to the ground's foot. */
@@ -111,8 +117,10 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   const plates = new Plates(marks);
   const lost = new Lost(outlines, marks);
   const bearing = new Bearing();
+  const drives = new Drives(marks);
+  const signs = new Signs();
   back.addChild(land.back, light.root, under.root, gear.back, smoke.back, wide.back, fires.back, cows.back, pass.back, lost.back);
-  front.addChild(pass.front, fires.front, cows.front, wide.front, lost.front, marks.root, land.front, smoke.front, unload.front);
+  front.addChild(pass.front, fires.front, cows.front, wide.front, lost.front, marks.root, land.front, smoke.front, signs.root, unload.front);
   /** Each figure's own layer, parted: its drawing as its fire has it, its running gear, the plates on it, the flames on it, who rides it, what it holds. */
   const layers = new WeakMap<Container, { readonly burned: Container; readonly gear: Container; readonly plates: Container; readonly flames: Container; readonly herd: Container; readonly load: Container }>();
 
@@ -159,7 +167,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     if (n !== null) return { ...ride.vehicle(f.id, n, f.feet.x, widthOf(f), running.engine / FULL_ENGINE), value: pass.value(f.id, stage, f.value ?? 1) };
     if (f.id === FIG.hero || f.rides !== undefined) return null;
     const own = ride.foe(f.id, f.art, f.height, saltOf(f.id));
-    return own === null ? null : bearing.carry(f, own, stage, foes());
+    return own === null ? null : drives.carry(f, bearing.carry(f, own, stage, foes(), drives.out(f.id)), stage);
   };
   const foes = (): readonly StageFigure[] => scene?.figures.filter((f) => f.id !== FIG.hero && f.rides === undefined && place(f.id) === null) ?? [];
   const standing = (f: StageFigure, where: SceneryFrame["where"]): Standing => {
@@ -184,10 +192,19 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     const s = figure(id) ?? inPlace(id);
     return s === null ? { x: 0, y: 0 } : { x: s.x - 0.12 * s.w, y: s.y - 0.62 * s.h };
   };
+  /** The middle of a figure's chest, wherever he has run, and of a status's own sign on his plate. */
+  const chest = (id: FigureId): Point | null => {
+    const s = figure(id), at = bearing.at(id) ?? s;
+    return s === null || at === null ? null : { x: at.x, y: at.y - 0.55 * s.h };
+  };
+  const signAt = (id: FigureId, glyph: string): Point | null => {
+    const r = domLocate(`${signOf(id, glyph)} svg`);
+    return r === null ? null : { x: r.x + r.w / 2, y: r.y + r.h / 2 };
+  };
   const ground = (): number => running.rail + GROUND * (view.height - running.rail);
 
   /** What the train's own drawing does with a blow, a guard, a card and a carriage, told in the shell's own beats (game.ts `Beat`) at `t`. */
-  function felt(b: Beat, t: number): void {
+  function felt(b: Beat, t: number, dur: number): void {
     const k = scaleNow();
     if (b.beat === "attack") striker = b.who;
     else if (b.beat === "pose") {
@@ -210,7 +227,9 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     else if (b.beat === "guard" || b.beat === "heal") pass.shown(t);
     else if (b.beat === "status") {
       pass.shown(t);
-      if (place(b.who) === null && b.who !== FIG.hero) bearing.gains(b.who, b.glyph, b.delta, () => inPlace(b.who), marks, k);
+      if (place(b.who) !== null) return;
+      if (b.who !== FIG.hero) bearing.gains(b.who, b.glyph, b.delta, () => inPlace(b.who), marks, k);
+      if (b.delta > 0) signs.gained(b.glyph, t, b.ms === undefined ? 1 : dur / b.ms, () => chest(b.who), () => signAt(b.who, b.glyph), k);
     } else if (b.beat === "card") {
       const flatcar = Number(/^lay:(\d+)$/.exec(b.to)?.[1] ?? Number.NaN);
       if (Number.isNaN(flatcar)) return;
@@ -231,6 +250,18 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       const car = scene?.figures.find((f) => f.id === from);
       const kind = from === FIG.hero ? played : car === undefined ? null : cardOn(car.art);
       shoot(marks, { kind: shotOf(kind), size: Number(b.cue.slice(5)) as Size, from: () => muzzle(from), to: () => met(who), lands: t + dur, k });
+      return true;
+    }
+    const blow = /^(drives|throws):(\d)$/.exec(b.cue);
+    if (blow !== null) {
+      const f = scene?.figures.find((x) => x.id === who);
+      if (f === undefined) return true;
+      const n = b.n ?? 0, first = blow[1] === "drives", at = figure(who);
+      const on = (): Point => {
+        const s = n === 0 ? null : figure(FIG.car(n));
+        return s === null ? met(FIG.hero) : { x: s.x, y: s.y - 0.5 * s.h };
+      };
+      drives.strikes(f, { lands: t + dur, pace: Math.min(1, dur / (first ? DRIVES_MS : AGAIN_MS)), first, size: Number(blow[2]) as Size, at: () => figure(who), hangs: () => lost.hangs(who), to: on, room: at === null ? 0 : f.faces === "right" ? at.x - at.w / 2 - view.left : view.right - at.x - at.w / 2, k });
       return true;
     }
     const at = figure(who);
@@ -255,8 +286,11 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         if (at === null) return true;
         ride.strike(t, place(who) ?? 0, 0, -1.6 * DEG, 50);
         ride.strike(t, (place(who) ?? 0) - 1, -TORN_PUSH, 0, 0);
-        if (b.cue === "torn") lost.torn(at, t, paintOn(at.art), ground(), k);
-        else if (b.n !== undefined) lost.hooked(FIG.foe(b.n), at, t, paintOn(at.art), ground(), k);
+        if (b.cue === "torn") lost.torn(at, t, paintOn(at.art), () => travel.way * k, view.right, k);
+        else if (b.n !== undefined) {
+          const { hold, off, there } = lost.hooked(FIG.foe(b.n), at, t, paintOn(at.art), ground(), k, Math.min(1, dur / HOOKED_MS));
+          drives.holds(FIG.foe(b.n), off, there, hold);
+        }
         return true;
       default:
         return false;
@@ -298,6 +332,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         wide.settle();
         lost.clear();
         bearing.clear();
+        drives.clear();
+        signs.clear();
       }
       plates.place(running.page === "fight" ? (running.block ?? 0) : 0, stage, now || was.page !== "fight" || was.fight !== running.fight, figure(FIG.engine));
       lost.holds(running.hooked === undefined ? {} : (JSON.parse(running.hooked) as Readonly<Record<string, readonly string[]>>), !now);
@@ -330,7 +366,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     covers: () => land.ready(),
     beat(b: Beat, t: number, dur: number) {
       if (!moving) return;
-      if (b.beat !== "scenery") return felt(b, t);
+      if (b.beat !== "scenery") return felt(b, t, dur);
       if (b.after !== undefined) {
         const { after, ...then } = b;
         late = [...late, { at: travel.clock + after, b: then }];
@@ -345,7 +381,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       else if (b.cue === "pass") pass.start(t, FIG.engine);
       else if (b.cue === "car" && b.who !== undefined) {
         travel.car();
-        pass.car(t, b.who);
+        pass.car(t, b.who, dur);
         ride.kick(b.who, b.n ?? 0, 6);
         const at = figure(b.who);
         if (at !== null) smoke.burst("fire", at);
@@ -387,6 +423,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       marks.clear();
       lost.stop();
       bearing.clear();
+      drives.clear();
+      signs.clear();
       fires.settle();
       cows.settle();
       wide.settle();
@@ -449,6 +487,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       smoke.draw(going);
       lost.draw(stage, moving);
       marks.draw(stage, moving);
+      signs.draw(stage, moving);
       unload.draw(going);
     },
     carry(who) {
@@ -497,6 +536,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       under.destroy();
       pass.destroy();
       marks.root.destroy({ children: true });
+      signs.destroy();
       unload.destroy();
       back.destroy({ children: true });
       front.destroy({ children: true });
