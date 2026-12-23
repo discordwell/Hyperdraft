@@ -175,7 +175,7 @@ export function removedBy(step: Pick<Committed<Shape>, "before" | "action">): Ca
  */
 export const cancel = (l: Local): Local | null => {
   if ((l.peek ?? null) !== null) return { ...l, peek: null };
-  if (l.removing === true) return { ...l, removing: false };
+  if (l.removing === true) return { ...l, removing: false, removes: null };
   if ((l.picked ?? null) !== null) return { ...l, picked: null, refused: null };
   if ((l.night ?? null) !== null) return { ...l, night: null, nightPick: null };
   return l.aim === null ? null : { ...l, aim: null };
@@ -203,6 +203,7 @@ export const slice: Slice<Shape> = {
     credits: i.local.credits ?? false,
     removed: i.local.removed ?? null,
     removing: i.local.removing ?? false,
+    removes: i.local.removes ?? null,
     more: i.local.more ?? [],
     given: i.local.given ?? null,
     picked: i.local.picked ?? null,
@@ -222,7 +223,7 @@ export const slice: Slice<Shape> = {
       case "credits":
         return { ...local, credits: true };
       case "removing":
-        return { ...local, removing: msg.open };
+        return { ...local, removing: msg.open, removes: msg.open ? (msg.card ?? null) : null };
       case "picked":
         return { ...local, picked: msg.pick, refused: null };
       case "refused":
@@ -285,6 +286,7 @@ export const slice: Slice<Shape> = {
       credits: false,
       removed: removedBy(step),
       removing: false,
+      removes: null,
       ...handOpened(step, local),
       given: givenBy(step, night),
       picked: null,

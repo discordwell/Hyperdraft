@@ -616,7 +616,7 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
         )}
         <Ways l={l} keys={s.rest.map((x, i) => [`leftover ${i + 1}`, x.key] as const)} />
       </div>
-      {opened && <StallTakeOut s={s} o={o} top={BAR_H} send={props.send} />}
+      {opened && <StallTakeOut s={s} o={o} top={BAR_H} first={props.model.removes ?? null} send={props.send} />}
       {t.pair}
       <DragLayer faceOf={(uid) => ((c) => (c === undefined ? null : faceFor(faceOf(c.card, uid, o.inner).face, names)))(s.pack.find((x) => x.uid === uid))} />
     </PhonePage>

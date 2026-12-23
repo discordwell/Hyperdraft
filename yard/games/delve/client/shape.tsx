@@ -507,6 +507,8 @@ export type Local = {
    * `TAKE_OUT.open`), shut by Back, Escape, a press outside or any step. Absent: shut.
    */
   readonly removing?: boolean;
+  /** The card that deck opened with, picked: one dropped on the tile. Absent or null: none. */
+  readonly removes?: number | null;
   /** How many cards the last fight opened with (found.tsx; 2026-12-23). Absent or null: no fight yet. */
   readonly hand?: number | null;
   /** The cards by which the fight just opened deals more than the last one did, by uid, until its first act: they are seen to come in. */
@@ -554,8 +556,8 @@ export type Msg =
   // G2: a card's peek opened (its uid) or closed (null); the credits.
   | { readonly t: "peek"; readonly card: number | null }
   | { readonly t: "credits" }
-  // The deck opened at the trader's to take a card out, or shut with nothing taken.
-  | { readonly t: "removing"; readonly open: boolean }
+  // The deck opened at the trader's to take a card out (`card`: with that one picked), or shut with nothing taken.
+  | { readonly t: "removing"; readonly open: boolean; readonly card?: number }
   // A card pressed at the trader's to trade, or let go.
   | { readonly t: "picked"; readonly pick: TradePick | null }
   // A card dropped there on what does not take it: picked where one of hers refused it (`why` null), else back with why.
@@ -629,6 +631,7 @@ export type Model = {
   /** G2 r1 p1: as `Local`'s; absent: none. */
   readonly removed?: CardView | null;
   readonly removing?: boolean;
+  readonly removes?: number | null;
   readonly more?: readonly number[];
   readonly given?: GivenNow | null;
   readonly picked?: TradePick | null;
