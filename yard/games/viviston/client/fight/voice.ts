@@ -13,8 +13,12 @@ import type { Ev, Fight, Thing } from "./seam.ts";
 
 /** Between two lights that go out together. */
 const LIGHT = 450;
+/** And between two hands that come out of her. */
+const NEXT = 60;
 /** Shields that burn within this of each other are one burning. */
 const ONE = 900;
+/** So long is the chord her voices close on. */
+const CHORD = 2900;
 /** What a ship does to her hands with an edge or a weight, by the name of the act (content/foes). */
 const EDGES: Readonly<Record<string, Weapon>> = { snip: "shears", needles: "saw", squeeze: "press", tidy: "blade" };
 
@@ -25,7 +29,7 @@ export type Voice = { readonly knows: (f: Fight) => void; readonly say: (e: Ev) 
 export function voice(): Voice {
   const kinds = new Map<string, string>();
   const whose = (id: string | null | undefined): { readonly whose: People } => ({ whose: peopleOf(kinds.get(id ?? "") ?? "") ?? "melk" });
-  let burnt = -ONE;
+  let burnt = -ONE, closed = -CHORD;
   /** What was thrown last. */
   let thrown: string | null = null;
 
@@ -56,6 +60,10 @@ export function voice(): Voice {
     switch (e.t) {
       // Her hands.
       case "touch": return sound.take();
+      // The pointer lies on something, or the arrow keys have gone to it.
+      case "over": return sound.feels(id[0] === "a");
+      // A new one, the `n`th that comes now, in so many ms: near as they follow each other, each is heard by itself.
+      case "out": return sound.out(n, { after: Math.max(Number(e.in ?? 0), n * NEXT) });
       // A tired hand is asked for more; a ship that is pressed is only being read.
       case "refused": return id[0] === "a" ? sound.no() : undefined;
       case "grab": case "pass": return holds(id);
@@ -72,6 +80,8 @@ export function voice(): Voice {
       // Taken up, and put back where it was.
       case "laid": return sound.lay({ gain: -8 });
       case "born": case "become": return sound.grow();
+      // What a ship does to itself out there nobody feels.
+      case "grow": return id[0] === "f" ? undefined : sound.more(n);
       case "drink": return n >= 4 ? sound.eat({ gain: -6 }) : undefined;
       // What she throws.
       case "throw": thrown = id; return sound.tumble(id[0] === "f" ? { rate: 0.86 } : {});
@@ -93,17 +103,26 @@ export function voice(): Voice {
         if (e.by === thrown && thrown?.[0] === "f") sound.blow("ram", n, { ...whose(thrown), gain: -3 });
         return sound.dent(n, whose(id));
       }
-      case "break": return sound.hull(whose(id));
+      // The last of them is about to break: nothing sounds.
+      case "still": sound.still(60); return sound.hush();
+      // The last one is the loudest thing there is, and then her voices close; for a boss there are more of them, and lower.
+      case "break": {
+        sound.hull(e.why === undefined ? whose(id) : { ...whose(id), gain: 3 });
+        if (e.why !== undefined) { closed = performance.now(); sound.chord({ after: 420 }); }
+        return e.why === "boss" ? sound.chord({ after: 330, rate: 0.75, gain: -2 }) : undefined;
+      }
+      case "gold": return sound.rack({ gain: -6 - 0.4 * n, rate: 0.9 + 0.035 * n });
       // Her wounds.
       case "wound": strikes(e.by, n); sound.wound(n, { after: 80 }); return weighs(n).stop > 0 ? sound.deep(n, { after: 1000 * weighs(n).stop }) : undefined;
       case "knit": return e.left === 0 ? sound.seal() : sound.shut({ gain: -4 });
       // They are about to strike: she holds her breath.
       case "ends": return n > 0 ? sound.brace({ gain: -4 }) : undefined;
       case "enter": return sound.comes(whose(id));
-      // It is over: she lets her breath go. Or her heart stands still.
-      case "won": return sound.breath({ gain: -2 });
       case "undone": return sound.again();
+      // Her heart stands still.
       case "lost": sound.blood(null); sound.open(0); return sound.groan({ after: 160, rate: 0.92 });
+      // She lets her breath go; not into the chord.
+      case "won": return performance.now() - closed < CHORD ? undefined : sound.breath({ gain: -2 });
       case "seize": takes(e.by); return sound.leaves({ gain: -3 });
       case "stick": return takes(e.by);
       case "cut": return sound.holds(whose(e.by));

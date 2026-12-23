@@ -2,7 +2,10 @@
 // it is, and one arrow for what just happened. Everything that is drawn is in the frames (play.ts); here is only where
 // it stands. Asked for by the lead, 2026-12-23.
 
+import { useId } from "react";
 import type { ReactNode } from "react";
+import { painted } from "../art.ts";
+import { HEADS } from "../heads.ts";
 import { Box, Hand } from "../marks.tsx";
 import { ink } from "../theme.ts";
 import type { Spot } from "./place.ts";
@@ -58,11 +61,17 @@ const Rib = ({ body: b, at: { x, y } }: { readonly body: Body; readonly at: Spot
   <g><path d={`M${x - 27} ${y + 5}Q${x} ${y - 5} ${x + 27} ${y + 5}`} fill="none" stroke={ink("rose")} strokeWidth={8} strokeLinecap="round" />
     {b.is === "wound" && <><path d={`M${x} ${y - 21}Q${x + 23} ${y} ${x} ${y + 21}Q${x - 23} ${y} ${x} ${y - 21}Z`} fill={ink("blood")} stroke={ink("panel")} strokeWidth={2.4} />{text(x, y, 14, ink("chalk"), written(b).n)}</>}</g>
 );
-/** Somebody aboard. */
-const Person = ({ at: { x, y } }: { readonly at: Spot }) => <g fill={ink("faded")}><circle cx={x} cy={y - 8} r={7} /><path d={`M${x - 14} ${y + 15}Q${x - 14} ${y + 2} ${x} ${y + 2}Q${x + 14} ${y + 2} ${x + 14} ${y + 15}Z`} /></g>;
+/** Somebody aboard, by their own face as the bar has it (asked for so by the lead, 2026-12-23). */
+function Person({ who = "", at: { x, y } }: { readonly who?: string | undefined; readonly at: Spot }) {
+  const id = useId().replace(/\W/g, ""), url = painted(`whole/${who}`), head = HEADS[who];
+  if (url === null || head === undefined) return <g fill={ink("faded")}><circle cx={x} cy={y - 8} r={7} /><path d={`M${x - 14} ${y + 15}Q${x - 14} ${y + 2} ${x} ${y + 2}Q${x + 14} ${y + 2} ${x + 14} ${y + 15}Z`} /></g>;
+  const w = (2 * FACE) / head[2];
+  return <g><clipPath id={id}><circle cx={x} cy={y} r={FACE} /></clipPath><circle cx={x} cy={y} r={FACE} fill="#a9b8a4" /><image href={url} x={x - head[0] * w} y={y - head[1] * w} width={w} height={w * 4} preserveAspectRatio="xMidYMin meet" clipPath={`url(#${id})`} /></g>;
+}
+const FACE = 17;
 
 /** How far from its middle an arrow leaves a thing or comes to it. */
-const EDGE = { ship: SHIP.r + 3, hand: 16, box: 11, wreck: 13, rib: 14, wound: 14, person: 15 } as const;
+const EDGE = { ship: SHIP.r + 3, hand: 16, box: 11, wreck: 13, rib: 14, wound: 14, person: 18 } as const;
 function Arrow({ from, to, a, b, tone }: { readonly from: Body; readonly to: Body; readonly a: Spot; readonly b: Spot; readonly tone: string }) {
   const long = Math.hypot(b.x - a.x, b.y - a.y) || 1, u = { x: (b.x - a.x) / long, y: (b.y - a.y) / long };
   const p = { x: a.x + u.x * EDGE[from.is], y: a.y + u.y * EDGE[from.is] }, q = { x: b.x - u.x * (EDGE[to.is] - (to.is === "ship" ? 8 : 0)), y: b.y - u.y * (EDGE[to.is] - (to.is === "ship" ? 8 : 0)) }, k = 6;
@@ -88,7 +97,7 @@ function Drawing({ frame, of: most, middle, top }: { readonly frame: Frame; read
         const r2 = held.is === "ship" ? SHIP.r + 2 : 14;
         return <path key={`${b.role}${r}`} d={up(held) ? `M${p.x} ${p.y - 16}L${q.x + (p.x - q.x) * 0.4} ${q.y + r2}` : `M${p.x + 15 * Math.sign(q.x - p.x)} ${p.y}L${q.x - 15 * Math.sign(q.x - p.x)} ${q.y}`} stroke={ink("faded")} strokeWidth={1.6} strokeLinecap="round" />;
       }))}
-      {bodies.map((b) => { const p = spot(b.role); return b.is === "ship" ? <Ship key={b.role} body={b.hits.length > 0 || from === b ? { ...b, blows: [] } : b} at={p} room={most < 3 && bodies.filter((o) => written(o).ring !== null).length < 2} /> : b.is === "hand" ? <Palm key={b.role} body={b} at={p} /> : b.is === "wreck" ? <Wreck key={b.role} body={b} at={p} /> : b.is === "box" ? <Crate key={b.role} body={b} at={p} held={b.back === true || b.over !== undefined || bodies.some((h) => h.on.includes(b.role))} /> : b.is === "person" ? <Person key={b.role} at={p} /> : <Rib key={b.role} body={b} at={p} />; })}
+      {bodies.map((b) => { const p = spot(b.role); return b.is === "ship" ? <Ship key={b.role} body={b.hits.length > 0 || from === b ? { ...b, blows: [] } : b} at={p} room={most < 3 && bodies.filter((o) => written(o).ring !== null).length < 2} /> : b.is === "hand" ? <Palm key={b.role} body={b} at={p} /> : b.is === "wreck" ? <Wreck key={b.role} body={b} at={p} /> : b.is === "box" ? <Crate key={b.role} body={b} at={p} held={b.back === true || b.over !== undefined || bodies.some((h) => h.on.includes(b.role))} /> : b.is === "person" ? <Person key={b.role} who={b.who} at={p} /> : <Rib key={b.role} body={b} at={p} />; })}
       {from !== undefined && to !== undefined && <Arrow from={end(from)} to={to} a={spot(end(from).role)} b={spot(to.role)} tone={ink(!struck ? "heat" : from.is === "person" && gains(to, to.hits[0] ?? 0) ? "gain" : "hurt")} />}
       {bodies.flatMap((b) => {
         const p = beside(b, at, most, arrow === null || arrow[1] !== b.role ? null : spot(arrow[0])), all = new Set(b.hits).size === 1 && b.hits.length > 2 ? [`${change(b.hits[0] ?? 0)} ×${b.hits.length}`] : b.hits.map(change);

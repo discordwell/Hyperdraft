@@ -74,20 +74,11 @@ const Picture = memo(function Picture(props: { readonly picture: string; readonl
   return <div data-art={picture} data-art-status="drawn" aria-hidden="true" style={place} dangerouslySetInnerHTML={{ __html: html }} />;
 });
 
-/**
- * The page: `picture` by its art key (and the `next`, held ready behind it), named `region` for what reads it; `left` and `right`, what stands at the strip's
- * ends, their feet on one line from page to page whatever is said between them. A strip with the Rules control on it has
- * it in place of the page's own (packages/shell/src/ui/RunBar.tsx `PageRules`), which would stand on the picture.
- */
-export function ScenePage(props: { readonly picture: string; readonly next?: string | undefined; readonly region: string; readonly box: DesignBox; readonly level: MotionLevel; readonly left?: ReactNode; readonly right: ReactNode; readonly children?: ReactNode }) {
+/** The strip across a page's foot: its words, and at its ends `left` and `right`, their feet on one line. With no words, `right` alone in the corner. `whole`: as wide as the window lets it. */
+export function Strip(props: { readonly box: DesignBox; readonly whole?: boolean; readonly left?: ReactNode; readonly right: ReactNode; readonly children?: ReactNode }) {
   const phone = props.box.form === "phone";
-  const { w, h } = props.box.size;
-  const ms = SINK_MS[props.level];
-  useReady(props.next ?? null);
-  // The picture before this one, till it has gone by.
-  const [turn, setTurn] = useState<{ readonly now: string; readonly was: string | null }>({ now: props.picture, was: null });
-  if (turn.now !== props.picture) setTurn({ now: props.picture, was: ms > 0 ? turn.now : null });
-  const wide = Math.min(STRIP_W, w - 2 * STRIP_EDGE);
+  const { w } = props.box.size;
+  const wide = Math.min(props.whole === true ? w : STRIP_W, w - 2 * STRIP_EDGE);
   const bare = props.children === undefined;
   const strip = bare
     ? { right: phone ? PHONE.edge : STRIP_EDGE, bottom: phone ? PHONE.gap : STRIP_EDGE }
@@ -97,21 +88,6 @@ export function ScenePage(props: { readonly picture: string; readonly next?: str
   return (
     <>
       <style>{DRESS}</style>
-      <div data-region={props.region} style={{ position: "absolute", inset: 0, overflow: "hidden", background: "var(--ground)" }}>
-        {[turn.was, turn.now].map((picture) =>
-          picture === null ? null : (
-            <div
-              key={picture}
-              data-scene={picture === turn.now ? "now" : "was"}
-              onAnimationEnd={(e) => e.target === e.currentTarget && setTurn((t) => ({ ...t, was: null }))}
-              style={{ position: "absolute", inset: 0, ...(turn.was === null ? {} : { animation: `pelagic-sinks-${picture === turn.now ? "in" : "out"} ${ms}ms cubic-bezier(.22,.7,.3,1) both` }) }}
-            >
-              {/* Over a phone's band the picture stands a little higher: of a won run's Maren it covered the feet. */}
-              <Picture picture={picture} w={w} h={h} high={phone && !bare ? 0.8 : 0.5} still={props.level === "off"} />
-            </div>
-          ),
-        )}
-      </div>
       <div data-strip="" className={bare ? undefined : "plate"} style={{ position: "absolute", display: "grid", gridTemplateColumns: bare ? "auto" : "1fr minmax(0, auto) 1fr", alignItems: "end", ...strip }}>
         {!bare && (
           <div className="row" style={{ flexWrap: "nowrap" }}>
@@ -123,6 +99,43 @@ export function ScenePage(props: { readonly picture: string; readonly next?: str
           {props.right}
         </div>
       </div>
+    </>
+  );
+}
+
+/**
+ * The page: `picture` by its art key (and the `next`, held ready behind it), named `region` for what reads it; `left` and `right`, what stands at the strip's
+ * ends, their feet on one line from page to page whatever is said between them. A strip with the Rules control on it has
+ * it in place of the page's own (packages/shell/src/ui/RunBar.tsx `PageRules`), which would stand on the picture.
+ */
+export function ScenePage(props: { readonly picture: string; readonly next?: string | undefined; readonly region: string; readonly box: DesignBox; readonly level: MotionLevel; readonly whole?: boolean; readonly left?: ReactNode; readonly right: ReactNode; readonly children?: ReactNode }) {
+  const phone = props.box.form === "phone";
+  const { w, h } = props.box.size;
+  const ms = SINK_MS[props.level];
+  useReady(props.next ?? null);
+  // The picture before this one, till it has gone by.
+  const [turn, setTurn] = useState<{ readonly now: string; readonly was: string | null }>({ now: props.picture, was: null });
+  if (turn.now !== props.picture) setTurn({ now: props.picture, was: ms > 0 ? turn.now : null });
+  return (
+    <>
+      <div data-region={props.region} style={{ position: "absolute", inset: 0, overflow: "hidden", background: "var(--ground)" }}>
+        {[turn.was, turn.now].map((picture) =>
+          picture === null ? null : (
+            <div
+              key={picture}
+              data-scene={picture === turn.now ? "now" : "was"}
+              onAnimationEnd={(e) => e.target === e.currentTarget && setTurn((t) => ({ ...t, was: null }))}
+              style={{ position: "absolute", inset: 0, ...(turn.was === null ? {} : { animation: `pelagic-sinks-${picture === turn.now ? "in" : "out"} ${ms}ms cubic-bezier(.22,.7,.3,1) both` }) }}
+            >
+              {/* Over a phone's band the picture stands a little higher: of a won run's Maren it covered the feet. */}
+              <Picture picture={picture} w={w} h={h} high={phone && props.children !== undefined ? 0.8 : 0.5} still={props.level === "off"} />
+            </div>
+          ),
+        )}
+      </div>
+      <Strip box={props.box} whole={props.whole === true} left={props.left} right={props.right}>
+        {props.children}
+      </Strip>
     </>
   );
 }

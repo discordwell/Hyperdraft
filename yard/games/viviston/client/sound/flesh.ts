@@ -207,6 +207,27 @@ export const FLESH = {
       thud(b, top + 0.24, 88, 42, 0.28, 0.6, out);
     },
   },
+  /** A new hand comes out of her: its tendon draws, and its joint goes home, short and dry. Several come one after the other. */
+  out: {
+    bus: "effects", takes: 3, ms: 480, level: -12,
+    draw: (b, take, out) => {
+      const home = 0.17;
+      stretch(b, 0, home, [[0, 180 + take * 16], [home, 390]], [[0, 40], [0.12, 160], [home, 50]], 0.34, out);
+      gust(b, [[0, 0], [home - 0.02, 0.32], [home, 0.12], [0.34, 0]], "bandpass", [[0, 280], [home, 760], [0.34, 340]], 1, out);
+      thud(b, home, 205 - take * 9, 98, 0.1, 0.9, out);
+      strike(b, home, 0.5, { freq: 330 + take * 27, ratios: BAR, ring: 0.07, secs: 0.12, hard: 0.45 }, out);
+      gust(b, [[home, 0], [home + 0.003, 0.7], [home + 0.03, 0]], "bandpass", [[home, 1700], [home + 0.03, 800]], 1.1, out);
+    },
+  },
+  /** What a hand holds is more than it was: something drops into it, and the hand takes the weight. */
+  more: {
+    bus: "effects", takes: 2, ms: 460, level: -10,
+    draw: (b, take, out) => {
+      thud(b, 0.004, 156, 84, 0.15, 0.9, out);
+      strike(b, 0.005, 0.55, { freq: 262 + take * 9, ratios: [1, 2.21, 3.68], ring: 0.16, secs: 0.28, hard: 0.34 }, out);
+      stretch(b, 0.05, 0.22, [[0, 230], [0.22, 190]], [[0, 90], [0.22, 12]], 0.28, out);
+    },
+  },
   /** And opens: skin comes away a finger at a time, and all that was tight lets go. */
   letGo: {
     bus: "effects", takes: 2, ms: 1400, level: -3,
@@ -396,6 +417,15 @@ export const FLESH = {
       thud(b, 1.28, 104, 46, 0.36, 0.9, g);
       const root = [50, 55][take]!;
       for (const [i, n] of [root, root + 7, root + 12, root + 14].entries()) some(b, 1.2 + i * 0.16, [[0, n, 1.2]], 0.36, { unit: 1, vowel: "oo", singers: 7, loose: 0.05, low: 0, breath: 0.6 }, g);
+    },
+  },
+  /** It is over, and they know it: four of her voices come in one after another, as her hands open, each a step beside its note, and close on one chord. */
+  chord: {
+    bus: "effects", takes: 1, ms: 2900, level: -9,
+    draw: (b, _take, out) => {
+      const g = b.gain(1, out);
+      g.connect(inside(b, 0.5, out));
+      for (const [i, [beside, note]] of ([[48, 50], [55, 57], [60, 62], [67, 66]] as const).entries()) some(b, 0.08 + i * 0.11, [[0, beside, 0.34], [0.34, note, 1.3 - i * 0.11]], [0.5, 0.42, 0.4, 0.34][i]!, { unit: 1, vowel: "oh", singers: 6, loose: 0.03, low: i === 0 ? 0.5 : 0, breath: 0.7 }, g);
     },
   },
   /** Somebody comes aboard: they hum along, a little late, and then they are not late. */

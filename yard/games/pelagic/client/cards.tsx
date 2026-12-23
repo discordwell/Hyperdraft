@@ -142,5 +142,7 @@ export function upgradesOf(face: CardFace): readonly PgFace[] | null {
   if (cardOf(game, def.id) === null) return [];
   const top = game.content.tuning.topTier ?? 1;
   const from = face.tier ?? (face.upgraded ? 1 : 0);
-  return Array.from({ length: Math.max(0, top - from) }, (_, i) => printedFace(def, from + i + 1));
+  // Each read against the one before it, so what a practice changes is marked wherever the shell shows them.
+  const tiers = Array.from({ length: Math.max(1, top - from + 1) }, (_, i) => printedFace(def, from + i));
+  return tiers.slice(1).map((up, i) => betterThan(up, tiers[i]!));
 }
