@@ -46,15 +46,13 @@
     {"name": "rubble", "means": "Blocks of rock. No shot and no torpedo goes through, so a small ship of yours in it is safe from them. It stays there until you send it on. Into it and out of it each count as two spaces. A great ship breaks it."},
     {"name": "hull", "means": "What she can lose. At none she stops, and the fight is lost."}
   ],
-  "rubble": {"name": "Rubble", "text": ["No shot goes through it. A torpedo stops at it and breaks one block. A small ship of yours in it is safe, and needs two spaces to go in and two to come out.", "She breaks it. To swing into it costs 2 hull."]},
+  "rubble": {"name": "Rubble", "text": ["No shot goes through it. A torpedo stops at it and breaks one block. A small ship of yours in it is safe, and needs two spaces to go in and two to come out.", "She breaks it. To swing into it costs 2 hull."], "drifts": "It moves a space at the end of every turn. A ship that hides in it goes along. A torpedo it comes over is lost."},
+  "mass": {"name": "The dark mass", "text": ["Nothing goes through it.", "Inside the line a torpedo turns toward it when the turn ends, once, and a great ship that swings toward it swings at once."]},
   "ground": ["Rubble lies here and there.", "The rubble moves, a space every turn.", "A dark mass pulls at whatever comes near."],
   "notes": {
     "thrown": "Unplayed cards go to the used pile at End turn.",
     "flown": "Fighters sent at a torpedo take it out.",
     "idle": "Ships that are out go where you send them, and it costs no order.",
-    "rubble": "Rubble lies here. No shot goes through it, and a torpedo breaks one block of it. She breaks it, but do not swing into it: that costs 2.",
-  "mass": "Nothing goes through the dark mass. Inside the line a torpedo turns toward it when the turn ends, once, and a great ship that swings toward it swings at once.",
-  "drift": "This rubble moves a space at the end of every turn. A ship that hides in it goes along. A torpedo it comes over is lost.",
     "leave": "Only small ones are left, and a Chaser counts as one. After this turn they break off.",
     "leaveLast": "It is turn eight. After this turn they break off.",
     "home": "{} can come home this turn, and not later.",
