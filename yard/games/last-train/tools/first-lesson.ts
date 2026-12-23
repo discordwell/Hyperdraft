@@ -109,7 +109,7 @@ async function begin(left: boolean): Promise<void> {
   await page.waitForSelector('[data-control="start"]', { timeout: 60_000 });
   await rest(500);
   await press('[data-control="start"]');
-  await page.waitForSelector('[data-control="intro-continue"], [data-control="scene-continue"]', { timeout: 600_000 });
+  await page.waitForSelector('[data-control="intro-continue"], [data-control="scene-continue"]', { timeout: 240_000 }).catch(async (e: unknown) => (await shot("stuck"), Promise.reject(e)));
   for (const c of ['[data-control="intro-continue"]', '[data-control="scene-continue"]']) for (let n = 0; n < 9 && (await at(c)) !== null; n++) (await press(c), await rest(600));
   const bucks = await page.evaluate(() => [...document.querySelectorAll("[data-action-key]")].map((e) => e.getAttribute("data-action-key")!).filter((k) => k.includes(":buck:")));
   const pick = o.buck === "0" ? bucks.find((k) => k.endsWith(":pass")) : bucks.filter((k) => !k.endsWith(":pass"))[Number(o.buck) - 1];
