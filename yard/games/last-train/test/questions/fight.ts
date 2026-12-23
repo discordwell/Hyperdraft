@@ -71,7 +71,9 @@ const CUT_ENERGY = actOf("cut_loose", "played", "energy").n;
 const RIVET = actOf("rivet_gun", "coupled", "hit").n;
 const POWDER = actOf("powder_car", "played", "hit").n;
 /** The Heat Ash Pan makes from each coupled Cinder. */
-const PAN = FITTINGS.ash_pan.rules[0].n;
+const PAN = FITTINGS.ash_pan.rules[1].n;
+/** What Swing Coupling deals for each card coupled. */
+const SWING = FITTINGS.swing_coupling.rules[0].then[0].n;
 /** What a Runaway Boiler costs with this much Heat left. */
 const boils = (heat: number): number => Math.floor(heat / t.boilerEvery);
 /** The Block the Hangman Express gains with its second move. */
@@ -735,9 +737,10 @@ export const PROOFS: Proofs = {
           end("{Head}@1"),
           now(canPlay("Head", false)),
           layNow("Rivet", 1),
-          now(car(1, "rivet_gun"), canPlay("Head", true), foeHp("Town", townAfter(1) - BUTT)),
+          // Swing Coupling hit the Town for the Headbutt it coupled, and its new model for the Rivet Gun.
+          now(car(1, "rivet_gun"), canPlay("Head", true), foeHp("Town", townAfter(1) - BUTT - SWING)),
           ...(played
-            ? [play("Head", "Town"), now(foeHp("Town", townAfter(1) - BUTT - HEADBUTT)), end(), now(events(...fires("Rivet", 1, [], RIVET), "build:2", ...fires("Rivet", 1, [], RIVET), "run:1"))]
+            ? [play("Head", "Town"), now(foeHp("Town", townAfter(1) - BUTT - SWING - HEADBUTT)), end(), now(events(...fires("Rivet", 1, [], RIVET), "build:2", ...fires("Rivet", 1, [], RIVET), "run:1"))]
             : [end("{Head}@2"), now(car(1, "rivet_gun"), car(2, "headbutt"))]),
         ],
       })),

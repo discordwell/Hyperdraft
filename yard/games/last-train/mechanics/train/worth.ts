@@ -123,8 +123,9 @@ const WANTS: Readonly<Partial<Record<Listen["hears"] & string | StandingName | A
 const LEAST = 0.2;
 const MOST = 2;
 
-/** The words of a rule that want something of the deck: what it hears, what holds, and what it does. */
-const wordsOf = (rule: Rule): readonly string[] => (rule.do === "on" ? [...hearsOf(rule), ...rule.then.map((a) => a.do)] : rule.do === "while" ? [rule.what] : []);
+/** How well a deck does what a rule wants, by the words of it that want something: all of what it hears, and the middling one of what it does then; or what holds. */
+const metBy = (rule: Rule, met: (word: string) => number): number =>
+  rule.do === "while" ? met(rule.what) : Math.min(...hearsOf(rule).map(met), rule.then.reduce((n, a) => n + met(a.do), 0) / rule.then.length);
 
 /** A deck's cards, each as every act of its two sides at its tier. */
 const actsOf = (game: Game, deck: readonly DeckCard[]): readonly (readonly Act[])[] =>
@@ -156,7 +157,7 @@ export function fedBy(game: Game, relic: RelicId, deck: readonly DeckCard[]): nu
     return wants === undefined ? 1 : Math.min(MOST, Math.max(LEAST, cards.filter((acts) => acts.some(wants[0])).length / wants[1]));
   };
   const rules = relicRules(game.content.relics[relic]!);
-  return rules.length === 0 ? 1 : rules.reduce((n, rule) => n + Math.min(...wordsOf(rule).map(met), MOST), 0) / rules.length;
+  return rules.length === 0 ? 1 : rules.reduce((n, rule) => n + metBy(rule, met), 0) / rules.length;
 }
 
 /**

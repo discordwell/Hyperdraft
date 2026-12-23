@@ -226,8 +226,6 @@ const HOLD_TERMS: Readonly<Record<StandingName, (h: Hold) => Says>> = {
   restAndWork: () => reads(T.water),
   restUpgrades: () => ({ makes: [T.upgraded], reads: [T.water] }),
   pickMore: () => reads(T.fight),
-  shelfMore: () => reads(T.shop),
-  shopLess: () => reads(T.shop),
   knowsUnknown: () => reads(T.unknown),
 };
 
