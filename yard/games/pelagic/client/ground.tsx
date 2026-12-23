@@ -61,7 +61,7 @@ export function Askew(props: { readonly uids: readonly number[] }) {
   const { fx } = useStore();
   const lying = (): string => uids.filter((uid) => !fx.flying(uid)).join();
   const down = useSyncExternalStore(fx.subscribe, lying, lying);
-  const each = down === "" ? "" : down.split(",").map((uid) => `[data-hand-card="${uid}"] { --lean: ${leanOf(Number(uid)).toFixed(2)}deg; }`).join("\n");
+  const each = down === "" ? "" : down.split(",").map((uid) => `[data-hand-card='${uid}'] { --lean: ${leanOf(Number(uid)).toFixed(2)}deg; }`).join("\n");
   return (
     <style>{`${each}
 [data-hand-card] > button { rotate: var(--lean, 0deg); transition: translate 120ms ease-out, rotate ${LEAN_MS}ms ease-out; }
