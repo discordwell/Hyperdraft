@@ -75,6 +75,11 @@ export function changed(was: Hearthstone, now: Hearthstone): Map<string, number>
 }
 
 const SLOW = { fast: 0.62, normal: 0.92, slow: 1.15 };
+/** How long everything takes, 1 as it is meant: theirs goes by the pace the person has set, your own is hardly ever hurried. */
+export function slowness(theirs: boolean): number {
+  const pace = readPace();
+  return theirs ? SLOW[pace] : pace === 'fast' ? 0.8 : 1;
+}
 
 /** Pure: what is to be seen of a step, or of one beat in it. */
 export function doingOf(before: Hearthstone, board: Hearthstone, what: Pick<Step, 'kind' | 'source' | 'targets' | 'by'>, beat: Beat | null, rest: boolean, threw: boolean, slow: number): Doing {
@@ -109,7 +114,7 @@ export function useDoing(): Doing | null {
   const doing = useMemo(() => {
     const before = was.current;
     if (!before || !step || lookingBack || still() || (before.board === board && before.beat === beat)) return null;
-    const threw = before.beat?.kind === 'stone', own = (coming ?? step).by !== 'foe', pace = readPace(), slow = own ? (pace === 'fast' ? 0.8 : 1) : SLOW[pace];
+    const threw = before.beat?.kind === 'stone', slow = slowness((coming ?? step).by === 'foe');
     // A step whose inside is shown in beats has its blow in one of them; what is left for its end is thrown as any other.
     if (beat) return beat === before.beat ? null : doingOf(before.board, board, { kind: beat.kind, source: beat.source ?? null, targets: beat.targets ?? [], by: coming?.by ?? null }, beat, false, threw, slow);
     return step.n === before.n + 1 && step.undoes === null ? doingOf(before.board, board, step, null, before.beat !== null, threw, slow) : null;
@@ -126,6 +131,12 @@ export const Now = createContext<Doing | null>(null);
 /** How long what was there is still to be seen: until the blow, the stone or the light has arrived. */
 export const useLate = (key: string | undefined): number => useContext(Now)?.late.get(key ?? '') ?? 0;
 
+/** Whether a thing is new on the board now and is brought there by `Blows`, not by the frame. */
+export function useComes(id: string): boolean {
+  const d = useContext(Now);
+  return !!d && (d.set === id || d.born === id || d.called.includes(id));
+}
+
 /** A value as it is to be seen: the last one, until `late` ms after it changed. */
 export function useSettled<T>(value: T, late: number): T {
   const [, look] = useReducer((n: number) => n + 1, 0), held = useRef({ value, old: value, until: 0 });
@@ -137,4 +148,11 @@ export function useSettled<T>(value: T, late: number): T {
     return () => clearTimeout(timer);
   }, [value]);
   return waits > 0 ? held.current.old : value;
+}
+
+/** The moments of a movement as the browser takes them: none before its start or after its end, none before the last one.
+ * Shown fast, what is reckoned back from the blow can fall before the movement begins, and the browser then moves nothing. */
+export function inTime(frames: Keyframe[]): Keyframe[] {
+  let last = 0;
+  return frames.map((f) => (typeof f.offset === 'number' ? { ...f, offset: (last = Math.min(1, Math.max(last, f.offset))) } : f));
 }

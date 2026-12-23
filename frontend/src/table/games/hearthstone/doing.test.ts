@@ -1,10 +1,12 @@
 import { expect, it } from 'vitest';
-import { BLOW, doingOf } from './doing';
+import { BLOW, doingOf, inTime } from './doing';
+import { HIT_MS } from './paint/blow';
+import sound, { cuesOf } from './sound';
 import type { Hearthstone } from './types';
 
 const card = (id: string, attack: number, health: number, more: object = {}) => ({ id, name: id, kind: 'minion', class: 'Neutral', attack, health, max_health: health, keywords: [], ...more });
-const side = (who: string, minions: string[], more: object = {}) => ({ hero: `${who}-hero`, power: `${who}-power`, weapon: null, life: 30, armor: 0, damage_this_turn: 0, minions, hearth: [], graveyard: [], hand: [], ...more });
-const board = (you: object, foe: object, cards: ReturnType<typeof card>[]) => ({ turn: 5, active: 'you', you, foe, cards: Object.fromEntries(cards.map((c) => [c.id, c])) }) as unknown as Hearthstone;
+const side = (who: string, minions: string[], more: object = {}) => ({ hero: `${who}-hero`, power: `${who}-power`, weapon: null, life: 30, armor: 0, damage_this_turn: 0, minions, hearth: [], face_down: [], graveyard: [], hand: [], hand_size: 0, stones: 1, dim_now: 0, dim_next: 0, mana: 2, ...more });
+const board = (you: object, foe: object, cards: ReturnType<typeof card>[]) => ({ turn: 5, active: 'you', phase: 'main', you, foe, cards: Object.fromEntries(cards.map((c) => [c.id, c])) }) as unknown as Hearthstone;
 const contact = BLOW.back + BLOW.drive;
 
 it('shows a trade in which both die as one blow, and both numbers with it', () => {
@@ -32,4 +34,23 @@ it('tells one that is set from those that are called, and a stone that is new', 
   const burnt = doingOf(was, board(side('you', [], { hearth: ['wolf'] }), side('foe', []), cards), { kind: 'burn', source: 'wolf', targets: [], by: 'you' }, null, false, false, 1);
   expect([burnt.set, burnt.born]).toEqual([null, 'wolf']);
   expect(burnt.late.get('you.mana')).toBeGreaterThan(200); // the mana is there with the stone
+});
+
+it('is heard as it is seen: the blow on the contact, the glass after it, and only with voices it has', () => {
+  const cards = [card('bear', 7, 2, { tribe: 'Beast', cost: 6 }), card('wolf', 3, 3, { cost: 2 })];
+  const was = board(side('you', ['bear']), side('foe', ['wolf']), cards), now = board(side('you', [], { graveyard: ['bear'] }), side('foe', [], { graveyard: ['wolf'] }), cards);
+  const heard = new Map(cuesOf(doingOf(was, now, { kind: 'attack', source: 'bear', targets: ['wolf'], by: 'you' }, null, false, false, 1)).map((c) => [c.voice, c.after! * 1000]));
+  expect(heard.get('Beast')).toBeCloseTo(contact);
+  expect(heard.get('fall')).toBeGreaterThan(contact);
+  expect(heard.get('fallGreat')).toBeGreaterThan(contact);
+  const turned = { ...board(side('you', [], { life: 20, hearth: ['bear'], stones: 3, dim_now: 0, dim_next: 0, mana: 4, face_down: [] }), side('foe', ['wolf'], { weapon: 'axe', armor: 5 }), cards), active: 'foe' } as Hearthstone;
+  const all = [...heard.keys(), ...['play', 'power', 'burn', 'trap', 'end', 'stone', 'tired'].flatMap((kind) => cuesOf(doingOf(board(side('you', ['bear'], { face_down: [] }), side('foe', []), cards), turned, { kind, source: 'bear', targets: ['you-hero'], by: 'you' }, null, false, true, 1)).map((c) => c.voice))];
+  expect(all.length).toBeGreaterThan(20);
+  expect(all.filter((voice) => !(voice in sound.voices))).toEqual([]);
+});
+
+it('gives the browser no moment before a movement begins: a hero that struck on Fast did not move', () => {
+  const back = BLOW.back + BLOW.drive, whole = 400, frames = [{}, { offset: (back * 0.62 - HIT_MS) / whole }, { offset: 0.2 }, { offset: 0.1 }, { offset: 1.2 }, {}];
+  expect(frames[1].offset).toBeLessThan(0);
+  expect(inTime(frames).map((f) => f.offset)).toEqual([undefined, 0, 0.2, 0.2, 1, undefined]);
 });

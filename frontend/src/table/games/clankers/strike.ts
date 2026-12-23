@@ -52,10 +52,27 @@ export function recoil(clock: Clock, { way, u, force, from = clock.hits, gives =
     [gives + left * 0.2, way * 64 * k * u, -7 * k * u, way * 9 * k, SETTLES], [gives + left * 0.5, way * 46 * k * u, 0, way * 3 * k, SETTLES, '1.02 .98'], [clock.ends, 0, 0, 0]]);
 }
 
+/** The time all that moves here goes by: figures and paintings begin at the same picture, however long that one took to draw. */
+export const nowOf = (): number => Number(document.timeline?.currentTime ?? performance.now());
+/** Moves `el` from now on, and not from whenever the browser gets to it. */
+export function moves(el: Element | null, frames: Keyframe[], timing: KeyframeAnimationOptions): void {
+  const move = el?.animate?.(frames, timing);
+  if (move && document.timeline?.currentTime) move.startTime = document.timeline.currentTime;
+}
+
 /** A weight comes onto it, or it comes down with its own: it gives in the knees. `heavy`: 0 to 1. */
 export function settles(heavy: number, u: number): Keyframe[] {
   const k = 0.4 + 0.6 * heavy;
   return [{ scale: '1', translate: '0 0' }, { scale: `${1 + 0.035 * k} ${1 - 0.075 * k}`, translate: `0 ${4 * k * u}px`, offset: 0.28, easing: 'ease-out' }, { scale: `${1 - 0.01 * k} ${1 + 0.02 * k}`, translate: '0 0', offset: 0.62, easing: 'ease-in-out' }, { scale: '1', translate: '0 0' }];
+}
+
+/** It walks to another place while it is moved there: a step for every so much of the way, each with its weight. `heavy`: 0 to 1. */
+export function walks(far: number, heavy: number, u: number): Keyframe[] {
+  const steps = far > 260 ? 3 : 2, up = (13 - 6 * heavy) * u, leans = 3.4 - 1.4 * heavy;
+  return [{ translate: '0 0', rotate: '0deg' }, ...Array.from({ length: steps }, (_, i) => [
+    { translate: `0 ${-up}px`, rotate: `${i % 2 ? leans : -leans}deg`, offset: (i + 0.5) / steps, easing: 'ease-in' },
+    { translate: '0 0', rotate: '0deg', offset: (i + 1) / steps, easing: 'ease-out' },
+  ]).flat()];
 }
 
 /** The way of a part that is shot off: up out of the robot, over, down onto the floor, and one short hop there. From where it sat, seen from where it comes to lie. */

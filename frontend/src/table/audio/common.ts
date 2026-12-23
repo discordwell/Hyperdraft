@@ -38,7 +38,7 @@ const voices: Record<FrameVoice, Voice> = {
     knock(s, 0.004, 1900, 0.6, 0.01);
     wood(s, 0.006, 410, 0.35, 0.06);
   }),
-  down: v(240, -7, (s) => {
+  down: v(130, -7, (s) => {
     slap(s, 0, 135);
     wood(s, 0.002, 205, 0.7, 0.12);
     thud(s, 0, 150, 0.1, 0.35);

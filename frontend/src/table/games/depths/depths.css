@@ -58,7 +58,7 @@
 /* ---- boats: the frame's marks are the water's business here */
 .dp-boat { position: absolute; left: 0; top: 0; cursor: default; will-change: transform; }
 .dp .dp-boat::after { display: none; }
-.dp .dp-boat { translate: none !important; scale: 1 !important; } /* its hull is moved by the stage alone: the frame's own slide would send the numbers ahead of it */
+.dp .dp-boat[data-acting] { scale: 1; }
 .dp-boat:focus-visible { outline: 3px dotted var(--dp-salt); outline-offset: 4px; border-radius: 50%; }
 .dp-boat[data-usable] { cursor: grab; }
 .dp-boat[data-dark]:has(.dp-look:not([data-off])) { cursor: pointer; }
@@ -69,6 +69,7 @@
 .dp-boat[data-side=you] .dp-tags { left: 54%; }
 .dp-boat[data-side=foe] .dp-tags { left: 46%; flex-direction: row-reverse; }
 .dp-boat[data-side=foe] .dp-hull { flex-direction: row; }
+.dp-sea[data-arriving] ~ * .dp-tags { opacity: 0; } /* no numbers before there are boats */
 .dp-boat:not([data-seen=hull]) .dp-tags { bottom: 50%; translate: -50% 50%; }
 .dp-boat[data-quiet] .dp-tags { opacity: .3; }
 .dp-boat[data-lensed] .dp-tags { opacity: 0; }
@@ -243,6 +244,8 @@
 
 /* ---- the phone */
 @media (max-width: 699px) {
+  .dp-door .dp-pic-hull:not([data-dark]) { left: 25% !important; top: 77% !important; width: 40% !important; } /* above the bar */
+  .dp-door .dp-pic-hull[data-dark] { left: 78% !important; top: 74.5% !important; }
   .dp-tags { gap: 3px; }
   .dp-foe { --s: 23px; right: 10px; top: 45px; gap: 11px; }
   .dp-count .t-stat { font-size: 20px; margin-left: 4px; }

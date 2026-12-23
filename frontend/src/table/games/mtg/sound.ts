@@ -71,7 +71,7 @@ const voices: Record<string, Voice> = {
       s.burst({ at: at + 0.006, dur: 0.055, type: 'bandpass', freq: i % 2 ? 2400 : 1500, to: i % 2 ? 1500 : 2400, q: 1.2, attack: 0.012, peak: 0.55 });
     }
   }),
-  beater: v(300, -6, (s) => beam(s, 0, s.vary(118, 0.05))),
+  beater: v(180, -6, (s) => beam(s, 0, s.vary(118, 0.05))),
   bloom: v(620, -11, (s) => { // a flower opens on the cloth
     threads(s, 0, 0.13, 9, 900, 2600, 0.5, 0.8);
     gut(s, 0.03, note('D4'), 0.5, 0.8);
@@ -93,14 +93,14 @@ const voices: Record<string, Voice> = {
     thud(s, 0.17, 150, 0.1, 0.55);
     cloth(s, 0.18, 0.16, 800, 240, 0.7);
   }),
-  block: v(260, -9, (s) => { // a beam is set across
+  block: v(180, -9, (s) => { // a beam is set across
     wood(s, 0, 233, 0.9, 0.12);
     wood(s, 0.055, 294, 0.75, 0.1);
     cloth(s, 0.05, 0.08, 700, 260, 0.5);
   }),
 
   // the blow
-  swing: v(190, -13, (s) => {
+  swing: v(240, -13, (s) => {
     s.burst({ at: 0, dur: 0.16, type: 'bandpass', freq: s.vary(480, 0.08), to: 1900, q: 1.1, attack: 0.1, peak: 1 });
     cloth(s, 0.01, 0.13, 400, 1200, 0.5);
   }),
@@ -109,10 +109,11 @@ const voices: Record<string, Voice> = {
     cloth(s, 0, 0.09, 1700, 500);
     threads(s, 0.01, 0.06, 4, 1400, 3000, 0.5);
   }),
-  hit: v(280, -3, (s) => {
+  hit: v(300, -3, (s) => {
     beam(s, 0, s.vary(126, 0.04));
+    cloth(s, 0.02, 0.26, 620, 180, 0.7);
     s.burst({ at: 0, dur: 0.06, type: 'bandpass', freq: s.vary(1400, 0.08), q: 0.7, attack: 0.0006, peak: 1.1 });
-    threads(s, 0.015, 0.12, 8, 1100, 3400, 0.6, 1.3);
+    threads(s, 0.015, 0.2, 11, 1100, 3400, 0.6, 1.4);
   }),
   slam: v(820, 0, (s) => s.hall(0.8, 1500, -13, () => {
     beam(s, 0, 92, 1.2);
@@ -126,7 +127,7 @@ const voices: Record<string, Voice> = {
     cloth(s, 0.01, 0.24, 1200, 240, 0.9);
     for (const f of [110, 116.5]) gut(s, 0.006, f * 2, 0.4, 0.28); // the warp shakes
   }), 2),
-  blocked: v(260, -5, (s) => { // beam on beam
+  blocked: v(140, -5, (s) => { // beam on beam
     wood(s, 0, s.vary(330, 0.04), 1, 0.13);
     wood(s, 0.012, 415, 0.7, 0.1);
     s.burst({ at: 0, dur: 0.05, type: 'bandpass', freq: 2000, to: 1200, q: 0.8, attack: 0.0007, peak: 1 });
@@ -180,7 +181,7 @@ const voices: Record<string, Voice> = {
   }),
 
   // the match
-  end: v(380, -8, (s) => { // the loom is stopped
+  end: v(250, -8, (s) => { // the loom is stopped
     wood(s, 0, 174, 0.9, 0.14);
     wood(s, 0.07, 147, 0.8, 0.16);
     cloth(s, 0.06, 0.12, 700, 240, 0.6);
