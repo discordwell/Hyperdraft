@@ -130,7 +130,8 @@ with his brass plate. And she has sprayed across it.
 - RULES, CHOOSE HOW HARD and TITLE at the lower left, on tape.
 
 In the first drawing the words stood across the whole glass, without the tail. Fresh eyes (gpt-6.3-astra, shown nothing but the pictures) were
-asked what starts the next run, and answered CHOOSE HOW HARD. So the tail holds here as well.
+asked what starts the next run, and answered CHOOSE HOW HARD. So the tail holds here as well. The page as it is drawn now
+has not been shown to fresh eyes again; whoever builds it does that once.
 
 The board that rolls out alone as she falls is the one that lies there: it stays where it comes to rest, the place goes dark
 behind it, the glass stands round it. Her fall, the board and the road are being built today on another branch;
