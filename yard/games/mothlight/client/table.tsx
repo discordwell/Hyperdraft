@@ -32,7 +32,7 @@ export const END_COLUMN = 262;
 export const END_W = 232;
 
 /** The words on a card of the hand: 16 px is the least at 1728 by 934, where a px here is 1.04 of the screen's, and the picture gives way to them. */
-export const HAND_WORDS = { least: 16, wordsFirst: true } as const;
+export const HAND_WORDS = { least: 16, wordsFirst: true, which: "Which foe?" } as const;
 /** `n` cards of the hand in a window this high. Whole one reads from 140 px wide; narrower, it is its name and its marks (phone/marks.ts). */
 export const handLay = (h: number, n = 1): HandLay => ({ h: Math.round(Math.min(262, h * 0.303)), w: Math.round(Math.min(200, h * 0.232)), whole: 140, gap: n > 7 ? 10 : 14 });
 /** What of the hand's foot lies in the water, over the window's own foot. */

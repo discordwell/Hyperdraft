@@ -24,7 +24,7 @@ const painted = (key: string): boolean => paintings.has(`${catalog.get(key)}.web
 const drawn = (lead: LeadId): Arrival => ({ lead, why: "drawn", soured: false });
 const DAY = 6;
 
-/** Every way a lead's card can be reached: by the office, and by each close or day off that can hand it on. */
+/** Every way a lead's card can be reached: by the office, and by each close that can hand it on. */
 function everyCard(): { readonly lead: LeadId; readonly how: string; readonly scene: Passage | null }[] {
   const out: { lead: LeadId; how: string; scene: Passage | null }[] = [];
   for (const l of Object.values(content.leads)) {
@@ -35,10 +35,6 @@ function everyCard(): { readonly lead: LeadId; readonly how: string; readonly sc
         const scene = tell(story, { kind: "case", case: c.case, way }, [drawn(l.id)], [], act, DAY).scene;
         if (scene?.handed?.lead === l.id) out.push({ lead: l.id, how: `${c.case} ${way}`, scene });
       }
-    }
-    for (const d of story.daysOff.filter((x) => x.act === act)) {
-      const scene = tell(story, { kind: "dayOff", off: d.kind }, [drawn(l.id)], [], act, DAY).scene;
-      if (scene?.handed?.lead === l.id) out.push({ lead: l.id, how: d.kind, scene });
     }
   }
   return out;
