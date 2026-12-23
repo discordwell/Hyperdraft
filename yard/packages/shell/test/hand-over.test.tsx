@@ -12,6 +12,7 @@ import type { HandProps } from "../src/ui/hand/Hand.tsx";
 import { Hand } from "../src/ui/hand/Hand.tsx";
 import type { HandCard } from "../src/ui/hand/plays.ts";
 import { TABLE } from "../src/ui/hand/plays.ts";
+import { tips } from "../src/ui/Tip.tsx";
 
 /** The least of a store a hand asks for. */
 const snap = { shell: { settings: { labels: false }, replayKind: "none" }, legal: [], offered: [] };
@@ -109,4 +110,33 @@ it("raises a card whole beside the others, which go aside for it, and marks it a
   const rest = html.slice(0, html.indexOf("data-raised")) + html.slice(html.indexOf('data-hand-card="5"'));
   expect(rest).toContain("data-card-spine");
   expect(rest).not.toMatch(/\u2026|\.\.\.|damage/);
+});
+
+// Regression (the kit's look at a train game, 2026-12-23): held by a right click on the raised card itself, a card's words
+// closed as the mouse left it, for the card they stood beside went.
+it("keeps a card raised while its explanation is held, whether it was held in the row or on the raised card", () => {
+  const cards: HandCard[] = [1, 2, 3].map((uid) => ({ uid, face: face(uid), ways: [] }));
+  const heldOn = (dataset: Record<string, string>): string | undefined => {
+    const el = { closest: () => ({ dataset }) } as unknown as HTMLElement;
+    const held = vi.spyOn(tips, "get").mockReturnValue({ id: 1, words: { title: "Card 2", line: "" }, el, from: el, pinned: true } as unknown as ReturnType<typeof tips.get>);
+    const html = markup({ cards });
+    held.mockRestore();
+    return /data-raised="(\d)"/.exec(html)?.[1];
+  };
+  expect([heldOn({ handCard: "2" }), heldOn({ raised: "2", peekOf: "2" })]).toEqual(["2", "2"]);
+  expect(markup({ cards })).not.toContain("data-raised");
+});
+
+// Regression (phone pictures of twelve cards, 2026-12-23): in a row that scrolls, what stood out of it was cut at the top.
+it("leaves the card that is up its whole top, and room for its ring, in a row that scrolls", () => {
+  const cards: HandCard[] = Array.from({ length: 12 }, (_, i) => ({ uid: i + 1, face: face(i + 1), ways: [] }));
+  const html = markup({ cards, up: 5, spots: cards.map((_, i) => ({ x: i * 100, y: 0, w: 92, h: 42, narrow: true, inSight: 92 })) });
+  const of = (mark: string): readonly number[] => /top:(-?[\d.]+)px;width:[\d.]+px;height:([\d.]+)px/.exec(html.slice(html.indexOf(mark)))!.slice(1).map(Number);
+  expect(html).toMatch(/data-zone="hand"[^>]*overflow-x:auto/);
+  // What it leaves over its cards is still the table's: a press there goes through.
+  expect(/<div[^>]*data-zone="hand"[^>]*>/.exec(html)![0]).not.toContain("pointer-events:auto");
+  expect(of('data-hand-card="5"')[0]).toBeGreaterThanOrEqual(4);
+  // And the row has gone up by as much: each card stands where its place is on the page.
+  expect(of('data-zone="hand"')[0]! + of('data-hand-card="4"')[0]!).toBe(row.y);
+  expect(of('data-zone="hand"')[1]).toBe(row.h + of('data-hand-card="4"')[0]!);
 });

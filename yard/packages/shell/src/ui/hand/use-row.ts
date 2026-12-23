@@ -18,8 +18,26 @@ export const LEFT_MS = 500;
 /** How much of the way between a card and the pointer that reads it is made up for each px the pointer goes on: less than 1, so it never comes back to a card it has passed. */
 const EASES = 0.4;
 
-/** Whether an event of the mouse is a move of its own: a browser also sends one where the page has moved under a mouse at rest. */
-export const moved = (e: { readonly movementX: number; readonly movementY: number }): boolean => e.movementX !== 0 || e.movementY !== 0;
+type MouseAt = { readonly x: number; readonly y: number };
+/** Where the mouse is, as its last event on the page told it, and where it was before that one. */
+const mouse: { at: MouseAt | null; was: MouseAt | null } = { at: null, was: null };
+if (typeof window !== "undefined") {
+  const heard = (e: PointerEvent): void => {
+    if (e.pointerType === "mouse") [mouse.was, mouse.at] = [mouse.at, { x: e.clientX, y: e.clientY }];
+  };
+  for (const event of ["pointermove", "pointerdown"] as const) window.addEventListener?.(event, heard, { capture: true, passive: true });
+}
+
+/** An event of the mouse, as `moved` reads it. */
+export type MouseMove = { readonly type: string; readonly clientX: number; readonly clientY: number; readonly movementX: number; readonly movementY: number };
+/**
+ * Whether an event of the mouse is a move of its own: a browser also sends one where the page has moved under a mouse at
+ * rest. The first move on a page is told without how far it went (Chrome), so it is known by the place it came to.
+ */
+export const moved = (e: MouseMove): boolean => {
+  if (e.movementX !== 0 || e.movementY !== 0) return true;
+  return e.type === "pointermove" && (mouse.was === null || mouse.was.x !== e.clientX || mouse.was.y !== e.clientY);
+};
 
 /** A card's place in a hand of one line or more. */
 export type Placed = Strip & { readonly y: number; readonly h: number };

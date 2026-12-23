@@ -104,8 +104,8 @@ const HINT = { w: 260, h: 24 } as const;
 const ASK_H = 28;
 /** How far over a card's top the foot of what is said of it stands, clear of its number key's badge. */
 const KEY_UP = 16;
-/** What a row that scrolls leaves over its cards for one that stands out of it. */
-const SCROLL_PAD = 6;
+/** What a row that scrolls leaves over its cards for one that stands out of it, with its ring. Regression (phone pictures of twelve cards, 2026-12-23): it was half the way such a card goes, and cut its top off. */
+const SCROLL_PAD = LIFT + 6;
 const BARE: CSSProperties = { position: "absolute", top: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", letterSpacing: "normal", textAlign: "inherit", fontFamily: "var(--font-body)" };
 const RING: CSSProperties = { padding: 0, minWidth: 0, minHeight: 0, boxSizing: "border-box", background: "transparent", borderWidth: 2, borderStyle: "dashed", borderColor: "var(--focus)", borderRadius: "var(--radius)" };
 /** A place lit: its ring whole and its ground tinted; the open table by its ring alone, since a tint as large as the scene washes the scene out. */
@@ -150,8 +150,9 @@ const draggedOver = (): string | null => {
 const explained = (): number | null => {
   const o = tips.get();
   if (o?.pinned !== true || o.by === "touch") return null;
-  const card = (o.from ?? o.el).closest?.("[data-hand-card]")?.getAttribute("data-hand-card");
-  return card == null ? null : Number(card);
+  const card = (o.from ?? o.el).closest?.<HTMLElement>("[data-hand-card], [data-raised]")?.dataset;
+  const uid = card?.["raised"] ?? card?.["handCard"];
+  return uid === undefined ? null : Number(uid);
 };
 
 /** Why a card can go nowhere, in the game's words where it has any. */
@@ -665,10 +666,15 @@ export function Hand(props: HandProps) {
     } else if (oneKey(card) === null) enter(card);
   };
 
-  /** A pointer's press gives nothing here the keyboard's focus, so Enter is only ever for a card that is up or one the keys went to. */
+  /**
+   * A pointer's press gives nothing here the keyboard's focus, and takes it from what had it, so Enter is only ever for a card
+   * that is up or one the keys went to. It is taken once the press is over, its click with it: a card the keys had raised goes
+   * back then, and the row closing up under the finger would give the click to another card, or to none.
+   */
   const keepKeys = (e: MouseEvent) => {
     e.preventDefault();
-    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    const had = document.activeElement;
+    if (had instanceof HTMLElement) window.addEventListener("mouseup", () => void setTimeout(() => had === document.activeElement && had.blur()), { once: true, capture: true });
   };
   /**
    * Space presses a card, and so never spends one, nor any other control here: it is also the key that skips an animation,
@@ -803,8 +809,9 @@ export function Hand(props: HandProps) {
           )}
         </div>
       )}
-      <div ref={zone} data-zone="hand" data-goes-aside={beside ? (kept.on === null ? "" : "read") : undefined} onScroll={readMore} onPointerLeave={leave} style={{ ...at({ ...row, y: row.y - pad, h: row.h + pad }), isolation: "isolate", ...(scrolls ? { overflowX: "auto", overflowY: "hidden", overscrollBehavior: "contain", pointerEvents: "auto" } : {}) }}>
-        {scrolls && <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: span, height: 1 }} />}
+      <div ref={zone} data-zone="hand" data-goes-aside={beside ? (kept.on === null ? "" : "read") : undefined} onScroll={readMore} onPointerLeave={leave} style={{ ...at({ ...row, y: row.y - pad, h: row.h + pad }), isolation: "isolate", ...(scrolls ? { overflowX: "auto", overflowY: "hidden", overscrollBehavior: "contain" } : {}) }}>
+        {/* What stands over the row is the table's: only the row itself takes a finger between its cards. */}
+        {scrolls && <div aria-hidden="true" style={{ position: "absolute", left: 0, top: pad, width: span, height: row.h, pointerEvents: "auto" }} />}
         {cards.map((c, i) => {
           const [s, hit] = [stand[i], hits[i]];
           if (s === undefined || hit === undefined) return null;
