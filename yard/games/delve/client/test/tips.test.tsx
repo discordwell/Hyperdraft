@@ -64,6 +64,8 @@ function elements(markup: string): El[] {
 const isControl = (e: El): boolean =>
   e.tag === "button" || "data-control" in e.attrs || (e.tag === "a" && "href" in e.attrs) || "data-move-on" in e.attrs || e.attrs["role"] === "button" || ["input", "select", "textarea", "summary"].includes(e.tag);
 
+/** A card in a list says all it does on its own face, and stands large beside the list when it is pointed at (2026-12-23, listed.tsx): a label for a reader, and no tooltip. */
+const saidInAList = (e: El): boolean => "data-listed" in e.attrs && (e.attrs["aria-label"] ?? "").trim() !== "";
 const tipped = (e: El): boolean => (e.attrs["data-tip"] ?? "").trim() !== "";
 
 /** Whether a hover on the control opens a tooltip with words: it or an element round it carries one, or the element filling it. */
@@ -131,7 +133,7 @@ beforeAll(() => {
       const markup = rendered(store, w, h);
       const els = elements(markup), controls = els.filter(isControl);
       drawn.read += controls.length;
-      for (const e of controls) if (!anchorsTip(e)) drawn.untipped.push(`${f.id} at ${w}x${h}: ${nameOf(e)}`);
+      for (const e of controls) if (!anchorsTip(e) && !saidInAList(e)) drawn.untipped.push(`${f.id} at ${w}x${h}: ${nameOf(e)}`);
       if (w !== 1440) continue;
       drawn.controls.set(f.id, controls.length);
       for (const e of controls) drawn.keys.add((e.attrs["data-control"] ?? (e.attrs["data-action-key"] ?? "").split(":")[0]!).replace(/^stop-\w+$/, "stop"));
@@ -143,7 +145,7 @@ beforeAll(() => {
 }, 600_000);
 
 describe("every control delve draws", () => {
-  it("anchors a tooltip with words, on every scripted frame at every size of the grid", () => {
+  it("anchors a tooltip with words, or is a listed card that says them itself, on every scripted frame at every size of the grid", () => {
     expect(drawn.read).toBeGreaterThan(0);
     expect([...new Set(drawn.untipped)]).toEqual([]);
   });
