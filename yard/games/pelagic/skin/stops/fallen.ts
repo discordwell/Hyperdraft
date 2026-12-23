@@ -1,5 +1,5 @@
 import type { Act } from '../palette.ts'
-import { actor, alight, at, bubbles, glow, inked, ledge, line, lit, octopus, oval, p, path, round, sequence, shape, stroke, water, type At } from '../unknowns/kit.ts'
+import { actor, alight, at, glow, inked, ledge, line, lit, octopus, oval, round, sequence, shape, stroke, water, type At } from '../unknowns/kit.ts'
 import { coral, mound, pipes, weed } from '../story/growth.ts'
 import { crest } from './frame.ts'
 
@@ -30,7 +30,7 @@ export function fallenArt(act: Act, w: number, h: number) {
   return inked(act,() => {
     const puffs = (n: number, x: number, y: number, wide: number, a: number) => Array.from({ length: n },(_,i) => { const u = (i+.5)/n*2-1; return glow(round(x+u*wide*k),round(y-(18+34*r())*k*(1-u*u*.5)),(110+80*r())*k,(52+36*r())*k,c.dust,round(100*a*(.6+.4*r()))/100) }).join('')
     const edge: At[] = [[-20,y0-14],[w*.2,y0-6],[w*.5,y0-22],[w*.8,y0-8],[w+20,y0-20]]
-    const bits = Array.from({ length: 26 },() => { const x = w*r(), y = y0+30+(h*.86-y0)*r(), q = 3+6*r(); return oval(x,y,q*1.6,q,c.dust,.5) }).join('')
+    const bits = Array.from({ length: 26 },() => { const x = w*r(), y = y0+30+(h*.8-y0)*r(), q = 3+6*r(); return oval(x,y,q*1.6,q,c.dust,.5) }).join('')
     const wide = w > 1650
     return lit(`<g transform="scale(${w/1960} ${h/1000})">${water(act,{ pool: [980,420,900,460], far: [c.far,.7], foot: .8, top: act === 'blue' ? .1 : .4, ...(c.light ? { light: c.light, shine: .6 } : {}) })}</g>` +
       ledge(act,edge) + oval(m,y0+6,620*k,30*k,line(),.35) + puffs(11,m,y0-10,680,.7) + c.hunter(round(m-60*k),round(y0-(act === 'sparks' ? 226 : 170)*k),k) + puffs(12,m,y0+16,680,.95) + c.grown(w,y0) + bits +

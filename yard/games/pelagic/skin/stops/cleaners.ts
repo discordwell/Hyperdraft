@@ -1,4 +1,4 @@
-import { alight, at, coat, line, oval, p, path, round, shape, stroke } from '../unknowns/kit.ts'
+import { alight, coat, line, oval, p, path, round, shape, stroke } from '../unknowns/kit.ts'
 import type { Act } from '../palette.ts'
 
 /** Those who clean at the cleaners' station. Each has its middle at 0, 0 and its mouth to the right. */

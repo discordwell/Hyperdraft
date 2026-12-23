@@ -3,7 +3,7 @@
 // under it with its name and what it does; the thing and its plate are the one button that takes it.
 
 import type { ReactNode } from "react";
-import type { ActionKey, DesignBox, Send, ViewProps } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, DesignBox, Send } from "../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";

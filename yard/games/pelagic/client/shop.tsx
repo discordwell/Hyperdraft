@@ -142,7 +142,6 @@ function Stock(props: Page) {
   const last = [...f.cards.filter((_, i) => buys[i] != null).map((c) => buyEnds(o, c)), ...f.relics.filter((_, i) => keeps[i] != null).map((r) => buyEnds(o, r)), ...(props.removes.length > 0 ? [props.ends] : []), ...(practices(o).length > 0 ? [practiceEnds(o)] : [])];
   const oneThing = last.length > 1 && last.every((x) => x);
   const l = stopLayout(props.box, o, leave !== null || others.length > 0);
-  const phone = props.box.form === "phone";
   // Every card offered whole, as large as leaves the keepsakes and the clean-out in sight under them (`REST`; the slice's
   // fixer, 2026-12-20: at 96 by 134 names and words were cut on a phone and on the clean-out); the body scrolls where a
   // row runs past it.

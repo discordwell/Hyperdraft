@@ -15,7 +15,6 @@ import { useRef } from "react";
 import type { Action, CardDef, CardFaceView, CardId, CardView, HubView, Observation } from "../../../packages/core/src/index.ts";
 import { mechCardHead, mechCardText, relicsOffered, tierMark } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Legal, Rect, Send, Size, ViewProps } from "../../../packages/shell/src/game.ts";
-import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { PHONE, pressRoom } from "../../../packages/shell/src/theme/css.ts";
@@ -41,7 +40,7 @@ import { Lying } from "./lying.tsx";
 import { Pass } from "./pass.tsx";
 import { SaidLine } from "./said.tsx";
 import type { GlyphName, Model, PgFace, PgObs, Shape } from "./shape.tsx";
-import { ART, THING, VALUE, pageObs, placeOf } from "./shape.tsx";
+import { ART, THING, pageObs, placeOf } from "./shape.tsx";
 
 type Props = ViewProps<Shape>;
 
