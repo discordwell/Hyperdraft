@@ -48,7 +48,7 @@ that waiting healed; now each weight nobody holds takes the top rung of that lad
 
 **Steepness is the blow** (12-23). At first each place one slid took 1 off, at any slope, and the line above was not true: a slope of 2 did all that a slope of 6 did. A player who
 only moved the ends and never touched a key won every ordinary floor, and two strangers said so without being asked ("I could nearly ignore the cards"). Now each place takes off as much as the piano slopes,
-so height is what one hits with as well as what one lives on, and a key that lifts is a blow. Without keys a floor takes twice as long and costs three to six rungs in place of one. And a fall strikes only the one who
+so height is what one hits with as well as what one lives on, and a key that lifts is a blow. Since the boy and the caretaker weigh 2, whoever only moves the ends loses nearly every floor, and the one he wins costs four rungs. And a fall strikes only the one who
 stands nearest: when it struck all of them, three people beat each other in one turn. `node games/put-it-down/players/fights.ts 12 plain bare,near` says how far a player comes without keys, and with them.
 
 **The picture** (`key.png`, 12-23, by the lead): the sixth of the painted builds, turned round so that he stands left, as he does in the fight: the whole sentence in one look, two movers, a grand piano, the floors over and
@@ -58,10 +58,15 @@ under them, and on every floor somebody who has an opinion. What it has wrong: n
 it from, it is the only one that is a piano at once, and its keys are the keys in the hand. **The frame** is its front, on every page but the fight and the map: a picture where one looks
 over it, the black board with the page's name in gold, and the keys, which are what can be done there (`client/front.tsx`).
 
-**What the lesson has to get across, in this order:** they want it put down and the number says how much; each place one slides takes 1 off it; lifting costs strength; what is left of it
+**What the lesson has to get across, in this order:** they want it put down and the number says how much; each place one slides takes off as much as the piano slopes, and off whoever he lands on too; lifting costs strength; what is left of it
 holds the weight; what nobody holds sinks and breaks a rung; an end on the floor is the end. Each is seen to happen, the last one too.
 
 **The people of the first thirteen floors,** each with one question: the man with his lunch (throw him early, or let him get heavy and use him?), the aunt with the crates (what
 falls at her end falls on her; which end is that now?), the boy (slides at once, but which way?), the widow who played (goes to the higher end: can you go steep in one turn?),
 the caretaker (goes to the end that was low and pulls there: who falls on him?). **The boss is the lift:** its floor comes up under her end, so that the low end is no weapon any more; it lets
 people out, and what falls off her end falls into it and pushes it down again. It carries only so much.
+
+**What the painted people taught** (12-23, by the lead). The two were painted holding nothing, in four holds, knees to over the head, and which one is seen is read off the height of their end
+(`holdAt` in client/moving.ts): nobody bends, and yet one sees at a glance which end is low. What is *going to* be is bleached with a light line round it, so that nobody takes it for somebody
+who is there. The painted piano was three times as high as the board has room for: the black front over its keys is left out (`art/grand.py`), nothing is squeezed. In the lesson everything
+stands a hand lower than in a run, because the lesson's words lie where a head and its number are.
