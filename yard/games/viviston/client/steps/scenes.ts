@@ -440,6 +440,11 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
     { says: "The other strikes it", acts: ["end"], during: true, arrow: ["g", "f"], hits: ["f"], by: "g" },
     { says: "Then us again", acts: [], arrow: null },
   ] } },
+  qpetty: { as: { cast: { me: "palm", p: "petty", f: [40, 9], w: 0, blow: { by: "f", ns: [8], at: "w" }, deck: true }, steps: [
+    { says: "A blow will come", acts: [], arrow: ["f", "w"] },
+    { says: "It pays a container", acts: ["end"], arrow: null, now: { me: "gone", box: "here" } },
+    { says: "That stops the next", acts: ["end"], during: true, arrow: ["f", "box"], hits: ["box"] },
+  ] } },
   qmaud: { as: { cast: { me: "palm", b: "palm", p: "maud", f: [40, 9], deck: true }, steps: [
     { says: "Two empty hands", acts: [] },
     { says: "Both hit, unasked", acts: ["end"], during: true, arrow: ["me", "f"], hits: ["f"] , now: { me: "gone", b: "gone" } },
