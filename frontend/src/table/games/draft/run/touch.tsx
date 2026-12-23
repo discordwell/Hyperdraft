@@ -489,11 +489,14 @@ export function fit(n: number, w: number, h: number, gap: number, most: number):
   return best;
 }
 
-/** A window for a finger: a phone, upright or on its side (the same question as in run.css). */
-export const usePhone = (): boolean => {
-  const [is, setIs] = useState(() => innerWidth <= 700);
+const LOW = 500; // px: a window as low as that, and wider than high, is a phone on its side
+/** A window for a finger: a phone upright, or on its `side` (the same questions as in run.css). */
+type Phone = false | 'up' | 'side';
+export const usePhone = (): Phone => {
+  const now = (): Phone => (innerHeight <= LOW && innerWidth > innerHeight ? 'side' : innerWidth <= 700 ? 'up' : false);
+  const [is, setIs] = useState(now);
   useEffect(() => {
-    const look = () => setIs(innerWidth <= 700);
+    const look = () => setIs(now());
     addEventListener('resize', look);
     return () => removeEventListener('resize', look);
   }, []);

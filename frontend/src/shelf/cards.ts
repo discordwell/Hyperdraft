@@ -23,7 +23,7 @@ const ORDER = ['kindling', 'pokemon', 'cats', 'hearthstone', 'clankers', 'scp', 
 
 const GAMES: readonly CardGame[] = [
   { id: 'kindling', name: 'Kindling', line: 'You’ve got six candles. Feed small creatures until they’re enormous: each one that falls puts candles out.',
-    news: { said: 'Their cards burn on the one they’re for', at: '2026-12-23T19:28:19Z' } },
+    news: { said: 'An empty front shows the candle it costs', at: '2026-12-23T21:41:25Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
     news: { said: 'What you touch stays where it is', at: '2026-12-23T20:48:55Z' } },
@@ -34,7 +34,7 @@ const GAMES: readonly CardGame[] = [
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
     news: { said: 'On a phone their spell hides nobody in a fight', at: '2026-12-23T21:57:39Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
-    news: { said: 'On a phone your whole deck can be read', at: '2026-12-23T21:46:08Z' } },
+    news: { said: 'On a small phone the pack can be read', at: '2026-12-23T21:58:38Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',
     news: { said: 'On a phone, answers are large and stay put', at: '2026-12-23T21:02:04Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.',
