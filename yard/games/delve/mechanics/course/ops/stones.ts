@@ -25,7 +25,8 @@ import { WHO_WORDS } from "../who.ts";
  */
 const CAIRNS: ScaleWord = "course:Cairns standing on the course";
 
-const COUNT_WORDS = ["one", "two", "three", "four"] as const;
+/** The counts its words say: the row's forecast says the one it has. */
+const COUNT_WORDS = ["one", "two"] as const;
 
 export const STONE_OPS: Family<"cairnfall"> = {
   cairnfall: {
@@ -55,7 +56,7 @@ export const STONE_OPS: Family<"cairnfall"> = {
       // Every count says it is times, as Drive Home's does (words.ts). Regression (a fresh player, 2026-12-22): "1 hit of 10
       // for one Cairn, 3 for two" read as 3 damage for two.
       const times = COUNT_WORDS.map((w, i) => `${timesWord(rise(i + 1))} with ${w}${i === 0 ? ` ${one}` : ""}`);
-      return `throw down every ${one} on the course to the discard pile. Hit ${WHO_WORDS[op.who]} for ${s.n(op.size)}, ${times.join(", ")}, and more after`;
+      return `throw down every ${one}. Hit ${WHO_WORDS[op.who]} for ${s.n(op.size)}, ${times.join(", ")}`;
     },
     // A move never stands, so it yields nothing while standing; the search prices its hits, and the Cairns it throws
     // down, by the state the Work leaves (value.ts prices the Cairns standing).

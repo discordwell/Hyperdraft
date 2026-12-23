@@ -321,12 +321,12 @@ describe("a card's face", () => {
   const plain = (line: string) => line.replaceAll("\u00a0", " ");
 
   it("shows its width as blocks, its tier, and its numbers at its tier", () => {
-    // A Pick at slate hits 5 and digs 2 (its words: "Width 1. Hit 5. Laid on the seam's face, it digs 2 ore instead.").
+    // A Pick at slate hits 5 and digs 2 (its words: "Edge. Hit the front foe for 5. Digs 2.").
     const pick = plain(faceLine(data("Pick"), 1, 1, t));
     expect(glyphs(pick, "width")).toBe(1);
     expect(pick).toContain("{glyph:tier}1");
     expect(pick).toContain("{glyph:hit}5");
-    expect(pick).toContain("{glyph:seam}2");
+    expect(pick).toContain("{glyph:digs}2");
     // A Mattock is two blocks wide.
     expect(glyphs(faceLine(data("Mattock"), 1, 2, t), "width")).toBe(2);
     // A Drystone Wall at slate stands with 10 health and gains 5 at each later Work.

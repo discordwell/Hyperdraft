@@ -6,6 +6,7 @@ import { createCard, drawFrom, gainGold, gainPlace, giveRelic, healRun, offerTie
 import type { Change } from "../../content/events.ts";
 import type { CourseRun } from "../types.ts";
 import { oreOf, withFree } from "./forge.ts";
+import { PRICED, keepsakeId } from "./keepsakes.ts";
 import { kindId } from "./kinds.ts";
 import { courseTuning } from "./tuning.ts";
 import { numberWord, tierName } from "./words.ts";
@@ -19,7 +20,7 @@ export const actMetal = (game: Game, run: RunState): number => {
 const RARITY = ["common", "uncommon", "rare"] as const;
 
 /**
- * The card an event's keeper picks out of the run's (`Change` picked): the second best of those she took or bought, by its
+ * The card an event takes of the run's (`Change` picked): the second best of those she took or bought, by its
  * tier, then its rarity, then the later come; her one where she has one, undefined where she has none. Never a starter, nor
  * junk, nor an act-long card.
  */
@@ -31,15 +32,16 @@ export function pickedOut(game: Game, run: RunState): CardInstance | undefined {
   return best[1] ?? best[0];
 }
 
-/** The keepsakes an event may give: common to rare, or rare alone, none the run holds. */
-export const keepsakesLeft = (game: Game, run: RunState, c: Extract<Change, { readonly k: "keepsake" }>): RelicId[] => relicPool(game, run, c.rare === true ? ["rare"] : RARITY);
+const PRICED_IDS: ReadonlySet<string> = new Set(PRICED.map(keepsakeId));
+/** The keepsakes an event may give: common to rare, or rare alone, none the run holds, and none with a price of its own (`PRICED`). */
+export const keepsakesLeft = (game: Game, run: RunState, c: Extract<Change, { readonly k: "keepsake" }>): RelicId[] => relicPool(game, run, c.rare === true ? ["rare"] : RARITY).filter((r) => !PRICED_IDS.has(r));
 
 // ---- words -----------------------------------------------------------------------------------------------------------
 
 const article = (name: string): string => (/^[AEIOU]/.test(name) ? `an ${name}` : `a ${name}`);
 const cardName = (game: Game, c: Extract<Change, { readonly k: "card" }>): string => game.content.cards[kindId(c.kind)]?.name ?? c.kind;
 
-/** A card he picks out, where no run says which. */
+/** The card it takes, where no run says which. */
 const PICKED = "your second best card, never one you started with";
 
 /** One change as a choice's price says it: "6 health", "45 gold", "your bluesilver Cairn". */

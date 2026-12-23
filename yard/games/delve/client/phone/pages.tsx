@@ -225,8 +225,8 @@ export function phoneRunLayout(size: Size, need: RunNeeds): Page & { readonly ma
   const ways = wayParts(col, Array.from({ length: need.leftover }, (_, i) => `leftover ${i + 1}`));
   const forge = forgeParts(over(col, ways), need.tiles);
   const c = content(size, true);
-  // The place's name on its slab, a tap's height: its words (what the digging is for) are a tap away (rule 1).
-  const head: Rect = { x: c.x, y: c.y, w: Math.min(320, c.w), h: TAP };
+  // The place's name on its slab with its dark's line, a tap's height: its words (what the digging is for) are a tap away (rule 1).
+  const head: Rect = { x: c.x, y: c.y, w: Math.min(430, c.w), h: TAP };
   const kh = keyH(c.w);
   const map: Rect = { x: c.x, y: head.y + head.h + 4, w: c.w, h: c.y + c.h - kh - 4 - (head.y + head.h + 4) };
   const key: Rect = { x: c.x, y: map.y + map.h + 4, w: c.w, h: kh };
@@ -728,38 +728,7 @@ export function phoneNightLayout(size: Size, need: { readonly cards: number; rea
 /** Its Back's width. */
 const NIGHT_BACK_W = 96;
 
-// ---- the ending, the title ------------------------------------------------------------------------------------------
-
-/**
- * The ending's slab (views.tsx `Ending`): the heading, what the run did to his wins in a row, the counts (or what took
- * Wren and the depth), the one press to the next run, and the other ways on beside each other under it.
- */
-export function phoneEndingLayout(size: Size, need: { readonly counts: number; readonly lost: boolean }): Page {
-  const w = Math.min(size.w - 4 * SIDE, 640);
-  const gap = 8;
-  const h = 10 + lineH(26) + gap + lineH(15) + gap + TAP + gap + TAP + 10 + TAP + 10;
-  const slab: Rect = { x: Math.round((size.w - w) / 2), y: Math.round(BAR_H + (size.h - BAR_H - h) / 2), w, h };
-  const parts: Part[] = [part("slab", "area", slab)];
-  let y = slab.y + 10;
-  /** Parts side by side in the middle of the slab, each by its name and width. */
-  const across = (role: "explain" | "control", px: number, items: readonly (readonly [string, number])[], between: number): void => {
-    let x = Math.round(slab.x + (w - items.reduce((a, [, iw]) => a + iw, 0) - (items.length - 1) * between) / 2);
-    for (const [name, iw] of items) {
-      parts.push(part(name, role, { x, y, w: iw, h: TAP }, { in: "slab", px }));
-      x += iw + between;
-    }
-  };
-  parts.push(part("heading", "words", { x: slab.x + 16, y, w: w - 32, h: lineH(26) }, { in: "slab", px: 26 }));
-  y += lineH(26) + gap;
-  parts.push(part("wins in a row", "words", { x: slab.x + 16, y, w: w - 32, h: lineH(15) }, { in: "slab", px: 15 }));
-  y += lineH(15) + gap;
-  across("explain", 18, need.lost ? [["took", 200], ["depth", 64]] : Array.from({ length: need.counts }, (_, i) => [`count ${i + 1}`, 64] as const), 8);
-  y += TAP + gap;
-  across("control", 14, [["again", 400]], 10);
-  y += TAP + 10;
-  across("control", 14, need.lost ? [["choose how hard", 220], ["to title", 220]] : [["choose how hard", 220], ["credits", 110], ["to title", 220]], 10);
-  return { size, parts };
-}
+// ---- the title --------------------------------------------------------------------------------------------------------
 
 /**
  * The title's h1 on a phone (theatre.tsx's `.mine-title h1` is 70 px on the desk): "The King Below" in Georgia's black

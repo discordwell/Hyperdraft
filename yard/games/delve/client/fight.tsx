@@ -38,7 +38,7 @@ import { keepsakeId } from "../mechanics/course/keepsakes.ts";
 import type { Heavier } from "../mechanics/noise/index.ts";
 import { oneOf } from "../mechanics/noise/index.ts";
 import { FROM_HAND } from "../mechanics/types.ts";
-import { cutFace, cutFaceBlock, figureAspect, look } from "./art.tsx";
+import { cutFace, cutFaceBlock, figureAspect, holeAt, look } from "./art.tsx";
 import { INK } from "./skin.tsx";
 import { TopBar } from "./bar.tsx";
 import { setDown } from "./beats.tsx";
@@ -410,6 +410,11 @@ function MarkView(props: { readonly mark: Mark; readonly u: number; readonly nam
     <span {...tip} role="img" aria-label={`${k.tip.title}. ${k.tip.line}`} data-mark={k.glyph} className="display" style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", padding: `0 ${2 * u}px`, lineHeight: 1, color: "var(--on-plate)" }}>
       <span style={{ display: "inline-flex", alignItems: "center", gap: 2 * u, minHeight: 26 * u, fontSize: 18 * u }}>
         <Glyph name={k.glyph} size={Math.max(12, 20 * u)} />
+        {(k.does ?? []).map((g) => (
+          <span key={g} data-does={g} style={{ display: "inline-flex" }}>
+            <Glyph name={g} size={Math.max(12, 20 * u)} />
+          </span>
+        ))}
         {k.n !== null && <span>{k.n}</span>}
       </span>
       {labels && (
@@ -421,10 +426,18 @@ function MarkView(props: { readonly mark: Mark; readonly u: number; readonly nam
   );
 }
 
-/** A foe's status line's items, as `FoeLine` draws them: its statuses, its marks, the "…" of the signs `folded` away, and what the row leaves of it, last. */
+/** The order a foe's line stands in: its statuses, then its marks; Ravenous, which only the caves' dark gives, right after the dark's own sign (2026-12-23). */
+function lineOrder(statuses: readonly StatusChipModel[], marks: readonly Mark[]): readonly ({ readonly chip: StatusChipModel } | { readonly mark: Mark })[] {
+  const dark = marks.findIndex((k) => k.glyph === "dark");
+  const from = (c: StatusChipModel): boolean => dark >= 0 && c.glyph === "ravenous";
+  const chips = (own: boolean) => statuses.filter((c) => from(c) === own).map((chip) => ({ chip }));
+  return [...chips(false), ...marks.slice(0, dark + 1).map((mark) => ({ mark })), ...chips(true), ...marks.slice(dark + 1).map((mark) => ({ mark }))];
+}
+
+/** A foe's status line's items, as `FoeLine` draws them: its statuses and its marks (`lineOrder`), the "…" of the signs `folded` away, and what the row leaves of it, last. */
 export function foeLineItems(statuses: readonly StatusChipModel[], marks: readonly Mark[], after: After | null, names: boolean, named: (glyph: GlyphName) => boolean = () => true, folded = false): LineItem[] {
   const tag = [...(folded ? [FOLD_ITEM] : []), ...(after === null ? [] : [chipItem(afterDigits(after))])];
-  return [...statuses.map((c) => chipItem(digitsOf(c.n), names ? glyphTitle(c.glyph) : "")), ...marks.map((k) => markItem(digitsOf(k.n), names && named(k.glyph) ? markName(k.glyph) : "")), ...tag];
+  return [...lineOrder(statuses, marks).map((x) => ("chip" in x ? chipItem(digitsOf(x.chip.n), names ? glyphTitle(x.chip.glyph) : "") : markItem(digitsOf(x.mark.n), names && named(x.mark.glyph) ? markName(x.mark.glyph) : "", x.mark.does?.length))), ...tag];
 }
 
 /** The least scale a foe's line is read at: its numbers over 12 px, its signs 14. */
@@ -536,12 +549,9 @@ function FoeLine(props: { readonly figure: FigureId; readonly statuses: readonly
   const headName = props.head?.row?.joined !== true && (over === null || headNamed(labels, props.statuses.length + props.marks.length, rowH, LINE_GAP, HEAD_OVER_LINE, over.y + over.h - headFootLeast(true)));
   const items = (
     <span data-line-items={props.figure} style={{ display: "contents", pointerEvents: phone ? "none" : "auto" }}>
-      {props.statuses.map((c) => (
-        <StatusChip key={`status-${c.glyph}`} figure={props.figure} chip={c} u={u} />
-      ))}
-      {props.marks.map((k) => (
-        <MarkView key={`mark-${k.glyph}`} mark={k} u={u} named={props.named(k.glyph)} />
-      ))}
+      {lineOrder(props.statuses, props.marks).map((x) =>
+        "chip" in x ? <StatusChip key={`status-${x.chip.glyph}`} figure={props.figure} chip={x.chip} u={u} /> : <MarkView key={`mark-${x.mark.glyph}`} mark={x.mark} u={u} named={props.named(x.mark.glyph)} />,
+      )}
       {folded.length > 0 && <FoldedSigns marks={folded} u={u} />}
       {props.after !== null && <AfterTag figure={props.figure} after={props.after} u={u} won={props.won} justIn={props.justIn} />}
     </span>
@@ -585,6 +595,17 @@ function FigureTip(props: { readonly figure: FigureId; readonly r: Rect; readonl
   if (!arrived) return null;
   // `quiet`: its words are read in a column that holds it (a phone's rim), so it takes no press of its own.
   return <span {...tip} data-figure-tip={props.figure} role="img" aria-label={props.words.title} aria-hidden={props.quiet === true || undefined} style={{ ...at(props.r), zIndex: 1, ...(props.quiet === true ? { pointerEvents: "none" } : {}) }} />;
+}
+
+/**
+ * The hole behind Wren (2026-12-23, as asked: "pointing at it says in one line what will come, when and how much"), at the
+ * left of the stage from a fight's first turn, up to where she stands. On a phone it is tapped, over her column's own words.
+ */
+function HoleTip(props: { readonly stage: Rect; readonly hero: { readonly feet: { readonly x: number; readonly y: number }; readonly height: number }; readonly says: string }) {
+  const { stage, hero, says } = props, hole = holeAt(stage, { x: hero.feet.x - stage.x, y: hero.feet.y - stage.y, height: hero.height });
+  const x = stage.x + Math.max(0, hole.x), y = stage.y + hole.y, w = figureBox(hero, figureAspect("hero")).x - x, h = Math.min(hole.h, stage.h - hole.y);
+  const tip = useTip({ title: "The hole behind you", line: says }, { focusable: false });
+  return <span {...tip} data-hole="" role="img" aria-label={`The hole behind you. ${says}`} style={{ ...at({ x, y, w, h }), zIndex: 1 }} />;
 }
 
 /**
@@ -1329,7 +1350,7 @@ export function Fight(props: Props) {
   const marksAll = foes.map((e) => {
     const uid = e.uid as unknown as number;
     const next = afters.get(uid) ?? null;
-    return { uid, marks: marksOf(course?.foes.find((x) => x.uid === uid), place, after === null ? null : { laid: lights, lost: next?.lost === true }, hat, { moves: reachingMoves(o.inner, e.enemy), held }, ring).concat(closingMark(noise, uid)) };
+    return { uid, marks: marksOf(course?.foes.find((x) => x.uid === uid), place, after === null ? null : { laid: lights, lost: next?.lost === true }, hat, { moves: reachingMoves(o.inner, e.enemy), held }, ring, e.intentHidden !== true).concat(closingMark(noise, uid)) };
   });
   const named = namedFirst(marksAll);
   /** Its question, then what it has of hers now. */
@@ -1378,6 +1399,7 @@ export function Fight(props: Props) {
       ) : (
         <FigureTip figure={HERO} r={figureBox(hero, figureAspect("hero"))} words={heroSaid(hp, o.inner.run.maxHp)} />
       )}
+      {course?.behind !== undefined && <HoleTip stage={l.stage} hero={hero} says={course.behind.says} />}
       {/* Wren's plate, her Guard, and her health as her next turn starts with the row as laid (ADDENDUM-13 item 1). */}
       {/* A4 r2 (2026-12-18, LN444): the lights lit, the one count of light, on Wren's plate at the page's left. */}
       <Plate plate={heroPlate(hp, o.inner.run.maxHp, v.statuses, v.block, course?.lights ?? null)} name="Wren" rect={hero.plate} clear style={PLATE_INKS} {...(phone !== null ? { u: PHONE.u } : {})} />
