@@ -8,13 +8,16 @@
 import type { CSSProperties } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { CardView } from "../../../packages/core/src/index.ts";
-import type { DesignBox, Point, Rect } from "../../../packages/shell/src/game.ts";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import type { Store } from "../../../packages/shell/src/app/store.ts";
+import type { ActionKey, DesignBox, Point, Rect } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
-import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card, RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { cardOf } from "../mechanics/fall/data.ts";
 import { Bank } from "./bank.tsx";
@@ -22,8 +25,9 @@ import { faceOf } from "./cards.tsx";
 import { DECK_WORDS, NOTE_HIGH, inOrder, wentOf } from "./deck.tsx";
 import { LINE_W, byHerCards } from "./frame.ts";
 import { useCardTip } from "./meant.ts";
-import type { Model, PgObs } from "./shape.tsx";
+import type { Model, PgObs, Shape } from "./shape.tsx";
 import { ART, moveKey, pageObs } from "./shape.tsx";
+import { backSays, putBack } from "./shelf.ts";
 
 /** One kind she is asked about: `n` of them go down, and a press sends `card` home. */
 type Kind = { readonly card: CardView; readonly n: number };
@@ -121,6 +125,26 @@ function One(props: { readonly kind: Kind; readonly i: number; readonly lay: Lay
   );
 }
 
+/** The one who came, and what is asked for her or him; a press puts the card back where it was taken, by the step `took`. */
+function Came(props: { readonly card: CardView; readonly lay: Lay; readonly took: ActionKey | undefined; readonly style: CSSProperties }) {
+  const { card, lay, took, style } = props;
+  const store = useStore() as unknown as Store<Shape>;
+  const back = backSays(card.name);
+  const tip = useTip({ title: back, line: "" });
+  const face = (
+    <>
+      <span data-moves=""><Figure card={card.card} w={lay.ask - 24} h={lay.one.h} /></span>
+      {DECK_WORDS.insteadOf}
+    </>
+  );
+  const lies: CSSProperties = { display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, height: "100%" };
+  return (
+    <span className="stays-word" style={{ position: "absolute", height: rowHigh(lay), width: lay.ask, fontSize: lay.name + 2, ...style }}>
+      {took === undefined ? <span aria-hidden="true" style={lies}>{face}</span> : <UiButton control={`shelf:${card.card}`} label={back} tip={tip} onClick={() => putBack(store, took)} style={{ ...lies, font: "inherit", pointerEvents: "auto" }}>{face}</UiButton>}
+    </span>
+  );
+}
+
 /** One on its way: home, or back among her cards. */
 type Leaves = { readonly card: string; readonly i: number; readonly to: "home" | "back" };
 
@@ -213,10 +237,7 @@ export function Stays(props: { readonly m: Model; readonly box: DesignBox }) {
         <Bank o={o} w={bank.w} h={bank.h} open={at.open} />
       </span>
       {!over && came !== undefined && (
-        <span aria-hidden="true" className="stays-word" style={{ position: "absolute", left: at.ask.x - bank.x, top: at.ask.y - bank.y, height: rowHigh(lay), width: lay.ask, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, fontSize: lay.name + 2, ...way(0, MOVES.first, MOVES.comes) }}>
-          <Figure card={came.card} w={lay.ask - 24} h={lay.one.h} />
-          {DECK_WORDS.insteadOf}
-        </span>
+        <Came card={came} lay={lay} took={o.undoable.findLast((k) => k === `takeCard:${came.card}` || k === `buyCard:${came.card}`)} style={{ left: at.ask.x - bank.x, top: at.ask.y - bank.y, ...way(0, MOVES.first, MOVES.comes) }} />
       )}
       {pointed !== null && box.form !== "phone" && asked.some((k) => k.card.uid === pointed.uid) && (
         <span style={{ position: "absolute", left: at.ask.x - bank.x, bottom: bank.h + 10 }}>

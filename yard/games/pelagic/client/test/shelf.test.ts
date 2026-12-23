@@ -3,11 +3,12 @@
 // stayed home for it and never comes along again, and a practice that is taken back.
 
 import { describe, expect, it } from "vitest";
+import type { GameState } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Clock } from "../../../../packages/shell/src/game.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { game } from "../../content/index.ts";
-import { fresh, shopping } from "../../test/helpers/run.ts";
+import { fresh, id, offered, shopping } from "../../test/helpers/run.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { PgObs, PgState, Shape } from "../shape.tsx";
@@ -15,13 +16,14 @@ import { moveKey } from "../shape.tsx";
 import { putBack } from "../shelf.ts";
 
 const still: Clock = { now: () => 0, loop: () => undefined, frozen: () => true };
-/** At a shop, with catch for all of it. */
-function shop(): Store<Shape> {
+function at(state: GameState): Store<Shape> {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: false, game: client, clock: still, storage: null, replayer: createReplayer });
   store.setSettings({ speed: "instant" });
-  store.loadFixture(engine.pack!.enter!(shopping(game, fresh(game), 900)) as PgState);
+  store.loadFixture(engine.pack!.enter!(state) as PgState);
   return store;
 }
+/** At a shop, with catch for all of it. */
+const shop = (): Store<Shape> => at(shopping(game, fresh(game), 900));
 const seen = (store: Store<Shape>): PgObs => store.obs()!;
 const act = (store: Store<Shape>, key: string): ActionKey => {
   expect(store.send({ kind: "act", key: key as ActionKey }), key).toBeNull();
@@ -40,6 +42,13 @@ describe("a thing bought", () => {
     const store = shop();
     const before = seen(store);
     putBack(store, buy(store, what));
+    expect(seen(store)).toEqual(before);
+  });
+
+  it("is as a card taken after a hunt, which is offered again", () => {
+    const store = at(offered(fresh(game), ["lanternfish"]));
+    const before = seen(store);
+    putBack(store, act(store, `takeCard:${id("lanternfish")}`));
     expect(seen(store)).toEqual(before);
   });
 
@@ -71,7 +80,7 @@ describe("a thing bought", () => {
       const key = buy(store, "buyCard");
       act(store, store.getSnapshot().model.legal.find((l) => l.key.startsWith(last))!.key);
       const after = seen(store);
-      expect(after.shopped).toEqual([]);
+      expect(after.undoable).toEqual([]);
       putBack(store, key);
       expect(seen(store)).toBe(after);
     }

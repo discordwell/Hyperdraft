@@ -103,8 +103,8 @@ export type PgState = {
   readonly spending: boolean;
   readonly named?: readonly number[];
   readonly stands?: true;
-  /** What was done at the shop she stands in, oldest first, since the last step there that is for good: all of it can be taken back. */
-  readonly shopped?: readonly ActionKey[];
+  /** What was done between two hunts since the last step that is for good, oldest first: all of it can be taken back. */
+  readonly undoable?: readonly ActionKey[];
 };
 
 /** An action: the pack's own (by the pack's key), or one of the client's own keys. */
@@ -342,8 +342,8 @@ export type PgObs = Observation & {
   readonly beatBy: string | null;
   /** How many hunts of this run she has won. */
   readonly hunts: number;
-  /** `PgState.shopped`: a thing bought by one of these can be put back (shop.tsx). */
-  readonly shopped: readonly ActionKey[];
+  /** `PgState.undoable`: a thing bought or a card taken by one of these can be put back (shelf.ts). */
+  readonly undoable: readonly ActionKey[];
 };
 
 /** The presented view: the pack's own (core `View`), folded by core's `foldPlayerEvents` as the template does; and the fight's numbers as the last event told left them (told.ts); and the cards a look nobody was asked about has turned up (turned.ts). */

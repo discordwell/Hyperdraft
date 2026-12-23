@@ -162,8 +162,8 @@ function packStep(s: PgState, a: Action, key: ActionKey): Stepped<Shape> | { rea
   if (!r.ok) return { ok: false, reason: (r.rejected.reason === "illegal" && r.rejected.why) || REFUSED };
   const carried = s.draft !== null && sameFight(s.inner, r.state) ? s.draft : null;
   const draft = redraft(carried, r.state);
-  const shops = s.inner.screen.screen === "fence" && r.state.screen.screen === "fence" && keptBy({ t: "pack", action: a }, r.events) === null;
-  const now = cameBy(by, { ...(shops ? { shopped: [...(s.shopped ?? []), key] } : {}), inner: r.state, draft: a.t === "endTurn" ? safely(draft, r.state) : draft, spending: false, ...(s.named !== undefined && carried !== null && a.t !== "endTurn" ? { named: s.named } : {}) });
+  const loose = [s.inner, r.state].every((x) => x.screen.screen !== "encounter") && keptBy({ t: "pack", action: a }, r.events) === null;
+  const now = cameBy(by, { ...(loose ? { undoable: [...(s.undoable ?? []), key] } : {}), inner: r.state, draft: a.t === "endTurn" ? safely(draft, r.state) : draft, spending: false, ...(s.named !== undefined && carried !== null && a.t !== "endTurn" ? { named: s.named } : {}) });
   const { state, events } = s.stands === true ? stoodOver(s.inner, r) : r;
   return { ok: true, state: s.stands === true ? { ...now, inner: state, stands: true } : now, action: { t: "pack", action: a }, log: [...events, ...litBy(s.inner, r.state)] as unknown as Log<GameEvent> };
 }
@@ -386,10 +386,10 @@ function route(s: PgState, keys: readonly string[]): ActionKey[] {
  * template's rule). The owner, 2026-12-21: "when you draw a card (something that you couldn't know beforehand) you can't
  * do that and then undo". A look's answer only moves cards she has seen (one to her hand, the others to the bottom); it
  * was kept as if it drew, so an answer could not be taken back (Pelagic's undo, 2026-12-21; its regression test is
- * test/undo.test.tsx). One that draws after it still reveals, and is kept. A thing bought shows nothing new either, nor
- * does a card sent home (2026-12-23: a stranger bought a card while still comparing, with no way back).
+ * test/undo.test.tsx). One that draws after it still reveals, and is kept. A thing bought or a card taken shows nothing
+ * new either, nor does one sent home (2026-12-23: a stranger bought a card while still comparing, with no way back).
  */
-const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "chooseCard", "doneChoosing", "scryPlace", "buyCard", "buyRelic", "setting"]);
+const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "chooseCard", "doneChoosing", "scryPlace", "takeCard", "buyCard", "buyRelic", "setting"]);
 /** What she does by herself in a fight: a follower's Act or its Rise, an ink, her stones' colours. A module's act between fights (the choices of a stop) is none of these. */
 const inFight = (a: Action): boolean => a.t === "mech" && a.id === FALL && /^(act|rise|ink|stones):/.test(a.payload);
 /** What a step showed that was hidden before it (the first such event's kind), or null: what makes a step one undo cannot take back. */
@@ -415,11 +415,11 @@ function revealed(e: GameEvent): Kept | null {
  *
  * A step that opened a turn is no step of that turn, whatever its events showed first. Regression (the undo check,
  * 2026-12-21): a fight's start and most turns' starts bring kin in or show a move before the turn starts, and UNDO's
- * first word to a new player was "CAN'T UNDO / kin came in".
+ * first word to a new player was "CAN'T UNDO / kin came in". Nor is one that opened an act, whose slope is seen then.
  */
 export function keptBy(a: PgAction, blocks: readonly LogEntry[]): Kept | null {
   if (a.t === "client") return null;
-  if (walk(blocks, (e) => e.e === "turnStarted" || e.e === "encounterEnded" || e.e === "runEnded")) return "turn";
+  if (walk(blocks, (e) => e.e === "turnStarted" || e.e === "encounterEnded" || e.e === "actStarted" || e.e === "runEnded")) return "turn";
   let why: Kept | null = null;
   walk(blocks, (e) => (why = revealed(e)) !== null);
   return why ?? (UNDOABLE.has(a.action.t) || inFight(a.action) ? null : a.action.t === "endTurn" ? "turn" : "step");
@@ -471,7 +471,7 @@ export const engine: Engine<Shape> = {
     const o = observe(played(s.inner), s.inner);
     const turn = turnOf(s.inner, s);
     const { run } = s.inner;
-    return sameStep(s, { ...o, turn, plan: planned(s.inner, s.draft, turn), gang: gangOf(o), deck: deckView(played(s.inner), run, fallRunOf(run)), ways: wayCards(played(s.inner), run, fallRunOf(run)), unknown: unknownAt(played(s.inner), run, fallRunOf(run))?.piece ?? null, won: run.lastEncounter?.result === "victory" ? hunted(run.lastEncounter.case) : null, foot: hunted(bossCase(game, run))!, beatBy: beater(s.inner), hunts: run.closed.length, shopped: s.shopped ?? [] });
+    return sameStep(s, { ...o, turn, plan: planned(s.inner, s.draft, turn), gang: gangOf(o), deck: deckView(played(s.inner), run, fallRunOf(run)), ways: wayCards(played(s.inner), run, fallRunOf(run)), unknown: unknownAt(played(s.inner), run, fallRunOf(run))?.piece ?? null, won: run.lastEncounter?.result === "victory" ? hunted(run.lastEncounter.case) : null, foot: hunted(bossCase(game, run))!, beatBy: beater(s.inner), hunts: run.closed.length, undoable: s.undoable ?? [] });
   },
   legal: legalOf,
   step: stepOf,

@@ -204,7 +204,7 @@ function Stock(props: Page) {
   const leave = keyWhere(m.legal, (a) => a.t === "leaveFence");
   const store = useStore() as unknown as Store<Shape>;
   /** What puts a thing bought back where it hung, while the step that bought it can be taken back. */
-  const back = (key: string): (() => void) | null => (o.shopped.includes(key as ActionKey) ? () => putBack(store, key as ActionKey) : null);
+  const back = (key: string): (() => void) | null => (o.undoable.includes(key as ActionKey) ? () => putBack(store, key as ActionKey) : null);
   // The removals are drawn only once the clean-out is pressed (LN2089): they are not this page's, nor the foot's.
   const drawn = new Set<string>([...buys, ...keeps, leave, ...props.removes.map((r) => r.key), ...practices(o).map((c) => c.key)].flatMap((k) => (k === null ? [] : [k])));
   const others = othersOf(m, drawn);

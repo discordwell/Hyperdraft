@@ -45,6 +45,7 @@ import { YardPage, learners, leavers } from "./yard.tsx";
 import { Place } from "./place.tsx";
 import type { GlyphName, Model, PgObs, Shape } from "./shape.tsx";
 import { ART, THING, pageObs, placeOf } from "./shape.tsx";
+import { backSays } from "./shelf.ts";
 import { footTaken } from "./stays.tsx";
 
 type Props = ViewProps<Shape>;
@@ -66,8 +67,6 @@ export const STOP_WORDS = {
   unknown: kindWord("unknown", "Unknown"),
   rest: NAMES?.rest ?? "Rest",
   practise: NAMES?.study ?? "Practise",
-  /** Over the empty place of a thing bought. */
-  putBack: (name: string) => `Put ${name} back`,
   skip: "SKIP",
   leave: "LEAVE",
   done: "DONE",
@@ -416,7 +415,7 @@ export function Offered(props: { readonly cards: readonly Offer[]; readonly zone
 
 /** Where a thing bought hung: it is seen there faintly, clearer under the pointer, and a press puts it back (shelf.ts). */
 export function Hung(props: { readonly id: string; readonly name: string; readonly back: () => void; readonly style?: CSSProperties; readonly inner?: CSSProperties; readonly children: ReactNode }) {
-  const says = STOP_WORDS.putBack(props.name);
+  const says = backSays(props.name);
   return (
     <UiButton control={`shelf:${props.id}`} label={says} tip={useTip({ title: says, line: "" })} onClick={props.back} attrs={{ "data-hung": "" }} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", ...props.style }}>
       <span aria-hidden="true" style={{ display: "block", ...props.inner }}>{props.children}</span>
