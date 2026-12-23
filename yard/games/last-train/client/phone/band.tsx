@@ -26,10 +26,14 @@ import type { NotchFace } from "../lever.tsx";
 import { CONTROL, VALUE, ZONE, faceOf } from "../shape.tsx";
 import { Standing } from "../staged.tsx";
 import { BILL_IS_ON } from "../stop.tsx";
+import { cardSides } from "../sides.ts";
 import type { HandCard } from "../table.tsx";
+import { paintOf } from "../table.tsx";
+import { Bolt, RIM, Signs, holesPath, signRows, slipPath } from "../ticket.tsx";
 import type { PhoneTrainLayout } from "./fight.tsx";
-import { SHEET_TITLE_PX, TAB_BORDER, TAB_COST, TAB_GAP, TAB_MARK, TAB_PAD, phoneCardSheet, sheetHolds, sheetRoom, tabMarks } from "./fight.tsx";
-import { BAR_H, TAP, TEXT_LEAST, lineH } from "./rect.tsx";
+import type { TabWriting } from "./fight.tsx";
+import { SHEET_TITLE_PX, TAB_BORDER, TAB_COST, TAB_GAP, TAB_PAD, TAB_SIGN, TAB_STUB, nameRoom, phoneCardSheet, sheetHolds, sheetRoom, signsIn } from "./fight.tsx";
+import { BAR_H, TAP, TEXT_LEAST } from "./rect.tsx";
 
 // ---- the hand: a row of name tabs ------------------------------------------------------------------------------------
 
@@ -39,72 +43,77 @@ export const TAB_GHOST = { w: 88, h: 128 } as const;
 /** The tabs' places as the hand's row takes them. */
 export const tabSpots = (slots: readonly Rect[]): readonly HandSpot[] => slots.map((r) => ({ ...r, narrow: true, inSight: r.w }));
 
+/** How a tab's ticket is cut. */
+const SLIP = { corner: 5, notch: 4, bolt: 4 } as const;
+
 /**
- * A hand card's tab: its cost in a disc, its name, whole, and what it gives under it where there is room. The disc is the boiler gauge's face with its figures (bone
- * and plum: what a card costs is the gauge's energy). Regression (last-train-phone verify r1, zoom.mjs): the cost was
- * bone on the gauge's bone face, and no cost could be read on a phone, neither on a tab nor on the sheet.
+ * A hand card's tab, a ticket lying on its side: its cost in a disc, its name, whole, and what it gives played; at its
+ * right the stub, in the paint of its carriage, with what that gives. Regressions: (last-train-phone verify r1, zoom.mjs)
+ * the cost was bone on the gauge's bone face, and no cost could be read on a phone, neither on a tab nor on the sheet;
+ * (a player's run on a phone, 2026-12-23) the hand was names and costs, and what a card did took a press on each.
  */
-export function Tab(props: CardState & { readonly card: Held; readonly spot: HandSpot; readonly px: number; readonly lines: number }) {
+export function Tab(props: CardState & { readonly card: Held; readonly spot: HandSpot; readonly written: TabWriting }) {
   const { card, up } = props;
   const { face } = card;
-  const asked = card.answer !== undefined;
-  const name = `${face.title}${face.upgraded ? "+" : ""}`;
-  // A sign of its own or a bill beside its name leaves the tab no room for more.
-  const gives = face.also !== undefined || face.pinned !== undefined ? [] : tabMarks(face.marks ?? [], name, props.spot, props.px);
-  const style: CSSProperties = {
-    width: props.spot.w,
-    height: props.spot.h,
-    boxSizing: "border-box",
-    padding: `0 ${TAB_PAD}px`,
-    borderRadius: 6,
-    border: `${TAB_BORDER}px solid ${up ? "var(--game-ring)" : "var(--line)"}`,
-    background: up ? "var(--game-ring)" : "var(--plate)",
-    color: up ? "var(--ink)" : "var(--on-plate)",
-    opacity: props.playable ? 1 : asked ? 0.55 : 0.62,
-    transform: up ? "translateY(-4px)" : undefined,
-    transition: "transform var(--t-fast)",
-    display: "flex",
-    alignItems: "center",
-    gap: TAB_GAP,
-    textTransform: "none",
-    overflow: "hidden",
-  };
+  const { px, lines, over } = props.written;
+  const { w, h } = props.spot;
+  const no = !props.playable;
+  const parts = cardSides(face.text);
+  const tear = (parts?.length ?? 0) < 2 ? null : w - TAB_STUB;
+  const [plays, couples] = signRows(face.marks ?? []);
+  const out = slipPath(w, h, SLIP.corner, SLIP.notch, tear);
+  const holes = tear === null ? "" : holesPath(h, tear, SLIP.notch, true, true);
+  // A sign of its own or a bill beside its cost leaves the tab no room for more.
+  const own = face.also !== undefined || face.pinned !== undefined;
+  const gives = own ? [] : signsIn(plays, nameRoom(w, over) - (over ? TAB_COST + TAB_GAP : 0));
+  const ground = parts === null ? "var(--stub)" : "var(--ground)";
+  const ink = parts === null ? "var(--game-ink-plum-deep)" : "var(--on-card)";
+  const paint = face.id === "cinder" ? "ash" : (paintOf(face.id ?? null) ?? "bone");
   return (
-    <span data-card-uid={face.uid} data-card-zone={ZONE.hand} data-tab="" data-selected={up ? "true" : undefined} {...(card.says == null ? {} : saysAttrs(card.says))} style={style}>
-      <span aria-hidden="true" className="display" style={{ flex: "none", width: TAB_COST, height: TAB_COST, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: 12, lineHeight: 1, background: "var(--game-gauge)", color: "var(--game-needle)", border: "1px solid var(--line)", position: "relative" }}>
-        {face.cost ?? ""}
-        {!props.playable && !asked && face.cost !== null && (
-          <svg data-cant-play="" aria-hidden="true" width={TAB_COST} height={TAB_COST} viewBox="0 0 24 24" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
-            <line x1={3} y1={21} x2={21} y2={3} style={{ stroke: "var(--game-devil)", strokeWidth: 3.5, strokeLinecap: "round" }} />
-          </svg>
-        )}
-      </span>
-      {face.also !== undefined && (
-        <span className="display" data-card-also="" style={{ flex: "none", display: "inline-flex", alignItems: "center", gap: 2, fontSize: 13, lineHeight: 1 }}>
-          {face.also.glyph !== undefined && <Glyph name={face.also.glyph} size={12} />}
-          {face.also.text}
-        </span>
-      )}
-      {face.pinned !== undefined && (
-        <span data-bill="" role="img" aria-label={BILL_IS_ON} style={{ display: "inline-flex", flex: "none" }}>
-          <Standing art={face.pinned} h={TAB_COST} />
-        </span>
-      )}
-      <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "stretch" }}>
-        <span className="display" style={{ fontSize: props.px, lineHeight: `${lineH(props.px)}px`, textAlign: "left", textTransform: "uppercase", display: "-webkit-box", WebkitLineClamp: props.lines, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "normal", wordBreak: "normal", hyphens: "none" }}>
-          {name}
-        </span>
-        {gives.length > 0 && (
-          <span aria-hidden="true" data-tab-gives="" className="display" style={{ display: "flex", alignItems: "center", gap: TAB_MARK.gap, height: TAB_MARK.h, fontSize: TAB_MARK.px, lineHeight: 1, whiteSpace: "nowrap" }}>
-            {gives.map((m, i) => (
-              <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
-                {m.glyph !== undefined && <Glyph name={m.glyph} size={TAB_MARK.icon} />}
-                {m.text}
+    <span data-card-uid={face.uid} data-card-zone={ZONE.hand} data-tab="" data-ticket="slip" data-no={no ? "" : undefined} data-lit={up ? "" : undefined} data-selected={up ? "true" : undefined} {...(card.says == null ? {} : saysAttrs(card.says))} style={{ position: "relative", display: "block", width: w, height: h, transform: up ? "translateY(-4px)" : undefined, transition: "transform var(--t-fast)", "--stock": `var(--game-stock-${paint})` } as CSSProperties}>
+      <svg width={w} height={h} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
+        <path data-glow="" d={out} style={{ fill: "none", stroke: "var(--game-ring)", strokeWidth: 7, strokeLinejoin: "round" }} />
+        <path d={out} style={{ fill: "none", stroke: "var(--game-ink-plum-deep)", strokeWidth: 4, strokeLinejoin: "round" }} />
+      </svg>
+      <span style={{ position: "absolute", inset: 0, display: "flex", clipPath: `path(evenodd, "${out}${holes}")` }}>
+        <span style={{ flex: "1 1 0", minWidth: 0, boxSizing: "border-box", display: "grid", gridTemplate: over ? `"cost gives" ${TAB_COST}px "name name" auto / ${TAB_COST}px 1fr` : `"cost name" auto "cost gives" ${gives.length === 0 ? 0 : TAB_SIGN.h}px / ${TAB_COST}px 1fr`, columnGap: TAB_GAP, alignContent: "center", alignItems: "center", padding: `0 ${TAB_PAD}px 0 ${TAB_BORDER + TAB_PAD}px`, background: ground, color: ink }}>
+          <span className="display" data-tab-cost="" aria-hidden="true" style={{ gridArea: "cost", position: "relative", width: TAB_COST, height: TAB_COST, boxSizing: "border-box", borderRadius: "50%", display: "grid", placeItems: "center", fontSize: 13, lineHeight: 1, background: "var(--game-ink-plum-deep)", color: "var(--game-ink-bone)", border: "1.5px solid var(--game-ink-bone)" }}>
+            {face.cost ?? ""}
+            {no && card.answer === undefined && face.cost !== null && <span data-cant-play="" />}
+          </span>
+          <span data-tab-name="" className="display" style={{ gridArea: "name", minWidth: 0, fontSize: px, lineHeight: 1, maxHeight: lines * px, textAlign: "left", overflowWrap: "normal", hyphens: "none" }}>{face.title}</span>
+          <span className="display" aria-hidden="true" data-tab-gives="" style={{ gridArea: "gives", minWidth: 0, display: "flex", alignItems: "center", gap: 5, whiteSpace: "nowrap" }}>
+            {face.also !== undefined && (
+              <span data-card-also="" style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: 13, lineHeight: 1 }}>
+                {face.also.glyph !== undefined && <Glyph name={face.also.glyph} size={12} />}
+                {face.also.text}
               </span>
-            ))}
+            )}
+            {face.pinned !== undefined && (
+              <span data-bill="" role="img" aria-label={BILL_IS_ON} style={{ display: "inline-flex" }}>
+                <Standing art={face.pinned} h={TAB_SIGN.h} />
+              </span>
+            )}
+            {gives.length > 0 && <Signs row={gives} px={TAB_SIGN.px} />}
+          </span>
+        </span>
+        {tear !== null && (
+          <span aria-hidden="true" data-tab-stub="" className="display" style={{ flex: "none", width: TAB_STUB, boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, paddingRight: 1, fontSize: TAB_SIGN.px, lineHeight: 1, background: "var(--stub)", color: "var(--game-ink-plum-deep)" }}>
+            {couples[0]!.glyph !== undefined && <Glyph name={couples[0]!.glyph} size={12} />}
+            {couples[0]!.text}
+            {couples.length > 1 && <span style={{ lineHeight: 0.4 }}>…</span>}
           </span>
         )}
+        <svg width={w} height={h} aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
+          <path data-rim="" d={out} style={{ fill: "none", stroke: RIM[face.rarity] ?? "var(--card-frame)", strokeWidth: 2 * TAB_BORDER - 1 }} />
+        </svg>
       </span>
+      {face.upgraded && (
+        <svg width={w} height={h} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
+          {[[1, 1, 45], [w - 1, 1, -45], [w - 1, h - 1, 45], [1, h - 1, -45]].map(([x, y, turn], i) => <Bolt key={i} x={x!} y={y!} r={SLIP.bolt} turn={turn!} />)}
+        </svg>
+      )}
+      {face.upgraded && <span className="sr-only">+</span>}
       <CardOf face={face} />
     </span>
   );

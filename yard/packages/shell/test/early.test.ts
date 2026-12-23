@@ -261,6 +261,16 @@ describe("the page it is written into", () => {
     expect(page.slice(page.indexOf('<div id="root">'))).toMatch(/^<div id="root"><p>waiting<\/p><\/div><style id="look" data-early-sheet>\.b\{\}<\/style><script>stand\(\)<\/script>/);
   });
 
+  it("names the app's scripts after the title's own, so that the page itself comes first on a slow line", () => {
+    const more = '<link rel="modulepreload" crossorigin href="./assets/react-1.js">';
+    const page = withEarlyTitle(html.replace("</head>", `<script type="module" crossorigin src="./assets/index-1.js"></script>\n${more}</head>`), t, () => null);
+    const after = page.slice(page.indexOf("<script>stand()</script>"));
+    for (const tag of ['<link rel="modulepreload" crossorigin data-early-script href="./assets/index-1.js">', more]) {
+      expect(page.split(tag), tag).toHaveLength(2);
+      expect(after, tag).toContain(tag);
+    }
+  });
+
   it("starts the app's script itself, fetched meanwhile", async () => {
     const page = withEarlyTitle(html.replace("</head>", '<script type="module" crossorigin src="./assets/index-1.js"></script></head>'), t, () => null);
     expect(page).toContain('<link rel="modulepreload" crossorigin data-early-script href="./assets/index-1.js">');
