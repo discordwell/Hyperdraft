@@ -48,3 +48,41 @@ export function acts(events, bodies) {
   for (const a of out.flatMap((b) => (b.same ? [b, b.same] : b))) { const all = a.n ?? a.lines?.length ?? 0; for (const d of [...a.does, ...a.with]) { d.f = all ? d.i / all : a.do === 'shot' || a.do === 'strike' || a.do === 'work' ? 1 : 0.6; delete d.i } }
   return out
 }
+
+// ---------------------------------------------------------------- the same acts in the order the eye has them (the lead, 2026-12-23, letter 39: "Everything small sails at once; then the strikes in one row by whom they strike, the biggest last")
+/** Whom an act has to do with, great ships left out: two acts with nobody in common can change places. */
+const with1 = (a, great) => new Set([a.id, a.piece?.id, a.on, a.do === 'work' ? a.to : null, ...a.with.map((w) => w.id), ...a.does.map((d) => (d.t === 'gone' ? d.id : d.to)), ...(a.same ? with1(a.same, great) : [])].filter((id) => id != null && !great(id)))
+export const isSail = (a, great) => ['move', 'turn'].includes(a.do) && !great(a.id), isBlow = (a, great) => ['work', 'strike'].includes(a.do) && !great(a.id)
+const hits = (a, great) => a.does.filter((d) => d.t === 'hit' && great(d.to))
+/** Must the one be seen before the other? Where they have somebody in common; where both hit the same great ship, whose armor takes the first of it; and where the one takes away what lay in the way of the other. */
+export function first(a, b, great) {
+  const mine = with1(a, great); for (const id of with1(b, great)) if (mine.has(id)) return true
+  if (hits(a, great).some((d) => hits(b, great).some((e) => e.to === d.to))) return true
+  const at = a.at, gone = at && isBlow(a, great) && a.does.some((d) => d.t === 'gone'), in1 = (i) => at[i] >= Math.min(b.from[i], b.to[i]) - 0.6 && at[i] <= Math.max(b.from[i], b.to[i]) + 0.6; return !!gone && isSail(b, great) && !!b.from && in1(0) && in1(1)
+}
+/** great(id): is that a great ship? What sails before a blow sails first, all of it together; then the blows, by whom they strike: what is small first, and last the great ship that loses the most. Only blows and what sails between them change places, and only where nothing comes of it. */
+export function rows(list, great) {
+  const out = [], free = (a) => isSail(a, great) || isBlow(a, great)
+  for (let i = 0; i < list.length;) {
+    if (!free(list[i])) { out.push(list[i++]); continue }
+    let rest = []; while (i < list.length && free(list[i])) rest.push(list[i++])
+    const loses = new Map(); for (const d of rest.flatMap((a) => hits(a, great))) loses.set(d.to, (loses.get(d.to) ?? 0.5) + (d.dmg ?? 0)); const rank = (a) => Math.max(0, ...hits(a, great).map((d) => loses.get(d.to)))
+    let row = false
+    while (rest.length) {
+      const last = rest.findLastIndex((a) => isBlow(a, great)), open = rest.filter((a, k) => rest.slice(0, k).every((b) => !first(b, a, great))), next = open.filter((a) => isBlow(a, great)).sort((a, b) => rank(a) - rank(b))[0], goes = open.find((a) => isSail(a, great) && rest.indexOf(a) < last)
+      const a = last < 0 ? rest[0] : row ? next ?? goes : goes ?? next; row = last >= 0 && isBlow(a, great); out.push(a); rest = rest.filter((b) => b !== a)
+    }
+  }
+  return out
+}
+/** What can be seen side by side, one way for each: who comes out of a bay, who is out of fuel, the rubble that drifts, and who sails before or after that. From i on; null where there is only one. A sail that is followed by the going of a great ship goes with that. apart: nobody of them has to do with what goes next, so it need not wait until they are there. */
+const ENDS = ['new', 'fuel', 'drift', 'push', 'gone', 'order', 'home']
+export function ways(list, i, great) {
+  const ends = (a) => ENDS.includes(a.do) && !great(a.id) && !a.with.some((w) => great(w.id)); if (!ends(list[i]) && !isSail(list[i], great)) return null
+  let k = i; while (k < list.length && (ends(list[k]) || isSail(list[k], great))) k++
+  const born = new Set(list.slice(i, k).map((a) => a.piece?.id)); if (list[k] && !isBlow(list[k], great)) while (k > i && isSail(list[k - 1], great) && !born.has(list[k - 1].id)) k--
+  if (!list.slice(i, k).some(ends)) return null
+  let all = []; for (const a of list.slice(i, k)) { const ices = (b) => b.do === 'drift' || b.does.some((d) => d.why === 'spent'), old = all.filter((way) => way.some((b) => first(b, a, great) || ices(b) && ices(a))); all = [...all.filter((way) => !old.includes(way)), [...old.flat(), a]] }
+  const after = list.slice(k), goes = after.findIndex((a) => !['move', 'turn'].includes(a.do)), apart = !!after[0] && !isBlow(after[0], great) && list.slice(i, k).every((a) => (goes < 0 ? after : after.slice(0, goes)).every((b) => !first(a, b, great)))
+  return all.length < 2 ? null : { n: k - i, apart, all: all.sort((a, b) => (a[0].do === 'new') - (b[0].do === 'new')) } // who comes out of a bay last: each of them is heard
+}

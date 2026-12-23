@@ -58,3 +58,9 @@ What is told
 When a turn is over (letter 37)
 - Her turn begins as his orders do: `gives` in table.js is the film in which he gives them. Her lifts rise and all can be pressed, only the marks wait until his ships are out and the picture stands. What she lays meanwhile plays after them.
 - What he orders goes out all at once, each its own way (`run` in scene.js, `own`).
+
+The order of a turn on the glass (letter 39)
+- `rows` in acts.js: whatever is small and sails before a blow sails at once; then the blows, by whom they strike, last the great ship that loses the most. Two acts change places only where they have nobody in common, do not hit the same great ship, and the one does not clear the way of the other (`first`). A test over all matches holds that (shadow/test.mjs, "in the order in which it is seen").
+- `ways`: who comes out of a bay, who is out of fuel and the rubble go side by side, a way for each, 0.1 s apart where something is heard and 0.05 s where it only sails. They begin 0.25 s before a great ship lies still.
+- Contacts of small ones are 0.15 s apart, 0.3 s around the blow that costs the most hull and around whatever breaks something. Contact is 0.32 s after a work begins, 0.40 s after a strike, 0.46 s after a clear.
+- The great ships are as slow as they were: they are what the game is called after.
