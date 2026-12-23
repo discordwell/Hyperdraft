@@ -23,6 +23,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { HandCard as OneCard } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { cardPlace } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { Hand } from "../../../packages/shell/src/ui/hand/Hand.tsx";
+import type { HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTerms } from "../../../packages/shell/src/wiki/terms.ts";
@@ -37,6 +38,7 @@ import { boardOf } from "./board/board.ts";
 import { live, risesSaid } from "./board/live.ts";
 import type { Measure } from "./board/measure.ts";
 import { lifeBox, lifeLeft, measureOf } from "./board/measure.ts";
+import { unwritten } from "./board/onward.ts";
 import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
 import { homes, kinSize } from "./board/stand.ts";
 import { Water, fallen, useHeld, useLooming, useMath, useRiser } from "./board/water.tsx";
@@ -44,8 +46,8 @@ import { faceInHand, faceOf } from "./cards.tsx";
 import { CHIP, Count } from "./count.tsx";
 import { GANG_DRAWER } from "./drawers.ts";
 import { packOf } from "./gestures.tsx";
-import { Ground, Stone, riseOf, stands } from "./ground.tsx";
-import { Backs, PhoneLook, WhileHeld, cardsOf, heldOver, layerOf, placesOf, ringOf, useCardHeld, useEnterFrom, useSmall } from "./hand.tsx";
+import { Ground, Sand, Stone, leanOf, riseOf, stands } from "./ground.tsx";
+import { Backs, Names, PhoneFaces, PhoneLook, WhileHeld, cardsOf, heldOver, layerOf, placesOf, ringOf, useCardHeld, useEnterFrom } from "./hand.tsx";
 import { Ink, InkBeads, inkPainter } from "./ink.tsx";
 import { KeptTricks } from "./kept.tsx";
 import { LessonLook, useFirst } from "./lesson/look.tsx";
@@ -58,13 +60,13 @@ import { Asked, RingsCome, useWaiter, waits, withWaiter } from "./naming.tsx";
 import { Sources, sourceName, sourcesAt } from "./pool.tsx";
 import { armsOut, colourAt, giveInk, inkOf, waysOf } from "./play.ts";
 import type { Colour, FallView, FightLayout, GlyphName, InkCard, Model, OrderChoice, PgObs, Shape, TurnView } from "./shape.tsx";
-import { CONTROL, DROP, FIG, KEY, THING, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
+import { CONTROL, DROP, FIG, KEY, SPARED, THING, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { Clear } from "./spent.tsx";
 import { SpentRow, spentAt, spentRow } from "./spent.tsx";
 import { Stones } from "./stones.tsx";
 import type { HandCard } from "./table.tsx";
-import { TERM, backdropOf, encounterOf, handRow, handViewOf, layoutFor, presentedHand, sizesOf, slotsOf, wordsAt } from "./table.tsx";
-import { InSand, Thin } from "./raised.tsx";
+import { TERM, backdropOf, encounterOf, handRow, handViewOf, layoutFor, presentedHand, raisedSize, sizesOf, slotsOf, wordsAt } from "./table.tsx";
+import { ROW_SHEET, raisedLook } from "./raised.tsx";
 import { purseOf } from "./told.ts";
 import { ahead, orderOf, putAt } from "./turn.tsx";
 import { UndoControl } from "./undo.tsx";
@@ -320,6 +322,15 @@ const LOOMS = `[data-region="fight"][data-looms="in"] > ${ROUND} { transition: o
 [data-region="fight"][data-looms="dark"] > ${ROUND} { opacity: 0 !important; }
 [data-region="fight"][data-looms] > [data-region="band"] { background: rgb(10 34 42) !important; }`;
 
+/** Everything that is written on the page and in its water, and all there is to press. */
+const written = (on: string): string => [`${on} > :not([data-region="band"], [data-in-water])`, `${on} > [data-in-water] > :not([data-region="water"])`, `${on} [data-region="water"] > *`].join(", ");
+/** While she swims on nothing is written, not her own life either: it is another's by the time she is there. Then it all comes up, and her hand with it. */
+const SWIMS = `@keyframes pg-comes-up { from { opacity: 0; } }
+@keyframes pg-hand-comes { from { translate: 0 var(--sinks); } }
+${written('[data-swims="on"]')} { opacity: 0 !important; transition: none !important; }
+${written('[data-swims="up"]')} { animation: pg-comes-up .3s ease-out backwards; }
+[data-swims="up"] > [data-hand] { animation: pg-hand-comes .42s cubic-bezier(.2, .8, .3, 1) backwards; }`;
+
 /** In the lesson, a water that has had its turn lies as that turn left it, until the next one is there. */
 export function Fight(props: Props) {
   useFirst(props.model);
@@ -327,7 +338,7 @@ export function Fight(props: Props) {
   useLayoutEffect(() => void (lesson.on = said !== null), [said]);
   const page = <Hunt {...props} />;
   const kept = useRef(page);
-  if (said === null || !hadItsTurn(props.model)) kept.current = page;
+  if (said === null || !hadItsTurn(props.model, said.at)) kept.current = page;
   return (
     <>
       {kept.current}
@@ -349,7 +360,10 @@ function Hunt(props: Props) {
   const l = layoutFor(m, box);
   useEnterFrom(l?.stage ?? null, box.form === "phone", waits(card));
   const hands = presentedHand(m);
-  const seen = boardOf(m, held);
+  const quiet = useSyncExternalStore(live.subscribe, live.quiet, live.quiet);
+  const swims = useSyncExternalStore(live.subscribe, live.swims, live.swims);
+  const drawn = boardOf(m, held);
+  const seen = quiet && drawn !== null ? unwritten(drawn) : drawn;
   const waiter = useWaiter(card, card === null ? null : (hands?.hand.find((x) => x.uid === card.now.uid)?.card ?? null), l?.stage ?? null, l === null ? 1 : measureOf(l.stage, box.form === "phone").k, m.shell.settings);
   const board = seen === null ? null : withWaiter(seen, waiter);
   const riser = useRiser(m, board);
@@ -393,7 +407,8 @@ function Hunt(props: Props) {
   /** The spent pile's cards that the held card can take. */
   const spentCards = plays === null ? [] : plays.view.aims.cards.filter((uid) => cardOfHand(uid) === null).flatMap((uid) => { const c = o.run.deck.find((x) => (x.uid as number) === uid); return c === undefined ? [] : [{ uid, face: c }]; });
   const spentIn = spentRow(l.hand, clearWater(l.stage, board, u), phone ? { w: 78, h: 110 } : z.card, spentCards.length);
-  const sources = sourcesAt(l.sources, purse.sources.length + purse.stones.n, phone ? 16 : 28, phone);
+  const laysRoom = Math.max(purse.lays, fall.lays);
+  const sources = sourcesAt(l.sources, purse.sources.length + laysRoom + purse.stones.n, phone ? 16 : 28, phone);
   /** A card given to Maren as ink. */
   const give = (uid: number, drop: string): void => {
     const view = viewOf(uid);
@@ -428,18 +443,21 @@ function Hunt(props: Props) {
   const ask = { x: askX, y: l.hand.y - 40 - (phone ? 0 : 30), w: phone ? 210 : Math.min(210, l.hand.x + l.hand.w - askX - tap - 12) };
   const chosen = (uid: number): ActionKey | null => m.legal.find((x) => { const a = packOf(x); return a?.t === "chooseCard" && (a.card as number) === uid; })?.key ?? null;
   const terms = useTerms();
-  const small = useSmall();
   const cards: readonly OneCard[] = [
-    ...cardsOf({ terms, row, viewOf, fall, t, given: m.local.arms.length, held: card, legal: m.legal, answer: spending ? (uid) => legalKey(KEY.spend(uid)) : choice !== null ? chosen : null }),
+    ...cardsOf({ terms, row, viewOf, fall, t, given: m.local.arms.length, held: card, after, legal: m.legal, answer: spending ? (uid) => legalKey(KEY.spend(uid)) : choice !== null ? chosen : null }),
     ...brought.map((c): OneCard => ({ uid: c.uid as number, face: faceOf(c, c.uid as number), ways: [], picked: t?.spend?.marked.includes(c.uid as number) === true, answer: legalKey(KEY.spend(c.uid as number)) })),
   ];
   // A card that will go stands out of the row, over it, in the spend step and for a trick that takes any number of them:
   // which go is seen at a glance, and a press puts one back.
-  const rises = cards.map((c) => {
+  const outs = cards.map((c) => {
     // A held card's light lies over the water down to the hand: under that the marked ones keep.
     if (c.picked === true) return phone ? 12 : 34;
     return card?.now.marked.includes(cardPlace(c.uid)) === true ? (phone ? 2 : 14) : askew ? riseOf(c.uid, phone) : 0;
   });
+  /** How large the card that is up is: under what is asked over the hand. */
+  const lifted = raisedSize(l.hand, choice !== null || spending ? l.hand.y - ask.y - 30 : undefined);
+  const spots = laid.map((s, i): HandSpot => ({ ...s, ...(phone ? {} : { lifted }), ...(askew && cards[i] !== undefined && cards[i].picked !== true ? { lean: leanOf(cards[i].uid) } : {}) }));
+  const [last, next] = [cards.length === 0 || row.length === 0 ? undefined : laid[row.length - 1], unseen > 0 ? laid[cards.length] : undefined];
   /** BACK: beside it on a desk; over it on a phone, where a kin's number stands beside it. */
   const back: CSSProperties = phone ? { left: ask.x + (ask.w - 84) / 2, width: 84, top: ask.y - tap - 6 } : { left: ask.x + ask.w + 8, top: ask.y + 14 - tap / 2 };
   const done = m.legal.find((x) => packOf(x)?.t === "doneChoosing")?.key ?? null;
@@ -473,9 +491,10 @@ function Hunt(props: Props) {
   );
 
   return (
-    <div data-region="fight" data-looms={looming ?? undefined} {...(board.playing && board.maren.hp <= 0 ? { "data-lost": "" } : fallen(board) ? { "data-won": phone ? "phone" : "" } : {})} style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none", ...({ "--pace": paceOf(m.shell.settings) / (store.replayer.progress()?.rate ?? 1), "--sinks": `${box.size.h - l.hand.y}px` } as CSSProperties) }}>
+    <div data-region="fight" data-looms={looming ?? undefined} data-swims={swims ?? undefined} {...(board.playing && board.maren.hp <= 0 ? { "data-lost": "" } : fallen(board) ? { "data-won": phone ? "phone" : "" } : {})} style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none", ...({ "--pace": paceOf(m.shell.settings) / (store.replayer.progress()?.rate ?? 1), "--sinks": `${box.size.h - l.hand.y}px` } as CSSProperties) }}>
       <style>{LOST + WON}</style>
       {looming !== null && <style>{LOOMS}</style>}
+      {swims !== null && <style>{SWIMS}</style>}
       <RunBar m={m} box={box} send={send} foot={l.bandTop} deedsThen={board.deeds} {...(phone ? { piles: <PhonePiles draw={draw} spent={spent} laid={exhausted} onOpen={openPiles} /> } : {})} />
       <Ground backdrop={backdrop} top={l.bandTop} w={box.size.w} h={box.size.h - l.bandTop} phone={phone} />
       <Ink fall={fall} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={spending || card === null ? null : { view: card.view, over: card.now.over }} pace={paceOf(m.shell.settings)} still={levelOf(m.shell.settings.motion) === "off"} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} onColour={(uid, colour) => inked(m.local.arms.map((x) => (x.card === uid ? { card: uid, colour } : x)))} onLook={setInkSeen} />
@@ -489,7 +508,7 @@ function Hunt(props: Props) {
       {plays !== null && <Ways ways={waysOf(plays.plays, plays.view)} all={plays.plays.at.has(DROP.stage)} card={cardOfHand(plays.now.uid)!.card} view={plays.view} stage={l.stage} phone={phone} over={plays.now.over} />}
       <SpentRow m={m} cards={spentCards} row={spentIn} />
       <MathToggle rect={l.math} phone={phone} />
-      <Stones m={m} fall={fall} stage={l.stage} board={board} u={u} holes={sources.tokens.slice(purse.sources.length)} pool={l.sources} asked={pending !== null} onDone={(key) => send({ kind: "act", key })} />
+      <Stones m={m} fall={fall} stage={l.stage} board={board} u={u} holes={sources.tokens.slice(purse.sources.length + laysRoom)} pool={l.sources} asked={pending !== null} onDone={(key) => send({ kind: "act", key })} />
       <AskLook settings={m.shell.settings} />
       <RingsCome settings={m.shell.settings} />
       <Asked card={card} board={board} stage={l.stage} u={u} phone={phone} settings={m.shell.settings} onBack={() => send({ kind: "local", msg: { t: "drop" } })} />
@@ -500,7 +519,7 @@ function Hunt(props: Props) {
       )}
 
       {/* ---- the right column */}
-      <Sources fall={purse} rect={l.sources} size={phone ? 16 : 28} laid={sources} then={after?.fall ?? null} telling={m.shell.replayKind !== null} turn={enc.turn} pace={paceOf(m.shell.settings)} />
+      <Sources fall={purse} rect={l.sources} size={phone ? 16 : 28} laid={sources} room={laysRoom} then={after?.fall ?? null} telling={m.shell.replayKind !== null} turn={enc.turn} pace={paceOf(m.shell.settings)} />
       {l.verdict !== null && !board.playing && <Verdict verdict={board.verdict} doubt={board.doubt} rect={l.verdict} />}
       <UndoControl rect={l.undo} phone={phone} kept={m.local.kept ?? null} given={m.local.laid > 0 ? (hands.hand.find((x) => x.uid === m.local.arms.at(-1)?.card)?.name ?? null) : null} />
       <div
@@ -523,59 +542,43 @@ function Hunt(props: Props) {
       {piles}
       {phone && hands.hand.length >= fall.handLimit - 1 && limit({ position: "absolute", left: l.hand.x + l.hand.w - PHONE.tap, top: l.bandTop - PHONE.tap + 8, zIndex: 4, ...OUTLINED })}
       {card !== null && <WhileHeld card={card} />}
-      <InSand
+      <Sand backdrop={backdrop} phone={phone} stands={askew} cards={cards.map((c, i) => ({ uid: c.uid, out: outs[i]!, rest: askew ? riseOf(c.uid, phone) : 0 }))} />
+      {!phone && <style>{ROW_SHEET}</style>}
+      {phone ? <PhoneFaces w={laid[0]?.w ?? 0} /> : <Names w={laid[0]?.w ?? 0} least={wordsAt(laid[0])} />}
+      {/* No card of words lies over a card of the hand where there is any other place for it. */}
+      {laid.slice(0, cards.length).map((s, i) => <span key={cards[i]!.uid} {...SPARED} aria-hidden="true" style={{ ...at({ ...s, x: l.hand.x + s.x, y: l.hand.y + s.y - outs[i]! }), pointerEvents: "none" }} />)}
+      <Hand
         cards={cards}
-        laid={laid}
-        rises={rises}
-        hand={l.hand}
-        phone={phone}
-        askew={askew}
-        over={choice !== null || spending ? [{ ...ask, h: 30 }] : []}
         up={m.local.hand}
-        backdrop={backdrop}
-        pace={paceOf(m.shell.settings)}
-        draw={(spots, thin) => (
-          <Hand
-            cards={cards}
-            up={m.local.hand}
-            onUp={(uid) => send({ kind: "local", msg: uid === null ? { t: "drop" } : { t: "hand", card: uid } })}
-            onGive={give}
-            row={l.hand}
-            spots={spots}
-            table={{ rect: l.stage, says: "the water", ...(idle ? { line: "Nothing would change now. Press the water to play it all the same." } : {}) }}
-            places={placesOf({
-              board, u, stage: l.stage, fall, held: card, given: m.local.arms.length, planning: t !== null && !looking, pool: l.sources,
-              // Those whose tokens lie there now: while a play is told that takes one, the state it was made in still has it.
-              sources: purse.sources.map((s, i) => ({ uid: s.card, name: sourceName(s.colours), rect: sources.tokens[i]! })),
-              spent: spentCards.map((c, i) => ({ uid: c.uid, name: c.face.name, rect: spentAt(spentIn, i) })),
-            })}
-            ring={ringOf(card)}
-            {...layerOf(card)}
-            heldOver={heldOver(card, phone, armSlot(fall.ink.takes, u, 0).h * u.k)}
-            // Her fish have the number keys.
-            digits={false}
-            askAt={ask}
-            {...(choice !== null ? { ask: `${choice.choice === "topdeck" ? "ON TOP" : "SET ASIDE"} ${choice.remaining}` } : spending && t.spend !== null ? { ask: `SPEND ${t.spend.extra} ${t.spend.extra === 1 ? "CARD" : "CARDS"}` } : {})}
-            // 2026-12-23, from a film of a hand (232 of 335 faces stood at 11 px in a hand of seven): the picture gives its height
-            // before the words go under 14, and all of it where they need it.
-            least={wordsAt(laid[0])}
-            wordsFirst
-            {...(phone ? { ghost: { w: 80, h: 104 }, draw: (c, s, on) => <Card face={c.face} w={s.w} h={s.h} zone={ZONE.hand} playable={on.playable} selected={on.up || on.picked} says={c.says} kindWord={false} brief tips={false} />, look: (c, on, close) => <PhoneLook card={c} view={viewOf(c.uid)} l={l} playable={on.playable} close={close} /> } : thin.size > 0 ? { draw: (c, s, on) => (thin.has(c.uid) ? <Thin card={c} spot={s} on={on} /> : undefined) } : small ? { draw: () => undefined } : {})}
-          />
-        )}
-        beside={(seen) => {
-          const last = row.length === 0 ? undefined : seen(row.length - 1), next = unseen > 0 ? seen(cards.length) : undefined;
-          return (
-            <>
-              {t !== null && !looking && !spending && choice === null && card === null && row.length > 0 && armsOut(fall, m.local.arms.length) > 0 && (inkSeen || m.local.arms.length > 0) && <InkBeads phone={phone} cards={row.flatMap((h, i) => { const v = viewOf(h.uid), rect = seen(i); return v === null || rect === undefined ? [] : [{ uid: h.uid, clouds: v.clouds, rect }]; })} />}
-              {/* What the play she holds would draw or look at. */}
-              {after !== null && after.unknown.draws > 0 && last !== undefined && last.x + last.w <= l.hand.x + l.hand.w + 1 && <Backs n={after.unknown.draws} face={cards[0]!.face} x={last.x + last.w + 8 - l.hand.x} hand={l.hand} card={{ w: last.w * BACK, h: last.h * BACK }} />}
-              {/* What the turn will draw past the hand's limit, marked as many as go where she picks no more than she must. */}
-              {next !== undefined && <Backs n={unseen} going={t!.spend!.extra - t!.spend!.marked.length - t!.spend!.short} face={faceOf(o.run.deck[0]!, -1)} x={next.x - l.hand.x} room={next.w} hand={l.hand} card={{ w: next.w * BACK, h: next.h * BACK }} />}
-            </>
-          );
-        }}
+        onUp={(uid) => send({ kind: "local", msg: uid === null ? { t: "drop" } : { t: "hand", card: uid } })}
+        onGive={give}
+        row={l.hand}
+        spots={spots}
+        table={{ rect: l.stage, says: "the water", ...(idle ? { line: "Nothing would change now. Press the water to play it all the same." } : {}) }}
+        places={placesOf({
+          board, u, stage: l.stage, fall, held: card, given: m.local.arms.length, planning: t !== null && !looking, pool: l.sources,
+          // Those whose tokens lie there now: while a play is told that takes one, the state it was made in still has it.
+          sources: purse.sources.map((s, i) => ({ uid: s.card, name: sourceName(s.colours), rect: sources.tokens[i]! })),
+          spent: spentCards.map((c, i) => ({ uid: c.uid, name: c.face.name, rect: spentAt(spentIn, i) })),
+        })}
+        ring={ringOf(card)}
+        {...layerOf(card)}
+        heldOver={heldOver(card, phone, armSlot(fall.ink.takes, u, 0).h * u.k)}
+        // Her fish have the number keys.
+        digits={false}
+        askAt={ask}
+        {...(choice !== null ? { ask: `${choice.choice === "topdeck" ? "ON TOP" : "SET ASIDE"} ${choice.remaining}` } : spending && t.spend !== null ? { ask: `SPEND ${t.spend.extra} ${t.spend.extra === 1 ? "CARD" : "CARDS"}` } : {})}
+        // 2026-12-23, from a film of a hand (232 of 335 faces stood at 11 px in a hand of seven): the picture gives its height
+        // before the words go under 14, and all of it where they need it.
+        least={wordsAt(laid[0])}
+        wordsFirst
+        {...(phone ? { ghost: { w: 80, h: 104 }, draw: (c, s, on) => <Card face={c.face} w={s.w} h={s.h} zone={ZONE.hand} playable={on.playable} selected={on.up || on.picked} says={c.says} kindWord={false} brief tips={false} />, look: (c, on, close) => <PhoneLook card={c} view={viewOf(c.uid)} l={l} playable={on.playable} close={close} /> } : { look: raisedLook({ spots, cards, size: lifted, row: l.hand, stage: l.stage, backdrop, pace: paceOf(m.shell.settings) }) })}
       />
+      {t !== null && !looking && !spending && choice === null && card === null && row.length > 0 && armsOut(fall, m.local.arms.length) > 0 && (inkSeen || m.local.arms.length > 0) && <InkBeads phone={phone} hand={l.hand} cards={row.flatMap((h) => { const v = viewOf(h.uid); return v === null ? [] : [{ uid: h.uid, clouds: v.clouds }]; })} />}
+      {/* What the play she holds would draw or look at. */}
+      {after !== null && after.unknown.draws > 0 && last !== undefined && last.x + last.w <= l.hand.w + 1 && <Backs n={after.unknown.draws} face={cards[0]!.face} x={last.x + last.w + 8} hand={l.hand} card={{ w: last.w * BACK, h: last.h * BACK }} />}
+      {/* What the turn will draw past the hand's limit, marked as many as go where she picks no more than she must. */}
+      {next !== undefined && <Backs n={unseen} going={t!.spend!.extra - t!.spend!.marked.length - t!.spend!.short} face={faceOf(o.run.deck[0]!, -1)} x={next.x} room={next.w} hand={l.hand} card={{ w: next.w * BACK, h: next.h * BACK }} />}
       <Said l={l} u={u} phone={phone} width={box.size.w} />
     </div>
   );

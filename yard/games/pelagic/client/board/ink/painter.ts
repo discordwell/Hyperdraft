@@ -8,8 +8,7 @@ import type { Colour } from "../../../mechanics/types.ts";
 import type { Act } from "../../../skin/palette.ts";
 import { IN_INK, pooled, veil } from "../skin-cloud.ts";
 import type { Measure, Pt } from "../measure.ts";
-import { clamp, lerp, smooth } from "../measure.ts";
-import { darkOf } from "../end.ts";
+import { TAU, clamp, lerp, smooth } from "../measure.ts";
 import type { Scene } from "../scene.ts";
 import type { Slot } from "./skin-arms.ts";
 import { FRONT, limb, placeOf, reach, slotsAt } from "./skin-arms.ts";
@@ -25,6 +24,8 @@ const LONGEST = 4;
 /** An ink made, the arm the next one wants more goes up beside the sleeping ones: all the way at first, its place lit, for this long in seconds; then it stays half up. */
 const SHOWN = 1.3;
 const HALF_UP = 0.56;
+/** An ink begun beckons for the card it still wants: its empty place goes down toward the hand, curls twice and is back up, once in so many seconds. */
+const BECKON = { every: 2.5, x: 30, y: 58, curl: 22 } as const;
 
 /** A card in an arm, or over her, and the colours it goes in as. */
 export type InArm = { readonly card: number; readonly as: readonly Colour[] };
@@ -83,6 +84,8 @@ export class InkPainter {
   private pour: { readonly at: number; readonly cards: readonly InArm[]; readonly n: number } | null = null;
   /** When the arm the next ink wants more went up: null while the ink is made, long ago where it was made before this page. */
   private moreAt: number | null = -9;
+  /** Since when an ink begun has wanted a card more. */
+  private wantsAt: number | null = null;
   private clock = -1;
   private full = 0;
   private no = 0;
@@ -130,7 +133,12 @@ export class InkPainter {
     else if (!told.asleep) this.moreAt = -9;
     else if (more >= 0) this.moreAt ??= s.clock;
     const shown = more >= 0 && s.clock - (this.moreAt ?? s.clock) < SHOWN;
-    const asks = s.calm ? 0.6 : 0.5 - 0.5 * Math.cos(s.clock * 3.4);
+    if (wants < 0) this.wantsAt = null;
+    else this.wantsAt ??= s.clock;
+    const t = this.wantsAt === null ? 0 : (s.clock - this.wantsAt) % BECKON.every;
+    const down = smooth(0, 0.4, t) * (1 - smooth(1.75, 2.2, t));
+    const curl = t > 0.4 && t < 1.75 ? 0.5 - 0.5 * Math.cos(((t - 0.4) / 1.35) * 2 * TAU) : 0;
+    const asks = s.calm ? 0.6 : down;
     this.arms.forEach((a, i) => {
       const has = inArms[i];
       const up = i === more ? (shown && !s.calm ? 1 : HALF_UP) : going || told.asleep || comes ? 0 : 1;
@@ -153,7 +161,7 @@ export class InkPainter {
         const d = { x: this.at.x - slot.x, y: this.at.y - slot.y };
         const k = Math.min(1, (i === meant ? 46 : 12) / Math.max(1, Math.hypot(d.x, d.y)));
         Object.assign(to, { x: d.x * k, y: d.y * k });
-      } else if (i === wants && !s.calm) Object.assign(to, { x: 9 * asks, y: 26 * asks });
+      } else if (i === wants && !s.calm) Object.assign(to, { x: BECKON.x * down, y: BECKON.y * down - BECKON.curl * curl });
       a.lean.x = ease(a.lean.x, to.x, 13, dt);
       a.lean.y = ease(a.lean.y, to.y, 13, dt);
       a.pts = reach(n - 1 - i, n, m, slot, this.doing(a));
@@ -172,7 +180,7 @@ export class InkPainter {
   /** How much of her is there: her arms go with her, and let go of all they hold up as she is struck down. */
   private here(s: Scene): number {
     const maren = s.actor("hero");
-    return maren === undefined || maren.gone || s.clock < s.arrives ? 0 : clamp(1 - 1.6 * maren.dead) * (1 - clamp(6 * darkOf(maren.end, s.clock)));
+    return maren === undefined || maren.gone || s.clock < s.arrives ? 0 : clamp(1 - 1.6 * maren.dead) * (1 - clamp(6 * s.down));
   }
 
   /** Under the animals: the ink pooled round her, and her arms behind her head with what they hold up. */
@@ -229,6 +237,18 @@ export class InkPainter {
     const { look } = this.told;
     const picks = this.told.held === null ? choosing(this.told.arms) : [];
     const after: (() => void)[] = [];
+    // Of an ink that waits for more cards only so much of what it would do is there as it has of them, the rest a shade of it (the lead, 2026-12-23: "stands there half, faint, and becomes whole with the second").
+    const done = clamp(this.full);
+    const deed = (c: Colour, q: Pt, r: number, on: number, alpha: number): void => {
+      if (done > 0.98) return choice(g, act, c, q, r, on, 1, alpha, this.clock);
+      choice(g, act, c, q, r, 0, 1, alpha * 0.36, this.clock);
+      g.save();
+      g.beginPath();
+      g.rect(q.x - 2 * r, q.y + 1.25 * r - 2.5 * r * done, 4 * r, 2.5 * r * done + r);
+      g.clip();
+      choice(g, act, c, q, r, on, 1, alpha, this.clock);
+      g.restore();
+    };
     this.told.arms.forEach((c, i) => {
       const a = this.arms[i];
       if (a === undefined || !a.full || a.pts.length === 0) return;
@@ -239,12 +259,13 @@ export class InkPainter {
         // Over every card: the row of one still open reaches over the next.
         after.push(() => gemsAt(n, m, i, open).forEach((q, j) => {
           const on = look?.card === c.card && look.colour === q.c ? 1 : !open ? (q.c === c.picked ? 0.8 : 0) : this.calm ? 0.35 : 0.25 + 0.25 * Math.sin(this.clock * 3.4 - j * 1.1);
-          choice(g, act, q.c, q, q.r, on, 1, a.fill * (open || on > 0 ? 1 : 0.62), this.clock);
+          if (!open && q.c === c.picked) deed(q.c, q, q.r, on, a.fill);
+          else choice(g, act, q.c, q, q.r, on, 1, a.fill * (open || on > 0 ? 1 : 0.62), this.clock);
         }));
         return;
       }
-      const r = m.phone ? 12 / m.k : 17;
-      c.as.forEach((x, j) => choice(g, act, x, { x: slot.x - slot.side * (slot.w * 0.45 - j * r * 1.9), y: slot.y - slot.h * 0.47 }, r, 0.2, 1, a.fill, this.clock));
+      const r = m.phone ? 13 / m.k : 20;
+      c.as.forEach((x, j) => deed(x, { x: slot.x - slot.side * (slot.w * 0.45 - j * r * 1.9), y: slot.y - slot.h * 0.47 }, r, 0.2, a.fill));
     });
     for (const draw of after) draw();
   }

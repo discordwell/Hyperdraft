@@ -43,6 +43,8 @@ export type Fish = {
   readonly art: string;
   readonly view: FollowerView;
   readonly order: OrderChoice;
+  /** The strike it stood against goes out with the key in the hand: it is on its way home, awake, with nothing told to it. */
+  readonly freed: boolean;
   /** Its place in the plan: of the guards on one strike, the first of them meets it first. */
   readonly nth: number;
   /** What its plate says: its numbers now. */
@@ -71,6 +73,8 @@ export type Fish = {
   readonly rise: RiseView | null;
   readonly takes: number;
   readonly strike: { readonly n: number; readonly at: number | "h" } | null;
+  /** Each of its strikes, in order: the first may be the harder one ("37 x2" was read as 74 and dealt 70: a stranger's play, 2026-12-23). */
+  readonly blows: readonly number[];
   /** What it throws at a hunter that does not take all of it: no hit takes so much from it, its kin ward it, or it is curled up; null where all of it lands. */
   readonly cut: number | null;
   /** It strikes at one that lies under the mud, or stands too high for it, and does nothing to it. */
@@ -131,7 +135,7 @@ export type Ghost = { readonly id: number; readonly name: string; readonly art: 
 export type Coming = { readonly turn: number; readonly kin: readonly { readonly name: string; readonly art: string }[] };
 
 /** A lane, one for each strike the hunt shows (`ref`): a strike coming across the water at Maren, or a dark one of which only that it comes is known. */
-export type Lane = StrikeAhead & { readonly fig: FigureId; readonly hidden: boolean; /** Its kin lies turned now: it wakes, and strikes, in the hunt's turn. */ readonly tapped: boolean };
+export type Lane = StrikeAhead & { readonly fig: FigureId; readonly hidden: boolean; /** Its kin is tired now, and strikes all the same. */ readonly tapped: boolean };
 
 export type Board = {
   /** The fight and turn it is of: a new one lets everyone settle. */
@@ -243,6 +247,9 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
   // Nobody changes place for a card in the hand: the numbers say what it would do, and her fish wait where she sent them till it is let go.
   // Regression (2026-12-22): a fish out to strike swam home as the Argonaut was lifted, and the card let go on it fell on open water.
   const draft = (held?.t === "key" ? o.plan : plan)?.draft ?? null;
+  // One whose strike the key in the hand takes away does go, for it is what the key wins her: the light put out the strike Bosun stood against, the number
+  // stayed what it was, and it was thought broken (a stranger's play, 2026-12-23). Where the card is held over one of hers, all stay where they are.
+  const next = held?.t === "key" && lifted !== null && lifted.outcome !== null && !/=f\d/.test(held.key) ? lifted.draft : null;
   const out = plan?.outcome ?? null;
   const after = out?.after ?? null;
   const v = m.view?.encounter ?? null;
@@ -298,6 +305,9 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     };
     const mine = key?.hers[f.id];
     const body = bodyIn(out);
+    const planned: OrderChoice = draft === null ? { kind: "w" } : orderOf(draft, f.id);
+    const left = next === null || planned.guards === undefined || (mine !== undefined && mine.fate !== "stays") ? planned : orderOf(next, f.id);
+    const order = left.guards === undefined ? left : planned;
     // Regression (the lead, 2026-12-22): a young Wreckfish that would eat its last food said 5/5 all the turn, was read as grown, and struck for 1.
     const comes = begun || (mine !== undefined && mine.fate !== "stays") ? null : body !== null ? plateOf(f.printed, body, key?.fall.followers.find((x) => x.id === f.id)?.damage ?? f.damage) : mine === undefined ? null : plateOf(f.printed, mine.body, 0);
     return {
@@ -306,7 +316,8 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
       name: f.name,
       art: figureOf("follower", f.kind),
       view: f,
-      order: draft === null ? { kind: "w" } : orderOf(draft, f.id),
+      order,
+      freed: planned.kind === "g" && order.kind === "w" && key?.fall.followers.find((x) => x.id === f.id)?.tapped !== true,
       nth: draft?.orders.findIndex((x) => x.follower === f.id) ?? -1,
       plate: f.plate,
       then: other(comes, f.plate),
@@ -323,6 +334,12 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
       rise: f.rise,
       takes: a?.takes ?? 0,
       strike: capped ? { n: most, at: "h" } : (a?.strike ?? null),
+      blows: (a?.lands ?? []).map((x, i, all) => {
+        if (i === 0) return capped ? most : (a?.strike?.n ?? x.n);
+        // Of a blow that a kin or the hunter's last health stops short it is said what it throws, as of the first one.
+        const short = x.at !== "h" || ((fall.hunter !== null && out?.after.foes[fall.hunter.uid]?.dies === "end") && i === all.length - 1);
+        return Math.min(x.at === "h" ? most : Infinity, short ? Math.max(x.n, throws - (out?.strikers[f.id]?.parts.find((p) => p.by === "first")?.n ?? 0)) : x.n);
+      }),
       cut: cut ? throws : null,
       lost: (out?.told ?? []).some((x) => x.ev === FALL_EV.unfound && isOf(x, f.id)),
       feeds: (out?.told ?? []).some((x) => x.ev === FALL_EV.feeds && isOf(x, f.id)),

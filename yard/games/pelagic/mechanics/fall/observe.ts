@@ -22,7 +22,7 @@ import type { OwnView } from "./own.ts";
 import { countWhat, floorNow, ownBack, ownBrings, ownShown, swordOf } from "./own.ts";
 import { handLimit } from "./hand.ts";
 import type { NextFree } from "./mana.ts";
-import { CAST, costFree, costNow, eachRise, manaNow, nextFree } from "./mana.ts";
+import { CAST, costFree, costNow, eachRise, laysEach, laysNow, manaNow, nextFree } from "./mana.ts";
 import { fallEndTurn, strikeName } from "./payload.ts";
 import { TWIN, cloudsOf, fallActs, fallPlays, inkTakes, riseProblem, youngAsked } from "./play.ts";
 import type { Count } from "./scales.ts";
@@ -193,7 +193,7 @@ export type HunterView = {
 type FollowerNumbers = Pick<FollowerView, "printed" | "now" | "plate" | "growth" | "sword" | "pump" | "damage" | "holes" | "slimed" | "stung" | "strikes" | "young">;
 type KinNumbers = Pick<KinView, "printed" | "now" | "plate" | "growth" | "damage" | "stung" | "dazzled">;
 /** The numbers of a fight at one moment of a step (stand.ts): followers by id, kin by uid. */
-export type Stand = Pick<FallView, "sources" | "mana" | "manaNow" | "fall"> & {
+export type Stand = Pick<FallView, "sources" | "lays" | "mana" | "manaNow" | "fall"> & {
   readonly followers: Readonly<Record<string, FollowerNumbers>>;
   readonly kin: Readonly<Record<string, KinNumbers>>;
   readonly hunter: Pick<HunterView, "growth" | "stung" | "dazzled"> | null;
@@ -272,8 +272,10 @@ export type FallView = {
   readonly hand: readonly HandView[];
   /** Her laid sources. `rested`: it has nothing to give now. One of two colours gives its mana as a cost takes it, and is unrested till then. */
   readonly sources: readonly { readonly card: number; readonly name: string; readonly colours: readonly Colour[]; readonly rested: boolean }[];
-  /** Sources she may still lay this turn. */
+  /** Sources she may still lay this turn; none once it has ended. */
   readonly lays: number;
+  /** How many her first turn lets her lay, and each after it. */
+  readonly laysEach: { readonly first: number; readonly later: number };
   /** Her mana stones: how many, their colours once chosen, and whether they wait to be, before anything else. */
   readonly stones: { readonly n: number; readonly colours: readonly Colour[] | null; readonly wait: boolean };
   readonly mana: ManaPool;
@@ -701,9 +703,10 @@ function packOf(told: readonly Told[]): readonly PackView[] {
   return [...goes].map(([foe, at]) => ({ foe, ...at }));
 }
 
-/** Her sources and what she may spend. */
-const purseOf = (es: EncSim, s: FallState): Pick<FallView, "sources" | "mana" | "manaNow"> => ({
+/** Her sources, how many more she may lay, and what she may spend. */
+const purseOf = (es: EncSim, s: FallState): Pick<FallView, "sources" | "lays" | "mana" | "manaNow"> => ({
   sources: s.sources.map((x) => ({ card: x.card, name: cardNamed(es, x.card), colours: [...x.colours], rested: x.rested })),
+  lays: laysNow(s),
   mana: { ...s.mana },
   manaNow: manaNow(s),
 });
@@ -744,7 +747,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
     places: t.floor,
     hand: es.enc.piles.hand.flatMap((h) => handView(es, s, h.uid) ?? []),
     ...purseOf(es, s),
-    lays: s.lays,
+    laysEach: laysEach(es, s),
     stones: { n: s.stones.n, colours: s.stones.colours, wait: s.stones.n > 0 && s.stones.colours === null },
     ink: { takes: inkTakes(es, s), done: s.ledger.turn.inked > 0, inks: s.ledger.fight.inks, does: { glow: "Dazzles every foe", drift: `a 0/${t.ink.ghost} ghost joins you`, heat: `each kin takes ${t.ink.kin} and the hunter ${t.ink.hunter}` } },
     kept: s.kept.map((k) => {
@@ -836,7 +839,7 @@ function followerLines(f: FollowerView, strikes: readonly StrikeView[]): string[
   if (f.gulp > 0 && !words.includes(`Gulp ${f.gulp}`)) marks.push(`has Gulp ${f.gulp}`);
   if (f.counts.length > 0) marks.push(countWords(f.counts));
   if (f.holds.length > 0) marks.push(`holds ${andList(f.holds)}`);
-  if (f.tapped) marks.push("tapped");
+  if (f.tapped) marks.push("tired");
   else if (f.isNew && !f.ready) marks.push(`new: can guard, not strike, eat${f.rise === null ? " or act" : ", act or rise"}`);
   if (f.last) marks.push("leaves as this turn ends, before the hunt strikes: cannot guard");
   if (f.act !== null && (f.act.can || f.ready)) marks.push(f.act.can ? "can act" : "cannot act now");
@@ -928,7 +931,7 @@ const goesSaid = (p: PackView, hunter: string): string => (p.him === null ? (p.h
 
 /** `striker`: whom it blocks, by name. `passes`: why it steps in front of nobody though it could, where some are told to strike. */
 function kinLine(k: KinView, striker: (id: number) => string, passes: string): string {
-  const can = k.dazzled ? "Dazzled, does nothing" : k.tapped ? "tapped, cannot block" : !k.canBlock ? "has blocked this turn" : k.blocks === null ? `can block${passes}` : blockSaid(k.blocks, striker(k.blocks.striker));
+  const can = k.dazzled ? "Dazzled, does nothing" : k.tapped ? "tired, cannot block" : !k.canBlock ? "has blocked this turn" : k.blocks === null ? `can block${passes}` : blockSaid(k.blocks, striker(k.blocks.striker));
   const marks = [k.damage > 0 ? `${k.damage} damage this round` : "", k.growth > 0 ? `grown ${k.growth}` : "", k.stung > 0 ? `Stung ${k.stung}` : "", k.shell > 0 ? `each hit on it is ${k.shell} smaller` : "", k.threads > 0 ? `what it hits, or what hits it, is Stung ${k.threads}` : ""].filter((x) => x !== "");
   return `  ${k.name} ${k.uid}, ${bodyWord(k.plate)}: ${[can, ...marks].join("; ")}.`;
 }
@@ -948,7 +951,7 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
     const from = x.pulls === null ? undefined : v.strikes.slice(i + 1).find((y) => y.guards.includes(x.pulls!));
     const guards = x.pulls !== null ? `its Beckon pulls ${named([x.pulls])} in its way${from === undefined ? "" : ` and off ${from.says}`}${stand.length < 2 ? "" : `, then ${named(stand.slice(1))}`}` : stand.length === 0 ? (bitten === undefined ? "nothing guards it" : `nothing guards ${mine.get(bitten.follower) ?? "follower"} ${bitten.follower} from it`) : `guarded by ${stand.map((id) => `${mine.get(id) ?? "follower"} ${id}`).join(", then ")}`;
     const flags = x.flags.map((f) => FLAG_WORD[f]).join(", ");
-    const marks = [...(x.flags.includes("beckon") && x.pulls === null ? ["its Beckon pulls your smallest that stands untapped"] : []), ...(x.flags.includes("gape") ? ["what its Gape sinks leaves no food"] : [])].map((says) => `; ${says}`).join("");
+    const marks = [...(x.flags.includes("beckon") && x.pulls === null ? ["its Beckon pulls your smallest that is not tired"] : []), ...(x.flags.includes("gape") ? ["what its Gape sinks leaves no food"] : [])].map((says) => `; ${says}`).join("");
     const pack = v.pack.find((p) => p.foe === x.ref);
     lines.push(`${x.says.replace(/^the hunter/, "The hunter")}: ${x.n ?? "?"}${flags === "" ? "" : ` (${flags})`}, ${pack === undefined ? "" : `${goesSaid(pack, v.hunter?.name ?? "the hunter")}, `}${guards}${marks}.`);
   }
@@ -968,7 +971,7 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
     ...(v.unfound.length === 0 ? [] : [`${named(v.unfound)} will not ${v.hunter?.own?.word === "tall" ? "reach" : "find"} it.`]),
     ...(v.swallows.length === 0 ? [] : [`The hunter swallows ${named(v.swallows)}${v.ownAfter?.count?.what !== "toughness" ? "" : `, and holds ${v.ownAfter.count.n} of ${v.ownAfter.count.of} ${v.ownAfter.count.what}`}.`]),
     ...(will === null ? [] : [`It will then have ${will.n}${will.of === null ? "" : ` of ${will.of}`} ${will.what}.`]),
-    ...(v.stuns.length === 0 ? [] : [`${v.hunter?.own?.word === "hooks" ? "Its hooks hold" : "Its tail stuns"} ${named(v.stuns)}, which ${v.stuns.length === 1 ? "stays" : "stay"} tapped next turn.`]),
+    ...(v.stuns.length === 0 ? [] : [`${v.hunter?.own?.word === "hooks" ? "Its hooks hold" : "Its tail stuns"} ${named(v.stuns)}, which ${v.stuns.length === 1 ? "stays" : "stay"} tired next turn.`]),
     ...(v.crosses.length === 0 ? [] : [`What is left of ${named(v.crosses)} joins the hunt.`]),
     ...(v.bitten.length === 0 ? [] : [`${andList(v.bitten.map((b) => `${v.kin.find((k) => k.uid === b.foe)?.name ?? "A kin"} ${b.foe} bites ${b.n} power and ${b.n} toughness out of ${named([b.follower])}`))}, for good.`]),
     ...bossSaid(v, named),

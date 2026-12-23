@@ -577,8 +577,6 @@ export class Company {
   private hung: { readonly n: number; readonly hard: number; readonly t: number; readonly off: number } | null = null;
   /** Where the picture on the leaf begins and ends across the page: they come from behind its border. */
   sides: readonly [number, number] = [36, 1692];
-  /** And how far under their feet it ends, px. */
-  under = 18;
   /** How high one stands that the page has not laid out yet (table.tsx `layoutOf`). */
   private tallAs(foe: string, feet: number): number {
     const [before, behind] = reachOf(foe);
@@ -920,12 +918,14 @@ export class Company {
   }
   /** Off to where the next shell is, and back in it. */
   private putsOn(a: Actor, foe: string, cast: boolean, t: number): void {
-    const hero = this.actors.get(HERO), waits = cast ? undefined : this.waiting(), there = cast && hero !== undefined ? this.castsOf(hero).lies - a.x : waits !== undefined ? AWAY.x * a.y : 900;
+    // The one in front of her, if it still stands, is the one he takes.
+    const hers = stillHers(this.upright) ? this.upright : this.lying;
+    const hero = this.actors.get(HERO), waits = cast ? undefined : this.waiting(), there = cast && hero !== undefined ? this.castsOf(hero)[hers.before ? "stands" : "lies"] - a.x : waits !== undefined ? AWAY.x * a.y : 900;
     // He runs to where it stands, and comes forward in it.
     if (waits !== undefined) this.later.push({ t: t + 380, then: () => { waits.gone = true; } });
     if (!this.still) this.husk(a).doing = { is: "leave", t, ms: cast ? 300 : 340, to: there };
     this.changes(a, foe);
-    if (cast) this.lying.taken = t + 280;
+    if (cast) hers.taken = t + 280;
     if (!this.still) a.doing = { is: "enter", t: t + (cast ? 290 : 380), ms: cast ? 460 : 420, how: "back", far: there };
   }
 
@@ -1284,7 +1284,7 @@ export class Company {
     this.count += 1;
     const lying = this.bursts.filter((x) => x.lies === true);
     if (lying.length > 14) this.bursts.splice(this.bursts.indexOf(lying[0]!), 1);
-    const her = this.actors.get(HERO), room = b.floor === undefined || her === undefined ? {} : { room: { left: this.sides[0], right: this.sides[1], foot: her.y + this.over + this.under, deep: her.tall * 0.062 } };
+    const her = this.actors.get(HERO), room = b.floor === undefined || her === undefined ? {} : { room: { left: this.sides[0], right: this.sides[1], foot: her.y + this.over, deep: her.tall * 0.062 } };
     const red = b.red ?? (b.of === "cast/stand" ? this.lying.red : b.of?.startsWith("hero/") === true ? this.redness(b.t) : 0);
     this.bursts.push({ ...b, ...room, seed: this.count, ...(red > 0 ? { red } : {}), ...(b.kind === "chips" || b.kind === "limb" || b.kind === "claw" || b.kind === "gauntlet" ? { lies: true } : {}) });
   }

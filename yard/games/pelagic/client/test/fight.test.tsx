@@ -43,7 +43,7 @@ import type { Model, PgObs, Shape } from "../shape.tsx";
 import { CONTROL, DROP, FIG, KEY, THING, VALUE, ZONE, mechOf, readKey } from "../shape.tsx";
 import { foeIntent, foesInOrder, isHunter, layoutFor } from "../table.tsx";
 import { NO_DRAFT } from "../turn.tsx";
-import { afterInks, overLimit } from "./held.ts";
+import { afterInks, handOf, overLimit } from "./held.ts";
 import type { EnemyView } from "../../../../packages/core/src/index.ts";
 
 type State = Shape["state"];
@@ -517,6 +517,38 @@ describe("a trick that takes a source of hers", () => {
   });
 });
 
+describe("the empty places over her cup (a stranger laid nothing and did not know why, 2026-12-23)", () => {
+  const laysOne = (s: State): ActionKey | undefined => engine.legal(engine.observe(s)).find((l) => (l.key as string).startsWith("play:"))?.key;
+  it("are as many as the engine still lets her lay, on every turn, and a source that finds none says why", () => {
+    const most: number[][] = [];
+    for (const keepsakes of [[], ["cairn"]]) {
+      let s: State = { inner: new Water({ hunt: "a1-shark", first: "dealt", keepsakes }).state, draft: NO_DRAFT, spending: false };
+      const each: number[] = [];
+      for (let turn = 1; turn <= 4; turn++) {
+        // Nothing but sources in her hand, more than any turn takes: each play is one laid, until the engine takes no more.
+        const row = [handOf(s, ["source-glow", "source-drift", "source-heat", "source-glow", "source-drift"].map(idOf))];
+        for (let key = laysOne(row[0]!); key !== undefined; key = laysOne(row.at(-1)!)) row.push(stepped(row.at(-1)!, key));
+        const n = row.length - 1;
+        each.push(n);
+        for (const [laid, now] of row.entries())
+          for (const box of [boxOf(1440, 900, "desk"), boxOf(844, 390, "phone")]) {
+            const at = `turn ${turn}, ${laid} laid, ${box.form}, ${keepsakes.join()}`;
+            const { html } = drawn(now, box, true);
+            expect([...html.matchAll(/data-source-room=/g)].length, at).toBe(n - laid);
+            const cards = html.split('data-hand-card="').slice(1);
+            expect(cards.length, at).toBe(5 - laid);
+            for (const c of cards) expect(c.includes("You have laid this turn&#x27;s."), at).toBe(laid === n);
+          }
+        // Every other turn ends with none laid.
+        const from = turn % 2 === 0 ? s : row.at(-1)!;
+        s = stepped(from, engine.observe(from).turn!.end.key);
+      }
+      most.push(each);
+    }
+    expect(most).toEqual([[2, 1, 1, 1], [3, 2, 2, 2]]);
+  });
+});
+
 describe("what the page says of a card it will not play, and of the page's own words (Pelagic's screen, 2026-12-22)", () => {
   const start = firstFight();
   const spending = stepped(overLimit(engine, start), KEY.spendOpen);
@@ -568,5 +600,21 @@ describe("what the page says of a card it will not play, and of the page's own w
     const done = structuredClone(afterInks(start, 1).inner) as unknown as { screen: { enc: { mech: { fall: { ledger: { turn: { inked: number } } } } } } };
     done.screen.enc.mech.fall.ledger.turn.inked = 1;
     expect(ink({ ...start, inner: done as unknown as State["inner"] })).toContain("she has inked this turn");
+  });
+
+  it("says how many an ink has that takes more than one, before a card is given and while it waits", () => {
+    // Regression (a stranger's play, 2026-12-23): one card given and Heat pressed, "nothing happened": it wanted two, and nothing said that it still waited.
+    const count = (html: string): string | null => /data-ink-count="([^"]*)"/.exec(html)?.[1] ?? null;
+    const region = (html: string): string => /<div[^>]*data-region="ink"[^>]*>/.exec(html)?.[0] ?? "";
+    for (const box of [boxOf(1728, 934, "desk"), boxOf(844, 390, "phone")]) {
+      expect(count(drawn(afterInks(start, 0), box).html), "one card is enough").toBe(null);
+      const s = afterInks(start, 1);
+      expect(count(drawn(s, box).html)).toBe("0/2");
+      const store = storeOf(s);
+      store.send({ kind: "local", msg: { t: "arms", arms: [{ card: mechOf(engine.observe(s))!.fall.hand[0]!.card }] } });
+      const html = drawnWith(store, box);
+      expect(count(html)).toBe("1/2");
+      expect(region(html)).toMatch(/data-ink="waits"[^>]*role="button"[^>]*Ink: 1 of 2 cards/);
+    }
   });
 });

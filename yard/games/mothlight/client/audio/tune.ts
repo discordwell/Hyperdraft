@@ -83,9 +83,9 @@ type Place = {
 };
 /** Each act's tune further off, wetter and darker than the last. */
 export const PLACES: Readonly<Record<1 | 2 | 3, Place>> = {
-  1: { glass: -8, rim: -29, rope: -11, drops: -20, taut: -12, ring: 3.6, room: 3.4, dark: 2400, wet: -9, top: 5200 },
-  2: { glass: -10, rim: -25, rope: -11, drops: -20, taut: -10, ring: 4.2, room: 5, dark: 1500, wet: -3, top: 3000 },
-  3: { glass: -9, rim: -28, rope: -8, drops: -21, taut: -9, ring: 5, room: 5.5, dark: 1600, wet: -5, top: 3800 },
+  1: { glass: -8, rim: -29, rope: -11, drops: -20, taut: -7, ring: 3.6, room: 3.4, dark: 2400, wet: -9, top: 5200 },
+  2: { glass: -10, rim: -25, rope: -11, drops: -20, taut: -5.5, ring: 4.2, room: 5, dark: 1500, wet: -3, top: 3000 },
+  3: { glass: -9, rim: -28, rope: -8, drops: -21, taut: -6.5, ring: 5, room: 5.5, dark: 1600, wet: -5, top: 3800 },
 };
 
 /** Struck glass with nothing in it that beats: its parts are the note's own octave and twelfth, and the felt takes the edge off. */
@@ -127,7 +127,7 @@ export function rim(ctx: BaseAudioContext, to: AudioNode, f: number, at: number,
 /** A round of an act's tune, begun `from` beats into it. */
 async function tune(ctx: BaseAudioContext, act: 1 | 2 | 3, from: number): Promise<void> {
   const place = PLACES[act], { wet, ring } = place, score = SCORES[act];
-  const d = new Desk(ctx, 100 + act, TUNE, { gain: 1.5, room: place.room, dark: place.dark, top: place.top });
+  const d = new Desk(ctx, 100 + act, TUNE, { gain: 0.6, room: place.room, dark: place.dark, top: place.top });
   await d.rest();
   /** When beat `b` of the score comes, s; no hand lands twice alike. */
   const when = (b: number, by: number): number => ((b - from + BEATS) % BEATS) * BEAT + 0.04 + d.between(0, by);
@@ -151,7 +151,7 @@ async function tune(ctx: BaseAudioContext, act: 1 | 2 | 3, from: number): Promis
   for (const [b, n, g = 0] of score.rope) d.play(await once(`rope ${n}`, () => soft(plucked(ctx, d.rng, hz(n), 4.2, 0.1), 0.012)), when(b, 0.04), quay, g);
   const line = d.filter("lowpass", 900, 0.6);
   line.connect(d.place({ gain: place.taut, pan: 0.06, wet: wet - 6 }));
-  for (let b = 0; b < BEATS; b += 4) for (const [k, n, g = 0] of TAUT[act]) d.play(await once(`taut ${n}`, () => soft(plucked(ctx, d.rng, hz(n), 0.62, 0.32), 0.004)), when(b + k, 0.015), line, g);
+  for (let b = 0; b < BEATS; b += 4) for (const [k, n, g = 0] of TAUT[act]) d.play(await once(`taut ${n}`, () => soft(plucked(ctx, d.rng, hz(n), 0.62, 0.32), 0.004)), when(b + k, 0.015), line, g + [0, -1.5, -3, -5][(b / 4) % 4]!);
   if (act === 2) {
     const nave = d.place({ gain: -27, pan: -0.2, wet: 0 });
     for (const [b, n] of [[3, "D3"], [3.3, "A3"], [19, "D3"], [19.3, "A3"], [35, "D3"], [35.3, "A3"], [51, "D3"], [51.3, "A3"]] as const) voices(d, nave, hz(n), when(b, 0.05), 10, 0, 0.2);

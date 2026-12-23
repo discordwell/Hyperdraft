@@ -10,23 +10,23 @@ import { game } from "../content/index.ts";
 import { T, terms } from "../wiki/terms.ts";
 
 const file = shellAskFile(game, "delve", "Delve!", terms);
-const words = (id: string): string => file.pages.find((p) => p.id === `t:${id}`)!.text;
+const words = (id: string): string => file.pages.find((p) => p.id === (id.includes(":") ? id : `t:${id}`))!.text;
 /** The cards and keepsakes whose own words match, by name. */
 const saying = (re: RegExp): string[] => file.pages.filter((p) => (p.kind === "card" || p.kind === "trophy") && re.test(p.text)).map((p) => p.title);
 
 describe("a page that states a limit", () => {
   it.each([
-    [T.guard, /Guard lasts to your next turn/],
-    [T.metal, /(?:from|in) any seam/],
-    [T.seam, /(?:from|in) any seam/],
-    [T.seam, /digs where it lies|all the ore left in any seam|leaves the face open/],
-    [T.face, /from any seam/],
-    [T.face, /digs where it lies|all the ore left in any seam|leaves the face open/],
+    [T.guard, /Keep half your Guard/],
+    [T.metal, /of any ore|[Aa]ll the ore that is left/],
+    [T.seam, /of any ore|[Aa]ll the ore that is left/],
+    [T.seam, /digs where it lies|[Aa]ll the ore that is left/],
+    [T.face, /of any ore/],
+    [T.face, /digs where it lies|[Aa]ll the ore that is left/],
     [T.metal, /past the metal of the ore you pay/],
     [T.forge, /past the metal of the ore you pay|next raise costs no ore/],
-    [T.reach, /every hit meets your walls first/],
+    [T.reach, /behind your walls|No hit passes/],
     [T.work, /left in your hand stay/],
-    [T.mend, /\b[Mm]end \d+ health/],
+    ["u:run.healing", /\b[Hh]eals? (?:\d+|last turn)/],
   ] as const)("%s names what its words %s", (term, re) => {
     const names = saying(re);
     expect(names.length).toBeGreaterThan(0);

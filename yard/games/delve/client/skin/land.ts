@@ -7,8 +7,9 @@ import { cavern, mouthOf, ray, under, underOn } from "./under.ts";
 import { Raster, noise } from "./voxels.ts";
 
 export const BLOCK = 12;
-export function land(w: number, h: number, foot = 0) {
-  return new Raster(w, h, { x: Math.floor(w/2), y: foot, cell: BLOCK });
+/** `middle`: the texel across that the ground is told from. */
+export function land(w: number, h: number, foot = 0, middle = Math.floor(w/2)) {
+  return new Raster(w, h, { x: middle, y: foot, cell: BLOCK });
 }
 
 // Find the block at a projected point on the floor. The inclines are

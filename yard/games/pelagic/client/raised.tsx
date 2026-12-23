@@ -1,187 +1,76 @@
-// Her hand under the pointer: the card pointed at comes up out of the sand whole and larger, and those beside it are pushed
-// aside in it (asked for by the owner, 2026-12-23, of every game: "how cards display in the hand"). What answers the
-// pointer is each card's place in the row, wherever the card itself is drawn, so along the hand there is no gap and none
-// is skipped, there and back; and while cards are drawn and played the one under the pointer stays under it.
-//
-// The arithmetic is the yard's (ui/hand: use-row.ts keeps the row, raise.ts raises a card of it), and its Hand.tsx still
-// draws the row, takes every press and carries. Here is what stands between them: the row as it is kept, what is drawn
-// aside in it, and the card that is up. A finger reads a card in the yard's own look, and a phone's hand is not in here.
+// A card of her hand that is up, on a desk (asked for by the owner, 2026-12-23, of every game: "how cards display in the
+// hand"). The yard's hand (ui/hand/Hand.tsx) says which and where, stands the others aside, and takes the pointer; it is
+// drawn here: whole, come up out of the sand, which runs off its foot. The sand the others stand in is ground.tsx's.
 
-import type { CSSProperties, ReactNode } from "react";
-import { memo, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
-import { useInputKind } from "../../../packages/shell/src/app/input.ts";
+import type { CSSProperties } from "react";
+import { useLayoutEffect } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
-import { designPoint, drags } from "../../../packages/shell/src/ui/drag.ts";
-import type { HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
-import { at as placed } from "../../../packages/shell/src/ui/place.ts";
-import { useHandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import type { CardState } from "../../../packages/shell/src/ui/hand/Hand.tsx";
-import { NarrowFace } from "../../../packages/shell/src/ui/hand/NarrowFace.tsx";
+import { placeLook } from "../../../packages/shell/src/ui/hand/Hand.tsx";
+import type { HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
 import type { HandCard as OneCard } from "../../../packages/shell/src/ui/hand/plays.ts";
-import { plays } from "../../../packages/shell/src/ui/hand/plays.ts";
-import type { Raised as Up } from "../../../packages/shell/src/ui/hand/raise.ts";
-import { answering, raise, roofOf } from "../../../packages/shell/src/ui/hand/raise.ts";
-import type { Room, Strip } from "../../../packages/shell/src/ui/hand/row.ts";
-import { standAside } from "../../../packages/shell/src/ui/hand/row.ts";
-import { moved, useRow } from "../../../packages/shell/src/ui/hand/use-row.ts";
-import { Askew, Heaps, Hollows, LEAN_MS, bedOf, grainsOf, riseOf } from "./ground.tsx";
-import { Names, PhoneFaces } from "./hand.tsx";
-import { SPARED } from "./shape.tsx";
-import { HAND_WORDS, raisedSize, wordsAt } from "./table.tsx";
+import { at } from "../../../packages/shell/src/ui/place.ts";
+import { bedOf, grainsOf } from "./ground.tsx";
+import { HAND_WORDS } from "./table.tsx";
 
-/** How far over the row's foot the raised card's foot stands: clear of the heap at it (ground.tsx `HEAP`). */
+/** How far over the row's foot its own foot stands, in px, clear of the heap it stood in: a card picked up the yard's hand lifts so far itself. */
 const CLEAR = 10;
-/** How long the cards beside it take to go aside and to come back, in ms: the time their heaps take. */
-const ASIDE_MS = 180;
+/** How far over the row's edge a card in it may reach, by its height in the sand and its corner as it leans, in px. */
+const OVER_ROW = 6;
 
-/** The hand as it stands now, in px of its row but for `card`, which is the page's. */
-type Reading = {
-  /** Each place, kept under the pointer. */
-  readonly spots: readonly HandSpot[];
-  /** How far each card stands aside (left is less than 0). */
-  readonly by: readonly number[];
-  /** Where each answers the pointer. */
-  readonly hits: readonly Strip[];
-  /** The card that is up, and where. */
-  readonly card: { readonly uid: number; readonly rect: Rect } | null;
-};
-
-/** The raised card and those aside for it; in a window with no room for that it stands no narrower than `least`, and the others show less. */
-export function raisedIn(spots: readonly HandSpot[], at: number, size: { readonly w: number; readonly h: number; readonly least: number }, room: Room, opts: { readonly top: number; readonly pointer?: number | undefined }): Up {
-  const up = raise(spots, at, size, room, { lift: CLEAR, ...opts });
-  const own = spots[at]!, foot = own.y + own.h - CLEAR;
-  const h = Math.min(foot - opts.top, (size.h * size.least) / size.w), w = (size.w * h) / size.h;
-  if (h < own.h || w <= up.rect.w) return up;
-  // The cards on both sides show less by the same share, and it stands over all of its place.
-  const x = Math.max(own.x + own.w - w, Math.min(own.x, room.left + ((room.right - room.left - w) * at) / (spots.length - 1)));
-  return { rect: { x, y: foot - h, w, h }, by: standAside(spots, at, { x, w }, room) };
-}
-
-const dragged = (): boolean => drags.get()?.from === "hand";
-/** The card of the hand at an element, by its uid. */
-const cardAt = (el: EventTarget | null): number | null => {
-  const uid = el instanceof Element ? el.closest<HTMLElement>("[data-hand-card]")?.dataset["handCard"] : undefined;
-  return uid === undefined ? null : Number(uid);
-};
-
-/** `slots`: the hand laid out anew (table.tsx `slotsOf`), with a place more than there are cards for one on its way. `over`: what stands over the hand that a raised card is to stay under. */
-function useReading(o: { readonly uids: readonly number[]; readonly slots: readonly HandSpot[]; readonly hand: Rect; readonly over: readonly Rect[]; readonly phone: boolean }): Reading {
-  const { uids, slots, hand, phone } = o;
-  const room: Room = { left: 0, right: hand.w };
-  const size = raisedSize(hand, slots);
-  // One width for a window: with another the yard lays the row anew, whatever the pointer is on.
-  const row = useRow(uids, slots, { room, wide: size.least });
-  const input = useInputKind();
-  const carried = useSyncExternalStore(drags.subscribe, dragged, dragged);
-  const byKeys = useHandNow((n) => (n === null || n.by === "drag" ? null : n.uid));
-  const latest = useRef({ row, x: hand.x });
-  latest.current = { row, x: hand.x };
-  useEffect(() => {
-    if (phone) return undefined;
-    const goes = (e: PointerEvent): void => {
-      const { row: r, x } = latest.current;
-      if (e.pointerType !== "mouse" || !moved(e)) return;
-      const uid = dragged() ? null : cardAt(e.target);
-      if (uid !== null) return r.reads(uid, designPoint(e.clientX, e.clientY).x - x);
-      if (r.on !== null) r.left(dragged());
-    };
-    const gone = (e: PointerEvent): void => void (e.relatedTarget === null && latest.current.row.on !== null && latest.current.row.left());
-    window.addEventListener("pointermove", goes, { capture: true, passive: true });
-    window.addEventListener("pointerout", gone, { capture: true, passive: true });
+/**
+ * While a card is up, the box that explains it lies on no card of the row, however tall it is: it stands on the row's upper
+ * edge beside the one that is up. The lead, 2026-12-23: The Shoal Turns' lay over three neighbours, prices and names too.
+ * Between the row and the water's numbers there is not always room for it, so those give way: it goes to the side where it
+ * hides the least of them (Tip.tsx `placeSparing`, which weighs Maren's group first, for she is the first in the water).
+ */
+function useNumbersGiveWay(): void {
+  useLayoutEffect(() => {
+    const numbers = [...document.querySelectorAll<HTMLElement>('[data-region="water"] [data-tip-clear]')];
+    for (const { dataset } of numbers) {
+      delete dataset["tipClear"];
+      dataset["tipSpare"] = "numbers";
+    }
     return () => {
-      window.removeEventListener("pointermove", goes, true);
-      window.removeEventListener("pointerout", gone, true);
+      for (const { dataset } of numbers) {
+        delete dataset["tipSpare"];
+        dataset["tipClear"] = "";
+      }
     };
-  }, [phone]);
-
-  const { spots, off = 0 } = row.row;
-  const none = spots.map(() => 0);
-  if (phone) return { spots: slots, by: none, hits: slots, card: null };
-  const uid = carried || input === "touch" ? null : input === "keys" ? byKeys : row.on;
-  const at = uid === null ? -1 : uids.indexOf(uid);
-  const up = at < 0 ? null : raisedIn(spots, at, size, room, { top: roofOf(o.over, hand), pointer: input === "keys" ? undefined : (row.x ?? undefined) });
-  return {
-    spots,
-    by: up?.by ?? none,
-    hits: answering(spots, { y: row.line, by: off }, null),
-    card: up === null ? null : { uid: uid!, rect: { x: Math.round(hand.x + up.rect.x), y: Math.round(hand.y + up.rect.y), w: Math.round(up.rect.w), h: Math.round(up.rect.h) } },
-  };
+  }, []);
 }
 
 /**
- * The row as it is drawn: each card aside for the one that is up, which itself has left it. A card lets the pointer
- * through but for a strip over its place, which stands there however far aside the card is drawn: so it is still the card
- * that is pressed and heard (the shell's audio/touch.ts, app/App.tsx `replayThing`), and nothing that moves takes the
- * pointer from it. `rises`: how far over the row each stands, for its place reaches down to the row's foot all the same.
+ * The marked words of a card in the row take no pointer: they are drawn anew as the card comes up, and the browser then
+ * tells of no leaving one that is gone, so the box of a card left long ago opened over the next (2026-12-23, seen by
+ * explains.browser.ts). Those of the card that is up answer in their place.
  */
-function Places(props: { readonly uids: readonly number[]; readonly reading: Reading; readonly rises: readonly number[]; readonly pace: number }) {
-  const { uids, reading, rises, pace } = props;
-  // All that changes as the pointer goes along the row, and each value where it is used: one that is handed down (`--by`) had every part of every card styled anew.
-  const each = uids.flatMap((uid, i) => {
-    const [s, hit, by, foot] = [reading.spots[i], reading.hits[i], Math.round(reading.by[i] ?? 0), -(rises[i] ?? 0) - 4];
-    const card = `[data-hand-card='${uid}']`;
-    return s === undefined || hit === undefined ? [] : [`${card} > button > * { translate: ${by}px 0; }\n${card} .card::after { left: ${hit.x - s.x}px; width: ${hit.w}px; bottom: ${foot}px; translate: ${-by}px 0; transform-origin: ${s.w / 2 - hit.x + s.x}px 50%; }\n${card}[data-up] .card::after { bottom: ${foot - 12}px; }`];
-  });
-  const up = reading.card;
-  return (
-    <>
-      <Standing pace={pace} />
-      <style>{`${each.join("\n")}
-${up === null ? "" : `[data-hand-card='${up.uid}'] > button { outline: none !important; }\n[data-hand-card='${up.uid}'] > button > * { opacity: 0; }
-[data-region="rise-hint"] { opacity: 0; }
-[data-hand]:has([data-hand-card='${up.uid}'][data-up]) [data-where-it-goes] { top: ${up.rect.y - 30}px !important; }`}`}</style>
-    </>
-  );
-}
+const ROW_WORDS = "[data-hand-card] [data-aside] [data-keyword] { pointer-events: none; }";
+/** What stands on the page as long as the hand does. The grains' run is here and not with the card that comes up: keyframes that come or go have all that moves on the page styled anew. */
+export const ROW_SHEET = `${ROW_WORDS}
+@keyframes pg-grain { 0%, 22% { opacity: 0; transform: none; } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--gx), var(--gy)); } }`;
 
-/** What of it never changes, in a sheet of its own: a sheet that changes has everything it is about styled anew, and one with keyframes all that moves on the page. */
-const Standing = memo(function Standing(props: { readonly pace: number }) {
-  const aside = `translate ${ASIDE_MS * props.pace}ms cubic-bezier(.2, .7, .2, 1)`;
-  return (
-    <style>{`[data-hand-card], [data-hand-card] > button, [data-hand-card] .card, [data-hand-card] .card * { pointer-events: none !important; }
-[data-hand-card] > button > * { transition: ${aside}; }
-[data-hand-card] .card::after { content: ""; position: absolute; pointer-events: auto; top: -4px; rotate: calc(-1 * var(--leans, 0deg)); transition: ${aside}, rotate ${LEAN_MS}ms ease-out; }
-@keyframes pg-grain { 0%, 22% { opacity: 0; transform: none; } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--gx), var(--gy)); } }`}</style>
-  );
-});
-
-/** Whether a card can be played now, or can answer what is asked: as the yard's hand has it. */
-const canPlay = (c: OneCard): boolean => (c.answer !== undefined ? c.answer !== null : c.waits === true || plays(c));
-
-/** A desk's card too narrow for its words: the yard's narrow face, and its slash over the price of one that can't be played, which it leaves out for a game that draws its own. */
-export function Thin(props: { readonly card: OneCard; readonly spot: HandSpot; readonly on: CardState }) {
-  const { card: c, spot: s, on } = props;
-  return (
-    <>
-      <NarrowFace face={c.face} w={s.w} h={s.h} inSight={s.inSight} zone="hand" playable={on.playable} selected={on.up || on.picked} says={c.says} />
-      {c.over === undefined && c.answer === undefined && !on.playable && c.face.cost !== null && (
-        <svg data-cant-play="" aria-hidden="true" width={26} height={26} viewBox="0 0 24 24" style={{ position: "absolute", left: 5, top: 5, pointerEvents: "none", overflow: "visible", zIndex: 1 }}>
-          <line x1={3} y1={21} x2={21} y2={3} style={{ stroke: "var(--hot)", strokeWidth: 3.5, strokeLinecap: "round" }} />
-        </svg>
-      )}
-    </>
-  );
-}
-
-/**
- * The card that is up: whole, its words large. It grows out of its place and goes back into it by the yard's own hand
- * (ui/hand/moves.ts), which knows it by `data-peek`; the sand it stood in runs off its foot. It takes no pointer: a press
- * is its place's, and the water behind it is the water.
- */
-function Raised(props: { readonly card: OneCard; readonly rect: Rect; readonly up: boolean; readonly playable: boolean; readonly backdrop: string; readonly pace: number }) {
-  const { card, rect, pace } = props;
-  const keys = useInputKind() === "keys";
+/** `rect`: where it stands on the page; `row`: where the hand does. Drawn with a key of its card, in the yard's own box for it. */
+function Raised(props: { readonly card: OneCard; readonly on: CardState; readonly rect: Rect; readonly row: Rect; readonly backdrop: string; readonly pace: number }) {
+  const { card, on, rect, row, pace } = props;
   const { heap, lit } = bedOf(props.backdrop);
+  useNumbersGiveWay();
+  const over = on.up ? 0 : CLEAR;
+  /** A part of the page its words stand clear of, from this box. */
+  const clear = (r: Rect) => <span data-tip-clear="" aria-hidden="true" style={at({ ...r, x: r.x - rect.x, y: r.y - rect.y + over })} />;
   return (
     <>
-      <div data-peek="" data-peek-of={card.uid} data-raised={card.uid} aria-hidden="true" style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex: "calc(var(--z-live) + 2)", pointerEvents: "none", filter: "drop-shadow(0 6px 10px var(--ink))", ...(keys ? { outline: "3px solid var(--focus)", outlineOffset: 2, borderRadius: 11 } : {}) }}>
-        <Card face={{ ...card.face, uid: -1 }} w={rect.w} h={rect.h} zone="peek" playable={props.playable} selected={props.up} kindWord={false} textLeast={HAND_WORDS} nameLeast={HAND_WORDS} wordsFirst />
+      <style>{`[data-raised="${card.uid}"] { margin-top: ${-over}px; }
+[data-hand-card="${card.uid}"] [data-lean], [data-region="rise-hint"] { opacity: 0; }`}</style>
+      <div style={{ filter: "drop-shadow(0 6px 10px var(--ink))" }}>
+        <Card face={{ ...card.face, uid: -1 }} w={rect.w} h={rect.h} zone="peek" playable={on.playable} selected={on.up || on.picked} kindWord={false} textLeast={HAND_WORDS} nameLeast={HAND_WORDS} wordsFirst />
       </div>
-      {/* Its words stand clear of where it comes to stand: a tooltip that opened while it still grew lay on its name and its price. */}
-      <span data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, pointerEvents: "none" }} />
+      {clear({ ...row, y: row.y - OVER_ROW })}
+      {/* Beside it, and not over it. */}
+      {clear({ x: rect.x, y: 0, w: rect.w, h: rect.y })}
       {pace > 0 && (
-        <div aria-hidden="true" data-grains="" style={{ position: "absolute", left: rect.x, top: rect.y + rect.h - 5, width: rect.w, height: 0, zIndex: "calc(var(--z-live) + 2)", pointerEvents: "none" }}>
+        <div data-grains="" style={{ position: "absolute", left: 0, top: rect.h - 5, width: rect.w, height: 0, pointerEvents: "none" }}>
           {grainsOf(card.uid).map((g, i) => (
             <i key={i} style={{ position: "absolute", left: `${g.x * 100}%`, top: 0, width: g.r, height: g.r * 0.8, borderRadius: "50%", background: g.lit ? lit : heap, "--gx": `${g.dx}px`, "--gy": `${g.dy}px`, opacity: 0, animation: `pg-grain ${g.ms * pace}ms ${g.late * pace}ms cubic-bezier(.4, 0, .9, .7)` } as CSSProperties} />
           ))}
@@ -191,59 +80,16 @@ function Raised(props: { readonly card: OneCard; readonly rect: Rect; readonly u
   );
 }
 
-/**
- * Her row in the sand and what stands on it. The pointer is read here, so as it goes along the row this is drawn anew and
- * the hunt's page is not; nor is the yard's hand, whose cards stand as they did.
- */
-export function InSand(props: {
-  readonly cards: readonly OneCard[];
-  /** The row laid anew (table.tsx `slotsOf`), with a place more than there are cards for one on its way. */
-  readonly laid: readonly HandSpot[];
-  /** How far each card stands out of the row. */
-  readonly rises: readonly number[];
-  readonly hand: Rect;
-  readonly phone: boolean;
-  readonly askew: boolean;
-  /** What stands over the hand that a raised card is to stay under. */
-  readonly over: readonly Rect[];
-  readonly up: number | null;
-  readonly backdrop: string;
-  readonly pace: number;
-  /** The yard's hand with each card at its spot; `thin`: those with no room for their words. */
-  readonly draw: (spots: readonly HandSpot[], thin: ReadonlySet<number>) => ReactNode;
-  /** What stands on the cards or beside them, by where each place is seen on the page now. */
-  readonly beside: (seen: (i: number) => Rect | undefined) => ReactNode;
-}) {
-  const { cards, laid, rises, hand, phone, askew, backdrop, pace, draw } = props;
-  const uids = cards.map((c) => c.uid);
-  const reading = useReading({ uids, slots: laid, hand, over: props.over, phone });
-  const { spots, by, card } = reading;
-  const drawn = useMemo(
-    // A desk's card is read where it comes up: the yard's own look, which a narrow place opens, stays shut there.
-    () => draw(spots.map((s, i) => ({ ...s, y: s.y - (rises[i] ?? 0), ...(phone ? {} : { narrow: false }) })), new Set(phone ? [] : cards.flatMap((c, i) => (spots[i]?.narrow === true ? [c.uid] : [])))),
-    [draw, spots],
-  );
-  const seen = (i: number): Rect | undefined => {
-    const s = spots[i];
-    if (s === undefined) return undefined;
-    return card !== null && card.uid === uids[i] ? card.rect : { x: hand.x + s.x + (by[i] ?? 0), y: hand.y + s.y - (rises[i] ?? 0), w: s.w, h: s.h };
-  };
-  // Where each lies in the ground, and lay before it was picked up.
-  const lain = !askew ? [] : cards.flatMap(({ uid }, i) => { const s = spots[i]; return s === undefined ? [] : [{ uid, rect: { x: hand.x + s.x + (by[i] ?? 0), y: hand.y + s.y - riseOf(uid, phone), w: s.w, h: s.h } }]; });
-  const read = cards.find((c) => c.uid === card?.uid);
-  const [first] = spots;
+/** The card a desk's hand has up, for its `look`: in its place among the others, or, under a finger that goes along them, over the row. */
+export const raisedLook = (o: { readonly spots: readonly HandSpot[]; readonly cards: readonly OneCard[]; readonly size: { readonly w: number; readonly h: number }; readonly row: Rect; readonly stage: Rect; readonly backdrop: string; readonly pace: number }) => (card: OneCard, on: CardState, _: () => void, place: Rect | null) => {
+  const { row, stage } = o;
+  if (place !== null) return <Raised key={card.uid} card={card} on={on} rect={place} row={row} backdrop={o.backdrop} pace={o.pace} />;
+  const spot = o.spots[o.cards.findIndex((c) => c.uid === card.uid)];
+  if (spot === undefined) return null;
+  const rect = placeLook({ ...spot, x: row.x + spot.x, y: row.y + spot.y }, o.size, { x: row.x, y: stage.y, w: row.w, h: row.y + row.h - stage.y }, row.y - 8, []);
   return (
-    <>
-      <Hollows backdrop={backdrop} cards={lain} pace={pace} />
-      {/* No card of words lies over the other cards either, where there is any other place for it. */}
-      {cards.map((c, i) => { const r = seen(i); return r === undefined ? null : <span key={c.uid} {...SPARED} aria-hidden="true" style={placed(r, { pointerEvents: "none" })} />; })}
-      {drawn}
-      {!phone && <Places uids={uids} reading={reading} rises={rises} pace={pace} />}
-      {card !== null && read !== undefined && <Raised key={read.uid} card={read} rect={card.rect} up={props.up === read.uid || read.picked === true} playable={canPlay(read)} backdrop={backdrop} pace={pace} />}
-      <Heaps backdrop={backdrop} cards={phone ? [] : lain} pace={pace} />
-      {first !== undefined && (phone ? <PhoneFaces w={first.w} /> : <Names w={first.w} least={wordsAt(first)} />)}
-      {askew && <Askew uids={cards.filter((c) => c.picked !== true).map((c) => c.uid)} />}
-      {props.beside(seen)}
-    </>
+    <div data-peek="" data-peek-of={card.uid} aria-hidden="true" style={{ ...at(rect), zIndex: "calc(var(--z-live) + 2)", pointerEvents: "none" }}>
+      <Raised card={card} on={on} rect={rect} row={row} backdrop={o.backdrop} pace={0} />
+    </div>
   );
-}
+};

@@ -76,8 +76,7 @@ const read = (sel: string): Promise<readonly Seen[]> =>
         }
       }
       const [price, numbers] = [card.querySelector("[data-cost]")?.getBoundingClientRect(), card.querySelector("[data-body]")?.getBoundingClientRect()];
-      // A narrow face has its picture over them, and says them again at its foot.
-      if (price !== undefined && numbers !== undefined && card.dataset["cardSpine"] === undefined && price.right > numbers.left - 1 && price.bottom > numbers.top && numbers.bottom > price.top) wrong.push(`its cost and its numbers ${Math.round(numbers.left - price.right)} px apart`);
+      if (price !== undefined && numbers !== undefined && price.right > numbers.left - 1 && price.bottom > numbers.top && numbers.bottom > price.top) wrong.push(`its cost and its numbers ${Math.round(numbers.left - price.right)} px apart`);
       const text = card.querySelector<HTMLElement>("[data-fit-text]");
       const art = card.querySelector<HTMLElement>(".card-window");
       return { card: card.getAttribute("data-card") ?? "", w: card.offsetWidth, h: card.offsetHeight, px, step: name?.getAttribute("data-fit-name") ?? "", words: text === null ? 0 : Number.parseFloat(getComputedStyle(text).fontSize), art: Math.round((100 * (art?.offsetHeight ?? 0)) / card.offsetHeight), wrong };
