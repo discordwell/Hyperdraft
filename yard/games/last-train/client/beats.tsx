@@ -251,6 +251,8 @@ function lapsCar(told: readonly Beat[]): number | null {
 function lapsFoe(e: LtEvent, told: readonly Beat[], act: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At): number | null {
   const foe = actorOf(act, within, at);
   if (foe === null || foeWeight(foe.uid as number, at) === "boss" || told.some((b) => b.beat === "defeat" || b.beat === "card" || (b.beat === "scenery" && b.cue !== "next"))) return null;
+  // One who comes aboard is told no more of, and nobody else is, until he stands there.
+  if (told.some((b) => b.beat === "hold") && flat(act).some((x) => isTrain(x) && x.ev === "board")) return null;
   if (!told.some((b) => b.beat === "hit")) return LAPS_MS.gained;
   const all = flat(within.at(-1) ?? act);
   const next = all.slice(all.indexOf(e) + 1).find((x) => ["hit", "soak", "through", "status"].includes(x.e));

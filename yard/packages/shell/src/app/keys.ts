@@ -78,9 +78,15 @@ export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boo
     store.cancel();
     return true;
   }
-  // §6.10: during a replay the player did not start, keys only skip.
-  if (store.interceptsInput()) return false;
   if (pageTakenBy(store) !== null) return false;
+  // §6.10: during a replay the player did not start, keys only skip: a letter, a number or Enter, whatever it does in the
+  // player's own turn, hurries it as a press does. Regression (2026-12-23): only Space and Escape did.
+  if (store.interceptsInput()) {
+    if (e.ctrlKey || e.metaKey || (e.key.length > 1 && e.key !== "Enter")) return false;
+    store.skip();
+    e.preventDefault();
+    return true;
+  }
   // A card in the air is the pointer's: it is let go, or Escape puts it back (ui/drag.ts), and no key spends the turn
   // under it. Regression (a player's look, 2026-12-22): E ended the turn with a card still held over a foe.
   if (drags.get() !== null) return false;
