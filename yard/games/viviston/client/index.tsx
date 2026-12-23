@@ -13,6 +13,7 @@ import { FightPage, board } from "./fight.tsx";
 import { Handbook } from "./handbook/over.tsx";
 import { Over } from "./her-page.tsx";
 import { fresh, letGo, update } from "./local.ts";
+import { MOVE_CSS } from "./move/css.ts";
 import { AboardPage, ArmPage, FurtherPage, GraveyardPage, HomePage, PartsPage, PortPage, QuietPage, RoomPage, SeamPage, SignalPage, WrecksPage } from "./pages.tsx";
 import { behindOf, meetsLast } from "./say.ts";
 import { heard } from "./sound/heard.ts";
@@ -34,7 +35,7 @@ const fitted = (Of: View<Shape>): View<Shape> => (props) => {
 /** The game's own style sheet, put in once; and with the first page the pictures of the next ones are sent for. */
 function dress(): void {
   if (document.getElementById("hf-css") !== null) return;
-  document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS }));
+  document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS + MOVE_CSS }));
   listen();
   setTimeout(fetchAhead, 1500);
 }

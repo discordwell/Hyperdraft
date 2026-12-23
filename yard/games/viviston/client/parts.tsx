@@ -27,6 +27,7 @@ import type { Stand } from "./her-layer.tsx";
 import { Her, Tendon, placeOf, useTouch, within } from "./her-layer.tsx";
 import type { MarkName } from "./marks.tsx";
 import { Box, Face, Figure, Mark } from "./marks.tsx";
+import { useNumbers } from "./move/arrive.tsx";
 import type { Will } from "./point.ts";
 import { point, usePoint } from "./point.ts";
 import { Water } from "./water.tsx";
@@ -365,7 +366,7 @@ function Bar({ box, model, send, obs, goes }: Props & { readonly obs: Observatio
   const pointed = usePoint().will;
   const will = pointed ?? goes ?? null;
   const phone = isPhone(box);
-  const { purse } = model;
+  const purse = useNumbers(obs, model.purse);
   // Where there is room, a number has the place of what it becomes beside it, and nothing after it moves. The lights stand last: they alone grow by a word.
   const tight = !phone && box.size.w < 1600;
   return (
