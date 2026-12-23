@@ -4,7 +4,7 @@
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { say } from '../../audio';
-import { Controls, Hand, Painting, Pile, Place, Skull, Stat, Thing, usePlay, type Play } from '../../kit';
+import { Controls, Hand, Painting, Pile, Place, Skull, Stat, Thing, useArrival, usePlay, type Play } from '../../kit';
 import { TABLE } from '../../kit/acting';
 import { still } from '../../kit/motion';
 import type { BoardProps } from '../../module';
@@ -60,10 +60,12 @@ function heldOf(play: P, m: Metrics): Held | null {
   };
 }
 
-/** What the boats would be if you let go now: by the numbers the board came with, and past them by the server's preview. */
-function forecast(play: P, held: Held | null, shot: Shot | null): Map<string, number> {
-  const { board, aim, preview } = play;
-  const comes = shot ? (held && aim === 'place:shot' && shot.guards[held.id]) || shot : held?.target ? held.card.aims?.[held.target] : undefined;
+/** What the boats would be if you let go now: by the numbers the board came with, and past them by the server's preview. It holds
+ * until the hit. A torpedo does only what the move that answers it leaves of it: the one under the pointer, or the guard that has set out. */
+function forecast(play: P, held: Held | null, beat: DepthsBeat | null): Map<string, number> {
+  const { board, aim, preview } = play, answered = !!preview && preview.move.kind !== 'fire' && !(preview.board as DepthsBoard).shot;
+  const shot = answered ? null : board.shot, guard = shot && beat?.kind === 'guard' && beat.from !== shot.to ? shot.guards[beat.from!] ?? { hull_left: {} } : null;
+  const comes = guard ?? (shot ? (held && aim === 'place:shot' && shot.guards[held.id]) || shot : held?.target ? held.card.aims?.[held.target] : undefined);
   const then = new Map(Object.entries(comes?.hull_left ?? {}));
   if (preview) {
     for (const id of [...board.you.boats, ...board.foe.boats]) {
@@ -278,7 +280,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
     if (last) stage.current?.foresee([...last.foe.boats, ...last.you.hand].flatMap((id) => (last.cards[id]?.kind === 'boat' ? [hullOf(last.cards[id])] : [])));
   }, [last]);
 
-  const then = forecast(play, held, shot);
+  const then = forecast(play, held, beat);
   const may = risks(board, held, mark, shot, aim);
   const lie = useSpread(play, stage, boats, m, focus);
   /** Where what is held would come to: whoever listens there finds it at once. */
@@ -303,7 +305,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       style={{ '--s': `${s}px`, '--s0': `${s}px`, '--water': `${m.water}px`, '--hand': `${m.H - m.hand}px`, '--card': `${m.phone ? 104 : 158}px` } as CSSProperties}
     >
       <canvas ref={sea} className="dp-sea" aria-hidden />
-      <canvas ref={live} className="dp-sea" data-arriving="" aria-hidden />{/* the stage takes that away with its first whole picture */}
+      <canvas ref={live} className="dp-sea" data-arriving="" data-empty="" aria-hidden />{/* the stage takes that away with its first whole picture */}
 
       {DEPTHS.map((d) => {
         const top = d === 0 ? 40 : m.band[d] - m.pitch / 2;
@@ -419,7 +421,7 @@ function Boat({ b, m, stage, then, may, quiet, guards, finds, lensed, usable, lo
   finds: boolean;
   lensed: boolean; usable: boolean; look: boolean;
 }) {
-  const { bind, el, hold, open, table, preview } = usePlay<DepthsBoard>();
+  const { bind, el, hold, open, table, preview, lands } = usePlay<DepthsBoard>();
   const { id, card, who } = b;
   const mine = who === 'you';
   const w = b.grip;
@@ -437,7 +439,7 @@ function Boat({ b, m, stage, then, may, quiet, guards, finds, lensed, usable, lo
   const dark = !mine && !card.seen;
   const spot = !!hold && open(`thing:${id}`);
   const numbers = b.seen !== 'dark' && typeof card.left === 'number';
-  const changes = then !== undefined && then !== card.left;
+  const { now, then: will, went, came } = useArrival(card.left, then === undefined || then === card.left ? null : then, lands), changes = will !== null, comes = will ?? went;
   const lit = b.depth <= (table.board?.light ?? 0);
   const seen = mine ? preview?.change(`${id}.seen`)?.to : undefined; // what the move in the hand would make of it
   const sure = then ?? card.left ?? 0; // only what is worse than that is worth a word
@@ -453,9 +455,9 @@ function Boat({ b, m, stage, then, may, quiet, guards, finds, lensed, usable, lo
         {guards && <Guard unsure={!card.known} />}
         {!guards && perhaps && <Guard unsure={perhaps.open} />}
         {numbers && (
-          <span className="dp-hull" ref={bind(`stat:${id}.left`)}>
-            {changes && <><Plate is="hull" max={card.hull} was>{card.left}</Plate><To /></>}
-            <Plate is="hull" max={card.hull} then={changes}>{changes ? then : card.left}</Plate>
+          <span className="dp-hull" ref={bind(`stat:${id}.left`)} data-came={came ? '' : undefined} role="img" aria-label={`Hull ${now}${changes ? `, would be ${will}` : ''}`}>
+            <Plate is="hull" max={card.hull}>{now}</Plate>
+            {comes !== null && <><To /><Plate is="hull" max={card.hull} then={comes > 0 ? 'less' : 'none'} went={!changes}>{comes}</Plate></>}
             {perhaps && <><To /><Plate is="hull" maybe>{perhaps.left === 0 ? <Skull /> : perhaps.left ?? '?'}</Plate></>}
           </span>
         )}
@@ -541,7 +543,7 @@ function Foe() {
     <div className="dp-foe">
       <Pile of="foe.wreck" label="Their wrecks"><Wreck /></Pile>
       <Pile of="foe.library" label="Their deck"><Chart /></Pile>
-      <span className="dp-count" title="Cards in their hand"><Chart /><Chart /><Stat of="foe.hand_size" floats={false} label="Cards in their hand" /></span>
+      <span className="dp-count" data-their-hand="" title="Cards in their hand"><Chart /><Chart /><Stat of="foe.hand_size" floats={false} label="Cards in their hand" /></span>
       <span title="Their Sonar"><Plate is="sonar">{board.foe.sonar}</Plate></span>
       <span title="Their Torpedoes"><Plate is="torpedo">{board.foe.torpedoes}</Plate></span>
     </div>
@@ -714,14 +716,14 @@ function Purse({ held, lens: { own, out, over, hand } }: { held: Held | null; le
     <div className="dp-purse">
       <button
         type="button" className="dp-dial" {...say(`Sonar: to look, and to dive. ${you.sonar_a_turn} more each turn, up to ${board.cap}.\nTo look, pull the glass onto a dark shape.`, 'sonar')} {...hand}
-        style={{ backgroundImage: `url(${glassUrl})` }} data-out={out ? '' : undefined} data-change={s !== you.sonar ? '' : undefined} aria-label={`${you.sonar} Sonar`}
-      ><b>{s}</b></button>
+        style={{ backgroundImage: `url(${glassUrl})` }} data-out={out ? '' : undefined} aria-label={`${you.sonar} Sonar${s === you.sonar ? '' : `, would be ${s}`}`}
+      ><b>{you.sonar}</b>{s !== you.sonar && <em>{s}</em>}</button>
       <span ref={own} className="dp-lens" data-out={out ? '' : undefined} data-over={over ? '' : undefined} data-poor={over?.why_not ? '' : undefined} style={{ '--glass': `url(${glassUrl})` } as CSSProperties} aria-hidden>
         {over && <b>{board.cards[over.targets[0]]?.look}</b>}
       </span>
-      <button type="button" className="dp-rack" {...say(`Torpedoes: they pay for boats and orders. ${you.torpedoes_a_turn} more each turn, up to ${board.cap}.`, 'torpedoes')} data-change={t !== you.torpedoes ? '' : undefined} aria-label={`${you.torpedoes} Torpedoes`}>
+      <button type="button" className="dp-rack" {...say(`Torpedoes: they pay for boats and orders. ${you.torpedoes_a_turn} more each turn, up to ${board.cap}.`, 'torpedoes')} aria-label={`${you.torpedoes} Torpedoes${t === you.torpedoes ? '' : `, would be ${t}`}`}>
         <span className="dp-tubes">{Array.from({ length: rack }, (_, i) => <i key={i} data-gone={i >= t ? '' : undefined} style={{ '--i': i % 5, '--o': i % 2, '--c': Math.floor(i / 5) } as CSSProperties} />)}</span>
-        <b>{t}</b>
+        <b>{you.torpedoes}</b>{t !== you.torpedoes && <em>{t}</em>}
       </button>
       <span className="dp-piles">
         <Pile of="you.library" label="Your deck"><Chart /></Pile>
