@@ -176,6 +176,7 @@ describe("One for the Wall", () => {
   it("is his own doing: he frames the best trick of a line she rides", () => {
     const rode = endTurn(game, tricksFor(S, [[90, "spin"], [10, "grind"], [9, "grind"], [8, "grind"]]), "ride").state;
     expect(lineIn(game, rode).cards.find((c) => c.framed === him)?.points).toBe(90);
+    expect(viewOf(tricksFor(S, [[90, "spin"], [10, "grind"], [9, "grind"], [8, "grind"]])).ride.trick?.name, "and Ride on says so").toBe("Into the frame");
   });
 });
 
