@@ -176,12 +176,13 @@ export function standingOf(moves: readonly Move[], hold: Hold | null, id: string
   return own.length ? 'no' : null;
 }
 
-/** Why this thing cannot be used, when it has moves and none can be made: each of them, if they differ. */
-export function refusalOf(moves: readonly Move[], id: string): string | null {
+const eachWay = (own: readonly Move[]): string => [...new Set(own.map((m) => `${m.label}: ${m.why_not!}`))].join('\n');
+/** Why this thing cannot be used, when it has moves and none can be made: if they differ, what `say` makes of them, by default each of them. */
+export function refusalOf(moves: readonly Move[], id: string, say = eachWay): string | null {
   const own = moves.filter((m) => m.source === id);
   if (!own.length || own.some(can)) return null;
   const whys = new Set(own.map((m) => m.why_not));
-  return whys.size === 1 ? own[0].why_not : [...new Set(own.map((m) => `${m.label}: ${m.why_not!}`))].join('\n');
+  return whys.size === 1 ? own[0].why_not : say(own);
 }
 
 /** Why what is held cannot go to this thing or place, where the game says so: "A Taunt stands in the way". */
