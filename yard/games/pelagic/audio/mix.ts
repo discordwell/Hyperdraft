@@ -17,4 +17,6 @@ export const MIX = {
   giveWay: 0,
   // One water gives way to another; it is never cut.
   crossfadeMs: 2600,
+  // A press that hurries what is still played cuts no sound off.
+  ringOn: true,
 } as const satisfies AudioMix;
