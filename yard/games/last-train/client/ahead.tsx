@@ -10,7 +10,7 @@
 
 import { Fragment } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import type { ActionKey, PlateModel, Point, Rect } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, IntentChip, PlateModel, Point, Rect } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -446,15 +446,23 @@ export const goneLine = (at: GoneAt | null, now: boolean): string => (at === nul
  */
 export const cowsLine = (n: number, herd: number): string => (herd === 0 ? "" : ` ${n === 0 ? "The herd" : n === 1 ? "1 cow aboard" : `${n} cows aboard`}: ${herd} more on each damage and Block number.`);
 
+/** How far right of the card's number a mark may reach on a carriage `length` long. */
+export function goneRoom(chip: Rect, length: number, clear: readonly Rect[]): number {
+  const [x, y] = [chip.x + 16, chip.y + chip.h - 11];
+  const plates = clear.filter((r) => r.x > x && r.y < y + 16 && r.y + r.h > y).map((r) => r.x - 4 - x);
+  return Math.min(chip.w / 2 + length / 2 - 16, ...plates);
+}
+
 /** The room a mark's words take: "NEXT TURN", and "NEXT" or "NOW". */
 const GONE_WORDS = { whole: 92, short: 58 } as const;
 /**
  * The mark on a carriage that will be gone, at the foot of its card right of its number: a flame and when, solid for one
- * alight already, its words as many as the carriage `length` long has room for.
+ * alight already, its words as many as the carriage `length` long has room for, short of a plate (`clear`). Regression (a
+ * player's run, 2026-12-23): on the carriage a foe stood on they lay over the Strength on his plate.
  */
-export function GoneMark(props: { readonly at: GoneAt; readonly now: boolean; readonly chip: Rect; readonly length: number }) {
+export function GoneMark(props: { readonly at: GoneAt; readonly now: boolean; readonly chip: Rect; readonly length: number; readonly clear: readonly Rect[] }) {
   const { chip } = props;
-  const room = chip.w / 2 + props.length / 2 - 16;
+  const room = goneRoom(chip, props.length, props.clear);
   const hot = props.at === "this";
   const words = room >= GONE_WORDS.whole ? (hot ? "this turn" : "next turn") : room >= GONE_WORDS.short ? (hot ? "now" : "next") : null;
   return (
@@ -603,6 +611,24 @@ export const chipsAt = (at: { readonly x: number; readonly y: number }, n: numbe
   const all = n * w + (n - 1) * 5 - 2 * CHIP_IN;
   return { x: at.x - all / 2, y: at.y - 28, w: all, h: 28 };
 };
+
+/** How wide a foe's chips are drawn on a desk: a glyph each, and its number. */
+const chipsWide = (chips: readonly IntentChip[]): number => chips.reduce((w, c) => w + 34 + (c.n === null ? 0 : 4 + 9 * (c.times > 1 ? `${c.times}×${c.n}` : String(c.n)).length), (chips.length - 1) * 5);
+
+/**
+ * Where a foe's chips stand on a desk `W` wide: over their point (layout.tsx, which keeps room for three), stepped aside
+ * from a plate they would lie on. Regression (a player's run, 2026-12-23): the Tie Burner's four lay over Daisy's plate.
+ */
+export function meantAt(at: Point, chips: readonly IntentChip[], plates: readonly Rect[], W: number): Point {
+  const w = chipsWide(chips);
+  const y = at.y - 28;
+  let { x } = at;
+  for (const p of plates) {
+    if (x + w / 2 <= p.x || x - w / 2 >= p.x + p.w || y >= p.y + p.h || at.y <= p.y) continue;
+    x = x < p.x + p.w / 2 ? p.x - 6 - w / 2 : p.x + p.w + 6 + w / 2;
+  }
+  return { x: Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, x)), y: at.y };
+}
 
 /**
  * Where on its plate's top edge the sight stands, clear of what every foe means to do and of the other foes' badges

@@ -18,7 +18,7 @@ import type { CardKey, FightKey, FittingKey } from "../../content/keys.ts";
 import { game } from "../../content/index.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { fightStart, trainOf } from "../../players/record.ts";
-import { ComesTable, SIGHT, comesPlace, countAfter, shownAhead, workLine } from "../ahead.tsx";
+import { ComesTable, SIGHT, comesPlace, countAfter, goneRoom, meantAt, shownAhead, workLine } from "../ahead.tsx";
 import { aspectOf } from "../art.tsx";
 import { Fight } from "../fight.tsx";
 import { client } from "../index.tsx";
@@ -231,6 +231,22 @@ describe("the turn the page shows", () => {
             if (groundTaken(l).some((t) => meets(r, t))) over.push(`${w}x${h} ${name}, ${flatcars} carriages, ${n} hits`);
           }
     expect(over).toEqual([]);
+  });
+
+  it("stands what a foe means to do, four things of it, clear of every other plate, and a carriage's THIS TURN short of one", () => {
+    const four = [{ glyph: "hit", n: 11, times: 1 }, { glyph: "burn", n: 1, times: 1 }, { glyph: "daze", n: 1, times: 1 }, { glyph: "block", n: 8, times: 1 }] as unknown as Parameters<typeof meantAt>[1];
+    for (const flatcars of [3, 5, 6]) {
+      const l = trainLayout(box, { flatcars, cars: {}, foes: [{ uid: 1, kind: "tie_burner", place: { at: "ahead" } }, { uid: 2, kind: "coyote", place: { at: "aboard", flatcar: 2 } }] }, aspectOf);
+      const plates = [l.hero.plate, l.foes[1]!.plate];
+      const at = meantAt(l.foes[0]!.intent, four, plates, l.stage.w);
+      const drawnAt = { x: at.x - 90, y: at.y - 28, w: 180, h: 28 };
+      expect(plates.filter((p) => meets(drawnAt, p)), `${flatcars} carriages`).toEqual([]);
+      expect(drawnAt.x >= 0 && drawnAt.x + drawnAt.w <= l.stage.w, `${flatcars} carriages`).toBe(true);
+      const { chip, drop } = l.cars[1]!;
+      const from = chip.x + 16;
+      expect(goneRoom(chip, drop.w, [{ x: from + 70, y: chip.y, w: 120, h: chip.h }])).toBe(66);
+      expect(goneRoom(chip, drop.w, [])).toBe(chip.w / 2 + drop.w / 2 - 16);
+    }
   });
 
   it("stands the sight on the foe the carriages hit first: the weakest, and from the moment the player sets it on another, that one", () => {
