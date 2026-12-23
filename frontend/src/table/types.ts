@@ -52,6 +52,8 @@ export type Beat = {
   set?: Record<string, unknown>;
   /** A card held up with its words while this beat lasts. The source of a beat of kind `trap`, `spring` or `secret` is, by itself. */
   shows?: string;
+  /** What the played card is for where that is none of the things: a key of `el`. Held up, it goes on toward there. */
+  toward?: string;
   /** How long it stays, against the others: 2 is twice as long. */
   lasts?: number;
   /** What is used in this step does it before everybody's eyes: its card is held up only while it has words nobody has read. */

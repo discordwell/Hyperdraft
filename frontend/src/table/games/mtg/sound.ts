@@ -82,6 +82,15 @@ const voices: Record<string, Voice> = {
     gut(s, 0.09, s.vary(note('A4'), 0.003), 0.45, 0.5);
     cloth(s, 0, 0.16, 500, 1500, 0.35);
   }),
+  rise: v(620, -7, (s) => { // a land gets up: roots let go of the ground, and it sets its foot down (`RISES`)
+    creak(s, 0, 0.24, 165, 0.5);
+    cloth(s, 0, 0.27, 260, 1000, 0.6);
+    threads(s, 0.02, 0.24, 13, 800, 2300, 0.55, 1.4);
+    thud(s, 0.29, 100, 0.24, 1);
+    wood(s, 0.292, s.vary(196, 0.03), 0.65, 0.13);
+    knock(s, 0.29, 900, 0.7, 0.02);
+    cloth(s, 0.3, 0.16, 760, 220, 0.8);
+  }),
   tap: v(240, -17, (s) => { // blossoms close
     for (let i = 0; i < 3; i++) gut(s, i * 0.035, s.vary([392, 349, 294][i], 0.01), 0.14, 0.6 - i * 0.12);
     threads(s, 0, 0.09, 5, 900, 2000, 0.3);
@@ -212,10 +221,12 @@ const voices: Record<string, Voice> = {
     gut(s, 0, note('D3'), 0.6, 0.8);
     gut(s, 0.07, note('F3'), 0.5, 0.5);
   }, 1),
-  deal: v(760, -10, (s) => {
-    for (let i = 0; i < 6; i++) cloth(s, i * 0.1, 0.09, 2300, 700, 0.8);
-    threads(s, 0, 0.62, 14, 1600, 3400, 0.3);
-  }, 1),
+  dealt: v(230, -12, (s) => { // one of the first hand comes to lie on the wool
+    cloth(s, 0, 0.07, 2300, 1200, 0.5);
+    threads(s, 0, 0.05, 3, 1600, 3400, 0.3);
+    cloth(s, 0.05, 0.1, 1700, 500, 0.9);
+    thud(s, 0.05, s.vary(140, 0.05), 0.09, 0.4);
+  }),
   begin: v(1900, -4, (s) => s.hall(1.2, 1500, -12, () => { // the loom is set going
     wood(s, 0, 165, 0.8, 0.14);
     beam(s, 0.13, 100, 1);

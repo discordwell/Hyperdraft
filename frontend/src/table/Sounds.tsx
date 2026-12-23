@@ -3,13 +3,14 @@ import { useEffect, useRef } from 'react';
 import { ahead, enter, leave, listen, say, saidSoFar, soundsOf, touched, type Cue, type Moment } from './audio';
 import { heardFirst, heardIn } from './heard';
 import { usePlay } from './here';
-import type { Lands } from './kit/motion';
+import { dealsHand, handOf } from './kit/compare';
+import { still, type Lands } from './kit/motion';
 import { landsAt } from './kit/strike';
 import type { Beat, Board } from './types';
 
 /** What a move does is heard this long after the move, where both are shown at once. */
 const THEN = 0.18;
-/** The hand is dealt this long after the match begins. */
+/** A hand that its game deals itself, or that lies there for who wants no movement, is heard this long after the match begins. */
 const DEALT = 0.45;
 
 const letHear = ({ voice, ...cue }: Cue, theirs = false): void => say(voice, { ...cue, theirs });
@@ -33,7 +34,8 @@ export function Sounds({ covered = false, opens = false, ends = false }: { cover
     if (covered || begun.current) return;
     begun.current = true;
     say('begin');
-    say('deal', { after: DEALT });
+    if (handOf(board).length && (game.dealsItself || still())) say(game.dealsItself ? 'deal' : 'dealt', { after: DEALT }); // else motion.tsx deals it
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [covered]);
 
   useEffect(() => {
@@ -55,7 +57,8 @@ export function Sounds({ covered = false, opens = false, ends = false }: { cover
     if (acting.n > prev.n) hear({ is: 'move', beat: null, before: prev.board, after: acting.board, usual: first });
     if (board === prev.board && beat === prev.beat) return;
     const lands = landsAt(game, beat ?? acting, beat ? beatMs : undefined);
-    const usual = heardIn(prev.board, board, acting, beat, acting.n === prev.n && prev.beat !== null, game.dies, steps[0]?.board, lands === null ? null : lands / 1000);
+    let usual = heardIn(prev.board, board, acting, beat, acting.n === prev.n && prev.beat !== null, game.dies, steps[0]?.board, lands === null ? null : lands / 1000);
+    if (!still() && !game.dealsItself && dealsHand(prev.board, board, steps[0]?.board ?? prev.board)) usual = usual.filter((cue) => cue.voice !== 'draw'); // each is heard as it lies down (motion.tsx)
     hear({ is: 'beat', beat, before: prev.board, after: board, usual: first.length ? usual.map((cue) => ({ ...cue, after: (cue.after ?? 0) + THEN })) : usual });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, coming, board, beat, lookingBack, game]);

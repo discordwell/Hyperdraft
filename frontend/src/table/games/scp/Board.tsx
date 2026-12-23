@@ -17,6 +17,7 @@ import { site, type Site } from './plan';
 import { Reveal, Spread, greatPower } from './Reveal';
 import { Says } from './Says';
 import { Sends, useSent } from './Sent';
+import { Burns, useSpent } from './Spent';
 import { emptied } from './sent';
 import { HallLight } from './Stretch';
 import { known, placeNumber, placesOf, sideOf, type Run, type Scp, type SideName } from './types';
@@ -168,7 +169,7 @@ export function Table({ board, table }: BoardProps<Scp>) {
     const top = own.current?.closest<HTMLElement>('.t-table');
     for (const [name, value] of [['--u', `${s.u}px`], ['--t-card-w', `${(s.phone ? 84 : 154) * s.u}px`]]) top?.style.setProperty(name, value);
   }, [own, s]);
-  const settled = useSettled();
+  const settled = useSettled(), spent = useSpent(own, s, table);
   useLandings(own, board);
   useHired(own, board, table);
   const won = wonBy(table, board), guards = board.you.side === 'guards', burning = beat?.kind === 'burn';
@@ -178,7 +179,7 @@ export function Table({ board, table }: BoardProps<Scp>) {
   const inside = scene.shown !== null && !scene.gone, [hall, setHall] = useState<Glow | null>(null);
   useCamera(own, s, run, inside, table.lookingBack);
   return (
-    <div ref={own} className="scp" style={{ '--way': `${Math.round(wayUp(table.pace))}ms` } as CSSProperties} data-own-light="" data-won={won ?? undefined} data-phone={s.phone ? '' : undefined} data-side={board.you.side} data-inside={inside ? '' : undefined} data-over={gone ? '' : undefined} data-carrying={flame ? '' : undefined} data-asked={board.question?.who === 'you' ? '' : undefined}>
+    <div ref={own} className="scp" style={{ '--way': `${Math.round(wayUp(table.pace))}ms` } as CSSProperties} data-own-light="" data-won={won ?? undefined} data-phone={s.phone ? '' : undefined} data-side={board.you.side} data-inside={inside ? '' : undefined} data-over={gone ? '' : undefined} data-spent={spent ? (spent.burns ? 'burns' : 'goes') : undefined} data-carrying={flame ? '' : undefined} data-asked={board.question?.who === 'you' ? '' : undefined}>
       <Filters />
       <div className="scp-dive">
         <HouseLight s={s} seen={seen} flame={flame ?? pyre} on={!inside} looked={looked} />
@@ -186,6 +187,7 @@ export function Table({ board, table }: BoardProps<Scp>) {
           <House s={s} seen={seen} flight={flight} lit={flame !== null} looked={looked} over={gone !== null} />
           <Near s={s} onFlame={onFlame} away={inside} />
           <Sends s={s} flight={flight} />
+          {spent?.burns && <Burns key={spent.id} s={s} spent={spent} />}
           {won === 'guards' && <Fallen s={s} kept={guards ? placesOf(board).map(({ card }) => card !== null && board.cards[card]?.kind === 'monster') : null} />}
           {won === 'thieves' && guards && <Robbed s={s} place={robbedOf(table.steps)} />}
         </div>

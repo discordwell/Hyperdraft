@@ -78,3 +78,10 @@ it('takes the great curtain away before what comes of it is seen in the house', 
     expect(lasts * (1 - holds)).toBeGreaterThan(0.4);
   }
 });
+
+it('lets the heat a monster leaves behind run out of its cell, to the nearest first', () => {
+  const heat = (n: number) => ({ what: 'heat', place: `cell/${n}`, n: 2 }), beats = [{ what: 'lock', place: 'cell/4', card: 'm', worth: 2 }, heat(1), heat(2), heat(3)];
+  const laid = board({ cells: [cell(1, 'a'), cell(2, 'b'), cell(3, 'c'), cell(4, 'm')] } as never), after = board({ cells: [cell(1, 'a'), cell(2, 'b'), cell(3, 'c'), cell(4)] } as never);
+  const told = beats.slice(1).map((raw) => beat(raw, laid, step('lock', after, { by: 'you', beats: beats as never }))!);
+  expect(told.map((b) => [b.place, b.out, b.nth, b.sent])).toEqual([['cell/3', 4, 0, true], ['cell/2', 4, 1, true], ['cell/1', 4, 2, true]]);
+});

@@ -48,6 +48,7 @@ export default defineGame<Hearthstone>({
   },
   drifts: 'floats', // a pane held to the light turns in it; in step with the fire (Face.tsx)
   Board: Table,
+  dealsItself: true,
   Face,
   Picture: DoorWindow,
   DeckFace: DeckWindow,

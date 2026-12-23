@@ -2,7 +2,8 @@ import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import recorded from '../../recorded/pokemon.json';
 import type { Step } from '../../types';
-import { growsFor, growthOf } from './arrive';
+import { COMMON_MS, growsFor, growthOf } from './arrive';
+import game from '.';
 import { useEvolves } from './Evolve';
 import sound from './sound';
 import type { Card, PokemonBoard } from './types';
@@ -50,6 +51,13 @@ it('has what comes next wait until the new one has been seen, longer for a Stage
   expect(of(small, middle)).toBeGreaterThanOrEqual(700);
   expect(of(middle, great)).toBeGreaterThan(of(small, middle));
   expect(of(great, great)).toBe(0);
+});
+
+// Their last attack evolved two (Technical Machine: Evolution), and "Your turn" stood over the second one, which was still large (2026-12-23).
+it('has your turn called only once the last one lies in its place again', () => {
+  const last = step(2, middle), { comes, glows, stands, home } = growthOf(middle.cards[theirs]);
+  expect(game.leaves!(last, small, undefined) * COMMON_MS).toBeCloseTo(comes + glows + stands + home);
+  expect(game.leaves!(last, small, step(3, middle)) * COMMON_MS).toBeCloseTo(comes + glows + stands);
 });
 
 // Bravery Charm counts for a Basic only: 50 Hit Points fewer were heard as a blow (2026-12-23).
