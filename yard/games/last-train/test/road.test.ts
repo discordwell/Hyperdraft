@@ -165,7 +165,7 @@ describe.each(DIFFICULTIES)("every choice does what it says before it is pressed
     const after = keepsItsWord(s, key);
     // The bill is on the card it named, before she answered.
     for (const name of bills(after)) expect(said).toContain(name);
-    expect(bills(after)).toHaveLength(key === "carriages" ? 2 : 1);
+    expect(bills(after)).toHaveLength(1);
   });
 
   it("\"Keep rolling\" changes nothing, at any stop, and \"No.\" is what the Devil hears", () => {
@@ -304,7 +304,7 @@ const RUN: Term = { run: true };
 const OPENING: readonly (readonly [RiderKey | OwedKey, FightKey, 1 | 2 | 3, Term | null, Record<string, number>])[] = [
   ["cow_on_the_line", "a1_gate", 1, null, { block: 5 }],
   ["top_pen", "a3_drovers", 3, null, { cab: 4 }],
-  ["devils_energy", "a1_gate", 1, RUN, { energy: 1 }],
+  ["devils_energy", "a1_gate", 1, RUN, { energy: 2 }],
   ["bum_steer", "a1_gate", 1, { left: 1 }, { drag: 2 }],
   ["signed_daisy", "a1_inspector", 1, { act: 1, hard: true }, { strength: 2 }],
   ["late_for_the_yard", "a1_gate", 1, { left: 1 }, { strength: 1 }],

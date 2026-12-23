@@ -58,7 +58,7 @@ export const isRider = (key: string): key is RiderKey => Object.hasOwn(RIDERS, k
 export type Owed = Carried & { readonly joins?: CastKey; readonly foes?: number; readonly pays?: "common"; readonly unpaid?: true; readonly idle?: number };
 
 const ALL_OWED = {
-  devils_energy: { name: "The Devil's fire", worth: 2.5, rules: [{ do: "on", hears: "fight", then: [{ do: "next", what: "energy", n: 1 }] }], says: "Your first turn in {fights} has {next} more energy." },
+  devils_energy: { name: "The Devil's fire", worth: 5, rules: [{ do: "on", hears: "fight", then: [{ do: "next", what: "energy", n: 2 }] }], says: "Your first turn in {fights} has {next} more energy." },
   bum_steer: { name: "The Bum Steer", worth: -2, rules: [{ do: "on", hears: "fight", then: [{ do: "drag", n: 2 }] }], pays: "common", says: "{fights} starts with {drag} Drag, and pays a common fitting as well." },
   hat: { name: "A Sorry Steer", worth: -5, rules: [], joins: "fence_rider", says: "{joins} joins {fights}." },
   signed_daisy: { name: "The Tally Office", worth: -8, rules: [{ do: "on", hears: "fight", then: [{ do: "strength", n: 2, to: "all" }] }], says: "The foes in {fights} start with {strength} more Strength." },

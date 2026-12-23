@@ -12,7 +12,7 @@ export type OfferRow = { readonly name: string; readonly steps: readonly Step[];
 
 export const OFFERS = {
   siding: { name: "Leave a card on the siding", steps: [{ do: "ask", of: "siding" }] },
-  carriages: { name: "Take two carriages", while: "short", steps: [{ do: "bill", n: 2 }, { do: "carriage", n: 2 }] },
+  carriages: { name: "Take two carriages", while: "short", steps: [{ do: "bill", n: 1 }, { do: "carriage", n: 2 }] },
   fire: { name: "Take a bigger fire", steps: [{ do: "bill", n: 1 }, { do: "owe", what: "devils_energy", for: { run: true } }] },
   shelf: { name: "Take something off his shelf", steps: [{ do: "bill", n: 1 }, { do: "cards", of: "rare", n: 3, upgraded: true }] },
   rest: { name: "Let him look after you", while: "worn", steps: [{ do: "bill", n: 1 }, { do: "grow", n: 10 }, { do: "heal", n: "full" }] },
