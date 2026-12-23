@@ -59,7 +59,7 @@ function Dark() {
   return <i className="hf-dark" data-up={up} aria-hidden="true" />;
 }
 /** `ms`: how long an act plays before the page goes on. */
-export const board: { ms(step: Fought): number } = { ms };
+export const board: { ms(step: Fought, before: BoardProps["see"] | null): number } = { ms };
 
 export function FightPage(props: Props) {
   const { box, model, send } = props;

@@ -82,6 +82,14 @@ test("a ship winds up when her hands are through and the ship before it has stru
   blows.forEach((b, i) => expect(b.at - (b.winds ?? Infinity)).toBeGreaterThanOrEqual(i === 0 ? through : blows[i - 1]!.at));
   expect(beats(turn, null, true).ms).toBeLessThan(ms);
 });
+test("a ship that has longer has it once a turn, before its first blow, and says so as it sets out; a turn that is wanted quick knows nothing of it", () => {
+  const turn: readonly Ev[] = [{ t: "wound", by: "f1", rib: 1, n: 4 }, { t: "wound", by: "f2", rib: 2, n: 4 }, { t: "wound", by: "f2", rib: 3, n: 4 }], longer = (by: string): number => (by === "f2" ? 500 : 0);
+  const at = (l: typeof longer): readonly number[] => turn.map((_, i) => comes(turn, i, false, l)), [as, now] = [at(() => 0), at(longer)] as const, { list, ms } = beats(turn, null, false, longer), said = list.filter((b) => b.e.t === "looms");
+  expect(now.map((t, i) => Math.round(t - as[i]!))).toEqual([0, 500, 500]);
+  expect(ms - beats(turn).ms).toBe(500);
+  expect(said.map((b) => [b.e.by, Math.round(b.at + (b.e.n ?? 0))])).toEqual([["f2", Math.round(now[1]!)]]);
+  expect(beats(turn, null, true, longer)).toEqual(beats(turn, null, true));
+});
 test("in the new look each ship of the first act strikes or takes with a sound of its own, once; without it they have the weapons they had", async () => {
   const all = ["picket", "greaser", "bailiff", "wrecker", "limpet", "tagalong", "fireship", "bumboat", "seenAndNotHeard", "usualChannels"], there = all.map((kind, i) => foe(`f${i}`, kind));
   const does = (kind: string, by: string): readonly Ev[] => kind === "limpet" ? [{ t: "stick", by, arm: "a1" }] : kind === "bumboat" ? [{ t: "seize", by, id: "c1" }] : kind === "fireship" ? [{ t: "blast", id: by, n: 8 }, { t: "wound", by, rib: 1, n: 8 }] : [{ t: "wound", by, rib: 1, n: 8 }];
