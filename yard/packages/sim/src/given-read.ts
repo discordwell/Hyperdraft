@@ -86,10 +86,15 @@ export function worthOf(rows: readonly KitRow[], ordinary: readonly string[] = [
 
 const said = (s: Share): string => `${s.mean < 0 ? "" : "+"}${s.mean.toFixed(1)}${Number.isNaN(s.give) ? "" : ` ±${s.give.toFixed(1)}`}`;
 
+/** Under so many runs an interval is as much luck as the mean. */
+const FEW = 5;
+
 /** The table, best first. */
 export function givenTable(worth: readonly Worth[]): string {
   const kinds = [...new Set(worth.flatMap((w) => Object.keys(w.by)))].sort();
   const row = (cells: readonly string[]): string => `| ${cells.join(" | ")} |`;
   const head = ["thing", "fights", "of runs", "health saved a fight", "beside an ordinary one", "foes' acts fewer", "won with it / without", ...kinds.map((k) => `health, ${k}`)];
-  return [row(head), row(head.map(() => "---")), ...worth.map((w) => row([`${w.thing}${w.once === 0 ? "" : ` (and ${w.once.toFixed(0)} health once)`}`, String(w.fights), String(w.runs), said(w.health), w.beside === null ? "-" : said(w.beside), said(w.foes), w.won.join(" / "), ...kinds.map((k) => (w.by[k] === undefined ? "-" : said(w.by[k])))]))].join("\n");
+  const few = worth.filter((w) => w.runs < FEW).length;
+  const note = few === 0 ? [] : ["", `${few} of ${worth.length} things have fights of fewer than ${FEW} runs: their intervals say little, a narrow one too, and they rank nothing.`];
+  return [row(head), row(head.map(() => "---")), ...worth.map((w) => row([`${w.thing}${w.once === 0 ? "" : ` (and ${w.once.toFixed(0)} health once)`}`, String(w.fights), String(w.runs), said(w.health), w.beside === null ? "-" : said(w.beside), said(w.foes), w.won.join(" / "), ...kinds.map((k) => (w.by[k] === undefined ? "-" : said(w.by[k])))])), ...note].join("\n");
 }

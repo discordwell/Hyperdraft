@@ -41,6 +41,8 @@ it("takes a run's fights together for the interval: they are all of one deck", (
   expect(bell!.health.give).toBeCloseTo(12.71 * 5, 6);
   const [one] = worthOf([...of("x", 1, 12), ...of("x", 2, 2)]);
   expect(one!.health.give).toBeNaN();
+  expect(givenTable([bell!, one!])).toContain("2 of 2 things have fights of fewer than 5 runs");
+  expect(givenTable(worthOf(["a", "b", "c", "d", "e"].flatMap((r) => of(r, 1, 3))))).not.toContain("fewer than");
 });
 
 it("counts health that a thing brings along once, and not as saved in the fight", () => {
