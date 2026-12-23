@@ -150,7 +150,7 @@ export function Trader({ id, ghost, spot, lay, z, stood }: { id: string; ghost: 
       id={id} ghost={ghost} className="fi-trader" data-who={who} data-lined={lined ? '' : undefined} data-rest={!rest ? undefined : card.just_came && !card.spent ? 'new' : ''}
       data-leap={table.beat?.taken === id ? Math.round(170 * u) : undefined}
       label={`${card.called ?? card.name}, ${card.attack} Attack, ${card.health} Health, ${debt} Debt`}
-      style={{ left: spot.x - wide / 2, top: spot.y + step - h, width: wide, height: h + foot, '--z': z, '--h': `${h}px`, '--rope': `${who === 'you' ? lay.ledge - spot.y - step + h * 0.2 : 230 * u}px` } as CSSProperties}
+      style={{ left: phone ? Math.max(3 * u, Math.min(lay.W - wide - 3 * u, spot.x - wide / 2)) : spot.x - wide / 2, top: spot.y + step - h, width: wide, height: h + foot, '--z': z, '--h': `${h}px`, '--rope': `${who === 'you' ? lay.ledge - spot.y - step + h * 0.2 : 230 * u}px` } as CSSProperties}
     >
       <i className="fi-shade" ref={own} />
       <i className="fi-rope" />
