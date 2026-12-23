@@ -29,9 +29,14 @@ const OFFERED = ["common", "uncommon", "rare"] as const;
 const poses = (key: string): readonly Picture[] => stage.poses(key).map((pose) => figureUrl(key, pose));
 /** The drawings a foe runs in (rail/strides.ts), and all else that rolls and gallops. */
 const isStride = (file: string): boolean => file.includes("/gear/stride-");
+/** The sheet a foe runs by, where it has one: the one with its rope apart before the other (rail/gear.ts `strideName`). */
+const strideOf = (foe: string): Picture => {
+  const [apart, whole] = ["-rope", ""].map((end) => Object.keys(GEAR).find((file) => file.endsWith(`/${foe.replace("enemy/", "stride-")}${end}.webp`)));
+  return GEAR[apart ?? whole ?? ""] ?? null;
+};
 const foePoses = (kind: string): readonly Picture[] => {
   const foe = ART.foe(kind);
-  return [...poses(foe), ...Object.entries(GEAR).flatMap(([file, url]) => (file.endsWith(`/${foe.replace("enemy/", "stride-")}.webp`) ? [url] : []))];
+  return [...poses(foe), strideOf(foe)];
 };
 const card = (kind: string): Picture => art.picture(`card/${kind}`);
 /** The car a card stands as on the train, and at work. */

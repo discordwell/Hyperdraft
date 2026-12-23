@@ -47,6 +47,9 @@ export const SHOT_MS = 95;
 
 /** How long a machine takes from its brake to its blow (rail/drives.ts), in ms at Normal: no longer than any other foe's way to the train and his blow. */
 export const DRIVES_MS = 330;
+/** How long any other foe's way to the train and his wind-up take, and how long one who throws a rope stands as he threw it, in ms at Normal. */
+export const WINDS_MS = 240;
+export const ROPES_MS = 250;
 /** How long a carriage a hook has closed on hangs askew on the train before it is reeled in, and how long the turn waits on it, in ms at Normal. */
 export const HANGS_MS = 190;
 export const HOOKED_MS = 300;
