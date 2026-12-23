@@ -1,9 +1,9 @@
 /** What is said about a move, a card and the end of a match; and how the rules' own account of a move is shown. */
 import type { About } from '../../module';
-import type { Beat, Page, Step, Who } from '../../types';
+import type { Beat, Move, Page, Step, Who } from '../../types';
 import { KIND_WORD } from './Face';
 import { DOOR_WORD } from './marks';
-import { known, placeName, placeNumber, sideOf, type Card, type Lie, type Scp, type Suspect } from './types';
+import { known, placeName, placeNumber, priceIn, sideOf, type Card, type Lie, type Scp, type Suspect } from './types';
 
 /** The least and the most the lies a curtain may hide would take. `most`: what a board from before they were listed says. */
 export function spanOf(lies: Lie[] | undefined, what: 'burns' | 'money', most = 0): [number, number] {
@@ -44,11 +44,30 @@ export const SAYS = {
   deck: (whose: string) => `${whose} deck.`,
   gone: 'Thrown away. When the deck is empty, these are shuffled into a new one.',
   strength: 'Its strength. Power breaks it, and every money paid adds 1 to the power.',
-  risk: (cards: string, money: string) => `What a lie would take now: ${cards} of the thieves' cards${money === '0' ? '' : ` and ${money} of their money`}.`,
+  risk: (cards: string, money: string, office = false) => `What ${office ? 'a card that is no monster' : 'a lie'} would take now: ${cards} of the thieves' cards${money === '0' ? '' : ` and ${money} of their money`}.`,
   purse: 'Money for the doors of this break-in only.',
   suspect: ({ name, text, need, worth }: Suspect, hot: boolean) => `${name}. ${text ? `${text} ` : ''}Stolen, it is worth ${worth}. It needs ${need} heat${hot ? ': hot enough here for the guards to lock it up.' : '.'}`,
+  unseen: (monsters: number, cards: number, mine: boolean) => `${mine ? `The thieves have not seen ${cards} of your cards` : `You have not seen ${cards} of the guards' cards`}: ${monsters} of them are monsters.`,
+  theirs: 'What it could be, as the thieves see it.',
+  rounds: (n: number, guards: boolean) => `${n ? `Rounds left after this one: ${n}` : 'This is the last round'}. Then ${guards ? 'the thieves win' : 'you win'}.`,
   lies: ({ name, text }: Lie) => (name ? `${name}. ${text}` : 'Any other card that is no monster.'),
 };
+
+/** A button at a door says two words and a price; this is what it means. */
+export function sayWay({ kind, label, why_not }: Move, office: boolean): string {
+  const n = priceIn(label);
+  if (why_not) return `${why_not}.`;
+  switch (kind) {
+    case 'break': return `${label.replace(/ breaks it:.*$/, '')} breaks the door for ${n || 'no'} money, and you walk on.`;
+    case 'way': return `${label}.`;
+    case 'take': return `${label}. The door stays closed behind you.`;
+    case 'back': return 'The break-in ends here.';
+    case 'open': return office ? 'One of their cards, at random. A monster is stolen, anything else stays.' : 'The curtain opens. A monster is stolen, a lie burns your cards.';
+    case 'close': return `It stays closed from now on. You pay ${n || 'nothing'}.`;
+    case 'leave': return 'They walk on through it.';
+    default: return label;
+  }
+}
 
 /** A card you do not know: what it can be is all there is to say. */
 const unknown = (card: Card): About => (card.laid ? { line: 'Behind a curtain', text: 'A monster, or a lie.', terms: ['heat'] }
