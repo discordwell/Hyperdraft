@@ -1,0 +1,45 @@
+import { expect, it } from 'vitest';
+import recorded from '../../recorded/pokemon.json';
+import type { Beat, Step } from '../../types';
+import { energyCame, monCame } from './Lands';
+import sound from './sound';
+import type { PokemonBoard } from './types';
+
+const board = Object.values(recorded).map((r) => r.board as unknown as PokemonBoard).find((b) => b.you.active && b.foe.active)!;
+const mine = board.you.active!, theirs = board.foe.active!;
+const withEnergy = (b: PokemonBoard, id: string): PokemonBoard => ({
+  ...b, you: { ...b.you, hand: b.you.hand.filter((c) => c !== id) },
+  cards: { ...b.cards, [mine]: { ...b.cards[mine], energy: [...(b.cards[mine].energy ?? []), { id, type: 'Lightning' }] } },
+});
+
+// Attached Energy went back to its place in the hand and faded there (2026-12-23).
+it('knows the Energy that has come to a Pokémon, and where from', () => {
+  const held = { ...board, you: { ...board.you, hand: [...board.you.hand, 'new-energy'] } };
+  expect(energyCame(held, withEnergy(held, 'new-energy'))).toEqual([{ id: 'new-energy', type: 'Lightning', on: mine, from: 'hand' }]);
+  const thrown = { ...board, you: { ...board.you, discard: [...board.you.discard, 'old-energy'] } };
+  expect(energyCame(thrown, withEnergy(thrown, 'old-energy'))[0].from).toBe('discard');
+  expect(energyCame(board, board)).toEqual([]);
+  expect(monCame({ ...board, you: { ...board.you, active: null } }, board)).toEqual([mine]);
+});
+
+const step = (beats: object[], kind = 'attack') => ({ n: 3, by: 'you', kind, label: '', source: mine, targets: [theirs], placement: null, board, beats, undoes: null }) as unknown as Step<PokemonBoard>;
+const hears = (beat: object | null, s: Step<PokemonBoard>, usual: string[] = []) =>
+  sound.hears({ is: 'beat', step: s, beat: beat as Beat | null, before: board, after: board, theirs: false, usual: usual.map((voice) => ({ voice })) })!.map((c) => c.voice);
+
+// Every blow was heard twice: at its contact, and again as the move settled (2026-12-23).
+it('lets a blow be heard once, and a great one as a great one', () => {
+  const blow = (n: number) => ({ kind: 'damage', on: theirs, by: mine, n, type: 'Fire' });
+  expect(hears(blow(20), step([blow(20)]))).toEqual(['graze', 'sparkFire']);
+  expect(hears(blow(120), step([blow(120)]))[0]).toBe('hit');
+  expect(hears(blow(240), step([blow(240)]))[0]).toBe('slam');
+  expect(hears(blow(0), step([blow(0)]))).toEqual(['blocked']);
+  expect(hears(null, step([blow(20)]), ['hit', 'end'])).toEqual(['end']);
+});
+
+it('has a voice for every cue it gives, and a place for every board', () => {
+  const kinds = ['strike', 'flip', 'damage', 'counters', 'poison', 'burn', 'recoil', 'heal', 'status', 'shrug', 'well', 'ko', 'look', 'find', 'recover', 'discard', 'draw', 'prize', 'mulligan', 'nothing'];
+  for (const type of ['Colorless', 'Fire', 'Water', 'Grass', 'Lightning', 'Psychic', 'Darkness', 'Fighting', 'Metal', 'Dragon']) {
+    for (const kind of kinds) for (const v of hears({ kind, type, on: mine, by: theirs, n: 60, seat: 'you' }, step([]))) expect(sound.voices).toHaveProperty(v);
+  }
+  for (const room of sound.room({ page: 'match', board })) expect(sound.rooms).toHaveProperty(room);
+});
