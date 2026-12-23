@@ -18,6 +18,7 @@ import { facts, frames } from "./facts.tsx";
 import { endTurnKey } from "./fight.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { hardLine } from "./hard.ts";
+import { withLesson } from "./lesson/engine.ts";
 import { game } from "../content/index.ts";
 import { audio, heard } from "./audio.ts";
 import { GIVE } from "./stage/Give.tsx";
@@ -61,7 +62,7 @@ const client: GameClient<Shape> = {
     // What Hard does, from the pack's economy (hard.ts), on the new-run page.
     hard: hardLine(game.content.economy),
   },
-  engine: withMore(engine),
+  engine: withLesson(withMore(engine)),
   views,
   // The page is as wide as the window (drawn for 1728 by 934): no plain band at its sides.
   fillsWindow: true,

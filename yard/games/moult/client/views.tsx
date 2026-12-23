@@ -8,6 +8,7 @@ import type { Model, Shape } from "./engine.tsx";
 import { Event, eventOf } from "./event.tsx";
 import { Fight, endTurnKey } from "./fight.tsx";
 import { layerOf, stopsOpen } from "./grid.tsx";
+import { withLesson } from "./lesson/Lesson.tsx";
 import { After, cameOf } from "./pages/after.tsx";
 import { Cards, Deck } from "./pages/deck.tsx";
 import { Keeps } from "./pages/kept.tsx";
@@ -26,7 +27,7 @@ import { encounterOf } from "./table.tsx";
 type Props = ViewProps<Shape>;
 
 /** The act's map, each stop she may go to a press. A rest just taken is said on it. */
-const Run = (props: Props) => <RunMapPage {...props} open={stopsOpen(props.model.legal)} />;
+const Run = (props: Props) => <RunMapPage {...props} open={stopsOpen(props.model.legal)} under={overOf(props.model) !== null} />;
 
 /** The cards of the draw pile, in no order, or of the discard pile. */
 function Pile(props: Props & { readonly of: "draw" | "discard" }) {
@@ -61,6 +62,10 @@ function SceneOver(props: Props) {
   return shown === undefined ? null : <Scene box={props.box} shown={shown} at={at} of={pictures.length} onGo={() => past(1)} onSkip={() => past(pictures.length - at)} />;
 }
 
+function overOf(m: Model): { readonly name: string; readonly view: typeof After } | null {
+  return cameOf(m) !== null ? { name: "came", view: After } : m.scene < scenePictures(pageObs(m)).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: SceneOver } : null;
+}
+
 /** Where the model says the page is: the presented observation's screen. */
 export function route(m: Model): Route {
   const v = pageObs(m)?.screen.view;
@@ -80,7 +85,7 @@ export function route(m: Model): Route {
   }
 }
 
-export const views: Views<Shape> = {
+export const views: Views<Shape> = withLesson({
   title: Title,
   newRun: NewRun,
   run: Run,
@@ -93,7 +98,7 @@ export const views: Views<Shape> = {
   drawers: { deck: Deck, map: MapSheet, relics: Keeps, draw: (p) => <Pile {...p} of="draw" />, discard: (p) => <Pile {...p} of="discard" /> },
   route,
   // What a choice at an event did is seen before anything the road comes to next.
-  over: (m) => (cameOf(m) !== null ? { name: "came", view: After } : m.scene < scenePictures(pageObs(m)).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: SceneOver } : null),
+  over: overOf,
   stage: (m, box) => (pageObs(m) === null ? null : sceneOf(m, box, null)),
   // E ends the turn with nothing spent.
   keys: (e, m, send) => {
@@ -102,4 +107,4 @@ export const views: Views<Shape> = {
     send({ kind: "act", key: end });
     return true;
   },
-};
+});
