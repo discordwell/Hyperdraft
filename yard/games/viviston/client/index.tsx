@@ -14,7 +14,7 @@ import { Handbook } from "./handbook/over.tsx";
 import { Over } from "./her-page.tsx";
 import { fresh, letGo, update } from "./local.ts";
 import { AboardPage, ArmPage, FurtherPage, GraveyardPage, HomePage, PartsPage, PortPage, QuietPage, RoomPage, SeamPage, SignalPage, WrecksPage } from "./pages.tsx";
-import { answer, sceneAfter } from "./say.ts";
+import { behindOf, sceneAfter } from "./say.ts";
 import { heard } from "./sound/heard.ts";
 import { SOUND } from "./sound/index.ts";
 import { skins } from "./theme.ts";
@@ -95,8 +95,8 @@ export default defineGame<Shape>({
     onStep(step, local) {
       const fought = step.shown.find((e): e is Fought => "e" in e && e.e === "fought");
       const sailed = step.shown.find((e) => "e" in e && e.e === "sailed");
-      const says = answer(step.shown.filter((e): e is PageEvent => "e" in e), step.action, step.after, step.before, local.said);
-      return { ...local, says, said: says === null ? local.said : new Set([...local.said, says]), look: null, pair: null, stop: null, scene: null, soon: sceneAfter(step.shown.filter((e): e is PageEvent => "e" in e), step.after), sails: sailed !== undefined && "e" in sailed && sailed.e === "sailed" ? { way: sailed.way, days: sailed.days } : null, played: fought === undefined ? null : { n: (local.played?.n ?? 0) + 1, step: fought } };
+      const events = step.shown.filter((e): e is PageEvent => "e" in e);
+      return { ...local, behind: behindOf(events), look: null, pair: null, stop: null, scene: null, soon: sceneAfter(events, step.after), sails: sailed !== undefined && "e" in sailed && sailed.e === "sailed" ? { way: sailed.way, days: sailed.days } : null, played: fought === undefined ? null : { n: (local.played?.n ?? 0) + 1, step: fought } };
     },
     onSettle: (_obs, local) => (local.sails === null && local.soon === null ? local : { ...local, sails: null, scene: local.soon, soon: null }),
     cancel: letGo,

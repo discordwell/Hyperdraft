@@ -126,7 +126,6 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf-row { display: flex; justify-content: center; align-items: flex-start; }
 .hf-offer, .hf-wrecks, .hf-many, .hf-graves, .hf-port, .hf-signal { position: absolute; top: calc(var(--rest) - var(--bar)); }
 .hf-says { position: absolute; z-index: 4; left: 232px; bottom: 26px; max-width: 24%; font-family: var(--font-display); font-style: italic; font-size: 18px; line-height: 1.25; pointer-events: none; }
-.hf[data-page="chart"] .hf-says { display: none; }
 .hf-offer { left: 0; right: 0; gap: 30px; }
 .hf-many { left: 0; right: 0; padding: 0 46px; display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; }
 .hf-tag { display: block; text-align: center; font-size: 19px; margin-bottom: 7px; text-shadow: 0 1px 8px ${T("abyss", 90)}; }

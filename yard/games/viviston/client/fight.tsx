@@ -66,8 +66,6 @@ export function FightPage(props: Props) {
         box={box}
         under={() => under().her.parentElement as HTMLElement}
         containers={page.at === "fight" ? model.obs?.containers ?? 0 : 0}
-        day={model.obs?.day ?? 0}
-        said={model.local.said}
         lifted={lift}
         living={(now, { blood: _, ...goes }) => tell({ now, goes })}
       />
