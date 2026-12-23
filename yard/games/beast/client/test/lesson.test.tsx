@@ -53,9 +53,11 @@ function lessonAt(id: string, state: BeastState) {
     points: () => targetOf(step()!, seen()),
     missed: () => step()!.missed(seen(), from),
     pick: (k: KindKey) => store.send({ kind: "local", msg: { t: "aim", card: uid(k) } }),
+    drop: () => store.send({ kind: "local", msg: { t: "drop" } }),
     /** Plays a card of the kind, on the first thing it can go to. */
     play: (k: KindKey) => act(store.getSnapshot().model!.legal.find((l) => l.action.t === "play" && (l.action.card as unknown as number) === uid(k))!.key),
     endTurn: () => act("endTurn:press"),
+    undo: () => store.undo(),
     page: (size: { readonly w: number; readonly h: number }, form?: "phone"): string => {
       const b = form === undefined ? boxFor(size) : boxFor(size, form);
       if (!b.ok) throw new Error("no box");
@@ -79,6 +81,9 @@ describe("the lesson's fight", () => {
     const rings = (what: string): void => {
       for (const [size, form] of SIZES) expect(drawn(l.page(size, form), l.points()), `${what}, ${size.w}x${size.h}: ${l.points()}`).toBe(true);
     };
+    l.pick("put_up_bars");
+    expect(l.says()).toBe("Now the room.");
+    l.drop();
     expect(l.says()).toBe("Click a card.");
     expect(l.points()).toContain(TAKES_THING);
     rings("a card");
@@ -133,6 +138,19 @@ describe("the lesson's fight", () => {
     greedy.endTurn();
     expect(greedy.step()).toBe("both");
     expect(greedy.missed()).toBe(true);
+  });
+
+  it("asks for the thing again when he takes back the card that sent it in", () => {
+    const l = lessonAt("aim", firstTurn());
+    for (const k of ["surprise", "surprise", "hello"] as const) l.play(k);
+    expect(l.step()).toBe("bars");
+    l.undo();
+    l.undo();
+    expect(cageOf(l.obs())!.door.heads).toBe(0);
+    expect(l.says()).toBe("Fill its bar: it runs into your cage.");
+    expect(l.points()).toContain(TAKES_THING);
+    l.play("surprise");
+    expect(l.says()).toMatch(/^It pushes \d+\. Put up \d+ bars\.$/);
   });
 
   it("goes back from a turn ended with its step not done", () => {

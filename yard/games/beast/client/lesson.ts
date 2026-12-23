@@ -76,6 +76,8 @@ const cardOf = (s: Seen, k: KindKey, or: string): string => {
   return c === undefined ? or : `[data-card-zone="hand"][data-card-uid="${c.uid}"]`;
 };
 
+const FILL = "Fill its bar: it runs into your cage.";
+
 /** The card he has picked up is of this kind. */
 const held = (s: Seen, k: KindKey): boolean => encounterOf(s.obs)?.hand.some((h) => h.uid === s.model.aim && isKind(h, k)) ?? false;
 
@@ -85,15 +87,14 @@ export const lesson: Lesson<Shape> = {
     {
       id: "aim",
       begins: firstTurn,
-      says: (s) => (s.model.aim === null ? `${by(s, { touch: "Tap", mouse: "Click", keys: "Pick" })} a card.` : "Now the thing to frighten."),
+      says: (s) => (s.model.aim === null ? `${by(s, { touch: "Tap", mouse: "Click", keys: "Pick" })} a card.` : held(s, "surprise") ? "Now the thing to frighten." : "Now the room."),
       // With the card up the page outlines what it can go to.
       at: (s) => (s.model.aim === null ? AIMED_CARD : ""),
-     
       done: (s, from) => things(s.obs).some((x) => x.fright > 1 + (things(from).find((y) => y.uid === x.uid)?.fright ?? 0)) || caged(s.obs) > 0,
       missed: turned,
       teaches: ["free"],
     },
-    { id: "fill", says: () => "Fill its bar: it runs into your cage.", at: AIMED_CARD, done: (s) => caged(s.obs) > 0, missed: turned, teaches: ["run"] },
+    { id: "fill", says: () => FILL, at: AIMED_CARD, done: (s) => caged(s.obs) > 0, missed: turned, teaches: ["run"] },
     {
       id: "loud",
       // A card for the whole room is picked up as any other: where it goes is said once.
@@ -107,10 +108,11 @@ export const lesson: Lesson<Shape> = {
       id: "bars",
       says: (s) => {
         const c = cageOf(s.obs)!;
+        // He may have taken back the card that sent it in (UNDO).
+        if (c.door.heads === 0) return FILL;
         return `It pushes ${c.push}. Put up ${c.door.short} ${c.bars > 0 ? "more " : ""}${c.door.short === 1 ? "bar" : "bars"}.`;
       },
-      at: (s) => doorAt(s.model),
-     
+      at: (s) => (caged(s.obs) === 0 ? AIMED_CARD : doorAt(s.model)),
       done: (s) => caged(s.obs) > 0 && cageOf(s.obs)!.door.short <= 0,
       missed: turned,
     },
@@ -122,7 +124,6 @@ export const lesson: Lesson<Shape> = {
       says: () => "Shut both in together. It pays double.",
       puzzle: true,
       at: (s) => cardOf(s, "hello", doorAt(s.model)),
-     
       done: (s) => encounterOf(s.obs) === null,
       missed: turned,
     },
