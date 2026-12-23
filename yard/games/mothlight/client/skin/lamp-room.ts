@@ -3,7 +3,7 @@
 
 import { night, warm } from "../road/skin/look.ts";
 
-const PALE = "#dcebf2", BRASS = "#dda044";
+const PALE = "#dcebf2";
 
 /** The panes: a lattice of iron bars, as a lighthouse has them so that no upright bar shuts off a ship's view of the light. */
 export function panesSvg(wide: number, high: number, pane: number): string {
@@ -22,8 +22,7 @@ export const lampRoomStyle = `
 .lamp-room button{appearance:none;font:inherit;color:inherit;text-transform:none;letter-spacing:0;min-width:0;min-height:0;cursor:pointer}
 .lamp-room h2,.lamp-room h3{margin:0;font-family:var(--font-display);font-weight:400;text-transform:none;letter-spacing:0;text-shadow:0 1px 2px ${night(0.95)},0 0 14px ${night(0.9)}}
 .lamp-room h2{position:absolute;left:var(--edge);top:var(--top);font-size:var(--big);line-height:1.1}
-.room-close{position:absolute;right:var(--edge);top:var(--top);width:var(--close);height:var(--close);padding:0;border-radius:50%;border:1px solid rgba(220,235,242,.34);background:${night(0.7)};font-size:calc(var(--close)*.44);line-height:1;transition:border-color .14s,color .14s,translate .08s}
-.room-close:is(:hover,:focus-visible){border-color:${BRASS};color:#ffe2a0;outline:none}
+.room-close{position:absolute;right:var(--edge);top:var(--top);width:var(--close);height:var(--close);padding:0;font-size:calc(var(--close)*.42);line-height:1}
 .room-line{position:absolute;left:0}
 .room-line>span:first-child{position:absolute;inset:0;pointer-events:none}
 .room-group{position:absolute;top:0;display:block}
@@ -55,9 +54,5 @@ export const lampRoomStyle = `
 .room-wick:has(input:is(:hover,:focus-visible))>.wick-lamp{filter:drop-shadow(0 0 5px ${warm(0.75)})}
 .room-wick>em{position:absolute;left:-20%;right:-20%;top:calc(100% + var(--under));text-align:center;font-style:normal;font-family:var(--font-display);font-size:var(--head);line-height:1.1;color:#ffe9bd;text-shadow:0 1px 3px ${night(0.95)}}
 .room-ways{position:absolute;display:flex;gap:var(--between);align-items:center;bottom:calc(var(--sill)*.12);right:var(--edge)}
-.lamp-room .room-plate{position:relative;border:2px solid #b9803a;border-radius:7px;background:linear-gradient(#1b3565,#10224a);color:${PALE};font-family:var(--font-display);font-size:var(--plate);line-height:1.1;padding:0 var(--in);height:var(--tall);white-space:nowrap;box-shadow:0 3px 0 #2a1820,0 6px 12px ${night(0.6)},inset 0 0 0 1px rgba(255,224,154,.25);transition:translate .08s,box-shadow .08s,border-color .14s,color .14s}
-.room-plate::before,.room-plate::after{content:"";position:absolute;top:calc(50% - 2.500px);width:5px;height:5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe09a,#8b4b33)}
-.room-plate::before{left:6px}.room-plate::after{right:6px}
-.room-plate:is(:hover,:focus-visible){border-color:#ffd98f;color:#ffe2a0;outline:none}
-.lamp-room .room-plate:is(:active,[data-down]){translate:0 3px;box-shadow:0 0 0 #2a1820,0 2px 5px ${night(0.6)},inset 0 0 0 1px rgba(255,224,154,.25)}
+.lamp-room .room-plate{font-family:var(--font-display);font-size:var(--plate);line-height:1.1;padding:0 var(--in);height:var(--tall);white-space:nowrap}
 `;

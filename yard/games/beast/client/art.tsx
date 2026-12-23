@@ -966,14 +966,17 @@ export function smudgeIn(scene: Scene | undefined): "lens" | "standing" | "caged
 /** How tall it is drawn by a story picture's height. */
 const lensShare = (grown: number): number => 0.13 + 0.2 * grown;
 
-/** Where it begins across a picture whose upper left corner has his raised hand with the camera, which it lay over. */
-const LENS_LEFT: Readonly<Record<string, number | undefined>> = { "a2-close": 0.205 };
+/**
+ * Where it begins across a picture whose upper left corner has his raised hand with the camera, which it lay over. By the
+ * picture, never by its scene: the next one of Act 2's close has Ruth's head there (2026-12-23).
+ */
+const LENS_LEFT: Readonly<Record<string, number | undefined>> = { "scene/a2-close": 0.205 };
 
 /** SCP-3125 on his lens in a story picture's upper left corner, larger every day; nothing on a day it is not there. */
-function onHisLens(scene: Scene | undefined, view: View): string {
+function onHisLens(scene: Scene | undefined, view: View, left = 0.03): string {
   if (scene === undefined || smudgeIn(scene) !== "lens") return "";
   const grown = lensGrown(scene.act, scene.day)!, tall = view.h * lensShare(grown);
-  return smudgeAt("smudge-lens", view.x + view.w * (LENS_LEFT[scene.key] ?? 0.03) + tall / 2, view.y + view.h * 0.04 + tall, tall, grown);
+  return smudgeAt("smudge-lens", view.x + view.w * left + tall / 2, view.y + view.h * 0.04 + tall, tall, grown);
 }
 
 /** SCP-3125 on his lens over a fight's picture, as far as it has `grown` (`lensGrown`), drawn to `size`. */
@@ -1100,7 +1103,7 @@ const viewOf = (key: string, size: Size): View => {
 /** A page in the paintings' measure (`PLATE`), laid in its frame so that what it names stays in it, SCP-3125 on his lens over it. */
 const framed = (key: string, page: string): Drawn => (size) => {
   const view = viewOf(key, size);
-  return svg(size, carriedOn(page, PLATE, view, size) + onHisLens(sceneOf(key), view), `${fine(view.x)} ${fine(view.y)} ${fine(view.w)} ${fine(view.h)}`, "none");
+  return svg(size, carriedOn(page, PLATE, view, size) + onHisLens(sceneOf(key), view, LENS_LEFT[key]), `${fine(view.x)} ${fine(view.y)} ${fine(view.w)} ${fine(view.h)}`, "none");
 };
 
 /**

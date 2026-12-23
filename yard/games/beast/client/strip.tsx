@@ -57,7 +57,7 @@ export function StripCard(props: { readonly face: CardFace; readonly inSight: nu
   const window = { w: w - 2 * EDGE, h: h - top - EDGE };
   return (
     <span data-strip="" style={{ position: "relative", display: "block", width: w, height: h }}>
-      <Card face={withoutLoud({ ...face, text: "" })} w={w} h={h} zone={ZONE.hand} playable={props.playable} tips spine selected={props.selected} says={props.says} onPointerDown={props.onPointerDown} />
+      <Card face={withoutLoud({ ...face, text: "" })} w={w} h={h} zone={ZONE.hand} playable={props.playable} tips read spine selected={props.selected} says={props.says} onPointerDown={props.onPointerDown} />
       <span aria-hidden="true" style={{ position: "absolute", inset: 3, borderRadius: 2, background: "var(--card, var(--paper))", color: "var(--on-card, var(--ink))", pointerEvents: "none", ...away }} />
       <span aria-hidden="true" style={{ position: "absolute", inset: 0, color: "var(--on-card, var(--ink))", pointerEvents: "none", ...away }}>
         <span className="display" data-strip-name={name} style={{ position: "absolute", left: EDGE, top: NAME_TOP, width: room, height: tall, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", fontSize: set.px, lineHeight: LINE, letterSpacing: `${set.track}em`, whiteSpace: "nowrap" }}>

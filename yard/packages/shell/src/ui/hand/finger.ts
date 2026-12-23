@@ -63,7 +63,10 @@ export type FingerRead = {
   readonly lift: (uid: number, at: PointerEvent) => void;
 };
 
-/** Watches a finger's press on a card of the hand for a hold. */
+/**
+ * Watches a finger's press on a card of the hand for a hold. Called before the card's drag begins (ui/drag.ts), it hears
+ * each move first and can keep one that comes after the hold from being the drag's.
+ */
 export function readByFinger(o: FingerRead): void {
   const id = o.event.pointerId;
   const from = { x: o.event.clientX, y: o.event.clientY };
@@ -76,11 +79,22 @@ export function readByFinger(o: FingerRead): void {
     uid = next;
     o.read(next);
   };
-  const letGo = whenHeld(o.event.timeStamp, READ_MS, () => {
+  const hold = () => {
     // No drag starts from this press any more.
     cancelDrags();
     held = true;
-  });
+  };
+  const letGo = whenHeld(o.event.timeStamp, READ_MS, hold);
+  const strays = (e: PointerEvent): boolean => Math.hypot(e.clientX - from.x, e.clientY - from.y) >= STRAY;
+  /**
+   * Whether the finger stood out its time before it went, by its own clock. Regression (asked by a game's lead,
+   * 2026-12-23, filmed at 844 by 390): on a busy page the timer had yet to run when a finger that had stood 450 ms set out
+   * along the hand, and the card was dragged. A page that was busy hears many moves as one, which holds them all.
+   */
+  const stood = (e: PointerEvent): boolean => {
+    const first = e.getCoalescedEvents?.().find(strays) ?? e;
+    return first.timeStamp - o.event.timeStamp >= READ_MS;
+  };
   const stop = () => {
     letGo();
     window.removeEventListener("pointermove", move, { capture: true });
@@ -92,8 +106,12 @@ export function readByFinger(o: FingerRead): void {
   const move = (e: PointerEvent) => {
     if (e.pointerId !== id) return;
     if (uid === null) {
-      if (Math.hypot(e.clientX - from.x, e.clientY - from.y) < STRAY) return;
-      if (!held) return stop();
+      if (!strays(e)) return;
+      if (!held) {
+        if (!stood(e)) return stop();
+        letGo();
+        hold();
+      }
       // Its explanation gives way to the reading.
       tips.lifted(id);
       show(o.uid);

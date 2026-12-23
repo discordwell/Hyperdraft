@@ -3,10 +3,11 @@
 
 import type { Beat, FigureId } from "../../../../packages/shell/src/game.ts";
 import type { Blow } from "./blows.ts";
-import { blowOf, foeBlow } from "./blows.ts";
+import { REACHES_MS, blowOf, foeBlow } from "./blows.ts";
 import { HORIZON } from "./night.ts";
 import type { Pen } from "./pen.ts";
 import { tint } from "./pen.ts";
+import { HEAVY, holdOf } from "./heft.ts";
 import { say, struckOf } from "./light.ts";
 import { TORN_MS } from "./quake.ts";
 import type { Own } from "./rares.ts";
@@ -15,7 +16,7 @@ import { COMES, fromTheSea } from "./rise.ts";
 import type { Spot, Spots, Weather } from "./show.ts";
 import { SKIN } from "./silk.ts";
 import type { Cut, Gift, Look } from "./strikes.ts";
-import { GIFT_MS, burst, C, clamp, fade, fallen, foeLooks, gather, gifts, guarded, over, rise, scatter, shine, nailedOn, ripple, rnd, smoke, soft, splash, splintered, strikeOf, wardOf } from "./strikes.ts";
+import { GIFT_MS, burst, C, clamp, crest, fade, fallen, foeLooks, gather, gifts, guarded, over, rise, scatter, shine, nailedOn, ripple, rnd, smoke, soft, splash, splintered, strikeOf, wardOf } from "./strikes.ts";
 
 /** The hero's id on the stage. */
 const HERO = "hero";
@@ -25,6 +26,8 @@ type Act = {
   readonly look: Look;
   readonly blow: Pick<Blow, "power" | "marks" | "plan">;
   readonly at: readonly FigureId[];
+  /** Each of its blows falls on all of them at once. */
+  readonly row?: boolean;
   readonly act: number;
   left: number;
   k: number;
@@ -139,6 +142,22 @@ const kindle: Gift = (c, ms) => {
   shine(c, [x, y], 1.6, 0.7 * Math.sin(clamp(p) * Math.PI), C.warm);
 };
 
+/** How much of its own time a blow's picture has while both hold: the flash stands, and then all of it goes on. */
+const HELD = 0.25;
+const heldFor = (hold: number, ms: number): number => (ms < hold ? HELD * ms : ms - (1 - HELD) * hold);
+/** The sea under one who is struck: a ring for a tap; under a heavy blow it stands up round it and runs off both ways. */
+const heaves = (heft: number): Gift => (c, ms) => {
+  const { x, size } = c.to, wide = Math.min(1.5, 0.42 * size);
+  ripple(c, x, ms, 0.35 + 0.9 * heft);
+  if (heft < 0.18) return;
+  const high = 0.35 + 1.75 * heft;
+  for (const [side, late, k] of [[-0.8, 0, 0.8], [0.9, 25, 1], [0.15, 70, 0.55]] as const) splash(c, x + side * wide, ms - late, high * k, C.moon);
+  if (heft < HEAVY) return;
+  const p = ms / 760, run = 1 - (1 - clamp(p)) ** 2, tall = (0.35 + 0.5 * heft) * Math.sin(Math.PI * Math.min(1, 0.18 + 0.82 * clamp(p)));
+  for (const way of [-1, 1] as const) crest(c, x + way * (0.5 * wide + 2.1 * heft * run), tall, 1.1, 0.75 * fade(p), C.sea, C.foam, 2.2, way);
+  for (const side of [-1, 1]) scatter(c, "drop", [x + side * wide * 0.7, c.spots.ground + 0.3 * high], ms, { n: Math.round(26 * heft), far: 1.1 * high, size: 0.1, tint: C.foam, up: 2.6, fall: 5, life: 760, way: Math.PI / 2 - side * 0.35, spread: 1.1, salt: 40 + side });
+};
+
 export function makeFray() {
   let live: Live[] = [], acts: Act[] = [];
   const stood = new Map<FigureId, Spot>();
@@ -155,11 +174,11 @@ export function makeFray() {
 
   function played(id: string, attack: Extract<Beat, { beat: "attack" }> | undefined, t: number, dur: number, still: boolean) {
     const blow = blowOf(id), own: Own = OWNS[id] ?? {}, look = own.strike ?? strikeOf(blow);
-    const a: Act = { who: HERO, look, blow, at: attack?.at ?? [], act: 1, left: attack?.hits ?? 0, k: 0, last: null, gave: own.gift !== undefined };
+    const a: Act = { who: HERO, look, blow, at: attack?.at ?? [], row: blow.all, act: 1, left: attack?.hits ?? 0, k: 0, last: null, gave: own.gift !== undefined };
     acts = [a];
-    if (a.left > 0) come(a, t, dur, a.at[0]!, still);
+    if (a.left > 0) for (const to of a.row === true ? a.at : a.at.slice(0, 1)) come(a, t, dur, to, still);
     else if (blow.form === "hex") a.at.forEach((to, i) => {
-      const late = still ? 0 : blow.lead + i * 110;
+      const late = still ? 0 : blow.lead;
       come(a, t, late, to, still);
       show(still, { ...a, k: i }, t + late, look.lasts ?? LAND_MS, to, look.land);
     });
@@ -168,12 +187,12 @@ export function makeFray() {
     if (blow.marks.has("next") && !still && id !== "moth_vigil") add(a, t + blow.lead, 620, HERO, (c, ms) => rise(c, clamp(ms / 620)));
   }
 
-  function again(id: string, hits: number, t: number, dur: number, foes: readonly FigureId[], still: boolean) {
+  function again(id: string, hits: number, all: boolean, t: number, dur: number, foes: readonly FigureId[], still: boolean) {
     const blow = blowOf(id), look = OWNS[id]?.again ?? { land: strikeOf({ plan: blow.plan, form: "flurry" }).land };
-    const a: Act = { who: HERO, look, blow: { ...blow, power: Math.max(0.6, blow.power) }, at: foes, act: 1, left: hits, k: 0, last: null, gave: false };
+    const a: Act = { who: HERO, look, blow: { ...blow, power: Math.max(0.6, blow.power) }, at: foes, row: all, act: 1, left: hits, k: 0, last: null, gave: false };
     acts.push(a);
-    if (hits > 0) { if (foes[0] !== undefined) come(a, t, dur, foes[0], still); }
-    else if (blow.form === "hex") foes.forEach((to, i) => { come(a, t, 200, to, still); show(still, { ...a, k: i }, t + (still ? 0 : 200), look.lasts ?? LAND_MS, to, look.land); });
+    if (hits > 0) for (const to of all ? foes : foes.slice(0, 1)) come(a, t, dur, to, still);
+    else if (blow.form === "hex") foes.forEach((to, i) => show(still, { ...a, k: i }, t, look.lasts ?? LAND_MS, to, look.land));
     else come(a, t, 620, HERO, still);
   }
 
@@ -182,33 +201,36 @@ export function makeFray() {
     if (b === null) return;
     const look = foeLooks[b.move], a: Act = { who, look, blow: { power: b.power, marks: new Set(), plan: "glow" }, at: [HERO], act: b.act, left: attack?.hits ?? 0, k: 0, last: null, gave: false };
     acts = [a];
-    if (a.left > 0) return come(a, t, dur, HERO, still);
+    // It draws back first, and then sends it.
+    if (a.left > 0) return come(a, t + dur * (1 - b.flies / Math.max(1, b.lead)), dur * (b.flies / Math.max(1, b.lead)), HERO, still);
     // A blow that struck nothing is not seen to land.
     if (b.swing === "blow") return;
-    const late = still || look.come === undefined ? 0 : 260;
+    const late = still || look.come === undefined ? 0 : REACHES_MS;
     come(a, t, late, HERO, still);
     show(still, a, t + late, look.lasts ?? 760, HERO, look.land);
   }
 
-  /** `torn`: it tears Pip's silk first, and is on Pip a moment after. */
-  function hit(b: Extract<Beat, { beat: "hit" }>, t: number, dur: number, still: boolean, torn: boolean) {
+  /** `torn`: it tears Pip's silk first, and is on Pip a moment after. `heft`: how heavy it is (heft.ts). */
+  function hit(b: Extract<Beat, { beat: "hit" }>, t: number, dur: number, still: boolean, torn: boolean, heft: number) {
     let a: Act | undefined;
     for (let i = acts.length - 1; i >= 0 && a === undefined; i--) if (acts[i]!.left > 0 && (acts[i]!.who === HERO) === (b.who !== HERO)) a = acts[i];
+    const on = torn && !still ? t + TORN_MS : t, hold = still ? 0 : holdOf(heft);
+    if (!b.blocked && !still) add(a ?? null, on, 900, b.who, (c, ms) => heaves(heft)(c, heldFor(hold * 0.6, ms)), b.amount);
     if (a === undefined) {
       show(still, null, t, 300, b.who, (c, ms) => burst(c, [c.to.x, c.to.y], ms, 0.7, C.moon), b.amount);
       return;
     }
-    const { land } = a.look, way = b.who === HERO ? -1 : 1;
-    show(still, a, torn && !still ? t + TORN_MS : t, a.look.lasts ?? LAND_MS, b.who, (c, ms) => {
-      land(c, ms);
-      if (!still && c.power > 0.6) c.sky.knock += 0.05 * way * c.power * fade(ms / 260) * Math.cos(ms * 0.07);
-    }, b.amount, b.blocked && b.who === HERO);
+    const { land } = a.look;
+    show(still, a, on, (a.look.lasts ?? LAND_MS) + (1 - HELD) * hold, b.who, (c, ms) => land(c, heldFor(hold, ms)), b.amount, b.blocked && b.who === HERO);
     // Pip's own is silk, which answers for itself (silk.ts).
     if (b.blocked && b.who !== HERO) show(still, a, t, planked(b.who) ? 760 : 360, b.who, planked(b.who) ? splintered : guarded, b.amount);
     a.k++;
     a.left--;
     a.last = b.who;
-    if (a.left > 0) {
+    if (a.left > 0 && a.row === true) {
+      a.last = null;
+      if (a.k % a.at.length === 0) for (const to of a.at) come(a, t, dur, to, still);
+    } else if (a.left > 0) {
       const next = a.at[(a.at.indexOf(b.who) + 1) % a.at.length];
       if (next !== undefined) come(a, t, dur, next, still);
     }
@@ -219,8 +241,8 @@ export function makeFray() {
     cue(beats: readonly Beat[], t: number, dur: number, still: boolean) {
       const attack = beats.find((b) => b.beat === "attack"), pose = beats.find((b) => b.beat === "pose");
       if (pose !== undefined) {
-        const [kind, id, n] = pose.pose.split(":");
-        if (kind === "again") again(id!, Number(n), t, dur, attack?.at ?? [...stood.keys()].filter((w) => w !== HERO), still);
+        const [kind, id, n, all] = pose.pose.split(":");
+        if (kind === "again") again(id!, Number(n), all !== undefined, t, dur, attack?.at ?? [...stood.keys()].filter((w) => w !== HERO), still);
         else if (kind === "later") acts = [{ who: HERO, look: fallen, blow: { ...NONE, power: 0.7 }, at: attack?.at ?? [], act: 1, left: Number(n), k: 0, last: null, gave: false }];
         else if (kind === "gulp") { if (!still) add({ ...IDLE, who: pose.who, blow: NONE }, t, 1100, pose.who, swallowed(Number(id))); }
         else if (pose.who !== HERO) foe(pose.who, pose.pose, attack, t, dur, still);
@@ -230,7 +252,10 @@ export function makeFray() {
       let up = 0;
       for (const b of beats) {
         const a = acts.at(-1) ?? null;
-        if (b.beat === "hit") hit(b, t, dur, still, b.who === HERO && beats.some((x) => x.beat === "own" && x.who === HERO && (struckOf(x.move)?.held ?? 0) > 0) && !b.blocked);
+        if (b.beat === "hit") {
+          const blow = beats.flatMap((x) => (x.beat === "own" && x.who === b.who ? struckOf(x.move) ?? [] : []))[0];
+          hit(b, t, dur, still, b.who === HERO && (blow?.held ?? 0) > 0 && !b.blocked, blow?.heft ?? 0);
+        }
         else if (b.beat === "guard") {
           const mine = a?.who === HERO ? a : null;
           if (b.who !== HERO) show(still, { ...IDLE, who: b.who, act: a?.act ?? 1 }, t, 620, b.who, planked(b.who) ? nailedOn : foeLooks.brace.land, b.amount);
