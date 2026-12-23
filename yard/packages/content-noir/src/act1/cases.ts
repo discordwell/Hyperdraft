@@ -220,7 +220,7 @@ const study: Place = { plate: "bg/case/ashworth_study", mirror: false, ways: [] 
  * alone, feeding the fire as he does (enemies.ts; it was the room's own act on
  * turn 2, a turn count with no one doing it). Stop him and you save the light
  * and the letter; race him and the meter of 4 fills on enemy turn 4. A footman (a Goon) stands with him. The Alderman's driver (a Mugger) is
- * the last wave on turn 4 or 5, harder than the footman; encounter v2's Goon
+ * the last wave on turn 4 or 5, harder than the gardener; encounter v2's Goon
  * would match the first wave, not exceed it. The plate has no writing desk, so
  * the letter is in the bookcase's locked cabinet, reached by the reverse shot.
  * The way through by fighting kills the Butler, which also saves the letter.
@@ -233,14 +233,14 @@ export const ashworthStudy: CaseDef = {
   // The footman stands with the butler, and what Augie finds brings the Alderman's driver.
   grows: GROWS,
   mech: says("The butler won't fight you. Every second turn he reaches for the bell: give him a key, or a Goon comes.", "A key for the bell, or a Goon"),
-  enemies: [slot(BUTLER), { enemy: GOON, cast: { cast: "fixed", name: "the footman" }, ownStep: null }],
+  enemies: [slot(BUTLER), { enemy: GOON, cast: { cast: "fixed", name: "the gardener" }, ownStep: null }],
   waves: [wave([{ enemy: MUGGER, cast: { cast: "fixed", name: "the Ashworths' driver" }, ownStep: null }], null)],
   scene: { name: "The Study", pattern: null },
   // The owner, 2026-12-04 (BRIEF 5.4): "For each case you have to decide also whether the actions need to be done
   // concurrently or they can be done in parallel." In order: the search finds where the letter is kept, and then the
   // lock on it.
   beats: [
-    // In the room: the Butler feeds papers to the fire while Augie goes through the study, the footman on him.
+    // In the room: the Butler feeds papers to the fire while Augie goes through the study, the gardener on him.
     together(step("search_the_study", "Search the study", [symbols(5, "lens", "key")], { at: 0.26, pose: "lens", onFill: [call] })),
     // In the room: the camera turns round to the bookcase, and Augie picks the cabinet's lock under it.
     { steps: [step("the_locked_cabinet", "The locked cabinet", [symbols(3, "key")], { at: 0.14, pose: "key" })], place: { ...study, mirror: true } },

@@ -604,6 +604,7 @@ export const CONTROL = {
   spendBack: "spend-back",
   setting: (key: string) => `setting:${key}`,
   removal: "removal",
+  keepsake: (relic: string) => `keepsake:${relic}`,
   back: "back",
 } as const;
 

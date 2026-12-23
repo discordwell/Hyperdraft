@@ -1,6 +1,6 @@
 // The fight a new player's first run opens on (content/keys.ts `NEWCOMER`): two troopers still doing up their boots. Her
-// first ride costs nothing and keeps the line, the second costs what a ride costs, and no later run opens on it. What
-// Scuff says beside it (client/guide.ts) holds only while these do.
+// first ride costs nothing and keeps the line, the second costs what a ride costs, and no later run opens on it. It comes
+// after the lessons (client/lesson.ts), and nothing is said beside it.
 
 import { describe, expect, it } from "vitest";
 import type { Profile } from "../../../packages/core/src/index.ts";

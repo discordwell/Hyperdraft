@@ -1,7 +1,7 @@
 // A creature's numbers and a player's, each in the one form the game has for it (the owner, 2026-12-21: "let's just do
 // everything with power & toughness, full MTG!"). A creature of either side is its power and toughness, "2/3", on a card,
-// on the board and in words, and nothing else on a page is written so. Maren and the hunter are players: a heart and
-// their health, the most of it in the words behind it.
+// on the board and in words, and nothing else on a page is written so. Maren and the hunter are players: their
+// health, the most of it in the words behind it.
 //
 // The numbers are the ones now (mechanics/fall/observe.ts `PlateNumbers`): what a creature has grown is in them and the
 // damage on it is taken off its toughness; each stands on its own colour where it is more or less than the printed one.

@@ -18,6 +18,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { shortOf, whyNot } from "../../../packages/shell/src/ui/refused.ts";
 import { PHONE_STRIP } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
@@ -106,17 +107,39 @@ const SHORT = `
 [data-short] button:disabled { opacity: 1; }
 [data-tile][data-short] button { background: transparent; }
 [data-part="eye"] { transition: transform 190ms cubic-bezier(.2,.8,.3,1); }
+[data-part^="reach-"] { opacity: 0; }
 `;
-const SHAKE = { transform: ["translateX(0)", "translateX(-6px)", "translateX(5px)", "translateX(-4px)", "translateX(2px)", "translateX(0)"] };
+/** The great fish's No, in ms from the press: his teeth `meet`, and he has opened again after `ms`. Hers is over after `hers`. */
+export const NO = { meets: 100, ms: 250, hers: 300 } as const;
 
-/** Pressed, it says why it stays: its price shakes, and so does the catch on the bar it is more than. */
+/** He shuts his mouth a finger's breadth and opens it again; what works in it is carried in by the water and out; and the arm she put out for the thing comes back empty. */
+function saysNo(): void {
+  const part = (name: string): NodeListOf<Element> => document.querySelectorAll(`[data-part="${name}"]`);
+  const at = NO.meets / NO.ms;
+  const o = { duration: NO.ms, easing: "ease-in" } as const;
+  part("mouth").forEach((el) => el.animate([{ scale: "1 1" }, { scale: "1 .944", offset: at, easing: "linear" }, { scale: "1 .948", offset: at + 0.16, easing: "ease-in-out" }, { scale: "1 1" }], o));
+  document.querySelectorAll('[data-own="wrasse"], [data-own="shrimp"]').forEach((el) => {
+    const r = el.getBoundingClientRect();
+    const inward = r.x + r.width / 2 < window.innerWidth / 2 ? 1 : -1;
+    el.animate([{ translate: "0 0" }, { translate: `${inward * 16}px -6px`, offset: at }, { translate: "0 0" }], { ...o, duration: NO.hers });
+  });
+  // Drawn half way and all the way out: there as his teeth meet, and back the way it went.
+  const seen = (from: number, to: number): Keyframe[] => [0, from, to, 1].map((offset, i) => ({ offset, opacity: i === 1 ? 1 : 0, easing: "steps(1,end)" }));
+  const half = [seen(0.1, 0.24), seen(0.52, 0.76)];
+  part("reach-1").forEach((el) => half.forEach((k) => el.animate(k, { duration: NO.hers, composite: "add" })));
+  part("reach-2").forEach((el) => el.animate(seen(0.24, 0.52), { duration: NO.hers }));
+  if (part("reach-1").length > 0) part("hers").forEach((el) => el.animate([0, 0.1, 0.76, 1].map((offset, i) => ({ offset, opacity: i === 1 ? 0 : 1, easing: "steps(1,end)" })), { duration: NO.hers }));
+}
+
+/** Pressed, the great fish says why it stays: his mouth is shut on it (`NO`). Its price and her catch, which it is more than, light up red and stay where they are. */
 function useShort(still: boolean): void {
   useEffect(() => {
     const press = (e: PointerEvent): void => {
       const thing = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-short]") ?? null;
       if (thing === null) return;
       const catches = document.querySelector('[data-region="run-bar"] [data-value-of="gold"]')?.parentElement;
-      for (const el of [thing.querySelector("[data-price]"), catches]) el?.animate?.({ ...(still ? {} : SHAKE), color: ["var(--game-hurt)", "var(--game-hurt)", getComputedStyle(el).color] }, { duration: 240, easing: "ease-out" });
+      for (const el of [thing.querySelector("[data-price]"), catches]) el?.animate?.({ color: ["var(--game-hurt)", "var(--game-hurt)", getComputedStyle(el).color] }, { duration: 240, easing: "ease-out" });
+      if (!still) saysNo();
     };
     window.addEventListener("pointerdown", press, { capture: true, passive: true });
     return () => window.removeEventListener("pointerdown", press, { capture: true });
@@ -192,15 +215,15 @@ function Stock(props: Page) {
   return (
     <StopPage m={m} box={props.box} send={props.send} region="fence" foot={foot} behind={{ art: ART.stop(`shop-${o.run.act}`), lit: true }} head={phone && footed ? null : title}>
       <style>{SHORT}</style>
-      <Offered zone="shop" size={size} gap={l.gap} cards={f.cards.map((c, i) => ({ face: c.card, uid: 2000 + i, key: buys[i] ?? null, tip: SHOP_WORDS.buyCard(c.card.name, c.price), gone: c.sold, short: (buys[i] ?? null) === null, under: <Price n={c.price} on={buys[i] === null || buys[i] === undefined ? [] : [buys[i]!]} /> }))} />
+      <Offered zone="shop" size={size} gap={l.gap} cards={f.cards.map((c, i) => ({ face: c.card, uid: 2000 + i, key: buys[i] ?? null, tip: SHOP_WORDS.buyCard(c.card.name, c.price), gone: c.sold, short: (buys[i] ?? null) === null, lacks: c.sold ? null : shortOf(c.price, o.run.gold), under: <Price n={c.price} on={buys[i] === null || buys[i] === undefined ? [] : [buys[i]!]} /> }))} />
       {f.relics.length > 0 && (
         <div className="row" data-region="keepsakes" style={{ gap: l.gap, justifyContent: "center", flexWrap: "wrap", width: "100%" }}>
           {f.relics.map((r, i) => (
-            <KeepsakeForSale key={r.relic} relic={r.relic} name={r.name} text={r.text} price={r.price} sold={r.sold} k={keeps[i] ?? null} box={props.box} />
+            <KeepsakeForSale key={r.relic} relic={r.relic} name={r.name} text={r.text} price={r.price} sold={r.sold} k={keeps[i] ?? null} short={shortOf(r.price, o.run.gold)} box={props.box} />
           ))}
         </div>
       )}
-      {f.noRemoval === true ? <PractiseButton {...props} /> : <CleanOutButton f={f} removes={props.removes.map((r) => r.key)} send={props.send} box={props.box} />}
+      {f.noRemoval === true ? <PractiseButton {...props} /> : <CleanOutButton f={f} purse={o.run.gold} removes={props.removes.map((r) => r.key)} send={props.send} box={props.box} />}
     </StopPage>
   );
 }
@@ -223,7 +246,7 @@ const TILE = { desk: 280, phone: 232, wide: 380 } as const;
  * A keepsake for sale: its picture, its name and price, and what it does in its own words, seen without a pointer
  * (LN2009); the whole of it the button that buys it. Once it is sold its place stands empty, and the others where they stood.
  */
-function KeepsakeForSale(props: { readonly relic: string; readonly name: string; readonly text: string; readonly price: number; readonly sold: boolean; readonly k: ActionKey | null; readonly box: DesignBox }) {
+function KeepsakeForSale(props: { readonly relic: string; readonly name: string; readonly text: string; readonly price: number; readonly sold: boolean; readonly k: ActionKey | null; /** What she lacks for it. */ readonly short: string | null; readonly box: DesignBox }) {
   // Its page on the button that carries its words (LN2094): on the tile round it no explanation found it (T7 r2's lookers).
   const tip = useTip(SHOP_WORDS.buyKeepsake(props.name, props.price, props.text), { page: THING.relic(props.relic) });
   const phone = props.box.form === "phone";
@@ -232,7 +255,7 @@ function KeepsakeForSale(props: { readonly relic: string; readonly name: string;
   return (
     // Its own ground, so that one she cannot pay for, half seen through, has nothing of the picture under its words.
     <span data-tile="" {...(props.sold ? { "aria-hidden": true, "data-empty": "" } : props.k === null ? { "data-short": "" } : {})} style={{ display: "flex", flex: `0 1 ${phone ? TILE.phone : wide ? TILE.wide : TILE.desk}px`, minWidth: 0, borderRadius: 8, background: "#1b1420", ...(props.sold ? { visibility: "hidden" } : {}) }}>
-      <ActionButton actionKey={props.k} tip={tip} attrs={{ "data-keepsake": props.relic }} style={{ flex: "1 1 auto", display: "flex", flexDirection: "column", alignItems: "stretch", gap: 4, padding: phone ? "6px 10px" : "8px 12px", minHeight: PHONE.tap, textTransform: "none", textAlign: "left", whiteSpace: "normal" }}>
+      <ActionButton actionKey={props.k} control={CONTROL.keepsake(props.relic)} tip={tip} short={props.sold ? null : props.short} attrs={{ "data-keepsake": props.relic }} style={{ flex: "1 1 auto", display: "flex", flexDirection: "column", alignItems: "stretch", gap: 4, padding: phone ? "6px 10px" : "8px 12px", minHeight: PHONE.tap, textTransform: "none", textAlign: "left", whiteSpace: "normal" }}>
         <span className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
           <span aria-hidden="true" data-home={ART.relic(props.relic)} style={{ width: pic, height: pic, flex: "none" }}>
             <Art artKey={ART.relic(props.relic)} w={pic} h={pic} fit="contain" />
@@ -257,14 +280,14 @@ function KeepsakeForSale(props: { readonly relic: string; readonly name: string;
 /**
  * The clean-out, closed: its word and its price (the claim the step of each removal is held to). Pressed, it shows the deck (`Local.removal`). Shut where nothing can be cleaned out now, saying why.
  */
-function CleanOutButton(props: { readonly f: FenceView; readonly removes: readonly ActionKey[]; readonly send: Props["send"]; readonly box: DesignBox }) {
+function CleanOutButton(props: { readonly f: FenceView; readonly purse: number; readonly removes: readonly ActionKey[]; readonly send: Props["send"]; readonly box: DesignBox }) {
   const f = props.f;
   const can = props.removes.length > 0;
   const tip = useTip(SHOP_WORDS.cleanOutTip(f.removalPrice, can), { page: THING.term(TERM.cleaners) });
   const tap = props.box.form === "phone" ? PHONE.tap : 40;
   if (f.removalUsed || f.noRemoval === true) return null;
   return (
-    <div data-region="removal" className="col" {...(can ? {} : { "data-short": "" })} style={{ alignItems: "center", gap: 2 }}>
+    <div data-region="removal" className="col" {...(can ? {} : { "data-short": "", ...whyNot(shortOf(f.removalPrice, props.purse)) })} style={{ alignItems: "center", gap: 2 }}>
       <UiButton control={CONTROL.removal} tip={tip} label={SHOP_WORDS.cleanOutTitle} disabled={!can} onClick={() => props.send(CLEAN_OUT.open)} style={{ minHeight: tap, display: "inline-flex", alignItems: "center", gap: 10 }}>
         <span>{SHOP_WORDS.cleanOut}</span>
         <Price n={f.removalPrice} on={props.removes} />

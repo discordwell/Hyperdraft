@@ -85,7 +85,7 @@ export const damageFromBlock: RunExample = {
   ],
 };
 
-/** F4: "Whenever you gain Grit" happens once for each gain, whatever its size. Knuckle Up's 3 Grit is one gain to Mean Streak. */
+/** F4: "Whenever you gain Grit" happens once for each gain, whatever its size: Mean Streak's own 2 Grit is one gain and Knuckle Up's 3 another. */
 export const wheneverYouGainGrit: RunExample = {
   kind: "run",
   id: "whenever-you-gain-grit",
@@ -100,9 +100,9 @@ export const wheneverYouGainGrit: RunExample = {
     play("MeanStreak"),
     play("KnuckleUp"),
     expect(
-      { check: "status", unit: "player", status: "grit", is: 3 },
-      { check: "status", unit: "Mugger", status: "bleeding", is: 2 },
-      { check: "status", unit: "Pickpocket", status: "bleeding", is: 2 },
+      { check: "status", unit: "player", status: "grit", is: 5 },
+      { check: "status", unit: "Mugger", status: "bleeding", is: 4 },
+      { check: "status", unit: "Pickpocket", status: "bleeding", is: 4 },
     ),
   ],
 };

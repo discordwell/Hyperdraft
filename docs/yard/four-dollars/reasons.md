@@ -16,6 +16,12 @@ change the thing.
 - **A lead goes cold** because the trouble does not wait: the fire burns out, the body is buried, the money is spent.
 - **An act has twelve days** because the man behind it finishes what he is doing on the twelfth.
 
+- **A step that asks something is answered as it fills** because that is what he came to the room for: one fact, as he
+  would write it in his notebook. A step that is a deed has no answer.
+- **Everybody who brings him work has a name on the card** because he would ask who is calling.
+- **Mayor Hale ends under the lake however he was met** because every way he has of holding the city leads him back to
+  Number Nine, and the gate there is open.
+
 ## What he is given
 
 - **A card after a case** is something he learned to do there, from the people he met or fought.
@@ -45,8 +51,9 @@ change the thing.
   running from the Ragman and sells his tricks for the fare, the stevedore has what fell off a boat, Zofia sells sleight of
   hand because hers is a trick too, the Kid needs a purse, the super has a furnace, Ostrow copies pictures and so can
   copy a card, the strikers have no supper, the landlady has a table, Doc has a needle, Opal runs the telephone exchange.
-- **He goes to those who keep a place of their own** (Sorkin, the barber on Ninth, Doc, Ostrow, Big Sal, Rosa's bar, the
-  gate of the mine) and the page stands there; everybody else comes to the office.
+- **He goes to those who keep a place of their own** (Sorkin, the barber on Ninth, the desk sergeant, Irma Krantz, Feld, Doc,
+  Ostrow, June Lacey, the coat check, Big Sal, Rosa's bar, the two gates) and the page is a painting of them at their work
+  there. The telegram boy and Dot come to his office, Big Sal to his landing, Mr. Lott telephones.
 - **A caller with an offer** wants something of him and says what: Rosa a partner, Sal a borrower, the desk sergeant his
   silence, the company doctor a signature, the strike fund fifty dollars or a day.
 - **The paper asks what to call him** because Ashworth has already sent it his obituary; **the other detective** trades because

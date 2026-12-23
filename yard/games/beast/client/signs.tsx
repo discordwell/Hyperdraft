@@ -18,6 +18,7 @@ import { EVEN, LOUDER, settingSays } from "../mechanics/cage/foes/scp_914.ts";
 import { ZONE, dueOf, handUp, lostBy, worksOf } from "./shape.tsx";
 import type { CageThing, CageTold, CageTurn, FoeSign, MadeSign, PlayPreview, ThingAfter, Works } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
+import { rod } from "./skin/cage.ts";
 import { FOE_LEAD } from "./skin/foe-acts.ts";
 import { Sunk } from "./behind.tsx";
 import { HeldSlip, filledBy } from "./slip.tsx";
@@ -292,13 +293,13 @@ export const doorHeOf = (does: readonly FoeSign[]): { readonly short: number } |
  */
 function HisDoor(props: { readonly t: Signed; readonly does: ReturnType<typeof doorHeOf>; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
   const { t, does, cage, stage, u } = props;
-  // The gate stands open in the last fifth of the cage's box (art.tsx `openCage`).
+  // The gate stands open in the last fifth of the cage's box (skin/cage.ts `openCage`).
   const gate = { x: cage.x + cage.w - 3 * u, y: cage.y + cage.h * 0.36 };
   const post = cage.x + cage.w * 0.79;
   // With his net back for a blow (skin/foe-acts.ts `cocks`), his hands are a head further off.
   const fist = t.strikes === true ? { x: t.box.x + t.box.w * 0.7, y: t.box.y + t.box.h * 0.55 } : { x: t.box.x + t.box.w * 0.44, y: t.box.y + t.box.h * 0.42 };
   const pole = `M${fist.x + 16 * u} ${fist.y + 3 * u}L${gate.x + 13 * u} ${gate.y - 9 * u}`;
-  const hook = `M${gate.x + 13 * u} ${gate.y - 9 * u}C${gate.x + 4 * u} ${gate.y - 26 * u} ${gate.x - 17 * u} ${gate.y - 16 * u} ${gate.x - 13 * u} ${gate.y + 5 * u}`;
+  const hook = `C${gate.x + 4 * u} ${gate.y - 26 * u} ${gate.x - 17 * u} ${gate.y - 16 * u} ${gate.x - 13 * u} ${gate.y + 5 * u}`;
   const foot = cage.y + cage.h - 10 * u;
   const swing = `M${gate.x + 8 * u} ${foot}Q${(gate.x + post) / 2 + 10 * u} ${foot + 24 * u} ${post - 26 * u} ${foot + 6 * u}`;
   const swung = `M${post - 9 * u} ${foot - 9 * u}L${post - 28 * u} ${foot + 6 * u}L${post - 8 * u} ${foot + 17 * u}`;
@@ -311,11 +312,10 @@ function HisDoor(props: { readonly t: Signed; readonly does: ReturnType<typeof d
     <>
       <Said tip={tip} attrs={{ "data-his-door": String(t.x.uid) }} at={at} style={{ zIndex: 2 }}>
         <svg width={at.w} height={at.h} viewBox={`${at.x} ${at.y} ${at.w} ${at.h}`} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
-          <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-            <path d={`${pole}${hook}`} stroke={INK} strokeWidth={11 * u} />
-            <path d={`${pole}${hook}`} stroke={PALETTE.steel} strokeWidth={6 * u} />
-          </g>
-          <circle cx={fist.x} cy={fist.y} r={10 * u} fill="#FFC699" stroke={INK} strokeWidth={3 * u} />
+          <g dangerouslySetInnerHTML={{ __html: rod(pole + hook, 8 * u) }} />
+          <circle cx={fist.x} cy={fist.y} r={11 * u} fill="#8a5239" />
+          <circle cx={fist.x} cy={fist.y - 0.8 * u} r={10 * u} fill="#d99a72" />
+          <circle cx={fist.x - u} cy={fist.y - 3 * u} r={6.5 * u} fill="#FFC699" />
         </svg>
       </Said>
       {words !== null && does !== null && (

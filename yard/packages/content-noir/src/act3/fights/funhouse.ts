@@ -2,10 +2,10 @@
 // your health for his. Every point you take off him before that is one you will be missing after it.
 
 import type { ActionDef, EnemyDef, NonEmpty } from "@yard/core";
-import { caseId, enemyId, leadId } from "@yard/core";
+import { caseId, enemyId, leadId, stepKey } from "@yard/core";
 import { slot } from "../../act1/fights/fight.ts";
 import type { Fight } from "../../act2/fight.ts";
-import { action, attack, cycle, says, step, symbols, together, wave } from "../../dsl.ts";
+import { action, atIt, attack, cycle, onceFilled, says, step, stoppedBy, symbols, together, wave } from "../../dsl.ts";
 import { GETS_UP, GUEST_FROM_BELOW } from "../enemies.ts";
 
 const CASE = caseId("the_funhouse");
@@ -16,10 +16,15 @@ const EVERY = 3;
 const waits: readonly ActionDef[] = Array.from({ length: EVERY - 1 }, (_, i) => action(`you_change_places_in_${EVERY - 1 - i}`, `You change places in ${EVERY - 1 - i}`, []));
 const trade = action("you_change_places", "You Change Places", [{ op: "trade", with: GLASS }]);
 
+/** The way out. When the glass turns it is the other way round, so it takes what it did not. */
+const DOOR = "which_one_is_the_door";
+const turns = stoppedBy({ symbol: "lens" }, action("turns_the_glass_round", "Turns the Glass Round", [{ op: "rewriteStep", step: { step: "key", key: stepKey(DOOR) }, to: { grow: 0, turned: true } }]));
+const whatYouDo = action("does_what_you_do", "Does What You Do", [attack(12)], "fist");
+
 const people: readonly EnemyDef[] = [
   {
     id: GLASS, name: "The Man in the Glass", named: true, acts: [3], role: "bruiser", hp: 80, getsUp: GETS_UP, triggers: [],
-    pattern: cycle([], [action("does_what_you_do", "Does What You Do", [attack(12)], "fist"), action("does_it_first", "Does It First", [attack(16)], "fist")]),
+    pattern: atIt(cycle([], [turns, whatYouDo, action("does_it_first", "Does It First", [attack(16)], "fist")], [onceFilled(DOOR, turns, whatYouDo)])),
   },
 ];
 
@@ -35,7 +40,7 @@ export const funhouse: Fight = {
     scene: { name: "The House of Mirrors", pattern: cycle([], [...waits, trade] as unknown as NonEmpty<ActionDef>) },
     beats: [
       together(
-        step("which_one_is_the_door", "Which one is the door", [symbols(6, "lens", "key")], { at: 0.2, pose: "lens" }),
+        step(DOOR, "Which one is the door", [symbols(6, "lens", "key")], { at: 0.2, pose: "lens" }),
         step("break_the_rest", "Break the rest", [symbols(6, "boot", "key")], { at: 0.3, pose: "boot" }),
       ),
     ],

@@ -19,9 +19,10 @@ import { deedSaid } from "../mechanics/fall/say.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
 import { costWords, numberWord } from "../mechanics/fall/words.ts";
 import { fallRunOf } from "../mechanics/state.ts";
-import { COLOUR_WORD } from "../mechanics/types.ts";
-import type { Build, Colour, FightDeed } from "../mechanics/types.ts";
+import { COLOUR_WORD, FALL } from "../mechanics/types.ts";
+import type { Build, Colour, FightDeed, PelagicTuning } from "../mechanics/types.ts";
 import { marks } from "../skin/marks.ts";
+import { LIKELIER } from "./odds.ts";
 
 /** A run as it starts, its deck with this one card taken. */
 function startedWith(card: CardId | null): RunState {
@@ -57,7 +58,7 @@ const OFFERS = fallTuning(game).offers;
 /** The quiet rules of a fight's page of cards (mechanics/fall/lean.ts `keptFor`), told only on a press; every chance on the page reckons with them. */
 const QUIET = {
   title: "How a fight's cards are chosen",
-  lines: ["In Act 1, one of the cards is always one that starts a build.", `Once you have ${numberWord(OFFERS.of)} cards of one build, ${shareWords(OFFERS.again * 100)} of these pages keep a place for another.`],
+  lines: ["In Act 1, one of the cards is always one that starts a build.", `Once you have ${numberWord(OFFERS.of)} cards of one build, ${shareWords(OFFERS.again * 100)} of these pages keep a place for another.`, `${LIKELIER} The chances told here leave that out.`],
 } as const;
 const START_POOL: Pool = { holds: CARDS.filter((id) => cardOf(game, id)?.starts === true).map((id) => ({ id: page(id) })) };
 
@@ -104,11 +105,17 @@ function deeds(tier: CaseTier): { readonly gives: readonly string[]; readonly hi
 }
 
 /**
- * The game with what a place of a page is kept for, and her colours, worked out once a place and not once a card
+ * The game the plan reckons with: without the pairs (content/pairs.ts), for a half held calls the other from the next act on,
+ * and the plan's chances know no act a thing was taken in. The page says that it leaves them out.
+ */
+const APART: PelagicTuning = { ...(game.content.tuning as PelagicTuning), mech: { [FALL]: { ...fallTuning(game), pairs: [] } } };
+export const PLANNED: Game = { ...game, content: { ...game.content, tuning: APART } };
+/**
+ * That game with what a place of a page is kept for, and her colours, worked out once a place and not once a card
  * (mechanics/fall/lean.ts `leanWeight` asks both of every card), so ten thousand runs take one minute and not four.
  */
 const quick = (): Game => {
-  const { defining, ...others } = game.rules.mechanics;
+  const { defining, ...others } = PLANNED.rules.mechanics;
   const at = new WeakMap<OfferPlace, { readonly kept: ReturnType<typeof keptFor>; readonly colours: ReadonlySet<Colour> }>();
   const offerWeight: Mechanic["offerWeight"] = (g, run, card, place) => {
     const known = at.get(place) ?? { kept: keptFor(g, run, place), colours: colourLean(g, run) };
@@ -116,7 +123,7 @@ const quick = (): Game => {
     if (known.kept === null) return cardWeight(g, run, card, known.colours);
     return leanWeight(g, run, card, place);
   };
-  return { ...game, rules: { ...game.rules, mechanics: { ...others, defining: { ...defining!, offerWeight } } } };
+  return { ...PLANNED, rules: { ...PLANNED.rules, mechanics: { ...others, defining: { ...defining!, offerWeight } } } };
 };
 
 const withQuiet = (d: ReturnType<typeof deeds>): ReturnType<typeof deeds> => ({ ...d, hidden: [...d.hidden, QUIET] });
