@@ -31,6 +31,9 @@ class Path {
 }
 const said = (x: unknown): string => (x instanceof Path ? x.d : typeof x === "object" && x !== null ? "[thing]" : String(x));
 
+/** The canvases another was painted with. */
+const laid = new Set<HTMLCanvasElement>();
+
 function keepsCanvas(el: HTMLCanvasElement & { readonly attributes: { get(name: string): string | undefined } }): HTMLCanvasElement {
   const done: string[] = [], events = new EventTarget();
   const state = new Map<string | symbol, unknown>();
@@ -38,7 +41,11 @@ function keepsCanvas(el: HTMLCanvasElement & { readonly attributes: { get(name: 
     done.push(`gradient ${of.join()}`);
     return { addColorStop: (at: number, color: string) => void done.push(`stop ${at} ${color}`) };
   };
-  const answers: Readonly<Record<string, unknown>> = { canvas: el, createLinearGradient: gradient, createRadialGradient: gradient, measureText: () => ({ width: 10 }) };
+  const drawImage = (of: HTMLCanvasElement, ...at: number[]): void => {
+    laid.add(of);
+    done.push(`drawImage ${at.join()}`);
+  };
+  const answers: Readonly<Record<string, unknown>> = { canvas: el, drawImage, createLinearGradient: gradient, createRadialGradient: gradient, measureText: () => ({ width: 10 }) };
   const pen = new Proxy({}, {
     get: (_, name) => answers[String(name)] ?? state.get(name) ?? ((...of: unknown[]) => void done.push(`${String(name)} ${of.map(said).join()}`)),
     set: (_, name, to) => {
@@ -100,6 +107,11 @@ describe("a canvas the browser took and gave back empty", () => {
         world.animate(1, {}, { sign: "LOW SECURITY" });
         expect(made.length, place).toBeGreaterThan(place === CONTAINMENT || roomNamed(place) !== null ? 0 : 4);
         for (const { canvas, done, lose } of made) {
+          if (laid.has(canvas)) {
+            // Painted small, laid into the wall and let go: no picture of its own, and made afresh when the wall is.
+            expect(done, place).not.toEqual([]);
+            continue;
+          }
           const first = [...done], textures = texturesOf(world.root, canvas), before = textures.map((x) => x.version);
           expect(first, place).not.toEqual([]);
           expect(textures, place).not.toEqual([]);
