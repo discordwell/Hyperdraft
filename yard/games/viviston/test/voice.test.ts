@@ -91,7 +91,7 @@ test("a ship that has longer has it once a turn, before its first blow, and says
   expect(beats(turn, null, true, longer)).toEqual(beats(turn, null, true));
 });
 test("in the new look each ship of the first act strikes or takes with a sound of its own, once; without it they have the weapons they had", async () => {
-  const all = ["picket", "greaser", "bailiff", "wrecker", "limpet", "tagalong", "fireship", "bumboat", "seenAndNotHeard", "usualChannels"], there = all.map((kind, i) => foe(`f${i}`, kind));
+  const all = ["picket", "greaser", "bailiff", "wrecker", "limpet", "tagalong", "fireship", "bumboat", "seenAndNotHeard", "usualChannels", "ifEveryoneDidThat", "handsToYourself", "clerk"], there = all.map((kind, i) => foe(`f${i}`, kind));
   const does = (kind: string, by: string): readonly Ev[] => kind === "limpet" ? [{ t: "stick", by, arm: "a1" }] : kind === "bumboat" ? [{ t: "seize", by, id: "c1" }] : kind === "fireship" ? [{ t: "blast", id: by, n: 8 }, { t: "wound", by, rib: 1, n: 8 }] : [{ t: "wound", by, rib: 1, n: 8 }];
   const heardIn = async (): Promise<unknown[]> => {
     vi.resetModules();
