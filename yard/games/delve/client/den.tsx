@@ -11,10 +11,11 @@ import { ChipFace } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { grownWords } from "../mechanics/noise/index.ts";
 import { look } from "./art.tsx";
-import { type HeardNow, RING, type Ringing, heardBefore, heardNow } from "./heard.ts";
+import { type HeardNow, RING, type Ringing, WAKE, heardBefore, heardNow } from "./heard.ts";
 import { useLively } from "./lively.ts";
 import { isPhone } from "./phone/fight.tsx";
 import type { DelveObs, Model, NoiseView, Place } from "./shape.tsx";
+import { unitOf } from "./skin/rooms.ts";
 import { DEN, type DenLook, boxOf, heardMark, marksOf, whole } from "./skin/den.ts";
 import { type FightLayout, type Wakes, blockAt, encounterOf, noiseOf, pageObs, wakeWords, wakesOf } from "./table.tsx";
 
@@ -68,6 +69,12 @@ export function stirWords(now: NoiseView, after: NoiseView): { readonly title: s
 
 const px = (n: number): string => `${Math.round(n * 10) / 10}px`;
 
+/** How he shakes himself, how his eyes are open, and how he is up out of his hollow and the marks with him. */
+const WAKES_CSS = `@keyframes delve-winds{12%{transform:translate(calc(var(--knock) * -.5),0)}30%{transform:translate(calc(var(--knock) * .6),0)}50%{transform:translate(calc(var(--knock) * -1),calc(var(--knock) * -.4))}70%{transform:translate(var(--knock),0)}88%{transform:translate(calc(var(--knock) * -1),calc(var(--knock) * -.6))}}@keyframes delve-shuts{to{opacity:0}}@keyframes delve-opens{0%{opacity:0;transform:none}1%{opacity:1;transform:scale(1.22)}50%{opacity:1;transform:scale(.97)}}@keyframes delve-leaves{to{transform:translateY(calc(var(--knock) * -23))}}`;
+/** His eyes are open and he is still again in so long, and he is up out of his hollow: ms. */
+const OPENS = 150, LEAVES = 70;
+/** He, or the rock round him, shakes from `from` ms on, by so many px. */
+const winds = (played: (ms: number) => string, from: number, by: number) => ({ ["--knock" as never]: px(by), animation: `delve-winds ${played(WAKE.winds)} ${played(from)} linear` });
 /** How a ring goes, is gone, and what it lights is there; and how he takes it, by which of its swing's rings it is. Two names for the last, so that the next swing's moves him again. */
 const RINGS_CSS = `@keyframes delve-hushed{from{opacity:1}to{opacity:0;transform:scale(.3)}}@keyframes delve-rings{from{opacity:1;transform:translate(var(--from-x),var(--from-y)) scale(.3)}to{opacity:1;transform:none}}@keyframes delve-unheard{from{opacity:1;transform:scale(.4)}to{opacity:0;transform:scale(1.1)}}@keyframes delve-lights{from{opacity:0}1%{opacity:1;transform:translateX(var(--knock))}}${[0, 1].map((k) => `@keyframes delve-takes-${k}{30%{transform:translate(var(--knock),0)}65%{transform:translate(calc(var(--knock) * -.4),0)}}`).join("")}`;
 /** A mark stands out toward him by this much as it lights, and settles, in cells; and in so long, ms. */
@@ -132,21 +139,32 @@ export function Den(props: { readonly m: Model; readonly o: DelveObs; readonly l
   const heard = who === null ? null : heardNow(o, m.view);
   // What stands heard under the rings of the Work under way: all there was, less what it hushes.
   const from = Math.min(heardBefore(now), heard?.noise ?? Infinity), full = Math.min(now.marks, Math.floor(from / now.of));
-  const drawn: DenLook = {
+  const asleep: DenLook = {
     place: props.place, who: who?.kind ?? null, waves: now.wakesAt, of: now.of, wakes: false, grown: now.carried,
     full, heard: from - full * now.of, more: Math.max(0, (now.marks + passed) * now.of + after.heard - from), uneasy: does === "stirs" || does === "wakes",
   };
   const u = cellOf(r), box = { x: 0, y: 0, w: r.w, h: r.h };
-  const depth = (d: "rock" | "head" | "marks", style: CSSProperties = {}) => <span aria-hidden="true" data-den-depth={d} style={{ ...place(box), display: "block", lineHeight: 0, pointerEvents: "none", ...style }} dangerouslySetInnerHTML={{ __html: look.den(drawn, d)({ w: r.w, h: r.h }) }} />;
-  const moves = heard !== null && played !== null;
+  const depth = (d: "rock" | "head" | "marks", style: CSSProperties = {}, drawn: DenLook = asleep) => <span aria-hidden="true" data-den-depth={d} style={{ ...place(box), display: "block", lineHeight: 0, pointerEvents: "none", ...style }} dangerouslySetInnerHTML={{ __html: look.den(drawn, d)({ w: r.w, h: r.h }) }} />;
+  const moves = heard !== null && played !== null, comes = heard?.comes ?? null;
+  // Once the rules have summed it he shakes himself, and his eyes are open: one of them, for one who only turns over.
+  const roused: DenLook = { ...asleep, wakes: comes?.wakes === true, full: comes?.full ?? full, heard: 0, more: 0, uneasy: false };
+  // The Work that woke him still runs: his head goes up out of the hollow as he comes out behind it (skin/stage.ts), and the marks go out.
+  const leaves = up && played !== null && m.view?.loud?.told === true;
+  // The stage's picture ends over the course: it draws him on this one until he is in his place (skin/theatre.tsx).
+  const unit = unitOf(l.stage), over = { w: Math.ceil(l.stage.w / unit), h: Math.ceil((r.y + r.h - l.stage.y) / unit) };
+  const awake: DenLook = { ...asleep, who: wakes?.kind ?? null, wakes: true };
   return (
     <>
       <div {...tip} data-den={who?.kind ?? ""} data-den-wakes={up || wakes === null ? undefined : ""} role="img" aria-label={`${words.title}. ${words.line}`} style={{ ...place(r), zIndex: 1 }}>
-        {heard !== null && <style>{RINGS_CSS}</style>}
-        {depth("rock")}
-        {who !== null && depth("head", moves ? takes(heard.rings, drawn.waves * drawn.of, u, played) : {})}
+        {(heard !== null || leaves) && <style>{RINGS_CSS + WAKES_CSS}</style>}
+        {depth("rock", comes === null || played === null ? {} : winds(played, comes.from, u * .35))}
+        {who !== null && comes === null && depth("head", moves ? takes(heard.rings, asleep.waves * asleep.of, u, played) : {})}
+        {comes !== null && played !== null && depth("head", { ...winds(played, comes.from, u), animation: `${winds(played, comes.from, u).animation}, delve-shuts 1ms ${played(comes.opens)} forwards` })}
+        {comes !== null && depth("head", played === null ? {} : { transformOrigin: "65% 100%", animation: `delve-opens ${played(OPENS)} ${played(comes.opens)} ease-out backwards` }, roused)}
+        {leaves && <span aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>{depth("head", { ["--knock" as never]: px(u), animation: `delve-leaves ${played(LEAVES)} linear forwards` }, awake)}</span>}
+        {leaves && depth("marks", { animation: `delve-shuts ${played(3 * LEAVES)} linear forwards` }, awake)}
         {who !== null && depth("marks")}
-        {heard !== null && <Lit den={r} look={drawn} from={Math.floor(from)} heard={heard} played={played} />}
+        {heard !== null && <Lit den={r} look={asleep} from={Math.floor(from)} heard={heard} played={played} />}
         {who !== null && (
           <span aria-hidden="true" style={{ position: "absolute", right: 2, top: phone ? -l.course.marks : -30, pointerEvents: "none" }}>
             <ChipFace glyph={wakes === null ? "asleep" : "arrive"} u={0.8} dashed={wakes !== null} label={`${(wakes ?? who).hp} health`}><span>{(wakes ?? who).hp}</span></ChipFace>
@@ -158,7 +176,8 @@ export function Den(props: { readonly m: Model; readonly o: DelveObs; readonly l
           </span>
         )}
       </div>
-      {moves && <Rings l={l} look={drawn} rings={heard.rings} played={played} />}
+      {leaves && <canvas data-from-hollow="" aria-hidden="true" width={over.w} height={over.h} style={{ position: "absolute", left: l.stage.x, top: l.stage.y, width: over.w * unit, height: over.h * unit, imageRendering: "pixelated", pointerEvents: "none", zIndex: 6 }} />}
+      {moves && <Rings l={l} look={asleep} rings={heard.rings} played={played} />}
     </>
   );
 }

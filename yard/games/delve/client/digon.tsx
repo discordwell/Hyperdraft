@@ -204,6 +204,9 @@ export function DigOnButton(props: { readonly face: OpenFace; readonly k: Action
   const ink = metalInk(f.metal);
   const fill = ink === undefined ? {} : ({ "--ore-fill": ink, "--ore-vein": "var(--game-ink-paper)" } as CSSProperties);
   const pip = tight ? 8 : Math.round(h * 0.24);
+  // As wide as it has been: each dig takes a figure off its tally, and "You won the fight." beside it went 17 px along (seen in a film, 2026-12-23).
+  const box = useRef<HTMLSpanElement | null>(null), widest = useRef(0);
+  useLayoutEffect(() => void (widest.current = Math.max(widest.current, box.current?.offsetWidth ?? 0)));
   // On a phone they stand between the line of the ore and the noise and his health, whatever height the column had left.
   const headH = Math.round(tight ? Math.min(h * 0.42, h - 31) : h * 0.8);
   const waitH = Math.round(headH * (tight ? 0.95 : 0.9));
@@ -276,13 +279,13 @@ export function DigOnButton(props: { readonly face: OpenFace; readonly k: Action
     </span>
   );
   return (
-    <span style={{ position: "relative", display: "inline-flex", height: h, ...props.style }}>
+    <span ref={box} style={{ position: "relative", display: "inline-flex", height: h, ...props.style }}>
       <ActionButton
         actionKey={f.left > 0 ? props.k : null}
         tip={tip}
         reason={words}
         attrs={{ "data-dig-on": String(f.left), "data-dig-ore": String(f.ore) }}
-        style={{ display: "inline-flex", alignItems: "center", justifyContent: tight ? "space-between" : "center", gap: tight ? 4 : Math.round(h * 0.2), height: h, minHeight: h, padding: `0 ${tight ? 7 : 10}px`, whiteSpace: "nowrap", ...(tight ? { width: "100%", letterSpacing: "normal" } : {}), ...fill }}
+        style={{ display: "inline-flex", alignItems: "center", justifyContent: tight ? "space-between" : "center", gap: tight ? 4 : Math.round(h * 0.2), height: h, minHeight: h, padding: `0 ${tight ? 7 : 10}px`, whiteSpace: "nowrap", ...(tight ? { width: "100%", letterSpacing: "normal" } : widest.current > 0 ? { minWidth: widest.current } : {}), ...fill }}
       >
         {tight ? (
           <>

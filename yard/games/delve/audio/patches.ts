@@ -114,6 +114,11 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     swish(s, 0, 0.12, 3000, 1100, 0.6);
     s.burst({ at: 0.115, dur: 0.014, type: "bandpass", freq: s.vary(1500, 0.06), q: 1.1, attack: 0.0006 });
   }),
+  // Passed: what lay there slides away over the stone.
+  "card.pass": fx(240, -11, (s) => {
+    swish(s, 0, 0.2, 2200, 500, 0.6);
+    s.burst({ at: 0.17, dur: 0.03, type: "lowpass", freq: s.vary(420, 0.06), q: 0.8, attack: 0.002, peak: 0.5 });
+  }),
   // Taken up off the table: the paper slides, and is drawn away.
   "card.take": fx(220, -8, (s) => {
     s.burst({ at: 0, dur: 0.012, type: "bandpass", freq: s.vary(2400, 0.06), q: 1.2, attack: 0.0006, peak: 0.6 });
@@ -305,6 +310,11 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     knock(s, 0, 190, 0.11, 0.9);
     s.burst({ at: 0.004, dur: 0.18, type: "bandpass", freq: 420, q: 1.4, attack: 0.003, peak: 0.3 });
   }),
+  // Who sleeps by the seam shakes himself: stones shift, and a breath through his teeth that ends as his eyes open.
+  "noise.stirs": fx(260, -5, (s) => {
+    grit(s, 0, 0.17, 16, 260, 1200, [-16, -5], 1);
+    growl(s, 0, 0.24, 130, 0.9);
+  }),
   // A mark passed: two deep knocks from under the floor, as if something knocked back.
   "noise.mark": fx(920, -1, (s) => {
     thump(s, 0, 52, 0.5);
@@ -366,6 +376,17 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     s.burst({ at: 0, dur: 0.3, type: "bandpass", freq: 500, q: 0.9, attack: 0.004, peak: 0.6 });
     thump(s, 0.3, 100, 0.15, 0.7);
     knock(s, 0.3, 160, 0.1, 0.6);
+  }),
+  // Out of its hollow on its claws, stones going down behind it.
+  "foe.climbs": fx(300, -5, (s) => {
+    grit(s, 0, 0.24, 30, 400, 2400, [-14, -4], 0.8);
+    s.burst({ at: 0, dur: 0.16, type: "bandpass", freq: 520, q: 0.9, attack: 0.004, peak: 0.6 });
+  }),
+  // It is there: all its weight on its feet, at once.
+  "foe.lands": fx(240, -3, (s) => {
+    thump(s, 0, 100, 0.15, 0.9);
+    knock(s, 0, 160, 0.1, 0.8);
+    grit(s, 0.01, 0.1, 10, 500, 1800, [-16, -8]);
   }),
   // A boss comes up: the ground itself moves.
   "foe.arrive.boss": fx(1150, 0, (s) => {
@@ -544,6 +565,23 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     s.brushed(293.7, 0.15, 0.9, 0.4);
     glow(s, 0.3, 1174.7, 0.6, 0.2);
   }, 1),
+  // She drops into the bunk's bed: her weight on straw, and the quilt after it.
+  "night.bed": fx(320, -4, (s) => {
+    s.burst({ at: 0, dur: 0.07, type: "lowpass", freq: 620, q: 0.7, attack: 0.002 });
+    thump(s, 0, 120, 0.12, 0.7);
+    swish(s, 0.04, 0.22, 1700, 700, 0.35);
+  }),
+  // The lamp blown out: one breath, and its flame gone.
+  "night.lamp": fx(240, -11, (s) => {
+    swish(s, 0, 0.17, 1500, 480);
+    s.burst({ at: 0.12, dur: 0.012, type: "bandpass", freq: 2600, q: 1.2, attack: 0.001, peak: 0.35 });
+  }),
+  // A card goes on the fire: it catches with a rush, and crackles away.
+  "night.burn": fx(680, -5, (s) => {
+    swish(s, 0, 0.34, 420, 1500);
+    s.burst({ at: 0, dur: 0.22, type: "lowpass", freq: 520, q: 0.7, attack: 0.03, peak: 0.6 });
+    grit(s, 0.08, 0.56, 30, 1100, 4600, [-16, -4], 0.8);
+  }),
   // An act starts: three notes going down, and the ground.
   "act.deeper": fx(1420, 0, (s) => {
     s.brushed(220, 0, 0.5, 0.6);

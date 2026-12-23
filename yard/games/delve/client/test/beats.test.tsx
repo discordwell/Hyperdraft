@@ -30,7 +30,7 @@ const STATUSES = statusTableOf(game);
 /** The contract's fold (shape.tsx `DelveView`): a row event sets the row, a course fire counts, the rest folds into the pack's view. */
 function fold(v: DelveView, e: DelveEvent): DelveView {
   if (e.e === "row") return { ...v, row: e.row };
-  if (e.e === "walk") return v;
+  if (e.e === "walk" || e.e === "left") return v;
   if (e.e === "mech" && e.by === COURSE && e.ev === "fired") return { ...v, fired: v.fired + 1 };
   return { ...v, inner: foldEvents(v.inner, [{ block: "play", label: "", children: [e] }], STATUSES) };
 }
@@ -476,6 +476,17 @@ describe("what a fight's beats are heard as", () => {
 
   it("knows what every foe of the pack is made of", () => {
     expect(Object.keys(game.content.enemies).filter((id) => bodyOf(id) === null)).toEqual([]);
+  });
+
+  it("hears a laid card as it lands on its block, not as it leaves the hand", () => {
+    const lay: RowEvent = { e: "row", row: [{ uid: 7, at: 2 }], card: 7, from: ZONE.hand, to: ZONE.block(2) };
+    const cue = layOut({ inner: { hp: 70, gold: 0, deck: [], encounter: null }, row: [], fired: 0 }, [rowBlock(lay)], FIGHTS[0]!.after).find((c) => eventOf(c) === lay)!;
+    const [flight] = cue.beats, heard = sounds(cue).filter((s) => s.sound === "row.lay").map((s) => s.at - cue.at);
+    expect(flight).toMatchObject({ beat: "card", uid: 7 });
+    expect(heard).toHaveLength(1);
+    // The shell flies a card 200 ms (stage/timing.ts), and a sound within 80 ms of its contact is heard with it.
+    expect(heard[0]).toBeGreaterThanOrEqual(120);
+    expect(heard[0]).toBeLessThanOrEqual(200);
   });
 
   it("winds nobody up with motion off", () => {

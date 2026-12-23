@@ -29,10 +29,11 @@ import type { Built, CourseRun, CourseState, FoeSign } from "../mechanics/types.
 import { eventPage } from "./event.ts";
 import type { Next } from "./shape.tsx";
 import { KEY, ROW_BLOCK, turnIn } from "./shape.tsx";
-import type { AtBoss, AtNext, CourseTurn, DelveAction, DelveEvent, DelveObs, DelveState, DelveTook, DelveView, Laid, MapHeads, OpenFace, OrePay, RowEvent, Shape, WalkEvent } from "./shape.tsx";
+import type { AtBoss, AtNext, CourseTurn, DelveAction, DelveEvent, DelveObs, DelveState, DelveTook, DelveView, Laid, LeftEvent, MapHeads, OpenFace, OrePay, RowEvent, Shape, WalkEvent } from "./shape.tsx";
 import { louder } from "./heard.ts";
 import type { Put } from "./rearrange.ts";
 import { putOf, takes, turnOf, waits, withCard } from "./turn.tsx";
+import { leftAll } from "./taken.tsx";
 import { walkOf } from "./walk.tsx";
 
 /** Delve's statuses: an arrival and a fight's start fold with every one of them at 0, as the pack's state holds them. */
@@ -53,7 +54,7 @@ const REFUSED = "That is no longer possible.";
 
 // ---- the log ---------------------------------------------------------------------------------------------------------
 
-const rowBlock = (e: RowEvent | WalkEvent): EventBlock => ({ block: ROW_BLOCK, label: "", children: [e as unknown as GameEvent] }) as unknown as EventBlock;
+const rowBlock = (e: RowEvent | WalkEvent | LeftEvent): EventBlock => ({ block: ROW_BLOCK, label: "", children: [e as unknown as GameEvent] }) as unknown as EventBlock;
 const blocksOf = (log: Log<DelveEvent>): readonly EventBlock[] => log as unknown as readonly EventBlock[];
 const isRow = (b: EventBlock): boolean => (b.block as string) === ROW_BLOCK;
 /** The pack's blocks of a step's log: every block but the row's. */
@@ -272,10 +273,10 @@ function rowLine(e: RowEvent, o: DelveObs): string | null {
 const shownOf = (log: Log<DelveEvent>, before: DelveObs, after: DelveObs): Log<DelveEvent> =>
   [...walked(before, after), ...(playerEvents(packBlocks(log), before.inner, after.inner) as readonly EventBlock[]), ...blocksOf(log).filter(isRow)] as unknown as Log<DelveEvent>;
 
-/** Her walk over the map to the stop a step took her to, before anything there begins (walk.tsx). */
+/** Her walk over the map to the stop a step took her to, before anything there begins (walk.tsx), or a reward passed as it is put away (taken.tsx). */
 const walked = (before: DelveObs, after: DelveObs): readonly EventBlock[] => {
   const walk = walkOf(before, after);
-  return walk === null ? [] : [rowBlock(walk)];
+  return walk !== null ? [rowBlock(walk)] : leftAll(before, after) ? [rowBlock({ e: "left" })] : [];
 };
 
 /**
@@ -656,7 +657,7 @@ export const engine: Engine<Shape> = {
   // fixer, 2026-12-09: the lookers' worst finding).
   fold: (v, e) => {
     if (e.e === "row") return { ...v, row: e.row, fired: e.card === null ? 0 : v.fired };
-    if (e.e === "walk") return v;
+    if (e.e === "walk" || e.e === "left") return v;
     if (e.e === "encounterStarted") {
       const { signs: _signs, worked: _worked, falls: _falls, seam: _seam, walls: _walls, wallHits: _wallHits, health: _health, moves: _moves, loud: _loud, ...rest } = v;
       v = rest;
