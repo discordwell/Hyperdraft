@@ -9,6 +9,7 @@ export type Flank = {
   /** where her containers lie, seen through the openings: the far edge by the stern, the floor, how many beside and above one another, and how large each is */ hold: { x: number; floor: number; across: number; up: number; w: number; h: number };
   /** the middle of each opening at the height of a face, from the stern on, and that height; and how wide an opening is */ openings: { readonly x: readonly number[]; readonly y: number; readonly wide: number };
   /** the line between her lips, from its corner to the tip of her bow: what is under it is her lower jaw. Left out, her mouth stays shut */ mouth?: readonly (readonly [number, number])[];
+  /** the middle of her eye. Left out, she has none */ eye?: readonly [number, number];
   /** the skin an arm grows out of */ skin: readonly [number, number, number];
   /** her hold is open: five bays, one at each rib, and what stands in them. Left out, her containers lie behind her ribs as `hold` says */ bays?: Bays;
 };
@@ -29,6 +30,7 @@ export const BARE: Flank = {
   hold: { x: 194, floor: 253, across: 6, up: 3, w: 154, h: 66 },
   openings: { x: [235, 322, 404, 489, 580, 674, 769, 865, 962, 1056], y: 126, wide: 65 },
   mouth: [[1047, 277], [1090, 267], [1147, 255], [1197, 241], [1263, 219], [1313, 205], [1380, 191], [1430, 184], [1490, 183]],
+  eye: [1188, 168],
   skin: [0.80, 0.64, 0.62],
 };
 /** Her hold open to us, to the sky behind her and at the top: five bays of two storeys. Cut roughly out of her painted body, until that comes empty. */
