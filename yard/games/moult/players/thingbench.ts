@@ -14,10 +14,10 @@ import { fileURLToPath } from "node:url";
 import { actionKey, caseDef, cloneState, favorId, indexById, legalAction, newRun, observe, relicId, seed, step } from "../../../packages/core/src/index.ts";
 import type { Action, Game, GameState, Json, RelicDef } from "../../../packages/core/src/index.ts";
 import { publicModel } from "../../../packages/sim/src/index.ts";
-import { does, on } from "../content/cards/kit.ts";
+import { does, on, rule } from "../content/cards/kit.ts";
 import { game as real } from "../content/index.ts";
 import { relic } from "../content/relics.ts";
-import { thing, thingDoes } from "../mechanics/things.ts";
+import { thingDoes } from "../mechanics/things.ts";
 import { MOULT } from "../mechanics/kinds.ts";
 import { WAYS } from "./measured.ts";
 import type { Pilot } from "./run.ts";
@@ -26,12 +26,9 @@ import { KNOWS, QUICK, think } from "./think.ts";
 
 /** Relics that are only thought of, to be weighed before they are put in: `--things try_a,try_b`. */
 const TRIES: RelicDef[] = [
-  relic("try_silk", "", "rare", "", [on("moulted", [does("slip", 1)])]),
-  relic("try_belt", "", "boss", "", [{ mod: "endOfTurnKeep", which: "all", to: "hand" }]),
-  relic("try_kettle5", "", "rare", "", [on("dusk", [thingDoes("kettle", 5)])]),
-  relic("try_kettle8", "", "rare", "", [on("dusk", [thingDoes("kettle", 8)])]),
-  relic("try_full", "", "rare", "", [thing("full")]),
-  relic("try_rasp2", "", "boss", "", [thing("rasp", 2)]),
+  relic("try_broom", "", "rare", "", [on("moulted", [does("stand", 1)])]),
+  relic("try_horn", "", "boss", "", [rule("freeMoult")]),
+  relic("try_couple", "", "uncommon", "", [on("moulted", [thingDoes("aniseed", 3)])]),
 ];
 const game: Game = { ...real, content: { ...real.content, relics: { ...real.content.relics, ...indexById(TRIES) } } };
 
