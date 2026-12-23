@@ -47,8 +47,8 @@ const LOST: Readonly<Record<'desk' | 'phone', Drifts>> = {
   desk: { her: { x: 0.545, y: 0.30, w: 0.60 }, trail: [[0.43, 0.60], [0.28, 0.66], [0.13, 0.56], [0.085, 0.33]], wide: 0.05, long: 96, low: 0.685, cargo: [0.034, 0.725], road: [[0.034, 0.862], [0.85, 0.815]], bow: 0.03, stop: 31, city: { x: 0.905, y: 0.725, w: 0.135 }, lights: [0.905, 0.80] },
   phone: { her: { x: 0.56, y: 0.285, w: 0.56 }, trail: [[0.42, 0.58], [0.3, 0.62], [0.2, 0.55], [0.17, 0.42]], wide: 0.05, long: 44, low: 0.64, cargo: [0.03, 0.665], road: [[0.03, 0.82], [0.83, 0.79]], bow: 0.02, stop: 17, city: { x: 0.91, y: 0.70, w: 0.12 }, lights: [0.91, 0.785] },
 }, WON: Readonly<Record<'desk' | 'phone', Stands>> = {
-  desk: { her: { x: 0.545, y: 0.33, w: 0.60 }, pile: [0.245, 0.742], long: 78, across: 6, cargo: [0.034, 0.725], road: [[0.034, 0.862], [0.80, 0.815]], bow: 0.03, stop: 31, city: { x: 0.64, y: 0.47, w: 0.80 }, lights: [0.905, 0.80] },
-  phone: { her: { x: 0.56, y: 0.30, w: 0.56 }, pile: [0.25, 0.68], long: 36, across: 6, cargo: [0.03, 0.665], road: [[0.03, 0.82], [0.80, 0.79]], bow: 0.02, stop: 17, city: { x: 0.64, y: 0.47, w: 0.78 }, lights: [0.91, 0.785] },
+  desk: { her: { x: 0.545, y: 0.33, w: 0.60 }, pile: [0.355, 0.728], long: 78, across: 6, cargo: [0.325, 0.70], road: [[0.034, 0.862], [0.85, 0.815]], bow: 0.03, stop: 31, city: { x: 0.60, y: 0.49, w: 0.80 }, lights: [0.94, 0.62] },
+  phone: { her: { x: 0.56, y: 0.30, w: 0.56 }, pile: [0.355, 0.675], long: 36, across: 6, cargo: [0.325, 0.645], road: [[0.03, 0.82], [0.85, 0.79]], bow: 0.02, stop: 17, city: { x: 0.60, y: 0.48, w: 0.78 }, lights: [0.935, 0.60] },
 };
 const layOf = (box: DesignBox, won: boolean): Lay => (won ? WON : LOST)[isPhone(box) ? 'phone' : 'desk'];
 const along = ([a, b, c, d]: readonly [At, At, At, At], t: number): At => { const u = 1 - t, of = (i: 0 | 1): number => u * u * u * a[i] + 3 * u * u * t * b[i] + 3 * u * t * t * c[i] + t * t * t * d[i]; return [of(0), of(1)]; };
@@ -119,7 +119,7 @@ function Guest({ id, size, named }: { readonly id: string; readonly size: number
 }
 /** A short row of them, or two; so many that their names have no room say them when they are pointed at. */
 function Guests({ people, phone }: { readonly people: Observation['people']; readonly phone: boolean }) {
-  const n = people.length, size = (n < 5 ? 64 : 48) * (phone ? 0.56 : 1); return n === 0 ? null : <div className="lk-guests" style={{ gridTemplateColumns: `repeat(${n < 5 ? n : n < 9 ? 4 : 6}, auto)` }}>{people.map(({ id }) => <Guest key={id} id={id} size={size} named={n < 9} />)}</div>;
+  const n = people.length, size = (n < 5 ? 64 : 48) * (phone ? 0.56 : 1); return n === 0 ? null : <div className="lk-guests" style={{ gridTemplateColumns: `repeat(${n < 5 ? n : n < 7 ? 3 : n < 9 ? 4 : 6}, auto)` }}>{people.map(({ id }) => <Guest key={id} id={id} size={size} named={n < 9} />)}</div>;
 }
 
 /** The city she has come to, behind her and her arms: its quarters come on from the heart out. */

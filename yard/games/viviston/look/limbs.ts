@@ -78,7 +78,7 @@ function made(makeArms: (host: HTMLElement) => Arms, won: boolean, ends: Paramet
   function draws(now: number, on: Laid): boolean {
     const sec = now / 1000, long = F.w * on.k, d = palms.width / innerWidth, reaches: Reach[] = []; q.setTransform(d, 0, 0, d, 0, 0); q.clearRect(0, 0, innerWidth, innerHeight); q.imageSmoothingQuality = 'high'; let whole = true;
     floats.forEach((f, i) => {
-      const { src, hand, at, under: below, other } = f, im = handOf(src), cuff = wristIn(im); if (cuff === null) { whole = false; return; }
+      const { src, hand, at, under: below, other } = f, im = handOf(src), cuff = wristIn(im, hand); if (cuff === null) { whole = false; return; }
       const n = rank(i), u = come(n, now), a = from[n], size = (HAND * long) / 620, side = at.x < f.grows ? -1 : 1;
       // Each at its own pace, and none ever quite still.
       const slow = (secs: number, by: number): number => (still ? 0 : u * by * Math.sin((2 * Math.PI * sec) / (secs + 1.7 * i) + 2.4 * i));
