@@ -30,7 +30,7 @@ import { goesBeside } from "../mechanics/course/standing.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
-import { BOSS_FALLS, COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, LETS_GO, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "./foe-looks.ts";
+import { BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, LETS_GO, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "./foe-looks.ts";
 import { heard, landsWith, placed, type Heard } from "./blow-sounds.ts";
 import { heardBeats, noiseBeats } from "./heard.ts";
 import { IN_HOLE, planOf, type LastBeat } from "./plan.ts";
@@ -468,11 +468,15 @@ function subjectOf(cue: EventCue, struckNext: boolean): number | null {
  * that takes nothing shows no figure: the card stuck in the stone is the answer. Hold that for every foe."). The shell
  * writes a number for every `hit`, so this is no `hit`.
  */
-const takesNothing = (foe: number, at: At, splits = false): readonly Beat[] => [
-  { beat: "own", move: STOPPED, who: foeFigure(foe), ms: "level" in at && at.level === "off" ? 0 : HOLD.stopped, ...(splits ? { n: 1 } : {}) },
-  // The one that splits the stone goes through it (2026-12-23): it was the same dull thud as the two that stuck.
-  ...(splits ? ([{ beat: "sound", sound: "hit.foe" }, { beat: "sound", sound: "course.broke", rate: 0.8 }] as const) : ([{ beat: "sound", sound: "hit.guarded" }] as const)),
+const takesNothing = (foe: number, at: At, breaks?: keyof typeof BREAKS): readonly Beat[] => [
+  { beat: "own", move: STOPPED, who: foeFigure(foe), ms: "level" in at && at.level === "off" ? 0 : HOLD.stopped },
+  ...(breaks === undefined ? ([{ beat: "sound", sound: "hit.guarded" }] as const) : [{ beat: "own", move: BREAKS_OFF, who: foeFigure(foe), n: BREAKS[breaks].n, ms: 0 } as const, ...BREAKS[breaks].heard]),
 ];
+/** What such a blow may break all the same (2026-12-23), as hard as a blow of `n` (stage.ts), and what it is heard as: the edge that splits a stone was the same dull thud as the two that stuck, and a ring of a shell broke unheard. */
+const BREAKS = {
+  ring: { n: 14, heard: [{ beat: "sound", sound: "body.shell" }, { beat: "sound", sound: "course.broke", rate: 1.35, gain: -5 }] },
+  stone: { n: 23, heard: [{ beat: "sound", sound: "hit.foe" }, { beat: "sound", sound: "course.broke", rate: 0.8 }] },
+} as const satisfies Readonly<Record<string, { readonly n: number; readonly heard: readonly Beat[] }>>;
 
 /**
  * The ring turns under the blow that sends a Standing Stone to its back (2026-12-22, the coordinator: "the ring's 0.3 s
@@ -615,7 +619,7 @@ function signBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
   if (sign.kind === "cracks") return [{ beat: "own", move: GOES_UNDER, who: foeFigure(sign.foe), ms: off ? 0 : HOLD.under }];
   if (stoppedBy(e) !== null) {
     const next = list[i + 1], then = next === undefined || isBlock(next) || next.e !== "mech" ? null : signIn(next);
-    return takesNothing(sign.foe, at, then?.kind === "splits" && then.foe === sign.foe);
+    return takesNothing(sign.foe, at, sign.kind === "ring" ? "ring" : then?.kind === "splits" && then.foe === sign.foe ? "stone" : undefined);
   }
   if (!strikes(sign)) return [];
   // What one does as it falls is on its way since it fell (`lastBeats`), and lands now. With motion off it is seen on Wren alone, after a moment to read its line.
