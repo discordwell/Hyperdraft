@@ -3,8 +3,10 @@
 
 import * as THREE from "three";
 import { dice } from "../paint.ts";
+import { hotness, smoke } from "./cove-air.ts";
+import type { Making } from "./cove.ts";
 import type { Light, Stuff, V3 } from "./cove-stuff.ts";
-import { Heap, PI, TAU, abs, clamp, cos, edged, max, min, mix, ramp, sin, sqrt, times } from "./cove-stuff.ts";
+import { Heap, PI, TAU, abs, clamp, cos, edged, exp, makeStuff, max, min, mix, ramp, sin, sqrt, times } from "./cove-stuff.ts";
 
 const iron: Stuff = { color: "#4a4446", rough: 0.48, metal: 0.75 };
 const brass: Stuff = { color: "#d49a45", rough: 0.32, metal: 0.8 };
@@ -64,17 +66,20 @@ export function pillow(heap: Heap, at: V3, turn: V3, w: number, d: number, high:
   heap.limb({ color: "#8fa6bb", of: "cloth", rough: 0.9 }, Array.from({ length: 33 }, (_, i): V3 => { const a = (i / 32) * TAU, x = cos(a), z = sin(a), k = 1 / max(abs(x), abs(z)) ** 0.86, [px, , pz] = skin(1)((x * k * 0.985 + 1) / 2, (z * k * 0.985 + 1) / 2); return [px, 0, pz]; }), 0.012, 96, 5);
   heap.within([0, 0, 0]);
 }
+const v2 = (a: number, c: number): THREE.Vector2 => new THREE.Vector2(a, c);
+/** Across her at `x`: the quilt's line over what lies in her, the rail, and her side. */
+const overHer = (x: number, body: number): THREE.Vector2[] => {
+  const t = x / HULL.long, b = wide(t), g = rail(t);
+  return [v2(-b * 0.93, g - 0.1), v2(-b * 0.7, 0.33), v2(-b * 0.3, 0.37 + body * 0.85), v2(0.02, 0.39 + body), v2(b * 0.45, 0.375 + body * 0.6), v2(b * 0.82, g - 0.03), v2(b + 0.03, g + 0.075), v2(b + 0.115, g - 0.02), v2(b + 0.13, g - 0.2), v2(b + 0.10, g - 0.414)];
+};
+/** Across a cot whose bed is `top` high and half `w` broad, and nearly down to the floor. */
+const overCot = (top: number, w: number) => (_x: number, body: number): THREE.Vector2[] => [v2(-w - 0.02, top - 0.1), v2(-w * 0.9, top + 0.01), v2(-w * 0.4, top + 0.03 + body * 0.8), v2(0, top + 0.035 + body), v2(w * 0.45, top + 0.03 + body * 0.7), v2(w * 0.85, top + 0.03), v2(w + 0.06, top + 0.01), v2(w + 0.11, top - 0.08), v2(w + 0.12, top - 0.22), v2(w + 0.1, top - 0.4)];
 /**
- * The quilt: over the bed from `from` to `to` along it, from inside her far rail over the near one and down her side.
+ * The quilt: over a bed from `from` to `to` along it, from behind it over its near edge and down, as `line` says.
  * `under`: how much of somebody lies under it, 0 to 1. `cols` patches along and `rows` across.
  */
-export function quilt(heap: Heap, from: number, to: number, under: number, cols: number, rows: number, hangs = 0.46): void {
-  // Across her: its line over what lies in her, the rail, and her side, by how far along that line it is.
-  const line = (x: number): THREE.Vector2[] => {
-    const t = x / HULL.long, b = wide(t), g = rail(t), body = under * 0.27 * Math.exp(-(((x - (from + 0.2)) / 0.46) ** 2)), v = (a: number, c: number) => new THREE.Vector2(a, c);
-    return [v(-b * 0.93, g - 0.1), v(-b * 0.7, 0.33), v(-b * 0.3, 0.37 + body * 0.85), v(0.02, 0.39 + body), v(b * 0.45, 0.375 + body * 0.6), v(b * 0.82, g - 0.03), v(b + 0.03, g + 0.075), v(b + 0.115, g - 0.02), v(b + 0.13, g - 0.2), v(b + 0.10, g - hangs * 0.9)];
-  };
-  const U = cols * 6, V = rows * 7, lines = Array.from({ length: U + 1 }, (_, i) => new THREE.SplineCurve(line(mix(from, to, i / U))));
+export function quilt(heap: Heap, from: number, to: number, under: number, cols: number, rows: number, line: (x: number, body: number) => THREE.Vector2[] = overHer): void {
+  const U = cols * 6, V = rows * 7, lines = Array.from({ length: U + 1 }, (_, i) => { const x = mix(from, to, i / U); return new THREE.SplineCurve(line(x, under * 0.27 * Math.exp(-(((x - (from + 0.2)) / 0.46) ** 2)))); });
   const at = (lift: number) => (u: number, v: number): V3 => {
     const i = Math.round(u * U), hem = 1 + 0.045 * sin(u * 19 + 1) + 0.03 * sin(u * 7), p = lines[i]!.getPoint(min(1, v * 0.985 * (v > 0.75 ? mix(1, hem, (v - 0.75) * 4) : 1))), hung = ramp(v, 0.7, 1);
     const fold = 0.05 * hung * (sin(u * 33 + 2 * sin(v * 4)) + 0.5 * sin(u * 17 + 2)), rumple = 0.012 * (1 - hung) * sin(u * 23 + v * 9) + 0.01 * sin(u * 11 - v * 17);
@@ -212,7 +217,7 @@ export function stove(heap: Heap): void {
   heap.limb(cast, [[-0.01, 1.36, 0], [-0.03, 1.62, -0.02], [-0.16, 1.76, -0.04], [-0.2, 1.98, -0.06]], 0.062, 16, 14);
   for (const y of [1.02, 1.34]) heap.turned({ ...cast, color: "#4a4650" }, [[0.066, y], [0.08, y + 0.01], [0.08, y + 0.04], [0.066, y + 0.05]], -0.004, 0, 0, 20);
   // Her door: a frame, a knob, and the bars the fire is seen between.
-  const out = 0.262;
+  const out = 0.284;
   heap.add(new THREE.TorusGeometry(0.115, 0.016, 8, 28).translate(0, 0.45, out - 0.02), { ...cast, color: "#514c52" });
   times(4, (i) => { const x = -0.066 + i * 0.044; heap.limb(cast, [[x, 0.35, out - 0.012], [x, 0.55, out - 0.012]], 0.0085, 2, 6); });
   heap.ball(brass, [0.135, 0.45, out], 0.018, 0.018, 0.018, 10);
@@ -224,4 +229,171 @@ export function kettle(heap: Heap, x: number, y: number, z: number, k = 1): void
   heap.turned(tin, [[0, 0], [0.12 * k, 0], [0.135 * k, 0.02 * k], [0.125 * k, 0.1 * k], [0.08 * k, 0.15 * k], [0.03 * k, 0.16 * k], [0.018 * k, 0.175 * k], [0.02 * k, 0.19 * k], [0, 0.2 * k]], x, y, z, 24);
   heap.limb(tin, [[x + 0.11 * k, y + 0.06 * k, z], [x + 0.17 * k, y + 0.1 * k, z], [x + 0.2 * k, y + 0.16 * k, z]], (t) => (0.024 - 0.01 * t) * k, 8, 8);
   heap.limb({ ...iron, color: "#2b2628" }, [[x - 0.1 * k, y + 0.12 * k, z], [x - 0.07 * k, y + 0.25 * k, z], [x + 0.05 * k, y + 0.26 * k, z], [x + 0.09 * k, y + 0.13 * k, z]], 0.01 * k, 16, 6);
+}
+
+// ---- What is put up in a cove whole.
+/** Puts one of Pip's seats where he takes it. */
+export function seated(seat: THREE.Object3D, parent: THREE.Object3D, at: V3, turn: V3, size: number): void {
+  parent.add(seat);
+  seat.position.set(...at);
+  seat.rotation.set(...turn, "YXZ");
+  seat.scale.setScalar(size);
+}
+/** A stove by the bed: cold, until a warm bed is asked for. */
+export function stoveAt({ bed, light, onFrame, ember }: Making, at: V3, turn: number): void {
+  const heap = new Heap(), all = new THREE.Group();
+  stove(heap);
+  all.position.set(...at);
+  all.rotation.y = turn;
+  const embers = new THREE.Mesh(new THREE.CircleGeometry(0.112, 24).translate(0, 0.45, 0.266), new THREE.MeshBasicMaterial({ color: "#000000", fog: false }));
+  all.add(heap.mesh(makeStuff(light)), embers);
+  const much = { value: 0 };
+  all.add(smoke(light, [-0.2, 1.98, -0.06], much, "#8fa4b8", 1.5, 0.3), hotness([0, 0.45, 0.34], 0.9, much));
+  ember.position.set(at[0] + 0.55 * sin(turn), at[1] + 0.5, at[2] + 0.55 * cos(turn));
+  bed.add(all);
+  onFrame(({ doing, time }) => { much.value = doing.warm; embers.material.color.setRGB(1, 0.36, 0.08).multiplyScalar(0.012 + doing.warm * (0.95 + 0.12 * sin(time * 7.3) + 0.08 * sin(time * 12.1))); });
+}
+
+/** What he works with, on a bench whose top is `top` high. `silk`: the piece he has cut. */
+export function tools(heap: Heap, top: number, silk = "#8fb6dc"): void {
+  const y = top + 0.002;
+  spool(heap, [-1.24, y, -0.62], "#c9472f"); spool(heap, [-1.05, y, -0.72], "#4f7fc2", 0.92); spool(heap, [-1.2, y + 0.18, -0.68], "#e9dcc0", 0.8); spool(heap, [1.22, y, -0.66], "#dba63c", 1.05); spool(heap, [1.0, y + 0.06, -0.5], "#7d5aa8", 0.8, true);
+  scissors(heap, [-0.72, y, -0.5], -0.16, 1.25);
+  // A pincushion, a cut piece of silk that hangs over the edge, and a tin of pins.
+  heap.ball({ color: "#b83a30", of: "cloth", rough: 0.85 }, [0.62, y + 0.05, -0.55], 0.1, 0.062, 0.1);
+  times(9, (i) => { const a = i * 2.4, r = 0.02 + 0.007 * i, x = 0.62 + r * Math.cos(a), z = -0.55 + r * sin(a); heap.limb({ color: "#dfe6ee", rough: 0.25, metal: 0.9 }, [[x, y + 0.08, z], [x + 0.02 * Math.cos(a), y + 0.17, z + 0.02 * sin(a)]], 0.003, 2, 4); heap.ball({ color: ["#f0c25a", "#f4ead2", "#6fb0a8"][i % 3]!, rough: 0.3 }, [x + 0.02 * Math.cos(a), y + 0.172, z + 0.02 * sin(a)], 0.011, 0.011, 0.011, 8); });
+  heap.sheet({ color: silk, of: "cloth", rough: 0.55, thin: 0.5 }, 16, 24, (u, v): V3 => { const over = v * 0.62, drop = Math.max(0, over - 0.26); return [0.12 + 0.3 * u + 0.03 * sin(v * 7), y + 0.012 + 0.012 * sin(u * 9 + v * 5) - drop * 0.96, -0.66 + Math.min(over, 0.26) + (drop > 0 ? 0.025 + 0.03 * sin(u * 12) * ramp(drop, 0, 0.2) : 0)]; }, (_x, _y, _z, u, v) => [u * 0.5, v, 0]);
+}
+
+/**
+ * The cloth of the shelter, hung over all of it and tied back at both sides: near the eye and dark, but where the lantern
+ * comes through it. `dyes`: its cloth, the shade of its weave, its seams and what it was mended with. `foot`: how high
+ * over the water it ends.
+ */
+export function curtains({ near, light, onFrame }: Making, dyes: readonly [string, string, string, string], foot: number): void {
+  const stuff = makeStuff(light, { sways: true }), TIE = 0.52, sides = ([-1, 1] as const).map((side) => {
+    const heap = new Heap(), at = (u: number, v: number): V3 => {
+      // Wide over us, gathered where it is tied, and falling from there: the folds run from the tie up and down like rays.
+      const over = ramp(v, 0.02, TIE), inner = v < TIE ? mix(4.4, 0.62, over ** 0.62) : mix(0.62, 0.5, ramp(v, TIE, 1.1)), gather = exp(-(((v - TIE) / 0.13) ** 2)), wide = mix(2.6, 1.1, gather);
+      const w = u ** 1.15, x = 3.72 - inner + (inner + wide) * w, deep = (0.055 + 0.10 * (1 - gather)) * (0.35 + 0.65 * ramp(u, 0, 0.1));
+      const folds = sin(u * 34 + 1.6 * sin(v * 2.1 + side)) * deep * (0.7 + 0.5 * sin(u * 9 + side)) + 0.35 * deep * sin(u * 79 + v * 3 + side);
+      return [side * x, mix(4.3, foot, v) + 0.05 * gather * sin(u * 27), 1.05 + folds + 0.3 * u - 0.12 * gather * (1 - u)];
+    };
+    const held = (v: number): number => 0.85 * ramp(v, 0.02, 0.4) * (1 - exp(-(((v - TIE) / 0.1) ** 2))), canvas: Stuff = { color: dyes[0], under: dyes[1], of: "cloth", rough: 0.96, thin: 0.8 };
+    heap.sheet(canvas, 130, 60, at, (_x, _y, _z, u, v) => [u * 4.6, v * 4.4, held(v)]);
+    // Its cloths are sewn side by side, and where it tore there is a piece of another on it.
+    const on = (u0: number, u1: number, v0: number, v1: number, s: Stuff, across: number, down: number) => heap.sheet(s, across, down, (u, v) => { const [x, y, z] = at(mix(u0, u1, u), mix(v0, v1, v)); return [x, y, z + 0.012]; }, (_x, _y, _z, u, v) => [mix(u0, u1, u) * 4.6 + u0, mix(v0, v1, v) * 4.4, held(mix(v0, v1, v))]);
+    for (const u of [0.055, 0.2, 0.4]) on(u, u + 0.012, 0, 1, { ...canvas, color: dyes[2], thin: 0.4 }, 1, 90);
+    on(0.075, 0.15, side < 0 ? 0.68 : 0.3, side < 0 ? 0.78 : 0.38, { ...canvas, color: dyes[3], under: dyes[2], thin: 0.5 }, 12, 12);
+    // The rope sewn into its edge, and the lashing it is tied back with.
+    heap.rope(THINGS.rope, Array.from({ length: 60 }, (_, i): V3 => { const [x, y, z] = at(0, i / 59); return [x - side * 0.008, y, z + 0.012]; }), 0.02, 260);
+    const y0 = mix(4.3, 0.2, TIE);
+    for (const k of [-1, 0, 1]) heap.rope(THINGS.rope, Array.from({ length: 15 }, (_, i): V3 => { const p = at((i / 14) * 0.7, TIE); return [p[0] - side * 0.015, y0 + k * 0.05 + 0.03 * sin(i * 0.8 + k), p[2] + 0.09]; }), 0.026, 60);
+    const [kx, , kz] = at(0.12, TIE);
+    times(11, (i) => heap.limb(THINGS.rope, [[kx, y0, kz + 0.12], [kx + (i - 5) * 0.012, y0 - 0.22, kz + 0.13 + 0.01 * sin(i * 2)], [kx + (i - 5) * 0.021, y0 - 0.46 - 0.05 * sin(i * 3.1), kz + 0.12]], 0.008, 8, 4));
+    heap.ball(THINGS.rope, [kx, y0 - 0.02, kz + 0.13], 0.06, 0.055, 0.05, 12);
+    const g = new THREE.Group();
+    g.add(heap.mesh(stuff, false));
+    near.add(g);
+    return { g, side };
+  });
+  // It is drawn aside as he comes in, from where the picture ends and not with what stands under it.
+  onFrame(({ half, doing }) => { for (const { g, side } of sides) g.position.x = side * ((half - 4.625) * 0.8 + 2.4 * (1 - ramp(doing.comes, 0.25, 1))) - near.position.x; });
+}
+
+/** A boat for a bed: heeled over to us, so that what is in her is seen. */
+export function hullAt({ bed, light }: Making, at: V3, turn: V3, paint: string): void {
+  const heap = new Heap(), all = new THREE.Group();
+  boat(heap, paint);
+  bedding(heap);
+  all.position.set(...at);
+  all.rotation.set(...turn, "YXZ");
+  all.scale.setScalar(0.9);
+  all.add(heap.mesh(makeStuff(light)));
+  all.name = "boat";
+  bed.add(all);
+}
+/** Where he lies in a bed along x: on his back, his head to the left and his face turned to us a little. */
+function lies(seat: THREE.Object3D, bed: THREE.Object3D, at: V3, size: number): void {
+  seat.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0.09, 0.42, -0.9).normalize(), new THREE.Vector3(-0.96, 0.27, 0).normalize(), new THREE.Vector3(0.25, 0.87, 0.42).normalize()));
+  seat.position.set(...at);
+  seat.scale.setScalar(size);
+  bed.add(seat);
+}
+/** What she is made up with, and where Pip lies in it. `patches`: the cloths of the quilt. */
+export function bedclothes({ bed, light, onFrame, seats }: Making, patches?: readonly string[]): void {
+  const all = bed.getObjectByName("boat")!;
+  lies(seats.sleeps, all, [-0.7, 0.58, 0.06], 1.16);
+  const stuff = makeStuff(light, patches === undefined ? {} : { patches }), made = [0, 1].map((under) => { const heap = new Heap(); quilt(heap, under === 1 ? -0.62 : -0.42, 1.36, under, 8, 6); pillow(heap, [-0.86, 0.45 - 0.05 * under, 0.02 - 0.04 * under], [0.16, 0.1, 0.16], 0.31, 0.43 - 0.08 * under, 0.15 - 0.035 * under); const m = heap.mesh(stuff); all.add(m); return m; });
+  const head = new Heap();
+  // Her painter, coiled on the bow deck and over the side.
+  head.rope(THINGS.rope, Array.from({ length: 40 }, (_, i): V3 => { const a = i * 0.52, r = 0.1 - 0.0008 * i; return [-1.42 + r * Math.cos(a), 0.66 + 0.0026 * i, 0.0 + r * sin(a)]; }), 0.018, 240);
+  head.rope(THINGS.rope, [[-1.34, 0.74, 0.06], [-1.4, 0.73, 0.2], [-1.44, 0.6, 0.3], [-1.42, 0.2, 0.36], [-1.36, -0.12, 0.44], [-1.1, -0.2, 0.7], [-0.7, -0.24, 0.8]], 0.018);
+  all.add(head.mesh(stuff));
+  onFrame(({ doing }) => { made[0]!.visible = doing.sleeps < 0.45; made[1]!.visible = !made[0]!.visible; });
+}
+
+/** The wings he is making, pinned out flat at `where`; `ink`: their deep, middle and pale silk. */
+export function wings({ bench: at, light, onFrame }: Making, where: V3, turn: V3, ink: readonly [string, string, string]): void {
+  const silk = wingsMesh(wingPicture(ink, "#f59a2c"), 1.98, 0.2, light), all = new THREE.Group(), heap = new Heap();
+  all.position.set(...where);
+  all.rotation.set(...turn, "YXZ");
+  silk.position.z = 0.03;
+  // Pins with round heads, and the thread drawn from one to the next to hold him flat.
+  const pins: readonly (readonly [number, number])[] = [[-0.94, 0.52], [-0.99, 0.2], [-0.72, -0.08], [-0.72, -0.44], [-0.34, -0.52], [0.34, -0.52], [0.72, -0.44], [0.72, -0.08], [0.99, 0.2], [0.94, 0.52], [0.3, 0.42], [-0.3, 0.42]];
+  for (const [x, y] of pins) { heap.limb({ color: "#dfe6ee", rough: 0.25, metal: 0.9 }, [[x, y, 0.02], [x, y, 0.1]], 0.004, 2, 5); heap.ball({ color: "#e2553c", rough: 0.3 }, [x, y, 0.105], 0.017, 0.017, 0.017, 10); }
+  times(pins.length, (i) => { const [a, b] = pins[i]!, [c, d] = pins[(i + 1) % pins.length]!; heap.limb({ color: "#f1dfb4", rough: 0.6 }, [[a, b, 0.086], [(a + c) / 2, (b + d) / 2 - 0.012, 0.08], [c, d, 0.086]], 0.0035, 6, 4); });
+  // Where he had got to: a needle, and gold thread through a tear.
+  times(5, (i) => heap.limb({ color: "#ffcf6a", rough: 0.4, glow: 0.25 }, [[0.5 + i * 0.03, 0.05 + i * 0.022, 0.075], [0.53 + i * 0.03, 0.03 + i * 0.022, 0.082]], 0.0045, 2, 4));
+  heap.limb({ color: "#ffcf6a", rough: 0.4, glow: 0.2 }, [[0.65, 0.14, 0.08], [0.72, 0.05, 0.14], [0.76, -0.12, 0.16], [0.84, -0.2, 0.12]], 0.0035, 14, 4);
+  heap.limb({ color: "#e8eef5", rough: 0.18, metal: 0.95 }, [[0.82, -0.18, 0.12], [0.93, -0.3, 0.1]], (t) => 0.0075 - 0.006 * t, 3, 6);
+  all.add(silk, heap.mesh(makeStuff(light)));
+  at.add(all);
+  // They stir on their pins, as if they had air under them.
+  onFrame(({ time }) => { silk.rotation.x = 0.006 * sin(time * 0.9); silk.scale.x = 1 + 0.005 * sin(time * 1.3); });
+}
+
+/** Land far off over the water: each ridge `z` off, so high, from here to there. */
+export function ridges({ far, light, roll }: Making, all: readonly (readonly [z: number, high: number, color: string, from: number, to: number])[]): void {
+  const heap = new Heap(), N = 60;
+  for (const [z, high, color, from, to] of all) {
+    const tops = Array.from({ length: N + 1 }, (_, i) => { const u = i / N; return high * sin(PI * u) ** 0.6 * (0.45 + 0.35 * sin(u * 9 + z) + 0.2 * roll()); });
+    heap.sheet({ color, of: "stone", rough: 1 }, N, 3, (u, v): V3 => [mix(from, to, u), tops[Math.round(u * N)]! * (1 - v) - 0.4 * v, z + 5 * v]);
+  }
+  far.add(heap.mesh(makeStuff(light), false));
+}
+
+/** A bowl of coals on three legs by the bed: they glow when a warm bed is asked for. */
+export function brazier({ bed, light, onFrame, ember }: Making, at: V3, size = 1): void {
+  const heap = new Heap(), coals = new Heap(), all = new THREE.Group(), cast: Stuff = { color: "#3b3743", rough: 0.55, metal: 0.6 };
+  heap.turned(cast, [[0.05, 0.42], [0.16, 0.45], [0.25, 0.53], [0.285, 0.63], [0.31, 0.64], [0.31, 0.66], [0.27, 0.655], [0.22, 0.57], [0, 0.53]], 0, 0, 0, 32);
+  times(3, (i) => { const a = (i / 3) * TAU + 0.4; heap.limb(cast, [[0.3 * cos(a), 0.66, 0.3 * sin(a)], [0.22 * cos(a), 0.42, 0.22 * sin(a)], [0.2 * cos(a), 0.2, 0.2 * sin(a)], [0.3 * cos(a), 0, 0.3 * sin(a)]], 0.017, 14, 6); heap.ball(brass, [0.3 * cos(a), 0.68, 0.3 * sin(a)], 0.026, 0.026, 0.026, 10); });
+  times(22, (i) => { const a = i * 2.4, r = 0.045 * sqrt(i); coals.stone({ color: "#1d181c", of: "stone", rough: 0.9 }, [r * cos(a), 0.62 + 0.03 * sin(i * 3.1) - 0.3 * r * r, r * sin(a)], 0.05, 0.036, 0.045, i + 2, 1); });
+  const hot = new THREE.MeshBasicMaterial({ color: "#000000" }), under = new THREE.Mesh(new THREE.SphereGeometry(0.235, 20, 8, 0, TAU, 0, PI / 2).scale(1, 0.2, 1).translate(0, 0.598, 0), hot), much = { value: 0 };
+  all.position.set(...at);
+  all.scale.setScalar(size);
+  all.add(heap.mesh(makeStuff(light)), coals.mesh(makeStuff(light)), under, smoke(light, [0, 0.7, 0], much, "#8f9cc4", 1.3, 0.24), hotness([0, 0.7, 0.1], 1.1, much));
+  ember.position.set(at[0], at[1] + 0.95 * size, at[2] + 0.1);
+  bed.add(all);
+  onFrame(({ doing, time }) => { much.value = 0.7 * doing.warm; hot.color.setRGB(1, 0.3, 0.06).multiplyScalar(0.01 + doing.warm * (1 + 0.14 * sin(time * 5.3) + 0.1 * sin(time * 9.7))); });
+}
+
+/** A cot of driftwood along x, its head to the left, made up as the boats are; and Pip's place in it. */
+export function cot({ bed, light, onFrame, seats }: Making, at: V3, turn: V3, size: number, patches: readonly string[]): void {
+  const all = new THREE.Group(), frame = new Heap(), stuff = makeStuff(light, { patches }), long = 2.1, w = 0.46, top = 0.5, pale: Stuff = { color: "#9a7a5c", under: "#4d3528", of: "wood", rough: 0.75 };
+  for (const z of [-w - 0.03, w + 0.03]) frame.within([0, top - 0.1, z]).board(pale, long + 0.14, 0.15, 0.045, z * 5 + 3);
+  for (const [x, high] of [[-long / 2, 0.95], [long / 2, 0.68]] as const) {
+    for (const z of [-w, w]) frame.within([0, 0, 0]).limb(pale, [[x, 0, z], [x + 0.01, high * 0.5, z], [x, high, z]], 0.034, 8, 8, 0.1);
+    times(2, (i) => frame.within([x, high - 0.1 - i * 0.16, 0], [0, PI / 2, 0]).board(pale, w * 2, 0.12, 0.028, i + x * 3));
+  }
+  frame.within([0, 0, 0]).sheet({ color: "#cbbd9f", under: "#8f7f66", of: "cloth", rough: 0.95 }, 24, 12, (u, v): V3 => { const k = mix(-1, 1, v); return [mix(-long / 2 + 0.03, long / 2 - 0.03, u), top - 0.05 + 0.07 * sqrt(max(0, 1 - k ** 6)), k * w]; }, (x, _y, z) => [x, z, 0]);
+  all.add(frame.mesh(stuff));
+  const head = -long / 2 + 0.34, made = [0, 1].map((under) => { const heap = new Heap(); quilt(heap, head + 0.4 - 0.16 * under, long / 2 - 0.06, under, 7, 6, overCot(top, w)); pillow(heap, [head, top + 0.13 - 0.04 * under, 0.02], [0.14, 0.06, 0.2 - 0.05 * under], 0.29, 0.4, 0.14 - 0.035 * under); const m = heap.mesh(stuff); all.add(m); return m; });
+  onFrame(({ doing }) => { made[0]!.visible = doing.sleeps < 0.45; made[1]!.visible = !made[0]!.visible; });
+  lies(seats.sleeps, all, [head + 0.13, top + 0.22, 0.04], 1.16);
+  seats.sleeps.rotateY(-0.4);
+  all.position.set(...at);
+  all.rotation.set(...turn, "YXZ");
+  all.scale.setScalar(size);
+  bed.add(all);
 }

@@ -292,7 +292,7 @@ export function Crossing(props: StageProps) {
     /** The page's own place, once it can be stood in. */
     const saidNow = (): Said | null => {
       const { [AT]: at, [DOES]: does, [WARMED]: warmed, [PACE]: pace } = latest.current.scene.scenery ?? {};
-      return at === undefined || (!placeDrawn(String(at)) && latest.current.frozen !== true) ? null : { place: at as Place, does: does as Does, warmed: warmed === 1, pace: Number(pace) };
+      return at === undefined || (!here.includes(at as Place) && latest.current.frozen !== true) ? null : { place: at as Place, does: does as Does, warmed: warmed === 1, pace: Number(pace) };
     };
     // With its place there, a page has no picture over it.
     const moodNow = (): Mood => { const said = saidNow(), mood = { ...PLAIN, ...latest.current.scene.mood }; return said?.does === "sits" ? { ...mood, page: PAGE.open } : mood; };
@@ -326,7 +326,7 @@ export function Crossing(props: StageProps) {
     /** Who has fallen since the fight last stood still. */
     const out = new Set<string>();
     /** Who can still come into this fight, or stand in the next, as the show knows them; and whether their bodies are all built. */
-    let coming: readonly string[] = [], places: readonly Place[] = [], met = false, stepped = 0;
+    let coming: readonly string[] = [], places: readonly Place[] = [], here: readonly Place[] = [], met = false, stepped = 0;
     let active = true, presented = "", renders = 0, previous = -100, drew = false, seen = clock.now();
     let facts: StageProbe, coveredAt = NEVER, slept = true;
 
@@ -343,10 +343,11 @@ export function Crossing(props: StageProps) {
       stepped = clock.now();
       tells();
     }
-    /** Says which places are there, and has this page's take its picture's place. */
+    /** Has this page's own place take its picture's place once it is there, and says which places are. The one this page has is said to be when it has been drawn: till then its picture stands. */
     function tells() {
-      drewPlaces(show.places());
+      here = show.places();
       if (moodNow().page !== page || (page !== PAGE.covered && saidNow()?.place !== stay.at(driver.time.now())?.place)) update.current();
+      if (page === PAGE.covered || saidNow() === null) drewPlaces(here);
     }
     /** Under a page that covers it, once that page is all there. */
     const rests = () => page === PAGE.covered && clock.now() - coveredAt > (stay.at(driver.time.now()) === null ? COVERS_MS : STAYS_MS);
@@ -424,6 +425,7 @@ export function Crossing(props: StageProps) {
         };
       });
       facts = { t: stamp, acting: director.lit(), figures, moving: slept || show.fading() || director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp) || home.moving(stamp) || passage.moving(stamp) || stay.moving(stamp) || quake.moving(stamp) || sway.moving(stamp) || silk.moving(stamp) || rises.moving(stamp), renders: ++renders };
+      if (real && there !== null && !placeDrawn(there.place)) requestAnimationFrame(() => requestAnimationFrame(() => { if (active) drewPlaces(here); }));
       if (slept && real) {
         slept = false;
         // What it drew is on the page a frame after: until then the page's own picture of it stands.

@@ -132,13 +132,14 @@ export function Painted({ of, goes }: { readonly of: Picture; readonly goes?: ((
     }, () => {});
     return () => { gone = true; };
   }, [of.key, still]);
+  const thins = useRef<Animation>(null);
   useEffect(() => {
-    if (goes == null) return;
+    // A page that is left while it does goes on with it.
+    if (goes == null) { thins.current?.cancel(); return; }
     const el = ref.current;
     if (still || el === null || typeof el.animate !== "function") { goes(); return; }
-    const way = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 520, easing: "ease-in-out", fill: "forwards" });
-    void way.finished.then(goes, () => {});
-    return () => way.cancel();
+    thins.current = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 520, easing: "ease-in-out", fill: "forwards" });
+    void thins.current.finished.then(goes, () => {});
   }, [goes != null]);
   return <div ref={ref} className="road-picture" data-painting={of.key} aria-hidden="true" />;
 }

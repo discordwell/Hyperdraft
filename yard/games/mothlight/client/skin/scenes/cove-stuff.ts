@@ -14,7 +14,7 @@ export const ramp = (x: number, from: number, to: number): number => { const u =
 export const times = (n: number, make: (i: number) => void): void => { for (let i = 0; i < n; i++) make(i); };
 
 /** What a shape is of. Its grain runs along the x of the shape's own measure (`Grain`). */
-export const OF = { plain: 0, wood: 1, cloth: 2, stone: 3, sand: 4, quilt: 5, wool: 6 } as const;
+export const OF = { plain: 0, wood: 1, cloth: 2, stone: 3, ground: 4, quilt: 5, wool: 6 } as const;
 export type Stuff = {
   readonly color: THREE.ColorRepresentation;
   /** The colour of its grain, its seams or its other thread; by itself a darker one. */
@@ -86,7 +86,7 @@ const PATCHES = ["#a93f28", "#d98f3a", "#e2cfa6", "#4d6f86", "#7b5a78", "#c96a3a
 export function makeStuff(l: Light, { sways = false, patches = PATCHES, ground }: { readonly sways?: boolean; readonly patches?: readonly string[]; /** What an act's own ground does to `diffuseColor`, `height` and `wet` at the grain's x and y. */ readonly ground?: string } = {}): THREE.MeshStandardMaterial {
   const quilt = { value: patches.map((c) => new THREE.Color(c)) };
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  material.customProgramCacheKey = () => `cove ${sways} ${ground?.length ?? 0}`;
+  material.customProgramCacheKey = () => `cove ${sways} ${ground ?? ""}`;
   material.onBeforeCompile = (shader) => {
     share(shader, l);
     near_(shader);

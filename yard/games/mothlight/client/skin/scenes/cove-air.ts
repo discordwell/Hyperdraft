@@ -90,3 +90,62 @@ export function smoke(l: Light, from: V3, much: THREE.IUniform<number>, tint: st
   m.renderOrder = 58;
   return m;
 }
+
+/** What glows from a fire's door or its coals, as much as `much`. */
+export function hotness(at: V3, wide: number, much: THREE.IUniform<number>): THREE.Mesh {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(wide, wide), new THREE.ShaderMaterial({
+    uniforms: { much }, ...ADDS,
+    vertexShader: "varying vec2 at; void main() { at = uv * 2. - 1.; vec4 p = modelViewMatrix * vec4(0., 0., 0., 1.); p.xy += position.xy; gl_Position = projectionMatrix * p; }",
+    fragmentShader: `uniform float much; varying vec2 at; void main() { float r = length(at); gl_FragColor = vec4(vec3(1., .30, .07) * much * max(0., 1. - r) * (.55 * exp(-r * r * 14.) + .16 * (1. - r)), 1.);
+      #include <colorspace_fragment>
+    }`,
+  }));
+  m.position.set(...at);
+  m.frustumCulled = false;
+  m.renderOrder = 59;
+  return m;
+}
+
+/** Small flames that stand by themselves, on candles: each where it is said, and as high as it is said. */
+export function flames(l: Light, spots: readonly (readonly [x: number, y: number, z: number, high: number])[]): THREE.Points {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(spots.flatMap(([x, y, z]) => [x, y, z]), 3));
+  g.setAttribute("high", new THREE.Float32BufferAttribute(spots.map((s) => s[3]), 1));
+  const m = new THREE.Points(g, new THREE.ShaderMaterial({
+    uniforms: { ...lit(l), scale: { value: 1 } }, ...ADDS,
+    vertexShader: `${HEAD} attribute float high; uniform float scale; varying float id; void main() { id = fract(position.x * 7.13 + position.z * 3.7); vec4 e = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * e; gl_PointSize = scale * high * 5. / -e.z; }`,
+    fragmentShader: `${HEAD} varying float id; void main() { vec2 q = (gl_PointCoord - .5) * vec2(2., -2.); float w = clock * (7. + 3. * id) + id * 40., lean = .05 * sin(w * .6), y = (q.y + .22) / (.50 + .05 * sin(w));
+      float u = clamp(y, 0., 1.), body = .15 * pow(sin(3.14159 * pow(u, .6)), .9) + .001, in_ = smoothstep(body * 1.3, body * .5, abs(q.x - lean * u)) * step(0., y) * step(y, 1.), r = length(q - vec2(0., .02));
+      vec3 c = mix(vec3(1., .92, .66), vec3(1., .55, .14), smoothstep(.4, 1., u)) * in_ + warmth * (.42 * exp(-r * r * 9.) * max(0., 1. - r));
+      gl_FragColor = vec4(c, 1.);
+      #include <colorspace_fragment>
+    }`,
+  }));
+  m.onBeforeRender = (renderer) => { m.material.uniforms["scale"]!.value = renderer.getDrawingBufferSize(new THREE.Vector2()).y; };
+  m.frustumCulled = false;
+  m.renderOrder = 59;
+  return m;
+}
+
+/** Moonlight that falls in from openings: each from its corners up there, `wide` apart, down to where it lies. */
+export function shafts(l: Light, all: readonly { readonly from: V3; readonly to: V3; readonly wide: number; readonly ends: number }[], power: number): THREE.Mesh {
+  const g = new THREE.BufferGeometry(), at: number[] = [], of: number[] = [], index: number[] = [];
+  all.forEach(({ from, to, wide, ends }, i) => {
+    for (const [s, v] of [[-1, 0], [1, 0], [1, 1], [-1, 1]] as const) { const p = v === 0 ? from : to, w = v === 0 ? wide : ends; at.push(p[0] + (s * w) / 2, p[1], p[2]); of.push(s, v, i); }
+    index.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
+  });
+  g.setAttribute("position", new THREE.Float32BufferAttribute(at, 3));
+  g.setAttribute("of", new THREE.Float32BufferAttribute(of, 3));
+  g.setIndex(index);
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
+    uniforms: { ...lit(l), moonTint: l.moon, much: { value: power } }, ...ADDS, side: THREE.DoubleSide,
+    vertexShader: "attribute vec3 of; varying vec3 q; void main() { q = of; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+    fragmentShader: `${HEAD} uniform vec3 moonTint; uniform float much; varying vec3 q; void main() { float edge = smoothstep(1., .55, abs(q.x)), bars = .72 + .28 * sin(q.x * 9. + q.z * 2. + .25 * sin(clock * .3 + q.z)), falls = smoothstep(0., .08, q.y) * pow(1. - q.y, 1.4);
+      gl_FragColor = vec4(moonTint * edge * bars * falls * much * (.9 + .1 * sin(clock * .23 + q.z * 2.)), 1.);
+      #include <colorspace_fragment>
+    }`,
+  }));
+  m.frustumCulled = false;
+  m.renderOrder = 57;
+  return m;
+}
