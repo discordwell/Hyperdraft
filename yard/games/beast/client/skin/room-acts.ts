@@ -21,7 +21,7 @@ export const ROOM_ACTS = {
     at: (t): FoePose => {
       const crack = ease(t, 0, 300), rip = ease(t, RIPS, RIPS + 130);
       const tall = max(0.01, crack * (1 + 0.12 * swell(t, RIPS, RIPS + 120, 760)));
-      return { tall, up: 1 - max(crack, 0.01), wide: 0.05 + 0.03 * Math.abs(sin(t / 17)) * (1 - rip) + 0.95 * rip + 0.34 * swell(t, RIPS, RIPS + 160, 760) - 0.09 * swell(t, 640, 800, 1060), across: 0.014 * sin(t / 11) * crack * (1 - ease(t, 620, 900)), tip: 0.05 * sin(t / 70) * swell(t, RIPS, 620, 1000) };
+      return { tall, up: 1 - max(crack, 0.01), wide: 0.08 + 0.06 * Math.abs(sin(t / 17)) * (1 - rip) + 0.92 * rip + 0.34 * swell(t, RIPS, RIPS + 160, 760) - 0.09 * swell(t, 640, 800, 1060), across: 0.014 * sin(t / 11) * crack * (1 - ease(t, 620, 900)), tip: 0.05 * sin(t / 70) * swell(t, RIPS, 620, 1000) };
     },
   },
   // It is pushed wide as something comes through.

@@ -46,6 +46,8 @@ const EVENTS: readonly GameEvent[] = [
   ...DARE_EVENTS.map((k) => ev({ e: "mech", by: DARE, ev: k, n: 1 })),
   ev({ e: "arrived", enemy: 1, def: thingId("moth"), hp: 8, cast: null, from: null }),
   ev({ e: "arrived", enemy: 2, def: thingId("grey"), hp: 68, cast: null, from: null }),
+  // SCP-3125's room: the star, and a spider out of it.
+  ...["beast_a3_portal", "beast_a3_spider"].map((def) => ev({ e: "arrived", enemy: 2, def, hp: 125, cast: null, from: null })),
   ev({ e: "arrived", enemy: 3, def: thingId("moth"), hp: 8, cast: null, from: AT_THE_DOOR.at }),
   ev({ e: "defeated", enemy: 1, how: "killed", caged: true }),
   ev({ e: "encounterEnded", result: "victory", way: null, turn: 3 }),
