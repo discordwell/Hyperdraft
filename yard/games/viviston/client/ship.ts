@@ -86,7 +86,7 @@ export type Answers = {
 export type Haul = {
   /** `box:3`, `card:c12`: as that is painted on her, and where it stands. Null: nothing of hers, and both its ends are said. */ readonly what: string | null;
   /** Null: its place in her; a name: the place of that in her, `box:5`. */ readonly from: Spot | null; readonly to: Spot | string | null;
-  /** What it looks like away from her, and how high it is there: on its way in it shrinks into its piece, and on its way out it grows. `src` null: its own piece, large (asked for so, 2026-12-23). */ readonly large?: { readonly src: string | null; readonly high: number };
+  /** What it looks like away from her, and how high it is there: on its way in it shrinks into its piece, and on its way out it grows. `src` null: its own piece, large (asked for so, 2026-12-23). */ readonly large?: { readonly src: string | null; readonly high: number } | { readonly src: string; /** Its longer side, and by how much it is turned there. */ readonly long: number; readonly turn: number };
   /** The same of its small end, for something she has not got any more; `leaves`: there it begins. */ readonly small?: { readonly src: string; readonly high: number; readonly leaves: boolean };
   /** How wide and how high a container is away from her, if not as in her. */ readonly size?: { readonly wide: number; readonly high: number };
   /** Which arm does it, of so many (`arm:2/5`), and where its hand is when it has nothing to do, and half of its palm. */ readonly arm: readonly [seat: number, among: number]; readonly rests?: Spot; readonly palm?: number;

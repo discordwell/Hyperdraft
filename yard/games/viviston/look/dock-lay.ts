@@ -5,21 +5,23 @@ import { STEP } from './beside.ts';
 import { FLANK, SITS } from './flank.ts';
 import type { Handed } from './parts.ts';
 import { outlineOf, partIn } from './parts.ts';
-import { lies } from './stand.ts';
+import { craneAt, lies } from './stand.ts';
 
 /** How high a hand stands with what it holds, at the most, as a rule at the least, and where there is no room at all. */
 const HIGH = { most: 268, least: 188, low: 150 } as const;
 /** The bar above; and all that stands under a hand but its sentence: the station, the name. */
 const BAR = 54, UNDER = 58;
-/** How far she and what is hers go from the middle of the room a page gives her, for her length: up over her back with arms that rest there, and down to her belly; and how high such an arm stands over the line of her back, and how far to the right of its foot its hand goes. */
-export const OVER_HER = FLANK.bays === undefined ? 0.075 : 0.096, UNDER_HER = 0.234, CRANE = { high: 0.133, wide: 0.11 } as const;
+/** How far she and what is hers go from the middle of the room a page gives her, for her length: up over her back with arms that rest there, and down to her belly. */
+export const OVER_HER = FLANK.bays === undefined ? 0.075 : 0.096, UNDER_HER = 0.234;
+/** Her arms at a dock, as they stand on their posts: from where to where along her, in dots of her picture, and how high over the line of her back, for her length. */
+export const CRANES: readonly { readonly from: number; readonly to: number; readonly high: number }[] = (FLANK.bays?.roots.above ?? []).map(({ x }, i, { length }) => { const { x: far, top } = craneAt(i, length); return { from: x - 0.02 * FLANK.w, to: x + (far + 0.045) * FLANK.w, high: top }; });
 /** The words of a place at a dock: from where to where on the page, and how high they are. */
 export type Words = { readonly from: number; readonly to: number; readonly deep: number };
 /** The highest of her under these words, her arms with her, as far under the middle of her place, for her length. */
 const topUnder = ({ from, to }: Words, { x, w }: Pick<Stand, 'x' | 'w'>): number => {
   const dot = (at: number): number => ((at - x) / w - SITS.x + 0.5) * FLANK.w, [a, b] = [dot(from), dot(to)], line = FLANK.back, at = (d: number): number => { const i = line.findIndex(([q]) => q >= d); if (i <= 0) return line.at(i === 0 ? 0 : -1)![1]; const [p, q] = [line[i - 1]!, line[i]!]; return p[1] + ((q[1] - p[1]) * (d - p[0])) / (q[0] - p[0]); };
-  const back = Math.min(at(a), at(b), ...line.filter(([d]) => d > a && d < b).map(([, y]) => y)) / FLANK.w, feet = FLANK.bays?.roots.above ?? [], stands = feet.length > 0 && b > feet[0]!.x - 0.02 * FLANK.w && a < feet.at(-1)!.x + CRANE.wide * FLANK.w;
-  return SITS.y - FLANK.h / FLANK.w / 2 + back - (stands ? CRANE.high : 0);
+  const back = Math.min(at(a), at(b), ...line.filter(([d]) => d > a && d < b).map(([, y]) => y)) / FLANK.w, arms = CRANES.filter((q) => b > q.from && a < q.to).map((q) => at(q.from) / FLANK.w - q.high);
+  return SITS.y - FLANK.h / FLANK.w / 2 + Math.min(back, ...arms);
 };
 /** At a dock her arms stand on her back as cranes do, over her open bays, and all the words end over them: the hands of the station are as high as that leaves them room, and then she is as long as she can be (asked for so, 2026-12-23). */
 export function clear(box: DesignBox, words: readonly Words[]): { readonly high: number; readonly stand: Stand } {

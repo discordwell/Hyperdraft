@@ -25,6 +25,7 @@ import { WRIST, clear, needOf, shapeOf, standing } from './dock-lay.ts';
 import type { Errand } from './errands.ts';
 import { Crew } from './errands.ts';
 import { whale } from './index.ts';
+import { looseIn } from './loose.ts';
 import { looseOf } from './parts.ts';
 import { pieceOf } from './pieces.ts';
 import { stationHand } from './withdraws.ts';
@@ -153,6 +154,8 @@ function useCrew({ box, model: { obs } }: Props, page: Port | null, stand: Stand
   useLayoutEffect(() => {
     if (obs === null || page === null) return;
     const dock = `${obs.act}:${obs.chart.at}`, was = before?.dock === dock ? before : null, paid = new Map(was?.paid), racks = obs.racks.all, k = pace(), still = k === 0 || calm(); let rest = obs.containers;
+    // She is somewhere else: what was on its way there is over.
+    if (before !== null && was === null) { due.current = []; crew.current?.recalls(); setOwed(0); setAway(NOTHING); setEmpty(new Map()); }
     for (const key of was === null ? [] : keysOf(page)) {
       const did = isDone(was!.page, key), does = isDone(page, key); if (did === does) continue; const deal = was!.page.deals.find((d) => d.key === key), n = deal?.price ?? was!.page.home.price, slots = Array.from({ length: n }, (_, i) => i);
       if (!does) {
@@ -168,11 +171,11 @@ function useCrew({ box, model: { obs } }: Props, page: Port | null, stand: Stand
       const stays = key !== 'home' ? undefined : was!.obs.deck.find((c) => !obs.deck.some((q) => q.uid === c.uid)), seat = stays === undefined ? null : placeOf(cardPart(stays.uid)); if (joins !== undefined) hides(cardPart(joins.uid), true);
       due.current.push(() => {
         const mine = crew.current; if (mine === null) return; const room = at.getBoundingClientRect(), hand = stationHand(mine.things, held, room, parseFloat(getComputedStyle(at).getPropertyValue('--wrist')), box.scale, k), tall = CARRIED.thing * hand.high, glows = (part: string, of: 'blood' | 'skin'): void => { const q = placeOf(part); if (q !== null) mine.glows(q, of); };
-        const piece = stays === undefined ? null : pieceOf(stays.id), takes: Errand['takes'] = joins !== undefined ? { what: () => ({ what: cardPart(joins.uid), from: hand.at, to: null, large: { src: looseOf(joins.id), high: tall } }), left: () => { hand.bare(); hand.goes(); }, lies: () => hides(cardPart(joins.uid), false) }
+        const piece = stays === undefined ? null : pieceOf(stays.id), tool = joins === undefined ? null : looseIn(joins.id), lay = tool === null ? null : hand.tool(tool), takes: Errand['takes'] = joins !== undefined ? { what: () => ({ what: cardPart(joins.uid), from: lay ?? hand.at, to: null, large: tool === null || lay === null ? { src: looseOf(joins.id), high: tall } : { src: tool.src, long: lay.long, turn: tool.turn } }), left: () => { hand.bare(); hand.goes(); }, lies: () => hides(cardPart(joins.uid), false) }
           : goods?.kind === 'blood' ? { what: () => { const to = placeOf('rib:3'); return to === null ? null : { what: null, from: hand.at, to, large: { src: DROP, high: CARRIED.blood * hand.high } }; }, left: () => { hand.bare(); hand.goes(); }, lies: () => glows('rib:3', 'blood') }
           : stays !== undefined && piece !== null && seat !== null ? { what: () => ({ what: null, from: seat, to: hand.at, small: { src: piece, high: seat.high ?? tall / 2, leaves: true }, large: { src: looseOf(stays.id), high: tall } }), left: () => undefined, lies: () => { hand.given(looseOf(stays.id) ?? piece, tall); hand.goes(); } } : null;
         if (takes === null) { if (goods?.kind === 'person') hand.fades(); else hand.goes(); if (grown !== undefined) glows(cardPart(grown.uid), 'skin'); }
-        mine.sends({ id: key, takes, pays: slots.map((i) => ({ what: () => { const slot = slotOf(key, i); return slot === null ? null : { what: boxPart(top - i), from: null, to: slot.at, size: slot.size }; }, left: () => setOwed((x) => Math.max(0, x - 1)), lies: () => empties(key, [i], false) })) });
+        mine.sends({ id: key, takes, ends: hand.ends, pays: slots.map((i) => ({ what: () => { const slot = slotOf(key, i); return slot === null ? null : { what: boxPart(top - i), from: null, to: slot.at, size: slot.size }; }, left: () => setOwed((x) => Math.max(0, x - 1)), lies: () => empties(key, [i], false) })) });
       });
     }
     before = { dock, obs, page, paid, held: new Map([...document.querySelectorAll<HTMLElement>('.lk-hand')].flatMap((el) => { const held = el.querySelector<HTMLElement>('.lk-held'); return held === null ? [] : [[el.dataset['of']!, held] as const]; })) };
@@ -189,8 +192,8 @@ function useCrew({ box, model: { obs } }: Props, page: Port | null, stand: Stand
 const WORK = { first: 1100, next: 900 } as const;
 function useWork(crew: RefObject<Crew | null>, containers: number, racks: number, hides: (id: string, is: boolean) => void): void {
   useEffect(() => {
-    if (containers < 2 || calm() || pace() === 0) return; let timer: ReturnType<typeof setTimeout>, over = false, near = false, turn = 0; const long = innerWidth * 0.06;
-    const pairs = (): readonly (readonly [string, string])[] => Array.from({ length: containers }, (_, i) => i).flatMap((a) => Array.from({ length: a }, (_, b) => [boxPart(a), boxPart(b)] as const).filter(([, y], b) => { const p = placeOf(boxPart(a)), q = placeOf(y); return boxPaint(a, racks) === boxPaint(b, racks) && p !== null && q !== null && Math.abs(p.x - q.x) > long; }));
+    if (containers < 2 || calm() || pace() === 0) return; let timer: ReturnType<typeof setTimeout>, over = false, near = false, turn = 0; /* from one bay into the next, so that hardly an arm goes over another */ const least = innerWidth * 0.06, most = innerWidth * 0.2;
+    const pairs = (): readonly (readonly [string, string])[] => Array.from({ length: containers }, (_, i) => i).flatMap((a) => Array.from({ length: a }, (_, b) => [boxPart(a), boxPart(b)] as const).filter(([, y], b) => { const p = placeOf(boxPart(a)), q = placeOf(y); return boxPaint(a, racks) === boxPaint(b, racks) && p !== null && q !== null && Math.abs(p.x - q.x) > least && Math.abs(p.x - q.x) < most; }));
     const works = async (): Promise<void> => { const all = pairs(), pair = all[turn++ % Math.max(1, all.length)]; if (!near && pair !== undefined && crew.current?.busy === false) await crew.current.works(pair, hides); if (!over) timer = setTimeout(works, WORK.next * pace()); };
     const moves = (e: PointerEvent): void => { const is = e.target instanceof Element && e.target.closest('.lk-offer, .hf-foot') !== null; if (is && !near) crew.current?.hurries(); near = is; };
     timer = setTimeout(works, WORK.first * pace()); addEventListener('pointerover', moves); return () => { over = true; clearTimeout(timer); removeEventListener('pointerover', moves); };
