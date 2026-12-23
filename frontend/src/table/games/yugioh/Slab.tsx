@@ -5,7 +5,7 @@ import { openTo } from '../../kit/acting';
 import { pic } from '../../kit/face';
 import { courtOf, solid, type Block, type Court, type Solid } from './layout';
 import { ready } from './paintings';
-import { Crack, MOMENTS, Sign, Spiral, inOrder, type SignName } from './signs';
+import { Crack, MOMENTS, Sign, Spiral, guessSign, inOrder, passedBy } from './signs';
 import type { Card, Clash, DuelBoard } from './types';
 
 export const Place3 = createContext<Court>(courtOf(1728, 894));
@@ -36,9 +36,9 @@ export const panOf = (court: Court, x: number): number => Math.max(-0.6, Math.mi
 
 export const useSolid = (block: Block): Solid => solid(useCourt(), block);
 
-/** A small slab with a number or signs on it. */
-export function Chip({ children, tone, solid: full, className = '', title }: { children: ReactNode; tone?: 'attack' | 'guard' | 'plain'; solid?: boolean; className?: string; title?: string }) {
-  return <span className={`yg-chip ${className}`} data-tone={tone} data-solid={full ? '' : undefined} title={title}>{children}</span>;
+/** A small slab with a number or signs on it. One that lies on no card says itself what it is called and what it means. */
+export function Chip({ children, tone, solid: full, className = '', label, say }: { children: ReactNode; tone?: 'attack' | 'guard' | 'plain'; solid?: boolean; className?: string; label?: string; say?: string }) {
+  return <span className={`yg-chip ${className}`} data-tone={tone} data-solid={full ? '' : undefined} aria-label={label} data-say={say}>{children}</span>;
 }
 
 /** Your monsters that could still attack and will not once the card in your hand is played: it ends the battle. */
@@ -56,8 +56,8 @@ export function Strength({ id, card }: { id: string; card: Card }) {
   const now = atk ? card.atk : card.def, printed = card.printed?.[atk ? 0 : 1];
   const way = typeof now === 'number' && printed !== undefined && now !== printed ? (now > printed ? 'up' : 'down') : null;
   return (
-    <Chip tone={atk ? 'attack' : 'guard'} solid={atk && card.ready && !stopped} className={`yg-strength ${stopped ? 'yg-stopped' : ''}`}>
-      <Sign name={stopped ? 'no' : atk ? 'blade' : 'shield'} />
+    <Chip tone={atk ? 'attack' : 'guard'} solid={atk && card.ready && !stopped} className="yg-strength">
+      <Sign name={atk ? 'blade' : 'shield'} />
       {card.hidden ? <b>?</b> : <Stat of={`${id}.${atk ? 'atk' : 'def'}`} label={atk ? 'ATK' : 'DEF'} />}
       {way && <Sign name={way} className="yg-way" data-way={way} />}
     </Chip>
@@ -70,17 +70,14 @@ export function Waits({ answers, most = 4 }: { answers: readonly string[]; most?
   return <>{own.map((m) => <Sign key={m} name={MOMENTS[m].sign} data-moment={m} />)}</>;
 }
 
-/** What a face-down card has let go by, and what a wrong guess has ruled out: for both sides to read. */
+/** What a face-down card has let go by, and what a wrong guess has ruled out: for both sides to read, and told with the card (`about`). */
 export function Passed({ card }: { card: Card }) {
-  const seen = (card.let_pass ?? []).filter((p): p is [string, number] => Array.isArray(p));
-  const most = (kind: string) => seen.filter((p) => p[0] === kind).reduce((n, p) => Math.max(n, typeof p[1] === 'number' ? p[1] : 0), 0);
-  const kinds = (['attack', 'summon'] as const).filter((k) => seen.some((p) => p[0] === k));
-  const out = (card.ruled_out ?? []).filter((k) => typeof k === 'string');
-  if (!kinds.length && !out.length) return null;
+  const { went, out } = passedBy(card);
+  if (!went.length && !out.length) return null;
   return (
     <span className="yg-passed">
-      {kinds.filter((k) => !out.includes(k)).map((k) => <span key={k} className="yg-let" title="It let this pass"><Sign name={MOMENTS[k].sign as SignName} />{most(k) > 0 && <b>{most(k)}</b>}</span>)}
-      {out.map((k) => <span key={k} className="yg-out" title="It does not answer this">{k === 'neither' ? <Sign name="asks" /> : <Sign name={(MOMENTS[k]?.sign ?? 'asks') as SignName} />}</span>)}
+      {went.length > 0 && <span className="yg-let">{went.map(({ kind, most }, i) => <span key={kind}><Sign name={MOMENTS[kind].sign} />{most > 0 && <b>{most}</b>}{i === went.length - 1 && <Sign name="by" className="yg-by" />}</span>)}</span>}
+      {out.length > 0 && <span className="yg-out">{out.map((kind) => <i key={kind}><Sign name={guessSign(kind)} /></i>)}</span>}
     </span>
   );
 }
