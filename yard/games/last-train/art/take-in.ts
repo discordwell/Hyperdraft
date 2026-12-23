@@ -282,7 +282,8 @@ async function main(argv: readonly string[]): Promise<number> {
       const lays = names.flatMap((n) => {
         const [kind, id] = n.split(".");
         const round = kind === "char" && foes[id!]?.round === true;
-        return round || drawn.level[n] !== undefined ? [{ from: fileOf(n), to: join(only, `${n}.png`), degrees: -(drawn.level[n] ?? 0), round }] : [];
+        const cut = kind === "char" ? (foes[id!]?.cut?.[n.split(".")[2]!] ?? []) : [];
+        return round || cut.length > 0 || drawn.level[n] !== undefined ? [{ from: fileOf(n), to: join(only, `${n}.png`), degrees: -(drawn.level[n] ?? 0), round, cut }] : [];
       });
       if (lays.length > 0) {
         for (const l of lays) unlinkSync(l.to);
@@ -390,7 +391,8 @@ const AT = {
  * A foe's row in client/rail/foes.json, whose other parts ride.ts reads. By eye, where the measure is not sure: `drawn`,
  * how large a pose of it was painted against its rest, and `level`, by how many degrees one is thrown back, clockwise, to
  * be laid level again (0: it stays as painted). `round`: painted facing left, as all are, and turned round to face the
- * train, since it stands on the line ahead of it. A change here is taken in by naming the foe: `take-in.ts char.<id>`.
+ * train, since it stands on the line ahead of it. `cut`: what is cut out of a pose, outlined in the painting's own px: a thing
+ * that flies on its own, which the game draws, or one that would stand by itself on the page. A change here is taken in by naming the foe: `take-in.ts char.<id>`.
  */
 export type Foe = {
   readonly gait: string;
@@ -399,12 +401,14 @@ export type Foe = {
   readonly rig?: string;
   readonly strikes?: "right";
   readonly burst?: true;
+  readonly star?: true;
   readonly foot?: number;
   readonly throws?: string;
   readonly stretch?: number;
   readonly wheels?: Readonly<Record<string, unknown>>;
   readonly drawn?: Readonly<Record<string, number>>;
   readonly level?: Readonly<Record<string, number>>;
+  readonly cut?: Readonly<Record<string, readonly (readonly (readonly [number, number])[])[]>>;
 };
 
 /** How a new foe keeps up with the train, by what it was painted beside, until the hand says otherwise. */
@@ -430,8 +434,8 @@ export function rowAfter(row: Foe | undefined, like: Like, other: boolean, poses
   if (other) return { ...(like === "train" ? KEEPS_UP.train : { gait: row.gait, ...(row.rails === true ? { rails: true } : {}) }), ...(row.round === true ? { round: true } : {}), ...(row.throws !== undefined ? { throws: row.throws } : {}) };
   const gone = (pose: string): boolean => poses.includes("idle") || poses.includes(pose);
   const left = Object.entries(row).flatMap(([part, v]) => {
-    if (part === "stretch" || part === "strikes" || part === "burst" || part === "foot") return gone("attack") ? [] : [[part, v]];
-    if (part !== "drawn" && part !== "level" && part !== "wheels") return [[part, v]];
+    if (part === "stretch" || part === "strikes" || part === "burst" || part === "star" || part === "foot") return gone("attack") ? [] : [[part, v]];
+    if (part !== "drawn" && part !== "level" && part !== "wheels" && part !== "cut") return [[part, v]];
     const stay = Object.entries(v as object).filter(([pose]) => !gone(pose));
     return stay.length === 0 ? [] : [[part, Object.fromEntries(stay)]];
   });
