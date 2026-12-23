@@ -50,7 +50,7 @@ import { clauseWords } from "../mechanics/line/effects.ts";
 import { ENOUGH_SAYS } from "../mechanics/line/ride.ts";
 import { shareSign, staleLine, wornFx } from "../mechanics/line/stale.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
-import { HandFace, stampTop } from "./hand-face.tsx";
+import { HandFace, cardTop, stampTop } from "./hand-face.tsx";
 import { SCUFFED } from "./scuffed.tsx";
 import { Again, againAt } from "./again.tsx";
 import type { Gets, LineChip } from "./line.tsx";
@@ -386,8 +386,8 @@ function FigureAnchor(props: { readonly name: string; readonly line: string; rea
 /** How far a fanned card's whole face is drawn above its spine when it is shown (the peek). */
 const PEEK_LIFT = 44;
 
-/** Where what she says of a used card begins, clear of the stamp it stands beside. */
-const BY_STAMP = 60;
+/** How far over a used card's edge what she says of it stands: in the free strip between the hand and the kerb. */
+const AGAIN_H = 29;
 
 /** A fanned card's whole face, drawn above its slot over the row while it is pointed at, focused or picked. It takes no pointer. */
 function Peek(props: { readonly card: HandCard; readonly counts: number | undefined; readonly up: boolean; readonly slot: { readonly x: number; readonly y: number }; readonly room: number }) {
@@ -854,7 +854,7 @@ export function Fight(props: Props) {
               <>
                 <HandFace face={drawn} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} inSight={nameInSight(r, h.name, "desk")} marksIn={r.inSight} says={choice !== null ? choiceSays(h.uid, chosen) : full === null ? costSays(drawn, plays) : null} onPointerDown={plays.length > 0 || feeds ? drag(h.uid) : undefined} counts={mech?.line.worn[String(h.uid)]} />
                 {stamp !== null && <HandStamp stamp={stamp} left={4} top={stampTop(r.h, drawn.cost)} />}
-                {again?.uid === h.uid && <Again says={again.says} send={send} style={{ left: BY_STAMP, top: stampTop(r.h, drawn.cost) - 6, width: CARD.w - BY_STAMP - 2, fontSize: 16 }} />}
+                {again?.uid === h.uid && <Again says={again.says} send={send} style={{ left: 0, top: cardTop(r.h, drawn.cost) - AGAIN_H, fontSize: 18 }} />}
               </>
             );
             // Every card of the row is one of a fan of like controls (the covered check reads `data-fan`).

@@ -1,5 +1,5 @@
-// Why the same card is worth less, said once in a run: beside the first of her cards that comes round again used, in Scuff's
-// words, where its stamp is (line.tsx `HandStamp`) and its smaller number. After that the picture says it (scuffed.tsx), and
+// Why the same card is worth less, said once in a run: at the first of her cards that comes round again used, in Scuff's
+// words, over its stamp (line.tsx `HandStamp`) and its smaller number. After that the picture says it (scuffed.tsx), and
 // the words under the pointer.
 
 import type { CSSProperties } from "react";
@@ -19,8 +19,8 @@ export function againAt(m: Pick<Model, "toldAgain" | "shell">, hand: readonly { 
 }
 
 /**
- * The words, drawn as a line said is (the shell's ui/Caption.tsx), on the card itself beside its stamp: they lie over nothing
- * of another card and move with this one. Her next press, wherever it falls, ends them, and does what it would have done without.
+ * The words, on a line's own ground (the shell's ui/Caption.tsx) in her verdigris, over the edge of the card beside its stamp:
+ * they lie over nothing of another card and move with this one. Her next press, wherever it falls, ends them, and does what it would have done without.
  */
 export function Again(props: { readonly says: string; readonly send: Send<Shape>; readonly style: CSSProperties }) {
   const send = useRef(props.send);
@@ -33,7 +33,7 @@ export function Again(props: { readonly says: string; readonly send: Send<Shape>
     };
   }, []);
   return (
-    <p data-again="" role="status" data-words="line" style={{ position: "absolute", margin: 0, padding: "3px 6px", boxSizing: "border-box", borderRadius: "var(--radius)", background: "var(--caption, var(--ink))", color: "var(--on-caption, var(--paper))", lineHeight: 1.15, textAlign: "left", textWrap: "balance", pointerEvents: "none", zIndex: 3, animation: "skate-would var(--short) ease-out", ...props.style }}>
+    <p data-again="" role="status" className="display" data-words="line" style={{ position: "absolute", margin: 0, padding: "3px 6px", boxSizing: "border-box", borderRadius: "var(--radius)", background: "var(--caption, var(--ink))", color: "var(--hot)", lineHeight: 1.15, whiteSpace: "nowrap", pointerEvents: "none", zIndex: 3, animation: "skate-would var(--short) ease-out", ...props.style }}>
       {props.says}
     </p>
   );

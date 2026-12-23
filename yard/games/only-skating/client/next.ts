@@ -46,6 +46,9 @@ function storyLeft(before: boolean): readonly Picture[] {
 
 const cardsOf = (o: SkateObs | null): readonly Picture[] => [...new Set(o === null ? game.content.starterDeck.map(String) : o.run.deck.map((c) => String(c.card)))].map(card);
 
+/** The pictures of these cards, each once. */
+export const picturesOf = (cards: readonly { readonly card: string }[]): readonly string[] => [...new Set(cards.map((c) => card(String(c.card))))].filter((url): url is string => url !== null);
+
 /** The pictures of a new run's first minute as she comes to them: what of the story is before her, and her first cards. */
 export const firstPictures = (): { readonly story: readonly Picture[]; readonly cards: readonly Picture[] } => ({ story: storyLeft(true), cards: cardsOf(null) });
 

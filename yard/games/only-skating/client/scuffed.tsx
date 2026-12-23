@@ -49,7 +49,7 @@ const SCRAPES: Readonly<Record<Scuffs, string>> = (() => {
   return { 1: a, 2: a + b, 3: a + b + c };
 })();
 
-/** The card 100 by 140 with bits out of its edge, `bites` of them, none so deep that it comes to the words. */
+/** The bits out of the edge of a card 100 by 140, `bites` of them, none so deep that it comes to the words: the dark it lies on, laid over it. (A mask on a card that moves left parts of it undrawn.) */
 function bitten(seed: number, bites: number, deep: number): string {
   const roll = dice(seed);
   const holes = Array.from({ length: bites }, (_, i) => {
@@ -60,7 +60,7 @@ function bitten(seed: number, bites: number, deep: number): string {
     const p = (t: number, into: number): string => `${n(x + dy * t * w + dx * into)} ${n(y + dx * t * w + dy * into)}`;
     return `M${p(-1.3, -1)}L${p(-0.7, d * 0.5)}L${p(-0.2, d * 0.8)}L${p(0.25, d)}L${p(0.6, d * 0.4)}L${p(1.2, -1)}Z`;
   });
-  return url("0 0 100 140", `<mask id='m'><path fill='#fff' d='M-9 -9H109V149H-9Z'/><path d='${holes.join("")}'/></mask><path mask='url(#m)' d='M-9 -9H109V149H-9Z'/>`, true);
+  return url("0 0 100 140", `<path fill='${PALETTE.ink}' d='${holes.join("")}'/>`, true);
 }
 
 /** A strip of grip tape 120 by 34: black, sharp with grit, torn off by hand at both ends. */
@@ -78,14 +78,15 @@ const LOOK: Readonly<Record<Scuffs, { readonly bites: string; readonly fades: st
 };
 
 export const SCUFFED = `
-[data-scuffed] .card-window::after { content: ""; position: absolute; inset: 0; background: ${PALETTE.bone}; transform: scaleX(var(--scraped, 1)); pointer-events: none; }
+[data-scuffed] .card-window::after { content: ""; position: absolute; inset: 0; transform: scaleX(var(--scraped, 1)); pointer-events: none; }
+[data-scuffed] .card::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; }
 [data-scuffed] .card > div:has(> .card-bar)::after { content: ""; position: absolute; left: 88cqw; top: 13cqw; translate: -50% -50%; rotate: 42deg; background: ${TAPE} 0 0 / 100% 100% no-repeat; pointer-events: none; }
 ${([1, 2, 3] as const)
   .map((k) => {
-    const mask = url("0 0 200 120", `<path d='${SCRAPES[k]}'/>`);
-    return `[data-scuffed="${k}"] .card { mask: ${LOOK[k].bites} 0 0 / 100% 100% no-repeat; }
+    const scraped = url("0 0 200 120", `<path fill='${PALETTE.bone}' d='${SCRAPES[k]}'/>`);
+    return `[data-scuffed="${k}"] .card::after { background: ${LOOK[k].bites} 0 0 / 100% 100% no-repeat; }
 [data-scuffed="${k}"] .card-window img { filter: ${LOOK[k].fades}; }
-[data-scuffed="${k}"] .card-window::after { mask: ${mask} 50% 50% / cover no-repeat; }
+[data-scuffed="${k}"] .card-window::after { background: ${scraped} 50% 50% / cover no-repeat; }
 [data-scuffed="${k}"] .card > div:has(> .card-bar)::after { ${LOOK[k].tape} }`;
   })
   .join("\n")}

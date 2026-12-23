@@ -10,7 +10,7 @@ import { preloadArt } from "../../../packages/shell/src/art/resolve.ts";
 import { later } from "../../../packages/shell/src/app/later.ts";
 import type { GameClient } from "../../../packages/shell/src/game.ts";
 import { FIGHTS } from "../content/keys.ts";
-import { firstPictures } from "./next.ts";
+import { firstPictures, picturesOf } from "./next.ts";
 import type { Shape } from "./shape.tsx";
 import { comesFirst, fightNeeds, wantSets } from "./skin/site.tsx";
 import type { SpotId } from "./spots.ts";
@@ -43,10 +43,21 @@ comesFirst(
   }),
 );
 
-/** The shell's `GameClient.needs`: a fight stands there whole or not yet. Every other page is here with the script. */
+/** How long a fight that could stand there waits for its hand's pictures at most, in ms: five of them on a line of 75 KB a second. */
+const PICTURES_AT_MOST = 1500;
+/** The fight whose pictures were waited for last: they are waited for once. */
+let waited: string | null = null;
+
+/** The shell's `GameClient.needs`: a fight stands there whole or not yet, with its place, who is in it and the pictures in her hand. Every other page is here with the script. */
 export const needs: NonNullable<GameClient<Shape>["needs"]> = (page, obs) => {
-  if (page.split(":")[0] !== "fight") return null;
-  const enc = encounterOf(obs);
-  const place = obs === null || enc === null ? null : placeIn(enc, obs.run.act);
-  return fightNeeds(SPOT_IDS.find((id) => id === place) ?? null);
+  const enc = page.split(":")[0] === "fight" ? encounterOf(obs) : null;
+  if (obs === null || enc === null) return null;
+  const place = placeIn(enc, obs.run.act);
+  const parts = fightNeeds(SPOT_IDS.find((id) => id === place) ?? null);
+  const fight = `${obs.run.act}:${obs.run.map?.at ?? ""}:${enc.case.id}`;
+  const left = waited === fight || sparing() ? [] : picturesOf(enc.hand).filter((url) => !hasCome(url));
+  const pictures = left.length === 0 ? null : preloadArt(left);
+  if (parts !== null) return parts;
+  waited = fight;
+  return pictures === null ? null : Promise.race([pictures, new Promise((late) => setTimeout(late, PICTURES_AT_MOST))]);
 };
