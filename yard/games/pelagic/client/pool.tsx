@@ -6,6 +6,7 @@
 
 import type { CSSProperties } from "react";
 import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { andList } from "../../../packages/core/src/index.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { Point, Rect } from "../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
@@ -33,9 +34,11 @@ type Left = Pick<FallView, "manaNow" | "mana" | "sources" | "lays">;
 
 /** The mana's words: all she may spend now, and what each colour holds. */
 export function manaLine(fall: Pick<Left, "manaNow" | "mana">): string {
-  const each = [...COLOURS.filter((c) => fall.mana[c] > 0).map((c) => `${fall.mana[c]} ${c}`), ...(fall.mana.any > 0 ? [`${fall.mana.any} of any colour`] : [])];
+  const each = [...COLOURS.filter((c) => fall.mana[c] > 0).map((c) => `${fall.mana[c]} ${COLOUR_WORD[c]}`), ...(fall.mana.any > 0 ? [`${fall.mana.any} of any colour`] : [])];
+  const either = fall.manaNow - COLOURS.reduce((n, c) => n + fall.mana[c], fall.mana.any);
+  if (either > 0) each.push(`${either} from a source of two colours, of either`);
   // No "seam" (the module's word for a two-colour source, which no player is told; the first-timer's reading).
-  return `${fall.manaNow} to spend now, from your sources; a source of two colours gives either.${each.length === 0 ? "" : ` In the pool: ${each.join(", ")}.`}`;
+  return each.length === 0 ? "No mana to spend now." : `To spend now: ${andList(each)}.`;
 }
 
 /** The colours a ring round a pearl is made of, one third each. */
@@ -176,8 +179,7 @@ export function Sources(props: {
   const cupX = (rect.w - cupW) / 2;
   const { fall, beads, over } = usePour(props);
   const stones = fall.stones.colours ?? [];
-  const laid = fall.sources.length === 0 ? "No source laid." : `${fall.sources.length} ${fall.sources.length === 1 ? "source" : "sources"} laid: ${fall.sources.map((s) => `${s.colours.join(" or ")}${s.rested ? " (spent)" : ""}`).join(", ")}.`;
-  const tip = useTip({ title: "Sources and mana", line: `${laid}${stones.length === 0 ? "" : ` ${stones.length === 1 ? "Stone" : "Stones"}: ${stones.map((c) => COLOUR_WORD[c]).join(", ")}.`} ${laysLine(fall)} ${manaLine(fall)}` }, { page: THING.term(TERM.source) });
+  const tip = useTip({ title: "Sources and mana", line: `${manaLine(fall)} ${fall.lays === 0 ? "You have laid this turn's sources." : `You may lay ${numberWord(fall.lays)} more ${fall.lays === 1 ? "source" : "sources"} this turn.`}` }, { page: THING.term(TERM.source) });
   // The source she holds is seen in the place it would take; one that a card lays beside the turn's own takes none.
   const coming = props.then === null || props.then.lays >= fall.lays ? [] : props.then.sources.filter((s) => !fall.sources.some((x) => x.card === s.card)).map((s) => s.colours);
   const cell = (r: Rect): CSSProperties => ({ ...at({ ...r, x: r.x - rect.x, y: r.y - rect.y }), ...(pace === 0 ? {} : { transition: `left ${120 * pace}ms ease-out, top ${120 * pace}ms ease-out` }) });

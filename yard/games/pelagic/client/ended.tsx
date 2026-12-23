@@ -72,7 +72,7 @@ function Foot({ o, box, send, won }: Page & { readonly won: boolean }) {
         <TipButton words={{ title: "Title", line: "Back to the title." }} data-control="to-title" data-move-on="title" onClick={() => send({ kind: "title" })} style={{ ...QUIET, ...tall, background: "color-mix(in srgb, var(--ink) 55%, transparent)" }}>
           TITLE
         </TipButton>
-        <AgainButton label="New run" difficulty={o.run.difficulty} send={send} style={{ ...tall, background: "var(--hot)", color: "var(--on-hot)", borderColor: "var(--hot)", ...(phone ? {} : { fontSize: "var(--fs-xl)" }) }} />
+        <AgainButton label="New run" difficulty={o.run.difficulty} send={send} style={{ ...tall, background: "var(--hot)", color: "var(--on-hot)", borderColor: "var(--hot)", ...(phone ? {} : { fontSize: "var(--fs-xl)" }) }}>NEW RUN</AgainButton>
       </div>
     </>
   );

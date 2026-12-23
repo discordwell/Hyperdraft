@@ -36,10 +36,9 @@ export const DECK_WORDS = {
   stayed: "Stayed home",
   went: "Went down",
   cards: (n: number) => (n === 1 ? "1 card" : `${n} cards`),
-  /** The act's least and how many are over it. */
-  needs: (act: number, least: number, spare: number) => `Act ${act} needs ${least}: ${spare <= 0 ? "none" : spare} to spare`,
+  /** The act's least, by how many go; and under the pointer how many are over it. */
+  needs: (act: number, least: number, spare: number) => ({ title: `At least ${least}`, line: `Act ${act} needs ${least} of your cards or more, so ${spare <= 0 ? "none" : spare === 1 ? "one" : spare} of these can stay home.` }),
   cast: (n: number) => (n === 0 ? "not cast yet" : n === 1 ? "cast once" : `cast ${n} times`),
-  all: "All your cards go down.",
   hunt: (marks: readonly string[]) => `Next hunt: ${listed(marks, "or")}`,
   leave: (name: string) => `Leave ${name} home`,
   take: (name: string) => `Take ${name} down`,
