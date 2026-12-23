@@ -100,6 +100,24 @@ function useComing(id: string, ghost: boolean, cost: number, u: number, stood: M
   return own;
 }
 
+/** What it wears. Put on, it comes from the hand that let it go, or down on it from a little above. */
+function Worn({ name, draw, style, fresh }: { name: string; draw: string; style: CSSProperties; fresh: boolean }) {
+  const { landed, table } = usePlay<FinanceBoard>(), own = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const it = own.current, r = it?.getBoundingClientRect();
+    if (!fresh || !it || !r?.width || still() || table.lookingBack || typeof it.animate !== 'function') return;
+    const from = landed.current?.rect, x = from ? from.left + from.width / 2 - r.left - r.width / 2 : 0, y = from ? from.top + from.height * 0.3 - r.top - r.height / 2 : -r.height * 0.9;
+    const large = from ? Math.min(2.6, from.width * 0.7 / r.width) : 1.7, ms = from ? 300 : 240, set = 0.62;
+    it.animate([
+      { translate: `${x}px ${y}px`, scale: String(large), easing: 'cubic-bezier(.4,0,.8,.6)' }, { translate: '0 0', scale: '1.12 .84', offset: set, easing: 'ease-out' }, { translate: '0 0', scale: '.95 1.08', offset: 0.8 }, { translate: '0 0', scale: '1' },
+    ], { duration: ms });
+    it.closest('.fi-body')?.animate([{ translate: '0 0' }, { translate: '0 5px', offset: 0.3 }, { translate: '0 0' }], { duration: 260, delay: ms * set, easing: 'ease-out' });
+    say('bump', { after: ms * set / 1000, gain: -2 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return <span ref={own} className="fi-gear" style={style} title={name}><Fitted name={draw} /></span>;
+}
+
 export function Trader({ id, ghost, spot, lay, z, stood }: { id: string; ghost: boolean; spot: Spot; lay: Layout; z: number; stood: MutableRefObject<Map<string, Stood>> }) {
   const { board, table, preview, card: find } = usePlay<FinanceBoard>();
   const card = drawn(find(id));
@@ -136,7 +154,7 @@ export function Trader({ id, ghost, spot, lay, z, stood }: { id: string; ghost: 
       <span className="fi-body" style={{ '--sway': `${-0.25 * (Number(id.replace(/\D/g, '')) * 7 % 19)}s` } as CSSProperties}>
         <span className="fi-air"><Drawn name={card.draw} debt={debt} scale={scale} style={{ left: wide / 2 + (empty.x - empty.w / 2 - s.x) * scale, top: 0 }} /></span>
         {(card.gear ?? []).slice(0, 4).map((g, i) => (
-          <span key={i} className="fi-gear" style={{ right: `${-4 + i * 20}%`, top: `${-6 + (i % 2) * 12}%` }} title={g.name}><Fitted name={g.draw} /></span>
+          <Worn key={i} name={g.name} draw={g.draw} style={{ right: `${-4 + i * 20}%`, top: `${-6 + (i % 2) * 12}%` }} fresh={!ghost && stood.current.has(id)} />
         ))}
       </span>
       {signs.length > 0 && <span className="fi-signs">{signs.map((k) => <Sign key={k} of={k} />)}</span>}
