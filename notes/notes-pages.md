@@ -29,3 +29,4 @@
 
 18:44 landed 846d198782: the phone's line, the title's mend, ASK, deeds on a plate beside the net. Open: water.test "lets nothing cover a number" red on w1 (commit 01f00af5ce), being read; then guests.browser and deck.browser by touch, /deslop, last message.
 18:52 lead: go on with briefs/stranger1.md "For pages": 1 the seahorse stirs once a word and opens RULES there, 2 PLAN A RUN off the title, 3 the gang from the last page, 4 the wiki's build. Before it: on a phone a hunter's strike's number touches the plate of the first of six kin (water.test), mine since the line; being mended.
+19:04 landed 5af9517a97 (seahorse, PLAN A RUN). 19:14 landed c39c238ba6 (the last page opens THE GANG). 19:25 landed 569fe82122 (the wiki's build clean). 19:35 Maren waits beside the first dens (map-lie.ts waitsAt), landing. Then: client suite on w1, deck.browser and guests.browser --phone, last message.

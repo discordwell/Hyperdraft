@@ -51,3 +51,12 @@ Each deed is a small plate under the net: what earns it, and +10. What is not so
 ## 9. Marked words (p5, l6), a new one led to the hand (X7x) (landed 7d63c4a7aa)
 6 px over and under a marked word and 5 beside it belong to it while its card is pointed at (client/letters.ts); not in the hand, whose cards have their own tooltip.
 X7x: over the seabed on the way down she was refused already, and the second reason was never begun (live.ts).
+
+## 10. The food's sum (E2, J2), 18:35 to 18:52
+Under MATH the heap says each part: a picture and its number, two abreast over the heap (one on a phone, clear of her life), what is taken in pink. client/board/heap.ts reads it from what the engine tells of its own run: a body that sank is the picture of what it left, a keepsake its own, an eater what it takes. A rest without a picture where a feast is eaten by all and gone once. Decided against writing it into the count's own tag (the eaters' plates lie on it) and against the sand under it (the hand's place).
+
+## 11. The order given is the order done (stranger1.md 1), 18:52 to 19:08, landed 67b22590fb
+inPlace (types.ts) writes orders by follower, but those that eat, those that strike, and those that guard one strike stay in the order they were told; round.ts reads the orders so. Before: the order they joined. The bot writes by follower and joined, so nothing of its play moves. The lead's wish after it: from the top they stand as they strike; whoever stands stays, the next goes at least 44 lower (stand.ts attackers), a crowd in ranks reads from the top left. NOT done: moving one up or down among them to change its turn. It is let go, and goes back to its place; called back to the rest and sent again it is last. It wants a key of its own for every place (engine, gestures, the page's contract), about an hour; a wish for later if the next stranger tries it.
+
+## 12. The turns (stranger1.md 2), 19:08 to 19:24
+One bead a turn up to the frenzy, full behind us, this turn's white, then the three fins, lit once it is there with what it has grown since (+1, +2, from Act 3 +2, +4). An open eye stands at the turn a sleeper wakes by itself. Dashed beads where its own rule may bring the frenzy sooner. A boss whose turned hunt has no frenzy has no row then.

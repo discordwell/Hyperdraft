@@ -1,0 +1,33 @@
+What turns 3 to 8 ask of her, and four cures. Two sources on turn 1 in every arm. Build f11d820411 (pelagic/screen 8ad4a8d0fe with yard-trunk); the arms are numbers on a scratch commit of it (e8095fe2b2), nothing is landed.
+40 fights an arm, the same decks, hunts and seeds: 20 Act 1 decks (seeds 82000), 10 Act 2 (83000), 10 strong Act 3 (84000). Hard, full health, the searching bot at 6000 steps. Tools: late.ts, lateread.py, latecast.py. Rows in 39/.
+"Ways": the different sets of cards beside sources that a whole turn could be spent on. A look (Whisk) is answered here and was not in table 38, so ways differ a little from that table.
+
+                               turn 1     2     3     4     5     6     7     8
+fights still on (now)              40    40    40    39    37    27    22    10
+cards she could pay for   now     2.5   2.1   1.5   1.3   1.6   1.4   1.5   1.9
+                        three     2.5   2.6   2.5   2.5   2.4   2.2   1.9   3.2
+ways to spend the turn    now     2.0   1.5   1.4   1.2   1.2   1.4   1.1   1.1
+                        three     2.0   2.4   2.4   2.1   2.1   1.6   1.5   1.6
+at most one way, %        now      38    65    70    82    84    78    91    90
+                        three      35    30    32    56    61    62    77    60
+cards but sources cast    now     1.3   1.2   0.9   0.8   1.2   1.0   0.6   1.0
+                        three     1.2   1.3   1.2   1.3   0.9   0.6   0.8   0.8
+mana left unspent         now     0.5   1.0   1.4   2.2   2.4   2.9   4.0   3.5
+                        three     0.8   0.8   1.1   1.8   2.9   4.1   3.5   3.0
+cards but sources in      now     1.7   0.8   0.6   0.5   0.5   0.6   0.8   0.9
+  hand as it ends       three     1.7   1.2   0.9   0.8   1.2   1.4   1.3   2.0
+
+                                   now    three a turn         third from turn 4    one more after 2+ unspent   a source fewer (5, 6; 40 fights)
+health a hunt costs, all           7.8    3.0 (-4.8 +-1.1)     4.6 (-3.2 +-0.8)     6.0 (-1.8 +-1.0)            8.1 (+0.3 +-1.3)
+                     Act 1         4.4    1.4 (-3.0 +-0.9)     1.1 (-3.4 +-1.0)     3.0 (-1.4 +-0.6)            2.2 (-2.1 +-1.0)
+                     Act 2        15.4    6.2 (-9.2 +-2.7)    11.3 (-4.1 +-1.8)    11.9 (-3.5 +-2.6)           20.8 (+5.4 +-4.2)
+                     Act 3         7.0    2.9 (-4.1 +-2.5)     4.9 (-2.1 +-1.5)     6.0 (-1.0 +-2.8)            7.2 (+0.2 +-1.9)
+turns a hunt                       6.6    5.9                  6.0                  6.3                         6.6
+ways on turns 3, 4, 5              1.4 1.2 1.2   2.4 2.1 2.1   1.4 1.8 1.9          1.4 1.4 1.4                 1.4 1.4 1.2
+of what she casts, drafted, %  Act 1 / 2 / 3     34 46 59      35 55 64             34 46 61      33 49 61
+two decks share, % of casts    Act 1 / 2 / 3     34 22 12      31 14  9             36 21 11      34 19 14
+cards cast a fight             Act 1 / 2 / 3     6.5 6.4 7.0   6.9 5.9 6.2          6.5 6.2 6.4   6.2 6.5 7.3
+
+HOW OFTEN THE OWN RULE OF ACT 3'S ORDINARY HUNTS DID ANYTHING BEFORE THE END: 20 strong decks each (the 20 of the bold 28 that lose least to the hard hunts), their own health, seeds 88000, f11d820411.
+A slime, a curl and a hook bind her next turn, so one laid in the last turn is not counted.
+Lizardfish 20, Hairy Crab 20, Carrier Crab 19, Rattails 17, Frozen Squid 14, Giant Isopod 12, HAGFISH KNOT 9. Health they cost: -0.7, 12.9, 2.6, 4.0, 2.4, 5.7, 4.3. Turns: 4.2, 5.7, 4.9, 5.2, 4.0, 5.4, 4.5.
