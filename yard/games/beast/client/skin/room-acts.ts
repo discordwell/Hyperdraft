@@ -66,6 +66,8 @@ export const ROOM_ACTS = {
       };
     },
   },
+  // On the script's last turn it loses its outline and falls apart where it hangs: its legs let go, its head and its body drift off, and nothing lands.
+  goesOut: { ms: 760, aim: "none", at: (t): FoePose => ({ flees: ease(t, 0, 700), up: 0.075 + 0.05 * ease(t, 0, 760), tall: 1 + 0.1 * swell(t, 0, 120, 420), wide: 1 - 0.08 * swell(t, 0, 90, 260) }) },
 } as const satisfies Readonly<Record<string, FoeAct>>;
 export type RoomAct = keyof typeof ROOM_ACTS;
 /** The beat's word for one of them, aimed `at` another figure, the replay going on after `waits` of it. */

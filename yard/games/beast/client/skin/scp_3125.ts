@@ -24,12 +24,15 @@ function span(part: Piece, a: THREE.Vector3, b: THREE.Vector3) {
 }
 
 // Unlit porcelain. Roll the colour from milk white through violet and back to a sliver of acid light at grazing angles.
-function porcelain() {
+function porcelain(gone = { value: 0 }, beat = { value: 0 }) {
   const material = new THREE.MeshBasicMaterial({ vertexColors: true });
   material.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, { gone, beat });
     shader.vertexShader = 'varying vec3 facing;\n' + shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\nfacing = normalMatrix * normal;');
-    shader.fragmentShader = 'varying vec3 facing;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', `
+    // How much of it is `gone`, 0 to 1: the room shows through it in flecks, which change with `beat`.
+    shader.fragmentShader = 'varying vec3 facing;\nuniform float gone, beat;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', `
+      if (gone > 0. && fract(sin(dot(floor(gl_FragCoord.xy / 3.) + beat, vec2(12.9898,78.233))) * 43758.5453) < gone) discard;
       vec3 n = normalize(facing);
       float d = 1.0 - abs(n.z);
       float rim = smoothstep(.035, .67, d);
@@ -229,9 +232,10 @@ const portal: Build = ({ body, joint, move, turn }) => {
 
 // “a spider entity appearing at the beginning of each turn” (2026-12-21). Five legs on a small humped body.
 // It drums one foot, then jumps with the front pair raised.
-const spider: Build = ({ body, joint, move, turn }) => {
+const spider: Build = ({ body, joint, move, turn, wears, mood }) => {
   turn(.13);
-  const skin = porcelain();
+  const gone = { value: 0 }, beat = { value: 0 };
+  const skin = porcelain(gone, beat);
   const thorax = joint(body);
   const abdomen = joint(thorax, 3, 3, -11);
   abdomen.ball(bone, 0, 0, -3, 14, 15, 19, -.28);
@@ -276,6 +280,7 @@ const spider: Build = ({ body, joint, move, turn }) => {
     shin.finish(skin);
     shin.ball(violet, 0, .42, 2.5, 2, .94, 1);
     const upper = span(thigh, hip, knee), lower = span(shin, knee, toe);
+    const off = new THREE.Vector3(side ? side*(front ? 20 : 34) : -6, front ? -13 : side ? 9 : 26, front ? 24 : -14);
     move((time, attack) => {
       const a = Math.min(1, attack / .68);
       const leap = front ? a : 0, tap = i === -1 ? Math.max(0, sin(6 * time)) ** 4 : 0;
@@ -287,9 +292,23 @@ const spider: Build = ({ body, joint, move, turn }) => {
         toe.y += a * (i === 0 ? 4 : 11);
       }
       upper(); lower();
+      // Letting go: the shin comes off the knee and the thigh off the hip, each its own way.
+      if (mood.flees) {
+        thigh.position.addScaledVector(off, .5*mood.flees);
+        shin.position.addScaledVector(off, 1.15*mood.flees);
+        shin.rotation.z += (side || .6)*1.1*mood.flees;
+      }
     });
   }
   move((t,a,h) => {
+    // On the script's last turn it is only half there, by fits (foe-acts.ts `thins`); as it goes, less and less of it (room-acts.ts `goesOut`).
+    const thin = wears('thins', t), fits = Math.max(0, sin(t*7.3)*sin(t*2.9)) ** 2;
+    gone.value = Math.min(1, Math.max(thin*(.4+.32*fits), mood.flees*1.04));
+    beat.value = Math.floor(t*14)%97;
+    mask.visible = mood.flees < .5 && !(thin > .5 && fits > .45);
+    mask.scale.setScalar(1-.9*mood.flees);
+    abdomen.position.set(3+9*mood.flees, 3+13*mood.flees, -11);
+    head.position.y = -1+7*mood.flees;
     abdomen.scale.y = .95 + .045 * sin(4*t);
     abdomen.rotation.z = .13 * cos(t * 5);
     head.rotation.z = .16 * sin(t * 4) - a * .31;

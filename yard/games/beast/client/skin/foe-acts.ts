@@ -274,6 +274,8 @@ export const STANCES = {
   // The room's side door while whoever waited at it comes in (side_door.ts swings it open).
   let_in: ofItsBody,
 
+  // ---- A spider on the script's last turn (2026-12-23): off the floor, unsteady, and only half there (scp_3125.ts `spider` lets the room show through it).
+  thins: (t: number): FoePose => ({ up: (0.075 + 0.02 * sin(t / 380)) * ease(t, 0, 700), tall: 1 + 0.03 * sin(t / 290) * ease(t, 0, 700), tip: 0.035 * sin(t / 520) * ease(t, 0, 700) }),
   // ---- Ruth's desk before she is at it (table.tsx `DESK`): scp_3125.ts leaves her and her laptop off it.
   empty: ofItsBody,
 

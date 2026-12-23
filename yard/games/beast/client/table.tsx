@@ -23,7 +23,7 @@ import { handRow } from "../../../packages/shell/src/ui/hand.ts";
 import { PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { boxFor } from "../../../packages/shell/src/layout/screens.ts";
 import { foeOrder, movesAhead } from "../../../packages/wiki/src/behaviour.ts";
-import { ON_LAST_TURN } from "../content/act3/script.ts";
+import { LAST_TURN, ON_LAST_TURN } from "../content/act3/script.ts";
 import { actThreeThingId } from "../content/act3/things.ts";
 import { game } from "../content/index.ts";
 import { BAG, COUNTED } from "../content/keys.ts";
@@ -838,6 +838,9 @@ export function sceneWith(dress: Dress | null): SceneOf {
       const cage = (turn?.cage ?? cageOf(o))!;
       const row = cage.things;
       switch (keyOf(enemy)) {
+        // The script's last turn: they are hardly there any more, and make no move.
+        case "spider":
+          return cage.gate?.stage === "script" && cage.gate.turn === LAST_TURN && !x.inCage ? "thins" : null;
         case "patient":
           return x.inCage ? "lies" : null;
         case "head":

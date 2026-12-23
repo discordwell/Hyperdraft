@@ -236,6 +236,19 @@ describe("the lines said over a fight", () => {
     expect(captions(at(gate("one", 0), 1))).toEqual([]);
   });
 
+  // Regression (seen on film, 2026-12-23): its last line stood on for three seconds after the door had shut on it.
+  it("say nothing more of SCP-3125's part once the door has shut on it", () => {
+    const o = opening();
+    if (o.screen.view !== "encounter") throw new Error("not a fight");
+    const part = o.screen.enemies[0]!;
+    const mech = { ...(o.screen.mech ?? {}), cage: { ...((o.screen.mech?.["cage"] as object | undefined) ?? {}), gate: { stage: "part", turn: 1 } } };
+    const room = { ...o, screen: { ...o.screen, case: { id: BOSSES_LATER.cases.gate, name: "The Front Gate" }, mech, enemies: [{ ...part, enemy: BOSSES_LATER.enemies.scp3125 }] } } as BeastObs;
+    const page = at(room, 1);
+    const has = (enemies: readonly { readonly uid: unknown }[]) => ({ ...page, view: { ...page.view!, encounter: { ...page.view!.encounter!, enemies } } }) as typeof page;
+    expect(captions(has([{ uid: part.uid }]))).not.toEqual([]);
+    expect(captions(has([]))).toEqual([]);
+  });
+
   it("say nothing before the fight's first turn folds in, or off a fight", () => {
     const o = inRoom(opening(), "boss");
     expect(captions(at(o, 0))).toEqual([]);

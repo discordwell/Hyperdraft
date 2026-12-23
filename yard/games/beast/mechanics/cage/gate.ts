@@ -154,7 +154,8 @@ export function gateTurnEndAfter(es: EncSim, s: CageState): void {
   setFlag(es, g.won as FlagId);
   if (s.cells.some((c) => c.kinds.includes(g.spider))) setFlag(es, g.kept as FlagId);
   stageTo(s, "done", s.gate.since);
-  leave(es, [...spiders, ...onBoard(es, g.portal), ...onBoard(es, g.terminal)]);
+  // The last in the line goes first, and the one that would have reached him goes last; Ruth is there until they are gone.
+  leave(es, [...spiders.reverse(), ...onBoard(es, g.portal), ...onBoard(es, g.terminal)]);
 }
 
 /**
