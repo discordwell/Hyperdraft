@@ -74,6 +74,7 @@ const DRESS = `
 [data-ended="alive"] [data-road] { stroke-dasharray: 1; animation: slope-road ${ROAD_MS}ms ${ROAD_AT}ms cubic-bezier(.3,0,.6,1) backwards; }
 @keyframes slope-road { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 [data-ended-by="boss"] [data-part="foot"] { display: none; }
+[data-ended=""][data-ended-by="boss"] [data-art] * { animation: none !important; }
 `;
 
 /** The act's place as the page's ground, alive once what draws it is here and the page moves; else the still one. */
@@ -197,6 +198,7 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
   const rows = mapRows(map), row = map.stops.find((s) => s.id === map.at)?.row ?? -1;
   // The way she took, stop by stop.
   const road = ended === undefined ? [] : map.stops.filter((s) => s.been === "taken" || s.id === map.at).sort((p, q) => (p.row ?? 0) - (q.row ?? 0)).map((s) => s.id);
+  // Whoever waited at the foot has come up to her: the drawing without it is the living one, held still where nothing moves.
   const boss = ended?.by?.foe.startsWith("hunter_boss") === true;
   const less = scrolls ? 0.7 : 1;
   const comesAt = (id: string): number => ended === undefined ? Math.max(0, Math.round(DOWN_MS * (chart.at(id).y / h - LIT) / (1 - LIT)) + 20) : ROAD_AT + Math.round((ROAD_MS * Math.max(0, road.indexOf(id))) / Math.max(1, road.length - 1));
@@ -206,7 +208,7 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
     <>
       <style>{DRESS + map.stops.map((s) => `[data-slope] [data-lives="${s.id}"]{--lit:${comesAt(s.id)}ms}`).join("\n")}</style>
       <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: 0, height: high, overflow: "hidden", ["--whale-at" as string]: sunk(act, row, rows), ["--whale-was" as string]: sunk(act, row - 1, rows), ["--whale-turn" as string]: act === 3 && whaleAt(act, row, rows) * HIGH >= WHALE_LIES ? "0deg" : "-13deg" }}>
-        <Water act={act} foot={props.foot} w={rect.w} h={high} still={!alive} />
+        <Water act={act} foot={props.foot} w={rect.w} h={high} still={!alive && !boss} />
         {/* A veil of the skin's ink, so the paths and the stops read over any of it. */}
         <div style={{ position: "absolute", inset: 0, background: ended === undefined ? "var(--ink)" : DARK_WATER, opacity: ended === undefined ? 0.26 : 0.84, ...(ended === undefined || her === null ? {} : { maskImage: `radial-gradient(circle ${scrolls ? SEEN.phone : SEEN.desk}px at ${her.x}px ${her.y}px, rgb(0 0 0 / .2), #000)` }) }} />
         {coming && how.how === "whole" && <div data-edge="" style={{ position: "absolute", left: 0, right: 0, top: high * LIT - 170, height: 240, background: "linear-gradient(transparent, color-mix(in srgb, var(--hot) 46%, transparent) 70%, transparent)", ["--foot" as string]: `${high}px` }} />}
