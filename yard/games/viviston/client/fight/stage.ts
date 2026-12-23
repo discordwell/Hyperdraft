@@ -30,7 +30,7 @@ import { KNOCKS, Quills } from "./quill.ts";
 import type { Playing } from "./play.ts";
 import { play } from "./play.ts";
 import type { Leaves } from "./ends.ts";
-import { GIVES_WAY, golden, letsGo, noted, sinks, wide } from "./ends.ts";
+import { DARK, golden, letsGo, noted, sinks, wide } from "./ends.ts";
 import { gold } from "./gold.ts";
 import { Past } from "./past.ts";
 import { Seats } from "./seats.ts";
@@ -1579,13 +1579,13 @@ export class Stage {
   hush(): void { this.hushed = true; if (this.o.calm) this.legible = 0; this.host.dataset["over"] = "lost"; }
   private hushed = false;
   /** She dies: her hands let go one after another, and what is seen of her goes down and loses its light. */
-  dies(): void { this.stop = { left: 0, owes: 0 }; this.dying = this.now; this.o.her.tell({ dead: "goes" }); const arms = this.host.querySelector<HTMLElement>(".hff-arms"); if (arms === null) return; dims(arms, "goes", this.o.calm); if (!this.o.calm) { arms.style.transition += `, opacity .55s ease-in ${GIVES_WAY}s`; arms.style.opacity = "0"; } }
+  dies(): void { this.stop = { left: 0, owes: 0 }; this.dying = this.now; this.o.her.tell({ dead: "goes" }); const arms = this.host.querySelector<HTMLElement>(".hff-arms"); if (arms === null) return; dims(arms, "goes", this.o.calm); if (!this.o.calm) { arms.style.transition += `, opacity ${DARK.takes}s ease-in ${DARK.from}s`; arms.style.opacity = "0"; } }
   private hangs = false; private dying: number | null = null; /** How far down her hands are for that. */ private sunk = 0;
   private lets(v: Fight): void {
     if (this.dying === null) return;
     const t = this.now - this.dying;
     // The arms she fought with go into the dark, and there her own hang under her again: nobody sees one for the other.
-    if (t >= GIVES_WAY && !this.hangs) { this.hangs = true; this.o.her.tell({ hang: true }); }
+    if (t >= DARK.from + DARK.takes && !this.hangs) { this.hangs = true; this.o.her.tell({ hang: true }); }
     const row = v.arms.toSorted((a, b) => (this.roots.get(a.id) ?? 0) - (this.roots.get(b.id) ?? 0)), go = new Set(row.filter((a, i) => (!a.limp || a.on !== null) && t >= letsGo(i, row.length)).map((a) => a.id));
     this.sunk = 130 * this.k * sinks(t);
     if (go.size > 0) { for (const id of go) this.opens(id); v.arms = v.arms.map((a) => (go.has(a.id) ? { ...a, on: null, limp: true } : a)); }
