@@ -299,11 +299,11 @@ class Mover extends Component<Drawn & { play: Play }> {
   }
 
   /** Nothing came out of the card that was held up: it goes on by itself, to where its thing lies, else into what it is aimed at, else to
-   * its pile. A game that shows what becomes of it has `data-own-spent` on its board, or brings the thing in itself (`data-own-way`). */
+   * its pile. A game that shows what becomes of it has `data-own-spent` on its board, or brings the thing in itself (`data-own-way`, whose value may name what this card goes into first). */
   private goesOn({ id, rect, face }: { id: string; rect: DOMRect; face: HTMLElement }, step: Step, zone: string | null, stands: Map<string, DOMRect>) {
     const { play } = this.props, own = play.el(thing(id)), piles = new RegExp(`^zone:${step.by}\\.(grave|discard|trash|spent|yard|pile)`, 'i');
     if (typeof face.animate !== 'function' || play.el('zone:board')?.closest('.t-play')?.querySelector('[data-own-spent]')) return;
-    const pile = zone && !HAND.test(zone) ? `zone:${zone}` : [...play.keys()].find((key) => piles.test(key)), ways = own && ownWay(own) ? [] : [thing(id), ...step.targets.map(thing), ...(pile ? [pile] : [])];
+    const pile = zone && !HAND.test(zone) ? `zone:${zone}` : [...play.keys()].find((key) => piles.test(key)), ways = own && ownWay(own) ? [own.dataset.ownWay!] : [thing(id), ...step.targets.map(thing), ...(pile ? [pile] : [])];
     const to = ways.map((key) => stands.get(key) ?? play.el(key)?.getBoundingClientRect()).find((r) => r?.width);
     unmarked(face).className = 't-goes-on';
     Object.assign(face.style, { position: 'fixed', left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px`, transform: 'none' });
