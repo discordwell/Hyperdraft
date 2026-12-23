@@ -14,7 +14,7 @@ import { keptRow, withHeld } from "../mechanics/course/keepsakes.ts";
 import { coursePort } from "../mechanics/course/port.ts";
 import { payloadOf, rowName, rowOf, rowProblem } from "../mechanics/course/row.ts";
 import { countEdges, edgesOn, onBlocks } from "../mechanics/course/ops/edges.ts";
-import { driveHits, foldCounted, foldGives, temperTiers } from "../mechanics/course/standing.ts";
+import { driveHits, foldCounted, foldGives, foldsStanding, temperTiers } from "../mechanics/course/standing.ts";
 import { fedCount } from "../mechanics/course/ops/counts.ts";
 import { heldCards } from "../mechanics/course/foes/holds.ts";
 import { handStays } from "../mechanics/course/ops/row.ts";
@@ -513,9 +513,11 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
         out[uid] = { op: "countLaid", count: b?.n ?? 0, of: op.every, times: stepsAt(op.times, b?.tier ?? 0) };
         break;
       }
-      case "foldMend":
-        out[uid] = { op: "foldMend", count: foldCounted(op, c, r.data), gives: foldGives(op, c, r.data, r.t), counts: r.t.foldCopies === "add" || only("foldMend") || rang.has(uid), ...(op.who === null ? { hitsNone: true as const } : {}) };
+      case "foldMend": {
+        const folds = foldsStanding(c, r.data).filter((other) => other !== uid).length;
+        out[uid] = { op: "foldMend", count: foldCounted(op, c, r.data), gives: foldGives(op, c, r.data, r.t), counts: r.t.foldCopies === "add" || only("foldMend") || rang.has(uid), ...(folds > 0 ? { folds } : {}), ...(op.who === null ? { hitsNone: true as const } : {}) };
         break;
+      }
       case "edgeTier": {
         // The Work's own lift: a Temper it fired holds it as its number. The count is the one the Work makes for that lift,
         // by the one function it reads (2026-12-22: a Sledge counts as two and a Draw the Edge makes one of any card, so a

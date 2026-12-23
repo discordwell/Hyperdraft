@@ -391,12 +391,12 @@ export function outcomeOf(inner: GameState, draft: FallPayload, unread: readonly
   return {
     told: a.told,
     hunt: a.hunt,
-    huntEats: late.reduce((n, t) => n + (t.ev === FALL_EV.huntEats ? t.n : 0), 0),
+    huntEats: a.told.reduce((n, t) => n + (t.ev === FALL_EV.huntEats ? t.n : 0), 0),
     pulled: [...new Set(late.flatMap((t) => (t.ev === FALL_EV.guard && fishOf(t.who) !== null && orderOf(draft, fishOf(t.who)!).guards !== t.strike?.ref ? [fishOf(t.who)!] : [])))],
     joins: comes.size === 0 ? [] : fallView(then, s1).followers.filter((f) => comes.has(f.id)),
     strikes: strikesOn(es, s, draft.orders).flatMap((x) => (!unread.includes(x.foe) ? [x] : x.ref === "h" ? [{ ref: x.ref, foe: x.foe, amount: 0, flags: [] }] : [])).map((x): StrikeAhead => {
       const h = read.hunt.find((q) => q.ref === x.ref);
-      return { ref: x.ref, foe: x.foe as number, amount: x.amount, flags: x.flags, comes: h !== undefined && h.lands > 0, lands: h?.lands ?? 0, reaches: h?.reaches ?? 0, guards: h?.guards ?? [] };
+      return { ref: x.ref, foe: x.foe as number, amount: x.amount, flags: x.flags, comes: h !== undefined && h.lands > 0, lands: h?.lands ?? 0, reaches: h?.reaches ?? 0, bites: h?.bites ?? null, guards: h?.guards ?? [] };
     }),
     strikers,
     stings: a.stings,
@@ -470,7 +470,7 @@ export function afterOf(now: EncSim, run: EndRun, strikers: Readonly<Record<numb
       strike,
       lands,
       eats: sum(its, FALL_EV.eat, FALL_EV.gulp),
-      takes: sum(its, FALL_EV.guard, FALL_EV.hurt),
+      takes: sum(its, FALL_EV.guard, FALL_EV.hurt, FALL_EV.bitten),
       dies: sunk?.at ?? null,
       doubt: false,
     };
@@ -492,8 +492,8 @@ export function afterOf(now: EncSim, run: EndRun, strikers: Readonly<Record<numb
   for (const t of run.hunt === null ? [] : run.told.slice(run.hunt)) {
     if (t.strike === undefined) continue;
     const { ref, n } = t.strike;
-    const was = hunt.get(ref) ?? { ref, foe: (foeOf(t.foe) ?? foeOf(t.who))!, lands: n, reaches: 0, guards: [] };
-    hunt.set(ref, t.ev === FALL_EV.guard ? { ...was, guards: [...was.guards, { follower: fishOf(t.who)!, takes: t.n }] } : t.ev === FALL_EV.reaches ? { ...was, reaches: was.reaches + t.n } : was);
+    const was = hunt.get(ref) ?? { ref, foe: (foeOf(t.foe) ?? foeOf(t.who))!, lands: n, reaches: 0, bites: null, guards: [] };
+    hunt.set(ref, t.ev === FALL_EV.bitten ? { ...was, bites: fishOf(t.who) } : t.ev === FALL_EV.guard ? { ...was, guards: [...was.guards, { follower: fishOf(t.who)!, takes: t.n }] } : t.ev === FALL_EV.reaches ? { ...was, reaches: was.reaches + t.n } : was);
   }
   return { followers, foes, hp: Math.max(0, run.after.run.hp), fall: s.fall, hunt: [...hunt.values()] };
 }

@@ -53,7 +53,7 @@ import { TAB_GHOST } from "./hand.tsx";
 import { BAR_H, TAP } from "./rect.tsx";
 import { useSaid } from "./words.tsx";
 import type { WareAt } from "./pages.tsx";
-import { CHOICE, choiceH, KEEPSAKE_PIC, NIGHT_CHOICE, PAIRS_LINES_PX, PHONE_DIG_ON_H, phoneEventLayout, phoneNightLayout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout, COL_W, PACK_TAB_GAP, PACK_TAB_H } from "./pages.tsx";
+import { CHOICE, choiceH, KEEPSAKE_PIC, NIGHT_CHOICE, PAIRS_LINES_PX, phoneEventLayout, phoneNightLayout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout, COL_W, PACK_TAB_GAP, PACK_TAB_H } from "./pages.tsx";
 import { acrossCentres, PhoneMap } from "./map.tsx";
 
 type Props = ViewProps<Shape>;
@@ -336,7 +336,7 @@ export function PhoneReward(props: Props) {
     ...(healed > 0 ? [<Gain key="healed" glyph="health" n={healed} size={20} font="16px" says={{ title: "Health", line: healedWords(healed, o.heals ?? healed, o.inner.run.maxHp) }} attrs={{ "data-healed": String(healed) }} />] : []),
     ...(gained !== null && gained.gold > 0 ? [<Gain key="gold" glyph="gold" n={gained.gold} size={20} font="16px" says={{ title: "Gold", line: wonGoldWords(gained.gold) }} attrs={{ "data-won-gold": String(gained.gold) }} />] : []),
     ...dug.map((x) => <Gain key={`dug-${x.metal}`} glyph="ore" n={x.n} size={20} font="16px" metal={x.metal} says={{ title: "Ore", line: dugWords(x.n, x.metal) }} attrs={{ "data-dug": String(x.n), "data-dug-metal": String(x.metal) }} />),
-    ...(paid !== null ? [<Gain key="paid" glyph="ore" n={paid.n} size={20} font="16px" metal={paid.metal} says={{ title: "A harder fight", line: paidWords(paid.says) }} attrs={{ "data-harder-paid": "", "data-pay": String(paid.n) }} />] : []),
+    ...(paid !== null ? [<Gain key="paid" glyph="ore" n={paid.n} size={20} font="16px" metal={paid.metal} says={{ title: "Ore", line: paidWords(paid.says) }} attrs={{ "data-paid": "", "data-pay": String(paid.n) }} />] : []),
     // Who waits with the act's boss (2026-12-22), where dig on does not show him.
     ...(kind === "fight" && o.atBoss !== undefined && o.face === undefined ? [<WaitsAhead key="waits" at={o.atBoss} h={26} />] : []),
     // The keeper's thing the fight gave (A4 r3, LN470, LN481), with the column's other marks of what it gave.
@@ -383,7 +383,7 @@ export function PhoneReward(props: Props) {
           </div>
         );
       })}
-      {o.face !== undefined && <DigOnButton face={o.face} k={dig} h={PHONE_DIG_ON_H} tight style={at(rectOf(l, "dig on")!)} />}
+      {o.face !== undefined && <DigOnButton face={o.face} k={dig} h={rectOf(l, "dig on")!.h} tight style={at(rectOf(l, "dig on")!)} />}
       {cards.length > 0 && offer !== null && (
         <div data-zone="reward" data-glide="" {...OFFERS} style={{ ...at(offer), overflowX: l.cardsScroll ? "auto" : "visible", overflowY: "hidden" }}>
           {cards.map(({ partner, ...c }, i) => {

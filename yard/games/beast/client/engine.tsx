@@ -181,6 +181,13 @@ function paidOf(state: GameState, o: Observation): Paid | undefined {
   return pay === 0 && tier === undefined && extra.length === 0 ? undefined : { pay, cells: shut, mixed: shut.some((c) => c.pays > c.heads * c.heads), ...(tier === undefined ? {} : { tier }), ...(extra.length === 0 ? {} : { extra }) };
 }
 
+/** The bonus taken in place of the prize money of the fight just won (`BeastObs.bonusTaken`): the pay the block notes as given back for it (steps.ts). */
+function bonusTakenOf(state: GameState, o: Observation): BeastObs["bonusTaken"] {
+  if (wonLastOf(state, o) === null) return undefined;
+  const back = (state.run.mech?.[CAGE] as unknown as CageRun | undefined)?.extra?.find((x) => x.from === "step" && x.n < 0);
+  return back === undefined ? undefined : { name: stepOf(played(state), state.run.lastEncounter!.case)?.name ?? "Bonus", gave: -back.n };
+}
+
 /** The fallen on this fight's floor (LN203 to LN208: dress, read by no rule), from the run's seed, the act, the plan's row and the case; none off a fight. */
 function fallenOf(state: GameState): readonly Fallen[] {
   const s = state.screen;
@@ -236,7 +243,7 @@ export const engine: Engine<Shape> = {
     const block = blockOf(state);
     const dares = state.run.mech?.[DARE] as unknown as DareRun | undefined;
     const owed = (dares?.owed ?? []).slice();
-    const page: BeastObs = { ...o, turn: turnFrom(g, state, o), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, ...(dares?.ahead === undefined ? {} : { ahead: dares.ahead }), fallen: fallenOf(state), cellHeads: cellHeadsOf(state), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype }), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)) };
+    const page: BeastObs = { ...o, turn: turnFrom(g, state, o), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, ...(dares?.ahead === undefined ? {} : { ahead: dares.ahead }), fallen: fallenOf(state), cellHeads: cellHeadsOf(state), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype }), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)), ...((b) => (b === undefined ? {} : { bonusTaken: b }))(bonusTakenOf(state, o)) };
     seen.set(page, state);
     return page;
   },

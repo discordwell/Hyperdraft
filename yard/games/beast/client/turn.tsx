@@ -237,6 +237,8 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
     const cage = observeMech(encSim({ game, state: r.state, log: createLog(false) }))?.[CAGE] as unknown as CageView | undefined;
     if (cage === undefined) continue;
     const next = aheadOf(game, r.state);
+    const does = signsIn(r.events);
+    const walks = new Map(does.flatMap((s) => (s.kind === "walksOut" && "thing" in s.on ? [[s.on.thing, s.n ?? 0] as const] : [])));
     // A card that finds a hider shows its move only once it is played: `now` holds no move of it.
     const moved = (t: CageThing): Pick<ThingAfter, "move"> => {
       const was = now.moves.get(t.uid), then = next.moves.get(t.uid);
@@ -257,13 +259,14 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
       noise: cage.noise,
       chalk: (cage as CageView & { readonly chalk?: number }).chalk ?? 0,
       runsIn: (cageStateOf(r.state)?.inCage ?? []).filter((u) => !was.has(u)),
-      does: signsIn(r.events),
+      shutsIn: (seen?.things ?? []).map((t) => t.uid).filter((u) => !cage.things.some((t) => t.uid === u)),
+      does,
       signs: next.signs,
       takes: takenIn(r.events),
       typed: next.typed,
       kept: next.kept,
       doors: next.doors,
-      things: Object.fromEntries(cage.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage, marks: stacksOn(t), ...(handUp(t) ? { waits: true as const } : {}), ...(dueOf(t) === null ? {} : { due: dueOf(t)! }), ...(t.leans === true ? { leans: true as const } : {}), ...(t.foe?.card === undefined ? {} : { works: worksOf(t, next.signs)! }), ...(tried.unseen.has(t.uid) ? { atLeast: true as const } : {}), ...((pair) => (pair === undefined ? {} : { pair }))(t.marks.find(isPairing)), ...moved(t) }])),
+      things: Object.fromEntries(cage.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage, marks: stacksOn(t), ...(handUp(t) ? { waits: true as const } : {}), ...(dueOf(t) === null ? {} : { due: dueOf(t)! }), ...(t.leans === true ? { leans: true as const } : {}), ...(t.foe?.card === undefined ? {} : { works: worksOf(t, next.signs)! }), ...(tried.unseen.has(t.uid) ? { atLeast: true as const } : {}), ...(walks.has(t.uid) ? { walks: walks.get(t.uid)! } : {}), ...((pair) => (pair === undefined ? {} : { pair }))(t.marks.find(isPairing)), ...moved(t) }])),
     };
   }
   return out;

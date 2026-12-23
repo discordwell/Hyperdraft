@@ -5,6 +5,7 @@
 //   #0      its number alone; @0 when a line comes: "Next turn", "Each of your next 2 turns"
 //   $1.0    the first thing inside the second (a condition, a line, a repeat); $1!0 the first of its other branch
 //   $t0.0   the first thing its first trigger does; $b0 the first thing it does when it burns
+//   {kept}  of a Power in play: " (12 now)", the Block the foes would leave you
 //   ~it ~a  "it" or "a foe" in place of "the foe"; ~bare without whom it reaches; ~once without how often it lands
 
 import type { Amount, CardDef, CardFace, CardNow, Count, DelayedEffect, Effect, EffectCtx, EncSim, Game, Op } from "../../../packages/core/src/index.ts";
@@ -41,7 +42,13 @@ export function cardWords(game: Game, card: CardDef, tier: number, held?: readon
     const now = of === "" ? at(Number(steps[0])) : of === "b" ? burning : null;
     return fill({ how, of, path: steps, as: as ?? null }, op, now !== null && waits ? { ...now, later: true } : now);
   });
-  return [has(face, "pocket") ? "Stays." : "", words, has(face, "exhaust") ? "Burns." : "", has(face, "fleeting") ? "Gone when your turn ends." : ""].filter((w) => w !== "").join(" ");
+  return [has(face, "pocket") ? "Stays." : "", words.replace("{kept}", () => keptNow(card, now)), has(face, "exhaust") ? "Burns." : "", has(face, "fleeting") ? "Gone when your turn ends." : ""].filter((w) => w !== "").join(" ");
+}
+/** Of a Power in play, the Block the foes would leave you. It plays the turn's end on in a copy, so no other card may ask. */
+function keptNow(card: CardDef, now: CardNow | undefined): string {
+  const fight = now?.fight;
+  if (fight == null || now?.inHand !== null || fight.enc.phase !== "player" || !fight.enc.piles.habits.some((uid) => fight.run.deck[uid]!.card === card.id)) return "";
+  return ` (${evalAmount(fight, { base: 0, per: 1, of: { count: "mech", id: WICK, of: "kept" satisfies CountOf } }, { source: { src: "case" }, target: null, subject: null, paired: false })} now)`;
 }
 const has = (face: CardFace, word: CardFace["keywords"][number]): boolean => face.keywords.includes(word);
 
@@ -65,7 +72,7 @@ function opAt(from: Effect | "triggers", steps: readonly string[], card: CardDef
 /** What each count is called: "for each <each>", "equal to <equal>". */
 const EACH: Partial<Record<CountOf, string>> = {
   caught: "time the wick caught this turn", spent: "energy spent", lights: "light in your lantern", stayed: "turn it stayed", lines: "thing set for next turn", watched: "time it has paid",
-  hand: "card in your hand", pile: "card in your draw pile", came: "Flame gained", out: "light put out", burnt: "card burned", dropped: "Block lost",
+  hand: "card in your hand", pile: "card in your draw pile", came: "Flame gained", out: "light put out", burnt: "card burned", dropped: "Block lost", ashes: "card burned this turn",
 };
 function each(of: Count): string {
   if (of.count === "mech") return EACH[of.of as CountOf] ?? of.of;
@@ -127,7 +134,7 @@ function lands(now: Now, n: number, on: Now["ctx"]["target"]): number {
   const marks = foe === null ? {} : statusesOf(es, { unit: "enemy", uid: foe });
   const more = foe === null ? 0 : mechHitBonus(es, foe, now.ctx.source);
   const hit = computeHit(n + more, es.enc.player.statuses, marks, now.ctx.source.src === "card" && now.ctx.source.attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
-  return foe === null ? hit : hitOn(es, { unit: "player" }, { unit: "enemy", uid: foe }, hit);
+  return foe === null ? hit : hitOn(es, { unit: "player" }, { unit: "enemy", uid: foe }, hit, now.later === true ? null : now.ctx.source);
 }
 
 function damage(op: Extract<Op, { op: "damage" }>, now: Now | null): string {

@@ -101,6 +101,8 @@ const CSS = `
 .ph-energy[data-lit] svg { color: rgb(${LAMP}); }
 .ph-piles { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; column-gap: 6px; row-gap: 2px; font-size: 14px; line-height: 18px; color: var(--line); }
 .ph-piles > span { display: inline-flex; align-items: center; gap: 2px; }
+/* What is still to draw stands over what is spent, however many each is: no number changes its place. */
+.ph-piles > [data-zone="draw"] { flex: 0 0 100%; justify-content: center; }
 
 /* Under the right thumb */
 .ph [data-control="undo"] { min-width: 0; min-height: 0; background: none; border: none; color: var(--paper); font-size: ${SMALL} !important; }
@@ -243,6 +245,13 @@ const CSS = `
 /* What it is asks for the strip's middle: what is carried is a page away. */
 [data-form="phone"] .shore:has(> [data-strip] > .shore-head) :is(.ph-relics, .ph-middle) { visibility: hidden; }
 [data-form="phone"] .shore-page[data-strip] .shore-main { padding-top: 6px; }
+/* What is offered on the quay: one line of pictures over one of words, the pictures as large as the longest words leave room for. */
+@supports (grid-template-rows: subgrid) {
+  [data-form="phone"] .shore-page[data-stand="quay"] .shore-main:has(> .things) { padding-bottom: 6px; }
+  [data-form="phone"] .shore-page[data-stand="quay"] .shore-main > .things { min-height: 0; display: grid; grid: minmax(0, 132px) auto / auto-flow minmax(0, 210px); row-gap: 0; }
+  [data-form="phone"] .shore-page[data-stand="quay"] .shore-main > .things .thing { display: grid; grid-row: 1 / -1; grid-template-rows: subgrid; place-items: start center; }
+  [data-form="phone"] .shore-page[data-stand="quay"] .shore-main > .things .thing-picture { width: auto; height: 100%; }
+}
 [data-resting] :is(.shore, .road-moving) * { animation-play-state: paused !important; }
 [data-form="phone"] .shore-coast { overflow: hidden; }
 [data-form="phone"] .shore-page:not([data-wide]) { grid-template-columns: 118px minmax(0, 1fr) 118px; }

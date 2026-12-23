@@ -32,6 +32,20 @@ export const THINGS = {
     paper(s, 0, 0.12, 1700, 700);
     s.burst({ at: 0.06, dur: 0.05, type: "lowpass", freq: 520, q: 0.7, attack: 0.002, peak: 0.7 });
   }),
+  // The Verger's locks on two cards of the hand: two clacks as they shut, and a spring let go as they open.
+  "lock.shut": fx("effects", 420, -3, 2, (s) => {
+    for (const [at, f, peak] of [[0, 310, 0.8], [0.13, 262, 1]] as const) {
+      s.modal(at, [{ f: s.vary(f, 0.02), decay: 0.07, amp: 0.8 * peak }, { f: f * 2.7, decay: 0.045, amp: 0.45 * peak }, { f: f * 5.2, decay: 0.02, amp: 0.25 * peak }]);
+      s.burst({ at, dur: 0.012, type: "bandpass", freq: 2100, q: 0.8, attack: 0.0008, peak: 0.6 * peak });
+    }
+    thud(s, 0.13, 110, 0.14, 0.4);
+  }),
+  "lock.open": fx("effects", 620, -4, 2, (s) => {
+    s.burst({ at: 0, dur: 0.01, type: "bandpass", freq: 2600, q: 0.8, attack: 0.0006, peak: 0.8 });
+    s.modal(0, [{ f: s.vary(420, 0.02), decay: 0.05, amp: 0.7 }, { f: 1130, decay: 0.03, amp: 0.4 }]);
+    s.modal(0.07, [{ f: hz("A5"), decay: 0.34, amp: 0.42 }, { f: hz("A5") * 2.76, decay: 0.12, amp: 0.2 }, { f: hz("D6"), decay: 0.4, amp: 0.3 }]);
+    s.burst({ at: 0.07, dur: 0.008, type: "bandpass", freq: 3300, q: 0.9, attack: 0.0006, peak: 0.4 });
+  }),
   "card.drop": fx("ui", 120, -9, 3, (s) => paper(s, 0, 0.1, 1500, 800)),
   // Burned: the edge takes, and it is ash before it lands.
   "card.burn": fx("effects", 760, -9, 3, (s) => {

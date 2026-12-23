@@ -75,7 +75,8 @@ describe("the hunts", () => {
   it("a hunter's turn that eats has the same strikes without the Eat, for a fall with nothing in it", () => {
     for (const f of FIGHTS) {
       const { actions } = hunterIn(f.key).pattern;
-      for (const a of actions.filter(eats)) {
+      // A form its own rule picks (`turn_2_fed`) is not shown over an empty fall.
+      for (const a of actions.filter((x) => eats(x) && /^(?:turn|frenzy)_\d+$/.test(x.id))) {
         const dry = actions.find((b) => !eats(b) && JSON.stringify(b.hardEffect) === JSON.stringify(a.hardEffect!.filter((op) => op.op === "attack")));
         expect([f.key, a.id, dry !== undefined]).toEqual([f.key, a.id, true]);
       }

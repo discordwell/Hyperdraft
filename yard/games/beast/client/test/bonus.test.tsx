@@ -27,7 +27,7 @@ import { glyphs } from "../glyphs.tsx";
 import client from "../index.tsx";
 import type { BeastObs, BeastState, Model, Shape } from "../shape.tsx";
 import { turnOf } from "../turn.tsx";
-import { rewardParts } from "../views.tsx";
+import { bonusTaken, rewardParts } from "../views.tsx";
 
 const [DEV] = seedsOf("dev", 1);
 const CASE = (key: string): CaseId => caseId(`beast_${key}`);
@@ -36,14 +36,14 @@ const html = (x: string): string => x.replaceAll("&", "&amp;").replaceAll('"', "
 /** A fight of this room's, with a deck of ten Surprise!. */
 const fight = (key: string): GameState => encounterState(game, { caseId: CASE(key), difficulty: "regular", soured: false, deck: Array.from({ length: 10 }, () => ({ card: kindId("surprise"), upgraded: false })), relics: [], flags: [], hp: game.content.economy.maxHp }, 1);
 
-/** The room's fight on a run's plan, won with every thing it holds shut behind one door: its reward page follows. */
-function wonIn(key: string): GameState {
+/** The room's fight on a run's plan, won with every thing it holds shut behind one door: its reward page follows. `opens`: it is the run's first fight, which Nan's three things follow. */
+function wonIn(key: string, opens = false): GameState {
   const state = cloneState(newRun(game, { seed: seed(DEV!), difficulty: "regular" }));
   const map = state.run.map!;
   const first = map.stops.find((x) => x.row === 0)!;
   map.at = first.id;
   map.taken.push(first.id);
-  state.run.closed.push(CASE("lockers"));
+  if (!opens) state.run.closed.push(CASE("lockers"));
   state.run.act = game.content.cases[CASE(key)]!.act;
   startEncounter({ game, state, log: createLog(false) }, { caseId: CASE(key), soured: false, street: { act: state.run.act, day: 1 } });
   const es = encSim({ game, state, log: createLog(false) });
@@ -107,6 +107,60 @@ describe("a room's bonus on the reward page", () => {
     expect(markup).not.toContain(">MECH<");
     // Its popout goes on to the bonus's page in the wiki, on a desk and on a phone.
     for (const drawn of [markup, page(state, { w: 844, h: 390 }, "phone")]) expect(/data-region="bonus"[\s\S]*?<button[^>]*>/.exec(drawn)?.[0]).toContain('data-thing="t:bonus"');
+  });
+
+  // Regression (a fresh player on Hard, 2026-12-22, shots 0098 to 0100): once taken, the offer left the page, so the cards
+  // slid 31 px, and what it healed stood over the page and took the next press, made on a card.
+  it("keeps its place once it is taken, and says there what was given and what it healed, with the cards still to press", () => {
+    const state = wonIn("showers");
+    state.run.hp = 40;
+    const phone = { w: 844, h: 390 };
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.setSettings({ speed: "instant" });
+    store.loadFixture(JSON.parse(JSON.stringify(state)) as BeastState);
+    const drawn = (size: { readonly w: number; readonly h: number }, form?: "phone"): string => {
+      const b = form === undefined ? boxFor(size) : boxFor(size, form);
+      if (!b.ok) throw new Error("no box");
+      return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box as DesignBox })));
+    };
+    const cards = (markup: string): readonly string[] => [...markup.matchAll(/data-action-key="(takeCard[^"]*)"/g)].map((m) => m[1]!);
+    const offered = drawn({ w: 1440, h: 900 });
+    const offer = rewardParts(modelOf(state)).bonus[0]!;
+    store.send({ kind: "act", key: offer.k! });
+    const [desk, held] = [drawn({ w: 1440, h: 900 }), drawn(phone, "phone")];
+    for (const markup of [desk, held]) {
+      expect(markup).toMatch(/data-region="bonus"[^>]*>(?:(?!<button).)*data-bonus-taken=""/);
+      expect(markup).toContain(html(`You gave up ${offer.price} for it, and healed 7.`));
+      expect(markup).not.toContain('data-control="go-on"');
+    }
+    expect(cards(desk)).toEqual(cards(offered));
+    expect(cards(desk).length).toBeGreaterThan(0);
+    // The plate is laid out as the offer was: one style, so one height.
+    const box = (markup: string, tag: string): string => new RegExp(`<${tag}[^>]*data-thing="t:bonus"[^>]*style="[^"]*(padding:6px 14px 6px 8px;min-height:0)`).exec(markup)?.[1] ?? "";
+    expect(box(desk, "span")).toBe(box(offered, "button"));
+    expect(box(desk, "span")).not.toBe("");
+  });
+
+  // Regression (seen on the pages, 2026-12-23): Nan's opening after the first fight's cards offers the bonus too, and has
+  // no pay line, so the bonus taken there left the page, and what it healed was said nowhere.
+  it("keeps its place on Nan's three things too, where the first fight's bonus is still on offer", () => {
+    const state = wonIn("showers", true);
+    state.run.hp = 40;
+    const clock = new ManualClock();
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: fakeReplayer });
+    store.setSettings({ speed: "instant" });
+    const legal = () => store.getSnapshot().model!.legal;
+    store.loadFixture(JSON.parse(JSON.stringify(state)) as BeastState);
+    store.send({ kind: "act", key: legal().find((l) => l.action.t === "takeCard")!.key });
+    // The store takes no press for a moment after a page it turned by itself.
+    clock.advance(1000);
+    const at = store.getSnapshot().model!;
+    expect(at.obs?.screen.view === "reward" && at.obs.screen.opening).toBe(true);
+    store.send({ kind: "act", key: rewardParts(at).bonus[0]!.k! });
+    const m = store.getSnapshot().model!;
+    expect(m.obs?.screen.view === "reward" && m.obs.screen.opening).toBe(true);
+    expect(bonusTaken(m)).toEqual({ name: "Wash the night off", gave: Number(/\d+/.exec(rewardParts(at).bonus[0]!.price)![0]), healed: 7 });
+    expect(client.views.over(m)).toBeNull();
   });
 
   // Regression (beast-wiki, 2026-12-20): the phone's reward page drew no bonus, and left it out of its ways too, so the

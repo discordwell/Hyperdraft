@@ -1,6 +1,6 @@
 // Keepsakes lying in the place they were left in: the hoard before an old octopus's door (the Treasure), and the ground a
-// boss went down on. The place fills the page under the bar (skin/stops/), and each keepsake lies in it as itself, a plate
-// under it with its name and what it does; the thing and its plate are the one button that takes it.
+// boss or a hard hunter went down on. The place fills the page under the bar (skin/stops/), and each keepsake lies in it as
+// itself, a plate under it with its name and what it does; the thing and its plate are the one button that takes it.
 
 import type { ReactNode } from "react";
 import type { ActionKey, DesignBox, Send } from "../../../packages/shell/src/game.ts";
@@ -9,7 +9,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { crest } from "../skin/stops/frame.ts";
+import { crest, nearer } from "../skin/stops/frame.ts";
 import { RunBar } from "./bar.tsx";
 import type { Model, Shape } from "./shape.tsx";
 import { ART, THING, pageObs } from "./shape.tsx";
@@ -24,22 +24,23 @@ button[data-lying]:is(:hover, :focus-visible):not(:disabled) { outline: none; bo
 [data-lying]:is(:hover, :focus-visible):not(:disabled) > .plate { background: var(--hot); color: var(--on-hot); border-color: var(--hot); }
 `;
 
-/** Where `n` things lie on this page: how wide each one's place is, how large it is drawn, and the line they lie on. */
-export function lying(box: DesignBox, window: { readonly w: number; readonly h: number }, n: number) {
+/** Where `n` things lie on this page: how wide each one's place is, how large it is drawn, and the line they lie on. `bank`: smaller and lower, under who lies on the bank behind them. */
+export function lying(box: DesignBox, window: { readonly w: number; readonly h: number }, n: number, bank = false) {
   const phone = box.form === "phone";
   const pad = phone ? PHONE.edge : 24;
   const gap = phone ? PHONE.gap : 16;
   const most = phone ? 280 : isWide(box) ? 390 : 320;
   const w = Math.min(most, Math.floor((window.w - 2 * pad - (n - 1) * gap) / Math.max(1, n)));
-  return { w, gap, pic: phone ? 92 : Math.round(Math.min(window.h * 0.24, w * 0.7)), line: Math.round(window.h * crest(phone ? 700 : 1000)) };
+  return { w, gap, pic: phone ? (bank ? 62 : 92) : Math.round(Math.min(window.h * (bank ? 0.19 : 0.24), w * 0.7)), line: Math.round(window.h * (bank ? nearer : crest)(phone ? 700 : 1000)) };
 }
 
-/** A place's page, with what lies in it: `art`, the place by its art key; `leave`, the key that takes none; `others`, the keys that have no place here. */
-export function Lying(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly region: string; readonly art: string; readonly title: ReactNode; readonly offers: readonly KeepsakeOffer[]; readonly leave: ActionKey | null; readonly others: readonly ActionKey[]; readonly children?: ReactNode }) {
+/** A place's page, with what lies in it: `art`, the place by its art key; `bank`, whether who was beaten lies on a bank behind them, over which a phone has no room for the title in the middle; `leave`, the key that takes none; `others`, the keys that have no place here. */
+export function Lying(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly region: string; readonly art: string; readonly bank?: boolean; readonly title: ReactNode; readonly offers: readonly KeepsakeOffer[]; readonly leave: ActionKey | null; readonly others: readonly ActionKey[]; readonly children?: ReactNode }) {
   const { box, offers } = props;
   const l = stopLayout(box, pageObs(props.m), true);
   const window = { w: l.body.w, h: box.size.h - l.body.y };
-  const d = lying(box, window, offers.length);
+  const { bank = false } = props;
+  const d = lying(box, window, offers.length, bank);
   const phone = box.form === "phone";
   return (
     <>
@@ -48,7 +49,7 @@ export function Lying(props: { readonly m: Model; readonly box: DesignBox; reado
         <div aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
           <Art artKey={props.art} w={window.w} h={window.h} />
         </div>
-        <div className="col" style={{ position: "absolute", left: 0, right: 0, top: phone ? 4 : 14, alignItems: "center", pointerEvents: "none" }}>
+        <div className="col" style={{ position: "absolute", left: 0, right: 0, top: phone ? 4 : 14, alignItems: phone && bank ? "flex-start" : "center", padding: `0 ${PHONE.edge}px`, pointerEvents: "none" }}>
           <span className="plate" style={{ pointerEvents: "auto", padding: phone ? "0 14px" : "4px 22px" }}>{props.title}</span>
         </div>
         <div data-region="options" className="row" style={{ position: "absolute", left: 0, right: 0, top: d.line - d.pic, gap: d.gap, justifyContent: "center", alignItems: "flex-start", flexWrap: "nowrap" }}>

@@ -36,7 +36,7 @@ import { neverRaised } from "../mechanics/course/words.ts";
 import { faceFor, faceOf, playedGame, raisedTier } from "./table.tsx";
 import { Alike, DeckOut, TAKE_OUT_WORDS, eachForFire } from "./takeout.tsx";
 import type { Faced } from "./table.tsx";
-import { BAR, CARD, CARD_BUTTON, Forge, Gain, GoneCard, Leftover, ON_SLAB, PAD, Page, RUN_SLAB, SMALL, SmallCard, forgeGrid, forgeShort, forgeTop, pageObs, runForge, runParts, smallLayout } from "./views.tsx";
+import { BAR, CARD, CARD_BUTTON, Forge, Gain, GoneCard, Leftover, ON_SLAB, PAD, Page, RUN_SLAB, SMALL, SmallCard, forgeGrid, forgeShort, forgeTop, pageObs, runForge, runParts, SMALL_LAYOUT } from "./views.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -221,7 +221,7 @@ export function NightPick(props: { readonly pick: RaisedCard; readonly picked: b
   const names = useSnap().shell.settings.labels;
   const words = pickWords(pick);
   const tip = useTip(words, props.tipBy === undefined ? {} : { anchor: props.tipBy });
-  const layout = size.w === SMALL.w ? smallLayout(names) : size;
+  const layout = size.w === SMALL.w ? SMALL_LAYOUT : size;
   return (
     <span data-night-card={String(uid)} onClickCapture={once} style={{ position: "relative", display: "block", flex: "none", ...cardFrame(c.tier) }}>
       <Peekable card={c} uid={uid} o={props.o.inner} w={size.w} h={size.h} face={CARD} frame={false} note={{ title: words.title, line: `${words.line} It will read: ${pick.to.text}` }}>

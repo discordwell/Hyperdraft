@@ -46,6 +46,8 @@ const MODELS = {
   },
   /** The Crawler, its feet on the edge of what lies on its block. */
   crawler: at(-11, 0, m => standIn(m, "enemy/delve_crawler", "idle")),
+  /** A Hall Miner on her course, with his pick, as he stands on the stage. */
+  man: at(-7, 0, m => standIn(m, "enemy/delve_hallminer", "idle")),
   /** A King's Miner's pick, its point driven in and its haft up. */
   pick: m => {
     const b = m.add.bind(m);
