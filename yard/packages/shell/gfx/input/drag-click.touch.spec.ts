@@ -6,7 +6,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Point } from "./finger.ts";
-import { fightWhere, finger, opened, revision } from "./finger.ts";
+import { cardsUp, fightWhere, finger, opened, revision } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
 
@@ -31,7 +31,7 @@ async function pickableFight(page: Page): Promise<Point> {
   return at!;
 }
 
-const picked = (page: Page) => page.evaluate(() => document.querySelectorAll('[data-card-zone=hand][data-selected="true"]').length);
+const picked = async (page: Page) => (await cardsUp(page)).length;
 
 /** Waits for the card's spring back to land and any click the page might take. */
 const settle = (page: Page) => page.waitForTimeout(500);

@@ -12,6 +12,7 @@ The words for the hand are in `2026-12-23-the-beast-anew.json` beside this, one 
 - **Save as:** `final/gloss/whole.<name>.webp`, 1672 by 941. No file of today is written over.
 - **What reads it:** the build, by the file's name (`client/whole.ts`); nobody changes a line. A painting that is there is shown whole; one that is not leaves today's picture. They can come one at a time.
 - **Where things stand:** `keep_in_px` has the heads and hands every frame shows, a phone's too. They have to be where they are today.
+- **There by 2026-12-23:** all but `a3-end-loose`. For the others `keep_in_px` has where things are in the painting. In `a3-end-gate` (he bows, the camera behind his back), `a3-end-page` (in the photograph he reads a sheet), `end-card` (he reaches for the lens and winks), `a3-open` (he cleans a tooth, the camera his looking glass) and `together` (he squats, his cheek against the bars) he does something else than the order said.
 - **Words in a picture** (the paper on the door, his page) are written by the game over the painting. Those places are painted empty.
 
 ## Told apart from the old one
@@ -30,7 +31,7 @@ The words for the hand are in `2026-12-23-the-beast-anew.json` beside this, one 
 
 | | Picture | Seen | He | Save as |
 |---|---|---|---|---|
-| 1 | **On every screen** `a3-end` | After the win, the first page and the second, when SCP-3125 is shut in | In a long step, the camera high, his palm out to the cage | `whole.scene.a3-end.webp` |
+| 1 | **On every screen** `a3-end` | After the win, the first page and the second, when he read the script through and a spider entity is in one of his cells | In a long step, the camera high, his palm out to the cage | `whole.scene.a3-end.webp` |
 | 2 | **The room left open** `a3-end-room-open` | After the win, the first page, in place of the one before, when he walked away from SCP-3125's room | Camera in his right hand, left thumb up; he does not see the hand on the door | `whole.scene.a3-end-room-open.webp` |
 | 3 | **The room shut** `a3-end-room-shut` | After the win, the third page, when SCP-3125 is shut in | Camera in his left hand, right thumb up | `whole.scene.a3-end-room-shut.webp` |
 | 4 | **This one is staying** `a3-end-kept` | After the win, the next page, when a spider entity is in one of his cells | Right hand up, left held out to the cage | `whole.scene.a3-end-kept.webp` |
@@ -69,4 +70,12 @@ The other seven pages the old one is in, in the order a run meets them: the less
 
 20 is the yard and the gate of 5 with the gate open, so make them of one hand. 18 is seen 160 pixels high at most and 22 also at 72 by 44.
 
-With these 22 he is one Beast on every page: the title and the fights show him right already, the small round face in the bar is taken from the game's own figure, and Act 2's second closing page (`a2-close-book`) has no Beast in it.
+## One more after the win
+
+| | Picture | Seen | He | Save as |
+|---|---|---|---|---|
+| 23 | **On every screen, the cage empty** `a3-end-loose` | After the win, the first page and the second, when he read the script through and no spider entity is in a cell: in place of 1 | As in 1; the cage stands open and nobody is in it | `whole.scene.a3-end-loose.webp` |
+
+23 is 1 with the cage open and empty and nothing else changed: paint 1 first and make 23 from it.
+
+With these 23 he is one Beast on every page: the title and the fights show him right already, the small round face in the bar is taken from the game's own figure, and Act 2's second closing page (`a2-close-book`) has no Beast in it.

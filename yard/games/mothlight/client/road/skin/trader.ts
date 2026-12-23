@@ -85,7 +85,7 @@ export const traderStyle = `
 .trader-pick .trader-card,.trader-pick .trader-find{transition:transform .18s}
 .trader-pick:is(:hover,:focus-visible):not(:disabled,[data-gone]) .trader-card{transform:scale(1.035)}
 .trader-pick:is(:hover,:focus-visible):not(:disabled) .trader-find{transform:translateY(-7px) scale(1.05)}
-.trader-pick:is(:hover,:focus-visible){outline:none}
+.trader .trader-pick:is(:hover,:focus-visible){outline:none}
 .trader-pick:focus-visible .trader-card{box-shadow:0 0 0 4px ${LIT.heart}}
 .trader-glow{position:absolute;border-radius:50%;background:radial-gradient(closest-side,${warm(0.62)},${warm(0.24)} 46%,transparent)}
 .trader-lamp{position:absolute;width:40px;height:24px}

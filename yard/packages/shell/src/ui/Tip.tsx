@@ -43,7 +43,7 @@ import { inputKind, useInputKind } from "../app/input.ts";
 import { EXPLAIN_DEPTH, EXPLANATION, ExplainContext, HOLD_KEY, IN_GRACE_MS, IN_HOVER_MS, isHoldKey } from "./explain.ts";
 import { cardPage, hasPage, pagesNow, setGameTerms, setThingPages, subscribePages, thingPageNamed, wantPages } from "../wiki/pages.ts";
 import { followActs } from "../wiki/reached.ts";
-import { cardFaceOf } from "./card/faces.ts";
+import { cardFaceOf, wordsOf } from "./card/faces.ts";
 import { Card, RulesText } from "./card/Card.tsx";
 import { METRICS, PHONE } from "../theme/css.ts";
 
@@ -100,7 +100,7 @@ export type Held = { readonly id: number; readonly words: TipWords; readonly el:
 type WikiOpener = (page: string) => void;
 
 /** An anchor under the mouse: the element that took the pointer, its words now, and the element its tooltip stands by. */
-export type Hover = { readonly id: number; readonly el: HTMLElement; readonly words: () => TipWords; readonly anchor: () => HTMLElement; readonly reduced: boolean };
+export type Hover = { readonly id: number; readonly el: HTMLElement; readonly words: () => TipWords; readonly anchor: () => HTMLElement; readonly reduced: boolean; readonly rests?: number };
 
 /** A pointer event as the tooltips read it. */
 type PointerAt = { readonly pointerType: string; readonly clientX: number; readonly clientY: number };
@@ -202,7 +202,8 @@ export class Tips {
    * status chip inside its plate) is entered after it and left before it. One hover waits to open at a time.
    */
   private hovered: Hover[] = [];
-  private hoverTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The hovered anchor whose wait runs, or null. */
+  private armed: { readonly id: number; readonly timer: ReturnType<typeof setTimeout> } | null = null;
   /** The hovered anchor whose wait starts on the mouse's next move (`moved`), or null. */
   private waiting: number | null = null;
   /** Where the mouse last was, in client px: a move to the same spot is the page's, not the player's. */
@@ -617,14 +618,27 @@ export class Tips {
     this.waiting = h.id;
   }
   /**
+   * What the mouse has just been heard to enter came under it as the page's answer to the mouse's own move (a card of a
+   * hand that comes up where its place was pointed at): it waits for no further move. Regression (a look at a hand of
+   * sixteen, 2026-12-23): the pointer went at once to the place of a card that stood aside for another; the card came up
+   * under it, and its words stayed shut until the mouse moved again.
+   */
+  cameUp(): void {
+    const h = this.waiting === null ? undefined : this.hovered.find((x) => x.id === this.waiting && x.el.isConnected);
+    this.waiting = null;
+    if (h !== undefined) this.arm(h);
+  }
+  /**
    * The mouse moves over an anchor it was never heard to enter: the page changed under it while it stood still, and the
    * enter was lost with the element the page took away (React answers the browser's enter only through a leave from the
    * element before, which a removed element never sends). It is entered now, as `hover` does, and its wait starts on the
    * mouse's next move. Regression (the map's fixture, gfx:input tip-open at 1024 by 768): a fight opened under a still
-   * pointer, and the Energy tooltip never opened however the mouse moved on it.
+   * pointer, and the Energy tooltip never opened however the mouse moved on it. Another's wait under way gives way to it:
+   * only the innermost says that the mouse moves on it. Regression (the kit's look at a train game, 2026-12-23): a card came up
+   * under the mouse with one of its words there, and the word said nothing, for the card's own words were waited for.
    */
   movedOn(h: Hover): void {
-    if (this.waiting === h.id || this.hoverTimer !== null || this.open?.id === h.id) return;
+    if (this.waiting === h.id || this.armed?.id === h.id || this.open?.id === h.id) return;
     if (this.hovered.some((x) => x.id === h.id && x.el === h.el && x.el.isConnected)) return;
     this.hover(h);
   }
@@ -709,12 +723,14 @@ export class Tips {
     // Nor over a card being dragged.
     if (this.hushed || this.open?.pinned === true || dragging()) return;
     if (h.reduced) this.show(h.id, h.words(), h.anchor(), false, h.el);
-    else
-      this.hoverTimer = setTimeout(() => {
-        this.hoverTimer = null;
+    else {
+      const timer = setTimeout(() => {
+        this.armed = null;
         // The page took the element away while its tooltip waited: it opens none.
         if (h.el.isConnected && this.open?.pinned !== true && !dragging()) this.show(h.id, h.words(), h.anchor(), false, h.el);
-      }, TIP_HOVER_MS);
+      }, h.rests ?? TIP_HOVER_MS);
+      this.armed = { id: h.id, timer };
+    }
   }
   /**
    * The open tooltip's anchor, or the element the mouse was over when it opened, has left the page: the tooltip closes.
@@ -736,8 +752,8 @@ export class Tips {
     if (this.open?.id === id) this.clear();
   }
   private disarm(): void {
-    if (this.hoverTimer !== null) clearTimeout(this.hoverTimer);
-    this.hoverTimer = null;
+    if (this.armed !== null) clearTimeout(this.armed.timer);
+    this.armed = null;
   }
   /**
    * The part of the page that holds the open explanation's anchor scrolled (`over`: whether `el` is in what scrolled).
@@ -926,6 +942,8 @@ export type TipOpts = {
   readonly focusOpens?: boolean;
   /** False: neither the pointer nor the keyboard passing over it opens it, and it is still held open by a right click or a finger. */
   readonly hovers?: boolean;
+  /** How long the mouse is on it before it opens, in ms, where that is longer than `TIP_HOVER_MS`: for what is said beside something that is read first. */
+  readonly rests?: number;
   readonly anchor?: () => HTMLElement | null;
   /**
    * Whether the anchor acts when tapped (touch rule 2): its words open on a hold, and its tap is its own. False: it only
@@ -1020,7 +1038,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
       if (e.pointerType !== "mouse") return;
       const el = e.currentTarget;
       if (opts.hovers === false) return;
-      tips.hover({ id: id.current, el, words: () => wordsRef.current, anchor: () => opts.anchor?.() ?? el, reduced: opts.reduced === true });
+      tips.hover({ id: id.current, el, words: () => wordsRef.current, anchor: () => opts.anchor?.() ?? el, reduced: opts.reduced === true, ...(opts.rests === undefined ? {} : { rests: opts.rests }) });
     },
     onPointerLeave: (e) => {
       if (e.pointerType !== "mouse") return;
@@ -1032,7 +1050,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
       if ((e.target as Element).closest("[data-tip]") !== e.currentTarget) return;
       const el = e.currentTarget;
       if (opts.hovers === false) return;
-      tips.movedOn({ id: id.current, el, words: () => wordsRef.current, anchor: () => opts.anchor?.() ?? el, reduced: opts.reduced === true });
+      tips.movedOn({ id: id.current, el, words: () => wordsRef.current, anchor: () => opts.anchor?.() ?? el, reduced: opts.reduced === true, ...(opts.rests === undefined ? {} : { rests: opts.rests }) });
     },
     onPointerDown: (e) => {
       by.current = e.pointerType;
@@ -1421,7 +1439,7 @@ function lettersOf(card: Element): CSSProperties {
 export const against = (card: CardFace, ups: readonly CardFace[]): readonly CardFace[] =>
   ups.map((u, i) => {
     const before = ups[i - 1] ?? card;
-    return u.was !== undefined ? u : { ...u, was: { text: before.text, cost: before.cost } };
+    return u.was !== undefined ? u : { ...u, was: { text: before.text, cost: before.cost, ...(before.first === undefined ? {} : { first: before.first }) } };
   });
 
 /**
@@ -1446,7 +1464,7 @@ function UpgradeFaces(props: { readonly ups: readonly CardFace[]; readonly faces
 }
 
 /**
- * A card's part of its explanation: its own words (where the explanation is not already its words alone) and, held, its
+ * A card's part of its explanation: its own words (where the explanation is not already its words alone, and the face does not say them in words: `CardFace.first`) and, held, its
  * upgrades, each drawn as the card it becomes, in order, from the game's pack (`GameClient.upgradesOf`), or "No further
  * upgrade." for a card at its top (rule 7). One explanation a card: never a second beside it.
  */
@@ -1454,9 +1472,9 @@ function CardSection(props: { readonly face: CardFace; readonly ups: readonly Ca
   const { ups } = props;
   return (
     <div data-explain-card={props.face.title} style={{ marginTop: 4 }}>
-      {props.words && props.face.text.trim() !== "" && (
+      {props.words && wordsOf(props.face) !== "" && (
         <div data-explain-words="" style={{ fontSize: props.phone ? PHONE.rules + 1 : "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
-          <RulesText text={props.face.text} size={props.phone ? PHONE.rules + 1 : METRICS.deskSize.sm} tips={true} names="after" />
+          <RulesText text={wordsOf(props.face)} size={props.phone ? PHONE.rules + 1 : METRICS.deskSize.sm} tips={true} names="after" />
         </div>
       )}
       {ups !== null &&
@@ -1480,6 +1498,39 @@ function CardSection(props: { readonly face: CardFace; readonly ups: readonly Ca
 const PAD = { y: 7, x: 10 } as const;
 /** What a note says of itself (that it can be held, that what follows are upgrades), smaller than what it is about. */
 const HINT = "min(var(--fs-xs), 14px)";
+/** Whether a held explanation has more below its foot than shows. */
+export const moreUnder = (el: Pick<HTMLElement, "scrollHeight" | "scrollTop" | "clientHeight">): boolean => el.scrollHeight - el.scrollTop - el.clientHeight > 4;
+
+/** How tall the fade at a held explanation's foot is: its last line's height. */
+const FADE_H = 26;
+const FADE = `linear-gradient(to top, black ${PAD.y}px, transparent)`;
+
+/**
+ * The last line of a held explanation fades out where more is below it, and nothing else says so (2026-12-23, as asked).
+ * Regression (a game's first act played by finger at 844 by 390, 2026-12-23): a foe's words ended at the window's foot on
+ * a whole line, and read as all there was. The fade is the explanation's own ground, whatever a game's skin makes of it.
+ */
+function FootFades(): ReactNode {
+  const foot = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  const read = () => {
+    const box = foot.current?.parentElement;
+    if (box != null) setMore(moreUnder(box));
+  };
+  // Any render may have changed what it says; a scroll changes only what shows.
+  useLayoutEffect(read);
+  useEffect(() => {
+    const box = foot.current?.parentElement;
+    box?.addEventListener("scroll", read, { passive: true });
+    return () => box?.removeEventListener("scroll", read);
+  }, []);
+  return (
+    <div ref={foot} aria-hidden="true" style={{ position: "sticky", bottom: -PAD.y, height: 0, background: "inherit", pointerEvents: "none" }}>
+      {more && <div data-tip-fades="" style={{ position: "absolute", left: -PAD.x, right: -PAD.x, bottom: 0, height: FADE_H, background: "inherit", WebkitMaskImage: FADE, maskImage: FADE }} />}
+    </div>
+  );
+}
+
 /** A held explanation's head: its title, and its controls at the far side. */
 const HEAD: CSSProperties = { display: "flex", alignItems: "flex-start", gap: 6 };
 /**
@@ -1599,7 +1650,7 @@ function Explanation(props: {
   const more = held ? o.words.more : undefined;
   // The terms its sentence and its card's words say already, marked there: the rest of its anchor's are listed under.
   const line = held ? (o.words.held ?? o.words.line) : o.words.line;
-  const said = `${line}\n${cardShown ? card.face.text : ""}`;
+  const said = `${line}\n${cardShown ? wordsOf(card.face) : ""}`;
   return (
     <div
       ref={props.box}
@@ -1668,7 +1719,7 @@ function Explanation(props: {
         )}
         {o.words.math != null && <div style={{ fontSize: "var(--fs-xs)", lineHeight: "var(--lh-body)", fontStyle: "italic", marginTop: 2 }}>{o.words.math}</div>}
         {o.words.extra !== undefined && !cardOwn && <div style={{ marginTop: 4 }}>{o.words.extra.node}</div>}
-        {cardShown && <CardSection face={card.face} ups={ups} words={cardOwn || line.trim() !== card.face.text.trim()} phone={props.phone} faces={faces} letters={ups === null ? {} : lettersOf(card.el)} />}
+        {cardShown && <CardSection face={card.face} ups={ups} words={cardOwn || (card.face.first === undefined && line.trim() !== card.face.text.trim())} phone={props.phone} faces={faces} letters={ups === null ? {} : lettersOf(card.el)} />}
         {/* A card's own explanation says its words in its part: what its hold adds (its rarity on a phone) stands under them. */}
         {o.words.extra !== undefined && cardOwn && <div style={{ marginTop: 4 }}>{o.words.extra.node}</div>}
         {held && <PopoutTerms from={depth === 1 ? anchor : undefined} title={o.words.title} said={said} own={page} depth={depth} finger={finger} />}
@@ -1700,6 +1751,7 @@ function Explanation(props: {
           </button>
         )}
         {!finger && wiki({ display: "block", width: "100%", marginTop: 8 })}
+        {held && <FootFades />}
       </ExplainContext.Provider>
     </div>
   );

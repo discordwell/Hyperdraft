@@ -8,6 +8,7 @@
 import { stuff } from "../skin-sprites.ts";
 import { rolls } from "../road/skin/chart.ts";
 import { PANEL, PRESS, SIGN, TIP_PRESS } from "./panels.ts";
+import { TOKEN_CSS } from "./token.ts";
 
 const { brass, rope } = stuff;
 const NIGHT = "7, 13, 34", LAMP = "255, 207, 120", HOLE = "#120a10";
@@ -153,7 +154,7 @@ const buttons = (at: string, on: string): string => `
 :is(${at}) { ${PLAIN}; }
 :is(${on}) { ${GOES}; }
 :is(${at}, ${on}):disabled { background: var(--board-off); box-shadow: none; color: #b4bccd; opacity: 1; }
-:is(${at}):is(:hover, [data-lit]):not(:disabled) { color: rgb(${LAMP}); filter: brightness(1.16); outline: none; }
+:is(${at}):not(${on}):is(:hover, [data-lit]):not(:disabled) { color: rgb(${LAMP}); filter: brightness(1.16); outline: none; }
 :is(${on}):hover:not(:disabled) { filter: brightness(1.07); outline: none; }
 :is(${at}, ${on}):is(:active, [data-down]):not(:disabled) { translate: 0 3px; filter: brightness(0.86); transition-duration: 0s; }
 :root[data-input="keys"] :is(${at}, ${on}):focus-visible { outline: 3px solid rgb(${LAMP}); outline-offset: 3px; }`;
@@ -202,6 +203,6 @@ export function installBoardCss(doc: Document | undefined = globalThis.document)
   installed = true;
   const el = doc.createElement("style");
   el.id = "mothlight-boards";
-  el.textContent = BOARD_CSS;
+  el.textContent = BOARD_CSS + TOKEN_CSS;
   doc.head.appendChild(el);
 }
