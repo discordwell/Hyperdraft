@@ -10,6 +10,7 @@ import { dims, drifts } from '../ship/dead.ts';
 import { clamp, has, hash, herBack, layer, picture, url } from './art.ts';
 import { besideOf, type Bays, frontOf, type Room, seatAt, standOf, standsIn, uprightAt } from './bays.ts';
 import { eyeOn } from './eye.ts';
+import { eyesOn } from './eyes.ts';
 import { looseOf } from './parts.ts';
 import { machine, machineOf, painted, paintedOf, type Piece, piece, seenIn } from './pieces.ts';
 import { hideOf, stow, type Stowed } from './stow.ts';
@@ -33,7 +34,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const deep = F.bays === undefined ? null : layer(host);
   const [canvas, g] = layer(host); canvas.dataset['her'] = 'coming';
   const [whale, ...boxes] = await Promise.all([F.picture, 'box-0', 'box-1', 'box-2', 'box-3', 'box-4', 'box-5'].map(picture)) as [HTMLImageElement, ...HTMLImageElement[]], cuts = await Promise.all(['wound-small', 'wound-large'].map((name) => picture(F.bays !== undefined && has(`${name}-lit`) ? /* on her dark strip they are red from within */ `${name}-lit` : name)));
-  const [glow, r] = layer(host), sheets = [canvas, glow, ...(deep === null ? [] : [deep[0]])], lit = new Map<string, number>(); let want: Readonly<Record<string, number>> = {};
+  const [glow, r] = layer(host), eyes = eyesOn(host, still, F), sheets = [canvas, glow, ...(deep === null ? [] : [deep[0]]), ...(eyes === null ? [] : [eyes.canvas])], lit = new Map<string, number>(); let want: Readonly<Record<string, number>> = {};
   const bright = document.createElement('canvas'); bright.width = F.w; bright.height = F.h; light(bright.getContext('2d')!, whale);
   const rims = edges(whale), eye = await eyeOn(host, still);
   let gape = 0, gapes = 0, lamps: readonly { readonly x: number; readonly on: number }[] = [], glows: { x: number; on: number }[] = [], eases = 0;
@@ -101,7 +102,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     // A wound lies askew as it is painted, 520 dots from end to end, and gapes the more the worse it is. From about 12 on it is torn wide open, a picture of its own (asked for so, 2026-12-23).
     g.save(); g.clip(outline); /* a very large one ran past her belly (asked for so, 2026-12-23) */ wounds.forEach((o, i) => { if (o > 0.01) { const { x, y, wide: most } = F.wounds[i]!, /* at the foot of a rib it runs up along that, from below her strip to over it, and leaves the pieces beside it free (asked for so, 2026-12-23) */ up = F.bays !== undefined, wide = clamp((o - 0.9) / 0.1); cuts.forEach((cut, n) => { const seen = n === 0 ? 1 - wide : wide, gapes = up ? (n === 0 ? 0.9 + 0.7 * o : 1) : n === 0 ? 1.3 + 1.3 * o : 1.25, s = Math.min((76 + 96 * o + 34 * wide) / 520, up ? most / (cut.height * gapes) : 1); if (seen <= 0) return; g.save(); g.translate(x, y); if (up) g.rotate(-1.36); g.scale(s, s * gapes); /* a crack like lightning with branches, never an oval with a slit in it (asked for so, 2026-12-23) */ g.globalAlpha = seen; g.drawImage(cut, -cut.width / 2, -cut.height / 2); g.restore(); }); } }); g.restore();
     for (const q of parts) { const s = q.lit && q.kind !== 'container' && /* what is only thought of has a lamp */ glows.length === 0 ? places.get(q.id) : undefined; if (s === undefined) continue; g.lineWidth = 3 / k; g.strokeStyle = `rgba(255,214,140,${0.9 * (q.lit ?? 0)})`; g.beginPath(); g.arc(s.x, s.y, s.r * 1.25, 0, 7); g.stroke(); }
-    canvas.dataset['her'] = 'here'; eye?.lies(ox, oy, k); eye?.step(performance.now() / 1000); shine();
+    canvas.dataset['her'] = 'here'; eye?.lies(ox, oy, k); eye?.step(performance.now() / 1000); eyes?.lies(ox, oy, k, w, h); shine();
   }
   /** What she carries, behind her ribs. */
   function ribbed(): void {
@@ -185,7 +186,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const moved = (x: number, y: number, { s, turn, ...o }: ReturnType<typeof shift>): Spot => { const [mx, my] = middle(), c = s * Math.cos(turn), z = s * Math.sin(turn); return { x: mx + o.x + (x - mx) * c - (y - my) * z, y: my + o.y + (x - mx) * z + (y - my) * c }; };
   const middle = (): readonly [number, number] => [ox + (F.w / 2) * k, oy + (F.h / 2) * k];
   const seen = (): boolean => view !== null && k > 0 && canvas.dataset['her'] === 'here';
-  if (!still) { let was = '', then = 0; const move = (): void => { requestAnimationFrame(move); if (host.style.visibility === 'hidden') return; const { x, y, s, turn } = shift(), now = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)${s === 1 && turn === 0 ? '' : ` rotate(${turn.toFixed(4)}rad) scale(${s.toFixed(4)})`}`; if (now !== was) { if (s !== 1 || turn !== 0) for (const c of sheets) c.style.transformOrigin = middle().map((q) => `${q.toFixed(1)}px`).join(' '); for (const c of sheets) c.style.transform = now; was = now; if (eye !== null) { if (s !== 1 || turn !== 0) eye.canvas.style.transformOrigin = middle().map((q, i) => `${(q - parseFloat(i === 0 ? eye.canvas.style.left : eye.canvas.style.top)).toFixed(1)}px`).join(' '); eye.canvas.style.transform = now; } } eye?.step(performance.now() / 1000); const t = performance.now(); kindle((t - then) / 160); then = t; }; move(); }
+  if (!still) { let was = '', then = 0; const move = (): void => { requestAnimationFrame(move); if (host.style.visibility === 'hidden') return; const { x, y, s, turn } = shift(), now = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)${s === 1 && turn === 0 ? '' : ` rotate(${turn.toFixed(4)}rad) scale(${s.toFixed(4)})`}`; if (now !== was) { if (s !== 1 || turn !== 0) for (const c of sheets) c.style.transformOrigin = middle().map((q) => `${q.toFixed(1)}px`).join(' '); for (const c of sheets) c.style.transform = now; was = now; if (eye !== null) { if (s !== 1 || turn !== 0) eye.canvas.style.transformOrigin = middle().map((q, i) => `${(q - parseFloat(i === 0 ? eye.canvas.style.left : eye.canvas.style.top)).toFixed(1)}px`).join(' '); eye.canvas.style.transform = now; } } eye?.step(performance.now() / 1000); eyes?.step(); const t = performance.now(); kindle((t - then) / 160); then = t; }; move(); }
   /** `rack:` and its number, whatever is in it: it is counted as the containers are, from the stern. */
   /** Where a blow at this rib ends that nothing stops: at the foot of the rib, over her strip. */
   const meets = (rib: number): Place | undefined => { if (F.bays === undefined) return undefined; const { x, y, high } = F.wounds[rib]!; return { x, y: y - high / 2 - ENDS, r: 30 }; };
@@ -218,13 +219,13 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     async tell(what: Told) {
       if (what.lights !== undefined) { want = what.lights; if (still) kindle(1); if (Object.keys(what).length === 1) return; }
       if (what.pulled !== undefined) { pulled = what.pulled; if (Object.keys(what).length === 1) return; }
-      if (what.sees !== undefined) { eye?.sees(what.sees); if (still) eye?.step(performance.now() / 1000); if (Object.keys(what).length === 1) return; }
+      if (what.sees !== undefined) { eye?.sees(what.sees?.all ?? what.sees?.near ?? what.sees?.ships?.[0]?.at ?? null); eyes?.sees(what.sees); if (still) eye?.step(performance.now() / 1000); if (Object.keys(what).length === 1) return; }
       if (what.view !== undefined) { if (dead === 'goes' && view !== null) { const o = shift(), [mx, my] = middle(); left = { x: mx + o.x, y: my + o.y, long: F.w * k * o.s, t: performance.now() / 1000 }; } view = what.view; }
       if (what.parts !== undefined) { const had = new Set(parts.map((q) => q.id)); if (!still && F.bays !== undefined && had.size > 0 && seen()) for (const q of what.parts) if (q.seat !== undefined && q.id !== MAYBE && /* one that an arm carries over is out of sight until it is set in, and has no movement of its own */ !away(q) && !had.has(q.id)) joined.set(q.id, performance.now() / 1000); parts = what.parts; if (joined.size > 0 && closes === 0) closes = requestAnimationFrame(close); } if (what.golden !== undefined) golden = what.golden; if (what.sinks !== undefined) sinks = what.sinks; if (what.racks !== undefined) empties = what.racks;
       for (const [rib, open] of Object.entries(what.wounds ?? {})) wounds[Number(rib)] = open;
       if (what.gapes !== undefined || what.lamps !== undefined) { gapes = what.gapes ?? gapes; lamps = what.lamps ?? lamps; if (view !== null && eases === 0) eases = requestAnimationFrame(ease); if (Object.keys(what).every((q) => q === 'gapes' || q === 'lamps')) return; }
-      if (what.dead !== undefined && what.dead !== dead) { const t = performance.now() / 1000; if (what.dead === 'goes') { died = t; left = null; } else if (dead !== 'goes') { died = -99; left = null; } dead = what.dead; for (const c of sheets) if (c !== glow) dims(c, dead, still); if (eye !== null) dims(eye.canvas, dead, still); }
-      if (what.struck !== undefined) { if (what.struck !== null) blow = { t: performance.now() / 1000, harm: what.struck.harm }; if (Object.keys(what).length === 1) return; }
+      if (what.dead !== undefined && what.dead !== dead) { const t = performance.now() / 1000; if (what.dead === 'goes') { died = t; left = null; } else if (dead !== 'goes') { died = -99; left = null; } dead = what.dead; for (const c of sheets) if (c !== glow) dims(c, dead, still); if (eye !== null) dims(eye.canvas, dead, still); eyes?.dead(dead ?? null); }
+      if (what.struck !== undefined) { if (what.struck !== null) { blow = { t: performance.now() / 1000, harm: what.struck.harm }; eyes?.struck(what.struck.at, what.struck.harm); } if (Object.keys(what).length === 1) return; }
       await anew();
     },
   };

@@ -69,7 +69,7 @@ beforeAll(async () => {
   vi.spyOn(console, "warn").mockImplementation(() => undefined);
   ({ Stage: Made } = await import("../client/fight/stage.ts"));
   ({ makeArms } = await import("../client/fight/arms.ts"));
-});
+}, 60_000);
 afterAll(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 /** The acts the board has asked for, and what stands in the yellow note. */

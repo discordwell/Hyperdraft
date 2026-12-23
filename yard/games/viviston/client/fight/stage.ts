@@ -2,7 +2,7 @@
 // of the rules; what would come of a drag is the fight itself, stepped on a copy.
 
 import type { Arms, Reach, Spot } from "./arms-types.ts";
-import type { Answers, HerBody, Loosens, Told as ToHer } from "../ship.ts";
+import type { Answers, HerBody, Loosens, Sees, Told as ToHer } from "../ship.ts";
 import type { People } from "../peoples.ts";
 import { peopleOf as knownOf } from "../peoples.ts";
 import { Aura } from "./aura.ts";
@@ -385,7 +385,7 @@ export class Stage {
     if (entry.over(this.now)) this.entry = null;
   }
   private outside(id: string, p: Spot): Spot { return id[0] === "a" ? (this.trial ? /* on trial her hands lie on her back, and there they come and go */ { x: p.x - 34 * this.k, y: p.y + 16 * this.k } : { x: p.x, y: this.rib(2).y + 80 * this.k }) : foeOf(this.view as Fight, id) === undefined ? p : { x: p.x, y: -200 * this.z }; }
-  dispose(): void { this.gone = true; this.golds = {}; this.gilds(); cancelAnimationFrame(this.frame); this.arms.dispose(); this.hulls?.dispose(); this.host.replaceChildren(); }
+  dispose(): void { this.gone = true; this.golds = {}; this.gilds(); if (this.eyed !== "") this.o.her.tell({ sees: null }); cancelAnimationFrame(this.frame); this.arms.dispose(); this.hulls?.dispose(); this.host.replaceChildren(); }
   size(w: number, h: number, bar: number, phone: boolean): void {
     this.w = w; this.h = h; this.bar = bar; this.phone = phone;
     this.k = Math.min(w / 1728, h / 934); this.z = this.k * (phone ? 1.42 : 1);
@@ -1652,7 +1652,7 @@ export class Stage {
   private shaken: Animation | undefined;
   /** A weapon is in this rib of hers. `room`: milliseconds of the turn until the next one is. A heavy one holds everything still for a moment, and then the whole picture shakes, she and the ships and the numbers as one (asked for so, 2026-12-23). */
   struck(rib: number, harm: number, room: number): void {
-    const { stop, level } = weighs(harm), k = Math.min(1, room / 1000 / level); this.o.her.tell({ struck: { at: this.rib(rib), harm, room: (k * level) / this.rate } }); this.hurts = { rib, until: this.now + 1.2 }; if (this.o.calm) return;
+    const { stop, level } = weighs(harm), k = Math.min(1, room / 1000 / level); this.o.her.tell({ struck: { at: this.rib(rib), harm, room: (k * level) / this.rate } }); this.happens = { at: () => this.rib(rib), until: this.now + 1.2 }; if (this.o.calm) return;
     // From 10 her free hands are flung out to the side the blow came down on, and swing home: their numbers with them.
     const flung = harm < 10 ? 0 : 55 * Math.min(20, harm) * this.z * k, side = this.rib(rib, true).x < this.rib(2, true).x ? -1 : 1; if (flung > 0) for (const a of (this.view as Fight).arms) { const q = a.on === null ? this.pos.get(a.id) : undefined; if (q !== undefined) { q.vx += side * flung; q.vy -= 0.5 * flung; } }
     if (stop === 0) return;
@@ -1662,6 +1662,7 @@ export class Stage {
     this.shaken = this.host.parentElement?.animate([{ translate: "0 0" }, ...all], { delay: (stop * k * (rams ? 1.7 : 1) * 1000) / this.rate, duration: (rams ? 420 : 220) / this.rate });
   }
   voice(e: Ev): void {
+    const id = e.id; if (this.busy && (e.t === "hurt" || e.t === "break") && id != null && this.pos.has(id)) this.happens = { at: () => this.p(id), until: this.now + 0.9 };
     // What grows on its way to a hand is heard as the hand has it (`grows`).
     if (e.t !== "grow" || !this.owes(e.id ?? "")) this.o.say(e);
     // It has been brought there: now it closes, and what it holds feels that (`clasped`).
@@ -2390,13 +2391,16 @@ export class Stage {
   /** What of her is lit in this picture: for a body that rests its hands the rib and the container themselves say that they are meant, and nothing is drawn over them (asked for so, 2026-12-23). */
   private kindled = new Map<string, number>(); private shone = "";
   private kindles(id: string | undefined, how: number): void { if (id !== undefined && how > 0) this.kindled.set(id, Math.max(this.kindled.get(id) ?? 0, Math.round(how * 20) / 20)); }
-  /** Her eye is on what happens: on what has struck her, else on the hand that is taken up, else on what is pointed at (asked for so, 2026-12-23). */
-  private eyedAt = "";
-  private hurts: { readonly rib: number; readonly until: number } | null = null;
+  /** What her eyes have to look at: what is struck just now, she or a ship, else the hand that is taken up, else what is pointed at; the ships, the one that strikes her next before the others, and while the turn plays in the same order; and whoever comes out of the dark (asked for so, 2026-12-23). */
+  private eyed = "";
+  private happens: { readonly at: () => Spot; readonly until: number } | null = null;
+  private strikers: ReadonlyMap<string, number> = new Map();
   private gazes(): void {
-    if (this.o.her.rests !== true || this.view === null) return; if (this.hurts !== null && this.now > this.hurts.until) this.hurts = null;
-    const id = this.onto ?? this.hot, at = this.hurts !== null ? this.rib(this.hurts.rib) : this.grab !== null ? this.mouse : id !== null && this.pos.has(id) ? this.p(id) : null, key = at === null ? "" : `${Math.round(at.x / 6)} ${Math.round(at.y / 6)}`;
-    if (key !== this.eyedAt) { this.eyedAt = key; this.o.her.tell({ sees: at === null ? null : { x: at.x, y: at.y } }); }
+    const v = this.view; if (this.o.her.rests !== true || v === null) return; if (this.happens !== null && this.now > this.happens.until) this.happens = null;
+    if (this.fate !== null) { const next = new Map<string, number>(); for (const e of this.fate.end.events) if ((e.t === "wound" || e.t === "block") && e.by != null && e.rib != null && !next.has(e.by)) next.set(e.by, e.rib); this.strikers = next; }
+    const id = this.onto ?? this.hot, near = this.happens?.at() ?? (this.grab !== null ? this.mouse : id !== null && this.pos.has(id) ? this.p(id) : null), spot = (p: Spot): Spot => ({ x: Math.round(p.x / 4) * 4, y: Math.round(p.y / 4) * 4 });
+    const sees: Sees = { near: near === null ? null : spot(near), ships: [...this.strikers.keys(), ...v.foes.flatMap((f) => (this.strikers.has(f.id) ? [] : [f.id]))].flatMap((id) => { const rib = this.strikers.get(id); return foeOf(v, id) === undefined ? [] : [{ id, at: spot(this.p(id)), ...(rib === undefined ? {} : { onto: spot(this.rib(rib)) }) }]; }), all: this.entry === null ? null : spot(this.p(this.entry.id)) }, key = JSON.stringify(sees);
+    if (key !== this.eyed) { this.eyed = key; this.o.her.tell({ sees }); }
   }
   private shines(): void { if (this.o.her.rests !== true) return; const all = [...this.kindled].map((q) => q.join(" ")).sort().join(); if (all !== this.shone) { this.shone = all; this.o.her.tell({ lights: Object.fromEntries(this.kindled) }); } this.kindled = new Map(); }
   /** From the place before a rib down to that rib, as a path. */
