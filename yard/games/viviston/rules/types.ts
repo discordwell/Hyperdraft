@@ -212,7 +212,8 @@ export type CardOffer = { readonly id: string; readonly level: 0 | 1; readonly w
 /** What was done with a wreck. */
 export type Fate = "graft" | "eat" | "strip";
 
-export type Wreck = { readonly foe: string; readonly parts: readonly CardOffer[]; fate: Fate | null };
+/** `at`: the cubicle it was stowed in during the fight; none: a hand holds it. */
+export type Wreck = { readonly foe: string; readonly parts: readonly CardOffer[]; fate: Fate | null; readonly at?: number };
 
 export type Goods =
   | { readonly kind: "part"; readonly card: CardOffer }

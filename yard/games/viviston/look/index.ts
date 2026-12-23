@@ -9,7 +9,7 @@ import { FLANK, SITS } from './flank.ts';
 import { atWork } from './gaze.ts';
 import { toolOf } from './grips.ts';
 import { isGreat, isPainted, shipOf, wreckage } from './ships.ts';
-import { splinter } from './splinter.ts';
+import { SHEET, splinter } from './splinter.ts';
 import { wanted } from './wanted.ts';
 
 /** Settles when she can be drawn: what nobody waits for is made after that. */
@@ -33,9 +33,9 @@ export const whale: HerBody = {
     };
   },
   shard(g, n, long, of) {
-    const spars = of !== undefined && shipOf(of, 0)?.glass !== undefined, name = spars ? 'peregrine' : 'splinters', im = pieces.get(name);
+    const spars = of !== undefined && shipOf(of, 0)?.glass !== undefined, name = spars ? SHEET : 'splinters', im = pieces.get(name);
     if (im === undefined) { pieces.set(name, null); void import('./art.ts').then(async (m) => { pieces.set(name, await m.picture(name)); }); } if (im == null) return false;
-    if (spars) { splinter(g, im, n, 1.6 * long); return true; }
+    if (spars) { /* where it breaks its own long ones fly already (parting.ts) */ if (n < 4) splinter(g, im, n, 1.25 * long); return true; }
     const [x, y, w, h] = SPLINTERS[n % SPLINTERS.length]!, k = long / w; g.drawImage(im, x, y, w, h, (-w * k) / 2, (-h * k) / 2, w * k, h * k); return true;
   },
   loosens(of, phone, won) {

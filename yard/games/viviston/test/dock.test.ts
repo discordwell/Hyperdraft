@@ -156,5 +156,7 @@ describe("where her containers stand at a dock", () => {
   it("two arms that have nothing to do never work across one another", () => {
     const hold = { all: 16, parts: 0, containers: 7 }, berths = berthsOf(hold), bay = (n: number): number => Math.floor(n / 4);
     for (let i = 0; i < 40; i++) { const a = idles(hold, berths, i)!, b = idles(hold, berths.map((n, box) => (box === a.box ? a.to : n)), i + 1, [a]); if (b !== null) expect([a.from, a.to].map(bay)).not.toEqual(expect.arrayContaining([bay(b.from)])); }
+    // Each stays in the bay of its own crane as long as there is room.
+    for (let i = 0; i < 40; i++) { const it = idles(hold, berths, i)!; expect(bay(it.to)).toBe(bay(it.from)); }
   });
 });

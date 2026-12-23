@@ -188,7 +188,7 @@ function useCrew({ box, model: { obs } }: Props, page: Port | null, stand: Stand
   const layer = <div ref={host} className="lk-crew" style={{ width: innerWidth, height: innerHeight, transform: `scale(${1 / box.scale}) translate(${-box.offset.x}px, ${-box.offset.y}px)` }} />;
   return { layer, owed, lifted, away, empty };
 }
-/** Before anything is chosen two of her arms simply work: each lifts a container out of its cubicle and over into a free one of the next bay, where it stays. No number changes, and they stop when the pointer comes to something that can be taken (asked for so, 2026-12-23). */
+/** Before anything is chosen two of her arms simply work: each lifts a container out of its cubicle and over into a free one of the same bay, where it stays. No number changes, and they stop when the pointer comes to something that can be taken (asked for so, 2026-12-23). */
 const WORK = { first: [900, 1700], next: 700, looks: 400 } as const;
 function useWork(crew: RefObject<Crew | null>, obs: Observation | null, stands: (box: number, at: number) => void, hides: (id: string, is: boolean) => void): void {
   const { all, parts, containers } = obs === null ? { all: 0, parts: 0, containers: 0 } : holdOf(obs);
