@@ -419,9 +419,9 @@ const ONE: { readonly [K in One]: Patch } = {
   // Too many in one place: bodies squeezed past each other.
   room: fx(540, -11.5, (s) => { s.glup(0, 150, 0.17, 0.9); s.glup(0.11, 205, 0.15, 0.8); s.burst({ at: 0.02, dur: 0.2, type: "bandpass", freq: 420, to: 900, q: 7, attack: 0.05, peak: 0.9 }); }),
   "eat.big": fx(760, -12.5, (s) => { for (const [i, at] of [0, 0.13, 0.25].entries()) s.bite(at, 0.08, 0.9 - i * 0.1); s.glup(0.31, 128, 0.27, 1.5); s.bubbles(0.52, 0.12, 3, 420, 800, 0.35); }),
-  "vent.small": fx(620, -6, (s) => { s.rush(0, 0.46, 320, 1900, 1, 0.3, 0.7); s.boom(0, 84, 0.3, 0.6); s.bubbles(0.05, 0.36, 9, 260, 900, 0.4); }),
+  "vent.small": fx(620, -10, (s) => { s.rush(0, 0.46, 320, 1900, 1, 0.3, 0.7); s.boom(0, 84, 0.3, 0.6); s.bubbles(0.05, 0.36, 9, 260, 900, 0.4); }),
   // The chimney opens: a roar with a boil in it.
-  "vent.big": fx(1300, 0.5, (s) => { s.press(0.04, 0.8, 0.6); s.boom(0, 56, 0.7, 1); s.rush(0, 1.05, 210, 1500, 1.1, 0.22, 0.6); s.burst({ at: 0.03, dur: 0.8, type: "highpass", freq: 2400, attack: 0.12, peak: 0.22 }); s.bubbles(0.06, 0.85, 26, 170, 800, 0.6); }, 2, 0.5, 0.7),
+  "vent.big": fx(1300, -5.5, (s) => { s.press(0.04, 0.8, 0.6); s.boom(0, 56, 0.7, 1); s.rush(0, 1.05, 210, 1500, 1.1, 0.22, 0.6); s.burst({ at: 0.03, dur: 0.8, type: "highpass", freq: 2400, attack: 0.12, peak: 0.22 }); s.bubbles(0.06, 0.85, 26, 170, 800, 0.6); }, 2, 0.5, 0.7),
   "hit.heavy": fx(520, 1.5, (s) => { blow(s, 78, 0.34); s.shell(0, 240, 0.12, 0.45); }),
   // The sting does its work: three throbs, each weaker and lower.
   stung: fx(560, -1.5, (s) => { for (let i = 0; i < 3; i++) { const at = i * 0.115; s.chain(s.osc("sawtooth", 330 * 0.9 ** i, at, 0.1), s.filter("bandpass", 950 * 0.85 ** i, 2.2), s.env(at, 0.004, 0.13, 0.9 - i * 0.22)); s.boom(at, 120, 0.09, 0.4 - i * 0.1); } }),
@@ -487,7 +487,7 @@ const ONE: { readonly [K in One]: Patch } = {
   // What it lands with, over the hit itself: teeth, a wet slap, and what boils off.
   "works.snap": fx(320, -7, (s) => { s.shell(0, 980, 0.035, 0.7); s.bite(0.004, 0.09, 0.8); }),
   "works.slap": fx(260, -2, (s) => { s.burst({ at: 0, dur: 0.07, type: "bandpass", freq: 900, to: 260, q: 0.9, attack: 0.001, peak: 1 }); s.boom(0, 120, 0.13, 0.7); s.grains({ at: 0.02, span: 0.12, count: 14, dur: [0.004, 0.014], freq: [500, 1900], q: 3, db: [-14, -3] }); }),
-  "works.hiss": fx(620, -11, (s) => { s.burst({ at: 0, dur: 0.5, type: "highpass", freq: 3400, attack: 0.012, peak: 0.45 }); s.bubbles(0.02, 0.42, 14, 320, 900, 0.5); }),
+  "works.hiss": fx(620, -8.5, (s) => { s.boom(0, 150, 0.1, 0.6); s.burst({ at: 0, dur: 0.5, type: "highpass", freq: 3400, attack: 0.003, peak: 0.45 }); s.bubbles(0.02, 0.42, 14, 320, 900, 0.5); }),
   "hunt.eats": fx(880, -10, (s) => { s.voice(0, 0.4, 66, 58, 0.5, 7, 0.3); s.bite(0.02, 0.13, 0.6); s.glup(0.14, 92, 0.24, 1.5); s.glup(0.36, 78, 0.26, 1.2); }),
   "hunt.grows": fx(1020, -10, (s) => { s.voice(0, 0.75, D2, D2 * 1.5, 1.1, 8, 0.7); s.voice(0, 0.75, D2 * 1.06, D2 * 1.6, 0.7, 6, 0.75); s.rush(0, 0.7, 180, 520, 0.5, 0.8); }, 2),
   // More of them: dark flicks closing in.
@@ -689,22 +689,22 @@ const HAND: { readonly [K in Hand]: Patch } = {
 // through it: it is noticed as the water is, and only after a while.
 const MURMUR: { readonly [K in Murmur]: Patch } = {
   // A cleaner shrimp picks at a tooth: its claws, dry and tiny, a few at a time and never in step.
-  "place.picks": fx(900, -23, (s) => { for (let i = 0, at = 0; i < 7; i++) { s.shell(at, s.between(1050, 1600), 0.018, s.between(0.4, 1)); at += i % 3 === 2 ? s.between(0.14, 0.3) : s.between(0.035, 0.09); } }, 3, 0.7, 0.4),
+  "place.picks": fx(900, -20, (s) => { for (let i = 0, at = 0; i < 7; i++) { s.shell(at, s.between(1050, 1600), 0.018, s.between(0.4, 1)); at += i % 3 === 2 ? s.between(0.14, 0.3) : s.between(0.035, 0.09); } }, 3, 0.7, 0.4),
   // A wrasse takes something off a tooth, twice, and turns.
-  "place.nips": fx(620, -22, (s) => { s.shell(0, s.vary(760, 0.08), 0.035, 0.8); s.bite(0.01, 0.035, 0.5); s.shell(s.between(0.13, 0.2), s.vary(690, 0.08), 0.035, 0.6); s.rush(0.26, 0.2, 900, 2100, 0.35, 0.4, 1.2); }, 3, 0.6, 0.4),
+  "place.nips": fx(620, -18, (s) => { s.shell(0, s.vary(760, 0.08), 0.035, 0.8); s.bite(0.01, 0.035, 0.5); s.shell(s.between(0.13, 0.2), s.vary(690, 0.08), 0.035, 0.6); s.rush(0.26, 0.2, 900, 2100, 0.35, 0.4, 1.2); }, 3, 0.6, 0.4),
   // The one whose mouth it is breathes: a great deal of water, in and out again.
-  "place.jaw": fx(3900, -23, (s) => { s.rush(0, 1.9, 120, 300, 1, 0.6, 0.7); s.rush(1.8, 2, 280, 95, 0.9, 0.3, 0.7); s.bubbles(2.1, 0.9, 5, 260, 620, 0.12); }, 2, 0.6, 0.8),
-  "place.bubbles": fx(1300, -23, (s) => { for (let i = 0, at = 0, f = s.between(330, 420); i < 5; i++) { s.drop(at, f, s.between(0.05, 0.08), 0.9 - i * 0.13, 1.4); at += s.between(0.08, 0.26); f *= s.between(1.08, 1.26); } }, 3, 0.8, 0.7),
+  "place.jaw": fx(3900, -21, (s) => { s.rush(0, 1.9, 120, 300, 1, 0.6, 0.7); s.rush(1.8, 2, 280, 95, 0.9, 0.3, 0.7); s.bubbles(2.1, 0.9, 5, 260, 620, 0.12); }, 2, 0.6, 0.8),
+  "place.bubbles": fx(1300, -16, (s) => { for (let i = 0, at = 0, f = s.between(560, 680); i < 5; i++) { s.drop(at, f, s.between(0.05, 0.08), 0.9 - i * 0.13, 1.4); at += s.between(0.08, 0.26); f *= s.between(1.08, 1.26); } }, 3, 0.8, 0.7),
   // She breathes out in her sleep or nearly, and one bubble goes up.
-  "place.sleeps": fx(2300, -23, (s) => { s.rush(0, 0.9, 260, 520, 0.6, 0.6, 0.8); s.rush(0.95, 1.1, 480, 190, 0.9, 0.25, 0.8); s.drop(1.5, s.between(300, 360), 0.09, 0.4, 1.4); }, 3, 0.6, 0.6),
+  "place.sleeps": fx(2300, -22, (s) => { s.rush(0, 0.9, 260, 520, 0.6, 0.6, 0.8); s.rush(0.95, 1.1, 480, 190, 0.9, 0.25, 0.8); s.drop(1.5, s.between(300, 360), 0.09, 0.4, 1.4); }, 3, 0.6, 0.6),
   // A hoop of the yard swings on its cord and touches the next.
-  "place.hoop": fx(700, -23, (s) => { s.shell(0, s.vary(330, 0.05), 0.09, 0.8); s.shell(s.between(0.16, 0.24), s.vary(415, 0.05), 0.07, 0.35); s.rush(0, 0.4, 380, 800, 0.2, 0.5); }, 3, 0.7, 0.5),
+  "place.hoop": fx(700, -17, (s) => { s.shell(0, s.vary(330, 0.05), 0.09, 0.8); s.shell(s.between(0.16, 0.24), s.vary(415, 0.05), 0.07, 0.35); s.rush(0, 0.4, 380, 800, 0.2, 0.5); }, 3, 0.7, 0.5),
   // Something in the hoard slips a little and lies still: shell on shell, and a coin after it.
-  "place.settles": fx(1100, -22, (s) => { s.shell(0, s.vary(520, 0.1), 0.06, 0.8); s.shell(s.between(0.09, 0.15), s.vary(870, 0.1), 0.05, 0.5); s.glass(s.between(0.24, 0.34), s.vary(1470, 0.05), 0.22, 0.3); s.grains({ at: 0.05, span: 0.5, count: 16, dur: [0.004, 0.012], freq: [900, 2600], q: 4, db: [-18, -8] }); }, 3, 0.7, 0.5),
+  "place.settles": fx(1100, -20, (s) => { s.shell(0, s.vary(520, 0.1), 0.06, 0.8); s.shell(s.between(0.09, 0.15), s.vary(870, 0.1), 0.05, 0.5); s.glass(s.between(0.24, 0.34), s.vary(1470, 0.05), 0.22, 0.3); s.grains({ at: 0.05, span: 0.5, count: 16, dur: [0.004, 0.012], freq: [900, 2600], q: 4, db: [-18, -8] }); }, 3, 0.7, 0.5),
   // The old one shifts on his doorstep: suckers let go one after another.
-  "place.old": fx(1500, -23, (s) => { s.rush(0, 1.2, 150, 260, 0.8, 0.5, 0.8); for (let i = 0; i < 4; i++) s.drop(0.25 + i * s.between(0.07, 0.12), s.vary(210 + 28 * i, 0.06), 0.06, 0.45 - i * 0.07, 1.3); }, 3, 0.6, 0.6),
+  "place.old": fx(1500, -19, (s) => { s.rush(0, 1.2, 150, 260, 0.8, 0.5, 0.8); for (let i = 0; i < 4; i++) s.drop(0.25 + i * s.between(0.07, 0.12), s.vary(210 + 28 * i, 0.06), 0.06, 0.45 - i * 0.07, 1.3); }, 3, 0.6, 0.6),
   // Very far off, one of the great ones calls, and is not answered.
-  "place.whale": fx(5200, -24, (s) => { s.call(0, 2.6, [[0, 165], [0.35, 196], [1, 110]], 0.8); s.call(2.3, 2, [[0, 131], [0.5, 123], [1, 87]], 0.45); }, 3, 1.2, 1.6),
+  "place.whale": fx(5200, -17, (s) => { s.call(0, 2.6, [[0, 165], [0.35, 196], [1, 110]], 0.8); s.call(2.3, 2, [[0, 131], [0.5, 123], [1, 87]], 0.45); }, 3, 1.2, 1.6),
 };
 
 export const PATCHES = {
