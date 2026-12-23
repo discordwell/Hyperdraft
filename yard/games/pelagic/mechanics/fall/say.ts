@@ -437,7 +437,7 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.squeezes:
       return `the arms that hold you squeeze: ${n} health`;
     case FALL_EV.slips:
-      return `you slip out of ${n === 1 ? "his arm" : `all ${numberWord(n)} of his arms`}, and his eighth arm comes out`;
+      return `you slip out of ${n === 1 ? "his arm" : n === 2 ? "both his arms" : `all ${numberWord(n)} arms`}, and his eighth arm comes out`;
     case FALL_EV.wakes:
       return n > es.enc.turn ? `the hunter wakes, and strikes from turn ${n}` : "the hunter wakes";
     case FALL_EV.sword:
