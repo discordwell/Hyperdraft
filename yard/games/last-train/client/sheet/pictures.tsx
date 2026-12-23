@@ -148,7 +148,15 @@ const WRECK: Picture = [
   P("M-38 5Q-36 -8 -26 -9Q-18 -14 -10 -5Q0 -4 6 5Z", INK.slate),
   at(28, -3, 1, [O(0, 0, 8, INK.steel), P("M0 -8V8M-8 0H8", NONE, 1.8), O(0, 0, 2.2, INK.bone, 1.6)]),
 ];
-/** The station: its board over a bench on the platform, two horns on it as on her card. */
+/** The railway's bull, as its logo has him (art/marks/cowtrain.svg) without the wind behind him: the station's board on its platform wears the same. */
+const HEAD = "M15 20Q30 36 49 29Q67 22 86 29Q99 33 119 14Q119 43 91 49L77 90Q70 108 43 103Q22 100 28 82L40 49Q16 49 15 20Z";
+const BULL: Picture = [
+  P(HEAD, INK.plum, 14),
+  F(HEAD, INK.white),
+  F("M41 81Q36 93 51 93Q69 93 69 81Q69 73 56 73Q44 73 41 81Z", INK.plum),
+  F("M45 83A4 4 0 1 1 53 83A4 4 0 1 1 45 83ZM57 83A4 4 0 1 1 65 83A4 4 0 1 1 57 83Z", INK.white),
+];
+/** The station: its board over a bench on the platform, the bull on it. */
 const STATION: Picture = [
   S("M-23 -28V-6M23 -28V-6", INK.slate, 3.4, 2.2),
   P("M-36 -8H36V0H-36Z", INK.bone),
@@ -156,12 +164,9 @@ const STATION: Picture = [
   P("M-17 -18H17V-13H-17Z", INK.steel, 2.2),
   P("M-16 -25H16V-21H-16Z", INK.steel, 2),
   P("M-36 -66H36V-29H-36Z", INK.white, 2.8),
-  F("M-34.6 -60H34.6V-35H-34.6Z", INK.raspberry),
-  P("M-34.6 -60H34.6M-34.6 -35H34.6", NONE, 1.8),
-  at(-16.6, -62, 0.13, [
-    P("M122 196C62 196 26 160 32 112C36 82 54 56 86 40C74 70 76 100 90 120C98 134 108 142 126 146Z", INK.white, 15),
-    P("M132 196C196 196 236 150 226 92C221 58 200 26 160 2C178 44 178 84 162 112C152 130 142 140 126 146Z", INK.white, 15),
-  ]),
+  F("M-34.6 -61H34.6V-34H-34.6Z", INK.raspberry),
+  P("M-34.6 -61H34.6M-34.6 -34H34.6", NONE, 1.8),
+  at(-20.8, -66, 0.31, BULL),
 ];
 /** The Cash Cow's store: her awning, her counter, her bell. */
 const SHOP: Picture = [
