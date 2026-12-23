@@ -6,10 +6,12 @@
 // is told by its own cue or by what changes on the page, so the press that makes it is not heard beside it.
 
 import type { PageKind, SoundAsk, Touch, Touched } from "../../../packages/shell/src/game.ts";
-import type { Hand, LoomSound, Murmur, One } from "./cues.ts";
+import type { Hand, LoomSound, Murmur, One, PelagicSound, Rung } from "./cues.ts";
+import { rungOf } from "./cues.ts";
 
-type Ask = SoundAsk & { readonly sound: Hand | LoomSound | Murmur | One };
-const ask = (sound: Hand | LoomSound | Murmur | One, more: Omit<SoundAsk, "sound"> = {}): Ask => ({ sound, ...more });
+type Heard = Hand | LoomSound | Murmur | One | Extract<PelagicSound, `mana.${string}`>;
+type Ask = SoundAsk & { readonly sound: Heard };
+const ask = (sound: Heard, more: Omit<SoundAsk, "sound"> = {}): Ask => ({ sound, ...more });
 
 /** What a page holds beside its kind: what is open over it and what of the turn is set. client/audio.ts reads it off the model. */
 export type Held = {
@@ -50,6 +52,8 @@ const SMALL = ask("ui.press");
 /** What she is offered, as it comes to its place in the water, each after the first a little higher; and as it lands where it went (client/offered.tsx `landed`). */
 const LANDS: readonly (readonly [RegExp, (id: string) => Ask])[] = [
   [/^shows:/, (id) => ask("ui.put", { rate: 1.3 + 0.14 * Number(id.slice(6)), gain: -5 })],
+  // As her turn comes round six may fall within a quarter of a second, among the cards she draws: the scale mana has, a little under it.
+  [/^drips:/, (id) => ask(rungOf("mana", Math.min(9, Number(id.slice(6))) as Rung) as Heard, { gain: -4 })],
   [/^lands:(hand|pool)$/, () => ask("ui.put", { rate: 1.12 })],
   [/^lands:/, () => ask("ui.back", { rate: 0.8, gain: -3 })],
 ];

@@ -51,6 +51,8 @@ const STAR = "M12 2V22M20.7 7L3.3 17M20.7 17L3.3 7";
 export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly title: string }>> = {
   // ---- the run bar and the piles ----
   health: { svg: inked(HEART, INK.health), title: "Health" },
+  // A foe's, where it stands off his plate: never the ink of Wren's (digon.tsx).
+  "foe-health": { svg: inked(HEART, INK.rose), title: "Its health" },
   // A coin of gold with a square hole.
   gold: { svg: `<path d="M12 2.2a9.8 9.8 0 1 0 0.01 0ZM9.6 9.6V14.4H14.4V9.6Z" fill="${INK.gold}" fill-rule="evenodd" stroke="${INK.key}" stroke-width="1.4"/>` + line("M6.4 7.6A7 7 0 0 1 9 5.2", 1.4, INK.paper), title: "Gold" },
   // A lump of ore in its metal's ink where a page names its metal (bar.tsx `OreCount`, through `--ore-fill` and
@@ -82,6 +84,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   snap: { svg: line("M20.4 8.4C16 3 7 4 5.4 10.8", 2.2) + line("M2.8 8.2L5.4 11.4L8.6 9", 2.2) + keyed("M4.8 19.2L7.2 15.6L9.6 19.2L12 15.6L14.4 19.2L16.8 15.6L19.2 19.2", INK.hit, 2.2), title: "Snaps back" },
   // A horn: the call that brings more in (packet section 8).
   arrive: { svg: miniature(implement("horn")), title: "Arrives" },
+  // Who sleeps in the rock by the seam (2026-12-23, a first-time player: he and one who comes this turn wore one sign and one number, "only hover tells them apart").
+  asleep: { svg: line("M2.4 9.6H12.6L2.4 21.6H12.6", 2.8, INK.rime) + line("M14.4 2.4H21.6L14.4 10.8H21.6", 2.4, INK.rime), title: "Asleep" },
   flee: { svg: block(15.6, 3.6, 7.2, 16.8, INK.unread) + line("M13.2 12H2.4M6.6 7.8L2.4 12L6.6 16.2", 2.2), title: "Flees" },
   act: { svg: inked("M12 1.2L14.4 9.6L22.8 12L14.4 14.4L12 22.8L9.6 14.4L1.2 12L9.6 9.6Z", INK.paperDim), title: "Acts" },
   // A foe just in (core rule 54): come in, and waiting out the foes' turn: an arrow to a slab with a pause on it (T7 r6
@@ -107,6 +111,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   lit: { svg: miniature(construction("lamp")), title: "Lit" },
   // A broad unlit core and cold rim stay visible on all three plates.
   dark: { svg: flat(9,11,6,11,INK.ice) + flat(5,1,14,14,INK.rime) + flat(8,4,8,8,INK.panel), title: "In the dark" },
+  // The wall of three stones that Guard is, and a blow through it (2026-12-23).
+  "past-guard": { svg: guard() + line("M1.8 12H20.4M14.4 6L21 12L14.4 18", 3, INK.hit), title: "Past guard" },
   // A round moon, never a square one (packet section 7), with a night thing's bite out of it.
   night: { svg: `<path d="M12 2.4a9.6 9.6 0 1 0 8.6 13.8a6.6 6.6 0 1 1 -4.4 -12.8A9.6 9.6 0 0 0 12 2.4Z" fill="${INK.rime}" stroke="${INK.key}" stroke-width="1.4"/>`, title: "Night thing" },
   // The dark drawing in: a wedge from each side, and what light is left between them. The wedges are the strike's rose: in

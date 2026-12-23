@@ -115,11 +115,15 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   "crossed-spines": [[{ floor: ["rockfish", "goatfish"], food: 4 }, (w) => w.end([["rockfish", "e"], ["goatfish", "e"]]), { dealt: 2 }]],
 
   // ---- fire
-  // As your turn ends, Vent the whole fall. (Those told to eat have eaten by then.)
+  // As your turn ends, Vent the food that fell this turn. (Those told to eat have eaten by then; a squid sunk by Nip leaves 3.)
   kettle: [
-    [{ food: 4 }, (w) => w.end(), { dealt: 4 * 3, food: 0 }],
-    [{ floor: ["rockfish"], food: 3 }, (w) => w.end([["rockfish", "e"]]), { dealt: 3, food: 0, floor: ["rockfish 4/4"] }],
-    [{}, (w) => w.end(), { dealt: 0 }],
+    [{ hand: ["scraps"], food: 4 }, (w) => w.cast("scraps").end(), { dealt: 2 * 3, food: 4 }],
+    [{ hand: ["nip"], kin: ["kin-squid-1"] }, (w) => w.cast("nip", { at: "kin-squid-1" }).end(), { dealt: 3 * 3, food: 0 }],
+    [{ hand: ["scraps"], floor: ["rockfish"], food: 1 }, (w) => w.cast("scraps").end([["rockfish", "e"]]), { dealt: 3, food: 0, floor: ["rockfish 4/4"] }],
+    // What falls in the hunter's turn lies there for her next.
+    [{ floor: ["goatfish"] }, (w) => w.end([["goatfish", "g>h"]]).end(), { dealt: 0, food: 2 }],
+    // Regression (the searching bot at Carmine, 2026-12-23): it burned the 20 food his fight begins with, he rose on turn 2 and she had no floor.
+    [{ hunt: "boss-3", first: "dealt" }, (w) => w.end(), { also: (w) => expect(w.es.enc.enemies.map((e) => e.maxHp - e.hp).concat(w.food)).toEqual([0, 0, 0, 20]) }],
   ],
   // As your turn ends, drop 1 food for each mana you leave unspent.
   "cracked-jar": [[{ hand: ["scraps"] }, (w) => w.cast("scraps").end(), { food: 2 + 19 }]],

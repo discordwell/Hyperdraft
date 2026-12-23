@@ -23,7 +23,7 @@ const open = (x: FoeCtx): void => {
 const shutBy = ({ es, me }: FoeCtx) => (es.enc.phase === "player" && me.own?.["turn"] === es.enc.turn ? me.own["first"] : undefined);
 
 export const shell: Foe = {
-  says: (hard) => `Of the cards you lay, only the first to strike it each Work gets in. Every other breaks a ring, and each ring adds ${RING[hard ? 1 : 0]} to its blow.`,
+  says: (hard) => `Only the first card laid to strike it each Work gets in. Every other breaks a ring: ${RING[hard ? 1 : 0]} off its blow.`,
   more: [
     "That card gets in with all its hits, however often it fires, and also if a hit only strikes off its Guard. It shuts the shell until the foes act.",
     "A thing that stands from an earlier Work strikes it freely until the shell is shut, and never shuts it. So does a card that strikes from your hand.",

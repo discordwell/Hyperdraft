@@ -98,7 +98,7 @@ describe("the order of what is heard", () => {
 });
 
 describe("a blow", () => {
-  const CONTACTS = [...BLOWS.filter((id) => !["hunt.winds", "hunt.comes", "strike.goes"].includes(id)), "hit.0", "hit.heavy", "guard.dies", "stung", "works.snap", "works.slap", "end.blow"] as const satisfies readonly PelagicSound[];
+  const CONTACTS = [...BLOWS.filter((id) => !["hunt.winds", "hunt.comes", "strike.goes"].includes(id)), "hit.0", "hit.heavy", "guard.dies", "stung", "works.snap", "works.slap", "works.hiss", "end.blow"] as const satisfies readonly PelagicSound[];
 
   // The shell starts a sound 25 ms after its cue at the latest, and the picture's contact is held for longer than that.
   test("begins with its contact", async () => {
@@ -122,6 +122,8 @@ describe("a blow", () => {
         expect(both - (await asked(comes)), `${how}, ${n}`).toBeGreaterThan(2);
       }
     }
+    // Food goes up in its jet, and is felt where that gets to: 3 for each.
+    for (const [id, n] of [["vent.small", 3], ["vent.small", 6], ["vent.big", 9], ["vent.big", 15]] as const) expect(await asked(heardOf("vents", n, true)!) - (await strength(id)), `${id}, ${n}`).toBeGreaterThan(1);
   });
 
   test("that is bigger is heavier: more of it below 200 Hz, and longer", async () => {
