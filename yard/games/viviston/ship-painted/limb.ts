@@ -8,11 +8,14 @@ import { LIGHT, NOISE } from "./light.ts";
 import { Band } from "./signs.ts";
 import { pace } from "../ship/watch.ts";
 
-export const HANDS = ["plain", "claw", "clamp", "maw", "hook", "seam", "sling", "tongue", "coil", "net", "small", "fist", "eye", "gun", "shield", "jaw"] as const;
-/** What a part looks like in the ship says which hand it has here. The hands are the ones that were painted first (asked for so, 2026-12-23), all but the trumpet: for that stands the net. */
+export const HANDS = ["plain", "maw", "seam", "tongue", "coil", "net", "small", "fist", "eye"] as const;
+/**
+ * Her hands are hands (asked for so, 2026-12-23): no cannon, pincer, trumpet, talon or iron clamp at the end of an arm of hers. What a part looks like in the
+ * ship says which hand it has here. The other changes a hand can have are being painted; until they come one of these stands for them.
+ */
 const NEAREST: Readonly<Record<string, (typeof HANDS)[number]>> = {
-  arm: "plain", tendril: "coil", longarm: "coil", cable: "coil", mast: "hook", spine: "claw", horn: "claw", rib: "clamp", sail: "net", fan: "net", lung: "net", furnace: "net", bell: "net", gland: "tongue", heart: "tongue",
-  nerve: "seam", surgeonsarm: "seam", plate: "shield", battery: "gun", engine: "fist", container: "fist", lamp: "eye",
+  arm: "plain", tendril: "coil", spine: "coil", mast: "coil", longarm: "coil", cable: "coil", hook: "coil", sail: "net", fan: "net", lung: "net", furnace: "net", bell: "net", sling: "net", gland: "tongue", heart: "tongue",
+  nerve: "seam", surgeonsarm: "seam", claw: "seam", jaw: "small", plate: "fist", shield: "fist", rib: "fist", clamp: "fist", battery: "fist", gun: "fist", engine: "fist", horn: "fist", container: "fist", lamp: "eye",
 };
 const handOf = (looks: string): string => { const k = (HANDS as readonly string[]).includes(looks) ? looks : NEAREST[looks] ?? "plain"; return pictures.includes(`hand/${k}-open`) ? k : "plain"; };
 const POINTS = 28;
