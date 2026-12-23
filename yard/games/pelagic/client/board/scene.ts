@@ -1549,6 +1549,8 @@ export class Scene {
         this.after(at(0.36), () => {
           hold.let = true;
           hold.opened = this.clock;
+          // At once: the jelly she had and the one that is off are one.
+          hold.turn = Math.max(hold.turn, 0.52);
           if (!this.calm) hold.jelly = { at: this.clock, from: lapOf(this, a) };
           a.play = { strike: 0.9 };
           a.swell = 0.24;
