@@ -26,7 +26,6 @@ import { Hand } from "../../../packages/shell/src/ui/hand/Hand.tsx";
 import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { useHandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import type { HandCard } from "../../../packages/shell/src/ui/hand/plays.ts";
-import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
@@ -51,7 +50,7 @@ import type { ComesRow, Held as HeldOver, Rest } from "./ahead.tsx";
 import type { PlayAhead } from "../mechanics/train/forecast.ts";
 import { BurntAfter, CHIP_W, CarriageWork, Comes, CowsMark, FoeBadge, GoneMark, NextTurn, NowBlock, NowHit, PlainFire, SIGHT, Sight, WorkLines, badgeRect, badgeWide, burntLine, chipsAt, comesOf, comesPlace, countAfter, cowsLine, goneAt, goneLine, neverActs, shownAhead, sightX, workLine, workOf } from "./ahead.tsx";
 import { aspectOf, hasOwnCar } from "./art.tsx";
-import { BAR_LAYER, DAYS, FITTING } from "./chart.tsx";
+import { BAR_LAYER, DAYS, FittingsHeld } from "./chart.tsx";
 import { over as sceneOver } from "./pages.tsx";
 import type { LeverPlace } from "./layout.tsx";
 import { EDGE, HAND_LAY, INTENT, NUMBER, captionRoom, crateRect, firstClear, intentRect, leverPlace, leverRect, leverRim, meets, undoPlace } from "./layout.tsx";
@@ -205,16 +204,8 @@ function ChoicePrompt(props: { readonly choice: { readonly choice: string; reado
 
 /** The fittings the run holds, in the run bar: each a small picture that says its name and what it does when pointed at. */
 export function Held(props: { readonly o: Observation }) {
-  if (props.o.run.relics.length === 0) return null;
-  return (
-    <span data-region="relics" className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap" }}>
-      {props.o.run.relics.map((r) => (
-        <ThingHeld key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} size={FITTING} />
-      ))}
-    </span>
-  );
+  return <FittingsHeld things={props.o.run.relics.map((r) => ({ picture: `relic/${r.relic}`, name: r.name, text: r.text }))} />;
 }
-
 
 /**
  * Where the fight stands on the line, behind the run bar's day: the act's place, the day (a row of the chart, one a
@@ -841,7 +832,7 @@ export function Fight(props: Props) {
         right={
           <>
             {/* A line said on the bar takes the room of both, for as long as there is nothing to undo. */}
-            {phone !== null && turn !== null && !onBar && <Details on={details} onToggle={() => send({ kind: "local", msg: { t: "details", on: !details } })} style={{ minHeight: PHONE.tap, padding: "0 8px", fontSize: 13 }} />}
+            {phone !== null && turn !== null && !onBar && <Details on={details} onToggle={() => send({ kind: "local", msg: { t: "details", on: !details } })} style={{ minHeight: PHONE.tap, padding: "0 8px", fontSize: 13, flex: "none" }} />}
             {phone !== null && !(onBar && undos === 0) && <UndoButton style={{ minWidth: PHONE.tap, minHeight: PHONE.tap }} />}
             <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck ${deck}`} control={CONTROL.deck} onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own." }} />
             <Held o={o.inner} />

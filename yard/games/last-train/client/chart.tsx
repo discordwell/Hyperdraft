@@ -305,6 +305,20 @@ export const BAR_LAYER = "calc(var(--z-flight) + 1)";
 /** A fitting's picture on the bar, as tall as the bar lets it stand (early slice, verifier r2: at 24 it read as a dot). */
 export const FITTING = 30;
 
+/** The fittings the run holds, in the bar. When they are too many for it they stand closer, one over the next, and every control beside them keeps its size. */
+export function FittingsHeld(props: { readonly things: readonly Parameters<typeof ThingHeld>[0]["thing"][] }) {
+  if (props.things.length === 0) return null;
+  return (
+    <span data-region="relics" style={{ display: "flex", alignItems: "center", gap: 4, flex: "0 1 auto", minWidth: 0 }}>
+      {props.things.map((thing) => (
+        <span key={thing.picture} style={{ display: "flex", flex: "0 1 auto", minWidth: 0 }}>
+          <ThingHeld thing={thing} size={FITTING} />
+        </span>
+      ))}
+    </span>
+  );
+}
+
 /** On a phone: the room the bar's money, health, deck, Rules and Settings take with their gaps, and each fitting or rider; and the least width her train is drawn in. */
 const BAR_ITEMS = { w: 430, held: TAP + 14 } as const;
 /** The room the day takes there ("10/12"): it stands on a phone's chart where her train has room beside it. */
@@ -345,9 +359,7 @@ export function TrainBar(props: { readonly model: Model; readonly send: Send<Sha
         right={
           <>
             <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck ${deck}`} control={CONTROL.deck} onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own. Each one can be played or laid on a carriage." }} />
-            {o.run.relics.map((r) => (
-              <ThingHeld key={r.relic} thing={heldOf(pageObs(props.model), r)} size={FITTING} />
-            ))}
+            <FittingsHeld things={o.run.relics.map((r) => heldOf(pageObs(props.model), r))} />
             {(pageObs(props.model)?.aboard ?? []).map((r) => (
               <RiderHeld key={r.key} rider={r} />
             ))}
