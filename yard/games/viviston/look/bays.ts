@@ -1,8 +1,9 @@
-// Her open hold: a bay at each of her five ribs, each of two storeys, open to us and to the sky behind her. This is where everything in it stands: containers two high in a storey, one or two beside one another, the lower storey first and then over her back, and every part that joined her in a storey of its own, from wall to wall.
+// Her open hold: a bay beside each of her five ribs, each of two storeys, one above the strip that goes along her middle and one below it, open to us and to the sky behind her. This is where everything in it stands: her containers, side by side, two in the upper storey first, then two in the lower one, then the others on the first, the pieces that her parts leave on her strip, and the machines that bays become when three pieces stand beside them.
 // A blow hits one bay, and a hand takes the top box of one. Another body of her brings its own numbers (`body/make.py`), and nothing that draws or moves a thing in her asks for more than this. All in dots of her picture.
 import type { Spot } from "../client/fight/arms-types.ts";
-import { STACKING } from "../fight/engine.ts";
-import type { Tones } from "./hide.ts";
+import { stacking } from "../fight/engine.ts";
+import { BAYS, SEATS } from "../rules/reckon.ts";
+import type { Colour, Tones } from "./hide.ts";
 
 /** What a thing takes up: its middle, how wide and how high. */
 export type Room = Spot & { readonly wide: number; readonly high: number };
@@ -18,28 +19,36 @@ export type Pane = { readonly outline: readonly (readonly [number, number])[]; r
 export type Painted = {
   /** a file of `art/` */ readonly picture: string; readonly w: number; readonly h: number; readonly across: number; readonly back: readonly (readonly [number, number])[];
   readonly columns: readonly { readonly high: Room; readonly low: Room; readonly wound: Room; readonly belly: number }[]; readonly roots: Roots;
-  readonly hatch: Room; readonly eyes: readonly Pane[]; readonly tones: Tones;
+  readonly hatch: Room; readonly eyes: readonly Pane[]; readonly tones: Tones & { /** her strip, where the pieces stand */ readonly strip: Colour };
 };
-/** The rooms of its two storeys, the lower one first, and the places for containers in each and over her back, in the order they are filled. `closed`: her back goes on over it, and bears what stands there. */
+/** The rooms of its two storeys, the lower one first, and the places for containers in each and over her back, from the floor up. `closed`: her back goes on over it, and bears what stands there. */
 export type Bay = { readonly closed: boolean; readonly belly: number; readonly storeys: readonly [Room, Room]; readonly places: readonly [readonly Place[], readonly Place[], readonly Place[]] };
 /** `at`: by rib, 0 at her bow. `box`: how large a container is in all of them. */
-export type Bays = { readonly at: readonly Bay[]; readonly box: { readonly wide: number; readonly high: number }; readonly roots: Roots };
+export type Bays = { readonly at: readonly Bay[]; readonly box: { readonly wide: number; readonly high: number }; readonly roots: Roots; /** where a piece stands on her strip: from her tail on three beside each bay, then those at her neck */ readonly seats: readonly Room[]; /** and from the strip on towards the end of her tail, for more than those */ readonly stem: readonly Room[] };
 
 /** How much wider a container is than it is high: as it is painted, or, where two stand beside one another, a short one. */
 const LONG = 2.43, SHORT = 1.9;
 /** So many places over her back above each bay. */
 const DECK = 6;
+/** Seats at her neck, before the first bay, and on the stem of her tail. */
+const NECK = 1, STEM = 4;
+/** How much of the height of her strip a piece takes. */
+const STANDS = 0.84;
 /** The line of her back at this place along her. */
 const lineAt = (back: Painted["back"], x: number): number => { const i = Math.max(1, back.findIndex(([at]) => at >= x)), [ax, ay] = back[i - 1]!, [bx, by] = back[i]!; return ay + (by - ay) * Math.max(0, Math.min(1, (x - ax) / (bx - ax))); };
-/** The bays of a body. A container is as large as the smallest place lets so many stand in it. */
+/** The bays of a body. A container is as large as the smallest storey lets two rows of them be. */
 export function baysOf({ columns, roots, across, back }: Pick<Painted, "columns" | "roots" | "across" | "back">): Bays {
   const all = columns.flatMap(({ low, high }) => [low, high]), room = Math.floor(Math.min(...all.map((r) => r.wide)) / across), high = Math.floor(Math.min(...all.map((r) => r.high)) / 2), tall = Math.min(high, Math.floor(room / SHORT)), box = { wide: Math.min(room, Math.round(tall * LONG)), high: tall };
   const at = columns.map(({ low, high, belly }): Bay => {
     const top = high.y - high.high / 2, over = lineAt(back, high.x), closed = over < top - 4;
     const stack = (x: number, from: number, many: number, deck: boolean): readonly Place[] => Array.from({ length: many }, (_, i) => ({ x: x + ((i % across) - (across - 1) / 2) * box.wide, y: from - (Math.floor(i / across) + 0.5) * box.high, ...box, deck }));
-    return { closed, belly, storeys: [low, high], places: [stack(low.x, low.y + low.high / 2, 2 * across, false), stack(high.x, high.y + high.high / 2, 2 * across, false), stack(high.x, closed ? over : top, DECK, true)] };
+    return { closed, belly, storeys: [low, high], places: [stack(low.x, low.y + low.high / 2, 2, false), stack(high.x, high.y + high.high / 2, across * Math.floor(high.high / box.high), false), stack(high.x, closed ? over : top, DECK, true)] };
   });
-  return { at, box, roots };
+  // Between the feet of two ribs, where her wounds open, as many seats as fit; nothing ever stands on such a foot.
+  const feet = columns.map((c) => c.wound).toReversed(), [first, next] = feet as [Room, Room], wide = (next.x - first.x - first.wide) / SEATS;
+  const seat = (left: number, y: number, high: number): Room => ({ x: left + wide / 2, y, wide, high: STANDS * high });
+  const beside = feet.flatMap((f, i) => { const from = f.x + f.wide / 2, to = feet[i + 1] === undefined ? from + SEATS * wide : feet[i + 1]!.x - feet[i + 1]!.wide / 2; return Array.from({ length: SEATS + (feet[i + 1] === undefined ? NECK : 0) }, (_, n) => seat(from + ((to - from) / SEATS) * n, f.y, f.high)); });
+  return { at, box, roots, seats: beside, stem: Array.from({ length: STEM }, (_, n) => seat(first.x - first.wide / 2 - (n + 1) * wide, first.y, first.high)) };
 }
 
 /** How far beside the first a second arm on the same rib grows. */
@@ -65,23 +74,22 @@ export const uprightAt = ({ roots }: Bays, x: number): Spot => { const u = neare
 /** What is held before a rib hangs before the open bay beside it, over its floor, and her wound at the foot of the rib stays free (asked for so, 2026-12-23). */
 export const frontOf = ({ at: bays }: Bays, rib: number): Spot => { const [, high] = bays[rib]!.storeys; return { x: high.x, y: high.y + 0.14 * high.high }; };
 
-/** In which bay the container of this rack stands: as they are stacked for a fight. */
-export const bayOf = (rack: number): number => STACKING[rack % STACKING.length]!;
-/** The berths of the parts: the lower storeys first, from the middle out, then the upper ones. From the eleventh on two share a storey (asked for so, 2026-12-23). */
-const FIRST = [2, 0, 4, 1, 3] as const, STOREYS = 2 * FIRST.length;
-const storeyOf = (berth: number): number => berth % STOREYS;
-const at = (storey: number): { readonly bay: number; readonly up: 0 | 1 } => ({ bay: FIRST[storey % FIRST.length]!, up: storey < FIRST.length ? 0 : 1 });
-/** Where the part with this berth stands, among all that are taken: with whom it shares a storey, side by side. */
-export function roomIn(bays: Bays, berth: number, berths: readonly number[]): Room {
-  const with_ = [...new Set([...berths, berth])].filter((b) => storeyOf(b) === storeyOf(berth)).sort((a, b) => a - b), { bay, up } = at(storeyOf(berth)), all = bays.at[bay]!.storeys[up], wide = all.wide / with_.length;
-  return { ...all, wide, x: all.x + (with_.indexOf(berth) - (with_.length - 1) / 2) * wide };
-}
-/** Where each of these racks' containers stands. No part is moved for them: they stand in the storeys that are left and then over her back. Whatever is taken away, the others stand on the floor or on one another; one that is away (`gone`) has the place it left. */
-export function standsIn(bays: Bays, racks: readonly number[], { gone = new Set(), berths = [] }: { readonly gone?: ReadonlySet<number>; readonly berths?: readonly number[] } = {}): ReadonlyMap<number, Place> {
-  const here = racks.filter((r) => !gone.has(r)), full = new Set(berths.map(storeyOf).map((s) => { const { bay, up } = at(s); return `${bay} ${up}`; }));
-  const left = bays.at.map(({ places: [low, high, deck] }, i) => [...(full.has(`${i} 0`) ? [] : low), ...(full.has(`${i} 1`) ? [] : high), ...deck]);
-  return new Map(racks.map((rack) => {
-    const i = bayOf(rack), all = left[i]!, up = here.filter((r) => r < rack && bayOf(r) === i).length, last = all.at(-1)!, more = up - all.length + 1;
-    return [rack, all[up] ?? { ...last, y: last.y - more * last.high }] as const;
+/** Where the piece of the `n`-th part stands on her strip, 0 at her tail. The first that finds no seat stands on the stem of her tail, and those after it further out. */
+export const seatAt = ({ seats, stem }: Bays, n: number): Room => seats[n] ?? stem[Math.min(n - seats.length, stem.length - 1)]!;
+/** The bay beside which this seat is, by its rib; null: at her neck or on the stem. */
+export const besideOf = (n: number): number | null => { const from = Math.floor(n / SEATS); return from < BAYS ? BAYS - 1 - from : null; };
+
+/** In which bay the container of this rack stands, while so many of them hold cargo: as they are stacked for a fight. */
+export const bayOf = (rack: number, open: number = BAYS): number => { const all = stacking(open); return all[rack % all.length]!; };
+/** Which two of a bay stand under her strip: the third and the fourth. The first two stand on it, where a hand from above is seen taking them, and any more on those (asked for so, 2026-12-23). */
+const isLow = (nth: number): boolean => nth === 2 || nth === 3;
+/** Where each of these racks' containers stands, while so many bays from her bow on hold cargo (`open`). Whatever is taken away, the others stay in their storey, on its floor or on one another; one that is away (`gone`) has the place it left. */
+export function standsIn(bays: Bays, racks: readonly number[], { gone = new Set(), open = BAYS }: { readonly gone?: ReadonlySet<number>; readonly open?: number } = {}): ReadonlyMap<number, Place> {
+  return new Map(bays.at.flatMap(({ places: [low, high, deck] }, i) => {
+    const mine = racks.filter((r) => bayOf(r, open) === i).toSorted((a, b) => a - b);
+    return [mine.filter((_, n) => isLow(n)), mine.filter((_, n) => !isLow(n))].flatMap((there, up) => {
+      const all = up === 0 ? low : [...high, ...deck], last = all.at(-1)!;
+      return there.map((rack) => { const n = there.filter((r) => r < rack && !gone.has(r)).length; return [rack, all[n] ?? { ...last, y: last.y - (n - all.length + 1) * last.high }] as const; });
+    });
   }));
 }

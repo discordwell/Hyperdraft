@@ -15,8 +15,9 @@ import { does } from "../client/fight/foretell.ts";
 import { Givers } from "../client/fight/given.ts";
 import { lasts } from "../client/fight/play.ts";
 import { door as makeDoor } from "../fight/door.ts";
-import { keys, RULES, step } from "../fight/engine.ts";
+import { keys, RULES, stacking, step } from "../fight/engine.ts";
 import type { Act, State } from "../fight/types.ts";
+import { bayOf, standsIn } from "../look/bays.ts";
 import { FLANK, SITS } from "../look/flank.ts";
 import { frontOf, standOf } from "../look/bays.ts";
 import type { Mark } from "../client/ship.ts";
@@ -100,12 +101,12 @@ const lying = (w: number, h: number): { readonly place: (id: string) => Mark | n
 };
 /** Where the wrist of a hand on a ship is drawn, if that is not where the hand is. */
 let heel: ((id: string) => Spot | null) | null = null;
-let rests = false, glows: Readonly<Record<string, number>> = {};
+let rests = false, stacks = false, glows: Readonly<Record<string, number>> = {};
 function up(w = 1728, h = 934, phone = false, calm = true): Stage {
   const k = w / 1728, lay = lying(w, h);
   const stage = new Made({ dataset: {}, style: {}, append: () => undefined, replaceChildren: () => undefined, querySelector: () => null, querySelectorAll: () => [] } as unknown as HTMLElement, {
     rules, calm, say: () => undefined, act: (key: string) => void done.push(key), note: (what: { readonly text: string } | null) => { noted = what?.text ?? null; return true; }, tell: (what: ({ readonly told: { readonly title: string } } & NonNullable<typeof asks>) | null) => { card = what?.told.title ?? null; asks = what; }, city: null, living: (now: Living, goes: Goes) => { if (lit.at(-1) !== now.lights) lit.push(now.lights); bar = { now, goes }; },
-    her: { place: (id: string) => (cargo.get(id) ?? (painted ? lay.place(id) : id.startsWith("rib:") ? { x: (1100 - 140 * +id.slice(4) + astray) * k, y: 0.58 * h, r: 40 * k } : null)), coming: () => coming, under: (x: number) => (painted ? { ...lay.under(x), nx: 0, ny: -1, tone: 0 } : backed ? { x, y: 0.53 * h, nx: 0, ny: -1, tone: 0 } : null), canvas: () => null, grasps: whole, stacks: painted, ...(painted ? { roots: { above: FLANK.bays!.roots.above.length, below: FLANK.bays!.roots.below.length } } : {}), arms: (host: HTMLElement) => (whole ? { ...makeArms(host, () => null), ...(heel === null ? {} : { heel, along: (id: string, far: number) => { const q = heel?.(id); return q == null ? null : { x: q.x - 0.4 * far, y: q.y + 0.9 * far }; } }), draw: (arms: readonly Reach[]) => { reached = arms; } } : makeArms(host, () => null)), get rests() { return rests; }, tell: (what: { readonly lights?: typeof glows }) => { glows = what.lights ?? glows; }, boxes: () => [...cargo.keys()], paint: (id: string) => (cargo.has(id) ? `paint of ${id}` : null), lifted: () => undefined },
+    her: { place: (id: string) => (cargo.get(id) ?? (painted ? lay.place(id) : id.startsWith("rib:") ? { x: (1100 - 140 * +id.slice(4) + astray) * k, y: 0.58 * h, r: 40 * k } : null)), coming: () => coming, under: (x: number) => (painted ? { ...lay.under(x), nx: 0, ny: -1, tone: 0 } : backed ? { x, y: 0.53 * h, nx: 0, ny: -1, tone: 0 } : null), canvas: () => null, grasps: whole, get stacks() { return stacks; }, ...(painted ? { roots: { above: FLANK.bays!.roots.above.length, below: FLANK.bays!.roots.below.length } } : {}), arms: (host: HTMLElement) => (whole ? { ...makeArms(host, () => null), ...(heel === null ? {} : { heel, along: (id: string, far: number) => { const q = heel?.(id); return q == null ? null : { x: q.x - 0.4 * far, y: q.y + 0.9 * far }; } }), draw: (arms: readonly Reach[]) => { reached = arms; } } : makeArms(host, () => null)), get rests() { return rests; }, tell: (what: { readonly lights?: typeof glows }) => { glows = what.lights ?? glows; }, boxes: () => [...cargo.keys()], paint: (id: string) => (cargo.has(id) ? `paint of ${id}` : null), lifted: () => undefined },
   } as unknown as ConstructorParameters<typeof Stage>[1]);
   stage.size(w, h, phone ? 34 : painted ? 54 * k : 54, phone);
   return stage;
@@ -799,6 +800,24 @@ test("the container a hand is dropped on is the one it takes, wherever in the st
     stage.dispose();
   }
   cargo = new Map();
+});
+
+test("in her open bays the box that can be taken is the highest of its bay, and what stands under her strip goes last, however many bays have become machines", async () => {
+  stacks = true;
+  for (const [bays, crates] of [[5, 16], [3, 9], [2, 9], [1, 4]] as const) {
+    cargo = new Map([...standsIn(FLANK.bays!, Array.from({ length: crates }, (_, i) => i), { open: bays })].map(([rack, { x, y }]) => [`box:${rack}`, { x, y }]));
+    const open = stacking(bays), s = { ...board({ hand: ["palm"], foes: ["picket"], crates, turn: 2 }), bays }; s.things.forEach((q, i) => { q.home = open[i % open.length]!; });
+    const stage = up(), seen = stage as unknown as { berths: ReadonlyMap<string, string> }; await lies(stage, s);
+    for (const bay of open) {
+      const boxes = s.things.filter((q) => q.home === bay).map((q) => seen.berths.get(q.id)!), highs = boxes.map((b) => (cargo.get(b) as Spot).y);
+      expect(boxes.map((b) => bayOf(Number(b.slice(4)), bays)), `${bays} bays, ${bay}`).toEqual(boxes.map(() => bay));
+      expect(highs, `${bays} bays, ${bay}, from the first that was stacked to the one that can be taken`).toEqual(highs.toSorted((a, b) => b - a));
+      const taken = s.things.filter((q) => q.home === bay && keys(K, s).includes(`grab:a0:${q.id}`)).map((q) => (cargo.get(seen.berths.get(q.id)!) as Spot).y);
+      expect(taken, `${bays} bays, ${bay}: a hand takes one, the highest`).toEqual([Math.min(...highs)]);
+    }
+    stage.dispose();
+  }
+  stacks = false; cargo = new Map();
 });
 
 test("a gun that loads says what it will fire and when, caught or not, and one that breaks this turn neither that nor what it scrapes", async () => {
