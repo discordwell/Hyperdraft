@@ -277,7 +277,7 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     later: (own) => `With ${numberWord(own.at)} arms round you she lets go of Whisk, and squeezes: no guard stops it, and it is harder each turn.`,
     now: ({ s }) => (heldArms(s) === 0 ? null : `${s.flags[TURNED] === undefined ? "" : "Whisk is out, and she squeezes. "}All strikes are ${heldArms(s)} stronger, yours and hers.`),
     figure: ({ s }) => heldArms(s),
-    opens: ({ es, s, e, own }) => heldAtFirst(es, s, own.holds, { e: e.uid }),
+    opens: ({ es, s, e, own }) => heldAtFirst(es, s, own.holds, { e: e.uid }, true),
     reached: ({ es, s, e, own }) => {
       if (heldArms(s) + (s.flags[NEW_ARMS] ?? 0) >= own.most) return;
       s.flags[NEW_ARMS] = (s.flags[NEW_ARMS] ?? 0) + 1;
