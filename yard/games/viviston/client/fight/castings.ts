@@ -110,7 +110,7 @@ function shadow(whole: Uint8ClampedArray, w: number, h: number, k: number, lengt
   }
   for (let i = 0; i < a.length; i++) a[i] = 0.8 * (a[i] as number); return a;
 }
-/** How many milliseconds of a frame go into new castings and pictures: what is not made yet is seen as it was made before, or plain, for a frame more. A ship's weapon comes up out of nothing, so there is time. */
+/** How many milliseconds of a frame go into new castings and pictures: what is not made yet is seen as it was made before, or a frame later. */
 const MOST = 5, FRAME = 14;
 let frame = -Infinity, spent = 0;
 function within<T>(make: () => T): T | null { const t = performance.now(); if (t - frame > FRAME) { frame = t; spent = 0; } if (spent > MOST) return null; const made = make(); spent += performance.now() - t; return made; }
@@ -119,16 +119,15 @@ function castingOf(m: Stock, part: Part, seen: number): Casting | null {
   const k = 2 ** Math.ceil(Math.log2(clamp(seen, 0.26, 4)) - 0.04); let sizes = m.made.get(part); if (sizes === undefined) m.made.set(part, (sizes = new Map())); const had = sizes.get(k); if (had !== undefined) return had;
   const c = within(() => make(part, m, k)); if (c !== null) sizes.set(k, c); return c ?? sizes.values().next().value ?? null;
 }
-const plain = (g: G, part: Part): void => { g.beginPath(); for (const s of [part.pts, ...(part.holes ?? [])]) outline(g, s); g.fillStyle = "#2b3036"; g.fill("evenodd"); };
 /** Draws a part where it stands. `from`, `to`: of a length only what lies between these two, in points along y. */
 export function put(g: G, m: Metal, part: Part, from = -Infinity, to = Infinity): void {
-  const q = g.getTransform(), turn = q.a * q.d - q.b * q.c, size = Math.sqrt(Math.abs(turn)); if (size < 1e-3) return; const c = m === null ? null : castingOf(m, part, size); if (c === null) return plain(g, part);
+  const q = g.getTransform(), turn = q.a * q.d - q.b * q.c, size = Math.sqrt(Math.abs(turn)); if (size < 1e-3) return; const c = m === null ? null : castingOf(m, part, size); if (c === null) return;
   const high = c.h / c.k, y0 = Math.max(0, from - c.y), y1 = Math.min(high, to - c.y); if (y1 <= y0) return;
   // Which way it is turned, and whether it is seen from behind: each has its own picture.
   const ways = part.spins === true ? SPUN : WAYS, way = ((Math.round((Math.atan2(q.b, q.a) / (2 * Math.PI)) * ways) % ways) + ways) % ways, key = turn < 0 ? -1 - way : way; let lit = c.lit.get(key);
   if (lit === undefined) {
     const a = (way / ways) * 2 * Math.PI, cos = Math.cos(a), sin = Math.sin(a), side = Math.sign(turn), lies = ([x, y]: P): P => [cos * x + sin * y, side * (cos * y - sin * x)], [sx, sy] = lies(SUN), [fx, fy] = lies(FALLS), made = within(() => light(c, sx, sy, fx, fy));
-    if (made !== null) c.lit.set(key, made); lit = made ?? c.lit.values().next().value; if (lit === undefined) return plain(g, part);
+    if (made !== null) c.lit.set(key, made); lit = made ?? c.lit.values().next().value; if (lit === undefined) return;
   }
   g.drawImage(lit, 0, y0 * c.k, c.w, (y1 - y0) * c.k, c.x, c.y + y0, c.w / c.k, y1 - y0);
 }

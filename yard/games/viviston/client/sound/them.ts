@@ -280,10 +280,11 @@ export const shutters = (b: Bench, at: number, loud: number, out: AudioNode): vo
 const COURT = {
   /** One of theirs is there. It ticks once. */
   "comes.court": {
-    bus: "effects", takes: 1, ms: 2300, level: -9.5,
-    draw: (b, _take, out) => {
+    bus: "effects", takes: 2, ms: 2300, level: -9.5,
+    draw: (b, take, out) => {
       shutters(b, 0.02, 0.9, out);
-      tone(b, 0.3, 1.8, 0.8, out);
+      if (take === 1) shutters(b, 0.2, 0.6, out);
+      tone(b, [0.3, 0.42][take]!, 1.8, 0.8, out);
     },
   },
   /** A hand closes on something without a seam or a scratch. It does not mind. */
@@ -309,17 +310,17 @@ const COURT = {
   },
   /** Something heavy hits it: one low blow, one shutter that jumps, and its tone for a moment. */
   "dent.court": {
-    bus: "effects", takes: 1, ms: 800, level: -1,
-    draw: (b, _take, out) => {
+    bus: "effects", takes: 2, ms: 800, level: -1,
+    draw: (b, take, out) => {
       const g = near(b, 0.25, out);
-      thud(b, 0, 118, 42, 0.36, 1, g);
-      shutters(b, 0.012, 0.8, out); shutters(b, 0.13, 0.35, out);
+      thud(b, 0, [118, 96][take]!, [42, 48][take]!, [0.36, 0.26][take]!, 1, g);
+      shutters(b, 0.012, 0.8, out); shutters(b, [0.13, 0.21][take]!, [0.35, 0.6][take]!, out);
       tone(b, 0.02, 0.6, 0.5, out);
     },
   },
   /** Held fast: the tone, and her tendon that shakes against it; the shutters close; and the tone has stopped. */
   "caught.court": {
-    bus: "effects", takes: 1, ms: 2500, level: -5.5,
+    bus: "effects", takes: 2, ms: 2500, level: -5.5,
     draw: (b, _take, out) => {
       const g = near(b, 0.3, out);
       thud(b, 0, 124, 48, 0.3, 0.7, g);
@@ -332,9 +333,9 @@ const COURT = {
   },
   /** One breaks in her hands: what stood parallel since before there was writing does not any more. The tone comes apart into eight; then the staves, one after another, each longer than the last. */
   "hull.court": {
-    bus: "effects", takes: 1, ms: 4000, level: -3.5,
-    draw: (b, _take, out) => {
-      const g = near(b, 0.4, out), hard = b.strain(1.7, g);
+    bus: "effects", takes: 2, ms: 4000, level: -3.5,
+    draw: (b, take, out) => {
+      const g = near(b, 0.4, out), hard = b.strain(1.7, g), next = [0.235, 0.205][take]!, first = [0.34, 0.46][take]!;
       thud(b, 0, 168, 40, 0.46, 1, hard);
       shutters(b, 0.002, 0.8, hard);
       const apart = b.gain(0, g);
@@ -342,10 +343,10 @@ const COURT = {
       for (let i = 0; i < 8; i++) for (const [r, l] of [[1, 0.3], [2, 0.24], [3, 0.2], [4, 0.1]] as const) line(b.osc("sine", 55 * r, 0.02, 2.31, b.gain(l * 0.5, apart)).frequency, [[0.02, 55 * r], [0.2, 55 * r], [2.3, 55 * r * 2 ** ((i - 4.5) * 0.045)]]);
       // Eight staves, a fifth of a second and a little more from each to the next.
       for (let i = 0; i < 8; i++) {
-        strike(b, 0.34 + i * 0.235, 0.62 - i * 0.035, { freq: 466 * 0.891 ** i, ratios: BAR, ring: 1.5, secs: 1.6, hard: 0.3 }, g);
-        thud(b, 0.34 + i * 0.235, 120, 60, 0.14, 0.3, g);
+        strike(b, first + i * next, 0.62 - i * 0.035, { freq: 466 * 0.891 ** i, ratios: BAR, ring: 1.5, secs: 1.6, hard: 0.3 }, g);
+        thud(b, first + i * next, [120, 104][take]!, 60, 0.14, 0.3, g);
       }
-      shutters(b, 3.2, 0.5, out);
+      shutters(b, [3.2, 2.9][take]!, 0.5, out);
     },
   },
 } as const satisfies Record<string, Drawn>;
@@ -365,23 +366,24 @@ export const THEM = {
   },
   /** A hand laid on one, slowly: it gives, deep, and closes round the fingers, humming, and the humming slows until it is only a hand. */
   through: {
-    bus: "effects", takes: 1, ms: 1700, level: -7,
+    bus: "effects", takes: 4, ms: 1700, level: -7,
     draw: (b, take, out) => {
-      const f = 88 + take * 7;
-      shield(b, [[0, f * 1.06], [0.5, f * 1.12], [1.25, f * 0.94], [1.6, f * 0.9]], [[0, 13], [0.45, 10], [1.1, 3], [1.35, 0.4], [1.6, 0]], [[0, 0], [0.34, 0.6], [0.95, 0.85], [1.3, 0.6], [1.56, 0]], out);
-      gust(b, [[0, 0], [0.5, 0.3], [1.2, 0.18], [1.5, 0]], "lowpass", [[0, 360], [1.5, 150]], 0.7, out);
-      stretch(b, 0.1, 1.15, [[0, 150], [1.15, 210]], [[0, 10], [0.7, 40], [1.15, 12]], 0.22, out);
+      // It gives sooner or later, higher or lower, and beats more or less fast before it does.
+      const f = [88, 97, 82, 92][take]!, at = [0.5, 0.36, 0.62, 0.44][take]!, fast = [13, 10, 11, 15][take]!;
+      shield(b, [[0, f * 1.06], [at, f * 1.12], [1.25, f * 0.94], [1.6, f * 0.9]], [[0, fast], [at - 0.05, fast * 0.77], [1.1, 3], [1.35, 0.4], [1.6, 0]], [[0, 0], [at - 0.16, 0.6], [0.95, 0.85], [1.3, 0.6], [1.56, 0]], out);
+      gust(b, [[0, 0], [at, 0.3], [1.2, 0.18], [1.5, 0]], "lowpass", [[0, 360], [1.5, 150]], 0.7, out);
+      stretch(b, 0.1, 1.15, [[0, 150 + take * 9], [1.15, 210 - take * 8]], [[0, 10], [at + 0.2, 40], [1.15, 12]], 0.22, out);
     },
   },
   /** The end of a turn: two shields rub, hers and theirs. Long, sour, and there is heat in it. */
   burn: {
-    bus: "effects", takes: 1, ms: 1700, level: -10,
+    bus: "effects", takes: 3, ms: 1700, level: -10,
     draw: (b, take, out) => {
-      const rasp = b.gain(0, out);
-      line(rasp.gain, [[0, 0], [0.3, 0.5], [0.9, 0.62], [1.62, 0]]);
+      const rasp = b.gain(0, out), most = [0.9, 0.55, 1.15][take]!;
+      line(rasp.gain, [[0, 0], [0.3, 0.5], [most, 0.62], [1.62, 0]]);
       // Two notes a little less than a half step apart, sawn by their own beat.
       const saw = b.strain(2.6, b.filter("lowpass", 1500, 0.6, b.filter("peaking", 620, 1.6, rasp, 7)));
-      for (const [f, l] of [[196, 0.4], [207 + take * 2, 0.4], [294, 0.18]] as const) line(b.osc("sawtooth", f, 0, 1.63, b.gain(l, saw)).frequency, [[0, f * 0.97], [0.8, f], [1.63, f * 0.94]]);
+      for (const [f, l] of [[196, 0.4], [[207, 210, 205][take]!, 0.4], [294, 0.18]] as const) line(b.osc("sawtooth", f, 0, 1.63, b.gain(l, saw)).frequency, [[0, f * 0.97], [most, f], [1.63, f * 0.94]]);
       const chop = b.gain(1, rasp);
       b.noise(0, 1.63, b.filter("lowpass", 34, 0.7, b.into(1.4, chop.gain)), 0.8);
       gust(b, [[0, 0], [0.35, 0.36], [0.9, 0.42], [1.6, 0]], "bandpass", [[0, 900], [0.8, 1900], [1.6, 1000]], 0.8, chop);
