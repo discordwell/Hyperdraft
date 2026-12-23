@@ -1,7 +1,7 @@
 // What the water shows of the rules of the Sparks' hunts is what the turn does (board/sparks.ts; the owner, 2026-12-21: "I
 // want to make the mechanic something that a human will infer, without text, simply from how the visual elements work"):
 // as many teeth over each striker as bite it, each strike seen once; the Long Arms far off once they have had their fill;
-// whom the Fangtooth counts; whom the hook is on; the Squids up again with what they ate. From yard/:
+// whom the Fangtooth counts; whom the hook is on; the lamps her ink lights; the dead Squids in their hunter. From yard/:
 //   node_modules/.bin/vitest run --config games/pelagic/client/vitest.config.ts test/sparks.test.tsx
 
 import { describe, expect, it } from "vitest";
@@ -11,13 +11,16 @@ import type { Given } from "../../test/helpers/water.ts";
 import { Water } from "../../test/helpers/water.ts";
 import type { Board } from "../board/board.ts";
 import { boardOf } from "../board/board.ts";
-import { crowdOf, cutBy, jetted, taker } from "../board/sparks.ts";
+import { measureOf } from "../board/measure.ts";
+import { Scene } from "../board/scene.ts";
+import { crowdOf, cutBy, jetted, owedBy } from "../board/sparks.ts";
 import { engine } from "../engine.tsx";
 import type { FallPayload, PgState } from "../shape.tsx";
 import { mechOf } from "../shape.tsx";
+import { layoutFor } from "../table.tsx";
 import { NO_DRAFT } from "../turn.tsx";
 import type { Told } from "./told.ts";
-import { modelOf, tell } from "./told.ts";
+import { DESK, modelOf, tell } from "./told.ts";
 
 type Send = (id: number, i: number) => FallPayload["orders"][number]["kind"];
 const FLOOR = ["grouper", "wreckfish^2", "rockfish", "goatfish", "krill"] as const;
@@ -90,28 +93,38 @@ describe("the Sparks' rules in the water", () => {
     const seen = ends({ hunt: "a2-phronima", floor: ["rockfish", "krill", "goatfish"], health: 80 }, 5, () => "w").map((t) => {
       let out = false;
       tell(t, 1, (s) => (out ||= s.sparks.hook.way > 0.5));
-      return [t.board.fish.some((f) => f.goes === "over"), out, t.board.fish.some((f) => f.goes === "over") && taker(t.board) === undefined];
+      return [t.board.fish.some((f) => f.goes === "over"), out];
     });
     expect(seen.map(([goes]) => goes)).toContain(true);
     expect(seen.map(([goes]) => goes)).toContain(false);
-    for (const [goes, out, lost] of seen) expect([out, lost]).toEqual([goes, false]);
+    for (const [goes, out] of seen) expect(out).toBe(goes);
   });
 
-  it("the Squids of the Cold Squid have the food before hers do, and none of them lies turned for it", () => {
-    const [t] = ends({ hunt: "a2-first-cold", floor: FLOOR, food: 6, health: 60 }, 1, (_, i) => (i < 2 ? "e" : "w"));
-    const eaters = t!.board.kin.filter((k) => k.does === "eat" && k.ate > 0).map((k) => k.fig);
-    expect(eaters.length).toBeGreaterThan(1);
-    const order: string[] = [];
-    let turned = 0;
-    let up = 0;
-    tell(t!, 1, (s) => {
-      for (const id of s.past.fed) if (!order.includes(id)) order.push(id);
-      for (const id of eaters) if (s.past.fed.has(id) && s.board.playing) {
-        up++;
-        if (s.actor(id)!.goal.lie > 0 || s.actor(id)!.goal.sleep > 0) turned++;
-      }
-    });
-    expect(order.slice(0, eaters.length).sort()).toEqual([...eaters].sort());
-    expect([up > 0, turned]).toEqual([true, 0]);
+  it("a lamp hangs by the Dragonfish for each cloud she inked, and none once they strike", () => {
+    let state: PgState = { inner: new Water({ hunt: "a2-first-lamp", floor: FLOOR, hand: ["scraps", "nip"], health: 90 }).ink("scraps:d").state, draft: NO_DRAFT, spending: false };
+    const lamps = (): number => {
+      const { b, u } = ((m) => ({ b: boardOf(m)!, u: measureOf(layoutFor(m, DESK)!.stage, false) }))(modelOf(state));
+      const s = new Scene(b, u, new Map());
+      s.settle();
+      for (let i = 0; i < 60; i++) s.step(0.016);
+      return s.sparks.lamps.filter((q) => q.on > 0.9).length;
+    };
+    expect(lamps()).toBe(1);
+    const r = engine.step(state, "endTurn:" as unknown as ActionKey);
+    if (!r.ok) throw new Error(r.reason);
+    state = { ...r.state, draft: NO_DRAFT };
+    expect([lamps(), boardOf(modelOf(state))!.lanes.filter((l) => owedBy(l) === "lamp").length]).toEqual([0, 1]);
+  });
+
+  it("a Squid of the Cold Squid's that dies goes into its mouth, and leaves no food", () => {
+    let dead = 0;
+    for (const t of ends({ hunt: "a2-first-cold", floor: ["wreckfish^4", "wreckfish^4", "wreckfish^4", "wreckfish^4"], health: 90 }, 4, () => "s")) {
+      const n = t.events.filter((e) => e.ev === FALL_EV.cannibal).length;
+      const into: string[] = [];
+      tell(t, 1, () => {}, (b) => void (b.beat === "own" && b.move === "fed" && into.push(b.who)));
+      expect(into.length).toBe(n);
+      dead += n;
+    }
+    expect(dead).toBeGreaterThan(0);
   });
 });

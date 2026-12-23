@@ -640,16 +640,6 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     }
     if (own?.word === "cannibal") for (let i = 0; i < dead; i++) strikes.push({ n: own.each + growth, through: true, sword: false, squeeze: false, bites: null, from: null });
     for (let i = 0; i < Math.min(dimmed, strikes.length); i++) strikes[i]!.n = Math.floor(strikes[i]!.n / 2);
-    // Kin that race her for the food have eaten before any of hers does, and those that found none strike.
-    if (own?.word === "races")
-      for (const x of kin) {
-        if (dark.has(x)) continue;
-        if (food < 1 && actAt(x.pattern, x.taken).eats > 0) x.taken += 1;
-        const n = Math.min(actAt(x.pattern, x.taken).eats, Math.floor(food));
-        food -= n;
-        x.power += n;
-        x.health += n;
-      }
     for (const x of kin) {
       if (dark.has(x)) continue;
       const does = actAt(x.pattern, x.taken);
@@ -919,8 +909,8 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       }
       const does = actAt(x.pattern, x.taken);
       x.taken += 1;
-      x.tapped = does.strikes.length > 0 || (does.eats > 0 && own?.word !== "races");
-      const took = own?.word === "races" ? 0 : Math.min(does.eats, Math.floor(food));
+      x.tapped = does.strikes.length > 0 || does.eats > 0;
+      const took = Math.min(does.eats, Math.floor(food));
       food -= took;
       x.power += took + does.grows;
       x.health += took + does.grows;

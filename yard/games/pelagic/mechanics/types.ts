@@ -365,7 +365,6 @@ export type FallFoe = {
  *   of the mud, and what strikes it back then finds it too.
  * - `ribbons`: one more of its `of` strikes comes each turn, as its turns are written; the fall counts them.
  * - `breath`: after turn `at` it goes up for air, and that is a hunt won.
- * - `races`: a kin that goes for the food eats as her turn ends, before any follower of hers does.
  * - `cannibal`: a kin that sinks it eats: it leaves no food, and from then on the hunter strikes once more a turn, for `each`, `most` times at the most.
  * - `bites`: a strike of a kin's that no guard meets lands on her biggest follower and not on her, and what a kin's strike
  *   takes of anyone's toughness is gone for the fight.
@@ -421,7 +420,6 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "tires" }
   | { readonly word: "holds"; readonly at: number }
   | { readonly word: "barrels"; readonly kin: string; readonly most: number }
-  | { readonly word: "races" }
   | { readonly word: "cannibal"; readonly each: number; readonly most: number }
   | { readonly word: "bites" }
   | { readonly word: "sword" }
@@ -431,7 +429,7 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "clasp"; readonly at: number; readonly most: number; readonly holds: string }
 );
 export type OwnWord = OwnRule["word"];
-export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told", "sleeps", "cap", "cuts", "jets", "lights", "lamps", "tires", "holds", "barrels", "races", "cannibal", "bites", "smells", "crowds", "arms", "buried", "ribbons", "breath", "keeps", "feeds", "wards", "curls", "carries", "tall", "hooks", "slimes", "sword", "mouth", "smallest", "blood", "clasp"];
+export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told", "sleeps", "cap", "cuts", "jets", "lights", "lamps", "tires", "holds", "barrels", "cannibal", "bites", "smells", "crowds", "arms", "buried", "ribbons", "breath", "keeps", "feeds", "wards", "curls", "carries", "tall", "hooks", "slimes", "sword", "mouth", "smallest", "blood", "clasp"];
 /**
  * A foe's word to the fall in its intent. A strike is core's `attack` with its words; a Call is core's `summon`. `rest`
  * is a hunter's quiet turn; `tail` stuns each follower that struck this turn, which stays tapped through her next; `swallow`
@@ -535,7 +533,6 @@ export const FALL_EV = {
   noEats: "no-eats", // a foe that goes to eat is kept from it by Blot; n: 0
   huntGrows: "hunt-grows", // a foe Grows; n: by how much; about.foe
   stays: "stays", // a kin waits, untapped; about.foe
-  fed: "fed", // a kin that ate before her followers is done for this round, and tapped; about.foe
   rests: "rests", // the hunter has a quiet turn; about.foe
   // the hunter's own rule (`OwnRule`)
   stuns: "stuns", // the hunter's tail stuns one of hers that struck, or its hooks hold one that guarded (its cause is the rule): about.foe; n: 0

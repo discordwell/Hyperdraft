@@ -72,6 +72,11 @@ export function ownOf(view: HunterView | null, foe: EnemyView, key: Ahead["now"]
     const cost = Math.min(most!, n + Math.max(0, foe.hp - hp));
     return { ...says, then: cost === n ? null : cost, wears: n / most!, will: cost / most! };
   }
+  // What her ink lights is lit as she inks and burns in its next turn: by the plan's end that count has begun again.
+  if (own.word === "lamps") {
+    const lit = key?.fall.hunter?.own?.count?.n ?? n;
+    return { ...says, then: lit === n ? null : lit, wears: n, will: lit };
+  }
   if (own.word === "curls" && wears === 0 && (out?.told ?? []).some((t) => t.ev === FALL_EV.curls)) return { ...says, now: "This curls it up: nothing hurts it in your next turn.", then: null, wears, will: 1 };
   if (heeds !== null) return { ...says, then: own.count === null || heeds === n ? null : heeds, wears: heeds, will: heeds };
   // Gone, it has all it counted up to, and none of what it counted down.

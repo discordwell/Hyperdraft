@@ -1,22 +1,23 @@
 // How the hunts of the Sparks show their rules in the water (the owner, 2026-12-21: "I want to make the mechanic something
 // that a human will infer, without text, simply from how the visual elements work"): as many teeth round each that strikes
 // the Daggertooth as strike it, the ink the Long Arms jet off in, the glare a Red Light is lost behind, a thread from each
-// of hers to the Fangtooth's mouth, the hook round who becomes a Pram, the arms of the Squids on the food. Their bodies do
+// of hers to the Fangtooth's mouth, the hook round who becomes a Pram, the lamps her ink lights. Their bodies do
 // the rest (skin/pool/hunt.ts, skin/rivals.ts). What is where is the scene's (sparks.ts).
 
 import type { Act } from "../../skin/palette.ts";
 import { p as C } from "../../skin/palette.ts";
+import { figureOf } from "../../skin/roster.ts";
 import { FIG } from "../shape.tsx";
 import { drawFlat } from "./cast.ts";
 import { TAU, along, clamp, lerp, smooth } from "./measure.ts";
 import type { Pt } from "./measure.ts";
 import type { Actor, Scene } from "./scene.ts";
-import { eyeAt } from "./size.ts";
+import { eyeAt, sizeOf } from "./size.ts";
 import { redEyes } from "./skin-own.ts";
 import type { G } from "./skin-paint.ts";
 import { WATER, dots, tentacle } from "./skin-paint.ts";
 import type { Bite } from "./sparks.ts";
-import { PRAMS, farOff, glareAt, takesPrams, taker } from "./sparks.ts";
+import { PRAMS, farOff, glareAt, lampAt, owedBy, takesPrams } from "./sparks.ts";
 import { byHunter, den, fishSize, hunterSize, hunterTag } from "./stand.ts";
 
 /** One long tooth, its point at (x, y), standing back from there the way `rot` points. */
@@ -272,20 +273,95 @@ function counted(g: G, s: Scene, act: Act): void {
   }
 }
 
+/** A lamp as the Dragonfish hangs one out: a drop of light on a thread, with her ink round it. */
+function lamp(g: G, x: number, y: number, r: number, on: number, clock: number): void {
+  if (on < 0.03) return;
+  g.save();
+  g.globalAlpha *= clamp(on);
+  const beat = 1 + 0.07 * Math.sin(clock * 3.1 + x);
+  const f = g.createRadialGradient(x, y, r * 0.3, x, y, r * 3 * beat);
+  f.addColorStop(0, "rgba(255,120,96,.72)");
+  f.addColorStop(1, "rgba(255,90,80,0)");
+  g.fillStyle = f;
+  g.beginPath();
+  g.arc(x, y, r * 3 * beat, 0, TAU);
+  g.fill();
+  g.beginPath();
+  g.moveTo(x, y - r * 1.5);
+  g.bezierCurveTo(x + r * 1.5, y - r * 0.4, x + r * 1.05, y + r, x, y + r);
+  g.bezierCurveTo(x - r * 1.05, y + r, x - r * 1.5, y - r * 0.4, x, y - r * 1.5);
+  g.strokeStyle = C.ink;
+  g.lineWidth = Math.max(3, r * 0.34);
+  g.stroke();
+  g.fillStyle = WATER.flash;
+  g.fill();
+  g.fillStyle = "rgba(255,255,240,.95)";
+  g.beginPath();
+  g.ellipse(x - r * 0.26, y - r * 0.1, r * 0.24, r * 0.4, 0.3, 0, TAU);
+  g.fill();
+  g.restore();
+}
+
+/** Those her ink has lit, and it keeps for its next turn: each on a thread from its jaw. */
+function hung(g: G, s: Scene, H: Actor): void {
+  const { lamps } = s.sparks;
+  g.save();
+  g.globalAlpha *= clamp(H.fade) * (1 - clamp(H.dead));
+  g.lineCap = "round";
+  lamps.forEach((q, i) => {
+    const at = lampAt(H, i, lamps.length);
+    const x = at.x + (s.calm ? 0 : 3 * Math.sin(s.clock * 1.6 + i * 1.3));
+    const y = at.y - 18 * (1 - clamp(q.on));
+    const from = { x: lerp(at.x, H.x - H.w * 0.1, 0.35), y: H.y + H.h * 0.16 };
+    for (const [w, col] of [[5, C.ink], [2, LAMP.thread]] as const) {
+      g.strokeStyle = col;
+      g.lineWidth = w;
+      g.globalAlpha = clamp(q.on) * clamp(H.fade);
+      g.beginPath();
+      g.moveTo(from.x, from.y);
+      g.quadraticCurveTo(lerp(from.x, x, 0.2), lerp(from.y, y, 0.7), x, y - 14);
+      g.stroke();
+    }
+    lamp(g, x, y, 11, q.on, s.clock + i);
+  });
+  g.restore();
+}
+const LAMP = { thread: "#ff9b86" } as const;
+
+/** In each strike that is owed for something she did, what that was, behind the number: a lamp her ink lit, or the one it ate. */
+function owed(g: G, s: Scene, act: Act): void {
+  const from = hunterTag(s.board, s.m);
+  for (const l of s.lanes.values()) {
+    const by = owedBy(l.way.lane);
+    if (by === undefined || l.way.lane.hidden || l.open < 0.05) continue;
+    const { way, wide } = l.way;
+    if (clamp(l.stop, 20, way.len) < from + 74) continue;
+    const p = along(way, from + 54);
+    if (by === "lamp") {
+      lamp(g, p.x, p.y + 2, clamp(wide * 0.24, 7, 13), clamp(l.open), s.clock);
+      continue;
+    }
+    const size = sizeOf(SQUID, "kin");
+    const h = Math.min(wide * 0.9, (54 * size.h) / size.w);
+    const shape = { art: SQUID, x: p.x, y: p.y + (s.calm ? 0 : 1.6 * Math.sin(s.clock * 3 + p.y)), h, rot: Math.atan2(-p.dy, -p.dx), f: -1, roll: 0 };
+    for (const [dx, dy] of [[-1.8, 0], [1.8, 0], [0, -1.8], [0, 1.8]] as const) drawFlat(g, { ...shape, x: shape.x + dx, y: shape.y + dy }, act, clamp(l.open), WATER.onHer);
+    drawFlat(g, shape, act, clamp(l.open));
+  }
+}
+const SQUID = figureOf("foe", "kin-squid-2");
+
 const BUG = { shell: "#c4e2e4", shade: "#8fb2c9", claw: "#f0596a", light: "#ffb0ae" } as const;
 
-/** The Pram Bug's hook: out of the end of the strike that gets to Maren, round her, and over the smallest of hers. */
-function hook(g: G, s: Scene): void {
+/** The Pram Bug's hook: out of the bug, over the water between them, and onto the smallest of hers. */
+function hook(g: G, s: Scene, H: Actor): void {
   const { hook: q } = s.sparks;
-  const lane = taker(s.board);
-  const l = lane === undefined ? undefined : s.lanes.get(lane.ref);
-  if (q.who === null || q.way < 0.03 || l === undefined) return;
-  const from = l.way.way.pts.at(-1)!;
-  const under = q.y > s.m.maren.y + 40;
+  if (q.who === null || q.way < 0.03) return;
+  const from = { x: H.x - H.w * 0.3, y: H.y - H.h * 0.12 };
+  const under = q.y > H.y + 40;
   const size = s.actor(q.who);
   // It stops over that one's back, or before it, and the claws go round it.
   const T = { x: q.x + (size?.w ?? 60) * 0.3, y: q.y + (under ? -0.44 : -0.46) * (size?.h ?? 50) - 6 };
-  const mid = { x: lerp(from.x, T.x, 0.5), y: under ? Math.max(from.y, T.y) + 34 : Math.min(from.y, T.y) - 150 };
+  const mid = { x: lerp(from.x, T.x, 0.5), y: under ? Math.max(from.y, T.y) + 34 : Math.max(14, Math.min(from.y, T.y) - 110) };
   const at = (u: number): Pt => ({ x: (1 - u) ** 2 * from.x + 2 * u * (1 - u) * mid.x + u * u * T.x, y: (1 - u) ** 2 * from.y + 2 * u * (1 - u) * mid.y + u * u * T.y });
   const way = clamp(q.way);
   const joints = [0, 0.36, 0.72, 1].map((u) => at(u * way));
@@ -381,16 +457,10 @@ function prams(g: G, s: Scene, H: Actor, act: Act): void {
   g.restore();
 }
 
-/** The arms of the Squids that are at the food before hers are. */
-function grabs(g: G, s: Scene): void {
-  for (const q of s.sparks.grabs.values()) if (q.pts.length > 1) tentacle(g, q.pts, 15, 8, "arm", smooth(0.02, 0.14, q.way));
-}
-
 /** In the water behind everything. */
 export function paintSparksWater(g: G, s: Scene, act: Act): void {
   const H = s.board.hunter === null ? undefined : s.actor(s.board.hunter.fig);
   if (H !== undefined && s.sparks.crowd.size > 0) looks(g, s, H);
-  grabs(g, s);
   if (H !== undefined && takesPrams(s.board.hunter)) prams(g, s, H, act);
 }
 
@@ -399,6 +469,7 @@ export function paintSparksUnder(g: G, s: Scene, act: Act): void {
   const me = s.board.hunter === null ? undefined : s.actor(s.board.hunter.fig);
   if (me !== undefined && s.sparks.beams.size > 0) beams(g, s, me);
   if (s.sparks.crowd.size > 0) counted(g, s, act);
+  owed(g, s, act);
   const lair = den(s.board, s.m);
   const { jet } = s.sparks;
   ink(g, lair.x - 10, lair.y + 14, 92, s.clock, Math.max(clamp(jet.ink), 0.62 * clamp(jet.soon)));
@@ -417,8 +488,11 @@ export function paintSparksUnder(g: G, s: Scene, act: Act): void {
 /** Over the animals. */
 export function paintSparksOver(g: G, s: Scene): void {
   const me = s.board.hunter === null ? undefined : s.actor(s.board.hunter.fig);
-  if (me !== undefined) dazzled(g, s, me);
-  hook(g, s);
+  if (me !== undefined) {
+    dazzled(g, s, me);
+    hook(g, s, me);
+    if (s.sparks.lamps.length > 0) hung(g, s, me);
+  }
   for (const [id, q] of s.sparks.bites) {
     const a = s.actor(FIG.follower(id));
     if (a !== undefined && !a.gone) jaw(g, a, q, s.clock, s.calm);
