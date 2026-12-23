@@ -637,7 +637,7 @@ describe("Broadbill", () => {
     const [small, big] = [w.follower("krill"), w.follower("sperm-whale")];
     const power = big.power;
     const n = comes(w)[0]!;
-    expect([own(w).later, own(w).turned, own(w).holder, fallView(w.es, w.s).hunter!.stages.at(-1)]).toEqual(["Then he slashes three times one turn and rams the next, each turn stronger.", null, null, { stage: 3, from: 7 }]);
+    expect([own(w).later, own(w).turned, own(w).holder, fallView(w.es, w.s).hunter!.stages.at(-1)]).toEqual(["Then he slashes three times or rams by turns, each turn stronger.", null, null, { stage: 3, from: 7 }]);
     // What it goes Through is no guard that lived.
     expect(endAhead(w.es, `${small.id}:g>h`)!.own!.turned).toBeNull();
     expect(endAhead(w.es, `${small.id}:g>h,${big.id}:g>h`)!.own).toMatchObject({ turned: 4, holder: { f: big.id, n } });

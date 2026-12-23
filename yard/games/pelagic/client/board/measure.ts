@@ -81,10 +81,12 @@ export function measureOf(stage: Pick<Rect, "w" | "h">, phone: boolean): Measure
 }
 
 const letterOf = (k: number, u: number, px: number): number => Math.max(u * k, px);
-/** A size for words and numbers: `u` units, but never under `px` design pixels. */
-export const letter = (m: Measure, u: number, px: number): number => letterOf(m.k, u, px);
+/** On a desk nothing one has to read stands under this many design pixels (2026-12-23; letters.ts). */
+const DESK_LETTER = 16;
+/** A size for words and numbers: `u` units, but never under `px` design pixels on a phone nor `DESK_LETTER` on a desk. */
+export const letter = (m: Measure, u: number, px: number): number => letterOf(m.k, u, m.phone ? px : Math.max(px, DESK_LETTER));
 
-/** The size of a rule written under a hunter's life: 14 px or more at the owner's window (2026-12-23), as in the hand. */
+/** The size of a rule written under a hunter's life. */
 export const ruleLetter = (m: Measure): number => letter(m, 15.2, 11);
 
 /**

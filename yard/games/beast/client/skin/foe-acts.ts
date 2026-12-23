@@ -56,6 +56,8 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   walksIn: { ms: 520, aim: "none", at: (t) => ({ attack: swell(t, 0, 90, 190) + swell(t, 200, L, 430), tip: 0.12 * (swell(t, 0, 90, 190) + swell(t, 200, L, 430)) }) },
   // The Same Thing turns on its heel in the other doorway.
   stepsOut: { ms: 640, aim: "none", at: (t) => ({ spin: 2 * PI * ease(t, 0, 520), up: leap(t, 60, 420, 0.1), wide: 1 - 0.55 * swell(t, 0, 240, 520) }) },
+  // SCP-1048 is pulled up off its feet by the thread, and out.
+  letOut: { ms: 640, aim: "none", at: (t) => ({ up: 0.3 * trip(t, 0, 180, 420, 640), tip: -0.34 * trip(t, 0, 180, 400, 640), tall: 1 + 0.14 * swell(t, 0, 180, 420) }) },
   // A Hall Moth lifts off, wings going, and is in behind the other.
   follows: { ms: 640, aim: "none", at: (t) => ({ up: 0.34 * trip(t, 0, 200, 400, 640), tip: 0.2 * sin(t / 24) * trip(t, 0, 160, 440, 640), attack: 0.7 * trip(t, 60, 220, 380, 640) }) },
   // The Night Guard goes up to the cage and throws its door to, all his weight on it.
@@ -154,6 +156,23 @@ export const ANSWERS = "answers";
 const answers: FoeAct = {
   ms: 720, aim: "none",
   at: (t) => ({ across: 0.16 * trip(t, L - 20, L + 60, L + 100, 700), up: leap(t, L - 20, L + 200, 0.12), tip: -0.2 * trip(t, L - 20, L + 60, L + 120, 700), wide: 1 + 0.1 * swell(t, L - 20, L + 50, 560), tall: 1 - 0.12 * swell(t, L - 20, L + 50, 560) }),
+};
+
+/**
+ * The move of a thing that runs for it, out of the room (the Doorman's end: mechanics/cage/gate.ts `afterDoors`): a start off
+ * the floor, round on its heel, and away to the right, faster and faster, till it is out of the picture. Regression: it was
+ * there in one picture and gone in the next, without a sound.
+ */
+export const RUNS_OFF = "runsOff";
+export const RUNS_OFF_MS = 760;
+/** When it is off, in ms, and how far it runs, in its own heights: out of the picture for the smallest. */
+const OFF = 220, FAR = 9;
+const runsOff: FoeAct = {
+  ms: RUNS_OFF_MS, aim: "none",
+  at: (t) => {
+    const u = max(0, t - OFF) / (RUNS_OFF_MS - OFF), going = ease(t, OFF - 80, OFF + 60);
+    return { across: -0.07 * swell(t, 0, 110, OFF + 40) + FAR * u * u, up: leap(t, 0, OFF, 0.16) + 0.07 * Math.abs(sin(((t - OFF) / 95) * PI)) * going, spin: 2.2 * ease(t, 110, OFF + 60), tip: -0.2 * going, tall: 1 + 0.12 * swell(t, 0, 90, 230) - 0.1 * swell(t, OFF - 60, OFF, OFF + 110), eyes: 1 + 0.6 * ease(t, 0, 60), flees: going };
+  },
 };
 
 /** The Doorman in his open cell as what is under his livery begins to push (mechanics/cage/gate.ts), till `UNLOCKS` takes it from there. */
@@ -416,7 +435,7 @@ export const unstanced = (key: string): readonly [key: string, stances: readonly
 
 const isAct = (name: string): name is SignKind => Object.hasOwn(FOE_ACTS, name);
 /** The act a move's name says, or null. */
-export const foeActOf = (name: string): FoeAct | null => (name === ANSWERS ? answers : name === UNLOCKS ? unlocks : name === SEAMS ? seams : isAct(name) ? FOE_ACTS[name] : isRoomAct(name) ? ROOM_ACTS[name] : null);
+export const foeActOf = (name: string): FoeAct | null => (name === ANSWERS ? answers : name === RUNS_OFF ? runsOff : name === UNLOCKS ? unlocks : name === SEAMS ? seams : isAct(name) ? FOE_ACTS[name] : isRoomAct(name) ? ROOM_ACTS[name] : null);
 
 /** Where a body stands from its place, tipped on its foot and grown from the floor: its middle, half its height over the floor at rest. */
 export function middleOf(p: FoePose): readonly [across: number, up: number] {

@@ -158,6 +158,8 @@ export type Kit = {
   joint(parent: THREE.Group, left?: number, up?: number, depth?: number): Piece;
   /** Two cartoon eyes on `parent` that look toward the Beast, blink, squeeze shut when hit, widen in an attack, and are shut under lids of the colour `lid` while it sleeps. */
   eyes(parent: Piece, up: number, depth: number, spread: number, size: number, angry?: boolean, lid?: number): void;
+  /** The head it looks into the lens with when it is pointed at, its face toward +z; one that faces `aside` of that says how far it turns, in radians. */
+  face(head: Piece, aside?: number): void;
   /** Eyes of a figure's own that shut as the kit's do while it sleeps: `open` as they look, on a joint at their middle, and `shut` in their place. */
   lids(open: Piece, shut: Piece): void;
   /** An eye shut in one line `wide` across, on `parent` at a point: for eyes that are painted, sewn or lit. */
