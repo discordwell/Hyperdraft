@@ -273,7 +273,7 @@ function RestStop(props: Props) {
   const { w, h } = props.box.size;
   return (
     <>
-      <RestPlace things={restThings(o, m.legal, lastDoor(m))} pump={atPump(o)} room={{ w, h }} top={BAR_H} {...(band === undefined ? {} : { band: band + PAD })}>
+      <RestPlace things={restThings(o, m.legal, lastDoor(m))} pump={atPump(o)} room={{ w, h }} top={BAR_H} health={{ hp: o.run.hp, max: o.run.maxHp }} {...(band === undefined ? {} : { band: band + PAD })}>
         <TurnedUp o={o} w={w} h={h - BAR_H} side="left" foot={band ?? 0} />
         <div style={{ position: "absolute", left: PAD, top: 12 }}>
           <PartNote part="all_nighter" relics={o.run.relics} />
@@ -586,6 +586,7 @@ export function fixCloser(m: Model, name: string): CloseUp | null {
   return {
     key: fixKey(m, now.uid),
     show: { cards: was === undefined ? [face] : [faceOf(was), { ...face, was: { text: was.text, cost: was.cost } }] },
+    stays: was === undefined ? "stands" : "turns",
     take: (
       <>
         <Glyph name={WORK[does].glyph} size={22} />
@@ -659,11 +660,13 @@ function Ending(props: Props) {
   const playing = props.model.scene < overPictures(props.model).length;
   return (
     <Body region="ending" rect={{ x: 0, y: 0, w, h }}>
-      <div data-region="ending-picture" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
-        <Art artKey={isUnder(o) ? PLATE.undercity : ART.plate(act)} w={w} h={h} fit="cover" />
-        {/* The page's own ground laid over it, so its words read as they did on the bare page. */}
-        <div style={{ position: "absolute", inset: 0, background: "var(--back)", opacity: 0.72 }} />
-      </div>
+      {won && (
+        <div data-region="ending-picture" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
+          <Art artKey={isUnder(o) ? PLATE.undercity : ART.plate(act)} w={w} h={h} fit="cover" />
+          {/* The page's own ground laid over it, so its words read as they did on the bare page. A lost run's page has its own picture (end.tsx). */}
+          <div style={{ position: "absolute", inset: 0, background: "var(--back)", opacity: 0.72 }} />
+        </div>
+      )}
       {!playing && <EndingPage model={props.model} send={props.send} box={props.box} said={said} named={named} where={won ? null : lossWhere(o)} plate={isUnder(o) ? PLATE.undercity : ART.plate(act)} />}
     </Body>
   );
