@@ -1,4 +1,4 @@
-# Mothlight: the next Hard (458f07617, not out at 15:35 UTC on 23 December 2026), beside the Hard out at 14:12 UTC, read by 15:35 UTC
+# Mothlight: the next Hard (458f07617, not out at 15:29 UTC on 23 December 2026), beside the Hard out at 14:12 UTC, read by 15:29 UTC
 
 - **A strong human who plans ahead still wins about one run in three.** Our strongest test player won 7 of 20 runs. On the same 20 starts it won 6 before the changes.
 - **Somebody who plays quickly now does about as well.** The player that thinks only of the turn before it won 11 of 30, from 3. On the 20 starts both played it won 6 and the strongest 7, so on this Hard we can no longer measure what planning four turns ahead is worth.
