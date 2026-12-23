@@ -1,7 +1,9 @@
 /* Hearthstone: one great stained-glass window with the sun behind it. `--u` is a unit of the layout (layout.ts) in pixels;
    the board sets it on the table, so that what is held over the board has it too. */
-/* The letters cut in the glass (`glass/letters.json`), for all that is carved or written: Almendra Bold by Ana Sanfelippo, SIL Open Font License 1.1. */
-@font-face { font-family: 'Nine Fires'; src: url(./almendra.woff2) format('woff2'); font-weight: 700; font-display: swap; }
+/* The letters cut in the glass (`glass/letters.json`), for all that is carved or written: Almendra Bold by Ana Sanfelippo, SIL Open Font License 1.1
+   (scripts.sil.org/OFL). Its 1 reads as an I: the numerals beside them are the board's own (`STROKES` in Gem.tsx, made into a font). */
+@font-face { font-family: 'Nine Fires'; src: url(./almendra.woff2) format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+20-2A, U+2C, U+2E-2F, U+3A-3E, U+40-2211, U+2213-FFFF; }
+@font-face { font-family: 'Nine Fires'; src: url(./numerals.woff2) format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+2B, U+2D, U+30-39, U+3F, U+2212; }
 .t-table[data-game=hearthstone] {
   --u: 1px; --warm: #ffe3a1; --cool: #bfe0ff; --came: #2b2630;
   /* A block of the wall, hewn, and letters cut into it. */
@@ -95,6 +97,7 @@
 .hs[data-phone] .t-hand:has(> :nth-child(7)) > :not(:last-child) .hs-health { right: 42cqw; }
 .hs[data-phone] .t-hand:has(> :nth-child(8)) > :not(:last-child) .hs-health { right: auto; left: -4cqw; bottom: 25cqw; }
 .hs[data-phone] .t-hand:has(> :nth-child(7)) > :not(:last-child) .hs-plate { left: -3cqw; translate: 0; min-width: 0; padding-inline: 5cqw; }
+.hs-plate, .hs-tab, .hs-piles .t-pile-count { font-family: var(--t-display); }
 .hs-tabs { position: absolute; left: -2cqw; top: 31cqw; z-index: 2; display: grid; justify-items: start; gap: 3cqw; }
 .hs-tab { display: flex; align-items: center; gap: 2cqw; padding: 2cqw 3cqw; border-radius: 0 3cqw 3cqw 0; font-size: 14cqw; line-height: 1; color: #fff3d6; background: #a5300c; box-shadow: 0 0 0 1.2cqw var(--came); }
 .hs-tab .hs-effect { font-size: 13cqw; }
@@ -115,8 +118,10 @@
 .hs-large .hs-attack { left: -1cqw; top: calc(116cqw - 15cqw); }
 .hs-large .hs-health { right: -1cqw; top: calc(116cqw - 15cqw); }
 .hs-large .hs-armor { right: 22cqw; top: calc(116cqw - 14cqw); }
-.hs-scroll { display: block; padding: 10px 12px 12px; background: #f1e8d6; color: #2b2224; font-size: 15px; line-height: 1.3; text-align: center; border-radius: 5px; }
-.hs-scroll b { display: block; font-size: 1.2em; line-height: 1.1; margin-bottom: 3px; }
+/* A card's words: a strip of lead that hangs under its glass. */
+.hs-scroll, .hs-up-words { position: relative; display: block; box-sizing: border-box; padding: 7px 12px 10px; background: #2b2630; color: #f3ead6; font: 400 15px / 1.3 var(--t-font); text-align: center; text-wrap: balance; border-radius: 3px; box-shadow: inset 0 0 0 1px #5d5866, inset 0 1px 0 1px #8b8695, 0 0 0 2px #17141a, 0 6px 16px rgb(0 0 0 / .4); }
+:is(.hs-scroll, .hs-up-words) b { display: block; font: 700 1.36em / 1.05 var(--t-display); color: #ffe6ae; }
+:is(.hs-scroll, .hs-up-words) b:not(:last-child) { margin-bottom: 3px; }
 .t-inspect .hs-scroll { display: none; }
 .t-announce-card .hs-scroll { margin: 10cqw 2.4cqw 0; }
 .t-table[data-game=hearthstone] .t-announce-words { display: none; } /* the frame's; here they hang under the pane */
@@ -146,10 +151,7 @@
 .hs-up .hs-attack { left: -5cqw; bottom: -5cqw; }
 .hs-up .hs-health { right: -5cqw; bottom: -5cqw; }
 .hs-up[data-kind=weapon] .hs-gem { --g: 28cqw; }
-/* Its words, on a strip of lead under it. */
-.hs-up-words { position: relative; display: block; box-sizing: border-box; margin-top: calc(22 * var(--u)); padding: 7px 12px 10px; background: #2b2630; color: #f3ead6; font: 400 max(14px, calc(16 * var(--u))) / 1.28 var(--t-font); text-align: center; text-wrap: balance; border-radius: 3px; box-shadow: inset 0 0 0 1px #5d5866, inset 0 1px 0 1px #8b8695, 0 0 0 calc(2 * var(--u)) #17141a; }
-.hs-up-words b { display: block; font: 700 1.36em / 1.08 var(--t-display); color: #ffe6ae; }
-.hs-up-words b:not(:last-child) { margin-bottom: 3px; }
+.hs-up-words { margin-top: calc(22 * var(--u)); font-size: max(14px, calc(16 * var(--u))); }
 .hs-stone[data-pays]::before { content: ''; position: absolute; inset: -34%; background: radial-gradient(closest-side, #f4fbff, rgb(150 205 255 / .75) 45%, transparent); animation: hs-pays .42s infinite alternate ease-in-out; }
 @keyframes hs-pays { from { opacity: .15; transform: scale(.8); } to { opacity: .95; } }
 
@@ -324,8 +326,9 @@
 .hs-controls .t-undo[aria-disabled] { filter: grayscale(.8) brightness(.8); opacity: .75; }
 .hs-controls .t-undo small { font-size: max(11px, calc(12.5 * var(--u))); }
 
-/* What is easily forgotten, cut into the table over the button: no box of its own. */
-.t-table[data-game=hearthstone] .hs-controls .t-reminder { right: calc(-6 * var(--u)); bottom: calc(100% + 7 * var(--u)); max-width: none; padding: 0; background: none; font: 700 max(13px, calc(18 * var(--u))) / 1.05 var(--t-display); color: #fff0c8; text-shadow: 0 1px 2px #1a0d08, 0 0 5px #1a0d08, 0 0 12px #1a0d08; }
+/* What is easily forgotten is cut into the same stone, under the word: no box of its own. */
+.t-table[data-game=hearthstone] .hs-controls .t-reminder { position: static; display: block; width: auto; max-width: none; margin-top: calc(1 * var(--u)); padding: 0; background: none; font: 700 max(12.5px, calc(16.5 * var(--u))) / 1 var(--t-display); text-align: center; text-wrap: balance; color: #7c2207; text-shadow: 0 1px 0 rgb(255 248 230 / .5); }
+.hs-controls .t-end:has(.t-reminder) { flex-direction: column; justify-content: center; gap: calc(2 * var(--u)); padding-inline: 3px; padding-block: calc(5 * var(--u)) calc(6 * var(--u)); }
 
 /* ---- said on the iron between the rows */
 .hs-ask { left: 50%; top: calc(38 * var(--u)); z-index: 12; display: flex; align-items: center; gap: 14px; max-width: 94%; translate: -50% -50%; padding: 9px 10px 9px 20px; background: var(--stone); color: var(--carved); text-shadow: var(--cut); font: 700 24px / 1.1 var(--t-display); box-shadow: var(--hewn); border-radius: 3px; }
@@ -353,7 +356,7 @@ body:has(.t-covered) .hs-down, .hs[data-arriving] .hs-down { animation-play-stat
 @keyframes hs-lowered-still { to { --down: 1; } } /* heard, not seen */
 @keyframes hs-lowered { 0% { translate: 0 calc(-150 * var(--u)); rotate: 2deg; opacity: 0; } 45% { opacity: 1; } 78% { translate: 0 calc(5 * var(--u)); rotate: -.5deg; } }
 .hs-dealt::after { content: none !important; }
-.hs-dealt .hs-scroll { margin-top: calc(14 * var(--u)); font-size: max(12.5px, calc(16 * var(--u))); box-shadow: 0 0 0 2px var(--came), 0 6px 16px rgb(0 0 0 / .4); }
+.hs-dealt .hs-scroll { margin-top: calc(14 * var(--u)); font-size: max(12.5px, calc(16 * var(--u))); }
 .hs-dealt[data-back] { transform: translateY(calc(26 * var(--u))) rotate(-3deg); filter: brightness(.6) saturate(.6); }
 .hs-felt { position: fixed !important; inset: 0; z-index: 42; opacity: 0; pointer-events: none; background: radial-gradient(ellipse 72% 78% at 50% 46%, rgb(160 10 26 / 0) 55%, rgb(170 12 30 / .5) 84%, rgb(120 4 20 / .85)); }
 .hs-shards { position: fixed !important; inset: 0; z-index: 41; width: 100vw; height: 100vh; pointer-events: none; }
@@ -400,6 +403,7 @@ body:has(.t-covered) .hs-down, .hs[data-arriving] .hs-down { animation-play-stat
 .hs[data-phone] .hs-disc { width: calc(96 * var(--u)); height: calc(96 * var(--u)); right: calc(2 * var(--u)); top: auto; bottom: calc(4 * var(--u)); }
 .hs[data-phone] .hs-controls .t-end { width: calc(100 * var(--u)); right: 0; bottom: calc(6 * var(--u)); min-height: 44px; font-size: 19px; }
 .hs[data-phone] .hs-controls .t-end::before { height: calc(100 * var(--u)); }
+.hs[data-phone] .hs-controls .t-reminder { font-size: 12.5px; line-height: 1.02; }
 .hs[data-phone] .hs-controls .t-undo { left: calc(4 * var(--u)); bottom: calc(6 * var(--u)); width: calc(76 * var(--u)); min-height: 44px; font-size: 17px; }
 .hs[data-phone] .hs-unsure { top: calc(172 * var(--u)); font-size: 13px; }
 /* Beside the enemy hero, whose life and what it would be stay in sight, and over none of what can be aimed at. */
