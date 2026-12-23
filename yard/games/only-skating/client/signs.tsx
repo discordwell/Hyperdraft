@@ -7,15 +7,20 @@
 // gold of the multiplier that takes it, a plain card's in bone, for it goes on after. A stranger (2026-12-23) read "+6 to
 // the line." on both sorts and reckoned 26 where the game made 20; of eight readers shown five ways with not a word of
 // help, those who saw the number so put every card on its right side of the times.
+//
+// What a card takes besides its cost stands beside that cost wherever its words don't: on the lower edge of its picture, in
+// the red of whatever gets worse for her, a minus before it (mechanics/line/glance.ts `takes`). A stranger (2026-12-22)
+// missed a card's price where a phone's face ended in "…".
 
 import type { CSSProperties } from "react";
 import { useLayoutEffect, useRef } from "react";
 import type { CardFace } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { icons } from "./skin/flat.ts";
-import type { Kind } from "./shape.tsx";
+import { WORSE_INK } from "./num.tsx";
+import type { GlyphName, Kind } from "./shape.tsx";
 import { KINDS, TERM, kindGlyph } from "./shape.tsx";
-import type { Said } from "../mechanics/line/glance.ts";
+import type { Said, Take, TakeOf } from "../mechanics/line/glance.ts";
 import { STICKER } from "./skin/inks.ts";
 import { cutName } from "./stickers.ts";
 
@@ -25,20 +30,23 @@ const MOST = 3;
 /** A card's own points: how many, and whether they go on after the multiplier. `now`: a fix makes them so. */
 type Points = Pick<Said, "n" | "plain"> & { readonly now?: boolean };
 
-/** What `CardFace.pinned` says for a card that lays these on the line and adds these points; nothing for one that names no kind at all and adds none. */
-export const signsPinned = (symbols: readonly Kind[], text: string, points: Points | null): string | undefined =>
-  symbols.length > 0 || points !== null ? [...symbols, ...(points === null ? [] : [`${points.plain ? PLAIN : LINE}${points.n}${points.now === true ? NOW : ""}`])].join(" ") : KIND_SAID.test(text) ? "" : undefined;
-const PLAIN = "plain:", LINE = "line:", NOW = ":now";
+/** What `CardFace.pinned` says for a card that lays these on the line, adds these points and takes these from her; nothing for one that names no kind at all, adds none and takes nothing. */
+export const signsPinned = (symbols: readonly Kind[], text: string, points: Points | null, takes: readonly Take[] = []): string | undefined =>
+  symbols.length > 0 || points !== null || takes.length > 0
+    ? [...symbols, ...(points === null ? [] : [`${points.plain ? PLAIN : LINE}${points.n}${points.now === true ? NOW : ""}`]), ...takes.map((t) => `${TAKES}${t.of}:${t.n ?? ""}`)].join(" ")
+    : KIND_SAID.test(text) ? "" : undefined;
+const PLAIN = "plain:", LINE = "line:", NOW = ":now", TAKES = "takes:";
 /** `signsPinned` read back. */
-export function pinnedOf(pinned: string): { readonly symbols: readonly Kind[]; readonly points: Points | null } {
+export function pinnedOf(pinned: string): { readonly symbols: readonly Kind[]; readonly points: Points | null; readonly takes: readonly Take[] } {
   const all = pinned.split(" ").filter((x) => x !== ""), own = all.find((x) => x.startsWith(PLAIN) || x.startsWith(LINE));
-  return { symbols: all.filter((x) => x !== own) as Kind[], points: own === undefined ? null : { n: Number(own.split(":")[1]), plain: own.startsWith(PLAIN), ...(own.endsWith(NOW) ? { now: true } : {}) } };
+  const takes = all.filter((x) => x.startsWith(TAKES)).map((x): Take => { const [, of, n] = x.split(":"); return { of: of as TakeOf, n: n === "" ? null : Number(n) }; });
+  return { symbols: all.filter((x) => x !== own && !x.startsWith(TAKES)) as Kind[], points: own === undefined ? null : { n: Number(own.split(":")[1]), plain: own.startsWith(PLAIN), ...(own.endsWith(NOW) ? { now: true } : {}) }, takes };
 }
 /** A face as a fix of the card it was: its new words are marked by the frame, and its number here where that is new. */
 export function fixedFrom(was: CardFace, face: CardFace): CardFace {
   const [a, b] = [was, face].map((f) => pinnedOf(f.pinned ?? "")) as [ReturnType<typeof pinnedOf>, ReturnType<typeof pinnedOf>];
   const now = b.points !== null && (a.points?.n !== b.points.n || a.points.plain !== b.points.plain);
-  return { ...face, was: { text: was.text, cost: was.cost }, ...(now ? { pinned: signsPinned(b.symbols, "", { ...b.points!, now }) ?? "" } : {}) };
+  return { ...face, was: { text: was.text, cost: was.cost }, ...(now ? { pinned: signsPinned(b.symbols, "", { ...b.points!, now }, b.takes) ?? "" } : {}) };
 }
 const KIND_SAID = /\b(spin|grind|hand trick|flip)s?\b/i;
 
@@ -56,14 +64,31 @@ const PLATE: CSSProperties = { position: "absolute", display: "inline-flex", ali
 /** How far inside its picture's corner the plate stands, in px. */
 const INSIDE = 3;
 
+const TAKE_GLYPH: Readonly<Record<TakeOf, GlyphName>> = { health: "health", coin: "gold", grip: "grip", block: "guard", cards: "discard", energy: "energy", debt: "debt", junk: "junk" };
+/** What comes to her with the card: she has more of it, so no minus stands before it. */
+const COMES: ReadonlySet<TakeOf> = new Set(["debt", "junk"]);
+
+/** What a card takes, a plate each: "−3" and a heart, a minus and her Block where it is all of it, and what comes to her by its picture alone, more than one with how many. */
+export function TakeMarks(props: { readonly takes: readonly Take[]; readonly px: number }) {
+  const { px } = props;
+  return props.takes.map(({ of, n }) => (
+    <span key={of} aria-hidden="true" data-takes={`${of}:${n ?? "all"}`} className="display" style={{ ...PLATE, position: "static", gap: 1, padding: "1px 3px", fontSize: px, color: WORSE_INK, whiteSpace: "nowrap" }}>
+      {!COMES.has(of) && `\u2212${n ?? ""}`}
+      <Glyph name={TAKE_GLYPH[of]} size={Math.round(px * 0.95)} />
+      {COMES.has(of) && n !== null && n > 1 && `\u00d7${n}`}
+    </span>
+  ));
+}
+
 /**
  * The cut of a card `h` px high, and its signs where it lays more than one, in the lower corner of its picture. Where a small card's words have taken the picture's room
  * they stand in the words alone, never over them.
  */
 export function CardSigns(props: { readonly pinned: string; readonly h: number; /** The cut alone: its number and its signs stand elsewhere on the card. */ readonly cutOnly?: boolean }) {
-  const { symbols: all, points } = pinnedOf(props.pinned);
+  const { symbols: all, points, takes } = pinnedOf(props.pinned);
   const each = [...new Set(all)];
   const plate = useRef<HTMLSpanElement>(null);
+  const price = useRef<HTMLSpanElement>(null);
   const number = useRef<HTMLSpanElement>(null);
   // Before the plate: the name is fitted to the room the number leaves it (stickers.ts `--points`).
   useLayoutEffect(() => {
@@ -77,12 +102,13 @@ export function CardSigns(props: { readonly pinned: string; readonly h: number; 
   });
   // The card fits itself as it is laid out, and is drawn again for each step: its picture is found after each.
   useLayoutEffect(() => {
-    const el = plate.current;
-    const picture = el?.closest(".card")?.querySelector<HTMLElement>(".card-window");
-    if (el == null) return;
-    const holds = picture != null && picture.offsetHeight >= el.offsetHeight + INSIDE;
-    el.style.visibility = holds ? "" : "hidden";
-    if (holds) el.style.top = `${picture.offsetTop + ((picture.offsetParent as HTMLElement | null)?.offsetTop ?? 0) + picture.offsetHeight - el.offsetHeight - INSIDE}px`;
+    for (const el of [plate.current, price.current]) {
+      const picture = el?.closest(".card")?.querySelector<HTMLElement>(".card-window");
+      if (el == null) continue;
+      const holds = picture != null && picture.offsetHeight >= el.offsetHeight + INSIDE;
+      el.style.visibility = holds || el === price.current ? "" : "hidden";
+      if (picture != null) el.style.top = `${picture.offsetTop + ((picture.offsetParent as HTMLElement | null)?.offsetTop ?? 0) + picture.offsetHeight - el.offsetHeight - INSIDE}px`;
+    }
   });
   const px = Math.max(14, Math.min(28, Math.round(props.h * 0.11)));
   return (
@@ -94,6 +120,11 @@ export function CardSigns(props: { readonly pinned: string; readonly h: number; 
       {points !== null && props.cutOnly !== true && (
         <span ref={number} role="img" aria-label={`+${points.n} ${points.plain ? "damage" : "to the line"}`} data-card-points={points.plain ? "plain" : "line"} className="display" style={{ position: "absolute", top: 0, lineHeight: 1, fontSize: Math.max(18, Math.min(30, Math.round(props.h * 0.14))), color: points.plain ? "var(--game-bone)" : "var(--game-spin)", pointerEvents: "none", ...(points.now === true ? { borderBottom: "2px solid var(--focus)" } : {}) }}>
           +{points.n}
+        </span>
+      )}
+      {takes.length > 0 && props.cutOnly !== true && (
+        <span ref={price} data-card-takes="" style={{ position: "absolute", left: 5, top: 0, alignItems: "flex-end", gap: 2, pointerEvents: "none" }}>
+          <TakeMarks takes={takes} px={15} />
         </span>
       )}
       {all.length > 1 && props.cutOnly !== true && (

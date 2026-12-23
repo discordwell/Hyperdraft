@@ -464,13 +464,13 @@ function Times(props: { readonly ink: string; readonly line: LineView; readonly 
 export type Stamp = { readonly glyph: GlyphName; readonly says: string | null; /** What it means, under the pointer. */ readonly line?: string; /** She can't play it this turn, whatever she pays. */ readonly barred?: true };
 
 /**
- * Over a card in hand: it scores nothing now, or it hurts to play, or it is what is eaten if she keeps it. `brief`: its
- * number alone, beside the cost, where a covered card on a phone shows no name and has what it does down its whole height.
+ * Over a card in hand: it scores nothing now, or it hurts to play, or it is what is eaten if she keeps it. `brief`: on a
+ * phone's narrow card its number alone, but for one that takes something from her, which says what.
  */
 export function HandStamp(props: { readonly stamp: Stamp; readonly left: number; readonly top: number; readonly brief?: boolean }) {
   return (
     <span data-stale="" aria-hidden="true" className="display" style={{ position: "absolute", left: props.left, top: props.top, display: "flex", alignItems: "center", gap: 2, padding: "1px 6px 1px 4px", background: "var(--ink)", color: "var(--paper)", border: "2px solid var(--hot)", fontSize: "var(--fs-md)", lineHeight: 1, transform: "rotate(-8deg)", pointerEvents: "none", zIndex: 2 }}>
-      {(props.brief !== true || props.stamp.says === null) && <Glyph name={props.stamp.glyph} size={18} />}
+      {(props.brief !== true || props.stamp.says === null || props.stamp.says.startsWith("\u2212")) && <Glyph name={props.stamp.glyph} size={props.brief === true ? 14 : 18} />}
       {props.stamp.says}
     </span>
   );

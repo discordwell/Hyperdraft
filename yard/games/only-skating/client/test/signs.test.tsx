@@ -15,6 +15,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { game } from "../../content/index.ts";
 import { glanceOf } from "../../mechanics/line/glance.ts";
 import { HandFace, cardTop, stampTop } from "../hand-face.tsx";
+import { SlimFace } from "../hand-slim.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { KINDS, TERM } from "../shape.tsx";
@@ -29,6 +30,11 @@ const draw = (c: CardFaceView, spine: boolean): string =>
 const cards = Object.entries(game.content.cards).flatMap(([k, def]) =>
   def.type === "junk" ? [] : [{ k, symbols: glanceOf(game, def, 0).line?.symbols ?? [], view: { card: k, tier: 0, type: def.type, name: def.name, cost: 1, rarity: def.rarity, text: cardTextAt({ game, combat: null }, def, 0), upgraded: false, tierMark: tierMark(game, def, 0), upgrade: null } as unknown as CardFaceView }],
 );
+/** The same card where its words have no room: in a phone's hand, and on a page's smaller face. */
+const small = (c: CardFaceView): readonly string[] => [
+  renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(SlimFace, { face: faceOf(c), w: 90, h: 130, zone: "hand", inSight: 60 }))),
+  draw(c, true),
+];
 const pinned = (html: string): string | undefined => /data-card-signs="([^"]*)"/.exec(html)?.[1];
 /** A card that says no kind at all pins nothing, and is cut plain by the sheet itself. */
 const cut = (html: string): string => /data-cut="([^"]*)"/.exec(html)?.[1] ?? cutName([]);
@@ -80,5 +86,25 @@ describe("a card's kinds by their signs", () => {
       }
     }
     expect(said).toBeGreaterThan(100);
+  });
+});
+
+describe("a card's price where its words have no room", () => {
+  // Regression (a stranger, 2026-12-22): Overrotate's health and Energy Drink's coin were to be read only once the card was up.
+  it("shows what it takes in health, coin or a debt, and what else it takes from her", () => {
+    let marked = 0;
+    for (const [k, def] of Object.entries(game.content.cards)) {
+      if (def.type === "junk") continue;
+      for (const tier of [0, 1]) {
+        const view = { card: k, tier, type: def.type, name: def.name, cost: 0, rarity: def.rarity, text: cardTextAt({ game, combat: null }, def, tier), tierMark: tierMark(game, def, tier) } as unknown as CardFaceView;
+        const { takes } = glanceOf(game, def, tier);
+        for (const html of small(view)) {
+          expect([...html.matchAll(/data-takes="([^"]*)"/g)].map((m) => m[1]), `${k} at ${tier}`).toEqual(takes.map((t) => `${t.of}:${t.n ?? "all"}`));
+          for (const t of takes) if (t.n !== null && t.of !== "debt" && t.of !== "junk") expect(html, `${k} at ${tier}`).toContain(`\u2212${t.n}<svg`);
+        }
+        marked += takes.length;
+      }
+    }
+    expect(marked).toBeGreaterThan(50);
   });
 });

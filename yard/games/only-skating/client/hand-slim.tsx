@@ -1,6 +1,6 @@
 // A card of her hand where its place is too narrow for its words: the same sticker, its picture first, the wheel of its
-// cost on that, its name whole on black, and on the cream what it gives as signs. All of it stands in the part the next
-// card leaves in sight. Its words are not begun there: they are read whole on the card once it is looked at.
+// cost on that and beside it what else it takes, its name whole on black, and on the cream what it gives as signs. All of it
+// stands in the part the next card leaves in sight. Its words are not begun there: they are read whole on the card once it is looked at.
 
 import type { CSSProperties } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -16,12 +16,12 @@ import { setCardFace } from "../../../packages/shell/src/ui/card/faces.ts";
 import { useFontsIn } from "../../../packages/shell/src/ui/fonts.ts";
 import { cardTop, standsAt } from "./hand-face.tsx";
 import { Scuffed } from "./scuffed.tsx";
-import { CardSigns } from "./signs.tsx";
+import { CardSigns, TakeMarks, pinnedOf } from "./signs.tsx";
 
 /** The sizes its name and its signs are tried at, the largest first, and how much of it is picture. */
 const FORM = {
-  desk: { name: [18, 17, 16, 15, 14, 13, 12], signs: [22, 20, 18, 16], disc: 28 },
-  phone: { name: [14, 13, 12, 11], signs: [18, 16, 14, 13], disc: 22 },
+  desk: { name: [18, 17, 16, 15, 14, 13, 12], signs: [22, 20, 18, 16], disc: 28, takes: 18 },
+  phone: { name: [14, 13, 12, 11], signs: [18, 16, 14, 13], disc: 22, takes: 15 },
 } as const;
 const PICTURE = [0.5, 0.44, 0.38, 0.32, 0.26] as const;
 const LINE = 1.08;
@@ -82,9 +82,16 @@ export function SlimFace(props: Slim) {
     p.style.height = `${Math.max(0, free)}px`;
     g.style.visibility = "hidden";
   }, [id, broken, fonts, JSON.stringify(rows)]);
-  const cost = f.cost === null ? null : (
-    <span className="card-cost display" {...says} data-playable={props.playable === false ? "false" : "true"} aria-label={`costs ${f.cost}${props.playable === false ? ", cannot be played now" : ""}`} style={{ position: "absolute", left: SIDE - 1, bottom: 1, width: at.disc, height: at.disc, fontSize: Math.round(at.disc * 0.76) }}>
-      {f.cost}
+  const { takes } = pinnedOf(f.pinned ?? "");
+  // The price: the wheel, and what else it takes beside it, or over it where what is in sight of the card holds no more.
+  const cost = f.cost === null && takes.length === 0 ? null : (
+    <span style={{ position: "absolute", left: SIDE - 1, bottom: 1, maxWidth: room, display: "flex", flexWrap: "wrap-reverse", alignItems: "center", gap: 2 }}>
+      {f.cost !== null && (
+        <span className="card-cost display" {...says} data-playable={props.playable === false ? "false" : "true"} aria-label={`costs ${f.cost}${props.playable === false ? ", cannot be played now" : ""}`} style={{ width: at.disc, height: at.disc, fontSize: Math.round(at.disc * 0.76) }}>
+          {f.cost}
+        </span>
+      )}
+      <TakeMarks takes={takes} px={at.takes} />
     </span>
   );
   const card = (
