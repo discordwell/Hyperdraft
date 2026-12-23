@@ -83,7 +83,8 @@ export const CHART = {
   act: ["The Approach", "The Cordon", "The Shadow"],
   // The lead, 2026-12-22: by the city the count, and the one line that says whose lights they are.
   city: (n: number): string => `Viviston, ${lights(n)}`,
-  fires: (n: number): string => (n <= 0 ? "None is left to burn the last ship for us." : n === 1 ? "It burns the last ship for us." : "Each burns the last ship for us."),
+  // For somebody who has not heard of the last ship yet (the lead, 2026-12-23).
+  helps: (n: number): string => (n <= 0 ? "None is left to help in the last fight." : n === 1 ? "It helps in the last fight." : "Every light left helps in the last fight."),
   first: (name: string): string => `The way there passes ${name}. She stops there first.`,
   arrive: (n: number): string => (n === 0 ? "no days" : days(n)),
   left: (n: number): string => `${lights(n)} left`,
