@@ -80,6 +80,8 @@ export const ROOM_INKS = {
   kennels: { deep: "#0d1524", steel: "#5f8290", light: "#ffc49a", signal: "#ff4f36" },
   storm_drains: { deep: "#0a1622", steel: "#5d7f8d", light: "#ffc06a", signal: "#ff9a2e" },
   dock: { deep: "#0c1824", steel: "#6d92a2", light: "#ffeeb4", signal: "#ffc24a" },
+  // SCP-173's own.
+  chamber: { deep: "#13171b", steel: "#868d93", light: "#f0f6fa", signal: "#c2452e" },
 } as const satisfies Readonly<Record<string, Inks>>;
 export type RoomName = keyof typeof ROOM_INKS;
 

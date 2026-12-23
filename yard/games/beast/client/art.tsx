@@ -59,6 +59,7 @@ import { CAST_AIR, CAST_FEET, CAST_REACH, CAST_RIGHT } from "./skin/reach.ts";
 import { Theatre } from "./skin/site.tsx";
 import hisFace from "./skin/face.jpg?inline";
 import titleHall from "./skin/title-hall.jpg?url";
+import { titleSoft } from "./skin/title-soft.ts";
 import { BOSSES_LATER } from "./acts.ts";
 import { actOneThingId } from "../content/act1/things.ts";
 import { game as pack } from "../content/index.ts";
@@ -1693,7 +1694,7 @@ export function standIns(): readonly StandIn[] {
 
 /** The flat plate a fight stands before where the 3D cannot be: its room's, or its act's hall for a room that has none (the Old Wing, the later acts' rooms). */
 const plateOf = (key: string): string => (FINALS[key.replaceAll("/", ".")] !== undefined || roomNamed(key) === null ? key : (actPlateOf(Object.keys(ROOMS).find((c) => roomOf(c) === key) ?? "") ?? ART.hall));
-const drawnBackdrop = (key: string): Drawn => key === CONTAINMENT || key === ART.title ? drawnRoom : hall(key.replace(/\W/g, "-"));
+const drawnBackdrop = (key: string): Drawn => (key === ART.title ? titleSoft : key === CONTAINMENT ? drawnRoom : hall(key.replace(/\W/g, "-")));
 
 /** What a card's picture stands on until it is drawn (skin/stills.ts), a scare's hot and any other's cool, as its own ground will be. */
 export const pictureGround = (card: string): Drawn => ({ w, h }) => {
@@ -1808,6 +1809,8 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_a3_bowls: "kennels",
   beast_a3_storm_drains: "storm_drains",
   beast_a3_dock: "dock",
+  // 2026-12-23: the corridor before its chamber, half mopped.
+  beast_room_173: "chamber",
 };
 
 /**

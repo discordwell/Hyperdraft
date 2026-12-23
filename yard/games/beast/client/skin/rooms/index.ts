@@ -5,6 +5,7 @@ import { bench } from "./bench.ts";
 import { boiler_room } from "./boiler.ts";
 import { burned } from "./burned.ts";
 import { canteen } from "./canteen.ts";
+import { chamber } from "./chamber.ts";
 import { cloakroom } from "./cloakroom.ts";
 import { clockworks } from "./clockworks.ts";
 import { control } from "./control.ts";
@@ -70,4 +71,5 @@ export const ROOMS: Readonly<Record<RoomName, Room>> = {
   old_wing,
   meeting, lab, lab_last, typing, burned,
   floodlights, kennels, storm_drains, dock,
+  chamber,
 };

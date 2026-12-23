@@ -40,7 +40,7 @@ function alone(d: Pick<EnemyDef, "id">) {
 }
 
 const doorman = Object.values(game.content.enemies).find((d) => d.name === "The Doorman Unlocked")!;
-const family = (id: FamilyMark["id"], n: number): FamilyMark => ({ id, name: id, n, tip: `${id} says this.` });
+const family = (id: FamilyMark["id"], n: number): FamilyMark => ({ id, title: id, n, tip: `${id} says this.` });
 /** The Doorman late in his fight: his keys and doors, what his bag check and two bursts gave him, and three marks of the player's cards. */
 function lateDoorman() {
   const { enemy, thing } = alone(doorman);
@@ -142,7 +142,7 @@ describe("a thing's plate", () => {
     // Cornered says what it does to him now (he got out twice), not that he got out, and short: at four lines on the phone
     // its list lay over the hand.
     const hard = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as never }, createElement(FoldedRows, { signs: own.filter((c) => c.key === `status-${CORNERED}`) })));
-    expect(hard).toContain("Each of his hits lands twice as hard until he is caged.");
+    expect(hard).toContain("Hits twice as hard");
     expect(rows.map((r) => /^"([^"]+)"/.exec(r)![1])).toEqual(["mark-creeped", "mark-jittery", "mark-spooked", "mark-doors"]);
     for (const [i, c] of folded.entries()) {
       expect(rows[i]).toContain("<svg");

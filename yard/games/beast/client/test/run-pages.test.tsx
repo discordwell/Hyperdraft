@@ -867,6 +867,18 @@ describe("the storeroom and the machine", () => {
     expect(shutters(1)).toEqual(["down", "up", "down"]);
   });
 
+  // Regression (a player on Hard, 2026-12-23): "Shop and rest: one press buys or improves at once. I thought I was only looking."
+  it("stands every tray, every card on Ruth's page and the bunk in what a first press takes up (the shell's `useTaken`)", () => {
+    for (const [page, acts] of [["fence", ["buyCard", "buyRelic"]], ["study", ["upgrade"]], ["choice", ["offDuty"]]] as const) {
+      const markup = renderPage(PAGES.get(page)!), keys = obsOf(PAGES.get(page)!).legal.filter((l) => (acts as readonly string[]).includes(l.action.t) && !(l.action.t === "offDuty" && l.action.what !== "rest")).map((l) => l.key as string);
+      const drawn = keys.filter((k) => markup.includes(`data-action-key="${k}"`));
+      expect(drawn.length, page).toBeGreaterThan(0);
+      // No other control stands between the place and the button in it.
+      for (const k of drawn) expect(markup.slice(0, markup.indexOf(`data-action-key="${k}"`)).split("data-takes-up=").at(-1)!.split("<button").length - 1, `${page}: ${k}`).toBe(1);
+      expect(markup, `${page}: nothing is taken up as it opens`).not.toContain("data-taken-up");
+    }
+  });
+
   it("draws the Shop as the machine, with nobody at it and no line said in any act", () => {
     const markup = renderPage(PAGES.get("fence")!);
     expect(markup).toContain("data-machine");
@@ -949,6 +961,10 @@ describe("Ruth's page, which makes more than one card better", () => {
     const choice = PAGES.get("choice")!;
     const b = /<button[^>]*data-control="choose-study"[^>]*>[\s\S]*?<\/button>/.exec(renderPage(choice))?.[0] ?? "";
     expect(html2text(b)).toContain(`>${studyLabel(all)}<`);
+    // As asked, 2026-12-23: a mark and its number stand on the page, and the sentence is behind the pointer.
+    expect(b).toContain(`data-betters="${all}"`);
+    expect(b.replace(/<[^>]*>/g, " ")).not.toContain(w.tip.line);
+    expect(b).toContain(w.tip.line);
 
     const state = PAGES.get("study")!;
     const first = renderPage(state);

@@ -87,10 +87,11 @@ const harbour = {
   bottlecap: foe(1, "crab", "Bottlecap", "regular", 49, [{ is: "dial" }], ["Tuck in", block(4), hit(3)], ["Scuttle", hit(4, 2)], ["Pincer", hit(10)]),
   dewbell: foe(1, "jelly", "Dewbell", "regular", 27, [{ is: "mourns", n: 2 }], ["Pulse", hit(4)], ["Sting", on("bleeding"), hit(2)]),
   thief: foe(1, "gull", "Bread Thief", "regular", 54, [{ is: "thief" }], ["Screech", on("exposed"), hit(3)], ["Snatch", steal, hit(6)], ["Dive", hit(14)]),
-  bollard: foe(1, "post", "Bollard", "regular", 40, [{ is: "guard" }], ["Lean", hit(4)], ["Stand fast", block(6), hit(3)]),
-  clam: foe(1, "clam", "Penny Clam", "regular", 40, [{ is: "shut", n: 2 }], ["Snap", hit(10)], ["Spit", hit(3, 2)]),
+  // The third blow of these is one that three Cocoons do not hold: behind them one waited unhurt until the sum came out at one (a stranger, 2026-12-23).
+  bollard: foe(1, "post", "Bollard", "regular", 40, [{ is: "guard" }], ["Lean", hit(4)], ["Stand fast", block(6), hit(3)], ["Topple", hit(15)]),
+  clam: foe(1, "clam", "Penny Clam", "regular", 40, [{ is: "shut", n: 2 }], ["Snap", hit(10)], ["Spit", hit(3, 2)], ["Clap shut", hit(16)]),
   sprat: foe(1, "sprat", "Sprat", "regular", 13, [{ is: "shoal", n: 1 }], ["Nip", hit(2)], ["Dart", hit(3)]),
-  bellows: foe(1, "puff", "Bellows", "regular", 42, [{ is: "swells", n: 3 }], ["Blow", hit(6)], ["Gulp", block(5), hit(5)]),
+  bellows: foe(1, "puff", "Bellows", "regular", 42, [{ is: "swells", n: 3 }], ["Blow", hit(6)], ["Gulp", block(5), hit(5)], ["Gale", hit(14)]),
   seal: foe(1, "seal", "Harbour Seal", "regular", 60, [{ is: "flinches", n: 22 }], ["Slap", hit(9)], ["Belly flop", hit(18)], ["Bark", on("shaken", 1), hit(5)]),
   ray: foe(1, "ray", "Velvet Ray", "elite", 101, [{ is: "answers" }],
     { after: ["Undertow", hit(8), on("shaken")], attack: ["Breach", hit(7, 2)] }, { after: ["Sink", block(12), hit(5)], attack: ["Lash", hit(15)] }),
@@ -99,6 +100,10 @@ const harbour = {
   snuffer: foe(1, "snuff", "Old Snuffer", "elite", 98, [{ is: "drinks", n: 3 }], ["Pinch", hit(10)], ["Smother", block(8), hit(7)], ["Snuff", hit(13)]),
   // Each card that shields you boards it up, and every fourth turn all of that comes down on you: what you knock off it before then is worth as much as Block.
   wright: foe(1, "wright", "The Shipwright", "elite", 84, [{ is: "nails" }], ["Hammer down", hit(12)], ["Plank up", block(8), hit(5)], ["Down the slip", planks(6)], ["Tacks", hit(3, 3)]),
+  // All wave in your first turn, so there is light to hold back for the next, when it stands there on four legs.
+  horse: foe(1, "horse", "The White Horse", "elite", 94, [{ is: "tide" }], ["Trample", hit(14)], ["Toss its mane", on("shaken", 1), hit(4)], ["Gallop", hit(4, 3)], ["Draw back", block(8), hit(4)]),
+  // Break the eggs and she is the worse for each; leave them and there are three of them.
+  blackback: foe(1, "nest", "Old Blackback", "elite", 60, [{ is: "mourns", n: 2 }], ["Mob", hit(4, 2)], ["Shriek", on("exposed", 1), hit(4)], ["Swoop", hit(10)]),
   king: foe(1, "boss", "The Buoy King", "boss", 145, [{ is: "rights", n: 60 }], ["Black tide", hit(10), block(5)], ["Shipwreck", hit(5, 2)], ["Low water", block(5), hit(6)], ["High water", hit(16)]),
   // Two hard turns, then three light ones that leave you worse off for the next two: waiting him out costs more each round.
   master: foe(1, "master", "The Harbour Master", "boss", 160, [{ is: "arms", n: ARMS }],
@@ -152,7 +157,7 @@ const sound = {
   droplet: foe(3, "drop", "Droplet", "regular", 24, [{ is: "joins", into: enemyId("moth_3_jelly"), name: "Moon Drop" }], ["Drip", hit(8)], ["Burst", hit(11)]),
   pearl: foe(3, "crab", "Black Pearl", "regular", 142, [{ is: "hide", n: 8, cracks: 20 }], ["Pincer", hit(21)], ["Black nacre", block(16), shadow], ["Scuttle", hit(10, 2)]),
   heron: foe(3, "gull", "Night Heron", "regular", 172, [{ is: "cornered" }], ["Snatch", shadow, hit(13)], ["Stab", hit(18)], ["Bank", block(8), hit(13)]),
-  angler: foe(3, "angler", "Angler", "regular", 155, [{ is: "baits", n: 4 }], ["Lure", hit(13)], ["Bite", hit(18)]),
+  angler: foe(3, "angler", "Angler", "regular", 155, [{ is: "baits", n: 4 }], ["Lure", hit(13)], ["Bite", hit(18)], ["Hang still", block(12), hit(5)]),
   gloam: foe(3, "gloam", "Gloam", "regular", 144, [{ is: "last" }], ["Smother", on("bleeding"), hit(16)], ["Close in", hit(26)]),
   urchin: foe(3, "urchin", "Black Urchin", "regular", 112, [{ is: "spines", n: 3 }], ["Roll", hit(16)], ["Bristle", block(12), hit(9)]),
   // Two of three guests struck 200 to 300 with a dozen small hits and never met its blow (2026-12-22): here a few great ones count.
@@ -185,8 +190,19 @@ const whale = foe(3, "whale", "The Whale", "boss", 440, [
   { ...returns("When it falls it swallows you. Inside, its Heart lies behind 3 Ribs, and the cards it still holds cost you nothing.", [rib, rib, rib, heart]), apart: true }],
   ["Fluke", hit(5, 3)], ["Come down", hit(26)], ["Old song", on("exposed"), hit(13)], ["Draw breath", block(20), flame(2), hit(13)]);
 
+// ---- The hard rooms that had only the act's ordinary foes in them (2026-12-23) ----
+
+const egg = foe(1, "egg", "Gull's Egg", "regular", 14, [{ is: "hatches", n: 3, into: harbour.thief, name: "Bread Thief" }], ["Rock", block(3)]);
+// To wait makes it smaller and worse.
+const candle = foe(2, "candle", "The Great Candle", "elite", 185, [{ is: "burns", n: 20, flame: 3 }], ["Drip", hit(5, 2)], ["Gutter", on("shaken", 1), hit(8)], ["Flare", hit(14)]);
+// What you play last is gone until it falls: a card you would rather not draw again, or the best one, once.
+const sexton = foe(2, "sexton", "The Sexton", "elite", 150, [{ is: "buries" }], ["Spade", hit(15)], ["Fill in", block(12), hit(8)], ["Knell", hit(5, 3)]);
+// A hand of 300 settled the late hard fights in one turn; here light kept for the next turn is worth more than what is spent in this.
+const albatross = foe(3, "albatross", "The Albatross", "elite", 235, [{ is: "wing", n: 110 }], ["Stoop", hit(30)], ["Long glide", block(20), hit(16)], ["Wingbeats", hit(11, 3)], ["Ill wind", on("exposed"), hit(17)]);
+const fallen = foe(3, "fallen", "The Fallen Moon", "elite", 270, [{ is: "pulls", draw: 2, energy: 1 }], ["High water", hit(15, 2)], ["Cold face", hit(36)], ["Wane", block(24), hit(16)], ["Far side", shadow, hit(20)]);
+
 export const cast = {
-  1: harbour,
-  2: { ...choir, window, verger, mother, organ, ebb, flow, abbot },
-  3: { ...sound, moon, eclipse, lighthouse, whale },
+  1: { ...harbour, egg },
+  2: { ...choir, window, verger, candle, sexton, mother, organ, ebb, flow, abbot },
+  3: { ...sound, moon, albatross, fallen, eclipse, lighthouse, whale },
 } as const;

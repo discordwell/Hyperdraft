@@ -19,12 +19,13 @@ const SWING_MS = 2600, NEVER = -1e9;
 export function makeQuake() {
   let at = NEVER, far = 0, held = 0, rocks = 1, way = -1, swungAt = NEVER, swung = 0, quiet: readonly [number, number] = [NEVER, NEVER];
   return {
-    /** A blow this heavy lands at `t` and holds for `hold` ms: on Pip, or Pip's own on a foe. */
-    strikes(t: number, heft: number, hold: number, onPip: boolean) {
-      if (heft < HEAVY) return;
+    /** A blow this heavy lands at `t` and holds for `hold` ms: on Pip, or Pip's own on a foe. Whether it moves the picture. */
+    strikes(t: number, heft: number, hold: number, onPip: boolean): boolean {
+      if (heft < HEAVY) return false;
       const k = (heft - HEAVY) / (1 - HEAVY);
       [at, held, way] = [t, hold, onPip ? -1 : 1];
       [far, rocks] = [JOLT.least + (JOLT.most - JOLT.least) * k, ROCKS.least + (ROCKS.most - ROCKS.least) * k];
+      return true;
     },
     /** Pip is struck at `t` for `share` of all there is. */
     swings(t: number, share: number) { [swungAt, swung] = [t, Math.min(1, 0.12 + 1.9 * share)]; },
@@ -38,6 +39,8 @@ export function makeQuake() {
       const left = far * (1 - u) ** 1.7, turns = rocks / 62;
       return { x: way * left * Math.cos(u * turns), y: 0.35 * left * Math.cos(u * turns * 0.7 + 0.4), grown: left };
     },
+    /** From the blow until the picture is still again, in ms. */
+    joltMs: () => held + rocks,
     /** 0 to 1: how far the light is down while the sea holds its breath. */
     quiet: (t: number) => (t < quiet[0] || t > quiet[1] + 60 ? 0 : Math.min(1, (t - quiet[0]) / 90, (quiet[1] + 60 - t) / 60)),
     /** How far the lantern swings on its ring, in radians. */

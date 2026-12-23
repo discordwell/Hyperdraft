@@ -198,7 +198,7 @@ describe("T5 r7: the screen's defects the lookers found", () => {
       for (const e of es.enc.enemies) putIn(es, c, e.uid);
       c.bars = 40;
     });
-    expect(told(s, (k) => k === "endTurn:press").lines).toContain("Your cells pay 9 prize money: each pays the square of its head count.");
+    expect(told(s, (k) => k === "endTurn:press").lines).toContain("Your cells pay 9 prize money: each pays the square of how many are in it.");
   });
 
   // F11: "takes 2 Fright past its nerve, and pushes 2 harder in the cage" came before "runs into the cage".

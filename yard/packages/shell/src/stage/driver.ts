@@ -63,7 +63,10 @@ export class StageClock {
 export class StageDriver {
   readonly director: Director;
   readonly time: StageClock;
+  /** Who is in the first scene stands there already (StageProps.stands). */
+  stands = false;
   private under = false;
+  private begun = false;
 
   constructor(clock: Clock, replayer: ReplayClock, env: DirectorEnv) {
     this.time = new StageClock(clock, replayer);
@@ -95,12 +98,17 @@ export class StageDriver {
    * the introduction lies over it (StageProps.under), and the fight begins once that is gone.
    * Regression (played, 2026-12-23): a run's first foes came in behind the introduction's pictures and stood there when
    * they closed, in the one fight where nobody has seen a foe come in yet. `clears`: whoever is no longer in the scene
-   * runs off it (StageProps.clears).
+   * runs off it (StageProps.clears). Nobody comes into a first scene that is quiet behind a page, or that `stands`;
+   * whether it is one is given back.
    */
-  place(scene: StageScene, reduced: boolean, playing: boolean, under = false, clears = false): void {
+  place(scene: StageScene, reduced: boolean, playing: boolean, under = false, clears = false): boolean {
     if (this.under && !under) this.director.again();
     this.under = under;
     this.director.reduced = reduced;
     this.director.place(scene, this.time.now(), playing, clears);
+    const still = !this.begun && (this.stands || scene.quiet !== undefined);
+    this.begun = true;
+    if (still) this.director.snap();
+    return still;
   }
 }

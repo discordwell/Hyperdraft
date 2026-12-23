@@ -23,7 +23,7 @@ const STARTER = ["put_up_bars", "put_up_bars", "put_up_bars", "surprise+", "surp
 export const GATE_DECKS: readonly GateDeck[] = [
   {
     id: "dread",
-    name: "Creeped Out",
+    name: "Chills",
     // prettier-ignore
     cards: [...STARTER, "duck", "duck", "hello", "bring_friend", "clear_shelves", "contagious", "domino", "dont_flinch", "double_feature+", "flicker", "flicker+", "ghost_story+", "gift_card", "jump_scare+", "look_behind", "peekaboo+", "prize", "prize", "selfie", "stage_dive", "steel_bars", "superfan", "superfan"],
     trophies: ["clipboard", "studio_audience", "seekers_lamp", "hard_hat", "snack_bag", "found_footage", "mixed_bag", "collector_shelf", "folding_chairs", "gift_bag", "biscuit", "prize_wheel"],

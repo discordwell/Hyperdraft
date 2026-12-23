@@ -342,7 +342,7 @@ export function PhoneRest(props: Dressed) {
   return (
     <PhonePage {...props} region="rest">
       <div style={box(at)}>
-        <RestRoom {...rest} w={at.w} h={at.h} form="phone" />
+        <RestRoom {...rest} now={props.model.obs} w={at.w} h={at.h} form="phone" />
       </div>
     </PhonePage>
   );

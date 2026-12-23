@@ -182,8 +182,8 @@ describe("T5 r5 triage: the cage pack's defects the players found", () => {
     const b0 = encounterState(pack, { caseId: fightId("boss"), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: pack.content.economy.maxHp }, 1);
     const turn2 = told(b0, (k) => k.startsWith("endTurn:"));
     const said = turn2.lines.join("\n");
-    expect(said, said).toMatch(/Counted/);
-    expect([/has Counted/, /counts on/].filter((re) => re.test(said)).length, said).toBe(1);
+    expect(said, said).toMatch(/growing hits/);
+    expect([/has growing hits/, /counts on/].filter((re) => re.test(said)).length, said).toBe(1);
   });
 
   it("F10: a burst's fall to half the nerve is not told as mending", () => {
