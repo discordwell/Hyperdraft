@@ -357,6 +357,8 @@ const rooms: Palette['rooms'] = {
   },
 };
 
+/** What the frame would let be heard of a blow. */
+const WATERS = new Set(['graze', 'hit', 'slam', 'hurt', 'blocked', 'block', 'heal', 'fall']);
 const LOW = 0.4;
 const weight = (card: Card): number => (card.hull ?? 2) + (card.power ?? 1);
 const pan = (mine: boolean): number => (mine ? -0.3 : 0.35);
@@ -389,12 +391,12 @@ export default {
     const { you } = at.board;
     return you.hull <= you.hull_max * LOW ? ['under', 'strain'] : ['under'];
   },
-  hears({ is, step, beat, before, after, usual }) {
+  hears({ is, step, beat, before, after, theirs, usual }) {
     // The boats themselves are heard as they go in (`boatsMove`), and a torpedo from its tube on (the stage).
-    if (is === 'move') return ['launch', 'dive', 'rise', 'fire', 'look'].includes(step.kind) ? [] : usual;
+    if (is === 'move') return ['launch', 'dive', 'rise', 'fire', 'look'].includes(step.kind) || (theirs && step.kind === 'end') ? [] : usual; // your bell follows on theirs
     const heard = boatsMove(before, after);
     if (after.light !== before.light) heard.push({ voice: after.light > before.light ? 'sinking' : 'lifting' });
     if (beat?.kind === 'load') heard.push({ voice: 'loads', pan: pan(sideOf(after, String(beat.to)) === 'you') });
-    return [...heard, ...usual.filter((cue) => cue.voice === 'draw')];
+    return [...heard, ...usual.filter((cue) => !WATERS.has(cue.voice))];
   },
 } satisfies Palette<DepthsBoard>;
