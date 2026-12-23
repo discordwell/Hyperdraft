@@ -20,7 +20,7 @@ export const CARDS = {
   // ordnance
   torpedo: { cost: 1, torp: 1, run: 3, hits: 4 },
   slow: { cost: 1, torp: 1, run: 2, hits: 8 },
-  mine: { cost: 0, mine: 1, hits: 5 },
+  mine: { cost: 0, mine: 1, hits: 4 },
   spread: { cost: 2, torp: 1, run: 3, hits: 2, side: 1 },
   gun: { cost: 1, gun: 1, brings: 2 },
   long: { cost: 2, gun: 1, brings: 4, through: 1 },

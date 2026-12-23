@@ -28,7 +28,7 @@ First deck, 12 cards: Fighters 2, Corvette 2, Pusher 1, Torpedo 3, Gun 3, Boardi
 |---|---|---|---|
 | Torpedo | 1 | 2 plain | Three spaces a turn, straight out from its bay. 4 to the first thing it meets. (+) Turns once, to a foe it comes level with |
 | Slow Torpedo | 1 | 2 plain | Two spaces a turn. 8 |
-| Mine | 0 | 2 plain | Lies outside its bay. 5 to whoever ends a turn on it or is pushed over it |
+| Mine | 0 | 2 plain | Lies outside its bay. 4, past any armor, to whoever ends a turn on it or is pushed over it, and to a great ship that passes over it. (+) A small one cannot move on for two turns |
 | Spread | 2 | 2 seldom | One torpedo of 2 from every free bay of one side |
 | Gun | 1 | 2 plain | Loaded, it brings 2 when she fires. (+) And 2 more if nothing else is loaded on its side |
 | Long Gun | 2 | 2 seldom | Brings 4, and goes on through what it breaks. (+) Reaches eight spaces |

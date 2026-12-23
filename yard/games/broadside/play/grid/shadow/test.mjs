@@ -150,6 +150,11 @@ test('where a torpedo in a bay is told to meet him is where it meets him, for ea
   assert.ok(met > 5, `${met}`)
 })
 
+test('a mine under a great ship brings what its card says, past the armor of the bow that comes over it', () => { // 23 December: four of its five were stopped there
+  const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })), [x, y] = cell(s.him, 4, 0); s.rubble = []; s.torps = [{ id: s.next++, kind: 'mine', card: 'mine', mine: 1, x, y, face: 0, n: CARDS.mine.hits, run: 0, turns: 0, hull: 1 }]
+  assert.equal(s.him.lights - press(s, 'his:', 'end').him.lights, CARDS.mine.hits)
+})
+
 test('whoever changes chairs takes everything along that is their own', () => {
   const s = { him: {}, foes: [], mates: [], torps: [], chair: 0, over: null }; for (const k of SIDE) { s[k] = `hers ${k}`; s.him[k] = `his ${k}` }
   swap(s); for (const k of SIDE) assert.deepEqual([s[k], s.him[k]], [`his ${k}`, `hers ${k}`], k)

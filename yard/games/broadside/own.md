@@ -40,6 +40,8 @@ Space is empty, and some of it is not: here and there lie blocks of ice and rock
 **No empty end.** In about 150 matches of a careful test player, three were empty at the end: nobody hit for three turns and nobody nearer. What it came from was the starting place. Long Range began so far to the side that the first five turns were empty and three of eight matches ran out; now he begins ahead of her and none did. Dead Stop, who hardly goes, begins three spaces nearer: two of twelve ran out, not three of eight. What is left are matches in which she herself keeps off with a whole hull until he leaves on turn 12, and that is her choice.
 (Tried and taken out again: a captain who has hit nobody for two turns wants to come nearer. Played with it and without, 32 matches each, the ends were the same: he already comes as near as his ship can.)
 
+**A mine goes off under the keel**, past any armor: 4. A great ship meets a mine with its bow, and the 4 armor there left 1 of its 5, so nobody had a reason to lay one. Now a Minelayer that lies before a bow and is sent aside leaves what cannot be missed: three mines, 12, from the better one. Whoever sees it lying there swings away or shoots it, for it has a hull of 1.
+
 ## What a match does that a fight does not
 
 `duel.md` is the design; these came out of playing it.
