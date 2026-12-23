@@ -22,7 +22,7 @@ import { Bar } from "./bar.tsx";
 import type { Stands } from "./figures.tsx";
 import type { Room } from "./figures.tsx";
 import { Figures } from "./figures.tsx";
-import { useCoins, useGoes } from "./goes.tsx";
+import { useCoins, useGoes, useJars } from "./goes.tsx";
 import { Bodies } from "./killed.tsx";
 import { moreOf } from "./more.ts";
 import { useTrade } from "./trade.ts";
@@ -122,7 +122,9 @@ export const FRIEZE = 178, HERS = 118;
 /** A page under the bar. `ground`: the ground of the fight it follows, as a frieze along its head, and whoever `fell` on it. */
 export function Page(props: Pick<Props, "box" | "model" | "send"> & { readonly region: string; readonly ground?: string | undefined; readonly fell?: readonly string[]; readonly className?: string; /** She sleeps, and it gets dark. */ readonly asleep?: boolean; readonly children: ReactNode }) {
   const room = roomOf(props.box), page = useRef<HTMLDivElement>(null), goes = useGoes(page, props.model), there = useTrade(page, props.model) || goes;
-  useCoins(page, moreOf(pageObs(props.model)).paid?.gold ?? 0);
+  const { paid } = moreOf(pageObs(props.model));
+  useCoins(page, paid?.gold ?? 0);
+  useJars(page, paid?.jars.length ?? 0);
   return (
     <div ref={page} className="m-page" data-form={props.box.form} style={sized(props.box)}>
       <Bar box={props.box} model={there ? { ...props.model, shown: props.model.obs } : props.model} send={props.send} map={props.region === "run"} asleep={props.asleep === true} />

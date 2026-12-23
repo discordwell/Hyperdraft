@@ -7,7 +7,9 @@ import type { Ask } from "./cues.ts";
 import type { SoundName } from "./table.ts";
 
 /** Controls whose press turns a page or lays something over it: that is heard already (audio.ts `page`, `over`). An action's key has a colon in it. */
-const TURNS = /:|^(continue|new-run|start|back|to-title|deck|relics|map|rules|settings|credits|go-on|give|again|open-|scene-|intro-|out-|take|pick)/;
+const TURNS = /:|^(continue|new-run|start|back|to-title|credits|go-on|give|again|open-|scene-|intro-|out-|take|pick)/;
+/** Controls that lay a drawer over the page or take it off. The shell tells nobody of a drawer (audio/install.ts `overOf`), so it is heard here. */
+const LAYS = /^(deck|relics|map|rules|settings|drawer-close)$/;
 
 /** A card picked out of the deck: at the shop to be taken out, at a rest to be laid beside what it becomes (pages/out.tsx, pages/rest.tsx). What a card costs or gives is heard by its cues. */
 const PICKS: ReadonlySet<string | undefined> = new Set(["remove", "study"]);
@@ -19,6 +21,7 @@ const SAID: Readonly<Record<string, SoundName>> = {
   "leaf-falls": "leaf.falls",
   counts: "counts",
   "counts-last": "counts.last",
+  "jar-lands": "jar.kept",
 };
 
 /** What was pressed costs more than she has (pages/shop.tsx `Price`). */
@@ -36,6 +39,7 @@ export function touch(what: Touch, on: Touched): Ask | null {
     case "back": return { sound: "card.back" };
     case "refused": return { sound: tooDear() ? "price.short" : "refused" };
     case "press":
+      if (LAYS.test(on.id)) return { sound: "corner" };
       if (on.kind === "card") return PICKS.has(on.zone) ? { sound: "card.up" } : null;
       return putsBack(on.id) ? { sound: "card.back" } : TURNS.test(on.id) && !SETS_OUT.test(on.id) ? null : { sound: "press" };
   }

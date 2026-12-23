@@ -11,6 +11,7 @@
 // layout/screens.ts `boxOf` says "Turn the phone."), and for the map, the shop, the event and the reward to have one.
 
 import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import type { EnemyView } from "../../../../packages/core/src/index.ts";
 import type { DesignBox, Rect } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
@@ -22,6 +23,7 @@ import type { MarkRule } from "../../../../packages/shell/src/ui/hand/marks.ts";
 import { marksOf } from "../../../../packages/shell/src/ui/hand/marks.ts";
 import type { HandCard } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
+import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import type { Layout, Placed } from "../table.tsx";
 import { INK } from "../skin.tsx";
@@ -219,8 +221,14 @@ export function PhoneCard(props: { readonly card: HandCard; readonly spot: HandS
 /** The width a card's face is drawn for (table.tsx `HAND_LAY`): the look is that face, a little smaller. */
 const LOOK_W = 190;
 
-/** The card picked up, whole, over her, where no foe is, with what it waits for at its foot; one that can't be played says why. A jar's words stand there, over its place. */
-export function PhoneLook(props: { readonly box: DesignBox; readonly card: HandCard; readonly state: CardState; readonly jar: boolean }): ReactNode {
+/** An explanation held open is one of the hand's. */
+const toldInHand = (): boolean => ((o) => o?.pinned === true && (o.from ?? o.el).closest("[data-hand-card]") !== null)(tips.get());
+
+/** The card picked up, whole, over her, where no foe is, with what it waits for at its foot; one that can't be played says why. A jar's words stand there, over its place. A hold opens the card's explanation, which has its face too: then that is what is read, and the card is put down. */
+export function PhoneLook(props: { readonly box: DesignBox; readonly card: HandCard; readonly state: CardState; readonly jar: boolean; readonly onDrop: () => void }): ReactNode {
+  const told = useSyncExternalStore(tips.subscribe, toldInHand, toldInHand);
+  useEffect(() => { if (told && props.state.up) props.onDrop(); }, [told]);
+  if (told) return null;
   const { card, state } = props, p = partsOf(props.box.size), r = p.hero;
   const foot = state.up ? (card.answer === undefined ? AT_A_FOE : AGAIN) : (card.why ?? null);
   const own: CSSProperties = { pointerEvents: "none", zIndex: "calc(var(--z-live) + 2)" };

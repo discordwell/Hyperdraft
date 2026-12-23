@@ -73,7 +73,8 @@ const PAGE = `
 .m-thing { display: inline-grid; place-items: center; width: 32px; height: 32px; }
 .m-thing:has(> b) { position: relative; }
 .m-thing > b { position: absolute; right: -3px; bottom: 0; padding: 0 3px; background: ${INK.iron}; color: ${INK.flake}; font-family: var(--font-display); font-size: 14px; line-height: 16px; }
-.m-thing[data-empty] { width: 24px; height: 26px; margin: 0 4px; border: 1.5px dashed ${INK.line}; border-radius: 4px 4px 9px 9px; }
+.m-thing[data-empty] > * { opacity: .3; }
+.m-thing[data-waits] > * { visibility: hidden; }
 `;
 
 const FRONT = `
@@ -125,7 +126,7 @@ body:has(.m-told, .m-front, .m-end) [data-region="page-rules"], .m-told [data-co
 /* The first said is read first, though it stand on the right: the answer begins a clear step lower, and comes a breath later. (The lead, 2026-12-23) */
 .m-told .m-plate[data-placed] p { grid-area: 1 / 1; } .m-told .m-plate[data-placed] p + p { margin-top: calc(74 * var(--u)); animation: m-words .25s 1s both; }
 .m-told p { line-height: 1.26; text-wrap: pretty; }
-.m-told p b { display: block; color: ${INK.lobster}; font-size: .8em; }
+.m-told p b { display: block; color: ${INK.lobster}; font-size: max(14px, .8em); }
 .m-told nav { display: flex; flex: none; align-items: center; gap: calc(22 * var(--u)); margin-left: auto; }
 .m-told nav button, .m-told nav button:hover { display: block; background: none; border: none; box-shadow: none; min-height: 0; padding: calc(8 * var(--u)) calc(14 * var(--u)) calc(12 * var(--u)); color: ${INK.iron}; font-family: var(--font-display); font-weight: 600; font-size: max(17px, calc(28 * var(--u))); line-height: 1; text-transform: lowercase; }
 .m-told nav button::first-letter { text-transform: uppercase; }
@@ -186,6 +187,8 @@ const MAP = `
 .m-stop:focus-visible i { outline: 3px solid ${INK.iron}; outline-offset: 3px; }
 .m-tells dl { margin: 6px 0 0; } .m-tells dl > div { margin-top: 5px; } .m-tells dt { font-weight: 700; } .m-tells dd { margin: 0; } .m-tells p { margin: 8px 0 0; }
 
+/* Drawn last: light goes over its gold by itself (book/light.ts), and what is drawn after that would stir as it comes. */
+.m-boss { z-index: 1; }
 .m-boss, .m-boss:hover, .m-boss:active:not(:disabled) { position: absolute; translate: -50% -100%; background: none; border: none; border-image: none; box-shadow: none; padding: 0; min-width: 0; min-height: 0; color: ${INK.iron}; width: calc(310 * var(--u)); height: calc(164 * var(--u)); }
 .m-crown { position: absolute; inset: 0; } .m-crown.m-crown { --in: 14px; }
 .m-boss img { position: absolute; left: 50%; translate: -50% 0; bottom: calc(15 * var(--u)); height: 82%; width: auto; user-select: none; }

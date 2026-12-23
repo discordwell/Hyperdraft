@@ -5,7 +5,7 @@
 
 import type { Beat, FigureId, StageFigure, StageScene } from "../../../../packages/shell/src/game.ts";
 import type { Beast, Wings } from "./beasts.ts";
-import { chip } from "../book/chips.ts";
+import { chip, swept } from "../book/chips.ts";
 import { BOOK } from "./bestiary.ts";
 import { HUSK, beastOf } from "./beasts.ts";
 import { GLAND } from "./beasts/act3.ts";
@@ -1191,6 +1191,7 @@ export class Company {
   }
   /** As a turn of hers begins the ground is swept: what is struck off after that is seen. A few pieces stay under one that is all but dead. */
   private sweep(t: number): void {
+    swept.tell();
     const low = [...this.actors.values()].filter((a) => a.kind === "foe" && !a.fallen && !a.gone && a.health <= NEARLY).map((a) => this.bursts.findLast((b) => b.kind === "chips" && b.whose === a.who));
     this.bursts = this.bursts.map((b) => (b.kind !== "chips" || (b.swept !== undefined && (b.keeps === undefined || low.includes(b))) ? b : low.includes(b) ? { ...b, swept: t, keeps: 3 } : { ...b, swept: t, keeps: undefined, ...(b.keeps === undefined ? {} : { n: b.keeps }) }));
   }

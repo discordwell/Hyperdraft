@@ -127,5 +127,5 @@ function Thing(props: { readonly art: string; readonly name: string; readonly sa
 
 function NoJar() {
   const tip = useTip({ title: "Room for a jar", line: "A jar is used once, on your turn, and costs nothing. Shops sell them, and beasts leave them." });
-  return <span {...tip} role="img" aria-label="Room for a jar" className="m-thing" data-empty="" />;
+  return <span {...tip} role="img" aria-label="Room for a jar" className="m-thing" data-empty=""><Glyph name="potion" size={26} /></span>;
 }

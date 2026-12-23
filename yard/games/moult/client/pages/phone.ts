@@ -83,6 +83,7 @@ ${P} .m-terms { gap: 6px; padding-top: 7px; }
 ${P} .m-term { grid-template-columns: 22px 1fr; gap: 7px; }
 ${P} .m-term > svg { width: 20px; height: 20px; }
 ${P} .m-term[data-of="thing"] { grid-template-columns: 34px 1fr; }
+${P} .m-term[data-of="thing"] [data-words] { font-size: 1em; }
 ${P} .m-term[data-of="thing"] > :first-child { width: 34px !important; height: 34px !important; }
 ${P} .m-event > .m-foot { position: fixed; right: 14px; bottom: 8px; min-height: 0; }
 ${P} .m-event .m-foot .m-way { min-height: 44px; }
