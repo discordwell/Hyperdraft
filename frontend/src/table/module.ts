@@ -119,6 +119,10 @@ export interface GameModule<B extends Board = Board> {
   /** How one of the server's beats is shown (`Beat`), given the board as the beats before it left it. Null: it is not.
    * Default: as it came, if it has something the frame can draw. */
   beat?: (raw: Record<string, unknown>, board: B, step: Step<B>) => Beat | null;
+  /** When, in a beat (or in a step without beats) of yours that shows a blow, the blow lands: ms after it begins to be shown,
+   * `has` being how long it lasts. The frame's sounds of a hit, the numbers that fly off and what dies wait for that moment.
+   * Null: it shows none. Default: for a beat or step of kind attack, strike or fight, when the frame's own blow lands. */
+  lands?: (of: Beat | Step<B>, has: number) => number | null;
   /** Whether the card the other side uses in this step is to be read, when it is new to the match. No: it only burns, is
    * discarded, pays for something; it is held up just long enough to be known. Default: yes. */
   reads?: (step: Step<B>) => boolean;
