@@ -212,7 +212,7 @@ describe("the page", () => {
     expect([overTurned("intro:0", "intro:1"), overTurned("intro:2", null), overTurned("scene:2", null), overTurned(null, "scene:2")].map((a) => a?.sound)).toEqual(["ui.picture", "ui.down", "ui.down", undefined]);
   });
 
-  const HELD: Held = { drawer: null, list: false, fish: null, arms: 0, turn: 2, orders: new Map([[3, "w>"], [5, "w>"]]), undo: 1 };
+  const HELD: Held = { drawer: null, list: false, fish: null, arms: 0, turn: 2, orders: new Map([[3, "w>"], [5, "w>"]]), home: "11 12", undo: 1 };
   const change = (more: Partial<Held>, was: Partial<Held> = {}) => changed({ ...HELD, ...was }, { ...HELD, ...more })?.sound ?? null;
 
   test("a drawer opens and closes, and the shop's list", () => {
@@ -227,6 +227,11 @@ describe("the page", () => {
     // A new turn's orders, and those of a fish that has just joined, are nobody's hand.
     expect(change({ orders: sent, turn: 3 })).toBeNull();
     expect(change({ orders: new Map([...HELD.orders, [7, "w>"]] as const) })).toBeNull();
+  });
+
+  test("a card moved on the deck's page is heard as it comes there; one that goes home for a card just taken has its cue", () => {
+    expect(change({ drawer: "gang", home: "11" }, { drawer: "gang" })).toBe("ui.put");
+    expect(change({ home: "11" })).toBeNull();
   });
 
   test("nothing that stays as it was is heard", () => {

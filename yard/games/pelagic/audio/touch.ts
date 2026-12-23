@@ -23,6 +23,8 @@ export type Held = {
   /** The turn the orders are for, or null where none are given; and each follower's order. */
   readonly turn: number | null;
   readonly orders: ReadonlyMap<number, string>;
+  /** The cards that stay at home. */
+  readonly home: string;
   /** How many steps UNDO can take back. */
   readonly undo: number;
 };
@@ -78,6 +80,8 @@ export function changed(from: Held, to: Held): Ask | null {
   if (to.undo < from.undo) return null;
   if (to.fish !== null && to.fish !== from.fish) return ask("ui.lift", { rate: 0.86 });
   if (from.turn !== null && from.turn === to.turn && [...to.orders].some(([f, o]) => from.orders.has(f) && from.orders.get(f) !== o)) return ask("ui.put");
+  // On the deck's page a card swims to the other row, and is heard as it comes there. A card that goes home for one just taken has its cue.
+  if (to.drawer !== null && to.home !== from.home) return ask("ui.put", { after: 150, real: true });
   if (to.arms > from.arms) return ask("ui.put", { rate: 1.12 });
   return null;
 }
