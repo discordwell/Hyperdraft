@@ -664,13 +664,12 @@ export type BonusOffered = { readonly name: string; readonly price: string; read
 /** The bonus taken on the reward page that stands: what he gave back for it, and what it healed him, where the step that took it is the last. */
 export type BonusTaken = { readonly name: string; readonly gave: number; readonly healed: number | null };
 
-/** The room's bonus once it is taken, for as long as its page stands (`Paid.extra`: pay given back for it); null before, and on a page of another kind. */
+/** The room's bonus once it is taken, for as long as a reward page that offered it stands (`BeastObs.bonusTaken`); null before. */
 export function bonusTaken(m: Model): BonusTaken | null {
-  const o = pageObs(m);
-  const back = o?.screen.view === "reward" ? o.paid?.extra?.find((x) => x.n < 0) : undefined;
-  if (back === undefined) return null;
+  const taken = pageObs(m)?.bonusTaken;
+  if (taken === undefined) return null;
   const by = m.rest?.by;
-  return { name: back.name, gave: -back.n, healed: typeof by === "object" && by.bonus === back.name ? m.rest!.heal : null };
+  return { ...taken, healed: typeof by === "object" && by.bonus === taken.name ? m.rest!.heal : null };
 }
 
 /** The reward's controls: each card offered, each trophy offered, the room's bonus, and the rest (skip, leave) as plain buttons. */
@@ -695,8 +694,8 @@ export const takenWords = (b: BonusTaken): { readonly says: string; readonly tit
   line: `You gave up this room's ${b.gave} prize money for it${b.healed === null ? "" : `, and healed ${b.healed}`}.`,
 });
 
-/** A bonus's place on the reward page, offered or taken: the same height, so nothing over it moves as it is taken. */
-const BONUS_PLATE: CSSProperties = { display: "flex", alignItems: "center", gap: 10, padding: "6px 14px 6px 8px", minHeight: 0, maxWidth: 520, textTransform: "none", whiteSpace: "normal", textAlign: "left", borderWidth: "var(--stroke-hair)", boxSizing: "border-box" };
+/** A bonus's place on the reward page, offered or taken: the same height, so nothing over it moves as it is taken. A button's lines are of their own height, so the plate names it. */
+const BONUS_PLATE: CSSProperties = { lineHeight: "normal", display: "flex", alignItems: "center", gap: 10, padding: "6px 14px 6px 8px", minHeight: 0, maxWidth: 520, textTransform: "none", whiteSpace: "normal", textAlign: "left", borderWidth: "var(--stroke-hair)", boxSizing: "border-box" };
 
 function BonusWords(props: { readonly name: string; readonly says: string }) {
   return (
