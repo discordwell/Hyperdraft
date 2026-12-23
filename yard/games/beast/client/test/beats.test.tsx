@@ -321,9 +321,9 @@ describe("beast's cue table on the cage", () => {
     const laid = layOut(view, [block("endTurn", cage("shut", 1), caged(1), gone(2), gone(3), opens)], yard, yard);
     const goes = all(laid, "defeat").filter((x) => x.b.how === "flee");
     expect(goes.map((x) => x.b)).toEqual([2, 3].map((uid) => expect.objectContaining({ who: thingFigure(uid), by: expect.objectContaining({ pose: RUNS_OFF }) })));
-    expect(all(laid, "sound").filter((x) => x.b.sound === "thing.flees").map((x) => x.at)).toEqual(goes.map((x) => x.at));
+    expect(all(laid, "sound").filter((x) => x.b.sound === "thing.flees").map((x) => x.c.at)).toEqual(goes.map((x) => x.c.at));
     const opened = laid.find((c) => eventOf(c)?.e === "arrived")!;
-    expect(opened.at).toBeGreaterThan(goes.at(-1)!.at + RUNS_OFF_MS);
+    expect(opened.at).toBeGreaterThan(goes.at(-1)!.c.at + RUNS_OFF_MS);
     // It starts where it stands, is off in a moment, and is out of the picture as it ends.
     const runs = (t: number) => foeActOf(RUNS_OFF)!.at(t, null).across ?? 0;
     expect([runs(0), Math.abs(runs(120)) < 0.1, runs(RUNS_OFF_MS) > 8]).toEqual([0, true, true]);
