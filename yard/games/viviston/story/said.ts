@@ -37,7 +37,7 @@ export const SHE_SAYS = {
   ],
   quietWater: ["Everybody lie down. Not all on the same side.", "Somebody's got cramp. We're trying to find out who."],
   healed: ["That's better. Who had the good blanket?"],
-  port: ["Wipe your hands. All of them.", "They've given us the small airlock again."],
+  port: ["Wipe your hands. All of them.", "They've given us the small airlock again.", "Two of us have gone to be measured. One for a coat, one for a thumb."],
   bought: ["It's ours now. Somebody's already sitting on it."],
   lifeboat: ["They've sorted out who's first between themselves."],
   lifeboatRefused: ["No, we understand. We're a lot to look at."],

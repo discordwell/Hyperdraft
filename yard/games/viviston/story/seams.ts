@@ -141,8 +141,8 @@ export const DELIVERED = {
 /** What else was so: the first two that hold, in this order, after the containers, in a run that was won. */
 export const ALSO: readonly Say[] = [
   { if: "wilfAboard", says: "Wilf's been to look at a flat. He's only looking, he says." },
-  { if: "usherAboard", says: "Low Fever was first off. He wanted to know how warm a body they could do him." },
-  { if: "maudAboard", says: "Maud's got her left arm back. We still don't know whose sister she is." },
+  { if: "usherAboard", says: "Low Fever was first off. He wanted to know if they do a warmer body." },
+  { if: "maudAboard", says: "Maud's had another left arm fitted. We still don't know whose sister she is." },
   { if: "wilfHome", says: "There was a card from Wilf. It's the hill again." },
   { if: "mostlyTaken", says: "We don't fit the berth. It's all guns down that side. They've let us have fifteen as well." },
   { if: "mostlyGrown", says: "We don't fit the berth. It's all elbows down that side. They've let us have fifteen as well." },
