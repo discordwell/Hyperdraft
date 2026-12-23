@@ -79,3 +79,9 @@ it("says of the card that is up that it is, though a second press on it plays it
   // A question's answers are not up.
   expect(up(markup({ cards: [card(1, "discard:1" as ActionKey), card(2, "discard:2" as ActionKey)] }))).toEqual([undefined, undefined]);
 });
+
+it("leans the cards a game gives a lean, but for the one that is up, and lays nothing round the others", () => {
+  const cards: HandCard[] = [1, 2, 3].map((uid) => ({ uid, face: face(uid), ways: [] }));
+  const html = markup({ cards, up: 2, spots: lay(3).map((s, i) => (i === 2 ? s : { ...s, lean: 3 })) });
+  expect(html.match(/data-lean="\d"/g)).toEqual(['data-lean="3"', 'data-lean="0"']);
+});

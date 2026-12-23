@@ -184,12 +184,16 @@ describe("the cue table", () => {
       if (s !== null) played.add(s);
     }
     for (const what of TOUCHES) for (const kind of ["card", "control"] as const) played.add(touchSound(what, kind)!);
+    // The machine's own No, and the tape before a boss (client/skin/no.ts, client/quiet.ts).
+    for (const s of [touchSound("refused", "control", "tray-duck")!, "tape.long", "tape.short"] as const) played.add(s);
     // These are the page's own (client/audio.ts `modelSound`).
     for (const s of ["card.over", "cage.rattle", "bars.shiver", "bars.rod", "price.counts", "bars.taken", "cell.sits", "lens.lands", "lens.knock", "fight.won"] as const) played.add(s);
     // In SCP-3125's room what goes is heard as it goes, and the Doorman's line with it (client/beats.tsx).
     for (const s of ["star.shuts", "spider.gone", "line.door", "thing.flees"] as const) played.add(s);
     // His horn is on the contact of his scare, and what a fight pays is heard behind the win (client/beats.tsx).
     for (const s of ["beast.honk", "cash.register", "cash.double", "coins.in"] as const) played.add(s);
+    // A forfeit as it lands on him, and a card SCP-106 gives back (client/beats.tsx).
+    for (const s of ["dare.forfeit", "rot.gives"] as const) played.add(s);
     // A heavy blow's own tail, and Block as it gives way (client/beats.tsx).
     for (const s of ["blow.deep", "block.breaks"] as const) played.add(s);
     // Each kind of thing as it comes for him (client/beats.tsx `comesAs`).
@@ -200,7 +204,7 @@ describe("the cue table", () => {
     // The Grey Man under the lamps, and SCP-3125 as it unfolds (client/beats.tsx `roomComes`).
     for (const s of ["lamps.out", "lamps.contact", "fight.start", "thing.arrive.boss"] as const) played.add(s);
     // By their beats too, off a stop and at one (client/beats.tsx, client/stops.ts).
-    for (const s of ["coins.out", "card.remove", "card.better", "trophy.take", "vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "read.stamp", "locker.shuts", "plan.walks", "plan.lands"] as const) played.add(s);
+    for (const s of ["coins.out", "card.remove", "card.better", "trophy.take", "vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "bar.peels", "bar.snaps", "locker.shuts", "plan.walks", "plan.lands"] as const) played.add(s);
     for (const s of Object.values(SCRIPT_SOUND)) played.add(s);
     expect(SOUNDS.filter((s) => !played.has(s))).toEqual([]);
   });
@@ -272,20 +276,22 @@ describe("the mechanic's own sounds", () => {
   // card's play; the cage's bars and its door as a turn ends; the show's Hype and its trophies; a dare and what pays it;
   // a thing's turn on him; the rooms between fights, and what is done at a stop.
   const NEIGHBOURS: Readonly<Record<string, readonly BeastSound[]>> = {
-    "the hand": ["card.draw", "card.play", "card.spent", "card.lift", "card.over", "card.back", "ui.full", "ui.dud", "ui.press", "ui.over", "ui.shut"],
+    "the hand": ["card.draw", "card.play", "card.spent", "card.lift", "card.over", "card.back", "rot.comes", "rot.takes", "rot.gives", "ui.full", "ui.dud", "ui.press", "ui.over", "him.no"],
     "a scare": ["card.play", "beast.leaps", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.flees", "thing.found", "thing.prized", "megaphone.blast", "status.star"],
     "the cage and its door": ["cage.rattle", "bars.shiver", "bars.up", "bars.rod", "bars.down", "bars.taken", "bars.broken", "bars.cut", "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "price.counts", "cell.sits", "cell.head", "thing.calms", "status.cornered"],
     "the show": ["hype.up", "hype.spent", "show.power", "show.megaphone", "show.louder", "show.popper", "show.confetti", "crowd.wild", "show.bullhorn", "show.hush", "show.muffled", "ring.light", "keys.jingle", "keys.clink"],
-    "a dare": ["dare.drumroll", "dare.won", "dare.lost", "dare.forfeit", "dare.mat", "cash.register", "cash.double", "coins.in", "fight.won", "cell.head"],
+    "a dare": ["dare.drumroll", "dare.won", "dare.lost", "dare.snaps", "dare.forfeit", "card.remove", "bars.cut", "dare.mat", "cash.register", "cash.double", "coins.in", "fight.won", "cell.head"],
     "a thing's turn": ["thing.winds", "thing.lunge", "hit.beast", "hit.blocked", "block.breaks", "blow.deep", "block.up", "status.cornered", "status.counted", "fright.land"],
     "what comes for him": ["thing.lunge", "comes.wings", "comes.wheels", "comes.paws", "comes.heap", "comes.arms", "comes.rug", "comes.legs", "comes.stone", "comes.person", "hit.beast", "cage.rattle"],
     "who walks in": ["thing.arrive", "thing.arrive.boss", "door.opens", "fight.start", ...KIND_ENTERS],
     "what lands on him": ["hit.beast", "hit.blocked", "block.breaks", "blow.deep", ...KIND_LANDS],
     "SCP-3125's room": ["star.tears", "star.shuts", "spider.comes", "spider.gone", "ruth.runs", "thing.lunge", "fright.panic", "door.shut"],
     "between fights": ["card.gain", "card.remove", "card.better", "trophy.take", "coins.in", "coins.out", "heal", "day.chalk", "act.up"],
-    "a stop": ["vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "read.stamp", "locker.shuts", "card.gain", "card.remove", "trophy.take", "ui.press"],
+    "a stop": ["vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "bar.peels", "bar.snaps", "locker.shuts", "card.gain", "card.remove", "trophy.take", "ui.press", "vend.back"],
     "the turns of a page": ["turn.swing", "turn.shutter", "turn.lights", "turn.opens", "turn.falls", "turn.shuts", "day.chalk", "door.locked"],
     "the lamps of the block": ["lamps.out", "lamps.contact"],
+    // One of his tapes: the other is the same tape run shorter, and no fight has both.
+    "the quiet before a boss": ["fight.start", "tape.long", "thing.arrive.boss"],
   };
   for (const [group, ids] of Object.entries(NEIGHBOURS))
     test(`each sound of ${group} differs from its neighbours by ear`, async () => {

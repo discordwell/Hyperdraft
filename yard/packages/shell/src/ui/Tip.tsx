@@ -65,7 +65,8 @@ export type TipMore = { readonly label: string; readonly go: () => void };
 
 /**
  * Drawn under a tooltip's words (a pattern as glyphs, a list). `key` says when it changed, so an open tooltip redraws it.
- * `wide`: how wide the explanation may stand for it, where its rows want a line each and the words' own width breaks them.
+ * `wide`: how wide the explanation may stand for it, where its rows want a line each and the words' own width breaks them,
+ * in px at a sentence of 14 (`asWide`).
  */
 export type TipExtra = { readonly key: string; readonly node: ReactNode; readonly wide?: number };
 
@@ -1088,7 +1089,8 @@ const termOf = (el: HTMLElement | undefined): string | undefined => (typeof el?.
 
 /** The gap between a tooltip and its anchor, and its widest. */
 const GAP = 8;
-const WIDTH = { phone: 300, desk: 330 } as const;
+/** The widest a sentence stands, in px at the shell's own size of a tip's letters (`SENTENCE`): larger letters take as much more (`asWide`). */
+const WIDTH = 300, SENTENCE = 14;
 /** How far from its anchor a tooltip may move to keep off a part of the page: farther, it would not read as its anchor's. */
 const ASIDE = 160;
 /** The farthest from its anchor it stands where nowhere nearer is clear, so much on from beside it; past that it stands by its anchor, over what is kept clear. */
@@ -1329,7 +1331,7 @@ export function placeBeside(prev: Box, word: Box, tip: { readonly w: number; rea
 /** A held explanation's mark: a pin, so a player learns it stays (rule 2). */
 function PinMark() {
   return (
-    <svg data-held-mark="" role="img" aria-label="Held" width="14" height="14" viewBox="0 0 14 14" style={{ flex: "none", marginTop: 4 }}>
+    <svg data-held-mark="" role="img" aria-label="Held" viewBox="0 0 14 14" style={{ flex: "none", marginTop: 4, width: "var(--fs-sm)", height: "var(--fs-sm)" }}>
       <path d="M5 1h4l-.5 4 2.5 2.5H3L5.5 5zM7 7.5V13" style={{ fill: "currentColor", stroke: "currentColor", strokeWidth: 1.2, strokeLinejoin: "round" }} />
     </svg>
   );
@@ -1362,6 +1364,20 @@ function hasHeld(store: { deviceStore(): KeyValueStore | null; readonly game: { 
   } catch {
     return false;
   }
+}
+
+/** Remembers the first explanation the mouse holds, as it is held (`TipLayer`, for its life). A store that refuses is remembered for this page alone. */
+export function rememberHeld(store: { deviceStore(): KeyValueStore | null; readonly game: { readonly ns: Namespace } }): () => void {
+  return tips.subscribe(() => {
+    const first = tips.chain()[0];
+    if (heldHere || first?.pinned !== true || first.by !== "mouse") return;
+    heldHere = true;
+    try {
+      store.deviceStore()?.setItem(heldKey(store.game.ns), "1");
+    } catch {
+      // Kept for this page only.
+    }
+  });
 }
 
 type FaceSize = { readonly w: number; readonly h: number };
@@ -1474,8 +1490,13 @@ const FINGER_HEAD: CSSProperties = { ...HEAD, flexWrap: "wrap", position: "stick
 /** Its title breaks between words only: as wide as its longest, and then all the room its controls leave. */
 const FINGER_TITLE: CSSProperties = { width: "min-content", flex: "1 0 auto", maxWidth: "100%", paddingTop: 6 };
 
+/** A width for words, `px` at a sentence of `SENTENCE`: it grows with the letters of the game's tips, so a line holds as many words. */
+const asWide = (px: number): string => `calc(var(--fs-sm) * ${px} / ${SENTENCE})`;
 /** The widest an explanation stands: a held card's shows its upgrades' faces side by side, up to three, at the size they are drawn; a list's as wide as it asks (`TipExtra`). */
-const widthFor = (phone: boolean, ups: number, faceW: number, wide = 0): number => Math.max(phone ? WIDTH.phone : WIDTH.desk, wide, Math.min(ups, 3) * (faceW + 8) - 8 + 24);
+const widthFor = (ups: number, faceW: number, wide = 0): string => {
+  const words = asWide(Math.max(WIDTH, wide));
+  return ups === 0 ? words : `max(${Math.min(ups, 3) * (faceW + 8) - 8 + 24}px, ${words})`;
+};
 
 /** What the game says a card becomes, tier by tier; null where it cannot say, and with no game on the page. */
 const upgradesOf = (store: ContextType<typeof StoreContext>, face: CardFace): readonly CardFace[] | null => store?.game.upgradesOf?.(face, store.getSnapshot().model) ?? null;
@@ -1533,13 +1554,13 @@ function Explanation(props: {
     return () => marked?.removeAttribute("data-held-card");
   }, [marked]);
   const faces: Faces = { at, drawn, size: sizes[Math.min(at, sizes.length - 1)] ?? sizes[0], larger: at + 1 < sizes.length ? () => setGrown({ of, at: at + 1 }) : undefined };
-  const widest = widthFor(props.phone, ups?.length ?? 0, faces.size.w * (drawn ?? 1), o.words.extra?.wide);
+  const widest = widthFor(ups?.length ?? 0, faces.size.w * (drawn ?? 1), o.words.extra?.wide);
   const style: CSSProperties = {
     position: "absolute",
     left: props.place?.x ?? 0,
     top: props.place?.y ?? 0,
     visibility: props.place !== null ? "visible" : "hidden",
-    maxWidth: widest,
+    maxWidth: `min(${widest}, calc(100% - ${2 * GAP}px))`,
     padding: `${PAD.y}px ${PAD.x}px`,
     zIndex: "var(--z-tip)",
     pointerEvents: "none",
@@ -1550,7 +1571,7 @@ function Explanation(props: {
     textTransform: "none",
     // Held: touchable and scrolling inside, never past the box's edges, with a firmer edge (rule 2: plain that it stays).
     ...(held
-      ? { pointerEvents: "auto", maxWidth: `min(${widest}px, calc(100% - ${2 * GAP}px))`, maxHeight: `calc(100% - ${2 * GAP}px)`, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y", outline: "2px solid var(--focus)", outlineOffset: 0 }
+      ? { pointerEvents: "auto", maxHeight: `calc(100% - ${2 * GAP}px)`, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y", outline: "2px solid var(--focus)", outlineOffset: 0 }
       : {}),
     // As wide as the picture it draws, its title on as many lines as that takes.
     ...(o.words.beside === undefined ? {} : { width: "min-content", maxWidth: `calc(100% - ${2 * GAP}px)` }),
@@ -1703,16 +1724,7 @@ export function TipLayer() {
     setGameTerms(store?.game.words.terms, store?.game.words.title);
     return store === null ? undefined : followActs(store);
   }, [store]);
-  const heldByMouse = chain[0]?.pinned === true && chain[0].by === "mouse";
-  useEffect(() => {
-    if (!heldByMouse || store === null) return;
-    heldHere = true;
-    try {
-      store.deviceStore()?.setItem(heldKey(store.game.ns), "1");
-    } catch {
-      // A store that refuses keeps it for this page only.
-    }
-  }, [heldByMouse, store]);
+  useEffect(() => (store === null ? undefined : rememberHeld(store)), [store]);
   const terms = useTerms();
   const boxes = useRef<(HTMLDivElement | null)[]>([]);
   const [at, setAt] = useState<readonly { readonly id: number; readonly x: number; readonly y: number }[]>([]);
