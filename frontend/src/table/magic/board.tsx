@@ -380,7 +380,7 @@ export function useLeaving(): string | null {
 /** Cards that can be used from a graveyard or from exile, or aimed at there: they come up when they matter. Those to be aimed at
  *  lie at the side, theirs over yours as the piles do, all of them in view, and leave the middle to the fight they decide. */
 export function Buried() {
-  const { board, table, asked, hold, card, game: { Face } } = usePlay<MagicBoard>();
+  const { board, table, asked, hold, card, preview, game: { Face } } = usePlay<MagicBoard>();
   const lying = new Set([...board.you.graveyard, ...board.foe.graveyard, ...board.you.exile, ...board.foe.exile]);
   const free = new Set([...board.you.exile, ...board.foe.exile]);
   const own = table.moves.filter((m) => m.source !== null && !m.why_not && m.kind !== 'pass'); // letting something happen uses no card
@@ -398,7 +398,7 @@ export function Buried() {
   useLayoutEffect(() => {
     const box = room.current;
     if (!box || !open) return;
-    const small = window.innerWidth < 700, laid = fit(many.split(',').map(Number).filter(Boolean), box.clientWidth - 16, box.clientHeight - 16, small ? { most: 92, least: 44, gap: 5, head: 20 } : { most: 132, least: 56, gap: 8, head: 27 });
+    const small = window.innerWidth < 700, laid = fit(many.split(',').map(Number).filter(Boolean), box.clientWidth - 16, box.clientHeight - 16, small ? { most: 92, least: 44, gap: 5, head: 24 } : { most: 132, least: 56, gap: 8, head: 27 });
     setSize((was) => (was.card === laid.card && was.across === laid.across ? was : laid));
   }, [open, many]);
   if (!used.length && !aimed.length) return null;
@@ -420,7 +420,7 @@ export function Buried() {
             {groups.map((ids, i) => ids.length > 0 && (
               <section key={i} data-off={ids.every(off) ? '' : undefined}>
                 <b>{i ? 'Yours' : 'Theirs'}</b>
-                {ids.map((id) => <Thing key={id} id={id} className="mx-buried-card" data-off={off(id) ? '' : undefined}><Face id={id} card={card(id)} size="hand" /></Thing>)}
+                {ids.map((id) => <Thing key={id} id={id} className="mx-buried-card" data-off={off(id) ? '' : undefined} data-gone={preview?.fate(id)?.to?.endsWith('exile') ? '' : undefined}><Face id={id} card={card(id)} size="hand" /></Thing>)}
               </section>
             ))}
           </div>
@@ -453,7 +453,7 @@ export function Uses() {
       {all.map((name) => {
         const which = name.slice(4), uses = source === null ? undefined : card(source)?.uses;
         const use = uses?.find((u) => u.id === which) ?? uses?.[Number(which)];
-        return <Place key={name} name={name} exact={!!use?.id} className="mx-use" data-off={names.includes(name) ? undefined : ''}>{use && <><Cost of={use.cost} />{use.tap && <Pip of="T" />}<b>{use.label}</b></>}</Place>;
+        return <Place key={name} name={name} exact={!!use?.id} asks className="mx-use" data-off={names.includes(name) ? undefined : ''}>{use && <><Cost of={use.cost} />{use.tap && <Pip of="T" />}<b>{use.label}</b></>}</Place>;
       })}
     </div>
   );
