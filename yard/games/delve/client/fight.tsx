@@ -681,20 +681,20 @@ function Told(props: { readonly t: Waiting; readonly p: { readonly x: number; re
       {/* A wave comes once the foes standing have fallen, and the noise's in its own time: one word tells the two apart. */}
       <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center" }}>
         {t.second !== undefined && <span data-second={t.id} aria-hidden="true" className="small" style={{ ...NAMED_ON_STAGE, padding: "0 4px", whiteSpace: "nowrap" }}>{t.name}</span>}
-        {/* As asked (2026-12-23): first the heart with his health, then his turn. */}
-        <Chip glyph="health" {...(when === null ? {} : { tail: <span style={{ fontSize: phone ? "0.85em" : READ, marginLeft: 2, whiteSpace: "nowrap" }}>{when}</span> })} n={t.hp} field={valueField.hp(t.id)} tip={toldWords(t, props.line)} u={0.8} {...(names ? { style: NAMED_ON_STAGE } : {})} />
-        {((t.from !== "cleared" && t.second === undefined) || props.held) && (
-          // Under the health and not beside it: the rim is the screen's edge on a phone, and cut the number off (2026-12-22).
-          // 2026-12-23, as asked: the one on its way has "the count of turns", since the one asleep in the rock may have the same health. One whose
-          // sign says its turn needs none, and the count lay over the sign of who waits beside him.
-          <span {...(props.held ? { "data-held-back": t.id } : {})} style={{ marginTop: 2, display: "flex", gap: 2, whiteSpace: "nowrap" }}>
-            {t.from !== "cleared" && t.second === undefined && <span data-turns={Math.max(1, t.turns)} aria-hidden="true" className="display" style={{ padding: "1px 5px", borderRadius: 4, fontSize: phone ? 13 : READ, lineHeight: 1.15, background: "var(--game-ink-coal)", color: "var(--paper)" }}>{t.turns <= 1 ? "1 turn" : `${t.turns} turns`}</span>}
-            {props.held && <Chip glyph="waits" lead={<span aria-hidden="true">+</span>} n={1} tip={toldWords(t, props.line)} u={0.7} {...(names ? { style: NAMED_ON_STAGE } : {})} />}
-          </span>
-        )}
+        {/* As asked (2026-12-23): the time first, then the heart with his health, "turn 2 ♥80". */}
+        <Chip glyph="health" {...(when === null ? {} : { before: <span style={{ fontSize: phone ? "0.85em" : READ, marginRight: 2, whiteSpace: "nowrap" }}>{when}</span> })} n={t.hp} field={valueField.hp(t.id)} tip={toldWords(t, props.line)} u={0.8} {...(names ? { style: NAMED_ON_STAGE } : {})} />
       </span>
       {/* As a foe standing shows it (ADDENDUM 10 item 4). */}
       {came !== null && came.struck > 0 && <AfterTag figure={t.id} after={{ hp: came.hp, block: came.block, down: came.down, ...(came.flees === true ? { flees: true as const } : {}), lost: false, hit: null, back: [] }} won={false} justIn />}
+      {((t.from !== "cleared" && t.second === undefined) || props.held) && (
+        // Over the health and not beside it: the rim is the screen's edge on a phone, and cut the number off (2026-12-22).
+        // 2026-12-23, as asked: the one on its way has "the count of turns", since the one asleep in the rock may have the same health. One whose
+        // sign says its turn needs none, and the count lay over the sign of who waits beside him.
+        <div {...(props.held ? { "data-held-back": t.id } : {})} style={{ position: "absolute", left: "50%", bottom: "100%", transform: "translateX(-50%)", marginBottom: 2, display: "flex", gap: 2, whiteSpace: "nowrap" }}>
+          {t.from !== "cleared" && t.second === undefined && <span data-turns={Math.max(1, t.turns)} aria-hidden="true" className="display" style={{ padding: "1px 5px", borderRadius: 4, fontSize: phone ? 13 : READ, lineHeight: 1.15, background: "var(--game-ink-coal)", color: "var(--paper)" }}>{t.turns <= 1 ? "1 turn" : `${t.turns} turns`}</span>}
+          {props.held && <Chip glyph="waits" lead={<span aria-hidden="true">+</span>} n={1} tip={toldWords(t, props.line)} u={0.7} {...(names ? { style: NAMED_ON_STAGE } : {})} />}
+        </div>
+      )}
     </div>
   );
 }

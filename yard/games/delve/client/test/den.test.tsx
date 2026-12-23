@@ -106,8 +106,8 @@ describe("who has grown by the noise of the act's earlier fights", () => {
 
 describe("one who sleeps there and one on his way", () => {
   // Regression (2026-12-23, a first-time player on Wolves at the Door): "two marks for coming wolves both said 16; only hover tells them apart."
-  // As asked (2026-12-23): each has his health by the heart, and after it that he sleeps, or his turn.
-  it("each have their health by the heart, and after it the one says that he sleeps and the other in how many turns he comes", () => {
+  // As asked (2026-12-23): each has his health by the heart, the one that he sleeps after it, the other his turn over it.
+  it("each have their health by the heart, and the one says that he sleeps and the other, over it, in how many turns he comes", () => {
     const inner = encounterState(game, { caseId: fightId(1), difficulty: "regular", soured: false, deck: Array.from({ length: 8 }, () => ({ card: kindId("brace"), upgraded: false, tier: 0 })), relics: [], flags: [], hp: 70 }, 1);
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
     store.setSettings({ speed: "instant" });

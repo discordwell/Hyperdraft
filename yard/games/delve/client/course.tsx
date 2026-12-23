@@ -83,15 +83,15 @@ export function Drawing(props: { readonly drawn: Drawn; readonly r: Rect; readon
 }
 
 /** A glyph and a number in a chip, its words a tooltip; the number names its field when it has one. */
-export function Chip(props: { readonly glyph: string; readonly n?: number | null; readonly field?: string; readonly tip: TipWords; readonly dashed?: boolean; readonly u?: number; readonly style?: CSSProperties; readonly lead?: ReactNode; readonly tail?: ReactNode }) {
+export function Chip(props: { readonly glyph: string; readonly n?: number | null; readonly field?: string; readonly tip: TipWords; readonly dashed?: boolean; readonly u?: number; readonly style?: CSSProperties; readonly lead?: ReactNode; /** Stands before the glyph. */ readonly before?: ReactNode }) {
   // Its term's page in the wiki where its title names one ("Wall 10"), on the desk: on a phone its holder lists it.
   const tip = useTip(props.tip, { page: useForm() === "phone" ? null : thingPage(props.tip.title) });
   const u = props.u ?? 0.8;
   return (
     <ChipFace glyph={props.glyph} u={u} dashed={props.dashed === true} label={`${props.tip.title}. ${props.tip.line}`} attrs={tip} {...(props.style === undefined ? {} : { style: props.style })}>
+      {props.before !== undefined && <span style={{ order: -1 }}>{props.before}</span>}
       {props.lead}
       {props.n != null && <span data-value-of={props.field}>{props.n}</span>}
-      {props.tail}
     </ChipFace>
   );
 }
