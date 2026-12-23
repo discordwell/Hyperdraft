@@ -41,7 +41,7 @@ export const LEVER_K = { least: 0.6, most: 0.7 } as const;
 export const PILE = { w: 56, h: TAP, gap: 4 } as const;
 /** A plate on a phone: its one row, and the room of the row and the chips that hang under it (layout.tsx `PLATE`); Daisy's and a foe's widths. */
 export const PLATE_ROW = 27;
-export const PLATE_H = PLATE_ROW + 3 + 21;
+export const PLATE_H = PLATE_ROW + 2 + 21;
 export const HERO_PLATE = { most: 176, least: 120 } as const;
 export const FOE_PLATE = { most: 176, least: 96 } as const;
 /**

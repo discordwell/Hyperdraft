@@ -207,7 +207,7 @@ const BERTH_FOOT = 14;
 export function BerthMark(props: { readonly flatcar: number; readonly name: string; readonly short?: boolean; readonly at?: { readonly right?: number; readonly left?: number; readonly bottom: number } }) {
   const tip = useTip({ title: `Rides on carriage ${props.flatcar}`, line: `${props.name} is there in every fight, coupled free from the first turn.` });
   return (
-    <span {...tip} data-berth-mark={props.flatcar} role="img" aria-label={`Rides on carriage ${props.flatcar}`} className="display" style={{ position: "absolute", ...(props.at ?? { right: 6, bottom: 2 - BERTH_FOOT }), height: 24, display: "inline-flex", alignItems: "center", gap: 5, padding: "0 8px 0 0", borderRadius: 12, background: LAMP, color: INK, border: `2px solid ${INK}`, fontSize: 12, whiteSpace: "nowrap", zIndex: 1 }}>
+    <span {...tip} data-berth-mark={props.flatcar} role="img" aria-label={`Rides on carriage ${props.flatcar}`} className="display" style={{ position: "absolute", ...(props.at ?? { right: 6, bottom: 2 - BERTH_FOOT }), height: 24, display: "inline-flex", alignItems: "center", gap: 5, padding: "0 8px 0 0", borderRadius: 12, background: LAMP, color: INK, border: `2px solid ${INK}`, fontSize: props.short === true ? 12 : 15.5, whiteSpace: "nowrap", zIndex: 1 }}>
       <span style={{ width: 20, height: 20, borderRadius: "50%", overflow: "hidden", flex: "none" }}>
         <Art artKey={`relic/${BERTH}`} w={20} h={20} fit="cover" alt="" />
       </span>

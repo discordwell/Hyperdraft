@@ -10,6 +10,7 @@
 
 import { Fragment } from "react";
 import type { CSSProperties, ReactNode } from "react";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { ActionKey, IntentChip, PlateModel, Point, Rect } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
@@ -200,7 +201,7 @@ export function CarriageWork(props: { readonly chips: readonly WorkChip[]; reado
   return (
     <span data-work="" data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left: cx, ...(props.under === true ? { top: props.over.y + props.over.h + props.gap, transform: "translate(-50%, 0)" } : { top: props.over.y - props.gap, transform: "translate(-50%, -100%)" }), display: "flex", flexDirection: "column", alignItems: "center", gap: 2, pointerEvents: "none", zIndex: "var(--z-live)" }}>
       {props.chips.map((c) => (
-        <span key={c.glyph} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 5px", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "1px solid var(--game-ring)", fontSize: 15, lineHeight: 1.1, whiteSpace: "nowrap" }}>
+        <span key={c.glyph} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 5px", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "1px solid var(--game-ring)", fontSize: 15.5, lineHeight: 1.1, whiteSpace: "nowrap" }}>
           <Glyph name={c.glyph} size={14} />
           <span>{c.text}</span>
         </span>
@@ -416,7 +417,7 @@ export function BurntAfter(props: { readonly uid: number; readonly plate: Rect; 
   if (b === null || props.a?.foes[String(props.uid)]?.falls != null) return null;
   const { plate, u } = props;
   return (
-    <span data-burnt-of={props.uid} data-burnt={b.falls ? 0 : b.n} data-tip-clear="" aria-hidden="true" className="display" style={{ position: "absolute", left: plate.x + plate.w, top: plate.y + plate.h + 4 * u, transform: "translateX(-100%)", boxSizing: "border-box", height: 26 * u, display: "inline-flex", alignItems: "center", gap: 3, padding: `0 ${6 * u}px`, borderRadius: 6 * u, background: "var(--game-ink-raspberry)", color: "var(--game-ink-white)", border: "1px solid var(--game-ink-plum)", fontSize: 15 * u, lineHeight: 1.1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }}>
+    <span data-burnt-of={props.uid} data-burnt={b.falls ? 0 : b.n} data-tip-clear="" aria-hidden="true" className="display" style={{ position: "absolute", left: plate.x + plate.w, top: plate.y + plate.h + 4 * u, transform: "translateX(-100%)", boxSizing: "border-box", height: 26 * u, display: "inline-flex", alignItems: "center", gap: 3, padding: `0 ${6 * u}px`, borderRadius: 6 * u, background: "var(--game-ink-raspberry)", color: "var(--game-ink-white)", border: "1px solid var(--game-ink-plum)", fontSize: 15.5 * u, lineHeight: 1.1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }}>
       <Glyph name="light" size={14 * u} />
       <svg width={6 * u} height={9 * u} viewBox="0 0 9 13" aria-hidden="true">
         <path d="M1 1L8 6.5L1 12Z" style={{ fill: "currentColor" }} />
@@ -449,12 +450,12 @@ export const cowsLine = (n: number, herd: number): string => (herd === 0 ? "" : 
 /** How far right of the card's number a mark may reach on a carriage `length` long. */
 export function goneRoom(chip: Rect, length: number, clear: readonly Rect[]): number {
   const [x, y] = [chip.x + 16, chip.y + chip.h - 11];
-  const plates = clear.filter((r) => r.x > x && r.y < y + 16 && r.y + r.h > y).map((r) => r.x - 4 - x);
+  const plates = clear.filter((r) => r.x > x && r.y < y + 20 && r.y + r.h > y).map((r) => r.x - 4 - x);
   return Math.min(chip.w / 2 + length / 2 - 16, ...plates);
 }
 
-/** The room a mark's words take: "NEXT TURN", and "NEXT" or "NOW". */
-const GONE_WORDS = { whole: 92, short: 58 } as const;
+/** A mark on a carriage's card, by form: its height, its type, and the room its words take, "NEXT TURN", and "NEXT" or "NOW". */
+const MARK = { desk: { h: 20, px: 15.5, whole: 97, short: 64 }, phone: { h: 16, px: 12, whole: 92, short: 58 } } as const;
 /**
  * The mark on a carriage that will be gone, at the foot of its card right of its number: a flame and when, solid for one
  * alight already, its words as many as the carriage `length` long has room for, short of a plate (`clear`). Regression (a
@@ -462,12 +463,13 @@ const GONE_WORDS = { whole: 92, short: 58 } as const;
  */
 export function GoneMark(props: { readonly at: GoneAt; readonly now: boolean; readonly chip: Rect; readonly length: number; readonly clear: readonly Rect[] }) {
   const { chip } = props;
+  const look = MARK[useForm()];
   const room = goneRoom(chip, props.length, props.clear);
   const hot = props.at === "this";
-  const words = room >= GONE_WORDS.whole ? (hot ? "this turn" : "next turn") : room >= GONE_WORDS.short ? (hot ? "now" : "next") : null;
+  const words = room >= look.whole ? (hot ? "this turn" : "next turn") : room >= look.short ? (hot ? "now" : "next") : null;
   return (
-    <span data-gone={props.at} aria-hidden="true" className="display" style={{ position: "absolute", left: chip.x + 16, top: chip.y + chip.h - 11, display: "inline-flex", alignItems: "center", gap: 2, height: 16, boxSizing: "border-box", padding: words !== null ? "0 4px 0 2px" : "0 1px", borderRadius: 4, background: hot ? "var(--game-ink-raspberry)" : "var(--plate)", color: hot ? "var(--game-ink-white)" : "var(--game-ink-lemon)", border: `1.5px ${props.now ? "solid" : "dashed"} ${hot ? "var(--game-ink-white)" : "var(--game-ink-lemon)"}`, fontSize: 12, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }}>
-      <Glyph name="light" size={12} />
+    <span data-gone={props.at} aria-hidden="true" className="display" style={{ position: "absolute", left: chip.x + 16, top: chip.y + chip.h - 11, display: "inline-flex", alignItems: "center", gap: 2, height: look.h, boxSizing: "border-box", padding: words !== null ? "0 4px 0 2px" : "0 1px", borderRadius: 4, background: hot ? "var(--game-ink-raspberry)" : "var(--plate)", color: hot ? "var(--game-ink-white)" : "var(--game-ink-lemon)", border: `1.5px ${props.now ? "solid" : "dashed"} ${hot ? "var(--game-ink-white)" : "var(--game-ink-lemon)"}`, fontSize: look.px, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }}>
+      <Glyph name="light" size={look.px} />
       {words !== null && <span>{words}</span>}
     </span>
   );
@@ -478,10 +480,11 @@ export function GoneMark(props: { readonly at: GoneAt; readonly now: boolean; re
  * (a player's look, 2026-12-22): seven of them leapt from one carriage to the next, and only a tooltip counted them.
  */
 export function CowsMark(props: { readonly n: number; readonly chip: Rect }) {
+  const look = MARK[useForm()];
   if (props.n === 0) return null;
   return (
-    <span data-cows={props.n} aria-hidden="true" className="display" style={{ position: "absolute", left: props.chip.x - 8, top: props.chip.y - 9, display: "inline-flex", alignItems: "center", gap: 2, height: 18, boxSizing: "border-box", padding: "0 4px 0 2px", borderRadius: 9, background: "var(--game-ink-bone)", color: "var(--game-ink-plum)", border: "1.5px solid var(--game-ink-plum)", fontSize: 13, lineHeight: 1, pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }}>
-      <Glyph name="cows" size={14} />
+    <span data-cows={props.n} aria-hidden="true" className="display" style={{ position: "absolute", left: props.chip.x - 8, top: props.chip.y - 9, display: "inline-flex", alignItems: "center", gap: 2, height: look.h + 2, boxSizing: "border-box", padding: "0 5px 0 3px", borderRadius: 11, background: "var(--game-ink-bone)", color: "var(--game-ink-plum)", border: "1.5px solid var(--game-ink-plum)", fontSize: look.px, lineHeight: 1, pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }}>
+      <Glyph name="cows" size={look.px + 1} />
       <span>{props.n}</span>
     </span>
   );
@@ -543,7 +546,7 @@ export function NextTurn(props: { readonly of: "draw" | "energy"; readonly n: nu
   const tip = useTip({ title: what, line: "Kept for the start of your next turn." }, { focusable: false, page: "t:next-turn" });
   if (n === 0) return null;
   return (
-    <span {...tip} data-next-turn={props.of} data-n={n} role="img" aria-label={`${what} next turn`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 14, lineHeight: 1, opacity: 0.85, whiteSpace: "nowrap", ...(props.corner === true ? { position: "absolute", right: -5, top: -8, padding: "2px 4px", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "1px solid var(--line)", fontSize: 12, opacity: 1 } : {}) }}>
+    <span {...tip} data-next-turn={props.of} data-n={n} role="img" aria-label={`${what} next turn`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 15.5, lineHeight: 1, opacity: 0.85, whiteSpace: "nowrap", ...(props.corner === true ? { position: "absolute", right: -5, top: -8, padding: "2px 4px", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "1px solid var(--line)", fontSize: 12, opacity: 1 } : {}) }}>
       <svg width={6} height={9} viewBox="0 0 9 13" aria-hidden="true">
         <path d="M1 1L8 6.5L1 12Z" style={{ fill: "currentColor" }} />
       </svg>

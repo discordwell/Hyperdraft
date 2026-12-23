@@ -48,6 +48,7 @@ import { riderPage } from "../wiki/pages.ts";
 import type { Aboard, BerthAct, BerthSet, GlyphName, LtObs, Model, Shape } from "./shape.tsx";
 import { CONTROL, FIG, VALUE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
 import { FACE_LEAST, FACE_RATIO } from "./faces.ts";
+import { SENTENCE } from "./letters.ts";
 import { SLOT } from "./layout.tsx";
 import { BILL, trainNow } from "./road.tsx";
 import { Standing, TrainAlone } from "./staged.tsx";
@@ -511,6 +512,7 @@ function HealedNote(props: { readonly healed: number; readonly glyph: GlyphName;
 export function ChoiceButton(props: { readonly item: ChoiceItem; readonly heal: number; readonly one: boolean; readonly style?: CSSProperties }) {
   const { key, what } = props.item;
   const name = W.dayOffName[what];
+  const phone = useForm() === "phone";
   const more = [what === "study" ? "You pick the card." : what === "rest" ? `Heals ${HERO}.` : "", props.one ? "You take one of these here." : ""].filter((x) => x !== "").join(" ");
   const tip = useTip({ title: name, line: more === "" ? cap(W.dayOffAction[what]) : more });
   const glyph: GlyphName = what === "rest" ? "water" : what === "study" ? "shed" : "shop";
@@ -533,7 +535,7 @@ export function ChoiceButton(props: { readonly item: ChoiceItem; readonly heal: 
         // Regression (a player's run, 2026-12-22): it said its name alone, and what it does was behind a hover.
         <span style={CHOICE_WORDS}>
           <span className="display">{name}</span>
-          <span style={{ fontSize: 13 }}>{cap(W.dayOffAction[what])}</span>
+          <span style={{ ...SENTENCE, fontSize: phone ? 13 : 15.5 }}>{cap(W.dayOffAction[what])}</span>
         </span>
       )}
     </ActionButton>
@@ -785,7 +787,7 @@ export function BerthRow(props: { readonly berth: readonly BerthItem[]; readonly
             <Words text={berthTitle(props.berth, props.o)} />
           </span>
         </BerthHead>
-        {!riding && <span style={{ fontSize: 15, whiteSpace: "nowrap" }}>{BERTH_LATER}</span>}
+        {!riding && <span style={{ fontSize: 16, whiteSpace: "nowrap" }}>{BERTH_LATER}</span>}
         <BerthAnother berth={props.berth} />
       </div>
       <div ref={list} data-zone="berth" style={riding ? { display: "flex", justifyContent: "center", gap: 28, minHeight: 0 } : rowsStyle(lay)}>
@@ -831,9 +833,10 @@ const underMap = (parts: RunParts, size: DesignBox["size"]): number => (parts.be
 
 /** One thing the run owes or is owed, his bills under their own sign. */
 export function Owes(props: { readonly said: string }) {
+  const phone = useForm() === "phone";
   const bill = props.said.includes("bill of sale");
   return (
-    <span data-owes="" style={{ display: "flex", alignItems: "flex-start", gap: 6, fontSize: 14, lineHeight: "18px" }}>
+    <span data-owes="" style={{ display: "flex", alignItems: "flex-start", gap: 6, fontSize: phone ? 14 : 15.5, lineHeight: phone ? "18px" : "19px" }}>
       {bill && <Standing art={BILL} h={18} style={{ flex: "none" }} />}
       <span>
         <Words text={props.said} />
@@ -859,7 +862,7 @@ function OwedSlips(props: { readonly owes: readonly string[] }) {
         </div>
       ))}
       {more.length > 0 && (
-        <span {...tip} style={{ ...slip, fontSize: 14, lineHeight: "18px" }}>
+        <span {...tip} style={{ ...slip, fontSize: 15.5, lineHeight: "19px" }}>
           And {more.length} more
         </span>
       )}

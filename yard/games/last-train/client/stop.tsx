@@ -32,6 +32,7 @@ import type { StopNow, Way } from "../mechanics/road/stops.ts";
 import { ROAD_ACT } from "../mechanics/road/stops.ts";
 import { art } from "./art.tsx";
 import { SHOP_CARD } from "./faces.ts";
+import { SENTENCE, WORDS_HEAVY } from "./letters.ts";
 import { BILL, RIDER_TALL, drawnTrain, trainNow } from "./road.tsx";
 import { castName } from "./said.ts";
 import { BAR_H, nameOfStop } from "./chart.tsx";
@@ -253,7 +254,7 @@ export function Ticket(props: { readonly way: Way; readonly bill: string | null;
         <Asked asks={props.bill === null ? w.asks : w.asks.replace(/^a bill of sale on .*/, "a bill of sale")} px={px.sign} />
       </span>
       {w.short !== undefined && (
-        <span data-way-short="" className="display" style={{ fontSize: px.words, lineHeight: 1.2 }}>
+        <span data-way-short="" style={{ ...SENTENCE, fontWeight: WORDS_HEAVY.own, fontSize: px.words, lineHeight: 1.2 }}>
           <Words text={w.short} />
         </span>
       )}
@@ -272,7 +273,7 @@ export function Ticket(props: { readonly way: Way; readonly bill: string | null;
             </span>
           )}
           {text !== "" && (
-            <span style={{ fontSize: px.words, lineHeight: 1.28 }}>
+            <span style={{ ...SENTENCE, fontSize: px.words, lineHeight: 1.28 }}>
               <Words text={text} />
             </span>
           )}
@@ -305,7 +306,7 @@ export function Choice(props: { readonly way: Way; readonly page: string; readon
 export function WayPast(props: { readonly way: Way; readonly style?: CSSProperties }) {
   const tip = useTip({ title: props.way.name.replace(/"/g, ""), line: "Leave it all as it is, and roll on." });
   return (
-    <ActionButton actionKey={wayKey(props.way)} tip={tip} moveOn="past" attrs={{ "data-way": "road" }} style={{ textTransform: "none", whiteSpace: "nowrap", ...props.style }}>
+    <ActionButton actionKey={wayKey(props.way)} tip={tip} moveOn="past" attrs={{ "data-way": "road" }} style={{ whiteSpace: "nowrap", ...props.style }}>
       {props.way.name}
     </ActionButton>
   );
@@ -458,7 +459,7 @@ function StopName(props: { readonly name: string; readonly phone: boolean }) {
 /** What is said at a stop, and nothing where nobody speaks. */
 const Calls = (props: { readonly lines: readonly Said[]; readonly style?: CSSProperties }) =>
   props.lines.length === 0 ? null : (
-    <span data-region="stop-said" style={{ display: "block", minWidth: 0, maxWidth: 620, ...props.style }}>
+    <span data-region="stop-said" style={{ ...SENTENCE, display: "block", minWidth: 0, maxWidth: 620, ...props.style }}>
       <Captions lines={props.lines} words="story" by={{ words: "screen" }} style={{ alignItems: "flex-start" }} />
     </span>
   );
@@ -550,7 +551,7 @@ export function footOf(o: Observation, given: readonly Given[], card: TakeOutCar
 }
 /** The room it has under a desk's card, whose words it leaves whole; the card's place is as much taller, since a list whose last row hangs out of it scrolls by that. */
 const FOOT_UNDER = 24;
-const FOOT: CSSProperties = { position: "absolute", left: "50%", bottom: -FOOT_UNDER + 2, transform: "translateX(-50%)", padding: "1px 8px", borderRadius: 9, background: "var(--game-ink-bone)", color: "var(--game-ink-plum)", border: "1px solid var(--game-ink-plum)", fontSize: 14, lineHeight: "18px", whiteSpace: "pre", pointerEvents: "none", zIndex: 1 };
+const FOOT: CSSProperties = { position: "absolute", left: "50%", bottom: -FOOT_UNDER + 2, transform: "translateX(-50%)", padding: "1px 8px", borderRadius: 9, background: "var(--game-ink-bone)", color: "var(--game-ink-plum)", border: "1px solid var(--game-ink-plum)", fontSize: 15.5, lineHeight: "18px", whiteSpace: "pre", pointerEvents: "none", zIndex: 1 };
 
 /** A card or a fitting of the page that asks which one: a card as the deck draws it, his bill on it where it has one, a fitting its picture and name, and its `foot`. */
 export function GivenThing(props: { readonly card: TakeOutCard; readonly at: TakeOutAt; readonly billed: boolean; readonly phone: boolean; readonly foot: string }) {
@@ -560,7 +561,7 @@ export function GivenThing(props: { readonly card: TakeOutCard; readonly at: Tak
   const foot = at.large || props.foot === "" ? null : <span className="display" data-given-foot={props.foot} style={props.phone ? { ...FOOT, bottom: 3 } : FOOT}>{props.foot}</span>;
   const under = foot === null || props.phone ? 0 : FOOT_UNDER;
   if (card.uid < 0) {
-    const px = at.large ? { name: props.phone ? 15 : 18, words: props.phone ? 12 : 13, picture: Math.round(at.h * 0.44) } : { name: props.phone ? 12 : 14, words: 0, picture: Math.round(at.w * 0.6) };
+    const px = at.large ? { name: props.phone ? 15 : 18, words: props.phone ? 12 : 15.5, picture: Math.round(at.h * 0.44) } : { name: props.phone ? 12 : 15.5, words: 0, picture: Math.round(at.w * 0.6) };
     return (
       <span {...(at.large ? {} : tip)} style={{ position: "relative", marginBottom: under, width: at.w, height: at.h, boxSizing: "border-box", padding: 6, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: props.phone ? 3 : 6, borderRadius: 8, background: "var(--game-ink-plum)", border: `2px solid ${at.selected ? "var(--focus)" : "var(--game-ink-steel)"}`, color: "var(--game-ink-bone)", textAlign: "center" }}>
         <span style={{ flex: "none", width: px.picture, height: px.picture }}>

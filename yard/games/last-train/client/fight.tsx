@@ -424,7 +424,7 @@ function ChipFace(props: { readonly card: TrainCard; readonly flatcar: number; r
       </span>
       {/* The flatcar's number on a square plate, as a car's number is painted, never in the round disc a card's cost
           wears. Regression (T7 r2 first-timer 14): in the disc it read as the card's cost. */}
-      <span aria-hidden="true" data-flatcar-number={props.flatcar} className="display" style={{ position: "absolute", left: -NUMBER.over, bottom: -NUMBER.over, width: n, height: n, borderRadius: 2, display: "grid", placeItems: "center", fontSize: Math.max(11, n - 6), lineHeight: 1, background: props.next ? "var(--game-ring)" : "var(--plate)", color: props.next ? "var(--ink)" : "var(--on-plate)", border: "1px solid var(--line)" }}>
+      <span aria-hidden="true" data-flatcar-number={props.flatcar} className="display" style={{ position: "absolute", left: -NUMBER.over, bottom: -NUMBER.over, width: n, height: n, borderRadius: 2, display: "grid", placeItems: "center", fontSize: Math.max(11, n - 4.5), lineHeight: 1, background: props.next ? "var(--game-ring)" : "var(--plate)", color: props.next ? "var(--ink)" : "var(--on-plate)", border: "1px solid var(--line)" }}>
         {props.flatcar}
       </span>
       <CarriageCard uid={card.uid} kind={card.kind} />
@@ -995,7 +995,7 @@ export function Fight(props: Props) {
         <Details on={details} onToggle={() => send({ kind: "local", msg: { t: "details", on: !details } })} style={{ position: "absolute", left: 14, bottom: RACK.lip + 5 }} />
         {done !== null && <span style={{ position: "absolute", right: 20, bottom: 24 }}><Done actionKey={done} /></span>}
         <span style={{ position: "absolute", left: undoPlace(lever).x, top: undoPlace(lever).y - l.bandTop }}>
-          <UndoButton named style={{ minWidth: 44, minHeight: 40, padding: "2px 3px", fontSize: 13 }} />
+          <UndoButton named style={{ minWidth: 44, minHeight: 40, padding: "2px 3px", fontSize: 15.5 }} />
         </span>
       </div>
       )}
@@ -1116,19 +1116,19 @@ function Meant(props: { readonly then: IntentView | null; readonly later: boolea
   const tip = useTip({ title: props.name, line: (intent?.chips ?? []).map((c) => c.tip).join(" ") }, { focusable: false });
   return (
     <div style={{ position: "absolute", left: point.x, top: point.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...(props.later || props.then !== null ? { display: "flex", flexDirection: "column", alignItems: "center", gap: 2 } : {}) }}>
-      {props.then !== null && <ThenMeant move={props.then} />}
-      {props.later && <span data-next-turn-act="" style={{ fontSize: 12, lineHeight: "16px", padding: "0 6px", borderRadius: 4, background: "var(--plate)", color: "var(--on-plate)", whiteSpace: "nowrap" }}>Next turn</span>}
+      {props.then !== null && <ThenMeant move={props.then} u={props.u} />}
+      {props.later && <span data-next-turn-act="" style={{ fontSize: props.u === 1 ? 15.5 : 12, lineHeight: props.u === 1 ? "20px" : "16px", padding: "0 6px", borderRadius: 4, background: "var(--plate)", color: "var(--on-plate)", whiteSpace: "nowrap" }}>Next turn</span>}
       <IntentRow figure={props.figure} intent={intent} u={props.u} {...(point.w === undefined ? {} : { joined: tip })} {...(props.later ? { style: { opacity: 0.6 } } : {})} />
     </div>
   );
 }
 
 /** The move a foe makes after the one it shows (the Lookout sees it), as one small plate. */
-function ThenMeant(props: { readonly move: IntentView }) {
+function ThenMeant(props: { readonly move: IntentView; readonly u: number }) {
   const chips = intentOf(props.move, false)!.chips;
   const tip = useTip({ title: `After that: ${props.move.name}`, line: chips.map((c) => c.tip).join(" ") }, { focusable: false });
   return (
-    <span {...tip} data-then-act="" role="img" aria-label={`After that: ${props.move.text}`} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, lineHeight: "18px", padding: "0 6px", borderRadius: 4, background: "var(--plate)", color: "var(--on-plate)", whiteSpace: "nowrap", opacity: 0.85 }}>
+    <span {...tip} data-then-act="" role="img" aria-label={`After that: ${props.move.text}`} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: props.u === 1 ? 15.5 : 12, lineHeight: props.u === 1 ? "21px" : "18px", padding: "0 6px", borderRadius: 4, background: "var(--plate)", color: "var(--on-plate)", whiteSpace: "nowrap", opacity: 0.85 }}>
       then
       {chips.map((c, i) => (
         <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
@@ -1164,10 +1164,10 @@ function AimSight(props: { readonly foe: EnemyView; readonly line: string; reado
 }
 
 /** The two notches past End turn in a few words, left of the grip, once the lesson is over. */
-const REMINDER = { w: 150, gap: 14 } as const;
+const REMINDER = { w: 178, gap: 14 } as const;
 function Reminder(props: { readonly right: number; readonly bottom: number }) {
   return (
-    <span data-lever-reminder="" data-words="line" style={{ position: "absolute", right: props.right, bottom: props.bottom, width: REMINDER.w, textAlign: "right", fontSize: 13, lineHeight: 1.35, color: "var(--paper)", opacity: 0.8, pointerEvents: "none" }}>
+    <span data-lever-reminder="" data-words="line" style={{ position: "absolute", right: props.right, bottom: props.bottom, width: REMINDER.w, textAlign: "right", fontSize: 15.5, lineHeight: 1.35, color: "var(--paper)", opacity: 0.8, pointerEvents: "none" }}>
       {LEVER_REMINDER.map((x) => (
         <span key={x} style={{ display: "block" }}>{x}</span>
       ))}

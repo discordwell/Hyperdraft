@@ -42,6 +42,10 @@ export const CARD_CSS = `
 [data-ticket] [data-side="0"] + [data-side="1"] { margin-top: 0; padding-top: .56em; }
 [data-side-name] { font-family: ${FAMILY.cut}; font-style: italic; font-weight: 800; font-stretch: ${CUT_WIDE.most}; text-transform: uppercase; letter-spacing: .02em; word-spacing: .08em; margin-right: .3em; }
 /* A number the page counts keeps its figures one width: what stands beside it stays where it is. */
+/* What the shell sets small on a desk (a tooltip, a setting's note, who speaks) stands at 16 px on a window 1728 wide, as every sentence does. */
+[data-form="desk"] { --fs-xs: 15.5px; --fs-sm: 15.5px; }
+/* No word of a note stands alone on its last line. */
+.small { text-wrap: pretty; }
 [data-value-of], [data-region="run-bar"] { font-variant-numeric: tabular-nums; }
 /* The game's own words: heavier, and underlined under the pointer, for they say what they mean. */
 :root .kw { font-variant-caps: normal; letter-spacing: normal; font-weight: ${WORDS_HEAVY.own}; }

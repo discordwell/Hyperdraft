@@ -13,6 +13,8 @@ export const CUT_WIDE = { most: "68%", name: "64%", least: "62%" } as const;
 export const WORDS_WIDE = { most: "90%", ticket: "86%", card: "83%" } as const;
 /** How heavy the words are: a sentence's, the game's own word in it, and what is new in one. */
 export const WORDS_HEAVY = { plain: 450, own: 680, fresh: 700 } as const;
+/** A sentence in the words' own letters, upright, where it stands on a control, whose letters are the cut's. */
+export const SENTENCE = { fontFamily: "var(--font-body)", fontWeight: WORDS_HEAVY.plain, textTransform: "none", letterSpacing: "normal", wordSpacing: "normal" } as const;
 
 /** The line both cuts stand in, as a share of the type's size. */
 const LINE = { up: 0.878, down: 0.21 } as const;

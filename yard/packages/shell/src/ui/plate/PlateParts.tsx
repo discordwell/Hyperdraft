@@ -69,7 +69,7 @@ export function HpNumbers(props: { readonly figure: FigureId; readonly hp: numbe
       <span data-value-of={valueField.hp(props.figure)} style={props.still === true ? { display: "inline-block", minWidth: `${String(props.max).length}ch`, textAlign: "right", fontVariantNumeric: "tabular-nums" } : undefined}>
         {props.hp}
       </span>
-      <span data-value-of={valueField.maxHp(props.figure)} style={{ fontSize: Math.max(12, 14 * props.u) }}>
+      <span data-value-of={valueField.maxHp(props.figure)} style={{ fontSize: Math.max(12, (props.still === true ? 15.5 : 14) * props.u) }}>
         /{props.max}
       </span>
     </span>
