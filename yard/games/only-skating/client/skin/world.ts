@@ -987,7 +987,8 @@ function spotWorld(spot:SpotId, set:SpotSet, backdrop:string, step:Step) {
   });
   mesh(layer(root,-76),sky,new T.PlaneGeometry(2600,640),0,180);
   const far=group(root);
-  if(front) { frontLine(far,false); batteries(layer(far,-18),beyond); }
+  if(set.skyline?.far) set.skyline.far(far,spot);
+  else if(front) { frontLine(far,false); batteries(layer(far,-18),beyond); }
   else if(inside) pool(far,beyond,false);
   else city(far,false,beyond,true,false);
   for(const name of set.skyline?.without ?? []) for(let o=far.getObjectByName(name);o;o=far.getObjectByName(name)) o.removeFromParent();

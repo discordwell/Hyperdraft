@@ -64,7 +64,7 @@ const OF_PART: Partial<Readonly<Record<PartKey, readonly [does: readonly Four[],
   flat_bar: [["gives"], "each card's cost over 1; takes 1 of one that is free"],
   razor_tail: [["gives"], "an energy for each plain card, once a fight"],
   wood_chipper: [["gives"], `${N.chips} plays a fight, card and energy; a card of the deck`],
-  provosts_whistle: [["denies"], "every foe's first turn"],
+  provosts_whistle: [["denies"], "every foe's turn at her first ride, and at a line's second"],
   bail_money: [["denies"], "one turn, the one she would die on"],
   long_ride_home: [["saves"], "a won fight's bar, once a fight"],
   cargo_shorts: [["saves"], `the hand; ${N.cargoFewer} card a turn fewer`],
@@ -278,10 +278,8 @@ export class Counter {
     if (s.screen.screen !== "encounter") return;
     const { enc } = s.screen;
     this.due = new Map();
-    const blown = enc.turn === 1 && (s.run.relics as readonly string[]).includes("provosts_whistle");
     // One that rests of its own accord shows no move.
-    for (const e of enc.enemies) if (e.hp > 0 && !e.justIn && e.intent !== null && (blown || !e.intent.hesitate)) this.due.set(e.uid as number, e.intent.hesitate ? "held" : "due");
-    this.add("provosts_whistle", "held", [...this.due.values()].filter((x) => x === "held").length);
+    for (const e of enc.enemies) if (e.hp > 0 && !e.justIn && e.intent !== null && !e.intent.hesitate) this.due.set(e.uid as number, "due");
     this.turn.shown = this.due.size;
     this.turn.carried = lineOf(s)?.cards.length ?? 0;
   }

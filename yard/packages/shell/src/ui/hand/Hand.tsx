@@ -66,6 +66,8 @@ export type HandProps = {
   readonly draw?: (card: HandCard, spot: HandSpot, state: CardState) => ReactNode;
   /** The least the words on a card in the row go down to, in px. Absent: 14, which a long rule keeps at the cost of the picture. */
   readonly least?: number;
+  /** Whether they keep to it whatever it costs the picture (Card.tsx `wordsFirst`). */
+  readonly wordsFirst?: boolean;
   /** The colour of the slash over the cost of a card that can't be played now. */
   readonly cantInk?: string;
   /** The size a card is dragged at, over the finger, where that is not its size in the row (a row of names). */
@@ -563,7 +565,7 @@ export function Hand(props: HandProps) {
     (s.narrow ? (
       <NarrowFace face={c.face} w={s.w} h={s.h} inSight={s.inSight} zone="hand" playable={playable(c)} selected={props.up === c.uid || c.picked === true} says={c.says} />
     ) : (
-      <Card face={c.face} w={s.w} h={s.h} zone="hand" playable={playable(c)} selected={props.up === c.uid || c.picked === true} kindWord={props.kindWord?.(c) ?? false} says={c.says} textLeast={least} nameLeast={least} tips />
+      <Card face={c.face} w={s.w} h={s.h} zone="hand" playable={playable(c)} selected={props.up === c.uid || c.picked === true} kindWord={props.kindWord?.(c) ?? false} says={c.says} textLeast={least} wordsFirst={props.wordsFirst} nameLeast={least} tips />
     ));
 
   const lookUid = dragged ? null : (cardAt(readUid)?.uid ?? up?.uid ?? null);

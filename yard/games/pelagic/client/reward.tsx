@@ -2,7 +2,7 @@
 // (skin/stops/fallen.ts), and what is won comes out of it: the catch to the bar (homing.tsx), a keepsake, then the cards.
 // Every one of them can be pressed from the first frame, and a press puts each in its place.
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import { useEffect, useState } from "react";
 import { relicsOffered } from "../../../packages/core/src/index.ts";
 import type { DesignBox, Size, ViewProps } from "../../../packages/shell/src/game.ts";
@@ -66,10 +66,10 @@ function outOf(m: Model, from: Point, row: Point, n: number, every: number): { r
   };
 }
 
-/** Everything is in its place once she presses, whatever still moves. */
-function useThere(of: string): { readonly "data-there"?: ""; readonly onPointerDownCapture: () => void } {
+/** Everything is in its place once she presses, whatever still moves; what was under the press keeps it, though it is no longer there. */
+function useThere(of: string): { readonly "data-there"?: ""; readonly onPointerDownCapture: (e: ReactPointerEvent) => void } {
   const [there, put] = useState<string | null>(null);
-  return { ...(there === of ? { "data-there": "" } : {}), onPointerDownCapture: () => put(of) };
+  return { ...(there === of ? { "data-there": "" } : {}), onPointerDownCapture: (e) => ((e.target as Element).closest("[data-out]")?.querySelector("[data-action-key]")?.setPointerCapture(e.pointerId), put(of)) };
 }
 
 /** The catch, and the water stirred at `from` as each thing leaves it: as the page comes, and as its next part does. */
