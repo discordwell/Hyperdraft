@@ -48,11 +48,13 @@ import type { SparksNow } from "./sparks.ts";
 import { eats, falling, growsUp, pours, rising } from "./feeds.ts";
 import { behindLights, farOff, glareAt, jets, jetted, lampAt, newSparks, rests, stepSparks } from "./sparks.ts";
 import { RUN, homeward, metIn, planKey, runOf, scoreOf, swellsOf } from "./rehearse.ts";
+import type { Over } from "./numbers.ts";
+import { STANDS, makeRoom } from "./numbers.ts";
 import { WATER, armOf, heapAt, late, quick } from "./skin-paint.ts";
 import type { Size } from "./size.ts";
 import { lainOn } from "./size.ts";
 import type { LaneWay, Spots } from "./stand.ts";
-import { MAREN, atItsSide, atTheTop, attackers, atTable, beside, bites, buried, byHunter, carried, landsAt, crowded, den, dives, falls, fishScale, fishSize, grown, guardSpot, holders, homes, hunterSize, isUnder, kinSize, laneWays, levels, actsAt, berth, buttonAt, edgeAt, hangAt, placesOfSix, postOf, ringOf, roomy, stations, struckAt, swordAt, waves } from "./stand.ts";
+import { MAREN, atItsSide, atTheTop, attackers, atTable, beside, bites, buried, byHunter, carried, landsAt, crowded, den, dives, falls, fishScale, fishSize, folds, grown, guardSpot, holders, homes, hunterSize, isUnder, kinSize, laneWays, levels, actsAt, berth, buttonAt, edgeAt, hangAt, placesOfSix, postOf, ringOf, roomy, stations, struckAt, swordAt, waves } from "./stand.ts";
 
 /** The fish in the hand: where it is and the order it would take there, or, `does`, that it would Act or rise at once. `stuck`: carried by a click, not a press. */
 export type Hand = { readonly id: number; x: number; y: number; order: OrderChoice; does: Does | null; /** What it was told before it was taken up: the board draws it as it would be where it is. */ readonly told: OrderChoice; side: 1 | -1; no: number; refused: Refusal | null; readonly since: number; readonly touch: boolean; readonly stuck: boolean };
@@ -186,7 +188,7 @@ export type StopNow = Moving & { open: number; fish: number; way: Way | null; re
 /** A mote of what happens. */
 export type Bit = { readonly kind: "spark" | "bubble" | "ring" | "mend"; x: number; y: number; vx: number; vy: number; readonly r: number; readonly life: number; age: number; readonly col?: string };
 /** A number that flies: what a blow takes, or what is gained. `count`: a long chain's, which goes on adding up. */
-export type Drop = { x: number; y: number; s: string; readonly good: boolean; age: number; readonly count?: string; /** How hard the blow was that took it, 0 to 1. */ readonly hard?: number; /** Whom a blow took it of, and where it makes room for those after it. */ readonly of?: FigureId; to?: Pt; /** It beat the hunter. */ last?: true };
+export type Drop = { x: number; y: number; s: string; readonly good: boolean; age: number; readonly count?: string; /** How hard the blow was that took it, 0 to 1. */ readonly hard?: number; /** Where it makes room for those after it (numbers.ts). */ to?: Pt; /** It beat the hunter. */ last?: true };
 
 /** What a chain's numbers are numbers of. */
 export type Tally = "grow" | "hit" | "hurt" | "food";
@@ -815,10 +817,15 @@ export class Scene {
     if (this.calm) return;
     for (let i = 0; i < n; i++) this.bits.push({ kind: "bubble", x: x + (this.rand() - 0.5) * 40, y: y + (this.rand() - 0.5) * 26, vx: (this.rand() - 0.5) * 60, vy: -40 - 60 * this.rand(), r: 2.5 + 4 * this.rand(), life: 1.2, age: 0 });
   }
-  private drop(x: number, y: number, n: number, good: boolean): void {
-    // Two that land together stand side by side.
-    const near = this.drops.filter((d) => d.age < 0.5 && Math.abs(d.y - y) < 60 && Math.abs(d.x - x) < 200).length;
-    this.drops.push({ x: x + near * Math.max(92, 56 / this.m.k), y: near > 0 ? this.drops.at(-1)!.y : y, s: `−${n}`, good, age: 0 });
+  /** The water the numbers stand over. */
+  over(): Over {
+    const px = Math.max(34, 22 / this.m.k);
+    // On a phone that writes a rule along the top of the water, none goes up behind that.
+    return { px, wide: this.m.W, top: folds(this.board, this.m) ? 58 + px * 0.5 + 24 / this.m.k : 0 };
+  }
+  /** A number comes up, and those there make room for it. */
+  tells(now: Drop): void {
+    this.drops = makeRoom(this.drops, now, this.over());
   }
 
   // ---- what happens for good: the turn's beats ---------------------------------------------------------------------------------
@@ -1558,7 +1565,7 @@ export class Scene {
       case "feeds":
         // What it ate is health.
         this.mend(a, n);
-        if (n > 0) this.drops.push({ x: a.x - 20, y: a.y - a.h * 0.5 - 14, s: `+${n}`, good: true, age: 0 });
+        if (n > 0) this.tells({ x: a.x - 20, y: a.y - a.h * 0.5 - 14, s: `+${n}`, good: true, age: 0 });
         return;
       case "curls": {
         // Hurt, it draws its head in: by her next turn it is a ball.
@@ -1896,7 +1903,7 @@ export class Scene {
         // The claws stand close: each number is a step under the one before it, so that they are read one by one; on a
         // phone, with no room for steps over them, side by side.
         const apart = this.m.phone ? Math.max(0, 36 / this.m.k - 45) * (i - (run.steps.length - 1) / 2) : 0;
-        this.drops.push({ x: p.x + apart, y: p.y - 62 + (this.m.phone ? 0 : 34 * i), s: `−${off}`, good: false, age: 0 });
+        this.tells({ x: p.x + apart, y: p.y - 62 + (this.m.phone ? 0 : 34 * i), s: `−${off}`, good: false, age: 0 });
       });
     }
   }
@@ -2148,11 +2155,11 @@ export class Scene {
     const says = (k: number): string => `${of === "grow" || of === "food" ? "+" : "−"}${k}`;
     const good = of !== "hurt";
     if (how === "flies") {
-      this.drops.push({ x: p.x, y: p.y, s: says(n), good, age: 0 });
+      this.tells({ x: p.x, y: p.y, s: says(n), good, age: 0 });
       return;
     }
     const live = this.drops.find((d) => d.count === key && d.age < 0.8);
-    if (live === undefined) this.drops.push({ x: p.x, y: p.y, s: says(sum), good, age: 0, count: key });
+    if (live === undefined) this.tells({ x: p.x, y: p.y, s: says(sum), good, age: 0, count: key });
     else Object.assign(live, { s: says(sum), age: Math.min(live.age, 0.14) });
   }
 
@@ -2165,7 +2172,7 @@ export class Scene {
   /** A blow on a life: the number flies, the body is thrown, the water shakes. */
   private wound(a: Actor, x: number, y: number, n: number, hers: boolean): void {
     if (n > 0) this.bleeds(a);
-    this.drop(x, y, n, !hers);
+    this.tells({ x, y, s: `−${n}`, good: !hers, age: 0 });
     this.burst(x, y, hers ? WATER.hers : WATER.theirs, 12 + n * 2, 320);
     this.mood.quake = Math.max(this.mood.quake, 0.3 + Math.min(1, n * 0.1));
     this.thrown(a, hers ? -0.5 : 0.7);
@@ -3301,7 +3308,7 @@ export class Scene {
       d.x = lerp(d.x, d.to.x, u);
       d.y = lerp(d.y, d.to.y, u);
     }
-    this.drops = this.drops.filter((d) => d.age < 1.1);
+    this.drops = this.drops.filter((d) => d.age < STANDS);
   }
 
   /** Of these figures, the one a lane's strike meets first. */

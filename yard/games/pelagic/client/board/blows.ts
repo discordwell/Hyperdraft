@@ -9,7 +9,7 @@ import { GOES, RUSHES, feltMs, force, holdMs, throughMs } from "../blow.ts";
 import { FIG } from "../shape.tsx";
 import type { Pt, Step, Way } from "./measure.ts";
 import { SHUT, TAU, along, clamp, lerp, reachX, smooth } from "./measure.ts";
-import type { Actor, Drop, LaneNow, Moving, Scene } from "./scene.ts";
+import type { Actor, LaneNow, Moving, Scene } from "./scene.ts";
 import { follow } from "./scene.ts";
 import type { Dot, Figure, Slice, Spot } from "./cast.ts";
 import { markOf } from "./skin-blows.ts";
@@ -214,24 +214,6 @@ function leaves(s: Scene, by: Actor, q: Heading, k: number, secs: number, on: ()
   if (by.side === "hers") s.after(secs * 0.8, () => on() && !by.gone && (by.play = null));
 }
 
-/** What a blow took of `a` comes out of it at `p`. Those before it make room, and lie in a fan: over a hunter on along its body, over Maren up out of the way. */
-function counts(s: Scene, a: Actor, n: number, k: number, p: Pt): void {
-  const hers = a.side === "hers";
-  const px = Math.max(34, 22 / s.m.k);
-  const wide = (d: Pick<Drop, "s" | "hard">): number => d.s.length * 0.6 * px * (1 + 0.7 * (d.hard ?? 0));
-  const now: Drop = { ...p, s: `−${n}`, good: !hers, age: 0, hard: k, of: a.id };
-  let last = now;
-  let x = p.x;
-  // The newest first.
-  s.drops.filter((d) => d.of === a.id).reverse().forEach((d, i) => {
-    x += (wide(last) + wide(d)) / 2 + 16;
-    d.to = hers ? { x: p.x + 16 * (i + 1), y: (d.to ?? d).y - 50 } : { x, y: p.y + (p.y < 220 ? 5 : -5) * (i + 1) ** 1.5 };
-    d.age += 0.12;
-    last = d;
-  });
-  s.drops.push(now);
-}
-
 /** `n` of `by`'s blow lands on `a`, and is felt for `secs`: at the end of the way it came down, or `where` it says, where it came down none. `then`: what `by` does after it, where that is not to draw back; `teeth`: what it leaves on a body, where nobody's own body struck it. */
 export function lands(s: Scene, a: Actor, by: Actor | undefined, where: LaneNow | Heading | undefined, n: number, told: number, then?: (left: number) => void, teeth: Strikes | null = "darts"): void {
   const l = where !== undefined && "way" in where ? where : undefined;
@@ -252,7 +234,7 @@ export function lands(s: Scene, a: Actor, by: Actor | undefined, where: LaneNow 
   const q: Heading = where !== undefined && !("way" in where) ? where : reached === null ? { x: a.x + a.w * 0.4, y: a.y, dx: hers ? -1 : 1, dy: 0 } : { ...along(l!.way.way, reached), ...off };
   const p = { x: q.x + q.dx * 12, y: q.y + q.dy * 12 };
   const does = by === undefined ? teeth : strikesOf(by.art);
-  if (n > 0) counts(s, a, n, k, { x: p.x + 10, y: p.y - 22 });
+  if (n > 0) s.tells({ x: p.x + 10, y: p.y - 22, s: `−${n}`, good: !hers, age: 0, hard: k });
   if (l !== undefined) Object.assign(l, next === undefined ? { done: true, surge: -1, came: 0 } : { came: Math.max(l.came, l.stop) });
   const on = by === undefined ? () => false : begins(s, by.id);
   if (s.calm) return;
@@ -322,7 +304,7 @@ export function burned(s: Scene, a: Actor, n: number, secs: number): void {
   const k = force(n);
   const hers = a.side === "hers";
   const all = [0.24, 0.5, 0.76].map((u) => bodyOf(s, a, u));
-  if (n > 0) s.drops.push({ x: all[1]!.x + 14, y: all[1]!.y - Math.min(70, a.h * 0.36), s: `−${n}`, good: !hers, age: 0, hard: k });
+  if (n > 0) s.tells({ x: all[1]!.x + 14, y: all[1]!.y - Math.min(70, a.h * 0.36), s: `−${n}`, good: !hers, age: 0, hard: k });
   if (s.calm || secs <= 0) return;
   a.play = { ...(a.gone ? a.play : null), hit: 1, coil: 0.6 };
   a.shake = 1;

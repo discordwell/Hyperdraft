@@ -16,6 +16,7 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
+import { compiledTerms } from "../../../../packages/shell/src/wiki/terms.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { saysIn } from "../../../../packages/shell/node/sweep.tsx";
 import { PHONE_GRID, SIZE_GRID } from "../../../../harness/targets.ts";
@@ -23,10 +24,11 @@ import { game } from "../../content/index.ts";
 import { Water } from "../../test/helpers/water.ts";
 import { engine } from "../engine.tsx";
 import { Fight } from "../fight.tsx";
-import { playsIn } from "../hand.tsx";
+import { meant, playsIn } from "../hand.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { headOf } from "../cards.tsx";
+import { rulesTexts } from "../words.ts";
 import { layoutFor, slotsOf } from "../table.tsx";
 
 type State = Shape["state"];
@@ -195,5 +197,15 @@ describe("a hand that the turn itself fills past its limit", () => {
       return [/data-draws="(\d+)"/.exec(page)?.[1], /data-going="(\d+)"/.exec(page)?.[1]];
     };
     expect([backs([], false), backs([]), backs([nip])]).toEqual([[undefined, undefined], ["1", "1"], ["1", "0"]]);
+  });
+});
+
+describe("the tooltip of a card", () => {
+  const said = (text: string): string => meant(compiledTerms(client.words.terms, client.words.title), text);
+  it("says what the words mean that are the card's own, with its own number, and no more than three", () => {
+    expect(said("Drop 1 food, then Vent 1. Do it again.").split("\n").map((l) => l.split(":")[0])).toEqual(["Drop 1 food", "Vent 1", ""]);
+    const all = rulesTexts(game).map(said);
+    expect(all.filter((l) => l !== "").length).toBeGreaterThan(all.length * 0.9);
+    expect(Math.max(...all.map((l) => l.split("\n").length - 1))).toBeLessThanOrEqual(3);
   });
 });
