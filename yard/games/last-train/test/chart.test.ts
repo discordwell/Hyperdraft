@@ -7,8 +7,8 @@
 import { describe, expect, it } from "vitest";
 import type { GameState, MapState, MapStop, StopId } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, UNKNOWN_STOP, caseDef, cloneState, initialRun, makeMap, mapView, newRun, observe, seed } from "../../../packages/core/src/index.ts";
-import check from "../../../harness/checks/content/map-made.check.ts";
-import type { Ctx } from "../../../harness/checks/types.ts";
+import check from "../../../packages/lint/src/map-made.ts";
+import type { Ctx } from "../../../packages/lint/src/types.ts";
 import { plan } from "../bible/plan.ts";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";

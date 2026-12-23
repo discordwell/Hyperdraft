@@ -98,7 +98,7 @@ describe("the line's data", () => {
 
   /** The gate's mechanic.contract on a game: its faults, none when it passes. */
   const contract = async (game: Game): Promise<readonly { readonly code: string }[]> => {
-    const check = (await import("../../../harness/checks/mechanic/contract.check.ts")).default;
+    const check = (await import("../../../packages/lint/src/mechanic/contract.ts")).default;
     const v = await check.run(game, { gameId: "only-skating", plan, root: fileURLToPath(new URL("../../..", import.meta.url)), stamp: {} as never, workers: 1, plant: null });
     return v.state === "pass" ? [] : ((v as { readonly faults?: readonly { readonly code: string }[] }).faults ?? [{ code: v.state }]);
   };
