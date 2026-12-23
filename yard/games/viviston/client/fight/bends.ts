@@ -25,6 +25,8 @@ export class Bends {
   private bursts: Burst[] = [];
   /** It holds. `at`: where, -0.5 to 0.5 of its width; `hard`: 0 to 1. */
   dent(id: string, at: number, hard: number, now: number): void { this.dents.set(id, { all: [...(this.dents.get(id)?.all ?? []).slice(-2), { at, deep: 0.16 + 0.2 * clamp(hard) }], at: now, copy: null }); }
+  /** Whether it was struck and held. */
+  struck(id: string): boolean { return this.dents.has(id); }
   /** How deep it is pressed in there, in shares of its height. */
   deep(id: string, u: number): number { return Math.min(0.5, (this.dents.get(id)?.all ?? []).reduce((n, d) => n + d.deep * Math.exp(-(((u - d.at) / 0.17) ** 2)), 0)); }
   /** Draws it round 0,0 as it is now. `key`: what it looks like, for its copy is kept. */
