@@ -74,7 +74,10 @@ export const PLATES: Readonly<Record<string, string>> = {
   "page/lost": new URL("./pictures/page/lost.webp", import.meta.url).href,
   "page/rest-1": new URL("./pictures/page/rest-1.webp", import.meta.url).href,
   "page/shop-1": new URL("./pictures/page/shop-1.webp", import.meta.url).href,
+  "scene/acres": new URL("./pictures/scene/acres.webp", import.meta.url).href,
+  "scene/door": new URL("./pictures/scene/door.webp", import.meta.url).href,
   "scene/hasp": new URL("./pictures/scene/hasp.webp", import.meta.url).href,
+  "scene/king-out": new URL("./pictures/scene/king-out.webp", import.meta.url).href,
   "scene/loy-hornet": new URL("./pictures/scene/loy-hornet.webp", import.meta.url).href,
   "scene/loy-nine": new URL("./pictures/scene/loy-nine.webp", import.meta.url).href,
   "scene/loy-robber": new URL("./pictures/scene/loy-robber.webp", import.meta.url).href,
@@ -88,7 +91,7 @@ export const PLATES: Readonly<Record<string, string>> = {
 };
 
 /** Which of them the book's painter has made; the others are the bare drawings of older ones, until he has. */
-export const PAINTED: ReadonlySet<string> = new Set(["card/arm", "card/back", "card/backout", "card/behind", "card/better", "card/brace", "card/buckram", "card/busy", "card/chin", "card/claw", "card/clout", "card/comeon", "card/count", "card/cover", "card/crusher", "card/cut", "card/dead", "card/drag", "card/eatone", "card/elbow", "card/eyes", "card/first", "card/four", "card/front", "card/grip", "card/grit_in", "card/joint", "card/left", "card/nail", "card/notyet", "card/nut", "card/pad", "card/pick", "card/pickin", "card/plate", "card/rap", "card/rivets", "card/same", "card/shoulder", "card/show", "card/sit", "card/slip", "card/stick", "card/stool", "card/straps", "card/stretch", "card/swing", "card/takedoor", "card/tight", "card/wait", "card/worry", "relic/bud", "relic/horn", "relic/jack", "relic/oil", "relic/peg", "relic/stone", "relic/token", "relic/wedge", "person/cheale", "person/loy-as-her", "person/loy", "person/lugg", "person/pask", "person/walkelin", "page/chest-1", "page/chest-shut", "page/her", "page/lost", "page/rest-1", "page/shop-1", "scene/hasp", "scene/loy-hornet", "scene/loy-nine", "scene/loy-robber", "scene/loy-stag", "scene/loy-victualler", "scene/loy-wallfish", "scene/open-1", "scene/open-2", "scene/open-3", "scene/open-4"]);
+export const PAINTED: ReadonlySet<string> = new Set(["card/arm", "card/back", "card/backout", "card/behind", "card/better", "card/brace", "card/buckram", "card/busy", "card/chin", "card/claw", "card/clout", "card/comeon", "card/count", "card/cover", "card/crusher", "card/cut", "card/dead", "card/drag", "card/eatone", "card/elbow", "card/eyes", "card/first", "card/four", "card/front", "card/grip", "card/grit_in", "card/joint", "card/left", "card/nail", "card/notyet", "card/nut", "card/pad", "card/pick", "card/pickin", "card/plate", "card/rap", "card/rivets", "card/same", "card/shoulder", "card/show", "card/sit", "card/slip", "card/stick", "card/stool", "card/straps", "card/stretch", "card/swing", "card/takedoor", "card/tight", "card/wait", "card/worry", "relic/bud", "relic/horn", "relic/jack", "relic/oil", "relic/peg", "relic/stone", "relic/token", "relic/wedge", "person/cheale", "person/loy-as-her", "person/loy", "person/lugg", "person/pask", "person/walkelin", "page/chest-1", "page/chest-shut", "page/her", "page/lost", "page/rest-1", "page/shop-1", "scene/acres", "scene/door", "scene/hasp", "scene/king-out", "scene/loy-hornet", "scene/loy-nine", "scene/loy-robber", "scene/loy-stag", "scene/loy-victualler", "scene/loy-wallfish", "scene/open-1", "scene/open-2", "scene/open-3", "scene/open-4"]);
 
 /** How wide each is for its height: one shown whole has a frame of its own shape. */
 export const SHAPES: Readonly<Record<string, number>> = {
@@ -164,7 +167,10 @@ export const SHAPES: Readonly<Record<string, number>> = {
   "page/lost": 2.459,
   "page/rest-1": 2.804,
   "page/shop-1": 0.666,
+  "scene/acres": 2.751,
+  "scene/door": 2.751,
   "scene/hasp": 2.751,
+  "scene/king-out": 2.999,
   "scene/loy-hornet": 2.751,
   "scene/loy-nine": 2.999,
   "scene/loy-robber": 2.751,
