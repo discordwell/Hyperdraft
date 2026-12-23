@@ -238,5 +238,5 @@ export const act3StreetLeads: NonEmpty<LeadDef> = [
 /** Two of them stayed, each a fight of its own in the act's pool (docs/yard/four-dollars/fights.md 6). */
 export const act3StayedLeads: readonly LeadDef[] = [
   { ...streetLead("street_dead_cart_act3", "The Dead Cart", DEAD_CART), kind: "pool", lifespan: 4 },
-  { ...streetLead("street_last_car_act3", "The Last Car Up the Hill", LAST_CAR), kind: "pool", lifespan: 4 },
+  { ...streetLead("street_last_car_act3", "The Last Car Up the Hill", LAST_CAR, [TENANTS_OUT]), kind: "pool", lifespan: 4 },
 ];

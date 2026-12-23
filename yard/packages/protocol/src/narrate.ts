@@ -818,7 +818,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       case "pieceRefused":
         // Rule 190: the kit did not take the case's find, or you left it for what the full kit holds; its gold follows.
-        lines.push(before.screen.view === "study" ? `You leave ${e.find.name} behind.` : `Your kit has no room for ${e.find.name}.`);
+        lines.push(before.screen.view === "study" ? `Left behind: ${e.find.name}.` : `Your kit has no room for ${e.find.name}.`);
         break;
       default:
         break;
