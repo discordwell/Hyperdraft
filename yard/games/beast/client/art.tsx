@@ -1755,6 +1755,7 @@ export const look: Look = {
   gate: steel.gate,
   star,
   cell: steel.cell,
+  bareCell: steel.bareCell,
   cagePainted: (figure) => cagePainted(figure),
   tally,
   camera,

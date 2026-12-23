@@ -58,7 +58,7 @@ export const SOUNDS = [
   // SCP-3125's room: the star, what comes out of it, and what lets go at the end
   "star.tears", "star.shuts", "spider.comes", "spider.gone", "ruth.runs",
   // How one page becomes the next
-  "turn.swing", "turn.shutter", "turn.lights", "turn.opens", "turn.falls", "turn.shuts", "lamps.out", "lamps.contact", "tape.long", "tape.short",
+  "turn.swing", "turn.shutter", "turn.lights", "turn.opens", "turn.falls", "turn.shuts", "lamps.out", "lamps.contact", "tape.long", "tape.short", "tape.winds", "tape.halts",
   // The last room's lines: a word of his and of hers, the terminal's window, its keys and hers
   "line.his", "line.hers", "term.opens", "term.shuts", "term.types", "term.keys", "term.enter", "term.sends",
   // The interface

@@ -322,9 +322,10 @@ export type WasCut = { readonly card: number; readonly n: number };
  * to its place or is set down in it (door.tsx; 2026-12-23). `marks`: SCP-3125 lands on his lens (on-lens.tsx). `chalks`, `lamps`:
  * after the run he chalks a cell's door as it lights up, and the lamps come on over the line (lights-up.tsx). `horn` and
  * `knocks`: on the title he sounds his horn, or knocks on the lens (cover.tsx).
- * `betters`: the black bar comes off a card SCP-914 has made better (black-bar.tsx).
+ * `betters`: the black bar comes off a card SCP-914 has made better (black-bar.tsx). `winds`, `halts`: a lost run's tape runs
+ * back, higher the faster it runs, and halts (rewind.tsx).
  */
-export type Heard = { readonly n: number; readonly what: "lands" | "shivers" | "counts" | "goes" | "sits" | "marks" | "chalks" | "lamps" | "horn" | "knocks" | "rod" | "betters" | ScriptHeard; readonly step?: number };
+export type Heard = { readonly n: number; readonly what: "lands" | "shivers" | "counts" | "goes" | "sits" | "marks" | "chalks" | "lamps" | "horn" | "knocks" | "rod" | "betters" | "winds" | "halts" | ScriptHeard; readonly step?: number };
 /** The close of the last room's script: the room goes still, the machine asks, her finger is on ENTER, and it is down. */
 export type ClosePart = "still" | "asks" | "finger" | "down";
 /** What is heard of the last room's lines as they are drawn (script-stage.tsx): the window up and back, his line and hers, the machine's keys and hers, ENTER, and the ENTER that ends it. */
@@ -1004,6 +1005,8 @@ export type Look = {
   corridor(act: number): string;
   /** The open cage (2.4: a frame and a few thick bars, packet 9), drawn over what is in it, at the cage's box. */
   cage: (size: Size, bent?: CageBent, bars?: Rods) => string;
+  /** A shut cell with no tag, its bars at `at` of its width (rewind.tsx). */
+  bareCell: (size: Size, at: readonly number[]) => string;
   /** The Doorman's own key in his glove, in the lock of the cell he was shut in, drawn at the cell's size: how far `into` it, and how far `turned`. */
   hisKey: (size: Size, o: { readonly into: number; readonly turned: number }) => string;
   /** That cell with its whole front swung out (`open`, 0 to 1), and as it gives way round what stands up in it, `apart` ms into his change, his livery flying. */

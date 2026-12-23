@@ -106,6 +106,12 @@ export function cell(size: Size): string {
   return svg(size, shadow(w / 2, h - thick * 0.4, w * 0.5, thick * 0.8) + framed(w, h, wide, thick, [0.1, 0.37, 0.63, 0.9]) + tag(w * 0.9, thick, w, h), `0 0 ${n(w)} ${n(h)}`, "none", true);
 }
 
+/** A shut cell with no tag, its bars at `at` of its width: a lost run's, as its tape goes by, and his own (rewind.tsx), with none before his face. */
+export function bareCell(size: Size, at: readonly number[]): string {
+  const { w, h } = size, thick = Math.max(4, h * 0.05);
+  return svg(size, shadow(w / 2, h - thick * 0.4, w * 0.5, thick * 0.8) + framed(w, h, Math.max(4, h * 0.042), thick, at), `0 0 ${n(w)} ${n(h)}`, "none", true);
+}
+
 /**
  * The one open cage of a fight (synthesis 2.4; packet section 9), drawn over what has run into it, at the cage's box: the
  * cell's own frame in `body` of the box's width, and its gate swung open on its hinge at the right, so the room can run in.

@@ -1758,7 +1758,7 @@ function Ending(props: Dressed) {
       <Bar {...props} dress={woundBack(props.dress, tape)} />
       {tape !== null ? (
         <Rewind tape={tape} model={props.model} dress={props.dress} box={props.box} at={rect} radius={props.dress?.frame.radius ?? 12} h={rect.h - (phone ? footed : endingFoot(rows))} over={pinned}>
-          <div className="col" style={{ position: "absolute", inset: 0, boxSizing: "border-box", alignItems: "center", justifyContent: "space-between", gap: phone ? 4 : 10, padding: phone ? "4px 8px 6px" : "12px 16px 14px", background: wall === null ? "var(--ground)" : WALL_AT_NIGHT }}>
+          <div className="col" style={{ position: "absolute", inset: 0, boxSizing: "border-box", alignItems: "center", justifyContent: "space-between", gap: phone ? 2 : 10, padding: phone ? "0 8px 5px" : "12px 16px 14px", zIndex: 1 }}>
             <div data-scene-lines="" style={{ flex: 1, alignSelf: "stretch", minHeight: 0, display: "grid", placeItems: "center" }}>{onWall ?? <LostLines lines={page.lines} phone={phone} />}</div>
             {foot}
           </div>

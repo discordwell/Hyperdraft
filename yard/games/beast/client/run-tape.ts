@@ -53,8 +53,24 @@ export function tapeTimes(stops: number, speed: "normal" | "fast"): { readonly s
   return { still: STILL * k, runs: Math.min(RUNS.most, RUNS.least + stops * RUNS.each) * k };
 }
 
+/** How long the picture at the blow waits for the room the tape halts in to be drawn, in ms from its coming. */
+export const TAPE_WAITS = 1200;
+/** Whether the tape may begin to run, `ms` after the page came: once it has stood still long enough and the room it halts in is there, or it has waited its time for that room. */
+export const mayRun = (ms: number, still: number, there: boolean): boolean => ms >= still && (there || ms >= TAPE_WAITS);
+
 /** How far along it is at `t` of its time, both from 0 to 1. */
 export const wound = (t: number): number => (t <= 0 ? 0 : t >= 1 ? 1 : t < UP ? (V * t * t) / (2 * UP) : t <= 1 - STOPS ? V * (t - UP / 2) : 1 - (V * (1 - t) ** 2) / (2 * STOPS));
+/** How fast it goes at `t` of its time, 1 at its fastest: what is heard of it is as high as it is fast. */
+export const speedOf = (t: number): number => Math.max(0, Math.min(1, t / UP, (1 - t) / STOPS));
+/** How often its sound is asked for again while it runs, in ms: each stretch of it (audio/patches.ts `tape.winds`) outlasts this. A press that ends the tape so leaves no more than the end of one stretch. */
+export const WINDS = 250;
+/**
+ * How dark the picture goes while it runs, and its halls all along, of 1. Seventeen stops a second went by as bright as they
+ * stand: over a quarter of a field changed by a tenth of its light 24 times a second, and three is the most there may be
+ * (measured on film, 2026-12-23). So shaded it is a fifth at the most, and no flash.
+ */
+export const SHADE = { runs: 0.3, hall: 0.2 } as const;
+export const shadeFrames = (): Keyframe[] => [{ offset: 0, opacity: 0 }, { offset: UP, opacity: SHADE.runs }, { offset: 1 - STOPS, opacity: SHADE.runs }, { offset: 1, opacity: 0 }];
 /** The time at which it is `x` of the way along. */
 export function timeAt(x: number): number {
   let [from, to] = [0, 1];

@@ -1007,6 +1007,23 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
   // The quiet before a boss (client/quiet.ts): the tape's hiss and the camera's little motor, till it is stopped dead.
   "tape.long": camTape(1.5),
   "tape.short": camTape(1),
+  // A lost run's tape on its way back, a stretch at a time, each running into the next (client/rewind.tsx): the reels'
+  // motor, and what is on the tape gone by too fast to be known.
+  "tape.winds": fx(330, -15, (s) => {
+    s.chain(s.osc("sawtooth", 205, 0, 0.31), s.filter("bandpass", 1150, 1.3), s.swell(0, 0.05, 0.19, 0.07, 0.5));
+    s.chain(s.osc("triangle", 1240, 0, 0.31), s.swell(0, 0.06, 0.17, 0.08, 0.06));
+    for (let at = 0.015; at < 0.27; at += s.vary(0.036, 0.25)) {
+      const f = s.vary(1500, 0.4);
+      s.tone({ type: "triangle", freq: f, to: f * s.vary(1.5, 0.2), at, dur: 0.03, attack: 0.006, peak: s.vary(0.3, 0.3) });
+    }
+  }),
+  // It halts: the key springs up and the reels stand, and his cell comes down over him, its foot on the floor and its lock shut.
+  "tape.halts": fx(620, -6, (s) => {
+    latch(s, 0, 0.6);
+    thump(s, 0.26, 120, 0.16);
+    steel(s, 0.26, 540, 0.26, 0.6);
+    latch(s, 0.4, 0.7);
+  }, 1),
   // The lamps of the block hum, and stop dead as they go out (client/lamps.tsx); and the one contact of each stutter after.
   "lamps.out": fx(340, -14, (s) => {
     const o = s.osc("sawtooth", 100, 0, 0.3);
