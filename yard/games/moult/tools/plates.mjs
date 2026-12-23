@@ -10,6 +10,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { cut, read, thing } from "./cut.mjs";
 
 const CLIENT = join(dirname(fileURLToPath(import.meta.url)), "../client");
 const OUT = join(CLIENT, "pages/pictures"), TABLE = join(CLIENT, "pages/pictures.ts");
@@ -21,10 +22,9 @@ const convert = (...args) => execFileSync("convert", args, { maxBuffer: 1 << 28 
 const sizeOf = (file) => convert(`${file}[0]`, "-format", "%w %h", "info:").toString().split(" ").map(Number);
 
 const fit = (size, quality) => (from, to) => convert(from, "-resize", size, "-quality", quality, to);
-/** A thing by itself, as large as its square holds. */
-const thing = (from, to) => convert(from, "-trim", "+repage", "-resize", "300x300", "-gravity", "center", "-background", "none", "-extent", "312x312", "-quality", "86", to);
+const alone = (from, to) => thing(read(from), to);
 const MAKE = {
-  card: fit("720x", "84"), relic: thing, jar: thing,
+  card: fit("720x", "84"), relic: alone, jar: alone,
   person: (from, to) => convert(from, "-trim", "+repage", "-resize", "x1100", "-quality", "84", to),
   // The rest is a low mound with its own ends, and stands on the frame by its foot.
   page: (from, to) => (/rest-/.test(from) ? convert(from, "-trim", "+repage", "-resize", "1800x>", "-quality", "82", to) : fit("1800x1400>", "82")(from, to)), scene: fit("2000x>", "82"), event: fit("1100x1500>", "82"),
@@ -36,6 +36,20 @@ const newer = (from, to) => !existsSync(to) || statSync(to).mtimeMs < statSync(f
 const id = (f) => f.replace(/\.\w+$/, "");
 
 const painted = new Set(/PAINTED[^[]*\[([^\]]*)\]/.exec(readFileSync(TABLE, "utf8"))?.[1].match(/[\w/-]+(?=")/g) ?? []);
+// Relics and jars come six to a sheet, three across and two down (which lies where: sheets.json).
+for (const [sheet, keys] of Object.entries(JSON.parse(readFileSync(new URL("./sheets.json", import.meta.url), "utf8")))) {
+  const from = join(root, "sheet", `${sheet}.webp`), wanted = keys.filter((key) => existsSync(from) && !existsSync(join(root, `${key}.webp`)) && (!painted.has(key) || newer(from, join(OUT, `${key}.webp`))));
+  if (wanted.length === 0) continue;
+  const things = cut(read(from), 3, 2);
+  for (const key of wanted) {
+    const it = things[keys.indexOf(key)];
+    if (it === null) throw new Error(`${sheet}: nothing lies where ${key} should`);
+    mkdirSync(dirname(join(OUT, key)), { recursive: true });
+    thing(it, join(OUT, `${key}.webp`));
+    painted.add(key);
+    console.log(key);
+  }
+}
 const all = [];
 for (const kind of Object.keys(MAKE)) {
   const own = join(OUT, kind);

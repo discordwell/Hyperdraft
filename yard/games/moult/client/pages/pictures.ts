@@ -2,12 +2,23 @@
 
 /** The pictures the pages draw, by the art table's key: `card/<id>`, `relic/<id>`, `jar/<id>`, `page/<name>`, `scene/<id>`, `event/<id>`, `person/<id>`. */
 export const PLATES: Readonly<Record<string, string>> = {
+  "card/comeon": new URL("./pictures/card/comeon.webp", import.meta.url).href,
   "card/crusher": new URL("./pictures/card/crusher.webp", import.meta.url).href,
   "card/cut": new URL("./pictures/card/cut.webp", import.meta.url).href,
+  "card/dead": new URL("./pictures/card/dead.webp", import.meta.url).href,
   "card/eyes": new URL("./pictures/card/eyes.webp", import.meta.url).href,
+  "card/grip": new URL("./pictures/card/grip.webp", import.meta.url).href,
   "card/grit_in": new URL("./pictures/card/grit_in.webp", import.meta.url).href,
+  "card/nut": new URL("./pictures/card/nut.webp", import.meta.url).href,
   "card/plate": new URL("./pictures/card/plate.webp", import.meta.url).href,
+  "card/show": new URL("./pictures/card/show.webp", import.meta.url).href,
+  "relic/bud": new URL("./pictures/relic/bud.webp", import.meta.url).href,
   "relic/horn": new URL("./pictures/relic/horn.webp", import.meta.url).href,
+  "relic/jack": new URL("./pictures/relic/jack.webp", import.meta.url).href,
+  "relic/oil": new URL("./pictures/relic/oil.webp", import.meta.url).href,
+  "relic/peg": new URL("./pictures/relic/peg.webp", import.meta.url).href,
+  "relic/stone": new URL("./pictures/relic/stone.webp", import.meta.url).href,
+  "relic/token": new URL("./pictures/relic/token.webp", import.meta.url).href,
   "relic/wedge": new URL("./pictures/relic/wedge.webp", import.meta.url).href,
   "person/cheale": new URL("./pictures/person/cheale.webp", import.meta.url).href,
   "person/loy": new URL("./pictures/person/loy.webp", import.meta.url).href,
@@ -16,6 +27,7 @@ export const PLATES: Readonly<Record<string, string>> = {
   "person/walkelin": new URL("./pictures/person/walkelin.webp", import.meta.url).href,
   "page/chest-1": new URL("./pictures/page/chest-1.webp", import.meta.url).href,
   "page/chest-shut": new URL("./pictures/page/chest-shut.webp", import.meta.url).href,
+  "page/her-pen": new URL("./pictures/page/her-pen.webp", import.meta.url).href,
   "page/her": new URL("./pictures/page/her.webp", import.meta.url).href,
   "page/rest-1": new URL("./pictures/page/rest-1.webp", import.meta.url).href,
   "page/shop-1": new URL("./pictures/page/shop-1.webp", import.meta.url).href,
@@ -28,20 +40,30 @@ export const PLATES: Readonly<Record<string, string>> = {
   "event/lick": new URL("./pictures/event/lick.webp", import.meta.url).href,
   "event/stones": new URL("./pictures/event/stones.webp", import.meta.url).href,
   "event/weight": new URL("./pictures/event/weight.webp", import.meta.url).href,
-  "page/her-pen": new URL("./pictures/page/her-pen.webp", import.meta.url).href,
 };
 
 /** Which of them the book's painter has made; the others are the bare drawings of older ones, until he has. */
-export const PAINTED: ReadonlySet<string> = new Set(["card/crusher", "card/cut", "card/eyes", "card/grit_in", "card/plate", "relic/horn", "relic/wedge", "person/loy", "person/lugg", "page/chest-1", "page/chest-shut", "page/her", "page/rest-1", "page/shop-1", "scene/open-1", "scene/open-2", "scene/open-3", "scene/open-4"]);
+export const PAINTED: ReadonlySet<string> = new Set(["card/comeon", "card/crusher", "card/cut", "card/dead", "card/eyes", "card/grip", "card/grit_in", "card/nut", "card/plate", "card/show", "relic/bud", "relic/horn", "relic/jack", "relic/oil", "relic/peg", "relic/stone", "relic/token", "relic/wedge", "person/loy", "person/lugg", "page/chest-1", "page/chest-shut", "page/her", "page/rest-1", "page/shop-1", "scene/open-1", "scene/open-2", "scene/open-3", "scene/open-4"]);
 
 /** How wide each is for its height: one shown whole has a frame of its own shape. */
 export const SHAPES: Readonly<Record<string, number>> = {
+  "card/comeon": 1.500,
   "card/crusher": 1.500,
   "card/cut": 1.475,
+  "card/dead": 1.500,
   "card/eyes": 1.497,
+  "card/grip": 1.500,
   "card/grit_in": 1.500,
+  "card/nut": 1.500,
   "card/plate": 1.500,
+  "card/show": 1.500,
+  "relic/bud": 1.000,
   "relic/horn": 1.000,
+  "relic/jack": 1.000,
+  "relic/oil": 1.000,
+  "relic/peg": 1.000,
+  "relic/stone": 1.000,
+  "relic/token": 1.000,
   "relic/wedge": 1.000,
   "person/cheale": 0.504,
   "person/loy": 0.283,
@@ -50,6 +72,7 @@ export const SHAPES: Readonly<Record<string, number>> = {
   "person/walkelin": 0.417,
   "page/chest-1": 1.000,
   "page/chest-shut": 1.000,
+  "page/her-pen": 0.909,
   "page/her": 0.909,
   "page/rest-1": 2.804,
   "page/shop-1": 0.666,
@@ -62,5 +85,4 @@ export const SHAPES: Readonly<Record<string, number>> = {
   "event/lick": 1.500,
   "event/stones": 1.500,
   "event/weight": 1.500,
-  "page/her-pen": 0.909,
 };
