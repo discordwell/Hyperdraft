@@ -152,16 +152,16 @@ const MAN = "loy";
 const Misses = () => <span className="display" style={{ background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)", borderRadius: 6, padding: "1px 7px", fontSize: "var(--fs-lg)", lineHeight: 1.1 }}>misses</span>;
 const missing = (i: Intent | null): boolean => i !== null && i.chips.some((c) => c.glyph === "hit" && c.n === null);
 
-/** The blow it makes if she ends the turn the other way: small and pale beside the one that is coming. */
-function OtherBlow(props: { readonly intent: Intent; readonly soft: boolean }) {
+/** The blow it makes if she ends the turn the other way: smaller and without its colour, by the one that is coming. */
+function OtherBlow(props: { readonly intent: Intent; readonly soft: boolean; readonly phone: boolean }) {
   const { intent: i, soft } = props;
   const tip = useTip({ title: soft ? "If you end the turn Soft" : "If you end the turn in Shell", line: i.chips.map((c) => c.tip).join(" ") });
   return (
-    <span {...tip} data-region="other-blow" role="img" aria-label={`${soft ? "Soft" : "In Shell"}: ${i.chips.map((c) => c.tip).join(" ")}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "2px 6px", background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)", borderRadius: 6, opacity: 0.62, fontSize: "var(--fs-lg)", lineHeight: 1 }}>
-      <Glyph name={soft ? "soft" : "guard"} size={18} />
+    <span {...tip} data-region="other-blow" role="img" aria-label={`${soft ? "Soft" : "In Shell"}: ${i.chips.map((c) => c.tip).join(" ")}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "2px 7px", background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)", borderRadius: 6, fontSize: props.phone ? "var(--fs-lg)" : 23, lineHeight: 1 }}>
+      <Glyph name={soft ? "soft" : "guard"} size={props.phone ? 18 : 26} style={PALE} />
       {i.chips.map((c, k) => (
         <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
-          <Glyph name={c.glyph} size={16} />
+          <Glyph name={c.glyph} size={props.phone ? 18 : 24} style={PALE} />
           {c.n !== null && <span>{c.times > 1 && <span style={{ fontSize: "0.75em" }}>{c.times}×</span>}{c.n}</span>}
           {c.glyph === "hit" && c.n === null && <span>misses</span>}
           {SAYS[c.glyph] !== undefined && <span style={{ fontSize: 14 }}>{SAYS[c.glyph]}</span>}
@@ -199,7 +199,11 @@ const TABLE_RING: CSSProperties = { borderWidth: 6, borderColor: "var(--focus)",
 const FOE_RING: CSSProperties = { borderWidth: 4, borderColor: "var(--focus)", outline: "none" };
 
 /** From the middle of one foe's intent to the next one's, for two blows side by side and the next foe's own. */
-const ASIDE = 250;
+const ASIDE = 300;
+/** From the page's top to the foot of two rows of signs, one over the other, under the painted border. */
+const TWO_ROWS = 112;
+/** The signs of a blow that does not come as things stand. */
+const PALE: CSSProperties = { filter: "saturate(.25)", opacity: 0.8 };
 
 /** A blow that comes a turn later says so in words on its own chip, over a sign and a number paler and smaller than those of a blow that comes now; and so does a foe that makes no move at all. */
 const SAYS: Readonly<Record<string, string>> = { winds: "next turn", lies: "on its back", busy: "eating", still: "no move" };
@@ -325,8 +329,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
   for (const f of l.figures) stood.current.set(f.id, f);
   const end = endTurnKey(m.legal);
-  /** Whether what stands beside a foe's intent has the room there: else it stands over it. */
+  /** Whether what stands beside a foe's intent has the room there; where one of them has not, it stands over all of them. */
   const besides = (f: Placed): boolean => Math.min(l.window.x + l.window.w + ASIDE / 4, ...l.figures.map((x) => x.intent.x).filter((x) => x > f.intent.x)) - f.intent.x >= ASIDE;
+  const aside = enemies.every((e) => besides(placed(enemyId(e.uid)))), signs = phone ? (enemies.length > 2 ? 1 : 1.3) : 1.5;
   const hp = m.view?.hp ?? o.run.hp;
   // The hand and its piles as the replay folds them: the turn's discards leave and its draws come in on their cues.
   const held = presentedHand(m)!;
@@ -433,12 +438,12 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         return (
           <div key={e.uid}>
             <FigureTip name={e.name} line={[...traitChips(e).map((t) => `${t.title}: ${t.tip}`), plate.tip ?? ""].join(" ")} rect={bodyRect(f)} />
-            <div data-tip-clear="" style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", display: "flex", alignItems: "center", gap: 4 }}>
-              {two && <span role="img" aria-label={bare ? "Soft" : "In Shell"} style={{ display: "inline-grid", placeItems: "center", width: 34, height: 34, borderRadius: 6, background: "var(--chip)", color: "var(--on-chip)" }}><Glyph name={bare ? "soft" : "guard"} size={28} /></span>}
-              <IntentRow figure={plate.figure} intent={plate.intent} u={two ? 1.3 : 1} style={{ transformOrigin: "50% 100%", ...(turned ? { scale: "1.7", outline: "3px solid var(--focus)", outlineOffset: 3, borderRadius: 6, boxShadow: "0 0 0 9px var(--paper)" } : {}) }} />
+            <div data-tip-clear="" style={{ position: "absolute", left: f.intent.x, top: across === null || aside || phone ? f.intent.y : Math.max(f.intent.y, l.window.y + TWO_ROWS), transform: `translate(-50%, -100%)${phone && two && enemies.length > 2 ? " scale(.82)" : ""}`, transformOrigin: "50% 100%", zIndex: "var(--z-live)", display: "flex", alignItems: "center", gap: 4 }}>
+              {two && <span role="img" aria-label={bare ? "Soft" : "In Shell"} style={{ display: "inline-grid", placeItems: "center", width: 26 * signs, height: 26 * signs, borderRadius: 6, background: "var(--chip)", color: "var(--on-chip)" }}><Glyph name={bare ? "soft" : "guard"} size={22 * signs} /></span>}
+              <IntentRow figure={plate.figure} intent={plate.intent} u={two ? signs : 1} style={{ transformOrigin: "50% 100%", ...(turned ? { scale: enemies.length > 1 ? "1.2" : two ? "1.45" : "1.7", outline: "3px solid var(--focus)", outlineOffset: 3, borderRadius: 6, boxShadow: "0 0 0 9px var(--paper)", ...(two ? { marginLeft: 22 } : {}) } : {}) }} />
               {missing(plate.intent) && <Misses />}
-              {/* Beside it, and out of the row, so that the blow that comes stands over its beast. */}
-              {across !== null && <span style={{ position: "absolute", ...(besides(f) ? { left: "calc(100% + 10px)", bottom: 0 } : { left: "50%", bottom: "calc(100% + 6px)", translate: "-50% 0" }), whiteSpace: "nowrap" }}><OtherBlow intent={across} soft={!bare} /></span>}
+              {/* Beside it, or over it from the same edge, and out of the row, so that the blow that comes stands over its beast. While the moult is pointed at, what comes after it is all there is to see. */}
+              {across !== null && then === null && <span style={{ position: "absolute", ...(aside ? { left: "calc(100% + 10px)", bottom: 0 } : { left: 0, bottom: "calc(100% + 5px)" }), whiteSpace: "nowrap" }}><OtherBlow intent={across} soft={!bare} phone={phone} /></span>}
             </div>
             {left !== undefined && left > 0 && <OnBack n={left} f={f} />}
             <Plate plate={plate} name={e.name} rect={phone ? f.plate : plateRect(f.plate, plate)} clear />

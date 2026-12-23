@@ -168,6 +168,14 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
     placed.set(e.uid, place(enemyId(e.uid), feet, e.height * k, Math.min(PLATE_W, Math.max(PLATE_LEAST, slot - GAP)), -deep(i), [e.before * k, (e.wide - e.before) * k], [x, x + slot], risesOf(e.enemy)));
     x += slot + GAP;
   });
+  // The jars lie on the leaf where a long row ends: every plate is before them, a little out from under its beast rather than over the next.
+  const jars = win.x + w - END_COLUMN + 8, plates = sized.map((e) => placed.get(e.uid)!.plate), asked = plates.reduce((n, r) => n + r.w + GAP, -GAP);
+  const thin = Math.min(1, (jars - (from - GAP) - GAP * (plates.length - 1)) / Math.max(1, asked - GAP * (plates.length - 1)));
+  sized.reduceRight((to, e, i) => {
+    const pw = Math.round(plates[i]!.w * thin), px = Math.min(plates[i]!.x, to - pw), p = placed.get(e.uid)!;
+    placed.set(e.uid, { ...p, plate: { ...p.plate, x: px, w: pw } });
+    return px - GAP;
+  }, jars);
   return {
     bar,
     window: win,

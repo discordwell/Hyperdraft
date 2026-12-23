@@ -32,7 +32,8 @@ export function climbWords(v: MoultView, now: EncounterView, then: EncounterView
   const gives = `${v.shell} Shell off, ${v.moult.might} Might (1 for every ${TUNING.per})${after}. Your shell then holds ${then === null ? v.holds : (then.mech?.["moult"] as unknown as MoultView | undefined)?.holds ?? v.holds}.`;
   if (then === null) return `${v.moult.health > 0 ? `Costs ${v.moult.health} health. ` : ""}${gives}`;
   const turned = then.enemies.filter((e) => v.moult.smells.includes(e.uid));
-  const smell = turned.map((e) => `${e.name} smells it: ${(e.intent?.text ?? "it goes for you").replace(/\.$/, "")}.`).join(" ");
+  // What each of them does then stands over it while this is pointed at, as it will land.
+  const names = [...new Set(turned.map((e) => e.name))], smell = names.map((n) => `${turned.filter((e) => e.name === n).length > 1 ? "Each " : ""}${n} smells it.`).join(" ");
   const cost = coming(then.incoming).afterBlock;
   const was = coming(now.incoming).afterBlock;
   return `${v.moult.health > 0 ? `Costs ${v.moult.health} health. ` : ""}${gives}${smell === "" ? "" : ` ${smell}`} End the turn then and you lose ${cost} health${was === cost ? "" : `, not ${was}`}.`;
