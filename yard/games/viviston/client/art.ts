@@ -1,4 +1,4 @@
-// Pictures by id: `../art/<folder>/<id>.webp`, the folders `part`, `person` (what they grow on her), `arm` and `ship`, all
+// Pictures by id: `../art/<folder>/<id>.webp`, the folders `part`, `arm` and `ship`, all
 // made from the ship herself (`node ship/bake.mjs`), and `foe`, painted (`ship-painted/`); and `client/art/<folder>/<id>.webp`,
 // painted too: `face`, `whole` (somebody from head to foot), `organ` (a part), `log` and `sky` (`node client/art/bring.mjs
 // <folder of paintings>` makes the files). A painted part stands for all of `part/<id>`, both its ways too.
@@ -8,7 +8,7 @@ import type { CardOffer } from "../rules/types.ts";
 import type { Part, Ship } from "./ship.ts";
 
 const FILES = {
-  ...import.meta.glob<string>(["../art/{part,person,arm,ship,foe}/*.webp", "!../art/foe/*.relief.webp", "!../art/foe/stand-*"], { eager: true, query: "?url", import: "default" }),
+  ...import.meta.glob<string>(["../art/{part,arm,ship,foe}/*.webp", "!../art/foe/*.relief.webp", "!../art/foe/stand-*"], { eager: true, query: "?url", import: "default" }),
   ...import.meta.glob<string>("./art/*/*.webp", { eager: true, query: "?url", import: "default" }),
 };
 const PAINTED: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(FILES).map(([file, url]) => [file.slice(file.indexOf("/art/") + "/art/".length, -".webp".length), url]));

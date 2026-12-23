@@ -14,7 +14,6 @@ import { faceOf, linesOf, named, piles } from "./face.ts";
 import type { Laid } from "./fit.ts";
 import { below, fit, letters, lettersAt } from "./fit.ts";
 import { Wreck } from "./craft.tsx";
-import { breadth } from "./heads.ts";
 import { Box, Figure, Hand, Hands, Mark } from "./marks.tsx";
 import type { AskOf, PageOf, Props } from "./parts.tsx";
 import { Choice, Exchange, Go, Head, Lines, Page, barOf, bodyOf, daysWill, isPhone, restOf } from "./parts.tsx";
@@ -115,12 +114,12 @@ function Asker({ id, k, name, was, says, does, costs, will }: { /** Null: the li
 export function AboardPage(props: Props) {
   const page = askOf(props, "aboard");
   if (page === null) return null;
-  const { who, from, price } = page, { nobody } = ABOARD, broad = who.map(breadth);
+  const { who, from, price } = page, { nobody } = ABOARD;
   const pays = price > 0 ? { containers: props.model.purse.containers - price } : undefined;
   return (
     <Page {...props} at="aboard" place={from === "lifeboat" ? "lifeboat" : "aboard"} without="her" bare>
       <header className="hf-asked"><h1>{ABOARD.title[from]}</h1><p>{ABOARD.under(from, who.length, price)}</p></header>
-      <div className="hf-askers" data-n={who.length + 1} style={{ gridTemplateColumns: `${broad.map((b) => `minmax(0, ${b}fr)`).join(" ")} minmax(0, var(--none))`, "--all": broad.reduce((a, b) => a + b, 0) } as CSSProperties}>
+      <div className="hf-askers" data-n={who.length + 1} style={{ "--n": who.length + 1 } as CSSProperties}>
         {who.map((id) => {
           const { gives, asks } = linesOf(id), says = personSays(id);
           return <Asker key={id} id={id} k={`yes:${id}`} name={nameOf(id)} was={says?.was ?? ""} says={says?.aboard ?? ""} does={gives} costs={[price > 0 ? ABOARD.now(price) : "", asks ?? ""].filter((x) => x !== "").join(" ") || ABOARD.nothing} will={pays} />;

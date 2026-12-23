@@ -199,12 +199,6 @@ export function Leaf({ id, way = null, w, linked = false, foot }: { readonly id:
   );
 }
 
-/** What somebody has done to her, close; nothing where there is no picture of it. */
-export function OnHer({ id }: { readonly id: string }) {
-  const url = painted(`person/${id}`);
-  return url === null ? null : <figure className="hb-on-her"><img src={url} alt="" /><figcaption>{PARTS_SAY.onHer}</figcaption></figure>;
-}
-
 /** What the words leave open: the rule in full, then the smaller questions, a line each. */
 export const Answers = ({ line, more, own }: { readonly line?: string | undefined; readonly more?: readonly string[] | undefined; readonly own: string }) => <>{line !== undefined && <p><Say text={line} own={own} inFight /></p>}{(more ?? []).map((m) => <p key={m} className="hb-ruled"><Say text={m} own={own} inFight /></p>)}</>;
 
