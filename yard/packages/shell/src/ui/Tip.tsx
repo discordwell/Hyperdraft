@@ -1503,7 +1503,7 @@ export const moreUnder = (el: Pick<HTMLElement, "scrollHeight" | "scrollTop" | "
 
 /** How tall the fade at a held explanation's foot is: its last line's height. */
 const FADE_H = 26;
-const FADE = `linear-gradient(to top, #000 ${PAD.y}px, transparent)`;
+const FADE = `linear-gradient(to top, black ${PAD.y}px, transparent)`;
 
 /**
  * The last line of a held explanation fades out where more is below it, and nothing else says so (2026-12-23, as asked).

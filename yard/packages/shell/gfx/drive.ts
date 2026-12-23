@@ -35,7 +35,7 @@ export async function still(page: Page, timeout = 30_000): Promise<void> {
  * middle under the next card. Null when no point of it is in sight.
  *
  * Where that point lies on a marked word (ui/Words.tsx `.kw`) inside the element, it is one beside the words: at another
- * height of its middle, else anywhere. A finger's tap on such a word may read it and press nothing (Delve!'s stall,
+ * height of its middle, else anywhere. A finger's tap on such a word may read it and press nothing (a trader's stall,
  * 2026-12-23: a tap on a word bought the keepsake). With words all over it, the point stays.
  */
 export async function seenPoint(page: Page, sel: string, nth = 0): Promise<{ readonly x: number; readonly y: number; readonly dx: number; readonly dy: number } | null> {
