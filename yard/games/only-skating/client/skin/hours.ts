@@ -25,6 +25,25 @@ export const HOURS: Readonly<Record<string, Hour>> = {
   'footlights': { sky: [.62, .66, .84], far: .66, rim: [1, .7, .36], haze: { her: [.42, .31, .25], them: [.17, .24, .4] }, falls: 'nothing' },
   // The same with half the shells gone red.
   'footlights-red': { sky: [.56, .54, .74], far: .58, rim: [1, .42, .26], haze: { her: [.42, .22, .2], them: [.2, .2, .36] }, falls: 'nothing' },
+
+  // ---- Act 3, the lord's dome: what each hall is lit by.
+  // Through the glass of the dome before anybody is let in.
+  'white-morning': { sky: [1.55, 1.6, 1.3], far: 1.15, rim: [.7, .86, 1], haze: { her: [.42, .5, .58], them: [.3, .4, .52] }, falls: 'nothing' },
+  // The lights are off, and somebody has left one on at the far end.
+  'one-spot': { sky: [.3, .34, .5], far: .4, rim: [1, .72, .4], haze: { her: [.13, .2, .33], them: [.1, .16, .29] }, falls: 'nothing' },
+  // Straight down through the glass, with nothing between it and the stone.
+  'hard-noon': { sky: [1.35, 2.25, 1.95], far: 1.1, rim: [.86, .95, 1], haze: { her: [.34, .5, .6], them: [.24, .38, .5] }, falls: 'nothing' },
+  // They are putting the chains across the doors.
+  'closing-time': { sky: [1.15, .8, 1.1], far: .6, rim: [1, .56, .4], haze: { her: [.36, .3, .46], them: [.27, .22, .4] }, falls: 'nothing' },
+  // The last of the sun, along the ground.
+  'long-shadow': { sky: [2.1, 1, .62], far: .62, rim: [1, .56, .24], haze: { her: [.42, .32, .34], them: [.36, .24, .3] }, falls: 'nothing' },
+  // One lamp over one thing, and the rest of the hall in the dark round it.
+  'gallery-lamp': { sky: [.42, .62, .62], far: .5, rim: [1, .82, .5], haze: { her: [.2, .3, .42], them: [.16, .25, .36] }, falls: 'nothing' },
+  // The house lights are down, and the whole of the light is what the red cloth gives back.
+  'house-lights-down': { sky: [.4, .3, .36], far: .4, rim: [1, .5, .3], haze: { her: [.34, .2, .24], them: [.3, .13, .17] }, falls: 'nothing' },
+  // A row of small brass lamps, each on a picture; and on the evening of the sale.
+  'picture-lights': { sky: [.5, .6, .5], far: .4, rim: [1, .78, .42], haze: { her: [.42, .36, .24], them: [.13, .27, .27] }, falls: 'nothing' },
+  'sale-lights': { sky: [.5, .4, .4], far: .4, rim: [1, .66, .4], haze: { her: [.42, .28, .22], them: [.3, .17, .22] }, falls: 'nothing' },
 };
 /** An hour nobody has named: the act's own light. */
 export const PLAIN: Hour = { sky: [1, 1, 1], far: 1, haze: { her: [.27, .42, .62], them: [.32, .4, .64] }, falls: 'ash' };

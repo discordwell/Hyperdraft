@@ -4,6 +4,7 @@
 
 import * as T from 'three';
 import { box, cord, egg, loft, mesh, plate, rod, type Paint, type Pt, type XY } from '../materials.ts';
+import { across, flat, guest, letters, written } from '../museum.ts';
 import { P } from '../palette.ts';
 import type { Kit, SpotSet } from '../spot.ts';
 
@@ -25,17 +26,6 @@ function wheel(p: Group, r: number, n: number): void {
   for (let i = 0; i<n; i++) { const a = Math.PI*2*i/n; box(p, P.bark, Math.sin(a)*r*.52, Math.cos(a)*r*.52, 0, 8, r*.8, 7, 0, -a); }
   rod(p, P.scrap, [0, 0, -14], [0, 0, 16], 17, 13); rod(p, P.brass, [0, 0, 16], [0, 0, 21], 6);
 }
-/** Someone who came to see it, sat down with his legs over the edge; `mask`: the half of them who are in one. */
-function sitter(p: Group, x: number, y: number, z: number, s: number, dye: number, mask: boolean, lean: number, hat: number): void {
-  const g = new T.Group(); p.add(g); g.position.set(x, y, z); g.scale.setScalar(s); g.rotation.z = lean;
-  loft(g, dye, [[-6, 26, 18], [34, 25, 16], [56, 17, 12], [62, 7, 7]], .9, 0, 0, 6);
-  egg(g, mask ? P.shadow : P.hide, 0, 75, 0, 11.5, 14, 12);
-  for (const i of [-1, 1]) box(g, P.shadow, i*12, -22, 26, 12, 54, 13, 0, i*.05);
-  if (mask) plate(g, P.wax, [[-11, 83], [0, 87], [11, 83], [9, 70], [1, 59], [-9, 68]], 11, 3, 0);
-  if (hat === 1) { box(g, P.shadow, 0, 100, 0, 23, 26, 20); box(g, P.shadow, 0, 87, 0, 40, 4, 34); }
-  if (hat === 2) for (const i of [-1, 1]) { box(g, dye, i*12, 93, 0, 24, 8, 8, 0, i*.7); box(g, dye, i*25, 95, 0, 14, 7, 7, 0, -i*.6); }
-}
-
 /** A row of painted waves from `a` to `b`, each a claw that breaks to the left, white along its top. */
 function waves(p: Group, a: number, b: number, w: number, h: number, dye: Paint, foam: Paint): void {
   const crest: XY[] = [[.06, .02], [.34, .2], [.42, .62], [.12, .82], [.46, 1], [.78, .5]];
@@ -47,12 +37,9 @@ const BREAKER: readonly XY[] = [[158, -30], [150, 60], [126, 146], [88, 218], [3
 
 const set: SpotSet = {
   ground: 'street',
-  skyline: { at: [0, 26] },
+  skyline: { at: [0, 26], without: ['future:plinth-fields'] },
   build(k) {
-    const { x, y, deck, hero, floor, r } = k, again = k.id === 'cart-again', top = y(hero.y), walk = y(floor), end = .432, clock = { value: 0 };
-    /** A share of the picture on a `back`. */
-    const across = (u: number) => 2180*(u-.5);
-
+    const { x, y, deck, hero, floor, r } = k, again = k.id === 'cart-again', top = y(hero.y), walk = y(floor), end = .386, clock = { value: 0 }, street = k.back(0);
     // ---- the pool's floor to the step she sees over, and the front of the cart ----
     k.ground(-.06, 1.06, floor, P.dome, P.chalk);
     for (let u = -.02; u<1.03; u += .066) box(deck, P.tile, x(u), walk-30, -1, 124, 32, 6);
@@ -64,22 +51,31 @@ const set: SpotSet = {
       plate(deck, i%2 ? P.ochre : P.lip, [[x(u)-34, top-68], [x(u), top-40], [x(u)+34, top-68], [x(u), top-96]], -15, 4, 0);
       if (i%2) box(deck, P.bark, x(u)+38, top-68, -11, 7, 62, 8);
     }
+    // The tailboard let down at her end of it, bent by every wheel that has gone off it: her way down among them.
+    const fall = (t: number): number => walk+3+(top-walk-3)*(1-t)*(1-t)*(1+.5*t), lie = (t: number): number => x(end-.002+(.436-end)*t), N = 9;
+    plate(deck, P.bark, [...Array.from({ length: N+1 }, (_, i): XY => [lie(i/N), fall(i/N)-7]), [lie(.62), walk+2], [lie(0), walk+30]], -16, 12, 0);
+    for (let i = 0; i<N; i++) {
+      const [a, b] = [i/N, (i+1)/N], dx = lie(b)-lie(a), dy = fall(b)-fall(a), w = Math.hypot(dx, dy), tilt = Math.atan2(dy, dx);
+      box(deck, i%3 === 1 ? P.hide : P.wood, (lie(a)+lie(b))/2, (fall(a)+fall(b))/2-4, -30, w-1.5, 8, 62, 0, tilt);
+      if (i%3 === 0) for (const z of [-4, 0]) box(deck, P.nickel, (lie(a)+lie(b))/2, (fall(a)+fall(b))/2+.5, z, 5, 3, 3, 0, tilt);
+    }
+    box(deck, P.iron, x(end), top-6, 2, 15, 26, 5);
     // The stage behind the board, lower than it, and the shells of the footlights along it.
     for (let i = 0; i<5; i++) { const z = 58+i*78, to = x(.5-(.5-end+.01)*(1+z/1000)); box(deck, i%2 ? P.hide : P.bark, (x(-.3)+to)/2, top-30, -z, to-x(-.3), 6, 74); }
-    const shells = [.035, .098, .232, .29, .348, .406];
+    const shells = [.035, .098, .232, .285, .334, .376];
     for (const u of shells) {
       plate(deck, P.scrap, [[x(u)-21, top-22], [x(u)-19, top-7], [x(u)-10, top+3], [x(u), top+6], [x(u)+10, top+3], [x(u)+19, top-7], [x(u)+21, top-22]], 2, 5, 0);
     }
     // Their light, up over whatever stands on the boards.
-    const lamps = new T.Mesh(new T.PlaneGeometry(1090, 370), new T.ShaderMaterial({
+    const lamps = new T.Mesh(new T.PlaneGeometry(970, 370), new T.ShaderMaterial({
       transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { time: clock },
       vertexShader: 'varying vec2 st; void main(){ st=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
       fragmentShader: `uniform float time; varying vec2 st; void main(){ float s=0.;
-        ${shells.map((u, i) => `{ float d=(st.x-${((u+.06)/.5).toFixed(3)})/(.028+.17*st.y); s+=exp(-d*d)*(.9+.1*sin(time*${(5.3+i*1.7).toFixed(1)}+${i}.)); }`).join('')}
+        ${shells.map((u, i) => `{ float d=(st.x-${((u+.06)/.445).toFixed(3)})/(.028+.17*st.y); s+=exp(-d*d)*(.9+.1*sin(time*${(5.3+i*1.7).toFixed(1)}+${i}.)); }`).join('')}
         s*=exp(-st.y*3.4)*smoothstep(0.,.05,st.y)*smoothstep(1.,.93,st.x); gl_FragColor=vec4(vec3(1.,.6,.25)*s*.5,1.); }`,
     }));
-    lamps.position.set(across(.19), (top+186)*.973, 0); lamps.renderOrder = 5; k.back(3.15).add(lamps);
-    for (const u of [.052, .372]) { const p = k.pin(u, floor-.066, 3.24); wheel(p, 66, 12); p.rotation.z = u*9; }
+    lamps.position.set(across(.1625), (top+186)*.973, 0); lamps.renderOrder = 5; k.back(3.15).add(lamps);
+    for (const u of [.052, .325]) { const p = k.pin(u, floor-.066, 3.24); wheel(p, 66, 12); p.rotation.z = u*9; }
     // The trunks their costumes came in, for whoever wants to stand higher.
     for (const at of k.perches) for (const i of [-1, 0, 1]) {
       const h = y(at.y)-walk, c = x(at.x)+i*152;
@@ -89,7 +85,7 @@ const set: SpotSet = {
     }
 
     // ---- the house the Mummers put up on it: sky cloth, side curtains, and the frame round them ----
-    const house = k.back(2.32), left = across(.02), right = across(.424), wide = right-left, mid = (left+right)/2;
+    const house = k.back(2.32), left = across(.02), right = across(.386), wide = right-left, mid = (left+right)/2;
     /** A strip of painted sky from one height down, its upper edge in clouds. */
     const cloud = (dye: number, at: number, puff: number, n: number, z: number) => {
       const pts: XY[] = [[left, -150]];
@@ -106,7 +102,7 @@ const set: SpotSet = {
       disc(house, P.linen, across(.092), 262, -2, 74); disc(house, P.dusk, across(.106), 276, 2, 66);
       cloud(P.blue, 170, 46, 6, 6); cloud(P.steps, 84, 34, 8, 10); cloud(P.vein, 34, 22, 10, 14);
     }
-    for (const u of [.006, .431]) {
+    for (const u of [.006, .392]) {
       const at = across(u);
       rod(house, P.bark, [at, -200, 110], [at, 430, 110], 17, 15);
       for (let i = 0; i<9; i++) box(house, i%2 ? P.lip : P.ochre, at, -170+i*66, 110, 34, 13, 35, 0, .32);
@@ -132,7 +128,7 @@ plate(house, P.brass, [[a, 392], [a+b, 392], [a+b, 372], [a+b*.87, 385-d*.72], [
       waves(p, left+20+i*13, right-20, size!, h!, paint[i]!, white); p.rotation.x = -.3;
       return { p, at: at! };
     });
-    const sea = k.part(k.pin(.346, .598, 2.98), 0, -10, 0); sea.rotation.x = -.3;
+    const sea = k.part(k.pin(.316, .598, 2.98), 0, -10, 0); sea.rotation.x = -.3; sea.scale.setScalar(.94);
     plate(sea, again ? P.wood : SEA, [...BREAKER], 0, 7, 0);
     plate(sea, white, BREAKER.map(([a, b]): XY => [a*1.035-3, b*1.035+3]), -9, 7, 0);
     // The painted hollow, line inside line, and the claws of the crest.
@@ -144,12 +140,12 @@ plate(house, P.brass, [[a, 392], [a+b, 392], [a+b, 372], [a+b*.87, 385-d*.72], [
     for (const [a, b] of [[-24, 40], [34, 40], [88, 30], [-24, 210], [34, 200], [88, 130]] as const) egg(sea, P.nickel, a, b, 9, 3.6);
     if (again) { box(sea, P.bark, 20, 90, 12, 250, 15, 8, 0, .06); rod(sea, P.bark, [-110, 40, 14], [70, 220, 14], 7); }
     rod(sea, P.bark, [112, 150, -8], [150, 0, -60], 7);
-    const crank = k.part(k.pin(.418, .664, 3.3)); hoop(crank, P.iron, 34, 5);
+    const crank = k.part(k.pin(.372, .664, 3.3)); hoop(crank, P.iron, 34, 5);
     for (let i = 0; i<4; i++) rod(crank, P.iron, [0, 0, 0], [34*Math.sin(i*Math.PI/2), 34*Math.cos(i*Math.PI/2), 0], 3.4);
     rod(crank, P.scrap, [0, 0, -14], [0, 0, 10], 8); rod(crank, P.wood, [0, 34, 4], [0, 34, 40], 6.5);
 
     // ---- their Scuff: a board on a stick, cut out by somebody who has seen her once ----
-    const stick = k.part(k.pin(.264, .6, 3.04)), ride = k.part(stick, 0, 84, 0);
+    const stick = k.part(k.pin(.243, .6, 3.04)), ride = k.part(stick, 0, 84, 0);
     stick.rotation.x = -.3; rod(stick, P.bark, [0, -60, -4], [0, 150, -4], 4.4);
     plate(stick, again ? P.wood : COAT, [[-17, 118], [-31, 128], [-25, 158], [-64, 168], [-68, 178], [-22, 177], [-8, 184], [12, 182], [24, 172], [58, 146], [53, 137], [20, 152], [26, 122], [12, 116]], 0, 5, 0);
     for (const s of [-1, 1]) plate(stick, P.shadow, [[s*4, 122], [s*17, 121], [s*28, 104], [s*24, 90], [s*13, 90], [s*14, 103]], 0, 5, 0);
@@ -158,7 +154,7 @@ plate(house, P.brass, [[a, 392], [a+b, 392], [a+b, 372], [a+b*.87, 385-d*.72], [
     box(ride, P.maple, 0, 0, 3, 82, 7, 6); for (const s of [-1, 1]) { box(ride, P.maple, s*47, 5, 3, 17, 6, 6, 0, s*.55); disc(ride, P.scar, s*27, -8, 4, 7); }
 
     // ---- three suns on strings, their backs to the house until they are turned ----
-    const suns = [[.243, .222], [.302, .186], [.361, .222]].map(([u, v]) => {
+    const suns = (again ? [] : [[.222, .222], [.278, .186], [.334, .222]]).map(([u, v]) => {
       const p = k.pin(u!, v!, 2.78), g = k.part(p);
       cord(g, P.shadow, [[0, 38, 0], [0, 150, 0]], 1.6, false);
       disc(g, P.brass, 0, 0, 2, 45, 10); disc(g, P.dusk, 0, 0, 7, 30); disc(g, P.bark, 0, 0, -7, 43); box(g, P.hide, 0, 0, -9, 72, 9, 5); box(g, P.hide, 0, 0, -9, 9, 72, 5);
@@ -166,30 +162,32 @@ plate(house, P.brass, [[a, 392], [a+b, 392], [a+b, 372], [a+b*.87, 385-d*.72], [
       return g;
     });
 
-    // ---- the pool: the deep end's wall, its lane marks and ladder, and the house along the edge of it ----
-    const pool = k.back(-1.6), lip = 34, foot = -158;
-    box(pool, P.tile, 0, (lip+foot)/2, 0, 2500, lip-foot, 20); box(pool, P.chalk, 0, lip+2, 8, 2500, 13, 44); box(pool, P.dusk, 0, lip-16, 12, 2500, 17, 4);
-    for (let u = -1180; u<1200; u += 118) box(pool, P.shadow, u, -64, 11, 2, 176, 2);
-    for (const h of [-22, -66, -110]) box(pool, P.shadow, 0, h, 11, 2500, 2, 2);
-    for (const u of [.5, .665, .795, .945]) { box(pool, P.deep, across(u), -76, 13, 20, 116, 3); box(pool, P.deep, across(u), -52, 13, 74, 19, 3); }
-    for (const s of [-1, 1]) cord(pool, P.nickel, [[across(.728)+s*21, -130, 32], [across(.728)+s*21, 58, 32], [across(.728)+s*21, 74, 12], [across(.728)+s*21, 60, -18]], 4, false);
-    for (let i = 0; i<5; i++) box(pool, P.nickel, across(.728), -110+i*31, 32, 42, 5, 8);
-    [.468, .508, .641, .674, .704, .764, .8, .935].forEach((u, i) => sitter(pool, across(u), lip+8, 16, .8+r()*.14, [P.shadow, P.purple, P.dusk, P.horn][i%4]!, i%2 === (again ? 1 : 0), (r()-.5)*.22, i%5 === 1 ? 1 : i%5 === 3 ? 2 : 0));
-
-    // ---- the diving tower: the best seats ----
-    const tower = k.pin(.993, floor, 2.42), high = [[610, 252], [398, 150]] as const;
-    for (const s of [-1, 1]) box(tower, P.shadow, s*44, 330, s*20, 34, 700, 40);
-    for (let i = 0; i<9; i++) box(tower, P.iron, 0, 40+i*62, 10, 74, 7, 10);
-    for (const [h, l] of high) {
-      box(tower, P.stone, 66-l/2, h, 10, l+70, 20, 110); box(tower, P.chalk, 66-l/2, h+9, 14, l+72, 5, 112);
-      rod(tower, P.iron, [-40, h-74, 20], [-l*.62, h-12, 20], 6);
+    // ---- the pool: the deep end's wall, tiled, with the tide mark the water left, and its lanes down it and out over the floor ----
+    const pool = k.back(.7), lip = 40, foot = -166, dry = lip-62;
+    box(pool, P.tile, 0, (lip+foot)/2, -12, 2700, lip-foot, 20); box(pool, P.chalk, 0, lip+3, 8, 2700, 15, 60); box(pool, P.deep, 0, lip-7, 12, 2700, 6, 40);
+    box(pool, P.aged, 0, lip-22, 1, 2700, 22, 6); box(pool, P.stain, 0, dry, 1, 2700, 7, 5); box(pool, P.moss, 0, dry-11, .5, 2700, 9, 5);
+    for (let u = -90; u<1240; u += 31) box(pool, P.dusk, u, (lip+foot)/2, -1, 2.6, lip-foot, 3);
+    for (let h = dry-31; h>foot; h -= 31) box(pool, P.dusk, 560, h, -1, 1360, 2.6, 3);
+    for (let i = 0; i<30; i++) box(pool, i%3 ? P.dusk : P.steel, -90+31*(Math.floor(r()*42)+.5), dry-31*(Math.floor(r()*4)+.5), -.5, 28, 28, 3);
+    for (const [u, near] of [[.528, .512], [.655, .668], [.772, .81], [.93, .99]] as const) {
+      box(pool, P.dusk, across(u), (dry+foot)/2, 1, 34, dry-foot, 4);
+      flat(street, P.dusk, floor, [[near-.013, 1.9], [near+.013, 1.9], [u+.008, 4.2], [u-.008, 4.2]], 2);
     }
-    sitter(tower, -168, 628, 40, .98, P.purple, true, -.06, 1); sitter(tower, -106, 628, 40, .92, P.shadow, false, .1, 0); sitter(tower, -46, 628, 40, 1, P.horn, true, .02, 2);
-    sitter(tower, -58, 416, 40, .95, P.dusk, true, -.12, 0);
-    for (const s of [-1, 1]) rod(tower, P.brass, [-184, 706+s*0, 54+s*5], [-206, 701, 54+s*7], 5, 6.5);
+    written(pool, 190, 52, [across(.713), lip-88, 8], (c) => letters(c, 'DEEP  3.5 m', 95, 28, 50, 180, '#8fa3a8'));
+    for (const s of [-1, 1]) cord(pool, P.nickel, [[across(.812)+s*23, -128, 40], [across(.812)+s*23, 74, 40], [across(.812)+s*23, 92, 18], [across(.812)+s*23, 74, -20]], 4.4, false);
+    for (let i = 0; i<5; i++) box(pool, P.nickel, across(.812), -108+i*32, 40, 46, 5, 8);
+    // The house: whoever was at the lord's when the cart drew up, sat along the edge of it, all looking at the boards.
+    ([[.462, 3, 1], [.499, 1, 0], [.652, 2, 0], [.694, 5, 1], [.731, 4, 0], [.782, 1, 1], [.953, 3, 0]] as const).forEach(([u, hat, mask], i) =>
+      guest(pool, across(u), lip+15, 14, .84+r()*.12, { hat: again ? (hat+2)%6 : hat, mask, coat: [P.purple, P.shadow, P.horn, P.dusk][i%4]!, lean: (r()-.5)*.2, legs: true }));
+
+    // ---- the springboard nobody has gone off since ----
+    const tower = k.pin(1, floor, 2.42);
+    for (const s of [-1, 1]) box(tower, P.shadow, s*34-14, 210, s*20, 26, 430, 34);
+    for (let i = 0; i<6; i++) box(tower, P.iron, -14, 40+i*62, 10, 60, 7, 10);
+    box(tower, P.stone, -64, 424, 10, 230, 18, 100); box(tower, P.chalk, -66, 433, 14, 234, 5, 102); rod(tower, P.iron, [-48, 340, 20], [-150, 412, 20], 6);
 
     // ---- a line of flags from the cart to the tower ----
-    const flags = k.part(k.back(2.2), 0, 402, 0), droop = (t: number) => -112*Math.sin(Math.PI*t)-16*t, from = across(.436), to = across(.94);
+    const flags = k.part(k.back(2.2), 0, 402, 0), droop = (t: number) => -112*Math.sin(Math.PI*t)-16*t, from = across(.397), to = across(.965);
     cord(flags, P.deep, Array.from({ length: 9 }, (_, i): Pt => [from+(to-from)*i/8, droop(i/8), 0]), 1.8, false);
     for (let i = 0; i<19; i++) {
       const t = (i+.6)/19.4, a = from+(to-from)*t, b = droop(t);
@@ -197,7 +195,7 @@ plate(house, P.brass, [[a, 392], [a+b, 392], [a+b, 372], [a+b*.87, 385-d*.72], [
     }
 
     // ---- the curtain, for the ending they have now ----
-    const curtain = again ? k.part(k.back(3), 0, 372, 0) : null, shoe = again ? k.part(k.pin(.34, hero.y+.012, 3.1)) : null;
+    const curtain = again ? k.part(k.back(3), 0, 372, 0) : null, shoe = again ? k.part(k.pin(.3, hero.y+.012, 3.1)) : null;
     if (curtain && shoe) {
       for (let i = 0; i<13; i++) { const c = left+wide*(i+.5)/13; loft(curtain, i%2 ? P.lip : P.scar, [[-500, 44, 18, c], [0, 40, 13, c]], 1, 0, 0, 6); }
       box(curtain, P.brass, mid, -486, 14, wide, 9, 12);
