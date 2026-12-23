@@ -16,6 +16,7 @@ import * as Voyage from './voyage.js'
 import { makeRoad } from './road.js'
 import { brief, cardFace, counted, spread } from './card.js'
 import { dealer, lifter } from './hand.js'
+import { longer, raised, rowOf as laidOut } from './row.js'
 import { deck as strip, FORMS, lift, LIFTS, slot } from './lift.js'
 import { title } from './title.js'
 import { presses } from './press.js'
@@ -60,7 +61,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     his = null // what the state says: a fight taken up again after he had given his orders stood with "0" at his name (23 December)
     const ran = road?.begins() ? road.had() : null; if (ran) trip = null
     losses = []; away = []; least = 0
-    choice.grid = grid; guide = by; root.classList.toggle('guided', !!by); lifted = drag = closing = lastly = null; cardsOf.anew(); root.classList.remove('ended', 'alone', 'leads', 'enters'); root.querySelector('.tb-holds')?.remove()
+    choice.grid = grid; guide = by; root.classList.toggle('guided', !!by); lifted = drag = closing = lastly = null; cardsOf.anew(); line = {}; root.classList.remove('ended', 'alone', 'leads', 'enters'); root.querySelector('.tb-holds')?.remove()
     if (toy.make && rules.GRID !== choice.grid) rules = toy.make(choice.grid)
     lane = null; S = state ?? rules.start(choice.seed, choice.lineup, choice.hard, choice.deck); past = []; standing = []; panel.hidden = true; film++; busy = false; root.classList.remove('playing'); ahead = guide || rules.see(S).turn > 1 ? null : rules.dread?.(S)
     if (!guide) tape = [{ key: null, state: S }]; if (!guide && ran?.length) recall(ran)
@@ -471,22 +472,28 @@ export function mountTable(root, toy, words = {}, given = {}) {
   let reckoned = 0 // how high her orders were when that was last reckoned
   let lap = { at: null } // where the lifts stand (fit)
   let lane = null // the turn in which they do
+  let line = {} // how they lie: row.js, and in which turn, and how much of their words they leave to the one that is raised (less: 1 where they go, 2 all)
   let lifts = { high: 0 } // how high the lifts stand, all of them, until the turn is over: none goes down because the longest one was laid
+  const pointed = () => [...hand.children].findIndex((e) => over && e.querySelector('.card')?.dataset.uid === over) // which place the pointer is at
   function fit() {
     if (!V) return // the letters have come, and there is no match yet
     const pays = below.querySelector('.crew'); let beside = 0; const paid = (over) => { pays?.classList.toggle('over', over); beside = pays && !over ? pays.offsetWidth + (phone ? 4 : 10) : 0; root.style.setProperty('--pays', `${beside}px`) }
-    const all = [...hand.querySelectorAll('.lift')], w = innerWidth, side = phone ? 124 : 244, lip = phone ? 14 : 24, places = [...hand.children], full = places.reduce((n, e) => n + parseFloat(getComputedStyle(e).getPropertyValue('--wide')), 0) + (places.length - 1) * (phone ? 5 : 12) > w - 2 * side
-    const words = (broad) => { hand.classList.toggle('broad', broad); paid(false); if (broad && hand.clientWidth / places.length < (phone ? 112 : 175) /* their words need the width */) paid(true); const each = hand.clientWidth / places.length, tight = each < (phone ? 92 : 150), most = !phone ? 212 : !tight ? 118 : w < 760 ? 138 : 130; hand.classList.toggle('tight', tight) /* so many that each is as wide as the next */; let high = 0, over = 0; hand.classList.add('fits')
-      for (const c of all) { const p = c.querySelector('.brief'); p.style.fontSize = ''; const least = innerWidth < 1400 ? 8 : 16; for (let n = parseFloat(getComputedStyle(p).fontSize); n > least && c.offsetHeight > most; n -= 0.5) p.style.fontSize = `${n - 0.5}px`; high = Math.max(high, c.offsetHeight); over = Math.max(over, -c.querySelector('.thing').offsetTop) }
-      const of = `${V.turn} ${w} ${innerHeight} ${tight}`; if (lifts.of !== of) lifts = { of, high: 0 }; lifts.high = Math.max(lifts.high, high); hand.classList.remove('fits'); root.style.setProperty('--row', `${lifts.high}px`); return lifts.high + over }
+    const all = [...hand.querySelectorAll('.lift')], w = innerWidth, side = phone ? 124 : 244, lip = phone ? 14 : 24, n = hand.children.length, gap = phone ? 4 : 10, most = phone ? 118 : 196, full = (w - 2 * side + gap) / n - gap < (phone ? 100 : 150), of = `${V.turn} ${w} ${innerHeight}`
+    // All as wide as each other, and all say as much. What goes first when there is no room is where a card goes, then the size of the words (never under `least`), then the words, all of them: then a lift has its picture, its name and its cost, and the words are on the one that is raised. (The lead, 2026-12-23, letter 43: "Never three dots, never half a sentence")
+    const words = (broad) => { hand.classList.toggle('broad', broad); paid(false); if (broad && hand.clientWidth / n < (phone ? 112 : 175) /* their words need the width */) paid(true)
+      const room = hand.clientWidth, same = line.of === of && line.broad === broad && line.room === room && n >= line.n; line = { less: phone ? 1 : 0, ...(same ? n > line.n ? longer(line, n, most, pointed()) : line : laidOut(n, room, most, gap, legal.some((q) => /^send:.*:b\d$/.test(q.key)) ? 1 : 0 /* one of hers can come home */, phone ? 100 : 150)), of, broad, ...(same && { less: line.less }) }
+      const each = line.w, high = !phone ? 218 : each >= 92 ? 118 : w < 760 ? 138 : 130, px = phone ? 12 : 16, least = phone ? 12 : w < 1400 ? 13.5 : 16; hand.style.setProperty('--each', `${each}px`); hand.style.paddingLeft = `${line.x}px`; hand.classList.toggle('tight', each < (phone ? 92 : 150)); hand.classList.toggle('slim', each < (phone ? 74 : 118)); hand.classList.toggle('slimmest', each < 54); hand.classList.add('fits')
+      const reach = () => { hand.classList.toggle('terse', line.less > 0); hand.classList.toggle('bare', line.less > 1); let far = 0; for (let q = px; ; q -= 0.5) { hand.style.setProperty('--words', `${q}px`); far = Math.max(0, ...all.map((c) => c.offsetHeight)); if (far <= high || line.less !== 1 || q <= least) return far } }
+      let far = reach(); while (far > high && line.less < 2) { line.less++; far = reach() }
+      const over1 = Math.max(0, ...all.map((c) => -c.querySelector('.thing').offsetTop)), is = `${of} ${each} ${line.less}`; if (lifts.of !== is) lifts = { of: is, high: 0 }; lifts.high = Math.max(lifts.high, far); lifts.over = over1; hand.classList.remove('fits'); root.style.setProperty('--row', `${lifts.high}px`); return lifts.high + over1 }
     const ends = () => Math.max(0, ...[...left.querySelectorAll('button')].map((b) => b.getBoundingClientRect().bottom)); const was = lane; if (lane !== V.turn) { lane = null; left.classList.remove('strip') }
-    let tall = words(full); if (full && ends() > innerHeight - tall - lip - (pays?.classList.contains('over') ? pays.offsetHeight + 4 : 0)) { if (phone && (w - 2 * side) / places.length < 92 /* beside her orders the words would be too small */) { lane = V.turn; left.classList.add('strip') } else tall = words(false) }
+    let tall = words(full); if (full && ends() > innerHeight - tall - lip - (pays?.classList.contains('over') ? pays.offsetHeight + 4 : 0)) { if (phone && (w - 2 * side) / n < 92 /* beside her orders the words would be too small */) { lane = V.turn; left.classList.add('strip') } else tall = words(false) }
     root.style.setProperty('--tall', `${tall + (phone ? 6 : 4)}px`)
     // the line that tells something stands under her orders, where nothing can be pressed; is there no room, below the bar (the lead, 2026-12-23: over the hand it lay on a space she could move to)
     const from = hand.offsetLeft + (hand.firstElementChild?.offsetLeft ?? 0) - beside, high = (pays?.offsetHeight ?? 0) + lip, over = pays?.classList.contains('over'), up = tall + (phone ? 10 : 17), low = over ? up + pays.offsetHeight + 2 : hand.classList.contains('broad') ? up : pays && from < first.offsetLeft + first.offsetWidth ? high : phone ? 34 : 68; if (pays) pays.style.cssText = over ? `left:${phone ? 8 : 20}px;bottom:${up + 2}px` : `left:${Math.round(from)}px`
      first.style.bottom = `${low + (phone ? 6 : 14)}px`; first.classList.remove('high'); first.classList.toggle('high', !lane && !!first.textContent && innerHeight - low - first.offsetHeight - (phone ? 10 : 24) < Math.max(ends(), left.getBoundingClientRect().bottom)); reckoned = left.offsetHeight
     // where the lifts of her hand stand over the board: [left, their top, right]. The picture holds everybody clear of them. It is reckoned before the first order of a turn and stays: while somebody gives orders the picture does not move
-    const of = `${V.turn} ${w} ${innerHeight}`; if (lap.of === of && past.length && !lane === !was) return; const cards = wide ? [] : [...hand.children].filter((c) => c.querySelector('.thing')), x = (c) => hand.offsetLeft + c.offsetLeft, now = cards.length ? [Math.min(...cards.map(x)), hand.offsetTop + Math.min(...cards.map((c) => c.offsetTop + Math.min(0, c.querySelector('.thing').offsetTop))), Math.max(...cards.map((c) => x(c) + c.offsetWidth))] : null, other = String(now) !== String(lap.at); lap = { of, at: now }
+    if (lap.of === of && past.length && !lane === !was) return; const cards = wide ? [] : [...hand.children].filter((c) => c.querySelector('.thing')), x = (c) => hand.offsetLeft + c.offsetLeft, now = cards.length ? [Math.min(...cards.map(x)), hand.offsetTop + Math.min(...cards.map((c) => c.offsetTop + Math.min(0, c.querySelector('.thing').offsetTop))), Math.max(...cards.map((c) => x(c) + c.offsetWidth))] : null, other = String(now) !== String(lap.at); lap = { of, at: now }
     if (!lane !== !was || other) sc.frees(room(), root.classList.contains('enters') ? 0 : 0.4)
   }
   { const seen = new ResizeObserver(fit); seen.observe(hand); seen.observe(left) }
@@ -502,10 +509,13 @@ export function mountTable(root, toy, words = {}, given = {}) {
   // A press while cards are on their way ends that, and falls on what then lies under it: nobody waits for a card, and no press goes by.
   addEventListener('pointerdown', (e) => { if (!cardsOf.moves) return; cardsOf.rest(); const on = document.elementFromPoint(e.clientX, e.clientY); if (!on || on === e.target || (e.target.closest?.('.card') && !on.closest('button'))) return; /* a card caught on its way is the card that was meant, but over a button it was the button: 23 December, End turn went by */ e.stopImmediatePropagation(); on.dispatchEvent(new PointerEvent(e.type, e)) }, true)
   /** The one card that stands large: the one that is pressed, or lies under the pointer, or was picked up with a finger or by its number. Once it is carried, or a place is looked at, it is small again and out of the way. */
-  const large = lifter(root, phone ? 150 : 216); let over = null, home = null /* the card that was let go over nothing: it goes to its place, and is one card until it is pressed again */, byKey = false, asks = false, ends = false // asks: the card that is pointed at changes the board (options.near). ends: End turn is pointed at
+  const large = lifter(root), LARGE = phone ? 150 : 236, GIVES = () => (!phone ? 10 : line.w < 46 ? 2 : 5) /* bare steel at the right end of a lift, in points */; let over = null, home = null /* the card that was let go over nothing: it goes to its place, and is one card until it is pressed again */, byKey = false, asks = false, ends = false // asks: the card that is pointed at changes the board (options.near). ends: End turn is pointed at
   function raise() {
     const uid = busy || gaze !== null || !panel.hidden || drag?.moved ? null : drag && !drag.ship ? drag.uid : over ?? (lifted && lifted !== home && !peek && (phone || byKey) ? lifted : null), c = uid && !cardsOf.moves ? hand.querySelector(`.card[data-uid="${uid}"]`) : null
-    large.show(c); root.classList.toggle('reads', !!c); { const n = c && !c.classList.contains('off') ? V.hand.find((q) => q.uid === uid)?.cost ?? 0 : 0, on = [...below.querySelectorAll('.pips i.on')]; for (const [i, e] of on.entries()) e.classList.toggle('takes', i >= on.length - n) } /* the orders it takes go out */ if (uid && cardsOf.moves) setTimeout(raise, 60)
+    // it comes up larger, and the others move aside for it: nobody lies under it
+    const k = c ? [...hand.children].indexOf(c.parentElement) : -1, [x, by, w] = c && line.n ? raised(line, k, LARGE, GIVES()) : [0, []]; for (const [i, e] of [...hand.children].entries()) { e.style.setProperty('--aside', `${Math.round(by[i] ?? 0)}px`); e.classList.toggle('raised', i === k) }
+    large.show(c, { x: hand.offsetLeft + x, w }); root.classList.toggle('reads', !!c); { const pays = below.querySelector('.crew.over'), box = large.card && root.querySelector('.tb-lift'), high = box && pays && box.offsetLeft < pays.offsetLeft + pays.offsetWidth ? box.offsetHeight - (box.querySelector('.thing')?.offsetTop ?? 0) - lifts.high - lifts.over : 0; root.style.setProperty('--gives', `${-Math.max(0, Math.round(high))}px`) } // what she has to give goes up before it, and never lies on it
+    { const n = c && !c.classList.contains('off') ? V.hand.find((q) => q.uid === uid)?.cost ?? 0 : 0, on = [...below.querySelectorAll('.pips i.on')]; for (const [i, e] of on.entries()) e.classList.toggle('takes', i >= on.length - n) } /* the orders it takes go out */ if (uid && cardsOf.moves) setTimeout(raise, 60)
   }
   hand.addEventListener('pointerover', (e) => { if (e.pointerType === 'touch') return; over = e.target.closest('.card')?.dataset.uid ?? null; if (over) byKey = false; raise(); near() }); hand.addEventListener('pointerleave', () => { over = null; raise(); near() })
   let nears = null; const near = () => { if (over === nears || busy) return; nears = over; const is = !!over && !!options.near?.(api, over); if (is || asks) draw(); asks = is }
@@ -685,8 +695,10 @@ export function mountTable(root, toy, words = {}, given = {}) {
   let rests = null; left.addEventListener('pointerdown', (e) => { const b = e.pointerType === 'touch' && !busy && e.target.closest('[data-key]:not(:disabled)'); if (b) { rests = b; look(b.dataset.key) } })
   for (const what of ['pointerup', 'pointercancel']) addEventListener(what, () => { if (rests) { rests = null; look(null) } })
   left.addEventListener('pointerleave', (e) => { if (drag || e.pointerType === 'touch') return; cool = false; warm(null); look(null); look3(null) })
+  /** A finger comes down on what it sees: while one is raised, on that one, or on the others where they lie now. A pointer has come over their places and has raised the one it is at. */
+  const touches = (x) => { if (!large.card) return null; const on = [...hand.children].map((e) => [e.querySelector('.card'), e.classList.contains('raised') ? root.querySelector('.tb-lift').getBoundingClientRect() : e.querySelector('.wall')?.getBoundingClientRect()]).filter(([c, r]) => c && r && x >= r.left - 3 && x <= r.right + 3); return on.find(([c]) => c.dataset.uid === large.card)?.[0] ?? on.at(-1)?.[0] ?? null }
   hand.addEventListener('pointerdown', (e) => {
-    const c = e.target.closest('.card'); if (!c || c.classList.contains('fixed') || e.button > 0) return
+    const c = e.pointerType === 'touch' ? touches(e.clientX) ?? e.target.closest('.card') : e.target.closest('.card'); if (!c || c.classList.contains('fixed') || e.button > 0) return
     e.preventDefault(); whose = home = null; if (gaze !== null) look3(null); if (e.pointerType === 'touch') point(null)
     const r = c.getBoundingClientRect(); drag = { uid: c.dataset.uid, el: c, x: e.clientX, y: e.clientY, dx: Math.max(0, Math.min(r.width, e.clientX - r.x)), dy: Math.max(0, Math.min(r.height, e.clientY - r.y)), w: r.width, moved: false, was: lifted === c.dataset.uid, id: e.pointerId }; root.setPointerCapture(e.pointerId); raise()
   })
