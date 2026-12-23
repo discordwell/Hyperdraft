@@ -39,7 +39,7 @@ export const CARD_GAMES: readonly CardGame[] = [
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.', old: true,
     news: { said: 'Polish: the land is there when you arrive', at: '2026-12-23T06:51:00Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.', old: true,
-    news: { said: 'Polish: cats crouch, strike and send each other flying', at: '2026-12-23T07:00:00Z' } },
+    news: { said: 'Polish: the house is heard, paws, purrs and all', at: '2026-12-23T07:10:00Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.', old: true,
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
     news: { said: 'Polish: hear the torpedo leave, and feel it land', at: '2026-12-23T07:05:00Z' } },
@@ -49,7 +49,7 @@ export const CARD_GAMES: readonly CardGame[] = [
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
     news: { said: 'Polish: iron hits, parts fly', at: '2026-12-23T06:58:00Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
-    news: { said: 'Two Cash on your first day', at: '2026-12-23T05:45:00Z' } },
+    news: { said: 'Polish: blows tear the banners, and balloons burst', at: '2026-12-23T06:59:00Z' } },
 ];
 
 /** The games with a box, and the ones behind "Older boards". A game whose board lands (`table/games/<id>/`) gets its box
