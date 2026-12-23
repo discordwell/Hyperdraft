@@ -451,15 +451,17 @@ in the drain says nothing about them:
 ## Act 2
 
 ### 1. Scouts (`a2-first-scouts`, ramp; an opening fight)
-> **Held by him? Ride on: you drag him, and he takes half your landing.**
+> **Held? A landing costs you 5 health. Ride on: you drag him for half.**
 - **On the stage:** she rides the dropped ramp of a landing ship that is nose down in the mud. He is towed down it on
   his stomach with one hand in her jacket, and leaves a `furrow` as wide as he is.
-- **The rule:** all fight, while a Greedygut has hold of her: riding on costs no Grip and no wipe-out for tearing loose,
-  and he takes half of what the line would have landed on him for. The line is kept. His Bite still comes, and costs
-  what any hit on a ride costs.
+- **The rule:** all fight, while a Greedygut has hold of her: a landing costs her 5 health with him on her jacket (3 on
+  Regular), and Block doesn't stop it, unless it wins the fight. Or she rides on, with no Grip and no wipe-out for
+  tearing loose, and he takes half of what the line would have landed on him for. The line is kept. His Bite still
+  comes, and costs what any hit on a ride costs.
 - **Why:** he holds on to what he has caught, whatever it is doing.
 - **Pays:** half a landing, and the whole of it still to come.
-- **There:** a Greedygut (144), then another, as now.
+- **There:** a Greedygut (144), then another, who hits her for 13 as he steps in and has hold of her there and then; he
+  bites next.
 - **The turn:** *a flip deck* has 144 on turn 1, which is him to the last point, and the next one gets hold of her
   instead. *A grind deck* has 82 with 22 Block and he has her. Land 82 again and he is down; or drag him for 41 behind
   its Block, and next turn land it all on him with something over. *Played,* 254 on turn 2: land and he falls, or drag
@@ -468,6 +470,10 @@ in the drain says nothing about them:
 - **Tried:** 9.1 health today, 9.1 with it there, 9.9 for a player who drags whenever he can. The same fight, another
   way.
 - **Rows:** 4 without, 4 with. In a fight of three turns he drags for nothing but the line he keeps: five of twelve.
+- **What a meeting costs** (48 boards of whole runs on Hard, each by the player who brought it; none, under 5, 5 to 14,
+  15 to 35, over 35, dead): 25, 13, 7, 2, 0, 0 before (47 of them); 9, 5, 24, 10, 0, 0 with the price of a landing in his
+  hands and the next one's hold, 8.7 health on average for 2.4, and never more than 23 in one turn. The nine who pay
+  nothing fell one a turn behind their own Block.
 
 ### 2. The Teeming (`a2-first-swarm`, ramp; an opening fight)
 > **Each landing shuts one of three holes. Shut all three and it's over.**
