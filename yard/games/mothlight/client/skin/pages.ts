@@ -284,7 +284,7 @@ ${PANEL_CSS}
 .turn-ends [data-region="turn-wick"][data-out] { color: var(--danger); }
 .turn-ends:hover:not(:disabled) { border-color: rgb(${LAMP}); }
 .turn-ends:disabled { border-style: solid; }
-[data-control="end-turn"] { transition: border-color 200ms, box-shadow 200ms, background 200ms, translate 80ms; }
+[data-control="end-turn"] { transition: border-color 200ms, box-shadow 200ms, background 200ms, opacity 200ms, translate 80ms; }
 [data-control="end-turn"][data-lit] { border-color: rgb(${LAMP}); background: #243a5c; box-shadow: 0 0 26px rgba(${LAMP}, 0.38), inset 0 0 20px rgba(${LAMP}, 0.2); }
 /* A button gives under the finger. */
 :is([data-control="end-turn"], [data-control="done-choosing"], [data-control="undo"], .harbour nav button, .road-main, .road-quiet):active:not(:disabled) { translate: 0 2px; }
@@ -294,6 +294,7 @@ ${PANEL_CSS}
 /* What the end of a turn would do is said once the turn is yours. */
 [data-control="end-turn"] :is(small, [data-region="turn-cost"]) { transition: opacity 180ms ease-out; }
 [data-waits] [data-control="end-turn"] :is(small, [data-region="turn-cost"]) { opacity: 0; transition-duration: 90ms; }
+[data-waits] [data-control="end-turn"] { opacity: 0.55; border-color: rgba(${MOON}, 0.25) !important; box-shadow: none; }
 
 .shore[data-still] *, .shore[data-still] *::before, .shore[data-still] *::after { animation: none !important; }
 .shore[data-still] .shore-star, .shore[data-still] .shore-glitter { opacity: 0.5; }
