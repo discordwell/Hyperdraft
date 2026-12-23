@@ -277,20 +277,23 @@ const voices = { // drawn in this order: what is heard first comes first
     s.burst({ at: 0, dur: 1.2, type: 'bandpass', freq: 260, to: 1700, q: 1.2, attack: 0.4, peak: 0.8 });
     for (const [name, at] of [['E3', 0], ['A3', 0.3]] as const) s.brushed(note(name), at, 0.9, 0.3);
   }), 1),
-  win: v(3600, -4, (s) => s.hall(1.3, 2600, -12, () => { // up through the surface, and every bell on board
-    s.burst({ at: 0, dur: 0.7, type: 'bandpass', freq: 380, to: 1900, q: 0.7, attack: 0.4, peak: 0.6 });
-    bell(s, 0, note('D4'), 1, 0.3, 4);
-    splash(s, 0.5, 0.8, 2200, 500, 0.8, 8);
-    for (const [name, at, ring] of [['D4', 0.52, 1.8], ['A4', 0.74, 1.6], ['D4', 1.2, 1.8], ['D5', 1.42, 1.5]] as const) bell(s, at, note(name), ring, 0.55, 3);
-    s.brushed(note('D3'), 0.5, 1.7, 0.4);
-    s.brushed(note('A3'), 0.74, 1.6, 0.3);
+  // The last page, to its picture: she breaks the surface at 0.35 s and the water runs off her until 2; lost, she touches the ground at 0.43.
+  win: v(2900, -4.5, (s) => s.hall(1, 2600, -12, () => {
+    s.burst({ at: 0, dur: 0.5, type: 'bandpass', freq: 380, to: 1900, q: 0.7, attack: 0.28, peak: 0.7 });
+    rising(s, 0.02, 0.3, 7, 380, 0.25);
+    splash(s, 0.34, 0.75, 2300, 500, 0.9, 7);
+    s.burst({ at: 0.55, dur: 1.4, type: 'bandpass', freq: 2600, to: 1100, q: 0.6, attack: 0.12, peak: 0.3 });
+    for (const [name, at, ring] of [['D4', 0.52, 1.5], ['A4', 0.7, 1.4], ['D4', 1.1, 1.6], ['D5', 1.28, 1.4]] as const) bell(s, at, note(name), ring, 0.55, 3);
+    s.brushed(note('D3'), 0.5, 1.5, 0.35);
   }), 1),
-  loss: v(3200, -6, (s) => s.hall(1.4, 800, -9, () => { // and it gets dark
-    bell(s, 0, note('D4'), 1.4, 0.5, 6);
-    bell(s, 0.55, note('Bb3'), 1.7, 0.5, 7);
-    groan(s, 0.3, 1.8, 104, 55, 0.5);
-    s.burst({ at: 0, dur: 2, type: 'lowpass', freq: 800, to: 170, attack: 0.3, peak: 0.6 });
-    rising(s, 0.6, 1.8, 14, 260, 0.2);
+  loss: v(2800, -6, (s) => s.hall(0.9, 800, -9, () => { // and the silt goes up round her
+    groan(s, 0, 0.6, 104, 78, 0.45);
+    thud(s, 0.43, 82, 0.4, 0.9);
+    struck(s, { at: 0.43, f: 139, ring: 0.9, peak: 0.55, modes: MODES.casting, dull: 1.2 });
+    s.burst({ at: 0.44, dur: 1.5, type: 'lowpass', freq: 900, to: 180, attack: 0.05, peak: 0.6 });
+    groan(s, 0.9, 1, 82, 55, 0.35);
+    rising(s, 0.6, 1.6, 12, 270, 0.22);
+    bell(s, 0.95, note('Bb3'), 1.5, 0.45, 7);
   }), 1),
 } satisfies Record<Heard, Voice> & Record<string, Voice>;
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hallFor, placesOf, sending, settingOut, sizeOf } from './layout';
+import { hallFor, homeward, placesOf, sending, settingOut, sizeOf } from './layout';
 import type { Card, Clankers, Lane } from './types';
 
 const BODIES = ['tinkerling', 'tungsten_walker', 'embankment', 'foundryman', 'counterweight_walker', 'scout_drone', 'heavy_assembly', 'loop_engine'];
@@ -56,4 +56,16 @@ it('while a crowd sets out, only those who are sent move, each of them once', ()
     for (const [id, spot] of now) expect(spot).toEqual((sent.includes(id) ? goes : home).get(id));
   }
   expect(sending([...steps, { kind: 'fight', by: 'foe', board: all }], 7)).toBeNull(); // and with the last of them the hall is laid out
+});
+
+it('after a fight those who struck go home first, one after another, then those in their way, then the rest', () => {
+  for (const [w, h] of [[1728, 894], [390, 800]]) for (const quick of [1, 0.6]) {
+    const at = hallFor(w, h), all = hall(5, 6, 'you', 4, 2), zone = (who: 'you' | 'foe') => all[who].robots, ways = homeward(at, placesOf(at, all, zone), placesOf(at, { ...all, attack: null }, zone), all.attack!, quick);
+    const waits = (ids: string[]) => ids.map((id) => ways.get(id)!.wait), struck = waits(['you0', 'you1', 'you2', 'you3']), stopped = waits(['foe0', 'foe1']);
+    expect(ways.size).toBe(11);
+    expect(new Set(struck).size).toBe(4);
+    expect(Math.min(...struck)).toBe(0);
+    expect(Math.min(...stopped, ...waits(['you4', 'you5', 'foe2']))).toBeGreaterThan(Math.max(...struck));
+    expect(Math.max(...[...ways.values()].map((way) => way.wait + way.ms))).toBeLessThan(900);
+  }
 });
