@@ -107,7 +107,7 @@ export const soreness = (q: Pick<Mark, "at" | "secs">, clock: number): number =>
 export function paintLimb(g: G, s: Scene): void {
   const q = s.blows.limb;
   const a = q === null ? undefined : s.actor(q.who);
-  if (q === null || a === undefined || q.tip <= 0) return;
+  if (q === null || a === undefined || q.tip <= 0 || q.sent) return;
   const { way } = q.l.way;
   const root: Pt = { x: a.x - a.w * 0.12 * (a.f < 0 ? 1 : -1), y: a.y + a.h * 0.08 };
   const first = along(way, 0);

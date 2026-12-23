@@ -421,7 +421,8 @@ function gateCaptions(o: BeastObs): readonly Said[] | null {
 
 // 2026-12-21, the owner: "The end-turn button should look like the next video symbol."
 // The cover plays the video. End turn skips to the next one. Both marks are his chalk on the same riveted steel.
-export function DiscFace(props: { readonly size: number; readonly mark: "play" | "next" }) {
+export function DiscFace(props: { readonly size: number; readonly mark: "play" | "next"; /** Filled with his chalk, its mark in the light of the paper. */ readonly lit?: boolean }) {
+  const [face, ring, mark, light] = props.lit === true ? ([INKS.chalk, INKS.chalkLight, PALETTE.paper, INKS.chalkLight] as const) : ([INKS.steel, INKS.steelRing, INKS.chalk, INKS.chalkLight] as const);
   const rivets = Array.from({ length: 8 }, (_, k) => {
     const a = (Math.PI * 2 * k) / 8 + Math.PI / 8;
     return { x: (50 + 42.8 * Math.cos(a)).toFixed(2), y: (50 + 42.8 * Math.sin(a)).toFixed(2) };
@@ -438,15 +439,15 @@ export function DiscFace(props: { readonly size: number; readonly mark: "play" |
   });
   return (
     <svg width={props.size} height={props.size} viewBox="0 0 100 100" aria-hidden="true" data-disc-face={props.mark} style={{ display: "block", flex: "none" }}>
-      <circle cx="50" cy="50" r="46" fill={INKS.steel} stroke={INKS.line} strokeWidth="5" />
-      <circle cx="50" cy="50" r="39.6" fill="none" stroke={INKS.steelRing} strokeWidth="2" />
+      <circle cx="50" cy="50" r="46" fill={face} stroke={INKS.line} strokeWidth="5" />
+      <circle cx="50" cy="50" r="39.6" fill="none" stroke={ring} strokeWidth="2" />
       {rivets.map((r, i) => (
         <circle key={i} cx={r.x} cy={r.y} r="2.6" fill={INKS.rivet} />
       ))}
-      <polygon points={`${left},${50 - half} ${tip},50 ${left},${50 + half}`} fill={INKS.chalk} />
-      {next && <rect x="65" y="28" width="10" height="44" rx="1" fill={INKS.chalk} />}
+      <polygon points={`${left},${50 - half} ${tip},50 ${left},${50 + half}`} fill={mark} />
+      {next && <rect x="65" y="28" width="10" height="44" rx="1" fill={mark} />}
       {grain.map((d, i) => (
-        <path key={i} d={d} stroke={INKS.chalkLight} strokeWidth="1.2" strokeLinecap="round" />
+        <path key={i} d={d} stroke={light} strokeWidth="1.2" strokeLinecap="round" />
       ))}
     </svg>
   );

@@ -35,7 +35,7 @@ const GOES_MS = 460, BURNS_MS = 620;
 const DRAGS = 12, JUST = 500;
 
 /** Where a card was last let go of, in the page's px, or null for one that was sent by a press. */
-function useDrop(): () => { readonly x: number; readonly y: number } | null {
+export function useDrop(): () => { readonly x: number; readonly y: number } | null {
   const last = useRef<{ x: number; y: number; at: number; from: { x: number; y: number } | null }>({ x: 0, y: 0, at: -1e9, from: null });
   useLayoutEffect(() => {
     const down = (e: PointerEvent) => { last.current.from = e.target instanceof Element && e.target.closest('[data-zone="hand"]') !== null ? { x: e.clientX, y: e.clientY } : null; };
