@@ -18,6 +18,7 @@ import { answer, sceneAfter } from "./say.ts";
 import { heard } from "./sound/heard.ts";
 import { SOUND } from "./sound/index.ts";
 import { skins } from "./theme.ts";
+import { listen } from "./steps/open.ts";
 import { Title } from "./title.tsx";
 import { TITLE, TITLE_WORDS } from "./words.ts";
 
@@ -34,6 +35,7 @@ const fitted = (Of: View<Shape>): View<Shape> => (props) => {
 function dress(): void {
   if (document.getElementById("hf-css") !== null) return;
   document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS }));
+  listen();
   setTimeout(fetchAhead, 1500);
 }
 const styled = (page: View<Shape>): View<Shape> => {

@@ -5,8 +5,8 @@
 import type { Reach, Spot } from "./arms-types.ts";
 import type { Ev } from "./seam.ts";
 
-/** The arm that reaches in, whoever's it is. This one line is all there is of how it looks: another hand is another `looks`, another sleeve another `arm`. */
-const LIMB: Pick<Reach, "looks" | "metal" | "arm"> = { looks: "plain", metal: false, arm: "sleeve" };
+/** The arm that reaches in: one more of hers, with his chalk on its palm. Nobody grows out of her side (asked for so, 2026-12-23). */
+const LIMB: Pick<Reach, "looks" | "metal" | "chalk"> = { looks: "plain", metal: false, chalk: true };
 
 /** What people aboard have given to hands of hers, in this order: the rules name whoever it was right before what they did. */
 export const gifts = (events: readonly Ev[]): { readonly who: string; readonly thing: string }[] =>

@@ -10,6 +10,7 @@ import type { PartFace } from "./face.ts";
 import { faceOf } from "./face.ts";
 import { aside, letters, lies } from "./fit.ts";
 import { Hand, Mark } from "./marks.tsx";
+import { Said } from "./steps/said.tsx";
 import { madeBy, whose } from "./whose.ts";
 
 /** A card's height for its width. */
@@ -22,7 +23,7 @@ export function Organ({ card, w, h }: { readonly card: Pick<CardOffer, "id" | "w
 }
 
 /** What a part does, its changed words marked. */
-export const Does = ({ face }: { readonly face: PartFace }) => <>{face.spans.map((s, i) => (s.changed ? <em key={i}>{s.text}</em> : <span key={i}>{s.text}</span>))}</>;
+export const Does = ({ face }: { readonly face: PartFace }) => <>{face.spans.map((s, i) => (s.changed ? <em key={i}><Said text={s.text} /></em> : <span key={i}><Said text={s.text} /></span>))}</>;
 
 /** Its grip, how strong and for how many turns, and a second hand when it takes two places. `said`: there is room to say what the number is. */
 export function Grip({ face, size, said = false }: { readonly face: PartFace; readonly size: number; readonly said?: boolean }) {
