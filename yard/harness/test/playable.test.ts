@@ -28,7 +28,7 @@ const good: Required<Script> = {
   types: () => timed(),
   walk: (a) => json(a, { said: "60 of 60 runs to an end at real health", findings: [] }),
   build: () => timed(),
-  pages: (a) => json(a, { pages: 10, kinds: 3, failed: [], threw: null } satisfies FirstPages),
+  pages: (a) => json(a, { pages: 10, kinds: 3, failed: [], threw: null, advice: [] } satisfies FirstPages),
   run: (a) => json(a, { game: "stub", seed: 1, said: "a run played in a browser: won in 9 actions", finding: null, logged: [], notes: [] } satisfies PageRun),
   touch: (a) => json(a, { game: "stub", said: "3 of 3 cards used once", lines: [], seconds: 2, laps: {} } satisfies Touched),
 };
@@ -113,16 +113,17 @@ ReferenceError: window is not defined
     expect(q.advice[0]!.message).toMatch(/^THE SITE CANNOT BUILD IT, though this tree can: shelf:build: Could not resolve/);
   });
 
-  it("is no for a page that throws or draws nothing with a card on it; a card left out is advice", async () => {
+  it("is no for a page that throws or draws nothing with a card on it; a card left out is advice, and so is what the game's words or credits lack", async () => {
     const at = { place: "a", kind: "jab", size: "1024x768", step: null } as const;
     const failed: FirstPages["failed"] = [
       { ...at, how: "in hand", fault: "threw", message: "x is undefined" },
       { ...at, how: "laid", fault: "threw", message: "x is undefined" },
       { ...at, kind: "duck", how: "offered", fault: "card not drawn", message: "Duck is not drawn" },
     ];
-    const p = await ask({ pages: (a) => json(a, { pages: 9, kinds: 2, failed, threw: null }) });
-    expect(p.findings).toEqual([{ kind: "crash", where: "the page with jab laid", what: "it throws: x is undefined", again: "pnpm yard check --check page.every-card-renders --game stub" }]);
-    expect(p.advice).toEqual([{ code: "page.card-undrawn", path: "duck offered", message: "Duck is not drawn" }]);
+    const lacks = { code: "credits", path: "its client", message: "no CREDITS button on the title" };
+    const p = await ask({ pages: (a) => json(a, { pages: 9, kinds: 2, failed, threw: null, advice: [lacks] } satisfies FirstPages) });
+    expect(p.findings).toEqual([{ kind: "crash", where: "the page with jab laid", what: "it throws: x is undefined", again: "cd yard && node harness/run/first-pages.ts --game stub --out /dev/stdout" }]);
+    expect(p.advice).toEqual([{ code: "page.card-undrawn", path: "duck offered", message: "Duck is not drawn" }, lacks]);
   });
 
   it("is no for a page that would not take what it offers, with the seed; what the page logged and got past is advice", async () => {

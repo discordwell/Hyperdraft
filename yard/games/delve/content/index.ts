@@ -49,6 +49,14 @@ const CARDS: readonly CardDef[] = [...(Object.keys(KINDS) as KindKey[]).map(card
 /** Wren's health: the meadow's in the simulation (sim.ts `PLACES`). */
 const MAX_HP = 70;
 
+/**
+ * What a won fight gives back on Hard, act by act; Regular gives a quarter of her health in every act. 2026-12-23: it was
+ * 12 in each. The measuring player came to every boss whole, so what a room of Acts 2 and 3 cost it was nothing by the
+ * next door. With less given back a hard room is paid for on the way on, and Act 1 stays as it was.
+ */
+const HARD_HEALS = { 1: 12, 2: 8, 3: 6 } as const;
+const REGULAR_HEALS = Math.round(MAX_HP / 4);
+
 const economy: Economy = {
   maxHp: MAX_HP,
   startGold: 99,
@@ -60,8 +68,8 @@ const economy: Economy = {
   handCap: NO_TOP,
   playsPerTurn: { limit: NO_TOP, shownFrom: NO_TOP },
   // A quarter of Wren's health between fights, rounded as the simulation's acts in order heal (sim.ts `playAct`); each
-  // act opens whole.
-  healAfterCase: { regular: Math.round(MAX_HP / 4), hard: 12 },
+  // act opens whole. Acts 2 and 3 state their own (`acts` below).
+  healAfterCase: { regular: REGULAR_HEALS, hard: HARD_HEALS[1] },
   // Between acts (B5.14-seams: "the player heals fully or nearly"): all the health missing on Regular, nine tenths of it
   // on Hard, as the story's seams say (bible/story.ts `seams`). A4 r1 (the integrator, 2026-12-18): Hard was 7500, under
   // the story's 0.9; A6 tunes it.
@@ -186,7 +194,7 @@ const content: Content = {
   people: indexById(ACT_ONE.people),
   leads: indexById(LEADS),
   flags: indexById(KIT_FLAGS),
-  acts: ACTS,
+  acts: [ACTS[0], { ...ACTS[1], healAfterCase: { regular: REGULAR_HEALS, hard: HARD_HEALS[2] } }, { ...ACTS[2], healAfterCase: { regular: REGULAR_HEALS, hard: HARD_HEALS[3] } }],
   starterDeck: STARTER.map(kindId),
   hardJunk: RUBBLE.id,
   // The course's rule light.order (LN53; LN67, 2026-12-10; promise 27): the dark hides a foe's next move, never the

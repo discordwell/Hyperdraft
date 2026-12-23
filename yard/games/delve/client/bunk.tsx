@@ -23,7 +23,7 @@ import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx"
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
-import { NIGHT_ACT } from "../mechanics/course/bunk.ts";
+import { NIGHT_ACT, burnsWith } from "../mechanics/course/bunk.ts";
 import { metalName } from "./bar.tsx";
 import { WaysOn, placeOfAct } from "./grid.tsx";
 import { Peekable, nextFace } from "./peek.tsx";
@@ -32,7 +32,8 @@ import { CONTROL, HERO, VALUE } from "./shape.tsx";
 import { ALIKE_H } from "./phone/pages.tsx";
 import { cardFrame } from "./skin.tsx";
 import { RestYard } from "./skin/theatre.tsx";
-import { neverRaised } from "../mechanics/course/words.ts";
+import { raisesFrom } from "../mechanics/course/forge.ts";
+import { NEVER_RAISED, neverRaised, numberWord } from "../mechanics/course/words.ts";
 import { faceFor, faceOf, playedGame, raisedTier } from "./table.tsx";
 import { Alike, DeckOut, TAKE_OUT_WORDS, eachForFire } from "./takeout.tsx";
 import type { Faced } from "./table.tsx";
@@ -42,14 +43,17 @@ type Props = ViewProps<Shape>;
 
 // ---- what the night offers ------------------------------------------------------------------------------------------
 
-/** A card one of the nights takes: its act, the card, and how many just like it the deck holds. */
-export type NightCard = { readonly key: ActionKey; readonly card: CardView; readonly alike: number };
+/** A card one of the nights takes: its act, the card, and how many just like it the deck holds; for the fire, how many go, and which (`goes`). */
+export type NightCard = { readonly key: ActionKey; readonly card: CardView; readonly alike: number; readonly goes?: readonly number[] };
 
 /** A card Keld could raise in the night, and the tier and words she would give it. */
 export type RaisedCard = NightCard & { readonly to: { readonly tier: number; readonly text: string } };
 
-/** The bunk's choices while its night is still to spend: the sleep and the health it gives back, and each other night's cards. */
-export type Nights = { readonly sleep: ActionKey; readonly heals: number; readonly cards: { readonly sit: readonly RaisedCard[]; readonly burn: readonly NightCard[] } };
+/** A card Keld can't raise tonight, and why: in the few words drawn on it, and in its tooltip's line. */
+export type KeptCard = { readonly card: CardView; readonly alike: number; readonly why: string; readonly line: string };
+
+/** The bunk's choices while its night is still to spend: the sleep and the health it gives back, each other night's cards, and those Keld can't raise. */
+export type Nights = { readonly sleep: ActionKey; readonly heals: number; readonly cards: { readonly sit: readonly RaisedCard[]; readonly burn: readonly NightCard[] }; readonly kept: readonly KeptCard[] };
 
 /** The choices open at the bunk, or null anywhere else and once the night is spent. */
 export function nightsAt(o: DelveObs | null): Nights | null {
@@ -59,17 +63,37 @@ export function nightsAt(o: DelveObs | null): Nights | null {
   if (sleep === undefined) return null;
   const { deck } = o.inner.run;
   const hub = o.inner.screen.hub ?? [];
+  const alike = (card: CardView): number => deck.filter((c) => c.card === card.card && c.tier === card.tier).length;
   const cards = (work: NightWork): readonly NightCard[] =>
     inner.flatMap(({ key, a }) => {
       const [, on, uid] = (a.t === "mech" ? NIGHT_ACT.exec(a.payload) : null) ?? [];
       const card = on === work ? deck.find((c) => String(c.uid) === uid) : undefined;
-      return card === undefined ? [] : [{ key, card, alike: deck.filter((c) => c.card === card.card && c.tier === card.tier).length }];
+      return card === undefined ? [] : [{ key, card, alike: alike(card) }];
     });
   const raised = (n: NightCard): RaisedCard => {
     const offer = hub.find((h) => (h.key as string) === (n.key as string));
     return { ...n, to: { tier: raisedTier(n.card, o.inner), text: offer?.gives ?? "" } };
   };
-  return { sleep: sleep.key, heals: o.inner.screen.restHeals, cards: { sit: cards("sit").map(raised), burn: cards("burn") } };
+  const sit = cards("sit").map(raised);
+  const burn = cards("burn").map((n) => {
+    const goes = burnsWith(playedGame(o.inner), deck, n.card.uid) as readonly unknown[] as readonly number[];
+    return { ...n, alike: goes.length, goes };
+  });
+  const kind = (c: CardView): string => `${c.card}:${c.tier}`;
+  const listed = new Set(sit.map((n) => kind(n.card)));
+  const kept = deck.flatMap((card) => (listed.has(kind(card)) ? [] : (listed.add(kind(card)), [{ card, alike: alike(card), ...staysAs(card, o) }])));
+  return { sleep: sleep.key, heals: o.inner.screen.restHeals, cards: { sit, burn }, kept: KEPT.flatMap((why) => kept.filter((k) => k.why === why)) };
+}
+
+/** Why Keld can't raise a card tonight, as the card says it, in the order the list shows them: those a later act raises first. */
+const KEPT = ["No higher in this act", "As high as it goes", "No forge raises it"] as const;
+
+/** Which of them holds for a card her list leaves out, and its tooltip's line. */
+function staysAs(c: CardView, o: DelveObs): { readonly why: (typeof KEPT)[number]; readonly line: string } {
+  const g = playedGame(o.inner);
+  if (g.content.cards[c.card]?.type === "junk" || neverRaised(g, c.card)) return { why: KEPT[2], line: NEVER_RAISED };
+  const now = `It's ${metalName(c.tier)} now`;
+  return raisesFrom(g, c.card, c.tier).length === 0 ? { why: KEPT[1], line: `${now}, and it goes no higher.` } : { why: KEPT[0], line: `${now}, and Keld can't take it higher in this act.` };
 }
 
 /** Whether the run stands at the bunk with its night still to spend. */
@@ -87,7 +111,7 @@ export const NIGHT_LINE = "You have one night at home.";
 export const NIGHT_WORDS = {
   sleep: { title: "Sleep", line: null },
   sit: { title: "Sit up with Keld", line: "She raises a card you pick, for nothing." },
-  burn: { title: "Burn a card", line: "It's out of your deck for good." },
+  burn: { title: "Burn a card", line: "Every copy of it leaves your deck for good." },
 } as const satisfies Readonly<Record<"sleep" | NightWork, { readonly title: string; readonly line: string | null }>>;
 
 /** What a night asleep gives back, as its choice's tooltip says it. */
@@ -95,7 +119,7 @@ export const sleepLine = (heals: number): string => (heals > 0 ? `You get back $
 
 /** What a night on a card does and costs, as its choice's tooltip says it; why it cannot be spent so, where no card can take it. */
 export function workLine(work: NightWork, o: DelveObs, cards: number): string {
-  if (work === "burn") return cards > 0 ? "Pick a card and put it on the fire. You get no sleep, so no health back." : "No card in your deck can burn.";
+  if (work === "burn") return cards > 0 ? "Pick a card and put it on the fire, every copy of it at its tier. You get no sleep, so no health back." : "No card in your deck can burn.";
   const top = forgeTop(o.inner);
   const g = playedGame(o.inner);
   const never = [...new Set(o.inner.run.deck.filter((c) => neverRaised(g, c.card)).map((c) => c.name))];
@@ -109,8 +133,8 @@ export const LIST_LINE = "Pick the card Keld raises.";
 /** A listed card's tooltip: what a press does to it. */
 export const pickWords = ({ card: c, to }: RaisedCard): { readonly title: string; readonly line: string } => ({ title: `Raise ${c.name} to ${metalName(to.tier)}`, line: "It takes her all night and costs you nothing." });
 
-/** What a night spent on a card did, once it is done. */
-export const spentWords = (work: NightWork, c: CardView): string => (work === "sit" ? `Keld raised ${c.name} to ${metalName(c.tier)}.` : `You burned ${c.name}.`);
+/** What a night spent on a card did, once it is done; `n`: how many copies burned. */
+export const spentWords = (work: NightWork, c: CardView, n = 1): string => (work === "sit" ? `Keld raised ${c.name} to ${metalName(c.tier)}.` : n > 1 ? `You burned ${numberWord(n)} copies of ${c.name}.` : `You burned ${c.name}.`);
 
 /** The messages that open a night's list, pick a card of Keld's, and shut a list with the night still to spend. */
 export const openNight = (work: NightWork): Msg => ({ t: "night", open: work });
@@ -236,6 +260,37 @@ export function NightPick(props: { readonly pick: RaisedCard; readonly picked: b
   );
 }
 
+/**
+ * A card Keld can't raise tonight, in her list after those she can: dim, with the reason over its picture. The coordinator,
+ * 2026-12-23, from a first-time player's words: "cards that are already raised are not on it, and nothing says why or
+ * whether they can go higher. Show them, greyed, with the reason on them".
+ */
+export function NightKept(props: { readonly kept: KeptCard; readonly o: DelveObs; readonly size: Size }) {
+  const { size } = props;
+  const { card: c, alike, why, line } = props.kept;
+  const uid = c.uid as unknown as number;
+  const names = useSnap().shell.settings.labels;
+  const tip = useTip({ title: c.name, line }, { acts: false });
+  const layout = size.w === SMALL.w ? SMALL_LAYOUT : size;
+  return (
+    <span data-night-kept={String(uid)} style={{ position: "relative", display: "block", flex: "none", ...cardFrame(c.tier) }}>
+      <Peekable card={c} uid={uid} o={props.o.inner} w={size.w} h={size.h} face={CARD} frame={false} note={{ title: c.name, line }}>
+        <span {...tip} role="img" aria-label={`${c.name}. ${line}`} style={{ position: "relative", display: "block" }}>
+          <span style={{ display: "block", opacity: 0.4 }}>
+            <SmallCard layout={layout} size={size}>
+              <Card face={faceFor(faceOf(c, uid, props.o.inner).face, names)} w={layout.w} h={layout.h} zone="kept" tips={false} kindWord={false} />
+            </SmallCard>
+          </span>
+          <span data-words="rules" style={{ position: "absolute", left: 5, right: 5, top: "36%", transform: "translateY(-50%)", padding: "3px 2px", background: "var(--paper)", color: "var(--on-paper)", border: "1.5px solid var(--ink)", borderRadius: 6, fontSize: 13, lineHeight: 1.2, textAlign: "center", textWrap: "balance", pointerEvents: "none" }}>
+            {why}
+          </span>
+        </span>
+      </Peekable>
+      <Alike n={alike} hangs />
+    </span>
+  );
+}
+
 /** The room round a raise's card on its button, and the height of its name under it, in px. */
 export const RAISE = { pad: 8, label: 30 } as const;
 
@@ -328,7 +383,7 @@ export function Rest(props: Props) {
           </div>
         )}
       </div>
-      {under && open === "sit" && <NightList picks={nights!.cards.sit} picked={m.nightPick ?? null} o={o} room={room} send={props.send} />}
+      {under && open === "sit" && <NightList picks={nights!.cards.sit} kept={nights!.kept} picked={m.nightPick ?? null} o={o} room={room} send={props.send} />}
       {under && open === "burn" && <FireOut picks={nights!.cards.burn} o={o} top={0} send={props.send} />}
     </Page>
   );
@@ -337,8 +392,11 @@ export function Rest(props: Props) {
 /** What a night asleep gave back, as its mark on the page says it. */
 export const sleptWords = (n: number): string => `You slept in the bunk at home and got back ${n} health.`;
 
+/** A night spent on a card, as the page after it says it; `n`: how many copies burned. */
+export type SpentNight = { readonly on: NightWork; readonly card: CardView; readonly n?: number };
+
 /** The card a night was spent on, as the page after it draws it: raised, as the deck holds it now; burned, as it was. */
-export function spentCard(m: Model, o: DelveObs): { readonly on: NightWork; readonly card: CardView } | null {
+export function spentCard(m: Model, o: DelveObs): SpentNight | null {
   const s = m.spent ?? null;
   if (s === null) return null;
   if (s.on === "burn") return s;
@@ -347,11 +405,18 @@ export function spentCard(m: Model, o: DelveObs): { readonly on: NightWork; read
 }
 
 /** The card a night was spent on, drawn: as Keld made it, or crossed out for the fire. The desk's page and the phone's both draw it. */
-export function SpentFace(props: { readonly spent: { readonly on: NightWork; readonly card: CardView }; readonly o: DelveObs; readonly size: Size }) {
+export function SpentFace(props: { readonly spent: SpentNight; readonly o: DelveObs; readonly size: Size }) {
   const { spent, o, size } = props;
   const names = useSnap().shell.settings.labels;
   const uid = spent.card.uid as unknown as number;
-  if (spent.on === "burn") return <GoneCard card={spent.card} o={o.inner} says={{ title: spentWords("burn", spent.card), line: "It's out of your deck for the rest of the run." }} size={size} />;
+  const n = spent.n ?? 1;
+  if (spent.on === "burn")
+    return (
+      <span style={{ position: "relative", display: "block" }}>
+        <GoneCard card={spent.card} o={o.inner} says={{ title: spentWords("burn", spent.card, n), line: n > 1 ? "They're out of your deck for the rest of the run." : "It's out of your deck for the rest of the run." }} size={size} />
+        <Alike n={n} says={`${n} copies burned`} />
+      </span>
+    );
   return (
     <Peekable card={spent.card} uid={uid} o={o.inner} w={size.w} h={size.h}>
       <Card face={faceFor(faceOf(spent.card, uid, o.inner).face, names)} w={size.w} h={size.h} zone="sit" tips kindWord={false} />
@@ -374,7 +439,7 @@ function NightDone(props: { readonly model: Model; readonly o: DelveObs }) {
     <div className="col" data-night-done={spent.on} style={{ ...ON_SLAB, alignItems: "center", gap: 14, padding: "16px 24px" }}>
       <SpentFace spent={spent} o={o} size={CARD} />
       <p className="display" style={{ margin: 0, fontSize: "var(--fs-lg)", textAlign: "center", maxWidth: 320 }}>
-        {spentWords(spent.on, spent.card)}
+        {spentWords(spent.on, spent.card, spent.n)}
       </p>
     </div>
   );
@@ -410,10 +475,10 @@ export function FireOut(props: { readonly picks: readonly NightCard[]; readonly 
  * The cards Keld could raise on a sheet over the page: each small, and beside them the one under the pointer (the first
  * until one is) at a card's size, as it is and as she would make it, with the words it will read. A press on a small card
  * picks it, which holds it there, and a press on its raise spends the night (`RaiseIt`); Back and Escape shut the sheet
- * with the night unspent. The page under it is inert.
+ * with the night unspent. The cards she can't raise stand after them, each with why. The page under it is inert.
  */
-function NightList(props: { readonly picks: readonly RaisedCard[]; readonly picked: number | null; readonly o: DelveObs; readonly room: Size; readonly send: Props["send"] }) {
-  const { picks, o, room } = props;
+function NightList(props: { readonly picks: readonly RaisedCard[]; readonly kept: readonly KeptCard[]; readonly picked: number | null; readonly o: DelveObs; readonly room: Size; readonly send: Props["send"] }) {
+  const { picks, kept, o, room } = props;
   const [over, setOver] = useState<ActionKey | null>(null);
   const faces = useRef<HTMLDivElement | null>(null);
   const backTip = useTip({ title: "Back", line: "The night is still yours to spend." });
@@ -423,7 +488,7 @@ function NightList(props: { readonly picks: readonly RaisedCard[]; readonly pick
   const uid = at.card.uid as unknown as number;
   const now = faceOf(at.card, uid, o.inner);
   const pane = paneWidth();
-  const cols = listCols(picks.length, room.w, pane);
+  const cols = listCols(picks.length + kept.length, room.w, pane);
   return (
     <div data-region="night-list" className="col" style={{ position: "absolute", inset: 0, zIndex: 2, alignItems: "center", justifyContent: "center", padding: PAD, boxSizing: "border-box", background: "color-mix(in srgb, var(--ground) 60%, transparent)" }}>
       <div className="col" style={{ alignItems: "center", gap: 18, padding: `18px ${LIST.pad}px`, background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke) solid var(--ink)", borderRadius: "var(--radius-card)" }}>
@@ -431,12 +496,15 @@ function NightList(props: { readonly picks: readonly RaisedCard[]; readonly pick
           {LIST_LINE}
         </h2>
         <div className="row" style={{ gap: LIST.between, flexWrap: "nowrap", alignItems: "center" }}>
-          <div data-zone="sit" style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, ${SMALL.w}px)`, columnGap: LIST.gap, rowGap: picks.some((p) => p.alike > 1) ? ALIKE_H + 6 : LIST.gap, padding: `8px 8px ${ALIKE_H + 4}px`, maxHeight: Math.max(SMALL.h + ALIKE_H + 12, room.h - 200), overflowY: "auto", overflowX: "hidden" }}>
+          <div data-zone="sit" style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, ${SMALL.w}px)`, columnGap: LIST.gap, rowGap: [...picks, ...kept].some((p) => p.alike > 1) ? ALIKE_H + 6 : LIST.gap, padding: `8px 8px ${ALIKE_H + 4}px`, maxHeight: Math.max(SMALL.h + ALIKE_H + 12, room.h - 200), overflowY: "auto", overflowX: "hidden" }}>
             {picks.map((p) => (
               <span key={p.key} onPointerEnter={() => setOver(p.key)} onFocus={() => setOver(p.key)} style={{ display: "block", borderRadius: "var(--radius-card)", outline: p === at ? "3px solid var(--hot)" : undefined, outlineOffset: 2 }}>
                 {/* The pane's faces are the picked card's once one is picked: another's words stand by itself. */}
                 <NightPick pick={p} picked={p === held} o={o} size={SMALL} send={props.send} {...(held === null || p === held ? { tipBy: () => faces.current } : {})} />
               </span>
+            ))}
+            {kept.map((k) => (
+              <NightKept key={`kept-${k.card.uid}`} kept={k} o={o} size={SMALL} />
             ))}
           </div>
           <div data-night-pane={String(uid)} className="col" style={{ width: pane, flex: "none", alignItems: "center", gap: 12 }}>

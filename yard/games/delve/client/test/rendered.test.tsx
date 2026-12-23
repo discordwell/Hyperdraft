@@ -1953,6 +1953,23 @@ describe("a wall standing in the first fight", () => {
 });
 
 describe("the reward after a fight that healed Wren", () => {
+  // 2026-12-23: on Hard a won fight gives back less in each act (content/index.ts `HARD_HEALS`).
+  it.each([["hard", 1, 12], ["hard", 2, 8], ["hard", 3, 6], ["regular", 1, 18], ["regular", 3, 18]] as const)("a fight won on %s in act %i gives back %i, and the reward says so", (difficulty, act, n) => {
+    const s = frame("encounter-delve_fight_4");
+    if (s.inner.screen.screen !== "encounter") throw new Error("no fight");
+    const enc = s.inner.screen.enc;
+    const hurt: DelveState = { ...s, inner: { ...s.inner, run: { ...s.inner.run, difficulty, act, hp: 30, day: 1 }, screen: { ...s.inner.screen, enc: { ...enc, enemies: enc.enemies.map((e) => ({ ...e, hp: 1 })) } } } };
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.setSettings({ speed: "instant" });
+    store.loadFixture(hurt);
+    for (const key of [store.obs()!.legal.find((l) => l.action.t === "lay" && (l.action as { readonly at: number }).at === 0)!.key, KEY.work]) {
+      expect(store.press(key)).toBeNull();
+      store.settleNow();
+    }
+    expect(store.obs()!.inner.run.hp).toBe(30 + n);
+    expect(renderStore(store)).toContain(`Each fight you win${difficulty === "hard" ? " in this act" : ""} gives back ${n} health, up to your full 70.`);
+  });
+
   // Looker-first-timer F10: the heal after each fight was said only in the screen reader's line; the reward said "You
   // won the fight.", and the top bar's health changed with no word.
   it("says the health she got back, and says nothing of it once the page moves on", () => {
@@ -1976,10 +1993,10 @@ describe("the reward after a fight that healed Wren", () => {
     // 2026-12-11, looker-screen 3).
     expect(tagsWith(page, { "data-healed": String(got) })).toHaveLength(1);
     // The rule with its number, not the sum over again (2026-12-22, a first player: +4, +12, +5, and nothing said why).
-    const heals = healAfterCase(game, s.inner.run);
-    expect(page).toContain(`aria-label="${html(healedWords(got, heals, o.inner.run.maxHp))}"`);
-    expect(healedWords(4, 12, 70)).toBe("Each fight you win gives back 12 health, up to your full 70.");
-    expect(healedWords(16, 12, 70)).toBe("Each fight you win gives back 12 health, up to your full 70. Your cards and keepsakes gave 4 more.");
+    const heals = { n: healAfterCase(game, s.inner.run), byAct: s.inner.run.difficulty === "hard" };
+    expect(page).toContain(`aria-label="${html(healedWords(got, o.inner.run.maxHp, heals))}"`);
+    expect(healedWords(4, 70, { n: 12, byAct: false })).toBe("Each fight you win gives back 12 health, up to your full 70.");
+    expect(healedWords(16, 70, { n: 12, byAct: false })).toBe("Each fight you win gives back 12 health, up to your full 70. Your cards and keepsakes gave 4 more.");
     // Taking the card leaves the reward: the run page says nothing of it.
     expect(store.press(o.legal.find((l) => l.key.startsWith("takeCard"))!.key)).toBeNull();
     store.settleNow();
@@ -2462,7 +2479,7 @@ describe("a foe's moves in order (ask T3-moves-order; LN53, LN67)", () => {
     const unread = enemies.find((e) => e.moves !== undefined && e.moves.next === undefined && e.intentHidden === true)!;
     expect(read, "a foe whose next move is read").toBeDefined();
     expect(unread, "a foe whose next move is in the dark").toBeDefined();
-    const line = (e: EnemyView) => foeWords(e.name, e.hp, e.maxHp, e.intent, e.intentHidden === true, e.justIn, e.moves).line;
+    const line = (e: EnemyView) => foeWords(e.name, e.hp, e.maxHp, e.intent, e.intentHidden === true, e.justIn, e.moves, "", e.enemy).line;
     const order = read.moves!.then.kind === "cycle" ? read.moves!.then.order : [];
     expect(line(read)).toContain(order.join(", then "));
     expect(line(read)).toContain(`Next is ${[...read.moves!.opener, ...order][read.moves!.next!]}.`);

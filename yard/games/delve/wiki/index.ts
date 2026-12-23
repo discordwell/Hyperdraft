@@ -42,6 +42,7 @@ import { kindId } from "../mechanics/course/kinds.ts";
 import { game } from "../content/index.ts";
 import { examples } from "../examples/index.ts";
 import { plainPay, plainPayWords } from "../mechanics/course/forge.ts";
+import { behindSays, holeIn, partWord } from "../mechanics/course/behind.ts";
 import { caseData, isNight, placeOf, snapsOf } from "../mechanics/course/data.ts";
 import { getsWords, priceWords } from "../mechanics/course/events.ts";
 import { DRAW_PER_FOUND } from "../mechanics/course/index.ts";
@@ -58,7 +59,7 @@ import { called } from "./called.ts";
 import { roomsOf } from "./foes.ts";
 import { turnsOf } from "./king.ts";
 import { READINGS } from "./readings.ts";
-import { STOPS, pct, said } from "./run.ts";
+import { FIGHT_HEALS, STOPS, pct, said } from "./run.ts";
 
 /** The rule sections by the player's words: the course's rules, and the noise's. */
 const SECTION_TITLES: Readonly<Record<string, string>> = { course: "The course", noise: "Noise" };
@@ -159,11 +160,13 @@ function fightParts(caseId: string): { readonly title: string; readonly lines: r
   // place comes in").
   const sends = (c as { readonly mech?: { readonly noise?: { readonly sends?: string } } }).mech?.noise?.sends;
   const pay = plainPay(game, caseId);
+  const hole = holeIn(game, c.id, COURSE);
   const woken = sends === undefined ? undefined : game.content.enemies[sends as keyof typeof game.content.enemies]?.name;
   const lines = [
     `${where}: the course opens with ${COURSE.lengths[at]} blocks. ${DARK[place]}`,
     seam.ore === 0 ? "The seam holds no ore." : `The seam opens with ${seam.ore} ${tierName(seam.metal)} ore.`,
     ...(pay === null ? [] : [`Won, it pays ${plainPayWords(pay)} beyond what was dug.`]),
+    ...(hole === null ? [] : [`On Hard a boarded hole is in the rock behind Wren here. ${behindSays(hole.from, hole.part)}`]),
     ...(woken === undefined ? [] : [`${WAKES_AT[at]} the dark hears you here, ${oneOf(woken)} wakes and comes in.`]),
   ];
   return [{ title: "The place and its seam", lines }];
@@ -212,8 +215,8 @@ const ownPrice = (rarity: "uncommon" | "rare"): number => {
   return ECO.cardPrice[rarity] + Math.floor((ECO.cardPrice[rarity] * (p !== undefined && "markup" in p ? p.markup : 0)) / 10000);
 };
 
-/** A run state at an act, for the event words (mechanics/course/events.ts), which read only the act: its ore's metal. */
-const atAct = (act: number): RunState => ({ act }) as unknown as RunState;
+/** A run state at an act, for the event words (mechanics/course/events.ts), which read only the act, for its ore's metal, and the deck: with no card in it, a card an event's keeper picks out is said by his rule. */
+const atAct = (act: number): RunState => ({ act, deck: {} }) as unknown as RunState;
 
 const listed = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 /** A figure of each act, in a list: "10 in Act 1, 35 in Act 2 and 50 in Act 3". */
@@ -303,7 +306,7 @@ function runParts(): OwnPart[] {
     {
       title: "After a fight",
       lines: [
-        `After a fight won you heal up to ${ECO.healAfterCase.regular} health (${ECO.healAfterCase.hard} on Hard), and the forge spends the ore you dug.`,
+        `After a fight won you heal up to ${FIGHT_HEALS}, and the forge spends the ore you dug.`,
         DIG_ON,
         `A fight pays ${gold(ECO.gold.normal)} gold, a Hard fight ${gold(ECO.gold.elite)} and a boss ${gold(ECO.gold.boss)}; the last boss pays none.`,
         `Then you take one of ${said(OFFER ?? 0)} cards, or skip them. After a fight each card is common, uncommon or rare at these odds: ${odds(ECO.offerOdds.normal)}. After a Hard fight: ${odds(ECO.offerOdds.elite)}. A boss offers rare cards only.${WALLS_COME === 1 ? "" : ` ${WALLS_COME === 2 ? "A wall comes twice" : `A wall comes ${said(WALLS_COME)} times`} as often as another card as rare as it is.`}`,
@@ -343,7 +346,7 @@ export const wikiData: PackWikiData = {
       // looker-first-timer F1: a fight's own later foes still come after the room is cleared.
       "Foes show what they will do before they act, unless the dark hides it. On Hard most foes hit harder and have more health; each foe's page says how much, and a hit it gives no number on Hard is the same there. Some fights bring more of their own foes on a later turn, or as soon as the room is cleared; each fight's page says when. Guard is this game's Block: it stops hits until your next turn starts.",
       // looker-first-timer F5: the heal after each fight.
-      `After a fight you heal up to ${ECO.healAfterCase.regular} health (${ECO.healAfterCase.hard} on Hard), and take a card from ${OFFER === undefined ? "those offered" : said(OFFER)} or skip it. Three acts, each ending in a boss. Lose all your health and the run is over.`,
+      `After a fight you heal up to ${FIGHT_HEALS}, and take a card from ${OFFER === undefined ? "those offered" : said(OFFER)} or skip it. Three acts, each ending in a boss. Lose all your health and the run is over.`,
       "Each act is a map of stops: Fights, Hard fights, Events, Rests, and the Trader, who trades cards with you and sells keepsakes for gold. Keepsakes are this game's relics.",
       // looker-first-timer F10: the statuses the first rewards name.
       "Cards put statuses on foes: Cracks, Undermined and Blinded. Each one's page says what it does.",
@@ -376,6 +379,11 @@ export const wikiData: PackWikiData = {
         title: "Guard, then walls",
         text: "A hit on Wren meets her Guard first, then her walls, the one nearest the foes first, then her health. A battering hit strikes walls twice as hard, and a hit that reaches passes them.",
         rules: rules("course.wall-flat", "course.guard-first"),
+      },
+      {
+        title: "From behind, on Hard",
+        text: `On Hard, most fights of Acts 2 and 3 have a boarded hole in the rock behind Wren. From turn ${COURSE.behindFrom[1]} ${partWord(COURSE.behindPart[1]!)} of each blow comes out of it, where no wall stands, and her Guard meets that part first. The plan over a foe's head shows both numbers. A boss's fight has no such hole, and each fight's page says whether it has one.`,
+        rules: rules("course.behind"),
       },
       {
         title: "Dig the seam, raise your cards",

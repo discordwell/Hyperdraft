@@ -13,7 +13,7 @@ import type { PublicModel } from "./model.ts";
 import { applyInPlace, outcomeKey, simIn, statusKey } from "./model.ts";
 import { canMake } from "./moves.ts";
 import { restKey } from "./rest-key.ts";
-import type { Plan, SearchCounter, SearchResult, T2Params } from "./turn-search.ts";
+import type { Plan, ScoredPayload, SearchCounter, SearchResult, T2Params } from "./turn-search.ts";
 import { resolvePending, searchTurn, topPayloads } from "./turn-search.ts";
 
 /**
@@ -26,8 +26,10 @@ export type Ahead = {
   readonly lines: number;
   /** Samples of what is hidden, the same ones for every line. */
   readonly samples: number;
-  /** Engine steps each search of the next turn may make. */
+  /** Engine steps each search of a turn played on may make. */
   readonly steps: number;
+  /** Turns each line is played on: its worth is read where the last of them ends, or where the fight does. One where not given. */
+  readonly turns?: number;
 };
 
 /** Plans of the search looked through for lines that differ, for each line wanted. */
@@ -78,12 +80,18 @@ function make(es: EncSim, moves: readonly Action[], counter: SearchCounter): voi
 /**
  * The other ends of the best line, for a game whose turn is decided as it ends: a row of cards laid, an order for each
  * helper. The search keeps the best end of each line alone, so where a turn is one end and no play it finds one line.
+ * `sizes`: the best end of each size, best first. The leaf ranks a full row above a short one nearly always, so among the
+ * best `most` alone no turn that keeps its cards for the next one was ever played on (2026-12-23, Delve!: at a door of The
+ * Keystone the full row lost 32 health of 70 and an empty one none).
  */
-function otherEnds(game: Game, sample: GameState, best: Plan, params: T2Params, most: number, counter: SearchCounter): Plan[] {
-  if (best.chance || best.end === null || payloadsOf(game).search.grow === undefined) return [];
+function otherEnds(game: Game, sample: GameState, best: Plan, params: T2Params, most: number, counter: SearchCounter): { sizes: Plan[]; top: Plan[] } {
+  if (best.chance || best.end === null || payloadsOf(game).search.grow === undefined) return { sizes: [], top: [] };
   const es = simIn(game, cloneState(sample));
   make(es, best.plays, counter);
-  return topPayloads(game, es.state, params.weights, counter, most, params.beam).map(({ payload, value }) => ({ plays: best.plays, end: payload, value, chance: false, kind: "" }));
+  const ends = topPayloads(game, es.state, params.weights, counter, Number.POSITIVE_INFINITY, params.beam);
+  const seen = new Set<number>();
+  const line = ({ payload, value }: ScoredPayload): Plan => ({ plays: best.plays, end: payload, value, chance: false, kind: "" });
+  return { sizes: ends.filter(({ size }) => !seen.has(size) && seen.add(size)).map(line), top: ends.slice(0, most).map(line) };
 }
 
 /**
@@ -119,8 +127,8 @@ export function linesThatDiffer(game: Game, sample: GameState, plans: readonly P
   return [...kept.values(), ...more.values()].slice(0, most);
 }
 
-/** What the next turn comes to after `plan` on this sample (mutated): where it ends, or where the fight does. */
-export function nextTurn(game: Game, state: GameState, plan: Plan, turn: number, small: T2Params, counter: SearchCounter): number {
+/** What the next `turns` turns come to after `plan` on this sample (mutated): where the last ends, or where the fight does. */
+export function nextTurn(game: Game, state: GameState, plan: Plan, turn: number, small: T2Params, counter: SearchCounter, turns = 1): number {
   const es = simIn(game, state);
   const search = (): Plan => {
     const own: SearchCounter = { steps: 0, cap: small.maxSteps! };
@@ -129,16 +137,16 @@ export function nextTurn(game: Game, state: GameState, plan: Plan, turn: number,
     return best;
   };
   play(es, plan, counter);
-  // A line that stops at a draw, or that this sample stops, has its turn played to the end by the small search.
-  for (let i = 0; i < GOES_ON && es.enc.outcome === null && es.enc.turn === turn; i++) if (!play(es, search(), counter)) break;
+  // A line that stops at a draw, or that this sample stops, has its turn played to the end by the small search, and so has each turn before the last.
+  for (let t = turn; t < turn + turns; t++) for (let i = 0; i < GOES_ON && es.enc.outcome === null && es.enc.turn === t; i++) if (!play(es, search(), counter)) break;
   return es.enc.outcome === null ? search().value : evaluate(es, small.weights);
 }
 
 /** The lines of `result`, found on `sample`, that are worth playing on: at most `most`, the search's own best first. */
 export function linesToSeeOn(game: Game, sample: GameState, result: SearchResult, params: T2Params, most: number, counter: SearchCounter): Plan[] {
   const [first, ...others] = result.plans as [Plan, ...Plan[]];
-  const ends = otherEnds(game, sample, first, params, most * LOOKED, counter);
-  return linesThatDiffer(game, sample, [first, ...(ends.length === 0 ? others : [...others, ...ends].sort((a, b) => b.value - a.value))], most, counter);
+  const { sizes, top } = otherEnds(game, sample, first, params, most * LOOKED, counter);
+  return linesThatDiffer(game, sample, [first, ...sizes, ...(top.length === 0 ? others : [...others, ...top].sort((a, b) => b.value - a.value))], most, counter);
 }
 
 /** Which row of `values` (a line's next turns, one for each sample) is best: the first, or the one that gains most over it, sample by sample, `sure` standard errors taken off its mean gain. */
@@ -160,16 +168,23 @@ export function smallSearch(params: T2Params, steps: number): T2Params {
   return { ...params, beam: wide(params.beam, 4), maxNodes: wide(params.maxNodes, 24), chanceSamples: 0, habitSamples: 0, maxSteps: steps };
 }
 
+/** Whether the turn a plan ends wins the fight, on `sample`. */
+function winsNow(game: Game, sample: GameState, plan: Plan, counter: SearchCounter): boolean {
+  const es = simIn(game, cloneState(sample));
+  play(es, plan, counter);
+  return es.enc.outcome === "victory";
+}
+
 /** The plan to play of those `result` found on `model.sample(0)`: the one whose next turn ends best, over `ahead.samples`. */
 export function lookOn(game: Game, model: PublicModel, result: SearchResult, params: T2Params, ahead: Ahead, counter: SearchCounter): Plan {
   const first = result.plans[0]!;
-  // A line that ends the fight now is played, not looked past.
-  if (first.end === null && !first.chance) return first;
   const sample = model.sample(0);
+  // A line that wins the fight now is played, not looked past, whether a play wins it or the turn's end does.
+  if (!first.chance && (first.end === null || winsNow(game, sample, first, counter))) return first;
   const lines = linesToSeeOn(game, sample, result, params, ahead.lines, counter);
   if (lines.length < 2) return first;
   const { turn } = simIn(game, sample).enc;
   const small = smallSearch(params, ahead.steps);
   const samples = Array.from({ length: ahead.samples }, (_, k) => k + 1);
-  return lines[bestRow(lines.map((line) => samples.map((k) => nextTurn(game, model.sample(k), line, turn, small, counter))))]!;
+  return lines[bestRow(lines.map((line) => samples.map((k) => nextTurn(game, model.sample(k), line, turn, small, counter, ahead.turns))))]!;
 }

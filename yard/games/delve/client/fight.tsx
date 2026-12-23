@@ -13,7 +13,7 @@
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
-import type { CardFaceView, EnemyView, IntentView, MovesView, Observation } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, EnemyId, EnemyView, IntentView, MovesView, Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, FigureId, Rect, StatusChip as StatusChipModel, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
@@ -411,6 +411,11 @@ function MarkView(props: { readonly mark: Mark; readonly u: number; readonly nam
     <span {...tip} role="img" aria-label={`${k.tip.title}. ${k.tip.line}`} data-mark={k.glyph} className="display" style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", padding: `0 ${2 * u}px`, lineHeight: 1, color: "var(--on-plate)" }}>
       <span style={{ display: "inline-flex", alignItems: "center", gap: 2 * u, minHeight: 26 * u, fontSize: 18 * u }}>
         <Glyph name={k.glyph} size={Math.max(12, 20 * u)} />
+        {(k.does ?? []).map((g) => (
+          <span key={g} data-does={g} style={{ display: "inline-flex" }}>
+            <Glyph name={g} size={Math.max(12, 20 * u)} />
+          </span>
+        ))}
         {k.n !== null && <span>{k.n}</span>}
       </span>
       {labels && (
@@ -422,10 +427,18 @@ function MarkView(props: { readonly mark: Mark; readonly u: number; readonly nam
   );
 }
 
-/** A foe's status line's items, as `FoeLine` draws them: its statuses, its marks, the "…" of the signs `folded` away, and what the row leaves of it, last. */
+/** The order a foe's line stands in: its statuses, then its marks; Ravenous, which only the caves' dark gives, right after the dark's own sign (2026-12-23). */
+function lineOrder(statuses: readonly StatusChipModel[], marks: readonly Mark[]): readonly ({ readonly chip: StatusChipModel } | { readonly mark: Mark })[] {
+  const dark = marks.findIndex((k) => k.glyph === "dark");
+  const from = (c: StatusChipModel): boolean => dark >= 0 && c.glyph === "ravenous";
+  const chips = (own: boolean) => statuses.filter((c) => from(c) === own).map((chip) => ({ chip }));
+  return [...chips(false), ...marks.slice(0, dark + 1).map((mark) => ({ mark })), ...chips(true), ...marks.slice(dark + 1).map((mark) => ({ mark }))];
+}
+
+/** A foe's status line's items, as `FoeLine` draws them: its statuses and its marks (`lineOrder`), the "…" of the signs `folded` away, and what the row leaves of it, last. */
 export function foeLineItems(statuses: readonly StatusChipModel[], marks: readonly Mark[], after: After | null, names: boolean, named: (glyph: GlyphName) => boolean = () => true, folded = false): LineItem[] {
   const tag = [...(folded ? [FOLD_ITEM] : []), ...(after === null ? [] : [chipItem(afterDigits(after))])];
-  return [...statuses.map((c) => chipItem(digitsOf(c.n), names ? glyphTitle(c.glyph) : "")), ...marks.map((k) => markItem(digitsOf(k.n), names && named(k.glyph) ? markName(k.glyph) : "")), ...tag];
+  return [...lineOrder(statuses, marks).map((x) => ("chip" in x ? chipItem(digitsOf(x.chip.n), names ? glyphTitle(x.chip.glyph) : "") : markItem(digitsOf(x.mark.n), names && named(x.mark.glyph) ? markName(x.mark.glyph) : "", x.mark.does?.length))), ...tag];
 }
 
 /** The least scale a foe's line is read at: its numbers over 12 px, its signs 14. */
@@ -537,12 +550,9 @@ function FoeLine(props: { readonly figure: FigureId; readonly statuses: readonly
   const headName = props.head?.row?.joined !== true && (over === null || headNamed(labels, props.statuses.length + props.marks.length, rowH, LINE_GAP, HEAD_OVER_LINE, over.y + over.h - headFootLeast(true)));
   const items = (
     <span data-line-items={props.figure} style={{ display: "contents", pointerEvents: phone ? "none" : "auto" }}>
-      {props.statuses.map((c) => (
-        <StatusChip key={`status-${c.glyph}`} figure={props.figure} chip={c} u={u} />
-      ))}
-      {props.marks.map((k) => (
-        <MarkView key={`mark-${k.glyph}`} mark={k} u={u} named={props.named(k.glyph)} />
-      ))}
+      {lineOrder(props.statuses, props.marks).map((x) =>
+        "chip" in x ? <StatusChip key={`status-${x.chip.glyph}`} figure={props.figure} chip={x.chip} u={u} /> : <MarkView key={`mark-${x.mark.glyph}`} mark={x.mark} u={u} named={props.named(x.mark.glyph)} />,
+      )}
       {folded.length > 0 && <FoldedSigns marks={folded} u={u} />}
       {props.after !== null && <AfterTag figure={props.figure} after={props.after} u={u} won={props.won} justIn={props.justIn} />}
     </span>
@@ -604,8 +614,8 @@ function HoleTip(props: { readonly stage: Rect; readonly hero: { readonly feet: 
  * moves in order where the game shows them, the next one named while it can be read (`movesLine`; ask T3-moves-order).
  * Its plate says the same (table.tsx `foeSaid`, the plate's `tip`; LN158).
  */
-export function foeWords(name: string, hp: number, maxHp: number, intent: IntentView | null, hidden: boolean, justIn = false, moves?: MovesView, asks = ""): TipWords {
-  return foeSaid(name, hp, maxHp, intent, hidden, justIn, moves, asks);
+export function foeWords(name: string, hp: number, maxHp: number, intent: IntentView | null, hidden: boolean, justIn = false, moves?: MovesView, asks = "", enemy?: EnemyId): TipWords {
+  return foeSaid(name, hp, maxHp, intent, hidden, justIn, moves, asks, enemy);
 }
 
 /** A figure's box on the stage: its height up from its feet, as wide as its picture stands. */
@@ -670,10 +680,12 @@ function Told(props: { readonly t: Waiting; readonly p: { readonly x: number; re
       <Chip glyph="arrive" {...(t.from === "cleared" ? { lead: <span style={{ fontSize: "0.85em", marginRight: 2 }}>then</span> } : {})} n={t.hp} field={valueField.hp(t.id)} tip={toldWords(t, props.line)} u={0.8} {...(names ? { style: NAMED_ON_STAGE } : {})} />
       {/* As a foe standing shows it (ADDENDUM 10 item 4). */}
       {came !== null && came.struck > 0 && <AfterTag figure={t.id} after={{ hp: came.hp, block: came.block, down: came.down, ...(came.flees === true ? { flees: true as const } : {}), lost: false, hit: null, back: [] }} won={false} justIn />}
-      {props.held && (
+      {(t.from !== "cleared" || props.held) && (
         // Over the health and not beside it: the rim is the screen's edge on a phone, and cut the number off (2026-12-22).
-        <div data-held-back={t.id} style={{ position: "absolute", left: "50%", bottom: "100%", transform: "translateX(-50%)", marginBottom: 2, whiteSpace: "nowrap" }}>
-          <Chip glyph="waits" lead={<span aria-hidden="true">+</span>} n={1} tip={toldWords(t, props.line)} u={0.7} {...(names ? { style: NAMED_ON_STAGE } : {})} />
+        // 2026-12-23, as asked: the one on its way has "the count of turns", since the one asleep in the rock may have the same health.
+        <div {...(props.held ? { "data-held-back": t.id } : {})} style={{ position: "absolute", left: "50%", bottom: "100%", transform: "translateX(-50%)", marginBottom: 2, display: "flex", gap: 2, whiteSpace: "nowrap" }}>
+          {t.from !== "cleared" && <span data-turns={Math.max(1, t.turns)} aria-hidden="true" className="display" style={{ padding: "1px 5px", borderRadius: 4, fontSize: 13, lineHeight: 1.15, background: "var(--game-ink-coal)", color: "var(--paper)" }}>{t.turns <= 1 ? "1 turn" : `${t.turns} turns`}</span>}
+          {props.held && <Chip glyph="waits" lead={<span aria-hidden="true">+</span>} n={1} tip={toldWords(t, props.line)} u={0.7} {...(names ? { style: NAMED_ON_STAGE } : {})} />}
         </div>
       )}
     </div>
@@ -1350,7 +1362,7 @@ export function Fight(props: Props) {
   const marksAll = foes.map((e) => {
     const uid = e.uid as unknown as number;
     const next = afters.get(uid) ?? null;
-    return { uid, marks: marksOf(course?.foes.find((x) => x.uid === uid), place, after === null ? null : { laid: lights, lost: next?.lost === true }, hat, { moves: reachingMoves(o.inner, e.enemy), held }, ring).concat(closingMark(noise, uid)) };
+    return { uid, marks: marksOf(course?.foes.find((x) => x.uid === uid), place, after === null ? null : { laid: lights, lost: next?.lost === true }, hat, { moves: reachingMoves(o.inner, e.enemy), held }, ring, e.intentHidden !== true).concat(closingMark(noise, uid)) };
   });
   const named = namedFirst(marksAll);
   /** Its question, then what it has of hers now. */
@@ -1420,7 +1432,7 @@ export function Fight(props: Props) {
         const sign = tagOf(signed);
         const told = signsListed(signed, signNames);
         const called = foeNameIn(m, e);
-        const said = foeWords(called, plate.hp, plate.maxHp, readNow(e).intent, e.intentHidden === true, e.justIn, readNow(e).moves, asksOf(uid));
+        const said = foeWords(called, plate.hp, plate.maxHp, readNow(e).intent, e.intentHidden === true, e.justIn, readNow(e).moves, asksOf(uid), e.enemy);
         // What a desk's plate has no readable room for is listed in its figure's hover (2026-12-22). A phone's line leaves
         // out the sign its foe's move wears over it: a rock of Bluesilver's five covered the rock (2026-12-23).
         const lined = phone === null ? foeLineHeld(plate.statuses, marks, foeAfter, statusLine(f.plate), names, (g) => named.get(g) === uid) : { shown: marks.filter((k) => k.glyph !== "reach" || plate.intent?.chips.some((c) => c.glyph === "reach") !== true), folded: [] };

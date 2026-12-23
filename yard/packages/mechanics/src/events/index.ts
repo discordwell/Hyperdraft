@@ -16,8 +16,8 @@ export type EventDef = {
   /** Small letters and dashes. */
   readonly id: string;
   readonly name: string;
-  /** What stands there, in a sentence or two. */
-  readonly says: string;
+  /** What lies there that the picture, the name and the buttons do not say, in a sentence. Absent where they say it all. */
+  readonly says?: string;
   readonly choices: readonly EventChoice[];
   /** The words on the way out, which costs nothing. */
   readonly leave: string;

@@ -127,6 +127,7 @@ def test_a_refusal_by_scryfall_is_not_a_card_without_a_picture(tmp_path, monkeyp
     monkeypatch.setattr(scryfall, "_GAP_S", 0.0)
     monkeypatch.setattr(scryfall, "_missed", {})
     monkeypatch.setattr(scryfall, "_rest_until", 0.0)
+    monkeypatch.setattr(scryfall, "PINNED", {"cards": {}, "tokens": {}})
     scryfall._addresses.cache_clear()
     assert scryfall.find("art", "Shock", tmp_path) is None
     assert scryfall.find("art", "Opt", tmp_path) is None
@@ -135,3 +136,19 @@ def test_a_refusal_by_scryfall_is_not_a_card_without_a_picture(tmp_path, monkeyp
     monkeypatch.setattr(scryfall, "_rest_until", 0.0)
     assert scryfall.find("art", "Shock", tmp_path) is not None
     scryfall._addresses.cache_clear()
+
+
+def test_the_drafts_pictures_are_fetched_ahead_only_where_they_are_kept(tmp_path, monkeypatch):
+    asked = []
+    monkeypatch.setattr(pictures, "ROOT", tmp_path)
+    monkeypatch.setattr(pictures, "MADE", tmp_path / "made")
+    monkeypatch.setattr(pictures, "_cube_printings", lambda: frozenset(["0" * 36, "1" * 36]))
+    monkeypatch.setattr(pictures.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(scryfall, "_get", lambda address: asked.append(address) or b"picture")
+    monkeypatch.delenv("HYPERDRAFT_PICTURES_AHEAD", raising=False)
+    pictures.ahead()
+    assert asked == []
+    monkeypatch.setenv("HYPERDRAFT_PICTURES_AHEAD", "1")
+    pictures.ahead()
+    pictures.ahead()
+    assert len(asked) == 4, "two cards, the painting and the whole card of each, and nothing a second time"

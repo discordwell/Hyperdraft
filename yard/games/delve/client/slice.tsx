@@ -141,7 +141,9 @@ export function nightOf(step: Pick<Committed<Shape>, "before" | "after" | "actio
   const is = card(step.after);
   const tiles = forgeTiles(step.before, step.before.legal).length;
   if (on === "sit" && is !== undefined) return { on, tiles, uid: is.uid as unknown as number, tier: is.tier };
-  return on === "burn" && was !== undefined ? { on, tiles, card: was } : null;
+  if (on !== "burn" || was === undefined) return null;
+  const copies = (o: Committed<Shape>["before"]) => o.inner.run.deck.filter((c) => c.card === was.card && c.tier === was.tier).length;
+  return { on, tiles, card: was, n: copies(step.before) - copies(step.after) };
 }
 
 /** What a step gave to keep at an event, dug or chosen at, at the trader's, or on a night up with Keld (`night`); null for any other step. */
@@ -175,7 +177,7 @@ export function removedBy(step: Pick<Committed<Shape>, "before" | "action">): Ca
  */
 export const cancel = (l: Local): Local | null => {
   if ((l.peek ?? null) !== null) return { ...l, peek: null };
-  if (l.removing === true) return { ...l, removing: false };
+  if (l.removing === true) return { ...l, removing: false, removes: null };
   if ((l.picked ?? null) !== null) return { ...l, picked: null, refused: null };
   if ((l.night ?? null) !== null) return { ...l, night: null, nightPick: null };
   return l.aim === null ? null : { ...l, aim: null };
@@ -203,6 +205,7 @@ export const slice: Slice<Shape> = {
     credits: i.local.credits ?? false,
     removed: i.local.removed ?? null,
     removing: i.local.removing ?? false,
+    removes: i.local.removes ?? null,
     more: i.local.more ?? [],
     given: i.local.given ?? null,
     picked: i.local.picked ?? null,
@@ -222,7 +225,7 @@ export const slice: Slice<Shape> = {
       case "credits":
         return { ...local, credits: true };
       case "removing":
-        return { ...local, removing: msg.open };
+        return { ...local, removing: msg.open, removes: msg.open ? (msg.card ?? null) : null };
       case "picked":
         return { ...local, picked: msg.pick, refused: null };
       case "refused":
@@ -285,6 +288,7 @@ export const slice: Slice<Shape> = {
       credits: false,
       removed: removedBy(step),
       removing: false,
+      removes: null,
       ...handOpened(step, local),
       given: givenBy(step, night),
       picked: null,

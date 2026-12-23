@@ -2,7 +2,7 @@
 // Unit: run layer (U5).
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { CaseDef, EnemyDef } from "../../src/index.ts";
+import type { CaseDef, EnemyDef, RelicDef, RelicId } from "../../src/index.ts";
 import { actionId, cardId, enemyId, relicId, seed } from "../../src/ids.ts";
 import { effectiveCase, enemyMaxHp, symbolsWay, healAfterCase, healBetweenActs, leadLifespan } from "../../src/run/difficulty.ts";
 import { hasFlag, setFlag } from "../../src/run/flags.ts";
@@ -61,6 +61,15 @@ describe("Hard (rules 131-137)", () => {
     expect([healBetweenActs(game, regular, into), healBetweenActs(game, hard, into)]).toEqual([19, 0]);
   });
 
+  it("an act that states its own heal after a fight gives that back, and every other act the economy's", () => {
+    const more: RelicDef = { id: relicId("more"), name: "More", rarity: "common", passives: { triggers: [], statics: [{ mod: "economy", field: "healAfterCase", delta: 2 }] } };
+    const own = world({ cases, relics: [more], acts: [mkAct(), { ...mkAct({ act: 2 }), healAfterCase: { regular: 4, hard: 1 } }, mkAct({ act: 3 })] });
+    const healed = (difficulty: "regular" | "hard", relics: RelicId[] = []) => ([1, 2, 3] as const).map((act) => healAfterCase(own, { ...runAt(difficulty, act), relics }));
+    expect([healed("regular"), healed("hard")]).toEqual([[5, 4, 5], [3, 1, 3]]);
+    // What a relic adds counts from the act's own number.
+    expect(healed("hard", [more.id])).toEqual([5, 3, 5]);
+  });
+
   it("rule 135: on Hard the starting deck holds Hangover", () => {
     const deck = (d: "regular" | "hard") => Object.values(initialRun(game, { seed: seed(1), difficulty: d }).deck).map((c) => `${c.uid}:${c.card}:${c.lifetime}`);
     expect(deck("regular")).toEqual(["1:jab:run", "2:jab:run", "3:duck:run"]);
@@ -98,6 +107,10 @@ describe("Hard (rules 131-137)", () => {
     const hp = (d: "regular" | "hard", role: "elite" | "boss" | "minion", base: number) => enemyMaxHp(game, runAt(d), { ...enemy(base), role });
     // Rule 137 names the enemies, so a minion in an elite's case keeps its HP (the wiki engineer's finding).
     expect([hp("hard", "elite", 56), hp("hard", "boss", 100), hp("hard", "minion", 14), hp("regular", "elite", 56)]).toEqual([62, 110, 14, 56]);
+    // Regression (2026-12-23): a game cut the health of a hard fight of three ordinary foes twice, and nothing changed.
+    const inElite = (role: "elite" | "minion", everybody: boolean) =>
+      enemyMaxHp(game, runAt("regular"), { ...enemy(100), role }, { tier: "elite", beats: [], grows: { days: [1, 1], healthBps: [8000, 8000], ...(everybody ? { everybody: true } : {}) } });
+    expect([inElite("elite", false), inElite("minion", false), inElite("elite", true), inElite("minion", true)]).toEqual([80, 100, 80, 80]);
   });
 });
 
