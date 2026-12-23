@@ -37,7 +37,8 @@ export const FITTINGS = {
     rules: [{ do: "on", hears: "fight", then: [{ do: "throw", n: 1, to: "hand" }] }, { do: "while", what: "playCinders", n: 4 }, { do: "while", what: "softCinders", n: 1 }],
     says: "Start each fight with a Cinder in your hand. You can play Cinders for free. Each deals {playCinders} damage. One you still hold as your turn ends burns you for only {softCinders}.",
   },
-  coal_scuttle: { name: "Coal Scuttle", rarity: "common", rules: [{ do: "on", hears: "fight", then: [{ do: "heat", n: 4 }, { do: "hit", n: 4, to: "all" }] }], says: "Start each fight with {heat} Heat, and deal {hit} damage to every foe." },
+  // What she does not burn, she throws: late in a run more energy is left over than the lever and the hand can take.
+  coal_scuttle: { name: "Coal Scuttle", rarity: "common", rules: [{ do: "on", hears: "turnEnd", then: [{ do: "hit", n: 3, per: "energy", to: "all" }] }], says: "As your turn ends, each energy you have left deals {hit} damage to every foe." },
   loose_screw: { name: "Loose Screw", rarity: "common", rules: [{ do: "on", hears: "repeat", then: [{ do: "hit", n: 1, to: "all" }] }], says: "Whenever a carriage repeats, every foe takes {hit} damage." },
   dinner_triangle: { name: "Dinner Triangle", rarity: "common", rules: [{ do: "on", hears: "fight", then: [{ do: "next", what: "draw", n: 3 }] }], says: "Draw {next} more cards on your first turn." },
   fire_bucket: { name: "Fire Bucket", rarity: "common", rules: [{ do: "on", hears: "fight", then: [{ do: "rattle", n: 1, to: "all" }] }, { do: "while", what: "spareFires", n: 2 }] },
