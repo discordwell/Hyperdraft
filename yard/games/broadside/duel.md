@@ -174,7 +174,7 @@ Counted in 238 matches of the strong player, decks by lot, every captain (23 Dec
 | Side Plates, Deck Guard | deny: small hits, a boarded bay | 0.3, -0.1 |
 | Bulkheads | denies: whatever a turn brings past 5 hull | 0 (88 pairs, 0.5 either way) |
 | Long Tanks | saves the way home | 0.2 |
-| Bow Thrusters, Throttle | give a move for orders | not counted |
+| Bow Thrusters, Throttle | give a move, once a fight for an order and once a turn for none | not counted |
 
 What it says:
 
