@@ -23,7 +23,7 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
     case "stone":
       return `${foe} leaves a stone on ${at}.`;
     case "breaks":
-      return "card" in on ? `${at} is spent on the stone and does not fire.` : `The stone on ${at} breaks.`;
+      return "card" in on ? `${at} is spent on the stone and does not activate.` : `The stone on ${at} breaks.`;
     case "lamp":
       return `${foe}'s lamp moves to ${at}.`;
     case "spear":
@@ -33,7 +33,7 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
     case "snaps":
       return s.n === 0 ? `${foe} snaps back at ${at}. Your Guard takes it.` : `${foe} snaps back at ${at}, and ${n} gets past your Guard.`;
     case "pick":
-      return `${foe}'s pick fires on ${at}${for_}.`;
+      return `${foe}'s pick activates on ${at}${for_}.`;
     case "stops":
       return `${foe} stops ${at}.`;
     case "ring":
@@ -87,7 +87,7 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
     case "comes":
       return `${foe} comes to ${at}.`;
     case "steps":
-      return `${s.by === undefined ? "" : `${thing(s.by)} breaks a notch. `}${foe} steps onto ${at}: nothing there fires until he is felled.`;
+      return `${s.by === undefined ? "" : `${thing(s.by)} breaks a notch. `}${foe} steps onto ${at}: nothing there activates until he is felled.`;
     // 2026-12-23, as asked, of The King's staff: "A loss she did not see coming is the one thing this must never be."
     case "sets":
       return `${foe}'s staff cracks ${at}. His next blow comes up through it, harder than the last, unless something stands there.`;

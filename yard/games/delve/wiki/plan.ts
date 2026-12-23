@@ -89,7 +89,7 @@ function actSays(act: number): readonly Hidden[] {
 // ---- what a page of cards names ----------------------------------------------------------------------------------------
 
 /** What a deck is made of, as a card's words name it: the words a reader finds the cards by on this page. */
-const MADE_OF = { "a wall": /\bwalls?\b/i, "an edge": /\bedges?\b/i, Cracks: /\bCracks\b/, "a light": /\b(?:lights?|lit)\b/, "a Cairn": /\bCairns?\b/, "digging or ore": /\b(?:digs?|ore)\b/ } as const;
+const MADE_OF = { "a wall": /\bwalls?\b/i, "a tool": /\btools?\b/i, Cracks: /\bCracks\b/, "a light": /\b(?:lights?|lit)\b/, "a Cairn": /\bCairns?\b/, "digging or ore": /\b(?:digs?|ore)\b/ } as const;
 export type MadeOf = keyof typeof MADE_OF;
 export const NAMES = Object.keys(MADE_OF) as MadeOf[];
 /** Whether a card's words name it, at stone, as a card is found in Act 1. */
@@ -135,11 +135,11 @@ export const own: OwnPlan = {
       gives: [
         pageLine("normal"),
         seams("normal"),
-        `Between stops the forge raises a card one tier for ${joined(t.seamMetal.map((m) => `${forgePrice(t, m)} ${tierName(m)}`)).replace(" and ", " or ")} ore, no higher than the ore's own metal, and as often as you can pay.`,
+        `Between stops the forge raises a card one level for ${joined(t.seamMetal.map((m) => `${forgePrice(t, m)} ${tierName(m)}`)).replace(" and ", " or ")} ore, no higher than the ore's own metal, and as often as you can pay.`,
       ],
     },
     vein: { gives: [pageLine("elite"), seams("elite")] },
-    bunk: { gives: [`A night at the forge raises it one tier, no higher than ${inActs((act) => tierName(metal(act)))}.`] },
+    bunk: { gives: [`A night at the forge raises it one level, no higher than ${inActs((act) => tierName(metal(act)))}.`] },
     // Drawn evenly from the act's own that the run has not met and can do something at (mechanics/course/events.ts `drawable`).
     bench: {
       gives: ["None comes twice in a run, and none comes that you could do nothing at."],

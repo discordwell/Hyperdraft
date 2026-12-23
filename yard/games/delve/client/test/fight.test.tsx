@@ -20,7 +20,7 @@ import { forecast } from "../../mechanics/course/forecast.ts";
 import type { CourseOp, TodayOp } from "../../mechanics/types.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { cardData, cardWidth } from "../../mechanics/course/data.ts";
-import { courseText } from "../../mechanics/course/words.ts";
+import { courseText, faceWords } from "../../mechanics/course/words.ts";
 import { temperStep, temperTiers } from "../../mechanics/course/standing.ts";
 import { rise } from "../../mechanics/course/ops/counts.ts";
 import { magnitudeAt, sizeAt } from "../../mechanics/course/tiers.ts";
@@ -32,7 +32,7 @@ import type { CourseTurn, DelveEvent, DelveObs, DelveState, Model, NoiseView, Sh
 import { CONTROL, DROP, HERO, KEY, foeFigure } from "../shape.tsx";
 import { TOLD_CHIP_H as PHONE_TOLD_H, TOLD_LINE_H } from "../phone/fight.tsx";
 import { pinnedOf } from "../skin.tsx";
-import { COURSE_SPAN, HAND_STRIP, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, LINE_U, chipNamePx, headOf, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, faceFor, faceLine, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextInDark, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, metByWalls, reachingMoves, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf, HAND_LEAST } from "../table.tsx";
+import { COURSE_SPAN, HAND_STRIP, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, LINE_U, chipNamePx, headOf, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextInDark, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, metByWalls, reachingMoves, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf, HAND_LEAST } from "../table.tsx";
 import { engine } from "../engine.tsx";
 import type { Refusal } from "../fight.tsx";
 import type { LineSign } from "../fight.tsx";
@@ -112,31 +112,6 @@ describe("the fight's layout", () => {
       expect([undo.x - work.x - work.w, undo.y + undo.h / 2], name).toEqual([10, work.y + work.h / 2]);
     }
   });
-
-  // Regression (G2 r2, LN191; looker-screen 1, 3 and 4): with Names on at 1024 by 768 and 1280 by 720 a hand card was
-  // 96 px, so its marks' names took two to four lines and its picture gave them its height (Mattock, Hone, Cairn and
-  // Sledge a strip; Drive Home, Temper and Raise the Fold none), and a face at the edge of the shell's last two picture
-  // steps blanked the page. With Names on every hand card is laid out at its widest, the size the window then only scales.
-  for (const { name, box } of boxes)
-    it(`lays out every hand card at its widest with Names on, and holds 8 blocks, Work and 10 cards inside ${name}`, () => {
-      const { w, h } = box.size;
-      const l = fightLayout(box, [1, 2, 3], 2, 8, 8, {}, 0, 3, true);
-      expect(l.card).toEqual({ w: HAND_WIDEST, h: Math.round(HAND_WIDEST * 1.4) });
-      const hand = handSlots(l, Array<number>(10).fill(1)).map((r) => ({ ...r, x: r.x + l.hand.x, y: r.y + l.hand.y }));
-      const parts: [string, Rect][] = [...Array.from({ length: 8 }, (_, at): [string, Rect] => [`block ${at + 1}`, cellAt(l.course, at)]), ["work", l.work], ...l.figures.map((f): [string, Rect] => [`plate of ${f.id}`, f.plate]), ["hand", l.hand], ["undo", l.undo]];
-      for (const [what, r] of [...parts, ...hand.map((r, i): [string, Rect] => [`card ${i + 1}`, r])]) expect(inside(r, w, h), `${what} inside ${w}x${h}`).toBe(true);
-      for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) expect(meet(parts[i]![1], parts[j]![1]), `${parts[i]![0]} and ${parts[j]![0]} overlap`).toBe(false);
-      // Names off keeps the size the window gives.
-      expect(fightLayout(box, [1, 2, 3], 2, 8).card.w).toBe(h >= 900 ? HAND_WIDEST : Math.round(96 + ((HAND_WIDEST - 96) * Math.max(0, h - 768)) / 132));
-      // A crowded hand is laid out no wider than keeps a glyph's name at the text floor once scaled to its slot (pnpm
-      // gfx:input's names spec on hall-8 at 1024 by 768: ten cards of 80 px laid out at 112 drew names at 7.85 px).
-      const floor = LIMITS["screen.text-floor"].value[SIZE_GRID.findIndex(([gw, gh]) => `${gw}x${gh}` === name)]!;
-      for (let n = 1; n <= 10; n++)
-        for (const slot of handSlots(l, Array<number>(n).fill(1))) {
-          const full = handFull(slot, true);
-          expect(NAME_PX * (slot.w / full.w) * box.scale, `${n} cards`).toBeGreaterThanOrEqual(floor - 0.01);
-        }
-    });
 
   // T7 integrator, 2026-12-09: every foe stood at a person's height whatever its figure, so the Fell's two wolves (each
   // twice as wide as tall) overlapped by most of a wolf at every size and read as one beast. A foe's drawn width now
@@ -263,10 +238,10 @@ describe("the forecast over each block", () => {
   it("names the tier its number shows, and says when every fire is at it", () => {
     // T7 r3 fixer, 2026-12-09 (looker-first-timer F8): by the number the mark shows, the metal after it, and what a tier
     // does; the metal's name alone came before the game had shown its ladder.
-    const more = " The higher the tier, the bigger its numbers.";
-    expect(fireWords({ tier: 2, times: 1, uid: 1, first: 2 })).toEqual({ title: "Fires at tier 2", line: `This Work fires it once, at tier 2 (bluesilver).${more}` });
-    expect(fireWords({ tier: 2, times: 2, uid: 1, first: 2 }).line).toBe(`This Work fires it 2 times, each at tier 2 (bluesilver).${more}`);
-    expect(fireWords({ tier: 3, times: 2, uid: 1, first: 2 }).line).toBe(`This Work fires it 2 times, the last at tier 3 (lake-iron).${more}`);
+    const more = " The higher the level, the bigger its numbers.";
+    expect(fireWords({ tier: 2, times: 1, uid: 1, first: 2 })).toEqual({ title: "Activates at level 2", line: `This Work activates it once, at level 2 (bluesilver).${more}` });
+    expect(fireWords({ tier: 2, times: 2, uid: 1, first: 2 }).line).toBe(`This Work activates it 2 times, each at level 2 (bluesilver).${more}`);
+    expect(fireWords({ tier: 3, times: 2, uid: 1, first: 2 }).line).toBe(`This Work activates it 2 times, the last at level 3 (lake-iron).${more}`);
   });
 });
 
@@ -327,41 +302,9 @@ describe("the gesture table", () => {
   });
 });
 
-describe("a card's face", () => {
+describe("the picture a card wears until its own is drawn", () => {
   const t = courseTuning(game);
   const data = (name: string) => cardData(game, Object.values(game.content.cards).find((c) => c.name === name)!.id)!;
-  const glyphs = (line: string, name: string) => line.split(`{glyph:${name}}`).length - 1;
-  /** A face line as it reads: its no-break spaces plain. */
-  const plain = (line: string) => line.replaceAll("\u00a0", " ");
-
-  it("shows its width as blocks where it takes more than one, and its numbers at its tier", () => {
-    // A Pick at slate hits 5 and digs 2 (its words: "Edge. Hit the front foe for 5. Digs 2.").
-    const pick = plain(faceLine(data("Pick"), 1, 1, t));
-    expect(glyphs(pick, "width")).toBe(0);
-    expect(pick).toContain("{glyph:hit}5");
-    expect(pick).toContain("{glyph:digs}2");
-    // A Mattock is two blocks wide.
-    expect(glyphs(faceLine(data("Mattock"), 1, 2, t), "width")).toBe(2);
-    // A Drystone Wall at slate stands with 10 health and gains 5 at each later Work.
-    expect(plain(faceLine(data("Drystone Wall"), 1, 1, t))).toContain("{glyph:wall}10 +5");
-  });
-
-  // T7 r6 fixer, 2026-12-09 (looker-rules 1): the width glyph drew two blocks, and a face repeats it once per block of
-  // width, so a Pick showed two blocks, a Mattock four and a Sledge six (rule 2.2: a card takes as many blocks as its width).
-  it("draws as many blocks for its width as the card is wide", () => {
-    // One width glyph a block: the look's glyph draws one block, and look.test.tsx holds its drawing.
-    for (const def of Object.values(game.content.cards)) {
-      const d = cardData(game, def.id);
-      if (d === null) continue;
-      const width = cardWidth(def, d, t);
-      // Its first group, and none for a single block (2026-12-23); a card's own words may name blocks too (Set a Prop's "+1").
-      const first = faceLine(d, 1, width, t).split(" ")[0]!;
-      expect(/^(\{glyph:width\})+$/.test(first) ? glyphs(first, "width") : 1, def.name).toBe(Math.max(1, width));
-    }
-    // Set a Prop's "+1" names one block.
-    expect(glyphs(plain(faceLine(data("Set a Prop"), 1, 1, t)).split(" ").find((g) => g.startsWith("+1"))!, "width")).toBe(1);
-  });
-
   // T7 r6 fixer, 2026-12-09 (looker-first-timer F10): the screen reader named the Chisel's picture "Passes walls" and
   // Topple's "Batters walls": the card window wore a foe's intent glyphs, whose names say what a foe's hit does to you.
   it("wears no foe's intent glyph in its picture window", () => {
@@ -371,7 +314,7 @@ describe("a card's face", () => {
       if (d === null) continue;
       expect(foeWords.has(windowGlyph(d)), `${def.name}: ${windowGlyph(d)}`).toBe(false);
     }
-    expect(glyphTable[windowGlyph(data("Chisel"))].title).toBe("Farthest foe");
+    expect(glyphTable[windowGlyph(data("Chisel"))].title).toBe("Last foe");
   });
 
   // Regression (G2 r2, looker-first-timer F5, F6): the forge's tiles draw each card by its picture glyph, and Drystone
@@ -408,72 +351,6 @@ describe("a card's face", () => {
     picturesOf(Object.values(game.content.cards));
   });
 
-  // Regression (off a film, 2026-12-23): every card began with the same two small signs, its width of one and its tier.
-  // The width's blocks are a group of their own, and only where they are two or more; the tier is the frame's notches.
-  it("begins with what the card does, or with a width of two and more", () => {
-    for (const def of Object.values(game.content.cards)) {
-      const d = cardData(game, def.id);
-      if (d === null) continue;
-      const width = cardWidth(def, d, t);
-      const [first, second = ""] = faceLine(d, 1, width, t).split(" ");
-      if (width > 1) expect(first, def.name).toBe("{glyph:width}".repeat(width));
-      expect(`${width > 1 ? second : first}`, def.name).not.toMatch(/^$|^(\{glyph:width\})+$|glyph:tier\}\d/);
-    }
-  });
-
-  // T7 r11 fixer, 2026-12-11 (looker-screen 4): a group a line could not break inside held two kinds of mark, so with
-  // Names on False Dawn's "Turned to stone Night thing" ran 30 to 50 px past its face and its "Hit 10" fell outside it,
-  // and Drive Home's "Cairn" after "Hit 5/10/20" was cut to "Cai". With Names on a group holds one kind of mark; with
-  // Names off a mark stays with what it multiplies or names.
-  it("holds one kind of mark to a group with Names on, and keeps an op whole with Names off", () => {
-    const kindsIn = (group: string) => new Set([...group.matchAll(/\{glyph:([^}]+)\}/g)].map((m) => m[1]));
-    const faceOfData = (d: NonNullable<ReturnType<typeof data>>, width: number, tier: number) => ({ uid: 0, title: "", text: faceLine(d, tier, width, t), kind: "skill" as const, rarity: "common" as const, art: null, glyph: null, cost: null, upgraded: false, pinned: pinnedOf(tier, 150) });
-    for (const def of Object.values(game.content.cards)) {
-      const d = cardData(game, def.id);
-      if (d === null) continue;
-      const width = cardWidth(def, d, t);
-      // G2 r2 (LN191): the tier and a width past one are written as their words, "tier 1" and "Width 2", with no mark.
-      const said = width > 1 ? 2 : 1;
-      const groups = (tier: number) => faceFor(faceOfData(d, width, tier), true).text.split(" ");
-      for (const tier of [1, 3]) for (const group of groups(tier).slice(said)) expect(kindsIn(group).size, `${def.name}: ${group}`).toBe(1);
-      // G2 (the gate's screen.clipping on names-faces, 2026-12-12): one mark a group, a run of one mark cut too.
-      for (const group of groups(1).slice(said)) expect([...group.matchAll(/\{glyph:/g)].length, `${def.name}: ${group}`).toBe(1);
-      expect(groups(1).slice(0, said), def.name).toEqual(["tier\u00a01", ...(width > 1 ? [`Width\u00a0${width}`] : [])]);
-    }
-    const named = (n: string) => faceFor(faceOfData(data(n)!, 1, 1), true).text.split(" ");
-    expect(named("False Dawn")).toEqual(expect.arrayContaining(["{glyph:stone}", "{glyph:night}"]));
-    expect(named("Drive Home")).toContain("{glyph:cairn}");
-    // Sledge's three width blocks and Raise the Fold's walls stood 55 and 37 px past a hand card at 1024 by 768 with Names
-    // on, "Width Width Width" and "Wall +5/15/30 Wall" each held whole.
-    // G2 r2 (LN191): its width is one group of words, "Width 3".
-    const sledge = faceFor(faceOfData(data("Sledge")!, 3, 1), true).text.split(" ");
-    expect(sledge[1]).toBe("Width\u00a03");
-    expect(sledge.join(" ")).not.toContain("{glyph:width}");
-    expect(named("Raise the Fold").filter((g) => g === "{glyph:wall}")).toHaveLength(1);
-    // Names off: as faceLine holds it.
-    const plain = faceOfData(data("False Dawn")!, 1, 1);
-    expect(faceFor(plain, false)).toBe(plain);
-    expect(faceLine(data("Drive Home")!, 1, 1, t).split(" ").some((g) => g.includes("{glyph:hit}") && g.includes("{glyph:cairn}"))).toBe(true);
-  });
-
-  // T7 r1 p1 fixer, 2026-12-09 (looker-screen 3): a face line broke at any space, so Drystone Wall's "+5" and Chisel's
-  // "far" stood alone on a line. It breaks only between its groups; a glyph and its number are the shell's to hold
-  // together (ask T7-glyph-break).
-  it("breaks a line only between its groups", () => {
-    for (const def of Object.values(game.content.cards)) {
-      const d = cardData(game, def.id);
-      if (d === null) continue;
-      // Every group a line may break before carries its glyph: no "+5", "far" or arrow stands as a group of its own.
-      for (const group of faceLine(d, 2, 1, t).split(" ")) expect(group, def.name).toContain("{glyph:");
-    }
-    expect(faceLine(data("Drystone Wall"), 1, 1, t).split(" ")).toContain("{glyph:wall}10\u00a0+5");
-    expect(faceLine(data("Chisel"), 1, 1, t).split(" ").some((g) => /\u00a0far$/.test(g))).toBe(true);
-    // Two acts of one op are two groups. Regression (2026-12-22): held as one, Landslide's stood 98 px wide in the 86 of a
-    // card in Tansy's list, cut at both sides at the smallest type, and Rebuild's 89.
-    expect(faceLine(data("Landslide"), 1, 1, t).split(" ")).toEqual(expect.arrayContaining(["{glyph:topple}{glyph:cairn}", "{glyph:hit}10×1/3/6{glyph:cairn}\u00a0all"]));
-    expect(faceLine(data("Rebuild"), 1, 1, t).split(" ")).toContain("←{glyph:topple}{glyph:hit}");
-  });
-
   // T7 r1 p1 fixer, 2026-12-09 (looker-first-timer F8): Cairn, Read the Grain, Swing Through and Muffle wore one bar
   // chart, and Mattock and Drive Home one pick. A card wears its sign until its picture is drawn.
   it("gives each card of the starter a sign of its own", () => {
@@ -483,13 +360,6 @@ describe("a card's face", () => {
     const named = ["Cairn", "Read the Grain", "Swing Through", "Muffle"].map((n) => windowGlyph(data(n)));
     expect(new Set(named).size).toBe(4);
     expect(windowGlyph(data("Mattock"))).not.toBe(windowGlyph(data("Drive Home")));
-  });
-
-  // T7 r1 p1 fixer, 2026-12-09 (looker-rules 5): Cairn and Read the Grain wore one face, and only a hover said which stays.
-  it("marks a card that stands, beside a wall's own mark", () => {
-    expect(faceLine(data("Cairn"), 1, 1, t)).toContain("{glyph:stands}");
-    expect(faceLine(data("Read the Grain"), 1, 1, t)).not.toContain("{glyph:stands}");
-    expect(faceLine(data("Drystone Wall"), 1, 1, t)).not.toContain("{glyph:stands}");
   });
 });
 
@@ -1060,11 +930,11 @@ describe("a light laid in the Work being replayed", () => {
     const at = (fired: number) => ({ obs: o, shown: o, view: { ...engine.present(st), fired }, legal: o.legal, aim: null, dug: [], shell: {} }) as unknown as Model;
     const darkIn = (m: Model) => sceneOf(m, boxes[2]!.box)!.figures.filter((x) => x.kind === "fighter" && x.dark).map((x) => x.id);
     expect(lightFired(at(k))).toBe(false);
-    expect(darkIn(at(k)).length, "dark before the lamp fires").toBeGreaterThan(0);
+    expect(darkIn(at(k)).length, "dark before the lamp activates").toBeGreaterThan(0);
     expect(lightFired(at(k + 1))).toBe(true);
-    expect(darkIn(at(k + 1)), "lit once it has fired").toEqual([]);
+    expect(darkIn(at(k + 1)), "lit once it has activated").toEqual([]);
     // Before Work, a dark foe's mark says the light laid lights it.
-    expect(marksOf(dark[0], "fell", { laid: true, lost: false }).find((x) => x.glyph === "dark")!.tip.line).toContain("The light on your course lights it when it fires.");
+    expect(marksOf(dark[0], "fell", { laid: true, lost: false }).find((x) => x.glyph === "dark")!.tip.line).toContain("The light on your course lights it when it activates.");
     expect(marksOf(dark[0], "fell", null).find((x) => x.glyph === "dark")!.tip.line).not.toContain("The light on your course");
   });
 });
@@ -1297,10 +1167,10 @@ describe("a drop and a key", () => {
     const sent: unknown[] = [];
     const key = (k: string, mods: Partial<KeyboardEvent> = {}) => ({ key: k, ctrlKey: false, metaKey: false, altKey: false, ...mods }) as KeyboardEvent;
     // T7 r11 fixer, 2026-12-11 (looker-screen 5): a Work pressed shuts the tooltip open over it, by W as by a press.
-    tips.show(tips.id(), { title: "Work", line: "Everything on the course fires." }, {} as HTMLElement, false);
+    tips.show(tips.id(), { title: "Work", line: "Everything on the course activates." }, {} as HTMLElement, false);
     expect(views.keys!(key("w"), m, (x) => sent.push(x))).toBe(true);
     expect(tips.get()).toBeNull();
-    tips.show(tips.id(), { title: "Work", line: "Everything on the course fires." }, {} as HTMLElement, false);
+    tips.show(tips.id(), { title: "Work", line: "Everything on the course activates." }, {} as HTMLElement, false);
     workPressed();
     expect(tips.get()).toBeNull();
     expect(sent).toEqual([{ kind: "act", key: KEY.work }]);
@@ -1449,9 +1319,8 @@ describe("a card's line of glyphs, op by op", () => {
     expect(opLine(op(drive, "hitStanding"), 1, t)).toContain(`${stoneM}×1/2/4`);
     const f = op(fold, "foldMend");
     expect(opLine(f, 1, t)).toContain(`+${[1, 3, 6].map((k) => k * magnitudeAt(t, 1)).join("/")}`);
-    // 2026-12-23: Temper's face says what its first Work gives and, by the sign of what grows, what each Work adds, both at its own metal;
-    // laid, this Work's.
-    for (const own of [1, 2, 3, 4]) for (const sign of ["tier", "spike"]) expect(faceLine(temper, own, 1, t), `Temper at ${own}`).toContain(`{glyph:${sign}}+${temperStep(t, 1, own)}`);
+    // 2026-12-23: Temper's face says what its first Work gives and what each Work adds, both at its own metal; laid, this Work's.
+    for (const own of [1, 2, 3, 4]) expect(faceWords(temper, own, t).first, `Temper at ${own}`).toBe(`+${temperStep(t, 1, own)} level${temperStep(t, 1, own) === 1 ? "" : "s"}`);
     expect(opLine(op(temper, "edgeTier"), 1, t, temperTiers(t, 2, false, 2, 1))).toContain("+3");
     for (const d of [fold, temper]) for (const o of d.ops) expect(opLine(o, 1, t), o.op).not.toContain("×");
   });

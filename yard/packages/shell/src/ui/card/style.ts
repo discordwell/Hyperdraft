@@ -31,6 +31,15 @@ export const CARD_CSS = `
   border-radius: 3px 3px 0 0;
 }
 .card-text { text-transform: none; }
+.card-text[data-worded] { text-align: left; }
+.card-text[data-worded] > div { white-space: pre-line; font-family: var(--font-body); font-weight: 500; }
+.card-text[data-broken] [data-card-break] { display: block; height: 0; }
+.card-text[data-worded] .kw { font-weight: inherit; border-bottom: 0; text-decoration: none; }
+.card-text[data-worded] .kw[data-learned] { font-weight: 700; }
+.card-first { font-family: var(--font-display); font-weight: 700; font-size: var(--first, 1.2em); line-height: 0.9; letter-spacing: -0.01em; }
+.card-first .kw.kw { font-weight: inherit; }
+.card-first > [data-n] { font-size: 1.62em; letter-spacing: -0.03em; }
+.card-first[data-stopped] > [data-n] { text-decoration: line-through; text-decoration-thickness: 0.12em; text-decoration-color: var(--stopped, currentColor); }
 .card-band {
   position: absolute; left: 5px; right: 5px; bottom: 5px; display: flex; align-items: center; justify-content: center;
   padding: 0 6px; background: var(--ink); color: var(--paper); border-radius: 0 0 calc(var(--radius-card) - 4px) calc(var(--radius-card) - 4px);

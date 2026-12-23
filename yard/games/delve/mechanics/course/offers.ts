@@ -106,7 +106,7 @@ const names = (says: string, name: string): boolean => new RegExp(`(?<!\\b(?:sta
 
 /** The kinds a card is of, as the words name them. */
 const KINDS: readonly { readonly says: RegExp; readonly is: (game: Game, card: string) => boolean }[] = [
-  { says: /\bedges?\b/, is: (game, card) => cardData(game, card)?.kind === "edge" },
+  { says: /\btools?\b/, is: (game, card) => cardData(game, card)?.kind === "edge" },
   { says: /(?<!\bpast your )\bwalls?\b/, is: (game, card) => cardData(game, card)?.wall !== undefined },
   { says: /\bdigs?\b/, is: (game, card) => (cardData(game, card)?.digs ?? 0) > 0 },
 ];

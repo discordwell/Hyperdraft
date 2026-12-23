@@ -10,7 +10,7 @@ import { cardText } from "../../mechanics/course/words.ts";
 import type { CourseCardData } from "../../mechanics/types.ts";
 import { TIER_NAMES } from "../../mechanics/types.ts";
 import { words } from "../index.tsx";
-import { faceLine, opLine, scaleWords } from "../table.tsx";
+import { opLine, scaleWords } from "../table.tsx";
 import { OPENING_RULE, OPENING_STORY } from "../views.tsx";
 
 describe("new run", () => {
@@ -32,9 +32,9 @@ describe("the glossary", () => {
     expect(Object.keys(words.keywords).filter((k) => !shown.has(k))).toEqual([]);
   });
 
-  it("names the tiers as the module does, low to high", () => {
+  it("names the levels as the module does, low to high", () => {
     // Ask T4-tier-names: the line said the old ladder ("bare, slate, bluesilver, salt-iron and roots-metal").
-    const line = words.keywords["tier"]!;
+    const line = words.keywords["level"]!;
     const at = TIER_NAMES.map((n) => line.indexOf(n));
     expect(at.every((i) => i >= 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
@@ -63,10 +63,9 @@ describe("every string a player reads here", () => {
   });
 });
 
-// A3 r1 (P-roads, 2026-12-12): the face lines of the roads' rules the pool changed. Drive Home's hits are separate (bold
-// B2), so its line reads one hit's size and how many hits, laid or not; a hit whose overflow goes on carries a mark
-// (S38); a wall's line reads its own fields (S16).
-describe("the roads' face lines (A3 r1)", () => {
+// A3 r1 (P-roads, 2026-12-12): the roads' rules in signs. Drive Home's hits are separate (bold B2), so its line reads one
+// hit's size and how many hits, laid or not; a hit whose overflow goes on carries a mark (S38).
+describe("the roads' ops in signs (A3 r1)", () => {
   const t = COURSE_TUNING;
   const s = (m: number, plus = 0) => ({ m, plus });
 
@@ -80,16 +79,6 @@ describe("the roads' face lines (A3 r1)", () => {
     expect(opLine({ op: "hit", who: "front", size: s(3), overflow: 2 }, 1, t)).toBe("{glyph:hit}15↷×2");
     expect(opLine({ op: "hit", who: "front", size: s(3) }, 1, t)).toBe("{glyph:hit}15");
     expect(opLine(KINDS.dazzle.course.ops[0]!, 1, t)).toBe("{glyph:hit}6+5×{glyph:shaken} {glyph:lit}");
-  });
-
-  it("a wall reads its health by a count, the status it bites with, and the Guard it gives", () => {
-    const heap = faceLine({ kind: "stands", ops: [], wall: { health: s(0), mend: s(0), healthPer: { count: "oreDug", per: s(1) } } }, 1, 1, t);
-    expect(heap).toContain("{glyph:wall}5×");
-    expect(heap).not.toContain("+0");
-    const hurdle = faceLine({ kind: "stands", ops: [], wall: { health: s(1, 2), mend: s(1), bites: { status: "blinded", stacks: s(0, 1) } } }, 1, 1, t);
-    expect(hurdle).toContain("{glyph:wall}7\u00a0+5\u00a0{glyph:shaken}1");
-    const rampart = faceLine({ kind: "stands", ops: [], wall: { health: s(3), mend: s(1), guards: true } }, 1, 1, t);
-    expect(rampart).toContain("{glyph:guard}+");
   });
 });
 
@@ -105,17 +94,17 @@ describe("the keywords that carry a kind's rule (A3 r1, LN159)", () => {
     expect(words.keywords["seam"]).toContain(`no more than ${COURSE_TUNING.digReach === 1 ? "one metal" : `${COURSE_TUNING.digReach} metals`} softer than the seam`);
   });
 
-  it("Stays, Wall, flat, edge and noise say the rules the faces leave to them", () => {
-    expect(words.keywords["Stays"]).toMatch(/keeps its block for the rest of the fight and fires at every Work/);
-    expect(words.keywords["Wall"]).toMatch(/gains the second each time it fires after that/);
-    expect(words.keywords["flat"]).toMatch(/stands again the next time it fires/);
-    expect(words.keywords["edge"]).toMatch(/Temper lifts edges/);
-    // A4 r2 (2026-12-18; LN449, LN456): which edges Temper counts is the edge keyword's to say, in the game's own sentence,
-    // and only where it counts fewer than every edge.
+  it("each turn, Wall, stands up again, tool and noise say the rules the faces leave to them", () => {
+    expect(words.keywords["each turn"]).toMatch(/stays on its block for the rest of the fight and activates every turn/);
+    expect(words.keywords["Wall"]).toMatch(/gains the second each turn after that/);
+    expect(words.keywords["stands up again"]).toMatch(/stands up again the next time it activates/);
+    expect(words.keywords["tool"]).toMatch(/Temper and Anvil lift tools/);
+    // A4 r2 (2026-12-18; LN449, LN456): which tools Temper counts is the tool keyword's to say, in the game's own sentence,
+    // and only where it counts fewer than every tool.
     const bar = edgeBarWords(COURSE_TUNING, starterTier(game));
-    if (bar === null) expect(words.keywords["edge"]).toBe("A card whose words open with Edge, like a Pick, a Mattock or a Chisel. Not every card that hits is an edge. Temper lifts edges.");
-    else expect(words.keywords["edge"]).toContain(bar);
-    expect(words.keywords["noise"]).toMatch(/A card marked Noise and a number makes that much each time it fires/);
+    if (bar === null) expect(words.keywords["tool"]).toBe("A card that is a hand tool and hits, like a Pick, a Chisel or a Sledge. Temper and Anvil lift tools.");
+    else expect(words.keywords["tool"]).toContain(bar);
+    expect(words.keywords["noise"]).toMatch(/A card marked Noise and a number makes that much each time it activates/);
   });
 });
 
@@ -133,7 +122,7 @@ describe("A4 r2: 'Work' keeps one meaning on the page (LN449, LN450, LN451)", ()
 });
 
 // A4 r2 integrator (2026-12-19; LN443, LN448, LN376; ask A3-keyword-words): three keyword lines said what the engine does
-// not. "edge" said every card that hits is one; "Cairn" said every Cairn lifts the cards to its right, which Waymark,
+// not. "edge" (now "tool") said every card that hits is one; "Cairn" said every Cairn lifts the cards to its right, which Waymark,
 // Standing Stone, Guide Stone and Heaped Cairn count as and do not; "lit" left out that on the meadow a foe in the dark
 // hits past Guard. Each is read against the pool's own data here.
 describe("A4 r2: the keywords say what the pool's cards do (LN443)", () => {
@@ -143,12 +132,10 @@ describe("A4 r2: the keywords say what the pool's cards do (LN443)", () => {
   });
   const HITS = new Set(["hit", "hits", "hitPer", "hitStanding", "hitStatus", "hitPerStatuses", "hitGuard", "topple", "robWalls", "cairnfall"]);
 
-  it("edge: an edge is the card whose words open with Edge, and a card that hits need not be one", () => {
-    expect(cards.filter((x) => x.text.startsWith("Edge.") !== (x.d.kind === "edge")).map((x) => x.name)).toEqual([]);
+  it("tool: a card that hits need not be one, so the line says a hand tool", () => {
     const hitters = cards.filter((x) => x.d.kind !== "edge" && x.d.ops.some((op) => HITS.has(op.op))).map((x) => x.name);
     expect(hitters.length).toBeGreaterThan(0);
-    expect(words.keywords["edge"]).toMatch(/whose words open with Edge/);
-    expect(words.keywords["edge"]).not.toMatch(/^A card that hits/);
+    expect(words.keywords["tool"]).toMatch(/^A card that is a hand tool and hits/);
   });
 
   it("Cairn: a card that counts as a Cairn lifts only as its own words say, so the line promises no lift", () => {
@@ -166,14 +153,14 @@ describe("A4 r2: the keywords say what the pool's cards do (LN443)", () => {
 
   it("Raise the Fold's count says the other walls it counts, by number, with none standing too", () => {
     const fold = (count: number, gives: number) => scaleWords("Raise the Fold", { op: "foldMend", count, gives, counts: true }, 5);
-    expect(fold(0, 1)).toEqual({ title: "Raise the Fold: no other walls", line: "No other wall stands: each card you lay just left of a wall mends it 5; just right, that wall hits for 5." });
-    expect(fold(2, 3).line).toBe("2 other walls stand: each card you lay just left of a wall mends it 15; just right, that wall hits for 15.");
+    expect(fold(0, 1)).toEqual({ title: "Raise the Fold: no other walls", line: "No other wall stands: each card you lay just left of a wall heals it 5; just right, that wall hits for 5." });
+    expect(fold(2, 3).line).toBe("2 other walls stand: each card you lay just left of a wall heals it 15; just right, that wall hits for 15.");
   });
 
   it("Raise the Fold's count with a second Fold standing says it counts the walls besides the Folds", () => {
     const fold = (count: number, gives: number, folds: number) => scaleWords("Raise the Fold", { op: "foldMend", count, gives, counts: true, folds }, 8);
-    expect(fold(1, 1, 1)).toEqual({ title: "Raise the Fold: one wall besides the Folds", line: "One wall stands besides the Folds: each card you lay just left of a wall mends it 8; just right, that wall hits for 8. The other Fold gives its own on top." });
-    expect(fold(2, 3, 2).line).toBe("2 walls stand besides the Folds: each card you lay just left of a wall mends it 24; just right, that wall hits for 24. The other Folds give their own on top.");
+    expect(fold(1, 1, 1)).toEqual({ title: "Raise the Fold: one wall besides the Folds", line: "One wall stands besides the Folds: each card you lay just left of a wall heals it 8; just right, that wall hits for 8. The other Fold gives its own on top." });
+    expect(fold(2, 3, 2).line).toBe("2 walls stand besides the Folds: each card you lay just left of a wall heals it 24; just right, that wall hits for 24. The other Folds give their own on top.");
     expect(fold(0, 1, 1).line).toMatch(/^No wall stands besides the Folds:/);
   });
 });

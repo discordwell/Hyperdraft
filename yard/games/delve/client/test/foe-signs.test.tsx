@@ -128,7 +128,7 @@ describe("the King's Miner's pick under her wall, on the page before Work", () =
     for (const box of ["desk", "phone"] as const) for (const say of ['data-sign="pick" data-sign-n="18"', "His pick is under your Drystone Wall, which does not meet it."]) expect(render(s, box), box).toContain(say);
     expect(signsListed(engine.observe(s).turn!.after.signs, { foe: () => "The Miner", thing: () => "your wall" }).map((x) => [x.title, x.line])).toEqual([
       ["Dug under", "The Miner strikes from under your wall, which does not meet it."],
-      ["Pick", "The Miner's pick fires on block 2 for 18."],
+      ["Pick", "The Miner's pick activates on block 2 for 18."],
     ]);
   });
 
@@ -231,7 +231,7 @@ describe("a notch of The King's on the page before Work", () => {
     }
     // What the card's hover lists, a phone's hold too.
     const m = { obs: engine.observe(s), shown: null, view: engine.present(s) };
-    expect(signsListed(signsAt(signsOn(signsOf(m)), 3, brace), namesOn(m)).map((x) => x.line)).toContain("Pick breaks a notch. Hall Miner steps onto block 4: nothing there fires until he is felled.");
+    expect(signsListed(signsAt(signsOn(signsOf(m)), 3, brace), namesOn(m)).map((x) => x.line)).toContain("Pick breaks a notch. Hall Miner steps onto block 4: nothing there activates until he is felled.");
   });
 });
 

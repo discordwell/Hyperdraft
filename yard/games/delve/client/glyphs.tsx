@@ -167,13 +167,11 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   "foe-pick": { svg: line("M6 21.6L15.6 8.4", 3.2) + `<path d="M3.6 6C10.2 1.8 18 3.6 21.6 15" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="butt"/>`, title: "His pick" },
 
   // ---- the course ----
-  // One block under its span: a face repeats it once per block of width (table.tsx `faceLine`), so the blocks drawn are
-  // the card's width (T7 r6 fixer, 2026-12-09, looker-rules 1). Its block is the one shape here in `slateLight`, which
-  // the fight's test counts.
+  // One block under its span.
   width: { svg: block(4.8, 9.6, 14.4, 12, INK.slateLight) + line("M3.6 4.8H20.4M3.6 2.4V7.2M20.4 2.4V7.2", 1.8), title: "Width" },
   // Three steps of the ladder: wood, bluesilver, roots-metal.
-  tier: { svg: miniature(tiers()), title: "Tier" },
-  twice: { svg: line("M4.8 6L10.8 12L4.8 18M12 6L18 12L12 18", 2.6), title: "Fires twice" },
+  tier: { svg: miniature(tiers()), title: "Level" },
+  twice: { svg: line("M4.8 6L10.8 12L4.8 18M12 6L18 12L12 18", 2.6), title: "Activates twice" },
   // The same exposed vein as in the row.
   seam: { svg: miniature(courseStone({ place: "salt", face: "bluesilver", frozen: false })), title: "Seam" },
   // What a card digs, in its words' own word ("Digs 2", 2026-12-23): the vein with a pick in it.
@@ -200,11 +198,11 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // What the roads count (round 9): a Cairn standing, three stones stacked smaller up; an edge, a blade of bluesilver
   // with its bright edge (A4 r2, 2026-12-18, LN449: titled "Edge", since no edge is "worked").
   cairn: { svg: miniature(construction("stands")), title: "Cairn" },
-  edge: { svg: miniature(cuttingEdge()), title: "Edge" },
+  edge: { svg: miniature(cuttingEdge()), title: "Tool" },
 
   // A card's own picture where the art run has none, named for what the card does (T7 r6 fixer, 2026-12-09,
   // looker-first-timer F10).
-  far: { svg: miniature(farHit()), title: "Farthest foe" },
+  far: { svg: miniature(farHit()), title: "Last foe" },
   // G2 r2 (looker-first-timer F5, F6): pictures of cards with none of their own, one for each card the forge raises. A
   // mattock: a wooden haft under a heavy head with an edge at each end.
   mattock: { svg: miniature(implement("mattock")), title: "Mattock" },
@@ -243,7 +241,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // The hand's two marks (2026-12-22), on a card left in it and on the card that does it: a card pinned up in rose, and a
   // card under the lamp's rays. "Just in" is a foe's word, and the Lampstone's lamp is worn by lights alone.
   kept: { svg: block(4.2, 5.4, 15.6, 16.8, INK.paper) + flat(7.2, 12, 9.6, 1.8, INK.text) + flat(7.2, 16.2, 6, 1.8, INK.text) + block(9, 1.2, 6, 7.2, INK.rose), title: "Stays in your hand" },
-  fires: { svg: block(6.6, 9, 10.8, 13.2, INK.paper) + flat(9.6, 13.2, 4.8, 4.8, INK.hit) + keyed("M12 1.8V5.4M3.6 3L6.6 6.6M20.4 3L17.4 6.6", INK.lamp, 2), title: "Fires from your hand" },
+  fires: { svg: block(6.6, 9, 10.8, 13.2, INK.paper) + flat(9.6, 13.2, 4.8, 4.8, INK.hit) + keyed("M12 1.8V5.4M3.6 3L6.6 6.6M20.4 3L17.4 6.6", INK.lamp, 2), title: "Activates from your hand" },
   // Rock no way goes through (B5.27-run-page): a block of shut rock, barred.
   shut: { svg: block(1.8, 1.8, 20.4, 20.4, INK.folkDeep) + line("M6 6L18 18M18 6L6 18", 2.6, INK.paperDim), title: "Shut" },
   // A relic a fight pays: a keystone.
@@ -266,5 +264,5 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // A card's next tier: the card, and behind it the same card raised to bluesilver, its corner turned up.
   // A card of the deck going out, an arrow off it in the rose of a hit: what the trader's removal does (G2 r1 p1).
   out: { svg: block(2.4, 4.2, 12, 15.6, INK.paper) + flat(5.4, 8.4, 6, 1.6, INK.text) + flat(5.4, 12, 4.2, 1.6, INK.text) + keyed("M10.8 12H21.6M18 8.4L21.6 12L18 15.6", INK.rose, 2.2), title: "Take out" },
-  peek: { svg: block(9.6, 1.8, 12, 15.6, INK.bluesilver) + line("M12.6 7.8L15.6 4.8L18.6 7.8", 2, INK.text) + block(2.4, 6.6, 12, 15.6, INK.paper) + flat(5.4, 10.2, 6, 1.6, INK.text) + flat(5.4, 13.8, 4.2, 1.6, INK.text), title: "Next tier" },
+  peek: { svg: block(9.6, 1.8, 12, 15.6, INK.bluesilver) + line("M12.6 7.8L15.6 4.8L18.6 7.8", 2, INK.text) + block(2.4, 6.6, 12, 15.6, INK.paper) + flat(5.4, 10.2, 6, 1.6, INK.text) + flat(5.4, 13.8, 4.2, 1.6, INK.text), title: "Next level" },
 };

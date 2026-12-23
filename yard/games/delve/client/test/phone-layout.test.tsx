@@ -207,7 +207,7 @@ describe("the fight on a phone", () => {
 
 describe("a raised card on a phone", () => {
   it(`holds the pool's longest words (${LONGEST.name}, ${LONGEST.text.length} letters with a laid card's lines) at 12 px or more, beside a face at least ${SHEET_FACE_LEAST} wide`, () => {
-    expect(LONGEST.text.length).toBeGreaterThan(200);
+    expect(LONGEST.text.length).toBeGreaterThan(150);
     for (const s of SIZES) {
       const l = phoneFightLayout({ size: s }, [1, 2, 3], 0, 6, 0, {}, 4, 3, true);
       for (const room of [l.phone.sheet, { x: 0, y: 0, w: s.w, h: s.h }]) {
@@ -228,7 +228,7 @@ describe("a raised card on a phone", () => {
     for (const c of CARDS)
       for (let tier = 0; tier < TIER_NAMES.length; tier++) {
         const t = cardText(played, c, tier);
-        if (t !== null) expect(sheetHolds(sheet.words, c.name, `${t} ${PEEK_LINE}`), `${c.name} at tier ${tier}`).not.toBeNull();
+        if (t !== null) expect(sheetHolds(sheet.words, c.name, `${t} ${PEEK_LINE}`), `${c.name} at level ${tier}`).not.toBeNull();
       }
   });
 });
@@ -238,7 +238,7 @@ describe("a raised card on a phone", () => {
 describe("the card under a finger", () => {
   // 2026-12-23, by finger: the words a hold opens lay on the right end of the face of the card it was on.
   it("stands whole beside the words of its hold, whichever side they open on", () => {
-    const W = 132, wide = 844, words = 332;
+    const W = 148, wide = 844, words = 332;
     for (const tab of [66, 194, 332, 425, 520, 610].map((x) => ({ x, w: 87 })))
       for (const at of [tab.x + tab.w + 8, tab.x - 8 - words].filter((x) => x >= 8 && x + words <= wide - 8)) {
         const x = heldX(tab, { x: at, w: words }, wide);
@@ -260,7 +260,7 @@ describe("the hand on a phone", () => {
     });
     // Its lines at the height they are drawn at, and its sign under them, stand inside the tab's padding and border
     // (delve-merge: three of 12 px at 11 px capitals where two of 15 do not let six of the pool's longest names stand in sight).
-    expect(tabs.lines * tabs.lh + tabs.sign).toBeLessThanOrEqual(l.hand.h - 2 * (TAB_PAD_Y + TAB_BORDER));
+    expect(tabs.lines * tabs.lh + tabs.first).toBeLessThanOrEqual(l.hand.h - 2 * (TAB_PAD_Y + TAB_BORDER));
     expect(tabs.px).toBeGreaterThanOrEqual(TEXT_LEAST);
     return tabs;
   };
@@ -287,7 +287,7 @@ describe("the hand on a phone", () => {
       for (let from = 0; from + 9 <= ONES.length; from += 9) {
         const tabs = check(s, ONES.slice(from, from + 9));
         expect(tabs.scrolls, `${at(s)} from ${ONES[from]}`).toBe(false);
-        expect(tabs.sign, `${at(s)} from ${ONES[from]}`).toBeGreaterThanOrEqual(s.h >= 390 ? TEXT_LEAST : 0);
+        expect(tabs.first, `${at(s)} from ${ONES[from]}`).toBeGreaterThanOrEqual(s.h >= 390 ? TEXT_LEAST : 0);
       }
     }
   });
