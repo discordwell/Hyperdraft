@@ -7,7 +7,7 @@ import type { MothObs, Shape } from "../engine.tsx";
 import { weightOf } from "../table.tsx";
 import { fails, failsNow, wingsHeard } from "./hurt.ts";
 import { soundsByItself } from "./itself.ts";
-import { GAIN } from "./mix.ts";
+import { GAIN, byHand } from "./mix.ts";
 import { BEDS, SOUNDS } from "./table.ts";
 import type { BedName } from "./table.ts";
 
@@ -91,7 +91,7 @@ export const audio: GameAudio<Shape> = {
   // A fight begun and a fight ended have their own.
   page: (from, to) => (to === "fight" || from === "fight" || to === "ending" ? null : { sound: "page" }),
   // What the mouse goes over is only just heard; a press, a card taken up and a thing that does not give are felt.
-  touch: (what, on) => {
+  touch: byHand((what, on) => {
     switch (what) {
       case "over":
         return { sound: on.kind === "card" ? "touch.card" : "touch.over" };
@@ -109,7 +109,7 @@ export const audio: GameAudio<Shape> = {
       case "refused":
         return { sound: "touch.no" };
     }
-  },
+  }),
   // A story's pages turn; what opens one has its own.
   over: (from) => (from === null ? null : { sound: "page" }),
 };

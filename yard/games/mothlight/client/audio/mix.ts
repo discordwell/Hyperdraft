@@ -23,7 +23,7 @@ const STANDS_BACK: Readonly<Record<string, readonly [dB: number, ms: number]>> =
 /** How far a sound's pitch strays from one time to the next, in semitones: too little to be another blow, enough not to be the same one twice. */
 const STRAYS = [0, 0.32, -0.24, 0.14, -0.35, 0.23, -0.12] as const;
 /** What is no note strays that far; what has one in it a third as far; what is struck over the music, what climbs in a row and what a foe is known by, not at all. */
-const LOOSE = /^(blow|weight|hurt|planks|mark|gold|foe\.falls|flame|bleed|block|page|oar|turn|card\.(draw|lay|drop|burn|shuffle|shadow))/;
+const LOOSE = /^(blow|weight|hurt|planks|mark|gold|touch|foe\.falls|flame|bleed|block|page|oar|turn|card\.(draw|lay|drop|burn|shuffle|shadow))/;
 const HELD = /^(voice|note|won|card\.rise|foe\.learns|fight|keeper|beacon|act|run)/;
 const strays = (sound: string, n: number): number => (HELD.test(sound) ? 1 : 2 ** (STRAYS[n % STRAYS.length]! / (LOOSE.test(sound) ? 12 : 36)));
 
@@ -31,4 +31,15 @@ const strays = (sound: string, n: number): number => (HELD.test(sound) ? 1 : 2 *
 export function mixed<A extends SoundAsk>(ask: A, n: number): A {
   const [dB, ms] = STANDS_BACK[ask.sound] ?? [0, 0], dip = Math.max(ask.dip ?? 0, dB + Math.min(0, ask.gain ?? 0)), rate = (ask.rate ?? 1) * strays(ask.sound, n);
   return { ...ask, ...(rate === 1 ? {} : { rate }), ...(dip <= 0 ? {} : { dip }), ...(dip <= 0 || ms === 0 ? {} : { dipFor: ask.dipFor ?? ms }) };
+}
+
+/** The hand's own sounds, no two alike either; but a sweep over many things keeps to one pitch, for that is how the shell knows a row of ticks and softens it. */
+export function byHand<T extends readonly unknown[]>(asks: (...of: T) => SoundAsk | null): (...of: T) => SoundAsk | null {
+  let n = 0, last = 0;
+  return (...of) => {
+    const ask = asks(...of), now = performance.now();
+    if (now - last > 200) n++;
+    last = now;
+    return ask === null ? null : { ...ask, rate: (ask.rate ?? 1) * strays(ask.sound, n) };
+  };
 }

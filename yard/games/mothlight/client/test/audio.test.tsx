@@ -2,7 +2,7 @@
 // lantern's sounds follow the lantern, and what a fight says in notes sits over its keeper's music.
 
 import { wickOf } from "../../mechanics/wick.ts";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ActNo, GameState } from "../../../../packages/core/src/index.ts";
 import { createLog, newRun, seed, startEncounter } from "../../../../packages/core/src/index.ts";
 import { RecordingWorld } from "../../../../packages/shell/node/audio-world.ts";
@@ -291,6 +291,10 @@ describe("the player's own hand on the page", () => {
   it("is heard on a card and a control, and leaves what an action does to the action's own sound", () => {
     const asked = [...(["over", "lift", "back", "refused"] as const).map((what) => audio.touch!(what, card)), audio.touch!("over", control("new-run")), audio.touch!("press", control("new-run"))];
     for (const a of asked) expect(Object.keys(audio.sounds)).toContain(a?.sound);
+    vi.useFakeTimers();
+    const over = [1, 2, 3, 4, 5, 6, 7, 8].map(() => (vi.advanceTimersByTime(600), audio.touch!("over", card)!.rate));
+    vi.useRealTimers();
+    for (let i = 1; i < over.length; i++) expect(over[i]).not.toBe(over[i - 1]);
     for (const id of ["end-turn", "endTurn:", "travel:1a", "takeCard:moth_beam", "play:3:e1"]) expect([id, audio.touch!("press", control(id))]).toEqual([id, null]);
   });
 });
