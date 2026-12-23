@@ -150,11 +150,12 @@ function whole(g: G, art: Art, { made, tanks, mid, hangs }: Ship, { open, runs, 
 let shade: HTMLCanvasElement | null = null, /** What lies on it: one that only hangs there is not laid down again for every picture. */ laid = '';
 /** The dark on a hull: by itself first, so that nothing beside it is darkened too. */
 function darkened(g: G, art: Art, s: Ship, how: Stands, dark: number): void {
-  const w = Math.ceil(s.w * 1.02), h = Math.ceil(s.mid[1] * 2 + 8); shade ??= document.createElement('canvas'); if (shade.width !== w || shade.height !== h) { shade.width = w; shade.height = h; laid = ''; } const o = shade.getContext('2d')!, asks = how.open > 0.01 || how.buckled > 0.01 || how.out != null || how.load != null || (how.runs?.fast ?? 0) > 0.02 || (how.white ?? 0) > 0.01 ? '' : `${s.w} ${dark.toFixed(3)} ${(how.dusk ?? 0).toFixed(3)}`; if (asks !== '' && asks === laid) { g.drawImage(shade, 0, 0); return; } laid = asks;
-  o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, w, h); whole(o, art, s, how); o.globalCompositeOperation = 'source-atop';
+  // What it carries before its bow and beside its hull is darkened with it.
+  const [left, up] = s.great === undefined ? [Math.max(0, Math.ceil(-s.bow[0])) + 40, 160] : [0, 0], w = left + Math.ceil(s.w * 1.02), h = Math.ceil(s.mid[1] * 2 + 8) + 2 * up; shade ??= document.createElement('canvas'); if (shade.width !== w || shade.height !== h) { shade.width = w; shade.height = h; laid = ''; } const o = shade.getContext('2d')!, asks = how.open > 0.01 || how.buckled > 0.01 || how.out != null || how.load != null || (how.runs?.fast ?? 0) > 0.02 || (how.white ?? 0) > 0.01 ? '' : `${s.w} ${s.bow.join()} ${dark.toFixed(3)} ${(how.dusk ?? 0).toFixed(3)}`; if (asks !== '' && asks === laid) { g.drawImage(shade, -left, -up); return; } laid = asks;
+  o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, w, h); o.save(); o.translate(left, up); whole(o, art, s, how); o.restore(); o.globalCompositeOperation = 'source-atop';
   // As much of it as is seen is seen from the bow on; the rest is a black shape with the least of an edge.
   const from = (1 - dark) * 1.55 * w - 0.55 * w, d = o.createLinearGradient(from, 0, from + 0.55 * w, 0.16 * w); d.addColorStop(0, `rgba(6,1,9,${how.dusk ?? 0})`); d.addColorStop(1, 'rgba(6,1,9,.93)'); o.fillStyle = d; o.fillRect(0, 0, w, h);
-  g.drawImage(shade, 0, 0);
+  g.drawImage(shade, -left, -up);
 }
 
 export function paintShip(g: G, art: Art, s: Ship, how: Stands): void {
