@@ -14,7 +14,7 @@ function pot(p: Group, w: number, h: number, no: string, r: () => number): void 
   loft(p, ENAMEL, [[0, w*.94, w*.94], [14, w, w], [h-16, w, w], [h, w*.98, w*.98]], 1, 0, 0, 30); loft(p, P.shadow, [[h-14, w*1.02, w*1.02], [h, w*1.05, w*1.05], [h+10, w*1.02, w*1.02], [h+11, w*.94, w*.94]], 1, 0, 0, 30); ring(p, P.shadow, 0, 10, 0, w*1.005, 9, true); ring(p, P.steel, 0, h*.5, 0, w, 4, true);
   for (const s of [-1, 1]) cord(p, P.iron, [[s*w*.98, h*.86, 20], [s*(w+44), h*.84, 24], [s*(w+48), h*.68, 24], [s*w*.98, h*.65, 20]], 13);
   // Chips down to the iron, and what has boiled over.
-  for (let i = 0; i<16; i++) { const a = (r()-.5)*2.5, q = 5+r()*16; egg(p, P.tomb, Math.sin(a)*w, 20+r()*h*.9, Math.cos(a)*w, q, q*(.5+r()), 5); }
+  for (let i = 0; i<16; i++) { const a = (r()-.5)*2.5, q = 5+r()*16; egg(p, P.tomb, Math.sin(a)*w*.99, 20+r()*h*.9, Math.cos(a)*w*.99, q, q*(.5+r()), 4).rotation.y = a; }
   for (let i = 0; i<6; i++) { const a = -1.1+i*.44+r()*.2, l = h*(.12+r()*.42); cord(p, STEW, [[Math.sin(a)*w*1.05, h, Math.cos(a)*w*1.05], [Math.sin(a)*w*1.02, h-l*.5, Math.cos(a)*w*1.02], [Math.sin(a)*w*1.01, h-l, Math.cos(a)*w*1.01]], 5+r()*7, false); }
   words(p, P.dusk, no, 0, h*.36, w+2, h*.24, r, .2);
 }
@@ -44,9 +44,9 @@ const set: SpotSet = {
     box(deck, P.scrap, x(.386), (walk-140)/2+(top-60)/2-26, -30, 76, 120, 36);
 
     // ---- the other two, further off ----
-    const second = k.pin(.415, .745, 1.0) as Group, two = k.part(second, 0, 0, 0) as Group, body2 = k.part(two, -170, 0, 0) as Group; two.position.x = 170;
-    pot(body2, 168, 440, '2', r); const lid2 = k.part(body2) as Group; cover(lid2, 168, 450);
-    const third = k.pin(.53, .72, -1.4) as Group, three = k.part(third) as Group; const body3 = k.part(three, 0, 0, 0) as Group; pot(body3, 158, 430, '3', r); const lid3 = k.part(body3) as Group; cover(lid3, 158, 440);
+    const second = k.pin(.378, .745, 1.0) as Group, two = k.part(second, 0, 0, 0) as Group, body2 = k.part(two, -152, 0, 0) as Group; two.position.x = 152;
+    pot(body2, 150, 430, '2', r); const lid2 = k.part(body2) as Group; cover(lid2, 150, 440);
+    const third = k.pin(.497, .728, -.2) as Group, three = k.part(third) as Group; const body3 = k.part(three, 0, 0, 0) as Group; pot(body3, 146, 405, '3', r); const lid3 = k.part(body3) as Group; cover(lid3, 146, 415);
     // What they stand on: grates over fires that never go out.
     for (const [g, w] of [[second, 230], [third, 220]] as const) { for (let i = -4; i <= 4; i++) box(g, P.shadow, i*w*.26, -18, 60, 26, 34, 240); box(g, P.iron, 0, -4, 170, w*2.3, 12, 16); halo(g, w*1.3, [0, -8, 190], '1.,.4,.1', clock, .5); }
     const lick = flames(second, 400, 70, [0, 10, 200], clock, 3, 4); push(lick, .8);
@@ -54,7 +54,7 @@ const set: SpotSet = {
     // ---- over them: a gantry with two lamps on it, and ladles by their hooks ----
     const over = k.pin(.31, .5, .2) as Group; box(over, P.shadow, 170, 418, 0, 1240, 22, 30); for (const c of [-420, 330]) { box(over, P.shadow, c, 60, -20, 26, 740, 26); for (const s of [-1, 1]) { const g = new T.Group(); g.position.set(c+s*48, 372, -10); g.rotation.z = s*.8; over.add(g); box(g, P.shadow, 0, 0, 0, 14, 130, 14); } }
     for (const c of [-330, -250]) { rod(over, P.nickel, [c, 404, 14], [c, 250, 14], 6); loft(over, P.nickel, [[232, 0, 0], [238, 26, 26], [256, 36, 36], [258, 32, 32]], 1, 0, 0, 12).position.set(c-26, 0, 14); ring(over, P.iron, c, 408, 14, 12, 4); }
-    const lamps = [[-120, 372], [560, 384]] as const; for (const [c, h] of lamps) { rod(over, P.deep, [c, 418, 10], [c, h, 10], 3); loft(over, P.fern, [[h-36, 54, 54], [h-30, 52, 52], [h, 15, 15], [h+8, 12, 12]], 1, 0, 0, 14).position.set(c, 0, 10); egg(over, P.wick, c, h-36, 14, 17, 13, 17); halo(over, 150, [c, h-44, 30], '1.,.62,.24', clock, .7); }
+    const lamps = [[-90, 372], [330, 384]] as const; for (const [c, h] of lamps) { rod(over, P.deep, [c, 418, 10], [c, h, 10], 3); loft(over, P.fern, [[h-36, 54, 54], [h-30, 52, 52], [h, 15, 15], [h+8, 12, 12]], 1, 0, 0, 14).position.set(c, 0, 10); egg(over, P.wick, c, h-36, 14, 17, 13, 17); halo(over, 150, [c, h-44, 30], '1.,.62,.24', clock, .7); }
 
     // ---- where they eat ----
     k.ground(.43, 1.06, floor, P.shadow, P.scrap); for (let u = .445; u<1.05; u += .031) { box(deck, P.tomb, x(u), walk-10, 4, 54, 16, 12, 5, (r()-.5)*.05); if (r()<.16) { egg(deck, STEW_LIT, x(u)+20, walk-17, 12, 26, 4, 5); cord(deck, STEW, [[x(u)+24, walk-18, 12], [x(u)+25, walk-46, 12]], 4, false); } }
@@ -78,7 +78,7 @@ const set: SpotSet = {
         // The second leans, goes, and lies there with its mouth to them.
         two.rotation.z = -1.5*tip*tip; two.position.y = -8*tip; lid2.position.set(0, 300*part(t, .16, .4), 0); lid2.rotation.z = -2*part(t, .16, .5); lid2.visible = t<.5;
         // The third takes it in the side, goes over, and rolls off down the trench by itself.
-        three.rotation.z = -1.57*ease(hit)-roll*roll*5; three.position.set(140*hit+1900*roll*roll, 70*hit+150*Math.sin(Math.min(1, hit+roll)*1.57)-90*roll, 0); body3.position.y = -215*ease(hit); lid3.position.y = 260*part(t, .4, .62); lid3.visible = t<.62; three.visible = t<1;
+        three.rotation.z = -1.57*ease(hit)-roll*roll*5; three.position.set(140*hit+1900*roll*roll, 70*hit+150*Math.sin(Math.min(1, hit+roll)*1.57)-90*roll, 0); body3.position.y = -202*ease(hit); lid3.position.y = 260*part(t, .4, .62); lid3.visible = t<.62; three.visible = t<1;
         wave.visible = flood>0; wave.scale.set(Math.max(.01, ease(flood)), Math.max(.01, Math.sin(Math.min(1, flood*1.6)*1.57)*(1-.62*part(t, .7, 1))), 1); crest.visible = t<.9;
         push(splash, part(t, .22, .72)); push(lick, .8*(1-tip)); push(s2, 1-tip); push(s3, 1-hit); push(s1, 1);
       } },
