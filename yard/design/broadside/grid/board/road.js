@@ -30,7 +30,12 @@ export function makeRoad(table, toy, words) {
   const card = (id) => words.cards?.[id] ?? { name: id, text: '' }, part = (id) => words.parts?.[id] ?? words.cards?.[id] ?? { name: id, text: '' }, fight = (id) => { const l = R.lineup(id); return { name: l.name, about: (s?.hard === 'hard' && l.hard || l).about } }
   const plainOf = Object.fromEntries(Object.entries(T.drilled).map(([a, b]) => [b, a])), rarity = (id) => RARE[T.cards[plainOf[id] ?? id]?.[1]] ?? ''
   const trade = (i) => `<b class="t${i}">${esc(T.trades[i])}</b>`
-  const text = (id) => (plainOf[id] ? fresh(card(plainOf[id]).text, card(id).text).map(([w, n]) => (n ? `<ins>${esc(w)}</ins>` : esc(w))).join(' ') : esc(card(id).text))
+  /** The words of a card. Of a drilled one what is new is marked; where nothing is new, something that held it back is gone, and that is struck out. */
+  function text(id) {
+    if (!plainOf[id]) return esc(card(id).text)
+    const all = fresh(card(plainOf[id]).text, card(id).text), mark = all.some(([, how]) => how > 0) ? 1 : -1, tag = mark > 0 ? 'ins' : 'del', words = all.filter(([, how]) => how >= 0 || mark < 0)
+    return words.map(([w, how], i) => `${how === mark && words[i - 1]?.[1] !== mark ? `<${tag}>` : ''}${esc(w)}${how === mark && words[i + 1]?.[1] !== mark ? `</${tag}>` : ''}`).join(' ')
+  }
   const face = (id, more = '') => { const w = card(id); return `<div class="card${w.text.length > 66 ? ' long' : ''}${plainOf[id] ? ' drilled' : ''}" data-pic="${esc(w.pic ?? id)}" style="--tone:${w.tone ?? '#7f8ea8'}"><header>${esc(w.name)}</header><p>${text(id)}</p><footer>${esc(w.goes ?? '')}${more}</footer></div>` }
   const partFace = (id, more = 'On her deck') => { const w = part(id); return `<div class="card part" data-pic="${esc(w.pic ?? id)}"><header>${esc(w.name)}</header><p>${esc(w.text)}</p><footer>${more}</footer></div>` }
   const nameOf = (q) => (q.kind === 'fight' ? `the fight, ${T.trades[q.trade].replaceAll(' ', '\u00a0')}` : q.kind === 'hard' ? `the hard fight, ${fight(q.id).name}` : { hail: 'whoever hails her', wreck: 'the wreck', quiet: 'quiet water', works: 'the Works' }[q.kind])
@@ -55,7 +60,7 @@ export function makeRoad(table, toy, words) {
   /** The part of the page the chart has: left, top, right, bottom. */
   const room = () => (phone ? [4, 40, innerWidth - 4, innerHeight - 124] : [10, 98, innerWidth - 10, innerHeight - 336])
   /** The water has the stage. True when it has just come there. */
-  function floats() { if (W && !W.gone) return false; table.scene.lend((stage) => (W = water(stage, { rows: R.HARBOR.rows, calm, phone }))); W.fit(room()); return true }
+  function floats() { if (W && !W.gone) return false; table.scene.lend((stage) => (W = water(stage, { rows: R.HARBOR.rows, calm, phone, shows: () => sheet.classList.remove('unseen') }))); W.fit(room()); return true }
   /** Where a stop stands on the page, in pixels. */
   const spot = (at, lane = 1) => W.px(at, at === 0 || at > R.HARBOR.rows ? 1 : lane).map(Math.round)
   const laneOf = (at) => (at > R.HARBOR.rows ? 1 : at ? s.way[at - 1] ?? 1 : 1)
@@ -92,8 +97,8 @@ export function makeRoad(table, toy, words) {
 
   // ------------------------------------------------ what she is, along the top
   function head(v) {
-    const t = v.then, lamps = Array.from({ length: Math.max(s.of, t.of) }, (_, i) => `<i class="${i < Math.min(s.districts, t.districts) ? 'on' : i < s.districts ? 'goes' : i < t.districts ? 'comes' : ''}"></i>`).join(''), more = (a, b) => (a === b ? '' : `<em class="${b > a ? 'up' : 'down'}">${b}</em>`), letters = t.deck.filter((c) => c === 'petition').length
-    return `<header class="rd-top"><button data-do="menu">Menu</button><div class="lamps" title="Her districts"><span>${lamps}</span><b>${s.districts}${more(s.districts, t.districts)}</b><small>of ${s.of} districts</small></div><div class="coin"><u></u><b>${s.goodwill}${more(s.goodwill, t.goodwill)}</b><small>goodwill</small></div><button data-road="view:deck" class="${view === 'deck' ? 'on' : ''}"><b>${t.deck.length}</b> cards${letters ? `<small>${many(letters, 'petition')}</small>` : ''}</button><div class="bolts">${[...t.parts, ...t.ways].map((id) => `<span data-part="${esc(id)}">${esc(part(id).name)}</span>`).join('') || '<small>no parts yet</small>'}</div>${t.promises.length ? `<div class="vows" title="Promised">${t.promises.map((p) => esc(PROMISES[p].name)).join(', ')}</div>` : ''}${phone ? `<nav>${[['stop', 'This stop'], ['chart', 'The chart']].map(([k, t]) => `<button data-road="side:${k}" class="${side === k ? 'on' : ''}">${t}</button>`).join('')}</nav>` : `<div class="people"><b>${thousands(s.people)}</b> <small>people picked up</small></div>`}</header>`
+    const t = v.then, homes = Array.from({ length: Math.max(s.of, t.of) }, (_, i) => `<i class="${i < Math.min(s.districts, t.districts) ? 'on' : i < s.districts ? 'goes' : i < t.districts ? 'comes' : ''}"></i>`).join(''), more = (a, b) => (a === b ? '' : `<em class="${b > a ? 'up' : 'down'}">${b}</em>`), letters = t.deck.filter((c) => c === 'petition').length
+    return `<header class="rd-top"><button data-do="menu">Menu</button><div class="homes" title="Her districts"><span>${homes}</span><b>${s.districts}${more(s.districts, t.districts)}</b><small>of ${s.of} districts</small></div><div class="coin"><u></u><b>${s.goodwill}${more(s.goodwill, t.goodwill)}</b><small>goodwill</small></div><button data-road="view:deck" class="${view === 'deck' ? 'on' : ''}"><b>${t.deck.length}</b> cards${letters ? `<small>${many(letters, 'petition')}</small>` : ''}</button><div class="bolts">${[...t.parts, ...t.ways].map((id) => `<span data-part="${esc(id)}">${esc(part(id).name)}</span>`).join('') || '<small>no parts yet</small>'}</div>${t.promises.length ? `<div class="vows">Promised: ${t.promises.map((p) => esc(PROMISES[p].name)).join(', ')}</div>` : ''}${phone ? `<nav>${[['stop', 'This stop'], ['chart', 'The chart']].map(([k, t]) => `<button data-road="side:${k}" class="${side === k ? 'on' : ''}">${t}</button>`).join('')}</nav>` : `<div class="people"><b>${thousands(s.people)}</b> <small>people picked up</small></div>`}</header>`
   }
 
   // ------------------------------------------------ what lies at this stop
@@ -113,7 +118,7 @@ export function makeRoad(table, toy, words) {
     return `<p class="costs${Object.keys(costs).length ? '' : ' free'}"><i>Costs</i> ${esc(t.costs)}</p><p class="gives"><i>Gives</i> ${what}${gives.promise ? ' That road is not built yet.' : ''}</p>`
   }
   /** Chips of the deck, one for each kind of card. */
-  const chips = (key, ids, is, more = () => '') => `<div class="chips">${ids.map((id) => `<button data-road="${key}:${esc(id)}" class="${is(id) ? 'on' : ''}" style="--tone:${card(id).tone ?? '#7f8ea8'}"${R.legal(s).some((k) => k.key === `${key}:${id}`) ? '' : ' disabled'}>${esc(card(id).name)}${more(id)}</button>`).join('')}</div>`
+  const chips = (key, ids, is, more = () => '') => `<div class="chips">${ids.map((id) => `<button data-road="${key}:${esc(id)}" class="${is(id) ? 'on' : ''}" style="--tone:${card(id).tone ?? '#7f8ea8'}"${R.legal(s).some((k) => k.key === `${key}:${id}`) ? '' : ' disabled'}>${esc(card(id).name)}${plainOf[id] ? ' <small>drilled</small>' : ''}${more(id)}</button>`).join('')}</div>`
   const crowd = (v) => (v.crowded ? `<div class="crowd"><p><b>There is no place for it.</b> Which one goes?</p>${chips('off', [...new Set([...s.parts, ...s.ways])], (id) => s.want.off?.includes(id))}</div>` : '')
   const said = (id) => { const [name, place, ...more] = PLACES[id]; return `<h2>${esc(name)}</h2><p class="place">${esc(place)}</p>${more.map((q) => `<p>${esc(q)}</p>`).join('')}` }
   const PAGES = {
@@ -125,7 +130,10 @@ export function makeRoad(table, toy, words) {
     wreck: (v) => [said('wreck'), `<h3>Found</h3><div class="picks">${s.here.finds.slice(0, s.here.shown).map((f, i) => `<div class="find">${f.card ? face(f.card, `<b class="rare ${rarity(f.card)}">${rarity(f.card)}</b>`) : f.part ? partFace(f.part) : `<div class="card oil"><header>Spares</header><p>${many(WRECK.spares, 'district')} mended.</p><footer>${v.then.of - s.districts ? `${s.of - s.districts} lost` : 'None is lost'}</footer></div>`}<div class="yes">${pick(`keep:${i}`, 'Keep it', s.want.keep?.[i] === true, 'small')}${pick(`leave:${i}`, 'Leave it', s.want.keep?.[i] === false, 'small')}</div></div>`).join('')}${v.further ? pick('further', none('Look further in', `Costs ${many(v.further, 'district')}, for one thing more.`), s.want.further) : ''}</div>${crowd(v)}`],
     quiet: (v) => {
       const does = s.want.does ?? [], say = (d) => { const [w, id] = d.split(':'); return w === 'mend' ? `Mend ${many(QUIET.mend.districts, 'district')}` : w === 'answer' ? 'Answer a petition' : `Drill ${card(id).name}` }, letters = s.deck.filter((c) => c === 'petition').length
-      return [said('quiet'), `<h3>${v.watches.left ? `${many(v.watches.left, 'watch', 'watches')} to spend` : 'The day is full'}</h3><div class="watches">${does.map((d, i) => `<button data-road="not:${i}" class="done" style="--w:${QUIET[d.split(':')[0]].watches}" title="Take it back">${esc(say(d))}<u></u></button>`).join('')}${v.watches.left ? `<span style="--w:${v.watches.left}"></span>` : ''}</div><div class="picks">${pick('mend', none(`Mend ${many(QUIET.mend.districts, 'district')}`, v.then.districts >= v.then.of ? 'None is lost.' : `${many(QUIET.mend.watches, 'watch', 'watches')}. ${v.then.of - v.then.districts} lost.`))}${pick('answer', none('Answer a petition', letters ? `${many(QUIET.answer.watches, 'watch', 'watches')}. It leaves your deck.` : 'Nobody has written.'))}${v.drills.length ? v.drills.map((id) => pick(`drill:${id}`, face(R.drilled(id), `<b class="rare">drill, ${QUIET.drill.watches} watches</b>`))).join('') : ''}</div>`]
+      const day = `<h3>${v.watches.left ? `${many(v.watches.left, 'watch', 'watches')} to spend` : 'The day is full'}</h3><div class="watches">${does.map((d, i) => `<button data-road="not:${i}" class="done" style="--w:${QUIET[d.split(':')[0]].watches}" title="Take it back">${esc(say(d))}</button>`).join('')}${v.watches.left ? `<span style="--w:${v.watches.left}"></span>` : ''}</div>`
+      const lost = v.then.of - v.then.districts, two = [['mend', `Mend ${many(QUIET.mend.districts, 'district')}`, lost ? `${many(QUIET.mend.watches, 'watch', 'watches')}. ${lost} lost.` : 'None is lost.'], ['answer', 'Answer a petition', letters ? `${many(QUIET.answer.watches, 'watch', 'watches')}. It leaves your deck.` : 'Nobody has written.']]
+      if (!v.drills.length) return [said('quiet'), `${day}<div class="picks">${two.map(([k, t, l]) => pick(k, none(t, l))).join('')}</div>`]
+      return [`${said('quiet')}${day}<div class="gift">${two.map(([k, t, l]) => pick(k, `<b>${t}</b>${l}`, false, 'small')).join('')}</div>`, `<h3>Drill a card <small>${many(QUIET.drill.watches, 'watch', 'watches')} each. It becomes the one you see.</small></h3><div class="picks drills">${v.drills.map((id) => pick(`drill:${id}`, face(R.drilled(id)))).join('')}</div>`]
     },
     works: (v) => {
       const { stock, way, strike } = s.here, buys = s.want.buys ?? [], cost = (n) => `<b class="cost">${n}</b>`
@@ -166,11 +174,11 @@ export function makeRoad(table, toy, words) {
     if (!on || s.place === 'fight') return hide()
     const comes = floats(), v = R.see(s), odd = s.at === 0 ? '<p class="odd">The wheel answers one stop late. Order two stops now. After that you order one at each stop: not the next one, the one after it.</p>' : v.course.back ? `<p class="odd">You take the order back. Forty million people had leaned the other way, and one of them writes: ${many(TAKEN_BACK.petitions, 'petition')}.</p>` : ''
     const [left, middle] = PAGES[v.stop.kind](v), g = go(v), there = phone && v.asks && (v.asks === 'course') !== (side === 'chart') && (v.asks === 'course' ? 'chart' : 'stop'); if (there) { g.key = `side:${there}`; g.big = there === 'chart' ? 'The chart' : 'This stop' } // a phone shows one of the two at a time, and the button leads to the one where something is still to be said
-    sheet.className = `road at-${v.stop.kind} see-${side}`; sheet.innerHTML = `${head(v)}${chart(v)}${odd}<section class="here"><div class="tale">${left}</div><div class="has">${middle}</div><div class="on"><button class="sail" data-road="${g.key ?? ''}"${g.key ? '' : ' disabled'}><b>${g.big}</b><span>${g.small}</span></button></div></section>${view === 'deck' ? deck(v) : ''}`
+    sheet.className = `road at-${v.stop.kind} see-${side}${W.seen ? '' : ' unseen'}`; sheet.innerHTML = `${head(v)}${chart(v)}${odd}<section class="here"><div class="tale">${left}</div><div class="has">${middle}</div><div class="on"><button class="sail" data-road="${g.key ?? ''}"${g.key ? '' : ' disabled'}><b>${g.big}</b><span>${g.small}</span></button></div></section>${view === 'deck' ? deck(v) : ''}`
     sheet.hidden = false; root.classList.add('on-road'); more(); tip(); if (comes && s.at === 0 && !s.want.next && draws) { draws = false; W.draws(); if (!W.still) comesIn() }
   }
   /** A text that is longer than its place shows that it goes on. */
-  const more = () => { for (const e of sheet.querySelectorAll('.tale,.has')) e.classList.toggle('more', e.scrollTop + e.clientHeight < e.scrollHeight - 4) }
+  const more = () => { for (const e of sheet.querySelectorAll('.tale,.has')) e.classList.toggle('more', e.scrollTop + e.clientHeight < e.scrollHeight - 16) }
   /** What the stop under the pointer is and gives. */
   function tip() {
     const e = sheet.querySelector('.tip'); if (!e) return; if (!over || sailing) { e.hidden = true; return }

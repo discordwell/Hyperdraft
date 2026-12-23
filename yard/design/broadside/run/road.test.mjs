@@ -34,7 +34,7 @@ for (const { id, rules, words } of toys) {
     const cards = [...Object.keys(T.cards), ...Object.entries(T.drilled).flat(), ...Object.values(T.ships), 'petition'], parts = Object.keys(T.parts)
     assert.equal(T.trades.length, 3); assert.equal(T.fights.trades.length, 3)
     for (const c of cards) { assert.ok(rules.NAMES[c], `NAMES has no ${c}`); assert.ok(words.cards[c]?.text, `WORDS.cards has no text for ${c}`) }
-    for (const [plain, better] of Object.entries(T.drilled)) { assert.ok(words.cards[better].drilled, `${better} is not marked as drilled`); assert.equal(words.cards[better].name, words.cards[plain].name, `${better} has another name`); assert.ok(fresh(words.cards[plain].text, words.cards[better].text).some(([, is]) => is), `${better} reads like ${plain}`) }
+    for (const [plain, better] of Object.entries(T.drilled)) { assert.ok(words.cards[better].drilled, `${better} is not marked as drilled`); assert.equal(words.cards[better].name, words.cards[plain].name, `${better} has another name`); assert.ok(fresh(words.cards[plain].text, words.cards[better].text).some(([, how]) => how), `${better} reads like ${plain}`) }
     for (const p of [...parts, ...T.ways]) assert.ok((words.parts?.[p] ?? words.cards[p])?.text, `no words for the part ${p}`)
     for (const [c, [trade, rarity]] of Object.entries(T.cards)) assert.ok([0, 1, 2].includes(trade) && ['plain', 'seldom', 'old'].includes(rarity), `${c} is ${trade}, ${rarity}`)
     for (const p of parts) assert.ok(['small', 'great'].includes(T.parts[p]), p)
@@ -141,4 +141,8 @@ test('the stops say what the document says, word for word, and every answer that
     if (STOPS[id].choices) assert.deepEqual(Object.keys(answers).sort(), Object.keys(STOPS[id].choices).sort(), id)
   }
 })
-test('of a drilled card the page marks what is new', () => { assert.deepEqual(fresh('Counts 1. Once a turn.', 'Counts 2. Once a turn.').filter(([, is]) => is).map(([w]) => w), ['2.']); assert.deepEqual(fresh('Counts 1.', 'Counts 1. Costs no order.').filter(([, is]) => is).length, 3) })
+test('of a drilled card the page knows what is new and what is gone', () => {
+  const only = (was, is, how) => fresh(was, is).filter(([, h]) => h === how).map(([w]) => w).join(' ')
+  assert.equal(only('Counts 1. Once a turn.', 'Counts 2. Once a turn.', 1), '2.'); assert.equal(only('Counts 1.', 'Counts 1. Costs no order.', 1), 'Costs no order.')
+  const was = 'Calls all back. Once a fight. Free if one is away.', is = 'Calls all back. Free if one is away.'; assert.equal(only(was, is, 1), ''); assert.equal(only(was, is, -1), 'Once a fight.'); assert.equal(only(was, is, 0), is)
+})
