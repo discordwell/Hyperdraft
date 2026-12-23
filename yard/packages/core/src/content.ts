@@ -1401,6 +1401,12 @@ export type MapRules = {
   readonly width: readonly [number, number];
   readonly spacing?: Partial<MapSpacing>;
   /**
+   * The forks are shared out: a stop with one way on is given a second before its neighbour is, and seldom a third
+   * (Mothlight, 2026-12-23: 55 stops in 100 had one way on, three of them in a row on most maps; now 36, and two in a
+   * row on half of the maps at most). Absent: as they fall.
+   */
+  readonly shared?: true;
+  /**
    * A flag set when a stop holding the case is walked past (its row left behind with another of its stops taken), so
    * a later fight can read it (rule 105): what was behind a door passed by is out in the halls.
    */
