@@ -20,6 +20,7 @@
 .mx-face { position: relative; width: 100%; aspect-ratio: 488 / 680; container-type: inline-size; }
 .mx-face > .t-painting { position: relative; border-radius: 4.6cqw; box-shadow: 0 1cqw 3cqw rgb(20 16 24 / .45); background: none; } .mx-face > .t-blank { visibility: hidden; }
 /* What they play is held up as one card: its name and its painting, and under them its words once, large enough to read. */
+.t-read .mx-face > .t-painting { border-radius: 5.4cqw; } /* as round as the oldest cards are: no white corners */
 .mx-face-pt { display: none; }
 .t-announce-card:has(.t-announce-words) .mx-face[data-usual] { aspect-ratio: 488 / 422; min-height: 0; overflow: clip; border-radius: 12px 12px 0 0; }
 .t-announce-card:has(.t-announce-words) .mx-face[data-usual] > .t-painting { height: auto; aspect-ratio: 488 / 680; border-radius: 0; }

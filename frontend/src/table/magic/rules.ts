@@ -50,13 +50,14 @@ const LOST: Readonly<Record<string, string>> = { life: 'life ran out', 'Out of l
 /** What a land says of its mana and of how it comes in: nobody has to stop for that when the other side lays one. */
 const ONLY_MANA = /^$|^\{T\}: Add [^.]*\.( Activate only if [^.]*\.)?$|enters tapped|^When this land enters, surveil 1\.$/;
 
-export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'pickWord' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'heavy'> = {
+export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'says' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'pickWord' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'heavy'> = {
   terms: TERMS,
   signs: withSigns,
+  says: (card, where) => (where === 'table' || card.token ? [] : ['name', 'line', 'text']), // held up it is the printed card, wide enough to be read
   about: (card) => {
-    const text = card.text.replace(/ ?\([^)]*\)/g, '') + (card.warped ? `\nCast for its warp cost ${card.warped}: it leaves at end of turn.` : '');
+    const text = card.text.replace(/ ?\([^)]*\)/g, ''), now = card.warped ? `Cast for its warp cost ${card.warped}: it leaves at end of turn.` : undefined;
     const land = has(card, 'Land');
-    return { text, announced: land && text.split('\n').every((line) => ONLY_MANA.test(line)) ? null : undefined, line: card.line, glance: !text && land, terms: Object.keys(TERMS).filter((t) => card.keywords?.includes(t.toLowerCase())) };
+    return { text, now, announced: land && text.split('\n').every((line) => ONLY_MANA.test(line)) ? null : now && `${text}\n${now}`, line: card.line, glance: !text && land, terms: Object.keys(TERMS).filter((t) => card.keywords?.includes(t.toLowerCase())) };
   },
   beat: blowOf,
   lands: (of, has) => (of.kind === 'blow' ? clockOf(has, of as Beat).lands : null),
