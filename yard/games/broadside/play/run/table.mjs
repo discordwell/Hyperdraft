@@ -71,7 +71,7 @@ export const SIGNALS = {
 
 export const RARE = { plain: 'plain', seldom: 'uncommon', old: 'rare' }
 const COSTS = { hull: (n) => `${n} hull`, steel: (n) => `${n} steel`, jammed: (n) => `${n} Jammed`, next: (how) => `the next fight begins with ${NEXT[how]}` }
-const GIVES = { hull: (n) => `${n} hull back`, steel: (n) => `${n} steel`, card: ([kind, how], trades) => `one ${RARE[how]} card${trades ? `, ${trades[kind]}` : ''}`, part: () => 'the part on its hull', refit: () => 'one card refitted', strike: () => 'one card is gone from the deck' }
+const GIVES = { hull: (n) => `${n} hull back`, steel: (n) => `${n} steel`, card: ([kind, how], trades) => `one ${RARE[how]} card${trades ? `, ${trades[kind]}` : ''}`, part: () => 'the part on its hull', refit: () => 'one card refitted', strike: () => 'one card out of the deck, for good' }
 const said = (verbs, what, trades) => Object.entries(what).map(([v, x]) => verbs[v](x, trades)).join(', ') || 'nothing'
 /** A choice of a signal in words, for a page and for the wiki. */
 export const told = ([, costs, gives], trades) => ({ costs: said(COSTS, costs), gives: said(GIVES, gives, trades) })

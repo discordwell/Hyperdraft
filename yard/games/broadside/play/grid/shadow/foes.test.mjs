@@ -6,7 +6,7 @@ import { rel } from './ships.mjs'
 import { fallsOf, theyFire, tight } from './foes.mjs'
 import { DECKS } from './rules.mjs'
 
-const fight = (foes, seed = 1) => newFight(seed, foes, { deck: DECKS.first, lights: 99, place: {} })
+const fight = (foes, seed = 1) => newFight(seed, foes, { deck: DECKS.first, lights: 99, place: [] })
 /** Plays n turns; `each(before, events, after)`. Where `steer` says so the wheel goes over. */
 function sail(s, n, each, steer = () => 0) { for (let i = 0; i < n && !s.over; i++) { const by = s.helm ? 0 : steer(s); if (by) s.helm = { by, in: 2 }; const was = clone(s), seen = []; listen(seen); end(s); listen(null); each(was, seen, s) } }
 /** A ship of hers at x, y that is hit for one and gone, or whichever `card` it is. */
@@ -24,10 +24,10 @@ test('a large shot is told two turns before the one in which it falls, and a min
     const next = course(s); for (const e of seen) if (e.t === 'new' && e.piece.kind === 'mine') assert.ok(!next.swept[e.piece.at[1] * W + e.piece.at[0]])
   }, weave); assert.ok(told.size)
 })
-test('the first thing in the line of a Monitor takes its shot, and who shoves the Monitor shoves the line', () => {
+test('a ship in the line of a Monitor takes its own hull off the shot, and who shoves the Monitor shoves the line', () => {
   const s = fight([[0, 'monitor', 3, 8, 2]]); while (!s.chains.some((c) => c.in === 1)) end(s)
   const open = clone(s), shut = clone(s), [x, y] = fallsOf(s)[0].cells[1], p = boat(shut, x, y), hull = s.lights; tight(open); tight(shut)
-  assert.ok(open.lights < hull); assert.equal(shut.lights, hull); assert.ok(!shut.ships.some((q) => q.id === p.id))
+  assert.ok(open.lights < hull); assert.equal(shut.lights, open.lights + CARDS.tug.hull); assert.ok(!shut.ships.some((q) => q.id === p.id))
   const was = fallsOf(s)[0].cells; s.foes[0].x -= 1; assert.deepEqual(fallsOf(s)[0].cells, was.map(([a, b]) => [a - 1, b]))
 })
 test('a Flight goes for the nearest small ship, and for her bays when none is out', () => {

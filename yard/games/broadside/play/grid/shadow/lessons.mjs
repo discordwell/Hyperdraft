@@ -27,24 +27,24 @@ const lesson = ({ ends = 1, good, moves, ...l }) => {
 
 export const lessons = [
   lesson({ // the side nobody aims at
-    over: 'Launch', asks: 'The Freighter fires at a bay. Lay the Corvette on another one.', answer: 'The Corvette is out. An empty bay costs hull.', wrong: 'A shot at a bay hits what lies in it. The Corvette is lost.',
-    state: board([['freighter', 6, 9, 3, { aims: 1 }]], { hand: ['corvette'] }), good: (s) => s.ships.length === 1, moves: /^card/,
+    over: 'Launch', asks: 'The Gunship fires at a bay. Lay the Corvette on another one.', answer: 'The Corvette is out. An empty bay costs hull.', wrong: 'A shot at a bay hits what lies in it. The Corvette is lost.',
+    state: board([['gunboat', 6, 9, 3, { aims: 1 }]], { hand: ['corvette'] }), good: (s) => s.ships.length === 1, moves: /^card/,
   }),
   lesson({ // in the way
     over: 'Stand in the way', asks: 'The Chaser fires at her stern. Send the Frigate.', answer: 'The Frigate took the shot. She lost nothing.', wrong: 'Nothing stood in the line. She lost 3.',
     state: board([['chaser', 0, 6, 0, { aims: 1 }]], { ships: [['frigate', 2, 8]] }), good: (s, was) => s.lights === was.lights && s.ships.length === 1 && s.foes.length === 1, moves: /^send/,
   }),
   lesson({ // together
-    over: 'Two at once', asks: 'What reaches a foe in one turn is added up. Send the second Corvette.', answer: '2 and 2 are 4. The Freighter breaks.', wrong: 'Less than its size does nothing.',
-    state: board([['freighter', 7, 2, 1, { held: 1 }], ['chaser', 12, 2, 2, { held: 1 }]], { ships: [['corvette', 6, 3, { on: 0 }], ['corvette', 10, 3]] }), good: (s) => !s.foes.some((f) => f.kind === 'freighter'), moves: /^send:s4/,
+    over: 'Two at once', asks: 'What reaches a foe in one turn is added up. Send the Corvette.', answer: '3 and 2 are 5. The Gunship breaks.', wrong: 'Less than its size does nothing.',
+    state: board([['gunboat', 7, 2, 1, { held: 1 }], ['chaser', 12, 2, 2, { held: 1 }]], { ships: [['frigate', 6, 3, { on: 0 }], ['corvette', 10, 3]] }), good: (s) => !s.foes.some((f) => f.kind === 'gunboat'), moves: /^send:s4/,
   }),
   lesson({ // where somebody will be
-    over: 'Torpedo', asks: 'It goes out this turn and runs the next. Which bay?', answer: 'It met the Freighter where it went.', wrong: 'The Freighter was somewhere else by then.', ends: 2,
-    state: board([['freighter', 3, 10, 0]], { hand: ['torpedo'] }), good: (s) => !s.foes.length, moves: /^card/,
+    over: 'Torpedo', asks: 'It goes out this turn and runs the next. Which bay?', answer: 'It met the Chaser where it went.', wrong: 'The Chaser was somewhere else by then.', ends: 2,
+    state: board([['chaser', 8, 11, 0]], { hand: ['torpedo'] }), good: (s) => !s.foes.length, moves: /^card/,
   }),
   lesson({ // the turn after next
-    over: 'Swing', asks: 'She swings one turn late. The Freighter cannot move for three turns.', answer: 'What cannot get out of her way is crushed, whatever its size.', wrong: 'She went past it.', ends: 2, also: ['Straight on', 'end'],
-    state: board([['freighter', 10, 2, 3, { held: 3, count: 1 }]]), good: (s) => !s.foes.length, moves: /^(wheel|end)/,
+    over: 'Swing', asks: 'She swings one turn late. The Gunship cannot move for three turns.', answer: 'What cannot get out of her way is crushed, whatever its size.', wrong: 'She went past it.', ends: 2, also: ['Straight on', 'end'],
+    state: board([['gunboat', 10, 2, 3, { held: 3, count: 1 }]]), good: (s) => !s.foes.length, moves: /^(wheel|end)/,
   }),
   lesson({ // home in time
     over: 'Fuel', asks: 'The Fighters have fuel for this turn and no more.', answer: 'Aboard they are whole again, with full fuel, and in your hand next turn.', wrong: 'Not aboard when the fuel is gone, they are lost.',
