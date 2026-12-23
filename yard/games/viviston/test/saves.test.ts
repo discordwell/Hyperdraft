@@ -128,3 +128,27 @@ test.each([null, "own", "metal"] as const)("a run saved with the parts of old ru
     expect(ended).toBeGreaterThan(1);
   }
 });
+
+test.each(["ngaire", "pim", "keepDry", "ifeoma"])("a run saved with %s aboard, wrecks adrift and what the old rule had tied together, goes on", (who) => {
+  // Their rules are others since 23 December 2026.
+  const saved = structuredClone(old.saves["3 fight boss late"]) as any, { fight } = saved.place;
+  for (const aboard of [saved.people, fight.people]) if (!aboard.some((p: { id: string }) => p.id === who)) aboard.push({ id: who, counts: {} });
+  const [one, two, tied] = fight.things, arm = fight.arms.find((a: { on: string | null }) => a.on === null);
+  Object.assign(one, { kind: "wreck", of: "pike", n: 5, home: null, rib: null, stands: false, left: 2 });
+  Object.assign(two, { kind: "wreck", of: "oyster", n: 9, home: null, rib: null, stands: false, left: 0 });
+  Object.assign(tied, { kind: "crate", n: 14, bag: ["crate", "crate"], home: null, rib: null, stands: false, left: null, held: 1, memo: { ngaire: 1, each: 0 } });
+  expect(arm).toBeDefined();
+  arm.on = tied.id;
+  const slot = opened(saved);
+  if (slot.kind !== "ok") throw new Error("why" in slot ? slot.why : slot.kind);
+  let s: RunState = slot.envelope.state, ended = 0;
+  for (let i = 0, dice = 5; i < 120 && run.ended(s) === null; i++) {
+    const { legal } = run.observe(s), end = i % 5 === 4 ? legal.find((a) => a.key === "f:end")?.key : undefined;
+    dice = (dice * 48271) % 2147483647;
+    if (end !== undefined) ended++;
+    const r = run.step(s, end ?? legal[dice % legal.length]!.key);
+    if (!r.ok) throw new Error(r.why);
+    s = r.state;
+  }
+  expect(ended).toBeGreaterThan(1);
+});

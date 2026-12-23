@@ -1079,22 +1079,25 @@ test("what is out of reach by the board is out of reach by the rules, for every 
 });
 
 test("the container that will not be hers when the turn ends says so itself, as the bar does", async () => {
-  // A player (2026-12-22) saw "4 -> 3" in the bar and no reason: Pim lets go of what is held for two turns.
-  for (const phone of [false, true]) for (const people of [["pim"], []]) {
-    const stage = phone ? up(844, 390, true) : up();
-    let s = board({ hand: ["palm:8", "palm", "palm"], deck: ["palm", "palm", "palm", "palm", "palm", "palm", "palm", "palm"], foes: [{ kind: "picket", acts: [] }], crates: 3, people, turn: 2 });
-    const key = keys(K, s).find((k) => /^grab:a0:c/.test(k)) as string;
-    s = step(K, s, key).state;
+  // A player (2026-12-22) saw "4 -> 3" in the bar and no reason: a hand would let go of it.
+  for (const phone of [false, true]) for (const grip of [1, 8]) {
+    const stage = phone ? up(844, 390, true) : up(), s = board({ hand: [`palm:${grip}`, "palm"], foes: [{ kind: "picket", acts: [] }], crates: 3, on: { a0: "c0" }, turn: 2 });
     await lies(stage, s);
-    expect(written.map((q) => q.s)).not.toContain("comes loose this turn");
-    s = step(K, s, "end").state;
-    for (const f of s.foes) f.acts = [];
-    const again = phone ? up(844, 390, true) : up();
-    await lies(again, s);
-    expect(written.filter((q) => q.s === "comes loose this turn").length, String(people)).toBe(people.length);
-    expect(bar?.goes.containers).toBe(people.length > 0 ? 2 : undefined);
+    expect(written.filter((q) => q.s === "comes loose this turn").length, `grip ${grip}`).toBe(grip === 1 ? 1 : 0);
+    expect(bar?.goes.containers).toBe(grip === 1 ? 2 : undefined);
     expect(clashes()).toEqual([]);
-    stage.dispose(); again.dispose();
+    stage.dispose();
+  }
+});
+
+test("what grows in a hand says so where its number stands", async () => {
+  // Asked for so, 2026-12-23: to throw now or later can be weighed without arithmetic.
+  for (const phone of [false, true]) {
+    const stage = phone ? up(844, 390, true) : up(), s = board({ hand: ["palm:8", "palm"], foes: [{ kind: "picket", acts: [] }], crates: 3, on: { a0: "c0" }, people: ["ngaire"], turn: 2 });
+    await lies(stage, s);
+    expect(written.filter((q) => q.s === "→11")).toHaveLength(1);
+    expect(clashes()).toEqual([]);
+    stage.dispose();
   }
 });
 
