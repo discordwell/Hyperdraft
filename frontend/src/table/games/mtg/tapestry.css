@@ -64,6 +64,8 @@
   .t-table[data-game=mtg] .t-announce-card:has(.ty-shown) { display: flex; align-items: flex-start; width: max-content; }
   .t-table[data-game=mtg] .t-announce-card:has(.ty-shown) > .t-announce-face { flex: none; width: 118px; }
   .t-table[data-game=mtg] .t-announce-card:has(.ty-shown) > .t-announce-words { flex: none; box-sizing: border-box; width: 236px; margin: 0; padding: 7px 10px 9px; }
+  /* In a fight the banners fill the cloth: it lies across your hand, which has nothing to do just then, and its low words leave your flag free. */
+  .t-table[data-game=mtg]:has(.ty-banner) .t-announce-card:has(.ty-shown) { top: auto; bottom: calc(100vw / 390 * 56); flex-direction: row-reverse; align-items: flex-end; }
 }
 
 /* ---- numbers and signs, over everything woven */
