@@ -196,7 +196,7 @@ export class Stage {
   private readonly host: HTMLElement;
   private readonly o: Options;
   constructor(host: HTMLElement, o: Options) {
-    this.host = host; this.o = o;
+    this.host = host; this.o = o; this.flies = leads() && !o.calm;
     this.vista = o.city == null ? null : Object.assign(new Image(), { src: o.city });
     const canvas = (name: string): HTMLCanvasElement => { const c = document.createElement("canvas"); c.className = name; host.append(c); return c; };
     this.back = canvas("hff-back");
@@ -207,7 +207,14 @@ export class Stage {
     this.g = this.back.getContext("2d") as CanvasRenderingContext2D;
     this.t = this.top.getContext("2d") as CanvasRenderingContext2D;
     this.frame = requestAnimationFrame(this.loop);
+    if (this.flies) host.animate([{ opacity: 0 }, { opacity: 1 }], 350);
   }
+  /** In the lesson, and in the fight after it, one board makes room for the next as one movement (asked for so by the lead, 2026-12-23): the ships fly in and off over the top, and her hands go in and grow out. */
+  private readonly flies: boolean;
+  private cameAt: number | null = null;
+  private cleared: Promise<unknown> | null = null;
+  putAway(): Promise<unknown> { return (this.cleared ??= this.o.calm || this.cameAt === null ? Promise.resolve() : this.host.animate([{ opacity: 1 }, { opacity: 1, offset: 0.4 }, { opacity: 0 }], { duration: 480, fill: "forwards" }).finished); }
+  private outside(id: string, p: Spot): Spot { return id[0] === "a" ? { x: p.x, y: this.rib(2).y + 80 * this.k } : foeOf(this.view as Fight, id) === undefined ? p : { x: p.x, y: -200 * this.z }; }
   dispose(): void { this.gone = true; cancelAnimationFrame(this.frame); this.arms.dispose(); this.hulls?.dispose(); this.host.replaceChildren(); }
   size(w: number, h: number, bar: number, phone: boolean): void {
     this.w = w; this.h = h; this.bar = bar; this.phone = phone;
@@ -756,11 +763,12 @@ export class Stage {
     if (this.missing) this.waited += past;
     this.playOn();
     this.moor(this.view);
-    const v = this.view, at = (this.home = this.layout(v));
+    const v = this.view, at = (this.home = this.layout(v)), young = this.now - (this.cameAt ??= this.now) < 1.4 && this.flies;
+    if (this.cleared !== null) for (const [id, p] of at) at.set(id, this.outside(id, p));
     for (const [id, to] of at) {
       const q = this.pos.get(id);
       // A new hand grows out of her.
-      if (q === undefined) { this.pos.set(id, { ...(id[0] === "a" && !this.o.calm ? { x: to.x, y: this.rib(2).y + 80 * this.k } : to), vx: 0, vy: 0, shake: 0, seen: this.now }); continue; }
+      if (q === undefined) { this.pos.set(id, { ...((id[0] === "a" && !this.o.calm) || young ? this.outside(id, to) : to), vx: 0, vy: 0, shake: 0, seen: this.now }); continue; }
       if (this.drags(id) || !v.arms.some((a) => a.on === id)) this.givers.lets(id, this.now);
       const held = this.givers.carried(id, to, this.now);
       if (held !== null) { Object.assign(q, held, { vx: 0, vy: 0, shake: 0, seen: this.now }); continue; }
@@ -768,7 +776,7 @@ export class Stage {
       if (lifted && Math.hypot(to.x - q.x, to.y - q.y) < 180 * this.z) { q.x = to.x; q.y = to.y; q.vx = q.vy = 0; }
       else if (this.o.calm) { q.x = to.x; q.y = to.y; }
       else { // a spring with a little weight in it
-        const stiff = lifted ? 480 : handOf(v, id) !== undefined ? 210 : 120, damp = 2 * Math.sqrt(stiff) * 0.82;
+        const stiff = lifted ? 480 : handOf(v, id) !== undefined ? 210 : young ? 24 : 120, damp = 2 * Math.sqrt(stiff) * 0.82;
         const steps = Math.max(2, Math.ceil(dt / 0.02)); for (let i = 0; i < steps; i++) { const h = dt / steps; q.vx += ((to.x - q.x) * stiff - q.vx * damp) * h; q.vy += ((to.y - q.y) * stiff - q.vy * damp) * h; q.x += q.vx * h; q.y += q.vy * h; }
       }
       q.shake = Math.max(0, q.shake - dt * 3.4); q.seen = this.now;

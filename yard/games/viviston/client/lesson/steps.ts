@@ -48,10 +48,11 @@ export const steps = (): readonly Step<State>[] => [
     good: (s) => hand(s, "a0")?.on === "f1", answer: "A hand stays where you put it. It squeezes as each turn ends, and gets 1 weaker each time.",
   },
   {
+    // "The container took the blow": the lead's words, 2026-12-23.
     over: "Cover", state: position({ hands: ["palm"], ships: [{ kind: "porter", strikes: 4 }] }), moves: /^grab:a0:c/, also: /^put:c/, given: (s) => box(s) !== undefined,
     asks: (s) => `The ship will strike for ${ship(s, "f1")?.acts[0]?.n}. Drag the hand onto a container.`,
     then: [(s) => (box(s)?.rib === ship(s, "f1")?.acts[0]?.rib ? "The container stands in front of the rib. End the turn." : "The blow comes to another rib. Drag the container there.")],
-    good: (s) => wounded(s) === 0, answer: (s) => `It took the blow, and has ${box(s)?.n} left.`, wrong: "The container stood in front of another rib, and the blow opened a wound.",
+    good: (s) => wounded(s) === 0, answer: (s) => `The container took the blow, and has ${box(s)?.n} left.`, wrong: "The container stood in front of another rib, and the blow opened a wound.",
   },
   {
     over: "Catch", state: position({ hands: ["palm", "palm"], ships: [{ kind: "porter", strikes: 1 }] }), moves: /^grab:a\d:f1$/, given: (s) => door.ask(s).caught("f1"),
@@ -62,7 +63,7 @@ export const steps = (): readonly Step<State>[] => [
   {
     over: "Throw", state: position({ hands: ["greatArm"], ships: [{ kind: "porter", hull: 6, tame: true }, { kind: "pigeon", hull: 4, strikes: 2 }], on: { a0: ["f1", 6] } }), moves: /^throw:f1:f2$/, given: (s) => ship(s, "f1")?.tame !== true,
     asks: "It was caught last turn too, so it can be thrown. Drag it onto the other ship.", then: [],
-    good: (s) => ship(s, "f2") === undefined, answer: (_, was) => `Both lost ${Math.min(ship(was, "f1")?.hull ?? 0, ship(was, "f2")?.hull ?? 0)}, the smaller of their two hulls, and the ${nameOf(ship(was, "f2")?.kind ?? "")} broke.`,
+    good: (s) => ship(s, "f2") === undefined, answer: (_, was) => { const n = ship(was, "f2")?.hull; return `The smaller hull was ${n}, so each lost ${n}. The ${nameOf(ship(was, "f2")?.kind ?? "")} broke.`; },
   },
   {
     over: "Wound", state: position({ hands: ["palm"], ships: [{ kind: "porter" }], wounds: { 2: 5 } }), moves: /^grab:a0:w2$/, given: (s) => hand(s, "a0")?.on === "w2",
