@@ -101,6 +101,12 @@ describe("what a story page names stays in its picture", () => {
       const over = Object.entries(PAGE_KEPT["scene/a2-close"]!).filter(([, [x0, y0, x1, y1]]) => x < x1 && x + 200 * k > x0 && y < y1 && y + 200 * k > y0);
       expect(over, `${size.w} by ${size.h}`).toEqual([]);
     }
+    // Regression (2026-12-23): moved off his hand there, it lay on Ruth's hair in the scene's next picture.
+    for (const size of STORY) {
+      const [x, y, k] = /data-smudge="smudge-lens" transform="translate\((\S+) (\S+)\) scale\((\S+)\)"/.exec(art.standIn("scene/a2-close-book")(size))!.slice(1).map(Number) as [number, number, number];
+      const [x0, y0, x1, y1] = PAGE_KEPT["scene/a2-close-book"]!["Ruth's head"]!, mid = { x: x + 100 * k, y: y + 100 * k };
+      expect(mid.x > x0 && mid.x < x1 && mid.y > y0 && mid.y < y1, `${size.w} by ${size.h}`).toBe(false);
+    }
   });
 
   it("keeps his face behind the lost run's bars clear of the card of his block on a phone", () => {
