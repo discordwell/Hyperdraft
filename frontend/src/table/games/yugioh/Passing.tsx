@@ -1,5 +1,6 @@
 /** One card, seen once: what is read in the middle of the court is the very card that came from its place, and it goes on from there. */
 import { Component } from 'react';
+import type { Play } from '../../kit';
 import { copyOf, still } from '../../kit/motion';
 import type { Beat, Step } from '../../types';
 import { send, type Cast } from './cast';
@@ -48,7 +49,7 @@ const faceOf = (id: string, where = '.t-announce-card, .yg-link') => [...documen
 
 /** A card they lay face-down goes out of their hand to its place: the frame moves it, from `landed`. A spell or trap that has done its
  *  work goes from where it was held up to the graveyard. */
-interface Own { board: DuelBoard; /** What is told now, and the step it is told in. */ beat: Beat | null; step: Step<DuelBoard> | null; landed: { current: { id: string; rect: DOMRect } | null }; court: Court; el: (key: string) => HTMLElement | null; cast: Cast | null }
+interface Own { board: DuelBoard; /** What is told now, and the step it is told in. */ beat: Beat | null; step: Step<DuelBoard> | null; landed: Play['landed']; court: Court; el: (key: string) => HTMLElement | null; cast: Cast | null }
 export class Passing extends Component<Own> {
   /** Where one stands that comes out of this pile, or out of the card that makes it. */
   outOf(id: string, side: Side, from: string | null): DOMRect | undefined {
@@ -70,7 +71,7 @@ export class Passing extends Component<Own> {
     const { board, landed, cast, beat, step } = this.props, now = beat as { what?: string; card?: string; who?: Side; from?: string } | null;
     if (now?.what === 'comes' && beat !== told && now.from !== 'hand' && !still()) { // it is held up out of its pile
       const rect = this.outOf(now.card!, now.who!, now.from!);
-      if (rect) landed.current = { id: now.card!, rect };
+      if (rect) landed.current = { id: now.card!, rect, hidden: now.from === 'deck' && !this.props.el(`thing:${now.card}`)?.getClientRects().length };
     }
     if (cast && cast.key !== before?.key) return { ...NONE, from: faceOf(cast.id)?.getBoundingClientRect() ?? null };
     if (was === board || still()) return NONE;

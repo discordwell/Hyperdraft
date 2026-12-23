@@ -23,6 +23,7 @@ export default defineGame<MagicBoard>({
   },
   emptyDeck: 'Whoever has to draw from an empty library loses.',
   outOf,
+  drifts: 'heavy', // level, as what goes by a window: the card and its words are one
   // Who makes others sends them out one after the other, and all of them lie there before anything else is done.
   leaves: ({ board }, before) => {
     const made = Object.keys(board.cards).filter((id) => board.cards[id].token && !(id in before.cards)).length;

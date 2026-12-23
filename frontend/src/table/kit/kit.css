@@ -197,6 +197,7 @@ button.t-term { cursor: help; text-decoration: underline dotted; text-underline-
   /* Under the strip, its words beside it: so low that whoever fights is still seen. */
   .t-announce-card { left: 50%; top: calc(var(--t-strip) + 8px); display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100vw - 16px); translate: -50% 0; }
   .t-announce-card > .t-announce-face { flex: none; width: 132px; }
+  .t-table:has(.t-announce-card) .t-moving { z-index: 49; } /* the words take the whole width here: what passes meanwhile goes by in front of them */
   .t-announce-card > .t-announce-words { max-width: 226px; margin: 0; font-size: 15px; }
   .t-banner span { font-size: 28px; }
 }
@@ -210,6 +211,7 @@ button.t-term { cursor: help; text-decoration: underline dotted; text-underline-
 .t-announce-face { position: relative; border-radius: 14px; box-shadow: 0 20px 40px -2px rgb(0 0 0 / .5); } /* no filter over the whole card: it would be worked out again for every picture in which the card sways */
 .t-announce-back { position: absolute; inset: 0; transform: rotateY(180deg) translateZ(1px); backface-visibility: hidden; }
 .t-announce-back > * { width: 100% !important; height: 100% !important; aspect-ratio: auto !important; margin: 0; } /* it covers its face to the edge */
+.t-announce-card[data-beside] > .t-announce-words { position: absolute; right: calc(100% + 10px); bottom: 0; width: max-content; max-width: 100%; margin: 0; } /* under it they would hide what it is about (`standClear`) */
 @keyframes t-announce { from { opacity: 0; transform: translateY(-40px) scale(.7); } }
 @keyframes t-banner { 0% { opacity: 0; transform: translateY(-38px) scale(.94); animation-timing-function: cubic-bezier(.15, .8, .3, 1); } 24% { opacity: 1; transform: none; } 72% { opacity: 1; transform: translateY(3px); animation-timing-function: ease-in; } 100% { opacity: 0; transform: translateY(34px) scale(.97); } } /* the way the light goes: to you */
 @media (prefers-reduced-motion: reduce) {

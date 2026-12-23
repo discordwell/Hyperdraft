@@ -26,7 +26,14 @@
 .t-announce-card:has(.t-announce-words) .mx-face[data-usual] > .t-painting { height: auto; aspect-ratio: 488 / 680; border-radius: 0; }
 .t-announce-card:has(.mx-face[data-usual]) .t-announce-words { position: relative; margin: 0; border: solid #15110f; border-width: 0 10px 10px; border-radius: 0 0 12px 12px; padding: 12px 10px 16px; }
 .t-announce-card:has(.t-announce-words) .mx-face[data-usual] > .mx-face-pt { display: block; position: absolute; right: 5cqw; bottom: 1.4cqw; padding: 0 3.4cqw; border-radius: 2cqw; background: var(--t-panel); color: var(--t-panel-ink); box-shadow: 0 0 0 1cqw #15110f; font: 700 8.4cqw/1.25 var(--t-display, inherit); }
-@media (max-width: 700px) { .t-announce-card:has(.mx-face) { display: block; width: 176px; } .t-announce-card:has(.mx-face) > .t-announce-face { width: auto; } .t-announce-card:has(.mx-face) > .t-announce-words { max-width: none; } }
+/* On a phone it lies on its side, its words at its right: so it is over their lands, and nobody has to stand under it. */
+@media (max-width: 700px) {
+  .t-announce-card:has(.mx-face) { align-items: stretch; gap: 0; } .t-announce-card:has(.mx-face) > .t-announce-face { width: 130px; }
+  .t-announce-card:has(.mx-face[data-usual]) > .t-announce-face:has(+ .t-announce-words) { border-radius: 12px 0 0 12px; background: #15110f; } .t-announce-card:has(.t-announce-words) .mx-face[data-usual] { border-radius: 12px 0 0 12px; }
+  .t-announce-card:has(.mx-face[data-usual]) > .t-announce-words { flex: none; box-sizing: border-box; width: 236px; max-width: none; border-width: 8px 8px 8px 0; border-radius: 0 12px 12px 0; padding: 6px 9px 8px; align-content: center; }
+  .t-announce-card:has(.t-announce-words) .mx-face[data-usual] { aspect-ratio: auto; height: 100%; min-height: 116px; } .t-announce-card:has(.t-announce-words) .mx-face[data-usual]:has(.mx-face-pt) { min-height: 154px; } .t-announce-card:has(.t-announce-words) .mx-face[data-usual] > .mx-blank > :not(b) { visibility: hidden; } .t-announce-card:has(.t-announce-words) .mx-face[data-usual] > .t-painting { clip-path: inset(0 0 38%); }
+  .t-announce-card:has(.t-announce-words) .mx-face[data-usual] > .mx-face-pt { right: 6cqw; bottom: 6cqw; font-size: 17cqw; padding: 0 6cqw; }
+}
 .mx-face-cost { position: absolute; left: -2cqw; top: -5cqw; font-size: 12.5cqw; }
 :is(.t-hand-card, .mx-again-card) .mx-face-cost { left: 2cqw; top: -10.4cqw; } /* on the edge of the card: its printed name stays free */
 .mx-buried .mx-face-cost { display: none; } /* its name says more there */
@@ -122,6 +129,8 @@
 .mx-row { --one: calc((var(--tall) - var(--pad)) * var(--a)); --two: calc((var(--tall) / 2 - var(--pad) * .75) * var(--a)); --three: calc((var(--tall) / 3 - var(--pad) * .67) * var(--a)); --w: max(min(var(--one), var(--long) / var(--n1) - var(--gap)), min(var(--two), var(--long) / var(--n2) - var(--gap)), min(var(--three), var(--long) / var(--n3) - var(--gap))); display: flex; flex-wrap: wrap; justify-content: center; }
 .mx-row { --tall: var(--row); --pad: 14px; --long: calc(100cqw - 60px); left: 0; right: 0; height: var(--row); align-items: center; align-content: center; gap: 7px var(--gap); border-radius: 0; }
 .mx-bunch { display: flex; }
+/* What they hold up to be read has nobody under it: whoever stood there steps aside (`held.ts`). */
+.mx-row > *, .mx-lanes > * { transition: translate .34s cubic-bezier(.3, .7, .25, 1), scale .34s cubic-bezier(.3, .7, .25, 1); } .mx[data-closes] :is(.mx-row, .mx-lanes) > * { transition: none; }
 .mx-row[data-who=foe] { top: var(--far); }
 .mx[data-fight] .mx-row { --w: var(--home); display: block; }
 .mx[data-fight] .mx-row > * { position: absolute; top: calc(7px + var(--line) * (var(--w) / var(--a) + 7px)); }
@@ -329,3 +338,6 @@
 .mx-row > :nth-child(2) { --at: 1; } .mx-row > :nth-child(3) { --at: 2; } .mx-row > :nth-child(4) { --at: 3; } .mx-row > :nth-child(5) { --at: 4; } .mx-row > :nth-child(n+6) { --at: 5; }
 @keyframes mx-lost { 22% { transform: translateY(calc(var(--way) * -12px)) rotate(-3deg) scale(1.05); } 100% { transform: translateY(calc(var(--way) * 46vh)) rotate(calc(17deg - var(--at, 0) * 9deg)); } }
 @media (prefers-reduced-motion: reduce) { .mx[data-lost] .mx-unit-in, .mx-unit[data-doom] > * { animation: none !important; } }
+
+/* What is given is not ringed like what is taken away (`gift.ts`). */
+.mx [data-gift] { --t-aim: var(--t-good); } .t-table:has([data-gift]:is([data-aimed], [data-struck])) .t-line:not([data-quiet]) { --t-aim: var(--t-good); }
