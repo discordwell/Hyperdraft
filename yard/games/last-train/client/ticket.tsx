@@ -166,6 +166,9 @@ export const HowMany = createContext(1);
 /** The hand before the turn is hers. Each ticket carries the mark itself, and so does the copy of it that flies (the shell copies the element). */
 export const HandRests = createContext(false);
 
+/** How far a ticket's outline reaches out of it, px. */
+const NEXT_EDGE = 4;
+
 /** What a price in the hand tells: it can be paid now, it can't, or nothing is asked of her yet. */
 export const priceOf = (no: boolean, rests: boolean): "can" | "no" | "rest" => (rests ? "rest" : no ? "no" : "can");
 
@@ -175,6 +178,8 @@ export function TicketFace(props: CardDrawn): ReactNode {
   const phone = useForm() === "phone";
   const fonts = useFontsIn();
   const cut = cutOf(w, phone);
+  // What the next ticket leaves in sight of a covered one: its outline reaches over its own edge.
+  const seen = props.inSight < w ? props.inSight - NEXT_EDGE : w;
   const parts = cardSides(face.text);
   const one = parts === null || parts.length < 2;
   const burnt = face.id === "cinder";
@@ -187,7 +192,7 @@ export function TicketFace(props: CardDrawn): ReactNode {
   const inPlace = face.was?.inPlace === true;
   // A cost that is another, written in its place: the disc it had, small, and the one it has now.
   const dearer = inPlace && face.was!.cost !== face.cost;
-  const room = column ? Math.min(w, props.inSight) - (phone ? 6 : 9) : nameWide(cut, w, face.rarity) - (dearer ? cut.disc : 0);
+  const room = column ? seen - (phone ? 6 : 9) : nameWide(cut, w, face.rarity) - (dearer ? cut.disc : 0);
   const key = [face.title, face.text, face.was?.text ?? "", inPlace ? face.was!.cost : "", w, h, narrow ? props.inSight : "", foot, fonts, phone].join("|");
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit } | null>(null);
   const now = fit?.key === key ? fit.fit : (FITTED.get(key) ?? { words: sizes.read.at(-1)!, name: most * 0.8, lines: 2, tear: null, foot: h / 2 });
@@ -262,7 +267,7 @@ export function TicketFace(props: CardDrawn): ReactNode {
           {face.art !== null ? <Art artKey={face.art} w={Math.round(Math.max(w, h * 0.8))} h={Math.round(Math.max(w, h * 0.8) / 2)} fit="cover" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} /> : face.glyph !== null && <Glyph name={face.glyph} size={Math.min(w * 0.4, 64)} />}
           <span data-shade="" aria-hidden="true" />
           {rarity}
-          <span data-head="" style={{ position: "absolute", inset: 0, ...(narrow ? { width: Math.min(w, props.inSight) } : {}), display: "flex", ...(column ? { flexDirection: "column", justifyContent: "space-between", padding: `6px 3px 5px` } : { alignItems: "center", height: `min(100%, ${Math.max(disc, now.lines * now.name * NAME_LINE) + 2 * (phone ? 3 : 5)}px)`, gap: phone ? 4 : 6, paddingLeft: phone ? 5 : 7 }), ...(burnt ? { top: deep * 0.6 } : {}) }}>
+          <span data-head="" style={{ position: "absolute", inset: 0, ...(narrow ? { width: seen } : {}), display: "flex", ...(column ? { flexDirection: "column", justifyContent: "space-between", padding: `6px 3px 5px` } : { alignItems: "center", height: `min(100%, ${Math.max(disc, now.lines * now.name * NAME_LINE) + 2 * (phone ? 3 : 5)}px)`, gap: phone ? 4 : 6, paddingLeft: phone ? 5 : 7 }), ...(burnt ? { top: deep * 0.6 } : {}) }}>
             <span style={{ flex: "none", display: "inline-flex", ...(column ? { paddingLeft: 2 } : {}) }}>{costs}</span>
             {(!narrow || props.inSight >= 56) && (
               <span ref={name} data-card-name="true" className="display" style={{ minWidth: 0, maxWidth: room, fontSize: now.name, lineHeight: NAME_LINE, textWrap: now.lines > 1 ? "balance" : "nowrap", ...(column ? { alignSelf: "center", textAlign: "center" } : {}) }}>
@@ -277,7 +282,7 @@ export function TicketFace(props: CardDrawn): ReactNode {
             {parts === null ? <div data-side="one">{face.text.trim() !== "" && <RulesText text={face.text} size={now.words} tips={props.tips} was={face.was?.text} inPlace={inPlace} />}</div> : <RulesText text={face.text} size={now.words} tips={props.tips} was={face.was?.text} inPlace={inPlace} />}
           </div>
         ) : (
-          <div ref={text} className="card-text" style={{ position: "relative", flex: "none", "--covered": `${Math.max(0, w - props.inSight)}px` } as CSSProperties}>
+          <div ref={text} className="card-text" style={{ position: "relative", flex: "none", "--covered": `${w - seen}px` } as CSSProperties}>
             {!burnt && <div data-side="0"><Signs row={rows[0]} px={signs} /></div>}
             {!one && <div data-side="1"><Signs row={rows[1]} px={signs} /></div>}
           </div>
@@ -293,7 +298,7 @@ export function TicketFace(props: CardDrawn): ReactNode {
       </svg>
       {many > 1 && <Count n={many} data-many="" style={{ position: "absolute", right: phone ? -4 : -6, top: now.foot - (phone ? 20 : 33) }} />}
       {face.also !== undefined && <CardAlso mark={face.also} left={phone ? 5 : 7} top={disc + (phone ? 6 : 10)} />}
-      {face.pinned !== undefined && <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: Math.min(w, props.inSight), pointerEvents: "none" }}>{slots?.pinned?.(face.pinned, h)}</span>}
+      {face.pinned !== undefined && <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: seen, pointerEvents: "none" }}>{slots?.pinned?.(face.pinned, h)}</span>}
       <span className="sr-only">{narrow ? title : ""}</span>
     </span>
   );
