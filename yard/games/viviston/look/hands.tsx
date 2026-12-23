@@ -35,8 +35,14 @@ export type InHand = {
   /** How large it is and the hand that has it, 1 as the others: it grows and shrinks from its wrist up. `breathes`: a little more and a little less, slowly. */
   readonly grows?: number;
   readonly breathes?: boolean;
+  /** So much larger it can become: that stands behind it, faintly. Only for a picture of its own (`whole`). */
+  readonly becomes?: number;
   /** It lies in a hand along her back. */
   readonly waits?: boolean;
+  /** It stands in a row behind the others. */
+  readonly far?: boolean;
+  /** It is what all of this is about: it is never quieter than it is. */
+  readonly bright?: boolean;
 };
 /** How much larger the one is that is pointed at, and how much quieter the others are: 1 is as quiet as while one is pulled. */
 const NEAR = 1.06, QUIET = 0.5;
@@ -78,7 +84,7 @@ type Stood = { readonly turn: number; readonly grows: number; readonly side: 1 |
  * Her hands and what is in them: sixty times a second, and none of it through the page. The hands are painted ones, laid behind and before the thing, and the arms go over into them (`cuff.ts`).
  * They come up behind her, so that her ribs, her racks and her mouth stay free; of the one that is pulled the forearm, the hand and the thing are before her (asked for so, 2026-12-23).
  */
-export function Hands({ things, arms, box, root, near = null, lifted = null, at, leaves, also }: {
+export function Hands({ things, arms, box, root, near = null, lifted = null, at, leaves, also, dims = 1 }: {
   readonly things: readonly InHand[];
   /** How many arms of hers there are for them, along her back. */
   readonly arms: number;
@@ -87,25 +93,29 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, at,
   readonly root: { readonly current: HTMLElement | null };
   /** The one that is pointed at: it stands a little larger, and the others are quieter. */
   readonly near?: string | null;
+  /** How much of that quiet there is, 0 to 1: where many stand together it is one picture still. */
+  readonly dims?: number;
   /** The one that is pulled, and where it is then, on the screen. */
   readonly lifted?: string | null;
   readonly at?: { readonly current: Spot };
   /** What becomes of one that is not there any more, asked as it goes: null: nothing here; `to`: it flies there, or, with null, away over her back. A hand that is one picture with it goes down behind her. */
   readonly leaves?: (id: string) => { readonly to: Spot | null } | null;
-  /** Other arms of hers beside these, `t` in seconds. */
+  /** Other arms of hers beside these, `t` in seconds. One whose hand lies on her (`on.is` "wound") is before her, the others behind her. */
   readonly also?: (t: number) => readonly Reach[];
 }): ReactNode {
   const [hosts, put] = useState<readonly [HTMLElement, HTMLElement] | null>(null);
   // What was let go stays before her until it is back.
   const [out, bring] = useState<string | null>(null);
   if (lifted !== null && out !== lifted) bring(lifted);
-  const holds = holdsOf(things, arms), told = useRef({ holds, box, lifted, near, out, leaves, also });
-  told.current = { holds, box, lifted, near, out, leaves, also };
+  const holds = holdsOf(things, arms), told = useRef({ holds, box, lifted, near, out, leaves, also, quiets: dims });
+  told.current = { holds, box, lifted, near, out, leaves, also, quiets: dims };
   useEffect(() => {
     const layer = (): HTMLDivElement => Object.assign(document.createElement("div"), { className: "hf-hold-layer" }), [back, behindHer, lone, fore, beforeHer] = [layer(), layer(), layer(), layer(), layer()];
     // The arm of what is pulled comes up behind her, but before the other hands.
     under().hold.append(back, behindHer, lone);
     under().front.append(fore, beforeHer);
+    // No hand is seen without its arm: until both can be drawn there is none (2026-12-23).
+    for (const x of [behindHer, beforeHer]) x.style.visibility = "hidden";
     put([behindHer, beforeHer]);
     const behind = body.arms(back), alone = body.arms(lone), before = body.arms(fore), still = calm(), seats = new Map<string, Seat>(), stood = new Map<number, Stood>(), pictures = new Map<string, HTMLElement>(), sizes = new Map<string, InHand>();
     let size = "", frame = 0, last = 0, folded = false, empty = true;
@@ -125,15 +135,16 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, at,
       frame = requestAnimationFrame(draw);
       const ship = her(), bow = ship?.place("rib:0"), stern = ship?.place("rib:4");
       if (ship == null || bow == null || stern == null) return;
-      if (!folded) { bear({ hang: false }); folded = true; }
-      const [w, h] = [innerWidth, innerHeight], { holds, box, lifted, near, out, also } = told.current, k = box.scale, dt = Math.min(0.1, (t - last) / 1000);
+      if (behind.there?.() === false || alone.there?.() === false || before.there?.() === false) return;
+      if (!folded) { bear({ hang: false }); folded = true; for (const x of [behindHer, beforeHer]) x.style.visibility = ""; }
+      const [w, h] = [innerWidth, innerHeight], { holds, box, lifted, near, out, also, quiets } = told.current, k = box.scale, dt = Math.min(0.1, (t - last) / 1000);
       last = t;
       if (size !== `${w}x${h}`) { size = `${w}x${h}`; for (const a of [behind, alone, before]) a.size(w, h, Math.min(2, devicePixelRatio)); }
       const share = (quick: number): number => (still ? 1 : 1 - Math.exp(-dt * quick)), backAt = (x: number): Spot => ship.under(x) ?? stern;
       lets(new Set(holds.flatMap((x) => x.has.map((q) => q.id))));
       const drawn = holds.flatMap(({ arm, has }, i): (Reach & { readonly cuff: Cuff; readonly before: boolean })[] => {
         const [mine] = has, { whole } = mine, hand = whole?.hand ?? HOLD, up = mine.id === lifted, fronted = mine.id === out, host = fronted ? beforeHer : behindHer, other = whole === null && otherHand(mine.find, mine.thing.x < box.size.w * 0.545);
-        const size = sizeOf(mine, hand) * k, long = Math.hypot(hand.wrist.x - hand.pinch.x, hand.wrist.y - hand.pinch.y) * size, was = stood.get(arm), own = stern.x + (bow.x - stern.x) * rootAt(Math.max(0, arm), arms), imgs = [...host.querySelectorAll<HTMLImageElement>(`[data-hand="${arm}"] > img`)];
+        const size = sizeOf(mine, hand) * k, long = Math.hypot(hand.wrist.x - hand.pinch.x, hand.wrist.y - hand.pinch.y) * size, was = stood.get(arm), own = stern.x + (bow.x - stern.x) * rootAt(Math.max(0, arm), arms), all = [...host.querySelectorAll<HTMLImageElement>(`[data-hand="${arm}"] > img`)], imgs = all.filter((el) => el.dataset["ghost"] === undefined);
         let g: Spot = { x: 0, y: 0 }, over = 0;
         has.forEach((q, j) => {
           const wants = (q.grows ?? 1) * (q.id === near && lifted === null ? NEAR : 1) * (q.breathes === true && !still ? 1 + 0.05 * Math.sin(t / 900 + i) : 1), home = { x: q.thing.x * k + box.offset.x, y: q.thing.y * k + box.offset.y - (wants - 1) * long + sinksBy(q) * k + (still ? 0 : Math.sin(t / 1150 + i * 1.7) * 3.2 * k) }, had = seats.get(q.id);
@@ -156,10 +167,12 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, at,
         const large = size * (seats.get(mine.id)?.s ?? 1);
         const side = sideOf(g.x, own, was?.side, k), wants = fronted ? growsAt(own, g.x, side, over, k) : own, grows = was === undefined || still ? wants : was.grows + (wants - was.grows) * share(9), spot = backAt(grows), sway = still ? 0 : 0.045 * Math.sin(t / 1900 + i * 2.1);
         // It leans the way its arm comes; one that waits lies along her back.
-        const stands = sway + (mine.waits === true ? (other ? -1.36 : 1.36) : 0.6 * Math.max(-0.9, Math.min(0.9, Math.atan2(g.x - spot.x, 1.5 * Math.max(1, spot.y + 130 * k - g.y))))), to = pointsTo(stands, g.x, spot.x, side, over, k), turn = was === undefined || still ? to : turned(was.turn, to, share(fronted ? 13 : 7)), dims = lifted !== null ? (up ? 0 : 1) : near !== null && !has.some((q) => q.id === near) ? QUIET : 0, dim = was === undefined || still ? dims : was.dim + (dims - was.dim) * share(14);
+        const stands = sway + (mine.waits === true ? (other ? -1.36 : 1.36) : 0.6 * Math.max(-0.9, Math.min(0.9, Math.atan2(g.x - spot.x, 1.5 * Math.max(1, spot.y + 130 * k - g.y))))), to = pointsTo(stands, g.x, spot.x, side, over, k), turn = was === undefined || still ? to : turned(was.turn, to, share(fronted ? 13 : 7)), dims = mine.bright === true ? 0 : quiets * (lifted !== null ? (up ? 0 : 1) : near !== null && !has.some((q) => q.id === near) ? QUIET : 0), dim = was === undefined || still ? dims : was.dim + (dims - was.dim) * share(14);
         stood.set(arm, { turn, grows, side, dim });
         const pose: Pose = { hand, at: g, turn, size: large, other };
         for (const el of imgs) el.style.transform = laidOn(pose);
+        const foot = onPage(pose, hand.wrist), much = mine.becomes ?? 1;
+        for (const el of all) if (!imgs.includes(el)) el.style.transform = laidOn({ ...pose, size: large * much, at: between(foot, g, much) });
         const cuff = imgs[0] === undefined ? null : wristIn(imgs[0]);
         if (cuff === null) return [];
         const begins = onPage(pose, cuff.begins), ends = onPage(pose, cuff.whole), half = [cuff.begins.half * large, cuff.whole.half * large] as const, far = Math.max(1, Math.hypot(ends.x - begins.x, ends.y - begins.y)), [x, y] = [(ends.x - begins.x) / far, (ends.y - begins.y) / far];
@@ -167,10 +180,10 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, at,
         const base = { x: spot.x, y: spot.y + (mine.waits === true ? 24 : 60) * k }, wrist = { x: begins.x - x * 1.8 * half[0], y: begins.y - y * 1.8 * half[0] };
         return [{ id: `h${arm}`, looks: "plain", metal: false, root: base, palm: begins, on: null, size: half[0] * 1.7, shut: 0, tremble: 0, tired: 0, limp: 0, lit: 0, before: fronted, cuff: { begins, whole: ends, half, elbow: elbowOf({ root: base, wrist, x, y, back: backAt(wrist.x).y, over, k }), shade: { of: cuff.strip, x: STRIP / 2, mid: cuff.whole.x, half: cuff.whole.half * (other ? -1 : 1) }, past: false, dim } }];
       });
-      behind.draw([...(also?.(t / 1000) ?? []), ...drawn.filter((a) => !a.before)], t / 1000, still);
-      const over = drawn.filter((a) => a.before);
-      if (over.length > 0 || !empty) { alone.draw(over, t / 1000, still); before.draw(over.map((a) => ({ ...a, cuff: { ...a.cuff, past: true } })), t / 1000, still); }
-      empty = over.length === 0;
+      const more = also?.(t / 1000) ?? [], onHer = more.filter((a) => a.on?.is === "wound"), over = drawn.filter((a) => a.before);
+      behind.draw([...more.filter((a) => !onHer.includes(a)), ...drawn.filter((a) => !a.before)], t / 1000, still);
+      if (over.length + onHer.length > 0 || !empty) { alone.draw(over, t / 1000, still); before.draw([...onHer, ...over.map((a) => ({ ...a, cuff: { ...a.cuff, past: true } }))], t / 1000, still); }
+      empty = over.length + onHer.length === 0;
     };
     frame = requestAnimationFrame(draw);
     return () => { cancelAnimationFrame(frame); lets(new Set()); for (const a of [behind, alone, before]) a.dispose(); for (const x of [back, behindHer, lone, fore, beforeHer]) x.remove(); bear({ hang: true }); };
@@ -178,9 +191,10 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, at,
   if (hosts === null) return null;
   const isNear = ({ has }: Hold): boolean => has.some((t) => t.id === out);
   return hosts.map((host, i) => createPortal(holds.filter((x) => isNear(x) === (i === 1)).map(({ arm, has }) => {
-    const { whole } = has[0], lit = has.some((t) => t.id === lifted), quiet = lifted === null && near !== null && !has.some((t) => t.id === near);
+    const { whole } = has[0], lit = has.some((t) => t.id === lifted), bright = has[0].bright === true, quiet = !bright && lifted === null && near !== null && !has.some((t) => t.id === near);
     return (
-      <span key={has[0].id} data-hand={arm} className="hf-hold-hand" {...(whole === null ? {} : { "data-whole": "" })} {...(lit ? { "data-lit": "" } : lifted !== null ? { "data-off": "" } : quiet ? { "data-quiet": "" } : {})}>
+      <span key={has[0].id} data-hand={arm} className="hf-hold-hand" {...(whole === null ? {} : { "data-whole": "" })} {...(has[0].far === true ? { "data-far": "" } : {})} {...(lit ? { "data-lit": "" } : lifted !== null && !bright ? { "data-off": "" } : quiet ? { "data-quiet": "" } : {})} style={{ "--dims": dims } as CSSProperties}>
+        {arm >= 0 && whole !== null && has[0].becomes !== undefined && <img data-ghost="" src={whole.src} alt="" decoding="sync" />}
         {arm >= 0 && <img src={whole?.src ?? handPicture(false)} alt="" decoding="sync" />}
         {has.map((t) => <span key={t.id} data-find={t.id} className="hf-hold-seen" {...(lifted === t.id ? { "data-lit": "" } : {})} style={{ width: t.thing.w * box.scale, height: t.thing.h * box.scale, "--more": t.more ?? 1 } as CSSProperties}>{whole === null && t.looks}</span>)}
         {arm >= 0 && whole === null && <img src={handPicture(true)} alt="" decoding="sync" />}
