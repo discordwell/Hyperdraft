@@ -155,13 +155,15 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown): Moves {
     let k = 0;
     if (ev?.t === "tip" && !down.includes(e)) k = ev.to[e] > ev.from[e] ? 0.9 * smooth(part(t, 0, wind)) * (1 - soft(part(t, wind, at))) : ev.to[e] < ev.from[e] ? 0.45 * give(t, at, w8.ms - at, 2) : 0;
     if (down.includes(e)) k = 1;
+    // Nobody left who wants it put down: the two take a breath, she a little after him.
+    if (ev?.t === "go" && ev.last === true) k = 0.55 * arc(part(t, 1240 + 90 * e, 1640 + 90 * e));
     if (down.length > 0 && !down.includes(e)) k = Math.max(0, 0.8 * ring(t, at, 420));
     for (let i = 0; i < pressed(e); i++) k = Math.max(k, 0.95 * (1 - 0.6 * part(t, PRESS.first + PRESS.each * i + 60, w8.ms)) * part(t, PRESS.first + PRESS.each * i - 10, PRESS.first + PRESS.each * i + 50) * (1 - part(t, w8.ms - 200, w8.ms) * (now.h[e] <= now.floor[e] ? 0 : 1)));
     for (const d of dips) if (d.e === e) k = Math.max(k, Math.min(0.8, d.by * 1.6) * Math.max(0, give(t, d.at, d.ms, 1)) * 2);
     return flex[e] === true ? Math.max(k, 0.8 * arc(part(t, 0, 260))) : k;
   };
   // Whoever let it touch the floor sits down behind it.
-  const back = (e: End, t: number): number => (down.includes(e) ? 16 * soft(part(t, at, at + 180)) + 5 * ring(t, at, 300) : ev?.t === "tip" && ev.to[e] > ev.from[e] ? 7 * arc(part(t, 0, at)) : flex[e] === true ? 6 * arc(part(t, 0, 300)) : pushes === e ? 11 * arc(part(t, 0, wind)) - 15 * arc(part(t, wind, wind + 240)) : 0);
+  const back = (e: End, t: number): number => (down.includes(e) ? 16 * soft(part(t, at, at + 180)) + 5 * ring(t, at, 300) : ev?.t === "tip" && ev.to[e] > ev.from[e] ? 7 * arc(part(t, 0, at)) : flex[e] === true ? 6 * arc(part(t, 0, 300)) : ev?.t === "go" && ev.last === true ? 9 * arc(part(t, 1240 + 90 * e, 1640 + 90 * e)) : pushes === e ? 11 * arc(part(t, 0, wind)) - 15 * arc(part(t, wind, wind + 240)) : 0);
 
   const slides = (b: Body, t: number, H: Two): Pose => {
     if (ev?.t !== "slide" || before === undefined) return stand(onLid(l, H, b.place));
