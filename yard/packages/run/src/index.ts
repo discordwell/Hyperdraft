@@ -5,6 +5,7 @@ export * from "./dice.ts";
 export * from "./fight-door.ts";
 export * from "./observe.ts";
 export { ahead, type Promised, type Rows, rows, stopOf } from "./parts/rows.ts";
+export { packOf, type Pilots, pilotsOf, type Player } from "./players.ts";
 export * from "./reckon.ts";
 export { type Run, runOf } from "./run.ts";
 export * from "./run-verbs.ts";

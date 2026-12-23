@@ -15,7 +15,9 @@ export const game = { content: book, rules: runOf(book) };                    //
 ```
 
 **Copy [`test/ten-lines.ts`](test/ten-lines.ts):** that Book whole, with a fight that is one number against another. `runOf` refuses a Book that speaks of
-what it does not hold and lists what is missing. Count its runs with `node packages/run/bin/runs.ts --game X --runs 60`.
+what it does not hold and lists what is missing. `node packages/run/bin/runs.ts --game X --runs 60` plays it by
+two players a person lies between: how many each won, how long a run is, where it ends. They fight one act ahead by the door's `value`
+([`src/players.ts`](src/players.ts)) until the game gives its own, `export const pilots = { looks, knows }` in its `players/run.ts`.
 
 ## Two layers
 

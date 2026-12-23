@@ -1,7 +1,7 @@
 // The run by itself, with Books of its own: no game stands behind these.
 
 import { describe, expect, test } from "vitest";
-import { type Book, type FightDoor, type FightSetup, type Game, rows, type Run, runOf, type RunState } from "../src/index.ts";
+import { type Book, type FightDoor, type FightSetup, type Game, pilotsOf, rows, type Run, runOf, type RunState } from "../src/index.ts";
 import * as own from "./own-places.ts";
 import * as least from "./ten-lines.ts";
 import { find, press, wander } from "./wander.ts";
@@ -146,4 +146,15 @@ test("a map that cannot keep its promises says so, and so does a Book that speak
   const { rest: _, ...restless } = least.book;
   expect(() => runOf(restless)).toThrow("the map has rests and the Book no `rest`");
   expect(() => runOf({ ...least.book, starter: ["stick", "twig"], map: { ...map, kinds: ["fight", "hail"] } } as unknown as Book)).toThrow(/stops of the kind "hail"[^]*"twig", which is no card/);
+});
+
+test("a Book that brings no players is lent two: they play it to its end, and better than whoever presses anything", () => {
+  const won = <G extends Game>(book: Book<G>, run: Run<G>, who: "looks" | "knows" | null): number =>
+    seeds(60).filter((seed) => run.ended(wander(run, seed, undefined, who === null ? undefined : pilotsOf(book, run)[who](seed))) === "won").length;
+  for (const who of ["looks", "knows"] as const) {
+    expect(won(least.book, least.run, who)).toBeGreaterThan(won(least.book, least.run, null));
+    // Places and asks of a game's own are strange to them, and are got through all the same.
+    won(own.book, own.run, who);
+    won(whole.book, whole.run, who);
+  }
 });

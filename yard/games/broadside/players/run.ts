@@ -43,6 +43,12 @@ export function pilot(who: Who = OWNER, seed = 1): (s: RunState) => string {
   };
 }
 
+/** The two a person lies between (loops/heads.ts). */
+export const pilots = {
+  looks: (seed: number) => pilot(OWNER, seed),
+  knows: (seed: number) => pilot({ wheel: "strong", habits: "careful" }, seed),
+};
+
 /** One run, and what the table wants to know of it. */
 export type Played = {
   readonly seed: number;

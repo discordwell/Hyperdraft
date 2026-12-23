@@ -1,15 +1,15 @@
 // Runs played by pressing anything, for the tests of every Book here.
 
-import { type Game, loose, pick, type Run, type RunEvent, type RunState } from "../src/index.ts";
+import { type Game, loose, pick, type Player, type Run, type RunEvent, type RunState } from "../src/index.ts";
 
-/** Presses at random until the run ends, a fight's own acts included, and calls `look` on every state it comes to and what led there. */
-export function wander<G extends Game>(run: Run<G>, seed: number, look: (s: RunState<G>, was: RunState<G> | null, events: readonly RunEvent<G>[], key: string, reveals: boolean) => void = () => undefined): RunState<G> {
+/** Presses until the run ends, at random where no player is given, a fight's own acts included, and calls `look` on every state it comes to and what led there. */
+export function wander<G extends Game>(run: Run<G>, seed: number, look: (s: RunState<G>, was: RunState<G> | null, events: readonly RunEvent<G>[], key: string, reveals: boolean) => void = () => undefined, player?: Player<G>): RunState<G> {
   const d = loose(seed);
   let s = run.newRun({ seed, difficulty: seed % 2 === 0 ? "hard" : "regular" });
   look(s, null, [], "", false);
   for (let n = 0; run.ended(s) === null; n++) {
     if (n > 5000) throw new Error(`seed ${seed}: no end after ${n} steps`);
-    const { key } = pick(d, run.legal(s));
+    const key = player ? player(s) : pick(d, run.legal(s)).key;
     const r = run.step(s, key);
     if (!r.ok) throw new Error(`seed ${seed}: "${key}" was on offer and is refused: ${r.why}`);
     look(r.state, s, r.events, key, r.reveals);

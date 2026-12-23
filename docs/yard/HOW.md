@@ -24,9 +24,8 @@ line for the lead to read.
 | **8. He plays.** His run is read within the hour and the worst thing is mended | What changed because of him | |
 
 - **Two ways in at step 5.** A turn of cards starts from `pnpm yard new "<his sentence>" --game X`: a game that plays, at an address, in
-  under a minute. A fight with ground of its own starts from the run Student Driver has (`yard/games/broadside/rules/`: map, stops, shops,
-  rewards), with a fight of its own put in; say so to the harness's lead first (branch `harness/main`), who moves it to
-  `packages/run` in that hour.
+  under a minute. A fight with ground of its own brings that fight and one Book to `yard/packages/run` and has a whole run: map, stops,
+  shops, rewards, or places of its own in their stead. Start from the ten lines its `README.md` names, which already play to an end.
 - **A world we choose ourselves** is never dreams or light, nor another worn theme (`BRIEF.md` 5.104 lists them), nor what a fresh agent says
   first: ask a few for a hero and a world, and cross out what they agree on. Twelve asked on 12-22 all said salt or tolls, a debt or a tax
   collector, and a disgraced woman called Oda, most with a mule. A comic world is not the safe choice either.
