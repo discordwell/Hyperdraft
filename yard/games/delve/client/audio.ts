@@ -17,6 +17,7 @@ import { SOUNDS, beatSound, bedFor, busOf, pageSound, soundOf, touchSound } from
 import { PATCHES } from "../audio/patches.ts";
 import { placed } from "./blow-sounds.ts";
 import type { DelveEvent, Shape } from "./shape.tsx";
+import { dugOnSounds, nextDealtSounds, wonSounds } from "./won.tsx";
 
 /** A take's seed, as `renderPatch` seeds it: the sound's id hashed, and a prime step for each take. */
 export const takeSeed = (id: DelveSound, variant: number): number => hashString(id) + variant * 7919;
@@ -55,6 +56,8 @@ export function eventSound(e: DelveEvent): DelveSound | null {
   if (placed(e)) return null;
   // Her steps over the map are its beats' (walk.tsx), and a card or a keepsake is heard as it comes where it is kept (taken.tsx).
   if (e.e === "walk" || e.e === "cardGained" || e.e === "relic") return null;
+  // Gold is heard where it is got (beats.tsx): what a fight won pays, as it lands on the page after it (won.tsx).
+  if (e.e === "gold") return null;
   if (e.e !== "row") return soundOf(e as GameEvent);
   // A card moved along the course is heard as it is set down.
   if (e.to?.startsWith("block:") === true) return "row.lay";
@@ -71,7 +74,8 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     beds: beds as Readonly<Record<string, AudioBed>>,
     event: eventSound,
     beat: (b) => (b.beat === "hit" || b.beat === "status" || b.beat === "defeat" ? null : beatSound(b)),
-    page: (from, to) => asked(pageSound(from, to)),
+    page: (from, to, _, model) => (from === "fight" && to === "reward" && model !== null ? wonSounds(model) : asked(pageSound(from, to))),
+    model: (from, to) => dugOnSounds(from, to) ?? nextDealtSounds(from, to),
     touch: (what, on) => asked(touchSound(what, on)),
     at: (o) => at(o.inner),
     bed: (page, where) => {

@@ -16,6 +16,7 @@ import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { FoundSign, dealsInCards } from "./found.tsx";
 import { Flights } from "./gave.tsx";
+import { useWon } from "./won.tsx";
 import { namedIn } from "./named.tsx";
 import { keepsakePage } from "./things.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
@@ -243,12 +244,13 @@ export function onRestPage(model: Pick<Model, "rested" | "shown" | "obs">): bool
 export function TopBar(props: TopBarProps): ReactNode {
   const { model, send, rect } = props;
   const phone = useForm() === "phone";
+  const won = useWon(model);
   const o = model.shown ?? model.obs;
   if (o === null) return null;
   const run = o.inner.run;
-  const hp = model.view?.inner.hp ?? run.hp;
+  const heals = won.short("health"), hp = heals > 0 ? run.hp - heals : (model.view?.inner.hp ?? run.hp);
   const deck = run.deck.length;
-  const ore = oreItems(o, model.view?.ore);
+  const ore = oreItems(o, model.view?.ore).map((x) => ({ ...x, n: x.n - won.short(`ore:${x.metal}`) }));
   const kit = keepersHeld(o);
   const found = dealsInCards(o);
   const fold = phone ? phoneBar(rect, { found, rested: model.rested > 0 && !onRestPage(model), keepsakes: Math.min(1, run.relics.length), keepers: kit.length > 0, ore: ore.length, deal: run.tuning?.deal !== undefined }) : null;
@@ -260,7 +262,7 @@ export function TopBar(props: TopBarProps): ReactNode {
         <>
           {health}
           {model.rested > 0 && !onRestPage(model) && <Rested n={model.rested} />}
-          <BarItem glyph="gold" n={run.gold} valueOf={VALUE.gold} label={`${run.gold} gold`} tip={{ title: `${run.gold} gold`, line: GOLD_LINE }} />
+          <BarItem glyph="gold" n={run.gold - won.short("gold")} valueOf={VALUE.gold} label={`${run.gold} gold`} tip={{ title: `${run.gold} gold`, line: GOLD_LINE }} />
           {phone ? <PhoneKeepsakes relics={run.relics} /> : <Keepsakes relics={run.relics} />}
           {/* A4 r3 (2026-12-19; LN470, LN481): each keeper's thing as it is taken, its name and what it does; no count. */}
           {phone ? (
@@ -280,6 +282,7 @@ export function TopBar(props: TopBarProps): ReactNode {
           )}
           <style>{STILL_CSS}</style>
           <Flights model={model} />
+          {won.air}
           {phone && <style>{PHONE_BAR_CSS}</style>}
           {found && <FoundSign o={o} phone={phone} />}
           <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck, ${deck} cards`} control={CONTROL.deck} onClick={() => send({ kind: "drawer", open: DRAWER.deck })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own." }} />

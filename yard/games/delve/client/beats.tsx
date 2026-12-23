@@ -742,6 +742,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];
     case "status":
       return [{ beat: "status", who: whoOf(e.unit), glyph: e.status, delta: e.delta }];
+    case "gold":
+      return cue.within.at(-1)?.block === "reward" ? [] : [{ beat: "sound", sound: "ore.pay" }];
     case "hp":
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived":
