@@ -215,7 +215,7 @@ button.ware:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px
 /* Pressed for all the same: the price shakes its head once, and says what he is short. */
 .price[data-asked] { animation: shakes-no calc(240ms * var(--pace)) ease-out; }
 @keyframes shakes-no { 20% { translate: -7px 0; } 45% { translate: 6px 0; } 70% { translate: -4px 0; } 88% { translate: 2px 0; } }
-.price .short-by { margin-left: 4px; white-space: nowrap; }
+.price .short-by { margin-left: 6px; white-space: nowrap; color: var(--paper); }
 .sold { display: flex; align-items: center; justify-content: center; width: 100%; height: calc(212px * var(--face-k, 1) + 34px); border: var(--stroke) dashed var(--line); border-radius: var(--radius); }
 .sold-relic { height: 100%; min-height: 160px; }
 .sold .fact { --cut: var(--ink); }
