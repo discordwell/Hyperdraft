@@ -214,7 +214,7 @@ export function makeStage(style:Cinema) {
     });
     const unsubscribe = replay.subscribe(cue => { driver.onCue(cue); end.ask(); });
     update.current();
-    latest.current.onApi({ready:async () => {},probe:()=>{ end.settle(); return facts; },draw,travelled:()=>travelled,drawnAt:(who)=>{ const f = facts.figures.find((x)=>x.id===who); return f ? {x:f.x,y:f.y,w:f.box.w} : null; }});
+    latest.current.onApi({ready:async () => {},probe:()=>{ end.settle(); return facts; },draw,travelled:()=>travelled,drawnAt:(who)=>{ const f = facts.figures.find((x)=>x.id===who); return f?.box ? {x:f.x,y:f.y,w:f.box.w} : null; }});
     clock.loop(() => {
       if (!active) return false;
       if (graphics.gone()) { fail(true); return false; }
