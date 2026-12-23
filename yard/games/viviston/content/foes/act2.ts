@@ -7,7 +7,7 @@ import { graze, GRAZES } from "./common.ts";
 /** Can you be in two places? */
 export const boom = foe({
   act: 2, hull: 40, pull: 12, wreck: 8, parts: CARRIES.boom, n: { hit: 10, graze: 1 },
-  text: "Caught or not, it burns us for {graze} a turn, and mends at once unless its other half is hurt in the same turn.",
+  text: "Caught or not, it burns us for {graze} a turn, and mends at once unless the other one is hurt in the same turn.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }, graze(n.graze)],
   does: GRAZES,
   on: {
@@ -63,7 +63,7 @@ export const kettle = foe({
 /** What gets worse if you hurry? */
 export const loft = foe({
   act: 2, hull: 41, pull: 13, wreck: 8, parts: CARRIES.loft, n: { out: 1, most: 4, rest: 3 },
-  text: "Lets out a Shard each turn, up to {most:word}, until it's caught. Broken, it lets out {rest:word} at once.",
+  text: "Lets out a Rook each turn, up to {most:word}, until it's caught. Broken, it lets out {rest:word} at once.",
   plan: (_f, _turn, _roll, n) => [{ t: "call", of: "pigeon", most: n.most }],
   on: {
     broke: (c, _f, n) => { for (let i = 0; i < n.rest; i++) c.enter("pigeon"); },

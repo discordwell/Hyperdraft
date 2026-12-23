@@ -52,9 +52,9 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   // What it had taken lies there again, for this turn: said before all else, and where it came from (player six, 2026-12-22; the words were asked for so by the lead).
   const back = (x: Foe): Thing | undefined => f.things.find((q) => q.id === dropped.get(x.id)), gave = f.foes.find((x) => rules.caught(f, x) && back(x) !== undefined), it = gave === undefined ? undefined : back(gave);
   say("dropped", gave, `${gave !== undefined && rules.goesOn(gave.kind) ? "Caught. It can't fire now." : "Caught. It does nothing now."} It dropped our ${it?.kind === "crate" ? "container" : it?.kind}.`);
-  // The cells were taken for what has to be broken (asked for so by the lead, 2026-12-22): on the first turn it is said of the ship itself, before all else.
+  // The shutters (cells then) were taken for what has to be broken (asked for so by the lead, 2026-12-22): on the first turn it is said of the ship itself, before all else.
   const long = f.turn === 1 ? f.foes.find((x) => x.kind === "everythingInItsPlace") : undefined;
-  say("ship", long, `Break the hull of ${rules.who("everythingInItsPlace")} itself and it's over. The cells are only its guns.`);
+  say("ship", long, `Break the hull of ${rules.who("everythingInItsPlace")} itself and it's over. A hand on a shutter only holds it shut.`);
   // Long fights cost the city its lights, and nobody saw what that costs us (asked for so by the lead, 2026-12-22). The button says it every turn, this line once.
   say("light", rules.dims(f) ? END : undefined, `Every turn we end from now on puts out a light. That's one mirror fewer to fire with us${(f.city ?? 0) > 0 ? "" : " in the last fight"}.`);
   // "It bleeds until a hand holds." was taken for any hand, and two hands on two wounds of 14 did not save a run (player seven, 2026-12-22).
@@ -70,7 +70,7 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   const change = f.arms.filter((a) => a.on !== null && !a.acted).sort((a, b) => b.grip - a.grip).find((a) => rules.changes(f, a));
   say("full", f.turn > 1 && f.arms.length > 0 && f.arms.every((a) => a.on !== null && !a.acted) && (change !== undefined || known("holds")) ? END : undefined, `Every hand is holding. They work again as the turn ends, and each is 1 weaker after.${known("holds") ? "" : " To hold something else, pull a hand to it."}`);
   // Only while the long ship is there at the end of the turn too: without it no window fires.
-  say("window", rules.ends(f).state.foes.some((x) => x.kind === "everythingInItsPlace") ? f.foes.find((x) => x.kind === "station" && lit(x) && !rules.caught(f, x)) : undefined, "It fires from the warm cell.");
+  say("window", rules.ends(f).state.foes.some((x) => x.kind === "everythingInItsPlace") ? f.foes.find((x) => x.kind === "station" && lit(x) && !rules.caught(f, x)) : undefined, "It fires from the open shutter.");
   // What a container on her back is good for was said only once a hand had taken one. It is said where a shot comes, and until it has been done, again when she has lost blood (asked for so by the lead, 2026-12-22).
   const hit = open(f, rules), crate = f.things.find((x) => x.kind === "crate" && x.home !== null), often = again(COVER, f);
   say(often.what, hit !== null && crate !== undefined && free && often.due && (often.first || hit.n >= 7) ? `w${hit.rib}` : undefined, `This rib is hit for ${hit?.n ?? 0}. A container held in front of it takes ${(crate?.n ?? 0) >= (hit?.n ?? 0) ? "all" : crate?.n} of it.`);

@@ -8,7 +8,7 @@ const asked = (c: C): number => c.s.did.filter((d) => d.verb === "grab" || d.ver
 
 /** What do you ask for first, when the first thing comes late? */
 export const usualChannels = foe({
-  act: 1, hull: 50, pull: 11, wreck: 16, parts: CARRIES.usualChannels, frees: "bernadette", calls: "As the turn ends, a Runner comes down the line.", n: { opens: 3, first: 6, big: 9, small: 2, clerks: 2, one: 1, both: 2, half: 2 },
+  act: 1, hull: 50, pull: 11, wreck: 16, parts: CARRIES.usualChannels, frees: "bernadette", calls: "As the turn ends, a Runner comes out.", n: { opens: 3, first: 6, big: 9, small: 2, clerks: 2, one: 1, both: 2, half: 2 },
   text: "Can't be caught before the {opens:nth} turn. Until it is, our first act each turn happens next turn, unless it's a hit; once it's half gone, our first {both:word}. Caught or not, a Runner comes every second turn, up to {clerks:word}.",
   plan: (_f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
@@ -27,17 +27,17 @@ export const usualChannels = foe({
   },
 });
 
-/** Whoever is sent along the line to see what touched it. */
+/** Whoever is sent out to whatever touched it. */
 export const clerk = foe({
   act: 0, hull: 7, pull: 3, wreck: 4, parts: ["letterbox", "frontDoor", "wrongWayUp"], n: { hit: 3 },
-  text: "Comes along the line to whatever has touched it.",
+  text: "Goes for whatever has touched the Harrow.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
 });
 
 /** How many hands do you put on the rope, with holes in you? */
 export const properDistance = foe({
-  act: 2, hull: 86, pull: 19, wreck: 18, parts: CARRIES.properDistance, frees: "obuya", calls: "An Outrider is on its way.", n: { first: 10, big: 20, small: 9, cables: 2, porters: 2, graze: 1 },
-  text: "Out of reach until its tether is hauled in. Each time a third of its hull is gone it backs off, and there's another tether. Caught or not, it burns us for {graze} a turn, and an Outrider comes every second turn, up to {porters:word}.",
+  act: 2, hull: 86, pull: 19, wreck: 18, parts: CARRIES.properDistance, frees: "obuya", calls: "A Lapwing is on its way.", n: { first: 10, big: 20, small: 9, cables: 2, porters: 2, graze: 1 },
+  text: "Out of reach until its tether is hauled in. Each time a third of its hull is gone it backs off, and there's another tether. Caught or not, it burns us for {graze} a turn, and a Lapwing comes every second turn, up to {porters:word}.",
   plan: (_f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
     if (turn === 1) return [shot(n.first), graze(n.graze)];
@@ -69,16 +69,16 @@ export const cable = foe({
 /** Whoever is sent out to keep us off. */
 export const porter = foe({
   act: 0, hull: 13, pull: 6, wreck: 5, parts: ["dogLead", "coldHands", "bagOfBolts"], n: { hit: 6 },
-  text: "Sent out to keep us off.",
+  text: "Sent out to keep us off the glass.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
 });
 
 const windows = (c: C): readonly SeenFoe[] => c.s.foes.filter((x) => x.kind === "station").sort((p, q) => p.slot - q.slot);
-/** Where the warmth goes from here: the next along with no hand on it, `k` of them, round to the first. */
+/** Where he goes from here: the next along with no hand on it, `k` of them, round to the first. */
 function along<W extends { readonly id: string; readonly slot: number }>(c: C, all: readonly W[], from: number, k: number): readonly W[] {
   return [...all.filter((x) => x.slot > from), ...all.filter((x) => x.slot <= from)].filter((x) => c.holders(x.id).length === 0).slice(0, k);
 }
-/** The cells as the next turn finds them: one more, if one is opened as this turn ends. It may take the warmth that was promised to another (found 2026-12-22). */
+/** The shutters as the next turn finds them: one more, if one is brought round as this turn ends. It may open in place of another that was to (found 2026-12-22). */
 function soon(c: C, f: SeenFoe, most: number): readonly { readonly id: string; readonly slot: number }[] {
   const all = windows(c);
   if (f.still > 0 || all.length >= most || !f.acts.some((a) => a.t === "call")) return all;
@@ -86,10 +86,10 @@ function soon(c: C, f: SeenFoe, most: number): readonly { readonly id: string; r
   while (c.s.foes.some((x) => x.slot === slot)) slot++;
   return [...all, { id: "opens", slot }].sort((p, q) => p.slot - q.slot);
 }
-/** Which cell do you hold? The warmth is where the next shot comes from; a cell with a hand on it is gone past. */
+/** Which shutter do you hold? Where one is open the next shot comes from; he goes past one with a hand on it. */
 export const everythingInItsPlace = foe({
-  act: 3, hull: 265, pull: 99, wreck: 20, parts: [], calls: "As the turn ends, another cell opens.", n: { half: 2, lit: 2, both: 3, most: 5, graze: 2 },
-  text: "The {lit:word} warm cells fire, and the warmth moves along, past any with a hand on it. Once it's half gone, {both:word} are warm. Every second turn another cell is opened, up to {most:word}. Burns us for {graze} a turn.",
+  act: 3, hull: 265, pull: 99, wreck: 20, parts: [], calls: "As the turn ends, it brings another shutter round.", n: { half: 2, lit: 2, both: 3, most: 5, graze: 2 },
+  text: "The {lit:word} open shutters fire. Then the next ones open, but never one that a hand holds shut. Once it's half gone, {both:word} are open. Every second turn it brings another shutter round, up to {most:word}. Burns us for {graze} a turn.",
   plan: (_f, turn, _roll, n) => [...(turn % 2 === 0 ? [{ t: "call", of: "station", most: n.most, always: true }] : []), graze(n.graze)],
   does: GRAZES,
   on: {
@@ -119,7 +119,7 @@ export const everythingInItsPlace = foe({
 /** One of ninety. */
 export const station = foe({
   act: 0, hull: 28, pull: 12, wreck: 6, parts: [], n: { hit: 13 }, meek: true,
-  // Player seven asked on the last day whether the cells have to go too (2026-12-22).
-  text: "Fires when it's warm. We don't have to break it.",
+  // Player seven asked on the last day whether the shutters have to go too (2026-12-22).
+  text: "Fires when it's open. A hand on a shut one holds it shut. We don't have to break it.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
 });

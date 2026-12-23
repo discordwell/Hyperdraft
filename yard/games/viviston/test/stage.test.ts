@@ -304,7 +304,7 @@ test("a hand that cannot take hold of a ship is not thrown at it from its middle
   draw(); done = []; noted = null;
   const from = at("a1"), to = at("f2"); stage.down(from); stage.move({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }); stage.move(to); draw(); stage.up(to); draw();
   expect(done).toEqual([]);
-  expect(noted).toMatch(/^No hand gets past the Dead Weight/);
+  expect(noted).toMatch(/^No hand gets past the Barrier/);
   stage.dispose();
 });
 
@@ -553,7 +553,7 @@ test("when no ship stands any more the end of the turn is the end of the fight, 
   const at = (foes: readonly string[], more: object = {}): Fight => ({ ...board({ hand: ["palm"], foes: foes.map((kind) => ({ kind, acts: [] })), turn: 3 }), ...more }) as unknown as Fight;
   expect(rules.over(at(["picket"]))).toBeNull();
   expect(rules.over(at([]))).toBe("take");
-  // The Dead Weight does not have to be moved.
+  // The Barrier does not have to be moved.
   expect(rules.over(at(["blockship"]))).toBe("take");
   expect(rules.over(at([], { act: 3, rank: "boss" }))).toBe("in");
   expect(rules.over(at([], { act: 2, rank: "boss" }))).toBe("take");
@@ -613,16 +613,16 @@ test("why nothing came of a drop is read first: the card of the same ship does n
   await lies(stage, s);
   const f = seen.p("f2");
   stage.move({ ...f }); frame?.(400); frame?.(416);
-  expect(card).toBe("Follower");
+  expect(card).toBe("Lurker");
   stage.down({ ...seen.p("a0") }); stage.move({ x: f.x, y: f.y + 200 }); stage.move({ ...f }); stage.up({ ...f });
   // The hand of whoever plays moves on over the same ship.
   stage.move({ x: f.x + 12, y: f.y + 9 });
   frame?.(500); frame?.(516);
-  expect(noted).toBe("Out of reach until the Sentry is caught.");
+  expect(noted).toBe("Out of reach until the Raider is caught.");
   expect(card).toBeNull();
   // Read, it makes room.
   for (let i = 1; i < 30; i++) frame?.(516 + 400 * i);
-  expect([noted, card]).toEqual([null, "Follower"]);
+  expect([noted, card]).toEqual([null, "Lurker"]);
   stage.dispose();
 });
 
@@ -651,7 +651,7 @@ test("without the long ship its windows are dark, and when nothing can come of t
     await lies(stage, f as never);
     frame?.(300); frame?.(316);
     expect(rules.over(f)).toBe(over);
-    expect(written.some((q) => q.s === "Cell")).toBe(there);
+    expect(written.some((q) => q.s === "Shutter")).toBe(there);
     expect(written.some((q) => /warm/.test(q.s))).toBe(false);
     const seen = stage as unknown as { p(id: string): Spot; legalFor(id: string): readonly Move[] };
     expect(stage.under(seen.p("f1")) === "f1").toBe(there);
@@ -682,7 +682,7 @@ test("a sixth hand in the middle of a turn moves no other, on a desktop's page",
 });
 
 test("a thing a ship is going for is ringed while the ship gets there, and not when it breaks first", async () => {
-  // Player five read the ring of a doomed Taker as a threat (2026-12-22).
+  // Player five read the ring of a doomed Snatcher as a threat (2026-12-22).
   for (const [hull, goes] of [[60, true], [2, false]] as const) {
     const s = board({ hand: ["palm:3"], foes: [{ kind: "bailiff", hull, pull: 9 }], things: [{ kind: "crate", n: 7, rib: 2, stands: true }], on: { a0: "f1" }, turn: 2 }), id = s.things[0]!.id;
     s.foes[0]!.acts = [{ t: "seize", id }];
@@ -696,7 +696,7 @@ test("a thing a ship is going for is ringed while the ship gets there, and not w
 });
 
 test("a ship before a rib takes the shot at its ring; the number stands on no other ship, and no name lies on its count", async () => {
-  // Player five read the 5 that hits the held Taker as the Sentry's own shot (2026-12-22).
+  // Player five read the 5 that hits the held Snatcher as the Raider's own shot (2026-12-22).
   for (const rib of [0, 1, 2, 3, 4]) {
     const s = board({ hand: ["palm:4", "palm:4"], foes: [{ kind: "greaser", acts: [{ t: "shot", n: 5, rib }] }, { kind: "picket", acts: [] }, { kind: "bailiff", acts: [] }], on: { a0: "f3", a1: "f3" }, turn: 2 });
     s.foes[2]!.rib = rib; Object.assign(s.foes[2] as object, { stands: true });
@@ -1007,10 +1007,10 @@ test("the arrow keys come to every goal of a hand, also where two lie at one pla
 test("a ship out of reach has a broken ring without a number, and says so and until when", async () => {
   // Player six (2026-12-22) planned a turn on throwing at a Tagalong, which looked as if it could be had like all others.
   for (const phone of [false, true]) for (const [foes, on, far, why] of [
-    [["bailiff", "tagalong"], {}, "f2", "Out of reach until the Taker is caught."],
+    [["bailiff", "tagalong"], {}, "f2", "Out of reach until the Snatcher is caught."],
     [[{ kind: "bailiff", pull: 3 }, "tagalong"], { a0: "f1" }, null, null],
     [["properDistance", "cable"], {}, "f1", "Out of reach until the Tether is hauled in."],
-    [["blockship", "monitor"], {}, "f2", "No hand gets past the Dead Weight, but a throw does."],
+    [["blockship", "monitor"], {}, "f2", "No hand gets past the Barrier, but a throw does."],
   ] as const) {
     const s = board({ hand: ["palm:4", "palm", "palm"], foes: [...foes], on, turn: 2 }), f = s as unknown as Fight, stage = phone ? up(844, 390, true) : up(), seen = stage as unknown as { p(id: string): Spot; legalFor(id: string): readonly Move[] };
     await lies(stage, s);
@@ -1086,7 +1086,7 @@ test("a hand that takes shots takes one that goes at a ship before a rib, over w
 });
 
 test("a ship that goes away unbroken has no green cross, and says in red what it takes with it; caught, it says what it dropped", async () => {
-  // Player six (2026-12-22) read the cross at a Taker that left with a container as one that breaks, and nobody said why a container drifted when it was caught.
+  // Player six (2026-12-22) read the cross at a Snatcher that left with a container as one that breaks, and nobody said why a container drifted when it was caught.
   const s0 = board({ hand: ["palm:9"], foes: [{ kind: "bailiff", hull: 40, pull: 5, acts: [] }], things: [{ kind: "crate", n: 7, in: "a0" }], deck: ["palm:9", "palm:9", "palm:9"], turn: 2 });
   s0.foes[0]!.acts = [{ t: "seize", id: s0.things[0]!.id }];
   expect(rules.tell(s0 as unknown as Fight, "f1")?.now).toContain("Takes our container.");
@@ -1165,7 +1165,7 @@ test("a full hand brought to something else says and shows both halves before it
   const to = { ...seen.p("f2") };
   stage.down({ ...seen.p("a0") }); stage.move({ x: to.x + 80, y: to.y + 300 }); stage.move(to);
   frame?.(400); frame?.(416);
-  expect(seen.pill).toBe("Frees the Sentry. Holds: 8 of 9.");
+  expect(seen.pill).toBe("Frees the Raider. Holds: 8 of 9.");
   // On both rings stands what the grip becomes.
   expect(written.map((x) => x.s).filter((x) => /^\d.* of \d/.test(x)).sort()).toEqual(["3→8 of 9", "5→0 of 4"]);
   // The hand comes alone, and what is tried has the one ship free and the other held by both.
@@ -1270,7 +1270,10 @@ test("on the first turn at the last ship it is said that the ship itself has to 
   const { over, foes } = step(K, at(1), "end").state;
   expect([over, foes.filter((f) => f.kind === "station").length]).toEqual(["won", 2]);
 });
-test("a turn that puts a light out says so, and no other does", () => {
+test("a turn that puts a light out says so, and no other does", async () => {
+  // Another test may have had the line said already.
+  vi.resetModules();
+  const { line } = await import("../client/fight/teach.ts");
   const at = (turn: number, lights = 13, city = 0): Fight => board({ hand: ["palm"], foes: ["picket"], lights, city, turn }) as unknown as Fight;
   for (const [f, goes] of [[at(RULES.dark - 1), false], [at(RULES.dark), true], [at(RULES.dark + 4), true], [at(RULES.dark, 0), false]] as const) {
     expect(rules.dims(f)).toBe(goes);
@@ -1281,12 +1284,12 @@ test("a turn that puts a light out says so, and no other does", () => {
   expect(said(at(RULES.dark, 13, 13))).toMatch(/fire with us\.$/);
 });
 
-test("the hint about the warm cell lies on no cell's name", async () => {
+test("the hint about the open shutter lies on no shutter's name", async () => {
   // Player seven (2026-12-22): it lay over the name of the very window it meant.
   for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) {
     const s = board({ hand: ["palm", "palm", "palm", "palm", "palm"], foes: ["everythingInItsPlace", "station", "station", "station", "station"], city: 22, lights: 22, turn: 1 }), stage = up(w, h, phone), seen = stage as unknown as { p(id: string): Spot; z: number; radius(id: string): number };
     await lies(stage, s);
-    const names = written.filter((q) => /Cell|Absolute/.test(q.s));
+    const names = written.filter((q) => /Shutter|Absolute/.test(q.s));
     expect(names.length).toBeGreaterThan(3);
     for (const f of s.foes.filter((x) => x.kind === "station")) {
       const [wide, high] = phone ? [205, 44] : [265, 44], at = stage.beside({ ...seen.p(f.id), r: seen.radius(f.id) }, wide, high);

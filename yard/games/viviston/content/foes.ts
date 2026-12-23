@@ -18,6 +18,6 @@ export const FOES: Readonly<Record<string, Foe>> = Object.fromEntries(Object.ent
   const who = TOLD[id]?.prisoner ?? TOLD[id]?.frees;
   return [id, { parts: k.parts, ...(who ? { frees: who } : {}) }];
 }));
-export const FOE_NAMES: Readonly<Record<string, string>> = { clerk: "Runner", pigeon: "Shard", turretA: "First", turretB: "Second", turretC: "Third", turretD: "Fourth", cable: "Tether", porter: "Outrider", station: "Cell", ...Object.fromEntries(Object.entries(TOLD).map(([id, t]) => [id, t.name])) };
+export const FOE_NAMES: Readonly<Record<string, string>> = { clerk: "Runner", pigeon: "Rook", turretA: "First", turretB: "Second", turretC: "Third", turretD: "Fourth", cable: "Tether", porter: "Lapwing", station: "Shutter", ...Object.fromEntries(Object.entries(TOLD).map(([id, t]) => [id, t.name])) };
 
 export { GROUPS } from "./groups.ts";
