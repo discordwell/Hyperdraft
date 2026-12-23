@@ -76,7 +76,8 @@ const cardOf = (s: Seen, k: KindKey, or: string): string => {
   return c === undefined ? or : `[data-card-zone="hand"][data-card-uid="${c.uid}"]`;
 };
 
-const FILL = "Fill its bar: it runs into your cage.";
+// As asked, 2026-12-23: a "bar" is only ever one of the cage's.
+const FILL = "Frighten it until it breaks: it runs into your cage.";
 
 /** The card he has picked up is of this kind. */
 const held = (s: Seen, k: KindKey): boolean => encounterOf(s.obs)?.hand.some((h) => h.uid === s.model.aim && isKind(h, k)) ?? false;

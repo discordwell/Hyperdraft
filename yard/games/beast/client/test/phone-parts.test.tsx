@@ -164,16 +164,17 @@ describe("a thing's chips on a phone", () => {
     expect(lineChips({ ...chair, marks: [] }, null, client.words.block, null, null).map((c) => c.key)).toEqual(["push"]);
   });
 
-  // ADDENDUM-38 on a phone (2026-12-21): the desk's marks of an exact break and of the panic a card adds, in the desk's words.
-  it("ends with what the card held makes of it: an exact break, the panic past it, or the panic a calm leaves", () => {
+  // As asked, 2026-12-23: what a card puts on a thing's push or takes off it wears the push's own sign, and an exact break
+  // is the lit gate at the end of its Fright (phone/play.tsx), so it has no chip.
+  it("ends with what the card held makes of its push, and with nothing for an exact break", () => {
     const after = (x: CageThing, p: Parameters<typeof lineChips>[4], calming = false) => lineChips({ ...x, marks: [] }, null, client.words.block, null, p, calming).find((c) => c.key === "forecast");
     const exact = after(chair, { fright: 8, panic: 0, push: 3, inCage: true });
-    expect(exact).toMatchObject({ glyph: "exact", n: null, tone: "exact", attrs: { "data-runs-in": "e1" }, tip: { title: "Exact break" } });
+    expect(exact).toBeUndefined();
     const over = after(chair, { fright: 10, panic: 2, push: 5, inCage: true });
-    expect(over).toMatchObject({ glyph: "panic", n: "+2", tone: "warn", attrs: { "data-runs-in": "e1" }, field: "panic-added:e1" });
+    expect(over).toMatchObject({ glyph: "push", n: "→5", tone: "warn", attrs: { "data-runs-in": "e1" }, tip: { title: "2 more push" } });
     const caged = { ...chair, fright: 11, panic: 3, inCage: true };
     const calmed = after(caged, { fright: 9, panic: 1, push: 4, inCage: true }, true);
-    expect(calmed).toMatchObject({ glyph: "calm", n: 1, field: "panic-after:e1" });
+    expect(calmed).toMatchObject({ glyph: "push", n: "→4", tip: { title: "1 extra push left" } });
     expect(calmed?.attrs).not.toHaveProperty("data-runs-in");
     // Short of its nerve the line's own dashed number says it all; with no card held nothing is said.
     expect(after(chair, { fright: 6, panic: 0, push: 3, inCage: false })).toBeUndefined();
