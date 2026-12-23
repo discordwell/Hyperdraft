@@ -1048,9 +1048,9 @@ export function LandMark(all: LandProps) {
   return <LandFace {...all} {...(props.end === end ? {} : { end: props.end, foeHp: props.foeHp, then: undefined })} fell={props.end === end ? fell : fells(props.end)} mark={box} />;
 }
 
-/** How much higher a landing's button is for the row that says what the Receiver takes, in px, where that has no room beside what it costs her. */
+/** How much higher a landing's button is, up over the iron on a phone and down on a desk, for the row that says what the Receiver takes, in px, where that has no room beside what it costs her. */
 const COLLECTS_H = { desk: 21, phone: 15 } as const;
-const collectsBeside = (wide: number, phone: boolean): boolean => isFlat(wide, phone) || (phone && wide >= 108);
+const collectsBeside = (wide: number, phone: boolean): boolean => wide >= (phone ? 108 : 150);
 /** Under what a landing costs her: the Block it leaves her that the Receiver takes, and what its next turn hits for then, in the signs that stand over its head. */
 function LandCollects(props: { readonly of: NonNullable<End["collects"]>; readonly phone: boolean; readonly style?: CSSProperties }) {
   const { of, phone } = props;
@@ -1117,7 +1117,7 @@ function LandFace(props: LandProps & { readonly fell: boolean; readonly mark: { 
       tip={tip}
       // No tooltip lies over it, the line's own above all: it is what she reads the line for (shell `placeTip`).
       attrs={{ "data-tip-clear": "", "data-land": FIG.foe(e.foe ?? 0), [ATTR.goesWith]: FIG.foe(e.foe ?? 0), ...(e.ultimates.length > 0 ? { "data-ultimate": e.ultimates.join(" ") } : {}), ...(ready ? { "data-ready": "true" } : {}), ...(props.ringed === true ? { "data-ringed": "true" } : {}) }}
-      style={{ ...at({ ...props.rect, y: props.rect.y - more, h: props.rect.h + more }), boxSizing: "border-box", minWidth: 0, minHeight: 0, padding: 0, borderRadius: 10, background: lit ? "var(--hot)" : "var(--paper)", color: lit ? "var(--on-hot)" : "var(--on-paper)", border: `${phone ? "2px" : "var(--stroke-heavy)"} solid ${lit ? "var(--ink)" : fatal ? WORSE_INK : "var(--hot)"}`, display: "flex", flexDirection: "column", gap: isFlat(props.rect.w, phone) ? 2 : 0, alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", zIndex: "var(--z-live)", pointerEvents: props.aimed === true ? "none" : "auto", ...(props.fell ? { outline: `${phone ? 2 : 3}px solid ${lit ? "var(--ink)" : "var(--hot)"}`, outlineOffset: phone ? 0 : -1 } : {}), ...(ready ? { animation: "skate-land-ready 1.5s ease-in-out infinite" } : {}), ...(props.ringed === true ? { outline: "3px solid var(--hot)", outlineOffset: 4 } : {}), ...arrivedStyle(arrived) }}
+      style={{ ...at({ ...props.rect, y: props.rect.y - (phone ? more : 0), h: props.rect.h + more }), boxSizing: "border-box", minWidth: 0, minHeight: 0, padding: 0, borderRadius: 10, background: lit ? "var(--hot)" : "var(--paper)", color: lit ? "var(--on-hot)" : "var(--on-paper)", border: `${phone ? "2px" : "var(--stroke-heavy)"} solid ${lit ? "var(--ink)" : fatal ? WORSE_INK : "var(--hot)"}`, display: "flex", flexDirection: "column", gap: phone ? 1 : isFlat(props.rect.w, phone) ? 2 : 0, alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", zIndex: "var(--z-live)", pointerEvents: props.aimed === true ? "none" : "auto", ...(props.fell ? { outline: `${phone ? 2 : 3}px solid ${lit ? "var(--ink)" : "var(--hot)"}`, outlineOffset: phone ? 0 : -1 } : {}), ...(ready ? { animation: "skate-land-ready 1.5s ease-in-out infinite" } : {}), ...(props.ringed === true ? { outline: "3px solid var(--hot)", outlineOffset: 4 } : {}), ...arrivedStyle(arrived) }}
     >
       {ready && <style>{PULSE}</style>}
       <span ref={props.mark} hidden />
@@ -1197,7 +1197,7 @@ export function LandComes(props: { readonly then: EndNumbers | null; readonly re
   const sign = (x: N): ReactNode => (x === UNSURE ? <Glyph name="unknown" size={phone ? 11 : 15} /> : x);
   const end = { goesOn: then.goesOn === true, wins: then.wins === true, after: sureAfter(then.after), ...(then.own === UNSURE || then.own === 0 ? {} : { own: then.own }) };
   return (
-    <span aria-hidden="true" data-would-land="" data-tip-clear="" className="display" style={{ ...at(rect), boxSizing: "border-box", borderRadius: 10, background: "var(--game-iron)", color: "var(--paper)", border: `2px dashed ${WOULD_INK}`, display: "flex", flexDirection: "column", gap: isFlat(rect.w, phone) ? 2 : 0, alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", lineHeight: 1, zIndex: "var(--z-live)", pointerEvents: "none", animation: wouldCome().animation }}>
+    <span aria-hidden="true" data-would-land="" data-tip-clear="" className="display" style={{ ...at(rect), boxSizing: "border-box", borderRadius: 10, background: "var(--game-iron)", color: "var(--paper)", border: `2px dashed ${WOULD_INK}`, display: "flex", flexDirection: "column", gap: phone ? 1 : isFlat(rect.w, phone) ? 2 : 0, alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", lineHeight: 1, zIndex: "var(--z-live)", pointerEvents: "none", animation: wouldCome().animation }}>
       <LandRows
         wide={rect.w}
         phone={phone}
