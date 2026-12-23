@@ -39,12 +39,12 @@ function page(audio: GameAudio<TinyShape>, cues: CueTable<TinyShape> = tiny.cues
   const { store, clock } = testStore({ game: { ...tiny, audio, cues } as GameClient<TinyShape>, speed });
   let press: (() => void) | null = null;
   const player = installAudio(store, world, (fn) => ((press = fn), () => undefined))!;
-  const play = async (key: string, skips = 0) => {
+  const play = async (key: string, skips = 0, ms = 50) => {
     expect(store.press(key)).toBeNull();
     for (let i = 0; i < skips; i++) store.skip();
-    for (let i = 0; i < 60 && store.getSnapshot().shell.busy; i++) {
-      clock.advance(50);
-      world.now += 0.05;
+    for (let i = 0; i < 3000 / ms && store.getSnapshot().shell.busy; i++) {
+      world.now += ms / 1000;
+      clock.advance(ms);
       await flush();
     }
   };
@@ -99,6 +99,28 @@ describe("a sound a cue table asks for", () => {
     await p.play(p.hit(), skips);
     const [[blow], [own]] = [takes(p.world, SOUNDS.blow), takes(p.world, SOUNDS.page)];
     expect(1000 * (blow!.at - own!.at)).toBeCloseTo(40, 5);
+  });
+
+  // Ask of Only Skating's lead (2026-12-23): a swing is loudest as it lands, and only the stage knows how long he is on his way.
+  it.each([
+    ["at Normal", "normal", 60, 1, false],
+    ["at another pitch", "normal", 90, 1.5, false],
+    ["at Fast", "fast", 60, 1, false],
+    ["at Fast, begun part way where its cue is too short for it", "fast", 115, 1, true],
+  ] as const)("lands with the blow: %s", async (_how, speed, lands, rate, partWay) => {
+    const swung: CueTable<TinyShape> = {
+      ...tiny.cues,
+      beats: (cue, at) => (cue.t === "event" && cue.event.e === "played" ? [{ beat: "attack", who: "hero", at: ["foe"], hits: 1, swing: "blow", weight: "medium" }, { beat: "sound", sound: "blow", lands, rate }] : tiny.cues.beats(cue, at)),
+    };
+    const p = page(table({ event: (e) => (e.e === "hit" ? "page" : null) }), swung, new RecordingWorld(), speed);
+    p.press();
+    await flush();
+    p.store.newRun("regular");
+    await p.play(p.hit(), 0, 2);
+    const [[swing], [blow]] = [takes(p.world, SOUNDS.blow), takes(p.world, SOUNDS.page)];
+    expect(1000 * (swing!.at + (lands / 1000 - swing!.from) / rate)).toBeCloseTo(1000 * blow!.at, 5);
+    expect(swing!.from > 0).toBe(partWay);
+    expect(swing!.at).toBeLessThan(blow!.at);
   });
 
   it("rings out when the next action overtakes its replay, for a game that asks so, and is cut for one that does not", async () => {
