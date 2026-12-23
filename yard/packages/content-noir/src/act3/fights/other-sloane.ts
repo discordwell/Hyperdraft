@@ -17,7 +17,7 @@ const PLAYS = 3;
 const AFTER = 2;
 const THROWN = 8;
 const THROWN_ON_HARD = 18;
-const rule = (thrown: number): CaseRules => ({ says: { line: `He goes first, behind the best cover in your deck. Then he plays your next three cards at you: hits land on you, Block is his, and anything else he throws: ${thrown}.`, short: "He plays your next three cards" }, rule: { id: "goes_first", who: OTHER } });
+const rule = (thrown: number): CaseRules => ({ says: { line: `He goes first: he takes the best cover in your deck and stands behind it. Then he plays your next three cards at you, and any that neither hits nor covers he throws: ${thrown}.`, short: "He plays your next three cards" }, rule: { id: "goes_first", who: OTHER } });
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const plays = (n: number, throws: number) => [{ op: "playsYours" as const, n, throws }];

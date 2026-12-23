@@ -666,7 +666,8 @@ function WindowCall(props: { readonly pic: Rect; readonly act: number }) {
  */
 function AtTheGlass(props: { readonly says: Passage; readonly pic: Rect; readonly act: number }) {
   const glass = inPic(props.pic, officeNow().doorGlass);
-  const w = Math.min(360, props.pic.w * 0.27);
+  // Beside the door, over the wall; on a phone's small painting still wide enough to read across.
+  const w = Math.min(360, Math.max(300, props.pic.w * 0.27));
   return (
     <div className="at-glass on-paper" data-region="at-glass" data-speaker={props.says.speaker} style={{ position: "absolute", left: props.pic.x + glass.x + glass.w + 14, top: props.pic.y + glass.y + 12, width: w }}>
       <Face art={props.says.speaker} act={props.act} className="face" />
