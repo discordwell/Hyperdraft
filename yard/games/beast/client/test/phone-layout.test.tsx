@@ -70,9 +70,9 @@ const BOSSES = tagged(Object.values(played.content.relics).filter((r) => r.rarit
 const LOCKED = tagged(LOCKER_TEN.map((k) => played.content.relics[trophyId(k)]!));
 
 it("reads the pool's longest words (the measures the phone is held to)", () => {
-  // A card's words run to a hundred and forty-five letters (Mosh Pit made better; a hundred and seventy-six until the
-  // words gave way to the picture, 2026-12-22); a trophy's past a hundred (Running Commentary; past a hundred and fifty until its words were cut, 2026-12-23).
-  expect(LONGEST.text.length).toBeGreaterThan(135);
+  // A card's words and a trophy's both run past a hundred letters (a hundred and forty-five and a hundred and fifty until
+  // they were cut, 2026-12-23).
+  expect(LONGEST.text.length).toBeGreaterThan(100);
   expect(TROPHIES[0]!.text.length).toBeGreaterThan(100);
   expect(NAMES[0]!.length).toBeGreaterThanOrEqual(22);
 });
