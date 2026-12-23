@@ -9,7 +9,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
-import type { CageView } from "../mechanics/cage/words.ts";
+import type { CageView, DoorForecast } from "../mechanics/cage/words.ts";
 import { TIMES as TOO_MANY_TIMES } from "../mechanics/cage/foes/scp_079.ts";
 import { TIMES as CAUGHT_TIMES } from "../mechanics/cage/foes/scp_106.ts";
 import { nameList, numberWord } from "../mechanics/cage/words.ts";
@@ -37,6 +37,8 @@ export type SignsProps = {
   readonly endsNow: readonly FoeSign[];
   /** The Night Guard whose hand is on the cage's door, by uid (table.tsx `atTheDoor`). */
   readonly atDoor: number | null;
+  /** What the door does as the turn stands (`CageView.door`). */
+  readonly door: DoorForecast | null;
   /** The bars up and which of them count at the door (`CageView.counted`), the card held played or not; `then`: only the card held makes them so. */
   readonly bars: BarsThen;
   /** His figure's box, and his Block now and as the turn would end. */
@@ -352,6 +354,23 @@ export function AtTheDoor(props: { readonly things: readonly Signed[]; /** The f
   );
 }
 
+/**
+ * The Hall Moth in the gap of the cage's door slips out of a door he holds (mechanics/cage/foes/moth.ts; asked for
+ * 2026-12-23): said at the gap for as long as the bars are short, for he can hold the door then and it is out all the same.
+ */
+export function InTheGap(props: { readonly things: readonly Signed[]; readonly door: DoorForecast; /** The door with the card held played. */ readonly then: DoorForecast | null; readonly cage: Rect; readonly u: number }) {
+  const { door, cage, u } = props;
+  const who = (d: DoorForecast): Signed | undefined => (d.press !== "burst" ? undefined : props.things.find((t) => t.x.foe?.ask === "moth" && d.slips?.includes(t.x.uid) === true));
+  const out = who(props.then ?? door);
+  if (out === undefined) return null;
+  const faint = out !== who(door);
+  return (
+    <Said tip={{ title: `${out.x.name} is in the gap`, line: "Hold the door and it slips out all the same. Put up the bars you're short and it's shut in." }} attrs={{ "data-in-gap": String(out.x.uid), ...(faint ? { "data-preview": "" } : {}) }} at={{ x: cage.x + cage.w - 92 * u, y: cage.y + cage.h - 42 * u, w: 148 * u, h: 34 * u }} style={{ display: "flex", justifyContent: "center" }}>
+      <Tag faint={faint} u={u}>SLIPS OUT</Tag>
+    </Said>
+  );
+}
+
 /** The bars up, and those that count at the door where not all do; `then` where the card held would make it so. */
 export type BarsThen = Pick<CageView, "bars" | "counted"> & { readonly then: boolean };
 
@@ -643,6 +662,7 @@ export function Signs(props: SignsProps) {
       {ending("walksIn").flatMap(({ s, faint }) => loose.filter((t) => t.x.uid === s.foe).map((t) => <WalksIn key={`walks-${s.foe}`} t={t} faint={faint} cage={props.cage} stage={props.stage} u={u} />))}
       {ending("stepsOut").slice(0, 1).map(({ s, faint }) => <StepsOut key="steps-out" who={nameOf(s.foe)} faint={faint} cage={props.cage} u={u} />)}
       <AtTheDoor things={props.things} him={props.atDoor} does={does} cage={props.cage} stage={props.stage} u={u} />
+      {props.door !== null && <InTheGap things={props.things} door={props.door} then={props.preview?.door ?? null} cage={props.cage} u={u} />}
       {counted !== undefined && <NewBars n={props.bars.bars - counted.bars} old={counted.bars} who={counted.by} faint={props.bars.then} cage={props.cage} u={u} />}
       {rams.length > 0 && <Rams n={rams.reduce((n, { s }) => n + (s.n ?? 0), 0)} block={midRams.length > 0 ? props.block.now : props.block.end} who={nameOf(rams[0]!.s.foe)} faint={rams.every((r) => r.faint)} him={props.him} u={u} />}
       {rolls.map((r, i) => <Rolls key={`rolls-${r.from.x.uid}-${r.to.x.uid}-${i}`} {...r} stage={props.stage} u={u} />)}

@@ -29,7 +29,7 @@ import { cues } from "../beats.tsx";
 import client from "../index.tsx";
 import { turnOf } from "../turn.tsx";
 import { OVER_IT, landsOn } from "../signs.tsx";
-import { frightLine, signMarks } from "../cage.tsx";
+import { costTip, frightLine, signMarks } from "../cage.tsx";
 import { faceOf, forThisFight, intentOf, signAfter } from "../table.tsx";
 import { boothNumbers, shutOn } from "../fight.tsx";
 import { viewsOf } from "../views.tsx";
@@ -857,6 +857,26 @@ describe("the Night Guard at the cage's door (2026-12-23)", () => {
 
   it("has nobody's hand on it with him in the cage", () => {
     expect(drawn(page(foeFight([{ key: "guard", in: true }, "clerk"], ["duck"], { bars: 30 })), "data-his-door")).toEqual([]);
+  });
+});
+
+describe("a Hall Moth in the gap of the cage's door (2026-12-23)", () => {
+  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("says it slips out for as long as the bars are short, with the card held that would leave them short, and not with the one that puts up enough, on %s", (_, wide, high) => {
+    const at = (f: FoeFight, held: number | null = null) => drawn(page(f, held, wide, high), "data-in-gap");
+    const f = foeFight([{ key: "moth", in: true }, { key: "chair", in: true }, "monitor"], ["put_up_bars", "duck"], { bars: 6 });
+    expect([at(f), at(f, 1), at(f, 0)]).toEqual([[{ v: String(f.things[0]), then: false }], [{ v: String(f.things[0]), then: false }], []]);
+    const g = foeFight([{ key: "chair", in: true }, { key: "moth", fright: 7 }, "monitor"], ["hello"], { bars: 6 });
+    expect([at(g), at(g, 0)]).toEqual([[], [{ v: String(g.things[1]), then: true }]]);
+    // Of three in there, only the last one in.
+    const h = foeFight([{ key: "moth", in: true }, { key: "moth", in: true }, { key: "moth", in: true }], ["duck"], { bars: 6 });
+    expect(at(h)).toEqual([{ v: String(h.things[2]), then: false }]);
+  });
+
+  it("is said on HOLD DOOR's price, and the door then shuts on the rest", () => {
+    const f = foeFight([{ key: "moth", in: true }, { key: "chair", in: true }, "monitor"], ["duck"], { bars: 6 });
+    const hold = turnOf(f.game, f.s)!.ends.find((e) => e.payload === "hold")!;
+    expect(costTip(hold).line).toContain("The door shuts on one: one cell, out of the fight. One slips out of it.");
+    expect(press(f, "hold").heads).toBe(1);
   });
 });
 

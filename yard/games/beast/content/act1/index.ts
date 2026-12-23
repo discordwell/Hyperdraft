@@ -114,6 +114,8 @@ export type Piece = {
   readonly oneHand?: OneHandRoom;
   /** The boss's one line as he comes in (2026-12-23, the coordinator: "and only his own"); content/said.ts. */
   readonly says?: string;
+  /** The things that ask nothing of their own in it (mechanics/types.ts `CaseData.plain`): the first fights stay simple. */
+  readonly plain?: readonly Foe[];
   /** Who stands in the picture and is never in the fight. */
   readonly people?: readonly Person[];
 };
@@ -148,7 +150,7 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   // (2026-12-22: the two guards together hit for 12 before he could do anything, and cost a careful player 9 health on
   // Hard with the starting deck; these cost 2 to 4).
   // In order: the moth, then the guard who came after it.
-  { key: "catcher", scene: "a1-first-catcher", kind: "open", things: ["moth"], then: { things: ["guard"], via: BLOCK_END } },
+  { key: "catcher", scene: "a1-first-catcher", kind: "open", things: ["moth"], then: { things: ["guard"], via: BLOCK_END }, plain: ["moth"] },
   // In order: the chair he slept in, then the guard, who wakes up as it goes.
   { key: "drains", scene: "a1-first-drains", kind: "open", things: ["chair"], then: { things: ["guard"], via: DRAINS_FLOOR } },
   // Two chairs, side by side.
@@ -160,7 +162,7 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   // The hands at the drain, the moth over them at the light.
   { key: "drain", scene: "a1-drain", kind: "fight", things: ["hands", "hands", "moth"] },
   // The moth in front of the tenant's chair, the tenant reading at the back of his cell.
-  { key: "tenant", scene: "a1-tenant", kind: "odd", things: ["moth"], people: [TENANT_AT] },
+  { key: "tenant", scene: "a1-tenant", kind: "odd", things: ["moth"], people: [TENANT_AT], plain: ["moth"] },
   // One hand long (content/one-hand.ts): four asleep round their dinner.
   { key: "feeding", scene: "a1-feeding", kind: "odd", oneHand: "feeding", things: ["bear", "moth", "shoes", "guard"] },
   // One hand long (content/lift.ts): three asleep before the service lift's doors, and the cage is the lift.
@@ -304,6 +306,7 @@ function caseOf(p: Piece): CaseDef {
   const step = ACT_ONE_STEPS.find((x) => x.piece === p.key);
   const data: CaseData = {
     ...(p.oneHand === undefined ? {} : oneHandData(p.oneHand, p.things.map(foeId), 1)),
+    ...(p.plain === undefined ? {} : { plain: p.plain.map(foeId) }),
     ...(p.hides === undefined ? {} : { hides: p.hides.map(foeId) }),
     ...(p.calls === undefined ? {} : { calls: p.calls.map(foeId) }),
     ...(step === undefined ? {} : { step: cageStep(step, foeId) }),
