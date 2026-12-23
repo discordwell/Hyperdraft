@@ -3,6 +3,7 @@
 //
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/alive.test.tsx
 
+import type { ReactNode } from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -14,6 +15,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { CorridorAlive } from "../alive.tsx";
 import type { Shape } from "../engine.tsx";
 import client from "../index.tsx";
+import { OnLens } from "../on-lens.tsx";
 import { lampAt, passerAt } from "../skin/lives.ts";
 
 class RunningClock extends ManualClock {
@@ -21,11 +23,12 @@ class RunningClock extends ManualClock {
     return false;
   }
 }
-const corridor = (clock: ManualClock, motion: "full" | "reduced"): string => {
+const drawn = (what: ReactNode, clock: ManualClock, motion: "full" | "reduced", speed: "normal" | "instant" = "normal"): string => {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: fakeReplayer });
-  store.setSettings({ motion });
-  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: null }, createElement(CorridorAlive, { place: "a1", w: 1710, h: 850 }))));
+  store.setSettings({ motion, speed });
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: null }, what)));
 };
+const corridor = (clock: ManualClock, motion: "full" | "reduced"): string => drawn(createElement(CorridorAlive, { place: "a1", w: 1710, h: 850 }), clock, motion);
 
 /** Ten minutes, in the page's own steps. */
 const TIMES = Array.from({ length: 600 * 12 }, (_, i) => i / 12);
@@ -61,5 +64,14 @@ describe("the corridor behind a page", () => {
     const down = (seed: number) => TIMES.filter((t) => lampAt(seed, t, true) < 0.6);
     const [one, other] = [new Set(down(11)), down(14)];
     expect(other.filter((t) => one.has(t)).length).toBeLessThan(other.length / 4);
+  });
+});
+
+describe("the mark on his lens", () => {
+  const mark = (first: string | null) => createElement(OnLens, { lens: { x: 8, y: 8, w: 60, h: 60, grown: 0 }, first, onLands: () => {} });
+  it("is not there yet as its first fight opens, and is where nothing moves, at Instant and in every other fight", () => {
+    expect(drawn(mark("a run"), new RunningClock(), "full")).toBe("");
+    for (const there of [drawn(mark("a run"), new RunningClock(), "reduced"), drawn(mark("a run"), new ManualClock(), "full"), drawn(mark("a run"), new RunningClock(), "full", "instant"), drawn(mark(null), new RunningClock(), "full")])
+      expect(there).toContain("data-lens-smudge");
   });
 });

@@ -567,6 +567,13 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     steel(s, 0.012, s.vary(236, 0.03), 0.22, 0.6);
     s.grains({ at: 0.05, span: 0.1, count: 6, dur: [0.003, 0.006], freq: [500, 1500], q: 3, db: [-22, -12] });
   }),
+  // A drop on the glass of his lens, near and small, and it runs out over it (client/on-lens.tsx).
+  "lens.lands": fx(560, -13, (s) => {
+    s.tone({ type: "sine", freq: s.vary(520, 0.03), to: 210, at: 0, dur: 0.05, attack: 0.001, peak: 0.8 });
+    s.burst({ at: 0, dur: 0.02, type: "bandpass", freq: 900, q: 1.2, attack: 0.0006, peak: 0.7 });
+    swish(s, 0.06, 0.42, 420, 1500, 0.4);
+    s.grains({ at: 0.1, span: 0.36, count: 9, dur: [0.006, 0.014], freq: [380, 900], q: 5, db: [-24, -14] });
+  }, 1),
   // One more of the prices a cell pays, on its tag: a key of the till, and its small bell.
   "price.counts": fx(260, -5, (s) => {
     s.burst({ at: 0, dur: 0.012, type: "bandpass", freq: 2100, q: 1.6, attack: 0.0004, peak: 0.7 });
