@@ -214,7 +214,7 @@ function Paid({ model }: { readonly model: Model }) {
     <div ref={ref} className="stand" data-region="paid">
       <div className="paid">
         {paid.gold > 0 && <PaidRow art="found/button" n={paid.gold} says={buttons(paid.gold)} to="gold" counted why="For winning the fight." />}
-        {paid.health > 0 && <PaidRow art="found/heart" n={paid.health} says={`${paid.health} health back`} to="health" at={1} why={pageObs(model)?.lantern?.last === "out" ? "Your lantern's lights gave it as they went out." : "From what hangs on your line."} />}
+        {paid.health > 0 && <PaidRow art="found/heart" n={paid.health} says={`${paid.health} health`} to="health" at={1} why={pageObs(model)?.lantern?.last === "out" ? "Your lantern's lights gave it as they went out." : "From what hangs on your line."} />}
       </div>
       <div className="stand-words" />
     </div>
@@ -228,7 +228,7 @@ function PaidRow(props: { readonly art: string; readonly n: number; readonly say
       <i data-pours={props.to} data-counted={props.counted === true ? "" : undefined} style={{ "--of": props.n } as CSSProperties}>
         {props.counted !== true ? <Art artKey={props.art} w={72} h={72} fit="contain" /> : Array.from({ length: props.n }, (_, i) => <b key={i} data-one=""><Art artKey={props.art} w={72} h={72} fit="contain" /></b>)}
       </i>
-      <span>+{props.n}</span>
+      <span>+{props.says}</span>
     </span>
   );
 }
