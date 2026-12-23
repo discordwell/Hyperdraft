@@ -1030,7 +1030,7 @@ describe("the marks over the course at the phone's floor (delve-merge, the phone
     for (const s of PHONES)
       for (let len = 3; len <= 12; len++) {
         const c = phoneFightLayout({ size: s }, [1, 2], 0, len, 0).course;
-        const w = rowMarksWidth({ tier: 1, times: 2, uid: 1 }, null, null, null, null, [], [], true);
+        const w = rowMarksWidth({ times: 2 }, null, null, null, null, [], [], true);
         const k = phoneMarksScales([{ at: 0, w }, { at: 1, w: next }], c, len, PHONE_MARKS_LEAST, MARKS_LEAST, 0);
         const from = c.block + c.gap + c.block / 2 - (next * k.get(1)!.scale) / 2;
         expect(w * k.get(0)!.scale, `${at(s)}, ${len} blocks`).toBeLessThanOrEqual(from);

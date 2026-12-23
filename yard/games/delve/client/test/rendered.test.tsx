@@ -37,7 +37,7 @@ import { chipNamePx, encounterOf, movesLine, movesOfKind, playedGame, waitingOf 
 import { NAMED_PX, voxel } from "../skin.tsx";
 import { JUST_IN_LINE, NIGHT_ROW, stonedNow } from "../table.tsx";
 import { readFileSync } from "node:fs";
-import { FROZEN_LINE, IDLE_WORDS, MARKS_LEAST, UNFIRED_FACE, idleWords, looseWords, wallLine, digWords, faceWords, laidWords, blockWords, coverWords, laidBox, rowMarksScale, rowMarksWidth, softWords } from "../course.tsx";
+import { FROZEN_LINE, IDLE_WORDS, MARKS_LEAST, UNFIRED_FACE, rowFace, idleWords, looseWords, wallLine, digWords, faceWords, laidWords, blockWords, coverWords, laidBox, rowMarksScale, rowMarksWidth, softWords } from "../course.tsx";
 import { foeTouched } from "../answers.ts";
 import { sleeperWords } from "../den.tsx";
 import client from "../index.tsx";
@@ -266,7 +266,7 @@ describe("the course's marks before Work", () => {
   it.each([
     ["a Pick", (d: NonNullable<ReturnType<typeof cardData>>) => d.digs === 1],
     ["a Mattock, whose dig wakes something", (d: NonNullable<ReturnType<typeof cardData>>) => (d.digs ?? 0) > 1],
-  ])("says over the seam's face what the card laid there digs: %s", (_, pick) => {
+  ])("says on the card laid on the seam what it digs there: %s", (_, pick) => {
     const { s, uid } = opening(pick);
     const o = engine.observe(s);
     const face = o.turn!.course.blocks.find((b) => b.face)!.at;
@@ -274,8 +274,9 @@ describe("the course's marks before Work", () => {
     const laid = lay(s, uid, face - width + 1);
     const took = digForecast(engine.observe(laid));
     expect(took).not.toBeNull();
-    const row = marksAt(render(laid), face);
-    expect(row).toContain(`aria-label="Digs ${took} ore.`);
+    const page = render(laid);
+    expect(page).toContain(`>Dig ${took}<`);
+    expect(page).toContain(html(digWords(engine.observe(laid).turn!.course, digFires(engine.observe(laid))!)));
     // Who the dig wakes lies beside the face it is paid at (looker-first-timer F2; 2026-12-22: his eyes open).
     expect(tagsWith(render(laid), { "data-den-wakes": "" })).toHaveLength(engine.observe(laid).turn!.after.noise!.woke === null ? 0 : 1);
   });
@@ -1813,12 +1814,12 @@ describe("a digging card fired twice, whose first fire empties the seam", () => 
     const dig = digFires(o)!;
     expect(dig.took, "the first time empties the seam").toBe(o.turn!.course.seam.ore);
     expect(dig.hits).toBe(1);
-    const face = o.turn!.course.blocks.findIndex((b) => b.face);
-    const page = render(s);
-    const marks = page.slice(page.indexOf(`data-marks-at="${face}"`), page.indexOf(`data-marks-at="${face}"`) + 3000);
-    expect(marks).toContain(html(digWords(o.turn!.course, dig)));
-    expect(marks).toContain("The other time it hits");
-    expect(marks).not.toContain("instead of hitting");
+    const words = digWords(o.turn!.course, dig);
+    expect(render(s)).toContain(html(words));
+    expect(words).toContain("The other time it hits");
+    expect(words).not.toContain("instead of hitting");
+    // Its face says both, the dig first.
+    expect(rowFace(o, s.row[1]!.uid)!.face).toMatchObject({ first: `Dig ${dig.took}`, text: expect.stringMatching(/^Hit \d+\.$/) });
     // Fired once, it digs instead of hitting, and says so.
     const once = engine.observe(layByName(frame("encounter-delve_fight_2"), [["Mattock", 2]]));
     expect(digWords(once.turn!.course, digFires(once)!)).toContain("instead of hitting");

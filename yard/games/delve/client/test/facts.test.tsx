@@ -428,8 +428,9 @@ describe("synthesis 9.1, the first fight on the real module, as the frames show 
   it("turn 1: Drive Home fires once at bluesilver, counting one Cairn, and the front wolf falls in the Work", () => {
     const o = obsOf("example-1");
     const t = facts.truth(o);
-    expect([t[VALUE.fireTier(2)], t[VALUE.fireTimes(2)]]).toEqual([2, 1]);
+    expect(t[VALUE.fireTimes(2)]).toBe(1);
     const drive = o.row.find((l) => l.at === 2)!.uid;
+    expect(o.turn!.fires.filter((f) => f.uid === drive).map((f) => f.tier)).toEqual([2]);
     expect(o.turn!.scales[drive]).toMatchObject({ op: "hitStanding", count: 1 });
     expect(t[VALUE.scale(drive)]).toBe(1);
     const front = o.turn!.course.foes.find((f) => f.front)!;
@@ -445,7 +446,8 @@ describe("synthesis 9.1, the first fight on the real module, as the frames show 
   it("turn 2: Drive Home fires twice, and both wolves fall", () => {
     const o = obsOf("example-2");
     const t = facts.truth(o);
-    expect([t[VALUE.fireTier(3)], t[VALUE.fireTimes(3)]]).toEqual([2, 2]);
+    expect(t[VALUE.fireTimes(3)]).toBe(2);
+    expect(o.turn!.fires.filter((f) => f.at === 3).map((f) => f.tier)).toEqual([2, 2]);
     expect(o.turn!.after.won).toBe(true);
   });
 });
@@ -465,7 +467,7 @@ describe("the facts", () => {
         if (b.stands?.wall === true) want.push(VALUE.wall(b.at));
         if (b.stands?.spike === true) want.push(VALUE.spike(b.at));
       }
-      for (const x of turn!.fires) want.push(VALUE.fireTier(x.at), VALUE.fireTimes(x.at));
+      for (const x of turn!.fires) want.push(VALUE.fireTimes(x.at));
       want.push(VALUE.afterHp(HERO), VALUE.afterBlock(HERO));
       for (const x of turn!.after.foes) want.push(VALUE.afterHp(foeFigure(x.uid)), VALUE.afterBlock(foeFigure(x.uid)));
       for (const m of courseTuning(game).seamMetal) want.push(VALUE.ore(m));

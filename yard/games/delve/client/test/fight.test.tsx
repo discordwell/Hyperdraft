@@ -215,8 +215,8 @@ describe("the forecast over each block", () => {
       { at: 1, uid: 9, tier: 1, times: 1 },
       { at: 1, uid: 9, tier: 2, times: 2 },
     ]);
-    expect(marks.get(5)).toEqual({ tier: 1, times: 1, uid: 5, first: 1, at: 0 });
-    expect(marks.get(9)).toEqual({ tier: 2, times: 2, uid: 9, first: 1, at: 1 });
+    expect(marks.get(5)).toEqual({ tier: 1, times: 1, uid: 5, at: 0 });
+    expect(marks.get(9)).toEqual({ tier: 2, times: 2, uid: 9, at: 1 });
     expect(marksByBlock(marks).get(1)).toEqual(marks.get(9));
   });
 
@@ -233,15 +233,8 @@ describe("the forecast over each block", () => {
     expect([...marksByBlock(marks).keys()]).toEqual([0]);
   });
 
-  // T7 r2 fixer, 2026-12-09 (looker-first-timer F7): "Fires once" stood over the mark's large tier digit, and two fires
-  // both at bluesilver read "the last at bluesilver".
-  it("names the tier its number shows, and says when every fire is at it", () => {
-    // T7 r3 fixer, 2026-12-09 (looker-first-timer F8): by the number the mark shows, the metal after it, and what a tier
-    // does; the metal's name alone came before the game had shown its ladder.
-    const more = " The higher the level, the bigger its numbers.";
-    expect(fireWords({ tier: 2, times: 1, uid: 1, first: 2 })).toEqual({ title: "Activates at level 2", line: `This Work activates it once, at level 2 (bluesilver).${more}` });
-    expect(fireWords({ tier: 2, times: 2, uid: 1, first: 2 }).line).toBe(`This Work activates it 2 times, each at level 2 (bluesilver).${more}`);
-    expect(fireWords({ tier: 3, times: 2, uid: 1, first: 2 }).line).toBe(`This Work activates it 2 times, the last at level 3 (lake-iron).${more}`);
+  it("says how often a thing that fires more than once does", () => {
+    expect([2, 3].map((times) => fireWords({ times }))).toEqual([{ title: "Activates twice", line: "This Work activates it twice." }, { title: "Activates 3 times", line: "This Work activates it 3 times." }]);
   });
 });
 

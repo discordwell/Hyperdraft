@@ -792,8 +792,6 @@ export const VALUE = {
   wall: (at: number) => `wall:${at}`,
   /** A spike's own number on block `at`. */
   spike: (at: number) => `spike:${at}`,
-  /** The tier the thing on block `at` fires at in the Work as laid (its last fire), as `turn.fires` says. */
-  fireTier: (at: number) => `fire-tier:${at}`,
   /** How many times the thing on block `at` fires in the Work as laid; drawn only when 2 or more. */
   fireTimes: (at: number) => `fire-times:${at}`,
   /** A standing wall's health on block `at` once the Work as laid is done (`turn.after.walls`), drawn only when it changes. */

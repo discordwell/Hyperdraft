@@ -31,7 +31,7 @@ import { NAMED_PX, pinnedOf } from "./skin.tsx";
 import { KEEP, faceTiers, hitsMore, keptData } from "../mechanics/course/keepsakes.ts";
 import { COURSE_TUNING, courseTuning } from "../mechanics/course/tuning.ts";
 import { driveTimes, foldGives, goesBeside, perCount, temperStep, toppleHits } from "../mechanics/course/standing.ts";
-import { idleAt, magnitudeAt, settled, sizeAt } from "../mechanics/course/tiers.ts";
+import { digAt, idleAt, magnitudeAt, settled, sizeAt } from "../mechanics/course/tiers.ts";
 import { kindNamed, levels } from "../mechanics/course/who.ts";
 import { NOISE } from "../mechanics/types.ts";
 import type { Heavier } from "../mechanics/noise/index.ts";
@@ -95,11 +95,14 @@ export function courseNow(m: Pick<Model, "obs" | "shown" | "view">): CourseView 
   const o = pageObs(m), course = courseOf(o), turn = encounterOf(o?.inner ?? null)?.turn;
   if (course === null || (m.shown ?? null) === null) return course;
   const out = m.view?.seam?.turn === turn ? m.view!.seam!.n : 0, by = m.view?.health?.turn === turn ? m.view!.health!.by : {};
-  const blocks = course.blocks.map((b) => {
+  const ore = Math.max(0, course.seam.ore - out);
+  const blocks = course.blocks.map((was) => {
+    // The ore is out of the block as it is dug. Regression (a stranger's round, 2026-12-23): all of it dug, it stayed drawn there until the foes were done.
+    const b = was.face && ore === 0 ? { ...was, face: false } : was;
     const now = b.stands === null || !b.stands.wall ? undefined : by[b.stands.uid];
     return now === undefined ? b : { ...b, stands: { ...b.stands!, health: Math.max(0, (now.stood ? 0 : b.stands!.health) + now.n), flat: b.stands!.flat && !now.stood } };
   });
-  return { ...course, blocks, seam: { ...course.seam, ore: Math.max(0, course.seam.ore - out) } };
+  return { ...course, blocks, seam: { ...course.seam, ore } };
 }
 /** What a foe does only while the Work runs: the Hound's head is back up and the shell open as it ends. */
 const OF_THE_WORK: ReadonlySet<FoeSign["kind"]> = new Set<FoeSign["kind"]>(["bite", "stops"]);
@@ -1955,9 +1958,9 @@ export const withoutPeek = (line: string): string => (line.endsWith(` ${PEEK_LIN
 /**
  * A card's face as the shell's frame draws it: its words at its tier (face-words.ts), its width, which is its only cost
  * (no cost seal, packet section 7), and its picture or glyph; the pack's sentence for it is its tooltip. `width`: the course's (turn.widths), else its definition's. `scale`: what the card reads in
- * the Work as laid, when it is laid and reads a count: Drive Home's face then says what it strikes for.
+ * the Work as laid, when it is laid and reads a count: Drive Home's face then says what it strikes for. `dug`: the ore it digs there; with `alone`, no more than it would dig at its own level.
  */
-export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: number, firesAt?: number, counted?: Counted, scale?: Scale | null, dealt?: readonly Struck[], keeps = true, honedThen?: number, guards?: readonly number[]): Faced {
+export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: number, firesAt?: number, counted?: Counted, scale?: Scale | null, dealt?: readonly Struck[], keeps = true, honedThen?: number, guards?: readonly number[], dug: { readonly took: number; readonly alone?: true } = { took: 0 }): Faced {
   const played = playedGame(o);
   // A4 r2 fixer (2026-12-19; LN449: "no edge carries a mark the player cannot see"; LN450): the face is the card as the
   // fight fires it. Its data and its tier as the keepsakes held leave them (keepsakes.ts `keptData`, `faceTiers`; in a
@@ -1998,7 +2001,7 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   const says = [...(why === "" ? [] : [why]), text ?? c.text].join(" ");
   // A3 r1 B2: Drive Home's face reads its hits (each of its size), so its count is how many it makes.
   const read = scale?.op === "hitStanding" ? { ...counted, times: scale.times } : scale?.op === "foldMend" ? { ...counted, gives: scale.counts ? scale.gives : 0 } : scale?.op === "edgeTier" ? { ...counted, lifts: scale.counts ? scale.tiers : 0 } : counted;
-  const now = data === null ? null : wordsNow({ data, tier, t, own, rise: rise + more, counted: read, dealt, guards });
+  const now = data === null ? null : wordsNow({ data, tier, t, own, rise: rise + more, counted: read, dealt, guards, dug: dug.alone === true ? Math.min(dug.took, (data.digs ?? 0) * digAt(t, tier)) : dug.took });
   // Honed, it gains more each time it activates, and nothing that lasts goes unsaid (LN456).
   const words = now === null || honed === 0 ? now : { ...now, rest: [...now.rest, `Gains ${levels(honed)} each time.`] };
   return {
@@ -2041,10 +2044,10 @@ const honedWords = (n: number): string => `Honed: it gains ${levels(n)} each tim
 // ---- the course: what fires where, where a card may go, what stands -----------------------------------------------
 
 /**
- * The forecast's mark for one thing that fires: the block it fires in (a laid card's first block, a built thing's
- * block; -1 beside the course), the tier its last fire is at, and how many times it fires.
+ * How one thing fires in the Work as laid: the block it fires in (a laid card's first block, a built thing's block; -1
+ * beside the course), the tier its last fire is at, and how many times it fires.
  */
-export type FireMark = { readonly tier: number; readonly times: number; readonly uid: number; readonly first?: number; readonly at?: number; /** A laid card's, whose tier is not said: its number is on it (lifts.tsx). */ readonly laid?: true };
+export type FireMark = { readonly tier: number; readonly times: number; readonly uid: number; readonly at: number };
 
 /**
  * Each thing's fires in the Work as laid, by its uid, so two things that fire in one place are two marks: three things
@@ -2055,28 +2058,14 @@ export function fireMarks(fires: readonly Fire[]): ReadonlyMap<number, FireMark>
   const out = new Map<number, FireMark>();
   for (const f of fires) {
     if (f.after === true) continue;
-    const was = out.get(f.uid);
-    out.set(f.uid, { tier: f.tier, times: (was?.times ?? 0) + 1, uid: f.uid, first: was?.first ?? f.tier, at: f.at });
+    out.set(f.uid, { tier: f.tier, times: (out.get(f.uid)?.times ?? 0) + 1, uid: f.uid, at: f.at });
   }
   return out;
 }
 
 /** The marks of the things on the course's blocks, by the block each fires in; beside the course is not a block. */
 export function marksByBlock(marks: ReadonlyMap<number, FireMark>): ReadonlyMap<number, FireMark> {
-  return new Map([...marks.values()].filter((m) => (m.at ?? -1) >= 0).map((m) => [m.at!, m] as const));
-}
-
-/**
- * The fire marks the course shows: where the row changes what a card does, so it fires at a tier past its own or more
- * than once. A mark over every block repeated the tier its face already shows and was half a point of the figures' band
- * (T7 r7 fixer, 2026-12-10, looker-screen 1); shown only where the row matters, it is the one mark that says so. `own`
- * is a fired thing's own tier by its uid; one it does not know keeps its mark.
- */
-export function marksShown(marks: ReadonlyMap<number, FireMark>, own: (uid: number) => number | undefined): ReadonlyMap<number, FireMark> {
-  return new Map([...marks].filter(([, m]) => {
-    const t = own(m.uid);
-    return m.times > 1 || t === undefined || m.tier > t;
-  }));
+  return new Map([...marks.values()].filter((m) => m.at >= 0).map((m) => [m.at, m] as const));
 }
 
 /** What a thing standing on a block does, at the tier this Work raises it to (`firesAt`) or the one it stands at. */
@@ -2088,28 +2077,18 @@ export function standsDo(c: CardFaceView, s: { readonly uid: number; readonly ti
   return lifted === null ? c.text : `It stands at ${tierName(at)}. ${lifted}`;
 }
 
-/** What a fire mark says of the tier, by how much of the card grows with it (words.ts `growsTo`; 2026-12-22: it said of every card that its numbers do). */
+/** What a raised card's hover says of its tier, by how much of the card grows with it (words.ts `growsTo`; 2026-12-22: it said of every card that its numbers do). */
 export const GROWS: Readonly<Record<Grows, string>> = {
   all: "The higher the level, the bigger its numbers.",
   some: "Some of its numbers grow with the level, and the rest stay as they are.",
   none: "The level changes none of its numbers.",
 };
 
-/**
- * A fire mark's words: its title names the tier its number shows, and its line how many times it fires (T7 r2 fixer,
- * 2026-12-09, looker-first-timer F7: "Fires once" stood over a large 2, and two fires both at bluesilver read "the last
- * at bluesilver").
- */
-export function fireWords(m: FireMark, grows: Grows = "all"): { readonly title: string; readonly line: string } {
-  // The tier by the number the mark shows, its metal after it, and what a tier does: the metals' names alone came before
-  // the game had shown its ladder (T7 r3 fixer, 2026-12-09, looker-first-timer F8).
-  const at = `level ${m.tier} (${tierName(m.tier)})`;
-  const title = `Activates at level ${m.tier}`;
-  const more = ` ${GROWS[grows]}`;
-  if (m.times <= 1) return { title, line: `This Work activates it once, at ${at}.${more}` };
-  const same = (m.first ?? m.tier) === m.tier;
-  return { title, line: (same ? `This Work activates it ${m.times} times, each at ${at}.` : `This Work activates it ${m.times} times, the last at ${at}.`) + more };
-}
+/** What the mark over a thing that fires more than once says. */
+export const fireWords = (m: Pick<FireMark, "times">): { readonly title: string; readonly line: string } => {
+  const often = m.times === 2 ? "twice" : `${m.times} times`;
+  return { title: `Activates ${often}`, line: `This Work activates it ${often}.` };
+};
 
 /**
  * The lay a card dropped on block `block` makes: the spot that starts there, else the nearest one to its left whose

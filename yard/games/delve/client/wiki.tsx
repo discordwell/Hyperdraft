@@ -33,7 +33,7 @@ function packFace(g: Game, def: CardDef, tier: number, held: readonly string[]):
   const data = printed === null ? null : keptData(held, printed, def.id);
   const t = courseTuning(g);
   const shown = tier + (data === null ? 0 : faceTiers(held, def.id, data));
-  const words = data === null ? null : wordsNow({ data, tier: shown, t, own: tier, rise: 0, counted: undefined, dealt: undefined, guards: undefined });
+  const words = data === null ? null : wordsNow({ data, tier: shown, t, own: tier, rise: 0, counted: undefined, dealt: undefined, guards: undefined, dug: 0 });
   return { uid: 0, id: def.id, tier, title: def.name, ...(words === null ? { first: "", text: cardText(g, def, tier) ?? "" } : { first: words.first, text: words.rest.join("\n") }), kind: def.type, rarity: def.rarity, art: look.cardArt(def.id), glyph: windowGlyph(data), cost: null, upgraded: false, ...(data === null ? {} : { pinned: pinnedOf(shown) }) };
 }
 

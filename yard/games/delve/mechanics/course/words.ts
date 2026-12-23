@@ -452,6 +452,15 @@ export function faceOf(said: string): FaceWords {
   return { first: "", rest: lines.map((x) => `${x}.`) };
 }
 
+/**
+ * A card's face while it digs: the ore it takes in this Work, the largest, then what it does as it digs, and what of its own
+ * words holds either way. 2026-12-23, as asked: "Dig 2" largest, "and nothing of a hit it will not make".
+ */
+export function digFace({ digs: _, onFace = [], ...data }: CourseCardData, took: number, tier: number, t: CourseTuning, own: Tier = tier): FaceWords {
+  const does = sentences(onFace, tier, t, { spike: false, grows: 0, beside: false, edges: "", starter: STONE, tier, own, t, n: (s) => amountAt(t, s, tier, own), each: "", ring: ONE_NOISE.ring });
+  return { first: `Dig ${took}`, rest: [...does, ...saidOf({ ...data, ops: [] }, tier, t, "", STONE, ONE_NOISE, undefined, own)].map((x) => `${x}.`) };
+}
+
 /** What a card's counts come to in the turn as it stands (client/table.tsx `LaidCounts`): each count it reads, the hits of a card whose hits climb (`times`), and what Wren's Rise adds to a hit that is one count's worth. */
 export type CountsNow = Counted & { readonly times?: number; readonly rise?: number };
 
