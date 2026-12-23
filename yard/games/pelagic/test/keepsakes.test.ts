@@ -256,7 +256,7 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
     [{ hand: ["source-glow", "scraps"], fight: { inks: 1 } }, (w) => w.ink("source-glow", "scraps:g"), { paid: -2 }],
     [{ hand: ["squat-lobster"], sources: ["source-glow", "source-heat"] }, (w) => w.cast("squat-lobster", { name: ["source-glow"] }), { floor: ["squat-lobster 5/5"], sources: 1, paid: 2 - 2 }],
   ],
-  // You can lay two sources a turn.
+  // You can lay one more source each turn.
   cairn: [[{ hand: ["source-glow", "source-drift"] }, (w) => w.cast("source-glow").cast("source-drift"), { sources: 2 }]],
   // Your Young need 2 less food to grow up.
   "leather-trunk": [[{ hand: ["wreckfish"], food: 1 }, (w) => w.cast("wreckfish", { young: true }).end().end([["wreckfish", "e"]]), { floor: ["wreckfish 4/4"], food: 2 }]],
