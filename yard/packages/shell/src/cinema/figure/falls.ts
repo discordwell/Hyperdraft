@@ -42,7 +42,7 @@ export const FALLS = {
     knocks: [{ at: LIES, hard: 1.9 }],
     at(ms, own) {
       const down = part(ms, 50 + 40 * own, LIES) ** 2.4, jars = jar(ms, LIES, 170);
-      return { ...UP, over: 1.5 * down - 0.09 * jars, round: -(0.55 + 0.45 * own) * Math.sqrt(down), chest: -0.1 * soft(part(ms, 0, 120)) + 0.06 * jars, crown: -0.22 * down + 0.3 * soft(part(ms, 0, 110)) * (1 - down), arm: -2 * down, close: down };
+      return { ...UP, over: 1.5 * down - 0.09 * jars, round: -(0.55 + 0.45 * own) * Math.sqrt(down), chest: -0.1 * soft(part(ms, 0, 120)) + 0.06 * jars, crown: -0.22 * down + 0.3 * soft(part(ms, 0, 110)) * (1 - down), arm: -2 * down, close: 1.35 * down };
     },
   },
   /** His knees go, and then the rest of him, forward over them or onto his side. */

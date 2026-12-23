@@ -198,7 +198,7 @@ export function makeStage(style:Cinema) {
   useLayoutEffect(() => { update.current(); },[props.scene,props.scale,props.form]);
   if (failed) return <StandardStage {...props} />;
   return <div data-region="stage" aria-hidden="true" style={{position:"absolute",left:rect.x,top:rect.y,width:rect.w,height:rect.h,overflow:"hidden"}}>
-    <canvas ref={canvas} data-cinema="fight" data-coast={backdrop} style={{display:"block",width:"100%",height:"100%"}} />
+    <canvas ref={canvas} data-cinema="fight" data-coast={backdrop} data-widest={style.lit?.widest} style={{display:"block",width:"100%",height:"100%"}} />
     <div ref={flash} style={{position:"absolute",inset:0,opacity:0,background:FLASH_LIGHT}} />
     <div style={{position:"absolute",inset:0,background:"linear-gradient(to top,#071529a0,transparent 12%),radial-gradient(ellipse at center,transparent 57%,#01071666)"}} />
   </div>;
