@@ -171,6 +171,8 @@ export class ActsRecord {
   private after: GameEvent | null = null;
   private late = false;
   private shares: { readonly by: string; readonly of: readonly { readonly card: number; readonly share: number }[] } | null = null;
+  /** What a relic has just said it gives, while nothing else has happened. */
+  private promised: { readonly by: Thing; readonly told: string; left: number } | null = null;
   private readonly lies = new Map<number, string>();
   /** What stands at each place, where a module tells of it by that. */
   private readonly placed = new Map<number, Thing>();
@@ -376,12 +378,21 @@ export class ActsRecord {
       if (name !== undefined && e.told?.startsWith(name)) this.placed.set(about.block, current);
     }
     const its = this.named(e, state);
+    this.promised = its !== null && its.uid === null && e.told !== undefined ? { by: its, told: e.told, left: e.n } : null;
     if (about?.shares !== undefined) this.shares = { by: e.by, of: about.shares };
     else if (its !== null || this.shares?.by !== e.by) this.shares = null;
     if (where === "play") return;
     // Where cards are laid, a card at work has all that follows till the next one's word.
     if (this.works.size === 0) this.noted = its ?? { key: `rule:${e.by}`, uid: null };
     else if (its !== null && (its.uid === null || this.works.has(wordOf(e)))) this.noted = its;
+  }
+
+  /** The relic whose word came right before this, if that word spoke of cards or energy: with a card being played, what follows runs under the card's name. */
+  private owed(e: GameEvent, what: RegExp): Thing | null {
+    const { promised } = this;
+    if (promised === null || promised.left <= 0 || !what.test(promised.told)) return null;
+    promised.left -= e.e === "energy" ? e.delta : 1;
+    return promised.by;
   }
 
   private readonly ids = new Map<number, string>();
@@ -404,7 +415,7 @@ export class ActsRecord {
     const { row } = this;
     if (e.e === "cardRemoved") this.hand.delete(e.card);
     if (e.e === "energy") {
-      const by = this.of(e, where, state);
+      const by = (e.delta > 0 ? this.owed(e, /energy/i) : null) ?? this.of(e, where, state);
       this.energy = e.after;
       if (row !== null && where !== "end") {
         if (e.delta < 0) row.energy.paid -= e.delta;
@@ -422,7 +433,7 @@ export class ActsRecord {
       this.hand.add(e.card);
       if (row === null) return;
       row[where === "start" ? "fresh" : "back"]++;
-      const by = this.of(e, where, state);
+      const by = this.owed(e, /\b(draws?|cards?)\b/i) ?? this.of(e, where, state);
       const played = e.from !== "unseen" && e.from !== "window" && e.from !== "revealed" && e.from !== "deck" && e.from !== "taken" && e.from !== "gone";
       // A card nobody else is said to fetch comes back by its own words.
       if (by !== null) this.credit(by, played ? "back" : "cards", 1);
@@ -439,6 +450,7 @@ export class ActsRecord {
     if (e.e === "intent" && e.actor !== null) return this.intent(e, e.actor, where, state);
     if (e.e === "defeated") return this.fell(e.enemy, e.how === "fled" && (e as { readonly taken?: true }).taken !== true && where === "foe");
     if (e.e === "encounterEnded") return this.ended(e.result === "victory");
+    if (e.e !== "mech") this.promised = null;
     this.deed(e, where, state);
   }
 

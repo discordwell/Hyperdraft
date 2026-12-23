@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, CardId, CardUid, EncSim, EnemyUid, Game, GameState, Mechanic, Sim } from "@yard/core";
-import { cardId, caseId, cloneState, createLog, dealHit, emitMech, legalActions, newRun, observe, relicId, seed, startEncounter, step } from "@yard/core";
+import { cardId, caseId, cloneState, createLog, dealHit, drawCards, emitMech, legalActions, newRun, observe, relicId, seed, startEncounter, step } from "@yard/core";
 import type { Did, TurnRow } from "../src/acts.ts";
 import { ActsRecord } from "../src/acts.ts";
 import { THINGS, actsGame } from "./acts-game.ts";
@@ -166,6 +166,31 @@ describe("a game whose laid cards go off again as each turn begins, under anothe
     const [one, two] = record.finish().turns;
     expect([one!.self, two!.self]).toEqual([0, 1]);
     expect(two!.by).toEqual({ [`card:${state.run.deck[stands!]!.card}`]: { self: 1 } });
+  });
+});
+
+describe("a relic that its game's module keeps, telling of it as a card is played", () => {
+  const draws = (says: string): readonly TurnRow[] => {
+    const module: Mechanic = {
+      id: "till", role: "risk", secondWay: false, writes: [], tuning: {}, rules: [], check: () => [],
+      hooks: {
+        cardDone: (es, _s, card) => {
+          emitMech(es, "till", "cup", 1, () => says, { card });
+          drawCards(es, 1);
+        },
+      },
+    };
+    const plain = actsGame({ rules: false });
+    const game: Game = { ...plain, rules: { ...plain.rules, mechanics: { ...plain.rules.mechanics, risk: module } } };
+    return fight(game, { cards: plank, relics: ["a_cup"], play: "a_plank", turns: 1 });
+  };
+
+  it("the card it says it draws is its gift, not the played card's", () => {
+    expect(of(draws("Cup: you draw a card."), "relic:a_cup")).toMatchObject([{ cards: 1 }]);
+  });
+
+  it("a draw it says nothing of stays with the played card", () => {
+    expect(of(draws("Cup: you put up a bar."), "relic:a_cup")[0]?.cards).toBeUndefined();
   });
 });
 
