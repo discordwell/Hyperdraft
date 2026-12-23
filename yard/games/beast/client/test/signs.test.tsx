@@ -933,6 +933,8 @@ describe("the end of the turn, by Act 1's own rules", () => {
     expect(drawn(at(f, 0), "data-too-new")).toEqual([{ v: "6", then: true }]);
     const g = playIn(f, 0);
     expect([drawn(at(g), "data-too-new"), plate(at(g))]).toEqual([[{ v: "6", then: false }], "12"]);
+    // On a phone the tag gives way to what a held scare will do; a desk has room for both.
+    expect(drawn(at(g, 1), "data-too-new")).toEqual(wide === 750 ? [] : [{ v: "6", then: false }]);
     const h = playIn(g, 1, 0);
     expect([drawn(at(h), "data-too-new"), plate(at(h)), viewOf(h).door.short]).toEqual([[{ v: "6", then: false }], "6", 4]);
     // In its room they are pale in the cage from the turn they go up, the Thing loose or not (2026-12-23).
