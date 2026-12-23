@@ -227,6 +227,7 @@ export const HUB_CSS = `
 /* The case file's Scenes: each seen cutscene's first picture, small, pressed to play it again. */
 .scene-thumb { position: relative; width: 96px; height: 54px; padding: 0; border: var(--stroke) solid var(--paper); overflow: hidden; background: var(--ink); }
 .scene-thumb:hover, .scene-thumb:focus-visible { border-color: var(--spot); }
+[data-form="phone"] .scene-thumb { width: 78px; height: 44px; }
 
 /* The pencil notes that teach once (§8). */
 .margin-note { position: absolute; z-index: calc(var(--z-flight) + 2); pointer-events: none; font-family: var(--font-type); font-size: var(--fs-sm); color: var(--ink); background: var(--paper); border: 2px dashed var(--ink); padding: 4px 10px; transform: rotate(-2deg); white-space: nowrap; }
