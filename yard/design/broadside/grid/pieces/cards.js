@@ -241,8 +241,8 @@ Object.assign(PICTURES, {
   mine(q) { q.eye([-34, 30, 176], [-1, 1, 124], 27); q.boat('mineOurs', { x: -4, z: 128, k: 1.6 }); q.glow([-4, 5, 128], 10, WARM.lamp, 0.8, { core: 0.2 }); q.boat('toll', { x: 24, z: 117, turn: 2.8, k: 1.6, run: 0.6 }) },
   /** it has fired, and cold water is run over it before the steam can rise: it goes down white and hangs from the barrel as ice */
   coldWater(q) {
-    q.eye([-30, 30, 124], [5, 12, 84], 27); q.sit = { shots: [{ x: 0, age: 1.4 }], mute: true, house: 0.45 }; const fall = (x, z) => { for (let i = 0; i < 4; i++) { const a = x + (i - 1.5) * 1.1, b = a + 0.4 * (rnd(i, x) - 0.5); q.streak([a, 20, z - 3], [b, 9.4, z], 0.55, '#a8d2f6', 0.75, 1); q.streak([b, 5.6, z + 0.6], [b + 0.2, 0.4, z + 1.6], 0.5, '#8fc0ee', 0.6, 1) } q.sparks([x, 9.6, z], [0, 0.7, 0.3], 9, 6, '#dff1ff', 0.4, x + 30, 0.4); q.glow([x, 0.8, z + 1.6], 5, '#9fd0ff', 0.35, { core: 0 }) }
-    for (const [x, z] of [[-9.6, 80], [0, 80], [9.6, 80], [19.2, 80]]) { fall(x, z); for (let i = 0; i < 7; i++) q.put(q.ice, [x + (i - 3) * 0.75, 4.9 - 0.5 * ((i * 3) % 4), z - 7 + ((i * 5) % 7) * 2], [0.42, 1.5 + ((i * 3) % 4) * 0.55, 0.42], [0, i, 0]); for (let i = 0; i < 5; i++) q.put(q.ice, [x + 0.3 * (i % 2), 9.6, z - 8 + i * 3], [1.5, 0.45, 1.7], [0, i, 0]) }
+    q.eye([-30, 30, 124], [5, 12, 84], 27); q.sit = { shots: [{ x: 0, age: 1.4 }], mute: true, house: 0.45 }; const fall = (x, z) => { for (let i = 0; i < 3; i++) { const o = (i - 1) * 0.8, at = (u) => [x + o * (1 + u), lerp(19.2, 9.2, u * u), z + 1 - 3 * (1 - u) ** 0.8]; for (let k = 0; k < 6; k++) q.streak(at(k / 6), at((k + 1) / 6), 0.8 + 0.12 * k, k % 2 ? '#5f93c4' : '#86b4de', 0.42, 1); q.streak([x + o * 2, 5.6, z + 0.6], [x + o * 2.2, 0.4, z + 1.6], 0.45, '#7fb0de', 0.40, 1) } q.bar([x, 19.6, z - 3.4], [2.2, 1.4, 5]); q.sparks([x, 9.6, z], [0, 0.7, 0.3], 9, 6, '#dff1ff', 0.4, x + 30, 0.4); q.glow([x, 0.8, z + 1.6], 5, '#9fd0ff', 0.35, { core: 0 }) }
+    q.bar([6, 20.4, 74], [70, 2, 2]); for (const [x, z] of [[-9.6, 80], [0, 80], [9.6, 80], [19.2, 80]]) { fall(x, z); for (let i = 0; i < 7; i++) q.put(q.ice, [x + (i - 3) * 0.75, 4.9 - 0.5 * ((i * 3) % 4), z - 7 + ((i * 5) % 7) * 2], [0.42, 1.5 + ((i * 3) % 4) * 0.55, 0.42], [0, i, 0]); for (let i = 0; i < 5; i++) q.put(q.ice, [x + 0.3 * (i % 2), 9.6, z - 8 + i * 3], [1.5, 0.45, 1.7], [0, i, 0]) }
   },
   /** iron lids lie over her guns as if nobody were behind them. Whoever comes to look sees the light at their edges too late */
   closedLids(q) {
@@ -251,7 +251,7 @@ Object.assign(PICTURES, {
   },
   /** those who should sleep and those who have the watch, on one deck: two crowds, and they meet at the guns */
   bothWatches(q) {
-    q.eye([-14, 50, 128], [8, 25, 62], 25); q.sit = { full: () => 0, house: 0.4 }; for (const [n, from, to] of [[44, -34, 4], [44, 54, 14]]) for (let i = 0; i < n; i++) { const u = ((i * 0.618) % 1) ** 0.7, x = lerp(from, to, u), z = 57.5 + 7 * rnd(i, n + from), h = 3.2 + 0.7 * rnd(i, 9); q.bar([x, 18 + h / 2, z], [1.15, h, 0.9], [0, rnd(i, 3) * 3, 0]); q.streak([x, 18.4 + h, z], [x, 19.6 + h, z], 1.3, from < 0 ? '#ffd9a8' : '#cfe6ff', 0.95, 1) }
+    q.eye([-14, 50, 128], [8, 25, 62], 25); q.sit = { full: () => 0, house: 0.4 }; for (const [n, from, to] of [[44, -34, 4], [44, 54, 14]]) for (let i = 0; i < n; i++) { const u = ((i * 0.618) % 1) ** 0.7, x = lerp(from, to, u), z = 57.5 + 7 * rnd(i, n + from), h = 3.2 + 0.7 * rnd(i, 9); q.bar([x, 18 + h / 2, z], [1.15, h, 0.9], [0, rnd(i, 3) * 3, 0]); q.streak([x, 18.4 + h, z], [x, 19.6 + h, z], 1.3, from < 0 ? '#c99a74' : '#8fa6bd', 0.7, 1) }
     for (const x of [-36, 56]) { q.bar([x, 24, 61], [2, 13, 10]); q.glow([x + (x < 0 ? 3 : -3), 22, 63], 14, WARM.lamp, 0.9, { core: 0.2 }) }
   },
   /** a Tug with charges on its deck. Somebody has just hit it, and it comes back to him at once */
