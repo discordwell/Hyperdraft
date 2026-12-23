@@ -110,14 +110,14 @@ function turnSaid(turn: Turn, grown: number, o: { readonly each: number | null; 
     if (m.does !== "strike") return [];
     const heavy = m.flags.includes("heavy");
     const more = [...(heavy && !allThrough && m.flags.includes("through") ? ["with Through"] : []), ...(m.flags.includes("beckon") ? ["with Beckon"] : []), ...(m.flags.includes("gape") ? ["with Gape"] : []), ...(m.flags.includes("sword") ? ["with his sword"] : []), ...(m.flags.includes("sting") ? [`that leaves its guard Stung ${FALL_TUNING.threads}`] : [])];
-    return [{ kind: heavy ? "heavy" : "light", n: onRegular(m.n) + grown, more: more.join(" and ") }];
+    return [{ kind: m.flags.includes("squeeze") ? "squeeze" : heavy ? "heavy strike" : "light strike", n: onRegular(m.n) + grown, more: more.join(" and ") }];
   });
   const [first, ...rest] = strikes;
   const alike = first !== undefined && rest.length > 0 && rest.every((x) => x.kind === first.kind && x.n === first.n && x.more === first.more);
-  const one = (x: (typeof strikes)[number]): string => `a ${x.kind} strike for ${x.n}${x.more === "" ? "" : ` ${x.more}`}`;
+  const one = (x: (typeof strikes)[number]): string => `a ${x.kind} for ${x.n}${x.more === "" ? "" : ` ${x.more}`}`;
   const others = turn.flatMap((m) => (m.does === "rake" ? [`a Rake of ${m.n}`] : m.does === "tail" ? ["a blow of its tail that stuns each follower that struck"] : []));
   if (o.each !== null) return `${strikes.map(one).join(" and ")} for every ${o.each} health it has left`;
-  return and([...others, ...(alike ? [`${numberWord(strikes.length)} ${first.kind} strikes for ${first.n} each`] : strikes.map(one))]);
+  return and([...others, ...(alike ? [`${numberWord(strikes.length)} ${first.kind}s for ${first.n} each`] : strikes.map(one))]);
 }
 const swallows = (turn: Turn): boolean => turn.some((m) => m.does === "swallow");
 const stirred = (turn: Turn): number => turn.reduce((n, m) => n + (m.does === "stir" ? m.n : 0), 0);
@@ -172,7 +172,7 @@ function turnedLines(key: FightKey): string[] {
   const said = turns.map((t, i) => turnSaid(t, start + i * (h.grows ?? 1), { each: null, allThrough: frenzy }));
   const more = `${h.grows ?? 1} stronger with each turn that passes`;
   const through = frenzy ? " All its strikes have Through." : "";
-  return [`${given(TURNS, h.own!.word)}. ${said.length === 1 ? `Every turn is ${said[0]}, ${more}.` : `The first of those turns is ${said[0]}, ${said.slice(1).map((x, i) => `the ${["second", "third", "fourth", "fifth"][i]} ${x}`).join(", and ")}, and it goes on so, ${more}.`}${through}`];
+  return [`${given(TURNS, h.own!.word)}. ${said.length === 1 ? `Every turn is ${said[0]}, ${more}.` : `The first of those turns is ${said[0]}, ${and(said.slice(1).map((x, i) => `the ${["second", "third", "fourth", "fifth"][i]} ${x}`))}, and it goes on so, ${more}.`}${through}`];
 }
 
 /** Who comes to a hunt, and when. */
@@ -288,6 +288,8 @@ function kinParts(kin: Kin, act: 1 | 2 | 3): OwnPart[] {
   const hunts = huntsWith(kin, act);
   const does = [
     ...(k.threads === undefined ? [] : [`What it hits, or what hits it, is Stung ${k.threads}.`]),
+    // One of a pack that goes by blood.
+    ...(FIGHTS.some((f) => kinOf(f.key).some((x) => x.kin === kin) && huntOf(f.key).own?.word === "blood") ? ["It strikes whoever has bled this turn, you or the hunter or both, and circles while neither has."] : []),
     ...(k.shell === undefined ? [] : [`It has a shell, so each hit on it is ${k.shell} smaller.`]),
   ];
   return [
