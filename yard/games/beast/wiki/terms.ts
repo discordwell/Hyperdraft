@@ -1102,7 +1102,7 @@ export const terms: GameTerms = {
       forms: ["Bonus", "bonus", "Bonuses", "bonuses"],
       short: "An extra thing to do in a room, for a small reward.",
       page: [
-        "A room with a bonus says so as the fight starts: what to do, and what it pays. What the cage pays says it again. It pays a little health, a little prize money, a second card from the same choice, or the name of a fight ahead. Some ask for the room's prize money in return.",
+        "A thumbs up on the cage, under what it pays, means the room has a bonus. The number beside it is what it pays, and its words say what to do. It lights up once it is yours, and goes once it can no longer be had. It pays a little health, a little prize money, a second card from the same choice, or the name of a fight ahead. Some ask for the room's prize money in return.",
         "Missing a bonus costs nothing.",
       ],
       rules: [],
