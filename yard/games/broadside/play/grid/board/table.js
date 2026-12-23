@@ -745,10 +745,12 @@ export function mountTable(root, toy, words = {}, given = {}) {
     if (e.pointerType !== 'touch') return
     ghost.dataset.to = t?.key ? ((legal.find((k) => k.key === t.key) ?? sending(t.key))?.undo ?? '').split(', ').slice(1).join(', ').replace(/^sent$/, '') : ''
   }
-  /** The word at what is carried can be read wherever it is carried: it ends where the glass ends, and where it would lie over the bar it hangs below. */
+  /** The word at what is carried can be read wherever it is carried: it ends where the glass ends, and where it would lie over the bar it hangs below. It lies on no sign: what a place does is read beside its name (the phone, 2026-12-23: "to the Captain, stern" lay on the −4). */
   function onGlass() {
-    if (!ghost.dataset.why && !ghost.dataset.to) return; const r = ghost.getBoundingClientRect(), w = getComputedStyle(ghost, '::before'), half = (parseFloat(w.width) + 2 * parseFloat(w.paddingLeft)) / 2 + 6, x = r.x + r.width / 2
-    ghost.style.setProperty('--in', `${Math.round(Math.max(half - x, Math.min(0, innerWidth - half - x)))}px`); ghost.classList.toggle('low', r.y - parseFloat(w.height) - 2 * parseFloat(w.paddingTop) - 6 < top.offsetHeight)
+    if (!ghost.dataset.why && !ghost.dataset.to) return; const r = ghost.getBoundingClientRect(), w = getComputedStyle(ghost, '::before'), high = parseFloat(w.height) + 2 * parseFloat(w.paddingTop) + 6, half = (parseFloat(w.width) + 2 * parseFloat(w.paddingLeft)) / 2 + 6, x = r.x + r.width / 2, low = r.y - high < top.offsetHeight, y = low ? r.bottom : r.y - high, glass = (u) => Math.max(half, Math.min(innerWidth - half, u))
+    let at = glass(x); const signs = [...tags.children].filter((e) => !e.matches('.fly, .aim')).map((e) => e.getBoundingClientRect()).filter((q) => q.width && q.top < y + high && q.bottom > y), on = (u) => signs.filter((q) => q.left < u + half - 4 && q.right > u - half + 4)
+    if (on(at).length) { const free = on(at).flatMap((q) => [q.right + half - 2, q.left - half + 2]).filter((u) => glass(u) === u && !on(u).length).sort((a, b) => Math.abs(a - x) - Math.abs(b - x)); at = free[0] ?? at }
+    ghost.style.setProperty('--in', `${Math.round(at - x)}px`); ghost.classList.toggle('low', low)
   }
   function point(id, side = null) { if (id === focus && side === flank) return; focus = id; flank = side; about(); draw() }
   /** Whom it is pointed at, and of him which side: `options.flank`. */
