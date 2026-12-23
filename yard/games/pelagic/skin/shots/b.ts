@@ -1,5 +1,5 @@
 import { along, animal, at, band, beams, coat, eye, food, glow, ground, inked, lilac, line, oval, p, path, ring, scene, sequence, shape, stroke, type At, type Scenes } from '../scenes/kit.ts'
-import { both, lidded, snow, surface } from './kit.ts'
+import { both, lidded, snow, surface, trunk } from './kit.ts'
 
 const { round, sin, cos, PI } = Math
 
@@ -46,21 +46,25 @@ export const shots: Scenes = {
   // It leaves an arm to whoever bit it, and is off on the other four.
   brittle_star: () => inked('sparks',() => {
     const c = [945,340] as const, cream = coat('#fff8e2','#e6c3cc'), opal = coat('#e6d6f2','#b496cc')
-    return scene(['#3a2c70','#6550a6','#8f78c8'],beams(1000,900,5) + ground(620,'#8d74bc','#4e3b80') + oval(990,726,270,26,'#3a2c70',.6) + whip([[500,400],[590,420],[610,520],[560,600],[620,660]],cream,34) +
-      shape('M-60 -20C160 -30 380 60 450 260Q520 400 420 520C330 680 140 760 -60 780Z',coat('#4f86a4','#c3dbdc')) + shape('M340 362C400 280 520 280 540 350Q546 390 500 396L330 400ZM330 412L500 404Q550 420 530 466C490 530 390 510 340 456Z',coat('#ff9fb4','#b0567a')) + stroke('M330 406H500',line(),12) +
+    return scene(['#3a2c70','#6550a6','#8f78c8'],beams(1000,900,5) + ground(620,'#8d74bc','#4e3b80') + oval(990,726,270,26,'#3a2c70',.6) + path('M300 404L560 330V480Z','#5a2146') + whip([[500,404],[590,420],[610,520],[560,600],[620,660]],cream,34) +
+      shape('M-60 -20C160 -30 380 50 440 220Q476 292 556 322Q590 338 560 362Q440 372 300 404Q440 430 556 450Q584 478 536 508Q462 536 420 580C330 690 140 760 -60 780Z',coat('#4f86a4','#c3dbdc')) + path('M388 385l28 40 24-49zM446 375l28 46 26-51zM420 427l26-34 24 41z',p.foam,line(),8) +
       oval(340,210,84,84,line()) + oval(340,210,71,71,p.foam) + oval(376,232,28,28,p.pupil) + stroke('M250 116Q330 64 420 120',line(),18) +
       whip([c,[900,210],[950,120],[1060,140]],opal) + whip([c,[1085,300],[1175,210],[1295,270]],cream) + whip([c,[910,500],[800,540],[740,690]],cream) + whip([c,[1075,440],[1165,540],[1290,690]],opal) + shape(ring(823,360,44,38),'#ff9fb4') +
       at(...c,shape(ring(0,0,122,116),coat('#80778e','#504259')) + oval(-4,-8,94,88,coat('#ffdbe5','#c79ab4')) + path([0,1,2,3,4].map(i => ring(round(54*cos(i*1.257-1.4)),round(54*sin(i*1.257-1.4))-8,18)).join(''),p.cream,line(),7)) +
       food(700,280,52) + food(640,180,40,p.pink) + stroke('M790 430h-80M600 730h-90M680 764h-60',p.foam,18,.9),lilac)
   }),
-  // From behind and below, at night: one beat of the tail and up, and the others go up too.
+  // From below, against the moon: up they go, and the one that went most often is the biggest.
   lanternfish: () => {
-    const night = coat('#1c4a44','#06151a'), fin = coat('#24584f','#0b2527'), up = (x: number, y: number, k: number) => `<use href="#up" transform="translate(${x} ${y}) rotate(-24) scale(${k})"/>`
-    return scene(['#62bb92','#297a66','#08242a'],surface(1080,120,500,'#a4e6ba') + snow(12,'#d6ffe0') +
-      `<defs><g id="up">${path('M-150 60Q-60 -60 90 -70Q130 -60 120 -30Q40 60 -150 60ZM-140 60L-230 20L-210 130Z','#0b2527') + stroke('M-110 56h0M-60 48h0M-10 34h0M36 14h0M76 -12h0','#d2f878',24)}</g></defs>` + up(470,180,.6) + up(1330,600,.76) +
-      shape('M850 290Q750 170 610 160Q620 310 730 420Z',fin) + shape('M640 600C620 470 760 270 960 170C1090 108 1262 104 1310 170C1322 300 1190 480 1010 590C870 670 690 690 640 600Z',night) + path('M740 420Q850 260 1000 196Q1100 160 1190 160Q1090 190 1010 230Q860 300 740 420Z','#8fe0b0') +
-      eye(1160,256,92,[.12,-.24],p.glow) + stroke('M1290 220Q1280 270 1250 300','#06151a',14) + shape('M1060 550Q1150 630 1130 740Q990 710 930 620Z',fin) + shape('M690 600C560 520 420 330 210 200C240 390 290 490 380 580C290 640 250 730 230 890C430 830 610 730 710 640Z',fin) + stroke('M670 598L270 280M650 606L390 582M660 628L290 820','#8fe0b0',11) +
-      lamps([[740,628,30],[830,632,29],[916,604,27],[996,556,25],[1068,496,23],[1130,430,21],[1180,362,19]],'#d2f878','#f4ffd0','none'))
+    const night = coat('#1c4a44','#06151a'), fin = coat('#3f8f78','#1b5048'), ray = '#a9ecc4', green = '#d2f878'
+    const fish = trunk([[626,566],[822,546],[1005,454],[1144,310],[1240,156]],[30,88,140,162,158,134,92,30],6), root = fish.on(0), back = fish.on(.46,-.8), belly = fish.on(.25,.8), side = fish.on(.56,.05)
+    const small = (x: number, y: number, k: number, turn: number) => `<use href="#small" transform="translate(${x} ${y}) rotate(${turn}) scale(${k})"/>`
+    return scene(['#3a9478','#1c6154','#071f22'],surface(900,300,540,'#86d3ac') + snow(10,'#d6ffe0') +
+      `<defs><g id="small">${path('M130 -6Q60 -66 -30 -52Q-90 -38 -124 -12L-214 -66Q-184 0 -214 62L-124 12Q-90 40 -30 52Q70 60 130 -6Z','#0b2a2b') + stroke('M-104 14h0M-62 28h0M-16 36h0M32 34h0M76 20h0',green,20) + oval(74,-14,24,24,green) + oval(77,-17,17,17,p.pupil)}</g></defs>` + small(374,352,.42,-34) + small(560,214,.8,-36) +
+      at(back.x,back.y,shape('M120 20L-20 -150Q-80 -150 -110 -120L-90 30Z',fin),back.turn) + at(belly.x,belly.y,shape('M70 -20Q30 90 -60 130Q-110 90 -90 -20Z',fin),belly.turn) +
+      at(root.x,root.y,shape('M50 -30L-40 -36Q-150 -150 -270 -190Q-240 -80 -176 0Q-240 90 -250 200Q-130 150 -40 36L50 30Z',fin) + stroke('M-20 -14L-210 -146M-20 0H-150M-20 14L-200 150',ray,11),root.turn-4,.86) +
+      shape(fish.all,night) + path(fish.skin(-.84,-.6,.2,.8),'#8fe0b0') + shape(fish.skin(.5,.98,.76,.985),coat('#a9d8b4','#5d9a80'),10) + at(side.x,side.y,shape('M60 -30Q-60 -80 -190 -10Q-90 70 50 40Z',fin,11),side.turn+12) +
+      eye(1108,274,84,[.12,-.22],p.glow) +
+      lamps([.05,.16,.27,.38,.49,.6,.7,.79].map((t,i) => { const { x,y } = fish.on(t,.64); return [x,y,29-i*1.5] as const }),green,'#f4ffd0','none'))
   },
   // In the middle of them. One puts its lamps on, and the next one answers.
   krill: () => inked('sparks',() => {
@@ -75,14 +79,14 @@ export const shots: Scenes = {
       clear('M600 210L660 280C790 280 850 380 820 480C790 580 700 610 610 600C510 590 440 540 440 440C440 340 510 280 570 280Z') + eye(490,410,86,[-.1,.1],'#5a2146') + eye(730,420,86,[-.1,.1],'#5a2146') + stroke('M580 512Q610 532 640 512',plum,12) +
       lamps([[550,572,25],[640,586,25],[726,562,25],[830,520,24],[920,462,23],[1006,396,22],[1084,336,20]],'#46b8ff','#dff6ff',plum))
   }),
-  // Its host has heard the bite, and is not surprised.
+  // Its host has heard the bite, and is not surprised. The biter will not taste anything today.
   fire_urchin: () => inked('bottom',() => {
-    const crab = '#8f86b8', legs = 'M470 650L250 590L150 860M500 720L350 720L300 860M890 650L1110 590L1210 860M860 720L1010 720L1060 860', bulb = (x: number, y: number, a: number) => `<use href="#bulb" transform="translate(${x} ${y}) rotate(${a}) scale(.8)"/>`
-    return scene(['#ffe48a','#ffb85a','#b8604a'],glow(680,300,860,520,'#fffbe0') + at(680,430,urchin(21,310,-204,24)) + shape(ring(680,430,176,150),coat('#e8324c','#8a1636')) + path('M660 300L560 440H610L672 310ZM700 300L800 440H750L688 310Z','#ffd23a',line(),8) +
-      stroke(legs,line(),76) + stroke(legs,crab,50) + shape('M380 610Q420 470 680 470T980 610Q920 790 680 800T380 610Z',coat('#b9afdc','#6a5f94')) + lidded(580,540,70,[.24,.1],crab,.46,0,p.foam) + lidded(780,540,70,[.24,.1],crab,.46,0,p.foam) + stroke('M600 690Q680 650 760 680',line(),18) +
-      at(1210,320,shape('M120 -40L330 -170L300 10L340 180L120 60Z',coat('#4f8f90','#2f6a70')) + shape('M-120 -20C-90 -130 40 -170 150 -110Q230 -40 200 40Q120 150 0 140Q-110 120 -120 -20Z',coat('#5f9c9a','#d3ece2')) + bulb(-150,80,140) +
-        shape('M-70 10C-130 60 -210 30 -206 -30C-200 -100 -90 -110 -60 -50Z',coat('#ff7f78','#c02a48')) + shape('M-64 14C-110 0 -200 16 -196 74C-184 140 -80 130 -50 74Z',coat('#ff7f78','#c02a48')) + oval(-160,-46,22,14,'#ffd0c8') + bulb(-150,-60,220) + bulb(-104,100,110) +
-        stroke('M-20 -80L50 -46L-14 -10',line(),20) + path('M50 14Q20 64 50 78Q80 64 50 14Z','#bfeaff',line(),9)) + stroke('M1080 170L1030 110M1144 140L1120 74',p.foam,18))
+    const crab = '#8f86b8', legs = 'M740 650L520 590L420 860M770 720L620 720L570 860M1160 650L1380 590L1480 860M1130 720L1280 720L1330 860', bulb = (x: number, y: number, a: number) => `<use href="#bulb" transform="translate(${x} ${y}) rotate(${a}) scale(.8)"/>`
+    return scene(['#ffe48a','#ffb85a','#b8604a'],glow(880,300,860,520,'#fffbe0') + at(950,430,urchin(21,310,-204,24)) + shape(ring(950,430,176,150),coat('#e8324c','#8a1636')) + path('M930 300L830 440H880L942 310ZM970 300L1070 440H1020L958 310Z','#ffd23a',line(),8) +
+      stroke(legs,line(),76) + stroke(legs,crab,50) + shape('M650 610Q690 470 950 470T1250 610Q1190 790 950 800T650 610Z',coat('#b9afdc','#6a5f94')) + lidded(850,540,70,[-.34,.1],crab,.46,0,p.foam) + lidded(1050,540,70,[-.34,.1],crab,.46,0,p.foam) + stroke('M840 700Q910 650 1010 672',line(),18) +
+      at(366,316,shape('M-120 -40L-330 -170L-300 10L-340 180L-120 60Z',coat('#4f8f90','#2f6a70')) + path('M150 -60L50 10L130 110L170 20Z','#5a1a38') + shape('M-200 40Q-230 -40 -150 -110C-60 -170 70 -160 184 -66Q120 -40 72 12Q120 50 156 112Q90 150 0 146Q-120 150 -200 40Z',coat('#5f9c9a','#d3ece2')) +
+        shape('M70 14Q170 -6 216 60Q250 130 222 208Q186 250 152 206Q150 120 70 14Z',coat('#ff7f78','#c02a48')) + stroke('M130 40Q186 90 190 170','#8a1636',10) + bulb(270,40,160) + bulb(120,220,-20) + bulb(196,-110,140) +
+        stroke('M30 -84L-40 -50L24 -14',line(),20) + path('M-46 14Q-76 64 -46 78Q-16 64 -46 14Z','#bfeaff',line(),9)) + stroke('M440 136L456 66M530 156L574 98',p.foam,18))
   }),
   // The lid goes up, and somebody is there.
   flashlight_fish: () => scene(['#0c211c','#07130f','#040b09'],glow(900,500,820,460,'#c8ff6a',.6) + path('M600 420L1640 90V890L600 620Z','#e4ff9a').replace('/>',' opacity=".32"/>') + path('M1040 430L1640 300V740L1040 530Z','#123325').replace('/>',' opacity=".38"/>') +
