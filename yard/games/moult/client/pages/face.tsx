@@ -93,7 +93,7 @@ export function useLevel(all: RefObject<HTMLElement | null>): void {
   });
 }
 
-export type Dealt = { readonly face: CardFace; readonly k: ActionKey | null; readonly under?: ReactNode; readonly gone?: boolean; /** What it is to the run, for its way to the deck (goes.tsx). */ readonly id: string; /** Another was taken: it drops out of the page. */ readonly drops?: boolean };
+export type Dealt = { readonly face: CardFace; readonly k: ActionKey | null; readonly under?: ReactNode; readonly gone?: boolean; /** What it is to the run, for its way to the deck (goes.tsx). */ readonly id: string };
 
 /** Cards laid out to take one of, each its own press. */
 export function Deal(props: { readonly cards: readonly Dealt[]; readonly zone: string; readonly fit: Fit; readonly laid?: number }) {
@@ -102,8 +102,8 @@ export function Deal(props: { readonly cards: readonly Dealt[]; readonly zone: s
   useLevel(all);
   return (
     <div ref={all} className="m-deal" data-zone={props.zone} data-glide="" style={{ gap, maxWidth: cols * FACE.w * scale + (cols - 1) * gap + 24 }}>
-      {props.cards.map((c, i) => (
-        <div key={c.face.uid} data-gone={c.gone === true ? "" : undefined} data-drops={c.drops === true ? "" : undefined} className="m-dealt" style={{ ["--nth" as string]: i }}>
+      {props.cards.map((c) => (
+        <div key={c.face.uid} data-gone={c.gone === true ? "" : undefined} className="m-dealt">
           <Pick card={c} scale={scale} zone={props.zone} laid={props.laid} />
           {c.under}
         </div>
@@ -113,7 +113,7 @@ export function Deal(props: { readonly cards: readonly Dealt[]; readonly zone: s
 }
 
 /** How one sees what a card becomes: with a finger it is there already, since what opened its words was a hold (ui/Tip.tsx). */
-const upgradeHint = (form: string): string => (form === "phone" ? "" : "Right-click to see it upgraded.");
+export const upgradeHint = (form: string): string => (form === "phone" ? "" : "Right-click to see it upgraded.");
 
 /** A card to read, with what its words mean on pointing at it. */
 export function Read(props: Parameters<typeof Face>[0]) {

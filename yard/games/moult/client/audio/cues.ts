@@ -15,7 +15,7 @@ import { MOULT, viewOf } from "./view.ts";
 import type { Shape } from "../engine.tsx";
 import { HUSK, beastOf } from "../stage/beasts.ts";
 import { fromAbove } from "../stage/reach.ts";
-import { CUTS, DEALS, PEARL, TAKES_MS, TRADES, UPGRADES, WALK_MS, WALK_STEPS, pearlsSeen } from "../pages/times.ts";
+import { CUTS, PEARL, TAKES_MS, TRADES, UPGRADES, WALK_MS, WALK_STEPS, WRITES, pearlsSeen } from "../pages/times.ts";
 import { isCut, sideMs } from "../pages/more.ts";
 import type { CameAt, Told } from "../../mechanics/road.ts";
 import type { Fall, Foe } from "./foes.ts";
@@ -301,12 +301,6 @@ function pearls(delta: number, won: boolean): Ask[] {
   // One or two more are hardly a handful.
   return rest > 0 ? [...out, { sound: "pearl.handful", after: first + PEARL.apart * n, gain: (delta > 0 ? 0 : -4) - (rest < 3 ? 5 : 0) }] : out;
 }
-/** The cards a won fight leaves are dealt (pages/style.ts), each heard as it lies. */
-const deals = (at: At): Ask[] => {
-  const s = at.obs?.screen, n = s?.view === "reward" && s.choice.choice === "card" ? Math.min(4, s.choice.options.length) : 0;
-  return Array.from({ length: n }, (_, k): Ask => ({ sound: "card.dealt", after: DEALS.after + DEALS.apart * k + Math.round(DEALS.comes * 0.7), rate: semitones(-k), gain: -k }));
-};
-
 /** What she takes off a page is seen to go where it is kept (pages/goes.tsx, beats.tsx `TAKES_MS`), and is heard there. */
 const kept = (within: Within, at: At): boolean => at.level !== "off" && ["fence", "reward"].includes(within[0]?.block ?? "") && fightOf(at.before) === null;
 /** The knife through a card (pages/cut.ts), and the leaf that falls. */
@@ -410,9 +404,9 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
     case "shuffled": return [{ sound: "card.shuffle", gain: e.from === "deck" ? -5 : 0 }];
     case "cardGained": {
       if (!kept(within, at)) return [{ sound: isJunk(e.def) ? "card.bad" : "card.gain" }];
-      // Taken off the page: the others drop, and it lies in the deck when it is seen to come there.
-      const s = at.before?.screen, left = s?.view === "reward" && s.choice.choice === "card" ? Math.min(3, s.choice.options.length - 1) : 0;
-      return [{ sound: "card.up" }, ...Array.from({ length: left }, (_, k): Ask => ({ sound: "card.drop", after: 60 + 55 * k, rate: semitones(-2 * k), gain: -2 - k })), { sound: "card.gain", after: TAKES_MS.goes - 150 }];
+      // Taken after a fight: the pen writes it into her entry, and gold is laid in the initial of a rare one.
+      const s = at.before?.screen, of = s?.view === "reward" && s.choice.choice === "card" ? s.choice.options.find((x) => x.card === e.def) : undefined;
+      return of === undefined ? [{ sound: "card.up" }, { sound: "card.gain", after: TAKES_MS.goes - 150 }] : [{ sound: "pen", rate: 1.08 }, ...(of.rarity === "rare" ? [{ sound: "gilt", after: WRITES.pen } as const] : [])];
     }
     // One out of a fight's litter is heard as it comes to its place on the page after it (pages/goes.tsx `useJars`).
     case "favor": return e.how === "owed" && at.level !== "off" && fightOf(at.before) !== null && at.obs?.screen.view === "reward" ? [] : e.how === "owed" ? [{ sound: "jar.kept", after: kept(within, at) ? TAKES_MS.goes : 0 }] : e.how === "used" ? [{ sound: "jar.opens" }] : [];
@@ -439,7 +433,6 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
     }
     // In the Ant-lion's pit she goes down with the sand as her turn begins (stage/told.ts `inPit`).
     case "turnStarted": return at.level !== "off" && (pitOf(fightOf(at.obs)?.enemies ?? []) ?? 0) > (pitOf(fightOf(at.before)?.enemies ?? []) ?? 0) ? [{ sound: "sand.slips" }] : [];
-    case "encounterEnded": return e.result === "victory" ? deals(at) : [];
     case "encounterStarted": return [...(tierOf(at) === "boss" && at.level !== "off" ? [] : [{ sound: tierOf(at) === null ? "fight.begins" : "fight.hard", dip: 4 } as const]), ...walkOn(at)];
     // The last of it is a man on a floor, and then pictures; and if she died, that has been heard.
     case "runEnded": return (e.result === "won" ? overHim(at) : died(at)) ? [] : [e.result === "won" ? { sound: "run.won", after: 1200, dip: 12, alone: 4200 } : { sound: "run.lost", dip: 14, alone: 5200 }];
@@ -473,9 +466,9 @@ export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): r
     return e.e === "cardMoved" && e.to === "hand" && !seen.some((b) => b.beat === "card") ? asks.map((a) => ({ ...a, after: 70 * dealt(e, cue.within) })) : asks;
   }
   if (cue.t !== "block") return [];
-  // From a boss's prize to the cards he leaves a leaf turns too, and they are dealt.
+  // From a boss's prize to the cards he leaves a leaf turns too.
   const [was, is] = [at.before?.screen, at.obs?.screen];
-  if (cue.edge === "end" && cue.block.block === "reward" && was?.view === "reward" && is?.view === "reward" && was.choice.choice !== is.choice.choice) return [{ sound: "page" }, ...deals(at)];
+  if (cue.edge === "end" && cue.block.block === "reward" && was?.view === "reward" && is?.view === "reward" && was.choice.choice !== is.choice.choice) return [{ sound: "page" }];
   if (cue.edge !== "start") return [];
   const { block } = cue.block;
   if (block === "play") {
