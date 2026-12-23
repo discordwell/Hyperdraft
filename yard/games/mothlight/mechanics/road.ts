@@ -14,6 +14,7 @@ import { guardCards } from "../content/cards/guard.ts";
 import { tideCards } from "../content/cards/tide.ts";
 import { wingCards } from "../content/cards/wing.ts";
 import type { Answer, Change, Choice, Omen, Plan } from "../content/road.ts";
+import { MONEY, buttons } from "../content/economy.ts";
 import { AMBUSH_FLAME, BED, SALE, choices, wreck } from "../content/road.ts";
 import { cardKey } from "../content/cards.ts";
 import { AMBUSH } from "./kinds.ts";
@@ -47,10 +48,10 @@ export type Road = {
 export const newRoad: Road = { seen: { act: 0, row: -1 }, done: [], omens: [], way: [], best: 0 };
 export const roadIn = (r: Json | null | undefined): Road => (r as Lantern | null | undefined)?.road ?? newRoad;
 export const roadOf = (run: Pick<RunState, "mech">): Road => roadIn(run.mech?.["wick"]);
-/** What a warm bed would heal now, and its price: as much as a rest, or as far as the gold goes. `rest`: what a rest heals. */
+/** What a warm bed would heal now, and its price: as much as a rest, or as far as the money goes. `rest`: what a rest heals. */
 export const bedOf = ({ gold }: Pick<RunState, "gold">, rest: number): { readonly hp: number; readonly gold: number } => {
-  const heals = Math.min(rest, Math.floor(gold / BED.each));
-  return { hp: heals, gold: heals * BED.each };
+  const hp = Math.min(rest, Math.floor((gold * BED.for) / BED.asks));
+  return { hp, gold: Math.ceil((hp * BED.asks) / BED.for) };
 };
 const BEDDED = "bed";
 /** What a shop gives for one light of the lantern, and what the next fight starts with before and after; null for one that is out. */
@@ -182,7 +183,7 @@ const lights = (n: number): string => (n === 1 ? "one light" : `${n} lights`);
 function omenTold(game: Game, run: RunState, omen: Omen): Told[] {
   const { foes = {}, you = {} } = omen;
   const boss = omen.fights === "beacon" ? list(caseDef(game.content, bossCase(game, run)).enemies.map(slot => enemyDef(game.content, slot.enemy).name)) : null;
-  const when = boss !== null ? `Against ${boss}` : omen.fights === 1 ? "In your next fight" : `In your next ${omen.fights} fights`;
+  const when = boss !== null ? `Against ${boss}` : `In your next ${omen.fights === 1 ? "fight" : `${omen.fights} fights`}${sparesBosses(omen) ? ", bosses aside" : ""}`;
   const who = boss ?? "each foe";
   const told: Told[] = [];
   const say = (cost: boolean, icon: Told["icon"], text: string) => told.push({ cost, icon, text });
@@ -198,16 +199,16 @@ function omenTold(game: Game, run: RunState, omen: Omen): Told[] {
 export function told(game: Game, run: RunState, r: Json | null, stop: MapStop, change: Change): Told[] {
   const lit = litIn(r);
   switch (change.do) {
-    case "gold": return [{ cost: change.n < 0, icon: "gold", n: change.n, text: change.n < 0 ? `Pay ${-change.n} gold` : `Gain ${change.n} gold` }];
-    case "allGold": return [{ cost: true, icon: "gold", n: -run.gold, text: `Give all your gold (${run.gold})` }];
+    case "gold": return [{ cost: change.n < 0, icon: "gold", n: change.n, text: change.n < 0 ? `Pay ${buttons(-change.n)}` : `Gain ${buttons(change.n)}` }];
+    case "allGold": return [{ cost: true, icon: "gold", n: -run.gold, text: `Give all your ${MONEY} (${run.gold})` }];
     case "health": return [change.n === "all" ? { cost: false, icon: "health", text: "Heal to full" } : { cost: change.n < 0, icon: "health", text: change.n < 0 ? `Lose ${-change.n} health` : `Heal ${run.hp >= run.maxHp ? change.n : Math.min(change.n, run.maxHp - run.hp)}` }];
     case "mostHealth": return [{ cost: change.n < 0, icon: "most", text: change.n < 0 ? `Lose ${-change.n} max health` : `Gain ${change.n} max health, and heal as much` }];
     case "lantern": return [{ cost: false, icon: "lantern", n: change.n, text: lit === 0 ? `Your lantern lights: start your next fight with ${flameOf(change.n, game)} Flame` : `Start your next fight with ${flameOf(lit + change.n, game)} Flame, not ${flameOf(lit, game)}` }];
     case "lanternOut": return [
       lit < (change.least ?? 1) ? { cost: true, icon: "dark", text: `Put out a lantern with ${lights(change.least ?? 1)}` }
-        : paidToKeep(game, run) !== null ? { cost: true, icon: "gold", n: -paidToKeep(game, run)!, text: `Pay ${paidToKeep(game, run)} gold, and your lantern stays lit` }
+        : paidToKeep(game, run) !== null ? { cost: true, icon: "gold", n: -paidToKeep(game, run)!, text: `Pay ${buttons(paidToKeep(game, run)!)}, and your lantern stays lit` }
         : { cost: true, icon: "dark", n: -lit, text: `Your lantern goes out, and its ${flameOf(lit, game)} Flame with it` },
-      ...(change.goldEach === undefined ? [] : [{ cost: false, icon: "gold" as const, n: change.goldEach * lit, text: `Gain ${change.goldEach * lit} gold: ${change.goldEach} for each light` }]),
+      ...(change.goldEach === undefined ? [] : [{ cost: false, icon: "gold" as const, n: change.goldEach * lit, text: `Gain ${buttons(change.goldEach * lit)}: ${change.goldEach} for each light` }]),
     ];
     case "card": {
       const card = cardGiven(game, run, stop, change);
@@ -234,8 +235,8 @@ export function told(game: Game, run: RunState, r: Json | null, stop: MapStop, c
 function barred(game: Game, run: RunState, r: Json | null, stop: MapStop, change: Change): { readonly why: string; readonly idle?: true } | null {
   const lit = litIn(r);
   switch (change.do) {
-    case "gold": return change.n < 0 && run.gold < -change.n ? { why: `You have ${run.gold} gold` } : null;
-    case "allGold": return run.gold < change.least ? { why: `They want at least ${change.least} gold` } : null;
+    case "gold": return change.n < 0 && run.gold < -change.n ? { why: `You have ${buttons(run.gold)}` } : null;
+    case "allGold": return run.gold < change.least ? { why: `They want at least ${buttons(change.least)}` } : null;
     case "health":
       if (change.n !== "all" && change.n < 0) return run.hp <= -change.n ? { why: "You would not live through it" } : null;
       return run.hp >= run.maxHp ? { why: "You are not hurt", idle: true } : null;
@@ -339,12 +340,12 @@ function worth(game: Game, run: RunState, r: Json | null, stop: MapStop, change:
   const kept = (n: number): number => (n === 0 ? 0 : 6 + 2 * Math.min(8, n));
   const thin = run.hp * 2 <= run.maxHp ? 1.6 : 1;
   switch (change.do) {
-    case "gold": return change.n / 5;
-    case "allGold": return -run.gold / 5;
+    case "gold": return change.n * 2;
+    case "allGold": return -run.gold * 2;
     case "health": return change.n === "all" ? (run.maxHp - run.hp) * thin : change.n < 0 ? change.n * thin : Math.min(change.n, run.maxHp - run.hp) * thin;
     case "mostHealth": return change.n * 1.1;
     case "lantern": return lit === 0 ? kept(1) + 3 * (change.n - 1) : 3 * change.n;
-    case "lanternOut": return -(paidToKeep(game, run) === null ? kept(lit) : paidToKeep(game, run)! / 5) + (change.goldEach ?? 0) * lit / 5;
+    case "lanternOut": return -(paidToKeep(game, run) === null ? kept(lit) : paidToKeep(game, run)! * 2) + (change.goldEach ?? 0) * lit * 2;
     case "card": return change.rarity === "rare" ? 13 : comesBetter(game, run, lit, change) ? 11 : 7;
     case "relic": return 18;
     case "soot": return change.n * -5;
@@ -375,7 +376,7 @@ export function menu(game: Game, run: RunState, r: Json | null): HubOffer[] {
     const slept = roadIn(r).done.some(d => d.act === run.act && d.stop === stop?.id && d.choice === BEDDED);
     // The bots pay for a whole night, and only for one.
     return choosingAt(game, run) !== null && hp > 0 && !slept && economyValue(game, run, "noRest") === 0
-      ? [{ payload: BEDDED, name: "A warm bed", price: `${gold} gold`, gives: `heals ${hp}, and the cove's choice is still yours`, leave: { worth: hp >= Math.floor(run.maxHp * 0.25) ? 1 : 0 } }]
+      ? [{ payload: BEDDED, name: "A warm bed", price: buttons(gold), gives: `heals ${hp}, and the cove's choice is still yours`, leave: { worth: hp >= Math.floor(run.maxHp * 0.25) ? 1 : 0 } }]
       : [];
   }
   const { stop, choice } = here;
@@ -397,10 +398,10 @@ export function menu(game: Game, run: RunState, r: Json | null): HubOffer[] {
   return offers.sort((a, b) => b.worth - a.worth).map(o => o.offer);
 }
 
-/** At a shop, the light in the lantern for gold. The test players leave it: what a light is worth to a run is not in their sums. */
+/** At a shop, a light out of the lantern for money. The test players leave it: what a light is worth to a run is not in their sums. */
 function sale(r: Json | null): HubOffer[] {
   const got = saleOf(r);
-  return got === null ? [] : [{ payload: SOLD, name: "Sell a light", price: got.flame[1] === 0 ? "your lantern goes out" : `your next fight starts with ${got.flame[1]} Flame, not ${got.flame[0]}`, gives: `${got.gold} gold`, leave: { worth: 0 } }];
+  return got === null ? [] : [{ payload: SOLD, name: "Sell a light", price: got.flame[1] === 0 ? "your lantern goes out" : `your next fight starts with ${got.flame[1]} Flame, not ${got.flame[0]}`, gives: buttons(got.gold), leave: { worth: 0 } }];
 }
 
 /** The lantern set to a number of fights in a row. */
@@ -497,10 +498,17 @@ export const hub: HubActs<Lantern> = { menu: (game, run, r, at) => (at?.screen =
 
 export const atBeacon = (es: EncSim): boolean => caseDef(es.game.content, es.enc.caseId).tier === "boss";
 
+/**
+ * Flame an answer leaves for foes passes over a boss and waits for the fight after. Regression (a reading, 2026-12-23): the
+ * Harbour Cat's 3 went to the Harbour Master, who strikes eight times a turn, and 3 of the 5 runs that met him so died of it,
+ * from over 60 health and within three turns. What names its boss (`fights: "beacon"`) says on the page whom it is for.
+ */
+const sparesBosses = ({ fights, foes }: Pick<Omen, "fights" | "foes">): boolean => fights !== "beacon" && foes?.flame !== undefined;
+
 /** What of the road waits in this fight: what earlier answers left, and an ambush's own start. */
 export function waitingIn(es: EncSim, r: Json | null): readonly Waiting[] {
   const { map, act } = es.run;
-  const left = roadIn(r).omens.filter(omen => omen.fights !== "beacon" || (atBeacon(es) && omen.act === act));
+  const left = roadIn(r).omens.filter(omen => (atBeacon(es) ? (omen.fights === "beacon" ? omen.act === act : !sparesBosses(omen)) : omen.fights !== "beacon"));
   const flame = map === undefined || stopAt(map)?.kind !== "ambush" ? 0 : ambushFlame(act, left);
   return flame === 0 ? left : [...left, { fights: 1, foes: { flame }, from: AMBUSH, act }];
 }
@@ -545,17 +553,19 @@ export const wayOf = (map: Pick<MapState, "stops" | "taken">): Passed[] =>
 
 /** What waits ahead, in a few words beside the lantern's. `fight`: one is on, at the beacon or before it, and what is spent as it ends is of this fight. */
 export function carriedWords(r: Json | null, fight: "beacon" | "before" | null = null): string[] {
-  const when = (fights: Waiting["fights"]): string => {
+  const when = (omen: Waiting): string => {
+    const { fights } = omen, aside = sparesBosses(omen) ? ", bosses aside" : "";
     if (fights === "beacon") return fight === "beacon" ? "this fight" : "at the beacon";
-    if (fight !== null) return fights === 1 ? "this fight" : `this fight and the next${fights === 2 ? "" : ` ${fights - 1}`}`;
-    return fights === 1 ? "next fight" : `next ${fights} fights`;
+    if (fight === null || (fight === "beacon" && aside !== "")) return `${fights === 1 ? "next fight" : `next ${fights} fights`}${aside}`;
+    return fights === 1 ? "this fight" : `this fight and the next${fights === 2 ? "" : ` ${fights - 1}`}`;
   };
-  return roadIn(r).omens.map(({ fights, foes = {}, you = {} }) => {
+  return roadIn(r).omens.map((omen) => {
+    const { foes = {}, you = {} } = omen;
     const parts = [
       foes.bleeding === undefined ? null : `foes start with ${foes.bleeding} Bleeding`, foes.flame === undefined ? null : `foes start with ${foes.flame} more Flame`,
       you.flame === undefined ? null : `you start with ${you.flame} more Flame`, you.energy === undefined ? null : `${you.energy} more energy`,
       you.draw === undefined ? null : `${Math.abs(you.draw)} ${you.draw < 0 ? "fewer" : "more"} ${cards(Math.abs(you.draw))} on turn 1`,
     ].filter(x => x !== null);
-    return `${when(fights)}: ${parts.join(", ")}`;
+    return `${when(omen)}: ${parts.join(", ")}`;
   });
 }

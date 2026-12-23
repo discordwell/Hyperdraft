@@ -2,8 +2,8 @@
 // engine's events in fights written by hand.
 
 import { describe, expect, it } from "vitest";
-import type { Action, CardId, CardUid, EncSim, EnemyUid, Game, GameState, Mechanic, Sim } from "@yard/core";
-import { cardId, caseId, cloneState, createLog, dealHit, drawCards, emitMech, legalActions, newRun, observe, relicId, seed, startEncounter, step } from "@yard/core";
+import type { Action, CardId, CardUid, EncSim, EnemyUid, Game, GameState, Mechanic, Op, RelicDef, Sim } from "@yard/core";
+import { actionId, cardId, caseId, cloneState, createLog, dealHit, drawCards, emitMech, enemyId, legalActions, newRun, observe, relicId, seed, startEncounter, step } from "@yard/core";
 import type { Did, TurnRow } from "../src/acts.ts";
 import { ActsRecord } from "../src/acts.ts";
 import { THINGS, actsGame } from "./acts-game.ts";
@@ -11,8 +11,8 @@ import { cairn, fixture } from "./contract/fixture.ts";
 
 const TURNS = 4;
 
-/** `turns` turns of a fight with a deck of nothing but `cards`: each turn one of `play` is played where it can be, then the turn ends. */
-function fight(game: Game, o: { readonly cards: readonly string[]; readonly relics?: readonly string[]; readonly play?: string; readonly at?: string; readonly turns?: number }): readonly TurnRow[] {
+/** `turns` turns of a fight with a deck of nothing but `cards`: each turn one of `play` is played where it can be (a list: one for each turn), then the turn ends. */
+function fight(game: Game, o: { readonly cards: readonly string[]; readonly relics?: readonly string[]; readonly play?: string | readonly string[]; readonly at?: string; readonly turns?: number }): readonly TurnRow[] {
   const deck = o.cards.map((c) => ({ card: cardId(c) as CardId, upgraded: false }));
   const before: GameState = cloneState(newRun(game, { seed: seed(5), difficulty: "regular", deck, relics: (o.relics ?? []).map((r) => relicId(r)) }));
   before.run.hp = before.run.maxHp = 500;
@@ -31,11 +31,21 @@ function fight(game: Game, o: { readonly cards: readonly string[]; readonly reli
     return true;
   };
   for (let turn = 0; turn < (o.turns ?? TURNS) && state.screen.screen === "encounter"; turn++) {
-    if (o.play !== undefined) act((a, s) => a.t === "play" && s.run.deck[a.card]?.card === o.play);
+    const card = typeof o.play === "string" ? o.play : o.play?.[turn];
+    if (card !== undefined) act((a, s) => a.t === "play" && s.run.deck[a.card]?.card === card);
     if (state.screen.screen === "encounter") act((a) => a.t === "endTurn");
   }
   return record.finish().turns.slice(0, o.turns ?? TURNS);
 }
+
+/** The game with this effect on a card of its own, in place of what the card did. */
+function doing(game: Game, card: string, ...effect: Op[]): Game {
+  const def = game.content.cards[cardId(card)]!;
+  const face = { cost: 1, keywords: [], effect };
+  return { ...game, content: { ...game.content, cards: { ...game.content.cards, [def.id]: { ...def, base: face, upgraded: face } as typeof def } } };
+}
+const chosen = { sel: "chosen" } as const;
+const kill: Op = { op: "damage", amount: 500, times: 1, target: chosen };
 
 const of = (rows: readonly TurnRow[], thing: string): (Did | undefined)[] => rows.map((r) => r.by?.[thing]);
 const plank = Array.from({ length: 10 }, () => "a_plank");
@@ -79,14 +89,51 @@ describe("a turn's own numbers", () => {
   });
 
   it("a foe that fell is denied its move in the turn it fell and in each after it, shared among those that hurt it", () => {
-    const strong = (g: Game): Game => {
-      const ball = g.content.cards[cardId("a_ball")]!;
-      const base = { cost: 1, keywords: [], effect: [{ op: "damage", amount: 500, times: 1, target: { sel: "chosen" } }] } as const;
-      return { ...g, content: { ...g.content, cards: { ...g.content.cards, [ball.id]: { ...ball, base, upgraded: base } as typeof ball } } };
-    };
-    const rows = fight(strong(game), { cards: ["a_ball", "a_plank"], play: "a_ball", at: "a_row" });
+    const rows = fight(doing(game, "a_ball", kill), { cards: ["a_ball", "a_plank"], play: "a_ball", at: "a_row" });
     expect(rows.map((r) => [r.foes.meant, r.foes.did, r.foes.denied.dead, r.foes.now])).toEqual([[3, 2, 1, 1], [3, 1, 2, 1], [3, 0, 3, 1]]);
     expect(of(rows, "card:a_ball")).toEqual([{ dead: 1 }, { dead: 2 }, { dead: 3 }]);
+  });
+});
+
+describe("a foe's move that does not come, and what every turn has for nothing", () => {
+  const game = actsGame({ rules: true });
+  const foes = (rows: readonly TurnRow[]): unknown[] => rows.map((r) => [r.foes.meant, r.foes.did, r.foes.denied]);
+  const none = { dead: 0, held: 0, other: 0 };
+
+  it("a blow that finds nobody is denied; a move that does something besides is made", () => {
+    const dodge: Mechanic = { id: "dodge", role: "risk", secondWay: false, writes: [], tuning: {}, rules: [], check: () => [], hooks: {}, beforeBlock: () => ({ pass: 0, block: false, amount: 0 }) };
+    const nimble: Game = { ...game, rules: { ...game.rules, mechanics: { ...game.rules.mechanics, risk: dodge } } };
+    // The Ox strikes, strikes, and then strikes and puts up Block.
+    expect(foes(fight(nimble, { cards: plank, turns: 3 }))).toEqual([[1, 0, { ...none, other: 1 }], [1, 0, { ...none, other: 1 }], [1, 1, none]]);
+  });
+
+  it("what a foe bleeds goes on by itself for those that laid it, by what each laid, and so does its death", () => {
+    const bleeds = (stacks: number): Op => ({ op: "applyStatus", status: "bleeding", stacks, target: chosen });
+    const rows = fight(doing(doing(game, "a_ball", bleeds(9)), "a_bell", bleeds(24)), { cards: ["a_ball", "a_bell"], play: ["a_ball", "a_bell"], at: "a_row", turns: 2 });
+    // The first rat of 22 or 23 loses 9, then 8 and 24 of its last 14: a quarter and three quarters of what lies on it are theirs.
+    expect(rows[0]).toMatchObject({ self: 1, foes: { meant: 3, did: 3 }, by: { "card:a_ball": { self: 1 } } });
+    expect(rows[1]).toMatchObject({ self: 1, foes: { meant: 3, did: 2, denied: { dead: 1 } } });
+    const [ball, bell] = [rows[1]!.by!["card:a_ball"]!, rows[1]!.by!["card:a_bell"]!];
+    expect([ball.self! + bell.self!, ball.dead! + bell.dead!]).toEqual([1, 1]);
+    expect(ball.self).toBeCloseTo(9 / 33, 2);
+  });
+
+  it("energy and draw that a relic adds to every turn are its gifts", () => {
+    const def = game.content.relics[relicId("a_cup")]!;
+    const cup = { ...def, passives: { triggers: [], statics: [{ mod: "energyPerTurn", delta: 1 }, { mod: "drawPerTurn", delta: 1 }] } } as unknown as RelicDef;
+    const rows = fight({ ...game, content: { ...game.content, relics: { ...game.content.relics, [cup.id]: cup } } }, { cards: plank, relics: ["a_cup"], turns: 2 });
+    expect(rows.map((r) => [r.fresh, r.energy.fresh, r.by])).toEqual([[6, 4, { "relic:a_cup": { energy: 1, cards: 1 } }], [6, 4, { "relic:a_cup": { energy: 1, cards: 1 } }]]);
+  });
+
+  it("a foe that stands up again was denied its moves while it lay, and none after", () => {
+    const rat = game.content.enemies[enemyId("m_rat")]!;
+    const rises = (pattern = rat.pattern): Game => ({ ...game, content: { ...game.content, enemies: { ...game.content.enemies, [rat.id]: { ...rat, pattern, getsUp: { after: 1, healthBps: 5000 } } } } });
+    const rows = (g: Game): unknown[] => foes(fight(doing(g, "a_ball", kill), { cards: ["a_ball", "a_plank"], play: ["a_ball"], at: "a_row" }));
+    // It rises as the foes' second turn ends, and moves in the third.
+    expect(rows(rises())).toEqual([[3, 2, { ...none, dead: 1 }], [3, 2, { ...none, dead: 1 }], [3, 3, none], [3, 3, none]]);
+    // One that stands and rests by its own order means no move: it is not taken for dead.
+    const rests = { ...rat.pattern.actions[0], id: actionId("hesitate"), effect: [] };
+    expect(rows(rises({ actions: [rests], opener: [], then: { kind: "cycle", order: [rests.id] }, swaps: [] })).slice(1)).toEqual([[2, 1, { ...none, dead: 1 }], [1, 1, none], [1, 1, none]]);
   });
 });
 
@@ -107,6 +154,32 @@ describe("a game that lays its cards at the turn's end, its module working throu
     },
   };
   const game: Game = { ...fixture, rules: { ...fixture.rules, mechanics: { ...fixture.rules.mechanics, defining: again } } };
+
+  it("what the laid cards cost is paid of that turn's energy, and is not left over", () => {
+    const costs: Mechanic = {
+      ...cairn,
+      hooks: {
+        ...cairn.hooks,
+        turnEnd: (es, s, end) => {
+          es.enc.player.energy -= 2;
+          es.log.emit({ e: "energy", delta: -2, after: es.enc.player.energy });
+          cairn.hooks.turnEnd!(es, s, end);
+        },
+      },
+    };
+    const dear: Game = { ...fixture, rules: { ...fixture.rules, mechanics: { ...fixture.rules.mechanics, defining: costs } } };
+    const before = newRun(dear, { seed: seed(5), difficulty: "regular" });
+    const begin = (sim: Sim): void => startEncounter(sim, { caseId: caseId("scaffold_first"), soured: false, street: null });
+    const record = new ActsRecord(dear);
+    record.opens(before, begin);
+    const state = cloneState(before);
+    begin({ game: dear, state, log: createLog(false) });
+    if (state.screen.screen !== "encounter") throw new Error("the fight is over");
+    const { hand } = state.screen.enc.piles;
+    record.step(state, observe(dear, state), { t: "endTurn", payload: String(hand.find((h) => state.run.deck[h.uid]!.card.includes("strike"))!.uid) });
+    const [one] = record.finish().turns;
+    expect(one!.energy).toMatchObject({ paid: 2, left: one!.energy.fresh - 2 });
+  });
 
   it("each card laid is an act, the harm it does is its own, and one that stands goes on by itself", () => {
     const before = newRun(game, { seed: seed(5), difficulty: "regular" });

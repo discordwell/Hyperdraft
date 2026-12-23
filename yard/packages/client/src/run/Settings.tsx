@@ -8,6 +8,7 @@ import type { Settings as SettingsT, Volumes } from "../shared/session/save.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { skin } from "../shared/theme/skin.ts";
 import { Drawer } from "../shared/ui/Drawer.tsx";
+import { startLessons } from "./teach/course.ts";
 import "./style.ts";
 
 const BUSES: readonly { readonly bus: keyof Volumes; readonly label: string }[] = [
@@ -36,7 +37,7 @@ type AudioSessionNavigator = Navigator & { audioSession?: { type: string } };
 
 function Group(props: { readonly title: string; readonly note?: string; readonly children: ReactNode }) {
   return (
-    <fieldset className="col" style={{ gap: 8, border: 0, borderTop: "var(--stroke-hair) solid var(--paper)", margin: 0, padding: "12px 0 0" }}>
+    <fieldset className="col" style={{ gap: 8, border: 0, borderTop: "var(--stroke-hair) solid currentColor", margin: 0, padding: "12px 0 0" }}>
       <legend className="kicker" style={{ padding: "0 6px 0 0" }}>
         {props.title}
       </legend>
@@ -81,7 +82,7 @@ export function Settings() {
                 value={s.volumes[b.bus]}
                 data-volume={b.bus}
                 aria-label={`${b.label} volume`}
-                style={{ flex: 1, accentColor: "var(--spot)" }}
+                style={{ flex: 1, accentColor: "var(--hot)" }}
                 onChange={(e) => store.setSettings({ volumes: { ...s.volumes, [b.bus]: Number(e.currentTarget.value) } })}
               />
               <span className="num" style={{ width: 40, textAlign: "right" }}>
@@ -144,6 +145,13 @@ export function Settings() {
                 SHOW NOTES AGAIN
               </button>
             </div>
+          </Group>
+        )}
+        {snap.mode !== "guided" && (
+          <Group title="TUTORIAL" note={`Six turns that show you how to play, in about three minutes.${inRun ? " Your run waits where it is." : ""}`}>
+            <button type="button" data-control="lessons" onClick={() => startLessons(store, inRun ? "run" : "title")} style={{ alignSelf: "flex-start" }}>
+              PLAY IT
+            </button>
           </Group>
         )}
         <Group title="ELSEWHERE">

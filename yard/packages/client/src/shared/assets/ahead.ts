@@ -1,6 +1,7 @@
 // What the page fetches before it is asked for (what comes next is next.ts's to say): a few files at a time, at the
 // lowest priority, nearest first, and none while anything the page itself shows is still on its way. On a slow line the
-// first scene stood empty for 15 seconds behind 136 sounds and forty paintings nobody was looking at.
+// first scene stood empty for 15 seconds behind 136 sounds and forty paintings nobody was looking at. (The sounds are drawn
+// in the page now, audio/takes.ts, and are not fetched.)
 //
 // A picture is held once it has come, so the browser keeps it and the screen that wants it draws it at once.
 
@@ -18,10 +19,8 @@ export class Ahead {
   private near: readonly Errand[] = [];
   private soon: readonly Errand[] = [];
   private far: readonly Errand[] = [];
-  private sounds: readonly Errand[] = [];
-  private moreSounds: readonly Errand[] = [];
   private readonly asked = new Set<string>();
-  /** Whether it has been told what comes next: until then no sound goes, and no music. */
+  /** Whether it has been told what comes next: until then no music goes. */
   private told = false;
   private running = 0;
   private alone = false;
@@ -36,19 +35,12 @@ export class Ahead {
     this.shows = shows;
   }
 
-  /** What is wanted next, in place of what was: `near` before any sound or music, `soon` before any more sounds, `far` between the first sounds and the rest. */
+  /** What is wanted next, in place of what was: `near` before any music, then `soon`, then `far`. */
   want(near: readonly Errand[], far: readonly Errand[], soon: readonly Errand[] = []): void {
     this.told = true;
     this.near = near;
     this.soon = soon;
     this.far = far;
-    this.pump();
-  }
-
-  /** The sounds to have ready: one take of each, then the others. */
-  wantSounds(first: readonly Errand[], rest: readonly Errand[]): void {
-    this.sounds = first;
-    this.moreSounds = rest;
     this.pump();
   }
 
@@ -87,7 +79,7 @@ export class Ahead {
   }
 
   private next(): { readonly errand: Errand; readonly near: boolean } | null {
-    for (const list of [this.near, this.soon, this.sounds, this.far, this.moreSounds]) for (const e of list) if (!this.asked.has(e.name)) return { errand: e, near: list === this.near };
+    for (const list of [this.near, this.soon, this.far]) for (const e of list) if (!this.asked.has(e.name)) return { errand: e, near: list === this.near };
     return null;
   }
 

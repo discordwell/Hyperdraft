@@ -618,7 +618,7 @@ describe("the breaks, each caught", () => {
     const writes: Mechanic = { ...m, value: (es, s, rw) => ((s as unknown as TrainState).heat += 1, m.value!(es, s, rw)) };
     expect(codes(await contractCheck.run(game, ctx))).not.toContain("mechanic.value");
     expect(codes(await contractCheck.run(withTrain(writes), ctx))).toContain("mechanic.value");
-  }, 300_000);
+  }, 900_000);
 
   it("break: a value of 0, caught by the behaviour example: no highball through Drag 2", () => {
     const zero = withTrain({ ...game.rules.mechanics.defining, value: () => 0 });

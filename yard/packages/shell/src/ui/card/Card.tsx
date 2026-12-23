@@ -8,7 +8,7 @@
 // The page contract (page.ts): `data-card` (its words count as a card's), `data-card-uid`, `data-card-zone`.
 
 import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from "react";
-import { Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, memo, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CardFace, CardMark, CardSlots } from "../../game.ts";
 import type { Says } from "../../page.ts";
 import { saysAttrs } from "../../page.ts";
@@ -577,7 +577,8 @@ const PICTURE_WORDS = 12;
  *      (`GLYPH_WINDOW`), and where the game asks for its words first (CardProps.wordsFirst), on down to none;
  *   3. under a `least`, the words smaller by a size at a time down to `PICTURE_WORDS`, each with such a window;
  *   4. the same sizes again, with a window under half that still shows a picture;
- *   5. the picture goes: the words at that size, with a strip of the window or none;
+ *   5. the picture goes: the words at that size, with a strip of the window or none, and where the game asks for its words
+ *      first, a size at a time down to `PICTURE_WORDS` so;
  *   6. under a `least`, the words at the smallest of `sizes`, as if it had not been asked;
  *   7. the words at each of `under`, with as much of the window as they leave.
  * Where nothing holds them (`fits` false) they are drawn at the smallest, with the most window that leaves them their
@@ -604,7 +605,7 @@ export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: nu
     ...(wordsFirst ? steps.slice(half.length).map((art) => [kept, art] as const) : []),
     ...smaller.flatMap((i) => half.map((art) => [i, art] as const)),
     ...[kept, ...smaller].flatMap((i) => pictured.slice(half.length).map((art) => [i, art] as const)),
-    ...steps.slice(pictured.length).map((art) => [kept, art] as const),
+    ...(wordsFirst ? [kept, ...smaller] : [kept]).flatMap((i) => steps.slice(pictured.length).map((art) => [i, art] as const)),
     ...(kept < last ? steps.map((art) => [last, art] as const) : []),
     ...under.flatMap((_, i) => steps.map((art) => [sizes.length + i, art] as const)),
   ];
@@ -768,7 +769,21 @@ function useCardThing(f: CardFace, props: CardProps, rarity: Marked | null) {
   };
 }
 
-export function Card(props: CardProps) {
+/** Whether two things a card is drawn from say the same: a page makes its faces anew each time it is drawn. */
+function alike(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null || Array.isArray(a) !== Array.isArray(b)) return false;
+  // An element of React's is what it is; what it was made of is not looked into.
+  if ("$$typeof" in a) return false;
+  const [p, q] = [a as Readonly<Record<string, unknown>>, b as Readonly<Record<string, unknown>>];
+  const keys = Object.keys(p);
+  return keys.length === Object.keys(q).length && keys.every((k) => Object.hasOwn(q, k) && alike(p[k], q[k]));
+}
+
+/** Drawn again only where what it is drawn from has changed. */
+export const Card = memo(CardNow, alike);
+
+function CardNow(props: CardProps) {
   const f = props.face;
   const store = useStore();
   const flying = useFlying(f.uid);

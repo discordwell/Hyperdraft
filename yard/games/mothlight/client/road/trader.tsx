@@ -8,6 +8,7 @@
 import type { CSSProperties, ReactNode, RefObject } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { REFUSES } from "../../../../packages/shell/src/ui/refused.ts";
 import { paceOf } from "../pace.ts";
 import { BOAT, CLOTHS, FIRE, HOLDS, PEGS, RAIL, railAt } from "./lighter.ts";
 import { Painted, pictureOf } from "./place.tsx";
@@ -49,15 +50,12 @@ function useAlongside(root: RefObject<HTMLDivElement | null>, pace: number, stop
   }, []);
 }
 
-/** A thing too dear, asked for all the same: its lamp catches, fails, and it sinks a little into the dark. A shut button hears no click, so a mouse is answered as it goes down; a finger may be on its way to swipe. */
+/** A thing too dear, asked for all the same: its lamp catches, fails, and it sinks a little into the dark, while the shell says what is missing (ui/refused.ts). */
 function useGutters(root: RefObject<HTMLDivElement | null>, pace: number): void {
   useLayoutEffect(() => {
     const el = root.current;
     if (el === null) return;
-    let finger = false;
-    const pressed = (e: Event): void => {
-      if (e.type === "pointerdown") finger = (e as PointerEvent).pointerType === "touch";
-      if (finger !== (e.type === "click")) return;
+    const refused = (e: Event): void => {
       const slot = e.target instanceof Element ? e.target.closest<HTMLElement>(".trader-slot[data-out]") : null;
       if (slot === null || pace === 0) return;
       // Lit, and what its light falls on: the dark over a card, a find in its straw.
@@ -69,9 +67,8 @@ function useGutters(root: RefObject<HTMLDivElement | null>, pace: number): void 
       flares(".trader-find", (light) => ({ filter: `brightness(${0.62 + 0.38 * light}) saturate(${0.8 + 0.2 * light})` }));
       slot.querySelector<HTMLElement>(".trader-sinks")?.animate?.([{ translate: "0 0", easing: "cubic-bezier(0.3, 0, 0.4, 1)" }, { translate: "0 11px", offset: 0.45, easing: "ease-in-out" }, { translate: "0 0" }], { duration: GUTTERS * 1.5 * pace });
     };
-    const heard = ["pointerdown", "click"] as const;
-    for (const what of heard) el.addEventListener(what, pressed);
-    return () => { for (const what of heard) el.removeEventListener(what, pressed); };
+    el.addEventListener(REFUSES, refused);
+    return () => el.removeEventListener(REFUSES, refused);
   }, [pace]);
 }
 

@@ -74,6 +74,7 @@ export const traderStyle = `
 .trader :is(.trader-pick,.trader-board):disabled{opacity:1;background-color:transparent;border:0}
 .trader-card{position:relative;display:block;border-radius:14px;box-shadow:0 3px 9px rgba(51,32,29,.55)}
 .trader-shade{position:absolute;inset:0;border-radius:13px;background:${night(0.46)}}
+.trader-slot [data-refused]{animation:none}
 .trader-lit,.trader-shade{transition:opacity .3s}
 [data-out] .trader-lit{opacity:0}
 .trader-slot:not([data-out]) .trader-shade{opacity:0}

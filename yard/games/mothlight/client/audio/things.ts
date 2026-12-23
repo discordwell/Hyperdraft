@@ -1,17 +1,17 @@
-// The small things: cards, gold, a page turned, what is found, and a fight beginning.
+// The small things: cards, buttons, a page turned, what is found, and a fight beginning.
 
 import type { AudioSound } from "../../../../packages/shell/src/game.ts";
 import { bell, embers, flame, fx, glass, hz, paper, room, slosh, thud, warmth } from "./kit.ts";
 import type { Synth } from "./kit.ts";
 
-/** One coin on another. */
-function coin(s: Synth, at: number, f: number, peak: number): void {
+/** One button on another: horn, so a dry click with a short hollow note under it, and no ring. */
+function button(s: Synth, at: number, f: number, peak: number): void {
   s.modal(at, [
-    { f: s.vary(f, 0.03), decay: 0.11, amp: 0.5 * peak },
-    { f: f * 1.51, decay: 0.08, amp: 0.3 * peak },
-    { f: f * 2.62, decay: 0.04, amp: 0.12 * peak },
+    { f: s.vary(f, 0.05), decay: 0.034, amp: 0.7 * peak },
+    { f: f * 2.17, decay: 0.018, amp: 0.34 * peak },
+    { f: f * 3.4, decay: 0.009, amp: 0.16 * peak },
   ]);
-  s.burst({ at, dur: 0.005, type: "bandpass", freq: 3600, q: 1, attack: 0.0006, peak: 0.25 * peak });
+  s.burst({ at, dur: 0.006, type: "bandpass", freq: 2300, q: 0.9, attack: 0.0006, peak: 0.4 * peak });
 }
 
 /** A rope taking the strain: a slow creak that sticks and slips. */
@@ -51,9 +51,12 @@ export const THINGS = {
     paper(s, 0, 0.09, 1300, 2700);
     s.burst({ at: 0.01, dur: 0.012, type: "bandpass", freq: s.vary(1700, 0.1), q: 1, attack: 0.001, peak: 0.3 });
   }),
-  "touch.no": fx("ui", 170, -7, 2, (s) => {
-    s.modal(0, [{ f: s.vary(196, 0.02), decay: 0.06, amp: 0.7 }, { f: 410, decay: 0.03, amp: 0.3 }]);
-    s.burst({ at: 0, dur: 0.02, type: "lowpass", freq: 700, q: 0.7, attack: 0.001, peak: 0.5 });
+  // What takes no press goes under and comes up: a small gulp of water, down and back.
+  "touch.no": fx("ui", 340, -7, 2, (s) => {
+    const f = s.vary(262, 0.03);
+    s.burst({ at: 0, dur: 0.03, type: "lowpass", freq: 620, q: 0.7, attack: 0.002, peak: 0.45 });
+    s.tone({ type: "sine", freq: f, to: f * 0.52, at: 0, dur: 0.12, attack: 0.004, peak: 0.7 });
+    s.tone({ type: "sine", freq: f * 0.6, to: f * 0.95, at: 0.2, dur: 0.07, attack: 0.008, peak: 0.28 });
   }),
   // A card swallowed: the sea draws it down, and shuts over it.
   "card.gulp": fx("effects", 420, -4, 2, (s) => {
@@ -120,10 +123,10 @@ export const THINGS = {
 
   "gold.in": fx("effects", 520, -11, 3, (s) => {
     const n = 4 + Math.floor(s.rng() * 2);
-    for (let i = 0; i < n; i++) coin(s, i * s.vary(0.058, 0.25), s.rng() < 0.5 ? 1320 : 1660, 0.9 - i * 0.1);
+    for (let i = 0; i < n; i++) button(s, i * s.vary(0.066, 0.25), s.rng() < 0.5 ? 760 : 940, 1 - i * 0.1);
   }),
   "gold.out": fx("effects", 420, -12, 2, (s) => {
-    for (let i = 0; i < 3; i++) coin(s, i * s.vary(0.075, 0.15), 1240 - i * 130, 0.8);
+    for (let i = 0; i < 3; i++) button(s, i * s.vary(0.075, 0.15), 780 - i * 90, 0.95);
     s.burst({ at: 0.2, dur: 0.08, type: "lowpass", freq: 420, q: 0.7, attack: 0.003, peak: 0.5 });
   }),
   // Something found: drawn up out of the water and held to the light.

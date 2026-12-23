@@ -162,10 +162,20 @@ button {
   background: var(--btn); color: var(--on-btn); border: var(--stroke-hair) solid var(--btn-frame); border-radius: var(--radius);
 }
 ${skin.fonts.faces.card === undefined ? "" : `.card-text { font-family: ${skin.fonts.faces.card}; letter-spacing: normal; }\n`}${TOUCH_CSS}
-button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; box-shadow: 0 0 0 1px var(--ink); }
+/* Where the keys stand is ringed while the keys are what he plays with, in the skin's own ink: the browser's ring is never seen, on a control or on a thing with a tooltip (app/input.ts). A field that is typed in has its ring whoever put him there. */
+:where(:focus-visible) { outline: none; }
+:where(:root[data-input="keys"] :focus-visible), :where(input, textarea):focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+:where(:root[data-input="keys"]) button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; box-shadow: 0 0 0 1px var(--ink); }
+/* A control pressed goes down under the finger on that frame and comes back up in its own time, or stays down until what it began is seen (ui/pressed.ts \`data-down\`); one that takes no press gives to both sides, once (ui/refused.ts). What holds a card, and what answers a hand in its own way (\`data-own-touch\`), is left alone, and a game's own rule stands over these. */
+:where(button:not([data-own-touch], [data-hand-card] *, :has([data-card]))) { transition: translate 120ms ease-out, filter 120ms ease-out; }
+:where(button:not(:disabled, [data-own-touch], [data-hand-card] *, :has([data-card]))):is(:active, [data-down]) { translate: 0 2px; filter: brightness(0.85); transition-duration: 0s; }
+@keyframes yard-refused { 25% { translate: -3px 0; } 75% { translate: 3px 0; } }
+[data-refused] { animation: yard-refused 120ms linear; }
 button:disabled { cursor: default; background: var(--btn); color: var(--on-btn); border-style: dashed; opacity: 1; }
 button:disabled:not(:has([data-card])) { opacity: 0.45; }
 [inert] button:not(:has([data-card])) { opacity: 0.45; cursor: default; }
+/* Where the run CONTINUE goes back to stands, under its word (app/GoesOn.tsx): half as large as that, where that is large. */
+:where([data-region="goes-on"]) { display: block; font: 600 max(var(--fs-md), 0.5em)/1.25 var(--font-body); letter-spacing: normal; text-transform: none; }
 button[data-selected="true"] { background: var(--paper); color: var(--on-paper); outline: 3px solid var(--focus); }
 button[data-danger="true"] { background: var(--hot); color: var(--on-hot); border-width: var(--stroke-heavy); }
 [data-preview="true"] { outline: var(--stroke-hair) dotted currentColor; }
@@ -197,7 +207,7 @@ body[data-page-kind="title"]:has([data-control="rules"]:not([data-region="page-r
 @keyframes yard-shuts { to { width: 0; margin-inline-end: var(--shut); scale: 0; opacity: 0; } }
 /* A card taken up comes off its place into the lean it is held at, and one nothing took flies home (ui/DragLayer.tsx). */
 @keyframes yard-lifts { from { transform: scale(.96); } }
-@keyframes yard-home { from { transform: rotate(-3deg); } to { transform: translate(var(--home-x), var(--home-y)) scale(var(--home-size)); } }
+@keyframes yard-home { from { transform: rotate(-3deg) scale(var(--home-begins)); } to { transform: translate(var(--home-x), var(--home-y)) scale(var(--home-size)); } }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
 .col { display: flex; flex-direction: column; gap: 6px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -208,13 +218,14 @@ body[data-page-kind="title"]:has([data-control="rules"]:not([data-region="page-r
   [data-hand-card]:hover > button::after { content: ""; position: absolute; inset: 100% 0 -8px; }
 }
 /* The first lesson's box (lesson/lesson.tsx) stands where the run's bar does, and what it waits for is marked. A game's own rule stands over these. */
-:where([data-region="lesson"]) { position: absolute; z-index: calc(var(--z-flight) + 5); top: 4px; left: 50%; transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: calc(100% - 16px); display: flex; align-items: center; gap: 0 20px; padding: 2px 4px 2px 16px; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-hard); font-size: var(--fs-lg); line-height: 1.25; text-transform: none; user-select: none; }
+:where([data-region="lesson"]) { position: absolute; z-index: calc(var(--z-flight) + 5); top: 0; left: 50%; transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: calc(100% - 16px); display: flex; align-items: center; gap: 0 20px; padding: 2px 4px 2px 16px; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-hard); font-size: var(--fs-lg); line-height: 1.25; text-transform: none; user-select: none; }
 :where([data-region="lesson"]) > :where(p) { margin: 0; text-wrap: balance; }
 :where([data-region="lesson"]) > :where(span) { flex: none; display: flex; align-items: baseline; gap: 8px; }
 :where([data-region="lesson"] small) { font-size: var(--fs-sm); }
 :where([data-region="lesson"]) button { min-height: 40px; padding: 0 14px; }
 :where([data-region="lesson"]) button[data-is="on"] { background: var(--focus); color: var(--ink); }
 :where([data-region="lesson"][data-form="phone"]) { gap: 0 12px; padding: 2px 4px 2px 10px; font-size: var(--fs-md); }
+:where([data-region="lesson"][data-form="phone"][data-low][data-waits]) { top: auto; bottom: 48px; left: calc(50% - 32px); }
 body:has([data-region="lesson"]) :where([data-region="run-bar"]) { visibility: hidden; }
 body:has([data-region="lesson"][data-waits="end"]) :where([data-control="end-turn"]:not(:disabled)) { outline: 3px solid var(--focus); outline-offset: 5px; }
 /* A key hint is a keycap, drawn only while the keyboard was the last input (app/input.ts). */
@@ -227,7 +238,7 @@ ${KEYCAP_CSS}
 @media (prefers-reduced-motion: reduce) { * { transition-duration: 0ms !important; animation-duration: 0ms !important; } }
 /* A frozen page (?hooks=1&frozen=1, the graphics loop's photographs): every transition and animation at its end. */
 html[data-frozen] *, html[data-frozen] *::before, html[data-frozen] *::after { transition-duration: 0ms !important; transition-delay: 0ms !important; animation-duration: 0ms !important; animation-delay: 0ms !important; }
-`;
+${skin.sheet ?? ""}`;
 }
 
 /** The stylesheet's id: a built page has its first skin's in it already (node/early.ts), for the title that stands before the script. */

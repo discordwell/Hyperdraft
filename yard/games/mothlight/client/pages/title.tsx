@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 import { RECORD_NOTICE } from "../../../../packages/protocol/src/runlog/words.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { GoesOn } from "../../../../packages/shell/src/app/GoesOn.tsx";
 import { goingOn } from "../../../../packages/shell/src/app/going-on.ts";
 import { HARD_LINE } from "../../../../packages/shell/src/app/NewRun.tsx";
 import { SETTINGS_DRAWER } from "../../../../packages/shell/src/app/store.ts";
@@ -71,6 +72,7 @@ export function Title({ box, model, send }: Props) {
   const onward = going !== null && (
     <TipButton words={going.words} data-control="continue" data-move-on="continue" onClick={() => send({ kind: "continue" })} className={going.first ? "first" : undefined}>
       {going.words.title}
+      <GoesOn going={going} />
     </TipButton>
   );
   return (
@@ -134,6 +136,8 @@ export function NewRun(props: Props) {
   // Won on Hard, three deals lie under the ways: in the dark until Hard is chosen, so that nothing on the page moves for
   // them. A press on one sets out with it, and the button with none.
   const hard = difficulty === "hard", deals = (store.dealsNow()?.offered.length ?? 0) > 0, laid = hard && deals;
+  // The story is told at the first run, and after that to whoever asks for it (2026-12-23).
+  const told = save.kind === "ok" || deals || store.past.last.length > 0, sets = (again: boolean) => () => props.send({ kind: "newRun", difficulty, variant, ...(again ? { again: true as const } : {}) });
   const notes: ReactNode[] = [];
   if (save.kind === "ok") notes.push(<GivesUp key="save" />);
   if (store.recordNotice) notes.push(<p key="record" data-region="record-notice">{RECORD_NOTICE}</p>);
@@ -151,7 +155,12 @@ export function NewRun(props: Props) {
           <TipButton words={{ title: "Back", line: "Return to the title." }} data-control="back" className="quiet" onClick={() => props.send({ kind: "title" })}>
             Back
           </TipButton>
-          <TipButton words={{ title: "Set out", line: `Begin the run on ${hard ? "Hard" : "Regular"}${laid ? ", with no deal" : ""}.` }} data-control="start" data-move-on="start" className="go" onClick={() => props.send({ kind: "newRun", difficulty, variant })}>
+          {told && (
+            <TipButton words={{ title: "Story", line: `Set out on ${hard ? "Hard" : "Regular"}, with the story first.` }} data-control="story" data-move-on="start" className="quiet" onClick={sets(false)}>
+              Story
+            </TipButton>
+          )}
+          <TipButton words={{ title: "Set out", line: `Begin the run on ${hard ? "Hard" : "Regular"}${laid ? ", with no deal" : ""}.` }} data-control="start" data-move-on="start" className="go" onClick={sets(told)}>
             {laid ? "Set out, no deal" : "Set out"}
           </TipButton>
         </>

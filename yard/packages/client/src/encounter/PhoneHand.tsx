@@ -91,7 +91,7 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
   const choosing = pending !== null && pending.choice !== "scryPlace";
   const chooseKey = choosing ? keyOf(m.obs, "chooseCard", (a) => a.card === uid) : null;
   const selected = snap.selected === uid;
-  const dragging = drag.get()?.uid === uid || drag.getBack()?.uid === uid;
+  const dragging = drag.holds(uid as CardUid);
   const marks = guideMarks(snap);
   const face = "playable" in raw ? raw : null;
   const playable = face?.playable ?? playControl(m.playsOf(uid)).kind !== "none";

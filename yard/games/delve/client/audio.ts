@@ -7,16 +7,18 @@
 // none. The rules are audio/cues.ts's, given as they are.
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
-import type { AudioBed, AudioSound, GameAudio, SoundAsk } from "../../../packages/shell/src/game.ts";
+import { LAST_STOP } from "../../../packages/core/src/index.ts";
+import type { AudioBed, AudioMix, AudioSound, GameAudio, SoundAsk } from "../../../packages/shell/src/game.ts";
 import { Synth, hashString } from "../../../packages/client/tools/audio/synth.ts";
 import { bedAt } from "../../../harness/scaffold/client/audio.ts";
 import { game } from "../content/index.ts";
 import type { BedId } from "../audio/beds.ts";
 import type { DelveSound } from "../audio/cues.ts";
-import { SOUNDS, beatSound, bedFor, busOf, pageSound, soundOf, touchSound } from "../audio/cues.ts";
+import { FAR_EVERY, SOUNDS, beatSound, bedFor, busOf, farSound, minersFor, pageSound, soundOf, touchSound } from "../audio/cues.ts";
+import { MINERS, drawMiners, type MinersId } from "../audio/miners.ts";
 import { PATCHES } from "../audio/patches.ts";
 import { placed } from "./blow-sounds.ts";
-import { takeBeds } from "./skin/quiet.ts";
+import { nextMusic, takeBeds } from "./skin/quiet.ts";
 import type { DelveEvent, Shape } from "./shape.tsx";
 import { walksOn } from "./turns.ts";
 import { onSounds } from "./walk.tsx";
@@ -47,6 +49,9 @@ export function bedsOf(built: Readonly<Record<string, string>>): Readonly<Partia
 
 const BEDS = bedsOf(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { eager: true, query: "?url", import: "default" }));
 
+/** The King's miners' hammering, drawn in the page: a second bed under a fight. */
+const MINING = Object.fromEntries((["miners.far", "miners.near"] as const).map((id): [MinersId, AudioBed] => [id, { ...MINERS, draw: (ctx) => drawMiners(ctx, id) }]));
+
 /**
  * The client's own row event (engine.tsx `rowBlock`) has no cue of the engine's, and `soundOf` reads only the engine's
  * (it throws on this one). A card lifted back to the hand is heard by its row event; one laid on a block by a beat of its
@@ -64,23 +69,42 @@ export function eventSound(e: DelveEvent): DelveSound | null {
   return null;
 }
 
+/** Whether the pointer is on the stop of the act's boss. */
+const lastStop = (id: string): boolean => typeof document !== "undefined" && document.querySelector(`[data-stop-kind="${LAST_STOP}"]:is([data-action-key="${id}"], [data-control="${id}"])`) !== null;
+
 const asked = (sound: DelveSound | null): SoundAsk | null => (sound === null ? null : { sound });
+
+/**
+ * How loud the whole of it is: a session at -20 LUFS, as every game's (2026-12-23, as asked: "One loudness for all games: a
+ * whole session at -20 LUFS, give or take 1.5, its peak under -1 dB"). It was -21.7 at the shell's own 2. Held by
+ * test/loudness.test.tsx.
+ */
+const MIX = { gain: { master: 3.7 } } as const satisfies AudioMix;
 
 export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameAudio<Shape> {
   const at = bedAt(game);
+  let far = 0;
   return {
     sounds: SOUND_TABLE,
-    beds: beds as Readonly<Record<string, AudioBed>>,
+    beds: { ...beds, ...MINING } as Readonly<Record<string, AudioBed>>,
     event: eventSound,
     beat: (b) => (b.beat === "hit" || b.beat === "status" || b.beat === "defeat" ? null : beatSound(b)),
-    page: (from, to, _, model) => (model === null ? asked(pageSound(from, to)) : from === "fight" && to === "reward" ? wonSounds(model) : walksOn(from, to) ? onSounds(model) : asked(pageSound(from, to))),
+    page: (from, to, _, model) => {
+      if (from === "fight") nextMusic();
+      return (model === null ? asked(pageSound(from, to)) : from === "fight" && to === "reward" ? wonSounds(model) : walksOn(from, to) ? onSounds(model) : asked(pageSound(from, to)));
+    },
     model: (from, to) => dugOnSounds(from, to) ?? nextDealtSounds(from, to),
-    touch: (what, on) => asked(touchSound(what, on)),
-    at: (o) => at(o.inner),
+    touch: (what, on) => asked(what === "over" && lastStop(on.id) ? touchSound(what, on, true) : touchSound(what, on)),
+    at: (o) => {
+      const { screen } = o.inner;
+      return { ...at(o.inner), hard: screen.view === "encounter" && game.content.cases[screen.case.id]?.tier === "elite", event: o.event !== undefined };
+    },
+    mix: MIX,
     bedHand: takeBeds,
+    far: { every: FAR_EVERY, sound: (page, where) => asked(farSound(page, where, far++)) },
     bed: (page, where) => {
-      const id = bedFor(page, where);
-      return beds[id] === undefined ? null : id;
+      const music = bedFor(page, where), miners = minersFor(page, where), all = [...(beds[music] === undefined ? [] : [music]), ...(miners === null ? [] : [miners])];
+      return all.length > 1 ? all : (all[0] ?? null);
     },
     // ADDENDUM-15 item 2 (2026-12-20): a bed's file is fetched when its bed is first wanted. Regression (the Mac's
     // browser check of the hosted b5251c643): the press that unlocks sound on the title made every bed's element, and
