@@ -7,7 +7,7 @@ import type { Move } from '../../types';
 import { Struck } from './Carried';
 import { Climbs, useCrew } from './Climb';
 import { Back, focusOf, personOf } from './Face';
-import { useDark } from './Fallen';
+import { robbedOf, useDark } from './Fallen';
 import { Glow, type Lit } from './glow';
 import { bakedHouse, fittings, houseLights } from './lamps';
 import { Sign } from './marks';
@@ -50,7 +50,7 @@ export function HouseLight({ s, seen, flame, on }: { s: Site; seen: Scp; flame: 
     const to = p > 0 ? preview?.change(`cells.${p - 1}.heat`)?.to : undefined;
     return typeof to === 'number' ? to : null;
   };
-  const dark = useDark(won === 'guards'), lit = houseLights(seen, { heat, flame, won, dark }); // `Glow` draws only what has changed
+  const dark = useDark(won === 'guards'), robbed = won === 'thieves' && board.you.side === 'guards' ? robbedOf(table.steps) : null, lit = houseLights(seen, { heat, flame, won, dark, robbed }); // `Glow` draws only what has changed
   return <Light make={(c) => new Glow(c, bakedHouse(s.phone), s.house, fittings(s))} lit={lit} s={s} on={on} awaited />;
 }
 

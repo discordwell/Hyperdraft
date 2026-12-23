@@ -7,7 +7,7 @@ import type { Fig } from './folk.js';
 import { lightsOf, poseOf } from './folk.js';
 import { OPENS, STANDS, comes, groundOf, rubble } from './giants';
 import type { Who } from '../../../types';
-import { BED_MS, COMING_MS } from '../board';
+import { BED_MS, COMING_MS, TOSS_MS } from '../board';
 import { makePainter, type Blob, type Glow, type Item, type Mark, type Mesh, type P3, type Painter } from './gl.js';
 import { extentOf, type Places } from './places';
 import { SKY, paintSky, type Sky } from './sky.js';
@@ -59,15 +59,17 @@ interface Live {
   force: number;
   dir: [number, number];
   /** Let go by the pointer here: from there it comes down to its place, or goes into its blow. */
-  let?: { at: P3; size: number; t: number; ms: number };
+  let?: { at: P3; size: number; t: number; ms: number; /** Thrown: so high over the straight way, turning over as it flies, and what it looks like until it is there. */ thrown?: { high: number; fig: Fig } };
   /** The last of its lives is gone, or its player's is: it falls and lies there. */
   down?: number;
   /** Its player has won: since when it jumps for joy. */
   cheers?: number;
   /** The match is over and it is who won it: since when it goes to the front of the land, and how it stands there. */
   front?: { at: P3; size: number; yaw: number; t: number };
-  /** Something has happened over there that concerns everybody: since when it turns to look. */
-  looks?: { at: P3; t: number };
+  /** Something is over there: since when it turns to look, from which way it stood, for how long. */
+  looks?: { at: P3; t: number; from: number; for: { turns: number; looks: number; back: number } };
+  /** Which way it has just been drawn. */
+  yaw?: number;
   /** Where it has just been drawn on its way to somebody it strikes. */
   goes?: P3;
   /** It is drawn elsewhere than where it stands (`onAway`). */
@@ -101,6 +103,9 @@ const CREEPS = 0.05;
 /** All look to where a Bed has broken: they turn, look, and turn back, ms. */
 const LOOKS_AT = { turns: 190, looks: 850, back: 300 };
 /** What is dug comes out of the ground so long after the pick is swung, one after another, is up, and is in the purse. */
+/** Whoever throws a torch turns to where it is to burn, and back. */
+const THROWS = { turns: 90, looks: 190, back: 220 };
+const LIGHTS = 130; // so long before it is there its light is asked for, which takes a moment to work out and comes slowly
 const DUG = { out: 130, apart: 45, up: 230, home: 270 };
 export const inPurse = (nth: number) => DUG.out + nth * DUG.apart + DUG.up + DUG.home;
 /** Damage as a force from 0 to 1. */
@@ -199,6 +204,7 @@ export class Stage {
   private skies: [Sky, Sky, number] = [SKY.day, SKY.day, 0];
   private litAt = 0;
   private lightKey = '';
+  private lightsAt: number | null = null; // a torch is in the air: until then the land is as dark as it was
   private asked: View[] = []; // whose light the worker still has to tell
   private lit: View | null = null; // whose light there is
   private next: { light: NonNullable<Told['light']>; view: View } | null = null; // and what comes after the land that is being painted
@@ -311,8 +317,9 @@ export class Stage {
   }
 
   /** How things stand now. What was there before goes where it stands now, comes or leaves. Told is who goes how. `out`: who has
-   * been held up as a card, over which point: it comes down out of that. `ms`: how long the board waits for who comes now. */
-  show(view: View, out: { id: string; x: number; y: number } | null = null, ms?: number): Map<string, Goes> {
+   * been held up as a card, over which point: it comes down out of that. `ms`: how long the board waits for who comes now. `throws`:
+   * who throws the torch there that comes now. */
+  show(view: View, out: { id: string; x: number; y: number } | null = null, ms?: number, throws?: string): Map<string, Goes> {
     const goes = new Map<string, Goes>();
     const before = this.view;
     const t = this.now();
@@ -329,6 +336,8 @@ export class Stage {
         this.live.set(a.id, { a, from: a.at, moved: 0, takes: SLIDE, by: GOES, born: t, hurt: 0, force: 0, dir: [0, 0] });
         goes.set(a.id, { after: takes * STANDS[a.comes], ms: 140, by: null });
         this.giant(this.live.get(a.id)!, t, takes);
+      } else if (throws && before && a.as === 'thing' && !a.fade && !calm() && (!was || was.gone) && this.live.has(throws)) {
+        goes.set(a.id, { after: this.toss(this.live.get(throws)!, a, t), ms: 140, by: null });
       } else if (!was || was.gone) {
         const card = out?.id === a.id && before && a.as !== 'monster' && this.places && !calm() ? this.overPage(a, out.x, out.y) : null;
         const after = card ? STEPS_OUT : COMES * LANDS;
@@ -360,9 +369,21 @@ export class Stage {
         else if (l.a.as === 'monster' && l.leaves !== 'up') this.burst(l.a.at, [...coloursOf(l.a.fig, 8), 0xe8e4f2, 0xcfc8e0, 0xb7aecb], 0.7);
       }
     }
-    this.lightUp();
+    if (this.lightsAt === null) this.lightUp();
     this.wake(1000);
     return goes;
+  }
+
+  /** Somebody throws a torch to where it is to burn, and turns to it; the next one straight from there. Told is how long it flies. */
+  private toss(by: Live, a: Actor, t: number): number {
+    const ms = TOSS_MS * tempoOf(this.pace), from = by.a.at, { size } = by.a;
+    const far = Math.hypot(a.at[0] - from[0], a.at[2] - from[2]);
+    by.act = { how: 'work', at: t, lasts: 210, hits: 110 };
+    by.looks = { at: a.at, t, from: by.yaw ?? by.a.yaw, for: THROWS };
+    this.live.set(a.id, { a, from: a.at, moved: 0, takes: SLIDE, by: GOES, born: -1e6, hurt: 0, force: 0, dir: [0, 0], let: { at: [from[0], from[1] + by.a.up + 0.75 * size, from[2] + 0.1], size: a.size * 0.75, t, ms, thrown: { high: 0.4 + far * 0.14, fig: a.id.startsWith('torch') ? thing('Torch') : a.fig } } });
+    this.lightsAt ??= t + ms - LIGHTS;
+    this.flashes.push({ at: [a.at[0], a.at[1] + 0.8, a.at[2] + 0.1], born: t + ms, lasts: 320, r: 1.1, col: [1, 0.62, 0.28], a: 0.9 });
+    return ms;
   }
 
   /** Over a point of the page, near the eye: where a figure hangs there, and how large it is. */
@@ -644,7 +665,7 @@ export class Stage {
       });
       this.dust(at, t, 1.2);
       this.hush = { from: performance.now() + flies, ms: ms - flies };
-      for (const l of this.live.values()) if (l.a.as !== 'thing' && l.a.fade !== 0.55 && !l.down) l.looks = { at, t: t + flies + 20 + hash(l.a.at[0], l.a.at[2], 7) * 130 };
+      for (const l of this.live.values()) if (l.a.as !== 'thing' && l.a.fade !== 0.55 && !l.down) l.looks = { at, t: t + flies + 20 + hash(l.a.at[0], l.a.at[2], 7) * 130, from: l.a.yaw, for: LOOKS_AT };
     }
     this.wake(1900);
   }
@@ -778,6 +799,7 @@ export class Stage {
     if (canvas.width !== wide || canvas.height !== high) { canvas.width = wide; canvas.height = high; }
     const gap = t - this.last;
     this.last = t;
+    if (this.lightsAt !== null && t >= this.lightsAt) { this.lightsAt = null; this.lightUp(); }
     this.backdrop(view, places);
     if (!land || !this.litAt) return 0;
     const { soft } = painter;
@@ -793,6 +815,7 @@ export class Stage {
     let stirred = this.bits.length + this.shots.length + this.flashes.length > 0;
     const torches = seen.lamps.map((l) => [...l]);
     const pools: Mark[] = []; // light on the ground
+    const flying: P3[] = []; // where a torch will burn that is still in the air
     const stays = calm();
     const quiet = soft || stays;
     const burns = Math.max(0, (sky.dark - 0.4) / 0.6); // eyes in the dark
@@ -801,6 +824,7 @@ export class Stage {
       const { a } = l;
       let at = this.where(l, t);
       let how = a.how;
+      let { fig } = a;
       let { size } = a;
       let yaw = a.yaw;
       let fade = a.fade ?? 1;
@@ -836,7 +860,17 @@ export class Stage {
       }
       if (l.let) {
         const k = (t - l.let.t) / l.let.ms;
-        if (k < 1) { at = mix(l.let.at, at, k * k); size = l.let.size + (size - l.let.size) * k; how = 'held'; }
+        if (k < 1 && l.let.thrown) { // it turns about its middle, and its flame goes round with it
+          at = mix(l.let.at, at, k);
+          size = l.let.size + (size - l.let.size) * k;
+          const { high, fig: torch } = l.let.thrown, side = (yaw * Math.PI) / 180, [sx, sz] = [Math.cos(side), -Math.sin(side)];
+          tip = (1 - k) * 360 * ((a.at[0] - l.let.at[0]) * sx + (a.at[2] - l.let.at[2]) * sz < 0 ? -1 : 1);
+          fig = torch;
+          const turned = (tip * Math.PI) / 180, half = 0.42 * size, [aside, up] = [-Math.sin(turned) * half, Math.cos(turned) * half];
+          at = [at[0] - aside * sx, at[1] + Math.sin(k * Math.PI) * high + half - up, at[2] - aside * sz];
+          stirs.glows.push({ at: [at[0] + aside * 2 * sx, at[1] + up * 2, at[2] + aside * 2 * sz + 0.05], r: 0.62, col: [1, 0.6, 0.25], a: 0.85 });
+          flying.push(a.at);
+        } else if (k < 1) { at = mix(l.let.at, at, k * k); size = l.let.size + (size - l.let.size) * k; how = 'held'; }
         else if (k < 1.7) press(squash, Math.sin(((k - 1) / 0.7) * Math.PI) * (0.08 + a.weight * 0.12));
         else l.let = undefined;
       }
@@ -904,13 +938,14 @@ export class Stage {
         }
       }
       if (l.looks) {
-        const k = t - l.looks.t, { turns, looks, back } = LOOKS_AT;
-        if (k > turns + looks + back || l.act) l.looks = undefined;
+        const { from, for: { turns, looks, back } } = l.looks, k = t - l.looks.t;
+        if (k > turns + looks + back || l.act?.to) l.looks = undefined;
         else if (k > 0) {
-          const faces = (Math.atan2(l.looks.at[0] - at[0], l.looks.at[2] - at[2]) * 180) / Math.PI;
-          yaw += (faces - yaw) * 0.88 * ease(Math.min(1, k / turns)) * (1 - ease(Math.max(0, (k - turns - looks) / back)));
+          const faces = yaw + ((Math.atan2(l.looks.at[0] - at[0], l.looks.at[2] - at[2]) * 180) / Math.PI - yaw) * 0.88;
+          yaw = k < turns + looks ? from + (faces - from) * ease(Math.min(1, k / turns)) : faces + (yaw - faces) * ease((k - turns - looks) / back);
         }
       }
+      l.yaw = yaw;
       const since = t - l.hurt;
       const swells = l.act?.blow === 'blast' && (t - l.act.at >= l.act.hits || Math.floor((t - l.act.at) / 60) % 2);
       const sore = 1 - Math.max(0, since - HOLD) / (a.as === 'thing' ? 70 : 240);
@@ -979,8 +1014,8 @@ export class Stage {
       const pose = { ...poseOf(a.fig, how, sways ? s + a.at[0] * 3 : 0) };
       if (float && pose.wingL && sways) this.beat(pose, s);
       if (tip) pose.root = { r: [pose.root?.r?.[0] ?? 0, pose.root?.r?.[1] ?? 0, tip], t: pose.root?.t };
-      const air = !!hand || ((!!l.let || !!l.act?.from) && at[1] - a.at[1] > 0.4); // near the eye still, on its way out of the hand
-      const drawn = a.fig.items([at[0], at[1] + up, at[2]], yaw, pose, { size, squash, tint: l.front ? undefined : a.tint, flash, fade: fade < 1 ? Math.max(0, fade) : undefined, lifted: air || !!goesOut, rim: a.as !== 'thing' });
+      const air = !!hand || (((!!l.let && !l.let.thrown) || !!l.act?.from) && at[1] - a.at[1] > 0.4); // near the eye still, on its way out of the hand
+      const drawn = fig.items([at[0], at[1] + up, at[2]], yaw, pose, { size, squash, tint: l.front ? undefined : a.tint, flash, fade: fade < 1 ? Math.max(0, fade) : undefined, lifted: air || !!goesOut, rim: a.as !== 'thing' });
       items.push(...drawn);
       const stares = Math.max(burns, roars);
       if (stares && a.as !== 'thing' && !l.down) for (const { vox, M } of drawn) for (const e of lightsOf(vox!)) {
@@ -1023,7 +1058,7 @@ export class Stage {
       if (k >= 0) stirs.glows.push({ at: f.at, r: f.r * (0.6 + 0.4 * k), col: f.col, a: f.a * (1 - k) });
     }
     // lamps, lit squares, and who waits in the dark
-    for (const [x, y, z] of view.lamps) still.glows.push({ at: [x, y, z], r: night ? 1.15 : 0.45, col: [1, 0.55, 0.2], a: night ? 0.5 : 0.32 });
+    for (const [x, y, z] of view.lamps) if (!flying.some((p) => Math.hypot(p[0] - x, p[2] - z) < 0.4)) still.glows.push({ at: [x, y, z], r: night ? 1.15 : 0.45, col: [1, 0.55, 0.2], a: night ? 0.5 : 0.32 });
     if (night) for (const { at, lane } of view.pools) {
       const { L } = places;
       pools.push({ kind: 4, at: [at[0], at[1] + 0.02, at[2]], ux: [(L.tile / U / 2) * 1.06, 0, 0], uy: [0, 0, (-L.W[lane] / U / 2) * 1.06], col: [1, 0.5, 0.18], a: soft ? 0.34 : 0.2 });

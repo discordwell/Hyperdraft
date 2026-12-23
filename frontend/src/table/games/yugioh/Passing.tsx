@@ -66,7 +66,7 @@ export class Passing extends Component<Own> {
     return from === 'hand' && base ? new DOMRect(base.left + left + (width - w) / 2, base.top + top + h / 2, w, h) : undefined;
   }
 
-  getSnapshotBeforeUpdate({ board: was, cast: before, beat: told }: Own): Seen {
+  getSnapshotBeforeUpdate({ board: was, cast: before, beat: told, step: last }: Own): Seen {
     const { board, landed, cast, beat, step } = this.props, now = beat as { what?: string; card?: string; who?: Side; from?: string } | null;
     if (now?.what === 'comes' && beat !== told && now.from !== 'hand' && !still()) { // it is held up out of its pile
       const rect = this.outOf(now.card!, now.who!, now.from!);
@@ -82,7 +82,8 @@ export class Passing extends Component<Own> {
     const held = swallowed(was, board), out = held && document.querySelector(`[data-thing="${CSS.escape(held.by)}"] .yg-top`)?.getBoundingClientRect();
     if (out?.width) landed.current = { id: held!.id, rect: new DOMRect(out.left + out.width * 0.4, out.top + out.height * 0.4, out.width * 0.2, out.height * 0.2) }; // it drops out of the eye
     comesOut.id = '';
-    for (const { id: who, side, from } of arrived(was, board, step?.beats ?? [])) {
+    const goesOn = !!step && !!last && (step === last || (step.n === last.n + 1 && step.kind !== 'undo')); // nobody comes who is only looked back at, or stands there again
+    for (const { id: who, side, from } of goesOn ? arrived(was, board, step.beats) : []) {
       const rect = this.outOf(who, side, from);
       if (great(board.cards[who])) Object.assign(comesOut, { id: who, rect });
       else if (rect && landed.current?.id !== who) landed.current = { id: who, rect };

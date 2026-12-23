@@ -188,6 +188,10 @@ const voices: Record<string, Voice> = {
     struck(s, { at: 0, f: s.vary(440, 0.07), ring: 0.09, peak: 0.8, modes: MODES.bar, dull: 0.7 });
     boot(s, 0.01, 0.4);
   }),
+  listens: v(900, -19, (s) => s.hall(0.7, 1500, -10, () => { // a hand on iron, and a drop falls below them
+    struck(s, { at: 0, f: s.vary(640, 0.08), peak: 0.3, ring: 0.09, dull: 0.5 });
+    bubble(s, s.between(0.3, 0.5), s.between(700, 1150), 0.5);
+  })),
   step: v(170, -13, (s) => boot(s, 0, 0.9)),
   tries: v(260, -11, (s) => { // it is shaken, and holds
     for (const [at, amp] of [[0, 1], [0.07, 0.6], [0.125, 0.8]]) {

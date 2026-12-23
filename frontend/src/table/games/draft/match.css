@@ -42,7 +42,7 @@
 [data-dress=car]:is([data-asked=target], [data-asked=choice], [data-asked=divide]):has([data-can=spot]) :is(.mx-unit, .mx-other, .mx-land):not([data-can=spot], [data-chosen]) { opacity: .62; transition: opacity 0s; }
 
 /* the piles and the hand across the table */
-[data-dress=car] .t-face.mx-back .t-face-in { border: 0; background: radial-gradient(circle at 50% 50%, #f6dcb4 0 13%, transparent 14%), repeating-radial-gradient(circle at 50% 50%, transparent 0 9%, rgb(241 201 160 / .55) 9.5% 11%, transparent 11.5% 19%), #8f1d38; box-shadow: inset 0 0 0 3cqw #8f1d38, inset 0 0 0 4.5cqw rgb(241 201 160 / .6); }
+.t-table[data-game=draft] .t-face.mx-back .t-face-in { border: 0; background: radial-gradient(circle at 50% 50%, #f6dcb4 0 13%, transparent 14%), repeating-radial-gradient(circle at 50% 50%, transparent 0 9%, rgb(241 201 160 / .55) 9.5% 11%, transparent 11.5% 19%), #8f1d38; box-shadow: inset 0 0 0 3cqw #8f1d38, inset 0 0 0 4.5cqw rgb(241 201 160 / .6); }
 [data-dress=car] .mx-far .mx-heaps { padding-bottom: calc(var(--sill) + 4px); } [data-dress=car] .mx-near .mx-heaps { padding-top: calc(var(--sill) + 6px); } [data-dress=car] .mx-heaps .t-pile { width: 6cqh; }
 [data-dress=car] .mx-heaps .t-pile-count { background: #fdf6e6; color: var(--mx-ink); box-shadow: 0 0 0 2px var(--mx-ink); border-radius: 7px; font: 700 15px/1.2 var(--t-font); }
 [data-dress=car] .mx-backs { top: -18px; right: 156px; } [data-dress=car] .mx-far:has(.mx-exile) .mx-backs { right: 222px; } /* between the last window and the piles */ [data-dress=car] .mx-backs > .mx-back { width: 44px; } [data-dress=car] .mx-backs > .mx-back:has([data-won]) { width: 74px; margin: 20px 0 0 2px; }
