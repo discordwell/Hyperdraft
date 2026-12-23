@@ -101,8 +101,8 @@ const flareAt = (since: number): number => (since < 0 || since >= FLARE.ms ? 0 :
 const DUST = 420;
 /** The dust one throws up as it comes down, and what it is of. */
 const THUD = 340, DUSTS = [I.stone, I.granite, I.slateLight] as const;
-/** The dust off each block as the last of a row lands: across so much of the way from one to the next, and so many of the picture's cells high. */
-const ROW_DUST = { wide: .9, high: 8 } as const;
+/** The dust off each block as the last of a row lands: across so much of the way from one to the next, from so many of the stage's cells down its cell, and so many high. */
+const ROW_DUST = { wide: .9, from: 6, high: 14 } as const;
 
 /**
  * A figure on its way round the ring: how far it is drawn from the page's place for it (`x`) and from where it set out
@@ -160,6 +160,8 @@ export class FightStage {
   private struckNo = 0;
   /** Who is thrown down, from when it meets the ground, and how long its plate takes to go with it. */
   private readonly down = new Map<string, { readonly t0: number; readonly ms: number }>();
+  /** When the last block of the row landed. */
+  private rowLands: number | null = null;
   private thuds: { readonly x: number; readonly y: number; readonly tall: number; readonly wide: number; readonly t0: number }[] = [];
   private reaches: { readonly from: number; readonly lands: number }[] = [];
   private scene: StageScene;
@@ -275,6 +277,7 @@ export class FightStage {
     this.flung = [];
     this.reaches = [];
     this.thuds = [];
+    this.rowLands = null;
     this.contacts = [];
     this.hurt = null;
     this.fallen = null;
@@ -311,7 +314,7 @@ export class FightStage {
       if (b.beat === "own" && own !== undefined) this.foes.takes(b.who, own.blow, t, own.ms ?? dur/own.held, b.n === undefined || own.home === true ? undefined : this.wayTo(b.who, b.n, own));
       if (b.beat === "attack") this.heaved = false;
       if (b.beat === "own" && b.move === KING_HEAVES) this.heaved = true;
-      if (b.beat === "own" && b.move === ROW_LANDS) this.rowDust(t);
+      if (b.beat === "own" && b.move === ROW_LANDS) this.rowLands = t;
       if (b.beat === "own" && b.move === FELLED) this.fells(b.who, t, FALLS.ms);
       if (b.beat === "own" && b.move === LAST_BLOW) endMusic();
       if (b.beat === "own" && b.move === FIGHT_WON) this.flares = t+(b.n ?? 0);
@@ -545,10 +548,14 @@ export class FightStage {
     });
   }
 
-  /** Dust jumps off every block of the course at `t`, over the foot of the stage. */
-  private rowDust(t: number) {
-    const spots = spotsOf(this.scene), wide = spots.length > 1 ? spots[1]!-spots[0]! : 0, tall = ROW_DUST.high/.16*unitOf(this.scene.rect);
-    for (const x of spots) this.thuds.push({ x, y: this.scene.rect.h, tall, wide: wide*ROW_DUST.wide, t0: t });
+  /** Whether dust is in the air over the blocks. */
+  dusty(): boolean { return this.rowLands !== null && this.level !== "off" && this.driver.time.now() < this.rowLands+THUD; }
+  /** Dust off every block of the course, on `stamp`, a picture over the row (theatre.tsx): the stage's own ends higher up. */
+  dust(stamp: Stamp) {
+    const spots = spotsOf(this.scene), { w, h } = this.scene.rect, unit = unitOf(this.scene.rect), t = this.driver.time.now();
+    if (this.rowLands === null || spots.length < 2) return;
+    const view: View = { stamp, w, h, floor: h, unit, k: 1, t }, wide = (spots[1]!-spots[0]!)*ROW_DUST.wide;
+    for (const x of spots) burst(view, (t-this.rowLands)/THUD, x, 14, x, rowOf(this.scene)+ROW_DUST.from*unit, wide, ROW_DUST.high*unit, DUSTS);
   }
 
   /** The blow that lands at `t` throws `who` off its feet, and it lies still `ms` after. */
@@ -613,7 +620,7 @@ export class FightStage {
   /** Whether anything on the stage moves, or may still. */
   moving(): boolean {
     const t = this.driver.time.now();
-    return (this.flares !== null && t < this.flares+FLARE.ms) || [...this.below.values()].some(t0 => t < t0+CLIMBS) || (this.fallen !== null && t < this.fallen.t+this.fallen.ms) || this.driver.director.moving(t) || this.actor.moving(t) || this.foes.moving() || this.boss.moving(t) || this.ring.size > 0 || this.sized.size > 0 || this.opens.size > 0 || [...this.lasts.values()].some(l => t < overAt(l)) || [...this.spilt, ...this.cold, ...this.running].some(o => t < o.t1) || this.flung.some(o => t < o.gone) || [...this.digging.values()].some(o => t < o.t1+DUST) || (this.hole !== null && t < this.hole.t0+BOARD_FALLS+LOOKS_OUT) || this.reaches.some(o => t < o.lands+ARM_BACK) || this.thuds.some(o => t < o.t0+THUD) || this.contacts.some(o => t < o.t0+CONTACT.ms) || (this.hurt !== null && t < this.hurt.t+this.hurt.ms) || [...this.rising.values()].some(r => t < r.t1);
+    return (this.flares !== null && t < this.flares+FLARE.ms) || [...this.below.values()].some(t0 => t < t0+CLIMBS) || (this.fallen !== null && t < this.fallen.t+this.fallen.ms) || this.driver.director.moving(t) || this.actor.moving(t) || this.foes.moving() || this.boss.moving(t) || this.ring.size > 0 || this.sized.size > 0 || this.opens.size > 0 || [...this.lasts.values()].some(l => t < overAt(l)) || [...this.spilt, ...this.cold, ...this.running].some(o => t < o.t1) || this.flung.some(o => t < o.gone) || [...this.digging.values()].some(o => t < o.t1+DUST) || (this.hole !== null && t < this.hole.t0+BOARD_FALLS+LOOKS_OUT) || this.reaches.some(o => t < o.lands+ARM_BACK) || this.thuds.some(o => t < o.t0+THUD) || this.dusty() || this.contacts.some(o => t < o.t0+CONTACT.ms) || (this.hurt !== null && t < this.hurt.t+this.hurt.ms) || [...this.rising.values()].some(r => t < r.t1);
   }
   /** How large a figure is drawn now, of the size the page has for it: it comes to a new one in a few steps. */
   private sizeOf(rig: Rig, now: number): number {
