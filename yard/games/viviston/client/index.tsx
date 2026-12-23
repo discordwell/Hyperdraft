@@ -175,7 +175,7 @@ export default defineGame<Shape>({
     fight: styled(FightPage),
     reward: styled(Reward),
     rest: null,
-    services: { aboard: styled((props) => (wanted ? <AskedPage {...props} /> : <AboardPage {...props} />)), further: styled(wanted ? AskFurther : FurtherPage), home: styled(wanted ? AskHome : HomePage), room: styled(wanted ? AskRoom : RoomPage), port: styled(wanted ? DockPage : PortPage), quiet: styled(wanted ? DriftPage : QuietPage), graveyard: styled((props) => (wanted && !isPhone(props.box) ? <FieldPage {...props} /> : <GraveyardPage {...props} />)), signal: styled(wanted ? CallPage : SignalPage), seam: styled((props) => (wanted && !isPhone(props.box) && props.model.obs?.act === 1 ? <CrossingPage {...props} /> : <SeamPage {...props} />)) },
+    services: { aboard: styled((props) => (wanted ? <AskedPage {...props} /> : <AboardPage {...props} />)), further: styled(wanted ? AskFurther : FurtherPage), home: styled(wanted ? AskHome : HomePage), room: styled(wanted ? AskRoom : RoomPage), port: styled(wanted ? DockPage : PortPage), quiet: styled(wanted ? DriftPage : QuietPage), graveyard: styled((props) => (wanted && !isPhone(props.box) ? <FieldPage {...props} /> : <GraveyardPage {...props} />)), signal: styled(wanted ? CallPage : SignalPage), seam: styled((props) => (wanted && !isPhone(props.box) ? <CrossingPage {...props} /> : <SeamPage {...props} />)) },
     ending: styled(EndPage),
     drawers: {},
     route,
