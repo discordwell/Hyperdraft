@@ -90,8 +90,8 @@ export const CHART = {
   harder: (n: number): string => `and their blows are ${n} larger`,
   /** Of a prison ship. Of the runs that fought one, the worst tenth lost 23 to 60 of 70 blood, by which one it was (players/run.ts). */
   hits: "It strikes hard, and can take half our blood.",
-  // Asked for by the lead, 2026-12-23: what a fight will about cost, in these words, and a plain line where she would mostly not come out of it.
-  costs: (cost: Cost): string => (cost === "dies" ? "She would most likely die there." : cost === 0 ? "Hardly any blood." : `About ${cost} blood.`),
+  // Asked for by the lead, 2026-12-23: what a fight will about cost, in these words, and a plain line where it may kill her.
+  costs: (cost: Cost): string => (cost === "dies" ? "This fight may kill her." : cost === 0 ? "Hardly any blood." : `About ${cost} blood.`),
   // Asked for by the lead, 2026-12-22: what a day in the drift gives, and at the last ship its hull and what the city fires.
   /** `lacks`: what she could still take when she gets there. */
   heals: (n: number, lacks: number): string => (lacks <= 0 ? `A day there gives ${n} blood. We lack none.` : lacks < n ? `A day there gives ${n} blood. We lack ${lacks}.` : `A day there gives ${n} blood.`),

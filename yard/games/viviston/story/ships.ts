@@ -249,7 +249,7 @@ export const HARD = {
     parts: ["bootScraper", "stillTicking", "somebodysAnchor"],
   },
   weDontDoThatHere: {
-    name: "Edict", act: 3, prisoner: "esperanza",
+    name: "Edict", act: 3, prisoner: "bernadette",
     looks: "A gate house with one enormous square stamp hanging in the gate.",
     does: "Forbids one act each turn, in this order: throwing, taking hold of it, squeezing it.",
     asks: "What can you do when you can't do that?",
@@ -260,7 +260,7 @@ export const HARD = {
 /** One at the end of each act. `half` is what changes when it's half gone. */
 export const BOSSES = {
   usualChannels: {
-    name: "The Harrow", act: 1, frees: "bernadette",
+    name: "The Harrow", act: 1, frees: "esperanza",
     looks: "Two kilometres long, with a ram forged out of the bows of forty others.",
     does: "Can't be caught before the third turn. Until it is, our first act each turn happens next turn, unless it's a hit. Every second turn a Runner comes.",
     half: "Our first two acts happen next turn.",
