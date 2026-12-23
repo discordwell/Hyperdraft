@@ -109,7 +109,7 @@
     "patrol": {"name": "Standing Patrol", "text": "Fighters are out when a fight begins. Every flight of yours has 1 more fuel.", "brief": "Fighters are out as a fight begins. Flights have 1 more fuel.", "his": "His Fighters are out as the match begins. His flights have 1 more fuel."},
     "escort": {"name": "Standing Escort", "text": "A Corvette is out beside her when a fight begins.", "brief": "A Corvette is out when a fight begins.", "his": "A Corvette of his is out when the match begins."},
     "rail": {"name": "Deck Guard", "text": "Every small foe right beside her takes 1 a turn. Nobody can hold a bay of hers shut.", "brief": "Small foes beside her take 1 a turn. No bay is held shut.", "his": "Small ships of yours beside him take 1 a turn. No bay of his is held shut."},
-    "bowTugs": {"name": "Bow Thrusters", "text": "Once a fight, for all three orders, she swings this turn and not the next.", "brief": "Once a fight she swings this turn, for all three orders.", "his": "Once in the match he swings this turn, for all three orders."},
+    "bowTugs": {"name": "Bow Thrusters", "text": "Once a fight, for one order, she swings this turn and not the next.", "brief": "Once a fight she swings this turn, for one order.", "his": "Once in the match he swings this turn, for one order."},
     "telegraph": {"name": "Throttle", "text": "An order, answered at once: she goes one space more or less, from 1 to 4.", "brief": "For an order she goes one space more or less, at once.", "his": "For an order he goes one space more or less, at once."}
   },
   "foes": {

@@ -244,9 +244,9 @@ export function lay(s, i, b, at) {
 /** The wheel answers one turn later, near the mass at once. Not while she goes full ahead. */
 export const canWheel = (s) => !s.helm && !s.stuck && !s.over && s.orders > 0
 export function wheel(s, by) { if (!canWheel(s)) return false; if (quick(s, by)) { s.helm = { by, in: 1 }; s.orders--; settle(s); say({ t: 'order', is: 'begins', what: 'wheel', by, in: 1, now: true }); return true } s.helm = { by, in: s.delay }; s.orders--; if (!voice) say({ t: 'order', is: 'given', what: 'wheel', by, in: s.helm.in }); return true } // his is sealed
-/** The wheel answers this turn, once a fight, for all her orders. They see the Tugs pull, and choose again where to go. */
-export const canPull = (s) => has(s, 'bowTugs') && !s.tugged && !s.helm && !s.dash && !s.over && s.orders >= s.crew
-export function pull(s, by) { if (!canPull(s)) return false; s.helm = { by, in: 1 }; s.tugged = 1; s.orders = 0; settle(s); say({ t: 'order', is: 'begins', what: 'wheel', by, in: 1, tugs: 1, now: true }); return true }
+/** The wheel answers this turn, once a fight. They see the Tugs pull, and choose again where to go. */
+export const canPull = (s) => has(s, 'bowTugs') && !s.tugged && !s.helm && !s.dash && !s.over && s.orders >= PARTS.bowTugs.cost
+export function pull(s, by) { if (!canPull(s)) return false; s.helm = { by, in: 1 }; s.tugged = 1; s.orders -= PARTS.bowTugs.cost; settle(s); say({ t: 'order', is: 'begins', what: 'wheel', by, in: 1, tugs: 1, now: true }); return true }
 export const canRing = (s, by) => has(s, 'telegraph') && !s.rung && !s.over && s.orders > 0 && s.speed + by >= PARTS.telegraph.slow && s.speed + by <= PARTS.telegraph.fast
 /** From this turn on she goes one space more or less. They hear it, and choose again where to go. */
 export function ring(s, by) { if (!canRing(s, by)) return false; s.speed += by; s.rung = 1; s.orders--; settle(s); say({ t: 'order', is: 'begins', what: 'speed', by, in: 1, now: true }); return true }
