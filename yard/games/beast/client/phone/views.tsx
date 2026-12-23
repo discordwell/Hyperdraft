@@ -25,14 +25,16 @@ import { behindCount } from "../behind.ts";
 import type { Dress } from "../dress.tsx";
 import { placeOf, route as dressRoute } from "../dress.tsx";
 import { raisedOf } from "../raised.tsx";
-import { PILE_TIPS, PRIZE_LINE, pileTip, RESTED_CHIP } from "../fight.tsx";
+import { MAP_LINE, PILE_TIPS, PRIZE_LINE, pileTip, RESTED_CHIP } from "../fight.tsx";
+import { PhoneFinder } from "../finder.tsx";
+import { LOOK } from "../look.ts";
 import { Machine, machineInside } from "../machine.tsx";
 import { RestRoom } from "../rest-room.tsx";
 import { Storeroom } from "../storeroom.tsx";
 import type { Tray } from "../trays.tsx";
 import { MiniThing, SHORT, TrophyFace, lampOver, thingName, trayCards, trayName } from "../trays.tsx";
 import { gameAt, ruthHeld } from "../acts.ts";
-import { BagInButton, BagLine, DeckItem, bagMatters, bagWords, planNote } from "../bag.tsx";
+import { BagInButton, BagLine, DeckItem, bagMatters, bagWords, deckSays, planNote } from "../bag.tsx";
 import { NEXT_PHONE, ON_PICTURE, phoneFrame } from "../end-screen.tsx";
 import { wonModel } from "../room-behind.tsx";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, DoorsNote, LOCKED_UP, PlanAcross, PlanKey, blockFit, cellTip, layerOf, moreCells } from "../grid.tsx";
@@ -101,6 +103,31 @@ function PhoneBarOf(props: Dressed & { readonly o: BeastObs }) {
   const mine = useDeckNow(m, o);
   const hp = m.view?.hp ?? o.run.hp;
   const folds = phoneBar(props.box.size, barNeedsOf(o, props.dress?.middle !== undefined)).folds;
+  if (LOOK !== null)
+    return (
+      <>
+        <PhoneStyle />
+        <PhoneFinder
+          size={props.box.size}
+          live={false}
+          channel={props.dress === null ? null : (phoneDress(props.dress, o, true).items[0] ?? null)}
+          variant={o.run.tuning?.name ?? null}
+          plate={{ figure: HERO, hp, maxHp: o.run.maxHp, block: 0, owner: "hero", statuses: [], intent: null, tip: "At 0 the run is over." }}
+          money={{ gold, tip: { title: `${o.run.gold} prize money`, line: PRIZE_LINE } }}
+          deck={{ ...deckSays(mine), open: () => props.send({ kind: "drawer", open: "deck" }) }}
+          held={
+            <>
+              <PhoneHeld o={o} />
+              <BehindItem o={o} />
+              <OwedItem o={o} />
+              <AheadItem o={o} />
+            </>
+          }
+          more={<CellsItem block={o.block ?? []} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />}
+          map={o.run.map === undefined ? null : { tip: { title: "The map", line: MAP_LINE }, here: route(props.model).view === "run", open: () => props.send({ kind: "drawer", open: "map" }) }}
+        />
+      </>
+    );
   return (
     <>
       <PhoneStyle />
@@ -254,7 +281,7 @@ function FaceTap(props: { readonly card: CardFaceView; readonly uid: number; rea
     <UiButton control={`face-${props.uid}`} label={props.label} tip={tip} attrs={{ "data-card-uid": String(props.uid), "data-card-zone": props.zone }} onClick={props.open} style={{ ...box(props.r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", ...(props.faded === true ? { opacity: 0.5, filter: "grayscale(0.5)" } : {}) }}>
       {/* The face is the tap's whole: its words' marks are read on its sheet, so none of them takes the tap here. */}
       <span style={{ display: "block", pointerEvents: "none" }}>
-        <Card face={face} w={props.r.w} h={props.r.h} zone={props.zone} kindWord={false} tips={false} />
+        <Card face={face} w={props.r.w} h={props.r.h} zone={props.zone} tips={false} />
       </span>
     </UiButton>
   );
@@ -317,7 +344,7 @@ export function PhoneRun(props: Dressed) {
   return (
     <PhonePage {...props} region={heal === null ? "run" : "rest"}>
       <div aria-hidden="true" style={{ position: "absolute", left: 0, top: PHONE.bar, width: size.w, height: size.h - PHONE.bar, isolation: "isolate", pointerEvents: "none" }}>
-        <Wall model={props.model} w={size.w} h={size.h - PHONE.bar} radius={0} />
+        <Wall model={props.model} w={size.w} h={LOOK === null ? size.h - PHONE.bar : size.h} radius={0} {...(LOOK === null ? {} : { over: { x: 0, y: PHONE.bar } })} />
       </div>
       {heal !== null && rectOf(l, "rested") !== null && (
         <span role="img" aria-label={`Healed ${heal}`} className="display" style={{ ...box(rectOf(l, "rested")!), ...RESTED_CHIP, boxSizing: "border-box", justifyContent: "center", gap: 6, fontSize: 20 }}>

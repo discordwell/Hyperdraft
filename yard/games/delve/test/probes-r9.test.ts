@@ -84,12 +84,12 @@ describe("R1: the strong player lays a card that lifts the cards to its right be
     expect(row.slice(0, 2)).toEqual(["wall@0", "fold@1"]);
     const now = strongRow(pack, state);
     expect(blockOf(now, "fold")).toBeLessThan(blockOf(now, "wall"));
-  }, 120_000);
+  });
 
   it("break: the search that grows by insertion alone, caught by the wall laid before the Fold again", () => {
     const now = strongRow(withCourse(insertOnly, pack, pack.rules.mechanics.risk), saved("r9-fold-first").state);
     expect(blockOf(now, "wall")).toBeLessThan(blockOf(now, "fold"));
-  }, 120_000);
+  });
 
   // The cairn road with Read the Grain given after fight 2, Hard, dev seed 1000003, the Great Tor: "Cairn, wall, Grain,
   // Pick". Laid before the wall, Read the Grain builds it a tier up, with more health.
@@ -98,7 +98,7 @@ describe("R1: the strong player lays a card that lifts the cards to its right be
     expect(row).toEqual(["cairn@0", "wall@1", "grain@2", "pick@3"]);
     const now = strongRow(pack, state);
     expect(blockOf(now, "grain")).toBeLessThan(blockOf(now, "wall"));
-  }, 120_000);
+  });
 
   // Since 2026-12-22 Read the Grain gives the first card to its right nothing, so that row alone no longer tells the
   // leaf's term from none: the term is read on the wall it builds.

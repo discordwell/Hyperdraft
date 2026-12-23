@@ -158,14 +158,6 @@ export const words: GameWords = {
     dare: "A bet on your next door, and its card is used up. The next door that shuts judges it, held or not, and a burst before it loses it. Won, it pays the prize money it names. Lost, it takes the health it names at the start of your next turn.",
     forfeit: "What a lost dare costs you: health, taken at the start of your next turn.",
   },
-  // What each kind of card means, by the word its face shows (table.tsx KIND_WORD): its kind tag's tooltip (LN160, ask
-  // T7-kind-tip; the first-timer, T7 r1 p1: the tag's tooltip said the card's name again). Each true of every card that
-  // wears it: a scare names one thing and a skill names none (test/words.test.tsx; test/tips.test.tsx reads every tag).
-  kinds: {
-    scare: "You pick one loose thing for it.",
-    skill: "It needs no pick: it works on the cage, on you, on your cards or on the whole room.",
-    junk: "It takes a place in your hand and can't be played.",
-  },
   // What the game takes from elsewhere (credits.ts; LN230, LN356): the shell's credits page, reached from the title and
   // the settings.
   credits: CREDITS,

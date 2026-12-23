@@ -30,6 +30,10 @@ import { CARD, SMALL, SMALL_LAYOUT, SmallCard } from "./views.tsx";
 const UP = 8, PRESSED = 3;
 const COMES_UP = { up: 220, down: 160, press: 60 } as const;
 
+/** The price tag of a ware the pointer comes to swings a little by its point and hangs still again (2026-12-23, as asked: "hanging wares that swing a little when one points at them"). */
+const TAG = { ms: 900, name: "delve-tag-swings" } as const;
+const SWINGS = `@keyframes ${TAG.name}{${[[0, 0], [16, 5], [38, -4], [60, 2.5], [80, -1], [100, 0]].map(([at, by]) => `${at}%{rotate:${by}deg}`).join("")}}`;
+
 /** On what comes up of a ware's button: the thing, and not its price, which stands on the shelf's board. `over`: a card held is over it. */
 export const comesUp = (over = false) => ({ "data-comes-up": over ? "over" : "" });
 
@@ -47,7 +51,8 @@ export function WaresComeUp() {
         // The ring the shell draws round a button the pointer is on would stay on the shelf as its ware comes up out of it: the rise says the same.
         `@media(hover:hover){${stands(thing(":hover"), ...rises)}button:enabled:hover:not(:focus-visible):has(>[data-comes-up]){outline:none}}` +
         stands(`${thing(":focus-visible")},button>[data-comes-up=over]`, ...rises) +
-        stands(thing(":active"), PRESSED, COMES_UP.press * pace, "ease-out")}
+        stands(thing(":active"), PRESSED, COMES_UP.press * pace, "ease-out") +
+        `${SWINGS}@media(hover:hover){:is([data-trade],[data-ware],[data-keepsake-ware]):hover [data-price-tag]{animation:${TAG.name} ${TAG.ms * pace}ms ease-in-out;transform-origin:0 50%}}`}
     </style>
   );
 }

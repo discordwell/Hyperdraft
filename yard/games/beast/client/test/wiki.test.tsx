@@ -534,7 +534,7 @@ describe("the first fight's guide", () => {
       piles.hand = whole.slice(0, n);
       for (const [size, form] of [[{ w: 1728, h: 934 }, undefined], [{ w: 712, h: 300 }, "phone"]] as const) {
         const said = /data-free-cards="[^>]*>(.*?)FREE/.exec(page(s, size, form))?.[1]?.replace(/<[^>]*>/g, "") ?? null;
-        expect(said, `${size.w}x${size.h} with ${n}`).toBe(n === 0 ? null : n === 1 ? "1 CARD " : "5 CARDS ");
+        expect(said, `${size.w}x${size.h} with ${n}`).toBe(n === 0 ? null : n === 1 ? "1 " : "ALL 5 ");
       }
     }
   });

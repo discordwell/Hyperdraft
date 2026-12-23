@@ -40,6 +40,7 @@ import { ART, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { DEEP_CELLS } from "./skin/brush.ts";
 import { BAR_H } from "./table.tsx";
+import { LOOK, wholePicture } from "./look.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 
 /** A line as a caption draws it (the shell's `Captions`): who says it (null: the line above's), and the line. */
@@ -107,12 +108,13 @@ export const DRESSED_BAR = BAR_H + PROGRESS_H;
  * of the page round its other three sides. A window round the picture, never a viewfinder over it (packet, section 2).
  */
 export const windowIn = (box: DesignBox): Rect => {
+  if (LOOK !== null) return wholePicture(box);
   // A phone has no page round its video: the window is the whole page under the bar (the kit's stage 2, 2026-12-19).
   if (box.form === "phone") return { x: 0, y: PHONE.bar, w: box.size.w, h: box.size.h - PHONE.bar };
   const y = DRESSED_BAR + Math.round(INSET * 0.6);
   return { x: INSET, y, w: box.size.w - 2 * INSET, h: box.size.h - y - INSET };
 };
-const frame: Frame = { window: windowIn, radius: RADIUS };
+const frame: Frame = { window: windowIn, radius: LOOK === null ? RADIUS : 0 };
 
 // ---- the bar's dress ----------------------------------------------------------------------------------------------------
 
