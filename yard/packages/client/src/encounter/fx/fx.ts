@@ -26,7 +26,7 @@ import { runEventCue, runMarkCue } from "../../shared/timeline/cue.ts";
 import { encounterCues, encounterMarkCues } from "../cues.ts";
 import type { FxRequest } from "../cues.ts";
 import { stepsOf } from "../beats.ts";
-import { BOSS, BREATH, CLOSED_AT, COIN, FILE, QUIET, STAMP, SYMBOL_FLIGHT, SYMBOL_PRESS, coinsOf, homecomings } from "../../shared/timeline/durations.ts";
+import { BOSS, BREATH, CLOSED_AT, COIN, FILE, HAND_OUT_EVERY, QUIET, STAMP, SYMBOL_FLIGHT, SYMBOL_PRESS, coinsOf, homecomings } from "../../shared/timeline/durations.ts";
 import { StageClock } from "../../stage/clock.ts";
 import { lossSize } from "../../shared/theme/weight.ts";
 import { stageReach } from "../../stage/reach.ts";
@@ -37,6 +37,9 @@ const IN_HAND = 0.33;
 
 type Size = { readonly w: number; readonly h: number };
 
+/** A pile whose count waits for what flies to it. */
+export type Pile = "draw" | "discard";
+
 export type Point = { readonly x: number; readonly y: number };
 
 /** A pose of a flying thing at one moment of the replay. */
@@ -44,7 +47,7 @@ export type Key = { readonly t: number; readonly r: Rect; readonly rot?: number 
 
 export type Item =
   /** `size`: the size its face is printed at, which `keys` scale. */
-  | { readonly kind: "card"; readonly id: string; readonly uid: CardUid; readonly face: CardFaceView | null; readonly size: Size; readonly keys: Key[]; until: number; burn?: { readonly from: number; readonly to: number }; mini: boolean; /** It ends in Augie's hand, wherever that has gone. */ readonly toHand?: true }
+  | { readonly kind: "card"; readonly id: string; readonly uid: CardUid; readonly face: CardFaceView | null; readonly size: Size; readonly keys: Key[]; until: number; burn?: { readonly from: number; readonly to: number }; mini: boolean; /** It ends in Augie's hand, wherever that has gone. */ readonly toHand?: true; /** The pile it lands on, as `cards` of it. */ pile?: Pile; readonly cards?: number; /** Its back is up. */ readonly back?: true; /** It goes with the rest of a hand that is gathered, from when. */ readonly gathered?: number }
   /** A symbol: it peels off its card (`keys`), waits in its row, and flies (`flight`) into its ring at `lands`. */
   | { readonly kind: "token"; readonly id: string; readonly sym: CardSymbol; readonly keys: Key[]; until: number; step: StepKey | null; lands: number; lost: boolean; flight: Flight | null; /** Which of its row it is. */ readonly nth: number; /** It does not stir as it waits. */ readonly still: boolean }
   | { readonly kind: "stamp"; readonly id: string; readonly text: string; readonly at: Rect; readonly from: number; readonly until: number; readonly size: "sm" | "lg" }
@@ -57,6 +60,9 @@ export type Item =
 
 /** How the number of a loss moves: up from the chest over `up`, there for `stays`, and gone in `goes`, ms at Normal. */
 export const LOSS = { rise: 40, up: 160, stays: 420, goes: 120 } as const;
+
+/** The discard pile coming back: this many backs at most, `apart` and each `fly` on its way, ms at Normal. */
+const SQUARED = { most: 6, apart: 20, fly: 160 } as const;
 
 /** How a fight ends: the case is closed, or he goes down in it. */
 export type Ending = "won" | "lost";
@@ -139,11 +145,11 @@ export function tokenAt(it: Extract<Item, { readonly kind: "token" }>, t: number
   return { t, r: around({ x: at(f.from.x, f.by.x, on.x), y: at(f.from.y, f.by.y, on.y) }, size, size) };
 }
 
-function center(r: Rect): Point {
+export function center(r: Rect): Point {
   return { x: r.x + r.w / 2, y: r.y + r.h / 2 };
 }
 
-function around(p: Point, w: number, h: number): Rect {
+export function around(p: Point, w: number, h: number): Rect {
   return { x: p.x - w / 2, y: p.y - h / 2, w, h };
 }
 
@@ -193,8 +199,6 @@ function poolMinus(a: Pool, b: Pool): CardSymbol[] {
 export type Seen = {
   /** Temporary cards from `cardGained` (request K6 covers a reload). */
   readonly temporary: Set<CardUid>;
-  /** Pairs from `paired` events, as "low-high" uid keys, for the ties between hand cards. */
-  readonly pairs: Set<string>;
   /** Steps a Rewrite replaced. */
   readonly rewritten: Set<StepKey>;
 };
@@ -223,7 +227,7 @@ export class EncounterFx {
   readonly spending = new Set<CardUid>();
   /** The cards played and in Augie's hand, by uid. */
   private readonly resolving = new Set<CardUid>();
-  readonly seen: Seen = { temporary: new Set(), pairs: new Set(), rewritten: new Set() };
+  readonly seen: Seen = { temporary: new Set(), rewritten: new Set() };
   private readonly listeners = new Set<() => void>();
   /** The newest encounter observation, for names, step texts and faces. */
   private enc: EncounterView | null = null;
@@ -286,6 +290,14 @@ export class EncounterFx {
     return this.items;
   }
 
+  /** How many cards are on their way to `pile`: it counts each as it lands. */
+  coming(pile: Pile): number {
+    const t = this.now();
+    let n = 0;
+    for (const it of this.items) if (it.kind === "card" && it.pile === pile && it.until > t) n += it.cards ?? 1;
+    return n;
+  }
+
   arrival(uid: CardUid): Arrival | null {
     const a = this.arrivals.get(uid);
     return a === undefined || this.now() >= a.t1 ? null : a;
@@ -309,6 +321,11 @@ export class EncounterFx {
       if (cue.event.e === "stepFilled" && cue.event.optional) fills = true;
     }
     return { symbols, fills };
+  }
+
+  /** Whether this replay has still to tell that the top of the deck is turned up: until then its panel stays shut. */
+  scryAhead(): boolean {
+    return this.store.timeline.pending().some(({ cue }) => cue.t === "event" && cue.event.e === "cardMoved" && cue.event.to === "revealed");
   }
 
   /** What has become of the intent of foe `uid` in this replay; null while it only stands over him. */
@@ -513,18 +530,9 @@ export class EncounterFx {
   /** Facts kept for the faces, whatever the speed. */
   private remember(e: GameEvent): void {
     if (e.e === "encounterStarted") {
-      this.seen.pairs.clear();
       this.seen.rewritten.clear();
     } else if (e.e === "cardGained" && e.lifetime === "encounter") this.seen.temporary.add(e.card);
-    else if (e.e === "paired") {
-      const [a, b] = [...e.cards].sort((x, y) => x - y);
-      if (a !== undefined && b !== undefined) this.seen.pairs.add(`${a}-${b}`);
-      for (let i = 0; i + 1 < e.cards.length; i++) {
-        const x = e.cards[i]!;
-        const y = e.cards[i + 1]!;
-        this.seen.pairs.add(`${Math.min(x, y)}-${Math.max(x, y)}`);
-      }
-    } else if (e.e === "rewritten") this.seen.rewritten.add(e.step);
+    else if (e.e === "rewritten") this.seen.rewritten.add(e.step);
     else if (e.e === "held") {
       // What went in (held now) or came out (placed as a beat opens): the difference between the tray and its new state.
       const [more, less] = e.added > 0 ? [{ symbols: e.symbols, wilds: e.wilds }, this.tray] : [this.tray, { symbols: e.symbols, wilds: e.wilds }];
@@ -557,7 +565,37 @@ export class EncounterFx {
         const target = burns ? { ...here, y: here.y - here.h } : (this.locate(req.to === "habits" ? "[data-region=in-play]" : `[data-pile="${req.to}"]`) ?? this.locate("[data-pile=discard]"));
         if (target === null) return;
         const small = burns ? 1.4 : 0.8;
-        this.items.push({ kind: "card", id: this.id("leave"), uid: req.uid, face: this.faceOf(req.uid), size: this.size, keys: [{ t: t0, r: here }, { t: t0 + dur, r: around(center(target), here.w * small, here.h * small) }], until: t0 + dur, mini: false, ...(burns ? { burn: { from: t0, to: t0 + dur } } : {}) });
+        this.items.push({ kind: "card", id: this.id("leave"), uid: req.uid, face: this.faceOf(req.uid), size: this.size, keys: [{ t: t0, r: here }, { t: t0 + dur, r: around(center(target), here.w * small, here.h * small) }], until: t0 + dur, mini: false, ...(req.to === "discard" ? { pile: "discard" as const } : {}), ...(burns ? { burn: { from: t0, to: t0 + dur } } : {}) });
+        return;
+      }
+      case "gathered": {
+        const from = req.off === "hand" ? (this.locate(`[data-hand-uid="${req.uid}"] > .enc-lift`) ?? this.locate(`[data-hand-uid="${req.uid}"]`)) : (this.locate(`[data-scry-card="${req.uid}"] [data-tip-acts]`) ?? this.locate(`[data-scry-out="${req.uid}"]`));
+        if (from === null || this.still) return;
+        const burns = req.to === "exhausted";
+        // What you know the top of the deck to be lies in the window once it is drawn there; until then on the deck.
+        const pile = burns ? { ...from, y: from.y - from.h * 0.3 } : ((req.to === "window" ? this.locate("[data-region=window]") : null) ?? this.locate(`[data-pile="${req.to === "discard" ? "discard" : "draw"}"]`));
+        if (pile === null) return;
+        const small = burns ? 1 : 0.3;
+        this.items.push({ kind: "card", id: this.id("gathered"), uid: req.uid, face: this.faceOf(req.uid), size: this.size, keys: [{ t: t0, r: from }, { t: t0, r: from }, { t: t0 + dur, r: around(center(pile), from.w * small, from.h * small) }], until: t0 + dur, mini: false, gathered: t0, ...(req.to === "discard" ? { pile: "discard" as const } : {}), ...(burns ? { burn: { from: t0, to: t0 + dur } } : {}) });
+        // The one furthest right goes first, over those that still lie there; each waits in its place for its turn.
+        const row = this.items.flatMap((it) => (it.kind === "card" && it.gathered === t0 ? [it] : [])).sort((a, b) => b.keys[0]!.r.x - a.keys[0]!.r.x);
+        row.forEach((it, i) => {
+          const goes = t0 + HAND_OUT_EVERY * i;
+          it.keys.splice(1, 2, { ...it.keys[1]!, t: goes }, { ...it.keys[2]!, t: goes + dur });
+          it.until = goes + dur;
+          if (it.burn !== undefined) it.burn = { from: goes, to: goes + dur };
+        });
+        return;
+      }
+      case "squared": {
+        const [from, to] = [this.locate("[data-pile=discard]"), this.locate("[data-pile=draw]")];
+        if (from === null || to === null || this.still) return;
+        const backs = Math.min(SQUARED.most, req.n);
+        const w = from.w * 1.3;
+        for (let k = 0; k < backs; k++) {
+          const goes = t0 + SQUARED.apart * k;
+          this.items.push({ kind: "card", id: this.id("squared"), uid: -1 as CardUid, face: null, back: true, size: this.size, keys: [{ t: goes, r: around(center(from), w, w * 1.4), rot: -13 }, { t: goes + SQUARED.fly, r: around(center(to), w, w * 1.4), rot: -90 }], until: goes + SQUARED.fly, mini: false, pile: "draw", cards: Math.floor((req.n * (k + 1)) / backs) - Math.floor((req.n * k) / backs) });
+        }
         return;
       }
       case "draw": {
@@ -609,6 +647,7 @@ export class EncounterFx {
         }
         it.keys.push({ t: t0, r: here }, { t: t0 + dur, r: around(center(pile), here.w * 0.3, here.h * 0.3) });
         it.until = t0 + dur;
+        it.pile = "discard";
         return;
       }
       case "wilds": {
@@ -748,12 +787,23 @@ export class EncounterFx {
         return;
       }
       case "light": {
-        const at = req.on.reduce<Rect | null>((found, sel) => found ?? this.locate(sel), null);
-        if (at === null) return;
-        this.items.push({ kind: "light", id: this.id("light"), at, from: t0, until: t0 + Math.max(dur, 420) });
+        this.light(req.on, t0, Math.max(dur, 420));
         return;
       }
     }
+  }
+
+  /** Light on the first of these the page draws. */
+  private light(on: readonly string[], from: number, lasts: number): void {
+    const at = on.reduce<Rect | null>((found, sel) => found ?? this.locate(sel), null);
+    if (at !== null) this.items.push({ kind: "light", id: this.id("light"), at, from, until: from + lasts });
+  }
+
+  /** Several things light at once, now: what belongs together is seen to. */
+  lightTogether(things: readonly (readonly string[])[], lasts: number): void {
+    for (const on of things) this.light(on, this.now(), lasts);
+    this.loop();
+    this.bump();
   }
 
   /** How long from now `t` is, on the player's own clock. */

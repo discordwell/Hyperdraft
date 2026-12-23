@@ -14,7 +14,7 @@ export function cardLine(f: CardFaceView): string {
   if (f.type === "junk") return "Junk. You can't play it or spend it.";
   const kind = f.type[0]!.toUpperCase() + f.type.slice(1);
   const what = f.rarity === "uncommon" ? `An uncommon ${kind}.` : f.rarity === "rare" ? `A rare ${kind}.` : `${/^[AEIOU]/.test(kind) ? "An" : "A"} ${kind}.`;
-  const play = f.cost === null ? "" : f.cost === 0 ? "Free to play" : `${f.cost} ${f.paysGold === true ? "gold" : "energy"} to play it`;
+  const play = f.cost === null ? "" : f.cost === 0 ? "Free to play" : `${f.paysGold === true ? `$${f.cost}` : `${f.cost} energy`} to play it`;
   const spend = f.symbols.length === 0 ? "" : `spend it for ${and(f.symbols.map((s) => SYMBOLS[s].name))}`;
   const ways = [play, spend].filter((x) => x !== "").join(", or ");
   return ways === "" ? what : `${what} ${ways[0]!.toUpperCase()}${ways.slice(1)}.`;

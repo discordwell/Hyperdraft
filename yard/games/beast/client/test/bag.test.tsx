@@ -97,10 +97,12 @@ describe.each(["desk", "phone"] as const)("the bag on a %s", (size) => {
   });
 
   it("stands beside the cards won and the cards for sale, and in the deck's count", () => {
-    // Beside the cards won it says the step a card takes; at the shop, how it stands, till a tray is pointed at.
-    for (const [s, under25, past25] of [[at.later!, "22 → 23 of 25 free", "Doorman's hits +3 → +4"], [at.shop!, "22 of 25 free", "Doorman's hits +3"]] as const) {
+    // Beside the cards won it says the step a card takes, once that makes his hits harder (the bar's count says the rest,
+    // and the page has no word it can be read without: end-screen.tsx); at the shop, how it stands, till a tray is pointed at.
+    for (const [s, under25, past25] of [[at.later!, null, "Doorman's hits +3 → +4"], [at.shop!, "22 of 25 free", "Doorman's hits +3"]] as const) {
       const under = pageOf(deckOf(s, 22), size);
-      expect(under.text).toContain(under25);
+      if (under25 === null) expect(under.text).not.toContain("of 25 free");
+      else expect(under.text).toContain(under25);
       expect(under.markup).toContain(`data-value-of="${VALUE.deck}">22/25<`);
       const past = pageOf(deckOf(s, 28), size);
       expect(past.text).toContain(`28 cards, 25 free. ${past25}`);

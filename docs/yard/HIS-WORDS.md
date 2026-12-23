@@ -52,6 +52,8 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 **Screens and words**
 - "Make the mechanic something that a human will infer, without text, simply from how the visual elements work." (12-21)
 - "Too many words. I want the combat to be visual." (12-04)
+- Of the hand, in all games, one card raised over its neighbours; and "there are a few games where seeing the list of cards (e.g. when to
+  upgrade) just doesn't work very well". (12-23) What both do instead: [BAR.md](BAR.md), **hand**, **pointing** and **card-list**.
 - Borrow a mechanic if the game teaches it: "just give me a refresher on how they work before playing the game". (12-22) Of the battleship's six
   steps on the real board: "ohh I like the tutorial". (12-23)
 - Say a game's odd rule at the start, with its number: it "felt very good". (12-12, to Codex)
@@ -63,6 +65,8 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - "Fully illustrated and animated games." (12-02) Not "primarily orange/black". (12-03)
 - Every blow is seen: "it had every attack animated". (12-13, to Codex)
 - "Too many of the enemies are the generic monster guy." (12-21)
+- "The images get samey. [...] Give me some different shots, different angles, slightly different styles. person facing the camera and smiling is
+  fine as a default but it can't just be that." (12-23)
 - "The enemies are bit too goofy! They should look more alien." (12-22) A foe's look and name belong to the setting. In a serious one the
   jokes are the people's, never the monsters'.
 - The world's one idea is how its main thing is drawn: "really just think bioengineering that is how you draw the main ship". (12-23) "Half

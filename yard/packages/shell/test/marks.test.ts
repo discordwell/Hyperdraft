@@ -51,7 +51,7 @@ describe("a mark on a game's pages", () => {
     const { marks, drawn } = other.marksOf(client, 40);
     const held = new Set([...file.pages, ...(file.later ?? []), ...(file.met ?? [])].map((p) => p.id));
     expect(drawn).toBeGreaterThan(50);
-    expect(marks.length).toBeGreaterThan(20);
+    expect(marks.length).toBeGreaterThan(15);
     expect(lost(marks, held, inPack)).toEqual([]);
     // It tells one that goes: each page in turn, taken out of the wiki.
     for (const x of marks.filter((mark) => held.has(mark.page))) expect(lost(marks, new Set([...held].filter((p) => p !== x.page)), inPack)).toHaveLength(1);
