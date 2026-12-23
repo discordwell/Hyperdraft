@@ -13,11 +13,11 @@ import { Arrow, CardBack, Controls, Hand, MoveButton, Painting, Pile, Place, Que
 import { changeAt, diesByDefault, fatesOf } from '../kit/compare';
 import { Tick } from '../kit/icons';
 import { still } from '../kit/motion';
-import { goingsOf, goneBy, takesOver, type Goings } from '../kit/shown';
 import { Blows } from './Blows';
 import { InAir, clockOf, metIn, useFallen, useFlying, useForetold } from './clock';
 import { Face } from './face';
 import { fit } from './fit';
+import { useGift } from './gift';
 import { useHeldUp, useStepsAside } from './held';
 import { covers, keeps } from './kept';
 import { plain, type Dress } from './dress';
@@ -92,7 +92,7 @@ function Creature({ id, ghost = false, doom, maybe, mark, same }: { id: string; 
   return (
     <Thing
       id={id} ghost={ghost} className="mx-unit" data-frame={frameOf(card)} data-tapped={card?.tapped ? '' : undefined}
-      data-sick={card?.sick ? '' : undefined} data-same={same ? '' : undefined} data-doom={falls ? '' : undefined} data-down={down ? '' : undefined} data-chosen={chosen ? '' : undefined} style={{ '--worn': worn.length } as CSSProperties}
+      data-sick={card?.sick ? '' : undefined} data-same={same ? '' : undefined} data-doom={falls ? '' : undefined} data-down={down ? '' : undefined} data-chosen={chosen ? '' : undefined} data-gift={useGift(id) ? '' : undefined} style={{ '--worn': worn.length } as CSSProperties}
     >
       {worn.length > 0 && <span className="mx-worn">{worn.map((o) => <Attached key={o} id={o} />)}</span>}
       <span ref={body} className="mx-unit-in">
@@ -126,7 +126,7 @@ function Attached({ id }: { id: string }) {
 function Standing({ id, ghost }: { id: string; ghost: boolean }) {
   const { card: find, preview } = usePlay<MagicBoard>(), card = find(id), chosen = useChosen(id), falls = !ghost && preview?.fate(id)?.kind === 'dies', art = card ? drawn(card.art) : null, body = useCovered(art);
   return (
-    <Thing id={id} ghost={ghost} className="mx-other" data-doom={falls ? '' : undefined} data-frame={frameOf(card)} data-tapped={card?.tapped ? '' : undefined} data-chosen={chosen ? '' : undefined}>
+    <Thing id={id} ghost={ghost} className="mx-other" data-gift={useGift(id) ? '' : undefined} data-doom={falls ? '' : undefined} data-frame={frameOf(card)} data-tapped={card?.tapped ? '' : undefined} data-chosen={chosen ? '' : undefined}>
       <span ref={body} className="mx-unit-in"><Painting art={art} width={250} /><b className="mx-name">{card?.name}</b></span>
       {falls && <Rip />}
       {chosen && <Chosen />}
@@ -166,7 +166,7 @@ function Horizon({ who }: { who: Who }) {
 function Mana({ who }: { who: Who }) {
   const { board, preview } = usePlay<MagicBoard>();
   const mana = board[who].mana;
-  const colours = COLOURS.filter((c) => mana[c]);
+  const then = (preview?.board as MagicBoard | undefined)?.[who].mana, colours = COLOURS.filter((c) => mana[c] || then?.[c]); // what a land that is held will give stands beside how much it will be
   if (!board[who].lands.length && !preview) return null;
   return (
     <div className="mx-mana" aria-label={`${mana.total} mana`} title="Mana still to be had">
@@ -185,7 +185,7 @@ function Player({ who, name, fight }: { who: Who; name: string; fight: Combat | 
   const { then: will, went } = useArrival(side.life, least !== undefined && most !== undefined && (least !== side.life || most !== side.life) && !preview?.change(`${who}.life`) ? { least, most } : null, 0), after = will ?? went;
   const waits = board.ask?.kind === 'mulligan' ? board.active === who : who === 'you' && table.yours; // before the first turn, who begins
   return (
-    <Thing id={side.id} className="mx-player" data-clear="" data-who={who} data-low={side.life <= 5 ? '' : undefined} label={name}>
+    <Thing id={side.id} className="mx-player" data-who={who} data-low={side.life <= 5 ? '' : undefined} label={name}>
       {Portrait && <Portrait who={who} name={name} deck={table.page!.decks[who].id} waits={waits} />}
       <span className="mx-who">{name}</span>
       <span className="mx-life">
@@ -220,7 +220,7 @@ function LaneOf({ lane, by, now }: { lane: Lane; by: Who; now: Combat | null }) 
   const spills = lane.blockers.length > 0 && (lane.most ?? lane.through) > 0;
   const tie = lane.blockers.length > 0 && <span className="mx-tie" key="t" aria-hidden>{lane.blockers.map((b) => <i key={b} data-off={down.has(b) || down.has(lane.attacker) ? '' : undefined} />)}</span>;
   return (
-    <div className="mx-lane" data-clear="" data-by={by} style={{ '--m': Math.max(1, lane.blockers.length) } as CSSProperties} aria-label={board.cards[lane.attacker]?.name}>
+    <div className="mx-lane" data-by={by} style={{ '--m': Math.max(1, lane.blockers.length) } as CSSProperties} aria-label={board.cards[lane.attacker]?.name}>
       {by === 'you' ? [block, tie, attacker] : [attacker, tie, block]}
       {spills && <span className="mx-spill" data-to={other(by)}>{through}</span>}
     </div>
@@ -266,11 +266,18 @@ export function Aims({ of, from = of.id }: { of: Item; from?: string }) {
 }
 
 /** Where a card is in this moment: held up to be read, let go of over the table, or lying in the hand. It is asked before the page is drawn anew. */
-interface Hangs { frame: Element; at: CSSProperties; read: boolean; /** The card and its face go on as they went while it was read. */ goings: [Goings, Goings] | null }
+interface Hangs { frame: Element; at: CSSProperties; read: boolean; /** The card and its face go on as they went while it was read. */ goings: [Going[], Going[]] | null }
+/** What is under way with a card held up, to go on with in the copy that takes its place. */
+interface Going { frames: Keyframe[]; timing: KeyframeAnimationOptions; at: number }
+const goingsOf = (el: Element): Going[] => (el.getAnimations?.() ?? []).flatMap((a) => {
+  const effect = a.effect as KeyframeEffect | null;
+  return effect ? [{ frames: effect.getKeyframes(), timing: { ...effect.getTiming(), composite: effect.composite } as KeyframeAnimationOptions, at: Number(a.currentTime ?? 0) }] : [];
+});
+const takesOver = (el: Element | null, goings: Going[]) => { for (const { frames, timing, at } of goings) if (el && typeof el.animate === 'function') el.animate(frames, timing).currentTime = at; };
 function hangs(id: string, lies: HTMLElement | null): Hangs | null {
   const read = document.querySelector<HTMLElement>(`.t-announce-card[data-card="${id}"] .t-announce-face`), held = read ?? document.querySelector<HTMLElement>(`.t-held[data-card="${id}"]:not([hidden]) .t-held-card`) ?? lies;
-  const frame = held?.closest('.t-table'), r = held?.getBoundingClientRect(), w = held?.offsetWidth ?? 0, gone = read ? goneBy(read.parentElement!) : { x: 0, y: 0 };
-  return frame && r?.width ? { frame, read: !!read, goings: read && [goingsOf(read.parentElement!), goingsOf(read)], at: { left: r.left + (r.width - w) / 2 - gone.x, top: r.top + (r.height - held!.offsetHeight) / 2 - gone.y, width: w, translate: 'none', animation: 'none' } } : null;
+  const frame = held?.closest('.t-table'), r = held?.getBoundingClientRect(), w = held?.offsetWidth ?? 0, gone = read && !still() && typeof DOMMatrix !== 'undefined' ? new DOMMatrix(getComputedStyle(read.parentElement!).transform) : { m41: 0, m42: 0 };
+  return frame && r?.width ? { frame, read: !!read, goings: read && [goingsOf(read.parentElement!), goingsOf(read)], at: { left: r.left + (r.width - w) / 2 - gone.m41, top: r.top + (r.height - held!.offsetHeight) / 2 - gone.m42, width: w, translate: 'none', animation: 'none' } } : null;
 }
 
 /** The spells and abilities on their way. A spell stays where it was read or let go, until it goes from there to its place or to whom
@@ -307,7 +314,7 @@ function Stack() {
       const card = document.querySelector(`.mx-hangs[data-card="${CSS.escape(it.id)}"]`), { goings } = stands.current.get(it.id)!;
       if (!card || !goings) continue;
       takesOver(card, goings[0]);
-      takesOver(card.querySelector('.t-announce-face')!, goings[1]);
+      takesOver(card.querySelector('.t-announce-face'), goings[1]);
       stands.current.get(it.id)!.goings = null;
     }
     // Once for each.
@@ -373,7 +380,7 @@ export function useLeaving(): string | null {
 /** Cards that can be used from a graveyard or from exile, or aimed at there: they come up when they matter. Those to be aimed at
  *  lie at the side, theirs over yours as the piles do, all of them in view, and leave the middle to the fight they decide. */
 export function Buried() {
-  const { board, table, asked, hold, card, game: { Face } } = usePlay<MagicBoard>();
+  const { board, table, asked, hold, card, preview, game: { Face } } = usePlay<MagicBoard>();
   const lying = new Set([...board.you.graveyard, ...board.foe.graveyard, ...board.you.exile, ...board.foe.exile]);
   const free = new Set([...board.you.exile, ...board.foe.exile]);
   const own = table.moves.filter((m) => m.source !== null && !m.why_not && m.kind !== 'pass'); // letting something happen uses no card
@@ -391,7 +398,7 @@ export function Buried() {
   useLayoutEffect(() => {
     const box = room.current;
     if (!box || !open) return;
-    const small = window.innerWidth < 700, laid = fit(many.split(',').map(Number).filter(Boolean), box.clientWidth - 16, box.clientHeight - 16, small ? { most: 92, least: 44, gap: 5, head: 20 } : { most: 132, least: 56, gap: 8, head: 27 });
+    const small = window.innerWidth < 700, laid = fit(many.split(',').map(Number).filter(Boolean), box.clientWidth - 16, box.clientHeight - 16, small ? { most: 92, least: 44, gap: 5, head: 24 } : { most: 132, least: 56, gap: 8, head: 27 });
     setSize((was) => (was.card === laid.card && was.across === laid.across ? was : laid));
   }, [open, many]);
   if (!used.length && !aimed.length) return null;
@@ -413,7 +420,7 @@ export function Buried() {
             {groups.map((ids, i) => ids.length > 0 && (
               <section key={i} data-off={ids.every(off) ? '' : undefined}>
                 <b>{i ? 'Yours' : 'Theirs'}</b>
-                {ids.map((id) => <Thing key={id} id={id} className="mx-buried-card" data-off={off(id) ? '' : undefined}><Face id={id} card={card(id)} size="hand" /></Thing>)}
+                {ids.map((id) => <Thing key={id} id={id} className="mx-buried-card" data-off={off(id) ? '' : undefined} data-gone={preview?.fate(id)?.to?.endsWith('exile') ? '' : undefined}><Face id={id} card={card(id)} size="hand" /></Thing>)}
               </section>
             ))}
           </div>
@@ -446,7 +453,7 @@ export function Uses() {
       {all.map((name) => {
         const which = name.slice(4), uses = source === null ? undefined : card(source)?.uses;
         const use = uses?.find((u) => u.id === which) ?? uses?.[Number(which)];
-        return <Place key={name} name={name} exact={!!use?.id} className="mx-use" data-off={names.includes(name) ? undefined : ''}>{use && <><Cost of={use.cost} />{use.tap && <Pip of="T" />}<b>{use.label}</b></>}</Place>;
+        return <Place key={name} name={name} exact={!!use?.id} asks className="mx-use" data-off={names.includes(name) ? undefined : ''}>{use && <><Cost of={use.cost} />{use.tap && <Pip of="T" />}<b>{use.label}</b></>}</Place>;
       })}
     </div>
   );
@@ -600,10 +607,10 @@ function Half({ who, fight, held, row, spots }: { who: Who; fight: Combat | null
   const cards = (
     <>
       {row.bunches.map(({ cards: [first, ...more], what }, i) => (what === 'creature' ? (
-        <span key={first.id} className="mx-bunch" data-clear="" {...stands(i)}>
+        <span key={first.id} className="mx-bunch" {...stands(i)}>
           {[first, ...more].map((c, nth) => <Creature key={c.id} id={c.id} ghost={c.ghost} same={nth > 0} mark={who === 'foe' ? couldOf(fight, held, c.id) : undefined} />)}
         </span>
-      ) : <span key={first.id} className="mx-bunch" data-clear="" {...stands(i)}><Standing {...first} /></span>))}
+      ) : <span key={first.id} className="mx-bunch" {...stands(i)}><Standing {...first} /></span>))}
       {row.comes.map((c, i) => <span key={c.name} className="mx-comes" title={`${c.name} comes with this fight`} {...stands(row.bunches.length + i)}><Painting art={drawn(c.art)} width={120} /><b>+{c.n > 1 && `${c.n} `}{c.name}</b></span>)}
     </>
   );

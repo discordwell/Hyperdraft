@@ -109,12 +109,12 @@ export function insideOf(step: Step, before: Board, game: GameModule, page: Omit
 export function teller(game: GameModule, page: Omit<Page, 'steps'>): Teller {
   return (step, before, most = Infinity) => {
     if (step.by === null) return step.label;
-    const name = nameOf(page, step.by);
+    const name = nameOf(page, step.by), draw = game.signs ?? String;
     const who = <b className="t-who" data-who={step.by}>{name}</b>;
-    if (!game.tell) return <>{who}: {step.label}</>;
+    if (!game.tell) return <>{who}: {draw(step.label)}</>;
     const all = game.tell(step, before), said = name.length + all.length > most ? all.replace(/ \([^()]*\)$/, '') : all;
-    if (/^· /.test(said)) return said.slice(2);
-    return said && <>{who} {name === 'You' ? toYou(said) : said}</>;
+    if (/^· /.test(said)) return draw(said.slice(2));
+    return said && <>{who} {draw(name === 'You' ? toYou(said) : said)}</>;
   };
 }
 
@@ -172,5 +172,5 @@ export function Log({ table, game, tell, onClose }: { table: Table; game: GameMo
 
 function Inside({ step, before, game, page }: { step: Step; before: Board; game: GameModule; page: Omit<Page, 'steps'> }) {
   const lines = useMemo(() => insideOf(step, before, game, page), [step, before, game, page]);
-  return lines.length ? <ul>{lines.map((l, i) => <li key={i} data-look={l.card ?? undefined}>{l.says}</li>)}</ul> : null;
+  return lines.length ? <ul>{lines.map((l, i) => <li key={i} data-look={l.card ?? undefined}>{game.signs?.(l.says) ?? l.says}</li>)}</ul> : null;
 }

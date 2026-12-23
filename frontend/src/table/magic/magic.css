@@ -26,7 +26,14 @@
 .t-announce-card:has(.t-announce-words) .mx-face[data-usual] > .t-painting { height: auto; aspect-ratio: 488 / 680; border-radius: 0; }
 .t-announce-card:has(.mx-face[data-usual]) .t-announce-words { position: relative; margin: 0; border: solid #15110f; border-width: 0 10px 10px; border-radius: 0 0 12px 12px; padding: 12px 10px 16px; }
 .t-announce-card:has(.t-announce-words) .mx-face[data-usual] > .mx-face-pt { display: block; position: absolute; right: 5cqw; bottom: 1.4cqw; padding: 0 3.4cqw; border-radius: 2cqw; background: var(--t-panel); color: var(--t-panel-ink); box-shadow: 0 0 0 1cqw #15110f; font: 700 8.4cqw/1.25 var(--t-display, inherit); }
-@media (max-width: 700px) { .t-announce-card:has(.mx-face) { display: block; width: 176px; } .t-announce-card:has(.mx-face) > .t-announce-face { width: auto; } .t-announce-card:has(.mx-face) > .t-announce-words { max-width: none; } }
+/* On a phone it lies on its side, its words at its right: so it is over their lands, and nobody has to stand under it. */
+@media (max-width: 700px) {
+  .t-announce-card:has(.mx-face) { align-items: stretch; gap: 0; } .t-announce-card:has(.mx-face) > .t-announce-face { width: 130px; }
+  .t-announce-card:has(.mx-face[data-usual]) > .t-announce-face:has(+ .t-announce-words) { border-radius: 12px 0 0 12px; background: #15110f; } .t-announce-card:has(.t-announce-words) .mx-face[data-usual] { border-radius: 12px 0 0 12px; }
+  .t-announce-card:has(.mx-face[data-usual]) > .t-announce-words { flex: none; box-sizing: border-box; width: 236px; max-width: none; border-width: 8px 8px 8px 0; border-radius: 0 12px 12px 0; padding: 6px 9px 8px; align-content: center; }
+  .t-announce-card:has(.t-announce-words) .mx-face[data-usual] { aspect-ratio: auto; height: 100%; min-height: 116px; } .t-announce-card:has(.t-announce-words) .mx-face[data-usual]:has(.mx-face-pt) { min-height: 154px; } .t-announce-card:has(.t-announce-words) .mx-face[data-usual] > .mx-blank > :not(b) { visibility: hidden; } .t-announce-card:has(.t-announce-words) .mx-face[data-usual] > .t-painting { clip-path: inset(0 0 38%); }
+  .t-announce-card:has(.t-announce-words) .mx-face[data-usual] > .mx-face-pt { right: 6cqw; bottom: 6cqw; font-size: 17cqw; padding: 0 6cqw; }
+}
 .mx-face-cost { position: absolute; left: -2cqw; top: -5cqw; font-size: 12.5cqw; }
 :is(.t-hand-card, .mx-again-card) .mx-face-cost { left: 2cqw; top: -10.4cqw; } /* on the edge of the card: its printed name stays free */
 .mx-buried .mx-face-cost { display: none; } /* its name says more there */
@@ -293,6 +300,7 @@
 .mx-buried[data-open] .mx-laid { pointer-events: auto; }
 .mx-laid section { display: flex; flex-wrap: wrap; gap: 8px; width: calc(var(--across) * (var(--card) + 8px) - 8px); } .mx-laid section > b { flex: 0 0 100%; margin-bottom: -4px; color: #f3e8cc; font-size: 17px; line-height: 23px; }
 .mx-buried-card { width: var(--card); touch-action: pan-y; } .mx-laid [data-off] { display: none; }
+.mx-buried-card[data-gone] > .t-fate { display: none; } /* exiled it does not come back: no sign that it does */
 
 @media (max-width: 700px) {
   .mx-mat { left: 4px; right: 4px; border-radius: 14px; }
@@ -318,7 +326,7 @@
   .mx-stack { right: 6px; width: 104px; top: 38cqh; } .mx-stack[data-left] { left: 6px; } .mx-item { width: 104px; } .mx-item:not([data-next]) { width: 92px; margin-right: 12px; } .mx-item + .mx-item { margin-top: -120px; } .mx-stack[data-apart] .mx-item + .mx-item { margin-top: 12px; }
   .mx-ability { font-size: 11px; } .mx-ability .t-painting { height: 54px; }
   .mx-asked { left: 50%; right: auto; bottom: 88px; width: max-content; max-width: 94cqw; transform: translateX(-50%); } @keyframes mx-asks { from { opacity: 0; translate: 0 18px; } } .mx-asked[data-kind=mulligan] { width: min(94cqw, 380px); } .mx-asked[data-kind=mulligan] > div, .mx-asked[data-kind=mulligan] .mx-answers { width: 100%; flex-wrap: nowrap; } .mx-asked[data-kind=mulligan] .t-button { flex: 1; padding: 6px 8px; font-size: 17px; } .mx-asked p { font-size: 16px; } .mx-asked-from { width: 56px; height: 44px; }
-  .mx-buried { right: 6px; left: 6px; top: auto; bottom: 94px; width: auto; height: 34cqh; justify-content: center; align-items: flex-end; } .mx-laid, .mx-laid section { gap: 5px; } .mx-laid section { width: calc(var(--across) * (var(--card) + 5px) - 5px); } .mx-laid section > b { font-size: 14px; line-height: 17px; }
+  .mx-buried { right: 6px; left: 6px; top: auto; bottom: 94px; width: auto; height: 34cqh; justify-content: center; align-items: flex-end; } .mx-laid, .mx-laid section { gap: 5px; } .mx-laid section { width: calc(var(--across) * (var(--card) + 5px) - 5px); } .mx-laid section > b { margin-bottom: 2px; font-size: 14px; line-height: 17px; }
   .mx-again { --w: 50px; --room: 190px; bottom: 60px; }
   .mx-use { padding: 12px; font-size: 14px; white-space: normal; }
   .t-choice-one .mx-face { width: 104px; } .mx-ends .mx-face { width: 176px; } .mx-ends .mx-answers .t-button { font-size: 16px; padding: 0 12px; }
@@ -331,3 +339,6 @@
 .mx-row > :nth-child(2) { --at: 1; } .mx-row > :nth-child(3) { --at: 2; } .mx-row > :nth-child(4) { --at: 3; } .mx-row > :nth-child(5) { --at: 4; } .mx-row > :nth-child(n+6) { --at: 5; }
 @keyframes mx-lost { 22% { transform: translateY(calc(var(--way) * -12px)) rotate(-3deg) scale(1.05); } 100% { transform: translateY(calc(var(--way) * 46vh)) rotate(calc(17deg - var(--at, 0) * 9deg)); } }
 @media (prefers-reduced-motion: reduce) { .mx[data-lost] .mx-unit-in, .mx-unit[data-doom] > * { animation: none !important; } }
+
+/* What is given is not ringed like what is taken away (`gift.ts`). */
+.mx [data-gift] { --t-aim: var(--t-good); } .t-table:has([data-gift]:is([data-aimed], [data-struck])) .t-line:not([data-quiet]) { --t-aim: var(--t-good); }

@@ -134,6 +134,10 @@ const voices: Record<string, Voice> = {
     thud(s, 0, 138, 0.12, 0.6);
     knock(s, 0, 900, 0.6, 0.02);
   }),
+  dealt: v(190, -12, (s) => { // one of the first hand, on the desk under the lamp
+    paper(s, 0, 0.07, 2400, 1000, 0.7);
+    slap(s, 0.05, 165, 0.6);
+  }),
   curtain: v(520, -9, (s) => curtain(s, 0, 0.44)),
   'door-set': v(430, -7, (s) => {
     thud(s, 0, 112, 0.2, 1.2);
@@ -371,7 +375,7 @@ function ofMove({ step, before, after, usual, theirs }: Moment<Scp>): Cue[] {
 
 /** Somebody has looked behind a curtain, or had it drawn aside for good: what hangs there is known, and was not. */
 const bared = (before: Scp, after: Scp): Cue[] => {
-  const seen = ({ cards }: Scp, id: string | null) => id !== null && known(cards[id]);
+  const seen = ({ cards }: Scp, id: string | null) => id !== null && known(cards[id]) && (after.you.side === 'thieves' || !!cards[id].known); // the guards know it, and hear that the thieves do now
   return after.cells.some(({ card }, i) => card !== null && before.cells[i]?.card === card && seen(after, card) && !seen(before, card)) ? [{ voice: 'curtain' }] : [];
 };
 
