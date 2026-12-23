@@ -23,8 +23,8 @@ export type Claim =
   | { readonly kind: "opensWith"; readonly openings: readonly Opening[] }
   /** Whoever a fight's own slot brings without such moves begins at one of these places of its order, from 0 (one called in begins where who calls it says). */
   | { readonly kind: "starts"; readonly at: readonly number[] }
-  /** Always: from action number `after` on, the actions repeat in this order. */
-  | { readonly kind: "cycle"; readonly order: readonly ActionId[]; readonly after: number }
+  /** Always: after what comes `once`, the actions repeat in this order. `sizes`: the actions that are one move growing, any of which stands for the others (`opens` holds which comes when). */
+  | { readonly kind: "cycle"; readonly order: readonly ActionId[]; readonly once: readonly ActionId[]; readonly sizes?: readonly (readonly ActionId[])[] }
   /** About: the share of actions numbered `from` to `through` (null: every one after `from`) that are this one. */
   | { readonly kind: "odds"; readonly action: ActionId; readonly percent: number; readonly exact: number; readonly from: number; readonly through: number | null }
   /** Never: this action twice in a row, from action number `after` on. */
@@ -172,7 +172,9 @@ export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" 
   const then = pattern.then;
   if (then.kind === "cycle") {
     const order = inOrder(met.round);
-    claims.push({ kind: "cycle", order: then.order, after: k });
+    const top = orderOf(game, pattern);
+    const grow = sizes.filter((all) => all.length > 1).map((all) => all.map((a) => a.id));
+    claims.push({ kind: "cycle", order: top.round, once: top.once, ...(grow.length === 0 ? {} : { sizes: grow }) });
     // An action that sends the enemy away happens once: "then Leave: flees", not "every turn".
     const leaves = actionOf(pattern, then.order[0]).effect.some((op) => op.op === "flee" && op.target.sel === "self");
     if (order.length === 1) {
