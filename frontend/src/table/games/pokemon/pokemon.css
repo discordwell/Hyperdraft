@@ -373,7 +373,7 @@
 .pk[data-asked=hand] .t-hand-card[data-can=spot]::after { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--t-can); opacity: 1; }
 
 /* ---- what arrives (Lands.tsx) */
-.pk-lands { position: fixed; inset: 0; z-index: 41; pointer-events: none; }
+.pk-lands { position: fixed; inset: 0; z-index: 41; pointer-events: none; } @media (max-width: 700px) { .t-table:has(.t-announce-card) .pk-lands { z-index: 49; } } /* as `.t-moving` there: a card taken back passes in front of the words of the one that takes it */
 .pk-lands > i { position: absolute; pointer-events: none; }
 .pk-lands > .pk-bead-flies { display: grid; box-shadow: 0 0 0 2px #fff, 0 6px 14px rgb(20 35 60 / .4); }
 .pk-used { position: absolute; left: 0; top: 0; border-radius: 4.6% / 3.3%; box-shadow: 0 14px 30px rgb(20 35 60 / .45); }

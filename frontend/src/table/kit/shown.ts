@@ -7,6 +7,7 @@ import { GONE, zonesOf } from './compare';
 import { still } from './motion';
 import { thing } from './acting';
 import type { Drifts, Point, Way } from './drift';
+import type { Board } from '../types';
 
 const DEEP = 'perspective(900px)';
 
@@ -16,7 +17,7 @@ export interface From {
   w: number;
   /** It was hidden there: it comes with its back up. */
   hidden: boolean;
-  /** One card of theirs was seen to hang there (`data-leaves`): it goes from there, it does not come out of nothing. */
+  /** A card was seen there, though not which (`data-leaves` in their hand, a deck): it goes from there, it does not come out of nothing. */
   seen?: boolean;
 }
 
@@ -25,7 +26,7 @@ export function comesFrom(play: Pick<Play, 'el' | 'landed' | 'board'>, id: strin
   const seen = (r: DOMRect | undefined): r is DOMRect => !!r?.width;
   const middle = (r: DOMRect, size: number, hidden: boolean): From => ({ x: r.left + r.width / 2, y: r.top + r.height / 2, w: size, hidden });
   const letGo = play.landed.current;
-  if (letGo?.id === id && seen(letGo.rect)) return middle(letGo.rect, letGo.rect.width, false);
+  if (letGo?.id === id && seen(letGo.rect)) return { ...middle(letGo.rect, letGo.rect.width, !!letGo.hidden), ...(letGo.hidden && { seen: true }) };
   const lies = play.el(thing(id))?.getBoundingClientRect();
   if (seen(lies)) return middle(lies, lies.width, false);
   const zone = zonesOf(play.board).get(id), pile = zone === undefined || !GONE.test(zone) ? undefined : play.el(`zone:${zone}`)?.getBoundingClientRect(); // it was laid by, and is played from there
@@ -36,6 +37,13 @@ export function comesFrom(play: Pick<Play, 'el' | 'landed' | 'board'>, id: strin
   const hand = [holds, ...(holds?.children ?? [])].map((e) => e?.getBoundingClientRect()).find(seen); // a bunch may have no size of its own
   if (seen(hand)) return middle(hand, Math.min(hand.width, hand.height * 0.72), true);
   return { x: innerWidth / 2, y: by === 'foe' ? -60 : innerHeight + 60, w: w * 0.4, hidden: true };
+}
+
+/** The card as whoever uses it has it, where it lies and stays: what comes of it is seen on the board, when it happens. One that is played or
+ * turned up, or becomes another, is known only from what the step makes of it. */
+export function asPlayed(id: string, before: Board, after: Board): { card: Board['cards'][string] | undefined; board: Board } {
+  const was = before.cards[id], is = after.cards[id];
+  return was && (!is || (was.name === is.name && zonesOf(before).get(id) === zonesOf(after).get(id))) ? { card: was, board: before } : { card: is, board: after };
 }
 
 /** What is moved: the box that stands on the page, the card in it, and its back. */
