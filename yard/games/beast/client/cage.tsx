@@ -1072,8 +1072,8 @@ export const pricedEnd = (o: EndOffer): boolean => o.costs > 0 || mayBeMore(o);
 function doorSaid(o: EndOffer): string {
   if (o.does === "burst") return `The cage bursts and ${numberWord(o.out.length)} ${o.out.length === 1 ? "gets" : "get"} out.`;
   if (o.does !== "shut") return "";
-  const slips = o.slips === 0 ? "" : ` ${o.slips === 1 ? "One slips" : `${numberWord(o.slips).replace(/^./, (c) => c.toUpperCase())} slip`} out of it.`;
-  return o.caught.length === 0 ? `The door shuts on nobody.${slips}` : `The door shuts on ${numberWord(o.caught.length)}.${slips}`;
+  const slips = o.slips === 0 ? "" : `${o.caught.length === 0 ? ":" : ", but"} ${numberWord(o.slips)} ${o.slips === 1 ? "slips" : "slip"} out of it`;
+  return `The door shuts on ${o.caught.length === 0 ? "nobody" : numberWord(o.caught.length)}${slips}.`;
 }
 
 /**
@@ -1403,7 +1403,7 @@ export function FreeCards(props: { readonly n: number; readonly inControl?: "wid
 export function NextUp(props: { readonly next: NonNullable<CageView["next"]>; readonly risks: boolean; readonly box: Rect; readonly small?: boolean }) {
   const { of, stops, safe } = props.next;
   const small = props.small === true;
-  const tip = useTip({ title: of === 0 ? "No next card" : "The next card", line: `${nextSaid(props.next)}${of === 0 ? "" : " It comes up as you play the one you hold."}${stops > 0 ? " Buffering ends your turn, and the cage bursts." : ""}` });
+  const tip = useTip({ title: of === 0 ? "No next card" : "The next card", line: `${nextSaid(props.next)}${of === 0 ? "" : ` It comes up as you play the one you hold${stops > 0 ? ": Buffering ends your turn, and the cage bursts" : ""}.`}` });
   const hot = props.risks && stops > 0;
   const [odds, on] = of === 0 ? ["LAST CARD", null] : stops === 0 ? ["SAFE", `NEXT ${safe}`] : [`${stops} IN ${of}`, "BUFFERING"];
   return (

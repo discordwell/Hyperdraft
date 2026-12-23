@@ -16,6 +16,9 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { frames } from "../facts.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
+import { game } from "../../content/index.ts";
+import { DEALS } from "../../deals/index.ts";
+import { terms } from "../../wiki/terms.ts";
 import { script } from "./scripted.ts";
 
 /** A scripted frame's page as markup, on a desk or a phone. */
@@ -38,6 +41,15 @@ const REGIONS = new Set(["captions", "scene", "guide", "raised"]);
 /** What he is asked to do on a page that waits on one pick: its heading, with no sign beside it. */
 const ASKS = new Set(["Pick the card to take out."]);
 
+const names = (of: Readonly<Record<string, unknown>>): readonly string[] => Object.values(of).map((x) => (x as { readonly name: string }).name);
+const CARDS = names(game.content.cards), TROPHIES = names(game.content.relics), THINGS = new Set(names(game.content.enemies));
+/** What has words of its own, which are not a sign's: a card, a trophy, a deal, a rule word of the wiki. */
+const OWN = new Set([...CARDS, ...CARDS.map((x) => `${x}, made better`), ...TROPHIES, ...terms.terms.map((t) => t.name), ...names(DEALS)]);
+/** Whether a line gives a trophy's words, as a prize does that is one. */
+const givesTrophy = (said: string): boolean => TROPHIES.some((x) => said.includes(`${x}: `));
+/** What a press does there, which the shell says last. */
+const PRESS = /\s*Click [^.]*\.$/;
+
 const plain = (s: string): string => s.replaceAll("&#x27;", "'").replaceAll("&quot;", '"').replaceAll("&amp;", "&").replaceAll("⁠", "").replace(/\s+/g, " ").trim();
 const sentences = (s: string): number => s.split(/(?<=[.!?]["”]?)\s+(?=[A-Z"“\d])/).filter((x) => x !== "").length;
 
@@ -56,7 +68,8 @@ beforeAll(() => {
         if (m[5] !== undefined) {
           const said = plain(m[5]);
           if (!/[.!?]["”]?$/.test(said) || said.split(" ").length < 4 || ASKS.has(said)) continue;
-          if (open.some((a) => SPEAKS.some((k) => k in a) || REGIONS.has(a["data-region"] ?? "") || a["#tag"] === "style")) continue;
+          if (open.some((a) => SPEAKS.some((k) => k in a) || REGIONS.has(a["data-region"] ?? "") || a["#tag"] === "style" || a["data-words"] === "rules" || a["data-words"] === "title")) continue;
+          if (CARDS.reduce((x, card) => x.replace(card, ""), said).replace(/ and |, /g, "") === "") continue;
           stands.push({ frame: at, said });
         } else if (m[1] === "/") open.pop();
         else if (m[4] !== "/" && !/^(br|hr|img|input|link|meta)$/.test(m[2]!)) {
@@ -83,10 +96,17 @@ describe("the words of a sign", () => {
     expect([...new Set(behind.filter((x) => /\b(?:raises?|frightens?|calms?|to|of|with|on|at|past|for|from|behind) (?:he|she)\b(?! (?:is|has|had|was|holds?|hits?|does|lets?|breaks?|wants?))/.test(x.said)).map((x) => x.said))]).toEqual([]);
   });
 
-  // Two sentences at the most: what it is or what happens next, and what it costs or gives. A card's, a trophy's and a
-  // thing's own words are not a sign's.
+  // Two sentences at the most: what it is or what happens next, and what it costs or gives.
   it("are two sentences at the most behind the pointer", () => {
-    const long = behind.filter((x) => sentences(x.said) > 2);
+    const long = behind.filter((x) => !OWN.has(x.title) && !THINGS.has(x.title) && !givesTrophy(x.said) && sentences(x.said.replace(PRESS, "")) > 2);
     expect([...new Set(long.map((x) => `${x.frame} :: ${x.title} :: ${x.said}`))]).toEqual([]);
+  });
+
+  // A thing says what it does and what it does next. Until 2026-12-23 every one of them said its Fright too, which its bar
+  // says, and that the door shuts on it, which its sign says: 50 words where 25 are its own.
+  it("are not said again by the thing they stand on", () => {
+    const things = behind.filter((x) => THINGS.has(x.title));
+    expect(things.length).toBeGreaterThan(100);
+    expect([...new Set(things.filter((x) => /\bLoose\. |Fright \d+ of \d+|the door shuts on/.test(x.said)).map((x) => `${x.frame} :: ${x.title} :: ${x.said}`))]).toEqual([]);
   });
 });

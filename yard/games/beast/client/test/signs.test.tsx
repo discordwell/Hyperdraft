@@ -888,7 +888,7 @@ describe("a Hall Moth in the gap of the cage's door (2026-12-23)", () => {
   it("is said on HOLD DOOR's price, and the door then shuts on the rest", () => {
     const f = foeFight([{ key: "moth", in: true }, { key: "chair", in: true }, "monitor"], ["duck"], { bars: 6, room: MOTH_SLIPS });
     const hold = turnOf(f.game, f.s)!.ends.find((e) => e.payload === "hold")!;
-    expect(costTip(hold).line).toContain("The door shuts on one: one cell, out of the fight. One slips out of it.");
+    expect(costTip(hold).line).toContain("The door takes 2, past your Block, and shuts on one, but one slips out of it.");
     expect(press(f, "hold").heads).toBe(1);
   });
 });

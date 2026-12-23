@@ -1969,35 +1969,28 @@ const HOVER = { w: 286, px: 14 } as const;
 export const hoverHolds = (words: string): boolean => wrap(words, HOVER.px, HOVER.w).lines <= HOVER_LINES - 2;
 
 /**
- * What a thing's hover says of it, in the lines it has (`HOVER_LINES`): what its kind does, first; where it stands (`stands`,
- * fight.tsx `figureLine`, which opens with what it asks of him); its moves in order, or where they don't fit the next
- * three; then as many of its other traits as fit. The rest is on its wiki page, a press away, and each sign says its own.
+ * What a thing's hover says of it, in the lines it has (`HOVER_LINES`): what its kind does (`stands`, fight.tsx
+ * `figureLine`, which opens with what it asks of him), then its moves in order, or where they don't fit the next three;
+ * in the cage none (`caught`). The rest is on its wiki page, a press away, and each sign says its own.
  * Regression (two first-time players at the front gate, 2026-12-22): pointing at the Doorman opened some 24 lines, the
  * owner's oldest complaint ("Too many words"). `asks`: whether `stands` opens with a rule of its own. `next`: its view, for its next move.
  */
-export function hoverSays(t: { readonly enemy: string; readonly stands: string; readonly asks: boolean; readonly next: Pick<EnemyView, "intent" | "intentHidden">; readonly also?: string }, g: Game = game): string {
+export function hoverSays(t: { readonly enemy: string; readonly stands: string; readonly asks: boolean; readonly next: Pick<EnemyView, "intent" | "intentHidden">; readonly also?: string; readonly caught?: boolean }, g: Game = game): string {
   const def = (g.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[t.enemy];
   const whole = (parts: readonly (string | null)[]): string => parts.filter((p) => p !== null && p !== "").join(" ");
   if (def === undefined) return whole([t.also ?? null, t.stands]);
-  const said = (def.traits ?? []).map((x) => ({ name: x.name, says: /[.!?]["”]?$/.test(x.says) ? x.says : `${x.says}.` }));
-  const first = t.asks ? undefined : said[0];
+  const first = t.asks ? undefined : def.traits?.[0];
   // A move it hides is not told here.
   const next = t.next.intentHidden === true ? null : t.next.intent;
-  const moves = movesLine(t.enemy, g, next?.action ?? null);
-  const ahead = next === null || next.hesitate ? null : `Next: ${movesAhead(g, def, next.action, 3).join(", then ")}.`;
+  const moves = t.caught === true ? null : movesLine(t.enemy, g, next?.action ?? null);
+  const ahead = t.caught === true || next === null || next.hesitate ? null : `Next: ${movesAhead(g, def, next.action, 3).join(", then ")}.`;
   // Its order starts after the move over it where that one comes once ("After this move comes ..."), and names it nowhere.
   const now = def.pattern.actions.find((a) => a.id === next?.action)?.name;
   const order = ahead !== null && now !== undefined && moves?.includes(now) !== true ? ahead : moves;
-  const rule = first === undefined ? null : `${first.name}: ${first.says}`;
+  const rule = first === undefined ? null : `${first.name}: ${/[.!?]["”]?$/.test(first.says) ? first.says : `${first.says}.`}`;
   const short = first === undefined ? null : `${first.name}: ${firstSentence(first.says)}`;
   const ways = [[rule, order], [rule, ahead], [short, ahead], [short, null]].map(([r, m]) => whole([t.also ?? null, r ?? null, t.stands, m ?? null]));
-  let words = ways.find(hoverHolds) ?? ways.at(-1)!;
-  for (const x of t.asks ? said : said.slice(1)) {
-    const more = `${words} ${x.name}: ${x.says}`;
-    if (!hoverHolds(more)) break;
-    words = more;
-  }
-  return words;
+  return ways.find(hoverHolds) ?? ways.at(-1)!;
 }
 
 /** Whether every end of the turn offered now shuts a thing in (it is caught whatever he picks): its intent is the cage. */

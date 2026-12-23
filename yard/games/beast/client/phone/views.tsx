@@ -131,9 +131,9 @@ export function channelOf(dress: Dress, o: Observation, folds: readonly Fold[]):
   const items = dress.bar(o).items.map((x) => ({ ...x, word: "" }));
   if (folds.includes("watching")) return [];
   if (!folds.includes("subscribed")) return items;
-  // Each count by its name, its number and what it means, so the three stay a tap away (the phone unit's second player,
-  // 2026-12-19: at 750 by 340 their lines could not be reached, and it read "1 likes").
-  const line = items.map((x) => (x.tip === undefined ? `${x.word} ${x.n}.` : `${x.tip.title} ${x.n}: ${x.tip.line}`)).join(" ");
+  // Each count by its name and its number, so the three stay a tap away (the phone unit's second player, 2026-12-19: at
+  // 750 by 340 their lines could not be reached, and it read "1 likes").
+  const line = `${items.map((x) => `${x.tip?.title ?? x.word} ${x.n}`).join(", ")}. ${CHANNEL_LINE}`;
   return items.slice(0, folds.includes("likes") ? 1 : 2).map((x, i) => (i > 0 ? x : { ...x, tip: { title: "Your channel", line } }));
 }
 

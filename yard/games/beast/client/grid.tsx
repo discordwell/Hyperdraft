@@ -35,7 +35,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useRef, useState, useSyncExternalStore } from "react";
-import type { CaseId, Game, LeadPay, Observation, StopKindDef } from "../../../packages/core/src/index.ts";
+import type { CaseId, EnemyDef, Game, LeadPay, Observation, StopKindDef } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, UNKNOWN_STOP, caseSlots, goldText, mulBps } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, RunLayer } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts, Point } from "../../../packages/shell/src/page.ts";
@@ -57,7 +57,7 @@ import { Walked, useWalks, type Way } from "./plan-walk.tsx";
 import { PALETTE, READ, useRead } from "./skin.tsx";
 import { isHardRoom, whoWaits } from "../mechanics/cage/hard-rooms.ts";
 import { stills } from "./skin/site.tsx";
-import { traitsLine } from "./table.tsx";
+import { firstSentence } from "./plate-signs.ts";
 import { useSaid } from "./phone/words.tsx";
 import { foePage } from "./wiki.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
@@ -1168,10 +1168,10 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
   // The kind is the title and what it holds the line: the shell sets a title in capitals, and a whole sentence there read
   // as four lines of shouting (the first-timer, T7 r4, 2026-12-12). A room ahead says what a click does to the course.
   // An open room said "Click to go there." until 2026-12-23: two sentences are what a sign's words may be, and those say what the room gives and what it costs.
-  // An open Hard room says what walking past it does (behind.ts `WALK_PAST`), and an open room that walks past a Hard
-  // room says so before it is taken (B5.24-harder-shown: what a way costs is drawn on the choice).
-  const leaves = `${props.leaves === true ? `${WALK_PAST} ` : ""}${(props.past ?? 0) > 0 ? `${walksPastLine(props.past!, props.pastWord ?? "Hard fight", props.leaves === true)} ` : ""}`;
-  const plot = props.state === "ahead" ? (props.planned ? "It's on your course: click to take it off." : "Click to plot your course through it.") : props.state === "open" && props.actionKey !== undefined ? leaves.trim() : "";
+  // An open Hard room says what walking past it does (behind.ts `WALK_PAST`), and an open room that walks past another
+  // says so before it is taken (B5.24-harder-shown: what a way costs is drawn on the choice).
+  const leaves = (props.past ?? 0) > 0 ? walksPastLine(props.past!, props.pastWord ?? "Hard fight", props.leaves === true) : props.leaves === true ? WALK_PAST : "";
+  const plot = props.state === "ahead" ? (props.planned ? "It's on your course: click to take it off." : "Click to plot your course through it.") : props.state === "open" && props.actionKey !== undefined ? leaves : "";
   // Who waits in a Hard room, and nothing about how it is won (hard-rooms.ts).
   const who = props.who ?? null;
   const line = roomLine(s, plot, props.choosing === true, who !== null && who === s.name);
@@ -1397,11 +1397,11 @@ function OverPlan(props: { readonly paper: Rect; readonly low: boolean; readonly
   );
 }
 
-/** The boss's page's own words: who it is, where he waits, and what his kind does (table.tsx `traitsLine`). */
+/** The boss's page's own words: who it is, and the first of what his kind does. The rest is on his wiki page, a press away. */
 function BossSpot(props: { readonly page: BossPage; readonly box: Rect; readonly thing: string | null; readonly g: Game; readonly act: number }) {
   const enemy = bossOf(props.g, props.act)?.figure.replace(/^enemy\//, "");
-  const traits = enemy === undefined ? null : traitsLine(enemy, props.g);
-  const tip = useTip({ title: `Boss: ${props.page.title ?? ""}`, line: `The act's last fight, at the top of this plan.${traits === null ? "" : ` ${traits}`}` }, { focusable: false });
+  const trait = enemy === undefined ? undefined : (props.g.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[enemy]?.traits?.[0];
+  const tip = useTip({ title: `Boss: ${props.page.title ?? ""}`, line: `The act's last fight.${trait === undefined ? "" : ` ${trait.name}: ${firstSentence(trait.says)}`}` }, { focusable: false });
   const b = props.box;
   return <div {...tip} {...(props.thing === null ? {} : { "data-thing": props.thing })} data-boss-spot="" role="img" aria-label={`Boss: ${props.page.title ?? ""}`} style={{ position: "absolute", left: b.x, top: b.y, width: b.w, height: b.h }} />;
 }

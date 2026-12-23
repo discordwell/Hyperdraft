@@ -1032,8 +1032,8 @@ export function cardClick(c: { readonly keyboard: boolean; readonly choosing: bo
 // ---- the stage's hovers ------------------------------------------------------------------------------------------------------
 
 /**
- * What a thing's figure says on hover: where it stands, and what takes it into the cage (2.4). Regression (round 1's
- * looker-screen, 2026-12-12): a thing past its nerve said "Loose. Frighten it to its nerve".
+ * What a thing's figure says of itself on hover: what it asks of him, and what no sign beside it says. Until 2026-12-23
+ * it said where its Fright stood too, which its bar says.
  */
 export function figureLine(stand: ThingStand, x: CageThing | null, name = x?.name ?? ""): string {
   return asWho(name, standLine(stand, x));
@@ -1051,10 +1051,9 @@ function standLine(stand: ThingStand, x: CageThing | null): string {
   if (stand === "coming") return "Not in the fight yet. It comes in when everything here is shut in.";
   if (stand === "shut") return "Caught. It's shut in a cell for the rest of the fight.";
   // What it asks of him comes first (mechanics/cage/foes; 2026-12-22).
-  if (stand === "cage") return `${asksOf(x)}In the cage. No card can aim at it now. When you end the turn, the door shuts on it if the bars hold.`;
-  if (x === null) return "Loose.";
-  if (x.waits === true) return `${asksOf(x)}Loose. Fright ${x.fright} of ${x.nerve}.${x.keptBy === undefined ? "" : ` ${x.keptBy} keeps it out of the cage.`}`;
-  return `${asksOf(x)}Loose. Fright ${x.fright} of ${x.nerve}: at ${x.nerve} it runs into the cage.`;
+  if (stand === "cage") return `${asksOf(x)}No card can aim at it in the cage.`;
+  // Its Fright is its bar's to say (cage.tsx `frightLine`), and that it's in the cage its sign's (table.tsx `CAUGHT_TIP`).
+  return `${asksOf(x)}${x?.keptBy === undefined || x.waits !== true ? "" : `${x.keptBy} keeps it out of the cage.`}`.trim();
 }
 
 /**
@@ -2190,7 +2189,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         // Its moves in order follow where it stands (G2: every enemy's hover shows its pattern), and its traits, as far as
         // ten lines hold (table.tsx `hoverSays`).
         const also = key === null ? "" : aimSays(shownTurn, nowTurn?.previews[key] ?? null, t.uid, (c) => cardNamed(o, c)).line;
-        const line = hoverSays({ enemy: e.enemy as string, also, stands: figureLine(t.stand, x === null ? null : thingNow(x, enemyShown(e, v))), asks: asksOf(x) !== "", next: e }, played);
+        const line = hoverSays({ enemy: e.enemy as string, also, stands: figureLine(t.stand, x === null ? null : thingNow(x, enemyShown(e, v))), asks: asksOf(x) !== "", next: e, caught: t.stand === "cage" }, played);
         return <FigureTip key={`tip-${t.uid}`} box={figureBox(s, enemyOf(t.uid), played)} held={lifted !== null} id={t.figure} {...pageOf(e.enemy as string)} actionKey={key} onOver={over(t.uid)} wrong={aims} title={e.name} line={line} />;
       })}
       {comers.map((c) => {

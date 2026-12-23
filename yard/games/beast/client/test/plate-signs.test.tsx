@@ -173,14 +173,12 @@ describe("a thing's hover", () => {
     expect(seen).toBeGreaterThan(40);
   });
 
-  it("opens with the Doorman's first rule in a sentence, then where he stands, then his next three moves", () => {
+  it("is the Doorman's first rule in a sentence, then his next three moves", () => {
     const { enemy, thing } = alone(doorman);
     const says = hoverSays({ enemy: doorman.id as string, stands: figureLine("loose", thing!), asks: asksOf(thing!) !== "", next: enemy });
     const [first] = doorman.traits!;
     expect(says.startsWith(`${first!.name}: `)).toBe(true);
-    expect(says).toContain(`Fright ${thing!.fright} of ${thing!.nerve}`);
     const [now, second, third] = movesAhead(game, doorman, enemy.intent!.action, 3);
-    // His other rule follows where the lines still hold it.
     expect(says).toContain(`Next: ${now}, then ${second}, then ${third}.`);
     // A move that is hidden is hidden here too.
     expect(hoverSays({ enemy: doorman.id as string, stands: "", asks: false, next: { ...enemy, intentHidden: true } })).not.toMatch(/Next: |After this move/);

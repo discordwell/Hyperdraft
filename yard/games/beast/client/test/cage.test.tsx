@@ -302,7 +302,7 @@ describe("the cage's parts on a fight", () => {
     const { markup, t } = parts(play(calmed, "there_there"));
     const x = t.cage.things.find((y) => y.uid === moth)!;
     expect(x.push).toBe(2);
-    expect(pushOfLine(x)).toMatch(/^In your cage it pushes on the bars with 2\. It pushes half as hard this turn\./);
+    expect(pushOfLine(x)).toMatch(/^It pushes on the bars with 2\. It pushes half as hard this turn\./);
     expect(walk(markup).texts.find((y) => y.path.some((a) => a["data-mark"] === "halved") && y.text === "½")).toBeDefined();
 
     const cut = fightWithHand([["surprise", 5], ["cut_to_black", 5]], { surprise: 2, cut_to_black: 1 });
@@ -651,7 +651,6 @@ describe("what the cage's parts must show (each held here, as nothing else held 
     expect(press.barsLeft).toBe(0);
     const line = endLine(press);
     expect(line).not.toContain("every bar is gone");
-    expect(line).toContain("its hits break 6 bars first");
     expect(line).toContain("the bars take 6");
     expect(render(createElement(Ends, { ends: t.ends, free: 0, box: ENDS_BOX, send, disabled: false }))).toContain('data-door-breaks="6"');
     const hp = s.run.hp;
@@ -799,7 +798,7 @@ describe("a hold not offered", () => {
     const press = low.ends[0]!;
     expect([low.ends.length, press.does, press.caught]).toEqual([1, "shut", []]);
     const line = endLine(press);
-    expect(line).toMatch(/^The door shuts on nobody\. Everything in the cage gets out again\. The door takes every bar, and a new cage stands empty\. /);
+    expect(line).toMatch(/^The door shuts on nobody\. Everything in the cage gets out again\. /);
     expect(render(createElement(Ends, { ends: low.ends, free: 0, box: ENDS_BOX, send, disabled: false }))).toContain("The door shuts on nobody");
     expect(heldOffLine(low.cage.door)).toBeNull();
   });

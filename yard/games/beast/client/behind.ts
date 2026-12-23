@@ -116,7 +116,7 @@ const listOf = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? ""
  * What a stop walked past says it left: where it waits, when a fight reads it (`where`: `HERE`, the act's last fight by
  * its kind's word `last`; else the Doorman's, in the same words as every page has for it: until 2026-12-23 it "waits at the Front Gate", one place by two names); else that it is loose ahead.
  */
-export const leftSays = (where: string | null, last: string): string => (where === null ? `Walked past. What was in it ${CLIMBS}.` : `Walked past. It ${where === HERE ? `waits at the ${last}` : CLIMBS}.`);
+export const leftSays = (where: string | null, last: string): string => (where === null ? `Walked past, and what was in it ${CLIMBS}.` : `Walked past, so it ${where === HERE ? `waits at the ${last}` : CLIMBS}.`);
 
 /**
  * Where what got out of a Hard room walked past goes, as the game's flag for it says (each act's `FLAGS`: "it waits for
@@ -215,9 +215,9 @@ export function walksPast(g: Game, map: MapFacts, to: string): readonly string[]
   return map.stops.flatMap((s) => (s.id !== to && kinds.has(s.kind) && s.been === undefined && now.has(s.id) && !then.has(s.id) ? [s.id] : []));
 }
 
-/** What choosing a way that walks past `n` such rooms says before it is taken, after what it holds. `after`: the room has said what walking past it does (`WALK_PAST`), so this says only how many more there are. */
+/** What choosing a way that walks past `n` such rooms says before it is taken, after what it holds. `after`: the room is such a one itself, so its own `WALK_PAST` is in these words too. */
 export function walksPastLine(n: number, word: string, after = false): string {
-  if (after) return `Going here walks past ${n === 1 ? "another" : `${n} others`}.`;
+  if (after) return `Going here walks past ${n === 1 ? "another" : `${n} others`}: what is in a room walked past ${CLIMBS}.`;
   const what = n === 1 ? `a ${word.toLowerCase()}` : `${n} ${word.toLowerCase()}s`;
   return `Going here walks past ${what}: what is in ${n === 1 ? "it" : "them"} ${CLIMBS}.`;
 }

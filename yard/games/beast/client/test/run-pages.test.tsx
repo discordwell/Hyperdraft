@@ -370,7 +370,7 @@ describe("the run on the Site's plan", () => {
     const plan = planOf(o)!;
     for (const s of walked) {
       const drawn = plan.stops.find((x) => x.id === s.id)!;
-      expect(drawn.left?.says, s.id).toBe(`Walked past. It ${CLIMBS}.`);
+      expect(drawn.left?.says, s.id).toBe(`Walked past, so it ${CLIMBS}.`);
     }
     // Only the walked-past rooms whose flag the run holds; a room he stood in is never marked.
     for (const s of plan.stops.filter((x) => x.left !== undefined)) expect(s.been).toBe("passed");

@@ -333,7 +333,7 @@ describe("the plan on each of the three acts", () => {
       const plan = planOf(obsOf(boardWithWays(from, walkedPast)))!;
       const walked = plan.stops.filter((s) => s.kind === "hard" && s.been === "passed");
       expect(walked.length, `act ${from.run.act}`).toBeGreaterThan(0);
-      for (const s of walked) expect(s.left?.says, `${s.id} on act ${from.run.act}`).toBe("Walked past. It waits for you with the Doorman.");
+      for (const s of walked) expect(s.left?.says, `${s.id} on act ${from.run.act}`).toBe("Walked past, so it waits for you with the Doorman.");
     }
   });
 });
