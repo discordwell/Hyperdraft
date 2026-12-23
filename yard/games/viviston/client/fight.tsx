@@ -68,7 +68,7 @@ function useDoors(fight: Fight | null, up: boolean, won: boolean | null): Pick<T
   useEffect(() => { if (!up || shut) return; const t = setTimeout(() => falls(true), SEEN); return () => clearTimeout(t); }, [up, shut]);
   // They rise while the last ship still drifts, and are shut at once where that is taken back (asked for so, 2026-12-23).
   const open = won ?? ends, [rose, rises] = useState(open); useEffect(() => { if (open) rises(true); }, [open]);
-  if (open || rose) return { open, swings: open ? "early" : false };
+  if (open || rose) return { open, swings: open };
   return { open: !shut, swings: begins && (fight?.foes.some((f) => f.kind === "usualChannels") === true ? "unheard" : true) };
 }
 /** `ms`: how long an act plays before the page goes on. */

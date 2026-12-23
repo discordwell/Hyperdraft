@@ -54,8 +54,8 @@ export type Told = {
   readonly sinks?: Readonly<Record<string, number>>;
   /** The doors of her back stand open, as everywhere but in a fight; false: they are shut, and she is armoured from her tail to her brow. It stays as it was told last (asked for so, 2026-12-23). */
   readonly open?: boolean;
-  /** They are seen to move there, and heard, or not heard; else they are at once as they should be. "early": the fight is won, and its page still stands. */
-  readonly swings?: boolean | "unheard" | "early";
+  /** They are seen to move there, and heard, or not heard; else they are at once as they should be. */
+  readonly swings?: boolean | "unheard";
   /** So many racks she has: each is one of her cubicles, and what she has more of hangs under her stem. It stays as it was told last. */
   readonly hold?: number;
   /** What her eyes have to look at beside the pointer; null: nothing. It stays as it was told last. */
