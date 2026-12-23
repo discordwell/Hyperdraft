@@ -30,7 +30,7 @@ const INK = {
   ash: "#aca296",
   // What is written on it.
   ink: "#2a1620",
-  faded: "#6e5a5e",
+  faded: "#5c494e",
   // Her.
   wine: "#6f1d3b",
   plum: "#43142b",

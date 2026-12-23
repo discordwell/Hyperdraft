@@ -20,7 +20,9 @@ import { Does, Grip, Hide, InWreck, PartCard } from "./card.tsx";
 import type { Purse, Shape } from "./engine.ts";
 import { nameOf } from "./engine.ts";
 import { faceOf, lineOf, linesOf, waysOf } from "./face.ts";
-import { lettersOf } from "./fit.ts";
+import type { PartFace } from "./face.ts";
+import { gape } from "./fight/play.ts";
+import { LEAST, lettersOf } from "./fit.ts";
 import type { Body, Maybe } from "./her.ts";
 import { cardPart, nextRack, personPart, racksOf } from "./her.ts";
 import type { Stand } from "./her-layer.tsx";
@@ -45,7 +47,7 @@ export const barOf = (box: DesignBox): number => (isPhone(box) ? 40 : 54);
 /** The stops a pilot makes in an act, the middle of many runs. */
 const STOPS = 9;
 const farOf = (obs: Observation): number => ("at" in obs.page && obs.page.at === "end" && obs.page.won ? 1 : (obs.act - 1 + Math.min(1, obs.chart.stops.filter((s) => s.been).length / STOPS)) / obs.acts);
-export const bodyOf = (obs: Observation): Body => ({ deck: obs.deck, people: obs.people, arms: obs.arms, containers: obs.containers, racks: obs.racks.all, far: farOf(obs) });
+export const bodyOf = (obs: Observation): Body => ({ deck: obs.deck, people: obs.people, arms: obs.arms, containers: obs.containers, racks: obs.racks.all, far: farOf(obs), wounds: "at" in obs.page && obs.page.at === "end" ? obs.page.wounds.map(gape) : [] });
 
 /** Where what is chosen from begins, unless a page says otherwise. */
 export const restOf = (box: DesignBox): number => (isPhone(box) ? 146 : box.size.h * 0.455);
@@ -92,13 +94,13 @@ export function Peeked({ box }: { readonly box: DesignBox }) {
   const { peek } = usePoint();
   if (peek === null || !peek.el.isConnected) return null;
   const phone = isPhone(box);
-  const w = phone ? 150 : 210;
+  const w = phone ? 150 : 250;
   const h = w * 1.42;
   const r = peek.el.getBoundingClientRect();
   const [x0, x1, y0] = [(r.left - box.offset.x) / box.scale, (r.right - box.offset.x) / box.scale, (r.top - box.offset.y) / box.scale];
   const left = x1 + 10 + w < box.size.w ? x1 + 10 : x0 - w - 10;
   const at = { left, top: Math.max(barOf(box) + 4, Math.min(box.size.h - h - (phone ? 8 : 84), y0 - h * 0.35)) };
-  if (peek.card !== null) return <div className="hf-onher" style={at}><PartCard card={peek.card} w={w} /></div>;
+  if (peek.card !== null) return <div className="hf-onher" style={at}><PartCard card={peek.card} w={w} phone={phone} /></div>;
   return peek.who === undefined ? null : <Note id={peek.who} w={w} at={at} />;
 }
 /** Somebody, or an arm, in a few lines beside the pointer. */
@@ -216,7 +218,11 @@ export function Exchange({ obs, room }: { readonly obs: Observation; readonly ro
   return room.overboard ? <span className="hf-swap" data-overboard="true"><Box i={0} size={17} />{ROOM.overboard}</span> : <span className="hf-swap">{ROOM.takes(obs.racks.free)}</span>;
 }
 
-const WAY = { w: 430, h: 92, gap: 14 } as const;
+/** A strip is as wide as its words need, so that both still lie under their part (asked for so by the lead, 2026-12-23). */
+export const WAY = { w: [430, 470, 500, 540, 580], h: 112, gap: 14 } as const;
+/** Where the words begin on a strip, and in what letters they stand there. */
+const beginsAt = (places: number): number => (places > 1 ? 62 + 17 * places : 62);
+const wayLetters = (face: PartFace, w: number): number => lettersOf(face, w - beginsAt(face.places) - 24, WAY.h - 42);
 /**
  * Both ways the part pointed at can go further, side by side below that very part: at the two ends of the foot they lay
  * under the parts next to it and read as theirs (2026-12-23). What the page's foot holds stands to the right of them.
@@ -224,17 +230,17 @@ const WAY = { w: 430, h: 92, gap: 14 } as const;
 function Ways({ box, foot }: { readonly box: DesignBox; readonly foot: boolean }) {
   const { card, el } = usePoint();
   if (card === null || card.level > 0) return null;
-  const both = 2 * WAY.w + WAY.gap;
+  const ways = waysOf(card.id), room = Math.floor((box.size.w - 226 - (foot ? 254 : 34) - WAY.gap) / 2);
+  const w = Math.min(room, WAY.w.find((w) => ways.every((c) => wayLetters(faceOf(c), w) >= LEAST)) ?? 580), both = 2 * w + WAY.gap;
   const most = box.size.w - both - (foot ? 254 : 34);
   const r = el?.getBoundingClientRect();
   const at = r === undefined ? most : Math.max(226, Math.min(most, ((r.left + r.right) / 2 - box.offset.x) / box.scale - both / 2));
-  return <>{waysOf(card.id).map((c, i) => <Further key={c.way} card={c} left={at + i * (WAY.w + WAY.gap)} says={FURTHER.can[i === 0 ? 0 : 1]} />)}</>;
+  return <>{ways.map((c, i) => <Further key={c.way} card={c} w={w} left={at + i * (w + WAY.gap)} says={FURTHER.can[i === 0 ? 0 : 1]} />)}</>;
 }
-function Further({ card, left: at, says }: { readonly card: CardOffer; readonly left: number; readonly says: string }) {
+function Further({ card, w, left: at, says }: { readonly card: CardOffer; readonly w: number; readonly left: number; readonly says: string }) {
   const face = faceOf(card);
-  const { w, h } = WAY;
-  const left = face.places > 1 ? 62 + 17 * face.places : 62;
-  const size = lettersOf(face, w - left - 24, h - 42) || 11, family = card.way === "metal" ? "taken" : "grown";
+  const { h } = WAY, left = beginsAt(face.places);
+  const size = wayLetters(face, w) || 13, family = card.way === "metal" ? "taken" : "grown";
   return (
     <span className="hf-card hf-further" data-family={family} style={{ left: at, width: w, height: h, fontSize: size }}>
       <Hide family={family} id={`${card.id}${says}`} w={w} h={h} />

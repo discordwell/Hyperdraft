@@ -1,6 +1,7 @@
 // Her arms and their ships before they are wanted. The pictures are fetched and put on the graphics card while the title and the chart are looked at, so that a fight
 // opens with everybody there. For that both drawings are kept from fight to fight, each on its one canvas. Nothing here touches the page until it is called.
 import type { Arms } from "../client/fight/arms-types.ts";
+import { forge } from "../client/fight/forge.ts";
 import type { Hulls } from "../client/fight/hulls-types.ts";
 import { cardFree } from "../ship/card.ts";
 import { inSlices } from "../ship/slices.ts";
@@ -43,6 +44,8 @@ export const takeHulls = (host: HTMLElement, name: string): Hulls => hulls.take(
 
 /** Without WebGL 2 there is nothing to wait for: the page draws its plain ones. */
 const bring = async (what: { have(): Place<Kept> }, names: readonly string[]): Promise<void> => { try { await what.have().it.ready(names); } catch (e) { console.warn("nothing painted can be brought", e); } };
+/** And what the ships strike and take with. */
+const arm = async (foes: readonly string[], until?: number): Promise<void> => { try { await forge(foes, until); } catch (e) { console.warn("no weapon can be made ahead", e); } };
 /** Makes the drawing of her arms, without a picture of them yet, in pieces between which a press is heard. */
 export const armsOpen = async (): Promise<void> => {
   try { await inSlices(gritting()); await cardFree(); arms.open(); await cardFree(); arms.have(); } catch (e) { console.warn("nothing painted can be brought", e); }
@@ -50,7 +53,7 @@ export const armsOpen = async (): Promise<void> => {
 /** Brings them in good time: her own hands first, then the ships in the order given. */
 export const ahead = async (cast: Cast): Promise<void> => {
   await armsOpen(); await bring(arms, cast.hands);
-  for (const f of new Set(cast.foes)) await bring(hulls, [f]);
+  for (const f of new Set(cast.foes)) { await bring(hulls, [f]); await arm([f]); }
 };
 /** Settles when all of them can be drawn, or after `most` milliseconds. The fight opens then. */
-export const ready = async (cast: Cast, most = 1500): Promise<void> => { await Promise.race([Promise.all([bring(arms, cast.hands), bring(hulls, cast.foes)]), new Promise((r) => setTimeout(r, most))]); };
+export const ready = async (cast: Cast, most = 1500): Promise<void> => { await Promise.race([Promise.all([bring(arms, cast.hands), bring(hulls, cast.foes), arm(cast.foes, performance.now() + most)]), new Promise((r) => setTimeout(r, most))]); };
