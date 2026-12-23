@@ -23,7 +23,6 @@ import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { BeastObs, BeastState, Shape } from "../shape.tsx";
 import { STUDY_LEAST, STUDY_MOST, nowOf, nowTip, studyFit } from "../study.tsx";
-import { loudFace } from "../table.tsx";
 import { PhoneSheet } from "../phone/parts.tsx";
 import { holdOpens } from "../phone/press.ts";
 
@@ -134,7 +133,7 @@ describe("the card as it is now, on Ruth's page", () => {
       expect(drawn, c.name).toMatch(new RegExp(`width:${w}px;height:290px`));
       expect(text(drawn.split('data-words="rules"')[1]!.replace(/^[^>]*>/, "")).trim(), c.name).toBe(now.text);
       expect(marked(drawn), c.name).toEqual([]);
-      const loud = loudFace(now).cost;
+      const { loud } = now;
       if (loud !== null && loud > 0) expect(drawn, c.name).toContain(`data-loud="${loud}"`);
     }
   });

@@ -84,7 +84,7 @@ describe("LN32 (2), looker-screen S1, looker-rules R1: a full course always leav
       }
       expect([seed, ended]).toEqual([seed, true]);
     }
-  }, 60_000);
+  });
 });
 
 describe("looker-rules R5 and R7: a snap is its number, and it meets Guard", () => {
