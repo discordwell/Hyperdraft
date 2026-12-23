@@ -130,10 +130,11 @@ function paint(c: CanvasRenderingContext2D, w: number, tall: number, edge: numbe
 
 /**
  * The tide over the window `at` of `home`: it comes up, `under` is done while nothing of the page is seen, and it draws
- * back. A press while it is there goes nowhere. At a pace of 0 nothing moves, and `under` is done at once.
+ * back. A press while it is there goes nowhere, nor does a second tide. At a pace of 0 nothing moves, and `under` is done at once.
  */
 export function tideOver(home: HTMLElement, at: Rect, pace: number, under: () => void): void {
   if (pace === 0 || typeof home.animate !== "function") return under();
+  if (home.querySelector('[data-region="tide"]') !== null) return;
   const over = document.createElement("div"), sheet = sheetFor(at.w, at.h), edge = at.h * EDGE, out = `${at.h + edge}px`;
   over.setAttribute("aria-hidden", "true");
   over.dataset["region"] = "tide";
