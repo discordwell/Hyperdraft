@@ -9,9 +9,10 @@ import type { Legal } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { coming } from "../../../../packages/core/src/index.ts";
 import { RULES, TUNING } from "../../mechanics/moult.ts";
 import type { MoultView } from "../../mechanics/moult.ts";
+import type { EndCost } from "../../mechanics/ends.ts";
+import { costsHer, healthLost } from "../ends.tsx";
 import type { Shape } from "../engine.tsx";
 import { paintOf } from "../signs/signs.ts";
 import { INK } from "../skin.tsx";
@@ -27,8 +28,9 @@ export const BIG = 42;
 
 const said = (id: string): string => RULES.find((r) => r.id === id)?.text ?? "";
 
-/** What a moult now does to the fight, in words: what it gives, who turns on her, and what ending the turn then costs. `hit`: who strikes her for it on the spot, how hard, and what that and the turn's end then cost. */
-export function climbWords(v: MoultView, now: EncounterView, then: EncounterView | null, hit?: { readonly by: string; readonly n: number; readonly costs: number }): string {
+/** What a moult now does to the fight, in words: what it gives, who turns on her, and what ending the turn costs. `hit`: who strikes her for it on the spot, and how hard. */
+export type Climb = { readonly then: EncounterView | null; readonly hit: { readonly by: string; readonly n: number } | undefined; /** What it costs her to end the turn now, and after it. */ readonly ends: { readonly now: EndCost; readonly after: EndCost } | null };
+export function climbWords(v: MoultView, { then, hit, ends }: Climb): string {
   if (v.moult.why !== null) return v.moult.why;
   const after = v.moult.after > 0 ? `, ${v.moult.after} Shell back at once` : "";
   const gives = `${v.shell} Shell off${v.old > 0 ? `, ${v.old} of it still on from last turn and counted double` : ""}: ${v.moult.might} Might, 1 for every ${TUNING.per}${after}.${v.idle > 0 ? ` ${v.idle} of it gives none this turn.` : ""} Your shell then holds ${then === null ? v.holds : (then.mech?.["moult"] as unknown as MoultView | undefined)?.holds ?? v.holds}.`;
@@ -40,9 +42,8 @@ export function climbWords(v: MoultView, now: EncounterView, then: EncounterView
     // One she had fed comes as well, and its move with it (a player lost a limb and 7 health to it, 2026-12-23).
     return `${them.length > 1 ? "Each " : ""}${n} smells it${them.some((e) => v.busy.includes(e.uid)) ? ", stops eating and comes" : ""}.`;
   }).join(" ");
-  const cost = hit?.costs ?? coming(then.incoming).afterBlock;
-  const was = coming(now.incoming).afterBlock;
-  return `${v.moult.health > 0 ? `Costs ${v.moult.health} health. ` : ""}${gives}${(v.moult.taken ?? 0) > 0 ? ` The other ${v.moult.taken} Might goes to them.` : ""}${smell === "" ? "" : ` ${smell}`}${hit === undefined ? "" : ` ${hit.by} hits you for ${hit.n} at once.`} End the turn then and you lose ${cost} health${was === cost ? "" : `, not ${was}`}.`;
+  const cost = ends === null ? "" : ((was, is) => ` End the turn then and ${is}${was === is ? "" : ends.now.dies === null && ends.after.dies === null ? `, not ${healthLost(ends.now)}` : `; end it now and ${was}`}.`)(costsHer(ends.now), costsHer(ends.after));
+  return `${v.moult.health > 0 ? `Costs ${v.moult.health} health. ` : ""}${gives}${(v.moult.taken ?? 0) > 0 ? ` The other ${v.moult.taken} Might goes to them.` : ""}${smell === "" ? "" : ` ${smell}`}${hit === undefined ? "" : ` ${hit.by} hits you for ${hit.n} at once.`}${cost}`;
 }
 
 /** M climbs out, as the control does, when nothing lies over the page and no field is being typed in. */
@@ -59,14 +60,14 @@ function useMoultKey(ref: { readonly current: HTMLElement | null }): void {
   }, [ref]);
 }
 
-export function MoultControl(props: { readonly view: MoultView; readonly enc: EncounterView; readonly then: EncounterView | null; readonly hit?: Parameters<typeof climbWords>[3]; readonly legal: readonly Legal<Shape>[]; readonly onPeek: (on: boolean) => void; readonly phone: boolean; /** Her turn begins, and what she put on hardens: what it pays goes up. */ readonly hardens: boolean }) {
+export function MoultControl(props: { readonly view: MoultView; readonly climb: Climb; readonly legal: readonly Legal<Shape>[]; readonly onPeek: (on: boolean) => void; readonly phone: boolean; /** Her turn begins, and what she put on hardens: what it pays goes up. */ readonly hardens: boolean }) {
   const { view: v, onPeek, phone } = props;
   const host = useRef<HTMLSpanElement>(null);
   useMoultKey(host);
   const can = props.legal.some((l) => l.key === MOULT_KEY);
   // Its reason is the rule's own; while a step plays there is none, and it only waits.
   const why = v.moult.why ?? undefined, pays = useCounted(v.moult.might, v.moult.might, 0, 0, HARDENS.ms);
-  const tip = useTip({ title: "Moult", line: climbWords(v, props.enc, props.then, props.hit), key: "M" });
+  const tip = useTip({ title: "Moult", line: climbWords(v, props.climb), key: "M" });
   const off = () => onPeek(false);
   // As high as its longest reason needs from the start, so nothing over it moves when there is one.
   return (
@@ -176,13 +177,13 @@ export function ShellGauge(props: { readonly view: MoultView; readonly shell: nu
 /** All of it, in one block that stands behind her. */
 export function Shelled(props: Parameters<typeof MoultControl>[0] & { readonly shell: number; readonly field: string; readonly peeking: boolean; readonly adds: number | null; readonly style: CSSProperties }) {
   const { view: v } = props;
-  const peek = props.peeking && props.then !== null ? ((props.then.mech?.["moult"] as unknown as MoultView | undefined) ?? null) : null;
+  const peek = props.peeking && props.climb.then !== null ? ((props.climb.then.mech?.["moult"] as unknown as MoultView | undefined) ?? null) : null;
   return (
     <div data-region="moult" className="plate" style={{ ...props.style, display: "flex", flexDirection: "column", gap: props.phone ? 4 : 8, padding: 8 }}>
       <style>{PAYS_CSS}</style>
       <ShellGauge view={v} shell={props.shell} field={props.field} peek={peek} adds={props.adds} hardens={props.hardens} />
       <Limbs v={v} />
-      <MoultControl view={v} enc={props.enc} then={props.then} hit={props.hit} legal={props.legal} onPeek={props.onPeek} phone={props.phone} hardens={props.hardens} />
+      <MoultControl view={v} climb={props.climb} legal={props.legal} onPeek={props.onPeek} phone={props.phone} hardens={props.hardens} />
     </div>
   );
 }
