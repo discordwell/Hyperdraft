@@ -19,6 +19,7 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   walksOut: ({ who, on, n }) => `${who} shuts the door ${n} ${n === 1 ? "bar" : "bars"} short, and ${on} walks straight out.`,
   noBars: ({ who, n }) => `${who} lets no more bars go up, so the ${n} of your card ${n === 1 ? "doesn't" : "don't"}.`,
   stepsOut: ({ on }) => `${on} steps back out of the other doorway as the door shuts.`,
+  letOut: ({ on }) => `A bear of ${on}'s lets it out again as the door shuts.`,
   walksIn: ({ who }) => `Not one sound this turn, so ${who} walks into the cage by itself.`,
   rams: ({ who, n }) => `A door shut without ${who}, and it rams you for ${n}.`,
   cuts: ({ who, on, n }) => `${who} cuts you for ${n}: ${on} left in your hand.`,

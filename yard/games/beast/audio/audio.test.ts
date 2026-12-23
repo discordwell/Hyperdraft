@@ -54,7 +54,6 @@ const EVENTS: readonly GameEvent[] = [
   ev({ e: "arrived", enemy: 5, def: "beast_a3_door", hp: 5, cast: null, from: null }),
   ev({ e: "arrived", enemy: 6, def: "beast_a3_scp_3125", hp: 138, cast: null, from: null }),
   ev({ e: "defeated", enemy: 1, how: "killed", caged: true }),
-  ev({ e: "encounterEnded", result: "victory", way: null, turn: 3 }),
   ev({ e: "runEnded", result: "won" }),
   ev({ e: "runEnded", result: "lost" }),
   ev({ e: "gold", delta: 9, after: 20 }),
@@ -185,7 +184,7 @@ describe("the cue table", () => {
     }
     for (const what of TOUCHES) for (const kind of ["card", "control"] as const) played.add(touchSound(what, kind)!);
     // These are the page's own (client/audio.ts `modelSound`).
-    for (const s of ["card.over", "cage.rattle", "price.counts", "bars.taken", "cell.sits", "lens.lands"] as const) played.add(s);
+    for (const s of ["card.over", "cage.rattle", "price.counts", "bars.taken", "cell.sits", "lens.lands", "fight.won"] as const) played.add(s);
     // In SCP-3125's room what goes is heard as it goes, and the Doorman's line with it (client/beats.tsx).
     for (const s of ["star.shuts", "spider.gone", "line.door"] as const) played.add(s);
     // His horn is on the contact of his scare, and what a fight pays is heard behind the win (client/beats.tsx).
@@ -198,7 +197,7 @@ describe("the cue table", () => {
     for (const s of [...Object.values(ENTERS_SOUND), "thing.arrive"] as const) played.add(s);
     for (const s of Object.values(LANDS_SOUND)) played.add(s);
     // By their beats too, off a stop and at one (client/beats.tsx, client/stops.ts).
-    for (const s of ["coins.out", "card.remove", "card.better", "trophy.take", "vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "read.stamp", "locker.shuts"] as const) played.add(s);
+    for (const s of ["coins.out", "card.remove", "card.better", "trophy.take", "vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "read.stamp", "locker.shuts", "plan.walks", "plan.lands"] as const) played.add(s);
     for (const s of Object.values(SCRIPT_SOUND)) played.add(s);
     expect(SOUNDS.filter((s) => !played.has(s))).toEqual([]);
   });
