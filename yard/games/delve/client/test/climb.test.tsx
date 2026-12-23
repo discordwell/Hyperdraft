@@ -5,7 +5,7 @@
 import type { ReactElement } from "react";
 import { createElement, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { BedHand, DesignBox, GameShape, SoundAsk } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
@@ -160,7 +160,6 @@ beforeEach(() => {
   vi.stubGlobal("requestAnimationFrame", (w: () => void) => nextFrame.push(w));
   vi.stubGlobal("cancelAnimationFrame", (id: number) => (nextFrame[id - 1] = () => {}));
 });
-afterEach(() => vi.unstubAllGlobals());
 const paints = () => {
   for (let i = 0; i < idle.length; i++) idle[i]!();
 };
@@ -263,7 +262,7 @@ describe("the page of a lost run, on its way up", () => {
   });
 
   it("is at the top at once at Instant, with motion off, and where nothing was painted for it", async () => {
-    for (const settings of [{ speed: "instant", motion: "full" }, { speed: "normal", motion: "off" }] as const) {
+    for (const settings of [{ speed: "instant", motion: "full" }, { speed: "normal", motion: "reduced" }] as const) {
       const { turns, climbs } = await climbing(BOXES[0]!, settings);
       expect(isClimbWhole()).toBe(true);
       paints();
