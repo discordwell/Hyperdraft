@@ -15,7 +15,7 @@ First deck, 12 cards: Fighters 2, Corvette 2, Pusher 1, Torpedo 3, Gun 3, Boardi
 | Guard Flight | 1 | 0 seldom | 4 | 1 | Takes out the first torpedo or flight that comes within three of it, every turn, by itself. Fuel 4. (+) Two |
 | Corvette | 1 | 1 plain | 3 | 2 | 2 to a foe beside it. It stands in the way of shots. (+) What it stands beside can hit nobody else, but for a great ship |
 | Pusher | 1 | 1 plain | 4 | 1 | Pushes the foe beside it two spaces straight away from itself, a great one (size 8 up) one space, and the great ship of a captain, if it was sent to that, one space as well: off its line, or onto what lies beside it. What it is pushed, a small foe cannot go this turn. (+) Or pulls a small one along |
-| Boarding Pod | 1 | 1 plain | 4 | 1 | Two turns beside a ship of size 6 or less, and it is taken. Two turns beside a bay of a great ship, and that bay is shut for the fight. (+) Then it blows up: 4 to the nearest of theirs |
+| Boarding Pod | 1 | 1 plain | 4 | 1 | Two turns beside a ship of size 6 or less, and it is taken. It holds the bay of a great ship shut as long as it lies there, and after two turns that bay is shut for the fight. (+) Then it blows up: 4 to the nearest of theirs |
 | Frigate | 2 | 1 seldom | 2 | 4 | 3 to a foe beside it, and that foe cannot move, but for a great ship. (+) Is whole again every turn it was not hit |
 | Repair Ship | 1 | 1 seldom | 3 | 2 | Ships within two of it are whole again when the turn ends, burn no fuel, and Bombers have their bombs back: beside it they hit every turn and never come home. (+) Within four |
 | Decoy | 0 | 1 seldom | 2 | 1 | Whoever aims, aims at it, if it lies as near as she does: the guns of a captain as well, all that bear on its side. (+) Hull 3 |
