@@ -126,9 +126,10 @@ const PEOPLE: NonNullable<PackWikiData["people"]> = [
 const GLYPHS: NonNullable<PackWikiData["glyphs"]> = {
   hit: { title: "Hit", line: "It hits Wren for the number beside it. Her Guard takes the hit first, then her walls." },
   guard: { title: "Guard", line: "It gains the number beside it in Guard. A hit on it takes its Guard before its health." },
-  arrive: { title: "Calls one in", line: "As many more foes as the number beside it come into the fight." },
-  // A foe's mend, drawn as the fight screen draws it (client/table.tsx `partsOf`).
-  health: { title: "Heals", line: "It heals the number beside it: it gets back that much health, never above its most." },
+  // As asked (2026-12-23): each sign by the name it has in the game, a horn with how many come and the heart for all health.
+  arrive: { title: "Calls", line: "It calls as many more foes into the fight as the number beside it." },
+  // A foe's mend too, drawn as the fight screen draws it (client/table.tsx `partsOf`).
+  health: { title: "Health", line: "As a foe's move: it gets back that much health, never above its most. Beside a foe that sleeps, waits or is on its way: the health it comes with." },
 };
 const PART_GLYPHS: Readonly<Record<string, string>> = { hit: "hit", block: "guard", arrives: "arrive", heal: "health" };
 
