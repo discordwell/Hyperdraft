@@ -609,7 +609,9 @@ export const JS = `
     if (stack[level] && stack[level].anchor === el) return;
     drop(level);
     var g = t.g && glyphs[t.g] ? '<svg viewBox="0 0 24 24" aria-hidden="true">' + glyphs[t.g] + "</svg>" : "";
-    box.innerHTML = '<span class="tip-k">' + esc(t.k) + '</span><span class="tip-n">' + g + esc(t.n) + "</span><p>" + (t.h || esc(t.d)) + "</p>" + (t.f ? '<p class="tip-f">' + esc(t.f) + "</p>" : "");
+    // The page's sprite holds the glyphs of its own words, and may hold none of a tip's.
+    var said = t.h ? t.h.replace(/<use href="#g-([\\w-]+)"><\\/use>/g, function (_, name) { return glyphs[name] || ""; }) : esc(t.d);
+    box.innerHTML = '<span class="tip-k">' + esc(t.k) + '</span><span class="tip-n">' + g + esc(t.n) + "</span><p>" + said + "</p>" + (t.f ? '<p class="tip-f">' + esc(t.f) + "</p>" : "");
     // The table's links are from the site's root; this page may sit deeper.
     box.querySelectorAll("a[href]").forEach(function (a) { a.setAttribute("href", root + a.getAttribute("href")); });
     box.hidden = false;
@@ -709,7 +711,7 @@ export const JS = `
     var s = 0;
     for (var i = 0; i < terms.length; i++) {
       var t = terms[i], hit = false;
-      if (item.title === t) { s += 30; hit = true; }
+      if (item.title === t || item.title === "the " + t) { s += 30; hit = true; }
       else if (item.title.indexOf(t) === 0) { s += 15; hit = true; }
       else if (item.title.indexOf(t) > 0) { s += 8; hit = true; }
       for (var j = 0; j < item.words.length && !hit; j++) if (item.words[j].indexOf(t) === 0) { s += 2; hit = true; }
