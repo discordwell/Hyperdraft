@@ -16,9 +16,11 @@
 
 import { introScreens } from "../../../packages/shell/src/game.ts";
 import type { SoundAsk, Touch, Touched } from "../../../packages/shell/src/game.ts";
+import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import { LATEST_MS } from "../../../packages/shell/src/app/turn.ts";
 import { sayTouch, thingAt } from "../../../packages/shell/src/audio/touch.ts";
 import { refusals } from "../../../packages/shell/src/ui/refused.ts";
+import { CREDITS_DRAWER } from "../../../packages/shell/src/ui/Credits.tsx";
 import { tips } from "../../../packages/shell/src/ui/Tip.tsx";
 import { wiki } from "../../../packages/shell/src/wiki/store.ts";
 import type { SharedSound } from "../../../packages/shell/src/audio/patches.ts";
@@ -37,6 +39,10 @@ const ask = (sound: Ask["sound"], more: Omit<SoundAsk, "sound"> = {}): Ask => ({
 
 const OPENS = ask("hand.book");
 const SHUTS = ask("hand.book", { rate: 0.84, gain: -1 });
+/** The station board (rows.tsx) comes up over the page and its flaps turn to what is on it; one of its flaps is turned by the hand, a choice made or a volume slid by a step; and it goes. */
+const BOARD_UP = ask("board.flap", { gain: -5 });
+export const FLAP_TURNS = ask("board.row");
+const BOARD_GOES = ask("board.row", { rate: 0.78 });
 const PRESS = ask("hand.press");
 const GOES_ON = ask("hand.latch");
 const GOES_BACK = ask("hand.latch", { rate: 0.88 });
@@ -64,7 +70,10 @@ const PRESSES: readonly (readonly [RegExp, Ask | null])[] = [
   [/^offDuty:rest/, ask("hand.water")],
   [/^plot-/, ask("hand.mark")],
   [/^(undo|lesson-again)$/, TAKES_BACK],
-  [/^(deck|settings|credits|rules|plan|take-out-open|sell-open)$/, OPENS],
+  [/^(settings|credits|rules|plan)$/, BOARD_UP],
+  [/^board-close$/, BOARD_GOES],
+  [/^(sound|speed|motion|labels|record|skin)-/, FLAP_TURNS],
+  [/^(deck|take-out-open|sell-open)$/, OPENS],
   [/^drawer-close$/, SHUTS],
   [/^(back|to-title|leaveFence|finishStudy)$/, GOES_BACK],
   [/^(new-run|choose-run|continue|done-choosing)$|^(offDuty|mech:train:(road|buck|berth)):?/, GOES_ON],
@@ -105,7 +114,7 @@ export const pullsByKey = (): void => sayTouch("back", { kind: "control", id: LE
  * What opens or shuts with no control pressed: a thing's words, which a finger's tap or a right click holds open, and the
  * rules, opened by a word in them and shut by Escape or a press beside them.
  */
-const OPENED: Readonly<Record<string, Ask>> = { "words:open": PRESS, "words:shut": ask("hand.press", { rate: 0.84, gain: -1 }), "rules:open": OPENS, "rules:shut": SHUTS };
+const OPENED: Readonly<Record<string, Ask>> = { "words:open": PRESS, "words:shut": ask("hand.press", { rate: 0.84, gain: -1 }), "rules:open": BOARD_UP, "rules:shut": BOARD_GOES };
 const tell = (id: "words:open" | "words:shut" | "rules:open" | "rules:shut"): void => sayTouch("back", { kind: "control", id });
 
 /** A card's sheet that a phone opened only to read is shut: by its mark, or by a press beside it (`e`) that nothing else answers. */
@@ -170,11 +179,17 @@ function turned(from: string | null, to: string | null): Ask | null {
   return to === null ? GOES_ON : PICTURE;
 }
 
+/** What the shell opens as a drawer and the game stands on the board. */
+const ON_BOARD: ReadonlySet<string | null> = new Set([SETTINGS_DRAWER, CREDITS_DRAWER]);
+
 /** What the page's own state says was done where no control was pressed. A step the run took is its cues'. */
 function changed(from: Model, to: Model): Ask | null {
   // UNDO is a step back that the shell says in words, to a screen reader: nothing else on the page tells it from a step.
   if (to.shell.revision !== from.shell.revision) return to.shell.undoDepth < from.shell.undoDepth && to.shell.announce[0]?.startsWith("Taken back") === true ? TAKES_BACK : null;
-  if (to.shell.drawer !== from.shell.drawer) return to.shell.drawer === null ? SHUTS : OPENS;
+  if (to.shell.drawer !== from.shell.drawer) {
+    const board = ON_BOARD.has(to.shell.drawer ?? from.shell.drawer);
+    return to.shell.drawer === null ? (board ? BOARD_GOES : SHUTS) : board ? BOARD_UP : OPENS;
+  }
   if (to.removing !== from.removing) return to.removing === undefined ? SHUTS : OPENS;
   return null;
 }
@@ -278,7 +293,7 @@ export function hand(now: () => number, focused: () => boolean = byFocus) {
       step = to.shell.revision;
       if (step !== from.shell.revision) lifted = null;
       // The press that turns the sound on was told while it was off: the first thing it lets through is its own answer.
-      if (!from.shell.settings.sound && to.shell.settings.sound) return wander(PRESS);
+      if (!from.shell.settings.sound && to.shell.settings.sound) return FLAP_TURNS;
       // Dragged out over the open field and let go there, a card that could be for either of two foes is put down in its
       // row again and stands ready: it was never out of the hand, and only the page says that it lies there.
       const stands = to.aim !== null && to.aim !== from.aim && up?.card === String(to.aim) && up.step === from.shell.revision && step === from.shell.revision;

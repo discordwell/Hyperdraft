@@ -33,8 +33,9 @@ export const ROWS_CSS = `
 [data-form="phone"] .lt-post { width: 12px; border-width: 2px; }
 .lt-rows { --edge: 23px; --press: 48px; --pad: calc(var(--s) * 17px); --says: calc(6px + var(--s) * 16px); position: absolute; z-index: var(--z-dialog); display: flex; flex-direction: column; color: ${INK.bone}; font-family: var(--font-body); font-weight: ${WORDS_HEAVY.plain}; font-stretch: ${WORDS_WIDE.most}; font-size: 17.5px; line-height: 1.18; letter-spacing: normal; text-transform: none; outline: none !important; }
 [data-form="phone"] .lt-rows { --edge: 11px; --press: 46px; --pad: 9px; --says: 14px; font-size: 12px; line-height: 1.15; }
-.lt-rows > header { flex: none; display: flex; align-items: center; gap: 10px; height: 88px; padding: 0 var(--edge); }
+.lt-rows > header { position: relative; flex: none; display: flex; align-items: center; gap: 10px; height: 88px; padding: 0 var(--edge); }
 [data-form="phone"] .lt-rows > header { height: 50px; gap: 6px; padding-right: 3px; }
+.lt-rows > header::after { content: ""; position: absolute; left: var(--edge); right: var(--edge); bottom: 0; ${LINE} height: 1px; }
 .lt-rows h2, .lt-rows h3 { position: relative; margin: 0; flex: none; }
 .lt-rows > header > h2 { margin-right: 14px; }
 [data-form="phone"] .lt-rows > header > h2 { margin-right: 6px; }
@@ -57,6 +58,7 @@ ${flap(".lt-rows .lt-pick")}
 [data-form="phone"] .lt-list { margin: 0 3px; padding: 0 5px; }
 .lt-list:has(> .lt-column + .lt-column) { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
 .lt-row { display: grid; grid-template-columns: calc(var(--s) * 298px) minmax(calc(var(--s) * 490px), max-content) minmax(0, 1fr); align-items: center; gap: 0 calc(var(--s) * 20px); box-sizing: border-box; min-height: clamp(58px, calc(100cqh / var(--rows, 10)), 71px); padding: 4px 0; ${LINE} --u: calc(var(--s) * 21px); }
+.lt-column > .lt-row:first-child, .lt-list > .lt-row:first-child { border-top-color: transparent; box-shadow: none; }
 .lt-list { container-type: size; }
 .lt-row > p { margin: 0; text-wrap: pretty; }
 .lt-picks { display: flex; gap: 8px; }
@@ -64,6 +66,7 @@ ${flap(".lt-rows .lt-pick")}
 [data-form="phone"] .lt-row { --u: 10.5px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; min-height: clamp(54px, calc(100cqh / var(--rows, 5)), 66px); }
 [data-form="phone"] .lt-picks { gap: 4px; }
 [data-form="phone"] .lt-picks > .lt-pick { min-width: 48px; }
+[data-form="phone"] .lt-picks > .lt-pick[data-two] { width: 96px; font-size: 12px; white-space: normal; text-wrap: balance; }
 /* On a phone what is said of a row stands under its name, beside what is pressed. */
 [data-form="phone"] .lt-row[data-noted] { display: grid; grid-template: auto 1fr / minmax(0, 1fr) auto; }
 [data-form="phone"] .lt-row[data-noted] > h3 { align-self: end; }
@@ -87,6 +90,7 @@ ${flap(".lt-rows .lt-pick")}
 .lt-list[data-list="credits"] .lt-row { grid-template-columns: calc(var(--s) * 298px) minmax(0, 1fr) auto; }
 [data-form="phone"] .lt-list[data-list="credits"] .lt-row { display: grid; grid-template: none / 118px minmax(0, 1fr) auto; }
 ${flap(".lt-rows a[data-control]")}
+.lt-rows a[data-control] { color: ${INK.plum} !important; }
 /* A list that goes on: a line of holes, and a tab to go on by. */
 .lt-rows [data-scroll-more] { margin-inline: 0; background: none !important; border-top: 3px dotted ${INK.boneDim} !important; height: 54px !important; }
 .lt-rows [data-scroll-end] { height: 54px !important; }
@@ -105,7 +109,7 @@ ${flap(PLAIN)}
 ${PLAIN} { padding: 0 var(--pad) !important; min-height: var(--press) !important; font: italic 800 var(--says)/1.02 var(--font-display) !important; text-transform: uppercase !important; }
 .lt-rows [data-wiki-body] { margin: 0 6px 0 calc(var(--edge) - 9px); padding: 0 calc(var(--edge) - 14px) 12px 9px; font-size: 17.5px !important; line-height: 1.2 !important; }
 [data-form="phone"] .lt-rows [data-wiki-body] { margin: 0 3px; padding: 0 6px 8px; font-size: 13px !important; line-height: 1.18 !important; }
-.lt-lettered { display: inline-flex; flex-wrap: wrap; gap: 3px calc(var(--u) * .62); vertical-align: top; --u: 20px; }
+.lt-lettered { display: flex; flex-wrap: wrap; gap: 3px calc(var(--u) * .62); vertical-align: top; --u: 20px; }
 .lt-lettered[data-at="page"] { --u: 27px; }
 .lt-lettered[data-at="row"] { --u: 16.4px; }
 [data-form="phone"] .lt-lettered { --u: 12px; }
@@ -123,23 +127,28 @@ ${PLAIN} { padding: 0 var(--pad) !important; min-height: var(--press) !important
 [data-form="phone"] .lt-rows .wiki-row::after { right: 6px; top: calc(50% - 4px); width: 7px; height: 7px; border-width: 2px 2px 0 0; }
 .lt-rows .wiki-row:not(:has(.kw)) { grid-template-columns: minmax(0, 1fr); }
 /* What it can do for him stands first, and is pressed: a flap, with what it says beside it. */
-.lt-rows .wiki-row[data-wiki-front] { width: max-content; grid-template-columns: auto auto; align-items: center; column-gap: 18px; padding: 10px 12px 10px 0; margin-bottom: 10px !important; box-shadow: none; }
+.lt-rows .wiki-row[data-wiki-front] { width: max-content; grid-template-columns: auto auto; align-items: center; column-gap: 18px; padding: 10px 12px 10px 0; margin-bottom: 10px !important; border-top-color: transparent; box-shadow: none; }
 .lt-rows .wiki-row[data-wiki-front]::after { content: none; }
 [data-form="phone"] .lt-rows .wiki-row[data-wiki-front] { padding: 0 8px 0 0; margin-bottom: 6px !important; column-gap: 10px; }
 ${flap(".lt-rows .wiki-row[data-wiki-front] > .kw")}
 /* A page of it: what is said at the left, a line no longer than is read with ease, and what makes and reads it at the right. */
-.lt-rows article[data-wiki-page] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 40px; ${LINE} padding-top: 14px; }
+.lt-rows article[data-wiki-page] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 40px; padding-top: 14px; }
 .lt-rows article[data-wiki-page]:has(> [data-wiki-part="lists"]:empty) { grid-template-columns: minmax(0, 46em); }
 [data-form="phone"] .lt-rows article[data-wiki-page] { column-gap: 16px; padding-top: 7px; }
+/* A name stands beside what it is of, in as many rows as that leaves room for. */
+.lt-rows article h3 { display: flow-root; }
 .lt-rows article h3, .lt-rows [data-wiki-answer] h3, .lt-rows [data-wiki-like] h3 { margin: 0 0 9px !important; }
 [data-form="phone"] .lt-rows :is(article, [data-wiki-answer], [data-wiki-like]) h3 { margin: 0 0 5px !important; }
 .lt-rows article section { margin-top: 18px !important; }
 .lt-rows article [data-wiki-part="lists"] > section:first-child { margin-top: 0 !important; }
 .lt-rows :is([data-wiki-answer], [data-wiki-like]) { max-width: 46em; }
-.lt-rows [data-wiki-answer] { ${LINE} padding-top: 14px; }
-.lt-rows :is([data-wiki-meaning], [data-wiki-beside] h3) { font: italic 800 24px/1.05 var(--font-display); }
-[data-form="phone"] .lt-rows :is([data-wiki-meaning], [data-wiki-beside] h3) { font-size: 17px; }
+.lt-rows [data-wiki-like] { margin-top: 26px !important; }
+[data-form="phone"] .lt-rows [data-wiki-like] { margin-top: 12px !important; }
+.lt-rows [data-wiki-answer] { padding-top: 14px; }
+[data-form="phone"] .lt-rows [data-wiki-answer] { padding-top: 7px; }
+.lt-rows :is([data-wiki-meaning], [data-wiki-beside] h3) { font: italic 800 24px/1.05 var(--font-display) !important; }
+[data-form="phone"] .lt-rows :is([data-wiki-meaning], [data-wiki-beside] h3) { font-size: 17px !important; }
 /* The odds of a run are a page of their own in a frame (packages/wiki/src/plan/): set into the board. */
-.lt-rows iframe { box-sizing: border-box; width: auto !important; margin: 0 var(--edge) 20px; border-radius: 6px; box-shadow: 0 0 0 3px ${INK.plumDeep}; }
+.lt-rows iframe { box-sizing: border-box; width: auto !important; margin: 0 16px 14px; border-radius: 6px; box-shadow: 0 0 0 3px ${INK.plumDeep}; }
 [data-form="phone"] .lt-rows iframe { margin: 0 5px 5px; }
 `;

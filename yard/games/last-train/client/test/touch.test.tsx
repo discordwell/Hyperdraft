@@ -147,8 +147,12 @@ describe("the player's hand", () => {
     const title = await pageOn("title");
     const drawer = (open: string | null) => () => title.store.openDrawer(open);
     // By its control, and by a key or a press beside it, which press none.
-    expect(await title.hears(() => (title.press(control("settings")), drawer("settings")()))).toEqual(["hand.book"]);
-    expect(await title.hears(drawer(null))).toEqual(["hand.book"]);
+    expect(await title.hears(() => (title.press(control("settings")), drawer("settings")()))).toEqual(["board.flap"]);
+    expect(await title.hears(() => (title.press(control("speed-fast")), title.store.setSettings({ speed: "fast" })))).toEqual(["board.row"]);
+    expect(await title.hears(drawer(null))).toEqual(["board.row"]);
+    const deck = await pageOn("fight");
+    expect(await deck.hears(() => deck.store.openDrawer("deck"))).toEqual(["hand.book"]);
+    expect(await deck.hears(() => deck.store.openDrawer(null))).toEqual(["hand.book"]);
     const shop = await pageOn("shop");
     expect(await shop.hears(() => shop.store.send(OPEN_REMOVAL))).toEqual(["hand.book"]);
     expect(await shop.hears(() => (shop.press(control("back")), shop.store.send({ kind: "local", msg: { t: "removing", open: false } })))).toHaveLength(1);
@@ -166,11 +170,11 @@ describe("the player's hand", () => {
     const open = store.getSnapshot().model;
     let now = 0;
     const h = hand(() => now);
-    expect(h.touch("press", control("settings"))?.sound).toBe("hand.book");
+    expect(h.touch("press", control("settings"))?.sound).toBe("board.flap");
     now += 400;
     expect(h.model(shut, open)).toBeNull();
     now += 200;
-    expect(h.model(open, shut)?.sound).toBe("hand.book");
+    expect(h.model(open, shut)?.sound).toBe("board.row");
     // A run begun, and its story skipped by a key as it comes.
     h.touch("press", control("start"));
     now += 300;
@@ -182,7 +186,7 @@ describe("the player's hand", () => {
   it("hears the sound turned on by the press that does it", async () => {
     const page = await pageOn("title-settings");
     page.store.setSettings({ sound: false });
-    expect(await page.hears(() => (page.press(control("sound-on")), page.store.setSettings({ sound: true })))).toEqual(["hand.press"]);
+    expect(await page.hears(() => (page.press(control("sound-on")), page.store.setSettings({ sound: true })))).toEqual(["board.row"]);
   });
 
   // Regression (2026-12-23): the card flies home, which the shell tells as one put back, so that UNDO was heard as two sounds.
@@ -241,9 +245,9 @@ describe("the player's hand", () => {
     by("pointerdown");
     expect(await page.hears(() => tips.hide(2))).toEqual([]);
     by("keydown");
-    expect(await page.hears(() => openWiki(null))).toEqual(["hand.book"]);
-    expect(await page.hears(() => wiki.close())).toEqual(["hand.book"]);
-    expect(await page.hears(() => (page.press(control("rules")), openWiki(null)))).toEqual(["hand.book"]);
+    expect(await page.hears(() => openWiki(null))).toEqual(["board.flap"]);
+    expect(await page.hears(() => wiki.close())).toEqual(["board.row"]);
+    expect(await page.hears(() => (page.press(control("rules")), openWiki(null)))).toEqual(["board.flap"]);
     expect(await page.hears(() => (page.press(control("")), wiki.close()))).toEqual(["hand.press"]);
   });
 

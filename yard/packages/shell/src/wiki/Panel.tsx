@@ -266,8 +266,9 @@ function PageLink(props: { readonly id: string; readonly byId: ReadonlyMap<strin
   if (face !== null) {
     // On a phone the page's words are 12 px or more: the face is drawn as wide as a face that is not narrow, where its
     // title has room at 12 or more (at 96, "Scaffold Guard" stepped down to 11), and without its kind tag, which every
-    // face draws at 11. A title too long even for that can still step down to the phone's floor, 11.
-    const w = phone ? NARROW_UNDER : 96;
+    // face draws at 11. A title too long even for that can still step down to the phone's floor, 11. A page of the game's
+    // own (game.ts `Views.rules`) has the width of the screen for them, so what they say is read there as well.
+    const w = phone || store.game.views.rules !== undefined ? NARROW_UNDER : 96;
     return (
       <button type="button" data-wiki-link={props.id} aria-label={title} onClick={() => wiki.open(props.id)} style={{ padding: 2, minHeight: props.tap, background: "none", border: "none" }}>
         <Card face={face} w={w} h={Math.round(w / FACE_ASPECT)} tips={false} kindWord={!phone} />

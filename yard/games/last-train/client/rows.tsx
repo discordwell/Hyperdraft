@@ -13,7 +13,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
-import type { DesignBox, RulesPage, SoundAsk, ViewProps } from "../../../packages/shell/src/game.ts";
+import type { DesignBox, RulesPage, ViewProps } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -28,11 +28,11 @@ import { useSettings } from "../../../packages/shell/src/ui/settings.ts";
 import { focusQuietly } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PLAN_PAGE, openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
-import type { TrainSound } from "../audio/sounds.ts";
 import { Flaps, FlapsCss, boardStyle } from "./board.tsx";
 import { sounds } from "./heard-now.ts";
 import { ROWS_CSS } from "./rows-css.ts";
 import type { Shape } from "./shape.tsx";
+import { FLAP_TURNS } from "./touch.ts";
 
 /** Where the board stands on a page, in the page's px, and `s`: how wide its parts are, against a desk that has room for all of it. */
 export type BoardAt = { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly s: number };
@@ -116,7 +116,7 @@ function useDrawer(name: string, label: string) {
 function Shut() {
   const store = useStore();
   return (
-    <TipButton words={CLOSE_TIP} className="lt-shut" data-control="drawer-close" aria-label="Close" onClick={closes(() => store.openDrawer(null))}>
+    <TipButton words={CLOSE_TIP} className="lt-shut" data-control="board-close" aria-label="Close" onClick={closes(() => store.openDrawer(null))}>
       ×
     </TipButton>
   );
@@ -151,9 +151,6 @@ function Row(props: { readonly title: string; readonly at: number; readonly note
   );
 }
 
-/** One flap of a row turned over by the hand: a choice made (touch.ts), a volume slid by a step. */
-export const ROW_HEARD = { sound: "board.row" satisfies TrainSound } as const satisfies SoundAsk;
-
 /** How many flaps a volume is cut in: one for each step of its slider. */
 const STEPS = 20;
 
@@ -163,7 +160,7 @@ function Volume(props: { readonly row: SettingRow; readonly slides: NonNullable<
   const lit = Math.round(slides.at * STEPS);
   const to = (n: number): void => {
     slides.to(n);
-    if (Math.round(n * STEPS) !== lit) sounds(ROW_HEARD);
+    if (Math.round(n * STEPS) !== lit) sounds(FLAP_TURNS);
   };
   return (
     <div className="lt-volume">
@@ -180,7 +177,7 @@ function Choices({ row }: { readonly row: SettingRow }) {
   return (
     <div className="lt-picks" role="radiogroup" aria-label={row.title}>
       {row.options.map((o) => (
-        <TipButton key={o.v} className="lt-pick" words={{ title: `${row.title}: ${o.label.toLowerCase()}`, line: o.line }} role="radio" aria-checked={row.value === o.v} data-setting={`${row.id}-${o.v}`} onClick={() => row.pick(o.v)}>
+        <TipButton key={o.v} className="lt-pick" data-two={inTwo(o.label)} words={{ title: `${row.title}: ${o.label.toLowerCase()}`, line: o.line }} role="radio" aria-checked={row.value === o.v} data-setting={`${row.id}-${o.v}`} onClick={() => row.pick(o.v)}>
           {o.label}
         </TipButton>
       ))}
@@ -189,7 +186,7 @@ function Choices({ row }: { readonly row: SettingRow }) {
 }
 
 const Way = ({ way }: { readonly way: SettingWay }) => (
-  <TipButton className="lt-pick" words={{ title: way.title, line: way.line }} data-control={way.id} onClick={way.go}>
+  <TipButton className="lt-pick" data-two={inTwo(way.title)} words={{ title: way.title, line: way.line }} data-control={way.id} onClick={way.go}>
     {way.title}
   </TipButton>
 );
@@ -209,11 +206,20 @@ function linesOf({ rows, ways }: ReturnType<typeof useSettings>): readonly Line[
   return [...out("Rules"), ...set, ...out("Credits"), ...out("Stop for now")];
 }
 
+/** A phone has two columns of them: what has something said of it stands at the right, and neither is two rows the longer. */
+function twoOf(lines: readonly Line[]): readonly (readonly Line[])[] {
+  const [bare, said] = [lines.filter((l) => l.note === undefined), lines.filter((l) => l.note !== undefined)];
+  while (bare.length > said.length + 1) said.push(bare.pop()!);
+  return [bare, said];
+}
+
+/** What a flap says that a phone writes in two lines. */
+const inTwo = (label: string): "" | undefined => (label.length > 12 ? "" : undefined);
+
 /** The settings (packages/shell/src/ui/settings.ts says what there is to set, and what each choice does). */
 export function SettingsBoard({ box }: ViewProps<Shape>) {
   const lines = linesOf(useSettings());
-  // A phone has two columns of them: what has something said of it stands at the right.
-  const columns = box.form === "phone" ? [lines.filter((l) => l.note === undefined), lines.filter((l) => l.note !== undefined)] : [lines];
+  const columns = box.form === "phone" ? twoOf(lines) : [lines];
   return (
     <Board box={box} name="Settings" dialog={useDrawer(SETTINGS_DRAWER, "SETTINGS")} shut={<Shut />}>
       <List name={SETTINGS_DRAWER} style={{ ["--rows" as string]: Math.max(...columns.map((c) => c.length)) }}>
@@ -284,7 +290,7 @@ export function RulesBoard(p: RulesPage) {
         </>
       }
       shut={
-        <button type="button" className="lt-shut" data-control="drawer-close" data-wiki-close="" aria-label="Close" onClick={p.close}>
+        <button type="button" className="lt-shut" data-control="board-close" data-wiki-close="" aria-label="Close" onClick={p.close}>
           ×
         </button>
       }
