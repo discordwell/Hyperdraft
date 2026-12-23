@@ -66,12 +66,14 @@ describe("a room with more to come", () => {
       expect(page).toContain(says);
       expect(page).toMatch(/data-coming-hit="[^"]+"/);
     }
-    expect(drawn("a2_meeting", 1728, 934)).not.toContain("Next: ");
+    expect(drawn("a2_meeting", 1728, 934)).not.toContain("Not in the fight yet");
   });
 
   it("says nothing of the kind in a room that holds all it will", () => {
     for (const page of [drawn("moths", 1728, 934), drawn("moths", 712, 300, "phone")]) {
-      expect(page).not.toContain("Next: ");
+      // "Next: " alone is a thing's own next moves, too (client/table.tsx `movesAhead`).
+      expect(page).not.toContain("Next: Hall Moth");
+      expect(page).not.toContain("Not in the fight yet");
       expect(page).not.toContain("still to come");
     }
   });
