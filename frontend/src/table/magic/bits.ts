@@ -16,7 +16,10 @@ export class Bits {
   private on = false;
   private k = 1;
 
-  constructor(private readonly sheet: HTMLCanvasElement) {}
+  // An empty sheet as large as the board would still be laid over every picture.
+  constructor(private readonly sheet: HTMLCanvasElement) {
+    sheet.style.visibility = 'hidden';
+  }
 
   add(bits: readonly Bit[]): void {
     if (still() || !bits.length) return;
@@ -28,6 +31,7 @@ export class Bits {
     this.k = Math.min(w < 700 ? 1.6 : 1.2, devicePixelRatio || 1);
     if (sheet.width !== Math.round(w * this.k) || sheet.height !== Math.round(h * this.k)) [sheet.width, sheet.height] = [Math.round(w * this.k), Math.round(h * this.k)];
     this.on = true;
+    sheet.style.visibility = '';
     requestAnimationFrame(this.tick);
   }
 
@@ -47,6 +51,7 @@ export class Bits {
       b.draw(c, t, 1 - t / b.lives);
     }
     if (this.on) requestAnimationFrame(this.tick);
+    else this.sheet.style.visibility = 'hidden';
   };
 }
 
