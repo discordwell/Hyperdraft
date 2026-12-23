@@ -7,7 +7,7 @@ import { shade } from './boom.js'
 import { clamp, lerp, rnd, smooth, SUN } from './hulls.js'
 import { sound } from './sound.js'
 
-const HIGH = 33, WIDE = 24, SLABS = 24, SMALL = 14, MOST = 1600 // units: how high it stands and how far it goes out on each side; how many slabs and how many small pieces on a cell; how many there can be of each shape
+const HIGH = 33, WIDE = 24, SLABS = 24, SMALL = 14, BENT = 7, MOST = 1600 // units: how high it stands and how far it goes out on each side; how many slabs on a cell, how many small pieces, and how many plates beside it that it has bent up; how many there can be of each shape
 const LONG = 178, HALF = 66 // she, a little more than she is: what comes in there is broken
 const GONE = 5.5 // seconds until the last of it is under
 
@@ -18,14 +18,14 @@ function slab(seed) {
   for (let i = 0; i < n; i++) { const p = a[i], q = a[(i + 1) % n]; tri(at([0, 0], thick), at(q, thick, 0.95), at(p, thick, 0.95)); tri(at([0, 0], -thick), at(p, -thick, 0.9), at(q, -thick, 0.9)); tri(at(p, thick, 0.95), at(q, thick, 0.95), at(q, -thick, 0.9)); tri(at(p, thick, 0.95), at(q, -thick, 0.9), at(p, -thick, 0.9)) }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); return g
 }
-/** The ice of ../her/ring.js, broken: what was the top of a plate is as grey and blue as the plate it came from, where it broke it is clear and blue in layers, and snow lies where it can. aT: which plate it was */
+/** The ice of ../her/ring.js, broken: what was the top of a plate is as grey and blue as the plate it came from, where it broke it is clear and blue in layers, and snow lies where it can. aT: which plate it was; below 0 it lies beside the ridge still, bent up, and the wind has kept it bare */
 const ice = () => new T.ShaderMaterial({ toneMapped: false, uniforms: { uSun: SUN }, vertexShader: 'attribute float aT; varying vec3 vN, vL, vP, vO; varying float vT; void main(){ vT = aT; vL = normal; vO = position; vN = normalize(mat3(instanceMatrix)*normal); vec4 w = instanceMatrix*vec4(position, 1.0); vP = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
   fragmentShader: /* glsl */`varying vec3 vN, vL, vP, vO; varying float vT; uniform vec3 uSun;
     float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); } float soft(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
     void main(){ if(vP.y < 0.0) discard; vec3 N = normalize(vN), E = normalize(cameraPosition - vP); float n = soft(vP.xz*0.30 + vP.y*0.21), fine = soft(vP.xz*1.3 + vP.y*0.7), l = max(dot(N, uSun), 0.0), was = step(0.5, vL.y);
-      vec3 plate = mix(vec3(0.150, 0.236, 0.360), vec3(0.300, 0.356, 0.424), clamp(vT*1.3 - 0.15 + 0.3*(n - 0.5), 0.0, 1.0)), broken = mix(vec3(0.085, 0.190, 0.330), vec3(0.190, 0.330, 0.470), clamp(soft(vec2(vO.y*26.0, vT*40.0 + vO.x*0.7)) + 0.3*(fine - 0.5), 0.0, 1.0)), al = mix(broken, plate, was);
-      float snow = smoothstep(0.62, 0.90, N.y + 0.34*(n - 0.5) + 0.16*(fine - 0.5)), foot = smoothstep(3.4, 0.2, vP.y + 3.0*(n - 0.5)); al = mix(al, vec3(0.68, 0.75, 0.83), max(snow*0.88, foot*0.55));
-      float deep = mix(0.30, 1.0, smoothstep(-3.0, 17.0, vP.y + 7.0*(n - 0.5))); // little of the sky comes down between them
+      vec3 plate = mix(vec3(0.150, 0.236, 0.360), vec3(0.300, 0.356, 0.424), clamp(abs(vT)*1.3 - 0.15 + 0.3*(n - 0.5), 0.0, 1.0)), broken = mix(vec3(0.085, 0.190, 0.330), vec3(0.190, 0.330, 0.470), clamp(soft(vec2(vO.y*26.0, vT*40.0 + vO.x*0.7)) + 0.3*(fine - 0.5), 0.0, 1.0)), al = mix(broken, plate, was);
+      float snow = smoothstep(0.62, 0.90, N.y + 0.34*(n - 0.5) + 0.16*(fine - 0.5)), foot = smoothstep(3.4, 0.2, vP.y + 3.0*(n - 0.5)); if(vT < 0.0){ snow *= 0.05; foot *= 0.10; al *= vec3(0.155, 0.215, 0.365); } al = mix(al, vec3(0.68, 0.75, 0.83), max(snow*0.88, foot*0.55));
+      float deep = vT < 0.0 ? 1.0 : mix(0.30, 1.0, smoothstep(-3.0, 17.0, vP.y + 7.0*(n - 0.5))); // little of the sky comes down between them
       vec3 c = al*(vec3(1.0, 0.87, 0.77)*1.55*l + vec3(0.12, 0.18, 0.31)*(0.75 + 0.55*N.y))*deep + vec3(0.03, 0.09, 0.17)*(1.0 - was)*(1.0 - snow)*pow(1.0 - max(dot(N, E), 0.0), 2.0);
       c = 1.0 - exp(-c*1.35); gl_FragColor = vec4(pow(max(c, 0.0), vec3(1.0/2.2)), 1.0); }` })
 
@@ -43,13 +43,13 @@ function heap([x, z], all, C) {
   const has = (i, j) => all.has(name([x + i * C, z + j * C])), arms = [], r = (n) => rnd(x * 0.0137 + n * 1.7, z * 0.0211 + n * 0.31)
   for (const [i, j] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) if (has(i, j)) arms.push([i, j, 0.5, 1])
   for (const [i, j] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) if (has(i, j) && !has(i, 0) && !has(0, j)) arms.push([i * 0.71, j * 0.71, 0.71, 1])
-  if (!arms.length) { const a = r(1) * Math.PI; arms.push([Math.cos(a), Math.sin(a), 0.42, 0], [-Math.cos(a), -Math.sin(a), 0.42, 0]) } else if (arms.length === 1) arms.push([-arms[0][0], -arms[0][1], 0.40, 0])
-  const list = []; for (let i = 0; i < SLABS + SMALL; i++) {
-    const [ax, az, long, on] = arms[i % arms.length], small = i >= SLABS, u = small ? r(i + 50) : (Math.floor(i / arms.length) + r(i + 50)) / Math.ceil(SLABS / arms.length), ends = on ? 1 : 1 - 0.65 * u * u, far = (small ? (0.62 + 0.55 * r(i + 90)) * (r(i + 130) < 0.5 ? -1 : 1) : r(i + 90) - r(i + 130)) * WIDE * (0.6 + 0.4 * ends), px = x + ax * u * long * C - az * far, pz = z + az * u * long * C + ax * far, sx = px + 4 * Math.sin(pz * 0.047 + 2), sz = pz + 5 * Math.sin(px * 0.041) // no ridge runs along a ruler
-    const crest = HIGH * ends * (0.70 + 0.22 * Math.sin(px * 0.071 + pz * 0.083 + 1.3) + 0.18 * Math.sin(px * 0.029 - pz * 0.037)) * Math.max(0, 1 - (Math.abs(far) / (WIDE * 1.02)) ** 1.25), up = small ? 0 : r(i + 170) ** 0.7, big = small ? 1.6 + 2.6 * r(i + 210) ** 2 : lerp(14, 10.5, up) * (0.72 + 0.6 * r(i + 210) ** 1.5) * (0.7 + 0.3 * ends)
+  if (!arms.length) { const a = r(1) * Math.PI; arms.push([Math.cos(a), Math.sin(a), 0.42, 0], [-Math.cos(a), -Math.sin(a), 0.42, 0]) } else if (arms.length === 1) arms.push([-arms[0][0], -arms[0][1], 0.62, 0])
+  const list = []; for (let i = 0; i < SLABS + SMALL + BENT; i++) {
+    const [ax, az, long, on] = arms[i % arms.length], small = i >= SLABS, bent = i >= SLABS + SMALL, u = small ? r(i + 50) : (Math.floor(i / arms.length) + r(i + 50)) / Math.ceil(SLABS / arms.length), ends = on ? 1 : 1 - 0.8 * u, far = (small ? ((bent ? 0.86 : 0.62) + 0.55 * r(i + 90)) * (r(i + 130) < 0.5 ? -1 : 1) : r(i + 90) - r(i + 130)) * WIDE * (0.6 + 0.4 * ends), px = x + ax * u * long * C - az * far, pz = z + az * u * long * C + ax * far, sx = px + 4 * Math.sin(pz * 0.047 + 2), sz = pz + 5 * Math.sin(px * 0.041) // no ridge runs along a ruler
+    const crest = HIGH * ends * (0.68 + 0.25 * Math.sin(px * 0.071 + pz * 0.083 + 1.3) + 0.22 * Math.sin(px * 0.029 - pz * 0.037)) * Math.max(0, 1 - (Math.abs(far) / (WIDE * 1.02)) ** 1.25), up = small ? 0 : r(i + 170) ** 0.7, big = bent ? 9 + 9 * r(i + 210) : small ? 1.6 + 2.6 * r(i + 210) ** 2 : lerp(14, 10.5, up) * (0.72 + 0.6 * r(i + 210) ** 1.5) * (0.7 + 0.3 * ends)
     // they lean on what lies behind them: most of them across the ridge, away from its middle, and the higher the steeper
-    const tilt = small ? r(i + 250) * 0.9 : (0.18 + 0.50 * r(i + 250) + 0.72 * up) * (r(i + 290) < 0.24 ? -1 : 1), a = Math.atan2(az, ax) + (r(i + 330) - 0.5) * 1.5; Q.setFromAxisAngle(AX.set(Math.cos(a), 0, Math.sin(a)), tilt * (Math.sign(far) || 1)).multiply(Q1.setFromAxisAngle(UP, r(i + 370) * 6.28))
-    list.push({ x: sx, z: sz, y: small ? big * 0.12 : crest * up * 0.80 - big * 0.08, q: Q.clone(), s: big, t: r(i + 410), k: i % 3, seed: r(i + 450), hit: null })
+    const tilt = bent ? 0.09 + 0.16 * r(i + 250) : small ? r(i + 250) * 0.9 : (0.18 + 0.50 * r(i + 250) + 0.72 * up) * (r(i + 290) < 0.24 ? -1 : 1), a = Math.atan2(az, ax) + (r(i + 330) - 0.5) * 1.5; Q.setFromAxisAngle(AX.set(Math.cos(a), 0, Math.sin(a)), tilt * (Math.sign(far) || 1)).multiply(Q1.setFromAxisAngle(UP, r(i + 370) * 6.28))
+    list.push({ x: sx, z: sz, y: bent ? 0.2 - big * 0.07 : small ? big * 0.12 : crest * up * 0.80 - big * 0.08, q: Q.clone(), s: big, t: bent ? -r(i + 410) : r(i + 410), k: i % 3, seed: r(i + 450), hit: null })
   }
   return { at: [x, z], list, hit: null }
 }
