@@ -75,7 +75,7 @@ export function Ending(props: Props) {
 export function lineOf(won: boolean, last: Last | null, far: string): string {
   if (last === null) return won ? "Nobody is left on the road." : `You died ${far}.`;
   const { by, fight, turn } = last;
-  if (won) return `${fight} was the last of them, on turn ${turn}.`;
+  if (won) return last.went ? `${fight} walked out on turn ${turn}.` : `${fight} was the last of them, on turn ${turn}.`;
   if (by === null) return `You died on turn ${turn} of ${fight}, ${far}.`;
   // Its name as it stands: some of them are people, and "a" and "the" are wrong before half the rest.
   return by.move === null ? `${by.name}. You died on turn ${turn}, ${far}.` : `${by.name}: ${by.move}. You died on turn ${turn}, ${far}.`;
