@@ -1,6 +1,6 @@
 /** A match played through the page: a small game, a server that answers from a list, and a pointer. */
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { Profiler, useEffect, useLayoutEffect, useState } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Beat, Board, Move, Page, Preview, Step } from './types';
@@ -75,11 +75,15 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+/** Told of every picture there is: this page's MutationObserver goes by a timer, and on a busy machine passes some over. */
+let drawn: (() => void) | null = null;
+afterEach(() => { drawn = null; });
+
 async function sit(ready = 'Bolt') {
   render(
-    <MemoryRouter initialEntries={['/play/m1']}>
+    <Profiler id="page" onRender={() => drawn?.()}><MemoryRouter initialEntries={['/play/m1']}>
       <Routes><Route path="/play/:matchId" element={<MatchPage />} /><Route path="*" element={<p>elsewhere</p>} /></Routes>
-    </MemoryRouter>,
+    </MemoryRouter></Profiler>,
   );
   await screen.findByLabelText('Your hand');
   await waitFor(() => expect(screen.getByLabelText(ready).dataset.can).toBe('use'));
@@ -114,10 +118,9 @@ describe('a match in the page', () => {
         const is = then === undefined ? `${now}` : `${now} (${then})`;
         if (said[said.length - 1] !== is) said.push(is);
       };
-      const by = new MutationObserver(look);
       look();
-      by.observe(document.body, { childList: true, subtree: true, characterData: true });
-      return { said, end: () => { if (by.takeRecords().length) look(); by.disconnect(); } }; // what is not told to it yet counts, too
+      drawn = look;
+      return { said, end: () => { drawn = null; } };
     };
     const hit = (life: number) => board({}, { life }), strike = MOVES[0];
     const slowly = (ms: number) => {
