@@ -43,7 +43,6 @@ describe("the Ash cards", () => {
     },
     burnt_ends: {
       says: "Play: Burn every Cinder in your hand. Gain # energy and # Block for each. Couple for #: The first two Cinders to burn each turn give you # energy each.",
-      plus: "Play: Burn every Cinder in your hand. Gain # energy and # Block for each. Couple for #: The first three Cinders to burn each turn give you # energy each.",
       grows: [SCALE_COUNTS.cinders],
     },
     fire_drill: {
@@ -90,11 +89,11 @@ describe("the Ash cards", () => {
     expect(end(ride({ cars: ["smoke_signals"], draw: ashes(0) })).cards).toBe(5);
   });
 
-  it("Burnt Ends: every Cinder in hand is energy and Block; coupled, the turn's first two Cinders to burn are energy, or its first three", () => {
+  it("Burnt Ends: every Cinder in hand is energy and Block; coupled, the turn's first two Cinders to burn are energy", () => {
     const ended = (card: Named) => playCard(ride({ hand: [card, "cinder", "cinder"], energy: 1 }), 0);
     expect(ended("burnt_ends")).toMatchObject({ energy: 3, block: 12, cinders: 0 });
     expect(ended("burnt_ends+")).toMatchObject({ energy: 3, block: 18, cinders: 0 });
-    for (const [card, energy] of [["burnt_ends", 5], ["burnt_ends+", 6]] as const) {
+    for (const [card, energy] of [["burnt_ends", 5], ["burnt_ends+", 5]] as const) {
       expect(end(ride({ cars: [card, "ash_hopper"], draw: ashes(3) })).energy).toBe(energy);
       // Those that burn in the hand as the turn ends pay the next turn.
       expect(end(ride({ cars: [card], hand: ["cinder", "cinder", "cinder"], draw: ashes(0) })).energy).toBe(energy);

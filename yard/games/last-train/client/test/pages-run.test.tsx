@@ -184,7 +184,7 @@ function lost(from: GameState): GameState {
 const seen = walk(7);
 const more = (want: (x: Seen) => boolean): Seen | undefined => (want(seen) ? seen : [8, 9, 10, 11, 12, 13, 14, 15].map((n) => walk(n)).find(want));
 /** A run won. */
-const won = walk(7, true).won;
+const won = walk(8, true).won;
 /** A drink at Water: the first of a few seeds' walks. */
 const rested = more((x) => x.rest !== undefined)?.rest;
 

@@ -74,7 +74,7 @@ export const ASH_CARDS = {
     ],
     coupled: [
       [{ do: "on", hears: "burned", first: 2, then: [{ do: "energy", n: 1 }] }],
-      [{ do: "on", hears: "burned", first: 3, then: [{ do: "energy", n: 1 }] }],
+      [{ do: "on", hears: "burned", first: 2, then: [{ do: "energy", n: 1 }] }],
     ],
     own: { coupled: "The first {on.first|word} Cinders to burn each turn give you {energy} energy each." },
   },
