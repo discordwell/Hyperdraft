@@ -135,17 +135,20 @@ MANUAL = (
 )
 
 _PROOF = {id: proof for id, _, _, _, proof in MANUAL}
-# Words the cards use that are no keyword: term, sentence, the section whose test plays it
+# Words the cards and the signs use that are no keyword: term, sentence, the section whose test plays it. On the table they are
+# told by the same sentences (`words.json`).
 WORDS = (
     ("Folk", "Come into lit lanes only.", "light"),
     ("Monster", "Comes into dark lanes, and at night onto dark, empty squares of the enemy's base.", "light"),
     ("Mob", "Folk or a monster.", "mobs"),
     ("Guard", "While it is not tired, enemies must strike it before anything else in its lane.", "strikes"),
-    ("Tired", "It has acted, and guards nothing until its owner's next turn.", "mobs"),
+    ("Tired", "It does nothing more, and guards nothing, until its owner's next turn.", "mobs"),
+    ("Frozen", "Tired, and still tired through its owner's next turn.", "words"),
     ("Dark", "The cave, and everything at night, where no torch shines.", "light"),
     ("Block", "Stands on a square of your base and takes strikes. Some monsters climb over blocks or dig through them.", "words"),
     ("Building", "Stands on a square of your base and takes strikes, and does what it says.", "base"),
     ("Gear", "You wear it: one weapon, one armor, one tool.", "crafting"),
+    ("Graveyard", "Where cards lie once they are used or destroyed. Either side may look through both.", "words"),
 )
 _PLAYED = {**_PROOF, "words": "test_the_keywords_do_what_they_say"}
 

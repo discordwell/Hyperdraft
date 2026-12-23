@@ -27,7 +27,7 @@ import { ranks, standAside, type Row, type Spot } from './ranks';
 import { Rip } from './rip';
 import { Signs } from './signs';
 import type { Hit } from './strikes';
-import { athome, COLOURS, drawn, fightOf, has, weighed, type Card, type Colour, type Combat, type Item, type MagicBoard, type Lane, type Side } from './shape';
+import { athome, buriedIn, COLOURS, drawn, fightOf, has, weighed, type Card, type Colour, type Combat, type Item, type MagicBoard, type Lane, type Side } from './shape';
 
 const other = (who: Who): Who => (who === 'you' ? 'foe' : 'you');
 const Worn = createContext<Dress>(plain);
@@ -184,12 +184,13 @@ function Player({ who, name, fight }: { who: Who; name: string; fight: Combat | 
   const side = board[who];
   const [least, most] = fight?.result?.between?.[who] ?? [fight?.result?.[who], fight?.result?.[who]];
   const { then: will, went } = useArrival(side.life, least !== undefined && most !== undefined && (least !== side.life || most !== side.life) && !preview?.change(`${who}.life`) ? { least, most } : null, 0), after = will ?? went;
+  const ends = who === 'you' ? 'At 0 you lose.' : 'At 0 they lose.';
   const waits = board.ask?.kind === 'mulligan' ? board.active === who : who === 'you' && table.yours; // before the first turn, who begins
   return (
-    <Thing id={side.id} className="mx-player" data-who={who} data-low={side.life <= 5 ? '' : undefined} label={name}>
+    <Thing id={side.id} className="mx-player" data-who={who} data-low={side.life <= 5 ? '' : undefined} label={name} data-say={ends}>
       {Portrait && <Portrait who={who} name={name} deck={table.page!.decks[who].id} waits={waits} />}
       <span className="mx-who">{name}</span>
-      <span className="mx-life">
+      <span className="mx-life" data-say={ends}>
         <Life
           who={who} now={<Stat of={`${who}.life`} label="Life" held late={table.beat?.kind === 'blow' ? Math.round(clockOf(table.beatMs, table.beat).felt) : undefined} />}
           after={after && (
@@ -609,8 +610,8 @@ function Half({ who, fight, held, row, spots }: { who: Who; fight: Combat | null
     </>
   );
   const style = ranks(row.wide);
-  return who === 'you' ? <Place name="home" className="mx-row" data-who={who} style={style}>{cards}</Place>
-    : <div className="mx-row" data-who={who} style={style}>{cards}</div>;
+  return who === 'you' ? <Place name="home" label="Your creatures stand here" className="mx-row" data-who={who} style={style}>{cards}</Place>
+    : <div aria-label="Their creatures stand here" className="mx-row" data-who={who} style={style}>{cards}</div>;
 }
 
 /** The board of a match, in `dress`. */
@@ -684,7 +685,7 @@ function Table({ board, table }: BoardProps<MagicBoard>) {
 
       <Here.Provider value={soon}>
         <Half who="foe" fight={fight} held={attacking} row={rows.foe} spots={aside && aside.spots.foe} />
-        <Place name="front" className="mx-front">
+        <Place name="front" label="Who attacks comes here" className="mx-front">
           {now && <Front fight={fight!} now={now} />}
         </Place>
         <Half who="you" fight={fight} held={null} row={rows.you} spots={aside && aside.spots.you} />
@@ -716,7 +717,7 @@ function Heaps({ who, side }: { who: Who; side: Side }) {
   return (
     <div className="mx-heaps" data-who={who}>
       <Pile of={`${who}.library`} label={`${whose} library${side.library <= 5 ? '. Whoever has to draw and cannot loses the game' : ''}`} className={side.library <= 5 ? 'mx-low' : ''}>{back}</Pile>
-      <Pile of={`${who}.graveyard`} label={`${whose} graveyard`} className="mx-grave" />
+      <Pile of={`${who}.graveyard`} label={`${whose} graveyard`} says={buriedIn(who)} className="mx-grave" />
       {side.exile.length > 0 && <Pile of={`${who}.exile`} label={`${whose} exiled cards`} className="mx-exile" />}
     </div>
   );

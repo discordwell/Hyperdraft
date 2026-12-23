@@ -4,7 +4,9 @@ import { Painting, unpack, unpacked } from '../../../kit';
 import { COLOURS, Cost, MagicFace, drawn, frameOf } from '../../../magic';
 import type { PackCard } from './api';
 import { SLICE } from './feel';
-import { useRoom } from './touch';
+import type { Does } from './reading';
+import { costSays } from './signs';
+import { asCard, useRoom } from './touch';
 
 export const COSTS = ['0–1', '2', '3', '4', '5', '6+'] as const;
 const COINS = ['1', '2', '3', '4', '5', '6'];
@@ -35,11 +37,11 @@ export function Stacks({ names, cards, fresh = [], ghost, width, height }: {
     <div className="dr-stacks" style={{ '--cw': `${width}px`, '--step': `${step}px` } as CSSProperties}>
       {columns.map((column, k) => (
         <div key={COSTS[k]} className="dr-stack" data-empty={column.length ? undefined : ''}>
-          <b className="dr-cost-of"><i className="dr-coin">{COINS[k]}{k === 5 ? '+' : ''}</i>{column.length || ''}</b>
+          <b className="dr-cost-of" data-say={costSays(k, column.length)}><i className="dr-coin">{COINS[k]}{k === 5 ? '+' : ''}</i>{column.length || ''}</b>
           <div className="dr-stack-cards">
             {column.map((n, i) => (
-              <div key={n} className="dr-card" data-card={n} data-glide={n === ghost ? undefined : n} data-fresh={fresh.includes(n) ? '' : undefined}
-                data-ghost={n === ghost ? '' : undefined} role="button" tabIndex={0} aria-label={n} style={{ '--i': i } as CSSProperties}>
+              <div key={n} {...asCard(n)} className="dr-card" data-glide={n === ghost ? undefined : n} data-fresh={fresh.includes(n) ? '' : undefined}
+                data-ghost={n === ghost ? '' : undefined} style={{ '--i': i } as CSSProperties}>
                 <MagicFace id={n} card={cards[n]} size="hand" />
               </div>
             ))}
@@ -59,18 +61,18 @@ export function Curve({ names, cards }: { names: readonly string[]; cards: Recor
     <div className="dr-curve">
       {COSTS.map((cost, k) => {
         const n = names.filter((name) => costColumn(cards[name]) === k).length;
-        return <b key={cost} className="dr-cost-of" data-empty={n ? undefined : ''}><i className="dr-coin">{COINS[k]}{k === 5 ? '+' : ''}</i>{n || ''}</b>;
+        return <b key={cost} className="dr-cost-of" data-empty={n ? undefined : ''} data-say={costSays(k, n)}><i className="dr-coin">{COINS[k]}{k === 5 ? '+' : ''}</i>{n || ''}</b>;
       })}
     </div>
   );
 }
 
 /** Cards as lines, where a finger is to find one among forty: its name, what it costs, a strip of its painting. Under the strip lies the card itself (see `intoLine`). */
-export function Lines({ names, cards, columns, fresh = [], ghost }: { names: readonly string[]; cards: Record<string, PackCard>; columns: number; fresh?: readonly string[]; ghost?: string | null }) {
+export function Lines({ names, cards, columns, fresh = [], ghost, marks }: { names: readonly string[]; cards: Record<string, PackCard>; columns: number; fresh?: readonly string[]; ghost?: string | null; marks?: Record<string, Does> }) {
   return (
     <div className="dr-lines" style={{ '--columns': columns, '--rows': Math.max(1, Math.ceil(names.length / columns)) } as CSSProperties}>
       {names.map((n) => (
-        <div key={n} className="dr-line" data-card={n} data-glide={n === ghost ? undefined : n} data-fresh={fresh.includes(n) ? '' : undefined} data-ghost={n === ghost ? '' : undefined} data-frame={frameOf(cards[n])} role="button" tabIndex={0} aria-label={n}>
+        <div key={n} {...asCard(n)} className="dr-line" data-does={marks?.[n] ?? undefined} data-glide={n === ghost ? undefined : n} data-fresh={fresh.includes(n) ? '' : undefined} data-ghost={n === ghost ? '' : undefined} data-frame={frameOf(cards[n])}>
           <Painting art={drawn(cards[n].art)} width={SLICE} /><b>{n}</b><Cost of={cards[n].cost} />
           <div className="dr-whole" aria-hidden><MagicFace id={n} card={cards[n]} size="large" /></div>
         </div>
@@ -114,8 +116,8 @@ function Slice({ name, card, fresh, ghost }: { name: string; card: PackCard; fre
     return () => { on = false; };
   }, [art]);
   return (
-    <div className="dr-slice" data-card={name} data-frame={frameOf(card)} data-glide={ghost ? undefined : name} data-fresh={fresh ? '' : undefined}
-      data-ghost={ghost ? '' : undefined} data-bare={has === art ? undefined : ''} role="button" tabIndex={0} aria-label={name}>
+    <div {...asCard(name)} className="dr-slice" data-frame={frameOf(card)} data-glide={ghost ? undefined : name} data-fresh={fresh ? '' : undefined}
+      data-ghost={ghost ? '' : undefined} data-bare={has === art ? undefined : ''}>
       {has === art && <Painting art={art} width={SLICE} />}
       <div className="dr-whole" aria-hidden><MagicFace id={name} card={card} size="large" /></div>
     </div>
@@ -132,8 +134,8 @@ export function Slices({ names, cards, fresh = [], ghost, across }: { names: str
   return (
     <div ref={own} className="dr-slices" data-across={across ? '' : undefined} data-down={down ? '' : undefined} style={{ '--sw': `${w}px`, '--sh': `${h}px`, '--step': `${step}px`, '--rows': rows } as CSSProperties}>
       {room.w > 0 && columns.map((column, k) => (
-        <div key={k} className="dr-cost" data-empty={column.length ? undefined : ''} aria-label={`${column.length} cards for ${COSTS[k]}`}>
-          <b className="dr-coin">{COINS[k]}{k === 5 ? '+' : ''}</b>
+        <div key={k} className="dr-cost" data-empty={column.length ? undefined : ''}>
+          <b className="dr-coin" data-say={costSays(k, column.length)}>{COINS[k]}{k === 5 ? '+' : ''}</b>
           <div>
             {column.map((n) => (
               <Slice key={n} name={n} card={cards[n]} fresh={fresh.includes(n)} ghost={n === ghost} />

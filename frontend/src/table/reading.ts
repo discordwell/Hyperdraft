@@ -4,7 +4,7 @@
  */
 import { useEffect, type MutableRefObject } from 'react';
 import type { Look } from './here';
-import { boxOf, hushed, signAt, within } from './kit/signs';
+import { toldAt, boxOf, hushed, within, type Asked } from './kit/signs';
 
 const REST_MS = 40; // a mouse that has not gone further than `REST` px in this time has come to rest on what it points at
 const SIGN_MS = 260; // a sign is asked, and not only passed over
@@ -20,6 +20,8 @@ const readable = (el: Element | null): { id: string; at: HTMLElement } | null =>
 };
 /** What takes its own touch; the rest of a thing is `play.tsx`'s. */
 const OWN = 'button, a, input, select, [data-own-touch]';
+/** Held as long as one likes, by its nature. */
+const FIELD = 'input, select, textarea';
 /** Pressed beside a sheet that a finger holds open: that closes it, and what lies there under its shade can be held in the same touch, to be read next. */
 export const besideRead = (e: PointerEvent): Element | null =>
   (e.pointerType !== 'mouse' && (e.target as Element).matches?.('.t-read-shade') ? document.elementsFromPoint(e.clientX, e.clientY).find((el) => !el.closest('.t-read-shade, .t-read')) ?? null : null);
@@ -43,7 +45,25 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
       const card = readable(el);
       return card && isCard(card.id) ? card : null;
     };
-    const signUnder = (x: number, y: number, touch: boolean) => page && signAt(page, x, y, touch, isCard);
+    const asked = (x: number, y: number, touch: boolean) => page && toldAt(page, x, y, touch, isCard);
+    /** What the mouse points at while that is told of: a sign, or what a card wears outside of itself (a mob's plate). Nothing: a card is read that is itself under the mouse. */
+    let on: Element | null = null;
+    const show = (it: Asked) => {
+      on = 'sign' in it ? it.sign : it.on;
+      setLooking('sign' in it ? { id: '', at: it.sign, pinned: false } : { id: it.id, at: it.at, pinned: false });
+    };
+    /** What is drawn uppermost where the mouse has come to rest, whatever it lets the pointer through to. */
+    const tell = () => {
+      const { hold, looking } = live.current;
+      if (hold || looking?.pinned || looking?.at?.matches('.t-hand-card')) return;
+      const it = asked(at.x, at.y, false);
+      if (it && ('sign' in it ? it.sign !== looking?.at : it.id !== looking?.id)) show(it);
+    };
+    /** Still on it, and nothing else has come to lie over it there. */
+    const stays = (x: number, y: number) => {
+      const box = on?.isConnected ? boxOf(on) : null;
+      return !!box && within(box, x, y);
+    };
     const hush = hushed();
     let asks: ReturnType<typeof setTimeout> | undefined;
     let hover: ReturnType<typeof setTimeout> | undefined;
@@ -59,7 +79,11 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
       const open = () => {
         next = null;
         const t = live.current;
-        if (card && !t.hold && !t.looking?.pinned && card.at.isConnected) setLooking({ ...card, pinned: false });
+        if (!card || t.hold || t.looking?.pinned || !card.at.isConnected) return;
+        const it = card.at.matches('.t-hand-card') ? null : asked(at.x, at.y, false);
+        if (it && ('sign' in it || it.id !== card.id)) return show(it); // that lies over it
+        on = null;
+        setLooking({ ...card, pinned: false });
       };
       if (card && !s.hold) {
         if (s.looking?.id === card.id) return;
@@ -76,7 +100,7 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
     const at = { x: NaN, y: NaN };
     const move = (e: PointerEvent) => {
       Object.assign(at, { x: e.clientX, y: e.clientY });
-      if (press !== undefined && Math.hypot(e.clientX - pressedAt.x, e.clientY - pressedAt.y) > SLIPS) up();
+      if (rests?.pointer === e.pointerId && Math.hypot(e.clientX - rests.x, e.clientY - rests.y) > SLIPS) up();
       if (e.pointerType === 'mouse') signs(e);
       // Put back, it is under the mouse still: it is read again as soon as that moves.
       const s = live.current;
@@ -88,18 +112,20 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
     /** A sign is told of when the mouse has come to rest on it, and until it leaves it. */
     const signs = (e: PointerEvent) => {
       clearTimeout(asks);
-      const read = live.current.looking, on = e.target instanceof Element && page?.contains(e.target) ? e.target : null;
-      hush(on);
-      if (read?.pinned) return;
-      if (read?.id === '') {
-        const box = read.at?.isConnected ? boxOf(read.at) : null;
-        if (on && !e.buttons && box && within(box, at.x, at.y)) return;
-        setLooking(null);
+      const { looking } = live.current, target = e.target instanceof Element && page?.contains(e.target) ? e.target : null;
+      hush(target);
+      if (looking?.pinned) return;
+      if (!looking) on = null;
+      if (on) {
+        if (target && !e.buttons && stays(at.x, at.y)) return;
+        on = null;
+        const card = target && !e.buttons ? cardAt(target) : null;
+        if (card?.id !== looking?.id) {
+          setLooking(null);
+          if (card) soon(card);
+        }
       }
-      if (on && !e.buttons) asks = setTimeout(() => {
-        const s = live.current, sign = s.hold || s.looking ? null : signUnder(at.x, at.y, false);
-        if (sign) setLooking({ id: '', at: sign, pinned: false });
-      }, SIGN_MS);
+      if (target && !e.buttons) asks = setTimeout(tell, SIGN_MS);
     };
     const over = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
@@ -107,6 +133,10 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
       const still = e.clientX === at.x && e.clientY === at.y;
       setRaised(dataset(target, 'hand') !== null ? dataset(target, 'thing') : null);
       const same = cardAt(target)?.id;
+      if (on && !e.buttons && dataset(target, 'hand') === null && stays(e.clientX, e.clientY)) {
+        const it = asked(e.clientX, e.clientY, false);
+        if (it && ('sign' in it ? it.sign : it.on) === on) return; // it lies over whatever the pointer is let through to
+      }
       if (still && same !== undefined && (same === next || same === live.current.looking?.id)) return; // the card came up under it
       soon(e.buttons || still || target.closest('[data-own-touch]') ? null : cardAt(target));
     };
@@ -125,7 +155,8 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
       const target = e.target as HTMLElement;
       if (target.matches?.(':focus-visible') && target.dataset.thing !== undefined) soon(cardAt(target));
     };
-    const pressedAt = { x: NaN, y: NaN };
+    /** A finger that lies still since it went down. */
+    let rests: { pointer: number; x: number; y: number; at: number } | null = null;
     const down = (e: PointerEvent) => {
       clearTimeout(hover);
       up();
@@ -133,21 +164,30 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
       pointer.current.touch = e.pointerType !== 'mouse';
       if (e.pointerType === 'mouse') return;
       const target = besideRead(e) ?? (e.target as Element), card = cardAt(target), { clientX: x, clientY: y, pointerId, pointerType } = e;
+      if (!target.closest(FIELD)) rests = { pointer: pointerId, x, y, at: e.timeStamp };
       if (card?.at.dataset.thing !== undefined && !target.closest(OWN)) return;
-      Object.assign(pressedAt, { x, y });
       press = setTimeout(() => {
         press = undefined;
-        const sign = signUnder(x, y, true);
-        if (!sign && !card) return;
+        const it = asked(x, y, true) ?? card;
+        if (!it) return;
         pressed = true;
         pointer.current = { x, y, touch: true };
         target.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerId, pointerType })); // whatever it went down on: letting go does nothing more
-        setLooking(sign ? { id: '', at: sign, pinned: true } : { ...card!, pinned: true });
+        setLooking('sign' in it ? { id: '', at: it.sign, pinned: true } : { id: it.id, at: it.at, pinned: true });
       }, PRESS_MS);
     };
     const up = () => {
       clearTimeout(press);
       press = undefined;
+      rests = null;
+    };
+    /** Held as long as a finger that asks, and lifted: that is no tap, whatever lies there and whether or not it had something to say. */
+    const lifted = (e: PointerEvent) => {
+      if (rests?.pointer !== e.pointerId || e.timeStamp - rests.at < PRESS_MS || live.current.looking?.pinned) return;
+      up();
+      pressed = true;
+      e.stopImmediatePropagation();
+      e.target!.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerId: e.pointerId, pointerType: e.pointerType }));
     };
     const click = (e: MouseEvent) => {
       if (!pressed) return;
@@ -179,6 +219,7 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerdown', move);
     window.addEventListener('pointerdown', leave);
+    window.addEventListener('pointerup', lifted, true);
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', up);
     return () => {
@@ -197,6 +238,7 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerdown', move);
       window.removeEventListener('pointerdown', leave);
+      window.removeEventListener('pointerup', lifted, true);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
     };
