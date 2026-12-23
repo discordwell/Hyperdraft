@@ -293,7 +293,7 @@ At the mouth of the Harbor, in `road.mjs` (`last`). Nobody in it is wicked: the 
 | chain 12, tug 3, two Fire Boats early | 5.7 | 3 of 100 |
 | chain 14, tug 3 | 5.5 | 8 of 100 |
 
-Whole roads bring a weaker deck and a hurt ship to it, so it was settled there (next but two): with twelve foes it cost 6.2 and ended 14 of 35 roads, with nine it costs 4.6 and ends 8 of 35.
+Whole roads bring a weaker deck and a hurt ship to it, so it was settled there ("A whole road"): with twelve foes it cost 6.2 and ended 14 of 35 roads, with nine it costs 4.6 and ends 8 of 35.
 
 ## The road's cards
 
@@ -347,6 +347,31 @@ Twelve with the two ways to move of the Works (Anchor, Second Engine). A small o
 | Boat Yard | great | 5 | Small ships cost no order. You draw four cards, not five. |
 
 Not counted one by one; the whole roads below have them on her deck.
+
+## A whole road
+
+The Harbor on Hard, from the desk to the open wall, 96 roads for each player (`count/whole.mjs`, about 5 of 100 off either way). The fights are played by the players of `count/minds.mjs`; the stops by one plan for all three: cards and parts of the trade picked at the desk, mend when she is hurt, drill when she is not, a hard fight only with two thirds of her districts.
+
+| Player | Through, of 100 | At the wall, of 100 | One Great Side, The Boats, Give It Back |
+|---|---|---|---|
+| three turns ahead (THREE) | **69** | 80 | 78, 75, 53 |
+| two turns ahead (TWO) | 23 | 44 | 16, 31, 22 |
+| this turn only (ATEASE) | 3 | 8 | 0, 9, 0 |
+
+THREE, stop by stop:
+
+| Stop | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | wall |
+|---|---|---|---|---|---|---|---|---|---|
+| comes with, of 12 | 12.0 | 11.6 | 11.2 | 11.3 | 10.8 | 10.5 | 9.5 | 9.0 | 10.8 |
+| the fight costs | 0.9 | 1.6 | 1.6 | 2.9 | 2.7 | 2.9 | 2.8 | 2.2 | 4.6 |
+| roads that end here | 0 | 0 | 2 | 3 | 2 | 3 | 4 | 5 | 11 of 77 |
+
+- A road has 5.4 fights and ends with 18 cards, 1.7 of them drilled, and 1.6 parts. The last stop before the wall is never a fight, so she comes to it mended.
+- The Harbor is the first of three roads, and a whole game is meant to come home in a third to half for the strongest. So most should come through here, and hurt: from the wall she sails on with six of twelve.
+- Of the 30 that did not, 11 end at the wall and 6 in a hard fight, four of these against the Gate Crew. The rest end in plain fights they came to with 2 to 12 districts, 6 on the average.
+- ATEASE ends 27 of its 96 roads at the first stop, 25 of them against the last Chaser astern in "Three Line Boats and a Chaser": whoever looks at this turn only never puts the wheel over for it. The fight says so in its sentence, so a person has been told.
+
+What moved it, 48 roads each: twelve foes in the last fight, 44 through; nine, 56. The Boats had 31 to 44 in the first three counts, and the reason was the pool: of its five common cards only one was a ship that stays out, and four counted the ships that are out. Bombers are common now and the Spotter uncommon, and the plan for the stops takes ships before the cards that count them, as a person would; with both, and the Gate Crew milder, The Boats have 75.
 
 ## What a person found: the voyage won with one light
 
