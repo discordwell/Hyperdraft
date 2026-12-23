@@ -50,11 +50,10 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     const d = Math.min(2, Math.max(1, devicePixelRatio)); if (canvas.width !== Math.round(w * d) || canvas.height !== Math.round(h * d)) { canvas.width = Math.round(w * d); canvas.height = Math.round(h * d); }
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height); g.setTransform(k * d, 0, 0, k * d, ox * d, oy * d); g.imageSmoothingQuality = 'high';
     const { x, floor, across, up, w: W, h: H } = F.hold;
-    // Deep in her it is dark, and more of it stands there, dimly.
+    // Deep in her it is dark. An empty rack is empty, with a hair of an edge: dim containers stood there, and were taken for hers (asked for so, 2026-12-23).
     g.save(); g.beginPath(); g.rect(x - 20, floor - up * H - 2, across * W + 40, up * H + 20); g.clip();
-    g.fillStyle = '#12060f'; g.fillRect(x, floor - up * H - 14, across * W, up * H + 20);
-    for (let i = 0; i < across * up; i++) { const c = i % across, r = Math.floor(i / across), off = (r % 2) * 0.5; g.drawImage(boxes[Math.floor(hash(`far${i}`) * 6)]!, x + (c + off - 0.25) * W * 0.86, floor - 6 - (r + 1) * H * 0.92, W * 0.84, H * 0.9); }
-    g.fillStyle = 'rgba(14,4,14,.80)'; g.fillRect(x - 60, floor - up * H - 30, across * W + 120, up * H + 40);
+    g.fillStyle = '#10050d'; g.fillRect(x - 60, floor - up * H - 30, across * W + 120, up * H + 60);
+    g.strokeStyle = 'rgba(214,160,176,.10)'; g.lineWidth = 1.2; g.beginPath(); for (let r = 0; r <= up; r++) { g.moveTo(x - 20, floor - r * H); g.lineTo(x + across * W + 20, floor - r * H); } for (let c = 0; c <= across; c++) { g.moveTo(x + c * W, floor - up * H); g.lineTo(x + c * W, floor); } g.stroke();
     const mine = parts.filter((q) => q.kind === 'container' && (q.hurt ?? 0) < HIDDEN && q.id.startsWith('box:'));
     for (const q of mine) { const p = places.get(q.id)!, im = boxes[paintNumber(boxPaint(Number(q.id.slice(4)), racks))] ?? boxes[0]!; g.drawImage(im, p.x - W / 2 + 1, p.y - H / 2 + 1, W - 2, H - 2); if (q.lit) { g.fillStyle = `rgba(255,236,190,${0.25 * q.lit})`; g.fillRect(p.x - W / 2, p.y - H / 2, W, H); } }
     const shade = g.createLinearGradient(0, floor - up * H, 0, floor); shade.addColorStop(0, 'rgba(14,4,16,.72)'); shade.addColorStop(0.35, 'rgba(14,4,16,.12)'); shade.addColorStop(0.8, 'rgba(14,4,16,.05)'); shade.addColorStop(1, 'rgba(14,4,16,.45)'); g.fillStyle = shade; g.fillRect(x - 60, floor - up * H - 30, across * W + 120, up * H + 40);

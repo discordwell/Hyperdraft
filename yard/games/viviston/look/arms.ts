@@ -23,6 +23,8 @@ const LEAST = 11;
 const FOLDS = 0.34;
 /** How round the middle of an elbow is, in halves of a wrist, and how much of its length an arm goes over into her skin where it grows out of her. */
 const ELBOW = 1.0, FOOT = 0.20;
+/** How much thicker than its wrist an arm that reaches far is where it leaves her, at most: at its whole length it was a trunk (asked for so, 2026-12-23). */
+const THICK = 1.35;
 /** How steeply it goes into her back, 1 straight down. */
 const SHOULDER = 0.7;
 const away = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y);
@@ -42,7 +44,7 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
     const reaches = on?.is !== 'wound' && !rests, least = reaches ? LEAST * half * s : 0, wide = from.x - palm.x, high = from.y - palm.y, off = Math.hypot(wide, high) >= least ? 0 : (wide < 0 ? -1 : 1) * Math.sqrt(least * least - high * high) - wide, slid = old === undefined || calm ? off : old.slid + clamp(off - old.slid, -(now - old.t) * 700, (now - old.t) * 700), root = { x: from.x + slid, y: from.y };
     /** Everything between her back and the palm, for a hand that points this way. */
     const solved = (way: number, last: number): { side: number; wrist: Spot; elbow: Spot; k: number; long: number } => {
-      const c = Math.cos(way), z = Math.sin(way), ax = (H.wrist[0] - H.palm[0] - ROUND * half * Math.cos(slope)) * s, ay = (H.wrist[1] - H.palm[1] - ROUND * half * Math.sin(slope)) * s * flip, wrist = { x: palm.x + c * ax - z * ay, y: palm.y + z * ax + c * ay }, gap = away(root, wrist), k = Math.max(thin, gap / (ARM.w * 1.5)), long = Math.min(gap / FOLDS, Math.max(ARM.w * thin * (reaches ? 0.2 : 0.92), gap * (reaches ? 1.045 : 1.10)));
+      const c = Math.cos(way), z = Math.sin(way), ax = (H.wrist[0] - H.palm[0] - ROUND * half * Math.cos(slope)) * s, ay = (H.wrist[1] - H.palm[1] - ROUND * half * Math.sin(slope)) * s * flip, wrist = { x: palm.x + c * ax - z * ay, y: palm.y + z * ax + c * ay }, gap = away(root, wrist), k = Math.max(thin, Math.min(thin * THICK, gap / (ARM.w * 1.5))), long = Math.min(gap / FOLDS, Math.max(ARM.w * thin * (reaches ? 0.2 : 0.92), gap * (reaches ? 1.045 : 1.10)));
       // The elbow is up, over the line from her back to the wrist; reaching far it is nearly straight.
       const up = wrist.x >= root.x ? -1 : 1, side = old === undefined || calm ? up : last + clamp(up - last, -(now - old.t) * 7, (now - old.t) * 7), l1 = long * (ARM.elbow / ARM.w), l2 = long - l1, a = clamp((gap * gap + l1 * l1 - l2 * l2) / (2 * Math.max(1, gap)), -l1, l1), b = Math.sqrt(Math.max(0, l1 * l1 - a * a)) * side, ux = (wrist.x - root.x) / Math.max(1, gap), uy = (wrist.y - root.y) / Math.max(1, gap);
       return { side, wrist, elbow: { x: root.x + ux * a - uy * b, y: root.y + uy * a + ux * b }, k, long };
