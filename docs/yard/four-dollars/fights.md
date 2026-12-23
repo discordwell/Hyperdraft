@@ -1081,7 +1081,7 @@ The stairs of your own office · a room of its own, `case/the_bailiff_calls`
 - **Breaks:** leaning on your relics.
 - **Best:** the writ first, while he is still on the ones you don't need. **Wrong:** set up behind a relic he is about to tag.
 - **Cost** 14 · **Needs** own rule (relics off); money
-- **Built** 2026-12-22. At 12 and 3 a tag, with 15 gold to stop him, it cost 3. At these numbers: 8 and some 20 gold played carefully (18 fights), 7 one turn ahead (11), 12 blind (18), in about four turns; nobody died and he never got to five. Most of what lands comes off the Movers while Lott is paid or stopped by the writ. With the first tag on T1 (2026-12-23, Hard, 8 boards each): 4 played carefully, 8 one turn ahead, in about five turns, nobody lost. Hitting him and nothing else loses the fight.
+- **Built** 2026-12-22. At 12 and 3 a tag, with 15 gold to stop him, it cost 3. At these numbers: 8 and some 20 gold played carefully (18 fights), 7 one turn ahead (11), 12 blind (18), in about four turns; nobody died and he never got to five. Most of what lands comes off the Movers while Lott is paid or stopped by the writ. With the first tag on T1 (2026-12-23, Hard, 8 boards each): 4 played carefully, 8 one turn ahead, in about five turns, nobody lost. Hitting him and nothing else lost the one fight played so.
 
 ### Ordinary cases
 
