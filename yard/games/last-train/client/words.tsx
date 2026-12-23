@@ -45,6 +45,9 @@ export const WIDE_LINE = `Sets your whole train alight. Every carriage activates
 /** Why it can't be pulled again: all there is to say of it then. */
 export const ALIGHT_ALREADY = "Your whole train is alight already.";
 
+/** Said of a card in the hand whose Play side is all for carriages, while none has a card on it. */
+export const IDLE_LINE = "No carriage is coupled yet, so played now it does nothing.";
+
 /** The Cinders a pull throws. Regression (two players' looks, 2026-12-21): "It can throw Cinders", where the number is known. */
 export const throwsLine = (cinders: number): string => ` It throws ${cinders === 0 ? "no Cinder" : cinders === 1 ? "1 Cinder" : `${cinders} Cinders`} onto your next draw.`;
 export const highballLine = (cinders: number): string => `${HIGHBALL_LINE}${throwsLine(cinders)}`;

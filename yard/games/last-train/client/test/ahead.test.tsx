@@ -25,7 +25,7 @@ import { client } from "../index.tsx";
 import { FLATCARS_MOST, groundTaken, meets, trainLayout } from "../layout.tsx";
 import { ART, DROP } from "../shape.tsx";
 import type { FoePlace, LtState, Shape } from "../shape.tsx";
-import { layoutOfModel } from "../table.tsx";
+import { heroPlate, layoutOfModel } from "../table.tsx";
 
 /** Every element of a page's markup, by its attributes. */
 const elements = (markup: string): { readonly attrs: Readonly<Record<string, string>> }[] =>
@@ -249,6 +249,20 @@ describe("the turn the page shows", () => {
     expect(seen()).toEqual({ on: 2, first: 2 });
     s = press(s, legalActions(game, s.inner).find((l) => l.action.t === "mech" && l.action.payload === "aim:1")!.key);
     expect(seen()).toEqual({ on: 1, first: 1 });
+  });
+
+  // Regression (a player's run, 2026-12-23): with Fourth Stomach on, 23 damage coming and 10 health, the plate read "10, then
+  // 12" and nothing said why.
+  it("says on Daisy's plate that her health reaches 0 on the way, and what stands her up again", () => {
+    const s = structuredClone(start("a1_heelers", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"], 5, ["fourth_stomach"])) as LtState;
+    (s.inner.run as { hp: number }).hp = 1;
+    const o = client.engine.observe(s);
+    const enc = o.inner.screen.view === "encounter" ? o.inner.screen : null!;
+    const plate = heroPlate(o.inner, enc, null, o.inner.run.hp, o.fight!.end);
+    const then = client.engine.observe(press(s, "endTurn:")).inner.run.hp;
+    expect(then).toBeGreaterThan(1);
+    expect(plate.after).toEqual({ hp: then, mark: then === 25 ? "0, " : "0, 25, " });
+    expect(plate.tip).toContain(`This turn her health reaches 0, and Fourth Stomach makes it 25. After this turn: ${then}.`);
   });
 
   it("says what the turn leaves with a card played from the moment it is played", () => {

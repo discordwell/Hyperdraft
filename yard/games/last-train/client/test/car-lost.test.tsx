@@ -45,6 +45,11 @@ describe("a carriage the last step took off", () => {
     expect(lostLine({ flatcar: 4, card: 9, how: "hook", by: "Hook Car" }, "Brace").line).toMatch(/^Hook Car hooked it off the back of the train\. Brace rides with the hook/);
   });
 
+  it("says her own card did it, where no foe did", () => {
+    expect(lostBy([{ block: "play", label: "", children: [mech("loose", 2, 7)] } as unknown as LtEvent])).toEqual([{ flatcar: 2, card: 7, how: "loose", by: null }]);
+    expect(lostLine({ flatcar: 2, card: 7, how: "loose", by: null }, "Brace").line).toBe("One of your own cards destroyed it. Brace went to your discard pile.");
+  });
+
   it("tipped, dropped into the canyon or kicked off, it is taken off the page's train and says so", () => {
     const by = "Cow Tipper";
     for (const [ev, line] of [

@@ -13,6 +13,7 @@ import type { FoeRow } from "../content/foes/rows.ts";
 import { drag, hit, move, onCar, word } from "../content/foes/rows.ts";
 import type { CardKey, FittingKey } from "../content/keys.ts";
 import { BUILDS, FITTING_KEYS, card, fitting } from "../content/keys.ts";
+import type { TrainView } from "../mechanics/train/view.ts";
 import { relicWords } from "../mechanics/train/words.ts";
 import { fittingWorth } from "../mechanics/train/worth.ts";
 import { fightTrain, take, winFight } from "./helpers/chart-walk.ts";
@@ -266,6 +267,13 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
       return foeHp(f, ends(f, "", edit(f.s, (_es, t) => void (t.cows[String(f.cars[0])] = 2), f.game)));
     };
     expect([cow("herd_bull"), cow(null)]).toEqual([200 - 2 - 4, 200 - 2 - 2]);
+    // Regression: the carriage's tooltip said "2 more" with a Herd Bull too, the cows aboard and not what they count for.
+    const says = (k: FittingKey | null): number => {
+      const f = fight(k, { cars: ["headbutt"] });
+      const s = edit(f.s, (_es, t) => void (t.cows[String(f.cars[0])] = 2), f.game);
+      return (observe(f.game, s).screen as unknown as { mech: { train: TrainView } }).mech.train.flatcars[0]!.herd;
+    };
+    expect([says("herd_bull"), says(null)]).toEqual([4, 2]);
     expect(beside("herd_bull", { cars: ["headbutt"], energy: 9 }, (f) => [may(f, "endTurn::wo"), may(f, "endTurn::hb")])).toEqual([[false, true], [true, true]]);
   },
 };

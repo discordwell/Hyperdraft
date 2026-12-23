@@ -16,6 +16,7 @@ import type { HandSpot } from "../../../../packages/shell/src/ui/hand/lay.ts";
 import type { HandCard as Held } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { WHERE_IT_GOES } from "../../../../packages/shell/src/ui/hand/words.ts";
+import { IDLE_LINE } from "../words.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import type { ComesRow } from "../ahead.tsx";
@@ -106,13 +107,13 @@ export const SHEET_CLOSE = { title: "Close", line: "Put the card back in your ha
  * anywhere now" and not what the card lacked. UNDO stands in it, for it covers the bar's. Regression (played, 2026-12-22):
  * with a card picked up, the last play could not be taken back.
  */
-export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard; readonly held: boolean; readonly why: string | null; readonly close: () => void }) {
+export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard; readonly held: boolean; readonly idle: boolean; readonly why: string | null; readonly close: () => void }) {
   const closeTip = useTip(SHEET_CLOSE);
   const { card } = props;
   // A picked card says what to do next (LN4015); one only read, why it can go nowhere now, the name beginning the sentence
   // ("Brace costs 1 energy, and you have none left.").
   const next = WHERE_IT_GOES[useInputKind()];
-  const says = props.held ? next : (props.why ?? "").replace(`${card.name} `, "");
+  const says = props.held ? (props.idle ? IDLE_LINE : next) : (props.why ?? "").replace(`${card.name} `, "");
   const title = says === "" || props.held ? card.name : `${card.name} ${says}`;
   const s = phoneCardSheet(sheetRoom(props.room, title, card.text));
   const px = sheetHolds(s.words, title, card.text) ?? 12;

@@ -47,32 +47,40 @@ function burnsOf(before: GameState, events: readonly LogEntry[]) {
 export function done(game: Game, before: GameState, payload: string) {
   const r = step(game, before, { t: "endTurn", payload });
   if (!r.ok) throw new Error(`the engine refuses endTurn:${payload}`);
-  const all = flat(r.events);
-  const end = all.findIndex((e) => e.e === "encounterEnded");
+  /** The events in order, "act" where a foe begins to act. */
+  const told = (xs: readonly LogEntry[]): (GameEvent | "act")[] => xs.flatMap((x) => ("block" in x ? [...(x.block === "enemyAct" ? ["act" as const] : []), ...told(x.children)] : [x]));
+  const all = told(r.events);
+  const end = all.findIndex((e) => e !== "act" && e.e === "encounterEnded");
   const fightEvents = end < 0 ? all : all.slice(0, end);
   const hp = new Map(encOf(before)!.enemies.map((e) => [e.uid as number, e.hp]));
   let daisy = before.run.hp;
-  let acts = false;
+  let stands: number | null = null;
+  /** The foes still to act: a block each, in board order, none for one just in or one that has fallen. */
+  const row = encOf(before)!.enemies.filter((e) => !e.justIn).map((e) => e.uid as number);
+  const acted = new Set<number>();
   const felled = new Map<number, "before" | "after">();
   const came = new Map<number, number>();
-  const turn = r.events.findIndex((b) => b.block === "enemyTurn");
-  const early = new Set(flat(turn < 0 ? r.events : r.events.slice(0, turn)));
   for (const e of fightEvents) {
-    if (!early.has(e)) acts = true;
+    if (e === "act") {
+      while (row.length > 0 && hp.get(row[0]!) === 0) row.shift();
+      if (row.length > 0) acted.add(row.shift()!);
+      continue;
+    }
     if (e.e === "hp" && e.unit.unit === "player") daisy = Math.max(0, e.after);
+    if (e.e === "mech" && e.ev === "standsUp") stands = e.n;
     if (e.e === "hp" && e.unit.unit === "enemy" && hp.has(e.unit.uid as number)) hp.set(e.unit.uid as number, Math.max(0, e.after));
     if (e.e === "arrived") came.set(e.enemy as number, e.hp);
     if (e.e === "hp" && e.unit.unit === "enemy" && came.has(e.unit.uid as number)) came.set(e.unit.uid as number, Math.max(0, e.after));
     if (e.e === "defeated" && came.has(e.enemy as number)) came.set(e.enemy as number, 0);
     if (e.e === "defeated" && hp.has(e.enemy as number)) {
       hp.set(e.enemy as number, 0);
-      felled.set(e.enemy as number, acts ? "after" : "before");
+      felled.set(e.enemy as number, acted.has(e.enemy as number) ? "after" : "before");
     }
   }
   const after = encOf(r.state);
   const ended = all[end];
-  const result = ended?.e === "encounterEnded" ? ended.result : null;
-  return { events: r.events, state: r.state, hp, felled, came, daisy, heat: trainOf(r.state)?.heat ?? null, drag: trainOf(r.state)?.drag ?? null, cinders: after === null ? null : billed(r.state) - billed(before), won: result === "victory", falls: result === "loss" };
+  const result = ended !== undefined && ended !== "act" && ended.e === "encounterEnded" ? ended.result : null;
+  return { events: r.events, state: r.state, hp, felled, came, daisy, stands, heat: trainOf(r.state)?.heat ?? null, drag: trainOf(r.state)?.drag ?? null, cinders: after === null ? null : billed(r.state) - billed(before), won: result === "victory", falls: result === "loss" };
 }
 
 /** Holds a reading to what was done; returns whether every number of it was sure. */
@@ -90,7 +98,7 @@ export function hold(where: string, a: TurnAhead, d: ReturnType<typeof done>): b
     sure &&= f.sure;
   }
   if (sure) expect(`${where}: came ${JSON.stringify([...d.came])}`).toBe(`${where}: came ${JSON.stringify(a.arrives.map((x) => [x.foe, x.hp]))}`);
-  if (a.daisy.sure) expect(`${where}: Daisy ${d.daisy}`).toBe(`${where}: Daisy ${a.daisy.n}`);
+  if (a.daisy.sure) expect(`${where}: Daisy ${d.daisy}, stood up with ${d.stands}`).toBe(`${where}: Daisy ${a.daisy.n}, stood up with ${a.daisy.stands?.n ?? null}`);
   else expect(d.daisy, `${where}: Daisy at most ${a.daisy.n}`).toBeLessThanOrEqual(a.daisy.n);
   expect(`${where}: falls ${d.falls}`).toBe(`${where}: falls ${a.daisy.sure ? a.daisy.falls : d.falls}`);
   if (a.daisy.sure) expect(`${where}: won ${d.won}`).toBe(`${where}: won ${a.won || (d.won && !sure)}`);

@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
-import { legalAction, legalActions, step } from "../../../packages/core/src/index.ts";
+import { cloneState, legalAction, legalActions, step } from "../../../packages/core/src/index.ts";
 import { CARD_KEYS, CINDER, FIGHT_KEYS, FITTING_KEYS, STARTER, card, fight, fitting } from "../content/keys.ts";
 import { game } from "../content/index.ts";
 import { startState } from "../content/starts.ts";
@@ -241,6 +241,20 @@ describe("what the page promises, played", () => {
     expect(moved.foes[String(first)]!.n).toBe(healthOf(s, first));
     expect(healthOf(s, second) - moved.foes[String(second)]!.n).toBe(healthOf(s, first) - as.foes[String(first)]!.n);
     keeps(game, moved, takes(s, `mech:train:aim:${second}`), "");
+  });
+
+  // Regression (a player's run on Hard, 2026-12-23): the first Brand Hand's hit blew up the Powder Car he stood on, and the
+  // second, felled by it before his own move, was said to act first.
+  it("a foe felled in the foes' turn before its own move is said to fall before it can act", () => {
+    let s = fightStart(game, { caseId: fight("a1_irons"), difficulty: "hard", deck: Array.from({ length: 10 }, () => ({ card: card("powder_car"), tier: 0 })), hp: 80, maxHp: 80, flatcars: 3, seed: 5 });
+    const [first, second] = handOf(s);
+    const lay = `${first}@1,${second}@2`;
+    s = cloneState(keeps(game, turnAhead(game, s, lay)!, s, lay));
+    const [front, rear] = uids(s) as [number, number];
+    encOf(s)!.enemies[1]!.hp = 10;
+    const said = turnAhead(game, s, "")!;
+    expect([said.foes[String(front)]!.falls, said.foes[String(rear)]!.falls]).toEqual([null, "before"]);
+    keeps(game, said, s, "");
   });
 
   // Regression (a player's run, 2026-12-23): the Town's move said "a model with 11 health", what the next pass would leave of the 35 it came with.

@@ -95,7 +95,10 @@ export function foeAfter(a: TurnAhead | null, uid: number, hp: number): PlateMod
 export function daisyAfter(a: TurnAhead | null): PlateModel["after"] {
   if (a === null) return undefined;
   if (a.daisy.falls) return { hp: 0, glyph: FALLS };
-  return a.daisy.sure ? { hp: a.daisy.n } : { hp: null, mark: "?" };
+  if (!a.daisy.sure) return { hp: null, mark: "?" };
+  const up = a.daisy.stands;
+  // Where she stands up again on the way, both steps stand before what she has then: "0, 25, 12".
+  return up === null ? { hp: a.daisy.n } : { hp: a.daisy.n, mark: up.n === a.daisy.n ? "0, " : `0, ${up.n}, ` };
 }
 
 /** A foe's plate's words for it. */
@@ -107,12 +110,14 @@ export function foeAfterLine(a: TurnAhead | null, uid: number): string {
   return f.sure ? ` After this turn: ${f.n}.` : ` After this turn: ${f.n} or less.`;
 }
 
-/** Daisy's. */
-export function daisyAfterLine(a: TurnAhead | null): string {
+/** Daisy's. `fitting`: a fitting's name by its key; what is none of hers and stands her up again is Death's favour. */
+export function daisyAfterLine(a: TurnAhead | null, fitting: (key: string) => string | undefined): string {
   if (a === null) return "";
   if (a.daisy.falls) return " This turn: she falls.";
   if (a.daisy.unseen) return " After this turn: you can't tell. One of them hides what it will do.";
-  return a.daisy.sure ? ` After this turn: ${a.daisy.n}.` : ` After this turn: ${a.daisy.n} or less, by what you draw.`;
+  if (!a.daisy.sure) return ` After this turn: ${a.daisy.n} or less, by what you draw.`;
+  const up = a.daisy.stands;
+  return `${up === null ? "" : ` This turn her health reaches 0, and ${fitting(up.by) ?? "Death"} makes it ${up.n}.`} After this turn: ${a.daisy.n}.`;
 }
 
 /** Whether a foe never acts this turn: it falls first. */
@@ -435,8 +440,11 @@ export function goneAt(a: TurnAhead | null, card: number, alight: number | null)
 /** Its words on the carriage. `now`: it is alight already, and its card says so. */
 export const goneLine = (at: GoneAt | null, now: boolean): string => (at === null || now ? "" : ` It will be alight: gone after ${at === "this" ? "this turn" : "next turn"}.`);
 
-/** The cows aboard a carriage, in a line of its tooltip. */
-export const cowsLine = (n: number): string => (n === 0 ? "" : ` ${n === 1 ? "1 cow" : `${n} cows`} aboard: ${n} more on each damage and Block number.`);
+/**
+ * The cows aboard a carriage, and what they give its numbers (view.ts `herd`), in a line of its tooltip. Regression (a
+ * player's run with a Herd Bull, 2026-12-23): it said 1 more where the cow gave 2.
+ */
+export const cowsLine = (n: number, herd: number): string => (herd === 0 ? "" : ` ${n === 0 ? "The herd" : n === 1 ? "1 cow aboard" : `${n} cows aboard`}: ${herd} more on each damage and Block number.`);
 
 /** The room a mark's words take: "NEXT TURN", and "NEXT" or "NOW". */
 const GONE_WORDS = { whole: 92, short: 58 } as const;
