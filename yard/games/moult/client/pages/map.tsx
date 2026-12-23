@@ -5,7 +5,7 @@
 // sideways the roads go from left to right.
 
 import type { CSSProperties, PointerEvent } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { startTransition, useEffect, useMemo, useState } from "react";
 import type { MapStopView, MapView } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP } from "../../../../packages/core/src/index.ts";
 import { useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
@@ -18,6 +18,8 @@ import { game } from "../../content/index.ts";
 import { PLACES } from "../../content/tracks.ts";
 import { promised } from "../../mechanics/things.ts";
 import { wholeOf } from "./frame.ts";
+import { whenRead } from "./whenread.ts";
+import { beast } from "./figures.tsx";
 import type { Props } from "./page.tsx";
 import { Border } from "../book/Border.tsx";
 import { Field } from "../book/Field.tsx";
@@ -26,12 +28,12 @@ import { Page, Said, fieldIn, figureOf, onPhone, pageObs, roomOf, unitOf, useSti
 import type { Span } from "./routes.ts";
 import type { Bough, Point } from "./tree.tsx";
 import { Boughs, ORDER } from "./tree.tsx";
+import { Painting } from "../book/Painting.tsx";
 import type { Rect } from "./lands.tsx";
 import { Ground, LANDS } from "./lands.tsx";
 import { Walker } from "./walker.tsx";
 import { GROWS_MS } from "./times.ts";
-import { fetchStory } from "./coming.ts";
-import { fetchOyster } from "./oyster.tsx";
+import { fetchRoad } from "./coming.ts";
 import { countsFrom, farFrom, reach, through, waysOf } from "./routes.ts";
 
 type Room = { readonly w: number; readonly h: number; readonly u: number; readonly phone: boolean };
@@ -294,11 +296,11 @@ function Boss(props: { readonly stop: MapStopView; readonly at: Point; readonly 
   const pays = act === 3 ? "The last fight of the run." : "The last of this act. Win and you are healed, and take one of three relics.";
   const tip = useTip({ title: name, line: pays, ...(first === undefined ? {} : { extra: { key: first.id, wide: 380, node: <div className="m-tells"><dl><div><dt>{first.name}</dt><dd>{first.says}</dd></div></dl></div> } }) });
   const id = foe?.id as string | undefined, pic = useMemo(() => (id === undefined ? undefined : figureOf(id)), [id]);
-  useEffect(() => { if (id !== undefined) fetchStory(act, id); fetchOyster(); }, [act, id]);
+  useEffect(() => { if (id !== undefined) fetchRoad(act, id); }, [act, id]);
   const attrs = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": open ? "next" : (s.been ?? "ahead"), style: { left: props.at.x, top: props.at.y } };
   const body = <>
     <span className="m-crown b-miniature"><Field of={fieldIn(act)} small /><Border k={0.62} of={fieldIn(act)} /></span>
-    {pic === undefined ? <Glyph name="last" size={96} /> : id !== undefined && inBook(id) ? <img src={pic} alt="" draggable={false} /> : <span className="m-shape" data-on={act === 1 ? "gold" : "deep"} style={{ maskImage: `url("${pic}")` }} />}
+    {pic === undefined ? <Glyph name="last" size={96} /> : id !== undefined && inBook(id) ? <Painting url={pic} lies={{ fit: "fill" }} style={{ aspectRatio: `auto ${beast(id).wide}` }} /> : <span className="m-shape" data-on={act === 1 ? "gold" : "deep"} style={{ maskImage: `url("${pic}")` }} />}
     <b>{name}</b>
   </>;
   if (props.actionKey === undefined) return <span {...tip} {...attrs} className="m-boss" role="img" aria-label={name}>{body}</span>;
@@ -314,15 +316,29 @@ const roomFor = (box: Props["box"]): Room => {
   return { w, h, u: unitOf(box), phone: onPhone(box) };
 };
 
+/**
+ * Whether the map is there: under the opening not before the picture stands, and then put in a little at a time. Its two
+ * thousand pieces held the press on Start for a tenth of a second, though nobody saw them (2026-12-23).
+ */
+function useIn(covered: boolean): boolean {
+  const [isIn, setIn] = useState(!covered);
+  useEffect(() => (covered ? whenRead(() => startTransition(() => setIn(true))) : undefined), [covered]);
+  return isIn || !covered;
+}
+
 /** The run between fights: the act's map, each stop she may go to a press. */
 export function RunMapPage(props: Props & { readonly open: Readonly<Record<string, ActionKey>>; /** Another page still lies over it. */ readonly under: boolean }) {
-  const under = useSnap().shell.intro || props.under;
+  const { intro } = useSnap().shell, under = intro || props.under, isIn = useIn(intro);
   const o = pageObs(props.model), map = o?.run.map;
   // The run is there already; the page is not, for as long as she walks.
   const there = props.model.obs?.run, to = there?.act === o?.run.act && there?.map?.at !== map?.at ? (there?.map?.at ?? null) : null;
   return (
     <Page {...props} region="run">
-      {map !== undefined && <Chart key={o!.run.act} map={map} act={o!.run.act} relics={o!.run.relics.map((r) => r.relic)} open={props.open} room={roomFor(props.box)} to={to} live={under ? "under" : true} />}
+      {map !== undefined && isIn && (
+        <div style={{ display: intro ? "none" : "contents" }}>
+          <Chart key={o!.run.act} map={map} act={o!.run.act} relics={o!.run.relics.map((r) => r.relic)} open={props.open} room={roomFor(props.box)} to={to} live={under ? "under" : true} />
+        </div>
+      )}
     </Page>
   );
 }

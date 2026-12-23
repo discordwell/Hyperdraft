@@ -306,7 +306,7 @@ export function actSends(game: Game, run: Pick<RunState, "act">): string {
 function tuningFaults(t: NoiseTuningAll): MechFault[] {
   const out: MechFault[] = [];
   const path = "tuning.mech.noise";
-  for (const k of ["unit", "mark", "actStep", "drawsInAfter"] as const)
+  for (const k of ["unit", "mark", "actStep", "drawsInAfter", "moreAHit"] as const)
     if (!Number.isInteger(t[k]) || t[k] < 1) out.push({ code: "tuning", path: `${path}.${k}`, message: `${k} is ${t[k]}: a whole number of 1 or more` });
   if (!Array.isArray(t.wakesAt) || t.wakesAt.length === 0 || t.wakesAt.some((k) => !Number.isInteger(k) || k < 1 || k > 5))
     out.push({ code: "tuning", path: `${path}.wakesAt`, message: `wakesAt is ${JSON.stringify(t.wakesAt)}: for each act the mark that wakes, a whole number of 1 to 5` });
@@ -324,13 +324,13 @@ function tuningFaults(t: NoiseTuningAll): MechFault[] {
 /**
  * What an arrival of `kind` at noise `level` weighs (2.10: heavier, not a crowd): its health, the difficulty's
  * (`enemyMaxHp`, or `hardHp` where Hard's growth would make a long fight feed on itself) and `hpPerLevel` basis points of that for each level above the first, which it comes in at (core's
- * `Arrival.hp`); and its Rise, `hitPerLevel` for each level above the first.
+ * `Arrival.hp`); and its Rise, `hitPerLevel` for each level above the first and one for each `moreAHit` of what she dug on for.
  */
 export function weightOf(game: Game, run: RunState, kind: string, level: number, more = 0): { readonly hp: number; readonly rise: number } {
   const t = noiseTuning(game);
   const above = Math.max(0, level - 1);
   const own = (run.difficulty === "hard" ? t.hardHp?.[kind] : undefined) ?? enemyMaxHp(game, run, enemyDef(game.content, enemyId(kind)));
-  return { hp: heavier(t, own, level) + more, rise: t.hitPerLevel * above };
+  return { hp: heavier(t, own, level) + more, rise: t.hitPerLevel * above + Math.floor(more / t.moreAHit) };
 }
 
 /** The health of a foe of `hp` that comes at noise `level`; under the first, as much less (Listening Stick). */
@@ -407,8 +407,8 @@ export function cellOf(game: Game, caseId: CaseId): number {
 
 // ---- what a player sees --------------------------------------------------------------------------------------------
 
-/** An arrival as the screen shows it: the kind, its name, its level and its weight. */
-export type ArrivalView = { readonly kind: string; readonly name: string; readonly level: number; readonly hp: number; readonly rise: number };
+/** An arrival as the screen shows it: the kind, its name, its level, its weight, and what a blow of his is (`blowOf`), his Rise in it. */
+export type ArrivalView = { readonly kind: string; readonly name: string; readonly level: number; readonly hp: number; readonly rise: number; readonly hit: number };
 
 /**
  * `observe`'s view (6.2): the noise toward the next mark (the waves between the seam and who sleeps beside it), who the mark
@@ -484,7 +484,7 @@ function lowView(es: EncSim, x: Told): { readonly low?: { readonly foe: number; 
 
 export function arrivalView(game: Game, run: RunState, who: Wait): ArrivalView {
   const w = weightOf(game, run, who.kind, who.level, who.more);
-  return { kind: who.kind, name: enemyDef(game.content, enemyId(who.kind)).name, level: who.level, hp: w.hp, rise: w.rise };
+  return { kind: who.kind, name: enemyDef(game.content, enemyId(who.kind)).name, level: who.level, hp: w.hp, rise: w.rise, hit: blowOf(game, run, who.kind, w.rise) };
 }
 
 export const oneOf = (name: string): string => `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}`;
@@ -514,6 +514,12 @@ function firstBlow(game: Game, run: RunState, kind: string, rise: number): numbe
   const { actions, opener, then } = enemyDef(game.content, enemyId(kind)).pattern;
   const opens = opener[0] ?? (then.kind === "cycle" ? then.order[0] : undefined);
   const move = actions.find((a) => a.id === opens);
+  return move === undefined ? 0 : moveHit(move, run.difficulty, rise);
+}
+
+/** A blow of his, as the sign over his head will say it: the first of his moves that hits. A wolf's next move is drawn each turn, so which comes first cannot be said (2026-12-23: read by that, he struck for 0). */
+function blowOf(game: Game, run: RunState, kind: string, rise: number): number {
+  const move = enemyDef(game.content, enemyId(kind)).pattern.actions.find((a) => moveHit(a, run.difficulty) > 0);
   return move === undefined ? 0 : moveHit(move, run.difficulty, rise);
 }
 

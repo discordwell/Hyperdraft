@@ -14,7 +14,7 @@ import { idleAt, isTable, ridesDigs, sizeAt, stepsAt } from "../../mechanics/cou
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
 import type { CourseView } from "../../mechanics/course/words.ts";
 import { cardText, growsTo } from "../../mechanics/course/words.ts";
-import type { CourseCardData, CourseOp } from "../../mechanics/types.ts";
+import type { CourseCardData, CourseOp, DelveTuning } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { fight } from "../helpers/pack-fight.ts";
 import type { Card, Fight, Setup } from "../helpers/pack-fight.ts";
@@ -33,7 +33,11 @@ function countsOf(key: KindKey, own: number): Game {
   const { onBuild, ...rest } = level(d);
   const built = of(onBuild ?? []);
   const data: CourseCardData = { ...rest, ops: of(d.ops), ...(built.length === 0 ? {} : { onBuild: built }) };
-  return { ...PACK, content: { ...PACK.content, cards: { ...PACK.content.cards, [def.id]: { ...PACK.content.cards[def.id]!, mech: { ...def.mech, [COURSE]: data as never } } as typeof def } } };
+  // Temper's step by metal is the tuning's (2026-12-23).
+  const tuning = PACK.content.tuning as DelveTuning;
+  const mech = { ...tuning.mech, course: { ...tuning.mech[COURSE], temperPer: stepsAt(COURSE_TUNING.temperPer, own) } };
+  const levelled: DelveTuning = { ...tuning, mech };
+  return { ...PACK, content: { ...PACK.content, tuning: levelled, cards: { ...PACK.content.cards, [def.id]: { ...PACK.content.cards[def.id]!, mech: { ...def.mech, [COURSE]: data as never } } as typeof def } } };
 }
 
 /** The numbers Raise the Fold's walls gained, block by block, in the last Work. */

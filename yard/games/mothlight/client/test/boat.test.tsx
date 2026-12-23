@@ -16,6 +16,7 @@ import { game } from "../../content/index.ts";
 import { roadOf } from "../../mechanics/road.ts";
 import client from "../index.tsx";
 import { aboard } from "../phone/aboard.tsx";
+import { berthOf } from "../berth.ts";
 import { topOf } from "../table.tsx";
 import { CLOTHS, HOLDS, PEGS, RAIL } from "../road/lighter.ts";
 
@@ -66,6 +67,8 @@ describe("the boat in a phone's window", () => {
       const left = at.x + (x - card.w / 2) * at.scale, top = at.y + (y - 4 + hem) * at.scale;
       expect(top).toBeGreaterThanOrEqual(topOf(box));
       expect(left).toBeGreaterThanOrEqual(inset);
+      // Regression (2026-12-23): on a window too narrow for all five, Pip's boat lay over the first card's words.
+      if (at.w > w) expect(left).toBeGreaterThanOrEqual(berthOf(box, false).w);
       expect(left + card.w * at.scale).toBeLessThanOrEqual(at.w - inset);
       // From 390 high on, its price stands over the page's buttons as the page opens.
       if (h >= 390) expect(at.y + (y - 4 + hem + card.h + foot * 0.8) * at.scale).toBeLessThanOrEqual(h - (inset === 0 ? 0 : 21) - 50);

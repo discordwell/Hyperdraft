@@ -31,8 +31,7 @@ function bareCss(): string {
 
 // The window's one row is as tall as the window, so a low one (a card with many words) shows the picture's middle,
 // where his face is, and not its top. Regression (seen on the pages, 2026-12-22): it showed the top of his head.
-// A sign gives way to the Loud chip over it (fight.tsx `LoudOver`).
-const CSS = '.card-window:has(> img[data-art^="act/"]) { grid-template-rows: 100%; } .card-window > img[data-art^="act/"] { object-position: 50% 38%; } [data-loud-off] .card-window > svg { translate: var(--beside-loud); }' + bareCss();
+const CSS = '.card-window:has(> img[data-art^="act/"]) { grid-template-rows: 100%; } .card-window > img[data-art^="act/"] { object-position: 50% 38%; }' + bareCss();
 if (typeof document !== "undefined") document.head.appendChild(Object.assign(document.createElement("style"), { id: "beast-pictured", textContent: CSS }));
 
 /**

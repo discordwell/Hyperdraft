@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { atTheDoor } from "../table.tsx";
 import { barsMore } from "../cage.tsx";
-import { rodsAt } from "../door.tsx";
+import { rodHeard, rodsAt } from "../door.tsx";
 import type { CageTold, PlayPreview } from "../shape.tsx";
 import { thingFigure } from "../shape.tsx";
 import { toldAfter } from "../slice.tsx";
@@ -50,6 +50,15 @@ describe("the open cage's bars", () => {
     const out = rodsAt(6, 4, 60);
     expect([out.rods.dropped!(5) !== 0, out.rods.dropped!(3)]).toEqual([true, 0]);
     expect(rodsAt(6, 4, 1000)).toMatchObject({ home: 4, over: true });
+  });
+
+  // Regression (the last fight, 2026-12-23): 862 bars went up at one scare, and each was heard, all inside 0.64 s.
+  it("lets each of a few be heard, a step higher than the last, and of hundreds no more than sixteen", () => {
+    const heard = (many: number): number[] => Array.from({ length: many }, (_, k) => rodHeard(k, many)).filter((x) => x !== null);
+    expect(heard(6)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(heard(16)).toHaveLength(16);
+    expect(heard(17).length).toBeLessThanOrEqual(16);
+    expect(heard(862)).toEqual(Array.from({ length: 16 }, (_, k) => k));
   });
 
   it("counts them from the moment they are told, and not once the card is over", () => {

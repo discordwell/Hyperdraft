@@ -1273,17 +1273,12 @@ export type CourseTuning = {
   readonly toppleFold: number;
   /** The most walls a Topple throws down, the nearest to its left first. Absent: every one. Set under You Broke It, You Keep It (tuning.ts `courseTuning`). */
   readonly toppleWalls?: number;
-  /** Temper's tiers a step: an edge fires `temperPer` times rise(k) higher, or times k under `temperShape` "flat". */
-  readonly temperPer: number;
-  /** Temper's steps for k edges counted (A4 r2, LN456): "rising" k(k+1)/2, "flat" k (standing.ts `temperTiers`). */
-  readonly temperShape: "rising" | "flat";
-  /**
-   * 2026-12-23: Temper gives `temperFirst` tiers in the Work it is laid, and its lift (`temperPer`, `temperShape`) once more for each
-   * Work it has stood. False: that lift at every Work alike (the rule before).
-   */
+  /** Temper's tiers a step, at its own metal (tiers.ts `stepsAt`): an edge fires that many higher, times what `temperShape` makes of the edges there. */
+  readonly temperPer: Whole;
+  /** Temper's steps for k edges counted (A4 r2, LN456): "rising" k(k+1)/2, "flat" k, "same" 1 however many (2026-12-23; standing.ts `temperStep`). */
+  readonly temperShape: "rising" | "flat" | "same";
+  /** 2026-12-23: Temper gives its step in the Work it is laid, and once more for each Work it has stood. False: at every Work alike. */
   readonly temperGrows: boolean;
-  /** The tiers Temper gives in the Work it is laid under `temperGrows`, however many edges are there. */
-  readonly temperFirst: number;
   /** Temper rings in each Work it raises an edge, beside the ring as it is set (as decided); false: only as set (arm quiet). */
   readonly temperRings: boolean;
   /**
@@ -1338,6 +1333,8 @@ export type NoiseTuning = {
   readonly hpPerLevel: number;
   /** Rise an arrival gains for each level above the first: what each hit adds. */
   readonly hitPerLevel: number;
+  /** The health she dug on for (`Wait.more`) that makes each of its hits 1 harder. */
+  readonly moreAHit: number;
   /**
    * What a fight won adds to the act's count beside what it heard, in units (LN28; synthesis 2.10 and 12.1: each cell
    * opened is heard): `cell` for a plain fight, `cellHarder` for a harder one (its case's tier `elite`).
