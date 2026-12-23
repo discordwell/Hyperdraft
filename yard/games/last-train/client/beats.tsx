@@ -441,7 +441,7 @@ const paidBeats = (at: At): readonly Beat[] => [
   heard("case.closed", { after: 60 }),
   ...(at.level === "off" ? [] : [heard("card.slide", { rate: 0.72, gain: -3 }), heard("whistle.long", { after: FREE_MS, gain: -2, dip: 9 }), { beat: "scenery", cue: "won", after: FREE_MS } as const]),
   ...((at.obs?.inner.run.gold ?? 0) > (at.before?.inner.run.gold ?? 0) ? [there("scrip.in", GOES.comes, at)] : []),
-  ...((at.obs?.inner.run.hp ?? 0) > at.view.inner.hp ? [there("status.bleed", GOES.comes + GOES.behind, at)] : []),
+  ...((at.obs?.inner.run.hp ?? 0) > at.view.inner.hp ? [there("train.breath", GOES.comes + GOES.behind, at)] : []),
 ];
 
 /** Whether a step ends on a page between fights, where what it gave is seen to go into the bar. Not under an act's pictures: they hold the replay, and it has long got there when they are gone. */
@@ -495,7 +495,7 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
       // What a won fight heals is seen and heard with the rest of its pay.
       if (g.cause !== "heal" || g.delta <= 0 || winsIt(null, at)) return [];
       // Between fights the press that heals her has a sound of its own (touch.ts), and her health is heard after it, as the bar counts it.
-      return [{ beat: "heal", who: whoOf(g.unit), amount: g.delta }, ...(at.before?.inner.screen.view === "encounter" ? [] : [heard("status.bleed", { after: GOES.comes + GOES.behind, gain: -4 })])];
+      return at.before?.inner.screen.view === "encounter" ? [{ beat: "heal", who: whoOf(g.unit), amount: g.delta }] : [there("train.breath", GOES.comes + GOES.behind, at)];
     case "arrived": {
       // Those a fight opens with ride in together, and the hand is dealt as they do; one who comes later comes alone.
       const opening = within.at(-1)?.block === "encounterStart" ? comeIn(within.at(-1)!) : [];
@@ -517,7 +517,7 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
     // What is won, paid or given up between fights is heard as it is seen to get there (going.ts).
     case "gold":
       if (!between(at) || g.delta === 0) return [];
-      return g.delta > 0 ? [there("scrip.in", GOES.comes, at)] : byHand(at) ? [] : [heard("scrip.in", { rate: 0.82, gain: -4 })];
+      return g.delta > 0 ? [there("scrip.in", GOES.comes, at)] : byHand(at) ? [] : [heard("hand.pay", { gain: -3 })];
     case "cardGained":
       return between(at) ? lands("card.slide", GOES.flies, at) : [];
     case "relic":
@@ -554,6 +554,9 @@ export const cues: CueTable<Shape> = {
         return endBeats(b);
       case "encounterEnd":
         return wonBeats(b, at);
+      // She is at the stop pressed. Into a fight she runs on.
+      case "day":
+        return b.label === "travel" && at.level !== "off" && at.obs?.inner.screen.view !== "encounter" ? [heard("train.brake")] : [];
       default:
         return [];
     }

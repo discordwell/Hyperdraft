@@ -18,6 +18,7 @@ import type { FightKey } from "../../content/keys.ts";
 import { EXAMPLE, card, fight } from "../../content/keys.ts";
 import type { TrainRun } from "../../mechanics/types.ts";
 import { TRAIN } from "../../mechanics/types.ts";
+import { audio } from "../audio.ts";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
 import type { LtEvent, LtState, Shape } from "../shape.tsx";
@@ -239,6 +240,16 @@ describe("the cue table on the foes' turn", () => {
     expect(gone.i).toBeGreaterThanOrEqual(struck.i);
     const after = acts[acts.indexOf(nip) + 1];
     if (after !== undefined) expect(struck.i).toBeLessThan(laid.indexOf(after));
+  });
+});
+
+describe("health given back", () => {
+  // Regression (a film, 2026-12-23): it sounded like a wound, after every fight and at every drink.
+  it("has a sound of its own, wherever it is given", () => {
+    expect(audio.beat!({ beat: "heal", who: FIG.hero, amount: 6 })).toBe("train.breath");
+    const board = { screen: { view: "board" }, run: { gold: 0, hp: 49 } };
+    const drink = cues.beats({ t: "event", event: { e: "hp", unit: { unit: "player" }, delta: 26, after: 75, cause: "heal" } } as unknown as Cue<LtEvent>, { level: "full", before: { inner: board }, obs: { inner: board, seam: [] }, view: { inner: { encounter: null } } } as never) as readonly Beat[];
+    expect(drink.map((b) => (b.beat === "sound" ? b.sound : b.beat))).toEqual(["train.breath"]);
   });
 });
 

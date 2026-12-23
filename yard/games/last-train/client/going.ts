@@ -22,6 +22,7 @@ import { lastPress, swallowAgain, swallowReleaseClick } from "../../../packages/
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { sayTouch } from "../../../packages/shell/src/audio/touch.ts";
 import { fellAt } from "./land.tsx";
+import { INK } from "./skin.tsx";
 import { stopOf } from "./stop.tsx";
 import type { LtObs, Model } from "./shape.tsx";
 import { FIG, VALUE, ZONE, keptDeck, pageObs } from "./shape.tsx";
@@ -45,7 +46,9 @@ export const GOES = {
   rises: 230,
   apart: 55,
   /** How long the land lies open after the blow that wins a fight, her train running free on it, before what it paid is offered. A press ends it (`useComes`). */
-  after: 700,
+  after: 640,
+  /** The board beside her on the chart comes out. */
+  unfolds: 190,
   /** A carriage with fittings is run in. */
   runs: 440,
 } as const;
@@ -111,10 +114,14 @@ export function countAt(c: Count, t: number): number {
   return t <= c.at ? c.from : Math.round(c.from + ((c.to - c.from) * (t - c.at)) / c.ms);
 }
 
-/** What a step leads to, where it plays on the chart it was taken on and gave a card there: Buck's, taken as she rolls to her first fight. */
+/** Whether a step on the chart is a drink at the Water she stands at. */
+const drinks = (was: Observation, now: Observation): boolean => was.screen.view === "board" && now.screen.view === "board" && now.run.day === was.run.day && now.run.hp > was.run.hp;
+
+/** What a step leads to, where it plays on the chart it was taken on and what it gives is there from the press on: Buck's card, taken as she rolls to her first fight, and a drink. */
 function rollsWith(m: Model): LtObs | null {
   const page = pageObs(m);
-  return page !== null && m.before === page && m.obs !== null && m.obs !== page && gaveBy(page.inner, m.obs.inner).cards.length > 0 ? m.obs : null;
+  if (page === null || m.before !== page || m.obs === null || m.obs === page) return null;
+  return gaveBy(page.inner, m.obs.inner).cards.length > 0 || drinks(page.inner, m.obs.inner) ? m.obs : null;
 }
 
 /**
@@ -125,7 +132,7 @@ function rollsWith(m: Model): LtObs | null {
 export function shownNow(m: Model, has: BarNumbers, pace = paceOf(m.shell), clock = performance.now()): { readonly n: BarNumbers; readonly runs: boolean } {
   const rolls = rollsWith(m);
   const page = rolls ?? pageObs(m);
-  const now = rolls === null ? has : { ...has, deck: deckOf(rolls.inner) };
+  const now = rolls === null ? has : { ...has, deck: deckOf(rolls.inner), hp: rolls.inner.run.hp };
   const seen = showed;
   const shows = (n: BarNumbers, runs: boolean) => {
     if (page !== null) showed = { page, hp: n.hp };
@@ -511,7 +518,53 @@ export function useGoings(m: Model, box: DesignBox | null, bar: RefObject<HTMLEl
     if (page.inner.run.gold > step.inner.run.gold) comes(VALUE.gold, app, from, pace, 0);
     if (page.inner.run.hp > m.land.view.inner.hp) comes(valueField.hp(FIG.hero), app, from, pace, GOES.behind * pace);
   }, [page]);
+  // A drink is poured at the press, and her health goes from the tower to the bar while the chart still plays it.
+  const poured = page !== null && rollsWith(m) !== null && drinks(page.inner, m.obs!.inner) ? m.obs : null;
+  useLayoutEffect(() => {
+    const [app, pace] = [appOf(), paceOf(m.shell)];
+    if (poured === null || app === null || pace === 0) return;
+    const at = pours(app, pace);
+    comes(valueField.hp(FIG.hero), app, at, pace, GOES.behind * pace);
+  }, [poured]);
   return n;
+}
+
+/** The board beside her comes out from where she stands, `from` on it, each time another does (`key`). Regression (a film, 2026-12-23): it was there in one frame. */
+export function useUnfolds(board: RefObject<HTMLElement | null>, from: Spot, key: string): void {
+  const store = useStore();
+  useLayoutEffect(() => {
+    const { model, shell } = store.getSnapshot() as unknown as { readonly model: Model; readonly shell: Pick<ShellState, "settings"> };
+    const pace = paceOf(shell);
+    if (board.current === null || pace === 0 || model.before === undefined) return;
+    board.current.animate([{ transformOrigin: `${from.x}px ${from.y}px`, scale: 0.2, opacity: 0 }, { opacity: 1, offset: 0.4 }, { transformOrigin: `${from.x}px ${from.y}px`, scale: 1, opacity: 1 }], { duration: GOES.unfolds * pace, easing: "cubic-bezier(.2, .9, .3, 1.15)" });
+  }, [key]);
+}
+
+/** Water falls from the tower's spout into the tender of her engine on the chart; returns where. */
+function pours(app: HTMLElement, pace: number): Spot {
+  const engine = document.querySelector("[data-engine]");
+  if (engine === null) return sheAt(app);
+  const her = standsAt(engine, app);
+  // The tender is the back of her, at the right.
+  const [x, y, u] = [her.x + her.w * 0.3, her.y - her.h * 0.1, her.w / 90];
+  const drop = (w: number, h: number, at: Spot): HTMLElement => {
+    const el = document.createElement("div");
+    el.setAttribute("aria-hidden", "true");
+    el.setAttribute("data-going", "");
+    Object.assign(el.style, { position: "absolute", left: `${at.x - w / 2}px`, top: `${at.y}px`, width: `${w}px`, height: `${h}px`, borderRadius: `${w}px`, background: INK.brim, zIndex: OVER, pointerEvents: "none" });
+    app.append(el);
+    return el;
+  };
+  const [high, wide] = [34 * u, 6 * u];
+  const jet = drop(wide, high, { x, y: y - high });
+  gone(jet, jet.animate([{ clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0 0)", offset: 0.25 }, { clipPath: "inset(0 0 0 0)", offset: 0.7 }, { clipPath: "inset(100% 0 0 0)" }], { duration: 340 * pace, fill: "both" }));
+  for (let i = 0; i < 8; i++) {
+    const [side, size] = [i % 2 === 0 ? 1 : -1, (2.5 + (i % 3)) * u];
+    const d = drop(size, size, { x, y: y - size });
+    const far = side * (7 + 5 * (i % 4)) * u;
+    gone(d, d.animate([{ translate: "0 0", opacity: 1, easing: "ease-out" }, { translate: `${far * 0.6}px ${-(9 + 3 * (i % 3)) * u}px`, opacity: 1, offset: 0.45, easing: "ease-in" }, { translate: `${far}px ${8 * u}px`, opacity: 0 }], { duration: 260 * pace, delay: (70 + 30 * i) * pace, fill: "both" }));
+  }
+  return { x, y: y - high / 2 };
 }
 
 // ---- what comes -------------------------------------------------------------------------------------------------------
@@ -587,13 +640,18 @@ export const COMES_HEARD = "offer:comes";
 
 /**
  * Any press or key while the land still lies open brings what is offered at once: `moves` go on to `opens`, in ms from
- * their start. Returns what ends the listening.
+ * their start. A second quick press in the same place takes nothing of it. Returns what ends the listening. Regression
+ * (a film, 2026-12-23): one who pressed on and on where the last foe had stood brought the cards with one press and took
+ * one, unread, with the next.
  */
 export function opensAt(moves: readonly Pick<Animation, "currentTime">[], opens: number, on: EventTarget = window): () => void {
-  const press = (): void => {
+  const press = (e: Event): void => {
     end();
     const left = opens - Number(moves[0]!.currentTime ?? opens);
-    if (left > 0) for (const a of moves) if (a.currentTime !== null) a.currentTime = Number(a.currentTime) + left;
+    if (left <= 0) return;
+    for (const a of moves) if (a.currentTime !== null) a.currentTime = Number(a.currentTime) + left;
+    // Its own click is not the second press.
+    if (e.type === "pointerdown") on.addEventListener("click", (c) => swallowAgain({ x: (c as MouseEvent).clientX, y: (c as MouseEvent).clientY, at: c.timeStamp }, on), { capture: true, once: true });
   };
   const end = (): void => {
     for (const type of ["pointerdown", "keydown"]) on.removeEventListener(type, press, { capture: true });

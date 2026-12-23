@@ -40,6 +40,8 @@ const onCar = (zone: string): boolean => zone.startsWith("car:");
  * the discard pile is heard by what took it off (beats.tsx): a carriage that burns up is a burst, and no card put away.
  */
 function beatSound(b: Beat): Sound | null {
+  // Regression (a film, 2026-12-23): health given back was heard as a wound is.
+  if (b.beat === "heal") return "train.breath";
   if (b.beat !== "card") return sharedBeat(b);
   if (onCar(b.to)) return "train.couple";
   if (b.to.startsWith("lay:")) return "train.lay";

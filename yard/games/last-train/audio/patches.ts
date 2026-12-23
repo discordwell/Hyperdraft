@@ -416,6 +416,28 @@ export const PATCHES = {
     struck(s, { at: falls, f: 1480, peak: 0.42, ring: 0.05, modes: BAR, dull: 1 });
     struck(s, { at: falls, f: 470, peak: 0.3, ring: 0.04, modes: BAR });
   }),
+  // Health given back: a warm breath of steam from under her, and a soft note in it a third under the till's. Nothing is
+  // struck, so it is never taken for a wound.
+  "train.breath": fx(520, -8, (s) => {
+    const warm = s.ctx.createGain();
+    along(warm.gain, [[0, 0], [0.11, 1], [0.24, 0.6], [0.46, 0]]);
+    s.chain(warm);
+    s.noise(0, 0.48).connect(s.filter("bandpass", s.vary(620, 0.05), 0.8, { to: 1050, at: 0, until: 0.4 })).connect(wavering(s, 0, 0.48, 1, 18, 0.4)).connect(warm);
+    s.tone({ type: "sine", freq: s.vary(373, 0.01), to: 376, at: 0.03, dur: 0.4, peak: 0.55, attack: 0.09 });
+    s.tone({ type: "sine", freq: s.vary(559, 0.01), to: 564, at: 0.09, dur: 0.34, peak: 0.34, attack: 0.09 });
+  }),
+  // She comes in to a stop: the shoes bite and sing on the wheels, lower as they slow, and what steam is left is let go.
+  "train.brake": fx(700, -9, (s) => {
+    const long = 0.4;
+    const sings = s.ctx.createGain();
+    along(sings.gain, [[0, 0], [0.05, 0.75], [0.27, 1], [long, 0]]);
+    s.chain(sings);
+    for (const [f, level] of [[1480, 1.1], [2230, 1.5], [3010, 0.8]] as const)
+      s.noise(0, long).connect(s.filter("bandpass", s.vary(f, 0.03), 22, { to: f * 0.84, at: 0, until: long })).connect(wavering(s, 0, long, level * 3, 24, 0.6)).connect(sings);
+    s.burst({ at: 0, dur: long, type: "bandpass", freq: 520, to: 260, q: 0.8, attack: 0.08, peak: 0.5 });
+    push(s, long - 0.05, 104, 58, 0.12, 0.5);
+    hiss(s, long - 0.03, 0.28, 0.55);
+  }, 2),
   // The act's chart is unrolled: stiff paper drawn out in one go, and its edge let down.
   "chart.open": fx(480, -12, (s) => {
     s.burst({ at: 0, dur: 0.36, type: "bandpass", freq: s.vary(850, 0.06), to: s.vary(2300, 0.06), q: 0.7, attack: 0.09, peak: 0.8 });

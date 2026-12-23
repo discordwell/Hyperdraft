@@ -74,8 +74,8 @@ describe("the last blow", () => {
   });
 
   it("is followed by the open land for a moment, and then by the whole offer, 1.2 s after it and half of that at Fast", () => {
-    // The page turns about 160 ms after the blow lands.
-    const whole = 160 + GOES.after + 2 * GOES.apart + GOES.rises;
+    // The page turns 160 to 300 ms after the blow lands, by how heavy he is.
+    const whole = 230 + GOES.after + 2 * GOES.apart + GOES.rises;
     expect(whole).toBeGreaterThan(1100);
     expect(whole).toBeLessThanOrEqual(1250);
     // The hand is down and the ground clear long before.
@@ -90,6 +90,9 @@ describe("the last blow", () => {
     expect(moves.map((x) => x.currentTime)).toEqual([700, 700, 700]);
     page.dispatchEvent(new Event("keydown"));
     expect(moves[0]!.currentTime).toBe(700);
+    // Pressing on in the same place takes none of what it brought: the second quick press there does nothing.
+    const click = (x: number): boolean => page.dispatchEvent(Object.assign(new Event("click", { cancelable: true }), { clientX: x, clientY: 500, detail: 1 }));
+    expect([click(600), click(602), click(601)]).toEqual([true, false, true]);
     const come = [{ currentTime: 900 }];
     opensAt(come, 700, page);
     page.dispatchEvent(new Event("keydown"));
@@ -173,6 +176,16 @@ describe("what is taken", () => {
     // She drinks on the page the stop was pressed on: the play moves the number there. Then the page goes.
     const seen = [bar(thirsty, thirsty, 49, 0), bar(thirsty, thirsty, 75, 300), ...[600, 700, 900, 1400].map((t) => bar(drunk, thirsty, 75, t))];
     expect(seen).toEqual([49, 75, 75, 75, 75, 75]);
+  });
+
+  // Regression (a film, 2026-12-23): a drink's 26 stood in the bar with the press, before any of it had got there.
+  it("is counted into her health once, as it gets to the bar, from the press of a drink on", () => {
+    const at = (hp: number): LtObs => ({ ...step.after, inner: { ...step.after.inner, run: { ...step.after.inner.run, hp }, screen: { ...step.after.inner.screen, view: "board" } } }) as LtObs;
+    const [thirsty, drunk] = [at(49), at(75)];
+    const bar = (m: Partial<Model>, hp: number, clock: number): number => shownNow({ shell: SHELL, ...m } as Model, { gold: 0, hp, deck: 0 }, 1, clock).n.hp;
+    const lands = GOES.comes + GOES.behind;
+    const seen = [bar({ obs: thirsty }, 49, 0), bar({ obs: drunk, shown: thirsty, before: thirsty }, 49, 10), ...[60, lands, 400 + lands].map((t) => bar({ obs: drunk, shown: thirsty, before: thirsty }, 75, 10 + t)), bar({ obs: drunk, before: thirsty }, 75, 900 + lands)];
+    expect(seen).toEqual([49, 49, 49, 49, 75, 75]);
   });
 
   // Regression (a film, 2026-12-23): a press where the last foe had stood took a card that was not on the page yet.
