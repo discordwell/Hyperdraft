@@ -46,6 +46,11 @@ describe("the difficulty page (ADDENDUM 10 item 6b)", () => {
     expect(said).toContain("In Acts 2 and 3 more come in on turn two, and the wall behind you opens.");
   });
 
+  // 2026-12-23, as asked: "in a line of its own what Hard does ... without pointing at anything".
+  it("says what Hard does in a line of its own, before Hard is picked", () => {
+    for (const [w, h] of SIZES) expect(page("newRun", w, h)).toMatch(/<p data-region="hard-says"><b>HARD<\/b> In Acts 2 and 3 more come in on turn two, and the wall behind you opens\.<\/p>/);
+  });
+
   // Regression (a fresh player, 2026-12-22): six unknown marks in a panel, each "Not met yet", were the widest thing on the page.
   it("says in one small line what a win on Hard opens, and draws no mark of a wager not met", () => {
     for (const [w, h] of SIZES) {

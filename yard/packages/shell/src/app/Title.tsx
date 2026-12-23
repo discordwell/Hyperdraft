@@ -1,8 +1,8 @@
 // The shell's title page, for a game that gives none (game.ts `Views.title`): the game's title and its hook in one
-// sentence, CONTINUE when the slot holds a run this build loads (with where it stands, in a game that says it: game.ts
-// `goesOn`), NEW RUN (which comes first over a run that is won: going-on.ts), the first lesson for a game with one (game.ts
-// `lesson`), SETTINGS, RULES for a game with terms, and CREDITS for a game with credits. A save this build cannot load says
-// why in one line; its profile is kept.
+// sentence, CONTINUE when the slot holds a run this build loads (with where it stands: GoesOn.tsx), NEW RUN (which comes
+// first over a run that is won: going-on.ts), the first lesson for a game with one (game.ts `lesson`), SETTINGS, RULES for a
+// game with terms, and CREDITS for a game with credits. A save this build cannot load says why in one line; its profile is
+// kept.
 
 import type { ReactNode } from "react";
 import { PHONE } from "../theme/css.ts";
@@ -14,6 +14,7 @@ import { openWiki } from "../wiki/store.ts";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../ui/Credits.tsx";
 import { useForm } from "./box.ts";
 import { useSnap, useStore } from "./context.tsx";
+import { GoesOn } from "./GoesOn.tsx";
 import { goingOn } from "./going-on.ts";
 import { SETTINGS_DRAWER } from "./store.ts";
 import { LESSON_LABEL, LESSON_TIP, playLesson } from "../lesson/play.ts";
@@ -44,11 +45,10 @@ export function Title(props: { readonly more?: ReactNode }) {
     </div>
   );
   const going = goingOn(save);
-  const at = going?.first === true ? store.goesOnAt() : null;
   const onward = going !== null && (
     <TipButton words={going.words} data-control="continue" data-move-on="continue" onClick={() => store.send({ kind: "continue" })}>
       {going.label}
-      {at !== null && <small data-region="goes-on">{at}</small>}
+      <GoesOn going={going} />
     </TipButton>
   );
   const controls = (

@@ -112,7 +112,7 @@ export function Tag(props: { readonly big?: boolean; readonly glyph?: GlyphName;
   const ink = props.metal === undefined ? undefined : metalInk(props.metal);
   const fill = ink === undefined ? {} : ({ "--ore-fill": ink, "--ore-vein": "var(--game-ink-paper)" } as CSSProperties);
   return (
-    <span className="small" {...props.attrs} style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: props.big ? "2px 7px" : "1px 5px", ...(props.big ? { fontSize: 15 } : {}), background: "var(--paper)", color: "var(--on-paper)", border: `var(--stroke-hair) solid ${props.ring}`, borderRadius: 4, whiteSpace: "nowrap", lineHeight: 1.2, ...fill }}>
+    <span className="small" {...props.attrs} style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: props.big ? "2px 7px" : "1px 5px", ...(props.big ? { fontSize: 15.5 } : {}), background: "var(--paper)", color: "var(--on-paper)", border: `var(--stroke-hair) solid ${props.ring}`, borderRadius: 4, whiteSpace: "nowrap", lineHeight: 1.2, ...fill }}>
       {props.glyph !== undefined && <Glyph name={props.glyph} size={props.big ? 18 : 14} />}
       {props.children}
     </span>

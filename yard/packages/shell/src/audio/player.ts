@@ -658,6 +658,12 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     this.ask({ ...a, from: "touch" }, { snap: false, replay: -1, seq: -1 }, LEAD * 1000, 1, 0);
   }
 
+  /** A volume let go in the settings: the game's own blow at it (game.ts `GameAudio.blow`), as soon as it is drawn; none is too late for it. */
+  onTried(a: SoundAsk): void {
+    if (this.ctx === null || this.audio.sounds[a.sound] === undefined) return this.onTouch(a);
+    void this.takesOf(a.sound).then(() => this.onTouch(a));
+  }
+
   /** The page turned: the sound its table gives the turn (game.ts `GameAudio.page`). */
   onPage(a: SoundAsk): void {
     this.ask({ ...a, from: "page" }, { snap: false, replay: -1, seq: -1 }, 0, 1, 0);
