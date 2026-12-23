@@ -52,7 +52,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     if (toy.make && rules.GRID !== choice.grid) rules = toy.make(choice.grid)
     S = state ?? rules.start(choice.seed, choice.lineup, choice.hard, choice.deck); past = []; standing = []; panel.hidden = true; film++; busy = false; root.classList.remove('playing'); ahead = guide || rules.see(S).turn > 1 ? null : rules.dread?.(S)
     if (!guide) tape = [{ key: null, state: S }]; if (!guide && ran?.length) recall(ran)
-    V = rules.see(S); hull = V.me.hull; his = V.him?.hull; const [w, h] = V.size ?? [14, 10]; gaze = hot = null; if (rules.OPEN) sc.open(rules.GRID, wide ? [...rules.OPEN.slice(0, 2), LOW] : rules.OPEN, !wide); else sc.field(rules.GRID, w, h, rules.TURNS); layout(); refresh(); frame(V, F); sc.settle(bodies(V)); if (!road?.on) api.faces?.now(faced()) /* no hand is dealt without its pictures (the lead, 2026-12-23) */; const mine = film, says = thinks(); if (says) { busy = true; void says.then(() => { if (film === mine) finish(true) }) } draw(); for (const id of sunk()) void sc.dies(id, true); if (!by && V.him && rules.over(S)) root.classList.add('ended')
+    V = rules.see(S); hull = V.me.hull; his = V.him?.hull; const [w, h] = V.size ?? [14, 10]; gaze = hot = null; if (rules.OPEN) sc.open(rules.GRID, wide ? [...rules.OPEN.slice(0, 2), LOW] : rules.OPEN, !wide); else sc.field(rules.GRID, w, h, rules.TURNS); layout(); refresh(); frame(V, F); sc.settle(bodies(V)); if (!road?.on) api.faces?.now(faced()) /* no hand is dealt without its pictures (the lead, 2026-12-23) */; const mine = film, says = thinks(); if (says) { busy = true; void says.then(() => { if (film === mine) finish(true) }) } draw(); if (!by && V.him && rules.over(S)) root.classList.add('ended')
   }
   /** A fight of the run that is taken up again: its orders so far, and those of this turn can be taken back as before. */
   function recall(all) {
@@ -152,8 +152,8 @@ export function mountTable(root, toy, words = {}, given = {}) {
   const sunk = () => (rules.over(S) ? [V.me.hull <= 0 && 'me', V.him && V.him.hull <= 0 && 'him'].filter(Boolean) : [])
   /** How a match ends is what was played for: the picture holds on it before anything lies over it, and it moves over for the box. Any press goes on. (The lead, 2026-12-23.) */
   let closing = null; async function ending() {
-    const dead = sunk(); if (guide) { for (const id of dead) void sc.dies(id); return } if (!V.him && !dead.length) return result()
-    root.classList.add('ended'); layout(); frame(V, null, 0.9, true); let on = null; const seen = new Promise((go) => { on = closing = go }); for (const id of dead) void sc.dies(id); setTimeout(on, dead.length ? 2100 : 900); await seen; if (closing !== on) return; closing = null; result()
+    const dead = sunk(); if (guide) return; if (!V.him && !dead.length) return result()
+    root.classList.add('ended'); layout(); frame(V, null, 0.9, true); let on = null; const seen = new Promise((go) => { on = closing = go }); setTimeout(() => on(), dead.length ? 1600 : 900) /* the ship broke in the film already: acts.js, dies */; await seen; if (closing !== on) return; closing = null; result()
   }
   /** One press shows the end of whatever is happening. */
   /** The same for an order within the turn, which holds nobody up. */
@@ -167,6 +167,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   function land(what, d) {
     if (what === 'hit' && d.to === 'him' || what === 'ram') { for (const [who, n] of what === 'hit' ? [['him', d.dmg]] : d.by === 'both' ? [['me', d.dmg], ['him', d.cost]] : [[d.to, d.dmg], [d.by, d.cost]]) if (who === 'him') his -= n; else hull -= n; gauge() }
     if (what === 'act' && d.do === 'move' && d.id === 'me') frame(V, F, 3, true)
+    if (what === 'act' && d.do === 'dies') frame(V, null, 0.9, true) // nobody goes on from here: the panes go with the ship
     if (what === 'act') { const was = swings; swings = d.do === 'turn' && d.id === 'me'; if (swings !== was) draw() }
     if (what === 'gone' && d.lights) { hull += d.lights; gauge() } // what comes back with it
     if (options.land?.(what, d, api)) return // a toy that shows it in its own way
@@ -306,6 +307,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     const bays = spots().filter((t) => t.own), shut = no.filter((r) => r.to.own); if (!bays.length && !shut.length) return null
     const at = sc.cellUnder(x, y, sc.UP), off = (c) => Math.hypot(...[0, 1].map((i) => Math.max(0, Math.abs(c[i] - at[i]) - 0.5))), says = (r) => ({ why: r.why, at: r.to.own, cell: r.cell })
     if (Math.min(...V.me.cells.map(off)) > (ship(drag?.uid ?? lifted) ? 0 : 0.6)) return null
+    const under = sc.cellUnder(x, y), lit = !bays.length && spots().find((t) => t.cells?.some((c) => [0, 1].every((i) => Math.abs(c[i] - under[i]) <= 0.5))); if (lit) return lit // no bay takes it, and what lies beside her is lit: the press is meant for that (2026-12-23, by the walk of the first lessons with a finger: half of a foe at her bow refused the Grapple)
     const itself = shut.find((r) => !off(r.to.own)); if (itself && !bays.some((t) => t.cells.some((c) => !off(c)))) return says(itself)
     const near = (list, cells) => list.map((q) => [Math.min(...cells(q).map(off)), q]).sort((a, b) => a[0] - b[0])[0]?.[1]
     return near(bays, (t) => t.cells) ?? says(near(shut, (r) => [r.to.own]))
@@ -400,7 +402,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
       const q = V.me.sides.find((s) => s.side === hot), i = V.me.sides.indexOf(q), who = V.foes.filter((b) => rules.before(S)[b.id]?.includes(hot)), fresh = q.on.filter((c) => c.fresh).length, n = q.on.length - fresh
       info.hidden = false; info.innerHTML = `<h3>${esc(hot[0].toUpperCase() + hot.slice(1))}<span>${q.brings || ''}</span></h3><p>${n ? `${n} ready${fresh ? `, ${fresh} from next turn (dashed)` : ''}.` : fresh ? `${fresh} from next turn (dashed).` : 'Empty.'} ${who.length ? `Before it: ${who.map((b) => `${esc(kinds[b.kind]?.name ?? b.kind)} ${b.hull}`).join(', ')}.` : 'Nobody before it now.'}${i % 3 ? '' : ' Hits here count double.'}</p>${n ? `<p class="does">${q.fires ? 'Press to hold.' : `Press to fire: ${q.brings} to each in its lane.`}</p>` : ''}`; return
     }
-    const bolted = words.parts ? V.me.parts ?? [] : [], shown = focus?.startsWith('part:') ? [bolted[Number(focus.slice(5))]] : !focus && V.turn === 1 && !past.length ? bolted : [] // named once, as the fight begins
+    const bolted = words.parts ? V.me.parts ?? [] : [], shown = focus?.startsWith('part:') ? [bolted[Number(focus.slice(5))]] : [] // nothing of the run lies over the board when a fight begins (a fresh player, 2026-12-23: the box of a part covered his ship)
     if (shown.length) { info.hidden = false; info.innerHTML = shown.map((q) => `<h3>${esc(words.parts[q.id].name)}${q.row ? `<span>row ${q.row}</span>` : ''}</h3><p>${esc(words.parts[q.id].text)}</p>`).join(''); return }
     const due = focus && V.comes?.find((b) => b.id === focus) // told, and not here yet: a foe with a name and no box (a fresh player, 2026-12-22)
     if (due) { const w = kinds[due.kind]; info.hidden = false; info.innerHTML = `<h3>${esc(w.name)}<span>${due.size}</span></h3><p>${esc(w.text)}</p><p class="does">It comes ${due.in === 1 ? 'next turn' : `in ${due.in} turns`}.</p>`; return }
