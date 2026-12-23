@@ -11,9 +11,8 @@ import type { CardUid, GameEvent, UnitRef, Zone } from "../../../packages/core/s
 import type { Beat, Block, Cue, CueTable, FigureId, MotionLevel, Swing, Weight } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { cardOf } from "../mechanics/fall/data.ts";
-import type { Cause, FallEv, StrikeRef, ToldOf } from "../mechanics/types.ts";
+import type { Cause, FallEv, StrikeRef, ToldOf, Who } from "../mechanics/types.ts";
 import { FALL, FALL_EV } from "../mechanics/types.ts";
-import { offeredAs } from "./deck.tsx";
 import type { Shape } from "./shape.tsx";
 import { FIG, ZONE } from "./shape.tsx";
 import { LONGER, goesOf, heardAs } from "./ends.ts";
@@ -29,6 +28,7 @@ type Hit = Extract<GameEvent, { readonly e: "hit" }>;
 const isBlock = (x: Kid): x is Block<GameEvent> => "children" in x;
 const mechOf = (x: Kid | undefined): Mech | null => (x !== undefined && !isBlock(x) && x.e === "mech" && x.by === FALL ? x : null);
 const isEv = (x: Kid | undefined, ...evs: readonly FallEv[]): boolean => (evs as readonly string[]).includes(mechOf(x)?.ev ?? "");
+const isFoe = (who: Who | undefined, uid: number): boolean => who !== undefined && "e" in who && who.e === uid;
 /** The whole of a fall event, with its cause (types.ts `ToldOf`). */
 const ownOf = (e: Mech): Partial<ToldOf> => (e.about?.own ?? {}) as Partial<ToldOf>;
 
@@ -94,6 +94,8 @@ const MS = {
   crowds: { on: 640, off: 120 },
   smells: { on: 420, off: 120 },
   arms: { on: 420, off: 140 },
+  lamps: { on: 260, off: 80 },
+  fattens: { on: 460, off: 120 },
   unfound: { on: 760, off: 160 },
   air: { on: 2100, off: 300 },
   fed: { on: 820, off: 160 },
@@ -436,6 +438,8 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         if (e.how === "fled" && kids.slice(i).some((x) => isEv(x, FALL_EV.away) && mechOf(x)!.about?.foe === e.enemy)) return [own(lv, "away", who)];
         if (e.how === "fled" && kids.slice(i).some((x) => isEv(x, FALL_EV.air) && mechOf(x)!.about?.foe === e.enemy)) return [own(lv, "air", who)];
         if (e.how === "fled") return [{ beat: "defeat", who, how: "flee", weight: foeWeight(e.enemy as number, at) }];
+        // One of its own that its hunter eats goes into its mouth.
+        if (kids.slice(i).some((x) => isEv(x, FALL_EV.cannibal) && isFoe(ownOf(mechOf(x)!).who, e.enemy as number))) return [own(lv, "fed", who, { to: FIG.foe(hunterOf(at) ?? 0) })];
         if (hunterOf(at) !== e.enemy) return [own(lv, "die", who)];
         const goes = goesOf(foeKey(e.enemy as number, at) ?? "");
         const weight = foeWeight(e.enemy as number, at);
@@ -569,6 +573,11 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         return foe === undefined ? [] : [own(lv, "smells", FIG.foe(foe), { n: e.n })];
       case FALL_EV.arms:
         return foe === undefined ? [] : [own(lv, "arms", FIG.foe(foe), { n: e.n })];
+      // A lamp more for each cloud she inked; the sleeper is the fatter for its night.
+      case FALL_EV.lamps:
+        return foe === undefined ? [] : [own(lv, "lamps", FIG.foe(foe), { n: e.n })];
+      case FALL_EV.fattens:
+        return foe === undefined ? [] : [own(lv, "fattens", FIG.foe(foe), { n: e.n })];
       // It gathers itself to strike as hard as there are many of them.
       case FALL_EV.crowds:
         return foe === undefined ? [] : [own(lv, "crowds", FIG.foe(foe), { n: e.n })];
@@ -651,11 +660,6 @@ function counted(b: Beat, first: number, lv: MotionLevel | undefined): Beat {
 /** The events of the core's that mean the same wherever they come. */
 function coreBeats(e: GameEvent, at: At): readonly Beat[] {
   switch (e.e) {
-    // A card taken swims from the page it was offered on into her deck, on the bar.
-    case "cardGained": {
-      const from = offeredAs(at.before ?? at.obs, e.def);
-      return from === null ? [] : [{ beat: "card", ...from, to: "deck" }];
-    }
     case "turnStarted":
       return [{ beat: "turn", who: FIG.hero }];
     case "encounterStarted":

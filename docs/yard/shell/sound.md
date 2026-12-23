@@ -41,6 +41,10 @@ Then `node tools/audio/build.ts --game <id>` and `node tools/audio/report.ts --g
   table. `node games/last-train/audio/listen.ts --out <dir>` writes each sound and whole turns with the track as files.
 - **Behind its cue:** `after`, ms at Normal. At Fast, and once a press hurries the replay, it comes as much sooner as the
   replay does, so a sound laid behind a blow stays with it.
+- **Loudest as a blow lands:** `lands`, the ms of the sound, as drawn, that falls as its cue ends. Ask for it on the attack's
+  cue, which ends as its first blow lands, however far the stage has him step for it. In a cue shorter than that (at Fast,
+  a foe who stands close) the sound comes in part way, so its loudest still falls on the blow. A sound's whole length
+  there has it end with its cue.
 - **In step with a control of the game's own:** a control moves by the page's clock, which Fast does not hurry. Say
   `real: true` beside the sound's `after`, and it goes by that clock too; so does one laid behind another sound, which
   plays no quicker at Fast. Wait for it with a `hold` that is `real`, and start a drawing with it by the `after` of its
@@ -58,7 +62,7 @@ Nothing is asked for; each line may be turned another way in `GameAudio.mix`.
 - **A whole turn is heard at some -21 LUFS** (`gain.master`, 2 dB), as loud as a game in a browser is played at. A game
   whose own sounds are already loud sets `gain.master` lower.
 - **A drawn bed that is a layer of another** (`layerOf`) joins it wherever it stands. With `enters`, a beat in seconds, it
-  begins at its own first stroke, on the ground's next beat, once the tunes before it are gone: a boss's part.
+  begins at its own first stroke, half a second on at the soonest, on the ground's next beat: a boss's part.
 
 ## The player's own hand
 

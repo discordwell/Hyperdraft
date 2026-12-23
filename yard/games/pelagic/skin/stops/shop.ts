@@ -1,6 +1,7 @@
 import type { Act } from '../palette.ts'
-import { actor, at, coat, cos, define, glow, gradient, inked, ledge, line, lit, octopus, oval, path, PI, ring, round, sequence, shape, sin, stroke, trail, use, type At } from '../unknowns/kit.ts'
-import { shine, shrimp, tooth, wrasse } from './cleaners.ts'
+import { alive, flat, hangs, moves, still, type Own, type Piece } from '../alive.ts'
+import { at, coat, cos, glow, gradient, inked, ledge, line, lit, oval, path, PI, ring, round, sequence, shape, sin, stand, standHer, stroke, trail, type At } from '../unknowns/kit.ts'
+import { shines, shrimpAt, tooth, wrasseAt } from './cleaners.ts'
 
 /** Who has come to be cleaned: its skin, its lips, what is inside its mouth, its teeth and its eyes, and what is on its skin. */
 type Customer = {
@@ -46,7 +47,9 @@ type Edge = ReturnType<typeof trail>
 const beside = (edge: Edge, out: (e: Edge[number]) => number) => edge.map((e,i) => `${i ? 'L' : 'M'}${round(e.x+out(e)*sin(e.turn))} ${round(e.y-out(e)*cos(e.turn))}`).join('') + 'Z'
 
 /** The cleaners at work in the mouth of one who has come to them, which is as wide as the page, and Maren next. */
-export function shopArt(act: Act, w: number, h: number) {
+export const shopArt = (act: Act, w: number, h: number) => lit(flat(shopPieces(act,w,h)))
+/** The same cut into what moves by itself: each cleaner at its work, the eyes, and Maren with what she pays. */
+export function shopPieces(act: Act, w: number, h: number): readonly (Piece | Own)[] {
   const c = customers[act], y = (k: number) => round(h*k)
   /** In a narrow picture the cards stand from side to side, and nobody works behind them. */
   const sides = w > 1650
@@ -63,19 +66,27 @@ export function shopArt(act: Act, w: number, h: number) {
       return Math.abs(e.y/h-.6) < .1 ? '' : at(round(e.x),round(e.y),tooth(c.teeth.w*k,c.teeth.l*k*Math.min(1,.34+4.4*e.y/h,e.y < h/2 ? .16+1.3*(2*e.x/w-1)**2 : 1),c.teeth.sharp,e.x > w*.5,i),e.angle)
     }).join('')
     const folds = [70,120,180,250].map((d,i) => path(beside(edge,() => -d),'none',c.maw[2],22-4*i).replace('/>',` opacity="${[.5,.34,.2,.1][i]}"/>`)).join('')
-    const eye = (at0: number, side: 1 | -1) => at(at0,y(.098),oval(0,6,104,92,line(),.22) + shape(ring(0,0,96,86),coat(...c.skin),6) + shape(ring(0,6,74,66),c.eye[0],5) + oval(side*12,14,46,48,c.eye[1]) + oval(side*16,17,30,33,'#17101f') + oval(side*16-12,4,10,11,'#fcfff5') +
-      shape('M-100 2C-88 -104 88 -104 100 2C64 -30 -64 -30 -100 2Z',coat(...c.skin),6) + stroke('M-70 -44Q0 -92 70 -44',line(),4,.3))
+    /** Its eye goes from who is at its teeth to her and back. */
+    const eye = (at0: number, side: 1 | -1): readonly Piece[] => { const top = y(.098), box = [at0-110,top-110,220,220] as const; return [
+      still(at(at0,top,oval(0,6,104,92,line(),.22) + shape(ring(0,0,96,86),coat(...c.skin),6) + shape(ring(0,6,74,66),c.eye[0],5)),box),
+      moves(at(at0,top,oval(side*12,14,46,48,c.eye[1]) + oval(side*16,17,30,33,'#17101f') + oval(side*16-12,4,10,11,'#fcfff5')),box,{ ms: 9200, from: 1500, ease: 'ease-in-out', steps: [{},{ at: .3 },{ at: .34, x: -side*14, y: 6 },{ at: .52, x: -side*14, y: 6 },{ at: .56, x: side*8, y: 12 },{ at: .8, x: side*8, y: 12 },{ at: .84 },{}] }),
+      still(at(at0,top,shape('M-100 2C-88 -104 88 -104 100 2C64 -30 -64 -30 -100 2Z',coat(...c.skin),6) + stroke('M-70 -44Q0 -92 70 -44',line(),4,.3)),box),
+    ] }
     const m = w/2, tongue = shape(`M${m-460} ${h+20}C${m-430} ${y(.89)} ${m-200} ${y(.85)} ${m} ${y(.868)}C${m+200} ${y(.85)} ${m+430} ${y(.89)} ${m+460} ${h+20}Z`,coat(...c.tongue),6) + stroke(`M${m} ${y(.884)}Q${m-8} ${y(.93)} ${m} ${h}`,line(),6,.35)
     /** What she pays with, held up for when they call her; lower where the keepsakes stand over her. */
     const pay = sides ? [[250,.8],[286,.756],[268,.708]] as const : [[236,.842],[272,.826],[270,.8]] as const
     const crumbs = (cx: number, cy: number, seed: number) => { const q = sequence(seed); return Array.from({ length: 7 },() => { const a = 2*PI*q(), d = 20+50*q(); return oval(cx+d*cos(a),cy+d*sin(a),3+4*q(),3+4*q(),q() > .5 ? '#8fae4c' : '#d8c478') }).join('') }
-    return lit(define('wrasse',wrasse()) + define('shrimp',shrimp(act)) +
-      gradient('skin',[...c.skin]) + path(`M0 0H${w}V${h}H0Z`,'url(#skin)') + c.marks(w,h) +
-      `<radialGradient id="maw" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(${m} ${y(.5)}) scale(${round(w*.54)} ${round(h*.62)})"><stop offset=".45" stop-color="${c.maw[0]}"/><stop offset=".78" stop-color="${c.maw[1]}"/><stop offset="1" stop-color="${c.maw[2]}"/></radialGradient><clipPath id="in"><path d="${rim}"/></clipPath>` +
-      path(rim,'url(#maw)') + `<g clip-path="url(#in)">${folds}${tongue}${path(rim,'none',c.gum,44)}${teeth}</g>` + lip + eye(118,1) + eye(w-118,-1) +
-      (sides ? crumbs(118,y(.4),3) + use('wrasse',206,y(.43),.9,192) + use('wrasse',w-200,y(.45),.92,-14) + use('shrimp',w-128,y(.6),.85,76) : '') + use('wrasse',w-206,y(.77),.95,46) + crumbs(m-190,y(.83),8) +
-      use('shrimp',m-330,y(.835),1.15,12) + use('shrimp',m+300,y(.84),1.05,8,true) +
-      shine(w-96,y(.36),36) + shine(m+470,y(.86),32) + shine(w-330,y(.87),26) + shine(w-420,y(.1),22) +
-      ledge(act,[[-20,y(.925)],[150,y(.92)],[290,y(.945)],[390,y(1.03)]]) + octopus(act,150,y(.846),270,{ arms: { [act === 'bottom' ? 5 : 4]: { to: pay.map(([u,v]) => [u,round(v*h)] as const) } } }) + actor('lanternfish',act,pay[2][0]-2,y(pay[2][1]-.02),84,{ angle: 60 }))
+    return [
+      still(gradient('skin',[...c.skin]) + path(`M0 0H${w}V${h}H0Z`,'url(#skin)') + c.marks(w,h) +
+        `<radialGradient id="maw" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(${m} ${y(.5)}) scale(${round(w*.54)} ${round(h*.62)})"><stop offset=".45" stop-color="${c.maw[0]}"/><stop offset=".78" stop-color="${c.maw[1]}"/><stop offset="1" stop-color="${c.maw[2]}"/></radialGradient><clipPath id="in"><path d="${rim}"/></clipPath>` +
+        path(rim,'url(#maw)') + `<g clip-path="url(#in)">${folds}${tongue}${path(rim,'none',c.gum,44)}${teeth}</g>` + lip + (sides ? crumbs(118,y(.4),3) : '') + crumbs(m-190,y(.83),8)),
+      ...eye(118,1), ...eye(w-118,-1),
+      ...(sides ? [wrasseAt(206,y(.43),.9,192,900), wrasseAt(w-200,y(.45),.92,-14,2300), shrimpAt(act,w-128,y(.6),.85,76,false,500)] : []), wrasseAt(w-206,y(.77),.95,46),
+      shrimpAt(act,m-330,y(.835),1.15,12), shrimpAt(act,m+300,y(.84),1.05,8,true,800),
+      shines(w-96,y(.36),36,0), shines(m+470,y(.86),32,1100), shines(w-330,y(.87),26,2300), shines(w-420,y(.1),22,3100),
+      still(ledge(act,[[-20,y(.925)],[150,y(.92)],[290,y(.945)],[390,y(1.03)]])),
+      alive(standHer(act,150,y(.846),270,{ arms: { [act === 'bottom' ? 5 : 4]: { to: pay.map(([u,v]) => [u,round(v*h)] as const) } } }),{ from: 1200, ways: [{ ms: 3900, back: true, ease: 'ease-in-out', about: [150,y(.93)], steps: [{ tall: .988 },{ tall: 1.018, turn: .5 }] }] }),
+      alive(stand('lanternfish',act,pay[2][0]-2,y(pay[2][1]-.02),84,{ angle: 60 }),{ ways: [hangs(1,2,1900,0,3,[pay[2][0],y(pay[2][1])])] }),
+    ]
   })
 }

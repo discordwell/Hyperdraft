@@ -547,6 +547,10 @@ const ONE: { readonly [K in One]: Patch } = {
   "run.lost": fx(5200, -3, (s) => { s.call(0, 3.4, [[0, 220], [0.25, 233], [0.6, 147], [1, 58]], 1); s.voice(0.4, 4, D2 * 1.06, D2, 0.7, 4, 0.35); s.rush(0, 4, 700, 90, 0.7, 0.2, 0.6); for (let i = 0; i < 12; i++) s.drop(0.5 + 3.8 * (i / 12) ** 0.6, s.between(420, 760), 0.09, 0.5 * (1 - i / 13), 1.4); }, 1, 0.7, 1.4),
   shuffle: fx(860, -9, (s) => { for (let i = 0; i < 9; i++) s.rush(i * 0.062, 0.12, 700 + 260 * Math.sin(i * 1.1), 1500 + 500 * Math.sin(i * 1.1 + 1), 0.7, 0.5, 1.3); s.bubbles(0.1, 0.5, 8, 420, 1100, 0.35); }, 2),
   "card.gain": fx(760, -8, (s) => { s.drop(0, up(D4, 7), 0.13, 0.8, 1.1); s.drop(0.09, up(D5, 3), 0.16, 0.8, 1.1); s.glass(0.18, up(D5, 12), 0.44, 0.4); }, 2),
+  // Through a hoop: the water rushes by, and three notes go up with it.
+  "card.through": fx(620, -9, (s) => { s.rush(0, 0.42, 500, 2900, 0.7, 0.6, 1.2); for (const [i, st] of [0, 5, 9].entries()) s.drop(0.06 + i * 0.11, up(D4, st), 0.1, 0.5 + 0.1 * i, 1.1); s.bubbles(0.08, 0.36, 8, 500, 1500, 0.3); }, 2),
+  // One that goes back to the others: a drop, and the water shut over it.
+  "card.home": fx(420, -11, (s) => { s.drop(0, up(D4, 7), 0.12, 0.8, 1.15); s.rush(0.01, 0.16, 2200, 900, 0.35, 0.3); s.drop(0.085, up(D5, 2), 0.09, 0.35, 1.1); }, 2),
   "card.better": fx(1050, -7, (s) => { for (const [i, st] of [0, 7, 12, 19].entries()) s.glass(i * 0.1, up(D5, st), 0.5, 0.6); s.rush(0, 0.5, 700, 2600, 0.35, 0.8); }, 1),
   "card.gone": fx(620, -9, (s) => { s.drop(0, up(D4, 7), 0.13, 0.8, 0.8); s.drop(0.11, D4, 0.2, 0.8, 0.7); s.rush(0, 0.4, 900, 260, 0.45, 0.3); }, 1),
   "catch.in": fx(480, -9, (s) => clinks(s, 5, 2, 1)),
