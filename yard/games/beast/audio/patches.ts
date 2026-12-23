@@ -446,11 +446,11 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
   "gate.unlocks": fx(1400, -1, (s) => {
     latch(s, 0, 1);
     scrape(s, 0.05, 0.15, 500, 1100, 0.6);
-    thump(s, 0.22, 90, 0.2, 1);
-    steel(s, 0.22, s.vary(270, 0.03), 1.1, 1);
-    steel(s, 0.24, s.vary(637, 0.03), 0.9, 0.8);
+    thump(s, 0.22, 90, 0.2, 0.6);
+    steel(s, 0.22, s.vary(480, 0.03), 1, 1);
+    steel(s, 0.24, s.vary(1010, 0.03), 0.8, 0.9);
     scrape(s, 0.3, 0.5, 1700, 900, 0.35);
-    steel(s, 0.52, s.vary(212, 0.03), 0.8, 0.5);
+    steel(s, 0.56, s.vary(352, 0.03), 0.8, 0.6);
   }, 1),
   // His line comes up in it. No voice (the top of the file): two low notes, one under the other, as far down as he goes.
   "line.door": fx(620, -5, (s) => {
