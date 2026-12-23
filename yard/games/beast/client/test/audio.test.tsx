@@ -37,11 +37,13 @@ describe("the client's sound", () => {
   });
 
   it("hears the later acts' bosses come in as bosses", () => {
-    for (const def of [BOSSES_LATER.enemies.director, BOSSES_LATER.enemies.scp3125]) expect(audio.event!(arrived(def)), def).toBe("thing.arrive.boss");
+    expect(audio.event!(arrived(BOSSES_LATER.enemies.director))).toBe("thing.arrive.boss");
+    // He goes in to SCP-3125: its room has a sound of its own.
+    expect(audio.event!(arrived(BOSSES_LATER.enemies.scp3125))).toBe("room.takes");
   });
 
   it("lays the bosses' bed under Act 1's and Act 2's boss fights and the gate's under the last, read off the client's own frames", () => {
-    const at = (caseId: string) => fightsOf(caseId).map((o) => ({ ...bedAt(o), bed: bedFor("fight", bedAt(o)) }));
+    const at = (caseId: string) => fightsOf(caseId).map((o) => { const { act, boss } = bedAt(o); return { act, boss, bed: bedFor("fight", bedAt(o)) }; });
     const counting = at(game.content.acts[0].boss.fallback);
     const director = at(BOSSES_LATER.cases.director);
     const gate = at(BOSSES_LATER.cases.gate);

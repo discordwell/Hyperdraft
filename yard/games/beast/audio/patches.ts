@@ -324,6 +324,63 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     s.burst({ at: 0, dur: 0.3, type: "bandpass", freq: 260, to: 1700, q: 1.8, attack: 0.004 });
     growl(s, 0.02, 0.32, 170, 0.6);
   }),
+  // Wings: five beats, faster and faster, each a push of air with dry paper in it.
+  "comes.wings": fx(420, -3, (s) => {
+    for (const [i, at] of [0, 0.1, 0.19, 0.27, 0.34].entries()) {
+      s.burst({ at, dur: 0.07, type: "lowpass", freq: 520 + 60 * i, to: 210, q: 1.1, attack: 0.012, peak: 0.6 + 0.1 * i });
+      s.burst({ at: at + 0.012, dur: 0.03, type: "bandpass", freq: s.vary(3600, 0.1), q: 1.2, attack: 0.002, peak: 0.22 + 0.05 * i });
+    }
+  }),
+  // Castors: a rattle that runs up, the loose wheel clicking in it, and a squeak as it turns in.
+  "comes.wheels": fx(440, -3, (s) => {
+    s.burst({ at: 0, dur: 0.4, type: "bandpass", freq: 240, to: 520, q: 2, attack: 0.01, peak: 0.6 });
+    for (let i = 0; i < 9; i++) steel(s, i * 0.042, s.vary(1150 + 40 * i, 0.06), 0.03, 0.3 + 0.03 * i);
+    s.tone({ type: "triangle", freq: 1900, to: 2550, at: 0.3, dur: 0.1, attack: 0.01, peak: 0.35 });
+  }),
+  // Claws on tiles: eight quick ticks, two and two, a scratch behind each pair, and its breath.
+  "comes.paws": fx(420, -3, (s) => {
+    for (let i = 0; i < 8; i++) s.burst({ at: i * 0.043 + (i % 2) * 0.012, dur: 0.01, type: "highpass", freq: s.vary(2900, 0.12), attack: 0.0004, peak: 0.55 + 0.04 * i });
+    for (const at of [0.03, 0.2]) scrape(s, at, 0.09, 2600, 4200, 0.35);
+    growl(s, 0.05, 0.34, 330, 0.4);
+  }),
+  // Many small feet at once, and a squeak or three among them.
+  "comes.heap": fx(460, -3, (s) => {
+    for (let i = 0; i < 14; i++) s.burst({ at: i * 0.028 * s.vary(1, 0.2), dur: 0.018, type: "bandpass", freq: s.vary(3300, 0.25), q: 1.4, attack: 0.0008, peak: 0.35 + 0.03 * i });
+    for (const [at, f] of [[0.07, 3500], [0.21, 4200], [0.33, 3800]] as const) s.tone({ type: "triangle", freq: s.vary(f, 0.05), to: f * 1.25, at, dur: 0.05, attack: 0.004, peak: 0.3 });
+  }),
+  // Wet palms: hand over hand out of the drain, three slaps.
+  "comes.arms": fx(430, -3, (s) => {
+    for (const [i, at] of [0, 0.15, 0.28].entries()) {
+      s.burst({ at, dur: 0.05, type: "bandpass", freq: s.vary(560 + 60 * i, 0.06), to: 260, q: 0.9, attack: 0.001, peak: 0.7 + 0.12 * i });
+      s.tone({ type: "sine", freq: 190, to: 400, at: at + 0.04, dur: 0.07, attack: 0.01, peak: 0.22 });
+    }
+  }),
+  // A body dragged flat over the floor: one long swish of cloth, and the flop at its end.
+  "comes.rug": fx(460, -3, (s) => {
+    s.burst({ at: 0, dur: 0.36, type: "bandpass", freq: 700, to: 2100, q: 0.7, attack: 0.16, peak: 0.7 });
+    s.grains({ at: 0.02, span: 0.32, count: 26, dur: [0.004, 0.012], freq: [700, 1800], q: 2, db: [-22, -12] });
+    thump(s, 0.36, 130, 0.08, 0.7);
+  }),
+  // Two great strides on dry old legs: a creak and a step, and again, higher.
+  "comes.legs": fx(480, -3, (s) => {
+    for (const [at, f] of [[0, 300], [0.23, 380]] as const) {
+      for (let i = 0; i < 6; i++) s.modal(at + i * 0.022, [{ f: s.vary(f + i * 34, 0.02), decay: 0.03, amp: 0.4 }, { f: (f + i * 34) * 2.4, decay: 0.02, amp: 0.25 }]);
+      thump(s, at + 0.16, 105, 0.07, 0.8);
+    }
+  }),
+  // Stone over stone: it is not seen to move, and this is all there is of it.
+  "comes.stone": fx(580, -3, (s) => {
+    s.burst({ at: 0, dur: 0.5, type: "bandpass", freq: 130, to: 190, q: 1.2, attack: 0.02, peak: 0.8 });
+    s.grains({ at: 0, span: 0.5, count: 75, dur: [0.004, 0.01], freq: [170, 420], q: 3, db: [-14, -5] });
+    thump(s, 0.48, 90, 0.07, 0.7);
+  }),
+  // Rubber soles on a waxed floor: three running steps, and the squeak as he stops short.
+  "comes.person": fx(430, -3, (s) => {
+    for (const [i, at] of [0, 0.12, 0.23].entries()) s.footfall(at, 0.45 + 0.1 * i, 2600);
+    s.tone({ type: "triangle", freq: 1350, to: 1750, at: 0.05, dur: 0.045, attack: 0.006, peak: 0.25 });
+    s.tone({ type: "triangle", freq: 1900, to: 2700, at: 0.28, dur: 0.12, attack: 0.012, peak: 0.6 });
+    s.tone({ type: "sine", freq: 3000, to: 4300, at: 0.28, dur: 0.12, attack: 0.012, peak: 0.2 });
+  }),
   // It gathers itself for a blow to come: wound up a notch at a time, each higher, over a growl that swells.
   "thing.winds": fx(560, -5, (s) => {
     for (let i = 0; i < 6; i++) {
