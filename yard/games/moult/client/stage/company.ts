@@ -521,8 +521,8 @@ export class Company {
     }
     if (blow.flies !== undefined && v !== undefined) {
       const land = t + lead(blow), goes = land - blow.go;
-      const y0 = a.y - a.tall * 0.62, y1 = v.y - v.tall * blow.at;
-      const x0 = a.x + a.face * this.front(a, this.picture(a, blow.poses[1])) * (blow.flies === "spray" ? -0.2 : 0.6);
+      const from = blow.from ?? [blow.flies === "spray" ? -0.2 : 0.6, 0.62], y0 = a.y - a.tall * from[1], y1 = v.y - v.tall * blow.at;
+      const x0 = a.x + a.face * this.front(a, this.picture(a, blow.poses[1])) * from[0];
       if (blow.flies !== "cast") this.burst({ kind: blow.flies, t: goes, x: x0, y: y0, dir: a.face, force: blow.force, size: a.tall, floor: a.y, to: { x: this.target(v).x - a.face * this.target(v).front * 0.3, y: y1, ms: blow.go } });
     }
   }

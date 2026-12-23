@@ -28,6 +28,8 @@ export type Blow = {
   /** How hard: what the victim's body and the table do, 0 to 1. */
   readonly force: number;
   readonly flies?: Flies;
+  /** Where it flies from: how far before its feet, as a share of its front (behind, under 0), and how high, of its height. */
+  readonly from?: readonly [number, number];
   /** So many short ones before the one that lands, all within `go`. */
   readonly taps?: number;
   /** Through the one it was struck at, and on into the next. */
