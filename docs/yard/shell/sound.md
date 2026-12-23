@@ -54,7 +54,11 @@ Nothing is asked for; each line may be turned another way in `GameAudio.mix`.
   never). A sound that says its own `dip` is left to say it, and `dip: 0` asks for none.
 - **A sound does not pile up on itself.** Asked for again within 120 ms at the same pitch, it is 3 dB softer each time, to
   9 dB; no more than six of one sound play over each other (`voices`), and the oldest dies away for the next.
-- **Nothing clips.** All that sounds together stays under `truePeak`, and a sound cut short fades in 50 ms.
+- **Nothing clips.** All that sounds together stays under `truePeak` (-2), and a sound cut short fades in 50 ms.
+- **A whole turn is heard at some -21 LUFS** (`gain.master`, 2 dB), as loud as a game in a browser is played at. A game
+  whose own sounds are already loud sets `gain.master` lower.
+- **A drawn bed that is a layer of another** (`layerOf`) joins it wherever it stands. With `enters`, a beat in seconds, it
+  begins at its own first stroke, on the ground's next beat, once the tunes before it are gone: a boss's part.
 
 ## The player's own hand
 
