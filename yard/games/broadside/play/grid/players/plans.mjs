@@ -44,6 +44,10 @@ export function partIn(id, deck) {
   const n = FOR[id] ? kin(FOR[id], deck) : 0, i = l.findIndex(([at]) => n <= at); if (i <= 0) return (i ? l.at(-1) : l[0])[1]
   const [[few, less], [many, more]] = l.slice(i - 1, i + 1); return less + ((more - less) * (n - few)) / (many - few)
 }
+/** What a card gains for every other card of its plan in the deck, beside what it is worth alone: `count.mjs values lean=1` tells both. */
+export const WITH = {}
+/** What the cards of a deck are worth to her in a match, all of them together; so one more is worth what the deck is worth with it and not without it. */
+export const deckIs = (deck) => deck.reduce((n, id) => n + (VALUES[id] ?? VALUES[id.replace(/2$/, '')] ?? 0), 0) + Object.entries(WITH).reduce((v, [plan, each]) => { const n = kin([plan], deck); return v + (each * n * (n - 1)) / 2 }, 0)
 /** A deck of each plan as it would be when all of it had come together by the end of act 2: twenty-two cards, half of them refitted, and four parts. What the plan itself is worth, whatever a run offers: `count.mjs wear '[{"plan":"side"},{"plan":"ram"}]'`. */
 const mostly = (without, more) => { const l = ['fighters', 'fighters', 'corvette', 'corvette', 'tug', 'boat', 'torpedo', 'torpedo', 'torpedo', 'gun', 'gun', 'gun']; for (const id of without) l.splice(l.indexOf(id), 1); return [...l, ...more] }
 export const FINISHED = {
