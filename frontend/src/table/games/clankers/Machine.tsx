@@ -46,7 +46,7 @@ export function Cutout({ card, className = '', style, flip, turn, shade }: {
 }) {
   const cut = cutOf(card);
   const transform = `${turn ? `rotate(${turn.toFixed(1)}deg) ` : ''}${flip ? 'scaleX(-1)' : ''}` || undefined;
-  if (!cut) return <span className={`clk-photo ${className}`} style={{ ...style, transform }}><img src={pic(card.art, 512)} alt="" draggable={false} /></span>;
+  if (!cut) return <span className={`clk-photo ${className}`} style={{ ...style, transform }}><img decoding="sync" src={pic(card.art, 512)} alt="" draggable={false} /></span>;
   return <img decoding="sync" className={`clk-cut ${className}`} src={shade ? cut.shade : cut.src} alt="" draggable={false} style={{ ...style, transform }} />;
 }
 

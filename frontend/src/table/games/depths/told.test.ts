@@ -1,6 +1,7 @@
 /** What is seen and heard of a match, over one that was played (`table/recorded/depths.json`). */
 import { expect, it, vi } from 'vitest';
 import { heardIn } from '../../heard';
+import { played } from '../../beats';
 import { tellingOf } from '../../pace';
 import recorded from '../../recorded/depths.json';
 import type { Board as AnyBoard, Step } from '../../types';
@@ -50,6 +51,15 @@ it('sends the shot back of a guard so that it lands with its own number', () => 
     expect([by, at], `step ${n}`).toEqual([steps[n].beats[0].source, steps[n].beats[0].target]);
     expect(next).toMatchObject({ kind: 'hurt', target: at, n: blow.n });
   }
+});
+
+it('shows a shape that fires and gives itself away as the boat it is, before its torpedo is on the way', () => {
+  const before = steps[43].board;
+  const id = steps[44].beats[0].source!;
+  expect(before.cards[id]).toMatchObject({ kind: 'dark', name: 'Contact 1' });
+  const [fire] = played(steps[44], before, beat);
+  expect(fire.beat.kind).toBe('fire');
+  expect(fire.board.cards[id]).toMatchObject({ kind: 'boat', name: 'Stalker', seen: true, loaded: false });
 });
 
 it('does not wait before a shape in the dark, where there is nothing to read', () => {
