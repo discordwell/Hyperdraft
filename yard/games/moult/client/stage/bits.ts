@@ -3,6 +3,7 @@
 // held clock shows the same picture twice. Pieces of a figure are cut out of its own picture, and what falls stays on
 // the ground until the fight is over.
 
+import { LEAVES } from "./leaves.ts";
 import { clamp, dice, ease, part } from "./shape.ts";
 
 export type Burst = {
@@ -90,7 +91,19 @@ function thrown(x: number, y: number, vx: number, vy: number, floor: number, spi
   return { x: x1 + vx * 0.4 * w, y: floor - v2 * w + 0.5 * g * w * w, turn: spin * t1 + spin * 0.5 * w, down: u >= t1 + t2 };
 }
 
-const LIMB = { limb: { of: "hero/jab", box: [0.56, 0.12, 1, 0.3] }, claw: { of: "hero/idle", box: [0, 0.4, 0.5, 0.78] } } as const;
+/** A piece cut out of a picture (`<name>#0`: the first of what turns on a pin). What the book has no picture of is not there: it is never a blank in its shape. */
+export const inBook = (pic: string): boolean => { const [name, part] = pic.split("#") as [string, string?]; return LEAVES[name] !== undefined && (part === undefined || LEAVES[name].arm?.[Number(part)] !== undefined); };
+function cut(out: Sink, pic: string, points: readonly number[], uvs: readonly number[], shade: number): void {
+  if (inBook(pic)) out.piece(pic, points, uvs, shade);
+}
+/**
+ * What comes off her, along its own contour, px of the picture: `edge`, the line it is cut at, along a joint, from above or from
+ * the left; `far`, how far it goes beyond that, to the right or down. All else about it is its own outline.
+ */
+const LIMB: Readonly<Record<"limb" | "claw", { readonly of: string; readonly edge: readonly (readonly [number, number])[]; readonly far: number; readonly down: boolean }>> = {
+  limb: { of: "hero/jab", down: false, far: 794, edge: [[449, 110], [450, 147], [455.5, 153], [463, 163], [467, 176], [468, 190], [466, 203], [461, 217], [452.5, 225], [446, 233], [441, 244], [441.5, 262]] },
+  claw: { of: "hero/idle#0", down: true, far: 660, edge: [[45, 448], [48, 440], [52, 424], [61, 404], [72, 394], [86, 388], [95, 383.6], [108, 386], [118, 392], [132, 386], [146, 385.6], [162, 390.4], [178, 400], [196, 403.6], [212, 406.4], [228, 415.6], [237, 420], [244, 428], [250, 435], [258, 428], [392, 428]] },
+};
 
 /** Lays a burst at the moment `t`; false once there is nothing left of it. */
 export function lay(b: Burst, t: number, out: Sink): boolean {
@@ -110,8 +123,7 @@ export function lay(b: Burst, t: number, out: Sink): boolean {
           p.push(at.x + X * size, at.y + Y * size * flat);
           q.push(cu + cx * 0.05, cv + cy * 0.05);
         }
-        if (at.down) blob(out, thin(DARK, 0.35), at.x + 3, at.y + size * 0.32, size * 0.9, size * 0.26);
-        out.piece(b.of ?? "hero/idle", p, q, at.down ? 0.86 : 1.06);
+        cut(out, b.of ?? "hero/idle", p, q, at.down ? 0.86 : 1.06);
       }
       return true;
     }
@@ -129,23 +141,26 @@ export function lay(b: Burst, t: number, out: Sink): boolean {
       return true;
     }
     case "limb": case "claw": {
-      const src = LIMB[b.kind], [u0, v0, u1, v1] = src.box, w = b.size * (b.kind === "limb" ? 0.3 : 0.36), h = b.size * (b.kind === "limb" ? 0.13 : 0.32);
+      const src = LIMB[b.kind], pic = LEAVES[src.of.split("#")[0]!];
+      if (pic === undefined) return true;
+      const xs = src.edge.map(([x]) => x), ys = src.edge.map(([, y]) => y), [l, r, o, m] = [Math.min(...xs), src.down ? Math.max(...xs) : src.far, Math.min(...ys), src.down ? src.far : Math.max(...ys)], k = (b.size * pic.tall) / pic.h;
       let x = b.x, y = b.y, turn = 0, down = false;
       const go = b.to;
       if (go !== undefined && u < go.ms) {
-        const k = u / go.ms;
-        x = b.x + (go.x - b.x) * k;
-        y = b.y + (go.y - b.y) * k - 90 * 4 * k * (1 - k);
+        const f = u / go.ms;
+        x = b.x + (go.x - b.x) * f;
+        y = b.y + (go.y - b.y) * f - 90 * 4 * f * (1 - f);
         turn = d * u * 0.034;
       } else {
-        const at = go === undefined ? thrown(b.x, b.y, d * 0.16, 0.5, floor + 10, d * 0.011, u) : thrown(go.x, go.y, -d * 0.2, 0.42, floor + 14, -d * 0.012, u - go.ms);
+        const at = go === undefined ? thrown(b.x, b.y, d * 0.16, 0.5, floor - 8, d * 0.011, u) : thrown(go.x, go.y, -d * 0.2, 0.42, floor - 8, -d * 0.012, u - go.ms);
         x = at.x; y = at.y; down = at.down;
         turn = down ? Math.round(at.turn / Math.PI) * Math.PI + 0.12 : at.turn;
       }
-      const c = Math.cos(turn), s = Math.sin(turn), p: number[] = [];
-      if (down) blob(out, thin(DARK, 0.35), x + 8, y + h * 0.36, w * 0.5, h * 0.2);
-      for (const [px, py] of [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]] as const) p.push(x + px * w * c - py * h * s, y + (px * w * s + py * h * c) * (down ? 0.75 : 1));
-      out.piece(src.of, p, [u0, v0, u1, v0, u1, v1, u0, v1], 1);
+      const c = Math.cos(turn), n = Math.sin(turn), at = ([u, v]: readonly [number, number]): readonly [number, number] => { const px = (u - (l + r) / 2) * k, py = (v - (o + m) / 2) * k; return [x + px * c - py * n, y + (px * n + py * c) * (down ? 0.75 : 1)]; };
+      for (let i = 0; i + 1 < src.edge.length; i++) {
+        const [p, q] = [src.edge[i]!, src.edge[i + 1]!], four = src.down ? [p, q, [q[0], src.far] as const, [p[0], src.far] as const] : [p, [src.far, p[1]] as const, [src.far, q[1]] as const, q];
+        cut(out, src.of, four.flatMap(at), four.flatMap(([u, v]) => [u / pic.w, v / pic.h]), 1);
+      }
       return true;
     }
     case "jar": {
@@ -197,17 +212,11 @@ export function lay(b: Burst, t: number, out: Sink): boolean {
       return u < 1300;
     }
     case "gauntlet": {
-      // An old one put down on the ground, the palm under: its shadow, the cuff, the back of the hand, and four fingers lying open.
-      const k = b.size, q = (pts: readonly number[], ink: Ink) => out.poly(pts.map((v, i) => (i % 2 === 0 ? b.x + d * v * k : b.y + v * k)), ink);
-      const edge: Ink = [0.16, 0.19, 0.2, 1], plate: Ink = [0.5, 0.55, 0.56, 1], worn: Ink = [0.64, 0.68, 0.67, 1];
-      blob(out, thin(DARK, 0.34), b.x - d * 0.02 * k, b.y + 0.012 * k, 0.3 * k, 0.05 * k);
-      for (const [ink, by] of [[edge, 0], [plate, 0.014]] as const) {
-        q([-0.32 + by, -0.17 + by, -0.12, -0.11 + by, -0.12, -by, -0.32 + by, 0.005 - by], ink);
-        q([-0.13 + by, -0.115 + by, 0.06, -0.12 + by, 0.09 - by, -0.05, 0.06, -by, -0.13 + by, -by], ink);
-        for (const [i, [long, up]] of ([[0.17, -0.105], [0.2, -0.075], [0.18, -0.045], [0.13, -0.018]] as const).entries()) q([0.05, up - 0.016 + by * 0.4, 0.05 + long * 0.6, up - 0.02 + by * 0.4, 0.05 + long - by, up + 0.02 + i * 0.002, 0.05 + long * 0.55, up + 0.016 - by * 0.4, 0.05, up + 0.016 - by * 0.4], ink);
-      }
-      q([-0.28, -0.14, -0.14, -0.1, -0.14, -0.08, -0.28, -0.11], worn);
-      q([-0.1, -0.1, 0.03, -0.103, 0.04, -0.08, -0.1, -0.08], worn);
+      // An old one put down on the ground; there once it is painted.
+      const pic = LEAVES["foe/loy/gauntlet"];
+      if (pic === undefined) return true;
+      const w = b.size * 0.5, h = (w * pic.h) / pic.w;
+      cut(out, "foe/loy/gauntlet", [-w, -h, w, -h, w, h, -w, h].map((v, i) => (i % 2 === 0 ? b.x + d * v * 0.5 : b.y + v * 0.5)), [0, 0, 1, 0, 1, 1, 0, 1], 1);
       return true;
     }
     case "dust": {

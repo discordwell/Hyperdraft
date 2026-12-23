@@ -489,7 +489,7 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
       run.n += 1;
     }
   }
-  const sink: Sink = { poly: (pts, ink) => put(null, pts, null, ink), piece: (pic, pts, uvs, k) => (BOOK && LEAVES[pic] === undefined ? put(null, pts, null, [0.93 * k, 0.87 * k, 0.76 * k, 1]) : put(pic, pts, uvs, [k, k, k, 1])) };
+  const sink: Sink = { poly: (pts, ink) => put(null, pts, null, ink), piece: (pic, pts, uvs, k) => put(pic, pts, uvs, [k, k, k, 1]) };
 
   function table(p: Program, seen: Seen): void {
     gl!.uniform2f(p.u("uPage"), page.w, page.h);

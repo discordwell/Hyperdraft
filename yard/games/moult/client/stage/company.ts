@@ -189,8 +189,11 @@ const FLAT: Bent = { sx: 0.8, sy: 0.62 };
 /** What she does bare with the crouch for a picture until its own comes. */
 const FLINCHES = new Set(["hurt", "guard", "slip"]);
 
+/** How much of a blow's own bending is left where its pose is painted; and how long of its stay a painted one is held before she goes on up through it. */
+const PAINTED = 0.3, MEETS = 0.4;
+
 /** How high what she strikes with is in a picture, a share of her height. */
-const TIPS: Readonly<Record<string, number>> = { "hero/crush": 0.52, "hero/jab": 0.82, "hero/soft-crush": 0.71, "hero/soft-jab": 0.61, "hero/guard": 0.5, "hero/idle": 0.86 };
+const TIPS: Readonly<Record<string, number>> = { "hero/crush": 0.57, "hero/jab": 0.83, "hero/soft-crush": 0.71, "hero/soft-jab": 0.61, "hero/guard": 0.5, "hero/idle": 0.86 };
 /** The painted picture; of a foe that is not painted at all, the outline. */
 const picOf = (key: string) => PICTURES[key] ?? (key.startsWith("foe/") && PICTURES[`${key.slice(0, key.lastIndexOf("/"))}/rest`] !== undefined ? undefined : outlineOf(key));
 const has = (key: string): boolean => picOf(key) !== undefined;
@@ -569,6 +572,8 @@ export class Company {
       case "broken": return this.burst({ kind: "chips", t, x: a.x, y: a.y - a.tall * 0.5, dir: 1, force: 0.8, size: a.tall, of: this.picture(a, a.pose), floor: a.y, n: 7 });
       case "limb": {
         a.knocks.push({ t, stop: 60, ms: 380, force: 0.6, dir: -1, held: true });
+        // The one she throws is the one she has lost.
+        if (this.last?.who === a.who && this.last.blow.flies === "limb" && t - this.last.doing.t < 3000) return;
         return this.burst({ kind: "limb", t, x: a.x + a.tall * 0.12, y: a.y - a.tall * 0.72, dir: -1, force: 0.6, size: a.tall, floor: a.y });
       }
       case "stood": this.cast = { is: "stands", t, tall: this.cast.tall || a.tall * grown(this.moults - 1), knocks: [], from: 0, onto: 0, over: Number.NEGATIVE_INFINITY, beasts: this.card === "drag" && has(DRAGGED) }; return;
@@ -635,9 +640,9 @@ export class Company {
     const from = this.sample(a, t);
     const v = to === null ? undefined : this.actors.get(to);
     let far = 0;
-    const claw = this.tipOf(a, blow);
+    const claw = this.tipOf(a, blow), shape = this.meets(a, blow);
     if (v !== undefined && blow.step > 0) {
-      const mine = (claw === null ? this.front(a, this.picture(a, blow.poses[1])) : claw.far * this.size(a)) + (blow.hit.reach ?? 0) * a.tall * 0.8 + (blow.hit.lean ?? 0) * a.tall * blow.at * 0.8;
+      const mine = (claw === null ? this.front(a, this.picture(a, blow.poses[1])) : claw.far * this.size(a)) + (shape.reach ?? 0) * a.tall * 0.8 + (shape.lean ?? 0) * a.tall * blow.at * 0.8;
       const it = this.target(v, t);
       far = blow.onto === true ? (it.x - this.stood(a, t)) * a.face : Math.max(a.tall * 0.05, (it.x - this.stood(a, t)) * a.face - mine - it.front * 0.5) * blow.step;
     }
@@ -667,6 +672,11 @@ export class Company {
       const x0 = a.x + a.face * this.front(a, this.picture(a, blow.poses[1])) * from[0];
       if (blow.flies !== "cast") this.burst({ kind: blow.flies, t: goes, x: x0, y: y0, dir: a.face, force: blow.force, size: a.tall, floor: a.y, to: { x: this.target(v, t).x - a.face * this.target(v, t).front * 0.3, y: y1, ms: blow.go } });
     }
+  }
+  /** What her body does as a blow lands: a pose the book has painted leans and reaches already. */
+  private meets(a: Actor, b: Blow): Bent {
+    if (!BOOK || a.kind !== "hero" || PICTURES[`hero/${this.soft ? "soft-" : ""}${b.poses[1]}`] === undefined || b.poses[1] === "idle") return b.hit;
+    return Object.fromEntries(Object.entries(b.hit).map(([k, v]) => [k, k === "sx" || k === "sy" ? 1 + (v - 1) * PAINTED : k === "y" || k === "x" ? v : v * PAINTED]));
   }
   /** What a blow at somebody meets, and how far it stands out before its feet: her cast, while it stands before her. */
   private target(v: Actor, t: number): { readonly x: number; readonly front: number } {
@@ -868,6 +878,7 @@ export class Company {
     }
     // Gone through, the claw takes her up with it.
     if (arm !== null) add(s, { sy: 1.09, lean: -0.2, bend: -0.12, y: 0.05 }, arm.over);
+    if (arm?.pose !== undefined) pose = arm.pose;
     if (d?.is !== "fall") {
       for (const k of a.knocks) this.knocked(a, k, t, s);
       for (const w of a.swells) {
@@ -878,15 +889,21 @@ export class Company {
     return { pose, s, gx, gy, smear, ...(arm === null ? {} : { arm: arm.arm }) };
   }
 
-  /** Her great claw on its pin through a blow: back, held, into it, and on up through it; `over`: how far it has gone past what it met. */
-  private armed(a: Actor, d: Extract<Doing, { is: "blow" }>, t: number): { readonly arm: Arm; readonly over: number } | null {
+  /**
+   * Her great claw on its pin through a blow: back, held, into it, and on up through it; `over`: how far it has gone past what it met.
+   * Where the blow is painted as it meets, that picture is held (`MEETS` of the stay), and she comes up through it as she stands.
+   */
+  private armed(a: Actor, d: Extract<Doing, { is: "blow" }>, t: number): { readonly arm: Arm; readonly over: number; readonly pose?: string } | null {
     const b = d.blow, turns = b.arm;
-    if (turns === undefined || this.still || PICTURES[this.picture(a, b.poses[1])]?.arm === undefined) return null;
-    const u = t - d.t, top = b.wind + b.wait, met = top + b.go, on = Math.max(met, ...d.hits.map((h) => h - d.t)) + b.stop, end = on + b.stay;
+    if (turns === undefined || this.still) return null;
+    const pins = (pose: string): boolean => PICTURES[this.picture(a, pose)]?.arm !== undefined, painted = !pins(b.poses[1]);
+    if (painted && !pins("idle")) return null;
+    const u = t - d.t, top = b.wind + b.wait, met = top + b.go, struck = Math.max(met, ...d.hits.map((h) => h - d.t)) + b.stop, end = struck + b.stay, on = struck + (painted ? MEETS * b.stay : 0);
     const [drawn, meets, through] = turns, back = 1 - ease.both(part(u, end, end + b.back * 0.8)), over = ease.out(part(u, on, on + 85)) * back;
     if (u < top) return { arm: { turn: drawn * ease.over(part(u, 0, b.wind)), large: 1 + 0.06 * part(u, 0, b.wind) }, over: 0 };
     if (u < met) { const k = ease.hurl((u - top) / b.go); return { arm: { turn: drawn + (meets - drawn) * k, large: 1.06 + 0.2 * k }, over: 0 }; }
-    return { arm: { turn: meets * back + (through - meets) * over, large: 1 + 0.26 * back + 0.14 * over }, over };
+    if (painted && u < on) return null;
+    return { arm: { turn: meets * back + (through - meets) * over, large: 1 + 0.26 * back + 0.14 * over }, over, ...(painted ? { pose: "idle" } : {}) };
   }
   /** How far before her feet her claw's tip is as it meets, and how high, shares of her height; null where it is not on a pin. */
   private tipOf(a: Actor, blow: Blow): { readonly far: number; readonly up: number } | null {
@@ -1010,7 +1027,7 @@ export class Company {
       return { pose: k > 0.3 || b.wind < 60 ? b.poses[0] : d.from.pose, s: draw, gx: d.from.gx * (1 - k) + to * stride * go, gy: a.tall * 0.02 * Math.abs(Math.sin(go * Math.PI * 2)) * (stride > 0 ? 1 : 0), smear: 0 };
     }
     const from = { ...REST, ...b.draw, y: (b.draw.y ?? 0) + rest.y };
-    const hit = { ...REST, ...b.hit, y: (b.hit.y ?? 0) + rest.y };
+    const hit = { ...REST, ...this.meets(a, b), y: (b.hit.y ?? 0) + rest.y };
     hit.rot += 0.9 * d.dip;
     hit.sy *= 1 - 0.35 * d.dip;
     if (u < land && b.taps !== undefined) {

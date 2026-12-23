@@ -117,7 +117,7 @@ for (const { name, file } of all) {
   const [x, y, w, h] = k.cut;
   const size = [Math.max(1, Math.round(w * by)), Math.max(1, Math.round(h * by))];
   const to = join(OUT, `${name}.webp`);
-  if (k.w === size[0] && k.h === size[1] && existsSync(to) && only.length === 0 && k.sent === k.at) continue;
+  if (k.w === size[0] && k.h === size[1] && existsSync(to) && (only.length === 0 ? k.sent === k.at : !only.includes(name))) continue;
   run([file, "-crop", `${w}x${h}+${x}+${y}`, "+repage", "-resize", `${size[0]}x${size[1]}!`, "-quality", String(QUALITY), "-define", "webp:alpha-quality=85", to]);
   Object.assign(k, { w: size[0], h: size[1], sent: k.at });
 }
@@ -177,7 +177,9 @@ function ordered(name, k) {
     else { const own = [...all]; groups.push(own); if (r >= 0) ring.set(r, own); }
   }
   // From below: by where the middle of each is.
-  const middle = (all) => all.reduce((v, i) => v + Math.floor(i / w), 0) / all.length;
+  // A limb held up (MEND `lies`) has the place it has as it hangs, a share of her height from above, so the same plates are painted whatever she does.
+  const lies = (MEND[name]?.lies ?? []).map(({ y, ring }) => ({ y: y * h, ring: ring.map(([a, b]) => [(a * w) / wide, (b * w) / wide]) }));
+  const middle = (all) => { const mx = all.reduce((v, i) => v + (i % w), 0) / all.length, my = all.reduce((v, i) => v + Math.floor(i / w), 0) / all.length; return lies.find((l) => inside(l.ring, mx, my))?.y ?? my; };
   const order = groups.map((all) => ({ all, y: middle(all) })).sort((a, b) => b.y - a.y).map(({ all }) => all);
   piece.fill(-1);
   order.forEach((all, j) => { for (const i of all) piece[i] = j; });
@@ -256,7 +258,7 @@ function penned(name, k) {
     }
     for (let i = 0; i < n; i++) out[i] = Math.round(255 * (1 - thick[i]));
     // Her face and hair (MEND `own`) in their own lines: thinned, there is no look in the eyes.
-    const { own, pins } = MEND[name] ?? {}, by = w / (pins?.wide ?? w);
+    const { own, pins, wide } = MEND[name] ?? {}, by = w / (pins?.wide ?? wide ?? w);
     if (own !== undefined) for (let i = 0; i < n; i++) if (inside(own.map(([p, q]) => [p * by, q * by]), i % w, Math.floor(i / w))) out[i] = Math.round(255 * (1 - a[i] * Math.min(1, Math.max(0, (0.5 - lum[i]) / 0.24))));
   }
   run(["-size", `${w}x${h}`, "-depth", "8", "gray:-", "-quality", "82", join(OUT, `${name}.pen.webp`)], { input: out });
