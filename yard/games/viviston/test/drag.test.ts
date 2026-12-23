@@ -27,7 +27,7 @@ test("a hand that holds a container, brought to a ship, throws it, as the contai
   expect(does(s, pull(s, "a0", "f1") as string)).toMatch(/^Throw: 36 to \d+$/);
   // Its own place is where it lets go, and the only one.
   expect(taken(s as unknown as Fight, moves(s), "a0").moves.filter((m) => m.verb === "drop").map((m) => m.to)).toEqual([null]);
-  expect(does(s, "drop:a0")).toBe("This hand lets go, and is done for this turn");
+  expect(does(s, "drop:a0")).toBe("This hand lets go, and is done for this turn. Gone in 3 turns.");
   expect(step(K, s, "drop:a0").state.arms.find((a) => a.id === "a0")?.limp).toBe(true);
 });
 
