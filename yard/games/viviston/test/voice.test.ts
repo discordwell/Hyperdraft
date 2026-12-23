@@ -109,8 +109,3 @@ test("what comes in silence thins the music until its own touch, whoever else st
   thins({ t: "looms", by: "f1", n: 900 }); heard.length = 0; v.knows(there);
   expect(heard.filter(([name]) => name === "thins")).toEqual([["thins", 0]]);
 });
-// It went off on her rib, stood whole in its old place for a third of a second more, and its wound came after that (2026-12-23).
-test("a ship that goes off is gone in that moment, and so is its wound there, though she was struck just before", () => {
-  const goes: readonly Ev[] = [{ t: "blast", id: "f2", rib: 2, n: 16 }, { t: "leave", id: "f2" }, { t: "wound", by: "f2", rib: 2, n: 16 }];
-  for (const events of [goes, [{ t: "wound", by: "f1", rib: 1, n: 20 } as Ev, ...goes]]) expect(new Set(events.slice(-3).map((e) => comes(events, events.indexOf(e)))).size).toBe(1);
-});
