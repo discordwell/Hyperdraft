@@ -47,6 +47,14 @@ const PATHS = {
   repairs: <><path {...line} strokeWidth="5.4" d="M2.6 21.4 13 11" /><path {...line} strokeWidth="4.4" d="M16.6 2.6A5.6 5.6 0 1 0 21.4 7.4" /></>,
   /** Compute next turn: the dial that shows what things cost. */
   compute: <><circle cx="12" cy="12" r="11.4" fill="url(#clk-brass)" /><circle cx="12" cy="12" r="8" fill="#f8f0dc" /><path stroke="#20292c" strokeWidth="2.6" d="M12 12 16.6 7M12 5V7.4M5 12H7.4M16.6 12H19" /></>,
+
+  // And what a number of a workshop that lies ahead hangs on (`Foreseen.if`).
+  /** Nobody stands in the way: the shield of who blocks, crossed out. */
+  open: <><path fill="currentColor" d="M2 1.6H22C23 13 18.6 20 12 24 5.4 20 1 13 2 1.6Z" /><path stroke="#2a3338" strokeWidth="7.4" d="M23 1 2 23" /><path stroke="#ff9a7a" strokeWidth="3.4" d="M22.4 1.6 2.6 22.4" /></>,
+  /** They all hit back: it comes round, and lands. */
+  back: <><path {...line} strokeWidth="3.4" d="M2 4H15.4A6.6 6.6 0 0 1 15.4 17.2H13" /><path fill="currentColor" d="M7 10.4 8.5 13.8 12 12.4 10.6 15.8 14 17.3 10.6 18.8 12 22.2 8.5 20.8 7 24 5.5 20.8 2 22.2 3.4 18.8 0 17.3 3.4 15.8 2 12.4 5.5 13.8Z" /></>,
+  /** At the end of the turn: the sand has run down. */
+  end: <path fill="currentColor" fillRule="evenodd" d="M3 0H21V3.4H19.4C19.4 8 16.6 10.2 14 12 16.6 13.8 19.4 16 19.4 20.6H21V24H3V20.6H4.6C4.6 16 7.4 13.8 10 12 7.4 10.2 4.6 8 4.6 3.4H3ZM8 3.4C8.2 6 10 7.8 12 9.2 14 7.8 15.8 6 16 3.4Z" />,
 } as const;
 export type Doing = keyof typeof PATHS;
 /** Numbers of power are red here, as the blade is. */
@@ -59,6 +67,11 @@ export function doingOf({ name }: Pick<Card, 'name'>): { sign: Doing; n?: string
 }
 
 const GLYPH = 2.3, HIGH = 1.28, plateWide = (n?: string) => GLYPH + (n ? wideOf(n) * (HIGH / 10) + 0.24 : 0);
+/** What the number beside a workshop hangs on, as its sign, and in words for who points at it. */
+export type Ahead = 'open' | 'back' | 'end';
+export const aheadOf = (sign: Ahead, n: unknown): string => `[${sign}] ${{ open: 'If nobody blocks', back: 'If every robot over there attacks next turn, and nobody blocks', end: 'At the end of this turn, with all that fires then' }[sign]}, this workshop ${n === 0 ? 'comes down' : `is down to ${n}`}.`;
+export const Hangs = ({ on, n }: { on: Ahead; n: unknown }): ReactNode => <span className="clk-if" role="img" aria-label={aheadOf(on, n).replace(/^\S+ /, '')}><Plate sign={on} /></span>;
+
 /** How wide the sign of a part is, in radii of its numbers. */
 export const doesWide = (card: Card): number => {
   const does = doingOf(card);
