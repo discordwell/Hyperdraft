@@ -218,7 +218,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // are few and thick early, then a light one beside the thick, which is the one that is let through.
   "boss-1b": { name: "Gloves", health: 66,
     own: { word: "blood", at: 35, kin: kinKey("kin-silky", 1), more: 2, says: "His pack bites whoever bled this turn, even him." },
-    turns: [[grow(1)], [light(3), light(1)], [heavy(6)], [light(4), light(3)], [heavy(8, "through"), light(3)], [light(5), light(4), light(2)], [heavy(10, "through"), light(4)]],
+    turns: [[grow(1)], [light(2), light(2)], [heavy(6)], [light(4), light(3)], [heavy(8, "through"), light(3)], [light(5), light(4), light(2)], [heavy(10, "through"), light(4)]],
     frenzy: [[heavy(10, "through"), light(5), light(2)]],
     turned: { turns: [[heavy(8, "through"), light(4), light(2)]], frenzy: true } },
   // ---- Act 2, the Sparks

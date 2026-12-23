@@ -7,6 +7,9 @@ import { game } from "../content/index.ts";
 import { FIGHTS, hunterOf } from "../content/keys.ts";
 import { strikesOn } from "../mechanics/fall/block.ts";
 import { idOf } from "../mechanics/fall/data.ts";
+import { foeMark } from "../mechanics/fall/floor.ts";
+import { showMarks } from "../mechanics/fall/foes.ts";
+import { ARMS, heldArms } from "../mechanics/fall/own.ts";
 import { enemyParts } from "../wiki/foes.ts";
 import type { Given } from "./helpers/water.ts";
 import { Water } from "./helpers/water.ts";
@@ -48,6 +51,12 @@ class Alone extends Water {
     (enc as { enemies: typeof enc.enemies }).enemies = enc.enemies.filter((e) => e.enemy.startsWith("hunter"));
     this.s.followers = [];
     run.hp = this.full;
+    // What Mother Holdfast's arms add is her rule's to say, and not her turns'.
+    const arms = heldArms(this.s);
+    if (arms === 0 || enc.enemies[0] === undefined) return;
+    foeMark(this.s, enc.enemies[0].uid).growth -= arms;
+    delete this.s.flags[ARMS];
+    showMarks(this.es, this.s, enc.enemies[0].uid);
   }
   private get full(): number {
     return game.content.economy.maxHp;
