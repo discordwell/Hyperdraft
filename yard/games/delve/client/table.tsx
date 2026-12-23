@@ -1592,7 +1592,7 @@ export function opLine(raw: CourseOp, tier: number, t: CourseTuning, counted?: n
       // The tiers it lifts each edge to its right, for one, two and three edges it counts laid there.
       // Laid, the tiers it lifts them by this Work (its `Scale`). 2026-12-23 (`temperGrows`): one, and then its step for each edge a Work.
       if (counted !== undefined) return `${g("tier")}+${counted}${g("edge")}${op.at === "next" ? ` ${REACH.next}` : ""}`;
-      if (t.temperGrows) return `${g("tier")}+1, then +${temperStep(t, 1)}${g("edge")} a Work${op.at === "next" ? ` ${REACH.next}` : ""}`;
+      if (t.temperGrows) return `${g("tier")}+${t.temperFirst}, then +${temperStep(t, 1)}${g("edge")} a Work${op.at === "next" ? ` ${REACH.next}` : ""}`;
       if (op.at === "next") return `${g("tier")}+${temperStep(t, 1)}${g("edge")} ${REACH.next}`;
       return `${g("tier")}+${steps([1, 2, 3].map((k) => temperStep(t, k)))}${g("edge")}`;
     case "foldMend": {

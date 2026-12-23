@@ -101,6 +101,7 @@ export const COURSE_TUNING: CourseTuning = {
   // Its decks ended 74 in 100 of Act 1's hard rooms on turn one with 2 for each edge at every Work, and were spent by Act
   // 3. Played from 72 doors of Edge decks with Temper: COUNT.
   temperGrows: true,
+  temperFirst: 1,
   temperRings: true,
   // A3 r2 (bold R1; LN297, LN301, LN302): a worked edge was one a card worked, and no metal worked one: the forge's
   // raises of the starter's own edges fed Temper for free, and the run was a cruise once they came (47 of 100 Hard runs

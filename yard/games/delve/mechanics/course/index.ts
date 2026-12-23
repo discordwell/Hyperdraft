@@ -566,7 +566,7 @@ function temperRule(t: CourseTuning): string {
   const by = t.temperShape === "flat" ? `${tiersWord(temperStep(t, 1))} higher for each edge there` : "higher by the edges there";
   // 2026-12-23 (`temperGrows`): least in the Work it is laid, and more in every one after.
   if (t.temperGrows) {
-    const first = t.temperSet === "waits" ? "nothing" : `every edge to its right a tier${t.temperSet === "fewer" ? ", where two edges are there" : ""}`;
+    const first = t.temperSet === "waits" ? "nothing" : `every edge to its right ${tiersWord(t.temperFirst)}${t.temperSet === "fewer" ? ", where two edges are there" : ""}`;
     return `Temper stands on its block for the fight. In the Work it is laid it lifts ${first}. Each Work it has stood adds ${t.temperShape === "flat" ? `${tiersWord(temperStep(t, 1))} for each edge there` : "by the edges there"}: in its second Work ${at(1)}; in its third ${temperTiers(t, 1, false, 2)}, ${temperTiers(t, 2, false, 2)} and ${temperTiers(t, 3, false, 2)}. ${counted} ${end}`;
   }
   return `Temper stands on its block for the fight. At every Work, every edge to its right fires ${by}: ${steps}. ${counted}${set} ${end}`;

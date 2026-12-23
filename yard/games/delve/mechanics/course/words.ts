@@ -174,7 +174,7 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       // face counts are rule course.temper-row's. A4 r2 (2026-12-18; LN449, LN456): it counts the edges, not a mark.
       // 2026-12-23 (`temperGrows`): a tier in its first Work, and its step once more in each after.
       const later = (k: number) => temperStep(t, k);
-      const first = t.temperGrows ? "a tier, then " : "";
+      const first = t.temperGrows ? `${tiers(t.temperFirst)}, then ` : "";
       const more = (k: number) => (t.temperGrows ? `${later(k)} more` : tiers(later(k)));
       const on = t.temperGrows ? " each Work" : "";
       // Pass It Down (deals.ts `passedDown`): the next card alone, by the edges it counts as.
