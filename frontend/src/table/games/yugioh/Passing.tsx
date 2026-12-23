@@ -58,8 +58,10 @@ export class Passing extends Component<Own> {
       const r = [...board.chain].reverse().map((l) => faceOf(l.card)?.getBoundingClientRect()).find((at) => at?.width);
       return r && new DOMRect(r.left + r.width * 0.3, r.top + r.height * 0.3, r.width * 0.4, r.height * 0.4);
     }
-    const lies = (from === 'over' ? el(`thing:${id}`) : from !== 'hand' ? el(`zone:${side}.${from}`) ?? el(`zone:${side}.deck`) : side === 'foe' ? [...document.querySelectorAll('.yg-theirs-card')].pop() : el(`thing:${id}`))?.getBoundingClientRect();
-    if (lies?.width) return lies;
+    // The card itself, where it is seen (in your hand, on the other side, among those you chose from), else what it lay in.
+    const pile = from !== 'hand' ? el(`zone:${side}.${from}`) ?? el(`zone:${side}.deck`) : side === 'foe' ? [...document.querySelectorAll('.yg-theirs-card')].pop() : null;
+    const lies = [el(`thing:${id}`), pile].map((e) => e?.getBoundingClientRect()).find((r) => r?.width);
+    if (lies) return lies;
     const [w, h] = court.card, { left, top, width } = court.hand; // your hand has sunk while you were asked
     return from === 'hand' && base ? new DOMRect(base.left + left + (width - w) / 2, base.top + top + h / 2, w, h) : undefined;
   }

@@ -183,7 +183,7 @@ function useTurned(own: RefObject<HTMLElement>, card: Card | undefined, ghost: b
 /** Yours hangs over its hollow while it is held there and falls when you let it go; any other is brought down by the frame, which
  *  says when it is there, but for the greatest (towers.ts). Gives whether it goes its own way: one that you hold does, there and back (`useCarry`). */
 function useLanding(id: string, own: RefObject<HTMLElement>, card: Card | undefined, ghost: boolean, stands?: Block): boolean {
-  const court = useCourt(), { s } = court, { sent, table, pointer, hold } = usePlay<DuelBoard>(), held = !ghost && hold?.source === id, hangs = useRef<Animation[]>([]), gave = useRef(false), plays = !!card?.up, [mine, setMine] = useState(() => !ghost && !plays && (wasHung(id) || comesOut.id === id)); // a spell you play is held up first, and comes down out of that
+  const court = useCourt(), { s } = court, { sent, table, pointer, hold } = usePlay<DuelBoard>(), held = !ghost && hold?.source === id, hangs = useRef<Animation[]>([]), gave = useRef(false), plays = !!card?.up, [mine, setMine] = useState(() => !ghost && !plays && (wasHung(id) || great(card))); // a spell you play is held up first, and comes down out of that
   const awaited = useAwaited(), theirs = table.coming?.by === 'foe', over = ghost && (!sent || !!awaited), falls = ghost && !!sent, beat = table.beat as { what?: string; card?: string } | null, last = !table.coming && !table.lookingBack && table.step?.by === 'you' ? table.step.beats : null; // yours has no beat of its own
   const comes = !ghost && ((beat?.what === 'land' || beat?.what === 'lay') && beat.card === id || last?.[last.length - 2]?.what === 'comes' && last[last.length - 2].card === id);
   const lands = (after = 0, theirs = false) => {

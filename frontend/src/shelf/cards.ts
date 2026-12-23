@@ -30,7 +30,7 @@ const GAMES: readonly CardGame[] = [
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
     news: { said: 'What a creature asks stands beside your hand', at: '2026-12-23T15:23:04Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.', old: true,
-    news: { said: 'Thousand-Eyes draws what it swallows into its eye', at: '2026-12-23T17:12:26Z' } },
+    news: { said: 'The strongest monsters crack the court as they land', at: '2026-12-23T17:40:37Z' } },
   { id: 'kindling', name: 'Kindling', line: 'You’ve got six candles. Feed small creatures until they’re enormous: each one that falls puts candles out.',
     news: { said: 'A full hand still shows every paw and heart', at: '2026-12-23T15:53:48Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.', old: true, yields: 'kindling',

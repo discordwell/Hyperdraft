@@ -41,6 +41,8 @@ const SWALLOWS = 1.35, POINTED = 0.75;
 
 /** One of 2500 and more (towers.ts): it is seen a little longer before it falls, and what it did to the court is seen before anything else begins. */
 const TOWERS = 1.2, QUAKES = { you: 1.5, foe: 2.2 };
+/** Those that a card makes hop out of it one close after the other. */
+const MADE = 0.65;
 
 /** A card that takes something goes there itself first (cast.ts). */
 const CASTS = 1.2, CASTS_PLAIN = 0.9;
@@ -136,14 +138,13 @@ export function beat(sent: Record<string, unknown>, board: DuelBoard, step: Step
     const m = board.moment, fought = there.some((c) => m?.cards?.includes(c) || m?.target === c); // nobody goes on at one that is gone
     return there.length ? show({ ...set, ...(fought ? { moment: null } : {}) }, { ...more, ...(b.what === 'destroy' && all[at - 1]?.what === 'clash' ? { lasts: BREAKS } : {}) }) : null;
   }
-  // The very card that was held up goes to its place; and of your own moves the last thing waits for nothing: it falls while you go on.
+  // The very card that was held up goes to its place.
   const up = all[at - 1]?.what === 'comes' && isShown(all[at - 1], step), held: Partial<Beat> = id === step.source || up ? { down: true } : {};
-  const free = step.by === 'you' && at === all.length - 1 && !board.chain.length;
   switch (b.what) {
     case 'turn_begins': return show({ active: who, turn: b.turn, moment: null, chain: [], phase: 'main' }, { lasts: 0.6 });
     case 'comes': return isShown(b, step) ? show({}, { shows: id!, ...(great(after.cards[id!]) ? { lasts: TOWERS } : {}) }) : null;
-    case 'land': return free ? null : show(comes(id!, who, 'monsters', { stands: b.stands }, board, after), { ...held, ...(great(after.cards[id!]) ? { lasts: QUAKES[who] } : {}) });
-    case 'lay': return free ? null : show(comes(id!, who, 'backs', { up: false, down: true, live: false }, board, after), held);
+    case 'land': return show(comes(id!, who, 'monsters', { stands: b.stands }, board, after), { ...held, ...(great(after.cards[id!]) ? { lasts: QUAKES[who] } : all[at - 1]?.what === 'comes' && all[at - 1].from === null ? { lasts: MADE } : {}) });
+    case 'lay': return show(comes(id!, who, 'backs', { up: false, down: true, live: false }, board, after), held);
     case 'play': case 'answer': {
       const card = after.cards[id!] ?? board.cards[id!], up = id === step.source && b.what === 'play';
       return show({
