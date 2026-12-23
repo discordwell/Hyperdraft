@@ -30,7 +30,7 @@ export const brineCards: CardDef[] = [
     "Apply $0. Deal $1~it."),
   card("shells", "Razor Shells", "uncommon", 1, (up) => [status("bleeding", 3), block(just(up ? own("allBleeding") : brine))],
     "Apply $0. Gain $1."),
-  habit("shoal", "Feeding Frenzy", "uncommon", 1, () => [status("bleeding", 4, "allEnemies")], (up) => [on("marked", [strike(up ? scale(itsBrine, 14) : 14)])],
+  habit("shoal", "Feeding Frenzy", "uncommon", 1, () => [status("bleeding", 4, "allEnemies")], (up) => [on("marked", [strike(up ? scale(itsBrine, 8) : 12)])],
     ["Apply $0. For each kind of mark a card puts on a foe, deal $t0.0.",
     "Apply $0. For each kind of mark a card puts on a foe, deal it $t0.0."]),
   card("sting", "Nettle Sting", "uncommon", 2, (up) => [(up ? sweep : hit)(18), does("sting")],

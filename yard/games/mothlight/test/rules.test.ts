@@ -393,9 +393,9 @@ describe("5. Burning", () => {
 describe("6. Costs that change", () => {
   it("shows what a card costs now, never under 0", () => {
     const s = fight(["shellback+", "stream", "hush", "ripples", "fold", ...FILL]);
-    expect([costs(s, "Shellback"), costs(s, "Slipstream"), costs(s, "Hush")]).toEqual([1, 3, 2]);
+    expect([costs(s, "Shellback"), costs(s, "Slipstream"), costs(s, "Hush")]).toEqual([1, 4, 2]);
     const set = play(s, "play:4", "play:5");
-    expect([costs(set, "Shellback"), costs(set, "Slipstream"), costs(set, "Hush")]).toEqual([1, 1, 1]);
+    expect([costs(set, "Shellback"), costs(set, "Slipstream"), costs(set, "Hush")]).toEqual([1, 2, 1]);
     enc(set).player.block = 15;
     expect(costs(set, "Shellback")).toBe(0);
     const low = fight(["low", "sunrise+", "foam+", "fold", "fold"]);

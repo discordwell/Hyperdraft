@@ -184,7 +184,8 @@ export const choices: readonly Choice[] = [
     answer("sleep", "Let him sleep", heal(16)),
   ] },
   { id: "slack", act: 3, name: "Slack Water", lines: ["The sea has stopped, and everything in it.", "You could stay a while."], answers: [
-    answer("stay", "Stay", omen(2, { foes: { flame: 4 } }), heal("all")),
+    // At the beacon, wherever it is met: as Flame for the next two fights a test player took it with only the boss left to feel it (2026-12-22).
+    answer("stay", "Stay", omen("beacon", { foes: { flame: 6 } }), heal("all")),
     answer("row", "Row", lose(9), better(2)),
     answer("wait", "Wait for the turn", outAfter(2), rare("tide")),
   ] },
