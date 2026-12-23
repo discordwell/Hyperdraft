@@ -32,7 +32,7 @@ import { game } from "../content/index.ts";
 import { KINDS as CARDS } from "../mechanics/train/cards.ts";
 import { ASH, TRAIN } from "../mechanics/types.ts";
 import type { Sound } from "./audio.ts";
-import { GOES } from "./going.ts";
+import { GOES, gaveBy } from "./going.ts";
 import type { LtEvent, Shape } from "./shape.tsx";
 import { RUN } from "./sheet/layout.ts";
 import { BLOCK, FIG, WIDE_STOP_MS, ZONE, cardKind, isTakes, troubleOf } from "./shape.tsx";
@@ -413,10 +413,11 @@ function afterSoak(e: LtEvent, parent: Block<LtEvent> | undefined): boolean {
 
 /** When her steam beats as she runs to a stop, ms from the press: quicker and quicker, then she brakes. */
 const STEAM_MS = [90, 270, 410, 530] as const;
-/** She runs to the stop pressed (sheet/Sheet.tsx `RUN`): the switch is thrown, one short whistle, her steam. With less motion asked for she is there at once. */
+/** She runs to the stop pressed (sheet/Sheet.tsx `RUN`): the switch is thrown, one short whistle, her steam, and Buck's card as it gets to the deck on her way to the first fight. With less motion asked for she is there at once. */
 function leavesBeats(at: At): readonly Beat[] {
-  if (at.level === "off") return [heard("lever.notch")];
-  return [{ beat: "hold", ms: RUN.all, press: "ends" }, heard("lever.notch"), heard("whistle.short", { after: 60, gain: -6 }), ...STEAM_MS.map((after, i) => heard("train.chuff", { after, rate: 1 + 0.06 * i, gain: -2 * i }))];
+  const gift = at.before !== undefined && at.obs !== null && gaveBy(at.before.inner, at.obs.inner).cards.length > 0 ? [there("card.slide", GOES.flies, at)] : [];
+  if (at.level === "off") return [heard("lever.notch"), ...gift];
+  return [...gift, { beat: "hold", ms: RUN.all, press: "ends" }, heard("lever.notch"), heard("whistle.short", { after: 60, gain: -6 }), ...STEAM_MS.map((after, i) => heard("train.chuff", { after, rate: 1 + 0.06 * i, gain: -2 * i }))];
 }
 
 /** Whether the fight this step ends pays on the page that comes: a run's, and not a start's one fight. */
@@ -488,8 +489,7 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
     case "gold":
       return between(at) && g.delta !== 0 ? [g.delta > 0 ? there("scrip.in", GOES.comes, at) : heard("scrip.in", { rate: 0.82, gain: -4 })] : [];
     case "cardGained":
-      // Between fights, or of Buck, whose card is taken on the chart as she rolls to her first fight.
-      return between(at) || (at.before?.inner.screen.view === "board" && at.view.inner.encounter === null) ? [there("card.slide", GOES.flies, at)] : [];
+      return between(at) ? [there("card.slide", GOES.flies, at)] : [];
     case "relic":
       return between(at) ? [there("train.couple", GOES.flies, at, { rate: 1.25, gain: -9 })] : [];
     case "cardUpgraded":
