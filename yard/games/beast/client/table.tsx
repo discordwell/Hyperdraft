@@ -1417,6 +1417,9 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
   };
 }
 
+/** A card made better as it is read against the card it was: the shell marks the words that are new on it, and the skin its Loud number (skin.tsx `Loud`). */
+export const readAgainst = (up: BeastFace, was: BeastFace): BeastFace => ({ ...up, was: { text: was.text, cost: was.loud } });
+
 /** The face its Loud chip is drawn from: its Loud number in the cost slot, wherever the chip stands. */
 export const loudFace = (f: CardFace): CardFace => ({ ...f, cost: (f as Partial<BeastFace>).loud ?? f.cost });
 
