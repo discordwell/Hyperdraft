@@ -1099,7 +1099,7 @@ export function Ending(props: Props) {
       <Lines lines={lines} />
       <BeatBy />
       <EndLine style={{ fontSize: "var(--fs-lg)" }} />
-      <LastRuns />
+      <LastRuns named />
       {o !== undefined && <AgainButton label={AGAIN} difficulty={o.run.difficulty} send={props.send} />}
       <div className="row" style={{ gap: 10 }}>
         <ChooseButton send={props.send} />
