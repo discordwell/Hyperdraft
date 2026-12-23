@@ -404,7 +404,7 @@ export const jackInTheBox = part({
 // Uncommons.
 
 export const bigLoudOne = part({
-  id: "bigLoudOne", name: "Stoop", family: "taken", rarity: "uncommon", looks: "battery", grip: 3, places: 1, n: { share: 2 },
+  id: "bigLoudOne", name: "Stoop", family: "taken", rarity: "uncommon", looks: "battery", grip: 3, places: 1, n: { x: 1.5 },
   text: "Can throw a container, wreck or missile in the turn it grabs it. It lands as the turn ends, half as large again.",
   job: "a throw that comes late and hard",
   on: {
@@ -413,13 +413,14 @@ export const bigLoudOne = part({
       const x = c.thing(id);
       if (!x || !c.foe(to)) return false;
       c.words(x, a);
-      c.grow(x, Math.floor(x.n / n.share), a.id);
+      c.grow(x, Math.floor(x.n * n.x) - x.n, a.id);
       c.loft(x, to);
       return true;
     },
   },
   own: {
-    name: "Breaks Up", grip: 4, text: "It hits every ship, not only that one.",
+    // Three times as large: asked for so by the lead, 2026-12-23, so that a turn of it does as much as one of Quick Release.
+    name: "Breaks Up", grip: 4, n: { x: 3 }, text: "Instead: can throw a container, wreck or missile in the turn it grabs it. It hits every ship as the turn ends, {x:times} as large.",
     on: { lands: (c, x) => { for (const f of c.s.foes.slice()) c.hurt(f, x.n, x.id); return true; } },
   },
   metal: {
