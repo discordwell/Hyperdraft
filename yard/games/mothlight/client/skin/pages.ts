@@ -10,8 +10,10 @@ import { SWELL_CSS } from "./swell.ts";
 const NIGHT = "7, 13, 34";
 const LAMP = "255, 207, 120";
 const MOON = "214, 236, 246";
-/** What a right click holds open on a page or in the deck, where a card has an upgrade to show. */
-const PAIR = `body:has(.shore, .road-pick, [data-region="drawer-deck"]) .tip[data-pinned]:has([data-upgrade])`;
+/** The deck's sheet and the piles' of a fight. */
+export const SHEET = `:is(${["deck", "draw", "discard", "burned", "piles"].map((of) => `[data-region="drawer-${of}"]`).join(", ")})`;
+/** What a right click holds open on a page or in a sheet, where a card has an upgrade to show. */
+const PAIR = `body:has(.shore, .road-pick, ${SHEET}) .tip[data-pinned]:has([data-upgrade])`;
 const u = (n: number, least?: number): string => (least === undefined ? `calc(${n} * var(--u))` : `max(${least}px, calc(${n} * var(--u)))`);
 const fireInks = Object.entries(fires).map(([name, f]) => `[data-fire="${name}"] { --fire: ${f.light}; --heart: ${f.heart}; }`).join("\n");
 
@@ -264,9 +266,14 @@ body:has(.story) .shore:not([data-leaving])::before, body:has(.story) .shore:not
 
 ${PANEL_CSS}
 /* The deck: a sheet, wide enough to see a run's cards at once */
-[data-region="drawer-deck"] { width: min(1160px, 78%) !important; }
-[data-region="drawer-deck"][data-sheet] { padding: 6px 12px 0 !important; }
+${SHEET} { width: min(1160px, 78%) !important; }
+/* A pile of a fight takes no more of the page than its cards need. */
+${[0, 1, 2, 3, 4].map((n) => `${SHEET}:not([data-region="drawer-deck"], [data-region="drawer-piles"]):has([data-kinds="${n}"]) { width: ${Math.max(460, n * 186 + 74)}px !important; }`).join("\n")}
+${SHEET}[data-sheet] { padding: 6px 12px 0 !important; }
 .deck { display: flex; flex-wrap: wrap; gap: 26px 18px; justify-content: center; align-content: flex-start; padding: 14px 4px 30px; }
+.pile-name { margin: 6px 0 0; font-weight: 400; font-size: 26px; line-height: 1.1; text-align: center; color: var(--paper); }
+.pile-name span { color: rgb(${LAMP}); }
+.pile-says { margin: 6px 0 8px; text-align: center; font-size: 18px; color: rgba(${MOON}, 0.8); }
 .deck-pile { position: relative; }
 .deck-pile > .under { position: absolute; border-radius: 10px; background: var(--card); border: 1.5px solid var(--card-frame); inset: 0; }
 .shore .deck-pile > .edge { position: absolute; top: 0; width: 4px; height: calc(100% - 24px); min-width: 0; min-height: 0; padding: 0; border: none; background: none; }
@@ -292,8 +299,7 @@ ${PANEL_CSS}
 .deal > *, .things > * { animation: page-dealt calc(420ms * var(--pace, 1)) cubic-bezier(0.2, 0.9, 0.3, 1) calc((90ms + 85ms * min(var(--n, 0), 9)) * var(--pace, 1)) both, page-dark calc(340ms * var(--pace, 1)) linear calc((90ms + 85ms * min(var(--n, 0), 9)) * var(--pace, 1)) both; }
 /* The dark it lies on comes as well, but where the last page lay on the same. */
 .shore[data-sea]:not([data-shaded])::before, .shore[data-sea]:not([data-veiled]) > .shore-quiet { animation: page-dark calc(300ms * var(--pace, 1)) ease-in-out both; }
-.held-relic { transition: opacity 160ms; }
-.held-relic[data-comes] { opacity: 0; transition: none; }
+.held-relic[data-comes] { opacity: 0; }
 /* What was not pressed goes dim by itself, not in one frame. */
 :where(.shore, .harbour, .road-page) button { transition: opacity 140ms; }
 /* The page is left at the press that sets a run out, whatever has still to be asked for. */

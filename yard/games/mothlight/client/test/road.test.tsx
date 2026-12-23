@@ -2,12 +2,15 @@
 
 import { expect, it } from "vitest";
 import { renderState } from "../../../../packages/shell/node/sweep.tsx";
+import { cuesOf } from "../../../../packages/shell/src/game.ts";
 import type { ActNo, GameState, MapStop } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, legalAction, makeMap, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { choiceAt } from "../../mechanics/road.ts";
+import { cues } from "../beats.tsx";
 import client from "../index.tsx";
 import { NAME, OVER_STOP, lightSaid, pointedAt, spotsOf } from "../road/chart.tsx";
+import { gotBy } from "../slice.tsx";
 
 const act = (state: GameState, key: string): GameState => {
   const result = step(game, state, legalAction(game, state, key)!.action);
@@ -52,8 +55,8 @@ it("is pointed at only once the mouse has moved", () => {
   expect(pointedAt({ movementX: 0, movementY: 1, target: { closest: () => null } as unknown as EventTarget }, "3b")).toBeNull();
 });
 
-/** The page after a fight at a stop is won. */
-function reward(find: (stop: MapStop) => boolean): string {
+/** The run as a fight at a stop has been won. */
+function won(find: (stop: MapStop) => boolean): GameState {
   let state = standing(1, find);
   const map = state.run.map!;
   state.run.map = { ...map, at: map.taken.at(-2)!, taken: map.taken.slice(0, -1) };
@@ -66,12 +69,31 @@ function reward(find: (stop: MapStop) => boolean): string {
     state = act(state, (legal.find(l => l.action.t === "play" && l.action.target !== null) ?? legal.find(l => l.action.t === "endTurn") ?? legal[0]!).key);
   }
   expect(state.screen.screen).toBe("reward");
-  return draw(state);
+  return state;
 }
+const reward = (find: (stop: MapStop) => boolean): string => draw(won(find));
 
 it("lights this act's beacon behind a reward only once its keeper is beaten", () => {
   expect(reward(s => s.kind === LAST_STOP)).toContain('class="beacon-beam"');
   expect(reward(s => s.kind === "fight" && s.row >= 6)).not.toContain('class="beacon-beam"');
+});
+
+// Filmed 2026-12-23: the last card of an act stood for 400 ms after the press, while "+19" came up over Pip on the page about to go.
+it("lets the last card of an act go at the press, and says what the next coast healed on its chart", () => {
+  let state = won(s => s.kind === LAST_STOP);
+  state.run.hp = 31;
+  for (let i = 0; i < 6 && state.run.act === 1; i++) {
+    const before = client.engine.observe(state), last = client.engine.legal(before).at(-1)!, result = client.engine.step(state, last.key);
+    if (!result.ok) throw new Error(result.reason);
+    const after = client.engine.observe(result.state), at = { before, obs: after, view: { encounter: null }, level: "full" } as unknown as Parameters<typeof cues.beats>[1];
+    state = result.state;
+    if (after.run.act === 1) { expect(gotBy({ before, after })).toBeNull(); continue; }
+    expect(after.run.hp).toBeGreaterThan(31);
+    expect(gotBy({ before, after })).toBe(`+${after.run.hp - 31} health`);
+    expect(cuesOf(result.log).flatMap(cue => cues.beats(cue, at)).filter(b => b.beat === "heal")).toEqual([]);
+    return;
+  }
+  throw new Error("the act does not end");
 });
 
 it("the chart says what the dark costs past Act 1, and promises no light to a lantern that never stays lit", () => {
