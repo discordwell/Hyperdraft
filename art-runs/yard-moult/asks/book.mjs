@@ -13,6 +13,7 @@ const here = (f) => fileURLToPath(new URL(f, import.meta.url));
 const said = (p) => p.replaceAll("Not a nude: no human skin below the neck, no breasts, no navel.", "From the neck to the feet it is the thick creased hide of an animal, like a wet rhinoceros, and nothing of a human body shows.")
   .replaceAll(" like a watercolour wash", "").replaceAll("bare vellum", "bare paper").replaceAll("chalk-coloured vellum with a hard cast shadow", "paper").replaceAll("vellum", "paper")
   .replaceAll("painted by the same hand", "drawn by the same hand")
+  .replace(/ The lower third of the picture is[^.]*\./g, "")
   // Light falls on nothing in this book.
   .replace(/,? with (one|a) (long )?hard cast shadows?/g, "").replace(/ One long hard cast shadow[^.]*\./g, "").replace(/ [^.]*(daylight from the upper left|the same wood on the same cold March day)[^.]*\./g, "")
   .replace(/ (are|is) bare pale chalk ground and pale sky with a few thin far trees, open and empty: words will stand there/g, " $1 left empty: words will stand there")
@@ -74,9 +75,9 @@ function over(k, { as = k, more = "" } = {}) {
   const sheets = [...(she ? ["../book/hero/head.png", ...(k === "hero/idle" || soft ? [] : ["../book/hero/idle.png"])] : []), ...(loy && !k.startsWith("person/") ? ["../book/person/loy-head.png"] : [])].filter((r) => !model.includes(r));
   const refs = [...new Set([...model, ...sheets, SAMPLE])];
   const what = again ? (isSoft(k) ? "" : k === "hero/out" ? OUT : matter(old.prompt)) : old.prompt.replace(PALE, "").replace(BEAST, BEAST).replace(said(PLATE), "Every beast in it is the real animal, very large, with no human expression.").replace(CUT, "").replace(END, "");
-  const lead = again ? "Make the FIRST reference picture again from the beginning in another manner: the same figures in the same pose, seen from the same side, with the same proportions and the same parts in the same places, filling the sheet the same way." : "";
+  const lead = /^ground\//.test(k) ? "The FIRST reference picture shows the place that is meant, in another manner and another format: make it again from the beginning, the same things in it, as this book would paint it." : again ? "Make the FIRST reference picture again from the beginning in another manner: the same figures in the same pose, seen from the same side, with the same proportions and the same parts in the same places, filling the sheet the same way." : "";
   const seen = sheets.length > 0 ? " The picture with a head three times is the model sheet for that face; any other sheet of the same person shows how this book draws them." : "";
-  return { out: `../book/${k}.png`, size: old.size, transparent: true, refs,
+  return { out: `../book/${k}.png`, size: /^ground\//.test(k) ? "2172x724" : old.size, transparent: true, refs,
     prompt: `${frame(k)} ${lead}${seen} What it is: ${what} ${who}${ground(k)} ${more} The LAST reference picture is a page of the same book and shows the manner only: the weight of the contour, the flat colour, the folds; its own faces and its red are not to be copied. ${M.hand}${kind === "card" ? ` ${END}` : ""}`.replace(/\s+/g, " ").trim() };
 }
 
