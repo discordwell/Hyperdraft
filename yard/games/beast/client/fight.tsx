@@ -2655,7 +2655,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                     e.stopPropagation();
                     return;
                   }
-                  const does = cardClick({ keyboard: e.detail === 0, choosing: choice !== null, plays, picked: aim === h.uid });
+                  // With a card in the air the hand is where it is put back, whichever place is clicked.
+                  const does = cardClick({ keyboard: e.detail === 0, choosing: choice !== null, plays, picked: aim === h.uid || carries !== null });
                   if (does === "pass") return;
                   e.preventDefault();
                   e.stopPropagation();
