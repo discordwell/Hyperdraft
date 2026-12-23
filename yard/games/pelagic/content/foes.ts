@@ -298,7 +298,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(7)], [heavy(11), light(4)], [light(8), light(3)], [heavy(12), light(4)]],
     frenzy: [[light(7), heavy(10), light(3)]], grows: 2 },
   // Many of one size, or one that has grown past the sponge.
-  "a3-carrier": { name: "Carrier Crab", health: 84,
+  "a3-carrier": { name: "Carrier Crab", health: 80,
     own: { word: "carries", kin: kinKey("kin-sponge", 3), says: "Its Sponge blocks your biggest striker that cannot sink it." },
     turns: [[grow(1)], [heavy(10), light(3)], [light(7), light(4)], [heavy(12), light(3)], [light(8), heavy(9)]],
     frenzy: [[light(6), heavy(9), light(2)]], grows: 2 },
@@ -309,10 +309,10 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(4), heavy(10, "gape")], [light(5), heavy(13, "gape")], [light(7), light(3), heavy(11, "gape")], [light(6), heavy(14, "gape", "through")], [light(8), light(3), heavy(12, "gape")]],
     frenzy: [[light(7), light(3), heavy(13, "gape")]], grows: 2 },
   // Many guards, or thick ones.
-  "a3-spider": { name: "Long Legs", health: 102, how: "reach",
+  "a3-spider": { name: "Long Legs", health: 96, how: "reach",
     own: { word: "watch", says: "An Isopod that strikes cannot block in your next turn." },
-    turns: [[grow(1)], [light(6), light(4), light(2)], [heavy(13), light(4)], [light(7), light(5), light(3)], [heavy(13, "through"), light(5)], [light(7), light(6), light(4)]],
-    frenzy: [[light(7), light(5), heavy(9), light(3)]], grows: 2 },
+    turns: [[grow(1)], [light(5), light(4), light(2)], [heavy(13), light(3)], [light(6), light(5), light(3)], [heavy(12, "through"), light(4)], [light(6), light(5), light(3)]],
+    frenzy: [[light(6), light(4), heavy(8), light(2)]], grows: 2 },
   // Strike with those worth an arm, and guard with the rest.
   "a3-brisinga": { name: "Brisinga", health: 80, how: "reach",
     own: { word: "arms", each: 4, most: 9, says: "It strikes once more for each of yours that strikes." },

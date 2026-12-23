@@ -447,14 +447,18 @@ function unfed({ body, moves }: Rig) {
   }
   // What is left of the tail fan.
   for (const [a, l] of [[.62, 25], [.2, 31], [-.24, 22], [-.66, 28]] as const) spine.tube(bone, [[-long + 6, 0, 0, 2.6], [-long - l * .5 * cos(a), l * .5 * sin(a), 0, 3], [-long - l * cos(a), l * sin(a), 0, .2]], 0, old, 3)
-  // The gut: a thread with nothing on it, and a pearl on it for each food it has had.
+  // The gut: a thread with nothing in it, until it has eaten. Then a paunch hangs out of the husk, with a pearl in it for each food.
   const gut = body.joint(), hollow = limber(gut, 80, 16)
   gut.tube(p.wine, Array.from({ length: 17 }, (_, i): Knot => [-i * 5, 0, 0, 1.9 + (i === 5 || i === 6 ? 1.4 : 0) - i * .04]), 0, undefined, 1)
   const meals = Array.from({ length: 12 }, () => {
     const meal = body.joint()
-    meal.oval(p.pearl, 0, 0, 0, 6.2, 6, 6, 0, 1, p.belly)
+    meal.oval(p.pearl, 0, 0, 0, 5, 5, 4, 0, 0, p.belly)
     return meal
   })
+  const paunch = body.joint()
+  paunch.oval(p.wine, 0, 0, 0, 33, 19, 15, 0, 0, blend(p.wine, dark, .45))
+  // The middle of the heap first, then outward and up.
+  const heap = [[0, -6], [-11, -5], [11, -5], [-5, 4], [6, 4], [-21, -2], [21, -2], [-16, 6], [17, 6], [0, 13], [-11, 13], [11, 13]] as const
   const head = body.joint(), maw = head.joint(13, -16)
   // Funnel, dark, lip and teeth all widen together.
   maw.tube(old, plump([[-26, 8, 0, 6, 8], [-14, 5, 0, 15, 14], [2, 1, 0, 24, 21], [12, 0, 0, 28, 25]], 9), 0, blend(old, p.plum, .4), 1)
@@ -494,10 +498,13 @@ function unfed({ body, moves }: Rig) {
     round.through(u => [13.4, 27.4 * cos(2 * PI * u), 24.6 * sin(2 * PI * u)])
     const within = (u: number) => lie.at(u * 92, -high(u) * (.7 + .16 * sin(t * 1.35 + 5 * u)) * sin(PI * min(1, .25 + .75 * u)))
     hollow.through(u => { const [gx, gy] = within(u); return [gx, gy, 0] })
+    const full = min(1, n / 10), wide = n > 0 ? .44 + .56 * full : .001, [bx, by] = within(.46), sag = by - 5 - 5 * full + .8 * pant
+    paunch.position.set(bx, sag, 2)
+    paunch.scale.set(wide, wide * (1 + .03 * pant), wide)
     meals.forEach((meal, i) => {
-      const [gx, gy] = within(.1 + .074 * i), has = min(1, max(0, n - i))
-      meal.position.set(gx, gy + 1, 2)
-      meal.scale.setScalar(max(.001, has * (1.05 - .03 * i)))
+      const [mx, my] = heap[i]!
+      meal.position.set(bx + mx * wide, sag + my * wide, 22)
+      meal.scale.setScalar(max(.001, min(1, max(0, n - i))))
     })
     feelers.forEach((feeler, k) => { feeler.rotation.z = .16 * sin(t * 2.1 + k * 1.9) * live + .5 * strike + .4 * recoil })
     for (const { leg, u, s, i } of legs) {
