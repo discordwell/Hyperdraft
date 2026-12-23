@@ -79,7 +79,7 @@ function pipes() {
 }
 /** The same rank for the eye of the board: thin, many, and none quite as high as the next. A pipe as wide as two houses are long was read as a fence round a toy (strangers, 2026-12-23) */
 function reeds(f) {
-  const list = [], r = rng(21); for (const s of [1, -1]) for (const [d, k, thin, from, to] of [[6.4, 1, 1, -158, 138], [2.6, 0.20, 0.72, -160, 142]]) for (let x = from, left = 0, high = 1, back = 0, wide = 1; x < to;) { const next = left-- <= 0; if (next) { left = 2 + Math.floor(5 * r()); high = 0.84 + 0.26 * r(); back = (r() - 0.5) * 2.4; wide = r() < 0.3 ? 1.5 : 0.9; if (k === 1) x += 0.9 } /* they stand in towers, three to seven of one height: one by one they were bristles */ const t = tall(x), w = swell(x, s), H = t * k * (0.26 + 0.74 * w) * (high + 0.02 * r()), R = f * wide * thin * lerp(1.35, 2.75, (t - 22) / 32) * (0.80 + 0.26 * w), q = inside(x + R, d + back, s); list.push({ x: q.x, z: q.z, H, R, a: q.a, s, main: k === 1, gap: 2.6 }); x += R * 2.06 }
+  const list = [], r = rng(21); for (const s of [1, -1]) for (const [d, k, thin, from, to] of [[6.4, 1, 1, -158, 138], [2.6, 0.20, 0.72, -160, 142]]) for (let x = from, left = 0, high = 1, back = 0, wide = 1; x < to;) { const next = left-- <= 0; if (next) { left = 2 + Math.floor(5 * r()); high = 0.84 + 0.26 * r(); back = (r() - 0.5) * 2.4; wide = r() < 0.3 ? 1.5 : 0.9; if (k === 1) x += 1.1 } /* they stand in towers, three to seven of one height and no light between them: one by one they were bristles */ const t = tall(x), w = swell(x, s), H = t * k * (0.26 + 0.74 * w) * (high + 0.02 * r()), R = f * wide * 1.18 * thin * lerp(1.35, 2.75, (t - 22) / 32) * (0.80 + 0.26 * w), q = inside(x + R, d + back, s); list.push({ x: q.x, z: q.z, H, R, a: q.a, s, main: k === 1, gap: 2.6 }); x += R * 1.66 }
   for (const p of pipes()) if (p.end) for (let i = 0; i < 2; i++) list.push({ ...p, x: p.x + (i - 0.5) * 1.35 * Math.sin(Math.atan2(p.z, p.x)), z: p.z + (i - 0.5) * 1.35, H: p.H * (0.93 + 0.14 * r()), R: 0.66 })
   return list
 }
@@ -186,7 +186,7 @@ export function build({ fine: always = false } = {}) {
       if (always) { const half = put(facingGeo(), 'BLOCK FACING', F.blocks.length, false) /* on the board a point of the shadow is as large as a house */; settle({ blocks: F.blocks.map((b, i) => [...b.slice(0, 7), b[7] ?? (i * 0.618034) % 1]).sort((a, b) => b[2] - a[2]) /* the eye of the board is to starboard */, trees: [] }, half); fine.push(half) } for (const m of fine) m.name = 'town' }
     if (fine) { const [trees, whole, half] = fine; trees.visible = on || always; whole.visible = on; if (half) half.visible = !on } for (const m of plain) m.visible = !on }
   /** on: her great pipes and guns, for an eye that is close to them and nothing else of the near view: ../pieces/cards.js */
-  function round1(on) { for (const m of grand) m.visible = on; for (const m of small) m.visible = !on; moor(on ? 1 : 0.42) }
+  function round1(on) { for (const m of grand) m.visible = on; for (const m of small) m.visible = !on; moor(on ? 1 : 0.32) }
   all.add(lamps()); stand(); near(false); breathe(() => [1, -1])
   const count = (m) => (m.geometry.index.count / 3) * (m.isInstancedMesh ? m.count : 1), tris = Math.round(all.children.filter((m) => m.isMesh && m.visible).reduce((n, m) => n + count(m), 0))
   return { all, stand, breathe, near, round: round1, iron, hang, guns: G, pipes: P, horns: G1, reeds: P1, tris }
