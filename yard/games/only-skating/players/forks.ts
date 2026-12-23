@@ -235,7 +235,7 @@ export class StallBot implements Bot {
     const a = keyed(obs, d.key);
     if (a === null || a.t !== "endTurn" || obs.screen.view !== "encounter") return d;
     const view: LineView | null = lineView(obs);
-    const gods = obs.screen.mech?.[DEBT] as unknown as { readonly owed?: readonly { readonly bailiff: string | null }[] } | undefined;
+    const gods = obs.screen.mech?.[DEBT] as unknown as { readonly owed?: readonly { readonly stands: unknown }[] } | undefined;
     const standing = (gods?.owed ?? []).some((x) => x.stands !== null);
     if (view === null || !standing || view.lands.some((l) => l.letsGo > 0) || view.ride.takes >= obs.run.hp) return d;
     const ride = obs.legal.find((l) => l.action.t === "endTurn" && l.action.payload === "ride");
