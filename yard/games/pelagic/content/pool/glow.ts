@@ -10,11 +10,11 @@ export const GLOW: Cards = {
     name: "Krill", animal: "krill", rarity: "common", step: 2, builds: ["shoal", "rise"], starts: true,
     cost: cost(0, "glow"), body: [1, 1], keywords: ["Shoal"],
     plain: {
-      text: "Shoal. When it joins, a fry joins too if another follower joined this turn.",
+      text: "Shoal. As it joins, a fry joins too if another follower joined this turn.",
       rule: ["joins if joined>1: fry(1)"],
     },
     practised: {
-      text: "Shoal. When it joins and when it sinks, a fry joins too if another follower joined this turn.",
+      text: "Shoal. As it joins and as it sinks, a fry joins if another follower joined this turn.",
       rule: ["joins if joined>1: fry(1)", "sinks if joined>(stood==0): fry(1)"],
     },
     fact: "Swarms kilometres long, with small blue lights along every belly.",
@@ -28,7 +28,7 @@ export const GLOW: Cards = {
       rule: ["lifted me: keepgrow(me,1)"],
     },
     practised: {
-      text: "Rise. Each time any follower goes back to your hand, this grows 1, in your hand too.",
+      text: "Rise. When any follower goes back to your hand, this grows 1, even in your hand.",
       rule: ["lifted yours: keepgrow(me,1)"],
     },
     fact: "Goes up hundreds of metres every night to feed, and is gone by day.",
@@ -69,7 +69,7 @@ export const GLOW: Cards = {
       rule: ["joins: strike(big_other)"],
     },
     practised: {
-      text: "Rise. When it joins and each time it strikes, your biggest other follower strikes now.",
+      text: "Rise. When it joins or strikes, your biggest other follower strikes now.",
       rule: ["joins: strike(big_other)", "strikes: strike(big_other)"],
     },
     fact: "Hunts with groupers: one flushes the prey, the other takes it.",
@@ -79,11 +79,11 @@ export const GLOW: Cards = {
     name: "Bristlemouth", animal: "bristlemouth", rarity: "common", step: 2, builds: ["shoal", "bones"], starts: true,
     cost: cost(1, "glow"), body: [1, 1], keywords: ["Shoal"],
     plain: {
-      text: "Shoal. It has +1/+1 for each other Bristlemouth on your floor. Own one, and more are offered.",
+      text: "Shoal. +1/+1 for each other Bristlemouth on your floor. Own one, and more are offered.",
       rule: ['static size: floor("bristlemouth")-1'],
     },
     practised: {
-      text: "Shoal. It has +1/+1 for each other Bristlemouth on your floor or in your spent pile. Own one, and more are offered.",
+      text: "Shoal. +1/+1 for each other Bristlemouth on your floor or spent. Own one, and more are offered.",
       rule: ['static size: floor("bristlemouth")-1+spent("bristlemouth")'],
     },
     fact: "There are more of them than of any other animal with a spine.",
@@ -109,11 +109,11 @@ export const GLOW: Cards = {
     name: "Spawning Run", rarity: "common", step: 2, builds: ["shoal", "rise", "bones"],
     cost: cost(1, "glow"),
     plain: {
-      text: "Two fry join. It costs 1 less for each follower that joined this turn.",
+      text: "Two fry join. This card costs 1 less for each that joined this turn.",
       rule: ["static off: joined", "cast: fry(2)"],
     },
     practised: {
-      text: "Two fry join, and they are Quick. It costs 1 less for each follower that joined this turn.",
+      text: "Two fry join, Quick. This card costs 1 less for each that joined this turn.",
       rule: ["static off: joined", "cast: fry(2,quick=1)"],
     },
   }),
@@ -122,11 +122,11 @@ export const GLOW: Cards = {
     name: "Light Up", rarity: "common", step: 3, builds: ["shoal", "ink"],
     cost: cost(1, "glow"),
     plain: {
-      text: "This turn, all followers have +1 power for each trick you have played, this one too. Draw a card.",
+      text: "All followers have +1 power this turn for each trick you played, this one too. Draw a card.",
       rule: ["cast: pumpall(tricks,0); draw(1)"],
     },
     practised: {
-      text: "This turn, all followers have +1 power for each card you have played, this one too. Draw a card.",
+      text: "All followers have +1 power this turn for each card you played, this one too. Draw a card.",
       rule: ["cast: pumpall(cards,0); draw(1)"],
     },
   }),
@@ -135,11 +135,11 @@ export const GLOW: Cards = {
     name: "Alarm Jelly", animal: "alarm jelly", rarity: "common", step: 4, builds: ["sting", "gulp"],
     cost: cost(1, "glow"), body: [0, 4],
     plain: {
-      text: "When a foe strikes it, your biggest other follower strikes that foe back.",
+      text: "When a foe strikes it, your biggest other follower strikes back.",
       rule: ["struck if not raked: answer(big_other,it)"],
     },
     practised: {
-      text: "The first time each turn a foe strikes a follower, your biggest other follower strikes that foe back.",
+      text: "Once a turn, when a foe strikes a follower, your biggest other strikes back.",
       rule: ["struck yours if not raked once: answer(big_other,it)"],
     },
     fact: "When something bites it, it flashes to call a bigger hunter.",
@@ -183,7 +183,7 @@ export const GLOW: Cards = {
       rule: ["trick: fry(1)"],
     },
     practised: {
-      text: "When you play a trick or ink, a fry joins, and it is Quick.",
+      text: "When you play a trick or ink, a fry joins, Quick.",
       rule: ["trick: fry(1,quick=1)", "ink: fry(1,quick=1)"],
     },
     fact: "Has a lamp under each eye with a lid it can shut.",
@@ -193,11 +193,11 @@ export const GLOW: Cards = {
     name: "Lantern Shark", animal: "lantern shark", rarity: "uncommon", step: 2, builds: ["shoal", "rise"], starts: true,
     cost: cost(2, "glow"), body: [2, 3], keywords: ["Shoal"],
     plain: {
-      text: "Shoal. When three or more followers strike together, a fry joins the strike.",
+      text: "Shoal. When three or more strike together, a fry joins in.",
       rule: ["massstrike if n>=3: fry(1,strike=1)"],
     },
     practised: {
-      text: "Shoal. When two or more followers strike together, a fry joins the strike for every two.",
+      text: "Shoal. For every two that strike together, a fry joins in.",
       rule: ["massstrike if n>=2: fry(n//2,strike=1)"],
     },
     fact: "A shark the length of your forearm whose belly glows.",
@@ -211,7 +211,7 @@ export const GLOW: Cards = {
       rule: ["static all_shoal: 1"],
     },
     practised: {
-      text: "All followers have Shoal, and Shoal counts those that sank this turn as well.",
+      text: "All followers have Shoal, and it counts those that sank this turn.",
       rule: ["static all_shoal: 1", "static shoal_dead: 1"],
     },
     fact: "Thousands gather over one undersea mountain. Some are 200 years old.",
@@ -221,11 +221,11 @@ export const GLOW: Cards = {
     name: "Barreleye", animal: "barreleye", rarity: "uncommon", step: 3, builds: ["shoal"],
     cost: cost(2, "glow"), body: [2, 3],
     plain: {
-      text: "Every third strike your followers make in a turn draws you a card.",
+      text: "Every third strike of yours in a turn draws you a card.",
       rule: ["strikes yours if struckcount%3==0: draw(1)"],
     },
     practised: {
-      text: "Every second strike your followers make in a turn draws you a card.",
+      text: "Every second strike of yours in a turn draws you a card.",
       rule: ["strikes yours if struckcount%2==0: draw(1)"],
     },
     fact: "Looks up through the clear top of its own head.",
@@ -235,11 +235,11 @@ export const GLOW: Cards = {
     name: "Herring Ball", animal: "herring ball", rarity: "uncommon", step: 2, builds: ["shoal", "bones"],
     cost: cost(2, "glow"), body: [0, 3],
     plain: {
-      text: "When it joins, two fry join. When one of your fry sinks, the ball grows 1.",
+      text: "When it joins, two fry join. When a fry sinks, it grows 1.",
       rule: ["joins: fry(2)", "sinks fry: grow(me,1)"],
     },
     practised: {
-      text: "When it joins, two fry join. When one of your fry joins or sinks, the ball grows 1.",
+      text: "When it joins, two fry join. When a fry joins or sinks, it grows 1.",
       rule: ["joins: fry(2)", "sinks fry: grow(me,1)", "joins fry: grow(me,1)"],
     },
     fact: "A shoal under attack packs itself into a turning ball.",
@@ -253,7 +253,7 @@ export const GLOW: Cards = {
       rule: ["static twice_join: 1"],
     },
     practised: {
-      text: "Each turn, the first thing a follower does as it joins happens twice, and so does the first thing one does as it sinks.",
+      text: "Each turn, the first thing a follower does as it joins, and as it sinks, happens twice.",
       rule: ["static twice_join: 1", "static twice_sink: 1"],
     },
     fact: "A colony in which every member that sees a flash flashes too.",
@@ -282,7 +282,7 @@ export const GLOW: Cards = {
       ask: one("mine"),
     },
     practised: {
-      text: "Rise. When it joins, another follower strikes once more this turn, and can still guard.",
+      text: "Rise. When it joins, another follower strikes once more this turn and can still guard.",
       rule: ["joins: morestrike(aim or big_other,1); wake(aim or big_other)"],
       ask: one("mine"),
     },
@@ -293,7 +293,7 @@ export const GLOW: Cards = {
     name: "Comb Jelly", animal: "comb jelly", rarity: "uncommon", step: 2, builds: ["rise", "ink"],
     cost: cost(1, "glow"), body: [1, 2],
     plain: {
-      text: "When it joins, gain 1 mana of any colour for each follower that joined this turn.",
+      text: "When it joins, gain 1 mana of any colour for each that joined this turn.",
       rule: ["joins: mana(joined)"],
     },
     practised: {
@@ -326,7 +326,7 @@ export const GLOW: Cards = {
       rule: ["cast: wake_all()"],
     },
     practised: {
-      text: "This round, all followers can strike and still guard, and each strike they stop draws you a card.",
+      text: "This round, all followers can strike and still guard. Draw a card for each strike they stop.",
       rule: ["cast: wake_all(draws=1)"],
     },
   }),
@@ -339,7 +339,7 @@ export const GLOW: Cards = {
       rule: ["cast: again_joins(1)"],
     },
     practised: {
-      text: "Whatever your followers did as they joined this turn or last turn, they do again.",
+      text: "Whatever your followers did as they joined this turn or last, they do again.",
       rule: ["cast: again_joins(2)"],
     },
   }),
@@ -378,11 +378,11 @@ export const GLOW: Cards = {
     name: "Siphonophore", animal: "siphonophore", rarity: "rare", step: 5, builds: ["shoal", "gulp", "sting"],
     cost: cost(2, "glow", "glow"), body: [2, 3],
     plain: {
-      text: "It has every keyword your other followers have, and +2/+2 for each.",
+      text: "It has every keyword your others have, and +2/+2 for each.",
       rule: ["static keywords: now"],
     },
     practised: {
-      text: "It has every keyword your other followers have or had this fight, and +2/+2 for each.",
+      text: "It has every keyword your others have or had this fight, and +2/+2 for each.",
       rule: ["static keywords: fight"],
     },
     fact: "One animal made of many, each with a single job. Some are longer than a whale.",
@@ -396,7 +396,7 @@ export const GLOW: Cards = {
       rule: ["cast: hatch(0)"],
     },
     practised: {
-      text: "Each of your fry becomes a copy of your biggest follower, with all it has grown.",
+      text: "Each of your fry becomes a copy of your biggest follower, with all its growth.",
       rule: ["cast: hatch(1)"],
     },
   }),
@@ -405,11 +405,11 @@ export const GLOW: Cards = {
     name: "The Shoal Turns", rarity: "rare", step: 5, builds: ["shoal", "gulp"],
     cost: cost(3, "glow", "glow"),
     plain: {
-      text: "All followers strike now, the new ones too. They can still act this turn.",
+      text: "All followers strike now, new ones too. They can still act this turn.",
       rule: ["cast: strike_all()"],
     },
     practised: {
-      text: "All followers strike now, the new ones too. Each that hurts the hunter grows 1. They can still act this turn.",
+      text: "All followers strike now, new ones too. Each that hurts the hunter grows 1. They can still act this turn.",
       rule: ["cast: strike_all(grow=1)"],
     },
   }),
@@ -422,7 +422,7 @@ export const GLOW: Cards = {
       rule: ["cast: bloom=1; fry(6)"],
     },
     practised: {
-      text: "Six fry join, and they are Quick. When a fry sinks this turn, the hunter takes 1.",
+      text: "Six fry join, Quick. When a fry sinks this turn, the hunter takes 1.",
       rule: ["cast: bloom=1; fry(6,quick=1)"],
     },
   }),

@@ -214,7 +214,7 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.sink, "Sinks", "term", ["sinks?", "sank", "sunk", "sinking"], `It dies. It leaves food for the toughness printed on it, ${most} at most, and a card of yours goes to your spent pile.`, [
       "A creature sinks when its toughness is gone.",
     ], "sink spent"),
-    row(TERM.leave, "Leaves", "term", ["leaves your floor", "leaves(?= and joins)", "go(?:es)? back to your hand", "back to your hand"], "It sinks, goes back to your hand, or is gone for a moment and joins again.", [
+    row(TERM.leave, "Leaves", "term", ["leaves your floor", "leaves?(?= and joins?|,| or sinks)", "go(?:es)? (?:back )?to your hand", "back to your hand"], "It sinks, goes back to your hand, or is gone for a moment and joins again.", [
       "A follower that leaves your floor loses what it has grown, unless its card says it keeps it.",
       "One that leaves and joins again as your turn ends still does what you told it to.",
     ], "leave grow"),
@@ -320,8 +320,8 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.dark, "Dark", "symbol", ["Dark", "dark"], "Its numbers show only while the floor glows.", ["A dark hunter shows that it will strike, and not how hard."], "dark"),
     row(TERM.glowing, "Glows", "term", ["glows", "glowing"], "The floor glows while a follower with Glow among its colours stands on it.", ["While the floor glows, a dark hunter's numbers show."], "dark"),
     // ---- cards
-    row(TERM.trick, "Trick", "term", ["tricks?"], "A card that does what it says at once and then goes to your spent pile.", ["A trick you have played goes to your spent pile, unless it lasts for the rest of the fight."], "at-once spent held"),
-    row(TERM.held, "For the rest of the fight", "term", ["for the rest of the fight", "tricks in your arms", "trick in your arms"], "The trick stays in one of Maren's arms and works until the fight ends.", ["A trick that lasts for the rest of the fight costs nothing to keep."], "held"),
+    row(TERM.trick, "Trick", "term", ["tricks?"], "A card that does what it says at once and then goes to your spent pile.", ["A trick you have played goes to your spent pile, unless it says This fight."], "at-once spent held"),
+    row(TERM.held, "This fight", "term", ["This fight(?=:)", "tricks in your arms", "trick in your arms"], "The trick stays in one of Maren's arms and works until the fight ends.", ["A trick that says This fight costs nothing to keep."], "held"),
     row(TERM.source, "Source", "term", ["sources?", "lay", "lays", "laid"], "A card you lay on the sea bed, one a turn. It gives one mana of its colour each turn.", [
       "You lay one source a turn, unless a card lets you lay more.",
       "A source that sinks goes to your spent pile.",
@@ -337,7 +337,7 @@ export function termsOf(g: Game): GameTerms {
       "The cards you ink with go to your spent pile.",
       "A card of no colour does in the ink what the colour you pick does.",
     ], "ink ink-colours"),
-    row(TERM.spent, "Spent pile", "term", ["spent pile"], "Where played tricks, followers that sank and cards you gave up lie. An empty deck takes it back, shuffled.", ["What you played this turn stays in the spent pile until your next turn.", "The spent pile is open: you can look through it at any time."], "spent"),
+    row(TERM.spent, "Spent pile", "term", ["spent pile", "spent(?= cards?| followers?|\\.)", "spend(?= the rest| any cards)"], "Where played tricks, followers that sank and cards you gave up lie. An empty deck takes it back, shuffled.", ["What you played this turn stays in the spent pile until your next turn.", "The spent pile is open: you can look through it at any time."], "spent"),
     row(TERM.draw, "The draw", "term", ["the draw", "draws?", "drawn", "drew"], `You draw ${numberWord(t.draw.perTurn)} cards each turn. You never start one without a source, or without a card to play, while your deck has one.`, [
       `You draw ${numberWord(t.hand.opening)} cards as a fight opens, two or three of them sources.`,
       "If the draw would leave you without a source, or without a card to play, the next one in your deck comes in place of its last card.",

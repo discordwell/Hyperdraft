@@ -14,7 +14,7 @@ export const HEAT: Cards = {
       rule: ["spent vents: joinfree(me)"],
     },
     practised: {
-      text: "When you Vent, it joins free from your spent pile, your hand or your deck.",
+      text: "When you Vent, it joins free from your spent pile, hand or deck.",
       rule: ["anywhere vents: joinfree(me)"],
     },
     fact: "Has no eyes, but a patch on its back that sees the glow of a vent.",
@@ -24,11 +24,11 @@ export const HEAT: Cards = {
     name: "Giant Tube Worm", animal: "giant tube worm", rarity: "common", step: 3, builds: ["vent", "gulp", "sting"], starts: true,
     cost: cost(1, "heat"), body: [0, 4],
     plain: {
-      text: "It cannot eat. As your turn ends, Vent 1. When you Vent, it grows 1 for each food burned.",
+      text: "It cannot eat. As your turn ends, Vent 1. It grows 1 for each food Vented.",
       rule: ["static noeat: 1", "ends: vent(1)", "vents: grow(me,n)"],
     },
     practised: {
-      text: "It cannot eat. As your turn ends, Vent 1. When you Vent, it and your smallest other follower grow 1 for each food burned.",
+      text: "It cannot eat. As your turn ends, Vent 1. It and your smallest other grow 1 for each food Vented.",
       rule: ["static noeat: 1", "ends: vent(1)", "vents: grow(me,n); grow(small_other,n)"],
     },
     fact: "No mouth, no gut, and as tall as a man in two years.",
@@ -56,7 +56,7 @@ export const HEAT: Cards = {
       rule: ["static shell: heat"],
     },
     practised: {
-      text: "Each hit on it is 1 smaller for each Heat source you have, and what its shell stops hits the striker.",
+      text: "Each hit on it is 1 smaller for each Heat source you have. What that stops hits the striker.",
       rule: ["static shell: heat", "static shell_back: 1"],
     },
     fact: "The only animal with iron in its shell and its foot.",
@@ -71,7 +71,7 @@ export const HEAT: Cards = {
       act: "gain mana",
     },
     practised: {
-      text: "Act: gain 1 mana of any colour, and 1 more for each time you Vented this turn.",
+      text: "Act: gain 1 mana of any colour, and 1 more for each Vent this turn.",
       rule: ["act: mana(1+vented)"],
       act: "gain mana",
     },
@@ -100,7 +100,7 @@ export const HEAT: Cards = {
       rule: ["joins: hit(hunter,mysunk)"],
     },
     practised: {
-      text: "When it joins, the hunter takes 1 for everything that sank this fight, on either side.",
+      text: "When it joins, the hunter takes 1 for everything that sank this fight.",
       rule: ["joins: hit(hunter,allsunk)"],
     },
     fact: "The biggest animal with a backbone that makes its own light.",
@@ -114,7 +114,7 @@ export const HEAT: Cards = {
       rule: ["cast: drop(1); vent(2); draw(1)"],
     },
     practised: {
-      text: "Drop 1 food, then Vent 2, and 2 more for each time you Vented before it this turn. Draw a card.",
+      text: "Drop 1 food, then Vent 2, and 2 more for each Vent before it this turn. Draw a card.",
       rule: ["cast: drop(1); vent(2+2*vented); draw(1)"],
     },
   }),
@@ -141,7 +141,7 @@ export const HEAT: Cards = {
       ask: one("foe"),
     },
     practised: {
-      text: "4 damage to a foe, and 1 more for each time you have played it this fight. If you Vented this turn, it comes back to your hand.",
+      text: "4 damage to a foe, and 1 more for each time you played it this fight. If you Vented this turn, it comes back to your hand.",
       rule: ["cast: hit(aim,4+played); comeback(vented>0)"],
       ask: one("foe"),
     },
@@ -185,7 +185,7 @@ export const HEAT: Cards = {
       rule: ["static guard_each: 1"],
     },
     practised: {
-      text: "When it guards, each of your guards has +1/+1 for each other guard.",
+      text: "When it guards, your guards each have +1/+1 for each other guard.",
       rule: ["static guard_all: 1"],
     },
     fact: "Crowds the warm rock beside a vent, six hundred to the square metre.",
@@ -201,7 +201,7 @@ export const HEAT: Cards = {
       rule: ["ends: drop(1); vent((food+1)//2)"],
     },
     practised: {
-      text: "As your turn ends, drop 1 food, then Vent half the fall, rounded up. Your smallest follower grows 1 for each food burned.",
+      text: "As your turn ends, drop 1 food, then Vent half the fall, rounded up. Your smallest grows 1 for each food.",
       rule: ["ends: drop(1); vent((food+1)//2); grow(small,burnednow)"],
     },
     fact: "Lives in water hot enough to cook it, with its head out in the cold.",
@@ -211,11 +211,11 @@ export const HEAT: Cards = {
     name: "Opah", animal: "opah", rarity: "uncommon", step: 3, builds: ["vent", "gulp"],
     cost: cost(2, "heat"), body: [3, 3],
     plain: {
-      text: "It strikes once more for each time you Vented this turn.",
+      text: "It strikes once more for each Vent this turn.",
       rule: ["static strikes: 1+vented"],
     },
     practised: {
-      text: "It strikes once more for each food you Vented this turn.",
+      text: "It strikes once more for each food Vented this turn.",
       rule: ["static strikes: 1+burned"],
     },
     fact: "The only fish known to be warm right through.",
@@ -252,12 +252,12 @@ export const HEAT: Cards = {
     name: "Cannonball", rarity: "uncommon", step: 2, builds: ["bones", "gulp"],
     cost: cost(1, "heat"),
     plain: {
-      text: "Sink a follower, and two fry join. The hunter takes damage equal to its power.",
+      text: "Sink a follower. Two fry join. The hunter takes the power it had.",
       rule: ["cast: w=pw(aim); sink(aim); fry(2); hit(hunter,w)"],
       ask: one("mine"),
     },
     practised: {
-      text: "Sink a follower, and two fry join. The hunter takes damage equal to its power and its toughness.",
+      text: "Sink a follower. Two fry join. The hunter takes the power and toughness it had.",
       rule: ["cast: w=pw(aim)+th(aim); sink(aim); fry(2); hit(hunter,w)"],
       ask: one("mine"),
     },
@@ -267,12 +267,12 @@ export const HEAT: Cards = {
     name: "Squat Lobster", animal: "squat lobster", rarity: "uncommon", step: 2, builds: ["gulp", "rise"],
     cost: cost(1, "heat"), body: [2, 2],
     plain: {
-      text: "When it joins, sink any number of your sources. It grows 3 for each.",
+      text: "When it joins, sink any sources. It grows 3 for each.",
       rule: ["joins: eatsources(picked,3)"],
       ask: anyOf("sources"),
     },
     practised: {
-      text: "When it joins, sink any number of your sources. It grows 3 for each. When it sinks, lay them all again.",
+      text: "When it joins, sink any sources. It grows 3 for each. When it sinks, lay them again.",
       rule: ["joins: eatsources(picked,3)", "sinks: relay()"],
       ask: anyOf("sources"),
     },
@@ -283,11 +283,11 @@ export const HEAT: Cards = {
     name: "Humboldt Squid", animal: "humboldt squid", rarity: "uncommon", step: 2, builds: ["bones", "gulp", "shoal"], starts: true,
     cost: cost(2, "heat"), body: [3, 3],
     plain: {
-      text: "When it strikes, it first sinks your smallest other follower and grows by that one's power.",
+      text: "Before it strikes, it sinks your smallest other and grows by that one's power.",
       rule: ["strikes: cannibal(0)"],
     },
     practised: {
-      text: "When it strikes, it first sinks your smallest other follower and grows by that one's power and toughness.",
+      text: "Before it strikes, it sinks your smallest other and grows by that one's power and toughness.",
       rule: ["strikes: cannibal(1)"],
     },
     fact: "Turns on its own wounded in the middle of a hunt.",
@@ -315,7 +315,7 @@ export const HEAT: Cards = {
       rule: ["cast: k=hit(foes,2); vent_each(k)"],
     },
     practised: {
-      text: "2 damage to every foe, and again if you Vented this turn. For each that sinks, Vent 1.",
+      text: "2 damage to every foe, and again if you Vented this turn. Vent 1 for each that sinks.",
       rule: ["cast: v=vented; k=hit(foes,2); k+=hit(foes,2) if v else 0; vent_each(k)"],
     },
   }),
@@ -328,7 +328,7 @@ export const HEAT: Cards = {
       rule: ["cast: sting(foes,3); sting(followers,1); draw(1)"],
     },
     practised: {
-      text: "Each foe is Stung 3, and each of your followers 1. The hunter is Stung 1 more for each follower you have. Draw a card.",
+      text: "Each foe is Stung 3, each of your followers 1, and the hunter 1 more for each follower you have. Draw a card.",
       rule: ["cast: sting(foes,3); sting(followers,1); sting(hunter,yours); draw(1)"],
     },
   }),
@@ -337,11 +337,11 @@ export const HEAT: Cards = {
     name: "Snapping Shrimp", animal: "snapping shrimp", rarity: "uncommon", step: 3, builds: ["ink", "vent"], starts: true,
     cost: cost(1, "heat"), body: [1, 2],
     plain: {
-      text: "When you play a trick, the hunter takes 1 for each trick you have played this turn.",
+      text: "When you play a trick, the hunter takes 1 for each trick this turn.",
       rule: ["trick: hit(hunter,tricks)"],
     },
     practised: {
-      text: "When you play a trick, each foe takes 1 for each trick you have played this turn.",
+      text: "When you play a trick, each foe takes 1 for each trick this turn.",
       rule: ["trick: hit(foes,tricks)"],
     },
     fact: "Its claw snaps shut so fast that the bubble it makes is nearly as hot as the sun.",
@@ -355,7 +355,7 @@ export const HEAT: Cards = {
       rule: ["static ward: 1", "static ward_grows: 2"],
     },
     practised: {
-      text: "Guest. When its host would sink, this sinks instead and goes back to your hand, and the host grows 2.",
+      text: "Guest. When its host would sink, this sinks instead, goes to your hand, and the host grows 2.",
       rule: ["static ward: 2", "static ward_grows: 2"],
     },
     fact: "Grows over a hermit crab's shell, and goes where the crab goes.",
@@ -383,11 +383,11 @@ export const HEAT: Cards = {
     name: "Pearl Octopus", animal: "pearl octopus", rarity: "rare", step: 5, builds: ["vent", "bones", "gulp"],
     cost: cost(2, "heat"), body: [1, 4],
     plain: {
-      text: "The first time you Vent each turn, all that your followers and the tricks in your arms do as a turn starts or ends happens now.",
+      text: "Once a turn, when you Vent, followers and tricks in your arms do all they do as turns start and end.",
       rule: ["vents once: allnow(1)"],
     },
     practised: {
-      text: "The first time you Vent each turn, all that your followers and the tricks in your arms do as a turn starts or ends happens now, twice.",
+      text: "Once a turn, when you Vent, followers and tricks in your arms do all they do as turns start and end, twice.",
       rule: ["vents once: allnow(2)"],
     },
     fact: "Nests in warm springs, where its eggs hatch in two years and not in eight.",
@@ -397,11 +397,11 @@ export const HEAT: Cards = {
     name: "Black Smoker", rarity: "rare", step: 5, builds: ["vent"],
     cost: cost(2, "heat"),
     plain: {
-      text: "For the rest of the fight, each food you Vent deals 1 more for each food you Vented before it this turn.",
+      text: "This fight: each food you Vent deals 1 more for each food Vented before it this turn.",
       rule: ["keep: smoker=burned"],
     },
     practised: {
-      text: "For the rest of the fight, each food you Vent deals 1 more for each food you Vented before it this fight.",
+      text: "This fight: each food you Vent deals 1 more for each food Vented before it this fight.",
       rule: ["keep: smoker=burnedfight"],
     },
   }),
@@ -426,12 +426,12 @@ export const HEAT: Cards = {
     name: "Quake", rarity: "rare", step: 5, builds: ["vent", "ink"],
     cost: cost(2, "heat"),
     plain: {
-      text: "Sink any number of your sources. For each, the hunter takes 3.",
+      text: "Sink any of your sources. The hunter takes 3 for each.",
       rule: ["cast: hit(hunter,3*sinksources(picked))"],
       ask: some("sources", 1, "any"),
     },
     practised: {
-      text: "Sink any number of your sources. For each, the hunter takes 3. Then lay them all again.",
+      text: "Sink any of your sources. The hunter takes 3 for each. Then lay them all again.",
       rule: ["cast: k=sinksources(picked); hit(hunter,3*k); relay(k)"],
       ask: some("sources", 1, "any"),
     },

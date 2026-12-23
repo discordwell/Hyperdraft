@@ -8,7 +8,6 @@ import type { Face, FallState, FallTuning, FightDeed, ManaCost } from "../types.
 import { COLOURS, COLOUR_WORD, FALL } from "../types.ts";
 import { cardOf, faceAt, foeOf, keepsakeOf } from "./data.ts";
 import { fallOf } from "../state.ts";
-import { sourcesOf } from "./floor.ts";
 import { costNow } from "./mana.ts";
 import { deedSaid } from "./say.ts";
 import { fallTuning } from "./tuning.ts";
@@ -61,37 +60,34 @@ const inSpent = (es: EncSim, key: string): number => es.enc.piles.discard.filter
 
 /**
  * The words of a card's sentence that count something, and the count as it stands. Its number follows them on a card in
- * her hand: "draw a card for each time it has joined this fight (2 now)". The first that fits is said, so a longer one
- * stands before its own beginning.
+ * her hand: "draw a card for each time it joined this fight (2 now)". Not what lies open before her (her sources, the
+ * tricks in her arms): a number costs a card room (2026-12-23). The first that fits is said, so a longer one stands
+ * before its own beginning.
  */
 const COUNTED: readonly (readonly [words: RegExp, now: (at: Counted) => number])[] = [
-  [/for each (?:follower )?that joined this turn or last turn/, ({ s }) => s.ledger.turn.joined + s.ledger.last.joined],
-  [/for each (?:follower )?that joined or sank this turn/, ({ s }) => s.ledger.turn.joined + s.ledger.turn.sunk],
+  [/for each that joined this turn or last/, ({ s }) => s.ledger.turn.joined + s.ledger.last.joined],
+  [/for each follower that joined or sank this turn/, ({ s }) => s.ledger.turn.joined + s.ledger.turn.sunk],
   [/for each (?:follower )?that joined this turn/, ({ s }) => s.ledger.turn.joined],
-  [/for each follower that sank this turn/, ({ s }) => s.ledger.turn.sunk],
+  [/for each (?:follower )?that sank this turn/, ({ s }) => s.ledger.turn.sunk],
   [/for each follower that sank this fight/, ({ s }) => s.ledger.fight.mysunk],
   [/Every follower that sank this fight/, ({ es, s }) => sunkAway(es, s).length],
   [/for everything that sank this fight/, ({ s }) => s.ledger.fight.allsunk],
-  [/four followers have sunk in a fight/, ({ s }) => s.ledger.fight.mysunk],
-  [/for each time it has joined this fight/, ({ s, card }) => s.ledger.timesjoined[String(card)] ?? 0],
-  [/for each time you have played it this fight/, ({ s, card }) => s.flags[`played ${card}`] ?? 0],
-  [/for each trick you (?:have )?played(?: before it)?(?: this turn)?/, ({ s }) => s.ledger.turn.tricks],
-  [/for each card you (?:drew or played|have played or drawn) this turn/, ({ s }) => s.ledger.turn.cards + s.ledger.turn.drawn],
-  [/for each card you have played(?: this turn)?/, ({ s }) => s.ledger.turn.cards],
+  [/for every (?:three|four) followers that sink in a fight/, ({ s }) => s.ledger.fight.mysunk],
+  [/for each time it joined this fight/, ({ s, card }) => s.ledger.timesjoined[String(card)] ?? 0],
+  [/for each time you played it this fight/, ({ s, card }) => s.flags[`played ${card}`] ?? 0],
+  [/for each trick (?:you played|before it this turn|before it|this turn)/, ({ s }) => s.ledger.turn.tricks],
+  [/for each card you played or drew this turn/, ({ s }) => s.ledger.turn.cards + s.ledger.turn.drawn],
+  [/for each card you played/, ({ s }) => s.ledger.turn.cards],
   [/for each card you drew this turn/, ({ s }) => s.ledger.turn.drawn],
-  [/for each time you Vented(?: before it)? this turn/, ({ s }) => s.ledger.turn.vented],
-  [/for each food you Vented(?: before it)? this turn/, ({ s }) => s.ledger.turn.burned],
-  [/for each food you Vented before it this fight/, ({ s }) => s.flags[BURNED] ?? 0],
-  [/for each time food has dropped this turn/, ({ s }) => s.ledger.turn.dropcount],
+  [/for each Vent(?: before it)? this turn/, ({ s }) => s.ledger.turn.vented],
+  [/for each food Vented(?: before it)? this turn/, ({ s }) => s.ledger.turn.burned],
+  [/for each food Vented before it this fight/, ({ s }) => s.flags[BURNED] ?? 0],
+  [/for each drop this turn/, ({ s }) => s.ledger.turn.dropcount],
   [/the food that fell this turn/, ({ s }) => s.ledger.turn.fell ?? 0],
   [/all the food you dropped this turn/, ({ s }) => s.ledger.turn.mydropped],
   [/for each ink this fight/, ({ s }) => s.ledger.fight.inks],
-  [/for each card you have inked with this fight/, ({ s }) => s.ledger.fight.inkcards],
-  [/for each trick in your arms/, ({ s }) => s.kept.length],
-  [/for each Heat source you have/, ({ s }) => sourcesOf(s, "heat")],
-  [/for each of your sources/, ({ s }) => sourcesOf(s)],
-  [/for each other Bristlemouth on your floor or in your spent pile/, ({ es, s }) => onFloor(s, "bristlemouth") + inSpent(es, "bristlemouth")],
-  [/for each other Bristlemouth on your floor/, ({ s }) => onFloor(s, "bristlemouth")],
+  [/for each card you inked with this fight/, ({ s }) => s.ledger.fight.inkcards],
+  [/for each other Bristlemouth on your floor or spent/, ({ es, s }) => onFloor(s, "bristlemouth") + inSpent(es, "bristlemouth")],
 ];
 
 /** Where a sentence counts something, and what it counts: the end of the words, and the count. */
@@ -226,7 +222,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("cost", "Only mana of a colour pays that colour's part of a cost, and any mana pays the rest: first of the colour your other cards ask for least. What makes a card cheaper takes the part any mana pays off first. When a cost of two colours loses one of them, any mana pays the rest."),
     rule("source-again", "A source taken back to your hand can be laid again and gives its mana again. A source that sinks goes to your spent pile."),
     rule("stones", `You have ${numberWord(t.stones[1] ?? 0)} mana stone in Act 2 and ${numberWord(t.stones[2] ?? 0)} in Act 3. Each counts as a source and gives one mana a turn, but it is not laid. You choose their colours on turn 1 of each fight, with your hand showing, and no card sinks or moves them.`),
-    rule("held", "A trick that lasts for the rest of the fight stays in one of Maren's arms, and goes back to your deck when the fight ends. Two of the same both work."),
+    rule("held", "A trick that says This fight stays in one of Maren's arms, and goes back to your deck when the fight ends. Two of the same both work."),
     // Strikes.
     rule("new", "A follower that joined this turn is new. It can guard, but it cannot strike, eat, Act or rise until your next turn, unless it is Quick."),
     rule("strike", "A striker deals its power to the hunter, unless a kin blocks it. Then the two deal their power to each other. Striking taps it."),
