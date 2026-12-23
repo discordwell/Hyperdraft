@@ -42,8 +42,8 @@ export const MOVE_MS = 700;
 
 /** One stepping out of a way on another's body (director.ts `stepOut`): coming out into the opening, and its two blinks there. */
 export const DOORWAY = { out: 220, blinks: 420 } as const;
-/** One that will get up again goes over (`fall`) and lies there: long enough to be seen down. One with a going of its own gives way over the last `gives` before its first knock. */
-export const GOES_DOWN = { fall: 320, lies: 300, gives: 150 } as const;
+/** One that will get up again goes over (`fall`) and lies there: long enough to be seen down. */
+export const GOES_DOWN = { fall: 320, lies: 300 } as const;
 
 /** One that fell getting up where it lies, ending in the stamp of its feet. */
 export const GETS_UP_MS = 640;

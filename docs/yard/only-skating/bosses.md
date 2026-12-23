@@ -177,17 +177,17 @@ Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where all his numbers a
   The marks reach him wherever he stands.
 - **He has it filled in.** When he falls, to a landing of any size or to the marks, those marks cost her what they cost,
   the sand comes down over them, and at her next turn he gets up beside a clean floor. There are two loads, so there are
-  three floors: 600 health, then 900, then 1,300. A mark costs her 1 on the first, 2 on the second and 3 on the
-  last, and the sentence on the board says which. When he falls on the last it is over, and those marks cost nothing.
+  three floors: 600 health, then 900, then 1,300. A mark costs her 1 on the first two and 2 on
+  the last, and the sentence on the board says which. When he falls on the last it is over, and those marks cost nothing.
 - **What she sees as she plays:** a mark at each trick, the number on the floor going up by 1, and under it how many more
   he waits for, then how many the cloths will rub out. Land and Ride say what the marks will take from both of them.
-- **What he does himself:** he calls an Attendant back, up to two of them, and hits for 10, then comes for her with 14, turn about.
+- **What he does himself:** he calls an Attendant back, up to two of them, and hits for 7, then comes for her with 10, turn about.
 - **Why:** he took this place out of the world so that nobody would leave a mark on it. He can't look at one.
 - **It asks a small deck** whether to fell the Attendants. While they rub she is safe and he is slow to go; without them
   it is quick, and it hurts both.
 - **It asks a big deck** what one more trick is worth. No landing is too big for him and none is made smaller: it is
   worth one floor. The next floor is clean, so a line that lands by itself reaches nobody on it, and she has to go and
-  make four more marks at twice the price, then at three times.
+  make four more marks, the last ones at twice the price.
 - **No turn-1 kill.** Turn 3 is the soonest.
 - **On Regular:** 65 in 100 of his health, a mark costs him 52, three marks bring him out, and one costs her 1, 1 and 2.
 
