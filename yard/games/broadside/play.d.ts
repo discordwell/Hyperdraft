@@ -80,6 +80,10 @@ declare module "*/players/captain.mjs" {
   export function captain(state: Fight): readonly string[];
 }
 
+/** The rule that makes a plate of whoever these selectors name: --plate its face, --lit its upper edge, --seam, --cut how deep. */
+declare module "*/pieces/plate.js" {
+  export const plate: (who: string) => string;
+}
 declare module "*/pieces/palette.js" {
   export const INK: Readonly<Record<"space" | "star" | "night" | "dusk" | "day" | "her" | "herToo" | "herDark" | "herEdge" | "hers" | "hersToo" | "hersMark" | "him" | "himToo" | "himDark" | "himEdge" | "foe" | "foeToo" | "foeMark" | "lamp" | "fire" | "ice" | "rock", string>>;
 }
