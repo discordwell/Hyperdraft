@@ -40,7 +40,7 @@ const css = (phone: number | null, over: string, still: boolean, leaves: boolean
 [data-region="lesson"] b, [data-region="lesson"] button:not([data-is="skip"]) { display: none; }
 [data-region="lesson"] small { color: var(--paper); font-size: ${phone ? PHONE.text : 18}px; }
 [data-region="lesson"] p { grid-column: 2; padding: ${phone ? "5px 14px 6px" : "9px 26px 11px"}; border: 2.5px solid var(--ink); border-radius: 999px; background: var(--paper); font-size: ${phone ? 17 : 27}px; line-height: 1.15; }
-${phone === null ? "" : `[data-region="lesson"][data-low] p { position: absolute; top: ${phone - 7}px; left: 226px; right: 196px; width: fit-content; margin: 0 auto; translate: 0 -100%; border-radius: 22px; text-wrap: balance; text-align: center; }`}
+${phone === null ? "" : `[data-region="lesson"][data-low] p { grid-column: auto; position: absolute; top: ${phone - 7}px; left: 226px; right: 196px; width: fit-content; margin: 0 auto; translate: 0 -100%; border-radius: 22px; text-wrap: balance; text-align: center; }`}
 [data-region="lesson"] > span:last-child { grid-column: 3; justify-self: end; }
 [data-region="lesson"] button { min-height: ${PHONE.tap}px; font-size: ${phone ? 15 : 18}px; pointer-events: auto; }
 body:has([data-region="lesson-look"][data-plays]) [data-region="lesson"] p, [data-region="lesson"] p:empty { display: none; }
