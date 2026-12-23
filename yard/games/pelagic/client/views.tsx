@@ -61,7 +61,6 @@ function Begun(props: ViewProps<Shape>) {
 function Between(props: Dressed & { readonly page: keyof Pages["pages"] }) {
   const { it, lost } = useLater(PAGES);
   const { title } = useStore().game.words;
-  useEffect(() => void PAGES.want(), []);
   if (it === null) return lost ? <Again part={PAGES} /> : <Waiting title={title} inks={SKIN_INKS} at="absolute" />;
   const { page, ...rest } = props, Page = it.pages[page];
   return <Page {...rest} />;
