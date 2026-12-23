@@ -7,7 +7,6 @@ import type { Touch, Touched } from "../game.ts";
 import { inputKind } from "../app/input.ts";
 import { ATTR } from "../page.ts";
 import type { DragBack, DragState } from "../ui/drag.ts";
-import { ATTR } from "../page.ts";
 import type { Refusal } from "../ui/refused.ts";
 import { REFUSES, SHUT as REFUSED_BY } from "../ui/refused.ts";
 
