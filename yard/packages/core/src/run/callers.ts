@@ -194,7 +194,7 @@ export function give(sim: Sim, id: string, g: CallerGift): readonly RewardRoll[]
 
 /** Told one after another; one that is a whole clause with a comma of its own stands apart from the last. */
 const and = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")}${xs.length === 2 && xs.every((x) => x.length < 40) ? "" : ","} and ${xs.at(-1)}`);
-const a = (name: string): string => `${"AEIOU".includes(name.charAt(0)) ? "an" : "a"} ${name}`;
+const a = (name: string): string => (/^(the|a|an)\s/i.test(name) ? name : `${"AEIOU".includes(name.charAt(0)) ? "an" : "a"} ${name}`);
 const WORK = { upgrade: "upgrade a card", remove: "remove a card", copy: "a second copy of a card" } as const;
 
 function priceWords(game: Game, run: RunState | null, p: CallerPrice): string {

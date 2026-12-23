@@ -135,7 +135,8 @@ button.enc-loose:hover > i { background: #fffaf0; }
 .enc-wanted { position: absolute; left: 50%; top: 0; transform: translate(-50%, -74%); z-index: 3; padding: 0.14em 0.6em; border-radius: 0.3em; background: var(--ink); color: var(--spot-on-ink); box-shadow: 0 0 0 2px var(--spot-on-ink); font-family: var(--font-display); line-height: 1; white-space: nowrap; pointer-events: none; }
 .enc-phone-tab .enc-wanted { left: auto; right: 0; top: auto; bottom: 0; transform: none; padding: 1px 3px; border-radius: 3px 0 0 0; box-shadow: none; }
 /* Cuffed (Hand.tsx): the card you are about to play has the one after it by the wrist, and that one shows it goes to the case. */
-.enc-cuff-link { display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: var(--paper); box-shadow: 0 0 0 2px var(--paper); pointer-events: none; }
+.enc-cuff-link { display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: var(--paper); box-shadow: 0 0 0 2px var(--paper); }
+@media (hover: none) { .enc-cuff-link { pointer-events: none; } }
 .enc-hand-card[data-pulls="now"] + .enc-hand-card, .enc-hand-card[data-pulls][data-up="true"] + .enc-hand-card { outline: 4px solid var(--spot); outline-offset: 2px; border-radius: var(--radius-card); }
 .enc-ghost {
   border: var(--stroke-hair) dashed var(--paper); color: var(--paper); display: flex; flex-direction: column;
@@ -232,6 +233,12 @@ button.enc-loose:hover > i { background: #fffaf0; }
    clear of the step's name and its symbol (at the top left it covered the name's first letter at 1024; outside the corner
    the band's edge cut it). */
 .enc-tile-piece { position: absolute; left: calc(4 * var(--u)); bottom: calc(3 * var(--u)); display: inline-block; pointer-events: none; filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--ink) 60%, transparent)); }
+/* A step that would tell him something (story/found.ts), while it has not: the end of a written page sticks up from behind it. */
+.enc-tile-asks {
+  position: absolute; left: calc(7 * var(--u)); bottom: calc(100% + 2px); width: calc(25 * var(--u)); height: calc(12 * var(--u)); pointer-events: none;
+  background: linear-gradient(var(--ink), var(--ink)) 22% 42% / 62% 1.5px no-repeat, linear-gradient(var(--ink), var(--ink)) 18% 82% / 44% 1.5px no-repeat, var(--paper);
+  clip-path: polygon(4% 12%, 96% 0, 100% 100%, 0 100%); transform: rotate(-3deg); transform-origin: 0 100%;
+}
 .tile-extra { display: flex; flex-direction: column; gap: 3px; }
 .tile-extra-piece { display: inline-flex; align-items: center; gap: 6px; }
 .tile-extra-start { display: block; padding-left: 10px; border-left: 2px solid currentColor; }

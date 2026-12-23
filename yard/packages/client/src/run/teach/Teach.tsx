@@ -7,6 +7,7 @@ import type { CardUid } from "@yard/core";
 import { RECORD_NOTICE } from "@yard/protocol";
 import type { SymbolName } from "../../shared/theme/symbols.ts";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
+import { closedAt } from "../../shared/layout/closed.ts";
 import type { Rect } from "../../shared/layout/screens.ts";
 import { Sym } from "../../shared/ui/Sym.tsx";
 import type { EncounterModel } from "../../encounter/model.ts";
@@ -39,9 +40,20 @@ function Leader(props: { readonly from: { readonly x: number; readonly y: number
 /** The widest the words are, at u = 1. */
 const PANEL_W = 380;
 
-/** Where the words stand, the same in every position: in the stage's open middle, off Augie's side of it, under the case band. */
-function panelRect(m: EncounterModel): Rect {
+/**
+ * Where the words stand, the same in every position: in the stage's open middle, off Augie's side of it, under the case
+ * band. Once the case has closed its file lies across the middle with the stamp on it, and they stand under both.
+ * Regression (a new player, 2026-12-23): the last words of four positions of six lay under them and could not be read.
+ */
+export function panelRect(m: Pick<EncounterModel, "layout">, closed: boolean): Rect {
   const l = m.layout;
+  if (closed) {
+    const { file, stamp } = closedAt(l.backdrop);
+    const y = file.y + file.h + stamp.letters * 0.2;
+    const w = l.phone === true ? l.backdrop.w * 0.5 : PANEL_W * l.u;
+    // On a desk off the middle, where a foe who is left stands.
+    return { x: stamp.x - (l.phone === true ? w / 2 : w), y, w, h: l.bottom.y + l.bottom.h - y - 8 };
+  }
   if (l.phone === true) {
     // The room between Augie and the first of the foes, under the band and the sign at the door.
     const y = l.caseBand.y + l.caseBand.h + 4;
@@ -84,7 +96,7 @@ export function EncounterTeach(props: { readonly m: EncounterModel }) {
   if (said === null) return null;
   const { m } = props;
   const { lesson, right } = said;
-  const r = panelRect(m);
+  const r = panelRect(m, over && snap.obs?.screen.view !== "encounter");
   const frame = { x: 0, y: 0, w: m.layout.backdrop.w, h: m.layout.bottom.y + m.layout.bottom.h };
   const marks = guideMarks(snap);
   const cardUid = marks?.card ?? marks?.spend[0] ?? null;

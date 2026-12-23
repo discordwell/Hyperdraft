@@ -21,7 +21,7 @@ export const cuffed: Fight = {
   case: {
     id: CASE, name: "Cuffed to the Witness", act: 1, tier: "normal", street: false,
     grows: GROWS,
-    mech: says("You're cuffed. Play a card, and the card on its right is spent with it. You can't spend any other way.", "Each card spends the next one", { rule: { id: "cuffed", until: KEY } }),
+    mech: says("You're cuffed. Play a card, and the card on its right is spent with it. You can't spend any other way.", "", { rule: { id: "cuffed", until: KEY } }),
     place: { plate: "bg/case/cuffed_to_the_witness", mirror: false, ways: [] },
     opening: null,
     people: [{ who: SID, at: 0.1 }],
