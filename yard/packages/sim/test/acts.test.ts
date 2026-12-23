@@ -2,11 +2,12 @@
 // engine's events in fights written by hand.
 
 import { describe, expect, it } from "vitest";
-import type { Action, CardId, Game, GameState, Sim } from "@yard/core";
-import { cardId, caseId, cloneState, createLog, legalActions, newRun, observe, relicId, seed, startEncounter, step } from "@yard/core";
+import type { Action, CardId, CardUid, Game, GameState, Mechanic, Sim } from "@yard/core";
+import { cardId, caseId, cloneState, createLog, dealHit, emitMech, legalActions, newRun, observe, relicId, seed, startEncounter, step } from "@yard/core";
 import type { Did, TurnRow } from "../src/acts.ts";
 import { ActsRecord } from "../src/acts.ts";
 import { THINGS, actsGame } from "./acts-game.ts";
+import { cairn, fixture } from "./contract/fixture.ts";
 
 const TURNS = 4;
 
@@ -86,5 +87,51 @@ describe("a turn's own numbers", () => {
     const rows = fight(strong(game), { cards: ["a_ball", "a_plank"], play: "a_ball", at: "a_row" });
     expect(rows.map((r) => [r.foes.meant, r.foes.did, r.foes.denied.dead, r.foes.now])).toEqual([[3, 2, 1, 1], [3, 1, 2, 1], [3, 0, 3, 1]]);
     expect(of(rows, "card:a_ball")).toEqual([{ dead: 1 }, { dead: 2 }, { dead: 3 }]);
+  });
+});
+
+describe("a game that lays its cards at the turn's end, its module working through them", () => {
+  // The cairn's stones are gone once worked. Here the one that `stands` strikes again at every turn's end after its own.
+  const stands: { uid?: CardUid } = {};
+  const again: Mechanic = {
+    ...cairn,
+    hooks: {
+      ...cairn.hooks,
+      turnEnd: (es, s, end) => {
+        cairn.hooks.turnEnd!(es, s, end);
+        const front = es.enc.enemies[0];
+        if (stands.uid === undefined || front === undefined) return;
+        emitMech(es, "cairn", "struck", 1, undefined, { card: stands.uid, block: 0, foe: front.uid });
+        dealHit(es, { src: "card", card: stands.uid, attack: true }, { unit: "player" }, { unit: "enemy", uid: front.uid }, 1, true);
+      },
+    },
+  };
+  const game: Game = { ...fixture, rules: { ...fixture.rules, mechanics: { ...fixture.rules.mechanics, defining: again } } };
+
+  it("each card laid is an act, the harm it does is its own, and one that stands goes on by itself", () => {
+    const before = newRun(game, { seed: seed(5), difficulty: "regular" });
+    const begin = (sim: Sim): void => startEncounter(sim, { caseId: caseId("scaffold_first"), soured: false, street: null });
+    const record = new ActsRecord(game);
+    record.opens(before, begin);
+    let state = cloneState(before);
+    begin({ game, state, log: createLog(false) });
+    const turn = (n: number): CardUid[] => {
+      if (state.screen.screen !== "encounter") throw new Error("the fight is over");
+      const strikes = state.screen.enc.piles.hand.map((h) => h.uid).filter((uid) => state.run.deck[uid]!.card.includes("strike")).slice(0, n);
+      const action: Action = { t: "endTurn", payload: strikes.join(",") };
+      record.step(state, observe(game, state), action);
+      const next = step(game, state, action, { events: false });
+      if (!next.ok) throw new Error("refused");
+      state = next.state;
+      return strikes;
+    };
+    const [first] = turn(1);
+    stands.uid = first!;
+    turn(0);
+    const [one, two] = record.finish().turns;
+    const strike = `card:${state.run.deck[first!]!.card}`;
+    expect(one).toMatchObject({ done: 1, self: 0 });
+    expect(one!.by).toBeUndefined();
+    expect(two).toMatchObject({ done: 0, self: 1, by: { [strike]: { self: 1 } } });
   });
 });
