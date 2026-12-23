@@ -1,4 +1,5 @@
-// How single fights go: every group against a deck, by players that need no eyes. `node games/put-it-down/players/fights.ts [deals] [deck]`.
+// How single fights go: every group against a deck, by players that need no eyes. `node games/put-it-down/players/fights.ts [deals] [deck|all] [players] [groups]`,
+// the last two with commas: `12 all near party,lift`.
 // `ahead` weighs whole turns by the door's value, and the best few of them a turn further with cards dealt again. The lazy ones have a plan.
 
 import { type Fight, ENDS, clone, over, slope } from "../fight/beam.ts";
@@ -8,7 +9,7 @@ import { book } from "../content/index.ts";
 import type { CardInDeck, FightAct } from "../../../packages/run/src/index.ts";
 
 type Line = { readonly keys: readonly FightAct[]; readonly f: Fight; readonly worth: number };
-const sig = (f: Fight): string => JSON.stringify([f.h, f.arms, f.hold, f.shut, f.stay, f.hand, f.who.map((w) => [w.uid, w.place, w.side, w.want, w.loose])]);
+const sig = (f: Fight): string => JSON.stringify([f.h, f.reach, f.arms, f.hold, f.shut, f.stay, f.just, f.owe, f.prop, f.laid, f.hand, f.who.map((w) => [w.uid, w.place, w.side, w.want, w.loose, w.slid, w.plays, w.plan])]);
 
 /** The turns worth most from here, the best first: a search that keeps the `wide` best at each length. */
 export function turns(f: Fight, wide: number, long = 6, worth = (g: Fight): number => (over(g) === "won" ? 1000 - g.turn : door.value(g))): readonly Line[] {
@@ -54,11 +55,14 @@ const wild: Player = (f) => turns(f, 4, 5, (g) => (g.down !== null ? -1000 : -g.
 const oneway: Player = (f) => turns(f, 4, 5, (g) => (g.down !== null ? -1000 : door.value(g) - (slope(g) < 2 ? 40 : 0)))[0]!.keys;
 export const PLAYERS: Readonly<Record<string, Player>> = { level, wild, oneway, near: near(), ahead: ahead() };
 
+/** The first ten, and with six keys of each way to win. */
 export const DECKS: Readonly<Record<string, readonly string[]>> = {
   plain: book.starter,
-  rock: [...book.starter.filter((c, i, a) => c !== "brace" || a.indexOf(c) === i), "seesaw", "wax", "backswing", "bump", "shoulder"],
-  crates: [...book.starter, "toolbox", "upstairs", "slam", "straps", "toolbox"],
-  music: [...book.starter.filter((c) => c !== "foot"), "play", "level", "tune", "play", "level"],
+  rock: [...book.starter, "andup", "overto", "shoulder", "geton", "geton", "andup"],
+  crates: [...book.starter, "toolbox", "toolbox", "upstairs", "upstairs", "aside", "geton"],
+  music: [...book.starter, "middle", "play", "play", "quiet", "three", "geton"],
+  one: [...book.starter, "lend", "lend", "toolbox", "overto", "three", "geton"],
+  low: [...book.starter, "drop", "drop", "ease", "ease", "three", "play"],
 };
 export function fight(group: string, deck: readonly string[], who: Player, seed: number, health = book.numbers.health, hard = 1, rules: Record<string, number> = {}): { readonly won: boolean; readonly left: number; readonly turns: number; readonly trail: readonly string[] } {
   const cards: CardInDeck[] = deck.map((id, i) => ({ uid: `c${i}`, id, level: 0 }));
@@ -76,11 +80,13 @@ export function fight(group: string, deck: readonly string[], who: Player, seed:
 
 if (process.argv[1]?.endsWith("fights.ts")) {
   const deals = Number(process.argv[2] ?? 10);
-  const decks = process.argv[3] === undefined ? Object.keys(DECKS) : [process.argv[3]];
+  const named = (at: number, all: readonly string[]): readonly string[] => ((said) => (said === undefined || said === "all" ? all : said.split(",")))(process.argv[at]);
+  const decks = named(3, Object.keys(DECKS)), players = named(4, Object.keys(PLAYERS)), groups = named(5, Object.keys(GROUPS));
   for (const deck of decks) {
     console.log(`\n${deck}`);
-    for (const group of Object.keys(GROUPS)) {
-      const cells = Object.entries(PLAYERS).map(([name, who]) => {
+    for (const group of groups) {
+      const cells = players.map((name) => {
+        const who = PLAYERS[name]!;
         const all = Array.from({ length: name === "ahead" ? Math.ceil(deals / 2) : deals }, (_, i) => fight(group, DECKS[deck]!, who, i + 1));
         const won = all.filter((x) => x.won);
         const mean = (g: (x: (typeof all)[number]) => number): string => (won.length === 0 ? "-" : (won.reduce((n, x) => n + g(x), 0) / won.length).toFixed(1));

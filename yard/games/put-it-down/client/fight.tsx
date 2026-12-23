@@ -12,9 +12,9 @@ import type { HandCard } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
-import { Board, placesOf, playOf, tried } from "../fight/board.tsx";
+import { Board, endsOf, placesOf, playOf, tried } from "../fight/board.tsx";
 import { over, people } from "../fight/beam.ts";
-import { cardOf, costOf } from "../fight/door.ts";
+import { cardOf, costNow, whyNot } from "../fight/door.ts";
 import { CARDS } from "../fight/cards.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { FIGHT } from "./engine.ts";
@@ -72,13 +72,15 @@ export function FightPage(props: Props) {
   const top = h - HAND.h - 36;
   const board: Rect = { x: 16, y: BAR_H + 12, w: w - 32, h: top - BAR_H - 24 };
   const plays = now ? [...m.legal].flatMap((k) => ((play) => (play === null ? [] : [{ ...play, key: key(k) }]))(playOf(k.slice(FIGHT.length)))) : [];
-  const short = (cost: readonly [number, number] | null): string => (cost === null ? "It can't be played." : cost[0] > f.arms[0] ? `He has ${f.arms[0]} strength left, and it costs him ${cost[0]}.` : cost[1] > f.arms[1] ? `She has ${f.arms[1]} strength left, and it costs her ${cost[1]}.` : "Nobody stands on it.");
   const cards = [...f.hand].sort((a, b) => pitch(cardOf(f, a).id) - pitch(cardOf(f, b).id)).map((uid): HandCard => {
     const { id, level } = cardOf(f, uid);
-    const face = faceOf(id, level, uidOf(uid));
+    // A key that came back in this turn costs more, and shows it.
+    const cost = costNow(f, uid);
+    const face = { ...faceOf(id, level, uidOf(uid)), cost: cost === null ? null : cost[0] + cost[1] };
     const ways = plays.filter((x) => x.uid === uid);
-    return { uid: face.uid, face, ways, waits: !now, why: ways.length > 0 || !now ? undefined : short(costOf(id, level)) };
+    return { uid: face.uid, face, ways, waits: !now, why: ways.length > 0 || !now ? undefined : (whyNot(f, uid) ?? "It can't be played.") };
   });
+  const lost = then !== null && then.end.down !== null;
   const has = f.reach[0] + f.reach[1];
   const left = then === null ? has : then.end.down !== null ? 0 : then.end.reach[0] + then.end.reach[1];
   const pile = (glyph: string, n: number, title: string, line: string, drawer: string) => <Counter glyph={glyph} n={String(n)} title={title} line={line} control={drawer} open={() => send({ kind: "drawer", open: drawer })} />;
@@ -94,9 +96,9 @@ export function FightPage(props: Props) {
       </div>
       <div className="row" style={{ position: "absolute", right: 20, bottom: 24, alignItems: "center", gap: 10, flexWrap: "nowrap" }}>
         <UndoButton />
-        <ActionButton actionKey={`${FIGHT}end`} moveOn="end-turn" control="end-turn" style={{ minWidth: 156, minHeight: 72, fontSize: "var(--fs-xl)", display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
+        <ActionButton actionKey={`${FIGHT}end`} moveOn="end-turn" control="end-turn" style={{ ...(lost ? { background: "var(--hot)", color: "var(--paper)" } : {}), minWidth: 156, minHeight: 72, fontSize: "var(--fs-xl)", display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
           <span>END TURN</span>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-lg)", color: left < has ? "var(--focus)" : undefined }}><Glyph name="health" size={18} />{then?.end.down != null ? "IT IS PUT DOWN" : then !== null && people(then.end).length === 0 && !f.lesson ? "ALL GO HOME" : left < has ? `${has} to ${left}` : has}</span>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-lg)", color: left < has && !lost ? "var(--focus)" : undefined }}><Glyph name="health" size={18} />{lost ? "THE RUN IS LOST" : then !== null && people(then.end).length === 0 && !f.lesson ? "ALL GO HOME" : left < has ? `${has} to ${left}` : has}</span>
         </ActionButton>
       </div>
       <Hand
@@ -106,7 +108,7 @@ export function FightPage(props: Props) {
         row={{ x: SIDE, y: top + 18, w: w - 2 * SIDE, h: HAND.h }}
         spots={layHand(cards.length, w - 2 * SIDE, HAND)}
         table={{ rect: board, says: "the landing" }}
-        places={placesOf(f, board)}
+        places={[...placesOf(f, board), ...(plays.some((x) => x.at.startsWith("end-")) ? endsOf(f, board) : [])]}
         draw={({ face }, at, how) => <Key face={face} w={at.w} h={at.h} zone="hand" playable={how.playable} selected={how.up || how.picked} tips />}
         ghost={{ w: 130, h: 175 }}
       />

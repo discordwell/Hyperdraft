@@ -1,26 +1,9 @@
 // The rules of the piano, one landing at a time.
 
 import { describe, expect, test } from "vitest";
-import type { FightAct } from "../../../packages/run/src/index.ts";
 import { book } from "../content/index.ts";
-import { type End, type Fight, add, people, plan } from "../fight/beam.ts";
 import { door } from "../fight/door.ts";
-
-type One = readonly [id: string, place: number, want?: number, side?: End];
-function landing(h: readonly [number, number], who: readonly One[], hand: readonly string[] = [], reach: readonly [number, number] = [8, 8]): Fight {
-  const f = door.start({ seed: 3, act: 1, rank: "fight", group: "lunch", foes: [], deck: hand.map((id, i) => ({ uid: `c${i + 1}`, id, level: 0 })), artifacts: [], health: 16, healthMax: 16, rules: { mends: 0, price: 1, rest: 1, foeHits: 1, ...book.numbers.rules } as never });
-  for (const [id, place, want, side] of who) add(f, id, side ?? 1, want).place = place;
-  f.h = [...h];
-  f.reach = [...reach];
-  plan(f);
-  return f;
-}
-const act = (f: Fight, key: string): Fight => {
-  const a = door.read(f, key) as FightAct;
-  expect(a, key).not.toBeNull();
-  return door.step(f, a).state;
-};
-const wants = (f: Fight): Readonly<Record<string, number>> => Object.fromEntries(people(f).map((w) => [w.id, w.want]));
+import { act, landing, wants } from "./landing.ts";
 
 describe("an end", () => {
   test("goes down for nothing and up for a strength a step", () => {

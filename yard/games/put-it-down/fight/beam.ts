@@ -10,7 +10,7 @@ import { when } from "./times.ts";
 export type End = 0 | 1;
 export const ENDS: readonly End[] = [0, 1];
 export const PLACES = 9;
-const MID = 4;
+export const MID = 4;
 /** As high as an end is ever held. */
 export const TOP = 8;
 /** Where both ends hang when a fight begins, if they still can. */
@@ -39,8 +39,22 @@ export type Body = {
   loose: boolean;
   /** How often it has done what it does. */
   n: number;
+  /** How often he has slid this turn. */
+  slid: number;
+  /** He plays, should this turn end level with him in the middle: so much less everybody else on it wants it. */
+  plays: number;
 };
-export type Stay = "far" | "rock" | "straps" | "round" | "tune";
+/**
+ * What holds for the whole fight. `rock`: cards for each time it tips over. `tune`, `tuneUp`: what a turn that ends level takes, and how much
+ * more each time. `hit`: for each weight of whoever hits one. `high`: a fall counts the height of the end. `near`: the slope that still counts
+ * as level. `worn`: further for every 2 rungs broken; `wornHold`: held more for every 4.
+ */
+export type Stay = "far" | "rock" | "straps" | "round" | "tune" | "tuneUp" | "hit" | "high" | "near" | "worn" | "wornHold";
+/**
+ * What holds for this turn alone. `soft`: a weight nobody holds breaks no rung. `quiet`: if it ends level, nobody on it does anything (2: nor
+ * anybody on the floor). `one`: what holds his end holds hers too. `again`: how much more each further slide of the same one counts.
+ */
+export type Just = "soft" | "quiet" | "one" | "again";
 export type Fight = {
   readonly dice: Dice;
   readonly rules: Rules;
@@ -53,7 +67,13 @@ export type Fight = {
   lean: number;
   /** What holds for the whole fight, and how often. */
   stay: Record<Stay, number>;
+  just: Record<Just, number>;
+  /** How often it was played from the lid. */
   played: number;
+  /** Where both ends hung when this turn began; what each will have less next turn; what a crate under an end holds; whether an end lies on the floor on purpose, until the turn ends. */
+  began: [number, number]; owe: [number, number]; prop: [number, number]; laid: [boolean, boolean];
+  /** How often each key was played this turn. */
+  times: Record<string, number>;
   who: Body[];
   next: number;
   draw: string[]; hand: string[]; gone: string[];
@@ -68,18 +88,19 @@ export type Ev =
   /** `chain`: how many slid before him in this step. `dir`: to him (-1) or to her. */
   | { readonly t: "slide"; readonly uid: string; readonly far: number; readonly dir: -1 | 1; readonly chain: number; readonly off?: End; readonly hit?: string; readonly lost: Readonly<Record<string, number>> }
   /** `far`: how many places he went, and for one who pulls whether he had to go round to the other end. */
-  | { readonly t: "act"; readonly uid: string; readonly does: Plan["do"]; readonly far: number }
+  | { readonly t: "act"; readonly uid: string; readonly does: Plan["do"]; readonly far: number; /** A key of ours has him do it, before the turn ends. */ readonly now?: true }
   | { readonly t: "tell"; readonly lost: Readonly<Record<string, number>>; readonly music?: true }
   /** `last`: with them the floor is won. */
   | { readonly t: "go"; readonly uids: readonly string[]; readonly last?: true }
   | { readonly t: "weigh"; readonly heavy: readonly [number, number]; readonly held: readonly [number, number]; readonly short: readonly [number, number] }
-  | { readonly t: "stay" | "shut" | "loose" | "draw" };
+  /** `crack`: a rung is broken by hand. */
+  | { readonly t: "stay" | "crack" };
 /** A moment of a step, for the board to show: the fight then, what just happened, how long it stands, and how many moments of the step came before it. */
 export type Shown = { readonly fight: Fight; readonly ev: Ev | null; readonly ms: number; readonly nth?: number };
 export type Log = Shown[] | null;
 
 export function clone(f: Fight): Fight {
-  return { ...f, h: [...f.h], reach: [...f.reach], floor: [...f.floor], arms: [...f.arms], hold: [...f.hold], shut: [...f.shut], stay: { ...f.stay }, who: f.who.map((w) => ({ ...w })), draw: [...f.draw], hand: [...f.hand], gone: [...f.gone] };
+  return { ...f, h: [...f.h], reach: [...f.reach], floor: [...f.floor], arms: [...f.arms], hold: [...f.hold], shut: [...f.shut], stay: { ...f.stay }, just: { ...f.just }, began: [...f.began], owe: [...f.owe], prop: [...f.prop], laid: [...f.laid], times: { ...f.times }, who: f.who.map((w) => ({ ...w })), draw: [...f.draw], hand: [...f.hand], gone: [...f.gone] };
 }
 const say = (f: Fight, log: Log, ev: Ev): void => void log?.push({ fight: clone(f), ev, ms: when(ev).ms, nth: log.length });
 
@@ -91,6 +112,12 @@ const at = (f: Fight, p: number): Body | undefined => f.who.find((w) => w.place 
 export const other = (e: End): End => (e === 0 ? 1 : 0);
 /** Above 0 it slopes down to him, under 0 down to her. */
 export const slope = (f: Fight): number => f.h[1] - f.h[0];
+/** It hangs level, or near enough to it. */
+export const isLevel = (f: Fight): boolean => Math.abs(slope(f)) <= f.stay.near;
+/** The rungs that are gone from both ladders. */
+export const broken = (f: Fight): number => 2 * TOP - f.reach[0] - f.reach[1];
+/** Whom keys can move about: the lift is nobody, and neither is a crate. */
+export const isSomebody = (w: Pick<Body, "id">): boolean => !isThing(w) && kindOf(w).way !== "lift";
 export const halfOf = (place: number): End | null => (place < MID ? 0 : place > MID ? 1 : null);
 /** What the piano itself weighs on an end now: with what stands on its lid for good, and more as arms tire. */
 export const own = (f: Fight, e: End): number => OWN + (f.rules[e === 0 ? "lidHis" : "lidHers"] ?? 0) + Math.floor((f.turn - 1) / TIRE);
@@ -106,7 +133,7 @@ function free(f: Fight, end: End): number {
   return -1;
 }
 export function add(f: Fight, id: string, side: End, want = KINDS[id]!.want): Body {
-  const w: Body = { uid: `w${f.next++}`, id, place: -1, side, weight: KINDS[id]!.weight, want, max: want, plan: null, loose: false, n: 0 };
+  const w: Body = { uid: `w${f.next++}`, id, place: -1, side, weight: KINDS[id]!.weight, want, max: want, plan: null, loose: false, n: 0, slid: 0, plays: 0 };
   f.who.push(w);
   return w;
 }
@@ -140,28 +167,32 @@ export function go(f: Fight, w: Body, dir: -1 | 1, most: number, loose: Set<stri
   const end: End = dir < 0 ? 0 : 1;
   const lost: Record<string, number> = {};
   let far = 0;
-  const count = (): number => (far === 0 ? 0 : far + f.stay.far);
-  const slid = (more: { off?: End; hit?: string } = {}): void => say(f, log, { t: "slide", uid: w.uid, far, dir, chain: log?.filter((m) => m.ev?.t === "slide").length ?? 0, lost, ...more });
+  const further = f.stay.far + f.stay.worn * Math.floor(broken(f) / 2);
+  const count = (): number => (far === 0 ? 0 : far + further);
+  /** For him alone: more, where he has slid before. */
+  const his = (): number => (far === 0 ? 0 : f.just.again * w.slid);
+  const slid = (more: { off?: End; hit?: string } = {}): void => (far > 0 && w.slid++, say(f, log, { t: "slide", uid: w.uid, far, dir, chain: log?.filter((m) => m.ev?.t === "slide").length ?? 0, lost, ...more }));
   while (far < most) {
     const p = w.place + dir;
     if (p < 0 || p >= PLACES) {
       if (f.shut[end]) {
-        lose(w, count(), lost);
+        lose(w, count() + his(), lost);
         return slid();
       }
       far++;
       w.place = -1;
       w.side = end;
+      const fell = count() + f.stay.high * f.h[end], hard = f.stay.hit * w.weight;
       w.weight = kindOf(w).weight;
       for (const x of f.who) if (x !== w && x.side === end && x.place < 0) {
-        lose(x, count(), lost);
+        lose(x, fell + hard, lost);
         if (kindOf(x).chief && f.floor[end] > 0) f.floor[end] = Math.max(0, f.floor[end] - w.weight);
       }
       if (isThing(w)) {
         f.who = f.who.filter((x) => x !== w);
         if (f.stay.round > 0) add(f, w.id, other(end)).plan = { do: "on", end: other(end) };
       } else {
-        lose(w, count(), lost);
+        lose(w, fell + his(), lost);
         w.plan = { do: "on", end };
       }
       return slid({ off: end });
@@ -169,8 +200,8 @@ export function go(f: Fight, w: Body, dir: -1 | 1, most: number, loose: Set<stri
     const b = at(f, p);
     if (b !== undefined) {
       if (far === 0) return;
-      lose(b, count(), lost);
-      lose(w, count(), lost);
+      lose(b, count() + f.stay.hit * w.weight, lost);
+      lose(w, count() + his(), lost);
       loose.add(b.uid);
       return slid({ hit: b.uid });
     }
@@ -200,18 +231,79 @@ export function slide(f: Fight, log: Log, loose = new Set<string>()): void {
   }
 }
 
-/** Both ends to where they are told, as far as floor and reach let them, and all that comes of it. */
-export function tip(f: Fight, to: readonly [number, number], log: Log): number {
+/** Both ends to where they are told, as far as floor and reach let them, and all that comes of it: how many cards it draws, and whether it tipped over. */
+export function tip(f: Fight, to: readonly [number, number], log: Log): { readonly draws: number; readonly over: boolean } {
   const before = Math.sign(slope(f));
   const from: [number, number] = [...f.h];
-  for (const e of ENDS) f.h[e] = Math.max(f.floor[e] + 1, Math.min(f.reach[e], to[e]));
+  for (const e of ENDS) {
+    const lies = f.laid[e] && to[e] <= f.floor[e];
+    f.h[e] = lies ? f.floor[e] : Math.max(f.floor[e] + 1, Math.min(f.reach[e], to[e]));
+    f.laid[e] = lies;
+    if (f.h[e] !== from[e]) f.prop[e] = 0;
+  }
   say(f, log, { t: "tip", from, to: [...f.h] });
   const now = Math.sign(slope(f));
   const over = now !== 0 && f.lean !== 0 && now !== f.lean;
   if (now !== 0) f.lean = now;
   if (now !== 0 || before !== 0) slide(f, log);
   leave(f, log);
-  return over ? f.stay.rock : 0;
+  return { over, draws: over ? f.stay.rock : 0 };
+}
+
+// ---------------------------------------------------------------------------
+// What keys do to people and to what stands on it.
+
+/** Everybody on the floor gets on where he stands, from left to right, and what he meant to do is spent. How many did. */
+export function mount(f: Fight, log: Log): number {
+  const row = (e: End): Body[] => f.who.filter((w) => w.place < 0 && w.side === e && kindOf(w).way !== "lift");
+  let n = 0;
+  for (const w of [...row(0).reverse(), ...row(1)]) {
+    const p = free(f, w.side);
+    if (p < 0) break;
+    w.place = p;
+    w.plan = null;
+    if (isSomebody(w)) n++;
+    say(f, log, { t: "act", uid: w.uid, does: "on", far: 0, now: true });
+  }
+  slide(f, log);
+  leave(f, log);
+  return n;
+}
+/** One goes to the middle, which is no slide. */
+export function middle(f: Fight, w: Body, plays: number, log: Log): void {
+  const from = w.place;
+  w.place = MID;
+  w.plan = null;
+  w.plays += plays;
+  say(f, log, { t: "act", uid: w.uid, does: from < 0 ? "on" : "walk", far: from < 0 ? 0 : Math.abs(from - MID), now: true });
+  slide(f, log);
+  leave(f, log);
+}
+/** Whoever is on the floor does nothing this turn. `walk`: he goes to the end that hangs lower. */
+export function still(f: Fight, walk: boolean, log: Log): void {
+  const k = slope(f);
+  for (const w of f.who) if (isSomebody(w) && w.place < 0) {
+    w.plan = null;
+    if (walk && k !== 0) w.side = k > 0 ? 0 : 1;
+  }
+  say(f, log, { t: "stay" });
+}
+/** The crate nearest an end. */
+export const crateAt = (f: Fight, end: End): Body | undefined => onIt(f).filter(isThing).sort((a, b) => (end === 0 ? a.place - b.place : b.place - a.place))[0];
+/** It goes under that end and holds `n` there, until the end moves. */
+export function prop(f: Fight, end: End, n: number, log: Log): void {
+  const c = crateAt(f, end);
+  if (c === undefined) return;
+  f.who = f.who.filter((w) => w !== c);
+  f.prop[end] = n;
+  say(f, log, { t: "stay" });
+  slide(f, log);
+  leave(f, log);
+}
+/** The top rung of a ladder breaks. An end that hung there comes down with it. */
+export function crack(f: Fight, end: End, log: Log): void {
+  f.reach[end]--;
+  say(f, log, { t: "crack" });
 }
 
 // ---------------------------------------------------------------------------
@@ -223,7 +315,10 @@ export function plan(f: Fight): void {
   const low: End | null = k > 0 ? 0 : k < 0 ? 1 : null;
   for (const w of f.who) {
     const { way, grip } = kindOf(w);
-    if (isThing(w)) continue;
+    if (isThing(w)) {
+      w.plan = w.place < 0 ? { do: "on", end: w.side } : null;
+      continue;
+    }
     w.n++;
     if (way === "put") w.plan = { do: "put", end: w.side };
     else if (way === "tug" && w.place < 0 && people(f).length > 1) w.plan = { do: "tug", end: low ?? w.side };
@@ -289,11 +384,14 @@ export function loadOf(f: Fight): [number, number] {
   }
   return load;
 }
-export const heldBy = (f: Fight, e: End): number => f.arms[e] + f.hold[e] + f.stay.straps;
+const heldAt = (f: Fight, e: End): number => f.arms[e] + f.hold[e] + f.stay.straps + f.prop[e] + f.stay.wornHold * Math.floor(broken(f) / 4);
+/** What there is to hold an end. */
+export const heldBy = (f: Fight, e: End): number => heldAt(f, e) + (e === 1 && f.just.one > 0 ? heldAt(f, 0) : 0);
 
 /** The end of a turn: they do what they showed; whatever nobody holds sinks its end, and that far it is not lifted again; then what cannot hold on slides. */
 export function turnOver(f: Fight, log: Log): void {
   const load: [number, number] = [0, 0];
+  if (f.just.quiet > 0 && isLevel(f)) for (const w of f.who) if (isSomebody(w) && (w.place >= 0 || f.just.quiet > 1)) w.plan = null;
   for (const w of [...f.who]) if (f.who.includes(w)) act(f, w, load, log);
   const stands = loadOf(f);
   const heavy: [number, number] = [stands[0] + load[0], stands[1] + load[1]];
@@ -302,21 +400,29 @@ export function turnOver(f: Fight, log: Log): void {
   const from: [number, number] = [...f.h];
   for (const e of ENDS) {
     short[e] = Math.max(0, heavy[e] - held[e]);
-    f.reach[e] = Math.max(0, f.reach[e] - short[e]);
+    if (f.just.soft === 0) f.reach[e] = Math.max(0, f.reach[e] - short[e]);
     f.h[e] = Math.max(f.floor[e], Math.min(f.h[e] - short[e], f.reach[e]));
+    if (f.h[e] !== from[e]) f.prop[e] = 0;
   }
-  say(f, log, { t: "weigh", heavy, held, short });
   const down = ENDS.find((e) => f.h[e] <= f.floor[e]);
+  // Where no rung breaks the end only comes down, as if a hand had let it.
+  const soft = f.just.soft > 0 && (short[0] > 0 || short[1] > 0);
+  if (soft) {
+    say({ ...f, h: from }, log, { t: "weigh", heavy, held, short: [0, 0] });
+    if (down === undefined) say(f, log, { t: "tip", from, to: [...f.h] });
+  } else say(f, log, { t: "weigh", heavy, held, short });
   if (down !== undefined) {
     f.down = down;
     return say(f, log, { t: "tip", from, to: [...f.h], sink: true });
   }
   slide(f, log);
   leave(f, log);
-  if (f.stay.tune > 0 && slope(f) === 0) {
-    tell(f, onIt(f), f.stay.tune + f.played, log, true);
+  if (!isLevel(f)) return;
+  if (f.stay.tune > 0) {
+    tell(f, onIt(f), f.stay.tune + f.stay.tuneUp * f.played, log, true);
     f.played++;
   }
+  for (const w of onIt(f)) if (w.plays > 0 && w.place === MID) tell(f, onIt(f).filter((x) => x !== w), w.plays, log, true);
 }
 
 export function tell(f: Fight, who: readonly Body[], n: number, log: Log, music = false): void {

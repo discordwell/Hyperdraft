@@ -56,8 +56,12 @@ function empty(key: string): Drawn {
   return shape(`<path d="M8 8H92V92H8Z" fill="none" stroke="${INK.dust}" stroke-width="4" stroke-dasharray="10 8"/>`);
 }
 
-const GROUNDS: Readonly<Record<string, string>> = { starter: INK.band2, rock: INK.tile, crates: INK.ochre, music: INK.leaf, any: INK.slab, curse: INK.plum };
-const DRAWN_BY: Readonly<Record<string, string>> = { up: "up", down: "down", swap: "swap", level: "level", hold: "hold", arms: "arms", shove: "push", startle: "startle", shut: "shut", crate: "crate", tell: "word", tellAll: "word", slam: "down", play: "note", far: "push", rock: "swap", straps: "hold", round: "crate", tune: "note", draw: "draw" };
+const GROUNDS: Readonly<Record<string, string>> = { starter: INK.band2, rock: INK.tile, crates: INK.ochre, music: INK.leaf, one: INK.band, low: INK.rust, curse: INK.plum };
+const DRAWN_BY: Readonly<Record<string, string>> = {
+  up: "up", both: "bothUp", trade: "trade", swap: "swap", back: "back", drop: "drop", lay: "lay", counter: "counter", hold: "hold", arms: "arms", burst: "burst", crack: "crack", lend: "lend", prop: "prop", crate: "crate", shove: "push",
+  startle: "startle", shake: "shake", shut: "shut", mount: "mount", middle: "middle", still: "still", play: "note", quiet: "quiet", soft: "soft", one: "one", again: "again", far: "far", hit: "hitBy", high: "high", rock: "rock", straps: "straps",
+  round: "round", near: "near", worn: "worn", tune: "notes", draw: "draw",
+};
 /** A card's: the first thing it does, on the ground of its build. */
 function card(id: string): Drawn {
   const c = CARDS[id];

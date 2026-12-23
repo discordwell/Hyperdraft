@@ -195,7 +195,7 @@ const HER = 1.22;
 /** The card a step begins with: it was in the hand, and is not any more. */
 function playedIn(shown: Shown, before: ObsOf<Shape> | null): SoundAsk[] {
   const page = before?.page;
-  if ((shown.nth ?? 0) > 0 || page === undefined || !("at" in page) || page.at !== "fight" || shown.ev?.t === "act" || shown.ev?.t === "weigh") return [];
+  if ((shown.nth ?? 0) > 0 || page === undefined || !("at" in page) || page.at !== "fight" || (shown.ev?.t === "act" && shown.ev.now !== true) || shown.ev?.t === "weigh") return [];
   const was = page.fight as Fight;
   const uid = was.hand.find((c) => !shown.fight.hand.includes(c)), card = was.cards.find((c) => c.uid === uid);
   return card === undefined ? [] : [noteOf(card.id, card.level)];
@@ -243,6 +243,7 @@ function heardIn(ev: Ev, shown: Shown): SoundAsk[] {
       break;
     case "go": return ev.last === true ? [{ sound: "goes.last", after: 260 }, ...steps(9, 900, 115, 0, 1.6)] : ev.uids.flatMap((_, i): SoundAsk[] => [{ sound: "goes", after: i * GO_EACH, rate: semis(2 * i) }, ...steps(7, wind + 330 + i * GO_EACH, 118, -2, 2)]);
     case "tell": return ev.music === true ? [-9, -5, -2].map((n, i): SoundAsk => ({ sound: "note.3", after: 40 + i * 90, rate: semis(n), gain: -3 })) : [{ sound: "word", after: at - 40 }];
+    case "crack": return [{ sound: "snaps", after: at }];
     // Only a crate put on says how it came to this (beam.ts `put`); a card that changes nothing one can see is heard by its note.
     case "stay": return shown.nth === undefined ? [] : [{ sound: "crate.on", after: at }];
   }
@@ -265,7 +266,7 @@ export function cueOf(e: PageEvent, before: ObsOf<Shape> | null, level: MotionLe
   if (e.e !== "moment") return [];
   const { shown } = e, { ev } = shown;
   if (ev === null) return [];
-  const pedal: SoundAsk[] = (shown.nth ?? 0) === 0 && (ev.t === "act" || ev.t === "weigh") ? [{ sound: "pedal" }] : [];
+  const pedal: SoundAsk[] = (shown.nth ?? 0) === 0 && ((ev.t === "act" && ev.now !== true) || ev.t === "weigh") ? [{ sound: "pedal" }] : [];
   const asks = [...playedIn(shown, before), ...pedal, ...heardIn(ev, shown)];
   if (level !== "off") return [{ beat: "hold", ms: shown.ms }, ...said(asks)];
   const once = asks.filter((a, i) => asks.findIndex((b) => b.sound === a.sound) === i).map(({ after: _, ...a }) => a);

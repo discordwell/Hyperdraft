@@ -30,10 +30,12 @@ export const VERBS = {
 
 export const NAMES: Readonly<Record<string, string>> = {
   heave: "Heave", brace: "Brace", shove: "Shove", hoist: "Hoist", startle: "Boo", foot: "Foot Against It",
-  seesaw: "Seesaw", backswing: "Backswing", toss: "Hup", shoulder: "Shoulder In", wax: "Floor Wax", rock: "To and Fro", bump: "Hip Bump",
-  toolbox: "Toolbox", upstairs: "For Upstairs", slam: "Set It Down Hard", round: "Round Again", straps: "Double Straps",
-  play: "Play Something", level: "Spirit Level", tune: "Tuned", encore: "Encore",
-  word: "A Quiet Word", breath: "Catch Your Breath", grip: "New Grip", three: "On Three", meeting: "Hear Me Out", second: "Second Wind", stuck: "Stuck Key",
+  andup: "And Up", overto: "Over to You", shoulder: "Shoulder In", geton: "Get On Then", toolbox: "Toolbox", upstairs: "That Goes Up Too", aside: "Stand Back",
+  middle: "In the Middle", play: "Play Something", quiet: "Quiet Now", three: "On Three", drop: "Let It Drop", ease: "Ease It Down", lend: "Give Me a Hand",
+  seesaw: "Seesaw", wax: "Floor Wax", again: "And Again", shake: "Give It a Shake", counter: "Counterweight", through: "Coming Through", prop: "Crate Under It", straps: "Double Straps",
+  gotit: "I've Got It", tune: "Keep Playing", aswere: "As We Were", allgot: "All You've Got", myback: "Never Mind My Back",
+  longway: "Long Way Down", rock: "To and Fro", round: "Round Again", near: "Near Enough", second: "Just for a Second", worn: "Already Scratched",
+  grip: "New Grip", stuck: "Stuck Key",
   oil: "Oil Tin", cage: "Birdcage", rice: "Sack of Rice", webbing: "Spare Webbing", gloves: "Rubber Gloves", watch: "A Lent Watch",
   door: "The Narrow Door", tuner: "The Blind Tuner", soup: "Soup for Two",
 };
@@ -56,7 +58,7 @@ export const PICKS = {
   copy: { ask: "Which one do you want two of?", gone: "One more like it in your deck.", take: "Copy it" },
 };
 /** How each kind of card is played. */
-export const KINDS = { strike: "Played at one of them.", move: "Played anywhere.", trick: "Played anywhere.", burden: "Takes a place in your hand and can't be played." };
+export const KINDS = { strike: "Played at one of them.", move: "Played at one end of the piano.", trick: "Played anywhere.", burden: "Takes a place in your hand and can't be played." };
 /** Why a rest or a choice can't be taken, by the verb of it that can't be done now. */
 export const SHUT: Readonly<Record<string, string>> = {
   pay: "There is no time for it.", hurt: "You don't have the health for it.", healthMax: "You don't have the health for it.", heal: "You are not hurt.", mend: "You are not hurt.",

@@ -61,6 +61,7 @@ export function when(ev: Ev | null): When {
       break;
     case "go": return ev.last === true ? plain(420, 420, 1900) : plain(160, 160, 620 + GO_EACH * (ev.uids.length - 1));
     case "tell": return ev.music === true ? plain(60, 180, 620) : plain(60, 140, 480);
+    case "crack": return plain(60, 140, 420);
     case "stay": return plain(0, 230, 360);
   }
   return plain(0, 0, 160);
