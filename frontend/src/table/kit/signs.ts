@@ -8,7 +8,8 @@ import type { Box } from './clear';
 
 const BIG = 0.3; // of the window: a box as large as that is only what holds the sign, which is drawn by what is in it
 const EDGE = { finger: 6, mouse: 2 }; // px around it that still are the sign
-const NAMED = 'button, [role=button], [role=switch], [role=img], .t-stat'; // told under a pointer by their name alone; anything else that has only that, under a finger
+const NAMED = 'button, [role=button], [role=switch], [role=img], .t-stat'; // told under a pointer by their name alone
+const SMALL = 9000; // square px: so is what is no larger than a number and its icon; an empty place of the board that has only a name tells it to a finger
 const NO_SIGN = '[data-hand], [role=dialog], [role=radiogroup], h1, h2, h3, .t-board, .t-read *, .t-note *, .t-choice-row, form';
 const HUSHED = 'data-titled'; // a title for as long as the mouse is on it (`hushed`)
 const PANEL = '.t-sheet, .t-choice, .t-read, .t-shade';
@@ -36,6 +37,8 @@ export function boxOf(el: Element, deep = 3): Box | null {
   const inside = deep ? around([...el.children].flatMap((c) => boxOf(c, deep - 1) ?? [])) : null;
   return inside ?? (big && saidOf(el) ? { left, top, width, height } : null);
 }
+/** With what hangs out of it, as the number does under a pile. */
+export const wholeOf = (el: Element): Box | null => around([boxOf(el), ...[...el.children].map((c) => (vast(c) || !shows(c) ? null : boxOf(c, 1)))].filter((b) => b !== null));
 export const within = (b: Box, x: number, y: number, edge = EDGE.mouse): boolean => x >= b.left - edge && x <= b.left + b.width + edge && y >= b.top - edge && y <= b.top + b.height + edge;
 const shows = (el: Element): boolean => el.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) ?? true;
 
@@ -64,13 +67,13 @@ export function signAt(root: Element, x: number, y: number, touch: boolean, isCa
     return !!at && isCard(at.dataset.thing ?? at.dataset.look!) && !(own && at.contains(own));
   };
   if (ofCard(top)) return null;
-  const panel = top.closest(PANEL), button = top.closest('button, a');
-  if (button && !saidOf(button) && speaks(button)) return null;
+  const panel = top.closest(PANEL), button = top.closest('button, a'), itself = !!button && speaks(button);
   let best: { el: HTMLElement; area: number } | null = null;
   for (const el of root.querySelectorAll<HTMLElement>(`[data-say], [title], [${HUSHED}], [aria-label], svg`)) {
-    if (button && !button.contains(el) && !el.contains(button)) continue;
     const said = saidOf(el);
-    if (!said && (!named(el) || el.matches(NO_SIGN) || !(touch || el.matches(NAMED)) || (el.matches('button, a, [role=button]') && speaks(el)))) continue;
+    if (button && !button.contains(el) && !(itself ? el === button.parentElement : el.contains(button))) continue;
+    if (itself && !said) continue; // its word is on it: only what somebody says about it, on it, in it or right round it
+    if (!said && (!named(el) || el.matches(NO_SIGN) || !(touch || el.matches(NAMED) || el.offsetWidth * el.offsetHeight < SMALL) || (el.matches('button, a, [role=button]') && speaks(el)))) continue;
     if (el.closest(PANEL) !== panel || el.closest('.t-read, .t-note') || ofCard(el)) continue;
     const box = boxOf(el);
     if (!box || !(within(box, x, y, touch ? EDGE.finger : EDGE.mouse) || (el !== top && el.contains(top) && !vast(el))) || !shows(el)) continue; // a part of it may hang out of its box
