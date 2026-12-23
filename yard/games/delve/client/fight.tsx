@@ -49,6 +49,7 @@ import type { LeftChip } from "./left.tsx";
 import { LIT_RISE, LeftChips, LitRing, handChips, leftShown, litDelay, orderIn, saidLeft, signChips } from "./left.tsx";
 import { Peekable, nextFace } from "./peek.tsx";
 import { OreFlies } from "./ore-flies.tsx";
+import { usePace } from "./lively.ts";
 import { moving } from "./plate-moves.tsx";
 import { wholeSentence } from "./turn.tsx";
 import { MORE_COMES, MORE_CSS } from "./found.tsx";
@@ -57,8 +58,9 @@ import { ShakesBack, useMoves } from "./refused.tsx";
 import type { CourseTurn, DelveObs, GlyphName, HitPart, Keys, Model, NoiseView, Opening, Outcome, Place, Shape } from "./shape.tsx";
 import { CONTROL, GUARD_LINE, HERO, KEY, VALUE, ZONE, foeFigure, guardKeptLine } from "./shape.tsx";
 import type { Came, Faced, FightLayout, Held, LineItem, Mark, Waiting } from "./table.tsx";
+import { COMES } from "./foe-looks.ts";
 import { HOLDS_CARDS, HeldCards } from "./foe-things.tsx";
-import { AtNotch } from "./waits.tsx";
+import { AtNotch, NotchCalls } from "./waits.tsx";
 import { aheadWords, foesDid, playedGame, EDGE, cellAt, HAND_WIDEST, HAND_WORDS, JUST_IN_LINE, LINE_GAP, PEEK_LINE, VILLAIN, chipHeight, chipNamePx, handFull, movesLine, movesOfKind, movesWith, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foeNameIn, foePlate, bothSides, foeSaid, handSlots, heroPlate, heroSaid, intentOf, letGo, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, reachHeld, reachingMoves, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf } from "./table.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { peekToldBy } from "./hints.tsx";
@@ -761,6 +763,10 @@ function Rim(props: { readonly l: FightLayout; readonly m: Model; readonly noise
 
 /** How long a fight's opening stands over its stage, coming and going, in ms: an act's or a boss's, and a fight's name alone, which every fight opens with. */
 const OPENING_MS = { told: 3200, name: 2000 } as const;
+/** The King's name (2026-12-23, as asked: "It opens, he stands in it, his name, then his words"): from when he comes, ms at Normal, as his staff comes down on the sill, until he is in his place. */
+/** Who steps in for a notch of his bar. */
+const HIS_MAN = "delve_hallminer" as EnemyId;
+const HIS_NAME = { after: COMES.stands, stands: COMES.home - COMES.stands } as const;
 
 /** How long the stage's line stands over the field at most, in ms: a line of up to 12 words, read once (ADDENDUM 10 item 6a). */
 export const STAGE_LINE_MS = 6000;
@@ -842,8 +848,9 @@ export function openingSky(l: FightLayout, o: Pick<Opening, "over" | "title">, f
  * takes no press, stands where no intent, plate or control is (`openingSky`, else `openingRoom`), and goes by itself (T7 r3
  * fixer, 2026-12-09, looker-rules 4, looker-first-timer F10). It is the slab the map's place stands on, let down and drawn up.
  */
-function OpeningCard(props: { readonly opening: Opening; readonly l: FightLayout; readonly line: boolean; readonly sky: ReturnType<typeof openingSky>; /** A phone's free places, the title's first (phone/ground.ts); none on a desk. */ readonly free: readonly Rect[]; /** Who it names, where it waits until that one stands there (foe-looks.ts `HEAVES_UP`). */ readonly names?: FigureId | undefined; readonly onGone?: (() => void) | undefined }) {
+function OpeningCard(props: { readonly opening: Opening; readonly l: FightLayout; readonly line: boolean; readonly sky: ReturnType<typeof openingSky>; /** A phone's free places, the title's first (phone/ground.ts); none on a desk. */ readonly free: readonly Rect[]; /** Who it names, where it waits until that one stands there (foe-looks.ts `HEAVES_UP`). */ readonly names?: FigureId | undefined; /** The King's own, on his way: under him where he stands in his gate, which it covered. */ readonly his?: Rect | undefined; readonly onGone?: (() => void) | undefined }) {
   const [gone, setGone] = useState(false);
+  const pace = usePace();
   const stands = useArrived(props.names ?? HERO) || props.names === undefined;
   const motion = levelOf(useSnap().shell.settings.motion);
   const ref = useRef<HTMLDivElement>(null);
@@ -851,14 +858,15 @@ function OpeningCard(props: { readonly opening: Opening; readonly l: FightLayout
   onGone.current = props.onGone;
   useEffect(() => {
     if (!stands) return;
-    const node = ref.current, ms = props.opening.over === null ? OPENING_MS.name : OPENING_MS.told, moves = 220 / ms;
+    const his = props.his !== undefined && pace > 0;
+    const node = ref.current, ms = his ? HIS_NAME.stands * pace : props.opening.over === null ? OPENING_MS.name : OPENING_MS.told, moves = (220 * (his ? pace : 1)) / ms;
     const up = { opacity: 0, transform: "translateY(-18px)" }, down = { opacity: 1, transform: "none" };
     const over = () => {
       setGone(true);
       onGone.current?.();
     };
     if (motion !== "off" && node !== null && typeof node.animate === "function") {
-      const a = node.animate([{ ...up, easing: "cubic-bezier(.2, .8, .3, 1)" }, { ...down, offset: moves }, { ...down, offset: 1 - moves, easing: "ease-in" }, up], { duration: ms, fill: "both" });
+      const a = node.animate([{ ...up, easing: "cubic-bezier(.2, .8, .3, 1)" }, { ...down, offset: moves }, { ...down, offset: 1 - moves, easing: "ease-in" }, up], { duration: ms, delay: his ? HIS_NAME.after * pace : 0, fill: "both" });
       a.onfinish = over;
       return () => a.cancel();
     }
@@ -868,6 +876,11 @@ function OpeningCard(props: { readonly opening: Opening; readonly l: FightLayout
   // Where it was let down it stays, whatever comes to stand under it meanwhile.
   const { on, b } = useMemo(() => {
     const on = props.free.flatMap((r) => openingOn(r, props.opening) ?? [])[0] ?? null;
+    const { his } = props;
+    if (on === null && his !== undefined) {
+      const b = openingBox(props.l, props.opening);
+      return { on, b: { ...b, x: Math.round(his.x + (his.w - b.w) / 2), y: his.y + his.h - b.h } };
+    }
     return { on, b: on ?? props.sky ?? openingBox(props.l, props.opening, props.line) };
   }, [props.l.stage.w, props.l.stage.h]);
   if (gone) return null;
@@ -1470,7 +1483,10 @@ export function Fight(props: Props) {
   const bodies = [figureBox(hero, figureAspect("hero")), ...foes.map((e) => figureBox(placed(foeFigure(e.uid as unknown as number)), figureAspect(look.figureArt(e.enemy))))];
   // Whether the fight's opening stands over its line, each in its place, rather than before it.
   const sky = phone === null && m.opening !== null ? openingSky(l, m.opening, bodies) : null;
-  const shares = phone === null && m.opening !== null && stageLineOf(o) !== null && (sky !== null || openingShares(l, m.opening));
+  // The King comes out of his gate: his name waits till the replay has him come, and his words till his name has gone.
+  const king = m.opening === null || o.inner.screen.view !== "encounter" ? undefined : o.inner.screen.enemies.find((e) => e.enemy === VILLAIN);
+  const kingComes = king !== undefined && v.enemies.some((x) => x.uid === king.uid);
+  const shares = king === undefined && phone === null && m.opening !== null && stageLineOf(o) !== null && (sky !== null || openingShares(l, m.opening));
   const heads = foes.map((e, i) => {
     const w = headWidth(headMarks(plates[i]!.plate.intent, names), headRow[i]!, "phone");
     return { x: placed(foeFigure(e.uid as unknown as number)).intent.x - w / 2, w };
@@ -1531,6 +1547,7 @@ export function Fight(props: Props) {
             {phone === null && <FoeHead figure={fig} intent={plate.intent} p={f.intent} place={place} row={headRow[i]} sign={sign} />}
             {cut.part === undefined || own?.ask !== "serpent" ? drawn : <Coiled hp={plate.hp} max={plate.maxHp} coil={cut.part}>{drawn}</Coiled>}
             {waits !== undefined && <AtNotch kind={waits.enemy} share={waits.low!.hp / plate.maxHp} h={phone === null ? 28 : 16} words={waitsHere(waits)} under={phone !== null} />}
+            {own?.ask === "stowe" && cut.part !== undefined && <NotchCalls kind={HIS_MAN} hp={plate.hp} max={plate.maxHp} part={cut.part} stepped={foesDid(m).filter((s) => s.kind === "steps").length} h={phone === null ? 28 : 16} words={{ title: playedGame(o.inner).content.enemies[HIS_MAN]?.name ?? "", line: "" }} under={phone !== null} />}
             {/* On a phone the after tag stands over the plate's corner, as Wren's does, inside the foe's column: in the line
                 it wrapped under the plate, past the column and over the course's marks (verify-r1). The intent stands in
                 the line's room, over its rows (verify-r2). */}
@@ -1541,7 +1558,7 @@ export function Fight(props: Props) {
       })}
       <HeldCards at={foes.flatMap((e) => (HOLDS_CARDS.has(course?.foes.find((x) => x.uid === (e.uid as unknown as number))?.ask ?? "") ? [{ uid: e.uid as unknown as number, r: figureBox(placed(foeFigure(e.uid as unknown as number)), figureAspect(look.figureArt(e.enemy))) }] : []))} done={foesDid(m)} hand={new Set(v.hand.map((c) => c.uid as unknown as number))} />
       <Rim l={l} m={m} noise={noise} after={after} />
-      {m.opening !== null && <OpeningCard key={m.opening.n} opening={m.opening} l={l} line={shares} sky={sky} free={free === null ? [] : [free.between, free.past]} names={(o.foes ?? []).flatMap((x) => (HEAVES_UP.has(x.enemy) ? [foeFigure(x.uid)] : []))[0]} onGone={((n) => () => setOpeningGone(n))(m.opening.n)} />}
+      {m.opening !== null && (king === undefined || kingComes) && <OpeningCard key={m.opening.n} opening={m.opening} l={l} line={shares} sky={sky} free={free === null ? [] : [free.between, free.past]} names={(o.foes ?? []).flatMap((x) => (HEAVES_UP.has(x.enemy) ? [foeFigure(x.uid)] : []))[0]} his={king === undefined ? undefined : lineRoom(l, bodies)} onGone={((n) => () => setOpeningGone(n))(m.opening.n)} />}
       {/* Where the stage is too short for both, a phone's always, the line waits while the opening stands (verify-r1: the
           boss's opening, "LAST FIGHT", lay under Wren's line). Its time starts once it shows, so it is still read. */}
       {stageLineOf(o) !== null && lineKeyOf(o) !== (m.linePassed ?? null) && (m.opening === null || shares || openingGone === m.opening.n) && <StageLine key={lineKeyOf(o)!} line={stageLineOf(o)!} l={l} figures={bodies} free={free === null ? [] : [free.past, free.between]} />}
