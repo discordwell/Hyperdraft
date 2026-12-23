@@ -65,9 +65,12 @@ function pressed(on: Touched): Ask | null {
   return its === undefined ? PRESS : its[1];
 }
 
-/** The lever in the hand (lever.tsx), by what is said of it: its grip taken, a tooth its arm has come to, and the arm let go of to fall home. */
-export const LEVER_HEARD = { grip: "lever:grip", tooth: "lever:tooth", falls: "lever:falls" } as const;
+/** The lever in the hand (lever.tsx), by what is said of it: its grip taken, a tooth its arm has come to, the arm let go of to fall home, and pulled by a key. */
+export const LEVER_HEARD = { grip: "lever:grip", tooth: "lever:tooth", falls: "lever:falls", keyed: "lever:keyed" } as const;
 const LIFTED: Readonly<Record<string, Ask>> = { [LEVER_HEARD.grip]: ask("hand.grip"), [LEVER_HEARD.tooth]: ask("lever.notch", { gain: -7 }) };
+
+/** The lever pulled by its key: heard as a press on a notch is. The page takes a thing said to be lifted for one held until the pointer lets go, and nothing is held here. */
+export const pullsByKey = (): void => sayTouch("back", { kind: "control", id: LEVER_HEARD.keyed });
 
 /** A press on what is offered and can't be paid for: it stands dim with no control in it, so it says so itself. */
 export const refuses = (): void => sayTouch("refused", { kind: "control", id: "cant" });
@@ -133,8 +136,10 @@ export function hand(now: () => number, kind: () => InputKind = inputKind) {
       case "lift":
         return on.kind === "card" ? wander(ask("hand.lift")) : (LIFTED[on.id] ?? PRESS);
       case "back":
+        if (on.kind === "card") return wander(ask("hand.back"));
+        if (on.id === LEVER_HEARD.keyed) return ask("hand.grip");
         // The arm falls home and lies down there, as it does when a turn has played out.
-        return on.kind === "card" ? wander(ask("hand.back")) : on.id === LEVER_HEARD.falls ? ask("lever.drop", { after: FALLS_HOME_MS, real: true, gain: -10, rate: 0.9 }) : null;
+        return on.id === LEVER_HEARD.falls ? ask("lever.drop", { after: FALLS_HOME_MS, real: true, gain: -10, rate: 0.9 }) : null;
       case "refused":
         return ask("hand.no");
     }

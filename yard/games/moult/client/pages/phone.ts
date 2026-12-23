@@ -23,6 +23,8 @@ ${P} .m-wares { flex: 1; min-height: 0; display: grid; grid-template: repeat(2, 
 .m-ware:active:not(:disabled) { translate: none; box-shadow: none; }
 .m-ware:disabled { opacity: 1; border-color: ${INK.line}; } .m-ware:disabled > :not(.m-price) { visibility: hidden; }
 .m-ware-pic { flex: 1; min-height: 0; align-self: stretch; }
+/* The window is lower than the picture, and her head is at the top of nearly every one. */
+.m-ware-pic > [data-art^="card/"] { object-position: 50% 6%; }
 .m-ware[data-kind] .m-ware-pic { outline: 1.5px solid ${INK.iron}; }
 .m-ware-name { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; font-size: 16px; line-height: 1; }
 .m-ware-name i { flex: none; display: grid; place-items: center; width: 21px; height: 21px; background: var(--kind); color: ${INK.flake}; font-family: var(--font-display); font-style: normal; font-weight: 600; }
@@ -55,6 +57,9 @@ ${P} .m-top .m-foot { margin-left: auto; }
 ${P} .m-offer > .m-foot { position: absolute; right: 16px; top: 10px; bottom: auto !important; min-height: 0; }
 ${P} .m-offer .m-foot .m-way { min-height: 44px; }
 ${P} .m-offer .m-deal { padding: 2px 6px 6px; }
+${P} .m-rewrite { flex-direction: row; gap: 26px; }
+${P} .m-pair { gap: 12px; }
+${P} .m-gilt { inset: -5px; padding: 4px; }
 ${P} .m-offer .m-things { gap: 14px; }
 ${P} .m-offer .m-things .m-tile { width: 240px; min-height: 200px; }
 ${P} .m-things[data-as="rows"] { gap: 6px; margin-top: 0; }
@@ -96,6 +101,8 @@ ${P} .m-numbers > div { padding: 3px 8px 5px; }
 ${P} .m-numbers b { font-size: 24px; }
 ${P} .m-numbers span { white-space: normal; line-height: 1.05; display: block; }
 ${P} .m-numbers [data-blow] { column-gap: 8px; }
+${P} .m-numbers:has([data-blow]:nth-child(5)) { flex-wrap: nowrap; } ${P} .m-numbers:has([data-blow]:nth-child(5)) > :not([data-blow]) { flex: none; }
+${P} .m-numbers [data-blow]:nth-child(5) { flex: 1 1 0; padding: 3px 0 5px 8px; border-top: none; border-left: 1.5px solid ${INK.line}; }
 ${P} .m-numbers [data-blow] b { font-size: 34px; }
 ${P} .m-numbers small { display: none; }
 ${P} .m-end nav { gap: 8px; }

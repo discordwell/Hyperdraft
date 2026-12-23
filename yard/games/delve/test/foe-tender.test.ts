@@ -32,7 +32,7 @@ describe("the Mender gets a fallen foe up, and strikes as well", () => {
     expect([one.next.run.hp, f.foes.map((uid) => has(one.next, uid, CRACKS)! > 0)]).toEqual([66, [true, true, true]]);
 
     const g = nextTurn(f, one.next, [two("freezethaw"), "brace", null, { kind: "featherplug", tier: 3 }, two("split")]);
-    expect(headOf(g, mender)).toMatchObject({ name: "Hammer", text: "Hammer 17 (batters your walls twice as hard)" });
+    expect(headOf(g, mender)).toMatchObject({ name: "Hammer", text: "Hammer 17 (batters your walls twice as hard; half of it from behind)" });
     const then = asShown(g);
     expect([then.next.run.hp, raised(then), then.said.at(-1), uids(then.next), at(then.next, mender).hp]).toEqual([55, [first], "Mender gets King's Miner up.", [first, mender], 24]);
     expect([at(then.next, first).hp, has(then.next, first, CRACKS), stateOfFoe(then.next, mender)?.lying]).toEqual([100, 0, [second]]);

@@ -10,13 +10,14 @@
 import { sharedBeat, sharedEvent, soundsFrom } from "../../../packages/shell/src/audio/shared.ts";
 import { SHARED_PATCHES } from "../../../packages/shell/src/audio/patches.ts";
 import type { SharedSound } from "../../../packages/shell/src/audio/patches.ts";
-import type { Beat, GameAudio, SoundAsk } from "../../../packages/shell/src/game.ts";
+import type { Beat, GameAudio, PageKind, SoundAsk } from "../../../packages/shell/src/game.ts";
 import { bedsHere } from "../audio/beds.ts";
 import { HAND, handBus } from "../audio/hand.ts";
 import type { HandSound } from "../audio/hand.ts";
 import { SOUNDS as HERS } from "../audio/sounds.ts";
 import type { TrainSound } from "../audio/sounds.ts";
 import { bedAt, bedsAhead, bedsUnder } from "./beds.ts";
+import { kindOf } from "./going.ts";
 import { waits } from "./heard.ts";
 import type { LtEvent, Model, Shape } from "./shape.tsx";
 import { COMES, FALLS_HOME_MS, ZONE } from "./shape.tsx";
@@ -30,6 +31,8 @@ const landed = (e: LtEvent): boolean => e.e === "cardMoved" && (e as { from?: un
 
 function eventSound(e: LtEvent): Sound | null {
   if (landed(e)) return "ash.cinder";
+  // A fight won is heard as its last foe falls (beats.tsx).
+  if (e.e === "encounterEnded") return null;
   // A run lost is a train that stops; one won has the Devil's fall, and then its music (beds.ts).
   if (e.e === "runEnded") return (e as { readonly result?: string }).result === "won" ? null : "train.dies";
   return sharedEvent(e);
@@ -53,11 +56,14 @@ function beatSound(b: Beat): Sound | null {
 }
 
 /**
- * What a change of the page says with no cue to tell it, in a fight that goes on. The turn has played out and the lever
- * falls home: the drop it was pulled with, smaller. The lesson's ticket is punched as its step is done, and the next is
- * heard as it is seen to come (shape.tsx `COMES`); one skipped goes without a sound.
+ * What a change of the page says with no cue to tell it. A stop's page gives way to the chart, or the chart to it. In a
+ * fight that goes on, the turn has played out and the lever falls home: the drop it was pulled with, smaller. The
+ * lesson's ticket is punched as its step is done, and the next is heard as it is seen to come (shape.tsx `COMES`); one
+ * skipped goes without a sound.
  */
 function modelSound(from: Model, to: Model): readonly SoundAsk[] {
+  const [left, comes] = [kindOf(from), kindOf(to)];
+  if ((left === "stop" && comes === "chart") || (left === "chart" && comes === "stop")) return [CHART_TURNS];
   if (to.obs?.fight == null) return [];
   const [was, now] = [from.lesson?.step ?? null, to.lesson?.step ?? null];
   return [
@@ -66,6 +72,12 @@ function modelSound(from: Model, to: Model): readonly SoundAsk[] {
     ...(now !== null && was !== now ? [{ sound: "lesson.ticket" satisfies Sound, after: COMES.after, real: true as const }] : []),
   ];
 }
+
+/** The act's chart closes over a stop's page, or opens on one or on a fight: quicker than it is unrolled over the land a fight was won on (beats.tsx `day`). */
+const CHART_TURNS: SoundAsk = { sound: "chart.open" satisfies Sound, rate: 1.25, gain: -4 };
+const CHART: ReadonlySet<PageKind> = new Set(["run", "rest"]);
+const STOPS: ReadonlySet<PageKind> = new Set(["fight", "reward", "service"]);
+const pageSound = (from: PageKind, to: PageKind): SoundAsk | null => ((CHART.has(from) && STOPS.has(to)) || (CHART.has(to) && from === "service") ? CHART_TURNS : null);
 
 const beds = bedsHere(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { eager: true, query: "?url", import: "default" }));
 const here = <T extends string>(ids: readonly T[]): readonly T[] => ids.filter((id) => id in beds);
@@ -84,7 +96,8 @@ export const audio: GameAudio<Shape> = {
   event: eventSound,
   beat: beatSound,
   touch: hers.touch,
-  page: (from, to, obs) => [hers.page() ?? [], to === "fight" && from !== "fight" ? (waits(obs) ?? []) : []].flat(),
+  // Her hand hears of every page that turns, for a press answers for one change of it (touch.ts).
+  page: (from, to, obs) => [hers.page() ?? [], pageSound(from, to) ?? [], to === "fight" && from !== "fight" ? (waits(obs) ?? []) : []].flat(),
   over: hers.over,
   model: (from, to) => [hers.model(from, to) ?? [], modelSound(from, to)].flat(),
 };

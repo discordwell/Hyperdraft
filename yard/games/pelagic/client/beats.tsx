@@ -19,7 +19,7 @@ import { LONGER, goesOf, heardAs, heardOfHers, lesson } from "./ends.ts";
 import { isBoss, isHunter, weightOf } from "./foes.ts";
 import { comingOf, loomsMs } from "./looms.ts";
 import type { Turn } from "./blow.ts";
-import { RUSH, feltMs, heardComing, heardGoing, heardLanding, rowOf, throughMs, windMs } from "./blow.ts";
+import { RUSH, closing, feltMs, heardComing, heardGoing, heardLanding, heardOnHer, rowOf, throughMs, windMs } from "./blow.ts";
 import { blowOf, clashes } from "./strikes.ts";
 import { turnedIn } from "./turned.ts";
 import type { Works } from "./works.ts";
@@ -68,8 +68,8 @@ const MS = {
   stung: { on: 260, off: 240 },
   dazzle: { on: 240, off: 160 },
   act: { on: 260, off: 0 },
-  ink: { on: 180, off: 0 },
-  cloud: { on: 360, off: 160 },
+  ink: { on: 150, off: 0 },
+  cloud: { on: 300, off: 160 },
   scald: { on: 240, off: 200 },
   // Food goes up hot, and is at the hunter as its life falls (`vented`).
   vent: { on: 420, off: 0 },
@@ -157,8 +157,8 @@ const EASY = { most: 3, closest: 0.4 } as const;
 const pace = (n: number): number => Math.min(1, Math.max(EASY.closest, EASY.most / Math.max(1, n)));
 
 /** A strike of the hunt's draws back and comes down its way: the first of a turn from rest, each after it out of the one before (blow.ts). One of a pack that goes for its own has less far to go. `long`: what it does first, told with it, takes so long, and it draws back as that is nearly done. */
-const winds = (level: MotionLevel | undefined, foe: number, s: { readonly ref: StrikeRef | null; readonly n: number; readonly blood?: boolean }, nth: Turn, long = 0): readonly Beat[] => {
-  const ms = windMs(s.n, nth) * (s.blood === true ? 0.76 : 1);
+const winds = (level: MotionLevel | undefined, foe: number, s: { readonly ref: StrikeRef | null; readonly n: number; readonly blood?: boolean }, nth: Turn, long = 0, quick = 1): readonly Beat[] => {
+  const ms = windMs(s.n, nth) * (s.blood === true ? 0.76 : 1) * quick;
   const waits = long * 0.7;
   return [own(level, "wind", FIG.foe(foe), { ...(s.ref === null ? {} : { to: String(s.ref) }), n: s.n }, (waits + ms) / MS.wind.on), ...(level === "off" ? [] : [{ beat: "sound", ...heardComing(s.n, nth, ms) } as const])];
 };
@@ -480,6 +480,15 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
     return falls(i) && !hers(i) && !hot(i) && !inked(i) && !bitesBack(i) && !burns(i) && !kids.slice(i + 1, i + 4).some((z) => isEv(z, FALL_EV.blood));
   };
 
+  /** Each ink, and the cards that are in her arms for it: they go into it from there (ink.tsx), and not from the hand. */
+  const inks = new Map<number, readonly number[]>();
+  kids.forEach((x, i) => {
+    if (!isEv(x, FALL_EV.ink)) return;
+    const end = kids.findIndex((y, j) => j > i && (isBlock(y) || y.e !== "cardMoved" || y.from !== "hand"));
+    inks.set(i, kids.slice(i + 1, end < 0 ? kids.length : end).map((_, j) => i + 1 + j));
+  });
+  const given = new Set([...inks.values()].flat());
+
   /**
    * What is seen of her card itself (works.ts), and at whom: her own blows, those that land together as one, each foe once,
    * with nothing else told between two but what they take; and what her arm does where the card has one of hers strike.
@@ -509,6 +518,12 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
     throws.push({ how: how === "hurls" && ball === undefined ? "arm" : how, who: ball === undefined ? FIG.hero : FIG.follower(ball as number), to: [whoOf(x.target)], on: [i] });
   });
 
+  // What the others of the hunt did before it, this turn; and how many blows of theirs she has felt.
+  const siblings = within.at(-1)?.children ?? [];
+  const earlier = act ? siblings.slice(0, siblings.indexOf(b)).flatMap((c) => (isBlock(c) && c.block === "enemyAct" ? c.children : [])) : [];
+  const onHer = (x: (typeof kids)[number]): boolean => !isBlock(x) && x.e === "hit" && x.target.unit === "player" && through(x) > 0;
+  const soFar = earlier.filter(onHer).length;
+
   const turned = turnedIn(kids.map((x) => (isBlock(x) ? null : x)));
   const beatsAt = (i: number): readonly Beat[] => {
     // They come, stand to be seen, and go (looking.tsx); a cue with no beat starts with the one before it.
@@ -522,7 +537,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         const n = through(e);
         // One of his own pack bites the hunter: that says it, with whose teeth they are.
         if (act && e.target.unit === "enemy" && (e.target.uid as number) === hunterOf(at) && kids.slice(i + 1).some((x) => isEv(x, FALL_EV.blood))) return [];
-        if (e.target.unit === "player") return act ? (n > 0 && actor !== null ? struck(lv, FIG.hero, actor, n, null) : []) : [{ beat: "hit", who: FIG.hero, amount: n > 0 ? n : e.amount, blocked: n <= 0 && e.amount > 0, by: null }];
+        if (e.target.unit === "player") return act ? (n > 0 && actor !== null ? [...struck(lv, FIG.hero, actor, n, null), { beat: "sound", ...heardOnHer(n, soFar + kids.slice(0, i).filter(onHer).length), instead: true }] : []) : [{ beat: "hit", who: FIG.hero, amount: n > 0 ? n : e.amount, blocked: n <= 0 && e.amount > 0, by: null }];
         if (hot(i) && !inked(i)) return [own(lv, "vented", whoOf(e.target), { n })];
         // A guard's own blow, back at whoever it stands against: it gets there first, and what it takes falls with the next event.
         if (bitesBack(i)) return [own(lv, "turns", by, { to: whoOf(e.target) })];
@@ -587,7 +602,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
       }
       case "cardMoved": {
         // What a look showed goes from where it stands in the water, and the page has it go (looking.tsx).
-        if (lookedAt(at).includes(e.card)) return [];
+        if (lookedAt(at).includes(e.card) || given.has(i)) return [];
         // A play goes through `resolving`: it flies once, from the hand to where it settles. A follower or a source
         // waiting there on a choice its join asks (Whisk's look) settles a step later, on Maren's side: it flies there now.
         const to = e.to === "resolving" ? (settles(kids, i, e.card) ?? (standingZone(e.card, at) === ZONE.exhausted ? null : "exhausted")) : e.from === "resolving" ? null : e.to;
@@ -603,6 +618,12 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
       default:
         return e.e === "gold" || e.e === "relic" ? seenIn(e, at, lv) : coreBeats(e, at);
     }
+  };
+
+  /** A card of an ink, and the colours that come out of it. */
+  const inkedAs = (i: number): string => {
+    const uid = (kids[i] as Extract<GameEvent, { readonly e: "cardMoved" }>).card as number;
+    return `${uid}:${kids.flatMap((x, j) => (isEv(x, FALL_EV.cloud) && chain[j]!.cause?.id === uid ? [ownOf(mechOf(x)!).colour ?? ""] : [])).join()}`;
   };
 
   const fallBeats = (e: Mech, i: number, by: FigureId): readonly Beat[] => {
@@ -690,7 +711,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
       case FALL_EV.act:
         return fish === null ? [] : [own(lv, "act", fish)];
       case FALL_EV.ink:
-        return [own(lv, "ink", FIG.hero, { n: e.n })];
+        return [own(lv, "ink", FIG.hero, { n: e.n, to: (inks.get(i) ?? []).map((j) => inkedAs(j)).join("+") })];
       case FALL_EV.cloud:
         // The first cloud goes out in full; each after it follows closer.
         return colour === undefined ? [] : [own(lv, "cloud", FIG.hero, { to: colour }, kids.slice(0, i).some((x) => isEv(x, FALL_EV.cloud)) ? 0.55 : 1)];
@@ -776,6 +797,23 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
     if (how === "knocks") put(first, own(lv, "meets", to[0]!, { to: doing(how, []), n: 0 }, 0), ...sounding(lv, how, 0, true));
   }
 
+  // All that a cloud burns is burnt at once, the hunter too, and what dies of one thing dies together. Regression (the film of
+  // 2026-12-23): each kin that sank was told before the hunter's own hit, whose number stood over it half a second before its health fell.
+  const dies = (i: number): boolean => !told.has(i) && beatsAt(i).some((x) => x.beat === "own" && x.move === "die");
+  const falling = (i: number): boolean => !isBlock(kids[i]!) && ((kids[i] as GameEvent).e === "defeated" || isEv(kids[i], FALL_EV.sink) || isEv(kids[i], FALL_EV.drop));
+  kids.forEach((x, i) => {
+    if (isBlock(x)) return;
+    const all = isFoeHit(x) && inked(i) ? alike(i, isFoeHit) : [];
+    let to = all.length > 1 && all[0] === i ? kids.findIndex((y, j) => j > all.at(-1)! && isEv(y, FALL_EV.hit)) : dies(i) ? i : -1;
+    if (to < 0) return;
+    const with_ = to === i ? kids.map((_, j) => j).slice(i + 1, kids.findIndex((_, j) => j > i && !falling(j))) : kids.map((_, j) => j).slice(i, to).filter(falling);
+    if (!with_.some(dies)) return;
+    const beats = with_.map((j) => beatsAt(j));
+    with_.forEach((j) => told.add(j));
+    if (to === i) { put(i, ...beatsAt(i)); told.add(i); }
+    put(to, ...beats.flat());
+  });
+
   // The rest, each where it was told; past the first links of a chain, only counted, a moment for each.
   const moments = new Set<number>();
   kids.forEach((x, i) => {
@@ -795,20 +833,19 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
   const before = (i: number): boolean => [...plan.keys()].some((j) => j < i);
   // One that goes for nobody does not draw back at all.
   // Another of them has struck before it: they come close on one another, and it sets out as that one goes home.
-  const siblings = within.at(-1)?.children ?? [];
-  const after = act && siblings.slice(0, siblings.indexOf(b)).some((c) => isBlock(c) && c.block === "enemyAct" && c.children.some((x) => !isBlock(x) && x.e === "hit"));
+  const after = earlier.some((x) => !isBlock(x) && x.e === "hit");
   if (act && actor !== null) theirs.filter((s) => !isEv(kids[s.first], FALL_EV.circles)).forEach((s, i) => {
     const on = i === 0 && !before(s.first) ? -1 : s.first - 1;
     // What it does before it, told with it, has its time first (it swallows).
     const long = Math.max(0, ...(plan.get(on) ?? []).map((x) => (x.beat === "own" ? x.ms : 0)));
-    put(on, ...winds(lv, actor, { ...s, blood: isEv(kids[s.first], FALL_EV.blood) }, i > 0 ? "next" : after ? "after" : "first", long));
+    put(on, ...winds(lv, actor, { ...s, blood: isEv(kids[s.first], FALL_EV.blood) }, i > 0 ? "next" : after ? "after" : "first", long, closing(i)));
   });
   const hugged = act && actor !== null && theirs.length === 0 ? kids.find((x): x is Hit => !isBlock(x) && x.e === "hit" && x.target.unit === "player") : undefined;
   if (hugged !== undefined) put(-1, ...winds(lv, actor!, { ref: null, n: through(hugged) }, "first"));
   if (play) {
     // As the card leaves the hand, which is as it is let go. Regression (the lead's film, 2026-12-23): Maren moved first, and the
     // card let go stood in its place in the hand for that long, and left it a second time. What hurts moves her itself.
-    if (throws.length === 0) put(left, { beat: "pose", who: playActor(card, at), pose: card === null ? "play" : artSlug(card), as: "play", ms: LANDS_MS });
+    if (throws.length === 0 && !given.has(left)) put(left, { beat: "pose", who: playActor(card, at), pose: card === null ? "play" : artSlug(card), as: "play", ms: LANDS_MS });
   }
   if (b.block === "enemyTurn") start.push(own(lv, "hunt", FIG.hero));
   // An act's end: a foe that struck goes home; one that ate has acted.

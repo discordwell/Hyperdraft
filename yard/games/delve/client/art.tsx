@@ -7,7 +7,7 @@ import type { ArtTable, Drawn, Size, StageTable } from "../../../packages/shell/
 import { svgUrl } from "../../../packages/shell/src/art/seed.ts";
 import { LIES } from "./foe-looks.ts";
 import type { BlockLook, Look, Place } from "./shape.tsx";
-import { HOUSE_ART, RUN_ART } from "./shape.tsx";
+import { CRUSHER_ART, CRUSHER_SPENT_ART, CRUSHER_TURNS_ART, HOUSE_ART, RUN_ART } from "./shape.tsx";
 import { INK } from "./skin.tsx";
 
 import { familyOf, figure, posesOf } from "./skin/cast.ts";
@@ -15,9 +15,10 @@ import { vignette } from "./skin/cards.ts";
 import { stillOf } from "./skin/stills.ts";
 import { panel } from "./skin/story.ts";
 import { host } from "./skin/portraits.ts";
-import { den } from "./skin/den.ts";
+import { denDepth } from "./skin/den.ts";
 import { keepsake } from "./skin/keepsakes.ts";
 import { construction } from "./skin/equipment.ts";
+import { crusher, crusherTurns } from "./skin/stall.ts";
 import { cached } from "./skin/voxels.ts";
 import { Theatre } from "./skin/theatre.tsx";
 export { familyOf as standInFamily, figureAspect, ownLook } from "./skin/cast.ts";
@@ -83,7 +84,9 @@ export const art: ArtTable = {
     if (key.startsWith("bust/")) return size => host(key.slice(5)).svg(size, "xMidYMax meet");
     if (key.startsWith("panel/")) return size => panel(key.slice(6)).svg(size,"xMidYMid slice");
     if (key.startsWith("relic/")) return size => keepsakeOf(key)?.svg(size, "xMidYMid meet") ?? missing(size);
-    if (key.startsWith("event/") || key.startsWith("night/")) return size => vignette(key).svg(size);
+    if (key === CRUSHER_ART || key === CRUSHER_SPENT_ART) return size => crusher(key === CRUSHER_ART).svg(size, "xMidYMax meet");
+    if (key === CRUSHER_TURNS_ART) return size => crusherTurns().svg(size, "xMidYMax meet");
+    if (key.startsWith("event/")) return size => vignette(key).svg(size);
     return missing;
   },
 };
@@ -126,7 +129,7 @@ export const look: Look = {
     }
     return svg(size, body, `0 0 ${n(size.w)} ${n(size.h)}`, "none");
   },
-  den: (d) => (size) => den(d).svg(size, "xMinYMax meet"),
+  den: (d, depth) => (size) => denDepth(d, depth).svg(size, "xMinYMax meet"),
   figureArt: (enemy) => `enemy/${enemy}`,
   backdrop: (place) => PLATE[place].replaceAll(".", "/"),
   cardArt: (card) => stillOf(`card/${card}`) === null ? null : `card/${card}`,

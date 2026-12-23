@@ -265,7 +265,8 @@ export function withSound(cue: Told, at: At, beats: readonly Beat[]): readonly B
       if (!isFoe(b.who)) out.push(...trainStrikes(b, beats));
     }
     if (b.beat === "guard") out.push(ask(`plates.${b.amount >= 13 ? 2 : b.amount >= 6 ? 1 : 0}`, isFoe(b.who) ? { rate: 0.84, gain: -5 } : {}));
-    if (b.beat === "heal") out.push(ask("mark.heals"));
+    // Between fights the page says itself when her health is heard: as it gets to the bar.
+    if (b.beat === "heal" && !out.some((x) => x.beat === "sound" && x.sound === "mark.heals")) out.push(ask("mark.heals"));
     if (b.beat === "status" && b.delta > 0) out.push(ask(MARK[b.glyph] ?? "mark.harm"));
     if (b.beat === "defeat") {
       const it = kindOf(b.who, at);

@@ -408,7 +408,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     }
   }
 
-  /** A drawn bed's loop, drawn once; past `LOOPS_KEPT`, the one longest unasked for is let go. */
+  /** A drawn bed's loop, drawn once; past `GameAudio.loopsKept`, the one longest unasked for is let go. */
   private loopOf(id: string, bed: DrawnBed): Loop {
     const had = this.loops.get(id);
     if (had !== undefined) {
@@ -425,7 +425,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
       ),
     };
     this.loops.set(id, loop);
-    for (const old of [...this.loops.keys()]) if (this.loops.size > LOOPS_KEPT && !this.wanted.includes(old) && !this.soon.includes(old) && !this.beds.has(old)) this.loops.delete(old);
+    for (const old of [...this.loops.keys()]) if (this.loops.size > (this.audio.loopsKept ?? LOOPS_KEPT) && !this.wanted.includes(old) && !this.soon.includes(old) && !this.beds.has(old)) this.loops.delete(old);
     return loop;
   }
 
