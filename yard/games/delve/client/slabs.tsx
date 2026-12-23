@@ -58,7 +58,7 @@ export function wonPlaces(size: DesignBox["size"], fell: Fell | null, need: WonN
   const left = (from + 9) * unit, span = way.x - 4 * unit - left, gap = Math.round(mix(18, 34, (w - 1024) / 416));
   const { n, least, most } = need, shape = least.h / least.w;
   const cw = n === 0 ? 0 : Math.round(Math.max(Math.min(least.w, (span - (n - 1) * gap) / n), Math.min(most, (span - (n - 1) * gap) / n, (foot - 34) / shape)));
-  const ch = Math.round(cw * shape), all = n * cw + (n - 1) * gap, x0 = Math.round(left + (span - all) / 2), top = Math.max(12, Math.round((foot - ch) / 2) - 4);
+  const ch = Math.round(cw * shape), all = n * cw + (n - 1) * gap, x0 = Math.round(left + (span - all) / 2), top = Math.max(12, Math.min(18, Math.round((foot - ch) / 2)));
   const ledge = l.bandTop - bar, high = l.stage.h, pitH = Math.min(92, ledge - ground - 3 * unit);
   return {
     room: { w: w / unit, home, face, hole: (way.x + way.w / 2) / unit, floor: ground / unit, won: { unit, rows: (h - bar) / unit, k, sill } },
@@ -68,6 +68,21 @@ export function wonPlaces(size: DesignBox["size"], fell: Fell | null, need: WonN
     lies: { x: he.feet.x, y: ground, tall: he.height },
   };
 }
+
+/** A phone's room: where phone/pages.tsx `wonLayout` stands the things, with the same room painted round them. `r`: its rects, from the page's corner. */
+export function phonePlaces(size: DesignBox["size"], bar: number, r: { readonly offers: readonly Rect[]; readonly way: Rect | null; readonly pit: Rect | null; readonly ground: number; readonly sill: number }): WonPlaces {
+  const under = (x: Rect, by = 0): Rect => ({ x: x.x - by, y: x.y - bar - by, w: x.w + 2 * by, h: x.h + 2 * by });
+  const unit = 2, h = size.h - bar, ground = r.ground - bar, ledge = ground + 14, tall = Math.min(150, Math.round(ground * 0.6)), k = Math.round(tall / unit) / cellsTall("hero");
+  const home = (SIDE_W + tall * 0.33) / unit, face = home + REACH * k, sill = r.sill / unit, first = r.offers[0]?.x ?? size.w / 2, mid = r.offers.length === 0 ? size.w / 2 : (first + r.offers.at(-1)!.x + r.offers.at(-1)!.w) / 2;
+  const way = r.way === null ? { x: size.w - 160, y: 8, w: 150, h: ground - sill * unit - 8 } : under(r.way);
+  return {
+    room: { w: size.w / unit, home, face, hole: (way.x + way.w / 2) / unit, floor: ground / unit, won: { unit, rows: h / unit, k, sill } },
+    unit, high: ground + 10, ledge, foot: ground - r.sill, way, from: Math.round(Math.min(face - 3, first / unit - 12)),
+    offers: r.offers.map((x) => under(x)), pit: r.pit === null ? null : under(r.pit, 4),
+    lies: { x: mid, y: ground, tall: tall * 0.9 },
+  };
+}
+const SIDE_W = 10;
 
 /** The dark way out, in parts of a window `h` px tall, for the page to close in on as she goes on (walk.tsx). */
 export const wonWay = ({ way }: WonPlaces, size: DesignBox["size"], bar: number): { readonly x: number; readonly y: number } => ({ x: (way.x + way.w / 2) / size.w, y: (bar + way.y + way.h * 0.6) / size.h });

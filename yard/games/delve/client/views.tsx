@@ -1069,7 +1069,7 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
             const r = places.offers[i]!;
             return (
               <Slab key={c.uid} r={r}>
-                {partner === null ? <OfferedCard face={c.face} uid={c.uid} k={c.key} o={o.inner} size={{ w: r.w, h: r.h }} attrs={OTHERS_CLEAR} /> : <OfferedPair pair={{ ...c, partner }} o={o.inner} box={pairBox} />}
+                {partner === null ? <SmallCard layout={CARD} size={r}><OfferedCard face={c.face} uid={c.uid} k={c.key} o={o.inner} attrs={OTHERS_CLEAR} /></SmallCard> : <OfferedPair pair={{ ...c, partner }} o={o.inner} box={pairBox} />}
               </Slab>
             );
           })}

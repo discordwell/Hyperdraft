@@ -123,9 +123,12 @@ export function Taken(props: { readonly model: Model }): null {
     const copies = took.relic === null ? [] : taken.map((el) => liftedOff(el, app, k)), things = took.relic === null ? taken : copies;
     if (copies.length > 0) for (const el of taken) run(el, [{ opacity: 0 }, { opacity: 0 }], { duration: LEAVE });
     things.forEach((el, i) => {
-      const r = el.getBoundingClientRect(), dx = (to.x - r.left - r.width / 2) / k, dy = (to.y - r.top - r.height / 2) / k;
+      // A card in the rock is drawn larger than it is laid out (views.tsx `SmallCard`), and flies in its own px.
+      const r = el.getBoundingClientRect(), laid = (el as HTMLElement).offsetWidth, own = laid > 0 && r.width > 0 ? r.width / laid : k, dx = (to.x - r.left - r.width / 2) / own, dy = (to.y - r.top - r.height / 2) / own;
       const small = Math.max(0.08, to.h / r.height), turn = dx < 0 ? -9 : 9;
       (el as HTMLElement).style.zIndex = "9";
+      const slab = el.closest<HTMLElement>("[data-slab]");
+      if (slab !== null) slab.style.zIndex = "9";
       run(
         el,
         [
