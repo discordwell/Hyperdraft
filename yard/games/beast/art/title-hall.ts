@@ -7,9 +7,11 @@
 //   node games/beast/art/title-hall.ts                 how far the picture is from what the title draws at each size below;
 //                                                      it fails where they no longer lie on each other
 //   node games/beast/art/title-hall.ts --take          takes it again
+//   node games/beast/art/title-hall.ts --small         makes the small one (client/skin/title-small.ts) of the picture as it is, with
+//                                                      no build; --take makes it too
 //   ... --dist <build>                                 on another build than the game's
 
-import { mkdtempSync, statSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
@@ -22,6 +24,8 @@ type Page = Awaited<ReturnType<Awaited<ReturnType<typeof launch>>["newPage"]>>;
 const FILE = join(import.meta.dirname, "../client/skin/title-hall.jpg");
 /** Wider for its height than any window the game is drawn in, a phone's too: the hall keeps its size by a window's height, and a narrower one shows its middle. */
 const TAKEN = { width: 2160, height: 900 } as const;
+/** What stands there until the picture is here (client/skin/title-soft.ts): the picture itself, so few points by so few. */
+const SMALL = { file: join(import.meta.dirname, "../client/skin/title-small.ts"), wide: 48, high: 20 } as const;
 /** The most it may weigh, for it stands in the first seconds of a slow line. */
 const MOST = 150_000;
 /** The windows it is held against: his own, a small desk's, one little wider than tall, and a phone's. */
@@ -38,6 +42,27 @@ async function shotOf(p: Page, what: string, as: { readonly type: "png" } | { re
   const shot = await p.screenshot({ ...as, animations: "disabled" });
   await style.evaluate((e) => (e as Element).remove());
   return shot;
+}
+
+async function small(p: Page): Promise<void> {
+  const rows = await p.evaluate(
+    async ({ src, wide, high }) => {
+      const img = new Image();
+      img.src = src;
+      await img.decode();
+      const c = Object.assign(document.createElement("canvas"), { width: img.width, height: img.height }).getContext("2d")!;
+      c.drawImage(img, 0, 0);
+      // Each point is the mean of all it stands for: drawn down in one go most of them count for nothing, and halved again and again it is softer than it need be.
+      const mean = (x: number, y: number): string => {
+        const [left, top] = [Math.round((x * img.width) / wide), Math.round((y * img.height) / high)];
+        const { data } = c.getImageData(left, top, Math.round(((x + 1) * img.width) / wide) - left, Math.round(((y + 1) * img.height) / high) - top);
+        return [0, 1, 2].map((k) => { let sum = 0; for (let i = k; i < data.length; i += 4) sum += data[i]!; return Math.round((sum * 4) / data.length / 17).toString(16); }).join("");
+      };
+      return Array.from({ length: high }, (_, y) => Array.from({ length: wide }, (_, x) => mean(x, y)).join(""));
+    },
+    { src: `data:image/jpeg;base64,${readFileSync(FILE).toString("base64")}`, wide: SMALL.wide, high: SMALL.high },
+  );
+  writeFileSync(SMALL.file, `// Written by art/title-hall.ts from title-hall.jpg: the picture ${SMALL.wide} points by ${SMALL.high}, a row a line, three hex digits a point.\nexport const TITLE_SMALL: readonly string[] = [\n${rows.map((r) => `  "${r}",\n`).join("")}];\n`);
 }
 
 /** How far two photographs of one window are from each other: on the whole, and the share of points far off. */
@@ -65,9 +90,14 @@ const apart = (p: Page, a: Buffer, b: Buffer): Promise<{ readonly mean: number; 
     { pictures: [a, b].map((s) => `data:image/png;base64,${s.toString("base64")}`), FAR },
   );
 
-const { values: o } = parseArgs({ options: { take: { type: "boolean", default: false }, dist: { type: "string" } } });
-const server = await serve(Number(process.env["YARD_GFX_PORT"] ?? 4839), o.dist ?? whereOf("beast", false).dist);
+const { values: o } = parseArgs({ options: { take: { type: "boolean", default: false }, small: { type: "boolean", default: false }, dist: { type: "string" } } });
 const browser = await launch();
+if (o.small) {
+  await small(await browser.newPage());
+  await browser.close();
+  process.exit();
+}
+const server = await serve(Number(process.env["YARD_GFX_PORT"] ?? 4839), o.dist ?? whereOf("beast", false).dist);
 try {
   const open = async (viewport: { readonly width: number; readonly height: number }): Promise<Page> => {
     const p = await browser.newPage({ viewport });
@@ -88,6 +118,7 @@ try {
     let shot = await shotOf(p, CANVAS, { type: "jpeg", quality });
     while (shot.length > MOST && quality > 40) shot = await shotOf(p, CANVAS, { type: "jpeg", quality: (quality -= 5) });
     writeFileSync(FILE, shot);
+    await small(p);
     console.log(`${FILE}: ${TAKEN.width} by ${TAKEN.height}, ${Math.round(shot.length / 1000)} KB at quality ${quality}. Build again, and run this without --take.`);
     await p.close();
   } else {
