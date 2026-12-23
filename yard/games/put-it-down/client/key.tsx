@@ -77,7 +77,7 @@ export function Key({ face, w, h, zone, playable = true, selected = false, tips 
   const lip = front?.h ?? (playable ? (low ? 5 : LIP) : low ? 2 : 3);
   const sunk = front === undefined && !playable;
   const back = Math.round((h - (front?.h ?? 0)) * share);
-  const black = { w: Math.max(18, Math.round(seen * 0.16)), h: Math.round((h - (front?.h ?? 0)) * (low ? 0.36 : BLACK)) };
+  const black = { w: Math.max(18, Math.round(seen * 0.16)), h: Math.min(phone && !low ? back : h, Math.round((h - (front?.h ?? 0)) * (low ? 0.36 : BLACK))) };
   return (
     <div
       className="card" data-card={face.title} data-card-uid={face.uid} data-card-zone={zone} data-card-kind={face.kind} data-rarity={face.rarity}

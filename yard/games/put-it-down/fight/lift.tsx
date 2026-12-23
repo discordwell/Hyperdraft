@@ -13,8 +13,8 @@ import { TRIPS } from "./foes.ts";
 import { CABIN, type Lay, cabinIn } from "./moves.ts";
 
 const FRAME = 12;
-/** Only what is over the landing's floor is seen of it: what goes down goes behind that. */
-const shaft = (l: Lay) => ((c) => ({ position: "absolute", left: c.x - FRAME, top: 0, width: c.w + 2 * FRAME, height: l.floor, overflow: "hidden", pointerEvents: "none" }) as const)(cabinIn(l));
+/** Only what is over the landing's floor is seen of it: what goes down goes behind that. `under`: and only what is under the bar. */
+const shaft = (l: Lay, under = 0) => ((c) => ({ position: "absolute", left: c.x - FRAME, top: 0, width: c.w + 2 * FRAME, height: l.floor, overflow: "hidden", pointerEvents: "none", ...(under === 0 ? {} : { clipPath: `inset(${under}px 0 0 0)` }) }) as const)(cabinIn(l));
 const place = (l: Lay, f: Fight) => {
   const { w } = cabinIn(l), away = f.lift?.here === false;
   return { position: "absolute", left: FRAME, top: l.floor - CABIN.h - CABIN.sign, width: w, height: CABIN.h + CABIN.sign, transform: cabinAt(l, away ? 0 : f.floor[1], away ? 1 : 0) } as const;
@@ -25,14 +25,14 @@ const part = (name: string): string => `url("${whole(name) ?? ""}")`;
 /** How high the wheel it hangs from stands over its sign. */
 const ROOF = 34;
 
-/** The tower it runs in, and the inside of the cabin: behind the people. */
-export function Cabin({ l, f }: { readonly l: Lay; readonly f: Fight }) {
+/** The tower it runs in, and the inside of the cabin: behind the people. `still`: the tower alone, as it is painted behind a phone's bar, which would else be hidden by it. */
+export function Cabin({ l, f, under = 0, still = false }: { readonly l: Lay; readonly f: Fight; readonly under?: number; readonly still?: boolean }) {
   const { x, w } = cabinIn(l), wide = w + 2 * FRAME;
   return (
     <>
-      <div aria-hidden="true" style={shaft(l)}>
+      <div aria-hidden="true" style={shaft(l, under)}>
         <div style={{ position: "absolute", inset: 0, background: `${part("lift.shaft")} left bottom / ${wide}px auto repeat-y` }} />
-        <div data-cabin="" style={place(l, f)}>
+        <div {...(still ? {} : { "data-cabin": "" })} style={place(l, f)}>
           {/* What it hangs by, and what it hung by. */}
           <svg width={w} height={1} style={{ position: "absolute", left: 0, bottom: CABIN.h + CABIN.sign + ROOF - 14, overflow: "visible" }}>
             <path d={`M${w / 2 - 3} 0V-900M${w / 2 + 4} 0V-900`} stroke={INK.lacquer} strokeWidth={4} />
@@ -43,7 +43,7 @@ export function Cabin({ l, f }: { readonly l: Lay; readonly f: Fight }) {
         </div>
       </div>
       {/* Its light falls out over the landing. */}
-      {f.lift?.here === true && <div aria-hidden="true" style={{ position: "absolute", left: x - 150, top: l.floor - f.floor[1] * l.u - 30, width: w + 220, height: 120, borderRadius: "50%", background: `radial-gradient(closest-side, ${INK.lamp}, transparent)`, opacity: 0.5, mixBlendMode: "soft-light", pointerEvents: "none" }} />}
+      {f.lift?.here === true && !still && <div aria-hidden="true" style={{ position: "absolute", left: x - 150, top: l.floor - f.floor[1] * l.u - 30, width: w + 220, height: 120, borderRadius: "50%", background: `radial-gradient(closest-side, ${INK.lamp}, transparent)`, opacity: 0.5, mixBlendMode: "soft-light", pointerEvents: "none" }} />}
     </>
   );
 }
@@ -53,7 +53,7 @@ const trips = (lift: Lift): string => ((n) => `${n} ${n === 1 ? "trip" : "trips"
 const Trips = ({ lift, size = 20 }: { readonly lift: Lift; readonly size?: number }) => <span style={{ display: "flex", gap: 6 }}>{TRIPS.map((_, i) => <svg key={i} width={size} height={size} viewBox="0 0 20 20" opacity={i < lift.gone ? 0.35 : 1}><path d="M2 2h16v16H2zM10 2v16" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinejoin="round" /></svg>)}</span>;
 
 /** The doors, the frame round them and the sign: before the people. `now`: with the held act done. `end`: when the turn ends. `was`: the moment before. */
-export function Doors({ l, f, now, end, was, ev, fit }: { readonly l: Lay; readonly f: Fight; readonly now: Fight; readonly end: Fight; readonly was: Fight | null; readonly ev: Ev | null; readonly fit: Fit }) {
+export function Doors({ l, f, now, end, was, ev, fit, under = 0 }: { readonly under?: number; readonly l: Lay; readonly f: Fight; readonly now: Fight; readonly end: Fight; readonly was: Fight | null; readonly ev: Ev | null; readonly fit: Fit }) {
   const lift = f.lift!, { x, w } = cabinIn(l);
   // As it goes down the sign is still the one that was full.
   const goes = ev?.t === "lift" && ev.does === "goes" && was?.lift != null;
@@ -65,7 +65,7 @@ export function Doors({ l, f, now, end, was, ev, fit }: { readonly l: Lay; reado
   const away = useTip({ title: "The lift is away", line: `It is back ${end.lift!.here ? "when this turn ends" : "when the next turn ends"}, with others in it. ${more === 1 ? "Once more, and it stays down" : `${more} trips, and it stays down`}.` }, { page: "e:lift" });
   return (
     <>
-      <div style={{ ...shaft(l), zIndex: 3 }}>
+      <div style={{ ...shaft(l, under), zIndex: 3 }}>
         <div data-cabin="" style={place(l, f)}>
           <div style={{ position: "absolute", left: 0, bottom: 0, width: w, height: CABIN.h, overflow: "hidden" }}>
             {([0, 1] as const).map((side) => (

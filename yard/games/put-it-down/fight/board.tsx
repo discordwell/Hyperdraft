@@ -442,6 +442,8 @@ export function Board(props: { readonly shown: Shown; /** `tried`, while the pla
   /** How large the grip on each end is: on a phone as large as a thumb sees beside itself, with room round it. */
   const grip = phone === undefined ? 60 : 36 / fit.k;
   const grabbed = useRef(0);
+  /** The end that was only tapped: its rungs open on the tap's click, or that click would fall on what has just opened. */
+  const tapped = useRef<End | null>(null);
   /** As far as the hand has gone, so far goes the end, and no further than it can. */
   const rungAt = (e: End, y: number): string | null => {
     const u = Math.max(phone === undefined ? 0 : DRAG_RUNG, (root.current?.getBoundingClientRect().height ?? 1) / (root.current?.offsetHeight || 1) * l.u);
@@ -452,6 +454,7 @@ export function Board(props: { readonly shown: Shown; /** `tried`, while the pla
   const drag = (e: End) => ({
     onPointerDown(v: PointerEvent) {
       grabbed.current = v.clientY;
+      tapped.current = null;
       v.currentTarget.setPointerCapture(v.pointerId);
     },
     onPointerMove: (v: PointerEvent) => void (v.currentTarget.hasPointerCapture(v.pointerId) && props.look(rungAt(e, v.clientY))),
@@ -460,20 +463,21 @@ export function Board(props: { readonly shown: Shown; /** `tried`, while the pla
       v.currentTarget.releasePointerCapture(v.pointerId);
       const key = rungAt(e, v.clientY);
       props.look(null);
-      if (phone !== undefined && Math.abs(v.clientY - grabbed.current) < 6) return phone.opens(e);
+      if (phone !== undefined && Math.abs(v.clientY - grabbed.current) < 6) return void (tapped.current = e);
       if (key !== null) props.press(key);
     },
+    onClick: () => void (tapped.current === e && phone?.opens(e)),
   });
   const landing = <Landing l={l} w={props.rect.w + 2 * props.rect.x} />;
   const small = phone === undefined ? null : ({ position: "absolute", left: 0, top: 0, width: phone.page.w, height: phone.page.h, transform: `scale(${fit.k})`, transformOrigin: "0 0", pointerEvents: "none" } as const);
   return (
     <>
     {/* On a phone the bar lies between the painted landing and whoever stands on it (client/parts.tsx `Bar`, 1). */}
-    {small !== null && <div aria-hidden="true" style={small}>{landing}</div>}
+    {small !== null && <div aria-hidden="true" style={small}>{landing}{f.lift !== null && <Cabin l={l} f={f} still />}</div>}
     <div ref={root} data-region="board" className={props.glides ? IDLE.on : undefined} style={small === null ? { position: "absolute", inset: 0, pointerEvents: "none" } : { ...small, zIndex: 2 }}>
       {small === null && landing}
       {whole("bg.fight") === null && <div aria-hidden="true" style={at({ x: props.rect.x - 40, y: l.floor, w: props.rect.w + 80, h: FOOT + 500 }, { background: INK.slab, borderTop: `4px solid ${INK.shade}` })} />}
-      {f.lift !== null && <Cabin l={l} f={f} />}
+      {f.lift !== null && <Cabin l={l} f={f} under={phone?.bar ?? 0} />}
       {hasRope(f) && <Pipes l={l} />}
       {ENDS.map((e) => (f.floor[e] > 0 || (was !== null && was.floor[e] > 0)) && <div key={e} aria-hidden="true" data-floor={e} style={at({ x: e === 0 ? l.x[0] - 300 : l.x[1] - 60, y: l.floor - TOP * l.u, w: f.lift === null ? 360 : cabinIn(l).x + cabinIn(l).w + 12 - l.x[1] + 60, h: TOP * l.u }, { clipPath: `inset(0 0 0 0)`, overflow: "hidden", pointerEvents: "none" })}><div style={{ height: "100%", /* A course of stone for each rung. */ background: `url("${whole("lift.step") ?? ""}") left top / auto ${l.u}px`, boxShadow: `inset 14px 0 14px -10px ${INK.shade}`, transform: `translateY(${(TOP - f.floor[e]) * l.u}px)` }} /></div>)}
       {then !== null && now === f && <Grand l={l} h={end.h} glide="0ms" ghost down={end.down !== null} />}
@@ -492,7 +496,7 @@ export function Board(props: { readonly shown: Shown; /** `tried`, while the pla
       {/* Where they will be, behind all who are there now. Who only goes down with the piano is not shown twice: the dashed piano says it. */}
       {f.who.map((w) => ((x) => x !== undefined && ((to, spot) => Math.abs(to.x - spot.x) + Math.abs(to.y - spot.y) > BODY / 2 && <Pale key={w.uid} w={x} spot={to} />)(spotOf(l, soon, x), spotOf(l, drawnNow, w)))(then === null ? undefined : soon.who.find((x) => x.uid === w.uid)))}
       {f.who.map((w) => <Person key={w.uid} w={w} old={ev === null ? undefined : was?.who.find((x) => x.uid === w.uid)} inside={inside.get(w.uid) ?? null} talk={talk.get(w.uid) ?? STILL} spot={spotOf(l, drawnNow, w)} left={leaves(w)} means={then === null || f.lesson === true ? null : meansOf(now, w.uid)} two={two.has(w.uid)} how={fit.k === 1 ? (then?.how[w.uid] ?? "") : ""} ev={ev} fit={fit} bar={bar} will={isThing(w) ? "" : willOf(now, w.uid)} glide={glide} slid={then !== null && (now.just.again > 0 || inHand(f, "again")) ? (now.who.find((x) => x.uid === w.uid)?.slid ?? 0) : 0} />)}
-      {f.lift !== null && <Doors l={l} f={f} now={now} end={end} was={was} ev={ev} fit={fit} />}
+      {f.lift !== null && <Doors under={phone?.bar ?? 0} l={l} f={f} now={now} end={end} was={was} ev={ev} fit={fit} />}
       {/* Where its floor will be under her end. */}
       {then !== null && f.lift !== null && end.floor[1] > now.floor[1] && <div data-rises="" aria-hidden="true" style={{ position: "absolute", left: l.x[1] - 60, top: l.floor - end.floor[1] * l.u, width: 200, height: 0, borderTop: `4px dashed ${end.down === 1 ? "var(--hot)" : INK.ivory}`, zIndex: 3, pointerEvents: "none" }}><span className="display" style={{ position: "absolute", left: 66, top: -13, ...larger(fit, "0 50%"), padding: "1px 9px", borderRadius: 7, background: INK.ivory, color: INK.lacquer, fontSize: 16, lineHeight: 1.25, whiteSpace: "nowrap", display: "inline-flex", alignItems: "center", gap: 5 }}><Glyph name="up" size={18} />{end.floor[1] - now.floor[1]}</span></div>}
       {goers.map((w) => <Goer key={w.uid} w={w} ev={ev} />)}

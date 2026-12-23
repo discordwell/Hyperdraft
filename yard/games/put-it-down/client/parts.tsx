@@ -142,9 +142,9 @@ export function Standing(props: { readonly id: string; readonly h: number; reado
     <span style={{ display: "flex", alignItems: "flex-end", gap: phone ? 6 : 12 }}>
       <span aria-hidden="true" style={{ width: props.h, height: props.h, flex: "none" }}><Art artKey={thing.picture} w={props.h} h={props.h} fit="contain" style={{ objectPosition: "50% 100%" }} /></span>
       <span style={{ boxSizing: "border-box", width: phone ? (props.h > 62 ? 290 : 236) : large ? 380 : 300, marginBottom: phone ? 5 : 18, padding: phone ? "3px 9px 5px" : large ? "18px 22px 20px" : "12px 16px 14px", display: "flex", flexDirection: "column", gap: phone ? 1 : 6, textAlign: "left", whiteSpace: "normal", background: INK.ivory, color: INK.lacquer, borderRadius: 4, boxShadow: "0 6px 14px rgb(0 0 0 / 0.35)" }}>
-        <span className="display" style={{ fontSize: phone ? 15 : large ? 34 : 26, lineHeight: 1.05, textTransform: "uppercase" }}>{thing.name}</span>
+        <span className="display" style={{ fontSize: phone ? 15 : large ? 34 : 26, lineHeight: 1.05, textTransform: "uppercase", ...(phone ? { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 } : {}) }}>{thing.name}{phone && props.says}</span>
         <Does text={thing.text} size={phone ? 13 : large ? 23 : 19} />
-        {props.says}
+        {!phone && props.says}
       </span>
     </span>
   );
