@@ -1,0 +1,86 @@
+// How the hand is written on the page under the picture: every card an entry of the book (pages/entry.tsx), all of a hand
+// in the same way. Whole, with its miniature and all its words, while there are few and the words of each stand there at a
+// size one reads; else all of them short: initial, sum, name and miniature, and the words come with the slip (Entry.tsx).
+// The letters are never made smaller to fit. Nothing here reads a page: how wide a word is, is handed in.
+
+import type { HandSpot } from "../../../../packages/shell/src/ui/hand/lay.ts";
+
+/** One line of the ruled page, px, and how many of them the hand stands on: every part of an entry begins on one. */
+export const LINE = 22, LINES = 10;
+/** The words' sizes, the largest first. The least is 16 px as it is seen in a window 1728 px wide. */
+export const WORDS_PX = [17, 16.2, 15.6] as const;
+export const NAME_PX = [20, 18.5, 17, 15.6] as const;
+/** From so many cards on the hand is short, whatever they say. */
+export const SHORT_FROM = 7;
+/** An initial with the name beside it stands on two lines; the miniature on as many as the words leave, within these. */
+export const HEAD = 2, MINI = { least: 2, most: 5 } as const;
+/** From an entry's left edge: where its words begin, clear of the penwork, and its name, clear of the initial. */
+export const WORDS_X = 25, NAME_X = 2 * LINE + 7;
+
+/** How wide a piece of text is: in the book's hand, or in the pen its names are written with. */
+export type Measure = (text: string, px: number, hand: "book" | "pen") => number;
+
+/** A sign in a sentence is about as wide as this. */
+const plain = (text: string): string => text.replace(/\{[^}]*\}/g, "MM");
+
+/** How many lines a text takes at a size and a width; none of its words is broken, so one too wide is no fit. */
+export function linesOf(text: string, px: number, wide: number, hand: "book" | "pen", measure: Measure): number {
+  const space = measure(" ", px, hand);
+  let lines = 1, at = 0;
+  for (const word of plain(text).split(/[ \n]+/)) {
+    const w = measure(word, px, hand);
+    if (w > wide) return Number.POSITIVE_INFINITY;
+    if (at > 0 && at + space + w > wide) [lines, at] = [lines + 1, w];
+    else at += (at > 0 ? space : 0) + w;
+  }
+  return lines;
+}
+
+export type Name = { readonly px: number; readonly lines: number };
+/** The largest of the sizes a name stands at in so many lines, each word whole; at the least of them it takes the lines it needs. */
+export function nameAt(name: string, wide: number, lines: number, sizes: readonly number[], measure: Measure): Name {
+  const at = (px: number): Name => ({ px, lines: linesOf(name, px, wide, "pen", measure) });
+  return sizes.map(at).find((n) => n.lines <= lines) ?? at(sizes.at(-1)!);
+}
+
+export type Written = { readonly form: "long"; /** The size of its words, px. */ readonly px: number; /** How many lines its miniature stands on. */ readonly mini: number } | { readonly form: "short" };
+type Says = { readonly text: string };
+
+export const GAP = { long: 22, short: 12 } as const, WIDEST = { long: 236, short: 150 } as const;
+const wideOf = (form: Written["form"], n: number, room: number): number => Math.min(WIDEST[form], Math.floor((room - GAP[form] * (n - 1)) / Math.max(1, n)));
+
+/** How a hand is written that holds `n` places in a row `room` wide. */
+export function written(cards: readonly Says[], n: number, room: number, measure: Measure): Written {
+  if (n >= SHORT_FROM) return { form: "short" };
+  const wide = wideOf("long", n, room) - WORDS_X;
+  for (const px of WORDS_PX) {
+    const most = Math.max(1, ...cards.map((c) => linesOf(c.text, px, wide, "book", measure)));
+    if (HEAD + MINI.least + most <= LINES) return { form: "long", px, mini: Math.min(MINI.most, LINES - HEAD - most) };
+  }
+  return { form: "short" };
+}
+
+/** The places of `n` entries side by side, in the middle of their row. */
+export function entrySpots(form: Written["form"], n: number, room: number, h: number): readonly HandSpot[] {
+  const w = wideOf(form, n, room), step = w + GAP[form], x0 = (room - step * n + GAP[form]) / 2;
+  return Array.from({ length: n }, (_, i) => ({ x: Math.round(x0 + i * step), y: 0, w, h, narrow: true, inSight: w }));
+}
+
+/** A slip pointed at is large enough to read from a chair; one held hides less of the page. Its width, its words, and the highest it stands, px. */
+export const SLIP = { read: { w: 258, px: 20, most: 316 }, held: { w: 226, px: 16.6, most: 258 }, phone: { w: 186, px: 14.5, most: 200 } } as const;
+
+/** How a slip is written: as wide as it is told, and as long as its words. */
+export type SlipLaid = { readonly w: number; readonly h: number; readonly px: number; readonly name: number; readonly line: number; readonly initial: number; readonly head: number; readonly mini: number; readonly words: number; readonly foot: number };
+/** `most`: the highest it may stand; its miniature gives way first. `foot`: what is written under its words. */
+export function slipOf(face: { readonly title: string; readonly text: string }, w: number, px: number, most: number, foot: string | undefined, measure: Measure): SlipLaid {
+  const line = Math.round(px * 1.26), initial = Math.round(px * 2.45), pad = slipPad(px);
+  const name = nameAt(face.title, w - 2 * pad - initial - px * 0.5, 2, [px * 1.24, px * 1.14, px * 1.05, px], measure).px;
+  const words = linesOf(face.text, px, w - 2 * pad - wordsIn(px), "book", measure) * line, feet = foot === undefined ? 0 : Math.round((linesOf(foot, footPx(px), w - 2 * pad - wordsIn(px), "pen", measure) + 0.25) * line);
+  const head = initial + Math.round(px * 0.45), room = most - 2 * pad - head - words - feet, mini = room < 2 * line ? 0 : Math.min(room, Math.round((w - 2 * pad - wordsIn(px)) * 0.62));
+  return { w, px, name, line, initial, head, mini, words, foot: feet, h: 2 * pad + head + mini + words + feet };
+}
+/** The size of what is written at its foot. */
+export const footPx = (px: number): number => px * 1.02;
+/** What of a slip is left bare round what is written on it, and how far in its words begin, for the penwork. */
+export const slipPad = (px: number): number => Math.round(px * 0.72);
+export const wordsIn = (px: number): number => Math.round(px * 1.4);

@@ -506,8 +506,10 @@ export function Hand(props: HandProps) {
     readByFinger({
       event: e.nativeEvent,
       uid: card.uid,
-      under: (x) => {
-        const all = [...(root.current?.querySelectorAll<HTMLElement>("[data-hand-card]") ?? [])];
+      under: (x, y) => {
+        const every = [...(root.current?.querySelectorAll<HTMLElement>("[data-hand-card]") ?? [])];
+        // A hand may stand in two rows (a phone's): the finger reads along the one it is in.
+        const row = every.filter((c) => ((r) => r.top <= y && y < r.bottom)(c.getBoundingClientRect())), all = row.length > 0 ? row : every;
         const at = all.filter((c) => c.getBoundingClientRect().left <= x).at(-1) ?? all[0];
         return at === undefined ? null : Number(at.dataset["handCard"]);
       },

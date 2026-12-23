@@ -2,6 +2,8 @@
 // (audio/cues.ts) read the same numbers. None of it is waited for: a press works at once, and with motion off each is at
 // once as it ends.
 
+/** The cards of a hand are written on the page from the left, one so long after another, each in so long: five of them in less than half a second. */
+export const WRITES = { apart: 45, ms: 200 } as const;
 /** On the road from one stop to the next: so many steps in so long. */
 export const WALK_MS = 290, WALK_STEPS = 3;
 /** An act's map grows from its foot up, the first time it is seen. */

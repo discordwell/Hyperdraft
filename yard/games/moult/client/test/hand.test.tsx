@@ -1,0 +1,102 @@
+// The hand as entries of the page: when it is written short, what a short entry says, and that what she can play is painted
+// and what she cannot is not.
+
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import type { CardDef } from "../../../../packages/core/src/index.ts";
+import * as core from "../../../../packages/core/src/index.ts";
+import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import { type Form, boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { game } from "../../content/index.ts";
+import { LINE, LINES, NAME_PX, WORDS_PX, entrySpots, nameAt, written } from "../hand/lay.ts";
+import { measure } from "../hand/measure.ts";
+import client from "../index.tsx";
+import { phoneSpots } from "../stage/phone.tsx";
+import { faceOf } from "../table.tsx";
+
+// Nothing is painted here: a beast without a picture is drawn as its outline, on a canvas.
+vi.mock(import("../stage/outline.ts"), async (real) => ({ ...(await real()), standIn: () => ({ canvas: { toDataURL: () => "outline" }, w: 1, h: 1 }) as never }));
+
+/** A fight with these cards in her hand, and so much energy. */
+function holding(ids: readonly string[], energy: number) {
+  const state = core.newRun(game, { seed: core.seed(7), difficulty: "regular" }) as any;
+  state.run.deck = Object.fromEntries(ids.map((card, i) => [i + 1, { uid: i + 1, card, tier: 0, lifetime: "run", origin: String(i + 1) }]));
+  state.run.nextCardUid = ids.length + 1;
+  core.startEncounter({ game, state, log: core.createLog(false) } as never, { caseId: "a1_tempers", soured: false, street: null } as never);
+  const enc = state.screen.enc;
+  enc.piles = { ...enc.piles, hand: ids.map((_, i) => ({ uid: i + 1, paired: false })), unseen: [], discard: [] };
+  enc.player.energy = energy;
+  return state;
+}
+const handOf = (ids: readonly string[], energy: number) => (core.observe(game, holding(ids, energy)) as any).screen.hand as (Parameters<typeof faceOf>[0] & { readonly playable: boolean })[];
+
+function pageOf(ids: readonly string[], energy: number, form: Form, size: { readonly w: number; readonly h: number }): string {
+  const store = new Store({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: memoryStore(), replayer: fakeReplayer });
+  store.loadFixture(holding(ids, energy));
+  const at = boxFor(size, form, client.fillsWindow);
+  if (!at.ok) throw new Error("no box");
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: at.box })));
+}
+
+const DESK = 1167, FIVE = ["cut", "plate", "crusher", "claw", "legs"];
+const ALL = Object.values(game.content.cards as Readonly<Record<string, CardDef>>).filter((c) => c.type !== "junk" && !c.id.startsWith("jar_")) as readonly Exclude<CardDef, { readonly type: "junk" }>[];
+
+describe("how a hand is written", () => {
+  const says = (words: number) => ({ text: "shell ".repeat(words).trim() });
+  it("has all its words while there are few cards, and is short from seven on", () => {
+    expect(written([says(8), says(8), says(8), says(8), says(8)], 5, DESK, measure).form).toBe("long");
+    expect(written(Array.from({ length: 7 }, () => says(1)), 7, DESK, measure)).toEqual({ form: "short" });
+  });
+  it("is short, all of it, if the words of one card do not fit", () => {
+    expect(written([says(8), says(8), says(8), says(8), says(90)], 5, DESK, measure)).toEqual({ form: "short" });
+  });
+  it("never has a letter smaller than 16 px on a desk, whatever cards are in it", () => {
+    expect(Math.min(...WORDS_PX, ...NAME_PX) * (934 / 900)).toBeGreaterThanOrEqual(16);
+    for (const c of ALL) for (const n of [5, 6]) {
+      const as = written([{ text: handOf([c.id], 3)[0]!.text }], n, DESK, measure);
+      if (as.form === "long") expect(WORDS_PX).toContain(as.px);
+    }
+  });
+  it.each([5, 6, 7, 8, 9, 10])("stands in its row with %i cards, none over another", (n) => {
+    const spots = entrySpots(written([], n, DESK, measure).form, n, DESK, LINE * LINES);
+    expect(spots[0]!.x).toBeGreaterThanOrEqual(0);
+    expect(spots.at(-1)!.x + spots.at(-1)!.w).toBeLessThanOrEqual(DESK);
+    for (const [i, s] of spots.slice(1).entries()) expect(s.x).toBeGreaterThan(spots[i]!.x + spots[i]!.w);
+  });
+  it.each([1, 5, 6, 7, 8, 10])("on a phone has %i places a thumb hits, and every name stands in them at 14 px or more, whole", (n) => {
+    const spots = phoneSpots(n, { x: 0, y: 0, w: 552, h: 101 });
+    for (const s of spots) expect(Math.min(s.w, s.h)).toBeGreaterThanOrEqual(44);
+    // Under the initial: 22 px of it where there are two rows, 35 where there is one.
+    for (const c of ALL) expect((spots[0]!.h < 70 ? 22 : 35) + nameAt(c.name, spots[0]!.w, 2, [14], measure).lines * 14 * 1.02, c.name).toBeLessThanOrEqual(spots[0]!.h);
+  });
+});
+
+describe("what a short entry says", () => {
+  const BLOWS = new Set(["damage", "mech:pierce", "mech:pierceAll", "mech:topple"]);
+  it.each(ALL.map((c) => [c.name, c] as const))("%s: what it does first, never what that is measured by", (_, c) => {
+    const [first] = c.base.effect as readonly { readonly op: string; readonly ev?: string }[], mark = faceOf(handOf([c.id], 5)[0]!).marks![0]![0];
+    const does = first === undefined ? "" : first.op === "mech" ? `mech:${first.ev}` : first.op;
+    if (c.type === "attack" || BLOWS.has(does)) expect(mark?.glyph).toBe("hit");
+    else if (first !== undefined) expect(mark?.glyph).not.toBe("hit");
+    if (c.type !== "attack" && does === "block") expect(mark).toMatchObject({ glyph: "guard", text: expect.stringMatching(/^\d+$/) });
+  });
+});
+
+describe("what she can play", () => {
+  /** Each card in the hand, by its name, and whether it is painted. */
+  const painted = (page: string): Readonly<Record<string, boolean>> => Object.fromEntries([...page.matchAll(/<span([^>]*data-card-zone="hand"[^>]*)>/g)].map(([, a]) => [/data-card="([^"]*)"/.exec(a!)![1]!, /data-paint="on"/.test(a!)]));
+  it.each([["desk", 1728, 934], ["phone", 844, 390]] as const)("is painted, and nothing else is: %s", (form, w, h) => {
+    for (const energy of [0, 1, 3]) {
+      const now = painted(pageOf(FIVE, energy, form, { w, h })), can = Object.fromEntries(handOf(FIVE, energy).map((c) => [c.name.replace("'", "&#x27;"), c.playable]));
+      expect(now).toEqual(can);
+      if (energy < 3) expect(Object.values(now)).toContain(false);
+      if (energy > 0) expect(Object.values(now)).toContain(true);
+    }
+  });
+});

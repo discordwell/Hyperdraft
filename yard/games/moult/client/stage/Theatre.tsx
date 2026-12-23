@@ -42,7 +42,7 @@ export function groundAt(pic: string, w: number, feet: number): Ground & { /** H
 }
 
 /** On a leaf a blow goes out over the border, and over the head of the page too: how much of the page above its rect the stage has. */
-const RULED = 30 + BORDER;
+const RULED = 34 + BORDER;
 const above = (y: number): number => (BOOK ? y : 0);
 
 function Stage(props: StageProps) {

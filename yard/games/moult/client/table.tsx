@@ -7,10 +7,6 @@ import type { CardFaceView, EnemyView, EncounterView, IntentView, Observation, P
 import { cardLabel, coming } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import type { HandLay, HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
-import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
-import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
-import { marksOf } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { game } from "../content/index.ts";
 import type { Count } from "./engine.tsx";
 import { glyphs, wordGlyph } from "./glyphs.tsx";
@@ -18,7 +14,7 @@ import { beastsIn } from "../mechanics/beasts.ts";
 import { OPEN } from "../mechanics/beasts/loy.ts";
 import { viewOf } from "../mechanics/moult.ts";
 import type { ThingView } from "../mechanics/things.ts";
-import { BLOW, blowSaid } from "../mechanics/words.ts";
+import { figuresOf } from "./hand/figures.ts";
 import { artOf, glyphOf, spokenText, terms } from "./pack.tsx";
 import { tallOf } from "./stage/outline.ts";
 import { NextShell } from "./stage/NextShell.tsx";
@@ -64,26 +60,10 @@ export const HAND_X = RACK_X + RACK_W + 10;
 /** The band's right column (UNDO and END TURN, fight.tsx), from the right edge. */
 export const END_COLUMN = 246;
 
-/** A card's size in the hand, and the least width its rules are read at; narrower, it is its name and its marks. */
-export const HAND_LAY: HandLay = { h: 232, w: 190, whole: 112 };
-/** All of them side by side, a size down where they must: a hand holds ten, and ten still read (13 px). A phone's hand is the shell's. */
-export function handSpots(n: number, room: number, phone: boolean): readonly HandSpot[] {
-  if (phone) return layHand(n, room, HAND_LAY).map((s) => ({ ...s, narrow: true }));
-  const { h } = HAND_LAY, gap = n <= 5 ? 18 : n <= 8 ? 8 : 4;
-  const w = Math.min(HAND_LAY.w, Math.floor((room - gap * (n - 1)) / Math.max(1, n))), x0 = (room - (w + gap) * n + gap) / 2;
-  return Array.from({ length: n }, (_, i) => ({ x: Math.round(x0 + i * (w + gap)), y: 0, w, h, narrow: true, inSight: w }));
-}
+/** How high the hand is: its ten lines, and a little under them. */
+export const HAND_H = 232;
 /** The hand's band, and what stands at its foot beside the cards (the counters, the jars, END TURN). */
-const BAND_H = HAND_LAY.h + 14;
-
-/** What a card gives, as its words say it, for a hand too large for the words. Each status is found by the game's name for it. */
-const MARKS: readonly MarkRule[] = [
-  { find: BLOW, glyph: "hit", text: (m) => { const { n, times } = blowSaid(m.input!)!; return times > 1 ? `${n}×${times}` : String(n); } },
-  { find: /gain (\d+) Block/i, glyph: "guard" },
-  { find: /draw (\d+) card/i, glyph: "draw" },
-  { find: /gain (\d+) energy/i, glyph: "energy" },
-  ...(game.statuses ?? []).map((s) => ({ find: new RegExp(`(\\d+) ${s.name}\\b`), glyph: s.id })),
-];
+const BAND_H = HAND_H + 14;
 
 const PLATE_W = 230;
 /** The narrowest a foe's plate reads at, the one that has four marks in a row, and what is left between two and at the page's edge. */
@@ -196,7 +176,7 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
     window: win,
     stage: { x: win.x, y: win.y, w, h: win.h },
     bandTop,
-    hand: { x: win.x + HAND_X, y: bandTop + 6, w: w - HAND_X - END_COLUMN, h: HAND_LAY.h },
+    hand: { x: win.x + HAND_X, y: bandTop + 6, w: w - HAND_X - END_COLUMN, h: HAND_H },
     counters: { x: win.x + 22, y: win.y + win.h - 96, w: 218, h: 86 },
     rack,
     ground: { x: win.x, y: win.y, w, h: bandTop - win.y },
@@ -410,7 +390,7 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
     uid,
     title: word !== null ? cardLabel(c) : `${c.name}${"+".repeat(Math.max(0, plus - 1))}`,
     text,
-    marks: marksOf(text, MARKS),
+    marks: [figuresOf(c.card, plus > 0 ? 1 : 0, text)],
     kind: c.type,
     rarity: c.rarity,
     art: artOf(c.card),

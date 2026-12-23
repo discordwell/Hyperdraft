@@ -15,19 +15,18 @@ import { useEffect, useSyncExternalStore } from "react";
 import type { EnemyView } from "../../../../packages/core/src/index.ts";
 import type { DesignBox, Rect } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
-import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import type { CardState } from "../../../../packages/shell/src/ui/hand/Hand.tsx";
 import type { HandSpot } from "../../../../packages/shell/src/ui/hand/lay.ts";
-import { NarrowFace } from "../../../../packages/shell/src/ui/hand/NarrowFace.tsx";
-import type { MarkRule } from "../../../../packages/shell/src/ui/hand/marks.ts";
-import { marksOf } from "../../../../packages/shell/src/ui/hand/marks.ts";
 import type { HandCard } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import type { Layout, Placed } from "../table.tsx";
 import { INK } from "../skin.tsx";
-import { BLOW, blowSaid } from "../../mechanics/words.ts";
+import { Entry, EntrySlip } from "../hand/Entry.tsx";
+import type { Measure } from "../hand/lay.ts";
+import { slipOf } from "../hand/lay.ts";
+import { nameOf } from "../pages/entry.tsx";
 import { reachOf, tallOf } from "./outline.ts";
 import { backBy, fromAbove, risesOf } from "./reach.ts";
 import { SUIT, inSuit, lordAt, onKnees } from "./suit.ts";
@@ -179,53 +178,37 @@ export const tagsAt = (size: DesignBox["size"]): number => partsOf(size).hero.y;
 /** The three places for jars, side by side. */
 export const phoneJars = (rack: Rect): readonly Rect[] => [0, 1, 2].map((i) => ({ x: Math.round(rack.x + 1 + (i * (rack.w - 2)) / 3), y: rack.y + 1, w: Math.floor((rack.w - 6) / 3), h: rack.h - 2 }));
 
-/** The hand's places: side by side always, and never narrower than a thumb; in a hand of two rows, five to a row, and few cards in the lower one. */
+/** The most entries in one row: with more a name has no room. Two rows reach a little into the margins over and under the hand's own height, so that each holds an initial and a name of two lines. */
+const ONE_ROW = 6, REACH = { up: 5, down: 2, between: 4 } as const;
+/** The hand's places: side by side, and never smaller than a thumb; with more than one row holds, in two, few cards in the lower one. */
 export function phoneSpots(n: number, { w: room, h }: Rect): readonly HandSpot[] {
-  const two = h > 2 * 80, high = two ? (h - 6) / 2 : h, above = two && n > 5 ? Math.ceil(n / 2) : 0;
+  const tall = h > 2 * 80, two = n > (tall ? 5 : ONE_ROW), high = tall ? (h - 6) / 2 : two ? (h + REACH.up + REACH.down - REACH.between) / 2 : h, above = two ? Math.ceil(n / 2) : 0;
   const line = (of: number, y: number): readonly HandSpot[] => {
-    const gap = of <= 6 ? 6 : 3, w = Math.min(84, Math.floor((room - gap * (of - 1)) / Math.max(1, of))), x0 = (room - (w + gap) * of + gap) / 2;
+    const gap = two ? 7 : 10, w = Math.min(two ? 150 : 110, Math.floor((room - gap * (Math.max(of, above) - 1)) / Math.max(1, of, above))), x0 = two ? 0 : (room - (w + gap) * of + gap) / 2;
     return Array.from({ length: of }, (_, i) => ({ x: Math.round(x0 + i * (w + gap)), y, w, h: high, narrow: true, inSight: w }));
   };
-  return [...line(above, 0), ...line(n - above, two ? high + 6 : 0)];
+  const from = two && !tall ? -REACH.up : 0;
+  return [...line(above, from), ...line(n - above, tall ? high + 6 : two ? from + high + REACH.between : 0)];
 }
 
-/** Under this width the shell's narrow face leaves a card's name out (NarrowFace.tsx), and ours writes it small. */
-const NAMED = 56;
-/** Whether a name takes more than three lines at the shell's smallest size (NarrowFace.tsx), and so pushes the card's numbers out at its foot. */
-const long = (title: string, w: number): boolean => {
-  const most = (w - 10) / (14 * 0.58);
-  return title.split(" ").reduce((l, word) => (l.on > 0 && l.on + 1 + word.length <= most ? { n: l.n, on: l.on + 1 + word.length } : { n: l.n + 1, on: word.length }), { n: 0, on: 0 }).n > 3;
-};
-/** What a card gives, for a face too small for its words: its blow, its Shell, its Might, its cards. */
-const MARKS: readonly MarkRule[] = [
-  { find: BLOW, glyph: "hit", text: (m) => { const { n, times } = blowSaid(m.input!)!; return times > 1 ? `${times}×${n}` : String(n); } },
-  { find: /(?:gain|get) (\d+) Shell/i, glyph: "guard" },
-  { find: /(?:gain|get) (\d+) Might/i, glyph: "grit" },
-  { find: /draw (\d+)/i, glyph: "draw" },
-];
-
-/** A card of the hand: its cost, its name, its mark and its numbers. Picked up, or marked to be given, it stands out of the row; glued into her hand, it has the glue along its foot. */
-export function PhoneCard(props: { readonly card: HandCard; readonly spot: HandSpot; readonly state: CardState; readonly peek: "more" | "less" | null; readonly goes?: string | null; readonly glued?: boolean }): ReactNode {
-  const { card, spot, state } = props, out = state.up || props.goes != null;
-  const cant = card.answer === undefined && !state.playable && card.face.cost !== null, slim = spot.w < NAMED;
-  const strip = props.goes ?? (props.glued === true ? "Glued" : null);
+/** A card of the hand: its initial, its sum, its name, and what of its miniature there is room for. Marked to be given, it is cut out of the page; glued into her hand, it has the glue along its foot. */
+export function PhoneCard(props: { readonly card: HandCard; readonly spot: HandSpot; readonly state: CardState; readonly peek: "more" | "less" | null; readonly goes?: string | null; readonly glued?: boolean; readonly measure: Measure }): ReactNode {
+  const { card, spot, state } = props, goes = props.goes ?? null, out = state.up || goes !== null;
+  const strip = goes ?? (props.glued === true ? "Glued" : null);
   return (
-    <span data-phone-card="" data-then={props.peek ?? undefined} data-goes={props.goes ?? undefined} data-cant={cant ? "" : undefined} data-slim={slim ? "" : undefined} data-long={!slim && long(card.face.title, spot.w) ? "" : undefined} data-strip={strip === null ? undefined : ""} style={{ position: "absolute", inset: 0, display: "block", transform: out ? "translateY(-8px)" : "none", transition: "transform .12s ease-out" }}>
-      <NarrowFace face={{ ...card.face, art: null, marks: marksOf(card.face.text, MARKS, spot.w < 64 ? 1 : 2) }} w={spot.w} h={spot.h} inSight={spot.w} zone="hand" playable={state.playable} selected={out} says={card.says} />
-      {slim && <span className="display" style={{ position: "absolute", left: 2, right: 2, top: 27, fontSize: 12.5, lineHeight: 1.02, textAlign: "center", overflowWrap: "anywhere", hyphens: "auto", color: "var(--on-card)" }}>{card.face.title}{card.face.upgraded ? "+" : ""}</span>}
-      {strip !== null && <span className="display" style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "1px 2px 3px", background: props.goes != null ? "var(--focus)" : "#5f4a1c", color: props.goes != null ? "var(--ink)" : "#fff8df", fontSize: 14, lineHeight: 1.05, textAlign: "center" }}>{strip}</span>}
+    <span data-phone-card="" data-then={props.peek ?? undefined} data-goes={goes ?? undefined} style={{ position: "absolute", inset: 0, display: "block", transform: out ? `translateY(${spot.h < 70 ? -1 : -8}px)` : "none", transition: "transform .12s ease-out" }}>
+      <Entry face={card.face} w={spot.w} h={spot.h} written={PHONE_FORM} paint={state.playable} says={card.says} cut={out} measure={props.measure} />
+      {strip !== null && <span className="display" style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "1px 2px 3px", background: goes !== null ? "var(--focus)" : "#5f4a1c", color: goes !== null ? "var(--ink)" : "#fff8df", fontSize: 14, lineHeight: 1.05, textAlign: "center" }}>{strip}</span>}
     </span>
   );
 }
-
-/** The width a card's face is drawn for (table.tsx `HAND_LAY`): the look is that face, a little smaller. */
-const LOOK_W = 190;
+const PHONE_FORM = { form: "phone" } as const;
 
 /** An explanation held open is one of the hand's. */
 const toldInHand = (): boolean => ((o) => o?.pinned === true && (o.from ?? o.el).closest("[data-hand-card]") !== null)(tips.get());
 
 /** The card picked up, whole, over her, where no foe is, with what it waits for at its foot; one that can't be played says why. A jar's words stand there, over its place. A hold opens the card's explanation, which has its face too: then that is what is read, and the card is put down. */
-export function PhoneLook(props: { readonly box: DesignBox; readonly card: HandCard; readonly state: CardState; readonly jar: boolean; readonly onDrop: () => void }): ReactNode {
+export function PhoneLook(props: { readonly box: DesignBox; readonly card: HandCard; readonly state: CardState; readonly measure: Measure; readonly jar: boolean; readonly onDrop: () => void }): ReactNode {
   const told = useSyncExternalStore(tips.subscribe, toldInHand, toldInHand);
   useEffect(() => { if (told && props.state.up) props.onDrop(); }, [told]);
   if (told) return null;
@@ -240,17 +223,17 @@ export function PhoneLook(props: { readonly box: DesignBox; readonly card: HandC
         {state.up && <b style={{ display: "block", marginTop: 4, color: "var(--focus)" }}>{foot}</b>}
       </span>
     );
+  const face = { title: nameOf(card.face), text: card.face.text }, laid = LOOK_PX.map((px) => slipOf(face, r.w + 8, px, r.h + 6, foot ?? undefined, props.measure)).find((x) => x.h <= r.h + 6) ?? slipOf(face, r.w + 8, 14, r.h + 6, foot ?? undefined, props.measure);
   return (
-    <span data-peek="" data-peek-of={card.uid} data-tip-clear="" aria-hidden="true" style={{ ...own, ...at(r), filter: "drop-shadow(0 3px 6px var(--ink))" }}>
-      <span style={{ position: "absolute", left: 0, top: 0, transform: `scale(${r.w / LOOK_W})`, transformOrigin: "0 0" }}>
-        <Card face={{ ...card.face, uid: -1 }} w={LOOK_W} h={Math.round((r.h * LOOK_W) / r.w)} zone="peek" playable={state.playable} selected={false} kindWord={false} textLeast={15} />
-      </span>
-      {foot !== null && <span data-region="waits" className="display" style={{ position: "absolute", left: 0, right: 0, bottom: -2, padding: "3px 6px 4px", background: state.up ? "var(--focus)" : "var(--paper)", color: "var(--ink)", fontSize: 15, lineHeight: 1.1, textAlign: "center" }}>{foot}</span>}
+    <span data-peek="" data-peek-of={card.uid} data-tip-clear="" aria-hidden="true" style={{ ...own, ...at({ x: r.x - 4, y: r.y, w: laid.w, h: laid.h }) }}>
+      <EntrySlip face={{ ...card.face, uid: -1 }} laid={laid} paint={state.playable} foot={foot ?? undefined} press={state.up && card.answer != null} />
       {/* It says to press again, so a press on it is one. */}
       {state.up && card.answer != null && <ActionButton actionKey={card.answer} tip={null} control="again" style={{ position: "absolute", inset: 0, minHeight: 0, background: "transparent", border: "none", boxShadow: "none", pointerEvents: "auto" }}>{null}</ActionButton>}
     </span>
   );
 }
+/** The sizes of a slip's words, the largest first. */
+const LOOK_PX = [17, 16, 15, 14] as const;
 
 /** The sizes of what fight.tsx draws for a desk. */
 export function PhoneSheet(props: { readonly box: DesignBox; readonly foes: number }): ReactNode {
@@ -307,18 +290,6 @@ ${F} [data-region="orders"] { left: ${p.foes.x - (p.upright ? 0 : 16)}px !import
 ${F} [data-region="orders"] > span:first-child { font-size: 17px !important; }
 ${F} [data-region="orders"] > span:not(:first-child) { font-size: 13px !important; margin: 0 !important; }
 ${F} [data-region="says"] { font-size: 16px !important; max-width: 210px !important; padding: 5px 11px 7px !important; }
-${F} [data-phone-card] .card-window { position: absolute !important; right: -2px; top: -28px; width: 22px !important; height: 22px; min-height: 0 !important; overflow: visible !important; color: inherit; }
-${F} [data-phone-card] .card-window > :is(svg, [data-glyph]) { position: static !important; translate: none !important; width: 20px !important; height: 20px !important; filter: none !important; }
-${F} [data-phone-card] .card:not([data-card-kind="attack"]) .card-window { color: ${INK.flake} !important; }
-${F} [data-phone-card] .card > span:has(> .card-cost) { left: 0 !important; top: -3px !important; line-height: 0; }
-${F} [data-phone-card] .card-cost { font-size: 20px !important; line-height: 1 !important; margin: 0; }
-${F} [data-phone-card] .card > div { top: 26px !important; justify-content: space-evenly; gap: 0 !important; }
-${F} [data-phone-card][data-slim] .card > div { justify-content: flex-end; }
-${F} [data-phone-card][data-strip] .card > div { bottom: 21px !important; }
-${F} [data-phone-card][data-strip]:not([data-slim]) .card [data-card-name] { font-size: 14px !important; }
-${F} [data-phone-card] [data-card-name] { line-height: 1.03 !important; }
-${F} [data-phone-card][data-long] [data-card-name] { font-size: 12.5px !important; width: calc(100% + 8px) !important; margin: 0 -4px; }
-${F} [data-phone-card][data-cant] .card-cost { text-decoration: line-through; text-decoration-color: var(--hot); text-decoration-thickness: 3px; }
 [data-form="phone"]:has([data-region="fight"]) #yard-tip[data-tip-open="Moult"] { left: ${p.hero.x}px !important; top: ${p.hero.y}px !important; width: ${p.hero.w}px; box-sizing: border-box; max-height: ${props.box.size.h - p.hero.y - EDGE}px !important; --fs-sm: 14px; --lh-body: 1.22; }
 [data-form="phone"]:has([data-region="fight"]) #yard-tip[data-tip-open="Moult"] :is([data-tip-wiki], [data-tip-terms]) { display: none !important; }
 `}</style>
