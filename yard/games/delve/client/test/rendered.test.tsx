@@ -28,7 +28,7 @@ import { sizeAt } from "../../mechanics/course/tiers.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { look } from "../art.tsx";
 import { engine } from "../engine.tsx";
-import { HAND_WIDEST, cellAt, courseOf, digFires, digForecast, faceLine, faceOf, fightLayout, fireMarks, handFull, handSlots, laysNowhere, marksByBlock, marksOf, statusWords, withoutWidth } from "../table.tsx";
+import { HAND_LAID, HAND_WIDEST, cellAt, courseOf, digFires, digForecast, faceLine, faceOf, fightLayout, fireMarks, laysNowhere, marksByBlock, marksOf, statusWords, withoutWidth } from "../table.tsx";
 import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
 import { FORGE_LINE, discardOf, drawPileOf, forgeOffers, forgeWords, healedWords, nextTip, nextWords, offerWords, wonGoldWords } from "../views.tsx";
 import { dugNow, oreItems, oreWords } from "../bar.tsx";
@@ -1301,19 +1301,14 @@ describe("a crowded hand", () => {
   // T7 r2 fixer, 2026-12-09: a fan of ten at 1024 by 768 keeps every card's numbers clear of the next card by drawing the
   // cards smaller (fight.test.tsx "a full hand"); laid out at that smaller width, "Swing Through" and "Read the Grain"
   // lost their last word and "Lampstone" broke inside the word. Each card is laid out at its full size and scaled.
-  it("lays each card out at its full size, scaled to its place", () => {
+  it("lays each card out no narrower than its words need, scaled to its place", () => {
     const s = frame("hall-8");
     const page = render(s, 1024, 768);
-    const b = boxFor({ w: 1024, h: 768 });
-    if (!b.ok) throw new Error("no box");
-    const l = fightLayout(b.box, [], 0, 8);
     const cards = tagsWith(page, { "data-card-zone": ZONE.hand });
-    const full = handFull(l, handSlots(l, cards.length)[0]!, false);
-    // No narrower than its widest at 1440, where every card's picture is whole (face-room.test.tsx).
-    expect(full.w).toBe(HAND_WIDEST);
+    const slots = cards.map((c) => Number(/[;"]width:(\d+)px/.exec(c)![1]));
     // A3 r1 caps 2 and B12 (P-rules): the hand has no top, and found cards draw more; at the widest course it holds ten or more.
     expect(cards.length).toBeGreaterThanOrEqual(10);
-    for (const c of cards) expect(c, c.slice(0, 80)).toContain(`width:${full.w}px`);
+    for (const w of slots) expect(w).toBeGreaterThanOrEqual(HAND_LAID[1].w);
     expect(page).toMatch(/transform:scale\(0\.[6-9]\d*\)/);
   });
 });

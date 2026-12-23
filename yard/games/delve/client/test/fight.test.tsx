@@ -32,7 +32,7 @@ import type { CourseTurn, DelveEvent, DelveObs, DelveState, Model, NoiseView, Sh
 import { CONTROL, DROP, HERO, KEY, foeFigure } from "../shape.tsx";
 import { TOLD_CHIP_H as PHONE_TOLD_H, TOLD_LINE_H } from "../phone/fight.tsx";
 import { pinnedOf } from "../skin.tsx";
-import { COURSE_SPAN, HAND_STRIP, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, LINE_U, chipNamePx, headOf, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, faceFor, faceLine, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextInDark, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, reachingMoves, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf } from "../table.tsx";
+import { COURSE_SPAN, HAND_STRIP, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, LINE_U, chipNamePx, headOf, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, faceFor, faceLine, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextInDark, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, reachingMoves, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf, HAND_LEAST } from "../table.tsx";
 import { engine } from "../engine.tsx";
 import type { Refusal } from "../fight.tsx";
 import type { LineSign } from "../fight.tsx";
@@ -82,7 +82,7 @@ describe("the fight's layout", () => {
       const { w, h } = box.size;
       const l = fightLayout(box, [1, 2, 3], 2, 8);
       const cells = Array.from({ length: 8 }, (_, at) => cellAt(l.course, at));
-      const hand = handSlots(l, 10).map((r) => ({ ...r, x: r.x + l.hand.x, y: r.y + l.hand.y }));
+      const hand = handSlots(l, Array<number>(10).fill(1)).map((r) => ({ ...r, x: r.x + l.hand.x, y: r.y + l.hand.y }));
       const parts: [string, Rect][] = [
         ...cells.map((r, at): [string, Rect] => [`block ${at + 1}`, r]),
         ["work", l.work],
@@ -122,7 +122,7 @@ describe("the fight's layout", () => {
       const { w, h } = box.size;
       const l = fightLayout(box, [1, 2, 3], 2, 8, 8, {}, 0, 3, true);
       expect(l.card).toEqual({ w: HAND_WIDEST, h: Math.round(HAND_WIDEST * 1.4) });
-      const hand = handSlots(l, 10).map((r) => ({ ...r, x: r.x + l.hand.x, y: r.y + l.hand.y }));
+      const hand = handSlots(l, Array<number>(10).fill(1)).map((r) => ({ ...r, x: r.x + l.hand.x, y: r.y + l.hand.y }));
       const parts: [string, Rect][] = [...Array.from({ length: 8 }, (_, at): [string, Rect] => [`block ${at + 1}`, cellAt(l.course, at)]), ["work", l.work], ...l.figures.map((f): [string, Rect] => [`plate of ${f.id}`, f.plate]), ["hand", l.hand], ["undo", l.undo]];
       for (const [what, r] of [...parts, ...hand.map((r, i): [string, Rect] => [`card ${i + 1}`, r])]) expect(inside(r, w, h), `${what} inside ${w}x${h}`).toBe(true);
       for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) expect(meet(parts[i]![1], parts[j]![1]), `${parts[i]![0]} and ${parts[j]![0]} overlap`).toBe(false);
@@ -132,8 +132,8 @@ describe("the fight's layout", () => {
       // gfx:input's names spec on hall-8 at 1024 by 768: ten cards of 80 px laid out at 112 drew names at 7.85 px).
       const floor = LIMITS["screen.text-floor"].value[SIZE_GRID.findIndex(([gw, gh]) => `${gw}x${gh}` === name)]!;
       for (let n = 1; n <= 10; n++)
-        for (const slot of handSlots(l, n)) {
-          const full = handFull(l, slot, true);
+        for (const slot of handSlots(l, Array<number>(n).fill(1))) {
+          const full = handFull(slot, true);
           expect(NAME_PX * (slot.w / full.w) * box.scale, `${n} cards`).toBeGreaterThanOrEqual(floor - 0.01);
         }
     });
@@ -1057,7 +1057,7 @@ describe("the hand's fan", () => {
   // under its right neighbour, its name and numbers hidden.
   it("brings the card under the pointer over every other card of the fan", () => {
     const l = fightLayout(boxes[0]!.box, [1, 2], 0, 4);
-    const slots = handSlots(l, 10);
+    const slots = handSlots(l, Array<number>(10).fill(1));
     expect(slots[1]!.x + slots[1]!.w).toBeLessThanOrEqual(slots[2]!.x);
     const z = (i: number, over: boolean) => Number(handCardBox(slots[i]!, i + 1, false, over).zIndex);
     for (let i = 0; i < 10; i++) for (let j = 0; j < 10; j++) if (i !== j) expect(z(i, true)).toBeGreaterThan(z(j, false));
@@ -1077,12 +1077,12 @@ describe("a full hand", () => {
       // overlap, each still showing a strip, all inside the hand's band.
       const drawn = COURSE_SPAN + courseTuning(game).drawOver;
       for (let n = 1; n <= drawn + 14; n++) {
-        const slots = handSlots(l, n);
+        const slots = handSlots(l, Array<number>(n).fill(1));
         if (n <= drawn) for (let i = 1; i < n; i++) expect(slots[i - 1]!.x + slots[i - 1]!.w - slots[i]!.x, `${n} cards, card ${i + 1}`).toBeLessThanOrEqual(0);
         else for (let i = 1; i < n; i++) expect(slots[i]!.x - slots[i - 1]!.x, `${n} cards, card ${i + 1}'s strip`).toBeGreaterThanOrEqual(HAND_STRIP);
         for (const r of slots) {
           expect(r.x >= 0 && r.x + r.w <= l.hand.w && r.y >= 0 && r.y + r.h <= l.hand.h, `${n} cards: ${JSON.stringify(r)}`).toBe(true);
-          expect(r.w, `${n} cards`).toBeGreaterThanOrEqual(80);
+          expect(r.w, `${n} cards`).toBeGreaterThanOrEqual(HAND_LEAST);
         }
       }
     });
