@@ -45,7 +45,6 @@ import { slice } from "../slice.tsx";
 import { runCounts } from "../stats.tsx";
 import { facts } from "../facts.tsx";
 import { deskPair } from "../pair.tsx";
-import { keepsakeId } from "../../mechanics/course/keepsakes.ts";
 import { liftWords } from "../table.tsx";
 import { AGAIN_WORDS, CREDITS, ENDING, OPENING_RULE, OPENING_STORY, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgeRaises, forgeShort, forgeTiles, mapBox, offerWords, rewardParts, route, runForge, tookWren } from "../views.tsx";
 import { script } from "./scripted.ts";
