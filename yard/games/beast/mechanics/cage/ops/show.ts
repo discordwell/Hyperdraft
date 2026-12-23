@@ -88,9 +88,9 @@ const peek = (s: CageState): ShowState | undefined => s.fam?.show;
 export const COMMENTARY = { name: "Running Commentary", draw: 1, loud: 2 } as const;
 
 /** On Camera's rule, as a card and the thing's chip say it. */
-export const ON_CAMERA_RULE = "each card whose Fright or Loud reaches it gives you 1 Hype for each On Camera on it";
+export const ON_CAMERA_RULE = "each card that frightens it gives you 1 Hype, until a door shuts on it";
 /** What n On Camera do on one thing, for its own chip's hover. */
-export const onCameraNow = (n: number): string => `Each card whose Fright or Loud reaches it gives you ${n} Hype.`;
+export const onCameraNow = (n: number): string => `Each card that frightens it gives you ${n} Hype, until a door shuts on it.`;
 
 /** A thing's On Camera, for the page's chip (0: none). */
 export const onCameraOf = (s: CageState, uid: number): number => peek(s)?.cam[key(uid)] ?? 0;
@@ -240,24 +240,24 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "onCameraLoose":
       return `put every loose thing On Camera${times}`;
     case "stream":
-      return `this fight, gain ${num} Hype each turn for each loose On Camera`;
+      return `this fight, each loose thing On Camera gives ${num} Hype a turn`;
     // A3 r2 (judge-bold B18): all of it at 100, so the words say the count as the plan's scales words read it.
     case "hypeByNoise":
       return `gain Hype equal to ${k === 100 ? "all the big noise" : shareOf(k, "the big noise")}`;
     case "hypeTurn":
-      return `this fight, gain ${num} Hype each turn`;
+      return `this fight, gain ${num} Hype a turn`;
     case "hypeByLoose":
       return `gain ${num} Hype for each loose thing`;
     case "hypeByCamera":
-      return `gain ${num} Hype for each loose On Camera`;
+      return `gain ${num} Hype for each On Camera`;
     case "hypeByPush":
       return `gain 1 Hype for every ${num} the cage pushes`;
     case "hypeBlock":
-      return `this fight, when you gain Hype, gain as much ${said.block}${k > 0 ? `, +${num} once a card` : ""}`;
+      return `this fight, when you gain Hype, gain as much ${said.block}${k > 0 ? `, +${num} for each card` : ""}`;
     case "hypeLoud":
-      return `this fight, cards that give Hype get Loud +${num} for each`;
+      return `this fight, each Hype a card gives makes it ${num} louder`;
     case "hypeMore":
-      return `this fight, cards that give Hype give +${num}`;
+      return `this fight, cards that give Hype give ${num} more`;
     case "premiere":
       return `${said.held.has("confetti") ? "spend half your Hype" : "spend all your Hype"}: frighten ${who} ${num} for each`;
     case "blockByHype":
@@ -531,7 +531,7 @@ const FRIGHTENS = 0.75;
  */
 const commentary: TrophyRule = {
   text: () =>
-    `${plainSaid("commentary")} Cards that give Hype and frighten draw ${COMMENTARY.draw === 1 ? "a card" : `${COMMENTARY.draw} cards`}. Price: all that give Hype get Loud +${COMMENTARY.loud}, which draws nothing.`,
+    `${plainSaid("commentary")} Cards that give Hype and frighten draw ${COMMENTARY.draw === 1 ? "a card" : `${COMMENTARY.draw} cards`}. Price: all that give Hype get Loud +${COMMENTARY.loud}.`,
   worth: (_game: Game) => {
     const cards = F.givers * F.turns * F.reader;
     return cards * (COMMENTARY.draw * FRIGHTENS * F.card * FOE_HP + COMMENTARY.loud * (FOE_HP * F.loose - BAR * F.caged));

@@ -173,11 +173,11 @@ const barsNoun = (k: number): string => (k === 1 ? "bar" : "bars");
 function text(ev: PoolCardEv, k: number, q: Quantity, said: Said): string {
   switch (ev) {
     case "stopAtNerve":
-      return "none of its Fright goes past breaking";
+      return "it makes no extra push";
     case "passOver":
-      return "extra lands on the thing furthest from breaking";
+      return "spare Fright hits what is furthest from breaking";
     case "softNoise":
-      return "its noise brings no extra push";
+      return "its noise makes no extra push";
     case "barsByRun":
       return `put up ${q(barsNoun)} for each that runs in`;
     case "barsByClean":
@@ -185,12 +185,12 @@ function text(ev: PoolCardEv, k: number, q: Quantity, said: Said): string {
     case "blockByCalm":
       return `gain ${q(() => "")} ${said.block} for each push calmed`;
     case "soothe":
-      return "calm the hardest pusher. If it had no extra push, it pushes half as hard this turn";
+      return "calm what pushes hardest. If it had no extra push, it pushes half as hard this turn";
     case "sootheRoom":
-      return "calm the hardest pusher. Each caged thing with no extra push pushes half as hard this turn";
+      return "calm what pushes hardest. Each caged thing with no extra push pushes half as hard this turn";
     case "edge":
       // The bars go up as each thing stops, not as the card is played.
-      return `this turn, a thing stops 1 short of breaking${k > 0 ? `, loses its move, puts up ${q(barsNoun)}` : " and loses its move"}`;
+      return `this turn, whatever would break stops 1 short${k > 0 ? `, loses its move, puts up ${q(barsNoun)}` : " and loses its move"}`;
     default:
       return ev;
   }

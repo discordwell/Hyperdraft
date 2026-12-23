@@ -156,8 +156,8 @@ export function plateMarks(x: Pick<CageThing, "marks">, after: Pick<ThingAfter, 
 /** Whether a mark says how a thing pairs off in the cage (A Cell for Two). */
 export const isPairing = (m: ThingMark): boolean => m.id === "paired" || m.id === "leftOver";
 
-/** One thing after a play: its numbers, and how many of each stacking mark it then holds, by the mark's id (none of a mark left out). `waits`: it has its hand up (`handUp`). `due`: when it runs in by its own rule (`dueOf`). `leans`: it pushes on the bars from outside (`CageThing.leans`). `atLeast`: the card also gives it all its move would hit for, and that move is hidden, so the rest is the known part. `pair`: how it then pairs off in the cage. `works`: the card a machine then has in it, and what it will make of it (`Works`). `move`: its next move as its sign would then say it, only where the card changes it (a prize, a look at SCP-173 or SCP-096) and only where the sign shows it now. */
-export type ThingAfter = { readonly fright: number; readonly panic: number; readonly push: number; readonly inCage: boolean; readonly marks?: Readonly<Record<string, number>>; readonly waits?: true; readonly due?: "tomorrow" | "next"; readonly leans?: true; readonly atLeast?: true; /** It ran in and walked straight out of a door so many bars short (mechanics/cage/foes/guard.ts). */ readonly walks?: number; readonly pair?: ThingMark; readonly works?: Works; readonly move?: { readonly intent: EnemyView["intent"]; readonly statuses: EnemyView["statuses"]; readonly lost: LostBy } };
+/** One thing after a play: its numbers, and how many of each stacking mark it then holds, by the mark's id (none of a mark left out). `titles`: what the chips of its cards' own marks are then titled. `waits`: it has its hand up (`handUp`). `due`: when it runs in by its own rule (`dueOf`). `leans`: it pushes on the bars from outside (`CageThing.leans`). `atLeast`: the card also gives it all its move would hit for, and that move is hidden, so the rest is the known part. `pair`: how it then pairs off in the cage. `works`: the card a machine then has in it, and what it will make of it (`Works`). `move`: its next move as its sign would then say it, only where the card changes it (a prize, a look at SCP-173 or SCP-096) and only where the sign shows it now. */
+export type ThingAfter = { readonly fright: number; readonly panic: number; readonly push: number; readonly inCage: boolean; readonly marks?: Readonly<Record<string, number>>; readonly titles?: Readonly<Record<string, string>>; readonly waits?: true; readonly due?: "tomorrow" | "next"; readonly leans?: true; readonly atLeast?: true; /** It ran in and walked straight out of a door so many bars short (mechanics/cage/foes/guard.ts). */ readonly walks?: number; readonly pair?: ThingMark; readonly works?: Works; readonly move?: { readonly intent: EnemyView["intent"]; readonly statuses: EnemyView["statuses"]; readonly lost: LostBy } };
 
 /**
  * What one card would do if played now, read by playing it on a copy of the state (2.4: the push a thing will have is on
@@ -384,6 +384,8 @@ export type Local = {
 export type WonRoom = Pick<Model, "obs" | "shown" | "view" | "told"> & {
   /** What his trophies healed him once the fight was over, as it is told (slice.tsx `healedWon`); absent: nothing. */
   readonly healed?: number;
+  /** What it paid has been counted on the page, and has rung out (views.tsx `usePurseWaits`): the act's music comes back (audio.ts `hush`; 2026-12-23). */
+  readonly counted?: true;
   /** The fight paid the room's bonus as it was won. */
   readonly bonus?: true;
 };
@@ -471,6 +473,8 @@ export type Msg =
   | { readonly t: "lit" }
   /** The tape has stopped, and the boss's name is up (tape.tsx). */
   | { readonly t: "named" }
+  /** What a won fight paid is counted, and its coins have rung out (views.tsx `usePurseWaits`). */
+  | { readonly t: "counted" }
   /** Something on the page is to be heard. */
   | ({ readonly t: "heard" } & Omit<Heard, "n">)
   /** The card he holds came over something it can be played on, or left it. */

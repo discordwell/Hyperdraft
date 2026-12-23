@@ -26,9 +26,6 @@ export function usedUp(es: EncSim): readonly CardUid[] {
   return back.length === 0 ? es.enc.piles.exhausted : es.enc.piles.exhausted.filter((uid) => !back.includes(uid));
 }
 
-/** What the box does with a hand held back, short (as asked, 2026-12-23); the box's own tip says the whole of it. */
-export const STAYS = "stays a turn";
-
 /** A card of his hand goes in the box. */
 export function putInBox(es: EncSim, box: CardUid[], uid: CardUid): void {
   box.push(uid);

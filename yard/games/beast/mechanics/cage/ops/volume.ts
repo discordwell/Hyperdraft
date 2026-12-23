@@ -154,7 +154,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
   const num = q(() => "");
   switch (ev) {
     case "mosh":
-      return `calm the cage: ${timesOf(k, "the push calmed")} lands on every loose thing`;
+      return `calm the cage. Frighten every loose thing by ${timesOf(k, "the push calmed")}`;
     case "aimByNoise":
       return `frighten ${who} ${num} for each point of big noise`;
     case "stack":
@@ -164,10 +164,10 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       return `this turn, cards after this one get Loud +${num}`;
     case "calmAfter":
       // No "everything in it falls back to its nerve" here: what the card pays follows, and `panic`'s tip says it.
-      return "after its run-ins, calm the cage";
+      return "after its noise, calm the cage";
     // The face's last sentence, its Loud's (words.ts `clausesOf`).
     case "loudAsTop":
-      return `as loud as your loudest card this turn, Loud ${num} at least`;
+      return `Loud ${num}, or as loud as your loudest card this turn`;
     default:
       return ev;
   }
@@ -262,8 +262,8 @@ export const volume: Family = {
   worth,
   now,
   grows,
-  // Mosh Pit's floor of Fright and its calm, one sentence.
-  joins: (ev, k, _q, last) => (ev === "mosh" && last.ev === "scareLoose" ? `${last.text}. Calm the cage: ${timesOf(k, "the push calmed")} lands on each` : null),
+  // Mosh Pit's calm, and then its floor of Fright with what the calm adds to it.
+  joins: (ev, k, _q, last) => (ev === "mosh" && last.ev === "scareLoose" ? `calm the cage. ${last.text.charAt(0).toUpperCase()}${last.text.slice(1)}, plus ${timesOf(k, "the push calmed")}` : null),
   line,
   counts: (): readonly CountDef[] => [],
   value,

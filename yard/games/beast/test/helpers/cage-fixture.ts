@@ -155,9 +155,9 @@ const content: Content = {
 
 /** The statuses the cage writes (content/keys.ts): Cornered, the count and the bag never tick; Starstruck lasts one move. */
 export const STATUSES: StatusTable = [
-  { id: CORNERED, behaviour: "hitBonus", ticks: "never", name: "Cornered" },
+  { id: CORNERED, behaviour: "hitBonus", ticks: "never", name: "harder hits" },
   { id: STARSTRUCK, behaviour: "dealsLess", ticks: "sideEnd", name: "Starstruck" },
-  { id: COUNTED, behaviour: "hitBonus", ticks: "never", name: "Counted" },
+  { id: COUNTED, behaviour: "hitBonus", ticks: "never", name: "growing hits" },
   { id: BAG, behaviour: "hitBonus", ticks: "never", name: "Your bag" },
 ];
 

@@ -75,7 +75,7 @@
     {
       "id": "cage.loud",
       "by": "cage",
-      "text": "When a card has done its act, everything not shut in takes its Loud number as Fright, in the cage or out, its own target too. Some things do not hear it, and it says when on them. A quiet card frightens nothing. A noise that brings no extra push frightens a thing until it breaks, and no further.",
+      "text": "When a card has done its act, everything not shut in takes its Loud number as Fright, in the cage or out, its own target too. Some things do not hear it, and it says when on them. A quiet card frightens nothing. A noise that makes no extra push frightens a thing until it breaks, and no further.",
       "kind": "behaviour",
       "examples": [
         "loud-everything"
@@ -106,7 +106,7 @@
     {
       "id": "cage.short",
       "by": "cage",
-      "text": "If the bars are short, you choose. Hold the door: you lose 2 health for each bar short, which Block does not stop, and the door shuts; this is not offered when it would end the run or keep nobody in. Or let the cage burst: everything in it gets out at half the Fright it breaks at, rounded down, with no extra push, Cornered. On the things' turn, each hit of a thing that got out breaks a bar for each point first, and only what the bars do not take reaches you. Bars it does not break stay up.",
+      "text": "If the bars are short, you choose. Hold the door: you lose 2 health for each bar short, which Block does not stop, and the door shuts; this is not offered when it would end the run or keep nobody in. Or let the cage burst: everything in it gets out at half the Fright it breaks at, rounded down, with no extra push, and hits harder until a door shuts on it. On the things' turn, each hit of a thing that got out breaks a bar for each point first, and only what the bars do not take reaches you. Bars it does not break stay up.",
       "kind": "exact",
       "examples": [
         "hold-door",
@@ -121,7 +121,7 @@
     {
       "id": "cage.cornered",
       "by": "cage",
-      "text": "A Cornered thing hits half again as hard for each burst it got out in, until it is caged.",
+      "text": "A thing hits half again as hard for each burst it got out in, until a door shuts on it.",
       "kind": "stacks",
       "examples": [
         "burst",
@@ -132,7 +132,7 @@
     {
       "id": "cage.out",
       "by": "cage",
-      "text": "Some things get out without a burst, or let another out, and each says so on it. What gets out that way is loose at half the Fright it breaks at, or at the Fright it had if that is less, with no extra push, and it is not Cornered for it. A thing gets out that way twice in a fight at most.",
+      "text": "Some things get out without a burst, or let another out, and each says so on it. What gets out that way is loose at half the Fright it breaks at, or at the Fright it had if that is less, with no extra push, and hits no harder for it. A thing gets out that way twice in a fight at most.",
       "kind": "exact",
       "examples": [
         "slips-out"
@@ -151,7 +151,7 @@
     {
       "id": "cage.count",
       "by": "cage",
-      "text": "A thing that counts raises its count after each of its moves, a move a prize takes too, unless its own rule says which moves count. Each of its hits lands harder by its count.",
+      "text": "Some things hit harder with each move they make, a move a prize takes too, unless their own rule says which moves add to it.",
       "kind": "exact",
       "examples": [
         "count-prize"
@@ -264,7 +264,7 @@
     {
       "id": "cage.win",
       "by": "cage",
-      "text": "The fight is won when the last thing is shut in. As it closes, each cell pays prize money by the square of its head count. You then choose from one card more than your fullest cell held: two at least, five at most, and always three after a Hard fight or a boss. A cell holds what is shut in it, whether the door or A Hundred Days shut it. Nothing gets out of a cell unless a thing says so on it, and that thing says what happens then.",
+      "text": "The fight is won when the last thing is shut in. As it closes, each cell pays prize money by the square of how many are in it. You then choose from one card more than your fullest cell held: two at least, five at most, and always three after a Hard fight or a boss. A cell holds what is shut in it, whether the door or A Hundred Days shut it. Nothing gets out of a cell unless a thing says so on it, and that thing says what happens then.",
       "kind": "exact",
       "examples": [
         "last-bursts",

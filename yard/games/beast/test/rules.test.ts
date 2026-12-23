@@ -565,7 +565,7 @@ describe("the noise (2.3, 3.1, 8.2)", () => {
     playFace(r, { loud: 3 });
     applyCardEv(r.s, r.port, "louder", 1, null, r.ctx);
     expect(r.s.noise).toBe(3);
-    expect(cageOpText("louder", 1, () => "")).toBe("for the rest of this turn, every Loud number counts once more");
+    expect(cageOpText("louder", 1, () => "")).toBe("for the rest of this turn, every Loud lands once more");
   });
 
   it("the big noise adds the Loud of cards of 3 or more as it landed; Make Some Noise! adds a landing to only those for each copy (B2); the turn's start empties it", () => {
@@ -661,7 +661,7 @@ describe("the run-in (2.4)", () => {
     applyCardEv(r.s, r.port, "echo", 33, null, r.ctx);
     applyCardEv(r.s, r.port, "loud", 1, null, r.ctx);
     expect([r.s.inCage, r.fright(2)]).toEqual([[1], 1 + 10]);
-    expect(cageOpText("echo", 33, () => "33")).toBe("this fight, what runs in frightens every loose thing by ⅓ of the Fright it broke at");
+    expect(cageOpText("echo", 33, () => "33")).toBe("this fight, what runs in frightens every loose thing by ⅓ of what it broke at");
   });
 
   it("Fright past the nerve is panic, kept by the cage while the chassis's nerve stops at 0", () => {

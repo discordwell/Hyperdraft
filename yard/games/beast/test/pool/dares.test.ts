@@ -122,9 +122,8 @@ describe("the dares' words (synthesis 5.10, 10; judge-true-text 6): each opens w
       for (const tier of TIERS) {
         const text = cardTextAt({ game: pack, combat: null }, pack.content.cards[kindId(k)]!, tier);
         const { bet, as, pays } = face(k, tier);
-        const door = as === "betTight" ? `${bet} or fewer bars spare` : as === "betClean" ? "shut with no extra push" : `catch ${bet} or more`;
-        
-        const more = as === "betAhead" ? `, +${T.aheadBars} bars next fight` : as === "betClean" && bet > 0 ? `, +${bet} a head past the first` : "";
+        const door = as === "betTight" ? `your next door holds by ${bet} bars or fewer` : as === "betClean" ? (bet > 0 ? "shut with no extra push" : "your next door shuts with no extra push in the cage") : `${as === "betAhead" ? "" : "your "}next door shuts on ${bet} or more`;
+        const more = as === "betAhead" ? `, +${T.aheadBars} bars next fight` : as === "betClean" && bet > 0 ? `, +${bet} a thing past the first` : "";
         expect(text.startsWith(`Dare ${T.forfeit} health for ${pays} prize money${more}: ${door}.`), text).toBe(true);
         expect([k, tier, wordCount(text) <= TARGETS["cards.words"].value]).toEqual([k, tier, true]);
       }
@@ -334,9 +333,9 @@ describe("the dare's trophies on the pack (synthesis 6; B1.4)", () => {
       const relic = pack.content.relics[trophyId(k)];
       return moduleRelicText(pack, relic ?? { id: trophyId(k), name: k, rarity: "common", passives: { triggers: [], statics: [] } });
     };
-    expect(text("stunt_mat")).toBe("Each fight starts with 5 Block. Each dare you take has its forfeit halved, rounded down.");
+    expect(text("stunt_mat")).toBe("Each fight starts with 5 Block. A lost dare costs half as much health.");
     expect(text("poker_chip")).toBe(`Each fight you win pays 3 prize money more. Each dare you take puts up ${CHIP_BARS} bars.`);
-    expect(text("prize_budget")).toBe(`Each fight you win pays 5 prize money more. Each prize that takes a move draws a card. Price: each dare forfeits ${T.budgetPrice} more health.`);
+    expect(text("prize_budget")).toBe(`Each fight you win pays 5 prize money more. Each prize that takes a move draws a card. Price: a lost dare costs ${T.budgetPrice} more health.`);
   });
 
   it("each trophy is worth more than nothing a fight, both modules' worths added (Prize Budget's price against its draw)", () => {

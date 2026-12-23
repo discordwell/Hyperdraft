@@ -1800,8 +1800,8 @@ export function countedWhy(enemy: string | undefined, g: Game = game): string | 
 
 /**
  * Why a hit lands at its number, from the statuses on it now and those it will hold by then (core `ByThen`), each said as
- * part of the number already given, never as more on top of it: "It's Cornered, so its hits land harder." What the word
- * means is the word's own to say (2026-12-23: four sentences stood behind one fist). Empty for a plain hit. Regression (round 1's lookers,
+ * part of the number already given, never as more on top of it: "It got out of your cage, and each of its hits lands half
+ * again as hard for each time, until a door shuts on it." Empty for a plain hit. Regression (round 1's lookers,
  * 2026-12-11): a thing's hit went 5, 3, 6 and 10 while its tooltip only ever said its number.
  */
 export function hitWhy(byThen: readonly { readonly status: string; readonly on: string; readonly stacks: number }[], now: Readonly<Record<string, number>> = {}): string {
@@ -1812,9 +1812,11 @@ export function hitWhy(byThen: readonly { readonly status: string; readonly on: 
     if (b.on !== "it" || b.stacks <= 0) return [];
     const def = (game.statuses ?? []).find((d) => d.id === b.status);
     if (def === undefined || (def.behaviour !== "dealsLess" && def.behaviour !== "hitBonus")) return [];
-    const land = def.behaviour === "dealsLess" ? "softer" : "harder";
+    // Only Starstruck is a word of the cards', so what it does is its own explanation's; the rest are said by what they do (2026-12-23).
+    if (def.behaviour === "dealsLess") return [`${b.shown ? "It's" : "By then it will be"} ${def.name}, so its hits land softer.`];
     if (b.status === BAG) return ["Every hit is harder for each card of your deck over the ones he lets in free."];
-    return [b.shown ? `It's ${def.name}, so its hits land ${land}.` : `By then it will be ${def.name}, so its hits land ${land}.`];
+    const line = firstSentence(statusLine(b.status));
+    return [b.shown ? line : `By then ${line.charAt(0).toLowerCase()}${line.slice(1)}`];
   });
   return why.join(" ");
 }
@@ -1867,7 +1869,7 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
  * What the "lost" chip says: why a thing loses its next move, by the mark it wears or by its own rule (`lostBy`); no
  * reason where there is none to read. One that counts (the Counting Man, 12.4) still counts the move it loses, as the cage
  * writes it (LN249). Regression (T7 r10 p1, looker-rules 6, 2026-12-15): it said "it does nothing on its next turn" while
- * his Counted went from +2 to +3 on the move he lost. Regression (the first player, 2026-12-22): SCP-173 was looked at,
+ * his count went from +2 to +3 on the move he lost. Regression (the first player, 2026-12-22): SCP-173 was looked at,
  * and the sign said it held a prize it did not hold; so did a thing Cut to Black had stopped.
  */
 export function lostTip(by: LostBy, counts: number): string {
@@ -1876,7 +1878,7 @@ export function lostTip(by: LostBy, counts: number): string {
   if (by === "writes") return "His slip is full and he's writing it down, so he makes no move this turn.";
   if (by !== null && typeof by === "object") return waitsBehind(by.behind);
   const why = by === "prize" ? "It holds a prize, so it loses its next move." : by === "stopped" ? "It stopped 1 short of breaking, so it loses its next move." : by === "turn" ? "The Doorman hits this turn, so it waits its turn and makes no move." : "It loses its next move.";
-  return counts > 0 ? `${why} It still counts that move: its Counted goes up by ${counts}.` : why;
+  return counts > 0 ? `${why} That move still adds ${counts} to its hits.` : why;
 }
 
 /**
