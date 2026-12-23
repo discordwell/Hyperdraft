@@ -25,7 +25,7 @@ function memory(): KeyValueStore {
   return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v), removeItem: (k) => void m.delete(k) };
 }
 const storeWith = (storage: KeyValueStore | null): Store<Shape> => new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage, replayer: fakeReplayer });
-/** A fight's page as it opens in a browser that keeps `storage`: the lines on it, by what each is of. */
+/** A fight's page as it opens in a browser that keeps `storage`: the lines of its things, by what each is of (the room's bonus is test/bonus.test.tsx's). */
 function opened(row: readonly ThingPut[], storage: KeyValueStore | null, [w, h]: readonly [number, number] = [1728, 934]): readonly (readonly [string, string])[] {
   const store = storeWith(storage), b = boxFor({ w, h }, h < 500 ? "phone" : "desk");
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
@@ -33,14 +33,14 @@ function opened(row: readonly ThingPut[], storage: KeyValueStore | null, [w, h]:
   store.loadFixture(foeFight(row, ["duck", "surprise"]).s as Shape["state"]);
   store.settleNow();
   const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
-  return [...markup.matchAll(/ data-met-line="(\w+)"[^>]*>(?:<[^>]*>)*([^<]+)/g)].map((m) => [m[1]!, m[2]!]);
+  return [...markup.matchAll(/ data-met-line="([\w-]+)"[^>]*>(?:<[^>]*>)*([^<]+)/g)].map((m) => [m[1]!, m[2]!] as const).filter(([key]) => !key.startsWith("bonus"));
 }
 
 /** The lines as a page keeps them, with a hand to change what he has played and which lines there are. */
 async function told(storage: KeyValueStore | null, first: readonly MetLine[]) {
-  let set: (next: { readonly lines?: readonly MetLine[]; readonly cards?: string }) => void = () => {};
+  let set: (next: { readonly lines?: readonly MetLine[]; readonly cards?: string; readonly waits?: boolean }) => void = () => {};
   function Lines() {
-    const [now, change] = useState({ lines: first, cards: "1:a,b" });
+    const [now, change] = useState({ lines: first, cards: "1:a,b", waits: false });
     set = (next) => change((was) => ({ ...was, ...next }));
     return createElement(MetLines, { ...now, foot: () => ({ x: 100, y: 100 }), room: { x: 0, w: 800 }, px: 18 });
   }
@@ -81,6 +81,37 @@ describe("the line of a thing met for the first time", () => {
     expect(here.on()).toEqual(["second"]);
     await here.next({ cards: "2:c" });
     expect(here.on()).toEqual([]);
+  });
+
+  // As asked, 2026-12-23: a room's bonus is a fact of the fight and no lesson, so it is said in every one.
+  it("that is said in every fight is said again in the next, once in each: no door brings it back, and nothing is kept of it", async () => {
+    const kept = memory(), always: MetLine = { ...line("always"), always: true };
+    for (const storage of [kept, kept, null]) {
+      const here = await told(storage, [always]);
+      expect(here.on()).toEqual(["always"]);
+      await here.next({ cards: "1:b" });
+      expect(here.on()).toEqual([]);
+      await here.next({ waits: true, cards: "2:c" });
+      await here.next({ waits: false });
+      expect(here.on()).toEqual([]);
+    }
+    expect(readMet(kept, client.ns).has("always")).toBe(false);
+  });
+
+  it("stands clear of another line in its place", () => {
+    const both = createElement(MetLines, { lines: [line("lower"), line("upper")], cards: "1:a", foot: () => ({ x: 100, y: 100 }), room: { x: 0, w: 800 }, px: 18 });
+    const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: storeWith(memory()) as unknown as Store<GameShape> }, both));
+    const [lower, upper] = [...markup.matchAll(/[;"]top:([\d.]+)px/g)].map((m) => Number(m[1]));
+    expect(lower).toBe(100);
+    expect(upper!).toBeLessThan(lower! - 18);
+  });
+
+  it("waits for a door on its way", async () => {
+    const waits = await told(memory(), []);
+    await waits.next({ waits: true, lines: [line("late")] });
+    expect(waits.on()).toEqual([]);
+    await waits.next({ waits: false });
+    expect(waits.on()).toEqual(["late"]);
   });
 
   it("is said once a page by a browser that refuses to keep it", async () => {
