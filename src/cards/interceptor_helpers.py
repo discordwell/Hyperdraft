@@ -6378,11 +6378,11 @@ def map_token(controller: str, source_id: Optional[str]) -> Event:
 
 
 def clue_token(controller: str, source_id: Optional[str]) -> Event:
-    """Create a Clue token for ``controller`` (investigate): an artifact with "{2}, Sacrifice this token: Draw a card."."""
+    """Create a Clue token for ``controller`` (investigate): its text is the game's own (``give_token_its_rules``)."""
     return Event(type=EventType.CREATE_TOKEN, payload={
         'controller': controller, 'name': 'Clue',
         'token_data': {'name': 'Clue', 'types': {CardType.ARTIFACT}, 'subtypes': {'Clue'}, 'colors': set(), 'mana_cost': '',
-                       'is_token': True, 'text': CLUE_TEXT, 'setup_interceptors': _clue_rules},
+                       'is_token': True},
     }, source=source_id, controller=controller)
 
 

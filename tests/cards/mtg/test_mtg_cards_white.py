@@ -257,6 +257,7 @@ def test_no_witnesses_destroys_all_creatures_and_whoever_had_the_most_gets_a_clu
         clues = [[o for o in t.battlefield(who) if o.name == "Clue"] for who in (t.you, t.opp)]
         assert [len(c) for c in clues] == [int(mine >= theirs), int(theirs >= mine)]
         if clues[0]:
+            assert clues[0][0].card_def.text == "{2}, Sacrifice this token: Draw a card."  # what the bot reads
             top = t.card("Forest", ZoneType.LIBRARY)
             t.activate(clues[0][0], "{2}")
             with play(t.game):
