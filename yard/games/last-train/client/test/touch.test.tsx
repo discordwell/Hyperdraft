@@ -18,6 +18,7 @@ import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki, wiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { audio } from "../audio.ts";
 import { LAYS_MS } from "../blow.ts";
+import { sounds } from "../heard-now.ts";
 import { client } from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { OPEN_REMOVAL } from "../pages.tsx";
@@ -133,15 +134,13 @@ describe("the player's hand", () => {
     expect(wrong).toEqual([]);
   });
 
-  it("hears the sight shut on another foe once it is there: at Normal, at Fast, and at once with Motion off", async () => {
+  // Regression (a player's look, 2026-12-23): the fight as it is after the step clicked for the sight, and as a foe fell that
+  // was 700 ms before it was drawn on the next. The sight itself clicks, as it is seen to shut (ahead.tsx `sightWay`).
+  it("hears the sight shut from where it is drawn, and not from the fight's having changed", async () => {
     const sight = controls().find((c) => c.key.startsWith("mech:train:aim"))!;
-    for (const [set, by, notBy] of [[{}, 134, 80], [{ speed: "fast" }, 96, 40], [{ motion: "reduced" }, 34, 0]] as const) {
-      const shuts = async (within: number) => {
-        const page = await pageOn(sight.frame, set);
-        return (await page.hears(() => page.store.press(sight.key as ActionKey), within)).filter((s) => s === "lever.notch").length;
-      };
-      expect([await shuts(by), notBy === 0 ? 0 : await shuts(notBy)], JSON.stringify(set)).toEqual([1, 0]);
-    }
+    const page = await pageOn(sight.frame);
+    expect((await page.hears(() => page.store.press(sight.key as ActionKey), 1000)).filter((s) => s === "lever.notch")).toEqual([]);
+    expect(await page.hears(() => sounds({ sound: "lever.notch", after: 100, real: true }), 134)).toEqual(["lever.notch"]);
   });
 
   it("is answered once however a page is opened, shut, gone on from or taken back", async () => {

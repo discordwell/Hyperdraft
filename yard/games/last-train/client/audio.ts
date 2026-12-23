@@ -16,11 +16,11 @@ import { HAND, handBus } from "../audio/hand.ts";
 import type { HandSound } from "../audio/hand.ts";
 import { SOUNDS as HERS } from "../audio/sounds.ts";
 import type { TrainSound } from "../audio/sounds.ts";
-import { SIGHT_GOES, sightGoes } from "./ahead.tsx";
 import { bedAt, bedsAhead, bedsUnder } from "./beds.ts";
 import { kindOf, stoodStill } from "./going.ts";
 import type { LtEvent, Model, Shape } from "./shape.tsx";
 import { COMES, FALLS_HOME_MS, ZONE } from "./shape.tsx";
+import { bedHand } from "./heard-now.ts";
 import { CHART_TURNS, hand, hearsThePage } from "./touch.ts";
 
 /** Every sound the game has. */
@@ -58,19 +58,17 @@ function beatSound(b: Beat): Sound | null {
  * What a change of the page says with no cue to tell it. A stop's page gives way to the chart, or the chart to it. In a
  * fight that goes on, the turn has played out and the lever falls home: the drop it was pulled with, smaller. The
  * lesson's ticket is punched as its step is done, and the next is heard as it is seen to come (shape.tsx `COMES`); one
- * skipped goes without a sound. The sight shuts on another foe with the click of a ratchet, once it is there (ahead.tsx).
+ * skipped goes without a sound.
  */
 function modelSound(from: Model, to: Model): readonly SoundAsk[] {
   const [left, comes] = [kindOf(from), kindOf(to)];
   if (left === "stop" && comes === "chart") return stoodStill(to) ? [] : [CHART_TURNS];
   if (left === "chart" && comes === "stop") return [CHART_TURNS];
   if (to.obs?.fight == null) return [];
-  const sights = from.obs?.fight != null && from.obs.inner.run.day === to.obs.inner.run.day && from.obs.fight.aim !== to.obs.fight.aim && from.obs.fight.aim !== null && to.obs.fight.aim !== null;
   const stands = (m: Model): string | null => (m.lesson?.missed === undefined ? (m.lesson?.step ?? null) : `${m.lesson.missed} again`);
   const [was, now] = [stands(from), stands(to)];
   return [
     ...(from.ending !== undefined && to.ending === undefined ? [{ sound: "lever.drop" satisfies Sound, after: FALLS_HOME_MS, gain: -8, rate: 0.9 }] : []),
-    ...(sights ? [{ sound: "lever.notch" satisfies Sound, after: sightGoes(to.shell.settings) * (1 - SIGHT_GOES.shuts), real: true as const, gain: -8, rate: 1.5 }] : []),
     ...(was !== null && was !== now && to.lesson?.done.some((s) => s === was) === true ? [{ sound: "lesson.punch" satisfies Sound }] : []),
     ...(now !== null && was !== now ? [{ sound: "lesson.ticket" satisfies Sound, after: COMES.after, real: true as const }] : []),
   ];
@@ -109,6 +107,7 @@ export const audio: GameAudio<Shape> = {
   soon: (page, at) => here(bedsAhead(page, at)),
   event: eventSound,
   beat: beatSound,
+  bedHand,
   touch: hers.touch,
   // Iron under iron, a blow of the middle size: what a volume let go in the settings is tried by.
   blow: { sound: "iron.2" satisfies Sound },
