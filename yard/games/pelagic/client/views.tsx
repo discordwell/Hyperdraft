@@ -32,8 +32,9 @@ import type { ActBegun, Model, Shape } from "./shape.tsx";
 import { ART, pageObs } from "./shape.tsx";
 import { Rest, Slept } from "./rest.tsx";
 import { Shop } from "./shop.tsx";
+import { Reward } from "./reward.tsx";
 import { SCROLL_BAR, Slope, keyUnder, mapHeight } from "./slope.tsx";
-import { Reward, Treasure, Unknown, isWide } from "./stops.tsx";
+import { Treasure, Unknown, isWide } from "./stops.tsx";
 import { Title } from "./title.tsx";
 
 type Props = ViewProps<Shape>;
@@ -71,7 +72,7 @@ export function route(m: Pick<Model, "obs" | "shown">): Route {
     case "encounter":
       return { view: "fight" };
     case "reward":
-      return s.choice.choice === "prizeRelic" ? { view: "service", service: SERVICE.treasure } : { view: "reward" };
+      return s.choice.choice === "prizeRelic" ? { view: "service", service: SERVICE.treasure } : { view: "reward", ...(s.choice.choice === "card" ? {} : { part: "keepsake" }) };
     case "fence":
       return { view: "service", service: SERVICE.fence };
     case "study":

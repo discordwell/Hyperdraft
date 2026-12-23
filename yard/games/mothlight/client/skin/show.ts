@@ -31,6 +31,8 @@ export type Stand = {
   readonly sunk: number;
   /** What a foe's body is told of the fight (tells.ts), eased. */
   readonly tells?: Tells;
+  /** How far Pip's lantern swings, in radians (quake.ts). */
+  readonly swing?: number;
 };
 
 /** What the lantern and the sky say this frame. */
@@ -298,6 +300,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       group.scale.set(s.size * shown * s.sx, s.size * shown * s.sy, s.size * shown);
       group.rotation.z = s.turn - 0.35 * s.sunk;
       a.pip?.light(burn);
+      a.pip?.swing(s.swing ?? 0);
       if (a.pip === null) a.told.now = s.tells ?? {};
       // Its light, its shadow and what strikes it go with it where a move of its own takes it.
       const [across, up] = (a.stands = a.moves.animate(time, s.attack, s.hit, s.act, s.away));
