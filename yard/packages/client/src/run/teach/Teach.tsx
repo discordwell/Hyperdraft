@@ -61,10 +61,11 @@ export function EncounterTeach(props: { readonly m: EncounterModel }) {
   const store = useStore();
   const snap = useSnap();
   const now = lessonNow(store, snap);
-  // While the turn plays out the words before it stand: what came of it is said once it has been seen.
+  // What came of a turn is said once it has been seen; while it plays out nothing is said, and the board has the page.
   const last = useRef<typeof now>(null);
   if (!snap.busy) last.current = now;
   const said = last.current ?? now;
+  const playing = said !== now && now !== null && now.right !== null;
   const over = said !== null && said.right !== null;
   const go = said?.right === false ? again : next;
   // The turn is played: a key goes on, and nothing else of the fight answers one.
@@ -106,9 +107,11 @@ export function EncounterTeach(props: { readonly m: EncounterModel }) {
               </button>
             )}
           </div>
-          <p>
-            <Line text={text} />
-          </p>
+          {!playing && (
+            <p>
+              <Line text={text} />
+            </p>
+          )}
           {right !== null && (
             <div className="row teach-row">
               {right === false && (
