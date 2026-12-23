@@ -10,7 +10,7 @@ export const told: Readonly<Record<string, Told>> = {
     opening: { by: "augie", text: "Ten years ago the Ragman took nine-year-old Dot Pruitt for her mother's debt, and I signed the paper as witness.", dates: [{ since: "dot-went-on-account", years: 10 },{ person: "dot", age: 9, year: 1921 }] },
     lines: [
       { by: "ida", text: "I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?" },
-      { by: "ida", text: "That's my Dot. I owed the Ragman money, and he took her for it when she was nine. She's run off from him now. Will you bring her home?", dates: [{ person: "dot", age: 9, year: 1921 }] },
+      { by: "ida", text: "That's my Dot. She's run off from the Ragman. Will you bring her home?", dates: [{ person: "dot", age: 9, year: 1921 }] },
       { by: "ida", text: "I put my X on that paper, and a policeman signed it for me." },
       { by: "augie", text: "I read her all of it but my name." },
     ],

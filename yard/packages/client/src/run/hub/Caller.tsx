@@ -1,5 +1,5 @@
-// Somebody in the office of a morning (core BoardView `caller`; content `Callers`), waiting for an answer before a lead is
-// picked: who it is and what he says, and his answers, each with what it costs, what it brings and what comes of it
+// Somebody in the office of a morning, or in the place he keeps (core BoardView `caller`; content `Callers`), waiting for
+// an answer before a lead is picked: who it is and what he says, and his answers, each with what it costs, what it brings and what comes of it
 // another day. An answer that cannot be paid for stands there shut. The run's bar over it holds what they are paid with.
 
 import type { BoardView } from "@yard/core";
@@ -11,17 +11,21 @@ import { Face } from "./parts.tsx";
 
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
+/** The paintings that have him in his place already: no portrait of him stands before one, and the answers lie below him. */
+const PAINTED_THERE: ReadonlySet<string> = new Set(["dayoff/counter", "dayoff/counter.nailed", "dayoff/rest.a2", "dayoff/shop.a2", "dayoff/shop.a3"]);
+
 export function Caller(props: { readonly caller: NonNullable<BoardView["caller"]>; readonly act: number }) {
-  const { name, by, says, ways } = props.caller;
+  const { name, by, at, says, ways } = props.caller;
+  const there = at !== undefined && PAINTED_THERE.has(at) ? "" : undefined;
   return (
     <div className="hub" data-region="caller">
-      <div className="caller-room" aria-hidden="true">
-        <Art assetKey={noirCity.office.picture} act={props.act} fit="cover" />
+      <div className="caller-room" data-there={there} aria-hidden="true">
+        <Art assetKey={at ?? noirCity.office.picture} act={props.act} fit="cover" />
       </div>
       <RunBar style={{ position: "absolute", left: 0, right: 0, top: 0, height: 36, zIndex: 5 }} />
-      <div className="caller">
+      <div className="caller" data-there={there}>
         <div className="caller-who">
-          <Face art={by} act={props.act} className="caller-face" />
+          {there === undefined && <Face art={by} act={props.act} className="caller-face" />}
           <h1>{name}</h1>
           {says !== undefined && <p data-words="story">{says}</p>}
         </div>
