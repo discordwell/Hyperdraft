@@ -217,10 +217,10 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     caged: "standing quite still on its castors close behind the bars, square to whoever looks",
   }),
   beast_shoes: actThing({
-    name: "Left Shoes", act: 1, height: 0.32, noun: "shoes", wide: true,
-    kind: "a heap of left shoes of every kind, hopping about on their own",
-    look: "A loose heap of about a dozen odd left shoes, every one different: a brogue, a slipper, a trainer, a wellington boot, a high-heeled shoe, a sandal, all hopping about together on their own as one bunch, laces flapping. There is no one in them and no face anywhere. It is read by its silhouette: a low bunch of odd shoes, some in the air",
-    caged: "a heap of odd left shoes packed into the cage, one trainer still hopping on top of the rest, sulking",
+    name: "Left Shoes", act: 1, height: 0.28, noun: "shoes", wide: true,
+    kind: "a heap of left shoes of every kind, with nobody in them, which leap by themselves",
+    look: "A loose heap of about a dozen odd left shoes, every one different: a brogue, a slipper, a trainer, a wellington boot, a high-heeled shoe, a sandal, set down evenly with every toe the same way, as if people stood in them. There is no one in them and no face anywhere. It is read by its silhouette: a low bunch of odd shoes, the boot standing over the rest",
+    caged: "a heap of odd left shoes packed into the cage, quite still, every toe to the bars",
   }),
   beast_tapper: actThing({
     name: "The Thing in the Wall", act: 1, height: 0.7, noun: "thing",

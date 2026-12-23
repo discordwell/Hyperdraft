@@ -497,8 +497,8 @@ const FIGURE_LOOK: Readonly<Record<string, FigureLook>> = {
   // height beside the Beast the art tables' (art/tables.ts `ACTS_THINGS`), its inks its 3D figure's, a heap on the 2D stage.
   ...actThings({
     beast_third_chair: [0.62, PALETTE.green, PALETTE.hedge, PALETTE.cream],
-    beast_shoes: [0.32, PALETTE.door, PALETTE.cream, PALETTE.teal],
-    beast_shoes_up: [0.32, PALETTE.door, PALETTE.cream, PALETTE.teal],
+    beast_shoes: [0.28, PALETTE.door, PALETTE.cream, PALETTE.teal],
+    beast_shoes_up: [0.28, PALETTE.door, PALETTE.cream, PALETTE.teal],
     beast_tapper: [0.7, PALETTE.wall, PALETTE.wallDark, PALETTE.cream],
     beast_gold: [0.45, PALETTE.cream, PALETTE.steel, PALETTE.lemon],
     beast_twin: [0.95, PALETTE.steel, PALETTE.door, PALETTE.paper],
