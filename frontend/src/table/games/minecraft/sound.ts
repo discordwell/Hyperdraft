@@ -193,8 +193,18 @@ export default {
     turn: voice(520, -9, (s) => { s.modal(0, [{ f: 523.3, decay: 0.24, amp: 0.7 }, { f: 1370, decay: 0.08, amp: 0.2 }]); s.modal(0.11, [{ f: 784, decay: 0.32, amp: 0.7 }, { f: 2050, decay: 0.08, amp: 0.2 }]); }, 1),
     theirs: voice(300, -14, (s) => s.modal(0, [{ f: 294, decay: 0.3, amp: 0.8 }, { f: 770, decay: 0.09, amp: 0.2 }]), 1),
     begin: voice(1300, -7, (s) => { thud(s, 0, 0.4); notes(s, [[196, 0.05, 0.8], [293.7, 0.17, 0.85], [440, 0.3, 0.8]], 0.6); }, 1),
-    win: voice(2100, -4, (s) => { thud(s, 0, 0.5); notes(s, [[261.6, 0, 0.7], [329.6, 0.17, 0.7], [392, 0.34, 0.8], [523.3, 0.55, 1.4]]); }, 1),
-    loss: voice(2100, -6, (s) => notes(s, [[293.7, 0, 0.8], [233.1, 0.34, 0.9], [146.8, 0.72, 1.3]], 0.7), 1),
+    // The last page, to its picture: blocks come down at 0.12, 0.26 and 0.4 s (each says `set`), the words stand at 0.56, who struck last lands at 0.78.
+    win: voice(2300, -4.5, (s) => {
+      stone(s, 0, 0.4, 0);
+      notes(s, [[261.6, 0.12, 0.4], [329.6, 0.26, 0.4], [392, 0.4, 0.4], [523.3, 0.56, 1.3], [329.6, 0.78, 1.1], [659.3, 0.78, 1.1]]);
+      flame(s, 0.5, 0.4, 0.35); // the two torches
+      thud(s, 0.56, 0.5);
+    }, 1),
+    loss: voice(2300, -6, (s) => { // laid as well, but no torch on them
+      stone(s, 0, 0.4, 3);
+      notes(s, [[293.7, 0.12, 0.5], [233.1, 0.56, 0.7], [196, 0.95, 0.7], [146.8, 1.35, 0.9]], 0.7);
+      thud(s, 0.56, 0.8);
+    }, 1),
   },
   rooms: {
     /** Wind in leaves, the water that falls in the middle of the land, a bird now and then; somebody at a tree, and a stone that rolls. */
