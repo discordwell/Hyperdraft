@@ -341,13 +341,13 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   const foot = bandTop - 8, pastWork = workX + workW + 10, pile = (x: number, y: number, w = PILE_W): Rect => ({ x, y, w, h: PILE_H });
   // UNDO stands beside Work (as asked, 2026-12-23: it stood 390 px off, under the piles). A window as narrow as 1024 has
   // no room past Work, and there it stands right under it.
-  const level = pastWork + UNDO_W <= right, high = marks + fullCell;
-  const work: Rect = level ? { x: workX, y: foot - fullCell + Math.round((fullCell - 64) / 2), w: workW, h: 64 } : { x: workX, y: foot - high + PILE_H + 6, w: workW, h: Math.min(64, high - PILE_H - UNDO_LOW - 12) };
+  const pileX = right - PILE_W, level = pastWork + UNDO_W <= right, past = level && pastWork + UNDO_W + 12 <= pileX, high = marks + fullCell;
+  const work: Rect = level ? { x: workX, y: foot - fullCell + Math.min(Math.round((fullCell - 64) / 2), past ? Infinity : fullCell - 64 - PILE_H - 2), w: workW, h: 64 } : { x: workX, y: foot - high + PILE_H + 6, w: workW, h: Math.min(64, high - PILE_H - UNDO_LOW - 12) };
   const undo: Rect = level ? { x: pastWork, y: work.y + 12, w: UNDO_W, h: 40 } : { x: workX, y: foot - UNDO_LOW, w: workW, h: UNDO_LOW };
   // The piles stand past UNDO, one over another, for the hand has the band's whole width; where the window has no room
   // there, in a row under Work, or over it where UNDO is under it.
-  const pileX = right - PILE_W, third = Math.floor((undo.x + undo.w - workX) / 3), rowY = level ? foot - PILE_H : foot - high;
-  const piles = undo.x + undo.w + 12 <= pileX && level ? { draw: pile(pileX, work.y - 22), discard: pile(pileX, work.y + 16), exhausted: pile(pileX, work.y + 54) } : { draw: pile(workX, rowY, third), discard: pile(workX + third, rowY, third), exhausted: pile(workX + 2 * third, rowY, third) };
+  const third = Math.floor((undo.x + undo.w - workX) / 3), rowY = level ? foot - PILE_H : foot - high;
+  const piles = past ? { draw: pile(pileX, work.y - 22), discard: pile(pileX, work.y + 16), exhausted: pile(pileX, work.y + 54) } : { draw: pile(workX, rowY, third), discard: pile(workX + third, rowY, third), exhausted: pile(workX + 2 * third, rowY, third) };
   const beside: Rect = { x: EDGE, y: course.y, w: BESIDE_W, h: marks + cell };
   // The plates under the feet, and the stage above them. With Names on each plate is taller by the names' line, so the
   // marks and their names stay inside it (T7 r3 fixer, 2026-12-09, looker-screen 2, looker-first-timer F4: "Snaps back"
@@ -518,8 +518,8 @@ export const HAND_LEAST = 66;
 /** The least of a card the next leaves showing, when the hand overlaps (A3 r1, bold B8). */
 export const HAND_STRIP = 24;
 
-/** The room between two cards of the hand. */
-const BLOCKS_GAP = 6;
+/** The room between two cards of the hand: its most, and its least where every card would else be less than `full` wide, at which its signs are still read. */
+const BLOCKS_GAP = { most: 6, least: 2, full: 112 } as const;
 /**
  * The hand's cards' boxes inside the hand's rect: a card is as wide as the blocks it takes, one, two or three (as asked,
  * 2026-12-23), and they stand in one row, centred, side by side, none over another (T7 r2 and r4 fixers, 2026-12-09, looker-screen
@@ -529,10 +529,11 @@ const BLOCKS_GAP = 6;
 export function handSlots(l: Pick<FightLayout, "hand" | "card">, takes: readonly number[]): readonly Rect[] {
   const blocks = takes.reduce((a, n) => a + n, 0), n = takes.length;
   if (blocks === 0) return [];
-  const one = Math.max(HAND_LEAST, Math.min(l.card.w, (l.hand.w + BLOCKS_GAP) / blocks - BLOCKS_GAP)), wide = (k: number) => k * (one + BLOCKS_GAP) - BLOCKS_GAP;
+  const gap = Math.max(BLOCKS_GAP.least, Math.min(BLOCKS_GAP.most, (l.hand.w - BLOCKS_GAP.full * blocks) / Math.max(1, blocks - 1)));
+  const one = Math.max(HAND_LEAST, Math.min(l.card.w, (l.hand.w + gap) / blocks - gap)), wide = (k: number) => k * (one + gap) - gap;
   const over = Math.max(0, wide(blocks) - l.hand.w), last = wide(takes[n - 1]!);
   // What a card gives to the next: all of them alike, a strip of each left.
-  const step = (k: number) => wide(k) + BLOCKS_GAP - (n < 2 ? 0 : over / (n - 1));
+  const step = (k: number) => wide(k) + gap - (n < 2 ? 0 : over / (n - 1));
   let x = over > 0 ? 0 : (l.hand.w - wide(blocks)) / 2;
   return takes.map((k, i) => {
     const r = { x: Math.round(over > 0 && i === n - 1 ? l.hand.w - last : x), y: 0, w: Math.floor(wide(k)), h: l.card.h };

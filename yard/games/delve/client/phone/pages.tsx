@@ -8,7 +8,7 @@
 // the forge over it where the desk draws one. Pure: no React, no DOM.
 
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
-import { BELT, LIP, NARROW, PILES_ON_BELT, STONE } from "../frame/room.ts";
+import { BELT, LIP, NARROW, PAST, PILES_ON_BELT, STONE, phoneRoom } from "../frame/room.ts";
 import { FOOT, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
 import type { Page, Part } from "./rect.tsx";
 import type { PairBox } from "../pair.tsx";
@@ -294,6 +294,8 @@ export type RewardNeeds = {
 export const RELIC_PIC = 44;
 export const TAKE_W = 72;
 
+/** Whether she stands at the left of the cards or keepsakes the opening offers; else they take her room, and her plate stands in the page's corner. */
+export const besideOffer = (size: Size, cards: number, relics: number): boolean => cards < 4 && relics < 3 && content(phoneRoom(size, PAST), true).w >= cards * (READ_FACE_LEAST + GAP) - GAP;
 /** Her plate where no offer leaves her room to stand beside it: the page's upper left corner. */
 const cornerPlate = (c: Rect): Rect => ({ x: c.x, y: c.y, w: NARROW, h: TAP });
 /** The row over the first morning's pairs, past her plate: its heading in two lines (in three where it is `narrow`), the next fight's line in two, and Skip at its end; and the height the pairs need `under` it. */
@@ -302,7 +304,7 @@ export const PAIRS_ROW = { head: 176, narrow: 122, next: 104, skip: 72, under: 2
 export const PAIRS_LINES_PX = 12;
 export const PAIRS_LINES_H = 14;
 /** A pair's slab: the room round its cards, its line at its size in two lines, in three on a slab less than so `wide`, and the least its two cards are wide. */
-const SLAB = { pad: 5, says: 12, lineH: 15, wide: 214, least: 2 * SHEET_FACE_LEAST } as const;
+const SLAB = { pad: 5, says: 12, lineH: 15, wide: 218, least: 2 * SHEET_FACE_LEAST } as const;
 
 /** Where a pair's parts stand on a slab `w` by at most `h`: the big card a little over half, its partner a step lower. */
 function phonePair(w: number, h: number): PairBox {
@@ -449,16 +451,13 @@ function wonLayout(size: Size, need: RewardNeeds): ReturnType<typeof phoneReward
     parts.push(part(`leftover ${i}`, "control", { x: col.x, y: foot - TAP, w: col.w, h: TAP }, { px: 14 }));
     foot -= TAP + GAP;
   }
-  let extra = { x: plate.x + NARROW + 3, y: plate.y };
-  if (inColumn) {
-    extra = { x: col.x, y: foot - TAP };
-    foot -= TAP + GAP;
-  }
   let forge: Rect | null = ledge ? { x: c.x + past, y: c.y + c.h - row, w: c.w - past, h: row } : null;
   if (beside) {
     forge = { x: col.x, y: foot - row, w: col.w, h: row };
     foot -= row + GAP;
   }
+  const extra = inColumn ? { x: col.x, y: foot - TAP } : { x: plate.x + NARROW + 3, y: plate.y };
+  if (inColumn) foot -= TAP + GAP;
   if (forge !== null) {
     parts.push(part("forge", "area", forge));
     const fit = ledge ? Math.floor((forge.w - 4 + TILE_GAP) / (TILE.w + TILE_GAP)) : 1;
