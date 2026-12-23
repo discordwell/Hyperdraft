@@ -28,7 +28,7 @@ const SIZE = {
   phone: { one: { w: 44, h: 34 }, room: { w: 45, h: 36 }, her: 108, beater: 132, off: 186 },
 } as const;
 /** The nearest of them to her, from her middle. */
-const NEAR = { desk: { x: 122, y: 92 }, phone: { x: 74, y: 58 } } as const;
+const NEAR = { desk: { x: 106, y: 82 }, phone: { x: 64, y: 50 } } as const;
 /** How long one swims: so much, and so much more for each leg of the way, to `most`; and when the last sets out after the first. */
 const SWIM = { least: 800, leg: 120, most: 2200 } as const;
 const LAST_AFTER = 1500;
