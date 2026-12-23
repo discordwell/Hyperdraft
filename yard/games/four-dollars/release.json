@@ -1,14 +1,14 @@
 {
- "commit": "cf833dac3c3e95426cdccb4c5b0fb75e3a343b7a",
+ "commit": "5a4de56212162aea9b93de644af9f139464c2dbf",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-23T20:22:57Z",
+ "moved": "2026-12-23T20:40:40Z",
  "news": {
-  "said": "The hand and lists, last touches",
-  "at": "2026-12-23T20:22:57Z"
+  "said": "No turn goes on for ever now",
+  "at": "2026-12-23T20:40:40Z"
  }
 }
