@@ -31,10 +31,8 @@ export function Greets({ arms: kinds, long, racks }: { readonly arms: readonly s
   useEffect(() => {
     const host = under().front, calm = still() || turning() === 0, k = long / 1624;
     const hands = new Hands(kinds.length, Math.random, (what) => heard[what]());
-    // Beside a finger a hand has to be large enough to be seen.
-    const large = Math.max(31 * k, 17);
     // On trial they lie along her back, as large as in a fight, and the nearest opens and goes after the pointer (asked for so, 2026-12-23).
-    const rests = body.rests === true, sizes = rests ? { large, small: large } : { large }, FOLDED = 172 * k;
+    const rests = body.rests === true, /* beside a finger a hand has to be large enough to be seen; on her back they are, and larger they would lie on one another */ large = Math.max(31 * k, rests ? 0 : 17), sizes = rests ? { large, small: large } : { large }, FOLDED = 172 * k;
     // Made when she stands: what draws them holds the page up for as long as making half of her does (2026-12-23, measured).
     let arms: Arms | null = null;
     let room: Room = { k, ...sizes, above: [], below: [] }, pressable: readonly Clear[] = [], size = "", hung = "", frame = 0, last = 0, moved = -1e6, gone = false, folded = false;

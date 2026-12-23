@@ -66,7 +66,9 @@ export function Title({ box, model, send }: Props) {
   const body = useMemo(() => (waits === null ? startBody(other) : bodyOf(waits)), [waits, other]);
   // No run goes on: the ship of the last one lies far off.
   const none = runs === null, last = useMemo(() => (none ? lastLook() : null), [none]);
-  const view = phone ? within(box, 104, h - (notice ? 94 : 78), 0.7) : sitting(within(box, 182, h - 144), (h + 152) / 2);
+  // A phone shows her as large as the sentence above and the buttons below leave room for her and the arms on her back (asked for so, 2026-12-23).
+  const top = 90, long = Math.min(w * 0.84, (h - (notice ? 94 : 78) - top) / 0.325);
+  const view = phone ? (made.rests === true ? sitting({ x: w / 2, y: 0, w: long, band: [top, h] }, top + 0.192 * long) : within(box, 104, h - (notice ? 94 : 78), 0.7)) : sitting(within(box, 182, h - 144), (h + 152) / 2);
   const start = (difficulty: Difficulty): void => send({ kind: "newRun", difficulty, variant: way });
   const press = (difficulty: Difficulty): void => (saved || runs !== null ? send({ kind: "local", msg: { m: "sure", difficulty } }) : start(difficulty));
   return (
