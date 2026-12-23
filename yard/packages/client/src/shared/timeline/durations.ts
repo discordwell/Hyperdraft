@@ -38,6 +38,12 @@ export const CLOSED_AT = QUIET + FILE + STAMP;
 export const CARD_TO_HAND = 150;
 export const CARD_OFF = 160;
 
+/** The coins a closed case pays: how many are seen to carry `gold`, how far apart they leave, and how long each flies. */
+export const COIN = { apart: 60, fly: 240 } as const;
+export const coinsOf = (gold: number): number => Math.max(3, Math.min(8, Math.round(gold / 6)));
+/** When the last of them is in the purse. */
+export const coinsHome = (gold: number): number => COIN.fly + COIN.apart * (coinsOf(gold) - 1);
+
 /** From the contact that ends a fight to the quiet: the stop and the fall, or as long after the last step's stamp. */
 export const LAST_CONTACT = 540;
 
@@ -122,6 +128,8 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   favor: () => fixed(450),
   hit: hitTiming,
   hp: (e, c) => {
+    // What a closed case gives him back comes with its coins.
+    if (e.cause === "heal" && c.within.includes("reward")) return { dur: 300, gap: 0 };
     if (e.cause === "damage") return c.afterHit ? { dur: 200, gap: 0, attach: true } : fixed(200);
     if (e.cause === "bleeding") return fixed(250);
     return fixed(300);
@@ -167,7 +175,8 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   turnStarted: () => ({ dur: 300, gap: 40 }),
   // Won: the quiet, the file and the stamp, and from its landing the coins and the heal inside the rest (`CLOSED_HOLD`).
   encounterEnded: (e) => (e.result === "victory" ? { dur: CLOSED_AT + CLOSED_HOLD, gap: CLOSED_AT } : fixed(1600)),
-  gold: () => fixed(300),
+  // A closed case pays in coins, one after another; the page waits till the last is home.
+  gold: (e, c) => (e.delta > 0 && c.within.includes("reward") ? { dur: coinsHome(e.delta), gap: 0 } : fixed(300)),
   answered: () => fixed(400),
   // "900, not blocking": the casebook line types itself while the replay goes on.
   flag: () => ({ dur: 900, gap: 0, runsOn: true }),
@@ -218,7 +227,7 @@ export type BlockTiming = { readonly lead: number; readonly tail: number; readon
 const block = (lead: number, tail: number, min: number, cap: number | null): BlockTiming => ({ lead, tail, min, cap });
 
 /** A boss is down for this long before the case closes. */
-const BOSS_DOWN = 800;
+const BOSS_DOWN = 1100;
 
 /** How long an act's card stands (rule 186: between the heal and the opening; Act 1's after the intro), and a wordless panel (the Ball's, the ending's: R9 "2.5 s"). */
 export const ACT_CARD_MS = 3200;

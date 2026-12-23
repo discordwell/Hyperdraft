@@ -8,6 +8,10 @@ import { Glyph } from "../../shared/ui/Glyph.tsx";
 import { Card } from "../../shared/ui/card/Card.tsx";
 import type { Item } from "./fx.ts";
 import { DISC, ease, fxOf, poseAt, tokenAt } from "./fx.ts";
+import { closedAt } from "../../shared/layout/closed.ts";
+import type { Size } from "../../shared/layout/screens.ts";
+import { ClosedStamp } from "../../shared/ui/ClosedStamp.tsx";
+import { Sym } from "../../shared/ui/Sym.tsx";
 import { ClipFace } from "../ClipFace.tsx";
 
 function FlyingCard(props: { readonly it: Extract<Item, { kind: "card" }>; readonly t: number; readonly act: number }) {
@@ -54,18 +58,34 @@ function Token(props: { readonly it: Extract<Item, { kind: "token" }>; readonly 
   );
 }
 
-export function FxLayer(props: { readonly act: number }) {
+/** A coin tossed over into the purse. */
+function Coin(props: { readonly it: Extract<Item, { kind: "coin" }>; readonly t: number }) {
+  const { from, to, t0, until } = props.it;
+  const f = Math.min(1, (props.t - t0) / Math.max(1, until - t0));
+  const x = from.x + (to.x - from.x) * f;
+  const y = from.y + (to.y - from.y) * f - 60 * 4 * f * (1 - f);
+  return (
+    <span data-fx="coin" style={{ position: "absolute", left: 0, top: 0, transform: `translate(${x - 17}px, ${y - 17}px) scale(${1 - 0.45 * f * f})`, color: "var(--spot)", ...({ "--cut": "var(--ink)" } as object) }}>
+      <Sym name="coin" size={34} />
+    </span>
+  );
+}
+
+export function FxLayer(props: { readonly act: number; /** The page's, which places the stamp of a closed case where the next page has it too. */ readonly size: Size }) {
   const store = useStore();
   const fx = fxOf(store);
   useSyncExternalStore(fx.subscribe, fx.getVersion, fx.getVersion);
   const t = fx.now();
   const items = fx.active().filter((it) => !(it.kind === "stamp" && it.id.startsWith("done:")));
-  if (items.length === 0) return null;
+  const stamp = fx.closed()?.stamp ?? null;
+  if (items.length === 0 && stamp === null) return null;
   return (
     <div data-region="fx" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: "var(--z-flight)" }}>
+      {stamp !== null && <ClosedStamp at={closedAt(props.size).stamp} text={stamp.words} scale={stamp.scale} />}
       {items.map((it) => {
         if (it.kind === "card") return t < it.keys[0]!.t ? null : <FlyingCard key={it.id} it={it} t={t} act={props.act} />;
         if (it.kind === "token") return t < it.keys[0]!.t ? null : <Token key={it.id} it={it} t={t} />;
+        if (it.kind === "coin") return t < it.t0 ? null : <Coin key={it.id} it={it} t={t} />;
         if (t < it.from) return null;
         const f = (t - it.from) / Math.max(1, it.until - it.from);
         if (it.kind === "stamp") {

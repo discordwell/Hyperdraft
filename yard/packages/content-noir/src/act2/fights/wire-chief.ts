@@ -5,7 +5,7 @@
 import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId } from "@yard/core";
 import { eliteTake } from "../../act1/cases.ts";
-import { action, allEnemies, apply, cycle, defeat, onceFilled, says, step, stoppedBy, symbols, takesOff, together, wave } from "../../dsl.ts";
+import { action, allEnemies, apply, cycle, defeat, onHard, onceFilled, says, step, stoppedBy, symbols, takesOff, together, wave } from "../../dsl.ts";
 import { FLATFOOT, PRECINCT_DICK, TORPEDO } from "../enemies.ts";
 import type { Fight } from "../fight.ts";
 
@@ -43,7 +43,7 @@ export const wireChief: Fight = {
     enemies: [slot(PRECINCT_DICK), slot(TORPEDO), slot(VOSS)],
     waves: rung as [ReturnType<typeof wave>, ...ReturnType<typeof wave>[]],
     // The longer you are on the line, the more of them know where you are.
-    scene: { name: "The Cable Vault", pattern: cycle([quiet, quiet], [action("they_all_know", "They All Know Where You Are", [apply("grit", 1, allEnemies)])]) },
+    scene: { name: "The Cable Vault", pattern: cycle([quiet, quiet], [onHard([apply("grit", 2, allEnemies)], action("they_all_know", "They All Know Where You Are", [apply("grit", 1, allEnemies)]))]) },
     beats: [
       together(
         step(LINE, "Your own line", [symbols(6, "lens", "key"), defeat(VOSS)], { at: 0.36, pose: "key", subject: { thing: "the brass board", at: 0.51 } }),

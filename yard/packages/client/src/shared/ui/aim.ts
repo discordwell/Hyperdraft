@@ -3,7 +3,8 @@
 // it, the run's end. So what has just come into a page takes no press for a moment, and what has come up right where he
 // last pressed waits until his hand has moved, or has rested long enough to have seen it. The clock of it is the shell's
 // (shell/src/ui/settle.ts `Settling`). In a fight it is only the controls that move the game on: a card is played, and
-// the man it goes to picked, as fast as he can.
+// the man it goes to picked, as fast as he can. What waits is dim till it takes a press, and what stands lit takes the
+// next one that begins on it, however many went before.
 //
 // Regression (a player of the whole run, 2026-12-22): the pictures between the acts went on by themselves, the office
 // came up with its middle answer where he was clicking them on, and the click took it: a morning's one choice, unread.
@@ -13,11 +14,11 @@
 // the page was still moving, and the one that slid under his hand was taken: 6 of his health for good.
 
 import { Settling } from "../../../../shell/src/ui/settle.ts";
-import { paced } from "../app/pace.ts";
+import { paced, pageHeld } from "../app/pace.ts";
 
 /** How long what has just come stands before it takes a press, in ms. */
 export const SETTLE_MS = 500;
-/** How long a hand that has not moved rests before it presses what came up under it: a click to go on, sent twice 1.4 seconds apart, sold a letter unread. */
+/** How long what came up under a hand that has not moved stands before that hand presses it: a click to go on, sent twice 1.4 seconds apart, sold a letter unread. */
 export const STILL_MS = 2000;
 /** How far the hand goes, in window px, before it has moved. */
 export const STILL_PX = 40;
@@ -39,8 +40,9 @@ const PICTURES = "[data-region=prologue], [data-region=cutscene]";
 const NAMES = ["data-action-key", "data-look-key", "data-panel", "data-phase"];
 
 const FIGHT = "[data-region=encounter]";
-/** How much of its light a control has while it takes no press yet. */
+/** How much of its light a control has while it takes no press yet, and how it comes to the rest: late, so that what looks lit is. */
 const DIM = 0.55;
+const LIGHTS = "cubic-bezier(0.8, 0, 0.9, 0.5)";
 const MOVERS = ["load", "animationstart", "transitionrun", "scroll", "pointerdown"] as const;
 
 /** The control or picture a press on `target` goes to, if the rule is for it. */
@@ -57,6 +59,8 @@ const shows = (el: Element | null): string => (el === null ? "" : NAMES.map((n) 
 
 const holds = (r: DOMRect, p: Point): boolean => p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom;
 const near = (a: Point, b: Point): boolean => Math.hypot(a.x - b.x, a.y - b.y) < STILL_PX;
+/** Whether some point of `r` is near `p`: a press that has not moved could be on it. */
+const nearBox = (r: DOMRect, p: Point): boolean => near(p, { x: Math.max(r.left, Math.min(r.right, p.x)), y: Math.max(r.top, Math.min(r.bottom, p.y)) });
 
 export class Aim {
   private readonly quick = new Settling(SETTLE_MS);
@@ -64,8 +68,6 @@ export class Aim {
   /** Where his last press was, and whether the pointer has left there since. */
   private last: Point | null = null;
   private left = false;
-  /** When he last clicked on in vain there. */
-  private vain = -Infinity;
   /** What took the last press: its click goes there and nowhere else. */
   private taken: Element | null = null;
   private showed = "";
@@ -79,7 +81,9 @@ export class Aim {
   }
 
   moved(p: Point): void {
-    if (this.last !== null && !near(this.last, p)) this.left = true;
+    if (this.last === null || this.left || near(this.last, p)) return;
+    this.left = true;
+    this.keepLights(performance.now());
   }
 
   /** Notes where a choice is drawn at `at`; `scrolled`: his own hand moved the page. Whether it has moved. */
@@ -99,12 +103,20 @@ export class Aim {
     return at - was.at >= STAND_MS && Math.hypot(was.x - r.left, was.y - r.top) <= SLIDE_PX;
   }
 
-  /** Whether `el` takes a press at `at`, made at `p` (absent: wherever he presses next, unless it is where he pressed last). */
+  /** Whether `el` takes a press at `at`, made at `p` (absent: anywhere on it). */
   private ready(el: Element, at: number, p: Point | null): boolean {
-    const under = this.last === null || holds(el.getBoundingClientRect(), this.last);
-    if (!this.quick.settled(el, at, under) || (forGood(el) && !this.stands(el, at))) return false;
-    const still = p === null ? under && !this.left : this.last !== null && !this.left && near(this.last, p);
-    return !still || !forGood(el) || (this.slow.settled(el, at) && at - this.vain >= STILL_MS);
+    const box = el.getBoundingClientRect();
+    if (!this.quick.settled(el, at, this.last === null || holds(box, this.last))) return false;
+    if (!forGood(el)) return true;
+    const still = this.last !== null && !this.left && (p === null ? nearBox(box, this.last) : near(this.last, p));
+    return this.stands(el, at) && (!still || this.slow.settled(el, at));
+  }
+
+  /** How long from `at` until `el` takes a press wherever it is made on it, with nothing moving till then. */
+  private wait(el: Element, at: number): number {
+    let ms = 0;
+    while (ms < STILL_MS && !this.ready(el, at + ms, null)) ms += 50;
+    return ms;
   }
 
   /** A press at `at` on `target`: whether it goes there. */
@@ -113,11 +125,10 @@ export class Aim {
     const goes = el === null || this.ready(el, at, p);
     this.taken = goes ? el : null;
     this.showed = shows(this.taken);
-    if (!goes) this.vain = at;
-    else {
+    if (goes) {
       this.quick.pressed(at, false);
-      this.pressedAt = at;
       this.went(p);
+      this.keepLights(at);
     }
     return goes;
   }
@@ -126,7 +137,6 @@ export class Aim {
   went(p: Point): void {
     this.last = p;
     this.left = false;
-    this.vain = -Infinity;
   }
 
   /** A click at `at` on `target`, its press asked before: whether it goes there, or a page came up between the two. A choice takes only a press that came down on it. */
@@ -142,17 +152,32 @@ export class Aim {
     return [...root.querySelectorAll(`${CONTROLS}, ${PICTURES}`)].every((el) => pressedOf(el) === null || this.ready(el, at, null));
   }
 
-  /** What takes no press yet looks so: it comes to its full light as it begins to. */
+  /** The controls still coming to their light. */
+  private readonly lit = new Map<Element, Animation>();
+
+  /** What takes no press yet looks so: it comes to its full light as it begins to; where nothing moves, at once. */
   private lights(root: Element, by: number): void {
-    if (paced(1) === 0) return;
+    if (pageHeld()) return;
     for (const el of [root, ...root.querySelectorAll(CONTROLS)]) {
-      if (!el.matches(`button:enabled:is(${CONTROLS})`) || el.closest(FIGHT) !== null || el.getAnimations().some((a) => a.id === "settles")) continue;
-      const under = this.last === null || holds(el.getBoundingClientRect(), this.last);
-      const ms = under || by - this.pressedAt >= SETTLE_MS ? SETTLE_MS : forGood(el) ? STAND_MS : 0;
-      if (ms > 0) el.animate([{ filter: `brightness(${DIM})`, composite: "add", offset: 0 }], { duration: ms, id: "settles" });
+      if (!el.matches(`button:enabled:is(${CONTROLS})`) || el.closest(FIGHT) !== null) continue;
+      const ms = Math.max(this.wait(el, by), forGood(el) ? STAND_MS : 0);
+      const was = this.lit.get(el);
+      if (was !== undefined) was.currentTime = 0;
+      if (was !== undefined || ms === 0) continue;
+      const light = el.animate([{ filter: `brightness(${DIM})`, composite: "add", offset: 0, easing: paced(1) === 0 ? "step-end" : LIGHTS }], { duration: ms, id: "settles" });
+      this.lit.set(el, light);
+      light.onfinish = light.oncancel = () => this.lit.delete(el);
     }
   }
-  private pressedAt = -Infinity;
+
+  /** Holds each light to the rule: what moved, or came up under a hand that rests there, comes to its full light later. */
+  private keepLights(at: number): void {
+    for (const [el, light] of this.lit) {
+      const ms = this.wait(el, at);
+      if (ms === 0) light.finish();
+      else light.updatePlaybackRate((Number(light.effect!.getTiming().duration) - Number(light.currentTime ?? 0)) / ms);
+    }
+  }
 
   /** `el` comes into the page now, or out from under what covered it: at no time yet, and then at the time it is drawn. */
   arrives(el: Node): void {
@@ -160,11 +185,13 @@ export class Aim {
     if (this.coming.length === 0) requestAnimationFrame(() => requestAnimationFrame(() => {
       const at = performance.now();
       for (const c of this.coming.splice(0)) this.came(c.el, at, c.by);
+      this.keepLights(at);
     }));
     const by = performance.now();
     this.coming.push({ el, by });
-    this.came(el, Infinity, by);
+    this.came(el, by);
     if (el instanceof Element) this.lights(el, by);
+    this.came(el, Infinity, by);
   }
   private readonly coming: { readonly el: Node; readonly by: number }[] = [];
 
@@ -174,7 +201,12 @@ export class Aim {
     let scrolled = false;
     let frame = 0;
     const look = (at: number) => {
-      for (const el of root.querySelectorAll(SPENDS)) if (forGood(el) && this.drawn(el, at, scrolled)) until = Math.max(until, at + WATCH_MS);
+      let slid = false;
+      for (const el of root.querySelectorAll(SPENDS)) if (forGood(el) && this.drawn(el, at, scrolled)) slid = true;
+      if (slid) {
+        until = Math.max(until, at + WATCH_MS);
+        this.keepLights(at);
+      }
       scrolled = false;
       frame = at < until ? requestAnimationFrame(look) : 0;
     };
