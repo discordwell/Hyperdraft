@@ -28,7 +28,10 @@ export function FaceUp(props: { readonly m: EncounterModel }) {
   if (cards.length === 0 || m.enc.pending?.choice === "scryPlace") return null;
   // What the fight's own rule does to the first of them as the turn ends (mechanics case/rooms, `now.fate`).
   const fate = ((m.enc.mech?.["case"] as CaseView | undefined)?.now as { readonly fate?: string } | null | undefined)?.fate ?? null;
-  const mid = m.layout.midStage;
+  // Between the two of you, and clear of whoever owes you one where they stand before you.
+  const gap = m.layout.midStage;
+  const from = Math.max(gap.x, ...m.layout.favors.map((r) => r.x + r.w + GAP));
+  const mid = { ...gap, x: from, w: Math.max(0, gap.x + gap.w - from) };
   const phone = m.layout.phone === true;
   if (phone && cards.length > 1) {
     const w = Math.min(TAB.w, (mid.w - GAP * (cards.length - 1)) / cards.length);

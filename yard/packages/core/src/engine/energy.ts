@@ -11,6 +11,9 @@ export const pointOf = (game: Game): number => dealRule(game, "goldForEnergy") ?
 /** Whether cards are paid for in gold here. The energy a player has is then the gold he has, and stays from turn to turn. */
 export const paysGold = (game: Game): boolean => dealRule(game, "goldForEnergy") !== undefined;
 
+/** What a card of so many points takes to play: energy, or what a deal makes of it: gold (`goldForEnergy`), or nothing (`playsFree`). */
+export const priceOf = (game: Game, points: number): number => (dealRule(game, "playsFree") === true ? 0 : pointOf(game) * points);
+
 export function changeEnergy(es: EncSim, delta: number): void {
   const player = es.enc.player;
   const before = player.energy;

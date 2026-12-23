@@ -21,7 +21,7 @@ import type { Delivered } from "../timeline/cue.ts";
 import { CASE_NAME_MS, READ_MS_PER_WORD, beatTimings, wordsIn } from "../timeline/durations.ts";
 import { Timeline, type Replay } from "../timeline/timeline.ts";
 import type { PresentedStage } from "./stage.ts";
-import { stageAtReplay, stageOf, stageOnEvent } from "./stage.ts";
+import { stageAtReplay, stageOf, stageOnEvent, stageSettled } from "./stage.ts";
 import { castFigure } from "../assets/resolve.ts";
 import type { CityDistrict, Told } from "@yard/content-noir";
 import { INTRO_VERSION, noirStory } from "@yard/content-noir";
@@ -1240,7 +1240,7 @@ export class Store {
     this.before = obs;
     this.shownObs = obs;
     this.intents = intentsOf(obs);
-    this.scenery = stageOf(obs) ?? this.scenery;
+    this.scenery = stageSettled(obs, this.scenery) ?? this.scenery;
     this.replayAction = null;
     this.actCard = null;
     this.beatPanel = null;

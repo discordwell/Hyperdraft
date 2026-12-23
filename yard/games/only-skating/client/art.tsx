@@ -22,7 +22,7 @@ import { svgUrl } from "../../../packages/shell/src/art/seed.ts";
 import { game } from "../content/index.ts";
 import { cardLineOf } from "../mechanics/line/data.ts";
 import type { Look } from "./shape.tsx";
-import { ART, SEVEN_TWENTY, heroGodsOf } from "./shape.tsx";
+import { ART, SEVEN_TWENTY, flatPlate, heroGodsOf } from "./shape.tsx";
 import { Theatre } from "./skin/site.tsx";
 import { SPANS } from "./spans.ts";
 import { FIGURE_POSES, figureId, mapPage, posesOf, standIn, standInOrMissing } from "./standins.tsx";
@@ -150,8 +150,11 @@ function figureUrl(key: string, pose: string): string | null {
   return drawnFigures.get(at) ?? null;
 }
 
+const NOTHING = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"></svg>`;
+
 export const art: ArtTable = {
-  picture: (key) => FINALS[key.replaceAll("/", ".")] ?? null,
+  // A spot's backdrop is built, never painted: with no 3D it is its country's plate.
+  picture: (key) => FINALS[flatPlate(key).replaceAll("/", ".")] ?? null,
   figure: figureUrl,
   hero: HERO_ART,
   standIn: (key): Drawn => {
@@ -160,7 +163,9 @@ export const art: ArtTable = {
     if (map !== null) return (size) => sized(mapPage(Number(map[1]), Math.max(1, Math.round(size.w)), Math.max(1, Math.round(size.h))), size);
     // The title's picture of her, by its file's name, is her drawing until it is here.
     const figure = key.startsWith(`char/${HERO_ART}/`) ? "hero" : key;
-    return (size) => sized(standInOrMissing(figure, "idle"), size);
+    // A picture with no drawing of its own (the undercity's people) leaves its place empty until it is here.
+    const none = FINALS[key.replaceAll("/", ".")] === undefined ? null : NOTHING;
+    return (size) => sized(standIn(figure, "idle") ?? none ?? standInOrMissing(figure, "idle"), size);
   },
 };
 

@@ -4,7 +4,7 @@ Started by `pnpm yard new` on 2026-12-13, from the owner's sentence:
 
 > You are a cow who died in a slaughterhouse and went to Cow Hell, then stole a train, and now you are escaping Cow Hell on it, with a lot of cow puns; your deck is a train: every card can be played normally or installed in a train carriage for the rest of the combat, and installed cards activate by themselves each turn, from the locomotive to the caboose.
 
-Stops: the three default stops: the theme, Act 1, the finished game. The run is `yard/runs/last-train/`: its `STATUS.md` says where it stands, and `pnpm yard advance --game last-train` moves it.
+Stops: the three default stops: the theme, Act 1, the finished game. The run is `yard/runs/last-train/`: its `STATUS.md` says where it stands.
 
 ## This folder
 

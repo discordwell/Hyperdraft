@@ -15,6 +15,8 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - "If you *don't* take some risks early on, you end up with a deck that's just a bit too weak by act 3." (12-21)
 - "Honestly having something where you can decide not to take it is a good game decision!" (12-13)
 - "No one card should be run-winning by itself." (12-14)
+- "A few combos that are just good are fine, it's a roguelike, it feels good to break the game." (12-23) They are found late, not whole in
+  the first fights.
 
 **Cards**
 - "Using a mechanic doesn't mean just having a keyword." (12-02)
@@ -26,6 +28,7 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - "Take 1 leave 2 *in order* feels unsatisfying, even if it is weaker": every choice of an offer is shown at once. (12-22)
 - Of people who come with drawbacks: "it would be nice to be able to avoid taking them if we desire". (12-22) The rules let him leave
   any artifact offered. What a game hands out by rules of its own, it asks about too.
+- "Artifacts can have downsides", and "they generally shouldn't be one-trick-combo-ponies". (12-23)
 - "They can't count on a given card appearing." (12-13)
 - Upgrades: "I like it to be something that affects a multiple." (12-21)
 - A core mechanic needs many cards and artifacts acting on it: "Look at how many cards involve poison interactions." (12-12)
@@ -67,10 +70,10 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - "Roguelikes are usually better with a story that is invisible if you have to have one." (12-23) "A lot of the story is told in the gameplay."
 - Of two games: "There are a lot of words and they just mean nothing." (12-23) No line whose only work is to sound.
 - "There's a concept of having an explanation for something and not needing to say it." (12-23) Of a person who only hands out the first
-  relic: "What is she doing?" It is "fine if you pick one up from a low-security area".
+  relic: "What is she doing?" It is "fine if you pick one up from a low-security area". Where there is no reason, the thing changes, not the text.
 - "Go very light on essential story beats." (12-02)
-- "You're kind of like a dungeon master and whatever track the players went on ends up being the right one." (12-07)
-- Between acts, a scene "to cap off the previous act and to provide motivation for the new act". (12-07) Short: "I kinda skip through it to get straight to the gameplay." (12-20)
+- Of the detective game: "You're kind of like a dungeon master and whatever track the players went on ends up being the right one." (12-07)
+- Of the detective game too: between acts, a scene "to cap off the previous act and to provide motivation for the new act". (12-07) Of any: "I kinda skip through it to get straight to the gameplay." (12-20)
 - A pitch is one sentence a person would say, not "like a freshman writing his resume". (12-19) His name for the other kind is "claudeslop".
 
 *Held by code, now or soon, and so not above:* the map ahead, right-click upgrades, explanations, UNDO,
