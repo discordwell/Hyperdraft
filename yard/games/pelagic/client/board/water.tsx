@@ -10,6 +10,8 @@
 
 import type { CSSProperties, PointerEvent as ReactPointer, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { FillAt } from "../../../../packages/shell/src/ui/plate/Fill.tsx";
+import { Fill, fillTo } from "../../../../packages/shell/src/ui/plate/Fill.tsx";
 import { useDesignBox, useForm } from "../../../../packages/shell/src/app/box.ts";
 import { sayTouch } from "../../../../packages/shell/src/audio/touch.ts";
 import type { Statuses } from "../../../../packages/core/src/index.ts";
@@ -53,7 +55,7 @@ import { along, letter, lifeBox, lifeLeft, stagesAt } from "./measure.ts";
 import { edgeOf } from "./skin-pale.ts";
 import { DOOM, LOSS, PLATE } from "./skin-paint.ts";
 import type { Pin } from "./pins.ts";
-import { boxesOf, restPins } from "./pins.ts";
+import { boxesOf, restPins, tagOf } from "./pins.ts";
 import type { Corner } from "./stings.ts";
 import { FIRST_CORNER, markSize, stepAside, stingCorners } from "./stings.ts";
 import type { LaneWay, Rest } from "./stand.ts";
@@ -184,6 +186,10 @@ function Life(props: { readonly fig: string; readonly at: Pt; readonly u: Measur
   const left = lifeLeft(u, props.at.x, box, props.hers);
   const col = props.hers ? "var(--game-hers)" : "var(--game-hunt)";
   const keep = Math.max(0, Math.min(now, after));
+  // A blow goes on being seen on the bar for a moment: what it took stands pale, and then runs out (the shell's `Fill`).
+  const was = useRef<FillAt | null>(null);
+  was.current = fillTo(was.current, now, keep);
+  const moves = was.current.runs === "down" ? "none" : "width .25s";
   const pct = (n: number): string => `${(100 * Math.max(0, Math.min(1, n / Math.max(1, most)))).toFixed(1)}%`;
   return (
     <div {...props.tip} data-plate-of={props.fig} data-after-of={props.fig} data-tip-clear={props.hers ? undefined : ""} style={{ position: "absolute", left, top: props.at.y * u.k - h / 2, width: w, minHeight: h, display: "flex", alignItems: "center", gap: Math.round(size * 0.3), padding: `0 ${Math.round(size * 0.42)}px`, boxSizing: "border-box", background: "var(--ink)", color: "var(--paper)", border: `2px solid ${props.hers ? "var(--line)" : "var(--game-hunt)"}`, borderRadius: Math.round(h * 0.32), pointerEvents: "auto" }}>
@@ -200,8 +206,9 @@ function Life(props: { readonly fig: string; readonly at: Pt; readonly u: Measur
       </span>
       <span aria-hidden="true" style={{ position: "relative", flex: "1 1 20px", minWidth: 20, height: Math.round(h * 0.42) }}>
       <span style={{ position: "absolute", inset: 0, borderRadius: 99, background: PLATE.bar, overflow: "hidden", border: `1.4px solid ${col}` }}>
-        <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: pct(now), background: PLATE.going(col), opacity: 0.9, transition: "width .25s" }} />
-        <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: pct(keep), background: col, transition: "width .25s", boxShadow: PLATE.shine }} />
+        <Fill share={Math.max(0, Math.min(1, now / Math.max(1, most)))} ink="var(--paper)" />
+        <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: pct(now), background: PLATE.going(col), opacity: 0.9, transition: moves }} />
+        <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: pct(keep), background: col, transition: moves, boxShadow: PLATE.shine }} />
         {/* Health it will have back lies past what it has, in the light that mends. */}
         {after > now && <span data-gains="" style={{ position: "absolute", left: pct(now), top: 0, bottom: 0, width: pct(after - now), background: PLATE.going("var(--game-glow)"), transition: "width .25s" }} />}
         {props.each !== undefined && Array.from({ length: Math.ceil(most / props.each) - 1 }, (_, i) => <span key={i} style={{ position: "absolute", left: pct((i + 1) * props.each!), top: 0, bottom: 0, width: 3, marginLeft: -1.5, background: "var(--ink)" }} />)}
@@ -968,7 +975,7 @@ function LaneNumbers(props: { readonly way: LaneWay; readonly u: Measure; readon
   const harder = byHunter(lane.ref) && !props.u.phone && b.hunter?.fate?.word === "clasp" ? b.hunter.fate.harder : 0;
   const line = lane.hidden ? "Its strike is dark: how hard it comes, and what it does, cannot be read." : [(after === null ? null : reachLine(after, lane.ref, props.name)) ?? strikeSaid(lane.amount), ...flags.map(flagSaid)].join(" ");
   const tip = useTip({ title: lane.hidden ? "A dark strike" : "Strike", line }, { page: THING.term(lane.hidden ? TERM.dark : TERM.strikeIntent) });
-  const from = along(w.way, byHunter(lane.ref) ? hunterTag(b, props.u, lane) : 34);
+  const from = tagOf(b, props.u, w);
   const end = along(w.way, w.way.len - 46);
   const says = byHunter(lane.ref) || lane.hidden || flags.length > 0 || (kin !== undefined && kin.view.now.power !== lane.amount);
   const stop: CSSProperties = { position: "absolute", left: 0, top: 0, pointerEvents: "auto", zIndex: 4 };
@@ -976,7 +983,7 @@ function LaneNumbers(props: { readonly way: LaneWay; readonly u: Measure; readon
   return (
     <div data-lane={String(lane.ref)} data-comes={lane.comes ? "" : undefined} style={{ display: "contents" }}>
       {says && lane.comes && !fallen(b) && (
-        <span {...tip} data-tip-clear="" style={{ ...stop, transform: placed(from, k) }}>
+        <span {...tip} ref={live.pin(`lane:${lane.ref}`)} data-tip-clear="" style={{ ...stop, transform: placed(from, k) }}>
           <Tag size={big} tone="strike">
             {lane.hidden ? <Glyph name="hidden" size={Math.round(big * 1.1)} /> : (
               <>
@@ -1124,8 +1131,10 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure }) {
   // Its second bar is right under the first on a desk, its top behind that, and what is under its life begins under both.
   const [barLeft, foot] = [lifeLeft(u, u.hunterBar.x, life, false), u.hunterBar.y * u.k + life.h / 2];
   const more = second === null || u.phone ? 0 : word * 1.7 - 2;
+  // Beaten, it has no more use for them: they go out as its body goes down past them.
+  const beaten = b.playing && h.hp <= 0;
   return (
-    <>
+    <div data-beaten={beaten ? "" : undefined} style={{ opacity: beaten ? 0 : 1, transition: beaten ? "opacity .4s ease-in .25s" : undefined }}>
       {second !== null && !risen && <SecondBody second={second} rises={rises} size={word} style={u.phone ? { right: 4, top: 3, borderWidth: "1.6px", borderRadius: 99, width: SECOND_W * word } : { left: barLeft + 14, top: foot - 2, width: life.w - 28 }} />}
       <Life fig={h.fig} at={u.hunterBar} u={u} now={h.hp} after={over ? h.hp : h.after} most={h.max} hers={false} doubt={false} marks={statusesOn(h.foe)} each={h.own?.count?.each} mark={h.own?.word !== "blood" || h.own.at === null ? null : { at: h.own.at, turns: h.own.turns && !b.playing }} tip={tip as unknown as Record<string, unknown>}><Held fig={h.fig} statuses={{ ...h.foe.statuses, stung: 0 }} size={Math.round(size * 0.7)} /><StungMark fig={h.fig} n={h.stings?.n ?? stungNow(h.foe)} sinks={h.stings?.sinks === true} hers={false} size={Math.round(size * 0.72)} at={{ position: "absolute", right: 12, [u.phone ? "top" : "bottom"]: "calc(100% - 4px)" }} /></Life>
       <div style={{ position: "absolute", top: stagesAt(u, hangs(h)).t + more, ...(u.phone ? { right: 4 } : { left: kx, transform: "translateX(-50%)" }), display: "flex", flexDirection: "column", alignItems: "center", gap: 4, pointerEvents: "none", zIndex: 3 }}>
@@ -1143,7 +1152,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure }) {
         </div>
       )}
       {u.phone && !under && intents !== null && <div style={{ position: "absolute", left: kx - lifeBox(u, { moves: true, doubt: false, marks: 0 }).w / 2 - 6, top: u.hunterBar.y * u.k, transform: "translate(-100%, -50%)", zIndex: 3 }}>{intents}</div>}
-    </>
+    </div>
   );
 }
 

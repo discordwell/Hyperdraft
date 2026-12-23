@@ -14,6 +14,7 @@ import { COLOURS, FALL, FALL_EV } from "../mechanics/types.ts";
 import { BEDS } from "./beds.ts";
 import { buildBed } from "./build.ts";
 import { SMALL_MOST, conductor } from "./chain.ts";
+import { heardComing } from "../client/blow.ts";
 import type { Cue, PelagicSound } from "./cues.ts";
 import { CUES, FALL_CUES, LADDERS, ONES, RUNGS, SOUNDS, bedFor, busOf, cueOf, cueOfBeat, isLadder, rungOf } from "./cues.ts";
 import { PATCHES } from "./patches.ts";
@@ -39,7 +40,7 @@ const CORE = [
   ...["won", "lost"].map((result) => ev({ e: "runEnded", result })),
   ...[-20, 20].map((delta) => ev({ e: "gold", delta })),
 ];
-const BEATS = ["hunt", "wind", "rake"].map((move) => ({ beat: "own", move }) as unknown as Beat);
+const BEATS = ["hunt", "rake"].map((move) => ({ beat: "own", move }) as unknown as Beat);
 
 const isCue = (c: Cue | null): boolean => c === null || (isLadder(c) ? RUNGS.every((r) => SOUND_TABLE[rungOf(c, r)] !== undefined) : SOUND_TABLE[c] !== undefined);
 
@@ -63,14 +64,12 @@ describe("the cues", () => {
   });
 
   test("every sound but a chain's own is some event's", () => {
-    const heard = new Set([...FALLS, ...CORE].map(cueOf).concat(BEATS.map(cueOfBeat)));
+    const heard = new Set([...FALLS, ...CORE].map(cueOf).concat(BEATS.map(cueOfBeat)).concat([0, 1].map((nth) => heardComing(3, nth, 400).sound as Cue)));
     expect([...LADDERS, ...ONES].filter((c) => !heard.has(c))).toEqual([]);
   });
 
   test("a blow on Maren that the engine and the fall both tell is heard once", () => {
-    const conduct = conductor(() => 1000, () => 500);
-    const told = [ev({ e: "hit", target: PLAYER, amount: 9, attack: true, absorbed: 0 }), fall("reaches", 9)].map((e) => conduct(cueOf(e)!));
-    expect(told).toEqual(["maren.heavy", null]);
+    expect([ev({ e: "hit", target: PLAYER, amount: 9, attack: true, absorbed: 0 }), fall("reaches", 9)].map(cueOf)).toEqual(["maren.heavy", null]);
   });
 
   test("size, weight, a guard's end and a cloud's colour are each heard", () => {

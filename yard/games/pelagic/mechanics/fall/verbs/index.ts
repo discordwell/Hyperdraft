@@ -95,11 +95,12 @@ export const NAMES: Readonly<Record<string, Name>> = {
   turn: count((c) => c.es.enc.turn),
   stood: count((c) => me(c)?.stood ?? 0),
   played: count((c) => c.s.flags[`${PLAYED}${cardIn(c.me as Any)}`] ?? 0),
+  /** Whether this card is one of those she inks with this turn. */
+  myink: now((c) => c.s.flags[`${INKED}${cardIn(c.me as Any)}`] === 1),
   // As they stand.
   food: now((c) => c.s.fall),
   num: now((c) => (c.me !== null && "num" in c.me ? c.me.num : 0)),
   burnednow: now((c) => c.burnt),
-  lastvent: now((c) => (c.burnt > 0 ? 1 : 0)),
   big: now((c) => biggest(c.es, c.s)),
   small: now((c) => smallest(c.es, c.s)),
   big_eater: now((c) => biggest(c.es, c.s, null, true)),
