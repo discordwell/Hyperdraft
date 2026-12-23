@@ -34,7 +34,7 @@ function ChartOf({ chart }: { readonly chart: Chart }) {
       <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true">{lanes.map(({ key, a, b, days }) => (
         <g key={key}>
           <path d={`M${a[0]} ${a[1]}L${b[0]} ${b[1]}`} />
-          {Array.from({ length: days }, (_, i) => { const t = 0.5 + (i - (days - 1) / 2) * (11 / Math.hypot(b[0] - a[0], b[1] - a[1])); return <circle key={i} cx={a[0] + (b[0] - a[0]) * t} cy={a[1] + (b[1] - a[1]) * t} r={3.1} />; })}
+          {Array.from({ length: days }, (_, i) => { const t = 0.5 + (i - (days - 1) / 2) * (11 / Math.hypot(b[0] - a[0], b[1] - a[1])); const long = Math.hypot(b[0] - a[0], b[1] - a[1]), x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, dx = (-(b[1] - a[1]) / long) * 6, dy = ((b[0] - a[0]) / long) * 6; return <path key={i} className="day" d={`M${x - dx} ${y - dy}L${x + dx} ${y + dy}`} />; })}
         </g>
       ))}</svg>
       {chart.stops.map((s) => {
