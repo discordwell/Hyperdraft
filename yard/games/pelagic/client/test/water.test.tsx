@@ -28,7 +28,6 @@ import type { Measure, Pt } from "../board/measure.ts";
 import { along, letter, lifeBox, lifeLeft, measureOf, stagesAt } from "../board/measure.ts";
 import { plateH, restPins } from "../board/pins.ts";
 import { Scene } from "../board/scene.ts";
-import { races } from "../board/sparks.ts";
 import { markAt, markSize, platesAt, ruleAt, stingCorners } from "../board/stings.ts";
 import { atTheTop, attackers, fishScale, fishSize, folds, ghostsAt, guardSpot, hangs, hunterTag, kinSize, lies, restOf } from "../board/stand.ts";
 import { engine } from "../engine.tsx";
@@ -101,10 +100,6 @@ const laden = crowds.map((_, i): PgState => {
   for (const [k, g] of guests.entries()) w.board([FISH[0]!, FISH[2]!, FISH[3]!][k % 3]!, g);
   return { inner: w.state, draft: NO_DRAFT, spending: false };
 });
-
-/** Turns against a hunter whose strike is dark: its next move hidden, and the turn read by the engine as such. Few of the sim's fights meet one, so each such hunter is set out too, alone and with a kin that strikes, over a floor with no light of its own (a Glow follower shows the strike). */
-const lampless = ["a2-first-lamp"].flatMap((hunt) => [[], ["kin-squid-2"]].map((kin): PgState => ({ inner: new Water({ hunt, floor: ["grouper", "rockfish", "sea-cucumber"], hand: ["nip"], kin, food: 3 }).state, draft: NO_DRAFT, spending: false })));
-const dark = [...turns, ...lampless].filter((s) => (engine.observe(s).screen as { readonly enemies?: readonly { readonly intentHidden?: boolean }[] }).enemies?.some((e) => e.intentHidden === true) === true && mechOf(engine.observe(s))!.fall.followers.length > 0);
 
 /** A kin of the sim's, for a board that has none. */
 const spare = boardOf(modelOf(withKin[0]!))!.kin[0]!;
@@ -251,11 +246,10 @@ describe("a fish let go", () => {
 });
 
 describe("a fish held where it may not act", () => {
-  it("is told why: it is new, or there is nothing to eat; and never where it may act, a dark strike included", () => {
-    // Regression (Pelagic's screen, 2026-12-22): a fish let go where it may not act swam home without a word; and one held
-    // before a dark strike, which may be guarded since the new rules, was refused.
+  it("is told why: it is new, or there is nothing to eat; and never where it may act", () => {
+    // Regression (Pelagic's screen, 2026-12-22): a fish let go where it may not act swam home without a word.
     const met = new Map<string, number>();
-    for (const s of [...turns.filter((_, i) => i % 5 === 0), ...dark]) {
+    for (const s of turns.filter((_, i) => i % 5 === 0)) {
       const { b, u } = at(modelOf(s));
       const t = engine.observe(s).turn!;
       const scene = new Scene(b, u, new Map());
@@ -274,14 +268,10 @@ describe("a fish held where it may not act", () => {
         for (const l of scene.lanes.values()) {
           const p = along(l.way.way, l.way.way.len * 0.6);
           no(say(p), null, "before a strike");
-          if (l.way.lane.hidden && scene.may(f.id, { kind: "g", guards: l.way.lane.ref })) {
-            expect(placeAt(scene, p, f, null)?.order, `${f.name} before a dark strike`).toEqual({ kind: "g", guards: l.way.lane.ref });
-            met.set("guards the dark", (met.get("guards the dark") ?? 0) + 1);
-          }
         }
       }
     }
-    for (const why of ["new", "empty", "guards the dark"]) expect(met.get(why) ?? 0, why).toBeGreaterThan(0);
+    for (const why of ["new", "empty"]) expect(met.get(why) ?? 0, why).toBeGreaterThan(0);
   });
 
   it("says it on the page as it is let go, and takes no other order on its way there", () => {
@@ -455,10 +445,8 @@ describe("where everyone stands", () => {
         if (!lies(k)) continue;
         const a = scene.actor(k.fig)!;
         const hits = k.does === "strike" || k.does === "hidden";
-        // So is one that is quicker at the food than hers: it has its arm on that.
-        const wakes = hits || (k.does === "eat" && races(b.hunter));
         expect(a.lie, `${k.name} lies turned`).toBe(1);
-        expect(a.sleep, `${k.name} ${k.does}`).toBe(wakes ? 0 : 1);
+        expect(a.sleep, `${k.name} ${k.does}`).toBe(hits ? 0 : 1);
         if (hits) strikes++;
         const tag = new RegExp(`data-figure-of="${k.fig}"[^>]*style="[^"]*`).exec(html)?.[0] ?? "";
         const [w, h] = ["width", "height"].map((x) => Number(new RegExp(`[;"]${x}:([\\d.]+)px`).exec(tag)?.[1]));

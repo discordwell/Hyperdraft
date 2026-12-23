@@ -107,6 +107,9 @@ export function headOfFace(f: CardFace): CardHead | null {
   return (f as Partial<PgFace>).head ?? null;
 }
 
+/** A face beside the card it is made of by practice: what is new in its words is marked (`CardFace.was`). */
+export const betterThan = (up: PgFace, was: Pick<CardFaceView, "text">): PgFace => ({ ...up, was: { text: was.text, cost: null } });
+
 /** The card id a face is of, or null for a face that is not Pelagic's. */
 export function cardOfFace(f: CardFace): string | null {
   return (f as Partial<PgFace>).card ?? null;
