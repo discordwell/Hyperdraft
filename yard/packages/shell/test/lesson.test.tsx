@@ -4,6 +4,7 @@
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import { LessonLayer, lessonAt } from "../src/app/Lesson.tsx";
+import { TURN_MS, standing, turnOf } from "../src/app/turn.ts";
 import type { LessonStep } from "../src/game.ts";
 import { KEY, storageKey } from "../src/game.ts";
 import { memoryStore } from "../src/session/save.ts";
@@ -109,6 +110,21 @@ describe("the lesson's course", () => {
     store.press("end");
     expect(told.at(-1)).toBe("game run -");
     expect(new Set(told)).toEqual(new Set(["game fixture 0", "game fixture 1", "game run -"]));
+  });
+
+  // The foe just felled stood up again as the next board's, in one frame.
+  it("turns each board into the next, and into itself again after a wrong try, as a page into a page", () => {
+    const { store } = testStore({ game: taught, storage: memoryStore() });
+    const stands = () => standing(taught.views, store.getSnapshot());
+    store.newRun("regular");
+    const seen = [stands()];
+    for (const key of ["draw", "draw", "end", "end"]) {
+      store.press(key);
+      seen.push(stands());
+    }
+    const turns = seen.slice(1).map((to, i) => turnOf({}, seen[i]!, to, "normal"));
+    expect(turns.map((t) => t?.ms)).toEqual([TURN_MS.page, TURN_MS.page, TURN_MS.page, TURN_MS.page]);
+    expect(stands().page).not.toContain("lesson");
   });
 
   it("asked for on the title it goes back there, and in a run back to the run", () => {
