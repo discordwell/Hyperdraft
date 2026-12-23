@@ -128,7 +128,7 @@ export function Painted({ of }: { readonly of: Picture }) {
     }, () => {});
     return () => { gone = true; };
   }, [of.key, still]);
-  return <div ref={ref} className="road-picture" aria-hidden="true" />;
+  return <div ref={ref} className="road-picture" data-painting={of.key} aria-hidden="true" />;
 }
 
 export const wideOf = (box: DesignBox): number => (HIGH * box.size.w) / box.size.h;

@@ -27,6 +27,8 @@ export type Pose = {
   readonly scarf?: number;
   /** The lantern is not in his hand: where it is, from the ground under him, and how it lies. */
   readonly down?: { readonly at: V3; readonly roll: number };
+  /** He lies on his back, and we look straight down on him: what is up is toward us. */
+  readonly flat?: true;
 };
 const POSES: Readonly<Record<Stance, Pose>> = {
   stands: { arm: [0.86, -0.12, 0.5], hand: [-0.5, -0.8, 0.35], wings: [0.62, 0.5, 0.04], legs: [[0.06, 0.1], [-0.1, 0.1]] },
@@ -37,6 +39,8 @@ const POSES: Readonly<Record<Stance, Pose>> = {
   turns: { arm: [0.96, 0.42, -0.1], hand: [-0.2, -0.95, 0.2], wings: [1.12, 0.8, 0.1], legs: [[0.12, 0.06], [-0.2, 0.08]], scarf: -0.2 },
   sleeps: { arm: [0.8, -0.3, 0.5], hand: [0.2, 0.3, 0.9], wings: [1.36, 1.2, -0.1], legs: [[-0.7, 0.05], [-0.4, 0.05]], lean: [0, 1.35], tilt: 0.12, eyes: 0, down: { at: [-0.76, 0.37, 0.1], roll: 0 } },
   fallen: { arm: [0.95, -0.1, 0.3], hand: [-0.7, -0.4, 0.6], wings: [1.2, 0.86, -0.5], legs: [[-0.5, 0.1], [0.24, 0.16]], lean: [0.1, 1.6], tilt: -0.1, eyes: 0, scarf: 0.5, down: { at: [0.72, 0.085, 0.16], roll: -1.36 } },
+  lies: { flat: true, arm: [0.92, 0.1, 0.3], hand: [-0.9, 0.3, 0.3], wings: [0.12, 0.12, 0.12], legs: [[-0.1, 0.34], [0.05, 0.22]], lean: [0, 0.36], tilt: -0.1, scarf: -0.5, down: { at: [0.5, 0.34, 0.1], roll: 0.2 } },
+  abed: { flat: true, arm: [0.4, -0.8, 0.4], hand: [-0.3, -0.5, 0.8], wings: [1.36, 1.36, -0.2], legs: [[0, 0.05], [0, 0.05]], lean: [0, 1.15], tilt: 0.14, eyes: 0, down: { at: [-0.187, -0.161, 0.1], roll: 0 } },
 };
 
 /** What a figure is drawn in, from the back to the front as a rule; a figure that shows its back has its wings last. */
@@ -53,12 +57,14 @@ export type Sprite = {
   readonly lit: number;
 };
 
-/** How finely it is drawn: file px for one of the picture's. */
-const FINE = 1.65;
+/** How finely it is drawn: file px for one of the picture's; and one laid flat, with all of him spread out. */
+const UPRIGHT = 1.65, FLAT = 1.4;
 /** A foe longer than this many times its height is measured by its length. */
 const LONG = 1.2;
 /** Pip's own height, from his soles to his feelers, as he is built. */
 const PIP_TALL = 0.93;
+/** The most a figure's file may weigh, in bytes. */
+const HEAVIEST = 83_000;
 /** We look down on the ground a little, as the paintings do. */
 const DOWN = 0.17;
 
@@ -124,7 +130,7 @@ export function drawFigure(cast: Cast, f: Figure): { readonly url: string; reado
   const pip = isPip ? makePip() : null, foe = pip === null ? makeFoe(f.who) : null;
   const root = pip?.root ?? foe!.root;
   stand.add(root);
-  const pose = POSES[f.stance];
+  const pose = POSES[f.stance], FINE = pose.flat === true ? FLAT : UPRIGHT;
   if (pip !== null) {
     pip.light(lit ? 1 : 0);
     // His feelers hang, as at the end of a fight that went badly.
@@ -158,7 +164,8 @@ export function drawFigure(cast: Cast, f: Figure): { readonly url: string; reado
     const l = pip.joints.lantern;
     root.attach(l);
     l.position.set(pose.down.at[0], ground + pose.down.at[1], pose.down.at[2]);
-    l.quaternion.setFromEuler(new THREE.Euler(0, 0.5, pose.down.roll));
+    // From above it is its lid we see, and a little of its glass.
+    l.quaternion.setFromEuler(pose.flat === true ? new THREE.Euler(1.02, 0, pose.down.roll) : new THREE.Euler(0, 0.5, pose.down.roll));
     // It lies on its side about its own middle, not about its ring.
     l.updateMatrixWorld(true);
   }
@@ -168,7 +175,8 @@ export function drawFigure(cast: Cast, f: Figure): { readonly url: string; reado
   // ---- how it is seen: `unit` of its own measures are one of its heights on the page
   const whole = new THREE.Box3().setFromObject(root, true), unit = isPip ? PIP_TALL : Math.max(whole.max.y - whole.min.y, (whole.max.x - whole.min.x) / LONG);
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 60 * unit), middle = isPip ? 0 : (whole.max.x + whole.min.x) / 2, eye = new THREE.Vector3(middle, ground, 0);
-  camera.position.set(middle, ground + Math.sin(DOWN) * 20 * unit, Math.cos(DOWN) * 20 * unit);
+  const down = pose.flat === true ? 0 : DOWN;
+  camera.position.set(middle, ground + Math.sin(down) * 20 * unit, Math.cos(down) * 20 * unit);
   camera.lookAt(eye);
   camera.updateMatrixWorld(true);
   /** Across and up from the feet, in heights. */
@@ -189,8 +197,9 @@ export function drawFigure(cast: Cast, f: Figure): { readonly url: string; reado
   const tone = (hex: string, toward: string, k: number) => new THREE.Color(hex).lerp(new THREE.Color(toward), k);
   const mx = cast.moon === null ? -0.5 : THREE.MathUtils.clamp((cast.moon[0] - f.x) / 700, -1, 1);
   const moon = new THREE.DirectionalLight(tone(n.moon, n.rim, 0.65), cast.moon === null ? 1.5 : cast.act === 3 ? 1.7 : 3.1);
-  moon.position.set(mx * 5, 5.4, -5);
+  moon.position.set(mx * 5, 5.4, pose.flat === true ? 1.5 : -5);
   const sky = new THREE.HemisphereLight(tone(n.haze, "#9fc4ff", 0.35), tone(n.mid, n.low, 0.4), isPip ? 0.8 : 1.15);
+  if (pose.flat === true) sky.position.set(0, 0.3, 1);
   scene.add(moon, sky);
   // With his lantern out he has the moon alone.
   if (isPip && !lit) {
@@ -231,8 +240,19 @@ export function drawFigure(cast: Cast, f: Figure): { readonly url: string; reado
     cells.push({ name, at: c });
     return pen;
   };
-  // Its shadow on the ground, away from the strongest light: its own lantern's where the painting has none.
-  if (pip !== null) {
+  // Flat on it, his shadow is his own shape, a little away from the light and soft.
+  if (pose.flat === true) {
+    const key = fires[0] ?? { x: 0, y: 1 }, far = f.h * FINE * 0.035;
+    show(() => true);
+    renderer.autoClear = true;
+    renderer.render(scene, camera);
+    const [c, pen] = flatten(w, h);
+    pen.filter = `brightness(0) blur(${(f.h * FINE * 0.022).toFixed(1)}px)`;
+    pen.globalAlpha = 0.72;
+    pen.drawImage(renderer.domElement, -key.x * far, key.y * far, w, h);
+    cells.push({ name: "shade", at: c });
+  } else if (pip !== null) {
+    // Its shadow on the ground, away from the strongest light: its own lantern's where the painting has none.
     const key = fires[0], sun = new THREE.DirectionalLight("#fff", 1), from = key !== undefined && key.k > 0.12 ? { x: key.x, y: key.y, k: Math.min(1, 0.5 + key.k) } : { x: side * 0.8, y: 0.5, k: 0.42 };
     const high = THREE.MathUtils.clamp(Math.atan2(Math.abs(from.y), Math.abs(from.x) + 0.001), 0.5, 1.15);
     sun.position.set(Math.sign(from.x) * Math.cos(high) * 4, Math.sin(high) * 4 + ground, -1.5);
@@ -328,5 +348,8 @@ export function drawFigure(cast: Cast, f: Figure): { readonly url: string; reado
     flame: j === undefined ? still : share(pip!.lamp.getWorldPosition(new THREE.Vector3())), lit: lit ? 1 : 0,
   };
   scene.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
-  return { url: sheet.toDataURL("image/webp", isPip ? 0.8 : 0.8), sprite };
+  // A large one is pressed harder: it comes with the page.
+  let url = sheet.toDataURL("image/webp", 0.8);
+  for (let q = 0.7; url.length * 0.75 > HEAVIEST && q > 0.3; q -= 0.1) url = sheet.toDataURL("image/webp", q);
+  return { url, sprite };
 }
