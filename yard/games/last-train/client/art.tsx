@@ -70,6 +70,11 @@ export const finalUrl = (name: string): string | null => FINALS[name] ?? null;
 /** The art run's id of Daisy's figure: her finals are `char.player.<pose>`. */
 export const HERO_ART = "player";
 
+/** Act 1's line, the Low Country's painting: the ground of the page of a phone held upright, and the title's where the land's own files are not here. */
+export const TITLE_PLACE = "bg/low_country/line";
+/** The engine she stole, as a picture. */
+export const TITLE_ENGINE = "char/engine/idle";
+
 /** The three logos, each a final drawn by name (LN305, LN308, LN312, LN375). */
 export const LOGO = { title: "logo/last_train", railway: "logo/cowtrain", authority: "logo/cowtrans" } as const;
 

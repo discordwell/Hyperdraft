@@ -15,7 +15,7 @@ import { createElement } from "react";
 import type { GameClient, SkinSet } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
-import { art, stage } from "./art.tsx";
+import { RAIL_ROW, TITLE_ENGINE, TITLE_PLACE, art, stage } from "./art.tsx";
 import { audio } from "./audio.ts";
 import { cues } from "./beats.tsx";
 import { CARD_WORDS } from "./cardwords.ts";
@@ -27,7 +27,7 @@ import { glyphs } from "./glyphs.tsx";
 import { hardLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
 import { nextPictures } from "./next.ts";
-import { runSaid } from "./ran.ts";
+import { goesOn, runSaid } from "./ran.ts";
 import { sent } from "./sent.ts";
 import type { Shape } from "./shape.tsx";
 import { nightLine } from "./skin.tsx";
@@ -35,7 +35,6 @@ import { slice } from "./slice.tsx";
 import { BILL } from "./road.tsx";
 import { BillOn } from "./stop.tsx";
 import { TicketFace } from "./ticket.tsx";
-import { PLACE_PX, TITLE_ENGINE, TITLE_PLACE } from "./title.tsx";
 import { turn } from "./turn.tsx";
 import { views } from "./views.tsx";
 import { cardFace, foeSigns, thingPage, upgradesFor, why } from "./wiki.tsx";
@@ -94,8 +93,9 @@ export const client: GameClient<Shape> = {
   // The shared look at the draw pile (the shell's ui/Sort.tsx) reads the pack's observation, which this game's wraps.
   sort: { observation: (o) => o.inner },
   runSaid,
-  // The title's own poster on a phone held upright: the engine on the line at dusk.
-  cover: { ground: TITLE_PLACE, figure: TITLE_ENGINE, stands: PLACE_PX.rail },
+  goesOn,
+  // The page of a phone held upright: the engine on the line at dusk.
+  cover: { ground: TITLE_PLACE, figure: TITLE_ENGINE, stands: RAIL_ROW },
 };
 
 export default defineGame<Shape>(client);

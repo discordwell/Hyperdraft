@@ -68,118 +68,11 @@ export function phoneFaces(n: number, room: Pick<Rect, "w" | "h">, gap = GAP): {
 
 /** A control's width for words at `px` in the display face's capitals, with its padding; a tap at least. */
 export const wordsW = (text: string, px: number, pad: number = BUTTON_PAD): number => Math.max(TAP, Math.ceil(textW(text.length, px, "caps") + 2 * pad));
-/** What a button leaves beside its words, and the least where a row of them has no room for that. */
+/** What a button leaves beside its words. */
 export const BUTTON_PAD = 14;
-const PAD_LEAST = 6;
 
 /** A way on's words' size on a phone. */
 export const WAY_PX = 15;
-
-// ---- the title and the new-run page --------------------------------------------------------------------------------
-
-/** The logos' own sizes (their finals' width over height), as title.tsx draws them. */
-export const LOGO_ASPECT = { title: 2193 / 426, railway: 2055 / 426, authority: 2166 / 426 } as const;
-/** The place's picture in its own pixels and its rail's row (title.tsx `PLACE_PX`). */
-const PLACE_PX = { w: 1672, h: 941, rail: 0.39 } as const;
-/** The engine's picture's width over its height (char.engine.idle). */
-export const ENGINE_ASPECT = 3.09;
-/** The line under the logo, and the board's buttons' words. */
-export const TITLE_LINE_PX = 14;
-const BOARD_PAD = 8;
-/** His wins in a row on the title's board, beside the marks of his last runs: the size it is set at, and its longest line's width there. */
-export const PAST_LINE_PX = 13;
-const PAST_LINE_W = Math.ceil(textW("12 in a row on Regular. Best 12.".length, PAST_LINE_PX));
-
-/** The top right corner is the shell's, for PLAN A RUN and RULES (ui/RunBar.tsx `PageRules`): 254 px wide as measured. */
-const CORNER_W = 260;
-/** The least a mark is wide: its letters still read. */
-const MARK_LEAST = 88;
-
-/**
- * The least the board is wide. The marks beside it stop growing at a window's width of this and their own room, 814: one
- * of the widths the page before the script is drawn at (packages/shell/node/early.ts `gridOf`), so that it reads them right
- * between two of those.
- */
-const BOARD_LEAST = 354;
-
-/**
- * The poster on a phone: the place covering the box from its top, its rail on row 0.39; the logo at the top left, beside
- * the shell's corner; the engine on the rail; the two marks along the foot, as on the desk, a tap tall (a tap reads whose
- * they are). Regression (2026-12-22): the marks stood in the top corners, and the shell's buttons covered CowTrans. Then
- * the board between the marks, under the rail, as wide as its buttons in one row and its line, the line at 14 px, the buttons in one row, and under them his
- * wins in a row beside the marks of his last runs (`marks` of them; none for a browser that finished no run).
- */
-export function phoneTitleLayout(size: Size, need: { readonly line: string; readonly rows: readonly (readonly string[])[]; readonly notes?: readonly string[]; readonly marks?: number; readonly link?: string }): Page & { readonly past: Rect | null; readonly link: Rect | null; readonly rail: number; readonly logo: Rect; readonly board: Rect; readonly pad: number; readonly buttons: readonly (readonly Rect[])[]; readonly lineBox: Rect; readonly noteBoxes: readonly Rect[] } {
-  const { w: W, h: H } = size;
-  const rail = Math.round(PLACE_PX.rail * PLACE_PX.h * Math.max(W / PLACE_PX.w, H / PLACE_PX.h));
-  const markW = { railway: Math.round(TAP * LOGO_ASPECT.railway), authority: Math.round(TAP * LOGO_ASPECT.authority) };
-  const corner: Rect = { x: W - SIDE - CORNER_W, y: SIDE, w: CORNER_W, h: TAP };
-  const logoH = Math.min(H * 0.15, (corner.x - GAP - SIDE) / LOGO_ASPECT.title);
-  const logo: Rect = { x: SIDE, y: Math.max(FOOT, corner.y + (TAP - logoH) / 2), w: logoH * LOGO_ASPECT.title, h: logoH };
-  const engineH = Math.min(H * 0.17, rail - (logo.y + logo.h) - GAP);
-  const engine: Rect = { x: (W - engineH * ENGINE_ASPECT) / 2, y: rail - engineH, w: engineH * ENGINE_ASPECT, h: engineH };
-  // The board: its rows of buttons, each in one row, the widest row its width; the line and the notes wrapped across it.
-  const gap = 8;
-  const most = W - 2 * (SIDE + MARK_LEAST + GAP);
-  // A row too wide for that leaves less beside each of its words, so that none breaks over two lines (SEE THE ENDING at 712 by 300).
-  const rowOf = (r: readonly string[], pad: number): number => r.reduce((a, t) => a + wordsW(t, WAY_PX, pad), 0) + Math.max(0, r.length - 1) * gap;
-  const pad = Math.max(PAD_LEAST, Math.min(...need.rows.map((r) => BUTTON_PAD - Math.ceil(Math.max(0, rowOf(r, BUTTON_PAD) + 2 * BOARD_PAD - most) / (2 * r.length)))));
-  const rowsW = need.rows.map((r) => rowOf(r, pad));
-  const marks = need.marks ?? 0;
-  const pastW = marks === 0 ? 0 : PAST_LINE_W + gap + marks * TAP;
-  const under = rail + 2 * GAP;
-  // As wide as its widest row; where that stands too tall for the ground under the rail, all the marks leave it, if its words take fewer lines there.
-  const least = Math.min(most, Math.max(BOARD_LEAST, pastW + 2 * BOARD_PAD, ...rowsW.map((x) => x + 2 * BOARD_PAD)));
-  const laid = (bw: number) => {
-    const inner = bw - 2 * BOARD_PAD;
-    const lineLines = need.line === "" ? 0 : wrap(need.line, TITLE_LINE_PX, inner).lines;
-    const noteLines = (need.notes ?? []).map((n) => wrap(n, 12, inner).lines);
-    const lineHgt = lineLines * lineH(TITLE_LINE_PX);
-    const bh = 2 * BOARD_PAD + lineHgt + (lineLines > 0 ? GAP : 0) + noteLines.reduce((a, n) => a + n * lineH(12) + GAP, 0) + need.rows.length * TAP + Math.max(0, need.rows.length - 1) * GAP + (marks === 0 ? 0 : GAP + TAP);
-    return { bw, inner, lineLines, noteLines, lineHgt, bh };
-  };
-  const narrow = laid(least);
-  const wide = laid(most);
-  // A quiet line under the board stands in the marks' row, and the board keeps clear of it.
-  const foot = need.link === undefined ? H - FOOT : H - FOOT - TAP - GAP;
-  const { bw, inner, lineLines, noteLines, lineHgt, bh } = under + narrow.bh <= foot || wide.bh >= narrow.bh ? narrow : wide;
-  // Under the rail where the box has room; else as low as the box lets it stand.
-  const by = Math.min(under, foot - bh);
-  const board: Rect = { x: Math.round((W - bw) / 2), y: by, w: bw, h: bh };
-  const mark = (w: number): { readonly w: number; readonly h: number; readonly y: number } => ({ w: Math.min(w, board.x - GAP - SIDE), h: TAP, y: H - FOOT - TAP });
-  const railway: Rect = { x: SIDE, ...mark(markW.railway) };
-  const authority: Rect = { x: W - SIDE - mark(markW.authority).w, ...mark(markW.authority) };
-  const linkW = need.link === undefined ? 0 : Math.ceil(textW(need.link.length, TITLE_LINE_PX)) + 2 * GAP;
-  const link: Rect | null = need.link === undefined ? null : { x: Math.round((W - linkW) / 2), y: H - FOOT - TAP, w: linkW, h: TAP };
-  let y = by + BOARD_PAD;
-  const parts: Part[] = [part("place", "picture", { x: 0, y: 0, w: W, h: H }, { layer: -1 }), part("engine", "picture", engine, { layer: -1 }), part("logo", "picture", logo), part("the shell's corner", "control", corner), part("cowtrain", "explain", railway), part("cowtrans", "explain", authority), part("board", "area", board)];
-  const lineBox: Rect = { x: board.x + BOARD_PAD, y, w: inner, h: lineHgt };
-  if (lineLines > 0) {
-    parts.push(part("line", "words", lineBox, { in: "board", px: TITLE_LINE_PX }));
-    y += lineHgt + GAP;
-  }
-  const noteBoxes = noteLines.map((n, i) => {
-    const r: Rect = { x: board.x + BOARD_PAD, y, w: inner, h: n * lineH(12) };
-    parts.push(part(`note ${i + 1}`, "words", r, { in: "board", px: 12 }));
-    y += r.h + GAP;
-    return r;
-  });
-  const buttons = need.rows.map((row, ri) => {
-    let x = board.x + (bw - rowsW[ri]!) / 2;
-    const rects = row.map((t) => {
-      const r: Rect = { x, y, w: wordsW(t, WAY_PX, pad), h: TAP };
-      parts.push(part(`${t}`, "control", r, { in: "board", px: WAY_PX }));
-      x += r.w + gap;
-      return r;
-    });
-    y += TAP + GAP;
-    return rects;
-  });
-  const past: Rect | null = marks === 0 ? null : { x: board.x + (bw - pastW) / 2, y, w: pastW, h: TAP };
-  if (past !== null) parts.push(part("his wins in a row", "words", { ...past, w: PAST_LINE_W }, { in: "board", px: PAST_LINE_PX }), ...Array.from({ length: marks }, (_, i) => part(`last run ${i + 1}`, "explain", { x: past.x + PAST_LINE_W + gap + i * TAP, y, w: TAP, h: TAP }, { in: "board" })));
-  if (link !== null) parts.push(part("link", "control", link, { px: TITLE_LINE_PX }));
-  return { size, parts, rail, logo, board, pad, buttons, lineBox, noteBoxes, past, link };
-}
 
 // ---- the reward ------------------------------------------------------------------------------------------------------
 

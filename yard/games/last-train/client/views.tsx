@@ -18,7 +18,7 @@ import { ART, FIG, pageObs } from "./shape.tsx";
 import { StartPage, startPage } from "./start.tsx";
 import { encounterOf, foesOf } from "./table.tsx";
 import { NewRunPage, Title } from "./title.tsx";
-import { PhoneEnding, PhoneNewRun, PhoneRest, PhoneReward, PhoneShed, PhoneShop, PhoneTitle } from "./phone/views.tsx";
+import { PhoneEnding, PhoneRest, PhoneReward, PhoneShed, PhoneShop } from "./phone/views.tsx";
 
 /**
  * A page drawn by its form (the YARD kit, last-train-phone, 2026-12-19): the desk's view as it was, and on a phone's box
@@ -65,9 +65,8 @@ function figuresAhead(m: Model): readonly string[] {
 }
 
 export const views: Views<Shape> = {
-  title: byForm(Title, PhoneTitle),
-  // The new-run page on the title's poster (early slice, verifier r1 finding 6).
-  newRun: byForm(NewRunPage, PhoneNewRun),
+  title: Title,
+  newRun: NewRunPage,
   run: onStart(RunPage),
   layer: layerOf,
   fight: Fight,

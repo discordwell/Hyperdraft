@@ -50,11 +50,11 @@ const rider = (x: number, y: number, w: number): Rect => ({ x, y, w: (w * RIDER.
  * which stands a figure by its feet and its height. With these the stage draws a picture exactly where the page painted it.
  */
 export const INK_OF = {
-  engine: { w: 1547, h: 505, top: 0, bottom: 507.6, feetX: 701.4 },
-  player: { w: 958, h: 485, top: 26.2, bottom: 482.7, feetX: 430 },
+  engine: { w: 1547, h: 505, top: 6, bottom: 501.6, feetX: 708.8 },
+  player: { w: 958, h: 485, top: 29.9, bottom: 482.7, feetX: 429 },
   car_menu: { w: 1300, h: 694, top: 0, bottom: 695.7, feetX: 650 },
-  car_caboose: { w: 776, h: 415, top: 3, bottom: 412.2, feetX: 387.4 },
-  "enemy/devil": { w: 1714, h: 887, top: 0, bottom: 863.7, feetX: 783.2 },
+  car_caboose: { w: 776, h: 415, top: 3, bottom: 412.3, feetX: 387.8 },
+  "enemy/devil": { w: 1714, h: 887, top: 6.7, bottom: 863.7, feetX: 778 },
 } as const;
 
 /** Her train's pictures on a rail, `k` of the box's px for one of the drawing's, its engine at `x` and its menu car `c` times its picture. */
@@ -142,7 +142,7 @@ export function newRunLayout(box: Size, form: Form, hard: boolean) {
   // The menu car keeps its size against the engine's on its way out.
   const c = desk ? (1.35 * 450 * d) / MENU_CAR.h : ((0.52 / 0.46) * (115 + 130 * d)) / MENU_CAR.h;
   const at0 = train(0, rail, k, c);
-  const pictures = train(at(desk ? 40 : 26) - at0.caboose.x, rail, k, c);
+  const pictures = train(at(desk ? 28 : 18) - at0.caboose.x, rail, k, c);
   const moon = desk ? { x: W - at(308), y: at(420) + HIGHER * spare, r: at(360) } : { x: W - at(154), y: at(170) + HIGHER * spare, r: at(140) };
   const devil = hard ? (desk ? rider(W - at(1128), rail - at(630), at(1160)) : rider(W - at(532), rail - at(228), at(440))) : desk ? rider(W - at(432), rail - at(146), at(256)) : rider(W - at(210), rail - at(64.4), at(112));
   const across = W / DRAWN.phone.w;

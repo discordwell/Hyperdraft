@@ -25,7 +25,7 @@ import { Pass } from "./pass.ts";
 import { Ride } from "./ride.ts";
 import { smokeAtlas } from "./smoke-atlas.ts";
 import { makeSmoke } from "./smoke.ts";
-import { stands } from "./stands.ts";
+import { stands as itStands } from "./stands.ts";
 import { Travel } from "./travel.ts";
 import { Under } from "./under.ts";
 import { Wide } from "./wide.ts";
@@ -232,7 +232,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       if (moving) {
         const hard = travel.hard;
         // Where the page's own picture of her train still lies over it, the train stands as that shows it, and then pulls out.
-        const waits = stands() && running.page !== "run" && running.page !== "fight";
+        const waits = itStands() && running.page !== "run" && running.page !== "fight";
         if (waits) travel.stand();
         else if (travel.setOff()) {
           const e = figure(FIG.engine);

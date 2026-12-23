@@ -21,6 +21,9 @@ export type Press = "next" | "choice" | "back";
 /** What a button does, as the attribute its look is read from. One without it is a choice. */
 export const press = (as: Press): { readonly "data-press": Press } => ({ "data-press": as });
 
+/** A thing to press that is lettered on what is painted, with no ground of its own: `lit` is the first of them, what can be done now. Its room is all pressed. */
+export const lettered = (style: CSSProperties, lit = false) => ({ "data-lettered": lit ? "lit" : "", style: { background: "none", ...style } }) as const;
+
 type Span = Omit<HTMLAttributes<HTMLSpanElement>, "children">;
 
 /** A small leaning tag: what is asked or said of the thing it stands at. `can` false: deep plum and dim, for what is not to be had now. */
@@ -132,6 +135,13 @@ ${PLAIN}:focus-visible::before { outline: 3px solid var(--focus); outline-offset
 /* Not to be had now: flat, dark, its words still read. */
 ${PLAIN}:disabled:disabled { opacity: 1; background: none; color: ${DIM}; --ground: ${DEEP}; }
 ${PLAIN}:disabled::before { box-shadow: none; opacity: .8; }
+[data-lettered] { pointer-events: auto; border: 0; padding: 0; color: ${BONE}; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: .1em; text-align: left; white-space: nowrap; line-height: .95; word-spacing: .08em; text-shadow: 0 .035em 0 ${DEEP}; }
+[data-lettered="lit"], [data-lettered]:focus-visible { color: ${LEMON}; }
+@media (hover: hover) { [data-lettered]:hover { color: ${LEMON}; } [data-lettered="lit"]:hover { color: ${WHITE}; } }
+[data-lettered] small { font-family: var(--font-body); font-weight: ${WORDS_HEAVY.own}; letter-spacing: normal; word-spacing: normal; text-transform: none; line-height: 1.1; color: ${BONE}; display: flex; align-items: center; gap: .7em; }
+[data-lettered] small > span { display: flex; align-items: center; gap: .25em; }
+/* PLAN A RUN stands on the title's own car, as RULES does (the shell's sheet has that one's rule). */
+body[data-page-kind="title"]:has([data-lettered][data-control="plan"]) [data-region="page-rules"] { display: none; }
 [data-tag], [data-count] { position: relative; isolation: isolate; display: inline-grid; place-items: center; line-height: 1; white-space: nowrap; color: ${PLUM}; height: 36px; padding: 0 14px; font-size: 24px; }
 [data-tag] > span { display: flex; align-items: center; gap: .25em; }
 [data-tag]::before, [data-count]::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(${LEAN}deg); background: ${LEMON}; border: 3px solid ${DEEP}; border-radius: 5px; box-shadow: 0 3px 0 ${DEEP}; }
