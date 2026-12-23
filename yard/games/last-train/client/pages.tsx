@@ -14,6 +14,7 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { AgainButton, ChooseButton, QUIET } from "../../../packages/shell/src/ui/Again.tsx";
 import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { useOpenedByPress } from "../../../packages/shell/src/ui/click.ts";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { Card, RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
@@ -840,8 +841,9 @@ function Done(props: { readonly title: string; readonly line: string }) {
   );
 }
 
-/** A place on her crate already sold: an empty outline, no control. */
+/** A place on her crate already sold: an empty outline, no control. The second of two quick presses on what stood there opens nothing of it. */
 export function SoldSlot(props: { readonly w: number; readonly h: number }) {
+  useOpenedByPress();
   const tip = useTip({ title: "Sold", line: "Bought already." });
   return <span {...tip} role="img" aria-label="Sold" style={{ display: "block", width: props.w, height: props.h, borderRadius: 8, border: "2px dashed var(--line)", opacity: 0.5 }} />;
 }
