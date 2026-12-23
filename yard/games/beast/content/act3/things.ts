@@ -59,7 +59,7 @@
 //
 // Keys carry no word of the title and no cast member's name (LN12; test/story.test.ts). Enemy ids are `beast_a3_<key>`.
 
-import type { ActionDef, EnemyDef, EnemyId, HowDone, NonEmpty, Op, TraitDef } from "../../../../packages/core/src/index.ts";
+import type { ActionDef, EnemyDef, EnemyId, EnemySlot, HowDone, NonEmpty, Op, TraitDef } from "../../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
 import type { CageEnemyEv, ThingClass, ThingData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
@@ -95,10 +95,10 @@ export type ActThreeThing = {
   readonly nerve: number;
   readonly push: number;
   readonly cls: ThingClass;
-  /** Moves made once, first, before the cycle. */
+  /** Moves made once, first, before the cycle, by one that does not wait first (`actThreeOpens`). */
   readonly opener?: readonly Move[];
   readonly moves: NonEmpty<Move>;
-  /** The name of the turn a room has it wait before its own order, for nothing, its next hit over its head (`actThreeWaits`). */
+  /** The name of the turn a room has it wait before its cycle, for nothing, its next hit over its head (`actThreeOpens`). */
   readonly waits?: string;
   /** A room has it wait two turns (`Piece.waits`). */
   readonly long?: true;
@@ -206,7 +206,7 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // 5 once, then 5 twice and 11 in turn. What it asks is in mechanics/cage/foes/kennel_dog.ts (2026-12-22).
   // 2026-12-22: the nip is new. Three dogs opened the act on 30 hits where the Loading Dock opens on 21, and the owner has
   // said "Taking unavoidable T1 damage feels bad"; now it is 15, and the two that run in at the Kennels nip first too.
-  // 2026-12-22, later: at Loose Dogs only the first nips on turn one, and the other two growl (`Piece.hitFirst`): 5 there in
+  // 2026-12-22, later: at Loose Dogs only the first nips on turn one, and the other two growl and then snap (`Piece.hitFirst`): 5 there in
   // all, and 8 health a room where it was 10 (39 Hard fights at 40 health, a cheap search).
   // 2026-12-22: push 6 (8 before). Three dogs' barking is panic on those in the cage, so a loud first turn was paid for at the
   // door, 36 to 50 health at a time: Loose Dogs cost 20 and costs 15 (9 fights, a cheap search).
@@ -381,17 +381,29 @@ function effectOf(m: Move): Op[] {
 
 const isActThree = (key: string): key is ActThreeThingKey => Object.hasOwn(ACT_THREE_THINGS, key);
 
-/** What a room has a thing open with where it waits a turn or two (content/act3 `Piece.hitFirst`, `waits`), for `ActThreeThing.waits`. */
-export function actThreeWaits(key: string, turns = 1): readonly ActionDef["id"][] {
+/** The moves a thing makes while it waits a turn or two, for `ActThreeThing.waits`. */
+function waitsOf(key: string, turns = 1): readonly ActionDef["id"][] {
   const t = isActThree(key) ? ACT_THREE_THINGS[key] : undefined;
   if (t?.waits === undefined || turns > (t.long === true ? 2 : 1)) throw new Error(`content/act3: ${key} has no ${turns} turns it waits`);
   return waitIds(`a3_${key}`, turns > 1);
 }
 
+/**
+ * How a thing opens that a room has wait a turn or two (content/act3 `Piece.hitFirst`, `waits`). Its opener is behind it then
+ * (2026-12-22): a Kennel Dog that has growled snaps, and one that has not shows its teeth first.
+ */
+export function actThreeOpens(key: string, turns: number): Pick<EnemySlot, "opensWith" | "opensOn"> {
+  const past = isActThree(key) ? (ACT_THREE_THINGS[key].opener?.length ?? 0) : 0;
+  return { opensWith: waitsOf(key, turns), ...(past === 0 ? {} : { opensOn: moveId(key, past) }) };
+}
+
+/** The id of a move of a thing of Act 3, by its place in its opener, its cycle and what it has besides. */
+const moveId = (key: string, at: number): ActionDef["id"] => actionId(`${PREFIX}a3_${key}_${at + 1}`);
+
 /** The move a thing of Act 3 makes first in its own order, for a room that has it make it once more before (content/act3 `Piece.twoOnTwo`). */
 export function actThreeFirst(key: string): readonly ActionDef["id"][] {
   if (!isActThree(key)) throw new Error(`content/act3: ${key} is no thing of the act`);
-  return [actionId(`${PREFIX}a3_${key}_1`)];
+  return [moveId(key, 0)];
 }
 
 /** The enemy a thing of Act 3 makes: `beast_a3_<key>`, Act 3's, its opener once, then its moves cycling in order. */
@@ -399,9 +411,9 @@ export function actThreeThingDef(key: ActThreeThingKey): EnemyDef {
   const t = ACT_THREE_THINGS[key];
   // A move may stand in the opener and in the cycle (the same object): one action, listed once.
   const all = [...new Set([...(t.opener ?? []), ...t.moves, ...(t.besides ?? [])])];
-  const defs = all.map((m, i): ActionDef => ({ id: actionId(`${PREFIX}a3_${key}_${i + 1}`), name: m.name, effect: effectOf(m), ...(m.how === null ? {} : { how: m.how }) }));
-  const waits = (id: ActionDef["id"], ev: CageEnemyEv): ActionDef => ({ id, name: t.waits!, effect: [{ op: "mech", id: CAGE, ev, n: hitOf((t.opener ?? t.moves)[0]!) } as Op] });
-  const wait: ActionDef[] = t.waits === undefined ? [] : [waits(actThreeWaits(key)[0]!, "winds"), ...(t.long === true ? [waits(actThreeWaits(key, 2)[0]!, "windsLong")] : [])];
+  const defs = all.map((m, i): ActionDef => ({ id: moveId(key, i), name: m.name, effect: effectOf(m), ...(m.how === null ? {} : { how: m.how }) }));
+  const waits = (id: ActionDef["id"], ev: CageEnemyEv): ActionDef => ({ id, name: t.waits!, effect: [{ op: "mech", id: CAGE, ev, n: hitOf(t.moves[0]) } as Op] });
+  const wait: ActionDef[] = t.waits === undefined ? [] : [waits(waitsOf(key)[0]!, "winds"), ...(t.long === true ? [waits(waitsOf(key, 2)[0]!, "windsLong")] : [])];
   const actions: NonEmpty<ActionDef> = [defs[0]!, ...defs.slice(1), ...wait];
   const idOf = (m: Move): ActionDef["id"] => defs[all.indexOf(m)]!.id;
   const opener = (t.opener ?? []).map(idOf);
