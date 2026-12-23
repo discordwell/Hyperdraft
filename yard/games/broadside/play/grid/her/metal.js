@@ -110,6 +110,13 @@ const dead = () => { const o = some(0.16); weight(o, { f0: 210, f1: 128, fall: 0
 const pressed = () => { const o = some(0.12), x = touch(near(0.0010, 0.35)); strikes(o, x, { lo: near(330, 0.35), hi: near(1700, 0.4), dry: near(0.035, 0.4), tilt: 0.4 * (2 * r() - 1) }); weight(o, { f0: near(205, 0.15), f1: near(128, 0.15), fall: 0.01, lasts: 0.018, k: near(0.4, 0.5) }); return o }
 /** A thin plate off a stack of them: it slides, and lies */
 const drawn = () => { const o = some(0.2), t = near(0.055, 0.2); rush(o, { lo: 420, hi: 1500, to: 2500, over: t, env: (u) => (u < t ? (u / t) ** 1.5 : Math.exp(-(u - t) / 0.006)), k: 0.5 }); strikes(o, touch(0.0009, some(t + 0.01), t, 0.6), { lo: 330, hi: 1900, dry: 0.035, tilt: -0.1 }); return o }
+/** The motor of a torpedo, far off: many small hard strokes, faster and faster. Nothing else out there runs like that */
+const motor = () => bends(near(0.62, 0.1), { path: [[0, near(34, 0.08)], [0.35, near(58, 0.06)], [1, near(74, 0.06)]], soft: 0.0006, uneven: 0.05, lo: 480, hi: 2400, dry: 0.03, tilt: 0.05, env: (q) => Math.min(1, q * 7) * (1 - q) ** 0.5 })
+/** It is stopped: it breaks behind its head, hard and short, with some weight in it, and once more; then the motor runs down, slower and slower, until one hears each stroke, and the last one is the end of it */
+const snapped = () => {
+  const o = some(1.15), x = touch(0.0003, some(0.09)), in2 = near(0.041, 0.15); touch(0.0007, x, 0.003, 0.8); touch(0.0005, x, in2, 0.6); strikes(o, x, { lo: 620, hi: 3400, dry: 0.09, tilt: 0.15 }); weight(o, { f0: near(270, 0.08), f1: 96, fall: 0.016, lasts: 0.055, k: 0.95, drive: 3 }); rush(o, { lo: 800, hi: 5200, to: 1500, over: 0.02, env: dies(0.022, 0.0004), k: 1.6 }); weight(o, { f0: 190, f1: 88, fall: 0.012, lasts: 0.03, at: in2, k: 0.4 })
+  const at = Math.round(0.1 * RATE), b = bends(near(0.86, 0.06), { path: [[0, 72], [0.25, 47], [0.6, 21], [1, 5.5]], soft: 0.0006, uneven: 0.05, lo: 420, hi: 2100, dry: 0.032, tilt: 0, env: (q) => 0.9 * (1 - q) ** 0.55 + 0.12 }); for (let i = 0; i < b.length && at + i < o.length; i++) o[at + i] += b[i] * 0.42; return o
+}
 /** Far off: a grain on her skin */
 const grain = () => { const o = some(0.05), f = near(1250, 0.45); ring(o, touch(0.0005), f, 0.012, 1); ring(o, touch(0.0005), f * 1.62, 0.008, 0.5); return o }
 
@@ -128,7 +135,7 @@ const MAKE = {
   pressed: [8, pressed], drawn: [9, drawn], dead: [4, dead], laid: [9, laid], taken: [7, taken], thrown: [5, thrown], bolt: [4, bolt], shut: [3, shut], grain: [9, grain],
   low: [1, () => round(8.3, [[41, 7, 1], [55, 8, 0.85], [73, 11, 0.6], [98, 16, 0.34], [131, 24, 0.17]], swells(0.34, 4, 7)), 0.1], hum: [1, () => round(6.1, [[187, 14, 0.7], [243, 18, 1], [318, 24, 0.75], [437, 40, 0.4], [610, 80, 0.16]], swells(0.4, 3, 5, 8)), 0.1],
   strains: [1, strains, 0.1], limp: [1, () => works(4.7, { path: [[0, 11], [0.2, 13], [0.34, 8], [0.5, 12], [0.7, 14], [0.84, 7], [1, 11]], soft: 0.0021, uneven: 0.5, lo: 110, hi: 1300, dry: 0.1, tilt: 0 }), 0.1], loads: [1, () => works(5.3, { path: [[0, 21], [0.3, 25], [0.6, 22], [0.8, 27], [1, 21]], soft: 0.006, uneven: 0.16, lo: 45, hi: 520, dry: 0.34, tilt: 0.15 }), 0.1], burn: [1, () => round(3.1, [[64, 30, 0.9], [120, 60, 0.8], [230, 130, 0.65], [430, 260, 0.42], [820, 600, 0.2]], swells(0.16, 19, 31)), 0.1],
-  gun: [4, gun], inside: [4, inside], stopped: [4, stopped], rap: [5, rap], slide: [2, slide], rail: [3, rail], pushed: [4, pushed], creak: [5, creak], bears: [2, bears], groan: [6, groan], moan: [4, moan], ice: [4, ice], loose: [2, loose], shove: [2, shove], torpedo: [2, torpedo], torn: [3, torn], strip: [4, strip], crushed: [3, crushed], slam: [2, slam], split: [3, split], buckles: [3, buckles],
+  gun: [4, gun], inside: [4, inside], stopped: [4, stopped], rap: [5, rap], slide: [2, slide], rail: [3, rail], pushed: [4, pushed], motor: [6, motor], snapped: [5, snapped], creak: [5, creak], bears: [2, bears], groan: [6, groan], moan: [4, moan], ice: [4, ice], loose: [2, loose], shove: [2, shove], torpedo: [2, torpedo], torn: [3, torn], strip: [4, strip], crushed: [3, crushed], slam: [2, slam], split: [3, split], buckles: [3, buckles],
 }
 /** Everything: [{ name, make() }]. make gives it in steps, each a small piece of work, and at the end the sound itself */
 export const BANK = Object.entries(MAKE).flatMap(([name, [n, make, loud]]) => Array.from({ length: n }, (_, i) => ({ name, make: function* () { const x = make(i); return even(x.next ? yield* x : x, loud, !!loud) } })))
