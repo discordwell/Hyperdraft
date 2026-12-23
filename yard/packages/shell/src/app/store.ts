@@ -285,7 +285,7 @@ export class Store<G extends GameShape> {
       cues: deps.game.cues,
       obs: () => this.session?.obs() ?? null,
       motion: () => this.settings.motion,
-      held: () => this.held(),
+      held: (due) => this.held(due),
       strict: deps.strict,
     });
     this.replayer.setSpeed(this.settings.speed);
@@ -512,15 +512,15 @@ export class Store<G extends GameShape> {
   }
 
   /** Reads whether the replay waits now, and tells the page when that changed. */
-  private held(): boolean {
-    const now = this.waitsFor();
+  private held(due: boolean): boolean {
+    const now = this.waitsFor(due);
     if (now === (this.wait?.for ?? null)) return now !== null;
     this.wait = now === null ? null : { for: now, since: this.deps.clock.now() };
     queueMicrotask(() => this.emit());
     return now !== null;
   }
 
-  private waitsFor(): "panel" | "scene" | null {
+  private waitsFor(due: boolean): "panel" | "scene" | null {
     if (this.screen !== "game" || this.session === null) return null;
     const m = this.modelNow();
     if (this.game.views.over(m)?.holds === true) return "panel";
@@ -538,7 +538,7 @@ export class Store<G extends GameShape> {
       const at = this.stoodAt.get(id);
       return at === undefined ? null : now - at;
     };
-    return waits(m, { stood, hurried: this.hurried }) ? "scene" : null;
+    return waits(m, { stood, hurried: this.hurried, due }) ? "scene" : null;
   }
 
   private shellState(): ShellState {

@@ -357,10 +357,10 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
     return presented.v;
   }
 
-  /** Whether the page waits now (ReplayerDeps.held). A wait that ends gives the replay back its own pace. */
+  /** Whether the page waits now (ReplayerDeps.held); `due`: the next cue's hour has come. A wait that ends gives the replay back its own pace. */
   let waiting = false;
-  function waits(): boolean {
-    const now = deps.held?.() ?? false;
+  function waits(due: boolean): boolean {
+    const now = deps.held?.(due) ?? false;
     if (waiting && !now) {
       rate = 1;
       skips = 0;
@@ -370,16 +370,26 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
     return now;
   }
 
-  /** Delivers the cues up to `until`; `stop` leaves the rest where the page waits. */
+  /**
+   * Delivers the cues up to `until`; `stop` leaves the rest where the page waits: as a cue has landed, and as the next is
+   * due. The first always lands: it tells the page what it is to wait for.
+   */
   function deliverUntil(until: number, snap: boolean, stop = true): void {
+    let asked = next === 0;
     while (next < cues.length && cues[next]!.at <= until) {
       const c = cues[next]!;
+      if (stop && !asked && waits(true)) {
+        t = c.at;
+        return;
+      }
       next++;
       pace = paceOf(c) ?? pace;
       presented = { v: c.view };
       const d: Delivered<EventOf<G>> = { cue: c.cue, beats: c.beats, at: c.at, dur: c.dur, seq: c.seq, snap, replay: id, ...(c.blows === undefined ? {} : { blows: c.blows }), ...(c.plays === undefined ? {} : { plays: c.plays }), ...(c.falls === undefined ? {} : { falls: c.falls }), ...(c.fell === undefined ? {} : { fell: c.fell }) };
       for (const fn of listeners) fn(d);
-      if (stop && next < cues.length && waits()) {
+      const then = cues[next];
+      asked = then !== undefined && then.at <= c.at;
+      if (stop && then !== undefined && waits(asked)) {
         t = c.at;
         return;
       }
@@ -430,7 +440,7 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
 
   function frame(at: number): boolean {
     if (!running || at !== id) return false;
-    if (next < cues.length && waits()) {
+    if (next < cues.length && waits(cues[next]!.at <= t)) {
       lastNow = clock.now();
       return true;
     }
