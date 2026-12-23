@@ -16,7 +16,7 @@ import { landingOf } from "./landing.ts";
 import { grabber } from "./ride.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotRow } from "./spot-verbs.ts";
-import { goes, holdsMark, isHard, justIn, kindOf, mark, moved, onlyCome, paysDebts, placeCostsHer, placeHits, placeHitsHer, theirs, tricksOf, waits, walkOff } from "./spot-verbs.ts";
+import { bad, goes, holdsMark, isHard, justIn, kindOf, mark, moved, onlyCome, paysDebts, placeCostsHer, placeHits, placeHitsHer, theirs, tricksOf, waits, walkOff } from "./spot-verbs.ts";
 
 /** The Flyover's gap: from one lip to the other, by what a line lands for. */
 const GAP = { hard: [90, 120], regular: [60, 80] } as const;
@@ -462,7 +462,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     chalked: ({ es }) => gap(isHard(es)),
     note: (at) => {
       const far = farNow(at);
-      return far === 0 ? null : far > gap(isHard(at.es))[1] ? `${far} now: too far` : `${far} now`;
+      return far === 0 ? null : far > gap(isHard(at.es))[1] ? bad(`${far} now: too far`) : `${far} now`;
     },
     at: (at) => {
       const [far, [, to]] = [farNow(at), gap(isHard(at.es))];

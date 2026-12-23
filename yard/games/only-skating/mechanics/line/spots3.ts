@@ -16,7 +16,7 @@ import { wouldHit } from "./grows.ts";
 import { carryOrder, landingOf } from "./landing.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotRow } from "./spot-verbs.ts";
-import { acts, callOff, goes, heHitsHer, isHard, justIn, kindOf, leftUp, moved, paysDebts, placeCostsHer, placeHitsHer, stepped, theirs, tricksOf, waits, wakes, walkOff } from "./spot-verbs.ts";
+import { acts, bad, callOff, goes, heHitsHer, isHard, justIn, kindOf, leftUp, moved, paysDebts, placeCostsHer, placeHitsHer, stepped, theirs, tricksOf, waits, wakes, walkOff } from "./spot-verbs.ts";
 
 /** Who of them would do something at the end of this turn. */
 const active = ({ es }: SpotAt): number[] => theirs(es).filter((uid) => acts(es, uid));
@@ -186,7 +186,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     at: ({ s }) => (tricksOf(s).length > LEDGES ? 0 : tricksOf(s).length / LEDGES),
     note: ({ s }) => {
       const n = tricksOf(s).length;
-      return n === 0 ? null : n > LEDGES ? `${numberWord(n)}: too many` : `${numberWord(n)} of six`;
+      return n === 0 ? null : n > LEDGES ? bad(`${numberWord(n)}: too many`) : `${numberWord(n)} of six`;
     },
     worth: ({ s }) => (tricksOf(s).length > LEDGES ? 0 : (0.5 * tricksOf(s).length) / LEDGES),
   },
@@ -242,7 +242,8 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     turnStarts: ({ now }) => void (now.n = 0),
     arrives: sawIt,
     at: ({ now }) => (now.n > THIRD ? 1 : now.n === THIRD ? 0.45 : 0),
-    note: ({ es, now }) => (now.n === THIRD - 1 ? `next one costs you ${third(isHard(es))} health` : now.n === THIRD ? "one more doubles it" : null),
+    good: ({ now }) => now.n > THIRD,
+    note: ({ es, now }) => (now.n === THIRD - 1 ? bad(`next one costs you ${third(isHard(es))} health`) : now.n === THIRD ? "one more doubles it" : null),
   },
   "a3-ditch": {
     says: (h) => `A landing stops at one. Ride on: the flood hits for ${flood(h)}, takes the wet.`,

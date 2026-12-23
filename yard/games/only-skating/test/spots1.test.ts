@@ -414,4 +414,11 @@ describe("a trick under the street", () => {
       expect(v.lands.every((l) => l.landing.trick === undefined), key).toBe(true);
     }
   });
+  // Regression (2026-12-23, a fresh player): a board and a grey ring hung there all fight, and she went looking for the trick.
+  it("hangs up no sign and rings nothing where those who stand there say it themselves, nor rings a place that does it all by itself", () => {
+    const here = (key: string): string => viewOf(spotFight(key)).spot.trick!.here;
+    expect(["a1-under-robe", "a1-under-safety", "a1-under-hush"].map(here)).toEqual(["foes", "foes", "foes"]);
+    expect(["a1-first-bell", "a2-gravy", "a2-road"].map(here)).toEqual(["place", "place", "place"]);
+    expect(["a1-bells", "a1-hung", "a3-masks"].map(here)).toEqual(["trick", "trick", "trick"]);
+  });
 });
