@@ -38,7 +38,7 @@ import { AlongContext, PartsStood, PresenceContext, carryParts } from "../ui/pre
 import { useParts, useSnap, useStore } from "./context.tsx";
 import { useComingPart } from "./later.ts";
 import { ahead, comesNext, sparing } from "../art/ahead.ts";
-import { LOOK_MS, hasCome, letGo } from "../art/coming.ts";
+import { LOOK_MS, awaited, hasCome, letGo } from "../art/coming.ts";
 import { filesOf } from "../art/resolve.ts";
 import { leftStills } from "./early.ts";
 import { pagesNow } from "../wiki/pages.ts";
@@ -311,15 +311,19 @@ function useFirstAlone(store: Store<GameShape>, intro: boolean): boolean {
 
 /**
  * Whether the run's introduction has the line to itself. A game's own drawing of it covers the whole page (game.ts
- * `Intro.draw`), so while a picture of it is still on its way nothing of the page under it is drawn or asked for, and
- * what the pages before it had asked for is let go. Regression (a first visit at 75 KB a second, 2026-12-23): the title he
- * had left, the page under the story and its stage shared the line with the first of its four paintings, and none of
- * them came before the story was over.
+ * `Intro.draw`), so until every picture of it has come, and what its drawing asks for with them (the page right after it),
+ * nothing of the page under it is drawn or asked for, and what the pages before it had asked for is let go. Regression
+ * (a first visit at 75 KB a second, 2026-12-23): the title he had left, the page under the story and its stage shared the
+ * line with the first of its four paintings, and none of them came before the story was over.
  */
 function useAlone(game: GameClient<GameShape>, intro: Intro | null, inRun: boolean): boolean {
   const [, look] = useState(0);
-  const waits = (): boolean => introScreens(intro!).some(({ picture }) => picture !== null && filesOf(game.art, picture).some((url) => !hasCome(url)));
-  const alone = inRun && intro?.draw !== undefined && waits();
+  const waits = (): boolean => awaited().length > 0 || introScreens(intro!).some(({ picture }) => picture !== null && filesOf(game.art, picture).some((url) => !hasCome(url)));
+  const over = useRef(false);
+  const covers = inRun && intro?.draw !== undefined;
+  // Once: the page under it asks for pictures of its own from then on.
+  over.current = covers && (over.current || !waits());
+  const alone = covers && !over.current;
   useEffect(() => {
     if (!alone) return;
     letGo();
