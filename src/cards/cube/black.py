@@ -44,6 +44,7 @@ def _forget(c):
         one = rng(c.g).choice(hand)
         put_card(c.g, one, "grave")
         note(c.g, "discard", 1 - c.ctl, one)
+        c.g.peeks[c.ctl] += 1   # picked by chance out of a hidden hand
 
 
 rule("Hypnotic Specter", Trigger("hits player", lambda g, me, e: e["id"] == me.id, _forget))
@@ -79,7 +80,7 @@ def _raise(c):
 
 
 rule("Cemetery Reaper", stat=(team(1, 1, others=True, ok=lambda o: named(o, "Zombie")),), acts=(
-    Act("{2}{B}", _raise, tap=True, stops="end", label="Exile a creature card: a Zombie",
+    Act("{2}{B}", _raise, tap=True, stops="attack end", label="Exile a creature card: a Zombie",
         specs=(Spec(lambda g, s, src, o: o.card.creature, where="grave", label="A creature card in a graveyard"),)),))
 rule("Ravenous Chupacabra", etb(lambda c: c.destroy(c.t()), THEIRS))
 

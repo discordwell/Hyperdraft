@@ -86,10 +86,10 @@ def test_your_hand_as_the_wiki_tells_it():
     h = E.deal(((HEADS["karen"], plain), (HEADS["karen"], plain)), 5)
     assert len(h.hand[0]) == E.HAND
     while h.phase != E.OVER:
-        if h.phase == E.LEAD and h.round == E.HAND + 1:
-            assert len(h.hand[0]) == len(h.hand[1]) == E.HAND
+        if h.phase == E.LEAD and h.round == E.HALF + 1:
+            assert len(h.hand[0]) == len(h.hand[1]) == E.HAND - E.HALF + E.MORE
         E.play(h, rng.choice(E.legal(h)))
-    assert not h.hand[0] and len(h.library[0]) == len(plain) - 2 * E.HAND
+    assert len(h.hand[0]) == E.HAND + E.MORE - E.ROUNDS and len(h.library[0]) == len(plain) - E.HAND - E.MORE
     back = Table("phantom sneaky:0", "sneaky:1 sneaky:2").trick("phantom", "couch", "sneaky:1").h
     assert len(back.hand[0]) == 2 and back.seen[1]  # she is back, and they know it
 

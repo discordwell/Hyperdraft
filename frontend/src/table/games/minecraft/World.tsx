@@ -388,9 +388,11 @@ function Says() {
     const w = box.offsetWidth;
     const x = at.left + at.width / 2 - home.left;
     const from = hold && el(`thing:${hold.source}`)?.getBoundingClientRect();
-    const under = !!from && from.bottom < at.top + at.height / 2; // the line to it comes from above
+    const floor = box.parentElement!.querySelector('.mc-foot')!.getBoundingClientRect().top; // from here on it would lie under the buttons
+    const room = floor - at.bottom - box.offsetHeight;
+    const under = !!from && from.bottom < at.top + at.height / 2 && room >= 0; // the line to it comes from above
     box.style.left = `${Math.max(6, Math.min(home.width - w - 6, x - w / 2))}px`;
-    box.style.top = `${under ? at.bottom - home.top + 34 : Math.max(44, at.top - home.top - box.offsetHeight - 34)}px`;
+    box.style.top = `${under ? at.bottom - home.top + Math.min(34, room) : Math.max(44, at.top - home.top - box.offsetHeight - 34)}px`;
   });
   return says.length ? <div ref={own} className="mc-says" key={aimed?.id}>{says.map((s, i) => <span key={i}>{s}</span>)}</div> : null;
 }
