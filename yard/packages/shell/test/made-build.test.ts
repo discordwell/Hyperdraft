@@ -16,6 +16,6 @@ describe("a file of a game's client that the build makes", () => {
   });
 
   it("stops the build where it exports what no page can be sent as it stands", async () => {
-    await expect(built({ draw: () => "" })("/game/client/first.made.ts")).rejects.toThrow("draw is no plain value");
+    for (const draw of [() => "", { at: 1, parts: [{ how: () => "" }] }]) await expect(built({ draw })("/game/client/first.made.ts")).rejects.toThrow("draw is no plain value");
   });
 });

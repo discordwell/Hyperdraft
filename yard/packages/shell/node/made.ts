@@ -37,7 +37,14 @@ export function yardMade(clientModule: string, run: Run): Plugin {
     load: async (id) => {
       if (!MADE.test(id) || !id.startsWith(`${dir}/`)) return null;
       const all = Object.entries(await run(id));
-      for (const [name, value] of all) if (JSON.stringify(value) === undefined) throw new Error(`${id}: ${name} is no plain value, so a build cannot make it`);
+      for (const [name, value] of all) {
+        // It throws on a function however deep in the value, which would else be left out without a word.
+        try {
+          structuredClone(value);
+        } catch (cause) {
+          throw new Error(`${id}: ${name} is no plain value, so a build cannot make it`, { cause });
+        }
+      }
       return all.map(([name, value]) => (name === "default" ? `export default ${JSON.stringify(value)};` : `export const ${name} = ${JSON.stringify(value)};`)).join("\n");
     },
   };
