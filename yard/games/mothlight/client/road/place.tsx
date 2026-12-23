@@ -56,7 +56,7 @@ const lives = new Map<string, Lives>();
 const ready = new Map<string, HTMLCanvasElement>();
 export const paintedNow = (of: Picture): HTMLCanvasElement | null => ready.get(of.key) ?? null;
 export const livesIn = (key: string): Lives | null => lives.get(key) ?? null;
-const KEPT = 8;
+const KEPT = 11;
 /** Paints a picture, or finds it painted; the chart asks for the next stops' before they are sailed to. */
 export function paint({ key, svg, share = 1, left }: Picture): Promise<HTMLCanvasElement> {
   const known = painted.get(key) ?? new Promise<HTMLCanvasElement>((done, failed) => {
@@ -107,7 +107,7 @@ export function Painted({ of }: { readonly of: Picture }) {
       const place = ref.current, lights = livesIn(of.key), moves = still || lights === null || place === null ? null : livingOver(canvas, lights, place.offsetWidth < 1000);
       place?.replaceChildren(canvas, ...(moves === null ? [] : [moves]), ...(cast === null ? [] : [cast]));
       // One that had to be painted first comes up out of the dark.
-      if (performance.now() - asked > 60) for (const x of [canvas, cast]) x?.animate?.([{ opacity: 0 }, { opacity: 1 }], 350);
+      if (performance.now() - asked > 60) for (const x of [canvas, moves, cast]) x?.animate?.([{ opacity: 0 }, { opacity: 1 }], 350);
     }, () => {});
     return () => { gone = true; };
   }, [of.key, still]);

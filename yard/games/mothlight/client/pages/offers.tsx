@@ -50,7 +50,7 @@ export function OnButton(props: { readonly k: ActionKey; readonly moveOn: string
 // ---- cards ----
 
 /** The face a card is laid out at; it is drawn larger from there, its words with it. */
-const FACE = { desk: { w: 168, h: 234 }, phone: { w: 150, h: 210 } } as const;
+export const FACE = { desk: { w: 168, h: 234 }, phone: { w: 150, h: 210 } } as const;
 /** The least and the most a page draws a face at. */
 const DRAWN = { least: 0.9, most: 1.86 } as const;
 
@@ -151,7 +151,7 @@ function WasCard(props: { readonly now: CardFace; readonly becomes: CardFace; re
 type FaceAt = { readonly face: CardFace; readonly at: Fit["face"]; readonly size: number; readonly zone: string; /** No word of its rule is laid out smaller. */ readonly least?: number };
 
 /** One of them: its tooltip says how to see it upgraded, where it can be. */
-function DealCard({ k, deed, now, ...f }: FaceAt & Omit<Dealt, "under" | "copies" | "sold">) {
+export function DealCard({ k, deed, now, ...f }: FaceAt & Omit<Dealt, "under" | "copies" | "sold">) {
   const store = useStore();
   const better = (upgradesOf(f.face)?.length ?? 0) > 0;
   const touch = useInputKind() === "touch";
