@@ -300,6 +300,15 @@ describe("the panel's places", () => {
     return { answer: tagsWith(m, { "data-wiki-answer": "" }).length > 0, page: /data-wiki-page="([^"]+)"/.exec(m)?.[1] ?? null, m };
   };
 
+  it("open on the game's own line, where it has one, over its words", () => {
+    wiki.open();
+    expect(drawn().m).not.toContain("data-wiki-front");
+    const front = { title: "Show it again", says: "All of it.", msg: { t: "drop" } };
+    const m = render(testStore({ game: { ...tiny, wiki: { front } } as unknown as typeof tiny }).store, createElement(WikiBody, { tap: 44 }));
+    expect(m.indexOf("Show it again")).toBeGreaterThan(-1);
+    expect(m.indexOf("Show it again")).toBeLessThan(m.indexOf('data-wiki-page="index"'));
+  });
+
   // Regression (2026-12-22): an answer stood over every page opened after it, so on a phone a press on a page under an
   // answer showed the same answer again, the page out of sight beneath it.
   it("are drawn one at a time: an answer alone, then the page pressed under it alone, and the answer again on the way back", () => {

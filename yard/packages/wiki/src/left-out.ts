@@ -1,7 +1,8 @@
 // What a wiki that leaves the last act out keeps off its site (pack.ts `PackWikiData.lastAct`): the foes first met in
 // that act and its fights have no page and are named on none. The site is built on the game without them (`shownGame`);
 // an example fought there is played on the real game and told with its foe called "The foe" (`disguised`); and the
-// build's own check (checks.ts `checkLeftOut`) reads every file of the site for their names (`names`).
+// build's own check (checks.ts `checkLeftOut`) reads every file of the site for their names (`names`). A wiki that holds
+// its last act folded away instead may tell its examples so too (examples.ts `ExampleStyle.unnamed`).
 
 import type { ActionDef, CaseDef, CaseId, EnemyDef, EnemyId, Game } from "@yard/core";
 import { caseSlots, enemiesOfCase, wordsOf } from "@yard/core";
@@ -43,7 +44,7 @@ export function disguised(game: Game, out: LeftOut, fight: CaseId): Game {
   const name = alone ? "The foe" : "Foe";
   const move = (a: ActionDef): ActionDef => ({ ...a, name: "Its move" });
   const foe = (d: EnemyDef): EnemyDef => (out.foes.has(d.id) ? { ...d, name, pattern: { ...d.pattern, actions: d.pattern.actions.map(move) as unknown as EnemyDef["pattern"]["actions"] } } : d);
-  const told = (x: CaseDef): CaseDef => (out.fights.has(x.id) ? { ...x, name: `A ${wordsOf(game).fight} in Act ${out.act}, against ${alone ? "a foe" : "foes"} this wiki doesn't name` } : x);
+  const told = (x: CaseDef): CaseDef => (out.fights.has(x.id) ? { ...x, name: `A ${wordsOf(game).fight} in Act ${out.act}, against ${alone ? "a foe" : "foes"} not named here` } : x);
   return {
     ...game,
     // A foe alone has no number, whatever the game's log gives its own.

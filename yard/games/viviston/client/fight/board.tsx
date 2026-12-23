@@ -52,7 +52,7 @@ export function Board(p: BoardProps & Rest) {
   // Her own arms hang under her while she fights with these; she has them back, and is whole, on every other page; where she lies dead, `Her` opens her wounds again at once.
   useEffect(() => {
     bear({ hang: false });
-    return () => { bear({ hang: true, wounds: { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0 } }); sound.blood(null); sound.open(0); sound.creeps(null); };
+    return () => { bear({ hang: true, wounds: { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0 } }); sound.hold(false); sound.blood(null); sound.open(0); sound.creeps(null); };
   }, []);
   useLayoutEffect(() => {
     // The lesson's box hangs lower than the bar it lies on: the ships stand under it, and no word goes behind it (asked for so by the lead, 2026-12-23).

@@ -46,7 +46,7 @@ body[data-page-kind="title"] .pl-ground { display: none; }
 .pl-stop[data-lit="true"] .pl-sign, .pl-stop:hover:not(span) .pl-sign { transform: translate(-50%, -50%) scale(1.14); } .pl-stop[data-lit="true"] .pl-sign:not([data-whose]) { --ring: 3px; --rim: var(--wine); }
 .pl-ships { position: absolute; left: 50%; top: 50%; } .pl-ships > i { position: absolute; transform: translate(-50%, -50%); } .pl-ships > i > *, .pl-floats > * { display: block; max-width: none; }
 .pl-craft { filter: drop-shadow(0 0 2px rgb(248 244 236 / .9)) drop-shadow(0 0 5px rgb(248 244 236 / .6)); } .pl-craft[data-dead] { filter: saturate(.25); }
-/* What waits there floats, each in its own time (rocks.ts). The picture moves, its place does not. */
+/* What waits there drifts and turns, each in its own time (rocks.ts). The picture moves, its place does not. */
 .pl-floats { animation: pl-rises 3s cubic-bezier(.37, 0, .63, 1) infinite alternate, pl-drifts 4s cubic-bezier(.37, 0, .63, 1) infinite alternate, pl-rolls 3.5s cubic-bezier(.37, 0, .63, 1) infinite alternate; }
 @keyframes pl-rises { from { translate: 0 var(--up); } to { translate: 0 calc(-1 * var(--up)); } } @keyframes pl-drifts { from { transform: translateX(var(--over)); } to { transform: translateX(calc(-1 * var(--over))); } } @keyframes pl-rolls { from { rotate: var(--roll); } to { rotate: calc(-1 * var(--roll)); } }
 .pl-been { width: 15px; height: 15px; border-radius: 50%; border: 2px solid rgb(42 22 32 / .5); background: #e4ded4; }

@@ -10,10 +10,10 @@ import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { SkateObs } from "./shape.tsx";
 import { KIND_INK } from "./skin.tsx";
 
-/** What each part would do for her run as a page shows it. */
-export function fitsOf(o: Pick<SkateObs, "held">): (relic: string) => Fit | null {
+/** What each part would do for her run as a page shows it, once it is paid for (`price`, where it has one). */
+export function fitsOf(o: Pick<SkateObs, "held">): (relic: string, price?: number) => Fit | null {
   const t = lineTuning(game);
-  return (relic) => fitOf(relic, o.held, t);
+  return (relic, price = 0) => fitOf(relic, { ...o.held, coin: Math.max(0, o.held.coin - price) }, t);
 }
 
 /** The words a reader who sees no strip is given. */
@@ -37,7 +37,7 @@ export function FitStrip(props: { readonly fit: Fit | null; readonly phone?: boo
             ))}
           </span>
           <span className="display" style={{ fontSize: props.phone === true ? "var(--fs-sm)" : "var(--fs-md)", whiteSpace: "nowrap" }}>
-            {fit.lit} of {fit.each.length}
+            {fit.lit} of {fit.each.length} cards
           </span>
         </>
       )}

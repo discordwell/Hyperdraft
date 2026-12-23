@@ -86,9 +86,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   runSaid,
   wiki: { cardFace: (card) => printedFaceOf(card, 0) },
   upgradesOf,
-  // A look at her deck is drawn in the water by the game's own page (looking.tsx), so the shell is told of none and draws no
-  // panel over it (packages/shell/src/ui/sort.ts `lookIn`).
-  sort: { observation: () => null },
+  // A look at her deck is drawn in the water by the game's own page (looking.tsx).
+  sort: "own",
 };
 
 /**

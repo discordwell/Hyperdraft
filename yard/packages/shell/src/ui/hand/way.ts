@@ -12,8 +12,10 @@ export type HandMoves = {
   readonly way: number;
   /** A card played, to where it acts (stage/fx/fx.ts). */
   readonly plays: number;
+  /** A card an undo brings back to the hand, from where it lay on the page (undone.ts). 0: it is back at once, unheard. */
+  readonly undone: number;
 };
-export const HAND_MOVES: HandMoves = { glide: 180, grows: 100, back: 80, way: 0.4, plays: 140 };
+export const HAND_MOVES: HandMoves = { glide: 180, grows: 100, back: 80, way: 0.4, plays: 140, undone: 0 };
 
 /** Where a card is seen in its hand, in the hand's own px: its middle, how far it is scaled and turned (rad) there, and the size it is laid out at. */
 export type Pose = {

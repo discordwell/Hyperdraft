@@ -15,7 +15,7 @@ import type { UnitRef } from "./events.ts";
 import type { StatusId } from "./statuses.ts";
 import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, RelicId } from "./ids.ts";
 import type { CardNow, EncSim, EventLog, Game, Sim } from "./rules.ts";
-import type { DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, GameState, MapStop, ModuleWord, RunState, StopId } from "./state.ts";
+import type { DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, GameState, MapStop, ModuleWord, RewardChoice, RunState, StopId } from "./state.ts";
 import type { CardSymbol } from "./symbols.ts";
 import type { Words } from "./text/words.ts";
 import { wordsOf } from "./text/words.ts";
@@ -327,11 +327,12 @@ export const NEVER_WORTH = -1000;
  * nothing of the board's own (a Berth's card). A stop's offers are listed only by the module the kind names, only
  * while the player stands there with its next row ahead (`stopActHere`), and only until one is taken (`MapState.acted`).
  * `opening` is false at the Fence and at a stop: the run's opening choice is a reward screen's, so a menu that reads
- * `opening` past the board reads both as any later screen (only-skating's stash offer).
+ * `opening` past the board reads both as any later screen (only-skating's stash offer). `choice`: what the reward screen
+ * offers now, for a menu that keeps off a page with no room for it (last-train's Berth, beside fittings).
  */
 export type HubAt =
   | { readonly screen: "board" }
-  | { readonly screen: "reward"; readonly opening: boolean }
+  | { readonly screen: "reward"; readonly opening: boolean; readonly choice?: RewardChoice["choice"] }
   | { readonly screen: "fence"; readonly opening: false }
   | { readonly screen: "stop"; readonly act: string; readonly stop: StopId; readonly opening: false };
 export const ON_BOARD: HubAt = { screen: "board" };
@@ -347,7 +348,8 @@ export function hubAtOf(state: GameState): HubAt | null {
   if (s.screen === "fence") return AT_FENCE;
   if (s.screen !== "reward") return null;
   const head = s.queue[0];
-  return { screen: "reward", opening: (head?.choice === "card" || head?.choice === "prizeRelic") && head.opening === true };
+  const opening = (head?.choice === "card" || head?.choice === "prizeRelic") && head.opening === true;
+  return { screen: "reward", opening, ...(head === undefined ? {} : { choice: head.choice }) };
 }
 
 /**
@@ -658,6 +660,12 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly offersRelic?: (game: Game, run: RunState, relic: RelicId) => boolean;
   /** Whether a relic suits what the run holds now: a hard fight's and a boss's choice always has one that does, while one is left to offer. The defining module's only. Absent: none is looked for. */
   readonly relicSuits?: (game: Game, run: RunState) => (relic: RelicId) => boolean;
+  /**
+   * How many times as likely this relic is in any draw of relics, and this card on a shop's shelf, read from the run as it
+   * stands: so a run that has met one half of a pair may meet the other (asked for by pelagic, 2026-12-23). A whole number
+   * from 1 to `WEIGHT_MOST` (rng.ts `drawWeighted`). A reward's cards have `offerWeight`. The defining module's only. Absent: 1.
+   */
+  readonly likelier?: (game: Game, run: RunState, thing: CardId | RelicId) => number;
   /** Whether a run may be offered this card now, in a reward or a shop (a relic's "never offered"). A place it would leave with none offers any. The defining module's only. Absent: any. */
   readonly offersCard?: (game: Game, run: RunState, card: CardId) => boolean;
   /**
@@ -1639,6 +1647,9 @@ export function mechOffersRelic(game: Game, run: RunState, relic: RelicId): bool
 
 /** Which relics suit the run as it stands (`relicSuits`), or null where the module looks for none. */
 export const mechRelicSuits = (game: Game, run: RunState): ((relic: RelicId) => boolean) | null => (game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining.relicSuits?.(game, run) ?? null;
+
+/** How many times as likely a relic, or a card on a shop's shelf, is to be drawn for the run as it stands (`likelier`). */
+export const mechLikelier = (game: Game, run: RunState, thing: CardId | RelicId): number => (game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining.likelier?.(game, run, thing) ?? 1;
 
 /** The cards of a pool the defining module lets a run be offered (`offersCard`), or all of them where it would leave none. */
 export function mechOfferCards<C extends { readonly id: CardId }>(game: Game, run: RunState, pool: readonly C[]): readonly C[] {
