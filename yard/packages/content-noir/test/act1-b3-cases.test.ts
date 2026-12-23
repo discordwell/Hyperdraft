@@ -194,8 +194,8 @@ describe("The Ragman's Vault (encounter v2 6.6, the boss with sorkin_tickets)", 
     expect(screen(s).stage.people).toMatchObject([{ who: "dot", figure: "person.dot_vault" }]);
     s = end(noir, s, [1, 2]);
     expect(open(s)).toEqual(["The tickets"]);
-    expect(screen(s).stage.people.map((p) => [p.who, p.figure ?? null, p.at])).toEqual([["dot", null, 0.04]]);
-    expect(augie(s).at).toBeGreaterThan(0.04);
+    expect(screen(s).stage.people.map((p) => [p.who, p.figure ?? null, p.at])).toEqual([["dot", null, 0.17]]);
+    expect(augie(s).at).toBeGreaterThan(0.17);
   });
 
   it("put the guards down first and he comes down at once to no shields, and his Call a Debtor brings one", () => {

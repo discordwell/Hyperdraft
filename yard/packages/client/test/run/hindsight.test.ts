@@ -69,7 +69,7 @@ describe("what Strand reads back", () => {
     expect(line(run(591))).toBe("You died with $591 on you.");
     expect(line(run(299))).toBeNull();
     const now = { id: door.id, gift: { gold: 1 } as never, price: 100 };
-    expect(line(run(320, { door: { act: 1, came: [door.id], now } }))).toBe(`${door.name} was at your door this morning. A hundred gold. You had 320.`);
+    expect(line(run(320, { door: { act: 1, came: [door.id], now } }))).toBe(`${door.name} was at your door this morning. $100. You had $320.`);
     expect(line(run(99, { door: { act: 1, came: [door.id], now } }))).toBeNull();
     expect(line(run(320, { door: { act: 1, came: [door.id], now: { ...now, sold: true } } }))).toBe("You died with $320 on you.");
   });
