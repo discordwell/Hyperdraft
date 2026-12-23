@@ -440,7 +440,7 @@ const DECK = `
 .m-out .m-take.m-take { display: inline-flex; align-items: center; gap: calc(16 * var(--u)); }
 .m-take.m-take:disabled { opacity: .45; }
 .m-take.m-take > span { text-transform: none; }
-.m-take.m-take:not(:disabled):not(:hover) .m-price { color: inherit; }
+.m-take.m-take:not(:disabled) .m-price { color: inherit; }
 .m-out[data-cutting] .m-top > :not(.m-head) { visibility: hidden; }
 .m-out[data-cutting] { overflow: hidden; }
 .m-out .m-card { position: relative; }
