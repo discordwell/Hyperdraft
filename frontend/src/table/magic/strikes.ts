@@ -48,7 +48,7 @@ export type Hit = [from: string, to: string, amount: number];
 
 /** The blows of one lane as the frame shows them: what they leave of whom they hit stands on the board from then on. */
 export function blowOf(raw: Record<string, unknown>, board: MagicBoard): Beat {
-  if (raw.kind === 'falls') return { ...(raw as Beat), targets: [], lasts: 1.1 }; // its mark says it (`Blows`), before the board changes
+  if (raw.kind === 'falls') return { ...(raw as Beat), targets: [], lasts: 1.4 }; // its mark says it (`Blows`), before the board changes
   if (raw.kind !== 'blow') return raw as Beat;
   const set: Record<string, number> = {}, hits = raw.blows as Hit[];
   const name = (id: string) => (id === board.you.id ? 'you' : id === board.foe.id ? 'them' : board.cards[id]?.name ?? '?');
@@ -66,14 +66,17 @@ export function blowOf(raw: Record<string, unknown>, board: MagicBoard): Beat {
   return { ...(raw as Beat), targets: [], last, lasts: last ? 2.5 : mine || board.active === 'you' ? 1.3 : 1.8, says: hits.map(([from, to, n]) => `${name(from)} hits ${name(to)} for ${n}`).join(', '), set };
 }
 
+/** What is done, without what it costs, when it comes, and the words in brackets that only explain. */
+const done = (text: string) => text.replace(/\([^)]*\)/g, '').replace(/^([^\n.,]* — )?(When|Whenever|At)\b[^,\n]*,/gm, '').replace(/^[^\n:."]*: /gm, '');
+
 /** What it does where it is aimed, read from its words. */
 export function doesOf(item: Item, card: Card | undefined): Does | null {
-  const text = item.text || card?.text || '';
-  if (/deals? \w+ damage|deals damage/i.test(text)) return 'burn';
+  const text = done(item.text || card?.text || '');
+  if (/\bdamage\b|\bfights?\b|^\d+ and \d+$/i.test(text)) return 'burn';
   if (/counter target/i.test(text)) return 'stop';
   if (/exile.*return (it|that card|those cards|them)/is.test(text)) return 'back';
-  if (/destroy|exile|gets? [-−]\w+\/[-−]\w+|sacrifices/i.test(text)) return 'kill';
-  if (/owner's hand/i.test(text)) return 'back';
-  if (/\+1\/\+1|gets? \+/i.test(text)) return 'grow';
-  return /\btap\b|can't (attack|block)|gain control/i.test(text) ? 'hold' : null;
+  if (/destroy|exile (?!a nonland)|exile$|[-−][\dX]+\/[-−][\dX]+|sacrifices/i.test(text)) return 'kill';
+  if (/owner(s'|'s) (hand|library)/i.test(text)) return 'back';
+  if (/\+\d+\/\+\d+|gets? \+|earthbend|double the power|counters? on target|scavenge|mentor|(double|first) strike|indestructible/i.test(text)) return 'grow';
+  return /\btap\b|can't (attack|block|be blocked)|gain control/i.test(text) ? 'hold' : null;
 }

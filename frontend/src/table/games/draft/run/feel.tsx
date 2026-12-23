@@ -2,7 +2,8 @@
  * What is felt on the draft's own pages: cards that come down with a weight, scraps of paper and foil in the air, and the sound
  * of each at the moment it is seen. The pages say what happened; how it feels is said here, once.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { isTurning } from '../../../../turning';
 import { unpack } from '../../../kit';
 import { drawn } from '../../../magic';
 import { Bits, burst, ring, scrap } from '../../../magic/bits';
@@ -45,6 +46,17 @@ export function foil(x: number, y: number, n: number, way = 0): void {
   if (!sheet) return;
   const home = sheet.el.getBoundingClientRect();
   sheet.bits.add(burst(scrap, { x: x - home.left, y: y - home.top, dx: way, dy: -1, wide: 1.1, n, speed: 460, colours: FOIL, size: 0.7, falls: 1500, lives: 540 }));
+}
+
+/** Whether the page still lies under the picture of the one before. What is laid down or stamped as it opens waits until it can be seen. */
+export function useCovered(): boolean {
+  const [covered, set] = useState(isTurning);
+  useEffect(() => {
+    if (!covered) return;
+    const timer = setInterval(() => { if (!isTurning()) set(false); }, 25);
+    return () => clearInterval(timer);
+  }, [covered]);
+  return covered;
 }
 
 /** The pictures of these cards, fetched and unpacked before they are turned up: at most `most` ms are waited for them. */
