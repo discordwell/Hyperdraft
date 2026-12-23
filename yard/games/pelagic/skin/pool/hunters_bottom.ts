@@ -358,7 +358,7 @@ function waver({ body, moves }: Rig) {
   })
   moves.push(({ t, breath, strike, coil, recoil, sink, leave, n = 1, then = n }: Told) => {
     // On the turn it waves they stand up and reach for the size they will be.
-    const live = 1 - sink, soon = clamp(then - n, 0, 1) * live, big = .64 + .27 * clamp(n, 0, 3) + .1 * soon * (.5 + .5 * sin(t * 3.4)), sway = sin(t * 1.7) * live * (1 - strike)
+    const live = 1 - sink, soon = clamp(then - n, 0, 1) * live, big = .64 + .16 * clamp(n, 0, 5) + .1 * soon * (.5 + .5 * sin(t * 3.4)), sway = sin(t * 1.7) * live * (1 - strike)
     for (const { arm, s } of arms) {
       arm.rotation.z = -s * (.22 - .16 * soon) + (.26 + .16 * soon) * sway - s * .5 * coil - strike * (s > 0 ? 1.2 : 1.55) + s * 1.1 * recoil - s * .7 * sink
       arm.rotation.x = .1 + .4 * strike - .5 * recoil

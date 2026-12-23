@@ -15,6 +15,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { INTRO_TAG, introScreenOf } from "../../../../packages/shell/src/page.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { game } from "../../content/index.ts";
 import { frames } from "../facts.tsx";
 import client from "../index.tsx";
 import type { LtState, Model, Shape } from "../shape.tsx";
@@ -31,6 +32,14 @@ export function frameOf(id: string): { readonly save: LtState | null; readonly t
   const f = scripted.find((x) => x.id === id);
   if (f === undefined) throw new Error(`no frame ${id}`);
   return { save: f.save as LtState | null, tags: f.tags };
+}
+
+/** The chassis's names for its own things: a fight, its stops and the shop (a lead, a case, an elite, the Fence, Study, a day off), a fitting and money. */
+const WORKSHOP = /.{0,50}\b(leads?|cases?|elites?|fence|study|relics?|gold|day off)\b.{0,50}/i;
+/** The workshop's word a page says, with what stands around it, or null. The game's fights and foes keep their own names: the Fence Riders are no shop. */
+export function workshopWord(said: string): string | null {
+  const own = [...Object.values(game.content.cases), ...Object.values(game.content.enemies)].map((x) => x.name).sort((a, b) => b.length - a.length);
+  return own.reduce((text, name) => text.replaceAll(name, ""), said).match(WORKSHOP)?.[0] ?? null;
 }
 
 export const tagValue = (tags: readonly string[], name: string): string | undefined => tags.find((t) => t.startsWith(`${name}:`))?.slice(name.length + 1);

@@ -127,7 +127,6 @@ const COUNTED = new WeakMap<WorkScratch, Set<number>>();
 
 // ---- words ----------------------------------------------------------------------------------------------------------
 
-const cards = (n: number): string => (n === 1 ? "a card" : `${n} cards`);
 const nth = (k: number): string => ["", "one", "second", "third", "fourth", "fifth", "sixth"][k] ?? `${k}th`;
 
 const tiersWord = (n: number): string => (n === 1 ? "a tier" : `${n} tiers`);
@@ -199,7 +198,7 @@ function thenWords(o: CourseOp, s: Say): string {
     case "guard":
       return `gain Guard ${s.n(o.size)}`;
     case "hitPer":
-      return `hit ${WHO_WORDS[o.who]} for ${typeof o.per === "number" ? o.per : s.n(o.per)} for each ${countWords(o.count)}`;
+      return `hit ${WHO_WORDS[o.who]} for ${typeof o.per === "number" ? o.per : s.n(o.per)} per ${countWords(o.count)}`;
     default:
       if (o.op in ROW_OPS) return (ROW_OPS[o.op as RowOp] as unknown as OpHandler<RowOp>).words(o as never, s);
       throw new Error(`course: Pay Dirt's ops after the ore holds ${o.op}, which family row does not say`);
@@ -239,7 +238,7 @@ export const ROW_OPS: Family<RowOp> = {
     },
     (o, s) => {
       const up = s.n(o.up);
-      return `the first card past the empty blocks to its right fires once more for each of them${up === 0 ? "" : `, and gains ${tiersWord(up)}`}`;
+      return `the first card past the empty blocks to its right fires once more per block${up === 0 ? "" : `, and gains ${tiersWord(up)}`}`;
     },
   ),
 
@@ -258,7 +257,7 @@ export const ROW_OPS: Family<RowOp> = {
     },
     (o, s) => {
       const more = s.n(o.last);
-      return `the second card to the right gains a tier, the third 2, the fourth 3, and so on${more === 0 ? "" : `. The last gains ${tiersWord(more)} more`}`;
+      return `the second card to the right gains a tier, the third 2, and so on${more === 0 ? "" : `. The last gains ${tiersWord(more)} more`}`;
     },
   ),
 
@@ -270,7 +269,7 @@ export const ROW_OPS: Family<RowOp> = {
       x.port.drawNext(n);
       x.port.emit("drew", n, about(x));
     },
-    (o, s) => `draw ${cards(s.n(o.n))} more next turn`,
+    (o, s) => `draw ${s.n(o.n)} more next turn`,
   ),
 
   // Counting Stones (2026-12-22): the cards laid to its right, left to right, each once however often the stone or the
@@ -291,7 +290,7 @@ export const ROW_OPS: Family<RowOp> = {
         x.port.emit("counted", times, about(x));
       }
     },
-    (o, s) => `it counts the cards you lay to its right: every ${nth(o.every)} fires ${timesWord(s.n(o.times))}`,
+    (o, s) => `every ${nth(o.every)} card you lay to its right fires ${timesWord(s.n(o.times))}`,
     // A place's hit for each time more, at a hand of about three cards laid to its right a Work.
     (o, _n, thing, r) => (FOE_HP * r.b.m * (stepsAt(o.times, thing.tier) - 1) * Math.min(3, Math.max(0, r.c.len - thing.at - 1))) / o.every,
   ),
@@ -303,7 +302,7 @@ export const ROW_OPS: Family<RowOp> = {
     (o, x) => {
       x.later(() => keepFirst(x, stepsAt(o.n, x.s.tier)));
     },
-    (o, s) => `after this Work, the first ${s.n(o.n) === 1 ? "card left in your hand stays" : `${s.n(o.n)} cards left in your hand stay`} there for next turn, a tier higher for the rest of the fight`,
+    (o, s) => `the first ${s.n(o.n) === 1 ? "card left in your hand stays" : `${s.n(o.n)} cards left in your hand stay`} for next turn, a tier higher all fight`,
   ),
 
   // Bright as Day (2026-12-22; the critic's 14: the widest first, so a tool too wide for the row is what the light throws).
@@ -319,7 +318,7 @@ export const ROW_OPS: Family<RowOp> = {
       }),
     (o, s) => {
       const up = s.n(o.up);
-      return `after this Work, attacks left in your hand fire, the widest first, one for each light lit${up === 0 ? "" : `, each ${tiersWord(up)} higher`}`;
+      return `attacks left in your hand fire too, one per light${up === 0 ? "" : `, each ${tiersWord(up)} higher`}`;
     },
     () => 0,
     () => [SCALES.light],
@@ -337,7 +336,7 @@ export const ROW_OPS: Family<RowOp> = {
         x.later(() => x.port.returnNext(s.uid));
       }
     },
-    (op) => `after this Work, ${REACHED[op.at]} comes back to your hand next turn instead of going to your discard pile`,
+    (op) => `${REACHED[op.at]} returns to your hand next turn`,
   ),
 
   // S37 Hail of Stones: separate hits, each on the foes `who` names as it lands, so a hit that fells the front foe passes
@@ -394,7 +393,7 @@ export const ROW_OPS: Family<RowOp> = {
       }
       mark(x.c, { salted: true });
     },
-    () => "frozen blocks thaw, and none freezes before your next Work",
+    () => "next turn no block is frozen",
   ),
 
   // Sand the Blocks (2026-12-22): the Work sands its block and the blocks left empty once it is done, since the card laid on
@@ -406,7 +405,7 @@ export const ROW_OPS: Family<RowOp> = {
       x.w.sand += stepsAt(o.n, x.s.tier);
       for (let b = x.b; b >= 0 && b <= x.end; b++) x.w.sandOn.add(b);
     },
-    (o, s) => `this block and every block you leave empty this Work are sanded: next turn the card laid there gains ${tiersWord(s.n(o.n))}`,
+    (o, s) => `next turn, a card laid here or on a block left empty gains ${tiersWord(s.n(o.n))}`,
   ),
 
   // Standing Stone (2026-12-22): its fire does nothing; `guardKept` reads it as Wren's next turn starts. The Guard kept is
@@ -414,7 +413,7 @@ export const ROW_OPS: Family<RowOp> = {
   halfGuard: op<"halfGuard">(
     {},
     () => undefined,
-    () => "half your Guard stays to your next turn",
+    () => "half your Guard lasts to your next turn",
   ),
 
   // Dig In (2026-12-22): the Guard Wren holds as it fires, what the cards to its left gave this Work with it.
@@ -444,14 +443,14 @@ export const ROW_OPS: Family<RowOp> = {
       felled!.delete(x.s.uid);
       packOre(x, stepsAt(o.n, x.s.tier) * fell, about(x));
     },
-    (o, s) => `for each foe it fells, put ${s.n(o.n)} ore of the seam's metal in your pack`,
+    (o, s) => `each foe it fells gives ${s.n(o.n)} ore of the seam's metal`,
   ),
 
   // S45 Keld's Commission.
   forgeFree: op<"forgeFree">(
     {},
     (_o, x) => void (x.c.freeRaise = true),
-    () => "the first raise at the forge after this fight costs no ore",
+    () => "the forge's next raise is free",
   ),
 
   // S45 Pay Dirt: the ore is spent from the pack, softest metal first, and only then do its ops fire; with too little ore
@@ -467,7 +466,7 @@ export const ROW_OPS: Family<RowOp> = {
         fireThen(then, x);
       }
     },
-    (o, s) => `if your pack holds ${o.n} ore, spend ${o.n === 1 ? "it" : "them"} to ${o.then.map((t) => thenWords(t, s)).join(" and ")}. Ore dug this fight reaches your pack once you win`,
+    (o, s) => `spend ${o.n} ore from your pack: ${o.then.map((t) => thenWords(t, s)).join(" and ")}. Ore dug this fight is not there yet`,
   ),
 
   // S45 Crust of Bread (2026-12-22): Wren mends what the foes' last turn took and nothing older, so no turn is worth
@@ -481,7 +480,7 @@ export const ROW_OPS: Family<RowOp> = {
       mark(x.c, { mended: mended + n });
       x.port.mend(n);
     },
-    (o, s) => `mend what the foes' last turn took from you, at most ${s.n(o.size)}`,
+    (o, s) => `mend up to ${s.n(o.size)} health lost last turn`,
   ),
 
   // S45 Clear the Rubble (2026-12-22: it hits for the cards left first, words.ts `addedTo`).

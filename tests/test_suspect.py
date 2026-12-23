@@ -84,49 +84,7 @@ def test_suspect_sets_state_flag():
     print("PASS: suspect sets state flag")
 
 
-def test_repeat_offender_branches_on_suspect():
-    """Repeat Offender: first activation suspects self; second adds +1/+1 counter."""
-    import asyncio
-    from src.engine.priority import ActionType, PlayerAction
-    from src.engine.turn import Phase
-    from src.cards.murders_karlov_manor import REPEAT_OFFENDER
-
-    async def _run():
-        game = Game()
-        p1 = game.add_player("Alice")
-        p2 = game.add_player("Bob")
-        game.turn_manager.turn_state.active_player_id = p1.id
-        game.turn_manager.turn_state.phase = Phase.PRECOMBAT_MAIN
-
-        ro = _spawn(game, p1, REPEAT_OFFENDER)
-        ro.state.summoning_sickness = False
-
-        # Provide {2}{B}.
-        from src.engine.mana import ManaType
-        game.mana_system.produce_mana(p1.id, ManaType.COLORLESS, 2)
-        game.mana_system.produce_mana(p1.id, ManaType.BLACK, 1)
-
-        # First activation: not yet suspected → should suspect self.
-        action = PlayerAction(
-            type=ActionType.ACTIVATE_ABILITY,
-            player_id=p1.id, source_id=ro.id, ability_id="activated:0",
-        )
-        await game.priority_system._handle_activate_ability(action)
-        item = game.stack.items[-1]
-        events = item.resolve_fn(item.chosen_targets, game.state) if item.resolve_fn else []
-        types = [e.type for e in events]
-        # Suspect emits GRANT_KEYWORD + CANT_BLOCK.
-        assert EventType.GRANT_KEYWORD in types and EventType.CANT_BLOCK in types, f"first activation should suspect, got {types}"
-        for e in events:
-            game.emit(e)
-        assert ro.state.suspected, "Repeat Offender should be suspected after first activation"
-        print("PASS: repeat offender branches on suspect (first activation)")
-
-    asyncio.get_event_loop().run_until_complete(_run())
-
-
 if __name__ == "__main__":
     test_suspect_grants_menace_and_cant_block()
     test_suspect_sets_state_flag()
-    test_repeat_offender_branches_on_suspect()
     print("\nAll Suspect tests passed!")

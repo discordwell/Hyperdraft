@@ -2,13 +2,11 @@
 // page as it stands, every word (`[data-term]`), every thing (`[data-thing]`) and every card offered or chosen
 // (`[data-pick]`) in sight, each driven by the mouse (and the keys) as a player would, and what it did against the rule
 // it must keep. Each walk returns its faults, none when the page keeps the rules, and leaves the page as it found it
-// (nothing open, nothing acted on). The input specs (gfx/input/explain.spec.ts) call it on the kit's fixtures; the
-// harness's screen checks call it on a game's pages:
-//   screen.hover-tooltip-click-wiki             `hoverShows`         rules 1 and 6
-//   screen.right-click-holds-the-explanation    `rightClickHolds`    rules 2 and 5 (`keysHold` for the keys)
-//   screen.nested-explanations-click-to-wiki    `nestedToWiki`       rules 3 and 4
-//   screen.right-click-shows-upgrades           `rightClickShowsUpgrades`  rule 7
-// `explainFaults` runs the four.
+// (nothing open, nothing acted on). The input specs (gfx/input/explain.spec.ts) call it on the kit's fixtures:
+//   `hoverShows`               rules 1 and 6
+//   `rightClickHolds`          rules 2 and 5 (`keysHold` for the keys)
+//   `nestedToWiki`             rules 3 and 4
+//   `rightClickShowsUpgrades`  rule 7
 
 import type { Page } from "@playwright/test";
 import { ATTR } from "../src/page.ts";
@@ -26,8 +24,7 @@ export type ExplainOpts = {
   readonly upgrades?: boolean;
   /**
    * The spots walked before, by `spotKey`: each is passed over (it counts toward no `limit`), and each spot this walk
-   * takes is added, so a pass over a game's many pages walks each meaning once (the harness's explanation pass,
-   * loops/explain-facts.ts). Absent: every spot in sight is walked, up to `limit`.
+   * takes is added, so a pass over a game's many pages walks each meaning once. Absent: every spot in sight is walked, up to `limit`.
    */
   readonly seen?: Set<string>;
   /** Told of each spot the walk took, with the faults it found there (none where the spot kept the rules). */
@@ -588,11 +585,6 @@ async function upgradesShown(page: Page, p: Point, at: string, view: { readonly 
 export async function explainSpots(page: Page, opts: ExplainOpts = {}): Promise<Readonly<Record<Kind, number>>> {
   const limit = opts.limit ?? 6;
   return { word: (await spotsOf(page, "word", limit)).length, thing: (await spotsOf(page, "thing", limit)).length, pick: (await spotsOf(page, "pick", limit)).length, tip: (await spotsOf(page, "tip", limit)).length };
-}
-
-/** The four walks, in order: every fault on the page as it stands. */
-export async function explainFaults(page: Page, opts: ExplainOpts = {}): Promise<ExplainFault[]> {
-  return [...(await hoverShows(page, opts)), ...(await rightClickHolds(page, opts)), ...(await nestedToWiki(page, opts)), ...(await rightClickShowsUpgrades(page, opts))];
 }
 
 /** Faults as lines a check prints. */

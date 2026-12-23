@@ -9,7 +9,7 @@
 import type { Game, GameState, LegalAction, Observation } from "../../../packages/core/src/index.ts";
 import { legalAction, step } from "../../../packages/core/src/index.ts";
 import type { Bot, Decision, PublicModel } from "../../../packages/sim/src/index.ts";
-import type { CardKey, FittingKey } from "../content/keys.ts";
+import type { BerthOn, CardKey } from "../content/keys.ts";
 import { STARTER } from "../content/keys.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import { parsePayload, payloadOf } from "../mechanics/train/payload.ts";
@@ -76,11 +76,11 @@ export const pairOf = (name: DeckName): string => `cards-${DECKS[name].length}`;
 // ---- payback's examples (LN280's first number) ------------------------------------------------------------------------
 
 /**
- * The example cards and what each stands beside (modes.mjs CONTEXT, fitted to three Berths): the cars it needs to show
+ * The example cards and what each stands beside (modes.mjs CONTEXT, fitted to a card on each of the Berth's three carriages): the cars it needs to show
  * its worth, on flatcars 1 to 3 from the start, and the flatcar it is laid on. The owner's eight, the starter's two, and
  * the jade cars fork dining-car reads beside Dining Car.
  */
-export const PAYBACK: Readonly<Partial<Record<CardKey, { readonly berths: Readonly<Partial<Record<FittingKey, CardKey>>>; readonly slot: number }>>> = {
+export const PAYBACK: Readonly<Partial<Record<CardKey, { readonly berths: Readonly<Partial<Record<BerthOn, CardKey>>>; readonly slot: number }>>> = {
   headbutt: { berths: {}, slot: 1 },
   brace: { berths: {}, slot: 1 },
   coal_shovel: { berths: { berth_2: "steam_hammer" }, slot: 1 },

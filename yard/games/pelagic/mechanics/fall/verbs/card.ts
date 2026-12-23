@@ -180,13 +180,13 @@ export function costOf(es: EncSim, uid: number): number {
   return wholeCost(cost);
 }
 /** The dearest of these cards, of a kind where one is said; of two the same, the first. */
-export function dearest(es: EncSim, of: readonly number[], kind?: CardKind, most = Number.POSITIVE_INFINITY): number | null {
+export function dearest(es: EncSim, of: readonly number[], kind?: CardKind): number | null {
   let best: number | null = null;
   let cost = -1;
   for (const uid of of) {
     if (kind !== undefined && kindOf(es, uid) !== kind) continue;
     const n = costOf(es, uid);
-    if (n <= most && n > cost) [best, cost] = [uid, n];
+    if (n > cost) [best, cost] = [uid, n];
   }
   return best;
 }

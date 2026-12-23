@@ -16,6 +16,7 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../../content/index.ts";
 import type { Shape } from "../engine.tsx";
 import { faceOf } from "../table.tsx";
+import { useArrival } from "./arrive.ts";
 import { Mark, Place, Quiet, pictureOf, RelicPicture, wideOf } from "./place.tsx";
 import { glow, night, roadStyle, shadowText, warm } from "./skin/look.ts";
 import { MARKS, markOf } from "./skin/marks.ts";
@@ -24,7 +25,7 @@ import { list } from "../../mechanics/road.ts";
 
 
 /** What the run came to, in a line, and what its lantern did. */
-export const endedWords = (won: boolean, run: RunView, road: RoadView): string => won ? "Three beacons answer, and the ferry comes in." : `It ended in ${game.content.acts[run.act - 1]!.name}, with ${["no beacon", "one beacon", "two beacons", "three beacons"][road.way.filter(w => w.lit).length]} burning.`;
+export const endedWords = (won: boolean, run: RunView, road: RoadView): string => won ? "Three beacons are lit, and the ferry comes in." : `It ended in ${game.content.acts[run.act - 1]!.name}, with ${["no beacon", "one beacon", "two beacons", "three beacons"][road.way.filter(w => w.lit).length]} burning.`;
 export const burnedWords = ({ best }: RoadView): string => best === 0 ? "Your lantern never stayed lit." : `At its brightest your lantern had ${best === 1 ? "one light" : `${best} lights`}.`;
 
 export function LastPage(props: { readonly box: DesignBox; readonly won: boolean; readonly run: RunView; readonly road: RoadView; readonly send: Send<Shape> }) {
@@ -32,6 +33,7 @@ export function LastPage(props: { readonly box: DesignBox; readonly won: boolean
   const beaten = useStore().ended()?.by?.foe != null;
   const offer = useEndingOffer(won, run.difficulty);
   const wide = wideOf(props.box, 0);
+  const comes = useArrival('[data-region="way"] > [role=img]', '[data-region="deck"] > [role=img]');
   return (
     <Place box={props.box} bare region="ending" picture={pictureOf(won ? "won" : "lost", run.act)} shade={`linear-gradient(180deg, transparent 34%, ${night(0.72)} 56%, ${night(0.92)})`}>
       <style>{roadStyle}</style>
@@ -43,7 +45,7 @@ export function LastPage(props: { readonly box: DesignBox; readonly won: boolean
       )}
       {/* The deals come in once the picture has been seen: the ferry, and Pip on the rock. */}
       {offer && <DealOffer<Shape> send={props.send} none={false} style={{ position: "absolute", right: 64, top: 64, height: 324, animation: "road-late .5s 2.2s both" }} />}
-      <div className="road-moving" style={{ position: "absolute", left: 64, right: 64, top: 372, bottom: 34, display: "grid", gridTemplateRows: "auto auto 1fr auto", gap: 16 }}>
+      <div ref={comes} className="road-moving" style={{ position: "absolute", left: 64, right: 64, top: 372, bottom: 34, display: "grid", gridTemplateRows: "auto auto 1fr auto", gap: 16 }}>
         <header style={{ display: "flex", alignItems: "flex-end", gap: 30, textShadow: shadowText }}>
           <div style={{ flex: 1 }}>
             <h1 className="display" style={{ margin: 0, fontSize: 64, lineHeight: 1.04 }}>{won ? "She sees your light." : "Your light went out."}</h1>

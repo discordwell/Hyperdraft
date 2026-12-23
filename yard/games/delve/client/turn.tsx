@@ -29,7 +29,7 @@ import type { CourseCardData, CourseOp, CourseState, WorkRules } from "../mechan
 import { COURSE, FROM_HAND, NOISE } from "../mechanics/types.ts";
 import type { Ground, Put } from "./rearrange.ts";
 import { putInto } from "./rearrange.ts";
-import { KEY } from "./shape.tsx";
+import { KEY, isBlow } from "./shape.tsx";
 import type { Beside, CourseTurn, Fire, HitPart, Idle, Laid, LeftInHand, Outcome, Scale, Spot, TurnOf } from "./shape.tsx";
 
 /** Whether a fight waits on the player's row: the pack takes an end of the turn now (core step.ts `payloadLegal`), on a course. */
@@ -165,7 +165,7 @@ export function dugOf(p: Preview | null): Record<number, number[]> {
  */
 export function hitsOf(i: IntentView | null | undefined): HitPart[] | null {
   if (i === null || i === undefined || i.hesitate || (i.nothing ?? null) !== null) return null;
-  const hits = i.parts.flatMap((p) => (p.part === "hit" ? [{ n: p.perHit, times: p.hits }] : []));
+  const hits = i.parts.flatMap((p) => (p.part === "hit" && isBlow(p) ? [{ n: p.perHit, times: p.hits }] : []));
   return hits.length === 0 ? null : hits;
 }
 
@@ -239,10 +239,10 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
   // its block and which goes beside the course, so the page keeps no rule of its own on it.
   const onFace = course?.blocks[course.len - 1]?.stands?.uid ?? null;
   const sand = Object.fromEntries((won ? [] : (course?.blocks ?? [])).flatMap((b) => (b.sand === undefined ? [] : [[b.at, b.sand] as const])));
-  // Her health as her next turn starts (ADDENDUM-13 item 1, 2026-12-20; LN446): the foes' shown hits as core's own enemy
-  // turn lands them on a copy, past her Guard and walls, and what that turn's start takes.
+  // Her health as her next turn starts (ADDENDUM-13 item 1, 2026-12-20; LN446): her health now, less core's number for
+  // this end, which counts what the Work itself takes. `struck` is what of it the foes' shown hits take past her Guard and walls.
   const struck = won ? 0 : (plan?.afterBlock ?? 0);
-  const next = won ? o.run.hp : Math.max(0, o.run.hp - struck - (plan?.bleedNext ?? 0));
+  const next = won ? o.run.hp : Math.max(0, before.run.hp - (plan?.lost ?? 0));
   return { hero: { hp: o.run.hp, block: enc?.block ?? 0, snapped, struck, hits: won ? 0 : (plan?.total ?? 0), next, kept: then.guard }, foes, came, won, signs: [...(f?.signs ?? []), ...then.signs], walls, edgesUp, honed: course?.honed ?? {}, onFace, sand, noise: (enc?.mech?.[NOISE] as NoiseView | undefined) ?? null };
 }
 
@@ -406,6 +406,23 @@ function leftIfOf(game: Game, inner: GameState, row: readonly Laid[], spots: Rea
   return out;
 }
 
+/**
+ * The cards of hers that would hold The King's blow off her, put on the block it comes up through (2026-12-23, as asked:
+ * "with a card that stands picked up, the marked block shows that it would hold"), as the turn with each of them there says.
+ */
+function holdersOf(game: Game, inner: GameState, row: readonly Laid[], hand: readonly number[], signs: Outcome["signs"], ground: Ground): readonly number[] {
+  const on = signs.find((s) => s.kind === "heaves")?.on;
+  if (on === undefined || !("block" in on)) return [];
+  return hand.filter((uid) => {
+    const id = inner.run.deck[uid as keyof GameState["run"]["deck"]]?.card, data = id === undefined ? null : cardData(game, id);
+    if (data === null || (data.kind !== "stands" && data.kind !== "spike" && data.wall === undefined)) return false;
+    const put = putOf(game, inner, row, uid, on.block, ground);
+    if (put === null) return false;
+    const payload = payloadOf(put.row), after = preview(game, inner, payload)?.after;
+    return after !== undefined && foesTurn(game, inner, payload, after).signs.some((s) => s.kind === "holds" && s.by === uid);
+  });
+}
+
 /** The empty blocks a laid card counts to its right (Leave a Gap), each with its uid, as the Work itself says them (`gapped`). */
 function gapsOf(f: Preview | null, widths: Readonly<Record<number, number>>): Record<number, number> {
   const out: Record<number, number> = {};
@@ -560,8 +577,8 @@ export const turnOf: TurnOf = (game, inner, row, reads = "all") => {
   const hand = o.screen.hand.map((h) => h.uid as number);
   const spots: Record<number, readonly Spot[]> = {};
   const moves: Record<number, readonly (Spot | null)[]> = {};
-  if (reads === "all") {
-    const ground = groundOf(game, inner, row);
+  const ground = reads === "all" ? groundOf(game, inner, row) : null;
+  if (ground !== null) {
     for (const uid of hand) if (!laid.has(uid)) spots[uid] = spotsOf(game, inner, row, uid, ground);
     for (const l of row) moves[l.uid] = movesOf(game, inner, row, l.uid, ground);
   }
@@ -571,6 +588,7 @@ export const turnOf: TurnOf = (game, inner, row, reads = "all") => {
   const said = preview(game, inner, payload);
   const fires = said?.fires ?? [];
   const widths = widthsOf(game, inner, hand);
+  const after = outcomeOf(game, inner, o, said, endTurnPlan(game, inner, payload), payload);
   return {
     course,
     noise: (o.screen.mech?.[NOISE] as NoiseView | undefined) ?? null,
@@ -593,7 +611,8 @@ export const turnOf: TurnOf = (game, inner, row, reads = "all") => {
     // What the foes' shown hits take in their turn after the Work, past Guard and the walls (T7 r6 fixer, 2026-12-09,
     // looker-first-timer F1: a Work that left Wren to a hit that ended the run carried no mark), and so her health as her
     // next turn starts (ADDENDUM-13 item 1).
-    after: outcomeOf(game, inner, o, said, endTurnPlan(game, inner, payload), payload),
+    after,
+    holders: ground === null ? [] : holdersOf(game, inner, row, hand, after.signs, ground),
     work: { key: KEY.work, name: rowName(row, (uid) => cardName(game, inner, uid)) },
   };
 };

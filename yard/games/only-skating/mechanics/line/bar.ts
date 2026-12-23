@@ -116,10 +116,13 @@ export function spinTimes(t: LineTuning, spin: number, spinSpot: boolean): numbe
   return spin < t.seven20 ? 1 + c.step * spin : c.at720 + c.past * (spin - t.seven20);
 }
 
+/** What a kind's first trick on the bar brings beside itself as a landing counts it: Grip Tape Halo's one, or nothing. */
+export const withFirst = (es: EncSim): number => (holds(es, "grip_tape_halo") ? lineTuning(es.game).parts.halo : 0);
+
 /** The bar as a landing counts it: under Grip Tape Halo each kind on it is one more. Decay, Grip and what a card counts read the bar itself. */
 export function barLanded(es: EncSim, bar: BarRead): BarRead {
-  if (!holds(es, "grip_tape_halo")) return bar;
-  const more = lineTuning(es.game).parts.halo;
+  const more = withFirst(es);
+  if (more === 0) return bar;
   return Object.fromEntries(KINDS.map((k) => [k, bar[k] > 0 ? bar[k] + more : 0])) as Bar;
 }
 
@@ -188,6 +191,9 @@ export function decayOf(es: EncSim, s: LineState): { readonly takes: Bar; readon
   }
   return { takes, flipsSpent };
 }
+
+/** What a bar has most of, the first of those it has as many of. */
+export const mostOn = (bar: BarRead): Kind => KINDS.reduce((a, k) => (bar[k] > bar[a] ? k : a));
 
 /** Applies a decay `decayOf` gave. */
 export function applyDecay(s: LineState, d: { readonly takes: Bar; readonly flipsSpent: number }): void {

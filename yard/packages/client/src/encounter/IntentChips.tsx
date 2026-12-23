@@ -97,7 +97,7 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
       }}
       cursor={aimKey !== undefined ? "crosshair" : "pointer"}
       acts={aimKey !== undefined}
-      tail={!m.enc.intentsHidden && !justIn && acts && answerFor(m, uid) !== null ? <AnswerSlot m={m} uid={uid} reduced={props.reduced} /> : intent?.second !== undefined && acts ? <SecondMove m={m} uid={uid} second={intent.second} ctx={ctx} reduced={props.reduced} /> : undefined}
+      tail={!justIn && acts && answerFor(m, uid) !== null ? <AnswerSlot m={m} uid={uid} reduced={props.reduced} /> : intent?.second !== undefined && acts ? <SecondMove m={m} uid={uid} second={intent.second} ctx={ctx} reduced={props.reduced} /> : undefined}
     />
   );
 }

@@ -170,13 +170,28 @@ What it says:
 - **As her deck grew her guns fell silent**, while a Gun brought 2. With the first deck she fired 1.2 times a match, 2.6 guns each, and a full side came in every third match. With the deck of act 3 it was 0.6 times and every twelfth. Longer reach (six and eight for four) changed nothing. Three ships out and not five did, but it takes from the swarm, and the ships are the game: the lead left five.
 - **A Gun brings 3, and three guns on a side 1 more each** (the lead, 23 December). Over the same 90 matches: her side fires 0.7 to 1.1 times a match with the first deck, 1.6 to 2.1 with five guns, 0.2 to 0.5 with the deck of act 3. Of the guns laid 35 of 100 go off, 45 with five guns: he keeps away from her side, and a match ends with guns that wait. A Fire for no order was tried as well (1.3, 2.7, 0.5) and left out, for orders are not scarce as it is.
 - **A gun that has fired stays in its bay, empty, and one order loads it** (the lead, 23 December). Over 36 matches an act it loads 1.0 times a match in act 1, 0.6 in act 2 and 0.1 in act 3; her side fires 1.4 times and not 1.4 (0.9 for 1.1, 0.6 for 0.6); act 1 costs a section more (7.2 hull left for 8.2).
+- **One order: a ship that is out works twice this turn and rests the next** (the lead asked for the first half, 23 December). It is there whenever a ship is out, on every ship, and asks which one and when: over two turns it does no more, but it does it together, and armor and size are only passed together.
+  - It is this and not an order that draws a card: **that one finds no card.** From turn 4 on in act 1 and from turn 7 on in act 2 both piles are empty.
+  - Without the rest it was too much for one order (matches 1 to 1.5 turns shorter) and at two orders too little (late turns with two good orders 42, 48, 53 of 100).
+
+| 36 matches an act, acts 1 / 2 / 3 | before | with it |
+|---|---|---|
+| Of 100 turns from turn 7 on, those with two orders worth giving | 35 / 36 / 51 | 38 / 57 / 55 |
+| The same in turns 4 to 6 | 61 / 72 / 75 | 76 / 77 / 82 |
+| Orders left over a turn | 1.23 / 0.99 / 0.68 | 1.05 / 0.72 / 0.63 |
+| Turns a match | 10.4 / 8.8 / 7.0 | 10.0 / 8.3 / 7.2 |
+| Hull left of 12 | 6.8 / 7.2 / 9.9 | 7.9 / 8.4 / 8.2 |
+| Her side fires, times a match | 1.9 / 0.9 / 0.7 | 1.3 / 0.8 / 0.4 |
+| Taken, of 100 turns in which something else was open too | - | 43 / 49 / 26 |
+
+- **Torpedoes that wait for Fire, as guns do, were tried and left out.** Orders were used up, but on torpedoes that meet nothing: of 100 laid in act 1, 11 hit and not 27.
 
 Orders given by turn, the strongest player, 36 matches an act, after that:
 
 | Turn | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Act 1, first deck | 3.0 | 2.9 | 2.3 | 1.9 | 1.4 | 1.4 | 1.2 | 1.0 | 1.1 | 1.0 | 0.7 | 0.3 |
-| Act 2 | 2.9 | 2.8 | 2.8 | 2.0 | 2.1 | 1.9 | 1.6 | 0.9 | 0.9 | 0.9 | 0.9 | 0.3 |
-| Act 3 | 2.9 | 2.4 | 2.3 | 2.3 | 2.6 | 2.2 | 1.9 | 1.5 | 1.4 | 0.8 | - | - |
+| Act 1, first deck | 2.9 | 2.9 | 2.5 | 2.5 | 1.8 | 2.0 | 1.6 | 1.5 | 1.2 | 1.4 | 0.9 | 0.6 |
+| Act 2 | 2.9 | 2.8 | 2.8 | 2.2 | 2.5 | 2.1 | 2.3 | 1.9 | 1.0 | 1.5 | 2.0 | 0.9 |
+| Act 3 | 2.9 | 2.5 | 2.2 | 2.4 | 2.5 | 2.4 | 2.2 | 1.6 | 1.5 | 2.0 | 2.0 | - |
 
-Why one is left over: **a Torpedo is in the hand and he is not where it would go**, in 100 of 100 such turns in act 1, 98 in act 2, 80 in act 3. Five ships are out in 12, 31 and 59 of 100. Nothing at all can be laid in 0, 1 and 6. A deck of twelve has run dry by then: the ships are out or lost, the guns lie in their bays, and what is left to draw are three Torpedoes.
+Why one is left over (counted before the order to a ship): **a Torpedo is in the hand and he is not where it would go**, in 100 of 100 such turns in act 1, 98 in act 2, 80 in act 3. Five ships are out in 12, 31 and 59 of 100. Nothing at all can be laid in 0, 1 and 6. A deck of twelve has run dry by then: the ships are out or lost, the guns lie in their bays, and what is left to draw are three Torpedoes.

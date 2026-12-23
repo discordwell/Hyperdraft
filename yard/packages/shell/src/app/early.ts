@@ -4,6 +4,7 @@
 // page is read: laid out for this window (layout/screens.ts `boxOf`, as the app has it) and for what this browser keeps
 // of the game. NEW RUN, BACK and the two difficulties answer at once. Every other button is dim, and a press on one is
 // kept. When the script stands it makes the same presses (main.tsx), so he finds the page he left, or his run begun.
+// A page that came for a run asked for on the one before it (newest.ts) stands on the new-run page with START pressed.
 //
 // What only the script can say, his wins in a row, the marks of his last runs and the run a new one gives up, has its
 // place kept and is drawn in it when the script comes. Where the title cannot be told from here (a save this build may not open, another skin, a page
@@ -21,6 +22,7 @@ import type { KeyValueStore } from "../session/save.ts";
 import { firstPast, readLast, readSettings } from "../session/save.ts";
 import type { PressAt } from "../ui/again.ts";
 import { isAgain } from "../ui/again.ts";
+import { dropNext, nextRun } from "./newest.ts";
 import { readWindow } from "./window.ts";
 
 /** What a browser keeps that a title draws: a run to go on with or one that is won (going-on.ts), how many runs it finished, whether his wins say anything, and what the game keeps on the device (`EarlyTitles.device`, or null). */
@@ -177,8 +179,8 @@ export function askedNow(t: EarlyTitles, storage: KeyValueStore | null, kept: Ke
   };
 }
 
-/** Addresses the title is not told for: a page under test, and one that names its skin or its variant. */
-const NAMED = ["hooks", "skin", "variant"] as const;
+/** Addresses the title is not told for: a page under test, one that names its skin or its variant, and one that opens a start and never shows the title. */
+const NAMED = ["hooks", "skin", "variant", "start"] as const;
 
 /** What this file leaves on the page for the script: the title's small copies by their pictures' whole addresses, and the presses that bring its page where he is on this file's. */
 type Leaves = { yardEarly?: { readonly stills: Readonly<Record<string, string>>; readonly presses: () => readonly string[] } };
@@ -186,6 +188,7 @@ export const leftStills = (): Readonly<Record<string, string>> => (globalThis as
 
 const NEW_RUN = '[data-control="new-run"]';
 const BACK = '[data-control="back"]';
+const START = '[data-control="start"]';
 const REGULAR = '[data-setting="difficulty-regular"]';
 const HARD = '[data-setting="difficulty-hard"]';
 
@@ -202,10 +205,17 @@ const focused = (root: HTMLElement): string | null => (root.contains(document.ac
 export function standEarly(t: EarlyTitles, root: HTMLElement): void {
   const asked = new URLSearchParams(location.search);
   if (NAMED.some((n) => asked.has(n))) return;
+  let tab: KeyValueStore | null = null;
+  try {
+    tab = sessionStorage;
+  } catch {
+    // No run was left to begin.
+  }
+  const next = nextRun(tab, t.ns, Date.now());
   /** The difficulty the new-run page stands on; null while the title stands. */
-  let hard: boolean | null = null;
+  let hard: boolean | null = next === null ? null : next.difficulty === "hard";
   /** The button whose press is kept for the script. */
-  let pressed: string | null = null;
+  let pressed: string | null = next === null ? null : START;
   let ask: ReturnType<typeof askedNow> = null;
   const presses = () => [...(hard === null ? [] : [NEW_RUN, ...(hard === ask!().hard ? [] : [hard ? HARD : REGULAR])]), ...(pressed === null ? [] : [pressed])];
   (globalThis as Leaves).yardEarly = { stills: Object.fromEntries(Object.entries(t.stills).map(([url, n]) => [new URL(url, document.baseURI).href, t.drawings[n]!])), presses };
@@ -222,7 +232,8 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
   } catch {
     return;
   }
-  if (kept === null) return;
+  // His run is on its way, and the title is no page of it: where the new-run page cannot be drawn, the page waits.
+  if (kept === null || (hard !== null && ask === null)) return;
   const known = kept;
   const loading = root.innerHTML;
   const button = (name: string | null) => (name === null ? null : root.querySelector<HTMLElement>(`[${EARLY}] ${name}`));
@@ -258,6 +269,7 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
       return mark();
     }
     pressed = null;
+    dropNext(tab, t.ns);
     turned = at;
     hard = name === BACK ? null : name === NEW_RUN ? ask!().hard : name === HARD;
     draw();

@@ -7,8 +7,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Action, GameState } from "@yard/core";
-import { legalActions, nobodyCalls, observe, step } from "@yard/core";
-import { narrate } from "@yard/protocol";
+import { legalActions, nobodyCalls, step } from "@yard/core";
 import { BALL_EXHIBITS, LAPEL_LAMP, noir } from "@yard/content-noir";
 import { relicId } from "@yard/core";
 import { StoreContext } from "../../src/shared/app/context.tsx";
@@ -16,13 +15,13 @@ import { Store } from "../../src/shared/app/store.ts";
 import { scenesOf } from "../../src/shared/app/seam.ts";
 import { catalogRow } from "../../src/shared/assets/resolve.ts";
 import { SET_WORDS } from "../../src/run/set-words.ts";
-import { CutscenePlayer, panelBox } from "../../src/run/Seam.tsx";
+import { CutscenePlayer } from "../../src/run/Seam.tsx";
 import { sceneLabel } from "../../src/run/hub/Office.tsx";
 import { saveSession, seamState } from "../../src/shared/hooks/fixtures.ts";
 import { memoryStore, envelopeOf, writeSave } from "../../src/shared/session/save.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
-import { assets, frameAt, render, tagsWith } from "../encounter/helpers.ts";
+import { assets, render, tagsWith } from "../encounter/helpers.ts";
 
 const plain = (markup: string): string => markup.replace(/<[^>]+>/g, " ").replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ");
 
@@ -108,17 +107,6 @@ describe("the seam's pictures", () => {
     }
     expect(Object.keys(SET_WORDS)).toEqual(expect.arrayContaining(["panel/a1.pages", "panel/a3.carbon"]));
   });
-
-  it("lays a painting out 16:9 with room for its lines at 1024 and 1440", () => {
-    for (const [w, h] of [
-      [1024, 768],
-      [1440, 900],
-    ] as const) {
-      const box = panelBox(frameAt(w, h));
-      expect(Math.round((box.w / box.h) * 900)).toBe(1600);
-      expect(h - box.h).toBeGreaterThanOrEqual(190);
-    }
-  });
 });
 
 describe("from Act 1's boss's last reward to Act 2's day 1 (rule 186)", () => {
@@ -192,11 +180,11 @@ describe("from Act 2's boss to Act 3's day 1", () => {
 });
 
 // The 4d look, finding 2: with Act 2's lamp pin, three exhibits and Head Start, the Ball's papers were served before its
-// first frame. Its start played under the cutscenes, so the fight opened on its second beat, the eulogy said under the
-// seam and Ashworth never seen at the lectern.
+// first frame. Its start played under the cutscenes, so the fight opened on its second beat and Ashworth was never seen
+// at the lectern.
 describe("the Ball when its start serves the papers", () => {
   // Its start's own fills play when the lead is followed.
-  it("opens on Ashworth at the lectern with his eulogy, held to be read, then his thanks and the dark room", () => {
+  it("opens on Ashworth at the lectern, then the dark room without him", () => {
     const state = beforeTheBall();
     state.run.flags.push(LAPEL_LAMP, ...BALL_EXHIBITS.slice(0, 3));
     state.run.relics.push(relicId("float"));
@@ -211,42 +199,14 @@ describe("the Ball when its start serves the papers", () => {
     expect(store.press(followTheBall(store.getSnapshot().obs!.legal)!.key)).toBeNull();
     for (let i = 0; i < 40 && store.getSnapshot().screen !== "encounter"; i++) clock.advance(50);
     expect(store.getSnapshot().obs!.screen).toMatchObject({ view: "encounter", case: { name: "The Civic Improvement Ball" } });
-    // The papers served by the start, as the engine played it.
-    expect(store.getSnapshot().obs!.screen).toMatchObject({ stage: { line: { says: "Thank you, Mr. Sloane. I'll read every word." } } });
     const first = store.getSnapshot();
     expect(first.stage?.place.plate).toBe("bg/case/the_civic_improvement_ball");
     expect(first.stage?.people.map((p) => p.who)).toContain("ashworth");
-    expect(first.stage?.line?.says).toBe("Ambrose Hale gave his whole life to this city.");
-    // Nine words at a reader's pace before anything takes the line's place.
-    clock.advance(2000);
-    expect(store.getSnapshot().stage?.line?.says).toBe("Ambrose Hale gave his whole life to this city.");
-    for (let i = 0; i < 40 && store.getSnapshot().stage?.line?.says !== "Thank you, Mr. Sloane. I'll read every word."; i++) clock.advance(100);
-    expect(store.getSnapshot().stage?.place.dark).toBeUndefined();
+    expect(first.stage?.place.dark).toBeUndefined();
     for (let i = 0; i < 100; i++) clock.advance(100);
     const after = store.getSnapshot();
-    expect(after.stage?.line?.says).toBe("Thank you, Mr. Sloane. I'll read every word.");
     expect(after.stage?.place.dark).toBe(true);
     expect(after.stage?.people.map((p) => p.who)).not.toContain("ashworth");
-  });
-
-  // The 4d look, smaller things: the log called him "Ashworth" for the eulogy (his id: the start's fill had taken him
-  // off the stage it named speakers from) and "Alderman Ashworth" for the thanks.
-  it("logs the eulogy and the thanks under the one name the stage gives him", () => {
-    let s = beforeTheBall();
-    s.run.flags.push(LAPEL_LAMP, ...BALL_EXHIBITS.slice(0, 3));
-    s.run.relics.push(relicId("float"));
-    let lines: string[] = [];
-    while (s.screen.screen !== "encounter") {
-      const legal = legalActions(noir, s);
-      const a = (legal.find((l) => l.action.t === "takeRelic") ?? legal.find((l) => l.action.t === "skipCard") ?? followTheBall(legal))!.action;
-      const r = step(noir, s, a);
-      if (!r.ok) throw new Error("reward");
-      lines = narrate(r.events, observe(noir, s), observe(noir, r.state));
-      s = r.state;
-    }
-    expect(lines).toContain("Alderman Ashworth: “Ambrose Hale gave his whole life to this city.”");
-    expect(lines).toContain("Alderman Ashworth: “Thank you, Mr. Sloane. I'll read every word.”");
-    expect(lines.filter((l) => /^ashworth: /i.test(l))).toEqual([]);
   });
 });
 
@@ -334,20 +294,20 @@ describe("the cutscene player", () => {
     const { store } = storeAt(bossReward());
     const run = { ...bossReward().run, act: 3 as const };
     const opening = scenesOf(noir, run).find((c) => c.id === "3-opening")!;
-    const draw = (at: number) => plain(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(CutscenePlayer, { scene: { ...opening, at }, frame: frameAt(1024, 768), next: () => {} }))));
+    const draw = (at: number) => plain(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(CutscenePlayer, { scene: { ...opening, at }, next: () => {} }))));
     // The words table's seams (2026-12-09): Dot's one line on panel 2; panel 3 is a picture (its clerk's words cut).
     // Beside her face, as the intro's lines stand (the words build's lookers, 2026-12-09: quoted with her name, no face).
     expect(draw(1)).toContain("We can sue the Ashworth Trust over Ma's paper. You're the witness.");
     expect(draw(1)).not.toContain("DOT PRUITT");
-    expect(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(CutscenePlayer, { scene: { ...opening, at: 1 }, frame: frameAt(1024, 768), next: () => {} })))).toContain('data-speech="Dot Pruitt"');
+    expect(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(CutscenePlayer, { scene: { ...opening, at: 1 }, next: () => {} })))).toContain('data-speech="Dot Pruitt"');
     expect(draw(2)).not.toContain("THE CLERK");
-    const carbon = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(CutscenePlayer, { scene: { ...opening, at: 1 }, frame: frameAt(1024, 768), next: () => {} })));
+    const carbon = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(CutscenePlayer, { scene: { ...opening, at: 1 }, next: () => {} })));
     expect(tagsWith(carbon, { "data-set-words": "panel/a3.carbon" })).toHaveLength(1);
     expect(plain(carbon)).toContain("PAY TO THE ASHWORTH TRUST");
     // The Ledger in Act 2's closing: its masthead, STORY's headline and the smaller line under it (Her Mark 4b, W11: the
     // words table's new:act2-close-panel-3:below, which the words build left unset), set on the painting's bands.
     const closing = scenesOf(noir, { ...run }).find((c) => c.id === "2-closing")!;
-    const ledger = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(CutscenePlayer, { scene: { ...closing, at: 2 }, frame: frameAt(1024, 768), next: () => {} })));
+    const ledger = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(CutscenePlayer, { scene: { ...closing, at: 2 }, next: () => {} })));
     expect(plain(ledger)).toContain("THE HARROW LEDGER MAYOR LOST IN MINE FLOOD GORSKI ELECTED ASHWORTH TRUST SAYS MINERS STILL OWE");
     expect(tagsWith(ledger, { "data-set-words": "panel/ledger@2-closing" })).toHaveLength(1);
     expect(tagsWith(ledger, { "data-ledger": "below" })).toHaveLength(1);

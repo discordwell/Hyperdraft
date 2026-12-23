@@ -156,6 +156,17 @@ test('where a torpedo in a bay is told to meet him is where it meets him, for ea
   assert.ok(met > 5, `${met}`)
 })
 
+test('one ship that is out can be told to work twice: both blows are told together, the next turn it rests, and coming home or Again gives the order back', () => {
+  let s = rules.now(rules.start(2, 'match.headlong', 'hard', { deck: ['corvette', 'again', 'again', 'again', 'again', 'again', 'again'] })); const [x, y] = cell(s.him, 0, 2)
+  s.rubble = []; s.ships = ['corvette', 'fighters'].map((id, i) => ({ id: s.next++, kind: id, card: id, x: x + (s.him.face % 2 ? 0 : i), y: y + (s.him.face % 2 ? i : 0), face: 0, hull: CARDS[id].hull, of: CARDS[id].hull, go: CARDS[id].go, fuel: CARDS[id].fuel ?? null, load: 0, guard: 0, sent: 0, on: 'him', keep: [0, 2], bay: null, prey: null, boarded: 0, age: 1, struck: 0 }))
+  const [c, f] = s.ships.map((p) => `s${p.id}`), at = (q, id) => rules.see(q).ships.find((p) => p.id === id), brings = (q, id) => at(q, id).work.reduce((n, w) => n + w.n, 0)
+  assert.deepEqual([at(s, c).canTwice, brings(s, c)], [true, 2]); const on = press(s, `twice:${c}`); assert.deepEqual([at(on, c).twice, at(on, c).canTwice, brings(on, c), brings(on, f), s.orders - on.orders], [true, false, 4, 1, RULES.twice])
+  const then = rules.now(press(on, 'end')), later = rules.now(press(then, 'end')); assert.deepEqual([at(then, c).rests, at(then, c).canTwice, brings(then, c), at(then, f).rests, at(later, c).rests], [true, false, 0, false, false])
+  const again = (q) => press(q, `card:${q.hand.find((k) => k.id === 'again').uid}:me`); assert.equal(again(on).orders, again(s).orders); assert.deepEqual([brings(again(on), c), at(again(then), c).rests], [4, false])
+  const flew = press(s, `twice:${f}`); assert.equal(press(flew, 'end').ships.find((p) => p.card === 'fighters').fuel, CARDS.fighters.fuel - 1)
+  const home = rules.legal(flew).find((k) => k.key.startsWith(`send:${f}:b`)); if (home) assert.equal(press(flew, home.key).orders, s.orders)
+})
+
 test('a mine under a great ship brings what its card says, past the armor of the bow that comes over it', () => { // 23 December: four of its five were stopped there
   const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })), [x, y] = cell(s.him, 4, 0); s.rubble = []; s.torps = [{ id: s.next++, kind: 'mine', card: 'mine', mine: 1, x, y, face: 0, n: CARDS.mine.hits, run: 0, turns: 0, hull: 1 }]
   assert.equal(s.him.lights - press(s, 'his:', 'end').him.lights, CARDS.mine.hits)
@@ -195,6 +206,14 @@ test('with as many ships out as may be, one more is laid and waits in its bay, a
   s = press(s, 'end'); assert.deepEqual([s.ships.length, s.bays[4], s.bays[5]?.card], [5, null, 'fighters'])
 })
 
+test('whoever points at a torpedo of his is told every card, bay and ship that can still take it out', () => {
+  const s = rules.now(rules.start(5, 'match.fuse', 'hard', { deck: ['gun'] })); Object.assign(s, { rubble: [], ships: [], helm: null, waits: 0 }); s.him.ships = []; const [x, y] = cell(s, 6, 1)
+  s.hand = [{ uid: 'f', id: 'fighters' }, { uid: 'g', id: 'gun' }]; s.torps = [{ id: s.next++, kind: 'torpedo', card: 'torpedo', mine: 0, x, y, face: (s.face + 2) % 4, n: 9, run: 3, turns: 3, hull: 1 }]
+  const [q] = rules.stops(s), flights = q.by.filter((d) => d.card === 'f' && !d.left); assert.ok(q.hurts > 0, 'it comes through'); assert.ok(flights.length, 'Fighters can take it out')
+  assert.ok(flights.length < 6 && flights.every((d) => d.keys.length === 2), `not from every bay, and they are sent at it: ${flights.map((d) => d.keys.join('+'))}`)
+  for (const d of q.by) { const took = rules.step(press(s, ...d.keys), 'end').events.filter((e) => e.t === 'hit' && e.to === 'me' && e.by === q.id).reduce((n, e) => n + e.dmg, 0); assert.equal(took, d.left, `${d.keys}: what is left of it`) }
+  assert.ok(rules.stops(press(s, ...flights[0].keys)).every((r) => r.id !== q.id), 'and once it is stopped it is no longer named')
+})
 test('what could be brought to a side of his is what comes there when it is sent', () => {
   let asked = 0, less = 0 // less: somebody of his takes out the one that comes
   plays(MATCHES.length, (s, v) => {

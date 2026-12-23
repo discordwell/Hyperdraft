@@ -10,11 +10,10 @@ import react from "@vitejs/plugin-react";
 import type { Manifest } from "../core/node/manifest.ts";
 import { readManifest } from "../core/node/manifest.ts";
 import { hasPlan, shellModule, termsFile, termsModule } from "./bin/build.ts";
-import type { HomeFile, IconInks } from "./node/icons.ts";
-import { homeScreenFiles, homeScreenTags } from "./node/icons.ts";
+import { homeScreen } from "./node/home-screen.ts";
+import type { IconInks } from "./node/icons.ts";
 import { yardChecks } from "./node/checks.ts";
 import { earlyTitle, withEarlyTitle } from "./node/early.ts";
-import { withWaitingPage } from "./node/waiting.ts";
 import { yardPack } from "./node/pack.ts";
 import type { Copies } from "./node/pictures.ts";
 import { picturesCache, yardPictures } from "./node/pictures.ts";
@@ -40,58 +39,23 @@ function yardGame(module: string): Plugin {
  * then of the source alone, and two builds of one source have one id whatever the commit or the tree's state. With the
  * commit in the bundle, every commit and every tracked change anywhere under yard/ made a new id (the HG check saw two
  * ids for one source: one build of a dirty tree, one of a clean), and a gate after any merge made its records again.
+ * Beside it the page's first script, by which a page left open finds a newer build at its address (src/app/newest.ts).
  */
 function buildFile(commit: string | null): Plugin {
   return {
     name: "yard-build-file",
-    generateBundle() {
-      this.emitFile({ type: "asset", fileName: BUILD_FILE, source: `${JSON.stringify({ commit } satisfies BuildFile)}\n` });
+    generateBundle(_, bundle) {
+      const page = Object.values(bundle).find((f) => f.type === "chunk" && f.isEntry)?.fileName ?? null;
+      this.emitFile({ type: "asset", fileName: BUILD_FILE, source: `${JSON.stringify({ commit, page } satisfies BuildFile)}\n` });
     },
   };
 }
 
-/**
- * What a phone's home screen takes of the game (node/icons.ts; the YARD kit, DESIGN 1.1): the web manifest and the icons,
- * drawn at build time from the game's first skin's colours and its title, written beside the page (and served by the
- * dev server), and the tags that name them in the page's head. Added after Vite reads the page's own URLs, so it never
- * looks for the files in the tree. The page asks for nothing that is not there: a 404 is a console error, which the
- * checks count.
- */
-function homeScreen(m: Manifest): Plugin {
-  let made: Promise<{ readonly inks: IconInks; readonly files: readonly HomeFile[]; readonly tags: ReturnType<typeof homeScreenTags> }> | null = null;
-  const make = () =>
-    (made ??= (async () => {
-      const { loadShellClient } = await import("./node/load.ts");
-      const client = (await loadShellClient(m)) as unknown as { readonly skin: SkinSet };
-      const t = client.skin.skins[0].tokens;
-      const inks: IconInks = { ground: t.ground, paper: t.paper, onPaper: t.onPaper, hot: t.hot.fill };
-      return { inks, files: homeScreenFiles(m.title, inks), tags: homeScreenTags(m.title, inks.ground) };
-    })());
-  return {
-    name: "yard-home-screen",
-    transformIndexHtml: {
-      order: "post",
-      handler: async (html) => {
-        const { inks, tags } = await make();
-        // Until the script has come the page shows the game's name (node/waiting.ts).
-        return { html: withWaitingPage(html, m.title, inks), tags: tags.map((t) => ({ tag: t.tag, attrs: { ...t.attrs }, injectTo: "head" as const })) };
-      },
-    },
-    async generateBundle() {
-      for (const f of (await make()).files) this.emitFile({ type: "asset", fileName: f.name, source: f.bytes });
-    },
-    configureServer(server) {
-      server.middlewares.use((req, res, next) => {
-        const name = (req.url ?? "").split("?")[0]!.split("/").pop() ?? "";
-        void make().then(({ files }) => {
-          const f = files.find((x) => x.name === name);
-          if (f === undefined) return next();
-          res.setHeader("content-type", name.endsWith(".png") ? "image/png" : "application/manifest+json");
-          res.end(typeof f.bytes === "string" ? f.bytes : Buffer.from(f.bytes));
-        }, next);
-      });
-    },
-  };
+/** The colours the home screen's icons are drawn in: the game's first skin's. */
+async function iconInks(m: Manifest): Promise<IconInks> {
+  const { loadShellClient } = await import("./node/load.ts");
+  const t = ((await loadShellClient(m)) as unknown as { readonly skin: SkinSet }).skin.skins[0].tokens;
+  return { ground: t.ground, paper: t.paper, onPaper: t.onPaper, hot: t.hot.fill };
 }
 
 /**
@@ -173,7 +137,7 @@ const copies: Copies = new Map();
 
 export default defineConfig({
   base: "./",
-  plugins: [yardGame(game.module), yardPack(game.module, manifest), yardChecks(game.module), yardTerms(await termsFile(manifest), () => termsModule(manifest)), yardPictures(() => sentBy(manifest), picturesCache(import.meta.dirname), copies), react(), buildFile(COMMIT), homeScreen(manifest), titleFirst(manifest, copies)],
+  plugins: [yardGame(game.module), yardPack(game.module, manifest), yardChecks(game.module), yardTerms(await termsFile(manifest), () => termsModule(manifest)), yardPictures(() => sentBy(manifest), picturesCache(import.meta.dirname), copies), react(), buildFile(COMMIT), homeScreen(manifest.title, () => iconInks(manifest)), titleFirst(manifest, copies)],
   define: {
     "import.meta.env.VITE_YARD_GAME": JSON.stringify(game.id),
     "import.meta.env.VITE_YARD_TITLE": JSON.stringify(manifest.title),

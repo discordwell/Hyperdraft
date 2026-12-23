@@ -69,7 +69,8 @@ function numbersHold(at: string, s: GameState): void {
   const lands = strikes.flatMap((x) => (typeof x.ref !== "string" && eaten.has(x.ref) ? [] : [x.amount]));
   // What fells her stops at the health she has by then, which a keepsake may have mended as her turn ended.
   if (lands.reduce((a, b) => a + b, 0) >= s.run.hp) return;
-  expect([at, idle.told.filter((t) => t.ev === "reaches").map((t) => t.n)]).toEqual([at, lands.filter((n) => n > 0)]);
+  // A bite lands on one of hers as hard as it would on her.
+  expect([at, idle.told.flatMap((t) => (t.ev === "reaches" ? [t.n] : t.ev === "bitten" ? [t.strike!.n] : []))]).toEqual([at, lands.filter((n) => n > 0)]);
 }
 
 /** Who each was before it left and joined again in this round (Beaked Whale, Argonaut), since a body that joins has a number of its own. */
@@ -123,7 +124,7 @@ function playOne(seed: number, seen: Seen): void {
       if (!r.ok) throw new Error(`${text}: refused: ${r.rejected.reason}`);
       const came = toldIn(r.events);
       const same = joinedAgain(came);
-      const hers = came.filter((t) => t.ev === "block" && t.cause.key === "block").map((t) => [(t.foe as { readonly e: number }).e, same((t.who as { readonly f: number }).f)]);
+      const hers = came.filter((t) => t.ev === "block").map((t) => [(t.foe as { readonly e: number }).e, same((t.who as { readonly f: number }).f)]);
       // A strike made now as one sets out has its own block, before these or after them.
       const from = Math.max(0, hers.findIndex((_, k) => JSON.stringify(hers.slice(k, k + blocks.length)) === JSON.stringify(blocks)));
       expect([text, hers.slice(from, from + blocks.length)]).toEqual([text, blocks]);

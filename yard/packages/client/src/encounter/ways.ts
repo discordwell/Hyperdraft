@@ -107,6 +107,15 @@ export function placeWays(m: EncounterModel, specs: readonly WaySpec[]): WaySlot
 
 type Span = { readonly from: number; readonly to: number; readonly foot: number };
 
+/** On a phone, where the odd rule's line starts and ends under the menu buttons (SpendClip.tsx), as wide as its letters come to. */
+function ruleLine(m: EncounterModel): { readonly from: number; readonly foot: number } | null {
+  const { phone, runBar, u } = m.layout;
+  const room = m.enc.mech?.["case"] as { readonly says?: { readonly short: string } | null; readonly now?: { readonly left?: { readonly of: number } } | null } | undefined;
+  if (phone !== true || room?.says == null) return null;
+  const size = Math.max(13, 17 * u);
+  return { from: runBar.x + runBar.w - 20 - 0.62 * size * room.says.short.length - (room.now?.left?.of ?? 0) * 9, foot: runBar.y + runBar.h + 1.5 * size };
+}
+
 /**
  * One row: `before`, rows it stands above where it overlaps them; `beside`, rows it steps aside from as it does from an
  * enemy's column. `crowded`: standing above `before` would put it under the run bar, where it is pushed back down.
@@ -168,5 +177,10 @@ function placeOne(m: EncounterModel, s: WaySpec, before: readonly WaySlot[], bes
   const to = s.edge === true ? { x: spot.x, y: foot - (CHIP_H * u) / 2 } : spot;
   const off = Math.hypot(to.x - x, to.y - foot) >= 12 * u;
   const tail = s.tail === "far" ? off : off && Math.abs(x - x0) > 2;
+  // Lifted onto the odd rule's line, it stands beside that instead, where the case leaves it the room.
+  const rule = ruleLine(m);
+  const aside = rule === null ? x : rule.from - GAP * u - half;
+  if (rule !== null && aside < x && foot - CHIP_H * u < rule.foot && aside - half > l.band.x + l.band.w)
+    return { slot: { x: aside - half, w: 2 * half, foot, over: aside, align: "centre", spot: to, tail: true, rowW: 2 * half }, crowded };
   return { slot: { x: span.from, w: span.to - span.from, foot, over: x, align: "centre", spot: to, tail, rowW: 2 * half }, crowded };
 }

@@ -7,12 +7,14 @@
 
 import type { Act } from "../../skin/palette.ts";
 import { p as C } from "../../skin/palette.ts";
+import { FIG } from "../shape.tsx";
 import { drawFlat } from "./cast.ts";
 import type { Tip } from "./cast.ts";
 import type { Measure, Pt } from "./measure.ts";
 import { TAU, along, clamp, lerp, smooth } from "./measure.ts";
 import type { Actor, Scene } from "./scene.ts";
 import { sizeOf } from "./size.ts";
+import { rests } from "./sparks.ts";
 import type { G } from "./skin-paint.ts";
 import { LOSS, DOOM, WATER, dots, sting } from "./skin-paint.ts";
 import { atTheTop, byHunter, cellOf, falls, fishSize, kinSize, landsAt, trails } from "./stand.ts";
@@ -103,7 +105,7 @@ const BREATH = 19;
  * The breath a whale has left, as the line of bubbles behind it: as much of it as of the strength of its strikes. Where
  * there was more, the water still shows it.
  */
-function wake(g: G, a: Actor, m: Measure, clock: number): void {
+function wake(g: G, a: Actor, m: Measure, clock: number, gets: boolean): void {
   const n = a.count?.n ?? 0;
   const far = clamp(-n);
   const from = { x: a.x + a.w * lerp(0.4, -0.18, far), y: a.y + a.h * 0.1 };
@@ -117,7 +119,9 @@ function wake(g: G, a: Actor, m: Measure, clock: number): void {
     const x = from.x + long * u;
     const y = from.y + (i % 2 === 0 ? -1 : 1) * (5 + 5 * dice(i, 11)) + 2.4 * Math.sin(clock * 2.1 + i * 1.3);
     const has = clamp(left - i);
-    if (has < 0.98) ball(g, x, y, 2.2, 0.42 * (1 - has), false);
+    // Before the turn it runs again its breath comes back to it, from the last bubble to the first, and has not come yet.
+    const comes = gets ? clamp(Math.sin(clock * 2.6 + u * 5.2)) * (1 - has) : 0;
+    if (has < 0.98) ball(g, x, y, 2.2 + (7.6 - 5 * u) * comes, lerp(0.42, 0.85, comes) * (1 - has), comes > 0.5);
     // What it still has stands close behind it, the biggest first.
     ball(g, x, y, (10.5 - 5.5 * u) * smooth(0, 0.8, has) * lerp(1, 0.8, far), 0.96 * has, i % 3 !== 2);
   }
@@ -125,7 +129,7 @@ function wake(g: G, a: Actor, m: Measure, clock: number): void {
 }
 
 /** The eyes of whoever lives in a skin: they look out of the dark of it. `at`: its body's middle. */
-function redEyes(g: G, a: { readonly x: number; readonly y: number; readonly rot: number; readonly f: number; readonly w: number; readonly h: number }, clock: number, alpha: number): void {
+export function redEyes(g: G, a: { readonly x: number; readonly y: number; readonly rot: number; readonly f: number; readonly w: number; readonly h: number }, clock: number, alpha: number): void {
   if (alpha < 0.03) return;
   const r = clamp(Math.min(a.w, a.h) * 0.12, 5.5, 11);
   g.save();
@@ -183,7 +187,7 @@ export function paintOwnUnder(g: G, s: Scene, act: Act): void {
     if (a !== undefined && falls(k) && !a.gone) plumb(g, { x: a.x, y: -8 }, { x: a.x, y: a.y - a.h * 0.5 }, clock, 0.85 * clamp(a.fade) * (1 - clamp(a.dead)), a.seed);
   }
   const H = b.hunter === null ? undefined : s.actor(b.hunter.fig);
-  if (H !== undefined && !H.gone && trails(b.hunter)) wake(g, H, m, clock);
+  if (H !== undefined && !H.gone && trails(b.hunter)) wake(g, H, m, clock, rests(b.hunter));
   crossing(g, s, act);
   // A bird of the flock is what each of its strikes is: it goes down the strike's own line, and back up it.
   if (!atTheTop(b.hunter) || s.calm) return;
@@ -286,6 +290,30 @@ function sleeps(g: G, s: Scene, H: Actor): void {
 /** Where Maren is bitten, of her size: all over the round of her mantle, none in the row of another or by her eyes, so that no two of them are a face. */
 const BITTEN = [[-0.21, -0.35], [-0.07, -0.25], [-0.25, -0.18], [-0.11, -0.43], [-0.14, -0.15], [-0.03, -0.36], [-0.28, -0.28], [-0.15, -0.27]] as const;
 
+/** Where the `i`th hole in one of hers is, from the middle of it. */
+const holeIn = (a: Actor, i: number): Pt => ({ x: (((i * 0.618 + 0.3) % 1) * 2 - 1) * 0.24 * a.w, y: (((i * 0.382 + 0.55) % 1) * 2 - 1) * 0.17 * a.h });
+
+/** The holes the plan has them bite in `a`, over the `had` it wears: a pale round each, not cut yet. */
+function toBite(g: G, a: Actor, had: number, n: number, open: number): void {
+  g.save();
+  g.globalAlpha = clamp(a.fade) * open;
+  g.translate(a.x, a.y);
+  g.rotate(a.rot);
+  g.scale(a.f, 1);
+  for (let i = had; i < Math.min(8, had + n); i++) {
+    const { x, y } = holeIn(a, i);
+    for (const [col, w] of [[C.ink, 5.5], [LOSS, 2.6]] as const) {
+      g.strokeStyle = col;
+      g.lineWidth = w;
+      g.setLineDash([5, 3.6]);
+      g.beginPath();
+      g.arc(x, y, 9, 0, TAU);
+      g.stroke();
+    }
+  }
+  g.restore();
+}
+
 /** The clean round holes the small sharks have left in somebody. */
 function holed(g: G, a: Actor, n: number): void {
   g.save();
@@ -294,7 +322,7 @@ function holed(g: G, a: Actor, n: number): void {
   g.rotate(a.rot);
   g.scale(a.f, 1);
   for (let i = 0; i < Math.min(8, n); i++) {
-    const [x, y] = a.id === "hero" ? [BITTEN[i]![0] * a.w, BITTEN[i]![1] * a.h] : [(((i * 0.618 + 0.3) % 1) * 2 - 1) * 0.24 * a.w, (((i * 0.382 + 0.55) % 1) * 2 - 1) * 0.17 * a.h];
+    const [x, y] = a.id === "hero" ? [BITTEN[i]![0] * a.w, BITTEN[i]![1] * a.h] : [holeIn(a, i).x, holeIn(a, i).y];
     const r = a.id === "hero" ? 6.5 + 3 * dice(i, 5) : 7;
     for (const [col, by, dy] of [[C.ink, 1.3, 0], [LOSS, 1, 0], [DOOM, 0.78, -0.14 * r]] as const) {
       g.fillStyle = col;
@@ -314,6 +342,14 @@ export function paintOwnOver(g: G, s: Scene, act: Act): void {
     const a = s.actor(id);
     if (a !== undefined && !a.gone && a.fade > 0.1) holed(g, a, n);
   }
+  const due = new Map<number, number>();
+  for (const l of s.lanes.values()) {
+    const a = l.prey === null || l.nip < 0.03 || !l.live ? undefined : s.actor(FIG.follower(l.prey));
+    if (a === undefined || a.gone) continue;
+    const had = (s.holes.get(a.id) ?? 0) + (due.get(l.prey!) ?? 0);
+    toBite(g, a, had, l.way.lane.lands, clamp(l.nip));
+    due.set(l.prey!, (due.get(l.prey!) ?? 0) + l.way.lane.lands);
+  }
   for (const a of s.actors.values()) if (a.haunt > 0.03 && !a.gone) redEyes(g, a, s.clock + a.seed, clamp(a.haunt) * clamp(a.fade) * (1 - 0.8 * clamp(a.dead)));
   if (H === undefined || h === null || H.gone) return;
   if (h.own?.count?.what === "toughness") {
@@ -321,7 +357,7 @@ export function paintOwnOver(g: G, s: Scene, act: Act): void {
     belly(g, s, H, act);
   }
   if (h.own?.until != null) sleeps(g, s, H);
-  if (s.tails.size === 0) return;
+  if (s.tails.size === 0 || h.tail?.by === "hooks") return;
   const A = tipOf(s, H);
   for (const [id, t] of s.tails) {
     const f = s.actor(`f${id}`);
