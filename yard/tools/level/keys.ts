@@ -2,6 +2,7 @@
 // of them came to: its end, its last turn, its fourth morning.
 //   node tools/level/keys.ts FROM N        prints a line a run: its seed, how it ended, its keys
 // TRACE=1 says on the error output where each run is as it goes. DEAL=dot plays them the way that witness tells it. REGULAR=1 plays on Regular.
+// LIGHT=1 looks ahead in the fights alone and takes the board as it comes: a tenth of the time, to lay one telling beside another.
 
 import { legalAction, newRun, observe, seed, step, withNamedTuning } from "../../packages/core/src/index.ts";
 import { noir as pack } from "../../packages/content-noir/src/index.ts";
@@ -16,7 +17,8 @@ const tuning = deal === "" ? {} : { tuning: `deal-${deal}` };
 const game = deal === "" ? pack : withNamedTuning(pack, `deal-${deal}`);
 const difficulty = process.env["REGULAR"] === "1" ? "regular" : "hard";
 const [from, n] = process.argv.slice(2).map(Number) as [number, number];
-const bot = makeBot(game, parseFlags(CAREFUL).spec);
+const LIGHT = ["--bot", "t2", "--max-steps", "50000"];
+const bot = makeBot(game, parseFlags(process.env["LIGHT"] === "1" ? LIGHT : CAREFUL).spec);
 
 for (const s of seedsOf("dev", n, from)) {
   let state = newRun(pack, { seed: seed(s), difficulty, ...tuning });

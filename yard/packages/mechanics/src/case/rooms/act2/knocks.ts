@@ -14,10 +14,11 @@ import type { RoomRule } from "../rule.ts";
 type Data = { readonly enemy: EnemyId; readonly more: number };
 const dataOf = (es: EncSim): Data => roomOf(es).rule as unknown as Data;
 
-/** How many knocks were wrong, this fight. */
-type Wrong = { readonly wrong: number };
+/** How many knocks were wrong, this fight, and the last turn a card of yours filled one. */
+type Wrong = { readonly wrong: number; readonly filled?: number };
 const openKnock = (es: EncSim) => progressSteps(es.enc.progress).find((x) => !x.filled);
 const wrongOf = (s: Json): number => (s as Wrong | null)?.wrong ?? 0;
+const knocked = (es: EncSim, s: Json): boolean => (s as Wrong | null)?.filled === es.enc.turn;
 
 /**
  * The symbol a knock wants: the first of a dealt order that is not crossed off. It is worked out when it is needed and
@@ -29,12 +30,19 @@ function wants(es: EncSim, at: number, left: readonly Sym[]): Sym {
 
 export const knocksRule: RoomRule = {
   id: "knocks",
+  // A card that fills is one knock like any other, and it is the turn's.
+  fills: (es, s, n) => {
+    if (knocked(es, s)) return 0;
+    keep(es, { wrong: wrongOf(s), filled: es.enc.turn });
+    return Math.min(1, n);
+  },
   tries: (es, s, pool) => {
     // A try is something done at the door, whatever comes of it, so no Floor opens it for you.
     es.enc.turnState.placed = true;
     const at = progressSteps(es.enc.progress).findIndex((x) => !x.filled);
     const step = progressSteps(es.enc.progress)[at];
     if (step === undefined) return pool;
+    if (knocked(es, s)) return { symbols: [], wilds: 0 };
     const goal = step.def.goals.find((g): g is SymbolsGoal => g.goal === "symbols")!;
     let left: readonly Sym[] = goal.accepts;
     // The screen's own look ahead does not know what the door wants, unless there is one thing left it can be.

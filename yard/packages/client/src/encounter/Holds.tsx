@@ -22,6 +22,8 @@ export function handTags(m: EncounterModel): ReadonlyMap<CardUid, HandTag> {
   const now = m.live ? (m.enc.mech?.["case"] as { readonly now?: { readonly wants?: Wants | null; readonly marked?: Marked | null } } | null | undefined)?.now : undefined;
   const wanted = now?.wants?.cards.find((uid) => m.hand.some((h) => h.uid === uid && !h.staged));
   if (now?.wants != null && wanted !== undefined) out.set(wanted, { by: now.wants.by, words: now.wants.says ?? `${m.enemyName(now.wants.by)} takes this`, small: now.wants.small ?? "He takes it" });
+  // An attack a deal has land twice says so on its face, so what a miss beside it costs is seen before either is played.
+  if (m.live) for (const c of m.enc.hand) if (c.twice === true) out.set(c.uid, { by: null, words: "Twice", small: "Twice" });
   for (const uid of now?.marked?.cards ?? []) out.set(uid, { by: null, words: now!.marked!.says, small: now!.marked!.says });
   return out;
 }

@@ -36,8 +36,12 @@ const day9Torpedo = wave([later(STRIKE_BROKEN, TORPEDO)], 2);
 const SHIP_RAIL = wayId("ship_rail");
 const narrows: Place = { plate: "bg/case/crates_off_the_molly_b", mirror: false, ways: [{ id: SHIP_RAIL, at: { x: 0.8, lift: 0.4 } }] };
 
+/** What a crate does to whoever is under it. */
+const A_CRATE = 12;
+
 export const mollyB: CaseDef = {
   id: MOLLY_B, name: "Crates Off the Molly B.", act: 2, tier: "normal", street: false,
+  mech: says(`A crate comes off the hook every turn: ${A_CRATE} to whoever it is over. Fill a step, and it swings to the next one.`, "The hook goes round", { rule: { id: "crane", hits: A_CRATE } }),
   place: narrows,
   opening: { who: { by: "enemy", enemy: BOOTLEGGER, cast: "the dock boss" }, says: "It's fish. Keep walking." },
   people: [],

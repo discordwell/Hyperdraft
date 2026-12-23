@@ -3,7 +3,7 @@
 // yours does, each dearer than the last and only so many; in one that says `energy`, what energy you have left. It is the module's one act (core mechanic.ts Acts), `buy:<step>`.
 
 import type { EncSim, StepKey, StepState } from "@yard/core";
-import { mechState, openSteps, stepSize, workStep } from "@yard/core";
+import { inPurse, mechState, openSteps, paysGold, pointOf, stepSize, workStep } from "@yard/core";
 import { caseModule } from "./module.ts";
 import { ruleOf } from "./rooms/index.ts";
 import { roomOf } from "./rooms/rule.ts";
@@ -27,7 +27,7 @@ export function forSale(es: EncSim): { readonly pays: Pays; readonly price: numb
   const left = gold?.onceEach === true ? enemies.length + defeated.length + down.length - Math.floor(goldPaid / gold.price) : undefined;
   if (left === 0) return null;
   if (gold !== undefined) return { ...at("gold", gold.price, open.filter((s) => gold.steps === undefined || gold.steps.includes(s.key))), ...(gold.onceATurn === true ? { onceATurn: true } : {}), ...(left === undefined ? {} : { left }) };
-  if (energy !== undefined) return at("energy", energy.price);
+  if (energy !== undefined) return paysGold(es.game) ? at("gold", energy.price * pointOf(es.game)) : at("energy", energy.price);
   const given = es.enc.pints ?? 0;
   return health === undefined || given >= health.most ? null : at("health", health.price + health.rises * given);
 }
@@ -61,6 +61,7 @@ export function buy(es: EncSim, payload: string): void {
     enc.turnState.bought = true;
     enc.goldPaid = (enc.goldPaid ?? 0) + sale.price;
     log.emit({ e: "gold", delta: -sale.price, after: run.gold });
+    inPurse(es);
   } else if (sale.pays === "energy") {
     enc.player.energy -= sale.price;
     log.emit({ e: "energy", delta: -sale.price, after: enc.player.energy });

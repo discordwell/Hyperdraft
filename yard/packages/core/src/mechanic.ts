@@ -9,6 +9,7 @@
 
 import type { Action } from "./actions.ts";
 import type { CardDef, CardFace, CaseTier, RelicDef } from "./content.ts";
+import { dealRule } from "./content.ts";
 import type { Amount, Effect } from "./ops.ts";
 import type { UnitRef } from "./events.ts";
 import type { StatusId } from "./statuses.ts";
@@ -1628,6 +1629,8 @@ export function mechFoesKeepBlock(es: EncSim): boolean {
 
 /** Whether a module keeps your energy from turn to turn (`keepsEnergy`). */
 export function mechKeepsEnergy(es: EncSim): boolean {
+  // Gold is kept (engine/energy.ts `paysGold`).
+  if (dealRule(es.game, "goldForEnergy") !== undefined) return true;
   // The engine's own rule tests play on a game built by hand with no modules.
   if ((es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined) return false;
   return modulesOf(es.game).some((m) => m.keepsEnergy !== undefined && guarded(es, m, "keepsEnergy", () => m.keepsEnergy!(es, mechState(es, m))));

@@ -19,10 +19,13 @@ import { standingOr } from "./engine/later.ts";
 import type { CardOffer, Choice, DealtJob, RewardChoice, DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, FenceCard, FenceRelic, FoundPiece, GameState, KitPiece, OpenLead, Pending, RewardOffer, RunState, Screen, StartSource, ThingOffer } from "./state.ts";
 import { cardsTaken } from "./state.ts";
 import type { CardDef, CaseDef, DoorDef, LeadDef, PatternDef, StepDef } from "./content.ts";
+import { dealRule } from "./content.ts";
+import { handAtEndOfTurn } from "./engine/zones.ts";
 import type { ActorRef, DeckWork, Effect, Op } from "./ops.ts";
 import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, faceOf, leadDef, relicDef, touchable } from "./engine/lookup.ts";
 import { inFrontOf } from "./engine/damage.ts";
-import { cannotPlay, defeatEnemies } from "./engine/encounter.ts";
+import { cannotPlay, defeatEnemies, landsTwice } from "./engine/encounter.ts";
+import { paysGold } from "./engine/energy.ts";
 import { favorCard, favorDef, favorsOf } from "./engine/favors.ts";
 import { heldBy } from "./engine/taken.ts";
 import { everybodyRises, fallEnds, getsUpOf, lying, mayGetUp, standingHealth, staysDown } from "./engine/down.ts";
@@ -145,6 +148,8 @@ export type HandCardView = CardView & {
    * null: not marked. It can still be spent.
    */
   readonly miss: "misses" | "paid" | null;
+  /** Played now it does all it says twice (content `DealRules` landsTwice). */
+  readonly twice?: true;
   /**
    * Rule 168: this turn's draw marked this card's symbols dead: these are the symbols it shows on other turns, and
    * `symbols` is empty, so it cannot be spent (unless `drinking.relief.deadSpendsWild`) and pairs with nothing. Empty
@@ -478,6 +483,8 @@ export type EncounterView = {
    * there only the statics count: 0. The screen's "3/3" is `energy` over this.
    */
   readonly energyPerTurn: number;
+  /** There is no energy: `energy` is your gold, and a card's `cost` is so much of it (content `DealRules` goldForEnergy). */
+  readonly paysGold?: true;
   /** One store of energy for the whole fight: `energyPerTurn` is what a turn adds to it, not what it starts with. */
   readonly oneStore?: true;
   /** Rule 80: the drinks in you now. */
@@ -488,6 +495,10 @@ export type EncounterView = {
   readonly block: number;
   readonly statuses: Statuses;
   readonly hand: readonly HandCardView[];
+  /** The cards of your hand that are out of your deck for good if the turn ends with them in it (content `DealRules` thrownIsGone); absent where a card thrown away comes back. */
+  readonly goneAtEnd?: readonly CardUid[];
+  /** Every card is played for nothing (content `DealRules` playsFree), so the turn's energy buys nothing. */
+  readonly playsFree?: true;
   /** Who owes you one and has not been asked yet in this fight; absent when nobody. */
   readonly rack?: readonly RackView[];
   /** Rule 85: always visible. */
@@ -1560,6 +1571,9 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     // As engine/turn.ts startPlayerTurn sets it (protocol/test/truth/turn-energy.test.ts holds the two together).
     energyPerTurn: Math.max(0, (mechKeepsEnergy(es) ? 0 : game.content.economy.energy) + staticTotal(es, "energyPerTurn")),
     ...(mechKeepsEnergy(es) ? { oneStore: true as const } : {}),
+    ...(paysGold(game) ? { paysGold: true as const } : {}),
+    ...(dealRule(game, "thrownIsGone") === true ? { goneAtEnd: handAtEndOfTurn(es).thrown } : {}),
+    ...(dealRule(game, "playsFree") === true ? { playsFree: true as const } : {}),
     drunk: enc.player.drunk,
     drinking: drinkingView(es, fc, hidden),
     spendLimit: spendLimit(es),
@@ -1575,6 +1589,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
         ...((n) => (n === null ? {} : { health: n }))(face === null || !hasEnergyPool(game) ? null : shortNow(es, playCost(es, h.uid, face))),
         paired: h.paired,
         miss,
+        ...(miss !== "misses" && landsTwice(es, h.uid) ? { twice: true as const } : {}),
         deadSymbols: h.dead === true ? baseSymbols(es, h.uid) : [],
         refused: face !== null && mechRefusal(es, h.uid, face) !== null,
         playable: playable.has(h.uid),

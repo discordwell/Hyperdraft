@@ -58,7 +58,7 @@ export const dutchAlbrechtsFuneral: Fight = {
     scene: { name: "The Chapel", pattern: null },
     beats: inOrder(
       step("pay_your_respects", "Pay your respects", [symbols(3, "lips", "book")], { at: 0.28, pose: "lips" }),
-      step("look_in_the_coffin", "Look in the coffin", [symbols(4, "lens", "key")], { at: 0.3, pose: "lens", subject: { thing: "the coffin", at: 0.4 } }),
+      step("look_in_the_coffin", "Look in the coffin", [symbols(3, "lens", "key")], { at: 0.3, pose: "lens", subject: { thing: "the coffin", at: 0.4 } }),
       step("walk_out_slow", "Walk out slow", [symbols(3, "boot", "key")], { at: 0.14, pose: "boot", faces: "left", subject: { thing: "the chapel door", at: 0.04 } }),
     ),
     optional: null, rival: null, onClose: [], followUps: [],
@@ -69,7 +69,7 @@ export const dutchAlbrechtsFuneral: Fight = {
     mourner(NARROWS_MAN, "Narrows Man", 28, comesSwinging, kneeler),
     {
       id: OTTO, name: "Cousin Otto", named: true, acts: [2], role: "bruiser", hp: 34, triggers: [],
-      pattern: always("sings_and_swings", "Sings and Swings", [attack(10)], "bottle"),
+      pattern: always("sings_and_swings", "Sings and Swings", [attack(8)], "bottle"),
     },
   ],
   leads: [

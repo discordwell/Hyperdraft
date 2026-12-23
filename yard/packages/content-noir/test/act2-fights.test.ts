@@ -223,6 +223,36 @@ describe("What you hear on the Wire Chief's line", () => {
   });
 });
 
+describe("Crates Off the Molly B.", () => {
+  const JABS = Array<string>(14).fill("jab");
+  const under = (x: GameState): string | undefined => view(x).enemies.find((e) => e.traits?.some((y) => y.id === "under_the_hook"))?.name;
+
+  it("brings a crate down on whoever the hook is over as your turn ends, and swings along the row, to you and round again", () => {
+    const s = start(noir, { case: "crates_off_the_molly_b", deck: JABS });
+    const names = view(s).enemies.map((e) => e.name);
+    expect(under(s)).toBe(names[0]);
+    const one = pitch(s);
+    expect(view(one).enemies[0]!.hp).toBe(view(s).enemies[0]!.hp - 12);
+    expect(under(one)).toBe(names[1]);
+    // Past the last of them it is over you, and after you the nearest.
+    let t = one;
+    for (let i = 0; i < 6 && under(t) !== undefined; i++) t = pitch(well(t));
+    const hit = pitch(well(t));
+    expect(under(t)).toBeUndefined();
+    expect(t.run.maxHp - hit.run.hp).toBeGreaterThanOrEqual(12);
+    expect(under(hit)).toBe(view(hit).enemies[0]!.name);
+  });
+
+  it("swings one further for a step you fill", () => {
+    const s = nearly(start(noir, { case: "crates_off_the_molly_b", deck: JABS }), 0);
+    const names = view(s).enemies.map((e) => e.name);
+    const t = pitch(s, "jab");
+    expect(view(t).enemies.map((e) => e.hp).slice(0, 2)).toEqual([view(s).enemies[0]!.hp, view(s).enemies[1]!.hp - 12]);
+    // The second of two, and then it is you.
+    expect([names.length, under(t)]).toEqual([2, undefined]);
+  });
+});
+
 describe("Knock Three Times", () => {
   /** What the knock that is open can still be. */
   const left = (x: GameState): readonly string[] => { const g = enc(x).progress.beats.flatMap((b) => b.steps).find((y) => !y.filled)!.def.goals[0]!; return g.goal === "symbols" ? g.accepts : []; };
@@ -253,6 +283,17 @@ describe("Knock Three Times", () => {
     if (filled(s) === 0) expect([filled(after), left(after)]).toEqual([0, left(s)]);
     const last = edit(s, (x) => { const st = enc(x).progress.beats.flatMap((b) => b.steps).find((y) => !y.filled)!; (st as { def: unknown }).def = { ...st.def, goals: [{ goal: "symbols", count: 1, accepts: ["lens"] }] }; });
     expect(filled(pitch(last, "snoop"))).toBe(filled(last) + 1);
+  });
+
+  // A Stool Pigeon filled 6 and had the door open on turn 1 (played 2026-12-23).
+  it("takes a card that fills as the turn's one knock, however much it fills", () => {
+    const s = start(noir, { case: "knock_three_times", deck: Array<string>(14).fill("stool_pigeon") });
+    const one = play(noir, s, uidOf(s, "stool_pigeon"));
+    expect(filled(one)).toBe(1);
+    expect(filled(play(noir, one, uidOf(one, "stool_pigeon")))).toBe(1);
+    expect(filled(pitch(one, "stool_pigeon"))).toBe(1);
+    const next = pitch(one);
+    expect(filled(play(noir, next, uidOf(next, "stool_pigeon")))).toBe(2);
   });
 
   it("counts his head on the door as the knock that is open, sends out the next man, and opens on the third", () => {
@@ -599,7 +640,7 @@ describe("Dutch Albrecht's Funeral", () => {
     expect(ones(t)).toEqual(["lets_him_have_it_tully", "the_kneeler_lefty", "lets_him_have_it_big_ned", "the_kneeler_mr_schultz"]);
     const u = end(noir, t);
     // Cousin Otto swings all the same.
-    expect([u.run.hp, hpOf(u, "dutchs_torpedo")]).toEqual([t.run.hp - 10, hpOf(t, "dutchs_torpedo") - 6]);
+    expect([u.run.hp, hpOf(u, "dutchs_torpedo")]).toEqual([t.run.hp - 8, hpOf(t, "dutchs_torpedo") - 6]);
   });
 
   const jabs = start(noir, { case: "dutch_albrechts_funeral", deck: Array<string>(14).fill("jab") });
