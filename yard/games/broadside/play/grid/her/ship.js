@@ -142,7 +142,7 @@ const toward = (b, at) => [at ? clamp(Math.atan2(at[0] - b.x, Math.max(20, Math.
 function trains(p, b, to, n = 0) { if (b.aim.to.every((v, i) => Math.abs(v - to[i]) < 0.01)) return false; b.aim = { from: looks1(b), to, t0: clock + n * NEXT }; return b.gun > 0 }
 export function aims(p, list = []) {
   p.asked = new Map(list.map(({ bay, at }) => [bay, at ?? null])); const free = p.bays.filter((b) => !b.holds), moved = []
-  for (const b of [...free].sort((a, c) => c.x - a.x || a.i - c.i)) if (trains(p, b, p.asked.has(b.i) ? toward(b, p.asked.get(b.i) && own(p, p.asked.get(b.i))) : LIES, moved.length)) moved.push(aside(p, b.x, b.s * 60)); if (moved.length && p.kind === 'her') voice.trains?.(moved, COMES, NEXT, p.asked.size > 0)
+  for (const b of [...free].sort((a, c) => c.x - a.x || a.i - c.i)) if (trains(p, b, p.asked.has(b.i) ? toward(b, p.asked.get(b.i) && own(p, p.asked.get(b.i))) : LIES, moved.length)) moved.push(aside(p, b.x, b.s * 60)); if (moved.length && p.kind === 'her') voice.trains(moved, COMES, NEXT, p.asked.size > 0)
 }
 /** the card that is held lies over the bay at this place, or over none: the light in it goes up before the card is let go */
 export const over = (p, at) => { const q = at && own(p, at); p.over = q && Math.abs(q[1]) > 10 /* else it goes to the whole of her */ ? p.bays.filter((b) => b.s === Math.sign(q[1])).sort((a, b) => Math.abs(a.x - q[0]) - Math.abs(b.x - q[0]))[0].i : null }
@@ -218,11 +218,14 @@ const FLY = (far) => 0.26 + far / 1300, RIPPLE = 0.06
 const winds = (q) => (calm ? 0 : lerp(0.34 * smooth(0, 0.34, q), 0, clamp((q - 0.44) / 0.14) ** 2) - 0.05 * smooth(0.56, 0.60, q) * (1 - smooth(0.60, 0.80, q)))
 /** The wind-up of what fires as soon as she is there falls into the end of her way there, and `fire` goes on from it. (The lead, 2026-12-23: "the guns' coming round falls into the time in which she already goes".) list: [{ bay, by: how far off, in the world, that ends which it fires at }]; first: the seconds of the wind-up */
 export function readies(p, list, first) {
-  const all = [...new Map(list.filter((l) => p.bays[l.bay]).map((l) => [l.bay, l])).values()], bays = all.map(({ bay }) => p.bays[bay]); p.ready = { t0: clock, first, bays }
-  all.forEach(({ by: [x, z] }, i) => { const b = bays[i], [dx, dz] = own(p, [p.at0.x + x, p.at0.z + z]); b.holds = clock + first + 1; trains(p, b, toward(b, [b.x + dx, b.s * S + dz]), i * Math.min(1, first * 0.2 / NEXT / bays.length)) })
-  winding(p, bays.map((b) => aside(p, b.x, b.s * 60)), first)
+  const all = [...new Map(list.filter((l) => p.bays[l.bay]).map((l) => [l.bay, l])).values()]; p.ready = { t0: clock, first, bays: all.map(({ bay }) => p.bays[bay]) }
+  comes(p, all.map(({ bay, by: [x, z] }) => { const b = p.bays[bay], [dx, dz] = own(p, [p.at0.x + x, p.at0.z + z]); return [b, [b.x + dx, b.s * S + dz]] }), first, clock + first + 1)()
 }
-const winding = (p, ps, first) => (p.kind === 'her' ? voice.aims(ps, first) : voice.far(ps[0] ?? 0, 'turns'))
+/** Those that fire come round one after the other, each toward its place, and stand so until then. Gives what is heard of it, for whoever has not heard it yet */
+function comes(p, list, first, until) {
+  const by = Math.min(1, first * 0.2 / NEXT / list.length), ps = list.map(([b]) => aside(p, b.x, b.s * 60)), round = list.map(([b, at], i) => { b.holds = until; return trains(p, b, toward(b, at), i * by) })
+  return () => (p.kind === 'her' ? voice.aims(ps, first, ps.filter((_, i) => round[i]), COMES, NEXT * by) : voice.far(ps[0] ?? 0, 'turns'))
+}
 const DO = {
   /** lines: [[from, to, side, on, bay, onto]] in the world, from the bow: a gun's own cell, the last one it takes, whether somebody lies there, the bay it stands in, and where the small ship lies that it hits. Without them every loaded bay of `side` fires `cells` far, straight out.
    *  THE WIND-UP: the barrels are drawn in, slam out, and for a breath nothing moves. THE BLOW: one bay goes off, all of it, and she gives way; then the next. What it hits is told when the last line of a bay has its turn: her shells are there by then. */
@@ -236,10 +239,10 @@ const DO = {
       const row = rows.at(-1), fly = FLY(Math.hypot(to[0] - from[0], to[1] - from[1]) / p.u); row.guns.push({ b, s, x, on, onto, fly, l: [...from, ...to], k: (p.slot + i) % SHOTS }); row.fly = Math.max(row.fly, fly); row.t = first + lands[i]
     }); p.slot = (p.slot + n) % SHOTS
     for (const [i, row] of rows.entries()) { const there = row.t; row.t = both ? first + i * Math.min(0.1, 0.24 / rows.length) : Math.max(first * 0.8, there - row.fly); if (both) for (const e of row.guns) e.fly = there - row.t; row.guns.forEach((e, j) => { e.mine = p.build.muzzles.filter((_, i) => row.guns.length === 1 || (p.build.besides ? (i < 2 ? 0 : row.guns.length === 2 ? 1 : 1 + (i - 2 >> 1)) : i % row.guns.length) === j); e.t = row.t + j * RIPPLE; if (e.onto && !both) e.fly = Math.max(0.10, there - e.t) /* it is there when its number is */ }) }
-    const had = p.ready ? Math.min(first, clock - p.ready.t0) : 0; if (!p.ready) winding(p, rows.map(({ b, s }) => aside(p, b.x, s * 60)), first); p.ready = null
+    const had = p.ready ? Math.min(first, clock - p.ready.t0) : 0, said = !!p.ready; p.ready = null
     const last = rows.at(-1)?.t ?? 0, len = first + (lands.at(-1) ?? 0) + 1.2; let come = false
     return { len: len - had, f(t) { t += had
-      if (!come) { come = true; rows.forEach(({ b, guns: [{ l }] }, i) => { b.holds = clock + len + 0.3; trains(p, b, toward(b, own(p, l.slice(2))), i * Math.min(1, first * 0.2 / NEXT / rows.length)) }) } // they have come round before they are drawn in
+      if (!come) { come = true; const round = comes(p, rows.map(({ b, guns: [{ l }] }) => [b, own(p, l.slice(2))]), first, clock + len + 0.3); if (!said) round() } // they have come round before they are drawn in
       for (const { b } of rows) b.draw = winds(t / first)
       rows.forEach(({ guns, b, s }) => guns.forEach((e, j) => { if (e.gone || t < e.t) return; e.gone = true; e.t0 = clock - (t - e.t); if (!j) { p.backV -= s * 0.085; p.slideV -= s * 24; b.shot = e.t0; b.back = 1 } p.uni.uGun.value[e.k].set(e.x, s * 62); p.fired[e.k] = e; if (p.kind === 'her') { const side = rows.filter((q) => q.s === s); voice.gun(aside(p, b.x, s * 60), side.findIndex((q) => q.b === b), side.length, j > 0) } else if (!j) voice.far(aside(p, b.x, s * 60), 'gun') }))
       put(p, { hush: t < last + 1.15 ? all : 0 }) } }
