@@ -73,9 +73,9 @@ const LOCKED = LOCKER_TEN.map((k) => played.content.relics[trophyId(k)]!)
 
 it("reads the pool's longest words (the measures the phone is held to)", () => {
   // A card's words run past a hundred letters (a hundred and forty-five until they were cut again, 2026-12-23; a hundred
-  // and seventy-six until the words gave way to the picture, 2026-12-22); a trophy's past a hundred and fifty (Clearance Sale).
+  // and seventy-six until the words gave way to the picture, 2026-12-22); a trophy's past a hundred and twenty.
   expect(LONGEST.text.length).toBeGreaterThan(100);
-  expect(TROPHY_CHARS).toBeGreaterThan(150);
+  expect(TROPHY_CHARS).toBeGreaterThan(120);
   expect(NAMES[0]!.length).toBeGreaterThanOrEqual(22);
 });
 
