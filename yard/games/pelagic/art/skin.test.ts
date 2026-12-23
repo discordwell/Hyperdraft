@@ -156,14 +156,15 @@ describe("the client stage", () => {
     const wearers = new Map<string, Set<string>>();
     // A boss that is not drawn yet, and a kin that comes with nobody else, stand there as the animal nearest them.
     const undrawn = FIGHTS.filter((f) => f.undrawn).flatMap((f) => [hunterOf(f.key), ...Object.values(FIGHT_SPECS[f.key]!.kin).flat()].map(idOf));
+    const isUndrawn = (id: string): boolean => undrawn.some((u) => id === u || id.startsWith(`${u}_`));
     for (const { id, name } of Object.values(game.content.enemies)) {
-      if (undrawn.some((u) => id === u || id.startsWith(`${u}_`))) continue;
+      if (isUndrawn(id)) continue;
       const body = animalOf("foe", id);
       wearers.set(body, (wearers.get(body) ?? new Set()).add(name));
     }
     for (const card of Object.values(game.content.cards)) {
       // A foe that has come over to her keeps its body: a kin by its name, and the squid left behind in the cold.
-      if (cardOf(game, card.id)?.kind !== "follower" || /^kit.deserter/.test(card.id)) continue;
+      if (cardOf(game, card.id)?.kind !== "follower" || /^kit.deserter/.test(card.id) || isUndrawn(card.id)) continue;
       const body = animalOf("follower", card.id);
       if (wearers.has(body)) wearers.get(body)!.add(card.name);
     }
