@@ -1,35 +1,43 @@
 // `pnpm yard picture --game <id>`: one picture of a game's world before anything else is painted (docs/yard/HOW.md, the row
-// after step 4). Three calls:
+// after step 4). USAGE below says its three calls and what may go with them.
 //
-//   --scene <file>                    the file's one paragraph, what is on the screen in the middle of a good fight, painted in
-//                                     six manners: six pictures on one numbered page
-//   --take <number>                   that picture is the game's key picture (games/<id>/key.png), and the fight, the map, one card
-//                                     and the people are painted in its hand: a page of the four beside it
-//   --place <picture> --at x,y,w,h    a finished picture in the key picture at its place, in the key picture's pixels
-//
-// With the first two, as needed:
-//   --message <file>    his message, for a game whose own.md is not there yet: it is written with the message at its head
-//   --his "<words>"     his sentences for the orders, word for word (may be given again); without it, those of his message that
-//                       share most with the paragraph
-//   --manners <file>    other manners, a line each, up to six
-//   --things <file>     other words for the four pictures, a line each, up to six
-//   --seen "<words>"    what somebody who was told nothing says the picture is, and where: the empty line of the page
-//   --ask "<question>"  what had to be invented to paint it, as a question to him (up to three)
-//
-// All of it stands in art-runs/yard-<id>/world/. A call made again paints only what is missing, and needs only what is new.
-// Where the order has changed, the pictures painted from the older one are set aside in world/older/.
+// All of it stands in art-runs/yard-<id>/world/: six.html and hand.html, and the lists they were ordered with. A picture's file
+// is named for its order as well as its number, so another paragraph paints beside the older pictures and never over them: a
+// page he has open stays whole until the new one is written, and going back to an older order paints nothing.
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual, parseArgs } from "node:util";
 import { isGameId } from "../../packages/core/src/manifest.ts";
 import { withWorld, worldOf } from "../run/own.ts";
-import { paste, writeKey, writeSheet } from "../run/world-page.ts";
+import { paste, sizeOf, writeKey, writeSheet } from "../run/world-page.ts";
 
-export const about = "--game <id> --scene <file> | --take <number> | --place <picture> --at x,y,w,h: one scene in six manners on a page, then four pictures in the hand of the one he took, then a finished picture at its place";
+export const about = "--game <id> --scene <file> | --take <number> | --place <picture> --at x,y,w,h: one scene in six manners on a page, then four pictures in the hand of the one he took, then a finished picture at its place (`pnpm yard picture` says the rest)";
+
+const USAGE = `usage: pnpm yard picture --game <id>, and one of
+  --scene <file>                  the file's one paragraph, what one would see in the middle of a good fight, painted in six
+                                  manners: six pictures on one numbered page. Its first sentence says where it is
+  --take <number>                 that picture is the game's key picture (games/<id>/key.png), and the fight, the map, one card
+                                  and the people are painted in its hand: a page of the four beside it
+  --place <picture> --at x,y,w,h  a finished picture in the key picture at its place, in the key picture's pixels
+
+with --scene:
+  --message <file>    his message, for a game whose own.md does not hold it yet: it is written at its head
+  --manners <file>    other manners, a line each: they come first, and ours fill up the six
+with --scene or --take:
+  --his "<words>"     his sentences for the orders and the top of the page, word for word (again for a second place in his
+                      message). Without it: the one passage of his message that shares most with the paragraph
+  --seen "<words>"    what somebody who was told nothing says it is, and where: of the paragraph, before it is painted
+  --ask "<question>"  what had to be invented to paint it, as a question to him (up to three)
+with --take:
+  --things <file>     other words for the four pictures, a line each, up to six; {scene} in a line is where the paragraph
+                      goes, and a line without it gets the paragraph's first sentence
+
+A call made again paints only what is missing, and needs only what is new: --seen alone writes that line into the page of six,
+--take <number> --seen into the other.`;
 
 const YARD = fileURLToPath(new URL("../../", import.meta.url));
 
@@ -43,12 +51,12 @@ const MANNERS: readonly string[] = [
   "One frame of a film, shot with real things in real light: a wide lens, deep shadow, haze in the air, every surface as a camera sees it.",
 ];
 
-/** What is painted in the hand of the picture he took. */
+/** What is painted in the hand of the picture he took. The map and the people are not given the fight: a painter who is, paints it. */
 const THINGS: readonly string[] = [
-  "The fight as its screen shows it before the first blow: the place, and everyone and everything on both sides, each whole, clear of the next and easy to tell apart when small. One wide picture, 16 by 9, painted to its edges, its bottom quarter quiet.",
-  "The map of the whole way, and not the fight: where it begins, where it ends, a dozen or so places to stop at between them, and the ways that part and meet again, made as a thing that would exist in this world. One wide picture, 16 by 9, painted to its edges.",
-  "One card of the game, upright, 5 by 7, seen straight on and whole: the frame that all its cards will have, and in it one blow of this fight, close. The places for its name and its words are there, and empty.",
-  "The people of this world, four or five of them, side by side and whole from head to foot, no two alike in shape, face or bearing, on one plain ground. One wide picture, 16 by 9.",
+  "The fight as the game's screen shows it, from far enough off that everyone and everything on both sides is in it whole, and easy to tell apart when small. One wide picture, 16 by 9, painted to its edges, its bottom quarter quiet. The fight: {scene}",
+  "The map of the whole way: where it begins, where it ends, a dozen or so places to stop at between them, and the ways that part and meet again, made as a thing that would exist in this world. One wide picture, 16 by 9, painted to its edges.",
+  "One card of the game, upright, 5 by 7, seen straight on and whole: the frame that all its cards will have, and in it one blow of a fight, close, and nothing else of that fight. The places for its name and its words are there, and empty. The fight: {scene}",
+  "Four or five who live in this world, people or whatever else lives there, side by side and whole from head to foot, no two alike in shape, face or bearing, on one plain ground. One wide picture, 16 by 9.",
 ];
 
 const NOTHING_WRITTEN = "nothing in the picture is written or an interface: no words, letters or numbers, no buttons, bars or panels.";
@@ -56,13 +64,15 @@ const NOTHING_WRITTEN = "nothing in the picture is written or an interface: no w
 /** The most words of a paragraph, and of his sentences beside it: a painter keeps no more. */
 const MOST = { scene: 150, his: 60 };
 
-/** One picture of a batch (tools/art/codex_image.py). `from` is the key picture's source: another one makes another order. */
-type Job = { readonly prompt: string; readonly out: string; readonly key?: false; readonly from?: string };
+/** One picture of a batch (tools/art/codex_image.py). */
+type Job = { readonly prompt: string; readonly out: string; readonly key?: false };
 
-/** What a list of pictures was ordered from. */
-type Order = { readonly scene: string; readonly his: string; readonly lines: readonly string[]; readonly from?: string };
-type Kept = { readonly order: Order; readonly seen: string; readonly asks: readonly string[] };
-type Name = "six" | "hand";
+/** What a list of pictures was ordered from; `from` is the picture the key picture was made of. */
+type Order = { readonly scene: string; readonly his: readonly string[]; readonly lines: readonly string[]; readonly from?: string };
+/** What a page shows. */
+type Shown = { readonly order: Order; readonly jobs: readonly Job[]; readonly seen: string; readonly asks: readonly string[] };
+/** world/page.json. It is written with a page and says what that page shows; `key` is what key.png was made of. */
+type Kept = { readonly six?: Shown; readonly hand?: Shown; readonly key?: string };
 
 class Refused extends Error {}
 const refuse = (why: string): never => {
@@ -82,63 +92,81 @@ function linesOf(file: string): readonly string[] {
   return lines.length <= 6 ? lines : refuse(`${file} has ${lines.length} lines, and each is a picture: six at most`);
 }
 
+const sentences = (text: string): readonly string[] => {
+  const all: string[] = [];
+  let open = "";
+  for (const { segment } of new Intl.Segmenter("en", { granularity: "sentence" }).segment(text)) {
+    open += segment;
+    // A sentence that ends inside a quotation is not cut there.
+    if (open.split('"').length % 2 === 1 && open.split("\u201c").length === open.split("\u201d").length) {
+      all.push(open.trim());
+      open = "";
+    }
+  }
+  return open.trim() === "" ? all : [...all, open.trim()];
+};
+
 const COMMON = /^(?:about|also|been|both|does|each|even|every|from|have|here|into|just|like|more|most|much|only|other|over|same|some|such|than|that|their|them|then|there|these|they|thing|this|those|very|want|well|were|what|when|where|which|while|will|with|would|your)$/;
 const roots = (s: string): ReadonlySet<string> => new Set((s.toLowerCase().match(/[a-z]{4,}/g) ?? []).filter((w) => !COMMON.test(w)).map((w) => w.replace(/(?:ing|ed|es|s)$/, "")));
 
+/** Fewer words than this in common with the paragraph, and a passage is about something else. */
+const AKIN = 3;
+
 /**
- * His own sentences about what the paragraph shows: those that share its words, a word he says seldom counting for more, in
- * his order. A message can be about ten other things, and a painter told of all of them paints none.
+ * What he says of the thing the paragraph shows: the whole of a short message, or the passage of a long one that shares most
+ * with the paragraph, a word he says seldom counting for more. One passage, unbroken, out of one paragraph of his: a message
+ * can be about ten other things, and single sentences picked from all over it, by a word each, brought those in. Null where no
+ * passage is plainly the one.
  */
-export function hisOwn(world: string, scene: string): string {
-  const said = world.split("\n").flatMap((l) => [...new Intl.Segmenter("en", { granularity: "sentence" }).segment(l)].map((s) => s.segment.trim())).filter(Boolean);
-  if (count(world) <= MOST.his) return said.join(" ");
+export function hisOwn(message: string, scene: string): string | null {
+  if (count(message) <= MOST.his) return oneLine(message);
+  // His lines may be wrapped; an empty line, a list's next item and a heading begin a paragraph. "(12-24)" is our date on it.
+  const paragraphs = message.split(/\n\s*\n|\n(?=\s*(?:[-*#|]|\d+[.)])\s)/).map((p) => sentences(oneLine(p).replace(/^\(\d\d-\d\d\) /, "")));
+  const each = paragraphs.flat().map(roots);
   const shown = roots(scene);
-  const each = said.map(roots);
-  const worth = each.map((rs) => [...rs].filter((r) => shown.has(r)).reduce((n, r) => n + 1 / each.filter((s) => s.has(r)).length, 0));
-  const kept: number[] = [];
-  let left = MOST.his;
-  for (const i of said.map((_, i) => i).sort((a, b) => worth[b]! - worth[a]! || a - b)) {
-    if (kept.length > 0 && (worth[i] === 0 || count(said[i]!) > left)) continue;
-    kept.push(i);
-    left -= count(said[i]!);
-  }
-  return kept.sort((a, b) => a - b).map((i) => said[i]!).join(" ");
+  let best: { readonly said: string; readonly worth: number } | null = null;
+  for (const p of paragraphs)
+    for (let from = 0; from < p.length; from++) {
+      if (![...roots(p[from]!)].some((r) => shown.has(r))) continue;
+      for (let to = from + 1; to <= p.length; to++) {
+        const said = p.slice(from, to).join(" ");
+        if (count(said) > MOST.his) break;
+        const shared = [...roots(said)].filter((r) => shown.has(r));
+        const worth = shared.reduce((n, r) => n + Math.log(1 + each.length / each.filter((s) => s.has(r)).length), 0);
+        if (shared.length >= AKIN && worth > (best?.worth ?? 0)) best = { said, worth };
+      }
+    }
+  return best === null ? null : best.said;
 }
+
+/** His passages, each in quotation marks of its own. */
+const quoted = (his: readonly string[]): string => his.map((h) => `"${h}"`).join(" ");
+
+/** A job whose file is named for its number and for all it is ordered from. */
+const job = (folder: string, i: number, prompt: string, from = ""): Job => ({ prompt, out: `${folder}/${i + 1}-${createHash("sha256").update(prompt + from).digest("hex").slice(0, 8)}.png` });
 
 const sixJobs = ({ scene, his, lines }: Order): readonly Job[] =>
   lines.map((manner, i) => ({
-    prompt: [scene, `The man it is painted for says of it: "${his}"`, manner, `One wide picture, 16 by 9, painted to its edges. The bottom quarter stays quiet, with nothing in it that matters, and ${NOTHING_WRITTEN}`].join("\n\n"),
-    out: `six/${i + 1}.png`,
+    ...job("six", i, [scene, `The man it is painted for says of it: ${quoted(his)}`, manner, `One wide picture, 16 by 9, painted to its edges. The bottom quarter stays quiet, with nothing in it that matters, and ${NOTHING_WRITTEN}`].join("\n\n")),
     key: false,
   }));
 
 const handJobs = ({ scene, his, lines, from }: Order): readonly Job[] =>
-  lines.map((thing, i) => ({
-    prompt: [thing, `The man it is painted for says of this world: "${his}"`, `The middle of a fight in it: ${scene}`, `In all of it, ${NOTHING_WRITTEN}`].join("\n\n"),
-    out: `hand/${i + 1}.png`,
-    from: from!,
-  }));
-
-/** Moves the pictures of an older list that the new one does not order, with the page that showed them, to `older/<n>/`. */
-function setAside(world: string, name: Name, jobs: readonly Job[]): void {
-  const list = join(world, `${name}.json`);
-  if (!existsSync(list)) return;
-  const stale = (JSON.parse(readFileSync(list, "utf8")) as readonly Job[]).filter((was) => existsSync(join(world, was.out)) && !jobs.some((j) => isDeepStrictEqual(j, was)));
-  if (stale.length === 0) return;
-  let n = 1;
-  while (existsSync(join(world, "older", String(n)))) n++;
-  const to = join(world, "older", String(n));
-  mkdirSync(to, { recursive: true });
-  for (const f of [`${name}.jpg`, ...stale.flatMap((j) => [j.out, `${j.out}.json`])]) if (existsSync(join(world, f))) renameSync(join(world, f), join(to, basename(f)));
-  console.log(`The order is another than before: ${stale.length} older ${stale.length === 1 ? "picture is" : "pictures are"} in ${to}, and what was seen and asked of the older page went with ${stale.length === 1 ? "it" : "them"}.`);
-}
+  lines.map((thing, i) => {
+    const sight = thing.includes("{scene}") ? [] : [`One sight in this world: ${sentences(oneLine(scene))[0]!}`];
+    return job("hand", i, [thing.replaceAll("{scene}", () => scene), `The man it is painted for says of this world: ${quoted(his)}`, ...sight, `In all of it, ${NOTHING_WRITTEN}`].join("\n\n"), from);
+  });
 
 export async function picture(yard: string, argv: readonly string[]): Promise<number> {
   const one = { type: "string" } as const;
   const more = { type: "string", multiple: true } as const;
-  const { values: o } = parseArgs({ args: [...argv], options: { game: one, scene: one, message: one, his: more, manners: one, take: one, things: one, seen: one, ask: more, place: one, at: one } });
+  const { values: o } = parseArgs({ args: [...argv], options: { game: one, scene: one, message: one, his: more, manners: one, take: one, things: one, seen: one, ask: more, place: one, at: one, help: { type: "boolean" } } });
+  if (o.help === true || argv.length === 0) {
+    console.log(USAGE);
+    return o.help === true ? 0 : 2;
+  }
   const id = o.game;
-  if (id === undefined) return refuse(`usage: pnpm yard picture ${about}`);
+  if (id === undefined) return refuse(`which game? --game <id>\n\n${USAGE}`);
   if (!isGameId(id)) return refuse(`'${id}' is not a game's id: small letters, digits and dashes, a letter or a digit first`);
   const own = join(yard, "games", id, "own.md");
   const key = join(yard, "games", id, "key.png");
@@ -148,26 +176,40 @@ export async function picture(yard: string, argv: readonly string[]): Promise<nu
     if (!existsSync(key)) return refuse(`${id} has no key picture yet: \`--take <number>\` makes it`);
     if (!existsSync(o.place)) return refuse(`there is no file ${o.place}`);
     const [x, y, w, h, ...rest] = (o.at ?? "").split(",").map((n) => (/^\d+$/.test(n) ? Number(n) : NaN));
-    const head = readFileSync(key);
-    const size = { w: head.readUInt32BE(16), h: head.readUInt32BE(20) };
+    const size = sizeOf(key);
     if (x === undefined || y === undefined || w === undefined || h === undefined || rest.length > 0 || !(w > 0 && h > 0 && x + w <= size.w && y + h <= size.h)) return refuse(`--at says where, as x,y,w,h in whole pixels inside the key picture, which is ${size.w} by ${size.h}`);
-    const to = join(world, "placed", `${basename(o.place, extname(o.place))}.png`);
+    // Named for its place too: two files called ship.png are two pictures.
+    const to = join(world, "placed", `${basename(o.place, extname(o.place))}-${x}-${y}-${w}-${h}.png`);
     mkdirSync(dirname(to), { recursive: true });
-    await paste(key, o.place, { x, y, w, h }, to);
+    if (!(await paste(key, o.place, { x, y, w, h }, to))) return refuse(`${o.place} is not a picture that a browser can show`);
     console.log(`In its place: ${to}`);
     return 0;
   }
 
   if ((o.ask?.length ?? 0) > 3) return refuse("three questions at most: he answers three, and not ten");
-  const name: Name = o.take === undefined ? "six" : "hand";
+  const name = o.take === undefined ? "six" : "hand";
   const memory = join(world, "page.json");
-  const kept = (existsSync(memory) ? JSON.parse(readFileSync(memory, "utf8")) : {}) as { readonly six?: Kept; readonly hand?: Kept };
-  const was = kept[name]?.order;
+  const kept = (existsSync(memory) ? JSON.parse(readFileSync(memory, "utf8")) : {}) as Kept;
+  const was = kept[name];
+  const keep = (now: Kept): void => {
+    mkdirSync(world, { recursive: true });
+    writeFileSync(memory, `${JSON.stringify(now, null, 1)}\n`);
+  };
 
-  const scene = (o.scene === undefined ? kept.six?.order.scene : textOf(o.scene)) ?? refuse("--scene names the file with the paragraph: what is on the screen in the middle of a good fight, and nothing else");
+  // The picture he took, by the number it has on the page.
+  let taken: { readonly file: string; readonly from: string } | null = null;
+  if (o.take !== undefined) {
+    const there = (kept.six?.jobs ?? []).flatMap((j, i) => (existsSync(join(world, j.out)) ? [String(i + 1)] : []));
+    if (!there.includes(o.take)) return refuse(there.length === 0 ? "nothing is painted yet to take: --scene <file> comes first" : `there is no picture ${o.take}: ${there.join(", ")}`);
+    const file = join(world, kept.six!.jobs[Number(o.take) - 1]!.out);
+    taken = { file, from: createHash("sha256").update(readFileSync(file)).digest("hex") };
+  }
+
+  const scene = (o.scene === undefined ? kept.six?.order.scene : textOf(o.scene)) ?? refuse("--scene names the file with the paragraph: what one would see in the middle of a good fight, and nothing else");
   if (count(scene) > MOST.scene) return refuse(`the paragraph has ${count(scene)} words, and a painter keeps ${MOST.scene}: leave only what the picture cannot be without`);
 
-  let page = existsSync(own) ? readFileSync(own, "utf8") : readFileSync(join(yard, "harness/starter/own.md"), "utf8");
+  // The starter's page is for a game that will be made from the starter; one that is there has answered its questions.
+  let page = existsSync(own) ? readFileSync(own, "utf8") : existsSync(join(yard, "games", id, "game.json")) ? "# What this game does its own way\n" : readFileSync(join(yard, "harness/starter/own.md"), "utf8");
   if (o.message !== undefined) {
     const message = textOf(o.message);
     const there = worldOf(page);
@@ -181,66 +223,74 @@ export async function picture(yard: string, argv: readonly string[]): Promise<nu
   const message = worldOf(page) ?? refuse(`${own} holds no message of his. Put what he wrote, whole, in a file and name it with --message <file>`);
   for (const h of o.his ?? []) if (!oneLine(message).includes(oneLine(h))) return refuse(`he did not write "${h}": --his takes his words as they stand in ${own}`);
 
-  let order: Order;
-  if (name === "six") {
-    const his = o.his?.map(oneLine).join(" ") ?? (was?.scene === scene ? was.his : hisOwn(message, scene));
-    order = { scene, his, lines: o.manners === undefined ? (was?.lines ?? MANNERS) : linesOf(o.manners) };
-  } else {
-    const from = join(world, `six/${o.take}.png`);
-    const there = existsSync(dirname(from)) ? readdirSync(dirname(from)).filter((f) => /^\d+\.png$/.test(f)).map((f) => f.slice(0, -4)).sort() : [];
-    if (!there.includes(o.take!)) return refuse(there.length === 0 ? "nothing is painted yet to take: --scene <file> comes first" : `there is no picture ${o.take}: ${there.join(", ")}`);
-    const his = o.his?.map(oneLine).join(" ") ?? kept.six?.order.his ?? hisOwn(message, scene);
-    order = { scene, his, lines: o.things === undefined ? (was?.lines ?? THINGS) : linesOf(o.things), from: createHash("sha256").update(readFileSync(from)).digest("hex") };
-    if (!isDeepStrictEqual(order, was) || !existsSync(key)) {
-      await writeKey(from, key);
-      mkdirSync(join(world, "hand"), { recursive: true });
-      cpSync(key, join(world, "hand/key.png"));
-      console.log(`The key picture is picture ${o.take}: ${key}`);
-    }
+  // His sentences stand as they were while the paragraph does: this page's, and on a new page of the four, those of the six.
+  const before = [taken !== null && was?.order.from !== taken.from ? undefined : was, kept.six].find((p) => p?.order.scene === scene)?.order.his;
+  const picked = o.his === undefined && before === undefined;
+  const his = o.his?.map(oneLine) ?? before ?? [hisOwn(message, scene) ?? refuse(`no passage of his message is plainly about this paragraph. Choose what he says of it, at most ${MOST.his} words, as it stands in ${own}, and give it with --his "<his words>"`)];
+
+  const lines = taken === null
+    ? (o.manners === undefined ? (was?.order.lines ?? MANNERS) : [...linesOf(o.manners), ...MANNERS].slice(0, 6))
+    : (o.things === undefined ? (was?.order.lines ?? THINGS) : linesOf(o.things));
+  const order: Order = { scene, his, lines, ...(taken === null ? {} : { from: taken.from }) };
+  if (taken !== null && (kept.key !== taken.from || !existsSync(key))) {
+    await writeKey(taken.file, key);
+    mkdirSync(join(world, "hand"), { recursive: true });
+    cpSync(key, join(world, keyOn(taken.from)));
+    keep({ ...kept, key: taken.from });
+    console.log(`The key picture is picture ${o.take}: ${key}`);
   }
 
-  const list = join(world, `${name}.json`);
-  const fresh = !isDeepStrictEqual(order, was);
-  if (fresh) {
-    const jobs = (name === "six" ? sixJobs : handJobs)(order);
-    setAside(world, name, jobs);
-    mkdirSync(world, { recursive: true });
-    writeFileSync(list, `${JSON.stringify(jobs, null, 1)}\n`);
-  }
-  const seen = o.seen === undefined ? (fresh ? "" : kept[name]!.seen) : oneLine(o.seen);
-  const asks = o.ask?.map(oneLine) ?? (fresh ? [] : kept[name]!.asks);
-  writeFileSync(memory, `${JSON.stringify({ ...kept, [name]: { order, seen, asks } satisfies Kept }, null, 1)}\n`);
-
-  const jobs = JSON.parse(readFileSync(list, "utf8")) as readonly Job[];
+  const fresh = !isDeepStrictEqual(order, was?.order);
+  const jobs = fresh ? (taken === null ? sixJobs : handJobs)(order) : was!.jobs;
   const missing = (): readonly number[] => jobs.flatMap((j, i) => (existsSync(join(world, j.out)) ? [] : [i + 1]));
   // The painter waits for the machine's image lock even with nothing to paint.
   if (missing().length > 0) {
-    if (fresh) console.log(`His words in the order: "${order.his}"`);
-    const ran = spawnSync("python3", [join(yard, "tools/art/codex_image.py"), "batch", list, ...(name === "hand" ? ["--game", id] : [])], { stdio: "inherit" });
+    if (picked) {
+      console.log(`His words in the order: ${quoted(his)}`);
+      if (his[0] !== oneLine(message)) console.log('If he says it better elsewhere, stop this now and give those words with --his "<his words>": given later, they paint it all again');
+    }
+    const list = join(world, `${name}.json`);
+    mkdirSync(world, { recursive: true });
+    writeFileSync(list, `${JSON.stringify(jobs, null, 1)}\n`);
+    const ran = spawnSync("python3", [join(yard, "tools/art/codex_image.py"), "batch", list, ...(taken === null ? [] : ["--game", id])], { stdio: "inherit" });
     if (ran.error !== undefined) throw ran.error;
   }
   const lost = missing();
+  const html = join(world, `${name}.html`);
   if (lost.length === jobs.length) {
-    console.error("yard picture: nothing was painted; the lines above say why. The same command goes on from here");
+    console.error(`yard picture: nothing was painted; the lines above say why.${existsSync(html) ? ` ${html} is still the page from before.` : ""} The same command goes on from here`);
     return 1;
   }
-  const html = join(world, `${name}.html`);
+  // What somebody said, and what had to be invented, is of the paragraph; on the second page, of its pictures.
+  const stands = was !== undefined && (taken === null ? was.order.scene === scene : !fresh);
+  const seen = o.seen === undefined ? (stands ? was.seen : "") : oneLine(o.seen);
+  const asks = o.ask?.map(oneLine) ?? (stands ? was.asks : []);
   const pictures = jobs.map((j, i) => (lost.includes(i + 1) ? null : j.out));
-  const jpg = await writeSheet(html, { title: name === "six" ? `${id}: one scene, ${jobs.length} ways` : `${id}: in the hand of picture ${o.take}`, his: order.his, seen, pictures, asks, ...(name === "hand" ? { key: "hand/key.png" } : {}) });
+  const jpg = await writeSheet(html, {
+    ...(taken === null
+      ? { title: `${id}: one scene, ${jobs.length} ways`, asked: "Somebody who read the scene, and was told nothing else, says:" }
+      : { title: `${id}: in the hand of picture ${o.take}`, asked: "Somebody who was told nothing says:", key: keyOn(taken.from) }),
+    his, seen, pictures, asks,
+  });
+  keep({ ...kept, ...(taken === null ? {} : { key: taken.from }), [name]: { order, jobs, seen, asks } satisfies Shown });
   console.log(`The page: ${html}\nThe same as one picture: ${jpg}`);
   if (lost.length > 0) {
-    console.error(`yard picture: ${lost.join(", ")} of ${jobs.length} ${lost.length === 1 ? "is" : "are"} not painted; the lines above say why. The same command paints what is missing`);
+    console.error(`yard picture: ${lost.length === 1 ? "picture" : "pictures"} ${lost.join(" and ")} ${lost.length === 1 ? "is" : "are"} not painted; the lines above say why. The same command paints what is missing`);
     return 1;
   }
   return 0;
 }
 
+/** The key picture as the second page shows it, from the page. */
+const keyOn = (from: string): string => `hand/key-${from.slice(0, 8)}.png`;
+
 export async function main(argv: readonly string[]): Promise<number> {
   try {
     return await picture(YARD, argv);
   } catch (e) {
-    if (!(e instanceof Refused)) throw e;
-    console.error(`yard picture: ${e.message}`);
+    const slip = e instanceof Error && "code" in e && String(e.code).startsWith("ERR_PARSE_ARGS_");
+    if (!(e instanceof Refused || slip)) throw e;
+    console.error(`yard picture: ${e.message}${slip ? `\n\n${USAGE}` : ""}`);
     return 2;
   }
 }
