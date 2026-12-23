@@ -26,13 +26,14 @@ type Spot = { readonly x: number; readonly y: number };
  * How long the parts of a page take, in ms at the plain speed: what is chosen, what falls away, a picture coming over a
  * page or going off one, a night slept through, and the last page over the last fight. A picture `waits` for what is
  * chosen to be on its way, or for a lantern to be in Pip's hand (`hands`), and a card is sewn (`sews`) before it goes.
+ * The trading boat comes `alongside` by herself, so her page is there sooner, and falls `astern` as it is left.
  */
-export const TURNS = { flies: 620, falls: 260, comes: 380, goes: 420, waits: 260, hands: 800, sews: 500, sleeps: 900, ends: 900 } as const;
+export const TURNS = { flies: 620, falls: 260, comes: 380, goes: 420, waits: 260, hands: 800, sews: 500, sleeps: 900, ends: 900, alongside: 240, astern: 520 } as const;
 
 const PIECES = ".title-side, .shore-head, .shore-foot, .shore-side, .deal > *, .things > *, .setting-out > *, .shore-main > *:not(.deal, .things, .setting-out)";
 const CHOICES = ".deal-card, .thing";
 /** What of a page may be half come, dimmed, lifted or lit as it is left, and how that shows. */
-const STANDS = `${PIECES}, ${CHOICES}, .shore-page, .deal-face, .thing-picture, .was-card`, LIT = "button:hover, button:focus-visible";
+const STANDS = `${PIECES}, ${CHOICES}, .shore-page, .deal-face, .thing-picture, .was-card, .trader-rides, .trader-sways`, LIT = "button:hover, button:focus-visible";
 const STOOD = ["opacity", "translate", "transform", "filter"], INKS = ["color", "background-color", "border-color", "box-shadow"];
 /** The pages with no string of lights over them. */
 const BARE = '.harbour, .shore-new-run, [data-region="ending"]';
@@ -54,6 +55,8 @@ export function copyOf(el: HTMLElement): HTMLElement {
   // The string of lights and Pip's boat are the next page's too, with what changed on them.
   for (const x of copy.querySelectorAll(OVERS)) x.remove();
   for (const x of [copy, ...copy.querySelectorAll("*")]) for (const name of NAMES) x.removeAttribute(name);
+  const rolled = el.querySelectorAll("[data-scrolls]");
+  copy.querySelectorAll<HTMLElement>("[data-scrolls]").forEach((x, i) => { x.dataset["rolled"] = `${rolled[i]!.scrollLeft} ${rolled[i]!.scrollTop}`; });
   // A copy of a painted canvas is blank.
   const from = el.querySelectorAll("canvas");
   copy.querySelectorAll("canvas").forEach((c, i) => { if (from[i]!.width > 0) c.getContext("2d")?.drawImage(from[i]!, 0, 0); });
@@ -62,6 +65,11 @@ export function copyOf(el: HTMLElement): HTMLElement {
   copy.inert = true;
   copy.style.pointerEvents = "none";
   return copy;
+}
+
+/** Scrolls what scrolls in a copy to where it was: it goes back to its top each time the copy is put in the page (2026-12-23: a phone's shop left from its relics jumped to its cards). */
+function rollsTo(copy: HTMLElement): void {
+  for (const x of copy.querySelectorAll<HTMLElement>("[data-rolled]")) [x.scrollLeft, x.scrollTop] = x.dataset["rolled"]!.split(" ").map(Number) as [number, number];
 }
 
 /** A copy of a page about to go, each part as it stands now: what the pointer dims and lights, it does on the page alone. */
@@ -222,6 +230,7 @@ function leave(el: HTMLElement, form: PageForm, pace: number): void {
     home.prepend(dark);
   }
   home.append(copy);
+  rollsTo(copy);
   if (cornerStood !== null) thins(cornerStood, home, TURNS.falls * pace);
   cornerStood = null;
   left = { copy, dark, form, pace, bare: el.matches(BARE), had: { deck: saidOf("deck"), relics: saidOf("relics") } };
@@ -250,9 +259,13 @@ function go(over: HTMLElement | null): readonly Animation[] {
     if (over !== null) ends.push(goes);
   }
   if (form === "covered") {
+    // The trading boat falls astern: Pip sails on.
+    const boat = copy.dataset["left"] === undefined ? null : copy.querySelector(".trader-comes");
+    if (moves(boat)) ends.push(boat.animate([{}, { translate: "-760px 0", scale: 0.94 }], { duration: TURNS.astern * pace, easing: "cubic-bezier(0.3, 0.1, 0.7, 0.8)", fill: "forwards" }));
     if (over !== null) {
       copy.style.zIndex = "0";
       copy.parentElement?.prepend(copy);
+      rollsTo(copy);
       const slept = sleptIn(copy) ? TURNS.sleeps * pace : 0;
       if (slept > 0) ends.push(nightOver(copy, slept, "left"));
       ends.push(copy.animate([{ opacity: 1 }, { opacity: 1 }], { duration: slept + TURNS.comes * pace }));
@@ -326,7 +339,7 @@ export function useTurning(form: PageForm, pace: number): RefObject<HTMLDivEleme
     if (into === "open" && left !== null && left.dark !== null) keepsDark(el, left.dark);
     if (into === "covered" && takes > 0 && moves(el) && (left !== null || last)) {
       const waits = left === null ? 0 : waitOf(left);
-      const all = [...go(el), el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: (last ? TURNS.ends : TURNS.comes) * takes, delay: waits * takes, easing: "ease-out", fill: "backwards" })];
+      const all = [...go(el), el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: (last ? TURNS.ends : el.querySelector(".trader") !== null ? TURNS.alongside : TURNS.comes) * takes, delay: waits * takes, easing: "ease-out", fill: "backwards" })];
       if (waits > 0) untilPressed([...all, noPressIn(el, waits * takes)]);
     }
     // The pointer lies where the last page left it: what comes up under it is not pointed at until it moves. After a fight
@@ -350,6 +363,7 @@ export function useTurning(form: PageForm, pace: number): RefObject<HTMLDivEleme
       if (now.current.form === "covered") {
         const by = e.target.closest('[data-move-on="take"], [data-at-once]') !== null ? el.querySelector("[data-picked]") ?? e.target : e.target, done = e.target.closest("[data-action-key]");
         if (done?.matches('[data-control="rest"]') === true) el.dataset["slept"] = "";
+        if (done?.matches('[data-move-on="leave"]') === true) el.dataset["left"] = "";
         if (done?.matches('[data-control="bed"]') === true && now.current.pace > 0 && moves(el)) nightOver(el, TURNS.sleeps * now.current.pace, "morning");
         if (done != null) takeAway(meantBy(by.closest("[data-action-key]") ?? by), el, now.current.pace);
         return;
