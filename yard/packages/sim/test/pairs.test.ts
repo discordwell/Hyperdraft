@@ -138,6 +138,23 @@ describe("the command of a census of pairs", () => {
     expect(r.code).toBe(0);
   });
 
+  it("tells the fights on the boards drawn beforehand, one that was lost beside one that was won", async () => {
+    const game = pairsGame({ rules: true });
+    const board = (id: string): Board => ({ case: id, act: 1, base: "start", seed: 5, health: 0.8, long: 4, turns: 14, dealt: true });
+    const rows: object[] = [{ v: 1, row: "census", game: "made-up", commit: "abcdef0123456", pairs: "x", shuffles: 0 }];
+    // The healing pair keeps up with the ox, and not with the asp, which hits harder every turn.
+    const found = await decide([{ pair: PLANTED.forever, kind: "forever", who: "quick", on: [board("g_ox")] }], () => ["g_ox", "g_asp"].map(board), async (round, units) => {
+      const fights = units.map((u) => u.jobs.map((j) => playFight(game, [], j, u.pair)));
+      rows.push(...units.map((u, i) => ({ v: 1, row: "unit", round, key: `${round} ${i}`, pair: u.pair, jobs: u.jobs, fights: fights[i] })));
+      return fights;
+    });
+    rows.push({ v: 2, row: "done", seconds: 1, result: { pairs: 1, near: [], alone: [], found } });
+    const { said } = run("--tell", file("told.jsonl", rows.map((r) => JSON.stringify(r)).join("\n")));
+    expect(said).toContain("on 1 of 2 boards drawn beforehand, 0 with the better one alone, 0 with nothing added");
+    expect(said).toMatch(/relic:p_bell \+ relic:p_well at g_ox.*: did it/);
+    expect(said).toMatch(/relic:p_bell \+ relic:p_well at g_asp.*: did not/);
+  });
+
   it("refuses in plain words a file that is empty or not there, and a --with that names nothing", () => {
     for (const r of [run("--read", file("empty.jsonl", "")), run("--tell", join(dir, "gone.jsonl")), run("--game", "none", "--out", join(dir, "out.jsonl"), "--with", "")]) {
       expect(r.code).toBe(1);
