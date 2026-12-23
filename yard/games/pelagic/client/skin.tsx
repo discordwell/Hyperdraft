@@ -122,8 +122,9 @@ function band(face: CardFace, small?: boolean, at?: SlotAt) {
  */
 const SHEET = `
 [data-form] { text-wrap-style: pretty; }
-.card .card-text { text-wrap-style: balance; }
-[data-form="desk"] :is([data-tip-hold-key], [data-tip-hold-mouse], [data-upgrades] > .small) { font-size: var(--fs-xs) !important; }
+[data-form] :is(.card-text, [data-words="rules"]) { text-wrap-style: balance; }
+[data-form] :is(input, select, textarea) { font-family: inherit; }
+[data-form="desk"] :is([data-tip-hold-key], [data-tip-hold-mouse], [data-upgrades] > .small) { font-size: var(--fs-sm) !important; }
 [data-form="desk"] [data-hand-card] [data-fit-name='9'] { font-size: 13px; letter-spacing: -0.07em !important; }
 `;
 

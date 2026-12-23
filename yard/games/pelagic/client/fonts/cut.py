@@ -111,9 +111,12 @@ def figures(font, source):
             # As tall as five sevenths of a figure: at the face's own size it was lost beside one.
             glyph.coordinates.scale((1.22, 1.22))
             glyph.coordinates.translate((0, round(MIDDLE - 1.22 * 334)))
+        if sign == "/":
+            # Steeper: "2/4" is the commonest number of all, on the narrowest plates.
+            glyph.coordinates.scale((0.72, 1))
         heavier(glyph, by)
         glyph.recalcBounds(font["glyf"])
-        wide = FIGURE if sign.isdigit() else glyph.xMax - glyph.xMin + (20 if sign == "/" else 110)
+        wide = FIGURE if sign.isdigit() else glyph.xMax - glyph.xMin + (0 if sign == "/" else 110)
         glyph.coordinates.translate((round((wide - glyph.xMax - glyph.xMin) / 2), 0))
         put(font, sign, wide, glyph)
 

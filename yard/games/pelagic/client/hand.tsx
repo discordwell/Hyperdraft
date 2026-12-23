@@ -280,7 +280,7 @@ export function PhoneFaces(props: { readonly w: number }) {
 [data-hand-card] [data-cost] svg:not([data-glyph="generic"]) { width: 14px; height: 14px; }
 [data-hand-card] [data-cost-young] { gap: 2px !important; padding-right: 0 !important; }
 ${closer(4, 1.18)}
-${closer(5, 1.4)}
+${closer(5, props.w < 50 ? 1.7 : 1.4)}
 ${props.w < THREE_ROWS ? `[data-hand-card] ${props.w < TWO_PRICES ? "" : "[data-rows='3'] "}[data-cost-young] { display: none !important; }` : ""}`}</style>
   );
 }
