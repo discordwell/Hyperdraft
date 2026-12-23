@@ -98,9 +98,9 @@ export function WrecksPage(props: Props) {
 }
 
 /** One who asks, or nobody: whole and large in the pod's light, and of each the same things in the same places. All of it is the press. */
-function Asker({ id, k, name, was, says, does, costs, will }: { /** Null: the light, and nobody in it. */ readonly id: string | null; readonly k: string; readonly name: string; readonly was: string; readonly says: string; readonly does: string; readonly costs: string; readonly will?: Will | undefined }) {
+function Asker({ id, k, name, was, says, does, costs }: { /** Null: the light, and nobody in it. */ readonly id: string | null; readonly k: string; readonly name: string; readonly was: string; readonly says: string; readonly does: string; readonly costs: string }) {
   return (
-    <Choice k={k} className="hf-asker" control={id === null ? "nobody" : "yes"} will={will}>
+    <Choice k={k} className="hf-asker" control={id === null ? "nobody" : "yes"}>
       <span className="hf-lit">{id !== null && <Figure id={id} w="100%" h="100%" />}</span>
       <b>{name}</b>
       <small>{was}</small>
@@ -115,15 +115,14 @@ function Asker({ id, k, name, was, says, does, costs, will }: { /** Null: the li
 export function AboardPage(props: Props) {
   const page = askOf(props, "aboard");
   if (page === null) return null;
-  const { who, from, price } = page, { nobody } = ABOARD;
-  const pays = price > 0 ? { containers: props.model.purse.containers - price } : undefined;
+  const { who, from } = page, { nobody } = ABOARD;
   return (
     <Page {...props} at="aboard" place={from === "lifeboat" ? "lifeboat" : "aboard"} without="her" bare>
-      <header className="hf-asked"><h1>{ABOARD.title[from]}</h1><p>{ABOARD.under(from, who.length, price)}</p></header>
+      <header className="hf-asked"><h1>{ABOARD.title[from]}</h1><p>{ABOARD.under(from, who.length)}</p></header>
       <div className="hf-askers" data-n={who.length + 1} style={{ "--n": who.length + 1 } as CSSProperties}>
         {who.map((id) => {
           const { gives, asks } = linesOf(id), says = personSays(id);
-          return <Asker key={id} id={id} k={`yes:${id}`} name={nameOf(id)} was={says?.was ?? ""} says={says?.aboard ?? ""} does={gives} costs={[price > 0 ? ABOARD.now(price) : "", asks ?? ""].filter((x) => x !== "").join(" ") || ABOARD.nothing} will={pays} />;
+          return <Asker key={id} id={id} k={`yes:${id}`} name={nameOf(id)} was={says?.was ?? ""} says={says?.aboard ?? ""} does={gives} costs={asks ?? ABOARD.nothing} />;
         })}
         <Asker id={null} k="nobody" name={nobody.name} was={nobody.was} says={nobody.says[from]} does={ABOARD.nothing} costs={ABOARD.nothing} />
       </div>
