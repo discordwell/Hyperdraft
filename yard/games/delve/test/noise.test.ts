@@ -13,7 +13,7 @@ import type { Ctx } from "../../../harness/checks/types.ts";
 import { plan } from "../bible/plan.ts";
 import type { NoiseFight, NoiseView } from "../mechanics/noise/index.ts";
 import { CRACKS, LEAF_PRICES, RISE, arrivalCost, arrivalLevel, marksOf, noise, noiseOre, oneOf, stirWords, weightOf, workNoise } from "../mechanics/noise/index.ts";
-import type { NoiseKeepsake } from "../mechanics/noise/keepsakes.ts";
+import type { NoiseKeepsake, NoiseSide } from "../mechanics/noise/keepsakes.ts";
 import { NOISE_KEEPSAKES, keepsakeId, noiseKeepsake } from "../mechanics/noise/keepsakes.ts";
 import { cameLate } from "../mechanics/course/foes/arrive.ts";
 import { noisePort } from "../mechanics/course/ops/noise.ts";
@@ -800,8 +800,8 @@ describe("the noise's words", () => {
 // uid, and the noise keepsakes read by id at their points (content/pool/skeleton.ts `KEEPSAKE_POOL`, `noise@<point>`),
 // on the fixture with the keepsakes in its content and Cracks in its statuses.
 
-/** Bottomless Sack and Night's Bargain are P-keepsakes's; the fixture holds a bare relic of each, which the noise reads by id. */
-const SIDE: readonly RelicDef[] = (["bottomless", "bargain"] as const).map((k) => ({ id: keepsakeId(k), name: KEEPSAKE_POOL[k].name, rarity: "boss", passives: { triggers: [], statics: [] } }));
+/** Bottomless Sack, Night's Bargain and Echo Stone are P-keepsakes's; the fixture holds a bare relic of each, which the noise reads by id. */
+const SIDE: readonly RelicDef[] = (["bottomless", "bargain", "echostone"] as const).map((k) => ({ id: keepsakeId(k), name: KEEPSAKE_POOL[k].name, rarity: "boss", passives: { triggers: [], statics: [] } }));
 const MUFFLE = "delve_muffle" as CardId;
 const kept: Game = {
   ...fixture,
@@ -810,7 +810,7 @@ const kept: Game = {
 };
 
 /** A fight of the fixture holding `keys`, with a Muffle in the deck beside the scaffold's starter. */
-function holding(keys: readonly (NoiseKeepsake | "bottomless" | "bargain")[], key = "first", runSeed = 7, game: Game = kept): GameState {
+function holding(keys: readonly (NoiseKeepsake | NoiseSide)[], key = "first", runSeed = 7, game: Game = kept): GameState {
   const deck = [...fixture.content.starterDeck, MUFFLE].map((card) => ({ card, upgraded: false }));
   return encounterState(game, { caseId: caseId(`scaffold_${key}`), difficulty: "regular", soured: false, deck, relics: keys.map(keepsakeId), flags: [], hp: 60 }, runSeed);
 }
@@ -986,6 +986,32 @@ describe("A3 r1: the noise keepsakes, each at its point", () => {
     expect(arrivalLevel(kept, holding(["bargain", "listening"]).run, 1)).toBe(1 + NOISE_TUNING.bargainLevels - NOISE_TUNING.stickLower);
     const view = (observe(kept, holding(["bargain"])).screen as { readonly mech?: Readonly<Record<string, Json>> }).mech?.["noise"] as unknown as NoiseView;
     expect(view.next!.level).toBe(1 + NOISE_TUNING.bargainLevels);
+  });
+
+  // 2026-12-22 (a player with Light the Room: "every card grew by itself each turn", and the Mason fell in three turns): a
+  // mark lifted every card a tier, and past the first it woke nobody, so the stone had no price.
+  it("Echo Stone's noise side: each Work that passes a mark wakes one more, a level heavier each, from the first and in every act", () => {
+    for (const act of [1, 2, 3]) {
+      let s = edit(holding(["echostone"]), (es) => void Object.assign(es.run, { act }), kept);
+      for (const levels of [[1], [1, 2], [1, 2, 4]]) {
+        const view = (observe(kept, s).screen as { readonly mech?: Readonly<Record<string, Json>> }).mech?.["noise"] as unknown as NoiseView;
+        expect([view.marks, view.wakesAt, view.next?.level]).toEqual([0, 1, fightOf(s).marks + 1]);
+        // The third Work passes two marks at once: one comes for both, at the level they reach.
+        s = work(s, levels.length === 3 ? "dug:6" : "dug:3", kept).state;
+        expect(woken(s), `act ${act}`).toEqual(levels);
+      }
+    }
+    // Without the stone nobody more sleeps there.
+    expect(woken(work(work(holding([]), "dug:3", kept).state, "dug:3", kept).state)).toEqual([1]);
+  });
+
+  it("Echo Stone: once only those the noise woke stand, a mark wakes nobody more", () => {
+    const s = work(holding(["echostone"]), "dug:3", kept).state;
+    const uids = new Set(fightOf(s).came!.map((c) => c.uid as number));
+    const alone = edit(s, (es) => void (es.enc.enemies = es.enc.enemies.filter((e) => uids.has(e.uid as number))), kept);
+    const view = (observe(kept, alone).screen as { readonly mech?: Readonly<Record<string, Json>> }).mech?.["noise"] as unknown as NoiseView;
+    expect(view.next).toBeNull();
+    expect(woken(work(alone, "dug:3", kept).state)).toEqual([1]);
   });
 
   it("Bottomless Sack's noise side: every fight opens a level higher, which no earlier fight carried", () => {

@@ -31,7 +31,8 @@ import { COURSE_TUNING, courseTuning } from "../mechanics/course/tuning.ts";
 import { driveTimes, foldGives, goesBeside, perCount, temperTiers, toppleHits } from "../mechanics/course/standing.ts";
 import { digAt, idleAt, magnitudeAt, settled, sizeAt, stepsAt } from "../mechanics/course/tiers.ts";
 import { kindNamed } from "../mechanics/course/who.ts";
-import { drawsWords, oneOf } from "../mechanics/noise/index.ts";
+import type { Heavier } from "../mechanics/noise/index.ts";
+import { drawsWords, heavierWords, oneOf } from "../mechanics/noise/index.ts";
 import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, FoeKind, FoeSign, Size as OpSize, WaitRoom, WallData, Where, Who } from "../mechanics/types.ts";
 import { COURSE, TIER_NAMES } from "../mechanics/types.ts";
 import { figure } from "./skin/cast.ts";
@@ -1176,6 +1177,7 @@ export function marksOf(f: CourseView["foes"][number] | undefined, place: Place,
   if (f.ask === "maren" && (f.n ?? 0) > 0) out.push({ glyph: "seam", n: f.n!, tip: { title: `${f.n} ore dug since his last Break`, line: `Each takes ${ORE_OFF_BREAK} off his next Break, so it will be ${ORE_OFF_BREAK * f.n!} less.` } });
   if (f.ask === "household" && f.mines === "next") out.push({ glyph: "foe-pick", n: null, tip: { title: "Next turn he digs under a wall", line: "His pick will lie under your thickest wall, and that wall won't meet it. Guard laid before it will, and so will another wall." } });
   if (f.ask === "noonman" && (f.n ?? 0) > 0) out.push({ glyph: "seam", n: f.n!, tip: { title: `Carries ${f.n} of your ore`, line: "Each makes its hits 2 harder. Fell it, and the ore is yours." } });
+  if (f.as === "veined" && (f.n ?? 0) > 0) out.push({ glyph: "seam", n: f.n!, tip: { title: `${f.n} ore in it`, line: "Fell it from the block it faces, and the ore is yours. From any other, it's lost." } });
   // 2026-12-22, as asked: the number he asks now stands on his sack, so it is read without words.
   if (f.ask === "thief" && f.asks !== undefined && (f.n ?? 0) > 0) out.push({ glyph: "loosed", n: f.asks, tip: { title: `One card for ${f.asks} shakes a light loose`, line: `The first card each Work to take ${f.asks} from him shakes a light out of his sack.` } });
   if (reach.moves.length > 0) out.push({ glyph: "reach", n: null, tip: { title: "Reaches past your walls", line: reachLine(reach, place === "fell" && !f.lit && !hat) } });
@@ -2250,10 +2252,16 @@ export function scaleWords(name: string, s: Scale, size: number, bar = ""): Said
       // The integrator (2026-12-12): the Fold counts every wall, Turf Wall, Gate Hurdle and Rampart among them. A4 r2
       // integrator (2026-12-19, LN443): it counts the other walls, as its face says (`foldCounted`); the line said
       // "drystone walls" over Turf Walls, and "one wall" with none standing.
-      const title = `${name}: ${plural(s.count, "other wall", "other walls")}`;
-      const stand = s.count === 0 ? "No other wall stands" : s.count === 1 ? "One other wall stands" : `${s.count} other walls stand`;
+      // Regression (a fresh player, 2026-12-23): with a second Fold standing the line said "One other wall stands" over two
+      // others, which reads as a wrong count. A Fold never counts another, so the line says which walls it counted.
+      const beside = s.folds !== undefined;
+      const title = `${name}: ${beside ? `${plural(s.count, "wall", "walls")} besides the Folds` : plural(s.count, "other wall", "other walls")}`;
+      const stand = beside
+        ? `${s.count === 0 ? "No wall stands" : s.count === 1 ? "One wall stands" : `${s.count} walls stand`} besides the Folds`
+        : s.count === 0 ? "No other wall stands" : s.count === 1 ? "One other wall stands" : `${s.count} other walls stand`;
       if (!s.counts) return { title, line: "Two of these don't add up: only the larger counts, so this one is a plain wall that makes no noise." };
-      return { title, line: `${stand}, so each card you lay next to a wall gives that wall ${s.gives * size} health${s.hitsNone === true ? "" : ", and the wall hits the front foe for it"}.` };
+      const more = s.folds === undefined ? "" : s.folds === 1 ? " The other Fold gives its own on top." : " The other Folds give their own on top.";
+      return { title, line: `${stand}, so each card you lay next to a wall gives that wall ${s.gives * size} health${s.hitsNone === true ? "" : ", and the wall hits the front foe for it"}.${more}` };
     }
     case "edgeTier": {
       const title = `${name}: ${plural(s.count, "edge", "edges")}`;
@@ -2464,10 +2472,10 @@ export function firingAt(m: Pick<Model, "obs" | "shown" | "view">): number | nul
 }
 
 /**
- * Who a Work's noise wakes; `ahead`, the boss he goes on to wait with, where that Work ends the fight first; `held`, a braced
- * door keeps him out until the next turn starts.
+ * Who a Work's noise wakes; `ahead`, the boss he goes on to wait with, where that Work ends the fight first, and `joins`,
+ * what he makes of one who waits there already; `held`, a braced door keeps him out until the next turn starts.
  */
-export type Wakes = NonNullable<NoiseView["next"]> & { readonly ahead: string | null; readonly held: boolean };
+export type Wakes = NonNullable<NoiseView["next"]> & { readonly ahead: string | null; readonly joins: Heavier | null; readonly held: boolean };
 
 /**
  * Who the Work as laid wakes, or null where it wakes nobody. A Work that ends the fight wakes him for the act's boss
@@ -2478,16 +2486,22 @@ export function wakesOf(after: Pick<Outcome, "won" | "noise"> | null | undefined
   const n = after?.noise ?? null;
   const woke = n?.woke ?? null;
   if (n === null || woke === null || (after!.won && n.ahead === null)) return null;
-  return { ...woke, ahead: after!.won ? n.ahead : null, held: !after!.won && n.owed !== null };
+  return { ...woke, ahead: after!.won ? n.ahead : null, joins: after!.won ? (n.joins.at(-1) ?? null) : null, held: !after!.won && n.owed !== null };
 }
+
+/**
+ * Where who goes on ahead ends up, after "it goes on ahead". Regression (a fresh player, 2026-12-23): with a Lake Eel waiting
+ * already the tip promised a Crawler beside him, and what came was the Eel, heavier.
+ */
+export const aheadWords = (boss: string, joins: Heavier | null, as = ""): string => (joins === null ? ` and waits with ${boss}${as}.` : `. ${heavierWords(joins, `with ${boss}`)}.`);
 
 const COUNTS = ["", "One", "Two", "Three", "Four", "Five", "Six"];
 /** What the Work as laid wakes, in words, over who is waking. `waves`: those it fills, and `more`: the health they give him past the one that wakes him. */
-export const wakeWords = (w: Pick<Wakes, "name" | "hp" | "ahead" | "held">, { waves, more }: { readonly waves: number; readonly more: number } = { waves: 1, more: 0 }): { readonly title: string; readonly line: string } => ({
+export const wakeWords = (w: Pick<Wakes, "name" | "hp" | "ahead" | "joins" | "held">, { waves, more }: { readonly waves: number; readonly more: number } = { waves: 1, more: 0 }): { readonly title: string; readonly line: string } => ({
   title: "This Work wakes it",
   // "One of the King's Folk", never "a King's Folk" (noise/index.ts `oneOf`; ask T4-pack-names).
   // 2026-12-22 (a first player dug six ore in one Work, his number went from 16 to 21, and nothing on the page said why).
-  line: `${more > 0 ? `${COUNTS[waves] ?? waves} waves at once: it wakes with ${more} more health. ` : ""}${oneOf(w.name).replace(/^./, (c) => c.toUpperCase())} (${w.hp} health) ${w.ahead !== null ? `is awake as the fight is won, so it goes on ahead and waits with ${w.ahead}.` : w.held ? "is awake, and your door holds it until next turn. It strikes the turn after." : "comes in as the Work ends, and strikes next turn."}`,
+  line: `${more > 0 ? `${COUNTS[waves] ?? waves} waves at once: it wakes with ${more} more health. ` : ""}${oneOf(w.name).replace(/^./, (c) => c.toUpperCase())} (${w.hp} health) ${w.ahead !== null ? `is awake as the fight is won, so it goes on ahead${aheadWords(w.ahead, w.joins)}` : w.held ? "is awake, and your door holds it until next turn. It strikes the turn after." : "comes in as the Work ends, and strikes next turn."}`,
 });
 
 /** The card laid on the seam's face that will stand there and cover it, or null (synthesis 2.9, promise 19). */

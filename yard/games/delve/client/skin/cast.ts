@@ -579,6 +579,16 @@ function crag(m: Model, id: string, p: Creature, s: Stance) {
     b(p.accent, x,leg+i*3,-1, 3,3,1, tor ? "glass" : "leaf");
     if (tor) b(I.gold, x,leg+i*3,-1, 1,2,1, "glass");
   }
+  // The bluesilver in it, where its stone has worn off the vein: a run of it for each ore.
+  const vein = Number(/^vein-(\d)$/.exec(s.doing)?.[1] ?? 0);
+  for (let i = 0; i < vein; i++) {
+    b(I.bluesilver, 0+i*3.6,leg+h-4-i*2.2,-1.6, 4,3,2, "glass", i%2 ? -1 : 0);
+    b(I.azure, 1+i*3.6,leg+h-5-i*2.2,-1.4, 3,1.2,2, "glass");
+  }
+  if (vein > 0) {
+    b(I.bluesilver, w-3,leg+h+6,-2.4, 4,4,5, "glass", 1);
+    b(I.bluesilver, -4.6,leg+h-4,0, 2,4,4, "glass");
+  }
   // Slate over its seam, course on course: the light of that is seen between them.
   for (let i = 0; i < plates; i++) {
     b(I.slate, i%2 ? 3 : 2,leg+.6+i*7.2,-4, w-5,6.2,3, "bed", i%2 ? 1 : 0);

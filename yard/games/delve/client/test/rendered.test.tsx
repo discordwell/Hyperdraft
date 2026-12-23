@@ -9,7 +9,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import type { EncounterView, EnemyView, IntentView, Statuses } from "../../../../packages/core/src/index.ts";
+import type { EncounterView, EnemyView, IntentView, RelicId, Statuses } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, healAfterCase } from "../../../../packages/core/src/index.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
@@ -636,10 +636,11 @@ describe("words a newcomer has been shown", () => {
   // nothing of the three snaps that cost the 18.
   it("speaks of the noise by digging, and of the forge's raise as a person would", () => {
     const n = engine.observe(firstFight()).turn!.noise!;
-    expect(sleeperWords(n)).toEqual({ title: "Starving Wolf, asleep", line: "Each ore you dig fills a part of a wave toward it, and so do some cards. The next full wave wakes it, with 16 health." });
+    expect(sleeperWords(n)).toEqual({ title: "Starving Wolf, asleep", line: "Each ore you dig fills a third of a wave toward it, and so does the noise of some cards. The next full wave wakes it, with 16 health." });
     // Where it takes more than one, and once one of them is full.
     expect(sleeperWords({ ...n, wakesAt: 3 }).line).toContain("Each full wave stirs it, and the third from now wakes it, with 16 health.");
     expect(sleeperWords({ ...n, wakesAt: 3, marks: 1 })).toMatchObject({ title: "Starving Wolf, stirring", line: expect.stringContaining("the second from now wakes it") });
+    expect(sleeperWords({ ...n, wakesAt: 5 }).line).toContain("the fifth from now wakes it");
     // Once it is up, no next one is promised.
     expect(sleeperWords({ ...n, next: null })).toEqual({ title: "An empty hollow", line: "What slept here is up. No more noise wakes anything in this fight." });
     const forge = readFileSync(new URL("../views.tsx", import.meta.url), "utf8");
@@ -1315,6 +1316,20 @@ describe("what the Work as laid does to who sleeps by the seam", () => {
     if (!r.ok) throw new Error("the Work was refused");
     const n = engine.observe(r.state).turn!.noise!;
     expect([n.marks, n.wakesAt, n.next === null]).toEqual([1, 3, false]);
+  });
+  it("wakes with each Work the dark hears under Echo Stone, with one more asleep there after it", () => {
+    // 2026-12-22: the stone lifted every card a tier for each time the dark heard her, and had no price.
+    const held = (s: DelveState): DelveState => ({ ...s, inner: { ...s.inner, run: { ...s.inner.run, relics: ["delve_echostone" as RelicId] } } });
+    let s = held(at(2, 0, DIG));
+    expect(saysOf(s)).toBe("wakes");
+    const r = engine.step(s, KEY.work);
+    if (!r.ok) throw new Error("the Work was refused");
+    s = r.state;
+    const n = engine.observe(s).turn!.noise!;
+    expect([n.level, n.marks, n.wakesAt, n.next?.level]).toEqual([1, 0, 1, 2]);
+    expect(render(s)).toContain("The next full wave wakes it");
+    // The last noise short of a wave says that it sleeps on.
+    expect(saysOf(held(at(2, 0, [["Swing Through", 1]])))).toBe("sleeps");
   });
 });
 

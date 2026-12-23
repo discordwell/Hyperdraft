@@ -468,6 +468,8 @@ export type CourseCaseData = {
   readonly litWhen?: string;
   /** 2026-12-22: where the fight's Crawlers start, if not over block 4 and block 2: over the last block (course/foes/crawler.ts). */
   readonly over?: "last";
+  /** What a kind of foe asks in this fight in place of its kind's own question, by their keys (course/foes): `{ pebble: "veined" }`. */
+  readonly asks?: Readonly<Record<string, string>>;
 };
 
 /** `mech.noise` on a case: the kind the place sends when the noise wakes something (6.2). */
@@ -647,7 +649,9 @@ export type FoeSign = {
     /** It strikes past this one wall of hers, from under it. */
     | "past"
     /** As it falls: it drops on her, its last shock runs along the blocks, or he goes over onto the foe behind him. */
-    | "drops" | "runs" | "topples";
+    | "drops" | "runs" | "topples"
+    /** What is in it is hers as it falls, for this card of hers; or it is lost. */
+    | "opens" | "crumbles";
   /** What it does it to: a block or a run of them (from 0), a card or thing by its uid, a light, another foe. */
   readonly on: { readonly block: number; readonly to?: number } | { readonly card: number } | { readonly light: number } | { readonly foe: number };
   /** The number that will happen. */
@@ -661,6 +665,8 @@ export type FoeSign = {
 export type FoeState = {
   /** Its key: whose question it is. */
   readonly ask: string;
+  /** The question it asks in this fight in place of its kind's own, by its key (`CourseCaseData.asks`). */
+  readonly as?: string;
   /** The block it is over, lights or has marked now, and the one it moves to. */
   at?: number;
   next?: number;

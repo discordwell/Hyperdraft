@@ -838,12 +838,13 @@ const DOES = { sleeps: "Sleeps", stirs: "Stirs", wakes: "Wakes" } as const;
  */
 function Den(props: { readonly l: FightLayout; readonly place: Place; readonly now: NoiseView; readonly after: NoiseView; readonly wakes: Wakes | null; readonly does: keyof typeof DOES | null }) {
   const { l, now, after, wakes, does } = props;
-  const words = wakes !== null ? wakeWords(wakes, { waves: after.marks - now.marks, more: wakes.hp - (now.next?.hp ?? wakes.hp) }) : does === "stirs" ? stirWords(now, after) : sleeperWords(now);
+  const passed = after.level - now.level;
+  const words = wakes !== null ? wakeWords(wakes, { waves: passed, more: wakes.hp - (now.next?.hp ?? wakes.hp) }) : does === "stirs" ? stirWords(now, after) : sleeperWords(now);
   const tip = useTip(words, { focusable: false });
   const phone = isPhone(l);
   const who = wakes ?? now.next;
   const r = l.den;
-  const waves = who === null ? { waves: 1, full: 0 } : { waves: Math.max(now.wakesAt, after.marks), full: after.marks };
+  const waves = who === null ? { waves: 1, full: 0 } : { waves: Math.max(now.wakesAt, now.marks + passed), full: now.marks + passed };
   return (
     <div {...tip} data-den={who?.kind ?? ""} data-den-wakes={wakes === null ? undefined : ""} role="img" aria-label={`${words.title}. ${words.line}`} style={{ ...place(r), zIndex: 1 }}>
       <Drawing drawn={look.den({ place: props.place, who: who?.kind ?? null, ...waves, heard: after.heard, of: after.of, wakes: wakes !== null, grown: now.carried })} r={{ x: 0, y: 0, w: r.w, h: r.h }} />
@@ -866,7 +867,7 @@ export function denDoes(o: DelveObs, wakes: Wakes | null): keyof typeof DOES | n
   const now = noiseOf(o), after = o.turn?.after;
   if (wakes !== null) return "wakes";
   if (now === null || now.next === null || o.row.length === 0 || after === undefined || after.won || after.noise === null) return null;
-  return after.noise.marks > now.marks ? "stirs" : "sleeps";
+  return after.noise.level > now.level ? "stirs" : "sleeps";
 }
 
 /** Whether one of `kind` has come in since the page's turn began, as far as the replay has come. */
@@ -881,13 +882,21 @@ const TIMES = ["", "Once", "Twice"];
 const more = (n: number): string => `${TIMES[n] ?? `${n} times`} more, and it wakes`;
 const weight = (a: NonNullable<NoiseView["next"]>): string => `with ${a.hp} health${a.rise > 0 ? ` and each hit ${a.rise} harder` : ""}`;
 
-/** The words over who sleeps by the seam: what he is, and what the waves between them are. */
+/** What one noise fills of a wave of `of`, in words. */
+const PART: Readonly<Record<number, string>> = { 1: "a wave", 2: "half a wave", 3: "a third of a wave", 4: "a quarter of a wave" };
+/** Which full wave from now, for those past the next. */
+const NTH_FROM_NOW = ["", "next", "second", "third", "fourth", "fifth", "sixth"];
+
+/**
+ * The words over who sleeps by the seam: what he is, and what the waves between them are. 2026-12-23 (a fresh player): the
+ * line never said how much noise fills a wave, and with four or more to go it named only "the last from now".
+ */
 export function sleeperWords(n: NoiseView): { readonly title: string; readonly line: string } {
   if (n.next === null) return { title: "An empty hollow", line: "What slept here is up. No more noise wakes anything in this fight." };
   const left = n.wakesAt - n.marks;
   return {
     title: `${n.next.name}, ${n.marks === 0 ? "asleep" : "stirring"}`,
-    line: `Each ore you dig fills a part of a wave toward it, and so do some cards. ${left === 1 ? "The next full wave wakes it" : `Each full wave stirs it, and the ${left === 2 ? "second" : left === 3 ? "third" : "last"} from now wakes it`}, ${weight(n.next)}.${n.grown === null ? "" : ` ${grownWords(n.grown)}`}`,
+    line: `Each ore you dig fills ${PART[n.of] ?? `one part in ${n.of} of a wave`} toward it, and so does the noise of some cards. ${left === 1 ? "The next full wave wakes it" : `Each full wave stirs it, and the ${NTH_FROM_NOW[left] ?? `${left}th`} from now wakes it`}, ${weight(n.next)}.${n.grown === null ? "" : ` ${grownWords(n.grown)}`}`,
   };
 }
 

@@ -678,9 +678,10 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   keyHung: keyOn,
   keyTurned: keyOn,
   allOne: () => [],
-  // The deals' (cage/deals.ts): the cards' own flights show a hand that comes back; a card gone for good holds a moment.
+  // The deals' (cage/deals.ts): the cards' own flights show a hand that comes back; a card gone for good holds a moment, and so does the push of the ones a card has woken.
   back: () => [],
   gone: (_e, _cue, at) => [hold(HOLD.power, at)],
+  woken: numberHold(HOLD.cage),
   // Core's `arrived` brings the figure in; the cage's is its word for it.
   arrived: () => [],
   // A move that cuts the bars: its act's attack is set on the act's start, and the bars it took hold a moment.

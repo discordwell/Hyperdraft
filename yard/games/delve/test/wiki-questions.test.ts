@@ -592,6 +592,26 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect(rings(f.work())).toBe(0);
     },
   },
+  "two-folds": {
+    says: "yes",
+    shows: "a Brace beside a wall has it hit for more with two Folds standing than with one, by as much again, where the walls that are no Fold are the same; both ring; and a second Fold raises what the first gives by nothing, where a second Drystone does",
+    play: () => {
+      const deck: Card[] = ["fold", "fold", "wall", "wall", "brace"];
+      // The walls laid in one Work, and in the next a Brace beside the Drystone on block 1: what its wall hits the foe for.
+      const brace = (walls: string, at: number): number => {
+        const f = fight(deck, { alone: true }).work(walls), before = f.hurt();
+        return f.work(`brace@${at}`).hurt() - before;
+      };
+      const one = brace("wall@1 fold@3", 2);
+      const two = brace("wall@1 fold@3 fold2@4", 2);
+      const drystones = brace("wall@1 fold@3 wall2@4", 2);
+      expect(one).toBeGreaterThan(0);
+      expect(two).toBe(2 * one);
+      expect(drystones).toBeGreaterThan(2 * one);
+      const f = fight(deck, { alone: true }).work("wall@1 fold@3 fold2@4");
+      expect(f.events(COURSE).filter((e) => e === "rang")).toHaveLength(2);
+    },
+  },
   "drawn-edge": {
     says: "yes",
     shows: "a Temper lifts a Drive Home after Draw the Edge and no other Drive Home; a Pick beside the drawn one hits harder than beside another Pick; laid again with no Draw the Edge, the Drive Home hits as it always did",

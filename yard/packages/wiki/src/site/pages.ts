@@ -954,7 +954,7 @@ function manualPage(model: Model, manual: Manual): string {
             case "terms":
               return `<dl class="facts">${b.items.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${rich(d, ro(model, from))}</dd>`).join("")}</dl>`;
             case "table":
-              return table(`manual-${s.id}-${b.head.length}-${b.rows.length}`, b.head, b.rows.map((row) => row.map((cell) => rich(cell, ro(model, from)))), { wide: b.head.length > 4 });
+              return table(`manual-${s.id}-${b.head.length}-${b.rows.length}`, b.head, b.rows.map((row) => row.map((cell, i) => rich(cell, { ...ro(model, from), ...(b.foes === true && i === 0 ? { foe: true } : {}) }))), { wide: b.head.length > 4 });
           }
         })
         .join("\n");
