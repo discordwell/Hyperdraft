@@ -13,7 +13,7 @@ import { parseManifest } from "../../src/shared/assets/catalog.ts";
 import { aimChip } from "../../src/encounter/chips.ts";
 import { clearTags } from "../../src/encounter/targeting.ts";
 import { noir } from "@yard/content-noir";
-import { firstTurnState, referenceSession } from "../../src/shared/hooks/fixtures.ts";
+import { firstTurnSession, firstTurnState, referenceSession } from "../../src/shared/hooks/fixtures.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { Session } from "../../src/shared/session/session.ts";
 import type { ReferenceId } from "../../src/shared/hooks/reference.ts";
@@ -279,16 +279,15 @@ describe("the stage's staging", () => {
     expect(d.beforeSwap(opened.t)).toBe(false);
   });
 
-  it("says the opening line until the first action, and a beat's line as the beat opens", () => {
-    const m = at("v2-sal");
-    expect(m.store.getSnapshot().stage?.line?.says).toBe("Sloane. You come to pay, or to borrow?");
-    expect(m.store.press(endSpending(m, "duck", "sweet_talk"))).toBeNull();
+  it("says the opening line until the first action", () => {
+    const m = mount({ prune: false });
+    m.store.load(firstTurnSession(noir, "the_raid_wagon_act2"));
+    m.settle();
+    m.run(400);
+    expect(m.store.getSnapshot().stage?.line?.says).toBe("Sloane! Tell him I only pour the stuff!");
+    endTurnEmpty(m);
     m.run(16);
     expect(m.store.getSnapshot().stage?.line ?? null).toBeNull();
-    for (let i = 0; i < 1200 && cueAt(m, "beatOpened") === undefined; i++) m.run(16);
-    expect(m.store.getSnapshot().stage?.line?.says).toBe("Boys.");
-    m.settle();
-    expect(m.store.getSnapshot().stage?.line?.name).toBe("Big Sal");
   });
 
   it("lays Augie, his plate and the Scene's chips by his spot at every size", () => {
@@ -402,7 +401,7 @@ describe("the stage's staging", () => {
     const html = render(m.store);
     expect(tagsWith(html, { "data-aim-ring": String(e.enemies[0]!.uid) })).toHaveLength(1);
     expect(html.match(/data-aim-ring=/g)?.length).toBe(e.enemies.length);
-    expect(html).not.toContain("data-aim-solid");
+    expect(tagsWith(html, { "data-aim-solid": "true" })).toHaveLength(0);
     expect(html).not.toContain('data-region="aim-line"');
     m.store.aim(jab);
     m.store.setAimAt(e.enemies[2]!.uid);

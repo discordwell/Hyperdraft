@@ -5,6 +5,7 @@ import type { Paint, TrainCtx, TrainState } from "../types.ts";
 import { at, countOf } from "../types.ts";
 import { dataOf } from "./data.ts";
 import { standsWith } from "./family/load.ts";
+import { holderOf } from "./foes.ts";
 import { holding, holdsNow } from "./holds.ts";
 import type { Place } from "./rows.ts";
 import { times } from "./say.ts";
@@ -26,15 +27,19 @@ export type FlatcarView = {
   readonly chip: string;
   /** The cows aboard. */
   readonly cows: number;
+  /** What the cows give each damage and Block number of it: one each, or more where something counts them twice or counts every carriage's here. */
+  readonly herd: number;
   /** Alight: how many of your turns' ends it has left, this one's among them (1: it burns up as this turn ends). Null: not alight. */
   readonly alight: number | null;
+  /** Whether that fire goes out then, and the carriage stays. */
+  readonly goesOut: boolean;
   /** The damage this carriage dealt in the last whole pass (count `hardest`: the Devil's Reach takes the most). */
   readonly last: number;
 };
 
 /**
  * The observation's `mech.train`: every count the train declares (counts.ts) is here. `hook`: the names of the cards
- * the Hangman's hook holds. `repeats`: this turn's, which the cards count. `drawnPast`: cards drawn past the hand this turn.
+ * a hook holds, `holders` the foe whose own hook holds each of them, null for the Hangman's. `repeats`: this turn's, which the cards count. `drawnPast`: cards drawn past the hand this turn.
  */
 export type TrainView = {
   readonly heat: number;
@@ -42,6 +47,7 @@ export type TrainView = {
   readonly free: number;
   readonly flatcars: readonly FlatcarView[];
   readonly hook: readonly string[];
+  readonly holders: readonly (number | null)[];
   readonly built: number;
   readonly repeats: number;
   readonly drawnPast: number;
@@ -104,7 +110,7 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
   const works = ctx !== null && holdsNow(ctx, "worksBoarded");
   const alightTimes = ctx === null ? 2 : holding(ctx, "alightTimes", 2);
   // What counts on a carriage where that is more than what is aboard it.
-  const stands = ctx === null ? {} : standsWith(ctx);
+  const stands: Partial<ReturnType<typeof standsWith>> = ctx === null ? {} : standsWith(ctx);
   const flatcars: FlatcarView[] = [];
   for (let f = 1; f <= s.flatcars; f++) {
     const uid = s.cars[String(f)];
@@ -113,7 +119,7 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
       const l = s.laid.find((x) => x.flatcar === f);
       const c = l === undefined ? undefined : cards[String(l.card)];
       const chip = l === undefined ? "empty" : ((c === undefined ? null : doesNow(game, coupledOn, l!.card, c, { flatcar: f, coupled: loaded })) ?? "A dead carriage.");
-      flatcars.push({ flatcar: f, card: null, laid: l === undefined ? null : { ...named(l.card), stays: l.read === true }, boarded, sits: null, chip, cows: 0, alight: null, last: 0 });
+      flatcars.push({ flatcar: f, card: null, laid: l === undefined ? null : { ...named(l.card), stays: l.read === true }, boarded, sits: null, chip, cows: 0, herd: 0, alight: null, goesOut: false, last: 0 });
       continue;
     }
     // What the train remembers of a carriage is kept by its card, so it goes with the card when two change places.
@@ -124,7 +130,7 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     const place: Place = { flatcar: f, coupled, cows: aboard, ...(alight === undefined ? {} : { alight, alightTimes }), ...stands[String(f)] };
     const does = c === undefined ? null : doesNow(game, ctx, uid, c, place);
     const chip = sits !== null ? `Sits out: ${SITS[sits]}.${aflame(alight, 0, place.goesOut)}` : (does ?? `A dead carriage.${aflame(alight, 0, place.goesOut)}`);
-    flatcars.push({ flatcar: f, card: named(uid), laid: null, boarded, sits, chip, cows: aboard, alight: alight ?? null, last: s.lastRun[String(uid)] ?? 0 });
+    flatcars.push({ flatcar: f, card: named(uid), laid: null, boarded, sits, chip, cows: aboard, herd: stands[String(f)]?.cows ?? aboard, alight: alight ?? null, goesOut: place.goesOut === true, last: s.lastRun[String(uid)] ?? 0 });
   }
   const view: TrainView = {
     heat: s.heat,
@@ -132,6 +138,7 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     free: flatcars.filter((x) => x.card === null && x.laid === null).length,
     flatcars,
     hook: s.hook.map((uid) => cards[String(uid)]?.name ?? "a card"),
+    holders: s.hook.map((uid) => holderOf({ s }, uid)),
     built: s.built,
     repeats: countOf(s.turn, "repeat"),
     drawnPast: countOf(s.turn, "drawnPast"),
@@ -158,7 +165,7 @@ export function trainNarrate(view: Json, words: Words): readonly string[] {
   }
   if (v.cab > 0) lines.push(`  In the cab: ${v.cab === 1 ? "1 cow" : `${v.cab} cows`}, for the next card you couple.`);
   if (v.repeats > 0) lines.push(`  Repeats this turn: ${v.repeats}.`);
-  if (v.drawnPast > 0) lines.push(`  Cards drawn past your hand this turn: ${v.drawnPast}.`);
+  if (v.drawnPast > 0) lines.push(`  Extra cards drawn this turn: ${v.drawnPast}.`);
   if (v.hook.length > 0) lines.push(`  On the hook: ${v.hook.join(", ")}.`);
   if (v.built > 0) lines.push(`  Models the Company Town has built: ${v.built}.`);
   return lines;

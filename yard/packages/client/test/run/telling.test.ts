@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActNo, FlagId, LeadId } from "@yard/core";
-import { newRun, nobodyCalls, seed } from "@yard/core";
+import { caseId, newRun, nobodyCalls, seed } from "@yard/core";
 import type { Told } from "@yard/content-noir";
 import { A1_3, A1_4, A1_6, A1_8, BIG_SAL_OFFICE, DOWN_NUMBER_NINE, INTRO_VERSION, SOMEBODYS_BEEN_IN_HER_ROOM, WATER_TOWER, noir, noirStory, tell } from "@yard/content-noir";
 import { legalOf } from "../../src/shared/app/legal.ts";
@@ -95,6 +95,31 @@ describe("the close scene", () => {
     expect(tagsWith(markup, { "data-region": "close-slip" })).toHaveLength(1);
     expect(markup).toContain("CASE CLOSED");
     expect(tagsWith(markup, { "data-paid-gold": String(snap.receipt!.gold) })).toHaveLength(1);
+  });
+
+  // Regression (a cold player, 2026-12-23): she put Dot's torn letter together, was paid a card made better, "and the game
+  // went straight to card upgrades and then to day 10. What the letter said was never shown or told." The upgrade stands on
+  // Study's page, and the end of the case was told as a day off spent studying.
+  it("tells a case that pays work on the deck, and not a day off, after the work is done or left", async () => {
+    await assets();
+    for (const last of ["upgrade", "finishStudy"] as const) {
+      const { store, clock } = testStore();
+      store.load(new Session(noir, firstTurnState(noir, "four_pieces_of_a_letter", { oneBlow: true }), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+      const next = () => {
+        store.timeline.finish();
+        clock.advance(400);
+      };
+      for (let i = 0; i < 6 && store.getSnapshot().obs!.screen.view === "encounter"; i++) {
+        store.press(legalOf(store.getSnapshot().obs!, "play").find((l) => l.action.target !== null)!.key);
+        next();
+      }
+      expect(store.getSnapshot().obs!.screen.view).toBe("study");
+      store.press(legalOf(store.getSnapshot().obs!, last)[0]!.key);
+      next();
+      const snap = store.getSnapshot();
+      expect(toldDayOff(snap.journal)).toBe(false);
+      expect(snap.toldPlace).toBe(noir.content.cases[caseId("four_pieces_of_a_letter")]!.place.plate);
+    }
   });
 
   // BUILD-WORDS W4 (seams.pictures.md): walking the beat closes on a dotted loop out from the office's sign and home; a
