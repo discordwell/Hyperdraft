@@ -1,5 +1,5 @@
 // What Act 3's people do on Hard before anybody is down: the man of a hard case is at
-// something as you walk in (core `EnemySlot.hardAtIt`), and whoever comes in later does something as he comes (`WaveDef.hardOnIn`).
+// something as you walk in (core `EnemySlot.hardAtIt`), and whoever comes in later does something as he comes (`EnemySlot.hardOnIn`).
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, GameState } from "@yard/core";
@@ -47,8 +47,18 @@ describe("whoever comes into a case of Act 3 later, on Hard", () => {
     expect([enc(end(game, hard)).player.statuses.shaken, enc(end(game, regular)).player.statuses.shaken]).toEqual([2, 0]);
   });
 
+  it("is there to do it: before the League knows, the coal cellar's crawlers come with no usher, and nobody says hush", () => {
+    const said = (flags: string[]): string | null => {
+      let s = edit(start(game, { case: "rats_in_the_coal_cellar_act3", deck: Array<string>(40).fill("one_lips"), flags, difficulty: "hard" }), (x) => { x.run.hp = x.run.maxHp = 500; });
+      s = end(game, s);
+      const v = observe(game, s).screen;
+      return v.view === "encounter" ? v.scene.tell?.text ?? null : null;
+    };
+    expect([said([]), said(["league_knows"])]).toEqual(["2 Pale Crawlers come in", "2 Pale Crawlers and 1 Usher come in; then gain 2 Shaken"]);
+  });
+
   it("never comes with a blow", () => {
-    const blows = Object.values(shipped.content.cases).filter((c) => c.act === 3).flatMap((c) => c.waves.flatMap((w) => opsIn(w.hardOnIn ?? []).filter((op) => op.op === "attack" || op.op === "damage").map(() => c.id)));
+    const blows = Object.values(shipped.content.cases).filter((c) => c.act === 3).flatMap((c) => c.waves.flatMap((w) => w.enemies).flatMap((e) => opsIn(e.hardOnIn ?? []).filter((op) => op.op === "attack" || op.op === "damage").map(() => c.id)));
     expect(blows).toEqual([]);
   });
 });

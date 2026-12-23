@@ -5,7 +5,7 @@
 //   LEVEL  what Hard makes of a man's health, of each of his hits, and of what a step of his case asks
 //   GROWS  the health the days add, for whoever is walked in on late, on both settings (core `CaseDef.grows`)
 //   LAST BLOWS  on Hard whoever shows a blow as an ordinary case closes lands it first (core `CaseDef.lastBlows`)
-//   STEPS_IN  what whoever comes into a case of Act 3 later does as he comes, on Hard (core `WaveDef.hardOnIn`)
+//   STEPS_IN  what whoever comes into a case of Act 3 later does as he comes, on Hard (core `EnemySlot.hardOnIn`)
 //   MEANWHILE  what the man of a hard case hits for, on Hard, with a move that only gets him ready (a boss: his own, in MEN)
 //   HARD   what else Hard adds, in every act (economy.ts)
 //
@@ -47,11 +47,11 @@ const MEANWHILE: Readonly<Record<2 | 3, number>> = { 2: 6, 3: 12 };
 /**
  * Whoever comes into a case of Act 3 on Hard does something as he comes, so he has done it however soon he is down. It is
  * never a blow (the owner, 2026-12-06: those who come in "should not attack right away"). The sign of who comes says it
- * the turn before. One a wave: the first of its people who has something.
+ * the turn before. One a wave (core `EnemySlot.hardOnIn`).
  */
 const STEPS_IN: Readonly<Record<string, Effect>> = {
-  // He has a page of yours with him. He says hush. He holds the lamp on you.
-  guest_from_below: [takesOff(1)], usher: [apply("shaken", 2, player)], lamplighter: [apply("exposed", 2, player)],
+  // A guest has a page of yours with him, and a Mover carries one out. An usher says hush. A lamplighter holds the lamp on you.
+  guest_from_below: [takesOff(1)], the_bailiffs_mover: [takesOff(1)], usher: [apply("shaken", 2, player)], lamplighter: [apply("exposed", 2, player)],
 };
 
 /** Times what a room does to you by itself: cold water, a fall. Nobody stands in those rooms, so it is all there is. */
@@ -189,10 +189,7 @@ export function levelledCase(c: CaseDef, act: 2 | 3): CaseDef {
   const who: Who = c.tier === "boss" ? "boss" : c.tier === "elite" ? "hard" : "ordinary";
   const { grows, asks, lastBlows, stepsIn } = { ...LEVEL[act][who], grows: GROWS[act][who], lastBlows: who === "ordinary", stepsIn: act === 3 && who !== "boss", ...CASES[c.id] };
   const scene = c.scene.pattern === null ? c.scene : { ...c.scene, pattern: harderMoves(c.scene.pattern, ROOM, 1) };
-  const waves = !stepsIn ? c.waves : c.waves.map((w) => {
-    const does = w.enemies.map((e) => STEPS_IN[e.enemy]).find((x) => x !== undefined);
-    return does === undefined || w.hardOnIn !== undefined ? w : { ...w, hardOnIn: [...(w.onIn ?? []), ...does] };
-  });
+  const waves = !stepsIn ? c.waves : c.waves.map((w) => ({ ...w, enemies: w.enemies.map((e) => (STEPS_IN[e.enemy] === undefined ? e : { hardOnIn: STEPS_IN[e.enemy]!, ...e })) as unknown as typeof w.enemies }));
   const more = { ...c, scene, waves, beats: askingMore(c.beats, asks), ...(lastBlows ? { lastBlows: true as const } : {}) };
   return grows === undefined ? more : { grows, ...more };
 }
