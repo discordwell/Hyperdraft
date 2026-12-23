@@ -109,8 +109,8 @@ export const ACT3_FOES = {
   // big turn kept a turn. Only the hard ones make him stronger. With two hard ones in a turn the same trains lost to him twice
   // as often and a strong one no more, and with one move a turn he acted less than Act 1's boss; so his order is even
   // in both halves (players, 37 runs kept as they reached him, on Hard, 2026-12-23).
-  // His hits were settled over whole runs on Hard: from 50 and 43 he ended 21 of 70 fights, half of them in his first three
-  // turns; from 46 and 40, 7 of 36, at 22 health a fight. A strong train still ends him in two turns.
+  // His hits were settled over whole runs on Hard (120, 2026-12-23): from 50 and 43 he cost 28 health and ended 22 of 75
+  // fights, ten of them in his first three turns; from 46 and 40, 24 health and 18 of 73. A strong train still ends him in two.
   // On his horse. grown: 230; 24, 18, 20, 15 twice. small: 300 for the whole of him; 15, 10, 12, 10 twice
   devil: {
     name: "The Devil Himself", role: "boss", hp: 500, data: { at: "alongside", role: "devil", twice: true, then: { foe: "devil_aboard", hp: 480, strength: 6 } },
