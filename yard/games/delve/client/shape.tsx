@@ -180,24 +180,15 @@ export type DelveObs = {
 export type OrePay = { readonly n: number; readonly says: string; readonly metal: number };
 
 /**
- * The fight a reward's choice opens at once: its name, whether it is its act's boss, and the act it begins when it is the
- * next act's first fight (T7 r7 fixer, 2026-12-10, looker-first-timer F7 and F8: "Salt-Eels starts as soon as you take a
- * card or skip" read as a broken sentence, and nothing said the Great Tor was the act's last fight).
+ * The fight a reward's choice opens at once, an act's first: its name, and the act it begins where that is not the run's
+ * first (T7 r7 fixer, 2026-12-10, looker-first-timer F7 and F8: nothing said Act 1 was over). Every other fight is gone to
+ * from the map (content/map.ts `waits`).
  */
 export type Next = {
   readonly name: string;
-  readonly boss: boolean;
   readonly act: number | null;
-  /**
-   * The health given back before the fight: the act's end's (the heal between acts) when `act` is set, where health went
-   * from 41 to 62 and only the screen reader's line said so (T7 r9 p1 fixer, 2026-12-11, looker-first-timer F6); else a
-   * rest the run comes to on the way, the bunk's row before a boss (A1 r2, 2026-12-12, LN162).
-   */
+  /** The health the act's end gives back before it (T7 r9 p1 fixer, 2026-12-11, looker-first-timer F6: it went from 41 to 62 with no word). */
   readonly heal?: number;
-  /** Set when it is a harder fight the run goes straight on to, with no run page to mark its way (LN117, 2026-12-11, the maintainer). */
-  readonly harder?: true;
-  /** What it pays beyond the ore dug in it, with no run page to say it; absent when it pays none. */
-  readonly pay?: OrePay;
 };
 
 /**
@@ -904,7 +895,6 @@ export const FRAME = {
   twoFolds: "two-folds",
   moves: "moves",
   runElite: "run-elite",
-  rewardOneWay: "reward-one-way",
   rewardPaid: "reward-paid",
   /**
    * The run page before the act's boss, the boss its one stop (ADDENDUM 10 item 7, 2026-12-19: content/map.ts `waits`).

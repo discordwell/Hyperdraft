@@ -25,7 +25,7 @@ import { plainPay, plainPayWords } from "../../mechanics/course/forge.ts";
 import { metalInk } from "../bar.tsx";
 import { DIG_ON_KEY } from "../digon.tsx";
 import { waitingAt } from "../../mechanics/course/hard-rooms.ts";
-import { HARDER, layerOf, mapGlyphs, markH, paysAhead, stopPays, stopsOpen } from "../grid.tsx";
+import { HARDER, layerOf, mapGlyphs, markH, paysAhead, stopPays, stopsOpen, wayWords } from "../grid.tsx";
 import { deskPlaces, hillOf, roomStates } from "../hillmap.tsx";
 import { GROUND } from "../skin.tsx";
 import { PLACE } from "../skin/cut.ts";
@@ -153,6 +153,21 @@ describe("the run page: the act's map", () => {
       expect(tag, stop.id).toMatch(new RegExp(` data-tip(-line)?="${html(map.kinds[stop.kind]!)}`));
     }
     for (const stop of map.stops.filter((x) => x.been === undefined && x.says !== "")) expect(page, stop.id).toContain(html(stop.says));
+  });
+
+  // Regression (played by finger on a phone, 2026-12-23): a hold on a stop set its kind and all it says as the title, nine
+  // lines of capitals over the stops beside it.
+  it("titles a stop by its kind or who waits there alone, and says the rest under it as sentences", () => {
+    const map = layerOf(modelOf(obsOf(board))).map!;
+    for (const stop of map.stops) {
+      const word = map.kinds[stop.kind]!;
+      const words = wayWords(stop, word);
+      expect(words.title, stop.id).toBe(word);
+      if ((stop.says ?? "") !== "") expect(words.line.toLowerCase(), stop.id).toContain(stop.says!.toLowerCase());
+      expect(words.line, stop.id).toMatch(/^$|^[A-Z0-9]/);
+      expect(words.line, stop.id).not.toMatch(/\.\./);
+      expect(wayWords(stop, word, "Shield-bearer").title, stop.id).toBe("Shield-bearer");
+    }
   });
 
   // Regression (G2 r2, looker-screen 11): with Names on, "Tier" and "Ore" stood under each of the forge's five tiles,

@@ -16,6 +16,7 @@ import { usePixels } from "./card.tsx";
 import { mapsNext, onMap, pagesNext } from "./engine.tsx";
 import type { Rock } from "./hillmap.tsx";
 import { paintRockAhead } from "./hillmap.tsx";
+import { stripPic } from "./listed.tsx";
 import { deskPair } from "./pair.tsx";
 import { phoneRewardLayout, phoneTraderLayout } from "./phone/pages.tsx";
 import { phoneRock } from "./phone/views.tsx";
@@ -26,8 +27,8 @@ import { stallOf } from "./stall.tsx";
 import { handCardOf } from "./table.tsx";
 import { CARD, OFFERED, deskRock } from "./views.tsx";
 
-/** A card a page offers, and how wide it is laid out there, in the page's px. */
-export type Offered = { readonly card: string; readonly w: number };
+/** A card a page offers, and how wide it is laid out there, in the page's px; `pic`: the size of its picture where it stands as a strip of a list (listed.tsx). */
+export type Offered = { readonly card: string; readonly w: number; readonly pic?: Size };
 type Box = { readonly size: Size; readonly form?: DesignBox["form"] | undefined };
 
 /** The cards a reward's or a stall's page offers, in the order they stand there; none on any other. */
@@ -41,7 +42,7 @@ export function offeredOn(o: DelveObs, box: Box): readonly Offered[] {
   }
   const stall = stallOf(o, o.legal);
   if (stall === null) return [];
-  const w = phone ? phoneTraderLayout(box.size, { first: stall.first.length, own: stall.own.length, keepsakes: stall.fence.relics.length, pack: stall.pack.length, line: "", leftover: 0 }).face.w : CARD.w;
+  const w = phone ? phoneTraderLayout(box.size, { first: stall.first.length, own: stall.own.length, keepsakes: stall.fence.relics.length, line: "", leftover: 0 }).face.w : CARD.w;
   return [...stall.first, ...stall.own].map((c) => ({ card: c.slot.card.card, w }));
 }
 
@@ -52,11 +53,11 @@ export function stillAt(card: string, w: number, px: number): string {
   return stillKey(card, stillSize(across * px, (across / 2) * px));
 }
 
-/** The cards whose pictures a page wants first: those it offers, then the deck's, which stand beside them there on the forge or in the pack. */
+/** The cards whose pictures a page wants first: those it offers, then the deck's, which stand beside them there as strips on the forge or in the pack. */
 export function wantedOn(o: DelveObs, box: Box): readonly Offered[] {
-  const offered = offeredOn(o, box), first = offered[0];
-  if (first === undefined) return [];
-  return [...offered, ...new Set(o.inner.run.deck.map((c) => c.card as string).filter((card) => offered.every((x) => x.card !== card)))].map((x) => (typeof x === "string" ? { card: x, w: first.w } : x));
+  const offered = offeredOn(o, box), pic = stripPic(box.form === "phone");
+  if (offered.length === 0) return [];
+  return [...offered, ...[...new Set(o.inner.run.deck.map((c) => c.card as string).filter((card) => offered.every((x) => x.card !== card)))].map((card) => ({ card, w: pic.w, pic }))];
 }
 
 /** The cards of a new player's first pages, in the order he meets them: the lesson's, then those a run starts with. */
@@ -122,7 +123,7 @@ export function useDrawnAhead(m: Model, box: Box): void {
       const { done, value } = all.next();
       if (done) return;
       if (value !== null && "rock" in value) paintRockAhead(value.rock, px);
-      else for (const c of value?.cards ?? []) askStill(stillAt(c.card, c.w, px), "next");
+      else for (const c of value?.cards ?? []) askStill(c.pic === undefined ? stillAt(c.card, c.w, px) : stillKey(c.card, stillSize(c.pic.w * px, c.pic.h * px)), "next");
       if (typeof requestIdleCallback === "function") call = requestIdleCallback(one, { timeout: 200 });
     };
     one();

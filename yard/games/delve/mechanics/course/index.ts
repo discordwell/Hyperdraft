@@ -8,7 +8,7 @@
 
 import type { CardUid, EncSim, EnemyUid, FoeRules, Game, HitAnswer, IncomingHit, Json, LandedOnYou, Mechanic, MechRule, RelicId, RunState } from "../../../../packages/core/src/index.ts";
 import { cardOnScreen, changeStacks, emitMech, gainedOnTheWay, hesitate, runEffect, runStatics, statusTableOf, toDiscard } from "../../../../packages/core/src/index.ts";
-import type { Built, CourseCardData, CourseRun, CourseState, CourseTuning, Place, WallStruck } from "../types.ts";
+import type { Built, CourseCardData, CourseRun, CourseState, CourseTuning, Place, Tier, WallStruck } from "../types.ts";
 import { NOISE_TUNING } from "../noise/tuning.ts";
 import { COURSE, FROM_HAND, placeIndex } from "../types.ts";
 import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, inLamplight, isNight, laidCards, metalOf, placeOf, rowView, rowWords, snapsOf, workRules } from "./data.ts";
@@ -36,7 +36,7 @@ import { passesOn, takesAdrift } from "./passon.ts";
 import { cardName, coursePort, emitAbout, foeName, strikeFromBehind } from "./port.ts";
 import { grown, grownInto, payloadOf, rowName, rowOf, rowProblem, rowRead, standPairs, swapped } from "./row.ts";
 import { courseScales } from "./scales.ts";
-import { goesBeside, temperStep, temperTiers } from "./standing.ts";
+import { goesBeside, temperMore, temperStep, temperTiers } from "./standing.ts";
 import { strikeWall, strikeWalls, tellWalls } from "./struck.ts";
 import { reachesSeam, ridesDigs, sizeAt, standingTier } from "./tiers.ts";
 import { COURSE_TUNING, courseTuning } from "./tuning.ts";
@@ -517,22 +517,23 @@ const STARTER_TIER = 1;
 /** Rule course.temper-row, by where Temper stands (B1), what it lifts in the Work it is set (`temperSet`) and its copies. */
 function temperRule(t: CourseTuning): string {
   const lifts = (k: number, set = false): number => temperTiers(t, k, set, 0, STARTER_TIER);
-  const steps = `${levels(lifts(1))} with one tool, ${lifts(2)} with two, ${lifts(3)} with three${t.temperGrows ? ", and as much again for each Work it has stood" : ""}`;
+  const steps = `${levels(lifts(1))} with one tool, ${lifts(2)} with two, ${lifts(3)} with three${temperMore(t, 1, STARTER_TIER) === 0 ? "" : `, and ${temperMore(t, 1, STARTER_TIER)} more for each Work it has stood`}`;
   // A4 r2 (2026-12-18; LN445, LN449, LN456): Temper counts the edges themselves; no card marks one, so the rule names no
   // mark. Under a bar other than "every" it says which metals count (ops/edges.ts `edgeBarWords`).
   const bar = edgeBarWords(t, STARTER_TIER);
   const counted = `${bar === null ? "" : `${bar}. `}One laid on the last block to dig counts.`;
-  const end = `${temperCopiesWords(t)} It rings as it is laid and in each Work it lifts a tool.`;
+  const end = `${temperCopiesWords(t)} ${t.temperRings ? "It rings only in a Work it lifts a tool." : "It rings as it is laid."}`;
   if (TEMPER_BESIDE) {
     const set = t.temperSet === "fewer" ? `In the Work it is laid it lifts only the tools to its right, one step fewer: ${lifts(2, true)} for two, ${lifts(3, true)} for three.` : t.temperSet === "waits" ? "In the Work it is laid it lifts nothing." : "In the Work it is laid it lifts only the tools to its right, as much as later.";
     return `Temper keeps its block for the Work it is laid, then stands beside the course. As each later Work starts, every tool laid gains levels by the tools laid: ${steps}. ${counted} ${set} ${end}`;
   }
   const set = t.temperSet === "fewer" ? ` In the Work it is laid it lifts them one step fewer: ${lifts(2, true)} for two, ${lifts(3, true)} for three.` : t.temperSet === "waits" ? " In the Work it is laid it lifts nothing." : "";
-  // 2026-12-23 (`temperShape` "same", `temperGrows`): one step by its own metal in the Work it is laid, and once more in each after.
+  // 2026-12-23 (`temperShape` "same", `temperGrows`): one step by its own metal in the Work it is laid, and what each Work after adds, by its metal too.
   if (t.temperShape === "same") {
-    const metals = [STARTER_TIER, 2, 3, 4].map((own, i) => ((n) => `${i === 0 ? levels(n) : n} at ${tierName(own)}${i === 0 ? " or under" : ""}`)(temperStep(t, 1, own))).join(", ");
-    const later = t.temperGrows ? ` Each Work it has stood adds as much again: at ${tierName(STARTER_TIER)} ${[0, 1, 2].map((stood) => ((n) => (stood === 0 ? levels(n) : n))(temperTiers(t, 1, false, stood, STARTER_TIER))).join(", then ")}.` : "";
-    return `Temper stands on its block for the fight. Every tool to its right gains levels by Temper's own metal: ${metals}.${later} One laid on the last block to dig is lifted too.${set} ${end}`;
+    const metals = (at: (own: Tier) => number): string => [STARTER_TIER, 2, 3, 4].map((own, i) => `${i === 0 ? levels(at(own)) : at(own)} at ${tierName(own)}${i === 0 ? " or under" : ""}`).join(", ");
+    const more = (own: Tier): number => temperMore(t, 1, own);
+    const later = more(STARTER_TIER) === 0 ? "" : ` Each Work it has stood adds more: ${metals(more)}. So at ${tierName(2)} it gives ${[0, 1, 2].map((stood) => temperTiers(t, 1, false, stood, 2)).join(", then ")}.`;
+    return `Temper stands on its block for the fight. Every tool to its right gains levels by Temper's own metal: ${metals((own) => temperStep(t, 1, own))}.${later} One laid on the last block to dig is lifted too.${set} ${end}`;
   }
   // A4 r2 (LN456): flat steps say the one number for each tool, then the steps.
   const by = t.temperShape === "flat" ? `${levels(temperStep(t, 1, STARTER_TIER))} for each tool there` : "levels by the tools there";
