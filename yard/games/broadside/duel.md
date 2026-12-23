@@ -29,22 +29,29 @@ The twenty-one of them are data, `play/grid/shadow/captains.mjs`; `asks` says in
 
 **One knows him by how he moves** (the lead, 23 December). Until that day nearly all of them came down the lane beside hers for three turns and differed by their cards. Now each has three things that show at once, whatever he draws:
 - a **wish** (`wish` in his temper, `play/grid/players/wishes.mjs`): his bow looks at her, he lies across her way, his flights stay home. It is worth so many tenths of a hull to him and is never an order: where a move costs him more than that he leaves it.
-- **then**: he lies in wait, and from a turn on, or as soon as she is near enough, he has another temper. Ambush: he went along beside her behind his rubble and got away in 13 of 14 matches (23 December); now he comes the other way behind it and turns in as she goes by, and gets away in 3 of 16.
+- **then**: he lies in wait, and from a turn on, or as soon as she is near enough, he has another temper. Ambush: he went along beside her behind his rubble and got away in 13 of 14 matches (23 December); now he waits beside her way and comes out, and got away in none of 14.
 - **nerve**: how far he counts on her going on as she goes. Without it he saw that he could ram her and did not, because she might swing. Headlong has half. That is what makes him worth reading: he commits, and she can answer.
 - a **place** to begin from which the wish shows on the first turn: Mine Belt goes before her, Blind Side begins behind her, Boarder comes in from the side, Dead Stop lies across.
+
+**No two of act 1 begin alike to somebody who only looks** (the lead, 23 December). Side by side on the page, four of the seven came from the same corner with the bow toward her. Now, from the first turn: Headlong far off to one side, bow on; Long Fuse before her, going her way; Full Side beside her; Interceptor far off on the other side with a patrol out; Held Fire across her way; Sealed bow to bow; Ambush behind three rocks. Whoever adds one gives him a place none of these has.
+
+**Whoever wants to be beside her has to close** (23 December). Full Side and Sealed lay beside her eight to ten spaces off for up to eight turns, out of reach of each other, and were gone after turn twelve: 5 and 6 of 16. With more `pull` in their tempers it is 1 and 3 or 4. A last manner for a captain who has lost half his hull was tried and left out: he lives about one turn longer, and nothing changed.
+
+**A worn bow** (the owner's rule of 23 December; all 21 counted with it and without, 10 to 12 matches each, give or take 1.3). Nobody becomes harmless: all but Interceptor cost within two hulls of what they did, up or down, and all of act 3 a little less. The two that send ships at her bow became dearest, for hers wears too: Interceptor 8.4 for 5.7, Spearhead 6.7 for 4.8, and about twice as much came through her bow. Sealed has an idea of his own from it (`fresh` in wishes.mjs, 16 matches): with four plates on it he shows her his bow in 58 of 58 turns, and once it is worn a long side in 72 of 118, for those do not wear. He is sealed in 79 of 176 turns, and what Seal the Bays stops leaves the plates whole.
+
 They use their Engine Telegraph and Bow Tugs too, which the search had never tried.
 
-**What somebody who knows him does on turn one** (23 December, counted: the same matches with her first swing left out, toward him or away from him, 7 to 10 of each; the numbers are what each cost her of 12, in that order, give or take 1.2). Where the three are alike he does not ask it on turn one.
+**What somebody who knows him does on turn one** (23 December, counted: the same matches with her first swing left out, toward him or away from him, 7 to 10 of each; the numbers are what each cost her of 12, in that order, give or take 1.2). Where the three are alike he does not ask it on turn one. The seven of act 1 were counted again when bows wore and guns could be loaded again, 14 to 16 of each.
 
 | Captain | His first three turns | Turn one against him | straight, toward, away |
 |---|---|---|---|
-| Headlong | Comes with his bow on her and swings into her way on turn three | Straight on. Swing when he has ordered his | 2.1, 2.4, 4.0 |
-| Long Fuse | Keeps off to one side, slow torpedoes first | Swing, either way: they come where she would have been | 3.5, 1.9, 2.0 |
-| Full Side | Loads the side she is on and comes to lie beside her | Swing, either way, so that she is not beside him on turn four | 4.6, 3.3, 3.1 |
-| Interceptor | One patrol is out, all else stays home | Swing and lay guns; send nothing out alone | 7.0, 3.9, 3.3 |
-| Held Fire | Takes his way off and waits with a full side | Swing away: never come past that side | 2.9, 0.8, 0.3 |
-| Sealed | Turns his closed side to her and comes alongside | Swing away, and keep what is strong for the turn after he has sealed | 3.4, 4.1, 2.0 |
-| Ambush | Comes the other way behind his rocks, and turns into her as she goes by | Keep on, and swing toward him in turn three; never away from him | in turn three: 4.5, 3.8, 6.8 |
+| Headlong | Far off, bow toward her, nothing between; swings into her way on turn three | Straight on. Swing toward him on turn three, when he has ordered his, or hit his bow: it has two plates | 4.3, 3.1, 3.2; in turn three 4.6, 2.3, 4.8 |
+| Long Fuse | Before her to one side, going her way, slow torpedoes first | Swing away: they come where she would have been | 3.6, 3.4, 2.4 |
+| Full Side | Beside her from the start, going her way; loads that side and comes closer | Straight on, and be before him or behind him when three guns lie there | 2.3, 4.3, 4.1 |
+| Interceptor | Far off, bow toward her, one patrol out and all else at home | Swing away and lay guns; send nothing out alone | 8.1, 6.9, 5.4 |
+| Held Fire | Goes slowly across her way with a full side | Swing, either way: never come past that side | 2.5, 1.9, 0.9 (he keeps 1.9, 4.9, 8.1 of 10) |
+| Sealed | Straight at her, bow to bow; then beside her, with the side to her that has the most plates | Straight on: bow against bow costs each 1, and his wears. Keep what is strong for the turn after he has sealed | 4.3, 7.4, 5.4 |
+| Ambush | To one side behind three rocks, bow toward her way; comes out from turn five on | Straight on, and no swing in turn three either: he has to come to her | 3.3, 5.0, 1.9 (he keeps 4.4 of 8); in turn three 3.1, 4.5, 4.3 |
 | The Carrier | Two Shield Ships stand before him while his flights go out | Swing toward him: the Shield Ships cannot keep up with a bow | 8.1, 6.3, 8.3 |
 | Mine Belt | Goes before her and drops mines | Swing toward him, out of his wake | 3.4, 1.3, 3.3 |
 | Close Escort | His ships stay around him | Not toward him: let them come out | 1.1, 2.9, 0.7 |
@@ -63,6 +70,32 @@ They use their Engine Telegraph and Bow Tugs too, which the search had never tri
 **The Other One carries what she left** (the lead, 23 December). `play/grid/shadow/left.mjs`: the run keeps all she was offered and refused (`left`), and he has it, on the map from the first stop of act 3 under "What she left", and more of it with every stop. All her refused parts work. Of the cards the newest fourteen, but not blindly: most of what a good player refuses does nothing alone (Decoy, Guard Flight, Hold Fire, Swing Now), and with the plain newest fourteen he cost her 0.9 of 12. So nine of them take hull by themselves, the newest nine of those, and what lives off other cards comes only when he has three of those; what is missing comes from the deck she began with. Counted against the decks runs had when they met him: 4.6 of 12 and lost to in 2 of 16 for whoever chooses best, 6.0 and 6 of 24 for whoever takes every part.
 
 **Where he begins decides more than his hull** (23 December, counted). Bow to bow at 14 ahead he is on her in turn three, and a swing takes two: Headlong cost 8.4 of 12 there and 4.2 from 22 ahead, with the same hull and deck. Begin him 16 to 24 off. Whoever stays keeps away until turn twelve and then comes at her (`last`): without that, The Carrier still stood at turn 25 in every fourth match. From then on it matters more to him every turn, and from turn 16 on he goes one space more a turn than she does: of two that are as fast, the one who runs is never met (`comes` in duel.mjs). Against a player who only runs, twelve matches of the three who stay ended between turns 11 and 27.
+
+**What each costs her** (23 December, 07:34 UTC, the strong player, 14 matches each, 12 hull, give or take 1; then in how many she was lost and in how many he got away). With the first deck, and with a deck of 21 (act 2, two parts) or 27 (act 3, three parts).
+
+| Captain | His hull | First deck | Deck of his act |
+|---|---|---|---|
+| Headlong | 5 | 4.3, 0, 1 |  |
+| Long Fuse | 16 | 3.6, 1, 3 |  |
+| Full Side | 9 | 2.3, 0, 1 |  |
+| Interceptor | 8 | 8.1, 5, 2 |  |
+| Held Fire | 10 | 2.5, 0, 3 |  |
+| Sealed | 8 | 4.9, 1, 4 (of 16) |  |
+| Ambush | 8 | 3.4, 1, 0 |  |
+| The Carrier | 9 | 9.5, 10, 0 |  |
+| Mine Belt | 12 | 8.8, 7, 5 | 2.7, 0, 1 |
+| Close Escort | 16 | 6.1, 2, 3 | 2.1, 0, 0 |
+| Long Range | 11 | 7.8, 6, 1 | 7.9, 6, 0 |
+| Boarder | 9 | 7.8, 5, 0 | 4.4, 1, 0 |
+| In and Out | 10 | 5.0, 2, 4 | 3.9, 1, 0 |
+| Spearhead | 8 | 9.8, 10, 1 | 6.4, 5, 0 |
+| The Salvo | 15 | 10.4, 8, 0 | 6.7, 2, 0 |
+| Twice Over | 10 | 11.7, 13, 1 | 5.6, 3, 0 |
+| Dead Stop | 16 | 7.6, 3, 11 | 3.4, 1, 1 |
+| Blind Side | 16 | 10.4, 9, 2 | 3.6, 0, 0 |
+| One Pass | 16 | 6.6, 2, 3 | 4.3, 1, 0 |
+| Closing In | 13 | 6.8, 4, 8 | 3.5, 1, 0 |
+| The Other One | 16 | 11.5, 13, 0 | 4.9, 1, 0 |
 
 **What they cost her** stands in `play/grid/shadow/tuning.mjs` beside each hull, and is counted again with whole runs whenever something in him changes. 36 runs of the strong player on 23 December, 06:07 UTC, after the wishes: 33 of 100 won, a match 2.3 of 12, an end 4.4.
 **The ends have company** (23 December). The Carrier has two Shield Ships that stand between him and her: what she fires ends there, so she goes through with her bow or comes round. The Salvo has two Launchers on her other side: she begins between them and him, and a bow can look at one side only. Both are said on the map under his name.
