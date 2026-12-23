@@ -1652,7 +1652,7 @@ The Gilded Bell needs a roof. *"You'd own a piece of the noise, honey."*
 #### Friday Money
 The desk sergeant has kept an envelope since your captain's trial. It has your name on it. *"Every Friday, Augie. I never knew what to do with yours."*
 - **Take the envelope:** 80 gold, and a Signed Statement in your deck.
-- **Give it to a family in the book:** a stranger owes you one, a favor at random.
+- **Give it back to a family that paid it:** a stranger owes you one, a favor at random.
 - **Burn it on his desk:** upgrade a card.
 - **The doubt:** it is the most anybody will give you in Act 1. **Wrong:** this and the Captain's pen in the same act. That is two papers with your name on them at the last boss.
 

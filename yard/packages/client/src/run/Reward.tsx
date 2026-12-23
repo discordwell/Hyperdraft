@@ -118,6 +118,7 @@ export function Receipt(props: { readonly r: CaseReceipt; readonly act: number; 
   const r = props.r;
   const head = useReceiptHead(r.caseName);
   const exhibits = useExhibits(r.flags ?? []);
+  const favors = useStore().game.content.favors ?? {};
   return (
     <div data-region="receipt" className="receipt">
       {props.place !== undefined && (
@@ -157,8 +158,13 @@ export function Receipt(props: { readonly r: CaseReceipt; readonly act: number; 
           </Fact>
         </div>
       )}
-      {exhibits.length > 0 && (
+      {(exhibits.length > 0 || r.favors !== undefined) && (
         <div className="receipt-exhibits">
+          {(r.favors ?? []).map((f) => (
+            <Fact key={f} sym="owed" tip={{ page: "t:favor", title: `${favors[f]?.name ?? "Somebody"} owes you one`, line: "" }} data={{ "receipt-favor": f }}>
+              <span className="receipt-exhibit-name">{favors[f]?.name ?? "Somebody"} owes you one</span>
+            </Fact>
+          ))}
           {exhibits.map((f) => (
             <Fact key={f.id} sym="casebook" tip={{ title: f.name, line: f.meaning, story: true }} data={{ "receipt-exhibit": f.id }}>
               <span className="receipt-exhibit-name">{f.name}</span>
