@@ -18,10 +18,10 @@ export const SKINS: Readonly<Record<Tab, Skin>> = {
 
 /** How far a tab lies in over the leaf, where it is sewn. */
 export const SEWN = 14;
-const THREAD = "#efe0bd";
+export const THREAD = "#efe0bd";
 
 /** The same numbers every time, from -1 to 1. */
-const dice = (seed: number): (() => number) => {
+export const dice = (seed: number): (() => number) => {
   let n = seed * 7919;
   return () => ((n = (n * 48271) % 2147483647) / 2147483647) * 2 - 1;
 };
@@ -53,6 +53,6 @@ const inked = (d: string, colour: string): string => `fill="${colour}" fill-rule
 const mark = ({ mark, pressed }: Skin, d: string): string => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g transform="translate(.6 .8)" opacity=".75" ${inked(d, pressed)}<g ${inked(d, mark)}</svg>`;
 
 /** Its brackets too: the title drawn before the script takes a `url(` within an address for one of its own, and empties it (packages/shell/node/early.ts). */
-const url = (svg: string): string => `url("data:image/svg+xml,${encodeURIComponent(svg).replaceAll("(", "%28").replaceAll(")", "%29")}")`;
+export const url = (svg: string): string => `url("data:image/svg+xml,${encodeURIComponent(svg).replaceAll("(", "%28").replaceAll(")", "%29")}")`;
 export const stripOf = (tab: Tab, w: number, h: number, k: number): string => url(strip(SKINS[tab], w, h, k));
 export const markOf = (tab: Tab): string => url(mark(SKINS[tab], MARKS[tab]));
