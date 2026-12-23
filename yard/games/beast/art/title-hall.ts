@@ -50,16 +50,15 @@ async function small(p: Page): Promise<void> {
       const img = new Image();
       img.src = src;
       await img.decode();
-      // Halved until it is small: drawn down in one go, most of its points would count for nothing.
-      let from: CanvasImageSource = img, w = img.width, h = img.height;
-      while (w > wide) {
-        const [to, tall] = [Math.max(wide, w >> 1), Math.max(high, h >> 1)];
-        const c = Object.assign(document.createElement("canvas"), { width: to, height: tall });
-        c.getContext("2d")!.drawImage(from, 0, 0, w, h, 0, 0, to, tall);
-        [from, w, h] = [c, to, tall];
-      }
-      const { data } = (from as HTMLCanvasElement).getContext("2d")!.getImageData(0, 0, wide, high);
-      return Array.from({ length: high }, (_, y) => Array.from({ length: wide * 3 }, (_, i) => Math.round(data[(y * wide + Math.floor(i / 3)) * 4 + (i % 3)]! / 17).toString(16)).join(""));
+      const c = Object.assign(document.createElement("canvas"), { width: img.width, height: img.height }).getContext("2d")!;
+      c.drawImage(img, 0, 0);
+      // Each point is the mean of all it stands for: drawn down in one go most of them count for nothing, and halved again and again it is softer than it need be.
+      const mean = (x: number, y: number): string => {
+        const [left, top] = [Math.round((x * img.width) / wide), Math.round((y * img.height) / high)];
+        const { data } = c.getImageData(left, top, Math.round(((x + 1) * img.width) / wide) - left, Math.round(((y + 1) * img.height) / high) - top);
+        return [0, 1, 2].map((k) => { let sum = 0; for (let i = k; i < data.length; i += 4) sum += data[i]!; return Math.round((sum * 4) / data.length / 17).toString(16); }).join("");
+      };
+      return Array.from({ length: high }, (_, y) => Array.from({ length: wide }, (_, x) => mean(x, y)).join(""));
     },
     { src: `data:image/jpeg;base64,${readFileSync(FILE).toString("base64")}`, wide: SMALL.wide, high: SMALL.high },
   );
