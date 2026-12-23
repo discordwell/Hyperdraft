@@ -54,8 +54,8 @@ import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, actNamed, goesTo, staying } fr
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 
-/** What a won fight pays, heard one after the other behind the win and drawn so (views.tsx `CellsPaid`, `usePurse`), in ms: they were all heard at once (2026-12-23). `rings`: from the first coin to the last (audio/patches.ts `coins.in`). */
-export const PAYS = { till: 260, coins: 520, rings: 300 } as const;
+/** What a won fight pays, heard one after the other behind the win and drawn so (views.tsx `CellsPaid`, `usePurseWaits`), in ms: they were all heard at once (2026-12-23). */
+export const PAYS = { till: 260, coins: 520 } as const;
 
 type EventCue = Extract<Cue<BeastEvent>, { readonly t: "event" }>;
 type Of<K extends GameEvent["e"]> = Extract<GameEvent, { readonly e: K }>;
@@ -208,7 +208,7 @@ const SWING: Readonly<Partial<Record<HowDone, Swing>>> = { bite: "bite", gun: "s
 const STAYS: ReadonlySet<string> = new Set<string>([
   thingId("eyes"),
   ...(["tapper", "twin", "old_wing"] as const).map(actOneThingId),
-  ...(["pole", "scp_035", "gate_one", "gate_two", "scp_3125", "spider"] as const).map(actThreeThingId),
+  ...(["pole", "scp_035", "scp_3125", "spider"] as const).map(actThreeThingId),
 ]);
 
 /** A thing's swing in its act: its shown move's (the step's first observation), else the one its every move shares. */
