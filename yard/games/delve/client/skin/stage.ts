@@ -328,8 +328,8 @@ export class FightStage {
       const rig = this.driver.director.rigs.get(who), at = rig === undefined ? null : this.ringAt(rig, now);
       if (at !== null) out.set(who, { x: at.x-rig!.slot.final(), went: at.x-from, from, struck: back, up: at.behind*BEHIND*rig!.height, under: Math.min(1, at.behind*2) });
     }
-    // One that walks in passes those who stand there, its plate a plate lower until it is by its own place; one who makes room for him passes nobody.
-    for (const [who, x] of this.walking()) if (!out.has(who)) out.set(who, { x, went: 0, from: 0, struck: false, up: 0, under: this.stood.has(who) ? 0 : Math.min(1, Math.abs(x)/this.driver.director.rigs.get(who)!.height) });
+    // One who makes room takes his plate with him. The plate of one who comes in is at his place before him: he may come down a stair.
+    for (const [who, x] of this.walking()) if (this.stood.has(who) && !out.has(who)) out.set(who, { x, went: 0, from: 0, struck: false, up: 0, under: 0 });
     // A boss's plate and marks go with him, and his marks up with his head: the page has them where they will be.
     for (const rig of this.driver.director.rigs.values()) {
       if (!this.boss.is(rig.who)) continue;
@@ -365,17 +365,17 @@ export class FightStage {
   present(): ReturnType<StageDriver["director"]["present"]> {
     const there = this.driver.director.present(this.driver.time.now()).filter(who => !this.comesUp(who));
     for (const who of there) this.stood.add(who);
-    return [...there, ...[...this.walking().keys()].filter(who => !there.includes(who))];
+    return [...new Set([...there, ...this.walking().keys()])];
   }
   /**
-   * How far each foe on its way to its place has yet to go, once it is on the stage: its plate goes with it. The plate
-   * waited until its foe stood, and Wren's next blow of the same Work had landed by then (seen 2026-12-23: 0.1 s before).
+   * How far each foe on its way to its place has yet to go: one who makes room, and one who comes in from half of his way
+   * on. His plate waited until he stood, and Wren's next blow of the same Work had landed by then (seen 2026-12-23: 0.1 s before).
    */
   private walking(): ReadonlyMap<string, number> {
     const now = this.driver.time.now(), { w } = this.scene.rect;
     return new Map([...this.driver.director.rigs.values()].flatMap((r) => {
-      const x = r.slot.at(now);
-      return r.kind !== "fighter" || r.leaveAt !== null || r.slot.still(now) || x > w || this.comesUp(r.who) ? [] : [[r.who, x-r.slot.final()] as const];
+      const home = r.slot.final(), off = r.slot.at(now)-home;
+      return r.kind !== "fighter" || r.leaveAt !== null || r.slot.still(now) || (!this.stood.has(r.who) && off > (w-home)/2) || this.comesUp(r.who) ? [] : [[r.who, off] as const];
     }));
   }
   /** Who the noise woke and the page has standing by now comes up where it stands; its beat may come before the page has it, or after. */
