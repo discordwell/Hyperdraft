@@ -33,21 +33,14 @@ import { shows } from "./shows.ts";
 import { behind, DRAWN, grazes, hooked, longship, moved, near, sign, tag } from "./kinds.ts";
 import type { Line } from "./teach.ts";
 import { END, known, learnt, line, stays } from "./teach.ts";
-import type { Line as Spoken } from "./speak.ts";
-import { counts, news, type Speak, reads, stand, tell as saying } from "./talk.ts";
+import type { News } from "./left.ts";
+import { counts, reads } from "./left.ts";
 import { comes } from "./play.ts";
 import type { Moment } from "../steps/explain.ts";
 import { momentOf } from "../steps/explain.ts";
 import { lastBy } from "../steps/by.ts";
 import type { Frame } from "../steps/play.ts";
 import { stepsNow } from "../steps/play.ts";
-import { SHE_SAYS, THEY_SAY } from "../../story/said.ts";
-import { PROVOST } from "../../story/seams.ts";
-
-/** Said once in a run, on the last ship: how a player finds out who is aboard. They always have a place, if need be a worse one. */
-const LASTS: ReadonlySet<string> = new Set([...THEY_SAY.departments, ...THEY_SAY.provost, ...SHE_SAYS.brokenOpen]);
-/** What is told when the last ship is gone: the first line of its own scene. */
-const SKY = PROVOST.says.find((x): x is string => typeof x === "string") ?? "";
 import { RIBS, benched, caughtIn, foeOf, handOf, handsOn, holds, isWound, moveOf, thingOf } from "./seam.ts";
 import { does } from "./foretell.ts";
 
@@ -88,9 +81,6 @@ export type Options = {
   readonly her: Her;
   /** What the bar over the page shows: as the board draws it now, and what of it is different when the turn ends. At every change, and while a turn plays. */
   readonly living?: (now: Living, goes: Goes) => void;
-  /** Chooses what is said of an act; without it nobody says anything. `said`: every line of this run, which the board keeps up. */
-  readonly speak?: Speak;
-  readonly said?: Set<string>;
   /** Sends one of the fight's keys. */
   readonly act: (key: string) => void;
   /** Says what is pointed at, beside `at`; null: nothing. */
@@ -255,7 +245,7 @@ export class Stage {
       this.idle = null;
       // When the fight is over the page may have no board after it: then it says at least that.
       const over = s.played.events.some((e) => e.t === "won") ? "won" : s.played.events.some((e) => e.t === "lost") ? "lost" : null;
-      this.hears(s, was.see, over === null || to.over !== null ? to : { ...to, over });
+      this.tells(s, was.see, over === null || to.over !== null ? to : { ...to, over });
       if (s.played.key === "end") this.voice({ t: "ends", n: s.played.events.filter((e) => ["wound", "block", "blank", "lob"].includes(e.t)).length });
       this.view = clone(this.playing.ms > 0 ? was.see : s.see);
       if (this.playing.ms === 0) { for (const e of s.played.events) this.voice(e); for (const g of gifts(s.played.events)) this.gives(g); this.playing = null; }
@@ -263,7 +253,7 @@ export class Stage {
       // Taken back before its first picture, it never begins: nothing is waited for, and on a slow machine that was a dead fight of many seconds (player two, 2026-12-22).
       const undone = (s.played?.n ?? 0) < this.played;
       this.played = s.played?.n ?? 0;
-      this.unsay(this.played);
+      if (this.left !== null && this.left.n > this.played) this.left = null;
       if (undone) { this.givers.clear(); this.given.clear(); }
       if (undone || (s.see !== was.see && (this.playing === null || s.clock() === null))) this.settle(s);
     }
@@ -852,7 +842,7 @@ export class Stage {
     for (const q of v.things) if (q.home === null && !this.drags(q.id)) { const p = this.p(q.id); out.push({ ...p, r: 27 * z }, { x: p.x + 40 * z, y: p.y, r: 20 * z }); }
     for (const a of v.arms) if (!this.shares(v, a) && !this.drags(a.id)) out.push({ ...this.p(a.id), r: 27 * z });
     v.wounds.forEach((w, i) => { if (w.n > 0) { const p = this.p(`w${i}`); out.push({ ...p, r: 27 * z }); } });
-    out.push(...this.grown.values(), ...this.lost.values(), ...this.bled.values(), ...this.named, ...this.foot, ...this.later, ...[...this.signs.values(), ...(this.line?.at == null ? [] : [this.line.at])].flatMap((at) => this.boards(at)));
+    out.push(...this.grown.values(), ...this.lost.values(), ...this.bled.values(), ...this.named, ...this.foot, ...this.later, ...[...this.signs.values(), ...(this.left?.at == null ? [] : [this.left.at])].flatMap((at) => this.boards(at)));
     return out;
   }
   /** The "+7" beside each open wound that is hit again, as drawn last. */
@@ -1114,14 +1104,11 @@ export class Stage {
     }
     const eye: Eye = { z, now: this.now, calm: this.o.calm, p: (id) => this.p(id), mark: (f) => this.mark(f), r: (id) => this.radius(id), rib: (n) => this.rib(n), front: (n) => this.frontOf(n) }, quiet = (id: string): number => (about !== null && !about.has(id) ? 0.45 : 1);
     behind(g, standing === v.foes ? v : { ...v, foes: [...standing] }, eye, quiet, this.hulls !== null, this.hulls?.there?.("station") !== false);
-    this.talk(t, v);
+    this.count(t);
     // Chalk hangs over the hands and under every number.
     this.effects(t, this.fx.filter((e) => e.k === "dust"));
     const small = this.phone ? 11.5 : 18 * z, inHand = (id: string): Spot | null => (v.arms.some((a) => a.on === id) ? this.p(id) : null);
     for (const n of this.givers.names(this.now, this.o.calm, inHand, (id, text) => this.nameAt(v, id, speech(t, text, 400 * z, small)))) { t.save(); t.globalAlpha = n.seen; quote(t, [n.text], n.at.x, n.at.y, small, C.chalk); t.restore(); }
-    // The page's own line of hers has the same place: one of the two at a time.
-    const hers = this.line !== null && this.line.line.who === "her" && this.line.from !== null;
-    if (hers !== this.talks) { this.talks = hers; this.host.dataset["hers"] = String(hers); }
     this.places(t, focus);
     for (const f of seen) { t.save(); t.globalAlpha = quiet(f.id) * (1 - (this.astray.get(f.id)?.how ?? 0)); const from = this.sent.get(f.id); 
       // What it scrapes off her is written while it will: not of one that breaks this turn (asked for so by the lead, 2026-12-22).
@@ -1661,59 +1648,33 @@ export class Stage {
     const open = this.o.rules.over(v) === "in";
     this.opened = open ? (this.opened ?? this.now) : null;
     const since = this.opened === null ? null : this.now - this.opened;
-    if (since !== null) this.answer(t, since);
     if (!this.watches(v)) return;
     const pic = this.vista !== null && this.vista.complete && this.vista.naturalWidth > 0 ? this.vista : null;
     city(t, this.window, this.z, v.lights ?? 0, guns, open || dark - v.turn > 1 ? null : Math.max(0, dark - v.turn), this.now, pic, this.o.calm, since === null ? 0 : this.o.calm ? 0.7 : Math.min(1, since / 0.9) * (0.45 + 0.55 / (1 + Math.max(0, since - 5) ** 2)));
   }
-  /** All that was said in this fight, each line with the act it was said of, and the one that stands there now. */
-  private spoke: { readonly n: number; readonly turn: number; readonly line: Spoken }[] = [];
-  private line: { readonly line: Spoken; /** When it is said, in the time of the playing act. */ readonly ms: number; from: number | null; at: ReturnType<typeof stand> } | null = null;
-  private hears(s: Shown, before: Fight, after: Fight): void {
-    const { speak, said } = this.o, { n, key, events } = s.played as NonNullable<Shown["played"]>;
-    // What stands there is read to its end, unless something new is said.
-    if (speak === undefined || said === undefined) return;
-    const last = (her: boolean): number | null => this.spoke.findLast((q) => (q.line.who === "her") === her)?.turn ?? null;
-    const line = counts({ events, before, after }) ?? speak({ key, events, before, after, said, spoke: { her: last(true), them: last(false) } });
-    if (line === null) return;
-    this.line = { line, ms: comes(events, line.at), from: null, at: null };
-    this.spoke.push({ n, turn: before.turn, line }); said.add(line.says);
+  /** Who is left, `n`: the act it is told of, `ms`: when, in the time of the playing act. */
+  private left: { readonly n: number; readonly says: string; readonly ms: number; from: number | null; at: Plate | null } | null = null;
+  private tells(s: Shown, before: Fight, after: Fight): void {
+    const { n, events } = s.played as NonNullable<Shown["played"]>, news: News | null = counts({ events, before, after });
+    if (news !== null) this.left = { n, says: news.says, ms: comes(events, news.at), from: null, at: null };
   }
-  /** Taken back with the act it was said of. */
-  private unsay(n: number): void {
-    const gone = this.spoke.filter((q) => q.n > n);
-    if (gone.length === 0) return;
-    for (const q of gone) this.o.said?.delete(q.line.says);
-    this.spoke = this.spoke.filter((q) => q.n <= n); this.line = null;
-  }
-  private talks = false;
-  private talk(t: CanvasRenderingContext2D, v: Fight): void {
-    const it = this.line;
+  private count(t: CanvasRenderingContext2D): void {
+    const it = this.left;
     if (it === null) return;
+    const px = this.phone ? 11.5 : 18 * this.z, { lines, w, h } = speech(t, it.says, Infinity, px);
     if (it.from === null) {
       // Its moment in the turn that plays; when that was hurried, at once.
       const t0 = this.playing === null ? null : (this.shown as Shown).clock();
       if (this.playing !== null && (t0 === null || t0 < it.ms)) return;
-      const z = this.z, hands = v.arms.map((a) => ({ ...this.p(a.id), r: (a.on === null ? 62 : 50) * z })), rings = v.foes.map((f) => ({ ...this.p(f.id), r: this.radius(f.id) + 8 * z })), loose = v.things.flatMap((q) => (q.home === null ? [{ ...this.p(q.id), r: 52 * z }] : []));
-      const eye: Eye = { z, now: this.now, calm: this.o.calm, p: (id) => this.p(id), mark: (f) => this.mark(f), r: (id) => this.radius(id), rib: (n) => this.rib(n), front: (n) => this.frontOf(n) };
-      it.at = stand(t, v, it.line, eye, [...this.figures(v), ...[...this.incoming.values()].map((p) => ({ ...p, r: 25 * z })), ...hands, ...rings, ...loose, ...this.titles(v.foes), ...this.corners(v)], { top: this.bar, right: this.w, phone: this.phone }, LASTS.has(it.line.says) || news(it.line.says));
       it.from = this.now;
-      // Nobody has read it: it may be said another time.
-      if (it.at === null) { this.spoke = this.spoke.filter((q) => q.line !== it.line); this.o.said?.delete(it.line.says); }
+      it.at = { x: this.phone ? 90 : 150 * this.z, y: this.bar + (this.phone ? 6 : 12 * this.z), w, h };
     }
-    const since = this.now - it.from, long = reads(it.line.says);
-    if (it.at === null || since > long || (it.line.who !== "her" && foeOf(v, it.line.who) === undefined && since > 1.2)) { this.line = null; return; }
-    t.save(); t.globalAlpha = this.o.calm ? 1 : Math.min(1, since / 0.18, (long - since) / 0.4); saying(t, it.at, it.line.who); t.restore();
+    const since = this.now - it.from, long = reads(it.says);
+    if (it.at === null || since > long) { this.left = null; return; }
+    t.save(); t.globalAlpha = this.o.calm ? 1 : Math.min(1, since / 0.18, (long - since) / 0.4); quote(t, lines, it.at.x, it.at.y, px, C.chalk); t.restore();
   }
   /** Since when nobody stands between her and the city. */
   private opened: number | null = null;
-  /** What is told in the empty sky then, `since` so many seconds. */
-  private answer(t: CanvasRenderingContext2D, since: number): void {
-    const px = this.phone ? 15 : 27 * this.z, lines = fold(t, SKY, this.phone ? 380 : 760 * this.z, px, "serif", 700);
-    t.save(); t.globalAlpha = this.o.calm ? 1 : Math.min(1, Math.max(0, since - 0.6) / 1.2);
-    lines.forEach((q, i) => write(t, q, this.w * 0.48, this.bar + (this.phone ? 34 : 110 * this.z) + i * 1.3 * px, px, C.chalk));
-    t.restore();
-  }
   /** The middle of the button that ends the turn, or on a phone, where it fills its corner, what stands over it. */
   private button(): Mark { return this.phone ? { x: (this.pile(true).x + this.pile(false).x) / 2, y: this.pile(true).y - 6, r: 24 } : { x: this.w - 132 * this.z, y: this.h - 52 * this.z, r: 106 * this.z }; }
   /** `shy`: it is only shown where it covers no number. Whether it is shown. */
