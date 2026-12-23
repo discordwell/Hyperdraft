@@ -156,7 +156,7 @@ describe("a moment of the gods", () => {
     const cut = laid.findIndex((c) => c.beats.some((b) => b.beat === "cut"));
     expect(cut).toBeGreaterThan(0);
     expect(seen.slice(0, cut)).toContain("letGo");
-    expect(seen[cut - 1]).toBe("turned");
+    expect(seen[cut - 1]).toBe("letGo");
     expect(seen[cut]).toBeNull();
   });
 
@@ -320,7 +320,7 @@ describe("the debt's price", () => {
       }
     }
     expect(termsOf(game)["debt"]).toContain("Bailiff");
-    expect(debtChip({ places: [], owed: [{ id: 1, god: "spin", blessing: null, bailiff: null, asks: "Land 4 spins in one line." }], letGo: 0, seen: [], yours: [], waits: [], line: null })!.tip).toContain(means);
+    expect(debtChip({ places: [], owed: [{ id: 1, god: "spin", blessing: null, bailiff: null, asks: "Land 4 spins in one line." }], letGo: 0, seen: [], waits: [], line: null })!.tip).toContain(means);
   });
 });
 

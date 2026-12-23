@@ -182,7 +182,7 @@ function Rested(props: { readonly heal: number }) {
 
 /** What a blessing does, in its words (debt/blessings.ts), and how its debt stands. */
 export function blessingState(g: Pick<GodsView, "owed">, id: BlessingId): string {
-  return `${blessingDef(id, debtTuning(game)).says} ${g.owed.some((d) => d.blessing === id) ? "You owe a debt for it, and his Bailiff is after you." : "Its debt is paid, and his Bailiff is on your side."}`;
+  return `${blessingDef(id, debtTuning(game)).says} ${g.owed.some((d) => d.blessing === id) ? "You owe a debt for it, and his Bailiff is after you." : "Its debt is paid."}`;
 }
 
 // ---- her board, cracked by what she owes ------------------------------------------------------------------------------------
