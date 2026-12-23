@@ -1,406 +1,264 @@
-// Riding, the bail and Hold (unit line-ride; docs/yard/only-skating/mechanic/synthesis.md 2.2 to 2.4; promises 7 to 10,
-// 21 and 30's Ridden half; Marble Bearings and Wire Pads). Every example is a function of the game it plays, so each
-// deliberate break runs the same example on a planted copy of the line and expects it to fail.
+// Riding on (unit line-ride; synthesis 2.4, 2.9, 3; promises 6, 7, 8, 10, 29's flip and Hands spots, 48 and 53): the
+// line is never lost, they close in 2, 4, 8, 16 from her last landing, a Grip covers a turn that takes health or she
+// wipes out, and the bar decays after a ride. Every example is a function of the game it plays, so each deliberate break
+// runs the same example on a planted copy of the line and expects it to fail.
 //
-// The fights are the fixture game's with four foes of this file's own, each with one move it makes every turn, so a hit
-// taken is known before the turn: one that hits 7 (9 once the line has ridden a turn), one that hits 9, one that hits 3,
-// and a wall that never hits. Their health is far past anything a test lands.
+// The fights are the fixture game's (test/helpers/fixture.ts) with foes of this file's own, each with one move it makes
+// every turn, so a hit taken is known before the turn. The line is planted (`plantLine`), so these read the ride alone.
 
-import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { CaseDef, EncounterView, EnemyDef, EventBlock, Game, GameState, LogEntry, Mechanic, Op, TurnEnd } from "../../../packages/core/src/index.ts";
-import { actionId, caseId, changeStacks, cloneState, enemyId, indexById, legalAction, observe, statusTableOf } from "../../../packages/core/src/index.ts";
-import { STATUS } from "../content/keys.ts";
-import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
+import type { CaseDef, EncSim, EnemyDef, EventBlock, Game, GameState, IncomingHit, Json, Mechanic, Op } from "../../../packages/core/src/index.ts";
+import { actionId, caseId, enemyId, indexById } from "../../../packages/core/src/index.ts";
+import { STARTER } from "../content/keys.ts";
 import { line } from "../mechanics/line/index.ts";
-import { bail, closingFor, lineBeforeBlock, lineTurnStart } from "../mechanics/line/ride.ts";
-import { lineTuning, LINE_TUNING } from "../mechanics/line/tuning.ts";
-import type { DebtRun, Gift, LineState } from "../mechanics/types.ts";
-import { LINE } from "../mechanics/types.ts";
-import { edit, endTurn, fightOf, flat, inHand, lineIn, mechEvents, play, read } from "./helpers/fight.ts";
-import { fixture, withLine } from "./helpers/fixture.ts";
+import { lineAfterHit, lineTurnStart } from "../mechanics/line/ride.ts";
+import { lineTuning } from "../mechanics/line/tuning.ts";
+import { lineOf } from "../mechanics/state.ts";
+import type { Bar, CaseLine, FoeLine, LineState } from "../mechanics/types.ts";
+import { LINE, emptyBar } from "../mechanics/types.ts";
+import { edit, endTurn, fightOf, lineIn, mechEvents, play, read } from "./helpers/fight.ts";
+import { failsAsExample, fixture, foesOn, handUid, plantHand, withLine, withTuning } from "./helpers/fixture.ts";
 
-// ---- the fights --------------------------------------------------------------------------------------------------------
+// ---- the game: this file's foes and fights on the fixture ------------------------------------------------------------
 
-const FX = { seven: "ride_fx_seven", nine: "ride_fx_nine", pair: "ride_fx_pair", wall: "ride_fx_wall", grab: "ride_fx_grab", loot: "ride_fx_loot", example: "ride_fx_example", cue: "ride_fx_cue" } as const;
+const hit = (n: number): Op => ({ op: "attack", amount: n, times: 1 });
 
-function foe(key: string, name: string, effect: Op[]): EnemyDef {
-  const move = { id: actionId("ride_fx_move"), name, effect, how: "fist" as const };
-  return {
-    id: enemyId(key),
-    name,
-    acts: [1],
-    role: "regular",
-    hp: 400,
-    pattern: { actions: [move], opener: [], then: { kind: "cycle", order: [move.id] }, swaps: [] },
-    triggers: [],
-    mech: { [LINE]: { party: "knights" } },
-  };
+function foeDef(key: string, name: string, effect: readonly Op[], data: FoeLine = { party: "knights" }, hp = 400): EnemyDef {
+  const move = { id: actionId(`${key}_move`), name, effect, how: "fist" as const };
+  return { id: enemyId(key), name, acts: [1], role: "regular", hp, pattern: { actions: [move], opener: [], then: { kind: "cycle", order: [move.id] }, swaps: [] }, triggers: [], mech: { [LINE]: data as unknown as Json } };
 }
 
-const hits = (n: number): Op[] => [{ op: "attack", amount: n, times: 1 }];
-const FOES: readonly EnemyDef[] = [
-  foe("ride_fx_hits7", "Seven", hits(7)),
-  foe("ride_fx_hits9", "Nine", hits(9)),
-  foe("ride_fx_hits3", "Three", hits(3)),
-  foe("ride_fx_wall", "Wall", [{ op: "gainBlock", amount: 1, target: { sel: "self" } }]),
-  foe("ride_fx_grabber", "Grabber", [{ op: "mech", id: LINE, ev: "grab", n: 1 }, ...hits(3)]),
-  foe("ride_fx_looter", "Looter", [{ op: "attack", amount: 9, times: 1, flags: ["loot"] }]),
-  foe("ride_fx_example", "Example", [{ op: "attack", amount: 7, times: 1, flags: ["example"] }]),
-  foe("ride_fx_cue", "Cue", [{ op: "attack", amount: 3, times: 1, flags: ["cue"] }]),
-];
-
-/** A fight of the fixture's shape on this file's foes, won only by clearing the room, at a flip spot (no trick here is a flip). */
-function fxCase(template: CaseDef, key: string, foes: readonly string[]): CaseDef {
-  return { ...template, id: caseId(key), name: key, tier: "normal", enemies: foes.map((f) => ({ enemy: enemyId(f), cast: null, ownStep: null })), waves: [], beats: [], mech: { [LINE]: { spot: "stairs" } } };
-}
-
-/** The game with this file's foes and fights beside its own. */
-function withFights(game: Game): Game {
+function caseDef(game: Game, key: string, foes: readonly string[], spot: CaseLine): CaseDef {
   const template = Object.values(game.content.cases)[0]!;
-  const cases = [fxCase(template, FX.seven, ["ride_fx_hits7"]), fxCase(template, FX.nine, ["ride_fx_hits9"]), fxCase(template, FX.pair, ["ride_fx_hits7", "ride_fx_hits3"]), fxCase(template, FX.wall, ["ride_fx_wall"]), fxCase(template, FX.grab, ["ride_fx_grabber"]), fxCase(template, FX.loot, ["ride_fx_looter"]), fxCase(template, FX.example, ["ride_fx_example"]), fxCase(template, FX.cue, ["ride_fx_cue"])];
-  return { ...game, content: { ...game.content, enemies: { ...game.content.enemies, ...indexById(FOES) }, cases: { ...game.content.cases, ...indexById(cases) } } };
+  return { ...template, id: caseId(key), name: key, tier: "normal", enemies: foes.map((f) => ({ enemy: enemyId(f), cast: null, ownStep: null })), waves: [], beats: [], mech: { [LINE]: spot as unknown as Json } };
 }
 
-const GAME = withFights(fixture);
+const FOES: readonly EnemyDef[] = [
+  foeDef("ride_fx_wall", "Wall", [{ op: "gainBlock", amount: 1, target: { sel: "self" } }]),
+  foeDef("ride_fx_seven", "Seven", [hit(7)]),
+  foeDef("ride_fx_three", "Three", [hit(3)]),
+];
+const RAIL: CaseLine = { spot: "rail", kinds: ["grind"] };
+const FX = { wall: "ride_fx_wall_fight", seven: "ride_fx_seven_fight", pair: "ride_fx_pair", hands: "ride_fx_hands", ramp: "ride_fx_ramp" } as const;
 
-/** The game with its line swapped for a planted copy. */
-const planted = (m: Mechanic<LineState>): Game => withLine(m as unknown as Mechanic, GAME);
+/** The fixture with this file's foes and fights beside its own. */
+function gameOf(base: Game): Game {
+  const cases = [
+    caseDef(base, FX.wall, ["ride_fx_wall"], RAIL),
+    caseDef(base, FX.seven, ["ride_fx_seven"], RAIL),
+    caseDef(base, FX.pair, ["ride_fx_seven", "ride_fx_three"], RAIL),
+    caseDef(base, FX.hands, ["ride_fx_wall"], { spot: "stairs", kinds: ["hands"] }),
+    caseDef(base, FX.ramp, ["ride_fx_wall"], { spot: "ramp", kinds: ["flip"] }),
+  ];
+  return { ...base, content: { ...base.content, enemies: { ...base.content.enemies, ...indexById(FOES) }, cases: { ...base.content.cases, ...indexById(cases) } } };
+}
+const G = gameOf(fixture);
 
-const OLLIES = Array.from({ length: 10 }, () => "ollie");
-const deckOf = (key: string): string[] => Array.from({ length: 10 }, () => key);
-/** The run's debt state owing one debt with this gift, as a Rest would leave it. */
-const owing = (gift: Gift) => (r: DebtRun): DebtRun => ({ ...r, owed: [{ id: r.nextId, gift, from: "rest" }], nextId: r.nextId + 1 });
+type Plant = { readonly points?: number; readonly bar?: Partial<Bar>; readonly grip?: number; readonly block?: number; readonly line?: (l: LineState) => void };
 
-// ---- reading a step ----------------------------------------------------------------------------------------------------
-
-/** The hits on her in a step, each as it came before the line's step and Block. */
-const hitsOnHer = (events: readonly EventBlock[]): number[] => flat(events as unknown as LogEntry[]).flatMap((e) => (e.e === "hit" && e.target.unit === "player" ? [e.amount] : []));
-/** The line's events of one kind in a step. */
-const lineEvs = (events: readonly EventBlock[], ev: string) => mechEvents(events).filter((e) => e.by === LINE && e.ev === ev);
-const foeUids = (game: Game, s: GameState): number[] => read(game, s).enc.enemies.map((e) => e.uid as number);
-/** Plays the first card of a kind in the hand. */
-const playOne = (game: Game, s: GameState, key: string): GameState => play(game, s, inHand(game, s, key)[0]!).state;
-const withBlock = (game: Game, s: GameState, n: number): GameState =>
-  edit(game, s, (es) => {
-    es.enc.player.block = n;
+/** A planted fight: a line of one card holding `points` trick points (none when 0), the bar, Grip and her Block given. */
+function plant(game: Game, s: GameState, p: Plant): GameState {
+  return edit(game, s, (es) => {
+    const l = lineOf(es)!;
+    if (p.points !== undefined) {
+      const uid = Object.values(es.run.deck)[0]!.uid as number;
+      l.cards = p.points > 0 ? [{ uid, key: "ollie", tier: 0, points: p.points, plain: false, put: emptyBar() }] : [];
+      l.trickPoints = p.points;
+      l.plainPoints = 0;
+    }
+    if (p.bar !== undefined) l.bar = { ...emptyBar(), ...p.bar };
+    if (p.grip !== undefined) l.grip = p.grip;
+    if (p.block !== undefined) es.enc.player.block = p.block;
+    p.line?.(l);
   });
-/** Each foe's shown hit now, as the observation draws it (rule 47: as it would land if the turn ended now). */
-function shownHits(game: Game, s: GameState): number[] {
-  const view = observe(game, cloneState(s)).screen as EncounterView;
-  return view.enemies.map((e) => (e.intent?.parts ?? []).reduce((n, p) => (p.part === "hit" ? n + p.perHit : n), 0));
 }
 
-// ---- the examples ------------------------------------------------------------------------------------------------------
+const hpOf = (s: GameState): number => s.run.hp;
+const closingIn = (events: readonly EventBlock[]): number[] => mechEvents(events).filter((e) => e.by === LINE && e.ev === "rode").map((e) => e.n);
+const energyOf = (game: Game, s: GameState): number => read(game, s).enc.player.energy;
 
-/** Promise 7: a 540 ridden lands at 360 next turn, its tricks kept; with Air working, at 540. */
-function riddenUnwinds(game: Game): void {
-  for (const [debt, half] of [[undefined, 2], [owing("air"), 3]] as const) {
-    let s = fightOf(game, FX.wall, deckOf("five_forty"), debt === undefined ? {} : { debt });
-    s = playOne(game, s, "five_forty");
-    const before = lineIn(game, s);
-    expect(before.half).toBe(3);
-    s = endTurn(game, s, "ride").state;
-    const after = lineIn(game, s);
-    expect(after.tricks).toEqual(before.tricks);
-    expect(after.cameThrough).toBe(true);
-    expect(after.half).toBe(half);
-    const landed = endTurn(game, s, `land:${foeUids(game, s)[0]}`);
-    expect(lineEvs(landed.events, "spun").map((e) => e.n)).toEqual([half]);
+/** Rides on `turns` times from `s`, each turn with the line as it stands, and returns the closing-in hits and the state. */
+function rides(game: Game, s: GameState, turns: number, each: Plant = {}): { readonly hits: number[]; readonly state: GameState } {
+  const hits: number[] = [];
+  let at = s;
+  for (let i = 0; i < turns; i++) {
+    const r = endTurn(game, plant(game, at, each), "ride");
+    hits.push(...closingIn(r.events));
+    at = r.state;
   }
+  return { hits, state: at };
 }
 
-/**
- * Promise 8: every hit on her is 2 more for each turn the line has ridden, and the hit taken is the hit the intent
- * showed. The intents a screen shows are the turn ended on the line's `none`, which for an open line is a ride, so as
- * she ends a turn with a line open each intent already counts the ride she is about to make.
- */
-function closingIn(game: Game): void {
-  expect(statusTableOf(game).find((d) => d.id === STATUS.closing)).toMatchObject({ behaviour: "hitBonus", ticks: "never" });
-  const t = lineTuning(game);
-  let s = fightOf(game, FX.pair, OLLIES);
-  // With no line open, the intents are the foes' plain hits.
-  expect(shownHits(game, s)).toEqual([7, 3]);
-  const shown: number[][] = [];
-  const taken: number[][] = [];
-  for (let n = 0; n < 2; n++) {
-    // Read under cover: uncovered, the first foe's hit would bail the line and the second's would show its plain number.
-    s = withBlock(game, playOne(game, s, "ollie"), 99);
-    shown.push(shownHits(game, s));
-    const r = endTurn(game, s, "ride");
-    taken.push(hitsOnHer(r.events));
-    s = r.state;
-  }
-  const after = (ridden: number): number[] => [7 + closingFor(t, ridden), 3 + closingFor(t, ridden)];
-  expect(shown).toEqual([after(1), after(2)]);
-  expect(taken).toEqual(shown);
-  // After two rides every foe stands 4 closer.
-  expect(closingFor(LINE_TUNING, 2)).toBe(4);
-  expect(read(game, s).enc.enemies.map((e) => (e.statuses as Record<string, number>)[STATUS.closing] ?? 0)).toEqual([4, 4]);
+/** A copy of the line whose turn start runs `after` once its own has run. */
+function withTurnStart(after: (es: EncSim, s: LineState) => void): Game {
+  const m = { ...(line as unknown as Mechanic), hooks: { ...line.hooks, turnStart: (es: EncSim, s: LineState) => (lineTurnStart(es, s), after(es, s)) } } as unknown as Mechanic;
+  return gameOf(withLine(m));
 }
 
-/** Promise 9: riding with 5 Block into a hit of 9 loses the line and 4 health; a line she landed takes a hit of 9 and loses nothing but health. */
-function bailLosesTheLine(game: Game): void {
-  let s = withBlock(game, playOne(game, fightOf(game, FX.seven, OLLIES), "ollie"), 5);
-  const hp = s.run.hp;
-  const rode = endTurn(game, s, "ride");
-  expect(hitsOnHer(rode.events)).toEqual([9]);
-  expect(hp - rode.state.run.hp).toBe(4);
-  expect(lineEvs(rode.events, "bailed").map((e) => e.n)).toEqual([6]);
-  const lost = lineIn(game, rode.state);
-  expect(lost.tricks).toEqual([]);
-  expect(lost.bails).toBe(1);
-  expect(lost.ridden).toBe(0);
+// ---- promise 6 -----------------------------------------------------------------------------------------------------------
 
-  const l = withBlock(game, playOne(game, fightOf(game, FX.nine, OLLIES), "ollie"), 5);
-  const hp2 = l.run.hp;
-  const landed = endTurn(game, l, `land:${foeUids(game, l)[0]}`);
-  expect(hitsOnHer(landed.events)).toEqual([9]);
-  expect(hp2 - landed.state.run.hp).toBe(4);
-  expect(lineEvs(landed.events, "bailed")).toEqual([]);
-  expect(lineIn(game, landed.state).bails).toBe(0);
+/** Promise 6: a line rides three turns, wiping out each time, and keeps every card and point; only decay takes symbols; then it lands them all. */
+function promise6(game: Game): void {
+  let s = plant(game, fightOf(game, FX.seven, STARTER), { points: 6, bar: { spin: 3, grind: 2 }, grip: 0 });
+  const first = lineIn(game, s);
+  s = rides(game, s, 3).state;
+  const l = lineIn(game, s);
+  expect(l.cards.map((c) => c.points), "every card stays").toEqual(first.cards.map((c) => c.points));
+  expect(l.trickPoints, "points never decay").toBe(first.trickPoints);
+  expect(l.bar, "decay took one of each kind a turn").toEqual({ ...emptyBar(), spin: 0, grind: 0 });
+  const [foe] = foesOn(game, s) as [number];
+  const before = read(game, s).enc.enemies[0]!.hp;
+  s = endTurn(game, s, `land:${foe}`).state;
+  expect(before - read(game, s).enc.enemies[0]!.hp, "the landing deals what the line kept").toBe(first.trickPoints);
 }
 
-/** Promise 10: a grab gives the line Hold; the same ride spends it, keeps the line, takes 4 health and shows one spent pip; with Grip 6 of the 9 pass; Hold ends with the line. */
-function holdKeepsTheLine(game: Game): void {
-  let s = playOne(game, fightOf(game, FX.seven, deckOf("tail_grab")), "tail_grab");
-  expect(lineIn(game, s).hold).toBe(1);
-  s = withBlock(game, s, 5);
-  const hp = s.run.hp;
-  const rode = endTurn(game, s, "ride");
-  expect(hitsOnHer(rode.events)).toEqual([9]);
-  expect(hp - rode.state.run.hp).toBe(4);
-  expect(lineEvs(rode.events, "held").map((e) => e.n)).toEqual([0]);
-  expect(lineEvs(rode.events, "bailed")).toEqual([]);
-  const kept = lineIn(game, rode.state);
-  expect(kept.tricks.map((x) => x.key)).toEqual(["tail_grab"]);
-  expect([kept.hold, kept.bails]).toEqual([0, 0]);
+describe("riding never loses the line", () => {
+  it("promise 6: riding never loses the line: every card's points stay through three rides and three wipe-outs, and only decay takes symbols", () => {
+    promise6(G);
+  });
 
-  // Grip: the new line's Hold is Grip's, and the hit that spends it is a third less.
-  let g = fightOf(game, FX.seven, OLLIES, { debt: owing("grip") });
-  expect(lineIn(game, g).hold).toBe(DEBT_TUNING.sizes.small.grip.hold);
-  g = withBlock(game, playOne(game, g, "ollie"), 5);
-  const hpg = g.run.hp;
-  const gripped = endTurn(game, g, "ride");
-  expect(hitsOnHer(gripped.events)).toEqual([9]);
-  expect(hpg - gripped.state.run.hp).toBe(1);
-  expect(lineIn(game, gripped.state).hold).toBe(0);
-
-  // Hold ends with the line: a line landed with its Hold unspent leaves none to the next.
-  let h = playOne(game, fightOf(game, FX.wall, deckOf("tail_grab")), "tail_grab");
-  h = endTurn(game, h, `land:${foeUids(game, h)[0]}`).state;
-  const next = lineIn(game, h);
-  expect([next.tricks.length, next.hold]).toEqual([0, 0]);
-}
-
-/** Promise 30, the Ridden half: Ridden is the one thing the line raises a hit by, and a landing takes it off. */
-function riddenOnly(game: Game): void {
-  let s = fightOf(game, FX.seven, OLLIES);
-  const taken: number[] = [];
-  for (const end of ["ride", "ride", "land"]) {
-    s = withBlock(game, playOne(game, s, "ollie"), 99);
-    const r = endTurn(game, s, end === "land" ? `land:${foeUids(game, s)[0]}` : end);
-    taken.push(...hitsOnHer(r.events));
-    s = r.state;
-  }
-  const t = lineTuning(game);
-  expect(taken).toEqual([7 + closingFor(t, 1), 7 + closingFor(t, 2), 7]);
-  expect(read(game, s).enc.enemies.map((e) => (e.statuses as Record<string, number>)[STATUS.closing] ?? 0)).toEqual([0]);
-}
-
-/** Promise 21: no status counts down a number of turns, and no rule of either module reads the turn's number. */
-function nothingCountsDown(game: Game): void {
-  const table = statusTableOf(game);
-  for (const d of table) expect(["never", "sideEnd"], `${d.id} ticks ${d.ticks}`).toContain(d.ticks);
-  // A status that drops at the side's end is put on one stack at a time, so it lasts the turn and no number of turns.
-  const sideEnd = new Set(table.filter((d) => d.ticks === "sideEnd").map((d) => d.id as string));
-  const stacks: { readonly status: string; readonly stacks: unknown }[] = [];
-  const walk = (x: unknown): void => {
-    if (Array.isArray(x)) x.forEach(walk);
-    else if (x !== null && typeof x === "object") {
-      const o = x as Record<string, unknown>;
-      if (o["op"] === "applyStatus" && sideEnd.has(o["status"] as string)) stacks.push({ status: o["status"] as string, stacks: o["stacks"] });
-      Object.values(o).forEach(walk);
-    }
-  };
-  walk([Object.values(game.content.cards), Object.values(game.content.enemies)]);
-  for (const x of stacks) expect(x.stacks, `${x.status}`).toBe(1);
-  // No number of either module's tuning is a count of turns, and no module file reads the encounter's turn.
-  for (const k of [...Object.keys(lineTuning(game)), ...Object.keys(DEBT_TUNING)]) expect(k).not.toMatch(/turns?$/i);
-  const dir = new URL("../mechanics/", import.meta.url);
-  const files = readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".ts"));
-  expect(files.length).toBeGreaterThan(10);
-  for (const f of files) expect(readFileSync(new URL(f, dir), "utf8"), f).not.toMatch(/\benc\??\.turn\b/);
-}
-
-/** Marble Bearings: the first bail of a fight does not happen; the second does. */
-function marbleSavesOne(game: Game): void {
-  let s = withBlock(game, playOne(game, fightOf(game, FX.seven, OLLIES, { parts: ["marble_bearings"] }), "ollie"), 5);
-  const first = endTurn(game, s, "ride");
-  expect(lineEvs(first.events, "bailed")).toEqual([]);
-  // The save is said, so the screen and the text game can tell it.
-  expect(lineEvs(first.events, "saved").map((e) => e.n)).toEqual([6]);
-  const saved = lineIn(game, first.state);
-  expect([saved.tricks.length, saved.bails, saved.marbleSpent]).toEqual([1, 0, true]);
-  s = withBlock(game, playOne(game, first.state, "ollie"), 5);
-  const second = endTurn(game, s, "ride");
-  expect(lineEvs(second.events, "bailed").map((e) => e.n)).toEqual([12]);
-  expect(lineIn(game, second.state).bails).toBe(1);
-}
-
-/** Wire Pads: a bail keeps a third of the line's count, as one plain trick that starts a new line. */
-function wirePadsKeepsAThird(game: Game): void {
-  let s = fightOf(game, FX.seven, OLLIES, { parts: ["wire_pads"] });
-  for (let i = 0; i < 3; i++) s = playOne(game, s, "ollie");
-  const r = endTurn(game, s, "ride");
-  const kept = Math.floor(18 * LINE_TUNING.parts.wirePadsKeeps + 1e-9);
-  expect(kept).toBe(6);
-  expect(lineEvs(r.events, "bailed").map((e) => e.n)).toEqual([18 - kept]);
-  const l = lineIn(game, r.state);
-  expect(l.tricks.map((x) => [x.kind, x.adds])).toEqual([[null, kept]]);
-  expect([l.bails, l.ridden, l.half, l.cameThrough]).toEqual([1, 0, 0, false]);
-  // The screen offers the kept third as a landing of its own number.
-  expect(observe(game, cloneState(r.state)).endTurnNames?.[`endTurn:land:${foeUids(game, r.state)[0]}`]).toMatch(new RegExp(`for ${kept}$`));
-}
-
-/** A grab put on her in their turn holds through her next turn, though she landed on the grabber the turn before. */
-function grabHolds(game: Game): void {
-  let s = fightOf(game, FX.grab, OLLIES);
-  for (let turn = 0; turn < 2; turn++) {
-    const grabber = foeUids(game, s)[0]!;
-    s = endTurn(game, playOne(game, s, "ollie"), `land:${grabber}`).state;
-    expect(lineIn(game, s).grabbedBy).toBe(grabber);
-    s = playOne(game, s, "ollie");
-    expect(legalAction(game, s, "endTurn:ride")).toBeNull();
-  }
-}
-
-/** A hit flagged loot takes the coin of what passes her Block, read after the line's step: a landed line's whole hit, a held line's hit less Grip's third. */
-function lootAfterTheStep(game: Game): void {
-  const landed = withBlock(game, playOne(game, fightOf(game, FX.loot, OLLIES), "ollie"), 5);
-  const gold = landed.run.gold;
-  expect(gold - endTurn(game, landed, `land:${foeUids(game, landed)[0]}`).state.run.gold).toBe(4);
-  const held = withBlock(game, playOne(game, fightOf(game, FX.loot, OLLIES, { debt: owing("grip") }), "ollie"), 5);
-  const r = endTurn(game, held, "ride");
-  expect(lineEvs(r.events, "held").length).toBe(1);
-  const hit = 9 + closingFor(lineTuning(game), 1);
-  expect(hitsOnHer(r.events)).toEqual([hit]);
-  expect(held.run.gold - r.state.run.gold).toBe(hit - Math.floor(hit / 3) - 5);
-}
-
-/** A bail on a hit flagged example costs the tuning's `exampleCost` more health; the same hit held costs nothing more. */
-function exampleCostsMore(game: Game): void {
-  const t = lineTuning(game);
-  const s = withBlock(game, playOne(game, fightOf(game, FX.example, OLLIES), "ollie"), 5);
-  const bailed = endTurn(game, s, "ride");
-  expect(lineEvs(bailed.events, "bailed").length).toBe(1);
-  expect(s.run.hp - bailed.state.run.hp).toBe(7 + closingFor(t, 1) - 5 + t.exampleCost);
-  const h = withBlock(game, playOne(game, fightOf(game, FX.example, deckOf("tail_grab")), "tail_grab"), 5);
-  const held = endTurn(game, h, "ride");
-  expect(lineEvs(held.events, "bailed")).toEqual([]);
-  expect(h.run.hp - held.state.run.hp).toBe(7 + closingFor(t, 1) - 5);
-}
-
-/** A hit flagged cue bails a riding line through any Block, and a Hold saves it. */
-function cueBailsThroughBlock(game: Game): void {
-  const s = withBlock(game, playOne(game, fightOf(game, FX.cue, OLLIES), "ollie"), 99);
-  const bailed = endTurn(game, s, "ride");
-  expect(lineEvs(bailed.events, "bailed").length).toBe(1);
-  expect(bailed.state.run.hp).toBe(s.run.hp);
-  const h = withBlock(game, playOne(game, fightOf(game, FX.cue, deckOf("tail_grab")), "tail_grab"), 99);
-  const held = endTurn(game, h, "ride");
-  expect(lineEvs(held.events, "held").length).toBe(1);
-  expect(lineIn(game, held.state).tricks.length).toBe(1);
-}
-
-// ---- the planted lines -------------------------------------------------------------------------------------------------
-
-/** A line whose step before Block bails any line a hit gets through, ridden or not. */
-const bailsALandedLine: Mechanic<LineState> = {
-  ...line,
-  beforeBlock: (es, s, hit) => {
-    if (s.ridden === 0 && hit.amount > es.enc.player.block) {
-      bail(es, s);
-      return { pass: hit.amount, block: true };
-    }
-    return lineBeforeBlock(es, s, hit);
-  },
-};
-
-/** A line whose landing leaves its Hold to the next line. */
-const keepsHold: Mechanic<LineState> = {
-  ...line,
-  hooks: {
-    ...line.hooks,
-    turnEnd: (es, s, end: TurnEnd) => {
-      const hold = s.hold;
-      line.hooks.turnEnd!(es, s, end);
-      if (end.payload.startsWith("land:")) s.hold = hold;
-    },
-  },
-};
-
-/** A line whose spin keeps every half turn through a ride. */
-const neverUnwinds: Mechanic<LineState> = {
-  ...line,
-  hooks: {
-    ...line.hooks,
-    turnStart: (es, s) => {
-      const half = s.half;
-      lineTurnStart(es, s);
-      s.half = half;
-    },
-  },
-};
-
-/** A line whose ride raises Ridden but puts no closing in on the foes. */
-const noClosing: Mechanic<LineState> = {
-  ...line,
-  hooks: {
-    ...line.hooks,
-    turnEnd: (es, s, end: TurnEnd) => {
-      line.hooks.turnEnd!(es, s, end);
-      for (const e of es.enc.enemies) {
-        const now = (e.statuses as Record<string, number>)[STATUS.closing] ?? 0;
-        if (now > 0) changeStacks(es, { unit: "enemy", uid: e.uid }, STATUS.closing, -now);
-      }
-    },
-  },
-};
-
-/** A line whose turn start frees a grab by last turn's landings, as foes.ts did before the landing freed it itself. */
-const staleLandings: Mechanic<LineState> = {
-  ...line,
-  hooks: {
-    ...line.hooks,
-    turnStart: (es, s) => {
-      if (s.grabbedBy !== null && s.landedOn.includes(s.grabbedBy)) s.grabbedBy = null;
-      lineTurnStart(es, s);
-    },
-  },
-};
-
-// ---- the tests ---------------------------------------------------------------------------------------------------------
-
-describe("riding, the bail and Hold", () => {
-  it("promise 7: a riding line keeps its tricks and its spin unwinds a half turn each time it comes through (Air keeps it)", () => riddenUnwinds(GAME));
-  it("promise 8: while the line rides every hit is 2 more for each turn it has ridden, and the intent shows that number", () => closingIn(GAME));
-  it("promise 9: a hit bigger than her Block left bails a riding line and lands as any hit; a landed line is never at risk", () => bailLosesTheLine(GAME));
-  it("promise 10: a grab gives the line Hold, a hit that would bail spends one instead, and Hold ends with the line", () => holdKeepsTheLine(GAME));
-  it("promise 21: no status lasts a number of turns and no rule reads the turn's number", () => nothingCountsDown(GAME));
-  it("promise 30: Ridden is the only thing the line raises a hit by, and a landing takes it off", () => riddenOnly(GAME));
-  it("Marble Bearings: the first bail of a fight does not happen, the second does", () => marbleSavesOne(GAME));
-  it("Wire Pads: a bail keeps a third of the line", () => wirePadsKeepsAThird(GAME));
-  it("a grab put on her in their turn holds her next turn, though she landed on the grabber the turn before", () => grabHolds(GAME));
-  it("a loot hit takes the coin of what passes her Block after the line's step", () => lootAfterTheStep(GAME));
-  it("a bail on a hit flagged example costs more health; the same hit held does not", () => exampleCostsMore(GAME));
-  it("a hit flagged cue bails a riding line through any Block, and a Hold saves it", () => cueBailsThroughBlock(GAME));
+  it("break: a ride that loses the line, caught by promise 6", () => {
+    const loses = withTurnStart((_es, s) => {
+      if (s.wipedOut) Object.assign(s, { cards: [], trickPoints: 0, plainPoints: 0 });
+    });
+    failsAsExample(() => promise6(loses));
+  });
 });
 
-describe("the breaks", () => {
-  it("break: a bail on a landed line, caught by promise 9", () => expect(() => bailLosesTheLine(planted(bailsALandedLine))).toThrow(/expected /));
-  it("break: Hold kept past the line's end, caught by promise 10", () => expect(() => holdKeepsTheLine(planted(keepsHold))).toThrow(/expected /));
-  it("break: a ride that does not unwind, caught by promise 7", () => expect(() => riddenUnwinds(planted(neverUnwinds))).toThrow(/expected /));
-  it("break: closing in missing from the intent, caught by promise 8", () => expect(() => closingIn(planted(noClosing))).toThrow(/expected /));
-  it("break: a turn start that frees a grab by last turn's landing, caught by the grab example", () => expect(() => grabHolds(planted(staleLandings))).toThrow(/expected /));
+// ---- promise 7 -----------------------------------------------------------------------------------------------------------
+
+/** Promise 7: they close in 2, 4, 8, 16 for each turn since her last landing; a landing sets it back; an empty turn counts; a wipe-out does not reset it. */
+function promise7(game: Game): void {
+  const t = lineTuning(game);
+  const want = (n: number) => Array.from({ length: n }, (_, i) => t.closing.first * t.closing.times ** i);
+  // Four rides with Grip enough, at a wall that never hits: each turn's hit is the closing-in hit alone.
+  const fresh = plant(game, fightOf(game, FX.wall, STARTER), { points: 6, grip: 9 });
+  const four = rides(game, fresh, 4);
+  expect(four.hits, "2, 4, 8, 16").toEqual(want(4));
+  expect(hpOf(fresh) - hpOf(four.state), "each hit lands on her").toBe(want(4).reduce((a, b) => a + b, 0));
+  // A landing sets it back.
+  const [foe] = foesOn(game, four.state) as [number];
+  const landed = endTurn(game, four.state, `land:${foe}`).state;
+  expect(rides(game, landed, 2, { points: 6 }).hits, "a landing sets it back").toEqual(want(2));
+  // An empty turn counts (LN652): nothing in the line, and they close in all the same.
+  expect(rides(game, fightOf(game, FX.wall, STARTER), 3).hits, "an empty turn counts").toEqual(want(3));
+  // A wipe-out does not reset it: no Grip, and the count goes on.
+  const wipes = rides(game, plant(game, fightOf(game, FX.wall, STARTER), { points: 6, grip: 0 }), 3);
+  expect(wipes.hits, "a wipe-out does not reset it").toEqual(want(3));
+}
+
+describe("they close in", () => {
+  it("promise 7: every turn she ends without landing, an empty turn included, they close in: 2, then 4, 8, 16; only a landing sets it back", () => {
+    promise7(G);
+  });
+
+  it("break: a closing-in count that a wipe-out resets, caught by promise 7", () => {
+    const resets = withTurnStart((_es, s) => {
+      if (s.wipedOut) s.closing = 0;
+    });
+    failsAsExample(() => promise7(resets));
+  });
+});
+
+// ---- promise 8 -----------------------------------------------------------------------------------------------------------
+
+/** Promise 8: a ridden turn that takes health spends 1 Grip, one for the whole turn; with none she wipes out, 4 more and one energy less, and keeps the line; a turn her Block covers spends nothing. */
+function promise8(game: Game): void {
+  const t = lineTuning(game);
+  const energy = game.content.economy.energy;
+  // Two foes hit, 7 and 3, and they close in for 2: one Grip covers the whole turn.
+  const s0 = plant(game, fightOf(game, FX.pair, STARTER), { points: 6, grip: 2 });
+  const one = endTurn(game, s0, "ride").state;
+  expect(lineIn(game, one).grip, "one Grip for the whole turn").toBe(1);
+  expect(hpOf(s0) - hpOf(one), "no wipe-out").toBe(2 + 7 + 3);
+  expect(energyOf(game, one)).toBe(energy);
+  const two = endTurn(game, one, "ride").state;
+  expect(lineIn(game, two).grip).toBe(0);
+  // No Grip: she wipes out, 4 more, one energy less this turn, and the line is kept.
+  const three = endTurn(game, two, "ride").state;
+  expect(hpOf(two) - hpOf(three), "the wipe-out's 4 more").toBe(8 + 7 + 3 + t.wipeOut.hp);
+  expect(energyOf(game, three), "one energy less").toBe(energy - t.wipeOut.energy);
+  expect(lineIn(game, three).trickPoints, "the line is kept").toBe(6);
+  // Block that covers their whole turn: no health taken, no Grip spent.
+  const covered = plant(game, fightOf(game, FX.pair, STARTER), { points: 6, grip: 1, block: 2 + 7 + 3 });
+  const kept = endTurn(game, covered, "ride").state;
+  expect([lineIn(game, kept).grip, hpOf(covered) - hpOf(kept)], "Block covered the turn").toEqual([1, 0]);
+  // Every ride on the line is counted, under cover or not (Long Way Round, Trench Wheels).
+  expect([lineIn(game, one).ridden, lineIn(game, kept).ridden, lineIn(game, three).ridden]).toEqual([1, 1, 3]);
+}
+
+describe("Grip and the wipe-out", () => {
+  it("promise 8: while a line rides, a turn of theirs that takes her health spends 1 Grip, one for the whole turn; with no Grip she wipes out: 4 more health and one energy less next turn, and the line is kept", () => {
+    promise8(G);
+  });
+
+  it("break: a Grip spent for each hit, caught by promise 8", () => {
+    const m = {
+      ...(line as unknown as Mechanic),
+      afterHit: (es: EncSim, s: LineState, h: IncomingHit) => {
+        lineAfterHit(es, s, h);
+        if (s.rode) s.grip = Math.max(0, s.grip - 1);
+      },
+    } as unknown as Mechanic;
+    failsAsExample(() => promise8(gameOf(withLine(m))));
+  });
+
+  it("Death Grip's first wipe-out of the fight costs nothing", () => {
+    const energy = G.content.economy.energy;
+    const s0 = plant(G, fightOf(G, FX.wall, STARTER), { points: 6, grip: 0, line: (l) => void (l.deathGrip = { armed: true, spent: false }) });
+    const one = endTurn(G, s0, "ride").state;
+    expect([hpOf(s0) - hpOf(one), energyOf(G, one), lineIn(G, one).deathGrip.spent]).toEqual([2, energy, true]);
+    const two = endTurn(G, one, "ride").state;
+    expect(hpOf(one) - hpOf(two)).toBe(4 + lineTuning(G).wipeOut.hp);
+  });
+});
+
+// ---- promise 10, and the spots' bonuses of promise 29 the ride reads ------------------------------------------------------
+
+/** The bar after one ride from this bar, at a fight, with Grip enough. */
+function afterRide(game: Game, fight: string, bar: Partial<Bar>): Bar {
+  const s = endTurn(game, plant(game, fightOf(game, fight, STARTER), { points: 6, bar, grip: 9 }), "ride").state;
+  return { ...lineIn(game, s).bar };
+}
+
+describe("decay", () => {
+  it("promise 10: after a turn she rides, the bar loses one symbol of each kind it holds, less what her flips save; points never decay", () => {
+    expect(afterRide(G, FX.wall, { spin: 2, grind: 1, hands: 1 })).toEqual({ ...emptyBar(), spin: 1 });
+    // A flip spent saves a symbol (spin first).
+    expect(afterRide(G, FX.wall, { spin: 2, grind: 1, flip: 1 })).toEqual({ ...emptyBar(), spin: 2 });
+    const s = endTurn(G, plant(G, fightOf(G, FX.wall, STARTER), { points: 9, bar: { spin: 1 }, grip: 9 }), "ride").state;
+    expect(lineIn(G, s).trickPoints).toBe(9);
+    // A turn she lands has no decay: the line is empty after it.
+    const [foe] = foesOn(G, s) as [number];
+    expect(lineIn(G, endTurn(G, s, `land:${foe}`).state).bar).toEqual(emptyBar());
+  });
+
+  it("promise 29: at a flip spot each flip saves one more; at a Hands spot each Grip she holds takes 1 off the closing-in hit, while the spot's bonus stands", () => {
+    expect(afterRide(G, FX.ramp, { spin: 1, grind: 1, flip: 1 })).toEqual({ ...emptyBar(), spin: 1, grind: 1 });
+    expect(afterRide(G, FX.wall, { spin: 1, grind: 1, flip: 1 })).toEqual({ ...emptyBar(), spin: 1 });
+    const t = lineTuning(G);
+    const at = (fight: string, grip: number, bonus = true) =>
+      closingIn(endTurn(G, plant(G, fightOf(G, fight, STARTER), { points: 6, grip, line: (l) => void (l.spot.bonus = bonus) }), "ride").events)[0];
+    expect(at(FX.hands, 1)).toBe(t.closing.first - t.spot.handsOff);
+    expect(at(FX.hands, 2)).toBe(0);
+    expect(at(FX.hands, 2, false), "the Teeming ate the bonus").toBe(t.closing.first);
+    expect(at(FX.wall, 2), "no Hands spot").toBe(t.closing.first);
+  });
+});
+
+// ---- the rules of the ride: promise 48 -------------------------------------------------------------------------------------
+
+describe("each arm's ride", () => {
+  it("promise 48: a flip is spent in place of the symbol it saves and goes no other way; Block stops the closing-in hit; Grip lasts the whole fight", () => {
+    expect(afterRide(G, FX.wall, { flip: 2 }), "flips go no other way").toEqual({ ...emptyBar(), flip: 2 });
+    expect(afterRide(G, FX.wall, { spin: 1, flip: 2 }), "one flip spent for the spin").toEqual({ ...emptyBar(), spin: 1, flip: 1 });
+    const s0 = plant(G, fightOf(G, FX.wall, STARTER), { points: 6, grip: 3, block: 10 });
+    const s1 = endTurn(G, s0, "ride").state;
+    expect(hpOf(s0) - hpOf(s1), "Block stopped the closing-in hit").toBe(0);
+    expect(lineIn(G, s1).grip, "no health taken, no Grip spent").toBe(3);
+    const [foe] = foesOn(G, s1) as [number];
+    const landed = endTurn(G, plant(G, s1, { points: 6 }), `land:${foe}`).state;
+    expect(lineIn(G, landed).grip, "Grip lasts through a landing").toBe(3);
+  });
+
 });

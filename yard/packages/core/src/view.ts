@@ -10,6 +10,7 @@ import { CLASSIC_STATUSES, noStatuses } from "./statuses.ts";
 import type { EventBlock, GameEvent, LogEntry, TrackBeat, TrackStep, Zone } from "./events.ts";
 import type { StepDef } from "./content.ts";
 import type { Sym } from "./symbols.ts";
+import { deckCards } from "./engine/lookup.ts";
 import type { CaseProgress, GameState } from "./state.ts";
 
 export type View = {
@@ -39,6 +40,8 @@ export type View = {
     readonly held: { readonly symbols: readonly Sym[]; readonly wilds: number };
     /** The enemies a module caged this fight (ask T3-caged), in the order caged; absent while none is. */
     readonly caged?: readonly EnemyUid[];
+    /** Those lying beaten who will get up, and the turn each stands on (engine/down.ts); absent while none is. */
+    readonly down?: readonly { readonly uid: EnemyUid; readonly up: number }[];
   } | null;
 };
 
@@ -49,7 +52,7 @@ export function stepSize(def: StepDef): number | null {
 }
 
 export function trackBeats(progress: CaseProgress): TrackBeat[] {
-  return progress.beats.map((b) => ({ steps: b.steps.map((s): TrackStep => ({ key: s.key, placed: s.placed, size: stepSize(s.def), filled: s.filled })) }));
+  return progress.beats.map((b) => ({ steps: b.steps.map((s): TrackStep => ({ key: s.key, placed: s.placed, size: stepSize(s.def), filled: s.filled, ...(s.lost === true ? { lost: true as const } : {}), ...(s.over === true ? { over: true as const } : {}) })) }));
 }
 
 export function meterView(progress: CaseProgress): number | null {
@@ -58,7 +61,7 @@ export function meterView(progress: CaseProgress): number | null {
 
 export function projectView(state: GameState): View {
   const run = state.run;
-  const deck = Object.values(run.deck).map((c) => c.uid);
+  const deck = deckCards(run).map((c) => c.uid);
   if (state.screen.screen !== "encounter") return { hp: run.hp, gold: run.gold, deck, encounter: null };
   const enc = state.screen.enc;
   const p = enc.piles;
@@ -83,6 +86,7 @@ export function projectView(state: GameState): View {
       meter: meterView(enc.progress),
       augie: enc.stage.augie,
       held: { symbols: [...enc.progress.held.symbols], wilds: enc.progress.held.wilds },
+      ...(enc.down === undefined || enc.down.length === 0 ? {} : { down: enc.down.map((d) => ({ uid: d.enemy.uid, up: d.up })) }),
       ...((caged) => (caged.length === 0 ? {} : { caged }))(enc.defeated.flatMap((d) => (d.caged === undefined ? [] : [d.caged]))),
     },
   };
@@ -92,7 +96,7 @@ export function projectView(state: GameState): View {
 // The fold works on a mutable copy.
 
 type MEnemy = { uid: EnemyUid; hp: number; block: number; statuses: Statuses };
-type MStep = { key: StepKey; placed: number; size: number | null; filled: boolean };
+type MStep = { key: StepKey; placed: number; size: number | null; filled: boolean; lost?: true; over?: true };
 type MEnc = {
   turn: number;
   energy: number;
@@ -111,6 +115,7 @@ type MEnc = {
   augie: StepKey;
   held: { symbols: Sym[]; wilds: number };
   caged?: EnemyUid[];
+  down?: { uid: EnemyUid; up: number }[];
 };
 type MView = { hp: number; gold: number; deck: CardUid[]; encounter: MEnc | null };
 
@@ -141,6 +146,7 @@ function thaw(v: View): MView {
             augie: e.augie,
             held: { symbols: [...e.held.symbols], wilds: e.held.wilds },
             ...(e.caged === undefined ? {} : { caged: [...e.caged] }),
+            ...(e.down === undefined ? {} : { down: e.down.map((d) => ({ ...d })) }),
           },
   };
 }
@@ -178,6 +184,13 @@ function insertSorted(list: CardUid[], uid: CardUid): void {
   let i = 0;
   while (i < list.length && list[i]! < uid) i++;
   list.splice(i, 0, uid);
+}
+
+/** Off the floor: he stands, or he is gone. */
+function liftDown(enc: MEnc, uid: EnemyUid): void {
+  const left = enc.down?.filter((d) => d.uid !== uid) ?? [];
+  if (left.length > 0) enc.down = left;
+  else delete enc.down;
 }
 
 function stepOf(enc: MEnc, key: StepKey): MStep | undefined {
@@ -254,12 +267,36 @@ function apply(v: MView, ev: GameEvent, table: StatusTable): void {
       return;
     case "arrived":
       // Rule 54: the right end of the row.
-      if (enc !== null) enc.enemies.push({ uid: ev.enemy, hp: ev.hp, block: 0, statuses: noStatuses(table) });
+      if (enc !== null) {
+        enc.enemies.splice(ev.at ?? enc.enemies.length, 0, { uid: ev.enemy, hp: ev.hp, block: 0, statuses: noStatuses(table) });
+        if (ev.was !== undefined) {
+          const caged = (enc.caged ?? []).filter((uid) => uid !== ev.was);
+          if (caged.length === 0) delete enc.caged;
+          else enc.caged = caged;
+        }
+      }
       return;
     case "defeated":
       if (enc !== null) {
         enc.enemies = enc.enemies.filter((e) => e.uid !== ev.enemy);
         if (ev.caged === true) (enc.caged ??= []).push(ev.enemy);
+        if (ev.up !== undefined) (enc.down ??= []).push({ uid: ev.enemy, up: ev.up });
+        else liftDown(enc, ev.enemy);
+      }
+      return;
+    case "keptOut":
+      return;
+    case "stoodUp":
+      if (enc !== null) {
+        liftDown(enc, ev.enemy);
+        const at = enc.enemies.findIndex((e) => e.uid > ev.enemy);
+        enc.enemies.splice(at === -1 ? enc.enemies.length : at, 0, { uid: ev.enemy, hp: ev.hp, block: 0, statuses: noStatuses(table) });
+      }
+      return;
+    case "moved":
+      if (enc !== null) {
+        const from = enc.enemies.findIndex((e) => e.uid === ev.enemy);
+        if (from !== -1) enc.enemies.splice(ev.at, 0, ...enc.enemies.splice(from, 1));
       }
       return;
     case "placed":
@@ -272,6 +309,11 @@ function apply(v: MView, ev: GameEvent, table: StatusTable): void {
       if (enc !== null && !ev.optional) {
         const s = stepOf(enc, ev.step);
         if (s !== undefined) s.filled = true;
+        if (s !== undefined && ev.lost === true) s.lost = true;
+        for (const key of ev.over ?? []) {
+          const other = stepOf(enc, key);
+          if (other !== undefined) other.filled = other.over = true;
+        }
       }
       return;
     case "rewritten":
@@ -310,7 +352,12 @@ function apply(v: MView, ev: GameEvent, table: StatusTable): void {
       if (enc !== null) enc.augie = ev.step;
       return;
     case "beatOpened":
-      if (enc !== null) enc.augie = ev.augie;
+      if (enc === null) return;
+      enc.augie = ev.augie;
+      for (const key of ev.over ?? []) {
+        const left = stepOf(enc, key);
+        if (left !== undefined) left.filled = left.over = true;
+      }
       return;
     case "held":
       if (enc !== null) enc.held = { symbols: [...ev.symbols], wilds: ev.wilds };
@@ -369,6 +416,17 @@ export function foldEvents(view: View, events: readonly EventBlock[], table: Sta
   flatten(events, flat);
   for (const entry of flat) if (!("block" in entry)) apply(v, entry, table);
   return v;
+}
+
+/**
+ * `foldEvents` for a view a player holds (engine/public-sample.ts `playerView`): its draw pile stays in uid order, since
+ * its order is hidden, wherever an event puts a card in it. Regression (2026-12-21): a card put on the bottom of the
+ * pile, or a spent pile shuffled under the cards left in it, was folded in at its true place, so the page's view of the
+ * pile parted from the engine's until the next step.
+ */
+export function foldPlayerEvents(view: View, events: readonly EventBlock[], table: StatusTable = CLASSIC_STATUSES): View {
+  const v = foldEvents(view, events, table);
+  return v.encounter === null ? v : { ...v, encounter: { ...v.encounter, unseen: [...v.encounter.unseen].sort((a, b) => a - b) } };
 }
 
 /**

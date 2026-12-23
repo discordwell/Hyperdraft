@@ -42,6 +42,8 @@ export type Line = {
   readonly when?: string;
   readonly hint?: Hint;
   readonly dates?: readonly Dated[];
+  /** The run flag it is said with, or, with "!" before it, without: a scene that turns on what the run has done holds both. */
+  readonly only?: string;
 };
 
 /** What an optional step pays at once when it fills (default 10). A flag it sets is not a pay. */
@@ -95,6 +97,8 @@ export type Scene = {
   readonly close?: Line;
   readonly lines?: readonly Line[];
   readonly optional?: Optional;
+  /** What is said once a choice of its stop is taken, by the choice; and by "again", in place of its way in, where the run has passed it before. */
+  readonly answers?: Readonly<Record<string, readonly Line[]>>;
   /** Whether there is anyone to fight (default 8: no forced fight after a boss). */
   readonly fight?: boolean;
 };

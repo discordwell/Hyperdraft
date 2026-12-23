@@ -1,0 +1,622 @@
+// The act's chart between fights, this game's own (chart.tsx draws the page round it): the land, the line running left
+// over it as real track, a picture standing on it for each stop, her engine at the stop she is at, and whoever waits at
+// the end of the line. Drawn from the game's own observation of the map (core run/map.ts `MapView`).
+//
+// - A stop she can go to now stands lit on its lit way and is the page's action (a `travel`); a stop a way still leads to
+//   can be marked on the way she plans, which is pencilled from her to it; a stop taken stands dark on the dark track
+//   behind her; one no way leads to is part of the land, its rails lifted.
+// - Resting on a stop says its words. On one ahead it lights every way that still leads there; on one she can go to now it
+//   lights every way on from there, and all that going there would close stands closed. The arrow keys follow the chart:
+//   left goes on.
+// - She runs to the stop pressed in 900 ms (beats.tsx holds the page that long), drawn off the replay's own clock; the
+//   move is made at the press, so a second press makes none.
+//
+// Where each thing stands is layout.ts and press.ts; the land is land.tsx, the pictures pictures.tsx, the strokes draw.tsx.
+
+import type { MouseEvent, ReactNode } from "react";
+import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import type { ActionKey } from "../../../../packages/shell/src/game.ts";
+import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { pageTakenBy } from "../../../../packages/shell/src/app/keys.ts";
+import type { MapFacts } from "../../../../packages/shell/src/page.ts";
+import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
+import type { PressAt } from "../../../../packages/shell/src/ui/again.ts";
+import { isAgain } from "../../../../packages/shell/src/ui/again.ts";
+import { ActionButton, UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
+import { at as placed } from "../../../../packages/shell/src/ui/place.ts";
+import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { TIP_SPARE, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import type { Trouble } from "../../mechanics/types.ts";
+import { INK } from "../skin.tsx";
+import { useTaught } from "../taught.tsx";
+import { Line, Pencil, Ring, Track, mix, n1 } from "./draw.tsx";
+import { landInks } from "./skin.ts";
+import type { Laid, Place, Pt, StopState, Stood, Turn, Way, Ways } from "./layout.ts";
+import { RUN, YARD, alongWay, chartKey, clamp, hash, joined, keyTo, layOut, onFrom, ownWays, plotted, ranMs, settled, standing, takenOf, waysAhead, waysTo, wentTo } from "./layout.ts";
+import { Land } from "./land.tsx";
+import { Engine, StopPicture } from "./pictures.tsx";
+import { askedBox, boardBox, plateOf, pressBox, slipOf, titleOf } from "./press.ts";
+
+/** What a stop says (chart.tsx `stopSaid`): its tooltip, what a screen reader calls it, and a name of its own drawn under it. */
+export type StopSaid = { readonly tip: TipWords; readonly label: string; readonly page?: string | null; readonly name?: string };
+
+export type SheetProps = {
+  readonly act: number;
+  /** The act's name, over the land. */
+  readonly name: string;
+  readonly map: MapFacts;
+  /** The stops she can go to, each by the legal action that takes her. */
+  readonly open: Readonly<Record<string, ActionKey>>;
+  readonly w: number;
+  readonly h: number;
+  readonly phone: boolean;
+  /** Who waits at the end of the line: the picture's key and the name. */
+  readonly boss: { readonly art: string; readonly name: string };
+  readonly foesOf: (id: string) => Trouble | null;
+  /** `marked`: it is on the way she plans. `leaves`: how many stops of that way going there would close. `taught`: she has marked a stop before. */
+  readonly said: (id: string, state: StopState, plan: { readonly marked: boolean; readonly leaves: number; readonly taught: boolean }) => StopSaid;
+  /** The stop she runs to while the step that takes her there plays; null at rest. */
+  readonly runTo: string | null;
+  /** What the stop she stands at offers, on a board beside her, and the board's size. */
+  readonly board: { readonly node: ReactNode; readonly w: number; readonly h: number } | null;
+  /** What she owes, at the sheet's foot under whoever waits, where no stop can be. */
+  readonly foot: ReactNode;
+};
+
+/** How wide whoever waits is drawn in his room, and how tall for his width, by act: each is painted to his own measure. */
+const FIT: Readonly<Record<number, { readonly wide: number; readonly tall: number }>> = { 1: { wide: 1, tall: 0.585 }, 2: { wide: 0.94, tall: 0.77 }, 3: { wide: 1.02, tall: 0.576 } };
+
+const CSS = `
+.lt-lamp { animation: lt-lamp 1.8s ease-in-out infinite; }
+@keyframes lt-lamp { 0%, 100% { opacity: 0; } 50% { opacity: .55; } }
+.lt-pic { transition: transform .14s ease-out; transform-box: fill-box; transform-origin: 50% 100%; }
+.lt-up .lt-pic { transform: scale(1.12); }
+@media (prefers-reduced-motion: reduce) { .lt-lamp { animation: none; opacity: .4; } }
+html[data-frozen] .lt-lamp { animation: none; opacity: .4; }
+`;
+
+export function Sheet(props: SheetProps) {
+  const { act, map, w, h, phone, runTo } = props;
+  const own = steadyWays(map, act);
+  const key = chartKey(map, act, own);
+  // The key says all that the layout reads of the map.
+  const laid = useMemo(() => layOut(map, act, { w, h }, phone, own), [key, w, h, phone]);
+  const stood = useMemo(() => standing(map, laid), [map, laid]);
+  const marks = useSyncExternalStore(planned.watch, () => planned.of(key), () => planned.of(key));
+  const lessons = useTaught();
+  const taught = lessons.told.includes("mark");
+  const [over, setOver] = useState<string | null>(null);
+  /** The stop a finger marked last. */
+  const [asked, ask] = useState<string | null>(null);
+  const ms = useRun(runTo !== null);
+  const box = useRef<HTMLDivElement>(null);
+  useArrows(box, map, laid, stood, runTo === null);
+
+  const land = landInks(act);
+  const { u, at, rim } = laid;
+  const live = (id: string): boolean => stood.of[id] === "ahead" || stood.of[id] === "open";
+  const marked = joined(stood, marks.filter(live));
+  const taken = takenOf(map).length;
+  const rested = over !== null && runTo === null ? stood.of[over] : undefined;
+  // Rested on, a stop she can go to shows the chart as going there would leave it. Regression (a player's look,
+  // 2026-12-23): nothing showed what a lit stop led to; she pressed one, and ten more stops closed with it.
+  const seen = useMemo(() => (rested === "open" ? wentTo(stood, over!) : stood), [stood, rested, over]);
+  const traced = rested === "ahead" ? waysTo(stood, over!) : rested === "open" ? waysAhead(seen) : [];
+  // The stops she did not go to go out as she starts.
+  const out = (id: string): number => (runTo !== null && id !== runTo && stood.of[id] === "open" ? 1 - 0.75 * clamp(ms / 160, 0, 1) : 1);
+  const laidWays = useMemo(() => [...seen.ways].sort((a, b) => ORDER[a.state] - ORDER[b.state]), [seen]);
+  const layer = (part: "bed" | "ties" | "rails") => (
+    <g>
+      {laidWays.map((x) => (
+        <g key={`${x.a}>${x.b}`} opacity={x.state === "open" ? out(x.b) : rested === "ahead" && x.state === "ahead" && part !== "bed" ? 0.4 : 1}>
+          <Track pts={x.pts} state={x.state} u={u} land={land} layer={part} {...(part === "ties" && x.b !== "" && x.a !== YARD ? { path: `${x.a}>${x.b}` } : {})} />
+        </g>
+      ))}
+    </g>
+  );
+  const stops = [...map.stops].filter((s) => s.id !== laid.end).sort((a, b) => at[a.id]!.y - at[b.id]!.y);
+  const drawn = stops.map((s) => s.id);
+  const [still, dark] = [drawn.filter((id) => stood.of[id] !== "shut" && stood.of[id] !== "taken"), drawn.filter((id) => stood.of[id] === "shut" || stood.of[id] === "taken")];
+  const ground = (y: number): string => land.ground[clamp(Math.floor(((y - h * 0.115) / (h * 0.885)) * 5), 0, 4)]!;
+  const her = runTo === null ? restsAt(laid, stood.here) : null;
+  const plate = plateOf(laid, props.boss.name);
+  const title = titleOf(laid);
+  const markOrNot = (id: string, finger: boolean): void => {
+    if (!marked.includes(id)) lessons.tell("mark");
+    ask(finger ? id : null);
+    planned.set(key, marked.includes(id) ? marked.filter((x) => x !== id) : joined(stood, [...marked, id]));
+  };
+  const saidOf = (id: string): StopSaid => {
+    const state = stood.of[id]!;
+    return props.said(id, state, { marked: marked.includes(id), leaves: state === "open" && marked.length > 0 ? marked.filter((x) => !onFrom(stood, id).has(x)).length : 0, taught });
+  };
+  const press = (s: MapFacts["stops"][number]): ReactNode => {
+    const state = stood.of[s.id]!;
+    return (
+      <Stop
+        key={s.id}
+        id={s.id}
+        kind={s.kind}
+        been={s.been}
+        state={state}
+        box={pressBox(laid, s.id, state === "open", props.boss.name)}
+        round={s.id !== laid.end}
+        said={saidOf(s.id)}
+        action={runTo === null && state === "open" ? props.open[s.id] : undefined}
+        marked={marked.includes(s.id)}
+        mark={runTo === null ? markOrNot : null}
+        over={setOver}
+      />
+    );
+  };
+
+  return (
+    <div ref={box} data-region="map" style={{ position: "absolute", inset: 0, overflow: "hidden", borderRadius: "inherit", isolation: "isolate" }}>
+      <style>{CSS}</style>
+      <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" style={LAYER}>
+        <Land laid={laid} act={act} own={own} seed={hash(key)} />
+        {layer("bed")}
+        {layer("ties")}
+        {layer("rails")}
+        {traced.length > 0 && <Traced ways={traced} u={u} land={land} />}
+        {runTo !== null && ms > 0 && <RoadBehind laid={laid} stood={stood} to={runTo} ms={ms} land={land} />}
+        <Plan map={map} laid={laid} stood={seen} marks={marked.filter((id) => seen.of[id] !== "shut")} />
+        {stops.map((s) => {
+          const state = stood.of[s.id]!;
+          if (state === "here") return null;
+          const p = at[s.id]!;
+          return (
+            <g key={s.id} transform={`translate(${n1(p.x)} ${n1(p.y)})`} className={over === s.id && runTo === null ? "lt-up" : undefined} opacity={s.id === runTo ? 1 - clamp((ms - 560) / 200, 0, 1) : out(s.id)}>
+              <StopPicture kind={s.kind} foes={props.foesOf(s.id)} state={seen.of[s.id] === "shut" ? "shut" : state} u={u} land={land} ground={ground(p.y)} />
+              {runTo === null && marked.includes(s.id) && <Ring u={u} seed={hash(s.id)} {...(state === "open" ? { wide: 1.16, tall: 1.2 } : {})} />}
+              {(s.left !== undefined || s.waits !== undefined) && <Pennant u={u} stop={s.id} left={s.left?.says} waits={s.waits} />}
+            </g>
+          );
+        })}
+      </svg>
+      <Waiting laid={laid} act={act} taken={taken} open={stood.of[laid.end] === "open"} marked={runTo === null && marked.includes(laid.end)} boss={props.boss} mark={land.mark} />
+      <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" style={LAYER}>
+        {her !== null ? (
+          <g transform={`translate(${n1(her.x)} ${n1(her.y)})`} data-engine="">
+            <Engine u={u * 1.05} />
+          </g>
+        ) : (
+          <Running laid={laid} stood={stood} to={runTo!} ms={ms} />
+        )}
+        <text {...{ [TIP_SPARE]: "stop" }} className="display" textAnchor="end" x={n1(title.x)} y={n1(title.y)} fontSize={n1(title.px)} style={{ fontWeight: 700, letterSpacing: ".06em" }} fill={INK.bone} stroke={land.sky[0]} strokeWidth={phone ? 3 : 6} paintOrder="stroke" strokeLinejoin="round">
+          {props.name}
+        </text>
+        {!phone && <Margin laid={laid} taken={taken} />}
+      </svg>
+      {/* The stops she can go to come first to the Tab key, and lie over all else: on a short phone the board may stand on the edge of one, and a press on it is always its own. */}
+      {map.stops.filter((s) => stood.of[s.id] === "open").map(press)}
+      {map.stops.filter((s) => stood.of[s.id] !== "open").map(press)}
+      {stops.map((s) => {
+        const { name } = saidOf(s.id);
+        return name === undefined ? null : <NameOf key={s.id} id={s.id} name={name} laid={laid} stops={still} gone={dark} />;
+      })}
+      {asked !== null && runTo === null && marked.includes(asked) && <Asked laid={laid} title={saidOf(asked).tip.title} />}
+      <div style={{ position: "absolute", left: rim + (phone ? 4 : 8), bottom: rim + (phone ? 4 : 6), width: laid.bossW + (phone ? 20 : 34), maxHeight: h - rim - 12 - plate.y - plate.h, display: "flex", flexDirection: "column", justifyContent: "flex-end", gap: 6 }}>{props.foot}</div>
+      {props.board !== null && her !== null && <Board laid={laid} her={her} next={stood.here === null ? (map.next ?? []) : map.paths.filter(([a]) => a === stood.here).map(([, b]) => b)} ahead={drawn.filter((id) => stood.of[id] === "ahead")} size={props.board}>{props.board.node}</Board>}
+    </div>
+  );
+}
+
+const LAYER = { position: "absolute", left: 0, top: 0, display: "block", pointerEvents: "none" } as const;
+/** What lies over what where ways meet: the lit ones on top. */
+const ORDER: Readonly<Record<Way["state"], number>> = { shut: 0, ahead: 1, taken: 2, open: 3 };
+
+// ---- what lies on the track --------------------------------------------------------------------------------------
+
+/** Every way that still leads to the stop pointed at, its road filled white from her to it. */
+function Traced(props: { readonly ways: readonly Way[]; readonly u: number; readonly land: ReturnType<typeof landInks> }) {
+  const { ways, u, land } = props;
+  return (
+    <g data-traced="">
+      {ways.map((w) => (
+        <Line key={`${w.a}>${w.b}`} pts={w.pts} ink={INK.plum} w={19 * u} />
+      ))}
+      {ways.map((w) => (
+        <Line key={`${w.a}>${w.b}`} pts={w.pts} ink={w.state === "open" ? INK.lemon : INK.white} w={15 * u} />
+      ))}
+      {ways.map((w) => (
+        <g key={`${w.a}>${w.b}`}>
+          <Track pts={w.pts} state="traced" u={u} land={land} layer="ties" />
+          <Track pts={w.pts} state="traced" u={u} land={land} layer="rails" />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+/** The way she plans, pencilled from the first stop on it to the last one marked: whole where it is settled, broken where she has yet to choose. */
+function Plan(props: { readonly map: MapFacts; readonly laid: Laid; readonly stood: Stood; readonly marks: readonly string[] }) {
+  const { map, laid, stood, marks } = props;
+  const on = plotted(map, laid, stood, marks);
+  const sure = settled(stood, on, marks);
+  const parts: { readonly guess: boolean; readonly pts: Pt[] }[] = [];
+  on.forEach((id, i) => {
+    const a = i === 0 ? (stood.here ?? YARD) : on[i - 1]!;
+    const w = stood.ways.find((x) => x.a === a && x.b === id);
+    // The way to a stop she can go to now is lit already.
+    if (w === undefined || w.state === "open") return;
+    const guess = !sure.has(`${a}>${id}`);
+    const last = parts.at(-1);
+    if (last?.guess === guess) last.pts.push(...w.pts);
+    else parts.push({ guess, pts: [...w.pts] });
+  });
+  return parts.length === 0 ? null : (
+    <g data-plan={on.join(" ")}>
+      {parts.map((p, i) => (
+        <g key={i} data-plan-part={p.guess ? "open" : "settled"}>
+          <Pencil pts={p.pts} u={laid.u} seed={hash(on.join())} guess={p.guess} />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+/** A pennant on a pole beside a stop that left something behind, or where it waits, with how many. */
+function Pennant(props: { readonly u: number; readonly stop: string; readonly left: string | undefined; readonly waits: { readonly n: number; readonly says: string } | undefined }) {
+  const { u, stop, waits } = props;
+  return (
+    <g transform={`translate(${n1(30 * u)} ${n1(-22 * u)}) scale(${n1(u * 10) / 10})`} data-stop-mark={waits === undefined ? "left" : "waits"} data-mark-of={stop} data-mark-n={waits?.n} role="img" aria-label={waits?.says ?? props.left}>
+      <path d="M0 24V-30" stroke={INK.plum} strokeWidth={7} strokeLinecap="round" />
+      <path d="M0 24V-30" stroke={INK.bone} strokeWidth={2.6} strokeLinecap="round" />
+      <path d="M0 -30H30L23 -19L30 -8H0Z" fill={INK.raspberry} stroke={INK.plum} strokeWidth={2.6} strokeLinejoin="round" />
+      {waits !== undefined && (
+        <text className="display" x={12} y={-12.5} textAnchor="middle" fontSize={17} style={{ fontWeight: 700 }} fill={INK.white}>
+          {waits.n}
+        </text>
+      )}
+    </g>
+  );
+}
+
+/** The sheet's paper margin, and in its foot the railway's scale: a part for each row, inked in as she passes. */
+const Margin = memo(function Margin(props: { readonly laid: Laid; readonly taken: number }) {
+  const { w: W, h: H, rim, rows } = props.laid;
+  const cut = [W - rim, ...rows.slice(1).map((x, i) => (x + rows[i]!) / 2), rim];
+  const y = H - rim * 0.81;
+  return (
+    <>
+      <path d={`M0 0H${W}V${H}H0ZM${n1(rim)} ${n1(rim)}V${n1(H - rim)}H${n1(W - rim)}V${n1(rim)}Z`} fill={INK.bone} fillRule="evenodd" />
+      <rect x={n1(rim)} y={n1(rim)} width={n1(W - 2 * rim)} height={n1(H - 2 * rim)} fill="none" stroke={INK.plum} strokeWidth={n1(rim * 0.25)} />
+      {cut.slice(1).map((x, i) => (
+        <rect key={x} x={n1(x)} y={n1(y)} width={n1(cut[i]! - x)} height={n1(rim * 0.62)} fill={i < props.taken ? INK.plum : i === props.taken ? INK.lemon : INK.bone} stroke={INK.plum} strokeWidth={1.5} />
+      ))}
+    </>
+  );
+});
+
+// ---- who waits at the end of the line ----------------------------------------------------------------------------
+
+/**
+ * Whoever waits at the end of the line, on its last rail, facing her as she comes. He is further off at the first stop
+ * than at the last but one; when he is the next stop he stands in the lamp and his name is the lit button.
+ */
+const Waiting = memo(function Waiting(props: { readonly laid: Laid; readonly act: number; readonly taken: number; readonly open: boolean; readonly marked: boolean; readonly boss: SheetProps["boss"]; readonly mark: string }) {
+  const { laid, open } = props;
+  const { u, w: W, h: H } = laid;
+  const p = laid.at[laid.end]!;
+  const fit = FIT[props.act] ?? FIT[1]!;
+  const w = laid.bossW * fit.wide * (0.82 + 0.18 * Math.min(1, props.taken / 10));
+  const h = w * fit.tall;
+  const plate = plateOf(laid, props.boss.name);
+  const title = titleOf(laid);
+  const edge = laid.rim + 4;
+  return (
+    <div data-waiting={props.boss.art} aria-hidden="true" style={{ pointerEvents: "none" }}>
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={LAYER}>
+        {open && (
+          <>
+            <ellipse cx={n1(p.x)} cy={n1(p.y - h * 0.44)} rx={n1(w * 0.56)} ry={n1(h * 0.62)} fill={INK.white} className="lt-lamp" />
+            <ellipse cx={n1(p.x)} cy={n1(p.y - h * 0.44)} rx={n1(w * 0.52)} ry={n1(h * 0.57)} fill={INK.lemon} stroke={INK.plum} strokeWidth={n1(3 * u)} />
+          </>
+        )}
+        <ellipse cx={n1(p.x)} cy={n1(p.y + 4 * u)} rx={n1(w * 0.52)} ry={n1(12 * u)} fill={props.mark} opacity={0.6} />
+      </svg>
+      {/* Every foe is painted looking left, the way her train runs; here he looks back along the line at her. */}
+      <span style={{ position: "absolute", left: p.x - w / 2, top: p.y + 6 * u - w * 0.85, width: w, height: w * 0.85, transform: "scaleX(-1)" }}>
+        <Art artKey={props.boss.art} w={w} h={w * 0.85} fit="contain" alt="" style={{ objectPosition: "50% 100%" }} />
+      </span>
+      {props.marked && (
+        <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={LAYER}>
+          <g transform={`translate(${n1(p.x)} ${n1(p.y - h * 0.44 + 29 * u)})`}>
+            <Ring u={u} seed={hash(laid.end)} wide={(w * 0.53) / (50 * u)} tall={(h * 0.58) / (47 * u)} />
+          </g>
+        </svg>
+      )}
+      <span style={{ position: "absolute", left: edge, minWidth: 2 * (p.x - edge), top: plate.y, display: "flex", justifyContent: "center" }}>
+        <span className="display" style={{ flex: "none", height: plate.h, padding: `0 ${n1(plate.px * 0.55)}px`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", fontSize: plate.px, lineHeight: 1.1, fontWeight: 700, letterSpacing: ".04em", whiteSpace: "nowrap", borderRadius: plate.px * 0.25, border: `${laid.phone ? 1.6 : 3}px solid ${INK.plum}`, background: open ? INK.lemon : INK.raspberry, color: open ? INK.plum : INK.white }}>
+          {plate.lines.map((x) => (
+            <span key={x}>{x}</span>
+          ))}
+        </span>
+      </span>
+    </div>
+  );
+});
+
+// ---- a stop's press ----------------------------------------------------------------------------------------------
+
+/** What a press lies in: nothing of its own is drawn, since the picture under it says what it is. */
+const CLEAR = { minWidth: 0, minHeight: 0, padding: 0, margin: 0, background: "none", border: "none", WebkitTapHighlightColor: "transparent", touchAction: "manipulation" } as const;
+
+function Stop(props: {
+  readonly id: string;
+  readonly kind: string;
+  readonly been: "taken" | "passed" | undefined;
+  readonly state: StopState;
+  readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+  readonly round: boolean;
+  readonly said: StopSaid;
+  readonly action: ActionKey | undefined;
+  readonly marked: boolean;
+  /** Marks a stop on the way planned or takes it off; null while she runs. */
+  readonly mark: ((id: string, finger: boolean) => void) | null;
+  readonly over: (id: string | null) => void;
+}) {
+  const { id, state, said, over } = props;
+  const pressed = props.action !== undefined || (state === "ahead" && props.mark !== null);
+  const tip = useTip(said.tip, { focusable: pressed, page: said.page ?? null });
+  const rests = {
+    ...tip,
+    onPointerEnter: (e: Parameters<typeof tip.onPointerEnter>[0]) => {
+      tip.onPointerEnter(e);
+      if (e.pointerType === "mouse") over(id);
+    },
+    onPointerLeave: (e: Parameters<typeof tip.onPointerLeave>[0]) => {
+      tip.onPointerLeave(e);
+      over(null);
+    },
+    // A finger held on a stop lights the ways to it for as long as it is held.
+    onPointerDown: (e: Parameters<typeof tip.onPointerDown>[0]) => {
+      tip.onPointerDown(e);
+      finger.current = e.pointerType !== "mouse";
+      if (finger.current) over(id);
+    },
+    onPointerCancel: (e: Parameters<typeof tip.onPointerCancel>[0]) => {
+      tip.onPointerCancel(e);
+      over(null);
+    },
+    onFocus: (e: Parameters<typeof tip.onFocus>[0]) => {
+      tip.onFocus(e);
+      if (e.currentTarget.matches(":focus-visible")) over(id);
+    },
+    onBlur: (e: Parameters<typeof tip.onBlur>[0]) => {
+      tip.onBlur(e);
+      over(null);
+    },
+  };
+  const last = useRef<PressAt | null>(null);
+  const finger = useRef(false);
+  const style = { ...placed(props.box), ...CLEAR, borderRadius: props.round ? "50%" : 12, ...(state === "open" ? { zIndex: 1 } : {}) } as const;
+  // A tooltip keeps off her and off every stop she can go to, and hides the least it can of those ahead: they are what
+  // its words are weighed against.
+  const attrs: Record<string, string> = { ...(state === "open" || state === "here" ? { "data-tip-clear": "" } : state === "ahead" ? { [TIP_SPARE]: "stop" } : {}), "data-stop": id, "data-stop-kind": props.kind, "data-stop-been": props.been ?? (state === "open" ? "next" : "ahead"), "data-stop-state": state, ...(state === "here" ? { "aria-current": "location" } : {}) };
+  if (props.action !== undefined)
+    return (
+      <ActionButton actionKey={props.action} tip={rests} label={said.label} control={`stop-${id}`} attrs={attrs} style={style}>
+        {null}
+      </ActionButton>
+    );
+  if (state === "ahead" && props.mark !== null) {
+    const mark = props.mark;
+    // The second of two quick presses is the first over again. Regression (a player's look, 2026-12-23): a double press
+    // marked a stop and took the mark off, and seemed to do nothing.
+    const once = (e: MouseEvent): void => {
+      const now = { x: e.clientX, y: e.clientY, at: e.timeStamp };
+      if (last.current !== null && isAgain(last.current, now)) return;
+      last.current = now;
+      mark(id, finger.current && e.detail > 0);
+    };
+    return (
+      <UiButton onClick={once} label={said.label} control={`plot-${id}`} tip={rests} attrs={{ ...attrs, "aria-pressed": String(props.marked) }} style={style}>
+        {null}
+      </UiButton>
+    );
+  }
+  return <div {...attrs} {...rests} role="img" aria-label={said.label} style={style} />;
+}
+
+/**
+ * What a stop is, in the sky over whoever waits, once a finger has marked it: a finger rests on nothing, and only a hold
+ * opens a stop's words. Regression (a player's look at a phone, 2026-12-23): a tap on a stop ahead ringed it, and nothing
+ * said what it was or that holding it would.
+ */
+function Asked(props: { readonly laid: Laid; readonly title: string }) {
+  const { px, ...box } = askedBox(props.laid, props.title.length);
+  return (
+    <div data-region="stop-asked" aria-hidden="true" style={{ position: "absolute", left: box.x, top: box.y, maxWidth: box.w, boxSizing: "border-box", padding: "3px 8px 4px", borderRadius: 6, border: `2px solid ${INK.plum}`, background: INK.bone, color: INK.plum, fontSize: px, lineHeight: 1.25, pointerEvents: "none" }}>
+      <b style={{ display: "block" }}>{props.title}</b>
+      Hold it to read more.
+    </div>
+  );
+}
+
+/** The name of a stop that has one of its own (an Unknown she has been told of), on a slip by it. */
+function NameOf(props: { readonly id: string; readonly name: string; readonly laid: Laid; readonly stops: readonly string[]; readonly gone: readonly string[] }) {
+  const { laid, id, name, stops, gone } = props;
+  const slip = useMemo(() => slipOf(laid, id, name, stops, gone), [laid, id, name, stops.join()]);
+  if (slip === null) return null;
+  const { px, lines, ...box } = slip;
+  return (
+    <span data-known={props.id} aria-hidden="true" style={{ ...placed(box), display: "flex", justifyContent: "center", alignItems: "center", pointerEvents: "none" }}>
+      <span className="display" style={{ padding: "0 6px", borderRadius: 4, border: `1.5px solid ${INK.plum}`, background: INK.bone, color: INK.plum, fontSize: px, lineHeight: 1.25, textAlign: "center", whiteSpace: "nowrap" }}>
+        {lines.map((x) => (
+          <span key={x} style={{ display: "block" }}>
+            {x}
+          </span>
+        ))}
+      </span>
+    </span>
+  );
+}
+
+// ---- the board beside her ----------------------------------------------------------------------------------------
+
+/** The station's board beside her engine: what the stop she stands at offers, or what the last step gave her. */
+function Board(props: { readonly laid: Laid; readonly her: Place; readonly next: readonly string[]; readonly ahead: readonly string[]; readonly size: { readonly w: number; readonly h: number }; readonly children: ReactNode }) {
+  const b = boardBox(props.laid, props.her, props.size, props.next, props.ahead);
+  const tail = props.laid.phone ? 7 : 11;
+  const y = clamp(props.her.y - 34 * props.laid.u, b.y + 18, b.y + b.h - 18);
+  const x = clamp(props.her.x + 20 * props.laid.u, b.x + 18, b.x + b.w - 18);
+  const set = b.side === "behind" ? { left: b.x - tail / 2, top: y - tail / 2, rotate: -45 } : b.side === "over" ? { left: x - tail / 2, top: b.y + b.h - tail / 2, rotate: 225 } : { left: x - tail / 2, top: b.y - tail / 2, rotate: 45 };
+  return (
+    <>
+      <div data-region="stop-board" data-side={b.side} data-near={b.near} style={{ ...placed(b), display: "flex", flexDirection: "column", alignItems: "stretch", justifyContent: "center", gap: props.laid.phone ? 6 : 8, padding: props.laid.phone ? "6px 8px" : "10px 12px", borderRadius: 8, background: INK.bone, color: INK.plum, border: `${props.laid.phone ? 2 : 3}px solid ${INK.plum}`, boxShadow: `0 ${props.laid.phone ? 2 : 4}px 0 ${mix(INK.plum, INK.plumDeep, 0.5)}55` }}>
+        {props.children}
+      </div>
+      {b.near && <span aria-hidden="true" style={{ position: "absolute", left: set.left, top: set.top, width: tail, height: tail, background: INK.bone, borderLeft: `${props.laid.phone ? 2 : 3}px solid ${INK.plum}`, borderTop: `${props.laid.phone ? 2 : 3}px solid ${INK.plum}`, transform: `rotate(${set.rotate}deg)`, pointerEvents: "none" }} />}
+    </>
+  );
+}
+
+// ---- the run to the next stop ------------------------------------------------------------------------------------
+
+/** Where her engine stands at rest: a little short of the stop she is at, in the yard before the first, before whoever waits at the last. */
+function restsAt(laid: Laid, here: string | null): Place {
+  if (here === laid.end) return laid.meet;
+  const p = laid.at[here ?? YARD]!;
+  return here === null ? { x: laid.rows[0]! + 104 * laid.u, y: p.y } : { x: p.x + 12 * laid.u, y: p.y };
+}
+
+/** The way she runs from where she is to a stop. */
+function runWay(laid: Laid, stood: Stood, to: string): readonly Pt[] {
+  const { u } = laid;
+  const from = stood.here;
+  if (from === null) return [[laid.rows[0]! + 92 * u, laid.at[to]!.y], [laid.at[to]!.x, laid.at[to]!.y]];
+  if (to === laid.end) return [[laid.at[from]!.x, laid.at[from]!.y], [laid.meet.x - 12 * u, laid.meet.y]];
+  return stood.ways.find((w) => w.a === from && w.b === to)?.pts ?? [[laid.at[from]!.x, laid.at[from]!.y], [laid.at[to]!.x, laid.at[to]!.y]];
+}
+
+/** How far along the way she is `ms` after the press, 0 to 1: she gathers speed and brakes. */
+const gone = (ms: number): number => {
+  const t = clamp((ms - RUN.go) / (RUN.end - RUN.go), 0, 1);
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+};
+
+/** Her engine on its way and its smoke. She backs a hair before she starts and rocks as she stops. */
+function Running(props: { readonly laid: Laid; readonly stood: Stood; readonly to: string; readonly ms: number }) {
+  const { laid, stood, to, ms } = props;
+  const { u } = laid;
+  const on = useMemo(() => alongWay(runWay(laid, stood, to)), [laid, stood, to]);
+  const p = on(gone(ms));
+  const rock = ms < RUN.go ? -3 * u * Math.sin((ms / RUN.go) * Math.PI) : ms > RUN.end ? 3 * u * Math.sin(((ms - RUN.end) / (RUN.all - RUN.end)) * Math.PI) : 0;
+  const back = rock - 12 * u;
+  // She heads left: her lean is how far the way turns from that.
+  const lean = clamp((Math.atan2(-Math.sin(p.turn), -Math.cos(p.turn)) * 180) / Math.PI, -38, 38);
+  const puffs: ReactNode[] = [];
+  for (let m: number = RUN.go; m < ms; m += 85) {
+    const a = (ms - m) / 520;
+    if (a >= 1) continue;
+    const q = on(gone(m));
+    puffs.push(<circle key={m} cx={n1(q.x - 14 * u + a * 16 * u)} cy={n1(q.y - 66 * u - a * 20 * u)} r={n1((7 + 15 * a) * u)} fill={INK.white} opacity={n1((1 - a) * 9) / 10} />);
+  }
+  return (
+    <>
+      <g data-engine="" transform={`translate(${n1(p.x + back * Math.cos(p.turn))} ${n1(p.y + back * Math.sin(p.turn))}) rotate(${n1(lean)})`}>
+        <Engine u={u * 1.05} />
+      </g>
+      {puffs}
+    </>
+  );
+}
+
+/** The road behind her darkens as she runs. */
+function RoadBehind(props: { readonly laid: Laid; readonly stood: Stood; readonly to: string; readonly ms: number; readonly land: ReturnType<typeof landInks> }) {
+  const { laid, stood, to, land } = props;
+  const on = useMemo(() => alongWay(runWay(laid, stood, to)), [laid, stood, to]);
+  const t = gone(props.ms);
+  if (t < 0.01) return null;
+  const pts = Array.from({ length: 25 }, (_, i): Pt => {
+    const p = on(t * (i / 24));
+    return [p.x, p.y];
+  });
+  return (
+    <g>
+      {(["bed", "ties", "rails"] as const).map((l) => (
+        <Track key={l} pts={pts} state="taken" u={laid.u} land={land} layer={l} />
+      ))}
+    </g>
+  );
+}
+
+/** How long the step that takes her on has played, in ms at Normal, while it does (a skip hurries it). */
+function useRun(on: boolean): number {
+  const store = useStore();
+  const [ms, set] = useState(0);
+  useEffect(() => {
+    if (!on) return set(0);
+    let frame = requestAnimationFrame(function tick() {
+      set(ranMs(store.replayer.progress()));
+      frame = requestAnimationFrame(tick);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [on, store]);
+  return ms;
+}
+
+// ---- the arrow keys ----------------------------------------------------------------------------------------------
+
+const TURNS: Readonly<Record<string, Turn>> = { ArrowLeft: "on", ArrowRight: "back", ArrowUp: "up", ArrowDown: "down" };
+
+/** The arrow keys go from stop to stop as the chart runs (layout.ts `keyTo`), from the page's own ground or a stop; Enter presses the one they stand on. */
+function useArrows(box: { readonly current: HTMLDivElement | null }, map: MapFacts, laid: Laid, stood: Stood, on: boolean): void {
+  const store = useStore();
+  useEffect(() => {
+    if (!on) return;
+    const press = (e: KeyboardEvent): void => {
+      const turn = TURNS[e.key];
+      const root = box.current;
+      if (turn === undefined || root === null || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || pageTakenBy(store) !== null) return;
+      const held = document.activeElement;
+      if (held instanceof HTMLElement && held !== document.body && !root.contains(held)) return;
+      const to = keyTo(map, laid, stood, held instanceof HTMLElement ? (held.dataset["stop"] ?? null) : null, turn);
+      if (to === null) return;
+      e.preventDefault();
+      root.querySelector<HTMLElement>(`[data-stop="${to}"]`)?.focus({ preventScroll: true });
+    };
+    window.addEventListener("keydown", press);
+    return () => window.removeEventListener("keydown", press);
+  }, [store, box, map, laid, stood, on]);
+}
+
+// ---- what the page keeps ------------------------------------------------------------------------------------------
+
+const kept = new Map<string, readonly string[]>();
+const watching = new Set<() => void>();
+const NO_MARKS: readonly string[] = [];
+
+/**
+ * The stops marked on the way planned, in the order they were pressed, by the chart they are on (`chartKey`), for the
+ * page's life. They are the player's own and change nothing of the run.
+ */
+export const planned = {
+  of: (key: string): readonly string[] => kept.get(key) ?? NO_MARKS,
+  set: (key: string, marks: readonly string[]): void => {
+    kept.set(key, marks);
+    for (const fn of watching) fn();
+  },
+  watch: (fn: () => void): (() => void) => {
+    watching.add(fn);
+    return () => void watching.delete(fn);
+  },
+};
+
+/**
+ * The ways the act was laid with. An event may send her past a row (mechanics/road/chart.ts `jumpRow`), and then the way
+ * she was to take is gone from the map: the chart stays as it was laid, and the new way is drawn over it.
+ */
+let lastLaid: { readonly stops: string; readonly ways: Ways } | null = null;
+function steadyWays(map: MapFacts, act: number): Ways {
+  const stops = chartKey(map, act, []);
+  const own = ownWays(map);
+  if (lastLaid !== null && lastLaid.stops === stops && own.length < lastLaid.ways.length) {
+    const had = new Set(lastLaid.ways.map((w) => w.join(">")));
+    if (own.every((w) => had.has(w.join(">")))) return lastLaid.ways;
+  }
+  lastLaid = { stops, ways: own };
+  return own;
+}

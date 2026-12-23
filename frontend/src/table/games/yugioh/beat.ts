@@ -13,6 +13,8 @@ interface Happened {
   n?: number;
   turn?: number;
   said?: string;
+  /** A card sent back: "hand", or "deck" for the top of it. */
+  to?: string;
   right?: boolean;
   attack?: number;
   against?: number;
@@ -41,6 +43,20 @@ function gone(ids: string[], board: DuelBoard, after: DuelBoard): Changes {
   return set;
 }
 
+/** They go back to a hand or a deck: nothing was destroyed. Where the hand is seen, they lie in it. */
+function back(sent: Happened[], board: DuelBoard, after: DuelBoard): Partial<Beat> & { set: Changes } {
+  const set = gone(sent.map((b) => b.card!), board, after), said: string[] = [];
+  for (const { card, who, to } of sent) {
+    const c = board.cards[card!], owner = who ?? 'you', whose = owner === 'you' ? 'your' : 'their', fused = c?.sub === 'fusion', inHand = to === 'hand' && !fused;
+    if (inHand) {
+      set[`${owner}.hand_size`] = Number(set[`${owner}.hand_size`] ?? board[owner].hand_size) + 1;
+      if (after[owner].hand.includes(card!)) set[`${owner}.hand`] = [...((set[`${owner}.hand`] as string[] | undefined) ?? board[owner].hand), card];
+    }
+    said.push(`${after.cards[card!]?.name ?? c?.name ?? 'A card'} goes back ${inHand ? `to ${whose} hand` : fused ? `to ${whose} extra deck` : `on top of ${whose} deck`}`);
+  }
+  return { set, says: said.join('; ') };
+}
+
 /** It comes to stand in a row, out of wherever it was. */
 function comes(id: string, side: Side, row: 'monsters' | 'backs', now: Partial<Card>, board: DuelBoard, after: DuelBoard): Changes {
   const set: Changes = {};
@@ -60,10 +76,12 @@ export function beat(raw: Record<string, unknown>, board: DuelBoard, step: Step<
 
   if (GOES.includes(b.what)) {
     if (at > 0 && all[at - 1].what === b.what) return null; // it went with the one before it
-    const ids: string[] = [];
-    for (let i = at; i < all.length && all[i].what === b.what; i++) if (all[i].card) ids.push(all[i].card!);
+    const sent: Happened[] = [];
+    for (let i = at; i < all.length && all[i].what === b.what; i++) if (all[i].card) sent.push(all[i]);
+    const ids = sent.map((s) => s.card!);
     const there = ids.filter((c) => SIDES.some((s) => board[s].monsters.includes(c) || board[s].backs.includes(c)));
-    return there.length ? show({ ...gone(ids, board, after), ...(there.some((c) => board.moment?.cards?.includes(c)) ? { moment: null } : {}) }) : null;
+    const { set, ...more } = b.what === 'bounce' ? back(sent, board, after) : { set: gone(ids, board, after) };
+    return there.length ? show({ ...set, ...(there.some((c) => board.moment?.cards?.includes(c)) ? { moment: null } : {}) }, more) : null;
   }
   switch (b.what) {
     case 'turn_begins': return show({ active: who, turn: b.turn, moment: null, chain: [], phase: 'main' });

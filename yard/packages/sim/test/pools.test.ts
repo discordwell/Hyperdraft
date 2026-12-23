@@ -44,7 +44,8 @@ describe("seed pools and overrides", () => {
     expect(g.content.cards).toBe(stepped.content.cards);
     expect(applyOverrides(tuned, { named: "step", tuning: [], content: [] })).toBe(stepped);
     expect(() => applyOverrides(tuned, { named: "tight", tuning: [], content: [] })).toThrow(/no tuning "tight"/);
-    expect(() => applyOverrides(noir, { named: "extra-loose", tuning: [], content: [] })).toThrow(/no named tunings/);
+    const { tunings: _, ...untuned } = tuned;
+    expect(() => applyOverrides(untuned, { named: "step", tuning: [], content: [] })).toThrow(/no named tunings/);
   });
 
   it("--variant NAME is --tuning NAME (BUILD.md V1), and the override helpers are core's", () => {
@@ -54,7 +55,7 @@ describe("seed pools and overrides", () => {
 
   it("a worker loads the game, and refuses a tuning the game does not have", async () => {
     expect(await loadGame(NOIR)).toBe(noir);
-    await expect(loadGame({ ...NOIR, tuning: "extra-loose" })).rejects.toThrow(/no named tunings/);
+    await expect(loadGame({ ...NOIR, tuning: "extra-loose" })).rejects.toThrow(/no tuning "extra-loose"/);
   });
 
   it("an override reaches the runs: no draws, no plays", () => {

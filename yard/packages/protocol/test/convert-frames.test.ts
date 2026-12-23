@@ -24,13 +24,13 @@ function lean(r: Rand, legal: readonly LegalAction[]): LegalAction {
 }
 
 /** Frames of one play from `start`, taken after each count of actions in `at`, each with the path that reaches it. */
-function framesOf(game: Game, kind: string, start: Parameters<typeof startState>[1], at: readonly number[], playSeed: number): { readonly frame: Frame; readonly path: FramePath }[] {
+function framesOf(game: Game, kind: string, start: Parameters<typeof startState>[1], at: readonly number[], playSeed: number, name = playSeed): { readonly frame: Frame; readonly path: FramePath }[] {
   const r = rand(playSeed);
   let state = startState(game, start);
   const keys: string[] = [];
   const out: { frame: Frame; path: FramePath }[] = [];
   for (let n = 0; n <= Math.max(...at); n++) {
-    if (at.includes(n)) out.push({ frame: { id: `test/${kind}/${playSeed}/${n}`, tags: [`at:${n}`], save: state }, path: { start, keys: [...keys] } });
+    if (at.includes(n)) out.push({ frame: { id: `test/${kind}/${name}/${n}`, tags: [`at:${n}`], save: state }, path: { start, keys: [...keys] } });
     if (state.screen.screen === "over") break;
     const a = lean(r, legalActions(game, state));
     const res = step(game, state, a.action);
@@ -38,8 +38,8 @@ function framesOf(game: Game, kind: string, start: Parameters<typeof startState>
     keys.push(a.key);
     state = res.state;
   }
-  if (out.length !== at.length) throw new Error(`the play ended before ${Math.max(...at)} actions`);
-  return out;
+  // New content moves what a seed deals, and a play may end too soon: the next one is as good.
+  return out.length === at.length ? out : framesOf(game, kind, start, at, playSeed + 1, name);
 }
 
 const runStart = (runSeed: number) => ({ kind: "run" as const, setup: { seed: runSeed, difficulty: "regular" as const, coldOpen: newRun(noir, { seed: seed(runSeed), difficulty: "regular" }).run.coldOpen } });

@@ -51,5 +51,5 @@ export default defineGame<Scp>({
     return id && board.cards[id] ? <span data-look={id}><Face id={id} card={board.cards[id]} size="hand" /></span> : undefined;
   },
   emptyDeck: 'When a deck is empty, its thrown-away cards are shuffled into a new one.',
-  dies: (from, to) => /cells|office|table/.test(from) && (to === null || /graveyard/.test(to)),
+  dies: (from, to, card) => /cells|office|table/.test(from) && (to === null ? !card.hidden : /graveyard/.test(to)), // a hidden one that is nowhere was turned over, or went back to their hand
 });

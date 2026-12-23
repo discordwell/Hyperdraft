@@ -30,7 +30,7 @@ describe("the HX check: a run shown the same cards again and again", () => {
     const defs = game.content.cards as Readonly<Record<string, { readonly rarity: string; readonly type: string }>>;
     const uncommons = Object.keys(defs).filter((id) => defs[id]!.rarity === "uncommon" && defs[id]!.type !== "junk").sort();
     expect(uncommons.length).toBeGreaterThan(30);
-    const run = (seed: number, offers: readonly (readonly string[])[]): SeenRun => ({ seed, result: "won", act: 3, cards: offers.map((ids) => ({ a: 1, s: "normal", ids })), relics: [], revived: 0, closed: 0 });
+    const run = (seed: number, offers: readonly (readonly string[])[]): SeenRun => ({ seed, result: "won", act: 3, cards: offers.map((ids) => ({ a: 1, s: "normal", ids })), relics: [], took: [], revived: 0, closed: 0 });
     // Sticky: two uncommons a run, by the run's seed, shown in each of its eight offers.
     const sticky = Array.from({ length: 300 }, (_, i) => run(i, Array.from({ length: 8 }, () => [uncommons[i % uncommons.length]!, uncommons[(i + 1) % uncommons.length]!])));
     // Even: eight offers of three different uncommons drawn from the whole pool.
@@ -47,9 +47,14 @@ describe("the HX check: a run shown the same cards again and again", () => {
     // Neither is counted on: a given uncommon shows in few runs of the sticky rule, and in under the line of the even one.
     expect(countedOn(s, 0.67)).toEqual([]);
     expect(countedOn(e, 0.67)).toEqual([]);
-    // Side by side: the played chance and the closed form.
+    // Side by side: the played chance and the closed form, each the pool's own number so the plant holds at any pool
+    // size. Two of the pool a run, against eight even offers of two: 0.036 and 0.256 at 55 uncommons, 0.018 and 0.136 at
+    // the doubled pool's 110 (2026-12-20; the line read "over 0.2" and failed at 83, a pool no worse for being larger).
+    const P = s.cards.uncommon.pool;
     expect(s.cards.uncommon.chance).toBeLessThan(0.1);
-    expect(s.cards.uncommon.closedByOffer).toBeGreaterThan(0.2);
+    expect(Math.abs(s.cards.uncommon.chance - 2 / P)).toBeLessThan(0.005);
+    expect(Math.abs(s.cards.uncommon.closedByOffer - (1 - (1 - 2 / P) ** 8))).toBeLessThan(0.002);
+    expect(s.cards.uncommon.closedByOffer).toBeGreaterThan(5 * s.cards.uncommon.chance);
     expect(Math.abs(e.cards.uncommon.chance - e.cards.uncommon.closedByOffer)).toBeLessThan(0.03);
     // The sticky rule is named, the even one is not.
     expect(sameAgain(s, 0.6).map((x) => [x.kind, x.group])).toEqual([["card", "uncommon"]]);

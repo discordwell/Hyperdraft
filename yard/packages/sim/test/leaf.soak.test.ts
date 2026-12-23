@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { Action, Game, GameState } from "@yard/core";
 import { legalActions, step } from "@yard/core";
-import { flags as act1Flags, noir as noirAsWritten } from "@yard/content-noir";
+import { act1Flags, noir as noirAsWritten } from "@yard/content-noir";
 import { indexById } from "@yard/core";
 import { enc } from "../../content-noir/test/verify/helpers.ts";
 import { T2_DEFAULTS, determinize, encounterState, gameFromEnv, rand, randomEncounterSetup, randomPolicy, searchTurn } from "../src/index.ts";

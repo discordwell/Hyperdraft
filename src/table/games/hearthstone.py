@@ -521,7 +521,9 @@ def _fire(g: Game, seat: int) -> tuple[int, Optional[str]]:
 
 
 def _surely(g: Game, move: Move) -> Optional[Game]:
-    """``g`` after this move; None if a die was thrown for it."""
+    """``g`` after this move; None if a die was thrown for it, or if a hero had fallen before it."""
+    if g.over:
+        return None
     n = g.clone()
     n.do(move)
     return n if n.rng == g.rng else None

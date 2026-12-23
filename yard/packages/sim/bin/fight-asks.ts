@@ -1,6 +1,5 @@
 // pnpm sim:asks: what a game's fights ask of the player and what they pay (src/fight-asks.ts, src/fight-pay.ts; BRIEF
-// 5.24). The harness's fight checks read the same measures (harness/checks/fights/); this prints them for a game, a
-// player and a set of boards.
+// 5.24), printed for a game, a player and a set of boards.
 //
 //   pnpm sim:asks --game delve --bot t2 --policy prior --runs 24 --seeds confirm --workers 2
 //   pnpm sim:asks --game delve --boards people.json --careless "--bot random" --shuffles 3 --out asks.json
