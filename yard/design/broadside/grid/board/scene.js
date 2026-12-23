@@ -70,7 +70,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   let pitch = PITCH
   const loose = new Set() // what is carried along: { p, from, to, turn, t0, t1, ease }
   const waits = new Set()
-  let guest = null // who has the stage for a while instead of the board: { frame(dt, clock), leave() }, ../pieces/dawn.js. The next board takes it back
+  let guest = null // who has the stage for a while instead of the board: { frame(dt, clock), leave() }, ../pieces/wall.js. The next board takes it back
   const home = () => { const q = guest; guest = null; if (q) { q.leave(); fit() } }
 
   // ------------------------------------------------ cells and the eye
