@@ -7,6 +7,7 @@ import * as rules from './rules.mjs'
 import { board } from './lessons.mjs'
 import { CARDS } from './cards.mjs'
 import { WORDS } from './words.mjs'
+import { G } from '../players/game.mjs'
 
 const dice = (seed) => () => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return seed / 0x7fffffff }
 const press = (s, ...keys) => keys.reduce((q, key) => rules.step(q, key).state, s)
@@ -111,6 +112,11 @@ test('a match: what the page says End turn will do is what it does, to both grea
   assert.ok(turns > 150 && crushed > 3 && told > 100, `${turns} turns, ${rams} rams, ${crushed} crushed, ${told} cones`)
 })
 
+test('Scramble brings the same flights whatever order the deck lies in', () => {
+  const s = rules.start(1, 'match.twice', 'hard'), t = { ...rules.turned(s), hand: [{ uid: 'x', id: 'scramble' }] }, brings = (deck) => rules.step({ ...t, deck }, 'card:x:me').state.hand.map((c) => c.id)
+  assert.equal(brings(t.deck).length, 2); assert.deepEqual(brings(t.deck), brings(t.deck.slice().reverse())); assert.deepEqual(brings(t.deck), brings(t.deck.slice().sort()))
+})
+
 test('his sealed swing is nowhere in what anybody can see or know, and his chair is the same game', () => {
   const s = rules.start(3, MATCHES[0]), one = (by) => rules.step(s, `his:${by ? `wheel:${by}` : ''}`), port = one(-1), starboard = one(1), a = rules.see(port.state)
   assert.deepEqual(a, rules.see(starboard.state)); assert.deepEqual(port.events, starboard.events); assert.deepEqual(rules.losses(port.state), rules.losses(starboard.state)); assert.deepEqual(rules.veiled(port.state), rules.veiled(starboard.state)); assert.equal(a.him.cone.length, 3); assert.equal(rules.see(one(0).state).him.cone.length, 3); assert.ok(!JSON.stringify(a).includes('"hand":[{"uid":"1.0"') || a.him.hand === undefined)
@@ -120,4 +126,10 @@ test('his sealed swing is nowhere in what anybody can see or know, and his chair
 test('whoever changes chairs takes everything along that is their own', () => {
   const s = { him: {}, foes: [], mates: [], torps: [], chair: 0, over: null }; for (const k of SIDE) { s[k] = `hers ${k}`; s.him[k] = `his ${k}` }
   swap(s); for (const k of SIDE) assert.deepEqual([s[k], s.him[k]], [`his ${k}`, `hers ${k}`], k)
+})
+
+test('orders thought out with another deal than the one that lies there are given as far as they can be', () => { // a captain's turn broke off on 2026-12-23: Scramble had drawn him a Guard Flight where he had counted on Fighters
+  const s = rules.step(rules.start(1, MATCHES[0], 'hard', { deck: ['scramble2', 'fighters', 'guard', 'gun', 'gun', 'gun', 'gun'] }), 'his:').state, uid = 's.0'
+  Object.assign(s, { hand: [{ uid, id: 'scramble2' }], deck: ['guard', 'fighters'], pile: [] }); const [fighters, guard] = G.marksOf(s, 'scramble2').length ? [s.next, s.next + 1] : assert.fail('nothing to scramble'), n = `${s.turn}.s`
+  assert.deepEqual(G.real(s, [`card:${uid}:me`, `card:${n}${guard}:2`, `card:${n}${fighters}:2`]), [`card:${uid}:me`, `card:${n}${guard}:2`])
 })
