@@ -480,6 +480,22 @@ export function foeLineHeld(statuses: readonly StatusChipModel[], marks: readonl
   return { shown, folded: marks.filter((k) => !shown.includes(k)), u };
 }
 
+/** The most a desk's plate grows for its line, in design px: three rows of it. */
+const GROWS = 64;
+
+/**
+ * A foe's plate as tall as its line is read at its size with every sign on it, its foot where it stood (2026-12-23, as
+ * asked: nothing one has to read hides behind dots, "let the plate take a second row or grow"). Where no height holds
+ * the line, as with a plate narrower than one of its chips, it stands as it is and its line folds (`foeLineHeld`).
+ */
+export function grownPlate(plate: Rect, items: readonly LineItem[], names: boolean): Rect {
+  for (let up = 0; up <= GROWS; up += 2) {
+    const at = { ...plate, y: plate.y - up, h: plate.h + up };
+    if (lineScale(items, statusLine(at), names, READ) >= READ_SCALE) return at;
+  }
+  return plate;
+}
+
 /**
  * Which foe's plate names each kind of mark with Names on: the first, left to right, that wears it. A mark the stage has
  * named already is drawn with no name, its name in its tooltip (L60: no label names what the screen already shows).
@@ -1601,17 +1617,18 @@ export function Fight(props: Props) {
         const told = signsListed(signed, signNames);
         const called = foeNameIn(m, e);
         const said = foeWords(called, plate.hp, plate.maxHp, readNow(e).intent, e.intentHidden === true, e.justIn, readNow(e).moves, asksOf(uid), e.enemy);
+        const at = phone === null ? grownPlate(f.plate, foeLineItems(plate.statuses, marks, foeAfter, names, (g) => named.get(g) === uid), names) : f.plate;
         // What a desk's plate has no readable room for is listed in its figure's hover (2026-12-22). A phone's line leaves
         // out the sign its foe's move wears over it: a rock of Bluesilver's five covered the rock (2026-12-23).
-        const lined = phone === null ? foeLineHeld(plate.statuses, marks, foeAfter, statusLine(f.plate), names, (g) => named.get(g) === uid) : { shown: marks.filter((k) => k.glyph !== "reach" || plate.intent?.chips.some((c) => c.glyph === "reach") !== true), folded: [] };
+        const lined = phone === null ? foeLineHeld(plate.statuses, marks, foeAfter, statusLine(at), names, (g) => named.get(g) === uid) : { shown: marks.filter((k) => k.glyph !== "reach" || plate.intent?.chips.some((c) => c.glyph === "reach") !== true), folded: [] };
         const waits = waitingOf(m).find((t) => t.low?.foe === uid);
         const rows = phone === null ? [...told, ...chipsListed(null, [], lined.folded)] : [...told, ...(waits === undefined ? [] : [{ glyph: "arrive", n: waits.low!.hp, ...waitsHere(waits) }]), ...chipsListed(plate.intent, plate.statuses, marks, foeAfter === null ? null : afterListed(foeAfter, after?.won === true, e.justIn))];
         const own = course?.foes.find((x) => x.uid === uid);
         const cut = cutOf(own, plate.maxHp, waits?.low!.hp);
-        const u = plateScale(f.plate.w, plate.maxHp, plate.maxHp, phone === null ? READ : 0);
-        const drawn = <Plate plate={{ ...moving(plate, u), statuses: [], ...((next?.bite ?? 0) > 0 && next !== null ? { soon: { hp: next.hp, loses: next.bite! } } : {}), ...cut }} name={called} rect={f.plate} clear u={u} style={PLATE_INKS} />;
+        const u = plateScale(at.w, plate.maxHp, plate.maxHp, phone === null ? READ : 0);
+        const drawn = <Plate plate={{ ...moving(plate, u), statuses: [], ...((next?.bite ?? 0) > 0 && next !== null ? { soon: { hp: next.hp, loses: next.bite! } } : {}), ...cut }} name={called} rect={at} clear u={u} style={PLATE_INKS} />;
         return (
-          <FoeParts key={uid} figure={fig} plate={f.plate}>
+          <FoeParts key={uid} figure={fig} plate={at}>
             {phone !== null ? (
               <PhoneColumn figure={fig} r={columnOf(phone, fig, figureBox(f, figureAspect(look.figureArt(e.enemy))))} words={said} rows={rows} page={foePage(e.enemy)} />
             ) : (
@@ -1624,8 +1641,8 @@ export function Fight(props: Props) {
             {/* On a phone the after tag stands over the plate's corner, as Wren's does, inside the foe's column: in the line
                 it wrapped under the plate, past the column and over the course's marks (verify-r1). The intent stands in
                 the line's room, over its rows (verify-r2). */}
-            <FoeLine figure={fig} statuses={plate.statuses} marks={lined.shown} folded={lined.folded} named={(g) => named.get(g) === uid} after={phone === null ? foeAfter : null} tag={phoneTag} plate={f.plate} won={after?.won === true} justIn={e.justIn} {...(phone === null ? {} : { head: { figure: fig, intent: plate.intent, p: f.intent, place, row: headRow[i], sign, says: { words: said, rows, page: foePage(e.enemy) } } })} />
-            {phoneTag !== null && <AfterTag figure={fig} after={phoneTag} r={f.plate} won={after?.won === true} justIn={e.justIn} />}
+            <FoeLine figure={fig} statuses={plate.statuses} marks={lined.shown} folded={lined.folded} named={(g) => named.get(g) === uid} after={phone === null ? foeAfter : null} tag={phoneTag} plate={at} won={after?.won === true} justIn={e.justIn} {...(phone === null ? {} : { head: { figure: fig, intent: plate.intent, p: f.intent, place, row: headRow[i], sign, says: { words: said, rows, page: foePage(e.enemy) } } })} />
+            {phoneTag !== null && <AfterTag figure={fig} after={phoneTag} r={at} won={after?.won === true} justIn={e.justIn} />}
           </FoeParts>
         );
       })}

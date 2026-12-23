@@ -56,7 +56,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import client from "../index.tsx";
 import { DRAWER, FRAME } from "../shape.tsx";
-import { PEEK_LINE, faceOf, foeSaid, heroSaid, raisesTo, wakeWords, wakesOf, wavesCameIn } from "../table.tsx";
+import { PEEK_LINE, READ, faceOf, foeSaid, heroSaid, raisesTo, wakeWords, wakesOf, wavesCameIn } from "../table.tsx";
 import { laidWords } from "../course.tsx";
 import { openingOf } from "../slice.tsx";
 import { wholeSentence } from "../turn.tsx";
@@ -1484,13 +1484,15 @@ describe("a foe's crowded line", () => {
     expect(line.shown.map((k) => k.glyph)).toContain("stuck");
   });
 
-  it("keeps its numbers and what the row laid makes of it, and lists the rest in its hover and in the figure's", () => {
-    const laid = page([{ uid: STONE.uids[0]! as unknown as number, at: 0 }] as never);
-    for (const kept of ['data-mark="stuck"', "→"]) expect(laid.line).toContain(kept);
-    const folded = /data-lists="([^"]*)"[^>]*data-folded/.exec(laid.line)?.[1]?.split(" | ") ?? [];
-    for (const [glyph, mark] of [["front", "The front foe"], ["lit", "Lit"]] as const) expect(laid.line.includes(`data-mark="${glyph}"`) !== folded.includes(mark), mark).toBe(true);
-    const size = /font-size:([\d.]+)px/.exec(laid.line.slice(laid.line.indexOf('data-mark="stuck"')))![1];
-    expect(Number(size)).toBeGreaterThanOrEqual(18 * READ_SCALE);
+  // 2026-12-23, as asked: nothing one has to read hides behind dots, "let the plate take a second row or grow".
+  it("stands whole at every size of a page, its plate grown for it, with what the row laid makes of it last", () => {
+    for (const [w, h] of [[1728, 934], [1440, 900], [1024, 768]] as const) {
+      const laid = page([{ uid: STONE.uids[0]! as unknown as number, at: 0 }] as never, w, h);
+      for (const kept of ['data-mark="stuck"', 'data-mark="front"', 'data-mark="lit"', "→"]) expect(laid.line, `${w} by ${h}`).toContain(kept);
+      expect(laid.line, `${w} by ${h}`).not.toContain("data-folded");
+      const size = /font-size:([\d.]+)px/.exec(laid.line.slice(laid.line.indexOf('data-mark="stuck"')))![1];
+      expect(Number(size)).toBeGreaterThanOrEqual(READ);
+    }
   });
 });
 
