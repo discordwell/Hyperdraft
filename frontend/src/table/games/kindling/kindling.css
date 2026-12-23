@@ -238,6 +238,9 @@
 .kin-pins > span[data-goes] { opacity: .4; }
 .kin-pins { top: calc(12 * var(--u)) !important; }
 .kin-piles { position: absolute; display: flex; gap: calc(18 * var(--u)); align-items: end; }
+/* Who is carried is cut paper and no card: under it lies the shadow of its feet, and a ghost has none. */
+.t-held-card.kin-being > .t-held-shadow { inset: auto 10% -4%; height: 12%; border-radius: 50%; background: radial-gradient(closest-side, #2a27428c, transparent); box-shadow: none; }
+.t-held-card.kin-being .kin-foot, .t-held-card.kin-ghost > .t-held-shadow { display: none; }
 .kin-piles[data-who=you] { left: calc(30 * var(--u)); bottom: calc(26 * var(--u)); }
 .kin-piles[data-who=foe] { right: calc(22 * var(--u)); top: calc(14 * var(--u)); flex-direction: row-reverse; }
 .kin-piles .t-pile { width: calc(70 * var(--u)); height: calc(94 * var(--u)); border-radius: 3px; }
