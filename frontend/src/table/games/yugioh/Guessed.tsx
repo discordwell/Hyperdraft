@@ -9,7 +9,7 @@ import { dust, footOf, jolt } from './grit';
 import { MOMENTS, Sign, Spiral } from './signs';
 import type { DuelBoard } from './types';
 
-const EDGE = 0.13, UP = 0.27, DOWN = 0.84, SAYS = 0.31, SHAKES = 200; // parts of the beat; and ms until a wrong word is stamped
+const EDGE = 0.13, UP = 0.27, DOWN = 0.84, SAYS = 0.31, SHAKES = 200, LANDS = 100; // parts of the beat; and ms until a wrong word is stamped, and how long a stamp falls
 
 export function Guessed() {
   const { board, table, el } = usePlay<DuelBoard>(), beat = table.beat as { what?: string; card?: string; said?: string; right?: boolean } | null;
@@ -19,15 +19,15 @@ export function Guessed() {
     if (!on || !box || !thing || !at || !base) return;
     Object.assign(box.style, { left: `${at.left + at.width / 2 - base.left}px`, top: `${at.top + at.height / 2 - base.top}px` });
     const slab = box.querySelector<HTMLElement>('.yg-shown'), word = box.querySelector<HTMLElement>('.yg-guessed'), body = thing.querySelector<HTMLElement>('.yg-body'), moves = !still() && typeof box.animate === 'function';
-    const says = moves ? (on.right ? ms * SAYS : SHAKES) : 0;
+    const says = on.right ? ms * SAYS : SHAKES;
     if (on.right && slab) say('turnup', { after: moves ? Math.max(0, (ms * UP - 200) / 1000) : 0 });
-    say(on.right ? 'right' : 'wrong', { after: says / 1000 });
+    say(on.right ? 'right' : 'wrong', { after: moves ? (says + LANDS) / 1000 : 0 }); // as it touches
     if (!moves) return;
-    word?.animate([{ transform: 'translate(-50%, -50%) scale(2.6)', opacity: 0 }, { transform: 'translate(-50%, -50%) scale(.94)', opacity: 1, offset: 0.6 }, { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 }], { duration: 170, delay: says, easing: 'ease-in', fill: 'backwards' });
+    word?.animate([{ transform: 'translate(-50%, -50%) scale(2.6)', opacity: 0 }, { transform: 'translate(-50%, -50%) scale(.94)', opacity: 1, offset: 0.6 }, { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 }], { duration: LANDS / 0.6, delay: says, easing: 'ease-in', fill: 'backwards' });
     const hits = setTimeout(() => {
       jolt([0, 1], on.right ? 3 : 4);
       if (!on.right) dust(footOf(body), 0.2);
-    }, says + 100);
+    }, says + LANDS);
     if (slab) {
       const kx = at.width / slab.offsetWidth, ky = at.height / slab.offsetHeight, high = -slab.offsetHeight * 0.1, back = slab.querySelector<HTMLElement>('.yg-shown-back');
       slab.animate([
