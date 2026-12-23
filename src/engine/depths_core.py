@@ -70,6 +70,7 @@ class Card:
     floor: int = CRUSH
     keys: frozenset[str] = frozenset()
     text: str = ""
+    across: str = ""  # how the other side reads it, where the rule makes it crooked (`src/table/sides.py`)
     aim: str = ""
     on: Mapping[str, Callable[..., None]] = field(default_factory=dict)
     aura: Optional[Callable[["Sea", "Boat", "Boat"], int]] = None
