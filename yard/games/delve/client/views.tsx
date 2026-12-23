@@ -1,5 +1,5 @@
-// Delve's pages (packages/shell/src/game.ts `Views`): the run layer between fights (the act's map over the voxel run's
-// section, grid.tsx, with the forge beside it), the fight (fight.tsx, over the stage table.tsx stands), the reward (a
+// Delve's pages (packages/shell/src/game.ts `Views`): the run layer between fights (the act's map, grid.tsx, over its
+// rock cut open, hillmap.tsx, with the forge beside it), the fight (fight.tsx, over the stage table.tsx stands), the reward (a
 // card for the deck or a relic, and the forge; the run's first choice is drawn on it too), a night at the bunk (bunk.tsx), an event
 // (`EventPage`: its choices, then what came of the one taken), the trader (stall.tsx), the ending, and the deck
 // drawers. The run bar (bar.tsx) is on every page. A card
@@ -844,12 +844,12 @@ export function runForge(room: Size): { readonly cols: number; readonly clear: n
   return { cols, clear: clear(cols), maxH: room.h - 2 * PAD - 2 * RUN_SLAB - FORGE_HEAD };
 }
 
-/** The padding of the slabs the run page's words and forge stand on over the section. */
+/** The padding of the slabs the run page's words and forge stand on over the rock. */
 export const RUN_SLAB = 10;
 /** The height the place's name and its dark's line keep over the act's ground. */
 const RUN_HEAD = 74;
 /**
- * The slabs are the section's own shut stone, a block of the place and no grey panel over it (T7 r9 integrator,
+ * The slabs are the act's own shut stone, a block of the place and no grey panel over it (T7 r9 integrator,
  * 2026-12-11: on the dark panel the forge alone took 9 to 15% of the page out of strong colour).
  */
 export const ON_SLAB: CSSProperties = { background: RUN.shut[1], color: "var(--paper)", border: "var(--stroke) solid var(--ink)", borderRadius: 0, padding: RUN_SLAB };

@@ -65,7 +65,7 @@ type Props = ViewProps<Shape>;
 /** A part's rect on a laid-out page, by its name. */
 const rectOf = (l: Laid, name: string): Rect | null => l.parts.find((p) => p.name === name)?.r ?? null;
 
-/** The slab the words and the forge stand on over the section (views.tsx `ON_SLAB`). */
+/** The slab the words and the forge stand on over the rock (views.tsx `ON_SLAB`). */
 const SLAB: CSSProperties = { background: RUN.shut[1], color: "var(--paper)", border: "var(--stroke) solid var(--ink)", borderRadius: 8, boxSizing: "border-box" };
 
 /** A page on a phone: the run bar over the page's parts, each drawn at its own rect. */

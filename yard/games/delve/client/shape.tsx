@@ -937,8 +937,8 @@ export type IntroPanel = (typeof INTRO_PANELS)[number];
 export const panelKey = (id: IntroPanel): string => `panel/${id}`;
 
 /**
- * The art key the run page is drawn over (B5.27-run-page: the run between fights as a place of this world): the voxel
- * run's cross-section, the final `bg.run.section`, which the art table serves under this key and stands in for in the
+ * The run's cross-section, which the run page was drawn over until 2026-12-23 (its map draws its own rock since,
+ * hillmap.tsx) and no page shows now: the final `bg.run.section`, which the art table serves under this key and stands in for in the
  * packet's palette when it is missing.
  */
 export const RUN_ART = "bg/run";
@@ -1010,7 +1010,7 @@ export type Look = {
 // course.tsx    the course row, drawn inside the fight
 // gestures.tsx  `gestures: Gestures<Shape>`
 // bar.tsx       `TopBar` (TopBarProps)
-// grid.tsx      `layerOf: (m: Model) => RunLayer<string>`, the act's map (`ActMap`) and the section under it
+// grid.tsx      `layerOf: (m: Model) => RunLayer<string>`, the act's map (`ActMap`); hillmap.tsx the rock under it
 // views.tsx     `views: Views<Shape>`
 // facts.tsx     `facts: FactsTable<Shape>`, `frames: FrameSource<Shape>`
 // parity.ts     `PARITY` (G2: the frames that open each line of bible/screens.json marked ours or changed)
