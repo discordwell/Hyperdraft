@@ -23,8 +23,11 @@ const sways = (u: number, n: number, from = 0): number => (u < from ? 0 : sin((u
 /** Up in `n` heaves, each at once and then held. */
 const heaves = (u: number, n: number): number => { const v = clamp(u) * n, k = min(n - 1, Math.floor(v)); return (k + out((v - k) * 1.7)) / n; };
 
+/** Under, less and less from the first moment on: so that whoever comes is out of the water before its name is said. */
+const steady = (u: number): number => 1 - sin((clamp(u) * PI) / 2);
+
 type Way = (u: number) => Partial<Risen>;
-const straight: Way = (u) => ({ under: 1 - soft(u) });
+const straight: Way = (u) => ({ under: steady(u) });
 
 /** By its art, `u` being the share of the time it has. A way may go on settling past 1. */
 const WAYS: Readonly<Record<string, Way>> = {
@@ -34,19 +37,19 @@ const WAYS: Readonly<Record<string, Way>> = {
   // Nose first, from under Pip's own water.
   moth_1_catfish: (u) => ({ under: 1 - out(u), aside: 0.3 * (1 - soft(u)), turn: -0.55 * (1 - soft((u - 0.25) / 0.75)) }),
   moth_2_boss: (u) => ({ under: 1 - out(u), turn: 0.2 * sways(u, 1.3) }),
-  moth_2_bell: (u) => ({ under: 1 - soft(u), turn: 0.3 * sways(u, 1.1) }),
+  moth_2_bell: (u) => ({ under: steady(u), turn: 0.3 * sways(u, 1.1) }),
   // A rank of pipes at a time.
   moth_2_organ: (u) => ({ under: 1 - heaves(u, 4) }),
   moth_2_organist: (u) => ({ under: 1 - out(u), turn: 0.32 * (1 - soft((u - 0.4) / 0.6)) }),
   moth_2_pipe: (u) => ({ under: 1 - out(u * 1.3), turn: 0.24 * sways(u, 2.4) }),
-  moth_2_ebb: (u) => ({ under: 1 - soft(u), turn: 0.14 * (1 - soft(u)) }),
-  moth_2_flow: (u) => ({ under: 1 - soft(u), turn: -0.14 * (1 - soft(u)) }),
+  moth_2_ebb: (u) => ({ under: steady(u), turn: 0.14 * (1 - soft(u)) }),
+  moth_2_flow: (u) => ({ under: steady(u), turn: -0.14 * (1 - soft(u)) }),
   moth_2_abbot: straight,
   // As a moon comes up: aslant, and it does not slow until it is there.
-  moth_3_boss: (u) => ({ under: 1 - sin((clamp(u) * PI) / 2), aside: 0.45 * (1 - soft(u)) }),
-  moth_3_ring: (u) => ({ under: 1 - sin((clamp(u) * PI) / 2), aside: -0.45 * (1 - soft(u)) }),
-  moth_3_total: (u) => ({ under: 1 - soft(u) }),
-  moth_3_last: (u) => ({ under: 1 - sin((clamp(u) * PI) / 2) }),
+  moth_3_boss: (u) => ({ under: steady(u), aside: 0.45 * (1 - soft(u)) }),
+  moth_3_ring: (u) => ({ under: steady(u), aside: -0.45 * (1 - soft(u)) }),
+  moth_3_total: straight,
+  moth_3_last: straight,
   // The lamp first, then the tower after it, a storey at a time and never straight.
   moth_3_light: (u) => ({ under: 1 - heaves(u, 3), turn: 0.13 * sways(u, 1.5) }),
   moth_3_keeper: (u) => ({ under: 1 - heaves(u, 2), aside: 0.12 * sways(u, 2), turn: 0.2 * sways(u, 2) }),
