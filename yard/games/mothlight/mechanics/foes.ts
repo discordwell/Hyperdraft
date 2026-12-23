@@ -3,7 +3,7 @@
 
 import type { ActionId, CardId, CardUid, EncSim, EnemyId, EnemyState, EnemyUid, Json, Mechanic, PatternDef, TraitDef } from "../../../packages/core/src/index.ts";
 import {
-  actionDef, actionText, addBlock, addEnemy, applyStatus, arrivalOrigin, cardDef, changeStacks, cloneState, createLog, dealHit, defOf, defeatEnemies, drive, emitMech, encSim, enemyByUid, enemyDef, enemyMaxHp, evalAmount, faceOf, forecastTurn, handAtEndOfTurn, healEnemy, mechState, pluralOf, settle, staticsOf, toHandOrDiscard,
+  actionDef, actionText, addBlock, addEnemy, applyStatus, arrivalOrigin, cardDef, changeStacks, cloneState, createLog, dealHit, defOf, defeatEnemies, drive, emitMech, encSim, enemyByUid, enemyDef, enemyMaxHp, evalAmount, faceOf, forecastTurn, handAtEndOfTurn, healEnemy, heldBy, mechState, pluralOf, settle, staticsOf, takeCard, toHandOrDiscard,
 } from "../../../packages/core/src/index.ts";
 import type { CountOf, Rule } from "./kinds.ts";
 import { AMBUSH, MARKS, WICK } from "./kinds.ts";
@@ -52,7 +52,12 @@ export type Trait =
   | { readonly is: "nails" }
   | { readonly is: "learns" }
   | { readonly is: "locks"; readonly n: number }
-  | { readonly is: "returns"; readonly then: readonly Rise[]; readonly says: string };
+  /** `every`: the health it loses for them to come up; `hits`: how much harder it hits for each it holds. */
+  | { readonly is: "swallows"; readonly n: number; readonly every: number; readonly hits: number }
+  /** `by`: the ones it lies behind, and how many of them there were. */
+  | { readonly is: "caged"; readonly by: EnemyId; readonly n: number; readonly name: string }
+  /** `apart`: of several alike who come together, each is one move further in than the one before it. */
+  | { readonly is: "returns"; readonly then: readonly Rise[]; readonly says: string; readonly apart?: true };
 
 /**
  * What a room does to the foes in it, under `mech.foes` of the fight: the Flame each comes with while the lantern is
@@ -70,7 +75,8 @@ export type TraitName = Trait["is"];
 type Of<K extends TraitName> = Extract<Trait, { readonly is: K }>;
 
 /**
- * A foe's own count: Crust left, arms up, cards until it strikes, whether it has cracked, woken or gone down, what each half has as it breaks.
+ * A foe's own count: Crust left, arms up, cards until it strikes, whether it has cracked, woken or gone down, what each half has as it breaks,
+ * the health at which what it swallowed comes up.
  * `knows`: the names one that learns was hit by this turn, each with the card that taught it until that card's play is over.
  */
 type Own = { n: number; hits: number; from: number; knows?: Record<CardId, CardUid | null> };
@@ -136,6 +142,8 @@ const WORDS: { readonly [K in TraitName]: { readonly title: string; readonly say
   dial: { title: "Turns", says: () => "Each card you play turns it to its next move." },
   locks: { title: "Locks", says: (t) => `Locks the first and last card of your hand as your turn starts. Play ${t.n} others to open them.` },
   nails: { title: "Boards up", says: () => "When you gain Block, it nails as much onto itself. Its Block stays until you knock it off." },
+  swallows: { title: "Swallows", says: (t) => `As each of your turns starts, it swallows the top ${t.n} cards of your draw pile, and hits ${t.hits} harder for each it holds. Each time it has lost ${t.every} health, they all come up into your hand.` },
+  caged: { title: "Caged", says: (t) => `Takes half while a ${t.name} stands. Strikes once more for each ${t.name} that has fallen.` },
   learns: { title: "Remembers", says: () => "Takes half from a card if one of that name has already hit it this turn." },
   returns: { title: "Comes back", says: (t) => `${t.says} What comes strikes at once if this falls on your turn, not if it bleeds out on its own. Until your next hand only Bleeding hurts it, and nothing you set for next turn does.` },
 };
@@ -154,7 +162,7 @@ export type FoesView = { readonly foes: Readonly<Record<string, readonly Mark[]>
 const traitsOf = (es: EncSim, enemy: EnemyId): readonly Trait[] => (enemyDef(es.game.content, enemy).mech?.["foes"] as unknown as readonly Trait[] | undefined) ?? [];
 const traitOf = <K extends TraitName>(es: EncSim, e: Pick<EnemyState, "enemy">, is: K): Of<K> | undefined => traitsOf(es, e.enemy).find((t): t is Of<K> => t.is === is);
 
-const fresh = (es: EncSim, e: EnemyState): Own => ({ n: traitOf(es, e, "crust")?.n ?? traitOf(es, e, "arms")?.n ?? traitOf(es, e, "heavy")?.n ?? traitOf(es, e, "counts")?.every ?? 0, hits: 0, from: e.hp, ...(traitOf(es, e, "learns") === undefined ? {} : { knows: {} }) });
+const fresh = (es: EncSim, e: EnemyState): Own => ({ n: traitOf(es, e, "crust")?.n ?? traitOf(es, e, "arms")?.n ?? traitOf(es, e, "heavy")?.n ?? traitOf(es, e, "counts")?.every ?? e.hp - (traitOf(es, e, "swallows")?.every ?? e.hp), hits: 0, from: e.hp, ...(traitOf(es, e, "learns") === undefined ? {} : { knows: {} }) });
 const read = (es: EncSim, s: Fight, e: EnemyState): Own => s.foes[e.uid] ?? fresh(es, e);
 const own = (es: EncSim, s: Fight, e: EnemyState): Own => (s.foes[e.uid] ??= fresh(es, e));
 
@@ -204,6 +212,21 @@ const knows = (es: EncSim, mine: Own, card: CardUid): boolean => {
 };
 const rises = (r: Rise, held: boolean): readonly EnemyId[] => ("held" in r ? (held ? r.held : r.spent) : r);
 
+/** The top cards of your draw pile go down, as many as lie there: a pile that is out is not shuffled for it, so a hand is always left to draw. */
+function swallow(es: EncSim, e: EnemyState): void {
+  const { window, unseen } = es.enc.piles;
+  for (const uid of [...window, ...unseen].slice(0, traitOf(es, e, "swallows")?.n ?? 0)) takeCard(es, uid, e.uid);
+}
+/** What it swallowed comes up, once it has lost enough; of what it loses in its own turn, as yours starts, so that its blow is the one its plate showed. As it falls, core gives back what it holds. */
+function comeUp(es: EncSim, s: Fight, e: EnemyState): void {
+  const t = traitOf(es, e, "swallows"), mine = read(es, s, e);
+  if (t === undefined || !yourTurn(es) || e.hp <= 0 || e.hp > mine.n) return;
+  own(es, s, e).n = mine.n - t.every * Math.ceil((mine.n - e.hp + 1) / t.every);
+  for (const uid of heldBy(es, e.uid)) toHandOrDiscard(es, uid);
+}
+/** How many of those it lies behind still stand. */
+const cage = (es: EncSim, t: Of<"caged">): number => es.enc.enemies.filter((e) => e.enemy === t.by && e.hp > 0).length;
+
 /** The cards of your hand that are locked. One that has left it, and comes back, comes back open. */
 const lockedNow = (es: EncSim, s: Fight): readonly CardUid[] => s.locked.filter((uid) => es.enc.piles.hand.some((h) => h.uid === uid));
 /**
@@ -252,8 +275,8 @@ function show(es: EncSim, s: Fight): void {
   }
 }
 
-function comeIn(es: EncSim, enemy: EnemyId, hp?: number): EnemyState | null {
-  const uid = addEnemy(es, enemy, { origin: arrivalOrigin(es, enemy), cast: null, ownStep: null, from: null, ...(hp === undefined ? { left: healthOf(es, enemy) } : { hp }) });
+function comeIn(es: EncSim, enemy: EnemyId, hp?: number, skip = 0): EnemyState | null {
+  const uid = addEnemy(es, enemy, { origin: arrivalOrigin(es, enemy), cast: null, ownStep: null, from: null, ...(skip === 0 ? {} : { skip }), ...(hp === undefined ? { left: healthOf(es, enemy) } : { hp }) });
   return enemyByUid(es, uid);
 }
 
@@ -305,11 +328,12 @@ export const healthToCome = (es: EncSim): number =>
  * and it makes the move it shows as the turn ends. In an ordinary fight the Block it comes behind is all that keeps it:
  * out of reach as well, it left the rest of a hand with nothing to do (three guests of three, 2026-12-22).
  */
-function rise(es: EncSim, s: Fight): void {
+function rise(es: EncSim, s: Fight, apart = false): void {
   const next = s.next.shift();
   if (next === undefined) return;
-  for (const id of rises(next, light(es, s) > 0)) {
-    const e = comeIn(es, id);
+  const ids = rises(next, light(es, s) > 0);
+  for (const [i, id] of ids.entries()) {
+    const e = comeIn(es, id, undefined, apart ? ids.slice(0, i).filter((x) => x === id).length : 0);
     if (e === null) continue;
     darken(es, e);
     const brace = heldBack(es, s) ? 0 : braceOf(es, id);
@@ -385,20 +409,21 @@ const rulesOf = (es: EncSim, ids: readonly EnemyId[]): string =>
  * What those who come next strike with as they come, for one that strikes at once: the fight as it stands is played on in
  * a copy. Three of three guests met such a blow unwarned, and one died of it at 19 health (2026-12-22).
  */
-function opening(es: EncSim, s: Fight, next: Rise): string {
+function opening(es: EncSim, s: Fight, next: Rise, apart = false): string {
   if (!atOnce(es)) return "";
   // Counted as felled by the next card; or, for one that turns with each card, by what your turn ends with.
   const comes = (plays: number): { readonly at: EncSim; readonly then: Fight } => {
     const at = encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) }), then = mechState(at, foes) as unknown as Fight;
     at.enc.enemies = [];
     Object.assign(then, { next: [next], rising: [], plays, light: light(es, s), left: left(es, s) });
-    rise(at, then);
+    rise(at, then, apart);
     show(at, then);
     return { at, then };
   };
   const { at, then } = comes(s.plays + 1);
   const said = [...new Set(at.enc.enemies.map((e, i) => {
-    const named = `${at.enc.enemies.some((x) => x !== e && x.enemy === e.enemy) ? "each" : "the"} ${nameOf(at, e.enemy).replace(/^The /, "")}`;
+    const alike = at.enc.enemies.filter((x) => x.enemy === e.enemy);
+    const named = `${alike.length === 1 ? "the" : alike.every((x) => x.intent!.action === e.intent!.action) ? "each" : "one"} ${nameOf(at, e.enemy).replace(/^The /, "")}`;
     const move = moveText(at, e, e.intent!.action);
     if (traitOf(at, e, "answers") !== undefined) return marksOf(at, then, e).find((m) => m.id === "answers")!.says;
     const turns = traitOf(at, e, "dial");
@@ -499,7 +524,15 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
       case "shoal":
         return mark(t, t.n * others(es, e).length);
       case "returns":
-        return mark(t, null, traitDef(t, "").says + opening(es, s, t.then[0]!));
+        return mark(t, null, traitDef(t, "").says + opening(es, s, t.then[0]!, t.apart));
+      case "swallows": {
+        const down = heldBy(es, e.uid), left = e.hp - Math.max(0, mine.n);
+        return [...mark(t, left), ...(down.length === 0 ? [] : [{ id: "belly", title: "In its belly", n: down.length, says: `${down.map((c) => cardName(es, c)).join(", ")}. It hits ${t.hits * down.length} harder for them. They come up once it has lost ${left} more health.` }])];
+      }
+      case "caged": {
+        const stand = cage(es, t);
+        return mark(t, stand, `${says(t)} ${stand === 0 ? `No ${t.name} stands.` : `${stand} still ${stand === 1 ? "stands" : "stand"}.`}`);
+      }
       case "fears":
         return mark(t, null, says(t) + byEnergy(es, e, ["none", 0], ["any", 1]));
       case "cornered": case "leads": case "nails":
@@ -589,7 +622,7 @@ const mechanic: Mechanic<Fight & Json> = {
     traits: (es, s, uid) => {
       const then = nextWords(es, s);
       const e = enemyByUid(es, uid), back = e === null ? undefined : traitOf(es, e, "returns"), names = e === null ? null : known(es, read(es, s, e));
-      return [...(s.rising.includes(uid) ? [{ id: "rising", name: "Rising", says: risingWords }] : []), ...(back === undefined ? [] : [{ id: "opens", name: "Then", says: opening(es, s, back.then[0]!).trim() }]), ...(names === null ? [] : [{ id: "known", name: "So far", says: `${names}.` }]), ...(e !== null && isDown(es, s, e) ? [{ id: "down", name: "Down", says: downWords }] : []), ...(then === null ? [] : [{ id: "next", name: "More to come", says: then }])];
+      return [...(s.rising.includes(uid) ? [{ id: "rising", name: "Rising", says: risingWords }] : []), ...(back === undefined ? [] : [{ id: "opens", name: "Then", says: opening(es, s, back.then[0]!, back.apart).trim() }]), ...(names === null ? [] : [{ id: "known", name: "So far", says: `${names}.` }]), ...(e !== null && isDown(es, s, e) ? [{ id: "down", name: "Down", says: downWords }] : []), ...(then === null ? [] : [{ id: "next", name: "More to come", says: then }])];
     },
     /** Three test players read "Asleep" on a foe that had woken, since a kind's own traits stood there to its end (2026-12-23). */
     traitsOver(es, s, uid) {
@@ -611,6 +644,7 @@ const mechanic: Mechanic<Fight & Json> = {
       let n = amount;
       for (const t of traitsOf(es, e.enemy)) {
         if ((t.is === "crust" && mine.n > 0) || (t.is === "shut" && s.plays < t.n)) n = Math.ceil(n / 2);
+        if (t.is === "caged" && cage(es, t) > 0) n = Math.ceil(n / 2);
         if (t.is === "learns" && source?.src === "card" && knows(es, mine, source.card)) n = Math.ceil(n / 2);
         if ((t.is === "heavy" && mine.n === 0) || (t.is === "last" && mine.n > 0)) n = 0;
         if (t.is === "hide" && mine.n === 0 && n < (t.cracks ?? Infinity)) n = Math.max(0, n - t.n);
@@ -630,11 +664,13 @@ const mechanic: Mechanic<Fight & Json> = {
     },
     /** One that was down has made its move, and falls. */
     acted: (es, s, uid) => fall(es, s, enemyByUid(es, uid)!),
-    /** As many hits as it has arms up; and with the weight of its planks, where the blow is made with them. */
+    /** As many hits as it has arms up, or one more for each it lay behind; and with the weight of its planks, where the blow is made with them. */
     attack(es, s, uid, as) {
       const e = enemyByUid(es, uid);
       if (e === null) return null;
       if (as.flags.includes(PLANKS)) return { amount: as.amount + Math.floor(e.block / 2), times: as.times };
+      const caged = traitOf(es, e, "caged");
+      if (caged !== undefined) return { amount: as.amount, times: as.times + Math.max(0, caged.n - cage(es, caged)) };
       return traitOf(es, e, "arms") === undefined ? null : { amount: as.amount, times: read(es, s, e).n };
     },
   },
@@ -674,6 +710,7 @@ const mechanic: Mechanic<Fight & Json> = {
         }
       }
       if (t.is === "splits") breaks(es, s, e);
+      if (t.is === "swallows") comeUp(es, s, e);
       if (t.is === "spines" && yours) dealHit(es, { src: "enemy", enemy: e.uid }, { unit: "enemy", uid: e.uid }, { unit: "player" }, t.n, false);
     }
     show(es, s);
@@ -689,7 +726,7 @@ const mechanic: Mechanic<Fight & Json> = {
       if (t.is === "falls") for (let i = 0; i < t.count; i++) comeIn(es, t.into);
       if (t.is === "returns") {
         s.next = [...t.then];
-        rise(es, s);
+        rise(es, s, t.apart);
       }
       if (t.is === "rights" && !s.righted.includes(foe.enemy) && onOne(es)) {
         s.righted.push(foe.enemy);
@@ -725,6 +762,7 @@ const mechanic: Mechanic<Fight & Json> = {
     for (const t of traitsOf(es, e.enemy)) {
       if (t.is === "swells") n += t.n * read(es, s, e).hits;
       if (t.is === "echoes") n += Math.floor(read(es, s, e).n / 2);
+      if (t.is === "swallows") n += t.hits * heldBy(es, uid).length;
       if (t.is === "drinks") n += t.n * light(es, s);
       if (t.is === "tolls") n += t.n * left(es, s);
       if (t.is === "shoal") n += t.n * others(es, e).length;
@@ -784,6 +822,8 @@ const mechanic: Mechanic<Fight & Json> = {
         mine.from = e.hp;
         mine.n = (traitOf(es, e, "arms") ?? traitOf(es, e, "heavy"))?.n ?? (traitOf(es, e, "echoes") === undefined ? mine.n : 0);
         if (still) mine.n = 1;
+        comeUp(es, s, e);
+        swallow(es, e);
       }
       show(es, s);
     },
@@ -815,6 +855,7 @@ const mechanic: Mechanic<Fight & Json> = {
       if (target !== null) s.aimed = true;
       // By a hit it broke as the hit landed; by Bleeding a card brought on it stood whole until the next hit (a guest, 2026-12-23).
       if (es.enc.enemies.filter((e) => breaks(es, s, e)).length > 0) settle(es);
+      for (const e of es.enc.enemies) comeUp(es, s, e);
       // The cards that cost nothing are counted by the lantern, a step before this one.
       const free = countOf(es, "free");
       if (free > s.free) for (const e of es.enc.enemies) {
@@ -858,6 +899,7 @@ const mechanic: Mechanic<Fight & Json> = {
     let n = -toCome(es, s).reduce((sum, [id, hp]) => sum + costOf(es, id, hp), 0);
     for (const e of es.enc.enemies) {
       if (traitOf(es, e, "thief")) n -= 3 * (s.took[e.uid]?.length ?? 0);
+      n -= heldBy(es, e.uid).length;
       // The test players count a foe's Block for half, since it goes as the foe moves. This one's does not.
       if (traitOf(es, e, "nails")) n -= 0.3 * e.block;
     }
