@@ -96,29 +96,3 @@ export function wrap(text: string, px: number, w: number, face: Face = "body"): 
 
 /** A line's height at `px`: the shell's body leading, generous. */
 export const lineH = (px: number): number => Math.ceil(px * 1.32);
-
-/**
- * What a part of a phone page is, for the tests and the wireframes:
- *   "control": acts on a tap, its words on a hold; a finger's size on its smaller side;
- *   "explain": says what it is on a tap (a pinned tip); a finger's size too;
- *   "words": text with no tap of its own, at `px` (11 at least, 12 for a card's rules);
- *   "picture": a figure, a face, art, with no tap of its own;
- *   "area": a room other parts stand in (`in`), with no tap of its own; "drop": where a dragged card lands.
- */
-export type PartKind = "control" | "explain" | "words" | "picture" | "area" | "drop";
-
-/**
- * A labelled part of a phone page. `in` names the part it stands inside (the tests hold it there); pressed parts of one
- * `layer` share no area; a higher layer (a raised card's sheet) stands over a lower one. `rules`: a card's own words,
- * held to 12 px. `over`: a pressed part drawn over another on purpose (a target ringed while a card is held).
- */
-export type Part = { readonly name: string; readonly kind: PartKind; readonly r: Rect; readonly in?: string; readonly layer?: number; readonly px?: number; readonly rules?: boolean };
-
-/** A page's arrangement: its size and its parts. */
-export type Page = { readonly size: Size; readonly parts: readonly Part[] };
-
-/** A part of a page. */
-export const part = (name: string, kind: PartKind, r: Rect, more: Omit<Part, "name" | "kind" | "r"> = {}): Part => ({ name, kind, r, ...more });
-
-/** Whether a part is pressed by a finger. */
-export const isPressed = (p: Part): boolean => p.kind === "control" || p.kind === "explain";

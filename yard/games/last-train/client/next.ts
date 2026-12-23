@@ -1,11 +1,11 @@
 // The pictures the player meets next, nearest first (the shell's `GameClient.nextPictures`: fetched behind the page,
-// one at a time, so a page does not open on empty frames on a slow line; ADDENDUM of 2026-12-22): before a run the
-// introduction's, the first day's fight and the cab she is met in. In a run, once the act's place, the land going by it and
-// the train with its wheels are here: what is drawn over the page now and the page under it; then what each stop open from
-// where she stands opens on and what the story puts on the way there (arrive.ts), so what can be reached is asked for as
-// soon as it can be; the cards of the deck, each with its car; the rest of the act's stops and its story; the cards and fittings a win or the shop may
-// offer; the act's other foes, its boss last; and at the end every other picture of the game. In a fight its own foes and
-// the deck come before the stops after it.
+// one at a time, so a page does not open on empty frames on a slow line; ADDENDUM of 2026-12-22): the opening's until it
+// is behind the player (telling.ts), and the cab a run begins in with the cards Buck may hold out there; then an act's
+// line, the train and its wheels. In a run: what is drawn over the page and the page under it; then what each stop open from where
+// she stands opens on, and what the story puts on the way there (arrive.ts), asked for as soon as it can be reached; the
+// cards of the deck, each with its car; the rest of the act's stops and its story; the cards and fittings a win or the
+// shop may offer; the act's other foes, its boss last; and at the end every other picture of the game. In a fight its own
+// foes and the deck come before the stops after it.
 
 import { filesOf } from "../../../packages/shell/src/art/resolve.ts";
 import { story } from "../bible/story.ts";
@@ -13,6 +13,7 @@ import { game } from "../content/index.ts";
 import { fight } from "../content/keys.ts";
 import { SCENES } from "../content/map.ts";
 import { STARTS } from "../content/starts.ts";
+import { BUCKS_CARDS } from "../mechanics/train/runstate.ts";
 import { ALL_LAND, lineOf, mayStand, opensOn, scenePicture, stopOpens } from "./arrive.ts";
 import { FINAL_NAMES, art, figureUrl, finalUrl, stage } from "./art.tsx";
 import { INTRO } from "./intro.ts";
@@ -20,6 +21,7 @@ import { seamPictures } from "./pages.tsx";
 import type { LtObs } from "./shape.tsx";
 import { ART } from "./shape.tsx";
 import { encounterOf } from "./table.tsx";
+import { tells } from "./telling.ts";
 
 type Picture = string | null;
 
@@ -64,6 +66,9 @@ function onTheWay(o: LtObs): { readonly near: readonly Picture[]; readonly far: 
   return { near: [...told(open), ...opens(open)], far: [...told(later), ...opens(later), ...afterLast(act)], foes: fights.flatMap((s) => mayStand(act, s)) };
 }
 
+/** The cards Buck holds out now (mechanics/train/runstate.ts), by the acts the page offers. */
+const held = (o: LtObs): readonly string[] => o.inner.legal.flatMap((l) => /:buck:([a-z_]+)$/.exec(l.key)?.[1] ?? []).filter((kind) => kind !== "pass");
+
 export function nextPictures(o: LtObs | null): readonly Picture[] {
   const run = o?.inner.run;
   const act = run?.act ?? 1;
@@ -72,18 +77,18 @@ export function nextPictures(o: LtObs | null): readonly Picture[] {
   const offers = OFFERED.flatMap((r) => cards.filter((c) => c.rarity === r).map((c) => String(c.id)));
   const { first, later } = foesOf(act, o?.start === undefined ? undefined : String(fight(STARTS[o.start.id].fight)));
   const way = o === null ? null : onTheWay(o);
-  const now = o === null ? [] : seamPictures(o).flatMap((_, n) => opensOn(o, n)).concat(opensOn(o, seamPictures(o).length));
+  const now = o === null ? [] : [...seamPictures(o).flatMap((_, n) => opensOn(o, n)), ...held(o).map(card), ...opensOn(o, seamPictures(o).length)];
   const met = (o === null ? null : encounterOf(o))?.enemies.map((e) => String(e.enemy)) ?? null;
   const ours = [...deck.map(card), ...deck.flatMap(car)];
   const move = [ART.hero, ART.engine, ART.empty, ART.caboose].flatMap(poses);
   const fights = (way === null || way.foes.length === 0 ? first : way.foes).map(ART.foe).flatMap(poses);
   return [
-    ...(run === undefined ? INTRO.screens!.flatMap((s) => filesOf(art, s.picture)) : []),
-    ...lineOf(act),
+    ...(tells(run !== undefined) ? INTRO.screens!.flatMap((s) => filesOf(art, s.picture)) : []),
+    ...(run === undefined ? [...scenePicture("a1-switch"), ...BUCKS_CARDS.flat().map(card)] : []),
     ...now,
+    ...lineOf(act),
     ...(met === null ? [] : [...met.map(ART.foe).flatMap(poses), ...move, ...ours]),
     ...(way === null ? [] : way.near),
-    ...(run === undefined ? scenePicture("a1-switch") : []),
     ...move,
     ...fights,
     ...ours,

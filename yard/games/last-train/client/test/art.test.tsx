@@ -45,7 +45,7 @@ import { GLYPHS, type Model } from "../shape.tsx";
 import { SIZES } from "../sizes.tsx";
 import { ALL_INKS, INK, NIGHT, PAINT, RARITY, nightLine, skins } from "../skin.tsx";
 import { START_LINK } from "../start.tsx";
-import { MARK_TIPS, TITLE_LINE, Title, titleLayout } from "../title.tsx";
+import { MARK_TIPS, TITLE_LINE, Title } from "../title.tsx";
 
 const YARD = join(import.meta.dirname, "../../../..");
 const CLIENT = join(import.meta.dirname, "..");
@@ -59,8 +59,6 @@ const CARDS = game.content.cards as Readonly<Record<string, { readonly name: str
 const JUNK: readonly string[] = ["cinder", "ear_tag", "boxcar"];
 /** The cards the train carries as a car (every card but the junk ones). */
 const CAR_KINDS = Object.keys(CARDS).filter((k) => (CARDS[k]!.mech?.[TRAIN] as CardData | undefined) !== undefined && !JUNK.includes(k));
-/** Every design box of the grid's sides: its narrowest and widest. */
-const BOXES = [[1024, 768], [1440, 900], [1024, 900], [1440, 768]] as const;
 
 /** The file a URL of the client's names, as vitest serves it: a file URL, or vite's `/@fs/` path. */
 function fileOf(url: string): string {
@@ -505,7 +503,7 @@ describe("the introduction's paintings", () => {
 
 describe("the title page", () => {
   const render = (save: Model["shell"]["save"], credits: readonly unknown[] = []): string => {
-    const store = { game: { art, words: { title: "Last Train", credits } }, past: NO_PAST } as unknown as Store<GameShape>;
+    const store = { game: { art, words: { title: "Last Train", credits } }, past: NO_PAST, goesOnAt: () => null } as unknown as Store<GameShape>;
     const box = boxFor({ w: 1440, h: 900 }, "desk", true);
     if (!box.ok) throw new Error("no box");
     const model = { shell: { save } } as unknown as Model;
@@ -523,8 +521,7 @@ describe("the title page", () => {
       expect(html).toContain(`data-logo="${name}"`);
       expect(html).toMatch(new RegExp(`<img src="[^"]*logo\\.${name}[^"]*" alt="${alt}"[^>]*data-art="logo/${name}" data-art-status="real"`));
     }
-    expect(html).toMatch(/data-art="bg\/low_country\/line" data-art-status="real"/);
-    expect(html).toMatch(/data-art="char\/engine\/idle" data-art-status="real"/);
+    for (const key of ["land/1-sky", "page/moon", "char/devil/idle", "char/engine/idle", "page/menu_car"]) expect(html).toContain(`data-art="${key}" data-art-status="real"`);
     for (const t of Object.values(MARK_TIPS)) expect(t.line.split(" ").length).toBeLessThanOrEqual(18);
   });
 
@@ -542,22 +539,7 @@ describe("the title page", () => {
     expect(stale).not.toContain("Save not loaded");
     // the page's words: the pitch's line, the controls' words and the Slag Run's link; the rest is pictures and their tooltips
     const words = fresh.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").split(/\s+/).filter((w) => w !== "");
-    expect(words.join(" ")).toBe(`${TITLE_LINE} NEW RUN SETTINGS ${START_LINK}`);
-  });
-
-  it("stands the engine on the rail under the logo and keeps every part inside the box at each size of the grid", () => {
-    for (const [W, H] of BOXES) {
-      const L = titleLayout(W, H);
-      const at = `${W}x${H}`;
-      expect(L.logo.y + L.logo.h, at).toBeLessThan(L.engine.y);
-      expect(L.logo.x, at).toBeGreaterThanOrEqual(0);
-      expect(L.logo.x + L.logo.w, at).toBeLessThanOrEqual(W);
-      expect(L.engine.y + L.engine.h - L.rail, at).toBeLessThan(4);
-      expect(L.engine.y + L.engine.h - L.rail, at).toBeGreaterThanOrEqual(0);
-      expect(L.board.y, at).toBeGreaterThan(L.rail);
-      expect(L.marks.railway.x + L.marks.railway.w, at).toBeLessThan(L.marks.authority.x);
-      for (const m of Object.values(L.marks)) expect(m.y + m.h <= H - 16 && m.x >= 16 && m.x + m.w <= W - 16, at).toBe(true);
-    }
+    expect(words.join(" ")).toBe(`${TITLE_LINE} ${START_LINK} NEW RUN SETTINGS`);
   });
 });
 

@@ -73,7 +73,6 @@ import { GroundCount, HandTab, PhoneBandGround, PhoneChoice, PhoneDetails, Phone
 import { BAR_PARTS, PHONE_CAPTION, captionNamePx, isPhoneLayout, phoneCaptionRoom, PLATE_ROW, phoneHandTabs } from "./phone/fight.tsx";
 import { CHOOSE_LINE, TAKE_BACK, freeFlatcarLine, heldTabLine, touchHandLine } from "./phone/words.tsx";
 import { pressed } from "./phone/rect.tsx";
-import { PhoneIntroRoom } from "./phone/intro.tsx";
 import { openingOf } from "./said.ts";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import type { FightObs, FoePlace, FoeSpot, Lever as Notch, Lost, Shape, TrainLayout, TurnAhead } from "./shape.tsx";
@@ -891,7 +890,6 @@ export function Fight(props: Props) {
         }
         variant={run.tuning?.name ?? null}
       />
-      {phone !== null && <PhoneIntroRoom />}
       <div data-aim="stage" aria-hidden="true" style={{ ...at(stageAim(l)), pointerEvents: "none" }} />
       {aim === null && choice === null && <StageWords l={l} foe={(uid) => foes.get(uid)} plateOf={plateOf} aimed={phone === null && aims.size > 0 ? sighted : null} short={o.road?.train.hauled === true} />}
       {aim === null && choice === null && cars.map((f) => (f.coupled === null || f.marked !== null ? null : <CarriageSaid key={f.flatcar} flatcar={f.flatcar} rect={l.cars[f.flatcar - 1]!.box} words={coupled.get(f.flatcar)!} onRest={resting({ on: "carriage", flatcar: f.flatcar })} />))}

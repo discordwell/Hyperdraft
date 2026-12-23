@@ -9,8 +9,8 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import type { DesignBox, FigureId, GameShape, PageKind, Route, ShellState, StageScene, View, Views } from "../game.ts";
-import { lessonOf } from "../game.ts";
+import type { DesignBox, FigureId, GameClient, GameShape, Intro, PageKind, Route, ShellState, StageScene, View, Views } from "../game.ts";
+import { introScreens, lessonOf } from "../game.ts";
 import { ATTR } from "../page.ts";
 import type { BoxResult, Form } from "../layout/screens.ts";
 import { DESK_ONLY, boxOf } from "../layout/screens.ts";
@@ -38,7 +38,8 @@ import { AlongContext, PartsStood, PresenceContext, carryParts } from "../ui/pre
 import { useParts, useSnap, useStore } from "./context.tsx";
 import { useComingPart } from "./later.ts";
 import { ahead, comesNext, sparing } from "../art/ahead.ts";
-import { letGo } from "../art/coming.ts";
+import { LOOK_MS, awaited, hasCome, letGo } from "../art/coming.ts";
+import { filesOf } from "../art/resolve.ts";
 import { leftStills } from "./early.ts";
 import { pagesNow } from "../wiki/pages.ts";
 import type { Snapshot, Store } from "./store.ts";
@@ -309,6 +310,30 @@ function useFirstAlone(store: Store<GameShape>, intro: boolean): boolean {
 }
 
 /**
+ * Whether the run's introduction has the line to itself. A game's own drawing of it covers the whole page (game.ts
+ * `Intro.draw`), so until every picture of it has come, and what its drawing asks for with them (the page right after it),
+ * nothing of the page under it is drawn or asked for, and what the pages before it had asked for is let go. Regression
+ * (a first visit at 75 KB a second, 2026-12-23): the title he had left, the page under the story and its stage shared the
+ * line with the first of its four paintings, and none of them came before the story was over.
+ */
+function useAlone(game: GameClient<GameShape>, intro: Intro | null, inRun: boolean): boolean {
+  const [, look] = useState(0);
+  const waits = (): boolean => awaited().length > 0 || introScreens(intro!).some(({ picture }) => picture !== null && filesOf(game.art, picture).some((url) => !hasCome(url)));
+  const over = useRef(false);
+  const covers = inRun && intro?.draw !== undefined;
+  // Once: the page under it asks for pictures of its own from then on.
+  over.current = covers && (over.current || !waits());
+  const alone = covers && !over.current;
+  useEffect(() => {
+    if (!alone) return;
+    letGo();
+    const at = setInterval(() => waits() || look((n) => n + 1), LOOK_MS);
+    return () => clearInterval(at);
+  }, [alone]);
+  return alone;
+}
+
+/**
  * Whether the page's fight has begun, `was` as it was drawn last: every fighter of it has come to its place once. The
  * guide's words wait for that. Regression (played, 2026-12-23): they stood where the plates came in half a second later,
  * and moved out of their way.
@@ -471,9 +496,11 @@ export function App() {
   // the fight is something to read meanwhile, and is drawn as it is.
   const part = useMemo(() => (Stage === null ? null : stagePart(store.game.stage)), [Stage, store]);
   const partComing = useComingPart(part);
+  const alone = useAlone(store.game, intro, s.screen === "game");
+  const none = alone || store.passing;
   useEffect(() => {
-    if (s.screen !== "title") void part?.want();
-  }, [part, s.screen]);
+    if (s.screen !== "title" && !none) void part?.want();
+  }, [part, s.screen, none]);
   const waits = partComing && s.screen === "game" && kind === "fight" && intro === null && Over === undefined;
   const waiting = useRef(false);
   waiting.current = waits;
@@ -490,7 +517,7 @@ export function App() {
   }, [variant?.name, store.commit]);
 
   // The figures the pages just ahead may stand on their stage: their pictures are loaded while the player is still here.
-  const soon = s.screen === "game" ? (views.soon?.(snap.model) ?? []) : [];
+  const soon = s.screen === "game" && !alone ? (views.soon?.(snap.model) ?? []) : [];
   useEffect(() => {
     if (soon.length > 0) load?.(store.game, soon);
   }, [soon.join("|")]);
@@ -512,14 +539,18 @@ export function App() {
   }, [store]);
 
   const first = useFirstAlone(store, intro !== null);
+  /** Whether the stage stands already, its canvas with it. */
+  const built = useRef(false);
   const began = useRef(false);
 
   // A first load held upright, or too small, has no box yet: the ask alone.
   if (f === null) return <AskLayer ask={ask ?? "landscape"} over={false} />;
   const staged = store.game.stage.pages ?? FIGHT_ALONE;
   const on = stagePage(kind, intro !== null, staged);
-  // A stage that stood on the page before stays where it is.
-  const drawn = staged.includes(on) && (first || on !== kind) ? views.stage(snap.model, f, on) : null;
+  // A stage that stood on the page before stays where it is; one not built yet is not under a story that covers it.
+  const covered = s.screen === "game" && intro?.draw !== undefined;
+  const drawn = staged.includes(on) && (first || on !== kind) && (!covered || built.current) && !store.passing ? views.stage(snap.model, f, on) : null;
+  built.current = drawn !== null && !partComing;
   // As the first lesson's things leave, the player's own stands there alone.
   const scene = drawn === null || !store.clears() ? drawn : { ...drawn, figures: drawn.figures.filter((f) => f.kind === "down" || (f.kind === "fighter" && f.faces === "right")) };
   // The window a game's pages stand in, on its pages and its introduction (the shell's own title and new-run pages have none).
@@ -552,7 +583,7 @@ export function App() {
           <div inert={inert.page} style={{ position: "absolute", inset: 0 }}>
             <PresenceContext.Provider value={present}>
               <AlongContext.Provider value={store.stageAlong()}>
-                <Page box={f} />
+                {!alone && <Page box={f} />}
               </AlongContext.Provider>
             </PresenceContext.Provider>
             {((s.screen === "game" && kind === "ending") || s.screen === "newRun" || s.screen === "title") && <PageRules plan={s.screen !== "game"} />}
@@ -565,7 +596,7 @@ export function App() {
           <FxLayer fx={store.fx} glyphs={store.game.glyphs} {...(store.game.numbers === undefined ? {} : { numbers: store.game.numbers })} />
         </div>
       )}
-      {Over !== undefined && (
+      {Over !== undefined && !alone && (
         <div inert={inert.panel} style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }}>
           <Over box={f} model={snap.model} send={send} />
         </div>

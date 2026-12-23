@@ -238,19 +238,5 @@ export function TrainAlone(props: { readonly train: DrawnTrain; readonly w: numb
   );
 }
 
-/** The rail's row in the last page's field. */
-const FIELD_RAIL = 0.551;
-
-/**
- * The run's last page: the train the run built, at rest in the field with its fire out, and a cow of the herd for each
- * carriage the damned climbed aboard with. A run's end looks back at the run. Regression (a player's run, 2026-12-22): it
- * was a row of bare carriages, whatever he had put on them.
- */
-export function atRest(cars: readonly string[]): Staging {
-  const herd: Stood[] = Array.from({ length: Math.min(4, Math.max(1, Math.ceil((cars.length - 2) / 2))) }, (_, i) => ({ art: "herd", x: 0.86 - i * 0.17, feet: 0.7 + (i % 2) * 0.07, h: 0.16 + (i % 2) * 0.03, ...(i % 2 === 1 ? { turned: true as const } : {}) }));
-  const train = trainWith({ cars, bills: [], seated: [] }, { x: 0.03, w: 0.94, feet: FIELD_RAIL, h: 0.3 }).filter((f) => f.art !== ART.hero);
-  return { picture: "panel/last_field", low: 0.5, stood: [...train, ...herd, { art: "ox", x: 0.36, feet: 0.86, h: 0.27 }, { art: ART.hero, x: 0.16, feet: 0.9, h: 0.26 }] };
-}
-
 /** A painted scene as a staging of nobody: its picture alone. */
 export const painted = (picture: string): Staging => ({ picture, stood: [], low: PAINTED_LOW[picture] ?? LOW });

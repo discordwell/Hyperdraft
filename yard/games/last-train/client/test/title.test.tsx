@@ -8,7 +8,6 @@ import { describe, expect, it } from "vitest";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { PartsContext, StoreContext } from "../../../../packages/shell/src/app/context.tsx";
-import { TITLE_ENGINE, TITLE_PLACE } from "../title.tsx";
 import { boxAt, drawnAt } from "./page-at.tsx";
 
 describe("the title", () => {
@@ -20,8 +19,8 @@ describe("the title", () => {
       const box = boxAt(size, form);
       const page = createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }));
       const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as never }, createElement(PartsContext.Provider, { value: { Stage: () => null } }, page)));
-      const poster = /<div data-poster="stands"[\s\S]*?<h1 data-logo/.exec(markup)?.[0] ?? "";
-      for (const key of [TITLE_PLACE, TITLE_ENGINE]) expect(poster, `${form}: ${key}`).toContain(key);
+      const poster = /<div data-poster="stands"[\s\S]*?data-region="title-head"/.exec(markup)?.[0] ?? "";
+      for (const key of ["land/1-sky", "land/1-floor", "page/moon", "char/engine/idle", "page/menu_car"]) expect(poster, `${form}: ${key}`).toContain(key);
     }
   });
 });
