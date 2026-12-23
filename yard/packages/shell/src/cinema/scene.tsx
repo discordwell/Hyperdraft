@@ -356,7 +356,8 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
     wholeNow = whole;
     width = nextWidth;
     height = nextHeight;
-    renderer.setSize(width,height,false);
+    // On a canvas that has this size already it would be taken for another, and the page would wait for the graphics card.
+    if (canvas.width !== width || canvas.height !== height) renderer.setSize(width,height,false);
     seaCamera.aspect = width / (height * wholeNow);
     seaCamera.updateProjectionMatrix();
     camera.top = 2.5;

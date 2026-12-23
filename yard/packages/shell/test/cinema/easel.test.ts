@@ -25,33 +25,33 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 const kept = async () => (await import("../../src/cinema/easel.ts")).keptEasel({});
 
-it("draws ten fights with one renderer, and holds no picture between two", async () => {
+it("draws ten fights with one renderer, its picture as large as it was, and on a phone none between two", async () => {
   const easels = await kept(), first = easels.take();
   for (let k = 0; k < 9; k++) {
     first.renderer.setSize(1728, 934, false);
-    easels.back(first);
-    expect(made[0]!.wide).toBe(1);
+    easels.back(first, k % 2 === 1);
+    expect(made[0]!.wide).toBe(k % 2 === 1 ? 1 : 1728);
     expect(easels.take()).toBe(first);
   }
-  expect(made).toEqual([{ lost: false, closed: false, wide: 1 }]);
+  expect(made.map((one) => one.closed)).toEqual([false]);
 });
 
 it("takes a new one where the browser has taken the graphics of the last between two fights", async () => {
   const easels = await kept(), first = easels.take();
-  easels.back(first);
+  easels.back(first, false);
   made[0]!.lost = true;
   const second = easels.take();
   expect(second).not.toBe(first);
   expect(made.map((one) => one.closed)).toEqual([true, false]);
-  easels.back(second);
+  easels.back(second, false);
   expect(easels.take()).toBe(second);
 });
 
 it("lends a second stage beside the first one of its own, let go with it", async () => {
   const easels = await kept(), first = easels.take(), second = easels.take();
   expect(second).not.toBe(first);
-  easels.back(second);
+  easels.back(second, false);
   expect(made.map((one) => one.closed)).toEqual([false, true]);
-  easels.back(first);
+  easels.back(first, false);
   expect(easels.take()).toBe(first);
 });
