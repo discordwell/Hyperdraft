@@ -2,7 +2,8 @@
 // game's folder is checked in a copy, joined with the newest of the branch, and only then does the branch move
 // (harness/run/land.ts). Nobody's open files, index or half-made commit is touched.
 //
-//   --path <more>      another file or folder that lands with it, again for each
+//   --path <more>      another file or folder that lands with it, again for each; also one that git ignores (an art run),
+//                      but for what git's other rules keep out of it
 //   --hold <path>      a part of all that which stays as the branch has it: somebody has not finished it
 //   --to <branch>      the branch it goes to, where that is not the one this checkout is on
 //   --quick            types and build alone
