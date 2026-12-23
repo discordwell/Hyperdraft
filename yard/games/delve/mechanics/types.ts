@@ -1024,7 +1024,7 @@ export const COURSE_EVENTS = {
   alone: "a card's word for every block to its right found no card it changes there, so it did nothing (n: the cards to its right, 0 when none)",
   unfired: "the fight ended in the Work with laid cards to the right still to fire, which do not (n: how many)",
   snapped: "a foe snapped back at Wren (n: what it snaps for); the narration's line before the snap's hit",
-  harder: "a harder fight was won and paid ore beyond what was dug, as the fight closed (n: the ore; LN117)",
+  paid: "a plain fight chosen on the map was won and paid ore beyond what was dug, as the fight closed (n: the ore)",
   dugOn: "she dug on in the face of a fight won, between fights (n: the ore; course/digon.ts)",
   // A3 r1, the pool's events (each said by words.ts `tell` and `tellAbout`; emitted by the family that names it).
   statused: "a foe or Wren gained a status from a card (n: the stacks; about: the card, and the foe when it is one)",
@@ -1184,10 +1184,10 @@ export type CourseTuning = {
   /** Ore for one tier at the forge, by place: what a tier paid in the place's metal costs (4.2; fork F10). */
   readonly forgeOre: readonly number[];
   /**
-   * Ore a harder fight (the elite tier) pays as it is won beyond what was dug, by place, in the place's metal: about one
-   * raise at the forge (LN117, LN45 (3)). 0 pays none.
+   * Ore a plain fight chosen on the map pays as it is won beyond what was dug, by place, in the place's metal: about one
+   * raise at the forge (forge.ts `plainPay`). 0 pays none.
    */
-  readonly harderOre: readonly number[];
+  readonly plainOre: readonly number[];
   /** Dig on (2026-12-22; course/digon.ts): the ore each one gives, by place, and the most at one fight. */
   readonly digOnOre: readonly number[];
   readonly digOnMost: number;

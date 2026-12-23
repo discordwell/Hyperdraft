@@ -54,7 +54,7 @@ import { KIT_FLAGS } from "../content/kit.ts";
 import { DIG_ON_KEY, DigOnButton, MapOpens, RoomOpens, useOpenRoom } from "./digon.tsx";
 import { Rest, atBunk, nightKeys, nightsAt } from "./bunk.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
-import { ActMap, HARDER, RunSection, Tag, layerOf, mapGlyphs, placeOfAct, stopsOpen } from "./grid.tsx";
+import { ActMap, HarderTag, OreTag, RunSection, Tag, layerOf, mapGlyphs, placeOfAct, stopsOpen } from "./grid.tsx";
 import { useOfferedNext } from "./offered.tsx";
 import { OfferedPair, deskPair } from "./pair.tsx";
 import { Peekable, inDrawer } from "./peek.tsx";
@@ -585,7 +585,7 @@ export function nextWords(next: Next): string {
   return `Next: ${next.name}`;
 }
 
-/** The tooltip of that line: when the next fight starts, what the act's end gives back, and for a harder fight that it is and what it pays, as its way on the run page says it. */
+/** The tooltip of that line: when the next fight starts, what the act's end gives back, whether it is a harder fight, and the ore it pays, as its way on the run page says it. */
 export function nextTip(next: Next): { readonly title: string; readonly line: string } {
   const when = "starts as soon as you take a card or skip";
   if (next.act !== null) {
@@ -595,16 +595,12 @@ export function nextTip(next: Next): { readonly title: string; readonly line: st
   // A rest the run comes to on the way (the bunk's row before a boss) is said with the fight it leads to (A1 r2, LN162).
   const rest = (next.heal ?? 0) > 0 ? ` You rest on the way and get back ${next.heal} health.` : "";
   if (next.boss) return { title: next.name, line: `The last fight of this act. It ${when}.${rest}` };
-  const pays = next.harder == null ? "" : ` Win it for ${next.harder.says} on top of what you dig.`;
+  const pays = next.pay === undefined ? "" : ` Win it for ${next.pay.says} on top of what you dig.`;
   return { title: next.name, line: `${next.harder === undefined ? "It" : "A harder fight. It"} ${when}.${rest}${pays}` };
 }
 
-/**
- * What a harder fight paid, as its reward's tooltip says it (LN117 (1), 2026-12-11, the maintainer: its ore is "named on
- * the reward and on its way before it is taken"; LN45 (3), the owner: "if you're fighting tougher enemies, you get
- * something for it"). At rest the reward draws the ore's number by its glyph (`Gain`).
- */
-export const paidWords = (ore: string): string => `The harder fight paid ${ore} on top of what you dug.`;
+/** What a plain fight chosen on the map paid, as its reward's tooltip says it. At rest the reward draws the ore's number by its glyph (`Gain`). */
+export const paidWords = (ore: string): string => `The fight paid ${ore} on top of what you dug.`;
 
 /** The gold a fight won put in the run, as its mark on the reward says it. */
 export const wonGoldWords = (n: number): string => `The fight paid ${n} gold.`;
@@ -615,28 +611,9 @@ export const dugWords = (n: number, metal: number): string => `You dug ${n} ${me
 /** The word on the tag beside the act's boss a reward's choice opens: the map's word for its stop. */
 const BOSS_TAG = "Boss";
 
-/** The tags of the harder fight a reward's choice opens: the word the run page marks its way with, and its ore by the glyph and a number. */
-function HarderTags(props: { readonly pay: OrePay | null }) {
-  return (
-    <>
-      <Tag ring="var(--hot)" attrs={{ "data-harder": "" }}>
-        {HARDER}
-      </Tag>
-      {props.pay !== null && (
-        <>
-          {" "}
-          <Tag glyph="ore" ring="var(--hot)" metal={props.pay.metal} attrs={{ "data-pay": String(props.pay.n) }}>
-            {`+${props.pay.n}`}
-          </Tag>
-        </>
-      )}
-    </>
-  );
-}
-
 /**
  * Something the reward gives, drawn as the run bar draws what it counts: the glyph (ore in its metal's ink) and "+N", with
- * no ring and no word, its sentence a tooltip. T7 r11 fixer (2026-12-11, looker-screen 2, 3): a harder fight's pay stood
+ * no ring and no word, its sentence a tooltip. T7 r11 fixer (2026-12-11, looker-screen 2, 3): a fight's pay stood
  * alone on a line as "Harder" and "+3" in the rose-ringed tags, over "Next: Bear in the Hill", the pair that marks the
  * next fight harder, so it read as Bear in the Hill's mark; and the heals were sentences, two in a row at an act's end.
  */
@@ -652,7 +629,7 @@ export function Gain(props: { readonly glyph: GlyphName; readonly n: number; rea
   );
 }
 
-/** The reward's line for the fight its choice opens at once, with a harder fight's tags where the run page would have marked its way, and the act's end's heal. */
+/** The reward's line for the fight its choice opens at once, with the tags the run page would have marked its way with, and the act's end's heal. */
 export function NextFight(props: { readonly next: Next; readonly px?: number }) {
   const tip = useTip(nextTip(props.next));
   const heal = props.next.heal ?? 0;
@@ -666,7 +643,8 @@ export function NextFight(props: { readonly next: Next; readonly px?: number }) 
           {BOSS_TAG}
         </Tag>
       )}
-      {props.next.harder !== undefined && <HarderTags pay={props.next.harder} />}
+      {props.next.harder === true && <HarderTag />}
+      {props.next.pay !== undefined && <OreTag pay={props.next.pay} />}
       {heal > 0 && <Gain glyph="health" n={heal} size={20} font="var(--fs-md)" says={nextTip(props.next)} attrs={{ "data-act-heal": String(heal) }} quiet={phone} />}
     </span>
   );
@@ -817,7 +795,7 @@ export function mapBox(room: Size): { readonly x: number; readonly y: number; re
 
 /**
  * The run layer: the act's place by name and what the digging is for, the act's map (grid.tsx `ActMap`: the shell's
- * RunMap, the stops open now its controls, the harder way marked with its ore) over the voxel run's section, and the
+ * RunMap, the stops open now its controls, each fight ahead marked with what it pays) over the voxel run's section, and the
  * forge on a slab at its right. The words and the forge stand on slabs, since the section's sky and rock are light and
  * busy (T7 r9 integrator, 2026-12-11).
  */
@@ -908,7 +886,7 @@ function Reward(props: Props) {
   const kind = rewardKind(o.inner);
   const healed = kind === "fight" ? (props.model.healed ?? 0) : 0;
   const paid = kind === "fight" ? (o.paid ?? null) : null;
-  // The gold and the ore the fight put in the run, a harder fight's pay drawn on its own mark (`paid`).
+  // The gold and the ore the fight put in the run, a plain fight's pay drawn on its own mark (`paid`).
   const gained = kind === "fight" ? (props.model.gained ?? null) : null;
   const dug = (gained?.ore ?? []).flatMap((x) => {
     const n = x.n - (paid !== null && paid.metal === x.metal ? paid.n : 0);
@@ -932,13 +910,13 @@ function Reward(props: Props) {
             {heading}
           </h2>
         )}
-        {/* What the fight gave, as marks beside the words that it was won: the health got back, and a harder fight's ore. */}
+        {/* What the fight gave, as marks beside the words that it was won: the health got back, and the ore the fight paid. */}
         {healed > 0 && <Gain glyph="health" n={healed} size={26} font="var(--fs-xl)" says={{ title: "Health", line: healedWords(healed, o.heals ?? healed, o.inner.run.maxHp) }} attrs={{ "data-healed": String(healed) }} />}
         {gained !== null && gained.gold > 0 && <Gain glyph="gold" n={gained.gold} size={26} font="var(--fs-xl)" says={{ title: "Gold", line: wonGoldWords(gained.gold) }} attrs={{ "data-won-gold": String(gained.gold) }} />}
         {dug.map((x) => (
           <Gain key={x.metal} glyph="ore" n={x.n} size={26} font="var(--fs-xl)" metal={x.metal} says={{ title: "Ore", line: dugWords(x.n, x.metal) }} attrs={{ "data-dug": String(x.n), "data-dug-metal": String(x.metal) }} />
         ))}
-        {paid !== null && <Gain glyph="ore" n={paid.n} size={26} font="var(--fs-xl)" metal={paid.metal} says={{ title: "A harder fight", line: paidWords(paid.says) }} attrs={{ "data-harder-paid": "", "data-pay": String(paid.n) }} />}
+        {paid !== null && <Gain glyph="ore" n={paid.n} size={26} font="var(--fs-xl)" metal={paid.metal} says={{ title: "Ore", line: paidWords(paid.says) }} attrs={{ "data-paid": "", "data-pay": String(paid.n) }} />}
         {/* 2026-12-22 (dig on): the face still open, with who waits for it; past a boss's fight, only who waits. */}
         {o.face !== undefined ? <DigOnButton face={o.face} k={dig} h={DIG_ON_H} room={room !== null} /> : kind === "fight" && o.atBoss !== undefined && <WaitsAhead at={o.atBoss} h={WON_H} />}
       </span>

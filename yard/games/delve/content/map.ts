@@ -32,10 +32,10 @@ export const BENCH: readonly KindKey[] = ["cairn", "wall", "lamp"];
  */
 export const MAP: MapRules = {
   kinds: {
-    // A plain fight of the act.
+    // A plain fight of the act, which pays ore beyond what is dug in it (core MapStopView `modules`; course/forge.ts `plainPay`).
     hollow: { does: { does: "fight", tier: "normal" }, word: "Fight", weight: 5 },
     // The harder way (LN45 (3), LN46): an elite fight, which says what it pays before it is chosen (core MapStopView
-    // `says` and `modules`: the chassis's pay and the ore the course pays a harder fight).
+    // `says`: its gold and its keepsake).
     vein: { does: { does: "fight", tier: "elite" }, word: "Hard fight", weight: 2 },
     // Up to the house. The bunk: a night there is spent one way (2026-12-22; mechanics/course/bunk.ts): asleep, which mends
     // health, or up with Keld for a raise, or with a card on the fire. The run carries no food (A4: ask A4-bread, the owner's).

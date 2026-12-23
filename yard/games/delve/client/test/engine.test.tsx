@@ -18,7 +18,7 @@ import { game } from "../../content/index.ts";
 import { fightId } from "../../content/fights.ts";
 import { workRules } from "../../mechanics/course/data.ts";
 import { forecastWork } from "../../mechanics/course/forecast.ts";
-import { harderPay, harderPayWords } from "../../mechanics/course/forge.ts";
+import { plainPay, plainPayWords } from "../../mechanics/course/forge.ts";
 import { keepsakeId } from "../../mechanics/course/keepsakes.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS, STARTER, kindId } from "../../mechanics/course/kinds.ts";
@@ -292,7 +292,7 @@ describe("the names a player hears", () => {
   });
 
   // A1 r2 (2026-12-12, LN162): the run travels the act's map, and a way on is a stop of it, named by its kind's word and
-  // what it holds and pays, as its tooltip on the map says it (shell RunMap): a harder way's ore among what it pays.
+  // what it holds and pays, as its tooltip on the map says it (shell RunMap): a plain fight's ore and a harder one's keepsake among what it pays.
   it("names a stop of the map by its kind's word and what it holds and pays", () => {
     const run = playUntil(start(1), (a) => a.after.inner.screen.view === "board");
     const o = engine.observe(run.state);
@@ -305,10 +305,13 @@ describe("the names a player hears", () => {
       expect(engine.name(o, t.key)).toBe(stop.says === "" ? word : `${word}: ${stop.says}`);
       expect(engine.name(o, t.key)).not.toMatch(FIRST_GAME);
     }
-    // A harder stop says its ore: every vein of the act's map, ahead.
+    // A harder stop says its keepsake and a plain one its ore: every one of the act's map the player chooses, ahead.
     const harder = map.stops.filter((x) => game.content.map?.kinds[x.kind]?.does.does === "fight" && (game.content.map?.kinds[x.kind]?.does as { readonly tier?: string }).tier === "elite");
     expect(harder.length).toBeGreaterThan(0);
-    for (const h of harder) expect(h.says, h.id).toMatch(/\d+ (bluesilver|lake-iron|roots-metal) ore/);
+    for (const h of harder) expect(h.says, h.id).toMatch(/a keepsake/);
+    const plain = map.stops.filter((x) => x.kind === "hollow");
+    expect(plain.length).toBeGreaterThan(0);
+    for (const x of plain) expect(x.says, x.id).toMatch(/\d+ (bluesilver|lake-iron|roots-metal) ore/);
   });
 });
 

@@ -67,7 +67,10 @@ class Fight {
       waves: [],
       mech: { ...base.mech, [COURSE]: { place, ...(seam === undefined ? {} : { seam }) } },
     };
-    this.game = { ...game, content: { ...game.content, enemies: { ...game.content.enemies, ...Object.fromEntries(defs.map((d) => [d.id, d])) }, cases: { ...game.content.cases, [own.id]: own } } };
+    // It stands where the pack's first fight does, on every path, so it pays the ore dug in it and no more.
+    const map = game.content.map!;
+    const open = { ...map.kinds["open"]!, does: { does: "fight", tier: "normal", cases: [own.id] } } as const;
+    this.game = { ...game, content: { ...game.content, map: { ...map, kinds: { ...map.kinds, open } }, enemies: { ...game.content.enemies, ...Object.fromEntries(defs.map((d) => [d.id, d])) }, cases: { ...game.content.cases, [own.id]: own } } };
     const cards = deck.map((c) => (typeof c === "string" ? ([c, 1] as const) : c));
     this.s = encounterState(this.game, { caseId: own.id, difficulty: "regular", soured: false, deck: cards.map(([k, tier]) => ({ card: kindId(k), upgraded: tier > 0, tier })), relics: [], flags: [], hp }, seed);
     if (ore !== undefined) this.s.run.mech = { ...this.s.run.mech, [COURSE]: { ore: { ...ore } } satisfies CourseRun };
