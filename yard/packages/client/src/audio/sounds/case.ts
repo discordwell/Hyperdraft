@@ -122,7 +122,7 @@ export const CASE = {
   // Symbols nobody wanted, on the floor.
   "case.lost": fx(320, -12, (s) => {
     for (const t of [0, 0.07, 0.12]) edge(s, t + s.between(0, 0.012), s.vary(1500, 0.15), 0.7);
-    push(s, 0, 190, 84, 0.16, 0.6);
+    push(s, 0, 190, 84, 0.16, 0.3);
   }),
   // Put by for the next door.
   "case.held": fx(210, -15, (s) => {

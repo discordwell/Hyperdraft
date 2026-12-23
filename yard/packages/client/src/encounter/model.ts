@@ -19,7 +19,7 @@ import type { Frame, Point, Rect } from "../shared/layout/screens.ts";
 import { figureBox } from "../shared/layout/stand.ts";
 import { artManifest, personEntry } from "../shared/assets/resolve.ts";
 import type { Lying } from "../stage/scene.ts";
-import { arrivalsOf, leanOf, roomIntentOf, standersOf, standingOf } from "../stage/scene.ts";
+import { arrivalsOf, leanOf, roomIntentOf, standersOf, standingOf, wokenIn } from "../stage/scene.ts";
 import { stepsOf } from "./beats.ts";
 import { payLines } from "./pays.ts";
 
@@ -214,7 +214,7 @@ export function augieOf(enc: EncounterView, pv: Presented, placing: StepKey | nu
 }
 
 function extrasOf(layout: EncounterLayout, snap: Snapshot, enc: EncounterView, content: Content): Extra[] {
-  const st = standersOf(layout, snap.stage === null ? standingOf(enc) : { ...snap.stage, lean: leanOf(enc), room: { at: enc.scene.at, arrivals: arrivalsOf(roomIntentOf(snap, enc)) } }, content, enc.case.id);
+  const st = standersOf(layout, snap.stage === null ? standingOf(enc, content) : { ...snap.stage, woken: wokenIn(enc, content), lean: leanOf(enc), room: { at: enc.scene.at, arrivals: arrivalsOf(roomIntentOf(snap, enc)) } }, content, enc.case.id);
   const m = artManifest();
   // A figure seen through an opening shows only inside it: its box is the part of it there.
   const boxOf = (feet: Point, height: number, art: { readonly canvas: readonly [number, number]; readonly anchor: number } | undefined, clip: readonly Point[] | null) => {

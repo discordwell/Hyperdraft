@@ -22,7 +22,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { ChipSlot } from "../shared/layout/encounter.ts";
 import { EnemyFace } from "../shared/ui/Face.tsx";
-import { MarkChip, StatusChip, SymChip } from "../shared/ui/Sym.tsx";
+import { MarkChip, StatusChip, Sym, SymChip } from "../shared/ui/Sym.tsx";
 import { useFontsIn } from "../shared/ui/fonts.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { tapScale } from "../shared/ui/TapPad.tsx";
@@ -62,6 +62,10 @@ function rowIntent(m: EncounterModel, uid: number, plan: ScreenPlan | null, pres
   if (plan === null || actor === null) return { intent: shownIntent(m, uid, presented), statuses, acts: true, justIn: enemy?.justIn ?? false };
   return { intent: plannedIntent(plan, actor), statuses: actor.statuses ?? statuses, acts: !plan.staged || actor.acts, justIn: actor.justIn };
 }
+
+/** What everybody who acts as this turn ends will do, but for whoever is just in; nothing while intents are hidden. */
+export const comingMoves = (m: EncounterModel, plan: ScreenPlan | null, presented: ReadonlyMap<string, IntentView | null>): (IntentView | null)[] =>
+  m.enc.intentsHidden ? [] : m.enc.enemies.map((e) => rowIntent(m, e.uid, plan, presented)).map((r) => (r.justIn ? null : r.intent));
 
 export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim; readonly uid: number; readonly slot: ChipSlot; readonly plan: ScreenPlan | null; readonly reduced: boolean }) {
   const snap = useSnap();
@@ -231,6 +235,11 @@ export function IntentChip(props: { readonly chip: Chip; readonly u: number; rea
         "data-chip-later": props.later === true ? "true" : undefined,
       }}
     >
+      {c.takes?.map((s) => (
+        <span key={s} data-takes={s} style={{ marginLeft: 3 * u, display: "inline-flex" }}>
+          <Sym name={s} size={22 * u} />
+        </span>
+      ))}
       {c.riders.map((r) => (
         <span key={r.status} data-rider={r.status} style={{ marginLeft: 4 * u, display: "inline-flex" }}>
           <StatusChip sym={STATUS_SYMBOL[r.status]} n={r.stacks} kind="hurt" label={`${r.stacks} ${r.status} on you`} scale={u * 1.15} />

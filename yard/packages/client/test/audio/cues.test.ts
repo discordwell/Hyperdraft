@@ -48,6 +48,15 @@ describe("blows", () => {
   });
 });
 
+describe("the blow that ends it", () => {
+  it("takes the tune with it on its own frame, theirs or his", () => {
+    const at = (fells: "foe" | "last" | "augie", unit: "enemy" | "player") => soundsFor({ e: "hit", target: unit === "player" ? { unit } : { unit, uid: 1 as never }, amount: 6, attack: true, absorbed: 0 }, ctx({ blow: { fells, nth: 0, of: 1 } }));
+    expect(at("last", "enemy")[0]!.duck!.db).toBeLessThan(-30);
+    expect(at("foe", "enemy")[0]!.duck).toBeUndefined();
+    expect(at("augie", "player").some((x) => x.stopMusic === true)).toBe(true);
+  });
+});
+
 describe("a fall", () => {
   const down = (c: Partial<SoundCtx>) => soundsFor({ e: "defeated", enemy: 1 as never, how: "defeated" } as never, ctx({ kind: () => "tough", ...c }));
 
@@ -78,10 +87,11 @@ describe("the cue table's cases (SPEC §8.5)", () => {
     expect(go(2).delay!).toBe(2 * go(1).delay!);
   });
 
-  it("a calendar's leaf is torn where there is a calendar, and a card is pinned where there is a board", () => {
-    const day = (screen: SoundCtx["screen"]) => ids(soundsFor({ e: "day", day: 2 } as never, ctx({ screen })));
-    expect(day("board")).toEqual(["paper.tear"]);
-    expect(day("reward")).toEqual([]);
+  it("a calendar's leaf, a new pin and an upgrade are heard as their picture lands, not as the day is counted", () => {
+    const at = (e: unknown) => ids(soundsFor(e as never, ctx({ screen: "board" })));
+    expect(at({ e: "day", day: 2 })).toEqual([]);
+    expect(at({ e: "leadArrived", lead: "a" })).toEqual([]);
+    expect(at({ e: "cardUpgraded", card: 1 })).toEqual([]);
   });
 
   it("the rival's meter scratches once per box, 200 ms apart", () => {
@@ -126,9 +136,11 @@ describe("the cue table's cases (SPEC §8.5)", () => {
     expect(soundsFor({ e: "leadGone", lead: "x" as never, title: "x", why: "followed" }, ctx())).toEqual([]);
   });
 
-  it("energy relights silently at a turn's start, audibly elsewhere", () => {
-    expect(soundsFor({ e: "energy", delta: 3, after: 3 }, ctx({ within: ["turnStart"] }))).toEqual([]);
-    expect(ids(soundsFor({ e: "energy", delta: 1, after: 2 }, ctx({ within: ["play"] })))).toEqual(["energy.gain"]);
+  it("energy that comes back with the turn is quieter than energy won, and spent energy is silent", () => {
+    const [back] = soundsFor({ e: "energy", delta: 3, after: 3 }, ctx({ within: ["turnStart"] })), [won] = soundsFor({ e: "energy", delta: 1, after: 2 }, ctx({ within: ["play"] }));
+    expect([back?.id, won?.id]).toEqual(["energy.gain", "energy.gain"]);
+    expect(back!.db ?? 0).toBeLessThan(won!.db ?? 0);
+    expect(soundsFor({ e: "energy", delta: -1, after: 2 }, ctx({ within: ["play"] }))).toEqual([]);
   });
 
   it("puts the interface's sounds on their own bus, and ranks what a fight turns on over a blow, a blow over paper, paper over a touch", () => {

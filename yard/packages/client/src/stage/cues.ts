@@ -24,7 +24,11 @@ function attackerOf(d: Delivered): Who | null {
 
 export const stageEventCues: EventCueTable<StageCue | null> = {
   // A card leaving the hand to resolve: Augie takes its pose (§8.2). Card flights are the effects overlay's.
-  cardMoved: (e) => (e.from === "hand" && e.to === "resolving" ? (dir, t) => dir.playCard(e.card, t) : null),
+  cardMoved: (e) => {
+    const { by, card } = e;
+    if (e.to === "taken" && by !== undefined) return (dir, t, dur) => dir.takesCard(by, t, dur);
+    return e.from === "hand" && e.to === "resolving" ? (dir, t) => dir.playCard(card, t) : null;
+  },
   shuffled: null,
   mech: null,
   paired: null,

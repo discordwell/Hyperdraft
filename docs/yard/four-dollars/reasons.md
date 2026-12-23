@@ -45,8 +45,9 @@ change the thing.
   running from the Ragman and sells his tricks for the fare, the stevedore has what fell off a boat, Zofia sells sleight of
   hand because hers is a trick too, the Kid needs a purse, the super has a furnace, Ostrow copies pictures and so can
   copy a card, the strikers have no supper, the landlady has a table, Doc has a needle, Opal runs the telephone exchange.
-- **He goes to those who keep a place of their own** (Sorkin, the barber on Ninth, Doc, Ostrow, Big Sal, Rosa's bar, the
-  gate of the mine) and the page stands there; everybody else comes to the office.
+- **He goes to those who keep a place of their own** (Sorkin, the barber on Ninth, the desk sergeant, Irma Krantz, Feld, Doc,
+  Ostrow, June Lacey, the coat check, Big Sal, Rosa's bar, the two gates) and the page is a painting of them at their work
+  there. The telegram boy and Dot come to his office, Big Sal to his landing, Mr. Lott telephones.
 - **A caller with an offer** wants something of him and says what: Rosa a partner, Sal a borrower, the desk sergeant his
   silence, the company doctor a signature, the strike fund fifty dollars or a day.
 - **The paper asks what to call him** because Ashworth has already sent it his obituary; **the other detective** trades because

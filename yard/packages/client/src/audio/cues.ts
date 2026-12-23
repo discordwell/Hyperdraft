@@ -6,7 +6,9 @@
 import type { BlockKind, CardId, Content, GameEvent, GameEventKind, HowDone, UnitRef } from "@yard/core";
 import type { Actor, EventOf, MarkKind } from "../shared/timeline/cue.ts";
 import type { ScreenKind } from "../shared/app/store.ts";
-import { STAMP } from "../shared/timeline/durations.ts";
+import type { Blow } from "../shared/timeline/blows.ts";
+import { goesOn } from "../shared/timeline/blows.ts";
+import { HAND_OUT_EVERY, STAMP } from "../shared/timeline/durations.ts";
 import { FALL_LANDS_MS, weightOf } from "../shared/theme/weight.ts";
 import { DEEP, cardBlow, deepOf, foeBlow, guardOf, heftOf, loudOf, lowOf } from "./blows.ts";
 import type { SoundId } from "./patches.ts";
@@ -70,6 +72,8 @@ export type SoundCtx = {
   /** How this enemy is about to strike, or just has; its kind. */
   readonly how: (uid: number) => HowDone | null;
   readonly kind: (uid: number) => string | null;
+  /** Of a blow: whom it fells, and where it stands in its row. */
+  readonly blow?: Blow;
   /** How many are still standing, this one's fall counted. */
   readonly standing: number;
   /** How many events of this kind came at this same moment before this one: a hand that goes together is one flick after another. */
@@ -78,6 +82,8 @@ export type SoundCtx = {
   readonly floor: "wood" | "stone";
   /** The page this is heard over: a calendar's leaf is torn where there is a calendar. */
   readonly screen: ScreenKind;
+  /** A picture has just told that something flies to where he keeps it (`fly`). */
+  readonly flown?: boolean;
 };
 
 /** An event with nothing known about it but its content: what a test asks with. */
@@ -88,7 +94,7 @@ type Pick<K extends GameEventKind> = (e: EventOf<K>, c: SoundCtx) => readonly So
 const one = (id: SoundId, more: Omit<Sound, "id"> = {}): readonly Sound[] => [{ id, ...more }];
 const none: readonly Sound[] = [];
 
-/** How long after the last each of several goes that go together. */
+/** How long after the last each of several goes that go together, where no picture says it. */
 const EACH = 46;
 
 const roleOf = (c: SoundCtx, uid: number): string => c.content.enemies[(c.kind(uid) ?? "") as keyof Content["enemies"]]?.role ?? "";
@@ -96,6 +102,9 @@ const roleOf = (c: SoundCtx, uid: number): string => c.content.enemies[(c.kind(u
 /** How far the tune goes under a blow that gets through to him, by its weight, and to one of them. */
 const TO_HIM: readonly Duck[] = [{ db: -4 }, { db: -7, holdMs: 120 }, { db: -12, holdMs: 420, upMs: 900, dull: true }];
 const TO_THEM: readonly (Duck | null)[] = [null, { db: -4 }, { db: -6, holdMs: 160 }];
+
+/** With the last of them the tune is gone, on the frame of the blow; the next page brings its own (polish.md). */
+const GONE: Duck = { db: -40, holdMs: 2600, upMs: 1800 };
 
 function hitSounds(e: EventOf<"hit">, c: SoundCtx): readonly Sound[] {
   const by = c.within.includes("enemyAct") && typeof c.actor === "number" ? c.actor : null;
@@ -107,24 +116,22 @@ function hitSounds(e: EventOf<"hit">, c: SoundCtx): readonly Sound[] {
     out.push({ id: `guard.${guard}.${heftOf(e.absorbed)}`, db: loudOf(e.absorbed) - (through > 0 ? 3 : 0), detune: lowOf(e.absorbed) });
   }
   if (through <= 0) return out;
-  const h = heftOf(through), duck = (him ? TO_HIM : TO_THEM)[h - 1];
-  out.push({ id: `blow.${how}.${h}`, db: loudOf(through) + (him ? 1 : 0), detune: lowOf(through), ...(duck == null ? {} : { duck }) });
+  const h = heftOf(through), duck = c.blow?.fells === "last" ? GONE : (him ? TO_HIM : TO_THEM)[h - 1];
+  // Of blows in a row the last is the whole one.
+  out.push({ id: `blow.${how}.${h}`, db: loudOf(through) + (him ? 1 : 0) - (goesOn(c.blow) ? 1.5 : 0), detune: lowOf(through), ...(duck == null ? {} : { duck }), ...(c.blow?.fells === "augie" ? { stopMusic: true } : {}) });
   if (through >= DEEP.from) out.push({ id: "blow.deep", db: deepOf(through), detune: lowOf(through) });
   if (him) out.push({ id: `hurt.${h}`, db: h === 3 ? Math.min(4, loudOf(through)) : 0, delay: 34 });
   return out;
 }
 
-/** With the last of them the tune is gone, on the frame of the blow; the next page brings its own (polish.md). */
-const GONE: Duck = { db: -40, holdMs: 2600, upMs: 1800 };
-
 function fallSounds(e: EventOf<"defeated">, c: SoundCtx): readonly Sound[] {
   if (e.caged === true || e.taken === true) return one("taken");
   if (e.how === "fled") return one("step.away");
   const w = weightOf(c.kind(e.enemy) ?? "", roleOf(c, e.enemy)), detune = w === "small" ? 500 : w === "heavy" ? -260 : 0;
-  const go: Sound = { id: "fall.go", detune, db: w === "small" ? -6 : 0 };
-  if (w === "boss") return [{ ...go, db: 3 }, { id: "boss.end", note: 0, delay: FALL_LANDS_MS, duck: c.standing === 0 ? GONE : { db: -12, holdMs: 1100, upMs: 1500 } }];
+  const go: Sound = { id: "fall.go", detune, db: w === "small" ? -6 : 0 }, last = c.blow?.fells === "last" || c.standing === 0;
+  if (w === "boss") return [{ ...go, db: 3 }, { id: "boss.end", note: 0, delay: FALL_LANDS_MS, duck: last ? GONE : { db: -12, holdMs: 1100, upMs: 1500 } }];
   // One who will get up again is not the last of them.
-  if (c.standing === 0 && e.up === undefined) return [{ ...go, duck: GONE }, { id: "fall.last", detune, delay: FALL_LANDS_MS }];
+  if (last && e.up === undefined) return [{ ...go, duck: GONE }, { id: "fall.last", detune, delay: FALL_LANDS_MS }];
   return [go, { id: `fall.${c.floor}`, detune, db: w === "small" ? -7 : w === "heavy" ? 2 : 0, delay: FALL_LANDS_MS }];
 }
 
@@ -137,7 +144,7 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
     if (e.to === "exhausted") return one("card.exhaust", { delay: EACH * c.nth });
     if (e.from === "resolving" && e.to === "habits") return one("card.pin");
     // In a spend each card leaves in turn; at the end of a turn the hand goes together, one flick after another, each a little lower.
-    if (e.from === "hand" && e.to === "discard") return one("card.gather", { delay: EACH * c.nth, detune: -35 * c.nth });
+    if (e.from === "hand" && e.to === "discard") return one("card.gather", { delay: HAND_OUT_EVERY * c.nth, detune: -35 * c.nth });
     if (e.to === "revealed") return one("card.flick");
     if (e.from === "revealed" || e.to === "window" || e.to === "unseen") return one("card.tap", { delay: EACH * c.nth });
     if (e.to === "gone") return none;
@@ -150,10 +157,11 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   marked: "silent",
   handFull: () => one("ui.thud"),
   mech: () => none,
-  cardGained: (_, c) => one("card.slide", { delay: 90 * c.nth }),
+  cardGained: (_, c) => (c.flown === true ? none : one("card.slide", { delay: 90 * c.nth })),
   // Several that go at once, as an act ends, are torn once.
   cardRemoved: (_, c) => (c.nth === 0 ? one("card.rip") : none),
-  cardUpgraded: () => one("ui.stamp", { note: 0 }),
+  // The stamp is heard as it falls on the card (run/Stamped.tsx).
+  cardUpgraded: "silent",
   favor: (e) => (e.how === "used" ? one("step.wood") : one("ui.stamp", { note: 0 })),
   hit: hitSounds,
   hp: (e) => (e.cause === "bleeding" ? one("status.bleed", { db: onHim(e.unit) ? 2 : 0 }) : e.cause === "heal" ? one("heal", { note: 0 }) : none),
@@ -178,7 +186,7 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   arrived: (e, c) => {
     const role = c.content.enemies[e.def]?.role;
     if (role === "swarm") return one("step.scurry", { delay: 110 * c.nth });
-    if (role === "boss") return one("boss.step", { note: 0, duck: { db: -14, holdMs: 700, upMs: 1400 } });
+    if (role === "boss") return one("boss.step", { note: 0, duck: { db: -14, holdMs: 1300, upMs: 1600 } });
     const heavy = weightOf(e.def, role) === "heavy" ? { db: 4, detune: -300 } : {};
     return [{ id: `step.${c.floor}`, delay: 90 * c.nth, ...heavy }, { id: `step.${c.floor}`, ...heavy, delay: 90 * c.nth + 230, db: (heavy.db ?? 0) - 3 }];
   },
@@ -222,15 +230,17 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   turnStarted: "silent",
   // The best sound in the game: the tune gives way to it, and comes back when it has rung out.
   encounterEnded: (e) => (e.result === "victory" ? one("case.closed", { note: 0, duck: { db: -22, holdMs: 1900, upMs: 1600 } }) : one("run.lost", { stopMusic: true })),
-  gold: (e, c) => (e.delta < 0 && c.screen === "fence" ? one("shop.sold") : one("coins", { db: Math.min(3, Math.log2(Math.max(1, Math.abs(e.delta)) / 20)) })),
+  // Paid out, the coins are heard one by one as each lands (`coin`): the till rings with the last of them, and elsewhere
+  // it is his hand in his pocket.
+  gold: (e, c) => (e.delta < 0 && c.screen === "fence" ? one("shop.sold", { delay: 280 + 60 * Math.max(2, Math.min(7, Math.round(-e.delta / 15) - 1)) }) : one("coins", { ...(e.delta < 0 && c.screen === "board" ? { detune: -200 } : {}), db: Math.min(3, Math.log2(Math.max(1, Math.abs(e.delta)) / 20)) })),
   flag: "silent",
   relic: (_, c) => one("relic.set", { note: 0, delay: 160 * c.nth }),
   piece: () => one("relic.set", { note: 0 }),
   pieceRefused: "silent",
   relicWorn: () => one("relic.tick"),
-  // Torn off the calendar where there is one.
-  day: (_, c) => (c.screen === "board" ? one("paper.tear") : none),
-  leadArrived: (_, c) => (c.screen === "board" ? one("card.pin", { delay: 140 * c.nth }) : none),
+  // The office tears the day's leaf and drops the day's pins as they are seen (run/hub/Office.tsx).
+  day: "silent",
+  leadArrived: "silent",
   leadGone: (e, c) => {
     if (c.screen !== "board") return none;
     switch (e.why) {

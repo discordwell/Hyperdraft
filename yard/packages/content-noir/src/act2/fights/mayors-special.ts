@@ -4,7 +4,7 @@
 
 import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, stepKey } from "@yard/core";
-import { LAST_WAVE_TURN, action, attack, cycle, defeat, exposes, fleeAll, heHesitates, later, says, step, summon, symbols, together, wave } from "../../dsl.ts";
+import { LAST_WAVE_TURN, action, attack, cycle, defeat, exposes, fleeAll, heHesitates, later, onceFilled, says, step, stoppedBy, summon, symbols, takesOff, together, wave } from "../../dsl.ts";
 import { TORPEDO } from "../enemies.ts";
 import type { Fight } from "../fight.ts";
 import { PAYROLL_FIGURE, PLATES_READ, RANG_BOSS, SURVEY_READ } from "../flags.ts";
@@ -16,16 +16,23 @@ const BANDSMAN = enemyId("bandsman");
 const LADY = enemyId("committee_lady");
 const WISHER = enemyId("well_wisher");
 const BOOK = stepKey("into_his_own_microphone");
+const TRAIN = stepKey("stop_the_train");
 
 /** What one person clapping is worth to him. */
 const MENDS = 8;
 /** What each other person in the room puts on his speech. */
 const EACH = 7;
+/** How much he takes off at once: of the book, and with that read, of stopping his train. */
+const STRUCK = 3;
 /** How many well-wishers the halts bring aboard at once. */
 const WISHERS = 2;
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const claps = action("claps", "Claps for Him", [{ op: "mend", amount: MENDS, target: { sel: "named", enemy: HALE } }]);
+/** The stenographer is his as well: what you have read into the record comes out of it again. */
+const struck = stoppedBy({ symbol: "book" }, action("strikes_it_from_the_record", "Strikes It from the Record", [attack(20), takesOff(STRUCK, BOOK)], "club"));
+/** With the book read he has nothing left but to be gone: the engineer gets his wave, and off you go again. */
+const waved = stoppedBy({ symbol: "key" }, action("waves_him_on", "Waves the Engineer On", [attack(20), takesOff(STRUCK, TRAIN)], "club"));
 const clapper = (id: EnemyId, name: string, hp: number): EnemyDef => ({ id, name, acts: [2], role: "support", hp, triggers: [], pattern: cycle([], [claps]) });
 
 const people: readonly EnemyDef[] = [
@@ -34,8 +41,9 @@ const people: readonly EnemyDef[] = [
     pattern: cycle([], [
       // 12, and EACH for each other person in the room.
       action("speech_to_the_folks", "Speech", [attack({ base: 5, per: EACH, of: { count: "enemies" } })], "club"),
+      struck,
       action("cuts_the_ribbon", "Cuts the Ribbon", [attack(18, 2)], "knife"),
-    ]),
+    ], [onceFilled(BOOK, struck, waved), onceFilled(TRAIN, waved, action("off_the_record", "Off the Record", [attack(24)], "club"))]),
   },
   clapper(BANDSMAN, "Bandsman", 14),
   clapper(LADY, "Committee Lady", 16),
@@ -63,7 +71,7 @@ export const mayorsSpecial: Fight = {
           at: 0.34, pose: "book", startProgress: [{ flag: PAYROLL_FIGURE, amount: 2 }], onFill: [fleeAll(BANDSMAN), fleeAll(LADY), fleeAll(WISHER)],
           line: { who: { by: "enemy", enemy: HALE }, says: "Mr. Ashworth has been very generous to this city." },
         }),
-        step("stop_the_train", "Stop the train", [symbols(4, "boot", "key")], { at: 0.12, pose: "boot", faces: "left", startProgress: [{ flag: PLATES_READ, amount: 1 }], onFill: [heHesitates(HALE), exposes(HALE, 3)] }),
+        step(TRAIN, "Stop the train", [symbols(4, "boot", "key")], { at: 0.12, pose: "boot", faces: "left", startProgress: [{ flag: PLATES_READ, amount: 1 }], onFill: [heHesitates(HALE), exposes(HALE, 3)] }),
         step("defeat_hale_on_the_special", "Defeat Mayor Hale", [defeat(HALE)], { at: 0.36, pose: "boot" }),
       ),
     ],

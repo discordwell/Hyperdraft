@@ -2,6 +2,7 @@
 // act3.ts), index.ts lists the three, and the tables that draw read that list: settings.ts, cast.ts and the catalog. The
 // bodies its people fight in are beside the stage's (stage/noir-cast-act1.ts to -act3.ts).
 
+import type { Mark } from "@yard/core";
 import type { PersonId } from "../cast.ts";
 import type { DistrictId, Dress, Place, Setting } from "../settings.ts";
 
@@ -27,8 +28,12 @@ export type ActLook = {
   readonly standsAs: Readonly<Record<string, string>>;
   /** The people who stand on top of a pole, which leans as the fight's own rule says (stage/scene.ts `leanOf`), by person id. */
   readonly onPole?: readonly string[];
-  /** The fights whose bystanders are asleep on their feet, their heads down, by case id. */
-  readonly asleep?: readonly string[];
+  /** The fights whose bystanders sleep on their feet, by case id: by person id, the painting of him asleep (`person.<name>`). Woken, he stands there in his own. */
+  readonly asleep?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  /** The fights the detective is dressed otherwise for, by case id: the figure he is drawn as (`char.<name>`), his standing, his blow and his flinch. */
+  readonly dressed?: Readonly<Record<string, string>>;
+  /** The fights an enemy sits in over the fight's floor, by case id: by enemy id, where his seat is in that room's picture. */
+  readonly seats?: Readonly<Record<string, Readonly<Record<string, Mark>>>>;
   /** The fights the detective is in on his back, by case id. */
   readonly onHisBack?: readonly string[];
   /** By person id, whose standing painting (`person.<name>`) a bystander wears until his own is made. */

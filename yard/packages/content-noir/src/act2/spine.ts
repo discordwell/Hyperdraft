@@ -148,7 +148,7 @@ export const unionHallTheLastRally: CaseDef = {
         step("the_mens_debts", "The men's debts", [symbols(3, "lens", "book")], {
           at: 0.2, pose: "book", faces: "left", subject: { thing: "the steward's file box", at: 0.06 },
           onFill: [fleeAll(SANDHOG), { op: "swapAction", actor: { actor: "enemy", enemy: PICKET_CAPTAIN }, from: CALL_THE_LINE.id, to: SIGN.id }],
-          line: { who: { by: "person", person: DUNNE }, says: "Sit down in Number Nine, then. Gate Nine's mine to open." },
+          line: { who: { by: "person", person: DUNNE }, says: "Sit down in Number Nine, then. I'll let the lake in." },
         }),
         step("hold_the_floor", "Hold the floor", [symbols(4, "boot", "lips")], { at: 0.3, pose: "lips", subject: { thing: "the floor microphone", at: 0.36 } }),
       ],

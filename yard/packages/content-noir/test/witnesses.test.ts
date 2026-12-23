@@ -58,6 +58,14 @@ describe("June Lacey", () => {
     const boss = s.run.relics.filter((r) => content.relics[r]!.rarity === "boss").length;
     expect([Object.keys(s.run.deck).length, s.run.relics.length - boss, boss]).toEqual([21, 5, 2]);
     expect([s.run.act, s.run.day, s.screen.screen, s.run.kit !== undefined]).toEqual([3, 1, observe(gameOf(s), s).screen.view, true]);
+    // Regression (a player's report, 2026-12-23): Act 2's first morning, the one after a man this run never met, came first.
+    const mornings: string[] = [];
+    for (let o = observe(gameOf(s), s).screen; o.view === "board" && o.caller !== undefined; o = observe(gameOf(s), s).screen) {
+      mornings.push(o.caller.name);
+      s = go(s, legalActions(gameOf(s), s)[0]!.action);
+      while (s.screen.screen === "reward") s = go(s, legalActions(gameOf(s), s)[0]!.action);
+    }
+    expect(mornings).toEqual(["The Morning After"]);
   });
 });
 

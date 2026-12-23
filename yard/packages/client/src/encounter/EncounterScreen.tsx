@@ -53,6 +53,7 @@ import { Standers } from "./Standers.tsx";
 import { ENCOUNTER_CSS } from "./styles.ts";
 import { aimOf, clearTags, hpCuts, playAfter, sentOff, statusGhosts } from "./targeting.ts";
 import { WayChips, sceneIntent } from "./WayChips.tsx";
+import { comingMoves } from "./IntentChips.tsx";
 import { comingRewrites } from "./band.ts";
 
 /** A foe on the page: his figure, his plate and his chips. */
@@ -124,7 +125,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       {/* On a phone the bar stands over the strip's chips and their tap pads, which reach up into it (verify r1: a
           waiting foe's chip took the taps meant for Deck and Log, the case band's took Relics'). */}
       <RunBar fight compact={m.layout.phone === true} style={at(m.layout.runBar, m.layout.phone === true ? { zIndex: "var(--z-preview)" } : undefined)} />
-      <CaseBand m={m} preview={plan?.plan.landing ?? null} reduced={reducedMotion} rewrites={comingRewrites(m, sceneIntent(m, plan, snap.intents), snap.stage !== null ? snap.stage.tell : m.enc.scene.tell)} />
+      <CaseBand m={m} preview={plan?.plan.landing ?? null} reduced={reducedMotion} rewrites={comingRewrites(m, [sceneIntent(m, plan, snap.intents), ...comingMoves(m, plan, snap.intents)], snap.stage !== null ? snap.stage.tell : m.enc.scene.tell)} />
       <InPlayRail m={m} />
       <Favors m={m} />
       <Standers m={m} reduced={reducedMotion} />

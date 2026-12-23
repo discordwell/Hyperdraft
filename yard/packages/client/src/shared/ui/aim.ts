@@ -13,6 +13,7 @@
 // the page was still moving, and the one that slid under his hand was taken: 6 of his health for good.
 
 import { Settling } from "../../../../shell/src/ui/settle.ts";
+import { paced } from "../app/pace.ts";
 
 /** How long what has just come stands before it takes a press, in ms. */
 export const SETTLE_MS = 500;
@@ -38,6 +39,8 @@ const PICTURES = "[data-region=prologue], [data-region=cutscene]";
 const NAMES = ["data-action-key", "data-look-key", "data-panel", "data-phase"];
 
 const FIGHT = "[data-region=encounter]";
+/** How much of its light a control has while it takes no press yet. */
+const DIM = 0.55;
 const MOVERS = ["load", "animationstart", "transitionrun", "scroll", "pointerdown"] as const;
 
 /** The control or picture a press on `target` goes to, if the rule is for it. */
@@ -113,6 +116,7 @@ export class Aim {
     if (!goes) this.vain = at;
     else {
       this.quick.pressed(at, false);
+      this.pressedAt = at;
       this.went(p);
     }
     return goes;
@@ -138,6 +142,18 @@ export class Aim {
     return [...root.querySelectorAll(`${CONTROLS}, ${PICTURES}`)].every((el) => pressedOf(el) === null || this.ready(el, at, null));
   }
 
+  /** What takes no press yet looks so: it comes to its full light as it begins to. */
+  private lights(root: Element, by: number): void {
+    if (paced(1) === 0) return;
+    for (const el of [root, ...root.querySelectorAll(CONTROLS)]) {
+      if (!el.matches(`button:enabled:is(${CONTROLS})`) || el.closest(FIGHT) !== null || el.getAnimations().some((a) => a.id === "settles")) continue;
+      const under = this.last === null || holds(el.getBoundingClientRect(), this.last);
+      const ms = under || by - this.pressedAt >= SETTLE_MS ? SETTLE_MS : forGood(el) ? STAND_MS : 0;
+      if (ms > 0) el.animate([{ filter: `brightness(${DIM})`, composite: "add", offset: 0 }], { duration: ms, id: "settles" });
+    }
+  }
+  private pressedAt = -Infinity;
+
   /** `el` comes into the page now, or out from under what covered it: at no time yet, and then at the time it is drawn. */
   arrives(el: Node): void {
     // The next frame draws it; the one after that begins once it stands on the glass.
@@ -148,6 +164,7 @@ export class Aim {
     const by = performance.now();
     this.coming.push({ el, by });
     this.came(el, Infinity, by);
+    if (el instanceof Element) this.lights(el, by);
   }
   private readonly coming: { readonly el: Node; readonly by: number }[] = [];
 

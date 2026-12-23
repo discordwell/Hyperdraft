@@ -2,11 +2,12 @@
 // face, a hold timed on the client's one clock (so a test that holds the clock holds it too), and the box a picture
 // fits in.
 
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { useEffect, useRef } from "react";
 import type { CityThing, Passage } from "@yard/content-noir";
 import { noirCity } from "@yard/content-noir";
 import { useStore } from "../../shared/app/context.tsx";
+import { usePace } from "../../shared/app/pace.ts";
 import { catalogRow, isReal } from "../../shared/assets/resolve.ts";
 import { Art } from "../../shared/ui/Art.tsx";
 import { Portrait } from "../../shared/ui/Face.tsx";
@@ -128,11 +129,16 @@ export function useHold(ms: number | null, done: () => void, key: unknown = null
   useEffect(() => {
     if (ms === null) return;
     const clock = store.clock;
-    const until = clock.now() + ms;
+    let left = ms;
+    let last = clock.now();
     let live = true;
     clock.loop(() => {
       if (!live) return false;
-      if (clock.now() < until) return true;
+      const now = clock.now();
+      // While he reads his deck beside it, the page waits.
+      if (store.getSnapshot().drawer === null) left -= now - last;
+      last = now;
+      if (left > 0) return true;
       live = false;
       fn.current();
       return false;
@@ -142,6 +148,37 @@ export function useHold(ms: number | null, done: () => void, key: unknown = null
     };
   }, [store, ms, key]);
 }
+
+/**
+ * What comes in a row, `n` of them, the first `first` ms from now and each `apart` after the last (ms at Normal): `on` is
+ * called as each is there. Where nothing moves they are all there at once, and it is called for the first alone.
+ */
+export function useRow(n: number, first: number, apart: number, on: (nth: number) => void, key: unknown = null): void {
+  const store = useStore();
+  const pace = usePace();
+  const fn = useRef(on);
+  fn.current = on;
+  useEffect(() => {
+    if (n === 0) return;
+    if (pace === 0) return void fn.current(0);
+    const clock = store.clock;
+    const t0 = clock.now();
+    let live = true;
+    let nth = 0;
+    clock.loop(() => {
+      while (live && nth < n && clock.now() - t0 >= (first + apart * nth) * pace) fn.current(nth++);
+      return live && nth < n;
+    });
+    return () => {
+      live = false;
+    };
+  }, [store, pace, n, first, apart, key]);
+}
+
+/** A press anywhere on a page that goes on for it, but the run bar's own: its deck opens over the page, which stays. */
+export const goesOn = (go: () => void) => (e: MouseEvent<HTMLElement>): void => {
+  if ((e.target as Element).closest('[data-region="run-bar"]') === null) go();
+};
 
 /** The mark in a picture's corner: it waits for him, and a press goes on. */
 export function GoOn() {

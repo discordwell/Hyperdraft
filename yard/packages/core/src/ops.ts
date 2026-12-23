@@ -142,8 +142,8 @@ export type SelOf<K extends SelKind> = Extract<Sel, { readonly sel: K }>;
 /** Who acts in a pattern: an enemy type or the encounter's Scene. */
 export type ActorRef = { readonly actor: "scene" } | { readonly actor: "enemy"; readonly enemy: EnemyId };
 
-/** A step of the current case: by key, or the step the case names for the acting enemy (rule 142). */
-export type StepRef = { readonly step: "key"; readonly key: StepKey } | { readonly step: "own" };
+/** A step of the current case: by key, the step the case names for the acting enemy (rule 142), or the one that is being worked: the first open one that asks for symbols (query.ts `stepAt`). */
+export type StepRef = { readonly step: "key"; readonly key: StepKey } | { readonly step: "own" } | { readonly step: "open" };
 
 // ---------------------------------------------------------------------------
 // Conditions (section 8, "Conditions")
@@ -675,6 +675,8 @@ export type StaticMod =
   | { readonly mod: "missPaid"; readonly extraCost: number }
   /** V34e: rule 17 keeps up to `cap` energy, and rule 13 adds to it. */
   | { readonly mod: "energyCarry"; readonly cap: number }
+  /** What a turn left of its spend limit is there on the next one, on top of that turn's own; kept again, it adds up. */
+  | { readonly mod: "roomCarry" }
   /** V34f: the observation hides enemy intents (not the Scene's). */
   | { readonly mod: "hideIntents" }
   /**
