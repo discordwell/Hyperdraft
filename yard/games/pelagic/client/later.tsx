@@ -1,16 +1,18 @@
 // The parts of the client that come behind the title (the shell's app/later.ts), the nearest first: the story's first
-// picture, which the build has drawn; the pages between two hunts; the story's other pictures; what the pages are drawn with; and the
-// fight with every picture of the game. Each is fetched once the one before it is here, so on a slow line it has the line to itself. A page come to
-// before its part says it is on its way, and a picture's frame stands bare until what draws it is here. Nothing else of the
-// title's may import what these do, or the title waits for it again (packages/shell/test/first-script.test.ts).
+// picture, which the build has drawn; the pages between two hunts; the story's other pictures; what the pages are drawn with;
+// the fight with every picture of the game but most followers' cards; and those. Each is fetched once the one before it is
+// here, so on a slow line it has the line to itself. A page come to before its part says it is on its way, and a picture's
+// frame stands bare until what draws it is here. Nothing else of the title's may import what these do, or the title waits
+// for it again (packages/shell/test/first-script.test.ts).
 
 import { useState } from "react";
 import type { CueTable, Drawn, ViewProps, Views } from "../../../packages/shell/src/game.ts";
-import type { Later } from "../../../packages/shell/src/app/later.ts";
+import type { Later, Now } from "../../../packages/shell/src/app/later.ts";
 import { later, useLater } from "../../../packages/shell/src/app/later.ts";
 import { laterTheatre } from "../../../packages/shell/src/cinema/later.tsx";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Settings } from "../../../packages/shell/src/ui/Settings.tsx";
+import { asked } from "./asked.ts";
 import type { Shape } from "./shape.tsx";
 
 export const FIRST = later(() => import("./first.made.ts"));
@@ -19,10 +21,32 @@ export type Pages = typeof import("./pages.tsx");
 export const STORY = later(() => import("./story.ts"));
 export const DRAWINGS = later(() => import("./drawn.ts"));
 export type Drawings = typeof import("./drawn.ts");
+/** What the followers' cards are drawn with, but for the first deck's: about 95 KB packed once all are drawn, and a first hand has none of them (2026-12-23). */
+export const SHOTS = later(() => import("../skin/windows.ts"), [500, 2000, 8000, 30_000, 60_000]);
 export const DEEP = later(async () => {
   for (const first of [FIRST, PAGES, STORY, DRAWINGS]) await first.want();
-  return import("./deep.ts");
+  const deep = await import("./deep.ts");
+  void SHOTS.want();
+  return deep;
 });
+
+const COMING: Now<never> = { it: null, lost: false };
+/**
+ * What the pictures in a page are made with (art.tsx): the fight's part, and the followers' cards' as well once a page has
+ * asked for one of those. Until it is here every frame drawn anew stands bare, as before the fight's part, so no card is seen
+ * with another picture than its own.
+ */
+export const PICTURES: Later<unknown> = {
+  now: () => {
+    const deep = DEEP.now(), shots = SHOTS.now();
+    return deep.it === null || shots.it !== null || shots.lost || [...asked].every(deep.it.isDrawn) ? deep : COMING;
+  },
+  want: async () => (await DEEP.want()) && SHOTS.want(),
+  subscribe: (told) => {
+    const ends = [DEEP.subscribe(told), SHOTS.subscribe(told)];
+    return () => ends.forEach((end) => end());
+  },
+};
 
 export const WaterStage = laterTheatre(DEEP, (m) => m.WaterStage);
 
