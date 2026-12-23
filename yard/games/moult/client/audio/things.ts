@@ -4,7 +4,7 @@
 
 import { fx, ground, hollow, horn, plate, swell, timber } from "./matter.ts";
 import type { Body, Take } from "./matter.ts";
-import { COMES } from "../stage/told.ts";
+import { COMES, HARD, LANDS } from "../stage/told.ts";
 
 /** What a bowed string stands on (desk.ts `box`). */
 const gutBox: Body = [{ f: 225, t: 0.03, a: 1 }, { f: 430, t: 0.022, a: 0.8 }, { f: 118, t: 0.05, a: 0.9 }, { f: 1050, t: 0.01, a: 0.35 }];
@@ -37,6 +37,8 @@ const coin = (t: Take, at: number, peak: number): void => t.strike(at, [{ f: t.v
 
 /** They stand there, s after a fight's page has come. */
 const STAND = (COMES.from + COMES.ms) / 1000;
+/** And something heavy has its step `k` down. */
+const heavy = (k: number): number => (HARD.from + HARD.ms * LANDS(k, 3, HARD.heavy)) / 1000;
 
 export const THINGS = {
   // The three things done most in a fight, and so hardly there (2026-12-23, the lead): a card under the pointer, taken up, put back.
@@ -45,25 +47,25 @@ export const THINGS = {
     t.band(0, 0.05, { f: [t.vary(1100, 0.08), 2500], q: 0.9, peak: 0.6, rough: 0.7, shape: (u) => swell(u, 0.5, 0.3) });
     t.strike(0.044, skin(t.vary(690, 0.06), 0.016), 0.7, 0.0008, 0.5);
   }, "ui"),
-  "card.back": fx(100, -15, 3, (t) => {
+  "card.back": fx(100, -10, 3, (t) => {
     t.band(0, 0.045, { f: [t.vary(1900, 0.08), 900], q: 0.8, peak: 0.5, rough: 0.7, shape: (u) => swell(u, 0.3, 0.5) });
     t.strike(0.042, skin(t.vary(330, 0.06), 0.03), 0.9, 0.002, 0.5);
   }, "ui"),
   /** A stop of the map under the pointer: a fingertip set down on the leaf. */
-  "place.under": fx(80, -13, 3, (t) => {
+  "place.under": fx(80, -5, 3, (t) => {
     t.strike(0, skin(t.vary(410, 0.08), 0.024), 0.9, 0.004, 0.6);
     t.band(0, 0.03, { f: [1700, 900], q: 0.8, peak: 0.3, shape: (u) => (1 - u) ** 2 });
   }, "ui"),
   /** A button or a way on under the pointer: the edge of a nail on gold. */
-  "tick": fx(60, -4, 4, (t) => {
+  "tick": fx(60, 4, 4, (t) => {
     t.strike(0, [{ f: t.vary(2250, 0.05), t: 0.014, a: 1 }, { f: 3900, t: 0.008, a: 0.4 }, { f: 760, t: 0.012, a: 0.35 }], 0.8, 0.0008, 0.3);
   }, "ui"),
-  "press": fx(90, -5, 3, (t) => {
+  "press": fx(90, 3, 3, (t) => {
     t.strike(0, skin(t.vary(360, 0.06), 0.03), 1, 0.0018, 0.5);
     t.strike(0.006, timber(300, 0.02), 0.25, 0.0014);
   }, "ui"),
   /** It does not go: two short knocks of a knuckle on the desk under the book. */
-  "refused": fx(190, -12, 2, (t) => {
+  "refused": fx(190, 1, 2, (t) => {
     t.strike(0, timber(t.vary(172, 0.04), 0.035), 1, 0.0032, 0.4);
     t.strike(0.082, timber(t.vary(158, 0.04), 0.035), 0.75, 0.0036, 0.4);
   }, "ui"),
@@ -232,11 +234,12 @@ export const THINGS = {
     t.strike(STAND + 0.004, ground(80), 0.6, 0.004);
     t.trunks(-15);
   }),
+  /** Something heavy comes on: down with its first step and with its last (stage/told.ts HARD). */
   "fight.hard": fx(1500, 0, 1, (t) => {
-    t.creak(0.1, 0.55, { slips: [24, 68], body: hollow(130, 0.07), peak: 0.7, rise: 0.8, fall: 0.1 });
-    t.strike(STAND, hollow(78, 0.3), 1.2, 0.003);
-    t.thump(STAND, 52, 0.4, 0.9);
-    t.strike(STAND + 0.26, hollow(88, 0.24), 0.6, 0.003);
+    t.creak(0.06, 0.48, { slips: [24, 68], body: hollow(130, 0.07), peak: 0.7, rise: 0.8, fall: 0.1 });
+    t.strike(heavy(0), hollow(78, 0.3), 1.2, 0.003);
+    t.thump(heavy(0), 52, 0.4, 0.9);
+    t.strike(heavy(2), hollow(88, 0.24), 0.7, 0.003);
     t.trunks(-13);
   }),
   /** The boss of an act sets one foot down, and what lies on the ground jumps. */
@@ -247,16 +250,16 @@ export const THINGS = {
     t.grains(0.13, 0.34, { rate: 420, f: [700, 2600], peak: 0.3, size: 0.0009, shape: (u) => (1 - u) ** 2 });
     t.trunks(-14);
   }),
-  /** His name written large into the upper border, 1.2 s, with a reed as broad as a thumb; under it one low string that is stopped as the pen is lifted. */
-  "boss.named": fx(1900, -1, 1, (t) => {
-    for (const [at, dur, a] of [[0, 0.24, 1], [0.29, 0.16, 0.7], [0.49, 0.26, 0.9], [0.8, 0.36, 1]] as const) {
+  /** His name written large into the upper border, 420 ms, with a reed as broad as a thumb; under it one low string, stopped as the pen is lifted. */
+  "boss.named": fx(1150, -1, 1, (t) => {
+    for (const [at, dur, a] of [[0, 0.1, 1], [0.12, 0.08, 0.7], [0.22, 0.19, 1]] as const) {
       t.creak(at, dur, { slips: [70, t.vary(150, 0.1)], body: [{ f: t.vary(820, 0.06), t: 0.012, a: 1 }, { f: 1750, t: 0.007, a: 0.6 }, { f: 330, t: 0.02, a: 0.7 }], peak: 0.5 * a, rise: 0.15, fall: 0.35, loose: 0.5 });
       t.band(at, dur, { f: [900, 1700], q: 0.7, peak: 0.16 * a, rough: 0.9, shape: (u) => swell(u, 0.2, 0.4) });
     }
-    t.creak(0, 1.18, { slips: [38.9, 38.9], body: gutBox, peak: 0.75, rise: 0.75, fall: 0.06, loose: 0.02 });
-    t.creak(0.03, 1.15, { slips: [58.3, 58.1], body: gutBox, peak: 0.4, rise: 0.8, fall: 0.06, loose: 0.02 });
-    t.strike(1.19, hollow(78, 0.3), 1.1, 0.003);
-    t.thump(1.19, 49, 0.5, 0.9);
+    t.creak(0, 0.42, { slips: [38.9, 38.9], body: gutBox, peak: 0.75, rise: 0.75, fall: 0.06, loose: 0.02 });
+    t.creak(0.02, 0.4, { slips: [58.3, 58.1], body: gutBox, peak: 0.4, rise: 0.8, fall: 0.06, loose: 0.02 });
+    t.strike(0.43, hollow(78, 0.3), 1.1, 0.003);
+    t.thump(0.43, 49, 0.5, 0.9);
     t.trunks(-14);
   }),
   /** It is over: she draws herself up, plate by plate, and lets her breath go. Then the leaf turns. */

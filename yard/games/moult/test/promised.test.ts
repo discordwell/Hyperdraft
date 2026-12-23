@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
-import { cardId, createLog, legalActions, modulesOf, newRun, observe, relicId, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { cardId, createLog, favorId, gainFavor, legalActions, modulesOf, newRun, observe, relicId, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { viewOf } from "../mechanics/moult.ts";
 import { promised } from "../mechanics/things.ts";
@@ -239,4 +239,23 @@ describe("Number Nine's Hinge, which holds once a fight on her who ends a turn w
     expect(lands.every((x) => x)).toBe(true);
     expect(new Set(signs)).toEqual(new Set(["ready"]));
   });
+});
+
+// Quicklime that ended the fight was still on the belt after it, twice (two hand runs, 2026-12-23).
+describe("a jar is gone once it is used", () => {
+  const JARS = Object.values(game.content.cards).filter((c) => "favor" in c && c.favor === true).map((c) => (c.id as string).replace("jar_", ""));
+  /** The first fight, its foes at 1 health, with this jar on the belt; Spall is down, so a jar that is a moult kills too. */
+  function drunk(jar: string): GameState {
+    let state = newRun(game, { seed: seed(1), difficulty: "hard", deck: ["spall", "cut", "cut", "cut", "cut"].map((c) => ({ card: cardId(c), upgraded: false })) });
+    gainFavor({ game, state, log: createLog(false) } as never, favorId(jar));
+    state = press(state, (k) => k.startsWith("travel:"));
+    if (state.screen.screen !== "encounter") throw new Error("no fight there");
+    const spall = Object.values(state.run.deck).find((c) => c.card === "spall")!.uid, bottle = state.screen.enc.rack![0]!.card;
+    state = press(state, (k) => k === `play:${spall}`);
+    if (state.screen.screen !== "encounter") throw new Error("the fight is over");
+    for (const e of state.screen.enc.enemies) e.hp = 1;
+    return press(state, (k) => k.startsWith(`play:${bottle}`));
+  }
+  it.each(JARS)("%s", (jar) => expect(drunk(jar).run.favors ?? []).toEqual([]));
+  it("and two of them end the fight", () => expect(JARS.filter((jar) => drunk(jar).screen.screen !== "encounter").sort()).toEqual(["guts", "lime"]));
 });

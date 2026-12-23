@@ -141,6 +141,7 @@ export const PLATES: Readonly<Record<string, string>> = {
   "page/shop-1": new URL("./pictures/page/shop-1.webp", import.meta.url).href,
   "scene/acres": new URL("./pictures/scene/acres.webp", import.meta.url).href,
   "scene/door": new URL("./pictures/scene/door.webp", import.meta.url).href,
+  "scene/gone-off": new URL("./pictures/scene/gone-off.webp", import.meta.url).href,
   "scene/hasp": new URL("./pictures/scene/hasp.webp", import.meta.url).href,
   "scene/king-out": new URL("./pictures/scene/king-out.webp", import.meta.url).href,
   "scene/loy-hornet": new URL("./pictures/scene/loy-hornet.webp", import.meta.url).href,
@@ -149,17 +150,22 @@ export const PLATES: Readonly<Record<string, string>> = {
   "scene/loy-stag": new URL("./pictures/scene/loy-stag.webp", import.meta.url).href,
   "scene/loy-victualler": new URL("./pictures/scene/loy-victualler.webp", import.meta.url).href,
   "scene/loy-wallfish": new URL("./pictures/scene/loy-wallfish.webp", import.meta.url).href,
+  "scene/minds-alone": new URL("./pictures/scene/minds-alone.webp", import.meta.url).href,
   "scene/open-1": new URL("./pictures/scene/open-1.webp", import.meta.url).href,
   "scene/open-2": new URL("./pictures/scene/open-2.webp", import.meta.url).href,
   "scene/open-3": new URL("./pictures/scene/open-3.webp", import.meta.url).href,
   "scene/open-4": new URL("./pictures/scene/open-4.webp", import.meta.url).href,
+  "scene/sold-hornet": new URL("./pictures/scene/sold-hornet.webp", import.meta.url).href,
+  "scene/sold-stag": new URL("./pictures/scene/sold-stag.webp", import.meta.url).href,
+  "scene/sold-wallfish": new URL("./pictures/scene/sold-wallfish.webp", import.meta.url).href,
   "event/crown": new URL("./pictures/event/crown.webp", import.meta.url).href,
   "event/foot": new URL("./pictures/event/foot.webp", import.meta.url).href,
+  "event/heap": new URL("./pictures/event/heap.webp", import.meta.url).href,
   "event/weight": new URL("./pictures/event/weight.webp", import.meta.url).href,
 };
 
 /** Which of them the book's painter has made; the others are the bare drawings of older ones, until he has. */
-export const PAINTED: ReadonlySet<string> = new Set(["card/arm", "card/back", "card/backout", "card/behind", "card/better", "card/brace", "card/buckram", "card/busy", "card/chin", "card/claw", "card/clout", "card/comeon", "card/count", "card/cover", "card/crusher", "card/cut", "card/dead", "card/drag", "card/eatone", "card/elbow", "card/eyes", "card/first", "card/four", "card/front", "card/grip", "card/grit_in", "card/joint", "card/left", "card/nail", "card/notyet", "card/nut", "card/pad", "card/pick", "card/pickin", "card/plate", "card/rap", "card/rivets", "card/same", "card/shoulder", "card/show", "card/sit", "card/slip", "card/stick", "card/stool", "card/straps", "card/stretch", "card/swing", "card/takedoor", "card/tight", "card/wait", "card/worry", "relic/aniseed", "relic/apron", "relic/bud", "relic/couple", "relic/cover", "relic/gauge", "relic/hook", "relic/horn", "relic/jack", "relic/oil", "relic/pauldron", "relic/peg", "relic/shirt", "relic/shoehorn", "relic/silk", "relic/splint", "relic/steel", "relic/stone", "relic/token", "relic/wedge", "jar/ammonia", "jar/blister", "jar/broth", "jar/glue", "jar/guts", "jar/vinegar", "person/cheale", "person/loy-as-her", "person/loy", "person/lugg", "person/pask", "person/walkelin", "page/chest-1", "page/chest-shut", "page/her", "page/lost", "page/rest-1", "page/shop-1", "scene/acres", "scene/door", "scene/hasp", "scene/king-out", "scene/loy-hornet", "scene/loy-nine", "scene/loy-robber", "scene/loy-stag", "scene/loy-victualler", "scene/loy-wallfish", "scene/open-1", "scene/open-2", "scene/open-3", "scene/open-4", "event/crown", "event/foot", "event/weight"]);
+export const PAINTED: ReadonlySet<string> = new Set(["card/arm", "card/back", "card/backout", "card/behind", "card/better", "card/brace", "card/buckram", "card/busy", "card/chin", "card/claw", "card/clout", "card/comeon", "card/count", "card/cover", "card/crusher", "card/cut", "card/dead", "card/drag", "card/eatone", "card/elbow", "card/eyes", "card/first", "card/four", "card/front", "card/grip", "card/grit_in", "card/joint", "card/left", "card/nail", "card/notyet", "card/nut", "card/pad", "card/pick", "card/pickin", "card/plate", "card/rap", "card/rivets", "card/same", "card/shoulder", "card/show", "card/sit", "card/slip", "card/stick", "card/stool", "card/straps", "card/stretch", "card/swing", "card/takedoor", "card/tight", "card/wait", "card/worry", "relic/aniseed", "relic/apron", "relic/bud", "relic/couple", "relic/cover", "relic/gauge", "relic/hook", "relic/horn", "relic/jack", "relic/oil", "relic/pauldron", "relic/peg", "relic/shirt", "relic/shoehorn", "relic/silk", "relic/splint", "relic/steel", "relic/stone", "relic/token", "relic/wedge", "jar/ammonia", "jar/blister", "jar/broth", "jar/glue", "jar/guts", "jar/vinegar", "person/cheale", "person/loy-as-her", "person/loy", "person/lugg", "person/pask", "person/walkelin", "page/chest-1", "page/chest-shut", "page/her", "page/lost", "page/rest-1", "page/shop-1", "scene/acres", "scene/door", "scene/gone-off", "scene/hasp", "scene/king-out", "scene/loy-hornet", "scene/loy-nine", "scene/loy-robber", "scene/loy-stag", "scene/loy-victualler", "scene/loy-wallfish", "scene/minds-alone", "scene/open-1", "scene/open-2", "scene/open-3", "scene/open-4", "scene/sold-hornet", "scene/sold-stag", "scene/sold-wallfish", "event/crown", "event/foot", "event/heap", "event/weight"]);
 
 /** How wide each is for its height: one shown whole has a frame of its own shape. */
 export const SHAPES: Readonly<Record<string, number>> = {
@@ -302,6 +308,7 @@ export const SHAPES: Readonly<Record<string, number>> = {
   "page/shop-1": 0.666,
   "scene/acres": 2.751,
   "scene/door": 2.751,
+  "scene/gone-off": 2.743,
   "scene/hasp": 2.751,
   "scene/king-out": 2.999,
   "scene/loy-hornet": 2.751,
@@ -310,11 +317,16 @@ export const SHAPES: Readonly<Record<string, number>> = {
   "scene/loy-stag": 2.706,
   "scene/loy-victualler": 2.751,
   "scene/loy-wallfish": 2.999,
+  "scene/minds-alone": 2.751,
   "scene/open-1": 2.999,
   "scene/open-2": 2.999,
   "scene/open-3": 2.999,
   "scene/open-4": 2.999,
+  "scene/sold-hornet": 2.751,
+  "scene/sold-stag": 2.751,
+  "scene/sold-wallfish": 2.751,
   "event/crown": 0.580,
   "event/foot": 0.580,
+  "event/heap": 0.580,
   "event/weight": 0.580,
 };

@@ -88,6 +88,10 @@ export type Fight = {
   front: { readonly foe: EnemyUid; readonly both: boolean } | null; doubled: EnemyUid[]; turned: { readonly foe: EnemyUid; readonly might: boolean }[];
   /** The health the last foe to fall had started with. */
   fell: number;
+  /** The biggest cast she has left lying under a later one, with the Shell it still had then: only Perkin Loy has a use for it. */
+  under?: number;
+  /** A shell the card being played has broken round somebody who goes on without it (beasts/loy.ts): to whatever of hers looks for a kill it is one. `on`: what the blow had over goes on to him. */
+  broke?: { readonly foe: EnemyUid; on?: true };
   boundless: boolean;
   /** Might she has gained this turn. */
   gained: number;
@@ -209,7 +213,10 @@ function layCast(es: EncSim, s: Fight, n: number): void {
   }
   const had = s.cast, nests = holdsRule(es, "nest");
   s.cast = n + (nests ? had : 0);
-  if (had > 0 && !nests) later(es, s, "gone");
+  if (had > 0 && !nests) {
+    s.under = Math.max(s.under ?? 0, had);
+    later(es, s, "gone");
+  }
 }
 /** The cast that lies there is used up. */
 function castGone(es: EncSim, s: Fight): number {
@@ -570,7 +577,7 @@ const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fig
   halfMoult(es, s, n) { if (whyStuck(es, s, es.enc.player.block + n) === null) moult(es, s, TUNING.per, { more: n }); },
   inFront(es, s, _n, ctx) { const foe = aimOf(es, ctx); if (foe !== null) s.front = { foe, both: false }; },
   inFrontBoth(es, s, _n, ctx) { const foe = aimOf(es, ctx); if (foe !== null) s.front = { foe, both: true }; },
-  spill(es, _s, n, ctx) {
+  spill(es, s, n, ctx) {
     // Each kill passes on what it did not need, to the next in the line.
     let from = ctx.target;
     for (let left = es.enc.turnState.over ?? 0; left > 0 && from !== null; left = es.enc.turnState.over ?? 0) {
@@ -578,7 +585,9 @@ const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fig
       const to = foes(es).find((uid) => uid > last) ?? foes(es)[0];
       if (to === undefined) return;
       delete es.enc.turnState.over;
+      if (s.broke !== undefined) s.broke.on = true;
       dealHit(es, ctx.source, PLAYER, foeUnit(to), left * n, false);
+      if (s.broke !== undefined) delete s.broke.on;
       from = to;
     }
   },
@@ -681,6 +690,7 @@ const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) 
   aimCracks: (es, _s, ctx) => (ctx.target === null ? null : enemyByUid(es, ctx.target))?.statuses.exposed ?? 0,
   metNow: (_es, s, ctx) => (ctx.target === null ? 0 : 3 * (s.met[ctx.target] ?? 0)),
   metEver: (_es, s, ctx) => (ctx.target === null ? 0 : 3 * (s.met[ctx.target] ?? 0) + 2 * (s.metEver[ctx.target] ?? 0)),
+  aimFell: (es, s, ctx) => (ctx.target !== null && (s.broke?.foe === ctx.target || enemyByUid(es, ctx.target) === null) ? 1 : 0),
   aimEights: (es, _s, ctx) => (ctx.target === null ? 0 : Math.floor(blowOf(es, ctx.target) / 8)),
   castThirds: (_es, s) => Math.floor(castOf(s) / 3),
   before: (es) => es.enc.turnState.played,
@@ -758,10 +768,10 @@ function echo(effect: Effect, whole: number, hits: number): Effect {
   });
 }
 const SIZE: Extract<Op, { op: "damage" }>["amount"] = { base: 0, per: 1, of: { count: "mech", id: MOULT, of: "size" satisfies CountOf } };
-/** What she wears makes the card being played happen twice. */
-export function twiceOver(es: EncSim, effect: Effect): Effect {
+/** What she wears makes the card being played happen twice; or, with `blows`, its blows land twice and the rest of it happens once. */
+export function twiceOver(es: EncSim, effect: Effect, blows = false): Effect {
   fightOf(es)!.swings *= 2;
-  return echo(effect, 2, 1);
+  return blows ? echo(effect, 1, 2) : echo(effect, 2, 1);
 }
 
 /** Takes the Shell a card cost beside the energy paid for it. */
@@ -1044,6 +1054,7 @@ const mechanic: Mechanic<Fight & Json> = {
   playing(es, s, card, cost, effect: Effect) {
     if (s.slab === null && rules(es, "pays").length > 0) paid(es, s, card, cost);
     s.oil = false;
+    delete s.broke;
     s.price = cost;
     const over = (s.slabbed === card ? s.slab!.times : 1) * (1 + s.anyAgain);
     s.anyAgain = 0;

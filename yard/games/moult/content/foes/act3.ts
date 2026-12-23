@@ -24,9 +24,9 @@ export const beasts3: EnemyDef[] = [
   // ---- ordinary ----
   beast("vinegaroon", "Vinegaroon", {
     acts, hp: 205,
-    moves: [move("lifts", "Lifts its tail", null, winds()), move("sprays", "Sprays", "water", strikes(33)), move("claws", "Claws", "hook", strikes(30))],
-    lunge: move("lunge", "Claws", "hook", strikes(26)),
-    rules: [{ is: "squirts" }], grows: { sprays: 4 },
+    moves: [move("lifts", "Lifts its tail", null, winds()), move("sprays", "Sprays", "water", strikes(15, 3)), move("claws", "Claws", "hook", strikes(13, 3))],
+    lunge: move("lunge", "Claws", "hook", strikes(11, 3)),
+    rules: [{ is: "squirts" }], grows: { sprays: 2 },
   }),
   beast("seam_louse", "Gentleman of the Seam", {
     acts, hp: 125,
@@ -210,8 +210,8 @@ export const beasts3: EnemyDef[] = [
   beast("loy_her", "Loy in your old shell", {
     acts, hp: 370, role: "boss",
     moves: [
-      move("cuts", "Cut, Cut, Plate", "hatchet", strikes(23, 2), plates(18)), move("plates", "Plate, Plate, Cut", "hatchet", strikes(23), plates(36)),
-      move("crusher", "Climbs out, Crusher", "club", does("sheds"), strikes(46)), move("leaves", "Leave Him the Arm, Cut, Plate", "hook", strikes(42), strikes(23), plates(18)),
+      move("cuts", "Cut, Cut, Plate", "hatchet", strikes(20, 2), plates(18)), move("plates", "Plate, Plate, Cut", "hatchet", strikes(20), plates(36)),
+      move("crusher", "Climbs out, Crusher", "club", does("sheds"), strikes(40)), move("leaves", "Leave Him the Arm, Cut, Plate", "hook", strikes(37), strikes(20), plates(18)),
     ],
     put: COMES_DOWN,
     rules: [{ is: "wears", last: true }, { is: "copies", on: "crusher", times: 3 }, { is: "mended" }, { is: "again" }],

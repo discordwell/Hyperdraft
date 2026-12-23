@@ -5,12 +5,12 @@
 
 import type { CardFace, CardUid, Effect, EffectCtx, EncSim, EnemyUid, FavorId, Game, HubActs, HubOffer, Json, MapStop, Mechanic, Op, RelicId, RunState, Seed, Sim, StaticMod, StopId, UnitRef } from "../../../packages/core/src/index.ts";
 import {
-  RACK, activeTriggers, addBlock, applyStatus, cardDef, changeStacks, caseDef, deckCards, defOf, drawFrom, economyValue, emitMech, faceOf, favorsOf, gainFavor, gainGold, isFavor, loseBlock, lowerMostHealth, modulesOf, playCost, pushEffect, raiseTier, relicId, relicPool, rngKeys, rollFenceStock, rollRelics, seed, staticsOf, stopAt, toHandOrDiscard,
+  RACK, activeTriggers, addBlock, applyStatus, cardDef, changeStacks, caseDef, deckCards, defOf, drawFrom, economyValue, emitMech, faceOf, favorOf, favorsOf, gainFavor, gainGold, isFavor, loseBlock, lowerMostHealth, modulesOf, playCost, pushEffect, raiseTier, relicId, relicPool, rngKeys, rollFenceStock, rollRelics, seed, staticsOf, stopAt, toHandOrDiscard, useFavor,
 } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf, Does, Rule } from "./kinds.ts";
 import { MOULT } from "./kinds.ts";
 import type { Fight, MoultView } from "./moult.ts";
-import { TUNING, mightOf, moultCost, twiceOver } from "./moult.ts";
+import { TUNING, fightOf, mightOf, moultCost, twiceOver } from "./moult.ts";
 import { eventAt } from "./road.ts";
 import type { Way } from "../content/cards/index.ts";
 
@@ -41,8 +41,8 @@ export type ThingRule =
   | "token"
   /** An attack that costs 2 or more costs 1 more and lands twice (Long Sledge). */
   | "sledge"
-  /** Her attacks happen twice, and each costs her n health, which she must have (Gin Trap). */
-  | "trap"
+  /** The blows of her attacks land twice, and each attack costs her n health, which she must have; once, and for nothing, for the rest of a turn in which she moulted (Gin Trap). */
+  | "trap" | "sprung"
   /** She walks into each fight in n less Shell (Spare Bud). */
   | "lighter"
   /** She gains no Shell for the rest of a turn in which she moulted (Camp Bed). */
@@ -307,7 +307,8 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
   /** Why no moult can be made now, while the chalk is wet. */
   const dries = (es: EncSim, s: Json): string | null => (of(s).things.wet === es.enc.turn ? "The chalk is still wet." : null);
   /** The health a card costs her with the Gin Trap. */
-  const bites = (es: EncSim, card: CardUid): number => (defOf(es.game, es.run, card).type === "attack" ? sum(es, "trap") : 0);
+  const bites = (es: EncSim, card: CardUid): number => (gripped(es, card) ? sum(es, "trap") : 0);
+  const gripped = (es: EncSim, card: CardUid): boolean => has(es, "trap") && defOf(es.game, es.run, card).type === "attack" && !(has(es, "sprung") && fightOf(es)!.moultsNow > 0);
   /** Why an attack cannot be played now, with a cast standing in its way. */
   const barred = (es: EncSim, s: Json, card: CardUid): string | null => (of(s).things.behind === es.enc.turn && of(s).stand !== null && defOf(es.game, es.run, card).type === "attack" ? "Your cast stands in the way." : null);
   /** Whether the Camp Bed keeps Shell off her for the rest of this turn. */
@@ -530,10 +531,10 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       if (defOf(es.game, es.run, card).type === "attack") at.things.led = true;
       let played = inner.playing!(es, s, card, cost, has(es, "rasp") ? noShell(effect) : effect);
       if (heavy(es, card) !== null) played = twiceOver(es, played);
+      if (!gripped(es, card)) return played;
       const bitten = bites(es, card);
-      if (bitten === 0) return played;
-      does(es, at, "pays", bitten, { ...SELF, source: { src: "card", card, attack: false } });
-      return twiceOver(es, played);
+      if (bitten > 0) does(es, at, "pays", bitten, { ...SELF, source: { src: "card", card, attack: false } });
+      return twiceOver(es, played, true);
     },
     hitBonus(es, s, foe, source) {
       let n = inner.hitBonus?.(es, s, foe, source) ?? 0;
@@ -593,7 +594,9 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     cleared: {
       most: 1,
       say(es, s) {
-        const at = of(s);
+        const at = of(s), { resolving } = es.enc.piles;
+        // A jar that ends the fight is never put down, which is where the engine takes it off the belt.
+        if (resolving !== null && favorOf(es, resolving) !== null) useFavor(es, resolving);
         if (at.things.looked) return;
         at.things.looked = true;
         const paid = sum(es, "token") * at.shedMost;
