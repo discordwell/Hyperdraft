@@ -767,7 +767,7 @@ describe("a hit taken", () => {
     expect(look(lively, 1, 650).pose).toBe("hit");
   });
 
-  it("makes a killing blow bigger, then crumples, inks, drains and raises dust; a boss holds its defeat painting first", () => {
+  it("makes a killing blow bigger, then crumples, inks, drains and raises dust; a boss and the last man of a fight stay lying as the light goes off them", () => {
     const d = stage([{ uid: 1, id: "goon" }, { uid: 9, id: "goon", x: 1400 }]);
     d.hit(1, 12, 0, 9, 500, 300);
     d.hp(1, "damage", 0, 500);
@@ -783,10 +783,10 @@ describe("a hit taken", () => {
     const b = stage([{ uid: 4, id: "ragman", role: "boss" }]);
     b.defeat(4, "killed", 1000);
     expect(look(b, 4, 1300).pose).toBe("defeat");
-    expect(look(b, 4, 1300).ink).toBe(false);
-    expect(look(b, 4, 1500).ink).toBe(true);
-    expect(rig(b, 4).drain.at(1799)).toBeLessThan(1);
-    expect(rig(b, 4).leaveAt).toBe(1800);
+    expect(look(b, 4, 3000)).toMatchObject({ pose: "defeat", ink: false, drain: 0 });
+    expect(rig(b, 4).value.at(1200)).toBe(1);
+    expect(rig(b, 4).value.at(3000)).toBeLessThan(0.5);
+    expect(rig(b, 4).leaveAt).toBeGreaterThan(10_000);
   });
 
   it("tells a buff, a brace, a stagger and a tremble apart", () => {

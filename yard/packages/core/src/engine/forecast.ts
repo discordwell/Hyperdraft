@@ -52,7 +52,8 @@ import { cloneState } from "./clone.ts";
 import { createLog } from "./log.ts";
 import { encSim, enemyByUid, enemyDef, faceOf } from "./lookup.ts";
 import { HESITATE, actionDef, patternOf } from "./intents.ts";
-import { hasStatic } from "./triggers.ts";
+import { evalCondition } from "./interpreter.ts";
+import { activeTriggers, hasStatic } from "./triggers.ts";
 import type { PayloadFire } from "../mechanic.ts";
 import { mechHidesIntent, mechTurnAhead, payloadsOf, uncompared } from "../mechanic.ts";
 import type { ActWatch } from "./enemy-turn.ts";
@@ -496,9 +497,15 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
 /**
  * Rule 172's second turn of the night, on the forecast's copy as your next turn has opened (the drop of rule 82 is in
  * it): a turn that plays nothing and spends nothing, with its end-of-turn effects (Breath Mints after a dry turn). Its
- * draw and what follows that are left out: nothing there moves Drunk, and the draw would read the unseen pile.
+ * draw is left out, for it would read the unseen pile; what the turn's start does to Drunk after it is not (Smelling Salts).
  */
 function dryTurnDrunk(next: EncSim): number {
+  for (const { trigger, source } of activeTriggers(next)) {
+    if (trigger.on !== "turnStart") continue;
+    const sets = trigger.effect.find((op) => op.op === "setDrunk");
+    if (sets === undefined || (trigger.when !== null && !evalCondition(next, trigger.when, { source, target: null, subject: null, paired: false }))) continue;
+    next.enc.player.drunk = sets.n;
+  }
   runTurnEnd(next, payloadsOf(next.game).none(next));
   return next.enc.player.drunk;
 }

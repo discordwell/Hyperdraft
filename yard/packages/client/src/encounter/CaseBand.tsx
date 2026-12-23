@@ -29,6 +29,7 @@ import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { tapScale, useTapPad } from "../shared/ui/TapPad.tsx";
 import { PHONE, useForm } from "../shared/layout/phone.ts";
+import { closedAt } from "../shared/layout/closed.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { CAST } from "../assets/cast.ts";
 import type { Band, TabPart, Tile, Way } from "./band.ts";
@@ -90,10 +91,17 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
   const tip = useTip(band.tip, { reduced });
   const inspect = (key: Tile["key"]) => store.inspect({ kind: "step", key });
   const tile = (t: Tile, joins: readonly Join[]) => <TileView key={t.key} t={t} joins={joins} m={m} reduced={reduced} stamp={fx.stampOf(t.key)} takes={fx.takes(t.key)} rewritten={fx.seen.rewritten.has(t.key)} coming={props.rewrites.has(t.key) ? (props.rewrites.get(t.key) ?? null) : undefined} named={named} onInspect={() => inspect(t.key)} />;
+  // The case closing: this is its file, and it slides out of its corner to the middle, over the heads.
+  const out = fx.closed()?.file ?? 0;
+  const file = closedAt(m.layout.backdrop).file;
+  const [wide, high] = [ref.current?.offsetWidth ?? 1, ref.current?.offsetHeight ?? 1];
+  const large = fit + (Math.min(file.w / wide, file.h / high) - fit) * out;
+  const moved = { x: (file.x + (file.w - wide * large) / 2 - box.x) * out, y: (file.y + (file.h - high * large) / 2 - box.y) * out + fx.given() };
   const told = foundSoFar(band, store.currentSession()?.filled(m.enc.case.id) ?? []);
   return (
     <>
-    <FoundSlip told={told} since={(k) => fx.sinceStamp(k)} panel={ref} room={strip(m)} fit={fit} u={u} phone={phone} />
+    {/* It hangs under the band in its corner, and is gone with it. */}
+    {out === 0 && <FoundSlip told={told} since={(k) => fx.sinceStamp(k)} panel={ref} room={strip(m)} fit={fit} u={u} phone={phone} />}
     <div
       ref={ref}
       data-band="true"
@@ -109,7 +117,7 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
       onPointerDown={(e) => (e.target === e.currentTarget || (phone && e.target instanceof Element && e.target.closest(".enc-join") !== null)) && tip.onPointerDown(e)}
       // On a phone the panel, its words read by a hold on its edge, is drawn a tap tall however small it is fitted (mend r1:
       // the last act's band beside the kit's bar at 750 by 340 drew 42 tall).
-      style={{ ...({ "--u": `${u}px` } as CSSProperties), ...tapScale(fit), position: "absolute", left: box.x, top: box.y, translate: `0 ${fx.given()}px`, transform: fit < 1 ? `scale(${fit})` : undefined, transformOrigin: "0 0", zIndex: "var(--z-live)", ...(phone ? { minHeight: PHONE.tap / fit } : {}) }}
+      style={{ ...({ "--u": `${u}px` } as CSSProperties), ...tapScale(fit), position: "absolute", left: box.x, top: box.y, translate: moved.x === 0 && moved.y === 0 ? undefined : `${moved.x}px ${moved.y}px`, transform: large !== 1 ? `scale(${large})` : undefined, transformOrigin: "0 0", zIndex: out > 0 ? "var(--z-flight)" : "var(--z-live)", ...(phone ? { minHeight: PHONE.tap / fit } : {}) }}
     >
       {band.beats.map((b, bi) => (
         <Fragment key={bi}>

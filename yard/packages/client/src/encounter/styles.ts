@@ -12,6 +12,21 @@ export const ENCOUNTER_CSS = `
 .case-name { display: flex; justify-content: center; z-index: var(--z-flight); }
 .case-name h1 { margin: 0; padding: 10px 48px 12px; font-size: calc(var(--fs-title) * 1.05); line-height: 1; color: var(--paper); text-align: center;
   background: linear-gradient(to right, transparent, color-mix(in srgb, var(--ink) 78%, transparent) 18%, color-mix(in srgb, var(--ink) 78%, transparent) 82%, transparent); }
+/* As a fight ends what lies on the table slides off it by the nearest edge, one after another, slow first (fx.ts
+   getEnding). Won, his own bar stays, and the case's file, which comes to the middle; lost, nothing does. */
+.enc-leaves { position: absolute; inset: 0; pointer-events: none; }
+:where(.enc-leaves > *) { pointer-events: auto; }
+.enc-leaves[data-by="left"] { --off: -420px 0; --after: 70ms; }
+.enc-leaves[data-by="top"] { --off: 0 -420px; --after: 105ms; }
+.enc-leaves[data-by="right"] { --off: 420px 0; --after: 35ms; }
+.enc-leaves[data-by="bottom"] { --off: 0 320px; --after: 0ms; }
+[data-ends] .enc-leaves { translate: var(--off); visibility: hidden; transition: translate calc(160ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) calc(var(--after) * var(--pace)), visibility 0s calc((160ms + var(--after)) * var(--pace)); }
+[data-ends] .enc-leaves [data-enemy-uid] { translate: 0 840px; transition: translate calc(160ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) calc(105ms * var(--pace)); }
+[data-ends] .enc-pays-list { display: none; }
+[data-ends="lost"] .enc-leaves { --after: 0ms; }
+[data-ends="lost"] :is([data-region="player-plate"], .enc-case, [data-region="run-bar"]) { translate: 0 var(--gone); visibility: hidden; transition: translate calc(240ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5), visibility 0s calc(240ms * var(--pace)); }
+[data-ends="lost"] { --gone: -300px; }
+[data-ends="lost"] [data-region="player-plate"] { --gone: 420px; }
 /* The interface stands on the picture (the maintainer's ruling, 2026-12-03): what used to sit on flat ink gets a
    panel, spread past its box so nothing inside it moves. */
 .enc-panel { background: var(--panel); box-shadow: 0 0 0 6px var(--panel); border-radius: var(--radius); }

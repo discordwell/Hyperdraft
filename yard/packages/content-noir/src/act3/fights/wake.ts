@@ -13,13 +13,16 @@ import { BALL_EXHIBITS } from "../spine.ts";
 const CASE = caseId("the_wake_for_augie_sloane");
 const MOURNER = enemyId("hired_mourner");
 
+/** What a word does for you, whichever of them hears it (mechanics case/rooms/act3/wake.ts `answered`). */
+const does = { name: "Get your card back", says: "It comes back to your hand, free. Next turn he is on his feet.", once: true } as const;
+
 /** What each of the five weeps, along the row, and what he wants to hear. */
 const weeps: readonly ActionDef[] = [
-  stoppedBy({ symbol: "lips" }, action("so_young", "So Young", [])),
-  stoppedBy({ symbol: "lens" }, action("so_sudden", "So Sudden", [])),
-  stoppedBy({ symbol: "book" }, action("so_prepaid", "So Prepaid", [])),
-  stoppedBy({ symbol: "boot" }, action("such_nice_shoes", "Such Nice Shoes", [])),
-  stoppedBy({ symbol: "key" }, action("so_near_the_door", "So Near the Door", [])),
+  stoppedBy({ symbol: "lips", does }, action("so_young", "So Young", [])),
+  stoppedBy({ symbol: "lens", does }, action("so_sudden", "So Sudden", [])),
+  stoppedBy({ symbol: "book", does }, action("so_prepaid", "So Prepaid", [])),
+  stoppedBy({ symbol: "boot", does }, action("such_nice_shoes", "Such Nice Shoes", [])),
+  stoppedBy({ symbol: "key", does }, action("so_near_the_door", "So Near the Door", [])),
 ];
 const stands = action("pays_his_respects", "Pays His Respects", [attack(13)], "fist");
 
