@@ -392,7 +392,7 @@ describe("the inks", () => {
     for (const { name, ink } of skinInks()) {
       const c = lab(ink);
       if (c.C < 12) continue;
-      if (ink === vigil.tokens.plate.health.enemy) continue;
+      if (ink === vigil.tokens.plate.health["enemy"]) continue;
       expect(bandOf(ink), `${name} ${ink}`).not.toBe("red");
       if (bandOf(ink) === "orange") expect(orange.has(ink), `${name} ${ink} is orange`).toBe(true);
     }
