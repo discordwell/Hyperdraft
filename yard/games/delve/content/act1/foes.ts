@@ -16,7 +16,7 @@
 // - Risen Stone (kept; 2026-12-22, course/foes/stone.ts): a slab got up in the night. The first card to strike it each
 //   Work sticks in it, and the third splits it. Alone at the first rock, at the back of Marl's tunnel and in the Tor's ring.
 // - Woken Bear (kept; 2026-12-22, course/foes/bear.ts): it strikes once, and once more for each noise the Work makes.
-//   Alone in its hill, and asleep behind a Digger in front of Marl.
+//   Alone in its hill, and behind a Digger in front of Marl.
 // - Digger (kept from the probe pack; 2026-12-22, course/foes/noonman.ts): a blind digger that takes an ore a turn off
 //   Wren's seam and carries it, harder for each, until it falls.
 // - The Thaw (kept; 2026-12-22, course/foes/thaw.ts): the ice's own beast. Each block that strikes it freezes for the next

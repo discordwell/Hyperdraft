@@ -129,7 +129,7 @@ const ROW = { second: 1, third: 2, afterMiddle: 4 } as const;
 export const IDS = {
   wolves: probe(1),
   tunnel: probe(2),
-  sleeper: kase("a1_mid_bear"),
+  bearDigger: kase("a1_mid_bear"),
   cavein: kase("a1_mid_cave"),
   burrow: probe(3),
   bear: probe(4),
@@ -172,7 +172,7 @@ const FIGHTS: readonly Fight[] = [
   { id: IDS.tunnel, scene: "a1.mid", role: "middle", foes: [own("stone")], wave: { foes: [own("gnawer")], after: true }, people: [at(MARL, 0.9)] },
   // How loud the row is: the Digger carries off her ore, a turn at a time, and every ore she digs to be first gives the bear
   // behind him one more blow. Both sit turn one out, so she has one Work to be loud in.
-  { id: IDS.sleeper, scene: "a1.mid.bear", role: "middle", foes: [waits("noonman"), waits("bear")], people: [at(MARL, 0.9)] },
+  { id: IDS.bearDigger, scene: "a1.mid.bear", role: "middle", foes: [waits("noonman"), waits("bear")], people: [at(MARL, 0.9)] },
   // Where her cards stand: on turn two the rock rolls down one marked block as the Great Digger breaks up through another.
   { id: IDS.cavein, scene: "a1.mid.cave", role: "middle", foes: [own("delver"), waits("pebble")], people: [at(MARL, 0.9)] },
 

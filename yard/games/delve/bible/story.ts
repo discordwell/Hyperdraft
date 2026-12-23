@@ -143,7 +143,7 @@ const act1: Scene[] = [
   },
   // The middle: a run sees one (2026-12-23). Marl is met in each, and what has him cornered changes.
   meetsMarl("a1.mid", "An Old Tunnel", "In an old tunnel, a rock has an old man cornered."),
-  meetsMarl("a1.mid.bear", "A Sleeping Bear", "An old man is stuck behind a sleeping bear, and something's digging."),
+  meetsMarl("a1.mid.bear", "Bear and Digger", "A bear has an old man cornered. A digger wants your ore."),
   meetsMarl("a1.mid.cave", "The Cave-In", "An old man's tunnel is caving in, from above and from below."),
   {
     key: "a1.late", act: 1, day: 10, slot: "late", title: "The Bottom of the Hole", fight: true, names: { people: ["boss-1"] },
