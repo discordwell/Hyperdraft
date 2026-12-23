@@ -364,7 +364,7 @@ export class Session {
       hp: after.run.hp,
       ...(before.screen.view === "encounter" ? { turn: before.screen.turn } : {}),
       ...(receipt !== null ? { closeHeal: receipt.heal } : {}),
-      ...(told !== null ? { told: told.told, ...(told.place !== null ? { place: told.place } : {}) } : {}),
+      ...(told !== null ? { told: told.told, ...(told.place !== null ? { place: told.place } : {}), ...(told.dayOff === true ? { dayOff: true } : {}) } : {}),
       ...(lead !== undefined ? { followed: { lead: lead.lead, pays: lead.pays } } : {}),
     };
     const undoable = isUndoable(this.game, legal.action, r.events);
