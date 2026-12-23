@@ -82,7 +82,7 @@ describe("the lesson's fight", () => {
       for (const [size, form] of SIZES) expect(drawn(l.page(size, form), l.points()), `${what}, ${size.w}x${size.h}: ${l.points()}`).toBe(true);
     };
     l.pick("put_up_bars");
-    expect(l.says()).toBe("Now the room.");
+    expect(l.says()).toBe("Now the cage.");
     l.drop();
     expect(l.says()).toBe("Click a card.");
     expect(l.points()).toContain(TAKES_THING);

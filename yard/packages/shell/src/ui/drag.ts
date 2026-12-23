@@ -38,6 +38,8 @@ export type DragState = {
   readonly over: string | null;
   /** Where that target stands, so a card wider than one place can go by where it lies on it, not by the pointer alone. */
   readonly on?: Rect | null;
+  /** Taken up by a click, it goes with the mouse with no button held (`carry`). */
+  readonly carried?: true;
 };
 
 /** How far past a target's edge a drop still lands on it, and how far a press moves before it is a drag. */
@@ -198,8 +200,11 @@ export class DragStore {
 
   getBack = (): DragBack | null => this.back;
 
-  /** Where the pointer let this card go, in the drop that is being answered; null for any other card and at any other time. */
-  letGo = (uid: number): Rect | null => (this.laid?.uid === uid ? { x: this.laid.x - this.laid.grab.x, y: this.laid.y - this.laid.grab.y, w: this.laid.w, h: this.laid.h } : null);
+  /** Where the pointer let this card go, in the drop that is being answered, or has it now where a press plays it (`carry`); null for any other card and at any other time. */
+  letGo = (uid: number): Rect | null => {
+    const s = this.laid ?? (this.state?.carried === true ? this.state : null);
+    return s?.uid === uid ? { x: s.x - s.grab.x, y: s.y - s.grab.y, w: s.w, h: s.h } : null;
+  };
 
   /** Asks what a drop does, with where it was known to what it sets off (`letGo`). */
   drop(held: DragState, ask: () => DropResult): DropResult {
@@ -277,6 +282,73 @@ export function slides(row: Row, dx: number, dy: number): boolean {
   return dx > 0 ? row.scrollLeft > 0.5 : row.scrollLeft < row.scrollWidth - row.clientWidth - 0.5;
 }
 
+/** What stands under a point for a card lifted from `from`, by where the targets were last measured: over the hand it was lifted from, nothing (`home`: over the hand for any card). */
+function landing(from: string, home = false): { readonly measure: () => void; readonly over: (p: { readonly x: number; readonly y: number }) => Required<Pick<DragState, "over" | "on">> } {
+  let targets: DropTarget[] = [];
+  let hand: Rect | null = null;
+  return {
+    measure: () => {
+      targets = targetsOnPage();
+      if (from === "hand" || home) hand = designRect(document.querySelector('[data-zone="hand"]'));
+    },
+    over: (p) => {
+      const t = hand !== null && inside(hand, p.x, p.y, 0) ? null : targetUnder(targets, p.x, p.y, from === "hand" ? SEAM : SLOP);
+      return { over: t?.name ?? null, on: t?.rect ?? null };
+    },
+  };
+}
+
+/**
+ * A card taken up by a click goes with the mouse as a dragged one does, with no button held (asked for so of the Beast,
+ * 2026-12-23: a card that only rose in its place was not known to be in the hand), until what this gives is called; `back`:
+ * it springs back to its place. The page keeps which card is up, and its own controls take the press that plays it: the
+ * card lets every press through. `onLost`: something opened over the page took it away (`cancelDrags`).
+ */
+export function carry(opts: { readonly uid: number; readonly from: string; readonly card: Rect; readonly at: { readonly clientX: number; readonly clientY: number }; readonly onLost: () => void; readonly store?: DragStore }): (back: boolean) => void {
+  if (typeof window === "undefined") return () => undefined;
+  const store = opts.store ?? drags;
+  const { x, y, w, h } = opts.card;
+  let client = { x: opts.at.clientX, y: opts.at.clientY };
+  const start = designPoint(client.x, client.y);
+  const grab = { x: start.x - x, y: start.y - y };
+  const land = landing(opts.from);
+  const follow = () => {
+    // Another card is dragged meanwhile.
+    if (store.get() !== null && store.get()!.carried !== true) return;
+    const p = designPoint(client.x, client.y);
+    store.set({ uid: opts.uid, from: opts.from, x: p.x, y: p.y, grab, w, h, carried: true, ...land.over(p) });
+  };
+  const move = (e: PointerEvent) => {
+    if (e.pointerType !== "mouse") return;
+    client = { x: e.clientX, y: e.clientY };
+    follow();
+  };
+  const resized = () => requestAnimationFrame(() => {
+    if (!live.has(lost)) return;
+    land.measure();
+    follow();
+  });
+  const stop = (back: boolean) => {
+    if (!live.delete(lost)) return;
+    window.removeEventListener("pointermove", move, { capture: true });
+    window.removeEventListener("resize", resized);
+    const s = store.get();
+    if (s?.carried !== true || s.uid !== opts.uid) return;
+    store.set(null);
+    if (back) store.springBack(s);
+  };
+  const lost = () => {
+    stop(true);
+    opts.onLost();
+  };
+  live.add(lost);
+  window.addEventListener("pointermove", move, { capture: true });
+  window.addEventListener("resize", resized);
+  land.measure();
+  follow();
+  return stop;
+}
+
 /** What a drop did: the view took it (it sent an action or changed its local state), or nothing took it. */
 export type DropResult = "taken" | "none";
 
@@ -318,17 +390,8 @@ export function startDrag(opts: {
     const r = row!.getBoundingClientRect();
     return ev.clientY >= r.top && ev.clientY <= r.bottom;
   };
-  let targets: DropTarget[] = [];
-  let hand: Rect | null = null;
-  const measure = () => {
-    targets = targetsOnPage();
-    if (opts.from === "hand" || opts.away === true) hand = designRect(document.querySelector('[data-zone="hand"]'));
-  };
-  const over = (point: { x: number; y: number }): Required<Pick<DragState, "over" | "on">> => {
-    if (opts.over !== undefined) return { over: opts.over(point.x, point.y), on: null };
-    const t = hand !== null && inside(hand, point.x, point.y, 0) ? null : targetUnder(targets, point.x, point.y, opts.from === "hand" ? SEAM : SLOP);
-    return { over: t?.name ?? null, on: t?.rect ?? null };
-  };
+  const { measure, over: landsOn } = landing(opts.from, opts.away);
+  const over = (p: { x: number; y: number }): ReturnType<typeof landsOn> => (opts.over === undefined ? landsOn(p) : { over: opts.over(p.x, p.y), on: null });
   /** The pointer's last place on the window, which a resize leaves where it was. */
   let client = { x: e.clientX, y: e.clientY };
   const move = (ev: PointerEvent) => {
