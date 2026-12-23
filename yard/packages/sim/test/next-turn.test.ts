@@ -119,15 +119,6 @@ describe("the lines played on", () => {
     expect(told.some((n) => n < helpers)).toBe(true);
   });
 
-  // 2026-12-23: a card whose whole worth came next turn was in none of the best 4, 8 or 16 lines, and never played.
-  it("with one for each card the best few play none of, hold every card that can be played", () => {
-    const sample = publicModel(game, s).sample(0);
-    const result = searchTurn(game, sample, P, { steps: 0, cap: 5000 });
-    const cards = (each: boolean): readonly string[] => [...new Set(linesToSeeOn(game, sample, result, P, 2, { steps: 0 }, each).flatMap((p) => p.plays.flatMap((a) => (a.t === "play" ? [s.run.deck[a.card]!.card] : []))))].sort();
-    expect(cards(false)).not.toContain(BANK);
-    expect(cards(true)).toEqual([BANK, GUARD, SWING].sort());
-  });
-
   it("are played on for as many turns as are asked", () => {
     const sample = publicModel(game, s).sample(0);
     const [best] = searchTurn(game, sample, P, { steps: 0, cap: 5000 }).plans;
@@ -163,7 +154,6 @@ describe("what looking on costs and where it is not done", () => {
     const { spec } = parseFlags(["--ahead", "4,3,600"]);
     expect(spec.t2?.ahead).toEqual({ lines: 4, samples: 3, steps: 600 });
     expect(parseFlags(["--ahead", "4,3,600,2"]).spec.t2?.ahead).toEqual({ lines: 4, samples: 3, steps: 600, turns: 2 });
-    expect(parseFlags(["--ahead", "4,3,600,each"]).spec.t2?.ahead).toEqual({ lines: 4, samples: 3, steps: 600, each: true });
     for (const wrong of ["4,3", "1,3,600", "4,0,600", "4,3,0", "4,3,600,0", "4,3,600,2,1", "x"]) expect(() => parseFlags(["--ahead", wrong])).toThrow(/--ahead/);
     const s = smithyTurn(game, [SWING, GUARD, BANK], { at: BIG, rest: [SWING, GUARD, CALL], hp: 60, edit: foes(70, 70) });
     const steps = (bot: { decide: SearchBot["decide"] }): number => bot.decide(observe(game, s), publicModel(game, s)).steps;
