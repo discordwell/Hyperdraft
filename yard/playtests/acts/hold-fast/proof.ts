@@ -9,7 +9,7 @@ import { type Build, load } from "./build.ts";
 import { type TurnRow, Watch } from "./ledger.ts";
 
 type Made = { readonly parts?: Record<string, any>; readonly people?: Record<string, any>; readonly foes?: Record<string, any>; readonly deck: readonly string[]; readonly aboard?: readonly string[]; readonly meet?: readonly string[]; readonly places?: number };
-export type Seen = { readonly turns: readonly TurnRow[]; readonly give: number; readonly save: number; readonly return: number; readonly deny: number; readonly wrong: number; readonly notes: readonly string[] };
+export type Seen = { readonly turns: readonly TurnRow[]; readonly give: number; readonly save: number; readonly return: number; readonly deny: number; readonly take: number; readonly wrong: number; readonly notes: readonly string[] };
 
 const hand = (id: string, grip: number, on: Record<string, unknown>): any => ({ id, name: id, family: "grown", rarity: "common", looks: "arm", grip, places: 1, n: {}, text: "", job: "", on });
 /** A ship that strikes once a turn and is never caught by grip, unless it says otherwise. */
@@ -30,13 +30,13 @@ export function made(b: Build, o: Made, turns: number, script: (s: any, can: (ke
     if (JSON.stringify(s) !== JSON.stringify(f.s)) wrong++;
   }
   const t = watch.book.of(of);
-  return { turns: watch.book.turns, give: t.give, save: t.save, return: t.return, deny: t.deny, wrong: wrong + watch.book.wrong, notes: watch.book.notes.map((n) => `turn ${n.turn}: ${n.by} ${n.what} ${n.n}: ${n.how}`) };
+  return { turns: watch.book.turns, give: t.give, save: t.save, return: t.return, deny: t.deny, take: t.take, wrong: wrong + watch.book.wrong, notes: watch.book.notes.map((n) => `turn ${n.turn}: ${n.by} ${n.what} ${n.n}: ${n.how}`) };
 }
 
 /** The first of these keys that can be done now. */
 const first = (s: any, can: (key: string) => boolean, ...keys: readonly string[]): string | null => s.arms.flatMap((a: any) => keys.map((k) => k.replace("*", a.id))).find(can) ?? null;
 const TURNS = 5;
-export type Case = { readonly name: string; readonly want: Partial<Record<"give" | "save" | "return" | "deny", number>>; readonly run: (b: Build, rule: boolean) => Seen };
+export type Case = { readonly name: string; readonly want: Partial<Record<"give" | "save" | "return" | "deny" | "take", number>>; readonly run: (b: Build, rule: boolean) => Seen };
 const only = (on: Record<string, unknown>, rule: boolean): Record<string, unknown> => (rule ? on : {});
 export const CASES: readonly Case[] = [
   {
@@ -60,6 +60,16 @@ export const CASES: readonly Case[] = [
     run: (b, rule) => made(b, { people: { calms: { n: {}, text: "", on: only({ foeActs: (_c: any, _a: any, _n: any, _act: any, f: any) => f.slot !== 0 }, rule) } }, aboard: ["calms"], deck: ["plain"] }, TURNS, () => null, "calms"),
   },
   {
+    // Somebody aboard who stills every ship as the turn ends, and only for that night.
+    name: "denies, by words said as the turn ends", want: { deny: 2 * TURNS },
+    run: (b, rule) => made(b, { people: { hushes: { n: {}, text: "", on: only({ ends: (c: any) => { for (const f of c.s.foes) c.still(f, 1); } }, rule) } }, aboard: ["hushes"], deck: ["plain"] }, TURNS, () => null, "hushes"),
+  },
+  {
+    // Somebody aboard who takes up a place.
+    name: "takes a place", want: { take: TURNS },
+    run: (b, rule) => made(b, { people: { sits: { n: {}, text: "", on: only({ room: (_c: any, _a: any, _n: any, r: number) => r - 1 }, rule) } }, aboard: ["sits"], deck: ["plain", "plain", "plain"] }, TURNS, () => null, "sits"),
+  },
+  {
     name: "does none of the four", want: {},
     run: (b) => made(b, { parts: { bareOne: hand("bareOne", 1, {}) }, deck: ["bareOne"] }, TURNS, (s, can) => first(s, can, "grab:*:f1"), "bareOne"),
   },
@@ -72,7 +82,7 @@ export const CASES: readonly Case[] = [
     }, 1, (s, can) => (can("throw:f1:f2") ? "throw:f1:f2" : first(s, can, "grab:*:f1")), "flings"),
   },
 ];
-const KEYS = ["give", "save", "return", "deny"] as const;
+const KEYS = ["give", "save", "return", "deny", "take"] as const;
 export type Told = { readonly name: string; readonly ok: boolean; readonly said: string; readonly notes: readonly string[] };
 export function proofs(b: Build): Told[] {
   return CASES.flatMap((c) => [true, false].filter((rule) => rule || Object.keys(c.want).length > 0).map((rule): Told => {

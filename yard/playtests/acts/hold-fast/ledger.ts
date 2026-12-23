@@ -6,6 +6,7 @@
 //   save    one: a hand that has done nothing this turn works on, or a hand's work is done once more by somebody's words;
 //   return  one: a hand is off what it held in the turn itself, by these words, and another comes in its place;
 //   deny    the ships one: what a ship was about to do is not done.
+// Beside them stands what a thing may take: a place fewer in a turn, and with it a hand and its act.
 // `watching` makes a fight of the build's own `Fight` that writes these down. It presses the same keys on a copy: no player
 // sees it, and nothing it does goes back into the run.
 
@@ -22,10 +23,10 @@ export type TurnRow = {
   readonly foes: { readonly meant: number; readonly did: number; readonly denied: { readonly dead: number; readonly held: number; readonly other: number } };
 };
 /** One number of one thing, and where in the turn it came from: what a reader points at in a log. */
-export type Note = { readonly turn: number; readonly what: "give" | "save" | "return" | "deny"; readonly by: Src; readonly n: number; readonly how: string };
+export type Note = { readonly turn: number; readonly what: "give" | "save" | "return" | "deny" | "take"; readonly by: Src; readonly n: number; readonly how: string };
 /** What a hand of this kind did without any words: its acts, turns it worked on, times it was off in time, blows not struck for its grip and for the hull it took. The same for every hand, so it is no thing's merit. */
 export type Plain = { acts: number; on: number; off: number; held: number; dead: number };
-export type Tally = { give: number; save: number; return: number; deny: number; hull: number; readonly plain: Plain };
+export type Tally = { give: number; save: number; return: number; deny: number; take: number; hull: number; readonly plain: Plain };
 
 /** Hull that a hand took without its words stands under this name. */
 const plainly = (id: Src): Src => `plain ${id}`;
@@ -37,7 +38,7 @@ type Works = { arm: string; src: Src | null; own: Src };
 
 const DUE = (x: Dict): boolean => x["t"] !== "load" && x["t"] !== "none" && (x["in"] ?? 0) <= 0;
 const isHand = (id: string): boolean => id.charCodeAt(0) === 97;
-export const newTally = (): Tally => ({ give: 0, save: 0, return: 0, deny: 0, hull: 0, plain: { acts: 0, on: 0, off: 0, held: 0, dead: 0 } });
+export const newTally = (): Tally => ({ give: 0, save: 0, return: 0, deny: 0, take: 0, hull: 0, plain: { acts: 0, on: 0, off: 0, held: 0, dead: 0 } });
 
 /** The memory of one fight, from its first turn to its end. */
 export class Book {
@@ -96,11 +97,15 @@ class Turn {
   readonly again = new Map<string, Src>();
   /** Hands beyond her places as the turn began, by whom. */
   extra: Src[] = [];
+  /** Places fewer than she has arms, by whom. */
+  readonly fewer: [Src, number][] = [];
   readonly foes = new Map<string, { shown: number; did: number; end: "dead" | null; held: boolean; how: Src[]; grips: Map<Src, number> }>();
   /** Hands whose place is free again before the turn has ended, and by whose words; null: by the rules alone. */
   readonly freed = new Map<string, { src: Src | null; card: Src; how: string }>();
   /** Blows taken out of the air, by the ship that meant them. */
   readonly snatched = new Map<string, number>();
+  /** Ships that somebody's words have stilled in this turn, which may be over again before the night is. */
+  readonly stilled = new Map<string, Src>();
   readonly open = new Set<string>();
   readonly took = new Set<string>();
 }
@@ -138,7 +143,7 @@ export function watching({ Fight, copy }: { readonly Fight: any; readonly copy: 
       } finally {
         const at = this.within.pop() as { src: Src; arm: string | null };
         // Words that did something, in the outermost of the moments they are said in: work, and whose.
-        if (this.within.length === 0 && this.effects > from && works.length === had && h !== "work") this.worksOf(who === null ? (at.arm ?? `q${at.src}`) : `q${who}`, at.src, at.src);
+        if (this.within.length === 0 && this.effects > from && works.length === had && h !== "work") this.worksOf(at.arm ?? `q${at.src}`, at.src, at.src);
       }
     }
     foeCall(f: Dict, h: string, x?: unknown, y?: unknown, z?: unknown): unknown {
@@ -239,6 +244,7 @@ export function watching({ Fight, copy }: { readonly Fight: any; readonly copy: 
     still(f: Dict, turns: number): void {
       super.still(f, turns);
       this.book.stills.set(f["id"], this.by?.src ?? "the rules");
+      this.book.now.stilled.set(f["id"], this.by?.src ?? "the rules");
     }
     attach(a: Dict, id: string): void {
       const free = a["on"] === null;
@@ -401,17 +407,30 @@ export function watching({ Fight, copy }: { readonly Fight: any; readonly copy: 
         if (src !== undefined && base === 0) now.extra.push(src);
         book.came.delete(a["id"]);
       }
-      for (const [src, n] of this.rooms()) for (let i = 0; i < n; i++) now.extra.push(src);
+      for (const [src, n] of this.rooms()) {
+        for (let i = 0; i < n; i++) now.extra.push(src);
+        if (n < 0) now.fewer.push([src, -n]);
+      }
     }
-    /** Places she has more than her arms, and by whom. On the first turn nobody has told of them, so everybody is asked. */
+    /**
+     * As the turn ends: hands beyond her places count when they were used, that is when no more hands were idle than she had places.
+     * Answers how many were idle.
+     */
+    spent(): number {
+      const { book } = this, { now } = book, idle = this.s.arms.filter((a: Dict) => a["on"] === null && !a["fresh"] && this.ready(a)).length;
+      for (const src of now.extra.slice(0, Math.max(0, now.extra.length - idle))) book.note(this.s.turn, "give", src, 1, "a hand more than she has places");
+      for (const [src, n] of now.fewer) book.note(this.s.turn, "take", src, n, "a place fewer");
+      return idle;
+    }
+    /** Places she has more, or fewer, than her arms, and by whom. On the first turn nobody has told of them, so everybody is asked. */
     rooms(): [Src, number][] {
       const { s } = this, out: [Src, number][] = [];
       if (s.turn > 1) {
-        for (const e of this.ev) if (e.t === "room" && e.n > 0 && e.by !== s.moreBy) out.push([this.placeName(e.by), e.n]);
+        for (const e of this.ev) if (e.t === "room" && e.by !== s.moreBy) out.push([this.placeName(e.by), e.n]);
         return out;
       }
       let room = s.places.length + (s.begins.includes("rested") ? 1 : 0) - (s.begins.includes("tired") ? 1 : 0);
-      const ask = (d: Dict, a: Dict | null, src: Src): void => { const n = d["on"].room?.(this, a, d["n"], room); if (typeof n === "number") { if (n > room) out.push([src, n - room]); room = n; } };
+      const ask = (d: Dict, a: Dict | null, src: Src): void => { const n = d["on"].room?.(this, a, d["n"], room); if (typeof n === "number") { if (n !== room) out.push([src, n - room]); room = n; } };
       for (const a of s.arms) for (const d of this.defs(a)) if (a.on !== null) ask(d, a, this.nameOf(d));
       s.places.forEach((p: string) => { const d = (this as any).k.places.get(p); if (d) ask(d, null, p); });
       for (const m of this.crew) ask(m.d, null, m.id);
@@ -450,8 +469,7 @@ export function watching({ Fight, copy }: { readonly Fight: any; readonly copy: 
     }
     night(): void {
       const { book } = this, { now } = book;
-      const idle = this.s.arms.filter((a: Dict) => a["on"] === null && !a["fresh"] && this.ready(a)).length;
-      const turn = this.s.turn;
+      const turn = this.s.turn, idle = this.spent();
       const foes = this.s.foes.slice() as Dict[];
       for (const f of foes) {
         const x = this.shownOf(f["id"]);
@@ -474,8 +492,9 @@ export function watching({ Fight, copy }: { readonly Fight: any; readonly copy: 
       const denied = { dead: 0, held: 0, other: 0 };
       for (const [id, x] of now.foes) {
         const f = foes.find((g) => g["id"] === id);
-        // Kept still in the night itself: by whoever said so then.
-        if (f && !x.held && f["still"] > 0 && x.how.length === 0) x.how.push(book.stills.get(id) ?? "the rules");
+        // Stilled in the night itself: by whoever said so then.
+        const late = now.stilled.get(id);
+        if (f && !x.held && x.end !== "dead" && x.how.length === 0 && late !== undefined) x.how.push(late);
         const shown = Math.max(x.shown, x.did), not = shown - x.did;
         meant += shown;
         did += x.did;
@@ -510,9 +529,6 @@ export function watching({ Fight, copy }: { readonly Fight: any; readonly copy: 
       // A hand that only holds has done something when a blow has landed on what it holds.
       const hit = new Set(this.ev.flatMap((e: Dict) => (e["t"] === "block" ? [e["id"]] : [])));
       for (const arm of kept) if (!by.has(arm) && on.get(arm)?.some((id) => hit.has(id))) self++;
-      // Hands beyond her places count when they were used: when no more hands were idle than she had places.
-      const used = Math.max(0, now.extra.length - idle);
-      for (const src of now.extra.slice(0, used)) book.note(turn, "give", src, 1, "a hand more than she has places");
       if (meant !== did + denied.dead + denied.held + denied.other) book.wrong++;
       book.turns.push({ turn, fresh: now.fresh, kept: now.kept, back: now.back, done: now.done, self, idle, foes: { meant, did, denied } });
       for (const k of now.open) {
@@ -600,6 +616,7 @@ export class Watch {
   private close(f: any): void {
     const { book } = this, { now } = book;
     let meant = 0, did = 0;
+    f.spent();
     for (const [id, x] of now.foes) {
       meant += x.shown;
       did += x.did;

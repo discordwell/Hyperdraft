@@ -11,12 +11,12 @@ export function whoOf(b: Build, who: Who): any {
   return who === "FAIR" ? b.players.fair : b.players.PLAYERS[who];
 }
 /** `known`: the rules with a blank put in (blank.ts); else the build's own. `play` may choose the keys itself. */
-export function fight(b: Build, setup: any, who: Who, o: { readonly known?: any; readonly play?: (k: any, s: any, d: () => number) => readonly string[]; readonly dice?: number } = {}): Fought {
+export function fight(b: Build, setup: any, who: Who, o: { readonly known?: any; readonly play?: (k: any, s: any, d: () => number) => readonly string[]; readonly dice?: number; /** Told of each key before it is pressed. */ readonly hears?: (s: any, key: string) => void } = {}): Fought {
   const known = o.known ?? b.known, seed = o.dice ?? setup.seed;
   let s = startOf(b, known, { ...setup, seed });
   (b.players.WORTH as { crate: number }).crate = b.captain.HABITS.crate;
   const next = b.players.player(known, o.play ?? whoOf(b, who), seed), watch = new Watch(b.Watched, b.engine.copy, known, s);
-  for (let i = 0; i < 3000 && s.over === null && s.turn < LONG; i++) s = watch.press(s, next(s)).s;
+  for (let i = 0; i < 3000 && s.over === null && s.turn < LONG; i++) { const key = next(s); o.hears?.(s, key); s = watch.press(s, key).s; }
   const { book } = watch, won = s.over === "won";
   return { won, to: won ? s.blood : 0, turns: book.turns.length, acts: book.turns.reduce((n, t) => n + t.done, 0), theirs: book.turns.reduce((n, t) => n + t.foes.did, 0), book };
 }

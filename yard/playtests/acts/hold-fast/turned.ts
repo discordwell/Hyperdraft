@@ -1,7 +1,7 @@
 // The fourth answer's proof: whole runs from the same starts with one choice turned round, and nothing else.
 //
 //   node turned.ts YARD --who QUICK --taste looks --arms base,home-never,... --seeds 1001-1300 [--part 0/2] [--seconds 600] --out DIR
-//   node turned.ts --read DIR WHO
+//   node turned.ts --read DIR[,DIR] WHO
 //
 // One row a run in DIR/turned-WHO.<part>.jsonl. The reading compares every arm with `base`, start by start.
 
@@ -45,7 +45,7 @@ export type Ran = { readonly arm: string; readonly seed: number; readonly won: b
 
 if (process.argv.includes("--read")) {
   const [, , , dir = ".", who = "QUICK"] = process.argv;
-  const all = readdirSync(dir).filter((f) => f.startsWith(`turned-${who}.`)).flatMap((f) => readFileSync(`${dir}/${f}`, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Ran));
+  const all = dir.split(",").flatMap((d) => readdirSync(d).filter((f) => f.startsWith(`turned-${who}.`)).flatMap((f) => readFileSync(`${d}/${f}`, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Ran)));
   const base = new Map(all.filter((r) => r.arm === "base").map((r) => [r.seed, r]));
   const rows = [...new Set(all.map((r) => r.arm))].filter((a) => a !== "base").map((arm) => {
     const pairs = all.filter((r) => r.arm === arm && base.has(r.seed)).map((r) => [base.get(r.seed) as Ran, r] as const), a = pairs.filter(([p, q]) => p.won && !q.won).length, b = pairs.filter(([p, q]) => !p.won && q.won).length;

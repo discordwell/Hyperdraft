@@ -1,8 +1,8 @@
 // Whole runs of the game's own players, with every turn of every fight written down as it is played.
 //
-//   node runs.ts YARD --who TWO --taste looks --seeds 1001-1100 [--part 0/6] [--seconds 600] --out DIR
+//   node runs.ts YARD --who TWO --taste looks --seeds 1001-1100 [--arm quick-release] [--part 0/6] [--seconds 600] --out DIR
 //
-// Three files in DIR, a line at a time, so that a stopped command loses nothing and goes on where it was:
+// `--arm` turns one choice round (turned.ts) and adds its name to <who>. Three files in DIR, a line at a time, so that a stopped command loses nothing and goes on where it was:
 //   turns-<who>.jsonl   one row a turn (ledger.ts, TurnRow) with the fight it stands in
 //   fights-<who>.jsonl  one row a fight: how it went, what each thing gave, saved, returned and denied, how it was laid
 //   runs-<who>.jsonl    one row a run: its end, and every choice between fights with what else was open
@@ -10,6 +10,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { type Build, flag, load, pilotOf, type Taste, type Who } from "./build.ts";
 import { type Tally, type TurnRow, Watch } from "./ledger.ts";
+import { TURNED } from "./turned.ts";
 
 export type Place = { readonly act: number; readonly day: number; readonly case: string; readonly tier: string };
 export type FightRow = Place & {
@@ -32,7 +33,7 @@ export type Choice = { readonly act: number; readonly day: number; readonly at: 
 export type RunRow = { readonly seed: number; readonly who: string; readonly taste: string; readonly won: boolean; readonly act: number; readonly day: number; readonly stuck: string | null; readonly seconds: number; readonly deck: readonly string[]; readonly people: readonly string[]; readonly arms: readonly string[]; readonly choices: readonly Choice[] };
 
 export const faceOf = (c: any): string => (c.both ? `${c.id}/both` : c.way === null ? c.id : `${c.id}/${c.way}`);
-const round = (t: Tally): Tally => ({ give: r3(t.give), save: r3(t.save), return: r3(t.return), deny: r3(t.deny), hull: r3(t.hull), plain: { acts: t.plain.acts, on: t.plain.on, off: t.plain.off, held: r3(t.plain.held), dead: r3(t.plain.dead) } });
+const round = (t: Tally): Tally => ({ give: r3(t.give), save: r3(t.save), return: r3(t.return), deny: r3(t.deny), take: t.take, hull: r3(t.hull), plain: { acts: t.plain.acts, on: t.plain.on, off: t.plain.off, held: r3(t.plain.held), dead: r3(t.plain.dead) } });
 const r3 = (x: number): number => Math.round(x * 1000) / 1000;
 
 /** What a choice between fights was made among, in words that are the same from run to run. */
@@ -106,14 +107,15 @@ export function playRun(b: Build, seed: number, who: Who, taste: Taste, on: { tu
 const rows = (file: string): any[] => (existsSync(file) ? readFileSync(file, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : []);
 if (import.meta.main) {
   const b = await load(process.argv[2] as string), who = flag("who", "TWO") as Who, taste = flag("taste", "looks") as Taste, dir = flag("out", ".");
-  const [a = 1001, z = 1100] = flag("seeds", "1001-1100").split("-").map(Number), [at = 0, of = 1] = flag("part", "0/1").split("/").map(Number), until = Date.now() + Number(flag("seconds", "600")) * 1000;
+  const [a = 1001, z = 1100] = flag("seeds", "1001-1100").split("-").map(Number), [at = 0, of = 1] = flag("part", "0/1").split("/").map(Number), until = Date.now() + Number(flag("seconds", "600")) * 1000, arm = flag("arm", "base"), turn = TURNED[arm];
+  if (turn === undefined) throw new Error(`--arm: one of ${Object.keys(TURNED).join(", ")}`);
   mkdirSync(dir, { recursive: true });
-  const file = (what: string): string => `${dir}/${what}-${who}-${taste}.${at}.jsonl`;
+  const file = (what: string): string => `${dir}/${what}-${who}-${taste}${arm === "base" ? "" : `-${arm}`}.${at}.jsonl`;
   const had = new Set(rows(file("runs")).map((r) => r.seed));
   for (let seed = a + at; seed <= z && Date.now() < until; seed += of) {
     if (had.has(seed)) continue;
     const turns: string[] = [], fights: string[] = [];
-    const r = playRun(b, seed, who, taste, { turn: (t) => void turns.push(JSON.stringify(t)), fight: (f) => void fights.push(JSON.stringify(f)) });
+    const r = playRun(b, seed, who, taste, { turn: (t) => void turns.push(JSON.stringify(t)), fight: (f) => void fights.push(JSON.stringify(f)) }, turn.by(b, pilotOf(b, who, taste, seed)));
     if (turns.length) appendFileSync(file("turns"), `${turns.join("\n")}\n`);
     if (fights.length) appendFileSync(file("fights"), `${fights.join("\n")}\n`);
     appendFileSync(file("runs"), `${JSON.stringify(r)}\n`);
