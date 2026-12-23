@@ -1,6 +1,6 @@
 // The first lesson: three small waters before a player's first fight, each one position of a real fight that asks for one
 // move, with eight words at most over it (as in the battleship's lesson, 2026-12-23). The shell leads through them
-// (packages/shell/src/lesson) and the run waits under them; page.tsx brings them and the tide between them.
+// (packages/shell/src/lesson) and the run waits under them; page.tsx brings them and the dark between them.
 //
 // A run has its chart before its first fight, and none of these has one: that is how a water is told from a fight of the
 // run (`at`), over which the shell would lay the lesson by itself once its foes had come in.

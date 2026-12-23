@@ -90,8 +90,8 @@ export const audio: GameAudio<Shape> = {
       case "lift":
         return { sound: "touch.lift" };
       case "back":
-        // The lesson's water goes back to where it began (lesson/page.tsx).
-        return { sound: on.kind === "control" && on.id === "tide" ? "tide" : "card.drop" };
+        // In the lesson Pip's lantern goes out, and is lit again (lesson/page.tsx).
+        return { sound: on.kind === "control" && on.id === "lesson-out" ? "lantern.out" : on.kind === "control" && on.id === "lesson-lit" ? "lantern.carried" : "card.drop" };
       case "refused":
         return { sound: "touch.no" };
     }

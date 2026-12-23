@@ -1,6 +1,7 @@
 // How the lesson looks (../lesson/page.tsx): its words over the water, in the hand of the pages between fights, and the
-// tide that comes up over a water and takes it back. The tide is one painted sheet, moved whole, so it runs on while the
-// page under it is laid anew.
+// dark between one water and the next. Pip's lantern is the light it is told by: a wrong move puts it out, and it is
+// struck again over the water as it stood (the owner's word, 2026-12-23: out and lit again, and no tide); after a right
+// one its flame is carried through the dark.
 
 import type { Rect } from "../../../../packages/shell/src/game.ts";
 
@@ -24,7 +25,7 @@ export const lessonStyle = `
 [data-region="lesson"] button[data-is="on"]:hover { background: #ffe0a4; }
 [data-region="lesson"] button[data-is="skip"] { position: absolute; right: ${u(24, 10)}; top: ${u(20, 6)}; background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); color: var(--paper); }
 [data-region="lesson"] button[data-is="skip"]:hover { border-color: rgb(${LAMP}); color: rgb(${LAMP}); }
-/* A wrong move is taken back by the tide, with nothing to press; and after the last water Done and Skip are one. */
+/* After a wrong move the lantern is lit again by itself, with nothing to press; and after the last water Done and Skip are one. */
 [data-region="lesson"][data-good="false"] button:not([data-is="skip"]), [data-region="lesson"]:has([data-control="lesson-done"][data-is="on"]) [data-is="skip"] { display: none; }
 /* A water that is over takes no more cards, and nothing on them says so in red. */
 [data-region="app"]:has([data-region="lesson"][data-good]) [data-cant-play] { display: none; }
@@ -34,118 +35,80 @@ export const lessonStyle = `
 [data-region="app"]:has([data-still-lesson]) [data-region="lesson"] * { animation: none !important; }
 `;
 
-/** How long the tide takes to come, lies over the page, and draws back, in ms at the plain speed. */
-export const TIDE = { comes: 560, lies: 60, goes: 780 } as const;
-/** How much of the window's height its broken edge takes, which stands over the window's top while the water lies there. */
-const EDGE = 0.3;
+/**
+ * How long each part takes, in ms at the plain speed. Out: the light gutters down to the lantern and goes (`dies`), it is
+ * dark (`dark`), and the lantern is struck and shows the water again (`strikes`). Carried: the dark draws in to the flame
+ * (`draws`), which goes to where the lantern is next as long as Pip takes to walk there (`goes`), and gives way (`opens`).
+ */
+export const DARK = { dies: 900, dark: 260, strikes: 640, draws: 340, goes: 440, opens: 480 } as const;
 
-const sheets = new Map<string, HTMLCanvasElement>();
+type Spot = { readonly x: number; readonly y: number };
 
-/** The sheet of water for a window: thin at its broken edge, with foam there, and dark and whole behind it. */
-export function sheetFor(w: number, h: number): HTMLCanvasElement {
-  const known = sheets.get(`${w} ${h}`);
-  if (known !== undefined) return known;
-  const canvas = document.createElement("canvas"), edge = h * EDGE;
-  canvas.width = Math.ceil(w);
-  canvas.height = Math.ceil(h + edge);
-  const c = canvas.getContext?.("2d");
-  if (c) paint(c, w, h + edge, edge, h / 934);
-  sheets.clear();
-  sheets.set(`${w} ${h}`, canvas);
-  return canvas;
-}
-
-const smooth = (a: number, b: number, x: number): number => ((t) => t * t * (3 - 2 * t))(Math.min(1, Math.max(0, (x - a) / (b - a))));
-/** A number from 0 to 1 for a place on a grid, the same every time. */
-const hash = (x: number, y: number): number => {
-  let n = Math.imul(x, 374761393) + Math.imul(y, 668265263);
-  n = Math.imul(n ^ (n >>> 13), 1274126177);
-  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
-};
-/** Hills and hollows, 0 to 1. */
-function hills(x: number, y: number): number {
-  const i = Math.floor(x), j = Math.floor(y), u = smooth(0, 1, x - i), v = smooth(0, 1, y - j);
-  return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v;
-}
-/** The web foam draws itself into: 0 on a thread of it, more inside a cell. */
-function web(x: number, y: number): number {
-  const i = Math.floor(x), j = Math.floor(y);
-  let one = 9, two = 9;
-  for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) {
-    const dx = a + hash(a, b) - x, dy = b + hash(b + 57, a) - y, d = dx * dx + dy * dy;
-    if (d < one) [one, two] = [d, one];
-    else if (d < two) two = d;
-  }
-  return Math.sqrt(two) - Math.sqrt(one);
-}
-
-/** How many px of a page 934 high one drawn point of the foam covers: water has no sharp lines, and it is drawn many times as fast. */
-const GRAIN = 2.6;
-
-function paint(c: CanvasRenderingContext2D, w: number, tall: number, edge: number, s: number): void {
-  const grain = Math.max(1, GRAIN * s), cols = Math.ceil(w / grain), rows = Math.ceil((edge * 1.5) / grain), band = c.createImageData(cols, rows), px = band.data;
-  for (let i = 0; i < cols; i++) {
-    const x = (i * grain) / s, back = hills(x / 330 + 3, 1) * 0.62 + hills(x / 118, 7) * 0.26 + hills(x / 37, 4) * 0.12, front = edge * (0.03 + 0.72 * back);
-    // Here the foam is thrown up thick, there the water runs out clear.
-    const thick = hills(x / 150, 21) ** 1.6;
-    for (let j = 0; j < rows; j++) {
-      const down = (j * grain - front) / s;
-      if (down < -5) continue;
-      const y = (j * grain) / s, laced = (1 - smooth(20, 80 + 110 * thick, down)) * smooth(-2, 6, down);
-      const lip = down > 32 ? 0 : smooth(-5, 0, down) * (1 - smooth(3, 7 + 24 * thick, down)) * (0.55 + 0.45 * hills(x / 6, y / 5));
-      let lace = 0;
-      if (laced > 0.01) {
-        const threads = web((x + 52 * hills(x / 46, y / 30 + 9) + 16 * hills(x / 13, y / 9 + 3)) / 34, (y + 30 * hills(x / 40 + 70, y / 24) + 9 * hills(x / 12 + 5, y / 8)) / 18);
-        lace = (1 - smooth(0, 0.13 + 0.3 * thick * (1 - smooth(0, 90, down)), threads)) * laced * (0.35 + 0.65 * hills(x / 48, y / 30 + 40));
-      }
-      const foam = Math.min(1, lip * 0.95 + lace * 0.72), below = (j * grain) / edge, water = smooth(-3, 3, down) * Math.max(0.4 + 0.6 * smooth(0, 150, down), smooth(0.4, 0.96, below)), deep = Math.min(smooth(-20, 330, down) * 0.5 + smooth(0.5, 1.45, below) * 0.5, 1), at = 4 * (j * cols + i);
-      const all = foam + water * (1 - foam);
-      for (const [k, thin, whole, white] of [[0, 40, 15, 226], [1, 104, 54, 242], [2, 124, 76, 250]] as const) px[at + k] = (white * foam + (thin + (whole - thin) * deep) * water * (1 - foam)) / Math.max(0.001, all);
-      px[at + 3] = 255 * all;
-    }
-  }
-  const small = document.createElement("canvas");
-  [small.width, small.height] = [cols, rows];
-  small.getContext("2d")!.putImageData(band, 0, 0);
-  const deep = c.createLinearGradient(0, edge * 1.42, 0, tall);
-  deep.addColorStop(0, "rgb(15, 54, 76)");
-  deep.addColorStop(0.35, "rgb(10, 36, 60)");
-  deep.addColorStop(1, `rgb(${NIGHT})`);
-  c.fillStyle = deep;
-  c.fillRect(0, edge * 1.42, w, tall);
-  c.imageSmoothingQuality = "high";
-  c.drawImage(small, 0, 0, cols * grain, rows * grain);
-  // The moon along the ripples.
-  c.lineCap = "round";
-  for (let i = 0; i < 360; i++) {
-    const down = hash(i, 1) ** 1.4, y = edge * 1.25 + down * (tall - edge * 1.25), x = hash(i, 2) * w, long = (30 + 190 * hash(i, 3)) * s * (0.5 + down);
-    c.strokeStyle = `rgba(${MOON}, ${(0.03 + 0.07 * hash(i, 4)) * (1 - 0.6 * down)})`;
-    c.lineWidth = (1 + 3 * hash(i, 5)) * s;
-    c.beginPath();
-    c.moveTo(x - long / 2, y);
-    c.quadraticCurveTo(x, y - (3 + 7 * hash(i, 6)) * s, x + long / 2, y);
-    c.stroke();
-  }
-}
+/** The light's edge is wide, and the dark behind it whole. `--shows` is how far from the lantern it lies. */
+const darkStyle = `
+@property --shows { syntax: "<length>"; inherits: false; initial-value: 0px; }
+[data-region="lesson-dark"] > i { position: absolute; inset: 0; background: radial-gradient(circle at var(--lamp), rgba(${NIGHT}, 0) calc(var(--shows) * 0.14), rgba(${NIGHT}, 0.5) calc(var(--shows) * 0.45), rgba(${NIGHT}, 0.92) calc(var(--shows) * 0.78), rgb(${NIGHT}) var(--shows)); }
+[data-region="lesson-dark"] > b { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; }
+[data-region="lesson-dark"] > b > * { position: absolute; }
+[data-region="lesson-dark"] .glow { left: -4.2em; top: -4.2em; width: 8.4em; height: 8.4em; border-radius: 50%; background: radial-gradient(closest-side, rgba(${LAMP}, 0.5), rgba(${LAMP}, 0.14) 45%, transparent); }
+[data-region="lesson-dark"] svg { overflow: visible; }
+[data-region="lesson-dark"] .flame { left: -0.5em; top: -1em; width: 1em; height: 1.5em; transform-origin: 50% 88%; }
+[data-region="lesson-dark"] .spark { left: -1.4em; top: -1.4em; width: 2.8em; height: 2.8em; opacity: 0; }
+[data-region="lesson-dark"] .smoke { left: -0.5em; top: -3.4em; width: 1em; height: 3em; opacity: 0; }
+`;
+const FLAME = `<span class="glow"></span>
+<svg class="smoke" viewBox="0 0 20 60"><path d="M10 60C2 48 17 40 10 29S5 12 12 2" fill="none" stroke="rgba(${MOON}, 0.6)" stroke-width="2.4" stroke-linecap="round"/></svg>
+<svg class="flame" viewBox="0 0 20 30"><path d="M10 0C12 8 19 12 19 20a9 9 0 0 1-18 0C1 13 8 9 10 0Z" fill="rgb(${LAMP})"/><path d="M10 11c1 5 5 7 5 11.5a5 5 0 0 1-10 0C5 18 9 16 10 11Z" fill="#fff6dc"/></svg>
+<svg class="spark" viewBox="-20 -20 40 40"><path d="M0-20 2.6-2.6 20 0 2.6 2.6 0 20-2.6 2.6-20 0-2.6-2.6Z" fill="#fffbe9"/></svg>`;
 
 /**
- * The tide over the window `at` of `home`: it comes up, `under` is done while nothing of the page is seen, and it draws
- * back. A press while it is there goes nowhere, nor does a second tide. At a pace of 0 nothing moves, and `under` is done at once.
+ * The dark over the window `at` of `home`, by the lantern at `lamp` (in that window's px). `under` is done while nothing
+ * of the page is seen, and says where the lantern is then; `lit` as it is struck. A press before it gives way goes
+ * nowhere, nor does a second dark. `haste` is for all but Pip's walk. At a pace of 0 nothing moves, and `under` is done at once.
  */
-export function tideOver(home: HTMLElement, at: Rect, pace: number, under: () => void): void {
-  if (pace === 0 || typeof home.animate !== "function") return under();
-  if (home.querySelector('[data-region="tide"]') !== null) return;
-  const over = document.createElement("div"), sheet = sheetFor(at.w, at.h), edge = at.h * EDGE, out = `${at.h + edge}px`;
+export function darkOver(home: HTMLElement, at: Rect, lamp: Spot, how: "out" | "carried", { pace, haste }: { readonly pace: number; readonly haste: number }, under: () => Spot, lit?: () => void): void {
+  if (pace === 0 || typeof home.animate !== "function") return void under();
+  if (home.querySelector('[data-region="lesson-dark"]') !== null) return;
+  const over = document.createElement("div"), px = (n: number): string => `${n}px`, spot = ({ x, y }: Spot): string => `${px(x)} ${px(y)}`;
   over.setAttribute("aria-hidden", "true");
-  over.dataset["region"] = "tide";
-  Object.assign(over.style, { position: "absolute", left: `${at.x}px`, top: `${at.y}px`, width: `${at.w}px`, height: `${at.h}px`, overflow: "hidden", zIndex: "calc(var(--z-flight) + 6)" });
-  Object.assign(sheet.style, { position: "absolute", left: "0", top: `${-edge}px`, width: `${at.w}px`, height: `${at.h + edge}px`, willChange: "translate" });
-  over.append(sheet);
+  over.dataset["region"] = "lesson-dark";
+  Object.assign(over.style, { position: "absolute", left: px(at.x), top: px(at.y), width: px(at.w), height: px(at.h), overflow: "hidden", zIndex: "calc(var(--z-flight) + 6)" });
+  over.innerHTML = `<style>${darkStyle}</style><i></i><b style="font-size: ${px(Math.max(13, at.h * 0.024))}">${FLAME}</b>`;
+  const [night, flame] = [over.querySelector("i")!, over.querySelector("b")!], part = (of: string): HTMLElement => flame.querySelector<HTMLElement>(`.${of}`)!;
+  const far = px(Math.hypot(at.w, at.h) * 2.4), near = (n: number): string => px(at.h * n);
+  night.style.setProperty("--lamp", spot(lamp));
+  flame.style.translate = spot(lamp);
   home.append(over);
-  const gone = (): void => over.remove();
-  // It slows as it runs up and draws back faster and faster, but it never lies still: a page of nothing but water is long.
-  void sheet.animate([{ translate: `0 ${out}` }, { translate: "0 0" }], { duration: TIDE.comes * pace, easing: "cubic-bezier(0.25, 0.5, 0.7, 0.88)", fill: "both" }).finished.then(() => {
-    under();
-    void sheet.animate([{ translate: "0 0" }, { translate: `0 ${out}` }], { duration: TIDE.goes * pace, delay: TIDE.lies * pace, easing: "cubic-bezier(0.3, 0.12, 0.75, 0.6)", fill: "both" }).finished.then(gone, gone);
+  const ms = (n: number) => ({ duration: n * pace * haste, fill: "both" as const });
+  const gone = (): void => over.remove(), out = how === "out";
+  const falls: Keyframe[] = out
+    ? [
+      { "--shows": far, opacity: 0, easing: "ease-out" }, { opacity: 1, offset: 0.14 }, { "--shows": near(0.95), offset: 0.3, easing: "ease-in-out" }, { "--shows": near(1.2), offset: 0.42, easing: "ease-in-out" },
+      { "--shows": near(0.5), offset: 0.62, easing: "ease-in-out" }, { "--shows": near(0.62), offset: 0.72, easing: "ease-in" }, { "--shows": "0px", opacity: 1 },
+    ]
+    : [{ "--shows": far, opacity: 0, easing: "cubic-bezier(0.1, 0.7, 0.4, 1)" }, { opacity: 1, offset: 0.3 }, { "--shows": near(0.3), offset: 0.72, easing: "ease-in" }, { "--shows": "0px", opacity: 1 }];
+  void flame.animate([{ opacity: 0 }, { opacity: 0, offset: 0.35 }, { opacity: 1, offset: 0.7 }, { opacity: 1 }], ms(out ? DARK.dies : DARK.draws));
+  // It gutters with the light, and is an ember as the last of that goes.
+  if (out) void part("flame").animate([{ scale: "1 1" }, { scale: "1 1.15", offset: 0.4 }, { scale: "0.85 0.6", offset: 0.62 }, { scale: "0.95 0.85", offset: 0.72 }, { scale: "0.3 0.16", offset: 0.97 }, { scale: "0.3 0.12", opacity: 0 }], ms(DARK.dies));
+  void night.animate(falls, ms(out ? DARK.dies : DARK.draws)).finished.then(() => {
+    const to = under(), wait = out ? DARK.dark * pace * haste : DARK.goes * pace, opens = out ? DARK.strikes : DARK.opens;
+    night.style.setProperty("--lamp", spot(to));
+    if (out) {
+      void part("glow").animate([{ opacity: 0.35 }, { opacity: 0 }], ms(DARK.dark));
+      void part("smoke").animate([{ opacity: 0, translate: "0 0.6em" }, { opacity: 0.55, offset: 0.35 }, { opacity: 0, translate: "0 -0.9em" }], ms(DARK.dark + DARK.strikes * 0.6));
+    } else void flame.animate([{ translate: spot(lamp) }, { translate: spot(to) }], { duration: wait, fill: "both", easing: "ease-in-out" });
+    void over.animate([], { duration: wait }).finished.then(() => {
+      over.style.pointerEvents = "none";
+      lit?.();
+      if (out) {
+        flame.style.translate = spot(to);
+        void part("spark").animate([{ opacity: 1, scale: 0.2, rotate: "-20deg" }, { opacity: 1, scale: 1.5, offset: 0.4 }, { opacity: 0, scale: 0.5, rotate: "40deg" }], ms(opens * 0.5));
+        void part("glow").animate([{ opacity: 0 }, { opacity: 1 }], ms(opens * 0.2));
+        void part("flame").animate([{ scale: "0.2 0.1", opacity: 1 }, { scale: "1.2 1.5", offset: 0.5 }, { scale: "1 1", opacity: 1 }], ms(opens * 0.45));
+      }
+      void flame.animate([{ opacity: 1 }, { opacity: 1, offset: 0.4 }, { opacity: 0, offset: 0.85 }, { opacity: 0 }], ms(opens));
+      // Slowly off the lantern at first, then over the whole water.
+      void night.animate([{ "--shows": "0px", opacity: 1, easing: "ease-out" }, { "--shows": near(0.34), offset: 0.3, easing: "cubic-bezier(0.6, 0, 0.9, 0.6)" }, { opacity: 1, offset: 0.7 }, { "--shows": far, opacity: 0 }], ms(opens)).finished.then(gone, gone);
+    }, gone);
   }, gone);
 }
