@@ -115,14 +115,14 @@ function* standing(t: Tape, long: number): Generator<void> {
 function* wind(t: Tape, long: number): Generator<void> {
   const edge = around(long);
   const [gust, veer, sings] = [t.wander(12, long), t.wander(7, long), t.wander(9, long)];
-  yield* t.air({ from: 0, to: long + TAIL, hz: (x) => 170 + 130 * gust(x), q: 0.8, amp: (x) => 0.07 * (0.35 + 0.65 * gust(x)) * edge(x), wide: 0.8 });
-  yield* t.air({ from: 0, to: long + TAIL, hz: (x) => 430 + 700 * gust(x) + 90 * veer(x), q: 1.8, amp: (x) => 0.085 * (0.12 + 0.88 * gust(x) ** 1.8) * edge(x), wide: 1 });
+  yield* t.air({ from: 0, to: long + TAIL, hz: (x) => 170 + 130 * gust(x), q: 0.8, amp: (x) => 0.12 * (0.35 + 0.65 * gust(x)) * edge(x), wide: 0.8 });
+  yield* t.air({ from: 0, to: long + TAIL, hz: (x) => 430 + 700 * gust(x) + 90 * veer(x), q: 1.8, amp: (x) => 0.145 * (0.12 + 0.88 * gust(x) ** 1.8) * edge(x), wide: 1 });
   // The wires: F sharp and the C sharp over it, the tune's own two notes, and only while it blows.
-  for (const [hz, amp] of [[370, 0.05], [554.4, 0.034], [740, 0.016]] as const)
+  for (const [hz, amp] of [[370, 0.085], [554.4, 0.058], [740, 0.027]] as const)
     yield* t.air({ from: 0, to: long + TAIL, hz: (x) => hz * (1 + 0.004 * (veer(x) - 0.5)), q: 46, amp: (x) => amp * Math.max(0, 0.75 * gust(x) + 0.5 * sings(x) - 0.45) * edge(x), wide: 0.6 });
   for (const at of [6.1, 6.9, 21.3, 34.6, 35.1, 36.3]) {
     const plate = t.struck(t.stroke(0.9), 0, ([[211, 0.5, 0.5], [338, 0.6, 0.6], [597, 0.45, 0.4], [911, 0.3, 0.2]] as const).map(([hz, ring, amp]) => [t.vary(hz, 0.01), ring, amp] as const), 0.004);
-    t.lay(plate, at + t.between(-0.3, 0.3), t.between(0.012, 0.028), { pan: 0.55 });
+    t.lay(plate, at + t.between(-0.3, 0.3), t.between(0.02, 0.048), { pan: 0.55 });
   }
 }
 
