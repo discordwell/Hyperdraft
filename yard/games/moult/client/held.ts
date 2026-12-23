@@ -51,7 +51,8 @@ function installFlicks(doc: Document): void {
 }
 
 export function installHeld(doc: Document | undefined = globalThis.document): void {
-  if (doc === undefined) return;
+  // The build runs this page without a browser to find the pictures it writes in small (test/early.test.ts).
+  if (doc === undefined || typeof MutationObserver === "undefined") return;
   installFlicks(doc);
   // A finger held brings the shell's words; a mouse's other button keeps the browser's menu where the shell has none.
   doc.addEventListener("contextmenu", (e) => {
