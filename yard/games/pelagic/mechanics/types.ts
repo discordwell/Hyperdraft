@@ -473,6 +473,7 @@ export const FALL_EV = {
   huntEats: "hunt-eats", // the hunt eats; n: food; about.foe
   huntGrows: "hunt-grows", // a foe Grows; n: by how much; about.foe
   stays: "stays", // a kin waits, untapped; about.foe
+  fed: "fed", // a kin that ate before her followers is done for this round, and tapped; about.foe
   rests: "rests", // the hunter has a quiet turn; about.foe
   // the hunter's own rule (`OwnRule`)
   stuns: "stuns", // the hunter's tail stuns one of hers that struck: about.foe; n: 0

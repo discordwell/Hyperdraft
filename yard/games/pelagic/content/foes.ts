@@ -215,8 +215,8 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // Use your food in your own turn, or drop none: what lies there as it ends is theirs before it is yours.
   "a2-first-cold": { name: "Cold Squid", health: 51, how: "reach",
     own: { word: "races", says: "Its Squids eat before your followers do." },
-    turns: [[grow(1)], [light(4), light(3)], [heavy(9), light(2)], [light(5), light(3)], [heavy(10), light(2)]],
-    frenzy: [[light(4), light(2), heavy(8)]] },
+    turns: [[grow(1)], [light(4), light(2)], [heavy(8), light(2)], [light(5), light(2)], [heavy(9), light(2)]],
+    frenzy: [[light(4), light(2), heavy(7)]] },
   // When to wake it: her floor grows while it sleeps, and so does the light round it. (Nothing grows on turn 1.)
   "a2-seal": { name: "Hooded Seal", health: 68,
     own: { word: "sleeps", from: 3, until: 5, turns: 4, says: "It sleeps until turn 5, or a hit of 3 or more." },
@@ -231,8 +231,8 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // Whom to stand in front of: they leave her alone and go for the best thing she has, every turn, until something small is in their way.
   "a2-cookies": { name: "Cookiecutters", health: 50,
     own: { word: "bites", says: "Cookiecutters bite your biggest, not you, and the holes never close." },
-    turns: [[grow(1)], [light(6)], [light(5)], [heavy(10), light(4)], [light(6), light(4)]],
-    frenzy: [[light(7), heavy(10)]] },
+    turns: [[grow(1)], [light(6)], [light(5)], [heavy(9), light(3)], [light(6), light(3)]],
+    frenzy: [[light(6), heavy(9)]] },
   // Whether to pay now or later: it strikes hardest first. Its frenzy is the same run again, once it has its breath back. (Nothing grows on turn 1.)
   "a2-blackfish": { name: "Blackfish", health: 54,
     own: { word: "tires", says: "It tires: each turn its strikes are weaker." },

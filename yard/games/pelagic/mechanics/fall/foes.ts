@@ -170,7 +170,7 @@ export function kinFeed(es: EncSim, s: FallState): void {
   for (const e of es.enc.enemies) {
     const a = isKin(es, e) && e.hp > 0 && foeRead(s, e.uid).dazzled <= 0 ? shownAction(es, e) : null;
     for (const op of a?.effect ?? []) {
-      if (op.op !== "mech" || !isFall(op, "eat") || s.fall <= 0) continue;
+      if (op.op !== "mech" || !isFall(op, "eat")) continue;
       s.flags[`${FED_FIRST}${e.uid}`] = 1;
       eats(es, s, e, Number(op.n));
     }
@@ -232,9 +232,11 @@ export const fallEnemyOp: NonNullable<Mechanic<FallState>["enemyOp"]> = {
     acts(s, e.uid);
     const own = { who: { e: e.uid }, cause: foeCause(es, e.uid) } as const;
     if (ev === "eat") {
-      // One that has eaten already is done for this round, and can block in her next turn.
-      if (s.flags[`${FED_FIRST}${e.uid}`] === 1) tell(es, s, FALL_EV.stays, 0, own);
-      else eats(es, s, e, n);
+      // One that went to eat before her followers did has been, whatever has sunk since: its going taps it, as any other's.
+      if (s.flags[`${FED_FIRST}${e.uid}`] === 1) {
+        foeMark(s, e.uid).tapped = true;
+        tell(es, s, FALL_EV.fed, 0, own);
+      } else eats(es, s, e, n);
     } else if (ev === "rake") rakes(es, s, e, n);
     else if (ev === "tail") tails(es, s, e);
     else if (ev === "swallow") swallows(es, s, e);
