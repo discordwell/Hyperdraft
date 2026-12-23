@@ -11,7 +11,8 @@ import { Shelf } from "../steps/put.ts";
 import type { Spot } from "./arms-types.ts";
 import type { Line } from "../../look/note.ts";
 import type { Told } from "./seam.ts";
-import type { Options, Shown } from "./stage.ts";
+import type { Edges, Options, Shown } from "./stage.ts";
+import type { Says } from "../../look/stand.ts";
 import { Stage } from "./stage.ts";
 
 /** Where a line of teaching is put: a note that a press takes away. */
@@ -36,11 +37,13 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
     return [p];
   };
   /** The card lies beside the hand: it stays while the pointer goes over to it, and as long as it is there, so that a word on it can be pointed at (asked for so by the lead, 2026-12-23). */
-  const over = (): boolean => { const r = card.getBoundingClientRect(); return said !== null && !stage.holding && pointer.x > r.left - 6 && pointer.x < r.right + 6 && pointer.y > r.top - 6 && pointer.y < r.bottom + 6; };
+  const over = (): boolean => said !== null && !stage.holding && toCard() < 6;
+  /** How far the pointer is from it. Where it stands over what can be pointed at too, only its words that open keep the pointer (asked for so, 2026-12-23). */
+  const toCard = (): number => Math.min(...("stands" in card.dataset ? [...card.querySelectorAll("[data-word]")].flatMap((el) => [...el.getClientRects()]) : [card.getBoundingClientRect()]).map((r) => Math.hypot(Math.max(r.left - pointer.x, 0, pointer.x - r.right), Math.max(r.top - pointer.y, 0, pointer.y - r.bottom))));
   const reached = (): boolean => {
     if (stage.holding || stage.busy || card.querySelector("[data-word]") === null) return false;
     if (over()) { left = null; return true; }
-    const r = card.getBoundingClientRect(), far = Math.hypot(Math.max(r.left - pointer.x, 0, pointer.x - r.right), Math.max(r.top - pointer.y, 0, pointer.y - r.bottom)), now = performance.now();
+    const far = toCard(), now = performance.now();
     if (left === null || far < left.far - 1) left = { at: now, far };
     return now - left.at < LEAVES;
   };
@@ -48,12 +51,26 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
   type Lay = Spot & { readonly by: Spot };
   const still = (it: Lay | null, at: Spot): Lay | null => (it !== null && Math.hypot(it.by.x - at.x, it.by.y - at.y) < 60 ? it : null);
   let lay: Lay | null = null;
+  /** The one place for what is said in the new look: the words from its top on, whole, and under them the pictures as large as there is room for; where there is too little there are none (asked for so, 2026-12-23). */
+  let edges: Edges | null = null, stood_ = "";
+  const PICTURE = { least: 84, most: 128 } as const;
+  const stands_ = ({ x, top, foot, wide, px, from, to }: Says, fresh: boolean): Edges => {
+    const as = `${Math.round(from)} ${Math.round(to)} ${top} ${foot}`; if (!fresh && as === stood_ && edges !== null) return edges; stood_ = as;
+    const { style } = card; card.dataset["stands"] = ""; style.left = `${x}px`; style.top = `${top}px`; style.maxWidth = `${Math.min(wide, to - from)}px`; style.fontSize = `${px}px`;
+    const steps = card.querySelector<HTMLElement>(".hs-steps"), high = (): number => card.offsetHeight, room = foot - top; if (steps !== null) steps.style.display = "none"; if (high() > room) for (const el of card.querySelectorAll(":scope > .hs-means")) el.remove();
+    if (steps !== null) {
+      const words = high(), box = steps.querySelector("svg")?.viewBox.baseVal, k = px / 16; steps.style.display = ""; style.setProperty("--picture", "0px");
+      const fits = (room - high()) * ((box?.width ?? 1) / (box?.height || 1)); if (fits < PICTURE.least * k || high() < words) steps.style.display = "none"; else style.setProperty("--picture", `${Math.min(PICTURE.most * k, fits)}px`);
+    }
+    const half = card.offsetWidth / 2; style.left = `${Math.max(from + half, Math.min(to - half, x))}px`; const r = card.getBoundingClientRect(); return (edges = { left: r.left, top: r.top, right: r.right, bottom: r.bottom });
+  };
   const tell: Options["tell"] = (what) => {
-    if (what === null) { if (said !== null && !reached()) { card.style.visibility = "hidden"; said = null; } return; }
+    if (what === null) { if (said !== null && !reached()) { card.style.visibility = "hidden"; said = null; edges = null; } return edges; }
+    /* on its way to a word that opens the pointer passes over other things of hers */ if (what.stands !== undefined && said !== null && edges !== null && said.title !== what.told.title && reached()) return edges;
     left = null;
-    const { told, at, clear, now, steps, stands, plate } = what, /* the old picture of a part is nowhere else any more (asked for so, 2026-12-23) */ art = stands === undefined && plate === undefined ? what.art : null;
+    const { told, at, clear, now, steps, stands } = what, /* the old picture of a part is nowhere else any more (asked for so, 2026-12-23) */ art = stands === undefined ? what.art : null, fresh = said === null || said.title !== told.title || said.words !== told.words || said.now !== told.now || moment !== now || by !== lastBy();
     if (said?.title !== told.title) lay = null;
-    if (said === null || said.title !== told.title || said.words !== told.words || said.now !== told.now || moment !== now || by !== lastBy()) {
+    if (fresh) {
       by = lastBy(); moment = now;
       const face = art === null ? [] : [Object.assign(document.createElement("img"), { src: art, alt: "" })];
       card.replaceChildren(...face, Object.assign(document.createElement("b"), { textContent: told.title }), ...line("words", told.words), ...line("now", told.now), ...line("next", told.next), shelf.put(steps) ?? "");
@@ -65,12 +82,12 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
       if (card.offsetHeight > innerHeight - 56) card.dataset["tall"] = "";
     }
     said = told;
-    if (stands !== undefined) { const { style } = card; card.dataset["stands"] = ""; delete card.dataset["plate"]; style.left = `${stands.x - stands.wide / 2}px`; style.top = ""; style.bottom = `${stands.foot}px`; style.width = `${stands.wide}px`; style.fontSize = `${stands.px}px`; style.visibility = "visible"; return; }
-    delete card.dataset["stands"]; card.style.bottom = card.style.width = card.style.fontSize = ""; if (plate === undefined) delete card.dataset["plate"]; else { card.dataset["plate"] = ""; card.style.fontSize = `${plate}px`; }
+    if (stands !== undefined) { const at = stands_(stands, fresh); card.style.visibility = "visible"; return at; }
+    delete card.dataset["stands"]; card.style.maxWidth = card.style.fontSize = ""; edges = null;
     const p = stage.beside(at, card.offsetWidth, card.offsetHeight, clear, still(lay, at), true);
     lay = { x: p.x, y: p.y, by: { x: at.x, y: at.y } };
     card.style.left = `${p.x}px`; card.style.top = `${p.y}px`;
-    card.style.visibility = "visible";
+    card.style.visibility = "visible"; return null;
   };
   let read = false;
   /** Where the line stands. There it stays while it says the same in the same turn, whatever moves a little beside it (asked for so by the lead, 2026-12-23). Only another act may bring something under it. */
