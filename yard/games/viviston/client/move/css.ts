@@ -13,6 +13,8 @@ export const MOVE_CSS = `
 #hf-under .pl-ground, #hf-under .pl-ground > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* What is laid over a page comes as a page does. */
 .hb, .hf[data-page="pair"] { animation: hf-in-water calc(.2s * var(--pace, 1)); }
+/* A fight's ships, numbers and hands come as she grows to her place among them. */
+#hf-under > #hff { animation: hf-in-water calc(.45s * var(--pace, 1)) calc(.12s * var(--pace, 1)) backwards; } .hff-note { animation: hf-in-water calc(.3s * var(--pace, 1)) calc(.5s * var(--pace, 1)) backwards; }
 @property --band-top { syntax: "<length>"; inherits: false; initial-value: -100px; } @property --band-foot { syntax: "<length>"; inherits: false; initial-value: 4000px; }
 #hf-under > .hf-her { transition: --band-top calc(.5s * var(--pace, 1)) ease-out, --band-foot calc(.5s * var(--pace, 1)) ease-out; }
 /* A wreck that is dealt with goes pale, and what was still to be had of it with it. */
