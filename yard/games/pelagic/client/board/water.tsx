@@ -51,7 +51,7 @@ import type { Own } from "./own.ts";
 import type { Dropped } from "./live.ts";
 import { live, placed, risesSaid, saysRise } from "./live.ts";
 import type { Measure, Pt } from "./measure.ts";
-import { along, letter, lifeBox, lifeLeft, stagesAt } from "./measure.ts";
+import { along, letter, ruleLetter, lifeBox, lifeLeft, stagesAt } from "./measure.ts";
 import { edgeOf } from "./skin-pale.ts";
 import { DOOM, LOSS, PLATE } from "./skin-paint.ts";
 import type { Pin } from "./pins.ts";
@@ -1125,7 +1125,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure }) {
   // what else it says of the turn, and wider than that while the numbers of its strikes leave it room.
   const under = u.phone && h.own !== null;
   const life = lifeBox(u, { moves: false, doubt: false, marks: 0 });
-  const word = letter(u, 14.5, 11);
+  const word = ruleLetter(u);
   const over = fallen(b);
   const rule = h.own === null || over ? null : <OwnRule own={h.own} size={word} width={folds(b, u) ? null : u.phone && b.lanes.filter((l) => byHunter(l.ref)).length < 3 ? Math.max(life.w, word * 17.5) : life.w} />;
   const meal = h.eats === null ? null : <Meal eats={h.eats} size={letter(u, 16, 11.5)} />;
