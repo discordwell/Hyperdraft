@@ -137,7 +137,7 @@ function Variant(props: { readonly name: string | null }) {
   const tip = useTip({ title: v?.title ?? "", line: `A tuning of the game.${store.commit === null ? "" : ` Build ${store.commit}.`}` });
   if (deal !== null) return <DealInBar deal={deal} named={false} />;
   if (v === undefined || v.isDefault) return null;
-  return <span {...tip} data-variant={v.name} role="img" aria-label={v.title} className="line-number" style={{ fontSize: 13 }}>{v.title.toUpperCase()}</span>;
+  return <span {...tip} data-variant={v.name} role="img" aria-label={v.title} className="line-number" style={{ fontSize: 16 }}>{v.title.toUpperCase()}</span>;
 }
 
 /** Where the lead hung last, so that on the next page it goes from there to where it hangs now. */
@@ -207,7 +207,7 @@ export function Line(props: { readonly o: Observation; readonly now: Observation
         </Pressed>
       )}
       <Net n={now.run.gold} />
-      {deeds.length > 0 && <span style={{ position: "absolute", left: 0, right: 0, top: AT.net + 71, display: "flex", justifyContent: "center", pointerEvents: "auto", fontSize: 15 }} className="line-number"><Deeds deeds={deeds} /></span>}
+      {deeds.length > 0 && <span style={{ position: "absolute", left: 0, right: 0, top: AT.net + 71, display: "flex", justifyContent: "center", pointerEvents: "auto", fontSize: 16 }} className="line-number"><Deeds deeds={deeds} /></span>}
       {relics.length > 0 && (
         <span data-region="relics">
           {relics.map((r, i) => (
@@ -222,7 +222,7 @@ export function Line(props: { readonly o: Observation; readonly now: Observation
       {knot(AT.net + 2)}
       <div ref={end} style={{ position: "absolute", left: 0, top: at.lead, width: LINE_W, height: AT.lead }}>
         {o.run.map === undefined ? <Depth name={name}>{lead}</Depth> : <Pressed control="map" label={SAY.map.label} tip={{ title: name, line: SAY.map.tip.line }} at={{ left: 0, top: 0, width: LINE_W, height: AT.lead }} onClick={() => send({ kind: "drawer", open: MAP_DRAWER })}>{lead}</Pressed>}
-        <span role="img" aria-label={`${name}, ${metres} metres`} style={{ position: "absolute", left: 0, right: 0, top: 44, textAlign: "center" }}><span className="line-number" style={{ fontSize: 15 }}>{metres} m</span></span>
+        <span role="img" aria-label={`${name}, ${metres} metres`} style={{ position: "absolute", left: 0, right: 0, top: 44, textAlign: "center" }}><span className="line-number" style={{ fontSize: 16 }}>{metres} m</span></span>
       </div>
       {!hunt && (
         <span data-zone="deck" style={{ position: "absolute", left: 0, bottom: 4, width: LINE_W, height: 56 }}>
