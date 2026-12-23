@@ -555,6 +555,8 @@ export interface C {
   hand(id: string | null): Hand | undefined;
   /** The hands on this. */
   holders(id: string): readonly Hand[];
+  /** Every hand she has in this fight, wherever it lies: with her, still to come, spent, or let go this turn. */
+  hers(): readonly (Hand | Card)[];
   /** Everything a hand holds. */
   held(a: Hand): readonly string[];
   power(a: Hand): number;

@@ -285,6 +285,10 @@ export class Fight implements C {
     if (id !== null) for (const a of this.s.arms) if (a.id === id) return a;
     return undefined;
   }
+  hers(): (Arm | Card)[] {
+    const { arms, deck, gone, later, things } = this.s;
+    return [...arms, ...deck, ...gone, ...later, ...things.flatMap((x) => x.card ?? [])];
+  }
   holders(id: string): Arm[] {
     return this.s.arms.filter((a) => holds(a, id));
   }

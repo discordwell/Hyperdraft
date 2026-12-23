@@ -13,7 +13,8 @@ import { PEOPLE } from "./people.ts";
  * secondBreakfast, boa, fatLip, coldHands, paperweight, mother, bootScraper, churchOrgan.
  * On 23 December the first forms of longNose, looseOne, dogLead, doorstop, bigLoudOne, bagOfBolts, politeCough, halfABridge and
  * goodSilver got new rules: theirs is what it was and what the new rule saves more than the old in the same fights, drawn in the
- * same way; for the last two that is nothing. Their two ways showed no change beyond chance.
+ * same way; for the last two that is nothing. Their two ways showed no change beyond chance. A Paired Palm got its new rule on
+ * that day too, and was measured in decks with four or five Palms.
  */
 export const SAVES: Readonly<Record<string, readonly [number, number, number]>> = {
   afterYou: [0, 1.2, 1.3],
@@ -65,7 +66,7 @@ export const SAVES: Readonly<Record<string, readonly [number, number, number]>> 
   niceGun: [0.7, 1.4, 1.6],
   nip: [-0.2, 1.6, 0.7],
   oneWithButtons: [0.8, 1.9, 1.9],
-  palm: [0, 0.6, 1.2],
+  palm: [0, 1.5, 1.2],
   paperweight: [0, 0.1, 0.7],
   phantomLimb: [0.1, 1, 1.2],
   pinkie: [0.5, 2.6, 3],
