@@ -4,13 +4,15 @@
 import type { People } from "../peoples.ts";
 import { peopleOf } from "../peoples.ts";
 import { biteOf } from "../sound/bites.ts";
+import { OFF } from "../sound/harrow.ts";
 import type { How } from "../sound/mouth.ts";
 import { sound } from "../sound/mouth.ts";
 import { weighs } from "../../ship/struck.ts";
 import { KNOCKS } from "./quill.ts";
 import type { Weapon } from "../weapons.ts";
 import { isOfNewLook, takesOf, weaponOf } from "../weapons.ts";
-import type { Ev, Fight, Thing } from "./seam.ts";
+import type { Ev, Fight, Foe, Thing } from "./seam.ts";
+import { torn } from "./shows.ts";
 
 /** Between two lights that go out together. */
 const LIGHT = 450;
@@ -34,7 +36,9 @@ const NEARS: ReadonlySet<string> = new Set(["tagalong", "fireship"]);
 type Sent = Thing & { readonly by?: string | null };
 
 export type Voice = { readonly knows: (f: Fight) => void; readonly say: (e: Ev) => void };
-export function voice(): Voice {
+/** What only the board knows: whether somebody wants it quick, and whether a ship is held fast. */
+type Asks = { readonly brief: () => boolean; readonly caught: (f: Fight, x: Foe) => boolean };
+export function voice({ brief, caught }: Asks = { brief: () => false, caught: () => false }): Voice {
   const kinds = new Map<string, string>();
   const whose = (id: string | null | undefined): { readonly whose: People } => ({ whose: peopleOf(kinds.get(id ?? "") ?? "") ?? "melk" });
   let burnt = -ONE, closed = -CHORD;
@@ -45,14 +49,27 @@ export function voice(): Voice {
   let looms: string | null = null;
   const touches = (by: string | null | undefined): boolean => { if (looms === null || by !== looms) return false; looms = null; sound.thins(0); return true; };
 
-  /** The last ship of the act in the new look: only its shadow is felt as it comes, and its jaw is the loudest thing of the act, whatever it costs (asked for so, 2026-12-23). */
+  /** The last ship of the act in the new look: nothing is heard of it as it comes, its jaw is as loud whatever it costs, and its ram is the heaviest blow of the act (asked for so, 2026-12-23). */
   const isHarrow = (id: string | null | undefined): boolean => { const kind = kinds.get(id ?? ""); return kind === "usualChannels" && isOfNewLook(kind); };
-  let shadowed: string | null = null;
+  /** It stands open over her and waits, from when it tore itself loose until it has struck or is held again: the music stands back (asked for so, 2026-12-23). `strained`: so often it has hauled at her hands with nothing in between; `flung`: so many hands it has thrown off since it tore itself loose. */
+  let waits: string | null = null, strained = 0, flung: number | null = null, rammed = -ONE;
+  const waitsFor = (id: string | null): void => { waits = id; sound.waits(id !== null); };
+  const gapes = (f: Fight): string | null => {
+    const x = f.over !== null ? undefined : f.foes.find((q) => isHarrow(q.id)); if (x === undefined || caught(f, x)) return null;
+    // The board of the turn after it is said before that turn is played: until its ram has touched her it is waited for.
+    return torn(x, f) !== null || (waits === x.id && torn(x, { turn: f.turn - 1 }) === "rams") ? x.id : null;
+  };
+
+  /** What stood open over her and waited strikes: that is the ram. */
+  const rams = (by: string | null | undefined): boolean => { if (waits === null || by !== waits) return false; waitsFor(null); rammed = performance.now(); return true; };
 
   /** What somebody strikes her with is in the rib now; what has no weapon is heard by the wound alone. */
   const strikes = (by: string | null | undefined, n: number, how: How = {}): void => {
     const kind = kinds.get(by ?? "") ?? "", weapon = weaponOf(kind), heavy = touches(by);
     // One that goes off has been heard as it went ("blast").
+    if (rams(by)) return sound.rams(n, how);
+    // What a container has stopped in part is one blow.
+    if (isHarrow(by) && performance.now() - rammed < ONE) return;
     if (isOfNewLook(kind)) return kind === "fireship" ? undefined : sound.bite(biteOf(kind), n, heavy || isHarrow(by) ? { ...how, gain: 0, dip: 9 } : how);
     if (weapon !== null) sound.blow(weapon, n, { ...how, ...whose(by) });
   };
@@ -96,7 +113,10 @@ export function voice(): Voice {
       // Struck aside before it could do it.
       case "putoff": return sound.knocks({ after: 1000 * KNOCKS });
       // A hand that slipped has been heard, and one that throws, passes on, or loses what it held is heard by that.
-      case "letgo": return e.why === "drop" ? sound.letGo() : undefined;
+      case "letgo": if (e.why === "made" && flung !== null && isHarrow(e.from)) return sound.thrown(flung++); return e.why === "drop" ? sound.letGo() : undefined;
+      // The last ship of the act hauls at the hands that hold it, and tears itself loose of them.
+      case "strains": return isHarrow(id) ? sound.strains(strained++) : undefined;
+      case "tears": if (!isHarrow(id)) return; flung = 0; return sound.tears();
       case "put": case "stow": return id[0] === "c" ? sound.rack() : sound.lay();
       case "sit": return sound.lay();
       // Taken up, and put back where it was.
@@ -113,7 +133,7 @@ export function voice(): Voice {
       case "gun": return strikes(id, n, { gain: -5 });
       case "lob": return sound.tumble();
       // It is held at her shield, and does not get in.
-      case "blank": touches(e.by); return sound.stops();
+      case "blank": touches(e.by); return sound.stops(rams(e.by) ? { gain: 3, rate: 0.8, dip: 9 } : {});
       // It has set out, and touches her in `n` ms: nothing of it is heard before.
       case "looms": looms = e.by ?? null; return sound.thins(n);
       // The city asks for a quarter of itself, over the radio; the ship it hits says the rest.
@@ -134,25 +154,29 @@ export function voice(): Voice {
       case "lull": sound.still(60); sound.creeps(null); return sound.hush();
       // The last one is the loudest thing there is, and then her voices close; for a boss there are more of them, and lower.
       case "break": {
-        sound.hull(e.why === undefined ? whose(id) : { ...whose(id), gain: 3 });
-        if (e.why !== undefined) { closed = performance.now(); sound.chord({ after: 420 }); }
-        return e.why === "boss" ? sound.chord({ after: 330, rate: 0.75, gain: -2 }) : undefined;
+        // The last ship of the act has an end of its own: it comes down on her, and only when her hands are rid of it do her voices close. Who wants it quick has the next page by then.
+        const later = isHarrow(id) && !brief() ? OFF : 0;
+        if (isHarrow(id)) { waitsFor(null); sound.sinks(); } else sound.hull(e.why === undefined ? whose(id) : { ...whose(id), gain: 3 });
+        if (e.why !== undefined) { closed = performance.now() + later; sound.chord({ after: 420 + later }); }
+        return e.why === "boss" ? sound.chord({ after: 330 + later, rate: 0.75, gain: -2 }) : undefined;
       }
       case "gold": return sound.rack({ gain: -6 - 0.4 * n, rate: 0.9 + 0.035 * n });
       // Her wounds.
-      case "wound": strikes(e.by, n); sound.wound(n, { after: 80 }); return weighs(n).stop > 0 ? sound.deep(n, { after: 1000 * weighs(n).stop }) : undefined;
+      case "wound": { const was = rammed; strikes(e.by, n);
+        // All that a heavy blow does to her is in the ram already: with it both together were over the ceiling.
+        if (rammed !== was) return sound.wound(n, { after: 80, gain: -5 });
+        sound.wound(n, { after: 80 }); return weighs(n).stop > 0 ? sound.deep(n, { after: 1000 * weighs(n).stop }) : undefined; }
       case "knit": return e.left === 0 ? sound.seal() : sound.shut({ gain: -4 });
       // They are about to strike: she holds her breath.
       case "ends": return n > 0 ? sound.brace({ gain: -4 }) : undefined;
       case "enter": return sound.comes(whose(id));
       // Before a boss she holds her breath: its music, which the shell begins with the page, waits until it is there, and nothing goes on by itself; her heart beats once, low (asked for so, 2026-12-23).
       case "hushed": sound.hold(true); return sound.still(0);
-      // Its shadow begins to pass over her.
-      case "shadows": shadowed = id; return isHarrow(id) ? sound.shadow() : undefined;
-      case "beats": return !isHarrow(id) ? sound.once({ gain: 2, rate: 0.8 }) : shadowed === id ? undefined : sound.shadow();
-      // The Harrow shuts its rake once over her, before anybody has moved.
-      case "snaps": return isHarrow(id) ? sound.bite(biteOf("usualChannels"), 6, { gain: -2 }) : undefined;
-      case "pushes": shadowed = null; sound.hold(false); sound.again(); return isHarrow(id) ? undefined : sound.comes({ ...whose(id), gain: 2, rate: GREAT });
+      // The shadow of the last ship of the first act goes over her in silence: not even her heart is heard (asked for so, 2026-12-23).
+      case "beats": return isHarrow(id) ? undefined : sound.once({ gain: 2, rate: 0.8 });
+      // Then it shuts its rake once over her, before anybody has moved.
+      case "snaps": return isHarrow(id) ? sound.snaps() : undefined;
+      case "pushes": sound.hold(false); sound.again(); return isHarrow(id) ? undefined : sound.comes({ ...whose(id), gain: 2, rate: GREAT });
       case "undone": return sound.again();
       // The music goes. Her heart beats twice more; then nothing is heard, until she goes.
       case "lost": sound.blood(null); sound.open(0); sound.creeps(null); return sound.still(500);
@@ -183,8 +207,10 @@ export function voice(): Voice {
       const things: readonly Sent[] = f.things;
       for (const x of things) if (x.of) kinds.set(x.id, x.of); else alike(x.id, x.by);
       sound.creeps(creeping(f));
+      const open = gapes(f); if (open !== waits) waitsFor(open);
     },
     say: (e) => {
+      if (e.t !== "strains" && e.t !== "over") strained = 0;
       if (e.t === "enter" && e.id !== undefined && e.kind !== undefined) kinds.set(e.id, e.kind);
       if (e.t === "break") alike(e.wreck, e.id);
       if (e.t === "snatch") alike(e.id, e.from);

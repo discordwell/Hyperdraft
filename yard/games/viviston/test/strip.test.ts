@@ -3,6 +3,8 @@
 import { expect, test } from "vitest";
 import { lay, stacking } from "../fight/engine.ts";
 import { BAYS, machinesOf } from "../rules/reckon.ts";
+import { begin, hatchesOf, slides } from "../look/hatch.ts";
+import { FLANK } from "../look/flank.ts";
 
 /** What stands in each bay, from her bow on, as a fight begins. */
 const stacks = (parts: number, racks: number): readonly number[] => {
@@ -30,3 +32,12 @@ test("more racks never make a bay of a machine again", () => {
 });
 
 test("a fight that an older build saved stacks as it did", () => expect(stacking(undefined)).toEqual([0, 1, 3, 4, 2]));
+
+test("a hatch is heard once as it begins to open and once as it begins to shut, and not while it slides or when it turns round half way", () => {
+  const all = hatchesOf(FLANK.bays!), one = all[3]!, to = (open: boolean) => (h: (typeof all)[number]): number => (h === one && open ? 1 : 0), heard: string[] = [];
+  const goes = (open: boolean, steps: number): void => { for (let i = 0; i < steps; i++) { const { opens, shuts } = begin(all, to(open)); if (opens > 0) heard.push(`opens ${opens}`); if (shuts > 0) heard.push(`shuts ${shuts}`); slides(all, to(open), 1 / 60); } };
+  goes(true, 40); goes(false, 40);
+  expect(heard).toEqual(["opens 1", "shuts 1"]);
+  goes(true, 5); goes(false, 40);
+  expect(heard).toEqual(["opens 1", "shuts 1", "opens 1"]);
+});

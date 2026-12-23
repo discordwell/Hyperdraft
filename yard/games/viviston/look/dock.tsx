@@ -142,7 +142,7 @@ function usePull(crew: RefObject<Crew | null>, obs: Observation | null, page: Po
 function useCrew({ box, model: { obs } }: Props, page: Port | null, stand: Stand) {
   const host = useRef<HTMLDivElement>(null), crew = useRef<Crew | null>(null), due = useRef<(() => Errand)[]>([]), [owed, setOwed] = useState(0), arms = obs?.arms.length ?? 0;
   useEffect(() => { if (host.current === null) return; const mine = (crew.current = new Crew(host.current, whale.arms, { calm: calm(), pace })); return () => { mine.dispose(); crew.current = null; }; }, []);
-  useEffect(() => crew.current?.lies(arms, box, stand, HIGH), [arms, box, stand.x, stand.y, stand.w]);
+  useEffect(() => crew.current?.lies(arms, box, stand), [arms, box, stand.x, stand.y, stand.w]);
   useLayoutEffect(() => {
     if (obs === null || page === null) return;
     const dock = `${obs.act}:${obs.chart.at}`, was = before?.dock === dock ? before : null; let paid = obs.containers;
@@ -178,8 +178,6 @@ const WAY = 19;
 const deep = (o: Offer, w: number, size: number, name: number): number => (o.way == null ? 0 : WAY) + (rowsOf(o.name, w, name * NAMED) - 1) * name * 1.1 + o.says.reduce((n, p) => n + rowsOf(p, w - 2, size), 0) * size * 1.22;
 /** How much wider the letters of a name are than those of a sentence. */
 const NAMED = 1.1;
-/** How much of their height her arms at rest have room for under the station (asked for so, 2026-12-23). */
-const HIGH = 0.3;
 /** So wide is somebody at the most, and their words at the least; how wide what they cost is. */
 const ROOM = { desk: { most: 0.27, words: 200, box: 62 }, phone: { most: 140, words: 0, box: 0 } } as const;
 /** So wide a place is for its words at the least: a share of an equal one, or by its letters if those are few, and by the letters of its name. */
@@ -214,7 +212,7 @@ function desk(row: readonly Offer[], box: DesignBox): { readonly places: readonl
   let high = 268;
   for (let i = 0; ; i++) {
     // A name is never wider than its place: all are smaller then, and one that is wider still has two lines.
-    const places = placed(row, high, box), name = DESK.names.find((x) => row.every((o, j) => rowsOf(o.name, places[j]!.wide, x * NAMED) === 1)) ?? DESK.names.at(-1)!, room = clear(box, Math.max(0, ...row.map((o, j) => deep(o, places[j]!.wide, DESK.letters, name))));
+    const places = placed(row, high, box), name = DESK.names.find((x) => row.every((o, j) => rowsOf(o.name, places[j]!.wide, x * NAMED) === 1)) ?? DESK.names.at(-1)!, room = clear(box, row.map((o, j) => ({ from: places[j]!.left, to: places[j]!.left + places[j]!.wide, deep: deep(o, places[j]!.wide, DESK.letters, name) })));
     if (room.high >= high - 2 || i > 3) return { places, high: Math.min(high, room.high), name, stand: room.stand }; high = room.high;
   }
 }
