@@ -50,6 +50,13 @@ describe("what a hunter is said to do", () => {
     while (endAhead(w.es, "")!.ends !== "victory") w.end();
     expect([said(w), said(w)!.every((n) => n > 5)]).toEqual([shown(w), true]);
   });
+
+  // Regression (a blind player, 2026-12-22): its plate said 12 and 5 on the turn it fills, and its strikes 13 and 6.
+  it("on the turn it fills, the Swallower's words are its strikes as any other turn's are", () => {
+    const [fills, other] = [["sperm-whale^9"], ["krill"]].map((floor) => new Water({ hunt: "a2-swallower", floor }).end()) as [Water, Water];
+    expect(endAhead(fills.es, "")!.ends).toBe("victory");
+    expect([said(fills), said(fills)]).toEqual([shown(fills), said(other)]);
+  });
 });
 
 describe("the Barracudinas", () => {
