@@ -185,6 +185,9 @@ function bay(t, me, c, shot = null, tone = HERS, first = null) {
   const sc = t.scene, o = c.side === 'port' ? -1 : 1, id = c.card ?? c.id, holds = c.holds ?? (c.id ? 'gun' : null)
   t.outline(sc.high, c.cells, shot ? HARM : '#ffffff', shot ? 1 : c.shut ? 0.12 : holds ? 0.75 : 0.32, { w: shot ? 3.4 : 1.4, y: sc.UP + 0.3 })
   if (c.shut) for (const q of c.cells) sc.high.hatch(sc.poly(q, 0.92), '#0a0f18', 0.7, sc.UP + 0.2, { every: 11, w: 1.5 }) // its doors are shut: thin bars, and what is under them stays readable
+  const lies = tone === HERS && t.seen.me.bays[c.bay]; if (c.empty || lies?.load && holds === 'gun') { // a gun that has fired. While the button is pointed at, the turn is shown as it goes with the gun loaded, and the button stays where it is
+    const gun = c.empty ?? id, tag = t.tag(sc.flat(c.at), sc.UP + 6, `<i>${short(gun)}<em>${c.empty ? 'empty' : 'loaded'}</em></i>${lies?.load ? `<button data-key="load:${c.bay}">Load</button>` : ''}`, `chip empty${tone === THEIRS ? ' his' : ''}`); tag.style.setProperty('--tone', cards[gun]?.tone ?? '#3f6fa8'); return
+  }
   if (!id) return
   const at = sc.flat(c.at), to = sc.flat([c.at[0] - o * me.facing[1] * 0.75, c.at[1] + o * me.facing[0] * 0.75]), dir = holds === 'home' ? [to, at] : [at, to]
   if (holds !== 'gun') { sc.high.line(dir, 3, tone, 0.9, { y: sc.UP + 0.4 }); sc.high.tip(dir[1], Math.atan2(dir[1][1] - dir[0][1], dir[1][0] - dir[0][0]), 17, tone, 1, sc.UP + 0.5) }
@@ -324,7 +327,10 @@ const thinks = (s) => new Promise((done) => {
   const more = () => { const stop = performance.now() + 7; try { for (;;) { const r = it.next(); if (r.done) return done(`his:${r.value.join(';')}`); if (performance.now() > stop && !document.hidden) return void setTimeout(more, 4) } } catch (e) { console.warn('the captain gave no orders this turn', e); done('his:') } }
   more()
 })
-const options = { host: window.host /* who holds the run, when this page stands in the shell: ../../../client/play.tsx */, marks, then, held, taps, told, rests: (t) => { if (!t.busy) apart(t) }, land, way, note, him, captain: thinks, refresher: led((t, back) => refresher(t, lessons, back)) }
+const { host } = window, options = { host, front: !!host /* who holds the run, when this page stands in the shell: ../../../client/play.tsx */, marks, then, held, taps, told, rests: (t) => { if (!t.busy) apart(t) }, land, way, note, him, captain: thinks, refresher: led((t, back) => refresher(t, lessons, back)) }
 const table = window.table = mountTable(root, rules, WORDS, options)
 table.scene.cast(false)
-if (options.refresher && !seen() && !/fight|wall|look/.test(location.hash)) options.refresher(table, true)
+const untaught = () => (options.refresher && !seen() && !/fight|wall|look/.test(location.hash) ? options.refresher : null)
+if (!host) untaught()?.(table, true)
+/** In the shell the first page comes first, whatever was pressed on it meanwhile: the picture that stood there until now is this one, and she goes from it into the run. */
+else setTimeout(() => table.front(rules.start(2, 'match.headlong') /* the first captain, far off, and he comes at her */, () => { table.goesOn = () => table.goes(untaught()); host.stands(); if (!host.front()) table.goesOn() }))
