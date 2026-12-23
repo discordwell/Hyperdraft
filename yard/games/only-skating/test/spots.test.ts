@@ -215,6 +215,9 @@ describe("The Teeming", () => {
     expect(standing(one)).toHaveLength(2);
     const few = endTurn(game, lineFor(S, 5), `land:${first(S)}`).state;
     expect(viewOf(few).next.map((x) => x.n), "and the sign says how many").toEqual([2]);
+    // Each of them bites for 10 as he comes up, and the sign says that too: at first of all three.
+    expect([viewOf(S).nextSwing, viewOf(few).nextSwing]).toEqual([30, 20]);
+    expect(S.run.hp - one.run.hp).toBe(20);
     const two = endTurn(game, lineFor(one, 5), `land:${first(one)}`).state;
     expect(standing(two)).toHaveLength(1);
     const price = landing(lineFor(two, 5), first(two));

@@ -11,7 +11,7 @@ import { awayWords } from "../mechanics/debt/away.ts";
 import { landPrice } from "../mechanics/line/observe.ts";
 import type { DebtRun, Kind } from "../mechanics/types.ts";
 import { DEBT, DEBT_EV, KINDS } from "../mechanics/types.ts";
-import { edit, endTurn, fightOf, flat, inHand, lineIn, play, read } from "./helpers/fight.ts";
+import { edit, endTurn, fightOf, firstLanding, flat, inHand, lineIn, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
 import { marked, viewOf } from "./helpers/proof.ts";
 
@@ -41,7 +41,7 @@ function roomsOf(k: string, difficulty: "regular" | "hard"): GameState[] {
   while (read(game, out.at(-1)!).enc.waves.some((w) => w.came === 0)) {
     const on = plantHand(game, out.at(-1)!, ["ollie"]);
     const s = marked(play(game, on, inHand(game, on, "ollie")[0]!).state, { bar: { spin: 1, grind: 1, hands: 1, flip: 0 }, trickPoints: 1e6, sand: 0, grabbedBy: null });
-    out.push(rested(endTurn(game, s, `land:${read(game, s).enc.enemies[0]!.uid as number}`).state));
+    out.push(rested(endTurn(game, s, firstLanding(game, s)).state));
   }
   return out;
 }

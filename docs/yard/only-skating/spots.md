@@ -487,14 +487,18 @@ in the drain says nothing about them:
   ever. The third hole ends the fight.
 - **Why:** they come up through the ground, and she can bring the ground down on the way they came.
 - **Pays:** the ones who don't come.
-- **There:** three Crawlers (36), who call more; then as many as there are places left. The move that eats the spot's
-  bonus bites for 4 here, and calls, since there is no bonus to eat.
+- **There:** three Crawlers (36), who call more; then as many as there are places left, each of whom bites her for 10 as
+  he comes up: whoever clears the three in one landing has 20 coming. The move that eats the spot's bonus bites for 4
+  here, and calls, since there is no bonus to eat.
 - **The turn:** *a flip deck* has 131 and *a grind deck* 245: either clears the three and shuts one place, and two come
   up. A deck of 40 a turn shuts one place a turn, and it is over on turn 3 with most of them never beaten. So it is
   where, and not how much.
 - **Clears on turn 1:** 108, one hole, two more. Turn 2 ends it.
 - **Rows:** 2 without, 3 with. The third hole was shut in four fights of twelve, on turn 3; in six by a player who goes
   for it, for 2.
+- **What a meeting costs** (34 boards of whole runs on Hard as the act opens, each by the player who brought it; none,
+  under 5, 5 to 14, 15 to 35, over 35, dead): 22, 6, 3, 2, 0, 0 before, on 33 of them; 11, 9, 6, 8, 0, 0 with the bite of
+  those who come up. 6.3 health on average for 2.0, 2.4 turns, the dearest 22.
 
 ### 3. The Long Trench (`a2-trench`, ramp)
 > **Ride on two turns running and you're away: the fight is over.**
@@ -782,6 +786,20 @@ in the drain says nothing about them:
   to 35, over 35, dead): 17, 4, 6, 4, 2, 1 before; 3, 1, 19, 8, 1, 2 with the man over there, the way down and the blow
   of the two. 12.4 health on average for 7.0 and 7 in the middle for 1; 2.4 turns for 2.6. The two dead came to it with
   45 and with 33 health, and died in one meeting less than half the time before as well.
+
+### The hard two (`a2-hunt`, `a2-road`)
+
+They have no trick of a place. What a turn costs there is the foes' own.
+
+- **The Huntsman** stands up again when he falls, a landing breaks his aim, and most decks that get here fell him in
+  three turns, so his knife seldom came. **His net**, which nothing breaks, hits for 17 where it hit for 8.
+- **The Teeming, Grown:** three Crawlers; then four more, who bite her for 6 each as they come up; then what they all
+  came out of and one of hers, who bite for 9 and 6. Before, she came second, and nobody bit as he came.
+- **What a meeting costs** (34 boards of whole runs on Hard, each by the player who brought it; none, under 5, 5 to 14, 15
+  to 35, over 35, dead): the Huntsman 14, 3, 3, 3, 2, 0 before, on 25 of them; 9, 5, 11, 6, 2, 1 now, 11.0 health on
+  average, 8 in the middle, 2.6 turns. The road 7, 2, 1, 0, 0, 0 before, on 10 of them; 12, 6, 5, 10, 1, 0 now, 9.6 on
+  average for 0.9, 4.0 turns, and never more than 24 in one. With their bites at the act's own, 4 and 6, it was 5.9.
+  Block meets all of it.
 
 ## Act 3
 
