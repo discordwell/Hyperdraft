@@ -3,10 +3,10 @@
 // what it stops or the Might it can still become, a card that lasts what it adds each turn. The players read it; nothing
 // a person sees does.
 
-import type { Amount, CardDef, CardInstance, Count, Effect, EncSim, EnemyState, Game, StaticMod, Trigger } from "../../../packages/core/src/index.ts";
+import type { Amount, CardDef, CardInstance, Count, Effect, EncSim, EnemyDef, EnemyState, Game, StaticMod, Trigger } from "../../../packages/core/src/index.ts";
 import { enemyDef, opsIn } from "../../../packages/core/src/index.ts";
 import type { BeastData } from "../mechanics/beasts.ts";
-import { stillToCome } from "../mechanics/beasts.ts";
+import { drawsBack, stillToCome } from "../mechanics/beasts.ts";
 import { MOULT } from "../mechanics/kinds.ts";
 import type { Fight } from "../mechanics/moult.ts";
 import { TUNING, holdsRule, moultCost } from "../mechanics/moult.ts";
@@ -213,15 +213,26 @@ export function threat(es: EncSim, e: EnemyState, s: Kept): number {
   let sum = 0;
   for (const m of order) for (const h of m.hits) sum += (h.n + grit + (data?.grows[m.id] ?? 0) * ((mine?.made[m.id] ?? 0) + 0.7)) * h.times;
   let mean = sum / order.length;
-  const of = (move: string): number => {
-    const a = def.pattern.actions.find((x) => x.id === move);
-    return a === undefined ? 0 : opsIn(a.effect).reduce((n, op) => (op.op === "attack" ? n + (num(op.amount).n + grit + (data?.grows[move] ?? 0) * (mine?.made[move] ?? 0)) * num(op.times).n : n), 0);
-  };
+  const of = (move: string): number => lands(def, e, s, move);
   for (const r of data?.rules ?? []) {
     mean += BEYOND[r.is]?.({ r: r as unknown as Record<string, number>, mine, turn: es.enc.turn, of }) ?? 0;
     if (r.is === "dresses" && mine?.in === true) mean = Math.max(mean, 15);
   }
   return mean;
+}
+/** What a move does to her as it would land now: its number, its Might, what it has grown by. */
+function lands(def: EnemyDef, e: EnemyState, s: Kept, move: string): number {
+  const a = def.pattern.actions.find((x) => x.id === move), { grit } = e.statuses as { grit: number };
+  const data = def.mech?.[MOULT] as unknown as BeastData | undefined, made = s.beasts?.foes[e.uid]?.made[move] ?? 0;
+  return a === undefined ? 0 : opsIn(a.effect).reduce((n, op) => (op.op === "attack" ? n + (num(op.amount).n + grit + (data?.grows[move] ?? 0) * made) * num(op.times).n : n), 0);
+}
+/** The blow it has drawn back and shows for the turn to come; 0 where it has drawn none. */
+function blowDrawn(es: EncSim, e: EnemyState, s: Kept): number {
+  const def = enemyDef(es.game.content, e.enemy), { then, opener } = def.pattern, i = e.cursor.taken - 2;
+  if (i < 0 || then.kind !== "cycle" || e.intent === null) return 0;
+  const before = opener[i] ?? then.order[(((i - opener.length) % then.order.length) + then.order.length) % then.order.length];
+  const was = def.pattern.actions.find((x) => x.id === before);
+  return was !== undefined && drawsBack(was) ? lands(def, e, s, e.intent.action) : 0;
 }
 /** Health of its own and what stands before it: bodies on its back, a lid still to come. */
 function toFell(es: EncSim, e: EnemyState, s: Kept, hit: number): number {
@@ -268,17 +279,17 @@ export function lookAhead(es: EncSim): Ahead {
   const felt = (t: number): number => { const n = small ? Math.min(t, 7) : t; return numb ? Math.max(0.1 * n, n - 1.3 * st.grit) : n; };
   const foes = es.enc.enemies.filter((e) => (enemyDef(es.game.content, e.enemy).mech?.[MOULT] as unknown as BeastData | undefined)?.rules.some((r) => PROPS.has(r.is)) !== true).map((e) => {
     const x = e.statuses as unknown as { exposed: number; shaken: number };
-    return { t: felt(threat(es, e, s)), hp: toFell(es, e, s, hit + st.grit), x };
+    return { t: felt(threat(es, e, s)), hp: toFell(es, e, s, hit + st.grit), x, blow: felt(blowDrawn(es, e, s)) };
   });
   // What they are still to be once broken: without it a shell broken looks like a new foe called up, and nobody breaks one.
   for (const c of boss || es.enc.tier === "elite" ? stillToCome(es) : []) {
     const as = { ...es.enc.enemies[0]!, uid: -1, enemy: c.enemy, hp: c.hp, block: 0, statuses: { grit: 0, exposed: 0, shaken: 0, bleeding: 0 } } as unknown as EnemyState;
-    foes.push({ t: felt(threat(es, as, s)), hp: Math.max(1, c.hp), x: { exposed: 0, shaken: 0 } });
+    foes.push({ t: felt(threat(es, as, s)), hp: Math.max(1, c.hp), x: { exposed: 0, shaken: 0 }, blow: 0 });
   }
   // The first of them to die is buried and three grubs come up: they are on the way while everybody stands, so that a kill does not look like what brings them.
   const digs = (e: EnemyState): boolean => (enemyDef(es.game.content, e.enemy).mech?.[MOULT] as unknown as BeastData | undefined)?.rules.some((r) => r.is === "buries") === true;
   const adults = es.enc.enemies.filter((e) => e.enemy !== ("grub" as never));
-  if (mine !== undefined && es.enc.enemies.some((e) => digs(e) && (mine.foes[e.uid]?.in === true || (mine.foes[e.uid]?.done !== true && adults.length > 1)))) for (let k = 0; k < 3; k++) foes.push({ t: 4, hp: 11, x: { exposed: 0, shaken: 0 } });
+  if (mine !== undefined && es.enc.enemies.some((e) => digs(e) && (mine.foes[e.uid]?.in === true || (mine.foes[e.uid]?.done !== true && adults.length > 1)))) for (let k = 0; k < 3; k++) foes.push({ t: 4, hp: 11, x: { exposed: 0, shaken: 0 }, blow: 0 });
   foes.sort((a, b) => b.t / b.hp - a.t / a.hp);
 
   // A limb lost and a card glued are each a card not drawn, until she climbs out: soon with Shell on, later without.
@@ -292,10 +303,12 @@ export function lookAhead(es: EncSim): Ahead {
     for (const f of foes) {
       turns += Math.max(0, f.hp - 0.33 * deals * Math.min(f.x.exposed, f.hp / deals)) / deals;
       loss += f.t * Math.max(0, turns - 0.35) - 0.33 * f.t * Math.min(f.x.shaken, turns);
+      // A blow drawn back lands next turn, unless it is felled first.
+      if (f.blow > f.t) loss += (f.blow - f.t) * Math.max(0, Math.min(1, turns - 0.35));
     }
     const all = foes.reduce((n, f) => n + f.t, 0);
-    // Past turn 5 every foe but a boss grows by 2 a turn (beasts.ts).
-    if (!boss) { const over = Math.max(0, es.enc.turn + turns - 6), had = Math.max(0, es.enc.turn - 6); loss += 1.3 * foes.length * Math.max(0, (over * over - had * had) / 2); }
+    // Past turn 5 every foe grows by 2 a turn and more, a boss past turn 12 (beasts.ts).
+    { const calm = boss ? 13 : 6, over = Math.max(0, es.enc.turn + turns - calm), had = Math.max(0, es.enc.turn - calm); loss += 1.3 * (boss ? 1 : foes.length) * Math.max(0, (over * over - had * had) / 2); }
     if (st.shaken > 0) turns += 0.33 * Math.min(st.shaken, turns);
     if (st.exposed > 0) loss += 0.5 * all * Math.min(Math.max(0, st.exposed - 1), turns);
     loss += (st.bleeding * (st.bleeding + 1)) / 2;
@@ -309,7 +322,7 @@ export function lookAhead(es: EncSim): Ahead {
 }
 
 export type Temper = { readonly death: number; readonly boss: boolean; /** It sees this turn's numbers and nothing behind them. */ readonly plain?: boolean };
-/** A state after a turn has ended, in health. */
+/** A state after a turn has ended, in health. A turn more is dearer the longer the fight has gone on: whoever stands safe behind Shell and Slips would otherwise stand there for ever. */
 export function worthOf(es: EncSim, t: Temper): number {
   const { hp } = es.run;
   if (t.plain === true) return atSight(es);
@@ -320,7 +333,7 @@ export function worthOf(es: EncSim, t: Temper): number {
   const goes = loss > 8 ? loss : 8 * Math.exp((loss - 8) / 14);
   const left = hp - goes;
   const dies = 1 / (1 + Math.exp(left / (4 + 0.18 * goes)));
-  return (t.boss ? 0.45 : 1) * Math.max(left, -10) - 0.8 * turns - t.death * dies + (t.boss ? 0.1 * hp : 0);
+  return (t.boss ? 0.45 : 1) * Math.max(left, -10) - (0.8 + 0.25 * Math.max(0, es.enc.turn - 6)) * turns - t.death * dies + (t.boss ? 0.1 * hp : 0);
 }
 
 /** What a first run makes of the same: the health she has, the health they have, who fell, the numbers on her. */
