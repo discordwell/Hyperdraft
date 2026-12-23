@@ -109,15 +109,15 @@ export function Crane({ board, hall, places, aside }: { board: Clankers; hall: H
   }, [lifted]);
 
   // Not played, it goes home from where the crane had it.
-  const had = useRef<{ id: string; rect: DOMRect } | null>(null);
+  const had = useRef<{ id: string; rect: DOMRect; flies: boolean } | null>(null);
   useLayoutEffect(() => {
     const pic = hung_.current?.firstElementChild;
-    if (load && !load.theirs && pic) had.current = { id: load.id, rect: pic.getBoundingClientRect() };
+    if (load && !load.theirs && pic) had.current = { id: load.id, rect: pic.getBoundingClientRect(), flies: play.carried }; // what goes along with the pointer the frame brings home itself
     const was = had.current;
     if (load || !was) return;
     had.current = null;
     const home = el(`thing:${was.id}`), inner = home?.querySelector<HTMLElement>('.clk-lies, .clk-fig'), to = inner?.getBoundingClientRect();
-    if (sent || !inner?.animate || !to?.width || still()) return;
+    if (sent || was.flies || !inner?.animate || !to?.width || still()) return;
     const [x, y] = [was.rect.left + was.rect.width / 2 - to.left - to.width / 2, was.rect.top + was.rect.height / 2 - to.top - to.height / 2];
     inner.animate([{ transform: `translate(${x}px, ${y}px) scale(${Math.min(1.6, was.rect.width / to.width)})` }, { transform: 'none' }], { duration: Math.min(300, 170 + Math.hypot(x, y) * 0.16), easing: 'cubic-bezier(.3,.7,.3,1)' });
   });
