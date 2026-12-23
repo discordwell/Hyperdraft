@@ -293,9 +293,9 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
           const next = Math.max(0, Math.min(m.size - filled, adv));
           const stepName = (k: StepKey) => enc.beats.flatMap((b) => b.steps).find((x) => x.key === k)?.name ?? k;
           const result = m.resultParts.map((p) => partLine(p, stepName, (e, cast) => defeatWho(enc, e, cast) ?? "that one")).filter((x): x is string => x !== null).join(" ") || sentence(m.result);
-          // Rule 62: only an enemy it names fills it, so beating them stops it.
+          // Rule 62: only an enemy it names fills it, so beating them stops it, where cards touch them at all.
           const face = m.by.find((e) => enc.enemies.some((x) => x.enemy === e)) ?? m.by[0] ?? null;
-          const who = face === null ? null : defeatWho(enc, face, null);
+          const who = face === null || enc.enemies.some((x) => x.enemy === face && x.untouchable === true) ? null : defeatWho(enc, face, null);
           const stops = who === null ? "" : ` Beat ${who} and it stops.`;
           const end = m.resultParts.find((p) => p.part === "getOut" && p.paid) ?? m.resultParts.find((p) => p.part === "flag") ?? m.resultParts[0];
           // A page you owe on: nobody races you, so its words are its own and a full one is a blow.
