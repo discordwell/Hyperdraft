@@ -12,7 +12,8 @@ The strongest player should win 40 to 50 runs of 100 on Hard, one with a person'
 
 **What moves a fight's cost.**
 
-- Turns do. Nobody in an ordinary case swings on turn 1, and a case closes before its people act, so one closed on turn 2 meets no blow and one closed on turn 3 meets one, which a grown deck blocks. Hits alone hardly count there: a third more on every hit of Act 2's ordinary people took them from 3.0 to 3.8. Half more on hits and steps together took them to 8.
+- Turns do. Nobody in an ordinary case swings on turn 1. On Regular, and in Act 1, a case closes before its people act, so one closed on turn 2 meets no blow and one closed on turn 3 meets one, which a grown deck blocks. Hits alone hardly count there: a third more on every hit of Act 2's ordinary people took them from 3.0 to 3.8. Half more on hits and steps together took them to 8.
+- On Hard an ordinary case of Acts 2 and 3 no longer closes under a swing. Whoever shows a blow when the last step fills lands it as the turn ends, and then the case closes. You have the rest of that turn to block it, to put him down or to hold him still. With nobody left to swing, the case closes at once. Five rooms are left out (`lastBlows: false` in `CASES`): three are dear already, and two end in a way of their own.
 - One symbol more on one step is often one turn more. A fight that lasts to turn 5 costs a strong deck about 18. Ask for a symbol before you add health, make the blows heavier with it, and change one thing at a time in a full room.
 - About half of the ordinary cases of Acts 2 and 3 still cost a strong deck nothing: it blocks or beats everybody before the second blow. The mean comes from the other half, and one of those can take a third of your health.
 - A hard case and a boss's case end with their man. There his health is the length of the fight, and the steps are help against him.
