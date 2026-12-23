@@ -117,7 +117,7 @@ function useCrew({ box, model: { obs } }: Props, page: Port | null, stand: Retur
 }
 
 /** The letters of what is said, how large a collar is, and what lies between two of them, in the page's own pixels. */
-const SIZES = { desk: { letters: 16.5, name: 21.5, round: 188, gap: 22, side: 26, least: 178, most: 330 }, phone: { letters: 11.5, name: 13.5, round: 56, gap: 12, side: 10, least: 150, most: 270 } } as const;
+const SIZES = { desk: { letters: [16.5, 15.6], name: 21, round: 182, gap: 18, side: 20, least: 162, most: 330 }, phone: { letters: [11.5], name: 13.5, round: 56, gap: 12, side: 10, least: 150, most: 270 } } as const;
 export function DockPage(props: Props) {
   const { box, model, send } = props, { obs } = model;
   const page = obs !== null && 'at' in obs.page && obs.page.at === 'port' ? obs.page : null;
@@ -130,12 +130,14 @@ export function DockPage(props: Props) {
   return (
     <Page {...props} at="port" bare rest={barOf(box)} stand={stand} body={{ ...bodyOf(obs), containers: obs.containers + owed }} foot={<Go k="leave">{PORT.leave}</Go>}>
       <h1 className="lk-unseen">{PORT.title}</h1>
-      <div className="lk-dock" style={{ '--round': `${S.round}px`, '--gap': `${S.gap}px`, '--letters': `${S.letters}px`, '--name': `${S.name}px` } as CSSProperties}>
+      <div className="lk-dock" style={{ '--round': `${S.round}px`, '--gap': `${S.gap}px`, '--name': `${S.name}px` } as CSSProperties}>
         <Knife />{rows.map((row, i) => {
-          const across = phone ? row.map(() => (room - S.gap * (row.length - 1)) / row.length) : columns(row.map((o) => o.says), room - S.gap * (row.length - 1), S.letters, row.map((o) => Math.max(S.least, 6 + oneRow(o.name, S.name), 6 + oneRow(o.who, 17))), S.most);
+          // Nothing that is said reaches down to her arms: where it is much, the letters are a little smaller.
+          const laid = S.letters.map((size) => ({ size, ...columns(row.map((o) => o.says), room - S.gap * (row.length - 1), size, row.map((o) => Math.max(S.least, 6 + oneRow(o.name, S.name), 6 + oneRow(o.who, 17))), S.most) })), { size, across: wide } = laid.find((l) => l.rows <= 4) ?? laid.at(-1)!;
+          const across = phone ? row.map(() => (room - S.gap * (rows[0]!.length - 1)) / rows[0]!.length) : wide;
           // The station ends behind its last collar.
-          const whole = across.reduce((a, b) => a + b + S.gap, -S.gap), held = row.filter((o) => o.free !== true).length, left = (w - whole) / 2 + across.slice(0, Math.max(0, held - 1)).reduce((a, b) => a + b + S.gap, 0), end = phone ? left + S.round / 2 + 40 : left + (across[held - 1] ?? 0) / 2 + S.round / 2 + 26;
-          return <div key={i} className="lk-row" style={{ '--end': `${end}px` } as CSSProperties}><Spine />{row.map((o, j) => <span key={o.key} className="lk-place" style={{ width: across[j] }}><Hangs o={o} obs={obs} /></span>)}</div>;
+          const whole = across.reduce((a, b) => a + b + S.gap, -S.gap), held = row.filter((o) => o.free !== true).length, left = (w - whole) / 2 + across.slice(0, Math.max(0, held - 1)).reduce((a, b) => a + b + S.gap, 0), end = phone ? S.side + (held - 1) * (across[0]! + S.gap) + S.round + 16 : left + (across[held - 1] ?? 0) / 2 + S.round / 2 + 26;
+          return <div key={i} className="lk-row" style={{ '--end': `${end}px`, '--letters': `${size}px` } as CSSProperties}><Spine />{row.map((o, j) => <span key={o.key} className="lk-place" style={{ width: across[j] }}><Hangs o={o} obs={obs} /></span>)}</div>;
         })}
       </div>
       {layer}

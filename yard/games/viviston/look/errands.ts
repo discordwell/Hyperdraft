@@ -29,6 +29,8 @@ const bow = (a: Spot, b: Spot, t: number, high: number): Spot => { const p = ler
 
 /** In lengths of hers, as in the fight: from one resting hand to the next, half a palm, and how far behind its hand an arm grows out of her. */
 const APART = 0.1418, PALM = 0.0217, BACK = 0.1245, ASIDE = 0.0125;
+/** The first of them lies no nearer to her stern than this from her middle, and the last no nearer to her brow. */
+const FIRST = -0.271, LAST = 0.335;
 /** What hangs between her fingers hangs from this far beyond and below the middle of her palm, in half palms. */
 const WEB = { x: 0.72, y: 0.89 } as const;
 
@@ -50,8 +52,7 @@ export class Crew {
 
   /** Where hand `i` lies folded, and where its arm grows out of her. */
   private rest(i: number): { readonly palm: Spot; readonly root: Spot; readonly out: Spot } | null {
-    const step = Math.min(APART, 0.64 / Math.max(1, this.many - 1)) * this.long; if (this.long === 0) return null;
-    const x = this.mid + ASIDE * this.long + (i - (this.many - 1) / 2) * step, on = her()?.under(x), root = her()?.under(x - BACK * this.long); if (on == null || root == null) return null;
+    if (this.long === 0) return null; const step = Math.min(APART, (LAST - FIRST) / Math.max(1, this.many - 1)), first = Math.max(FIRST, ASIDE - ((this.many - 1) / 2) * step), x = this.mid + (first + i * step) * this.long, on = her()?.under(x), root = her()?.under(x - BACK * this.long); if (on == null || root == null) return null;
     return { palm: { x, y: on.y - 0.1 * PALM * this.long }, root: { x: root.x, y: root.y }, out: { x: root.nx, y: root.ny } };
   }
   /** The free arm that has the shortest way there and back. */
