@@ -5,6 +5,7 @@
 import { KINDS } from "../content/foes.ts";
 import { book } from "../content/index.ts";
 import type { Door } from "../fight/door.ts";
+import { keys as sampled } from "../fight/engine.ts";
 import { player, PLAYERS, type Who } from "../fight/players.ts";
 import type { State } from "../fight/types.ts";
 import { type Die, loose } from "../rules/dice.ts";
@@ -44,7 +45,7 @@ function plans(from: State, n: number, d: Die, may: (key: string, s: State) => b
     const long = 3 + Math.floor(d() * 6);
     while (keys.length < long && s.over === null) {
       const by = new Map<string, string[]>();
-      for (const { key } of door().legal(s)) {
+      for (const key of sampled((book.door as Door).known, s)) {
         const [v, who] = key.split(":") as [string, string | undefined];
         if (v === "end" || !may(key, s)) continue;
         // A hand that already acted this turn is left where it is: a random player would only undo itself.

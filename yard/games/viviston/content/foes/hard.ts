@@ -38,7 +38,7 @@ function mostly(c: C, did: readonly Did[]): { readonly what: "threw" | "held" | 
 }
 /** What would you mind least having done to you? And not the same thing for ever. */
 export const ifEveryoneDidThat = foe({
-  act: 1, blunt: true, hull: 66, pull: 12, wreck: 12, parts: CARRIES.ifEveryoneDidThat, frees: "pim", n: { first: 7, hit: 10, thrown: 8, tires: 1, more: 1 },
+  act: 1, hull: 66, pull: 12, wreck: 12, parts: CARRIES.ifEveryoneDidThat, frees: "pim", n: { first: 9, hit: 12, thrown: 10, tires: 1, more: 1 },
   text: "Does back what we did most last turn: throws, squeezes, or takes a container. Every turn running that it's the same, it does one more.",
   plan: (f, turn, roll, n, c) => {
     const last = mostly(c, c.s.didLast), more = Math.max(0, Number(f.memo["run"] ?? 1) - 1) * n.more;
@@ -110,7 +110,7 @@ export const knowYourStation = turret(2, 34, 15, 14, 11, "keepDry");
 const freeOn = (turn: number, n: { readonly free: number; readonly every: number }): number => Math.max(1, n.free - Math.floor((turn - 1) / n.every));
 /** What gets worse if you hurry? And if you don't, there are more behind you. */
 export const thankYouForWaiting = foe({
-  act: 2, blunt: true, hull: 92, pull: 17, wreck: 14, parts: CARRIES.thankYouForWaiting, frees: "sixtieth", n: { hit: 11, free: 2, every: 2 },
+  act: 2, hull: 92, pull: 17, wreck: 14, parts: CARRIES.thankYouForWaiting, frees: "sixtieth", n: { hit: 16, free: 2, every: 2 },
   text: "Strikes once, and once more for each act of ours in a turn after the first {free:word}. Every {every:word} turns that's one fewer.",
   plan: (_f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }, { t: "queue", n: freeOn(turn, n) }],
   does: { queue: { text: "One more blow for each act of ours after the first {n:word}. Letting go is free.", run: () => {} } },
@@ -141,7 +141,7 @@ export const leastSaid = foe({
 
 /** When do you change hands? */
 export const lightsOutAtNine = foe({
-  act: 3, blunt: true, hull: 118, pull: 23, wreck: 14, parts: CARRIES.lightsOutAtNine, frees: "bashir", n: { hands: 2, first: 12, big: 18, small: 10 },
+  act: 3, hull: 118, pull: 23, wreck: 14, parts: CARRIES.lightsOutAtNine, frees: "bashir", n: { hands: 2, first: 14, big: 23, small: 13 },
   text: "Puts the {hands:word} hands that have held on longest to sleep, for as many turns as they held. A new hold is safe.",
   plan: (_f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
@@ -183,7 +183,7 @@ export const wipeYourFeet = foe({
 
 /** What can you do when you can't do that? */
 export const weDontDoThatHere = foe({
-  act: 3, blunt: true, hull: 118, pull: 22, wreck: 14, parts: CARRIES.weDontDoThatHere, frees: "bernadette", n: { first: 12, big: 17, small: 9, rules: 3 },
+  act: 3, hull: 118, pull: 22, wreck: 14, parts: CARRIES.weDontDoThatHere, frees: "bernadette", n: { first: 14, big: 21, small: 12, rules: 3 },
   text: "Caught or not, it forbids one act a turn, in this order: throwing, taking hold of it, squeezing it.",
   plan: (_f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });

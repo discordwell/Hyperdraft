@@ -34,7 +34,15 @@ export const BODY: Painted = {
       { cut: [688, 76, 37, 123], hinge: [18.5, 106.5] },
     ],
   },
-  plate: { picture: 'bays-sperm-plate', x: -4.4, y: -4.6, wide: 93.8, high: 97.3 },
+  closed: {
+    picture: 'bays-sperm-closed',
+    all: [
+      { n: 7, cut: [0, 0, 236, 248], at: [1114, 267, 118, 124], seam: 1173 },
+      { n: 11, cut: [238, 0, 234, 248], at: [901, 267, 117, 124], seam: 959.5 },
+      { n: 15, cut: [474, 0, 236, 248], at: [687, 267, 118, 124], seam: 746 },
+      { n: 18, cut: [712, 0, 238, 196], at: [377, 267, 119, 108], seam: 438 },
+    ],
+  },
   columns: [
     { high: { x: 1334.5, y: 130, wide: 179, high: 108 }, low: { x: 1342.5, y: 329.5, wide: 179, high: 89 }, wound: { x: 1223.5, y: 238.5, wide: 55, high: 77 }, belly: 399 },
     { high: { x: 1111.5, y: 132.5, wide: 179, high: 103 }, low: { x: 1125.5, y: 329.5, wide: 179, high: 89 }, wound: { x: 1001, y: 238.5, wide: 56, high: 77 }, belly: 401 },
