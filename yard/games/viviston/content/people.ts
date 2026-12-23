@@ -150,7 +150,11 @@ export const PEOPLE = {
   },
   esperanza: {
     tier: "ship", looks: "gland",
-    run: { n: {}, text: "Each time a hand grows further, you get a second one, as it was before.", asks: { text: "The second one takes the room of a container." }, when: [{ on: "furthered", does: [{ v: "twin" }] }] },
+    // The words, and that the first one comes as she does: asked for so by the lead, 2026-12-23. By name, since "she" is the ship.
+    run: {
+      n: {}, text: "When Esperanza comes aboard, a hand of yours grows further. Each time one does, you get a second one, as it was before.", asks: { text: "The second one takes the room of a container." },
+      when: [{ on: "gained", does: [{ v: "further" }] }, { on: "furthered", does: [{ v: "twin" }] }],
+    },
   },
 
   // In lifeboats and ports.

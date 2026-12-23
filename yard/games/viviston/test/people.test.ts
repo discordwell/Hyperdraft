@@ -596,6 +596,51 @@ describe("esperanza", () => {
     expect(made.containers).toBe(4);
     expect(made.deck.at(-1)).toMatchObject({ id: c?.id, level: 0, way: null });
   });
+
+  /** She has just said yes to her, and another arm waits to be chosen. */
+  const comes = (o: Partial<RunState> = {}): { before: RunState; after: RunState } => {
+    const seam = run.find((s) => s.place.at === "seam" && s.asks[0]?.ask === "aboard" && s.asks.length > 1);
+    const before = { ...seam, people: [], racks: 30, ...o, asks: [{ ...seam.asks[0], who: ["esperanza"] }, ...seam.asks.slice(1)] as RunState["asks"] };
+    return { before, after: run.press(before, "yes:esperanza") };
+  };
+  const grown = (s: RunState): RunState["deck"] => s.deck.map((c) => ({ ...c, level: 1, way: "own" }));
+
+  it("lets a hand grow further as she comes aboard, before the arm is chosen, and gives its second one", () => {
+    const { before, after } = comes();
+    const [c] = before.deck;
+    expect(after.asks.map((a) => a.ask)).toEqual(["further", ...before.asks.slice(1).map((a) => a.ask)]);
+    // It is hers to give, not to take or leave.
+    expect(run.quick.legal(after).map((a) => a.do)).not.toContain("back");
+    const born = run.press(after, `pick:${c?.uid}`, "way:metal");
+    expect(born.deck.find((x) => x.uid === c?.uid)).toMatchObject({ level: 1, way: "metal" });
+    expect(born.deck.slice(before.deck.length)).toMatchObject([{ id: c?.id, level: 0, way: null }]);
+    expect(born.asks).toEqual(before.asks.slice(1));
+    expect([born.day, born.lights]).toEqual([before.day, before.lights]);
+  });
+
+  it("comes aboard all the same when no hand can grow further", () => {
+    const { before, after } = comes({ deck: grown(comes().before) });
+    expect(after.people.map((p) => p.id)).toEqual(["esperanza"]);
+    expect([after.deck, after.asks]).toEqual([before.deck, before.asks.slice(1)]);
+  });
+
+  it("asks what goes overboard for the second one when no rack is empty", () => {
+    const joined = comes().before.deck.filter((x) => x.from !== "start").length;
+    const { before, after } = comes({ racks: joined + 3, containers: 3 });
+    const [c] = before.deck, full = run.press(after, `pick:${c?.uid}`, "way:own");
+    expect(full.asks.map((a) => a.ask)).toEqual(["room", ...before.asks.slice(1).map((a) => a.ask)]);
+    const born = run.press(full, "over:container");
+    expect([born.containers, born.deck.length, born.asks]).toEqual([2, before.deck.length + 1, before.asks.slice(1)]);
+  });
+
+  it("with Doctor Weight aboard asks for no grown hand as she comes, and in quiet water gives a second one that is grown the first way", () => {
+    const weight = [{ id: "obuya", counts: {} }], all = grown(comes().before), one = all.map((c, i) => (i === 0 ? { ...c, level: 0 as const, way: null } : c));
+    expect(comes({ people: weight, deck: all }).after.asks.map((a) => a.ask)).not.toContain("further");
+    expect(run.quick.legal(comes({ people: weight, deck: one }).after).map((a) => a.key)).toEqual([`pick:${one[0]?.uid}`]);
+    const s = inRun("quiet", "esperanza"), [c] = s.deck, both = { ...s, racks: 30, people: [...weight, ...s.people] };
+    const once = run.press(both, "further", `pick:${c?.uid}`, "way:own"), twice = run.press(once, "further", `pick:${c?.uid}`, "way:metal");
+    expect(twice.deck.slice(s.deck.length)).toMatchObject([{ id: c?.id, level: 0, way: null }, { id: c?.id, level: 1, way: "own" }]);
+  });
 });
 
 describe("szabo", () => {
