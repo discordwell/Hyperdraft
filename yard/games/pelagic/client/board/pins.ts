@@ -87,11 +87,11 @@ function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (
       out.set("tip", { x: q.x + 34, y: Math.max(20, q.y - 6), fade: c.fade });
     }
   }
-  // Over the sleeve of each of hers that strikes, what it adds; and the squeeze on the ring round Maren's middle, before her.
+  // Over the sleeve of each of hers that strikes, what it adds, clear of a plate that a phone writes beside it; and the squeeze on the ring round Maren's middle, before her.
   if (b.hunter?.fate?.word === "clasp") {
     for (const f of b.fish) {
       const a = f.strike === null || f.order.kind !== "s" ? null : body(f.fig);
-      if (a !== null) out.set(`sleeve:${f.fig}`, { x: a.x - a.w * 0.24, y: a.y - lerp(a.h, a.w, clamp(a.lie)) * 0.5 - 12 / m.k, fade: a.fade });
+      if (a !== null) out.set(`sleeve:${f.fig}`, { x: a.x + a.w * (m.phone ? 0.12 : -0.24), y: Math.max(15 / m.k, a.y - lerp(a.h, a.w, clamp(a.lie)) * 0.5 - 12 / m.k), fade: a.fade });
     }
     const M = body("hero");
     if (M !== null) out.set("squeeze", { ...coil(M), fade: M.fade });

@@ -122,8 +122,24 @@ export function plain(hex: number): T.ShaderMaterial {
 /** One dye mixed towards another, by share. */
 export const mixed = (a: number, b: number, t: number): number => [16, 8, 0].reduce((n, s) => n | Math.round(((a>>s)&255)*(1-t)+((b>>s)&255)*t)<<s, 0);
 
+/** A shape in flat tones from `dark` to `pale` by how each of its faces stands to a lamp at the upper right: pale cloth, which dirt and dusk would turn to stone. */
+export function toned(p: T.Object3D, geo: T.BufferGeometry, dark: number, pale: number, x = 0, y = 0, z = 0): T.Group {
+  const g = new T.Group(), at = geo.getAttribute('position') as T.BufferAttribute, idx = geo.getIndex()!, tones: number[][] = Array.from({ length: 9 }, () => []);
+  const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3();
+  for (let i = 0; i<idx.count; i += 3) {
+    const f = [0, 1, 2].map((q) => idx.getX(i+q)); a.fromBufferAttribute(at, f[0]!); b.fromBufferAttribute(at, f[1]!).sub(a); c.fromBufferAttribute(at, f[2]!).sub(a); b.cross(c).normalize();
+    tones[Math.round(8*Math.min(1, Math.max(0, .42+.5*b.x+.3*b.y+.26*(b.z-.5))))]!.push(...f);
+  }
+  tones.forEach((t, i) => { if (t.length) { const part = new T.BufferGeometry(); part.setAttribute('position', at.clone()); part.setIndex(t); const tight = part.toNonIndexed(); tight.computeVertexNormals(); mesh(g, plain(mixed(dark, pale, i/8)), tight); } });
+  g.position.set(x, y, z); p.add(g); return g;
+}
+
 /** Cloth hung in folds across `w` from its top edge at the point: `deep` how far a fold stands out, `hem` how far its foot swings up and down. */
 export function drape(p: T.Object3D, dye: Paint, x: number, y: number, z: number, w: number, h: number, folds: number, deep: number, hem = 0, turn = 0): T.Mesh {
+  return mesh(p, dye, folding(w, h, folds, deep, hem, turn), x, y, z);
+}
+/** The shape of a drape. */
+export function folding(w: number, h: number, folds: number, deep: number, hem = 0, turn = 0): T.BufferGeometry {
   const n = folds*4, rows = [0, .12, .8, 1], pos: number[] = [], idx: number[] = [];
   rows.forEach((v, j) => {
     for (let i = 0; i<=n; i++) {
@@ -134,7 +150,22 @@ export function drape(p: T.Object3D, dye: Paint, x: number, y: number, z: number
   });
   const geo = new T.BufferGeometry();
   geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
-  return mesh(p, dye, geo, x, y, z);
+  return geo;
+}
+/** A sheet thrown over something: `over` is its outline from the left hem to the right one, and the folds run down from the points of it. */
+export function shroud(over: readonly XY[], hem: number, deep: number, folds: number): T.BufferGeometry {
+  const n = folds*4, rows = [0, .1, .28, .52, .78, 1], pos: number[] = [], idx: number[] = [], [l, r] = [over[0]![0], over[over.length-1]![0]];
+  rows.forEach((v, j) => {
+    for (let i = 0; i<=n; i++) {
+      const s = i/n, q = s*(over.length-1), e = Math.min(over.length-2, Math.floor(q)), [ax, ay] = over[e]!, [bx, by] = over[e+1]!, f = q-e, tx = ax+(bx-ax)*f, ty = ay+(by-ay)*f;
+      const foot = l+(r-l)*s, belly = Math.sqrt(Math.max(0, 1-(2*s-1)**2)), a = i*Math.PI/2+.7*Math.sin(i*.37)+v*.5;
+      pos.push(tx+(foot-tx)*v**1.25+deep*.35*v*Math.cos(a*.5), ty+(hem-ty)*v-(j === 5 ? 6*Math.sin(i*.9) : 0), deep*5*belly*(.12+.88*v**.7)+deep*(.18+.82*v)*(Math.sin(a)+.35*Math.sin(i*.77)));
+      if (i && j) { const b = j*(n+1)+i, c = b-n-1; idx.push(c-1, b-1, b, c-1, b, c); }
+    }
+  });
+  const geo = new T.BufferGeometry();
+  geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  return geo;
 }
 
 /** A picture frame round an opening of `w` by `h`, its middle at the point: `t` how broad the moulding is. */

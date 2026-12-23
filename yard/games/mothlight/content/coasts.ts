@@ -125,7 +125,8 @@ export const acts = [
     hard("under", "The Undercroft", [b.effigy, b.beadle, b.effigy], -15),
     hard("doors", "Locked Doors", [b.verger]),
     boss("beacon", "The Bell Tower", [b.mother]),
-    boss("organ", "The Organ Loft", [b.organ])),
+    boss("organ", "The Organ Loft", [b.organ]),
+    boss("choirs", "The Two Choirs", [b.ebb, [b.flow, 2]], 0, b.abbot)),
   coast(3, "Midnight Sound",
     plain("shore", "Midnight Sound", [c.pearl], 25, c.gloam),
     plain("lure", "One Small Light", [c.angler], 50, c.lamprey),
@@ -155,5 +156,6 @@ export const acts = [
     hard("sunk", "Sunken Moon", [c.weight, c.moon]),
     hard("chambers", "Many Chambers", [c.nautilus]),
     boss("beacon", "The Last Beacon", [c.eclipse]),
-    boss("light", "The Light That Walks", [c.lighthouse])),
+    boss("light", "The Light That Walks", [c.lighthouse]),
+    boss("whale", "The Swallowed Lamp", [c.whale])),
 ] as const;

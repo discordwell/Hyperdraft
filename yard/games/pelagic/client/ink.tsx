@@ -5,6 +5,7 @@
 
 import type { PointerEvent } from "react";
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { sayTouch } from "../../../packages/shell/src/audio/touch.ts";
 import type { CardFace, Rect } from "../../../packages/shell/src/game.ts";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
@@ -122,6 +123,11 @@ export function Ink(props: Props) {
     return () => cancelAnimationFrame(on);
   }, [arms.length > 0, stage.w, stage.h, u.k]);
 
+  /** A card comes out of an arm and back to the hand. */
+  const takeBack = (uid: number): void => {
+    sayTouch("back", { kind: "card", id: `${uid}`, zone: "arms" });
+    props.onBack(uid);
+  };
   const drag = (uid: number) => (e: PointerEvent<HTMLDivElement>): void => {
     startDrag({
       uid,
@@ -132,7 +138,7 @@ export function Ink(props: Props) {
       away: true,
       onDrop: (card, over) => {
         if (over !== null && colourAt(over) !== undefined) return "none";
-        props.onBack(card);
+        takeBack(card);
         return "taken";
       },
     });
@@ -146,7 +152,7 @@ export function Ink(props: Props) {
         const [w, h] = [s.w * u.k, s.h * u.k];
         return face === null ? null : (
           <div key={c.card} data-in-arm={c.card} style={{ position: "absolute", left: stage.x + s.x * u.k - w / 2, top: stage.y + s.y * u.k - h / 2, width: w, height: h, transform: `rotate(${s.rot}rad)`, zIndex: 4 }}>
-            <UiButton control={`arm:${c.card}`} label={`${face.title}, in her arm. Press to take it back.`} onClick={() => props.onBack(c.card)} style={{ position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minWidth: 0, minHeight: 0, textTransform: "none" }}>
+            <UiButton control={`arm:${c.card}`} label={`${face.title}, in her arm. Press to take it back.`} onClick={() => takeBack(c.card)} style={{ position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minWidth: 0, minHeight: 0, textTransform: "none" }}>
               <Card face={face} w={w} h={h} zone="arms" playable kindWord={false} brief={phone ? true : "cut"} onPointerDown={drag(c.card)} />
             </UiButton>
           </div>

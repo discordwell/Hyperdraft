@@ -386,7 +386,7 @@ export type FallFoe = {
  *   light goes out and all of them swim out; that turns it. `holds`: the card of hers that is in there from the start.
  * - `smallest`: as the hunt's turn begins he eats the smallest creature, and each strike of that turn has its power. Rising
  *   turns it: nothing hurts him for the rest of the turn he fell in, and from then on he eats `risen` a turn, and one more for
- *   each kin he ate as he fell.
+ *   each kin he ate as he fell, and loses `jets` health a turn at the most, as one that `jets` does.
  * - `blood`: a kin's strike goes for whoever has lost health this turn: Maren, the hunter himself, both or neither. With `at`
  *   health left (Hard's number) his pack goes mad: `more` of `kin` come on the next turn, and all go for both from then on;
  *   that turns it.
@@ -422,7 +422,7 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "bites" }
   | { readonly word: "sword" }
   | { readonly word: "mouth"; readonly at: number; readonly holds: string }
-  | { readonly word: "smallest"; readonly risen: number }
+  | { readonly word: "smallest"; readonly risen: number; readonly jets: number }
   | { readonly word: "blood"; readonly at: number; readonly kin: string; readonly more: number }
   | { readonly word: "clasp"; readonly at: number; readonly most: number; readonly holds: string }
 );
@@ -548,6 +548,7 @@ export const FALL_EV = {
   air: "air", // it goes up to breathe, and the hunt is won; n: the turn
   feeds: "feeds", // the hunter has sunk one of hers, and gets health for it: about.who; n: how much
   curls: "curls", // a strike has hurt it, and it curls up; n: the turn of hers through which nothing hurts it
+  jets: "jets", // it has lost all it loses in a turn, and jets off: nothing finds it until her next turn; n: that much
   wakes: "wakes", // the hunter that slept is awake; n: the first turn it strikes on
   bitten: "bitten", // a kin's strike that nobody guards lands on her biggest: about.foe; n: the toughness it takes for good; `strike` in own
   blood: "blood", // one of his pack bites the hunter himself, who has bled this turn: about.foe is who bites; n: the health it takes; `strike` in own

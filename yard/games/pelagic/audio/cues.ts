@@ -37,6 +37,8 @@ export const ONES = [
   "boss.holds", "boss.closes",
   // The Bottom's: they smell what lies there, its arms draw back, a strike goes into the mud, and it goes up to breathe
   "hunt.smells", "hunt.arms", "hunt.mud", "hunt.air",
+  // One that has had enough for this turn: off in its own ink
+  "hunt.jets",
   // The run
   "fight.start", "fight.won", "run.won", "run.lost", "shuffle", "card.gain", "card.better", "card.gone", "catch.in", "catch.out", "keepsake", "day", "act.down",
   "ui.full",
@@ -47,10 +49,10 @@ export type One = (typeof ONES)[number];
 export const GATHERS = ["spray.0", "spray.1", "spray.2", "spray.3", "spray.4", "run.1", "run.2", "run.3", "run.4", "wash.1", "wash.2", "wash.3", "wash.4", "wash.5"] as const;
 export type Gather = (typeof GATHERS)[number];
 
-/** Her own hand on the page (touch.ts says which is heard when): what it does to a thing, and the water a page moves as it turns. */
+/** Her own hand on the page (touch.ts says which is heard when): what it does to a thing, and the water a page moves as it turns. In the order a run asks for them, which is the order they are drawn in. */
 export const HANDS = [
-  "ui.over", "ui.press", "ui.go", "ui.lift", "ui.back", "ui.put", "ui.refused", "ui.undo", "ui.start", "ui.end",
-  "ui.open", "ui.close", "ui.turn", "ui.picture", "ui.down", "ui.up",
+  "ui.over", "ui.press", "ui.go", "ui.turn", "ui.open", "ui.close", "ui.start", "ui.down", "ui.picture", "ui.lift", "ui.back",
+  "ui.refused", "ui.undo", "ui.end", "ui.up", "ui.put",
 ] as const;
 export type Hand = (typeof HANDS)[number];
 
@@ -159,6 +161,7 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   feeds: "hunt.eats",
   curls: "hunt.rests",
   slimes: "hunt.mud",
+  jets: "hunt.jets",
   wakes: "stage.hunts",
   swallowed: "hunt.eats",
   bitten: "hurt",

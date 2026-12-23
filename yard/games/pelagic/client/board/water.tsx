@@ -11,9 +11,10 @@
 import type { CSSProperties, PointerEvent as ReactPointer, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useDesignBox, useForm } from "../../../../packages/shell/src/app/box.ts";
+import { sayTouch } from "../../../../packages/shell/src/audio/touch.ts";
 import type { Statuses } from "../../../../packages/core/src/index.ts";
 import { andList } from "../../../../packages/core/src/index.ts";
-import type { ActionKey, Rect, Send, StatusChip } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, Rect, Send, StatusChip, Touched } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { swallowReleaseClick } from "../../../../packages/shell/src/ui/click.ts";
 import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
@@ -36,7 +37,7 @@ import { TERM, besideLanes, handRow, layoutFor, slotsOf, statusChips, statusLine
 import { game } from "../../content/index.ts";
 import type { EatView, HunterView, PlateNumbers } from "../../mechanics/fall/observe.ts";
 import { BLOCK_WHY, TURNS_AS, eatSaid } from "../../mechanics/fall/observe.ts";
-import { ahead, putAt, sameOrder } from "../turn.tsx";
+import { ahead, orderOf, putAt, sameOrder } from "../turn.tsx";
 import { countWhat } from "../../mechanics/fall/own.ts";
 import { STAGE_WORD } from "../../mechanics/fall/say.ts";
 import { fallTuning } from "../../mechanics/fall/tuning.ts";
@@ -291,6 +292,9 @@ function onWater(el: Element | null, e: { readonly clientX: number; readonly cli
   return { x: ((e.clientX - r.left) / (r.width || 1)) * m.W, y: ((e.clientY - r.top) / (r.height || 1)) * m.H };
 }
 
+/** A fish as its drag is heard (audio/touch.ts). */
+const inHerHand = (id: number): Touched => ({ kind: "control", id: `follower:${id}` });
+
 /** How far a press moves before the fish goes with it, in CSS px; how high it rides over a finger, in units. */
 const MOVED = 7;
 const OVER_FINGER = 56;
@@ -333,25 +337,30 @@ export function Water(props: Props) {
     else if (pick === null && hand?.stuck === true) live.drop(true);
   }, [pick]);
 
-  /** Gives a fish its order, by the key the engine offers now, or has it Act or rise, which happens at once. */
-  const give = ({ fish, order, does }: Dropped): void => {
+  /** Gives a fish its order, by the key the engine offers now, or has it Act or rise, which happens at once. One that goes back to where it was is heard so. */
+  const give = ({ fish, order, does, refused }: Dropped): void => {
     const { m: now, send } = latest.current;
     const key = KEY.order(fish, order);
+    const goesBack = (): void => sayTouch(refused ? "refused" : "back", inHerHand(fish));
     // Put down first, so an UNDO of the order finds an empty hand (the store gives back what the page held before a step).
     if (now.local.pick !== null) send({ kind: "local", msg: { t: "pick", follower: null } });
     if (does === "act") {
       const act = live.act(fish);
       if (act !== null) send(act);
+      else goesBack();
       return;
     }
     if (does === "rise") {
       const up = riseKey(live.scene?.fish(fish)?.view ?? null);
-      if (up === null) return;
+      if (up === null) return goesBack();
       risesSaid("done");
       send({ kind: "act", key: up });
       return;
     }
-    if (!now.legal.some((l) => l.key === key)) return;
+    const { turn } = latest.current;
+    const legal = now.legal.some((l) => l.key === key);
+    if (!legal || (turn !== null && sameOrder(orderOf(turn.draft, fish), order))) goesBack();
+    if (!legal) return;
     // Regression (the player of 2026-12-22): a guard put on one strike went back to the Beckon strike without a word.
     const a = live.scene?.actor(FIG.follower(fish));
     if (a !== undefined && latest.current.turn !== null && ahead(latest.current.turn, { t: "fish", follower: fish, order })?.outcome?.pulled.includes(fish) === true) live.say("Beckon pulls your smallest: it goes there", "water", { x: a.x, y: a.y - 88 });
@@ -383,7 +392,10 @@ export function Water(props: Props) {
     const move = (ev: PointerEvent): void => {
       if (ev.pointerId !== e.pointerId) return;
       if (!moved && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < MOVED) return;
-      if (!moved) tips.lifted(e.pointerId);
+      if (!moved) {
+        tips.lifted(e.pointerId);
+        sayTouch("lift", inHerHand(f.id));
+      }
       moved = true;
       carry(ev);
     };
@@ -412,6 +424,7 @@ export function Water(props: Props) {
     const lost = (): void => {
       stop();
       live.drop(true);
+      if (moved) sayTouch("back", inHerHand(f.id));
     };
     const escape = (ev: KeyboardEvent): void => {
       if (ev.key !== "Escape") return;
@@ -1191,7 +1204,7 @@ function OwnRule(props: { readonly own: Own; readonly size: number; readonly wid
     const short = FOLDED(props.own) ?? [wakes === null ? props.own.now : "This wakes it", says].find((x) => x !== null && x.length <= 42) ?? "Its own rule";
     return (
       <span {...tip} data-region="own-rule" className="display" style={{ ...ROW, height: "1.7em", fontSize: props.size, fontWeight: 750, background: "var(--ink)", color: "var(--game-hunt)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
-        {count === null || count.what === "health to go" ? short.replace(/\.$/, "") : `${count.n}${then === null ? "" : ` → ${then}`} ${count.of === null ? countWhat({ ...count, n: then ?? count.n }) : `of ${count.of}`}`}
+        {count === null || count.what === "health to go" ? short.replace(/\.$/, "") : `${count.n}${then === null ? "" : ` → ${then}`} ${count.of === null ? countWhat({ ...count, n: then ?? count.n }) : `of ${count.of}${props.own.word === "clasp" ? ` ${count.what}` : ""}`}`}
       </span>
     );
   }
@@ -1222,14 +1235,14 @@ const FOLDED = (own: Own): string | null =>
 function Sleeve(props: { readonly n: number; readonly size: number; readonly of: string }) {
   return <Tag size={props.size} tone="strike" attrs={{ "data-sleeve-of": props.of }}><Glyph name="clasp" size={Math.round(props.size * 0.9)} />+{props.n}</Tag>;
 }
-/** The squeeze and how hard it is, on the ring round Maren; under it, with the working shown, what it takes of her. */
+/** The squeeze and how hard it is, on the ring round Maren; beside it, with the working shown, what it takes of her: under it is her life. */
 function Squeeze(props: { readonly lane: Lane; readonly size: number; /** How large that is written, null where the working is not shown. */ readonly math: number | null }) {
   const tip = useTip({ title: "Squeeze", line: `${strikeSaid(props.lane.amount)} No guard stops it, and it is harder each turn.` }, { page: THING.term(TERM.strikeIntent) });
   return (
     <span {...tip} data-tip-clear="" data-lane={String(props.lane.ref)} data-comes="" style={{ position: "relative", display: "inline-flex", pointerEvents: "auto" }}>
       <Tag size={props.size} tone="strike"><span data-strike-of={String(props.lane.ref)}>{props.lane.amount}</span><Glyph name="clasp" size={Math.round(props.size * 0.86)} /></Tag>
       {props.math !== null && (
-        <span style={{ position: "absolute", left: "50%", top: "calc(100% + 2px)", transform: "translateX(-50%)", pointerEvents: "none" }}>
+        <span style={{ position: "absolute", right: "calc(100% + 3px)", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}>
           <Tag size={props.math} tone={props.lane.reaches > 0 ? "loss" : "plain"} field={VALUE.reaches(props.lane.ref)}>{props.lane.reaches > 0 ? `−${props.lane.reaches}` : "0"}</Tag>
         </span>
       )}
