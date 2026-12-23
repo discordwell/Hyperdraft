@@ -6,9 +6,11 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { CardFaceView } from "../../../packages/core/src/index.ts";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { designRect } from "../../../packages/shell/src/ui/drag.ts";
 import { faceOf } from "./cards.tsx";
+import { readable } from "./letters.ts";
 import { apartMs, comesMs, goesMs, landed, nudge, swim } from "./offered.tsx";
 import { paceOf } from "./pace.ts";
 import type { Model } from "./shape.tsx";
@@ -69,6 +71,7 @@ export function SpentRow(props: { readonly m: Model; readonly cards: readonly Sp
 /** A card out of the spent pile and back into it, from wherever it is when that changes. */
 function One(props: { readonly card: Stands; readonly nth: number; readonly pace: number; readonly onOver: () => void }) {
   const { card, nth, pace } = props;
+  const phone = useForm() === "phone";
   const { at: rect, here, taken } = card;
   const el = useRef<HTMLDivElement>(null);
   const moves = useRef<Animation | null>(null);
@@ -92,7 +95,7 @@ function One(props: { readonly card: Stands; readonly nth: number; readonly pace
   useLayoutEffect(() => () => moves.current?.cancel(), []);
   return (
     <div ref={el} data-region="spent-open" style={{ ...at(rect), zIndex: "var(--z-live)", ...(here ? {} : { pointerEvents: "none" }) }}>
-      <Card face={faceOf(card.face, card.uid)} w={rect.w} h={rect.h} zone={ZONE.discard} playable kindWord={false} brief={rect.w < 92 ? "cut" : false} textLeast={wordsAt(rect)} wordsFirst />
+      <Card face={faceOf(card.face, card.uid)} w={rect.w} h={rect.h} zone={ZONE.discard} playable kindWord={false} brief={rect.w < 92 ? "cut" : false} {...readable(phone, rect.w)} textLeast={wordsAt(rect)} wordsFirst />
     </div>
   );
 }

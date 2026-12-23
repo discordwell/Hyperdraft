@@ -14,10 +14,12 @@ import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { designRect } from "../../../packages/shell/src/ui/drag.ts";
 import { homeFocus } from "../../../packages/shell/src/ui/Sort.tsx";
 import { sortKey, sortWords } from "../../../packages/shell/src/ui/sort.ts";
-import { focusQuietly, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { focusQuietly } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Board } from "./board/board.ts";
 import type { Measure } from "./board/measure.ts";
 import { faceOf } from "./cards.tsx";
+import { useCardTip } from "./meant.ts";
+import { readable } from "./letters.ts";
 import { Said, apartMs, comesMs, goesMs, landed, nudge, offerPlaces, saidEnd, saidRoom, setAway, swim } from "./offered.tsx";
 import { paceOf } from "./pace.ts";
 import type { Model } from "./shape.tsx";
@@ -140,7 +142,7 @@ function Shown(props: { readonly card: CardView; readonly at: Rect; readonly nth
   const uid = card.uid as number;
   const face = faceOf(card, uid);
   const key = sortKey([uid], new Set()) as ActionKey;
-  const tip = useTip({ title: face.title, line: sortWords(LET_GO.bottom).takeTip }, { focusOpens: false });
+  const tip = useCardTip(card, { focusOpens: false });
   const mover = useRef<HTMLSpanElement>(null);
   const sides = useRef<HTMLSpanElement>(null);
   const moves = useRef<readonly Animation[]>([]);
@@ -204,7 +206,7 @@ function Shown(props: { readonly card: CardView; readonly at: Rect; readonly nth
         <span style={{ ...LAID, ...(pace > 0 && turned && to === null ? { animation: `pg-look-stands ${3.4 + nth * 0.5}s ease-in-out infinite` } : {}) }}>
           <span ref={sides} style={{ ...LAID, transformStyle: "preserve-3d" }}>
             {/* A finger's hold reads the card; its words open on their own only for a mouse. */}
-            <span data-side="face"><Card face={face} w={at.w} h={at.h} zone="look" tips={!phone && to === null} kindWord={false} textLeast={HAND_WORDS} wordsFirst /></span>
+            <span data-side="face"><Card face={face} w={at.w} h={at.h} zone="look" tips={!phone && to === null} kindWord={false} {...readable(phone, at.w)} textLeast={HAND_WORDS} wordsFirst /></span>
             {(!turned || to === "draw") && <span data-side="back" style={{ transform: "rotateY(180deg)" }}><Card face={face} w={at.w} h={at.h} faceDown tips={false} /></span>}
           </span>
         </span>

@@ -12,6 +12,7 @@ import type { End } from "./end.ts";
 import { bedded, laidAt } from "./end.ts";
 import type { Measure } from "./measure.ts";
 import type { Scene } from "./scene.ts";
+import { inInk } from "./scene.ts";
 import type { Sea } from "./sea.ts";
 import { sizeOf } from "./size.ts";
 
@@ -19,7 +20,7 @@ import { sizeOf } from "./size.ts";
 export type Solid = { readonly animals: Cast & { readonly canvas: HTMLCanvasElement }; readonly place: Sea };
 /** One that was beaten: the figure it is on its hunt's canvas, as it fell, and what its drawing wears of what its rule counted. */
 export type Beaten = { readonly id: string; readonly art: string; readonly h: number; readonly end: End; readonly n: number | null };
-type Left = { readonly hunt: string; readonly W: number; readonly H: number; /** The hunt's own, and what its sea was drawn at. */ readonly clock: number; readonly sea: number; readonly beaten: Beaten; /** Everyone else who was in it, she among them. */ readonly others: readonly Figure[]; /** Those it had in it, who come out of its mouth. */ readonly held: readonly Figure[]; readonly solid: Solid | null; /** What was painted last of its water, under its animals and over them. */ readonly paints: readonly HTMLCanvasElement[] };
+type Left = { readonly hunt: string; readonly W: number; readonly H: number; /** The hunt's own, and what its sea was drawn at. */ readonly clock: number; readonly sea: number; readonly beaten: Beaten; /** She and her own. */ readonly hers: readonly Figure[]; /** Its kin that are not out of sight yet. */ readonly kin: readonly Figure[]; /** Those it had in it, who come out of its mouth. */ readonly held: readonly Figure[]; readonly solid: Solid | null; /** What was painted last of its water, under its animals and over them. */ readonly paints: readonly HTMLCanvasElement[] };
 
 let left: Left | null = null;
 
@@ -28,11 +29,13 @@ export function leaves(s: Scene | null, sea: number, solid: Solid | null, paints
   const give = (): void => (solid?.animals.destroy(), solid?.place.destroy());
   const foe = s?.board.hunter ?? null, a = s === null || foe === null ? undefined : s.actor(foe.fig);
   if (s === null || foe === null || a === undefined || a.end === null || s.actor(FIG.hero)?.end != null) return give();
-  const maw = mawOf(s, a);
+  // One made of her ink is painted, and goes with the paint.
+  const maw = mawOf(s, a), stay = order(s).filter((x) => x !== a && !x.gone && !inInk(x));
   const mine: Left = {
     hunt: huntOf(foe.foe.enemy as string), W: s.m.W, H: s.m.H, clock: s.calm ? Infinity : s.clock, sea,
     beaten: { id: a.id, art: a.art, h: a.size.h, end: a.end, n: a.count?.n ?? null },
-    others: order(s).filter((x) => x !== a && !x.gone).map((x) => figureOfActor(x, s)),
+    hers: stay.filter((x) => x.side === "hers").map((x) => figureOfActor(x, s)),
+    kin: stay.filter((x) => x.side !== "hers" && x.x - x.w / 2 < s.m.W).map((x) => figureOfActor(x, s)),
     held: figuresNow(s).flatMap(({ within, ...f }) => (within === undefined || f.id.startsWith("soon") ? [] : [{ ...f, x: maw.x + within.x, y: maw.y + within.y }])),
     solid, paints,
   };
@@ -49,7 +52,7 @@ export function takes(hunt: string, m: Measure): Left | null {
   const had = left;
   if (had === null || had.hunt !== hunt || had.W !== m.W || had.H !== m.H) return null;
   // Taken once: who comes back to this page finds only him.
-  left = { ...had, clock: Infinity, others: [], held: [], solid: null, paints: [] };
+  left = { ...had, clock: Infinity, hers: [], kin: [], held: [], solid: null, paints: [] };
   return had;
 }
 

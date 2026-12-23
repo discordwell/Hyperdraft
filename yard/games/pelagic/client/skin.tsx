@@ -5,6 +5,7 @@ import { marks, pearlCount, type Mark } from "../skin/marks.ts";
 import { p, water } from "../skin/palette.ts";
 import { BodyNumbers } from "./body.tsx";
 import { cardOfFace, coloursOf, headOfFace, pipsOf } from "./cards.tsx";
+import "./letters.ts";
 
 export const DRAW = {
   ...p, ground: p.deep, wall: p.ink, line: p.glow, hero: p.pink, enemy: p.hunt,

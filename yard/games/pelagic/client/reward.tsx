@@ -171,7 +171,7 @@ export function Won(props: ViewProps<Shape>) {
       zone="reward"
       size={size}
       gap={gap}
-      cards={(cards?.options ?? []).map((f, i) => ({ face: f, uid: 1000 + i, key: takes[i] ?? null, tip: STOP_WORDS.takeCard(f.name), ...(row === null ? {} : { over: { who: <Animal card={f.card} phone={phone} come={comeTo({ x: middle(i).x, y: row.y - over + animalH / 2 }, stage, i, when)} />, high: over, rises: risesTo(size, phone, when.at(i), when.factor) } }) }))}
+      cards={(cards?.options ?? []).map((f, i) => ({ face: f, uid: 1000 + i, key: takes[i] ?? null, ...(row === null ? {} : { over: { who: <Animal card={f.card} phone={phone} come={comeTo({ x: middle(i).x, y: row.y - over + animalH / 2 }, stage, i, when)} />, high: over, rises: risesTo(size, phone, when.at(i), when.factor) } }) }))}
     />
   );
   // More of them than stand in one row: a page of cards that scrolls.

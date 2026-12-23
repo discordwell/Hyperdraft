@@ -96,7 +96,10 @@ describe("marks", () => {
         expect(paths(band)).toEqual(coloursOf(id).flatMap(key => paths(glyphs[key]!.svg)));
       } else if (head?.body) {
         // A body is its power and toughness, "2/3", as on the board (body.tsx). A brief face has no corner, so its band has them.
-        for (const drawn of [render(slots.rarity!(face)), render(slots.band!(face, true)), render(slots.band!(face, false))]) {
+        // The card asks for its strip as a whole one first, and a brief one asks again for the same place (skin.tsx `band`).
+        const place = { form: "desk", w: 180 } as const;
+        expect(render(slots.band!(face, false, place)), face.title).toBe("");
+        for (const drawn of [render(slots.rarity!(face)), render(slots.band!(face, true)), render(slots.band!(face, false, place))]) {
           expect(drawn).toContain(`data-body="${head.body.power}/${head.body.toughness}"`);
           expect(drawn).toContain(`${head.body.power} power, ${head.body.toughness} toughness`);
         }

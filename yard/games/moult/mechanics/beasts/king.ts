@@ -215,7 +215,7 @@ export const KING: Table<KingRule> = {
   },
   heads: {
     words: { name: "Wants the head", says: (r) => `If its blow reaches your health and leaves you under ${r.under}, you are dead. That number rises by ${r.more} each turn.` },
-    marks: (a, r) => [{ id: "line", name: "Dead under", n: lineOf(a, r), says: `If its blow reaches your health and leaves you under ${lineOf(a, r)}, you are dead.` }],
+    marks: (a, r) => [{ id: "line", name: "Dead under", n: lineOf(a, r), says: `It is ${lineOf(a, r)} now.` }],
     landed(a, r, hit) {
       if ((hit.lost ?? 0) <= 0 || a.es.run.hp <= 0 || a.es.run.hp >= lineOf(a, r)) return;
       say(a, "head", 1, "Takes your head.");

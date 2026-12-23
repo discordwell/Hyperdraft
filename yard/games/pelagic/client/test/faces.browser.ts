@@ -1,11 +1,12 @@
 // Every face of the pool in the hand, plain and practised, in a real browser: at 1728 by 934, or with --phone at 844 by 390,
-// in hands of one to twelve (each width a card has there once). By the browser's own boxes, the letters of a name touch
-// neither its numbers nor its cost nor its pearls, its cost and its numbers stand apart, and the letters are all inside the box they are drawn in; on a desk its words stand
-// at 16 px wherever the hand keeps them so (client/table.tsx `wordsAt`). With --phone the card read over the hand is held to
-// the same. Regression (2026-12-23): with the numbers at the card's top, "Wreckfish" ran 15 px under its own 4/4 in a hand of
-// seven. Then it says how large the words stand and what the pictures keep.
+// in hands of one to twelve (each width a card has there once). Every card has its name. By the browser's own boxes its
+// letters touch neither the card's numbers nor its cost nor its pearls and are all inside the box they are drawn in, and
+// cost and numbers stand apart. The same of the four small cards a fight can open on, one to be taken. On a desk its words stand at 16 px wherever the hand keeps them so (client/table.tsx
+// `wordsAt`). With --phone, in the hand of one, the card read over it is held to the same. Then it says how large the words stand and what
+// the pictures keep. Regressions (2026-12-23): with the numbers at the card's top, "Wreckfish" ran 15 px under its own 4/4 in
+// a hand of seven; in a phone's hand of eight The Shoal Turns had no name; and of four to choose from, "WR" was left of Wreckfish.
 // On a page served by `pnpm yard play --game pelagic --live --port 5301`, from yard/:
-//   node games/pelagic/client/test/faces.browser.ts [--url http://127.0.0.1:5301/] [--phone] [--n 7] [--card wreckfish] [--css "..."] [--shots DIR]
+//   node games/pelagic/client/test/faces.browser.ts [--url http://127.0.0.1:5301/] [--phone] [--n 7 | --look] [--card wreckfish] [--css "..."] [--shots DIR]
 
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -16,14 +17,15 @@ import { loadClientWith } from "../../../../packages/shell/node/load.ts";
 import type { GameClient } from "../../../../packages/shell/src/game.ts";
 import type { ShellHooks } from "../../../../packages/shell/src/page.ts";
 import { NAMED_CARDS } from "../../content/cards.ts";
+import { idOf } from "../../mechanics/fall/data.ts";
 import { Water } from "../../test/helpers/water.ts";
 import type { Shape } from "../shape.tsx";
 
-const { values: o } = parseArgs({ options: { url: { type: "string", default: "http://127.0.0.1:5301/" }, phone: { type: "boolean", default: false }, n: { type: "string", multiple: true }, card: { type: "string", multiple: true }, css: { type: "string" }, shots: { type: "string" } } });
+const { values: o } = parseArgs({ options: { url: { type: "string", default: "http://127.0.0.1:5301/" }, phone: { type: "boolean", default: false }, n: { type: "string", multiple: true }, look: { type: "boolean", default: false }, card: { type: "string", multiple: true }, css: { type: "string" }, shots: { type: "string" } } });
 const { engine } = (await loadClientWith<typeof import("../play.ts")>(readManifest("pelagic"), join(import.meta.dirname, "../play.ts"))).client as unknown as GameClient<Shape>;
 type Win = { __yard: ShellHooks };
 const [W, H] = o.phone ? [844, 390] : [1728, 934];
-const COUNTS = o.n?.map(Number) ?? Array.from({ length: 12 }, (_, i) => i + 1);
+const COUNTS = o.look ? [] : o.n?.map(Number) ?? Array.from({ length: 12 }, (_, i) => i + 1);
 const POOL = Object.entries(NAMED_CARDS).filter(([id]) => o.card === undefined || o.card.includes(id));
 /** Every card plain, then every one practised, a source having one face: a phone's face laid after its own plain one in the same place keeps that one's size (the shell's ui/card/Brief.tsx, whose key leaves the upgrade out). */
 const FACES = [...POOL.map(([id]) => id), ...POOL.flatMap(([id, c]) => (c.data["kind"] === "source" ? [] : [`${id}+`]))];
@@ -49,6 +51,7 @@ const read = (sel: string): Promise<readonly Seen[]> =>
       const k = card.getBoundingClientRect().width / card.offsetWidth;
       const wrong: string[] = [];
       const px = name === null ? 0 : Number.parseFloat(getComputedStyle(name).fontSize);
+      if (name === null) wrong.push("no name");
       const title = name?.closest(".card-bar") !== null && name?.parentElement != null ? name.parentElement : name;
       if (title != null && name !== null) {
         const letters: DOMRect[] = [];
@@ -92,6 +95,13 @@ async function settled(sel: string, n: number): Promise<readonly Seen[]> {
 }
 const tally = (xs: readonly (number | string)[]): string => [...xs.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<number | string, number>())].sort((a, b) => Number(b[0]) - Number(a[0])).map(([x, n]) => `${n} at ${x}`).join(", ");
 
+function report(where: string, seen: readonly (Seen & { readonly id: string })[]): void {
+  if (seen.length === 0) return;
+  const bad = seen.filter((f) => f.wrong.length > 0);
+  console.log(`${where}: ${seen.length} faces ${seen[0]!.w} x ${seen[0]!.h}; names ${tally(seen.map((f) => f.px))}; names by step ${tally(seen.map((f) => f.step))}; words ${tally(seen.map((f) => f.words))}; picture under a third on ${seen.filter((f) => f.art < 33).length}; ${bad.length} faces with something that touches`);
+  for (const f of bad) fault(`${where}, ${f.id}: ${f.wrong.join(", ")} (${f.px} px, step ${f.step})`);
+}
+
 const done = new Set<string>();
 for (const n of COUNTS) {
   const all: (Seen & { readonly id: string })[] = [];
@@ -108,7 +118,7 @@ for (const n of COUNTS) {
     }
     done.add(size);
     all.push(...got.map((g, j) => ({ id: ids[j]!, ...g })));
-    if (o.phone && n === COUNTS[0]) for (const [j, id] of ids.entries()) {
+    if (o.phone && n === 1) for (const [j, id] of ids.entries()) {
       await page.locator("[data-hand-card]").nth(j).tap({ timeout: 5000 });
       look.push(...(await settled("[data-peek]", 1)).map((g) => ({ id, ...g })));
       await page.locator("[data-hand-card]").nth(j).tap({ timeout: 5000 });
@@ -118,12 +128,33 @@ for (const n of COUNTS) {
       await page.screenshot({ path: join(o.shots, `${o.phone ? "phone-" : ""}${n}-${ids[0]}.jpg`), type: "jpeg", quality: 88, clip: { x: 0, y: H - Math.min(H, 280), width: W, height: Math.min(H, 280) } });
     }
   }
-  for (const [where, seen] of [["in the hand", all], ["read over it", look]] as const) {
-    if (seen.length === 0) continue;
-    const bad = seen.filter((f) => f.wrong.length > 0);
-    console.log(`${n} ${where}: ${seen.length} faces ${seen[0]!.w} x ${seen[0]!.h}; names ${tally(seen.map((f) => f.px))}; names by step ${tally(seen.map((f) => f.step))}; words ${tally(seen.map((f) => f.words))}; picture under a third on ${seen.filter((f) => f.art < 33).length}; ${bad.length} faces with something that touches`);
-    for (const f of bad) fault(`${n} ${where}, ${f.id}: ${f.wrong.join(", ")} (${f.px} px, step ${f.step})`);
+  report(`${n} in the hand`, all);
+  report(`${n} read over it`, look);
+}
+/** Four cards to take one from, as the Fishing Float has a fight open: `ids` in place of the four its deck had on top. */
+function looking(ids: readonly string[]): unknown {
+  const w = new Water({ hunt: "a1-first-stragglers", keepsakes: ["fishing-float"], first: "dealt", deck: Array.from({ length: 14 }, () => "nip") });
+  const asked = w.es.enc.pending?.choice;
+  if (asked?.choice !== "scryPlace" || asked.revealed.length !== 4) throw new Error("the fight does not open on four cards");
+  for (const [i, uid] of asked.revealed.entries()) {
+    const [id, up] = [ids[i]!.replace("+", ""), ids[i]!.endsWith("+")];
+    Object.assign(w.es.run.deck[uid]!, { card: idOf(id), upgraded: up, tier: up ? 1 : 0 });
   }
+  return engine.pack!.enter!(w.state as never);
+}
+if (o.look || o.n === undefined) {
+  const all: (Seen & { readonly id: string })[] = [];
+  for (let i = 0; i < FACES.length; i += 4) {
+    const ids = Array.from({ length: 4 }, (_, j) => FACES[(i + j) % FACES.length]!);
+    await page.evaluate((x) => (window as unknown as Win).__yard.loadSave(x as never), looking(ids));
+    const got = await settled("[data-looked]", 4);
+    all.push(...got.map((g, j) => ({ id: ids[j]!, ...g })));
+    if (o.shots !== undefined && (o.card !== undefined || got.some((g) => g.wrong.length > 0))) {
+      mkdirSync(o.shots, { recursive: true });
+      await page.screenshot({ path: join(o.shots, `${o.phone ? "phone-" : ""}look-${ids[0]}.jpg`), type: "jpeg", quality: 88 });
+    }
+  }
+  report("four to choose from", all);
 }
 await browser.close();
 console.log(faults === 0 ? "every name, cost and number stands clear" : `\n${faults} to look at`);
