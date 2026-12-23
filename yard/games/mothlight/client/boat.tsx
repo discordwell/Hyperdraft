@@ -63,7 +63,7 @@ function Pile({ berth, at, piles, of }: { readonly berth: Berth; readonly at: Ce
 
 /** All the piles in one thumb's press, which lists them. */
 function SmallPiles({ berth, at, piles }: { readonly berth: Berth; readonly at: Cell; readonly piles: Piles }) {
-  const n = (key: (typeof PILES)[number]["key"]): number => piles[key] ?? 0, seen = PILES.filter(({ key }) => key !== "exhausted" || n(key) > 0), wide = placeOf(berth, at).width / seen.length;
+  const n = (key: (typeof PILES)[number]["key"]): number => piles[key] ?? 0, seen = PILES.filter(({ key }) => key !== "exhausted" || n(key) > 0), aside = seen.length > 2 ? 0 : 6, wide = (placeOf(berth, at).width - aside) / seen.length;
   const tip = listed("Your piles", "", [
     { glyph: "draw", name: `Draw ${n("draw")}.`, line: piles.top.length === 0 ? "Cards still to draw." : `Next, in this order: ${piles.top.join(", ")}.` },
     { glyph: "discard", name: `Discard ${n("discard")}.`, line: "Shuffled back in when the draw pile runs out." },
@@ -72,7 +72,7 @@ function SmallPiles({ berth, at, piles }: { readonly berth: Berth; readonly at: 
   return (
     <Thing berth={berth} at={at} label={`Draw pile ${piles.draw ?? ""}, discard pile ${piles.discard ?? ""}, exhausted ${piles.exhausted ?? ""}`} tip={tip}>
       {seen.map(({ key }, i) => (
-        <span key={key} data-zone={key} style={{ position: "absolute", left: i * wide, top: 0, bottom: 0, width: wide }}>
+        <span key={key} data-zone={key} style={{ position: "absolute", left: aside + i * wide, top: 0, bottom: 0, width: wide }}>
           <i className="boat-small" style={{ width: Math.min(26, wide + 5), bottom: boardOf(berth) - 1 }}><img src={aboardUrl(pictureOf(key))} alt="" draggable={false} /></i>
           <span className="boat-n" style={{ fontSize: seen.length > 2 ? 13 : 14, height: boardOf(berth), lineHeight: `${boardOf(berth)}px` }}><span data-value-of={key}>{piles[key] ?? ""}</span></span>
         </span>

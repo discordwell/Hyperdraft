@@ -45,15 +45,16 @@ function sizeFor(longest: Longest, w: number, h: number, name: number, most: num
 export function layTakes(box: Props["box"], n: number, longest: Longest, lines: number, strip: boolean): Look {
   const room = roomOf(box);
   if (onPhone(box)) {
-    const top = 4, h = room.h - top - 4, side = 12, between = 16, head = 34, foot = 44, apart = 4.6, name = 1.85, k = 0.46, pitch = 25.4, rows = Math.floor(h / pitch), colW = 206;
+    const top = 4, h = room.h - top - 4, side = 12, between = 14, head = 34, foot = 44, apart = 4.6, name = 1.85, k = 0.46, pitch = 25.4, rows = Math.floor(h / pitch), colW = 212;
     const each = (h - head - foot - n * apart) / n, wide = room.w - 2 * side - MARGIN * k - colW - between;
-    return { top, h, side, between, k, head, hers: { pitch, rows, cols: 1, colW, gap: 0 }, each, apart, foot, name, ...sizeFor(longest, wide, each, name, 17.5, [Math.min(104, (each - 6) * 1.5), 66], LONG) };
+    return { top, h, side, between, k, head, hers: { pitch, letters: 16, rows, fill: rows, cols: 1, colW, gap: 0 }, each, apart, foot, name, ...sizeFor(longest, wide, each, name, 17.5, [Math.min(104, (each - 6) * 1.5), 62], LONG) };
   }
   const u = unitOf(box), top = (strip ? FRIEZE + 24 : 44) * u, h = room.h - top - 20 * u, side = 30 * u, head = 66 * u, foot = 56 * u, apart = 13 * u;
-  const one = lines <= Math.floor(h / (48 * u)), name = one ? 2.25 : 1.85, between = (one ? 84 : 44) * u, pitch = one ? 48 * u : Math.max(27 * u, Math.min(44 * u, h / Math.ceil(lines / 2))), rows = Math.floor(h / pitch + 0.01);
-  const hers: Laid = { pitch, rows, cols: one ? 1 : 2, colW: (one ? 420 : 324) * u, gap: 14 * u };
+  // One column for as long as it can be read, and only a longer list takes a second.
+  const least = Math.max(23.5 * u, 20.5), one = lines <= Math.floor(h / least), pitch = Math.max(least, Math.min((one ? 48 : 30) * u, h / Math.ceil(one ? lines : lines / 2))), rows = Math.floor(h / pitch + 0.01);
+  const hers: Laid = { pitch, letters: Math.max(0.57 * pitch, Math.min(0.66 * pitch, 18.5 * u), 14), rows, fill: one ? rows : Math.ceil(lines / 2), cols: one ? 1 : 2, colW: one ? Math.max(340 * u, 8.75 * pitch) : 250 * u, gap: 14 * u }, name = 2.25, between = (one ? 84 : 44) * u;
   const each = Math.min(230 * u, (h - head - foot - n * apart) / n), wide = room.w - 2 * side - MARGIN * u - hers.cols * hers.colW - (hers.cols - 1) * hers.gap - between;
-  return { top, h, side, between, k: u, head, hers, each, apart, foot, name, ...sizeFor(longest, wide, each, name, (one ? 28 : 26.4) * u, [Math.min((one ? 250 : 200) * u, (each - 10 * u) * 1.5), 130 * u]) };
+  return { top, h, side, between, k: u, head, hers, each, apart, foot, name, ...sizeFor(longest, wide, each, name, 28 * u, [Math.min(250 * u, (each - 10 * u) * 1.5), 130 * u]) };
 }
 
 export function Takes(props: { readonly box: Props["box"]; readonly deck: readonly Owned[]; readonly cards: readonly { readonly of: Offered; readonly k: ActionKey | null }[]; /** The one she has just taken, while the page is held for the pen. */ readonly took: string | null; readonly strip: boolean; readonly none: ReactNode; readonly paid: ReactNode }) {
@@ -120,8 +121,7 @@ export const TAKES_CSS = `
 .m-could .m-foot { flex: none; align-items: center; justify-content: flex-start; min-height: 0; padding-left: calc(${INITIAL} * var(--e)); }
 .m-could .m-way:not(.m-main) { white-space: nowrap; text-decoration: underline ${INK.horn} 3px; text-underline-offset: 6px; } .m-could .m-way:hover:not(:disabled):not(.m-main) { text-decoration-color: ${INK.iron}; }
 .m-could .m-rubric { flex: none; }
-/* The name of a jar goes on two lines where there is no room for one. Beside a deck of two columns the longest needs all there is. */
-.m-takes:has(.m-ruled + .m-ruled) .m-could > header { gap: calc(8 * var(--u)); } .m-takes:has(.m-ruled + .m-ruled) .m-could .m-paid { gap: calc(8 * var(--u)); } .m-takes:has(.m-ruled + .m-ruled) .m-rubric { font-size: calc(54 * var(--u)); }
+/* The name of a jar goes on two lines where there is no room for one. */
 .m-could .m-paid { flex: 0 1 auto; min-width: 0; white-space: normal; line-height: 1.05; gap: calc(26 * var(--u)); } .m-could .m-paid > span { text-wrap: balance; gap: max(6px, calc(9 * var(--u))); } .m-could .m-paid > span:first-child { flex: none; } .m-could .m-foot .m-way { padding-left: calc(.62 * var(--e)); }
 /* What is said of one lies on her list, at the line it would have there. Its name stands on the page twice already. */
 ${saidHere(".m-becomes-head")}
