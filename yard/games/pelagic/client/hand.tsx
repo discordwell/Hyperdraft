@@ -206,9 +206,17 @@ export const ringOf = (card: CardHeld | null) => (place: string, lit: boolean): 
 /** A held card over what it may name: small, and over the pointer, so that no number of its own lies on the numbers it would make (the player of 2026-12-22: "4/4" through "4/4"). Over a way in, clear of its cost too. */
 const OVER_ONE = { desk: { w: 84, h: 112, above: 34, way: 84 }, phone: { w: 60, h: 78, above: 34, way: 46 } } as const;
 
-/** The size of the held card over a place of its own: in Maren's arms as she would hold it (`arm`, how tall), and not drawn over a guest's host, where the water shows it. Over the open water it is as it was lifted. */
+/** Whether a card has places in the water besides the water: one of those that swim there, or its two ways in. */
+const hasPlaces = ({ at, any }: CardHeld["plays"]): boolean => [...at.keys(), ...(any?.of ?? [])].some((drop) => drop !== DROP.stage && drop !== DROP.pool);
+
+/**
+ * The size of the held card over a place of its own: in Maren's arms as she would hold it (`arm`, how tall), and not drawn
+ * over a guest's host, where the water shows it. Over the open water it is as it was lifted, but for a card that has places
+ * there: that one is small on the way to them too (the lead, 2026-12-23: as large as it was lifted, a card held between the
+ * resting followers of a full floor hid those it might take the place of).
+ */
 export const heldOver = (card: CardHeld | null, phone: boolean, arm: number) => (place: string): { readonly w: number; readonly h: number; readonly above?: number } | null => {
-  if (place === DROP.stage) return null;
+  if (place === DROP.stage && (card === null || !hasPlaces(card.plays))) return null;
   if (card?.view.aboard.some((id) => DROP.follower(id) === place) === true) return null;
   const { w, h, above, way } = OVER_ONE[phone ? "phone" : "desk"];
   if (colourAt(place) !== undefined) return { w: (arm * w) / h, h: arm };
