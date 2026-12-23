@@ -115,8 +115,8 @@ function bay(t, me, c, shot = null, tone = HERS) {
 }
 /** Which of her bays is hit in the turn after this one, as things stand: the rows at the left say the side and no more (a stranger, 2026-12-23). Dashed and pale beside what is hit now. */
 function soon(t, me, turn) {
-  const sc = t.scene, hits = new Map(); for (const h of (turn?.shots ?? []).flatMap((s) => s.hits).concat(turn?.bumps ?? [])) if (h.to === 'me' && h.bay >= 0) hits.set(h.bay, (hits.get(h.bay) ?? 0) + (h.dmg || h.stopped || 0))
-  for (const [b, n] of hits) { const c = me.bays[b], o = c.side === 'port' ? 1 : -1; if (!n) continue; t.outline(sc.high, c.cells, HARM, 0.75, { w: 2, dash: 7, y: sc.UP + 0.35 }); t.tag(sc.flat([c.at[0] - o * me.facing[1] * 0.8, c.at[1] + o * me.facing[0] * 0.8]), sc.UP + 6, `next <b>−${n}</b>`, 'soon') }
+  const sc = t.scene, hits = new Map(); for (const h of (turn?.shots ?? []).flatMap((s) => s.hits).concat(turn?.bumps ?? [])) if (h.to === 'me' && h.bay >= 0) hits.set(h.bay, [(hits.get(h.bay)?.[0] ?? 0) + (h.dmg || 0), (hits.get(h.bay)?.[1] ?? 0) + (h.stopped || 0)])
+  for (const [b, [dmg, held]] of hits) { const n = dmg || held; const c = me.bays[b], o = c.side === 'port' ? 1 : -1; if (!n) continue; t.outline(sc.high, c.cells, HARM, 0.75, { w: 2, dash: 7, y: sc.UP + 0.35 }); const k = c.id || c.card ? 0.8 : 0; t.tag(sc.flat([c.at[0] - o * me.facing[1] * k, c.at[1] + o * me.facing[0] * k]), sc.UP + 6, `next <b>−${n}</b>`, 'soon') }
 }
 /** The other great ship: his way as certain as hers and never like it, where he can lie the turn after (one of them is true), what lies in his bays, and his armor. */
 function captain(t, him, turn) {
@@ -157,7 +157,7 @@ const name = (q) => kinds[q.kind]?.name ?? q.kind
 function due(t, v, future) {
   const sc = t.scene, now = (future.turns[0].events ?? []).filter((e) => e.t === 'new' && e.due).map(({ piece: p }) => ({ kind: p.kind, in: 1, size: p.size ?? p.hull, cells: p.cells })), later = (v.comes ?? []).filter((q) => q.in > 1 || !now.length)
   for (const q of now) if (!v.comes.some((c) => c.in === 1 && c.kind === q.kind)) { const i = later.findIndex((c) => c.kind === q.kind); if (i >= 0) later.splice(i, 1) }
-  for (const q of [...now, ...later]) { const x = q.cells.reduce((a, c) => a + c[0], 0) / q.cells.length, y = q.cells.reduce((a, c) => a + c[1], 0) / q.cells.length; t.outline(sc.low, q.cells, THEIRS, q.in === 1 ? 0.95 : 0.5, { w: 2, dash: 7 }); t.tag(sc.flat([x, y]), 0, `<b>${q.size}</b><span><i>${name(q)}</i><em>in ${q.in}</em></span><u>${name(q)}</u>`, 'needs comes over', true) }
+  for (const q of [...now, ...later]) { const x = q.cells.reduce((a, c) => a + c[0], 0) / q.cells.length, y = q.cells.reduce((a, c) => a + c[1], 0) / q.cells.length; t.outline(sc.low, q.cells, THEIRS, q.in === 1 ? 0.95 : 0.5, { w: 2, dash: 7 }); t.tag(sc.flat([x, y]), 0, `<b>${q.size}</b><span>${name(q)}<em>in ${q.in}</em></span><u>${name(q)} in ${q.in}</u>`, 'needs comes over', true) }
 }
 /** Does it hit her, as things stand? on: she lies there when it comes. off: whoever sent it is gone by then. */
 function strikes(c, { seen, turns }) {
@@ -174,7 +174,7 @@ const way = (f) => losses(f).flatMap(({ sides, lost }, i) => [
   lost && { text: 'She is lost', harm: true },
 ].filter(Boolean).map((q) => ({ in: i + 1, ...q })))
 /** Under End turn: what the END after this one costs, so that it is said on the phone too, where the rows do not stand. */
-const then = (f) => { const q = losses(f)[1]; return q?.lost ? 'next turn she is lost' : q?.n ? `next turn −${q.n}` : '' }
+const then = (f) => { const q = losses(f)[1]; return q?.lost ? 'next turn lost' : q?.n ? `next turn −${q.n}` : '' }
 const band = (t, c, k) => { const { low } = t.scene; for (const q of c.cells) low.hatch(t.scene.poly(q), HARM, (c.in === 1 ? 0.8 : 0.55) * k, 0.66); t.outline(low, c.cells, HARM, k, { w: k === 1 ? 3.6 : 2, dash: c.in === 1 ? 0 : 9, y: 0.82 }) }
 /** What comes down where she would lie: where, when, for how much. Pale where she will not lie. */
 function falls(t, v, future) {

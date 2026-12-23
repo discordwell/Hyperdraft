@@ -39,7 +39,7 @@ export function plan(t, f) {
   for (const q of v.foes) { const to = turn.events.filter((e) => e.t === 'shove' && e.id === q.id).at(-1)?.at; if (to && !same(to, q.at)) arrow(at(q.at), at(to), 3, HERS, 0.8, { dash: 9 }) }
 
   // what they shoot, at whom, and what stands in the way
-  const lands = new Map(), add = (c, e) => { const k = String(c); if (!lands.has(k)) lands.set(k, { c, all: [] }); lands.get(k).all.push(e) }
+  const lands = new Map(), add = (at, e) => { const c = e.bay >= 0 ? v.me.bays?.[e.bay]?.at ?? at : at, k = String(c); if (!lands.has(k)) lands.set(k, { c, all: [] }); lands.get(k).all.push(e) }
   for (const s of turn.shots) {
     if (s.guns) { for (const l of s.lines) if (l.cells.length) { const [a, b] = [at(l.from), at(l.cells.at(-1))]; low.line([a, b], 5, s.by === 'him' ? HARM : GOLD, 0.8, { y: 0.9 }) } for (const h of s.hits) if (h.cell && h.n) t.tag(at(h.cell), 6, h.n, 'work gun'); continue }
     if (s.mine) continue // the line of a ship of hers is there already
@@ -51,7 +51,7 @@ export function plan(t, f) {
     for (const h of hits) if (h.to === 'me') add(h.cell ?? end, h)
   }
   for (const h of turn.bumps) if (h.to === 'me' && h.cell) add(h.cell, h)
-  for (const { c, all } of lands.values()) { const n = all.reduce((k, h) => k + (h.dmg || h.stopped || 0), 0); if (n) t.tag(at(c), sc.UP, `−${n}`, `hit${all.some((h) => h.dmg) ? '' : ' held'}`) }
+  for (const { c, all } of lands.values()) { const sum = (is) => all.reduce((k, h) => k + (h[is] || 0), 0), n = sum('dmg'), held = sum('stopped'); if (n || held) t.tag(at(c), sc.UP, `−${n || held}`, `hit${n ? '' : ' held'}`) } // one number for a bay: what the hull loses there, or what the card in it takes
 
   // hers: what hits it, whether it is gone, the fuel that is left
   for (const q of ships) if (q.cell) {
