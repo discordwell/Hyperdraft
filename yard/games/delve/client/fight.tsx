@@ -48,6 +48,7 @@ import { Gifts } from "./keeps.tsx";
 import type { LeftChip } from "./left.tsx";
 import { LIT_RISE, LeftChips, LitRing, handChips, leftShown, litDelay, orderIn, saidLeft, signChips } from "./left.tsx";
 import { Peekable, nextFace } from "./peek.tsx";
+import { OreFlies } from "./ore-flies.tsx";
 import { moving } from "./plate-moves.tsx";
 import { wholeSentence } from "./turn.tsx";
 import { MORE_COMES, MORE_CSS } from "./found.tsx";
@@ -1572,6 +1573,7 @@ export function Fight(props: Props) {
         </div>
       )}
       <Gifts l={l} />
+      <OreFlies l={l} />
       <LiftedFromHand />
       <DragLayer faceOf={heldFace} sizeAt={heldSize} />
     </div>

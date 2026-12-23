@@ -42,6 +42,7 @@ import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
 import { HERO, HERO_OUT, ZONE, foeFigure, turnIn } from "./shape.tsx";
 import { handedBeats } from "./stall-times.ts";
 import { VILLAIN, courseOf } from "./table.tsx";
+import { oreBeats } from "./ore-flies.tsx";
 import { gainBeats, leftBeats } from "./taken.tsx";
 import { walkBeats } from "./walk.tsx";
 
@@ -137,6 +138,13 @@ const isBesideFire = (e: DelveEvent): boolean => isFire(e) && e.e === "mech" && 
 
 /** Every event of an entry, depth first. */
 const flat = (x: DelveEvent | Block<DelveEvent>): DelveEvent[] => (isBlock(x) ? x.children.flatMap(flat) : [x]);
+
+/** A hold of `ms` in which the ore the event gives goes to the run bar (ore-flies.tsx): what is dug from the seam's face, whichever of its blocks a wide card fires on. */
+function oreHeld(ms: number, e: Extract<DelveEvent, { readonly e: "mech" }>, at: At): readonly Beat[] {
+  const course = courseOf(at.before ?? null);
+  if (course?.seam === undefined || ("level" in at && at.level === "off")) return [{ beat: "hold", ms }];
+  return oreBeats(ms, { n: e.n, metal: course.seam.metal, block: e.ev === "dug" || e.ev === "quiet" ? course.len - 1 : (e.about?.block ?? -1) });
+}
 
 /** The entries of the block a cue's event is in, and the event's place among them. */
 function placeOf(cue: EventCue): { readonly list: Log<DelveEvent>; readonly i: number } {
@@ -654,7 +662,7 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
       const dig = before(cue)[0];
       // Her act is a dig already where her card is known (plays.ts): the pose is for a stage that plays none.
       const acted = dig?.e === "mech" && playOf(dig, placeOf(cue).list, at) !== null && !("level" in at && at.level === "off");
-      return [...(dig !== undefined && isFire(dig) && !acted ? [{ beat: "pose", who: HERO, pose: "contact" } as const] : []), { beat: "hold", ms: HOLD.dig }, ...heardBeats(e, at)];
+      return [...(dig !== undefined && isFire(dig) && !acted ? [{ beat: "pose", who: HERO, pose: "contact" } as const] : []), ...oreHeld(HOLD.dig, e, at), ...heardBeats(e, at)];
     }
     case "walled": {
       // Of several blows that come from both sides (2026-12-23) the wall's part is told with each, and held for on the last: a
@@ -677,10 +685,10 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
     }
     case "loosed":
       // Struck Lode's ore shaken loose: its block stays lit for it (the page's `view.fired` is still Struck Lode's).
-      return [{ beat: "hold", ms: HOLD.loosed }];
+      return oreHeld(HOLD.loosed, e, at);
     case "packed":
       if (e.about?.foe !== undefined) return [{ beat: "own", move: SPILLS, who: foeFigure(e.about.foe as unknown as number), n: e.n, ms: HOLD.spills }];
-      return [{ beat: "hold", ms: HOLD.packed }];
+      return oreHeld(HOLD.packed, e, at);
     case "passedOn": {
       const to = e.about?.foe as number | undefined;
       const { list, i } = placeOf(cue);
