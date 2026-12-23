@@ -174,6 +174,8 @@ ${skin.fonts.faces.card === undefined ? "" : `.card-text { font-family: ${skin.f
 button:disabled { cursor: default; background: var(--btn); color: var(--on-btn); border-style: dashed; opacity: 1; }
 button:disabled:not(:has([data-card])) { opacity: 0.45; }
 [inert] button:not(:has([data-card])) { opacity: 0.45; cursor: default; }
+/* Where the run CONTINUE goes back to stands, under its word (app/GoesOn.tsx): half as large as that, where that is large. */
+:where([data-region="goes-on"]) { display: block; font: 600 max(var(--fs-md), 0.5em)/1.25 var(--font-body); letter-spacing: normal; text-transform: none; }
 button[data-selected="true"] { background: var(--paper); color: var(--on-paper); outline: 3px solid var(--focus); }
 button[data-danger="true"] { background: var(--hot); color: var(--on-hot); border-width: var(--stroke-heavy); }
 [data-preview="true"] { outline: var(--stroke-hair) dotted currentColor; }

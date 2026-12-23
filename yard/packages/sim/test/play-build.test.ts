@@ -185,6 +185,33 @@ describe.skipIf(!COMMITTED)("play-build", () => {
     expect(play("no.jsonl", "--player", "--bot greedy", "--again", join(dir, "quiet.jsonl")).said).toContain("holds no run with its actions");
   }, 60_000);
 
+  it("begins a run's fight anew: as it came to be it is the run's own, and a thing given is there or, where the run had it, is not", () => {
+    const player = ["--player", "--bot greedy"];
+    expect(play("whole.jsonl", ...player, "--runs", "6", "--acts").code).toBe(0);
+    const runs = rowsOf("whole.jsonl");
+    const relics = Object.keys(stubMap.content.relics);
+    const things = [...relics.map((r) => ({ id: r, relics: [r] })), { id: "a card", cards: [`${stubMap.content.starterDeck[0]}+`] }, { id: "never", relics: [relics[0]], acts: [9] }];
+    writeFileSync(join(dir, "given.json"), JSON.stringify(things));
+    const given = ["--again", join(dir, "whole.jsonl"), "--given", join(dir, "given.json"), "--tiers", "normal,elite", "--each", "3"];
+    expect(play("given.jsonl", ...player, "--acts", ...given).code).toBe(0);
+    const rows = rowsOf("given.jsonl");
+    const came = rows.filter((r) => !r.start!.includes(" | "));
+    expect(came.length).toBeGreaterThan(3);
+    for (const r of came) expect(runs.find((x) => x.seed === r.seed)!.fights).toContainEqual(r.fights[0]);
+    const its = rows.filter((r) => r.start!.includes(" | ")).map((r) => ({ thing: r.start!.split(" | ")[1]!, had: r.had === true, held: r.fights[0]!.held!.relics }));
+    expect(its).toHaveLength(came.length * (relics.length + 1));
+    for (const g of its.filter((x) => x.thing !== "a card")) expect(g.held.includes(g.thing)).toBe(!g.had);
+    const deckOf = (r: KitRow): readonly string[] => r.fights[0]!.held!.deck;
+    for (const r of rows.filter((x) => x.start!.endsWith("| a card"))) expect([...deckOf(r)].sort()).toEqual([...deckOf(came.find((c) => r.start!.startsWith(`${c.start} |`))!), `${stubMap.content.starterDeck[0]}+`].sort());
+    expect(play("none.jsonl", ...player, "--given", join(dir, "given.json")).said).toContain("--given needs --again ROWS");
+    const refused = (rows: string, things: string, ...more: string[]): Played => play("none.jsonl", ...player, "--again", join(dir, rows), "--given", join(dir, things), ...more);
+    expect(refused("whole.jsonl", "given.json", "--tiers", "bos")).toMatchObject({ code: 1, said: expect.stringContaining("--tiers takes normal, elite, boss, with commas between, not bos") });
+    writeFileSync(join(dir, "nothing.json"), "[]");
+    expect(refused("whole.jsonl", "nothing.json")).toMatchObject({ code: 1, said: expect.stringContaining("names no thing to give") });
+    writeFileSync(join(dir, "two.jsonl"), readFileSync(join(dir, "whole.jsonl"), "utf8").repeat(2));
+    expect(refused("two.jsonl", "given.json")).toMatchObject({ code: 1, said: expect.stringContaining("more than one run of a seed") });
+  }, 60_000);
+
   it("plays a fight set up by hand, by the player and by the line that goes with it", () => {
     const deck = Object.keys(stubMap.content.cards).filter((c) => stubMap.content.cards[c as CardId]!.rarity === "starter");
     const at = { id: "one", case: Object.keys(stubMap.content.cases)[0], deck: [...deck, ...deck, ...deck], hand: [deck[0], deck[1]], turns: 1, foes: [500], mech: { gathered: { n: 3 } } };
