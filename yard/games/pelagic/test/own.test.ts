@@ -413,6 +413,14 @@ describe("the Hairy Crab", () => {
     w.end([["sperm-whale", "s"], ["krill", "s"]]);
     expect(w.dealt).toBe(power - n);
   });
+
+  // Regression (the page of Act 3's hunts, 2026-12-23): a strike the Wavers took all of was told by nothing, so that nobody saw it go.
+  it("a strike the Wavers take all of is told, as one of 0", () => {
+    const w = new Water({ hunt: "a3-wavers", floor: ["krill"] });
+    for (const e of w.es.enc.enemies.slice(1)) foeMark(w.s, e.uid).dazzled = 2;
+    const heard = saidAs(w, () => w.end([["krill", "s"]]));
+    expect([w.dealt, heard.filter((x) => x.startsWith("Krill strikes the hunter"))]).toMatchObject([0, { length: 1 }]);
+  });
 });
 
 describe("the Giant Isopod", () => {
@@ -451,7 +459,8 @@ describe("the Frozen Squid", () => {
     expect(endAhead(w.es, `${whale}:g>h2,${krill}:g>h`)!.stuns).toEqual([whale]);
     const heard = saidAs(w, () => w.end([["sperm-whale", "g>h2"], ["krill", "g>h"]]));
     expect(heard.filter((x) => x.includes("hooks hold"))).toHaveLength(1);
-    expect(fallView(w.es, w.s).followers.map((f) => [f.id === whale, f.tapped])).toEqual([[true, true], [false, false]]);
+    expect(fallView(w.es, w.s).followers.map((f) => [f.id === whale, f.tapped, f.kept])).toEqual([[true, true, true], [false, false, false]]);
+    expect(fallView(w.end().es, w.s).followers.map((f) => f.kept)).toEqual([false, false]);
   });
 });
 
