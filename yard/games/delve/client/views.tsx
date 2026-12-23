@@ -54,7 +54,8 @@ import { KIT_FLAGS } from "../content/kit.ts";
 import { DIG_ON_KEY, DigOnButton, MapOpens, RoomOpens, useOpenRoom } from "./digon.tsx";
 import { Rest, atBunk, nightKeys, nightsAt } from "./bunk.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
-import { ActMap, HarderTag, OreTag, RunSection, Tag, layerOf, placeOfAct, stopsOpen } from "./grid.tsx";
+import { ActMap, HarderTag, OreTag, Tag, layerOf, placeOfAct, stopsOpen } from "./grid.tsx";
+import { HillPicture, deskPlaces } from "./hillmap.tsx";
 import { useOfferedNext } from "./offered.tsx";
 import { OfferedPair, deskPair } from "./pair.tsx";
 import { changes } from "./found.tsx";
@@ -790,7 +791,7 @@ export function runForge(room: Size): { readonly cols: number; readonly clear: n
 
 /** The padding of the slabs the run page's words and forge stand on over the section. */
 export const RUN_SLAB = 10;
-/** The height the place's name and its dark's line keep over the map. */
+/** The height the place's name and its dark's line keep over the act's ground. */
 const RUN_HEAD = 74;
 /**
  * The slabs are the section's own shut stone, a block of the place and no grey panel over it (T7 r9 integrator,
@@ -798,17 +799,16 @@ const RUN_HEAD = 74;
  */
 export const ON_SLAB: CSSProperties = { background: RUN.shut[1], color: "var(--paper)", border: "var(--stroke) solid var(--ink)", borderRadius: 0, padding: RUN_SLAB };
 
-/** Where the act's map stands on the run page: under the place's name, left of the forge, inside the page's padding. */
+/** Where the act's rooms lie on the run page: under the place's name, left of the forge, inside the page's padding. */
 export function mapBox(room: Size): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } {
   const f = runForge(room);
   return { x: PAD, y: RUN_HEAD, w: Math.max(1, room.w - f.clear - PAD), h: Math.max(1, room.h - RUN_HEAD - PAD) };
 }
 
 /**
- * The run layer: the act's place by name and what the digging is for, the act's map (grid.tsx `ActMap`: the shell's
- * RunMap, the stops open now its controls, each fight ahead marked with what it pays) over the voxel run's section, and the
- * forge on a slab at its right. The words and the forge stand on slabs, since the section's sky and rock are light and
- * busy (T7 r9 integrator, 2026-12-11).
+ * The run layer: the act's rock cut open over the whole page (hillmap.tsx), on it the act's place by name and what the
+ * digging is for, the act's map (grid.tsx `ActMap`: the stops open now its controls, each fight ahead marked with what it
+ * pays), and the forge on a slab at its right.
  */
 function Run(props: Props) {
   const o = pageObs(props.model);
@@ -819,12 +819,12 @@ function Run(props: Props) {
   const room = { w, h: h - BAR };
   const f = runForge(room);
   const grid = forgeGrid(o, tiles, props.model.raised, f.cols, f.maxH);
-  const box = mapBox(room);
+  const box = mapBox(room), { map } = layer, places = map === undefined ? null : deskPlaces(map, box);
   return (
     <Page {...props} region="run" body={{ padding: 0 }}>
-      <RunSection act={act} room={room} clear={f.clear} />
+      {map !== undefined && places !== null && <HillPicture map={map} open={stops} act={act} dug={o.dug ?? []} heads={o.heads} places={places} room={room} form="desk" />}
       <RunHead o={o.inner} x={box.x + box.w / 2} />
-      {layer.map !== undefined && <ActMap map={layer.map} open={stops} w={box.w} h={box.h} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} ledge={RUN.shut[1]} style={{ position: "absolute", left: box.x, top: box.y }} />}
+      {map !== undefined && places !== null && <ActMap map={map} open={stops} places={places} w={room.w} h={room.h} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} />}
       <div style={{ position: "absolute", right: PAD, top: grid.grew, bottom: 0, display: "flex", alignItems: "center" }}>
         <div style={ON_SLAB}>
           <Forge grid={grid} o={o} short={forgeShort(o)} />
