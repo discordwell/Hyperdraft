@@ -272,7 +272,7 @@ const WAVES2: Readonly<Record<string, NonEmpty<FoeKey>>> = {
  * moves in, so a deck that fells them as they come pays nothing, and one that is a few points short pays all of it. The
  * Block she lands with meets it, and the sign of who is next in says it from the fight's first turn (as in Act 3, act3.ts).
  */
-const SWINGS_IN: ReadonlySet<string> = new Set(["a2-gravy", "a2-larder", "a2-bowl"]);
+const SWINGS_IN: ReadonlySet<string> = new Set(["a2-gravy", "a2-larder", "a2-bowl", "a2-trench"]);
 const swingsIn = (foes: NonEmpty<FoeKey>, level: number): readonly Op[] =>
   [...new Set(foes)].flatMap((k): Op[] => {
     const first = FOES2.find((f) => f.key === k)?.cycle.flatMap((m) => m.does.flatMap((d) => ("hit" in d ? [d.hit] : [])))[0];
@@ -296,6 +296,7 @@ const ORDERS2: Orders = {
   "a2-larder": [[], does("brute", "Grab", "Bib Up", "Take a Bite", "Bib Up")],
   // His bite isn't the turn the other one hits hardest on.
   "a2-gravy": [BIB_FIRST],
+  "a2-trench": [BIB_FIRST],
 };
 
 /** Act 2, as the story's act card names it. Its midpoint is the field kitchen, the plain fight nearest the act's middle row. */

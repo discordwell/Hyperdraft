@@ -470,7 +470,8 @@ in the drain says nothing about them:
   loose costs anywhere.
 - **Why:** a trench goes somewhere, they are on foot and she isn't. Two rides is as far as it is to the end.
 - **Pays:** a second card of three.
-- **There:** a Greedygut (144) and a Front Trooper (72), then two Front Troopers, as now.
+- **There:** a Greedygut (144) and a Front Trooper (72), then two Front Troopers, who hit her for 11 each as they step in.
+  The Greedygut ties his bib on before he bites, so his 21 isn't the turn after his 13.
 - **The turn:** *a deck that rides* has 182 with 22 Block now, or rides behind a Duck for 2. *A grind deck* has 82, and
   21 gets at it on the way. The two at the far end of the fight are 144 more to land through, so it is two hard turns or
   three easy ones. A flip deck has the best line of the act up and has to leave it in the trench.
@@ -478,6 +479,9 @@ in the drain says nothing about them:
 - **Played:** 12 health for it, 4 without. **Tried:** 9.5 today and 9.1 with it; a player who only counts health took it
   in two fights of ten.
 - **Rows:** 7 without, 5 with; 3.1 turns and then 2.5. Away in three fights of twelve, on turn 2.
+- **What a meeting costs** (as Gravy's, 69 boards; none, under 5, 5 to 14, 15 to 35, over 35, dead): 39, 14, 13, 3, 0, 0
+  before; 21, 9, 24, 15, 0, 0 with the bib and the blow as they step in, 8.3 health on average for 3.3, and the dearest 33.
+  Two rides are a way past both: nobody else comes.
 
 ### 4. The Licensed (`a2-seal`, ledges)
 > **Land on a Privateer and leave him standing: you take his licence.**
@@ -578,8 +582,8 @@ in the drain says nothing about them:
 
 ### 9. Gravy (`a2-gravy`, rail)
 > **Every eighth card you play: 80 to each of them, 12 to you.**
-- **On the stage:** she rides the roasting spit over a fire, by a pot with a ladle in it as big as a rowing boat. The
-  `lid` lifts a little with each card, the count chalked under it, and at the eighth it goes off like a hat.
+- **On the stage:** she rides the last rail of a line, by the engine that brings the gravy up it. The `lid` on its dome
+  lifts a little with each card, the count chalked on the tank, and at the eighth it goes off like a hat.
 - **The rule:** all fight, counted over the turns: the eighth card she plays does 80 to each of them (50 on Regular),
   then and there, and 12 to her. Block meets it, and it costs no Grip. Then it counts again.
 - **Why:** it is on the fire, and she shakes it with every trick.
@@ -643,12 +647,12 @@ in the drain says nothing about them:
 
 ### 12. The Field Kitchen (`a2-pots`, bowl)
 > **Land on the pots: half on each of them, and nobody else comes.**
-- **On the stage:** she rides the lid of the nearest of three `pots`, each as big as a house. One goes over into the
-  next, and that into the next. There is a brown wave, and the last one rolls away down the trench by itself.
+- **On the stage:** she rides the rim of a sink with an army's washing-up beside it, the dirty `pots` stood as high as a
+  house. They lean, and go over along the row, and there is one for everybody.
 - **The rule:** once, until the first of them falls: the pots stand in the row and can be landed on. The landing is
   halved, and every one of them gets that half. The second Greedygut never comes. Not while the first has hold of her:
   he is all she can land on.
-- **Why:** the one who is still to come is coming for his dinner, and it's in the pots.
+- **Why:** the one who is still to come is coming for his dinner, and now there is nothing left to eat it out of.
 - **Pays:** a room fewer, and the tip: the act's next hard fight has one more part to pick from.
 - **There:** a Greedygut (144) and two Crawlers (36), then a Greedygut, unless.
 - **The turn:** *a spin deck* has 238, which clears the room, or 119 on everybody: the Crawlers are gone, he has 25
