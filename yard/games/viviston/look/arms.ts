@@ -1,6 +1,6 @@
 // Her arms, as cranes with human hands: one painted arm drawn along a line that bends at the elbow, and a painted hand at the end of it. At rest they lie folded along her back.
 import type { Arms, Cuff, Reach, Spot } from '../client/fight/arms-types.ts';
-import { skin } from '../painted/page.ts';
+import { skin } from '../painted/skin.ts';
 import { clamp, herBack, picture } from './art.ts';
 import { gripIn, gripOf, type Held, HOLDS } from './grips.ts';
 import { type Here, limbsOn, type Shade, wayOf } from './limb.ts';

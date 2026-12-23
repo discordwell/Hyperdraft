@@ -28,6 +28,14 @@ export function useThere(all: readonly string[]): (some: readonly string[]) => b
   useEffect(() => { let on = true; for (const src of new Set(all)) if (!here.has(src)) void sentFor(src).then(() => { if (on) again((n) => n + 1); }); return () => { on = false; }; }, [key]);
   return (some) => some.every((src) => here.has(src));
 }
+/** So long the words of a page wait for its hands, and no longer, in ms (asked for so, 2026-12-23). */
+const TOGETHER = 500;
+/** Whether hands and words can come: all of these pictures are there, or the words have waited long enough. Once they have come they stay. */
+export function useTogether(all: readonly string[]): boolean {
+  const there = useThere(all)(all), [come, comes] = useState(there);
+  useEffect(() => { if (come) return; if (there) return comes(true); const late = setTimeout(() => comes(true), TOGETHER); return () => clearTimeout(late); }, [there, come]);
+  return come || there;
+}
 /** The pictures of a hand of hers with what is in it. */
 export const picturesOf = ({ whole, src }: { readonly whole: InHand['whole']; readonly src?: string | null }): readonly string[] => (whole !== null ? [whole.src] : [holds(false), holds(true), ...(src == null ? [] : [src])]);
 

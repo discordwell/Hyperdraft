@@ -5,7 +5,7 @@ import { gold } from '../client/fight/gold.ts';
 import { boxPaint, paintNumber } from '../client/racks.ts';
 import { MAYBE } from '../client/her.ts';
 import { BAYS, machinesOf, SEATS } from '../rules/reckon.ts';
-import { skin } from '../painted/page.ts';
+import { skin } from '../painted/skin.ts';
 import { dims, drifts } from '../ship/dead.ts';
 import { clamp, has, hash, herBack, layer, picture, url } from './art.ts';
 import { besideOf, type Bays, frontOf, type Room, seatAt, standOf, standsIn, uprightAt } from './bays.ts';
