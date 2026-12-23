@@ -1696,7 +1696,7 @@ export function standIns(): readonly StandIn[] {
   ];
 }
 
-const drawnBackdrop = (key: string): Drawn => key === CONTAINMENT ? drawnRoom : hall(key.replace(/\W/g, "-"));
+const drawnBackdrop = (key: string): Drawn => key === CONTAINMENT || key === ART.title ? drawnRoom : hall(key.replace(/\W/g, "-"));
 
 /** What a card's picture stands on until it is drawn (skin/stills.ts), a scare's hot and any other's cool, as its own ground will be. */
 const pictureGround = (card: string): Drawn => ({ w, h }) => {
@@ -1709,8 +1709,6 @@ export const art: ArtTable = {
   figure: figureUrl,
   hero: HERO_ART,
   standIn: (key) => {
-    // The title's picture of him, by its file's name, is his drawing until it is here.
-    if (key.startsWith(`char/${HERO_ART}/`)) return silhouette("hero");
     if (key === "hero" || key.startsWith("enemy/") || fallenRoleOf(key) !== null) return silhouette(key);
     if (key.startsWith("bg/")) return drawnBackdrop(key);
     const act = /^map\/act(\d+)$/.exec(key);
