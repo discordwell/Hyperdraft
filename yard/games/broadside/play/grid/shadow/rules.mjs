@@ -96,7 +96,7 @@ const SHUT = { taken: 'That bay is taken: it stays shut for the rest of the figh
 const many = (id) => /[^s]s$/.test(NAMES[id]) /* Fighters lie and work, a Corvette lies and works */, lieth = (id) => (many(id) ? `${NAMES[id]} lie` : `A ${NAMES[id]} lies`)
 const full = (s, b) => { const c = s.bays[b]; return !c ? null : `${lieth(c.card)} in that bay` }
 /** Why Fire cannot be ordered, in a few words, or null. */
-const silent = (s) => (s.fire || canFire(s) ? null : s.aim ? 'fire is held' : !s.bays.some((c) => c?.what === 'gun') ? 'no gun is loaded' : s.orders ? 'Close Guns fire by themselves' : 'no orders left')
+const silent = (s) => (s.fire || canFire(s) ? null : s.aim ? 'fire is held' : !s.bays.some((c) => c?.what === 'gun') ? 'no gun loaded' : s.orders ? 'Close Guns fire by themselves' : 'no orders left')
 /** Why an order that stands there cannot be given now, in a few words. (The lead, 2026-12-23: "if two orders do not go together, both ways are closed, with the reason".) */
 export function closed(s, key) {
   const [what, by] = key.split(':'), none = s.orders ? null : 'No orders left', swings = s.helm ? 'A swing is ordered' : null

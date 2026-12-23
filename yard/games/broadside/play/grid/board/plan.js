@@ -54,8 +54,7 @@ export function plan(t, f, idle = new Map()) {
 
   // what they shoot, at whom, and what stands in the way
   for (const s of turn.shots) {
-    if (s.guns) { for (const l of s.lines) if (l.cells.length) { const [a, b] = [at(l.from), at(l.cells.at(-1))]; low.line([a, b], 5, s.by === 'him' ? HARM : GOLD, 0.8, { y: 0.9 }) } continue }
-    if (s.mine) continue // the line of a ship of hers is there already
+    if (s.guns || s.mine) continue // a great gun has its own line (guns.js), and that of a ship of hers is there already
     const l = s.lines[0], from = body.get(s.by), hits = s.hits.filter((h) => h.to === 'me' || String(h.to)[0] === 's'), end = l.at ?? l.cells.at(-1); if (!from || !end) continue
     const met = hits[0] ? hits[0].to : turn.gone.find((g) => ships.some((q) => q.id === g.id) && same(body.get(g.id).at, end))?.id, on = met === 'me' ? high : low, k = met ? 0.95 : 0.35
     const a = at(from.at), b = at(end); arrow(short(a, b, 16)[0], b, met ? 5 : 2.5, HARM, k, { y: 1.2, dash: met ? 0 : 9 })
