@@ -1,0 +1,65 @@
+[
+ {
+  "out": "../in/look/wound-small.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An open wound in the smooth plum and rose skin of the great living ship of the second reference, seen straight on, to be laid on any part of her flank: the skin round it is painted only as a soft rim that fades out evenly to full transparency on every side, no hard edge anywhere. Clean and calm like all the rest: no raw meat, no gore, nothing hanging, no thread. A short lying slit, about three times as long as it is high, its lips a little swollen and paler than her skin, dark plum inside.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/whale.png"
+  ]
+ },
+ {
+  "out": "../in/look/wound-large.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An open wound in the smooth plum and rose skin of the great living ship of the second reference, seen straight on, to be laid on any part of her flank: the skin round it is painted only as a soft rim that fades out evenly to full transparency on every side, no hard edge anywhere. Clean and calm like all the rest: no raw meat, no gore, nothing hanging, no thread. The same kind of wound torn wide, about twice as long as high, its lips uneven, paler than her skin, inside dark plum going down into black, and three round dark red drops of blood of different sizes floating free in front of it, as they do where nothing has weight.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/whale.png",
+   "../in/look/wound-small.png"
+  ]
+ },
+ {
+  "out": "../in/look/box-crushed.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. The red freight container of the second reference, seen exactly from its long side as it is there, as large as the picture allows. It has been squeezed by a giant hand: pressed in deep at the middle of its upper and its lower edge, the ribs of the steel folded there, the paint chipped to grey metal at the folds, its corners still square, still in one piece and shut.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/containers.png"
+  ]
+ },
+ {
+  "out": "../in/look/box-burst.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. The red freight container of the second reference, seen exactly from its long side as it is there, as large as the picture allows. It has been crushed until it burst in two at the middle: the two halves a little apart and turned away from each other, torn ribbed steel bent outwards at the break, dark inside, and seven plain pale crates of different sizes floating out between them, none touching another.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/containers.png",
+   "../in/look/box-crushed.png"
+  ]
+ },
+ {
+  "out": "../in/look/hand-fist.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the human hand of the second reference, the same side, the same size, the same place in the picture, the same skin, four fingers and one thumb, the forearm coming from the top, with one change: it squeezes with all its strength. The knuckles stand high, the tendons on the back of the hand are drawn tight, the four fingers are bent further in, the thumb is pressed towards them from the other side. Between the fingers and the thumb stays one narrow gap where the thing it holds passes through, and that gap is really transparent.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/hand-grip.png"
+  ]
+ },
+ {
+  "out": "../in/look/splinters.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Eight single pieces of the broken ship of the third reference, in two rows of four with wide clear space between them, none touching another, all about the same size: four bent torn plates, one olive, one slate, one bone white, one bare grey; two long plain steel teeth of its bow; one dark engine nozzle; one long narrow curled strip of torn metal.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/corvette-1.png",
+   "../in/look/corvette-1-broken.png"
+  ]
+ }
+]

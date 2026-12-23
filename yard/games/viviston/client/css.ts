@@ -171,7 +171,7 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf-further { position: absolute !important; z-index: 30; bottom: 12px; pointer-events: none; font-size: max(var(--least), 15px); animation: hf-in .16s; } .hf-further .hf-words { left: 62px; right: 22px; top: 9px; bottom: 7px; justify-content: center; } .hf-further .hf-words > b { font-size: 17px; } .hf-further .hf-words > b > small { font: 400 max(var(--least), 14px) var(--font-body); color: var(--game-faded); } .hf-further .hf-grip-of { left: 18px; top: 26px; }
 .hf:has(.hf-further) .hf-says { visibility: hidden; }
 .hf-swap { display: inline-flex; align-items: center; gap: 10px; pointer-events: auto; } .hf-swap[data-overboard="true"] { color: #ffd2c8; } .hf-swap[data-overboard="true"] .hf-box { animation: hf-tip 1.6s ease-in-out infinite; } @keyframes hf-tip { 0%, 55%, 100% { transform: none; } 78% { transform: translate(3px, 5px) rotate(13deg); } }
-.hf-lines { display: flex; flex-direction: column; gap: .3em; } .hf-lines > [data-asks] { color: var(--bad); }
+.hf-deed-pic ~ .hf-words > b { font-size: 1.14em; } .hf-deed-pic ~ .hf-words { gap: .14em; } .hf-deed-pic ~ .hf-words .hf-lines { gap: .14em; } .hf-lines { display: flex; flex-direction: column; gap: .3em; } .hf-lines > [data-asks] { color: var(--bad); }
 /* Somebody's face, small. */
 .hf-photo { position: relative; display: block; flex: none; overflow: hidden; border-radius: 50%; background-color: #a5ae98; } .hf-photo-back { display: grid; place-items: center; text-align: center; background: linear-gradient(168deg, #e4dac6, #d3c6ae); } .hf-photo-back b { max-width: 80%; font: italic 400 1em/1.15 var(--font-display); color: #55534f; }
 /* Two halves of one ship, out of line with each other. */
@@ -288,4 +288,5 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf[data-form="phone"][data-page="seam"] .hf-story { top: 9%; bottom: auto; width: 36%; } .hf[data-form="phone"][data-page="seam"]:has(.hf-story) .hf-foot { right: 0; }
 .hf[data-form="phone"] .hf-kin { font-size: 11px; }  .hf[data-form="phone"] .hf-mends { font-size: 14px; margin-top: 6px; }
 @media (prefers-reduced-motion: reduce) { .hf *, .hf, .hf-place, .hf-place * { animation: none !important; transition: none !important; } }
+body[data-still] .hf-sky, body[data-still] .hf-fog { animation: none; }
 `;

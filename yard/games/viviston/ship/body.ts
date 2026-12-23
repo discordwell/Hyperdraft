@@ -169,13 +169,12 @@ export function growBody(S: Sculpt, B: Body, crates: Crate[], racks: readonly Ra
   }
 
   // ---- the head: a long shut mouth that will not always be shut
-  const open = B.gape, hinge = nose - lerp(3.1, 4.4, hd);
+  const open = B.gape, hinge = hingeOf(B);
   if (B.skull) jaws(S, B, open, nose, hinge);
   if (hd > 0.5) crown(S, B, smooth(0.42, 1, hd), hinge);
   if (hd > 0.25) lamps(S, B, smooth(0.2, 1, hd), end);
   for (const s of both) {
-    const P: V3[] = [], lip = lerp(1.74, 1.5, hd);
-    for (let i = 0; i <= 7; i++) { const t = i / 7; P.push(B.at(nose - 0.05 - t * (nose - hinge), (lip - lerp(0.1, -0.12, hd) * Math.sin(t * 2.6) + 0.36 * t ** 3) * s, 1.0)); }
+    const P = lipOf(B, s);
     if (open < 0.5) S.tube(P, [0.03, 0.03, 0.032, 0.034, 0.034, 0.032, 0.026, 0.01], { is: 'wet', layer: LAYER.CUT, k: 0.09, fine: 4 });
     S.tube(P.map((p) => add(p, [0, 0.12, 0])), [0.05, 0.075, 0.09, 0.095, 0.09, 0.08, 0.06, 0.025], { k: 0.2, fine: 3 }); // the lip above it
     // gill holes
@@ -281,6 +280,12 @@ function fluke(S: Sculpt, B: Body, end: number, g: number): void {
   }
 }
 
+const hingeOf = (B: Body): number => B.bow() - lerp(3.1, 4.4, B.head);
+/** Where her lips meet on one side of her, from the front of her mouth back to its corner. */
+export function lipOf(B: Body, s: 1 | -1): V3[] {
+  const hd = B.head, nose = B.bow(), hinge = hingeOf(B), lip = lerp(1.74, 1.5, hd);
+  return Array.from({ length: 8 }, (_, i) => { const t = i / 7; return B.at(nose - 0.05 - t * (nose - hinge), (lip - lerp(0.1, -0.12, hd) * Math.sin(t * 2.6) + 0.36 * t ** 3) * s, 1.0); });
+}
 /** The mouth she ends with: a beak of bone over a cage of gill bars. */
 function jaws(S: Sculpt, B: Body, open: number, nose: number, hinge: number): void {
   const mid = (x: number) => B.mid(x), late = smooth(0.55, 1, B.head), drop = 0.95 * open + 0.75 * late;

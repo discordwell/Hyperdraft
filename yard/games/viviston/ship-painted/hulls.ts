@@ -34,6 +34,9 @@ type Manner = { readonly strains: readonly [number, number]; readonly cools: num
 const MANNER: Readonly<Record<People, Manner>> = {
   melk: { strains: [0.07, 7.3], cools: 1.1, fire: [1, 0.24, 0.035] }, bitaxi: { strains: [0.05, 11], cools: 2.2, fire: [0.16, 0.62, 0.32] }, court: { strains: [0.012, 3.1], cools: 0.8, fire: [0.80, 0.68, 0.36] },
 };
+/** How long a picture is in radii of its ship, for one of the usual size; and that of a kind. */
+const RADII = 2.85;
+export const long = (kind: string): number => { const name = pictureOf(kind); return RADII * ((name === null ? undefined : sizeOf(name)?.size) ?? 1); };
 /** A shutter that is open, with him behind it. */
 const OPEN_ONE = "stationOpen";
 /** The shield goes out first; so many seconds after it the ship comes apart at the earliest. */
@@ -145,7 +148,7 @@ class Yard {
   /** How it lies on the canvas now; null while its picture has not come. */
   private stance(h: Hull, now: number, calm: boolean, { cut, side, m }: As, name = pictureOf(h.kind, h.wreck)) {
     const pic = name === null ? null : this.pics.now(name); if (name === null || pic === null || h.alpha < 0.004) return null; const facts = sizeOf(name), size = h.wreck ? 1 : facts?.size ?? 1, [ax, ay] = h.wreck ? MIDDLE : facts?.hold ?? MIDDLE;
-    const people = peopleOf(h.kind), manner = MANNER[people], seed = hashed(h.kind + (side === 0 ? h.id : cut)), d = drift(hashed(h.id), now, calm || FAST.has(h.kind)), big = Math.max(pic.w, pic.h), k = (h.r * 2.85 * size) / big * (h.wreck ? Math.min(1.42, 0.86 / Math.max(pic.h / big, (0.62 * pic.w) / big)) : 1), squeezed = h.squeezed ?? 0, [longer, thinner] = [1 + 0.06 * squeezed, 1 - 0.3 * squeezed], hw = ((pic.w * k) / 2) * (pic.w >= pic.h ? longer : thinner), hh = ((pic.h * k) / 2) * (pic.w >= pic.h ? thinner : longer), R = Math.max(hw, hh), tear = tearOf(cut), still = calm ? 0 : 1;
+    const people = peopleOf(h.kind), manner = MANNER[people], seed = hashed(h.kind + (side === 0 ? h.id : cut)), d = drift(hashed(h.id), now, calm || FAST.has(h.kind)), big = Math.max(pic.w, pic.h), k = (h.r * RADII * size) / big * (h.wreck ? Math.min(1.42, 0.86 / Math.max(pic.h / big, (0.62 * pic.w) / big)) : 1), squeezed = h.squeezed ?? 0, [longer, thinner] = [1 + 0.06 * squeezed, 1 - 0.3 * squeezed], hw = ((pic.w * k) / 2) * (pic.w >= pic.h ? longer : thinner), hh = ((pic.h * k) / 2) * (pic.w >= pic.h ? thinner : longer), R = Math.max(hw, hh), tear = tearOf(cut), still = calm ? 0 : 1;
     // Aiming, it turns its side to where it will fire; held, it strains against the hands, and once it is caught it lies over and only shivers.
     const aim = h.aims === null ? null : Math.atan2(h.aims.y - h.at.y, h.aims.x - h.at.x), strain = h.gripped * (1 - h.gripped * 0.7) * still, caught = smooth(0.85, 1, h.gripped), [far, fast] = manner.strains;
     const to = aim === null ? 0 : Math.cos(aim) * 0.30; if (m !== null) m.yaw += (to - m.yaw) * (calm ? 1 : 0.06);
@@ -187,6 +190,7 @@ export const createHulls = (canvas: HTMLCanvasElement): Hulls & Kept => {
     struck(id, from, what, by, hard, after) { return yard.struck(id, from, what, by, hard, after); },
     shields() { return yard.shields; },
     there(kind) { return yard.there(kind); },
+    long,
     size(w, h, dpr) { sheet.size(w, h, dpr); yard.w = sheet.w; yard.h = sheet.h; },
     async ready(kinds) { await Promise.all(kinds.map((k) => yard.ready(k))); },
     rest() { yard.forget(); sheet.rest(); },
