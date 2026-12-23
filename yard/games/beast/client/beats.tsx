@@ -33,6 +33,7 @@
 import type { CardDef, CardUid, EnemyDef, GameEvent, HowDone, UnitRef, Zone } from "../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, FigureId, Swing, WayOut, Weight } from "../../../packages/shell/src/game.ts";
 import { readMs } from "../../../packages/shell/src/stage/timing.ts";
+import { COMES_BACK } from "./signs.tsx";
 import { actOneThingId } from "../content/act1/things.ts";
 import { actThreeThingId } from "../content/act3/things.ts";
 import { CORNERED, BAG, COUNTED, thingId } from "../content/keys.ts";
@@ -146,12 +147,30 @@ const starOf = (at: At) => enemiesIn(at.before).find((e) => e.enemy === BOSSES_L
  */
 function roomComes(who: FigureId, def: string, at: At): readonly Beat[] | null {
   if (def === BOSSES_LATER.enemies.portal) return [{ beat: "arrive", who, from: "right", by: roomMove("tearsOpen") }];
+  // Her first line waits until she has opened the laptop.
+  if (def === BOSSES_LATER.enemies.terminal) return [{ beat: "arrive", who, from: "right", by: roomMove("runsIn") }];
   const star = def === BOSSES_LATER.enemies.spider ? starOf(at) : undefined;
   if (star === undefined) return null;
   const from = thingFigure(star.uid as number);
   return [
     ...(at.level === "off" ? [] : [{ beat: "pose", who: from, pose: "yields", ms: ROOM_ACTS.yields.ms, quick: true } as const]),
     { beat: "arrive", who, from: "right", by: roomMove("comesOut", { at: [from] }) },
+  ];
+}
+
+/** On the script's last turn, from one of them to the next, and with none left, him and Ruth alone in the room before the page turns, in ms at Normal. */
+const GOING = { first: 260, next: 360, quiet: 1500 } as const;
+/**
+ * A spider goes out of the world as the script ends (2026-12-23; skin/room-acts.ts `goesOut`): one after another from the
+ * end of the line, each heard a little higher than the one before. Regression: each was there in one picture and gone in the next,
+ * without a sound, and the ending cut in on the last.
+ */
+function fallsApart(uid: number, cue: EventCue, at: At): readonly Beat[] {
+  const going = placeOf(cue).list.flatMap((e) => (e.e === "defeated" && standing(e.enemy as number, at)?.def?.id === BOSSES_LATER.enemies.spider ? [e.enemy as number] : []));
+  const nth = Math.max(0, going.indexOf(uid)), last = nth === going.length - 1;
+  return [
+    { beat: "sound", sound: "spider.gone", rate: 1 + 0.09 * nth },
+    { beat: "defeat", who: thingFigure(uid), how: "flee", weight: "medium", by: roomMove("goesOut", { waits: last ? ROOM_ACTS.goesOut.ms : GOING.next }) },
   ];
 }
 
@@ -590,6 +609,8 @@ const barsOf = (ms: number) => (e: Mech, cue: EventCue, at: At): readonly Beat[]
  * A cell, on its first caged event, so it lands after the door's own moment (his slam, the lock): everything behind the
  * door takes its defeat pose at once and stays (packet 9); the fight's last cell holds a moment before the page cuts.
  */
+/** From the slam that shuts SCP-3125's part in to the door Ruth comes in by, in ms at Normal: all it took is back in his pile (signs.tsx `ComesBack`), and a breath. */
+const BREATH = 2100;
 function cellBeats(caught: readonly number[], at: At, locked: boolean): readonly Beat[] {
   // The fuller the cage, the more of the stage goes with the slam (skin/foe-bodies.ts `slamOf`), and the more of it is
   // heard. A Hundred Days' padlock has its own sound.
@@ -600,6 +621,8 @@ function cellBeats(caught: readonly number[], at: At, locked: boolean): readonly
   // Held at every motion level, the heads it holds its number: at off a hold with no number holds nothing, and the page
   // cut to the reward as the door shut. Regression (G2 r1 p1, the first-timer, 2026-12-17): the Tenant's cell stood 250
   // to 500 ms before the reward page.
+  // SCP-3125's part: its field bursts over the shut door (skin/field.tsx), and for a breath nothing is heard and nobody comes in.
+  if (caught.some((uid) => standing(uid, at)?.def?.id === BOSSES_LATER.enemies.scp3125)) return [...falls, ...heard.map((b) => (b.beat === "sound" ? { ...b, dip: 30, alone: BREATH + ROOM_ACTS.runsIn.ms } : b)), ...([0, 90, 180] as const).map((later): Beat => ({ beat: "sound", sound: "card.discard", after: COMES_BACK.at + COMES_BACK.ms - 90 + later })), hold(BREATH, at)];
   // The Doorman has a key of his own: his cell stands long enough to be believed, then the keys are heard in it.
   const his = at.level !== "off" && caught.some((uid) => standing(uid, at)?.def?.id === BOSSES_LATER.enemies.doorman);
   const keys = his ? [hold(STANDS_SHUT, at), ...KEYS_AT.map((after): Beat => ({ beat: "sound", sound: "keys.jingle", after }))] : [];
@@ -733,7 +756,7 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   },
   entered: (_e, _cue, at) => [hold(HOLD.door, at)],
   script: (e, cue) => scriptBeats(e.n, saidBefore(cue, "script")),
-  derealized: (_e, _cue, at) => [hold(HOLD.door, at)],
+  derealized: (_e, _cue, at) => [hold(GOING.first, at)],
   // The Hard tuning (2026-12-22): the Doorman's door swings back on him, a stamp. Its Fright pops as it lands, as what a
   // cell gives him does. His keys, as one is hung and as one is turned, each a stamp.
   swung: (e, _cue, at) => {
@@ -855,6 +878,9 @@ function boxFlight(e: Of<"cardMoved">, cue: EventCue, at: At): { readonly from: 
   if (back?.kind === "givesBack" && at.before?.turn?.cage.things.find((x) => x.uid === back.foe)?.foe?.ask === "scp_106") return { from: ZONE.wall, to: ZONE_OF[e.to] };
   if ((e.to === "exhausted" && by?.kind === "takes") || back?.kind === "givesBack") return { from: undefined, to: undefined };
   const next = list[i + 1];
+  // One SCP-3125's field takes goes into it (skin/field.tsx); any other thing's field only empties his hand.
+  const taken = next !== undefined && isCage(next, "field") && enemiesIn(at.before).some((x) => x.enemy === BOSSES_LATER.enemies.scp3125);
+  if (taken) return { from: ZONE_OF[e.from], to: ZONE.field };
   const boxed = e.to === "exhausted" && next !== undefined && next.e === "mech" && next.by === CAGE && next.ev === "turn:boxed";
   return { from: e.from === "exhausted" ? ZONE.box : ZONE_OF[e.from], to: boxed ? ZONE.box : ZONE_OF[e.to] };
 }
@@ -992,6 +1018,9 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       const cell = cellOf(cue);
       if (cell !== null) return cell.first ? cellBeats(cell.caught, at, cell.locked) : [];
       if (e.enemy === starOf(at)?.uid) return [{ beat: "sound", sound: "star.shuts" }, { beat: "defeat", who: thingFigure(e.enemy as number), how: "flee", weight: "medium", by: roomMove("closesUp") }];
+      if (e.how === "fled" && standing(e.enemy as number, at)?.def?.id === BOSSES_LATER.enemies.spider) return fallsApart(e.enemy as number, cue, at);
+      // Ruth sits there until the page turns, with every spider gone or in its cell: she and her desk slid off to the right before the ending.
+      if (standing(e.enemy as number, at)?.def?.id === BOSSES_LATER.enemies.terminal) return [hold(GOING.quiet, at)];
       return [{ beat: "defeat", who: thingFigure(e.enemy as number), how: e.how === "fled" ? "flee" : "fall", weight: weightOf(thingFigure(e.enemy as number), at) }];
     }
     case "cardMoved":
