@@ -56,13 +56,24 @@ function crossings(R, die) {
     if (Math.max(...met) <= ALONE.most) return cross
   }
 }
-/** The chart of an act: { act, cross, rows: [[{ kind, trade }]] }. */
-export function chart(seed, act) {
-  const R = ACTS[act], die = dice(seed, R.id)
+/** Whose turn it is where: one of `who` for every stop of this kind, and nobody twice on one way or abreast, all of them about as often. Null where that cannot be. */
+export function apart(chart, kind, who, die) {
+  const at = chart.rows.flatMap((row, r) => row.flatMap((q, l) => (q.kind === kind ? [[r, l]] : [])))
+  /** Can she come from the one to the other? */
+  const leads = ([q, k], [r, l]) => { let now = [k]; for (let i = q; i < r; i++) now = [...new Set(now.flatMap((n) => on(chart, i, n)))]; return now.includes(l) }
+  const near = at.map(([r, l], i) => at.flatMap(([q, k], j) => (j < i && (q === r || leads([q, k], [r, l])) ? [j] : [])))
+  const got = [], often = who.map(() => 0); let steps = 600
+  const go = (i) => i === at.length || (--steps > 0 && die.shuffle(range(who.length)).sort((a, b) => often[a] - often[b]).some((w) => { if (near[i].some((j) => got[j] === w)) return false; got[i] = w; often[w]++; if (go(i + 1)) return true; often[w]--; return false }))
+  return go(0) ? got.map((w) => who[w]) : null
+}
+/** The chart of an act: { act, cross, rows: [[{ kind, trade }]] }. fits: what else it has to be, asked of the first hundred that come out. */
+export function chart(seed, act, fits = () => true) {
+  const R = ACTS[act], die = dice(seed, R.id); let asked = 100
   for (;;) {
     const cross = crossings(R, die)
     for (const _ of range(100)) { // the ways between them hold for a hundred deals of what stands on them
       const kinds = lay(cross, R, die); if (!kinds) continue
+      if (asked-- > 0 && !fits({ act, cross, rows: kinds.map((row) => row.map((kind) => ({ kind }))) })) break
       const whose = trades(kinds, cross, die); return { act, cross, rows: kinds.map((row, r) => row.map((kind, l) => (kind === 'fight' ? { kind, trade: whose[`${r}.${l}`] } : { kind }))) }
     }
   }

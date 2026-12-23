@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dice } from './dice.mjs'
-import { on } from './chart.mjs'
+import { on, ways } from './chart.mjs'
 import { fresh, road } from './road.mjs'
 import { dull } from '../grid/shadow/captain.mjs'
 import { ACTS, CAPTAIN, END, FIGHT, HULL, JAM, QUIET, REFUSED, SIGNALS, START, TURNED, WRECK, YARD } from './table.mjs'
@@ -105,6 +105,12 @@ test('no offer of a short fight shows a card left lying at one of the last two, 
     if (!here?.offer) return; const now = here.offer.map(R.plain), late = lay.slice(-REFUSED).flat(); lay.push(now); if (here.parts) return /* out of a captain's deck */
     for (const c of now) if (late.includes(c)) assert.ok(Object.keys(full.ROAD.cards).every((q) => full.ROAD.from?.[q] > 1 || full.ROAD.cards[q][0] !== full.ROAD.cards[c][0] || late.includes(q) || now.includes(q)), `run ${seed}: ${c} came again after ${late}, and there were others`)
   }) }
+})
+test('no captain waits twice on one way or abreast, in any act, and nobody comes again whom she has met', () => {
+  for (let seed = 1; seed <= 12; seed++) goes(R, R.start(seed), (v) => v.act === 2, dice(seed, 'faces'), (s) => {
+    if (s.at || s.place !== 'stop') return; const rows = s.chart.rows.map((row) => row.map((q) => q.kind === 'captain' && q.id)), met = s.log.map((q) => q.id), alike = (l) => { const ids = l.filter(Boolean); assert.equal(new Set(ids).size, ids.length, `seed ${seed}, act ${s.act + 1}: ${ids}`) }
+    rows.forEach(alike); for (const way of ways(s.chart)) alike(way.map((l, r) => rows[r][l])); assert.ok(!rows.flat().some((q) => q && met.includes(q)), `seed ${seed}, act ${s.act + 1}`)
+  })
 })
 test('a captain who is beaten leaves three cards of his own deck, his rarest among them, and the parts she has not; one who has got away leaves nothing, and she keeps what he cost her', () => {
   const rank = (c) => ['plain', 'seldom', 'old'].indexOf(full.ROAD.cards[R.plain(c)]?.[1] ?? 'plain')
