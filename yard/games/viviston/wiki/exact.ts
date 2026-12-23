@@ -430,7 +430,7 @@ export const EXACT_ARMS: Readonly<Record<string, string>> = {
 };
 
 /** "Fires harder", said of the ships of one row. */
-const HARDER = "By {more:hits} for each that breaks, on Hard, and now and then by one more, as the whole blow is rounded.";
+const HARDER = "By {more:hits} for each that breaks, on Hard, and now and then by one more or one less, as the whole blow is rounded.";
 /** What the line of a ship leaves open, a line each. `{more}`: a number out of its record; `{more:hits}`: the same as it is on Hard. */
 export const EXACT_FOES: Readonly<Record<string, readonly string[]>> = {
   picket: ["If it stands first or third from the left, it first strikes on the second turn. If it stands second, on the third."],

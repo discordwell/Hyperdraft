@@ -121,8 +121,8 @@ export const copy = (s: State): State => ({
 });
 
 /** A foe as it comes. */
-export const newFoe = (id: string, kind: string, k: FoeKind, slot: number): Foe => ({
-  id, kind, hull: k.hull, max: k.hull, pull: k.pull, slot, rib: null, tame: false, acts: NONE, bleeds: 0, still: 0, kept: 0, turns: 0, lost: 0, whole: 0, has: NONE, weak: 0, most: 0, next: null, thin: null, memo: NOTHING,
+export const newFoe = (id: string, kind: string, k: FoeKind, slot: number, hull: number): Foe => ({
+  id, kind, hull, max: hull, pull: k.pull, slot, rib: null, tame: false, acts: NONE, bleeds: 0, still: 0, kept: 0, turns: 0, lost: 0, whole: 0, has: NONE, weak: 0, most: 0, next: null, thin: null, memo: NOTHING,
 });
 
 /** People and places are looked up once for as long as their list stands. */
@@ -748,7 +748,7 @@ export class Fight implements C {
     if (s.foes.length >= RULES.foes) return undefined;
     let slot = 0;
     while (s.foes.some((f) => f.slot === slot)) slot++;
-    const f = newFoe(`f${s.next++}`, kind, k, slot);
+    const f = newFoe(`f${s.next++}`, kind, k, slot, Math.round(k.hull * (s.hulls ?? 1)));
     s.foes.push(f);
     this.ev.push({ t: "enter", id: f.id, kind });
     this.foeCall(f, "enter");
@@ -2304,6 +2304,7 @@ export type Laid = {
   readonly lights: number;
   readonly city: number;
   readonly hits: number;
+  readonly hulls?: number;
   readonly begins: readonly string[];
   readonly carry: State["carry"];
 };
@@ -2313,7 +2314,7 @@ export function lay(o: Laid): State {
     group: o.group, act: o.act, rank: o.rank, dice: Math.imul(o.seed, 2654435761) >>> 0, turn: 1, blood: o.blood, max: o.max, next: 1, arms: [],
     deck: o.deck.map((c, i): Card => ({ id: `a${i}`, uid: c.uid, card: c.id, way: c.way, plus: 0, learned: NONE, ever: NOTHING })), gone: [], foes: [],
     things: Array.from({ length: o.containers }, (_, i): Thing => ({ id: `c${i}`, kind: "crate", n: RULES.crate, of: null, rib: null, home: STACKING[i % STACKING.length] as number, left: null, land: null, stands: false, held: 0, aim: null, bag: NONE, by: null, air: 0, words: null, card: null, plan: NONE, memo: NOTHING })),
-    wounds: Array.from({ length: RULES.ribs }, (): Wound => ({ n: 0, was: 0, by: null })), places: o.places, people: o.people, lights: o.lights, city: o.city, dark: 0, more: 0, moreBy: "", rest: false, hits: o.hits, begins: o.begins, now: quiet(), last: quiet(),
+    wounds: Array.from({ length: RULES.ribs }, (): Wound => ({ n: 0, was: 0, by: null })), places: o.places, people: o.people, lights: o.lights, city: o.city, dark: 0, more: 0, moreBy: "", rest: false, hits: o.hits, ...(o.hulls === undefined ? {} : { hulls: o.hulls }), begins: o.begins, now: quiet(), last: quiet(),
     did: NONE, didLast: NONE, letBy: NONE, later: NONE, lure: null, began: o.blood, used: NONE, earned: NONE, notes: NOTHING, carry: o.carry, over: null,
   };
 }

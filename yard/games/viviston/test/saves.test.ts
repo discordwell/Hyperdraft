@@ -2,21 +2,24 @@
 // was written over it (2026-12-22). The runs in fixtures/ are the test player's, saved by that commit's own code.
 
 import { readFileSync } from "node:fs";
-import { expect, test } from "vitest";
+import { expect, onTestFinished, test } from "vitest";
 import { ENVELOPE_VERSION, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { memoryStore, readSlot, writeSlot } from "../../../packages/shell/src/session/save.ts";
 import { expectOf } from "../../../packages/shell/src/session/session.ts";
 import { type Shape, engine } from "../client/engine.ts";
 import { profiles } from "../client/streak.ts";
+import { KINDS } from "../content/foes.ts";
 import { book, run } from "../content/index.ts";
 import type { RunState } from "../rules/types.ts";
 
 const game = { id: "viviston", ns: namespaceOf("viviston"), engine };
-const old = JSON.parse(readFileSync(new URL("./fixtures/saves-493ad4aca.json", import.meta.url), "utf8")) as { readonly hash: string; readonly saves: Readonly<Record<string, RunState>> };
+type Kept = { readonly hash: string; readonly saves: Readonly<Record<string, RunState>> };
+const kept = (commit: string): Kept => JSON.parse(readFileSync(new URL(`./fixtures/saves-${commit}.json`, import.meta.url), "utf8")) as Kept;
+const old = kept("493ad4aca");
 /** What the page finds when that run lies in the slot. */
-const opened = (state: RunState) => {
+const opened = (state: RunState, hash = old.hash) => {
   const store = memoryStore();
-  writeSlot<Shape>(store, { v: ENVELOPE_VERSION, game: game.ns, schema: engine.schema, contentHash: old.hash, variant: null, state, profile: profiles.fresh, kept: null, rec: null, undo: null } as Parameters<typeof writeSlot<Shape>>[1]);
+  writeSlot<Shape>(store, { v: ENVELOPE_VERSION, game: game.ns, schema: engine.schema, contentHash: hash, variant: null, state, profile: profiles.fresh, kept: null, rec: null, undo: null } as Parameters<typeof writeSlot<Shape>>[1]);
   return readSlot<Shape>(store, expectOf<Shape>(game));
 };
 
@@ -92,6 +95,36 @@ test.each(ANEW)("a run saved with %s aboard goes on, on the chart and in the mid
     }
     expect(ended).toBeGreaterThan(0);
   }
+});
+
+// 2026-12-23: from the second act on every ship may strike harder than it did until then, and have more hull.
+test("a run saved in the second act before ships struck harder there goes on: the fight she stands in keeps its blows, and the next has the new ones", () => {
+  const { hash, saves } = kept("59d0d7c13");
+  expect(hash).not.toBe(engine.contentHash(null));
+  const open = (state: RunState): RunState => { const slot = opened(state, hash); if (slot.kind !== "ok") throw new Error(slot.kind); expect(slot.envelope.state).toEqual(state); return slot.envelope.state; };
+  const press = (s: RunState, key: string): RunState => { const r = run.step(s, key); if (!r.ok) throw new Error(r.why); return r.state; };
+  const fightOf = (s: RunState): any => (s.place.at === "fight" ? s.place.fight : null);
+  const { strikes, hulls } = book.numbers, before = book.numbers.foeHits.hard;
+  Object.assign(book.numbers, { strikes: [1, 1.5, 1.5], hulls: [1, 1.2, 1.2] });
+  onTestFinished(() => void Object.assign(book.numbers, { strikes, hulls }));
+
+  let s = open({ ...saves["2 fight"]!, place: { ...saves["2 fight"]!.place, fight: { ...fightOf(saves["2 fight"]!), blood: 9999 } } } as RunState), turns = 0;
+  for (; turns < 4 && fightOf(s) !== null; turns++) {
+    expect(fightOf(s).hits).toBe(before);
+    expect(fightOf(s).foes.map((f: any) => f.max)).toEqual(fightOf(saves["2 fight"]!).foes.map((f: any) => f.max));
+    expect(fightOf(s).foes.flatMap((f: any) => f.acts.flatMap((x: any) => (x.t === "shot" ? [x.n] : [])))).toEqual([11, 17]);
+    s = press(s, "f:end");
+  }
+  expect(turns).toBe(4);
+
+  let met = open(saves["2 chart"]!);
+  for (let i = 0, dice = 3; i < 200 && fightOf(met) === null; i++) {
+    const { legal } = run.observe(met);
+    dice = (dice * 48271) % 2147483647;
+    met = press(met, legal[dice % legal.length]!.key);
+  }
+  expect([met.act, fightOf(met).hits]).toEqual([2, before * 1.5]);
+  for (const f of fightOf(met).foes) expect(f.max, f.kind).toBe(Math.round(KINDS[f.kind]!.hull * 1.2));
 });
 
 test("one that names what is no longer there is refused, whatever it is", () => {

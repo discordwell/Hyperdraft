@@ -10,6 +10,9 @@ const range = (lo: number, hi: number): string => (lo === hi ? `${lo}` : `${lo} 
 const some = (lo: number, hi: number): string => (hi === lo + 1 ? `${lo} or ${hi}` : range(lo, hi));
 const cost = (lo: number, hi: number): string => `${some(lo, hi)} ${hi === 1 ? "container" : "containers"}`;
 /** An act inside a sentence: "the Approach". */
+/** How much larger the blows and the hull are in a later act. */
+const grows = (by: { readonly harder: number; readonly hull: number }, blows: string, hull: string): string =>
+  [...(by.harder === 0 ? [] : [`${blows} ${Math.round(by.harder * 100)}% larger`]), ...(by.hull === 0 ? [] : [`${hull} ${Math.round(by.hull * 100)}% larger`])].join(" and ");
 const inside = (act: string): string => act.replace(/^The/, "the");
 const nth = (n: number): string => ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh"][n] ?? `${n}th`;
 const count = (n: number): string => ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"][n] ?? `${n}`;
@@ -114,7 +117,8 @@ export const FOE_SAYS = {
 export const SHIPS_SAY = {
   size: (hull: number, pull: number | null, wreck: number): string => `Hull ${hull}, ${pull === null ? "cannot be caught" : `pull ${pull}`}, wreck ${wreck}`, never: "None",
   fires: ({ how, least, most, atOnce }: { readonly how: "shot" | "blast"; readonly least: number; readonly most: number; readonly atOnce: number }): string => `${how === "blast" ? "Goes off for" : "Strikes for"} ${range(least, most)}${atOnce > 1 ? `, up to ${atOnce === 2 ? "twice" : `${count(atOnce)} times`} a turn` : ""}`, firesNot: "Does not strike",
-  onlyWith: (names: readonly string[]): string => `Comes only with ${list(names, "or")}.`, onHard: "How hard they strike is said as on Hard, before the siege adds to it, and before anything happens that their own line speaks of.",
+  onlyWith: (names: readonly string[]): string => `Comes only with ${list(names, "or")}.`, elsewhere: (acts: readonly { readonly act: string; readonly harder: number; readonly hull: number }[]): string => ["These are its numbers where it is met first.", ...acts.map((a) => `In ${inside(a.act)} ${grows(a, "its blows are", "its hull is")}.`)].join(" "),
+  onHard: "How hard they strike is said as on Hard, before the siege adds to it, and before anything happens that their own line speaks of.",
   ranks: { fight: "Ships", hard: "Prison ships" },
   hull: "Hull", pull: "Pull", wreck: "Its wreck", hard: "Hard", regular: "Regular", move: "What it does", when: "When", picks: "How it chooses.", siege: { shot: (steps: string): string => `The siege adds to every blow, on both: ${steps}.`, blast: (steps: string): string => `The siege adds to it when it goes off, on both: ${steps}.` }, asOnHard: "How much larger its blows get is said for Hard.", step: (harder: number, lights: number): string => `${harder} at ${lights} lights`, called: "It stands in no fight of its own. It comes when it is called.", calls: "Called by",
   carries: "What may be cut out of it", shows: (n: number, share: readonly string[]): string => `Its wreck shows ${n} of these, and you choose: one of them, or none. Of what is shown, ${share[0]} is common, ${share[1]} uncommon and ${share[2]} rare.`,
@@ -209,6 +213,8 @@ export const HOW_SAY = { words: "The words on a part", turn: { hers: "Her turn",
 type N = {
   readonly start: { readonly blood: number; readonly racks: number; readonly containers: number; readonly lights: number; readonly arms: number };
   readonly eat: readonly number[]; readonly strip: number; readonly heal: number; readonly feed: { readonly blood: number; readonly containers: number; readonly days: number; readonly upTo: number }; readonly mend: number; readonly dark: number; readonly softer: number;
+  /** What every blow of theirs is multiplied by, act by act, and every hull. */
+  readonly strikes: readonly number[]; readonly hulls: readonly number[];
   /** At so many lights or fewer, every shot of theirs hits so much harder. */
   readonly siege: readonly { readonly lights: number; readonly harder: number }[];
   readonly shows: { readonly fight: number; readonly hard: number; readonly boss: number }; readonly weight: readonly [number, number, number]; readonly furthered: readonly number[]; readonly acts: readonly string[];
@@ -230,7 +236,7 @@ export const RULES = (n: N): readonly Rule[] => [
   { id: "strip", group: "after", mark: "box", name: "Strip", forms: ["strips?", "stripp(?:ed|ing)"], short: `Turn a wreck into ${s(n.strip, "container")}.`, more: ["It needs an empty rack."] },
   { id: "rarity", group: "after", mark: "grain", name: "Common, uncommon, rare", forms: ["common", "uncommon", "rare"], short: "How often a part is shown, against the others in the same list.", more: [`For every ${n.weight[0]} times a common part comes up, an uncommon one comes up ${n.weight[1]} times and a rare one ${n.weight[2]}.`] },
   { id: "light", group: "sea", mark: "lamp", name: "Light", forms: ["lights?", "lit"], short: "A part of Viviston, the city we deliver to, that still has power. One goes out each day.", more: [`${n.start.lights} are lit when she sets out.`, CITY.say(n.relights), `More than ${n.start.lights} are never lit.`, `When none is left, none burns the last ship, and each day costs ${n.dark} blood.`] },
-  { id: "siege", group: "sea", mark: "lamp", name: "The siege tightens", forms: ["siege"], short: `The fewer lights are left, the larger every blow of theirs is: ${list(n.siege.map((x) => `${x.harder} more at ${x.lights}`))}.`, more: ["It is so for every ship, in every act, for the rest of the run.", "What goes off is larger by it too. A burn does not."] },
+  { id: "siege", group: "sea", mark: "lamp", name: "The siege tightens", forms: ["siege"], short: `The fewer lights are left, the larger every blow of theirs is: ${list(n.siege.map((x) => `${x.harder} more at ${x.lights}`))}.`, more: ["It is so for every ship, in every act, for the rest of the run.", ...n.strikes.flatMap((x, i) => { const hull = (n.hulls[i] ?? 1) - 1; return x === 1 && hull === 0 ? [] : [`However many lights are left, in ${inside(n.acts[i] ?? "")} ${grows({ harder: x - 1, hull }, "every blow is", "every hull is")} than in ${inside(n.acts[0] ?? "")}.`]; }), "What goes off is larger by it too. A burn does not."] },
   { id: "day", group: "sea", mark: "day", name: "Day", forms: ["days?"], short: "What falling from stop to stop and lying still cost. Each one puts out a light.", more: ["A lane takes 1 to 3 of them. The marks on it say how many."] },
   { id: "open-water", group: "sea", mark: "gate", name: "Open space", forms: ["open space"], short: "A stop she has made. Nothing is left there, and she passes it freely.", more: ["A stop she has not made cannot be passed by: getting there means making it."] },
   { id: "aboard", group: "sea", mark: "face", name: "Somebody aboard", forms: ["aboard"], short: "A person who works for her for the rest of the run. They take no rack.", more: ["A prison ship frees one, an escape pod has some to choose from, a dock has one who wants a passage.", "You can say no to whoever a prison ship or a signal brings. What the signal cost stays paid."] },

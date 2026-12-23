@@ -2,10 +2,10 @@
 
 import { useContext, useState } from "react";
 import { EXACT_ARMS, EXACT_PEOPLE } from "../../wiki/exact.ts";
-import { actsOf, cellOf, entryAt, rankOf, signalsWith } from "../../wiki/pages.ts";
+import { cellOf, entryAt, rankOf, signalsWith } from "../../wiki/pages.ts";
 import { costless } from "../../rules/stock.ts";
 import { type Made, peopleOf, strangersOn } from "../../wiki/odds.ts";
-import { ACT_NAMES, book, nameOf, tongue, wasOf } from "../../wiki/source.ts";
+import { actsOf, ACT_NAMES, book, nameOf, tongue, wasOf } from "../../wiki/source.ts";
 import { ARMS_SHOWN, HERS_SAY, PEOPLE_SAY, STOPS_SAY, TIP_SAY, WHICH_HAND, oneIn } from "../../wiki/words.ts";
 import { Craft } from "../craft.tsx";
 import { Figure, Mark } from "../marks.tsx";

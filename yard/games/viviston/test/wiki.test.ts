@@ -10,7 +10,7 @@ import { PARTS } from "../content/cards.ts";
 import { KINDS } from "../content/foes.ts";
 import { die, loose } from "../rules/dice.ts";
 import { drawChart, gentle } from "../rules/chart.ts";
-import { rulesOf } from "../rules/reckon.ts";
+import { hitsIn, hullIn, rulesOf } from "../rules/reckon.ts";
 import type { CardInDeck, CardOffer, Place, RunState, StopKind } from "../rules/types.ts";
 import type { Made, Route, Step } from "../wiki/odds.ts";
 import { EXACT_ARMS, EXACT_FOES, EXACT_PARTS, EXACT_PEOPLE } from "../wiki/exact.ts";
@@ -25,7 +25,7 @@ import { NEVER } from "../wiki/shape.ts";
 import { hersOf } from "../wiki/hers.ts";
 import { outcomesOf, rootOf, toldAt } from "../wiki/signals.ts";
 import { SIEGE } from "../rules/siege.ts";
-import { ACT_NAMES, exactOf, nameOf, sheetOf, signalName, taleOf } from "../wiki/source.ts";
+import { ACT_NAMES, actsOf, elsewhere, exactOf, homeOf, nameOf, sheetOf, signalName, taleOf } from "../wiki/source.ts";
 import { USUAL } from "../wiki/usual.ts";
 import { buildHandbook } from "../wiki/build.ts";
 import { trip, waterOf } from "../wiki/waters.ts";
@@ -111,10 +111,10 @@ describe("the wiki", () => {
     const after = (when: string, turn: number): boolean => (when === "Every turn after" ? turn > 1 : /^Every turn from/.test(when));
     const said = (words: string): string => [...words.matchAll(/(?:[Ss]trikes(?: (twice|\w+ times))? for|[Mm]issile of) (\d+)\b(?! next turn| in \d)/g)].flatMap(([, often, x]) => Array<string>(often === undefined ? 1 : often === "twice" ? 2 : ["three", "four", "five", "six"].indexOf(often.split(" ")[0] as string) + 3).fill(x as string)).sort().join();
     let held = 0;
-    for (const id of Object.keys(book.foes)) {
-      const sheet = sheetOf(id);
+    for (const id of Object.keys(book.foes)) for (const act of actsOf(id)) {
+      const sheet = sheetOf(id, act);
       if (sheet.minds || sheet.fires?.how === "blast") continue;
-      let s = board({ hand: [], foes: [id], blood: 9999, lights: 40, hits: book.numbers.foeHits.hard });
+      let s = board({ hand: [], foes: [id], blood: 9999, lights: 40, hits: hitsIn(book, act, "hard") });
       for (let turn = 1; turn <= 8 && s.over === null; turn++, s = end(s)) {
         const moves = sheet.rounds[0]?.moves ?? [], move = moves.find((m) => on(m.when, turn)) ?? moves.find((m) => after(m.when, turn));
         const does = (s.foes.find((f) => f.id === "f1")?.acts ?? []).filter((a) => (a.t === "shot" || a.t === "lob") && (a.in ?? 0) === 0).map((a) => String(a.n)).sort().join();
@@ -127,12 +127,31 @@ describe("the wiki", () => {
     expect(held).toBeGreaterThan(200);
   });
 
+  // From the second act on ships strike harder and have more hull (asked for so, 2026-12-23), and some are met in more than one.
+  it("says a ship's numbers of the act it stands under, on its page those of the first, and there how much larger they are elsewhere", () => {
+    const { strikes, hulls } = book.numbers, met = Object.keys(book.foes).filter((id) => actsOf(id).length > 1);
+    expect(met.length).toBeGreaterThan(5);
+    for (const id of Object.keys(book.foes)) expect(sheetOf(id), id).toEqual(sheetOf(id, actsOf(id)[0]));
+    for (const id of met) {
+      const here = sheetOf(id), later = actsOf(id).slice(1);
+      expect(elsewhere(id).map((a) => a.act), id).toEqual(later.filter((a) => hulls[a - 1] !== hulls[homeOf(id) - 1] || (here.fires !== null && strikes[a - 1] !== strikes[homeOf(id) - 1])));
+      for (const { act, harder, hull } of elsewhere(id)) {
+        const there = sheetOf(id, act);
+        expect(Math.abs((1 + hull) * here.hull - there.hull), `${id}, act ${act}`).toBeLessThanOrEqual(1);
+        if (here.fires !== null && there.fires !== null) expect(Math.abs((1 + harder) * here.fires.most - there.fires.most), `${id}, act ${act}`).toBeLessThan(2);
+      }
+    }
+    for (const id of Object.keys(book.foes)) for (const act of actsOf(id)) expect(board({ hand: [], foes: [id], hulls: hullIn(book, act) }).foes[0]?.hull, id).toBe(sheetOf(id, act).hull);
+    const said = RULE_LIST.find((r) => r.id === "siege")?.more.join(" ") ?? "";
+    for (const [i, name] of ACT_NAMES.entries()) if (i > 0) for (const [what, x] of [["blow", strikes[i]!], ["hull", hulls[i]!]] as const) expect(new RegExp(`in ${name.replace("The", "the")} [^.]*every ${what} is ${Math.round((x - 1) * 100)}% larger`).test(said), `${name}, ${what}`).toBe(x !== 1);
+  });
+
   // The Fireship's page said it goes off for 10; it grows until then, and goes off for 20 (2026-12-22).
   it("says how large a thing is that goes off, and when, as the fight does", () => {
     const fuses = Object.keys(book.foes).filter((id) => sheetOf(id).fires?.how === "blast");
     expect(fuses.length).toBeGreaterThan(0);
     for (const id of fuses) {
-      let s = board({ hand: [], foes: [id], blood: 9999, hits: book.numbers.foeHits.hard }), turn = 1;
+      let s = board({ hand: [], foes: [id], blood: 9999, hits: hitsIn(book, homeOf(id), "hard") }), turn = 1;
       while ((s.foes[0]?.acts[0]?.in ?? 0) > 0) { s = end(s); turn++; }
       const n = s.foes[0]?.acts[0]?.n ?? 0;
       expect(Math.max(...end(s).wounds.map((w) => w.n)), id).toBe(n);
@@ -603,10 +622,10 @@ const numberOf = (ship: string, key: string): number => KINDS[ship]?.n[key] ?? N
 const freeHands = (s: ReturnType<typeof board>): string[] => s.arms.filter((a) => a.on === null).map((a) => a.id);
 /** The smallest breaks: how much harder this one fires. */
 const harder = (ship: string): void => {
-  const { hard } = book.numbers.foeHits, said = Math.round(numberOf(ship, "more") * hard);
+  const hard = hitsIn(book, homeOf(ship), "hard"), said = Math.round(numberOf(ship, "more") * hard);
   const t = board({ hand: ["palm:99"], foes: [ship, "turretA"], on: { a0: "f2" }, hits: hard }), more = (shotsOf(end(t))[0]?.n ?? 0) - (shotsOf(t)[0]?.n ?? 0);
   expect(exactOf(ship)[0]).toContain(` ${said} for each`);
-  expect([said, said + 1]).toContain(more);
+  expect(Math.abs(more - said), `${said} and ${more}`).toBeLessThanOrEqual(1);
 };
 /** What is said beside each named ship, played. */
 const NAMED: Readonly<Record<string, () => void>> = {
@@ -726,7 +745,7 @@ const NAMED: Readonly<Record<string, () => void>> = {
     expect([mended({}), mended({ a0: "w1" })]).toEqual([5, 0]);
   },
   wrecker: () => {
-    const { hard, regular } = book.numbers.foeHits;
+    const [hard, regular] = (["hard", "regular"] as const).map((d) => hitsIn(book, homeOf("wrecker"), d)) as [number, number];
     const fires = (hits: number, wreck: boolean): number => ask(end(board({ hand: [], foes: ["wrecker"], blood: 9999, lights: 40, turn: 2, hits, things: wreck ? [{ kind: "wreck", n: 4 }] : [] }))).s.foes[0]?.acts[0]?.n ?? 0;
     const larger = (hits: number): number => fires(hits, true) - fires(hits, false);
     expect(exactOf("wrecker")[0]).toContain(`${larger(hard)} larger is Hard's number`);
