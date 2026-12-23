@@ -20,7 +20,7 @@ The words for the hand are in `2026-12-23-the-beast-anew.json` beside this, one 
 |---|---|---|
 | Fur | Shaggy all over, in rags down his arms and legs | A ruff of points round his face, a row of thick locks over his brow, else smooth |
 | Mouth | A grin of one row of teeth | Across his whole face, black, seven square white teeth above and seven smaller cream ones below |
-| Eyes | Round, close together | Two flat almonds, half shut |
+| Eyes | Small, close together under the hair | Two big round white balls in dark rims, well apart, just above the teeth |
 | Hands | Four fingers and a thumb, all pale mauve | Three thick fingers and a thumb, purple, with lilac palms and pads; pink tips on his right hand alone |
 | Suit | A collar, a plain pink patch on his left breast | No collar, torn short sleeves, a turquoise ring at each knee, a cream patch with five pink strokes on his right breast |
 | Feet | Pale mauve all over, under shaggy ankles | Smooth purple ovals with three round lilac toes |

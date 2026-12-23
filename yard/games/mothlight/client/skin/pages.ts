@@ -5,6 +5,7 @@ import { fires } from "../skin-sprites.ts";
 import { FLOAT_CSS } from "./float.ts";
 import { cornerStyle } from "./harbour.ts";
 import { PANEL_CSS } from "./panels.ts";
+import { SWELL_CSS } from "./swell.ts";
 
 const NIGHT = "7, 13, 34";
 const LAMP = "255, 207, 120";
@@ -17,12 +18,13 @@ const fireInks = Object.entries(fires).map(([name, f]) => `[data-fire="${name}"]
 export const PAGE_CSS = `
 /* The type, everywhere in the game: words as they are written, never in capitals. */
 body h1, body h2, body h3, body .display, body button { text-transform: none; letter-spacing: 0.005em; }
-body .kw { font-variant-caps: normal; letter-spacing: 0; font-weight: 700; border-bottom: 1px dotted currentColor; }
 body .card { font-family: var(--font-body); font-weight: 500; letter-spacing: 0; }
 body .card .display { letter-spacing: 0; }
 body .card-text { text-wrap: pretty; box-sizing: border-box; padding: 0 3px 3px; }
-body .card-kind { font-family: var(--font-body); font-weight: 700; font-size: 10.5px; letter-spacing: 0.01em; padding: 0 7px; background: var(--kind, var(--card)); color: var(--card); }
+body .card-kind { font-family: var(--font-body); font-weight: 700; font-size: 16px; height: 19px; line-height: 18px; letter-spacing: 0.01em; padding: 0 8px; background: var(--kind, var(--card)); color: var(--card); }
 body .card-kind::first-letter { text-transform: uppercase; }
+/* A page of a few large cards draws them larger as a whole. */
+body .deal-card .card-kind { font-size: 10.5px; height: 13px; line-height: 13px; padding: 0 7px; }
 /* A long text leaves its picture a lower window: it shows the picture's middle, where the thing itself stands (card-art/kit.ts). */
 body .card-window { border-radius: 4px !important; border-color: var(--kind, var(--card-frame)); grid-template-rows: minmax(0, 1fr); }
 /* What an explanation says: a card's upgrade stands beside the card, whose own words are there to read. */
@@ -38,7 +40,7 @@ ${PAIR} [data-upgrades] > .small { position: absolute; left: 4px; top: -34px; fo
 ${PAIR} [data-tip-close] { position: absolute; right: 0; top: -38px; margin: 0 !important; width: 32px; height: 32px; min-height: 0 !important; border-radius: 50%; font-size: 15px; background: rgba(${NIGHT}, 0.7); border-color: rgba(${MOON}, 0.4); color: var(--paper); }
 ${PAIR} [data-upgrade-faces] { overflow: visible !important; padding: 0 !important; }
 ${PAIR} [data-upgrade] .card { box-shadow: 0 0 34px rgba(${LAMP}, 0.5); border-radius: 12px; }
-body:has(.tip[data-pinned] [data-upgrade]) :is(.deck-pile:not(:has([data-held-card])), .shore-coast, .shore-head, .shore-side, .shore-foot, .road-picture, .road-pick:not(:has([data-held-card])), .road-answer, .road-quiet) { filter: brightness(0.42) saturate(0.8); }
+body:has(.tip[data-pinned] [data-upgrade]) :is(.deck-pile:not(:has([data-held-card])), .shore-coast, .shore-head, .shore-side, .shore-foot, .road-picture, .road-pick:not(:has([data-held-card])), .trader-slot:not(:has([data-held-card])), .trader-board, .trader-rail, .road-answer, .road-quiet) { filter: brightness(0.42) saturate(0.8); }
 .gem { position: absolute; left: 50%; bottom: -5px; width: 18px; height: 18px; transform: translateX(-50%); z-index: 1; }
 .gem svg { display: block; overflow: visible; }
 .card { --kind: #44607c; isolation: isolate; }
@@ -46,8 +48,6 @@ body:has(.tip[data-pinned] [data-upgrade]) :is(.deck-pile:not(:has([data-held-ca
 .card[data-card-kind="skill" i] { --kind: #1f7183; }
 .card[data-card-kind="power" i] { --kind: #6b4a8f; }
 .card[data-card-kind="junk" i] { --kind: #5b5a63; }
-body .card-cost { background: #14284a; border-color: #14284a; color: #fff4d6; }
-body .card-cost[data-playable="false"] { background: transparent; color: var(--on-card); border: 1.5px dashed #7d8794; }
 ${fireInks}
 
 /* The coast */
@@ -83,14 +83,17 @@ ${fireInks}
 .shore-head h2 { font-size: ${u(40, 21)}; line-height: 1.15; }
 .shore-head p { margin: ${u(6)} 0 0; font-size: ${u(20, 13)}; color: var(--line); }
 .shore-main { grid-area: main; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+/* What fills the width of a page stands beside Pip's boat. */
+.shore:has(> [data-region="boat"]) .shore-page[data-wide] > .shore-main { padding-left: var(--boat); }
 .shore-page[data-stand="quay"] .shore-main { justify-content: flex-end; }
 .shore-side { grid-area: left; align-self: end; display: flex; justify-content: center; min-width: 0; }
 .shore-side[data-at="right"] { grid-area: right; }
+.shore:has(> [data-region="boat"]) .shore-side:not([data-at]) { padding-bottom: ${u(116)}; }
 /* On the sea itself Pip stands at the left, and what is said of the lantern is said at his feet. */
 .shore[data-sea] { background: none; }
 .shore[data-sea]::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, rgba(${NIGHT}, 0.72), transparent 34%), linear-gradient(180deg, rgba(${NIGHT}, 0.5), transparent 26%); }
 .shore[data-sea] .shore-page:not([data-wide]) { grid-template-columns: var(--side) minmax(0, 1fr) var(--other); }
-.shore[data-sea] .shore-side:not([data-at]) { position: absolute; left: 0; width: var(--side); top: calc(var(--feet) + ${u(8, 4)}); align-self: start; }
+.shore[data-sea] .shore-side:not([data-at]) { grid-area: 1 / 1 / -1 / -1; padding-bottom: 0; position: absolute; left: 0; width: var(--side); top: calc(var(--feet) + ${u(8, 4)}); align-self: start; }
 .shore-foot { grid-area: foot; display: flex; align-items: center; justify-content: center; gap: ${u(14, 8)}; padding-bottom: ${u(14)}; }
 
 /* What is pressed to go on, and what is pressed to do without */
@@ -101,11 +104,6 @@ ${fireInks}
 .shore button.quiet:hover { border-color: rgb(${LAMP}); color: rgb(${LAMP}); }
 
 ${cornerStyle}
-/* The run bar lies on the coast, not over it. */
-.shore [data-region="run-bar"] { background: linear-gradient(180deg, rgba(${NIGHT}, 0.88), rgba(${NIGHT}, 0.55)); border-bottom: none !important; border-radius: 0; }
-[data-region="run-bar"] button { background: transparent; }
-[data-region="run-bar"] button:hover { color: rgb(${LAMP}); }
-
 /* The lantern, and whatever else stands at the side */
 .stand { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .stand-thing { position: relative; width: ${u(188, 84)}; aspect-ratio: 1; }
@@ -292,10 +290,9 @@ ${PANEL_CSS}
 /* The line of the page before it goes first: two of them over each other are neither. */
 .shore[data-follows] .shore-head { animation-delay: calc(130ms * var(--pace, 1)); }
 .deal > *, .things > * { animation: page-dealt calc(420ms * var(--pace, 1)) cubic-bezier(0.2, 0.9, 0.3, 1) calc((90ms + 85ms * min(var(--n, 0), 9)) * var(--pace, 1)) both, page-dark calc(340ms * var(--pace, 1)) linear calc((90ms + 85ms * min(var(--n, 0), 9)) * var(--pace, 1)) both; }
-/* The dark it lies on comes as well, but where the last page lay on the same; and the run bar, after a page with none. */
+/* The dark it lies on comes as well, but where the last page lay on the same. */
 .shore[data-sea]:not([data-shaded])::before, .shore[data-sea]:not([data-veiled]) > .shore-quiet { animation: page-dark calc(300ms * var(--pace, 1)) ease-in-out both; }
-[data-region="run-bar"][data-comes] { animation: page-dark 300ms ease-out both; }
-.held-relic { display: inline-flex; transition: opacity 160ms; }
+.held-relic { transition: opacity 160ms; }
 .held-relic[data-comes] { opacity: 0; transition: none; }
 /* What was not pressed goes dim by itself, not in one frame. */
 :where(.shore, .harbour, .road-page) button { transition: opacity 140ms; }
@@ -309,12 +306,6 @@ ${PANEL_CSS}
 @keyframes page-dealt { from { translate: 0 ${u(120)}; } }
 @keyframes page-paid { from { opacity: 0; translate: ${u(60)} 0; } }
 
-/* A card under the pointer comes up out of the hand, over those beside it. */
-@media (hover: hover) {
-  [data-hand-card] > * { transition: translate 130ms cubic-bezier(0.2, 0.8, 0.3, 1), scale 130ms cubic-bezier(0.2, 0.8, 0.3, 1); transform-origin: 50% 100%; }
-  [data-region="fight"]:not([data-won]) [data-hand-card]:hover { z-index: 40 !important; }
-  [data-region="fight"]:not([data-won]) [data-hand-card]:hover > * { translate: 0 -14px; scale: 1.08; }
-}
 /* A card on its way to its pile is lit as by Pip's lantern. */
 .played .card { box-shadow: 0 0 34px 4px rgba(${LAMP}, 0.8); }
 .played[data-burns] { animation: played-burns var(--burns, 0.62s) ease-in both; -webkit-mask: linear-gradient(to top, transparent 0 40%, #000 60%) 0 0 / 100% 260%; mask: linear-gradient(to top, transparent 0 40%, #000 60%) 0 0 / 100% 260%; }
@@ -326,45 +317,28 @@ ${PANEL_CSS}
 .shore[data-leaving]::before { display: none; }
 [data-leaving], [data-leaving] * { animation: none !important; transition: none !important; }
 /* The last foe down, the hand is put away and what the turn was played with goes out: nothing here is to be pressed now. */
-[data-region="fight"] > :is([data-hand], [data-region="band"], [data-shade], [data-region="hand-full"], [data-region="lost-to-dark"]) { transition: translate 420ms cubic-bezier(0.5, 0, 0.8, 0.3), opacity 420ms ease-in; }
+[data-region="fight"] > :is([data-hand], [data-region="band"], .glade, [data-region="hand-full"], [data-region="lost-to-dark"]) { transition: translate 420ms cubic-bezier(0.5, 0, 0.8, 0.3), opacity 420ms ease-in; }
 @starting-style { [data-region="lost-to-dark"] { opacity: 0; } }
-[data-region="fight"][data-won] > :is([data-hand], [data-region="band"], [data-region="hand-full"], [data-region="lost-to-dark"]) { translate: 0 260px; opacity: 0; }
-[data-region="fight"][data-won] > [data-shade] { opacity: 0; }
+[data-region="fight"][data-won] > :is([data-hand], [data-region="band"], [data-region="hand-full"], [data-region="lost-to-dark"]) { translate: 0 340px; opacity: 0; }
+[data-region="fight"][data-won] > .glade { opacity: 0; }
 /* A keeper comes over dark water: the hand, the plates and all that is not the sea wait until it stands there. */
 [data-region="fight"][data-comes] > :not([data-region="run-bar"]) { opacity: 0 !important; }
 [data-region="fight"][data-comes] > :not([data-region="run-bar"]), [data-region="fight"][data-comes] > :not([data-region="run-bar"]) * { visibility: hidden !important; }
 /* Its plate comes, and its name over that, once it stands. */
 [data-region="fight"] > [data-coming] { opacity: 0; }
 [data-region="fight"] > :is([data-foe], [data-column]):not([data-coming]) { transition: opacity 240ms ease-out; }
-[data-fight-name] { transition: opacity 300ms ease-out; }
-[data-comes] [data-fight-name] { opacity: 0; transition: none; }
 [data-keeper-name] { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 21px; line-height: 1; color: #fff6dc; -webkit-text-stroke: 4px rgb(${NIGHT}); paint-order: stroke fill; pointer-events: none; z-index: var(--z-live); translate: -50% -100%; transition: opacity 260ms ease-out; }
 [data-form="phone"] [data-keeper-name] { font-size: 14px; -webkit-text-stroke-width: 3px; }
 [data-keeper-name][data-unseen] { opacity: 0; }
 /* What is stamped on a plate as it changes (its Flame, each turn) goes over the name there and not across it. */
 [data-region="app"]:has([data-keeper-name]) [data-fx="stamp"] { margin-top: -24px; }
-/* The way a turn ends: it has light in it while ending now would light the wick. */
-.turn-ends { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; padding: 7px 14px 9px; border-radius: 16px; background: #17345c; border: 1.5px solid rgba(${MOON}, 0.45); color: var(--paper); line-height: 1.1; }
-.turn-ends b { font-weight: 400; font-size: var(--fs-xl); }
-.turn-ends small { font-size: 17px; }
-.turn-ends [data-region="turn-wick"] { font: 500 15px/1.2 var(--font-body); letter-spacing: 0; color: var(--line); }
-.turn-ends [data-region="turn-wick"][data-lit] { color: rgb(${LAMP}); }
-.turn-ends [data-region="turn-wick"][data-out] { color: var(--danger); }
-.turn-ends:hover:not(:disabled) { border-color: rgb(${LAMP}); }
-.turn-ends:disabled { border-style: solid; }
-[data-control="end-turn"] { transition: border-color 200ms, box-shadow 200ms, background 200ms, opacity 200ms, translate 80ms; }
-[data-control="end-turn"][data-lit] { border-color: rgb(${LAMP}); background: #243a5c; box-shadow: 0 0 26px rgba(${LAMP}, 0.38), inset 0 0 20px rgba(${LAMP}, 0.2); }
-/* It says what the card held would make of the turn's end: ringed as what the card does is, over the plates. */
-[data-control="end-turn"][data-would] { border: 2px solid var(--focus); }
+${SWELL_CSS}
 /* A button gives under the finger. */
 :is([data-control="end-turn"], [data-control="done-choosing"], [data-control="undo"], .harbour nav button, .road-main, .road-quiet):is(:active, [data-down]):not(:disabled) { translate: 0 2px; }
-[data-form="desk"] [data-region="band"] [data-control="undo"] { border-radius: 12px; background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); }
-[data-form="desk"] [data-region="band"] [data-control="undo"]:hover:not(:disabled) { border-color: rgb(${LAMP}); color: rgb(${LAMP}); }
-[data-form="desk"] [data-region="band"] [data-control="undo"]:disabled { border-style: solid; }
 /* What the end of a turn would do is said once the turn is yours. */
 [data-control="end-turn"] :is(small, [data-region="turn-cost"]) { transition: opacity 180ms ease-out; }
 [data-waits] [data-control="end-turn"] :is(small, [data-region="turn-cost"]) { opacity: 0; transition-duration: 90ms; }
-[data-waits] [data-control="end-turn"] { opacity: 0.55; border-color: rgba(${MOON}, 0.25) !important; box-shadow: none; }
+[data-waits] [data-control="end-turn"] { opacity: 0.55; }
 
 .shore[data-still] *, .shore[data-still] *::before, .shore[data-still] *::after { animation: none !important; }
 .shore[data-still] .shore-star, .shore[data-still] .shore-glitter { opacity: 0.5; }

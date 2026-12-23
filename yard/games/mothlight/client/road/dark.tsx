@@ -1,7 +1,7 @@
 // What stands in the dark water, and the wrecks: a picture of the place, two lines, and the answers, each saying all it
 // does. An answer that burns a card asks which, over the same picture, and can be taken back until it is chosen.
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 import type { CardView } from "../../../../packages/core/src/index.ts";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
@@ -79,12 +79,13 @@ function Burn(props: { readonly choice: AnswerView; readonly cards: readonly Car
 }
 
 /** Copies of a card stand in one pile, and all of them fit as large as they can be drawn. */
-export function PickCard(props: { readonly title: string; readonly cards: readonly CardView[]; readonly wide: number; readonly keyFor: (uid: number) => string; readonly back: () => void }) {
+export function PickCard(props: { readonly title: ReactNode; /** The fire on the page under this one, in its px: it burns on beside the cards. */ readonly fire?: { readonly x: number; readonly y: number }; readonly cards: readonly CardView[]; readonly wide: number; readonly keyFor: (uid: number) => string; readonly back: () => void }) {
+  const { fire } = props, beside = fire === undefined ? 0 : props.wide - fire.x + 140;
   const piles = pilesOf(props.cards);
-  const { face, size, gap, cols } = fitCards(piles.length, { w: props.wide - 180, h: ROOM_H }, 1, false);
+  const { face, size, gap, cols } = fitCards(piles.length, { w: props.wide - 180 - beside, h: ROOM_H }, 1, false);
   const w = Math.round(face.w * Math.min(1.12, size)), h = Math.round((w * face.h) / face.w);
   return (
-    <div style={{ position: "absolute", inset: 0, background: night(0.9), display: "flex", flexDirection: "column", alignItems: "center", gap: 18, padding: "40px 60px 34px", animation: "road-in .2s both" }}>
+    <div style={{ position: "absolute", inset: 0, background: fire === undefined ? night(0.9) : `radial-gradient(circle at ${fire.x}px ${fire.y}px, transparent 90px, ${night(0.9)} 330px)`, display: "flex", flexDirection: "column", alignItems: "center", gap: 18, padding: `40px ${60 + beside}px 34px 60px`, animation: "road-in .2s both" }}>
       <h2 className="display" style={{ margin: 0, fontSize: 38, lineHeight: "46px" }}>{props.title}</h2>
       <div data-zone="burn" style={{ flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexWrap: "wrap", gap, justifyContent: "center", alignContent: "safe center", width: cols * (w + gap) - gap + 42, padding: "16px 20px" }}>
         {piles.map(({ card, uids }) => (

@@ -120,6 +120,22 @@ function decoded(path: string): Mixed {
   return [both.filter((_, i) => i % 2 === 0), both.filter((_, i) => i % 2 === 1)];
 }
 
+/**
+ * A gain that keeps its level until a curve to another (`setTargetAtTime`) begins, as a browser's does. The offline context
+ * works such a curve out backwards too, from its beginning to now, where none has run for the 16 time constants before: so
+ * the beds were up to 14 dB louder for the 25 ms before a blow they sink under (2026-12-23).
+ */
+function steady(gain: GainNode, now: () => number): GainNode {
+  const level = gain.gain, to = level.setTargetAtTime.bind(level);
+  let settled = 0;
+  level.setTargetAtTime = (value, at, constant) => {
+    if (at > now() && now() >= settled) level.setValueAtTime(level.value, now()).linearRampToValueAtTime(level.value, at);
+    settled = Math.max(settled, at + 12 * constant);
+    return to(value, at, constant);
+  };
+  return gain;
+}
+
 /** Mixes a session of a game's sound at the settings given. `beds`: a bed file's path on this machine, by its name in the table. */
 export async function mix<G extends GameShape>(audio: GameAudio<G>, session: Session, settings: Settings, beds?: (file: string) => string): Promise<Mixed> {
   const ctx = offline(2, session.ms / 1000, RATE), files = new Map<string, AudioBuffer>(), drawing = new Set<Promise<unknown>>();
@@ -155,6 +171,7 @@ export async function mix<G extends GameShape>(audio: GameAudio<G>, session: Ses
     get: (of, what) => {
       if (what === "state") return "running";
       if (what === "resume" || what === "suspend") return () => Promise.resolve();
+      if (what === "createGain") return () => steady(of.createGain(), () => of.currentTime);
       if (what === "createMediaElementSource") return (el: ReturnType<typeof element>) => el.out;
       const v = Reflect.get(of, what, of) as unknown;
       return typeof v === "function" ? (v as (...a: unknown[]) => unknown).bind(of) : v;
@@ -205,7 +222,8 @@ export async function mix<G extends GameShape>(audio: GameAudio<G>, session: Ses
   await new Promise((r) => setTimeout(r, 500));
   const out = await ctx.startRendering();
   if (missed.length > 0) throw new Error(`${missed.length} calls of the session were not given: ${String(missed[0])}`);
-  return [out.getChannelData(0), out.getChannelData(1)];
+  // Copied: what the context hands out lies in its own memory, which the next mix is drawn over.
+  return [new Float32Array(out.getChannelData(0)), new Float32Array(out.getChannelData(1))];
 }
 
 /** How loud a wave is at its loudest eighth of a second, LUFS: about as long as an ear adds up a short sound, where 400 ms make every blow small. */
