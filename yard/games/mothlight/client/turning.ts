@@ -108,24 +108,32 @@ function chosenGoes(thing: Element, page: HTMLElement): Spot | null {
   return at === null ? handOf(page) : middle(at, page);
 }
 
+/** Puts a copy over `home` and thins it to nothing in `ms`. */
+function thins(copy: HTMLElement, home: Element, ms: number, after = 0): void {
+  home.append(copy);
+  void copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, delay: after, easing: "ease-in-out", fill: "forwards" }).finished.then(() => copy.remove(), () => copy.remove());
+}
+
 /** A copy of `el` over `home` that thins to nothing in `ms`, for a layer that is gone at once: it, or null where nothing moves. */
 export function fadeAway(el: HTMLElement, home: Element, ms: number, after = 0, z = "3"): HTMLElement | null {
   if (!moves(el)) return null;
   const copy = copyOf(el);
   copy.style.zIndex = z;
-  home.append(copy);
-  void copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, delay: after, easing: "ease-in-out", fill: "forwards" }).finished.then(() => copy.remove(), () => copy.remove());
+  thins(copy, home, ms, after);
   return copy;
 }
 
 /** The controls in the corner of a page with no run bar: the shell draws them over the page. */
 const corner = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-region="page-rules"]');
-function cornerGoes(ms: number): void {
-  const it = corner(), copy = it?.parentElement ? fadeAway(it, it.parentElement, ms) : null;
-  if (it === null || copy === null) return;
-  copy.classList.add("left-corner");
+/** A copy of them from the last press: as the page is left, the shell has taken them off already. */
+let cornerStood: HTMLElement | null = null;
+function keepCorner(): void {
+  const it = corner();
+  cornerStood = moves(it) ? copyOf(it) : null;
+  if (it === null || cornerStood === null) return;
+  cornerStood.classList.add("left-corner");
   const seen = [...it.children].map((x) => getComputedStyle(x).display !== "none");
-  [...copy.children].forEach((x, i) => { if (!seen[i]) x.remove(); });
+  [...cornerStood.querySelectorAll<HTMLElement>(":scope > *")].forEach((x, i) => { if (seen[i]) x.style.opacity = "1"; else x.remove(); });
 }
 
 /** The card as it was goes in under the one it becomes. */
@@ -209,7 +217,8 @@ function leave(el: HTMLElement, form: PageForm, pace: number): void {
     home.prepend(dark);
   }
   home.append(copy);
-  cornerGoes(TURNS.falls * pace);
+  if (cornerStood !== null) thins(cornerStood, home, TURNS.falls * pace);
+  cornerStood = null;
   left = { copy, dark, form, pace, bare: el.matches(BARE), had: { deck: saidOf("deck"), relics: saidOf("relics") } };
   // Every part of the next page is in place by then, in the same drawing.
   queueMicrotask(() => { if (left?.copy === copy) go(null); });
@@ -327,6 +336,7 @@ export function useTurning(form: PageForm, pace: number): RefObject<HTMLDivEleme
     let going: ReturnType<typeof setTimeout> | undefined;
     const pressed = (e: Event) => {
       if (!(e.target instanceof Element)) return;
+      keepCorner();
       if (e.target.closest(SETS_OUT) !== null && now.current.pace > 0) {
         el.dataset["going"] = "";
         clearTimeout(going);
