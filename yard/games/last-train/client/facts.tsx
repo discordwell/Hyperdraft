@@ -141,8 +141,8 @@ export const facts: FactsTable<Shape> = {
     const sc = o.inner.screen;
     if (sc.view !== "encounter") return [];
     const end = o.fight?.end ?? null;
-    const standing = new Map((o.fight?.train.flatcars ?? []).flatMap((f) => { const c = f.laid ?? f.card; return c === null ? [] : [[c.uid, f.flatcar] as const]; }));
-    const signs = (uid: number, parts: readonly PartView[]) => strikesFirst(movedOff(heldChips(parts, end, uid), end, uid, standing), end, uid);
+    const aboard = new Set((o.fight?.train.flatcars ?? []).flatMap((f) => (f.laid ?? f.card)?.uid ?? []));
+    const signs = (uid: number, parts: readonly PartView[]) => strikesFirst(movedOff(heldChips(parts, end, uid), end, uid, aboard), end, uid);
     return [
       { figure: FIG.hero, statuses: held(sc.statuses), intent: null },
       ...sc.enemies.map((x) => ({

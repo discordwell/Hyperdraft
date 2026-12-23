@@ -803,13 +803,15 @@ export function Fight(props: Props) {
     return { ...p, tip: `${p.tip ?? ""}${burntLine(turn, uid)}${why === undefined ? "" : ` ${why}`}` };
   };
   const standing = standsOn(cars);
+  // A blow that has taken its carriage does not go back over the foe while the turn plays on.
+  const aboard = new Set([...standing.keys(), ...(m.shell.busy ? (m.lost ?? []).flatMap((x) => x.card ?? []) : [])]);
   /** What the foes do to the carriages, and the cards of those destroyed for it. */
   const struckAt = struckOf(turn, standing, (uid, again) => (again !== null ? intentOf(again, false)! : bareOf(foes.get(uid)!, l.foes.find((f) => f.uid === uid)!.place).intent)?.chips ?? []);
   const loses = new Set(turn?.acts.flatMap((a) => a.loses) ?? []);
   const plateOf = (e: EnemyView, place: FoePlace) => {
     const p = bareOf(e, place), uid = e.uid as unknown as number;
     if (p.intent === null || p.intent.unread) return p;
-    return { ...p, intent: { ...p.intent, chips: strikesFirst(movedOff(p.intent.chips, turn, uid, standing), turn, uid) } };
+    return { ...p, intent: { ...p.intent, chips: strikesFirst(movedOff(p.intent.chips, turn, uid, aboard), turn, uid) } };
   };
   /** Where what a foe means to do stands: over its point, and on a desk clear of every other plate. */
   const pointOf = (f: FoeSpot): FoeSpot["intent"] => {

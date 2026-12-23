@@ -60,12 +60,12 @@ export function struckOf(a: TurnAhead | null, standing: ReadonlyMap<number, numb
 }
 
 /**
- * A foe's own signs once its blows stand at the carriages they land on: the sign alone, for whom it goes. A blow that finds
- * no carriage lands on Daisy, and keeps its number over the foe.
+ * A foe's own signs once its blows stand at the carriages they land on, of the cards `aboard`: the sign alone, for whom it
+ * goes. A blow that finds no carriage lands on Daisy, and keeps its number over the foe.
  */
-export function movedOff<C extends Pick<IntentChip, "glyph" | "n" | "times">>(chips: readonly C[], a: TurnAhead | null, foe: number, standing: ReadonlyMap<number, number>): readonly C[] {
+export function movedOff<C extends Pick<IntentChip, "glyph" | "n" | "times">>(chips: readonly C[], a: TurnAhead | null, foe: number, aboard: ReadonlySet<number>): readonly C[] {
   // Those of its first move, which is the one its plate shows.
-  let lands = a?.acts.find((x) => x.foe === foe)?.hits.filter((h) => h.struck !== null && standing.has(h.struck)).length ?? 0;
+  let lands = a?.acts.find((x) => x.foe === foe)?.hits.filter((h) => h.struck !== null && aboard.has(h.struck)).length ?? 0;
   return chips.map((c) => {
     if (c.glyph !== "car-hit" || lands < c.times) return c;
     lands -= c.times;
