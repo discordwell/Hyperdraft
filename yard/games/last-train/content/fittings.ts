@@ -29,7 +29,7 @@ export const FITTINGS = {
   },
   spark_arrestor: {
     name: "Spark Arrestor", rarity: "common",
-    rules: [{ do: "on", hears: "played", first: 1, then: [{ do: "hit", n: 2 }] }, { do: "while", what: "fewerCinders", n: 1 }],
+    rules: [{ do: "on", hears: "played", first: 1, then: [{ do: "hit", n: 3 }] }, { do: "while", what: "fewerCinders", n: 1 }],
     says: "The first card you play each turn also deals {hit} damage. A Highball throws {fewerCinders} fewer Cinder.",
   },
   asbestos_gloves: {
@@ -77,8 +77,8 @@ export const FITTINGS = {
   },
   clinkers_cap: {
     name: "Clinker's Cap", rarity: "uncommon",
-    rules: [{ do: "on", hears: "cinderDrawn", first: 1, then: [{ do: "draw", n: 1 }] }, { do: "on", hears: "coupled", first: 1, inFight: true, then: [{ do: "tune", who: "heard" }] }],
-    says: "The first card you couple each fight works as if upgraded. The first Cinder you draw each turn draws you {draw|cards}.",
+    rules: [{ do: "on", hears: "cinderDrawn", first: 1, then: [{ do: "draw", n: 1 }] }, { do: "on", hears: "coupled", first: 2, inFight: true, then: [{ do: "tune", who: "heard" }] }],
+    says: "The first {on#2.first|word} cards you couple each fight work as if upgraded. The first Cinder you draw each turn draws you {draw|cards}.",
   },
   shock_absorber: { name: "Shock Absorber", rarity: "uncommon", rules: [{ do: "while", what: "keepBlock", n: 8 }] },
   horn_caps: { name: "Horn Caps", rarity: "uncommon", rules: [{ do: "on", hears: "stopped", then: [{ do: "hit", n: 5, to: "heard" }] }], says: "Whenever your Block stops a hit completely, the foe takes {hit} damage." },
@@ -119,7 +119,7 @@ export const FITTINGS = {
     name: "The Devil's Own Coal", rarity: "boss",
     // The Heat it starts with comes after the first turn's doubling, so she sees the 4 it says.
     rules: [{ do: "on", hears: "turnStart", then: [{ do: "multiply", what: "heat", by: 2 }] }, { do: "on", hears: "turnStart", first: 1, inFight: true, then: [{ do: "heat", n: 4 }] }, { do: "on", hears: "turnEnd", then: [{ do: "loseHealth", n: 1, per: "heat", every: 20 }] }, { do: "on", hears: "turnEnd", then: [{ do: "hit", n: 1, per: "heat", every: 5, to: "all" }] }],
-    says: "Start each fight with {heat} Heat. Your Heat doubles as each turn starts. At the end of your turn, deal {hit} damage to every foe for every {hit.every} Heat you have, and lose {loseHealth} health for every {loseHealth.every}.",
+    says: "Start each fight with {heat} Heat. It doubles each turn. As your turn ends, deal {hit} damage to every foe for every {hit.every} Heat, and lose {loseHealth} health for every {loseHealth.every}.",
   },
   express_ticket: {
     name: "Express Ticket", rarity: "boss",

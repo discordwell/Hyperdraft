@@ -108,7 +108,7 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
   },
   spark_arrestor: () => {
     expect(beside("spark_arrestor", { cars: ["headbutt", "headbutt", "headbutt"] }, (f) => endsAsSaid(f.game, f.s, ":hb").said.cinders)).toEqual([1, 2]);
-    expect(beside("spark_arrestor", { hand: ["salvage_crew", "salvage_crew"] }, (f) => foeHp(f, plays(f, 1, plays(f, 0)))), "the first card alone").toEqual([198, 200]);
+    expect(beside("spark_arrestor", { hand: ["salvage_crew", "salvage_crew"] }, (f) => foeHp(f, plays(f, 1, plays(f, 0)))), "the first card alone").toEqual([197, 200]);
   },
   asbestos_gloves: () => {
     expect(opens("asbestos_gloves", (s) => first(s).piles.hand.map((h) => s.run.deck[h.uid]!.card as string).filter((c) => c === "cinder").length)).toEqual([1, 0]);
@@ -215,7 +215,7 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
   },
   clinkers_cap: () => {
     expect(beside("clinkers_cap", { hand: ["salvage_crew"], draw: ["cinder", "headbutt"] }, (f) => handOf(f, plays(f, 0)).length)).toEqual([2, 1]);
-    expect(beside("clinkers_cap", { hand: ["ram", "ram"] }, (f) => train(f, ends(f, `${f.hand[0]}@1,${f.hand[1]}@2`)).fight.tuned.length), "the first card coupled alone").toEqual([1, 0]);
+    expect(beside("clinkers_cap", { hand: ["ram", "ram", "ram"], energy: 9 }, (f) => train(f, ends(f, `${f.hand[0]}@1,${f.hand[1]}@2,${f.hand[2]}@3`)).fight.tuned.length), "the first two cards coupled alone").toEqual([2, 0]);
   },
   shock_absorber: () => {
     expect(beside("shock_absorber", { block: 12 }, (f) => block(f, ends(f)))).toEqual([8, 0]);
