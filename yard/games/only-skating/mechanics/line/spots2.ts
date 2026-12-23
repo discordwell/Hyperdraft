@@ -15,7 +15,7 @@ import { landingOf } from "./landing.ts";
 import { grabber } from "./ride.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotRow } from "./spot-verbs.ts";
-import { goes, holdsMark, isHard, kindOf, mark, moved, onlyCome, placeHits, placeHitsHer, stepped, theirs, tricksOf, waits, walkOff } from "./spot-verbs.ts";
+import { goes, holdsMark, isHard, kindOf, mark, moved, onlyCome, placeCostsHer, placeHits, placeHitsHer, stepped, theirs, tricksOf, waits, walkOff } from "./spot-verbs.ts";
 
 /** The Flyover's gap: from one lip to the other, by what a line lands for. */
 const GAP = { hard: [90, 120], regular: [60, 80] } as const;
@@ -24,6 +24,10 @@ const gap = (hard: boolean): readonly [number, number] => (hard ? GAP.hard : GAP
 const goesFar = (l: Pick<Landing, "trickPoints" | "times" | "plainPoints">): number => Math.floor(l.trickPoints * l.times + l.plainPoints);
 /** The same of the line as it stands. */
 const farNow = ({ es, s }: SpotAt): number => (s.cards.length === 0 || theirs(es).length === 0 ? 0 : goesFar(landingOf(es, s, theirs(es)[0]!)));
+/** The health it costs her to come down on the far side, whoever falls to it. */
+const drop = (hard: boolean): number => (hard ? 6 : 4);
+/** The one on the far side of it, while there is anybody on hers. */
+const across = ({ es, now }: SpotAt, uid: number): boolean => now.on.includes(uid) && theirs(es).some((x) => !now.on.includes(x));
 /** The lamps over the gap: the last lights as she is over. */
 const LAMPS = 7;
 
@@ -94,6 +98,11 @@ const LETTERS = 3;
 /** A Greedygut who has hold of her: the health a landing costs her with him on her jacket, and what the next one hits for as he steps in and takes hold. */
 const held = (hard: boolean): number => (hard ? 5 : 3);
 const grabs = (hard: boolean): number => (hard ? 13 : 8);
+
+/** What of a landing on the pots comes down on her: a tenth of what each of them gets of it. */
+const onHer = (each: number): number => Math.floor(each / 10);
+/** A Greedygut at his dinner. */
+const BIB_UP = actionId("brute_2");
 
 /** Whether her two longest kinds are level, two or more each. */
 const LEVEL = 2;
@@ -355,27 +364,40 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     worth: ({ s }) => (s.ridden > 0 ? 0.5 : 0),
   },
   "a2-pots": {
-    says: "Land on the pots: half on each of them, and nobody else comes.",
-    rule: "Land on the pots until one of them falls: each of them takes half the landing, and nobody else comes.",
+    says: "He's behind the pots. Land on them: they fall on the Crawlers, and on you.",
+    rule: "While the pots stand a Greedygut eats and does nothing else, and no landing reaches him, nor runs on to him from a Crawler. Land on them, once: whoever stands in front of them takes half the landing, a tenth of that comes off your health, and there is nothing left for him to hide behind.",
     name: "Over go the pots",
     thing: "pots",
-    alone: true,
+    allFight: true,
     pays: [{ pays: "tip" }],
     target: { name: "the pots", share: 1 / 2 },
-    does: (_, end) => (end.t === "thing" ? { n: end.landing.deals, says: "Over go the pots: nobody else comes." } : null),
+    does: (_, end) => (end.t === "thing" ? { n: end.landing.deals, says: `Over go the pots: you lose ${onHer(end.landing.deals)} health, and he's in the open.` } : null),
+    // Before they come down on the rest: a landing that ends it there is under them too.
+    before: ({ es, s }, did) => placeCostsHer({ es, s }, onHer(did.n)),
+    shows: ({ es }, uid, picked) => (kindOf(es, "brute").includes(uid) ? BIB_UP : picked),
+    out: ({ es }, uid) => kindOf(es, "brute").includes(uid),
+    stands: ({ es }, uid) => (kindOf(es, "brute").includes(uid) ? [{ id: "behind_pots", name: "Behind the pots", says: "No landing reaches him while the pots stand." }] : []),
   },
   "a2-gap": {
-    says: (h) => `Land for ${gap(h)[0]} to ${gap(h)[1]} and nobody follows you over. More is too far.`,
-    rule: (h) => `Land a line worth ${gap(h)[0]} to ${gap(h)[1]} by itself, until one of them falls: 30 coin at once, and the two still to come stay on their side. What your parts and blessings add to the landing isn't counted.`,
+    says: (h) => `One is across the gap. Land for ${gap(h)[0]} to ${gap(h)[1]}: ${drop(h)} health, and no more come.`,
+    rule: (h) => `The last of the three stands on the far side: no landing reaches him while another of them is up. Land a line worth ${gap(h)[0]} to ${gap(h)[1]} by itself, before the next two come, and you are over: it's a long way down and costs you ${drop(h)} health, but there are 30 coin there, he can be reached, and those two stay on their side. More is too far. What your parts and blessings add to the landing isn't counted.`,
     name: "Over the gap",
     thing: "gap",
     alone: true,
     pays: [{ pays: "coin", n: 30 }],
+    allFight: true,
+    opens: ({ es, now }) => void (now.on = theirs(es).slice(-1)),
+    came: ({ es, now }) => {
+      if (es.enc.waves.every((w) => w.came > 0)) now.state = "gone";
+    },
+    out: (at, uid) => across(at, uid),
+    stands: (at, uid) => (across(at, uid) ? [{ id: "across", name: "Across the gap", says: "No landing reaches him while another of them is up, or until you are over." }] : []),
     does: ({ es }, end) => {
       const [from, to] = gap(isHard(es));
       const far = end.t === "land" ? goesFar(end.landing) : 0;
-      return far >= from && far <= to ? { n: far, says: "Over the gap: nobody else comes." } : null;
+      return far >= from && far <= to ? { n: far, says: `Over the gap: you lose ${drop(isHard(es))} health, and nobody else comes.` } : null;
     },
+    before: ({ es, s }) => placeCostsHer({ es, s }, drop(isHard(es))),
     chalked: ({ es }) => gap(isHard(es)),
     note: (at) => {
       const far = farNow(at);

@@ -693,21 +693,28 @@ in the drain says nothing about them:
   17 and 33 health.
 
 ### 12. The Field Kitchen (`a2-pots`, bowl)
-> **Land on the pots: half on each of them, and nobody else comes.**
+> **He's behind the pots. Land on them: they fall on the Crawlers, and on you.**
 - **On the stage:** she rides the rim of a sink with an army's washing-up beside it, the dirty `pots` stood as high as a
   house. They lean, and go over along the row, and there is one for everybody.
-- **The rule:** once, until the first of them falls: the pots stand in the row and can be landed on. The landing is
-  halved, and every one of them gets that half. The second Greedygut never comes. Not while the first has hold of her:
-  he is all she can land on.
-- **Why:** the one who is still to come is coming for his dinner, and now there is nothing left to eat it out of.
-- **Pays:** a room fewer, and the tip: the act's next hard fight has one more part to pick from.
-- **There:** a Greedygut (144) and two Crawlers (36), then a Greedygut, unless.
-- **The turn:** *a spin deck* has 238, which clears the room, or 119 on everybody: the Crawlers are gone, he has 25
-  left, and nobody else is coming. *A grind deck* has 119, so 59 each. The first man down, or the second one never.
-- **Clears on turn 1:** 216, and the next one walks in. 288 on the pots is the whole kitchen in one.
-- **Played:** 2 health for it, 4 without. It is the cheaper road, for whoever sees it.
-- **Rows:** 8 without, 7 with; 3.1 turns and then 2.0. He lands on the pots in every one: it is the cheaper road for
-  him too.
+- **The rule:** a Greedygut is at his dinner behind the pots. While they stand he does nothing, and no landing reaches
+  him or runs on to him. The pots stand in the row and can be landed on, once: each of them in front takes half the
+  landing, a tenth of that comes off her own health (Block doesn't stop it), and he is in the open. So a small landing
+  fells the Crawlers and costs her 3, and a great one costs her 20 or more for the same.
+- **Changed:** he stood in front, the pots gave him half as well, and nobody else came. That was a whole room in one
+  turn for a deck that lands 288, with nothing asked of her (the test players' count and a good player's run,
+  2026-12-23).
+- **Why:** he won't leave his dinner. When it is on the floor he comes round, and so does the other one, whose dinner it
+  was as well.
+- **Pays:** the tip: the act's next hard fight has one more part to pick from.
+- **There:** a Greedygut (144) and two Crawlers (36); then a Greedygut, who hits her for 13 as he steps in.
+- **The turn:** *a spin deck* has 238: 119 on each Crawler for 11 of her health, or two cards for 80 and 4 of her
+  health, with the rest of the hand on Block. *A grind deck* has 119, and lands it as it is. Or she takes the Crawlers
+  first and the pots next turn, and gives them a turn to call more.
+- **Clears on turn 1:** nobody does. The pots, then him, then the other one.
+- **Rows:** 8 without, 7 with, as it was before.
+- **What a meeting costs** (34 boards of whole runs on Hard, each by the player who brought it, and 69 before; none,
+  under 5, 5 to 14, 15 to 35, over 35, dead): 46, 12, 7, 4, 0, 0 before; 3, 10, 14, 6, 1, 0 now, 8.4 health on average for
+  1.9, 3.7 turns for 1.8, and never more than 17 in one turn. The dearest let 160 and more fall on the pots.
 
 ### 13. Acquired (`a2-rubble`, stairs)
 > **Leave a Crawler up and it eats a step. Six gone: the fight is over.**
@@ -732,23 +739,32 @@ in the drain says nothing about them:
   before; 20, 14, 15, 3, 0, 0 with the bites as they come in, 4.3 health on average for 1.8, and the dearest 27.
 
 ### 14. The Flyover (`a2-gap`, gap)
-> **Land for 90 to 120 and nobody follows you over. More is too far.**
+> **One is across the gap. Land for 90 to 120: 6 health, and no more come.**
 - **On the stage:** she rides the crash barrier to the broken end of a road, a lorry hanging off it. Named first: the
   `gap`, with 90 chalked at one lip and 120 at the other. Her number runs out along it as she plays, and past it. Then
   she is over, and two men stand at the edge with their toes in the air.
-- **The rule:** once, until the first falls: a landed line worth 90 to 120 by itself, 60 to 80 on Regular, whose foes
-  have two thirds of the health. What her parts and blessings add to the landing isn't counted, and the board has the
-  number that is.
+- **The rule:** the last of the three stands on the far side. No landing reaches him, nor runs on to him, while another
+  of the three is up. Once, before the next two come: a landed line worth 90 to 120 by itself, 60 to 80 on Regular, whose
+  foes have two thirds of the health, and she is over. It is a long way down and costs her 6 health, Block or no Block;
+  he can be reached, and nobody else comes. What her parts and blessings add to the landing isn't counted, and the board
+  has the number that is.
 - **Changed:** it was what the landing dealt in all, and the Strongbox adds 179 to every landing of somebody with 600
-  coin: the gap was out of reach for good, and nothing said so (a first-time player, 2026-12-23).
+  coin: the gap was out of reach for good, and nothing said so (a first-time player, 2026-12-23). And it was over in two
+  turns for nothing: half of them jumped on turn 1 and paid nothing for it, and the rest had all three in one landing.
 - **Why:** it's a gap. The two who were coming would have to jump it too, in boots.
 - **Pays:** 30 coin, and the two who were coming stay on their side.
-- **There:** three Front Troopers (72), then two, unless.
+- **There:** three Front Troopers (72), the last of them on the far side; then two, who hit her for 11 each as they step
+  in, unless.
 - **The turn:** *a spin deck* has 271, which clears them, or 118 with 33 Block. *A hands deck* has 143, or 118 with the
   Five-O left out. *A grind deck* has 287, or 116. A weak deck has 85, and looks for 5.
-- **Clears on turn 1:** 216, and then 144 more. Or 118, with two of these still up, and nobody.
+- **Clears on turn 1:** 144, and he is still over there; then him, and then 144 more. Or 118, with two of these still up,
+  and nobody.
 - **Counted:** by itself 6 times in 100, can 70, for half the landing. **Played:** 9 health for it, 2 without.
 - **Rows:** 11 without, 12 with; 3.3 turns and then 2.4. Over in ten of twelve, mostly on turn 1.
+- **What a meeting costs** (34 boards of whole runs on Hard, each by the player who brought it; none, under 5, 5 to 14, 15
+  to 35, over 35, dead): 17, 4, 6, 4, 2, 1 before; 3, 1, 19, 8, 1, 2 with the man over there, the way down and the blow
+  of the two. 12.4 health on average for 7.0 and 7 in the middle for 1; 2.4 turns for 2.6. The two dead came to it with
+  45 and with 33 health, and died in one meeting less than half the time before as well.
 
 ## Act 3
 
@@ -1130,7 +1146,7 @@ Fixed, a part, a named part, a Fix, a Throw or a Double, more health at the most
 | **A ride the place answers** | What the place does as she rides on, before they act, with her line kept. The cards' own Ride clauses fire at the same moment, before it. | Boots on the Stair, Scouts, The Long Trench, The Ditch, A Long Way for a Bag |
 | **A blow from the place** | Damage that is no landing, on whom the row says, counted in the preview; and on her, met by Block, costing no Grip. | The Bell Tower, Pressed Men Again, Spoken For, Scouts, Gravy |
 | **A card named by the fight** | The fight picks out one card of hers, and Fixes it, Doubles it, or puts points on it for good (the Notched Deck's notches). | Wrights, The Nave, One for the Wall |
-| **The next ones called off** | A wave that will not come. Next in empties while she looks. | The Floating Man, The Field Kitchen, The Flyover |
+| **The next ones called off** | A wave that will not come. Next in empties while she looks. | The Floating Man, The Flyover |
 | **The fight over with them still up** | Everybody left walks off, whoever was coming doesn't, and it is won. | Pressed Men, The Long Trench, Acquired, The Play, Again, A Long Way for a Bag |
 | **A foe who waits** | He has no move until a count is up, or his turn in a queue comes; the count is over him where his move would be. | More Licences, Next in Line |
 | **A foe out of reach** | No landing can be named on him or run on to him, for a turn. | More Attendants |

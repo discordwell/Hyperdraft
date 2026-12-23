@@ -203,9 +203,12 @@ export function landingOf(es: EncSim, s: LineState, foe: number | null, share = 
   return withTrick(es, s, foe, landing, carry.clears);
 }
 
+/** Those a landing can reach, left to right: all of them but one the place has put out of reach. */
+const inReach = (es: EncSim, s: LineState): EnemyUid[] => es.enc.enemies.map((e) => e.uid).filter((uid) => !spotOut(es, s, uid as number));
+
 /** The foes a landing on `at` reaches, in order: it, then those on its right, then round from the left (promise 5); one the place has put out of reach is passed over. None for a foe not on the board. */
 export function carryOrder(es: EncSim, s: LineState, at: EnemyUid): EnemyUid[] {
-  const uids = es.enc.enemies.map((e) => e.uid).filter((uid) => !spotOut(es, s, uid as number));
+  const uids = inReach(es, s);
   const i = uids.indexOf(at);
   return i < 0 ? [] : [...uids.slice(i), ...uids.slice(0, i)];
 }
@@ -275,7 +278,7 @@ function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number): {
   const forGood = keepsDown(es, s);
   let left = deals;
   let takes = 0;
-  for (const uid of at === null ? es.enc.enemies.map((e) => e.uid) : carryOrder(es, s, at)) {
+  for (const uid of at === null ? inReach(es, s) : carryOrder(es, s, at)) {
     if (left <= 0) break;
     const r = onFoe(es, s, uid, left);
     const e = enemyByUid(es, uid)!;
@@ -354,7 +357,8 @@ export function dealThing(es: EncSim, s: LineState, share: number): Landing {
   beforeBlow(es, s, l);
   if (blessingWorks(es, "bloodIn")) loseHealth(es, s, blessingSize(es, "bloodIn", "hp", 1));
   s.keeps = keepsDown(es, s);
-  for (const { uid } of [...es.enc.enemies]) {
+  // Who it reaches is settled as it falls: the thing may have been what stood in front of somebody.
+  for (const uid of inReach(es, s)) {
     if (es.enc.outcome !== null) break;
     if (enemyByUid(es, uid) !== null) hitWith(es, s, uid, l.deals);
   }
