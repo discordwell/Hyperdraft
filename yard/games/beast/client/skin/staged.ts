@@ -102,12 +102,12 @@ export const STAGED: Readonly<Record<string, Staged>> = {
     moths: [{ at: [0.8, 0.45, -1], tall: 0.6, turn: [-0.2], gasps: true }],
     things: [{ name: "tall_crate", at: [0.82, -0.05, -0.36], turn: [-0.5], size: 1.05 }],
   },
-  // Close on one hand and one bar, by the light of the sparks.
+  // Close on one hand round one bar, by the light of the spark that sits on it and nothing else.
   steel_bars: {
-    kind: "bars", tone: 3, eye: { from: [0.05, 0.12, 1.05], to: [0, 0.06, 0], sees: 36 }, middle: [0.5, 0.5], floor: null,
-    things: [{ name: "grip", at: [0, -0.1, 0.02], size: 0.95 }, { name: "bar", at: [0, 0, 0] }, { name: "dark_bar", at: [0.42, 0, -0.2] }, { name: "dark_bar", at: [-0.42, 0, -0.3] }],
-    lamp: { sky: 0.35, key: 0.15, rim: 0.4, spark: [[0.06, 0.36, 0.2], 2, 0xffd27a] },
-    marks: [["sparks", 0.505, 0.16, 0.66]],
+    kind: "bars", tone: 3, eye: { from: [0.06, 0.1, 1.02], to: [0.02, 0.04, 0], sees: 35 }, middle: [0.49, 0.48], floor: null,
+    things: [{ name: "grip", at: [-0.12, -0.08, 0.02], size: 0.95 }, { name: "bar", at: [0.04, 0, 0.02] }],
+    lamp: { sky: 0.03, key: 0.02, rim: 0.03, spark: [[0.03, 0.2, 0.18], 2, 0xffd27a] },
+    marks: [["sparks", 0.52, 0.45, 0.68]],
   },
   // From the floor: the shut box fills the picture, his eyes and his teeth in the slot of its handle, and the moth at its lid.
   cardboard_box: {

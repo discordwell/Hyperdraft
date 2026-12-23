@@ -232,6 +232,8 @@ function staged(set: Set, shot: Staged): ReturnType<typeof pose> {
     stood(one, moth.at, moth.tall, moth.turn, moth.shade);
     crowd.add(one);
   }
+  // The flash of a blow is in the coat all of them share: out, or whoever is thrown makes every one of them white.
+  thing.animate(.5, 0, 0);
   for (const { name, at, size = 1, turn, shade } of shot.things ?? []) {
     const one = new THREE.Group().add(thingOf(set, name));
     stood(one, at, size * UNIT, turn, shade);
