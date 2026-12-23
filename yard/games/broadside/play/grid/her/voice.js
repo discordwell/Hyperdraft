@@ -18,7 +18,7 @@ const LEVEL = {
   'lies gun': -2.6, 'lies again': -3, 'lies torpedo': 1.5, 'lies ship': 3.7, lid: -4.4, 'leaves flight': -0.2, 'leaves ship': -2.8, 'leaves torpedo': -5.1, home: -0.4, mends: -7.3,
   aims: -4.1, 'gun 1': -2.1, 'gun 2': -4.7, 'gun 3': -8.9,
   'knock shots': 1.1, 'knock gun': 3.4, 'knock torpedo': -1.5, 'knock torpedo into': -11.5, 'knock ice': -12.3, held: -3.8, 'out shots': -7.2, 'out gun': -6.2, 'out torpedo': -6.2, 'out torpedo into': -8.8, 'out ice': -12.3, 'out ram': -7.6,
-  'strip hers': -2.5, 'strip his': 0.4, ice: -5.3, crush: -3.7, comes: -8, board: 0.7, holds: -7.2, ram: -7.6, won: 0.3, lost: -0.9,
+  'strip hers': -2.5, 'strip his': 0.4, ice: -5.3, crush: -3.7, comes: -8.1, board: 0.7, holds: -7.2, ram: -7.6, won: 0.3, lost: -0.9,
 }
 /** what else decides which row it is */
 const ROW = { lies: (what) => (/^(gun|again)$/.test(what) ? what : /torpedo|mine/i.test(what) ? 'torpedo' : 'ship'), far: (p, kind = 'shot') => kind, leaves: (what) => what, gun: (p, nth, of = 1) => Math.min(3, of), strip: (left, his) => (his ? 'his' : 'hers'), knock: (p, by = 'gun') => by.replace(/ (slow|small)$/, ''), out: (p, n, first, step, by = 'gun') => by.replace(/ (slow|small)$/, ''), stops: (p, his = true) => (his ? 'his' : 'hers') }
@@ -187,7 +187,7 @@ export const voice = {
   stops(p, his = true, slow = false) { if (!A) return; far.none = now() + shift + 0.6; play('snapped', his ? { k: 0.42, rate: slow ? 0.76 : 1, p, wet: 0.10 } : { k: 0.12, rate: 0.86, p, wet: 0, low: 1100 }) },
   /** He has turned and comes for her. Until now he was light; from now on what his engines throw lands on her plates: a few heavy strokes, each nearer, then they run together, and it is over. Once in a match. who: his name; how many strokes, how far apart and how deep is his own, and the same every time one meets him */
   comes(who = '', p = 0) {
-    const h = [...who].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), n = 2 + h % 3, gap = 0.40 + 0.07 * ((h >>> 4) % 4), rate = 0.74 + 0.08 * ((h >>> 7) % 5); let at = 0.15
+    const h = [...who].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), n = 2 + h % 3, gap = 0.40 + 0.07 * ((h >>> 4) % 4), rate = 0.74 + 0.08 * ((h >>> 7) % 5); let at = 0.5 /* her cards have come by then */
     later(n, (i) => { play('stroke', { at, k: 0.34 + 0.13 * i, rate, p: p * (1 - 0.2 * i), wet: 0.45 }); at += gap * (1 - 0.08 * i) }); play('drives', { at: at - gap * 0.35, k: 0.62, rate, p: p * 0.3, wet: 0.5 })
   },
   /** What comes to him of a blow. how: his armor 'stopped' it, what lay in a bay 'held' it, or it is 'in'; lost: what lay there is gone */
