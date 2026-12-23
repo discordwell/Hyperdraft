@@ -227,6 +227,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
       <div data-region="band">
         {enc.unused?.includes("energy") !== true && <Lights small n={v === null || v.turn === 0 ? null : v.energy} turn={v?.turn ?? 0} catches={!m.waits && wickSaid(wickOf(enc), { energy: v?.energy ?? enc.energy, statuses: enc.statuses }).lit} at={l.energy} played={m.played} stands={stands} pace={paceOf(m)} line="Pays for the cards you play this turn." />}
         <Piles held={hand} l={l} />
+        <Swell pace={paceOf(m)} />
         <div data-zone="hand" style={at(l.hand)}>
           {hand.hand.map((h, i) => {
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
@@ -263,7 +264,6 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
         )}
       </div>
 
-      <Swell pace={paceOf(m)} />
       {held !== null && <HeldCard key={held.uid} card={held} rect={l.sheet} tap={tapOf(box)} />}
       <DragLayer
         faceOf={(uid) => {

@@ -293,6 +293,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <Burnt uids={m.burnt} o={o} x={24} y={l.stage.y + l.stage.h - 6} />
       <Played played={m.played} stands={stands} lamp={lamp} pace={paceOf(m)} />
       <HandFull hand={cards.length} x={l.hand.x + l.hand.w / 2} y={l.hand.y - 8} />
+      {/* Before the hand: it says when each card goes under, and the hand, as it measures itself, sets them going. */}
+      <Swell pace={paceOf(m)} />
       <Hand
         cards={cards}
         up={m.aim}
@@ -307,7 +309,6 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         places={places}
         kindWord={(c) => c.face.kind === "power"}
       />
-      <Swell pace={paceOf(m)} />
       <Rises played={m.played} replays={m.shown !== m.obs} stands={stands} pace={paceOf(m)} />
     </div>
   );

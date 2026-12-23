@@ -11,7 +11,7 @@ import type { PlayedCard, Stand } from "./flight.tsx";
 import { useDrop } from "./flight.tsx";
 
 /** How far apart two cards begin to sink, or to come up again, in ms at the plain speed: the light goes from one to the next. */
-export const APART_MS = 70;
+export const APART_MS = 90;
 /** How far a card that can't be paid for lies under the others, in px, on the desk and on a phone. */
 export const SINKS = { desk: 40, phone: 9 } as const;
 
@@ -20,14 +20,13 @@ const OF_HAND = '[data-region="fight"] :is([data-hand-card], .ph-slot[data-uid])
 /** Pressed, or asked for by its key, a card that can't be played doesn't go: its light gutters and it dips a little farther into the dark. */
 function gutters(card: Element | null | undefined, pace: number): void {
   if (card?.hasAttribute("data-cant") !== true || pace === 0) return;
-  const move = (el: Element | null, frames: Keyframe[], ms: number) => el?.animate?.(frames, { duration: ms * pace, easing: "ease-in-out" });
-  move(card.querySelector("button"), [{ translate: "0 0" }, { translate: "0 9px", offset: 0.35 }, { translate: "0 7px", offset: 0.6 }, { translate: "0 0" }], 460);
-  move(card.querySelector(".ph-rest"), [{ translate: "0 0" }, { translate: "0 9px", offset: 0.35 }, { translate: "0 7px", offset: 0.6 }, { translate: "0 0" }], 460);
-  move(card.querySelector(".card-window, .ph-art"), [{ filter: "brightness(0.5)" }, { filter: "brightness(0.2)", offset: 0.35 }, { filter: "brightness(0.24)", offset: 0.6 }, { filter: "brightness(0.5)" }], 460);
-  move(card.querySelector(".ph-cost") ?? card.querySelector(".card-cost"), [1, 0.25, 0.8, 0.12, 0.6, 1].map((opacity) => ({ opacity })), 460);
+  const ms = 460 * pace, dips = [{ translate: "0 0" }, { translate: "0 9px", offset: 0.35 }, { translate: "0 7px", offset: 0.6 }, { translate: "0 0" }];
+  for (const el of card.querySelectorAll(":scope > button, :scope > .ph-rest")) el.animate?.(dips, { duration: ms, easing: "ease-in-out" });
+  card.querySelector(".card-window, .ph-art")?.animate?.([{}, { opacity: 0.86, offset: 0.35 }, { opacity: 0.8, offset: 0.6 }, {}], { duration: ms, easing: "ease-in-out", pseudoElement: "::after" });
+  (card.querySelector(".ph-cost") ?? card.querySelector(".card-cost"))?.animate?.([1, 0.25, 0.8, 0.12, 0.6, 1].map((opacity) => ({ opacity })), { duration: ms });
 }
 
-/** Gives each card of the hand on the page its beat, once, and its turn in going under or coming up. Draws nothing. */
+/** Gives each card of the hand on the page its beat, once, and its turn in going under or coming up. Draws nothing; it stands before the hand on the page. */
 export function Swell({ pace }: { readonly pace: number }) {
   const low = useRef(new Map<string, boolean>());
   useLayoutEffect(() => {

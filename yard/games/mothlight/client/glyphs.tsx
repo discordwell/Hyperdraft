@@ -12,7 +12,8 @@ export const glyphs: GlyphSet = {
   health: { svg: fill("M12 21C5 15 2 11 2 7.5A5 5 0 0 1 12 6a5 5 0 0 1 10 1.5C22 11 19 15 12 21Z"), title: "Health" },
   gold: { svg: line("M12 3.5a8.5 8.5 0 1 0 0.01 0ZM12 7.5v9M14.5 9.5h-3.5a1.75 1.75 0 0 0 0 3.5h2a1.75 1.75 0 0 1 0 3.5H9.5"), title: "Gold" },
   deck: { svg: line("M6 4h11v16H6zM9 2h11v16"), title: "Deck" },
-  energy: { svg: fill("M13 2L4 14h7l-1 8 9-12h-7Z"), title: "Energy" },
+  // A candle: energy is so many small flames by the hand (afloat.tsx), and a card costs as many. Flame has a flame alone.
+  energy: { svg: fill("M12 1.500c.6 2.600 3.600 3.800 3.600 6.900a3.600 3.600 0 0 1-7.200 0C8.400 5.300 11.400 4.100 12 1.500ZM9.300 13.500h5.400V19H9.300Z") + line("M4.500 18.500c1 2.500 14 2.500 15 0"), title: "Energy" },
   draw: { svg: line("M5 5h10v14H5zM19 9v10M17 17l2 2 2-2"), title: "Draw pile" },
   discard: { svg: line("M9 5h10v14H9zM5 9v10M3 11l2-2 2 2"), title: "Discard pile" },
   exhausted: { svg: line("M6 3h12v11H6zM4 20h16M9 17l-1 1M14 17l1 1M9 6l6 5M9 11l6-5"), title: "Burned" },
