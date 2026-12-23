@@ -21,7 +21,7 @@ export const FRY = "fry";
 
 // ---- keepsakes -------------------------------------------------------------------------------------------------------------
 
-/** The bosses' own keepsakes: two of Broadbill's, two of Auntie Glim's. The rest are content/keepsakes.ts's. */
+/** The bosses' own keepsakes: two each of Broadbill's, Gloves's, Auntie Glim's and Mother Holdfast's. The rest are content/keepsakes.ts's. */
 export const BOSS_KEEPSAKES = ["bill-chip", "torn-sail", "silkys-tooth", "white-glove", "scrap-of-glims-light", "glims-rod", "rolled-up-arm", "yellow-bell"] as const;
 
 // ---- the hunts --------------------------------------------------------------------------------------------------------------
@@ -30,10 +30,13 @@ export const BOSS_KEEPSAKES = ["bill-chip", "torn-sail", "silkys-tooth", "white-
 export const KIN = ["kin-squid", "kin-thread", "kin-light", "kin-drawn", "kin-hagfish", "kin-isopod", "kin-gannet", "kin-cookie", "kin-barrel", "kin-waver", "kin-sponge", "kin-pack", "kin-silky"] as const;
 
 /**
- * The fights, by act and tier: an act's plain ones, its hard ones, and the three bosses. A fight's key is the story's page key (bible/story.ts
- * `chart`), its family the chart's; each has a hunter of its own, `hunter-<key>`.
+ * The fights, by act and tier: an act's plain ones, its hard ones, and its bosses, of which each run is dealt one. A fight's key is the
+ * story's page key (bible/story.ts `chart`), its family the chart's; each has a hunter of its own, `hunter-<key>`.
+ *
+ * `undrawn`: a boss whose pictures are not made. It stands whole in the pack, its fight by key and its page in the wiki, and no run
+ * is dealt it. Whoever draws it takes the word off its line: that puts it in the deal, and nothing else has to change.
  */
-export const FIGHTS: readonly { readonly key: string; readonly act: 1 | 2 | 3; readonly tier: CaseTier; readonly family: Family }[] = [
+export const FIGHTS: readonly { readonly key: string; readonly act: 1 | 2 | 3; readonly tier: CaseTier; readonly family: Family; readonly undrawn?: true }[] = [
   { key: "a1-first-stragglers", act: 1, tier: "normal", family: "flashes" },
   { key: "a1-first-threads", act: 1, tier: "normal", family: "threads" },
   { key: "a1-first-fangs", act: 1, tier: "normal", family: "teeth" },
@@ -71,9 +74,9 @@ export const FIGHTS: readonly { readonly key: string; readonly act: 1 | 2 | 3; r
   { key: "a3-goosebeak", act: 3, tier: "elite", family: "eye" },
   { key: "a3-phantom", act: 3, tier: "elite", family: "threads" },
   { key: "boss-1", act: 1, tier: "boss", family: "teeth" },
-  { key: "boss-1b", act: 1, tier: "boss", family: "teeth" },
+  { key: "boss-1b", act: 1, tier: "boss", family: "teeth", undrawn: true },
   { key: "boss-2", act: 2, tier: "boss", family: "lure" },
-  { key: "boss-2b", act: 2, tier: "boss", family: "eye" },
+  { key: "boss-2b", act: 2, tier: "boss", family: "eye", undrawn: true },
   { key: "boss-3", act: 3, tier: "boss", family: "flashes" },
 ];
 

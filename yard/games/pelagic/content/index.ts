@@ -59,7 +59,7 @@ const RELICS: readonly RelicDef[] = Object.entries(SLICE_KEEPSAKES).map(([k, r])
   passives: { triggers: [], statics: [] },
   mech: r.data as unknown as Json,
   ...keepsakeCore(r.data),
-  ...(r.act === undefined ? {} : { acts: [r.act] }),
+  ...(r.of === undefined ? {} : { place: { at: "case", cases: [fightId(r.of)] } }),
 }));
 
 // ---- the economy ---------------------------------------------------------------------------------------------------
@@ -145,12 +145,12 @@ function boardLead(act: 1 | 2 | 3, kind: LeadKind, target: CaseId): LeadDef {
   return { id: leadId(`lead_a${act}_${kind}`), act, kind, title: `Act ${act} ${kind}`, lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: target }, reads: [] };
 }
 
-const actFights = (act: 1 | 2 | 3, tier: "normal" | "elite" | "boss"): CaseId[] => FIGHTS.filter((f) => f.act === act && f.tier === tier).map((f) => fightId(f.key));
+const actFights = (act: 1 | 2 | 3, tier: "normal" | "elite"): CaseId[] => FIGHTS.filter((f) => f.act === act && f.tier === tier).map((f) => fightId(f.key));
 
-function actOf(act: 1 | 2 | 3): { readonly def: ActDef; readonly leads: readonly LeadDef[] } {
+function actOf(act: 1 | 2 | 3, bossesDealt: readonly string[]): { readonly def: ActDef; readonly leads: readonly LeadDef[] } {
   const plain = actFights(act, "normal");
   const hard = actFights(act, "elite");
-  const [boss, ...bosses] = actFights(act, "boss");
+  const [boss, ...bosses] = FIGHTS.filter((f) => f.act === act && bossesDealt.includes(f.key)).map((f) => fightId(f.key));
   const [first, ...more] = plain;
   if (first === undefined || hard[0] === undefined || boss === undefined) throw new Error(`content/index.ts: act ${act} lacks a plain fight, a hard fight or a boss (content/keys.ts FIGHTS)`);
   const leads = [boardLead(act, "midpoint", first), boardLead(act, "elite", hard[0]), boardLead(act, "street", first)];
@@ -160,7 +160,16 @@ function actOf(act: 1 | 2 | 3): { readonly def: ActDef; readonly leads: readonly
   };
 }
 
-const ACTS = ([1, 2, 3] as const).map(actOf);
+/** The bosses in the deal: every one that is drawn. */
+const DEALT: readonly string[] = FIGHTS.filter((f) => f.tier === "boss" && f.undrawn !== true).map((f) => f.key);
+/** The acts with these of their bosses in the deal; an act none is named of keeps all of its own. */
+function actsWith(bosses: readonly string[]): readonly [ActDef, ActDef, ActDef] {
+  const def = (act: 1 | 2 | 3): ActDef => {
+    const named = FIGHTS.filter((f) => f.act === act && f.tier === "boss" && bosses.includes(f.key)).map((f) => f.key);
+    return actOf(act, named.length === 0 ? DEALT : named).def;
+  };
+  return [def(1), def(2), def(3)];
+}
 
 // ---- the intro ---------------------------------------------------------------------------------------------------------
 
@@ -194,9 +203,9 @@ const content: Content = {
   enemies: indexById(FOE_DEFS),
   cases: indexById(FIGHT_DEFS),
   people: {},
-  leads: indexById(ACTS.flatMap((a) => a.leads)),
+  leads: indexById(([1, 2, 3] as const).flatMap((act) => actOf(act, DEALT).leads)),
   flags: {},
-  acts: [ACTS[0]!.def, ACTS[1]!.def, ACTS[2]!.def],
+  acts: actsWith(DEALT),
   starterDeck: STARTER.map((k) => cardId(idOf(k))),
   hardJunk: JUNK.id,
   map: MAP,
@@ -240,6 +249,12 @@ const words: Partial<Words> = {
   junkRefused: "nothing plays it",
   unknownHolds: "two or three ways on, each with its price",
 };
+
+/**
+ * The game with these bosses in its deal, by their fights' keys: of an act that has any among them, no others. With one of an
+ * act's two, every run meets that one. A trial or a test that wants an undrawn boss in whole runs, or one alone, plays it.
+ */
+export const dealing = (bosses: readonly string[]): Game => ({ ...game, content: { ...game.content, acts: actsWith(bosses) } });
 
 /** A module typed by its own state, held as the chassis holds every module. */
 const held = (m: unknown): Mechanic => m as Mechanic;
