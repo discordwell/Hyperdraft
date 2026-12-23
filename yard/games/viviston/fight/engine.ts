@@ -923,15 +923,16 @@ export class Fight implements C {
     this.showed = true;
     return this.play(s.deck.pop() as Card);
   }
-  /** The first place that is free; one that suits such a hand before the others. -1: none. */
+  /** The first place that is free and takes such a hand; one that takes only such hands before the others. -1: none. */
   private freePlace(places: number): number {
     const { s } = this;
     let first = -1;
     for (let i = 0; i < s.places.length; i++) {
       if (s.arms.some((a) => a.at === i)) continue;
       const rule = this.odd?.[i];
-      if (rule?.on.suits?.(this, null, rule.n, places)) return i;
-      if (first < 0) first = i;
+      if (rule?.on.fits !== undefined) {
+        if (rule.on.fits(this, null, rule.n, places)) return i;
+      } else if (first < 0) first = i;
     }
     return first;
   }
@@ -1596,6 +1597,8 @@ export class Fight implements C {
   private canSit(a: Arm, p: number): boolean {
     const free = (b: Arm): boolean => b.on === null && this.ready(b);
     const other = this.s.arms.find((b) => b.at === p);
+    const fits = (b: Arm, i: number): boolean => this.odd?.[i]?.on.fits?.(this, null, this.odd[i]?.n, this.def(b).places) ?? true;
+    if (!fits(a, p) || (other && !fits(other, a.at))) return false;
     return p >= 0 && p < this.s.places.length && a.at >= 0 && p !== a.at && this.s.places[p] !== this.s.places[a.at] && free(a) && (other === undefined || free(other));
   }
 
@@ -1702,11 +1705,7 @@ export class Fight implements C {
       if (this.s.over === null) this.dawn(false);
       return;
     }
-    const before = this.s.did.length;
     this.act(key, false);
-    const did = this.s.did.length > before ? this.s.did.at(-1) : undefined, by = did === undefined || did.verb === "drop" ? undefined : this.hand(did.hand);
-    // One that a foe has put off is not done yet.
-    if (did && by && by.waits === null && this.inPlay(by) && this.s.over === null) for (const d of this.defs(by)) this.call(d, "acts", by, null, did);
     if (this.s.over === null) this.look();
   }
   /** The foes point their acts again. */

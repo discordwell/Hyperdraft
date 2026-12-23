@@ -88,7 +88,7 @@ What she is for and why she works so. How her body is built is not said here: it
 | Late Reflex | Its nerve is slow, and it squeezes once more when everybody has finished. |
 | Return Duct | A wide vein brings the hand that was used last straight back into it. |
 | Fever Arm | It works on pain: an open wound nobody holds floods it with blood. |
-| Great Shoulder | It has the muscle for a great arm, which needs no second socket there. A hand that is lighter than it was built for is back before the turn is over. |
+| Great Shoulder | It is built for a great arm, and nothing smaller fills the socket. |
 
 ## Traders
 
