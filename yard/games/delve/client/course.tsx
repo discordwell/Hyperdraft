@@ -838,12 +838,13 @@ const DOES = { sleeps: "Sleeps", stirs: "Stirs", wakes: "Wakes" } as const;
  */
 function Den(props: { readonly l: FightLayout; readonly place: Place; readonly now: NoiseView; readonly after: NoiseView; readonly wakes: Wakes | null; readonly does: keyof typeof DOES | null }) {
   const { l, now, after, wakes, does } = props;
-  const words = wakes !== null ? wakeWords(wakes, { waves: after.marks - now.marks, more: wakes.hp - (now.next?.hp ?? wakes.hp) }) : does === "stirs" ? stirWords(now, after) : sleeperWords(now);
+  const passed = after.level - now.level;
+  const words = wakes !== null ? wakeWords(wakes, { waves: passed, more: wakes.hp - (now.next?.hp ?? wakes.hp) }) : does === "stirs" ? stirWords(now, after) : sleeperWords(now);
   const tip = useTip(words, { focusable: false });
   const phone = isPhone(l);
   const who = wakes ?? now.next;
   const r = l.den;
-  const waves = who === null ? { waves: 1, full: 0 } : { waves: Math.max(now.wakesAt, after.marks), full: after.marks };
+  const waves = who === null ? { waves: 1, full: 0 } : { waves: Math.max(now.wakesAt, now.marks + passed), full: now.marks + passed };
   return (
     <div {...tip} data-den={who?.kind ?? ""} data-den-wakes={wakes === null ? undefined : ""} role="img" aria-label={`${words.title}. ${words.line}`} style={{ ...place(r), zIndex: 1 }}>
       <Drawing drawn={look.den({ place: props.place, who: who?.kind ?? null, ...waves, heard: after.heard, of: after.of, wakes: wakes !== null, grown: now.carried })} r={{ x: 0, y: 0, w: r.w, h: r.h }} />
@@ -866,7 +867,7 @@ export function denDoes(o: DelveObs, wakes: Wakes | null): keyof typeof DOES | n
   const now = noiseOf(o), after = o.turn?.after;
   if (wakes !== null) return "wakes";
   if (now === null || now.next === null || o.row.length === 0 || after === undefined || after.won || after.noise === null) return null;
-  return after.noise.marks > now.marks ? "stirs" : "sleeps";
+  return after.noise.level > now.level ? "stirs" : "sleeps";
 }
 
 /** Whether one of `kind` has come in since the page's turn began, as far as the replay has come. */
