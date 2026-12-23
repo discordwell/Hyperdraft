@@ -13,9 +13,7 @@ import { designRect } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
-import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { game } from "../content/index.ts";
 import { payOf } from "../mechanics/line/spot-verbs.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
 import type { SpotPay, SpotTrickView } from "../mechanics/types.ts";
@@ -25,8 +23,8 @@ import { payMark, thingGlyph } from "./place-marks.ts";
 import { Claim, EdgeMarks, LAND, LandHarm, afterLine, claimsOf, tookWords, written } from "./line.tsx";
 import { Num, ON_PAPER, wayInk } from "./num.tsx";
 import { figure, whole } from "./sum.tsx";
-import type { End, FightLayout, GlyphName, Landed, LineTurn, LineView, Paid, PlacePaid, Share } from "./shape.tsx";
-import { ART, CONTROL, DROP, FIG, VALUE } from "./shape.tsx";
+import type { End, FightLayout, Landed, LineTurn, LineView, Paid, PlacePaid, Share } from "./shape.tsx";
+import { CONTROL, DROP, FIG, VALUE } from "./shape.tsx";
 import { drawn as setDrawn } from "./skin/sets.ts";
 import { type Chalk, asked, chalk, play, run, strike } from "./spot-play.ts";
 import { signOf, spotOfFight } from "./spots.ts";
@@ -58,11 +56,10 @@ export function goesTo(p: SpotPay): string | null {
 export const PAY_STAMP: CSSProperties = { padding: "3px 9px", borderRadius: 999, background: "var(--paper)", color: "var(--on-paper)", border: "2px solid var(--hot)", lineHeight: 1 };
 
 /** One pay's mark, after the kind it is paid for where each kind has its own. `bare`: without the kind, on a stop of the map. */
-export function PayMark(props: { readonly pay: SpotPay; readonly size: number; readonly bare?: boolean }) {
+export function PayMark(props: { readonly pay: SpotPay; readonly size: number }) {
   const { glyphs, n } = payMark(props.pay);
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 2, whiteSpace: "nowrap" }}>
-      {props.pay.for !== undefined && props.bare !== true && <Glyph name={props.pay.for} size={props.size} />}
       {glyphs.map((g) => (
         <Glyph key={g} name={g} size={props.size} />
       ))}
@@ -72,11 +69,11 @@ export function PayMark(props: { readonly pay: SpotPay; readonly size: number; r
 }
 
 /** Once the fight is over: what comes on a page of its own, or is in her purse and on her line already. */
-const SEEN_ELSEWHERE: ReadonlySet<SpotPay["pays"]> = new Set<SpotPay["pays"]>(["coin", "better", "card", "rare", "fixed", "fix", "throw", "double"]);
+const SEEN_ELSEWHERE: ReadonlySet<SpotPay["pays"]> = new Set<SpotPay["pays"]>(["coin", "better", "card", "rare", "fixed", "fix", "throw", "double", "part"]);
 
 /**
  * Who paid, on a page of the fight's pay: the place by its name, and what it paid for the trick, as pictures, in words under
- * the pointer; on the page that is there for one of them, that one alone. A part is there with its name. What she has now or has coming flies from here to where it
+ * the pointer; on the page that is there for one of them, that one alone. What she has now or has coming flies from here to where it
  * goes (takings.tsx).
  */
 export function PlacePays(props: { readonly paid: PlacePaid; readonly large?: boolean; readonly phone?: boolean }) {
@@ -84,21 +81,17 @@ export function PlacePays(props: { readonly paid: PlacePaid; readonly large?: bo
   const px = props.phone === true ? 16 : props.large === true ? 26 : 20;
   const here = paid.pays.filter((_, i) => paid.here === null || paid.here === i);
   const tip = useTip({ title: paid.place, line: `Its trick paid ${here.map((p) => payOf(p).words).join(" and ")}.` }, { focusable: false });
-  let part = 0;
   return (
     <span {...tip} data-place-pays="" className="display" style={{ ...PAY_STAMP, display: "inline-flex", alignItems: "center", gap: props.phone === true ? 8 : 12, fontSize: px, whiteSpace: "nowrap", flexShrink: 0 }}>
       <span style={{ opacity: 0.7 }}>{paid.place}</span>
       {paid.pays.map((p, i) => {
         if (paid.here !== null && paid.here !== i) return null;
         const to = SEEN_ELSEWHERE.has(p.pays) ? null : goesTo(p);
-        const id = p.pays === "part" ? paid.parts[part++] : undefined;
-        const got = id === undefined ? undefined : game.content.relics[id as keyof typeof game.content.relics];
         return (
           <span key={i} data-spot-pays={p.pays} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
             <span {...(to === null ? {} : { "data-flies-to": to })} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
-              {got !== undefined ? <ThingHeld thing={{ picture: ART.part(id!), name: got.name, text: "" }} size={px + 8} /> : <PayMark pay={p} size={px} />}
+              <PayMark pay={p} size={px} />
             </span>
-            {got !== undefined && <span>{got.name}</span>}
           </span>
         );
       })}

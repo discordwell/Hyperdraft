@@ -8,6 +8,7 @@ import { capitalize } from "../../../../packages/core/src/index.ts";
 import type { Clause, CountKey, Kind, Purse } from "../types.ts";
 import { DEBT, KINDS } from "../types.ts";
 import type { Her } from "./data.ts";
+import { LATER_PAYS } from "./effects.ts";
 import { PRINTED, cardFxOf, cardLineOf, lineHeld, pointsAt, symbolsAt } from "./data.ts";
 import { energyLeft, worn, wornFx } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
@@ -25,13 +26,15 @@ export type Glance = {
   readonly energy: number;
   /** What it takes from her besides its cost, as she plays it or for having played it, one entry a thing; none where it is free but for its cost. */
   readonly takes: readonly Take[];
-  /** It does something none of these say. */
+  /** What it does as it is played, while it lies in play or later, by its data. */
+  readonly deeds: readonly Clause[];
+  /** It does something none of the others say. */
   readonly more: boolean;
 };
 
 /** A card as it reads in her hands (data.ts `lineHeld`), `uid` where it is one of her own. */
 export function glanceOf(game: Game, card: CardDef, tier: number, her: Her = PRINTED, uid?: number): Glance {
-  if (card.type === "junk") return { line: null, block: 0, draw: 0, energy: 0, takes: [], more: false };
+  if (card.type === "junk") return { line: null, block: 0, draw: 0, energy: 0, takes: [], deeds: [], more: false };
   const face = tier > 0 ? card.upgraded : card.base;
   const own = cardLineOf(game, card);
   const held = own === null ? null : lineHeld(game, own, tier, her, uid);
@@ -57,12 +60,13 @@ export function glanceOf(game: Game, card: CardDef, tier: number, her: Her = PRI
         if (d.act === "block") block += d.n;
         else if (d.act === "draw") draw += d.n;
         else if (d.act === "energy") energy += d.n;
+        else if (d.act === "later") energy += LATER_PAYS;
       }
   const takes = takesOf(game, face, does, her);
-  if (line === null) return { line: null, block, draw, energy, takes, more };
+  if (line === null) return { line: null, block, draw, energy, takes, deeds: does, more };
   const bar = symbolsAt(line, tier);
   const kinds = [...KINDS].sort((a, b) => Number(b === line.kind) - Number(a === line.kind));
-  return { line: { symbols: kinds.flatMap((k) => Array.from({ length: bar[k] }, () => k)), points: pointsAt(line, tier) + (held?.more ?? 0) }, block, draw, energy, takes, more };
+  return { line: { symbols: kinds.flatMap((k) => Array.from({ length: bar[k] }, () => k)), points: pointsAt(line, tier) + (held?.more ?? 0) }, block, draw, energy, takes, deeds: does, more };
 }
 
 const PAID: Readonly<Record<Purse, TakeOf>> = { coin: "coin", grip: "grip", block: "block", hand: "cards", energy: "energy" };
@@ -88,6 +92,8 @@ function takesOf(game: Game, face: CardFace, does: readonly Clause[], her: Her):
     } else if (c.spend !== undefined) take(of, c.spend);
     for (const d of c.do) {
       const times = d.per === undefined ? 1 : COUNTED[d.per]?.(her);
+      // One for each of something there is none of yet: free today.
+      if (times === 0) continue;
       if (d.act === "lose") take("health", times === undefined ? null : d.n * times);
       else if (d.act === "wipe") take("health", lineTuning(game).wipeOut.hp);
       else if (d.act === "later") take("cards", d.n === 1 ? 1 : null);

@@ -25,11 +25,12 @@ import { BLESSINGS } from "../../mechanics/types.ts";
 import { edit, fightOf, lineIn } from "../../test/helpers/fight.ts";
 import { tricksFor } from "../../test/helpers/spots.ts";
 import client from "../index.tsx";
+import { runsOnTo } from "../line.tsx";
 import { Foretold, Num, Taking, UNSURE } from "../num.tsx";
 import type { Shape } from "../shape.tsx";
 import { FIG, VALUE } from "../shape.tsx";
 import type { Promised } from "../would.ts";
-import { ahead, healthOfAll, numbersOf, playLooked, played, saysOf } from "../would.ts";
+import { ahead, healthOfAll, numbersOf, playLooked, played, ridden, saysOf } from "../would.ts";
 
 const engine = client.engine;
 
@@ -147,6 +148,37 @@ describe("what a card takes of her health as it is played", () => {
     const dies = CARD_KEYS.map((c) => holding(c, [])).map((x) => ({ ...x, run: { ...x.run, hp: 1 } })).flatMap((x) => plays(x).map((p) => ({ x, p }))).find(({ x, p }) => after(x, p.key).run.hp <= 0);
     expect(dies, "a card that would end her").toBeDefined();
     expect(played(dies!.x, dies!.p.key)?.hp).toBe(0);
+  });
+});
+
+// A person's first fights, 2026-12-23: riding on took a third of the multiplier and nothing on the page had said so, and what
+// was left of a hit after a kill ran on to the next man unseen.
+describe("an end of the turn that is pointed at", () => {
+  it("shows the line as the ride leaves it, and each foe a hit runs on to as the landing leaves him", () => {
+    let [lost, ranOn] = [0, 0];
+    for (const { id, state } of kept) {
+      const o = engine.observe(state), turn = o.turn;
+      const left = ridden(o), now = numbersOf(o)!.line;
+      if (left !== null) {
+        const comes = numbersOf(engine.observe(after(state, turn!.sticker as string)))!.line;
+        expect([left.points, left.times, left.plain, left.grip], id).toEqual([comes.points, comes.times, comes.plain, comes.grip]);
+        if ((left.times as number) < (now.times as number)) lost++;
+      }
+      const hp = new Map((o.screen.view === "encounter" ? o.screen.enemies : []).map((e) => [e.uid as number, e.hp]));
+      for (const end of turn?.ends ?? []) {
+        if (end.kind !== "land" || end.wins) continue;
+        const then = engine.observe(after(state, end.key as string)).screen;
+        for (const [uid, n] of runsOnTo(end, (x) => hp.get(x)!)) {
+          const t = end.took.find((x) => x.uid === uid)!;
+          if (then.view !== "encounter" || t.up !== undefined) continue;
+          expect(uid, `${id}: ${end.key}`).not.toBe(end.foe);
+          expect(then.enemies.find((e) => (e.uid as number) === uid)?.hp ?? 0, `${id}: ${end.key} on ${uid}`).toBe(n + (n === 0 ? 0 : (t.healed ?? 0)));
+          ranOn++;
+        }
+      }
+    }
+    expect(lost).toBeGreaterThan(0);
+    expect(ranOn).toBeGreaterThan(0);
   });
 });
 
