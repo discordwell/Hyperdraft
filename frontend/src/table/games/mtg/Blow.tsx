@@ -174,18 +174,21 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
       return;
     }
     if (!falls.length) return;
-    const burn = does === 'burn', hard = burn || does === 'kill' || does === 'counter' || takes.length > 0, first = falls[0], quick = hard ? lands : 0; // what helps, and what goes home, needs no blow
+    const burn = does === 'burn', hard = burn || does === 'kill' || does === 'counter' || takes.length > 0;
+    // One that burns one and sends another home (Jeskai Revelation): who goes home is not burnt.
+    const lies = new Set((['you', 'foe'] as const).flatMap((who) => [...board[who].graveyard, ...board[who].exile])), sent = (t: string) => burn && (board.you.hand.includes(t) || (step.by === 'you' && !stand.has(t) && !lies.has(t) && board.foe.hand_size > was.theirs));
+    const hit = falls.filter(({ t }) => !sent(t)), first = hit[0] ?? falls[0], quick = hard ? lands : 0; // what helps, and what goes home, needs no blow
     if (from && hard) flown.current = { card: from, to: { x: first.x + home.left, y: first.y + home.top }, pile, cut: does === 'counter' ? was.cards.get(first.t) ?? null : null, at: now };
     if (hard) say('swing', { after: Math.max(0, wind - 20) / 1000 });
     say(burn ? 'burn' : does === 'grow' ? 'grow' : does === 'back' ? 'pull' : does === 'kill' || takes.length ? 'slay' : 'snip', { pan: pan(first.x), after: Math.max(0, quick - (does === 'counter' ? 80 : 0)) / 1000, gain: burn ? Math.min(3, much * 0.6 - 1.5) : 0 });
     there.current = { at: now + (hard ? felt : 60), from: null };
-    const marks = falls.map(({ t, x, y, w, h, life }) => ({ w, h, life, mark: mark!, x, y, dx: comes && burn ? comes.x - x : 0, dy: comes && burn ? comes.y - y : 0, n: burn && card(t) ? Number(n) || null : null, size: burn ? 1 + Math.min(0.5, much * 0.08) : 1.1, late: quick, flew: comes && burn ? lands - wind : 0 }));
+    const marks = falls.map(({ t, x, y, w, h, life }) => ({ w, h, life, mark: sent(t) ? 'pull' as const : mark!, x, y, dx: comes && burn ? comes.x - x : 0, dy: comes && burn ? comes.y - y : 0, n: burn && card(t) && !sent(t) ? Number(n) || null : null, size: burn && !sent(t) ? 1 + Math.min(0.5, much * 0.08) : 1.1, late: sent(t) ? 0 : quick, flew: comes && burn ? lands - wind : 0 }));
     draw(marks);
     if (still()) return;
     // The thread it draws across the cloth, in its own colours: one sees who did it.
     if (comes && !burn) bits.current?.add(marks.map((one, i) => sewn(comes.x, comes.y, { dx: one.x - comes.x, dy: one.y - comes.y, high: 40 + i * 22 }, Math.max(140, quick), coloursOf(el(`thing:${top.card}`)?.querySelector<HTMLCanvasElement>('.ty-on'))[0] ?? '#dcb25c', 6)));
-    if (burn) for (const one of marks) burns(one, one.h * (0.94 + Math.min(0.3, much * 0.04)), one.w * 0.42, one.life && home.width < 700 ? 330 : undefined /* there it stands before the number */);
-    for (const { t, x, y } of falls) {
+    if (burn) for (const one of marks) if (one.mark !== 'pull') burns(one, one.h * (0.94 + Math.min(0.3, much * 0.04)), one.w * 0.42, one.life && home.width < 700 ? 330 : undefined /* there it stands before the number */);
+    for (const { t, x, y } of hit) {
       const struck = el(`thing:${t}`), body = struck?.querySelector<HTMLElement>('.ty-lift, .ty-pole'), at = comes ?? was.places.get(top.id), blown = at && Math.hypot(x - at.x, y - at.y) > 90 ? { dx: x - at.x, dy: y - at.y } : { dx: 0.2, dy: 1 };
       if (does === 'grow') {
         body?.animate([{ transform: 'none' }, { transform: 'scale(1.16)', offset: 0.35 }, { transform: 'none' }], { duration: 420, easing: 'ease-out', composite: 'add' });
