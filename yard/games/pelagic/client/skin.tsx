@@ -48,14 +48,16 @@ export function costMarks(face: CardFace, at?: SlotAt) {
   const three = phone && head.young !== undefined && generic > 0 && colours.length > 0;
   const [size, gap] = three ? [14, 0] : [COLOUR_MARK, 1];
   const price: CSSProperties = { display: "inline-flex", flexDirection: "column", alignItems: "center", gap };
-  const pearls = (n: number) => <span style={{ display: "flex", alignItems: "center", gap: 1 }}>{mark("generic", COST_MARK)}{n}</span>;
+  // Regression (a stranger's play, 2026-12-23): 3 over two green was read as 3 until the ninth fight. The colours are paid as well.
+  const and = generic > 0 && colours.length > 0;
+  const pearls = (n: number, more = false) => <span style={{ display: "flex", alignItems: "center", gap: 1 }}>{mark("generic", COST_MARK)}{n}{more && <span data-cost-and="" style={{ fontSize: "0.86em", margin: "0 -1px 0 0" }}>+</span>}</span>;
   return <span data-cost="" data-rows={(generic > 0 || head.free ? 1 : 0) + (colours.length > 0 ? 1 : 0) + (head.young === undefined ? 0 : 1)} aria-label={`costs ${words.join(" and ")}${head.less ? ", less than its card says" : ""}${young}`} style={{
     display: "inline-flex", alignItems: "flex-start", flex: "none", ...(phone ? { flexDirection: "column", gap } : { gap: 4 }),
     background: p.ink, color: p.paper, borderRadius: 5, fontSize: phone ? 13 : 16, fontWeight: 800,
     lineHeight: 1, padding: beside ? "3px 1px" : 1, ...(head.less ? { boxShadow: `0 0 0 1.5px ${p.ink}, 0 0 0 4px var(--game-grown)`, margin: "0 4px 0 3px" } : {}),
   }}>
     <span style={price}>
-      {(generic > 0 || head.free) && pearls(generic)}
+      {(generic > 0 || head.free) && pearls(generic, and)}
       {!!colours.length && <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", maxWidth: 2 * size }}>
         {colours.map((c, i) => mark(c, size, i))}
       </span>}
