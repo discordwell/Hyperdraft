@@ -49,13 +49,14 @@ import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { SpotDone, SpotMoved } from "../mechanics/types.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV, unpackBar } from "../mechanics/types.ts";
 import type { Ends, GlyphName, Shape } from "./shape.tsx";
-import { FIG, SEVEN_TWENTY, ZONE, cardSlug, mechOf } from "./shape.tsx";
+import { FIG, SEVEN_TWENTY, ZONE, cardSlug, foeAt, mechOf } from "./shape.tsx";
 import { cardLanding, forceOf, landedIn, landedOn, landingAt, landingOn, playbackOf } from "./playback.ts";
 import { flightOf, hurts, joltOf, volley } from "./blows.ts";
 import { SIGNS } from "../mechanics/line/spots-hard.ts";
 import { BOOT, DIE, LEAVES, RISE, STRIKES, STRIKES_AT, endsItself, isBelow, staysPut } from "./skin/below/names.ts";
 import { BOSS_GOES, FIVE_OVER, RIDES_ON, SLAM_LANDS, guards, inLine, slam, trickFor } from "./skin/plays.ts";
 import { PACE } from "./pace.ts";
+import { fallsFor } from "./bodies.ts";
 import { TRAVELS, weightOf as sceneWeight } from "./table.tsx";
 import { isWays, panelBeats, waysBeats, waysPanels } from "./ways.ts";
 
@@ -391,7 +392,7 @@ function goesOver(uid: number, cue: EventCue): boolean {
 }
 
 /** The floor under one that goes over, and under his feet again: the shell's own fall, deeper, and the music sinks as he lies there. */
-const THUD = { sound: "case.floor", rate: 0.72, after: 300, dip: 16 } as const;
+const THUD = { sound: "case.floor", rate: 0.72, dip: 16 } as const;
 /** The spot's trick done, as its thing gives way; and the place doing something by itself. */
 const TRICK = { sound: "case.floor", rate: 0.8, after: 60, dip: 8 } as const;
 const PLACE = { sound: "case.floor", rate: 1.1, gain: -5 } as const;
@@ -406,7 +407,7 @@ const STAMP = { sound: "case.floor", rate: 0.86, after: 620, dip: 6 } as const;
  */
 function goesDown(e: Of<"hp">, cue: EventCue, at: At): readonly Beat[] {
   if (e.unit.unit !== "enemy" || e.delta >= 0 || !fells(e.unit.uid, cue) || !goesOver(e.unit.uid, cue)) return [];
-  return [{ beat: "defeat", who: FIG.foe(e.unit.uid), how: "down", weight: weightOf(FIG.foe(e.unit.uid), at) }, { beat: "sound", ...THUD }];
+  return [{ beat: "defeat", who: FIG.foe(e.unit.uid), how: "down", weight: weightOf(FIG.foe(e.unit.uid), at) }, { beat: "sound", ...THUD, after: fallsFor(foeAt(at, FIG.foe(e.unit.uid)) ?? "") - 20 }];
 }
 
 /** Whether foe `uid` was defeated earlier among the events beside this one. */

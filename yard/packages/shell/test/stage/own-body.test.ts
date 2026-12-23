@@ -59,6 +59,17 @@ describe("a body that goes and falls by itself", () => {
     expect(gone[1]!).toBeLessThanOrEqual(gone[0]! + 160);
   });
 
+  it("may take its own time to go over, and nobody waits for it", () => {
+    const [quick, slow] = [320, 580].map((at) => {
+      const m = mount(CAST, { env: { ...BODY, falls: () => [{ at, hard: 1 }] }, prune: true });
+      m.play([{ block: "act", label: "hero", children: [KILL] }, ...act("hero", "foe", { amount: 1 })]);
+      const all = toldEach(m, 4000);
+      return { cues: m.cues.map((c) => Math.round(c.t)), lies: Math.max(...all.flatMap((t) => t?.felled?.ms ?? [])) };
+    });
+    expect(slow!.cues).toEqual(quick!.cues);
+    expect(slow!.lies).toBeGreaterThan(580);
+  });
+
   it("lies at once with motion off, and takes no strides", () => {
     const m = mount(CAST, { env: BODY, motion: "reduced" });
     m.play([...act("foe", "hero", { amount: 5 }), { block: "act", label: "hero", children: [KILL] }]);

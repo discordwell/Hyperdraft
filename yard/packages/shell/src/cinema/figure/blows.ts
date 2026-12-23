@@ -138,6 +138,13 @@ export const BLOWS = {
     hangs: { hips: { ahead: 0.02 }, trunk: { bent: -4 } },
     ends: "foot", frees: true,
   },
+  /** The same by one too heavy to lean back from it: low, all of him upright over the leg he stands on. */
+  stomp: {
+    drawn: { hips: { ahead: -0.04, down: 0.03, faces: 48 }, trunk: { bent: 6, turned: -10 }, head: { faces: 26, down: 6 }, front: foot(0.06, 8, 0.15), back: foot(-0.08), hand: hand(-30, 0.95), holds: -10, other: hand(-50, 0.85, 0.06) },
+    lands: { hips: { ahead: 0.09, down: 0.04, faces: 34 }, trunk: { bent: -9, turned: 12 }, head: { faces: 22, down: 10 }, front: foot(0.46, -38, 0.25), back: foot(0), hand: hand(14, 1), holds: 24, other: hand(-126, 0.85, 0.1) },
+    hangs: { hips: { ahead: 0.02 }, trunk: { bent: -3 } },
+    ends: "foot", frees: true,
+  },
   /** Fingers in his mouth, his chest out behind them, the other arm out at her. */
   whistle: {
     drawn: { hips: { ahead: 0, down: 0.03, faces: 40 }, trunk: { bent: 14, turned: 0 }, head: { faces: 22, down: 16 }, front: foot(0.08), back: foot(-0.08), hand: hand(-80, 0.95), holds: -80, other: hand(-10, 0.5) },

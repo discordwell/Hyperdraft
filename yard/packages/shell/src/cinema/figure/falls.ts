@@ -38,14 +38,16 @@ const jar = (ms: number, at: number, lasts: number): number => (ms < at || ms > 
 
 /** When he lies: the time the stage and the sound of it give a fall. */
 const LIES = GOES_DOWN.fall;
+/** And one as heavy as a tree: what comes next has begun by then. */
+const TREE = 580;
 
 export const FALLS = {
-  /** He stands a moment, and goes over from his heels in one piece, slowly and then fast, and the ground knows it. */
+  /** He sways forward off the blow, comes back over his heels, and goes over from those in one piece, slowly and then fast, and the ground knows it. */
   tree: {
-    knocks: [{ at: LIES, hard: 1.9 }],
+    knocks: [{ at: TREE, hard: 1.9 }],
     at(ms, own) {
-      const down = part(ms, 50 + 40 * own, LIES) ** 2.4, jars = jar(ms, LIES, 170);
-      return { ...UP, over: 1.5 * down - 0.09 * jars, round: -(0.55 + 0.45 * own) * Math.sqrt(down), chest: -0.1 * soft(part(ms, 0, 120)) + 0.06 * jars, crown: -0.22 * down + 0.3 * soft(part(ms, 0, 110)) * (1 - down), arm: -2 * down, close: 1.35 * down };
+      const down = part(ms, 110 + 40 * own, TREE) ** 2.6, jars = jar(ms, TREE, 190), sways = Math.sin(Math.PI * part(ms, 0, 230 + 40 * own));
+      return { ...UP, over: 1.5 * down - 0.08 * sways - 0.09 * jars, round: -(0.55 + 0.45 * own) * Math.sqrt(down), chest: 0.14 * sways + 0.06 * jars, crown: 0.24 * sways - 0.22 * down + 0.12 * jars, arm: -2 * down, close: 1.35 * down };
     },
   },
   /** His knees go, and then the rest of him, forward over them or onto his side. */
@@ -87,3 +89,5 @@ export const FALLS = {
   },
 } as const satisfies Readonly<Record<string, Fall>>;
 export type Falls = keyof typeof FALLS;
+/** From when one goes over so until he lies, ms. */
+export const liesAfter = (falls: Falls): number => FALLS[falls].knocks.at(-1)!.at;

@@ -163,10 +163,10 @@ function mouthOf(model: THREE.Object3D, toward: 1 | -1): THREE.Object3D | null {
 }
 
 const LYING_MS = 1e4;
-/** How far a light blow takes him out of how he stands, and the heaviest one, of what a blow does to a body (strike.ts `HURT`). */
-const LIGHT = 0.6, HEAVY = 1.45;
-/** A piece's way from where it broke off: how fast it leaves, heights a second, and how fast it comes down. */
-const FLIES = { out: 1.1, up: 1.5, down: 9 } as const;
+/** How far a light blow takes him out of how he stands, and the heaviest one, of what a blow does to a body (strike.ts `HURT`); it is well up the numbers before it is much. */
+const LIGHT = 0.45, HEAVY = 1.6, MUCH = 1.4;
+/** A piece's way from where it broke off: how fast it leaves, heights a second, and how fast it comes down; and how much more light it is in than he who lies there. */
+const FLIES = { out: 1.1, up: 1.5, down: 9, lit: 2 } as const;
 /** How one whose file has no clip of it breathes: how long a breath is, s, and how far his chest goes with it, his head against it and his arms, radians. */
 const BREATH = { long: 3.4, chest: 0.022, crown: 0.03, arms: 0.02 } as const;
 const spread = (i: number, salt: number): number => {
@@ -177,9 +177,11 @@ const spread = (i: number, salt: number): number => {
 /** The pieces of what it carried, lying in it unseen until they fly. */
 function broken(root: THREE.Object3D, whole: THREE.SkinnedMesh, pieces: Pieces, size: number, ground: number) {
   const bone = root.getObjectByName(pieces.bone)!, group = new THREE.Group();
-  const paint = (whole.material as THREE.Material);
-  // Sawn open, its inside is seen.
+  // Its own wood, from both sides, and as light as it was: he lies in the dark by then, and it would be black splinters.
+  const was = whole.material as THREE.MeshStandardMaterial, paint = was.clone();
   paint.side = THREE.DoubleSide;
+  paint.color.multiplyScalar(FLIES.lit);
+  paint.onBeforeCompile = was.onBeforeCompile;
   const all = pieces.all.map((piece: Piece) => {
     const mesh = new THREE.Mesh(join(piece.shape), paint);
     group.add(mesh);
@@ -259,8 +261,8 @@ export function stand(figure: Figure, as: Stands): Cast {
   }
   const rests = lowest();
   let lies = 0;
-  /** How hard the blow was that he took last, of what fells one of his weight. */
-  let hard = 0.5;
+  /** How big the blow was that he took last. */
+  let big = 0.5;
   let walked: Told["steps"] | null = null;
   /** A foot comes down at the end of every stride, the last as he stands. */
   function footfalls(steps: Told["steps"] | null): void {
@@ -413,8 +415,8 @@ export function stand(figure: Figure, as: Stands): Cast {
       // It is only shown in a blow: there as it lands, as far as it is in that pose.
       else if (body && !felled && told?.shoots && attack > 0) body.strikes(blowOf(null, null)!, { at: 1, left: attack, held: 1 }, 1);
       // A blow finds him where he stands.
-      if (told?.struck) hard = told.struck.hard;
-      if (body && !steps && !swing && hit > 0) body.takes(soft(clamp(hit)) * THREE.MathUtils.lerp(LIGHT, HEAVY, hard));
+      if (told?.struck) big = told.struck.big;
+      if (body && !steps && !swing && hit > 0) body.takes(soft(clamp(hit)) * THREE.MathUtils.lerp(LIGHT, HEAVY, big ** MUCH));
       if (felled) fall(falls.at(Math.min(LYING_MS, felled.ms), own), felled.left);
       const lands = falls.knocks.at(-1)!.at;
       fly?.(felled && felled.left > 0.6 && felled.ms >= lands ? Math.min(LYING_MS, felled.ms) - lands : null);

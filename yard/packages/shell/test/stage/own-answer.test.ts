@@ -24,7 +24,7 @@ describe("a figure that answers a blow with its own body", () => {
 
   it("is told how long ago, which way and how hard, and only while it lasts", () => {
     const told = (amount: number, t: number) => { const d = stage("own"); d.hit(E(0), amount, false, null, 1000, 200); return d.toldOf(d.rigs.get(E(0))!, t)?.struck ?? null; };
-    expect(told(8, 1080)).toEqual({ ms: 80, toward: 1, hard: 0.5, flash: true });
+    expect(told(8, 1080)).toEqual({ ms: 80, toward: 1, hard: 0.5, big: 0.5, flash: true });
     expect(told(4, 1080)!.hard).toBeLessThan(told(12, 1080)!.hard);
     expect([told(8, 999), told(8, 1900)]).toEqual([null, null]);
   });

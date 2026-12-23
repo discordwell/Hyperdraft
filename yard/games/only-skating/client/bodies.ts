@@ -4,7 +4,9 @@
 
 import type { HowDone } from "../../../packages/core/src/index.ts";
 import type { BlowBy, Falls, GoesBy, Strikes } from "../../../packages/shell/src/cinema/figure/index.ts";
+import { liesAfter } from "../../../packages/shell/src/cinema/figure/falls.ts";
 import type { Swing } from "../../../packages/shell/src/game.ts";
+import { GOES_DOWN } from "../../../packages/shell/src/stage/timing.ts";
 import { game } from "../content/index.ts";
 import type { SpotId } from "./spots.ts";
 import { spotOf } from "./spots.ts";
@@ -46,7 +48,7 @@ export const STRIKES = {
 
 export const BODIES = {
   // All he has in his hands is the crate, and he takes hold of her with it.
-  brute: { falls: "tree", goes: "stamps", foot: "foe.step.heavy", breaks: "weapon-crate", looks: 25, strikes: { blow: "heave", fist: "heave", grab: "heave" } },
+  brute: { falls: "tree", goes: "stamps", foot: "foe.step.heavy", breaks: "weapon-crate", looks: 25, strikes: { blow: "heave", fist: "heave", grab: "heave", [BOOT]: "stomp" } },
   // His hands stay on his rifle: the point of it, or the other end.
   trooper: { falls: "fold", goes: "runs", foot: "foe.step.man", tint: 0xaab5bb, looks: 20, strikes: { blow: "lunge", club: "butt", fist: "butt" } },
   // His pole lies on his shoulder, hook behind him: over his head with it, down on her, and hauled in. It stays there where all he gives her is his hoof.
@@ -101,6 +103,12 @@ export const standsIn = (now: Iterable<BodyId>): void => void (standing = new Se
 export const hasLegs = (foe: string): boolean => {
   const body = WHOSE[foe]?.body;
   return body !== undefined && standing.has(body);
+};
+
+/** From the end of the blow that fells a foe until he lies on the stones, ms at Normal: as long as his body takes for it. */
+export const fallsFor = (foe: string): number => {
+  const row: Body | null = hasLegs(foe) ? BODIES[WHOSE[foe]!.body] : null;
+  return row === null || row.posed ? GOES_DOWN.fall : liesAfter(row.falls);
 };
 
 type Fights = Readonly<Record<string, { readonly act: number; readonly tier: string; readonly name: string }>>;
