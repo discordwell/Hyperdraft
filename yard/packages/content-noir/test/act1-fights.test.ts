@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { EncounterView, GameState } from "@yard/core";
 import { SCHEMA, cardUid, caseDef, caseId, coming, contentHash, createLog, effectiveCase, endTurnPlan, enemyDef, enemyId, enemyMaxHp, foldEvents, initialRun, leadId, legalActions, observe, progressSteps, projectView, publicSample, seed, spendPayload, startEncounter, spendAction, statusTableOf } from "@yard/core";
 import { noir } from "../src/index.ts";
+import { noirStory, tell } from "../src/story/index.ts";
 import { flat } from "./verify-4a/enemy-sim.ts";
 import { JOE_NAMED } from "../src/act1/flags.ts";
 import { act, edit, enc, end, play, setHand, start } from "./verify/helpers.ts";
@@ -544,6 +545,15 @@ describe("He Can't Talk With His Jaw Broke", () => {
     expect(see(cold).enemies.map((e) => e.name)).toEqual(["Goon"]);
     const out = paid(cold, end(noir, nearlyDone(cold), [uidOf(cold, "jab")]));
     expect([out.way, out.card]).toEqual(["cracked", false]);
+  });
+
+  // The line after the case gave his words however it had closed (2026-12-23).
+  it("is told as he left it: his words when he talked, and none when he was carried out cold", () => {
+    const told = (s: GameState) => tell(noirStory, { kind: "case", case: caseId("he_cant_talk"), way: "cracked" }, [], s.run.flags, 1, 3).scene?.lines.join(" ") ?? "";
+    expect(told(end(noir, at_(start_(), "skeets_marsh", 8), []))).toContain("he says");
+    const s = at_(start_(), "skeets_marsh", 3);
+    const cold = play(noir, s, uidOf(s, "jab"), enc(s).enemies[0]!.uid);
+    expect(told(end(noir, nearlyDone(cold), [uidOf(cold, "jab")]))).toBe("");
   });
 });
 

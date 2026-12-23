@@ -73,7 +73,7 @@ export function spotNow(o: Observation): { readonly name: string; readonly kinds
   const mech = mechOf(o);
   if (mech === null || o.screen.view !== "encounter") return null;
   const spot = mech.line.spot;
-  return spot.trick !== null && !spot.counts ? null : { name: o.screen.case.name, kinds: spot.kinds };
+  return (spot.trick !== null || spot.bare) && !spot.counts ? null : { name: o.screen.case.name, kinds: spot.kinds };
 }
 
 /** The act and its place, at the bar's left: "ACT 1 Holy Ground"; on a phone the act alone, its place in its words. */
@@ -169,12 +169,12 @@ export function RunBar(props: RunBarProps & { readonly map?: boolean }) {
   );
 }
 
-/** A rest just taken: what it healed, in the bar's middle until the next step (ask beast T7-rest-seen: a rest is seen). */
+/** Health a rest or the way between acts gave back, in the bar's middle until the next step, so it is seen. */
 function Rested(props: { readonly heal: number }) {
-  const tip = useTip({ title: `Rested: ${props.heal} health back`, line: "Your rest healed you." }, { focusable: false });
+  const tip = useTip({ title: `${props.heal} health back`, line: "" }, { focusable: false });
   return (
-    <span {...tip} data-region="rested" role="img" aria-label={`Rested, healed ${props.heal}`} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-      <Glyph name="rest" size={20} />
+    <span {...tip} data-region="rested" role="img" aria-label={`${props.heal} health back`} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+      <Glyph name="health" size={20} />
       <span>+{props.heal}</span>
     </span>
   );

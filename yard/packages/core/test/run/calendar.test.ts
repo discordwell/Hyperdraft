@@ -495,6 +495,7 @@ describe("the board (rules 108-111, 119, 147)", () => {
       redPencil: true,
       flagsShown: ["cufflink"],
       sameCase: [],
+      behind: [],
       pushedOutNext: false,
     });
     expect(leadInfo(game, s.state.run, open("sal", 7, true))).toMatchObject({ reward: "30 gold and a relic", pays: [{ gold: 30, relic: true, card: false, takes: [] }], cold: "vanishes", goesCold: { cold: "vanishes" } });

@@ -17,7 +17,7 @@ import * as C from "../src/act1/cases.ts";
 import * as L from "../src/act1/leads.ts";
 import * as S from "../src/act1/street.ts";
 import { SORKINS_VAULT, THE_ROOFS } from "../src/act1/spine.ts";
-import { attackCard, caseShape, enc, end, edit, play, skill, start, sym, noir } from "./verify/helpers.ts";
+import { act, attackCard, caseShape, enc, end, edit, play, skill, start, sym, noir } from "./verify/helpers.ts";
 
 // ---------------------------------------------------------------------------
 // The game: noir plus a few plain test cards.
@@ -403,6 +403,13 @@ describe("street cases", () => {
   it("Coffee in the Jungle: sharing the coffee heals 4", () => {
     const s0 = start(game, { case: S.JUNGLE_COFFEE, deck: deckOf(plain("lips"), plain("boot"), plain("boot"), plain("boot"), plain("boot")), hp: 60 });
     expect(end(game, s0, [1, 2], true).run.hp - end(game, s0, [1, 2], false).run.hp).toBe(4);
+  });
+  it("Coffee in the Jungle: with the new man down, the last cup clears the room and the case is passed", () => {
+    let s = start(game, { case: S.JUNGLE_COFFEE, deck: deckOf(plain("lips"), plain("boot"), plain("boot"), plain("boot"), plain("boot")), hp: 60 });
+    s = edit(s, (c) => { const e = enc(c); e.enemies = e.enemies.filter((x) => x.enemy === "the_road_kid"); });
+    const kid = enc(s).enemies[0]!.uid;
+    s = act(game, s, { t: "answer", enemy: kid, card: enc(s).piles.hand.find((h) => h.uid === 1)!.uid }).state;
+    expect(won(s)).toBe(true);
   });
   it("every street case is a street case of Act 1 that sets no flag", () => {
     for (const c of S.streetCases) {

@@ -12,6 +12,7 @@ import { tinySkin } from "./fixture/game.tsx";
 const YARD = join(import.meta.dirname, "../../..");
 const SHELL_SRC = join(YARD, "packages/shell/src");
 const TEMPLATE = join(YARD, "harness/scaffold/client");
+const GROUND = join(YARD, "harness/ground/client");
 
 function files(dir: string): string[] {
   if (!existsSync(dir)) return [];
@@ -24,9 +25,9 @@ function files(dir: string): string[] {
 
 /** The template's colours live in its skin files: a file named skin*, or any file in a folder named skin. */
 const isSkinFile = (p: string): boolean => /(^|\/)skin[^/]*\.tsx?$/.test(p) || /(^|\/)skin\//.test(p);
-/** The files the rule covers: the shell's sources and the template a new game's client starts from. */
+/** The files the rule covers: the shell's sources and the two templates a new game's client starts from. */
 function clientFiles(): { readonly f: string; readonly rel: string; readonly text: string }[] {
-  return [SHELL_SRC, TEMPLATE].flatMap(files).map((f) => ({ f, rel: relative(YARD, f), text: readFileSync(f, "utf8") }));
+  return [SHELL_SRC, TEMPLATE, GROUND].flatMap(files).map((f) => ({ f, rel: relative(YARD, f), text: readFileSync(f, "utf8") }));
 }
 
 const COLOUR = /#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b(?![\w-])|\brgba?\(|\bhsla?\(/;

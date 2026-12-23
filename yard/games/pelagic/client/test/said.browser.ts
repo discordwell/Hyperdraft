@@ -1,8 +1,9 @@
-// The line said as a hunt is won (client/said.tsx), on each page of every hunt's reward, in a real browser: the line and
+// The line said as a hunt is won (client/said.tsx), on each page of the reward of every hunt whose hunter joins her, in a
+// real browser: the line and
 // its figure stand whole in the window, over no control, card, keepsake or title and under nothing, and the page scrolls
 // no more than it does without them. On a page served by
 // `pnpm yard play --game pelagic --live --port 5301`, from yard/:
-//   node games/pelagic/client/test/said.browser.ts [--url http://127.0.0.1:5301/] [--only a1-tiger] [--size 1728x934] [--shots DIR]
+//   node games/pelagic/client/test/said.browser.ts [--url http://127.0.0.1:5301/] [--only a3-unfed] [--size 1728x934] [--shots DIR]
 // Under 500 high the window is a phone's, held on its side.
 
 import { mkdirSync } from "node:fs";
@@ -15,6 +16,7 @@ import { loadClientWith } from "../../../../packages/shell/node/load.ts";
 import type { GameClient } from "../../../../packages/shell/src/game.ts";
 import type { ShellHooks } from "../../../../packages/shell/src/page.ts";
 import { FIGHTS } from "../../content/keys.ts";
+import { KIT_FINDS } from "../../mechanics/fall/run.ts";
 import type { Shape } from "../shape.tsx";
 import { paysOf, wonAt } from "./won.ts";
 
@@ -35,7 +37,7 @@ await page.waitForFunction(() => "__yard" in window, null, { timeout: 60_000 });
 await page.evaluate(() => (window as unknown as Win).__yard.ready());
 if (o.shots !== undefined) mkdirSync(o.shots, { recursive: true });
 
-for (const { key } of FIGHTS.filter((f) => f.key !== "boss-3" && (o.only === undefined || o.only.includes(f.key)))) {
+for (const { key } of FIGHTS.filter((f) => f.key in KIT_FINDS && (o.only === undefined || o.only.includes(f.key)))) {
   for (const at of paysOf(key).keys()) {
     const name = `${key}-${at + 1}`;
     await page.evaluate((x) => (window as unknown as Win).__yard.loadSave(x as never), engine.pack!.enter!(wonAt(key, at)) as unknown);
