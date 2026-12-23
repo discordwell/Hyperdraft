@@ -36,6 +36,7 @@ import { cardLineOf } from "../../mechanics/line/data.ts";
 import type { LineState } from "../../mechanics/types.ts";
 import { DEBT, DEBT_EV, LINE } from "../../mechanics/types.ts";
 import { edit, endTurn, fightOf } from "../../test/helpers/fight.ts";
+import { tricksFor, unhurt } from "../../test/helpers/spots.ts";
 import { lay as layIn } from "./pack.tsx";
 import { HOLD } from "../beats.tsx";
 import { script } from "../facts.tsx";
@@ -318,6 +319,14 @@ describe("the replay of their turn", () => {
     expect(came.foes.map((f) => f.uid)).toEqual([2, 3, 99]);
   });
 
+  /** The Receiver just out of Velvet. */
+  const lastBoss = (() => {
+    const at = edit(game, unhurt(fightOf(game, fight("a4-park"), STARTER, { seed: SEED, act: 4 })), (es) => {
+      es.enc.enemies.splice(1);
+      es.enc.enemies[0]!.hp = 1;
+    });
+    return endTurn(game, tricksFor(at, [[5, "flip"]]), `land:${encounterOf(engine.observe(at))!.enemies[0]!.uid}`).state;
+  })();
   // A knight reaches the top of the stage, and the place's sentence hung over the move he shows (2026-12-23).
   it("hangs the place's sentence clear of a move that stands at the top of the stage", () => {
     for (const box of [boxOf(1728, 934), box1024]) {
@@ -330,6 +339,11 @@ describe("the replay of their turn", () => {
         for (const f of foes.filter((x) => x.intent.y < 118)) expect(at.x + at.w, key).toBeLessThan(f.intent.x - 60);
         expect(at.x, key).toBeGreaterThan(0);
       }
+      // By the last boss it hung behind the gods' feats, which stand along the top at the page's left (2026-12-23).
+      const boss = layoutFor(box, encounterOf(engine.observe(lastBoss))!).foes;
+      const by = boardAt(box.size.w, false, boss);
+      expect(by.x).toBeLessThan(middle.x);
+      expect(by.drop).toBeGreaterThan(middle.drop);
     }
   });
 

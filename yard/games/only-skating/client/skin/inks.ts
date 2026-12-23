@@ -62,5 +62,5 @@ export const PALETTE = {
 
 /** The letters of the names, the numbers and the buttons; where its file has not come, a condensed sans stands for it. */
 export const DISPLAY = '"League Gothic", "Arial Narrow", "Helvetica Neue", Arial, sans-serif';
-/** A card's rule. */
-export const RULE = '"Arial Narrow", "Helvetica Neue", Arial, sans-serif';
+/** A card's rule, the letters most read: narrow, open and strong enough at 14 px. */
+export const RULE = '"Barlow Semi Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif';
