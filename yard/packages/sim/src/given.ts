@@ -5,7 +5,7 @@
 // A kit file (kit.ts).
 
 import * as core from "@yard/core";
-import type { CardId, Game, GameState, RelicId, Sim } from "@yard/core";
+import type { CardId, CaseId, Game, GameState, RelicId, Sim } from "@yard/core";
 import { flatten } from "./kit-record.ts";
 import type { KitFight, KitRow } from "./kit-row.ts";
 
@@ -15,11 +15,13 @@ export type Given = {
   readonly relics?: readonly string[];
   readonly cards?: readonly string[];
   readonly run?: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
+  /** Another fight at the same stop of the map, by its case, and nothing else with it: a room no run has met yet, before the decks of real runs. */
+  readonly room?: string;
   /** The acts it can be had in; absent, all. */
   readonly acts?: readonly number[];
 };
 
-const FIELDS: readonly string[] = ["id", "relics", "cards", "run", "acts"] satisfies (keyof Given)[];
+const FIELDS: readonly string[] = ["id", "relics", "cards", "run", "room", "acts"] satisfies (keyof Given)[];
 
 /** The things of a file's text. One that gives nothing, or by a word nobody reads, is refused: its fights would come out as they were. */
 export function thingsOf(text: string): Given[] {
@@ -28,7 +30,9 @@ export function thingsOf(text: string): Given[] {
   for (const g of things) {
     const strange = Object.keys(g).filter((k) => !FIELDS.includes(k));
     if (strange.length > 0) throw new Error(`${g.id}: nothing is given by ${strange.join(", ")} (${FIELDS.join(", ")})`);
-    if (!g.relics?.length && !g.cards?.length && lists(g).length === 0) throw new Error(`${g.id}: nothing is given`);
+    const gives = Boolean(g.relics?.length) || Boolean(g.cards?.length) || lists(g).length > 0;
+    if (g.room === undefined && !gives) throw new Error(`${g.id}: nothing is given`);
+    if (g.room !== undefined && gives) throw new Error(`${g.id}: another room is met as the run came to it, with nothing given`);
   }
   return things;
 }
@@ -57,6 +61,7 @@ export function fightOf(game: Game, start: GameState, keys: readonly string[], a
     if (begins && begun++ === at.fight) {
       asked(next, at);
       if (at.given === undefined) return { state: next };
+      if (at.given.room !== undefined) return { state: otherRoom(game, state, next, key, at.given.room, at.id) };
       if (state.screen.screen === "encounter") throw new Error(`${at.id}: it begins in the step that ends the fight before it, so nothing can be given between them`);
       const had = holds(state, at.given);
       const holding = given(game, state, at.given, had);
@@ -84,6 +89,20 @@ function step(game: Game, state: GameState, key: string): { readonly next: GameS
   const next = legal === null ? null : core.step(game, state, legal.action, { events: true });
   if (next === null || !next.ok) throw new Error(`the run cannot be gone through again: ${key} is refused in act ${state.run.act}, on day ${state.run.day}`);
   return { next: next.state, begins: flatten(next.events).some((e) => e.e === "encounterStarted") };
+}
+
+/** The fight that `key` begins from `state` with this case at the stop it goes to; `next` is what came of going there. */
+function otherRoom(game: Game, state: GameState, next: GameState, key: string, room: string, id: string): GameState {
+  if (!Object.hasOwn(game.content.cases, room)) throw new Error(`${id}: this build has no room ${room}`);
+  const to = next.run.map?.at;
+  if (to === undefined || to === state.run.map?.at) throw new Error(`${id}: the fight begins at no stop of a map, so no other can stand there`);
+  const its = structuredClone(state);
+  const map = its.run.map!;
+  its.run.map = { ...map, stops: map.stops.map((s) => (s.id === to ? { ...s, case: room as CaseId } : s)) };
+  const there = step(game, its, key).next;
+  const begun = there.screen.screen === "encounter" ? there.screen.enc.caseId : "over as it begins";
+  if (begun !== room) throw new Error(`${id}: the fight there is ${begun}, whatever its stop says`);
+  return there;
 }
 
 type Mech = Record<string, Record<string, readonly string[] | undefined> | undefined>;
