@@ -912,9 +912,15 @@ describe("lint 12: no loop of 3 or fewer distinct cards and relics gives back mo
   });
 
   // Two copies of such a card, or any two of them, draw a thin deck round and round for nothing, and whatever free blow is in it with them (2026-12-23).
-  it("a card that gives back what it costs and draws more than itself is played once a turn, but for two", () => {
+  it("a card that gives back what it costs and draws more than itself is played once a turn, but for one", () => {
     const more = loopsIn(content, 1, true).filter((l) => l.cards > 0).flatMap((l) => l.pieces);
-    // On a Roll draws only after three other cards; Sparrow Quinn's favor is one card, for the turn it is called in.
-    expect(more.sort()).toEqual(["on_a_roll", "owed_sparrow_quinn"]);
+    // Sparrow Quinn's favor is one card, for the turn it is called in.
+    expect(more).toEqual(["owed_sparrow_quinn"]);
+  });
+
+  // What was spent last turn stays what was spent last turn, so a second play in the turn brings it all back again (2026-12-23).
+  it("a card that brings back what you spent is played once a turn", () => {
+    const back = Object.values(content.cards).flatMap((c) => (c.type === "junk" ? [] : [c.base, c.upgraded].filter((f) => f.effect.some((o) => o.op === "takeBack")).map((f) => [c.id, f.keywords.includes("onceATurn")])));
+    expect(back).toEqual([["jimmy", true], ["jimmy", true]]);
   });
 });
